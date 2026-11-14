@@ -525,245 +525,252 @@ func (e *Encoder) value(v any) {
 		} else if e.ptr(v) {
 			e.structRefinementParentCheck(v)
 		}
-	case *ast.Return:
+	case *ast.RefinementRule:
 		e.uint(74)
+		if v == nil {
+			e.uint(0)
+		} else if e.ptr(v) {
+			e.structRefinementRule(v)
+		}
+	case *ast.Return:
+		e.uint(75)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structReturn(v)
 		}
 	case *ast.SelfExpr:
-		e.uint(75)
+		e.uint(76)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structSelfExpr(v)
 		}
 	case *ast.SelfType:
-		e.uint(76)
+		e.uint(77)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structSelfType(v)
 		}
 	case *ast.SimpleType:
-		e.uint(77)
+		e.uint(78)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structSimpleType(v)
 		}
 	case *ast.SpanCarrier:
-		e.uint(78)
+		e.uint(79)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structSpanCarrier(v)
 		}
 	case ast.StringExpr:
-		e.uint(79)
+		e.uint(80)
 		e.structStringExpr(&v)
 	case *ast.StringExpr:
-		e.uint(80)
+		e.uint(81)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStringExpr(v)
 		}
 	case *ast.StringInterp:
-		e.uint(81)
+		e.uint(82)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStringInterp(v)
 		}
 	case *ast.StringLit:
-		e.uint(82)
+		e.uint(83)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStringLit(v)
 		}
 	case ast.StringText:
-		e.uint(83)
+		e.uint(84)
 		e.structStringText(&v)
 	case *ast.StringText:
-		e.uint(84)
+		e.uint(85)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStringText(v)
 		}
 	case *ast.StructDef:
-		e.uint(85)
+		e.uint(86)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStructDef(v)
 		}
 	case *ast.StructDestructure:
-		e.uint(86)
+		e.uint(87)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStructDestructure(v)
 		}
 	case *ast.StructField:
-		e.uint(87)
+		e.uint(88)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStructField(v)
 		}
 	case *ast.StructLit:
-		e.uint(88)
+		e.uint(89)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStructLit(v)
 		}
 	case *ast.StructPattern:
-		e.uint(89)
+		e.uint(90)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStructPattern(v)
 		}
 	case *ast.Subtests:
-		e.uint(90)
+		e.uint(91)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structSubtests(v)
 		}
 	case *ast.TaggedString:
-		e.uint(91)
+		e.uint(92)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTaggedString(v)
 		}
 	case *ast.Tap:
-		e.uint(92)
+		e.uint(93)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTap(v)
 		}
 	case *ast.TestDecl:
-		e.uint(93)
+		e.uint(94)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTestDecl(v)
 		}
 	case *ast.Then:
-		e.uint(94)
+		e.uint(95)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structThen(v)
 		}
 	case *ast.Todo:
-		e.uint(95)
+		e.uint(96)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTodo(v)
 		}
 	case *ast.TriviaCarrier:
-		e.uint(96)
+		e.uint(97)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTriviaCarrier(v)
 		}
 	case *ast.TryOp:
-		e.uint(97)
+		e.uint(98)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTryOp(v)
 		}
 	case *ast.TupleDestructure:
-		e.uint(98)
+		e.uint(99)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTupleDestructure(v)
 		}
 	case *ast.TupleLit:
-		e.uint(99)
+		e.uint(100)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTupleLit(v)
 		}
 	case *ast.TuplePattern:
-		e.uint(100)
+		e.uint(101)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTuplePattern(v)
 		}
 	case *ast.TypeAlias:
-		e.uint(101)
+		e.uint(102)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTypeAlias(v)
 		}
 	case *ast.TypeDef:
-		e.uint(102)
+		e.uint(103)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTypeDef(v)
 		}
 	case *ast.TypeIdent:
-		e.uint(103)
+		e.uint(104)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTypeIdent(v)
 		}
 	case *ast.Unary:
-		e.uint(104)
+		e.uint(105)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structUnary(v)
 		}
 	case *ast.UncheckedRefinement:
-		e.uint(105)
+		e.uint(106)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structUncheckedRefinement(v)
 		}
 	case *ast.Unreachable:
-		e.uint(106)
+		e.uint(107)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structUnreachable(v)
 		}
 	case *ast.Unwrap:
-		e.uint(107)
+		e.uint(108)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structUnwrap(v)
 		}
 	case *ast.WildcardPattern:
-		e.uint(108)
+		e.uint(109)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structWildcardPattern(v)
 		}
 	case *ast.With:
-		e.uint(109)
+		e.uint(110)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
@@ -1657,6 +1664,18 @@ func (d *Decoder) value() any {
 	case 74:
 		p, fresh := d.ptr()
 		if p != nil {
+			return p.(*ast.RefinementRule)
+		}
+		if !fresh {
+			return (*ast.RefinementRule)(nil)
+		}
+		x := new(ast.RefinementRule)
+		d.refs = append(d.refs, x)
+		d.structRefinementRule(x)
+		return x
+	case 75:
+		p, fresh := d.ptr()
+		if p != nil {
 			return p.(*ast.Return)
 		}
 		if !fresh {
@@ -1666,7 +1685,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structReturn(x)
 		return x
-	case 75:
+	case 76:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.SelfExpr)
@@ -1678,7 +1697,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structSelfExpr(x)
 		return x
-	case 76:
+	case 77:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.SelfType)
@@ -1690,7 +1709,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structSelfType(x)
 		return x
-	case 77:
+	case 78:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.SimpleType)
@@ -1702,7 +1721,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structSimpleType(x)
 		return x
-	case 78:
+	case 79:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.SpanCarrier)
@@ -1714,11 +1733,11 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structSpanCarrier(x)
 		return x
-	case 79:
+	case 80:
 		var x ast.StringExpr
 		d.structStringExpr(&x)
 		return x
-	case 80:
+	case 81:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StringExpr)
@@ -1730,7 +1749,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStringExpr(x)
 		return x
-	case 81:
+	case 82:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StringInterp)
@@ -1742,7 +1761,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStringInterp(x)
 		return x
-	case 82:
+	case 83:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StringLit)
@@ -1754,11 +1773,11 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStringLit(x)
 		return x
-	case 83:
+	case 84:
 		var x ast.StringText
 		d.structStringText(&x)
 		return x
-	case 84:
+	case 85:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StringText)
@@ -1770,7 +1789,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStringText(x)
 		return x
-	case 85:
+	case 86:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StructDef)
@@ -1782,7 +1801,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStructDef(x)
 		return x
-	case 86:
+	case 87:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StructDestructure)
@@ -1794,7 +1813,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStructDestructure(x)
 		return x
-	case 87:
+	case 88:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StructField)
@@ -1806,7 +1825,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStructField(x)
 		return x
-	case 88:
+	case 89:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StructLit)
@@ -1818,7 +1837,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStructLit(x)
 		return x
-	case 89:
+	case 90:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StructPattern)
@@ -1830,7 +1849,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStructPattern(x)
 		return x
-	case 90:
+	case 91:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Subtests)
@@ -1842,7 +1861,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structSubtests(x)
 		return x
-	case 91:
+	case 92:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TaggedString)
@@ -1854,7 +1873,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTaggedString(x)
 		return x
-	case 92:
+	case 93:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Tap)
@@ -1866,7 +1885,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTap(x)
 		return x
-	case 93:
+	case 94:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TestDecl)
@@ -1878,7 +1897,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTestDecl(x)
 		return x
-	case 94:
+	case 95:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Then)
@@ -1890,7 +1909,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structThen(x)
 		return x
-	case 95:
+	case 96:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Todo)
@@ -1902,7 +1921,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTodo(x)
 		return x
-	case 96:
+	case 97:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TriviaCarrier)
@@ -1914,7 +1933,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTriviaCarrier(x)
 		return x
-	case 97:
+	case 98:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TryOp)
@@ -1926,7 +1945,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTryOp(x)
 		return x
-	case 98:
+	case 99:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TupleDestructure)
@@ -1938,7 +1957,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTupleDestructure(x)
 		return x
-	case 99:
+	case 100:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TupleLit)
@@ -1950,7 +1969,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTupleLit(x)
 		return x
-	case 100:
+	case 101:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TuplePattern)
@@ -1962,7 +1981,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTuplePattern(x)
 		return x
-	case 101:
+	case 102:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TypeAlias)
@@ -1974,7 +1993,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTypeAlias(x)
 		return x
-	case 102:
+	case 103:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TypeDef)
@@ -1986,7 +2005,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTypeDef(x)
 		return x
-	case 103:
+	case 104:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TypeIdent)
@@ -1998,7 +2017,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTypeIdent(x)
 		return x
-	case 104:
+	case 105:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Unary)
@@ -2010,7 +2029,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structUnary(x)
 		return x
-	case 105:
+	case 106:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.UncheckedRefinement)
@@ -2022,7 +2041,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structUncheckedRefinement(x)
 		return x
-	case 106:
+	case 107:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Unreachable)
@@ -2034,7 +2053,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structUnreachable(x)
 		return x
-	case 107:
+	case 108:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Unwrap)
@@ -2046,7 +2065,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structUnwrap(x)
 		return x
-	case 108:
+	case 109:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.WildcardPattern)
@@ -2058,7 +2077,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structWildcardPattern(x)
 		return x
-	case 109:
+	case 110:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.With)
@@ -6196,6 +6215,34 @@ func (d *Decoder) StructRefinementParentCheck(x *ast.RefinementParentCheck) {
 	d.structRefinementParentCheck(x)
 }
 
+func (e *Encoder) structRefinementRule(x *ast.RefinementRule) {
+	e.structTriviaCarrier(&x.TriviaCarrier)
+	e.structSpanCarrier(&x.SpanCarrier)
+	e.value(x.Rule)
+	e.value(x.Value)
+	e.int(int64(x.Line))
+	e.int(int64(x.Col))
+}
+
+func (d *Decoder) structRefinementRule(x *ast.RefinementRule) {
+	d.structTriviaCarrier(&x.TriviaCarrier)
+	d.structSpanCarrier(&x.SpanCarrier)
+	if v1 := d.value(); v1 != nil {
+		x.Rule = v1.(ast.Node)
+	}
+	if v2 := d.value(); v2 != nil {
+		x.Value = v2.(ast.Node)
+	}
+	x.Line = int(d.int())
+	x.Col = int(d.int())
+}
+
+// StructRefinementRule writes *x in place.
+func (e *Encoder) StructRefinementRule(x *ast.RefinementRule) { e.structRefinementRule(x) }
+
+// StructRefinementRule reads into *x what Encoder.StructRefinementRule wrote.
+func (d *Decoder) StructRefinementRule(x *ast.RefinementRule) { d.structRefinementRule(x) }
+
 func (e *Encoder) structReturn(x *ast.Return) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
@@ -8704,6 +8751,7 @@ var forms = []any{
 	(*ast.RangeLit)(nil),
 	(*ast.RefinementBaseType)(nil),
 	(*ast.RefinementParentCheck)(nil),
+	(*ast.RefinementRule)(nil),
 	(*ast.Return)(nil),
 	(*ast.SelfExpr)(nil),
 	(*ast.SelfType)(nil),
@@ -8744,4 +8792,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "e02b9f11164455fc"
+const CodecDigest = "d7041cb25b054882"

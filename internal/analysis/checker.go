@@ -4804,6 +4804,11 @@ func typeWitnessNameFromFieldAccess(n *ast.FieldAccess) string {
 // an unnamed one where a distinct type over a map is expected builds that
 // type.
 func (c *checker) checkMapLitAt(n *ast.MapLit, expected Type) Type {
+	return c.checkCollectionRefinementLit(n, c.checkMapLitAs(n, expected))
+}
+
+// checkMapLitAs is checkMapLitAt before a refinement it builds is checked.
+func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 	if n.TypeName != nil && c.stdShapeHead(n.TypeName) && n.TypeName.TypeString() == "Map" {
 		n.ShapeHead = true
 	}
@@ -4812,7 +4817,7 @@ func (c *checker) checkMapLitAt(n *ast.MapLit, expected Type) Type {
 	}
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && n.TypeName == nil && c.buildsDistinct(dt) {
 		if mt, ok := resolveTypeVar(distinctInnerOf(dt)).(*MapType); ok {
-			if ty := c.checkMapLitAt(n, mt); ty == nil {
+			if ty := c.checkMapLitAs(n, mt); ty == nil {
 				return nil
 			}
 			return dt
@@ -5097,6 +5102,8 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.UncheckedRefinement:
 		return c.checkUncheckedRefinement(n)
+	case *ast.RefinementRule:
+		return c.checkRefinementRule(n)
 
 	case *ast.RefinementParentCheck:
 		return c.checkRefinementParentCheck(n, nil)

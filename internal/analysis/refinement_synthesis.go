@@ -15,7 +15,7 @@ import (
 //	    pub fn try_from(value: Int) -> Maybe<Port>
 //	        rule: (Int) -> Bool = <the declared rule>
 //	        case <Int's check of value>
-//	            Some(parent) -> if rule(parent) then Some(<Port from parent>) else None
+//	            Some(parent) -> if <rule(parent), False when it traps> then Some(<Port from parent>) else None
 //	            _ -> None
 //	        end
 //	    end
@@ -186,7 +186,7 @@ func refinementTryFrom(name string, public bool, parent ast.TypeExpr, names refi
 	}
 	checked := func(v ast.Node) ast.Node {
 		return &ast.If{
-			Cond:   &ast.Call{Func: identExpr(names.rule, line, col), Args: []ast.Node{v}, Line: line, Col: col},
+			Cond:   &ast.RefinementRule{Rule: identExpr(names.rule, line, col), Value: v, Line: line, Col: col},
 			Then:   block(some(&ast.UncheckedRefinement{Refinement: name, Value: identExpr(names.parent, line, col), Line: line, Col: col})),
 			Else:   block(none()),
 			Inline: true,
@@ -201,7 +201,7 @@ func refinementTryFrom(name string, public bool, parent ast.TypeExpr, names refi
 			binding,
 			&ast.Binding{Name: names.parent, Value: &ast.UncheckedRefinement{Refinement: name, Value: identExpr(names.value, line, col), Line: line, Col: col}, Line: line, Col: col},
 			exprStmt(&ast.If{
-				Cond:   &ast.Call{Func: identExpr(names.rule, line, col), Args: []ast.Node{identExpr(names.parent, line, col)}, Line: line, Col: col},
+				Cond:   &ast.RefinementRule{Rule: identExpr(names.rule, line, col), Value: identExpr(names.parent, line, col), Line: line, Col: col},
 				Then:   block(some(identExpr(names.parent, line, col))),
 				Else:   block(none()),
 				Inline: true,

@@ -322,6 +322,9 @@ type Result struct {
 	perFileTables struct {
 		erased, boxed, synthRefused     []string
 		debugRendered, debugImplemented []string
+		// refinements and refinementRules are the file's own.
+		refinements     []RefinementSite
+		refinementRules []RefinementRuleSite
 	}
 	file *relowered
 	// declines and refusals are each attempt's decline and each refused
@@ -552,8 +555,9 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	var refinements []RefinementSite
 	var refinementRules []RefinementRuleSite
 	for _, g := range gens {
-		refinements = append(refinements, g.refinementSites()...)
-		refinementRules = append(refinementRules, g.refinementRules()...)
+		g.refinements, g.refinementRuleSites = g.refinementSites(), g.refinementRules()
+		refinements = append(refinements, g.refinements...)
+		refinementRules = append(refinementRules, g.refinementRuleSites...)
 	}
 	for _, g := range units {
 		literals = append(literals, g.literalSites...)
@@ -621,6 +625,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 		sort.Strings(res.perFileTables.debugRendered)
 		if len(gens) > 0 && gens[0] != nil {
 			res.perFileTables.debugImplemented = sortedSet(gens[0].debugImplemented())
+			res.perFileTables.refinements, res.perFileTables.refinementRules = gens[0].refinements, gens[0].refinementRuleSites
 		}
 		for decl := range synthRefused(gens[:1]) {
 			if name, ok := reg.linkNames[decl]; ok {

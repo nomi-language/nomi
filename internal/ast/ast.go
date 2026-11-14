@@ -1863,6 +1863,22 @@ type UncheckedRefinement struct {
 func (*UncheckedRefinement) NodeType() string { return "UncheckedRefinement" }
 func (n *UncheckedRefinement) LineNum() int   { return n.Line }
 
+// RefinementRule is the call of a refinement's rule, Rule, on Value that a
+// generated `try_from` makes (spec §4 *Refinement types*): a Bool, and
+// False when the rule traps, so `try_from` answers None for a value whose
+// rule traps. No source writes one.
+type RefinementRule struct {
+	TriviaCarrier
+	SpanCarrier
+	Rule  Node
+	Value Node
+	Line  int
+	Col   int
+}
+
+func (*RefinementRule) NodeType() string { return "RefinementRule" }
+func (n *RefinementRule) LineNum() int   { return n.Line }
+
 // RefinementParentCheck is the test a generated `try_from` makes of its
 // argument against the refinement's parent, the type it refines. The front
 // end writes both forms, since a parent declared in another file may or may

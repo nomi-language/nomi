@@ -29,6 +29,9 @@ struct Span
     high: Int
 end when fn span -> span.low <= span.high
 
+type Pair List<Int> when fn xs -> List.length(xs) == 2
+type Weights Map<String, Float> when fn m -> Map.size(m) > 0
+
 fn half(x: Float) -> Float
     x / 2.0
 end
@@ -84,6 +87,9 @@ func TestRefinement_Accepted(t *testing.T) {
 		{"a struct try_from", "fn f(a: Int, b: Int) -> Maybe<Span>\n    Span.try_from({low: a, high: b})\nend\n"},
 		{"a join at the written type", "fn f(c: Bool, p: Port) -> Int\n    if c then p else 5\nend\n"},
 		{"a refinement as a type argument", "fn f(xs: Set<Port>) -> Int\n    Set.size(xs)\nend\n"},
+		{"a list literal of literals", "fn main()\n    p: Pair = [1, 2]\n    _ = p\nend\n"},
+		{"a map literal of literals", "fn main()\n    w: Weights = {\"a\" => 1.0}\n    _ = w\nend\n"},
+		{"collection refinement literals in a list", "fn main()\n    ps: List<Pair> = [[1, 2], [3, 4]]\n    _ = ps\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if errs := checkRefinements(t, tc.body); len(errs) != 0 {
@@ -135,6 +141,12 @@ func TestRefinement_Rejected(t *testing.T) {
 			"Span(...) takes a literal: Span is a refinement, and a record computed when the program runs may not satisfy its rule"},
 		{"a refinement in a body", "fn main()\n    type Local Int when fn n -> n > 0\n    _ = 1\nend\n",
 			"a refinement is declared at the top of a file: move `Local` out of the body"},
+		{"a list literal with a computed element", "fn f(n: Int) -> Pair\n    [1, n]\nend\n",
+			"Pair is a refinement: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Pair from values known only when the program runs with `Pair.try_from(...)`"},
+		{"a map literal with a computed value", "fn f(x: Float) -> Weights\n    {\"a\" => x}\nend\n",
+			"Weights is a refinement: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `x` is not"},
+		{"a list literal with a spread", "fn f(xs: List<Int>) -> Pair\n    [..xs, 1]\nend\n",
+			"Pair is a refinement: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `xs` is not"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			errs := checkRefinements(t, tc.src)

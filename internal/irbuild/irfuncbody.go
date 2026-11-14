@@ -387,6 +387,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.lower(t.Expr)
 	case *ast.UncheckedRefinement:
 		return bl.uncheckedRefinement(t)
+	case *ast.RefinementRule:
+		return bl.refinementRule(t)
 	case *ast.RefinementParentCheck:
 		return bl.lower(analysis.RefinementParentChoice(bl.g.srcFA(), t))
 

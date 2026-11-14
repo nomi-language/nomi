@@ -26,6 +26,10 @@ struct Span
     high: Int
 end when fn span -> span.low <= span.high
 
+type Pair List<Int> when fn xs -> List.length(xs) == 2
+
+type Weights Map<String, Float> when fn m -> Map.size(m) > 0
+
 fn chance(p: Probability) -> Float
     p * 100.0
 end
@@ -52,6 +56,12 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 			"this Span literal breaks its rule: `fn span -> span.low <= span.high` is false"},
 		{"    io.inspect(Float.equal_within(1.0, 1.0, -1.0))\n",
 			"-1.0 is not a NonNegativeFloat: `fn x -> x >= 0.0` is false"},
+		{"    p: Pair = [1, 2, 3]\n    io.inspect(p)\n",
+			"this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false"},
+		{"    ps: List<Pair> = [[1, 2], [3]]\n    io.inspect(ps)\n",
+			"this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false"},
+		{"    w: Maybe<Weights> = Some({})\n    io.inspect(w)\n",
+			"this Weights literal breaks its rule: `fn m -> Map.size(m) > 0` is false"},
 	} {
 		ds := literalDiagnostics(t, refinementSrc+"fn main()\n"+tc.body+"end\n")
 		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidRefinementCode {
@@ -102,6 +112,10 @@ func TestRefinement_TryFromChecksTheChainWhenTheProgramRuns(t *testing.T) {
     io.inspect(chance(q))
     xs: List<Probability> = [0.1, 0.2]
     io.inspect(Iter.sum(xs))
+    pair: Pair = [1, 2]
+    io.inspect(pair)
+    weights: Weights = {"a" => 0.5}
+    io.inspect(weights)
 end
 `)
 	if err != nil {
@@ -111,8 +125,47 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	const want = "Some(0.25)\nNone\nNone\nSome(8080)\nNone\n3\nNone\nSome(Span{low: 1, high: 2})\n50.0\n0.30000000000000004\n"
+	const want = "Some(0.25)\nNone\nNone\nSome(8080)\nNone\n3\nNone\nSome(Span{low: 1, high: 2})\n50.0\n0.30000000000000004\n[1, 2]\n{\"a\" => 0.5}\n"
 	if out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}
+
+// TestRefinement_ARuleThatTrapsIsFalseWhenTheProgramRuns: `try_from` is
+// None for a value whose rule traps, up the chain too, and the program goes
+// on; a trap outside a rule still stops it.
+func TestRefinement_ARuleThatTrapsIsFalseWhenTheProgramRuns(t *testing.T) {
+	p, err := LoadSource("main", `import std::io
+
+type Ratio Int when fn n -> 10 / n > 1
+
+type SmallRatio Ratio when fn n -> n < 5
+
+struct Fraction
+    top:    Int
+    bottom: Int
+end when fn f -> f.top / f.bottom < 1
+
+fn main()
+    io.inspect(Ratio.try_from(0))
+    io.inspect(Ratio.try_from(2))
+    io.inspect(SmallRatio.try_from(0))
+    io.inspect(SmallRatio.try_from(3))
+    io.inspect(Fraction.try_from({top: 1, bottom: 0}))
+    zero = Iter.sum([0])
+    io.inspect(10 / zero)
+end
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	err = p.Run(context.Background(), &out, nil, false)
+	const want = "None\nSome(2)\nNone\nSome(3)\nNone\n"
+	if out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+	if err == nil || !strings.Contains(err.Error(), "div") {
+		t.Errorf("the division outside a rule = %v, want it to stop the program", err)
 	}
 }

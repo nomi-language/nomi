@@ -152,6 +152,12 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 // checkBracketLit types a bracket literal where expected is the type its
 // position expects, nil for none, and records its kind.
 func (c *checker) checkBracketLit(n *ast.ListLit, expected Type) Type {
+	return c.checkCollectionRefinementLit(n, c.checkBracketLitAs(n, expected))
+}
+
+// checkBracketLitAs is checkBracketLit before a refinement it builds is
+// checked.
+func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 	if n.TypeName != nil {
 		if name := n.TypeName.TypeString(); name != "Map" && c.stdShapeHead(n.TypeName) {
 			// `Vector[1, 2]` is the vector `[1, 2]` is where one is

@@ -4656,6 +4656,10 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.UncheckedRefinement:
 		b.walkNode(n.Value, scope)
 
+	case *ast.RefinementRule:
+		b.walkNode(n.Rule, scope)
+		b.walkNode(n.Value, scope)
+
 	case *ast.RefinementParentCheck:
 		// Both forms of a generated `try_from`'s parent check; the checker
 		// checks the one that applies (refinement_check.go).

@@ -245,6 +245,10 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfRefinementParentCheck(n, fn)
 		}
+	case *RefinementRule:
+		if n != nil {
+			childrenOfRefinementRule(n, fn)
+		}
 	case *Return:
 		if n != nil {
 			childrenOfReturn(n, fn)
@@ -496,6 +500,8 @@ func absent(n Node) bool {
 	case *RefinementBaseType:
 		return n == nil
 	case *RefinementParentCheck:
+		return n == nil
+	case *RefinementRule:
 		return n == nil
 	case *Return:
 		return n == nil
@@ -1391,6 +1397,15 @@ func childrenOfRefinementParentCheck(x *RefinementParentCheck, fn func(Node)) {
 	}
 }
 
+func childrenOfRefinementRule(x *RefinementRule, fn func(Node)) {
+	if !absent(x.Rule) {
+		fn(x.Rule)
+	}
+	if !absent(x.Value) {
+		fn(x.Value)
+	}
+}
+
 func childrenOfReturn(x *Return, fn func(Node)) {
 	if !absent(x.Value) {
 		fn(x.Value)
@@ -1818,6 +1833,7 @@ var generatedTypes = []any{
 	(*RangeLit)(nil),
 	(*RefinementBaseType)(nil),
 	(*RefinementParentCheck)(nil),
+	(*RefinementRule)(nil),
 	(*Return)(nil),
 	(*SelfExpr)(nil),
 	(*SelfType)(nil),

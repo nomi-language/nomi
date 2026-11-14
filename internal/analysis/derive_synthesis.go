@@ -1821,6 +1821,10 @@ func (s *uniquifyState) node(n ast.Node) {
 	case *ast.UncheckedRefinement:
 		e.Line, e.Col = s.bump()
 		s.node(e.Value)
+	case *ast.RefinementRule:
+		e.Line, e.Col = s.bump()
+		s.node(e.Rule)
+		s.node(e.Value)
 	case *ast.RefinementParentCheck:
 		e.Line, e.Col = s.bump()
 		if e.Parent != nil {
