@@ -8046,6 +8046,13 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 	if rule != nil && innerTypeExpr == nil {
 		return nil, errorAt(ruleTok.Line, ruleTok.Col, "zero-sized `type %s` has no value for a `when` rule to check: a refinement names the type it refines, `type %s Int when ...`", name, name)
 	}
+	// `type PositiveInt NonNegativeInt and NonZeroInt when ...`: a
+	// refinement's parents, the first its inner type. Without `when` the
+	// conjunction is the inner type, an interface conjunction.
+	var moreParents []ast.TypeExpr
+	if conj, isConj := innerTypeExpr.(*ast.ConjunctionType); isConj && rule != nil {
+		innerTypeExpr, moreParents = conj.Members[0], conj.Members[1:]
+	}
 
 	return &ast.TypeDef{
 		Rule:          rule,
@@ -8056,6 +8063,7 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		Opaque:        opaque,
 		TypeParams:    typeParams,
 		InnerTypeExpr: innerTypeExpr,
+		MoreParents:   moreParents,
 		HasBody:       hasBody,
 		Items:         items,
 		EndTrivia:     endTrivia,

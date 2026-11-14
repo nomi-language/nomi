@@ -338,16 +338,19 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 		}
 	}
 
-	// A refinement's value converts up its chain of parents (refinement.go):
-	// a PositiveFloat is a NonNegativeFloat and a Float, at the top and at
-	// every position a value converts at, and enters an interface as its
-	// base does. Nothing converts down, a join (unifySym) admits neither
-	// way, and an invariant type argument compares exactly.
+	// A refinement's value converts up to each of its parents and theirs
+	// (refinement.go): a PositiveFloat is a NonNegativeFloat, a
+	// NonZeroFloat and a Float, at the top and at every position a value
+	// converts at, and enters an interface as its base does. Nothing
+	// converts down or across, a join (unifySym) admits neither way, and
+	// an invariant type argument compares exactly.
 	if bt := refinementOf(b); bt != nil && bt.Inner != nil && m.widensRefinement() {
 		if _, isVar := a.(*TypeVar); !isVar {
 			if at, same := a.(*DistinctType); !same || !sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) {
-				if unifyIn(m, a, bt.Inner, subs, impls, implTypeArgs, rigid) == nil {
-					return nil
+				for _, parent := range RefinementParents(bt) {
+					if unifyIn(m, a, parent, subs, impls, implTypeArgs, rigid) == nil {
+						return nil
+					}
 				}
 				return typeErrorf("cannot unify %s with %s", a, b)
 			}

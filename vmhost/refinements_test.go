@@ -21,6 +21,10 @@ type Probability NonNegativeFloat when fn p -> p <= 1.0
 
 type Port Int when fn port -> port >= 1 and port <= 65535
 
+type Capped Float when fn x -> x < 0.9
+
+type Half Probability and Capped when fn p -> p <= 0.5
+
 struct Span
     low:  Int
     high: Int
@@ -50,6 +54,12 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 			"-0.5 is not a Probability: Probability refines NonNegativeFloat, and NonNegativeFloat's rule `fn x -> x >= 0.0` is false"},
 		{"    n: PositiveInt = -3\n    io.inspect(n)\n",
 			"-3 is not a PositiveInt: `fn n -> n > 0` is false"},
+		{"    h: Half = -0.1\n    io.inspect(h)\n",
+			"-0.1 is not a Half: Half refines Probability, which refines NonNegativeFloat, and NonNegativeFloat's rule `fn x -> x >= 0.0` is false"},
+		{"    h: Half = 0.95\n    io.inspect(h)\n",
+			"0.95 is not a Half: Half refines Capped, and Capped's rule `fn x -> x < 0.9` is false"},
+		{"    h: Half = 0.7\n    io.inspect(h)\n",
+			"0.7 is not a Half: `fn p -> p <= 0.5` is false"},
 		{"    io.inspect(Port(70000))\n",
 			"70000 is not a Port: `fn port -> port >= 1 and port <= 65535` is false"},
 		{"    io.inspect(Span{low: 5, high: 1})\n",

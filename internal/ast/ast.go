@@ -1634,6 +1634,11 @@ type TypeDef struct {
 	// which the inner type may name; empty for a non-generic distinct.
 	TypeParams    []TypeParam
 	InnerTypeExpr TypeExpr // structured inner type, nil for zero-sized
+	// MoreParents are a refinement's parents after the first, which is
+	// InnerTypeExpr: `type PositiveInt NonNegativeInt and NonZeroInt when
+	// ...` holds NonZeroInt here (spec §4 *Refinement types*). Empty for a
+	// refinement of one parent and for every other distinct type.
+	MoreParents []TypeExpr
 	// Rule is the refinement rule after `when`: a function from the inner
 	// type to Bool that every value of the type satisfies, a lambda or a
 	// function's name (spec §4 *Refinement types*). A TypeDef with a Rule

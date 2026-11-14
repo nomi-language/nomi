@@ -1514,7 +1514,7 @@ func decodeObject(l *ir.Linker, data []byte) (*ir.Module, error) {
 // The kept lowering's encoding.
 const (
 	keptMagic   = "NOMIKEPT"
-	keptVersion = 4
+	keptVersion = 5
 )
 
 // Encode writes k as bytes, with a CRC over them.
@@ -1803,6 +1803,10 @@ func (w keptWriter) refinement(kr KeptRefinement) {
 		w.str(st.Type)
 		w.str(st.Rule)
 		w.str(st.TryFrom)
+		w.uv(uint64(len(st.Via)))
+		for _, v := range st.Via {
+			w.str(v)
+		}
 	}
 }
 
@@ -1837,7 +1841,12 @@ func (r *keptReader) refinement() KeptRefinement {
 	}
 	n := r.count()
 	for i := 0; i < n && r.err == nil; i++ {
-		s.Steps = append(s.Steps, RefinementSiteStep{Type: r.str(), Rule: r.str(), TryFrom: r.str()})
+		st := RefinementSiteStep{Type: r.str(), Rule: r.str(), TryFrom: r.str()}
+		vias := r.count()
+		for j := 0; j < vias && r.err == nil; j++ {
+			st.Via = append(st.Via, r.str())
+		}
+		s.Steps = append(s.Steps, st)
 	}
 	return kr
 }

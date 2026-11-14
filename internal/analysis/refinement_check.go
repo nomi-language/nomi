@@ -18,18 +18,24 @@ import (
 type RefinedLiteral struct {
 	// Type is the refinement the literal is.
 	Type Type
-	// Steps are the refinements of Type's chain, from the one that refines
-	// the base up to Type: the order a diagnostic finds the first rule
-	// that fails in. A struct refinement is its own one step.
+	// Steps are the refinements whose rules the literal must satisfy, in
+	// the order RefinementChecks gives, Type last: the order a diagnostic
+	// finds the first rule that fails in. A struct refinement is its own
+	// one step.
 	Steps []RefinementStep
 }
 
-// RefinementStep is one refinement of a RefinedLiteral's chain and its
-// generated `try_from`, whose Some or None says whether the literal
-// satisfies every rule up to it.
+// RefinementStep is one refinement a RefinedLiteral is checked against and
+// its generated `try_from`, whose Some or None says whether the literal
+// satisfies its rule and every rule it refines.
 type RefinementStep struct {
 	Type    Type
 	TryFrom ast.Node
+	// Via are the refinements between the literal's type and Type, along
+	// the first path of parents that reaches it: for `Top` over `Mid` over
+	// `Low`, the step Low has Via [Mid]. Empty for Type itself and its
+	// parents.
+	Via []Type
 }
 
 // refinementLiteral reports whether n, ungrouped, is a literal a refinement
@@ -84,16 +90,12 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 		c.fa.RefinedLiterals = map[ast.Node]*RefinedLiteral{}
 	}
 	rec := &RefinedLiteral{Type: t}
-	chain := RefinementChain(t)
-	if _, isStruct := t.(*StructType); isStruct {
-		chain = append(chain, nil)
-	}
-	// From the base's child up to t, so the first rule that fails is the
-	// one the diagnostic names.
-	for i := len(chain) - 2; i >= 0; i-- {
-		step := RefinementStep{Type: chain[i]}
-		if origin, nominal := nominalOrigin(chain[i]); nominal {
-			if sym := c.lookupTypeMethodSymbol(chain[i].String(), "try_from", origin); sym != nil {
+	// Each parent's rules before t's own (RefinementChecks), so the first
+	// rule that fails is the one the diagnostic names.
+	for _, check := range RefinementChecks(t) {
+		step := RefinementStep{Type: check, Via: refinementVia(t, check)}
+		if origin, nominal := nominalOrigin(check); nominal {
+			if sym := c.lookupTypeMethodSymbol(check.String(), "try_from", origin); sym != nil {
 				step.TryFrom = sym.Node
 			}
 		}
@@ -117,6 +119,34 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 		Doc:  fmt.Sprintf("checked as %s %s when the program is compiled: `%s`", articleFor(typeName(t)), typeName(t), RefinementRule(t)),
 		Span: len(refinementLiteralText(node)),
 	}
+}
+
+// refinementVia answers the refinements strictly between from and its
+// ancestor to, along the first path of parents that reaches it, parents
+// taken in the order they are written.
+func refinementVia(from, to Type) []Type {
+	var path []Type
+	var walk func(t Type, depth int) bool
+	walk = func(t Type, depth int) bool {
+		if depth > maxRefinementChain {
+			return false
+		}
+		for _, p := range RefinementParents(t) {
+			if TypesIdentical(p, to) {
+				return true
+			}
+			path = append(path, p)
+			if walk(p, depth+1) {
+				return true
+			}
+			path = path[:len(path)-1]
+		}
+		return false
+	}
+	if TypesIdentical(from, to) || !walk(from, 0) {
+		return nil
+	}
+	return path
 }
 
 // typeName is t's name as a diagnostic spells it.
@@ -187,10 +217,10 @@ func refinementMismatchHint(want, have Type) (string, bool) {
 	if dt == nil || have == nil || containsTypeVar(have) {
 		return "", false
 	}
-	for _, anc := range RefinementChain(dt)[1:] {
+	for _, anc := range RefinementAncestors(dt) {
 		if TypesIdentical(anc, have) {
 			return fmt.Sprintf("%s is a refinement of %s; check the value with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not",
-				dt.Name, formatTypeForError(dt.Inner), dt.Name, dt.Rule), true
+				dt.Name, refinementParentsText(dt), dt.Name, dt.Rule), true
 		}
 	}
 	return "", false
@@ -223,6 +253,11 @@ func (c *checker) checkRefinementRule(n *ast.RefinementRule) Type {
 		return TypeBool
 	}
 	have := c.checkNodeExpecting(n.Value, ft.Params[0])
+	if dt := refinementOf(have); dt != nil && dt.Inner == nil {
+		// A refinement a parent cycle left with no parent, reported at
+		// its declaration.
+		return TypeBool
+	}
 	if have != nil && c.unifyInto(ft.Params[0], have, nil) != nil {
 		line, col := startOf(n.Value)
 		c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(ft.Params[0]), formatTypeForError(have)))
@@ -239,6 +274,13 @@ func (c *checker) checkRefinementParentCheck(n *ast.RefinementParentCheck, expec
 	if n.Parent != nil && n.Refined != nil {
 		if parent, err := ResolveTypeExpr(n.Parent, c.reg, nil, nil); err == nil && refinementOf(parent) != nil {
 			refined = true
+			// A parent over another base is reported at the declaration
+			// (checkRefinementParents); its check is not typed again here.
+			if call, ok := n.Refined.(*ast.Call); ok && len(call.Args) == 1 {
+				if have := c.checkNode(call.Args[0]); have != nil && !TypesIdentical(RefinementBase(parent), RefinementBase(have)) {
+					refined = false
+				}
+			}
 		}
 	}
 	if c.fa.RefinementParents == nil {
@@ -335,6 +377,52 @@ func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 				return true
 			})
 		}
+	}
+}
+
+// checkRefinementParents reports a refinement of several parents
+// (`type PositiveInt NonNegativeInt and NonZeroInt when ...`) whose parents
+// do not all reach one base, the type its values are at run time, or that
+// names one parent twice.
+func (c *checker) checkRefinementParents(n *ast.TypeDef) {
+	if n.Rule == nil || len(n.MoreParents) == 0 {
+		return
+	}
+	dt := refinementOf(c.reg.Lookup(n.Name))
+	if dt == nil || dt.Inner == nil {
+		return
+	}
+	first := dt.Inner
+	firstBase := RefinementBase(first)
+	if refinementOf(firstBase) != nil {
+		// A chain with no base is reported where it is declared.
+		return
+	}
+	seen := []Type{first}
+	for _, te := range n.MoreParents {
+		parent, err := ResolveTypeExpr(te, c.reg, nil, nil)
+		if err != nil {
+			continue
+		}
+		line, col := typeExprPos(te, n.Line, n.Col)
+		dup := false
+		for _, s := range seen {
+			dup = dup || TypesIdentical(s, parent)
+		}
+		if dup {
+			c.addError(line, col, fmt.Sprintf("`%s` names the parent %s twice", n.Name, formatTypeForError(parent)))
+			continue
+		}
+		seen = append(seen, parent)
+		base := RefinementBase(parent)
+		if refinementOf(base) != nil || TypesIdentical(base, firstBase) {
+			continue
+		}
+		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+			"the parents of %s refine different types: %s is %s %s and %s is %s %s",
+			n.Name, formatTypeForError(first), articleFor(formatTypeForError(firstBase)), formatTypeForError(firstBase),
+			formatTypeForError(parent), articleFor(formatTypeForError(base)), formatTypeForError(base))}.WithHint(
+			"a refinement's value is one value at run time, its parents' base, so every parent refines the same type"))
 	}
 }
 

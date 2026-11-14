@@ -31,8 +31,9 @@ type RefinementSite struct {
 	// Build, for a struct refinement's literal, answers the record of its
 	// fields its `try_from` is called with.
 	Build *ir.Func
-	// Steps are the refinements of the literal's chain from the base's
-	// child up, each with its `try_from`'s linkage name.
+	// Steps are the refinements whose rules the literal must satisfy, each
+	// parent's before its own (analysis.RefinementChecks), each with its
+	// `try_from`'s linkage name.
 	Steps []RefinementSiteStep
 }
 
@@ -42,6 +43,9 @@ type RefinementSiteStep struct {
 	Type, Rule string
 	// TryFrom is the linkage name of its `try_from`.
 	TryFrom string
+	// Via are the names of the refinements between the literal's type and
+	// this one (analysis.RefinementStep.Via), which a diagnostic names.
+	Via []string
 }
 
 // RefinementRuleSite is one refinement a user file declares, whose rule
@@ -148,10 +152,15 @@ func (g *gen) refinementSites() []RefinementSite {
 				site.Steps = nil
 				break
 			}
+			var via []string
+			for _, v := range step.Via {
+				via = append(via, v.String())
+			}
 			site.Steps = append(site.Steps, RefinementSiteStep{
 				Type:    step.Type.String(),
 				Rule:    analysis.RefinementRule(step.Type),
 				TryFrom: link,
+				Via:     via,
 			})
 		}
 		if len(site.Steps) > 0 {

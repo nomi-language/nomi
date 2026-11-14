@@ -304,6 +304,11 @@ type DistinctType struct {
 	// refinement's value is a value of Inner: it converts up to Inner and
 	// each of Inner's ancestors, and is Inner at run time (refinement.go).
 	Rule string
+	// MoreParents are a refinement's parents after Inner, its first:
+	// `type PositiveInt NonNegativeInt and NonZeroInt when ...` holds
+	// NonZeroInt. Every parent reaches the same base, and a value converts
+	// up to each of them and their ancestors (refinement.go).
+	MoreParents []Type
 	// unbuilt is set on a declared distinct type (`type UserId Int`) until
 	// its inner type is resolved, and holds what waits on it
 	// (unbuilt_decl.go).

@@ -741,7 +741,13 @@ module.exports = grammar({
       optional($.type_parameters),
       optional(choice(
         $.go_selector_binding,
-        seq($._distinct_inner_type, optional($.refinement_rule)),
+        seq(
+          $._distinct_inner_type,
+          // A refinement's parents after the first:
+          // `type PositiveInt NonNegativeInt and NonZeroInt when ...`.
+          repeat(seq('and', $._distinct_inner_type)),
+          optional($.refinement_rule),
+        ),
       )),
     )),
 

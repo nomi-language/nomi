@@ -31,7 +31,13 @@ import (
 //
 // The parent's check (ast.RefinementParentCheck) is the parent's own
 // `try_from` when the parent is a refinement, so a chain checks every rule
-// from the base up, and `Some(value)` when it is the base; which one is the
+// from the base up, and `Some(value)` when it is the base; a refinement of
+// several parents, `type PositiveInt NonNegativeInt and NonZeroInt when
+// ...`, checks each in the order written, nesting a `case` per parent
+// after the first, and its rule takes the first parent's value. A rule two
+// parents share through their own parents runs once for each, since a
+// rule is reached only through its type's `try_from`; it is pure, so that
+// costs time and changes nothing else; which one is the
 // checker's to say, since a parent declared in another file is no syntax
 // here. A struct refinement has no parent: its `try_from` builds the value
 // from the record of its fields and checks the rule on it.
@@ -69,7 +75,8 @@ func synthesizeRefinements(nodes []ast.Node, index []int) []ast.Node {
 			if d.Rule == nil || d.InnerTypeExpr == nil || len(d.TypeParams) > 0 {
 				continue
 			}
-			block = refinementImpl(d.Name, d.Public, d.Rule, d.InnerTypeExpr, synthSiteOf(index[i], n))
+			parents := append([]ast.TypeExpr{d.InnerTypeExpr}, d.MoreParents...)
+			block = refinementImpl(d.Name, d.Public, d.Rule, parents, synthSiteOf(index[i], n))
 		case *ast.StructDef:
 			if d.Rule == nil || len(d.TypeParams) > 0 {
 				continue
@@ -92,12 +99,12 @@ func isDistinctRefinementDecl(n ast.Node) bool {
 }
 
 // refinementImpl builds the block for the refinement name with rule and,
-// for a distinct refinement, the parent it refines.
-func refinementImpl(name string, public bool, rule ast.Node, parent ast.TypeExpr, site synthSite) *ast.ImplBlock {
+// for a distinct refinement, the parents it refines, its first first.
+func refinementImpl(name string, public bool, rule ast.Node, parents []ast.TypeExpr, site synthSite) *ast.ImplBlock {
 	line := site.base(synthKindAutoDebug) + refinementSynthOffset
 	col := 1
 	names := freshRefinementNames(rule)
-	tryFrom := refinementTryFrom(name, public, parent, names, line, col)
+	tryFrom := refinementTryFrom(name, public, parents, names, line, col)
 	if tryFrom == nil {
 		return nil
 	}
@@ -157,18 +164,24 @@ func freshRefinementNames(rule ast.Node) refinementNames {
 }
 
 // refinementTryFrom builds `try_from` with a placeholder for the rule. A
-// struct refinement (parent nil) checks the value it builds from the record
-// of its fields; a distinct refinement checks its parent's rules first.
-func refinementTryFrom(name string, public bool, parent ast.TypeExpr, names refinementNames, line, col int) *ast.FuncDef {
+// struct refinement (no parents) checks the value it builds from the record
+// of its fields; a distinct refinement checks each parent's rules first, in
+// the order they are written, and its rule takes its first parent.
+func refinementTryFrom(name string, public bool, parents []ast.TypeExpr, names refinementNames, line, col int) *ast.FuncDef {
 	self := func() ast.TypeExpr { return &ast.SimpleType{Name: name, Line: line, Col: col} }
 	maybeSelf := &ast.GenericType{Name: "Maybe", Params: []ast.TypeExpr{self()}, Line: line, Col: col}
 	ruleParam := self()
-	if parent != nil {
-		cloned, ok := cloneRefinementParent(parent, line, col)
+	if len(parents) > 0 {
+		cloned, ok := cloneRefinementParent(parents[0], line, col)
 		if !ok {
 			return nil
 		}
 		ruleParam = cloned
+		for _, p := range parents[1:] {
+			if _, ok := cloneRefinementParent(p, line, col); !ok {
+				return nil
+			}
+		}
 	}
 	binding := &ast.Binding{
 		Name:           names.rule,
@@ -194,8 +207,17 @@ func refinementTryFrom(name string, public bool, parent ast.TypeExpr, names refi
 			Col:    col,
 		}
 	}
+	parentCheck := func(parent ast.TypeExpr) ast.Node {
+		return &ast.RefinementParentCheck{
+			Parent:  mustCloneRefinementParent(parent, line, col),
+			Refined: refinedParentCall(parent, names.value, line, col),
+			Plain:   some(identExpr(names.value, line, col)),
+			Line:    line,
+			Col:     col,
+		}
+	}
 	var stmts []ast.Node
-	if parent == nil {
+	if len(parents) == 0 {
 		// candidate = <S from value>; if rule(candidate) then Some(candidate) else None
 		stmts = []ast.Node{
 			binding,
@@ -210,19 +232,26 @@ func refinementTryFrom(name string, public bool, parent ast.TypeExpr, names refi
 			}, line, col),
 		}
 	} else {
-		parentCheck := &ast.RefinementParentCheck{
-			Parent:  mustCloneRefinementParent(parent, line, col),
-			Refined: refinedParentCall(parent, names.value, line, col),
-			Plain:   some(identExpr(names.value, line, col)),
-			Line:    line,
-			Col:     col,
+		// The parents after the first, innermost last: each must answer
+		// Some before the rule runs on the first's value.
+		body := checked(identExpr(names.parent, line, col))
+		for i := len(parents) - 1; i >= 1; i-- {
+			body = &ast.Case{
+				Value: parentCheck(parents[i]),
+				Branches: []ast.CaseBranch{
+					{Pattern: &ast.EnumPattern{Variant: &ast.SimpleType{Name: "Some", Line: line, Col: col}, Payload: &ast.WildcardPattern{Line: line, Col: col}, Line: line, Col: col}, Body: body, Line: line, Col: col},
+					{Pattern: &ast.WildcardPattern{Line: line, Col: col}, Body: none(), Line: line, Col: col},
+				},
+				Line: line,
+				Col:  col,
+			}
 		}
 		stmts = []ast.Node{
 			binding,
 			exprStmt(&ast.Case{
-				Value: parentCheck,
+				Value: parentCheck(parents[0]),
 				Branches: []ast.CaseBranch{
-					{Pattern: enumBindPattern("Some", names.parent, line, col), Body: checked(identExpr(names.parent, line, col)), Line: line, Col: col},
+					{Pattern: enumBindPattern("Some", names.parent, line, col), Body: body, Line: line, Col: col},
 					{Pattern: &ast.WildcardPattern{Line: line, Col: col}, Body: none(), Line: line, Col: col},
 				},
 				Line: line,

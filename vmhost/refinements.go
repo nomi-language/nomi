@@ -74,7 +74,8 @@ func (p *Program) checkRefinements(m *vm.Machine) (frontend.Diagnostics, error) 
 	return out, nil
 }
 
-// checkRefinement checks one literal against each step of its chain.
+// checkRefinement checks one literal against each refinement whose rule it
+// must satisfy, each parent's before its own.
 func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site irbuild.RefinementSite) (d frontend.Diagnostic, failed bool, err error) {
 	fail := func(msg string, hints ...string) (frontend.Diagnostic, bool, error) {
 		path := site.Path
@@ -130,8 +131,12 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 			if site.Build != nil {
 				msg = fmt.Sprintf("this %s literal breaks its rule: `%s` is false", site.Type, step.Rule)
 			} else if step.Type != site.Type {
+				path := site.Type
+				for _, v := range step.Via {
+					path += " refines " + v + ", which"
+				}
 				msg = fmt.Sprintf("%s is not %s %s: %s refines %s, and %s's rule `%s` is false",
-					site.Text, article(site.Type), site.Type, site.Type, step.Type, step.Type, step.Rule)
+					site.Text, article(site.Type), site.Type, path, step.Type, step.Type, step.Rule)
 			}
 			return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs goes through `%s.try_from(...)`, a `Maybe<%s>`",
 				site.Type, site.Type))

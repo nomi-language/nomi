@@ -269,6 +269,7 @@ func (e *stateEncoder) stDistinctType(x *DistinctType) {
 	e.stSPTypeParam_(x.TypeParamDefs)
 	e.stSType(x.TypeArgs)
 	e.str(string(x.Rule))
+	e.stSType(x.MoreParents)
 	e.stPunbuiltDecl(x.unbuilt)
 }
 
@@ -282,6 +283,7 @@ func (d *stateDecoder) stDistinctType(x *DistinctType) {
 	x.TypeParamDefs = d.stSPTypeParam_()
 	x.TypeArgs = d.stSType()
 	x.Rule = string(d.str())
+	x.MoreParents = d.stSType()
 	x.unbuilt = d.stPunbuiltDecl()
 }
 
@@ -6008,11 +6010,13 @@ func (d *stateDecoder) stRefinedLiteral(x *RefinedLiteral) {
 func (e *stateEncoder) stRefinementStep(x *RefinementStep) {
 	e.stType(x.Type)
 	e.stast_Node(x.TryFrom)
+	e.stSType(x.Via)
 }
 
 func (d *stateDecoder) stRefinementStep(x *RefinementStep) {
 	x.Type = d.stType()
 	x.TryFrom = d.stast_Node()
+	x.Via = d.stSType()
 }
 
 func (e *stateEncoder) stRelatedInfo(x *RelatedInfo) {
@@ -8742,4 +8746,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "847e206a87e65546"
+const stateCodecDigest = "4f9b71363db59739"

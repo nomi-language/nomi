@@ -1677,12 +1677,17 @@ func childrenOfTypeDef(x *TypeDef, fn func(Node)) {
 	if !absent(x.InnerTypeExpr) {
 		fn(x.InnerTypeExpr)
 	}
+	for _, e4 := range x.MoreParents {
+		if !absent(e4) {
+			fn(e4)
+		}
+	}
 	if !absent(x.Rule) {
 		fn(x.Rule)
 	}
-	for _, e4 := range x.Items {
-		if !absent(e4) {
-			fn(e4)
+	for _, e5 := range x.Items {
+		if !absent(e5) {
+			fn(e5)
 		}
 	}
 }

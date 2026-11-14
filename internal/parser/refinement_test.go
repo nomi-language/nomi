@@ -57,3 +57,20 @@ func TestParseRefinement_Rejections(t *testing.T) {
 		}
 	}
 }
+
+func TestParseRefinement_SeveralParents(t *testing.T) {
+	nodes := parse(t, "pub type PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0\n")
+	td := nodes[0].(*ast.TypeDef)
+	first, ok := td.InnerTypeExpr.(*ast.SimpleType)
+	if !ok || first.Name != "NonNegativeInt" {
+		t.Fatalf("InnerTypeExpr = %#v, want NonNegativeInt", td.InnerTypeExpr)
+	}
+	if len(td.MoreParents) != 1 || td.MoreParents[0].TypeString() != "NonZeroInt" {
+		t.Fatalf("MoreParents = %#v, want [NonZeroInt]", td.MoreParents)
+	}
+	// Without `when` the conjunction is the inner type.
+	plain := parse(t, "type Shape Priced and Costed\n")[0].(*ast.TypeDef)
+	if _, conj := plain.InnerTypeExpr.(*ast.ConjunctionType); !conj || len(plain.MoreParents) != 0 {
+		t.Fatalf("type Shape Priced and Costed = %#v, want a conjunction inner type", plain)
+	}
+}

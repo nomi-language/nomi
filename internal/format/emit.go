@@ -5741,6 +5741,9 @@ func emitTypeDef(v *ast.TypeDef) Doc {
 	if v.InnerTypeExpr != nil {
 		parts = append(parts, Text(" "), emitTypeExpr(v.InnerTypeExpr))
 	}
+	for _, parent := range v.MoreParents {
+		parts = append(parts, Text(" and "), emitTypeExpr(parent))
+	}
 	parts = append(parts, emitRefinementRule(v.Rule)...)
 	parts = emitOptionalTypeBody(parts, v.HasBody, v.Items, v.EndTrivia)
 	return Concat(parts...)

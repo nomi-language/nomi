@@ -403,6 +403,9 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 			if n.InnerTypeExpr != nil {
 				s += " " + n.InnerTypeExpr.TypeString()
 			}
+			for _, parent := range n.MoreParents {
+				s += " and " + parent.TypeString()
+			}
 			if n.Rule != nil {
 				s += " when " + analysis.RuleText(n.Rule)
 			}
@@ -1260,21 +1263,50 @@ func refinementNote(name string, rule ast.Node, t analysis.Type) string {
 	if rule == nil {
 		return ""
 	}
-	chain := []string{name}
-	if t != nil {
-		chain = chain[:0]
-		for _, c := range analysis.RefinementChain(t) {
-			chain = append(chain, c.String())
-		}
-	}
 	var b strings.Builder
 	b.WriteString("*refinement*")
-	if len(chain) > 1 {
+	single := true
+	for _, c := range analysis.RefinementChecks(t) {
+		single = single && len(analysis.RefinementParents(c)) <= 1
+	}
+	if parents := analysis.RefinementParents(t); len(parents) == 1 && single {
+		// One parent each way up: `PositiveFloat` refines
+		// `NonNegativeFloat` refines `Float`.
+		chain := []string{t.String()}
+		for _, a := range analysis.RefinementAncestors(t) {
+			chain = append(chain, a.String())
+		}
 		b.WriteString(": `" + strings.Join(chain, "` refines `") + "`")
+	} else if len(parents) > 0 {
+		// `PositiveInt` refines `NonNegativeInt` and `NonZeroInt`, and
+		// through them `Int`.
+		direct := map[string]bool{}
+		var names, further []string
+		for _, p := range parents {
+			direct[p.String()] = true
+			names = append(names, "`"+p.String()+"`")
+		}
+		for _, a := range analysis.RefinementAncestors(t) {
+			if !direct[a.String()] {
+				further = append(further, "`"+a.String()+"`")
+			}
+		}
+		b.WriteString(": `" + t.String() + "` refines " + joinAnd(names))
+		if len(further) > 0 {
+			b.WriteString(", and through them " + joinAnd(further))
+		}
 	}
 	b.WriteString(". A literal where a " + name + " is expected is checked when the program is compiled; `" +
 		name + ".try_from(...)` checks a value when it runs.")
 	return b.String()
+}
+
+// joinAnd joins items as prose: `A`, `A and B`, `A, B and C`.
+func joinAnd(items []string) string {
+	if len(items) <= 1 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
 }
 
 // withNote is doc and note as one doc, a blank line between them.

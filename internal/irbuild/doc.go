@@ -839,8 +839,8 @@
 // representation: a Port is an Int at run time. So the builder has no def
 // for it, as it has none for a `typealias`: an annotation naming it
 // (refinementKind) and a type the checker solved to it (project's
-// DistinctType arm) are its base's kind, every conversion up its chain of
-// parents costs nothing, and a literal checked as a Port is the Int
+// DistinctType arm) are its base's kind, every conversion up to a parent or
+// ancestor costs nothing, and a literal checked as a Port is the Int
 // constant. Its call form `Port(8080)`, its `unchecked` and its
 // destructuring `Port(n) = port` are the value itself. A refinement
 // implements no interface (the checker refuses an impl), so no dispatch
@@ -861,8 +861,10 @@
 //
 // Each literal the checker typed as a refinement
 // (analysis.FileAnalysis.RefinedLiterals) becomes a RefinementSite: the
-// literal, and the `try_from` of each refinement on its chain by linkage
-// name, which vmhost calls on the literal before the program runs. A
+// literal, and the `try_from` of each refinement whose rule it must
+// satisfy (analysis.RefinementChecks) by linkage name with the path of
+// parents to it, which vmhost calls on the literal before the program
+// runs and names in its diagnostic. A
 // struct or collection literal's site has a Build, a function of no
 // arguments that makes the record of its fields or the collection
 // (refinementBuild).

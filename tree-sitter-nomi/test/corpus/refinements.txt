@@ -69,3 +69,26 @@ end when fn s -> s.low <= s.high
           (field_access
             (identifier)
             (identifier)))))))
+
+================================================================================
+Refinement of several parents
+================================================================================
+
+pub type PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (type_definition
+    (pub)
+    name: (qualified_type_identifier
+      (type_identifier))
+    (type_identifier)
+    (type_identifier)
+    (refinement_rule
+      rule: (lambda
+        (lambda_parameter
+          name: (identifier))
+        body: (binary_expression
+          (identifier)
+          (integer))))))

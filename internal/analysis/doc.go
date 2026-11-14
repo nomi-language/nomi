@@ -725,11 +725,20 @@
 // representation is DistinctType.Rule (StructType.Rule), the rule as
 // written, which marks the type as a refinement.
 //
-// A distinct refinement's value is a value of the type it refines, its
-// parent (DistinctType.Inner). It converts up its chain of parents to every
-// ancestor and to the base at the chain's end, implicitly and inside
-// containers, by the unifier's assign modes (unify.go). Two refinements of
-// one parent never convert to each other, and nothing converts down. A
+// A distinct refinement's value is a value of the types it refines, its
+// parents: DistinctType.Inner, the first, and MoreParents, the rest of
+// `type PositiveInt NonNegativeInt and NonZeroInt when ...`. It converts up
+// to each parent, each of their ancestors and the base every parent
+// reaches, implicitly and inside containers, by the unifier's assign modes
+// (unify.go), which try each parent in turn. Two refinements of one parent
+// never convert to each other, and nothing converts down. Every parent
+// reaches one base (checkRefinementParents), so RefinementBase follows
+// Inner; a parent that reaches the refinement itself is a declaration
+// cycle the type builder leaves out (distinctCycle). RefinementChecks
+// orders the rules a value satisfies, each once, a parent's ancestors
+// before it, the parents as written, the refinement last: the order a
+// literal's compile-time check reports the first that fails in, with the
+// path to it (RefinementStep.Via). A
 // refinement implements no interface of its own: it has its base's impls,
 // and at run time it is its base's value (irbuild erases it). So every
 // record the checker makes of a value's run-time shape reads a distinct
@@ -755,7 +764,8 @@
 //     is declared, and a literal of it is checked as itself, since the
 //     chain's end is the refinement again (checkRefinementLiteral);
 //   - `T.try_from(x)`, a `Maybe<T>`, generated for every refinement
-//     (SynthesizeRefinements), which checks each rule of the chain, each
+//     (SynthesizeRefinements), which checks each parent's `try_from` in
+//     the order written and then its own rule on the first parent's value, each
 //     call of a rule an ast.RefinementRule, a Bool that is False when the
 //     rule traps;
 //   - `T.unchecked(x)`, which checks nothing, allowed only in the file

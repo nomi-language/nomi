@@ -236,8 +236,14 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 	case *ast.RefinementBaseType:
 		// The parameter of a refinement's generated `try_from` and
 		// `unchecked` (refinement_synthesis.go).
-		if base := refinementBaseOf(reg.Lookup(n.Refinement)); base != nil {
+		named := reg.Lookup(n.Refinement)
+		if base := refinementBaseOf(named); base != nil {
 			return base, nil
+		}
+		if dt, ok := named.(*DistinctType); ok && dt.Rule != "" {
+			// A parent cycle left the refinement no parent, reported at
+			// its declaration: its functions take the refinement itself.
+			return dt, nil
 		}
 		return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("%q is no refinement", n.Refinement)}
 

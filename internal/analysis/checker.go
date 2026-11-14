@@ -1603,6 +1603,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.checkEnumDefFieldDefaults(n)
 			c.checkNamespaceItems(n.Items)
 		case *ast.TypeDef:
+			c.checkRefinementParents(n)
 			c.checkNamespaceItems(n.Items)
 		case *ast.ExternType:
 			c.checkForeignTypeBinding(n)
@@ -1971,6 +1972,9 @@ func (c *checker) checkVisibilityConsistency(nodes []ast.Node) {
 				continue
 			}
 			c.checkPublicTypeExpr(n.InnerTypeExpr, "public distinct type inner")
+			for _, parent := range n.MoreParents {
+				c.checkPublicTypeExpr(parent, "public refinement parent")
+			}
 		case *ast.OnceBinding:
 			if !n.Public {
 				continue

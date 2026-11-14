@@ -219,3 +219,94 @@ func TestRefinement_ALiteralOfAChainWithNoBase(t *testing.T) {
 		})
 	}
 }
+
+const severalParentsDecls = `type NonNeg Int when fn n -> n >= 0
+type NonZ Int when fn n -> n != 0
+type Pos NonNeg and NonZ when fn n -> n > 0
+
+fn nonneg(n: NonNeg) -> Int
+    n
+end
+
+fn nonz(n: NonZ) -> Int
+    n
+end
+
+`
+
+// A refinement of several parents converts up to each of them and to its
+// base, at the top and inside containers, and to nothing across or down.
+func TestRefinement_SeveralParentsConvertUpToEach(t *testing.T) {
+	errs := checkRefinements(t, severalParentsDecls+`fn main()
+    p: Pos = 4
+    _ = nonneg(p)
+    _ = nonz(p)
+    n: Int = p
+    xs: List<Pos> = [1, 2]
+    ys: List<NonZ> = xs
+    zs: List<Int> = xs
+    _ = Pos.try_from(n)
+    _ = ys
+    _ = zs
+end
+`)
+	if len(errs) != 0 {
+		t.Fatalf("errors = %v, want none", errs)
+	}
+	for _, tc := range []struct{ body, want string }{
+		{"fn main()\n    p: Pos = 4\n    e: Even = p\n    _ = e\nend\n", "type mismatch: expected Even, got Pos"},
+		{"fn main()\n    n: NonNeg = 4\n    p: Pos = n\n    _ = p\nend\n", "Pos is a refinement of NonNeg and NonZ; check the value with `Pos.try_from(...)`"},
+		{"fn main()\n    n: NonZ = 4\n    p: NonNeg = n\n    _ = p\nend\n", "type mismatch: expected NonNeg, got NonZ"},
+	} {
+		errs := checkRefinements(t, severalParentsDecls+tc.body)
+		opaqueExpectErrorContains(t, errs, tc.want)
+	}
+}
+
+// Every parent reaches one base; a parent named twice, and a cycle through
+// the parents, are errors at the declaration, and nothing else is reported.
+func TestRefinement_SeveralParentsRejections(t *testing.T) {
+	for _, tc := range []struct{ decl, want string }{
+		{"type Tagged NonNeg and Name when fn n -> n > 0\n", "the parents of Tagged refine different types: NonNeg is an Int and Name is a String"},
+		{"type Twice NonNeg and NonNeg when fn n -> n > 0\n", "`Twice` names the parent NonNeg twice"},
+		{"type CycA NonNeg and CycB when fn n -> n > 0\ntype CycB CycA when fn n -> n > 0\n", "type 'CycB' is defined in terms of itself (CycB → CycA → CycB)"},
+	} {
+		errs := checkRefinements(t, severalParentsDecls+tc.decl+"\nfn main()\nend\n")
+		opaqueExpectErrorContains(t, errs, tc.want)
+		if len(errs) != 1 {
+			t.Errorf("%q: errors = %v, want only %q", tc.decl, errs, tc.want)
+		}
+	}
+}
+
+// A literal of a refinement of several parents is checked against each
+// parent's rules before its own, once each and in the order written, and
+// each step knows the path from the literal's type to it.
+func TestRefinement_SeveralParentsLiteralSteps(t *testing.T) {
+	src := withStdlibTestImports(refinementDecls + severalParentsDecls + "type Small Pos when fn n -> n < 10\n\nfn main()\n    s: Small = 3\n    _ = s\nend\n")
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes = analysis.SynthesizeUniversalDebug(nodes)
+	lib := loadStd()
+	fa := analysis.BuildFileWithStdlib(nodes, lib.Primitives, lib.Modules, "", nil)
+	analysis.AttachStdlibProjectImpls(fa, lib.Files)
+	analysis.BuildTypes(fa, nodes)
+	analysis.CheckTypes(fa, nodes)
+	for _, rec := range fa.RefinedLiterals {
+		if rec.Type.String() != "Small" {
+			continue
+		}
+		var got []string
+		for _, st := range rec.Steps {
+			via := ""
+			for _, v := range st.Via {
+				via += v.String() + "/"
+			}
+			got = append(got, via+st.Type.String())
+		}
+		if want := "Pos/NonNeg Pos/NonZ Pos Small"; strings.Join(got, " ") != want {
+			t.Fatalf("steps = %q, want %q", strings.Join(got, " "), want)
+		}
+		return
+	}
+	t.Fatal("no literal was checked as a Small")
+}

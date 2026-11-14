@@ -2032,7 +2032,8 @@ end
 ```
 
 The rule is checked as a `(P) -> Bool`, where P is the type the
-refinement refines, its *parent*: `fn x -> x + 1` is
+refinement refines, its *parent* (the first, when it has several):
+`fn x -> x + 1` is
 ``type mismatch: expected (Float) -> Bool, got (Float) -> Float``. A
 struct refinement's rule takes the struct. The rule is a pure function of
 its value: it may call pure functions and read a `once` with no effects,
@@ -2045,15 +2046,25 @@ file. It cannot be `opaque`, since its point is that its base is visible:
 #### Chains and conversion
 
 A refinement's parent may itself be a refinement, as `Positive` refines
-`NonNegative`. Following parents from a refinement reaches its *base*,
-the first type that is no refinement (`Float` for `Positive`). A value of
-a distinct refinement is a value of each type up its chain: it converts
-to its parent, each ancestor and its base wherever one is expected,
-implicitly, at the top and at every position a value converts at (§5
-*Covariant conversion*), so a `List<Positive>` is a `List<Float>`. Nothing
-converts down a chain or across it: a `NonNegative` is no `Positive`, and
-of two refinements of one parent, `type Even Int when ...` and `type Odd
-Int when ...`, neither converts to the other. Where nothing says which way
+`NonNegative`, and a refinement may have several parents joined by
+`and`: with `type NonZero Int when fn n -> n != 0` and `type Count Int
+when fn n -> n >= 0`, `type Size Count and NonZero when fn n -> n > 0` is
+a `Count` and a `NonZero`. Its parents, their parents and so on are its
+*ancestors*. Following parents from a refinement reaches its *base*,
+the first type that is no refinement (`Float` for `Positive`), and every
+parent of a refinement reaches the same base, since the refinement's
+value is that one value at run time:
+``the parents of Mixed refine different types: Count is an Int and Tag is a String``.
+A parent named twice, and a parent that reaches the refinement itself
+(`type A B and C when ...` with `type C A when ...`), are errors at the
+declaration. A value of a distinct refinement is a value of each of its
+ancestors: it converts to each of them and to its base wherever one is
+expected, implicitly, at the top and at every position a value converts
+at (§5 *Covariant conversion*), so a `List<Positive>` is a `List<Float>`
+and a `List<Size>` is a `List<NonZero>`. Nothing converts down or across:
+a `NonNegative` is no `Positive`, a `Count` is no `NonZero`, and of two
+refinements of one parent, `type Even Int when ...` and `type Odd Int
+when ...`, neither converts to the other. Where nothing says which way
 a value flows (the branches of an `if` with no type written, two elements
 of an unannotated list) a refinement and its parent do not join; a type
 written there joins them as it.
@@ -2090,17 +2101,23 @@ A value enters a refinement three ways:
   `type Pair List<Int> when fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
-  The compiler evaluates each rule up the chain on the
-  literal before the program runs, from the base's child up, and the first
-  that answers `False` is an error at the literal:
+  The compiler evaluates the rule of each ancestor that is a refinement
+  on the literal before the program runs, each once, a parent's ancestors
+  before the parent and the parents in the order they are written, then
+  the refinement's own; the first that answers `False` is an error at the
+  literal that names the path to it:
   ``-1.0 is not a Positive: Positive refines NonNegative, and NonNegative's rule `fn x -> x >= 0.0` is false``,
+  ``0 is not a Size: Size refines NonZero, and NonZero's rule `fn n -> n != 0` is false``,
   or ``0 is not a Port: `fn port -> port >= 1 and port <= 65535` is false``.
   A rule that traps there is the error ``0 is not a Trapping: Trapping's rule `fn n -> 10 / n > 1` failed: ...``
   with the trap's message, and one that does not finish within the
   compiler's step limit is an error naming the rule.
 - `T.try_from(x)`, which every refinement has, as public as the type, is
-  `Some(x)` as a `T` when `x` satisfies every rule of T's chain, and
-  `None` when it does not. A rule that traps on `x` counts as false:
+  `Some(x)` as a `T` when `x` satisfies the rule of every ancestor and
+  T's own, checked through each parent's `try_from` in the order the
+  parents are written, and `None` when it does not. A rule two parents
+  reach through their own parents runs once for each; a rule is pure, so
+  that changes nothing but time. A rule that traps on `x` counts as false:
   with `type Ratio Int when fn n -> 10 / n > 1`, `Ratio.try_from(0)` is
   `None`, and the program goes on. It takes a value of the base, or for a
   struct refinement the record of its fields:
@@ -2125,8 +2142,9 @@ refinement named as a function value, `Iter.map(xs, Port)`, is the error ``` `Po
 The names `try_from` and `unchecked` are the refinement's: an inherent
 block that declares either is an error.
 
-Destructuring reads a refinement's parent, as it reads a distinct type's
-inner value: `Positive(x) = p` binds a `NonNegative`.
+Destructuring reads a refinement's parent, its first when it has
+several, as it reads a distinct type's inner value: `Positive(x) = p`
+binds a `NonNegative`.
 
 ### Type Aliases
 
@@ -2320,7 +2338,7 @@ A value of type `S` may stand where type `T` is expected when:
   member of (§12 *Interface conjunctions*);
 - `T` is an enum that embeds `S` (§4 *Embedded Types*), at the top or at
   any position that converts (*Covariant conversion*);
-- `S` is a refinement and `T` is on its chain of parents, its base
+- `S` is a refinement and `T` is one of its ancestors, its base
   included (§4 *Refinement types*), at the top or at any position that
   converts; and where `T` is an interface, `S` converts to it as its base
   does;

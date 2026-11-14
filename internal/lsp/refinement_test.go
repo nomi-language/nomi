@@ -67,3 +67,21 @@ func TestRefinement_CompletionOffersTryFrom(t *testing.T) {
 		t.Errorf("completion in the declaring file lacks unchecked: %v", labels)
 	}
 }
+
+func TestRefinement_HoverOnARefinementOfSeveralParentsShowsThemAll(t *testing.T) {
+	src := "type NonNeg Int when fn n -> n >= 0\ntype NonZ Int when fn n -> n != 0\ntype Pos NonNeg and NonZ when fn n -> n > 0\n\nfn main()\n    p: ▮Pos = 2\n    _ = p\nend\n"
+	input, pos := hoverMarkerPosition(t, src)
+	s := NewServer()
+	s.docs.Open("file:///test.nomi", input)
+	doc := s.docs.Get("file:///test.nomi")
+	sym := doc.Analysis.SymbolAt(pos)
+	if sym == nil {
+		t.Fatal("no symbol at the type name")
+	}
+	got := renderHover(sym)
+	for _, want := range []string{"type Pos NonNeg and NonZ when fn n -> n > 0", "`Pos` refines `NonNeg` and `NonZ`, and through them `Int`"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("hover on the type lacks %q:\n%s", want, got)
+		}
+	}
+}

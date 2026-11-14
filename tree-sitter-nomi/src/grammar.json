@@ -2813,6 +2813,22 @@
                         "name": "_distinct_inner_type"
                       },
                       {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SEQ",
+                          "members": [
+                            {
+                              "type": "STRING",
+                              "value": "and"
+                            },
+                            {
+                              "type": "SYMBOL",
+                              "name": "_distinct_inner_type"
+                            }
+                          ]
+                        }
+                      },
+                      {
                         "type": "CHOICE",
                         "members": [
                           {

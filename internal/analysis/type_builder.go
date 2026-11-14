@@ -1536,6 +1536,24 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 			dt.Inner = resolved
 		}
 	}
+	// A refinement's parents after the first. One that names a type, or
+	// reaches dt through the parents of others, is left out, so the graph
+	// of parents stays finite and acyclic.
+	dt.MoreParents = nil
+	for _, te := range n.MoreParents {
+		resolved, err := ResolveDeclaredType(te, reg, tp, fa)
+		if err != nil {
+			if terr, ok := err.(TypeError); ok {
+				errs = append(errs, terr)
+			}
+			continue
+		}
+		if path := distinctCycle(dt, resolved); path != nil {
+			errs = append(errs, distinctCycleError(n, path))
+			continue
+		}
+		dt.MoreParents = append(dt.MoreParents, resolved)
+	}
 	sym.Type = dt
 	return errs
 }

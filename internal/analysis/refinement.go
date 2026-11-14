@@ -50,7 +50,9 @@ func RefinementRule(t Type) string {
 
 // RefinementBase answers the type at the end of t's chain of parents: Float
 // for `PositiveFloat` over `NonNegativeFloat` over `Float`. A type that is
-// no distinct refinement is its own base.
+// no distinct refinement is its own base. Every parent of a refinement
+// reaches the same base (checkRefinementParents), so the walk follows the
+// first.
 func RefinementBase(t Type) Type {
 	for i := 0; i < maxRefinementChain; i++ {
 		dt := refinementOf(t)
@@ -62,40 +64,87 @@ func RefinementBase(t Type) Type {
 	return t
 }
 
-// RefinementChain answers t's chain from t up to the base, t first and the
-// base last: [PositiveFloat, NonNegativeFloat, Float]. A type that is no
-// distinct refinement is a chain of one.
-func RefinementChain(t Type) []Type {
-	out := []Type{t}
-	for i := 0; i < maxRefinementChain; i++ {
+// RefinementParents answers a distinct refinement's parents in the order
+// they are written, Inner first, and nil for a type that is none.
+func RefinementParents(t Type) []Type {
+	dt := refinementOf(t)
+	if dt == nil || dt.Inner == nil {
+		return nil
+	}
+	return append([]Type{dt.Inner}, dt.MoreParents...)
+}
+
+// RefinementChecks answers the refinements whose rules a value of t
+// satisfies, in the order `try_from` and the compile-time check of a
+// literal evaluate them: each parent's, in the order the parents are
+// written, then t's own. A refinement two parents share is listed once, at
+// its first place: for `PositiveInt` over `NonNegativeInt and NonZeroInt`,
+// [NonNegativeInt, NonZeroInt, PositiveInt]. A struct refinement is its own
+// one check; a type that is no refinement has none.
+func RefinementChecks(t Type) []Type {
+	if _, isStruct := resolveTypeVar(t).(*StructType); isStruct && IsRefinement(t) {
+		return []Type{t}
+	}
+	var out []Type
+	seen := map[*DistinctType]bool{}
+	var visit func(t Type, depth int)
+	visit = func(t Type, depth int) {
 		dt := refinementOf(t)
-		if dt == nil || dt.Inner == nil {
-			return out
+		if dt == nil || seen[dt] || depth > maxRefinementChain {
+			return
 		}
-		t = dt.Inner
-		out = append(out, t)
+		seen[dt] = true
+		for _, p := range RefinementParents(dt) {
+			visit(p, depth+1)
+		}
+		out = append(out, dt)
+	}
+	visit(t, 0)
+	return out
+}
+
+// RefinementAncestors answers every type a value of t converts up to: the
+// refinements whose rules it satisfies other than t itself, nearest first,
+// then the base. A type that is no distinct refinement has none.
+func RefinementAncestors(t Type) []Type {
+	checks := RefinementChecks(t)
+	if len(checks) == 0 || refinementOf(t) == nil {
+		return nil
+	}
+	var out []Type
+	for i := len(checks) - 2; i >= 0; i-- {
+		out = append(out, checks[i])
+	}
+	if base := RefinementBase(t); refinementOf(base) == nil {
+		out = append(out, base)
 	}
 	return out
 }
 
-// maxRefinementChain bounds a walk up a chain of parents. A chain that
-// reaches itself is a declaration cycle the type builder reports
-// (distinctCycle), and its inner type is left unset.
+// maxRefinementChain bounds a walk up a refinement's parents. A parent that
+// reaches the refinement itself is a declaration cycle the type builder
+// reports (distinctCycle) and leaves out.
 const maxRefinementChain = 64
 
 // refinesInto reports whether a value of have converts up to want: want
 // is one of have's ancestors or its base, by type identity.
 func refinesInto(have, want Type) bool {
-	if refinementOf(have) == nil {
-		return false
-	}
-	chain := RefinementChain(have)
-	for _, anc := range chain[1:] {
+	for _, anc := range RefinementAncestors(have) {
 		if TypesIdentical(anc, want) {
 			return true
 		}
 	}
 	return false
+}
+
+// refinementParentsText spells a refinement's parents as its declaration
+// writes them: `NonNegativeInt and NonZeroInt`.
+func refinementParentsText(dt *DistinctType) string {
+	var parts []string
+	for _, p := range RefinementParents(dt) {
+		parts = append(parts, formatTypeForError(p))
+	}
+	return strings.Join(parts, " and ")
 }
 
 // refinementBaseOf answers what a refinement's values are built from: the
