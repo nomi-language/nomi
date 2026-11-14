@@ -207,11 +207,14 @@
 //     moves. Each activation carries the mask of parameters its caller
 //     handed it (frame.owned: bit j owned, bit ir.DeepBit+j owned deep),
 //     and the call sets the callee's bits for each move whose needs the
-//     caller's own mask meets, a self tail call included. Every other way
-//     into a function (a function value, interface dispatch, a call from
-//     Go or a host, a handler's call, a tail call with deferred calls
-//     pending) leaves the mask empty, so a parameter is borrowed unless a
-//     caller proved it its own, and one body serves both. A callee's
+//     caller's own mask meets, a self tail call included. A move whose
+//     callee tests neither of the argument's bits is dropped (pruneMoves),
+//     so a call that hands on nothing its callee uses stays opCall.
+//     Every other way into a function (a function value, interface
+//     dispatch, a call from Go or a host, a handler's call, a tail call
+//     with deferred calls pending) leaves the mask empty, so a parameter
+//     is borrowed unless a caller proved it its own, and one body serves
+//     both. A callee's
 //     ResultOwnership (memoized in ownTable, each component of mutually
 //     recursive functions iterated to a fixpoint) tells the caller its
 //     result is fresh, so `s = step(s)` keeps s owned round a loop.

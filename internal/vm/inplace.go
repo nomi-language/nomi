@@ -119,6 +119,8 @@ type ownTable struct {
 	pending []*ir.Func
 	// changes counts the answers a pass changed.
 	changes int
+	// uses are the bits each function's ownership tests (usesOf).
+	uses map[*ir.Func]uint64
 }
 
 // ownPasses bounds the passes a component's analysis runs.
@@ -132,7 +134,80 @@ var ownOptimistic = ir.ResultOwnership{Fresh: true, Deep: true}
 func (t *codeTable) owns(m *Machine, f *ir.Func) *ir.Ownership {
 	t.own.mu.Lock()
 	defer t.own.mu.Unlock()
-	return ir.Owns(f, t.callees(m, f))
+	o := ir.Owns(f, t.callees(m, f))
+	t.pruneMoves(m, f, o)
+	return o
+}
+
+// pruneMoves drops each move whose callee tests neither of the argument's
+// bits, so a call that hands on nothing its callee can use stays opCall:
+// handing a value over only lets the callee write it in place, and a
+// caller's result does not depend on the bits it set. With t.own.mu held.
+func (t *codeTable) pruneMoves(m *Machine, f *ir.Func, o *ir.Ownership) {
+	for c, ms := range o.Moves {
+		callee, err := m.resolveFunc(c.Callee(), f.Name())
+		if err != nil || callee == nil {
+			delete(o.Moves, c)
+			continue
+		}
+		uses := t.usesOf(m, callee)
+		kept := ms[:0]
+		for _, mv := range ms {
+			if uses&(1<<mv.Arg|1<<(ir.DeepBit+mv.Arg)) != 0 {
+				kept = append(kept, mv)
+			}
+		}
+		if len(kept) == 0 {
+			delete(o.Moves, c)
+		} else {
+			o.Moves[c] = kept
+		}
+	}
+}
+
+// usesOf is the mask of the bits f's own ownership tests: the needs of its
+// updates, collection operations, moves, folds and field reads. With
+// t.own.mu held.
+func (t *codeTable) usesOf(m *Machine, f *ir.Func) uint64 {
+	o := &t.own
+	if u, ok := o.uses[f]; ok {
+		return u
+	}
+	if o.uses == nil {
+		o.uses = map[*ir.Func]uint64{}
+	}
+	// A function a cycle of calls reaches again while its uses are being
+	// found answers none: dropping a move only gives up a write in place.
+	o.uses[f] = 0
+	own := ir.Owns(f, t.callees(m, f))
+	t.pruneMoves(m, f, own)
+	var u uint64
+	add := func(need uint64) {
+		if need != ir.Never {
+			u |= need
+		}
+	}
+	for _, n := range own.Updates {
+		add(n)
+	}
+	for _, n := range own.Takes {
+		add(n)
+	}
+	for _, n := range own.Fields {
+		add(n)
+	}
+	for _, fd := range own.Folds {
+		add(fd.Need)
+		add(fd.DeepNeed)
+	}
+	for _, ms := range own.Moves {
+		for _, mv := range ms {
+			add(mv.Need)
+			add(mv.DeepNeed)
+		}
+	}
+	o.uses[f] = u
+	return u
 }
 
 // callees is the ir.Callees f's analysis asks, with t.own.mu held.
