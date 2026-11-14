@@ -1654,9 +1654,11 @@ default may be left out, and a single capital letter stands for any type:
 Maybe<Int>`. A query type also matches an interface it implements, so
 `List<T> -> Int` finds `Iter.count`, whose parameter is an `Iter<T>`, and
 `List<String> -> String` finds `String.join`; a result matches the
-interface a query asks for. Exact matches come first, then generic ones,
-then ones through an impl. Any other query matches names and the text of
-doc comments.
+interface a query asks for. A refinement matches where its base is asked
+for, so `List<T> -> Int` finds `Iter.count` though it returns a
+`NonNegativeInt`. Exact matches come first, then generic ones, then ones
+through an impl or a refinement's base. Any other query matches names and
+the text of doc comments.
 
 `check` and `run_tests` run `nomi check` and `nomi test` as child processes
 of the same `nomi`, and download the modules a project needs as those
