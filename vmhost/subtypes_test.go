@@ -30,6 +30,10 @@ fn half(n: Strict) -> Int
     n / 2
 end
 
+fn third(n: NonNegativeInt and NonZeroInt) -> Int
+    n / 3
+end
+
 `
 
 func TestSubtype_ValidatedTypesRun(t *testing.T) {
@@ -46,6 +50,10 @@ func TestSubtype_ValidatedTypesRun(t *testing.T) {
     io.inspect(half(p))
     io.inspect(half(8))
     io.inspect(Strict.try_from(0))
+    io.inspect(third(p))
+    io.inspect(third(6))
+    xs: List<NonNegativeInt and NonZeroInt> = [1, 2]
+    io.inspect(Iter.sum(xs))
 end
 `)
 	if err != nil {
@@ -55,7 +63,7 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	const want = "Email(\"a@b.c\")\n\"a@b.c\"\nNone\nSome(Email(\"x@y\"))\nUserId(5)\nNone\nSome(UserId(7))\nUserId(9)\n4\n4\nNone\n"
+	const want = "Email(\"a@b.c\")\n\"a@b.c\"\nNone\nSome(Email(\"x@y\"))\nUserId(5)\nNone\nSome(UserId(7))\nUserId(9)\n4\n4\nNone\n3\n2\n3\n"
 	if out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}
@@ -67,6 +75,8 @@ func TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.
 			"\"nope\" is not an Email: `is_email` is false"},
 		{"    io.inspect(UserId(0))\n",
 			"0 is not an UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
+		{"    io.inspect(third(-3))\n",
+			"-3 is not a NonNegativeInt and NonZeroInt: NonNegativeInt and NonZeroInt is a subtype of NonNegativeInt, and NonNegativeInt's rule `fn n -> n >= 0` is false"},
 		{"    io.inspect(half(0))\n",
 			"0 is not a Strict: Strict is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 	} {

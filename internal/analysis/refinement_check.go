@@ -506,6 +506,10 @@ func refinementMismatchHint(want, have Type) (string, bool) {
 	if dt == nil || have == nil || containsTypeVar(have) {
 		return "", false
 	}
+	if dt.Intersection {
+		return fmt.Sprintf("a value is %s when it is each of them: check it with `try_from` on each, or pass a subtype below all of them",
+			dt.Name), true
+	}
 	for _, anc := range RefinementAncestors(dt) {
 		if TypesIdentical(anc, have) {
 			return fmt.Sprintf("%s is a subtype of %s; check the value with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not",
@@ -1042,4 +1046,51 @@ func (c *checker) uncheckedTypeCheck(typeName, field string, sym *Symbol, at Pos
 		"`%s` has no `%s`: it wraps %s, which has no rule to check", typeName, field, inner)}.WithHint(fmt.Sprintf(
 		"build a %s with `%s(...)`", typeName, typeName)))
 	return true
+}
+
+// checkIntersections reports each `A and B` the file writes whose members
+// are subtypes and interfaces, `NonNegativeInt and Display`, where the
+// subtypes' base does not implement an interface among them: no value is
+// both. The intersection of the subtypes is the type (type_resolver.go),
+// so the check is here, where impls are known.
+func (c *checker) checkIntersections(nodes []ast.Node) {
+	for _, n := range nodes {
+		if IsSynthesizedLine(n.LineNum()) {
+			continue
+		}
+		ast.Inspect(n, func(node ast.Node) bool {
+			conj, ok := node.(*ast.ConjunctionType)
+			if !ok {
+				return true
+			}
+			var base Type
+			var first Type
+			for _, m := range conj.Members {
+				t, err := ResolveTypeExpr(m, c.reg, nil, nil)
+				if err == nil && refinementOf(t) != nil {
+					base, first = RefinementBase(t), t
+					break
+				}
+			}
+			if base == nil || ContainsTypeParam(base) {
+				return false
+			}
+			for _, m := range conj.Members {
+				t, err := ResolveTypeExpr(m, c.reg, nil, nil)
+				if err != nil {
+					continue
+				}
+				for _, iface := range InterfaceMembers(t) {
+					line, col := typeExprPos(m, conj.Line, conj.Col)
+					if !c.typeImplementsInterface(base, iface.Name, Pos{Line: line, Col: col}, RecordingKindCallSite) {
+						c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+							"no value is both %s and %s: %s is %s %s, and %s does not implement %s",
+							formatTypeForError(first), iface.Name, formatTypeForError(first),
+							articleFor(formatTypeForError(base)), formatTypeForError(base), formatTypeForError(base), iface.Name)})
+					}
+				}
+			}
+			return false
+		})
+	}
 }

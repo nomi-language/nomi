@@ -314,17 +314,40 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 	case *ast.ConjunctionType:
 		// `Priced and Costed` in a value type's position: each member is
 		// an interface, or a conjunction whose members are spliced in.
+		// `NonNegativeInt and NonZeroInt`: members that are subtypes of
+		// one base make their intersection, a subtype of each
+		// (NewSubtypeIntersection); an interface beside them is one their
+		// base implements, which the checker holds (checkIntersections).
 		var ifaces []*InterfaceType
+		var subtypes []Type
+		var base Type
 		for _, m := range n.Members {
 			resolved, err := resolveTypeExpr(m, reg, typeParams, fa, declared)
 			if err != nil {
 				return nil, err
+			}
+			if refinementOf(resolved) != nil {
+				b := RefinementBase(resolved)
+				if base != nil && !TypesIdentical(base, b) && !ContainsTypeParam(b) && !ContainsTypeParam(base) {
+					return nil, errAt(m, fmt.Sprintf(
+						"`and` intersects subtypes of one type, and %s is %s %s where %s is %s %s",
+						resolved, articleFor(formatTypeForError(b)), formatTypeForError(b),
+						subtypes[0], articleFor(formatTypeForError(base)), formatTypeForError(base)))
+				}
+				if base == nil {
+					base = b
+				}
+				subtypes = append(subtypes, resolved)
+				continue
 			}
 			members := InterfaceMembers(resolved)
 			if members == nil {
 				return nil, errAt(m, conjunctionMemberError(resolved))
 			}
 			ifaces = append(ifaces, members...)
+		}
+		if len(subtypes) > 0 {
+			return NewSubtypeIntersection(subtypes), nil
 		}
 		return NewConjunction(ifaces), nil
 
@@ -336,7 +359,7 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 // conjunctionMemberError is the error for a member of `A and B` that is no
 // interface.
 func conjunctionMemberError(t Type) string {
-	return fmt.Sprintf("`and` joins interfaces, and %s is not an interface", t)
+	return fmt.Sprintf("`and` joins interfaces or subtypes, and %s is neither", t)
 }
 
 // typeFieldFile is the file a field an anonymous struct type names at line

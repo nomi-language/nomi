@@ -7459,7 +7459,7 @@ end
 - **Identity.** Members are interfaces, in any order, and one written twice
   counts once: `A and B`, `B and A` and `A and B and A` are one type, shown
   with its members sorted by name. A member that is no interface is an error:
-  `` `and` joins interfaces, and Int is not an interface ``.
+  `` `and` joins interfaces or subtypes, and Int is neither ``.
 - **Equality.** `==`, hashing and `Debug` work on a conjunction as on any
   interface value, through the held value (*Interface values*), so
   `Equatable and Hashable` values go in a `Set`. A conjunction with an

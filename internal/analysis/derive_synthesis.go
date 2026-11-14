@@ -4608,6 +4608,16 @@ func cloneTypeExpr(te ast.TypeExpr, line, col int) (ast.TypeExpr, bool) {
 			ret = cloned
 		}
 		return &ast.FuncType{Params: params, Return: ret, Line: line, Col: col}, true
+	case *ast.ConjunctionType:
+		members := make([]ast.TypeExpr, len(t.Members))
+		for i, m := range t.Members {
+			cloned, ok := cloneTypeExpr(m, line, col)
+			if !ok {
+				return nil, false
+			}
+			members[i] = cloned
+		}
+		return &ast.ConjunctionType{Members: members, Line: line, Col: col}, true
 	}
 	return nil, false
 }
