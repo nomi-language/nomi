@@ -761,6 +761,16 @@
 // very list it was given, where `Iter.map(xs, keep) |> Iter.to_list()`
 // enters 10,001.
 //
+// A std operation the builder lowers itself or crosses to the host
+// (`List.concat`, `Vector.push`, `Set.union`, `Map.put`,
+// `Maybe.with_default`, `Iter.concat`) types its operands at the checker's
+// instantiation of the call (`recordedTypeArg`, `solvedParamKind`), not at
+// its first operand's kind, and a std body instantiated at its receiver
+// (`Map.merge_with`) takes the receiver at that instantiation. So an
+// operand whose type parameter a later operand widened (spec §4 *Chains
+// and conversion*: `List.concat(circles, shapes)` is a `List<Shape>`)
+// converts as a user function's argument does.
+//
 // Any other value is rebuilt (`rebuildWidened`, irembedsrebuild.go): a
 // List, Vector, Set or Map through `Iter.map`'s operation with an element
 // adapter and the matching materializer, so a Set's elements and a Map's

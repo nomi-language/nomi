@@ -82,7 +82,11 @@ func (bl *irScalarBuilder) vectorCallPlan(t *ast.Call, args irQualArgs, method s
 		return nil
 	}
 	k := args.kinds[0]
-	if k == kindEmptyVector && method == "concat" {
+	if e := bl.g.recordedTypeArg(t, method, "T"); e != kindInvalid {
+		// The vector the checker solved T at, which a later operand may
+		// have widened past the first (listCallPlan).
+		k = bl.g.vectorKindOf(e)
+	} else if k == kindEmptyVector && method == "concat" {
 		k = args.kinds[1]
 	}
 	if k == kindEmptyVector {

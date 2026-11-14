@@ -391,8 +391,24 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		// Both operands viewed as sources of one element kind, joined by
 		// rt.SeqConcat.
 		right, relem, ok := bl.iterPlainView(t.Args[1], args.temps[1], args.kinds[1])
-		if !ok || relem != elem {
+		if !ok {
 			return no()
+		}
+		if relem != elem {
+			// `Iter.concat(circles, shapes)`: the checker solved T at
+			// the wider of the two (recordedTypeArg), and each sequence
+			// converts to it as an argument would.
+			to := bl.g.recordedTypeArg(t, method, "T")
+			if to == kindInvalid {
+				return no()
+			}
+			if src, ok = bl.coerceSeqElem(t.Args[0], src, elem, to); !ok {
+				return no()
+			}
+			if right, ok = bl.coerceSeqElem(t.Args[1], right, relem, to); !ok {
+				return no()
+			}
+			elem = to
 		}
 		k := seqKindIn(bl.g, elem)
 		return appendOp(t, ir.IterConcat, ir.IterOverSeq, k, src, right), k, false, true
@@ -1118,4 +1134,18 @@ func irMustHold(held bool, stage string, k kind) {
 	if !held {
 		panic("iterCall: " + stage + " builds " + k.nomi() + ", which the domain does not hold")
 	}
+}
+
+// coerceSeqElem is seq, a sequence of from, as a sequence of to, by the
+// covariant conversion coerceEmpty does (irbuild package doc, "Covariant
+// conversion"); seq itself where from is to.
+func (bl *irScalarBuilder) coerceSeqElem(at ast.Node, seq ir.Temp, from, to kind) (ir.Temp, bool) {
+	if from == to {
+		return seq, true
+	}
+	v, got, ok := bl.coerceEmpty(at, seq, seqKindIn(bl.g, from), seqKindIn(bl.g, to))
+	if !ok || got != seqKindIn(bl.g, to) {
+		return ir.NoTemp, false
+	}
+	return v, true
 }
