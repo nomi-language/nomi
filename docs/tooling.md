@@ -990,6 +990,47 @@ line between arms, so the arms of one `case` always share one layout.
 Blank lines the source put between arms are ignored, and a comment stays
 above its arm.
 
+**Alignment.** Consecutive one-line items of one construct line up:
+
+- a `case`'s arms, with or without a subject, at their `->`;
+- a struct declaration's fields, their types after `name:` (`at:       Place`);
+  a default's `= value` is not a column of its own;
+- a multi-line struct or record literal's fields, a multi-line call's named
+  arguments and a multi-line parameter list's parameters, the value or type
+  after `name:` (`name:   "goblin",`);
+- a multi-line map literal's entries, at `=>`;
+- rows: a multi-line list or argument list whose items are all tuples of one
+  length, or all calls of one callee with one argument count, pads each
+  column after its comma to the column's widest entry (`("Mei",    100),`),
+  as a `subtests` table is written;
+- comments that end consecutive lines of code at one indent;
+- consecutive `once` declarations, at their `=`.
+
+```nomi
+struct Monster
+    name:       String
+    hit_points: Int = 10
+end
+
+fn label(n: Int) -> String
+    case n
+        0   -> "none"
+        100 -> "a hundred"
+        _   -> "some"
+    end
+end
+```
+
+A block is a run of such items on consecutive lines at one indent. A blank
+line, a comment line or an item over several lines ends it, and each run
+aligns on its own, so a `case` whose arms put their bodies below `->`
+aligns nothing. A block whose narrowest and widest left parts are more than
+20 columns apart stays unaligned, as gofmt leaves one; rows have no such
+limit. Widths are display columns, as line width is measured. Alignment
+comes after the line breaks and never changes one: a block that padding
+would take past 100 columns stays unaligned. Local bindings' `=`, enum
+variants' payloads, one-line literals and pipelines are not aligned.
+
 **Trailing commas.** A multi-line call has a trailing comma after its last
 argument when it has more than one argument, and none when it has one.
 
