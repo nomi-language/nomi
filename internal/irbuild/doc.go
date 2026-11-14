@@ -442,6 +442,18 @@
 // function reads it. A site the file's lowering puts in a std instance or
 // in a file read with its bodies is a miss.
 //
+// A body that renders values held as an interface through Debug
+// (existentialDebugImpls: a derived Debug over a `List<Display>` field)
+// builds a Render that names the Debug impl of every type any file of the
+// program implements or boxes into the interface, files the renderer's
+// check never reads among them. The kept lowering records each such
+// interface, by spelling, with the files that render it and the files
+// that implement it ([KeptDebugRendering]). A file that renders one
+// another file implements misses, since its own lowering cannot name that
+// file's impls; so does a file that implements one another unit renders,
+// since that unit's kept object names the file's implementers as they
+// were. TestLowerFileMissesARenderingOfAnotherFilesImplementers holds it.
+//
 // TestLowerFileMatchesTheWholeLowering lowers every file of three generated
 // projects this way and requires each module to equal the whole lowering's
 // part by part ([ir.Parts]: each function and cell encoded on its own, each
