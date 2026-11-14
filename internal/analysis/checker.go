@@ -18726,7 +18726,7 @@ func containsProtectedTypeParam(t Type, protected map[string]*TypeParam_) bool {
 			}
 		}
 	case *DistinctType:
-		if containsProtectedTypeParam(tt.Inner, protected) {
+		if len(tt.TypeParamDefs) == 0 && containsProtectedTypeParam(tt.Inner, protected) {
 			return true
 		}
 		for _, arg := range tt.TypeArgs {
@@ -18906,7 +18906,9 @@ func collectOrderedTypeParams(ft *FuncType) []*TypeParam_ {
 			for _, a := range tt.TypeArgs {
 				walk(a)
 			}
-			if tt.Inner != nil {
+			// A generic distinct type's Inner is written in its own
+			// parameters, which its TypeArgs bind.
+			if tt.Inner != nil && len(tt.TypeParamDefs) == 0 {
 				walk(tt.Inner)
 			}
 		case *AnonStructType:

@@ -72,6 +72,8 @@ func TestGenericRefinement_Accepted(t *testing.T) {
 		{"a comparison with a literal of computed elements", "fn f(xs: List<NonEmptyList<Int>>, n: Int) -> Bool\n    xs == [[n], [1, n]]\nend\n"},
 		{"a std group is a NonEmptyList", "fn f(xs: List<String>) -> Map<Int, String>\n    Iter.group_by(xs, String.length) |> Map.map_values(&NonEmptyList.first(&1))\nend\n"},
 		{"a std chunk is a NonEmptyList", "fn f(xs: List<Int>) -> List<Int>\n    Iter.chunks(xs, 2) |> Iter.map(fn c -> NonEmptyList.last(c)) |> Iter.to_list()\nend\n"},
+		{"a function over one as a value", "fn greet(names: NonEmptyList<String>) -> String\n    NonEmptyList.first(names)\nend\n\nfn f(m: Maybe<NonEmptyList<String>>) -> Maybe<String>\n    Maybe.map(m, greet)\nend\n"},
+		{"a function over a generic distinct as a value", "type Ids<T> List<T>\n\nfn count(Ids(xs): Ids<Int>) -> Int\n    List.length(xs)\nend\n\nfn f(m: Maybe<Ids<Int>>) -> Maybe<Int>\n    Maybe.map(m, count)\nend\n"},
 		{"a map refinement", "type Filled<K, V> Map<K, V> when fn m -> Map.size(m) > 0\n\nfn main()\n    m: Filled<String, Int> = {\"a\" => 1}\n    _ = m\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
