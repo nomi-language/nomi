@@ -22,7 +22,8 @@ end
 struct Span
     low:  Int
     high: Int
-end when fn span -> span.low <= span.high
+    when fn span -> span.low <= span.high
+end
 
 fn serve(port: Port) -> String
     "listening on ${port}"

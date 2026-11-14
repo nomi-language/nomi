@@ -37,13 +37,14 @@ type Username String when is_username
       rule: (identifier))))
 
 ================================================================================
-Struct refinement after end
+Struct refinement as the body's last item
 ================================================================================
 
 struct Span
     low: Int
     high: Int
-end when fn s -> s.low <= s.high
+    when fn s -> s.low <= s.high
+end
 
 --------------------------------------------------------------------------------
 
@@ -57,18 +58,56 @@ end when fn s -> s.low <= s.high
         type: (type_identifier))
       (field_definition
         name: (identifier)
-        type: (type_identifier)))
-    (refinement_rule
-      rule: (lambda
-        (lambda_parameter
-          name: (identifier))
-        body: (binary_expression
-          (field_access
-            (identifier)
-            (identifier))
-          (field_access
-            (identifier)
-            (identifier)))))))
+        type: (type_identifier))
+      (refinement_rule
+        rule: (lambda
+          (lambda_parameter
+            name: (identifier))
+          body: (binary_expression
+            (field_access
+              (identifier)
+              (identifier))
+            (field_access
+              (identifier)
+              (identifier))))))))
+
+================================================================================
+Struct refinement over several lines
+================================================================================
+
+struct Span
+    low: Int
+    high: Int
+    when fn s ->
+        s.low <= s.high
+    end
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (struct_definition
+    name: (qualified_type_identifier
+      (type_identifier))
+    (struct_body
+      (field_definition
+        name: (identifier)
+        type: (type_identifier))
+      (field_definition
+        name: (identifier)
+        type: (type_identifier))
+      (refinement_rule
+        rule: (lambda
+          (lambda_parameter
+            name: (identifier))
+          body: (body
+            (binary_expression
+              (field_access
+                (identifier)
+                (identifier))
+              (field_access
+                (identifier)
+                (identifier)))))))))
 
 ================================================================================
 Refinement of several parents

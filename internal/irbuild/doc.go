@@ -869,7 +869,7 @@
 // None; under vm.Machine.Evaluate the trap goes through, and vmhost reports
 // it at the literal.
 //
-// `struct Span ... end when ...` is an ordinary struct; only its
+// `struct Span ... when ... end` is an ordinary struct; only its
 // construction is checked. Its `unchecked` builds it from the record of its
 // fields, as the call form `Span({...})` does.
 //

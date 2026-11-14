@@ -1463,16 +1463,21 @@ type StructDef struct {
 	// from TriviaCarrier.Trailing (which is for same-line trailing comments
 	// on the StructDef as a whole).
 	EndTrivia []Trivia
-	// Rule is the refinement rule after `end when`: a function from the
-	// struct to Bool that every value of it satisfies (spec §4
-	// *Refinement types*), a lambda or a function's name. Nil for a struct
-	// with no rule. RuleLine/RuleCol are the `when` keyword's position.
-	Rule     Node
-	RuleLine int
-	RuleCol  int
-	Doc      string
-	Line     int
-	Col      int
+	// Rule is the refinement rule, the body's last item after every
+	// field (`when fn s -> ...`): a function from the struct to Bool that
+	// every value of it satisfies (spec §4 *Refinement types*), a lambda
+	// or a function's name. Nil for a struct with no rule.
+	// RuleLine/RuleCol are the `when` keyword's position. RuleLeading
+	// holds the comments and blank lines above the `when` line, and
+	// RuleTrailing a comment on the line the rule ends on.
+	Rule         Node
+	RuleLine     int
+	RuleCol      int
+	RuleLeading  []Trivia
+	RuleTrailing []Trivia
+	Doc          string
+	Line         int
+	Col          int
 }
 
 func (*StructDef) NodeType() string { return "StructDef" }

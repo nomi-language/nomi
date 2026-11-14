@@ -32,10 +32,20 @@ func TestParseRefinement_TypeWithNamedRule(t *testing.T) {
 	}
 }
 
-func TestParseRefinement_StructAfterEnd(t *testing.T) {
-	sd := parseSingleStructDef(t, "struct Span\n    low: Int\n    high: Int\nend when fn s -> s.low <= s.high\n")
+func TestParseRefinement_StructRuleEndsTheBody(t *testing.T) {
+	sd := parseSingleStructDef(t, "struct Span\n    low: Int\n    high: Int\n    when fn s -> s.low <= s.high\nend\n")
 	if sd.Rule == nil || sd.RuleLine != 4 || sd.RuleCol != 5 {
 		t.Fatalf("Rule = %#v at %d:%d, want a rule at 4:5", sd.Rule, sd.RuleLine, sd.RuleCol)
+	}
+}
+
+func TestParseRefinement_StructRuleOverSeveralLines(t *testing.T) {
+	sd := parseSingleStructDef(t, "struct Span\n    low: Int\n    high: Int\n\n    // the order\n    when fn s ->\n        s.low <= s.high\n    end // closes the rule\nend\n")
+	if _, ok := sd.Rule.(*ast.Lambda); !ok || sd.RuleLine != 6 {
+		t.Fatalf("Rule = %T at line %d, want a lambda at line 6", sd.Rule, sd.RuleLine)
+	}
+	if len(sd.Fields) != 2 || len(sd.RuleLeading) != 2 || len(sd.RuleTrailing) != 1 {
+		t.Fatalf("fields %d, rule leading %d, rule trailing %d; want 2, 2 and 1", len(sd.Fields), len(sd.RuleLeading), len(sd.RuleTrailing))
 	}
 }
 
@@ -50,6 +60,11 @@ func TestParseRefinement_Rejections(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
 		{"type Marker when fn x -> True\n", "zero-sized `type Marker` has no value for a `when` rule to check"},
 		{"type Port Int when\n", "`when` on a type declaration takes the rule its values satisfy"},
+		{"struct Span\n    low: Int\nend when fn s -> True\n", "a struct's `when` rule goes inside its body, after its fields"},
+		{"struct Span end when fn s -> True\n", "a struct's `when` rule goes inside its body, after its fields"},
+		{"struct Span\n    when fn s -> True\n    low: Int\nend\n", "a struct's `when` rule comes after every field"},
+		{"struct Span\n    low: Int\n    when fn s -> True\n    when fn s -> False\nend\n", "a struct has one `when` rule"},
+		{"struct Span\n    low: Int\n    when\nend\n", "`when` on a type declaration takes the rule its values satisfy"},
 	} {
 		err := parseError(t, tc.src)
 		if !strings.Contains(err.Error(), tc.want) {

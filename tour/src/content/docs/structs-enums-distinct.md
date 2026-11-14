@@ -489,8 +489,8 @@ dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
   be pure: a rule that prints or reads a file is an error.
 - `Port.unchecked(n)` skips the rule. Only the file declaring `Port` may call
   it, where the rule is known to hold.
-- A `struct` takes a rule after its `end`:
-  `struct Span ... end when fn s -> s.low <= s.high`.
+- A `struct` takes a rule as the last line of its body, after every field:
+  `when fn s -> s.low <= s.high`.
 - A refinement can't be `opaque`. It may take type parameters, which its
   parents name, bounded with `where` before `when`:
   `type Sorted<T> List<T> where T: Comparable when ...`.

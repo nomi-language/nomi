@@ -2972,18 +2972,6 @@
         {
           "type": "SYMBOL",
           "name": "struct_body"
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "SYMBOL",
-              "name": "refinement_rule"
-            },
-            {
-              "type": "BLANK"
-            }
-          ]
         }
       ]
     },
@@ -3056,6 +3044,10 @@
                             },
                             {
                               "type": "SYMBOL",
+                              "name": "refinement_rule"
+                            },
+                            {
+                              "type": "SYMBOL",
                               "name": "function_definition"
                             },
                             {
@@ -3115,6 +3107,10 @@
                               {
                                 "type": "SYMBOL",
                                 "name": "field_definition"
+                              },
+                              {
+                                "type": "SYMBOL",
+                                "name": "refinement_rule"
                               },
                               {
                                 "type": "SYMBOL",

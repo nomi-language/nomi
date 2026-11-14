@@ -27,7 +27,8 @@ type Name String when is_name
 struct Span
     low:  Int
     high: Int
-end when fn span -> span.low <= span.high
+    when fn span -> span.low <= span.high
+end
 
 type Pair List<Int> when fn xs -> List.length(xs) == 2
 type Weights Map<String, Float> when fn m -> Map.size(m) > 0
@@ -121,7 +122,7 @@ func TestRefinement_Rejected(t *testing.T) {
 			"`Port` is a refinement and has no constructor function"},
 		{"an opaque refinement", "pub opaque type Secret Int when fn n -> n > 0\n",
 			"a refinement cannot be opaque"},
-		{"a generic struct refinement", "struct Many<T>\n    xs: List<T>\nend when fn _ -> True\n",
+		{"a generic struct refinement", "struct Many<T>\n    xs: List<T>\n    when fn _ -> True\nend\n",
 			"a struct refinement takes no type parameters"},
 		{"a rule that is no predicate", "type Wrong Int when fn n -> n + 1\n",
 			"type mismatch: expected (Int) -> Bool, got (Int) -> Int"},

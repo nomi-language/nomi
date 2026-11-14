@@ -28,7 +28,8 @@ pub type Port Int when port_ok
 pub struct Span
     low:  Int
     high: Int
-end when fn s -> ` + span + `
+    when fn s -> ` + span + `
+end
 
 pub fn describe(p: Port) -> String
     "port ${p}"

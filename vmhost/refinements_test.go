@@ -27,7 +27,8 @@ type Half Probability and Capped when fn p -> p <= 0.5
 struct Span
     low:  Int
     high: Int
-end when fn span -> span.low <= span.high
+    when fn span -> span.low <= span.high
+end
 
 type Pair List<Int> when fn xs -> List.length(xs) == 2
 
@@ -337,7 +338,8 @@ type SmallRatio Ratio when fn n -> n < 5
 struct Fraction
     top:    Int
     bottom: Int
-end when fn f -> f.top / f.bottom < 1
+    when fn f -> f.top / f.bottom < 1
+end
 
 fn main()
     io.inspect(Ratio.try_from(0))
