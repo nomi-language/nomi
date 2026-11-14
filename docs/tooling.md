@@ -113,7 +113,9 @@ versions its `go.mod` lists, as `go run` of a dependency's command does;
 the dependency's own `go.mod` only says which modules it needs. It
 is how a module ships a code generator, such as sqlkit's `nomi tool
 sqlkit generate` ([Databases](/databases/)), which writes ordinary `.nomi` files a program
-commits.
+commits. A generator passes its text through `compiler.format`
+([std::compiler](/reference/compiler/)) before writing it, so `nomi fmt
+-check` finds the files it writes formatted.
 
 ### TypeScript types: `nomi types`
 

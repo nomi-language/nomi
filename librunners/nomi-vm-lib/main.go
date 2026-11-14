@@ -139,7 +139,7 @@ var (
 	_ = testside.RemoveAll
 //line github.com/nomi-language/nomi/lib/sql/sqlkit/sqlkit_test.nomi:1035
 	_ = testside.TempDir
-//line github.com/nomi-language/nomi/lib/sql/sqlkit/tools/generate.nomi:37
+//line github.com/nomi-language/nomi/lib/sql/sqlkit/tools/generate.nomi:38
 	_ = toolside.Config
 )
 

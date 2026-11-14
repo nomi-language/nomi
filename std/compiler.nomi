@@ -1,4 +1,4 @@
-//# Compiler and analyzer operations for test tooling.
+//# Compiler and analyzer operations for test tooling and code generators.
 
 import
     int.Int
@@ -72,6 +72,27 @@ end
 //! assert String.contains(diagnostic.message, "undefined variable 'missing'")
 //
 pub host fn check(source: String) -> List<Diagnostic>
+
+/// Formats `source` as `nomi fmt` formats a file.
+///
+/// A tool that generates Nomi source passes its text through `format`
+/// before writing it, so the file it writes is the one `nomi fmt` would
+/// leave unchanged. `Err(message)` is the parse error when `source` does
+/// not parse.
+//! import std::compiler
+//!
+//! formatted = compiler.format(
+//!     """
+//!     fn  double(n:Int)->Int
+//!     n*2
+//!     end
+//!     """
+//! )?
+//!
+//! assert formatted == "fn double(n: Int) -> Int\n    n * 2\nend\n"
+//! assert Err(_) = compiler.format("fn (")
+//
+pub host fn format(source: String) -> Result<String, String>
 
 /// Runs `source` as a standalone Nomi entry file and captures stdout.
 ///

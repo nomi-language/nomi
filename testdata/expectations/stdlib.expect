@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 85
-declared-cases 996
+declared-cases 997
 failing 0
 C actors
 E 0
@@ -213,13 +213,14 @@ T test result: ok. 2 passed, 0 failed
 T
 C compiler
 E 0
-N 4
-H 885692789c1acf2437f87502eb0ef9c86e09886555315263f8ffdaf335957010
+N 5
+H ec614093f81b338ac1331447555afb250245b4096a0dffa88a1e0def670b6f94
 T ok <root>/std/compiler.nomi :: check //! test lines 60-72
-T ok <root>/std/compiler.nomi :: run //! test lines 88-100
-T ok <root>/std/compiler.nomi :: hover //! test lines 113-124
-T ok <root>/std/compiler.nomi :: check_project //! test lines 129-167
-T test result: ok. 4 passed, 0 failed
+T ok <root>/std/compiler.nomi :: format //! test lines 82-93
+T ok <root>/std/compiler.nomi :: run //! test lines 109-121
+T ok <root>/std/compiler.nomi :: hover //! test lines 134-145
+T ok <root>/std/compiler.nomi :: check_project //! test lines 150-188
+T test result: ok. 5 passed, 0 failed
 T
 C contains
 E 0
