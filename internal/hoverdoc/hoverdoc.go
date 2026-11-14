@@ -305,8 +305,10 @@ func RenderWithAnalysis(sym *analysis.Symbol, fa *analysis.FileAnalysis) string 
 		}
 	case analysis.SymbolLiteral:
 		// Synthetic hover-only marker for a literal whose spelling does not
-		// name its type: `'a': Codepoint`.
+		// name its type: `'a': Codepoint`. A literal checked as a
+		// refinement says so in its doc.
 		sig = sym.Name + ": " + displayValueType(sym.Type)
+		doc = sym.Doc
 	case analysis.SymbolAssertion:
 		// Synthetic hover-only marker for assertion keywords. Like `?`,
 		// this renders prose outside the code fence, so return directly.

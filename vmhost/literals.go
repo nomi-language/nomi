@@ -66,7 +66,7 @@ func literalHint(text string) string {
 // in source order, or nil.
 func (p *Program) checkLiterals() error {
 	ds := p.checkCurrencyCalls()
-	if p.res != nil && len(p.res.Refinements) > 0 && len(p.res.IR) > 0 {
+	if p.res != nil && (len(p.res.Refinements) > 0 || len(p.res.RefinementRules) > 0) && len(p.res.IR) > 0 {
 		entry := p.entry
 		if entry == nil {
 			entry = p.res.IR[0]

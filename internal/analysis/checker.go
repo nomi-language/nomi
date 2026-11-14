@@ -14123,7 +14123,10 @@ func (c *checker) interfaceBranchJoin(expected, have, next Type) Type {
 	// A std collection joins the same way where each branch converts to it
 	// (spec §5 *Covariant conversion*): `List<Display>` over a
 	// List<Int> and a List<String>.
-	if InterfaceMembers(resolveTypeVar(expected)) == nil && !convertibleArgs(resolveTypeVar(expected)) {
+	// A branch of a refinement joins as the type written too, which it
+	// converts up to (refinement.go).
+	if InterfaceMembers(resolveTypeVar(expected)) == nil && !convertibleArgs(resolveTypeVar(expected)) &&
+		!refinementInType(have, 0) && !refinementInType(next, 0) {
 		return nil
 	}
 	subs := map[*TypeParam_]Type{}

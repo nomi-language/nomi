@@ -304,8 +304,9 @@ func (bl *irScalarBuilder) uncheckedRefinement(t *ast.UncheckedRefinement) (ir.T
 	if _, isDistinct := bl.g.refinementDecl(t.Refinement); isDistinct {
 		return bl.lower(t.Value)
 	}
-	call := &ast.Call{Func: &ast.TypeIdent{Name: t.Refinement, Line: t.Line, Col: t.Col}, Args: []ast.Node{t.Value}, Line: t.Line, Col: t.Col}
-	return bl.structCallForm(call, call.Func.(*ast.TypeIdent))
+	// The struct's call form, `Span({low: 1, high: 2})`, which builds it
+	// from the record.
+	return bl.lower(&ast.Call{Func: &ast.TypeIdent{Name: t.Refinement, Line: t.Line, Col: t.Col}, Args: []ast.Node{t.Value}, Line: t.Line, Col: t.Col})
 }
 
 // Refinement types (spec §4 *Refinement types*; analysis/refinement.go).
