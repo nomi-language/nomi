@@ -2230,7 +2230,16 @@ The prelude holds refinements of the numeric types and of String:
 `NonZeroInt`, `NonNegativeInt` and `PositiveInt` (`NonNegativeInt and
 NonZeroInt`); `NonZeroFloat` (neither zero nor NaN), `NonNegativeFloat` and
 `PositiveFloat`; `NonZeroDecimal`, `NonNegativeDecimal` and
-`PositiveDecimal`; and `NonEmptyString`. A std function whose argument
+`PositiveDecimal`; and `NonEmptyString`. It holds generic refinements of
+the collections too: `NonEmptyList<T>`, `NonEmptyVector<T>`,
+`NonEmptyMap<K, V>` and `NonEmptySet<T>`. Each has functions that need no
+`Maybe` because a value is there (`NonEmptyList.first`, `NonEmptyList.max`,
+`NonEmptyList.reduce` with no starting value, `NonEmptyMap.first_entry`),
+functions whose result keeps the guarantee (`NonEmptyList.map`,
+`NonEmptyList.prepend` onto any List, `NonEmptyMap.put` into any Map,
+`NonEmptySet.union` with any Set), a constructor that cannot fail
+(`NonEmptyList.of(first, rest)`), and a length or size that is a
+`PositiveInt`. A std function whose argument
 would otherwise trap takes one: `Int.pow`'s exponent is a `NonNegativeInt`,
 so `Int.pow(2, -1)` is
 ``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``. A std function

@@ -66,6 +66,9 @@ func TestGenericRefinement_Accepted(t *testing.T) {
 		{"a literal argument solves the parameter", "fn main()\n    _ = many([1, 2])\nend\n"},
 		{"a fixed argument", "fn main()\n    p: IntPair = [1, 2]\n    _ = p\nend\n"},
 		{"an inherent function of its own type parameters", "impl Many<T>\n    fn head<T>(xs: Many<T>) -> T\n        List.head(xs)!\n    end\nend\n"},
+		{"a std NonEmptyList", "fn f(xs: NonEmptyList<Int>) -> Int\n    NonEmptyList.first(xs) + NonEmptyList.max(xs)\nend\n"},
+		{"a std NonEmptyList passes as a List", "fn f(xs: NonEmptyList<Circle>) -> Int\n    plain(xs)\nend\n"},
+		{"a std NonEmptyMap's values", "fn f(m: NonEmptyMap<String, Int>) -> Int\n    NonEmptyList.max(NonEmptyMap.values(m))\nend\n"},
 		{"a map refinement", "type Filled<K, V> Map<K, V> when fn m -> Map.size(m) > 0\n\nfn main()\n    m: Filled<String, Int> = {\"a\" => 1}\n    _ = m\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
