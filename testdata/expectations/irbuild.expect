@@ -5175,7 +5175,7 @@ T   src 2
 T   seed 100
 T 103
 T
-C internal/irbuild/testdata/iter_sources.nomi@0cfc6b0b88da7d6d
+C internal/irbuild/testdata/iter_sources.nomi@bfe320a0fa9adea5
 E 0
 N 0
 H 285081a4d3cc774ee97a0daddd0f23768896ace7c5f530874da19f3ea631c7a1

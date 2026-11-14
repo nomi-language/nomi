@@ -2746,7 +2746,7 @@ T
 C scalars-and-strings.md:L304
 E 0
 N 0
-H d6c27b61e54b0138b5e6cdbc6a1ae884d7cc20949e2a2de107d4af10dd5ad2f3
+H 44da9d4bebf6cf768c0c507a7cc4c6b6aeceeda26aa98d75c1ca848c57b39e18
 T dbg line 9:
 T   text
 T   |> String.to_codepoints()
@@ -2754,14 +2754,15 @@ T   |> Iter.filter(Codepoint.is_letter)
 T   |> Iter.map(Codepoint.to_string)
 T   |> String.join()
 T   = "Tél"
-T dbg line 15:
+T dbg line 16:
 T   text
 T   |> String.to_codepoints()
 T   |> Iter.map(Codepoint.to_digit)
 T   |> Maybe.values()
+T   |> Iter.to_list()
 T   = [5, 5, 5, 0, 1]
 T
-C scalars-and-strings.md:L361
+C scalars-and-strings.md:L363
 E 0
 N 0
 H 1b5bde9ad561d4b30bcdc16febfa87be031bcbe6ca8905f1190ea023321d1b13
@@ -2769,7 +2770,7 @@ T dbg line 5: Bytes.length(raw) = 5
 T dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C scalars-and-strings.md:L414
+C scalars-and-strings.md:L416
 E 0
 N 0
 H 6b7fa18b982141013e7f33144f4ded532201bb493dbbdcea608b7e16f022455e
@@ -2777,7 +2778,7 @@ T SELECT *
 T FROM users
 T WHERE name = 'Alice'
 T
-C scalars-and-strings.md:L440
+C scalars-and-strings.md:L442
 E 0
 N 0
 H 6e0610ac3a3c4d4b78b33e733d23365a0b7af665a34bfc86fbd364392d3bed15
@@ -2787,7 +2788,7 @@ T SELECT *
 T FROM invoices
 T WHERE total > ${MIN_TOTAL}
 T
-C scalars-and-strings.md:L506
+C scalars-and-strings.md:L508
 E 0
 N 0
 H 7510b833eb70110fe08e86264bc1f36bc85ac431e9e3a2122c7184b117689ae8
@@ -2915,10 +2916,10 @@ T
 C structs-enums-distinct.md:L640
 E 0
 N 0
-H 67857149ce7a4ea92b2435d6539f600b18dc3f3780f5700d1f53dee3d192a301
-T dbg line 20: problems("al", rules) = ["too short"]
-T dbg line 21: problems("ada lovelace", rules) = ["has a space"]
-T dbg line 22: problems("ada", rules) = []
+H 6f4c2b3bfc7d3916e23f6afc85f015c1a9fda0dc7e071e9d95425d64dd0b85f8
+T dbg line 21: problems("al", rules) = ["too short"]
+T dbg line 22: problems("ada lovelace", rules) = ["has a space"]
+T dbg line 23: problems("ada", rules) = []
 T
 C structs-enums-distinct.md:L65
 E 0

@@ -86,7 +86,17 @@ fn run(
                 |> Iter.map(&resolve(words, &1))
                 |> Result.collect()?
 
-            run(stack, Map.put(words, name, Iter.flatten(ops)), after)
+            run(
+                stack,
+                Map.put(
+                    words,
+                    name,
+                    ops
+                    |> Iter.flatten()
+                    |> Iter.to_list(),
+                ),
+                after,
+            )
 
         [word, ..rest] ->
             ops = resolve(words, word)?

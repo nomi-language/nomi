@@ -267,6 +267,7 @@ impl Store for Bucket
                 config.cache_control |> Maybe.map(fn value -> ("Cache-Control", value)),
             ]
             |> Maybe.values()
+            |> Iter.to_list()
 
         _ = send(bucket, Method.Put, key, Headers(headers), Body.Bytes(data))?
         Ok(Unit)
@@ -349,6 +350,7 @@ impl Store for Bucket
                 options.continuation |> Maybe.map(fn token -> ("continuation-token", token)),
             ]
             |> Maybe.values()
+            |> Iter.to_list()
 
         url = {..bucket_url(config), query: Some(canonical_query(Query(pairs)))}
         response = attempt(bucket, Request{method: Method.Get, url:}, options.prefix, 0)?
@@ -388,6 +390,7 @@ fn listing_of(body: String) -> Result<Listing, storage.Error>
         Element.children_named(doc, "CommonPrefixes")
         |> Iter.map(fn common -> Element.child_text(common, "Prefix"))
         |> Maybe.values()
+        |> Iter.to_list()
 
     next = if Element.child_text(doc, "IsTruncated") == Some("true") then
         Some(

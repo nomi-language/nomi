@@ -644,6 +644,7 @@ fn problems(name: String, rules: List<Rule>) -> List<String>
     rules
     |> Iter.map(fn rule -> rule(name))
     |> Maybe.values()
+    |> Iter.to_list()
 end
 
 fn too_short(name: String) -> Maybe<String>
@@ -663,9 +664,9 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 20: problems("al", rules) = ["too short"]
-dbg line 21: problems("ada lovelace", rules) = ["has a space"]
-dbg line 22: problems("ada", rules) = []
+dbg line 21: problems("al", rules) = ["too short"]
+dbg line 22: problems("ada lovelace", rules) = ["has a space"]
+dbg line 23: problems("ada", rules) = []
 -->
 
 A `typealias` is another name for an existing type. `Rule` and

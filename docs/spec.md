@@ -2546,7 +2546,7 @@ the argument that carries it:
 ```nomi
 dbg Result.collect([]) // error: the element type of `[]` is not determined
 
-dbg Maybe.values([None]) // error: the type argument T of `Maybe.values` is not determined
+dbg Maybe.collect([None]) // error: the type argument T of `Maybe.collect` is not determined
 
 dbg Iter.sum([]) // error: the element type of `[]` is not determined
 

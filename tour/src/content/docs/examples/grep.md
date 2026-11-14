@@ -47,6 +47,7 @@ pub fn grep(
     |> Iter.map(&search(&1, pattern, flags, named))
     |> Result.collect()?
     |> Iter.flatten()
+    |> Iter.to_list()
     |> Ok()
 end
 

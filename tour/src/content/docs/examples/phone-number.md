@@ -41,6 +41,7 @@ pub fn clean(phrase: String) -> Result<String, Error>
         codepoints
         |> Iter.map(Codepoint.to_digit)
         |> Maybe.values()
+        |> Iter.to_list()
         |> national()?
 
     case digits

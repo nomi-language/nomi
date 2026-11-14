@@ -16,10 +16,9 @@ import (
 // parameter bounded by Iter (analysis.IterViewBound), whose instances each
 // have their own walk; a value in the body of an adapter the builder
 // makes (a widened function's parameter or result, an element rebuilt at
-// a wider type, a function value forwarding its parameters, each element
-// `flatten` views and each result of a `flat_map` callback); a spread's
-// part; and the receiver of a call its own type names
-// (`Range.each_while`, `String.each_while`).
+// a wider type, a function value forwarding its parameters, each result of
+// a `flat_map` callback); a spread's part; and the receiver of a call its
+// own type names (`Range.each_while`, `String.each_while`).
 
 // viewSeq is the domain of a source that is a sequence already: a value
 // of type `Iter<T>`, which has no view of its own.

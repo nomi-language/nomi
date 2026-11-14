@@ -1617,7 +1617,7 @@ func (g *gen) iterBlock() string {
 		}[r.Intn(4)]
 		fmt.Fprintf(&out, "io.inspect([\"ab\", \"c\"] |> Iter.flat_map(%s) |> Iter.to_list())\n", inner)
 		flat := []string{`["ab", "c"]`, fmt.Sprintf("[1..%d, %d..=%d]", a, b, b+k), fmt.Sprintf("[Set[%d], Set[%d]]", a, b), fmt.Sprintf("Vector[Vector[%d], Vector[%d, %d]]", a, b, k)}[r.Intn(4)]
-		fmt.Fprintf(&out, "io.inspect(Iter.flatten(%s))\n", flat)
+		fmt.Fprintf(&out, "io.inspect(Iter.flatten(%s) |> Iter.to_list())\n", flat)
 	case 3:
 		fmt.Fprintf(&out, "%s = ItPair{a: %d, b: %d}\n", name("ip"), a, b)
 		fmt.Fprintf(&out, "fn %s(xs: Iter<Int>) -> Int\nIter.count(xs)\nend\n", name("tot"))

@@ -316,6 +316,7 @@ fn main()
     |> String.to_codepoints()
     |> Iter.map(Codepoint.to_digit)
     |> Maybe.values()
+    |> Iter.to_list()
     |> dbg
 end
 ```
@@ -327,11 +328,12 @@ dbg line 9:
   |> Iter.map(Codepoint.to_string)
   |> String.join()
   = "Tél"
-dbg line 15:
+dbg line 16:
   text
   |> String.to_codepoints()
   |> Iter.map(Codepoint.to_digit)
   |> Maybe.values()
+  |> Iter.to_list()
   = [5, 5, 5, 0, 1]
 -->
 

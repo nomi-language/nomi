@@ -2816,7 +2816,7 @@ T
 C 13-iterators-and-pipes/iter_test.nomi
 E 0
 N 18
-H 4f0873ddbc3679d18ac670b47f468f1fe779264c004e0ec61dc0284c8150f998
+H 2d90c03a4d7923904709106b444504200c5860fb4464b738b5593a3ac3d120df
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter constructors produce lazy values that can be bounded
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter terminals inspect positions and size
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: lazy adapters fuse over bounded infinite sources
@@ -2825,7 +2825,7 @@ T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: cycle concat and with
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: zip pairs values and stops at the shorter input
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter mapping filtering flat mapping and reducing work over lists
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter search predicates short circuit
-T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter flattening materializes nested lists
+T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter flattening yields each inner element in order
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter chunking groups adjacent values
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter materializers collect to maps strings and sorted lists
 T ok <root>/tests/13-iterators-and-pipes/iter_test.nomi :: iter partition and group_by collect list values

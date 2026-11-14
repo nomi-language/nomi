@@ -37,6 +37,7 @@ pub fn recite(start: Int, stop: Int) -> List<String>
     |> Iter.map(verse)
     |> Iter.intersperse([""])
     |> Iter.flatten()
+    |> Iter.to_list()
 end
 
 /// Verse `number`: the new animal, what she said about it, and every animal

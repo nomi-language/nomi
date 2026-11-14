@@ -930,6 +930,7 @@ fn content(message: Message) -> (List<String>, String)
             message.html |> Maybe.map(fn html -> html_part(Html.to_string(html))),
         ]
         |> Maybe.values()
+        |> Iter.to_list()
 
     main = case bodies
         [] -> None

@@ -22,7 +22,7 @@ func irIterOwnArity(method string) (int, bool) {
 		"drop", "take_while", "drop_while", "each", "flat_map", "chunks", "windows", "chunk_by", "join":
 		return 2, true
 	case "to_list", "count", "is_empty", "sort", "first", "last", "reverse", "with_index", "known_count", "is_infinite",
-		"cycle", "to_set", "to_vector", "to_map", "flatten":
+		"cycle", "to_set", "to_vector", "to_map":
 		return 1, true
 	}
 	return 0, false

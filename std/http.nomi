@@ -4993,7 +4993,9 @@ fn embedded_file(request: Request, files: Files, file: String, immutable: List<S
             end
 
             headers = Headers(
-                Iter.flatten([[("ETag", "\"${sum}\""), ("Cache-Control", cache)], vary, encoding])
+                [[("ETag", "\"${sum}\""), ("Cache-Control", cache)], vary, encoding]
+                |> Iter.flatten()
+                |> Iter.to_list()
             )
 
             Response.content(request, path.base(file), None, data, headers:)
