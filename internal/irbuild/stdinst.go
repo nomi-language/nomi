@@ -404,9 +404,9 @@ func stdModuleGenericTemplate(v *stdModuleView, recv, name string) *stdFunc {
 // program builds for itself, or calls a monomorphic std function that is
 // not retained for that reason (io's `Replayed` failure reaches
 // `guttered?`, which calls `String.starts_with`), or calls a function of a
-// std module lowered after its own (otherModuleCallee: Regex's Debug calls
-// `String.to_typed_literal`). A body the cache declined for any other
-// reason keeps that reason.
+// std module lowered after its own that it does not import
+// (otherModuleCallee). A body the cache declined for any other reason
+// keeps that reason.
 func (s *stdInstances) stdUnretainedMonoBody(f *stdFunc) bool {
 	return s.unretainedMono(f, map[*stdFunc]bool{})
 }
@@ -547,12 +547,12 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 // module module calls, is declared in another std module and is one a
 // program builds the body for: a monomorphic function a program builds for
 // itself (unretainedMono), or any function a program can call that is
-// declared in a module lowered after module. The shared lowering lowers
-// modules in dependency order, and a module's bodies resolve only against
-// the modules before it (buildStdlibIndexBy), so a body that calls into a
-// later module of its import cycle (std/regex's Debug calling
-// `String.to_typed_literal`, where std/strings imports std/regex) is not
-// retained there. A program builds it, against every module.
+// declared in a module outside module's scope (earlierMods). The shared
+// lowering lowers modules in dependency order, an import cycle as one
+// unit, and a module's bodies resolve only against its scope
+// (buildStdlibIndexBy), so a body that calls into a later module it does
+// not import, such as a prelude type's, is not retained there. A program
+// builds it, against every module.
 func (s *stdInstances) otherModuleCallee(module string, callee *stdFunc, visiting map[*stdFunc]bool) bool {
 	if callee == nil || callee.module == module {
 		return false

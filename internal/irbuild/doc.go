@@ -72,14 +72,18 @@
 //
 // The shared lowering lowers std modules in dependency order
 // (`stdLoweringOrder`), and a module's bodies resolve only against the
-// modules lowered before it. Inside an import cycle one member comes
-// first, so a body there that calls a later member's function (std/regex's
-// Debug calling `String.to_typed_literal`, where std/strings imports
-// std/regex) is not retained. Each program that reaches such a body
-// builds it as an instance with no arguments, against every module
-// (`stdUnretainedMonoBody`, `otherModuleCallee`), so a std module may call
-// any other's functions, type-qualified, module-qualified or bare, in
-// either direction of a cycle.
+// modules lowered before it. The members of an import cycle are lowered
+// as one unit (`stdLoweringUnits`, `lowerStdUnit`): in passes, each member
+// against every other, until no member lowers more, keeping each
+// declaration's symbol from pass to pass. So a std module may call into
+// any member of its cycle by every call shape (an operator or interface
+// dispatch to an impl, `Int.to_byte` from Byte's impls), and which bodies
+// lower does not depend on the order of the members, which an edit to one
+// member's imports may change (`TestStdLoweringIsTheSameInEveryCycleOrder`).
+// A body that calls a function of a module outside its imports that is
+// lowered after its own (a prelude type's method) is not retained; each
+// program that reaches it builds it as an instance with no arguments,
+// against every module (`stdUnretainedMonoBody`, `otherModuleCallee`).
 //
 // A std module in `programStdModules` is the exception. It is not lowered
 // with the shared stdlib: it is declared with each program that imports
