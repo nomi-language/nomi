@@ -393,10 +393,11 @@ Spec: [Distinct Types](/spec/types/#distinct-types),
 
 ## Validated types
 
-`Id` wraps any `Int`. Often only some values make sense: an email address
-needs an `@`. A `when` rule after the wrapped type says which values a type
-accepts, and every value is checked before it exists. An `Email` is still
-its own type, as an `Id` is, so it doesn't pass where a `String` is expected.
+The `type Email String` declared under Distinct types accepts any `String`,
+even one with no `@`. A `when` rule after the wrapped type says which values
+the type accepts, and every value is checked before it exists. With a rule,
+`Email` is still a distinct type, so it doesn't pass where a `String` is
+expected.
 
 There are two ways to make one. A literal, as in `Email("ada@example.com")`,
 is checked when the program compiles, so a bad one never runs. A value known
