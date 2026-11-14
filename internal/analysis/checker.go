@@ -7534,7 +7534,7 @@ func (c *checker) checkOperatorInterface(n *ast.Binary, opIface operatorInterfac
 			return c.checkOperatorRhs(n, opIface, right, bound.TypeArgs[0], bound.TypeArgs[1])
 		}
 		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"type parameter %s cannot use `%s` without %s %s bound", lt, n.Op, articleFor(opIface.Interface), opIface.Interface))
+			"type parameter %s cannot use `%s` without %s %s bound", lt, n.Op, ArticleFor(opIface.Interface), opIface.Interface))
 		return left, true
 	case *InterfaceType:
 		if lt.Name == opIface.Interface && len(lt.TypeArgs) == 2 {
@@ -9697,13 +9697,18 @@ func operatorInterfaceByMethod(method string) (operatorInterface, bool) {
 	return operatorInterface{}, false
 }
 
-func articleFor(name string) string {
+// ArticleFor is "a" or "an" before the type name name, by how the name is
+// read aloud: an Email, an Int, a UserId, a Unit, a Uuid, a Euro.
+func ArticleFor(name string) string {
 	if name == "" {
 		return "a"
 	}
-	// A `U` read as "you" takes "a": a Unit, a Uuid, a Url.
-	if strings.HasPrefix(name, "Uni") || strings.HasPrefix(name, "Uu") || strings.HasPrefix(name, "Ur") || strings.HasPrefix(name, "Use") {
-		return "a"
+	// A `U` read as "you", and a `Eu`, take "a": a Unit, a Uuid, a Url, a
+	// User, a Utf8, a Euro.
+	for _, you := range []string{"Uni", "Uu", "Ur", "Us", "Ut", "Eu"} {
+		if strings.HasPrefix(name, you) {
+			return "a"
+		}
 	}
 	switch name[0] {
 	case 'A', 'E', 'I', 'O', 'U':
@@ -14781,7 +14786,14 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	if i := strings.LastIndex(tqBaseName, "."); i >= 0 {
 		tqBaseName = tqBaseName[i+1:]
 	}
-	if tqTypeName != "" && c.aliasMemberError(n, tqTypeName) {
+	if alias := c.qualifierAlias(n.Object); tqTypeName != "" && alias != nil && IsSynthesizedLine(n.Field.Line) {
+		// A generated `try_from`'s call of its parent's, a parent the
+		// declaration names through an alias (`type Bit Tiny`,
+		// `typealias Tiny Small`): the call is the target's.
+		if owner := concreteTypeName(alias.Type); owner != "" {
+			tqTypeName, tqBaseName = owner, owner
+		}
+	} else if tqTypeName != "" && c.aliasMemberError(n, tqTypeName) {
 		return nil
 	}
 	// `calendar.DateParts.year`: a function an interface named through its
@@ -14859,9 +14871,6 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		sym = c.lookupTypeMethodSymbol(tqTypeName, n.Field.Name, recvOrigin)
 		if sym == nil && tqBaseName != tqTypeName {
 			sym = c.lookupTypeMethodSymbol(tqBaseName, n.Field.Name, recvOrigin)
-		}
-		if sym != nil && c.uncheckedTypeCheck(tqTypeName, n.Field.Name, sym, fieldPos) {
-			return nil
 		}
 		if sym != nil {
 			c.fa.References[fieldPos] = sym
@@ -17101,7 +17110,7 @@ func (c *checker) checkPatternQualifier(qt *ast.QualifiedType, expectedTy Type) 
 	}
 	e := TypeError{Line: qt.ModuleLine, Col: qt.ModuleCol, EndLine: qt.ModuleLine, EndCol: qt.ModuleCol + len(qt.Module),
 		Message: fmt.Sprintf("pattern `%s` is qualified by %s, but the value matched is %s %s",
-			qt.TypeString(), other, articleFor(et.Name), et.Name)}
+			qt.TypeString(), other, ArticleFor(et.Name), et.Name)}
 	member := TypeExprBaseName(qt.Member)
 	for _, v := range et.Variants {
 		if v.Name == member {
@@ -17934,7 +17943,7 @@ func (c *checker) checkLiteralPattern(text string, line, col int, litTy, expecte
 		return
 	}
 	c.addError(line, col, c.typef("pattern %s is %s %s, but the value is %s %s",
-		text, articleFor(litTy.String()), litTy, articleFor(actual.String()), actual))
+		text, ArticleFor(litTy.String()), litTy, ArticleFor(actual.String()), actual))
 }
 
 // stringPatternText renders a string literal pattern for a diagnostic.

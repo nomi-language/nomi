@@ -150,7 +150,7 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 		Kind: SymbolLiteral,
 		Pos:  Pos{Line: line, Col: col},
 		Type: t,
-		Doc:  fmt.Sprintf("checked as %s %s when the program is compiled: `%s`", articleFor(typeName(t)), typeName(t), RefinementRule(t)),
+		Doc:  fmt.Sprintf("checked as %s %s when the program is compiled: `%s`", ArticleFor(typeName(t)), typeName(t), RefinementRule(t)),
 		Span: len(refinementLiteralText(node)),
 	}
 }
@@ -476,13 +476,13 @@ func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, 
 	case dt.Rule != "":
 		what := "a value"
 		if got != nil {
-			what = articleFor(formatTypeForError(got)) + " " + formatTypeForError(got)
+			what = ArticleFor(formatTypeForError(got)) + " " + formatTypeForError(got)
 		}
 		msg = fmt.Sprintf("%s(...) takes a literal: %s is a validated type, and %s computed when the program runs may not satisfy its rule `%s`",
 			label, dt.Name, what, dt.Rule)
 	default:
 		msg = fmt.Sprintf("%s(...) takes a literal or %s %s: %s wraps the subtype %s, and %s %s computed when the program runs may not be one",
-			label, articleFor(inner), inner, dt.Name, inner, articleFor(formatTypeForError(got)), formatTypeForError(got))
+			label, ArticleFor(inner), inner, dt.Name, inner, ArticleFor(formatTypeForError(got)), formatTypeForError(got))
 	}
 	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
 		"check the value with `%s.try_from(%s)`, a `Maybe<%s>`", dt.Name, argText, formatTypeForError(dt)))
@@ -493,7 +493,7 @@ func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, 
 // only on a literal, so the value goes through `try_from`.
 func refinementNeedsCheck(line, col int, dt *DistinctType, got Type, what string) TypeError {
 	msg := fmt.Sprintf("%s takes a literal: %s is a subtype, and %s %s computed when the program runs may not satisfy its rule",
-		what, dt.Name, articleFor(formatTypeForError(got)), formatTypeForError(got))
+		what, dt.Name, ArticleFor(formatTypeForError(got)), formatTypeForError(got))
 	if what == "" {
 		msg = fmt.Sprintf("type mismatch: expected %s, got %s", dt.Name, formatTypeForError(got))
 	}
@@ -547,7 +547,18 @@ func (c *checker) checkUncheckedRefinement(n *ast.UncheckedRefinement) Type {
 		line, col := startOf(n.Value)
 		c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(base), formatTypeForError(have)))
 	}
-	return resolveSolvedVars(t)
+	solved := resolveSolvedVars(t)
+	if dt, ok := solved.(*DistinctType); ok && !dt.Subtype && len(dt.TypeArgs) > 0 && c.fa != nil {
+		// A generic validated type is built by its call form at the
+		// arguments solved here, which the IR builder reads at the
+		// node's position as it reads a written call's callee.
+		if sym := c.fa.ModuleScope.Lookup(n.Refinement); sym != nil {
+			site := *sym
+			site.CallType = &FuncType{Params: []Type{resolveSolvedVars(base)}, Return: solved}
+			c.fa.References[Pos{Line: n.Line, Col: n.Col}] = &site
+		}
+	}
+	return solved
 }
 
 // checkRefinementRule types a generated `try_from`'s call of its rule: the
@@ -727,8 +738,8 @@ func (c *checker) checkRefinementParents(n *ast.TypeDef) {
 		}
 		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 			"the parents of %s narrow different types: %s is %s %s and %s is %s %s",
-			n.Name, formatTypeForError(first), articleFor(formatTypeForError(firstBase)), formatTypeForError(firstBase),
-			formatTypeForError(parent), articleFor(formatTypeForError(base)), formatTypeForError(base))}.WithHint(
+			n.Name, formatTypeForError(first), ArticleFor(formatTypeForError(firstBase)), formatTypeForError(firstBase),
+			formatTypeForError(parent), ArticleFor(formatTypeForError(base)), formatTypeForError(base))}.WithHint(
 			"a subtype's value is one value at run time, its parents' base, so every parent narrows the same type"))
 	}
 }
@@ -819,9 +830,9 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 			if at, err := ResolveTypeExpr(arg, c.reg, nil, nil); err == nil && refinementOf(at) != nil {
 				c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 					"an impl's interface cannot take the subtype `%s` as an argument: `%s` is %s %s at run time, so the impl is %s's",
-					at, at, articleFor(formatTypeForError(RefinementBase(at))), formatTypeForError(RefinementBase(at)), formatTypeForError(RefinementBase(at)))}.WithHint(fmt.Sprintf(
+					at, at, ArticleFor(formatTypeForError(RefinementBase(at))), formatTypeForError(RefinementBase(at)), formatTypeForError(RefinementBase(at)))}.WithHint(fmt.Sprintf(
 					"a %s passes wherever %s %s is expected, so the impl at %s serves it already",
-					at, articleFor(formatTypeForError(RefinementBase(at))), formatTypeForError(RefinementBase(at)), formatTypeForError(RefinementBase(at)))))
+					at, ArticleFor(formatTypeForError(RefinementBase(at))), formatTypeForError(RefinementBase(at)), formatTypeForError(RefinementBase(at)))))
 				return
 			}
 		}
@@ -836,7 +847,7 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 	}
 	c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 		"a subtype implements no interface of its own: `%s` is %s %s at run time and has %s's impls",
-		dt.Name, articleFor(formatTypeForError(RefinementBase(dt))), formatTypeForError(RefinementBase(dt)), formatTypeForError(RefinementBase(dt)))}.WithHint(fmt.Sprintf(
+		dt.Name, ArticleFor(formatTypeForError(RefinementBase(dt))), formatTypeForError(RefinementBase(dt)), formatTypeForError(RefinementBase(dt)))}.WithHint(fmt.Sprintf(
 		"to give `%s` behavior of its own, write functions in `impl %s`; for a type with its own `%s`, declare a distinct type, `type %s %s`, and check values in its constructor",
 		dt.Name, dt.Name, iface, dt.Name, formatTypeForError(dt.Inner))))
 }
@@ -1037,30 +1048,6 @@ func (c *checker) checkStructRefinementLit(lit *ast.StructLit, st *StructType, p
 	c.recordRefinedLiteral(lit, st)
 }
 
-// uncheckedTypeCheck reports a call of the `try_from` or `unchecked` the
-// front end writes for a `type` whose base it cannot tell from syntax is a
-// subtype (refinement_synthesis.go), when the base turned out to be none:
-// the type has no rule to check, and its call form builds it. It answers
-// whether it reported.
-func (c *checker) uncheckedTypeCheck(typeName, field string, sym *Symbol, at Pos) bool {
-	if field != "try_from" && field != "unchecked" {
-		return false
-	}
-	fd, ok := sym.Node.(*ast.FuncDef)
-	if !ok || !IsSynthesizedLine(fd.Line) {
-		return false
-	}
-	dt, ok := resolveTypeVar(c.reg.Lookup(typeName)).(*DistinctType)
-	if !ok || dt.Subtype || dt.Inner == nil || checkedDistinctOf(dt) != nil {
-		return false
-	}
-	inner := formatTypeForError(DistinctInner(dt))
-	c.report(TypeError{Line: at.Line, Col: at.Col, Message: fmt.Sprintf(
-		"`%s` has no `%s`: it wraps %s, which has no rule to check", typeName, field, inner)}.WithHint(fmt.Sprintf(
-		"build a %s with `%s(...)`", typeName, typeName)))
-	return true
-}
-
 // checkIntersections reports each `A and B` the file writes whose members
 // are subtypes and interfaces, `NonNegativeInt and Display`, where the
 // subtypes' base does not implement an interface among them: no value is
@@ -1103,7 +1090,7 @@ func (c *checker) checkIntersections(nodes []ast.Node) {
 						c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 							"no value is both %s and %s: %s is %s %s, and %s does not implement %s",
 							formatTypeForError(first), iface.Name, formatTypeForError(first),
-							articleFor(formatTypeForError(base)), formatTypeForError(base), formatTypeForError(base), iface.Name)})
+							ArticleFor(formatTypeForError(base)), formatTypeForError(base), formatTypeForError(base), iface.Name)})
 					}
 				}
 			}

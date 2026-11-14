@@ -2147,7 +2147,9 @@ a parameter, a field, a result, a collection's element, a `type`'s inner
 type, a `typealias`'s target. It is the subtype whose parents are its
 members and which adds no rule, so a value converts into it when it
 converts to every member, and it converts to each member and to the base.
-A literal there is checked against every member's rule.
+A literal there is checked against every member's rule, and the error
+names the member whose rule fails: `half(0)` below is
+``0 is not a NonZeroInt, as NonNegativeInt and NonZeroInt requires: `fn n -> n != 0` is false``.
 
 ```nomi
 fn half(n: NonNegativeInt and NonZeroInt) -> Int
@@ -2365,7 +2367,7 @@ end
 
 A value enters one through a literal, `Email("a@b.c")` or `UserId(5)`,
 checked when the program is compiled as a subtype's literal is
-(``"nope" is not an Email: `is_email` is false``, ``0 is not an UserId:
+(``"nope" is not an Email: `is_email` is false``, ``0 is not a UserId:
 UserId wraps PositiveInt, which is a subtype of NonZeroInt, and
 NonZeroInt's rule `fn n -> n != 0` is false``); through `T.try_from(x)`
 on a value of the base; through `T.unchecked(x)` in the declaring file;
@@ -2380,13 +2382,20 @@ String`, whose help names `Email.try_from`. The call form named as a
 function value is an error as a subtype's is. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does. A plain
 `type UserId Int`, with no rule anywhere, keeps its plain call form and
-has no `try_from`.
+has no `try_from`. So does a `type` whose inner type holds a subtype
+without being one, `type Ids List<PositiveInt>`: its call form takes a
+`List<PositiveInt>`, whose elements are checked already, as `type Contact
+Email` takes an `Email`. Which `type`s wrap a subtype is decided by what
+their inner type's name resolves to, so a subtype another file declares,
+or names through a `typealias`, counts as one this file declares does.
 
 A validated type, and a `type` over a subtype, implements `TryFrom` of its
 base (§12 *TryFrom*) because of its rule and its base: `try_from` is
 `TryFrom`'s function, with a body the compiler supplies, which checks the
-base's rules, then the type's own, and answers `Some` or `None`.
-`impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
+base's rules, then the type's own, and answers `Some` or `None`. A
+generic one implements it at its parameters: `type Short<T> List<T> when
+fn xs -> List.length(xs) < 3` implements `TryFrom<List<T>>` for
+`Short<T>`. `impl TryFrom<Int> for Percent`, with `type Percent Int when ...`, is
 `` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
 `unchecked` stays the type's own function.
 

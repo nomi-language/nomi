@@ -333,6 +333,12 @@ func (g *grafter) fields(o, n reflect.Value) {
 		f := t.Field(i)
 		fo, fn := o.Field(i), n.Field(i)
 		switch {
+		case !f.IsExported():
+			// What a pass sets aside on a node (ast.ImplBlock's withheld
+			// items): a released block holds the same items in an exported
+			// field, which is walked, and a dropped one holds them only in
+			// the synthesized band, where no text edit moves them.
+			continue
 		case f.Type == reflect.TypeFor[*ast.Expansion]():
 			// What an expansion keeps is made of its body and its inputs,
 			// as a body is: the new one replaces it.

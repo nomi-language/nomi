@@ -55,7 +55,7 @@ func (c *checker) checkDistinctCtorCall(n *ast.Call, dt *DistinctType) Type {
 		c.addError(line, col, fmt.Sprintf(
 			"%s wraps %s, so %s(...) takes one argument, %s %s; got %d",
 			label, formatTypeForError(dt.Inner), label,
-			articleFor(formatTypeForError(dt.Inner)), formatTypeForError(dt.Inner), len(n.Args)))
+			ArticleFor(formatTypeForError(dt.Inner)), formatTypeForError(dt.Inner), len(n.Args)))
 		return dt
 	}
 	if dt.Subtype {
@@ -154,10 +154,10 @@ func distinctArgMessage(ctor string, dt *DistinctType, argTy Type) string {
 	inner := formatTypeForError(distinctInnerOf(dt))
 	if ctor == dt.Name {
 		return fmt.Sprintf("%s wraps %s, so %s(...) takes %s %s; got %s",
-			dt.Name, inner, ctor, articleFor(inner), inner, formatTypeForError(argTy))
+			dt.Name, inner, ctor, ArticleFor(inner), inner, formatTypeForError(argTy))
 	}
 	return fmt.Sprintf("%s builds %s %s, which wraps %s, so %s(...) takes %s %s; got %s",
-		ctor, articleFor(dt.Name), dt.Name, inner, ctor, articleFor(inner), inner, formatTypeForError(argTy))
+		ctor, ArticleFor(dt.Name), dt.Name, inner, ctor, ArticleFor(inner), inner, formatTypeForError(argTy))
 }
 
 func zeroSizedTypeCallMessage(label string) string {

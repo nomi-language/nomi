@@ -28,7 +28,10 @@ import (
 //
 // `try_from` is as public as the type. `unchecked` is private to the
 // declaring file. Its parameter is the refinement's base
-// (ast.RefinementBaseType), which the declaring file need not import.
+// (ast.RefinementBaseType), which the declaring file need not import. A
+// `type`'s `try_from` is instead its `impl TryFrom<base> for T` (tryFromImpl),
+// and the blocks of a `type` with no rule of its own are withheld until
+// names resolve (releaseWithheldRefinement).
 //
 // The parent's check (ast.RefinementParentCheck) is the parent's own
 // `try_from` when the parent is a refinement, so a chain checks every rule
@@ -73,7 +76,16 @@ func synthesizeRefinements(nodes []ast.Node, index []int) []ast.Node {
 		var block *ast.ImplBlock
 		switch d := n.(type) {
 		case *ast.TypeDef:
-			if d.InnerTypeExpr == nil || (!d.Subtype && d.Rule == nil && !mayWrapSubtype(d.InnerTypeExpr, d.TypeParams, nodes)) {
+			if d.InnerTypeExpr == nil {
+				continue
+			}
+			// A `type` with no rule of its own has a rule in its chain
+			// only when its inner type is a subtype, which only the
+			// names it resolves to can say: its blocks are withheld,
+			// and the analyzer releases them once names resolve
+			// (releaseWithheldRefinement).
+			withhold := !d.Subtype && d.Rule == nil
+			if withhold && !couldNameSubtype(d.InnerTypeExpr, d.TypeParams) {
 				continue
 			}
 			parents := append([]ast.TypeExpr{d.InnerTypeExpr}, d.MoreParents...)
@@ -83,11 +95,16 @@ func synthesizeRefinements(nodes []ast.Node, index []int) []ast.Node {
 				parents = conj.Members
 			}
 			block = refinementImpl(refinementHead{name: d.Name, typeParams: d.TypeParams, where: d.WhereClauses}, d.Public, d.Rule, parents, synthSiteOf(index[i], n))
-			if block != nil && !d.Subtype && len(d.TypeParams) == 0 && (d.Rule != nil || knownSubtypeBase(d.InnerTypeExpr, nodes)) {
-				// The type implements `TryFrom` of its base because of its
-				// rule: `try_from` is that impl's, and `unchecked` stays
-				// the type's own.
-				out = append(out, tryFromImpl(block, d))
+			if block != nil && !d.Subtype {
+				// The type implements `TryFrom` of its base because of the
+				// rule in its chain: `try_from` is that impl's, and
+				// `unchecked` stays the type's own.
+				impl := tryFromImpl(block, d)
+				if withhold {
+					impl.Withhold()
+					block.Withhold()
+				}
+				out = append(out, impl)
 			}
 		case *ast.StructDef:
 			if d.Rule == nil || len(d.TypeParams) > 0 {
@@ -113,27 +130,19 @@ var builtinTypeNames = map[string]bool{
 	"Result": true, "Range": true, "Iter": true,
 }
 
-// mayWrapSubtype reports whether the inner type te of a `type` without a
-// rule may be a subtype, so the type gets `try_from` and `unchecked`
-// (spec §4 *Validated types*: `type UserId PositiveInt`). It is decided
-// from syntax, since the front end writes those functions before any name
-// resolves: a name that is a builtin type, or that the file declares as
-// anything but a subtype, is none; a tuple or function type is none; any
-// other name but the type's own parameters, an imported or prelude type,
-// or an intersection `A and B`
-// may be one. Where the name turns out to be no subtype, the checker
-// refuses a call of either function (uncheckedTypeCheck), and a hover or
-// completion leaves them out.
-func mayWrapSubtype(te ast.TypeExpr, params []ast.TypeParam, nodes []ast.Node) bool {
+// couldNameSubtype reports whether te, the inner type of a `type` with no
+// rule of its own, is written as a name that could resolve to a subtype:
+// a name, generic or not, other than a builtin type or one of the type's
+// own parameters, a qualified name, or an intersection. A tuple or
+// function type is none. Which of these names a subtype is the
+// analyzer's to say once names resolve (releaseWithheldRefinement).
+func couldNameSubtype(te ast.TypeExpr, params []ast.TypeParam) bool {
 	var name string
 	switch t := te.(type) {
 	case *ast.SimpleType:
 		name = t.Name
 	case *ast.GenericType:
-		// `type Ids NonEmptyList<Int>`: a generic subtype the file can
-		// name, since a `type` over a std generic (`Sender<Request>`) is
-		// far likelier than one over another file's generic subtype.
-		return knownSubtypeBase(te, nodes)
+		name = t.Name
 	case *ast.QualifiedType, *ast.ConjunctionType:
 		return true
 	default:
@@ -149,77 +158,7 @@ func mayWrapSubtype(te ast.TypeExpr, params []ast.TypeParam, nodes []ast.Node) b
 			return false
 		}
 	}
-	for _, n := range nodes {
-		switch d := n.(type) {
-		case *ast.TypeDef:
-			if d.Name == name {
-				return d.Subtype
-			}
-		case *ast.StructDef:
-			if d.Name == name {
-				return false
-			}
-		case *ast.EnumDef:
-			if d.Name == name {
-				return false
-			}
-		case *ast.InterfaceDef:
-			if d.Name == name {
-				return false
-			}
-		case *ast.TypeAlias:
-			if d.Name == name {
-				return true
-			}
-		}
-	}
 	return true
-}
-
-// preludeSubtypeNames are the prelude's subtypes, which every file names
-// without an import (std/prelude.nomi); TestPreludeSubtypeNamesAreStds
-// holds the list to std.
-var preludeSubtypeNames = map[string]bool{
-	"NonZeroInt": true, "NonNegativeInt": true, "PositiveInt": true,
-	"NonZeroFloat": true, "NonNegativeFloat": true, "PositiveFloat": true,
-	"NonZeroDecimal": true, "NonNegativeDecimal": true, "PositiveDecimal": true,
-	"NonEmptyString": true,
-	"NonEmptyList":   true, "NonEmptyVector": true, "NonEmptyMap": true, "NonEmptySet": true,
-}
-
-// PreludeSubtypeNames answers preludeSubtypeNames, for the test that holds
-// it to std.
-func PreludeSubtypeNames() map[string]bool { return preludeSubtypeNames }
-
-// knownSubtypeBase reports whether te, a `type`'s inner type, is known from
-// syntax to be a subtype: a prelude subtype, a subtype the file declares,
-// or an intersection with one among its members. Such a `type` has a rule
-// in its chain and implements `TryFrom` of its base (tryFromImpl); a
-// `type` over a name the file cannot tell, an imported one, has the
-// inherent `try_from` alone (mayWrapSubtype).
-func knownSubtypeBase(te ast.TypeExpr, nodes []ast.Node) bool {
-	var name string
-	switch t := te.(type) {
-	case *ast.SimpleType:
-		name = t.Name
-	case *ast.GenericType:
-		name = t.Name
-	case *ast.ConjunctionType:
-		for _, m := range t.Members {
-			if knownSubtypeBase(m, nodes) {
-				return true
-			}
-		}
-		return false
-	default:
-		return false
-	}
-	for _, n := range nodes {
-		if d, ok := n.(*ast.TypeDef); ok && d.Name == name {
-			return d.Subtype
-		}
-	}
-	return preludeSubtypeNames[name]
 }
 
 // tryFromImpl moves the `try_from` of block, the generated functions of
@@ -242,10 +181,23 @@ func tryFromImpl(block *ast.ImplBlock, d *ast.TypeDef) *ast.ImplBlock {
 	line := tryFrom.Line + 2
 	tryFrom.Public = false
 	tryFrom.Doc = fmt.Sprintf("`TryFrom.try_from` for %s, which its rule supplies: `Some` of the value when it satisfies %s's rules, `None` when it does not.", d.Name, d.Name)
+	if p := &tryFrom.Params[0]; p.Name != tryFromParam {
+		// The rule names `value`, which a parameter of that name would
+		// shadow inside the function. The parameter keeps the interface's
+		// name, which an impl's parameter must have and a call's named
+		// argument uses, and binds the value under the fresh one.
+		p.Destructure = &ast.IdentPattern{Name: p.Name, Line: p.Line, Col: p.Col}
+		p.Name = tryFromParam
+	}
+	// A generic type's impl is generic over its parameters, which the
+	// function then names as the block's rather than declaring them.
+	where := tryFrom.WhereClauses
+	tryFrom.TypeParams, tryFrom.WhereClauses = nil, nil
 	head := refinementHead{name: d.Name, typeParams: d.TypeParams, where: d.WhereClauses}
 	return &ast.ImplBlock{
 		Interface:       &ast.GenericType{Name: "TryFrom", Params: []ast.TypeExpr{head.base(line, 2)}, Line: line, Col: 1},
 		Receiver:        head.self(line, 3),
+		WhereClauses:    where,
 		Items:           []ast.Node{tryFrom},
 		Line:            line,
 		Col:             1,
@@ -253,6 +205,10 @@ func tryFromImpl(block *ast.ImplBlock, d *ast.TypeDef) *ast.ImplBlock {
 		SynthOriginCol:  block.SynthOriginCol,
 	}
 }
+
+// tryFromParam is the name `TryFrom.try_from` gives its parameter
+// (std/convert.nomi), which an impl's parameter must have.
+const tryFromParam = "value"
 
 // isDistinctRefinementDecl reports whether n declares a subtype.
 func isDistinctRefinementDecl(n ast.Node) bool {
@@ -534,4 +490,142 @@ func cloneRefinementParent(te ast.TypeExpr, line, col int) (ast.TypeExpr, bool) 
 func mustCloneRefinementParent(te ast.TypeExpr, line, col int) ast.TypeExpr {
 	c, _ := cloneRefinementParent(te, line, col)
 	return c
+}
+
+// releaseWithheldRefinement decides the blocks synthesizeRefinements
+// withheld for n, a `type` with no rule of its own: they exist when its
+// inner type resolves to a subtype, or to an intersection with one among
+// its members, since then the type has a rule in its chain (spec §4
+// *Validated types*). It runs in the annotation pass, when the file's
+// declarations have resolved their names and every file's have their
+// symbols, so a subtype another file declares, imports, or an alias of
+// one, is known. A kept block is stubbed here, which the stub pass left
+// to it; a block a build of the same nodes kept earlier and this one
+// drops loses the symbols that pass gave it.
+func (b *builder) releaseWithheldRefinement(n *ast.ImplBlock, scope *Scope) {
+	if !n.Withheld() {
+		return
+	}
+	var td *ast.TypeDef
+	if sym := scope.LookupLocal(TypeExprBaseName(n.Receiver)); sym != nil && b.declaresHere(sym) {
+		td, _ = sym.Node.(*ast.TypeDef)
+	}
+	keep := td != nil && b.resolvesToSubtype(td.InnerTypeExpr, b.file, 0)
+	was := n.Released()
+	if was && !keep {
+		b.undefineImplBlockStub(n)
+	}
+	n.Release(keep)
+	if keep && !was {
+		b.defineImplBlockStub(n, scope)
+	}
+}
+
+// resolvesToSubtype reports whether te, a type expression of the file fa
+// whose names the builder has resolved (References), names a subtype or
+// an intersection with one among its members.
+func (b *builder) resolvesToSubtype(te ast.TypeExpr, fa *FileAnalysis, depth int) bool {
+	if depth > 32 {
+		return false // an alias cycle, which its declaration reports
+	}
+	if conj, ok := te.(*ast.ConjunctionType); ok {
+		for _, m := range conj.Members {
+			if b.resolvesToSubtype(m, fa, depth+1) {
+				return true
+			}
+		}
+		return false
+	}
+	at, name, ok := typeNamePos(te)
+	if !ok {
+		return false
+	}
+	sym := fa.References[at]
+	if sym == nil && fa.ModuleScope != nil {
+		// An alias in a file whose annotations have not run yet.
+		if _, qualified := te.(*ast.QualifiedType); !qualified {
+			sym = fa.ModuleScope.Lookup(name)
+		}
+	}
+	for sym != nil && sym.Resolved != nil && sym.Resolved != sym {
+		sym = sym.Resolved
+	}
+	if sym == nil {
+		return false
+	}
+	switch d := sym.Node.(type) {
+	case *ast.TypeDef:
+		return d.Subtype && d.InnerTypeExpr != nil
+	case *ast.TypeAlias:
+		if d.TargetTypeExpr == nil {
+			return false
+		}
+		if home := b.declaringFile(sym); home != nil {
+			return b.resolvesToSubtype(d.TargetTypeExpr, home, depth+1)
+		}
+	}
+	return sym.Type != nil && refinementOf(sym.Type) != nil
+}
+
+// typeNamePos answers where te writes the name it resolves by, and the
+// name: a name's own position, a generic's head, a qualified name's
+// member.
+func typeNamePos(te ast.TypeExpr) (Pos, string, bool) {
+	switch t := te.(type) {
+	case *ast.SimpleType:
+		return Pos{Line: t.Line, Col: t.Col}, t.Name, true
+	case *ast.GenericType:
+		return Pos{Line: t.Line, Col: t.Col}, t.Name, true
+	case *ast.QualifiedType:
+		return typeNamePos(t.Member)
+	}
+	return Pos{}, "", false
+}
+
+// declaringFile answers the analysis of the file that declares sym, a
+// top-level symbol: this builder's file, a file of the build's, or a
+// stdlib module's.
+func (b *builder) declaringFile(sym *Symbol) *FileAnalysis {
+	if b.declaresHere(sym) {
+		return b.file
+	}
+	for _, files := range []map[string]*FileAnalysis{b.cache, b.stdlibFAs} {
+		for _, fa := range files {
+			if fa != nil && fa.Definitions[sym.Pos] == sym {
+				return fa
+			}
+		}
+	}
+	return nil
+}
+
+// undefineImplBlockStub takes back what defineImplBlockStub registered for
+// n's items.
+func (b *builder) undefineImplBlockStub(n *ast.ImplBlock) {
+	recv := TypeExprBaseName(n.Receiver)
+	var owner *Symbol
+	if b.fileScope != nil {
+		if owner = b.fileScope.LookupLocal(recv); owner != nil && owner.Resolved != nil {
+			owner = owner.Resolved
+		}
+	}
+	for _, item := range n.Items {
+		fd, ok := item.(*ast.FuncDef)
+		if !ok {
+			continue
+		}
+		pos := Pos{Line: fd.Line, Col: fd.Col}
+		sym := b.file.Definitions[pos]
+		if sym == nil {
+			continue
+		}
+		delete(b.file.Definitions, pos)
+		if b.file.TypeMethods[recv][fd.Name] == sym {
+			delete(b.file.TypeMethods[recv], fd.Name)
+			delete(b.inherentTypeMethods, typeMethodSlot{recv: recv, name: fd.Name})
+		}
+		if owner != nil && owner.Members[fd.Name] == sym {
+			delete(owner.Members, fd.Name)
+		}
+	}
 }

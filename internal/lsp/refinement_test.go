@@ -68,6 +68,31 @@ func TestRefinement_CompletionOffersTryFrom(t *testing.T) {
 	}
 }
 
+// A `type` gets `try_from` and `unchecked` only when its inner type
+// resolves to a subtype: one over a plain type offers neither, and one over
+// a subtype a `typealias` names offers both.
+func TestRefinement_CompletionOffersTryFromOnlyOverASubtype(t *testing.T) {
+	for _, tc := range []struct {
+		name, decl string
+		want       bool
+	}{
+		{"a prelude type that is no subtype", "type Wrap Ordering\n", false},
+		{"a subtype through an alias", "subtype Small Int when fn n -> n < 10\n\ntypealias Tiny Small\n\ntype Wrap Tiny\n", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := tc.decl + "\nfn main()\n    _ = Wrap.\nend\n"
+			line := strings.Count(tc.decl, "\n") + 2
+			s := NewServer()
+			uri := "file:///test.nomi"
+			s.docs.Open(uri, src)
+			labels := completionLabels(t, s, uri, line, len("    _ = Wrap."))
+			if labels["try_from"] != tc.want || labels["unchecked"] != tc.want {
+				t.Errorf("completion after `Wrap.` offers try_from %v and unchecked %v, want %v: %v", labels["try_from"], labels["unchecked"], tc.want, labels)
+			}
+		})
+	}
+}
+
 func TestRefinement_HoverOnARefinementOfSeveralParentsShowsThemAll(t *testing.T) {
 	src := "subtype NonNeg Int when fn n -> n >= 0\nsubtype NonZ Int when fn n -> n != 0\nsubtype Pos NonNeg and NonZ when fn n -> n > 0\n\nfn main()\n    p: ▮Pos = 2\n    _ = p\nend\n"
 	input, pos := hoverMarkerPosition(t, src)

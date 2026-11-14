@@ -756,13 +756,31 @@
 // instantiates its target (instantiateAlias), and checkAliasBounds
 // reports a use whose argument breaks the alias's `where`.
 //
-// A validated type, and a `type` over a subtype the file names from
-// syntax, implements std's `TryFrom` of its base: the front end writes
-// its `try_from` as that impl's (tryFromImpl in refinement_synthesis.go),
-// and a hand-written impl of that one source type is an error
-// (reportSuppliedTryFrom). A literal of such a type is checked through a
-// `T.try_from(v)` call typed in the literal's file (refinementCheckCall),
-// which reaches the impl.
+// A validated type, and a `type` over a subtype, implements std's
+// `TryFrom` of its base, a generic one at its parameters: the front end
+// writes its `try_from` as that impl's (tryFromImpl in
+// refinement_synthesis.go), and a hand-written impl of that one source
+// type is an error (reportSuppliedTryFrom). A literal of such a type is
+// checked through a `T.try_from(v)` call typed in the literal's file
+// (refinementCheckCall), which reaches the impl.
+//
+// Whether a `type` with no rule of its own is over a subtype is a fact
+// about names, which the front end writes its functions before any
+// resolve: it writes the impl and the block with `unchecked` for every
+// `type` whose inner type is written as a name that could be one
+// (couldNameSubtype), and withholds both (ast.ImplBlock.Withhold), so
+// until they are released they are empty inherent blocks no pass sees
+// anything in. The annotation pass releases them (releaseWithheldRefinement)
+// when the inner type resolves, through the file's own references and an
+// alias's in its declaring file, to a subtype or an intersection with one;
+// it stubs them then, so a dropped block never had a symbol, a completion
+// or a TryFrom impl. Each build decides again, and a block a build of the
+// same nodes kept loses its symbols when a later one drops it. A parent a
+// declaration names through a typealias is checked through the target's
+// `try_from`: the checker resolves the generated call's owner through the
+// alias, and the IR builder calls the function by the declaration the
+// checker resolved it to, which this file may have no name for
+// (resolvedOwnerPlan).
 //
 // A subtype's value is a value of the types it refines, its
 // parents: DistinctType.Inner, the first, and MoreParents, the rest of
@@ -864,7 +882,9 @@
 //     vmhost refuses a rule with effects whether or not a literal of it
 //     is checked;
 //   - `T.try_from(x)`, a `Maybe<T>`, generated for every subtype and checked
-//     `type` (synthesizeRefinements; a checked `type`'s is its TryFrom impl's), which checks each parent's `try_from` in
+//     `type` (synthesizeRefinements; a checked `type`'s is its TryFrom
+//     impl's, whose parameter keeps the interface's name `value` and binds
+//     the argument under a fresh one when the rule reads a `value`), which checks each parent's `try_from` in
 //     the order written and then its own rule on the first parent's value, each
 //     call of a rule an ast.RefinementRule, a Bool that is False when the
 //     rule traps. A generic subtype's `try_from` and `unchecked` declare

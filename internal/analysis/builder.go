@@ -2629,6 +2629,7 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 		b.walkTypeExpr(n.TypeAnnotation, scope)
 
 	case *ast.ImplBlock:
+		b.releaseWithheldRefinement(n, scope)
 		// A synthesized block's header errors name the declaration it
 		// was synthesized for, not its synth-band position.
 		from := len(b.file.TypeErrors)

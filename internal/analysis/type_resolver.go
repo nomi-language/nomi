@@ -342,8 +342,8 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 				if base != nil && !TypesIdentical(base, b) && !ContainsTypeParam(b) && !ContainsTypeParam(base) {
 					return nil, errAt(m, fmt.Sprintf(
 						"`and` intersects subtypes of one type, and %s is %s %s where %s is %s %s",
-						resolved, articleFor(formatTypeForError(b)), formatTypeForError(b),
-						subtypes[0], articleFor(formatTypeForError(base)), formatTypeForError(base)))
+						resolved, ArticleFor(formatTypeForError(b)), formatTypeForError(b),
+						subtypes[0], ArticleFor(formatTypeForError(base)), formatTypeForError(base)))
 				}
 				if base == nil {
 					base = b
