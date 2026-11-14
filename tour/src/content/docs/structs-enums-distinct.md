@@ -393,10 +393,16 @@ Spec: [Distinct Types](/spec/types/#distinct-types),
 
 ## Validated types
 
-A `type` with a `when` rule is a new type whose values all satisfy the
-rule. It converts to nothing, as `Id` doesn't, and a value gets in only
-through a check: a literal checked as the program compiles, or `try_from`,
-which runs the rule and returns a `Maybe`.
+`Id` wraps any `Int`. Often only some values make sense: an email address
+needs an `@`. A `when` rule after the wrapped type says which values a type
+accepts, and every value is checked before it exists. An `Email` is still
+its own type, as an `Id` is, so it doesn't pass where a `String` is expected.
+
+There are two ways to make one. A literal, as in `Email("ada@example.com")`,
+is checked when the program compiles, so a bad one never runs. A value known
+only when the program runs goes through `Email.try_from`, which runs the rule
+and returns a `Maybe<Email>`: `Some` when the value passes, `None` when it
+doesn't.
 
 ```nomi-run
 type Email String when fn s -> String.contains(s, "@")
