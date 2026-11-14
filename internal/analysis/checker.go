@@ -14,6 +14,10 @@ import (
 
 // checker walks function bodies and validates type consistency.
 type checker struct {
+	// probingLiteral is set while argSolving checks a literal argument
+	// once to learn its type (widenedForLiteral), so a literal inside it
+	// is not probed again.
+	probingLiteral bool
 	// displayHoles is each interpolation hole checked so far, whose
 	// rendering recordHoleDisplays records once the file's variables are
 	// closed.
@@ -11442,9 +11446,14 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 //     `Maybe.with_default(found, -1)` with found a `Maybe<NonNegativeInt>`
 //     is an Int;
 //   - a parameter widened from a refinement to an ancestor
-//     (widenToRefinementAncestor) where an earlier argument takes it the
-//     other way, as a function's parameter, is undone, and the argument
-//     that widened it is the mismatch;
+//     (widenToRefinementAncestor) or from an embedded type to its enum
+//     (widenToEnum) where an earlier argument takes it the other way, as
+//     a function's parameter, is undone, and the argument that widened it
+//     is the mismatch;
+//   - a collection literal argument whose elements are an ancestor of
+//     what earlier arguments solved, or its enum, is checked against the
+//     widened type under the same rule (widenedForLiteral):
+//     `List.concat([n], [i])` is a `List<Int>`;
 //   - a parameter a lambda argument's result gives too, as Iter.reduce's
 //     accumulator, takes a refinement from a value argument as its base,
 //     since the lambda's body computes its next value: `Iter.reduce(xs,
@@ -11546,7 +11555,131 @@ func (st *argSolving) expected(param Type, subs map[*TypeParam_]Type, arg ast.No
 		}
 		return Substitute(param, erased)
 	}
+	if widened := st.widenedForLiteral(param, subs, arg); widened != nil {
+		return widened
+	}
 	return Substitute(param, subs)
+}
+
+// widenedForLiteral is the type a collection literal argument is checked
+// against when its elements are an ancestor of what earlier arguments
+// solved a parameter it names to, or the enum embedding it:
+// `List.concat([n], [i])` with n a NonNegativeInt and i an Int checks
+// `[i]` against `List<Int>`, as `List.concat(ns, xs)` widens T from
+// NonNegativeInt to Int. The literal is checked once with those
+// parameters open, its diagnostics dropped, to learn its own type; the
+// parameters widen to meet it only where every earlier argument still
+// fits (widenedPast), so `apply_all(area, [shape])` with area a `(Circle)
+// -> Int` still checks `[shape]` against `List<Circle>`. It is nil when
+// nothing widens, and for a literal holding a lambda or anything that
+// declares, which a second check would declare twice.
+func (st *argSolving) widenedForLiteral(param Type, subs map[*TypeParam_]Type, arg ast.Node) Type {
+	c := st.c
+	if c.probingLiteral || len(st.fromArgs) == 0 || !probeableLiteral(valueOfArg(arg), 0) {
+		return nil
+	}
+	open := maps.Clone(subs)
+	opened := false
+	for _, tp := range typeParamsOf(param) {
+		if _, solved := subs[tp]; solved && st.fromArgs[tp] {
+			delete(open, tp)
+			opened = true
+		}
+	}
+	if !opened {
+		return nil
+	}
+	mark, undeterminedMark := len(c.errors), len(c.undetermined)
+	c.probingLiteral = true
+	probe := c.checkNodeExpecting(valueOfArg(arg), Substitute(param, open))
+	c.probingLiteral = false
+	c.errors = c.errors[:mark]
+	c.undetermined = c.undetermined[:undeterminedMark]
+	if probe == nil || containsTypeVar(probe) || ContainsTypeParam(probe) {
+		return nil
+	}
+	trial := maps.Clone(subs)
+	if c.unifyInto(param, probe, trial) != nil || st.widenedPast(subs, trial) {
+		return nil
+	}
+	for tp, was := range subs {
+		if now := trial[tp]; now != was && !TypesIdentical(was, now) {
+			return Substitute(param, trial)
+		}
+	}
+	return nil
+}
+
+// probeableLiteral reports whether n is a collection or tuple literal
+// whose parts are values a second check types again without declaring
+// anything: names, literals, field accesses, calls of them, struct
+// literals and nested collections.
+func probeableLiteral(n ast.Node, depth int) bool {
+	switch v := ungroupExpr(n).(type) {
+	case *ast.ListLit, *ast.MapLit, *ast.TupleLit:
+		return probeableValue(v, depth)
+	}
+	return false
+}
+
+// probeableValue reports whether n is a value probeableLiteral admits.
+func probeableValue(n ast.Node, depth int) bool {
+	if depth > 8 {
+		return false
+	}
+	switch v := ungroupExpr(n).(type) {
+	case *ast.Ident, *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.StringLit, *ast.CodepointLit, *ast.TypeIdent, *ast.DotVariant:
+		return true
+	case *ast.Unary:
+		return probeableValue(v.Right, depth+1)
+	case *ast.FieldAccess:
+		return probeableValue(v.Object, depth+1)
+	case *ast.ListLit:
+		if len(v.Spreads) > 0 {
+			return false
+		}
+		for _, item := range v.Items {
+			if !probeableValue(item, depth+1) {
+				return false
+			}
+		}
+		return true
+	case *ast.TupleLit:
+		for _, item := range v.Items {
+			if !probeableValue(item, depth+1) {
+				return false
+			}
+		}
+		return true
+	case *ast.MapLit:
+		if len(v.Spreads) > 0 {
+			return false
+		}
+		for _, e := range v.Entries {
+			if !probeableValue(e.Key, depth+1) || !probeableValue(e.Value, depth+1) {
+				return false
+			}
+		}
+		return true
+	case *ast.Call:
+		if !probeableValue(v.Func, depth+1) {
+			return false
+		}
+		for _, a := range v.Args {
+			if !probeableValue(valueOfArg(a), depth+1) {
+				return false
+			}
+		}
+		return true
+	case *ast.StructLit:
+		for _, f := range v.Fields {
+			if !probeableValue(f.Value, depth+1) {
+				return false
+			}
+		}
+		return true
+	}
+	return false
 }
 
 // solve unifies argTy, arg's type, into param, solving subs, and answers
@@ -11578,15 +11711,18 @@ func (st *argSolving) solve(param, argTy Type, subs map[*TypeParam_]Type, arg as
 }
 
 // widenedPast reports whether solving one more argument widened a
-// parameter bound before it (bound, the substitution then) from a
-// refinement to an ancestor, and an earlier argument no longer fits its
-// parameter at the widened solution: `apply(f, i)` with f a
-// `(NonNegativeInt) -> Int`, i an Int and `fn apply<T>(f: (T) -> Int, x:
-// T)`.
+// parameter bound before it (bound, the substitution then), from a
+// refinement to an ancestor or from an embedded type to its enum, and an
+// earlier argument no longer fits its parameter at the widened solution:
+// `apply(f, i)` with f a `(NonNegativeInt) -> Int`, i an Int and `fn
+// apply<T>(f: (T) -> Int, x: T)`, or `apply(area, shape)` with area a
+// `(Circle) -> Int` and shape a Shape. A function's parameter takes
+// values, so the function would be called with a value it was not written
+// for; a value argument (`pick(c, circle, shape)`) still fits.
 func (st *argSolving) widenedPast(bound, subs map[*TypeParam_]Type) bool {
 	widened := false
 	for tp, was := range bound {
-		if now, ok := subs[tp]; ok && now != was && refinementInType(was, 0) {
+		if now, ok := subs[tp]; ok && now != was && !TypesIdentical(was, now) {
 			widened = true
 			break
 		}
