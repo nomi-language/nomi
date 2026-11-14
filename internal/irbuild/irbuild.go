@@ -292,6 +292,12 @@ type Result struct {
 	// Literals are the typed literals checked at compile time
 	// that the user units lowered, in unit order (irliteralcell.go).
 	Literals []LiteralSite
+	// Refinements are the literals the user units' files check as
+	// refinements, in unit order (refinement.go).
+	Refinements []RefinementSite
+	// RefinementRules are the refinements the user units' files declare,
+	// whose rules must be pure (refinement.go).
+	RefinementRules []RefinementRuleSite
 	// Exports are the program's `export fn` declarations, in unit order
 	// and then declaration order (exports.go).
 	Exports []Export
@@ -539,6 +545,12 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	if cases != nil {
 		units = append([]*gen{cases}, gens...)
 	}
+	var refinements []RefinementSite
+	var refinementRules []RefinementRuleSite
+	for _, g := range gens {
+		refinements = append(refinements, g.refinementSites()...)
+		refinementRules = append(refinementRules, g.refinementRules()...)
+	}
 	for _, g := range units {
 		literals = append(literals, g.literalSites...)
 		for _, key := range g.irHostKeys {
@@ -586,7 +598,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	}
 
 	res = &Result{HasMain: hasMain,
-		IR: irMods, irLibraries: irLibraries, irHostKeys: hostKeys, Literals: literals,
+		IR: irMods, irLibraries: irLibraries, irHostKeys: hostKeys, Literals: literals, Refinements: refinements, RefinementRules: refinementRules,
 		Exports: exports, instMods: instMods}
 	if linked != nil {
 		res.linkedMods = linked.units

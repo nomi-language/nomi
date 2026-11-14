@@ -4552,6 +4552,14 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	if rl, ok := node.(*ast.RangeLit); ok {
 		return c.checkRangeLit(rl, expected)
 	}
+	// A literal where a refinement is expected is that refinement, its
+	// rules evaluated when the program is compiled (refinement_check.go).
+	if dt := refinementOf(expected); dt != nil && refinementLiteral(node) {
+		return c.checkRefinementLiteral(node, dt)
+	}
+	if pc, ok := node.(*ast.RefinementParentCheck); ok {
+		return c.checkRefinementParentCheck(pc, expected)
+	}
 	// An Int literal where a Byte is expected is a Byte (byte_literal.go).
 	if expectsByte(expected) {
 		if _, grouped := node.(*ast.GroupedExpr); !grouped && intLiteralOperand(node) {
@@ -5086,6 +5094,12 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.SelfExpr:
 		return c.checkSelfValue(n)
+
+	case *ast.UncheckedRefinement:
+		return c.checkUncheckedRefinement(n)
+
+	case *ast.RefinementParentCheck:
+		return c.checkRefinementParentCheck(n, nil)
 
 	case *ast.StringInterp:
 		// All interpolation parts are checked, but result is always String.
@@ -5921,6 +5935,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	// off the synth band on the way out. See repointSynthDiagnostics.
 	defer c.repointSynthDiagnostics(n, len(c.errors))
 	c.registerImplBlockHover(n)
+	c.checkRefinementImpl(n)
 	if !IsSynthesizedLine(n.Line) {
 		c.checkImplReceiverDeclared(n)
 		if n.Interface != nil {
@@ -7169,6 +7184,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		}
 	} else if !comparison && !operandsChecked {
 		right = c.checkNode(n.Right)
+	}
+	if n.Op != "|>" && (refinementOf(left) != nil || refinementOf(right) != nil) {
+		// An operand of a refinement is its base's value: `p + 1.0` is a
+		// Float, `port == 80` compares Ints (refinement.go).
+		left, right = RefinementBase(left), RefinementBase(right)
 	}
 
 	switch n.Op {
@@ -10037,6 +10057,10 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, recPos Pos, recKind Recor
 	if TypeAssignable(paramTy, argTy) {
 		return true
 	}
+	if dt := refinementOf(argTy); dt != nil && dt.Inner != nil {
+		// A refinement's value is its parent's (refinement.go).
+		return c.argMatchesParam(dt.Inner, paramTy, recPos, recKind)
+	}
 	// A function value enters a function-typed position when its type is
 	// assignable to the position's: contravariant parameters, covariant result
 	// (UnifyInto).
@@ -11740,6 +11764,10 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	// Every other interface stays demand-driven and enforced.
 	if iface.Name == "Debug" {
 		return true
+	}
+	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
+		// A refinement has its parent's impls (refinement.go).
+		return typeImplementsInterface(c, dt.Inner, iface, recPos, recKind)
 	}
 	if c != nil && !c.closing && containsTypeVar(concrete) {
 		c.openBounds = append(c.openBounds, openBound{t: concrete, meets: func(closed Type) bool {
@@ -19944,6 +19972,10 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 	valTy = resolveTypeVar(valTy)
 	if valTy == nil {
 		return true
+	}
+	if dt := refinementOf(valTy); dt != nil && dt.Inner != nil {
+		// A refinement has its parent's impls (refinement.go).
+		return c.typeImplementsInterface(dt.Inner, ifaceName, recPos, recKind)
 	}
 	// Universal default Debug — satisfied by every type (see the free
 	// function typeImplementsInterface above and the design doc). No
