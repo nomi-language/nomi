@@ -528,8 +528,9 @@ dbg line 13: greet(typed) = "Hello, Cy"
 A check narrows a binding to the std subtype it proves, where it holds:
 past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
 `if n > 0 then ...`, `n` is a `PositiveInt`. So a value the code checks
-already needs no `try_from`. Only comparisons with a literal and emptiness
-tests narrow, and only to the prelude's subtypes.
+already needs no `try_from`. The compiler follows each number's range
+through comparisons with constants and arithmetic, so after `if size > 1`,
+`size - 1` is a `PositiveInt` too.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -554,9 +555,12 @@ tests narrow, and only to the prelude's subtypes.
   of an `if` or two elements of a list, the value is an `Int`. A literal
   beside a std numeric subtype that satisfies its rule is that subtype:
   with `n` a `NonNegativeInt`, `if c then n else 0` is one.
-- Arithmetic on a subtype gives its base, except that `+`, `*` and prefix
-  `-` keep a std numeric subtype where it always holds: `n + 1` is a
-  `PositiveInt`, `n * n` a `NonNegativeInt`, and `n - 1` an `Int`.
+- Arithmetic gives the std numeric subtype its result's range proves:
+  with `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n * n` a
+  `NonNegativeInt`, and `n - 1` an `Int`. A value whose range proves a
+  subtype passes where one is expected, std::int's `Int64` and a rule of
+  literal bounds over `Int` included. No range relates two bindings:
+  `i < n` says nothing of `i`.
 
 Spec: [Subtypes](/spec/types/#subtypes).
 

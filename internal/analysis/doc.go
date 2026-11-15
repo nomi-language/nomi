@@ -803,10 +803,22 @@
 // joined: then the literals among them, in any position, are the nearest
 // std numeric subtype at or above what the other values join to whose
 // rules each literal satisfies, decided in the checker, since those rules
-// are known (narrowLiteralJoin, numeric_subtypes.go). An operator on the
-// std numeric subtypes is the narrowest one its fixed table keeps
-// (arithmeticSubtype, negatedSubtype); every other operation on a subtype
-// is its base's. A type parameter bound
+// are known (narrowLiteralJoin, numeric_subtypes.go). A numeric value has
+// a range (spec §4 *Value ranges*; ranges.go): an interval with a bit for
+// "off zero", from literals, its type's std subtypes and literal-bound Int
+// rules, comparisons with constants, exact arithmetic (+, -, * and unary -
+// on Int, Decimal and Duration nanoseconds; `+` of non-negative Floats)
+// and a few std results (callRange). As each expression is checked,
+// rangeTyped records its range and types it as the narrowest std numeric
+// subtype the range proves when the range rests on something other than
+// literals (typeForRange), so `1 + 2` stays an Int; checkNodeExpecting
+// converts any value whose range proves the subtype expected
+// (provenRefinement), a literal-bound Int subtype over Int such as Int64
+// included. Bindings are immutable, so a binding's range (bindRange)
+// holds wherever it is read, with no fixed point for loops or recursion;
+// nothing relates two bindings. An unannotated `once` takes the subtype
+// its value's range proves as its type (onceRangeType). Every other
+// operation on a subtype is its base's. A type parameter bound
 // to a subtype widens the same way when a later argument is an
 // ancestor (widenToRefinementAncestor). A generic call, direct or piped,
 // solves its arguments through argSolving, which checks a literal
@@ -831,12 +843,13 @@
 // result meets a parameter an earlier value solved: `Iter.iterate(p,
 // next)` with p a PositiveInt and next an `(Int) -> Int` solves T to Int.
 //
-// A condition narrows a parameter or local binding to a std subtype in the
-// code it guards (spec §4 *Narrowing*; subtype_narrowing.go): condFacts
-// reads a fixed table of comparisons with a literal, `Iter.is_empty` and
-// comparisons with an empty literal, through `not`, `and` and `or`, into
-// the std numeric rules or non-emptiness each binding satisfies, and
-// narrowSubtypes records the subtype those give in checker.narrowed, which
+// A condition narrows a parameter or local binding in the code it guards
+// (spec §4 *Narrowing*; subtype_narrowing.go): condFacts reads
+// comparisons with a constant (an expression whose range is one value),
+// `Iter.is_empty` and comparisons with an empty literal, through `not`,
+// `and` and `or`, into a range or non-emptiness per binding, and
+// narrowSubtypes meets the binding's range with it in checker.symRanges
+// and records the subtype the range proves in checker.narrowed, which
 // every read of the binding takes (checkIdent), so ExprTypes, hover and
 // the IR builder see it. The regions are the branches of an `if`, the
 // right operand of `and` and `or`, a `case` arm's body after its guard or,
@@ -845,8 +858,7 @@
 // (factsAfter). The same map holds a case arm's `embeds` narrowing
 // (narrowing.go), which the IR builder lowers as a projection; a subtype
 // narrowing is a static fact, since the value is its base at run time. A
-// user's subtype neither narrows nor is narrowed: its rule runs only in the
-// built program.
+// binding of a user's subtype keeps its type, though its range narrows.
 //
 // Every parent
 // reaches one base (checkRefinementParents), so RefinementBase follows

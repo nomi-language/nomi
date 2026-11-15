@@ -2,35 +2,36 @@ package analysis
 
 import "github.com/nomi-language/nomi/internal/ast"
 
-// Narrowing to a std subtype (spec §4 *Narrowing*). A condition the checker
-// recognizes proves a std subtype's rule of a parameter or local binding,
-// and the binding has that subtype in the code the condition guards: the
-// branch it is true in, the branch it is false in, the right operand of an
-// `and` or `or`, a `case` arm's body after its guard or condition, and the
-// rest of a block after an `if` whose branch leaves or after an `assert`.
-// In
+// Narrowing (spec §4 *Narrowing*). A condition the checker recognizes
+// proves a fact of a parameter or local binding, and the binding holds it
+// in the code the condition guards: the branch it is true in, the branch it
+// is false in, the right operand of an `and` or `or`, a `case` arm's body
+// after its guard or condition, and the rest of a block after an `if` whose
+// branch leaves or after an `assert`. In
 //
 //	if d == 0 then
 //	    return None
 //	end
 //	Some(Int.divide(n, d))
 //
-// `d` is a NonZeroInt on the last line. Only a fixed table of conditions
-// narrows, on the std numeric subtypes of Int, Float and Decimal and on
-// the non-empty subtypes of List, Vector, Map, Set and String: a
-// comparison of the binding with a literal (condFacts), `Iter.is_empty`
-// of it, an `==` or `!=` with an empty literal, and `not`, `and` and `or`
-// of those. A user's subtype never narrows, since its rule runs only when
-// the program is built. Bindings are immutable, so a narrowed binding
-// holds its value everywhere in the region, a lambda's body included. A
-// subtype is its base at run time, so a narrowed read is recorded with
-// the subtype (FileAnalysis.ExprTypes) and lowers as any read does.
+// `d` is a NonZeroInt on the last line. A comparison of a numeric binding
+// with a constant (comparisonFact) narrows its range (ranges.go), and the
+// binding has the narrowest std numeric subtype the range proves;
+// `Iter.is_empty` of a List, Vector, Map, Set or String, or an `==` or
+// `!=` with an empty literal, proves it holds something; `not`, `and` and
+// `or` combine them. A binding of a user's subtype keeps its type, since no
+// std subtype is below it, though its range narrows. Bindings are
+// immutable, so a narrowed binding holds its value everywhere in the
+// region, a lambda's body included. A subtype is its base at run time, so
+// a narrowed read is recorded with the subtype (FileAnalysis.ExprTypes) and
+// lowers as any read does.
 
-// subtypeFact is what a condition proves of one binding: the std numeric
-// rules it satisfies, or that it holds something.
+// subtypeFact is what a condition proves of one binding: a range its value
+// lies in (fam set), or that it holds something.
 type subtypeFact struct {
 	sym      *Symbol
-	num      numericFacts
+	fam      *numericFamily
+	rng      numRange
 	nonEmpty bool
 }
 
@@ -40,8 +41,8 @@ type subtypeFact struct {
 //   - `not c` proves what c proves where it has the other value;
 //   - `a and b` true proves what each proves true, and `a or b` false what
 //     each proves false; the other two prove nothing;
-//   - `x op lit` or `lit op x`, a comparison of a binding of Int, Float
-//     or Decimal with a literal of its type (comparisonFacts);
+//   - `x op k` or `k op x`, a comparison of a binding of Int, Float,
+//     Decimal or Duration with a constant of its type (comparisonFact);
 //   - `Iter.is_empty(x)` false, `x != empty` true and `x == empty` false,
 //     with empty `[]`, `{}` or `""`, prove x holds something, when x is a
 //     List, Vector, Map, Set or String.
@@ -90,8 +91,13 @@ func mergeSubtypeFacts(a, b []subtypeFact) []subtypeFact {
 		merged := false
 		for i := range out {
 			if out[i].sym == f.sym {
-				out[i].num.nonZero = out[i].num.nonZero || f.num.nonZero
-				out[i].num.nonNegative = out[i].num.nonNegative || f.num.nonNegative
+				if f.fam != nil {
+					if out[i].fam == nil {
+						out[i].fam, out[i].rng = f.fam, f.rng
+					} else if out[i].fam == f.fam {
+						out[i].rng = meet(f.fam, out[i].rng, f.rng)
+					}
+				}
 				out[i].nonEmpty = out[i].nonEmpty || f.nonEmpty
 				merged = true
 				break
@@ -180,61 +186,71 @@ func emptyLiteral(n ast.Node) bool {
 	return false
 }
 
-// comparisonFact is what `x op lit` proves where it is truth, with x a
-// binding of Int, Float or Decimal, possibly one of their std subtypes,
-// and lit a literal of its base, possibly negated, on either side. The
-// literal's sign decides: `x > c` with c >= 0 and `x >= c` with c > 0
-// prove positive, `x >= 0` non-negative, `x < c` with c <= 0 and `x <= c`
-// with c < 0 non-zero, `x == c` what c is, and `x != 0` non-zero. A false
-// comparison of an Int or Decimal is its opposite one true. A Float
-// comparison but `!=` is false for NaN, so a true one proves what it says
-// and that x is no NaN, and of a false one only `x != c` false, which is
-// `x == c`, proves anything; `x != 0.0` proves nothing, since NaN is no
-// NonZeroFloat.
+// comparisonFact is what `x op k` proves where it is truth, with x a
+// binding of Int, Float, Decimal or Duration, possibly one of their
+// subtypes, and k a constant of its base on either side: an expression
+// whose range is one value (a literal, possibly negated, or a binding of
+// one). The comparison states a range: `x > k` is (k, +inf), `x <= k` is
+// (-inf, k], `x == k` is k alone, and `x != k` excludes k. A false
+// comparison of an Int, Decimal or Duration is its opposite one true. A
+// Float comparison but `!=` is false for NaN, so a true one proves what it
+// says and that x is no NaN, and of a false one only `x != k` false, which
+// is `x == k`, proves anything, unless x's range already rules NaN out;
+// `x != 0.0` true proves nothing of a Float that may be NaN, since NaN is
+// no NonZeroFloat.
 func (c *checker) comparisonFact(n *ast.Binary, truth bool) (subtypeFact, bool) {
-	binding, lit, op := n.Left, n.Right, n.Op
-	if numericLiteral(binding) && !numericLiteral(lit) {
-		binding, lit, op = lit, binding, mirroredComparison(op)
+	if sym := c.narrowableBinding(n.Left); sym != nil {
+		if f, ok := c.comparisonFactOf(sym, n.Right, n.Op, truth); ok {
+			return f, true
+		}
 	}
-	sym := c.narrowableBinding(binding)
-	if sym == nil {
-		return subtypeFact{}, false
+	if sym := c.narrowableBinding(n.Right); sym != nil {
+		return c.comparisonFactOf(sym, n.Left, mirroredComparison(n.Op), truth)
 	}
+	return subtypeFact{}, false
+}
+
+// comparisonFactOf is comparisonFact with the binding sym on the left and
+// other, which must be a constant, on the right.
+func (c *checker) comparisonFactOf(sym *Symbol, other ast.Node, op string, truth bool) (subtypeFact, bool) {
 	fam := familyOfBase(RefinementBase(c.bindingType(sym)))
-	if fam == nil || fam == durationFamily {
+	if fam == nil {
 		return subtypeFact{}, false
 	}
-	sign, nan, ok := literalSign(lit, fam)
-	if !ok || nan {
+	k, ok := c.exprRange(other, fam).isPoint()
+	if !ok {
 		return subtypeFact{}, false
 	}
+	// A Float binding with a range of its own is no NaN, and compares as
+	// an ordered value.
+	ordered := fam != floatFamily || c.bindingRange(sym, fam).known
 	if !truth {
-		if fam == floatFamily && op != "!=" {
+		if !ordered && op != "!=" {
 			return subtypeFact{}, false
 		}
 		op = negatedComparison(op)
-	} else if fam == floatFamily && op == "!=" {
+	} else if !ordered && op == "!=" {
 		return subtypeFact{}, false
 	}
-	var f numericFacts
+	r := fullRange()
 	switch op {
 	case ">":
-		f = numericFacts{nonZero: sign >= 0, nonNegative: sign >= 0}
+		r.lo = rbound{v: k, open: true}
 	case ">=":
-		f = numericFacts{nonZero: sign > 0, nonNegative: sign >= 0}
+		r.lo = closedBound(k)
 	case "<":
-		f = numericFacts{nonZero: sign <= 0}
+		r.hi = rbound{v: k, open: true}
 	case "<=":
-		f = numericFacts{nonZero: sign < 0}
+		r.hi = closedBound(k)
 	case "==":
-		f = numericFacts{nonZero: sign != 0, nonNegative: sign >= 0}
+		r = pointRange(k)
 	case "!=":
-		f = numericFacts{nonZero: sign == 0}
-	}
-	if !f.any() {
+		r.excl = k
+	default:
 		return subtypeFact{}, false
 	}
-	return subtypeFact{sym: sym, num: f}, true
+	r.typed = true
+	return subtypeFact{sym: sym, fam: fam, rng: r.normalize(fam)}, true
 }
 
 // mirroredComparison is op with its operands swapped: `0 < x` is `x > 0`.
@@ -272,27 +288,29 @@ func negatedComparison(op string) string {
 	return op
 }
 
-// narrowedSubtype is the type f gives its binding, whose type is t, or
-// nil when it narrows nothing: t must be the base or a std subtype of its
-// family (a user's subtype keeps its type, since no std subtype is below
-// it), and f must prove a rule t lacks.
-func (c *checker) narrowedSubtype(t Type, f subtypeFact) Type {
+// narrowedSubtype is the type f gives its binding, whose type is t, and
+// the range it has there, or nil when f narrows neither: a numeric fact
+// meets the binding's range, and the binding is the narrowest std numeric
+// subtype the range proves when that is below t and t is the base or a
+// std subtype of its family (a user's subtype keeps its type, since no std
+// subtype is below it).
+func (c *checker) narrowedSubtype(t Type, f subtypeFact) (Type, *famRange) {
 	if f.nonEmpty {
-		return c.nonEmptySubtypeOf(t)
+		return c.nonEmptySubtypeOf(t), nil
 	}
-	fam := familyOfBase(RefinementBase(t))
-	if fam == nil {
-		return nil
+	if f.fam == nil || familyOfBase(RefinementBase(t)) != f.fam {
+		return nil, nil
 	}
-	have, exact := fam.facts(t)
-	if !exact {
-		return nil
+	r := meet(f.fam, c.bindingRange(f.sym, f.fam), f.rng)
+	fr := &famRange{f.fam, r}
+	if _, exact := f.fam.facts(t); !exact {
+		return nil, fr
 	}
-	want := numericFacts{nonZero: have.nonZero || f.num.nonZero, nonNegative: have.nonNegative || f.num.nonNegative}
-	if want == have {
-		return nil
+	nt := c.typeForRange(f.fam, r, t)
+	if TypesIdentical(nt, t) {
+		return nil, fr
 	}
-	return c.numericFamilyType(fam, want, nil, t)
+	return nt, fr
 }
 
 // nonEmptySubtypeOf is the std non-empty subtype of t, a List, Vector,
@@ -361,51 +379,61 @@ func (c *checker) stdSubtypeDecl(origin, name string) *DistinctType {
 	return nil
 }
 
-// subtypeNarrowings answers the bindings facts narrow and their types
-// there.
-func (c *checker) subtypeNarrowings(facts []subtypeFact) map[*Symbol]Type {
-	var out map[*Symbol]Type
+// narrowSubtypes narrows the bindings facts name until the returned func
+// runs, which restores what they held before.
+func (c *checker) narrowSubtypes(facts []subtypeFact) func() {
+	type saved struct {
+		sym        *Symbol
+		t          Type
+		r          famRange
+		hadT, hadR bool
+		setT, setR bool
+	}
+	var prev []saved
 	for _, f := range facts {
 		t := c.bindingType(f.sym)
 		if t == nil {
 			continue
 		}
-		if nt := c.narrowedSubtype(t, f); nt != nil {
-			if out == nil {
-				out = map[*Symbol]Type{}
-			}
-			out[f.sym] = nt
+		nt, fr := c.narrowedSubtype(t, f)
+		if nt == nil && fr == nil {
+			continue
 		}
-	}
-	return out
-}
-
-// narrowSubtypes narrows the bindings facts name until the returned func
-// runs, which restores what they held before.
-func (c *checker) narrowSubtypes(facts []subtypeFact) func() {
-	narrowings := c.subtypeNarrowings(facts)
-	if len(narrowings) == 0 {
-		return func() {}
-	}
-	if c.narrowed == nil {
-		c.narrowed = map[*Symbol]Type{}
-	}
-	type saved struct {
-		t   Type
-		had bool
-	}
-	prev := make(map[*Symbol]saved, len(narrowings))
-	for sym, t := range narrowings {
-		old, had := c.narrowed[sym]
-		prev[sym] = saved{old, had}
-		c.narrowed[sym] = t
+		s := saved{sym: f.sym}
+		s.t, s.hadT = c.narrowed[f.sym]
+		s.r, s.hadR = c.symRanges[f.sym]
+		if nt != nil {
+			if c.narrowed == nil {
+				c.narrowed = map[*Symbol]Type{}
+			}
+			c.narrowed[f.sym] = nt
+			s.setT = true
+		}
+		if fr != nil {
+			if c.symRanges == nil {
+				c.symRanges = map[*Symbol]famRange{}
+			}
+			c.symRanges[f.sym] = *fr
+			s.setR = true
+		}
+		prev = append(prev, s)
 	}
 	return func() {
-		for sym, s := range prev {
-			if s.had {
-				c.narrowed[sym] = s.t
-			} else {
-				delete(c.narrowed, sym)
+		for i := len(prev) - 1; i >= 0; i-- {
+			s := prev[i]
+			if s.setT {
+				if s.hadT {
+					c.narrowed[s.sym] = s.t
+				} else {
+					delete(c.narrowed, s.sym)
+				}
+			}
+			if s.setR {
+				if s.hadR {
+					c.symRanges[s.sym] = s.r
+				} else {
+					delete(c.symRanges, s.sym)
+				}
 			}
 		}
 	}

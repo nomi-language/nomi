@@ -47,6 +47,12 @@ Parts of a shipped feature that are not built. Each line is open work.
   A list literal whose elements are not literals is no `NonEmptyList`,
   though its length is fixed, so `Channel.select` takes a `List` and traps
   on an empty one.
+  The elements of a range literal and of `Iter.from` have no range of
+  their own (spec §4 *Value ranges*): `1..n` is a `Range<Int>`, since
+  `Range<T>` is invariant and a `Range<PositiveInt>` would not pass where
+  a `Range<Int>` is, and a lambda over its elements takes them as Ints.
+  A `once` reaches other code with the range its type states, not its
+  exact value, and a Duration's typed literal has no range.
 
 - **Checked literals.** `Url`, `Toml`, `Cron` and std::http's `Route` are the std types that implement `CheckedLiteral`; `Regex`, `Uuid` and the calendar types keep `Literal`, since their slots splice text or can fail. `LiteralError`'s fields have no defaults, so a `check` names all three. A checked literal with no slots is built each time it is reached, not once per site as a backtick literal is. A `Url` path slot of `.` or `..` is written `%2E` or `%2E%2E`, which a WHATWG URL parser, as browsers use, still reads as a dot segment. A `Toml` literal checks its static text with a stand-in for each slot, so two key slots that hold the same value at run time, or a key slot whose value matches a static key, write a key twice, which a TOML reader refuses; an `Int` slot outside 64 bits is written whole, which a reader may refuse too.
 

@@ -70,7 +70,7 @@ fn main()
 `
 
 // An operator on the std numeric subtypes is the narrowest of them the
-// operation keeps (spec §4 *Arithmetic on numeric subtypes*), and a
+// operation's range proves (spec §4 *Value ranges*), and a
 // literal beside one is that subtype where it satisfies its rules
 // (spec §4 *Chains and conversion*), whichever side the literal is on.
 func TestNumericSubtypes_KeptWhereTheyProvablyHold(t *testing.T) {
@@ -104,6 +104,8 @@ func TestNumericSubtypes_KeptWhereTheyProvablyHold(t *testing.T) {
 		{"a list", "    v = [n, 0]\n    _ = nns(v)"},
 		{"a list, the literal first", "    v = [0, n, 2]\n    _ = nns(v)"},
 		{"a count plus one", "    v = List.length([1, 2]) + 1\n    _ = pos(v)"},
+		{"literals alone, where expected", "    v = 1 + 2\n    _ = pos(v)"},
+		{"non-negative minus one after a check", "    v = if p > 1 then p - 1 else 1\n    _ = pos(v)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := numericSubtypeDecls + tc.body + "\n    _ = (n, z, p, count, f, pf, zf, d, zd, du)\nend\n"
@@ -126,7 +128,7 @@ func TestNumericSubtypes_TheBaseWhereNothingHolds(t *testing.T) {
 		{"non-zero plus non-zero", "    v = z + z\n    _ = nz(v)", "argument 1: expected NonZeroInt, got Int", "v"},
 		{"non-negative times non-zero", "    v = n * z\n    _ = nz(v)", "argument 1: expected NonZeroInt, got Int", "v"},
 		{"negated non-negative", "    v = -n\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
-		{"literals alone", "    v = 1 + 2\n    _ = pos(v)", "argument 1: expected PositiveInt, got Int", "v"},
+		{"literals alone that are negative", "    v = 1 - 2\n    _ = pos(v)", "argument 1: expected PositiveInt, got Int", "v"},
 		{"a float product", "    v = pf * pf\n    _ = pos_float(v)", "argument 1: expected PositiveFloat, got Float", "v"},
 		{"a negative default", "    v = Maybe.with_default(count, -1)\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"a negative branch", "    v = if c then n else -1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},

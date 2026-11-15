@@ -178,9 +178,16 @@ type checker struct {
 	// undeterminedPatterns is the pattern bindings whose names are checked
 	// for a determined type once every body is checked.
 	undeterminedPatterns []undeterminedPattern
-	// narrowed is the type each name holds inside the arm being checked
-	// that matched it against an embedded variant (narrowing.go).
-	narrowed  map[*Symbol]Type
+	// narrowed is the type each name holds where the checker is: in an arm
+	// that matched it against an embedded variant (narrowing.go), or where
+	// a check proved a subtype of it (subtype_narrowing.go).
+	narrowed map[*Symbol]Type
+	// ranges is the range of each numeric expression the checker
+	// computed one for, and symRanges each binding's where the checker
+	// is: the value it was bound to, or what a check narrowed it to
+	// (ranges.go).
+	ranges    map[ast.Node]famRange
+	symRanges map[*Symbol]famRange
 	typeVarID int // counter for generating fresh type variables
 	// vars is every inference variable this checker made, in order, and
 	// openBounds each interface bound checked against a type that still
@@ -3300,6 +3307,10 @@ func (c *checker) checkOnce(n *ast.OnceBinding) {
 	}
 	if n.TypeAnnotation == nil {
 		c.checkLocallyDetermined(n.Name, n.Value, valTy, nil, n.Line, n.Col)
+		// A `once` is a constant: the narrowest std numeric subtype its
+		// value's range proves is its type, for every file that reads it
+		// (ranges.go). `once k = 60 * 60` is a PositiveInt.
+		valTy = c.onceRangeType(n.Value, valTy)
 	}
 	if sym != nil && sym.Type == nil {
 		sym.Type = valTy
@@ -4530,8 +4541,13 @@ func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rejectKeyWithoutEquality(node, c.checkNodeExpectingType(node, expected))
+	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.checkNodeExpectingType(node, expected)))
 	c.fa.recordExprType(node, ty)
+	// A value whose range proves the subtype expected is one (ranges.go).
+	if proven := c.provenRefinement(node, ty, expected); proven != nil {
+		ty = proven
+		c.fa.recordExprType(node, ty)
+	}
 	return ty
 }
 
@@ -5083,7 +5099,7 @@ func (c *checker) checkNode(node ast.Node) Type {
 	}
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
-	ty := c.rejectKeyWithoutEquality(node, c.checkNodeType(node))
+	ty := c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.checkNodeType(node)))
 	c.fa.recordExprType(node, ty)
 	return ty
 }
@@ -7282,12 +7298,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	} else if !comparison && !operandsChecked {
 		right = c.checkNode(n.Right)
 	}
-	writtenLeft, writtenRight := left, right
 	if n.Op != "|>" && (refinementOf(left) != nil || refinementOf(right) != nil) {
 		// An operand of a refinement is its base's value: `p + 1.0` is a
-		// Float, `port == 80` compares Ints (refinement.go). The std
-		// numeric subtypes keep a subtype where the operation does
-		// (arithmeticSubtype).
+		// Float, `port == 80` compares Ints (refinement.go). The value's
+		// range types it as a std numeric subtype where it proves one
+		// (range_typing.go).
 		left, right = RefinementBase(left), RefinementBase(right)
 	}
 	if comparison && (refinementInType(left, 0) || refinementInType(right, 0)) {
@@ -7301,11 +7316,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if left == nil || right == nil {
 			return left // best effort
 		}
-		result := c.checkOperatorBinary(n, left, right, expected)
-		if n.Op == "+" || n.Op == "*" {
-			result = c.arithmeticSubtype(n, writtenLeft, writtenRight, result)
-		}
-		return result
+		return c.checkOperatorBinary(n, left, right, expected)
 
 	case "==", "!=":
 		// Operands must be the same type. Use unify first so a fresh TypeVar
@@ -8506,15 +8517,12 @@ func (c *checker) checkUnary(n *ast.Unary) Type {
 	switch n.Op {
 	case "-":
 		// A subtype's value is its base's: `-n` with n a NonNegativeInt
-		// is an Int, and a NonZero subtype stays one (negatedSubtype).
+		// is an Int, and its range types it (range_typing.go).
 		base := RefinementBase(operand)
 		if base != TypeInt && base != TypeFloat && base != TypeDecimal {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"unary - operand must be numeric, got %s", operand))
 			return operand
-		}
-		if neg := c.negatedSubtype(operand); neg != nil {
-			return neg
 		}
 		return base
 
@@ -8538,6 +8546,11 @@ func (c *checker) checkUnary(n *ast.Unary) Type {
 // type's `BitwiseNot<Out>` impl, or of a type parameter's bound.
 func (c *checker) checkBitwiseNot(n *ast.Unary, operand Type) Type {
 	const iface = "BitwiseNot"
+	// An operand of a subtype is its base's value (refinement.go):
+	// `~~~Int.pow(2, 70)` is an Int's.
+	if refinementOf(operand) != nil {
+		operand = RefinementBase(operand)
+	}
 	resolved := resolveTypeVar(operand)
 	switch t := resolved.(type) {
 	case *TypeVar:
@@ -13798,6 +13811,12 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 				sym.ParamNames = names
 			}
 		}
+	}
+	// The binding holds its value's range wherever it is read; an
+	// annotated one holds what its type states, as a parameter does
+	// (ranges.go).
+	if sym, ok := c.fa.Definitions[pos]; ok && sym.Type != nil && valTy != nil && declared == nil {
+		c.bindRange(sym, n.Value)
 	}
 
 	return TypeUnit
