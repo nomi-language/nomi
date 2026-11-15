@@ -30,13 +30,13 @@ function with no name: it takes `n` and gives back whether `n > 2`.
 `Iter.map` changes every value with its function, here multiplying each by
 10. `Iter.to_list` collects the result into a list again.
 
-`%` gives the remainder of a division: `7 % 2` is `1`, so a number `n` is
-odd when `n % 2 == 1`.
-
 ## Your turn
 
 `odd_squares` should keep only the odd numbers of its list, then multiply
 each of those by itself. Right now it gives back the list unchanged.
+
+To tell whether a number is odd, use `%`, which gives the remainder of a
+division: `7 % 2` is `1`. A number `n` is odd when `n % 2 == 1`.
 
 ```nomi-run lesson
 fn odd_squares(numbers: List<Int>) -> List<Int>
