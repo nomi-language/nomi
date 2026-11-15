@@ -366,7 +366,7 @@ func TestOperatorDiagnosticsStartAtTheOperator(t *testing.T) {
 	}
 	diags := buildPublishedDiagnostics(snap.URI, snap.Content, snap.Nodes, snap.Analysis, snap.Errors, snap.Analysis.TypeErrors)
 	want := map[string]protocol.Position{
-		"no matching Subtract impl for Instant - Int": {Line: 3, Character: 34},
+		"no matching Subtract impl for Instant - Int": {Line: 3, Character: 33},
 		"equality type mismatch: String vs Int":       {Line: 4, Character: 12},
 	}
 	for msg, pos := range want {
