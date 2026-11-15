@@ -3,7 +3,7 @@
 //# program imports std::mail.
 
 import
-    int.Int64
+    int.Int
     strings.String
 end
 
@@ -12,4 +12,4 @@ pub host fn quoted_printable(text: String) -> String
 
 /// The instant `nanos` nanoseconds after the Unix epoch in Go's `RFC1123Z`
 /// layout, in UTC.
-pub host fn date(nanos: Int64) -> String
+pub host fn date(nanos: Int) -> String

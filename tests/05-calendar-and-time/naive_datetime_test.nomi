@@ -4,6 +4,7 @@ import
     std::calendar.NaiveDateTime
     std::calendar.Time
     std::duration.Duration
+    std::instant.Instant
 end
 
 test "naive datetimes parse and display without zone information"
@@ -108,5 +109,6 @@ test "a reading moves by a duration of any length"
     assert NaiveDateTime.between(start, NaiveDateTime"2999-05-03T00:00:00")
         == Duration.hours(24 * 365 * 1000)
 
-    assert NaiveDateTime.to_instant(NaiveDateTime"2999-05-03T00:00:00") == None
+    assert Instant.to_seconds(NaiveDateTime.to_instant(NaiveDateTime"2999-05-03T00:00:00"))
+        == Instant.to_seconds(NaiveDateTime.to_instant(start)) + 24 * 365 * 1000 * 3600
 end

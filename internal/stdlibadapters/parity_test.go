@@ -207,12 +207,12 @@ func calendarCases() map[string][]argSet {
 			a(naives[0], i(19800)), a(naives[1], i(-18000)), a(naives[2], i(90_000)), a(naives[0], i(1))),
 		"calendar.offset_from_instant_nanos": sets(
 			a(i(1_700_000_000_000_000_000), i(19800)), a(i(0), i(0)), a(i(-1), i(-3600)),
-			// An instant past 64 bits, which the declared Int64 keeps a
-			// program from passing and the Go function's int64 cannot
-			// take: the adapter's own refusal, the failure population.
+			// An instant past 64 bits, which an OffsetDateTime cannot
+			// hold: the host's own fault.
 			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70)), i(0))),
 		"calendar.zoned_from_instant_in_raw": sets(
-			a(i(1_700_000_000_000_000_000), s("America/New_York")), a(i(0), s("UTC")), a(i(0), s("Mars/Olympus"))),
+			a(i(1_700_000_000_000_000_000), s("America/New_York")), a(i(0), s("UTC")), a(i(0), s("Mars/Olympus")),
+			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70)), s("UTC"))),
 		"calendar.zoned_with_zone_raw": sets(
 			a(zones[0], s("Asia/Tokyo")), a(zones[1], s("America/Los_Angeles")), a(zones[0], s("Mars/Olympus"))),
 	}
@@ -427,7 +427,11 @@ func moneyDateCases() map[string][]argSet {
 		"calendar.naive_parse_pattern": sets(a(s("20261019T093000"), s("yyyyMMdd'T'HHmmss")),
 			a(s("20261319T093000"), s("yyyyMMdd'T'HHmmss"))),
 		"calendar.fields_check": sets(a(i(0), s("yMMMd")), a(i(0), s("yMMMdH")), a(i(1), s("jm")), a(i(2), s("yMy")),
-			a(i(0), s("q")), a(i(0), s(""))),
+			a(i(0), s("q")), a(i(0), s("")),
+			// A kind past 64 bits, which the declared Int64 keeps a
+			// program from passing and the Go function's int64 cannot
+			// take: the adapter's own refusal, the failure population.
+			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70)), s("y"))),
 		"calendar.pattern_check": sets(a(i(0), s("yyyy-MM-dd")), a(i(0), s("dd MMM yyyy")), a(i(1), s("hh:mm a")),
 			a(i(2), s("yyyyMMdd'T'HHmmss")), a(i(0), s("'unclosed"))),
 		"calendar.relative_format_raw": sets(a(loc("en"), i(3), i(3), false), a(loc("en"), i(-1), i(3), false),
@@ -697,10 +701,10 @@ func TestAdapterFailuresAreTheMarshallers(t *testing.T) {
 	}()
 	// An argument the Go function's int64 cannot hold is the adapter's own
 	// refusal, an error naming the row. Generation admits an int64 only for
-	// a declared type within its range (`nanos: Int64`), so only an operand
-	// the checker never saw reaches it.
-	_, err = table["mail/host.date"](nil, a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70))))
-	if err == nil || !strings.Contains(err.Error(), "`mail/host.date`'s `nanos` takes an Int that fits in 64 bits") {
+	// a declared type within its range (`kind: Int64`), so only an operand the
+	// checker never saw reaches it.
+	_, err = table["calendar.fields_check"](nil, a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70)), "yyyy"))
+	if err == nil || !strings.Contains(err.Error(), "`calendar.fields_check`'s `kind` takes an Int that fits in 64 bits") {
 		t.Errorf("an Int past 64 bits: %v", err)
 	}
 	// A callback whose Nomi function fails hands the failure to the Go

@@ -390,14 +390,14 @@ func ParseOffsetDateTime(s string) rt.Result[rt.OffsetDateTime, rt.CalendarError
 }
 
 // offsetDateTimeAt reads a wall reading at a fixed offset, an InvalidValue
-// when the moment is past what an Instant holds.
+// when the moment is past what an OffsetDateTime holds.
 func offsetDateTimeAt(dt rt.NaiveDateTime, offsetSeconds int64) rt.Result[rt.OffsetDateTime, rt.CalendarError] {
 	t := time.Date(int(dt.Year), time.Month(dt.Month), int(dt.Day), int(dt.Hour), int(dt.Minute),
 		int(dt.Second), int(dt.Nanosecond), time.FixedZone("", int(offsetSeconds)))
 	ns, ok := instantNanos(t)
 	if !ok {
 		return rt.Err[rt.OffsetDateTime, rt.CalendarError](CalendarErr(rt.TagInvalidValue,
-			ISONaiveText(dt)+FormatOffsetHHMM(offsetSeconds)+instantRangeText))
+			ISONaiveText(dt)+FormatOffsetHHMM(offsetSeconds)+offsetRangeText))
 	}
 	return rt.Ok[rt.OffsetDateTime, rt.CalendarError](rt.OffsetDateTime{InstantNanos: ns, OffsetSeconds: offsetSeconds})
 }
@@ -443,7 +443,7 @@ func ResolveInZone(dt rt.NaiveDateTime, zone string, mode rt.Disambiguation) rt.
 		ns, ok := instantNanos(t)
 		if !ok {
 			return rt.Err[rt.DateTime, rt.CalendarError](CalendarErr(rt.TagInvalidValue,
-				ISONaiveText(dt)+" in "+zone+instantRangeText))
+				ISONaiveText(dt)+" in "+zone+zonedRangeText))
 		}
 		return rt.Ok[rt.DateTime, rt.CalendarError](rt.DateTime{InstantNanos: ns, Zone: zone})
 	}
@@ -701,16 +701,21 @@ func mulInt64(a, b int64) (int64, bool) {
 	return p, p/b == a && !(a == -1 && b == math.MinInt64) && !(b == -1 && a == math.MinInt64)
 }
 
-// instantNanos is t as nanoseconds from the epoch, or false when an Instant
-// cannot hold it (rt.InstantFromTime).
+// instantNanos is t as nanoseconds from the epoch, or false when an
+// OffsetDateTime or a DateTime cannot hold it, past 64 bits
+// (rt.InstantFromTime).
 func instantNanos(t time.Time) (int64, bool) {
 	i, ok := rt.InstantFromTime(t)
 	return int64(i), ok
 }
 
-// instantRangeText is how a wall reading past every Instant says what an
-// Instant holds, in rt's words for the same limit.
-const instantRangeText = " is past what an Instant holds, the years 1677 to 2262"
+// offsetRangeText and zonedRangeText are how a wall reading past 64 bits of
+// nanoseconds says what an OffsetDateTime and a DateTime hold, in
+// heldInstant's words for the same limit.
+const (
+	offsetRangeText = " is past what an OffsetDateTime holds, the years 1677 to 2262"
+	zonedRangeText  = " is past what a DateTime holds, the years 1677 to 2262"
+)
 
 // DateTimeCivilShift is civil arithmetic on a ZONED moment: shift the WALL
 // reading, then re-resolve through the zone.
@@ -1138,7 +1143,7 @@ func offsetShiftMonths(odt rt.OffsetDateTime, months int64) rt.OffsetDateTime {
 	}
 	res := offsetDateTimeAt(shifted, odt.OffsetSeconds)
 	if res.Tag != rt.TagOk {
-		rt.Trap("Instant out of range: " + res.Err.Msg)
+		rt.Trap("Date out of range: " + res.Err.Msg)
 	}
 	return res.Ok
 }
@@ -1202,7 +1207,7 @@ func CivilShiftFaultText(zone string, e rt.CalendarError) string {
 // which DateTimeCivilShift honours by resolving every gap and fold with
 // `Compatible`. Two failures remain, and each traps rather than inventing a
 // value, with CivilShiftFaultText's text. A shift that lands past what an
-// Instant holds (`+ Years(1000)`) is an InvalidValue naming the reading and
+// DateTime holds (`+ Years(1000)`) is an InvalidValue naming the reading and
 // the limit. A zone the tzdb does not carry cannot happen: every constructor
 // (`in_zone`, `from_instant_in`, `parse`, `with_zone`) validates the zone
 // first.

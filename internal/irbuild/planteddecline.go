@@ -26,8 +26,8 @@ type declinePlant struct{ callee, reason string }
 // that planted ends.
 var plantedDecline atomic.Pointer[declinePlant]
 
-// PlantDeclineForTest makes the builder decline each call `callee(...)`,
-// with reason as the builder's own reason, until restore is called. It
+// PlantDeclineForTest makes the builder decline each call `callee(...)`, or
+// `Owner.name(...)` for a callee written `Owner.name`, with reason as the builder's own reason, until restore is called. It
 // panics outside a test binary. The plant is process-wide, so a test that
 // plants must not run in parallel with another that lowers a call to callee.
 // callee should be a name no stdlib function has: the stdlib's shared
@@ -117,8 +117,16 @@ func plantedDeclineAt(n ast.Node) string {
 		return ""
 	}
 	if c, ok := n.(*ast.Call); ok {
-		if id, ok := c.Func.(*ast.Ident); ok && id.Name == p.callee {
-			return p.reason
+		switch f := c.Func.(type) {
+		case *ast.Ident:
+			if f.Name == p.callee {
+				return p.reason
+			}
+		case *ast.FieldAccess:
+			// A callee planted as `Owner.name` matches a qualified call.
+			if owner, ok := f.Object.(*ast.TypeIdent); ok && f.Field != nil && owner.Name+"."+f.Field.Name == p.callee {
+				return p.reason
+			}
 		}
 	}
 	return ""

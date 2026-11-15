@@ -175,18 +175,6 @@ func (i Int) String() string { return FormatIntValue(i.Value()) }
 // with %d as it does an int64.
 func (i Int) Format(f fmt.State, _ rune) { fmt.Fprint(f, i.String()) }
 
-// InstantNanosInRange is std/instant's `nanos_in_range`, where `Instant +
-// Duration` and `Instant - Duration` end: ns when an Instant holds it, a
-// signed 64-bit count of nanoseconds from the epoch; a fault otherwise, which
-// names the siblings that answer None instead.
-func InstantNanosInRange(ns Int) int64 {
-	n, ok := ns.Int64()
-	if !ok {
-		Trap(fmt.Sprintf("Instant out of range: %s nanoseconds from the epoch is past what an Instant holds, the years 1677 to 2262; Instant.try_add and Instant.try_subtract return None instead", ns))
-	}
-	return n
-}
-
 // --- arithmetic ----------------------------------------------------------
 //
 // Each operation takes two Int Values and answers the exact result in

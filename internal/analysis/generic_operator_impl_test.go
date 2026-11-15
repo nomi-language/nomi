@@ -202,10 +202,10 @@ import std::instant.Instant
 func TestInstantSubtract_SelectsByRightOperand(t *testing.T) {
 	src := instantSubtractImports + `
 fn main()
-    a = Instant.from_seconds(15)!
-    d: Duration = a - Instant.from_seconds(10)!
+    a = Instant.from_seconds(15)
+    d: Duration = a - Instant.from_seconds(10)
     i: Instant = a - Duration.seconds(5)
-    q: Duration = Subtract.subtract(a, Instant.from_seconds(10)!)
+    q: Duration = Subtract.subtract(a, Instant.from_seconds(10))
     _ = (d, i, q)
 end
 `
@@ -222,18 +222,18 @@ func TestInstantSubtract_Rejected(t *testing.T) {
 	}{
 		{"instant minus int", instantSubtractImports + `
 fn main()
-    _ = Instant.from_seconds(15)! - 5
+    _ = Instant.from_seconds(15) - 5
 end
 `, "no matching Subtract impl for Instant - Int"},
 		{"instant minus instant is not an instant", instantSubtractImports + `
 fn main()
-    i: Instant = Instant.from_seconds(15)! - Instant.from_seconds(10)!
+    i: Instant = Instant.from_seconds(15) - Instant.from_seconds(10)
     _ = i
 end
 `, "expected Instant, got Duration"},
 		{"instant minus duration is not a duration", instantSubtractImports + `
 fn main()
-    d: Duration = Instant.from_seconds(15)! - Duration.seconds(5)
+    d: Duration = Instant.from_seconds(15) - Duration.seconds(5)
     _ = d
 end
 `, "expected Duration, got Instant"},

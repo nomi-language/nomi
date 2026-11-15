@@ -142,8 +142,8 @@ type DirEntry struct {
 // FileInfo is what FileSystem.Stat and Lstat answer. Mode holds the
 // permission bits. A zero Modified, a file system that records no time as
 // an fs.FS from embed does, reads as the Unix epoch, as std/embed's files
-// do; `fs.metadata` refuses a Modified outside the years an Instant holds,
-// 1677 to 2262, with EOVERFLOW rather than wrap it.
+// do; `fs.metadata` refuses a Modified outside the years 1677 to 2262,
+// where Go's UnixNano wraps, with EOVERFLOW rather than wrap it.
 type FileInfo struct {
 	Kind     FileKind
 	Size     int64

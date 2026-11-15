@@ -27,7 +27,7 @@
 //
 // # An already-past deadline rather than a sleep that outlasts one
 //
-// `Instant.from_seconds(0)!` is 1970, so the deadline is spent before the
+// `Instant.from_seconds(0)` is 1970, so the deadline is spent before the
 // `timer.sleep` is entered and the fault is immediate. A future deadline plus
 // a long sleep reaches the same two behaviours and makes the fixture's
 // runtime a race against a wall clock; this way there is nothing to wait for.
@@ -65,7 +65,7 @@ fn main()
     io.print("valued: ${Debug.inspect(traced)}")
     io.print("value:  ${Debug.inspect(Context.value(traced, TraceId))}")
 
-    with Run.context = Context.with_deadline(Run.context, Instant.from_seconds(0)!)
+    with Run.context = Context.with_deadline(Run.context, Instant.from_seconds(0))
     io.print("spent:  ${Debug.inspect(Context.deadline_remaining(Run.context))}")
     timer.sleep(Duration.seconds(300))
     io.print("UNREACHED: the spent deadline did not stop the sleep")

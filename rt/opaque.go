@@ -67,8 +67,13 @@ import (
 // cannot compare equal.
 type Duration int64
 
-// Instant is `std/instant.Instant`: an absolute point in time, as nanoseconds
-// since the Unix epoch.
+// Instant is `std/instant.Instant` as Go code takes it: an absolute point in
+// time, as nanoseconds since the Unix epoch in 64 bits, the years 1677 to
+// 2262. The Nomi value is an Int of any size. A host function that takes an
+// Instant gets it clamped to int64 (hostadapt.InstantNanosClamped), which for
+// a deadline is one that never comes or has passed; one that has to keep
+// every moment takes the nanoseconds as an Int and reads them with
+// InstantTimeOf.
 type Instant int64
 
 // --- std/duration ----------------------------------------------------------
@@ -143,11 +148,12 @@ var durationUnits = [...]struct {
 // monotonic reading would answer a different question.
 func InstantNow() Instant { return Instant(time.Now().UnixNano()) }
 
-// InstantFromTime is the Instant of a Go time, and false when no Instant
-// holds it: one before 1677-09-21T00:12:43.145224192Z or after
-// 2262-04-11T23:47:16.854775807Z, where Go's UnixNano is undefined and
+// InstantFromTime is the Instant of a Go time, and false outside what
+// Instant, the Go type, holds: one before 1677-09-21T00:12:43.145224192Z or
+// after 2262-04-11T23:47:16.854775807Z, where Go's UnixNano is undefined and
 // answers a wrapped moment. Every place a Go time becomes an Instant goes
-// through it, so none names a different moment.
+// through it, so none names a different moment; a Go time past that range is
+// refused where it crosses, though a Nomi Instant could hold it.
 func InstantFromTime(t time.Time) (Instant, bool) {
 	if t.Before(MinInstantTime) || t.After(MaxInstantTime) {
 		return 0, false
@@ -155,8 +161,27 @@ func InstantFromTime(t time.Time) (Instant, bool) {
 	return Instant(t.UnixNano()), true
 }
 
-// MinInstantTime and MaxInstantTime are the earliest and latest moments an
-// Instant holds, as Go times.
+// InstantTimeOf is the Go time ns nanoseconds from the epoch, in UTC: exact
+// while the seconds fit in 62 bits, about 146 billion years either way, and
+// clamped to that past it, where time.Unix's own arithmetic would wrap. A
+// Nomi Instant is an Int of any size, and this is where one becomes a Go
+// time that keeps its moment (`http.format_time`, `mail.rfc5322_date`, a Go
+// binding's time.Time).
+func InstantTimeOf(ns Int) time.Time {
+	const limit = int64(1) << 62
+	billion := big.NewInt(int64(time.Second))
+	sec, nsec := new(big.Int).DivMod(ns.Big(), billion, new(big.Int))
+	switch {
+	case sec.Cmp(big.NewInt(limit)) > 0:
+		return time.Unix(limit, 0).UTC()
+	case sec.Cmp(big.NewInt(-limit)) < 0:
+		return time.Unix(-limit, 0).UTC()
+	}
+	return time.Unix(sec.Int64(), nsec.Int64()).UTC()
+}
+
+// MinInstantTime and MaxInstantTime are the earliest and latest moments
+// Instant, the Go type, holds, as Go times.
 var (
 	MinInstantTime = time.Unix(0, math.MinInt64).UTC()
 	MaxInstantTime = time.Unix(0, math.MaxInt64).UTC()

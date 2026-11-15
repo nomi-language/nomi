@@ -928,7 +928,7 @@ except as noted (§12).
 **`Int`** is the one integer type: signed and exact at any size, with no
 largest or smallest value. There are no sized or unsigned variants.
 Arithmetic never overflows; the value grows (§8). Where an `Int` meets a
-fixed number of bits (a Go binding, an `Instant`, a database column), a
+fixed number of bits (a Go binding, a database column), a
 value that does not fit is an error there. The bitwise operators work on
 `Int`s of any size (§8).
 
@@ -2372,7 +2372,7 @@ functions whose result keeps the guarantee (`NonEmptyList.map`,
 `NonEmptySet.union` with any Set), a constructor that cannot fail
 (`NonEmptyList.of(first, rest)`), and a length or size that is a
 `PositiveInt`. Outside the prelude, std::int's `Int64` is the Ints
-from -2^63 to 2^63 - 1. `Instant.as_nanos` returns one, and a std
+from -2^63 to 2^63 - 1. A std
 function whose limit is 64 bits takes one, so `Int64.try_from(n)` checks a
 computed value before the call. A std function whose argument
 would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
@@ -4683,13 +4683,15 @@ Where a value must fit a machine integer, the boundary says so:
   `uint64` result past 64 signed bits is an exact `Int`. A Go `*big.Int`
   parameter or result takes any `Int`, and a nil `*big.Int` result traps
   (`` `pkg.F` returned a nil *big.Int, which is not an Int ``).
-- A library type with a 64-bit range says so in its reference: an
-  [`Instant`](/reference/instant/) counts nanoseconds from the epoch in 64
-  bits, so `Instant.from_nanos` returns `None` past them and `Instant +
-  Duration` faults, and a database driver refuses an `Int` its engine cannot
-  store. A [`Duration`](/reference/duration/) is an `Int` of nanoseconds with
-  no range; a wait past the 64 bits the clock counts (about 292 years)
-  never ends.
+- A library type with a 64-bit range says so in its reference: a
+  database driver refuses an `Int` its engine cannot store, and an
+  `OffsetDateTime` or `DateTime` holds the years 1677 to 2262, the 64 bits
+  of nanoseconds Go's clock counts. A [`Duration`](/reference/duration/) is
+  an `Int` of nanoseconds with no range, and an
+  [`Instant`](/reference/instant/) an `Int` of nanoseconds from the epoch
+  with none, so `Instant + Duration` never faults; a wait past the 64 bits
+  the clock counts (about 292 years) never ends, and a deadline past 2262
+  never comes.
   [std::json](/reference/json/) reads and writes an `Int` of any size, and an
   `export fn` result past ±2⁵³ fails the call (§7 *Exported Functions*).
 
@@ -10254,7 +10256,7 @@ A binding's Nomi types project to Go types:
 - **Float.** A `float32` slot is range-checked. `NaN` and `±Inf` cross unchanged, and `NaN` stays equal to itself under Nomi's equality.
 - **Streams.** A Go stream a function returns becomes a `Reader` or `Writer` over it, closed through the Go value's `Close` when it has one; a `Writer` hands Go each write as it is made. A stream passed to Go is read or written through the handle's own buffer and lock, so Go reads what the program would read next, and writes in order with it. The Go type must be the interface itself: a function that returns `*gzip.Reader` is bound through one that returns `io.Reader`, and a type that is both a reader and a writer, such as `io.ReadWriter` or `net.Conn`, has no projection.
 - **Duration.** A `Duration` is an `Int` of nanoseconds of any size, and a `time.Duration` 64 bits of them, about 292 years either way. A longer `Duration` crosses as the longest `time.Duration`, which a Go wait takes as never ending, and a more negative one as the most negative, already passed.
-- **Instant.** An `Instant` is nanoseconds since the Unix epoch, so a `time.Time` outside that range traps at the call. An `Instant` returns to Go in UTC, with no zone and no monotonic reading, so two round-tripped times are `Equal` but not `==`.
+- **Instant.** An `Instant` is an `Int` of nanoseconds since the Unix epoch of any size. One crosses to a `time.Time` exactly, clamped only past about 146 billion years from 1970. A `time.Time` crosses back as an `Instant` within the years 1677 to 2262, the 64 bits of nanoseconds Go's `UnixNano` counts, and one outside them traps at the call rather than name a wrapped moment. An `Instant` returns to Go in UTC, with no zone and no monotonic reading, so two round-tripped times are `Equal` but not `==`.
 - **Map.** The projected key is a valid Go map key. A Go map projects with its keys in ascending order: strings and numbers in their natural order, `false` before `true`, a struct by its exported fields in declaration order. A Go key type with no such order, such as a pointer or an interface, is refused at the binding. Two keys that would become one on either side fail the conversion rather than drop an entry.
 - **Structs.** Field names are snake_case unless a `nomi:"..."` tag says otherwise. The Nomi type of a struct value always comes from the declaration at that position (the declared result of the binding, or the declared parameter type of the Nomi function being called), never from the Go type; only the fields are compared, at every depth. So a Go `func(Row) bool` binds a Nomi `(RawRow) -> Bool`. The Go struct may be the bound package's, or one of another package it imports that the project's `go.mod` provides, named directly (`model.User`) or through an alias the bound package declares (`type Cell = core.Cell`). A struct of a Go standard library package crosses only from a bound standard library package.
 - **Dynamic.** A Go empty interface holds the value the `Dynamic` wraps. A `Dynamic` from `Json.to_dynamic` holds what `encoding/json` decodes to: `map[string]any`, `[]any`, `string`, `float64` or `int64`, `bool`, `nil`. `rt.Dynamic` from `github.com/nomi-language/nomi/rt` is the `Dynamic` itself. Nothing else takes a `Dynamic`; declare the type the Go value has.

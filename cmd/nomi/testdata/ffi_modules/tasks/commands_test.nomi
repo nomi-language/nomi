@@ -6,7 +6,7 @@ import
     task.{Status, Task}
 end
 
-once noon = Instant.from_seconds(1_700_000_000)!
+once noon = Instant.from_seconds(1_700_000_000)
 
 /// A clock that always reads `at`.
 struct FixedClock

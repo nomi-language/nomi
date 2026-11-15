@@ -445,7 +445,16 @@ fn to_item(value: Value) -> Maybe<Item>
             Some(text_item(9, "${t}"))
 
         .Timestamptz(i) ->
-            Some({..item(10), int: Instant.as_nanos(i)})
+            // Past the years 1677 to 2262, which 64 bits of nanoseconds
+            // count, the moment crosses as RFC 3339 text, which the driver
+            // parses up to the year 9999 and refuses past it.
+            case Int64.try_from(Instant.as_nanos(i))
+                Some(n) ->
+                    Some({..item(10), int: n})
+
+                None ->
+                    Some(text_item(10, "${NaiveDateTime.from_instant(i, Duration.seconds(0))}Z"))
+            end
 
         .Uuid(id) ->
             Some(text_item(11, "${id}"))
@@ -534,7 +543,7 @@ fn scalar(kind: Int, int: Int, float: Float, text: String, bytes: Bytes) -> Valu
         7  -> Date.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Date)
         8  -> Time.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Time)
         9  -> NaiveDateTime.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Timestamp)
-        10 -> Some(Value.Timestamptz(Instant.from_nanos(int)!))
+        10 -> Some(Value.Timestamptz(Instant.from_nanos(int)))
         11 -> Uuid.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Uuid)
         12 -> Json.decode(text) |> Result.to_maybe() |> Maybe.map(Value.Json)
         _  -> Some(Value.Null)

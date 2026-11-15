@@ -92,6 +92,14 @@ func param(kind, n int64, x float64, text string, bytes []byte) (any, error) {
 		}
 		return pgtype.Timestamp{Time: t, Valid: true}, nil
 	case KindTimestamptz:
+		if text != "" {
+			// An Instant past 64 bits of nanoseconds crosses as RFC 3339.
+			t, err := time.Parse(time.RFC3339Nano, text)
+			if err != nil {
+				return nil, fmt.Errorf("the Instant %s: %w", text, err)
+			}
+			return pgtype.Timestamptz{Time: t, Valid: true}, nil
+		}
 		return pgtype.Timestamptz{Time: time.Unix(0, n).UTC(), Valid: true}, nil
 	case KindUuid:
 		var u pgtype.UUID

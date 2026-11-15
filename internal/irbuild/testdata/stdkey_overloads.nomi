@@ -91,7 +91,7 @@ fn run() -> Result<Unit, Error>
 
     io.print(
         "inst = " + Int.to_string(
-            Instant.to_seconds(Instant.from_seconds(1000)! + Duration.hours(1))
+            Instant.to_seconds(Instant.from_seconds(1000) + Duration.hours(1))
         )
     )
 

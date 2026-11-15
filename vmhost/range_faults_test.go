@@ -44,7 +44,7 @@ fn main()
         Err(e) -> io.print(e)
     end
 end
-`, `line 9: civil shift on "UTC": invalid value: 3026-01-01T00:00:00 in UTC is past what an Instant holds, the years 1677 to 2262`},
+`, `line 9: civil shift on "UTC": invalid value: 3026-01-01T00:00:00 in UTC is past what a DateTime holds, the years 1677 to 2262`},
 		{"TLS cipher suite", `import
     std::io
     std::tls

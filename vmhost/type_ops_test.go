@@ -190,7 +190,7 @@ var toTypes = []toType{
 		obs: "probe($v)", want: "Some(5)", noEq: true, core: true},
 	{name: "sender", inspect: "<channel>", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)", typ: "Sender<Int>", expr: "ch0.sender",
 		obs: "Debug.inspect(Sender.send($v, 6))", want: "Ok(Unit)", noEq: true},
-	{name: "instant", inspect: "<opaque Instant>", imports: []string{"std::instant.Instant"}, typ: "Instant", expr: "Instant.from_seconds(5)!",
+	{name: "instant", inspect: "<opaque Instant>", imports: []string{"std::instant.Instant"}, typ: "Instant", expr: "Instant.from_seconds(5)",
 		obs: "Debug.inspect(Instant.to_seconds($v))", want: "5"},
 	{name: "date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date`2026-01-05`", want: "2026-01-05", shown: "2026-01-05"},
 	{name: "quoted date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date\"2026-01-05\"", want: "2026-01-05", shown: "2026-01-05"},

@@ -6,7 +6,7 @@ import (
 )
 
 // Operator diagnostics were all reported at column 1 of the operator's line,
-// so `Instant.from_seconds(15)! - 5` read `bad.nomi:4:1` and the editor marked
+// so `Instant.from_seconds(15) - 5` read `bad.nomi:4:1` and the editor marked
 // the start of the line. The rule now: a diagnostic about the operator
 // applied to its operands (a mismatch between them, a missing or unmatched
 // impl, an operand type the operator is not defined on) points at the
@@ -24,7 +24,7 @@ func TestOperatorDiagnosticsPointAtTheOperatorOrOperand(t *testing.T) {
 	}{
 		{"missing impl among several", instantSubtractImports + `
 fn main()
-    _ = Instant.from_seconds(15)! ‸- 5
+    _ = Instant.from_seconds(15) ‸- 5
 end
 `, "no matching Subtract impl for Instant - Int"},
 		{"builtin mismatch", `fn main()
@@ -74,7 +74,7 @@ end
 `, "argument 2: expected Set<Int>, got Int"},
 		{"interface-qualified missing impl", instantSubtractImports + `
 fn main()
-    _ = ‸Subtract.subtract(Instant.from_seconds(15)!, 5)
+    _ = ‸Subtract.subtract(Instant.from_seconds(15), 5)
 end
 `, "no matching Subtract impl for Instant - Int"},
 	}

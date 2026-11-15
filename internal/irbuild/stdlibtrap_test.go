@@ -14,9 +14,9 @@ func TestIRStdlibTrap_ReportsTheProgramsLine(t *testing.T) {
 	for name, want := range map[string]string{
 		// The trap is in the host function Money's `+` calls in std/money/format.nomi.
 		"stdlib_trap_money.nomi": "line 11: Money.add: the amounts are in two currencies, EUR and USD\n",
-		// Instant's Add impl and the host function it ends in: the
+		// OffsetDateTime's Add impl and the host function it ends in: the
 		// program's line is its `+`.
-		"stdlib_trap_deep.nomi": "line 16: Instant out of range: 10800000000000000000 nanoseconds from the epoch is past what an Instant holds, the years 1677 to 2262; Instant.try_add and Instant.try_subtract return None instead\n",
+		"stdlib_trap_deep.nomi": "line 16: Date out of range: 10800000000000000000 nanoseconds from the epoch is past what an OffsetDateTime holds, the years 1677 to 2262\n",
 		// The lambda's own line, not the `Iter.map` stage's (line 10).
 		"stdlib_trap_lambda.nomi": "line 12: `NonZeroInt.try_from(divisor)` found nothing\n",
 		// A host function's text names no line; the call's is put first.

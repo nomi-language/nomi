@@ -89,7 +89,6 @@ func TestFFIRun_DistinctTypesRoundTrip(t *testing.T) {
 	entry := stageCrossingProject(t, distinctGo, `import
   std::io
   std::duration.Duration
-  std::instant.Instant
   std::int.Int64
 end
 
@@ -157,7 +156,6 @@ fn inc_outer(x: Outer) -> Outer go crossing.Inc
 
 fn double(d: Timeout) -> Timeout go crossing.Double
 
-fn inc_instant(i: Instant) -> Instant go crossing.Inc
 
 fn main()
   io.inspect(inc(Id(5)))
@@ -177,7 +175,6 @@ fn main()
   io.inspect(inc_all({"a" => Id(1)}))
   io.inspect(inc_outer(Outer(Inner(5))))
   io.inspect(double(Timeout(Duration.seconds(1))))
-  io.inspect(inc_instant(Instant.from_nanos(5)!) |> Instant.as_nanos())
 end
 `)
 	got := runCrossingProject(t, entry)
@@ -199,7 +196,6 @@ end
 		`{"a" => Id(1), "b" => Id(2)}`,
 		`Outer(Inner(6))`,
 		`Timeout(2s)`,
-		`6`,
 	}, "\n")
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)

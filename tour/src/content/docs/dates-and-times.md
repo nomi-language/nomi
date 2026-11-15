@@ -93,11 +93,10 @@ dbg line 13: leap + Years(1) = 2025-02-28
 An [`Instant`](/reference/instant/) is a point in time, stored as
 nanoseconds since the Unix epoch. It has no calendar and no time zone.
 [`Instant.now()`](/reference/instant/#instantnow) returns one. Store an
-`Instant` when you need a moment that doesn't depend on any zone. An
-Instant holds the years 1677 to 2262, so
-[`Instant.from_seconds`](/reference/instant/#instantfrom_seconds) returns
-`None` for a timestamp outside them; the example below writes `!` because
-its timestamp is a constant.
+`Instant` when you need a moment that doesn't depend on any zone. Like a
+Duration, it is an exact count of nanoseconds of any size, so
+[`Instant.from_seconds`](/reference/instant/#instantfrom_seconds) takes any
+timestamp.
 
 A [`Duration`](/reference/duration/) is an exact number of nanoseconds. You
 add it to an instant, subtract it from one, get it back from
@@ -114,7 +113,7 @@ import
 end
 
 fn main()
-    start = Instant.from_seconds(1_700_000_000)!
+    start = Instant.from_seconds(1_700_000_000)
     five_minutes = Duration.minutes(5)
 
     dbg Duration.as_minutes(five_minutes)
@@ -134,10 +133,11 @@ This example doesn't use `Instant.now()` or `timer.sleep`, because they read
 the real clock and wait in real time, so their output changes from run to
 run.
 
-A Duration has no range, so the difference of any two instants is one.
-`Instant + Duration` faults on a result past the year 2262;
-[`Instant.try_add`](/reference/instant/#instanttry_add) returns `None`
-there instead.
+Neither has a range, so `Instant + Duration` and the difference of two
+instants never fault. Go's clock counts the years 1677 to 2262, and a
+function that hands an Instant to Go says what one outside them means: a
+deadline past 2262 never comes, and an `OffsetDateTime` or `DateTime`, which
+hold their moment as Go does, refuse one.
 
 ## Equality compares moments
 

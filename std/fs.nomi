@@ -897,7 +897,7 @@ pub fn copy(from: String, to: String) -> Result<Unit, Error>
 end
 
 /// What is at `path`, following symlinks. A file whose modification time
-/// is outside the years an `Instant` holds, 1677 to 2262, is
+/// is outside the years Go's clock counts, 1677 to 2262, is
 /// `Error.Other` with the code `EOVERFLOW`, as stat(2) refuses a field
 /// its caller cannot hold; `fs.exists` still finds it.
 ///
@@ -945,7 +945,7 @@ end
 fn metadata_of(path: String, fields: List<Int>) -> Result<Metadata, Error>
     case fields
         [kind, size, modified, mode, 0] ->
-            Ok(Metadata{kind: kind_at(kind), size:, modified: Instant.from_nanos(modified)!, mode:})
+            Ok(Metadata{kind: kind_at(kind), size:, modified: Instant.from_nanos(modified), mode:})
 
         [_, _, _, _, _] ->
             Err(Error.Other{operation: "metadata", path:, code: "EOVERFLOW"})

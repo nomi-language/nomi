@@ -5122,19 +5122,20 @@ end
 /// `Mon, 02 Jan 2006 15:04:05 GMT`.
 //! import std::instant.Instant
 //!
-//! assert http.format_time(Instant.from_seconds(0)!) == "Thu, 01 Jan 1970 00:00:00 GMT"
+//! assert http.format_time(Instant.from_seconds(0)) == "Thu, 01 Jan 1970 00:00:00 GMT"
 //
 pub fn format_time(at: Instant) -> String
     http_host.format_time(Instant.as_nanos(at))
 end
 
 /// A date in any of the three formats HTTP allows: the one `format_time`
-/// writes, RFC 850's and ANSI C's `asctime`. A date outside the years an
-/// `Instant` holds, 1677 to 2262, such as the `Fri, 31 Dec 9999 23:59:59
-/// GMT` servers send for "never", is `Error.Protocol`.
+/// writes, RFC 850's and ANSI C's `asctime`. A date outside the years 1677
+/// to 2262, which Go's clock counts in 64 bits of nanoseconds, such as the
+/// `Fri, 31 Dec 9999 23:59:59 GMT` servers send for "never", is
+/// `Error.Protocol`.
 pub fn parse_time(text: String) -> Result<Instant, Error>
     http_host.parse_time(text)
-    |> Result.map(fn nanos -> Instant.from_nanos(nanos)!)
+    |> Result.map(Instant.from_nanos)
     |> Result.map_err(fn reason -> Error.Protocol{reason:})
 end
 
@@ -5165,7 +5166,7 @@ derive Equatable for MaxAge
 
 /// An HTTP cookie: what a `Set-Cookie` header sets or a `Cookie` header
 /// sends. `raw_expires`, `raw` and `unparsed` are set by parsing only. A
-/// parsed expiry outside the years an `Instant` holds, 1677 to 2262 (the
+/// parsed expiry outside the years Go's clock counts, 1677 to 2262 (the
 /// year 9999 is common for "never"), leaves `expires` `None` and is kept in
 /// `raw_expires`, as one Go cannot parse is, and a `Set-Cookie` written
 /// from the cookie keeps it.
@@ -5279,7 +5280,7 @@ impl Cookie
                     quoted:      quoted == "true",
                     path:        some(path),
                     domain:      some(domain),
-                    expires:     String.to_int(expires) |> Maybe.flat_map(Instant.from_nanos),
+                    expires:     String.to_int(expires) |> Maybe.map(Instant.from_nanos),
                     raw_expires: some(raw_expires),
                     max_age: case max_age
                         "" ->

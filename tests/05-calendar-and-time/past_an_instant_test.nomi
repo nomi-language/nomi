@@ -1,4 +1,4 @@
-// Times from outside the program past the years an Instant holds, 1677 to
+// Times from outside the program past the years Go's clock counts, 1677 to
 // 2262, are never read as a wrapped moment: a certificate's validity holds
 // any year X.509 writes, an HTTP date is refused, and a cookie's expiry
 // keeps its text.

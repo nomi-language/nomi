@@ -943,11 +943,11 @@ T
 C 05-calendar-and-time/instant_test.nomi
 E 0
 N 5
-H efc699de0d9b3ee5e1f805107cdb66ee4d0c9e3f6e89cd6d2252dc18475df0ff
+H daefc10e4ceec4b0384e98951116d3c64891f5df9a83787c03d02970f7f45b7c
 T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: instants add durations
 T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: instants subtract durations and other instants
-T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: timestamps outside the years 1677 to 2262 are None
-T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: try_add and try_subtract answer None where the operators fault
+T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: an Instant has no range
+T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: adding and subtracting a Duration never faults
 T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: the difference of any two instants is a duration
 T test result: ok. 5 passed, 0 failed
 T

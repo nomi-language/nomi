@@ -53,11 +53,11 @@ func TestCivilShiftPastTheCalendarTraps(t *testing.T) {
 		{"zoned hours", func() {
 			DateTimeCivilShiftOrTrap(rt.DateTime{Zone: "UTC"}, 0, 0, 0, math.MaxInt64, 0, 0, 0)
 		}, "Date out of range: 1970-01-01T00:00:00 plus 9223372036854775807 hours" + limit},
-		{"zoned past an Instant", func() {
+		{"zoned past a DateTime", func() {
 			DateTimeCivilShiftOrTrap(rt.DateTime{Zone: "UTC"}, 1000, 0, 0, 0, 0, 0, 0)
-		}, `civil shift on "UTC": invalid value: 2970-01-01T00:00:00 in UTC is past what an Instant holds, the years 1677 to 2262`},
-		{"offset months past an Instant", func() { OffsetDateTimePlusYears(rt.OffsetDateTime{}, 1000) },
-			"Instant out of range: 2970-01-01T00:00:00+00:00 is past what an Instant holds, the years 1677 to 2262"},
+		}, `civil shift on "UTC": invalid value: 2970-01-01T00:00:00 in UTC is past what a DateTime holds, the years 1677 to 2262`},
+		{"offset months past an OffsetDateTime", func() { OffsetDateTimePlusYears(rt.OffsetDateTime{}, 1000) },
+			"Date out of range: 2970-01-01T00:00:00+00:00 is past what an OffsetDateTime holds, the years 1677 to 2262"},
 		{"naive between past a Duration", func() {
 			NaiveDateTimeBetween(rt.NaiveDateTime{Year: 2000, Month: 1, Day: 1}, rt.NaiveDateTime{Year: 2500, Month: 1, Day: 1})
 		}, "Duration out of range: from 2000-01-01T00:00:00 to 2500-01-01T00:00:00 is more than a Duration holds, about 292 years either way"},
@@ -79,12 +79,13 @@ func TestCivilShiftPastTheCalendarTraps(t *testing.T) {
 	}
 }
 
-// A wall reading past the years an Instant holds is an InvalidValue, not a
-// wrapped instant: `UnixNano` of year 3000 is undefined in Go and answered a
+// A wall reading past the years an OffsetDateTime or a DateTime holds is an
+// InvalidValue, not a wrapped instant: `UnixNano` of year 3000 is undefined in Go and answered a
 // moment in 1830.
-func TestWallReadingPastAnInstantIsInvalid(t *testing.T) {
+func TestWallReadingPastADateTimeIsInvalid(t *testing.T) {
 	y3000 := rt.NaiveDateTime{Year: 3000, Month: 1, Day: 1}
-	const past = " is past what an Instant holds, the years 1677 to 2262"
+	const past = " is past what an OffsetDateTime holds, the years 1677 to 2262"
+	const pastZoned = " is past what a DateTime holds, the years 1677 to 2262"
 	check := func(name string, tag uint8, msg string, want string) {
 		t.Helper()
 		if tag != rt.TagInvalidValue || msg != want {
@@ -109,10 +110,10 @@ func TestWallReadingPastAnInstantIsInvalid(t *testing.T) {
 	if r := ResolveInZone(y3000, "UTC", rt.Disambiguation{Tag: rt.TagCompatible}); r.Tag == rt.TagOk {
 		t.Errorf("in_zone: accepted as %+v", r.Ok)
 	} else {
-		check("in_zone", r.Err.Tag, r.Err.Msg, "3000-01-01T00:00:00 in UTC"+past)
+		check("in_zone", r.Err.Tag, r.Err.Msg, "3000-01-01T00:00:00 in UTC"+pastZoned)
 	}
 	if r := ParseOffsetDateTime("2262-04-11T23:47:16Z"); r.Tag != rt.TagOk || !strings.HasPrefix(OffsetDateTimeToString(r.Ok), "2262-04-11T23:47:16") {
-		t.Errorf("the last whole second an Instant holds: %+v", r)
+		t.Errorf("the last whole second an OffsetDateTime holds: %+v", r)
 	}
 }
 
