@@ -42,6 +42,7 @@ package stdcalendar
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -354,9 +355,7 @@ func ParseOffsetDateTime(s string) rt.Result[rt.OffsetDateTime, rt.CalendarError
 		if naive.Tag != rt.TagOk {
 			return rt.Err[rt.OffsetDateTime, rt.CalendarError](naive.Err)
 		}
-		return rt.Ok[rt.OffsetDateTime, rt.CalendarError](rt.OffsetDateTime{
-			InstantNanos: naiveAsUTC(naive.Ok).UnixNano(),
-		})
+		return offsetDateTimeAt(naive.Ok, 0)
 	}
 	tIdx := strings.IndexAny(s, "T ")
 	if tIdx < 0 {
@@ -387,13 +386,20 @@ func ParseOffsetDateTime(s string) rt.Result[rt.OffsetDateTime, rt.CalendarError
 	if naive.Tag != rt.TagOk {
 		return rt.Err[rt.OffsetDateTime, rt.CalendarError](naive.Err)
 	}
-	dt := naive.Ok
+	return offsetDateTimeAt(naive.Ok, offsetSeconds)
+}
+
+// offsetDateTimeAt reads a wall reading at a fixed offset, an InvalidValue
+// when the moment is past what an Instant holds.
+func offsetDateTimeAt(dt rt.NaiveDateTime, offsetSeconds int64) rt.Result[rt.OffsetDateTime, rt.CalendarError] {
 	t := time.Date(int(dt.Year), time.Month(dt.Month), int(dt.Day), int(dt.Hour), int(dt.Minute),
 		int(dt.Second), int(dt.Nanosecond), time.FixedZone("", int(offsetSeconds)))
-	return rt.Ok[rt.OffsetDateTime, rt.CalendarError](rt.OffsetDateTime{
-		InstantNanos:  t.UnixNano(),
-		OffsetSeconds: offsetSeconds,
-	})
+	ns, ok := instantNanos(t)
+	if !ok {
+		return rt.Err[rt.OffsetDateTime, rt.CalendarError](CalendarErr(rt.TagInvalidValue,
+			ISONaiveText(dt)+FormatOffsetHHMM(offsetSeconds)+instantRangeText))
+	}
+	return rt.Ok[rt.OffsetDateTime, rt.CalendarError](rt.OffsetDateTime{InstantNanos: ns, OffsetSeconds: offsetSeconds})
 }
 
 func naiveAsUTC(dt rt.NaiveDateTime) time.Time {
@@ -433,6 +439,14 @@ func ResolveInZone(dt rt.NaiveDateTime, zone string, mode rt.Disambiguation) rt.
 	if !ok {
 		return rt.Err[rt.DateTime, rt.CalendarError](zerr)
 	}
+	at := func(t time.Time) rt.Result[rt.DateTime, rt.CalendarError] {
+		ns, ok := instantNanos(t)
+		if !ok {
+			return rt.Err[rt.DateTime, rt.CalendarError](CalendarErr(rt.TagInvalidValue,
+				ISONaiveText(dt)+" in "+zone+instantRangeText))
+		}
+		return rt.Ok[rt.DateTime, rt.CalendarError](rt.DateTime{InstantNanos: ns, Zone: zone})
+	}
 	candidate := time.Date(int(dt.Year), time.Month(dt.Month), int(dt.Day), int(dt.Hour),
 		int(dt.Minute), int(dt.Second), int(dt.Nanosecond), loc)
 	if !sameWallReading(candidate, dt) {
@@ -447,9 +461,9 @@ func ResolveInZone(dt rt.NaiveDateTime, zone string, mode rt.Disambiguation) rt.
 			return rt.Err[rt.DateTime, rt.CalendarError](CalendarErr(rt.TagNonexistent,
 				fmt.Sprintf("%s does not exist in %s (DST gap)", ISONaiveText(dt), zone)))
 		case rt.TagEarlier:
-			return rt.Ok[rt.DateTime, rt.CalendarError](rt.DateTime{InstantNanos: pre.UnixNano(), Zone: zone})
+			return at(pre)
 		default: // Compatible, Later
-			return rt.Ok[rt.DateTime, rt.CalendarError](rt.DateTime{InstantNanos: post.UnixNano(), Zone: zone})
+			return at(post)
 		}
 	}
 	candidateOffset := offsetSecondsAt(candidate)
@@ -462,13 +476,13 @@ func ResolveInZone(dt rt.NaiveDateTime, zone string, mode rt.Disambiguation) rt.
 				return rt.Err[rt.DateTime, rt.CalendarError](CalendarErr(rt.TagAmbiguous,
 					fmt.Sprintf("%s is ambiguous in %s (DST fold)", ISONaiveText(dt), zone)))
 			case rt.TagLater:
-				return rt.Ok[rt.DateTime, rt.CalendarError](rt.DateTime{InstantNanos: other.UnixNano(), Zone: zone})
+				return at(other)
 			default: // Compatible, Earlier
-				return rt.Ok[rt.DateTime, rt.CalendarError](rt.DateTime{InstantNanos: candidate.UnixNano(), Zone: zone})
+				return at(candidate)
 			}
 		}
 	}
-	return rt.Ok[rt.DateTime, rt.CalendarError](rt.DateTime{InstantNanos: candidate.UnixNano(), Zone: zone})
+	return at(candidate)
 }
 
 func sameWallReading(t time.Time, dt rt.NaiveDateTime) bool {
@@ -501,42 +515,210 @@ func DaysInMonth(year, month int64) int64 {
 // Negative n is the same computation: the month index floors toward negative
 // infinity, which is what makes `2011-03-31 - 1 month` land on `2011-02-28`
 // rather than on a normalized `2011-03-03`.
-func PlusMonthsClamped(dt rt.NaiveDateTime, n int64) rt.NaiveDateTime {
-	monthIdx := dt.Year*12 + (dt.Month - 1) + n
-	year := monthIdx / 12
-	month := monthIdx%12 + 1
-	if monthIdx%12 < 0 {
-		month += 12
-		year--
+//
+// It reports false when the month index passes int64 or the target is a date
+// a Date cannot hold (ValidateDateComponents'), rather than wrapping.
+func PlusMonthsClamped(dt rt.NaiveDateTime, n int64) (rt.NaiveDateTime, bool) {
+	monthIdx, ok := addInt64(dt.Year*12+(dt.Month-1), n)
+	if !ok {
+		return rt.NaiveDateTime{}, false
 	}
-	day := dt.Day
-	if maxDay := DaysInMonth(year, month); day > maxDay {
-		day = maxDay
+	year, month := floorDivMod(monthIdx, 12)
+	month++
+	// A year this far out is past every Date, and time.Date would wrap it.
+	if year > maxDateYearMagnitude || year < -maxDateYearMagnitude {
+		return rt.NaiveDateTime{}, false
+	}
+	day := min(dt.Day, DaysInMonth(year, month))
+	if _, ok := ValidateDateComponents(year, month, day); !ok {
+		return rt.NaiveDateTime{}, false
 	}
 	out := dt
 	out.Year, out.Month, out.Day = year, month, day
-	return out
+	return out, true
 }
 
+// maxDateYearMagnitude bounds the years a Date holds from outside: past
+// about 292 billion years either way `time.Date` wraps a date into another
+// one, which ValidateDateComponents's round trip refuses. Every year within
+// it that the round trip accepts is a Date.
+const maxDateYearMagnitude = 292_277_026_854
+
+// dateRangeText is how a civil shift past every Date says what a Date holds.
+const dateRangeText = "is past what a Date holds, about 292 billion years either way"
+
 // CivilShift is the general civil-arithmetic step over a wall reading: months
-// and years clamp first, then every remaining unit is added to its component
-// and `time.Date` normalizes the carries.
+// and years clamp first, then every remaining unit carries into whole days
+// and a time of day, and the days count from the epoch.
 //
 // Order is load-bearing. Clamping BEFORE the day shift is what makes
 // `Jan 31 + 1 month + 1 day` land on `Mar 1` (clamp to Feb 28, then +1) rather
 // than on `Mar 4` (Jan 31 + 1 day, then +1 month with nothing to clamp).
+//
+// Every count is exact: a shift whose counts or answer pass what a Date
+// holds traps naming the reading, the shift and the limit, as Duration and
+// Instant do past theirs, rather than answering a wrapped date.
 func CivilShift(dt rt.NaiveDateTime, years, months, days, hours, minutes, seconds, nanos int64) rt.NaiveDateTime {
-	if years != 0 || months != 0 {
-		dt = PlusMonthsClamped(dt, years*12+months)
+	out, ok := civilShift(dt, years, months, days, hours, minutes, seconds, nanos)
+	if !ok {
+		rt.Trap(fmt.Sprintf("Date out of range: %s plus %s %s", ISONaiveText(dt),
+			shiftText(years, months, days, hours, minutes, seconds, nanos), dateRangeText))
 	}
-	t := time.Date(int(dt.Year), time.Month(dt.Month), int(dt.Day+days), int(dt.Hour+hours),
-		int(dt.Minute+minutes), int(dt.Second+seconds), int(dt.Nanosecond+nanos), time.UTC)
-	return rt.NaiveDateTime{
-		Year: int64(t.Year()), Month: int64(t.Month()), Day: int64(t.Day()),
-		Hour: int64(t.Hour()), Minute: int64(t.Minute()),
-		Second: int64(t.Second()), Nanosecond: int64(t.Nanosecond()),
-	}
+	return out
 }
+
+func civilShift(dt rt.NaiveDateTime, years, months, days, hours, minutes, seconds, nanos int64) (rt.NaiveDateTime, bool) {
+	if years != 0 || months != 0 {
+		total, ok := mulInt64(years, 12)
+		if ok {
+			total, ok = addInt64(total, months)
+		}
+		if !ok {
+			return rt.NaiveDateTime{}, false
+		}
+		if dt, ok = PlusMonthsClamped(dt, total); !ok {
+			return rt.NaiveDateTime{}, false
+		}
+	}
+	// Each unit carries its whole days apart, so no product passes int64;
+	// what is left of each is under a day, and their sum is under five.
+	const dayNanos = int64(24 * time.Hour)
+	tod := dt.Hour*int64(time.Hour) + dt.Minute*int64(time.Minute) + dt.Second*int64(time.Second) + dt.Nanosecond
+	dayNum := DaysFromCivil(dt.Year, dt.Month, dt.Day)
+	ok := true
+	for _, u := range [...]struct{ n, per, unit int64 }{
+		{days, 1, dayNanos}, {hours, 24, int64(time.Hour)}, {minutes, 24 * 60, int64(time.Minute)},
+		{seconds, 24 * 60 * 60, int64(time.Second)}, {nanos, dayNanos, 1},
+	} {
+		whole, rest := floorDivMod(u.n, u.per)
+		dayNum, ok = addInt64(dayNum, whole)
+		if !ok {
+			return rt.NaiveDateTime{}, false
+		}
+		tod += rest * u.unit
+	}
+	carry, tod := floorDivMod(tod, dayNanos)
+	if dayNum, ok = addInt64(dayNum, carry); !ok {
+		return rt.NaiveDateTime{}, false
+	}
+	year, month, day, ok := CivilFromDays(dayNum)
+	if !ok {
+		return rt.NaiveDateTime{}, false
+	}
+	if _, ok := ValidateDateComponents(year, month, day); !ok {
+		return rt.NaiveDateTime{}, false
+	}
+	return rt.NaiveDateTime{
+		Year: year, Month: month, Day: day,
+		Hour: tod / int64(time.Hour), Minute: tod % int64(time.Hour) / int64(time.Minute),
+		Second: tod % int64(time.Minute) / int64(time.Second), Nanosecond: tod % int64(time.Second),
+	}, true
+}
+
+// shiftText names a civil shift's non-zero counts, `3 months and 1 day`.
+func shiftText(years, months, days, hours, minutes, seconds, nanos int64) string {
+	var parts []string
+	for _, u := range [...]struct {
+		n    int64
+		name string
+	}{{years, "year"}, {months, "month"}, {days, "day"}, {hours, "hour"}, {minutes, "minute"}, {seconds, "second"}, {nanos, "nanosecond"}} {
+		if u.n == 0 {
+			continue
+		}
+		s := fmt.Sprintf("%d %s", u.n, u.name)
+		if u.n != 1 {
+			s += "s"
+		}
+		parts = append(parts, s)
+	}
+	switch len(parts) {
+	case 0:
+		return "nothing"
+	case 1:
+		return parts[0]
+	}
+	return strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
+}
+
+// DaysFromCivil is the day number of a proleptic Gregorian date, 0 for
+// 1970-01-01 (Howard Hinnant's days_from_civil). Exact for every year a
+// Date holds.
+func DaysFromCivil(year, month, day int64) int64 {
+	if month <= 2 {
+		year--
+	}
+	era, yoe := floorDivMod(year, 400)
+	mp := (month + 9) % 12
+	doy := (153*mp+2)/5 + day - 1
+	doe := yoe*365 + yoe/4 - yoe/100 + doy
+	return era*146097 + doe - 719468
+}
+
+// CivilFromDays is DaysFromCivil's inverse. It reports false for a day
+// number so far out that the year arithmetic would pass int64, which is
+// past every Date anyway.
+func CivilFromDays(z int64) (year, month, day int64, ok bool) {
+	if z > 1<<60 || z < -(1<<60) {
+		return 0, 0, 0, false
+	}
+	era, doe := floorDivMod(z+719468, 146097)
+	yoe := (doe - doe/1460 + doe/36524 - doe/146096) / 365
+	doy := doe - (365*yoe + yoe/4 - yoe/100)
+	mp := (5*doy + 2) / 153
+	day = doy - (153*mp+2)/5 + 1
+	month = mp + 3
+	if mp >= 10 {
+		month = mp - 9
+	}
+	year = yoe + era*400
+	if month <= 2 {
+		year++
+	}
+	return year, month, day, true
+}
+
+// floorDivMod is a divided by b > 0, rounded toward negative infinity, and
+// the remainder, which is never negative.
+func floorDivMod(a, b int64) (q, r int64) {
+	q, r = a/b, a%b
+	if r < 0 {
+		q--
+		r += b
+	}
+	return q, r
+}
+
+func addInt64(a, b int64) (int64, bool) {
+	s := a + b
+	return s, (s > a) == (b > 0)
+}
+
+func mulInt64(a, b int64) (int64, bool) {
+	if a == 0 || b == 0 {
+		return 0, true
+	}
+	p := a * b
+	return p, p/b == a && !(a == -1 && b == math.MinInt64) && !(b == -1 && a == math.MinInt64)
+}
+
+// instantNanos is t as nanoseconds from the epoch, or false when an Instant
+// cannot hold it: Go's UnixNano is undefined there and answers a wrapped
+// moment.
+func instantNanos(t time.Time) (int64, bool) {
+	if t.Before(minInstant) || t.After(maxInstant) {
+		return 0, false
+	}
+	return t.UnixNano(), true
+}
+
+var (
+	minInstant = time.Unix(0, math.MinInt64)
+	maxInstant = time.Unix(0, math.MaxInt64)
+)
+
+// instantRangeText is how a wall reading past every Instant says what an
+// Instant holds, in rt's words for the same limit.
+const instantRangeText = " is past what an Instant holds, the years 1677 to 2262"
 
 // DateTimeCivilShift is civil arithmetic on a ZONED moment: shift the WALL
 // reading, then re-resolve through the zone.
@@ -667,9 +849,23 @@ func NaiveDateTimeToString(dt rt.NaiveDateTime) string { return ISONaiveText(dt)
 
 // NaiveDateTimeBetween is `later - earlier`, computed as if both were UTC wall
 // readings — which is the only reading available, since a naive value names no
-// instant.
+// instant. Exact from the readings' day numbers, and a fault naming both
+// when the span is more than a Duration holds, rather than a difference of
+// two wrapped instants.
 func NaiveDateTimeBetween(earlier, later rt.NaiveDateTime) rt.Duration {
-	return rt.Duration(naiveAsUTC(later).UnixNano() - naiveAsUTC(earlier).UnixNano())
+	tod := func(dt rt.NaiveDateTime) int64 {
+		return dt.Hour*int64(time.Hour) + dt.Minute*int64(time.Minute) + dt.Second*int64(time.Second) + dt.Nanosecond
+	}
+	days := DaysFromCivil(later.Year, later.Month, later.Day) - DaysFromCivil(earlier.Year, earlier.Month, earlier.Day)
+	ns, ok := mulInt64(days, int64(24*time.Hour))
+	if ok {
+		ns, ok = addInt64(ns, tod(later)-tod(earlier))
+	}
+	if !ok {
+		rt.Trap(fmt.Sprintf("Duration out of range: from %s to %s is more than a Duration holds, about 292 years either way",
+			ISONaiveText(earlier), ISONaiveText(later)))
+	}
+	return rt.Duration(ns)
 }
 
 // NaiveDateTimePlusDuration is `impl Add<Duration, NaiveDateTime>`: the EXACT
@@ -789,16 +985,11 @@ func asNaive(d rt.Date) rt.NaiveDateTime {
 // DateDaysBetween is `Date.days_between`: whole days from `earlier` to `later`,
 // negative when `later` is the earlier of the two.
 //
-// The `Hours()/24` route rather than a direct day subtraction is deliberate:
-// both signs are pinned, and changing the route is a behaviour change to make
-// on its own.
-//
-// Both operands are midnight UTC, so no DST transition can shorten a day and
-// the quotient is exact.
+// The difference of the two day numbers, so it is exact however far apart
+// the dates are; a route through time.Duration saturates at about 292
+// years.
 func DateDaysBetween(earlier, later rt.Date) int64 {
-	t1 := time.Date(int(earlier.Year), time.Month(earlier.Month), int(earlier.Day), 0, 0, 0, 0, time.UTC)
-	t2 := time.Date(int(later.Year), time.Month(later.Month), int(later.Day), 0, 0, 0, 0, time.UTC)
-	return int64(t2.Sub(t1).Hours()) / 24
+	return DaysFromCivil(later.Year, later.Month, later.Day) - DaysFromCivil(earlier.Year, earlier.Month, earlier.Day)
 }
 
 // DatePlusYears is `impl Add<Years, Date>`: clamp the day into the target month.
@@ -831,7 +1022,7 @@ func TimePlusDuration(t rt.Time, d rt.Duration) rt.Time {
 	const dayNanos = int64(24 * time.Hour)
 	total := t.Hour*int64(time.Hour) + t.Minute*int64(time.Minute) +
 		t.Second*int64(time.Second) + t.Nanosecond
-	total = (total + int64(d)) % dayNanos
+	total = (total + int64(d)%dayNanos) % dayNanos // d % dayNanos first: the sum of d itself can pass int64
 	if total < 0 {
 		total += dayNanos
 	}
@@ -883,12 +1074,7 @@ func OffsetDateTimeWithOffset(dt rt.NaiveDateTime, offset rt.Duration) rt.Result
 		return rt.Err[rt.OffsetDateTime, rt.CalendarError](CalendarErr(rt.TagInvalidValue,
 			fmt.Sprintf("offset out of range (±18h): %ds", offsetSeconds)))
 	}
-	t := time.Date(int(dt.Year), time.Month(dt.Month), int(dt.Day), int(dt.Hour), int(dt.Minute),
-		int(dt.Second), int(dt.Nanosecond), time.FixedZone("", int(offsetSeconds)))
-	return rt.Ok[rt.OffsetDateTime, rt.CalendarError](rt.OffsetDateTime{
-		InstantNanos:  t.UnixNano(),
-		OffsetSeconds: offsetSeconds,
-	})
+	return offsetDateTimeAt(dt, offsetSeconds)
 }
 
 // OffsetDateTimeFromInstant attaches a fixed offset to an absolute instant.
@@ -952,11 +1138,17 @@ func OffsetDateTimePlusYears(odt rt.OffsetDateTime, n rt.Years) rt.OffsetDateTim
 }
 
 func offsetShiftMonths(odt rt.OffsetDateTime, months int64) rt.OffsetDateTime {
-	shifted := PlusMonthsClamped(OffsetDateTimeWall(odt), months)
-	t := time.Date(int(shifted.Year), time.Month(shifted.Month), int(shifted.Day),
-		int(shifted.Hour), int(shifted.Minute), int(shifted.Second), int(shifted.Nanosecond),
-		time.FixedZone("", int(odt.OffsetSeconds)))
-	return rt.OffsetDateTime{InstantNanos: t.UnixNano(), OffsetSeconds: odt.OffsetSeconds}
+	wall := OffsetDateTimeWall(odt)
+	shifted, ok := PlusMonthsClamped(wall, months)
+	if !ok {
+		rt.Trap(fmt.Sprintf("Date out of range: %s plus %s %s", ISONaiveText(wall),
+			shiftText(0, months, 0, 0, 0, 0, 0), dateRangeText))
+	}
+	res := offsetDateTimeAt(shifted, odt.OffsetSeconds)
+	if res.Tag != rt.TagOk {
+		rt.Trap("Instant out of range: " + res.Err.Msg)
+	}
+	return res.Ok
 }
 
 // DateTimeToOffset projects a zoned moment onto the fixed offset that is
@@ -1016,11 +1208,12 @@ func CivilShiftFaultText(zone string, e rt.CalendarError) string {
 // `impl Add<Years, DateTime>`'s `add` returns `DateTime`, not
 // `Result<DateTime, Error>` — std's decision that arithmetic does not fail,
 // which DateTimeCivilShift honours by resolving every gap and fold with
-// `Compatible`. The one residual failure is a zone the tzdb does not carry, and
-// no DateTime a program can hold has one: every constructor (`in_zone`,
-// `from_instant_in`, `parse`, `with_zone`) validates the zone first. So this
-// arm is unreachable rather than merely unlikely, and it traps rather than
-// inventing a value, with CivilShiftFaultText's text.
+// `Compatible`. Two failures remain, and each traps rather than inventing a
+// value, with CivilShiftFaultText's text. A shift that lands past what an
+// Instant holds (`+ Years(1000)`) is an InvalidValue naming the reading and
+// the limit. A zone the tzdb does not carry cannot happen: every constructor
+// (`in_zone`, `from_instant_in`, `parse`, `with_zone`) validates the zone
+// first.
 func DateTimeCivilShiftOrTrap(d rt.DateTime, years, months, days, hours, minutes, seconds, nanos int64) rt.DateTime {
 	res := DateTimeCivilShift(d, years, months, days, hours, minutes, seconds, nanos)
 	if res.Tag != rt.TagOk {

@@ -2488,7 +2488,6 @@ func (b *bound) fn42(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn43 adapts calendar.date_add_days: date_add_days(d: Date, n: Int) -> Date
 func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.date_add_days", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.date_add_days", 2, len(args))
 	}
@@ -2510,7 +2509,6 @@ func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn44 adapts calendar.date_add_months: date_add_months(d: Date, n: Int) -> Date
 func (b *bound) fn44(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.date_add_months", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.date_add_months", 2, len(args))
 	}
@@ -2532,7 +2530,6 @@ func (b *bound) fn44(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn45 adapts calendar.date_add_years: date_add_years(d: Date, n: Int) -> Date
 func (b *bound) fn45(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.date_add_years", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.date_add_years", 2, len(args))
 	}
@@ -2694,7 +2691,6 @@ func (b *bound) fn53(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn54 adapts calendar.naive_add_days: naive_add_days(dt: NaiveDateTime, n: Int) -> NaiveDateTime
 func (b *bound) fn54(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.naive_add_days", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_add_days", 2, len(args))
 	}
@@ -2716,7 +2712,6 @@ func (b *bound) fn54(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn55 adapts calendar.naive_add_months: naive_add_months(dt: NaiveDateTime, n: Int) -> NaiveDateTime
 func (b *bound) fn55(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.naive_add_months", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_add_months", 2, len(args))
 	}
@@ -2760,7 +2755,6 @@ func (b *bound) fn56(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn57 adapts calendar.naive_add_years: naive_add_years(dt: NaiveDateTime, n: Int) -> NaiveDateTime
 func (b *bound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.naive_add_years", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_add_years", 2, len(args))
 	}
@@ -2782,7 +2776,6 @@ func (b *bound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn58 adapts calendar.naive_between_nanos: naive_between_nanos(earlier: NaiveDateTime, later: NaiveDateTime) -> Int
 func (b *bound) fn58(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.naive_between_nanos", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_between_nanos", 2, len(args))
 	}
@@ -2899,7 +2892,6 @@ func (b *bound) fn63(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn64 adapts calendar.offset_add_months: offset_add_months(odt: OffsetDateTime, n: Int) -> OffsetDateTime
 func (b *bound) fn64(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.offset_add_months", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.offset_add_months", 2, len(args))
 	}
@@ -2921,7 +2913,6 @@ func (b *bound) fn64(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn65 adapts calendar.offset_add_years: offset_add_years(odt: OffsetDateTime, n: Int) -> OffsetDateTime
 func (b *bound) fn65(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.offset_add_years", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.offset_add_years", 2, len(args))
 	}
@@ -3183,7 +3174,6 @@ func (b *bound) out80(v rt.DateTime) (rt.Value, error) {
 
 // fn79 adapts calendar.zoned_add_days: zoned_add_days(d: DateTime, n: Int) -> DateTime
 func (b *bound) fn79(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.zoned_add_days", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_days", 2, len(args))
 	}
@@ -3205,7 +3195,6 @@ func (b *bound) fn79(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn81 adapts calendar.zoned_add_hours: zoned_add_hours(d: DateTime, n: Int) -> DateTime
 func (b *bound) fn81(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.zoned_add_hours", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_hours", 2, len(args))
 	}
@@ -3227,7 +3216,6 @@ func (b *bound) fn81(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn82 adapts calendar.zoned_add_microseconds: zoned_add_microseconds(d: DateTime, n: Int) -> DateTime
 func (b *bound) fn82(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.zoned_add_microseconds", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_microseconds", 2, len(args))
 	}
@@ -3249,7 +3237,6 @@ func (b *bound) fn82(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn83 adapts calendar.zoned_add_milliseconds: zoned_add_milliseconds(d: DateTime, n: Int) -> DateTime
 func (b *bound) fn83(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.zoned_add_milliseconds", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_milliseconds", 2, len(args))
 	}
@@ -3271,7 +3258,6 @@ func (b *bound) fn83(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn84 adapts calendar.zoned_add_minutes: zoned_add_minutes(d: DateTime, n: Int) -> DateTime
 func (b *bound) fn84(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.zoned_add_minutes", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_minutes", 2, len(args))
 	}
@@ -3293,7 +3279,6 @@ func (b *bound) fn84(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn85 adapts calendar.zoned_add_months: zoned_add_months(d: DateTime, n: Int) -> DateTime
 func (b *bound) fn85(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.zoned_add_months", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_months", 2, len(args))
 	}
@@ -3315,7 +3300,6 @@ func (b *bound) fn85(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn86 adapts calendar.zoned_add_nanoseconds: zoned_add_nanoseconds(d: DateTime, n: Int) -> DateTime
 func (b *bound) fn86(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.zoned_add_nanoseconds", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_nanoseconds", 2, len(args))
 	}
@@ -3337,7 +3321,6 @@ func (b *bound) fn86(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn87 adapts calendar.zoned_add_seconds: zoned_add_seconds(d: DateTime, n: Int) -> DateTime
 func (b *bound) fn87(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.zoned_add_seconds", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_seconds", 2, len(args))
 	}
@@ -3359,7 +3342,6 @@ func (b *bound) fn87(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn88 adapts calendar.zoned_add_years: zoned_add_years(d: DateTime, n: Int) -> DateTime
 func (b *bound) fn88(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.zoned_add_years", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_years", 2, len(args))
 	}

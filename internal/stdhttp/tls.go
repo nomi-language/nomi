@@ -9,6 +9,8 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"errors"
+	"fmt"
+	"math"
 	"math/big"
 	"net"
 	"os"
@@ -223,10 +225,7 @@ func TLSConfig(server bool, rootsKind int64, rootsPEM string, rootsFiles *rt.Lis
 		c.RootCAs = pool
 	}
 	if hasCiphers {
-		c.CipherSuites = []uint16{}
-		for l := ciphers; l != nil; l = l.Tail {
-			c.CipherSuites = append(c.CipherSuites, uint16(l.Head))
-		}
+		c.CipherSuites = cipherSuiteIDs(ciphers)
 	}
 	if hasCurves {
 		c.CurvePreferences = []tls.CurveID{}
@@ -387,7 +386,31 @@ func CipherSuites(insecure bool) *rt.List[*rt.List[string]] {
 }
 
 // CipherSuiteName is `std::http::host.cipher_suite_name`: Go's CipherSuiteName.
-func CipherSuiteName(id int64) string { return tls.CipherSuiteName(uint16(id)) }
+// An id past a suite ID's 16 bits names no suite, so it is its hex, as an
+// unknown suite's is.
+func CipherSuiteName(id int64) string {
+	if id < 0 || id > math.MaxUint16 {
+		if id < 0 {
+			return fmt.Sprintf("-0x%X", uint64(-id))
+		}
+		return fmt.Sprintf("0x%X", id)
+	}
+	return tls.CipherSuiteName(uint16(id))
+}
+
+// cipherSuiteIDs is the suites a configuration offers as Go's 16-bit IDs.
+// One past 16 bits traps naming it, rather than offering whichever suite
+// its low bits name.
+func cipherSuiteIDs(ids *rt.List[int64]) []uint16 {
+	out := []uint16{}
+	for l := ids; l != nil; l = l.Tail {
+		if l.Head < 0 || l.Head > math.MaxUint16 {
+			rt.Trap(fmt.Sprintf("tls: cipher suite %s is past a suite ID's 16 bits, 0x0000 to 0xFFFF", CipherSuiteName(l.Head)))
+		}
+		out = append(out, uint16(l.Head))
+	}
+	return out
+}
 
 // tlsErrorParts is a TLS failure as a tls.Error variant's parts.
 func tlsErrorParts(err error) []string {

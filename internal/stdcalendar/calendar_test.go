@@ -137,7 +137,8 @@ func TestCalendarEndOfMonthClamping(t *testing.T) {
 		{"2011-01-15T06:30:45", 1, "2011-02-15T06:30:45"},
 	}
 	for _, c := range cases {
-		got := ISONaiveText(PlusMonthsClamped(mustParseNaive(t, c.from), c.months))
+		shifted, _ := PlusMonthsClamped(mustParseNaive(t, c.from), c.months)
+		got := ISONaiveText(shifted)
 		if got != c.want {
 			t.Errorf("%s + %d months = %s, want %s", c.from, c.months, got, c.want)
 		}

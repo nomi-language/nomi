@@ -312,7 +312,7 @@ end
 pub fn pipe() -> (Connection, Connection)
     case http_host.pipe()
         [a, b] -> (Connection{handle: a}, Connection{handle: b})
-        _      -> todo
+        _      -> unreachable "host.pipe answers the two ends of one net.Pipe"
     end
 end
 
