@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
@@ -94,7 +95,7 @@ func param(kind, n int64, x float64, text string, bytes []byte) (any, error) {
 	case KindBool:
 		return n != 0, nil
 	case KindDate:
-		t, err := time.Parse(dateLayout, text)
+		t, err := civilTime(text, dateLayout)
 		if err != nil {
 			return nil, err
 		}
@@ -107,7 +108,7 @@ func param(kind, n int64, x float64, text string, bytes []byte) (any, error) {
 		since := t.Sub(time.Date(0, 1, 1, 0, 0, 0, 0, time.UTC))
 		return pgtype.Time{Microseconds: since.Microseconds(), Valid: true}, nil
 	case KindTimestamp:
-		t, err := time.Parse(timestampLayout, text)
+		t, err := civilTime(text, timestampLayout)
 		if err != nil {
 			return nil, err
 		}
@@ -347,4 +348,30 @@ func decimalText(digits *big.Int, exp int32) string {
 		s = strings.Repeat("0", scale-len(s)+1) + s
 	}
 	return sign + s[:len(s)-scale] + "." + s[len(s)-scale:]
+}
+
+// civilTime reads a Date's or a NaiveDateTime's ISO 8601 text, by layout,
+// as that reading in UTC. A year outside 0000 to 9999 is written with a
+// sign and six or more digits (`+010000-01-01`, `-000044-03-15`), which
+// time.Parse does not read, so the year is read apart from the rest. A year
+// past an int is past every year Postgres holds, and is refused.
+func civilTime(text, layout string) (time.Time, error) {
+	date, clock, timed := strings.Cut(text, "T")
+	if len(date) < len("0-01-01") {
+		return time.Time{}, fmt.Errorf("%q is not a date", text)
+	}
+	cut := len(date) - len("-01-01")
+	year, err := strconv.Atoi(date[:cut])
+	if err != nil {
+		return time.Time{}, fmt.Errorf("the year of %q: %w", text, err)
+	}
+	rest := "2000" + date[cut:]
+	if timed {
+		rest += "T" + clock
+	}
+	t, err := time.Parse(layout, rest)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return time.Date(year, t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC), nil
 }

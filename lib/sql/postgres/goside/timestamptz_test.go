@@ -38,3 +38,40 @@ func TestTimestamptzOfAnyYearCrosses(t *testing.T) {
 		t.Errorf("an instant past a timestamptz: %v", err)
 	}
 }
+
+// A Date and a NaiveDateTime cross as their ISO 8601 text, whose year
+// outside 0000 to 9999 has a sign and six or more digits, and a date or
+// timestamp column read back writes a year as Go does, which Date.parse
+// reads.
+func TestCivilTextOfAnyYearCrosses(t *testing.T) {
+	for _, tc := range []struct {
+		kind int64
+		text string
+		want time.Time
+	}{
+		{KindDate, "2026-10-19", time.Date(2026, 10, 19, 0, 0, 0, 0, time.UTC)},
+		{KindDate, "+010000-01-01", time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)},
+		{KindDate, "-000044-03-15", time.Date(-44, 3, 15, 0, 0, 0, 0, time.UTC)},
+		{KindDate, "+5874897-12-31", time.Date(5874897, 12, 31, 0, 0, 0, 0, time.UTC)},
+		{KindTimestamp, "+294276-02-29T23:59:59.5", time.Date(294276, 2, 29, 23, 59, 59, 500000000, time.UTC)},
+	} {
+		got, err := param(tc.kind, 0, 0, tc.text, nil)
+		if err != nil {
+			t.Errorf("%s: %v", tc.text, err)
+			continue
+		}
+		var at time.Time
+		switch v := got.(type) {
+		case pgtype.Date:
+			at = v.Time
+		case pgtype.Timestamp:
+			at = v.Time
+		}
+		if !at.Equal(tc.want) {
+			t.Errorf("%s crosses as %v, want %v", tc.text, at, tc.want)
+		}
+	}
+	if _, err := param(KindDate, 0, 0, "+"+strings.Repeat("9", 30)+"-01-01", nil); err == nil {
+		t.Error("a year past an int crossed")
+	}
+}
