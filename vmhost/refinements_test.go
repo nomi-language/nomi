@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/irbuild"
 )
 
 // Refinement types at load and at run time (refinements.go): a literal is
@@ -452,5 +454,98 @@ end
 	}
 	if err == nil || !strings.Contains(err.Error(), "div") {
 		t.Errorf("the division outside a rule = %v, want it to stop the program", err)
+	}
+}
+
+// A literal whose check the builder cannot find is an internal error at the
+// literal, naming the subtype and the `try_from` it looked for, never a
+// literal let through unchecked: the builder is made to miss the check
+// (irbuild.PlantMissingRefinementCheckForTest), as a linkage name built
+// wrong did for a listed std module's ExitCode. A rule the program
+// declares is reported at its `when` too, since its purity is checked
+// through the same function.
+func TestRefinement_ALiteralWhoseCheckIsMissingIsAnInternalError(t *testing.T) {
+	type want struct {
+		line, col int
+		msg       string
+	}
+	for _, tc := range []struct {
+		name, plant, src string
+		want             []want
+	}{
+		{"a program's subtype", "Port",
+			"subtype Port Int when fn p -> p >= 1\n\nfn main()\n    p: Port = 80\n    dbg p\nend\n",
+			[]want{
+				{1, 18, "internal: the check of Port's rule could not be found (Port.try_from)"},
+				{4, 15, "internal: the check for this Port literal could not be found (Port.try_from)"},
+			}},
+		{"a listed std module's subtype", "ExitCode",
+			"import std::process.Exit\n\nfn main() -> Result<Unit, Exit>\n    Err(Exit{code: 3})\nend\n",
+			[]want{{4, 20, "internal: the check for this ExitCode literal could not be found (std/process.ExitCode.try_from)"}}},
+		{"a parent's rule", "NonNegativeInt",
+			"fn main()\n    n: PositiveInt = 5\n    dbg n\nend\n",
+			[]want{{2, 22, "internal: the check for this PositiveInt literal could not be found (std/int.NonNegativeInt.try_from)"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			restore := irbuild.PlantMissingRefinementCheckForTest(tc.plant)
+			defer restore()
+			var ds Diagnostics
+			for _, d := range literalDiagnostics(t, tc.src) {
+				// A listed std module is lowered with the program, so its
+				// own literals and rule are reported too; only main's are
+				// this test's.
+				if d.Path == "main.nomi" {
+					ds = append(ds, d)
+				}
+			}
+			if len(ds) != len(tc.want) {
+				t.Fatalf("diagnostics = %v, want %d", ds, len(tc.want))
+			}
+			for i, w := range tc.want {
+				d := ds[i]
+				if d.Line != w.line || d.Col != w.col || d.Message != w.msg || d.Code != UncheckedRefinementCode {
+					t.Errorf("diagnostic %d = %d:%d %q (%s), want %d:%d %q (%s)", i, d.Line, d.Col, d.Message, d.Code, w.line, w.col, w.msg, UncheckedRefinementCode)
+				}
+			}
+		})
+	}
+}
+
+// Every literal the checker types as a subtype is checked, whatever its
+// form: a codepoint, and a grouped Decimal, typed literal or negated
+// number, which the builder makes by lowering the literal.
+func TestRefinement_EveryFormOfLiteralIsChecked(t *testing.T) {
+	const decls = "import std::duration.Duration\n\n" +
+		"subtype Vowel Codepoint when fn c -> c == 'a' or c == 'e'\n\n" +
+		"subtype PosDec Decimal when fn d -> d > 0d\n\n" +
+		"subtype Pos Int when fn n -> n > 0\n\n" +
+		"subtype Long Duration when fn d -> Duration.as_nanos(d) > 1_000_000_000\n\n"
+	for _, tc := range []struct{ body, want string }{
+		{"    v: Vowel = 'b'\n    dbg v\n", "'b' is not a Vowel: `fn c -> c == 'a' or c == 'e'` is false"},
+		{"    d: PosDec = (-1.5d)\n    dbg d\n", "(-1.5d) is not a PosDec: `fn d -> d > 0d` is false"},
+		{"    d: PosDec = (0d)\n    dbg d\n", "0d is not a PosDec: `fn d -> d > 0d` is false"},
+		{"    n: Pos = (-3)\n    dbg n\n", "(-3) is not a Pos: `fn n -> n > 0` is false"},
+		{"    l: Long = (Duration\"1s\")\n    dbg l\n", "Duration\"1s\" is not a Long: `fn d -> Duration.as_nanos(d) > 1_000_000_000` is false"},
+	} {
+		ds := literalDiagnostics(t, decls+"fn main()\n"+tc.body+"end\n")
+		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidRefinementCode {
+			t.Errorf("%s: diagnostics = %v, want one reading %q", strings.TrimSpace(tc.body), ds, tc.want)
+		}
+	}
+	if _, err := LoadSource("main", decls+"fn main()\n    v: Vowel = 'a'\n    d: PosDec = (1.5d)\n    l: Long = (Duration\"2s\")\n    dbg (v, d, l)\nend\n"); err != nil {
+		t.Errorf("literals that keep their rules do not load: %v", err)
+	}
+}
+
+// A validated type's rule is checked for effects at its `when` whether or
+// not anything builds one, as a subtype's is: its `try_from` is its TryFrom
+// impl's, which the builder names with the interface's arguments.
+func TestRefinement_AValidatedTypesRuleWithEffectsIsAnError(t *testing.T) {
+	const src = "import std::io\n\nfn loud(s: String) -> Bool\n    io.print(\"checking\")\n    String.contains(s, \"@\")\nend\n\n" +
+		"type Email String when loud\n\nfn main()\n    io.print(\"hi\")\nend\n"
+	ds := literalDiagnostics(t, src)
+	const want = "the rule of Email has effects (loud calls io.print): a rule is a pure function of the value it checks"
+	if len(ds) != 1 || ds[0].Message != want || ds[0].Line != 8 || ds[0].Code != InvalidRefinementCode {
+		t.Errorf("diagnostics = %v, want one at line 8 reading %q", ds, want)
 	}
 }

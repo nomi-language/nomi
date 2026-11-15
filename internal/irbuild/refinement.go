@@ -48,6 +48,11 @@ type RefinementSite struct {
 	// parent's before its own (analysis.RefinementChecks), each with its
 	// `try_from`'s linkage name.
 	Steps []RefinementSiteStep
+	// Unchecked, when set, is why the builder could not make the literal's
+	// check ("could not be found (std/process.ExitCode.try_from)"): a
+	// compiler bug, which vmhost reports at the literal rather than let
+	// the literal through.
+	Unchecked string
 }
 
 // RefinementSiteStep is one refinement a literal is checked against.
@@ -107,6 +112,9 @@ type RefinementRuleSite struct {
 	// bounds name, sorted: every function of every impl of them the
 	// program has is checked as Check is.
 	Bounds []string
+	// Unchecked, when set, is why the builder could not name the rule's
+	// `try_from`: a compiler bug, which vmhost reports at the `when`.
+	Unchecked string
 }
 
 // isStruct reports whether n declares a struct.
@@ -156,11 +164,16 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 		if td, isType := n.(*ast.TypeDef); isType && len(td.TypeParams) > 0 {
 			rc := fa.RefinementRuleChecks[td]
 			if rc == nil {
+				// The checker records no rule check where the declaration
+				// has no base to check at (a parent that names no type, a
+				// declaration cycle), each an error where it is declared.
 				continue
 			}
 			site := RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), Key: genericRefinementKey(rc.Type)}
-			if link := tryFrom(kindInvalid); link != "" {
+			if link := tryFrom(kindInvalid); link != "" && !plantedMissingCheck(name) {
 				site.Instances = link + "<"
+			} else {
+				site.Unchecked = fmt.Sprintf("could not be found (%s)", tryFromName(rc.Type))
 			}
 			for _, tp := range rc.Type.TypeParamDefs {
 				for _, b := range tp.Bounds {
@@ -178,9 +191,7 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 					site.Check = check
 				}
 			}
-			if site.Check != nil || site.Instances != "" || len(site.Bounds) > 0 {
-				out = append(out, site)
-			}
+			out = append(out, site)
 			continue
 		}
 		recv := kindInvalid
@@ -189,17 +200,28 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 			// kind of its own.
 			recv = g.typeOf(&ast.SimpleType{Name: name})
 		}
-		if link := tryFrom(recv); link != "" {
-			out = append(out, RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: link})
+		site := RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: tryFrom(recv)}
+		if site.TryFrom == "" || plantedMissingCheck(name) {
+			site.TryFrom, site.Unchecked = "", fmt.Sprintf("could not be found (%s)", g.declaredTryFromName(fa, name))
 		}
+		out = append(out, site)
 	}
 	return out
 }
 
 // refinementSites are the sites of every literal of this unit's file the
 // checker typed as a distinct refinement, in source order.
+//
+// Every literal the checker recorded becomes a site. One whose check the
+// builder cannot make (its value does not lower, or a step's `try_from`
+// has no linkage name here) keeps its site with Unchecked saying why, which
+// vmhost reports at the literal as an internal error: a literal is never
+// let through unchecked.
 func (g *gen) refinementSites() []RefinementSite {
 	fa := g.srcFA()
+	// A std module's own literals are not checked per program: Result's
+	// sites are the user units' files', and std's literals are fixed when
+	// the binary is built.
 	if fa == nil || len(fa.RefinedLiterals) == 0 || g.stdModule != "" {
 		return nil
 	}
@@ -211,97 +233,99 @@ func (g *gen) refinementSites() []RefinementSite {
 	var out []RefinementSite
 	for _, n := range lits {
 		rec := fa.RefinedLiterals[n]
-		var value any
-		var build *ir.Func
-		switch lit := n.(type) {
-		case *ast.StructLit:
-			if build = g.refinementBuild(lit, &ast.StructLit{Fields: lit.Fields, Line: lit.Line, Col: lit.Col}); build == nil {
-				continue
-			}
-		case *ast.ListLit, *ast.MapLit, *ast.RangeLit, *ast.TaggedString, *ast.DecimalLit:
-			// A collection, a range, a typed literal (`Duration"15m"`)
-			// and a Decimal are built by the code their literal lowers
-			// to.
-			if build = g.refinementBuild(lit, lit); build == nil {
-				continue
-			}
-		case *ast.Unary:
-			if _, decimal := lit.Right.(*ast.DecimalLit); decimal {
-				if build = g.refinementBuild(lit, lit); build == nil {
-					continue
-				}
-				break
-			}
-			v, ok := refinementLiteralValue(n)
-			if !ok {
-				continue
-			}
-			value = v
-		default:
-			v, ok := refinementLiteralValue(n)
-			if !ok {
-				continue
-			}
-			value = v
-		}
 		line, col := nodePos(n)
-		text := renderNode(n)
-		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: text, Type: analysis.Elaborate(rec.Type).String(), Value: value, Build: build, Wraps: analysis.IsCheckedDistinct(rec.Type)}
-		switch n.(type) {
-		case *ast.StructLit, *ast.ListLit, *ast.MapLit, *ast.RangeLit:
-			site.Compound = true
-		}
+		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: renderNode(n), Type: analysis.Elaborate(rec.Type).String(), Wraps: analysis.IsCheckedDistinct(rec.Type)}
 		if site.Path == "" {
 			site.Path = g.nomiPath
 		}
 		if hs, isSpan := n.(ast.HasSpan); isSpan && !hs.GetSpan().IsZero() {
 			site.EndLine, site.EndCol = hs.GetSpan().EndLine, hs.GetSpan().EndCol
 		}
+		unchecked := func(why string) {
+			if site.Unchecked == "" {
+				site.Unchecked = why
+			}
+		}
+		switch lit := n.(type) {
+		case *ast.StructLit:
+			site.Compound = true
+			if site.Build = g.refinementBuild(lit, &ast.StructLit{Fields: lit.Fields, Line: lit.Line, Col: lit.Col}); site.Build == nil {
+				unchecked("could not be built: the record of its fields does not lower")
+			}
+		case *ast.ListLit, *ast.MapLit, *ast.RangeLit:
+			site.Compound = true
+			if site.Build = g.refinementBuild(lit, lit); site.Build == nil {
+				unchecked("could not be built: the literal does not lower")
+			}
+		default:
+			if v, ok := refinementLiteralValue(n); ok {
+				site.Value = v
+				break
+			}
+			// A typed literal (`Duration"15m"`), a Decimal, a codepoint, and
+			// any of these grouped or negated: built by the code their
+			// literal lowers to.
+			if site.Build = g.refinementBuild(n, n); site.Build == nil {
+				unchecked("could not be built: the literal does not lower")
+			}
+		}
 		for _, step := range rec.Steps {
+			var via []string
+			for _, v := range step.Via {
+				via = append(via, analysis.Elaborate(v).String())
+			}
+			ss := RefinementSiteStep{
+				Type: analysis.Elaborate(step.Type).String(),
+				Rule: analysis.RefinementRule(step.Type),
+				Via:  via,
+			}
 			if step.Check != nil {
-				check := g.refinementCheckBuild(n, step.Check)
-				if check == nil {
-					site.Steps = nil
-					break
+				ss.Key = genericRefinementKey(step.Type)
+				if ss.Check = g.refinementCheckBuild(n, step.Check); ss.Check == nil {
+					unchecked(fmt.Sprintf("could not be built (%s at the literal's type arguments does not lower)", tryFromName(step.Type)))
 				}
-				var via []string
-				for _, v := range step.Via {
-					via = append(via, analysis.Elaborate(v).String())
-				}
-				site.Steps = append(site.Steps, RefinementSiteStep{
-					Type:  analysis.Elaborate(step.Type).String(),
-					Rule:  analysis.RefinementRule(step.Type),
-					Check: check,
-					Via:   via,
-					Key:   genericRefinementKey(step.Type),
-				})
+				site.Steps = append(site.Steps, ss)
 				continue
 			}
 			recv := kindInvalid
 			if analysis.IsStructRefinement(step.Type) || analysis.IsCheckedDistinct(step.Type) {
 				recv = g.project(step.Type)
 			}
-			link := g.implFuncLink(step.TryFrom, recv)
-			if link == "" {
-				site.Steps = nil
-				break
+			// implFuncLink answers "" for a nil TryFrom too: a step the
+			// checker found no generated `try_from` for.
+			if ss.TryFrom = g.implFuncLink(step.TryFrom, recv); ss.TryFrom == "" || plantedMissingCheck(ss.Type) {
+				ss.TryFrom = ""
+				unchecked(fmt.Sprintf("could not be found (%s)", tryFromName(step.Type)))
 			}
-			var via []string
-			for _, v := range step.Via {
-				via = append(via, analysis.Elaborate(v).String())
-			}
-			site.Steps = append(site.Steps, RefinementSiteStep{
-				Type:    analysis.Elaborate(step.Type).String(),
-				Rule:    analysis.RefinementRule(step.Type),
-				TryFrom: link,
-				Via:     via,
-			})
+			site.Steps = append(site.Steps, ss)
 		}
-		if len(site.Steps) > 0 {
-			out = append(out, site)
+		if len(site.Steps) == 0 {
+			// RefinementChecks answers the literal's own type last, so a
+			// recorded literal with no step is a checker bug.
+			unchecked("could not be found (the checker recorded no rule to check it against)")
 		}
+		out = append(out, site)
 	}
 	return out
+}
+
+// declaredTryFromName is tryFromName for the refinement fa declares as
+// name.
+func (g *gen) declaredTryFromName(fa *analysis.FileAnalysis, name string) string {
+	if sym := resolvedTypeSymbol(fa, name); sym != nil && sym.Type != nil {
+		return tryFromName(sym.Type)
+	}
+	return name + ".try_from"
+}
+
+// tryFromName names the `try_from` of the refinement t for a diagnostic:
+// the module that declares it, then the type's name.
+func tryFromName(t analysis.Type) string {
+	name := analysis.Elaborate(t).String()
+	if dt, ok := t.(*analysis.DistinctType); ok && strings.HasPrefix(dt.Origin, "std/") {
+		return strings.TrimSuffix(dt.Origin, ".nomi") + "." + name + ".try_from"
+	}
+	return name + ".try_from"
 }
 
 // compareNodePos orders two nodes of one file by where they start, then by
@@ -435,7 +459,22 @@ func (g *gen) implFuncLink(fd ast.Node, recv kind) string {
 	if links := g.programLinks(); links != nil {
 		for n, d := range links {
 			if ib, isBlock := n.(*ast.ImplBlock); isBlock && slices.Contains(ib.Items, ast.Node(fn)) {
-				return blockLink(d)
+				gt, explicit := ifaceHeaderArgs(ib.Interface)
+				if !explicit {
+					return blockLink(d)
+				}
+				// `impl TryFrom<base(Email)> for Email`, a validated type's:
+				// the interface's written arguments are the block's
+				// identity among the receiver's impls of it, as
+				// implItemLink spells them.
+				args := make([]kind, len(gt))
+				for i, te := range gt {
+					// kindInvalid: lookup — an argument this builder cannot name declined the block, which then has no function to name.
+					if args[i] = g.typeOf(te); args[i] == kindInvalid {
+						return ""
+					}
+				}
+				return d.String() + "[" + portableArgsKey([]kind{recv}) + "|" + portableArgsKey(args) + "]." + fn.Name
 			}
 		}
 	}
