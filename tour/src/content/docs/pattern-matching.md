@@ -643,9 +643,9 @@ Other languages draw these lines in other places:
 | | Nomi | Elm | Gleam | Rust | Go |
 | --- | --- | --- | --- | --- | --- |
 | Integer division by zero | Does not compile unless the divisor is a `NonZeroInt` | `n // 0` is `0`; `modBy 0 n` crashes | `n / 0` is `0`; `int.divide` returns a `Result` | Panics | Panics; a constant zero divisor does not compile |
-| An index past the end | No subscript; `get` returns a `Maybe` | `Array.get` returns a `Maybe` | No index lookup on a list | `v[i]` panics; `get` returns an `Option` | Panics |
+| An index past the end | No `xs[i]`; `List.get` returns a `Maybe` | `Array.get` returns a `Maybe` | No index lookup on a list | `v[i]` panics; `get` returns an `Option` | Panics |
 | Integer overflow | None: an `Int` has no size limit | Defined within 32 bits; past that the target decides | None on Erlang; on JavaScript an `Int` is a 64-bit float | Panics in debug builds, wraps in release builds | Wraps |
-| A task or thread that failed | `Task.await` passes it on; `Task.outcome` returns it as a value | No threads; a `Task`'s failure is a value of its error type | In gleam_otp 0.x, `task.await` crashed when the task crashed | `join` returns an `Err` | A panic no goroutine recovers ends the program |
+| A task or thread that failed | Affects nothing until something waits on it: `Task.await` passes the failure on, `Task.outcome` returns it as a value | No threads; a `Task`'s failure is a value of its error type | Affects no other process unless they are linked; `process.spawn` links the new process to its parent, `process.spawn_unlinked` does not | `join` returns an `Err` | A panic no goroutine recovers ends the program |
 | Calling the host language | A Go `error` arrives as a `Result`; a Go panic stops the calling task | No direct calls: flags and ports, and a flag of the wrong shape fails on the JavaScript side | An external's type is trusted, and a wrong one can crash at run time | | |
 
 Write `!` where you know a fact the types cannot see, such as a key that came
