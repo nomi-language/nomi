@@ -2214,12 +2214,14 @@ the program is compiled with `T` as `Int`, and `T.try_from(x)` is generic,
 its argument solving the type parameters: `Ascending.try_from(circles)`,
 with `Circle` no `Comparable`, is the error
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
-A literal of a generic subtype is checked through the subtype's
-`try_from` called by its name in the literal's file, so where no name of
-the file reaches the type (a parameter type of a module the file does not
-import), the literal is the error
-``this NonEmpty<Int> literal cannot be checked when the program is compiled: its rule is checked through `NonEmpty.try_from`, and `NonEmpty` is not named in this file``,
-and importing the type, or building the value with `try_from`, settles it.
+A literal of a generic subtype is checked through the `try_from` of the
+subtype's declaration at the literal's type arguments, whatever the
+literal's file names: `first([1, 2])` checks its argument against a
+`NonEmpty<Int>` parameter of a module whose `NonEmpty` the file does not
+import, and an import of `NonEmpty` used by nothing else is unused. A type
+argument that breaks a bound is the error at the literal:
+`u: Ascending<Circle> = []` is
+``Circle does not implement Comparable (required by `where T: Comparable`)``.
 
 A generic rule is checked for effects at its declaration, whatever its
 type arguments will be: its own body, and through its bounds every impl

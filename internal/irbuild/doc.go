@@ -900,7 +900,9 @@
 // is checked by a function of no arguments that builds the literal and
 // calls the subtype's `try_from` instance at the literal's type
 // arguments, the call the checker typed (RefinementSiteStep.Check,
-// refinementCheckBuild); the sites are built before the late instances
+// refinementCheckBuild), its owner the declaration the checker recorded
+// where the file binds the subtype's name to nothing or to another type
+// (refinementCheckOwner: resolvedOwnerPlan, or its std module); the sites are built before the late instances
 // other files asked for are flushed, so an instance such a call asks
 // another file for is built. Its declaration's RefinementRuleSite has a
 // function of the base's value calling its `try_from` at each set of type
