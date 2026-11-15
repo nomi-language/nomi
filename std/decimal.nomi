@@ -410,8 +410,8 @@ fn allocated(d: Decimal, ratios: List<Int>, scale: NonNegativeInt) -> List<Decim
         None      -> scale
     end
 
-    // A power of ten is never zero, so the `!` holds.
-    unit = NonZeroDecimal.try_from(Decimal.pow(10d, digits))!
+    // A power of ten is a PositiveDecimal.
+    unit = Decimal.pow(10d, digits)
     units = Decimal.to_int(d * unit)
     sign = if units < 0 then -1 else 1
     magnitude = Int.abs(units)

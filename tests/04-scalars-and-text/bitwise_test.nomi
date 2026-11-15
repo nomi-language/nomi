@@ -184,7 +184,7 @@ end
 test "bit count and bit length"
     assert Int.bit_count(0) == 0
     assert Int.bit_count(255) == 8
-    assert Int.bit_count(NonNegativeInt.try_from(Int.pow(2, 100) - 1)!) == 100
+    assert Int.bit_count(Int.pow(2, 100) - 1) == 100
     assert Int.bit_length(0) == 0
     assert Int.bit_length(255) == 8
     assert Int.bit_length(256) == 9

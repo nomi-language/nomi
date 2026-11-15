@@ -123,8 +123,8 @@ func TestNumericSubtypes_TheBaseWhereNothingHolds(t *testing.T) {
 	for _, tc := range []struct{ name, body, want, at string }{
 		{"a negative literal", "    v = n + -1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"subtraction", "    v = n - 1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
-		{"division", "    v = n / 1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
-		{"remainder", "    v = p % 2\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
+		{"division of a value of any sign", "    v = z / 1\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
+		{"remainder of a value of any sign", "    v = z % 2\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},
 		{"non-zero plus non-zero", "    v = z + z\n    _ = nz(v)", "argument 1: expected NonZeroInt, got Int", "v"},
 		{"non-negative times non-zero", "    v = n * z\n    _ = nz(v)", "argument 1: expected NonZeroInt, got Int", "v"},
 		{"negated non-negative", "    v = -n\n    _ = nn(v)", "argument 1: expected NonNegativeInt, got Int", "v"},

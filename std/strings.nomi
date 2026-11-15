@@ -827,8 +827,8 @@ fn padding(fill: String, count: Int) -> String
     if count <= 0 or fill_length == 0 then
         ""
     else
-        // `count` is positive here, so the copies are too.
-        String.repeat(fill, NonNegativeInt.try_from(count / fill_length + 1)!)
+        // `count` and `fill_length` are positive here, so the copies are too.
+        String.repeat(fill, count / fill_length + 1)
         |> String.slice(0, count)
     end
 end

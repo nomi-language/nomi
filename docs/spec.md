@@ -2427,20 +2427,28 @@ A range comes from:
   takes no such sum below its larger operand; `-a` is exact. A Float
   product or difference has no range: the product of two positive
   values can round to `0.0`, and `0.0 * inf` and `inf - inf` are NaN;
+- an Int's `a / b`, which truncates toward zero, by a `b` above zero:
+  between 0 and `a`, so `n / 2` of a non-negative `n` is non-negative;
+  by a `b` below zero, between 0 and `-a`. An Int's `a % b`, which takes
+  `a`'s sign: between 0 and `a`, and smaller in size than the largest
+  `b` can be when `b` is bounded;
 - the branches of an `if` with an `else` or of a `case`, and a block's
   last expression: every value a branch that finishes can have;
 - `Int.abs`, `Decimal.abs` and `Duration.abs`: the absolute values of the
   argument's range; `Int.pow(b, e)` and `Decimal.pow(b, e)`: 1 when `e`
-  is 0, else positive, non-negative or off zero as `b` is;
-  `Int.to_decimal(n)`: `n`'s range; `Duration.nanoseconds`,
+  is 0, the power when both are one value and it is small enough to work
+  out (`Int.pow(2, 63) - 1` is 2^63 - 1), else positive, non-negative or
+  off zero as `b` is; `Int.sqrt(n)`: the roots of `n`'s ends;
+  `Int.to_decimal(n)`: `n`'s range; `Duration.as_nanos(d)`: `d`'s range;
+  `Duration.nanoseconds`,
   `microseconds`, `milliseconds`, `seconds`, `minutes` and `hours`: the
   argument's range in nanoseconds, so `Duration.minutes(p)` with `p` a
   `PositiveInt` is a `PositiveDuration`; `String.length`, `List.length`,
-  `Vector.length`, `Map.size` and `Set.size` of a non-empty subtype:
-  positive.
+  `Vector.length`, `Map.size`, `Set.size` and `Iter.count` of a
+  non-empty subtype: positive.
 
-Anything else, `/`, `%` and the bitwise operators among them, has its
-type's range. A Float's range holds only of a value that is no NaN, and a
+Anything else, a Decimal's `/` and `%` and the bitwise operators among
+them, has its type's range. A Float's range holds only of a value that is no NaN, and a
 Float of none may be NaN. A Duration's typed literal has none, since the
 compiler does not read its value. No range relates two values: after `i
 < n`, `i` is no narrower than before.

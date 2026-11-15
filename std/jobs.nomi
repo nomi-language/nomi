@@ -340,9 +340,9 @@ impl Unique
     pub fn key_for(unique: Unique, kind: String, now: Instant) -> String
         bucket = case unique.period
             Some(period) ->
-                // A PositiveDuration's nanoseconds are more than zero, so
-                // the `!` cannot trap.
-                n = NonZeroInt.try_from(Duration.as_nanos(period))!
+                // A PositiveDuration's nanoseconds are more than zero, a
+                // PositiveInt.
+                n = Duration.as_nanos(period)
                 [rfc3339(Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n)!)]
 
             None ->

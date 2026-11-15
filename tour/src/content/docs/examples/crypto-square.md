@@ -48,7 +48,7 @@ fn width(length: PositiveInt) -> PositiveInt
     root = Int.sqrt(length)
 
     // A positive length has a root of at least 1.
-    PositiveInt.try_from(if root * root == length then root else root + 1)!
+    if root * root == length then root else root + 1
 end
 
 // FILE: crypto_square_test.nomi

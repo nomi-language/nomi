@@ -83,8 +83,9 @@ func (c *checker) typeForRange(fam *numericFamily, r numRange, ty Type) Type {
 
 // binaryRange is the range of n, an operation of fam: `+`, `-` and `*` on
 // Int and Decimal, exact; `+` and `-` of Durations and a Duration by an
-// Int, exact on nanoseconds; `+` of Floats (floatSum); and a pipe into a
-// call (callRange). ok is false for anything else, which is its type's.
+// Int, exact on nanoseconds; `+` of Floats (floatSum); an Int's `/` and
+// `%` (quotient, remainder); and a pipe into a call (callRange). ok is
+// false for anything else, which is its type's.
 func (c *checker) binaryRange(n *ast.Binary, fam *numericFamily, ty Type) (numRange, bool) {
 	switch n.Op {
 	case "|>":
@@ -94,6 +95,17 @@ func (c *checker) binaryRange(n *ast.Binary, fam *numericFamily, ty Type) (numRa
 		}
 		return c.callRange(call, n.Left, fam, ty)
 	case "+", "-", "*":
+	case "/", "%":
+		// Int's `/` truncates toward zero and `%` takes the dividend's
+		// sign (spec §8 *Integer division and remainder*).
+		if fam != intFamily || familyOfBase(RefinementBase(c.fa.ExprTypes[n.Left])) != fam || familyOfBase(RefinementBase(c.fa.ExprTypes[n.Right])) != fam {
+			return numRange{}, false
+		}
+		l, r := c.exprRange(n.Left, fam), c.exprRange(n.Right, fam)
+		if n.Op == "/" {
+			return quotient(fam, l, r), true
+		}
+		return remainder(fam, l, r), true
 	default:
 		return numRange{}, false
 	}
@@ -133,14 +145,14 @@ func (c *checker) binaryRange(n *ast.Binary, fam *numericFamily, ty Type) (numRa
 //
 //   - `Int.abs`, `Decimal.abs` and `Duration.abs`: the absolute values of
 //     the argument's range;
-//   - `Int.pow(b, e)` and `Decimal.pow(b, e)`: 1 when e is 0; positive
-//     when b is, non-negative when b is, off zero when b is;
-//   - `Int.to_decimal`: the argument's range;
+//   - `Int.pow(b, e)` and `Decimal.pow(b, e)` (powRange);
+//   - `Int.sqrt`: the roots of the argument's ends (isqrtRange);
+//   - `Int.to_decimal` and `Duration.as_nanos`: the argument's range;
 //   - `Duration.nanoseconds`, `microseconds`, `milliseconds`, `seconds`,
 //     `minutes` and `hours`: the argument's range times the unit's
 //     nanoseconds;
-//   - `String.length`, `List.length`, `Vector.length`, `Map.size` and
-//     `Set.size` of a non-empty subtype: positive.
+//   - `String.length`, `List.length`, `Vector.length`, `Map.size`,
+//     `Set.size` and `Iter.count` of a non-empty subtype: positive.
 //
 // ok is false for any other call.
 func (c *checker) callRange(call *ast.Call, piped ast.Node, fam *numericFamily, ty Type) (numRange, bool) {
@@ -197,6 +209,18 @@ func (c *checker) callRange(call *ast.Call, piped ast.Node, fam *numericFamily, 
 			return numRange{}, false
 		}
 		r = mul(fam, a, pointRange(new(big.Rat).SetInt64(durationUnits[name].Int64())))
+	case name == "sqrt" && len(args) == 1 && owner.Name == "Int" && fam == intFamily:
+		a, ok := arg(0, fam)
+		if !ok {
+			return numRange{}, false
+		}
+		r = isqrtRange(a)
+	case name == "as_nanos" && len(args) == 1 && owner.Name == "Duration" && fam == intFamily:
+		a, ok := arg(0, durationFamily)
+		if !ok {
+			return numRange{}, false
+		}
+		r = a
 	case fam == intFamily && len(args) == 1 && nonEmptyCounts[owner.Name] == name:
 		if !c.holdsSomething(c.fa.ExprTypes[args[0]]) {
 			return numRange{}, false
@@ -229,6 +253,7 @@ var nonEmptyCounts = map[string]string{
 	"Vector": "length",
 	"Map":    "size",
 	"Set":    "size",
+	"Iter":   "count",
 }
 
 // holdsSomething reports whether t is a std non-empty subtype of a String,
@@ -252,11 +277,21 @@ func (c *checker) holdsSomething(t Type) bool {
 }
 
 // powRange is the range of b to the power e, e >= 0, exact: 1 when e is 0;
-// at least 1 for an Int base that is positive, and positive for a Decimal
-// one; non-negative for a non-negative base; off zero for a base off zero.
+// the power when both are one value and it has at most maxExactPowBits
+// bits; at least 1 for an Int base that is positive, and positive for a
+// Decimal one; non-negative for a non-negative base; off zero for a base
+// off zero.
 func powRange(fam *numericFamily, b, e numRange) numRange {
-	if v, ok := e.isPoint(); ok && v.Sign() == 0 {
+	ev, eok := e.isPoint()
+	if eok && ev.Sign() == 0 {
 		return pointRange(big.NewRat(1, 1))
+	}
+	// A power of two constants is its value, while it is small enough to
+	// work out: `Int.pow(2, 63) - 1` is 2^63 - 1.
+	if bv, ok := b.isPoint(); ok && eok && ev.IsInt() && ev.Num().IsInt64() && bv.IsInt() {
+		if k := ev.Num().Int64(); k > 0 && int64(bv.Num().BitLen())*k <= maxExactPowBits {
+			return pointRange(new(big.Rat).SetInt(new(big.Int).Exp(bv.Num(), big.NewInt(k), nil)))
+		}
 	}
 	switch {
 	case b.positive():
@@ -267,4 +302,84 @@ func powRange(fam *numericFamily, b, e numRange) numRange {
 		return numRange{known: true, lo: infBound(), hi: infBound(), nonZero: true}
 	}
 	return numRange{}
+}
+
+// maxExactPowBits bounds the powers of constants powRange works out.
+const maxExactPowBits = 1 << 16
+
+// quotient is the range of a / b on Ints, which truncates toward zero: by
+// a positive b, between 0 and a, and by a negative one, between 0 and -a.
+func quotient(fam *numericFamily, a, b numRange) numRange {
+	if !a.known || !b.known {
+		return numRange{typed: a.typed || b.typed}
+	}
+	var src numRange
+	switch {
+	case b.positive():
+		src = a
+	case !b.hi.inf && b.hi.v.Sign() < 0:
+		src = neg(a)
+	default:
+		return numRange{typed: a.typed || b.typed}
+	}
+	zero := closedBound(new(big.Rat))
+	out := numRange{known: true, lo: src.lo, hi: src.hi, typed: a.typed || b.typed}
+	if !src.lo.inf && src.lo.v.Sign() > 0 {
+		out.lo = zero
+	}
+	if !src.hi.inf && src.hi.v.Sign() < 0 {
+		out.hi = zero
+	}
+	return out.normalize(fam)
+}
+
+// remainder is the range of a % b on Ints, which takes a's sign and is
+// smaller in size than b: between 0 and a, and below b's size when b is
+// bounded.
+func remainder(fam *numericFamily, a, b numRange) numRange {
+	if !a.known {
+		return numRange{typed: a.typed || b.typed}
+	}
+	// size is one less than the largest size b can have, or unbounded.
+	size := infBound()
+	if b.known && !b.lo.inf && !b.hi.inf {
+		m := new(big.Rat).Abs(b.lo.v)
+		if h := new(big.Rat).Abs(b.hi.v); h.Cmp(m) > 0 {
+			m = h
+		}
+		size = closedBound(m.Sub(m, ratOne))
+	}
+	zero := closedBound(new(big.Rat))
+	out := numRange{known: true, typed: a.typed || b.typed}
+	switch {
+	case a.nonNegative():
+		out.lo, out.hi = zero, minHi(a.hi, size)
+	case !a.hi.inf && a.hi.v.Sign() <= 0:
+		lo := infBound()
+		if !size.inf {
+			lo = closedBound(new(big.Rat).Neg(size.v))
+		}
+		out.lo, out.hi = maxLo(a.lo, lo), zero
+	case !size.inf:
+		out.lo, out.hi = closedBound(new(big.Rat).Neg(size.v)), size
+	default:
+		return numRange{typed: a.typed || b.typed}
+	}
+	return out.normalize(fam)
+}
+
+// isqrtRange is the range of Int.sqrt(n), the greatest Int whose square
+// is at most n, for n in r: it grows with n.
+func isqrtRange(r numRange) numRange {
+	if !r.nonNegative() {
+		return numRange{known: true, lo: closedBound(new(big.Rat)), hi: infBound()}
+	}
+	root := func(v *big.Rat) *big.Rat {
+		return new(big.Rat).SetInt(new(big.Int).Sqrt(ratFloor(v).Num()))
+	}
+	out := numRange{known: true, lo: closedBound(root(r.lo.v)), hi: infBound()}
+	if !r.hi.inf {
+		out.hi = closedBound(root(r.hi.v))
+	}
+	return out.normalize(intFamily)
 }
