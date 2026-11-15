@@ -316,6 +316,7 @@ calendar.nomi:Years.hash	ran
 calendar.nomi:Years.inspect	ran
 calendar.nomi:Years.to_string	ran
 calendar.nomi:ZonedAttempt.inspect	ran
+calendar.nomi:`!` failure Error	ran
 calendar.nomi:calendar.Date.format arity 2	ran
 calendar.nomi:calendar.Date.format default 3	ran
 calendar.nomi:calendar.Date.parse_in arity 2	ran
@@ -353,6 +354,7 @@ calendar.nomi:calendar.Time.parse_in default 4	ran
 calendar.nomi:calendar.TimeUnit.format_relative arity 3	ran
 calendar.nomi:calendar.TimeUnit.format_relative default 4	ran
 calendar.nomi:day_nanos	ran
+calendar.nomi:offset_in_range	ran
 code_points.nomi:Codepoint.compare	ran
 code_points.nomi:Codepoint.equal	ran
 code_points.nomi:Codepoint.hash	ran

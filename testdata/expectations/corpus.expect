@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 754
-declared-cases 4198
+records 755
+declared-cases 4204
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -969,8 +969,8 @@ T test result: ok. 11 passed, 0 failed
 T
 C 05-calendar-and-time/offset_datetime_test.nomi
 E 0
-N 8
-H a0d4434a3e5db1f9c65b05980a63276ae468d12dd769c46b889a6f08b8afa2dd
+N 11
+H 6dcc70a08a792f06fc9a9a1aace65088aa2a169af0b41e7cc235a0c96e9cf805
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes parse and display fixed offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes can be built from wall readings and offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetime accessors expose fixed-offset wall time
@@ -979,7 +979,19 @@ T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datet
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetime calendar shifts preserve fixed offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes add durations with fixed-offset physical time
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes support civil sub-day arithmetic
-T test result: ok. 8 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: with_offset refuses an offset past ±18 hours of any length in its own words
+T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: from_instant traps on an offset past ±18 hours, naming it
+T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: NaiveDateTime.from_instant moves the reading by an offset of any length
+T test result: ok. 11 passed, 0 failed
+T
+C 05-calendar-and-time/past_an_instant_test.nomi
+E 0
+N 3
+H 5d8bb23a6d07550030666e0d86cf8a0b1d39c7f12df0eb0f1277212b720bff37
+T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: a certificate valid until 9999 says so
+T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: an HTTP date past 2262 is refused
+T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: a cookie expiring in 9999 keeps its expiry as text
+T test result: ok. 3 passed, 0 failed
 T
 C 05-calendar-and-time/times_test.nomi
 E 0
