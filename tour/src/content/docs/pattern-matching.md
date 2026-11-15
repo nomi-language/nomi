@@ -567,6 +567,91 @@ with `case` or `else`. `!` works on any expression that is a `Maybe` or a `Resul
 a pipe stage (`"8" |> String.to_int()!`), a field (`user.nickname!`) or a
 name.
 
+## What can fail at run time
+
+Nothing in Nomi or its standard library stops a program while it runs unless
+the program asks for it. It asks with a `!`, an
+[`unreachable`](/functions-and-lambdas/#code-that-cannot-be-reached) or a
+[`todo`](/functions-and-lambdas/#unwritten-code), or by awaiting a task that
+[failed](/concurrency/#when-a-task-fails). Beyond those, a program can run
+out of memory, make more than 100,000 nested calls, or never finish. A
+pipeline that consumes the whole of an endless iterator stops with a message
+instead of hanging ([Iter](/collections/#iter)).
+
+The checks happen where values enter, so the operations after them cannot
+fail:
+
+- A value that must meet a rule has a
+  [subtype](/structs-enums-distinct/#subtypes): a count is a
+  `NonNegativeInt`, a list with a first element a `NonEmptyList`.
+- A literal passed where a subtype is expected is checked when the program
+  compiles.
+- A check narrows a binding: after `if d == 0 then return ...`, `d` is a
+  `NonZeroInt`. The compiler also follows ranges, so each `d` in `1..=n` is
+  one too.
+- `/` and `%` take a `NonZeroInt` divisor
+  ([Numbers](/scalars-and-strings/#numbers-booleans-operators)), so a
+  division by zero does not compile.
+- A lookup that may miss returns a [`Maybe`](#maybet-and-resultt-e), and an
+  operation that fails for a reason returns a `Result`.
+
+```nomi-run
+fn average(total: Int, count: Int) -> Maybe<Int>
+    if count == 0 then return None
+    Some(total / count)
+end
+
+fn divisors(n: Int) -> List<Int>
+    1..=n
+    |> Iter.filter(fn d -> n % d == 0)
+    |> Iter.to_list()
+end
+
+fn main()
+    dbg average(17, 4)
+    dbg average(17, 0)
+    dbg divisors(12)
+end
+```
+<!-- expect
+dbg line 13: average(17, 4) = Some(4)
+dbg line 14: average(17, 0) = None
+dbg line 15: divisors(12) = [1, 2, 3, 4, 6, 12]
+-->
+
+Without the check, `average` does not compile:
+
+```nomi-run error
+fn average(total: Int, count: Int) -> Int
+    total / count
+end
+
+fn main()
+    dbg average(17, 4)
+end
+```
+<!-- expect
+main.nomi:2:13: `/` divides by a NonZeroInt; `count` is an Int
+main.nomi:2:13: help: check it first (`if count == 0 then ...`) or take a NonZeroInt
+-->
+
+The compiler proves a divisor is not zero from the checks and ranges already
+in the code, with no solver and nothing to annotate.
+
+Other languages draw these lines in other places:
+
+| | Nomi | Elm | Gleam | Rust | Go |
+| --- | --- | --- | --- | --- | --- |
+| Integer division by zero | Does not compile unless the divisor is a `NonZeroInt` | `n // 0` is `0`; `modBy 0 n` crashes | `n / 0` is `0`; `int.divide` returns a `Result` | Panics | Panics; a constant zero divisor does not compile |
+| An index past the end | No subscript; `get` returns a `Maybe` | `Array.get` returns a `Maybe` | No index lookup on a list | `v[i]` panics; `get` returns an `Option` | Panics |
+| Integer overflow | None: an `Int` has no size limit | Defined within 32 bits; past that the target decides | None on Erlang; on JavaScript an `Int` is a 64-bit float | Panics in debug builds, wraps in release builds | Wraps |
+| A task or thread that failed | `Task.await` passes it on; `Task.outcome` returns it as a value | No threads; a `Task`'s failure is a value of its error type | In gleam_otp 0.x, `task.await` crashed when the task crashed | `join` returns an `Err` | A panic no goroutine recovers ends the program |
+| Calling the host language | A Go `error` arrives as a `Result`; a Go panic stops the calling task | No direct calls: flags and ports, and a flag of the wrong shape fails on the JavaScript side | An external's type is trusted, and a wrong one can crash at run time | | |
+
+Write `!` where you know a fact the types cannot see, such as a key that came
+from the map itself. Each place a program can stop is then written in its
+source.
+
 ## Binding with `else`
 
 `?` passes an error up unchanged. Sometimes you want to handle a failure
