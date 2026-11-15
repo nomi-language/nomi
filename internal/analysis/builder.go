@@ -394,6 +394,12 @@ type DeriveCtx struct {
 	DerivePos Pos
 	FieldName string
 	FieldPos  Pos
+	// NoEquality is, for an Equatable or Hashable demand, the part of the
+	// component with no equality that the derive found (`` `(Int) ->
+	// Int`, a function value ``), or "" when the component is itself the
+	// type with none or its declaration was out of reach. The missing-impl
+	// help says what the component holds only when this names it.
+	NoEquality string
 }
 
 // Recording captures the provenance of one (Iface, Type) entry in
