@@ -29,7 +29,7 @@ pub fn decode(encoded: String) -> String
         times =
             String.to_int(count)
             |> Maybe.flat_map(NonNegativeInt.try_from)
-            |> Maybe.with_default(NonNegativeInt(1))
+            |> Maybe.with_default(1)
 
         String.repeat(letter, times)
     end)
