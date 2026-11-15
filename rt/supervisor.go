@@ -286,7 +286,10 @@ func SupervisorNewExact(
 	onGiveUp GiveUp,
 ) Supervisor {
 	if shutdownTimeout < 0 {
-		Trap("Supervisor.new: shutdown_timeout must not be negative, got " + DurationToString(shutdownTimeout))
+		// A negative budget has already passed, as a negative duration has
+		// for Context.with_timeout, timer.sleep and Arm.after: no grace
+		// period.
+		shutdownTimeout = 0
 	}
 	if fr == nil || !fr.inBoot {
 		Trap("a supervisor here would be a new one every time this runs, and each " +
