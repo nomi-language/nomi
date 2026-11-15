@@ -75,11 +75,6 @@ type Generator struct {
 	// prefix names the file's top-level declarations, so a fragment can be
 	// emitted into a file that declares its own.
 	prefix string
-	// unchecked admits an Int position of any declared type into a
-	// fixed-width Go integer, which the adapter refuses past its range as
-	// the program runs: a project's `go` bindings (internal/ffirun), which
-	// declare `Int` for a Go int64. std's rows are checked (fits).
-	unchecked bool
 }
 
 type descField struct {
@@ -193,12 +188,6 @@ func (g *Generator) Fragment() ([]byte, map[string]string) {
 // SetPrefix names the generated top-level declarations with prefix, so they
 // can share a package with other code.
 func (g *Generator) SetPrefix(prefix string) { g.prefix = prefix }
-
-// AdmitUncheckedInts lets an Int position whose declared type admits values
-// past a fixed-width Go integer's range bind to it, the adapter refusing
-// such a value as the program runs. A project's `go` bindings are generated
-// so; std's rows are not (fits).
-func (g *Generator) AdmitUncheckedInts() { g.unchecked = true }
 
 // SetOwnPackage makes the generator spell types and functions of the package
 // at importPath unqualified: the package the output is compiled into.

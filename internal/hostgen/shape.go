@@ -21,10 +21,12 @@
 // read off a subtype chain's `when` bounds and an intersection's members.
 // A Nomi-to-Go Int position takes a fixed-width Go integer only when that
 // range fits it (fits): std's `Instant.as_nanos` is an `Int64` and fills
-// an int64; a plain `Int` does not, and its Go function takes rt.Int. A
-// project's `go` bindings are generated without the check
-// (AdmitUncheckedInts), so their `Int` fills an int64 and the adapter
-// refuses a value past it as the program runs (spec §19).
+// an int64; a plain `Int` does not, and its Go function takes rt.Int or
+// *big.Int. A project's `go` bindings are held to the same rule, and
+// internal/ffirun reports the refusal, an IntRangeError, as an error at
+// the binding (spec §19 *How Nomi types project to Go*). The adapter still
+// narrows with a checked conversion, which a value the declared range
+// admits always passes.
 package hostgen
 
 import (

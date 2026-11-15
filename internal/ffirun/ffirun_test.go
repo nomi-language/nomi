@@ -301,12 +301,13 @@ entry_points = ["main"]
 
 	entryPath := filepath.Join(projectRoot, "main.nomi")
 	mustWriteHelper(t, entryPath, `import
+  std::int.Int64
   std::io
 end
 
 gopkg "taggedbinding" as tup
 
-fn divmod(a: Int, b: Int) -> (Int, Int) go tup.DivMod
+fn divmod(a: Int64, b: Int64) -> (Int, Int) go tup.DivMod
 
 fn split_once(s: String, sep: String) -> Result<(String, String), String> go tup.SplitOnce
 
@@ -634,6 +635,7 @@ entry_points = ["main"]
 
 	entryPath := filepath.Join(projectRoot, "main.nomi")
 	mustWriteHelper(t, entryPath, `import
+  std::int.Int64
   std::io
 end
 
@@ -641,7 +643,7 @@ gopkg "rowbinding" as rows
 
 struct RawRow
   name: String
-  count: Int
+  count: Int64
 end
 
 fn each_row(names: List<String>, f: (RawRow) -> Bool) -> Int go rows.EachRow
@@ -823,14 +825,17 @@ name = "bigtest"
 entry_points = ["main"]
 `)
 	entryPath := filepath.Join(projectRoot, "main.nomi")
-	mustWriteHelper(t, entryPath, `import std::io
+	mustWriteHelper(t, entryPath, `import
+  std::int.Int64
+  std::io
+end
 
 gopkg "bigbinding" as bigs
 gopkg "math/big" as big
 
 fn square(x: Int) -> Int go bigs.Square
 fn bump(x: Int) -> Int go bigs.Bump
-fn new_int(x: Int) -> Int go big.NewInt
+fn new_int(x: Int64) -> Int go big.NewInt
 fn jacobi(x: Int, y: Int) -> Int go big.Jacobi
 
 fn main()
