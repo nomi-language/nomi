@@ -4502,6 +4502,11 @@ func emitTypeExprNode(t ast.TypeExpr) Doc {
 		for _, p := range n.Params {
 			paramDocs = append(paramDocs, emitTypeItem(p))
 		}
+		if len(n.Params) == 0 && trailingHasComment(n.EndTrivia) {
+			// `( // why` then `) -> R`: the list's own comments, inside it.
+			list := commentedList("(", ")", nil, nil, n.EndTrivia, false)
+			return Concat(list, Text(" -> "), emitTypeExpr(n.Return))
+		}
 		if cs, ok := typesComments(n.Params); ok {
 			if n.Return == nil {
 				return emitCommentedListNoLastComma("(", ")", paramDocs, cs)

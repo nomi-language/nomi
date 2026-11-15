@@ -181,16 +181,17 @@ These words are reserved and cannot name anything:
 `and`, `as`, `assert`, `begin`, `break`, `case`, `continue`, `dbg`, `defer`,
 `else`, `end`, `enum`, `export`, `extern`, `fn`, `for`, `if`, `impl`,
 `import`, `in`, `interface`, `is`, `not`, `once`, `opaque`, `or`, `pub`,
-`refute`, `return`, `self`, `struct`, `tap`, `test`, `then`, `type`,
-`typealias`, `unreachable`, `when`, `where`, `with`.
+`refute`, `return`, `self`, `struct`, `subtype`, `tap`, `test`, `then`,
+`type`, `typealias`, `unreachable`, `when`, `where`, `with`.
 
 One written as a parameter, a binding, a field or a function's name is the
 error `` `type` is a keyword (declares a distinct type), so it can't name a
 binding; name it something else, such as `kind` ``, which says what the
 word is for and offers another name.
 
-`when` stands only before an arm's guard (§10 *Guards*). `extern` has no
-construct: `extern fn` is the error
+`when` stands only before an arm's guard (§10 *Guards*) and a type's rule
+(§4 *Subtypes*, §4 *Validated types*). `extern` has no construct:
+`extern fn` is the error
 ``runtime-provided declarations use `host fn`, not `extern fn` ``, and
 `extern` anywhere else is
 `` unexpected 'extern'; runtime-provided declarations use `host`, and Go package handles use `gopkg` ``.

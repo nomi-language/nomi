@@ -43,7 +43,7 @@ var keywordPurposes = map[string][2]string{
 	"type":        {"declares a distinct type", "kind"},
 	"typealias":   {"declares another name for a type", "alias"},
 	"unreachable": {"marks code that cannot run", "never"},
-	"when":        {"an arm's guard", "condition"},
+	"when":        {"an arm's guard, or a type's rule", "condition"},
 	"where":       {"bounds type parameters", "place"},
 	"with":        {"replaces an application field for a block", "options"},
 }
