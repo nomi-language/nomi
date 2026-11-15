@@ -2464,7 +2464,11 @@ A range comes from:
   argument's range in nanoseconds, so `Duration.minutes(p)` with `p` a
   `PositiveInt` is a `PositiveDuration`; `String.length`, `List.length`,
   `Vector.length`, `Map.size`, `Set.size` and `Iter.count` of a
-  non-empty subtype: positive.
+  non-empty subtype: positive; `Int.max(a, b)`, `Decimal.max` and
+  `Duration.max`: at least the higher of the arguments' lowest values
+  and at most the higher of their highest, and `min` the other way
+  round, so `Int.max(1, n)` is a `PositiveInt`;
+- an element a std `Iter` function passes to a callback (below).
 
 Anything else, a Decimal's `/` and `%` and the bitwise operators among
 them, has its type's range. A Float's range holds only of a value that is no NaN, and a
@@ -2491,6 +2495,51 @@ another subtype, is checked through `try_from` as before.
 A user-declared subtype gets no arithmetic of its own; its value is a
 value of its ancestors, so with `s` a `subtype Small NonNegativeInt when
 fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
+
+The elements of some iterables have a range, and a lambda or capture
+that a std `Iter` function calls with them takes it for the parameter
+that receives one: the element of `Iter.map`, `filter`, `reject`,
+`each`, `find`, `find_map`, `find_index`, `any_match`, `all_match`,
+`flat_map`, `take_while`, `drop_while`, `partition`, `group_by`,
+`count_by`, `min_by`, `max_by`, `sum_by`, `mean_by`, `product_by`,
+`chunk_by`, `sort_by` and `sort_with`, and the item of `reduce`, `scan`,
+`try_reduce` and `map_reduce`. The parameter keeps its type, an `Int`
+here, and converts where its range proves a subtype, as a binding with
+no type written does. The elements with a range are those of:
+
+- a range literal of Ints: `a..=b` from the lowest value `a`'s range
+  holds to the highest `b`'s, and `a..b` below that, so every element of
+  `1..=n` is 1 or more and every element of `0..8` is 0 to 7;
+- `Range.from(n)` and `Iter.from(n)`: `n`'s lowest value and up;
+  `Range.naturals()`: 0 and up; `Range.step_by(a..=b, by)`: between `a`
+  and `b`, whichever way the step goes;
+- a List, Vector or Set literal with no spread: its elements' ranges
+  together, a tuple's part by part;
+- `Iter.filter`, `reject`, `take`, `drop`, `take_while`, `drop_while`,
+  `sort`, `sort_by`, `sort_with`, `reverse`, `to_list`, `to_vector`,
+  `to_set` and `cycle` of a source with a range, which pass on elements
+  they keep unchanged; `Iter.concat` of two; the second part of
+  `Iter.with_index`'s tuples and each part of `Iter.zip`'s;
+- `Iter.map` and `Iter.scan`: the range of the callback's result, when
+  its body has no `return` or `break`.
+
+A source of any other form, a binding among them, gives its elements no
+range, and `Iter.iterate` gives none.
+
+```nomi
+fn divisors(n: PositiveInt) -> List<Int>
+    1..=n |> Iter.filter(fn d -> n % d == 0) |> Iter.to_list()
+end
+
+fn bits(byte: Int) -> List<Int>
+    Iter.map(0..8, &(byte >>> (7 - &1) &&& 1)) |> Iter.to_list()
+end
+
+fn main()
+    dbg divisors(12) // [1, 2, 3, 4, 6, 12]
+    dbg bits(5)      // [0, 0, 0, 0, 0, 1, 0, 1]
+end
+```
 
 #### Narrowing
 

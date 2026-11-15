@@ -348,10 +348,9 @@ fn read_half(data: Bytes, start: Int) -> Int
 end
 
 fn half_bytes(half: Int) -> Bytes
-    Iter.iterate(half, fn rest -> rest >>> 8)
-    |> Iter.take(8)
-    |> Iter.flat_map(fn rest -> Int.to_byte(rest &&& 255))
-    |> Iter.reverse()
+    0..8
+    |> Iter.flat_map(fn i -> Int.to_byte(half >>> ((7 - i) * 8) &&& 255))
+    |> Iter.to_list()
     |> Bytes.from_list()
 end
 

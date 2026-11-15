@@ -189,7 +189,8 @@ test result: ok. 1 passed, 0 failed
   takes a range subtype.
 - With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
   Int. After `if d == 0 then return`, `d` is a `NonZeroInt`, as `/`
-  needs.
+  needs. In `1..=n |> Iter.filter(fn d -> n % d == 0)`, `d` is 1 or more,
+  so `%` takes it too.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
   expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields

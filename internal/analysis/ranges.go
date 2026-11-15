@@ -19,8 +19,9 @@ import (
 // result, comparisons with a constant in the code they guard
 // (subtype_narrowing.go), arithmetic (+, -, * and unary - on exact values,
 // the absolute value), a few std functions whose results follow from their
-// arguments (rangeOfStdCall), and the start of a range literal or of
-// `Iter.from`. A value whose range comes from literals alone keeps its
+// arguments (callRange), and the elements a std Iter function passes a
+// callback, for the callback's parameter (element_ranges.go). A value
+// whose range comes from literals alone keeps its
 // base type, so `1 + 2` is an Int, and converts where a subtype its range
 // proves is expected (provenRefinement): `k = 60 * 60` passes where a
 // PositiveInt is expected. Nothing relates two bindings: `i < n` proves

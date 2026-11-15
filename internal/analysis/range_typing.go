@@ -145,6 +145,8 @@ func (c *checker) binaryRange(n *ast.Binary, fam *numericFamily, ty Type) (numRa
 //
 //   - `Int.abs`, `Decimal.abs` and `Duration.abs`: the absolute values of
 //     the argument's range;
+//   - `Int.max`, `Int.min` and their Decimal and Duration counterparts
+//     (extremeRange);
 //   - `Int.pow(b, e)` and `Decimal.pow(b, e)` (powRange);
 //   - `Int.sqrt`: the roots of the argument's ends (isqrtRange);
 //   - `Int.to_decimal` and `Duration.as_nanos`: the argument's range;
@@ -190,6 +192,13 @@ func (c *checker) callRange(call *ast.Call, piped ast.Node, fam *numericFamily, 
 			return numRange{}, false
 		}
 		r = abs(fam, a)
+	case (name == "max" || name == "min") && len(args) == 2 && ((owner.Name == "Int" && fam == intFamily) || (owner.Name == "Decimal" && fam == decimalFamily) || (owner.Name == "Duration" && fam == durationFamily)):
+		a, _ := arg(0, fam)
+		b, _ := arg(1, fam)
+		if !a.known && !b.known {
+			return numRange{}, false
+		}
+		r = extremeRange(name == "max", a, b)
 	case name == "pow" && len(args) == 2 && ((owner.Name == "Int" && fam == intFamily) || (owner.Name == "Decimal" && fam == decimalFamily)):
 		b, ok := arg(0, fam)
 		if !ok {
@@ -232,6 +241,37 @@ func (c *checker) callRange(call *ast.Call, piped ast.Node, fam *numericFamily, 
 	r.typed = true
 	declared, _ := typeRange(ty, fam)
 	return meet(fam, r, declared), true
+}
+
+// extremeRange is the range of the larger of a and b, or the smaller when
+// max is false: the larger is at least either one's lowest value and at
+// most the higher of their highest; the smaller the other way round. A
+// range that is not known bounds nothing.
+func extremeRange(max bool, a, b numRange) numRange {
+	lo := func(r numRange) rbound {
+		if !r.known {
+			return infBound()
+		}
+		return r.lo
+	}
+	hi := func(r numRange) rbound {
+		if !r.known {
+			return infBound()
+		}
+		return r.hi
+	}
+	if !max {
+		// min(a, b) is -max(-a, -b).
+		return neg(extremeRange(true, neg(a), neg(b)))
+	}
+	out := numRange{known: true, lo: maxLo(lo(a), lo(b)), hi: infBound()}
+	if ah, bh := hi(a), hi(b); !ah.inf && !bh.inf {
+		out.hi = ah
+		if c := bh.v.Cmp(ah.v); c > 0 || (c == 0 && !bh.open) {
+			out.hi = bh
+		}
+	}
+	return out
 }
 
 // durationUnits are the nanoseconds of each unit a Duration constructor

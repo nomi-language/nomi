@@ -1766,6 +1766,10 @@
 13-iterators-and-pipes/constrained_sort/sort_widget.nomi:make	ran
 13-iterators-and-pipes/control_flow_test.nomi:add_checked	ran
 13-iterators-and-pipes/control_flow_test.nomi:checked_score	ran
+13-iterators-and-pipes/element_ranges_test.nomi:bits	ran
+13-iterators-and-pipes/element_ranges_test.nomi:divisors	ran
+13-iterators-and-pipes/element_ranges_test.nomi:half	ran
+13-iterators-and-pipes/element_ranges_test.nomi:is_prime	ran
 13-iterators-and-pipes/infinite_test.nomi:Countdown.each_while	ran
 13-iterators-and-pipes/infinite_test.nomi:Countdown.inspect	ran
 13-iterators-and-pipes/iter_equality_test.nomi:reports	ran
@@ -3054,13 +3058,13 @@
 20-data-access/uuid_test.nomi:generated	ran
 20-data-access/uuid_test.nomi:hex48	ran
 20-data-access/uuid_test.nomi:is_shaped	ran
-20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-7fff-ffffffffffff" at 129:12 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-8000-000000000000" at 129:57 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-7fff-ffffffffffff" at 127:12 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-8000-000000000000" at 127:57 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"00112233-4455-6677-8899-aabbccddeeff" at 43:10 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8" at 135:9 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8" at 133:9 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8" at 13:18 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"7fffffff-ffff-ffff-ffff-ffffffffffff" at 126:11 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"80000000-0000-0000-0000-000000000000" at 127:12 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"7fffffff-ffff-ffff-ffff-ffffffffffff" at 124:11 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"80000000-0000-0000-0000-000000000000" at 125:12 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"ffffffff-ffff-ffff-ffff-ffffffffffff" at 16:15 failure	ran
 20-data-access/websocket_chat/chat.nomi:App.inspect	ran
 20-data-access/websocket_chat/chat.nomi:Room.inspect	ran

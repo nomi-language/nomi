@@ -50,10 +50,7 @@ end
 
 /// The eight bits of `byte`, most significant first.
 fn bits(byte: Int) -> Iter<Int>
-    Iter.iterate(byte, fn rest -> rest >>> 1)
-    |> Iter.take(8)
-    |> Iter.map(&(&1 &&& 1))
-    |> Iter.reverse()
+    Iter.map(0..8, fn i -> byte >>> (7 - i) &&& 1)
 end
 
 /// The number whose bits, most significant first, are `bits`. Every bit is

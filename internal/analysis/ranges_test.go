@@ -185,3 +185,80 @@ func itoa(n int) string {
 	}
 	return string(b)
 }
+
+// A lambda or capture a std Iter function calls with its source's
+// elements takes their range for the parameter that receives one (spec §4
+// *Value ranges*), so `%` takes it as a divisor and a PositiveInt slot
+// takes it, piped or called directly.
+func TestRanges_ElementsOfASource(t *testing.T) {
+	for _, tc := range []struct{ name, body string }{
+		{"a range from one, piped", "    1..=n |> Iter.filter(fn d -> a % d == 0) |> Iter.count()"},
+		{"a range from one, called", "    Iter.filter(1..=n, fn d -> a % d == 0) |> Iter.count()"},
+		{"a capture's hole", "    1..=n |> Iter.filter(&(a % &1 == 0)) |> Iter.count()"},
+		{"a partial capture's slot", "    1..=n |> Iter.map(&pos(&1)) |> Iter.sum()"},
+		{"an exclusive range's end", "    Iter.map(0..8, fn i -> a >>> (7 - i)) |> Iter.sum()"},
+		{"a start from a binding", "    k = 2\n    k..n |> Iter.map(fn d -> a / d) |> Iter.sum()"},
+		{"a start the range of a parameter", "    p..=n |> Iter.map(fn d -> pos(d)) |> Iter.sum()"},
+		{"Iter.from through take_while", "    if Iter.from(2) |> Iter.take_while(fn d -> d * d <= a) |> Iter.all_match(fn d -> a % d != 0) then 1 else 0"},
+		{"Range.from", "    Range.from(1) |> Iter.take(3) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
+		{"Range.naturals", "    Range.naturals() |> Iter.take(3) |> Iter.map(fn i -> nn(i)) |> Iter.sum()"},
+		{"a step down", "    Range.step_by(5..=1, -1) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
+		{"a list literal", "    [3, 5, 7] |> Iter.filter(fn f -> a % f == 0) |> Iter.count()"},
+		{"a list of tuples", "    [(3, 1), (5, 2)] |> Iter.map(fn (f, _) -> a % f) |> Iter.sum()"},
+		{"through filter, sort and reverse", "    1..=n |> Iter.filter(fn d -> d > 2) |> Iter.sort() |> Iter.reverse() |> Iter.map(fn d -> a / d) |> Iter.sum()"},
+		{"a mapped range", "    0..n |> Iter.map(fn i -> i + 1) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
+		{"a mapped capture", "    0..n |> Iter.map(&(&1 * 2 + 1)) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
+		{"with_index's element", "    Iter.with_index(1..=n) |> Iter.map(fn (i, d) -> i + a / d) |> Iter.sum()"},
+		{"zip's parts", "    Iter.zip(1..=n, 0..n) |> Iter.map(fn (d, i) -> nn(i) + a / d) |> Iter.sum()"},
+		{"concat of two", "    Iter.concat(1..=n, [7]) |> Iter.map(fn d -> a / d) |> Iter.sum()"},
+		{"reduce's item", "    Iter.reduce(1..=n, 0, fn acc, d -> acc + a / d)"},
+		{"sort_with's two", "    1..=n |> Iter.sort_with(fn x, y -> Int.compare(a / x, a / y)) |> Iter.count()"},
+		{"Int.max with a positive", "    m = Int.max(1, b)\n    m..=n |> Iter.map(fn d -> a / d) |> Iter.sum()"},
+		{"an annotated parameter keeps its type", "    1..=n |> Iter.map(fn d: PositiveInt -> pos(d)) |> Iter.sum()"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(rangeSource(tc.body))
+			expectNoStdlibErrors(t, errs)
+		})
+	}
+}
+
+// An element whose range does not rule out what the operation needs stays
+// an error, and so does one the checker has no range for: a source bound
+// to a name, a map whose callback leaves early, and Iter.iterate.
+func TestRanges_ElementsProveNothingElse(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{"a range from zero", "    0..=n |> Iter.filter(fn d -> a % d == 0) |> Iter.count()", "`%` divides by a NonZeroInt; `d` is an Int"},
+		{"a range of any start", "    b..=n |> Iter.filter(fn d -> a % d == 0) |> Iter.count()", "`%` divides by a NonZeroInt; `d` is an Int"},
+		{"a shift past the end", "    Iter.map(0..9, fn i -> a >>> (7 - i)) |> Iter.sum()", "`>>>` shifts by a NonNegativeInt"},
+		{"a list with a zero", "    [3, 0] |> Iter.map(fn f -> a % f) |> Iter.sum()", "`%` divides by a NonZeroInt; `f` is an Int"},
+		{"a source bound first", "    ds = 1..=n\n    ds |> Iter.map(fn d -> a / d) |> Iter.sum()", "`/` divides by a NonZeroInt; `d` is an Int"},
+		{"a map that may reach zero", "    1..=n |> Iter.map(fn i -> i - 1) |> Iter.map(fn d -> a / d) |> Iter.sum()", "`/` divides by a NonZeroInt; `d` is an Int"},
+		{"a map that leaves early", "    1..=n |> Iter.map(fn i -> if i > 2 then return 0 else i) |> Iter.map(fn d -> a / d) |> Iter.sum()", "`/` divides by a NonZeroInt; `d` is an Int"},
+		{"Iter.iterate", "    Iter.iterate(1, fn d -> d + 1) |> Iter.take(3) |> Iter.map(fn d -> a / d) |> Iter.sum()", "`/` divides by a NonZeroInt; `d` is an Int"},
+		{"reduce's accumulator", "    Iter.reduce(1..=n, 1, fn acc, _d -> a / acc)", "`/` divides by a NonZeroInt; `acc` is an Int"},
+		{"with_index's index", "    Iter.with_index(1..=n) |> Iter.map(fn (i, _d) -> a / i) |> Iter.sum()", "`/` divides by a NonZeroInt; `i` is a NonNegativeInt"},
+		{"a partial capture's slot past the range", "    0..=n |> Iter.map(&pos(&1)) |> Iter.sum()", "expected (Int) -> U, got (PositiveInt) -> Int"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(rangeSource(tc.body))
+			expectErrorAmong(t, errs, tc.want)
+		})
+	}
+}
+
+// An element's range leaves the parameter's type as the source's element
+// type: `d + 1` over `1..=n` is an Int, and the map's result an Iter<Int>.
+func TestRanges_ElementsKeepTheirType(t *testing.T) {
+	src := `fn f(n: Int) -> List<Int>
+    1..=n |> Iter.map(fn d -> d + 1) |> Iter.to_list()
+end
+`
+	fa, errs := checkSourceWithStdlib(src)
+	expectNoStdlibErrors(t, errs)
+	for node, ty := range fa.ExprTypes {
+		if id, ok := node.(*ast.Ident); ok && id.Name == "d" && ty != nil && ty.String() != "Int" {
+			t.Errorf("d at line %d is a %s; want Int", id.Line, ty)
+		}
+	}
+}

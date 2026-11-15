@@ -12,7 +12,7 @@ end
 
 /// Whether `number` has no divisor between 2 and its square root.
 fn is_prime(number: Int) -> Bool
-    Iter.iterate<PositiveInt>(2, fn d -> d + 1)
+    Iter.from(2)
     |> Iter.take_while(fn d -> d * d <= number)
     |> Iter.all_match(fn d -> number % d != 0)
 end
