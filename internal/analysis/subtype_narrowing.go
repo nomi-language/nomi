@@ -293,7 +293,12 @@ func negatedComparison(op string) string {
 // meets the binding's range, and the binding is the narrowest std numeric
 // subtype the range proves when that is below t and t is the base or a
 // std subtype of its family (a user's subtype keeps its type, since no std
-// subtype is below it).
+// subtype is below it). The type rests on what the range has that rests
+// on something other than literals: a binding whose range is its
+// literals' (`x = 3`, or an element of `[1, 2, 3]`, spec §4 *Value
+// ranges*) is typed by what t states met with f, so `if x > 2 then
+// return ...` leaves x an Int, as it was, though its range is 1 to 2, and
+// the range it has there still rests on literals.
 func (c *checker) narrowedSubtype(t Type, f subtypeFact) (Type, *famRange) {
 	if f.nonEmpty {
 		return c.nonEmptySubtypeOf(t), nil
@@ -301,12 +306,21 @@ func (c *checker) narrowedSubtype(t Type, f subtypeFact) (Type, *famRange) {
 	if f.fam == nil || familyOfBase(RefinementBase(t)) != f.fam {
 		return nil, nil
 	}
-	r := meet(f.fam, c.bindingRange(f.sym, f.fam), f.rng)
+	br := c.bindingRange(f.sym, f.fam)
+	r := meet(f.fam, br, f.rng)
+	tr := r
+	if br.known && !br.typed {
+		// The range keeps resting on literals, so a later fact narrows
+		// the binding's type from what this one proves, not from them.
+		stated, _ := typeRange(t, f.fam)
+		tr = meet(f.fam, stated, f.rng)
+		r.typed = false
+	}
 	fr := &famRange{f.fam, r}
 	if _, exact := f.fam.facts(t); !exact {
 		return nil, fr
 	}
-	nt := c.typeForRange(f.fam, r, t)
+	nt := c.typeForRange(f.fam, tr, t)
 	if TypesIdentical(nt, t) {
 		return nil, fr
 	}

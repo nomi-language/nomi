@@ -2478,7 +2478,9 @@ compiler does not read its value. No range relates two values: after `i
 
 A value whose range rests on literals alone keeps its base as its type,
 so `1 + 2` and `x` after `x = 3` are Ints, and `List.concat([n], [-1])`
-is a `List<Int>`. An unannotated `once` is a constant, and its type is the
+is a `List<Int>`. A check of such a binding (*Narrowing*) types it by
+what the check proves of its type alone: after `x = 3` and `if x < 0
+then return`, `x` is still an Int, and its range still rests on literals. An unannotated `once` is a constant, and its type is the
 narrowest std numeric subtype its value's range proves: `once k = 60 *
 60` is a `PositiveInt` in every file that reads it.
 
