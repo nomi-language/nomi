@@ -5844,21 +5844,21 @@ T base 5
 T port 8080 label svc
 T shadowed 1 port still 8080
 T
-C internal/irbuild/testdata/once_cycle.nomi@2dada21f551b1df6
+C internal/irbuild/testdata/once_cycle.nomi@8758eba603a029a0
 E 1
 N 0
-H 6b5fa7343b6e61aa3ccd291bb9df43e5d961d7b9c9211d47e93f935388b64314
+H 75958482f8e44b4772d82479d35bd4de805c5eda4e9e2511206789a3b7cfcc30
 T start
 T --- stderr ---
-T line 16: cyclic 'once' binding: 'seed' depends on itself
+T line 17: cyclic 'once' binding: 'seed' depends on itself
 T
-C internal/irbuild/testdata/once_cycle_files/main.nomi@ff96b53dc52a94c2
+C internal/irbuild/testdata/once_cycle_files/main.nomi@9e62fcc1845997ef
 E 1
 N 0
-H 81a16f11488ffc2cfb16747d31a8c631d84e5f30ace37f09dd8a59a61c0993da
+H ec9a1c913ebe2e2789257cc8107e1f2a995918cc7de43babbaa34db9a28ad40f
 T start
 T --- stderr ---
-T line 8: cyclic 'once' binding: 'seed' depends on itself
+T line 9: cyclic 'once' binding: 'seed' depends on itself
 T
 C internal/irbuild/testdata/once_sibling/main.nomi@7596540c02b8edc2
 E 0
@@ -9053,7 +9053,7 @@ T ok <dir>/inline_annotations_test.nomi :: annotation mismatches are rejected
 T ok <dir>/inline_annotations_test.nomi :: annotated bindings expose the annotated hover signature
 T test result: ok. 7 passed, 0 failed
 T
-C tests/01-foundations/once_bindings/once_bindings_test.nomi@4d67a4783e96715c
+C tests/01-foundations/once_bindings/once_bindings_test.nomi@1cf860f31a722007
 E 0
 N 0
 H 35398e1f58e3d2d2065c10f2038e7159668120627ce6f971296cf5d79500ed31

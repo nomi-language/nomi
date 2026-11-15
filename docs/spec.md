@@ -3641,8 +3641,23 @@ end
   `` `?` cannot be used in the initializer of `once port`: a `once` has no function to return from ``.
   A lambda, a nested `fn` or a `concurrent` block inside it is a boundary of
   its own.
-- **Cycles.** A `once` whose initializer reads itself while it is being
-  computed traps rather than overflowing:
+- **Cycles.** A `once` whose initializer reaches the `once` itself is an
+  error at its declaration, naming the chain:
+  ``cyclic 'once' binding: `seed` depends on itself: it calls `read_seed` (main.nomi:7), which reads `once seed` (main.nomi:4)``.
+  Each `once` on the cycle is reported. The check follows, across
+  modules, what an initializer does while it runs: each `once` it reads,
+  and each call whose function is known when the program is compiled, into
+  that function's body and on. Those calls are a call by name or as
+  `Type.f`, an interface function called on a value of a concrete type
+  (`Display.to_string(money)`), a pipe stage or `tap` naming a function,
+  and the lambda a `then` or `tap` stage applies. Every branch counts,
+  whether or not initialization takes it. A lambda, capture or nested `fn`
+  written anywhere else runs when something calls it, so a `once` that
+  holds a lambda reading the `once` is no cycle:
+  `once retry: () -> Int = fn -> retry() + 1`. Not followed are a call
+  through a function value, an interface value or a type parameter, an
+  operator's implementation, and a default argument. A cycle closed through
+  one of those traps when the read re-enters, at that read:
   `line 2: cyclic 'once' binding: 'a' depends on itself`.
 - **A function value has no defaults.** A `once` that holds a lambda or a
   partial capture is a value, and a call through it passes every argument
