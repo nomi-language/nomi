@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 84
-declared-cases 1047
+declared-cases 1053
 failing 0
 C actors
 E 0
@@ -248,15 +248,17 @@ T ok Currency.is_iso
 T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
-N 28
-H b6cdaa824c1fe0225de6146253674062aabd8a1e77b2563b114e15222ca29286
+N 30
+H 3fb4250166691ac03cea4c6711ce5cec7899fb68945ba7aab085926d4a00831d
 T ok Decimal.to_int
 T ok Decimal.to_float
 T ok Decimal.divide
 T ok Decimal.divide_exact
 T ok Decimal.round
+T ok Decimal.round_exact
 T ok Decimal.pow
 T ok Decimal.sqrt
+T ok Decimal.sqrt_exact
 T ok Decimal.normalize
 T ok Decimal.scale
 T ok Decimal.abs
@@ -450,8 +452,8 @@ T ok Html.concat
 T ok Html.each
 C http
 E 0
-N 75
-H 0877702dff421e0990f981bce5b78e7ac88fba7609666b34bcbc20595f5c25c1
+N 76
+H 13d4430e5f3e1c9d718a6faa77e440785550b5dcc18bd7f9dae7b1b69c716313
 T ok Method.text
 T ok Method.parse
 T ok Status.from_code
@@ -489,6 +491,7 @@ T ok Response.with_default_headers
 T ok Response.json_as
 T ok interface ToResponse
 T ok Protocols.to_string (impl Display for Protocols)
+T ok Client.with_tls
 T ok http.stream
 T ok type Route
 T ok Route.parse
@@ -912,8 +915,8 @@ T ok Maybe.values
 T ok Maybe.each_while (impl Iter for Maybe<T>)
 C money
 E 0
-N 21
-H 0e740a04ddde50c3e0073fb091b8229f6f379b41caa37eada7ef57930479c256
+N 24
+H 720e345d56912c92c77679fd8a3ef9604c7a392371473fb4409f4e4f29ef74bb
 T ok struct Money
 T ok Money.format
 T ok Money.round
@@ -924,6 +927,8 @@ T ok Money.sign
 T ok Money.is_zero
 T ok Money.min
 T ok Money.max
+T ok Money.try_add
+T ok Money.try_subtract
 T ok Money.parse
 T ok Money.parse_in
 T ok Money.split
@@ -935,6 +940,7 @@ T ok Money.empty_sum (impl Summable for Money)
 T ok Money.from_fragments (impl Literal for Money)
 T ok Money.to_string (impl Display for Money)
 T ok Error.to_string (impl Display for Error)
+T ok CurrencyMismatch.to_string (impl Display for CurrencyMismatch)
 C net
 E 0
 N 6

@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 753
-declared-cases 4189
+declared-cases 4190
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1047,14 +1047,14 @@ T
 C 06-collections/index_traps_test.nomi
 E 0
 N 8
-H 8d2173dca6681f3357d6a582b4f71da4c3cb7e12cefa86c788b4cec1dc18af93
+H 5eeabeebf44163001a8ab37d0581ca378c6ac8ee5cb398964d42a5bdccf48733
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.get traps on an index past the end
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.get traps on a negative index
-T ok <root>/tests/06-collections/index_traps_test.nomi :: vector set traps on an index outside the vector
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.set traps on an index outside the vector
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Bytes.get traps on an index outside the buffer
-T ok <root>/tests/06-collections/index_traps_test.nomi :: an index trap inside a std call is reported at the program's call
-T ok <root>/tests/06-collections/index_traps_test.nomi :: get answers None where its unwrapping traps
-T ok <root>/tests/06-collections/index_traps_test.nomi :: list remove_at traps on an index outside the list
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped set in a lambda a std call runs traps at the lambda
+T ok <root>/tests/06-collections/index_traps_test.nomi :: get, set and remove_at answer None where their unwrapping traps
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped List.remove_at traps on an index outside the list
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Map.get traps on a missing key and names the call
 T test result: ok. 8 passed, 0 failed
 T
@@ -4079,8 +4079,8 @@ T hello, Ada
 T
 C 16-concurrency/jobs/jobs_test.nomi
 E 0
-N 8
-H 536094f90ad0c95512ae66d3c26671098cee600ab5f2c36f863433aa031cc6cd
+N 9
+H 48e13224645a76c725900a6e767b86b460a5c14e77b5164818c908371caa3508
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued after it starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued before it starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a completed job is marked completed
@@ -4088,8 +4088,9 @@ T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memo
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a discard is final
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a trap is a retry that names the trap
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a job past its timeout is cancelled and retried
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / two handlers of one kind are an error, and nothing starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker with a start rate / it starts no more jobs a second than its rate
-T test result: ok. 8 passed, 0 failed
+T test result: ok. 9 passed, 0 failed
 T
 C 16-concurrency/jobs/schedules_test.nomi
 E 0
@@ -4618,7 +4619,7 @@ T
 C 19-locales/money_test.nomi
 E 0
 N 12
-H be77aaf6ceca77bb226b200fe42a614a11d22066d6f251a27795d18059f32693
+H b627e31603fea26c72d5bc9f09310299c3bcd4aca4ef17808b22e8ab7af4b411
 T ok <root>/tests/19-locales/money_test.nomi :: an amount is written in its currency as the locale writes it
 T ok <root>/tests/19-locales/money_test.nomi :: the currency shows as its symbol, narrow symbol, code or name
 T ok <root>/tests/19-locales/money_test.nomi :: a custom currency has its own code and minor digits
@@ -4627,7 +4628,7 @@ T ok <root>/tests/19-locales/money_test.nomi :: amounts add exactly in one curre
 T ok <root>/tests/19-locales/money_test.nomi :: adding two currencies traps and names both
 T ok <root>/tests/19-locales/money_test.nomi :: an amount rounds to its currency's minor digits
 T ok <root>/tests/19-locales/money_test.nomi :: an amount times a rate rounds to its currency's minor digits
-T ok <root>/tests/19-locales/money_test.nomi :: a rate that needs rounding traps under Unnecessary
+T ok <root>/tests/19-locales/money_test.nomi :: a product that needs rounding is not exact
 T ok <root>/tests/19-locales/money_test.nomi :: an amount a reader typed is read strictly by default
 T ok <root>/tests/19-locales/money_test.nomi :: lenient reading takes the currency on either side, or none
 T ok <root>/tests/19-locales/money_test.nomi :: a wrong currency reads as a person reads it

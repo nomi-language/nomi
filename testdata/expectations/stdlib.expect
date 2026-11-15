@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 86
-declared-cases 1075
+declared-cases 1081
 failing 0
 C actors
 E 0
@@ -171,18 +171,18 @@ T
 C channels
 E 0
 N 11
-H 4547b8d5e9adcbc46fce5e020807d6980d101bede7745d1008a1bfebf57e27a1
+H c91a165781407192455ce018bb51b64f0c0835520d47102e744e80eb41efa458
 T ok <root>/std/channels.nomi :: impl / buffered //! test lines 110-112
 T ok <root>/std/channels.nomi :: impl / unbuffered //! test lines 125-134
 T ok <root>/std/channels.nomi :: impl / select //! test lines 160-168
-T ok <root>/std/channels.nomi :: impl / send //! test lines 181-182
-T ok <root>/std/channels.nomi :: impl / close //! test lines 190-193
-T ok <root>/std/channels.nomi :: impl / close_on_drain //! test lines 203-207
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 218-220
-T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 231-234
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 250-252
-T ok <root>/std/channels.nomi :: impl / send //! test lines 259-262
-T ok <root>/std/channels.nomi :: impl / after //! test lines 273-280
+T ok <root>/std/channels.nomi :: impl / send //! test lines 182-183
+T ok <root>/std/channels.nomi :: impl / close //! test lines 191-195
+T ok <root>/std/channels.nomi :: impl / close_on_drain //! test lines 205-209
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 220-222
+T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 233-236
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 252-254
+T ok <root>/std/channels.nomi :: impl / send //! test lines 261-264
+T ok <root>/std/channels.nomi :: impl / after //! test lines 275-282
 T test result: ok. 11 passed, 0 failed
 T
 C code_points
@@ -225,12 +225,12 @@ T
 C compiler
 E 0
 N 5
-H ec614093f81b338ac1331447555afb250245b4096a0dffa88a1e0def670b6f94
+H d1eea76e54319807ad71f8578f9f0db07635d2fcf0d190cde74157e69f8f2ee0
 T ok <root>/std/compiler.nomi :: check //! test lines 60-72
 T ok <root>/std/compiler.nomi :: format //! test lines 82-93
 T ok <root>/std/compiler.nomi :: run //! test lines 109-121
 T ok <root>/std/compiler.nomi :: hover //! test lines 134-145
-T ok <root>/std/compiler.nomi :: check_project //! test lines 150-188
+T ok <root>/std/compiler.nomi :: check_project //! test lines 153-200
 T test result: ok. 5 passed, 0 failed
 T
 C contains
@@ -287,37 +287,39 @@ T test result: ok. 7 passed, 0 failed
 T
 C decimal
 E 0
-N 28
-H 541792e468bb1c15c0c598260b4b392035c38d478984d42a44c06aacf7aed890
-T ok <root>/std/decimal.nomi :: impl / to_int //! test lines 58-60
-T ok <root>/std/decimal.nomi :: impl / to_float //! test line 68
+N 30
+H 35b9fa6bf37d98cb7799b2890c9f448e3b7a8524bf8e4235bc2a475628e6d63c
+T ok <root>/std/decimal.nomi :: impl / to_int //! test lines 59-61
+T ok <root>/std/decimal.nomi :: impl / to_float //! test line 69
 T ok <root>/std/decimal.nomi :: impl / divide //! test lines 78-79
 T ok <root>/std/decimal.nomi :: impl / divide_exact //! test lines 88-91
 T ok <root>/std/decimal.nomi :: impl / round //! test lines 99-101
-T ok <root>/std/decimal.nomi :: impl / pow //! test lines 112-116
-T ok <root>/std/decimal.nomi :: impl / sqrt //! test lines 126-129
-T ok <root>/std/decimal.nomi :: impl / normalize //! test lines 138-139
-T ok <root>/std/decimal.nomi :: impl / scale //! test lines 146-147
-T ok <root>/std/decimal.nomi :: impl / abs //! test line 152
-T ok <root>/std/decimal.nomi :: impl / negate //! test line 159
-T ok <root>/std/decimal.nomi :: impl / sign //! test lines 166-168
-T ok <root>/std/decimal.nomi :: impl / is_zero //! test lines 179-180
-T ok <root>/std/decimal.nomi :: impl / split //! test lines 197-201
-T ok <root>/std/decimal.nomi :: impl / allocate //! test lines 228-231
-T ok <root>/std/decimal.nomi :: impl / format //! test lines 256-263
-T ok <root>/std/decimal.nomi :: impl / format_percent //! test lines 283-288
-T ok <root>/std/decimal.nomi :: impl / parse_in //! test lines 323-328
-T ok <root>/std/decimal.nomi :: impl / parse_percent_in //! test lines 342-347
-T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 437-438
-T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 450-451
-T ok <root>/std/decimal.nomi :: impl / divide //! test lines 471-475
-T ok <root>/std/decimal.nomi :: impl / remainder //! test lines 485-488
-T ok <root>/std/decimal.nomi :: impl / empty_product //! test lines 496-497
-T ok <root>/std/decimal.nomi :: impl / step_by //! test line 538
-T ok <root>/std/decimal.nomi :: NonZeroDecimal //! test lines 559-561
-T ok <root>/std/decimal.nomi :: NonNegativeDecimal //! test lines 569-571
-T ok <root>/std/decimal.nomi :: PositiveDecimal //! test lines 578-579
-T test result: ok. 28 passed, 0 failed
+T ok <root>/std/decimal.nomi :: impl / round_exact //! test lines 109-111
+T ok <root>/std/decimal.nomi :: impl / pow //! test lines 122-126
+T ok <root>/std/decimal.nomi :: impl / sqrt //! test lines 136-139
+T ok <root>/std/decimal.nomi :: impl / sqrt_exact //! test lines 146-147
+T ok <root>/std/decimal.nomi :: impl / normalize //! test lines 156-157
+T ok <root>/std/decimal.nomi :: impl / scale //! test lines 164-165
+T ok <root>/std/decimal.nomi :: impl / abs //! test line 170
+T ok <root>/std/decimal.nomi :: impl / negate //! test line 177
+T ok <root>/std/decimal.nomi :: impl / sign //! test lines 184-186
+T ok <root>/std/decimal.nomi :: impl / is_zero //! test lines 197-198
+T ok <root>/std/decimal.nomi :: impl / split //! test lines 215-219
+T ok <root>/std/decimal.nomi :: impl / allocate //! test lines 246-249
+T ok <root>/std/decimal.nomi :: impl / format //! test lines 274-281
+T ok <root>/std/decimal.nomi :: impl / format_percent //! test lines 301-306
+T ok <root>/std/decimal.nomi :: impl / parse_in //! test lines 338-343
+T ok <root>/std/decimal.nomi :: impl / parse_percent_in //! test lines 357-362
+T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 453-454
+T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 466-467
+T ok <root>/std/decimal.nomi :: impl / divide //! test lines 487-491
+T ok <root>/std/decimal.nomi :: impl / remainder //! test lines 501-504
+T ok <root>/std/decimal.nomi :: impl / empty_product //! test lines 512-513
+T ok <root>/std/decimal.nomi :: impl / step_by //! test line 554
+T ok <root>/std/decimal.nomi :: NonZeroDecimal //! test lines 564-566
+T ok <root>/std/decimal.nomi :: NonNegativeDecimal //! test lines 574-576
+T ok <root>/std/decimal.nomi :: PositiveDecimal //! test lines 583-584
+T test result: ok. 30 passed, 0 failed
 T
 C duration
 E 0
@@ -375,7 +377,7 @@ T
 C float
 E 0
 N 42
-H f8c074b3362614bbc34edcfaf1ae8ac5dbac5229fa2661e5a5d61d0ea3edbec9
+H e600a03f35bc94b74baf1e40cae40fcfd5edcb73f76bd78ac72f1012ec05627c
 T ok <root>/std/float.nomi :: impl / nan //! test line 46
 T ok <root>/std/float.nomi :: impl / positive_infinity //! test line 52
 T ok <root>/std/float.nomi :: impl / negative_infinity //! test line 58
@@ -385,39 +387,39 @@ T ok <root>/std/float.nomi :: impl / is_nan //! test lines 77-78
 T ok <root>/std/float.nomi :: impl / is_infinite //! test lines 83-84
 T ok <root>/std/float.nomi :: impl / is_finite //! test lines 91-93
 T ok <root>/std/float.nomi :: impl / to_int //! test lines 102-106
-T ok <root>/std/float.nomi :: impl / to_decimal //! test lines 115-116
-T ok <root>/std/float.nomi :: impl / round //! test lines 133-142
-T ok <root>/std/float.nomi :: impl / floor //! test lines 149-150
-T ok <root>/std/float.nomi :: impl / ceil //! test lines 155-156
-T ok <root>/std/float.nomi :: impl / trunc //! test lines 161-162
-T ok <root>/std/float.nomi :: impl / abs //! test lines 168-171
-T ok <root>/std/float.nomi :: impl / equal_within //! test lines 186-192
-T ok <root>/std/float.nomi :: impl / sign //! test lines 202-205
-T ok <root>/std/float.nomi :: impl / pow //! test lines 221-225
-T ok <root>/std/float.nomi :: impl / sqrt //! test lines 231-233
-T ok <root>/std/float.nomi :: impl / exp //! test lines 239-241
-T ok <root>/std/float.nomi :: impl / log //! test lines 247-250
-T ok <root>/std/float.nomi :: impl / log2 //! test lines 256-257
-T ok <root>/std/float.nomi :: impl / log10 //! test lines 263-264
-T ok <root>/std/float.nomi :: impl / sin //! test lines 269-271
-T ok <root>/std/float.nomi :: impl / cos //! test lines 276-277
-T ok <root>/std/float.nomi :: impl / tan //! test lines 282-283
-T ok <root>/std/float.nomi :: impl / atan2 //! test lines 292-294
-T ok <root>/std/float.nomi :: impl / format //! test lines 303-309
-T ok <root>/std/float.nomi :: impl / format_percent //! test lines 323-327
-T ok <root>/std/float.nomi :: impl / parse_in //! test lines 337-341
-T ok <root>/std/float.nomi :: impl / parse_percent_in //! test lines 355-359
-T ok <root>/std/float.nomi :: NonZeroFloat //! test lines 404-407
-T ok <root>/std/float.nomi :: NonNegativeFloat //! test lines 416-420
-T ok <root>/std/float.nomi :: PositiveFloat //! test lines 427-428
-T ok <root>/std/float.nomi :: impl / to_string //! test lines 436-437
-T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 449-450
-T ok <root>/std/float.nomi :: impl / empty_product //! test lines 468-469
-T ok <root>/std/float.nomi :: impl / remainder //! test lines 484-489
-T ok <root>/std/float.nomi :: impl / inspect //! test line 497
-T ok <root>/std/float.nomi :: impl / min //! test lines 566-569
-T ok <root>/std/float.nomi :: impl / max //! test lines 586-588
-T ok <root>/std/float.nomi :: impl / clamp //! test lines 609-614
+T ok <root>/std/float.nomi :: impl / to_decimal //! test lines 114-115
+T ok <root>/std/float.nomi :: impl / round //! test lines 131-140
+T ok <root>/std/float.nomi :: impl / floor //! test lines 147-148
+T ok <root>/std/float.nomi :: impl / ceil //! test lines 153-154
+T ok <root>/std/float.nomi :: impl / trunc //! test lines 159-160
+T ok <root>/std/float.nomi :: impl / abs //! test lines 166-169
+T ok <root>/std/float.nomi :: impl / equal_within //! test lines 184-190
+T ok <root>/std/float.nomi :: impl / sign //! test lines 200-203
+T ok <root>/std/float.nomi :: impl / pow //! test lines 219-223
+T ok <root>/std/float.nomi :: impl / sqrt //! test lines 229-231
+T ok <root>/std/float.nomi :: impl / exp //! test lines 237-239
+T ok <root>/std/float.nomi :: impl / log //! test lines 245-248
+T ok <root>/std/float.nomi :: impl / log2 //! test lines 254-255
+T ok <root>/std/float.nomi :: impl / log10 //! test lines 261-262
+T ok <root>/std/float.nomi :: impl / sin //! test lines 267-269
+T ok <root>/std/float.nomi :: impl / cos //! test lines 274-275
+T ok <root>/std/float.nomi :: impl / tan //! test lines 280-281
+T ok <root>/std/float.nomi :: impl / atan2 //! test lines 290-292
+T ok <root>/std/float.nomi :: impl / format //! test lines 301-307
+T ok <root>/std/float.nomi :: impl / format_percent //! test lines 321-325
+T ok <root>/std/float.nomi :: impl / parse_in //! test lines 335-339
+T ok <root>/std/float.nomi :: impl / parse_percent_in //! test lines 353-357
+T ok <root>/std/float.nomi :: NonZeroFloat //! test lines 402-405
+T ok <root>/std/float.nomi :: NonNegativeFloat //! test lines 414-418
+T ok <root>/std/float.nomi :: PositiveFloat //! test lines 425-426
+T ok <root>/std/float.nomi :: impl / to_string //! test lines 434-435
+T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 447-448
+T ok <root>/std/float.nomi :: impl / empty_product //! test lines 466-467
+T ok <root>/std/float.nomi :: impl / remainder //! test lines 482-487
+T ok <root>/std/float.nomi :: impl / inspect //! test line 495
+T ok <root>/std/float.nomi :: impl / min //! test lines 564-567
+T ok <root>/std/float.nomi :: impl / max //! test lines 584-586
+T ok <root>/std/float.nomi :: impl / clamp //! test lines 607-612
 T test result: ok. 42 passed, 0 failed
 T
 C fs
@@ -468,7 +470,7 @@ T
 C hash
 E 0
 N 15
-H 2283b1508e6ea5549687d59349bff17801aac94e732f0e72459dff4fdd9994f7
+H 9a57db9431446956b2729b06472adb13f30c79e4b7d4cb2e7a37f4967081d10a
 T ok <root>/std/hash.nomi :: sha256 //! test lines 44-46
 T ok <root>/std/hash.nomi :: sha256_hex //! test lines 51-57
 T ok <root>/std/hash.nomi :: sha512 //! test lines 64-66
@@ -483,7 +485,7 @@ T ok <root>/std/hash.nomi :: hmac_sha256 //! test lines 153-166
 T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 171-174
 T ok <root>/std/hash.nomi :: hmac_sha512 //! test lines 176-191
 T ok <root>/std/hash.nomi :: equal_in_constant_time //! test lines 199-205
-T ok <root>/std/hash.nomi :: pbkdf2_sha256 //! test lines 214-228
+T ok <root>/std/hash.nomi :: pbkdf2_sha256 //! test lines 215-229
 T test result: ok. 15 passed, 0 failed
 T
 C hex
@@ -512,8 +514,8 @@ T test result: ok. 10 passed, 0 failed
 T
 C http
 E 0
-N 76
-H da2175bfaab0bed72fed7b46320975ef955503dc2571da75602a7625f0a2fda1
+N 77
+H 1d7f4df89218225cae01ddee32e9a9e0959ee6c7f2c0cf2e05246f547bff26ff
 T ok <root>/std/http.nomi :: impl / text //! test lines 99-102
 T ok <root>/std/http.nomi :: impl / parse //! test lines 120-123
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 219-222
@@ -552,57 +554,58 @@ T ok <root>/std/http.nomi :: impl / json_as //! test lines 1499-1504
 T ok <root>/std/http.nomi :: ToResponse //! test lines 1543-1562
 T ok <root>/std/http.nomi :: impl //! test lines 1611-1621
 T ok <root>/std/http.nomi :: impl / to_string //! test lines 1848-1850
-T ok <root>/std/http.nomi :: stream //! test lines 2148-2162
-T ok <root>/std/http.nomi :: Route //! test lines 2770-2774
-T ok <root>/std/http.nomi :: impl / parse //! test lines 2787-2810
-T ok <root>/std/http.nomi :: impl / with_method //! test lines 2825-2839
-T ok <root>/std/http.nomi :: impl / path //! test lines 2863-2864
-T ok <root>/std/http.nomi :: impl / path_with //! test lines 2874-2876
-T ok <root>/std/http.nomi :: impl / to_with //! test lines 2918-2929
-T ok <root>/std/http.nomi :: Router //! test lines 3336-3356
-T ok <root>/std/http.nomi :: impl / new //! test lines 3369-3375
-T ok <root>/std/http.nomi :: strip_prefix //! test lines 3484-3492
-T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 3515-3524
-T ok <root>/std/http.nomi :: timeout //! test lines 3543-3562
-T ok <root>/std/http.nomi :: Origin //! test lines 3592-3596
-T ok <root>/std/http.nomi :: impl / parse //! test lines 3606-3610
-T ok <root>/std/http.nomi :: impl / check //! test lines 3675-3692
-T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3710-3722
-T ok <root>/std/http.nomi :: limit_body //! test lines 3761-3765
-T ok <root>/std/http.nomi :: wrap_routes //! test lines 3774-3797
-T ok <root>/std/http.nomi :: cors //! test lines 3857-3893
-T ok <root>/std/http.nomi :: log_requests //! test lines 3980-3999
-T ok <root>/std/http.nomi :: security_headers //! test lines 4070-4100
-T ok <root>/std/http.nomi :: request_id //! test lines 4131-4151
-T ok <root>/std/http.nomi :: compress //! test lines 4228-4252
-T ok <root>/std/http.nomi :: basic_auth //! test lines 4419-4447
-T ok <root>/std/http.nomi :: method_override //! test lines 4482-4504
-T ok <root>/std/http.nomi :: serve_file //! test lines 4555-4578
-T ok <root>/std/http.nomi :: file_server //! test lines 4673-4688
-T ok <root>/std/http.nomi :: serve_embedded //! test lines 4736-4783
-T ok <root>/std/http.nomi :: file_server_embedded //! test lines 4857-4890
-T ok <root>/std/http.nomi :: is_page_route //! test lines 4918-4932
-T ok <root>/std/http.nomi :: detect_content_type //! test line 5085
-T ok <root>/std/http.nomi :: format_time //! test lines 5093-5095
-T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5158-5161
-T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5171-5176
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 5302-5311
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 5341-5343
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 5796-5800
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 5842-5853
-T test result: ok. 76 passed, 0 failed
+T ok <root>/std/http.nomi :: impl / with_tls //! test lines 2059-2062
+T ok <root>/std/http.nomi :: stream //! test lines 2154-2168
+T ok <root>/std/http.nomi :: Route //! test lines 2790-2794
+T ok <root>/std/http.nomi :: impl / parse //! test lines 2807-2830
+T ok <root>/std/http.nomi :: impl / with_method //! test lines 2845-2859
+T ok <root>/std/http.nomi :: impl / path //! test lines 2883-2884
+T ok <root>/std/http.nomi :: impl / path_with //! test lines 2894-2896
+T ok <root>/std/http.nomi :: impl / to_with //! test lines 2938-2949
+T ok <root>/std/http.nomi :: Router //! test lines 3356-3376
+T ok <root>/std/http.nomi :: impl / new //! test lines 3389-3395
+T ok <root>/std/http.nomi :: strip_prefix //! test lines 3504-3512
+T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 3535-3544
+T ok <root>/std/http.nomi :: timeout //! test lines 3563-3582
+T ok <root>/std/http.nomi :: Origin //! test lines 3612-3616
+T ok <root>/std/http.nomi :: impl / parse //! test lines 3626-3630
+T ok <root>/std/http.nomi :: impl / check //! test lines 3695-3712
+T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3730-3742
+T ok <root>/std/http.nomi :: limit_body //! test lines 3781-3785
+T ok <root>/std/http.nomi :: wrap_routes //! test lines 3794-3817
+T ok <root>/std/http.nomi :: cors //! test lines 3877-3913
+T ok <root>/std/http.nomi :: log_requests //! test lines 4000-4019
+T ok <root>/std/http.nomi :: security_headers //! test lines 4090-4120
+T ok <root>/std/http.nomi :: request_id //! test lines 4151-4171
+T ok <root>/std/http.nomi :: compress //! test lines 4248-4272
+T ok <root>/std/http.nomi :: basic_auth //! test lines 4439-4467
+T ok <root>/std/http.nomi :: method_override //! test lines 4502-4524
+T ok <root>/std/http.nomi :: serve_file //! test lines 4575-4598
+T ok <root>/std/http.nomi :: file_server //! test lines 4693-4708
+T ok <root>/std/http.nomi :: serve_embedded //! test lines 4756-4803
+T ok <root>/std/http.nomi :: file_server_embedded //! test lines 4877-4910
+T ok <root>/std/http.nomi :: is_page_route //! test lines 4938-4952
+T ok <root>/std/http.nomi :: detect_content_type //! test line 5105
+T ok <root>/std/http.nomi :: format_time //! test lines 5113-5115
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5178-5181
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5191-5196
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 5322-5331
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 5361-5363
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 5816-5820
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 5862-5873
+T test result: ok. 77 passed, 0 failed
 T
 C http/testing
 E 0
 N 7
-H ede60dfa918270655316638ca998a94c2e64d5e5b0bb79b8685ffe56df1a8c69
+H 1bb9a4e8d84e01810a6b64c8b7e7c223b44ee63aabbd4bc3a7c332ef89095bec
 T ok <root>/std/http/testing.nomi :: run //! test lines 60-72
 T ok <root>/std/http/testing.nomi :: request //! test lines 86-112
 T ok <root>/std/http/testing.nomi :: form_request //! test lines 122-126
 T ok <root>/std/http/testing.nomi :: chunks //! test lines 140-152
 T ok <root>/std/http/testing.nomi :: decompressed //! test lines 185-193
 T ok <root>/std/http/testing.nomi :: with_server //! test lines 240-248
-T ok <root>/std/http/testing.nomi :: open_websocket //! test lines 315-341
+T ok <root>/std/http/testing.nomi :: open_websocket //! test lines 313-339
 T test result: ok. 7 passed, 0 failed
 T
 C instant
@@ -775,33 +778,33 @@ T
 C jobs
 E 0
 N 15
-H a9be9b57e5d780611793bcd9af0b89d721863ed30d371bba8d9f99d54317ed09
+H 695f0ff9e8fdbe8daab43aa68ad3e52baf4961429b33d51adff95fb3cf857b95
 T ok <root>/std/jobs.nomi :: impl / new //! test lines 189-194
 T ok <root>/std/jobs.nomi :: impl / renamed_from //! test lines 209-212
 T ok <root>/std/jobs.nomi :: Failure //! test line 227
 T ok <root>/std/jobs.nomi :: enqueue //! test lines 272-280
 T ok <root>/std/jobs.nomi :: impl / key_for //! test lines 331-334
 T ok <root>/std/jobs.nomi :: impl / every //! test lines 400-404
-T ok <root>/std/jobs.nomi :: impl / cron //! test lines 419-427
-T ok <root>/std/jobs.nomi :: Cron //! test lines 486-487
-T ok <root>/std/jobs.nomi :: impl / parse //! test lines 533-546
-T ok <root>/std/jobs.nomi :: impl / next_after //! test lines 614-618
-T ok <root>/std/jobs.nomi :: run_one //! test lines 1294-1296
-T ok <root>/std/jobs.nomi :: backoff //! test lines 1328-1329
-T ok <root>/std/jobs.nomi :: settle_for //! test lines 1339-1358
-T ok <root>/std/jobs.nomi :: handlers_by_kind //! test lines 1384-1387
-T ok <root>/std/jobs.nomi :: enqueue_due //! test lines 1414-1424
+T ok <root>/std/jobs.nomi :: impl / cron //! test lines 421-430
+T ok <root>/std/jobs.nomi :: Cron //! test lines 489-490
+T ok <root>/std/jobs.nomi :: impl / parse //! test lines 536-549
+T ok <root>/std/jobs.nomi :: impl / next_after //! test lines 617-621
+T ok <root>/std/jobs.nomi :: run_one //! test lines 1305-1307
+T ok <root>/std/jobs.nomi :: backoff //! test lines 1339-1340
+T ok <root>/std/jobs.nomi :: settle_for //! test lines 1350-1369
+T ok <root>/std/jobs.nomi :: handlers_by_kind //! test lines 1395-1398
+T ok <root>/std/jobs.nomi :: enqueue_due //! test lines 1425-1435
 T test result: ok. 15 passed, 0 failed
 T
 C jobs/testing
 E 0
 N 5
-H cdd4dded9932b5f4ea03bb3e59d6d4c54df356ef722b5e357ed3d12b68e9e490
+H 50cfa3a6dc9bd8aa4a517cb97921edbf641ee2e3651376b0f48a0f920a5717f9
 T ok <root>/std/jobs/testing.nomi :: Inline //! test lines 94-97
-T ok <root>/std/jobs/testing.nomi :: run_queued //! test lines 408-430
-T ok <root>/std/jobs/testing.nomi :: decodes //! test lines 471-473
-T ok <root>/std/jobs/testing.nomi :: conformance //! test lines 519-521
-T ok <root>/std/jobs/testing.nomi :: rules //! test line 545
+T ok <root>/std/jobs/testing.nomi :: run_queued //! test lines 409-431
+T ok <root>/std/jobs/testing.nomi :: decodes //! test lines 472-474
+T ok <root>/std/jobs/testing.nomi :: conformance //! test lines 520-522
+T ok <root>/std/jobs/testing.nomi :: rules //! test line 546
 T test result: ok. 5 passed, 0 failed
 T
 C json
@@ -842,39 +845,39 @@ T
 C lists
 E 0
 N 32
-H f980995a687817fce078fd689e478625dcd1850c7f5e0bbc8fb39b48afb44348
+H 714e922c3a30d5c8ecaf5f36ca2b94528b1179a361d17f56c8a2bfba93794a05
 T ok <root>/std/lists.nomi :: List //! test lines 78-98
 T ok <root>/std/lists.nomi :: impl / next_item //! test lines 112-113
 T ok <root>/std/lists.nomi :: impl / length //! test lines 121-122
 T ok <root>/std/lists.nomi :: impl / concat //! test line 129
 T ok <root>/std/lists.nomi :: impl / first //! test lines 136-137
 T ok <root>/std/lists.nomi :: impl / tail //! test lines 147-148
-T ok <root>/std/lists.nomi :: impl / remove_at //! test lines 161-162
-T ok <root>/std/lists.nomi :: impl / remove //! test lines 168-169
-T ok <root>/std/lists.nomi :: impl / starts_with //! test lines 181-184
-T ok <root>/std/lists.nomi :: impl / ends_with //! test lines 202-205
-T ok <root>/std/lists.nomi :: impl / split_while //! test lines 222-224
-T ok <root>/std/lists.nomi :: impl / contains //! test lines 269-271
-T ok <root>/std/lists.nomi :: impl / empty_sum //! test lines 284-287
-T ok <root>/std/lists.nomi :: NonEmptyList //! test lines 369-376
-T ok <root>/std/lists.nomi :: impl / of //! test lines 383-384
-T ok <root>/std/lists.nomi :: impl / first //! test line 391
-T ok <root>/std/lists.nomi :: impl / last //! test line 398
-T ok <root>/std/lists.nomi :: impl / tail //! test lines 405-406
-T ok <root>/std/lists.nomi :: impl / length //! test line 413
-T ok <root>/std/lists.nomi :: impl / max //! test line 420
-T ok <root>/std/lists.nomi :: impl / min //! test line 427
-T ok <root>/std/lists.nomi :: impl / max_by //! test line 434
-T ok <root>/std/lists.nomi :: impl / min_by //! test line 441
-T ok <root>/std/lists.nomi :: impl / mean //! test lines 449-450
-T ok <root>/std/lists.nomi :: impl / reduce //! test lines 458-459
-T ok <root>/std/lists.nomi :: impl / map //! test line 466
-T ok <root>/std/lists.nomi :: impl / with_index //! test line 476
-T ok <root>/std/lists.nomi :: impl / reverse //! test line 486
-T ok <root>/std/lists.nomi :: impl / sort //! test line 493
-T ok <root>/std/lists.nomi :: impl / prepend //! test lines 500-501
-T ok <root>/std/lists.nomi :: impl / push //! test lines 508-509
-T ok <root>/std/lists.nomi :: impl / concat //! test lines 516-517
+T ok <root>/std/lists.nomi :: impl / remove_at //! test lines 162-164
+T ok <root>/std/lists.nomi :: impl / remove //! test lines 170-171
+T ok <root>/std/lists.nomi :: impl / starts_with //! test lines 183-186
+T ok <root>/std/lists.nomi :: impl / ends_with //! test lines 204-207
+T ok <root>/std/lists.nomi :: impl / split_while //! test lines 224-226
+T ok <root>/std/lists.nomi :: impl / contains //! test lines 271-273
+T ok <root>/std/lists.nomi :: impl / empty_sum //! test lines 286-289
+T ok <root>/std/lists.nomi :: NonEmptyList //! test lines 371-378
+T ok <root>/std/lists.nomi :: impl / of //! test lines 385-386
+T ok <root>/std/lists.nomi :: impl / first //! test line 393
+T ok <root>/std/lists.nomi :: impl / last //! test line 400
+T ok <root>/std/lists.nomi :: impl / tail //! test lines 407-408
+T ok <root>/std/lists.nomi :: impl / length //! test line 415
+T ok <root>/std/lists.nomi :: impl / max //! test line 422
+T ok <root>/std/lists.nomi :: impl / min //! test line 429
+T ok <root>/std/lists.nomi :: impl / max_by //! test line 436
+T ok <root>/std/lists.nomi :: impl / min_by //! test line 443
+T ok <root>/std/lists.nomi :: impl / mean //! test lines 451-452
+T ok <root>/std/lists.nomi :: impl / reduce //! test lines 460-461
+T ok <root>/std/lists.nomi :: impl / map //! test line 468
+T ok <root>/std/lists.nomi :: impl / with_index //! test line 478
+T ok <root>/std/lists.nomi :: impl / reverse //! test line 488
+T ok <root>/std/lists.nomi :: impl / sort //! test line 495
+T ok <root>/std/lists.nomi :: impl / prepend //! test lines 502-503
+T ok <root>/std/lists.nomi :: impl / push //! test lines 510-511
+T ok <root>/std/lists.nomi :: impl / concat //! test lines 518-519
 T test result: ok. 32 passed, 0 failed
 T
 C literals
@@ -1030,30 +1033,33 @@ T test result: ok. 14 passed, 0 failed
 T
 C money
 E 0
-N 21
-H 71bdaa324f84c7949f6c9b8f16b8db7779c2ac7ab3326d706e372a4d8ab5ba86
-T ok <root>/std/money.nomi :: Money //! test lines 58-61
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 91-93
-T ok <root>/std/money.nomi :: impl / format //! test lines 158-173
-T ok <root>/std/money.nomi :: impl / round //! test lines 199-202
-T ok <root>/std/money.nomi :: impl / multiply_by //! test lines 221-230
-T ok <root>/std/money.nomi :: impl / abs //! test lines 241-242
-T ok <root>/std/money.nomi :: impl / negate //! test line 250
-T ok <root>/std/money.nomi :: impl / sign //! test lines 258-260
-T ok <root>/std/money.nomi :: impl / is_zero //! test lines 267-268
-T ok <root>/std/money.nomi :: impl / min //! test line 278
-T ok <root>/std/money.nomi :: impl / max //! test line 287
-T ok <root>/std/money.nomi :: impl / parse //! test lines 302-309
-T ok <root>/std/money.nomi :: impl / parse_in //! test lines 343-352
-T ok <root>/std/money.nomi :: impl / split //! test lines 369-372
-T ok <root>/std/money.nomi :: impl / allocate //! test lines 394-404
-T ok <root>/std/money.nomi :: impl / add //! test line 440
-T ok <root>/std/money.nomi :: impl / subtract //! test line 457
-T ok <root>/std/money.nomi :: impl / multiply //! test line 471
-T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 483-488
-T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 518-521
-T ok <root>/std/money.nomi :: impl / to_string //! test lines 548-549
-T test result: ok. 21 passed, 0 failed
+N 24
+H 5e3d89e3c34c956edf1281b94bf2d7a842ec20c7cf496ee274272efab5b4bd09
+T ok <root>/std/money.nomi :: Money //! test lines 59-62
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 103-104
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 113-115
+T ok <root>/std/money.nomi :: impl / format //! test lines 180-195
+T ok <root>/std/money.nomi :: impl / round //! test lines 221-224
+T ok <root>/std/money.nomi :: impl / multiply_by //! test lines 243-252
+T ok <root>/std/money.nomi :: impl / abs //! test lines 263-264
+T ok <root>/std/money.nomi :: impl / negate //! test line 272
+T ok <root>/std/money.nomi :: impl / sign //! test lines 280-282
+T ok <root>/std/money.nomi :: impl / is_zero //! test lines 289-290
+T ok <root>/std/money.nomi :: impl / min //! test lines 300-303
+T ok <root>/std/money.nomi :: impl / max //! test line 313
+T ok <root>/std/money.nomi :: impl / try_add //! test lines 325-328
+T ok <root>/std/money.nomi :: impl / try_subtract //! test lines 339-340
+T ok <root>/std/money.nomi :: impl / parse //! test lines 365-372
+T ok <root>/std/money.nomi :: impl / parse_in //! test lines 406-415
+T ok <root>/std/money.nomi :: impl / split //! test lines 432-435
+T ok <root>/std/money.nomi :: impl / allocate //! test lines 457-467
+T ok <root>/std/money.nomi :: impl / add //! test line 505
+T ok <root>/std/money.nomi :: impl / subtract //! test line 523
+T ok <root>/std/money.nomi :: impl / multiply //! test line 537
+T ok <root>/std/money.nomi :: impl / empty_sum //! test lines 549-554
+T ok <root>/std/money.nomi :: impl / from_fragments //! test lines 584-587
+T ok <root>/std/money.nomi :: impl / to_string //! test lines 614-615
+T test result: ok. 24 passed, 0 failed
 T
 C net
 E 0
@@ -1545,29 +1551,29 @@ T
 C vectors
 E 0
 N 22
-H 2c7d469827d45e12d2afcf419c28bba6752ad0b1c7bbd707a8cc27474607686f
+H 4241576859dffb670bde45fd7d5f08176bb65f6ac1182c852a3494c318b9cd8a
 T ok <root>/std/vectors.nomi :: impl / length //! test line 29
 T ok <root>/std/vectors.nomi :: impl / get //! test lines 37-40
 T ok <root>/std/vectors.nomi :: impl / push //! test line 45
-T ok <root>/std/vectors.nomi :: impl / set //! test line 53
-T ok <root>/std/vectors.nomi :: impl / concat //! test line 58
-T ok <root>/std/vectors.nomi :: impl / next_item //! test lines 64-65
-T ok <root>/std/vectors.nomi :: impl / contains //! test lines 84-87
-T ok <root>/std/vectors.nomi :: impl / add //! test lines 94-95
-T ok <root>/std/vectors.nomi :: impl / empty_sum //! test lines 105-108
-T ok <root>/std/vectors.nomi :: NonEmptyVector //! test lines 181-187
-T ok <root>/std/vectors.nomi :: impl / of //! test line 194
-T ok <root>/std/vectors.nomi :: impl / first //! test line 201
-T ok <root>/std/vectors.nomi :: impl / last //! test line 208
-T ok <root>/std/vectors.nomi :: impl / length //! test line 215
-T ok <root>/std/vectors.nomi :: impl / max //! test line 222
-T ok <root>/std/vectors.nomi :: impl / min //! test line 229
-T ok <root>/std/vectors.nomi :: impl / mean //! test line 237
-T ok <root>/std/vectors.nomi :: impl / reduce //! test line 245
-T ok <root>/std/vectors.nomi :: impl / map //! test line 252
-T ok <root>/std/vectors.nomi :: impl / with_index //! test line 262
-T ok <root>/std/vectors.nomi :: impl / push //! test lines 272-274
-T ok <root>/std/vectors.nomi :: impl / concat //! test line 281
+T ok <root>/std/vectors.nomi :: impl / set //! test lines 53-55
+T ok <root>/std/vectors.nomi :: impl / concat //! test line 60
+T ok <root>/std/vectors.nomi :: impl / next_item //! test lines 66-67
+T ok <root>/std/vectors.nomi :: impl / contains //! test lines 86-89
+T ok <root>/std/vectors.nomi :: impl / add //! test lines 96-97
+T ok <root>/std/vectors.nomi :: impl / empty_sum //! test lines 107-110
+T ok <root>/std/vectors.nomi :: NonEmptyVector //! test lines 183-189
+T ok <root>/std/vectors.nomi :: impl / of //! test line 196
+T ok <root>/std/vectors.nomi :: impl / first //! test line 203
+T ok <root>/std/vectors.nomi :: impl / last //! test line 210
+T ok <root>/std/vectors.nomi :: impl / length //! test line 217
+T ok <root>/std/vectors.nomi :: impl / max //! test line 224
+T ok <root>/std/vectors.nomi :: impl / min //! test line 231
+T ok <root>/std/vectors.nomi :: impl / mean //! test line 239
+T ok <root>/std/vectors.nomi :: impl / reduce //! test line 247
+T ok <root>/std/vectors.nomi :: impl / map //! test line 254
+T ok <root>/std/vectors.nomi :: impl / with_index //! test line 264
+T ok <root>/std/vectors.nomi :: impl / push //! test lines 274-276
+T ok <root>/std/vectors.nomi :: impl / concat //! test line 283
 T test result: ok. 22 passed, 0 failed
 T
 C websocket
