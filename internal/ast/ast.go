@@ -2164,6 +2164,16 @@ func (n *ImplBlock) Withhold() {
 // decided since.
 func (n *ImplBlock) Withheld() bool { return n.pending != nil }
 
+// WithheldParts answers the interface and items a withheld block set
+// aside, whatever Release decided since; ok is false for a block never
+// withheld.
+func (n *ImplBlock) WithheldParts() (iface TypeExpr, items []Node, ok bool) {
+	if n.pending == nil {
+		return nil, nil, false
+	}
+	return n.pending.iface, n.pending.items, true
+}
+
 // Released reports whether a withheld block holds what was set aside.
 func (n *ImplBlock) Released() bool { return n.pending != nil && n.Items != nil }
 

@@ -88,6 +88,7 @@ func (fb FileBodies) clone() FileBodies {
 	out.TypedLiterals = maps.Clone(fb.TypedLiterals)
 	out.RefinedLiterals = maps.Clone(fb.RefinedLiterals)
 	out.RefinementParents = maps.Clone(fb.RefinementParents)
+	out.RefinementRuleChecks = maps.Clone(fb.RefinementRuleChecks)
 	out.PatternTypes = maps.Clone(fb.PatternTypes)
 	out.OperatorImpls = maps.Clone(fb.OperatorImpls)
 	out.TargetStructs = maps.Clone(fb.TargetStructs)
