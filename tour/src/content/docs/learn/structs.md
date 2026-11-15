@@ -26,14 +26,14 @@ dbg line 9: book.pages = 240
 `book.title` reads the `title` field. A struct's name starts with a
 capital letter.
 
-Text can hold values too: write `${...}` inside the quotes and the value
-goes there. `"${book.title} has ${book.pages} pages"` makes
-`"Matilda has 240 pages"`.
-
 ## Your turn
 
 `describe` gets a `Pet` and should give back a sentence such as
 `"Rex is a dog, 3 years old"`. Right now it uses only the name.
+
+Look at how it puts the name in the text: `${pet.name}` inside the quotes
+is replaced by the pet's name. Any value can go in a piece of text this
+way, so `"${pet.name} is ${pet.age}"` makes `"Rex is 3"`.
 
 ```nomi-run lesson
 struct Pet
