@@ -1039,15 +1039,15 @@ T
 C stdlib_trap_tests.nomi
 E 1
 N 5
-H 92db5d4aa53e3ed3794180493c5f785215d618308be0981097ca82eed0a0a52d
+H 85def9efe68c989565562144a74eb0aceca241840ee4940a27987ee11637cb34
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap in a test body
-T   line 11: division by zero
+T   line 13: division by zero
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap through a program function
-T   line 7: division by zero
+T   line 9: division by zero
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a lambda the stdlib runs
-T   line 19: division by zero
+T   line 21: division by zero
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a host function's trap
-T   line 24: strings.String.repeat: negative count -2
+T   line 26: hash.pbkdf2_sha256: length must be at most 1024 bytes, got 2000
 T ok <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 4 failed
 T

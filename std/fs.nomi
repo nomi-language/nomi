@@ -39,7 +39,7 @@ import
     equatable.Equatable
     fs::host
     instant.Instant
-    int.Int
+    int.{Int, PositiveInt}
     io.{Error, File, Reader, Writer}
     iter.Iter
     lists.List
@@ -248,7 +248,7 @@ end
 //!
 //! assert ran.value == Ok([String.to_bytes("ab"), String.to_bytes("cd"), String.to_bytes("e")])
 //
-pub fn chunks(path: String, size: Int = 65536) -> Iter<Result<Bytes, Error>>
+pub fn chunks(path: String, size: PositiveInt = 65536) -> Iter<Result<Bytes, Error>>
     Chunks{path:, size:}
 end
 
@@ -271,7 +271,7 @@ end
 
 struct Chunks
     path: String
-    size: Int
+    size: PositiveInt
 end
 
 impl Iter<Result<Bytes, Error>> for Chunks

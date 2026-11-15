@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 84
-declared-cases 1037
+declared-cases 1040
 failing 0
 C actors
 E 0
@@ -280,14 +280,15 @@ T ok type NonNegativeDecimal
 T ok type PositiveDecimal
 C duration
 E 0
-N 26
-H 35e8f1bcb3735cb3cac539d2901a262047a82ab854931bd21d1f49dfad76e8d9
+N 29
+H a689972f127a3af08eaa8371ec56fa461f6aa371e0ea3bbd920c11adc886ee47
 T ok Duration.nanoseconds
 T ok Duration.microseconds
 T ok Duration.milliseconds
 T ok Duration.seconds
 T ok Duration.minutes
 T ok Duration.hours
+T ok Duration.abs
 T ok Duration.as_nanos
 T ok Duration.as_micros
 T ok Duration.as_millis
@@ -307,6 +308,8 @@ T ok Duration.divide (impl Divide<Int, Duration> for Duration)
 T ok Duration.remainder (impl Remainder<Duration, Duration> for Duration)
 T ok Duration.to_string (impl Display for Duration)
 T ok Duration.inspect (impl Debug for Duration)
+T ok type NonZeroDuration
+T ok type NonNegativeDuration
 T ok type PositiveDuration
 C embed
 E 0

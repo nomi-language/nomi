@@ -30,8 +30,8 @@ import
     bytes.Bytes
     display.Display
     equatable.Equatable
-    float.Float
-    int.Int
+    float.{Float, NonNegativeFloat}
+    int.{Int, NonNegativeInt}
     iter.Iter
     lists.List
     results.Result.{self, Err, Ok}
@@ -103,14 +103,14 @@ host fn os_state() -> Result<Int, String>
 /// `count` bytes from the operating system's cryptographically secure
 /// random source, for keys, tokens, salts and nonces. Unlike a `Generator`
 /// it takes no seed and never repeats, so a test cannot predict its bytes.
-/// A negative `count` is a runtime error.
+/// `count` is a `NonNegativeInt`.
 //! import std::random
 //!
 //! key = random.secure_bytes(32)
 //! assert Bytes.length(key) == 32
 //! assert Bytes.length(random.secure_bytes(0)) == 0
 //
-pub host fn secure_bytes(count: Int) -> Bytes
+pub host fn secure_bytes(count: NonNegativeInt) -> Bytes
 
 /// Traps unless `from <= to`, naming both bounds.
 host fn require_int_range(from: Int, to: Int) -> Unit
@@ -225,15 +225,22 @@ impl Generator<T>
         unsafe_int(0, Iter.count(rest)) |> map(&Vector.get(all, &1)!)
     end
 
-    /// Weighted choice; each option carries a relative weight. Non-empty.
-    /// Weights must be non-negative, and at least one weight must be positive;
-    /// they need not sum to 1.
+    /// Weighted choice; each option carries a relative weight, a
+    /// `NonNegativeFloat`, and the weights need not sum to 1. Non-empty. The
+    /// result is `Err(Error.ZeroWeightTotal)` when every weight is zero, and
+    /// `Err(Error.InvalidWeight{...})` when a weight or their sum is
+    /// infinite.
     //! assert Ok(gen) = Generator.weighted((1.0, "always"), [])
     //! (choice, _) = Generator.step(gen, Seed.from_int(123))
     //! assert choice == "always"
     //! assert Err(Error.ZeroWeightTotal) = Generator.weighted((0.0, "never"), [])
+    //! endless = NonNegativeFloat.try_from(Float.positive_infinity())!
+    //! assert Err(Error.InvalidWeight{weight: _}) = Generator.weighted((endless, "all"), [])
     //
-    pub fn weighted<T>(first: (Float, T), rest: List<(Float, T)>) -> Result<Generator<T>, Error>
+    pub fn weighted<T>(
+        first: (NonNegativeFloat, T),
+        rest:  List<(NonNegativeFloat, T)>,
+    ) -> Result<Generator<T>, Error>
         total = total_weight([first, ..rest], 0.0)?
 
         Ok(
@@ -282,8 +289,8 @@ impl Generator<T>
         }
     end
 
-    /// A list of `length` independent draws from `gen`. A non-positive length
-    /// produces an empty list.
+    /// A list of `length` independent draws from `gen`. `length` is a
+    /// `NonNegativeInt`, and a length of 0 is an empty list.
     //! (hand, _) =
     //!     Generator.int(1, 6)
     //!     |> Generator.list(5)
@@ -296,7 +303,7 @@ impl Generator<T>
     //! (values, _) = Generator.step(gen, Seed.from_int(123))
     //! assert values == ["ha", "ha", "ha"]
     //
-    pub fn list<T>(gen: Generator<T>, length: Int) -> Generator<List<T>>
+    pub fn list<T>(gen: Generator<T>, length: NonNegativeInt) -> Generator<List<T>>
         Generator{run: &draw_list(gen, length, &1, [])}
     end
 end
@@ -328,7 +335,7 @@ end
 
 /// Tail-recursive accumulator for `Generator.list`.
 fn draw_list<T>(gen: Generator<T>, remaining: Int, seed: Seed, acc: List<T>) -> (List<T>, Seed)
-    if remaining <= 0 then
+    if remaining == 0 then
         (Iter.reverse(acc), seed)
     else
         (x, seed) = Generator.step(gen, seed)
@@ -338,7 +345,11 @@ end
 
 /// Walk cumulative weights to land `target` on an option. Total by construction
 /// (the first option is always present, so the last arm returns a real `T`).
-fn pick_weighted<T>(first: (Float, T), rest: List<(Float, T)>, target: Float) -> T
+fn pick_weighted<T>(
+    first:  (NonNegativeFloat, T),
+    rest:   List<(NonNegativeFloat, T)>,
+    target: Float,
+) -> T
     (w, x) = first
 
     if target < w then
@@ -351,7 +362,7 @@ fn pick_weighted<T>(first: (Float, T), rest: List<(Float, T)>, target: Float) ->
     end
 end
 
-fn total_weight<T>(items: List<(Float, T)>, acc: Float) -> Result<Float, Error>
+fn total_weight<T>(items: List<(NonNegativeFloat, T)>, acc: Float) -> Result<Float, Error>
     case items
         [] ->
             if Float.is_finite(acc) == False then
@@ -364,8 +375,6 @@ fn total_weight<T>(items: List<(Float, T)>, acc: Float) -> Result<Float, Error>
 
         [(w, _), ..tail] ->
             if Float.is_finite(w) == False then
-                Err(Error.InvalidWeight{weight: w})
-            else if w < 0.0 then
                 Err(Error.InvalidWeight{weight: w})
             else
                 total_weight(tail, acc + w)

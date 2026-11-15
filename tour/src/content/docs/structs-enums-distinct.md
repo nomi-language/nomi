@@ -492,10 +492,12 @@ main.nomi:8:15: help: a literal is checked when the program is compiled; a value
 Any other `Int` becomes a `Port` through `Port.try_from`, as a validated
 type's value does. The prelude also has `NonZeroInt`,
 `NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts, and
-`NonEmptyString`. Std functions take them where a value would trap, and
-return them where a result always satisfies one: `Int.pow`'s exponent is a
-`NonNegativeInt`, and so is `List.length`, so `Int.pow(2, List.length(xs))`
-needs no `try_from`.
+`NonEmptyString`. Std functions take them where a value would trap or be
+ignored, and return them where a result always satisfies one: `Int.pow`'s
+exponent and `String.repeat`'s count are `NonNegativeInt`s, and so is
+`List.length`, so `Int.pow(2, List.length(xs))` needs no `try_from`.
+`Iter.chunks` takes a `PositiveInt`, so `Iter.chunks(xs, 0)` does not
+compile.
 
 A subtype can take type parameters. The prelude's `NonEmptyList<T>` is a
 List with at least one element, so its first element is a `T`, not a

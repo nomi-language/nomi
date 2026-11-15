@@ -212,7 +212,8 @@ test "the suite names its rules"
 end
 
 test "the suite closes every connection it opens"
-    opened: Channel<Fake> = Channel.buffered(Iter.count(testing.rules()))
+    // One place per rule; the suite has rules, so the count is positive.
+    opened: Channel<Fake> = Channel.buffered(PositiveInt.try_from(Iter.count(testing.rules()))!)
 
     open = fn ->
         fake = Fake.new(answer: testing.conformance_answer)

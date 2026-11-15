@@ -384,7 +384,9 @@ func ReaderReadLine(fr *Frame, r Reader) Result[Maybe[string], IOError] {
 }
 
 // ReaderRead is `Reader.read`: up to max bytes, at least one unless the
-// stream is at its end, where it answers Ok(None).
+// stream is at its end, where it answers Ok(None). std declares max a
+// PositiveInt; the check is for the Go readers that call this with a
+// buffer's length, since a read of 0 bytes would never return.
 func ReaderRead(fr *Frame, r Reader, max int64) Result[Maybe[Bytes], IOError] {
 	if max <= 0 {
 		Trap("Reader.read: max is " + strconv.FormatInt(max, 10) + "; it must be at least 1")

@@ -62,14 +62,11 @@ func EqualInConstantTime(a, b Bytes) bool {
 
 // PBKDF2SHA256 is std/hash's `pbkdf2_sha256`: PBKDF2 with HMAC-SHA256
 // (RFC 8018) over password and salt, iterations rounds, length bytes long.
-// An iteration count below 1, or a length outside 1 to 1024 bytes, is a
-// trap; std/passwords checks its options before it calls this.
+// std declares both counts PositiveInts; a length past 1024 bytes is a
+// trap, and std/passwords checks its options before it calls this.
 func PBKDF2SHA256(password, salt Bytes, iterations, length int64) Bytes {
-	if iterations < 1 {
-		Trap(fmt.Sprintf("hash.pbkdf2_sha256: iterations must be at least 1, got %d", iterations))
-	}
-	if length < 1 || length > 1024 {
-		Trap(fmt.Sprintf("hash.pbkdf2_sha256: length must be 1 to 1024 bytes, got %d", length))
+	if length > 1024 {
+		Trap(fmt.Sprintf("hash.pbkdf2_sha256: length must be at most 1024 bytes, got %d", length))
 	}
 	key, err := pbkdf2.Key(sha256.New, string(password), []byte(salt), int(iterations), int(length))
 	if err != nil {

@@ -21,7 +21,7 @@ once alphabet     = Iter.to_vector('a'..='z')
 once letter_count = Vector.length(alphabet)
 
 /// How long a random key is.
-once random_key_length = 100
+once random_key_length: NonNegativeInt = 100
 
 /// A cipher with its key, a non-empty string of lowercase letters.
 pub opaque struct Cipher

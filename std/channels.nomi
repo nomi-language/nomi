@@ -50,7 +50,7 @@
 
 import
     duration.Duration
-    int.Int
+    int.{Int, PositiveInt}
     lists.List
     maybe.Maybe
     results.Result
@@ -104,14 +104,14 @@ impl Channel<T>
     /// Construct a `Channel<T>` that buffers up to `capacity` pending values, so a
     /// producer can run that far ahead of its consumer before `send` blocks.
     ///
-    /// `capacity` must be at least 1. Zero is not a small buffer, it is a
-    /// different mode, and it has its own constructor -- passing 0 here is rejected
-    /// rather than quietly aliased to `Channel.unbuffered`.
+    /// `capacity` is a `PositiveInt`. Zero is not a small buffer, it is a
+    /// different mode, and it has its own constructor, `Channel.unbuffered`,
+    /// so `Channel.buffered<Int>(0)` is an error when the program is compiled.
     //! ch = Channel.buffered<Int>(1)
     //! assert Ok(_) = Sender.send(ch.sender, 7)
     //! assert Receiver.receive(ch.receiver) == Maybe.Some(7)
     //
-    pub host fn buffered<T>(capacity: Int) -> Channel<T>
+    pub host fn buffered<T>(capacity: PositiveInt) -> Channel<T>
 
     /// Construct a `Channel<T>` with no buffer, where every `send` waits for a
     /// paired `receive` and vice versa.
@@ -268,7 +268,8 @@ impl Arm<R>
     ) -> Arm<R>
 
     /// An arm that finishes once `wait` has passed on the clock in force,
-    /// counted from the start of the `select`, and runs `handle`.
+    /// counted from the start of the `select`, and runs `handle`. A zero or
+    /// negative `wait` is ready at once.
     //! ch = Channel.buffered<Int>(1)
     //!
     //! got = Channel.select([

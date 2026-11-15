@@ -28,7 +28,7 @@ test "random generators compose dependent draws"
 
     (sized, _) =
         size
-        |> Generator.flat_map(fn n -> Generator.list(Generator.bool(), n))
+        |> Generator.flat_map(fn n -> Generator.list(Generator.bool(), NonNegativeInt.try_from(n)!))
         |> Generator.step(seed)
 
     assert sized == [False, False, True, False]
@@ -39,8 +39,10 @@ test "weighted generators require positive total weight"
         |> Result.is_err()
 end
 
-test "weighted generators reject negative weights"
-    assert Generator.weighted((-1.0, "bad"), [])
+test "weighted generators reject infinite weights"
+    endless = NonNegativeFloat.try_from(Float.positive_infinity())!
+
+    assert Generator.weighted((endless, "bad"), [])
         |> Result.is_err()
 end
 

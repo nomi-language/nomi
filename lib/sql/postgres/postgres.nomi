@@ -221,7 +221,7 @@ impl Listener
     pub fn receiver(
         listener:   Listener,
         supervisor: Supervisor,
-        capacity:   Int = 16,
+        capacity:   PositiveInt = 16,
     ) -> Receiver<Result<Notification, sql.Error>>
         channel = Channel.buffered<Result<Notification, sql.Error>>(capacity)
         _ = Supervisor.spawn(supervisor, fn -> Listener.forward(listener, channel.sender))

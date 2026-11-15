@@ -22,7 +22,7 @@ func TestIRStdlibTrap_ReportsTheProgramsLine(t *testing.T) {
 		// The lambda's own line, not the `Iter.map` stage's (line 10).
 		"stdlib_trap_lambda.nomi": "line 12: division by zero\n",
 		// A host function's text names no line; the call's is put first.
-		"stdlib_trap_repeat.nomi": "line 17: strings.String.repeat: negative count -2\n",
+		"stdlib_trap_host.nomi": "line 20: hash.pbkdf2_sha256: length must be at most 1024 bytes, got 2000\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := goldenReference(t, fixture(name))

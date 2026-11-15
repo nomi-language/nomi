@@ -116,6 +116,16 @@ impl Duration
         Duration(nanos_in_range(n * 3_600_000_000_000))
     end
 
+    /// The Duration's length with its sign dropped, a `NonNegativeDuration`.
+    /// The most negative Duration has no positive counterpart, so its
+    /// absolute value faults, as an operator past the range does.
+    //! assert Duration.abs(Duration.seconds(-90)) == Duration.seconds(90)
+    //! assert Duration.abs(Duration.seconds(5)) == Duration.seconds(5)
+    //
+    pub fn abs(Duration(ns)) -> NonNegativeDuration
+        NonNegativeDuration.unchecked(Duration(nanos_in_range(if ns < 0 then -ns else ns)))
+    end
+
     /// Total whole nanoseconds in the Duration (the exact magnitude).
     //! assert Duration.as_nanos(Duration.microseconds(2)) == 2000
     //
@@ -331,15 +341,41 @@ derive Equatable for Duration
 derive Hashable for Duration
 derive Comparable for Duration
 
+/// A Duration that is not zero long. A typed literal is checked when the
+/// program is compiled; `NonZeroDuration.try_from(d)` checks a Duration
+/// computed at run time.
+//! step: NonZeroDuration = Duration"-1s"
+//! assert step == Duration.seconds(-1)
+//! assert NonZeroDuration.try_from(Duration.seconds(0)) == None
+//
+pub subtype NonZeroDuration Duration when fn d -> Duration.as_nanos(d) != 0
+
+/// A Duration of zero or more: how long something took, or how long to
+/// wait. `Duration.abs` returns one. A typed literal is checked when the
+/// program is compiled; `NonNegativeDuration.try_from(d)` checks a Duration
+/// computed at run time.
+//! wait: NonNegativeDuration = Duration"0s"
+//! assert wait == Duration.seconds(0)
+//! assert NonNegativeDuration.try_from(Duration.seconds(-1)) == None
+//
+pub subtype NonNegativeDuration Duration when fn d -> Duration.as_nanos(d) >= 0
+
 /// A Duration longer than zero: a schedule's interval, which
-/// `jobs.Schedule.every` takes. A typed literal is checked when the program
-/// is compiled; `PositiveDuration.try_from(d)` checks a Duration computed at
+/// `jobs.Schedule.every` takes. It refines both `NonNegativeDuration` and
+/// `NonZeroDuration`, so a PositiveDuration passes wherever either, or a
+/// Duration, is expected. A typed literal is checked when the program is
+/// compiled; `PositiveDuration.try_from(d)` checks a Duration computed at
 /// run time.
 //! every: PositiveDuration = Duration"15m"
 //! assert every == Duration.minutes(15)
+//! wait: NonNegativeDuration = every
+//! assert wait == every
 //! assert PositiveDuration.try_from(Duration.seconds(0)) == None
+//! assert PositiveDuration.try_from(Duration.seconds(-1)) == None
 //
-pub subtype PositiveDuration Duration when fn d -> Duration.as_nanos(d) > 0
+pub subtype PositiveDuration NonNegativeDuration and NonZeroDuration when fn d ->
+    Duration.as_nanos(d) > 0
+end
 
 impl Add<Duration, Duration> for Duration
     /// Sum of two Durations.
