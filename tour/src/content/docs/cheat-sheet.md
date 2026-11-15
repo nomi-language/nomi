@@ -591,12 +591,12 @@ test result: ok. 2 passed, 0 failed
   gives the order, punctuation and words. `DateTime.format(at, locale, date:
   .Long, time: .Short)` takes a style instead. `Date`, `Time` and
   `NaiveDateTime` have the same two functions.
-- In `en-US`, a skeleton with a date and a time puts a comma after the year,
-  and writes U+202F, a narrow no-break space, before `AM` or `PM`. A test
-  that compares against a plain space fails; write `\u{202f}`.
-- `DateTimePattern`, `DatePattern` and `TimePattern` write fixed numeric text
-  for file names, logs and protocols, with `to_string_with`. They refuse
-  month and weekday names and `AM`/`PM`, which are words of a language.
+- In `en-US`, a skeleton with a date and a time puts a comma after the
+  year and U+202F, a narrow no-break space, before `AM` or `PM`; a test
+  writes it as `\u{202f}`.
+- `DateTimePattern`, `DatePattern` and `TimePattern` write fixed numeric
+  text for file names, logs and protocols with `to_string_with`. They
+  refuse month and weekday names and `AM`/`PM`.
 
 ```nomi-run
 import std::calendar.{DateTime, DateTimeFields, DateTimePattern}
