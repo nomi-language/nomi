@@ -513,12 +513,23 @@ fn main()
 
     typed = String.split("Cy,Di", ",")
     dbg NonEmptyList.try_from(typed) |> Maybe.map(greet)
+
+    // Below this check, typed is a NonEmptyList.
+    if typed == [] then return
+    dbg greet(typed)
 end
 ```
 <!-- expect
 dbg line 6: greet(["Ada", "Bo"]) = "Hello, Ada"
 dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
+dbg line 13: greet(typed) = "Hello, Cy"
 -->
+
+A check narrows a binding to the std subtype it proves, where it holds:
+past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
+`if n > 0 then ...`, `n` is a `PositiveInt`. So a value the code checks
+already needs no `try_from`. Only comparisons with a literal and emptiness
+tests narrow, and only to the prelude's subtypes.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
