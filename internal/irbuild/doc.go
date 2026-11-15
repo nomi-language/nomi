@@ -448,9 +448,12 @@
 //
 // So are each file's refinement literals and declared rules
 // ([KeptRefinement], KeptUnit.Rules): a literal's value and the
-// `try_from` of each step of its chain by linkage name, and a struct
-// refinement literal's Build, the function that makes the record of its
-// fields, in an object of its own (KeptUnit.Builds). A lowering of one
+// `try_from` of each step of its chain by linkage name, and a literal's
+// Build and each generic step's Check, the functions that make its value
+// and call a generic subtype's `try_from` at its type arguments, in an
+// object of its own (KeptUnit.Builds). A declared generic rule's Check is
+// not kept: its Instances prefix finds the instance it calls in the kept
+// objects. A lowering of one
 // file answers every unit's, the kept units' decoded and the file's from
 // its new lowering, so vmhost evaluates each rule again over the linked
 // modules: an edit of a rule, or of a function a rule calls, can break a
@@ -884,14 +887,24 @@
 // literal, and the `try_from` of each subtype whose rule it must
 // satisfy (analysis.RefinementChecks) by linkage name (implFuncLink: a
 // shared std module's by the function's declaration, a listed one's and
-// a program's by its block) with the path of parents to it, which vmhost calls on the literal before the program
-// runs and names in its diagnostic. A
-// literal whose value is no Go constant, a struct, a collection, a typed
-// literal (`Duration"15m"`) or a Decimal, has a Build instead, a function
-// of no arguments that makes the value as its literal lowers
+// a program's by its block, with an interface impl's written arguments,
+// `impl TryFrom<base(Email)> for Email`'s) with the path of parents to
+// it, which vmhost calls on the literal before the program runs and names
+// in its diagnostic. A literal whose value is no Go constant, a struct, a
+// collection, a typed literal (`Duration"15m"`), a Decimal, a codepoint,
+// or any of these grouped or negated, has a Build instead, a function of
+// no arguments that makes the value as its literal lowers
 // (refinementBuild). The builds run in source order: a typed literal's
 // build declares its cell in the unit's module, so the module's cells and
 // functions, and the std bundle written from them, follow that order.
+//
+// Every recorded literal becomes a site, and so does every declared rule.
+// One whose check the builder cannot make, a Build or a generic check
+// that does not lower or a `try_from` it cannot name, keeps its site with
+// Unchecked saying why, and vmhost reports it at the literal (or the
+// `when`) as an internal error, never a literal let through:
+// PlantMissingRefinementCheckForTest makes the builder miss one, so a
+// test holds that.
 //
 // A generic subtype is its base at its type arguments: an annotation
 // `NonEmptyList<Int>` is List<Int>'s kind (genericRefinementKind, which

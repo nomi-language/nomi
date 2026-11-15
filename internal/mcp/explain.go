@@ -8,6 +8,10 @@ var explanations = map[string]string{
 		"`type Email String when is_email`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
 		"`Port` is expected. The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
 		"check it with `Port.try_from(x)`, which answers a `Maybe<Port>`.",
+	"unchecked-literal": "A literal of a subtype or a validated type could not be checked against its rule when the program was compiled, " +
+		"so the program is refused rather than run with a value no rule vouched for. A message that starts `internal:` is a bug in Nomi: " +
+		"the compiler lost the function that checks the rule; report it. Otherwise the rule reaches something the compiler does not " +
+		"support yet; until it does, build the value with the type's `try_from`, which answers a `Maybe`.",
 	"literal-zero-divisor": "An `Int` or `Decimal` `/` or `%`, or a std function that divides (`Int.modulo`, `Int.floor_div`, " +
 		"`Decimal.divide`, `Decimal.divide_exact`), has a literal zero as its divisor (`x / 0`, `x % -0`, `Int.modulo(x, 0)`, `d / 0d`). " +
 		"It would trap with `division by zero` every time it ran. Divide by the value you meant. A divisor known only when the program " +

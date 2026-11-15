@@ -383,10 +383,13 @@ type KeptUnit struct {
 
 // KeptRefinement is a RefinementSite of a kept unit.
 type KeptRefinement struct {
-	// Site is the site with no Build; Built says it had one, the next
-	// function of its unit's Builds.
-	Site  RefinementSite
-	Built bool
+	// Site is the site with no Build and no step's Check; Built says it
+	// had a Build, the next function of its unit's Builds, and Checks are
+	// the indexes of the steps that had a Check, a generic subtype's, each
+	// the next function after that.
+	Site   RefinementSite
+	Built  bool
+	Checks []int
 }
 
 // FileMiss is LowerFile's answer when it cannot lower the file on its
@@ -1105,6 +1108,15 @@ func relinkedRefinements(kept *KeptLowering, old int, l *ir.Linker, fresh []Refi
 				}
 				s.Build, builds = builds[0], builds[1:]
 			}
+			if len(kr.Checks) > 0 {
+				s.Steps = slices.Clone(s.Steps)
+			}
+			for _, i := range kr.Checks {
+				if len(builds) == 0 || i >= len(s.Steps) {
+					return nil, nil, miss("%s's refinement literals do not hold the check of %s", u.Key, s.Text)
+				}
+				s.Steps[i].Check, builds = builds[0], builds[1:]
+			}
 			sites = append(sites, s)
 		}
 		rules = append(rules, u.Rules...)
@@ -1120,11 +1132,22 @@ func (u *KeptUnit) keepRefinements(path string, sites []RefinementSite, rules []
 	for _, s := range sites {
 		kr := KeptRefinement{Site: s, Built: s.Build != nil}
 		kr.Site.Build = nil
-		if s.Build != nil {
+		kr.Site.Steps = slices.Clone(s.Steps)
+		keep := func(f *ir.Func) {
 			if builds == nil {
 				builds = ir.NewModule(path + " refinement literals")
 			}
-			builds.AddFunc(s.Build)
+			builds.AddFunc(f)
+		}
+		if s.Build != nil {
+			keep(s.Build)
+		}
+		for i, st := range s.Steps {
+			if st.Check != nil {
+				kr.Checks = append(kr.Checks, i)
+				kr.Site.Steps[i].Check = nil
+				keep(st.Check)
+			}
 		}
 		u.Refinements = append(u.Refinements, kr)
 	}
@@ -1514,7 +1537,7 @@ func decodeObject(l *ir.Linker, data []byte) (*ir.Module, error) {
 // The kept lowering's encoding.
 const (
 	keptMagic   = "NOMIKEPT"
-	keptVersion = 6
+	keptVersion = 7
 )
 
 // Encode writes k as bytes, with a CRC over them.
@@ -1557,6 +1580,7 @@ func (k *KeptLowering) Encode() []byte {
 			w.str(r.Key)
 			w.str(r.Instances)
 			w.strs(r.Bounds)
+			w.str(r.Unchecked)
 		}
 	}
 	w.uv(uint64(len(k.Instances)))
@@ -1642,7 +1666,7 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 		rn = r.count()
 		for j := 0; j < rn && r.err == nil; j++ {
 			u.Rules = append(u.Rules, RefinementRuleSite{Path: r.str(), Line: int(r.uv()), Col: int(r.uv()), Type: r.str(), Rule: r.str(), TryFrom: r.str(),
-				Key: r.str(), Instances: r.str(), Bounds: r.strs()})
+				Key: r.str(), Instances: r.str(), Bounds: r.strs(), Unchecked: r.str()})
 		}
 		k.Units = append(k.Units, u)
 	}
@@ -1782,6 +1806,7 @@ func (w keptWriter) refinement(kr KeptRefinement) {
 	}
 	w.str(s.Text)
 	w.str(s.Type)
+	w.str(s.Unchecked)
 	w.flag(kr.Built)
 	w.flag(s.Compound)
 	w.flag(s.Wraps)
@@ -1805,10 +1830,12 @@ func (w keptWriter) refinement(kr KeptRefinement) {
 		w.uv(keptValueNone)
 	}
 	w.uv(uint64(len(s.Steps)))
-	for _, st := range s.Steps {
+	for i, st := range s.Steps {
 		w.str(st.Type)
 		w.str(st.Rule)
 		w.str(st.TryFrom)
+		w.str(st.Key)
+		w.flag(slices.Contains(kr.Checks, i))
 		w.uv(uint64(len(st.Via)))
 		for _, v := range st.Via {
 			w.str(v)
@@ -1824,7 +1851,7 @@ func (r *keptReader) refinement() KeptRefinement {
 	for _, n := range []*int{&s.Line, &s.Col, &s.EndLine, &s.EndCol} {
 		*n = int(r.uv())
 	}
-	s.Text, s.Type = r.str(), r.str()
+	s.Text, s.Type, s.Unchecked = r.str(), r.str(), r.str()
 	kr.Built = r.flag()
 	s.Compound = r.flag()
 	s.Wraps = r.flag()
@@ -1849,7 +1876,10 @@ func (r *keptReader) refinement() KeptRefinement {
 	}
 	n := r.count()
 	for i := 0; i < n && r.err == nil; i++ {
-		st := RefinementSiteStep{Type: r.str(), Rule: r.str(), TryFrom: r.str()}
+		st := RefinementSiteStep{Type: r.str(), Rule: r.str(), TryFrom: r.str(), Key: r.str()}
+		if r.flag() {
+			kr.Checks = append(kr.Checks, i)
+		}
 		vias := r.count()
 		for j := 0; j < vias && r.err == nil; j++ {
 			st.Via = append(st.Via, r.str())
