@@ -190,6 +190,8 @@ test result: ok. 1 passed, 0 failed
   `type Email String when ...` converts to nothing, built the same way.
   `A and B` is both: `PositiveInt` is `NonNegativeInt and NonZeroInt`.
   The prelude's `NonEmptyList<T>` makes `NonEmptyList.first(xs)` a `T`.
+  Two bounds that must agree are one range subtype: `Int.clamp(n, 0..=10)`
+  takes a `ClosedRange`, `Generator.int(1..=6)` a `BoundedRange`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
   expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields

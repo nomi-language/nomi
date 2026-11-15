@@ -829,7 +829,24 @@ end
 
 Reversed bounds give an empty range. An unbounded range comes from
 `Range.from(n)` or `Range.naturals()`, and a step from `Range.step_by`
-([std::ranges](/reference/ranges/)).
+([std::ranges](/reference/ranges/)). A range's parts are
+`Range.start(r)`, `Range.stop(r)` (its end, `None` when unbounded) and
+`Range.is_inclusive(r)`.
+
+The prelude holds three subtypes of `Range<T>` (§4 *Generic subtypes*).
+`NonEmptyRange<T>` is a range that holds a value, `Range.contains(r,
+Range.start(r))`: `a..b` with `a < b`, `a..=b` with `a <= b`, or an
+unbounded range. `ClosedRange<T>` is a NonEmptyRange that holds its end or
+has none, `a..=b` or `Range.from(n)`, and `BoundedRange<T>` is a
+NonEmptyRange with an end. A function whose two bounds must agree takes one
+of them, so a literal written backwards is an error when the program is
+compiled, with the rule that is false:
+``this ClosedRange<Int> literal breaks the rule of NonEmptyRange<Int>, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false``.
+`Comparable.clamp(value, 0..=11)` takes a ClosedRange (§5), and
+`random`'s `Generator.int(1..=6)` and `Generator.float(0.0..1.0)` take a
+BoundedRange. `Range.from(n)` and
+`Range.naturals()` are ClosedRanges. A Float range with a NaN end holds no
+value, since no Float is `<=` NaN, so it is none of the three.
 
 `..` binds tighter than comparison and the pipe, and looser than arithmetic:
 `1 + 2..5 + 6` is `(1 + 2)..(5 + 6)`.
@@ -2327,7 +2344,9 @@ would otherwise trap or be ignored takes one: `Int.pow`'s exponent and
 `String.repeat`'s count are `NonNegativeInt`s, so `Int.pow(2, -1)` is
 ``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``, and a size
 that must hold something is a `PositiveInt` (`Channel.buffered`'s
-capacity, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`). A
+capacity, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`). Two
+bounds that must agree are one range of the prelude's range subtypes
+(§3 *Range literals*): `Int.clamp(n, 0..=11)`, `Generator.int(1..=6)`. A
 computed argument goes through `try_from`. A std function
 whose result always satisfies one returns it: a length, size or count
 (`List.length`, `String.length`, `Map.size`, `Iter.count`) and an index
@@ -3259,15 +3278,17 @@ natural order implement `Comparable`: `Int`, `Float`, `Decimal`, `String`,
 
 `Comparable` also gives every implementing type `min`, `max` and `clamp`,
 open defaults written over `compare`: `Int.min(a, b)`, `Date.clamp(day,
-first, last)`, `Version.max(a, b)` on a derived impl, or `Comparable.min(a,
+first..=last)`, `Version.max(a, b)` on a derived impl, or `Comparable.min(a,
 b)` in a function generic over `T: Comparable`. A tie returns the first
-argument. `clamp(value, low, high)` holds `value` to `low..high`, both ends
-included, and a `low` greater than `high` traps, naming both bounds as
-`Debug` writes them: `Comparable.clamp: low 10 is greater than high 1`.
-`Float` overrides all three: `min` and `max` are IEEE 754-2019's `minimum`
-and `maximum` (NaN if either operand is NaN, and `-0.0` below `0.0`), and
-`clamp` keeps a NaN value NaN and traps on a NaN bound (`Comparable.clamp:
-low NaN is not a number`).
+argument. `clamp(value, range)` holds `value` to a `ClosedRange<T>` (§3
+*Range literals*): the range's start when `value` is below it, its end when above,
+and an unbounded `Range.from(n)` clamps only below. A backwards range
+(`10..=1`) or an exclusive one (`0..10`) is an error when the program is
+compiled, and a range computed when it runs goes through
+`ClosedRange.try_from`. `Float` overrides all three: `min` and `max` are IEEE
+754-2019's `minimum` and `maximum` (NaN if either operand is NaN, and `-0.0`
+below `0.0`), and `clamp` keeps a NaN value NaN. A Float range with a NaN end
+holds no value, so it is no `ClosedRange`, and no literal is NaN.
 
 A tuple is `Comparable` when every element is: the first elements decide
 unless they are `Equal`, then the second, and so on, and an element after

@@ -134,6 +134,88 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 	}
 }
 
+// The prelude's range subtypes check a range literal's bounds against each
+// other when the program is compiled: their rules read the range's parts
+// (Range.start, Range.stop, Range.is_inclusive), which lower for any
+// Comparable element, so clamp's ClosedRange and random's BoundedRange are
+// checked at every element type they take.
+func TestRefinement_RangeSubtypesCheckBoundsThatMustAgree(t *testing.T) {
+	nonEmpty := func(elem string) string {
+		return "breaks the rule of NonEmptyRange<" + elem + ">, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false"
+	}
+	for _, tc := range []struct{ src, want string }{
+		{"fn main()\n    dbg Int.clamp(5, 10..=1)\nend\n",
+			"this ClosedRange<Int> literal " + nonEmpty("Int")},
+		{"fn main()\n    dbg Comparable.clamp(5, 10..=1)\nend\n",
+			"this ClosedRange<Int> literal " + nonEmpty("Int")},
+		{"fn main()\n    dbg String.clamp(\"b\", \"z\"..=\"a\")\nend\n",
+			"this ClosedRange<String> literal " + nonEmpty("String")},
+		{"fn main()\n    dbg Float.clamp(0.5, 0.0..1.0)\nend\n",
+			"this ClosedRange<Float> literal breaks its rule: `fn r -> Range.is_inclusive(r) or not Range.is_bounded(r)` is false"},
+		{"import std::random.Generator\n\nfn main()\n    _ = Generator.int(6..=1)\nend\n",
+			"this BoundedRange<Int> literal " + nonEmpty("Int")},
+		{"import std::random.Generator\n\nfn main()\n    _ = Generator.int(4..4)\nend\n",
+			"this BoundedRange<Int> literal " + nonEmpty("Int")},
+		{"import std::random.Generator\n\nfn main()\n    _ = Generator.float(2.5..1.5)\nend\n",
+			"this BoundedRange<Float> literal " + nonEmpty("Float")},
+		{"fn main()\n    r: NonEmptyRange<Int> = 3..3\n    dbg r\nend\n",
+			"this NonEmptyRange<Int> literal breaks its rule: `fn r -> Range.contains(r, Range.start(r))` is false"},
+	} {
+		ds := literalDiagnostics(t, tc.src)
+		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidRefinementCode {
+			t.Errorf("diagnostics = %v, want one reading %q\n%s", ds, tc.want, tc.src)
+		}
+	}
+}
+
+// A range's parts read the same for every element type, a range computed
+// when the program runs goes through try_from, and clamp and random take
+// the range subtypes: an unbounded range clamps only below, and a range
+// with a NaN end is no ClosedRange.
+func TestRefinement_RangeSubtypesRunOverTheirParts(t *testing.T) {
+	p, err := LoadSource("main", `import
+    std::io
+    std::random.{Generator, Seed}
+end
+
+struct Version
+    major: Int
+end
+
+derive Comparable for Version
+
+fn main()
+    io.inspect((Range.start(2..5), Range.stop(2..5), Range.is_inclusive(2..5)))
+    io.inspect((Range.start("a"..="c"), Range.stop(Range.from(4)), Range.is_inclusive(Range.from(4))))
+    v1 = Version{major: 1}
+    v3 = Version{major: 3}
+    io.inspect(Range.stop(v1..=v3))
+    io.inspect(Version.clamp(Version{major: 9}, ClosedRange.try_from(v1..=v3)!))
+    io.inspect(ClosedRange.try_from(v3..=v1))
+    io.inspect((Int.clamp(-4, Range.from(0)), Int.clamp(40, Range.from(0)), Int.clamp(40, 0..=11)))
+    io.inspect(ClosedRange.try_from(0.0..=Float.nan()))
+    io.inspect(BoundedRange.try_from(0.0..1.0))
+    io.inspect(BoundedRange.try_from(Range.from(1)))
+    n = 3
+    io.inspect(BoundedRange.try_from(n..n))
+    (x, _) = Generator.step(Generator.int(BoundedRange.try_from(n..=n)!), Seed.from_int(1))
+    io.inspect(x)
+    io.inspect(Iter.map([1..=2, 5..9], Range.start) |> Iter.to_list())
+end
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatal(err)
+	}
+	const want = "(2, Some(5), False)\n(\"a\", None, False)\nSome(Version{major: 3})\nVersion{major: 3}\nNone\n(0, 40, 11)\nNone\nSome(0.0..1.0)\nNone\nNone\n3\n[1, 5]\n"
+	if out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}
+
 // A subtype a listed std module declares (std::process's ExitCode) is lowered
 // with the listed modules, which name its `try_from` by its impl block, as a
 // program's own are (irbuild's implFuncLink): its literals are checked as a

@@ -12,8 +12,8 @@ import (
 // fails here.
 func TestIRStdlibTrap_ReportsTheProgramsLine(t *testing.T) {
 	for name, want := range map[string]string{
-		// The trap is in the host function std/float.nomi's `clamp` calls.
-		"stdlib_trap_clamp.nomi": "line 9: Comparable.clamp: low 2.0 is greater than high 1.0\n",
+		// The trap is in the host function std/random.nomi's `Generator.float` calls.
+		"stdlib_trap_random.nomi": "line 12: Generator.float: bounds must be finite, got -Inf and 1.0\n",
 		// The zero divisor is in std/int.nomi's `modulo`.
 		"stdlib_trap_modulo.nomi": "line 8: division by zero\n",
 		// Iter.sum, its reduce lambda and Duration's Add impl: the

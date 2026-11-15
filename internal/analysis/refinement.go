@@ -9,12 +9,20 @@ import (
 )
 
 // RuleText renders a refinement's rule on one line, as diagnostics and
-// hovers quote it: `fn port -> port >= 1`. Empty for no rule.
+// hovers quote it: `fn port -> port >= 1`. Empty for no rule. A lambda
+// whose one expression the formatter put on the line after its arrow, as it
+// does for a rule too long for the declaration's line, reads as the
+// one-line lambda it is, with no `end`.
 func RuleText(rule ast.Node) string {
 	if rule == nil {
 		return ""
 	}
-	return strings.Join(strings.Fields(format.RenderNode(rule)), " ")
+	rendered := format.RenderNode(rule)
+	text := strings.Join(strings.Fields(rendered), " ")
+	if l, ok := rule.(*ast.Lambda); ok && l.Body != nil && len(l.Body.Stmts) == 1 && strings.Contains(rendered, "\n") {
+		text = strings.TrimSuffix(text, " end")
+	}
+	return text
 }
 
 // refinementOf answers t as a subtype, a `subtype` declaration or an

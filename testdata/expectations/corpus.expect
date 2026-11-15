@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 753
-declared-cases 4190
+declared-cases 4188
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -790,27 +790,26 @@ T test result: ok. 4 passed, 0 failed
 T
 C 04-scalars-and-text/random_test.nomi
 E 0
-N 6
-H ad874d3010d9528a08914b2367bbddcf13758142653a0981cfc39cd61a99690a
+N 8
+H e91c59c65e10f3b02d55a271c664afd75b92fcaf4bf462249e5ff25f79f98a72
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: seeded generators produce deterministic values
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: random generators compose dependent draws
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators require positive total weight
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators reject infinite weights
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: an integer range of any width draws in range
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: a float range wider than a Float can span draws in range
-T test result: ok. 6 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/random_test.nomi :: an exclusive integer range leaves out its end
+T ok <root>/tests/04-scalars-and-text/random_test.nomi :: a range computed when the program runs goes through try_from
+T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/random_traps_test.nomi
 E 0
-N 6
-H 782118b96455a7489f5f703ab306544daeb7d5a634092543693899624dc0a7e0
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: a reversed integer range traps at the program's call
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: an empty float range traps at the program's call
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: equal float bounds trap
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: a range trap inside a lambda names the lambda's line
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: equal integer bounds make a constant draw
+N 3
+H e012abc011bcb838cbfe9cbcefa78ad34429930d235bbb77492fdef787668bfd
+T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: equal bounds of an inclusive range make a constant draw
 T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: an infinite float bound traps
-T test result: ok. 6 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: a range trap inside a lambda names the lambda's line
+T test result: ok. 3 passed, 0 failed
 T
 C 04-scalars-and-text/ranges_test.nomi
 E 0
@@ -2156,14 +2155,13 @@ T test result: ok. 4 passed, 0 failed
 T
 C 11-interfaces-and-impls/comparable_defaults_test.nomi
 E 0
-N 5
-H 9675471c0d2393fb44e1561fc760736310bfe2274f608498a4e96878ffa6811b
+N 4
+H c369a5078030336fe405e38abfaec2a1059f05f8df313cade91a0f043ad2a886
 T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a derived Comparable has min, max and clamp
 T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a tie returns the first argument
 T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: clamp through a generic bound
-T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a NaN value stays NaN, a NaN bound traps
-T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: clamp with low above high traps, naming both bounds
-T test result: ok. 5 passed, 0 failed
+T ok <root>/tests/11-interfaces-and-impls/comparable_defaults_test.nomi :: a NaN value stays NaN, and a range with a NaN end is no ClosedRange
+T test result: ok. 4 passed, 0 failed
 T
 C 11-interfaces-and-impls/container_impls/container_impls_test.nomi
 E 0

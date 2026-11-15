@@ -32,8 +32,8 @@ func splitmix64(state uint64) (out uint64, next uint64) {
 }
 
 // FFIBetween returns an unbiased integer in the inclusive range [from, to]
-// and the advanced state. The caller has checked from <= to
-// (FFIRequireIntRange). A range whose bounds fit int64 is drawn by
+// and the advanced state. The caller's range is a BoundedRange, so from <=
+// to. A range whose bounds fit int64 is drawn by
 // between64; a wider one by bigBetween. A reversed range answers from with
 // the state unchanged rather than inventing a value.
 func FFIBetween(state int64, from, to rt.Int) (value rt.Int, next int64) {
@@ -106,49 +106,23 @@ func below(s, n uint64) (uint64, uint64) {
 	}
 }
 
-// FFIRequireIntRange is std/random's `require_int_range`, the check
-// `Generator.int` makes before it builds a generator: it traps unless
-// from <= to. The caller chose both bounds and can compare them first, so a
-// reversed range is a broken promise (spec §11), not an Err.
-func FFIRequireIntRange(from, to rt.Int) rt.Unit {
-	if rt.IntCompare(from.Value(), to.Value()) > 0 {
-		rt.Trap(IntRangeText(from, to))
-	}
-	return rt.Unit{}
-}
-
-// IntRangeText is the trap a reversed `Generator.int` range raises:
-// `Generator.int: from 6 is greater than to 1`.
-func IntRangeText(from, to rt.Int) string {
-	return fmt.Sprintf("Generator.int: from %s is greater than to %s", from, to)
-}
-
-// FFIRequireFloatRange is std/random's `require_float_range`, the check
-// `Generator.float` makes: it traps unless both bounds are finite and
-// from < to, which also refuses a NaN bound, since NaN is less than nothing.
-// An infinite bound has no uniform draw, so it is refused rather than
-// answered with infinities or NaN.
-func FFIRequireFloatRange(from, to float64) rt.Unit {
+// FFIRequireFiniteRange is std/random's `require_finite_range`, the check
+// `Generator.float` makes of its range's ends: it traps unless both are
+// finite. The range is a BoundedRange, which already holds a value and so
+// has no NaN end; an infinite end has no uniform draw, so it is refused
+// rather than answered with infinities or NaN. A rule generic over the
+// range's element cannot say finite, so this stays a check when it runs.
+func FFIRequireFiniteRange(from, to float64) rt.Unit {
 	if math.IsInf(from, 0) || math.IsInf(to, 0) {
 		rt.Trap(FloatBoundsText(from, to))
 	}
-	if !(from < to) {
-		rt.Trap(FloatRangeText(from, to))
-	}
 	return rt.Unit{}
 }
 
-// FloatBoundsText is the trap a `Generator.float` with an infinite bound
+// FloatBoundsText is the trap a `Generator.float` with an infinite end
 // raises: `Generator.float: bounds must be finite, got -Inf and 1.0`.
 func FloatBoundsText(from, to float64) string {
 	return fmt.Sprintf("Generator.float: bounds must be finite, got %s and %s", rt.FormatFloat(from), rt.FormatFloat(to))
-}
-
-// FloatRangeText is the trap an empty `Generator.float` range raises:
-// `Generator.float: from 2.5 is not less than to 1.5`. The bounds read as
-// Nomi prints a Float.
-func FloatRangeText(from, to float64) string {
-	return fmt.Sprintf("Generator.float: from %s is not less than to %s", rt.FormatFloat(from), rt.FormatFloat(to))
 }
 
 // FFIUnitFloat returns a float in [0.0, 1.0) and the advanced state, using the

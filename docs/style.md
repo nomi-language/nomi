@@ -1104,8 +1104,8 @@ the result asked for, decide by who could have known (spec §11 *Traps,
   not control or cannot cheaply check: a lookup that may miss, a parse, input,
   a file, a position that may legitimately fall off the edge.
 - Trap when the caller broke a promise it could have checked: an index it
-  computed, a divisor it chose, a count that must not be negative, a range
-  whose bounds it picked (`Generator.int(6, 1)`). A trap reports a bug;
+  computed, a divisor it chose, a count that must not be negative, a key it
+  knows is in the map. A trap reports a bug;
   nothing in the program catches it.
 - Give every trapping function a total way around it: a sibling that returns
   `Maybe`, or a cheap check the caller can run first.

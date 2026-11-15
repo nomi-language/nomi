@@ -758,11 +758,14 @@ func isDistinctRefinementDecl(n ast.Node) bool {
 // through the module's own analysis, as the names it declares are.
 func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 	var name string
+	var generic *ast.GenericType
 	switch t := te.(type) {
 	case *ast.RefinementBaseType:
 		name = t.Refinement
 	case *ast.SimpleType:
 		name = t.Name
+	case *ast.GenericType:
+		name, generic = t.Name, t
 	default:
 		return kindInvalid, false
 	}
@@ -777,6 +780,9 @@ func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 	if !ok || !dt.Subtype {
 		return kindInvalid, false
 	}
+	if generic != nil {
+		return stdGenericRefinementKind(dt, generic, anchors), true
+	}
 	base := analysis.RefinementBase(dt)
 	// kindInvalid: lookup — a base with no scalar kind is not a failure here; the lines below look it up as a named std type.
 	if k := scalarKindOfType(base); k != kindInvalid {
@@ -788,6 +794,51 @@ func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 		return stdTypeKind(&ast.SimpleType{Name: named.Name}, anchors), true
 	}
 	return kindInvalid, true
+}
+
+// stdGenericRefinementKind is the kind of a generic std subtype at the
+// type arguments a std signature writes, `BoundedRange<Int>` in
+// `Generator.int`: its base's kind at those arguments, `Range<Int>`. The
+// base is found through the subtype's parents with each type parameter
+// replaced by a marker, so the base's arguments say which written argument
+// each one is; a base whose arguments are anything but the subtype's own
+// parameters declines.
+func stdGenericRefinementKind(dt *analysis.DistinctType, gt *ast.GenericType, anchors stdAnchors) kind {
+	if len(dt.TypeParamDefs) == 0 || len(dt.TypeParamDefs) != len(gt.Params) {
+		return kindInvalid
+	}
+	inst := *dt
+	inst.TypeArgs = make([]analysis.Type, len(dt.TypeParamDefs))
+	markers := make(map[*analysis.TypeParam_]int, len(dt.TypeParamDefs))
+	for i, def := range dt.TypeParamDefs {
+		m := &analysis.TypeParam_{Name_: def.Name_}
+		inst.TypeArgs[i], markers[m] = m, i
+	}
+	var baseName string
+	var baseArgs []analysis.Type
+	switch b := analysis.RefinementBase(&inst).(type) {
+	case *analysis.StructType:
+		baseName, baseArgs = b.Name, b.TypeArgs
+	case *analysis.EnumType:
+		baseName, baseArgs = b.Name, b.TypeArgs
+	case *analysis.DistinctType:
+		baseName, baseArgs = b.Name, b.TypeArgs
+	default:
+		return kindInvalid
+	}
+	if len(baseArgs) == 0 {
+		return kindInvalid
+	}
+	params := make([]ast.TypeExpr, len(baseArgs))
+	for i, a := range baseArgs {
+		m, isMarker := a.(*analysis.TypeParam_)
+		at, ok := markers[m]
+		if !isMarker || !ok {
+			return kindInvalid
+		}
+		params[i] = gt.Params[at]
+	}
+	return stdTypeKind(&ast.GenericType{Name: baseName, Params: params, Line: gt.Line, Col: gt.Col}, anchors)
 }
 
 // scalarKindOfType is the kind of a scalar analysis type, kindInvalid for

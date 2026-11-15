@@ -356,7 +356,12 @@ end
 // whole of Int is a bijection of the seed, so the bits are the entropy's.
 fn random_int() -> Result<Int, random.Error>
     seed = Seed.from_os()?
-    (n, _) = Generator.step(Generator.int(sign_bit, -1 - sign_bit), seed)
+
+    (n, _) = Generator.step(
+        Generator.int(-9_223_372_036_854_775_808..=9_223_372_036_854_775_807),
+        seed,
+    )
+
     Ok(n)
 end
 
