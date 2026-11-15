@@ -1,8 +1,8 @@
 // A trap two stdlib calls deep. `Iter.sum` adds Durations through
-// Duration's `Add` impl, which has no range, to three million hours. That
-// is past the years an OffsetDateTime holds, so `+` on one, std/calendar's
-// `Add` impl, faults in the host function it ends in. The report names the
-// program's line.
+// Duration's `Add` impl, which has no range, to three quadrillion hours,
+// about 342 billion years. That is past the dates a Date holds, so `+` on
+// an OffsetDateTime, std/calendar's `Add` impl, faults in the host function
+// it ends in. The report names the program's line.
 import
     std::calendar.OffsetDateTime
     std::duration.Duration
@@ -12,7 +12,9 @@ end
 fn main()
     io.print("before")
 
-    total = [Duration.hours(2_000_000), Duration.hours(1_000_000)] |> Iter.sum()
+    total =
+        [Duration.hours(2_000_000_000_000_000), Duration.hours(1_000_000_000_000_000)] |> Iter.sum()
+
     late = OffsetDateTime"1970-01-01T00:00:00Z" + total
 
     io.print(late)

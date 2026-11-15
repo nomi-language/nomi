@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 756
-declared-cases 4209
+declared-cases 4211
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -881,8 +881,8 @@ T test result: ok. 10 passed, 0 failed
 T
 C 05-calendar-and-time/datetime_test.nomi
 E 0
-N 8
-H ee380d58aa26b6466496ef0400f2bd85cd5258264b3ce12857b2ccbbcd379814
+N 9
+H 2c8ab704a6eb04613b24c26b43e846ff5f378eb2dfb217ee33ad9204561a5f34
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes parse and display RFC 9557 bracket form
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes can be built from wall readings and zones
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetime components project through the stored zone
@@ -891,7 +891,8 @@ T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetime equa
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes can be projected to fixed offset datetimes
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes add durations as physical elapsed time
 T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: zoned datetimes support civil sub-day arithmetic
-T test result: ok. 8 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/datetime_test.nomi :: a zoned datetime holds every year a date does
+T test result: ok. 9 passed, 0 failed
 T
 C 05-calendar-and-time/datetime_zone_changes_test.nomi
 E 0
@@ -970,8 +971,8 @@ T test result: ok. 11 passed, 0 failed
 T
 C 05-calendar-and-time/offset_datetime_test.nomi
 E 0
-N 11
-H 42e3af46118136a0299ffe0c1c4b1291ab5dc11549d8b87f63943cdc39378764
+N 12
+H b32d7490b01583432ff69019c05d55442cd9deb629819fab8819279834649b75
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes parse and display fixed offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes can be built from wall readings and offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetime accessors expose fixed-offset wall time
@@ -983,7 +984,8 @@ T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datet
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: with_offset refuses an offset past ±18 hours of any length in its own words
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: from_instant refuses an offset past ±18 hours as with_offset does
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: NaiveDateTime.from_instant moves the reading by an offset of any length
-T test result: ok. 11 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: an offset datetime holds every year a date does
+T test result: ok. 12 passed, 0 failed
 T
 C 05-calendar-and-time/past_an_instant_test.nomi
 E 0

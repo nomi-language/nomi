@@ -4699,14 +4699,14 @@ Where a value must fit a machine integer, the boundary says so:
   parameter or result takes any `Int`, and a nil `*big.Int` result traps
   (`` `pkg.F` returned a nil *big.Int, which is not an Int ``).
 - A library type with a 64-bit range says so in its reference: a
-  database driver refuses an `Int` its engine cannot store, and an
-  `OffsetDateTime` or `DateTime` holds the years 1677 to 2262, the 64 bits
-  of nanoseconds Go's clock counts. A [`Duration`](/reference/duration/) is
-  an `Int` of nanoseconds with no range, and an
-  [`Instant`](/reference/instant/) an `Int` of nanoseconds from the epoch
-  with none, so `Instant + Duration` never faults; a wait past the 64 bits
-  the clock counts (about 292 years) never ends, and a deadline past 2262
-  never comes.
+  database driver refuses an `Int` its engine cannot store. A
+  [`Duration`](/reference/duration/) is an `Int` of nanoseconds with no
+  range, and an [`Instant`](/reference/instant/) an `Int` of nanoseconds
+  from the epoch with none, so `Instant + Duration` never faults; a wait
+  past the 64 bits the clock counts (about 292 years) never ends, and a
+  deadline past 2262 never comes. An `OffsetDateTime` or `DateTime` holds
+  any instant whose date a `Date` holds, about 292 billion years either
+  way.
   [std::json](/reference/json/) reads and writes an `Int` of any size, and an
   `export fn` result past ±2⁵³ fails the call (§7 *Exported Functions*).
 
@@ -6989,10 +6989,10 @@ A trap prints `line N:` and then its own text: `` line 4: `Int.from_digits(ds, 2
 - `N` is a line of the program's own code: the line of the operation that
   trapped or, when the trap happens inside the standard library, the line of
   the program's call into it, however many std calls deep. `late = start +
-  Duration.hours(3_000_000)` on line 2, with `start` an `OffsetDateTime` at
-  the epoch, prints `line 2: Date out of range: 10800000000000000000
-  nanoseconds from the epoch is past what an OffsetDateTime holds, the years
-  1677 to 2262`.
+  Duration.hours(3_000_000_000_000_000)` on line 2, with `start` an
+  `OffsetDateTime` at the epoch, prints `line 2: Date out of range:
+  1970-01-01T00:00:00+00:00 plus 3000000000000000h is past what a Date
+  holds, about 292 billion years either way`.
 - A lambda of the program that traps while a std function runs it
   (`Iter.map(xs, fn i -> Vector.get(v, i)!)`) is the program's code, so the trap names the
   lambda's line.

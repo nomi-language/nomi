@@ -50,7 +50,7 @@ func TestCalendarUnitRungsMoveTheirOwnComponent(t *testing.T) {
 		sec  = int64(1_000_000_000)
 		hour = 3600 * sec
 	)
-	base := zoned.Ok.InstantNanos
+	base := smallNanos(t, zoned.Ok.InstantNanos)
 	zonedRows := []struct {
 		name string
 		got  rt.DateTime
@@ -65,9 +65,9 @@ func TestCalendarUnitRungsMoveTheirOwnComponent(t *testing.T) {
 		{"rt.Days", DateTimePlusDays(zoned.Ok, 3), base + 3*24*hour},
 	}
 	for _, c := range zonedRows {
-		if c.got.InstantNanos != c.want {
+		if got := smallNanos(t, c.got.InstantNanos); got != c.want {
 			t.Errorf("DateTimePlus%s: instant %d, want %d (delta %d, want %d)",
-				c.name, c.got.InstantNanos, c.want, c.got.InstantNanos-base, c.want-base)
+				c.name, got, c.want, got-base, c.want-base)
 		}
 		if c.got.Zone != zone {
 			t.Errorf("DateTimePlus%s: zone became %q, want %q — a civil shift re-resolves IN the zone",
@@ -107,7 +107,7 @@ func withYMD(dt rt.NaiveDateTime, y, m, d int64) rt.NaiveDateTime {
 // (CivilShiftFaultText) and delivered by another (the trap), and a drift
 // between the two is exactly what nothing else here would report.
 func TestCivilShiftFaultTextIsOneString(t *testing.T) {
-	bogus := rt.DateTime{InstantNanos: 0, Zone: "Mars/Olympus_Mons"}
+	bogus := rt.DateTime{Zone: "Mars/Olympus_Mons"}
 	res := DateTimeCivilShift(bogus, 0, 0, 1, 0, 0, 0, 0)
 	if res.Tag == rt.TagOk {
 		t.Fatal("an unknown zone resolved, so this test has nothing to check")

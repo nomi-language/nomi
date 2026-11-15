@@ -123,13 +123,18 @@ func calendarCases() map[string][]argSet {
 	dates := []any{date(2024, 2, 29), date(2026, 1, 31), date(1, 1, 1), date(9999, 12, 31)}
 	times := []any{clock(0, 0, 0, 0), clock(23, 59, 59, 999_999_999), clock(12, 30, 15, 500)}
 	naives := []any{naive(2026, 3, 8, 2, 30, 0, 0), naive(2024, 2, 29, 23, 59, 59, 999_999_999), naive(2026, 11, 1, 1, 30, 0, 0)}
-	offsets := []any{offsetDT(1_700_000_000_000_000_000, 19800), offsetDT(0, -18000), offsetDT(-1_000_000_000_000_000_000, 0)}
+	// 2^70 nanoseconds is the year 39381, past the 64 bits Go's UnixNano
+	// counts, which an OffsetDateTime and a DateTime hold.
+	past64 := rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70))
+	offsets := []any{offsetDT(1_700_000_000_000_000_000, 19800), offsetDT(0, -18000), offsetDT(-1_000_000_000_000_000_000, 0),
+		record("calendar.OffsetDateTime", "instant_nanos", past64, "offset_seconds", int64(3600))}
 	zones := []any{
 		zoned(1_700_000_000_000_000_000, "America/New_York"),
 		zoned(0, "UTC"),
 		zoned(1_741_417_200_000_000_000, "America/New_York"), // 2026-03-08, the spring-forward day
 		zoned(-1_000_000_000_000_000_000, "Europe/London"),
 		zoned(1_700_000_000_000_000_000, "Asia/Kolkata"),
+		record("calendar.DateTime", "instant_nanos", past64, "zone", "America/New_York"),
 	}
 	ns := []any{i(0), i(1), i(-1), i(12), i(1000), i(1 << 40)}
 
@@ -205,14 +210,26 @@ func calendarCases() map[string][]argSet {
 			"2026-06-15T12:00:00+01:00[Mars/Olympus]", "2026-06-15T12:00:00"),
 		"calendar.offset_with_offset_raw": sets(
 			a(naives[0], i(19800)), a(naives[1], i(-18000)), a(naives[2], i(90_000)), a(naives[0], i(1))),
-		"calendar.offset_from_instant_nanos": sets(
+		"calendar.offset_from_instant_raw": sets(
 			a(i(1_700_000_000_000_000_000), i(19800)), a(i(0), i(0)), a(i(-1), i(-3600)),
-			// An instant past 64 bits, which an OffsetDateTime cannot
-			// hold: the host's own fault.
-			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70)), i(0))),
+			// An instant past 64 bits of nanoseconds, the year 39381, which
+			// an OffsetDateTime holds.
+			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70)), i(0)),
+			// One past what a Date holds: an InvalidValue.
+			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 100)), i(0))),
 		"calendar.zoned_from_instant_in_raw": sets(
 			a(i(1_700_000_000_000_000_000), s("America/New_York")), a(i(0), s("UTC")), a(i(0), s("Mars/Olympus")),
-			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70)), s("UTC"))),
+			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70)), s("UTC")),
+			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 100)), s("America/New_York"))),
+		"calendar.offset_add_nanos": sets(
+			a(offsets[0], i(3_600_000_000_000)), a(offsets[1], i(-1)),
+			a(offsets[0], rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70))),
+			// Past what a Date holds: the host's own fault.
+			a(offsets[0], rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 100)))),
+		"calendar.zoned_add_nanos": sets(
+			a(zones[0], i(3_600_000_000_000)), a(zones[1], i(-1)),
+			a(zones[0], rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70))),
+			a(zones[0], rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 100)))),
 		"calendar.zoned_with_zone_raw": sets(
 			a(zones[0], s("Asia/Tokyo")), a(zones[1], s("America/Los_Angeles")), a(zones[0], s("Mars/Olympus"))),
 	}

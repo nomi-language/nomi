@@ -136,8 +136,8 @@ run.
 Neither has a range, so `Instant + Duration` and the difference of two
 instants never fault. Go's clock counts the years 1677 to 2262, and a
 function that hands an Instant to Go says what one outside them means: a
-deadline past 2262 never comes, and an `OffsetDateTime` or `DateTime`, which
-hold their moment as Go does, refuse one.
+deadline past 2262 never comes. An `OffsetDateTime` or `DateTime` holds
+any year a `Date` does.
 
 ## Equality compares moments
 

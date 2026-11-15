@@ -14,7 +14,7 @@ func TestIRStdlibTrap_ReportsTheProgramsLine(t *testing.T) {
 	for name, want := range map[string]string{
 		// OffsetDateTime's Add impl and the host function it ends in: the
 		// program's line is its `+`.
-		"stdlib_trap_deep.nomi": "line 16: Date out of range: 10800000000000000000 nanoseconds from the epoch is past what an OffsetDateTime holds, the years 1677 to 2262\n",
+		"stdlib_trap_deep.nomi": "line 18: Date out of range: 1970-01-01T00:00:00+00:00 plus 3000000000000000h is past what a Date holds, about 292 billion years either way\n",
 		// The lambda's own line, not the `Iter.map` stage's (line 10).
 		"stdlib_trap_lambda.nomi": "line 12: `NonZeroInt.try_from(divisor)` found nothing\n",
 		// A host function's text names no line; the call's is put first.
