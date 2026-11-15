@@ -311,7 +311,6 @@ func Names() []string {
 		"decimal.decimal_format_percent",
 		"decimal.decimal_parse_in",
 		"decimal.decimal_parse_percent_in",
-		"decimal.decimal_refused",
 		"float.float_format",
 		"float.float_format_percent",
 		"float.float_parse_in",
@@ -342,7 +341,6 @@ func Names() []string {
 		"random.between_state",
 		"random.os_state",
 		"random.secure_bytes",
-		"random.require_finite_range",
 		"random.unit_float_state",
 		"Regex.compile",
 		"Regex.is_contained_in",
@@ -526,8 +524,10 @@ func Names() []string {
 		"decimal.Decimal.divide",
 		"decimal.Decimal.divide_exact",
 		"decimal.Decimal.round",
+		"decimal.Decimal.round_exact",
 		"decimal.Decimal.pow",
 		"decimal.Decimal.sqrt",
+		"decimal.Decimal.sqrt_exact",
 		"decimal.Decimal.normalize",
 		"decimal.Decimal.scale",
 		"strings.String.repeat",
@@ -718,7 +718,6 @@ func Names() []string {
 		"http/host.next",
 		"http/host.shutdown",
 		"http/host.in_method",
-		"http/host.in_url",
 		"http/host.in_host",
 		"http/host.in_remote",
 		"http/host.in_target",
@@ -942,43 +941,45 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	if env.AddParts != nil {
 		env.AddParts("decimal.decimal_parse_in", b.fn109Parts)
 		env.AddParts("decimal.decimal_parse_percent_in", b.fn115Parts)
-		env.AddParts("float.float_parse_in", b.fn121Parts)
-		env.AddParts("float.float_parse_percent_in", b.fn125Parts)
-		env.AddParts("int.int_parse_in", b.fn127Parts)
-		env.AddParts("money/format.money_parse_raw", b.fn140Parts)
-		env.AddParts("locale.locale_region", b.fn148Parts)
-		env.AddParts("locale.locale_script", b.fn150Parts)
-		env.AddParts("random.os_state", b.fn157Parts)
-		env.AddParts("Regex.compile", b.fn161Parts)
-		env.AddParts("Regex.find_in", b.fn166Parts)
-		env.AddParts("strings.capture_groups", b.fn177Parts)
-		env.AddParts("strings.String.to_int", b.fn206Parts)
-		env.AddParts("int.Int.to_byte", b.fn214Parts)
-		env.AddParts("signatures/host.generate_rsa", b.fn231Parts)
-		env.AddParts("signatures/host.private_from_der", b.fn233Parts)
-		env.AddParts("signatures/host.private_from_pem", b.fn234Parts)
-		env.AddParts("signatures/host.public_from_der", b.fn238Parts)
-		env.AddParts("signatures/host.public_from_pem", b.fn239Parts)
-		env.AddParts("signatures/host.ed25519_from_seed", b.fn242Parts)
-		env.AddParts("signatures/host.ed25519_public_from_bytes", b.fn244Parts)
-		env.AddParts("http/host.seal", b.fn248Parts)
-		env.AddParts("http/host.open_sealed", b.fn249Parts)
-		env.AddParts("base64.decode", b.fn252Parts)
-		env.AddParts("base64.decode_url", b.fn254Parts)
-		env.AddParts("hex.decode", b.fn256Parts)
-		env.AddParts("url/host.unescape_query", b.fn261Parts)
-		env.AddParts("url/host.unescape_path_segment", b.fn264Parts)
-		env.AddParts("url/host.parse_parts", b.fn265Parts)
-		env.AddParts("bytes.Bytes.get", b.fn288Parts)
-		env.AddParts("bytes.Bytes.to_string", b.fn291Parts)
-		env.AddParts("int.int_from_digits", b.fn310Parts)
-		env.AddParts("float.Float.to_int", b.fn322Parts)
-		env.AddParts("int.Int.to_codepoint", b.fn343Parts)
-		env.AddParts("json.Json.decode", b.fn360Parts)
-		env.AddParts("strings.String.to_decimal", b.fn400Parts)
-		env.AddParts("strings.String.to_float", b.fn403Parts)
-		env.AddParts("float.Float.to_decimal", b.fn407Parts)
-		env.AddParts("decimal.Decimal.divide_exact", b.fn409Parts)
+		env.AddParts("float.float_parse_in", b.fn119Parts)
+		env.AddParts("float.float_parse_percent_in", b.fn123Parts)
+		env.AddParts("int.int_parse_in", b.fn125Parts)
+		env.AddParts("money/format.money_parse_raw", b.fn139Parts)
+		env.AddParts("locale.locale_region", b.fn147Parts)
+		env.AddParts("locale.locale_script", b.fn149Parts)
+		env.AddParts("random.os_state", b.fn156Parts)
+		env.AddParts("Regex.compile", b.fn159Parts)
+		env.AddParts("Regex.find_in", b.fn164Parts)
+		env.AddParts("strings.capture_groups", b.fn175Parts)
+		env.AddParts("strings.String.to_int", b.fn204Parts)
+		env.AddParts("int.Int.to_byte", b.fn212Parts)
+		env.AddParts("signatures/host.generate_rsa", b.fn229Parts)
+		env.AddParts("signatures/host.private_from_der", b.fn231Parts)
+		env.AddParts("signatures/host.private_from_pem", b.fn232Parts)
+		env.AddParts("signatures/host.public_from_der", b.fn236Parts)
+		env.AddParts("signatures/host.public_from_pem", b.fn237Parts)
+		env.AddParts("signatures/host.ed25519_from_seed", b.fn240Parts)
+		env.AddParts("signatures/host.ed25519_public_from_bytes", b.fn242Parts)
+		env.AddParts("http/host.seal", b.fn246Parts)
+		env.AddParts("http/host.open_sealed", b.fn247Parts)
+		env.AddParts("base64.decode", b.fn250Parts)
+		env.AddParts("base64.decode_url", b.fn252Parts)
+		env.AddParts("hex.decode", b.fn254Parts)
+		env.AddParts("url/host.unescape_query", b.fn259Parts)
+		env.AddParts("url/host.unescape_path_segment", b.fn262Parts)
+		env.AddParts("url/host.parse_parts", b.fn263Parts)
+		env.AddParts("bytes.Bytes.get", b.fn286Parts)
+		env.AddParts("bytes.Bytes.to_string", b.fn289Parts)
+		env.AddParts("int.int_from_digits", b.fn308Parts)
+		env.AddParts("float.Float.to_int", b.fn320Parts)
+		env.AddParts("int.Int.to_codepoint", b.fn341Parts)
+		env.AddParts("json.Json.decode", b.fn358Parts)
+		env.AddParts("strings.String.to_decimal", b.fn398Parts)
+		env.AddParts("strings.String.to_float", b.fn401Parts)
+		env.AddParts("float.Float.to_decimal", b.fn405Parts)
+		env.AddParts("decimal.Decimal.divide_exact", b.fn407Parts)
+		env.AddParts("decimal.Decimal.round_exact", b.fn409Parts)
+		env.AddParts("decimal.Decimal.sqrt_exact", b.fn412Parts)
 		env.AddParts("context.Context.deadline", b.fn416Parts)
 		env.AddParts("context.Context.deadline_remaining", b.fn419Parts)
 		env.AddParts("dynamic.Dynamic.field", b.fn432Parts)
@@ -1063,14 +1064,14 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		env.AddParts("http/host.tls_listen", b.fn754Parts)
 		env.AddParts("http/host.net_accept", b.fn756Parts)
 		env.AddParts("http/host.next", b.fn759Parts)
-		env.AddParts("http/host.parse_multipart", b.fn776Parts)
-		env.AddParts("http/host.respond", b.fn782Parts)
-		env.AddParts("http/host.new_mux", b.fn787Parts)
-		env.AddParts("http/host.parse_time", b.fn798Parts)
-		env.AddParts("http/host.parse_cookie", b.fn803Parts)
-		env.AddParts("http/host.parse_set_cookie", b.fn806Parts)
-		env.AddParts("process/host.start", b.fn814Parts)
-		env.AddParts("process/host.wait", b.fn823Parts)
+		env.AddParts("http/host.parse_multipart", b.fn775Parts)
+		env.AddParts("http/host.respond", b.fn781Parts)
+		env.AddParts("http/host.new_mux", b.fn786Parts)
+		env.AddParts("http/host.parse_time", b.fn797Parts)
+		env.AddParts("http/host.parse_cookie", b.fn802Parts)
+		env.AddParts("http/host.parse_set_cookie", b.fn805Parts)
+		env.AddParts("process/host.start", b.fn813Parts)
+		env.AddParts("process/host.wait", b.fn822Parts)
 	}
 	return map[string]hostadapt.Func{
 		"Date.days_between":                         b.fn1,
@@ -1153,223 +1154,223 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"decimal.decimal_format_percent":            b.fn108,
 		"decimal.decimal_parse_in":                  b.fn109,
 		"decimal.decimal_parse_percent_in":          b.fn115,
-		"decimal.decimal_refused":                   b.fn116,
-		"float.float_format":                        b.fn118,
-		"float.float_format_percent":                b.fn120,
-		"float.float_parse_in":                      b.fn121,
-		"float.float_parse_percent_in":              b.fn125,
-		"int.int_format":                            b.fn126,
-		"int.int_parse_in":                          b.fn127,
-		"locale.locale_available":                   b.fn130,
-		"locale.locale_load_raw":                    b.fn132,
-		"locale.locale_loaded_raw":                  b.fn133,
-		"phrase/format.format_raw":                  b.fn134,
-		"phrase/format.load_raw":                    b.fn136,
-		"phrase/format.noun_raw":                    b.fn137,
-		"money/format.money_format_raw":             b.fn138,
-		"money/format.money_mixed":                  b.fn139,
-		"money/format.money_parse_raw":              b.fn140,
-		"money/format.money_refused":                b.fn141,
-		"locale.locale_fallbacks":                   b.fn142,
-		"locale.locale_from_posix_raw":              b.fn143,
-		"locale.locale_language":                    b.fn145,
-		"locale.locale_negotiate":                   b.fn146,
-		"locale.locale_parse_raw":                   b.fn147,
-		"locale.locale_region":                      b.fn148,
-		"locale.locale_script":                      b.fn150,
-		"plural.plural_cardinal_tag":                b.fn151,
-		"plural.plural_cardinal_tags":               b.fn152,
-		"plural.plural_ordinal_tag":                 b.fn154,
-		"plural.plural_ordinal_tags":                b.fn155,
-		"random.between_state":                      b.fn156,
-		"random.os_state":                           b.fn157,
-		"random.secure_bytes":                       b.fn158,
-		"random.require_finite_range":               b.fn159,
-		"random.unit_float_state":                   b.fn160,
-		"Regex.compile":                             b.fn161,
-		"Regex.is_contained_in":                     b.fn163,
-		"Regex.find_in":                             b.fn166,
-		"Regex.find_all_in":                         b.fn167,
-		"Regex.pattern":                             b.fn168,
-		"Regex.is_prefix_of":                        b.fn169,
-		"Regex.replace_in":                          b.fn170,
-		"Regex.split_in":                            b.fn171,
-		"Regex.is_suffix_of":                        b.fn172,
-		"toml/host.check":                           b.fn173,
-		"toml/host.build":                           b.fn174,
-		"toml/host.quote":                           b.fn175,
-		"toml/host.float":                           b.fn176,
-		"strings.capture_groups":                    b.fn177,
-		"strings.capture_groups_all":                b.fn181,
-		"String.capitalize":                         b.fn183,
-		"String.capitalize_in":                      b.fn184,
-		"String.fold_case":                          b.fn185,
-		"String.snake_case":                         b.fn186,
-		"String.kebab_case":                         b.fn187,
-		"String.pascal_case":                        b.fn188,
-		"String.camel_case":                         b.fn189,
-		"String.lowercase_in":                       b.fn190,
-		"String.uppercase_in":                       b.fn191,
-		"strings.join_list_raw":                     b.fn192,
-		"strings.String.is_contained_in":            b.fn193,
-		"strings.String.is_prefix_of":               b.fn194,
-		"strings.String.is_suffix_of":               b.fn195,
-		"strings.String.find_all_in":                b.fn196,
-		"strings.String.uppercase":                  b.fn198,
-		"strings.String.lowercase":                  b.fn199,
-		"strings.String.is_upper":                   b.fn200,
-		"strings.String.is_lower":                   b.fn201,
-		"strings.String.replace_in":                 b.fn202,
-		"strings.String.trim":                       b.fn203,
-		"strings.String.hash":                       b.fn204,
-		"strings.string_compare":                    b.fn205,
-		"strings.String.to_int":                     b.fn206,
-		"strings.String.split_in":                   b.fn208,
-		"strings.String.words":                      b.fn209,
-		"strings.String.lines":                      b.fn210,
-		"strings.String.length":                     b.fn211,
-		"strings.String.slice":                      b.fn212,
-		"strings.String.reverse":                    b.fn213,
-		"int.Int.to_byte":                           b.fn214,
-		"bytes.Byte.to_int":                         b.fn217,
-		"bytes.Bytes.length":                        b.fn219,
-		"hash.sha256":                               b.fn221,
-		"hash.sha512":                               b.fn222,
-		"hash.md5":                                  b.fn223,
-		"hash.sha1":                                 b.fn224,
-		"hash.hmac_sha256":                          b.fn225,
-		"hash.hmac_sha512":                          b.fn226,
-		"hash.equal_in_constant_time":               b.fn227,
-		"hash.pbkdf2_sha256":                        b.fn228,
-		"signatures/host.generate_ed25519":          b.fn229,
-		"signatures/host.generate_p256":             b.fn230,
-		"signatures/host.generate_rsa":              b.fn231,
-		"signatures/host.private_from_der":          b.fn233,
-		"signatures/host.private_from_pem":          b.fn234,
-		"signatures/host.private_to_pem":            b.fn235,
-		"signatures/host.private_kind":              b.fn236,
-		"signatures/host.public_of":                 b.fn237,
-		"signatures/host.public_from_der":           b.fn238,
-		"signatures/host.public_from_pem":           b.fn239,
-		"signatures/host.public_to_pem":             b.fn240,
-		"signatures/host.public_kind":               b.fn241,
-		"signatures/host.ed25519_from_seed":         b.fn242,
-		"signatures/host.ed25519_seed":              b.fn243,
-		"signatures/host.ed25519_public_from_bytes": b.fn244,
-		"signatures/host.ed25519_public_bytes":      b.fn245,
-		"signatures/host.sign":                      b.fn246,
-		"signatures/host.is_valid":                  b.fn247,
-		"http/host.seal":                            b.fn248,
-		"http/host.open_sealed":                     b.fn249,
-		"base64.standard":                           b.fn251,
-		"base64.decode":                             b.fn252,
-		"base64.url_safe":                           b.fn253,
-		"base64.decode_url":                         b.fn254,
-		"hex.encode":                                b.fn255,
-		"hex.decode":                                b.fn256,
-		"html/host.escape":                          b.fn257,
-		"html/host.filter_url":                      b.fn258,
-		"html/host.escape_url_path":                 b.fn259,
-		"url/host.escape_query":                     b.fn260,
-		"url/host.unescape_query":                   b.fn261,
-		"url/host.escape_path_segment":              b.fn263,
-		"url/host.unescape_path_segment":            b.fn264,
-		"url/host.parse_parts":                      b.fn265,
-		"url/host.format_parts":                     b.fn268,
-		"url/host.redacted_parts":                   b.fn270,
-		"url/host.escaped_path_parts":               b.fn271,
-		"url/host.escaped_fragment_parts":           b.fn272,
-		"url/host.request_uri_parts":                b.fn273,
-		"url/host.hostname_parts":                   b.fn274,
-		"url/host.port_parts":                       b.fn275,
-		"url/host.resolve_parts":                    b.fn276,
-		"url/host.join_path_parts":                  b.fn277,
-		"url/host.escape_fragment":                  b.fn278,
-		"url/host.query_pairs":                      b.fn279,
-		"url/host.query_error":                      b.fn280,
-		"url/host.query_encode":                     b.fn281,
-		"path/host.clean":                           b.fn282,
-		"path/host.join":                            b.fn283,
-		"path/host.base":                            b.fn284,
-		"path/host.dir":                             b.fn285,
-		"mail/host.quoted_printable":                b.fn286,
-		"mail/host.date":                            b.fn287,
-		"bytes.Bytes.get":                           b.fn288,
-		"bytes.Bytes.slice":                         b.fn289,
-		"bytes.Bytes.concat":                        b.fn290,
-		"bytes.Bytes.to_string":                     b.fn291,
-		"bytes.Bytes.hash":                          b.fn292,
-		"bytes.Bytes.contains":                      b.fn293,
-		"bytes.bytes_compare":                       b.fn294,
-		"strings.String.to_bytes":                   b.fn295,
-		"int.Int.to_string":                         b.fn296,
-		"int.Int.to_float":                          b.fn297,
-		"averageable.int_ratio_to_float":            b.fn298,
-		"int.Int.wrapping_add":                      b.fn299,
-		"int.Int.wrapping_sub":                      b.fn300,
-		"int.Int.wrapping_mul":                      b.fn301,
-		"int.Int.bit_count":                         b.fn302,
-		"int.Int.bit_length":                        b.fn303,
-		"int.Int.pow":                               b.fn304,
-		"int.Int.sqrt":                              b.fn305,
-		"int.Int.gcd":                               b.fn306,
-		"int.Int.lcm":                               b.fn307,
-		"int.int_to_digits":                         b.fn308,
-		"int.int_from_digits":                       b.fn310,
-		"float.Float.to_string":                     b.fn312,
-		"float.Float.nan":                           b.fn313,
-		"float.Float.positive_infinity":             b.fn314,
-		"float.Float.negative_infinity":             b.fn315,
-		"float.Float.is_nan":                        b.fn316,
-		"float.float_round":                         b.fn317,
-		"float.Float.floor":                         b.fn319,
-		"float.Float.ceil":                          b.fn320,
-		"float.Float.trunc":                         b.fn321,
-		"float.Float.to_int":                        b.fn322,
-		"float.float_bits":                          b.fn323,
-		"float.Float.pow":                           b.fn324,
-		"float.Float.sqrt":                          b.fn325,
-		"float.Float.exp":                           b.fn326,
-		"float.Float.log":                           b.fn327,
-		"float.Float.log2":                          b.fn328,
-		"float.Float.log10":                         b.fn329,
-		"float.Float.sin":                           b.fn330,
-		"float.Float.cos":                           b.fn331,
-		"float.Float.tan":                           b.fn332,
-		"float.Float.atan2":                         b.fn333,
-		"decimal.Decimal.to_string":                 b.fn334,
-		"decimal.Decimal.equal":                     b.fn336,
-		"decimal.Decimal.hash":                      b.fn337,
-		"decimal.Decimal.compare":                   b.fn338,
-		"duration.render_nanos":                     b.fn340,
-		"instant.Instant.now":                       b.fn341,
-		"int.Int.to_codepoint":                      b.fn343,
-		"code_points.Codepoint.to_string":           b.fn347,
-		"code_points.Codepoint.is_letter":           b.fn349,
-		"code_points.Codepoint.is_whitespace":       b.fn350,
-		"code_points.Codepoint.is_upper":            b.fn351,
-		"code_points.Codepoint.is_lower":            b.fn352,
-		"strings.String.to_codepoints":              b.fn353,
-		"context.Context.with_timeout":              b.fn355,
-		"context.Context.root":                      b.fn359,
-		"json.Json.decode":                          b.fn360,
-		"json.Json.encode":                          b.fn370,
-		"timer.sleep":                               b.fn374,
-		"supervisors.Supervisor.new_exact":          b.fn375,
-		"supervisors.Supervisor.flush_bounded":      b.fn380,
-		"assertions.AssertionFailure.format":        b.fn384,
-		"int.Int.to_decimal":                        b.fn397,
-		"instant.nanos_in_range":                    b.fn399,
-		"strings.String.to_decimal":                 b.fn400,
-		"strings.String.to_float":                   b.fn403,
-		"decimal.Decimal.to_int":                    b.fn405,
-		"decimal.Decimal.to_float":                  b.fn406,
-		"float.Float.to_decimal":                    b.fn407,
-		"decimal.Decimal.divide":                    b.fn408,
-		"decimal.Decimal.divide_exact":              b.fn409,
-		"decimal.Decimal.round":                     b.fn410,
-		"decimal.Decimal.pow":                       b.fn411,
-		"decimal.Decimal.sqrt":                      b.fn412,
+		"float.float_format":                        b.fn116,
+		"float.float_format_percent":                b.fn118,
+		"float.float_parse_in":                      b.fn119,
+		"float.float_parse_percent_in":              b.fn123,
+		"int.int_format":                            b.fn124,
+		"int.int_parse_in":                          b.fn125,
+		"locale.locale_available":                   b.fn128,
+		"locale.locale_load_raw":                    b.fn130,
+		"locale.locale_loaded_raw":                  b.fn131,
+		"phrase/format.format_raw":                  b.fn132,
+		"phrase/format.load_raw":                    b.fn134,
+		"phrase/format.noun_raw":                    b.fn135,
+		"money/format.money_format_raw":             b.fn136,
+		"money/format.money_mixed":                  b.fn137,
+		"money/format.money_parse_raw":              b.fn139,
+		"money/format.money_refused":                b.fn140,
+		"locale.locale_fallbacks":                   b.fn141,
+		"locale.locale_from_posix_raw":              b.fn142,
+		"locale.locale_language":                    b.fn144,
+		"locale.locale_negotiate":                   b.fn145,
+		"locale.locale_parse_raw":                   b.fn146,
+		"locale.locale_region":                      b.fn147,
+		"locale.locale_script":                      b.fn149,
+		"plural.plural_cardinal_tag":                b.fn150,
+		"plural.plural_cardinal_tags":               b.fn151,
+		"plural.plural_ordinal_tag":                 b.fn153,
+		"plural.plural_ordinal_tags":                b.fn154,
+		"random.between_state":                      b.fn155,
+		"random.os_state":                           b.fn156,
+		"random.secure_bytes":                       b.fn157,
+		"random.unit_float_state":                   b.fn158,
+		"Regex.compile":                             b.fn159,
+		"Regex.is_contained_in":                     b.fn161,
+		"Regex.find_in":                             b.fn164,
+		"Regex.find_all_in":                         b.fn165,
+		"Regex.pattern":                             b.fn166,
+		"Regex.is_prefix_of":                        b.fn167,
+		"Regex.replace_in":                          b.fn168,
+		"Regex.split_in":                            b.fn169,
+		"Regex.is_suffix_of":                        b.fn170,
+		"toml/host.check":                           b.fn171,
+		"toml/host.build":                           b.fn172,
+		"toml/host.quote":                           b.fn173,
+		"toml/host.float":                           b.fn174,
+		"strings.capture_groups":                    b.fn175,
+		"strings.capture_groups_all":                b.fn179,
+		"String.capitalize":                         b.fn181,
+		"String.capitalize_in":                      b.fn182,
+		"String.fold_case":                          b.fn183,
+		"String.snake_case":                         b.fn184,
+		"String.kebab_case":                         b.fn185,
+		"String.pascal_case":                        b.fn186,
+		"String.camel_case":                         b.fn187,
+		"String.lowercase_in":                       b.fn188,
+		"String.uppercase_in":                       b.fn189,
+		"strings.join_list_raw":                     b.fn190,
+		"strings.String.is_contained_in":            b.fn191,
+		"strings.String.is_prefix_of":               b.fn192,
+		"strings.String.is_suffix_of":               b.fn193,
+		"strings.String.find_all_in":                b.fn194,
+		"strings.String.uppercase":                  b.fn196,
+		"strings.String.lowercase":                  b.fn197,
+		"strings.String.is_upper":                   b.fn198,
+		"strings.String.is_lower":                   b.fn199,
+		"strings.String.replace_in":                 b.fn200,
+		"strings.String.trim":                       b.fn201,
+		"strings.String.hash":                       b.fn202,
+		"strings.string_compare":                    b.fn203,
+		"strings.String.to_int":                     b.fn204,
+		"strings.String.split_in":                   b.fn206,
+		"strings.String.words":                      b.fn207,
+		"strings.String.lines":                      b.fn208,
+		"strings.String.length":                     b.fn209,
+		"strings.String.slice":                      b.fn210,
+		"strings.String.reverse":                    b.fn211,
+		"int.Int.to_byte":                           b.fn212,
+		"bytes.Byte.to_int":                         b.fn215,
+		"bytes.Bytes.length":                        b.fn217,
+		"hash.sha256":                               b.fn219,
+		"hash.sha512":                               b.fn220,
+		"hash.md5":                                  b.fn221,
+		"hash.sha1":                                 b.fn222,
+		"hash.hmac_sha256":                          b.fn223,
+		"hash.hmac_sha512":                          b.fn224,
+		"hash.equal_in_constant_time":               b.fn225,
+		"hash.pbkdf2_sha256":                        b.fn226,
+		"signatures/host.generate_ed25519":          b.fn227,
+		"signatures/host.generate_p256":             b.fn228,
+		"signatures/host.generate_rsa":              b.fn229,
+		"signatures/host.private_from_der":          b.fn231,
+		"signatures/host.private_from_pem":          b.fn232,
+		"signatures/host.private_to_pem":            b.fn233,
+		"signatures/host.private_kind":              b.fn234,
+		"signatures/host.public_of":                 b.fn235,
+		"signatures/host.public_from_der":           b.fn236,
+		"signatures/host.public_from_pem":           b.fn237,
+		"signatures/host.public_to_pem":             b.fn238,
+		"signatures/host.public_kind":               b.fn239,
+		"signatures/host.ed25519_from_seed":         b.fn240,
+		"signatures/host.ed25519_seed":              b.fn241,
+		"signatures/host.ed25519_public_from_bytes": b.fn242,
+		"signatures/host.ed25519_public_bytes":      b.fn243,
+		"signatures/host.sign":                      b.fn244,
+		"signatures/host.is_valid":                  b.fn245,
+		"http/host.seal":                            b.fn246,
+		"http/host.open_sealed":                     b.fn247,
+		"base64.standard":                           b.fn249,
+		"base64.decode":                             b.fn250,
+		"base64.url_safe":                           b.fn251,
+		"base64.decode_url":                         b.fn252,
+		"hex.encode":                                b.fn253,
+		"hex.decode":                                b.fn254,
+		"html/host.escape":                          b.fn255,
+		"html/host.filter_url":                      b.fn256,
+		"html/host.escape_url_path":                 b.fn257,
+		"url/host.escape_query":                     b.fn258,
+		"url/host.unescape_query":                   b.fn259,
+		"url/host.escape_path_segment":              b.fn261,
+		"url/host.unescape_path_segment":            b.fn262,
+		"url/host.parse_parts":                      b.fn263,
+		"url/host.format_parts":                     b.fn266,
+		"url/host.redacted_parts":                   b.fn268,
+		"url/host.escaped_path_parts":               b.fn269,
+		"url/host.escaped_fragment_parts":           b.fn270,
+		"url/host.request_uri_parts":                b.fn271,
+		"url/host.hostname_parts":                   b.fn272,
+		"url/host.port_parts":                       b.fn273,
+		"url/host.resolve_parts":                    b.fn274,
+		"url/host.join_path_parts":                  b.fn275,
+		"url/host.escape_fragment":                  b.fn276,
+		"url/host.query_pairs":                      b.fn277,
+		"url/host.query_error":                      b.fn278,
+		"url/host.query_encode":                     b.fn279,
+		"path/host.clean":                           b.fn280,
+		"path/host.join":                            b.fn281,
+		"path/host.base":                            b.fn282,
+		"path/host.dir":                             b.fn283,
+		"mail/host.quoted_printable":                b.fn284,
+		"mail/host.date":                            b.fn285,
+		"bytes.Bytes.get":                           b.fn286,
+		"bytes.Bytes.slice":                         b.fn287,
+		"bytes.Bytes.concat":                        b.fn288,
+		"bytes.Bytes.to_string":                     b.fn289,
+		"bytes.Bytes.hash":                          b.fn290,
+		"bytes.Bytes.contains":                      b.fn291,
+		"bytes.bytes_compare":                       b.fn292,
+		"strings.String.to_bytes":                   b.fn293,
+		"int.Int.to_string":                         b.fn294,
+		"int.Int.to_float":                          b.fn295,
+		"averageable.int_ratio_to_float":            b.fn296,
+		"int.Int.wrapping_add":                      b.fn297,
+		"int.Int.wrapping_sub":                      b.fn298,
+		"int.Int.wrapping_mul":                      b.fn299,
+		"int.Int.bit_count":                         b.fn300,
+		"int.Int.bit_length":                        b.fn301,
+		"int.Int.pow":                               b.fn302,
+		"int.Int.sqrt":                              b.fn303,
+		"int.Int.gcd":                               b.fn304,
+		"int.Int.lcm":                               b.fn305,
+		"int.int_to_digits":                         b.fn306,
+		"int.int_from_digits":                       b.fn308,
+		"float.Float.to_string":                     b.fn310,
+		"float.Float.nan":                           b.fn311,
+		"float.Float.positive_infinity":             b.fn312,
+		"float.Float.negative_infinity":             b.fn313,
+		"float.Float.is_nan":                        b.fn314,
+		"float.float_round":                         b.fn315,
+		"float.Float.floor":                         b.fn317,
+		"float.Float.ceil":                          b.fn318,
+		"float.Float.trunc":                         b.fn319,
+		"float.Float.to_int":                        b.fn320,
+		"float.float_bits":                          b.fn321,
+		"float.Float.pow":                           b.fn322,
+		"float.Float.sqrt":                          b.fn323,
+		"float.Float.exp":                           b.fn324,
+		"float.Float.log":                           b.fn325,
+		"float.Float.log2":                          b.fn326,
+		"float.Float.log10":                         b.fn327,
+		"float.Float.sin":                           b.fn328,
+		"float.Float.cos":                           b.fn329,
+		"float.Float.tan":                           b.fn330,
+		"float.Float.atan2":                         b.fn331,
+		"decimal.Decimal.to_string":                 b.fn332,
+		"decimal.Decimal.equal":                     b.fn334,
+		"decimal.Decimal.hash":                      b.fn335,
+		"decimal.Decimal.compare":                   b.fn336,
+		"duration.render_nanos":                     b.fn338,
+		"instant.Instant.now":                       b.fn339,
+		"int.Int.to_codepoint":                      b.fn341,
+		"code_points.Codepoint.to_string":           b.fn345,
+		"code_points.Codepoint.is_letter":           b.fn347,
+		"code_points.Codepoint.is_whitespace":       b.fn348,
+		"code_points.Codepoint.is_upper":            b.fn349,
+		"code_points.Codepoint.is_lower":            b.fn350,
+		"strings.String.to_codepoints":              b.fn351,
+		"context.Context.with_timeout":              b.fn353,
+		"context.Context.root":                      b.fn357,
+		"json.Json.decode":                          b.fn358,
+		"json.Json.encode":                          b.fn368,
+		"timer.sleep":                               b.fn372,
+		"supervisors.Supervisor.new_exact":          b.fn373,
+		"supervisors.Supervisor.flush_bounded":      b.fn378,
+		"assertions.AssertionFailure.format":        b.fn382,
+		"int.Int.to_decimal":                        b.fn395,
+		"instant.nanos_in_range":                    b.fn397,
+		"strings.String.to_decimal":                 b.fn398,
+		"strings.String.to_float":                   b.fn401,
+		"decimal.Decimal.to_int":                    b.fn403,
+		"decimal.Decimal.to_float":                  b.fn404,
+		"float.Float.to_decimal":                    b.fn405,
+		"decimal.Decimal.divide":                    b.fn406,
+		"decimal.Decimal.divide_exact":              b.fn407,
+		"decimal.Decimal.round":                     b.fn408,
+		"decimal.Decimal.round_exact":               b.fn409,
+		"decimal.Decimal.pow":                       b.fn410,
+		"decimal.Decimal.sqrt":                      b.fn411,
+		"decimal.Decimal.sqrt_exact":                b.fn412,
 		"decimal.Decimal.normalize":                 b.fn413,
 		"decimal.Decimal.scale":                     b.fn414,
 		"strings.String.repeat":                     b.fn415,
@@ -1560,78 +1561,77 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"http/host.next":                            b.fn759,
 		"http/host.shutdown":                        b.fn763,
 		"http/host.in_method":                       b.fn764,
-		"http/host.in_url":                          b.fn765,
-		"http/host.in_host":                         b.fn766,
-		"http/host.in_remote":                       b.fn767,
-		"http/host.in_target":                       b.fn768,
-		"http/host.in_protocol":                     b.fn769,
-		"http/host.in_headers":                      b.fn770,
-		"http/host.in_trailers":                     b.fn771,
-		"http/host.in_content_length":               b.fn772,
-		"http/host.in_transfer_encoding":            b.fn773,
-		"http/host.in_close":                        b.fn774,
-		"http/host.in_body":                         b.fn775,
-		"http/host.parse_multipart":                 b.fn776,
-		"http/host.encode_multipart":                b.fn780,
-		"http/host.file_content_disposition":        b.fn781,
-		"http/host.respond":                         b.fn782,
-		"http/host.produce":                         b.fn783,
-		"http/host.finish":                          b.fn784,
-		"http/host.answered_already":                b.fn785,
-		"http/host.detect_content_type":             b.fn786,
-		"http/host.new_mux":                         b.fn787,
-		"http/host.check_pattern":                   b.fn792,
-		"http/host.route":                           b.fn793,
-		"http/host.answer_content":                  b.fn795,
-		"http/host.answer_redirect":                 b.fn796,
-		"http/host.format_time":                     b.fn797,
-		"http/host.parse_time":                      b.fn798,
-		"http/host.limit_body":                      b.fn800,
-		"http/host.cookie_text":                     b.fn801,
-		"http/host.cookie_valid":                    b.fn802,
-		"http/host.parse_cookie":                    b.fn803,
-		"http/host.parse_set_cookie":                b.fn806,
-		"http/host.new_jar":                         b.fn807,
-		"http/host.jar_cookies":                     b.fn809,
-		"http/host.jar_set":                         b.fn811,
-		"http/host.with_jar":                        b.fn813,
-		"process/host.start":                        b.fn814,
-		"process/host.child_stdin":                  b.fn819,
-		"process/host.child_stdout":                 b.fn821,
-		"process/host.child_stderr":                 b.fn822,
-		"process/host.wait":                         b.fn823,
-		"process/host.captured":                     b.fn824,
-		"process/host.kill":                         b.fn825,
-		"process/host.new_fake":                     b.fn826,
-		"process/host.fake_answer":                  b.fn828,
-		"process/host.fake_refuse":                  b.fn830,
-		"process/host.fake_calls":                   b.fn831,
-		"process/host.fake_command":                 b.fn832,
-		"process/host.fake_dir":                     b.fn833,
-		"process/host.fake_env":                     b.fn834,
-		"process/host.fake_input":                   b.fn836,
-		"csv/host.open":                             b.fn837,
-		"csv/host.next":                             b.fn839,
-		"csv/host.line":                             b.fn841,
-		"csv/host.stopped":                          b.fn842,
-		"csv/host.message":                          b.fn843,
-		"csv/host.failure":                          b.fn844,
-		"csv/host.encode":                           b.fn845,
-		"xml/host.open":                             b.fn846,
-		"xml/host.next":                             b.fn848,
-		"xml/host.name":                             b.fn850,
-		"xml/host.attributes":                       b.fn851,
-		"xml/host.namespaces":                       b.fn852,
-		"xml/host.text":                             b.fn853,
-		"xml/host.target":                           b.fn854,
-		"xml/host.position":                         b.fn855,
-		"xml/host.stopped":                          b.fn856,
-		"xml/host.message":                          b.fn857,
-		"xml/host.failure":                          b.fn858,
-		"xml/host.escape_text":                      b.fn859,
-		"xml/host.escape_attribute":                 b.fn860,
-		"xml/host.is_name":                          b.fn861,
-		"iter.as_count":                             b.fn862,
+		"http/host.in_host":                         b.fn765,
+		"http/host.in_remote":                       b.fn766,
+		"http/host.in_target":                       b.fn767,
+		"http/host.in_protocol":                     b.fn768,
+		"http/host.in_headers":                      b.fn769,
+		"http/host.in_trailers":                     b.fn770,
+		"http/host.in_content_length":               b.fn771,
+		"http/host.in_transfer_encoding":            b.fn772,
+		"http/host.in_close":                        b.fn773,
+		"http/host.in_body":                         b.fn774,
+		"http/host.parse_multipart":                 b.fn775,
+		"http/host.encode_multipart":                b.fn779,
+		"http/host.file_content_disposition":        b.fn780,
+		"http/host.respond":                         b.fn781,
+		"http/host.produce":                         b.fn782,
+		"http/host.finish":                          b.fn783,
+		"http/host.answered_already":                b.fn784,
+		"http/host.detect_content_type":             b.fn785,
+		"http/host.new_mux":                         b.fn786,
+		"http/host.check_pattern":                   b.fn791,
+		"http/host.route":                           b.fn792,
+		"http/host.answer_content":                  b.fn794,
+		"http/host.answer_redirect":                 b.fn795,
+		"http/host.format_time":                     b.fn796,
+		"http/host.parse_time":                      b.fn797,
+		"http/host.limit_body":                      b.fn799,
+		"http/host.cookie_text":                     b.fn800,
+		"http/host.cookie_valid":                    b.fn801,
+		"http/host.parse_cookie":                    b.fn802,
+		"http/host.parse_set_cookie":                b.fn805,
+		"http/host.new_jar":                         b.fn806,
+		"http/host.jar_cookies":                     b.fn808,
+		"http/host.jar_set":                         b.fn810,
+		"http/host.with_jar":                        b.fn812,
+		"process/host.start":                        b.fn813,
+		"process/host.child_stdin":                  b.fn818,
+		"process/host.child_stdout":                 b.fn820,
+		"process/host.child_stderr":                 b.fn821,
+		"process/host.wait":                         b.fn822,
+		"process/host.captured":                     b.fn823,
+		"process/host.kill":                         b.fn824,
+		"process/host.new_fake":                     b.fn825,
+		"process/host.fake_answer":                  b.fn827,
+		"process/host.fake_refuse":                  b.fn829,
+		"process/host.fake_calls":                   b.fn830,
+		"process/host.fake_command":                 b.fn831,
+		"process/host.fake_dir":                     b.fn832,
+		"process/host.fake_env":                     b.fn833,
+		"process/host.fake_input":                   b.fn835,
+		"csv/host.open":                             b.fn836,
+		"csv/host.next":                             b.fn838,
+		"csv/host.line":                             b.fn840,
+		"csv/host.stopped":                          b.fn841,
+		"csv/host.message":                          b.fn842,
+		"csv/host.failure":                          b.fn843,
+		"csv/host.encode":                           b.fn844,
+		"xml/host.open":                             b.fn845,
+		"xml/host.next":                             b.fn847,
+		"xml/host.name":                             b.fn849,
+		"xml/host.attributes":                       b.fn850,
+		"xml/host.namespaces":                       b.fn851,
+		"xml/host.text":                             b.fn852,
+		"xml/host.target":                           b.fn853,
+		"xml/host.position":                         b.fn854,
+		"xml/host.stopped":                          b.fn855,
+		"xml/host.message":                          b.fn856,
+		"xml/host.failure":                          b.fn857,
+		"xml/host.escape_text":                      b.fn858,
+		"xml/host.escape_attribute":                 b.fn859,
+		"xml/host.is_name":                          b.fn860,
+		"iter.as_count":                             b.fn861,
 	}, nil
 }
 
@@ -3920,34 +3920,8 @@ func (b *bound) fn115Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// out117 builds a Unit from Go rt.Unit.
-func (b *bound) out117(v rt.Unit) (rt.Value, error) {
-	return rt.Unit{}, nil
-}
-
-// fn116 adapts decimal.decimal_refused: decimal_refused(operation: String, reason: String) -> Unit
-func (b *bound) fn116(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 2 {
-		return nil, hostadapt.Arity("decimal.decimal_refused", 2, len(args))
-	}
-	a0, err := b.in40(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("decimal.decimal_refused", 0, "decimal.decimal_refused", "operation", err)
-	}
-	a1, err := b.in40(fr, args[1])
-	if err != nil {
-		return nil, hostadapt.Param("decimal.decimal_refused", 1, "decimal.decimal_refused", "reason", err)
-	}
-	r0 := stdformat.FFIRefused(a0, a1)
-	v0, err := b.out117(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("decimal.decimal_refused", err)
-	}
-	return v0, nil
-}
-
-// in119 reads a Float as Go float64.
-func (b *bound) in119(fr *rt.Frame, v rt.Value) (out float64, err error) {
+// in117 reads a Float as Go float64.
+func (b *bound) in117(fr *rt.Frame, v rt.Value) (out float64, err error) {
 	x, ok := v.(float64)
 	if !ok {
 		return out, hostadapt.Want("Float", v)
@@ -3955,8 +3929,8 @@ func (b *bound) in119(fr *rt.Frame, v rt.Value) (out float64, err error) {
 	return float64(x), nil
 }
 
-// fn118 adapts float.float_format: float_format(locale: Locale, f: Float, min_fraction: Int, max_fraction: Int, grouping: Bool) -> String
-func (b *bound) fn118(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn116 adapts float.float_format: float_format(locale: Locale, f: Float, min_fraction: Int, max_fraction: Int, grouping: Bool) -> String
+func (b *bound) fn116(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("float.float_format", 5, len(args))
 	}
@@ -3964,7 +3938,7 @@ func (b *bound) fn118(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format", 0, "float.float_format", "locale", err)
 	}
-	a1, err := b.in119(fr, args[1])
+	a1, err := b.in117(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format", 1, "float.float_format", "f", err)
 	}
@@ -3988,8 +3962,8 @@ func (b *bound) fn118(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn120 adapts float.float_format_percent: float_format_percent(locale: Locale, f: Float, max_fraction: Int) -> String
-func (b *bound) fn120(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn118 adapts float.float_format_percent: float_format_percent(locale: Locale, f: Float, max_fraction: Int) -> String
+func (b *bound) fn118(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("float.float_format_percent", 3, len(args))
 	}
@@ -3997,7 +3971,7 @@ func (b *bound) fn120(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format_percent", 0, "float.float_format_percent", "locale", err)
 	}
-	a1, err := b.in119(fr, args[1])
+	a1, err := b.in117(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format_percent", 1, "float.float_format_percent", "f", err)
 	}
@@ -4013,8 +3987,8 @@ func (b *bound) fn120(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out122 builds a Result<Float, NumberParseError> from Go rt.Result[float64, rt.NumberParseError].
-func (b *bound) out122(v rt.Result[float64, rt.NumberParseError]) (rt.Value, error) {
+// out120 builds a Result<Float, NumberParseError> from Go rt.Result[float64, rt.NumberParseError].
+func (b *bound) out120(v rt.Result[float64, rt.NumberParseError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d14.NewVariant(0)
@@ -4022,18 +3996,18 @@ func (b *bound) out122(v rt.Result[float64, rt.NumberParseError]) (rt.Value, err
 		return r, nil
 	case rt.TagErr:
 		r := b.d14.NewVariant(1)
-		w123, err := b.out111(v.Err)
+		w121, err := b.out111(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w123
+		r.R[0] = w121
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn121 adapts float.float_parse_in: float_parse_in(text: String, locale: Locale, lenient: Bool) -> Result<Float, NumberParseError>
-func (b *bound) fn121(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn119 adapts float.float_parse_in: float_parse_in(text: String, locale: Locale, lenient: Bool) -> Result<Float, NumberParseError>
+func (b *bound) fn119(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("float.float_parse_in", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("float.float_parse_in", 3, len(args))
@@ -4051,20 +4025,20 @@ func (b *bound) fn121(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("float.float_parse_in", 2, "float.float_parse_in", "lenient", err)
 	}
 	r0 := stdformat.FFIParseFloat(fr, a0, a1, a2)
-	v0, err := b.out122(r0)
+	v0, err := b.out120(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.float_parse_in", err)
 	}
 	return v0, nil
 }
 
-// out124 builds a Float from Go float64.
-func (b *bound) out124(v float64) (rt.Value, error) {
+// out122 builds a Float from Go float64.
+func (b *bound) out122(v float64) (rt.Value, error) {
 	return float64(v), nil
 }
 
-// fn121Parts is float.float_parse_in taken apart: the payload and true, or the record and false.
-func (b *bound) fn121Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn119Parts is float.float_parse_in taken apart: the payload and true, or the record and false.
+func (b *bound) fn119Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("float.float_parse_in", &err)
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("float.float_parse_in", 3, len(args))
@@ -4083,21 +4057,21 @@ func (b *bound) fn121Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := stdformat.FFIParseFloat(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out122(r0)
+		rec, err := b.out120(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("float.float_parse_in", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out124(r0.Ok)
+	v, err := b.out122(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("float.float_parse_in", err)
 	}
 	return v, true, nil
 }
 
-// fn125 adapts float.float_parse_percent_in: float_parse_percent_in(text: String, locale: Locale, lenient: Bool) -> Result<Float, NumberParseError>
-func (b *bound) fn125(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn123 adapts float.float_parse_percent_in: float_parse_percent_in(text: String, locale: Locale, lenient: Bool) -> Result<Float, NumberParseError>
+func (b *bound) fn123(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("float.float_parse_percent_in", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("float.float_parse_percent_in", 3, len(args))
@@ -4115,15 +4089,15 @@ func (b *bound) fn125(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("float.float_parse_percent_in", 2, "float.float_parse_percent_in", "lenient", err)
 	}
 	r0 := stdformat.FFIParseFloatPercent(fr, a0, a1, a2)
-	v0, err := b.out122(r0)
+	v0, err := b.out120(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.float_parse_percent_in", err)
 	}
 	return v0, nil
 }
 
-// fn125Parts is float.float_parse_percent_in taken apart: the payload and true, or the record and false.
-func (b *bound) fn125Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn123Parts is float.float_parse_percent_in taken apart: the payload and true, or the record and false.
+func (b *bound) fn123Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("float.float_parse_percent_in", &err)
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("float.float_parse_percent_in", 3, len(args))
@@ -4142,21 +4116,21 @@ func (b *bound) fn125Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := stdformat.FFIParseFloatPercent(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out122(r0)
+		rec, err := b.out120(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("float.float_parse_percent_in", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out124(r0.Ok)
+	v, err := b.out122(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("float.float_parse_percent_in", err)
 	}
 	return v, true, nil
 }
 
-// fn126 adapts int.int_format: int_format(locale: Locale, n: Int, grouping: Bool, min_digits: Int) -> String
-func (b *bound) fn126(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn124 adapts int.int_format: int_format(locale: Locale, n: Int, grouping: Bool, min_digits: Int) -> String
+func (b *bound) fn124(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("int.int_format", 4, len(args))
 	}
@@ -4184,8 +4158,8 @@ func (b *bound) fn126(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out128 builds a Result<Int, NumberParseError> from Go rt.Result[rt.Int, rt.NumberParseError].
-func (b *bound) out128(v rt.Result[rt.Int, rt.NumberParseError]) (rt.Value, error) {
+// out126 builds a Result<Int, NumberParseError> from Go rt.Result[rt.Int, rt.NumberParseError].
+func (b *bound) out126(v rt.Result[rt.Int, rt.NumberParseError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d15.NewVariant(0)
@@ -4193,18 +4167,18 @@ func (b *bound) out128(v rt.Result[rt.Int, rt.NumberParseError]) (rt.Value, erro
 		return r, nil
 	case rt.TagErr:
 		r := b.d15.NewVariant(1)
-		w129, err := b.out111(v.Err)
+		w127, err := b.out111(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w129
+		r.R[0] = w127
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn127 adapts int.int_parse_in: int_parse_in(text: String, locale: Locale, lenient: Bool) -> Result<Int, NumberParseError>
-func (b *bound) fn127(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn125 adapts int.int_parse_in: int_parse_in(text: String, locale: Locale, lenient: Bool) -> Result<Int, NumberParseError>
+func (b *bound) fn125(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("int.int_parse_in", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("int.int_parse_in", 3, len(args))
@@ -4222,15 +4196,15 @@ func (b *bound) fn127(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("int.int_parse_in", 2, "int.int_parse_in", "lenient", err)
 	}
 	r0 := stdformat.FFIParseInt(fr, a0, a1, a2)
-	v0, err := b.out128(r0)
+	v0, err := b.out126(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.int_parse_in", err)
 	}
 	return v0, nil
 }
 
-// fn127Parts is int.int_parse_in taken apart: the payload and true, or the record and false.
-func (b *bound) fn127Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn125Parts is int.int_parse_in taken apart: the payload and true, or the record and false.
+func (b *bound) fn125Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("int.int_parse_in", &err)
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("int.int_parse_in", 3, len(args))
@@ -4249,7 +4223,7 @@ func (b *bound) fn127Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := stdformat.FFIParseInt(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out128(r0)
+		rec, err := b.out126(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("int.int_parse_in", err)
 		}
@@ -4262,8 +4236,8 @@ func (b *bound) fn127Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// out131 builds a List<String> from Go []string.
-func (b *bound) out131(v []string) (rt.Value, error) {
+// out129 builds a List<String> from Go []string.
+func (b *bound) out129(v []string) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
 		x, err := b.out5(v[i])
@@ -4275,22 +4249,22 @@ func (b *bound) out131(v []string) (rt.Value, error) {
 	return xs, nil
 }
 
-// fn130 adapts locale.locale_available: locale_available() -> List<String>
-func (b *bound) fn130(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn128 adapts locale.locale_available: locale_available() -> List<String>
+func (b *bound) fn128(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_available", &err)
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("locale.locale_available", 0, len(args))
 	}
 	r0 := stdlocale.FFIAvailable(fr)
-	v0, err := b.out131(r0)
+	v0, err := b.out129(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("locale.locale_available", err)
 	}
 	return v0, nil
 }
 
-// fn132 adapts locale.locale_load_raw: locale_load_raw(tag: String) -> String
-func (b *bound) fn132(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn130 adapts locale.locale_load_raw: locale_load_raw(tag: String) -> String
+func (b *bound) fn130(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_load_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_load_raw", 1, len(args))
@@ -4307,22 +4281,22 @@ func (b *bound) fn132(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn133 adapts locale.locale_loaded_raw: locale_loaded_raw() -> List<String>
-func (b *bound) fn133(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn131 adapts locale.locale_loaded_raw: locale_loaded_raw() -> List<String>
+func (b *bound) fn131(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_loaded_raw", &err)
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("locale.locale_loaded_raw", 0, len(args))
 	}
 	r0 := stdlocale.FFILoaded(fr)
-	v0, err := b.out131(r0)
+	v0, err := b.out129(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("locale.locale_loaded_raw", err)
 	}
 	return v0, nil
 }
 
-// in135 reads a List<String> as Go []string.
-func (b *bound) in135(fr *rt.Frame, v rt.Value) (out []string, err error) {
+// in133 reads a List<String> as Go []string.
+func (b *bound) in133(fr *rt.Frame, v rt.Value) (out []string, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -4340,8 +4314,8 @@ func (b *bound) in135(fr *rt.Frame, v rt.Value) (out []string, err error) {
 	return out, nil
 }
 
-// fn134 adapts phrase/format.format_raw: format_raw(table: String, locale: Locale, catalogs: List<String>, kinds: List<Int>, numbers: List<String>, keys: List<String>, texts: List<String>) -> String
-func (b *bound) fn134(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn132 adapts phrase/format.format_raw: format_raw(table: String, locale: Locale, catalogs: List<String>, kinds: List<Int>, numbers: List<String>, keys: List<String>, texts: List<String>) -> String
+func (b *bound) fn132(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 7 {
 		return nil, hostadapt.Arity("phrase/format.format_raw", 7, len(args))
 	}
@@ -4353,7 +4327,7 @@ func (b *bound) fn134(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 1, "phrase/format.format_raw", "locale", err)
 	}
-	a2, err := b.in135(fr, args[2])
+	a2, err := b.in133(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 2, "phrase/format.format_raw", "catalogs", err)
 	}
@@ -4361,15 +4335,15 @@ func (b *bound) fn134(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 3, "phrase/format.format_raw", "kinds", err)
 	}
-	a4, err := b.in135(fr, args[4])
+	a4, err := b.in133(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 4, "phrase/format.format_raw", "numbers", err)
 	}
-	a5, err := b.in135(fr, args[5])
+	a5, err := b.in133(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 5, "phrase/format.format_raw", "keys", err)
 	}
-	a6, err := b.in135(fr, args[6])
+	a6, err := b.in133(fr, args[6])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 6, "phrase/format.format_raw", "texts", err)
 	}
@@ -4381,8 +4355,8 @@ func (b *bound) fn134(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn136 adapts phrase/format.load_raw: load_raw(text: String, locale: Locale) -> List<String>
-func (b *bound) fn136(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn134 adapts phrase/format.load_raw: load_raw(text: String, locale: Locale) -> List<String>
+func (b *bound) fn134(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("phrase/format.load_raw", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("phrase/format.load_raw", 2, len(args))
@@ -4396,15 +4370,15 @@ func (b *bound) fn136(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("phrase/format.load_raw", 1, "phrase/format.load_raw", "locale", err)
 	}
 	r0 := stdphraseformat.FFILoad(fr, a0, a1)
-	v0, err := b.out131(r0)
+	v0, err := b.out129(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("phrase/format.load_raw", err)
 	}
 	return v0, nil
 }
 
-// fn137 adapts phrase/format.noun_raw: noun_raw(table: String, locale: Locale) -> String
-func (b *bound) fn137(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn135 adapts phrase/format.noun_raw: noun_raw(table: String, locale: Locale) -> String
+func (b *bound) fn135(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("phrase/format.noun_raw", 2, len(args))
 	}
@@ -4424,8 +4398,8 @@ func (b *bound) fn137(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn138 adapts money/format.money_format_raw: money_format_raw(locale: Locale, amount: String, code: String, digits: Int, iso: Bool, display: Int, accounting: Bool) -> String
-func (b *bound) fn138(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn136 adapts money/format.money_format_raw: money_format_raw(locale: Locale, amount: String, code: String, digits: Int, iso: Bool, display: Int, accounting: Bool) -> String
+func (b *bound) fn136(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("money/format.money_format_raw", &err)
 	if len(args) != 7 {
 		return nil, hostadapt.Arity("money/format.money_format_raw", 7, len(args))
@@ -4466,8 +4440,13 @@ func (b *bound) fn138(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn139 adapts money/format.money_mixed: money_mixed(operation: String, a: String, b: String) -> Unit
-func (b *bound) fn139(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// out138 builds a Unit from Go rt.Unit.
+func (b *bound) out138(v rt.Unit) (rt.Value, error) {
+	return rt.Unit{}, nil
+}
+
+// fn137 adapts money/format.money_mixed: money_mixed(operation: String, a: String, b: String) -> Unit
+func (b *bound) fn137(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("money/format.money_mixed", 3, len(args))
 	}
@@ -4484,15 +4463,15 @@ func (b *bound) fn139(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("money/format.money_mixed", 2, "money/format.money_mixed", "b", err)
 	}
 	r0 := stdformat.FFIMoneyMixed(a0, a1, a2)
-	v0, err := b.out117(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("money/format.money_mixed", err)
 	}
 	return v0, nil
 }
 
-// fn140 adapts money/format.money_parse_raw: money_parse_raw(text: String, locale: Locale, code: String, digits: Int, iso: Bool, lenient: Bool) -> Result<String, NumberParseError>
-func (b *bound) fn140(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn139 adapts money/format.money_parse_raw: money_parse_raw(text: String, locale: Locale, code: String, digits: Int, iso: Bool, lenient: Bool) -> Result<String, NumberParseError>
+func (b *bound) fn139(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("money/format.money_parse_raw", &err)
 	if len(args) != 6 {
 		return nil, hostadapt.Arity("money/format.money_parse_raw", 6, len(args))
@@ -4529,8 +4508,8 @@ func (b *bound) fn140(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn140Parts is money/format.money_parse_raw taken apart: the payload and true, or the record and false.
-func (b *bound) fn140Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn139Parts is money/format.money_parse_raw taken apart: the payload and true, or the record and false.
+func (b *bound) fn139Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("money/format.money_parse_raw", &err)
 	if len(args) != 6 {
 		return nil, false, hostadapt.Arity("money/format.money_parse_raw", 6, len(args))
@@ -4574,8 +4553,8 @@ func (b *bound) fn140Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn141 adapts money/format.money_refused: money_refused(operation: String, reason: String) -> Unit
-func (b *bound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn140 adapts money/format.money_refused: money_refused(operation: String, reason: String) -> Unit
+func (b *bound) fn140(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("money/format.money_refused", 2, len(args))
 	}
@@ -4588,15 +4567,15 @@ func (b *bound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("money/format.money_refused", 1, "money/format.money_refused", "reason", err)
 	}
 	r0 := stdformat.FFIRefused(a0, a1)
-	v0, err := b.out117(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("money/format.money_refused", err)
 	}
 	return v0, nil
 }
 
-// fn142 adapts locale.locale_fallbacks: locale_fallbacks(tag: String) -> List<String>
-func (b *bound) fn142(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn141 adapts locale.locale_fallbacks: locale_fallbacks(tag: String) -> List<String>
+func (b *bound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_fallbacks", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_fallbacks", 1, len(args))
@@ -4606,15 +4585,15 @@ func (b *bound) fn142(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("locale.locale_fallbacks", 0, "locale.locale_fallbacks", "tag", err)
 	}
 	r0 := stdlocale.FFIFallbacks(fr, a0)
-	v0, err := b.out131(r0)
+	v0, err := b.out129(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("locale.locale_fallbacks", err)
 	}
 	return v0, nil
 }
 
-// out144 builds a LocaleAttempt from Go stdlocale.LocaleAttempt.
-func (b *bound) out144(v stdlocale.LocaleAttempt) (rt.Value, error) {
+// out143 builds a LocaleAttempt from Go stdlocale.LocaleAttempt.
+func (b *bound) out143(v stdlocale.LocaleAttempt) (rt.Value, error) {
 	r := b.d16.New()
 	r.S[0] = string(v.Value)
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
@@ -4622,8 +4601,8 @@ func (b *bound) out144(v stdlocale.LocaleAttempt) (rt.Value, error) {
 	return r, nil
 }
 
-// fn143 adapts locale.locale_from_posix_raw: locale_from_posix_raw(value: String) -> LocaleAttempt
-func (b *bound) fn143(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn142 adapts locale.locale_from_posix_raw: locale_from_posix_raw(value: String) -> LocaleAttempt
+func (b *bound) fn142(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_from_posix_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_from_posix_raw", 1, len(args))
@@ -4633,15 +4612,15 @@ func (b *bound) fn143(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("locale.locale_from_posix_raw", 0, "locale.locale_from_posix_raw", "value", err)
 	}
 	r0 := stdlocale.FFIFromPosix(a0)
-	v0, err := b.out144(r0)
+	v0, err := b.out143(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("locale.locale_from_posix_raw", err)
 	}
 	return v0, nil
 }
 
-// fn145 adapts locale.locale_language: locale_language(tag: String) -> String
-func (b *bound) fn145(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn144 adapts locale.locale_language: locale_language(tag: String) -> String
+func (b *bound) fn144(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_language", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_language", 1, len(args))
@@ -4658,17 +4637,17 @@ func (b *bound) fn145(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn146 adapts locale.locale_negotiate: locale_negotiate(requested: List<String>, available: List<String>, fallback: String) -> String
-func (b *bound) fn146(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn145 adapts locale.locale_negotiate: locale_negotiate(requested: List<String>, available: List<String>, fallback: String) -> String
+func (b *bound) fn145(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_negotiate", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("locale.locale_negotiate", 3, len(args))
 	}
-	a0, err := b.in135(fr, args[0])
+	a0, err := b.in133(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_negotiate", 0, "locale.locale_negotiate", "requested", err)
 	}
-	a1, err := b.in135(fr, args[1])
+	a1, err := b.in133(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_negotiate", 1, "locale.locale_negotiate", "available", err)
 	}
@@ -4684,8 +4663,8 @@ func (b *bound) fn146(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn147 adapts locale.locale_parse_raw: locale_parse_raw(tag: String) -> LocaleAttempt
-func (b *bound) fn147(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn146 adapts locale.locale_parse_raw: locale_parse_raw(tag: String) -> LocaleAttempt
+func (b *bound) fn146(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_parse_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_parse_raw", 1, len(args))
@@ -4695,15 +4674,15 @@ func (b *bound) fn147(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("locale.locale_parse_raw", 0, "locale.locale_parse_raw", "tag", err)
 	}
 	r0 := stdlocale.FFIParse(a0)
-	v0, err := b.out144(r0)
+	v0, err := b.out143(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("locale.locale_parse_raw", err)
 	}
 	return v0, nil
 }
 
-// out149 builds a Maybe<String> from Go *string.
-func (b *bound) out149(v *string) (rt.Value, error) {
+// out148 builds a Maybe<String> from Go *string.
+func (b *bound) out148(v *string) (rt.Value, error) {
 	if v == nil {
 		return b.d17.NewVariant(1), nil
 	}
@@ -4712,8 +4691,8 @@ func (b *bound) out149(v *string) (rt.Value, error) {
 	return r, nil
 }
 
-// fn148 adapts locale.locale_region: locale_region(tag: String) -> Maybe<String>
-func (b *bound) fn148(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn147 adapts locale.locale_region: locale_region(tag: String) -> Maybe<String>
+func (b *bound) fn147(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_region", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_region", 1, len(args))
@@ -4723,15 +4702,15 @@ func (b *bound) fn148(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("locale.locale_region", 0, "locale.locale_region", "tag", err)
 	}
 	r0 := stdlocale.FFIRegion(a0)
-	v0, err := b.out149(r0)
+	v0, err := b.out148(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("locale.locale_region", err)
 	}
 	return v0, nil
 }
 
-// fn148Parts is locale.locale_region taken apart: the payload and true, or the record and false.
-func (b *bound) fn148Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn147Parts is locale.locale_region taken apart: the payload and true, or the record and false.
+func (b *bound) fn147Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("locale.locale_region", &err)
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("locale.locale_region", 1, len(args))
@@ -4751,8 +4730,8 @@ func (b *bound) fn148Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn150 adapts locale.locale_script: locale_script(tag: String) -> Maybe<String>
-func (b *bound) fn150(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn149 adapts locale.locale_script: locale_script(tag: String) -> Maybe<String>
+func (b *bound) fn149(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("locale.locale_script", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_script", 1, len(args))
@@ -4762,15 +4741,15 @@ func (b *bound) fn150(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("locale.locale_script", 0, "locale.locale_script", "tag", err)
 	}
 	r0 := stdlocale.FFIScript(a0)
-	v0, err := b.out149(r0)
+	v0, err := b.out148(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("locale.locale_script", err)
 	}
 	return v0, nil
 }
 
-// fn150Parts is locale.locale_script taken apart: the payload and true, or the record and false.
-func (b *bound) fn150Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn149Parts is locale.locale_script taken apart: the payload and true, or the record and false.
+func (b *bound) fn149Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("locale.locale_script", &err)
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("locale.locale_script", 1, len(args))
@@ -4790,8 +4769,8 @@ func (b *bound) fn150Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn151 adapts plural.plural_cardinal_tag: plural_cardinal_tag(locale: Locale, value: String) -> Int
-func (b *bound) fn151(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn150 adapts plural.plural_cardinal_tag: plural_cardinal_tag(locale: Locale, value: String) -> Int
+func (b *bound) fn150(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("plural.plural_cardinal_tag", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("plural.plural_cardinal_tag", 2, len(args))
@@ -4812,8 +4791,8 @@ func (b *bound) fn151(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out153 builds a List<Int> from Go []int64.
-func (b *bound) out153(v []int64) (rt.Value, error) {
+// out152 builds a List<Int> from Go []int64.
+func (b *bound) out152(v []int64) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
 		x, err := b.out3(v[i])
@@ -4825,8 +4804,8 @@ func (b *bound) out153(v []int64) (rt.Value, error) {
 	return xs, nil
 }
 
-// fn152 adapts plural.plural_cardinal_tags: plural_cardinal_tags(locale: Locale) -> List<Int>
-func (b *bound) fn152(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn151 adapts plural.plural_cardinal_tags: plural_cardinal_tags(locale: Locale) -> List<Int>
+func (b *bound) fn151(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("plural.plural_cardinal_tags", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("plural.plural_cardinal_tags", 1, len(args))
@@ -4836,15 +4815,15 @@ func (b *bound) fn152(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("plural.plural_cardinal_tags", 0, "plural.plural_cardinal_tags", "locale", err)
 	}
 	r0 := stdplural.FFICardinalTags(fr, a0)
-	v0, err := b.out153(r0)
+	v0, err := b.out152(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("plural.plural_cardinal_tags", err)
 	}
 	return v0, nil
 }
 
-// fn154 adapts plural.plural_ordinal_tag: plural_ordinal_tag(locale: Locale, value: Int) -> Int
-func (b *bound) fn154(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn153 adapts plural.plural_ordinal_tag: plural_ordinal_tag(locale: Locale, value: Int) -> Int
+func (b *bound) fn153(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("plural.plural_ordinal_tag", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("plural.plural_ordinal_tag", 2, len(args))
@@ -4865,8 +4844,8 @@ func (b *bound) fn154(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn155 adapts plural.plural_ordinal_tags: plural_ordinal_tags(locale: Locale) -> List<Int>
-func (b *bound) fn155(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn154 adapts plural.plural_ordinal_tags: plural_ordinal_tags(locale: Locale) -> List<Int>
+func (b *bound) fn154(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("plural.plural_ordinal_tags", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("plural.plural_ordinal_tags", 1, len(args))
@@ -4876,15 +4855,15 @@ func (b *bound) fn155(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("plural.plural_ordinal_tags", 0, "plural.plural_ordinal_tags", "locale", err)
 	}
 	r0 := stdplural.FFIOrdinalTags(fr, a0)
-	v0, err := b.out153(r0)
+	v0, err := b.out152(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("plural.plural_ordinal_tags", err)
 	}
 	return v0, nil
 }
 
-// fn156 adapts random.between_state: between_state(state: Int, from: Int, to: Int) -> (Int, Int)
-func (b *bound) fn156(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn155 adapts random.between_state: between_state(state: Int, from: Int, to: Int) -> (Int, Int)
+func (b *bound) fn155(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("random.between_state", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("random.between_state", 3, len(args))
@@ -4908,8 +4887,8 @@ func (b *bound) fn156(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return tup, nil
 }
 
-// fn157 adapts random.os_state: os_state() -> Result<Int, String>
-func (b *bound) fn157(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn156 adapts random.os_state: os_state() -> Result<Int, String>
+func (b *bound) fn156(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("random.os_state", &err)
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("random.os_state", 0, len(args))
@@ -4929,8 +4908,8 @@ func (b *bound) fn157(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return ok, nil
 }
 
-// fn157Parts is random.os_state taken apart: the payload and true, or the record and false.
-func (b *bound) fn157Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn156Parts is random.os_state taken apart: the payload and true, or the record and false.
+func (b *bound) fn156Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("random.os_state", &err)
 	if len(args) != 0 {
 		return nil, false, hostadapt.Arity("random.os_state", 0, len(args))
@@ -4948,8 +4927,8 @@ func (b *bound) fn157Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn158 adapts random.secure_bytes: secure_bytes(count: NonNegativeInt) -> Bytes
-func (b *bound) fn158(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn157 adapts random.secure_bytes: secure_bytes(count: NonNegativeInt) -> Bytes
+func (b *bound) fn157(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("random.secure_bytes", 1, len(args))
 	}
@@ -4965,29 +4944,8 @@ func (b *bound) fn158(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn159 adapts random.require_finite_range: require_finite_range(from: Float, to: Float) -> Unit
-func (b *bound) fn159(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 2 {
-		return nil, hostadapt.Arity("random.require_finite_range", 2, len(args))
-	}
-	a0, err := b.in119(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("random.require_finite_range", 0, "random.require_finite_range", "from", err)
-	}
-	a1, err := b.in119(fr, args[1])
-	if err != nil {
-		return nil, hostadapt.Param("random.require_finite_range", 1, "random.require_finite_range", "to", err)
-	}
-	r0 := stdrandom.FFIRequireFiniteRange(a0, a1)
-	v0, err := b.out117(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("random.require_finite_range", err)
-	}
-	return v0, nil
-}
-
-// fn160 adapts random.unit_float_state: unit_float_state(state: Int) -> (Float, Int)
-func (b *bound) fn160(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn158 adapts random.unit_float_state: unit_float_state(state: Int) -> (Float, Int)
+func (b *bound) fn158(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("random.unit_float_state", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("random.unit_float_state", 1, len(args))
@@ -5003,13 +4961,13 @@ func (b *bound) fn160(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return tup, nil
 }
 
-// out162 builds a Regex from Go *stdregex.Regex.
-func (b *bound) out162(v *stdregex.Regex) (rt.Value, error) {
+// out160 builds a Regex from Go *stdregex.Regex.
+func (b *bound) out160(v *stdregex.Regex) (rt.Value, error) {
 	return rt.HostHandle{TypeName: "regex.Regex", Value: v}, nil
 }
 
-// fn161 adapts Regex.compile: compile(pattern: String) -> Result<Regex, String>
-func (b *bound) fn161(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn159 adapts Regex.compile: compile(pattern: String) -> Result<Regex, String>
+func (b *bound) fn159(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.compile", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("Regex.compile", 1, len(args))
@@ -5024,7 +4982,7 @@ func (b *bound) fn161(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out162(r0)
+	v0, err := b.out160(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("Regex.compile", err)
 	}
@@ -5033,8 +4991,8 @@ func (b *bound) fn161(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return ok, nil
 }
 
-// fn161Parts is Regex.compile taken apart: the payload and true, or the record and false.
-func (b *bound) fn161Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn159Parts is Regex.compile taken apart: the payload and true, or the record and false.
+func (b *bound) fn159Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("Regex.compile", &err)
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("Regex.compile", 1, len(args))
@@ -5049,15 +5007,15 @@ func (b *bound) fn161Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		rec.S[0] = e.Error()
 		return rec, false, nil
 	}
-	v, err := b.out162(r0)
+	v, err := b.out160(r0)
 	if err != nil {
 		return nil, false, hostadapt.Returned("Regex.compile", err)
 	}
 	return v, true, nil
 }
 
-// in164 reads a Regex as Go *stdregex.Regex.
-func (b *bound) in164(fr *rt.Frame, v rt.Value) (out *stdregex.Regex, err error) {
+// in162 reads a Regex as Go *stdregex.Regex.
+func (b *bound) in162(fr *rt.Frame, v rt.Value) (out *stdregex.Regex, err error) {
 	h, err := hostadapt.Handle(v, "regex.Regex")
 	if err != nil {
 		return out, err
@@ -5069,18 +5027,18 @@ func (b *bound) in164(fr *rt.Frame, v rt.Value) (out *stdregex.Regex, err error)
 	return p, nil
 }
 
-// out165 builds a Bool from Go bool.
-func (b *bound) out165(v bool) (rt.Value, error) {
+// out163 builds a Bool from Go bool.
+func (b *bound) out163(v bool) (rt.Value, error) {
 	return bool(v), nil
 }
 
-// fn163 adapts Regex.is_contained_in: is_contained_in(re: Regex<C>, text: String) -> Bool
-func (b *bound) fn163(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn161 adapts Regex.is_contained_in: is_contained_in(re: Regex<C>, text: String) -> Bool
+func (b *bound) fn161(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.is_contained_in", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("Regex.is_contained_in", 2, len(args))
 	}
-	a0, err := b.in164(fr, args[0])
+	a0, err := b.in162(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.is_contained_in", 0, "Regex.is_contained_in", "re", err)
 	}
@@ -5089,20 +5047,20 @@ func (b *bound) fn163(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("Regex.is_contained_in", 1, "Regex.is_contained_in", "text", err)
 	}
 	r0 := stdregex.FFIMatch(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("Regex.is_contained_in", err)
 	}
 	return v0, nil
 }
 
-// fn166 adapts Regex.find_in: find_in(re: Regex<C>, text: String) -> Maybe<String>
-func (b *bound) fn166(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn164 adapts Regex.find_in: find_in(re: Regex<C>, text: String) -> Maybe<String>
+func (b *bound) fn164(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.find_in", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("Regex.find_in", 2, len(args))
 	}
-	a0, err := b.in164(fr, args[0])
+	a0, err := b.in162(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.find_in", 0, "Regex.find_in", "re", err)
 	}
@@ -5111,20 +5069,20 @@ func (b *bound) fn166(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("Regex.find_in", 1, "Regex.find_in", "text", err)
 	}
 	r0 := stdregex.FFIFind(a0, a1)
-	v0, err := b.out149(r0)
+	v0, err := b.out148(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("Regex.find_in", err)
 	}
 	return v0, nil
 }
 
-// fn166Parts is Regex.find_in taken apart: the payload and true, or the record and false.
-func (b *bound) fn166Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn164Parts is Regex.find_in taken apart: the payload and true, or the record and false.
+func (b *bound) fn164Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("Regex.find_in", &err)
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("Regex.find_in", 2, len(args))
 	}
-	a0, err := b.in164(fr, args[0])
+	a0, err := b.in162(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("Regex.find_in", 0, "Regex.find_in", "re", err)
 	}
@@ -5143,13 +5101,13 @@ func (b *bound) fn166Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn167 adapts Regex.find_all_in: find_all_in(re: Regex<C>, text: String) -> List<String>
-func (b *bound) fn167(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn165 adapts Regex.find_all_in: find_all_in(re: Regex<C>, text: String) -> List<String>
+func (b *bound) fn165(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.find_all_in", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("Regex.find_all_in", 2, len(args))
 	}
-	a0, err := b.in164(fr, args[0])
+	a0, err := b.in162(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.find_all_in", 0, "Regex.find_all_in", "re", err)
 	}
@@ -5158,20 +5116,20 @@ func (b *bound) fn167(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("Regex.find_all_in", 1, "Regex.find_all_in", "text", err)
 	}
 	r0 := stdregex.FFIFindAll(a0, a1)
-	v0, err := b.out131(r0)
+	v0, err := b.out129(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("Regex.find_all_in", err)
 	}
 	return v0, nil
 }
 
-// fn168 adapts Regex.pattern: pattern(re: Regex<C>) -> String
-func (b *bound) fn168(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn166 adapts Regex.pattern: pattern(re: Regex<C>) -> String
+func (b *bound) fn166(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.pattern", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("Regex.pattern", 1, len(args))
 	}
-	a0, err := b.in164(fr, args[0])
+	a0, err := b.in162(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.pattern", 0, "Regex.pattern", "re", err)
 	}
@@ -5183,13 +5141,13 @@ func (b *bound) fn168(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn169 adapts Regex.is_prefix_of: is_prefix_of(re: Regex<C>, text: String) -> Bool
-func (b *bound) fn169(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn167 adapts Regex.is_prefix_of: is_prefix_of(re: Regex<C>, text: String) -> Bool
+func (b *bound) fn167(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.is_prefix_of", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("Regex.is_prefix_of", 2, len(args))
 	}
-	a0, err := b.in164(fr, args[0])
+	a0, err := b.in162(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.is_prefix_of", 0, "Regex.is_prefix_of", "re", err)
 	}
@@ -5198,20 +5156,20 @@ func (b *bound) fn169(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("Regex.is_prefix_of", 1, "Regex.is_prefix_of", "text", err)
 	}
 	r0 := stdregex.FFIPrefixOf(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("Regex.is_prefix_of", err)
 	}
 	return v0, nil
 }
 
-// fn170 adapts Regex.replace_in: replace_in(re: Regex<C>, text: String, replacement: String) -> String
-func (b *bound) fn170(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn168 adapts Regex.replace_in: replace_in(re: Regex<C>, text: String, replacement: String) -> String
+func (b *bound) fn168(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.replace_in", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("Regex.replace_in", 3, len(args))
 	}
-	a0, err := b.in164(fr, args[0])
+	a0, err := b.in162(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.replace_in", 0, "Regex.replace_in", "re", err)
 	}
@@ -5231,13 +5189,13 @@ func (b *bound) fn170(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn171 adapts Regex.split_in: split_in(re: Regex<C>, text: String) -> List<String>
-func (b *bound) fn171(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn169 adapts Regex.split_in: split_in(re: Regex<C>, text: String) -> List<String>
+func (b *bound) fn169(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.split_in", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("Regex.split_in", 2, len(args))
 	}
-	a0, err := b.in164(fr, args[0])
+	a0, err := b.in162(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.split_in", 0, "Regex.split_in", "re", err)
 	}
@@ -5246,20 +5204,20 @@ func (b *bound) fn171(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("Regex.split_in", 1, "Regex.split_in", "text", err)
 	}
 	r0 := stdregex.FFISplit(a0, a1)
-	v0, err := b.out131(r0)
+	v0, err := b.out129(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("Regex.split_in", err)
 	}
 	return v0, nil
 }
 
-// fn172 adapts Regex.is_suffix_of: is_suffix_of(re: Regex<C>, text: String) -> Bool
-func (b *bound) fn172(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn170 adapts Regex.is_suffix_of: is_suffix_of(re: Regex<C>, text: String) -> Bool
+func (b *bound) fn170(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Regex.is_suffix_of", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("Regex.is_suffix_of", 2, len(args))
 	}
-	a0, err := b.in164(fr, args[0])
+	a0, err := b.in162(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.is_suffix_of", 0, "Regex.is_suffix_of", "re", err)
 	}
@@ -5268,20 +5226,20 @@ func (b *bound) fn172(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("Regex.is_suffix_of", 1, "Regex.is_suffix_of", "text", err)
 	}
 	r0 := stdregex.FFISuffixOf(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("Regex.is_suffix_of", err)
 	}
 	return v0, nil
 }
 
-// fn173 adapts toml/host.check: check(statics: List<String>) -> (Int, Int, String)
-func (b *bound) fn173(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn171 adapts toml/host.check: check(statics: List<String>) -> (Int, Int, String)
+func (b *bound) fn171(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("toml/host.check", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("toml/host.check", 1, len(args))
 	}
-	a0, err := b.in135(fr, args[0])
+	a0, err := b.in133(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("toml/host.check", 0, "toml/host.check", "statics", err)
 	}
@@ -5293,17 +5251,17 @@ func (b *bound) fn173(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return tup, nil
 }
 
-// fn174 adapts toml/host.build: build(statics: List<String>, slots: List<String>) -> String
-func (b *bound) fn174(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn172 adapts toml/host.build: build(statics: List<String>, slots: List<String>) -> String
+func (b *bound) fn172(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("toml/host.build", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("toml/host.build", 2, len(args))
 	}
-	a0, err := b.in135(fr, args[0])
+	a0, err := b.in133(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("toml/host.build", 0, "toml/host.build", "statics", err)
 	}
-	a1, err := b.in135(fr, args[1])
+	a1, err := b.in133(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("toml/host.build", 1, "toml/host.build", "slots", err)
 	}
@@ -5315,8 +5273,8 @@ func (b *bound) fn174(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn175 adapts toml/host.quote: quote(text: String) -> String
-func (b *bound) fn175(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn173 adapts toml/host.quote: quote(text: String) -> String
+func (b *bound) fn173(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("toml/host.quote", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("toml/host.quote", 1, len(args))
@@ -5333,13 +5291,13 @@ func (b *bound) fn175(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn176 adapts toml/host.float: float(value: Float) -> String
-func (b *bound) fn176(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn174 adapts toml/host.float: float(value: Float) -> String
+func (b *bound) fn174(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("toml/host.float", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("toml/host.float", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("toml/host.float", 0, "toml/host.float", "value", err)
 	}
@@ -5351,11 +5309,11 @@ func (b *bound) fn176(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out179 builds a List<Maybe<String>> from Go []*string.
-func (b *bound) out179(v []*string) (rt.Value, error) {
+// out177 builds a List<Maybe<String>> from Go []*string.
+func (b *bound) out177(v []*string) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out149(v[i])
+		x, err := b.out148(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -5364,22 +5322,22 @@ func (b *bound) out179(v []*string) (rt.Value, error) {
 	return xs, nil
 }
 
-// out178 builds a Maybe<List<Maybe<String>>> from Go *[]*string.
-func (b *bound) out178(v *[]*string) (rt.Value, error) {
+// out176 builds a Maybe<List<Maybe<String>>> from Go *[]*string.
+func (b *bound) out176(v *[]*string) (rt.Value, error) {
 	if v == nil {
 		return b.d23.NewVariant(1), nil
 	}
 	r := b.d23.NewVariant(0)
-	w180, err := b.out179(*v)
+	w178, err := b.out177(*v)
 	if err != nil {
 		return nil, err
 	}
-	r.R[0] = w180
+	r.R[0] = w178
 	return r, nil
 }
 
-// fn177 adapts strings.capture_groups: capture_groups(s: String, re: Regex<C>) -> Maybe<List<Maybe<String>>>
-func (b *bound) fn177(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn175 adapts strings.capture_groups: capture_groups(s: String, re: Regex<C>) -> Maybe<List<Maybe<String>>>
+func (b *bound) fn175(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("strings.capture_groups", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.capture_groups", 2, len(args))
@@ -5388,20 +5346,20 @@ func (b *bound) fn177(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("strings.capture_groups", 0, "strings.capture_groups", "s", err)
 	}
-	a1, err := b.in164(fr, args[1])
+	a1, err := b.in162(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.capture_groups", 1, "strings.capture_groups", "re", err)
 	}
 	r0 := stdstrings.FFICaptures(a0, a1)
-	v0, err := b.out178(r0)
+	v0, err := b.out176(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.capture_groups", err)
 	}
 	return v0, nil
 }
 
-// fn177Parts is strings.capture_groups taken apart: the payload and true, or the record and false.
-func (b *bound) fn177Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn175Parts is strings.capture_groups taken apart: the payload and true, or the record and false.
+func (b *bound) fn175Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("strings.capture_groups", &err)
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("strings.capture_groups", 2, len(args))
@@ -5410,7 +5368,7 @@ func (b *bound) fn177Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("strings.capture_groups", 0, "strings.capture_groups", "s", err)
 	}
-	a1, err := b.in164(fr, args[1])
+	a1, err := b.in162(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("strings.capture_groups", 1, "strings.capture_groups", "re", err)
 	}
@@ -5418,18 +5376,18 @@ func (b *bound) fn177Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if r0 == nil {
 		return b.d23.NewVariant(1), false, nil
 	}
-	v, err := b.out179(*r0)
+	v, err := b.out177(*r0)
 	if err != nil {
 		return nil, false, hostadapt.Returned("strings.capture_groups", err)
 	}
 	return v, true, nil
 }
 
-// out182 builds a List<List<Maybe<String>>> from Go [][]*string.
-func (b *bound) out182(v [][]*string) (rt.Value, error) {
+// out180 builds a List<List<Maybe<String>>> from Go [][]*string.
+func (b *bound) out180(v [][]*string) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out179(v[i])
+		x, err := b.out177(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -5438,8 +5396,8 @@ func (b *bound) out182(v [][]*string) (rt.Value, error) {
 	return xs, nil
 }
 
-// fn181 adapts strings.capture_groups_all: capture_groups_all(s: String, re: Regex<C>) -> List<List<Maybe<String>>>
-func (b *bound) fn181(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn179 adapts strings.capture_groups_all: capture_groups_all(s: String, re: Regex<C>) -> List<List<Maybe<String>>>
+func (b *bound) fn179(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("strings.capture_groups_all", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.capture_groups_all", 2, len(args))
@@ -5448,20 +5406,20 @@ func (b *bound) fn181(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("strings.capture_groups_all", 0, "strings.capture_groups_all", "s", err)
 	}
-	a1, err := b.in164(fr, args[1])
+	a1, err := b.in162(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.capture_groups_all", 1, "strings.capture_groups_all", "re", err)
 	}
 	r0 := stdstrings.FFICapturesAll(a0, a1)
-	v0, err := b.out182(r0)
+	v0, err := b.out180(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.capture_groups_all", err)
 	}
 	return v0, nil
 }
 
-// fn183 adapts String.capitalize: capitalize(s: String) -> String
-func (b *bound) fn183(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn181 adapts String.capitalize: capitalize(s: String) -> String
+func (b *bound) fn181(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("String.capitalize", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.capitalize", 1, len(args))
@@ -5478,8 +5436,8 @@ func (b *bound) fn183(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn184 adapts String.capitalize_in: capitalize_in(s: String, locale: Locale) -> String
-func (b *bound) fn184(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn182 adapts String.capitalize_in: capitalize_in(s: String, locale: Locale) -> String
+func (b *bound) fn182(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("String.capitalize_in", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("String.capitalize_in", 2, len(args))
@@ -5500,8 +5458,8 @@ func (b *bound) fn184(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn185 adapts String.fold_case: fold_case(s: String) -> String
-func (b *bound) fn185(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn183 adapts String.fold_case: fold_case(s: String) -> String
+func (b *bound) fn183(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("String.fold_case", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.fold_case", 1, len(args))
@@ -5518,8 +5476,8 @@ func (b *bound) fn185(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn186 adapts String.snake_case: snake_case(s: String) -> String
-func (b *bound) fn186(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn184 adapts String.snake_case: snake_case(s: String) -> String
+func (b *bound) fn184(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("String.snake_case", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.snake_case", 1, len(args))
@@ -5536,8 +5494,8 @@ func (b *bound) fn186(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn187 adapts String.kebab_case: kebab_case(s: String) -> String
-func (b *bound) fn187(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn185 adapts String.kebab_case: kebab_case(s: String) -> String
+func (b *bound) fn185(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("String.kebab_case", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.kebab_case", 1, len(args))
@@ -5554,8 +5512,8 @@ func (b *bound) fn187(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn188 adapts String.pascal_case: pascal_case(s: String) -> String
-func (b *bound) fn188(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn186 adapts String.pascal_case: pascal_case(s: String) -> String
+func (b *bound) fn186(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("String.pascal_case", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.pascal_case", 1, len(args))
@@ -5572,8 +5530,8 @@ func (b *bound) fn188(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn189 adapts String.camel_case: camel_case(s: String) -> String
-func (b *bound) fn189(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn187 adapts String.camel_case: camel_case(s: String) -> String
+func (b *bound) fn187(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("String.camel_case", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.camel_case", 1, len(args))
@@ -5590,8 +5548,8 @@ func (b *bound) fn189(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn190 adapts String.lowercase_in: lowercase_in(s: String, locale: Locale) -> String
-func (b *bound) fn190(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn188 adapts String.lowercase_in: lowercase_in(s: String, locale: Locale) -> String
+func (b *bound) fn188(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("String.lowercase_in", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("String.lowercase_in", 2, len(args))
@@ -5612,8 +5570,8 @@ func (b *bound) fn190(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn191 adapts String.uppercase_in: uppercase_in(s: String, locale: Locale) -> String
-func (b *bound) fn191(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn189 adapts String.uppercase_in: uppercase_in(s: String, locale: Locale) -> String
+func (b *bound) fn189(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("String.uppercase_in", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("String.uppercase_in", 2, len(args))
@@ -5634,8 +5592,8 @@ func (b *bound) fn191(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn192 adapts strings.join_list_raw: join_list_raw(locale: Locale, items: List<String>, style: Int, width: Int) -> String
-func (b *bound) fn192(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn190 adapts strings.join_list_raw: join_list_raw(locale: Locale, items: List<String>, style: Int, width: Int) -> String
+func (b *bound) fn190(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("strings.join_list_raw", &err)
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("strings.join_list_raw", 4, len(args))
@@ -5644,7 +5602,7 @@ func (b *bound) fn192(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("strings.join_list_raw", 0, "strings.join_list_raw", "locale", err)
 	}
-	a1, err := b.in135(fr, args[1])
+	a1, err := b.in133(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.join_list_raw", 1, "strings.join_list_raw", "items", err)
 	}
@@ -5664,8 +5622,8 @@ func (b *bound) fn192(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn193 adapts strings.String.is_contained_in: is_contained_in(needle: String, text: String) -> Bool
-func (b *bound) fn193(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn191 adapts strings.String.is_contained_in: is_contained_in(needle: String, text: String) -> Bool
+func (b *bound) fn191(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.is_contained_in", 2, len(args))
 	}
@@ -5678,15 +5636,15 @@ func (b *bound) fn193(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.is_contained_in", 1, "strings.String.is_contained_in", "text", err)
 	}
 	r0 := rt.StringContainedIn(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.is_contained_in", err)
 	}
 	return v0, nil
 }
 
-// fn194 adapts strings.String.is_prefix_of: is_prefix_of(prefix: String, text: String) -> Bool
-func (b *bound) fn194(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn192 adapts strings.String.is_prefix_of: is_prefix_of(prefix: String, text: String) -> Bool
+func (b *bound) fn192(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.is_prefix_of", 2, len(args))
 	}
@@ -5699,15 +5657,15 @@ func (b *bound) fn194(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.is_prefix_of", 1, "strings.String.is_prefix_of", "text", err)
 	}
 	r0 := rt.StringPrefixOf(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.is_prefix_of", err)
 	}
 	return v0, nil
 }
 
-// fn195 adapts strings.String.is_suffix_of: is_suffix_of(suffix: String, text: String) -> Bool
-func (b *bound) fn195(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn193 adapts strings.String.is_suffix_of: is_suffix_of(suffix: String, text: String) -> Bool
+func (b *bound) fn193(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.is_suffix_of", 2, len(args))
 	}
@@ -5720,15 +5678,15 @@ func (b *bound) fn195(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.is_suffix_of", 1, "strings.String.is_suffix_of", "text", err)
 	}
 	r0 := rt.StringSuffixOf(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.is_suffix_of", err)
 	}
 	return v0, nil
 }
 
-// out197 builds a List<String> from Go *rt.List[string].
-func (b *bound) out197(v *rt.List[string]) (rt.Value, error) {
+// out195 builds a List<String> from Go *rt.List[string].
+func (b *bound) out195(v *rt.List[string]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -5750,8 +5708,8 @@ func (b *bound) out197(v *rt.List[string]) (rt.Value, error) {
 	return xs, nil
 }
 
-// fn196 adapts strings.String.find_all_in: find_all_in(needle: String, text: String) -> List<String>
-func (b *bound) fn196(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn194 adapts strings.String.find_all_in: find_all_in(needle: String, text: String) -> List<String>
+func (b *bound) fn194(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.find_all_in", 2, len(args))
 	}
@@ -5764,15 +5722,15 @@ func (b *bound) fn196(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.find_all_in", 1, "strings.String.find_all_in", "text", err)
 	}
 	r0 := rt.StringFindAllIn(a0, a1)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.find_all_in", err)
 	}
 	return v0, nil
 }
 
-// fn198 adapts strings.String.uppercase: uppercase(s: String) -> String
-func (b *bound) fn198(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn196 adapts strings.String.uppercase: uppercase(s: String) -> String
+func (b *bound) fn196(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.uppercase", 1, len(args))
 	}
@@ -5788,8 +5746,8 @@ func (b *bound) fn198(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn199 adapts strings.String.lowercase: lowercase(s: String) -> String
-func (b *bound) fn199(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn197 adapts strings.String.lowercase: lowercase(s: String) -> String
+func (b *bound) fn197(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.lowercase", 1, len(args))
 	}
@@ -5805,8 +5763,8 @@ func (b *bound) fn199(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn200 adapts strings.String.is_upper: is_upper(s: String) -> Bool
-func (b *bound) fn200(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn198 adapts strings.String.is_upper: is_upper(s: String) -> Bool
+func (b *bound) fn198(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.is_upper", 1, len(args))
 	}
@@ -5815,15 +5773,15 @@ func (b *bound) fn200(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.is_upper", 0, "strings.String.is_upper", "s", err)
 	}
 	r0 := rt.StringIsUpper(a0)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.is_upper", err)
 	}
 	return v0, nil
 }
 
-// fn201 adapts strings.String.is_lower: is_lower(s: String) -> Bool
-func (b *bound) fn201(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn199 adapts strings.String.is_lower: is_lower(s: String) -> Bool
+func (b *bound) fn199(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.is_lower", 1, len(args))
 	}
@@ -5832,15 +5790,15 @@ func (b *bound) fn201(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.is_lower", 0, "strings.String.is_lower", "s", err)
 	}
 	r0 := rt.StringIsLower(a0)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.is_lower", err)
 	}
 	return v0, nil
 }
 
-// fn202 adapts strings.String.replace_in: replace_in(old: String, text: String, replacement: String) -> String
-func (b *bound) fn202(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn200 adapts strings.String.replace_in: replace_in(old: String, text: String, replacement: String) -> String
+func (b *bound) fn200(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("strings.String.replace_in", 3, len(args))
 	}
@@ -5864,8 +5822,8 @@ func (b *bound) fn202(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn203 adapts strings.String.trim: trim(s: String) -> String
-func (b *bound) fn203(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn201 adapts strings.String.trim: trim(s: String) -> String
+func (b *bound) fn201(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.trim", 1, len(args))
 	}
@@ -5881,8 +5839,8 @@ func (b *bound) fn203(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn204 adapts strings.String.hash: hash(s: String) -> Int
-func (b *bound) fn204(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn202 adapts strings.String.hash: hash(s: String) -> Int
+func (b *bound) fn202(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.hash", 1, len(args))
 	}
@@ -5898,8 +5856,8 @@ func (b *bound) fn204(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn205 adapts strings.string_compare: string_compare(a: String, b: String) -> Int
-func (b *bound) fn205(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn203 adapts strings.string_compare: string_compare(a: String, b: String) -> Int
+func (b *bound) fn203(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.string_compare", 2, len(args))
 	}
@@ -5919,8 +5877,8 @@ func (b *bound) fn205(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out207 builds a Maybe<Int> from Go rt.Maybe[rt.Int].
-func (b *bound) out207(v rt.Maybe[rt.Int]) (rt.Value, error) {
+// out205 builds a Maybe<Int> from Go rt.Maybe[rt.Int].
+func (b *bound) out205(v rt.Maybe[rt.Int]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d24.NewVariant(0)
@@ -5932,8 +5890,8 @@ func (b *bound) out207(v rt.Maybe[rt.Int]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// fn206 adapts strings.String.to_int: to_int(s: String) -> Maybe<Int>
-func (b *bound) fn206(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn204 adapts strings.String.to_int: to_int(s: String) -> Maybe<Int>
+func (b *bound) fn204(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_int", 1, len(args))
 	}
@@ -5942,15 +5900,15 @@ func (b *bound) fn206(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.to_int", 0, "strings.String.to_int", "s", err)
 	}
 	r0 := rt.StringToInt(a0)
-	v0, err := b.out207(r0)
+	v0, err := b.out205(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.to_int", err)
 	}
 	return v0, nil
 }
 
-// fn206Parts is strings.String.to_int taken apart: the payload and true, or the record and false.
-func (b *bound) fn206Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn204Parts is strings.String.to_int taken apart: the payload and true, or the record and false.
+func (b *bound) fn204Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("strings.String.to_int", 1, len(args))
 	}
@@ -5960,7 +5918,7 @@ func (b *bound) fn206Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.StringToInt(a0)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out207(r0)
+		rec, err := b.out205(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("strings.String.to_int", err)
 		}
@@ -5973,8 +5931,8 @@ func (b *bound) fn206Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn208 adapts strings.String.split_in: split_in(separator: String, text: String) -> List<String>
-func (b *bound) fn208(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn206 adapts strings.String.split_in: split_in(separator: String, text: String) -> List<String>
+func (b *bound) fn206(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.split_in", 2, len(args))
 	}
@@ -5987,15 +5945,15 @@ func (b *bound) fn208(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.split_in", 1, "strings.String.split_in", "text", err)
 	}
 	r0 := rt.StringSplitIn(a0, a1)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.split_in", err)
 	}
 	return v0, nil
 }
 
-// fn209 adapts strings.String.words: words(s: String) -> List<String>
-func (b *bound) fn209(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn207 adapts strings.String.words: words(s: String) -> List<String>
+func (b *bound) fn207(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.words", 1, len(args))
 	}
@@ -6004,15 +5962,15 @@ func (b *bound) fn209(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.words", 0, "strings.String.words", "s", err)
 	}
 	r0 := rt.StringWords(a0)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.words", err)
 	}
 	return v0, nil
 }
 
-// fn210 adapts strings.String.lines: lines(s: String) -> List<String>
-func (b *bound) fn210(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn208 adapts strings.String.lines: lines(s: String) -> List<String>
+func (b *bound) fn208(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.lines", 1, len(args))
 	}
@@ -6021,15 +5979,15 @@ func (b *bound) fn210(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.lines", 0, "strings.String.lines", "s", err)
 	}
 	r0 := rt.StringLines(a0)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.lines", err)
 	}
 	return v0, nil
 }
 
-// fn211 adapts strings.String.length: length(s: String) -> Int
-func (b *bound) fn211(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn209 adapts strings.String.length: length(s: String) -> Int
+func (b *bound) fn209(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.length", 1, len(args))
 	}
@@ -6045,8 +6003,8 @@ func (b *bound) fn211(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn212 adapts strings.String.slice: slice(s: String, start: Int, stop: Int) -> String
-func (b *bound) fn212(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn210 adapts strings.String.slice: slice(s: String, start: Int, stop: Int) -> String
+func (b *bound) fn210(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("strings.String.slice", 3, len(args))
 	}
@@ -6070,8 +6028,8 @@ func (b *bound) fn212(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn213 adapts strings.String.reverse: reverse(s: String) -> String
-func (b *bound) fn213(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn211 adapts strings.String.reverse: reverse(s: String) -> String
+func (b *bound) fn211(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.reverse", 1, len(args))
 	}
@@ -6087,8 +6045,8 @@ func (b *bound) fn213(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out215 builds a Maybe<Byte> from Go rt.Maybe[rt.Byte].
-func (b *bound) out215(v rt.Maybe[rt.Byte]) (rt.Value, error) {
+// out213 builds a Maybe<Byte> from Go rt.Maybe[rt.Byte].
+func (b *bound) out213(v rt.Maybe[rt.Byte]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d25.NewVariant(0)
@@ -6100,8 +6058,8 @@ func (b *bound) out215(v rt.Maybe[rt.Byte]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// fn214 adapts int.Int.to_byte: to_byte(n: Int) -> Maybe<Byte>
-func (b *bound) fn214(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn212 adapts int.Int.to_byte: to_byte(n: Int) -> Maybe<Byte>
+func (b *bound) fn212(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_byte", 1, len(args))
 	}
@@ -6110,20 +6068,20 @@ func (b *bound) fn214(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("int.Int.to_byte", 0, "int.Int.to_byte", "n", err)
 	}
 	r0 := rt.IntToByte(a0)
-	v0, err := b.out215(r0)
+	v0, err := b.out213(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.to_byte", err)
 	}
 	return v0, nil
 }
 
-// out216 builds a Byte from Go rt.Byte.
-func (b *bound) out216(v rt.Byte) (rt.Value, error) {
+// out214 builds a Byte from Go rt.Byte.
+func (b *bound) out214(v rt.Byte) (rt.Value, error) {
 	return rt.Byte(v), nil
 }
 
-// fn214Parts is int.Int.to_byte taken apart: the payload and true, or the record and false.
-func (b *bound) fn214Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn212Parts is int.Int.to_byte taken apart: the payload and true, or the record and false.
+func (b *bound) fn212Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("int.Int.to_byte", 1, len(args))
 	}
@@ -6133,21 +6091,21 @@ func (b *bound) fn214Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.IntToByte(a0)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out215(r0)
+		rec, err := b.out213(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("int.Int.to_byte", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out216(r0.Some)
+	v, err := b.out214(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("int.Int.to_byte", err)
 	}
 	return v, true, nil
 }
 
-// in218 reads a Byte as Go rt.Byte.
-func (b *bound) in218(fr *rt.Frame, v rt.Value) (out rt.Byte, err error) {
+// in216 reads a Byte as Go rt.Byte.
+func (b *bound) in216(fr *rt.Frame, v rt.Value) (out rt.Byte, err error) {
 	x, ok := v.(rt.Byte)
 	if !ok {
 		return out, hostadapt.Want("Byte", v)
@@ -6155,12 +6113,12 @@ func (b *bound) in218(fr *rt.Frame, v rt.Value) (out rt.Byte, err error) {
 	return rt.Byte(x), nil
 }
 
-// fn217 adapts bytes.Byte.to_int: to_int(b: Byte) -> Int
-func (b *bound) fn217(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn215 adapts bytes.Byte.to_int: to_int(b: Byte) -> Int
+func (b *bound) fn215(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("bytes.Byte.to_int", 1, len(args))
 	}
-	a0, err := b.in218(fr, args[0])
+	a0, err := b.in216(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Byte.to_int", 0, "bytes.Byte.to_int", "b", err)
 	}
@@ -6172,8 +6130,8 @@ func (b *bound) fn217(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in220 reads a Bytes as Go rt.Bytes.
-func (b *bound) in220(fr *rt.Frame, v rt.Value) (out rt.Bytes, err error) {
+// in218 reads a Bytes as Go rt.Bytes.
+func (b *bound) in218(fr *rt.Frame, v rt.Value) (out rt.Bytes, err error) {
 	x, ok := v.(rt.Bytes)
 	if !ok {
 		return out, hostadapt.Want("Bytes", v)
@@ -6181,12 +6139,12 @@ func (b *bound) in220(fr *rt.Frame, v rt.Value) (out rt.Bytes, err error) {
 	return rt.Bytes(x), nil
 }
 
-// fn219 adapts bytes.Bytes.length: length(data: Bytes) -> Int
-func (b *bound) fn219(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn217 adapts bytes.Bytes.length: length(data: Bytes) -> Int
+func (b *bound) fn217(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("bytes.Bytes.length", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.length", 0, "bytes.Bytes.length", "data", err)
 	}
@@ -6198,12 +6156,12 @@ func (b *bound) fn219(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn221 adapts hash.sha256: sha256(data: Bytes) -> Bytes
-func (b *bound) fn221(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn219 adapts hash.sha256: sha256(data: Bytes) -> Bytes
+func (b *bound) fn219(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("hash.sha256", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hash.sha256", 0, "hash.sha256", "data", err)
 	}
@@ -6215,12 +6173,12 @@ func (b *bound) fn221(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn222 adapts hash.sha512: sha512(data: Bytes) -> Bytes
-func (b *bound) fn222(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn220 adapts hash.sha512: sha512(data: Bytes) -> Bytes
+func (b *bound) fn220(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("hash.sha512", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hash.sha512", 0, "hash.sha512", "data", err)
 	}
@@ -6232,12 +6190,12 @@ func (b *bound) fn222(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn223 adapts hash.md5: md5(data: Bytes) -> Bytes
-func (b *bound) fn223(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn221 adapts hash.md5: md5(data: Bytes) -> Bytes
+func (b *bound) fn221(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("hash.md5", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hash.md5", 0, "hash.md5", "data", err)
 	}
@@ -6249,12 +6207,12 @@ func (b *bound) fn223(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn224 adapts hash.sha1: sha1(data: Bytes) -> Bytes
-func (b *bound) fn224(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn222 adapts hash.sha1: sha1(data: Bytes) -> Bytes
+func (b *bound) fn222(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("hash.sha1", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hash.sha1", 0, "hash.sha1", "data", err)
 	}
@@ -6266,16 +6224,16 @@ func (b *bound) fn224(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn225 adapts hash.hmac_sha256: hmac_sha256(key: Bytes, data: Bytes) -> Bytes
-func (b *bound) fn225(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn223 adapts hash.hmac_sha256: hmac_sha256(key: Bytes, data: Bytes) -> Bytes
+func (b *bound) fn223(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("hash.hmac_sha256", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hash.hmac_sha256", 0, "hash.hmac_sha256", "key", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("hash.hmac_sha256", 1, "hash.hmac_sha256", "data", err)
 	}
@@ -6287,16 +6245,16 @@ func (b *bound) fn225(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn226 adapts hash.hmac_sha512: hmac_sha512(key: Bytes, data: Bytes) -> Bytes
-func (b *bound) fn226(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn224 adapts hash.hmac_sha512: hmac_sha512(key: Bytes, data: Bytes) -> Bytes
+func (b *bound) fn224(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("hash.hmac_sha512", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hash.hmac_sha512", 0, "hash.hmac_sha512", "key", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("hash.hmac_sha512", 1, "hash.hmac_sha512", "data", err)
 	}
@@ -6308,37 +6266,37 @@ func (b *bound) fn226(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn227 adapts hash.equal_in_constant_time: equal_in_constant_time(a: Bytes, b: Bytes) -> Bool
-func (b *bound) fn227(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn225 adapts hash.equal_in_constant_time: equal_in_constant_time(a: Bytes, b: Bytes) -> Bool
+func (b *bound) fn225(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("hash.equal_in_constant_time", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hash.equal_in_constant_time", 0, "hash.equal_in_constant_time", "a", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("hash.equal_in_constant_time", 1, "hash.equal_in_constant_time", "b", err)
 	}
 	r0 := rt.EqualInConstantTime(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("hash.equal_in_constant_time", err)
 	}
 	return v0, nil
 }
 
-// fn228 adapts hash.pbkdf2_sha256: pbkdf2_sha256(password: Bytes, salt: Bytes, iterations: PositiveInt, length: PositiveInt) -> Bytes
-func (b *bound) fn228(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn226 adapts hash.pbkdf2_sha256: pbkdf2_sha256(password: Bytes, salt: Bytes, iterations: PositiveInt, length: PositiveInt) -> Bytes
+func (b *bound) fn226(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("hash.pbkdf2_sha256", 4, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hash.pbkdf2_sha256", 0, "hash.pbkdf2_sha256", "password", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("hash.pbkdf2_sha256", 1, "hash.pbkdf2_sha256", "salt", err)
 	}
@@ -6358,8 +6316,8 @@ func (b *bound) fn228(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out232 builds a Result<Bytes, String> from Go rt.Result[rt.Bytes, string].
-func (b *bound) out232(v rt.Result[rt.Bytes, string]) (rt.Value, error) {
+// out230 builds a Result<Bytes, String> from Go rt.Result[rt.Bytes, string].
+func (b *bound) out230(v rt.Result[rt.Bytes, string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d26.NewVariant(0)
@@ -6373,51 +6331,51 @@ func (b *bound) out232(v rt.Result[rt.Bytes, string]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn248 adapts http/host.seal: seal(key: Bytes, data: Bytes, label: Bytes) -> Result<Bytes, String>
-func (b *bound) fn248(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn246 adapts http/host.seal: seal(key: Bytes, data: Bytes, label: Bytes) -> Result<Bytes, String>
+func (b *bound) fn246(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("http/host.seal", 3, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("http/host.seal", 0, "http/host.seal", "key", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("http/host.seal", 1, "http/host.seal", "data", err)
 	}
-	a2, err := b.in220(fr, args[2])
+	a2, err := b.in218(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("http/host.seal", 2, "http/host.seal", "label", err)
 	}
 	r0 := rt.Seal(a0, a1, a2)
-	v0, err := b.out232(r0)
+	v0, err := b.out230(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("http/host.seal", err)
 	}
 	return v0, nil
 }
 
-// fn248Parts is http/host.seal taken apart: the payload and true, or the record and false.
-func (b *bound) fn248Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn246Parts is http/host.seal taken apart: the payload and true, or the record and false.
+func (b *bound) fn246Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("http/host.seal", 3, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("http/host.seal", 0, "http/host.seal", "key", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("http/host.seal", 1, "http/host.seal", "data", err)
 	}
-	a2, err := b.in220(fr, args[2])
+	a2, err := b.in218(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("http/host.seal", 2, "http/host.seal", "label", err)
 	}
 	r0 := rt.Seal(a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out232(r0)
+		rec, err := b.out230(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("http/host.seal", err)
 		}
@@ -6430,8 +6388,8 @@ func (b *bound) fn248Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// out250 builds a Maybe<Bytes> from Go rt.Maybe[rt.Bytes].
-func (b *bound) out250(v rt.Maybe[rt.Bytes]) (rt.Value, error) {
+// out248 builds a Maybe<Bytes> from Go rt.Maybe[rt.Bytes].
+func (b *bound) out248(v rt.Maybe[rt.Bytes]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d27.NewVariant(0)
@@ -6443,51 +6401,51 @@ func (b *bound) out250(v rt.Maybe[rt.Bytes]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// fn249 adapts http/host.open_sealed: open_sealed(key: Bytes, sealed: Bytes, label: Bytes) -> Maybe<Bytes>
-func (b *bound) fn249(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn247 adapts http/host.open_sealed: open_sealed(key: Bytes, sealed: Bytes, label: Bytes) -> Maybe<Bytes>
+func (b *bound) fn247(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("http/host.open_sealed", 3, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("http/host.open_sealed", 0, "http/host.open_sealed", "key", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("http/host.open_sealed", 1, "http/host.open_sealed", "sealed", err)
 	}
-	a2, err := b.in220(fr, args[2])
+	a2, err := b.in218(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("http/host.open_sealed", 2, "http/host.open_sealed", "label", err)
 	}
 	r0 := rt.Open(a0, a1, a2)
-	v0, err := b.out250(r0)
+	v0, err := b.out248(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("http/host.open_sealed", err)
 	}
 	return v0, nil
 }
 
-// fn249Parts is http/host.open_sealed taken apart: the payload and true, or the record and false.
-func (b *bound) fn249Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn247Parts is http/host.open_sealed taken apart: the payload and true, or the record and false.
+func (b *bound) fn247Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("http/host.open_sealed", 3, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("http/host.open_sealed", 0, "http/host.open_sealed", "key", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("http/host.open_sealed", 1, "http/host.open_sealed", "sealed", err)
 	}
-	a2, err := b.in220(fr, args[2])
+	a2, err := b.in218(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("http/host.open_sealed", 2, "http/host.open_sealed", "label", err)
 	}
 	r0 := rt.Open(a0, a1, a2)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out250(r0)
+		rec, err := b.out248(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("http/host.open_sealed", err)
 		}
@@ -6500,12 +6458,12 @@ func (b *bound) fn249Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn251 adapts base64.standard: standard(data: Bytes, padded: Bool) -> String
-func (b *bound) fn251(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn249 adapts base64.standard: standard(data: Bytes, padded: Bool) -> String
+func (b *bound) fn249(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("base64.standard", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("base64.standard", 0, "base64.standard", "data", err)
 	}
@@ -6521,8 +6479,8 @@ func (b *bound) fn251(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn252 adapts base64.decode: decode(text: String) -> Result<Bytes, String>
-func (b *bound) fn252(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn250 adapts base64.decode: decode(text: String) -> Result<Bytes, String>
+func (b *bound) fn250(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("base64.decode", 1, len(args))
 	}
@@ -6531,15 +6489,15 @@ func (b *bound) fn252(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("base64.decode", 0, "base64.decode", "text", err)
 	}
 	r0 := rt.Base64Decode(a0)
-	v0, err := b.out232(r0)
+	v0, err := b.out230(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("base64.decode", err)
 	}
 	return v0, nil
 }
 
-// fn252Parts is base64.decode taken apart: the payload and true, or the record and false.
-func (b *bound) fn252Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn250Parts is base64.decode taken apart: the payload and true, or the record and false.
+func (b *bound) fn250Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("base64.decode", 1, len(args))
 	}
@@ -6549,7 +6507,7 @@ func (b *bound) fn252Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.Base64Decode(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out232(r0)
+		rec, err := b.out230(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("base64.decode", err)
 		}
@@ -6562,12 +6520,12 @@ func (b *bound) fn252Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn253 adapts base64.url_safe: url_safe(data: Bytes, padded: Bool) -> String
-func (b *bound) fn253(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn251 adapts base64.url_safe: url_safe(data: Bytes, padded: Bool) -> String
+func (b *bound) fn251(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("base64.url_safe", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("base64.url_safe", 0, "base64.url_safe", "data", err)
 	}
@@ -6583,8 +6541,8 @@ func (b *bound) fn253(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn254 adapts base64.decode_url: decode_url(text: String) -> Result<Bytes, String>
-func (b *bound) fn254(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn252 adapts base64.decode_url: decode_url(text: String) -> Result<Bytes, String>
+func (b *bound) fn252(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("base64.decode_url", 1, len(args))
 	}
@@ -6593,15 +6551,15 @@ func (b *bound) fn254(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("base64.decode_url", 0, "base64.decode_url", "text", err)
 	}
 	r0 := rt.Base64URLDecode(a0)
-	v0, err := b.out232(r0)
+	v0, err := b.out230(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("base64.decode_url", err)
 	}
 	return v0, nil
 }
 
-// fn254Parts is base64.decode_url taken apart: the payload and true, or the record and false.
-func (b *bound) fn254Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn252Parts is base64.decode_url taken apart: the payload and true, or the record and false.
+func (b *bound) fn252Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("base64.decode_url", 1, len(args))
 	}
@@ -6611,7 +6569,7 @@ func (b *bound) fn254Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.Base64URLDecode(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out232(r0)
+		rec, err := b.out230(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("base64.decode_url", err)
 		}
@@ -6624,12 +6582,12 @@ func (b *bound) fn254Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn255 adapts hex.encode: encode(data: Bytes) -> String
-func (b *bound) fn255(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn253 adapts hex.encode: encode(data: Bytes) -> String
+func (b *bound) fn253(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("hex.encode", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hex.encode", 0, "hex.encode", "data", err)
 	}
@@ -6641,8 +6599,8 @@ func (b *bound) fn255(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn256 adapts hex.decode: decode(text: String) -> Result<Bytes, String>
-func (b *bound) fn256(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn254 adapts hex.decode: decode(text: String) -> Result<Bytes, String>
+func (b *bound) fn254(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("hex.decode", 1, len(args))
 	}
@@ -6651,15 +6609,15 @@ func (b *bound) fn256(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("hex.decode", 0, "hex.decode", "text", err)
 	}
 	r0 := rt.HexDecode(a0)
-	v0, err := b.out232(r0)
+	v0, err := b.out230(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("hex.decode", err)
 	}
 	return v0, nil
 }
 
-// fn256Parts is hex.decode taken apart: the payload and true, or the record and false.
-func (b *bound) fn256Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn254Parts is hex.decode taken apart: the payload and true, or the record and false.
+func (b *bound) fn254Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("hex.decode", 1, len(args))
 	}
@@ -6669,7 +6627,7 @@ func (b *bound) fn256Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.HexDecode(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out232(r0)
+		rec, err := b.out230(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("hex.decode", err)
 		}
@@ -6682,8 +6640,8 @@ func (b *bound) fn256Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn257 adapts html/host.escape: escape(text: String) -> String
-func (b *bound) fn257(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn255 adapts html/host.escape: escape(text: String) -> String
+func (b *bound) fn255(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("html/host.escape", 1, len(args))
 	}
@@ -6699,8 +6657,8 @@ func (b *bound) fn257(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn258 adapts html/host.filter_url: filter_url(text: String) -> String
-func (b *bound) fn258(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn256 adapts html/host.filter_url: filter_url(text: String) -> String
+func (b *bound) fn256(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("html/host.filter_url", 1, len(args))
 	}
@@ -6716,8 +6674,8 @@ func (b *bound) fn258(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn259 adapts html/host.escape_url_path: escape_url_path(text: String) -> String
-func (b *bound) fn259(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn257 adapts html/host.escape_url_path: escape_url_path(text: String) -> String
+func (b *bound) fn257(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("html/host.escape_url_path", 1, len(args))
 	}
@@ -6733,8 +6691,8 @@ func (b *bound) fn259(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn260 adapts url/host.escape_query: escape_query(text: String) -> String
-func (b *bound) fn260(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn258 adapts url/host.escape_query: escape_query(text: String) -> String
+func (b *bound) fn258(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.escape_query", 1, len(args))
 	}
@@ -6750,8 +6708,8 @@ func (b *bound) fn260(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out262 builds a Result<String, String> from Go rt.Result[string, string].
-func (b *bound) out262(v rt.Result[string, string]) (rt.Value, error) {
+// out260 builds a Result<String, String> from Go rt.Result[string, string].
+func (b *bound) out260(v rt.Result[string, string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d28.NewVariant(0)
@@ -6765,8 +6723,8 @@ func (b *bound) out262(v rt.Result[string, string]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn261 adapts url/host.unescape_query: unescape_query(text: String) -> Result<String, String>
-func (b *bound) fn261(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn259 adapts url/host.unescape_query: unescape_query(text: String) -> Result<String, String>
+func (b *bound) fn259(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.unescape_query", 1, len(args))
 	}
@@ -6775,15 +6733,15 @@ func (b *bound) fn261(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("url/host.unescape_query", 0, "url/host.unescape_query", "text", err)
 	}
 	r0 := rt.URLUnescapeQuery(a0)
-	v0, err := b.out262(r0)
+	v0, err := b.out260(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("url/host.unescape_query", err)
 	}
 	return v0, nil
 }
 
-// fn261Parts is url/host.unescape_query taken apart: the payload and true, or the record and false.
-func (b *bound) fn261Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn259Parts is url/host.unescape_query taken apart: the payload and true, or the record and false.
+func (b *bound) fn259Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("url/host.unescape_query", 1, len(args))
 	}
@@ -6793,7 +6751,7 @@ func (b *bound) fn261Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.URLUnescapeQuery(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out262(r0)
+		rec, err := b.out260(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("url/host.unescape_query", err)
 		}
@@ -6806,8 +6764,8 @@ func (b *bound) fn261Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn263 adapts url/host.escape_path_segment: escape_path_segment(text: String) -> String
-func (b *bound) fn263(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn261 adapts url/host.escape_path_segment: escape_path_segment(text: String) -> String
+func (b *bound) fn261(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.escape_path_segment", 1, len(args))
 	}
@@ -6823,8 +6781,8 @@ func (b *bound) fn263(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn264 adapts url/host.unescape_path_segment: unescape_path_segment(text: String) -> Result<String, String>
-func (b *bound) fn264(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn262 adapts url/host.unescape_path_segment: unescape_path_segment(text: String) -> Result<String, String>
+func (b *bound) fn262(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.unescape_path_segment", 1, len(args))
 	}
@@ -6833,15 +6791,15 @@ func (b *bound) fn264(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("url/host.unescape_path_segment", 0, "url/host.unescape_path_segment", "text", err)
 	}
 	r0 := rt.URLUnescapePathSegment(a0)
-	v0, err := b.out262(r0)
+	v0, err := b.out260(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("url/host.unescape_path_segment", err)
 	}
 	return v0, nil
 }
 
-// fn264Parts is url/host.unescape_path_segment taken apart: the payload and true, or the record and false.
-func (b *bound) fn264Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn262Parts is url/host.unescape_path_segment taken apart: the payload and true, or the record and false.
+func (b *bound) fn262Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("url/host.unescape_path_segment", 1, len(args))
 	}
@@ -6851,7 +6809,7 @@ func (b *bound) fn264Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.URLUnescapePathSegment(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out262(r0)
+		rec, err := b.out260(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("url/host.unescape_path_segment", err)
 		}
@@ -6864,16 +6822,16 @@ func (b *bound) fn264Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// out266 builds a Result<List<String>, String> from Go rt.Result[*rt.List[string], string].
-func (b *bound) out266(v rt.Result[*rt.List[string], string]) (rt.Value, error) {
+// out264 builds a Result<List<String>, String> from Go rt.Result[*rt.List[string], string].
+func (b *bound) out264(v rt.Result[*rt.List[string], string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d21.NewVariant(0)
-		w267, err := b.out197(v.Ok)
+		w265, err := b.out195(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w267
+		r.R[0] = w265
 		return r, nil
 	case rt.TagErr:
 		r := b.d21.NewVariant(1)
@@ -6883,8 +6841,8 @@ func (b *bound) out266(v rt.Result[*rt.List[string], string]) (rt.Value, error) 
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn265 adapts url/host.parse_parts: parse_parts(text: String, request_uri: Bool) -> Result<List<String>, String>
-func (b *bound) fn265(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn263 adapts url/host.parse_parts: parse_parts(text: String, request_uri: Bool) -> Result<List<String>, String>
+func (b *bound) fn263(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("url/host.parse_parts", 2, len(args))
 	}
@@ -6897,15 +6855,15 @@ func (b *bound) fn265(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("url/host.parse_parts", 1, "url/host.parse_parts", "request_uri", err)
 	}
 	r0 := rt.URLParse(a0, a1)
-	v0, err := b.out266(r0)
+	v0, err := b.out264(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("url/host.parse_parts", err)
 	}
 	return v0, nil
 }
 
-// fn265Parts is url/host.parse_parts taken apart: the payload and true, or the record and false.
-func (b *bound) fn265Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn263Parts is url/host.parse_parts taken apart: the payload and true, or the record and false.
+func (b *bound) fn263Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("url/host.parse_parts", 2, len(args))
 	}
@@ -6919,21 +6877,21 @@ func (b *bound) fn265Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.URLParse(a0, a1)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out266(r0)
+		rec, err := b.out264(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("url/host.parse_parts", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out197(r0.Ok)
+	v, err := b.out195(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("url/host.parse_parts", err)
 	}
 	return v, true, nil
 }
 
-// in269 reads a List<String> as Go *rt.List[string].
-func (b *bound) in269(fr *rt.Frame, v rt.Value) (out *rt.List[string], err error) {
+// in267 reads a List<String> as Go *rt.List[string].
+func (b *bound) in267(fr *rt.Frame, v rt.Value) (out *rt.List[string], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -6954,12 +6912,12 @@ func (b *bound) in269(fr *rt.Frame, v rt.Value) (out *rt.List[string], err error
 	return out, nil
 }
 
-// fn268 adapts url/host.format_parts: format_parts(parts: List<String>) -> String
-func (b *bound) fn268(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn266 adapts url/host.format_parts: format_parts(parts: List<String>) -> String
+func (b *bound) fn266(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.format_parts", 1, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.format_parts", 0, "url/host.format_parts", "parts", err)
 	}
@@ -6971,12 +6929,12 @@ func (b *bound) fn268(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn270 adapts url/host.redacted_parts: redacted_parts(parts: List<String>) -> String
-func (b *bound) fn270(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn268 adapts url/host.redacted_parts: redacted_parts(parts: List<String>) -> String
+func (b *bound) fn268(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.redacted_parts", 1, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.redacted_parts", 0, "url/host.redacted_parts", "parts", err)
 	}
@@ -6988,12 +6946,12 @@ func (b *bound) fn270(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn271 adapts url/host.escaped_path_parts: escaped_path_parts(parts: List<String>) -> String
-func (b *bound) fn271(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn269 adapts url/host.escaped_path_parts: escaped_path_parts(parts: List<String>) -> String
+func (b *bound) fn269(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.escaped_path_parts", 1, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.escaped_path_parts", 0, "url/host.escaped_path_parts", "parts", err)
 	}
@@ -7005,12 +6963,12 @@ func (b *bound) fn271(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn272 adapts url/host.escaped_fragment_parts: escaped_fragment_parts(parts: List<String>) -> String
-func (b *bound) fn272(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn270 adapts url/host.escaped_fragment_parts: escaped_fragment_parts(parts: List<String>) -> String
+func (b *bound) fn270(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.escaped_fragment_parts", 1, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.escaped_fragment_parts", 0, "url/host.escaped_fragment_parts", "parts", err)
 	}
@@ -7022,12 +6980,12 @@ func (b *bound) fn272(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn273 adapts url/host.request_uri_parts: request_uri_parts(parts: List<String>) -> String
-func (b *bound) fn273(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn271 adapts url/host.request_uri_parts: request_uri_parts(parts: List<String>) -> String
+func (b *bound) fn271(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.request_uri_parts", 1, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.request_uri_parts", 0, "url/host.request_uri_parts", "parts", err)
 	}
@@ -7039,12 +6997,12 @@ func (b *bound) fn273(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn274 adapts url/host.hostname_parts: hostname_parts(parts: List<String>) -> String
-func (b *bound) fn274(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn272 adapts url/host.hostname_parts: hostname_parts(parts: List<String>) -> String
+func (b *bound) fn272(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.hostname_parts", 1, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.hostname_parts", 0, "url/host.hostname_parts", "parts", err)
 	}
@@ -7056,12 +7014,12 @@ func (b *bound) fn274(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn275 adapts url/host.port_parts: port_parts(parts: List<String>) -> String
-func (b *bound) fn275(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn273 adapts url/host.port_parts: port_parts(parts: List<String>) -> String
+func (b *bound) fn273(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.port_parts", 1, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.port_parts", 0, "url/host.port_parts", "parts", err)
 	}
@@ -7073,50 +7031,50 @@ func (b *bound) fn275(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn276 adapts url/host.resolve_parts: resolve_parts(base: List<String>, reference: List<String>) -> List<String>
-func (b *bound) fn276(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn274 adapts url/host.resolve_parts: resolve_parts(base: List<String>, reference: List<String>) -> List<String>
+func (b *bound) fn274(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("url/host.resolve_parts", 2, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.resolve_parts", 0, "url/host.resolve_parts", "base", err)
 	}
-	a1, err := b.in269(fr, args[1])
+	a1, err := b.in267(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.resolve_parts", 1, "url/host.resolve_parts", "reference", err)
 	}
 	r0 := rt.URLResolve(a0, a1)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("url/host.resolve_parts", err)
 	}
 	return v0, nil
 }
 
-// fn277 adapts url/host.join_path_parts: join_path_parts(parts: List<String>, segments: List<String>) -> List<String>
-func (b *bound) fn277(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn275 adapts url/host.join_path_parts: join_path_parts(parts: List<String>, segments: List<String>) -> List<String>
+func (b *bound) fn275(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("url/host.join_path_parts", 2, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.join_path_parts", 0, "url/host.join_path_parts", "parts", err)
 	}
-	a1, err := b.in269(fr, args[1])
+	a1, err := b.in267(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.join_path_parts", 1, "url/host.join_path_parts", "segments", err)
 	}
 	r0 := rt.URLJoinPath(a0, a1)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("url/host.join_path_parts", err)
 	}
 	return v0, nil
 }
 
-// fn278 adapts url/host.escape_fragment: escape_fragment(text: String) -> String
-func (b *bound) fn278(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn276 adapts url/host.escape_fragment: escape_fragment(text: String) -> String
+func (b *bound) fn276(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.escape_fragment", 1, len(args))
 	}
@@ -7132,8 +7090,8 @@ func (b *bound) fn278(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn279 adapts url/host.query_pairs: query_pairs(text: String) -> List<String>
-func (b *bound) fn279(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn277 adapts url/host.query_pairs: query_pairs(text: String) -> List<String>
+func (b *bound) fn277(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.query_pairs", 1, len(args))
 	}
@@ -7142,15 +7100,15 @@ func (b *bound) fn279(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("url/host.query_pairs", 0, "url/host.query_pairs", "text", err)
 	}
 	r0 := rt.QueryPairs(a0)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("url/host.query_pairs", err)
 	}
 	return v0, nil
 }
 
-// fn280 adapts url/host.query_error: query_error(text: String) -> String
-func (b *bound) fn280(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn278 adapts url/host.query_error: query_error(text: String) -> String
+func (b *bound) fn278(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.query_error", 1, len(args))
 	}
@@ -7166,12 +7124,12 @@ func (b *bound) fn280(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn281 adapts url/host.query_encode: query_encode(pairs: List<String>) -> String
-func (b *bound) fn281(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn279 adapts url/host.query_encode: query_encode(pairs: List<String>) -> String
+func (b *bound) fn279(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.query_encode", 1, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.query_encode", 0, "url/host.query_encode", "pairs", err)
 	}
@@ -7183,8 +7141,8 @@ func (b *bound) fn281(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn282 adapts path/host.clean: clean(p: String) -> String
-func (b *bound) fn282(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn280 adapts path/host.clean: clean(p: String) -> String
+func (b *bound) fn280(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("path/host.clean", 1, len(args))
 	}
@@ -7200,12 +7158,12 @@ func (b *bound) fn282(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn283 adapts path/host.join: join(parts: List<String>) -> String
-func (b *bound) fn283(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn281 adapts path/host.join: join(parts: List<String>) -> String
+func (b *bound) fn281(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("path/host.join", 1, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("path/host.join", 0, "path/host.join", "parts", err)
 	}
@@ -7217,8 +7175,8 @@ func (b *bound) fn283(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn284 adapts path/host.base: base(p: String) -> String
-func (b *bound) fn284(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn282 adapts path/host.base: base(p: String) -> String
+func (b *bound) fn282(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("path/host.base", 1, len(args))
 	}
@@ -7234,8 +7192,8 @@ func (b *bound) fn284(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn285 adapts path/host.dir: dir(p: String) -> String
-func (b *bound) fn285(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn283 adapts path/host.dir: dir(p: String) -> String
+func (b *bound) fn283(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("path/host.dir", 1, len(args))
 	}
@@ -7251,8 +7209,8 @@ func (b *bound) fn285(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn286 adapts mail/host.quoted_printable: quoted_printable(text: String) -> String
-func (b *bound) fn286(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn284 adapts mail/host.quoted_printable: quoted_printable(text: String) -> String
+func (b *bound) fn284(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("mail/host.quoted_printable", 1, len(args))
 	}
@@ -7268,8 +7226,8 @@ func (b *bound) fn286(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn287 adapts mail/host.date: date(nanos: Int) -> String
-func (b *bound) fn287(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn285 adapts mail/host.date: date(nanos: Int) -> String
+func (b *bound) fn285(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("mail/host.date", 1, len(args))
 	}
@@ -7285,12 +7243,12 @@ func (b *bound) fn287(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn288 adapts bytes.Bytes.get: get(data: Bytes, index: Int) -> Maybe<Byte>
-func (b *bound) fn288(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn286 adapts bytes.Bytes.get: get(data: Bytes, index: Int) -> Maybe<Byte>
+func (b *bound) fn286(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("bytes.Bytes.get", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.get", 0, "bytes.Bytes.get", "data", err)
 	}
@@ -7299,19 +7257,19 @@ func (b *bound) fn288(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("bytes.Bytes.get", 1, "bytes.Bytes.get", "index", err)
 	}
 	r0 := rt.BytesGet(a0, a1)
-	v0, err := b.out215(r0)
+	v0, err := b.out213(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("bytes.Bytes.get", err)
 	}
 	return v0, nil
 }
 
-// fn288Parts is bytes.Bytes.get taken apart: the payload and true, or the record and false.
-func (b *bound) fn288Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn286Parts is bytes.Bytes.get taken apart: the payload and true, or the record and false.
+func (b *bound) fn286Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("bytes.Bytes.get", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("bytes.Bytes.get", 0, "bytes.Bytes.get", "data", err)
 	}
@@ -7321,25 +7279,25 @@ func (b *bound) fn288Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.BytesGet(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out215(r0)
+		rec, err := b.out213(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("bytes.Bytes.get", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out216(r0.Some)
+	v, err := b.out214(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("bytes.Bytes.get", err)
 	}
 	return v, true, nil
 }
 
-// fn289 adapts bytes.Bytes.slice: slice(data: Bytes, start: Int, stop: Int) -> Bytes
-func (b *bound) fn289(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn287 adapts bytes.Bytes.slice: slice(data: Bytes, start: Int, stop: Int) -> Bytes
+func (b *bound) fn287(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("bytes.Bytes.slice", 3, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.slice", 0, "bytes.Bytes.slice", "data", err)
 	}
@@ -7359,16 +7317,16 @@ func (b *bound) fn289(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn290 adapts bytes.Bytes.concat: concat(a: Bytes, b: Bytes) -> Bytes
-func (b *bound) fn290(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn288 adapts bytes.Bytes.concat: concat(a: Bytes, b: Bytes) -> Bytes
+func (b *bound) fn288(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("bytes.Bytes.concat", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.concat", 0, "bytes.Bytes.concat", "a", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.concat", 1, "bytes.Bytes.concat", "b", err)
 	}
@@ -7380,35 +7338,35 @@ func (b *bound) fn290(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn291 adapts bytes.Bytes.to_string: to_string(data: Bytes) -> Result<String, String>
-func (b *bound) fn291(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn289 adapts bytes.Bytes.to_string: to_string(data: Bytes) -> Result<String, String>
+func (b *bound) fn289(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("bytes.Bytes.to_string", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.to_string", 0, "bytes.Bytes.to_string", "data", err)
 	}
 	r0 := rt.BytesToString(a0)
-	v0, err := b.out262(r0)
+	v0, err := b.out260(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("bytes.Bytes.to_string", err)
 	}
 	return v0, nil
 }
 
-// fn291Parts is bytes.Bytes.to_string taken apart: the payload and true, or the record and false.
-func (b *bound) fn291Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn289Parts is bytes.Bytes.to_string taken apart: the payload and true, or the record and false.
+func (b *bound) fn289Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("bytes.Bytes.to_string", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("bytes.Bytes.to_string", 0, "bytes.Bytes.to_string", "data", err)
 	}
 	r0 := rt.BytesToString(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out262(r0)
+		rec, err := b.out260(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("bytes.Bytes.to_string", err)
 		}
@@ -7421,12 +7379,12 @@ func (b *bound) fn291Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn292 adapts bytes.Bytes.hash: hash(data: Bytes) -> Int
-func (b *bound) fn292(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn290 adapts bytes.Bytes.hash: hash(data: Bytes) -> Int
+func (b *bound) fn290(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("bytes.Bytes.hash", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.hash", 0, "bytes.Bytes.hash", "data", err)
 	}
@@ -7438,37 +7396,37 @@ func (b *bound) fn292(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn293 adapts bytes.Bytes.contains: contains(c: Bytes, x: Byte) -> Bool
-func (b *bound) fn293(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn291 adapts bytes.Bytes.contains: contains(c: Bytes, x: Byte) -> Bool
+func (b *bound) fn291(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("bytes.Bytes.contains", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.contains", 0, "bytes.Bytes.contains", "c", err)
 	}
-	a1, err := b.in218(fr, args[1])
+	a1, err := b.in216(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.contains", 1, "bytes.Bytes.contains", "x", err)
 	}
 	r0 := rt.BytesContains(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("bytes.Bytes.contains", err)
 	}
 	return v0, nil
 }
 
-// fn294 adapts bytes.bytes_compare: bytes_compare(a: Bytes, b: Bytes) -> Int
-func (b *bound) fn294(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn292 adapts bytes.bytes_compare: bytes_compare(a: Bytes, b: Bytes) -> Int
+func (b *bound) fn292(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("bytes.bytes_compare", 2, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.bytes_compare", 0, "bytes.bytes_compare", "a", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.bytes_compare", 1, "bytes.bytes_compare", "b", err)
 	}
@@ -7480,8 +7438,8 @@ func (b *bound) fn294(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn295 adapts strings.String.to_bytes: to_bytes(s: String) -> Bytes
-func (b *bound) fn295(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn293 adapts strings.String.to_bytes: to_bytes(s: String) -> Bytes
+func (b *bound) fn293(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_bytes", 1, len(args))
 	}
@@ -7497,8 +7455,8 @@ func (b *bound) fn295(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn296 adapts int.Int.to_string: to_string(n: Int) -> String
-func (b *bound) fn296(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn294 adapts int.Int.to_string: to_string(n: Int) -> String
+func (b *bound) fn294(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_string", 1, len(args))
 	}
@@ -7514,8 +7472,8 @@ func (b *bound) fn296(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn297 adapts int.Int.to_float: to_float(x: Int) -> Float
-func (b *bound) fn297(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn295 adapts int.Int.to_float: to_float(x: Int) -> Float
+func (b *bound) fn295(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_float", 1, len(args))
 	}
@@ -7524,15 +7482,15 @@ func (b *bound) fn297(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("int.Int.to_float", 0, "int.Int.to_float", "x", err)
 	}
 	r0 := rt.IntToFloat(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.to_float", err)
 	}
 	return v0, nil
 }
 
-// fn298 adapts averageable.int_ratio_to_float: int_ratio_to_float(numerator: Int, denominator: PositiveInt) -> Float
-func (b *bound) fn298(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn296 adapts averageable.int_ratio_to_float: int_ratio_to_float(numerator: Int, denominator: PositiveInt) -> Float
+func (b *bound) fn296(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("averageable.int_ratio_to_float", 2, len(args))
 	}
@@ -7545,15 +7503,15 @@ func (b *bound) fn298(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("averageable.int_ratio_to_float", 1, "averageable.int_ratio_to_float", "denominator", err)
 	}
 	r0 := rt.IntRatioToFloat(a0, a1)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("averageable.int_ratio_to_float", err)
 	}
 	return v0, nil
 }
 
-// fn299 adapts int.Int.wrapping_add: wrapping_add(a: Int, b: Int) -> Int
-func (b *bound) fn299(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn297 adapts int.Int.wrapping_add: wrapping_add(a: Int, b: Int) -> Int
+func (b *bound) fn297(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.wrapping_add", 2, len(args))
 	}
@@ -7573,8 +7531,8 @@ func (b *bound) fn299(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn300 adapts int.Int.wrapping_sub: wrapping_sub(a: Int, b: Int) -> Int
-func (b *bound) fn300(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn298 adapts int.Int.wrapping_sub: wrapping_sub(a: Int, b: Int) -> Int
+func (b *bound) fn298(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.wrapping_sub", 2, len(args))
 	}
@@ -7594,8 +7552,8 @@ func (b *bound) fn300(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn301 adapts int.Int.wrapping_mul: wrapping_mul(a: Int, b: Int) -> Int
-func (b *bound) fn301(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn299 adapts int.Int.wrapping_mul: wrapping_mul(a: Int, b: Int) -> Int
+func (b *bound) fn299(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.wrapping_mul", 2, len(args))
 	}
@@ -7615,8 +7573,8 @@ func (b *bound) fn301(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn302 adapts int.Int.bit_count: bit_count(n: Int) -> Int
-func (b *bound) fn302(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn300 adapts int.Int.bit_count: bit_count(n: NonNegativeInt) -> Int
+func (b *bound) fn300(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.bit_count", 1, len(args))
 	}
@@ -7632,8 +7590,8 @@ func (b *bound) fn302(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn303 adapts int.Int.bit_length: bit_length(n: Int) -> Int
-func (b *bound) fn303(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn301 adapts int.Int.bit_length: bit_length(n: Int) -> Int
+func (b *bound) fn301(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.bit_length", 1, len(args))
 	}
@@ -7649,8 +7607,8 @@ func (b *bound) fn303(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn304 adapts int.Int.pow: pow(n: Int, exp: NonNegativeInt) -> Int
-func (b *bound) fn304(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn302 adapts int.Int.pow: pow(n: Int, exp: NonNegativeInt) -> Int
+func (b *bound) fn302(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.pow", 2, len(args))
 	}
@@ -7670,8 +7628,8 @@ func (b *bound) fn304(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn305 adapts int.Int.sqrt: sqrt(n: NonNegativeInt) -> Int
-func (b *bound) fn305(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn303 adapts int.Int.sqrt: sqrt(n: NonNegativeInt) -> Int
+func (b *bound) fn303(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.sqrt", 1, len(args))
 	}
@@ -7687,8 +7645,8 @@ func (b *bound) fn305(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn306 adapts int.Int.gcd: gcd(a: Int, b: Int) -> Int
-func (b *bound) fn306(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn304 adapts int.Int.gcd: gcd(a: Int, b: Int) -> Int
+func (b *bound) fn304(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.gcd", 2, len(args))
 	}
@@ -7708,8 +7666,8 @@ func (b *bound) fn306(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn307 adapts int.Int.lcm: lcm(a: Int, b: Int) -> Int
-func (b *bound) fn307(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn305 adapts int.Int.lcm: lcm(a: Int, b: Int) -> Int
+func (b *bound) fn305(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.lcm", 2, len(args))
 	}
@@ -7729,8 +7687,8 @@ func (b *bound) fn307(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out309 builds a List<Int> from Go *rt.List[rt.Int].
-func (b *bound) out309(v *rt.List[rt.Int]) (rt.Value, error) {
+// out307 builds a List<Int> from Go *rt.List[rt.Int].
+func (b *bound) out307(v *rt.List[rt.Int]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -7752,8 +7710,8 @@ func (b *bound) out309(v *rt.List[rt.Int]) (rt.Value, error) {
 	return xs, nil
 }
 
-// fn308 adapts int.int_to_digits: int_to_digits(n: Int, base: Int) -> List<Int>
-func (b *bound) fn308(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn306 adapts int.int_to_digits: int_to_digits(n: Int, base: Int) -> List<Int>
+func (b *bound) fn306(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.int_to_digits", 2, len(args))
 	}
@@ -7766,15 +7724,15 @@ func (b *bound) fn308(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("int.int_to_digits", 1, "int.int_to_digits", "base", err)
 	}
 	r0 := rt.IntToDigits(a0, a1)
-	v0, err := b.out309(r0)
+	v0, err := b.out307(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.int_to_digits", err)
 	}
 	return v0, nil
 }
 
-// in311 reads a List<Int> as Go *rt.List[rt.Int].
-func (b *bound) in311(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Int], err error) {
+// in309 reads a List<Int> as Go *rt.List[rt.Int].
+func (b *bound) in309(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Int], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -7795,12 +7753,12 @@ func (b *bound) in311(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Int], err error
 	return out, nil
 }
 
-// fn310 adapts int.int_from_digits: int_from_digits(digits: List<Int>, base: Int) -> Maybe<Int>
-func (b *bound) fn310(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn308 adapts int.int_from_digits: int_from_digits(digits: List<Int>, base: Int) -> Maybe<Int>
+func (b *bound) fn308(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.int_from_digits", 2, len(args))
 	}
-	a0, err := b.in311(fr, args[0])
+	a0, err := b.in309(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_from_digits", 0, "int.int_from_digits", "digits", err)
 	}
@@ -7809,19 +7767,19 @@ func (b *bound) fn310(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("int.int_from_digits", 1, "int.int_from_digits", "base", err)
 	}
 	r0 := rt.IntFromDigits(a0, a1)
-	v0, err := b.out207(r0)
+	v0, err := b.out205(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.int_from_digits", err)
 	}
 	return v0, nil
 }
 
-// fn310Parts is int.int_from_digits taken apart: the payload and true, or the record and false.
-func (b *bound) fn310Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn308Parts is int.int_from_digits taken apart: the payload and true, or the record and false.
+func (b *bound) fn308Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("int.int_from_digits", 2, len(args))
 	}
-	a0, err := b.in311(fr, args[0])
+	a0, err := b.in309(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("int.int_from_digits", 0, "int.int_from_digits", "digits", err)
 	}
@@ -7831,7 +7789,7 @@ func (b *bound) fn310Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.IntFromDigits(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out207(r0)
+		rec, err := b.out205(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("int.int_from_digits", err)
 		}
@@ -7844,12 +7802,12 @@ func (b *bound) fn310Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn312 adapts float.Float.to_string: to_string(x: Float) -> String
-func (b *bound) fn312(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn310 adapts float.Float.to_string: to_string(x: Float) -> String
+func (b *bound) fn310(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.to_string", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.to_string", 0, "float.Float.to_string", "x", err)
 	}
@@ -7861,64 +7819,64 @@ func (b *bound) fn312(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn313 adapts float.Float.nan: nan() -> Float
-func (b *bound) fn313(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn311 adapts float.Float.nan: nan() -> Float
+func (b *bound) fn311(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("float.Float.nan", 0, len(args))
 	}
 	r0 := rt.FloatNaN()
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.nan", err)
 	}
 	return v0, nil
 }
 
-// fn314 adapts float.Float.positive_infinity: positive_infinity() -> Float
-func (b *bound) fn314(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn312 adapts float.Float.positive_infinity: positive_infinity() -> Float
+func (b *bound) fn312(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("float.Float.positive_infinity", 0, len(args))
 	}
 	r0 := rt.FloatPositiveInfinity()
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.positive_infinity", err)
 	}
 	return v0, nil
 }
 
-// fn315 adapts float.Float.negative_infinity: negative_infinity() -> Float
-func (b *bound) fn315(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn313 adapts float.Float.negative_infinity: negative_infinity() -> Float
+func (b *bound) fn313(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("float.Float.negative_infinity", 0, len(args))
 	}
 	r0 := rt.FloatNegativeInfinity()
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.negative_infinity", err)
 	}
 	return v0, nil
 }
 
-// fn316 adapts float.Float.is_nan: is_nan(x: Float) -> Bool
-func (b *bound) fn316(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn314 adapts float.Float.is_nan: is_nan(x: Float) -> Bool
+func (b *bound) fn314(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.is_nan", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.is_nan", 0, "float.Float.is_nan", "x", err)
 	}
 	r0 := rt.FloatIsNaN(a0)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.is_nan", err)
 	}
 	return v0, nil
 }
 
-// in318 reads a RoundingMode as Go rt.RoundingMode.
-func (b *bound) in318(fr *rt.Frame, v rt.Value) (out rt.RoundingMode, err error) {
+// in316 reads a RoundingMode as Go rt.RoundingMode.
+func (b *bound) in316(fr *rt.Frame, v rt.Value) (out rt.RoundingMode, err error) {
 	r, tag, err := hostadapt.Variant(v, "decimal.RoundingMode")
 	if err != nil {
 		return out, err
@@ -7939,20 +7897,18 @@ func (b *bound) in318(fr *rt.Frame, v rt.Value) (out rt.RoundingMode, err error)
 		out.Tag = 6
 	case "HalfEven":
 		out.Tag = 7
-	case "Unnecessary":
-		out.Tag = 8
 	default:
 		return out, fmt.Errorf("decimal.RoundingMode has no variant %q", tag)
 	}
 	return out, nil
 }
 
-// fn317 adapts float.float_round: float_round(x: Float, scale: Int, mode: RoundingMode) -> Float
-func (b *bound) fn317(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn315 adapts float.float_round: float_round(x: Float, scale: Int, mode: RoundingMode) -> Float
+func (b *bound) fn315(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("float.float_round", 3, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_round", 0, "float.float_round", "x", err)
 	}
@@ -7960,98 +7916,98 @@ func (b *bound) fn317(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("float.float_round", 1, "float.float_round", "scale", err)
 	}
-	a2, err := b.in318(fr, args[2])
+	a2, err := b.in316(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_round", 2, "float.float_round", "mode", err)
 	}
 	r0 := rt.FloatRound(a0, a1, a2)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.float_round", err)
 	}
 	return v0, nil
 }
 
-// fn319 adapts float.Float.floor: floor(x: Float) -> Float
-func (b *bound) fn319(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn317 adapts float.Float.floor: floor(x: Float) -> Float
+func (b *bound) fn317(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.floor", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.floor", 0, "float.Float.floor", "x", err)
 	}
 	r0 := rt.FloatFloor(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.floor", err)
 	}
 	return v0, nil
 }
 
-// fn320 adapts float.Float.ceil: ceil(x: Float) -> Float
-func (b *bound) fn320(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn318 adapts float.Float.ceil: ceil(x: Float) -> Float
+func (b *bound) fn318(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.ceil", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.ceil", 0, "float.Float.ceil", "x", err)
 	}
 	r0 := rt.FloatCeil(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.ceil", err)
 	}
 	return v0, nil
 }
 
-// fn321 adapts float.Float.trunc: trunc(x: Float) -> Float
-func (b *bound) fn321(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn319 adapts float.Float.trunc: trunc(x: Float) -> Float
+func (b *bound) fn319(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.trunc", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.trunc", 0, "float.Float.trunc", "x", err)
 	}
 	r0 := rt.FloatTrunc(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.trunc", err)
 	}
 	return v0, nil
 }
 
-// fn322 adapts float.Float.to_int: to_int(x: Float) -> Maybe<Int>
-func (b *bound) fn322(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn320 adapts float.Float.to_int: to_int(x: Float) -> Maybe<Int>
+func (b *bound) fn320(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.to_int", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.to_int", 0, "float.Float.to_int", "x", err)
 	}
 	r0 := rt.FloatToInt(a0)
-	v0, err := b.out207(r0)
+	v0, err := b.out205(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.to_int", err)
 	}
 	return v0, nil
 }
 
-// fn322Parts is float.Float.to_int taken apart: the payload and true, or the record and false.
-func (b *bound) fn322Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn320Parts is float.Float.to_int taken apart: the payload and true, or the record and false.
+func (b *bound) fn320Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("float.Float.to_int", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.Float.to_int", 0, "float.Float.to_int", "x", err)
 	}
 	r0 := rt.FloatToInt(a0)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out207(r0)
+		rec, err := b.out205(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("float.Float.to_int", err)
 		}
@@ -8064,12 +8020,12 @@ func (b *bound) fn322Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn323 adapts float.float_bits: float_bits(x: Float) -> Int
-func (b *bound) fn323(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn321 adapts float.float_bits: float_bits(x: Float) -> Int
+func (b *bound) fn321(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.float_bits", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_bits", 0, "float.float_bits", "x", err)
 	}
@@ -8081,186 +8037,186 @@ func (b *bound) fn323(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn324 adapts float.Float.pow: pow(x: Float, y: Float) -> Float
-func (b *bound) fn324(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn322 adapts float.Float.pow: pow(x: Float, y: Float) -> Float
+func (b *bound) fn322(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("float.Float.pow", 2, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.pow", 0, "float.Float.pow", "x", err)
 	}
-	a1, err := b.in119(fr, args[1])
+	a1, err := b.in117(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.pow", 1, "float.Float.pow", "y", err)
 	}
 	r0 := rt.FloatPow(a0, a1)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.pow", err)
 	}
 	return v0, nil
 }
 
-// fn325 adapts float.Float.sqrt: sqrt(x: Float) -> Float
-func (b *bound) fn325(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn323 adapts float.Float.sqrt: sqrt(x: Float) -> Float
+func (b *bound) fn323(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.sqrt", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.sqrt", 0, "float.Float.sqrt", "x", err)
 	}
 	r0 := rt.FloatSqrt(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.sqrt", err)
 	}
 	return v0, nil
 }
 
-// fn326 adapts float.Float.exp: exp(x: Float) -> Float
-func (b *bound) fn326(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn324 adapts float.Float.exp: exp(x: Float) -> Float
+func (b *bound) fn324(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.exp", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.exp", 0, "float.Float.exp", "x", err)
 	}
 	r0 := rt.FloatExp(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.exp", err)
 	}
 	return v0, nil
 }
 
-// fn327 adapts float.Float.log: log(x: Float) -> Float
-func (b *bound) fn327(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn325 adapts float.Float.log: log(x: Float) -> Float
+func (b *bound) fn325(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.log", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.log", 0, "float.Float.log", "x", err)
 	}
 	r0 := rt.FloatLog(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.log", err)
 	}
 	return v0, nil
 }
 
-// fn328 adapts float.Float.log2: log2(x: Float) -> Float
-func (b *bound) fn328(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn326 adapts float.Float.log2: log2(x: Float) -> Float
+func (b *bound) fn326(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.log2", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.log2", 0, "float.Float.log2", "x", err)
 	}
 	r0 := rt.FloatLog2(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.log2", err)
 	}
 	return v0, nil
 }
 
-// fn329 adapts float.Float.log10: log10(x: Float) -> Float
-func (b *bound) fn329(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn327 adapts float.Float.log10: log10(x: Float) -> Float
+func (b *bound) fn327(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.log10", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.log10", 0, "float.Float.log10", "x", err)
 	}
 	r0 := rt.FloatLog10(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.log10", err)
 	}
 	return v0, nil
 }
 
-// fn330 adapts float.Float.sin: sin(x: Float) -> Float
-func (b *bound) fn330(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn328 adapts float.Float.sin: sin(x: Float) -> Float
+func (b *bound) fn328(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.sin", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.sin", 0, "float.Float.sin", "x", err)
 	}
 	r0 := rt.FloatSin(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.sin", err)
 	}
 	return v0, nil
 }
 
-// fn331 adapts float.Float.cos: cos(x: Float) -> Float
-func (b *bound) fn331(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn329 adapts float.Float.cos: cos(x: Float) -> Float
+func (b *bound) fn329(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.cos", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.cos", 0, "float.Float.cos", "x", err)
 	}
 	r0 := rt.FloatCos(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.cos", err)
 	}
 	return v0, nil
 }
 
-// fn332 adapts float.Float.tan: tan(x: Float) -> Float
-func (b *bound) fn332(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn330 adapts float.Float.tan: tan(x: Float) -> Float
+func (b *bound) fn330(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("float.Float.tan", 1, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.tan", 0, "float.Float.tan", "x", err)
 	}
 	r0 := rt.FloatTan(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.tan", err)
 	}
 	return v0, nil
 }
 
-// fn333 adapts float.Float.atan2: atan2(y: Float, x: Float) -> Float
-func (b *bound) fn333(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn331 adapts float.Float.atan2: atan2(y: Float, x: Float) -> Float
+func (b *bound) fn331(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("float.Float.atan2", 2, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.atan2", 0, "float.Float.atan2", "y", err)
 	}
-	a1, err := b.in119(fr, args[1])
+	a1, err := b.in117(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.atan2", 1, "float.Float.atan2", "x", err)
 	}
 	r0 := rt.FloatAtan2(a0, a1)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.atan2", err)
 	}
 	return v0, nil
 }
 
-// in335 reads a Decimal as Go rt.Decimal.
-func (b *bound) in335(fr *rt.Frame, v rt.Value) (out rt.Decimal, err error) {
+// in333 reads a Decimal as Go rt.Decimal.
+func (b *bound) in333(fr *rt.Frame, v rt.Value) (out rt.Decimal, err error) {
 	x, ok := v.(rt.Decimal)
 	if !ok {
 		return out, hostadapt.Want("Decimal", v)
@@ -8268,12 +8224,12 @@ func (b *bound) in335(fr *rt.Frame, v rt.Value) (out rt.Decimal, err error) {
 	return x, nil
 }
 
-// fn334 adapts decimal.Decimal.to_string: to_string(d: Decimal) -> String
-func (b *bound) fn334(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn332 adapts decimal.Decimal.to_string: to_string(d: Decimal) -> String
+func (b *bound) fn332(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("decimal.Decimal.to_string", 1, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.to_string", 0, "decimal.Decimal.to_string", "d", err)
 	}
@@ -8285,33 +8241,33 @@ func (b *bound) fn334(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn336 adapts decimal.Decimal.equal: equal(a: Decimal, b: Decimal) -> Bool
-func (b *bound) fn336(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn334 adapts decimal.Decimal.equal: equal(a: Decimal, b: Decimal) -> Bool
+func (b *bound) fn334(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("decimal.Decimal.equal", 2, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.equal", 0, "decimal.Decimal.equal", "a", err)
 	}
-	a1, err := b.in335(fr, args[1])
+	a1, err := b.in333(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.equal", 1, "decimal.Decimal.equal", "b", err)
 	}
 	r0 := rt.EqDecimal(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.equal", err)
 	}
 	return v0, nil
 }
 
-// fn337 adapts decimal.Decimal.hash: hash(d: Decimal) -> Int
-func (b *bound) fn337(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn335 adapts decimal.Decimal.hash: hash(d: Decimal) -> Int
+func (b *bound) fn335(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("decimal.Decimal.hash", 1, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.hash", 0, "decimal.Decimal.hash", "d", err)
 	}
@@ -8323,8 +8279,8 @@ func (b *bound) fn337(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out339 builds a Ordering from Go rt.Ordering.
-func (b *bound) out339(v rt.Ordering) (rt.Value, error) {
+// out337 builds a Ordering from Go rt.Ordering.
+func (b *bound) out337(v rt.Ordering) (rt.Value, error) {
 	switch v.Tag {
 	case 1:
 		return b.d29.NewVariant(0), nil
@@ -8336,29 +8292,29 @@ func (b *bound) out339(v rt.Ordering) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Ordering carries tag %d, which names no variant of comparable.Ordering", v.Tag)
 }
 
-// fn338 adapts decimal.Decimal.compare: compare(a: Decimal, b: Decimal) -> Ordering
-func (b *bound) fn338(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn336 adapts decimal.Decimal.compare: compare(a: Decimal, b: Decimal) -> Ordering
+func (b *bound) fn336(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("decimal.Decimal.compare", 2, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.compare", 0, "decimal.Decimal.compare", "a", err)
 	}
-	a1, err := b.in335(fr, args[1])
+	a1, err := b.in333(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.compare", 1, "decimal.Decimal.compare", "b", err)
 	}
 	r0 := rt.DecimalCompare(a0, a1)
-	v0, err := b.out339(r0)
+	v0, err := b.out337(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.compare", err)
 	}
 	return v0, nil
 }
 
-// fn340 adapts duration.render_nanos: render_nanos(ns: Int) -> String
-func (b *bound) fn340(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn338 adapts duration.render_nanos: render_nanos(ns: Int) -> String
+func (b *bound) fn338(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("duration.render_nanos", 1, len(args))
 	}
@@ -8374,43 +8330,43 @@ func (b *bound) fn340(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out342 builds a Instant from Go rt.Instant.
-func (b *bound) out342(v rt.Instant) (rt.Value, error) {
+// out340 builds a Instant from Go rt.Instant.
+func (b *bound) out340(v rt.Instant) (rt.Value, error) {
 	r := b.d30.New()
 	r.SetIntSlot(0, rt.Value(int64(v)))
 	return r, nil
 }
 
-// fn341 adapts instant.Instant.now: now() -> Instant
-func (b *bound) fn341(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn339 adapts instant.Instant.now: now() -> Instant
+func (b *bound) fn339(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("instant.Instant.now", 0, len(args))
 	}
 	r0 := rt.InstantNow()
-	v0, err := b.out342(r0)
+	v0, err := b.out340(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("instant.Instant.now", err)
 	}
 	return v0, nil
 }
 
-// out345 builds a Codepoint from Go rt.Codepoint.
-func (b *bound) out345(v rt.Codepoint) (rt.Value, error) {
+// out343 builds a Codepoint from Go rt.Codepoint.
+func (b *bound) out343(v rt.Codepoint) (rt.Value, error) {
 	r := b.d31.New()
 	r.SetIntSlot(0, rt.Value(int64(v)))
 	return r, nil
 }
 
-// out344 builds a Maybe<Codepoint> from Go rt.Maybe[rt.Codepoint].
-func (b *bound) out344(v rt.Maybe[rt.Codepoint]) (rt.Value, error) {
+// out342 builds a Maybe<Codepoint> from Go rt.Maybe[rt.Codepoint].
+func (b *bound) out342(v rt.Maybe[rt.Codepoint]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d23.NewVariant(0)
-		w346, err := b.out345(v.Some)
+		w344, err := b.out343(v.Some)
 		if err != nil {
 			return nil, fmt.Errorf("Some: %w", err)
 		}
-		r.R[0] = w346
+		r.R[0] = w344
 		return r, nil
 	case rt.TagNone:
 		return b.d23.NewVariant(1), nil
@@ -8418,8 +8374,8 @@ func (b *bound) out344(v rt.Maybe[rt.Codepoint]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// fn343 adapts int.Int.to_codepoint: to_codepoint(n: Int) -> Maybe<Codepoint>
-func (b *bound) fn343(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn341 adapts int.Int.to_codepoint: to_codepoint(n: Int) -> Maybe<Codepoint>
+func (b *bound) fn341(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_codepoint", 1, len(args))
 	}
@@ -8428,15 +8384,15 @@ func (b *bound) fn343(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("int.Int.to_codepoint", 0, "int.Int.to_codepoint", "n", err)
 	}
 	r0 := rt.IntToCodepoint(a0)
-	v0, err := b.out344(r0)
+	v0, err := b.out342(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.to_codepoint", err)
 	}
 	return v0, nil
 }
 
-// fn343Parts is int.Int.to_codepoint taken apart: the payload and true, or the record and false.
-func (b *bound) fn343Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn341Parts is int.Int.to_codepoint taken apart: the payload and true, or the record and false.
+func (b *bound) fn341Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("int.Int.to_codepoint", 1, len(args))
 	}
@@ -8446,21 +8402,21 @@ func (b *bound) fn343Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.IntToCodepoint(a0)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out344(r0)
+		rec, err := b.out342(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("int.Int.to_codepoint", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out345(r0.Some)
+	v, err := b.out343(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("int.Int.to_codepoint", err)
 	}
 	return v, true, nil
 }
 
-// in348 reads a Codepoint as Go rt.Codepoint.
-func (b *bound) in348(fr *rt.Frame, v rt.Value) (out rt.Codepoint, err error) {
+// in346 reads a Codepoint as Go rt.Codepoint.
+func (b *bound) in346(fr *rt.Frame, v rt.Value) (out rt.Codepoint, err error) {
 	r, err := hostadapt.Record(v, "code_points.Codepoint")
 	if err != nil {
 		return out, err
@@ -8472,12 +8428,12 @@ func (b *bound) in348(fr *rt.Frame, v rt.Value) (out rt.Codepoint, err error) {
 	return hostadapt.ToSigned[rt.Codepoint](x, "rt.Codepoint")
 }
 
-// fn347 adapts code_points.Codepoint.to_string: to_string(cp: Codepoint) -> String
-func (b *bound) fn347(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn345 adapts code_points.Codepoint.to_string: to_string(cp: Codepoint) -> String
+func (b *bound) fn345(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("code_points.Codepoint.to_string", 1, len(args))
 	}
-	a0, err := b.in348(fr, args[0])
+	a0, err := b.in346(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("code_points.Codepoint.to_string", 0, "code_points.Codepoint.to_string", "cp", err)
 	}
@@ -8489,76 +8445,76 @@ func (b *bound) fn347(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn349 adapts code_points.Codepoint.is_letter: is_letter(cp: Codepoint) -> Bool
-func (b *bound) fn349(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn347 adapts code_points.Codepoint.is_letter: is_letter(cp: Codepoint) -> Bool
+func (b *bound) fn347(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("code_points.Codepoint.is_letter", 1, len(args))
 	}
-	a0, err := b.in348(fr, args[0])
+	a0, err := b.in346(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("code_points.Codepoint.is_letter", 0, "code_points.Codepoint.is_letter", "cp", err)
 	}
 	r0 := rt.CodepointIsLetter(a0)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("code_points.Codepoint.is_letter", err)
 	}
 	return v0, nil
 }
 
-// fn350 adapts code_points.Codepoint.is_whitespace: is_whitespace(cp: Codepoint) -> Bool
-func (b *bound) fn350(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn348 adapts code_points.Codepoint.is_whitespace: is_whitespace(cp: Codepoint) -> Bool
+func (b *bound) fn348(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("code_points.Codepoint.is_whitespace", 1, len(args))
 	}
-	a0, err := b.in348(fr, args[0])
+	a0, err := b.in346(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("code_points.Codepoint.is_whitespace", 0, "code_points.Codepoint.is_whitespace", "cp", err)
 	}
 	r0 := rt.CodepointIsWhitespace(a0)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("code_points.Codepoint.is_whitespace", err)
 	}
 	return v0, nil
 }
 
-// fn351 adapts code_points.Codepoint.is_upper: is_upper(cp: Codepoint) -> Bool
-func (b *bound) fn351(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn349 adapts code_points.Codepoint.is_upper: is_upper(cp: Codepoint) -> Bool
+func (b *bound) fn349(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("code_points.Codepoint.is_upper", 1, len(args))
 	}
-	a0, err := b.in348(fr, args[0])
+	a0, err := b.in346(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("code_points.Codepoint.is_upper", 0, "code_points.Codepoint.is_upper", "cp", err)
 	}
 	r0 := rt.CodepointIsUpper(a0)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("code_points.Codepoint.is_upper", err)
 	}
 	return v0, nil
 }
 
-// fn352 adapts code_points.Codepoint.is_lower: is_lower(cp: Codepoint) -> Bool
-func (b *bound) fn352(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn350 adapts code_points.Codepoint.is_lower: is_lower(cp: Codepoint) -> Bool
+func (b *bound) fn350(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("code_points.Codepoint.is_lower", 1, len(args))
 	}
-	a0, err := b.in348(fr, args[0])
+	a0, err := b.in346(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("code_points.Codepoint.is_lower", 0, "code_points.Codepoint.is_lower", "cp", err)
 	}
 	r0 := rt.CodepointIsLower(a0)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("code_points.Codepoint.is_lower", err)
 	}
 	return v0, nil
 }
 
-// out354 builds a List<Codepoint> from Go *rt.List[rt.Codepoint].
-func (b *bound) out354(v *rt.List[rt.Codepoint]) (rt.Value, error) {
+// out352 builds a List<Codepoint> from Go *rt.List[rt.Codepoint].
+func (b *bound) out352(v *rt.List[rt.Codepoint]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -8566,7 +8522,7 @@ func (b *bound) out354(v *rt.List[rt.Codepoint]) (rt.Value, error) {
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out345(c.Head)
+		x, err := b.out343(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -8580,8 +8536,8 @@ func (b *bound) out354(v *rt.List[rt.Codepoint]) (rt.Value, error) {
 	return xs, nil
 }
 
-// fn353 adapts strings.String.to_codepoints: to_codepoints(s: String) -> List<Codepoint>
-func (b *bound) fn353(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn351 adapts strings.String.to_codepoints: to_codepoints(s: String) -> List<Codepoint>
+func (b *bound) fn351(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_codepoints", 1, len(args))
 	}
@@ -8590,15 +8546,15 @@ func (b *bound) fn353(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.to_codepoints", 0, "strings.String.to_codepoints", "s", err)
 	}
 	r0 := rt.StringToCodepoints(a0)
-	v0, err := b.out354(r0)
+	v0, err := b.out352(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.to_codepoints", err)
 	}
 	return v0, nil
 }
 
-// in356 reads a Context as Go rt.Context.
-func (b *bound) in356(fr *rt.Frame, v rt.Value) (out rt.Context, err error) {
+// in354 reads a Context as Go rt.Context.
+func (b *bound) in354(fr *rt.Frame, v rt.Value) (out rt.Context, err error) {
 	x, ok := v.(rt.Context)
 	if !ok {
 		return out, hostadapt.Want("Context", v)
@@ -8606,8 +8562,8 @@ func (b *bound) in356(fr *rt.Frame, v rt.Value) (out rt.Context, err error) {
 	return x, nil
 }
 
-// in357 reads a Duration as Go rt.Duration.
-func (b *bound) in357(fr *rt.Frame, v rt.Value) (out rt.Duration, err error) {
+// in355 reads a Duration as Go rt.Duration.
+func (b *bound) in355(fr *rt.Frame, v rt.Value) (out rt.Duration, err error) {
 	r, err := hostadapt.Record(v, "duration.Duration")
 	if err != nil {
 		return out, err
@@ -8619,47 +8575,47 @@ func (b *bound) in357(fr *rt.Frame, v rt.Value) (out rt.Duration, err error) {
 	return rt.Duration(hostadapt.DurationNanos(x)), nil
 }
 
-// out358 builds a Context from Go rt.Context.
-func (b *bound) out358(v rt.Context) (rt.Value, error) {
+// out356 builds a Context from Go rt.Context.
+func (b *bound) out356(v rt.Context) (rt.Value, error) {
 	return v, nil
 }
 
-// fn355 adapts context.Context.with_timeout: with_timeout(c: Context, dur: Duration) -> Context
-func (b *bound) fn355(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn353 adapts context.Context.with_timeout: with_timeout(c: Context, dur: Duration) -> Context
+func (b *bound) fn353(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("context.Context.with_timeout", 2, len(args))
 	}
-	a0, err := b.in356(fr, args[0])
+	a0, err := b.in354(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("context.Context.with_timeout", 0, "context.Context.with_timeout", "c", err)
 	}
-	a1, err := b.in357(fr, args[1])
+	a1, err := b.in355(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("context.Context.with_timeout", 1, "context.Context.with_timeout", "dur", err)
 	}
 	r0 := rt.ContextWithTimeout(a0, a1)
-	v0, err := b.out358(r0)
+	v0, err := b.out356(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("context.Context.with_timeout", err)
 	}
 	return v0, nil
 }
 
-// fn359 adapts context.Context.root: root() -> Context
-func (b *bound) fn359(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn357 adapts context.Context.root: root() -> Context
+func (b *bound) fn357(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("context.Context.root", 0, len(args))
 	}
 	r0 := rt.ContextRoot()
-	v0, err := b.out358(r0)
+	v0, err := b.out356(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("context.Context.root", err)
 	}
 	return v0, nil
 }
 
-// out363 builds a List<Json> from Go *rt.List[rt.Json].
-func (b *bound) out363(v *rt.List[rt.Json]) (rt.Value, error) {
+// out361 builds a List<Json> from Go *rt.List[rt.Json].
+func (b *bound) out361(v *rt.List[rt.Json]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -8667,7 +8623,7 @@ func (b *bound) out363(v *rt.List[rt.Json]) (rt.Value, error) {
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out362(c.Head)
+		x, err := b.out360(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -8681,8 +8637,8 @@ func (b *bound) out363(v *rt.List[rt.Json]) (rt.Value, error) {
 	return xs, nil
 }
 
-// out365 builds a Map<String, Json> from Go rt.Map[string, rt.Json].
-func (b *bound) out365(v rt.Map[string, rt.Json]) (rt.Value, error) {
+// out363 builds a Map<String, Json> from Go rt.Map[string, rt.Json].
+func (b *bound) out363(v rt.Map[string, rt.Json]) (rt.Value, error) {
 	ents := rt.MapEntries(v)
 	conv := make([]rt.MapEntry[any, any], len(ents))
 	for i, e := range ents {
@@ -8690,7 +8646,7 @@ func (b *bound) out365(v rt.Map[string, rt.Json]) (rt.Value, error) {
 		if err != nil {
 			return nil, fmt.Errorf("key %d: %w", i, err)
 		}
-		x, err := b.out362(e.Val)
+		x, err := b.out360(e.Val)
 		if err != nil {
 			return nil, fmt.Errorf("value %d: %w", i, err)
 		}
@@ -8699,8 +8655,8 @@ func (b *bound) out365(v rt.Map[string, rt.Json]) (rt.Value, error) {
 	return rt.MapOf(rt.Hash, rt.Equal, conv), nil
 }
 
-// out362 builds a Json from Go rt.Json.
-func (b *bound) out362(v rt.Json) (rt.Value, error) {
+// out360 builds a Json from Go rt.Json.
+func (b *bound) out360(v rt.Json) (rt.Value, error) {
 	switch v.Tag {
 	case 1:
 		r := b.d34.NewVariant(0)
@@ -8720,19 +8676,19 @@ func (b *bound) out362(v rt.Json) (rt.Value, error) {
 		return r, nil
 	case 5:
 		r := b.d34.NewVariant(4)
-		w364, err := b.out363(v.Arr)
+		w362, err := b.out361(v.Arr)
 		if err != nil {
 			return nil, fmt.Errorf("Arr: %w", err)
 		}
-		r.R[0] = w364
+		r.R[0] = w362
 		return r, nil
 	case 6:
 		r := b.d34.NewVariant(5)
-		w366, err := b.out365(v.Obj)
+		w364, err := b.out363(v.Obj)
 		if err != nil {
 			return nil, fmt.Errorf("Obj: %w", err)
 		}
-		r.R[0] = w366
+		r.R[0] = w364
 		return r, nil
 	case 7:
 		return b.d34.NewVariant(6), nil
@@ -8740,8 +8696,8 @@ func (b *bound) out362(v rt.Json) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Json carries tag %d, which names no variant of json.Json", v.Tag)
 }
 
-// out368 builds a Json.DecodeError from Go rt.JsonDecodeError.
-func (b *bound) out368(v rt.JsonDecodeError) (rt.Value, error) {
+// out366 builds a Json.DecodeError from Go rt.JsonDecodeError.
+func (b *bound) out366(v rt.JsonDecodeError) (rt.Value, error) {
 	r := b.d35.New()
 	r.S[0] = string(v.Message)
 	r.SetIntSlot(0, rt.Value(int64(v.Line)))
@@ -8750,31 +8706,31 @@ func (b *bound) out368(v rt.JsonDecodeError) (rt.Value, error) {
 	return r, nil
 }
 
-// out361 builds a Result<Json, Json.DecodeError> from Go rt.Result[rt.Json, rt.JsonDecodeError].
-func (b *bound) out361(v rt.Result[rt.Json, rt.JsonDecodeError]) (rt.Value, error) {
+// out359 builds a Result<Json, Json.DecodeError> from Go rt.Result[rt.Json, rt.JsonDecodeError].
+func (b *bound) out359(v rt.Result[rt.Json, rt.JsonDecodeError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w367, err := b.out362(v.Ok)
+		w365, err := b.out360(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w367
+		r.R[0] = w365
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w369, err := b.out368(v.Err)
+		w367, err := b.out366(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w369
+		r.R[0] = w367
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn360 adapts json.Json.decode: decode(source: String) -> Result<Json, Json.DecodeError>
-func (b *bound) fn360(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn358 adapts json.Json.decode: decode(source: String) -> Result<Json, Json.DecodeError>
+func (b *bound) fn358(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("json.Json.decode", 1, len(args))
 	}
@@ -8783,15 +8739,15 @@ func (b *bound) fn360(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("json.Json.decode", 0, "json.Json.decode", "source", err)
 	}
 	r0 := rt.JsonDecode(a0)
-	v0, err := b.out361(r0)
+	v0, err := b.out359(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("json.Json.decode", err)
 	}
 	return v0, nil
 }
 
-// fn360Parts is json.Json.decode taken apart: the payload and true, or the record and false.
-func (b *bound) fn360Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn358Parts is json.Json.decode taken apart: the payload and true, or the record and false.
+func (b *bound) fn358Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("json.Json.decode", 1, len(args))
 	}
@@ -8801,21 +8757,21 @@ func (b *bound) fn360Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.JsonDecode(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out361(r0)
+		rec, err := b.out359(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("json.Json.decode", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out362(r0.Ok)
+	v, err := b.out360(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("json.Json.decode", err)
 	}
 	return v, true, nil
 }
 
-// in372 reads a List<Json> as Go *rt.List[rt.Json].
-func (b *bound) in372(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Json], err error) {
+// in370 reads a List<Json> as Go *rt.List[rt.Json].
+func (b *bound) in370(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Json], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -8823,7 +8779,7 @@ func (b *bound) in372(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Json], err erro
 	items := make([]rt.Json, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in371(fr, c.Head)
+		e, err := b.in369(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -8836,8 +8792,8 @@ func (b *bound) in372(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Json], err erro
 	return out, nil
 }
 
-// in373 reads a Map<String, Json> as Go rt.Map[string, rt.Json].
-func (b *bound) in373(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Json], err error) {
+// in371 reads a Map<String, Json> as Go rt.Map[string, rt.Json].
+func (b *bound) in371(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Json], err error) {
 	m, ok := v.(rt.Map[any, any])
 	if !ok {
 		return out, hostadapt.Want("Map<String, Json>", v)
@@ -8849,7 +8805,7 @@ func (b *bound) in373(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Json], er
 		if err != nil {
 			return out, fmt.Errorf("key %d: %w", i, err)
 		}
-		x, err := b.in371(fr, e.Val)
+		x, err := b.in369(fr, e.Val)
 		if err != nil {
 			return out, fmt.Errorf("value %d: %w", i, err)
 		}
@@ -8858,8 +8814,8 @@ func (b *bound) in373(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Json], er
 	return rt.MapOf(rt.HashString, rt.Eq[string], conv), nil
 }
 
-// in371 reads a Json as Go rt.Json.
-func (b *bound) in371(fr *rt.Frame, v rt.Value) (out rt.Json, err error) {
+// in369 reads a Json as Go rt.Json.
+func (b *bound) in369(fr *rt.Frame, v rt.Value) (out rt.Json, err error) {
 	r, tag, err := hostadapt.Variant(v, "json.Json")
 	if err != nil {
 		return out, err
@@ -8889,7 +8845,7 @@ func (b *bound) in371(fr *rt.Frame, v rt.Value) (out rt.Json, err error) {
 	case "Float":
 		{
 			p := hostadapt.Payload(r)
-			x, err := b.in119(fr, p)
+			x, err := b.in117(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Float: %w", err)
 			}
@@ -8909,7 +8865,7 @@ func (b *bound) in371(fr *rt.Frame, v rt.Value) (out rt.Json, err error) {
 	case "Arr":
 		{
 			p := hostadapt.Payload(r)
-			x, err := b.in372(fr, p)
+			x, err := b.in370(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Arr: %w", err)
 			}
@@ -8919,7 +8875,7 @@ func (b *bound) in371(fr *rt.Frame, v rt.Value) (out rt.Json, err error) {
 	case "Obj":
 		{
 			p := hostadapt.Payload(r)
-			x, err := b.in373(fr, p)
+			x, err := b.in371(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Obj: %w", err)
 			}
@@ -8934,12 +8890,12 @@ func (b *bound) in371(fr *rt.Frame, v rt.Value) (out rt.Json, err error) {
 	return out, nil
 }
 
-// fn370 adapts json.Json.encode: encode(jv: Json) -> String
-func (b *bound) fn370(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn368 adapts json.Json.encode: encode(jv: Json) -> String
+func (b *bound) fn368(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("json.Json.encode", 1, len(args))
 	}
-	a0, err := b.in371(fr, args[0])
+	a0, err := b.in369(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("json.Json.encode", 0, "json.Json.encode", "jv", err)
 	}
@@ -8951,25 +8907,25 @@ func (b *bound) fn370(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn374 adapts timer.sleep: sleep(d: Duration) -> Unit
-func (b *bound) fn374(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn372 adapts timer.sleep: sleep(d: Duration) -> Unit
+func (b *bound) fn372(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("timer.sleep", 1, len(args))
 	}
-	a0, err := b.in357(fr, args[0])
+	a0, err := b.in355(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("timer.sleep", 0, "timer.sleep", "d", err)
 	}
 	r0 := rt.TimerSleep(fr, a0)
-	v0, err := b.out117(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("timer.sleep", err)
 	}
 	return v0, nil
 }
 
-// in376 reads a Restart as Go rt.Restart.
-func (b *bound) in376(fr *rt.Frame, v rt.Value) (out rt.Restart, err error) {
+// in374 reads a Restart as Go rt.Restart.
+func (b *bound) in374(fr *rt.Frame, v rt.Value) (out rt.Restart, err error) {
 	r, tag, err := hostadapt.Variant(v, "supervisors.Restart")
 	if err != nil {
 		return out, err
@@ -8988,8 +8944,8 @@ func (b *bound) in376(fr *rt.Frame, v rt.Value) (out rt.Restart, err error) {
 	return out, nil
 }
 
-// in377 reads a Backoff as Go rt.Backoff.
-func (b *bound) in377(fr *rt.Frame, v rt.Value) (out rt.Backoff, err error) {
+// in375 reads a Backoff as Go rt.Backoff.
+func (b *bound) in375(fr *rt.Frame, v rt.Value) (out rt.Backoff, err error) {
 	r, tag, err := hostadapt.Variant(v, "supervisors.Backoff")
 	if err != nil {
 		return out, err
@@ -9013,7 +8969,7 @@ func (b *bound) in377(fr *rt.Frame, v rt.Value) (out rt.Backoff, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in357(fr, p)
+			x, err := b.in355(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Exponential.max_elapsed: %w", err)
 			}
@@ -9026,8 +8982,8 @@ func (b *bound) in377(fr *rt.Frame, v rt.Value) (out rt.Backoff, err error) {
 	return out, nil
 }
 
-// in378 reads a GiveUp as Go rt.GiveUp.
-func (b *bound) in378(fr *rt.Frame, v rt.Value) (out rt.GiveUp, err error) {
+// in376 reads a GiveUp as Go rt.GiveUp.
+func (b *bound) in376(fr *rt.Frame, v rt.Value) (out rt.GiveUp, err error) {
 	r, tag, err := hostadapt.Variant(v, "supervisors.GiveUp")
 	if err != nil {
 		return out, err
@@ -9044,13 +9000,13 @@ func (b *bound) in378(fr *rt.Frame, v rt.Value) (out rt.GiveUp, err error) {
 	return out, nil
 }
 
-// out379 builds a Supervisor from Go rt.Supervisor.
-func (b *bound) out379(v rt.Supervisor) (rt.Value, error) {
+// out377 builds a Supervisor from Go rt.Supervisor.
+func (b *bound) out377(v rt.Supervisor) (rt.Value, error) {
 	return v, nil
 }
 
-// fn375 adapts supervisors.Supervisor.new_exact: new_exact(max_running: PositiveInt, shutdown_timeout: Duration, restart: Restart, backoff: Backoff, on_give_up: GiveUp) -> Supervisor
-func (b *bound) fn375(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn373 adapts supervisors.Supervisor.new_exact: new_exact(max_running: PositiveInt, shutdown_timeout: Duration, restart: Restart, backoff: Backoff, on_give_up: GiveUp) -> Supervisor
+func (b *bound) fn373(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("supervisors.Supervisor.new_exact", 5, len(args))
 	}
@@ -9058,32 +9014,32 @@ func (b *bound) fn375(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 0, "supervisors.Supervisor.new_exact", "max_running", err)
 	}
-	a1, err := b.in357(fr, args[1])
+	a1, err := b.in355(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 1, "supervisors.Supervisor.new_exact", "shutdown_timeout", err)
 	}
-	a2, err := b.in376(fr, args[2])
+	a2, err := b.in374(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 2, "supervisors.Supervisor.new_exact", "restart", err)
 	}
-	a3, err := b.in377(fr, args[3])
+	a3, err := b.in375(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 3, "supervisors.Supervisor.new_exact", "backoff", err)
 	}
-	a4, err := b.in378(fr, args[4])
+	a4, err := b.in376(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 4, "supervisors.Supervisor.new_exact", "on_give_up", err)
 	}
 	r0 := rt.SupervisorNewExact(fr, a0, a1, a2, a3, a4)
-	v0, err := b.out379(r0)
+	v0, err := b.out377(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("supervisors.Supervisor.new_exact", err)
 	}
 	return v0, nil
 }
 
-// in381 reads a Supervisor as Go rt.Supervisor.
-func (b *bound) in381(fr *rt.Frame, v rt.Value) (out rt.Supervisor, err error) {
+// in379 reads a Supervisor as Go rt.Supervisor.
+func (b *bound) in379(fr *rt.Frame, v rt.Value) (out rt.Supervisor, err error) {
 	x, ok := v.(rt.Supervisor)
 	if !ok {
 		return out, hostadapt.Want("Supervisor", v)
@@ -9091,8 +9047,8 @@ func (b *bound) in381(fr *rt.Frame, v rt.Value) (out rt.Supervisor, err error) {
 	return x, nil
 }
 
-// in382 reads a Wait as Go rt.Wait.
-func (b *bound) in382(fr *rt.Frame, v rt.Value) (out rt.Wait, err error) {
+// in380 reads a Wait as Go rt.Wait.
+func (b *bound) in380(fr *rt.Frame, v rt.Value) (out rt.Wait, err error) {
 	r, tag, err := hostadapt.Variant(v, "supervisors.Wait")
 	if err != nil {
 		return out, err
@@ -9104,7 +9060,7 @@ func (b *bound) in382(fr *rt.Frame, v rt.Value) (out rt.Wait, err error) {
 	case "UpTo":
 		{
 			p := hostadapt.Payload(r)
-			x, err := b.in357(fr, p)
+			x, err := b.in355(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("UpTo: %w", err)
 			}
@@ -9117,8 +9073,8 @@ func (b *bound) in382(fr *rt.Frame, v rt.Value) (out rt.Wait, err error) {
 	return out, nil
 }
 
-// out383 builds a FlushOutcome from Go rt.FlushOutcome.
-func (b *bound) out383(v rt.FlushOutcome) (rt.Value, error) {
+// out381 builds a FlushOutcome from Go rt.FlushOutcome.
+func (b *bound) out381(v rt.FlushOutcome) (rt.Value, error) {
 	switch v.Tag {
 	case 1:
 		return b.d36.NewVariant(0), nil
@@ -9128,29 +9084,29 @@ func (b *bound) out383(v rt.FlushOutcome) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.FlushOutcome carries tag %d, which names no variant of supervisors.FlushOutcome", v.Tag)
 }
 
-// fn380 adapts supervisors.Supervisor.flush_bounded: flush_bounded(supervisor: Supervisor, bound: Wait) -> FlushOutcome
-func (b *bound) fn380(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn378 adapts supervisors.Supervisor.flush_bounded: flush_bounded(supervisor: Supervisor, bound: Wait) -> FlushOutcome
+func (b *bound) fn378(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("supervisors.Supervisor.flush_bounded", 2, len(args))
 	}
-	a0, err := b.in381(fr, args[0])
+	a0, err := b.in379(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("supervisors.Supervisor.flush_bounded", 0, "supervisors.Supervisor.flush_bounded", "supervisor", err)
 	}
-	a1, err := b.in382(fr, args[1])
+	a1, err := b.in380(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("supervisors.Supervisor.flush_bounded", 1, "supervisors.Supervisor.flush_bounded", "bound", err)
 	}
 	r0 := rt.SupervisorFlushBounded(fr, a0, a1)
-	v0, err := b.out383(r0)
+	v0, err := b.out381(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("supervisors.Supervisor.flush_bounded", err)
 	}
 	return v0, nil
 }
 
-// in386 reads a Maybe<String> as Go rt.Maybe[string].
-func (b *bound) in386(fr *rt.Frame, v rt.Value) (out rt.Maybe[string], err error) {
+// in384 reads a Maybe<String> as Go rt.Maybe[string].
+func (b *bound) in384(fr *rt.Frame, v rt.Value) (out rt.Maybe[string], err error) {
 	r, tag, err := hostadapt.Variant(v, "maybe.Maybe")
 	if err != nil {
 		return out, err
@@ -9168,8 +9124,8 @@ func (b *bound) in386(fr *rt.Frame, v rt.Value) (out rt.Maybe[string], err error
 	return out, fmt.Errorf("unmarshal Maybe: unknown variant %q", tag)
 }
 
-// in390 reads a AssertionPipelineStage as Go rt.NomiAssertionPipelineStage.
-func (b *bound) in390(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionPipelineStage, err error) {
+// in388 reads a AssertionPipelineStage as Go rt.NomiAssertionPipelineStage.
+func (b *bound) in388(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionPipelineStage, err error) {
 	r, err := hostadapt.Record(v, "assertions.AssertionPipelineStage")
 	if err != nil {
 		return out, err
@@ -9191,8 +9147,8 @@ func (b *bound) in390(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionPipelineSta
 	return out, nil
 }
 
-// in389 reads a List<AssertionPipelineStage> as Go *rt.List[rt.NomiAssertionPipelineStage].
-func (b *bound) in389(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionPipelineStage], err error) {
+// in387 reads a List<AssertionPipelineStage> as Go *rt.List[rt.NomiAssertionPipelineStage].
+func (b *bound) in387(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionPipelineStage], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -9200,7 +9156,7 @@ func (b *bound) in389(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionPi
 	items := make([]rt.NomiAssertionPipelineStage, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in390(fr, c.Head)
+		e, err := b.in388(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -9213,8 +9169,8 @@ func (b *bound) in389(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionPi
 	return out, nil
 }
 
-// in388 reads a AssertionBinding as Go rt.NomiAssertionBinding.
-func (b *bound) in388(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionBinding, err error) {
+// in386 reads a AssertionBinding as Go rt.NomiAssertionBinding.
+func (b *bound) in386(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionBinding, err error) {
 	r, err := hostadapt.Record(v, "assertions.AssertionBinding")
 	if err != nil {
 		return out, err
@@ -9245,7 +9201,7 @@ func (b *bound) in388(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionBinding, er
 		if err != nil {
 			return out, err
 		}
-		y, err := b.in389(fr, x)
+		y, err := b.in387(fr, x)
 		if err != nil {
 			return out, fmt.Errorf("field %q: %w", "pipeline", err)
 		}
@@ -9254,15 +9210,15 @@ func (b *bound) in388(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionBinding, er
 	return out, nil
 }
 
-// in387 reads a Maybe<AssertionBinding> as Go rt.Maybe[rt.NomiAssertionBinding].
-func (b *bound) in387(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.NomiAssertionBinding], err error) {
+// in385 reads a Maybe<AssertionBinding> as Go rt.Maybe[rt.NomiAssertionBinding].
+func (b *bound) in385(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.NomiAssertionBinding], err error) {
 	r, tag, err := hostadapt.Variant(v, "maybe.Maybe")
 	if err != nil {
 		return out, err
 	}
 	switch tag {
 	case "Some":
-		x, err := b.in388(fr, hostadapt.Payload(r))
+		x, err := b.in386(fr, hostadapt.Payload(r))
 		if err != nil {
 			return out, fmt.Errorf("Some: %w", err)
 		}
@@ -9273,8 +9229,8 @@ func (b *bound) in387(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.NomiAssertionBi
 	return out, fmt.Errorf("unmarshal Maybe: unknown variant %q", tag)
 }
 
-// in392 reads a AssertionValue as Go rt.NomiAssertionValue.
-func (b *bound) in392(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionValue, err error) {
+// in390 reads a AssertionValue as Go rt.NomiAssertionValue.
+func (b *bound) in390(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionValue, err error) {
 	r, err := hostadapt.Record(v, "assertions.AssertionValue")
 	if err != nil {
 		return out, err
@@ -9298,7 +9254,7 @@ func (b *bound) in392(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionValue, err 
 		if err != nil {
 			return out, err
 		}
-		y, err := b.in389(fr, x)
+		y, err := b.in387(fr, x)
 		if err != nil {
 			return out, fmt.Errorf("field %q: %w", "pipeline", err)
 		}
@@ -9307,8 +9263,8 @@ func (b *bound) in392(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionValue, err 
 	return out, nil
 }
 
-// in391 reads a List<AssertionValue> as Go *rt.List[rt.NomiAssertionValue].
-func (b *bound) in391(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionValue], err error) {
+// in389 reads a List<AssertionValue> as Go *rt.List[rt.NomiAssertionValue].
+func (b *bound) in389(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionValue], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -9316,7 +9272,7 @@ func (b *bound) in391(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionVa
 	items := make([]rt.NomiAssertionValue, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in392(fr, c.Head)
+		e, err := b.in390(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -9329,8 +9285,8 @@ func (b *bound) in391(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionVa
 	return out, nil
 }
 
-// in394 reads a AssertionDetail as Go rt.NomiAssertionDetail.
-func (b *bound) in394(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionDetail, err error) {
+// in392 reads a AssertionDetail as Go rt.NomiAssertionDetail.
+func (b *bound) in392(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionDetail, err error) {
 	r, err := hostadapt.Record(v, "assertions.AssertionDetail")
 	if err != nil {
 		return out, err
@@ -9352,8 +9308,8 @@ func (b *bound) in394(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionDetail, err
 	return out, nil
 }
 
-// in393 reads a List<AssertionDetail> as Go *rt.List[rt.NomiAssertionDetail].
-func (b *bound) in393(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionDetail], err error) {
+// in391 reads a List<AssertionDetail> as Go *rt.List[rt.NomiAssertionDetail].
+func (b *bound) in391(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionDetail], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -9361,7 +9317,7 @@ func (b *bound) in393(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionDe
 	items := make([]rt.NomiAssertionDetail, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in394(fr, c.Head)
+		e, err := b.in392(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -9374,8 +9330,8 @@ func (b *bound) in393(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiAssertionDe
 	return out, nil
 }
 
-// in396 reads a SubtestFailure as Go rt.NomiSubtestFailure.
-func (b *bound) in396(fr *rt.Frame, v rt.Value) (out rt.NomiSubtestFailure, err error) {
+// in394 reads a SubtestFailure as Go rt.NomiSubtestFailure.
+func (b *bound) in394(fr *rt.Frame, v rt.Value) (out rt.NomiSubtestFailure, err error) {
 	r, err := hostadapt.Record(v, "assertions.SubtestFailure")
 	if err != nil {
 		return out, err
@@ -9392,7 +9348,7 @@ func (b *bound) in396(fr *rt.Frame, v rt.Value) (out rt.NomiSubtestFailure, err 
 		if err != nil {
 			return out, err
 		}
-		y, err := b.in385(fr, x)
+		y, err := b.in383(fr, x)
 		if err != nil {
 			return out, fmt.Errorf("field %q: %w", "failure", err)
 		}
@@ -9401,8 +9357,8 @@ func (b *bound) in396(fr *rt.Frame, v rt.Value) (out rt.NomiSubtestFailure, err 
 	return out, nil
 }
 
-// in395 reads a List<SubtestFailure> as Go *rt.List[rt.NomiSubtestFailure].
-func (b *bound) in395(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiSubtestFailure], err error) {
+// in393 reads a List<SubtestFailure> as Go *rt.List[rt.NomiSubtestFailure].
+func (b *bound) in393(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiSubtestFailure], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -9410,7 +9366,7 @@ func (b *bound) in395(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiSubtestFail
 	items := make([]rt.NomiSubtestFailure, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in396(fr, c.Head)
+		e, err := b.in394(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -9423,8 +9379,8 @@ func (b *bound) in395(fr *rt.Frame, v rt.Value) (out *rt.List[rt.NomiSubtestFail
 	return out, nil
 }
 
-// in385 reads a AssertionFailure as Go rt.NomiAssertionFailure.
-func (b *bound) in385(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionFailure, err error) {
+// in383 reads a AssertionFailure as Go rt.NomiAssertionFailure.
+func (b *bound) in383(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionFailure, err error) {
 	r, err := hostadapt.Record(v, "assertions.AssertionFailure")
 	if err != nil {
 		return out, err
@@ -9466,7 +9422,7 @@ func (b *bound) in385(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionFailure, er
 		if err != nil {
 			return out, err
 		}
-		y, err := b.in386(fr, x)
+		y, err := b.in384(fr, x)
 		if err != nil {
 			return out, fmt.Errorf("field %q: %w", "actual", err)
 		}
@@ -9477,7 +9433,7 @@ func (b *bound) in385(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionFailure, er
 		if err != nil {
 			return out, err
 		}
-		y, err := b.in387(fr, x)
+		y, err := b.in385(fr, x)
 		if err != nil {
 			return out, fmt.Errorf("field %q: %w", "binding", err)
 		}
@@ -9488,7 +9444,7 @@ func (b *bound) in385(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionFailure, er
 		if err != nil {
 			return out, err
 		}
-		y, err := b.in391(fr, x)
+		y, err := b.in389(fr, x)
 		if err != nil {
 			return out, fmt.Errorf("field %q: %w", "values", err)
 		}
@@ -9499,7 +9455,7 @@ func (b *bound) in385(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionFailure, er
 		if err != nil {
 			return out, err
 		}
-		y, err := b.in393(fr, x)
+		y, err := b.in391(fr, x)
 		if err != nil {
 			return out, fmt.Errorf("field %q: %w", "details", err)
 		}
@@ -9510,7 +9466,7 @@ func (b *bound) in385(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionFailure, er
 		if err != nil {
 			return out, err
 		}
-		y, err := b.in395(fr, x)
+		y, err := b.in393(fr, x)
 		if err != nil {
 			return out, fmt.Errorf("field %q: %w", "subtests", err)
 		}
@@ -9519,12 +9475,12 @@ func (b *bound) in385(fr *rt.Frame, v rt.Value) (out rt.NomiAssertionFailure, er
 	return out, nil
 }
 
-// fn384 adapts assertions.AssertionFailure.format: format(failure: AssertionFailure) -> String
-func (b *bound) fn384(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn382 adapts assertions.AssertionFailure.format: format(failure: AssertionFailure) -> String
+func (b *bound) fn382(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("assertions.AssertionFailure.format", 1, len(args))
 	}
-	a0, err := b.in385(fr, args[0])
+	a0, err := b.in383(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("assertions.AssertionFailure.format", 0, "assertions.AssertionFailure.format", "failure", err)
 	}
@@ -9536,13 +9492,13 @@ func (b *bound) fn384(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out398 builds a Decimal from Go rt.Decimal.
-func (b *bound) out398(v rt.Decimal) (rt.Value, error) {
+// out396 builds a Decimal from Go rt.Decimal.
+func (b *bound) out396(v rt.Decimal) (rt.Value, error) {
 	return v, nil
 }
 
-// fn397 adapts int.Int.to_decimal: to_decimal(n: Int) -> Decimal
-func (b *bound) fn397(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn395 adapts int.Int.to_decimal: to_decimal(n: Int) -> Decimal
+func (b *bound) fn395(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_decimal", 1, len(args))
 	}
@@ -9551,15 +9507,15 @@ func (b *bound) fn397(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("int.Int.to_decimal", 0, "int.Int.to_decimal", "n", err)
 	}
 	r0 := rt.IntToDecimal(a0)
-	v0, err := b.out398(r0)
+	v0, err := b.out396(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.to_decimal", err)
 	}
 	return v0, nil
 }
 
-// fn399 adapts instant.nanos_in_range: nanos_in_range(ns: Int) -> Int
-func (b *bound) fn399(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn397 adapts instant.nanos_in_range: nanos_in_range(ns: Int) -> Int
+func (b *bound) fn397(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("instant.nanos_in_range", 1, len(args))
 	}
@@ -9575,16 +9531,16 @@ func (b *bound) fn399(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out401 builds a Maybe<Decimal> from Go rt.Maybe[rt.Decimal].
-func (b *bound) out401(v rt.Maybe[rt.Decimal]) (rt.Value, error) {
+// out399 builds a Maybe<Decimal> from Go rt.Maybe[rt.Decimal].
+func (b *bound) out399(v rt.Maybe[rt.Decimal]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d23.NewVariant(0)
-		w402, err := b.out398(v.Some)
+		w400, err := b.out396(v.Some)
 		if err != nil {
 			return nil, fmt.Errorf("Some: %w", err)
 		}
-		r.R[0] = w402
+		r.R[0] = w400
 		return r, nil
 	case rt.TagNone:
 		return b.d23.NewVariant(1), nil
@@ -9592,8 +9548,8 @@ func (b *bound) out401(v rt.Maybe[rt.Decimal]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// fn400 adapts strings.String.to_decimal: to_decimal(s: String) -> Maybe<Decimal>
-func (b *bound) fn400(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn398 adapts strings.String.to_decimal: to_decimal(s: String) -> Maybe<Decimal>
+func (b *bound) fn398(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_decimal", 1, len(args))
 	}
@@ -9602,15 +9558,15 @@ func (b *bound) fn400(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.to_decimal", 0, "strings.String.to_decimal", "s", err)
 	}
 	r0 := rt.StringToDecimal(a0)
-	v0, err := b.out401(r0)
+	v0, err := b.out399(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.to_decimal", err)
 	}
 	return v0, nil
 }
 
-// fn400Parts is strings.String.to_decimal taken apart: the payload and true, or the record and false.
-func (b *bound) fn400Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn398Parts is strings.String.to_decimal taken apart: the payload and true, or the record and false.
+func (b *bound) fn398Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("strings.String.to_decimal", 1, len(args))
 	}
@@ -9620,21 +9576,21 @@ func (b *bound) fn400Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.StringToDecimal(a0)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out401(r0)
+		rec, err := b.out399(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("strings.String.to_decimal", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out398(r0.Some)
+	v, err := b.out396(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("strings.String.to_decimal", err)
 	}
 	return v, true, nil
 }
 
-// out404 builds a Maybe<Float> from Go rt.Maybe[float64].
-func (b *bound) out404(v rt.Maybe[float64]) (rt.Value, error) {
+// out402 builds a Maybe<Float> from Go rt.Maybe[float64].
+func (b *bound) out402(v rt.Maybe[float64]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d43.NewVariant(0)
@@ -9646,8 +9602,8 @@ func (b *bound) out404(v rt.Maybe[float64]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// fn403 adapts strings.String.to_float: to_float(s: String) -> Maybe<Float>
-func (b *bound) fn403(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn401 adapts strings.String.to_float: to_float(s: String) -> Maybe<Float>
+func (b *bound) fn401(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_float", 1, len(args))
 	}
@@ -9656,15 +9612,15 @@ func (b *bound) fn403(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("strings.String.to_float", 0, "strings.String.to_float", "s", err)
 	}
 	r0 := rt.StringToFloat(a0)
-	v0, err := b.out404(r0)
+	v0, err := b.out402(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.to_float", err)
 	}
 	return v0, nil
 }
 
-// fn403Parts is strings.String.to_float taken apart: the payload and true, or the record and false.
-func (b *bound) fn403Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn401Parts is strings.String.to_float taken apart: the payload and true, or the record and false.
+func (b *bound) fn401Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("strings.String.to_float", 1, len(args))
 	}
@@ -9674,25 +9630,25 @@ func (b *bound) fn403Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := rt.StringToFloat(a0)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out404(r0)
+		rec, err := b.out402(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("strings.String.to_float", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out124(r0.Some)
+	v, err := b.out122(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("strings.String.to_float", err)
 	}
 	return v, true, nil
 }
 
-// fn405 adapts decimal.Decimal.to_int: to_int(d: Decimal) -> Int
-func (b *bound) fn405(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn403 adapts decimal.Decimal.to_int: to_int(d: Decimal) -> Int
+func (b *bound) fn403(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("decimal.Decimal.to_int", 1, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.to_int", 0, "decimal.Decimal.to_int", "d", err)
 	}
@@ -9704,29 +9660,29 @@ func (b *bound) fn405(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn406 adapts decimal.Decimal.to_float: to_float(d: Decimal) -> Float
-func (b *bound) fn406(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn404 adapts decimal.Decimal.to_float: to_float(d: Decimal) -> Float
+func (b *bound) fn404(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("decimal.Decimal.to_float", 1, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.to_float", 0, "decimal.Decimal.to_float", "d", err)
 	}
 	r0 := rt.DecimalToFloat(a0)
-	v0, err := b.out124(r0)
+	v0, err := b.out122(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.to_float", err)
 	}
 	return v0, nil
 }
 
-// fn407 adapts float.Float.to_decimal: to_decimal(x: Float, scale: Int, mode: RoundingMode) -> Maybe<Decimal>
-func (b *bound) fn407(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn405 adapts float.Float.to_decimal: to_decimal(x: Float, scale: Int, mode: RoundingMode) -> Maybe<Decimal>
+func (b *bound) fn405(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("float.Float.to_decimal", 3, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.to_decimal", 0, "float.Float.to_decimal", "x", err)
 	}
@@ -9734,24 +9690,24 @@ func (b *bound) fn407(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.to_decimal", 1, "float.Float.to_decimal", "scale", err)
 	}
-	a2, err := b.in318(fr, args[2])
+	a2, err := b.in316(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.to_decimal", 2, "float.Float.to_decimal", "mode", err)
 	}
 	r0 := rt.FloatToDecimal(a0, a1, a2)
-	v0, err := b.out401(r0)
+	v0, err := b.out399(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.Float.to_decimal", err)
 	}
 	return v0, nil
 }
 
-// fn407Parts is float.Float.to_decimal taken apart: the payload and true, or the record and false.
-func (b *bound) fn407Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn405Parts is float.Float.to_decimal taken apart: the payload and true, or the record and false.
+func (b *bound) fn405Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("float.Float.to_decimal", 3, len(args))
 	}
-	a0, err := b.in119(fr, args[0])
+	a0, err := b.in117(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.Float.to_decimal", 0, "float.Float.to_decimal", "x", err)
 	}
@@ -9759,35 +9715,35 @@ func (b *bound) fn407Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("float.Float.to_decimal", 1, "float.Float.to_decimal", "scale", err)
 	}
-	a2, err := b.in318(fr, args[2])
+	a2, err := b.in316(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.Float.to_decimal", 2, "float.Float.to_decimal", "mode", err)
 	}
 	r0 := rt.FloatToDecimal(a0, a1, a2)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out401(r0)
+		rec, err := b.out399(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("float.Float.to_decimal", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out398(r0.Some)
+	v, err := b.out396(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("float.Float.to_decimal", err)
 	}
 	return v, true, nil
 }
 
-// fn408 adapts decimal.Decimal.divide: divide(a: Decimal, b: Decimal, scale: Int, mode: RoundingMode) -> Decimal
-func (b *bound) fn408(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn406 adapts decimal.Decimal.divide: divide(a: Decimal, b: NonZeroDecimal, scale: Int, mode: RoundingMode) -> Decimal
+func (b *bound) fn406(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("decimal.Decimal.divide", 4, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.divide", 0, "decimal.Decimal.divide", "a", err)
 	}
-	a1, err := b.in335(fr, args[1])
+	a1, err := b.in333(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.divide", 1, "decimal.Decimal.divide", "b", err)
 	}
@@ -9795,73 +9751,73 @@ func (b *bound) fn408(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.divide", 2, "decimal.Decimal.divide", "scale", err)
 	}
-	a3, err := b.in318(fr, args[3])
+	a3, err := b.in316(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.divide", 3, "decimal.Decimal.divide", "mode", err)
 	}
 	r0 := rt.DecimalDivide(a0, a1, a2, a3)
-	v0, err := b.out398(r0)
+	v0, err := b.out396(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.divide", err)
 	}
 	return v0, nil
 }
 
-// fn409 adapts decimal.Decimal.divide_exact: divide_exact(a: Decimal, b: Decimal) -> Maybe<Decimal>
-func (b *bound) fn409(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn407 adapts decimal.Decimal.divide_exact: divide_exact(a: Decimal, b: NonZeroDecimal) -> Maybe<Decimal>
+func (b *bound) fn407(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("decimal.Decimal.divide_exact", 2, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.divide_exact", 0, "decimal.Decimal.divide_exact", "a", err)
 	}
-	a1, err := b.in335(fr, args[1])
+	a1, err := b.in333(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.divide_exact", 1, "decimal.Decimal.divide_exact", "b", err)
 	}
 	r0 := rt.DecimalDivideExact(a0, a1)
-	v0, err := b.out401(r0)
+	v0, err := b.out399(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.divide_exact", err)
 	}
 	return v0, nil
 }
 
-// fn409Parts is decimal.Decimal.divide_exact taken apart: the payload and true, or the record and false.
-func (b *bound) fn409Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn407Parts is decimal.Decimal.divide_exact taken apart: the payload and true, or the record and false.
+func (b *bound) fn407Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("decimal.Decimal.divide_exact", 2, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.Decimal.divide_exact", 0, "decimal.Decimal.divide_exact", "a", err)
 	}
-	a1, err := b.in335(fr, args[1])
+	a1, err := b.in333(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.Decimal.divide_exact", 1, "decimal.Decimal.divide_exact", "b", err)
 	}
 	r0 := rt.DecimalDivideExact(a0, a1)
 	if r0.Tag != rt.TagSome {
-		rec, err := b.out401(r0)
+		rec, err := b.out399(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("decimal.Decimal.divide_exact", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out398(r0.Some)
+	v, err := b.out396(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("decimal.Decimal.divide_exact", err)
 	}
 	return v, true, nil
 }
 
-// fn410 adapts decimal.Decimal.round: round(d: Decimal, scale: Int, mode: RoundingMode) -> Decimal
-func (b *bound) fn410(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn408 adapts decimal.Decimal.round: round(d: Decimal, scale: Int, mode: RoundingMode) -> Decimal
+func (b *bound) fn408(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("decimal.Decimal.round", 3, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.round", 0, "decimal.Decimal.round", "d", err)
 	}
@@ -9869,24 +9825,73 @@ func (b *bound) fn410(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.round", 1, "decimal.Decimal.round", "scale", err)
 	}
-	a2, err := b.in318(fr, args[2])
+	a2, err := b.in316(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.round", 2, "decimal.Decimal.round", "mode", err)
 	}
 	r0 := rt.DecimalRound(a0, a1, a2)
-	v0, err := b.out398(r0)
+	v0, err := b.out396(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.round", err)
 	}
 	return v0, nil
 }
 
-// fn411 adapts decimal.Decimal.pow: pow(d: Decimal, exp: NonNegativeInt) -> Decimal
-func (b *bound) fn411(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn409 adapts decimal.Decimal.round_exact: round_exact(d: Decimal, scale: Int) -> Maybe<Decimal>
+func (b *bound) fn409(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("decimal.Decimal.round_exact", 2, len(args))
+	}
+	a0, err := b.in333(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("decimal.Decimal.round_exact", 0, "decimal.Decimal.round_exact", "d", err)
+	}
+	a1, err := b.in39(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("decimal.Decimal.round_exact", 1, "decimal.Decimal.round_exact", "scale", err)
+	}
+	r0 := rt.DecimalRoundExact(a0, a1)
+	v0, err := b.out399(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("decimal.Decimal.round_exact", err)
+	}
+	return v0, nil
+}
+
+// fn409Parts is decimal.Decimal.round_exact taken apart: the payload and true, or the record and false.
+func (b *bound) fn409Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	if len(args) != 2 {
+		return nil, false, hostadapt.Arity("decimal.Decimal.round_exact", 2, len(args))
+	}
+	a0, err := b.in333(fr, args[0])
+	if err != nil {
+		return nil, false, hostadapt.Param("decimal.Decimal.round_exact", 0, "decimal.Decimal.round_exact", "d", err)
+	}
+	a1, err := b.in39(fr, args[1])
+	if err != nil {
+		return nil, false, hostadapt.Param("decimal.Decimal.round_exact", 1, "decimal.Decimal.round_exact", "scale", err)
+	}
+	r0 := rt.DecimalRoundExact(a0, a1)
+	if r0.Tag != rt.TagSome {
+		rec, err := b.out399(r0)
+		if err != nil {
+			return nil, false, hostadapt.Returned("decimal.Decimal.round_exact", err)
+		}
+		return rec, false, nil
+	}
+	v, err := b.out396(r0.Some)
+	if err != nil {
+		return nil, false, hostadapt.Returned("decimal.Decimal.round_exact", err)
+	}
+	return v, true, nil
+}
+
+// fn410 adapts decimal.Decimal.pow: pow(d: Decimal, exp: NonNegativeInt) -> Decimal
+func (b *bound) fn410(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("decimal.Decimal.pow", 2, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.pow", 0, "decimal.Decimal.pow", "d", err)
 	}
@@ -9895,19 +9900,19 @@ func (b *bound) fn411(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("decimal.Decimal.pow", 1, "decimal.Decimal.pow", "exp", err)
 	}
 	r0 := rt.DecimalPow(a0, a1)
-	v0, err := b.out398(r0)
+	v0, err := b.out396(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.pow", err)
 	}
 	return v0, nil
 }
 
-// fn412 adapts decimal.Decimal.sqrt: sqrt(d: NonNegativeDecimal, scale: Int, mode: RoundingMode) -> Decimal
-func (b *bound) fn412(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn411 adapts decimal.Decimal.sqrt: sqrt(d: NonNegativeDecimal, scale: Int, mode: RoundingMode) -> Decimal
+func (b *bound) fn411(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("decimal.Decimal.sqrt", 3, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.sqrt", 0, "decimal.Decimal.sqrt", "d", err)
 	}
@@ -9915,16 +9920,65 @@ func (b *bound) fn412(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.sqrt", 1, "decimal.Decimal.sqrt", "scale", err)
 	}
-	a2, err := b.in318(fr, args[2])
+	a2, err := b.in316(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.sqrt", 2, "decimal.Decimal.sqrt", "mode", err)
 	}
 	r0 := rt.DecimalSqrt(a0, a1, a2)
-	v0, err := b.out398(r0)
+	v0, err := b.out396(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.sqrt", err)
 	}
 	return v0, nil
+}
+
+// fn412 adapts decimal.Decimal.sqrt_exact: sqrt_exact(d: NonNegativeDecimal, scale: Int) -> Maybe<Decimal>
+func (b *bound) fn412(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("decimal.Decimal.sqrt_exact", 2, len(args))
+	}
+	a0, err := b.in333(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("decimal.Decimal.sqrt_exact", 0, "decimal.Decimal.sqrt_exact", "d", err)
+	}
+	a1, err := b.in39(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("decimal.Decimal.sqrt_exact", 1, "decimal.Decimal.sqrt_exact", "scale", err)
+	}
+	r0 := rt.DecimalSqrtExact(a0, a1)
+	v0, err := b.out399(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("decimal.Decimal.sqrt_exact", err)
+	}
+	return v0, nil
+}
+
+// fn412Parts is decimal.Decimal.sqrt_exact taken apart: the payload and true, or the record and false.
+func (b *bound) fn412Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	if len(args) != 2 {
+		return nil, false, hostadapt.Arity("decimal.Decimal.sqrt_exact", 2, len(args))
+	}
+	a0, err := b.in333(fr, args[0])
+	if err != nil {
+		return nil, false, hostadapt.Param("decimal.Decimal.sqrt_exact", 0, "decimal.Decimal.sqrt_exact", "d", err)
+	}
+	a1, err := b.in39(fr, args[1])
+	if err != nil {
+		return nil, false, hostadapt.Param("decimal.Decimal.sqrt_exact", 1, "decimal.Decimal.sqrt_exact", "scale", err)
+	}
+	r0 := rt.DecimalSqrtExact(a0, a1)
+	if r0.Tag != rt.TagSome {
+		rec, err := b.out399(r0)
+		if err != nil {
+			return nil, false, hostadapt.Returned("decimal.Decimal.sqrt_exact", err)
+		}
+		return rec, false, nil
+	}
+	v, err := b.out396(r0.Some)
+	if err != nil {
+		return nil, false, hostadapt.Returned("decimal.Decimal.sqrt_exact", err)
+	}
+	return v, true, nil
 }
 
 // fn413 adapts decimal.Decimal.normalize: normalize(d: Decimal) -> Decimal
@@ -9932,12 +9986,12 @@ func (b *bound) fn413(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("decimal.Decimal.normalize", 1, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.normalize", 0, "decimal.Decimal.normalize", "d", err)
 	}
 	r0 := rt.DecimalNormalize(a0)
-	v0, err := b.out398(r0)
+	v0, err := b.out396(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.normalize", err)
 	}
@@ -9949,7 +10003,7 @@ func (b *bound) fn414(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("decimal.Decimal.scale", 1, len(args))
 	}
-	a0, err := b.in335(fr, args[0])
+	a0, err := b.in333(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.scale", 0, "decimal.Decimal.scale", "d", err)
 	}
@@ -9987,7 +10041,7 @@ func (b *bound) out417(v rt.Maybe[rt.Instant]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagSome:
 		r := b.d23.NewVariant(0)
-		w418, err := b.out342(v.Some)
+		w418, err := b.out340(v.Some)
 		if err != nil {
 			return nil, fmt.Errorf("Some: %w", err)
 		}
@@ -10004,7 +10058,7 @@ func (b *bound) fn416(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("context.Context.deadline", 1, len(args))
 	}
-	a0, err := b.in356(fr, args[0])
+	a0, err := b.in354(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("context.Context.deadline", 0, "context.Context.deadline", "c", err)
 	}
@@ -10021,7 +10075,7 @@ func (b *bound) fn416Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("context.Context.deadline", 1, len(args))
 	}
-	a0, err := b.in356(fr, args[0])
+	a0, err := b.in354(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("context.Context.deadline", 0, "context.Context.deadline", "c", err)
 	}
@@ -10033,7 +10087,7 @@ func (b *bound) fn416Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out342(r0.Some)
+	v, err := b.out340(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("context.Context.deadline", err)
 	}
@@ -10069,7 +10123,7 @@ func (b *bound) fn419(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("context.Context.deadline_remaining", 1, len(args))
 	}
-	a0, err := b.in356(fr, args[0])
+	a0, err := b.in354(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("context.Context.deadline_remaining", 0, "context.Context.deadline_remaining", "c", err)
 	}
@@ -10086,7 +10140,7 @@ func (b *bound) fn419Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("context.Context.deadline_remaining", 1, len(args))
 	}
-	a0, err := b.in356(fr, args[0])
+	a0, err := b.in354(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("context.Context.deadline_remaining", 0, "context.Context.deadline_remaining", "c", err)
 	}
@@ -10123,7 +10177,7 @@ func (b *bound) fn423(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("context.Context.with_deadline", 2, len(args))
 	}
-	a0, err := b.in356(fr, args[0])
+	a0, err := b.in354(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("context.Context.with_deadline", 0, "context.Context.with_deadline", "c", err)
 	}
@@ -10132,7 +10186,7 @@ func (b *bound) fn423(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("context.Context.with_deadline", 1, "context.Context.with_deadline", "at", err)
 	}
 	r0 := rt.ContextWithDeadline(a0, a1)
-	v0, err := b.out358(r0)
+	v0, err := b.out356(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("context.Context.with_deadline", err)
 	}
@@ -10148,7 +10202,7 @@ func (b *bound) out426(v *rt.List[rt.Byte]) (rt.Value, error) {
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out216(c.Head)
+		x, err := b.out214(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -10167,7 +10221,7 @@ func (b *bound) fn425(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("bytes.Bytes.to_list", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.to_list", 0, "bytes.Bytes.to_list", "data", err)
 	}
@@ -10188,7 +10242,7 @@ func (b *bound) in428(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Byte], err erro
 	items := make([]rt.Byte, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in218(fr, c.Head)
+		e, err := b.in216(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -10686,7 +10740,7 @@ func (b *bound) fn450Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out124(r0.Ok)
+	v, err := b.out122(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("dynamic.Dynamic.as_float", err)
 	}
@@ -10746,7 +10800,7 @@ func (b *bound) fn453Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out165(r0.Ok)
+	v, err := b.out163(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("dynamic.Dynamic.as_bool", err)
 	}
@@ -10932,7 +10986,7 @@ func (b *bound) fn466(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("dynamic.Dynamic.is_null", 0, "dynamic.Dynamic.is_null", "d", err)
 	}
 	r0 := rt.DynamicIsNull(a0)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("dynamic.Dynamic.is_null", err)
 	}
@@ -10970,7 +11024,7 @@ func (b *bound) fn468(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("dynamic.Dynamic.has", 1, "dynamic.Dynamic.has", "name", err)
 	}
 	r0 := rt.DynamicHas(a0, a1)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("dynamic.Dynamic.has", err)
 	}
@@ -10999,7 +11053,7 @@ func (b *bound) fn470(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("json.Json.to_dynamic", 1, len(args))
 	}
-	a0, err := b.in371(fr, args[0])
+	a0, err := b.in369(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("json.Json.to_dynamic", 0, "json.Json.to_dynamic", "jv", err)
 	}
@@ -11252,7 +11306,7 @@ func (b *bound) out485(v rt.Result[rt.Maybe[rt.Bytes], rt.IOError]) (rt.Value, e
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w486, err := b.out250(v.Ok)
+		w486, err := b.out248(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
@@ -11312,7 +11366,7 @@ func (b *bound) fn484Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out250(r0.Ok)
+	v, err := b.out248(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.read_up_to", err)
 	}
@@ -11521,7 +11575,7 @@ func (b *bound) out499(v rt.Result[rt.Unit, rt.IOError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w500, err := b.out117(v.Ok)
+		w500, err := b.out138(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
@@ -11573,7 +11627,7 @@ func (b *bound) fn498Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.Reader.close", err)
 	}
@@ -11585,7 +11639,7 @@ func (b *bound) fn502(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("io.Reader.from_bytes", 1, len(args))
 	}
-	a0, err := b.in220(fr, args[0])
+	a0, err := b.in218(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("io.Reader.from_bytes", 0, "io.Reader.from_bytes", "data", err)
 	}
@@ -11622,7 +11676,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.Maybe[rt.Bytes], err err
 	}
 	switch tag {
 	case "Some":
-		x, err := b.in220(fr, hostadapt.Payload(r))
+		x, err := b.in218(fr, hostadapt.Payload(r))
 		if err != nil {
 			return out, fmt.Errorf("Some: %w", err)
 		}
@@ -11933,7 +11987,7 @@ func (b *bound) fn509(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.Writer.write", 0, "io.Writer.write", "w", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("io.Writer.write", 1, "io.Writer.write", "data", err)
 	}
@@ -11954,7 +12008,7 @@ func (b *bound) fn509Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.Writer.write", 0, "io.Writer.write", "w", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.Writer.write", 1, "io.Writer.write", "data", err)
 	}
@@ -11966,7 +12020,7 @@ func (b *bound) fn509Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.Writer.write", err)
 	}
@@ -12015,7 +12069,7 @@ func (b *bound) fn510Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.Writer.write_text", err)
 	}
@@ -12056,7 +12110,7 @@ func (b *bound) fn511Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.Writer.flush", err)
 	}
@@ -12097,7 +12151,7 @@ func (b *bound) fn512Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.Writer.close", err)
 	}
@@ -12114,7 +12168,7 @@ func (b *bound) fn513(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("io.Writer.discard", 0, "io.Writer.discard", "w", err)
 	}
 	r0 := rt.WriterDiscard(a0)
-	v0, err := b.out117(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("io.Writer.discard", err)
 	}
@@ -12373,7 +12427,7 @@ func (b *bound) fn525(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.write", 0, "fs/host.write", "path", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.write", 1, "fs/host.write", "data", err)
 	}
@@ -12398,7 +12452,7 @@ func (b *bound) fn525Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.write", 0, "fs/host.write", "path", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.write", 1, "fs/host.write", "data", err)
 	}
@@ -12414,7 +12468,7 @@ func (b *bound) fn525Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("fs/host.write", err)
 	}
@@ -12562,7 +12616,7 @@ func (b *bound) out535(v rt.Result[*rt.List[string], rt.IOError]) (rt.Value, err
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w536, err := b.out197(v.Ok)
+		w536, err := b.out195(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
@@ -12614,7 +12668,7 @@ func (b *bound) fn534Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out197(r0.Ok)
+	v, err := b.out195(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("fs/host.list", err)
 	}
@@ -12663,7 +12717,7 @@ func (b *bound) fn538Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("fs/host.create_dir", err)
 	}
@@ -12704,7 +12758,7 @@ func (b *bound) fn539Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("fs/host.remove", err)
 	}
@@ -12745,7 +12799,7 @@ func (b *bound) fn540Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("fs/host.remove_all", err)
 	}
@@ -12794,7 +12848,7 @@ func (b *bound) fn541Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("fs/host.rename", err)
 	}
@@ -12843,7 +12897,7 @@ func (b *bound) fn542Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("fs/host.copy", err)
 	}
@@ -13020,7 +13074,7 @@ func (b *bound) fn549Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("fs/host.create_symlink", err)
 	}
@@ -13110,7 +13164,7 @@ func (b *bound) fn551Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("fs/host.set_mode", err)
 	}
@@ -13282,7 +13336,7 @@ func (b *bound) fn562(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("fs/host.release", 0, "fs/host.release", "files", err)
 	}
 	r0 := stdio.Release(a0)
-	v0, err := b.out117(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("fs/host.release", err)
 	}
@@ -13340,7 +13394,7 @@ func (b *bound) fn564Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out250(r0.Ok)
+	v, err := b.out248(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.file_read", err)
 	}
@@ -13397,7 +13451,7 @@ func (b *bound) fn566Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out250(r0.Ok)
+	v, err := b.out248(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.File.read_at", err)
 	}
@@ -13413,7 +13467,7 @@ func (b *bound) fn567(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.File.write", 0, "io.File.write", "f", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("io.File.write", 1, "io.File.write", "data", err)
 	}
@@ -13434,7 +13488,7 @@ func (b *bound) fn567Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.write", 0, "io.File.write", "f", err)
 	}
-	a1, err := b.in220(fr, args[1])
+	a1, err := b.in218(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.write", 1, "io.File.write", "data", err)
 	}
@@ -13446,7 +13500,7 @@ func (b *bound) fn567Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.File.write", err)
 	}
@@ -13466,7 +13520,7 @@ func (b *bound) fn568(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.File.write_at", 1, "io.File.write_at", "position", err)
 	}
-	a2, err := b.in220(fr, args[2])
+	a2, err := b.in218(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("io.File.write_at", 2, "io.File.write_at", "data", err)
 	}
@@ -13491,7 +13545,7 @@ func (b *bound) fn568Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.write_at", 1, "io.File.write_at", "position", err)
 	}
-	a2, err := b.in220(fr, args[2])
+	a2, err := b.in218(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.write_at", 2, "io.File.write_at", "data", err)
 	}
@@ -13503,7 +13557,7 @@ func (b *bound) fn568Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.File.write_at", err)
 	}
@@ -13552,7 +13606,7 @@ func (b *bound) fn569Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.File.seek", err)
 	}
@@ -13683,7 +13737,7 @@ func (b *bound) fn572Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.File.truncate", err)
 	}
@@ -13724,7 +13778,7 @@ func (b *bound) fn573Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out117(r0.Ok)
+	v, err := b.out138(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.File.close", err)
 	}
@@ -13823,7 +13877,7 @@ func (b *bound) in578(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Bytes], e
 		if err != nil {
 			return out, fmt.Errorf("key %d: %w", i, err)
 		}
-		x, err := b.in220(fr, e.Val)
+		x, err := b.in218(fr, e.Val)
 		if err != nil {
 			return out, fmt.Errorf("value %d: %w", i, err)
 		}
@@ -13867,7 +13921,7 @@ func (b *bound) fn577(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.new_sandbox", 1, "fs/host.new_sandbox", "files", err)
 	}
-	a2, err := b.in269(fr, args[2])
+	a2, err := b.in267(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.new_sandbox", 2, "fs/host.new_sandbox", "dirs", err)
 	}
@@ -13909,7 +13963,7 @@ func (b *bound) fn580(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("fs/host.sandbox_fail", 4, "fs/host.sandbox_fail", "nth", err)
 	}
 	r0 := stdio.SandboxFail(a0, a1, a2, a3, a4)
-	v0, err := b.out117(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("fs/host.sandbox_fail", err)
 	}
@@ -13961,7 +14015,7 @@ func (b *bound) fn583(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("fs/host.sandbox_log", 0, "fs/host.sandbox_log", "sandbox", err)
 	}
 	r0 := stdio.SandboxLog(a0)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("fs/host.sandbox_log", err)
 	}
@@ -13978,7 +14032,7 @@ func (b *bound) fn584(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("fs/host.sandbox_open", 0, "fs/host.sandbox_open", "sandbox", err)
 	}
 	r0 := stdio.SandboxOpen(a0)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("fs/host.sandbox_open", err)
 	}
@@ -14035,7 +14089,7 @@ func (b *bound) in588(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, string, int
 		return out, fmt.Errorf("expected a function, got nil")
 	}
 	return func(fr *rt.Frame, p0 string, p1 int64, p2 *rt.List[string]) string {
-		x2, err := b.out197(p2)
+		x2, err := b.out195(p2)
 		if err != nil {
 			panic(fmt.Sprintf("Nomi callback arg 2: %v", err))
 		}
@@ -14110,7 +14164,7 @@ func (b *bound) out596(v rt.Result[rt.HTTPExchange, *rt.List[string]]) (rt.Value
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w599, err := b.out197(v.Err)
+		w599, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14183,7 +14237,7 @@ func (b *bound) out623(v rt.Result[rt.HTTPListener, *rt.List[string]]) (rt.Value
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w626, err := b.out197(v.Err)
+		w626, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14220,7 +14274,7 @@ func (b *bound) out632(v rt.Result[rt.TLSCertificate, *rt.List[string]]) (rt.Val
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w635, err := b.out197(v.Err)
+		w635, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14294,7 +14348,7 @@ func (b *bound) out644(v *rt.List[*rt.List[string]]) (rt.Value, error) {
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out197(c.Head)
+		x, err := b.out195(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -14348,7 +14402,7 @@ func (b *bound) out645(v rt.Result[rt.TLSConfig, *rt.List[string]]) (rt.Value, e
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w648, err := b.out197(v.Err)
+		w648, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14376,7 +14430,7 @@ func (b *bound) out653(v rt.Result[rt.NetConn, *rt.List[string]]) (rt.Value, err
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w656, err := b.out197(v.Err)
+		w656, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14391,7 +14445,7 @@ func (b *bound) out658(v rt.Result[*rt.List[string], *rt.List[string]]) (rt.Valu
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w659, err := b.out197(v.Ok)
+		w659, err := b.out195(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
@@ -14399,7 +14453,7 @@ func (b *bound) out658(v rt.Result[*rt.List[string], *rt.List[string]]) (rt.Valu
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w660, err := b.out197(v.Err)
+		w660, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14486,7 +14540,7 @@ func (b *bound) out693(v rt.Result[rt.Unit, string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d21.NewVariant(0)
-		w694, err := b.out117(v.Ok)
+		w694, err := b.out138(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
@@ -14587,7 +14641,7 @@ func (b *bound) in725(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Bytes], err err
 	items := make([]rt.Bytes, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in220(fr, c.Head)
+		e, err := b.in218(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -14622,7 +14676,7 @@ func (b *bound) out732(v rt.Result[rt.HTTPHandle, *rt.List[string]]) (rt.Value, 
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w734, err := b.out197(v.Err)
+		w734, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14637,7 +14691,7 @@ func (b *bound) out738(v rt.Result[rt.Maybe[rt.Bytes], *rt.List[string]]) (rt.Va
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w739, err := b.out250(v.Ok)
+		w739, err := b.out248(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
@@ -14645,7 +14699,7 @@ func (b *bound) out738(v rt.Result[rt.Maybe[rt.Bytes], *rt.List[string]]) (rt.Va
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w740, err := b.out197(v.Err)
+		w740, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14660,7 +14714,7 @@ func (b *bound) out742(v rt.Result[rt.Unit, *rt.List[string]]) (rt.Value, error)
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w743, err := b.out117(v.Ok)
+		w743, err := b.out138(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
@@ -14668,7 +14722,7 @@ func (b *bound) out742(v rt.Result[rt.Unit, *rt.List[string]]) (rt.Value, error)
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w744, err := b.out197(v.Err)
+		w744, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14691,7 +14745,7 @@ func (b *bound) out750(v rt.Result[rt.NetListener, *rt.List[string]]) (rt.Value,
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w752, err := b.out197(v.Err)
+		w752, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
@@ -14723,8 +14777,8 @@ func (b *bound) out760(v rt.Maybe[rt.HTTPIncoming]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Maybe carries tag %d, which names no variant", v.Tag)
 }
 
-// out778 builds a List<Bytes> from Go *rt.List[rt.Bytes].
-func (b *bound) out778(v *rt.List[rt.Bytes]) (rt.Value, error) {
+// out777 builds a List<Bytes> from Go *rt.List[rt.Bytes].
+func (b *bound) out777(v *rt.List[rt.Bytes]) (rt.Value, error) {
 	n := 0
 	if v != nil {
 		n = v.Len
@@ -14746,16 +14800,16 @@ func (b *bound) out778(v *rt.List[rt.Bytes]) (rt.Value, error) {
 	return xs, nil
 }
 
-// out777 builds a Result<List<Bytes>, String> from Go rt.Result[*rt.List[rt.Bytes], string].
-func (b *bound) out777(v rt.Result[*rt.List[rt.Bytes], string]) (rt.Value, error) {
+// out776 builds a Result<List<Bytes>, String> from Go rt.Result[*rt.List[rt.Bytes], string].
+func (b *bound) out776(v rt.Result[*rt.List[rt.Bytes], string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d21.NewVariant(0)
-		w779, err := b.out778(v.Ok)
+		w778, err := b.out777(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w779
+		r.R[0] = w778
 		return r, nil
 	case rt.TagErr:
 		r := b.d21.NewVariant(1)
@@ -14765,36 +14819,36 @@ func (b *bound) out777(v rt.Result[*rt.List[rt.Bytes], string]) (rt.Value, error
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out789 builds a Mux from Go rt.HTTPMux.
-func (b *bound) out789(v rt.HTTPMux) (rt.Value, error) {
+// out788 builds a Mux from Go rt.HTTPMux.
+func (b *bound) out788(v rt.HTTPMux) (rt.Value, error) {
 	return v, nil
 }
 
-// out788 builds a Result<Mux, List<String>> from Go rt.Result[rt.HTTPMux, *rt.List[string]].
-func (b *bound) out788(v rt.Result[rt.HTTPMux, *rt.List[string]]) (rt.Value, error) {
+// out787 builds a Result<Mux, List<String>> from Go rt.Result[rt.HTTPMux, *rt.List[string]].
+func (b *bound) out787(v rt.Result[rt.HTTPMux, *rt.List[string]]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w790, err := b.out789(v.Ok)
+		w789, err := b.out788(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w790
+		r.R[0] = w789
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w791, err := b.out197(v.Err)
+		w790, err := b.out195(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w791
+		r.R[0] = w790
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// in794 reads a Mux as Go rt.HTTPMux.
-func (b *bound) in794(fr *rt.Frame, v rt.Value) (out rt.HTTPMux, err error) {
+// in793 reads a Mux as Go rt.HTTPMux.
+func (b *bound) in793(fr *rt.Frame, v rt.Value) (out rt.HTTPMux, err error) {
 	x, ok := v.(rt.HTTPMux)
 	if !ok {
 		return out, hostadapt.Want("Mux", v)
@@ -14802,8 +14856,8 @@ func (b *bound) in794(fr *rt.Frame, v rt.Value) (out rt.HTTPMux, err error) {
 	return x, nil
 }
 
-// out799 builds a Result<Int, String> from Go rt.Result[int64, string].
-func (b *bound) out799(v rt.Result[int64, string]) (rt.Value, error) {
+// out798 builds a Result<Int, String> from Go rt.Result[int64, string].
+func (b *bound) out798(v rt.Result[int64, string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d19.NewVariant(0)
@@ -14817,16 +14871,16 @@ func (b *bound) out799(v rt.Result[int64, string]) (rt.Value, error) {
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out804 builds a Result<List<List<String>>, String> from Go rt.Result[*rt.List[*rt.List[string]], string].
-func (b *bound) out804(v rt.Result[*rt.List[*rt.List[string]], string]) (rt.Value, error) {
+// out803 builds a Result<List<List<String>>, String> from Go rt.Result[*rt.List[*rt.List[string]], string].
+func (b *bound) out803(v rt.Result[*rt.List[*rt.List[string]], string]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d21.NewVariant(0)
-		w805, err := b.out644(v.Ok)
+		w804, err := b.out644(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w805
+		r.R[0] = w804
 		return r, nil
 	case rt.TagErr:
 		r := b.d21.NewVariant(1)
@@ -14836,13 +14890,13 @@ func (b *bound) out804(v rt.Result[*rt.List[*rt.List[string]], string]) (rt.Valu
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// out808 builds a Jar from Go rt.HTTPJar.
-func (b *bound) out808(v rt.HTTPJar) (rt.Value, error) {
+// out807 builds a Jar from Go rt.HTTPJar.
+func (b *bound) out807(v rt.HTTPJar) (rt.Value, error) {
 	return v, nil
 }
 
-// in810 reads a Jar as Go rt.HTTPJar.
-func (b *bound) in810(fr *rt.Frame, v rt.Value) (out rt.HTTPJar, err error) {
+// in809 reads a Jar as Go rt.HTTPJar.
+func (b *bound) in809(fr *rt.Frame, v rt.Value) (out rt.HTTPJar, err error) {
 	x, ok := v.(rt.HTTPJar)
 	if !ok {
 		return out, hostadapt.Want("Jar", v)
@@ -14850,8 +14904,8 @@ func (b *bound) in810(fr *rt.Frame, v rt.Value) (out rt.HTTPJar, err error) {
 	return x, nil
 }
 
-// in812 reads a List<List<String>> as Go *rt.List[*rt.List[string]].
-func (b *bound) in812(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]], err error) {
+// in811 reads a List<List<String>> as Go *rt.List[*rt.List[string]].
+func (b *bound) in811(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]], err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -14859,7 +14913,7 @@ func (b *bound) in812(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]],
 	items := make([]*rt.List[string], 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in269(fr, c.Head)
+		e, err := b.in267(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -14872,36 +14926,36 @@ func (b *bound) in812(fr *rt.Frame, v rt.Value) (out *rt.List[*rt.List[string]],
 	return out, nil
 }
 
-// out816 builds a Child from Go rt.ChildProcess.
-func (b *bound) out816(v rt.ChildProcess) (rt.Value, error) {
+// out815 builds a Child from Go rt.ChildProcess.
+func (b *bound) out815(v rt.ChildProcess) (rt.Value, error) {
 	return v, nil
 }
 
-// out815 builds a Result<Child, Error> from Go rt.Result[rt.ChildProcess, rt.IOError].
-func (b *bound) out815(v rt.Result[rt.ChildProcess, rt.IOError]) (rt.Value, error) {
+// out814 builds a Result<Child, Error> from Go rt.Result[rt.ChildProcess, rt.IOError].
+func (b *bound) out814(v rt.Result[rt.ChildProcess, rt.IOError]) (rt.Value, error) {
 	switch v.Tag {
 	case rt.TagOk:
 		r := b.d33.NewVariant(0)
-		w817, err := b.out816(v.Ok)
+		w816, err := b.out815(v.Ok)
 		if err != nil {
 			return nil, fmt.Errorf("Ok: %w", err)
 		}
-		r.R[0] = w817
+		r.R[0] = w816
 		return r, nil
 	case rt.TagErr:
 		r := b.d33.NewVariant(1)
-		w818, err := b.out475(v.Err)
+		w817, err := b.out475(v.Err)
 		if err != nil {
 			return nil, fmt.Errorf("Err: %w", err)
 		}
-		r.R[0] = w818
+		r.R[0] = w817
 		return r, nil
 	}
 	return nil, fmt.Errorf("Go rt.Result carries tag %d, which names no variant", v.Tag)
 }
 
-// fn814 adapts process/host.start: start(program: String, args: List<String>, env: Map<String, String>, clear_env: Bool, dir: String, stdin: Int, input: Reader, stdout: Int, stderr: Int) -> Result<Child, Error>
-func (b *bound) fn814(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn813 adapts process/host.start: start(program: String, args: List<String>, env: Map<String, String>, clear_env: Bool, dir: String, stdin: Int, input: Reader, stdout: Int, stderr: Int) -> Result<Child, Error>
+func (b *bound) fn813(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 9 {
 		return nil, hostadapt.Arity("process/host.start", 9, len(args))
 	}
@@ -14909,7 +14963,7 @@ func (b *bound) fn814(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 0, "process/host.start", "program", err)
 	}
-	a1, err := b.in269(fr, args[1])
+	a1, err := b.in267(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 1, "process/host.start", "args", err)
 	}
@@ -14942,15 +14996,15 @@ func (b *bound) fn814(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("process/host.start", 8, "process/host.start", "stderr", err)
 	}
 	r0 := stdprocess.Start(fr, a0, a1, a2, a3, a4, a5, a6, a7, a8)
-	v0, err := b.out815(r0)
+	v0, err := b.out814(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process/host.start", err)
 	}
 	return v0, nil
 }
 
-// fn814Parts is process/host.start taken apart: the payload and true, or the record and false.
-func (b *bound) fn814Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn813Parts is process/host.start taken apart: the payload and true, or the record and false.
+func (b *bound) fn813Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 9 {
 		return nil, false, hostadapt.Arity("process/host.start", 9, len(args))
 	}
@@ -14958,7 +15012,7 @@ func (b *bound) fn814Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 0, "process/host.start", "program", err)
 	}
-	a1, err := b.in269(fr, args[1])
+	a1, err := b.in267(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 1, "process/host.start", "args", err)
 	}
@@ -14992,21 +15046,21 @@ func (b *bound) fn814Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	}
 	r0 := stdprocess.Start(fr, a0, a1, a2, a3, a4, a5, a6, a7, a8)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out815(r0)
+		rec, err := b.out814(r0)
 		if err != nil {
 			return nil, false, hostadapt.Returned("process/host.start", err)
 		}
 		return rec, false, nil
 	}
-	v, err := b.out816(r0.Ok)
+	v, err := b.out815(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("process/host.start", err)
 	}
 	return v, true, nil
 }
 
-// in820 reads a Child as Go rt.ChildProcess.
-func (b *bound) in820(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error) {
+// in819 reads a Child as Go rt.ChildProcess.
+func (b *bound) in819(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error) {
 	x, ok := v.(rt.ChildProcess)
 	if !ok {
 		return out, hostadapt.Want("Child", v)
@@ -15014,12 +15068,12 @@ func (b *bound) in820(fr *rt.Frame, v rt.Value) (out rt.ChildProcess, err error)
 	return x, nil
 }
 
-// fn819 adapts process/host.child_stdin: child_stdin(child: Child) -> Writer
-func (b *bound) fn819(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn818 adapts process/host.child_stdin: child_stdin(child: Child) -> Writer
+func (b *bound) fn818(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process/host.child_stdin", 1, len(args))
 	}
-	a0, err := b.in820(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.child_stdin", 0, "process/host.child_stdin", "child", err)
 	}
@@ -15031,12 +15085,12 @@ func (b *bound) fn819(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn821 adapts process/host.child_stdout: child_stdout(child: Child) -> Reader
-func (b *bound) fn821(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn820 adapts process/host.child_stdout: child_stdout(child: Child) -> Reader
+func (b *bound) fn820(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process/host.child_stdout", 1, len(args))
 	}
-	a0, err := b.in820(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.child_stdout", 0, "process/host.child_stdout", "child", err)
 	}
@@ -15048,12 +15102,12 @@ func (b *bound) fn821(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn822 adapts process/host.child_stderr: child_stderr(child: Child) -> Reader
-func (b *bound) fn822(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn821 adapts process/host.child_stderr: child_stderr(child: Child) -> Reader
+func (b *bound) fn821(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process/host.child_stderr", 1, len(args))
 	}
-	a0, err := b.in820(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.child_stderr", 0, "process/host.child_stderr", "child", err)
 	}
@@ -15065,12 +15119,12 @@ func (b *bound) fn822(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn823 adapts process/host.wait: wait(child: Child) -> Result<List<Int>, Error>
-func (b *bound) fn823(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn822 adapts process/host.wait: wait(child: Child) -> Result<List<Int>, Error>
+func (b *bound) fn822(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process/host.wait", 1, len(args))
 	}
-	a0, err := b.in820(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.wait", 0, "process/host.wait", "child", err)
 	}
@@ -15082,12 +15136,12 @@ func (b *bound) fn823(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn823Parts is process/host.wait taken apart: the payload and true, or the record and false.
-func (b *bound) fn823Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn822Parts is process/host.wait taken apart: the payload and true, or the record and false.
+func (b *bound) fn822Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("process/host.wait", 1, len(args))
 	}
-	a0, err := b.in820(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.wait", 0, "process/host.wait", "child", err)
 	}
@@ -15106,12 +15160,12 @@ func (b *bound) fn823Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn824 adapts process/host.captured: captured(child: Child, stream: Int) -> Bytes
-func (b *bound) fn824(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn823 adapts process/host.captured: captured(child: Child, stream: Int) -> Bytes
+func (b *bound) fn823(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process/host.captured", 2, len(args))
 	}
-	a0, err := b.in820(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.captured", 0, "process/host.captured", "child", err)
 	}
@@ -15127,43 +15181,43 @@ func (b *bound) fn824(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn825 adapts process/host.kill: kill(child: Child) -> Unit
-func (b *bound) fn825(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn824 adapts process/host.kill: kill(child: Child) -> Unit
+func (b *bound) fn824(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process/host.kill", 1, len(args))
 	}
-	a0, err := b.in820(fr, args[0])
+	a0, err := b.in819(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.kill", 0, "process/host.kill", "child", err)
 	}
 	r0 := stdprocess.Kill(a0)
-	v0, err := b.out117(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process/host.kill", err)
 	}
 	return v0, nil
 }
 
-// out827 builds a Fake from Go rt.ProcessFake.
-func (b *bound) out827(v rt.ProcessFake) (rt.Value, error) {
+// out826 builds a Fake from Go rt.ProcessFake.
+func (b *bound) out826(v rt.ProcessFake) (rt.Value, error) {
 	return v, nil
 }
 
-// fn826 adapts process/host.new_fake: new_fake() -> Fake
-func (b *bound) fn826(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn825 adapts process/host.new_fake: new_fake() -> Fake
+func (b *bound) fn825(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 0 {
 		return nil, hostadapt.Arity("process/host.new_fake", 0, len(args))
 	}
 	r0 := stdprocess.NewFake()
-	v0, err := b.out827(r0)
+	v0, err := b.out826(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process/host.new_fake", err)
 	}
 	return v0, nil
 }
 
-// in829 reads a Fake as Go rt.ProcessFake.
-func (b *bound) in829(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error) {
+// in828 reads a Fake as Go rt.ProcessFake.
+func (b *bound) in828(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error) {
 	x, ok := v.(rt.ProcessFake)
 	if !ok {
 		return out, hostadapt.Want("Fake", v)
@@ -15171,12 +15225,12 @@ func (b *bound) in829(fr *rt.Frame, v rt.Value) (out rt.ProcessFake, err error) 
 	return x, nil
 }
 
-// fn828 adapts process/host.fake_answer: fake_answer(fake: Fake, program: String, args: List<String>, any_args: Bool, code: Int, stdout: Bytes, stderr: Bytes) -> Unit
-func (b *bound) fn828(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn827 adapts process/host.fake_answer: fake_answer(fake: Fake, program: String, args: List<String>, any_args: Bool, code: Int, stdout: Bytes, stderr: Bytes) -> Unit
+func (b *bound) fn827(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 7 {
 		return nil, hostadapt.Arity("process/host.fake_answer", 7, len(args))
 	}
-	a0, err := b.in829(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 0, "process/host.fake_answer", "fake", err)
 	}
@@ -15184,7 +15238,7 @@ func (b *bound) fn828(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 1, "process/host.fake_answer", "program", err)
 	}
-	a2, err := b.in269(fr, args[2])
+	a2, err := b.in267(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 2, "process/host.fake_answer", "args", err)
 	}
@@ -15196,28 +15250,28 @@ func (b *bound) fn828(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 4, "process/host.fake_answer", "code", err)
 	}
-	a5, err := b.in220(fr, args[5])
+	a5, err := b.in218(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 5, "process/host.fake_answer", "stdout", err)
 	}
-	a6, err := b.in220(fr, args[6])
+	a6, err := b.in218(fr, args[6])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 6, "process/host.fake_answer", "stderr", err)
 	}
 	r0 := stdprocess.FakeAnswer(a0, a1, a2, a3, a4, a5, a6)
-	v0, err := b.out117(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process/host.fake_answer", err)
 	}
 	return v0, nil
 }
 
-// fn830 adapts process/host.fake_refuse: fake_refuse(fake: Fake, program: String, args: List<String>, any_args: Bool, error: Error) -> Unit
-func (b *bound) fn830(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn829 adapts process/host.fake_refuse: fake_refuse(fake: Fake, program: String, args: List<String>, any_args: Bool, error: Error) -> Unit
+func (b *bound) fn829(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("process/host.fake_refuse", 5, len(args))
 	}
-	a0, err := b.in829(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_refuse", 0, "process/host.fake_refuse", "fake", err)
 	}
@@ -15225,7 +15279,7 @@ func (b *bound) fn830(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_refuse", 1, "process/host.fake_refuse", "program", err)
 	}
-	a2, err := b.in269(fr, args[2])
+	a2, err := b.in267(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_refuse", 2, "process/host.fake_refuse", "args", err)
 	}
@@ -15238,19 +15292,19 @@ func (b *bound) fn830(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("process/host.fake_refuse", 4, "process/host.fake_refuse", "error", err)
 	}
 	r0 := stdprocess.FakeRefuse(a0, a1, a2, a3, a4)
-	v0, err := b.out117(r0)
+	v0, err := b.out138(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process/host.fake_refuse", err)
 	}
 	return v0, nil
 }
 
-// fn831 adapts process/host.fake_calls: fake_calls(fake: Fake) -> Int
-func (b *bound) fn831(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn830 adapts process/host.fake_calls: fake_calls(fake: Fake) -> Int
+func (b *bound) fn830(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("process/host.fake_calls", 1, len(args))
 	}
-	a0, err := b.in829(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_calls", 0, "process/host.fake_calls", "fake", err)
 	}
@@ -15262,12 +15316,12 @@ func (b *bound) fn831(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn832 adapts process/host.fake_command: fake_command(fake: Fake, i: Int) -> List<String>
-func (b *bound) fn832(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn831 adapts process/host.fake_command: fake_command(fake: Fake, i: Int) -> List<String>
+func (b *bound) fn831(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process/host.fake_command", 2, len(args))
 	}
-	a0, err := b.in829(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_command", 0, "process/host.fake_command", "fake", err)
 	}
@@ -15276,19 +15330,19 @@ func (b *bound) fn832(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("process/host.fake_command", 1, "process/host.fake_command", "i", err)
 	}
 	r0 := stdprocess.FakeCommand(a0, a1)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process/host.fake_command", err)
 	}
 	return v0, nil
 }
 
-// fn833 adapts process/host.fake_dir: fake_dir(fake: Fake, i: Int) -> String
-func (b *bound) fn833(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn832 adapts process/host.fake_dir: fake_dir(fake: Fake, i: Int) -> String
+func (b *bound) fn832(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process/host.fake_dir", 2, len(args))
 	}
-	a0, err := b.in829(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_dir", 0, "process/host.fake_dir", "fake", err)
 	}
@@ -15304,8 +15358,8 @@ func (b *bound) fn833(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out835 builds a Map<String, String> from Go rt.Map[string, string].
-func (b *bound) out835(v rt.Map[string, string]) (rt.Value, error) {
+// out834 builds a Map<String, String> from Go rt.Map[string, string].
+func (b *bound) out834(v rt.Map[string, string]) (rt.Value, error) {
 	ents := rt.MapEntries(v)
 	conv := make([]rt.MapEntry[any, any], len(ents))
 	for i, e := range ents {
@@ -15322,12 +15376,12 @@ func (b *bound) out835(v rt.Map[string, string]) (rt.Value, error) {
 	return rt.MapOf(rt.Hash, rt.Equal, conv), nil
 }
 
-// fn834 adapts process/host.fake_env: fake_env(fake: Fake, i: Int) -> Map<String, String>
-func (b *bound) fn834(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn833 adapts process/host.fake_env: fake_env(fake: Fake, i: Int) -> Map<String, String>
+func (b *bound) fn833(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process/host.fake_env", 2, len(args))
 	}
-	a0, err := b.in829(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_env", 0, "process/host.fake_env", "fake", err)
 	}
@@ -15336,19 +15390,19 @@ func (b *bound) fn834(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("process/host.fake_env", 1, "process/host.fake_env", "i", err)
 	}
 	r0 := stdprocess.FakeEnv(a0, a1)
-	v0, err := b.out835(r0)
+	v0, err := b.out834(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process/host.fake_env", err)
 	}
 	return v0, nil
 }
 
-// fn836 adapts process/host.fake_input: fake_input(fake: Fake, i: Int) -> Bytes
-func (b *bound) fn836(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn835 adapts process/host.fake_input: fake_input(fake: Fake, i: Int) -> Bytes
+func (b *bound) fn835(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("process/host.fake_input", 2, len(args))
 	}
-	a0, err := b.in829(fr, args[0])
+	a0, err := b.in828(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_input", 0, "process/host.fake_input", "fake", err)
 	}
@@ -15364,13 +15418,13 @@ func (b *bound) fn836(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out838 builds a Records from Go rt.CsvRecords.
-func (b *bound) out838(v rt.CsvRecords) (rt.Value, error) {
+// out837 builds a Records from Go rt.CsvRecords.
+func (b *bound) out837(v rt.CsvRecords) (rt.Value, error) {
 	return v, nil
 }
 
-// fn837 adapts csv/host.open: open(reader: Reader, delimiter: Int, comment: Int, trim: Bool, lazy: Bool, fields: Int) -> Records
-func (b *bound) fn837(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn836 adapts csv/host.open: open(reader: Reader, delimiter: Int, comment: Int, trim: Bool, lazy: Bool, fields: Int) -> Records
+func (b *bound) fn836(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 6 {
 		return nil, hostadapt.Arity("csv/host.open", 6, len(args))
 	}
@@ -15399,15 +15453,15 @@ func (b *bound) fn837(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("csv/host.open", 5, "csv/host.open", "fields", err)
 	}
 	r0 := stdcsv.Open(a0, a1, a2, a3, a4, a5)
-	v0, err := b.out838(r0)
+	v0, err := b.out837(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("csv/host.open", err)
 	}
 	return v0, nil
 }
 
-// in840 reads a Records as Go rt.CsvRecords.
-func (b *bound) in840(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) {
+// in839 reads a Records as Go rt.CsvRecords.
+func (b *bound) in839(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) {
 	x, ok := v.(rt.CsvRecords)
 	if !ok {
 		return out, hostadapt.Want("Records", v)
@@ -15415,29 +15469,29 @@ func (b *bound) in840(fr *rt.Frame, v rt.Value) (out rt.CsvRecords, err error) {
 	return x, nil
 }
 
-// fn839 adapts csv/host.next: next(records: Records) -> List<String>
-func (b *bound) fn839(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn838 adapts csv/host.next: next(records: Records) -> List<String>
+func (b *bound) fn838(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv/host.next", 1, len(args))
 	}
-	a0, err := b.in840(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.next", 0, "csv/host.next", "records", err)
 	}
 	r0 := stdcsv.Next(fr, a0)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("csv/host.next", err)
 	}
 	return v0, nil
 }
 
-// fn841 adapts csv/host.line: line(records: Records) -> Int
-func (b *bound) fn841(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn840 adapts csv/host.line: line(records: Records) -> Int
+func (b *bound) fn840(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv/host.line", 1, len(args))
 	}
-	a0, err := b.in840(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.line", 0, "csv/host.line", "records", err)
 	}
@@ -15449,12 +15503,12 @@ func (b *bound) fn841(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn842 adapts csv/host.stopped: stopped(records: Records) -> List<Int>
-func (b *bound) fn842(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn841 adapts csv/host.stopped: stopped(records: Records) -> List<Int>
+func (b *bound) fn841(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv/host.stopped", 1, len(args))
 	}
-	a0, err := b.in840(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.stopped", 0, "csv/host.stopped", "records", err)
 	}
@@ -15466,12 +15520,12 @@ func (b *bound) fn842(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn843 adapts csv/host.message: message(records: Records) -> String
-func (b *bound) fn843(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn842 adapts csv/host.message: message(records: Records) -> String
+func (b *bound) fn842(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv/host.message", 1, len(args))
 	}
-	a0, err := b.in840(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.message", 0, "csv/host.message", "records", err)
 	}
@@ -15483,12 +15537,12 @@ func (b *bound) fn843(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn844 adapts csv/host.failure: failure(records: Records) -> Error
-func (b *bound) fn844(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn843 adapts csv/host.failure: failure(records: Records) -> Error
+func (b *bound) fn843(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("csv/host.failure", 1, len(args))
 	}
-	a0, err := b.in840(fr, args[0])
+	a0, err := b.in839(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.failure", 0, "csv/host.failure", "records", err)
 	}
@@ -15500,12 +15554,12 @@ func (b *bound) fn844(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn845 adapts csv/host.encode: encode(fields: List<String>, delimiter: Int, crlf: Bool) -> String
-func (b *bound) fn845(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn844 adapts csv/host.encode: encode(fields: List<String>, delimiter: Int, crlf: Bool) -> String
+func (b *bound) fn844(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("csv/host.encode", 3, len(args))
 	}
-	a0, err := b.in269(fr, args[0])
+	a0, err := b.in267(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.encode", 0, "csv/host.encode", "fields", err)
 	}
@@ -15525,13 +15579,13 @@ func (b *bound) fn845(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out847 builds a Tokens from Go rt.XmlTokens.
-func (b *bound) out847(v rt.XmlTokens) (rt.Value, error) {
+// out846 builds a Tokens from Go rt.XmlTokens.
+func (b *bound) out846(v rt.XmlTokens) (rt.Value, error) {
 	return v, nil
 }
 
-// fn846 adapts xml/host.open: open(reader: Reader, allow_doctype: Bool) -> Tokens
-func (b *bound) fn846(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn845 adapts xml/host.open: open(reader: Reader, allow_doctype: Bool) -> Tokens
+func (b *bound) fn845(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("xml/host.open", 2, len(args))
 	}
@@ -15544,15 +15598,15 @@ func (b *bound) fn846(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("xml/host.open", 1, "xml/host.open", "allow_doctype", err)
 	}
 	r0 := stdxml.Open(a0, a1)
-	v0, err := b.out847(r0)
+	v0, err := b.out846(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.open", err)
 	}
 	return v0, nil
 }
 
-// in849 reads a Tokens as Go rt.XmlTokens.
-func (b *bound) in849(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
+// in848 reads a Tokens as Go rt.XmlTokens.
+func (b *bound) in848(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
 	x, ok := v.(rt.XmlTokens)
 	if !ok {
 		return out, hostadapt.Want("Tokens", v)
@@ -15560,12 +15614,12 @@ func (b *bound) in849(fr *rt.Frame, v rt.Value) (out rt.XmlTokens, err error) {
 	return x, nil
 }
 
-// fn848 adapts xml/host.next: next(tokens: Tokens) -> Int
-func (b *bound) fn848(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn847 adapts xml/host.next: next(tokens: Tokens) -> Int
+func (b *bound) fn847(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.next", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.next", 0, "xml/host.next", "tokens", err)
 	}
@@ -15577,63 +15631,63 @@ func (b *bound) fn848(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn850 adapts xml/host.name: name(tokens: Tokens) -> List<String>
-func (b *bound) fn850(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn849 adapts xml/host.name: name(tokens: Tokens) -> List<String>
+func (b *bound) fn849(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.name", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.name", 0, "xml/host.name", "tokens", err)
 	}
 	r0 := stdxml.Name(a0)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.name", err)
 	}
 	return v0, nil
 }
 
-// fn851 adapts xml/host.attributes: attributes(tokens: Tokens) -> List<String>
-func (b *bound) fn851(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn850 adapts xml/host.attributes: attributes(tokens: Tokens) -> List<String>
+func (b *bound) fn850(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.attributes", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.attributes", 0, "xml/host.attributes", "tokens", err)
 	}
 	r0 := stdxml.Attributes(a0)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.attributes", err)
 	}
 	return v0, nil
 }
 
-// fn852 adapts xml/host.namespaces: namespaces(tokens: Tokens) -> List<String>
-func (b *bound) fn852(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn851 adapts xml/host.namespaces: namespaces(tokens: Tokens) -> List<String>
+func (b *bound) fn851(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.namespaces", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.namespaces", 0, "xml/host.namespaces", "tokens", err)
 	}
 	r0 := stdxml.Namespaces(a0)
-	v0, err := b.out197(r0)
+	v0, err := b.out195(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.namespaces", err)
 	}
 	return v0, nil
 }
 
-// fn853 adapts xml/host.text: text(tokens: Tokens) -> String
-func (b *bound) fn853(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn852 adapts xml/host.text: text(tokens: Tokens) -> String
+func (b *bound) fn852(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.text", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.text", 0, "xml/host.text", "tokens", err)
 	}
@@ -15645,12 +15699,12 @@ func (b *bound) fn853(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn854 adapts xml/host.target: target(tokens: Tokens) -> String
-func (b *bound) fn854(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn853 adapts xml/host.target: target(tokens: Tokens) -> String
+func (b *bound) fn853(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.target", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.target", 0, "xml/host.target", "tokens", err)
 	}
@@ -15662,12 +15716,12 @@ func (b *bound) fn854(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn855 adapts xml/host.position: position(tokens: Tokens) -> List<Int>
-func (b *bound) fn855(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn854 adapts xml/host.position: position(tokens: Tokens) -> List<Int>
+func (b *bound) fn854(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.position", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.position", 0, "xml/host.position", "tokens", err)
 	}
@@ -15679,12 +15733,12 @@ func (b *bound) fn855(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn856 adapts xml/host.stopped: stopped(tokens: Tokens) -> List<Int>
-func (b *bound) fn856(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn855 adapts xml/host.stopped: stopped(tokens: Tokens) -> List<Int>
+func (b *bound) fn855(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.stopped", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.stopped", 0, "xml/host.stopped", "tokens", err)
 	}
@@ -15696,12 +15750,12 @@ func (b *bound) fn856(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn857 adapts xml/host.message: message(tokens: Tokens) -> String
-func (b *bound) fn857(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn856 adapts xml/host.message: message(tokens: Tokens) -> String
+func (b *bound) fn856(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.message", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.message", 0, "xml/host.message", "tokens", err)
 	}
@@ -15713,12 +15767,12 @@ func (b *bound) fn857(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn858 adapts xml/host.failure: failure(tokens: Tokens) -> Error
-func (b *bound) fn858(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn857 adapts xml/host.failure: failure(tokens: Tokens) -> Error
+func (b *bound) fn857(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.failure", 1, len(args))
 	}
-	a0, err := b.in849(fr, args[0])
+	a0, err := b.in848(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.failure", 0, "xml/host.failure", "tokens", err)
 	}
@@ -15730,8 +15784,8 @@ func (b *bound) fn858(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn859 adapts xml/host.escape_text: escape_text(text: String) -> String
-func (b *bound) fn859(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn858 adapts xml/host.escape_text: escape_text(text: String) -> String
+func (b *bound) fn858(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.escape_text", 1, len(args))
 	}
@@ -15747,8 +15801,8 @@ func (b *bound) fn859(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn860 adapts xml/host.escape_attribute: escape_attribute(text: String) -> String
-func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn859 adapts xml/host.escape_attribute: escape_attribute(text: String) -> String
+func (b *bound) fn859(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.escape_attribute", 1, len(args))
 	}
@@ -15764,8 +15818,8 @@ func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn861 adapts xml/host.is_name: is_name(text: String) -> Bool
-func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn860 adapts xml/host.is_name: is_name(text: String) -> Bool
+func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.is_name", 1, len(args))
 	}
@@ -15774,15 +15828,15 @@ func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("xml/host.is_name", 0, "xml/host.is_name", "text", err)
 	}
 	r0 := stdxml.IsName(a0)
-	v0, err := b.out165(r0)
+	v0, err := b.out163(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.is_name", err)
 	}
 	return v0, nil
 }
 
-// fn862 adapts iter.as_count: as_count(n: Int) -> Int
-func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn861 adapts iter.as_count: as_count(n: Int) -> Int
+func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("iter.as_count", 1, len(args))
 	}
@@ -15872,7 +15926,6 @@ func NetworkNames() []string {
 		"http/host.in_tls",
 		"http/host.in_trailers",
 		"http/host.in_transfer_encoding",
-		"http/host.in_url",
 		"http/host.jar_cookies",
 		"http/host.jar_set",
 		"http/host.join_host_port",

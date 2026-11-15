@@ -85,7 +85,10 @@ pub fn refuse(operation: String, reason: String) -> Unit
     money_refused(operation, reason)
 end
 
-fn label(c: Currency) -> String
+/// The currency as a two-currency trap and `CurrencyMismatch` name it: its
+/// code, with its digits when it is a custom currency (`PTS:2`), so two of
+/// one code are told apart.
+pub fn label(c: Currency) -> String
     if Currency.is_iso(c) then
         Currency.code(c)
     else

@@ -291,7 +291,7 @@ import
     equatable.Equatable
     hashable.Hashable
     instant.Instant
-    int.Int
+    int.{Int, NonZeroInt}
     iter.Iter
     lists.List
     literals.{Fragment, Literal}
@@ -1351,7 +1351,7 @@ impl Add<Duration, NaiveDateTime> for NaiveDateTime
         // Whole days first, as civil days, which on a reading with no zone
         // are 24 exact hours: a Duration of any length moves the reading.
         n = Duration.as_nanos(rhs)
-        day = 86_400_000_000_000
+        day: NonZeroInt = 86_400_000_000_000
         naive_add_nanos(lhs + Days(Int.floor_div(n, day)), Int.modulo(n, day))
     end
 end

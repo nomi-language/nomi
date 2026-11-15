@@ -100,7 +100,7 @@ H 10d6b786d27bbc303bc4d0615d5d71c534fc08ed3b71cfbb4fee9f35ac88e5c9
 T ok a receipt job runs once it is enqueued
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L579
+C background-work.md:L580
 E 0
 N 1
 H 10e6aafdfa1dd5e1fecbb29908ea72d07f631b2e5642f8f83fc0c359ab079271
@@ -315,7 +315,7 @@ T dbg line 9: Vector.get(names, 5) = None
 T dbg line 10: Vector.get(names, 1)! = "Grace"
 T dbg line 11: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 T
-C collections.md:L194
+C collections.md:L195
 E 0
 N 0
 H 7d90e5de8b76c61050edf03e6d430c195aac01f1562239e64b40859a8699b5c4
@@ -323,7 +323,7 @@ T dbg line 4: Map.size(config) = 2
 T dbg line 5: Map.get(config, "host") = Some("localhost")
 T dbg line 6: Map.get(config, "user") = None
 T
-C collections.md:L239
+C collections.md:L240
 E 0
 N 0
 H c0723da601934b73cf45644b18a377e3806849df2e6e3759ffe557ada862c4d4
@@ -333,7 +333,7 @@ T dbg line 6: not 9 in s = True
 T dbg line 7: s + [4, 5] = Set[1, 2, 3, 4, 5]
 T dbg line 8: s - [1] = Set[2, 3]
 T
-C collections.md:L306
+C collections.md:L307
 E 0
 N 0
 H a1be7f941cd64b875d7a473604080e0793afffa3ab21f2aa5828241a24d94609
@@ -343,20 +343,20 @@ T dbg line 9: ["Ada", ..v] = Vector["Ada", "Bo"]
 T dbg line 10: [..s, "blue"] = Set["red", "blue"]
 T dbg line 11: {..m, "port" => "9090", "user" => "ada"} = {"host" => "localhost", "port" => "9090", "user" => "ada"}
 T
-C collections.md:L338
+C collections.md:L339
 E 0
 N 0
 H b82743e0315237f416683a7f78267848de5a16f962872141c741e4dfeefa89c5
 T dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3], "bob" => [1]}
 T
-C collections.md:L382
+C collections.md:L383
 E 0
 N 0
 H c8f5ef79c794b5fbe24b98617b4b8789477d23925944b939527b2267f97fc26f
 T dbg line 2: Iter.to_list(1..5) = [1, 2, 3, 4]
 T dbg line 3: Iter.to_list(1..=5) = [1, 2, 3, 4, 5]
 T
-C collections.md:L396
+C collections.md:L397
 E 0
 N 0
 H bbbf1aebc5d22a08b3e3cf28439beb79c4a286b179f64c381b2f3049483e95ee
@@ -366,14 +366,14 @@ T   |> Iter.map(Codepoint.to_string)
 T   |> Iter.to_list()
 T   = ["a", "b", "c", "d"]
 T
-C collections.md:L416
+C collections.md:L417
 E 0
 N 0
 H a38009fe2b3a466329c1eb82003fc43f40e3edd7fa2c08340f6f2c0214485fae
 T dbg line 2: Range.contains("a".."m", "h") = True
 T dbg line 3: Range.contains(0.0..=1.0, 1.0) = True
 T
-C collections.md:L432
+C collections.md:L433
 E 0
 N 0
 H 4f0bc3c39691320e70722484e57aa754e382d71d460b84477ce557632ad7943e
@@ -2266,14 +2266,27 @@ T an object with the keys age, name
 T null
 T not JSON: json decode error at line 1, col 2: unexpected end of input: incomplete JSON value
 T
-C locales-and-formatting.md:L144
+C locales-and-formatting.md:L100
+E 0
+N 0
+H bbf1e0c3c15c425fff37d20b2b89c8db9bbcd9749d6288b5e803c077addb606a
+T Tuesday, October 20, 2026
+T 10/20/26
+T Oct 20, 2026, 5:30 PM
+T October 20, 2026, 5:30:00 PM GMT-4
+T Dienstag, 20. Oktober 2026
+T 20.10.26
+T 20.10.2026, 17:30
+T 20. Oktober 2026, 17:30:00 GMT-4
+T
+C locales-and-formatting.md:L145
 E 0
 N 0
 H 426718416f00660d1108273849f97396db08b2ec28103e1008d120f6a428bc4a
 T en-US: Tuesday, October 20 | Oct 2026
 T de: Dienstag, 20. Oktober | Okt. 2026
 T
-C locales-and-formatting.md:L191
+C locales-and-formatting.md:L192
 E 0
 N 0
 H c0b327732921d72916148ad1e50d7582ca8ace33c49ca1cec9435770e54796c7
@@ -2284,7 +2297,7 @@ T 1 hour, 30 minutes
 T 1 godzina i 30 minut
 T 1h 30m
 T
-C locales-and-formatting.md:L229
+C locales-and-formatting.md:L230
 E 0
 N 0
 H 62cc104952e97b0a886e8f46fe17df5791d08ff0f7b3885fe2f80c35a0f71580
@@ -2296,7 +2309,7 @@ T dbg line 12: String.join_list(["S", "M", "L"], Locale"en-US", style: .Or) = "S
 T dbg line 13: String.join_list(["S", "M", "L"], Locale"pl", style: .Or) = "S, M lub L"
 T dbg line 14: String.join_list(["2 lb", "3 oz"], Locale"en-US", style: .Unit) = "2 lb, 3 oz"
 T
-C locales-and-formatting.md:L271
+C locales-and-formatting.md:L272
 E 0
 N 0
 H 7de8d0cc94ae8ce3f3f84bf9e4cd5f47bb4f4611fe2bc6e894209a60c7c994b9
@@ -2309,7 +2322,7 @@ T dbg line 9: Int.parse_in(" 3 ", Locale"en-US") = Err(Unexpected{at: 0, text: "
 T dbg line 10: Int.parse_in(" 3 ", Locale"en-US", lenient: True) = Ok(3)
 T not a quantity: unexpected `.` at 1
 T
-C locales-and-formatting.md:L315
+C locales-and-formatting.md:L316
 E 0
 N 0
 H f76c6ca821944317a7c6b0dba85f53570f051b0d216f1a568119234617b6815c
@@ -2330,7 +2343,7 @@ T hi: 12,34,567 sold, 1,299.50, 15% off
 T ar-EG: ١٬٢٣٤٬٥٦٧ sold, ١٬٢٩٩٫٥٠, ١٥٪؜ off
 T ar-EG-u-nu-latn: 1,234,567 sold, 1,299.50, 15‎%‎ off
 T
-C locales-and-formatting.md:L353
+C locales-and-formatting.md:L354
 E 0
 N 0
 H 713a5e6f6dbc1c64b570c93bc90dd55810ad72b0de2a715bf6b7e52492451358
@@ -2339,7 +2352,7 @@ T dbg line 3: Locale.parse("pt_BR") = Err(Underscore{suggestion: "pt-BR"})
 T dbg line 4: Locale.from_posix("pl_PL.UTF-8") = Ok(Locale"pl-PL")
 T dbg line 5: Locale.fallbacks(Locale"es-MX") = [Locale"es-MX", Locale"es-419", Locale"es"]
 T
-C locales-and-formatting.md:L392
+C locales-and-formatting.md:L393
 E 0
 N 0
 H 81384e0b10ea4f40efed7e01f03e2002006d15b12cfbe2393767f851439d11ff
@@ -2348,14 +2361,14 @@ T dbg line 9: page_locale([Locale"de-AT"]) = Locale"de"
 T dbg line 10: page_locale([Locale"ja", Locale"pl"]) = Locale"pl"
 T dbg line 11: page_locale([Locale"ja"]) = Locale"en"
 T
-C locales-and-formatting.md:L428
+C locales-and-formatting.md:L429
 E 0
 N 0
 H f08f52da162cf50ad134e649f7ea5b6b8ef21d8420370a7782f25606cf84a3b1
 T /cart in de: 1.299,50
 T /cart in en: 1,299.50
 T
-C locales-and-formatting.md:L492
+C locales-and-formatting.md:L493
 E 0
 N 0
 H af70d3bcc308c04e446d3671a57f8ef3fb15b06d9d539a871a2232e0fd11c026
@@ -2364,7 +2377,7 @@ T sv: Abel, Śliwa, Sowa, Żak, Zorn, Åberg, Ärlig, Öberg
 T pl: Abel, Åberg, Ärlig, Öberg, Sowa, Śliwa, Zorn, Żak
 T bytes: Abel, Sowa, Zorn, Ärlig, Åberg, Öberg, Śliwa, Żak
 T
-C locales-and-formatting.md:L532
+C locales-and-formatting.md:L533
 E 0
 N 0
 H daf82ff8e13f61bbc508a2101ee77dc4cd429cb8b5e2ad86d3e31d30421861d5
@@ -2373,26 +2386,13 @@ T dbg line 3: String.uppercase_in("istanbul", Locale"tr") = "İSTANBUL"
 T dbg line 4: String.lowercase_in("KIRMIZI", Locale"tr") = "kırmızı"
 T dbg line 5: String.fold_case("Straße") == String.fold_case("STRASSE") = True
 T
-C locales-and-formatting.md:L558
+C locales-and-formatting.md:L559
 E 0
 N 0
 H 498402278768b3d0b340ff445408ae9c2ed61aeaac533c11f5938658c2b81a8b
 T order-1042,1250g
 T en-US: ships at 1.25 kg
 T de: ships at 1,25 kg
-T
-C locales-and-formatting.md:L99
-E 0
-N 0
-H bbf1e0c3c15c425fff37d20b2b89c8db9bbcd9749d6288b5e803c077addb606a
-T Tuesday, October 20, 2026
-T 10/20/26
-T Oct 20, 2026, 5:30 PM
-T October 20, 2026, 5:30:00 PM GMT-4
-T Dienstag, 20. Oktober 2026
-T 20.10.26
-T 20.10.2026, 17:30
-T 20. Oktober 2026, 17:30:00 GMT-4
 T
 C modules-and-imports.md:L126
 E 0
@@ -2441,7 +2441,7 @@ N 0
 H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
 T 53.125
 T
-C money.md:L133
+C money.md:L135
 E 0
 N 0
 H 58e29abd72259ba9f7548f5749a0138c6bc9a14a4fcc0bc5a0ebd9e9d7ca9011
@@ -2461,14 +2461,14 @@ T dbg line 10: price.amount = 19.99d
 T dbg line 11: price.currency = Currency"USD"
 T dbg line 15: Money{amount:, currency: Currency"USD"} == price = True
 T
-C money.md:L171
+C money.md:L173
 E 0
 N 0
 H c24b208de12ecc5f2b3777055a6456f1889036781616858b897415ca23a02d30
 T [3.34 USD, 3.33 USD, 3.33 USD]
 T [7.00 USD, 3.00 USD]
 T
-C money.md:L204
+C money.md:L206
 E 0
 N 0
 H a9e780568d71c1cace880e0198b6137418f8729350d15895cfdc9383e2777f9e
@@ -2476,7 +2476,7 @@ T 1500 PTS:0
 T PTS 1,500
 T dbg line 11: Currency.parse("PTS:0") == Ok(points.currency) = True
 T
-C money.md:L273
+C money.md:L275
 E 0
 N 0
 H 04e6e5291e5baefe1c2223ebc2374aaa47988a30e1ee0581c436d5ba7b8e8e2c
@@ -2486,14 +2486,14 @@ T fr: 1 299,50 $US
 T dbg line 12: "${price}" = "1299.5 USD"
 T dbg line 13: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
 T
-C money.md:L313
+C money.md:L315
 E 0
 N 0
 H 1014539db57d5749b31ffd1adda98f780f670a3c4d6d89b4d4ae2be0e0b78825
 T dbg line 5: Money.format(usd, Locale"en-US", display: .Code) = "USD\u{a0}5.00"
 T dbg line 6: Money.format(usd, Locale"en-CA") = "US$5.00"
 T
-C money.md:L342
+C money.md:L344
 E 0
 N 0
 H 4ad64c80d833f7601bc4bd9dadbeca11e57c2908537819f19952e7c1dc908e03

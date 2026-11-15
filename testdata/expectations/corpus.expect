@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 755
-declared-cases 4204
+records 754
+declared-cases 4200
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -560,7 +560,7 @@ T
 C 04-scalars-and-text/bits_test.nomi
 E 0
 N 9
-H aac550752eeeb2443f059d1a6a81a08fd802011dfa37b6e3f7ec642d1471c7fd
+H 44efb14515a5c1f8e1691331ff3775e13775d04af4bb7a9081e9f635ccd153b5
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern matches the Ints whose fixed bits it names
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: bits above the pattern's width must be zero
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: the field reads the bits under its letter
@@ -569,13 +569,13 @@ T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern wider than 64 
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: Debug writes the literal as written
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: parse reads text at run time
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: an error says what is wrong with the text
-T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern with no field letter has no field to read
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern with no field letter is no FieldBits, so Bits.field never sees one
 T test result: ok. 9 passed, 0 failed
 T
 C 04-scalars-and-text/bitwise_test.nomi
 E 0
 N 14
-H 24e5b676cc10cba49cb1d6cdc66c1a262dcbc48a5cb1aeca40a614bd28b67079
+H 232bfa056baa96cd0cdf783dd16441bf1b6647762019f4caca326bda7af43bbe
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Int
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: the operators are the Int functions
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: shifts and &&& bind like *, ||| and ^^^ like +
@@ -589,7 +589,7 @@ T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a Byte has no shift
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Byte
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a distinct type opts in with impls
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: bit count and bit length
-T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative bit count stops the program
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative Int has no bit count, so bit_count takes a NonNegativeInt
 T test result: ok. 14 passed, 0 failed
 T
 C 04-scalars-and-text/byte_literals_test.nomi
@@ -634,8 +634,8 @@ T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/decimals_test.nomi
 E 0
-N 18
-H ddfde736587742708fe12fba91b9398df0f644e320604986d172993cf9d444cc
+N 20
+H afe074d79402467f9ad55eea3121fc25a4987b2237a931886cd533e5e54b8152
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal literals preserve display scale
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal operators are exact
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal rounding and shaping functions are explicit
@@ -653,8 +653,10 @@ T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal div
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division takes no Int operand
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact keeps the quotient's scale when it terminates
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact is None when the quotient does not terminate
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact by zero is a runtime error
-T test result: ok. 18 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact's divisor is a NonZeroDecimal
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: a computed divisor goes through NonZeroDecimal.try_from
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: computed ratios go through Ratios.try_from
+T test result: ok. 20 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/test_helpers.nomi
 E 1
@@ -691,12 +693,12 @@ T
 C 04-scalars-and-text/int_exact_test.nomi
 E 0
 N 5
-H 2cbce25f186e796c30b210a72b4a8d48ec31bf29fbabb3c17d5ef08aa1c67e1a
+H e3a5c9ee127474a1a5592d59734bbcabb7914a9321460c0451507124b0008b65
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: int arithmetic is exact past 64 bits
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a big value that comes back into range is an ordinary Int again
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values compare, hash and key maps by value
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values live in structs, enums and patterns
-T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: int modulo by zero traps as the remainder does
+T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a zero remainder divisor traps, and Int.modulo's divisor is a NonZeroInt
 T test result: ok. 5 passed, 0 failed
 T
 C 04-scalars-and-text/interpolate_composite_test.nomi
@@ -804,12 +806,11 @@ T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/random_traps_test.nomi
 E 0
-N 3
-H e012abc011bcb838cbfe9cbcefa78ad34429930d235bbb77492fdef787668bfd
+N 2
+H c2f9cdaacf34d2531c20c08268123d5e8bb30aad4aac8b929afd4483fa575570
 T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: equal bounds of an inclusive range make a constant draw
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: an infinite float bound traps
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: a range trap inside a lambda names the lambda's line
-T test result: ok. 3 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: an infinite float bound is no FiniteRange, so Generator.float never sees one
+T test result: ok. 2 passed, 0 failed
 T
 C 04-scalars-and-text/ranges_test.nomi
 E 0
@@ -969,8 +970,8 @@ T test result: ok. 11 passed, 0 failed
 T
 C 05-calendar-and-time/offset_datetime_test.nomi
 E 0
-N 11
-H 6dcc70a08a792f06fc9a9a1aace65088aa2a169af0b41e7cc235a0c96e9cf805
+N 8
+H a0d4434a3e5db1f9c65b05980a63276ae468d12dd769c46b889a6f08b8afa2dd
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes parse and display fixed offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes can be built from wall readings and offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetime accessors expose fixed-offset wall time
@@ -979,19 +980,7 @@ T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datet
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetime calendar shifts preserve fixed offsets
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes add durations with fixed-offset physical time
 T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: offset datetimes support civil sub-day arithmetic
-T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: with_offset refuses an offset past ±18 hours of any length in its own words
-T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: from_instant traps on an offset past ±18 hours, naming it
-T ok <root>/tests/05-calendar-and-time/offset_datetime_test.nomi :: NaiveDateTime.from_instant moves the reading by an offset of any length
-T test result: ok. 11 passed, 0 failed
-T
-C 05-calendar-and-time/past_an_instant_test.nomi
-E 0
-N 3
-H 5d8bb23a6d07550030666e0d86cf8a0b1d39c7f12df0eb0f1277212b720bff37
-T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: a certificate valid until 9999 says so
-T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: an HTTP date past 2262 is refused
-T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: a cookie expiring in 9999 keeps its expiry as text
-T test result: ok. 3 passed, 0 failed
+T test result: ok. 8 passed, 0 failed
 T
 C 05-calendar-and-time/times_test.nomi
 E 0
@@ -1065,14 +1054,14 @@ T
 C 06-collections/index_traps_test.nomi
 E 0
 N 8
-H 8d2173dca6681f3357d6a582b4f71da4c3cb7e12cefa86c788b4cec1dc18af93
+H 5eeabeebf44163001a8ab37d0581ca378c6ac8ee5cb398964d42a5bdccf48733
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.get traps on an index past the end
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.get traps on a negative index
-T ok <root>/tests/06-collections/index_traps_test.nomi :: vector set traps on an index outside the vector
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Vector.set traps on an index outside the vector
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Bytes.get traps on an index outside the buffer
-T ok <root>/tests/06-collections/index_traps_test.nomi :: an index trap inside a std call is reported at the program's call
-T ok <root>/tests/06-collections/index_traps_test.nomi :: get answers None where its unwrapping traps
-T ok <root>/tests/06-collections/index_traps_test.nomi :: list remove_at traps on an index outside the list
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped set in a lambda a std call runs traps at the lambda
+T ok <root>/tests/06-collections/index_traps_test.nomi :: get, set and remove_at answer None where their unwrapping traps
+T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped List.remove_at traps on an index outside the list
 T ok <root>/tests/06-collections/index_traps_test.nomi :: an unwrapped Map.get traps on a missing key and names the call
 T test result: ok. 8 passed, 0 failed
 T
@@ -4106,8 +4095,8 @@ T hello, Ada
 T
 C 16-concurrency/jobs/jobs_test.nomi
 E 0
-N 8
-H 536094f90ad0c95512ae66d3c26671098cee600ab5f2c36f863433aa031cc6cd
+N 9
+H 48e13224645a76c725900a6e767b86b460a5c14e77b5164818c908371caa3508
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued after it starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / it runs a job enqueued before it starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a completed job is marked completed
@@ -4115,8 +4104,9 @@ T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memo
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a discard is final
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a trap is a retry that names the trap
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / a job past its timeout is cancelled and retried
+T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker over an in-memory queue / two handlers of one kind are an error, and nothing starts
 T ok <root>/tests/16-concurrency/jobs/jobs_test.nomi :: a worker with a start rate / it starts no more jobs a second than its rate
-T test result: ok. 8 passed, 0 failed
+T test result: ok. 9 passed, 0 failed
 T
 C 16-concurrency/jobs/schedules_test.nomi
 E 0
@@ -4645,7 +4635,7 @@ T
 C 19-locales/money_test.nomi
 E 0
 N 12
-H be77aaf6ceca77bb226b200fe42a614a11d22066d6f251a27795d18059f32693
+H b627e31603fea26c72d5bc9f09310299c3bcd4aca4ef17808b22e8ab7af4b411
 T ok <root>/tests/19-locales/money_test.nomi :: an amount is written in its currency as the locale writes it
 T ok <root>/tests/19-locales/money_test.nomi :: the currency shows as its symbol, narrow symbol, code or name
 T ok <root>/tests/19-locales/money_test.nomi :: a custom currency has its own code and minor digits
@@ -4654,7 +4644,7 @@ T ok <root>/tests/19-locales/money_test.nomi :: amounts add exactly in one curre
 T ok <root>/tests/19-locales/money_test.nomi :: adding two currencies traps and names both
 T ok <root>/tests/19-locales/money_test.nomi :: an amount rounds to its currency's minor digits
 T ok <root>/tests/19-locales/money_test.nomi :: an amount times a rate rounds to its currency's minor digits
-T ok <root>/tests/19-locales/money_test.nomi :: a rate that needs rounding traps under Unnecessary
+T ok <root>/tests/19-locales/money_test.nomi :: a product that needs rounding is not exact
 T ok <root>/tests/19-locales/money_test.nomi :: an amount a reader typed is read strictly by default
 T ok <root>/tests/19-locales/money_test.nomi :: lenient reading takes the currency on either side, or none
 T ok <root>/tests/19-locales/money_test.nomi :: a wrong currency reads as a person reads it

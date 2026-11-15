@@ -153,20 +153,24 @@ func TestSupervisorNewOutsideBootIsAFault(t *testing.T) {
 	}
 }
 
-// TestSupervisorNewRejectsAnUnusableBound pins a negative shutdown budget as
-// a fault. A max_running of 0 is not reachable here: std declares it a
-// PositiveInt.
-func TestSupervisorNewRejectsAnUnusableBound(t *testing.T) {
+// TestSupervisorNewTakesANegativeBudgetAsNone pins a negative shutdown
+// budget as no grace period, the meaning a negative duration has for
+// Context.with_timeout, timer.sleep and Arm.after. A max_running of 0 is
+// not reachable here: std declares it a PositiveInt.
+func TestSupervisorNewTakesANegativeBudgetAsNone(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
 
 	if err := recoverTrap(func() {
-		_ = newTestSupervisor(fr, 1, Duration(-1))
-	}); err == nil {
-		t.Error("a negative shutdown_timeout was accepted")
+		g := newTestSupervisor(fr, 1, Duration(-1))
+		if g.s.shutdownTimeout != 0 {
+			t.Errorf("a negative shutdown_timeout became %v, want 0", g.s.shutdownTimeout)
+		}
+	}); err != nil {
+		t.Errorf("a negative shutdown_timeout trapped: %v", err.Msg)
 	}
-	// The paired positive: `max_running: 1` is a supervisor holding one
-	// long-lived worker, which std names as a legitimate shape.
+	// max_running: 1 is a supervisor holding one long-lived worker, which
+	// std names as a legitimate shape.
 	if err := recoverTrap(func() {
 		_ = newTestSupervisor(fr, 1, 0)
 	}); err != nil {

@@ -49,7 +49,8 @@ type Binding struct {
 	// cost follows one operand's value rather than the operands' size is
 	// not marked either, since a call into Go is not interrupted and an
 	// editor's evaluation is bounded by steps: `strings.String.repeat` (its
-	// count), `decimal.Decimal.divide`, `round` and `sqrt` (their scale) and
+	// count), `decimal.Decimal.divide`, `round`, `round_exact`, `sqrt` and
+	// `sqrt_exact` (their scale) and
 	// `decimal.Decimal.pow` (its exponent). Reading the program's own CLDR
 	// data, as locale-aware formatting does, is not acting outside the
 	// machine.
@@ -213,7 +214,6 @@ func Funcs() []Binding {
 		{Name: "decimal.decimal_format_percent", Fn: stdformat.FFIFormatDecimalPercent, PanicsPropagate: true, Pure: true},
 		{Name: "decimal.decimal_parse_in", Fn: stdformat.FFIParseDecimal, Pure: true},
 		{Name: "decimal.decimal_parse_percent_in", Fn: stdformat.FFIParseDecimalPercent, Pure: true},
-		{Name: "decimal.decimal_refused", Fn: stdformat.FFIRefused, PanicsPropagate: true},
 		{Name: "float.float_format", Fn: stdformat.FFIFormatFloat, PanicsPropagate: true, Pure: true},
 		{Name: "float.float_format_percent", Fn: stdformat.FFIFormatFloatPercent, PanicsPropagate: true, Pure: true},
 		{Name: "float.float_parse_in", Fn: stdformat.FFIParseFloat, Pure: true},
@@ -244,7 +244,6 @@ func Funcs() []Binding {
 		{Name: "random.between_state", Fn: stdrandom.FFIBetween},
 		{Name: "random.os_state", Fn: stdrandom.FFIFromOS},
 		{Name: "random.secure_bytes", Fn: stdrandom.FFISecureBytes, PanicsPropagate: true},
-		{Name: "random.require_finite_range", Fn: stdrandom.FFIRequireFiniteRange, PanicsPropagate: true},
 		{Name: "random.unit_float_state", Fn: stdrandom.FFIUnitFloat},
 		{Name: "Regex.compile", Fn: stdregex.FFICompile, Pure: true},
 		{Name: "Regex.is_contained_in", Fn: stdregex.FFIMatch, Pure: true},
@@ -487,8 +486,10 @@ func RtFuncs() []Binding {
 		{Name: "decimal.Decimal.divide", Fn: rt.DecimalDivide},
 		{Name: "decimal.Decimal.divide_exact", Fn: rt.DecimalDivideExact, Pure: true},
 		{Name: "decimal.Decimal.round", Fn: rt.DecimalRound},
+		{Name: "decimal.Decimal.round_exact", Fn: rt.DecimalRoundExact},
 		{Name: "decimal.Decimal.pow", Fn: rt.DecimalPow},
 		{Name: "decimal.Decimal.sqrt", Fn: rt.DecimalSqrt},
+		{Name: "decimal.Decimal.sqrt_exact", Fn: rt.DecimalSqrtExact},
 		{Name: "decimal.Decimal.normalize", Fn: rt.DecimalNormalize, Pure: true},
 		{Name: "decimal.Decimal.scale", Fn: rt.DecimalScale, Pure: true},
 		{Name: "strings.String.repeat", Fn: rt.StringRepeat},
@@ -681,7 +682,6 @@ func RtFuncs() []Binding {
 		{Name: "http/host.next", Fn: stdhttp.Next},
 		{Name: "http/host.shutdown", Fn: stdhttp.Shutdown},
 		{Name: "http/host.in_method", Fn: stdhttp.InMethod},
-		{Name: "http/host.in_url", Fn: stdhttp.InURL},
 		{Name: "http/host.in_host", Fn: stdhttp.InHost},
 		{Name: "http/host.in_remote", Fn: stdhttp.InRemote},
 		{Name: "http/host.in_target", Fn: stdhttp.InTarget},

@@ -1078,9 +1078,9 @@ impl Iter<T>
     /// - Plain return value v: emit the current state, advance to v.
     /// - `break v`: emit v as the final element, then stop.
     /// - bare `break`: stop immediately without emitting.
-    /// - `continue`: runtime error — iterate's step *is* the state-advancement,
-    /// so `continue` has no next state to fall forward to. Use
-    /// `Iter.iterate(...) |> Iter.filter(...)` to skip states.
+    /// - `continue`: a compile error, since iterate's step *is* the
+    /// state-advancement and `continue` has no next state to fall forward
+    /// to. Use `Iter.iterate(...) |> Iter.filter(...)` to skip states.
     ///
     /// It is `is_infinite` unless the step can `break`, which may end it.
     //! assert Iter.iterate(1, &(&1 * 2))
@@ -1513,7 +1513,7 @@ fn permutations_of<T>(left: List<T>) -> Iter<List<T>>
         left
         |> Iter.with_index()
         |> Iter.flat_map(fn (index, item) ->
-            List.remove_at(left, index)
+            List.remove_at(left, index)!
             |> permutations_of()
             |> Iter.map(fn rest -> [item, ..rest])
         end)

@@ -179,7 +179,6 @@ pub host fn next(listener: Listener) -> Maybe<Incoming>
 pub host fn shutdown(listener: Listener, timeout: Int) -> Unit
 
 pub host fn in_method(incoming: Incoming) -> String
-pub host fn in_url(incoming: Incoming) -> String
 pub host fn in_host(incoming: Incoming) -> String
 pub host fn in_remote(incoming: Incoming) -> String
 pub host fn in_target(incoming: Incoming) -> String

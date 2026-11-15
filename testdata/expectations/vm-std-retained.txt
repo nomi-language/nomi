@@ -426,6 +426,8 @@ decimal.nomi:NonZeroDecimal.try_from	ran
 decimal.nomi:NonZeroDecimal.unchecked	ran
 decimal.nomi:PositiveDecimal.try_from	ran
 decimal.nomi:PositiveDecimal.unchecked	ran
+decimal.nomi:Ratios.try_from	ran
+decimal.nomi:Ratios.unchecked	ran
 decimal.nomi:RoundingMode.inspect	ran
 decimal.nomi:RoundingMode.to_string	ran
 decimal.nomi:decimal.Decimal.parse_in arity 2	ran
@@ -513,10 +515,8 @@ float.nomi:PositiveFloat.try_from	ran
 float.nomi:PositiveFloat.unchecked	ran
 float.nomi:float.Float.format arity 2	ran
 float.nomi:float.Float.format arity 3	ran
-float.nomi:float.Float.format arity 4	ran
 float.nomi:float.Float.format default 3	ran
 float.nomi:float.Float.format default 4	ran
-float.nomi:float.Float.format default 5	ran
 float.nomi:float.Float.format_percent arity 2	ran
 float.nomi:float.Float.format_percent default 3	ran
 float.nomi:float.Float.parse_in arity 2	ran
@@ -641,6 +641,9 @@ json.nomi:Json.inspect	ran
 json.nomi:Json.kind	ran
 json.nomi:Json.to_json	ran
 json.nomi:Json.to_string	ran
+json.nomi:JsonObject.fields	ran
+json.nomi:JsonObject.try_from	ran
+json.nomi:JsonObject.unchecked	ran
 json.nomi:NaiveDateTime.from_json	ran
 json.nomi:NaiveDateTime.to_json	ran
 json.nomi:String.from_json	ran
@@ -705,12 +708,15 @@ process/host.nomi:Fake.inspect	ran
 random.nomi:Error.equal	ran
 random.nomi:Error.inspect	ran
 random.nomi:Error.to_string	ran
+random.nomi:FiniteRange.try_from	ran
+random.nomi:FiniteRange.unchecked	ran
 random.nomi:Generator.float	ran
 random.nomi:Generator.int	ran
 random.nomi:Seed.from_int	ran
 random.nomi:Seed.from_os	ran
 random.nomi:Seed.inspect	ran
 random.nomi:between	ran
+random.nomi:is_finite_range	ran
 random.nomi:unit_float	ran
 random.nomi:unsafe_float	ran
 random.nomi:unsafe_int	ran
