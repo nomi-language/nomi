@@ -7259,9 +7259,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	} else if !comparison && !operandsChecked {
 		right = c.checkNode(n.Right)
 	}
+	writtenLeft, writtenRight := left, right
 	if n.Op != "|>" && (refinementOf(left) != nil || refinementOf(right) != nil) {
 		// An operand of a refinement is its base's value: `p + 1.0` is a
-		// Float, `port == 80` compares Ints (refinement.go).
+		// Float, `port == 80` compares Ints (refinement.go). The std
+		// numeric subtypes keep a subtype where the operation does
+		// (arithmeticSubtype).
 		left, right = RefinementBase(left), RefinementBase(right)
 	}
 	if comparison && (refinementInType(left, 0) || refinementInType(right, 0)) {
@@ -7275,7 +7278,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if left == nil || right == nil {
 			return left // best effort
 		}
-		return c.checkOperatorBinary(n, left, right, expected)
+		result := c.checkOperatorBinary(n, left, right, expected)
+		if n.Op == "+" || n.Op == "*" {
+			result = c.arithmeticSubtype(n, writtenLeft, writtenRight, result)
+		}
+		return result
 
 	case "==", "!=":
 		// Operands must be the same type. Use unify first so a fresh TypeVar
@@ -8475,11 +8482,18 @@ func (c *checker) checkUnary(n *ast.Unary) Type {
 
 	switch n.Op {
 	case "-":
-		if operand != TypeInt && operand != TypeFloat && operand != TypeDecimal {
+		// A subtype's value is its base's: `-n` with n a NonNegativeInt
+		// is an Int, and a NonZero subtype stays one (negatedSubtype).
+		base := RefinementBase(operand)
+		if base != TypeInt && base != TypeFloat && base != TypeDecimal {
 			c.addError(n.Line, n.Col, fmt.Sprintf(
 				"unary - operand must be numeric, got %s", operand))
+			return operand
 		}
-		return operand
+		if neg := c.negatedSubtype(operand); neg != nil {
+			return neg
+		}
+		return base
 
 	case "not":
 		c.settleTodo(n.Right, TypeBool)
@@ -11504,7 +11518,9 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 //     argument solved a parameter to as against its base, as a later
 //     branch of an `if` is (earlierArmsExpected):
 //     `Maybe.with_default(found, -1)` with found a `Maybe<NonNegativeInt>`
-//     is an Int;
+//     is an Int, unless the literal satisfies a std numeric subtype at or
+//     above the refinement, which it is checked as:
+//     `Maybe.with_default(found, 0)` is a NonNegativeInt;
 //   - a parameter widened from a refinement to an ancestor
 //     (widenToRefinementAncestor) or from an embedded type to its enum
 //     (widenToEnum) where an earlier argument takes it the other way, as
@@ -11607,6 +11623,18 @@ func typeParamsOf(t Type) []*TypeParam_ {
 // expected is the type arg is checked against at param under subs.
 func (st *argSolving) expected(param Type, subs map[*TypeParam_]Type, arg ast.Node) Type {
 	if len(st.fromArgs) > 0 && holdsRefinementLiteral(arg) {
+		if tp, ok := resolveTypeVar(param).(*TypeParam_); ok && st.fromArgs[tp] && refinementOf(Substitute(param, subs)) != nil {
+			// A literal that satisfies the std numeric subtype the other
+			// arguments solved, or the nearest ancestor of it that is one,
+			// is that subtype: `Maybe.with_default(count, 1)` is a
+			// NonNegativeInt (narrowLiteralJoin).
+			solved := Substitute(param, subs)
+			for _, t := range append([]Type{solved}, RefinementAncestors(solved)...) {
+				if literalFitsNumericSubtype(valueOfArg(arg), t) {
+					return t
+				}
+			}
+		}
 		erased := maps.Clone(subs)
 		for tp := range st.fromArgs {
 			if t, ok := erased[tp]; ok {
@@ -14483,7 +14511,9 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		// pre-existing stdlib shapes.
 		if err := c.unify(thenTy, elseTy, nil); err != nil {
 			if joined := c.branchesJoin(expected, thenTy, elseTy); joined != nil {
-				thenTy = joined
+				// A literal branch beside a std numeric subtype it
+				// satisfies is that subtype (narrowLiteralJoin).
+				thenTy = c.narrowLiteralJoin(joined, []ast.Node{n.Then, n.Else}, []Type{thenTy, elseTy})
 			} else if c.elselessLinks[n] {
 				// Two branches of a chain with no final `else` that do not
 				// join: at least one has a value the chain cannot have.
@@ -16080,6 +16110,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 	var elemTy Type
 	var pos litPosition
 	itemTys := make([]Type, 0, len(n.Items))
+	itemNodes := make([]ast.Node, 0, len(n.Items))
 	seeds := c.seedLitLambdas(litLambdaRoot{items: n.Items})
 	defer seeds.done()
 	for _, item := range n.Items {
@@ -16088,6 +16119,7 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 			continue
 		}
 		itemTys = append(itemTys, ty)
+		itemNodes = append(itemNodes, item)
 		joined, ok := c.joinLitElem(elemTy, ty)
 		if !ok {
 			e := errAt(item, c.typef("list element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(c.typedLiteralHint(elemTy, ty, item)).WithHint(c.mismatchHint(elemTy, ty))
@@ -16111,6 +16143,12 @@ func (c *checker) checkListLit(n *ast.ListLit) Type {
 		// type is unknown, not a collection of an open element type, which draws
 		// "not locally determined" over the binding it is given to.
 		return nil
+	}
+	if len(n.Spreads) == 0 {
+		// A literal element beside a std numeric subtype it satisfies is
+		// that subtype: `[n, 0]` and `[0, n]` with n a NonNegativeInt are
+		// List<NonNegativeInt>s.
+		elemTy = c.narrowLiteralJoin(elemTy, itemNodes, itemTys)
 	}
 	markEmbedsWidening(n, elemTy, itemTys)
 	return &ListType{Elem: elemTy}
@@ -16621,11 +16659,14 @@ func (c *checker) checkVectorLit(n *ast.ListLit) Type {
 	var pos litPosition
 	seeds := c.seedLitLambdas(litLambdaRoot{items: n.Items})
 	defer seeds.done()
+	var itemNodes []ast.Node
+	var itemTys []Type
 	for _, item := range n.Items {
 		ty := c.checkLitElem(&pos, item, elemTy)
 		if ty == nil {
 			continue
 		}
+		itemNodes, itemTys = append(itemNodes, item), append(itemTys, ty)
 		joined, ok := c.joinLitElem(elemTy, ty)
 		if !ok {
 			c.report(errAt(item, c.typef("vector element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(c.mismatchHint(elemTy, ty)))
@@ -16642,6 +16683,7 @@ func (c *checker) checkVectorLit(n *ast.ListLit) Type {
 		// "not locally determined" over the binding it is given to.
 		return nil
 	}
+	elemTy = c.narrowLiteralJoin(elemTy, itemNodes, itemTys)
 	return makeVectorType(elemTy, c.reg)
 }
 
@@ -16673,11 +16715,14 @@ func (c *checker) checkSetLit(n *ast.ListLit) Type {
 	var pos litPosition
 	seeds := c.seedLitLambdas(litLambdaRoot{items: n.Items})
 	defer seeds.done()
+	var itemNodes []ast.Node
+	var itemTys []Type
 	for _, item := range n.Items {
 		ty := c.checkLitElem(&pos, item, elemTy)
 		if ty == nil {
 			continue
 		}
+		itemNodes, itemTys = append(itemNodes, item), append(itemTys, ty)
 		joined, ok := c.joinLitElem(elemTy, ty)
 		if !ok {
 			c.report(errAt(item, c.typef("set element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(c.mismatchHint(elemTy, ty)))
@@ -16694,6 +16739,7 @@ func (c *checker) checkSetLit(n *ast.ListLit) Type {
 		// "not locally determined" over the binding it is given to.
 		return nil
 	}
+	elemTy = c.narrowLiteralJoin(elemTy, itemNodes, itemTys)
 	return makeSetType(elemTy, c.reg)
 }
 
@@ -17037,9 +17083,17 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 	}
 	seeds := c.seedLitLambdas(litLambdaRoot{root: "k", items: keys}, litLambdaRoot{root: "v", items: vals})
 	defer seeds.done()
+	var keyNodes, valNodes []ast.Node
+	var keyTys, valTys []Type
 	for _, entry := range n.Entries {
 		kt := c.checkLitElem(&keyPos, entry.Key, keyTy)
 		vt := c.checkLitElem(&valPos, entry.Value, valTy)
+		if kt != nil {
+			keyNodes, keyTys = append(keyNodes, entry.Key), append(keyTys, kt)
+		}
+		if vt != nil {
+			valNodes, valTys = append(valNodes, entry.Value), append(valTys, vt)
+		}
 		if kt != nil {
 			joined, ok := c.joinLitElem(keyTy, kt)
 			if !ok {
@@ -17059,6 +17113,10 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 	}
 	if keyPos.unresolved || valPos.unresolved {
 		return nil
+	}
+	if len(n.Spreads) == 0 {
+		keyTy = c.narrowLiteralJoin(keyTy, keyNodes, keyTys)
+		valTy = c.narrowLiteralJoin(valTy, valNodes, valTys)
 	}
 	if keyTy == nil {
 		keyTy = c.freshTypeVar()
@@ -18446,6 +18504,11 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	c.checkCaseExhaustiveness(n, scrutineeTy)
 
 	var resultTy Type
+	// The arms' values and types, for narrowLiteralJoin once a join
+	// widened them.
+	var armNodes []ast.Node
+	var armTys []Type
+	widened := false
 	for _, branch := range n.Branches {
 		if branch.Pattern != nil && scrutineeTy != nil {
 			c.checkPattern(branch.Pattern, scrutineeTy)
@@ -18462,6 +18525,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 		if bodyTy == nil {
 			continue
 		}
+		armNodes, armTys = append(armNodes, branch.Body), append(armTys, bodyTy)
 		if resultTy == nil || isInfallibleLike(resultTy) {
 			// A diverging arm (`return`, `todo`) says nothing about the
 			// case's type, so the first arm that produces a value does.
@@ -18489,6 +18553,7 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 		if err := c.unify(resultTy, bodyTy, nil); err != nil {
 			if joined := c.branchesJoin(expected, resultTy, bodyTy); joined != nil {
 				resultTy = joined
+				widened = true
 				continue
 			}
 			if !TypesEqual(resultTy, bodyTy) {
@@ -18508,6 +18573,11 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 			continue
 		}
 		resultTy = branchJoin(resultTy, bodyTy)
+	}
+	if widened {
+		// A literal arm beside a std numeric subtype it satisfies is that
+		// subtype, whichever arm comes first.
+		resultTy = c.narrowLiteralJoin(resultTy, armNodes, armTys)
 	}
 	if resultTy != nil && !isInfallibleLike(resultTy) {
 		for _, branch := range n.Branches {

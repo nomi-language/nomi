@@ -799,12 +799,22 @@
 // no type is expected), and a range with no type written ranges over the
 // base (checkRangeLit). A later arm or element is checked against the
 // earlier ones' type with its subtypes erased (earlierArmsExpected,
-// checkLitElem), so a literal there is its base's. A type parameter bound
+// checkLitElem), so a literal there is its base's, until the values have
+// joined: then the literals among them, in any position, are the nearest
+// std numeric subtype at or above what the other values join to whose
+// rules each literal satisfies, decided in the checker, since those rules
+// are known (narrowLiteralJoin, numeric_subtypes.go). An operator on the
+// std numeric subtypes is the narrowest one its fixed table keeps
+// (arithmeticSubtype, negatedSubtype); every other operation on a subtype
+// is its base's. A type parameter bound
 // to a subtype widens the same way when a later argument is an
 // ancestor (widenToRefinementAncestor). A generic call, direct or piped,
 // solves its arguments through argSolving, which checks a literal
 // argument against what earlier arguments solved with subtypes
-// erased, undoes a widening an earlier argument no longer fits as a
+// erased, or against the std numeric subtype they solved when the literal
+// satisfies it (a numeric literal argument is checked after the arguments
+// that solve its parameter on their own, deferredNumericLiteral, so the
+// order is irrelevant), undoes a widening an earlier argument no longer fits as a
 // mismatch at the later one (widenedPast: a function taking the
 // subtype, or taking an embedded type a later value of its enum
 // widened the parameter to, as widenToEnum does; the function would be
