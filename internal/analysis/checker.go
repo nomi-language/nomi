@@ -1652,7 +1652,6 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.recordCallInterfaces(nodes)
 	c.recordHoleDisplays()
 	c.recordOperatorUses()
-	c.checkZeroDivisors(nodes)
 	c.recordCoercions(nodes)
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
@@ -7684,7 +7683,9 @@ func (c *checker) selectOperatorImpl(opIface operatorInterface, left, right, exp
 	}
 	var fits []implCandidate
 	for _, cand := range cands {
-		if c.fitsInto(cand.args[0], right) || TypesEqual(cand.args[0], right) {
+		if c.fitsInto(cand.args[0], right) || TypesEqual(cand.args[0], right) || subtypeOperandFits(cand.args[0], right) {
+			// A subtype right operand, `Divide<NonZeroInt, Int>`, is chosen
+			// by its base; checkSubtypeOperand holds the operand to it.
 			fits = append(fits, cand)
 		}
 	}
@@ -7737,6 +7738,11 @@ func (c *checker) reportAmbiguousOperator(line, col int, opIface operatorInterfa
 }
 
 func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, right, rhsExpected, result Type) (Type, bool) {
+	if subtypeOperandFits(rhsExpected, right) {
+		// `x / d` where the impl takes a NonZeroInt (operand_subtype.go).
+		c.checkSubtypeOperand(n.Right, n.Op, rhsExpected)
+		return result, true
+	}
 	c.settleTodo(n.Right, rhsExpected)
 	if err := c.unify(rhsExpected, right, nil); err != nil && !TypesEqual(rhsExpected, right) {
 		at := operandPos(n.Right, n.Line, n.Col)
@@ -9673,7 +9679,9 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 			"no matching %s impl for %s %s %s", opIface.Interface, left, opIface.Op, right))
 		return nil, true
 	}
-	if err := c.unify(rhsExpected, right, nil); err != nil && !TypesEqual(rhsExpected, right) {
+	if subtypeOperandFits(rhsExpected, right) {
+		c.checkSubtypeOperand(n.Args[1], operatorCallName(n.Func), rhsExpected)
+	} else if err := c.unify(rhsExpected, right, nil); err != nil && !TypesEqual(rhsExpected, right) {
 		at := operandPos(n.Args[1], n.Line, n.Col)
 		c.report(TypeError{Line: at.Line, Col: at.Col, Message: c.typef("argument 2: expected %s, got %s", rhsExpected, right)}.
 			WithHint(setAddHint(n.Func, rhsExpected, right)).WithHint(c.mismatchHint(rhsExpected, right)))

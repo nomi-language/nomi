@@ -52,15 +52,15 @@ T
 C bits
 E 0
 N 8
-H ff1e4ae35cbdd318da146e63c375da2ba375c515cc31e09fcf29679dbc80ac0e
+H 70a7299c6989e7fe5602b5108a169af7d4a0d832208bbb7b2ed21d8412bbd8fc
 T ok <root>/std/bits.nomi :: Bits //! test lines 44-47
 T ok <root>/std/bits.nomi :: FieldBits //! test lines 63-65
 T ok <root>/std/bits.nomi :: impl / parse //! test lines 112-118
 T ok <root>/std/bits.nomi :: impl / matches //! test lines 157-163
 T ok <root>/std/bits.nomi :: impl / field //! test lines 173-176
-T ok <root>/std/bits.nomi :: impl / width //! test line 187
-T ok <root>/std/bits.nomi :: impl / mask //! test line 194
-T ok <root>/std/bits.nomi :: impl / value //! test line 201
+T ok <root>/std/bits.nomi :: impl / width //! test line 192
+T ok <root>/std/bits.nomi :: impl / mask //! test line 199
+T ok <root>/std/bits.nomi :: impl / value //! test line 206
 T test result: ok. 8 passed, 0 failed
 T
 C bool
@@ -290,7 +290,7 @@ T
 C decimal
 E 0
 N 31
-H 254254bdaf80e9cb0eb8a3ca0a5f5864c88af4db33cd62a3980a2aa17422fb40
+H 35303bc83ce96328c4105a383396ae7bdfffceb89cfa25b87b8da07bd5410a89
 T ok <root>/std/decimal.nomi :: impl / to_int //! test lines 59-61
 T ok <root>/std/decimal.nomi :: impl / to_float //! test line 69
 T ok <root>/std/decimal.nomi :: impl / divide //! test lines 80-81
@@ -312,16 +312,16 @@ T ok <root>/std/decimal.nomi :: impl / format //! test lines 277-286
 T ok <root>/std/decimal.nomi :: impl / format_percent //! test lines 306-311
 T ok <root>/std/decimal.nomi :: impl / parse_in //! test lines 342-347
 T ok <root>/std/decimal.nomi :: impl / parse_percent_in //! test lines 361-366
-T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 465-466
-T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 478-479
-T ok <root>/std/decimal.nomi :: impl / divide //! test lines 499-503
-T ok <root>/std/decimal.nomi :: impl / remainder //! test lines 513-516
-T ok <root>/std/decimal.nomi :: impl / empty_product //! test lines 524-525
-T ok <root>/std/decimal.nomi :: impl / step_by //! test line 566
-T ok <root>/std/decimal.nomi :: NonZeroDecimal //! test lines 576-578
-T ok <root>/std/decimal.nomi :: NonNegativeDecimal //! test lines 586-588
-T ok <root>/std/decimal.nomi :: PositiveDecimal //! test lines 595-596
-T ok <root>/std/decimal.nomi :: Ratios //! test lines 605-612
+T ok <root>/std/decimal.nomi :: impl / to_string //! test lines 467-468
+T ok <root>/std/decimal.nomi :: impl / empty_sum //! test lines 480-481
+T ok <root>/std/decimal.nomi :: impl / divide //! test lines 501-505
+T ok <root>/std/decimal.nomi :: impl / remainder //! test lines 515-518
+T ok <root>/std/decimal.nomi :: impl / empty_product //! test lines 526-527
+T ok <root>/std/decimal.nomi :: impl / step_by //! test line 568
+T ok <root>/std/decimal.nomi :: NonZeroDecimal //! test lines 578-580
+T ok <root>/std/decimal.nomi :: NonNegativeDecimal //! test lines 588-590
+T ok <root>/std/decimal.nomi :: PositiveDecimal //! test lines 597-598
+T ok <root>/std/decimal.nomi :: Ratios //! test lines 607-614
 T test result: ok. 31 passed, 0 failed
 T
 C duration

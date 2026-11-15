@@ -35,7 +35,7 @@ or says the expression is rejected.
 A compile error is quoted as the compiler prints it, in a code span:
 `` `type mismatch: expected Byte, got Int` ``. A compile error stops the
 program before any of it runs. A run-time fault, a trap, is quoted with the
-line prefix it prints: `line 3: division by zero`.
+line prefix it prints: `line 3: index 7 is out of range for a Vector of length 5`.
 
 A section that a tour chapter teaches starts with a "Taught in" line that
 links it. A citation `§N *Heading*` names a heading in chapter N.
@@ -1008,9 +1008,9 @@ produced by IEEE 754 arithmetic and by `Float.nan()`,
 `Float.positive_infinity()` and `Float.negative_infinity()`.
 
 `Float` division by zero does not trap: it gives the IEEE value. `Int`
-division by zero traps (`line 3: division by zero`), since every `Int` is a
-number and none can stand for the missing result. A literal zero divisor
-(`n / 0`) is a compile error (§8 *Integer division and remainder*).
+division takes a `NonZeroInt` divisor, since every `Int` is a number and
+none can stand for the missing result, so a divisor that may be zero is a
+compile error (§8 *Integer division and remainder*).
 
 ```nomi
 fn main()
@@ -1062,7 +1062,7 @@ one as captures do: `t.first`, `t.second`, `t.third`, ... up to
 have the same type.
 
 ```nomi
-fn divide(x: Int, y: Int) -> (Int, Int)
+fn divide(x: Int, y: NonZeroInt) -> (Int, Int)
     (x / y, x % y)
 end
 
@@ -2163,8 +2163,12 @@ interface of its own: `impl Display for Port` is
 ``a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls``,
 and so is a `derive`. Functions in an inherent block, `impl Port`, are
 allowed. An interface impl whose interface takes a subtype as an
-argument (`impl Divide<Port, Int> for Int`) is an error, since the impl at
-the base serves the subtype already. An operand of a subtype is its
+argument (`impl Add<Port, Int> for Int`) is an error, since the impl at
+the base serves the subtype already. The right operand of `/`, `%`, `<<<`
+and `>>>` is the exception: an impl of `Divide`, `Remainder`, `ShiftLeft`
+or `ShiftRight` may take a subtype there, which states the operands the
+operator takes, as std's `impl Divide<NonZeroInt, Int> for Int` does
+(§8 *Integer division and remainder*). An operand of a subtype is its
 base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, and a
 literal pattern matches a narrowed value. The std numeric subtypes are
 the one exception: an operation on them is the subtype its value's range proves (*Value ranges*). An enum cannot embed a
@@ -4695,23 +4699,54 @@ Where a value must fit a machine integer, the boundary says so:
 sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
 % 3 == -1`.
 
-- `/` and `%` trap on a zero divisor: `line N: division by zero` (§11
-  *Traps, `Maybe` and `Result`*).
-- A divisor written as a literal zero is a compile error, since the
-  expression would trap every time it ran: `x / 0`, `x % -0`, `x / (0x0)`,
-  `d / 0.00d`, and the divisor of `Int.divide`, `Int.remainder` and
-  `Decimal.remainder`. The error is reported at the divisor:
-  `` `division by zero: the divisor is the literal 0` ``. Only the literal is
-  checked: a binding or a `once` whose value is zero, and a call through the
-  interface (`Divide.divide(x, 0)`), trap when they run. `Float` division
-  is not affected.
-- `/` and `%` with a `NonZeroInt` on the right use std's `Divide<NonZeroInt,
-  Int>` and `Remainder<NonZeroInt, Int>` impls, which cannot trap.
-- The named functions that divide take a non-zero divisor:
+- The divisor is a `NonZeroInt`: std's impls are `Divide<NonZeroInt, Int>`
+  and `Remainder<NonZeroInt, Int>`, and `Int.divide` and `Int.remainder`
+  take one. A divisor passes when it is a non-zero literal, when its type is
+  `NonZeroInt` or below it, or when its range proves it off zero (§4 *Value
+  ranges*): a binding checked first (§4 *Narrowing*), `n + 1` with `n` a
+  `NonNegativeInt`, `Duration.minutes(15)`. Any other divisor is an error at
+  the divisor that says how to make it one:
+  ``` `/` divides by a NonZeroInt; `elapsed` is an Int ``` with the help
+  ``check it first (`if elapsed == 0 then ...`) or take a NonZeroInt``.
+  A divisor that is always zero is
+  `` `division by zero: the divisor is the literal 0` ``, or with `zero = 0`,
+  `` division by zero: `zero` is 0 here ``.
+
+```nomi
+fn per_hour(count: Int, hours: Int) -> Int
+    if hours == 0 then return 0
+    count / hours // hours is a NonZeroInt here
+end
+
+fn average(total: Int, n: PositiveInt) -> Int
+    total / n
+end
+
+fn main()
+    dbg per_hour(120, 4)                             // 30
+    dbg average(10, 4)                               // 2
+    dbg 7 % 3                                        // 1
+    dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
+end
+```
+
+- So a checked program never divides an `Int` by zero. The VM still checks
+  each division and stops with `line N: division by zero` (§11 *Traps,
+  `Maybe` and `Result`*), a backstop no checked program reaches.
+- A generic function that divides by its own type, `where T: Divide<T, T>`,
+  does not take an `Int`, whose `/` takes a `NonZeroInt`; one bounded by the
+  divisor's type does: `fn rem<T, D>(a: T, b: D) -> T where T:
+  Remainder<D, T>` takes `rem(10, NonZeroInt(4))`.
+- The named functions that divide take a non-zero divisor too:
   `Int.modulo(x, y)` and `Int.floor_div(x, y)` a `NonZeroInt`, and
   `Decimal.divide` and `Decimal.divide_exact` a `NonZeroDecimal`, so
-  `Int.modulo(x, 0)` is ``0 is not a NonZeroInt: `fn n -> n != 0` is false``
-  and a computed divisor goes through `try_from`. They never trap.
+  `Int.modulo(x, 0)` is ``0 is not a NonZeroInt: `fn n -> n != 0` is false``.
+- An impl of `Divide` or `Remainder` for a type of one's own takes a divisor
+  that cannot be zero in the same way: a `NonZeroInt`
+  (`impl Divide<NonZeroInt, Score> for Score`, so `score / 4`), or a subtype
+  of its own type whose rule rules zero out (`impl
+  Divide<NonZeroRational, Rational> for Rational`). Its body divides an
+  `Int` under the same rule as any other code.
 - `Float`'s `%` is IEEE 754's fmod: `a - b * trunc(a / b)` computed exactly,
   with the sign of `a` (`-7.5 % 2.0 == -1.5`). It never traps: a zero divisor
   or an infinite dividend gives NaN, and an infinite divisor gives `a`.
@@ -4743,10 +4778,11 @@ enough for any amount of money and any rate applied to it.
 - A quotient that does not end has all 34 digits: `10d / 3d` is
   `3.333333333333333333333333333333333d` and `2d / -3d` is
   `-0.6666666666666666666666666666666667d`.
-- A zero divisor traps as `Int`'s `/` does: `line N: division by zero`.
-  A literal zero divisor (`d / 0d`) is a compile error, as for `Int`.
+- The divisor is a `NonZeroDecimal`, as `Int`'s is a `NonZeroInt`: `d / e`
+  with `e` a `Decimal` is ``` `/` divides by a NonZeroDecimal; `e` is a Decimal ```
+  until a check (`if e == 0d then ...`) or a type says it is not zero.
 - `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
-  and `Decimal` meets a `Divide<Decimal, Decimal>` bound.
+  and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound.
 - `/` takes two `Decimal`s, as `*` does: `1d / 3` is ``binary / type
   mismatch: Decimal vs Int``.
 
@@ -4760,7 +4796,7 @@ for a quotient that does not end, and `Decimal.round_exact` and
 `%` is exact: `a - b * q`, where `q` is the quotient truncated toward zero.
 It takes the sign of `a`, never rounds, and has the larger of the two scales:
 `10.5d % 3d == 1.5d`, `7.25d % 0.5d` is `0.25d`, `-7.5d % 2d == -1.5d` and
-`10d % 2.50d` is `0.00d`. A zero divisor traps as `Int`'s does.
+`10d % 2.50d` is `0.00d`. Its divisor is a `NonZeroDecimal`, as `/`'s is.
 
 Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
 `True`. Scale is kept for display: `Decimal.scale(1.50d) == 2` and
@@ -4802,9 +4838,11 @@ end
   right operand's type (§12 *Several instantiations for one type*): `Instant -
   Duration` is an `Instant` and `Instant - Instant` a `Duration`.
 - std implements arithmetic for `Int`, `Float` and `Decimal`, and `Add` for
-  `String` and `Bytes`. `Duration` has `Remainder<Duration, Duration>`:
-  `elapsed % Duration.minutes(15)` is how far into the current quarter hour
-  `elapsed` is.
+  `String` and `Bytes`. `Int`'s and `Decimal`'s `Divide` and `Remainder`
+  take a `NonZeroInt` and a `NonZeroDecimal` (*Integer division and
+  remainder*). `Duration` has `Divide<NonZeroInt, Duration>` and
+  `Remainder<NonZeroDuration, Duration>`: `elapsed % Duration.minutes(15)`
+  is how far into the current quarter hour `elapsed` is.
 - Generic code that uses an operator names the bound: `where T: Add<Step,
   Out>`.
 - An operator impl may be generic over the receiver's type parameters. Its
@@ -4878,8 +4916,12 @@ end
 - `a >>> n` divides by 2 to the `n`, rounding toward negative infinity. A count
   past `a`'s bits returns `0` for a non-negative `a` and `-1` for a negative
   one.
-- A negative shift count traps (`line 3: negative shift count -1`), and so does
-  a left shift whose result would not fit in memory.
+- The count is a `NonNegativeInt` (`impl ShiftLeft<NonNegativeInt, Int> for
+  Int`), held to it as a divisor is to `NonZeroInt` (§8 *Integer division
+  and remainder*): with `n` an `Int`, `1 <<< n` is
+  ``` `<<<` shifts by a NonNegativeInt; `n` is an Int ``` with the help
+  ``check it first (`if n < 0 then ...`) or take a NonNegativeInt``. A left
+  shift whose result would not fit in memory traps.
 - `Byte` has `&&&`, `|||`, `^^^` and `~~~`, whose results stay within 8 bits
   (`~~~b` is `255 - b`). It has no shift, since a left shift could carry bits
   past 8: shift the `Int` (`Byte.to_int(b) <<< 1`). `b <<< 1` is ``no impl of
@@ -5201,7 +5243,7 @@ body)(x)` would. `x |> then &f(a, &1)` applies the capture, as `(&f(a,
 &1))(x)` would, and `x` is checked as `f`'s argument at the `&1`.
 
 ```nomi
-fn divide(a: Int, b: Int) -> Int
+fn divide(a: Int, b: NonZeroInt) -> Int
     a / b
 end
 
@@ -6924,16 +6966,16 @@ map pattern is refutable for the same reason (§10 *Map Destructuring*).
 
 #### Where a trap is reported
 
-A trap prints `line N:` and then its own text: `line 4: division by zero`,
+A trap prints `line N:` and then its own text: `` line 4: `Int.from_digits(ds, 2)` found nothing ``,
 `line 9: index 7 is out of range for a Vector of length 5`.
 
 - `N` is a line of the program's own code: the line of the operation that
   trapped or, when the trap happens inside the standard library, the line of
-  the program's call into it, however many std calls deep. The text does not
-  name the std function; the call on line `N` does. `_ = Int.remainder(7, n)` on
-  line 2, with `n` zero, prints `line 2: division by zero`.
+  the program's call into it, however many std calls deep. `total = price +
+  fee` on line 2, with the amounts in two currencies, prints `line 2:
+  Money.add: the amounts are in two currencies, USD and EUR`.
 - A lambda of the program that traps while a std function runs it
-  (`Iter.map(xs, fn x -> 10 / x)`) is the program's code, so the trap names the
+  (`Iter.map(xs, fn i -> Vector.get(v, i)!)`) is the program's code, so the trap names the
   lambda's line.
 - A trap whose own text names no line (a host function's, such as
   `hash.pbkdf2_sha256` with a length past 1024 bytes) gets the line of the
@@ -9553,8 +9595,8 @@ FAIL palindrome_test.nomi :: determines palindromes
 A row whose name trapped is listed under the rendered row with `its name trapped:` and the trap's text (without its own `line N:` when the trap is on the name's line), then the name as written:
 
 ```text
-  subtest 0: line 12: its name trapped: division by zero
-    "${10 / n}"
+  subtest 0: line 12: its name trapped: `NonZeroInt.try_from(n)` found nothing
+    "${10 / NonZeroInt.try_from(n)!}"
 ```
 
 **Cases.** Each row a test runs is a case in the run's totals. A test that runs `subtests` counts as many cases as rows it ran, summed over its statements, and a test with none counts one. A failed row is a failed case and a passing row a passed one, so 9 rows of which 1 failed add `8 passed, 1 failed`. A failure outside every row (an assertion after the rows, or a trap in a row) is one more failed case. A passing test prints one `ok` line with its count, `ok palindrome_test.nomi :: determines palindromes (3 cases)`.

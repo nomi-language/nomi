@@ -912,9 +912,15 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 	}
 	iface := TypeExprBaseName(n.Interface)
 	if gt, generic := n.Interface.(*ast.GenericType); generic {
-		// `impl Divide<Port, Int> for Int`: the impl would be selected at
+		// `impl Add<Port, Int> for Int`: the impl would be selected at
 		// run time by Port's base, where the base's own impl already is.
-		for _, arg := range gt.Params {
+		// The right operand of `/`, `%`, `<<<` and `>>>` may be a subtype
+		// (operandSubtypeInterfaces): `impl Divide<NonZeroInt, Int> for Int`
+		// states which divisors the operator takes.
+		for i, arg := range gt.Params {
+			if i == 0 && operandSubtypeInterfaces[iface] {
+				continue
+			}
 			if at, err := ResolveTypeExpr(arg, c.reg, nil, nil); err == nil && refinementOf(at) != nil {
 				c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 					"an impl's interface cannot take the subtype `%s` as an argument: `%s` is %s %s at run time, so the impl is %s's",

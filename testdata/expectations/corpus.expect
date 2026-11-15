@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 756
-declared-cases 4208
+declared-cases 4209
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -575,15 +575,15 @@ T
 C 04-scalars-and-text/bitwise_test.nomi
 E 0
 N 14
-H 232bfa056baa96cd0cdf783dd16441bf1b6647762019f4caca326bda7af43bbe
+H 4589f306f18f99aa8f1dc55444b3ce788293919a4043c2222b8c6bf1d816bedd
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Int
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: the operators are the Int functions
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: shifts and &&& bind like *, ||| and ^^^ like +
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: pipes take the operators' results
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: negative Ints read as two's complement with endless ones
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: shifts past 64 bits are exact
-T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative shift count stops the program
-T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative right shift count stops the program
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a shift count that may be negative is refused before the program runs
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative right shift count is refused before the program runs
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a type with no impl names the interface
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a Byte has no shift
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Byte
@@ -635,7 +635,7 @@ T
 C 04-scalars-and-text/decimals/decimals_test.nomi
 E 0
 N 20
-H afe074d79402467f9ad55eea3121fc25a4987b2237a931886cd533e5e54b8152
+H aec4dae4eec6fa9b4348f9d5792d435a24ac1813d3175a3f1d3dc68c131a70da
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal literals preserve display scale
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal operators are exact
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal rounding and shaping functions are explicit
@@ -649,7 +649,7 @@ T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal div
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: an exact decimal quotient keeps its smallest scale
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division keeps every integer digit of a large quotient
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division counts significant digits from the first non-zero one
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division by zero is a runtime error
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division by zero is refused before the program runs
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division takes no Int operand
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact keeps the quotient's scale when it terminates
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact is None when the quotient does not terminate
@@ -693,12 +693,12 @@ T
 C 04-scalars-and-text/int_exact_test.nomi
 E 0
 N 5
-H e3a5c9ee127474a1a5592d59734bbcabb7914a9321460c0451507124b0008b65
+H e1e07cb5dffe722a021bd7d10fae968495a4b6dbff6feda5e0ce2b40a27cb3b5
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: int arithmetic is exact past 64 bits
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a big value that comes back into range is an ordinary Int again
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values compare, hash and key maps by value
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values live in structs, enums and patterns
-T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a zero remainder divisor traps, and Int.modulo's divisor is a NonZeroInt
+T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a zero remainder divisor is refused, and Int.modulo's divisor is a NonZeroInt
 T test result: ok. 5 passed, 0 failed
 T
 C 04-scalars-and-text/interpolate_composite_test.nomi
@@ -2503,17 +2503,18 @@ T test result: ok. 6 passed, 0 failed
 T
 C 11-interfaces-and-impls/remainder_test.nomi
 E 0
-N 8
-H ec6f8976623593a6512c8a3593a7e1691b7b1d0617fb4d8f97a03bd9d7990fcb
+N 9
+H 1231a792b3279b97db9ec75faa52f2d0fdbc64d612e4fe578a2ac1cf367c0a2c
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder takes the sign of the left operand
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Int remainder by a NonZeroInt cannot trap
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Float remainder is IEEE fmod
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Decimal remainder is exact at the larger scale
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: Duration remainder is how far into the interval
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type of its own implements Remainder
-T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a remainder by zero traps
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a remainder by a divisor that may be zero is refused
+T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a NonZeroInt the program checks while it runs cannot divide by zero
 T ok <root>/tests/11-interfaces-and-impls/remainder_test.nomi :: a type without a Remainder impl is refused at the operator
-T test result: ok. 8 passed, 0 failed
+T test result: ok. 9 passed, 0 failed
 T
 C 11-interfaces-and-impls/same_named_stdlib_type/same_named_stdlib_type_test.nomi
 E 0
@@ -4157,14 +4158,14 @@ T
 C 16-concurrency/message_loop/message_loop_test.nomi
 E 0
 N 4
-H de13dfe5bf2085442747e05a09ef6ba7f221179eed5edf2ce834e85117586478
+H 2bebcaad4e3aaea82575b27e6b52519e26cf81871a0c2dbfd80c0a4dc6bf8b1e
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / messages accumulate into state a caller can read back
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / each caller gets its own reply
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a handler that breaks restarts the worker with fresh state
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a call observes every cast queued before it
 T test result: ok. 4 passed, 0 failed
 T --- stderr ---
-T nomi: background task errored (attempt 1): line 104: division by zero — retrying in <jitter>
+T nomi: background task errored (attempt 1): line 103: `NonZeroInt.try_from(0)` found nothing — retrying in <jitter>
 T
 C 16-concurrency/select_test.nomi
 E 0
@@ -5801,9 +5802,9 @@ T
 C exercism/intergalactic-transmission/intergalactic_transmission.nomi
 E 0
 N 2
-H 41ac68a7657d5a419b12b7083ba53ba6f8a2057cbd3150f0af25736ee59eef25
+H 7fa2a8fe1b7d0d8b8b5a26a21daf51551e40120fac2187c6826808bcbfa1eea7
 T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: transmit //! test line 6
-T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: receive //! test line 22
+T ok <root>/tests/exercism/intergalactic-transmission/intergalactic_transmission.nomi :: receive //! test line 23
 T test result: ok. 2 passed, 0 failed
 T
 C exercism/intergalactic-transmission/intergalactic_transmission_test.nomi

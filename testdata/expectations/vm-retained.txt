@@ -3047,13 +3047,13 @@
 20-data-access/uuid_test.nomi:generated	ran
 20-data-access/uuid_test.nomi:hex48	ran
 20-data-access/uuid_test.nomi:is_shaped	ran
-20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-7fff-ffffffffffff" at 127:12 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-8000-000000000000" at 127:57 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-7fff-ffffffffffff" at 129:12 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-8000-000000000000" at 129:57 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"00112233-4455-6677-8899-aabbccddeeff" at 43:10 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8" at 133:9 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8" at 135:9 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8" at 13:18 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"7fffffff-ffff-ffff-ffff-ffffffffffff" at 124:11 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"80000000-0000-0000-0000-000000000000" at 125:12 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"7fffffff-ffff-ffff-ffff-ffffffffffff" at 126:11 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"80000000-0000-0000-0000-000000000000" at 127:12 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"ffffffff-ffff-ffff-ffff-ffffffffffff" at 16:15 failure	ran
 20-data-access/websocket_chat/chat.nomi:App.inspect	ran
 20-data-access/websocket_chat/chat.nomi:Room.inspect	ran
@@ -3307,6 +3307,7 @@ exercism/food-chain/food_chain.nomi:verse	ran
 exercism/forth/forth.nomi:Error.inspect	ran
 exercism/forth/forth.nomi:Op.inspect	ran
 exercism/forth/forth.nomi:apply	ran
+exercism/forth/forth.nomi:divide	ran
 exercism/forth/forth.nomi:evaluate	ran
 exercism/forth/forth.nomi:execute	ran
 exercism/forth/forth.nomi:resolve	ran
@@ -3704,6 +3705,8 @@ exercism/rail-fence-cipher/rail_fence_cipher.nomi:decode	ran
 exercism/rail-fence-cipher/rail_fence_cipher.nomi:encode	ran
 exercism/rail-fence-cipher/rail_fence_cipher.nomi:zigzag	ran
 exercism/raindrops/raindrops.nomi:convert	ran
+exercism/rational-numbers/rational_numbers.nomi:NonZeroRational.try_from	ran
+exercism/rational-numbers/rational_numbers.nomi:NonZeroRational.unchecked	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.abs	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.add	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.denominator	ran

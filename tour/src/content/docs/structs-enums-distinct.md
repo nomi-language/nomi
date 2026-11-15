@@ -534,7 +534,9 @@ past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
 `if n > 0 then ...`, `n` is a `PositiveInt`. So a value the code checks
 already needs no `try_from`. The compiler follows each number's range
 through comparisons with constants and arithmetic, so after `if size > 1`,
-`size - 1` is a `PositiveInt` too.
+`size - 1` is a `PositiveInt` too. Division leans on this: `/` and `%`
+divide by a `NonZeroInt`, so `total / count` compiles once `count` is
+checked (`if count == 0 then return 0`) or typed, and never divides by zero.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>

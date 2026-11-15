@@ -87,13 +87,18 @@ end
 /// is `value`. `b = value / a` is at most `max` once `a` is at least
 /// `value / max`, and at least `a` while `a` is at most the square root.
 fn factors(value: Int, min: Int, max: Int) -> List<(Int, Int)>
+    // A palindrome here is at least 1 and at most `max * max`, with `min`
+    // at most `max`, so `max` is at least 1.
+    if max < 1 then return []
+
     from = Int.max(min, (value + max - 1) / max)
     // A product of the factors is never negative.
     to = Int.min(max, Int.sqrt(NonNegativeInt.try_from(value)!))
 
+    // `from` is at least `value / max`, so above 0.
     from..=to
-    |> Iter.filter(&(value % &1 == 0))
-    |> Iter.map(fn a -> (a, value / a))
+    |> Iter.map(fn a -> if a != 0 and value % a == 0 then Some((a, value / a)) else None)
+    |> Maybe.values()
     |> Iter.to_list()
 end
 

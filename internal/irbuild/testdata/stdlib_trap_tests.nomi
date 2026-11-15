@@ -3,20 +3,22 @@
 // into the stdlib replaced it (the function's line), through a lambda the
 // stdlib runs (the lambda's line), and in a host function (the call's
 // line, which the host's text does not name).
-fn share(n: Int) -> Int
-    Int.remainder(10, n)
+import std::money.Money
+
+fn share(m: Money) -> Money
+    m + Money"1.00 EUR"
 end
 
 test "a stdlib trap in a test body"
-    assert Int.remainder(5, 5 - 5) == 0
+    assert Money"1.00 USD" + Money"1.00 EUR" == Money"2.00 USD"
 end
 
 test "a stdlib trap through a program function"
-    assert share(0) > 0
+    assert share(Money"1.00 USD") == Money"2.00 USD"
 end
 
 test "a lambda the stdlib runs"
-    quotients = [5, 0] |> Iter.map(&(10 / &1)) |> Iter.to_list()
+    quotients = [5, 0] |> Iter.map(&(10 / NonZeroInt.try_from(&1)!)) |> Iter.to_list()
     assert quotients == []
 end
 

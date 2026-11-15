@@ -315,8 +315,14 @@ func IntNot(a Value) Value {
 }
 
 // IntShl is a <<< n: a times 2 to the n, exact, so no bit is shifted out.
-// ok is false for a count ShiftCountProblem refuses.
+// ok is false for a count ShiftCountProblem refuses, one whose result would
+// not fit in memory. `<<<` takes a NonNegativeInt count, so no checked
+// program passes a negative one; a negative count shifts right by its
+// size, so the operation has an answer for every count.
 func IntShl(a, n Value) (v Value, ok bool) {
+	if IntSign(n) < 0 {
+		return IntShr(a, IntNeg(n))
+	}
 	if ShiftCountProblem(n, true) != "" {
 		return nil, false
 	}
@@ -335,10 +341,12 @@ func IntShl(a, n Value) (v Value, ok bool) {
 
 // IntShr is a >>> n: a divided by 2 to the n, rounded toward negative
 // infinity, an arithmetic shift. A count past a's bits answers 0 for a
-// non-negative a and -1 for a negative one. ok is false for a negative count.
+// non-negative a and -1 for a negative one. A negative count, which no
+// checked program passes, shifts left by its size, and ok is false where
+// that left shift's would be (IntShl).
 func IntShr(a, n Value) (v Value, ok bool) {
-	if ShiftCountProblem(n, false) != "" {
-		return nil, false
+	if IntSign(n) < 0 {
+		return IntShl(a, IntNeg(n))
 	}
 	count := IntSaturated(n)
 	if x, small := a.(int64); small {
@@ -352,12 +360,13 @@ func IntShr(a, n Value) (v Value, ok bool) {
 }
 
 // ShiftCountProblem is why n is no count for a shift, left or right, or ""
-// when it is one. A count must be non-negative, and a left shift's must
-// leave a result that fits in memory (maxShift bits). A right shift takes
-// any non-negative count.
+// when it is one: a shift that moves left, a left shift by n or a right
+// shift by a negative n, must leave a result that fits in memory (maxShift
+// bits). A shift that moves right takes any count.
 func ShiftCountProblem(n Value, left bool) string {
 	if IntSign(n) < 0 {
-		return "negative shift count " + FormatIntValue(n)
+		left = !left
+		n = IntNeg(n)
 	}
 	if left && IntSaturated(n) > maxShift {
 		return fmt.Sprintf("shift count %s is too large: the result would have more than %d bits", FormatIntValue(n), maxShift)

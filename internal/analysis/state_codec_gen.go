@@ -55,6 +55,7 @@ func stateGlobalValues() []any {
 		deriveProtocolHomeModule,
 		deriveSupported,
 		durationFamily,
+		durationUnits,
 		elabOperatorOps,
 		embedPathFuncs,
 		floatFamily,
@@ -75,16 +76,21 @@ func stateGlobalValues() []any {
 		methodAliases,
 		noEqualityIface,
 		noProgram,
+		nonEmptyCounts,
 		nullNames,
+		operandSubtypeInterfaces,
 		pendingDefault,
 		preludeImportsCache,
 		preludeImportsCacheErr,
 		preludeInterfaces,
 		primitiveTypes,
+		ratOne,
+		ratZero,
 		readerFormatted,
 		sourceParamNames,
 		stdHandleTypes,
 		stdIndex,
+		stdNonEmptyCollections,
 		stdSetDecl,
 		stdVectorDecl,
 		subtestsNameExitless,
@@ -93,7 +99,6 @@ func stateGlobalValues() []any {
 		toJSONIface,
 		triviaTypes,
 		typeVarID,
-		zeroDivisorFuncs,
 	}
 }
 
@@ -9017,4 +9022,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "880a42c4c35d1708"
+const stateCodecDigest = "df23b3abeeb9fb02"

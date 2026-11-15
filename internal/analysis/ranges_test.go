@@ -97,7 +97,7 @@ func TestRanges_ProveSubtypes(t *testing.T) {
 		{"a float sum of positives", "    if x > 0.0 then pos_float(x + x) else 0"},
 		{"a quotient of a non-negative by a positive", "    if n >= 0 then nn(n / p) else 0"},
 		{"a quotient by a negative", "    if n <= 0 and b < 0 then nn(n / b) else 0"},
-		{"a remainder of a non-negative", "    if n >= 0 then nn(n % b) else 0"},
+		{"a remainder of a non-negative", "    if n >= 0 and b != 0 then nn(n % b) else 0"},
 		{"a remainder below a bounded divisor", "    if n >= 0 and b > 0 and b <= 10 then digit(n % b) else 0"},
 		{"the root of a positive", "    pos(Int.sqrt(p))"},
 		{"the nanoseconds of a positive duration", "    pos(Duration.as_nanos(Duration.seconds(p)))"},

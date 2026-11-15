@@ -1125,10 +1125,10 @@ no answer, pick the first of these that fits (spec §4 *Subtypes*, §11
 4. **Return `Result`** when the failure has a reason worth reporting, or
    comes from outside the program: a parse, input, a file, the network.
 5. **Trap** only on a caller's mistake that no type carries at a fair cost
-   and no `Maybe` can answer: a divisor computed as zero, since `/` is an
-   operator and returns a number. An index past the end depends on another
-   value, so `Vector.get` and `Vector.set` return `Maybe`, and a caller
-   that computed the index writes `!`. A trap reports a bug; nothing in the program catches
+   and no `Maybe` can answer. A zero divisor is not one: `/` takes a
+   `NonZeroInt`, so a divisor is checked first or typed. An index past the
+   end depends on another value, so `Vector.get` and `Vector.set` return
+   `Maybe`, and a caller that computed the index writes `!`. A trap reports a bug; nothing in the program catches
    it. Say in the doc comment what traps, make the message name the bad
    value, and give the caller a total way around it: a sibling that
    returns `Maybe`, or a cheap check to run first.

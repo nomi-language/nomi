@@ -28,7 +28,8 @@ end
 /// `d` and `number / d`, so the search stops at the square root.
 fn aliquot_sum(number: PositiveInt) -> Int
     divisors =
-        1..=Int.sqrt(number)
+        Iter.iterate<PositiveInt>(1, fn d -> d + 1)
+        |> Iter.take_while(fn d -> d * d <= number)
         |> Iter.filter(fn d -> number % d == 0)
         |> Iter.map(&divisor_pair(number, &1))
         |> Iter.sum()
@@ -37,7 +38,7 @@ fn aliquot_sum(number: PositiveInt) -> Int
 end
 
 /// `d` plus the divisor it pairs with, counted once when the two are equal.
-fn divisor_pair(number: Int, d: Int) -> Int
+fn divisor_pair(number: Int, d: PositiveInt) -> Int
     other = number / d
     if other == d then d else d + other
 end

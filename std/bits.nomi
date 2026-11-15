@@ -28,7 +28,7 @@ import
     debug.Debug
     display.Display
     equatable.Equatable
-    int.Int
+    int.{Int, NonNegativeInt}
     iter.Iter
     lists.List
     literals.{Fragment, Literal}
@@ -48,7 +48,7 @@ end
 //
 pub opaque struct Bits
     text:       String
-    width:      Int
+    width:      NonNegativeInt
     mask:       Int
     value:      Int
     field_mask: Int
@@ -180,13 +180,18 @@ impl Bits
 
         if not Bits.matches(bits, n) then return None
 
-        Some((n &&& bits.field_mask) >>> (Int.bit_length(bits.field_mask &&& -bits.field_mask) - 1))
+        // The lowest field bit's position. A FieldBits has a field bit, so
+        // its mask is not 0 and the position is not below 0.
+        at = Int.bit_length(bits.field_mask &&& -bits.field_mask) - 1
+        if at < 0 then return None
+
+        Some((n &&& bits.field_mask) >>> at)
     end
 
     /// The number of bits the pattern spells, not counting `_`.
     //! assert Bits.width(Bits"10_xx") == 4
     //
-    pub fn width(pattern: Bits) -> Int
+    pub fn width(pattern: Bits) -> NonNegativeInt
         pattern.width
     end
 
@@ -233,7 +238,7 @@ end
 // the field's first bit.
 struct Scan
     index:      Int
-    width:      Int
+    width:      NonNegativeInt
     mask:       Int
     value:      Int
     field:      Maybe<String>

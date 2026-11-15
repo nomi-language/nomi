@@ -435,9 +435,9 @@ decimal.nomi:decimal.Decimal.parse_in default 3	ran
 decimal.nomi:decimal.Decimal.parse_percent_in arity 2	ran
 decimal.nomi:decimal.Decimal.parse_percent_in default 3	ran
 duration.nomi:Duration.Add<Duration, Duration>.add	ran
-duration.nomi:Duration.Divide<Int, Duration>.divide	ran
+duration.nomi:Duration.Divide<NonZeroInt, Duration>.divide	ran
 duration.nomi:Duration.Multiply<Int, Duration>.multiply	ran
-duration.nomi:Duration.Remainder<Duration, Duration>.remainder	ran
+duration.nomi:Duration.Remainder<NonZeroDuration, Duration>.remainder	ran
 duration.nomi:Duration.Subtract<Duration, Duration>.subtract	ran
 duration.nomi:Duration.abs	ran
 duration.nomi:Duration.as_hours	ran

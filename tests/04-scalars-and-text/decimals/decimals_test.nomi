@@ -160,7 +160,7 @@ test "decimal division counts significant digits from the first non-zero one"
         == "0.00000000000000000000000000000000000000003333333333333333333333333333333333"
 end
 
-test "decimal division by zero is a runtime error"
+test "decimal division by zero is refused before the program runs"
     result =
         """
         fn main()
@@ -171,7 +171,7 @@ test "decimal division by zero is a runtime error"
         |> compiler.run()
 
     assert Err(message) = result
-    assert "line 3: division by zero" in message
+    assert "line 3, col 12: division by zero: `zero` is 0 here" in message
 end
 
 test "decimal division takes no Int operand"

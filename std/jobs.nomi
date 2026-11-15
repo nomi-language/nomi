@@ -1027,7 +1027,7 @@ end
 /// started at once after a quiet spell. It holds back claims in one worker
 /// process; several processes each get the whole rate.
 pub struct Rate
-    count: Int
+    count: PositiveInt
     per:   Duration
     burst: Int = 1
 end

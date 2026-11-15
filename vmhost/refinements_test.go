@@ -292,14 +292,14 @@ func TestRefinement_ARuleThatCannotBeEvaluated(t *testing.T) {
 		"fn spin(n: Int) -> Bool\n    if n > 100000000 then True else spin(n + 1)\nend\n\n" +
 		"subtype Noisy Int when loud\n" +
 		"subtype Slow Int when spin\n" +
-		"subtype Trapping Int when fn n -> 10 / n > 1\n\n"
+		"subtype Trapping Int when fn n -> 10 / NonZeroInt.try_from(n)! > 1\n\n"
 	for _, tc := range []struct{ body, want string }{
 		{"    io.inspect(Noisy.try_from(1))\n",
 			"the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks"},
 		{"    s: Slow = 1\n    io.inspect(s)\n",
 			"1 cannot be checked as a Slow when the program is compiled: its rule `spin` did not finish within 1000000 steps"},
 		{"    t: Trapping = 0\n    io.inspect(t)\n",
-			"0 is not a Trapping: Trapping's rule `fn n -> 10 / n > 1` failed: "},
+			"0 is not a Trapping: Trapping's rule `fn n -> 10 / NonZeroInt.try_from(n)! > 1` failed: "},
 	} {
 		ds := literalDiagnostics(t, decls+"fn main()\n"+tc.body+"end\n")
 		found := false
@@ -505,14 +505,14 @@ end
 func TestRefinement_ARuleThatTrapsIsFalseWhenTheProgramRuns(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
-subtype Ratio Int when fn n -> 10 / n > 1
+subtype Ratio Int when fn n -> 10 / NonZeroInt.try_from(n)! > 1
 
 subtype SmallRatio Ratio when fn n -> n < 5
 
 struct Fraction
     top:    Int
     bottom: Int
-    when fn f -> f.top / f.bottom < 1
+    when fn f -> f.top / NonZeroInt.try_from(f.bottom)! < 1
 end
 
 fn main()
@@ -522,7 +522,7 @@ fn main()
     io.inspect(SmallRatio.try_from(3))
     io.inspect(Fraction.try_from({top: 1, bottom: 0}))
     zero = Iter.sum([0])
-    io.inspect(10 / zero)
+    io.inspect(10 / NonZeroInt.try_from(zero)!)
 end
 `)
 	if err != nil {
@@ -534,8 +534,8 @@ end
 	if out.String() != want {
 		t.Errorf("output = %q, want %q", out.String(), want)
 	}
-	if err == nil || !strings.Contains(err.Error(), "div") {
-		t.Errorf("the division outside a rule = %v, want it to stop the program", err)
+	if err == nil || !strings.Contains(err.Error(), "found nothing") {
+		t.Errorf("the trap outside a rule = %v, want it to stop the program", err)
 	}
 }
 
