@@ -8252,6 +8252,12 @@ it.
 | `map_reduce` | `(next_state, output)`, kept | no output, keeps the state | the state and outputs so far |
 | `Map.map_values`, `Map.map_keys` | the entry's new value or key | leaves the entry out | the entries made so far |
 | `Iter.loop` | the loop's value | the same state again | the state this round started with |
+| `Iter.iterate` | the last element, emitted | a compile error | ends without emitting |
+
+`continue` in an `Iter.iterate` step, written in its lambda or in a named
+function passed as the step, is the error ``` `continue` in an `Iter.iterate` step has no next state to go on to: the step's answer is the next state ```
+at the `continue`, or at the function's name; skip states with
+`Iter.iterate(seed, step) |> Iter.filter(keep)`.
 
 ```nomi
 fn main()
