@@ -2112,10 +2112,19 @@ which is the base when nothing nearer is. `if c then List.length(xs) else
 -1` is an `Int`; `PositiveInt` beside `NonZeroInt` is a `NonZeroInt`, and
 `NonNegativeInt` beside `NonZeroInt` is an `Int`. They join the same way
 at every position a value converts at: `[Some(List.length(xs)), Some(-1)]`
-is a `List<Maybe<Int>>`. A literal after an arm, element or argument that
-gave a subtype is its base's, so `Maybe.with_default(Iter.find_index(xs,
-f), -1)` is an `Int`, and a range with no type written ranges over its
-endpoints' base: `0..List.length(xs)` is a `Range<Int>`. A type written
+is a `List<Maybe<Int>>`. A literal beside values of a subtype there, in
+any order, is the nearest of that subtype and its ancestors that is a std
+numeric subtype (*Arithmetic on numeric subtypes*) whose rules the literal
+satisfies, which the compiler decides as it checks the program, and the
+values join as that type: with `n` a `NonNegativeInt`, `if c then n else
+0`, `if c then 0 else n`, `[0, n]` and `Maybe.with_default(Iter.find_index(xs,
+f), 0)` are `NonNegativeInt`s, and with `s` a `subtype Small NonNegativeInt
+when fn n -> n < 10`, `if c then s else 1` is a `NonNegativeInt`. A
+literal that satisfies none is its base's, so
+`Maybe.with_default(Iter.find_index(xs, f), -1)` is an `Int`, and so is a
+literal beside a subtype whose rule only the built program runs: with `p`
+a `Port`, `if c then p else 80` is an `Int`. A range with no type written
+ranges over its endpoints' base: `0..List.length(xs)` is a `Range<Int>`. A type written
 for the value still decides it, so `m: NonNegativeInt = if c then 1 else
 2` checks each literal against the rule. A type parameter solved to a
 subtype widens to the ancestor only where every argument it was solved
@@ -2137,7 +2146,8 @@ allowed. An interface impl whose interface takes a subtype as an
 argument (`impl Divide<Port, Int> for Int`) is an error, since the impl at
 the base serves the subtype already. An operand of a subtype is its
 base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, and a
-literal pattern matches a narrowed value. An enum cannot embed a
+literal pattern matches a narrowed value. The std numeric subtypes are
+the one exception, by a fixed table (*Arithmetic on numeric subtypes*). An enum cannot embed a
 subtype. A validated struct is a struct: it converts to nothing, and
 its rule only constrains how values are built.
 
@@ -2342,6 +2352,41 @@ Float, since the absolute value of NaN is NaN, which is no
 Destructuring reads a subtype's parent, its first when it has
 several, as it reads a distinct type's inner value: `Positive(x) = p`
 binds a `NonNegative`.
+
+#### Arithmetic on numeric subtypes
+
+The std numeric subtypes are the prelude's `NonZeroInt`,
+`NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts,
+and std::duration's `NonZeroDuration`, `NonNegativeDuration` and
+`PositiveDuration`. An operator on them is typed by this fixed table, and
+is the narrowest of them whose rules the table shows hold of the result;
+any other operation gives the base. N is the NonNegative subtype of the
+operands' family, Z the NonZero and P the Positive one, which is both:
+
+| Operation | Int and Decimal | Float | Duration |
+|---|---|---|---|
+| `a + b` | N + N is N; P + N and N + P are P | as Int | as Int |
+| `a * b` | N * N is N; Z * Z is Z, so P * P is P | the base | a Duration by an Int, as Int |
+| `-a` | -Z is Z | -Z is Z | no prefix `-` |
+| `-`, `/`, `%`, bitwise | the base | the base | the base |
+
+Each entry holds of every value. Int and Decimal arithmetic is exact
+(§8 *Integer arithmetic is exact*, §8 *Decimal arithmetic*), and a Duration's
+is exact Int arithmetic on its nanoseconds that faults past its range.
+A Float sum of two non-negative values is never NaN, an overflow is
+`+inf`, which is non-negative and positive, and rounding to nearest never
+takes the sum of a positive value and a non-negative one below the
+positive one. A Float product has no entry: the product of two positive
+values can round to `0.0`, and `0.0 * inf` is NaN. Negation keeps a value
+off zero for each base.
+
+A literal operand counts by its value beside an operand whose type is one
+of these subtypes: with `count` a `NonNegativeInt`, `count + 1` is a
+`PositiveInt`, since 1 is positive, `count + 0` a `NonNegativeInt`,
+`count + -1` an `Int` and `count * 2` a `NonNegativeInt`. An operation on
+literals alone is the base's: `1 + 2` is an `Int`. A user-declared subtype gets no entry of its own; its value is a
+value of its ancestors, so with `s` a `subtype Small NonNegativeInt when fn
+n -> n < 10`, `s + s` is a `NonNegativeInt`, not a `Small`.
 
 ### Validated types
 
@@ -4395,6 +4440,11 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   type mismatch: Int vs Float`, `comparison type mismatch: Int vs Decimal`).
   Convert with `Int.to_float`, `Float.to_int`, `Int.to_decimal`,
   `Decimal.to_float` or `Float.to_decimal`.
+- An operand of a subtype is its base's value, and the result is the
+  base's, except that `+`, `*` and prefix `-` on the std numeric subtypes
+  keep one where it provably holds: with `count` a `NonNegativeInt`,
+  `count + 1` is a `PositiveInt` and `count - 1` an `Int` (§4 *Arithmetic
+  on numeric subtypes*).
 - `+` on two `String` or two `Bytes` values concatenates.
 - On collections, `+` and `-` combine two collections of one type. `List<T> +
   List<T>` and `Vector<T> + Vector<T>` concatenate. `Set<T> + Set<T>` is the

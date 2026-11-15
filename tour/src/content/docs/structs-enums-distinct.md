@@ -540,7 +540,12 @@ dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
 - `NonNegativeInt and NonZeroInt` is a type wherever one is written, the
   values that are both.
 - Where a `Port` meets an `Int` with no type written, as the two branches
-  of an `if` or two elements of a list, the value is an `Int`.
+  of an `if` or two elements of a list, the value is an `Int`. A literal
+  beside a std numeric subtype that satisfies its rule is that subtype:
+  with `n` a `NonNegativeInt`, `if c then n else 0` is one.
+- Arithmetic on a subtype gives its base, except that `+`, `*` and prefix
+  `-` keep a std numeric subtype where it always holds: `n + 1` is a
+  `PositiveInt`, `n * n` a `NonNegativeInt`, and `n - 1` an `Int`.
 
 Spec: [Subtypes](/spec/types/#subtypes).
 
