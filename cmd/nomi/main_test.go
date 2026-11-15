@@ -2177,9 +2177,10 @@ func TestTestCommand_StdlibFileIsTestedAsItIsOnDisk(t *testing.T) {
 	})
 
 	t.Run("edited body", func(t *testing.T) {
-		const body = "Ok(Time{hour:, minute:, second:, nanosecond:})"
-		replaceInFile(t, calendar, body, "Ok(Time{hour:, minute: minute + 1, second:, nanosecond:})")
-		defer replaceInFile(t, calendar, "Ok(Time{hour:, minute: minute + 1, second:, nanosecond:})", body)
+		const body = "minute:     component(minute),"
+		const edited = "minute:     component(minute + 1),"
+		replaceInFile(t, calendar, body, edited)
+		defer replaceInFile(t, calendar, edited, body)
 		out, err := runNomiWithStd(t, cacheRoot, stdPath, "test", calendar, "--line", line)
 		if err == nil {
 			t.Fatalf("a prompt calling an edited body passed, so the embedded body ran:\n%s", out)
