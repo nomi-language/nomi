@@ -33,13 +33,13 @@ type RoundingMode struct {
 // that list are two independently-written encodings of one fact and
 // TestStdEnumTagsMatchRT holds them equal.
 const (
-	TagRoundUp          uint8 = 1
-	TagRoundDown        uint8 = 2
-	TagRoundCeiling     uint8 = 3
-	TagRoundFloor       uint8 = 4
-	TagRoundHalfUp      uint8 = 5
-	TagRoundHalfDown    uint8 = 6
-	TagRoundHalfEven    uint8 = 7
+	TagRoundUp       uint8 = 1
+	TagRoundDown     uint8 = 2
+	TagRoundCeiling  uint8 = 3
+	TagRoundFloor    uint8 = 4
+	TagRoundHalfUp   uint8 = 5
+	TagRoundHalfDown uint8 = 6
+	TagRoundHalfEven uint8 = 7
 )
 
 // The seven modes as values, which is what a switch in decimal.go compares
@@ -55,13 +55,13 @@ const (
 // is the truncating answer — wrong in a way a test can see rather than wrong in
 // a way that looks deliberate.
 var (
-	RoundUp          = RoundingMode{Tag: TagRoundUp}
-	RoundDown        = RoundingMode{Tag: TagRoundDown}
-	RoundCeiling     = RoundingMode{Tag: TagRoundCeiling}
-	RoundFloor       = RoundingMode{Tag: TagRoundFloor}
-	RoundHalfUp      = RoundingMode{Tag: TagRoundHalfUp}
-	RoundHalfDown    = RoundingMode{Tag: TagRoundHalfDown}
-	RoundHalfEven    = RoundingMode{Tag: TagRoundHalfEven}
+	RoundUp       = RoundingMode{Tag: TagRoundUp}
+	RoundDown     = RoundingMode{Tag: TagRoundDown}
+	RoundCeiling  = RoundingMode{Tag: TagRoundCeiling}
+	RoundFloor    = RoundingMode{Tag: TagRoundFloor}
+	RoundHalfUp   = RoundingMode{Tag: TagRoundHalfUp}
+	RoundHalfDown = RoundingMode{Tag: TagRoundHalfDown}
+	RoundHalfEven = RoundingMode{Tag: TagRoundHalfEven}
 )
 
 // String renders a mode for diagnostics and test output, in std/decimal.nomi's

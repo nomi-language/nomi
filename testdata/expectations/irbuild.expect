@@ -7014,13 +7014,13 @@ T before
 T --- stderr ---
 T line 15: Duration out of range: 9223372036854775808 nanoseconds is more than a Duration holds, about 292 years either way
 T
-C internal/irbuild/testdata/stdlib_trap_host.nomi@03d24637a3e9c3e1
+C internal/irbuild/testdata/stdlib_trap_host.nomi@8b9365ac23aa457b
 E 1
 N 0
-H fd42394df793a594bb8279c9c9f6c2715ba49005a449a31726c4e53ff9c9d201
+H 31e55ccdd86fdb6687fc9dd389d0144d0ad834e55ba675d0f4e087e92e1bd619
 T before
 T --- stderr ---
-T line 20: hash.pbkdf2_sha256: length must be at most 1024 bytes, got 2000
+T line 17: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
 T
 C internal/irbuild/testdata/stdlib_trap_lambda.nomi@26e25cd9ce7cae03
 E 1

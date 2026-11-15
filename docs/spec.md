@@ -6719,8 +6719,9 @@ An operation that cannot give the result asked for either returns a `Maybe` or
 `Result`, or traps. std returns one when the outcome depends on data the
 caller does not control (`Map.get`, `String.to_int`, I/O), and traps when the
 caller broke a promise it could have checked: a divisor it chose (`/`, §8
-*Integer division and remainder*), an index it computed (`Vector.set`), a
-`todo` it left in, or an `unreachable` whose invariant it broke. Each trapping
+*Integer division and remainder*), an index it computed and unwrapped
+(`Vector.set(v, i, x)!`), a `todo` it left in, or an `unreachable` whose
+invariant it broke. Each trapping
 operation has a total way around it, such as `Vector.get`, which returns
 `None` where `Vector.get(...)!` traps. Writing Nomi's
 [Pick the tool by what happens on failure](/writing/) applies the same rule
