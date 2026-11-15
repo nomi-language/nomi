@@ -267,7 +267,7 @@ fn emit(w: Writer, line: String) -> Unit
 end
 
 fn timestamp(at: Instant) -> String
-    "${OffsetDateTime.from_instant(at, Duration.hours(0))}"
+    "${OffsetDateTime.from_instant(at, Duration.hours(0))!}"
 end
 
 fn text_line(at: Instant, level: Level, message: String, fields: List<Field>) -> String

@@ -48,6 +48,7 @@
 05-calendar-and-time/instant_test.nomi
 05-calendar-and-time/naive_datetime_test.nomi
 05-calendar-and-time/offset_datetime_test.nomi
+05-calendar-and-time/past_an_instant_test.nomi
 05-calendar-and-time/times_test.nomi
 06-collections/any_value_in_a_container_test.nomi
 06-collections/contains_test.nomi

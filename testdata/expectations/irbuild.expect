@@ -3279,7 +3279,7 @@ T arity6_rejects = second out of range: 99
 T nanos_reject = nanosecond out of range: 1000000000
 T arity5_rejects = day 30 not valid for 2026-02
 T
-C internal/irbuild/testdata/calendar_offset_datetime.nomi@2f525d82a083a735
+C internal/irbuild/testdata/calendar_offset_datetime.nomi@85b085ade5a89d0a
 E 0
 N 0
 H db05fbe831c289085a35f8628bc311bbc1f19f0a2d809415505abd648c40de0a
@@ -5778,7 +5778,7 @@ T id same:       True
 T id diff:       False
 T marker:        True
 T
-C internal/irbuild/testdata/named_type_arith.nomi@15075fec55c4e5a3
+C internal/irbuild/testdata/named_type_arith.nomi@7a3b41d04902dc38
 E 0
 N 0
 H feba33943513402a8069f05d4e910c9d06337c152cb0af837c3ca3d55b147a0f
@@ -5893,7 +5893,7 @@ T zero = 0s
 T interp = 2µs
 T slept
 T
-C internal/irbuild/testdata/opaque_instant.nomi@b2e50d0fa8f67111
+C internal/irbuild/testdata/opaque_instant.nomi@ed6390d09c73e1fe
 E 0
 N 0
 H 28ef119f92219b50eac3dc8600d647965c324140c1f1dd1cad456ec327bfdf43
@@ -6913,7 +6913,7 @@ T zero
 T positive 3
 T not positive
 T
-C internal/irbuild/testdata/std_transitive.nomi@a37defcc3d12dd27
+C internal/irbuild/testdata/std_transitive.nomi@850e48c5d5b9646a
 E 0
 N 0
 H c5f86a14786ae45f0932585e5c521cc623fa1530bbbb8f9de56f0071c39a1495

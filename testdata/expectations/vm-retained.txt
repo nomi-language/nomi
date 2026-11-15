@@ -295,7 +295,11 @@
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 111:37 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Time"00:00:00" at 39:21 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Time"14:30:00" at 28:9 failure	ran
+05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"1970-01-01T00:00:00" at 124:12 failure	ran
+05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"1970-01-03T00:00:00" at 121:12 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:00:00" at 16:13 failure	ran
+05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"2026-05-04T12:00:00" at 85:12 failure	ran
+05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"1969-12-31T19:00:00-05:00" at 114:15 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-01-31T12:00:00-05:00" at 60:11 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-02-28T12:00:00-05:00" at 62:31 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-04T14:30:00-05:00" at 10:11 failure	ran
@@ -311,6 +315,10 @@
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T00:15:00-05:00" at 77:35 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T01:30:00-05:00" at 68:41 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T01:30:00-05:00" at 76:32 failure	ran
+05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
+05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
+05-calendar-and-time/past_an_instant_test.nomi:literal NaiveDateTime"1600-01-01T00:00:00" at 35:31 failure	ran
+05-calendar-and-time/past_an_instant_test.nomi:literal NaiveDateTime"9999-12-31T23:59:59" at 36:30 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"00:30:00" at 25:13 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"01:30:00" at 27:22 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"08:00:00" at 57:12 failure	ran
@@ -5154,6 +5162,7 @@ std/log.nomi:Logger.with_min	ran
 std/log.nomi:Sink.inspect	ran
 std/log.nomi:Value.equal	ran
 std/log.nomi:Value.inspect	ran
+std/log.nomi:`!` failure Error	ran
 std/log.nomi:any	ran
 std/log.nomi:bool	ran
 std/log.nomi:debug	ran
@@ -5864,12 +5873,15 @@ std/tls.nomi:Version.inspect	NETWORK: declared in std/http, std/net or std/tls, 
 std/tls.nomi:Version.number	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.of_number	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:`!` failure Error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:client	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:curve_names	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:dial	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:dial default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:dial default 3	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:listen	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:literal NaiveDateTime"1970-01-01T00:00:00" at 229:33 failure	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/tls.nomi:literal NaiveDateTime"1970-01-01T00:00:00" at 230:33 failure	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:roots_files	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:roots_kind	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:roots_pem	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

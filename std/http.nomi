@@ -5129,7 +5129,9 @@ pub fn format_time(at: Instant) -> String
 end
 
 /// A date in any of the three formats HTTP allows: the one `format_time`
-/// writes, RFC 850's and ANSI C's `asctime`.
+/// writes, RFC 850's and ANSI C's `asctime`. A date outside the years an
+/// `Instant` holds, 1677 to 2262, such as the `Fri, 31 Dec 9999 23:59:59
+/// GMT` servers send for "never", is `Error.Protocol`.
 pub fn parse_time(text: String) -> Result<Instant, Error>
     http_host.parse_time(text)
     |> Result.map(fn nanos -> Instant.from_nanos(nanos)!)
@@ -5162,7 +5164,11 @@ end
 derive Equatable for MaxAge
 
 /// An HTTP cookie: what a `Set-Cookie` header sets or a `Cookie` header
-/// sends. `raw_expires`, `raw` and `unparsed` are set by parsing only.
+/// sends. `raw_expires`, `raw` and `unparsed` are set by parsing only. A
+/// parsed expiry outside the years an `Instant` holds, 1677 to 2262 (the
+/// year 9999 is common for "never"), leaves `expires` `None` and is kept in
+/// `raw_expires`, as one Go cannot parse is, and a `Set-Cookie` written
+/// from the cookie keeps it.
 pub struct Cookie
     name:  String
     value: String

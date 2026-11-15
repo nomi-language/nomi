@@ -458,7 +458,7 @@ impl Schedule
             .Every(interval) ->
                 // `Schedule.every` takes a PositiveDuration, so the `!` holds.
                 n = NonZeroInt.try_from(Duration.as_nanos(interval))!
-                Instant.from_nanos(Int.floor_div(Instant.as_nanos(at), n) * n)! + interval
+                Instant.from_nanos((Int.floor_div(Instant.as_nanos(at), n) + 1) * n)!
 
             .Cron{cron:, zone:} ->
                 cron_next(cron, zone, at)

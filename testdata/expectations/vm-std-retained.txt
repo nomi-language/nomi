@@ -353,6 +353,7 @@ calendar.nomi:calendar.Time.parse_in default 4	ran
 calendar.nomi:calendar.TimeUnit.format_relative arity 3	ran
 calendar.nomi:calendar.TimeUnit.format_relative default 4	ran
 calendar.nomi:day_nanos	ran
+calendar.nomi:offset_in_range	ran
 code_points.nomi:Codepoint.compare	ran
 code_points.nomi:Codepoint.equal	ran
 code_points.nomi:Codepoint.hash	ran
@@ -648,6 +649,7 @@ json.nomi:String.from_json	ran
 json.nomi:String.to_json	ran
 json.nomi:Time.from_json	ran
 json.nomi:Time.to_json	ran
+json.nomi:`!` failure Error	ran
 json.nomi:object_of_fields	ran
 json.nomi:shape_error_prepend	ran
 json.nomi:shape_error_root	ran

@@ -98,17 +98,25 @@ func CertificateInfo(c rt.TLSCertificate) *rt.List[string] {
 	return listOf(certInfo(certificateOf(c).leaf))
 }
 
-// certInfo is a certificate's subject, issuer, serial number, validity
-// (Unix nanoseconds) and DNS names, in that order, for std/tls's
-// CertificateInfo. A nil certificate is empty parts.
+// certInfo is a certificate's subject, issuer, serial number, validity and
+// DNS names, in that order, for std/tls's CertificateInfo. The validity is
+// two UTC wall readings, `2006-01-02T15:04:05`, rather than Unix
+// nanoseconds: X.509 writes years up to 9999, and a certificate valid until
+// 9999-12-31 is common, where no Instant reaches. A nil certificate is empty
+// parts at the epoch.
 func certInfo(x *x509.Certificate) []string {
 	if x == nil {
-		return []string{"", "", "", "0", "0"}
+		return []string{"", "", "", certEpochText, certEpochText}
 	}
 	out := []string{x.Subject.String(), x.Issuer.String(), x.SerialNumber.String(),
-		strconv.FormatInt(x.NotBefore.UnixNano(), 10), strconv.FormatInt(x.NotAfter.UnixNano(), 10)}
+		x.NotBefore.UTC().Format(certTimeLayout), x.NotAfter.UTC().Format(certTimeLayout)}
 	return append(out, x.DNSNames...)
 }
+
+const (
+	certTimeLayout = "2006-01-02T15:04:05"
+	certEpochText  = "1970-01-01T00:00:00"
+)
 
 func certInfos(xs []*x509.Certificate) *rt.List[*rt.List[string]] {
 	var out *rt.List[*rt.List[string]]

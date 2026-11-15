@@ -1,0 +1,51 @@
+// Times from outside the program past the years an Instant holds, 1677 to
+// 2262, are never read as a wrapped moment: a certificate's validity holds
+// any year X.509 writes, an HTTP date is refused, and a cookie's expiry
+// keeps its text.
+import
+    std::calendar.NaiveDateTime
+    std::http.{self, Cookie}
+    std::tls.Certificate
+end
+
+// Self-signed for forever.test, valid from 1600-01-01 to 9999-12-31T23:59:59Z.
+once forever_cert = """
+    -----BEGIN CERTIFICATE-----
+    MIIBOzCB46ADAgECAgInDzAKBggqhkjOPQQDAjAXMRUwEwYDVQQDEwxmb3JldmVy
+    LnRlc3QwIhgPMTYwMDAxMDEwMDAwMDBaGA85OTk5MTIzMTIzNTk1OVowFzEVMBMG
+    A1UEAxMMZm9yZXZlci50ZXN0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAERkaW
+    FHz3e156qMjVCzhut1udK4LnCqrynPbP/YNDFkQIF9mwa8Lt4WBhyEaDo1lFpbVt
+    RZNeTuM9AelToabIlaMbMBkwFwYDVR0RBBAwDoIMZm9yZXZlci50ZXN0MAoGCCqG
+    SM49BAMCA0cAMEQCIFknlE44aAE8WQ1BNCflujlQwjcCVyMsiALcBQMuE9xqAiB+
+    j6T7W5W3B90F/1weE/j0TWR80JpcD4RrZbi7qbrroA==
+    -----END CERTIFICATE-----
+    """
+
+once forever_key = """
+    -----BEGIN EC PRIVATE KEY-----
+    MHcCAQEEINRiwAbYithvTCKsUZVvNkkdTmb+ddE6/KdFZjxxCjVQoAoGCCqGSM49
+    AwEHoUQDQgAERkaWFHz3e156qMjVCzhut1udK4LnCqrynPbP/YNDFkQIF9mwa8Lt
+    4WBhyEaDo1lFpbVtRZNeTuM9AelToabIlQ==
+    -----END EC PRIVATE KEY-----
+    """
+
+test "a certificate valid until 9999 says so"
+    info = Certificate.info(Certificate.from_pem(forever_cert, forever_key)!)
+
+    assert info.not_before == NaiveDateTime"1600-01-01T00:00:00"
+    assert info.not_after == NaiveDateTime"9999-12-31T23:59:59"
+    assert NaiveDateTime.utc_now() < info.not_after
+    assert info.dns_names == ["forever.test"]
+end
+
+test "an HTTP date past 2262 is refused"
+    assert http.parse_time("Fri, 31 Dec 9999 23:59:59 GMT") is Err(http.Error.Protocol{reason: _})
+    assert http.parse_time("Sun, 06 Nov 1994 08:49:37 GMT") is Ok(_)
+end
+
+test "a cookie expiring in 9999 keeps its expiry as text"
+    c = Cookie.parse_set_cookie("id=7; Expires=Fri, 31 Dec 9999 23:59:59 GMT")!
+
+    assert c.expires == None
+    assert c.raw_expires == Some("Fri, 31 Dec 9999 23:59:59 GMT")
+end

@@ -702,19 +702,11 @@ func mulInt64(a, b int64) (int64, bool) {
 }
 
 // instantNanos is t as nanoseconds from the epoch, or false when an Instant
-// cannot hold it: Go's UnixNano is undefined there and answers a wrapped
-// moment.
+// cannot hold it (rt.InstantFromTime).
 func instantNanos(t time.Time) (int64, bool) {
-	if t.Before(minInstant) || t.After(maxInstant) {
-		return 0, false
-	}
-	return t.UnixNano(), true
+	i, ok := rt.InstantFromTime(t)
+	return int64(i), ok
 }
-
-var (
-	minInstant = time.Unix(0, math.MinInt64)
-	maxInstant = time.Unix(0, math.MaxInt64)
-)
 
 // instantRangeText is how a wall reading past every Instant says what an
 // Instant holds, in rt's words for the same limit.
@@ -1079,12 +1071,12 @@ func OffsetDateTimeWithOffset(dt rt.NaiveDateTime, offset rt.Duration) rt.Result
 
 // OffsetDateTimeFromInstant attaches a fixed offset to an absolute instant.
 //
-// TOTAL, and std declares it returning `OffsetDateTime` rather than a Result to
-// say so: every instant has a representation at every offset, so there is
-// nothing to reject. A sub-second offset truncates here where WithOffset
-// refuses, and the asymmetry is std/calendar.nomi's own design — the two
-// functions differ in whether a caller is naming a MOMENT (total) or asserting
-// a WALL READING at an offset (validated).
+// Every instant has a representation at every offset an OffsetDateTime
+// holds. std/calendar.nomi's `from_instant` returns InvalidValue for an
+// offset past ±18h before it crosses (`offset_in_range`), as `with_offset`
+// does, so offset is within that here. A sub-second offset truncates here
+// where WithOffset refuses: a caller of from_instant names a MOMENT, and one
+// of with_offset asserts a WALL READING at an offset.
 func OffsetDateTimeFromInstant(i rt.Instant, offset rt.Duration) rt.OffsetDateTime {
 	return rt.OffsetDateTime{
 		InstantNanos:  int64(i),

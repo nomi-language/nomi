@@ -12,7 +12,9 @@ import (
 )
 
 // A cookie crosses as its fields in this order, as strings: name, value,
-// quoted, path, domain, expires (nanoseconds, or "" for none), raw_expires,
+// quoted, path, domain, expires (nanoseconds, or "" for none and for an
+// expiry no Instant holds, such as the year 9999, which raw_expires keeps
+// as Go keeps an expiry it cannot parse), raw_expires,
 // max_age, secure, http_only, same_site, partitioned, raw, then each
 // unparsed attribute. max_age is "" for unset, "-1" for delete now, else
 // seconds; same_site is "", "default", "lax", "strict" or "none".
@@ -21,8 +23,8 @@ const cookieFields = 13
 func cookieParts(c *http.Cookie) []string {
 	b := strconv.FormatBool
 	expires := ""
-	if !c.Expires.IsZero() {
-		expires = strconv.FormatInt(c.Expires.UnixNano(), 10)
+	if i, ok := rt.InstantFromTime(c.Expires); ok && !c.Expires.IsZero() {
+		expires = strconv.FormatInt(int64(i), 10)
 	}
 	maxAge := ""
 	switch {
@@ -47,6 +49,11 @@ func cookieOf(parts []string) *http.Cookie {
 		Raw: parts[12], Unparsed: parts[cookieFields:]}
 	if ns, err := strconv.ParseInt(parts[5], 10, 64); err == nil {
 		c.Expires = time.Unix(0, ns).UTC()
+	} else if parts[5] == "" && c.RawExpires != "" {
+		// An expiry no Instant holds crossed as raw_expires alone; read it
+		// back as Go's cookie parser reads it, so the cookie is written
+		// with the expiry it was parsed with.
+		c.Expires = rawExpires(c.RawExpires)
 	}
 	switch parts[7] {
 	case "":
@@ -58,6 +65,18 @@ func cookieOf(parts []string) *http.Cookie {
 	c.SameSite = map[string]http.SameSite{"default": http.SameSiteDefaultMode, "lax": http.SameSiteLaxMode,
 		"strict": http.SameSiteStrictMode, "none": http.SameSiteNoneMode}[parts[10]]
 	return c
+}
+
+// rawExpires is an Expires attribute's time as Go's Set-Cookie parser reads
+// it, the zero time when it reads none.
+func rawExpires(val string) time.Time {
+	t, err := time.Parse(time.RFC1123, val)
+	if err != nil {
+		if t, err = time.Parse("Mon, 02-Jan-2006 15:04:05 MST", val); err != nil {
+			return time.Time{}
+		}
+	}
+	return t.UTC()
 }
 
 // isTrue reads a Bool as either side writes it: Go's "true", Nomi's "True".
