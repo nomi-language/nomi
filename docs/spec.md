@@ -4579,7 +4579,9 @@ enough for any amount of money and any rate applied to it.
 [std::decimal](/reference/decimal/)'s `Decimal.divide(a, b, scale, mode)`
 rounds to a scale and `RoundingMode` you name, for an answer whose digits are
 fixed (cents, a rate to four places). `Decimal.divide_exact` returns `None`
-for a quotient that does not end.
+for a quotient that does not end, and `Decimal.round_exact` and
+`Decimal.sqrt_exact` return `None` where a digit would be lost; no
+`RoundingMode` asserts exactness.
 
 `%` is exact: `a - b * q`, where `q` is the quotient truncated toward zero.
 It takes the sign of `a`, never rounds, and has the larger of the two scales:

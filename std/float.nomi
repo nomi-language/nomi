@@ -110,8 +110,7 @@ impl Float
     /// Converts a Float to a Decimal at exactly `scale` fractional digits,
     /// rounding the Float's exact binary value with `mode`. The scale and
     /// mode are required so it never hands back `0.1000…0055` silently.
-    /// Returns None for NaN and ±Infinity. `RoundingMode.Unnecessary` traps
-    /// when rounding would lose information.
+    /// Returns None for NaN and ±Infinity.
     //! assert Float.to_decimal(0.1, 2, RoundingMode.HalfEven) == Maybe.Some(0.10d)
     //! assert Float.to_decimal(3.14159, 2, RoundingMode.Floor) == Maybe.Some(3.14d)
     //
@@ -120,9 +119,8 @@ impl Float
     /// Rounds `x` to `scale` digits after the decimal point by `mode`:
     /// `Float.round(x)` is the nearest integer-valued Float, half to even
     /// (banker's rounding), and a negative scale rounds to tens, hundreds
-    /// and so on. The modes are `Decimal.round`'s, and `Unnecessary` traps
-    /// when rounding would change the value. NaN and ±Infinity pass through
-    /// unchanged, and a result of zero keeps `x`'s sign.
+    /// and so on. The modes are `Decimal.round`'s. NaN and ±Infinity pass
+    /// through unchanged, and a result of zero keeps `x`'s sign.
     ///
     /// A Float is binary, so most decimal fractions are not exactly one:
     /// `2.675` is 2.67499999999999982236431605997495353221893310546875, which

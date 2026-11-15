@@ -216,8 +216,8 @@ impl Money
     /// them should be in the code where a reader sees it. There is no Float
     /// form: a Float is binary, so `0.1` is not one tenth. Convert a Float
     /// rate first, with `Float.to_decimal(rate, 4, RoundingMode.HalfEven)`.
-    /// `RoundingMode.Unnecessary` traps when the product has more digits
-    /// than the currency, as `Decimal.round` does.
+    /// To refuse a product with more digits than the currency, round it
+    /// with `Decimal.round_exact`.
     //! import std::float.Float
     //!
     //! assert Money.multiply_by(Money"19.99 EUR", 0.23d) == Money"4.60 EUR"

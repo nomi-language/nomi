@@ -412,11 +412,11 @@ func (v Decimal) rescaleUp(target int32) Decimal {
 // out the surplus digits and applies mode to the discarded remainder. A
 // negative target scale is legitimate (rounding to tens/hundreds/…, like Java
 // BigDecimal): scale -2 rounds to the nearest hundred and Displays e.g. "1200".
-// Returns an error only for RoundUnnecessary when rounding would lose
-// information; every other mode is total.
-func (v Decimal) Round(scale int32, mode RoundingMode) (Decimal, error) {
+// Total under every mode; RoundExact is the form that refuses to lose
+// information.
+func (v Decimal) Round(scale int32, mode RoundingMode) Decimal {
 	if scale >= v.Scale {
-		return v.rescaleUp(scale), nil
+		return v.rescaleUp(scale)
 	}
 	// Drop (v.Scale - scale) least-significant digits with rounding.
 	drop := v.Scale - scale
@@ -425,18 +425,26 @@ func (v Decimal) Round(scale int32, mode RoundingMode) (Decimal, error) {
 	r := new(big.Int)
 	q.QuoRem(v.MantissaOrZero(), divisor, r) // truncated toward zero; r has sign of dividend
 	if r.Sign() == 0 {
-		return Decimal{Mantissa: q, Scale: scale}, nil // exact
-	}
-	if mode == RoundUnnecessary {
-		return Decimal{}, fmt.Errorf("decimal: rounding necessary to reach scale %d but mode is Unnecessary", scale)
+		return Decimal{Mantissa: q, Scale: scale} // exact
 	}
 	q = applyRounding(q, r, divisor, v.Sign(), mode)
-	return Decimal{Mantissa: q, Scale: scale}, nil
+	return Decimal{Mantissa: q, Scale: scale}
+}
+
+// RoundExact is v at exactly the given scale when no digit is lost, and
+// ok false when reaching it would round. Increasing the scale pads, so it
+// is always exact.
+func (v Decimal) RoundExact(scale int32) (Decimal, bool) {
+	if scale >= v.Scale {
+		return v.rescaleUp(scale), true
+	}
+	q, r := new(big.Int), new(big.Int)
+	q.QuoRem(v.MantissaOrZero(), pow10(v.Scale-scale), r)
+	return Decimal{Mantissa: q, Scale: scale}, r.Sign() == 0
 }
 
 // DivRound divides a / b to exactly the requested scale with the given mode.
-// Returns an error if b is zero (the caller's division-by-zero), or for
-// RoundUnnecessary when the exact quotient does not fit at scale. Backs
+// Returns an error only if b is zero (the caller's division-by-zero). Backs
 // Decimal.divide.
 func (v Decimal) DivRound(b Decimal, scale int32, mode RoundingMode) (Decimal, error) {
 	if b.IsZero() {
@@ -465,9 +473,6 @@ func (v Decimal) DivRound(b Decimal, scale int32, mode RoundingMode) (Decimal, e
 	q.QuoRem(num, den, r) // q,r truncated toward zero; with num,den >=0 here, r >= 0
 	if r.Sign() == 0 {
 		return Decimal{Mantissa: q, Scale: scale}, nil // exact
-	}
-	if mode == RoundUnnecessary {
-		return Decimal{}, fmt.Errorf("decimal: division of %s by %s is not exact at scale %d but mode is Unnecessary", v.Display(), b.Display(), scale)
 	}
 	q = applyRounding(q, r, den, resultSign, mode)
 	return Decimal{Mantissa: q, Scale: scale}, nil

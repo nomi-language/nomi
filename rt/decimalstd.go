@@ -43,7 +43,7 @@ func StringToDecimal(s string) Maybe[Decimal] {
 // DecimalToInt is `Decimal.to_int`: the whole part, truncated toward zero.
 // Exact and total: an Int holds a whole number of any size.
 func DecimalToInt(d Decimal) Int {
-	trunc, _ := d.Round(0, RoundDown)
+	trunc := d.Round(0, RoundDown)
 	if trunc.Mantissa == nil {
 		return SmallInt(0)
 	}
@@ -70,9 +70,6 @@ func DecimalToFloat(d Decimal) float64 {
 // float64 is 0.1000000000000000055511151231257827, and rounding that at scale 2
 // with HalfEven is what yields 0.10 rather than something that happens to look
 // right. A `%g` round-trip would agree here and disagree somewhere unlisted.
-//
-// Traps only for RoundUnnecessary on an inexact value, which is that mode's
-// entire contract.
 func FloatToDecimal(f float64, scale int64, mode RoundingMode) Maybe[Decimal] {
 	if math.IsNaN(f) || math.IsInf(f, 0) {
 		return None[Decimal]()
@@ -81,16 +78,11 @@ func FloatToDecimal(f float64, scale int64, mode RoundingMode) Maybe[Decimal] {
 	if rat == nil {
 		return None[Decimal]()
 	}
-	rounded, err := RatToDecimal(rat).Round(int32(scale), mode)
-	if err != nil {
-		decimalFault("Float.to_decimal", err)
-	}
-	return Some(rounded)
+	return Some(RatToDecimal(rat).Round(int32(scale), mode))
 }
 
 // DecimalDivide is `Decimal.divide`: the explicit-rounding division. Traps on
-// a zero divisor and on RoundUnnecessary when the exact quotient does not fit
-// at scale.
+// a zero divisor.
 func DecimalDivide(a, b Decimal, scale int64, mode RoundingMode) Decimal {
 	res, err := a.DivRound(b, int32(scale), mode)
 	if err != nil {
@@ -115,16 +107,20 @@ func DecimalDivideExact(a, b Decimal) Maybe[Decimal] {
 }
 
 // DecimalRound is `Decimal.round`: quantize to exactly scale digits.
-//
-// Increasing the scale pads and is always exact, which is why RoundUnnecessary
-// permits it -- the mode asserts that no information is lost, not that no
-// digits move.
 func DecimalRound(d Decimal, scale int64, mode RoundingMode) Decimal {
-	res, err := d.Round(int32(scale), mode)
-	if err != nil {
-		decimalFault("Decimal.round", err)
+	return d.Round(int32(scale), mode)
+}
+
+// DecimalRoundExact is `Decimal.round_exact`: d at exactly scale digits
+// when that loses nothing, else None. Increasing the scale pads, so it is
+// always Some: the question is whether information is lost, not whether
+// digits move.
+func DecimalRoundExact(d Decimal, scale int64) Maybe[Decimal] {
+	res, exact := d.RoundExact(int32(scale))
+	if !exact {
+		return None[Decimal]()
 	}
-	return res
+	return Some(res)
 }
 
 // decimalFault traps with a Decimal std function's fault: the function's Nomi
@@ -152,18 +148,38 @@ func DecimalPow(d Decimal, exp int64) Decimal {
 
 // DecimalSqrt is `Decimal.sqrt`: the square root of d to exactly scale
 // digits after the point, rounded by mode as `Decimal.divide` rounds its
-// quotient. A negative d traps, and so does RoundUnnecessary when the root
-// does not end within scale digits.
+// quotient. A negative d traps.
 //
 // With d = m / 10^k, the root at scale s is sqrt(m * 10^(2s - k)) units of
 // 10^-s, so the answer is the integer square root q of A / B, where A and B
 // carry the power of ten on whichever side it is positive. The root is
 // exact when q*q*B == A, and above the half when 4A > (2q+1)^2 * B.
 func DecimalSqrt(d Decimal, scale int64, mode RoundingMode) Decimal {
-	if d.Sign() < 0 {
-		Trap(fmt.Sprintf("Decimal.sqrt: negative number %s", d.Display()))
+	q, r, half, s := decimalSqrtParts("Decimal.sqrt", d, scale)
+	if r.Sign() == 0 {
+		return Decimal{Mantissa: q, Scale: s}
 	}
-	s := int32(scale)
+	return Decimal{Mantissa: applyRounding(q, r, half, 1, mode), Scale: s}
+}
+
+// DecimalSqrtExact is `Decimal.sqrt_exact`: the square root of d at scale
+// digits when it ends within them, else None.
+func DecimalSqrtExact(d Decimal, scale int64) Maybe[Decimal] {
+	q, r, _, s := decimalSqrtParts("Decimal.sqrt_exact", d, scale)
+	if r.Sign() != 0 {
+		return None[Decimal]()
+	}
+	return Some(Decimal{Mantissa: q, Scale: s})
+}
+
+// decimalSqrtParts is the root's truncated units q at scale s, the
+// remainder r past q's square (zero when the root is exact) and the
+// divisor applyRounding compares r with, for DecimalSqrt's formula.
+func decimalSqrtParts(fn string, d Decimal, scale int64) (q, r, half *big.Int, s int32) {
+	if d.Sign() < 0 {
+		Trap(fmt.Sprintf("%s: negative number %s", fn, d.Display()))
+	}
+	s = int32(scale)
 	a := new(big.Int).Set(d.MantissaOrZero())
 	b := big.NewInt(1)
 	if t := 2*int64(s) - int64(d.Scale); t >= 0 {
@@ -171,25 +187,22 @@ func DecimalSqrt(d Decimal, scale int64, mode RoundingMode) Decimal {
 	} else {
 		b = pow10(int32(-t))
 	}
-	q := new(big.Int).Sqrt(new(big.Int).Quo(a, b))
+	q = new(big.Int).Sqrt(new(big.Int).Quo(a, b))
 	// r is how far A is past q's square, in B units: 4(A - q^2 B), against
 	// (4q + 1) B, the distance from q^2 to (q + 1/2)^2. applyRounding
 	// compares twice its remainder with its divisor, so the divisor is
 	// twice that distance.
 	sq := new(big.Int).Mul(q, q)
-	r := new(big.Int).Sub(a, sq.Mul(sq, b))
+	r = new(big.Int).Sub(a, sq.Mul(sq, b))
 	if r.Sign() == 0 {
-		return Decimal{Mantissa: q, Scale: s}
-	}
-	if mode == RoundUnnecessary {
-		Trap(fmt.Sprintf("Decimal.sqrt: the square root of %s is not exact at scale %d but mode is Unnecessary", d.Display(), scale))
+		return q, r, nil, s
 	}
 	r.Lsh(r, 2)
-	half := new(big.Int).Lsh(q, 2)
+	half = new(big.Int).Lsh(q, 2)
 	half.Add(half, bigOne)
 	half.Mul(half, b)
 	half.Lsh(half, 1)
-	return Decimal{Mantissa: applyRounding(q, r, half, 1, mode), Scale: s}
+	return q, r, half, s
 }
 
 // DecimalNormalize is `Decimal.normalize`: minimal scale, same value.

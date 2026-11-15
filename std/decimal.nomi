@@ -34,7 +34,8 @@ end
 //# one that ends exact, with no trailing zeros (`10.00d / 4d` is `2.5d`).
 //# `Decimal.divide` rounds to a scale and mode you name, `Decimal.divide_exact`
 //# returns `None` for a quotient that does not end, and `Decimal.sqrt` and
-//# `Decimal.round` round as `Decimal.divide` does. `Decimal.split` and
+//# `Decimal.round` round as `Decimal.divide` does; `Decimal.round_exact` and
+//# `Decimal.sqrt_exact` return `None` instead of rounding. `Decimal.split` and
 //# `Decimal.allocate` divide an amount into parts that sum to it exactly.
 //#
 //# `Decimal.format` and `Decimal.format_percent` write a decimal as a reader
@@ -73,8 +74,7 @@ impl Decimal
     /// quotient with `mode`. It always returns a value at the named scale.
     /// Use it when the answer's places are fixed, as cents are; `a / b`
     /// keeps 34 significant digits instead, and `divide_exact` never rounds.
-    /// Runtime error on a zero `b`, or when `mode` is `Unnecessary` and the
-    /// exact quotient does not fit at `scale`.
+    /// Runtime error on a zero `b`.
     //! assert Decimal.divide(10d, 3d, 2, RoundingMode.HalfEven) == 3.33d
     //! assert Decimal.divide(10.00d, 4d, 2, RoundingMode.Down) == 2.50d
     //
@@ -94,13 +94,23 @@ impl Decimal
 
     /// Quantizes `d` to exactly `scale` fractional digits using `mode`. Increasing
     /// the scale pads trailing zeros (always exact); decreasing it rounds. A
-    /// negative scale rounds to tens/hundreds/… A runtime error results only when
-    /// `mode` is `Unnecessary` and rounding would lose information.
+    /// negative scale rounds to tens/hundreds/… `round_exact` is the form that
+    /// refuses to round.
     //! assert Decimal.round(3.14159d, 2, RoundingMode.HalfEven) == 3.14d
     //! assert Decimal.round(2.5d, 0, RoundingMode.HalfEven) == 2d
     //! assert Decimal.round(1d, 2, RoundingMode.Up) == 1.00d
     //
     pub host fn round(d: Decimal, scale: Int, mode: RoundingMode) -> Decimal
+
+    /// `d` at exactly `scale` fractional digits when that loses no digit:
+    /// `Some` of it, and `None` when reaching `scale` would round. Increasing
+    /// the scale pads trailing zeros, so it is always `Some`. Write `!` after
+    /// it where the digits are known to fit.
+    //! assert Decimal.round_exact(1.50d, 1) == Some(1.5d)
+    //! assert Decimal.round_exact(1.5d, 3) |> Maybe.map(Decimal.to_string) == Some("1.500")
+    //! assert Decimal.round_exact(1.55d, 1) == None
+    //
+    pub host fn round_exact(d: Decimal, scale: Int) -> Maybe<Decimal>
 
     /// `d` multiplied by itself `exp` times, exactly, as `*` multiplies: the
     /// scale is `exp` times `d`'s, so `1.5d` squared is `2.25d` and `1.50d`
@@ -119,16 +129,24 @@ impl Decimal
 
     /// The square root of `d` to exactly `scale` digits after the decimal
     /// point, rounding with `mode`, as `Decimal.divide` rounds its quotient.
-    /// A root that ends within `scale` digits is exact under every mode; one
-    /// that does not traps under `Unnecessary`. `d` is a
+    /// A root that ends within `scale` digits is exact under every mode, and
+    /// `sqrt_exact` is the form that refuses to round. `d` is a
     /// `NonNegativeDecimal`, and so is its root; a value from data goes
     /// through `NonNegativeDecimal.try_from`.
     //! assert Decimal.sqrt(2d, 4, RoundingMode.HalfEven) == 1.4142d
     //! assert Decimal.sqrt(2d, 4, RoundingMode.Up) == 1.4143d
-    //! assert Decimal.to_string(Decimal.sqrt(6.25d, 3, RoundingMode.Unnecessary)) == "2.500"
+    //! assert Decimal.to_string(Decimal.sqrt(6.25d, 3, RoundingMode.Down)) == "2.500"
     //! assert Decimal.sqrt(0d, 2, RoundingMode.HalfEven) == 0d
     //
     pub host fn sqrt(d: NonNegativeDecimal, scale: Int, mode: RoundingMode) -> NonNegativeDecimal
+
+    /// The square root of `d` to exactly `scale` digits after the decimal
+    /// point when it ends within them: `Some` of it, and `None` when the root
+    /// would need rounding at `scale`.
+    //! assert Decimal.sqrt_exact(6.25d, 3) |> Maybe.map(Decimal.to_string) == Some("2.500")
+    //! assert Decimal.sqrt_exact(2d, 4) == None
+    //
+    pub host fn sqrt_exact(d: NonNegativeDecimal, scale: Int) -> Maybe<NonNegativeDecimal>
 
     /// Strips trailing fractional zeros, returning the value at its minimal scale.
     /// Integer magnitude is never reduced (`100d` stays `100d`, scale 0). Zero
@@ -294,12 +312,9 @@ impl Decimal
         max_fraction: Int = Int.max(Decimal.scale(d) - 2, min_fraction),
         mode:         RoundingMode = RoundingMode.HalfEven,
     ) -> String
-        percent = Decimal.round(
-            d * 100d,
-            Int.max(Decimal.scale(d) - 2, 0),
-            RoundingMode.Unnecessary,
-        )
-
+        // d times 100 ends in two more zeros than d has digits to lose,
+        // so the scale drops by two without rounding.
+        percent = Decimal.round_exact(d * 100d, Int.max(Decimal.scale(d) - 2, 0))!
         shown = Decimal.fraction_digits(percent, min_fraction, max_fraction, mode)
         decimal_format_percent(locale, Display.to_string(shown), min_fraction, max_fraction)
     end
@@ -394,7 +409,8 @@ fn allocated(d: Decimal, ratios: List<Int>, scale: NonNegativeInt) -> List<Decim
     |> Iter.map(fn (r, rank) ->
         extra = if r > 0 and rank <= left then 1 else 0
         part = sign * (magnitude * r / total + extra)
-        Decimal.divide(Int.to_decimal(part), unit, digits, RoundingMode.Unnecessary)
+        // A whole number of units at `digits` places: the division is exact.
+        Decimal.divide(Int.to_decimal(part), unit, digits, RoundingMode.Down)
     end)
     |> Iter.to_list()
 end
@@ -542,17 +558,6 @@ impl Steppable for Decimal
     end
 end
 
-/// Rounding policy for decimal division and quantization. There is no default:
-/// every rounding operation names its mode explicitly.
-///
-/// - `Up` — away from zero
-/// - `Down` — toward zero (truncate)
-/// - `Ceiling` — toward +∞
-/// - `Floor` — toward −∞
-/// - `HalfUp` — nearest; ties away from zero
-/// - `HalfDown` — nearest; ties toward zero
-/// - `HalfEven` — nearest; ties to even (banker's rounding)
-/// - `Unnecessary` — assert exactness; runtime error if rounding is needed
 /// A Decimal that is not zero, so dividing by one cannot trap. A literal is
 /// checked when the program is compiled; `NonZeroDecimal.try_from(d)`
 /// checks a value at run time. It is in the prelude.
@@ -580,6 +585,20 @@ pub subtype NonNegativeDecimal Decimal when fn d -> d >= 0d
 //
 pub subtype PositiveDecimal NonNegativeDecimal and NonZeroDecimal when fn d -> d > 0d
 
+/// Rounding policy for decimal division and quantization. There is no default:
+/// every rounding operation names its mode explicitly.
+///
+/// - `Up` — away from zero
+/// - `Down` — toward zero (truncate)
+/// - `Ceiling` — toward +∞
+/// - `Floor` — toward −∞
+/// - `HalfUp` — nearest; ties away from zero
+/// - `HalfDown` — nearest; ties toward zero
+/// - `HalfEven` — nearest; ties to even (banker's rounding)
+///
+/// No mode asserts that nothing rounds: `Decimal.round_exact`,
+/// `Decimal.divide_exact` and `Decimal.sqrt_exact` return `None` when a
+/// digit would be lost.
 pub enum RoundingMode
     Up
     Down
@@ -588,7 +607,6 @@ pub enum RoundingMode
     HalfUp
     HalfDown
     HalfEven
-    Unnecessary
 end
 
 derive Display for RoundingMode

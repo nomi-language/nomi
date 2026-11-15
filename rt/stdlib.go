@@ -422,9 +422,8 @@ func FloatIsNaN(x float64) bool { return math.IsNaN(x) }
 // ...) as Decimal.round rounds, and answers the Float nearest the result.
 // The binary value is what rounds: 2.675 is
 // 2.67499999999999982236431605997495353221893310546875, so it is 2.67 at
-// scale 2 under every half mode. NaN and the infinities pass through, a zero
-// result keeps x's sign, and RoundUnnecessary traps when rounding would
-// change the value.
+// scale 2 under every half mode. NaN and the infinities pass through, and a
+// zero result keeps x's sign.
 func FloatRound(x float64, scale int64, mode RoundingMode) float64 {
 	if scale == 0 && mode == RoundHalfEven {
 		return math.RoundToEven(x)
@@ -442,10 +441,7 @@ func FloatRound(x float64, scale int64, mode RoundingMode) float64 {
 	if scale < -400 {
 		scale = -400
 	}
-	rounded, err := RatToDecimal(new(big.Rat).SetFloat64(x)).Round(int32(scale), mode)
-	if err != nil {
-		Trap(fmt.Sprintf("Float.round: rounding necessary to reach scale %d but mode is Unnecessary", scale))
-	}
+	rounded := RatToDecimal(new(big.Rat).SetFloat64(x)).Round(int32(scale), mode)
 	out := DecimalToFloat(rounded)
 	if out == 0 {
 		return math.Copysign(0, x)
