@@ -81,15 +81,15 @@ fn signed_in(kept: CookieStore, user: String) -> Response
 end
 
 test "a session written by one request is read by the next"
-    signed = signed_in(store, "ada")
+    signed = signed_in(store, "ada!")
     assert signed.status == Status.see_other
     cookie = List.first(Response.cookies(signed))!
     assert cookie.name == "session" and cookie.http_only and cookie.secure
     assert cookie.same_site == http.SameSite.Lax and cookie.path == Some("/")
     assert cookie.max_age == MaxAge.Seconds(14 * 24 * 60 * 60)
-    assert not String.contains(cookie.value, "ada")
+    assert not String.contains(cookie.value, "ada!")
 
-    assert Response.text(app(store)(get(signed))) == Ok("ada [Welcome, ada.]")
+    assert Response.text(app(store)(get(signed))) == Ok("ada! [Welcome, ada!.]")
 end
 
 test "a request with no cookie has no session and gets no cookie"
