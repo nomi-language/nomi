@@ -14,7 +14,6 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"fmt"
-	"math"
 	"math/big"
 
 	"github.com/nomi-language/nomi/rt"
@@ -104,25 +103,6 @@ func below(s, n uint64) (uint64, uint64) {
 			return z % n, s
 		}
 	}
-}
-
-// FFIRequireFiniteRange is std/random's `require_finite_range`, the check
-// `Generator.float` makes of its range's ends: it traps unless both are
-// finite. The range is a BoundedRange, which already holds a value and so
-// has no NaN end; an infinite end has no uniform draw, so it is refused
-// rather than answered with infinities or NaN. A rule generic over the
-// range's element cannot say finite, so this stays a check when it runs.
-func FFIRequireFiniteRange(from, to float64) rt.Unit {
-	if math.IsInf(from, 0) || math.IsInf(to, 0) {
-		rt.Trap(FloatBoundsText(from, to))
-	}
-	return rt.Unit{}
-}
-
-// FloatBoundsText is the trap a `Generator.float` with an infinite end
-// raises: `Generator.float: bounds must be finite, got -Inf and 1.0`.
-func FloatBoundsText(from, to float64) string {
-	return fmt.Sprintf("Generator.float: bounds must be finite, got %s and %s", rt.FormatFloat(from), rt.FormatFloat(to))
 }
 
 // FFIUnitFloat returns a float in [0.0, 1.0) and the advanced state, using the

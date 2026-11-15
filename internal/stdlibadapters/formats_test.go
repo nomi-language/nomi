@@ -43,8 +43,8 @@ func TestRtFuncs_CsvAndXmlReaders(t *testing.T) {
 	want("the stop", text(call("csv/host.stopped", records)), `[Int(1), Int(2), Int(4)]`)
 	want("the message", text(call("csv/host.message", records)), `String("a quote in a field that is not quoted; double it inside a quoted field, or allow lazy quotes")`)
 
-	invalid := call("csv/host.open", rt.ReaderFromText("a"), int64('"'), int64(0), false, false, int64(0))
-	want("an invalid delimiter's read", text(call("csv/host.next", invalid)), `[]`)
+	invalid := call("csv/host.open", rt.ReaderFromText("a"), int64(';'), int64(';'), false, false, int64(0))
+	want("a comment that is the delimiter's read", text(call("csv/host.next", invalid)), `[]`)
 	want("its stop", text(call("csv/host.stopped", invalid)), `[Int(3), Int(0), Int(0)]`)
 
 	failing := rt.ReaderFromText("a")

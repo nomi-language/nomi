@@ -44,6 +44,15 @@ Parts of a shipped feature that are not built. Each line is open work.
   validated struct takes no type parameters. `try_from` of a subtype
   whose parents share an ancestor runs that ancestor's rule once for each
   parent, since a rule is reached only through its type's `try_from`.
+  A list literal whose elements are not literals is no `NonEmptyList`,
+  though its length is fixed, so `Channel.select` takes a `List` and traps
+  on an empty one. A std subtype declared outside the prelude whose parent
+  is a generic subtype, or whose rule passes a function value, has a
+  `try_from` the shared std lowering does not build, so its literals
+  cannot be checked: std::random's `FiniteRange` narrows `Range<Float>`
+  and writes `BoundedRange`'s rule out for that reason.
+  `jobs.Unique`'s `period` is a `Duration`, and a zero one traps when a
+  job is enqueued.
 
 - **Checked literals.** `Url`, `Toml`, `Cron` and std::http's `Route` are the std types that implement `CheckedLiteral`; `Regex`, `Uuid` and the calendar types keep `Literal`, since their slots splice text or can fail. `LiteralError`'s fields have no defaults, so a `check` names all three. A checked literal with no slots is built each time it is reached, not once per site as a backtick literal is. A `Url` path slot of `.` or `..` is written `%2E` or `%2E%2E`, which a WHATWG URL parser, as browsers use, still reads as a dot segment. A `Toml` literal checks its static text with a stand-in for each slot, so two key slots that hold the same value at run time, or a key slot whose value matches a static key, write a key twice, which a TOML reader refuses; an `Int` slot outside 64 bits is written whole, which a reader may refuse too.
 

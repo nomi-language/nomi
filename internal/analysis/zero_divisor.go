@@ -25,20 +25,20 @@ const ZeroDivisorCode = "literal-zero-divisor"
 
 // zeroDivisorFuncs is each std function that traps on a zero divisor, keyed
 // "Owner.name", with the module that declares its owner, the divisor's
-// argument (counted with a piped value as 0) and the divisor's type. A call
-// through the interface (`Divide.divide(a, 0)`) keeps the run-time trap.
+// argument (counted with a piped value as 0) and the divisor's type: the
+// operators' impls, named. A call through the interface (`Divide.divide(a,
+// 0)`) keeps the run-time trap. The named functions that divide
+// (`Int.modulo`, `Int.floor_div`, `Decimal.divide`, `Decimal.divide_exact`)
+// take a NonZeroInt or NonZeroDecimal divisor, so a literal zero there is
+// the subtype's error and they are not listed.
 var zeroDivisorFuncs = map[string]struct {
 	module  string
 	divisor iterArg
 	of      Type
 }{
-	"Int.divide":           {"int", iterArg{1, "rhs"}, TypeInt},
-	"Int.remainder":        {"int", iterArg{1, "rhs"}, TypeInt},
-	"Int.modulo":           {"int", iterArg{1, "y"}, TypeInt},
-	"Int.floor_div":        {"int", iterArg{1, "y"}, TypeInt},
-	"Decimal.divide":       {"decimal", iterArg{1, "b"}, TypeDecimal},
-	"Decimal.remainder":    {"decimal", iterArg{1, "rhs"}, TypeDecimal},
-	"Decimal.divide_exact": {"decimal", iterArg{1, "b"}, TypeDecimal},
+	"Int.divide":        {"int", iterArg{1, "rhs"}, TypeInt},
+	"Int.remainder":     {"int", iterArg{1, "rhs"}, TypeInt},
+	"Decimal.remainder": {"decimal", iterArg{1, "rhs"}, TypeDecimal},
 }
 
 // checkZeroDivisors reports each Int or Decimal division, remainder or

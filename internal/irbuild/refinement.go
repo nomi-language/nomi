@@ -793,6 +793,14 @@ func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 	if named, ok := base.(*analysis.DistinctType); ok && !named.Subtype && len(named.TypeArgs) == 0 {
 		return stdTypeKind(&ast.SimpleType{Name: named.Name}, anchors), true
 	}
+	// Any other base (a collection or a range at fixed arguments,
+	// `subtype Ratios List<Int>`, `subtype FiniteRange Range<Float>`; a
+	// struct or an enum std declares, `subtype FieldBits Bits`) is the kind
+	// of the subtype's first parent as its declaration writes it, which
+	// names only types std declares.
+	if td, ok := sym.Node.(*ast.TypeDef); ok && td.Subtype && td.InnerTypeExpr != nil {
+		return stdTypeKind(td.InnerTypeExpr, anchors), true
+	}
 	return kindInvalid, true
 }
 

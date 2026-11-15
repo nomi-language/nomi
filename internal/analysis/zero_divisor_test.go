@@ -36,16 +36,9 @@ func TestZeroDivisor_Rejected(t *testing.T) {
 		{"decimal divide", "d / 0d", "0d", "0d"},
 		{"decimal remainder", "d % 0.00d", "0.00d", "0.00d"},
 		{"negative decimal zero", "d / -0.0d", "-0.0d", "-0.0d"},
-		{"Int.modulo", "Int.modulo(x, 0)", "0", "0"},
-		{"Int.floor_div", "Int.floor_div(x, 0)", "0", "0"},
-		{"Int.floor_div piped", "x |> Int.floor_div(0)", "0", "0"},
-		{"Int.modulo named", "Int.modulo(x, y: 0)", "0", "0"},
 		{"Int.divide", "Int.divide(x, 0)", "0", "0"},
 		{"Int.remainder", "Int.remainder(x, 0)", "0", "0"},
-		{"Decimal.divide", "Decimal.divide(d, 0d)", "0d", "0d"},
-		{"Decimal.divide rounded", "Decimal.divide(d, 0d, 2, RoundingMode.HalfEven)", "0d", "0d"},
 		{"Decimal.remainder", "Decimal.remainder(d, 0d)", "0d", "0d"},
-		{"Decimal.divide_exact", "Decimal.divide_exact(d, 0.0d)", "0.0d", "0.0d"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := "fn f(x: Int, d: Decimal, p: PositiveInt)\n    dbg " + tc.expr + "\nend\n"
@@ -84,8 +77,8 @@ func TestZeroDivisor_Accepted(t *testing.T) {
 		{"expression divisor", "x / (z - z)"},
 		{"nonzero divisor", "x / 2"},
 		{"zero dividend", "0 / x"},
-		{"Int.modulo variable", "Int.modulo(x, z)"},
-		{"Int.modulo zero dividend", "Int.modulo(0, x)"},
+		{"Int.modulo NonZeroInt", "Int.modulo(x, n)"},
+		{"Int.modulo zero dividend", "Int.modulo(0, n)"},
 		{"interface call", "Divide.divide(x, 0)"},
 		{"user operator", "m / 0"},
 		{"user function", "split(x, 0)"},
@@ -107,7 +100,7 @@ end
 
 once zero = 0
 
-fn f(x: Int, z: Int, f: Float, m: Money)
+fn f(x: Int, z: Int, f: Float, m: Money, n: NonZeroInt)
     dbg ` + tc.expr + `
 end
 `

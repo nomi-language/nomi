@@ -6,11 +6,11 @@
 import std::hash
 
 fn share(n: Int) -> Int
-    Int.floor_div(10, n)
+    Int.remainder(10, n)
 end
 
 test "a stdlib trap in a test body"
-    assert Int.modulo(5, 5 - 5) == 0
+    assert Int.remainder(5, 5 - 5) == 0
 end
 
 test "a stdlib trap through a program function"

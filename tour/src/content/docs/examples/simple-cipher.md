@@ -18,7 +18,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 import std::random.{Generator, Seed}
 
 once alphabet     = Iter.to_vector('a'..='z')
-once letter_count = Vector.length(alphabet)
+once letter_count = PositiveInt.try_from(Vector.length(alphabet))!
 
 /// How long a random key is.
 once random_key_length: NonNegativeInt = 100

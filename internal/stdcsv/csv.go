@@ -47,23 +47,16 @@ func Open(r rt.Reader, delimiter, comment int64, trim, lazy bool, fields int64) 
 	c.LazyQuotes = lazy
 	c.FieldsPerRecord = int(fields)
 	rec := &records{in: in, csv: c}
+	// The delimiter and the comment character are std/csv's Delimiters,
+	// which no quote, line break, U+FFFD or U+0000 is; encoding/csv refuses
+	// one on the first read if rt's own callers pass it.
 	switch {
-	case !validDelim(rune(delimiter)):
-		rec.invalid = "the delimiter " + strconv.QuoteRune(rune(delimiter)) +
-			" cannot be used: it may not be a quote, a line break or U+FFFD"
-	case comment != 0 && !validDelim(rune(comment)):
-		rec.invalid = "the comment character " + strconv.QuoteRune(rune(comment)) +
-			" cannot be used: it may not be a quote, a line break or U+FFFD"
 	case comment != 0 && comment == delimiter:
 		rec.invalid = "the comment character and the delimiter are both " + strconv.QuoteRune(rune(delimiter))
 	case fields < -1:
 		rec.invalid = "the field count " + strconv.FormatInt(fields, 10) + " is negative"
 	}
 	return rt.NewCsvRecords(rec)
-}
-
-func validDelim(r rune) bool {
-	return r > 0 && r != '"' && r != '\r' && r != '\n' && utf8.ValidRune(r) && r != utf8.RuneError
 }
 
 func of(h rt.CsvRecords) *records {
@@ -190,10 +183,6 @@ func Encode(fields *rt.List[string], delimiter int64, crlf bool) string {
 	var items []string
 	for l := fields; l != nil; l = l.Tail {
 		items = append(items, l.Head)
-	}
-	if !validDelim(rune(delimiter)) {
-		rt.Trap("csv: the delimiter " + strconv.QuoteRune(rune(delimiter)) +
-			" cannot be used: it may not be a quote, a line break or U+FFFD")
 	}
 	if len(items) == 1 && items[0] == "" {
 		// encoding/csv writes a lone empty field as an empty line, which

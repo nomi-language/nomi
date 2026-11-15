@@ -147,7 +147,7 @@ import
     duration.{Duration, PositiveDuration}
     equatable.Equatable
     instant.Instant
-    int.{Int, PositiveInt}
+    int.{Int, NonZeroInt, PositiveInt}
     iter.Iter
     json.{FromJson, Json, ToJson}
     lists.List
@@ -336,7 +336,9 @@ impl Unique
     pub fn key_for(unique: Unique, kind: String, now: Instant) -> String
         bucket = case unique.period
             Some(period) ->
-                n = Duration.as_nanos(period)
+                // A zero period has no buckets: the `!` traps on it, as the
+                // division by zero it stands for did.
+                n = NonZeroInt.try_from(Duration.as_nanos(period))!
                 [rfc3339(Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n)!)]
 
             None ->
@@ -447,7 +449,8 @@ impl Schedule
     pub fn next_after(schedule: Schedule, at: Instant) -> Instant
         case schedule.timing
             .Every(interval) ->
-                n = Duration.as_nanos(interval)
+                // `Schedule.every` takes a PositiveDuration, so the `!` holds.
+                n = NonZeroInt.try_from(Duration.as_nanos(interval))!
                 Instant.from_nanos(Int.floor_div(Instant.as_nanos(at), n) * n)! + interval
 
             .Cron{cron:, zone:} ->
@@ -1477,7 +1480,8 @@ end
 fn latest_tick(schedule: Schedule, after: Instant, now: Instant) -> Maybe<Instant>
     case schedule.timing
         .Every(interval) ->
-            n = Duration.as_nanos(interval)
+            // `Schedule.every` takes a PositiveDuration, so the `!` holds.
+            n = NonZeroInt.try_from(Duration.as_nanos(interval))!
             tick = Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n)!
             if Instant.is_before(after, tick) then Some(tick) else None
 
