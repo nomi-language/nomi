@@ -372,13 +372,16 @@ type KeptUnit struct {
 	// Refinements are the refinement literals the file checks, each with
 	// no Build, and Builds the object of a module whose functions are the
 	// Build of each that has one (KeptRefinement.Built), in order; Rules
-	// are the refinements the file declares. A program relinked from the
-	// kept lowering checks every one again against the rules as they are
-	// now, since an edit of another file (a rule, a function a rule calls)
-	// can change the answer.
+	// are the refinements the file declares, each with no Check, and
+	// RuleChecks the indexes of the rules that had one (a generic
+	// refinement's), each the next function of Builds after the literals'.
+	// A program relinked from the kept lowering checks every one again
+	// against the rules as they are now, since an edit of another file (a
+	// rule, a function a rule calls) can change the answer.
 	Refinements []KeptRefinement
 	Builds      []byte
 	Rules       []RefinementRuleSite
+	RuleChecks  []int
 }
 
 // KeptRefinement is a RefinementSite of a kept unit.
@@ -1119,26 +1122,33 @@ func relinkedRefinements(kept *KeptLowering, old int, l *ir.Linker, fresh []Refi
 			}
 			sites = append(sites, s)
 		}
+		at := len(rules)
 		rules = append(rules, u.Rules...)
+		for _, i := range u.RuleChecks {
+			if len(builds) == 0 || i >= len(u.Rules) {
+				return nil, nil, miss("%s's refinement literals do not hold the check of its rule %d", u.Key, i)
+			}
+			rules[at+i].Check, builds = builds[0], builds[1:]
+		}
 	}
 	return sites, rules, nil
 }
 
-// keepRefinements sets u's Refinements, Builds and Rules from the sites
-// and rules of the file at path.
+// keepRefinements sets u's Refinements, Builds, Rules and RuleChecks from
+// the sites and rules of the file at path.
 func (u *KeptUnit) keepRefinements(path string, sites []RefinementSite, rules []RefinementRuleSite) error {
-	u.Refinements, u.Builds, u.Rules = nil, nil, slices.Clone(rules)
+	u.Refinements, u.Builds, u.Rules, u.RuleChecks = nil, nil, slices.Clone(rules), nil
 	var builds *ir.Module
+	keep := func(f *ir.Func) {
+		if builds == nil {
+			builds = ir.NewModule(path + " refinement literals")
+		}
+		builds.AddFunc(f)
+	}
 	for _, s := range sites {
 		kr := KeptRefinement{Site: s, Built: s.Build != nil}
 		kr.Site.Build = nil
 		kr.Site.Steps = slices.Clone(s.Steps)
-		keep := func(f *ir.Func) {
-			if builds == nil {
-				builds = ir.NewModule(path + " refinement literals")
-			}
-			builds.AddFunc(f)
-		}
 		if s.Build != nil {
 			keep(s.Build)
 		}
@@ -1150,6 +1160,13 @@ func (u *KeptUnit) keepRefinements(path string, sites []RefinementSite, rules []
 			}
 		}
 		u.Refinements = append(u.Refinements, kr)
+	}
+	for i := range u.Rules {
+		if f := u.Rules[i].Check; f != nil {
+			u.RuleChecks = append(u.RuleChecks, i)
+			u.Rules[i].Check = nil
+			keep(f)
+		}
 	}
 	if builds != nil {
 		data, err := ir.EncodeObject(builds)
@@ -1537,7 +1554,7 @@ func decodeObject(l *ir.Linker, data []byte) (*ir.Module, error) {
 // The kept lowering's encoding.
 const (
 	keptMagic   = "NOMIKEPT"
-	keptVersion = 7
+	keptVersion = 8
 )
 
 // Encode writes k as bytes, with a CRC over them.
@@ -1570,7 +1587,8 @@ func (k *KeptLowering) Encode() []byte {
 		}
 		w.bytes(u.Builds)
 		w.uv(uint64(len(u.Rules)))
-		for _, r := range u.Rules {
+		for i, r := range u.Rules {
+			w.flag(slices.Contains(u.RuleChecks, i))
 			w.str(r.Path)
 			w.uv(uint64(r.Line))
 			w.uv(uint64(r.Col))
@@ -1665,6 +1683,9 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 		u.Builds = r.bytes()
 		rn = r.count()
 		for j := 0; j < rn && r.err == nil; j++ {
+			if r.flag() {
+				u.RuleChecks = append(u.RuleChecks, j)
+			}
 			u.Rules = append(u.Rules, RefinementRuleSite{Path: r.str(), Line: int(r.uv()), Col: int(r.uv()), Type: r.str(), Rule: r.str(), TryFrom: r.str(),
 				Key: r.str(), Instances: r.str(), Bounds: r.strs(), Unchecked: r.str()})
 		}
