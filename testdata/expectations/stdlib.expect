@@ -1194,7 +1194,7 @@ T
 C random
 E 0
 N 13
-H b8662eddc0e13cdfd0dea7d94c79fccd7913a8052b2a4af0fafc56309c553046
+H 15711fe41899f40265c71614cb344ac1f975e212ccde8b48a24fb94955e18479
 T ok <root>/std/random.nomi :: FiniteRange //! test lines 51-58
 T ok <root>/std/random.nomi :: impl / from_int //! test lines 94-96
 T ok <root>/std/random.nomi :: secure_bytes //! test lines 129-133
@@ -1203,11 +1203,11 @@ T ok <root>/std/random.nomi :: impl / int //! test lines 180-192
 T ok <root>/std/random.nomi :: impl / float //! test lines 207-218
 T ok <root>/std/random.nomi :: impl / bool //! test lines 226-227
 T ok <root>/std/random.nomi :: impl / constant //! test lines 234-235
-T ok <root>/std/random.nomi :: impl / uniform //! test lines 246-250
-T ok <root>/std/random.nomi :: impl / weighted //! test lines 263-268
-T ok <root>/std/random.nomi :: impl / map //! test lines 283-286
-T ok <root>/std/random.nomi :: impl / flat_map //! test lines 306-311
-T ok <root>/std/random.nomi :: impl / list //! test lines 324-334
+T ok <root>/std/random.nomi :: impl / uniform //! test lines 248-252
+T ok <root>/std/random.nomi :: impl / weighted //! test lines 265-270
+T ok <root>/std/random.nomi :: impl / map //! test lines 284-287
+T ok <root>/std/random.nomi :: impl / flat_map //! test lines 307-312
+T ok <root>/std/random.nomi :: impl / list //! test lines 325-335
 T test result: ok. 13 passed, 0 failed
 T
 C ranges

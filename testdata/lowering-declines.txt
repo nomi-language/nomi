@@ -905,7 +905,7 @@ d	irScalarBuilder.stdInstCallAt | note | "a generic stdlib call whose type argum
 a	irScalarBuilder.stdInstCallAt | note | why#1	stdinst.go:774	vmhost	
 b	irScalarBuilder.stdInstCall | false | len(args) != len(params)#1	stdinst.go:886	-	an omitted default is filled when it is a literal (irClosedDefaults); no std template has another kind of default, and the checker rejects arity mismatches
 d	irScalarBuilder.stdInstCall | false | !pre.ok ¦¦ len(pre.temps) != len(params)#1	stdinst.go:893	-	pre-lowered operands always match the instance arity; not found
-d	irScalarBuilder.stdInstCall | false | named#1	stdinst.go:909	-	named args to std generics (Maybe.map(f: ...), Generator.uniform(rest: ...)) lower, so they are reordered before here; not found
+d	irScalarBuilder.stdInstCall | false | named#1	stdinst.go:909	-	named args to std generics (Maybe.map(f: ...), Generator.uniform(options: ...)) lower, so they are reordered before here; not found
 d	irScalarBuilder.stdReceiverlessImplCall | false | plan == nil#1	stdinst.go:1264	-	every std receiverless impl function (Summable.empty_sum) plans; not found
 d	irScalarBuilder.kindImplCall | false | plan == nil#1	stdinst.go:1365	-	gapGenericBoundImplOtherFile's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 a	gen.stdProgBinds | false | m.dispatchable() && g.stdProgThunk(d, m, k, typ.Name()) == nil#1	stdprogiface.go:390	irbuild	

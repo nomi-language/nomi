@@ -16,7 +16,7 @@ test "seeded generators produce deterministic values"
     assert hand == [1, 5, 2]
 
     (choice, _) =
-        Generator.uniform("rock", ["paper", "scissors"])
+        Generator.uniform(["rock", "paper", "scissors"])
         |> Generator.step(seed)
 
     assert choice == "scissors"
@@ -35,14 +35,14 @@ test "random generators compose dependent draws"
 end
 
 test "weighted generators require positive total weight"
-    assert Generator.weighted((0.0, "never"), [])
+    assert Generator.weighted([(0.0, "never")])
         |> Result.is_err()
 end
 
 test "weighted generators reject infinite weights"
     endless = NonNegativeFloat.try_from(Float.positive_infinity())!
 
-    assert Generator.weighted((endless, "bad"), [])
+    assert Generator.weighted([(endless, "bad")])
         |> Result.is_err()
 end
 
