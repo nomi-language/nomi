@@ -9,11 +9,11 @@ import
 end
 
 fn later(at: OffsetDateTime) -> OffsetDateTime
-    at + Duration.hours(3_000_000)
+    at + Duration.hours(3_000_000_000_000_000)
 end
 
 test "a stdlib trap in a test body"
-    assert OffsetDateTime"1970-01-01T00:00:00Z" + Duration.hours(3_000_000)
+    assert OffsetDateTime"1970-01-01T00:00:00Z" + Duration.hours(3_000_000_000_000_000)
         == OffsetDateTime"1970-01-01T00:00:00Z"
 end
 

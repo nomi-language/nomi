@@ -80,3 +80,16 @@ test "zoned datetimes support civil sub-day arithmetic"
 
     assert dt - Hours(2) == DateTime"2026-06-15T10:00:00-04:00[America/New_York]"
 end
+
+test "a zoned datetime holds every year a date does"
+    far = DateTime"3026-07-04T12:00:00-04:00[America/New_York]"
+
+    assert "${far + Duration.hours(24 * 180)}" == "3026-12-31T11:00:00-05:00[America/New_York]"
+
+    assert DateTime.from_instant_in(Instant.from_seconds(32_503_680_000), "UTC")
+        == Ok(DateTime"3000-01-01T00:00:00Z[UTC]")
+
+    // Before New York's first transition, its clock is local mean time.
+    assert "${DateTime"1700-01-01T12:00:00Z[America/New_York]"}"
+        == "1700-01-01T07:03:58-04:56[America/New_York]"
+end

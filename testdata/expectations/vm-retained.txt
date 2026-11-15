@@ -228,6 +228,7 @@
 05-calendar-and-time/dates_test.nomi:literal Date"2026-12-31" at 37:12 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2027-01-04" at 61:31 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2028-02-29" at 83:32 failure	ran
+05-calendar-and-time/datetime_test.nomi:literal DateTime"1700-01-01T12:00:00Z[America/New_York]" at 93:15 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T10:00:00-04:00[America/New_York]" at 81:29 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T11:15:00-04:00[America/New_York]" at 67:41 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T12:00:00-04:00[America/New_York]" at 11:10 failure	ran
@@ -243,6 +244,8 @@
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T14:00:00-04:00[America/New_York]" at 65:38 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T14:00:00-04:00[America/New_York]" at 73:29 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T18:00:00+02:00[Europe/Paris]" at 47:13 failure	ran
+05-calendar-and-time/datetime_test.nomi:literal DateTime"3000-01-01T00:00:00Z[UTC]" at 90:15 failure	ran
+05-calendar-and-time/datetime_test.nomi:literal DateTime"3026-07-04T12:00:00-04:00[America/New_York]" at 85:11 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal NaiveDateTime"2026-06-15T12:00:00" at 17:13 failure	ran
 05-calendar-and-time/datetime_zone_changes_test.nomi:literal DateTime"2026-06-15T12:00:00-04:00[America/New_York]" at 16:10 failure	ran
 05-calendar-and-time/datetime_zone_changes_test.nomi:literal DateTime"2026-06-15T12:00:00-04:00[America/New_York]" at 34:10 failure	ran
@@ -299,6 +302,7 @@
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"1970-01-03T00:00:00" at 121:12 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:00:00" at 16:13 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"2026-05-04T12:00:00" at 85:12 failure	ran
+05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"1000-01-01T00:00:00Z" at 136:35 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"1969-12-31T19:00:00-05:00" at 114:15 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-01-31T12:00:00-05:00" at 60:11 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-02-28T12:00:00-05:00" at 62:31 failure	ran
@@ -315,10 +319,12 @@
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T00:15:00-05:00" at 77:35 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T01:30:00-05:00" at 68:41 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T01:30:00-05:00" at 76:32 failure	ran
+05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"3000-01-01T00:00:00+01:00" at 128:11 failure	ran
+05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"3000-01-01T00:00:00Z" at 134:15 failure	ran
 05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
 05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
-05-calendar-and-time/past_an_instant_test.nomi:literal NaiveDateTime"1600-01-01T00:00:00" at 35:31 failure	ran
-05-calendar-and-time/past_an_instant_test.nomi:literal NaiveDateTime"9999-12-31T23:59:59" at 36:30 failure	ran
+05-calendar-and-time/past_an_instant_test.nomi:`!` failure Error	ran
+05-calendar-and-time/past_an_instant_test.nomi:utc	ran
 05-calendar-and-time/times_test.nomi:literal Time"00:30:00" at 25:13 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"01:30:00" at 27:22 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"08:00:00" at 57:12 failure	ran
@@ -5883,15 +5889,12 @@ std/tls.nomi:Version.inspect	NETWORK: declared in std/http, std/net or std/tls, 
 std/tls.nomi:Version.number	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.of_number	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Version.to_string	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:`!` failure Error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:client	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:curve_names	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:dial	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:dial default 2	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:dial default 3	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:listen	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:literal NaiveDateTime"1970-01-01T00:00:00" at 229:33 failure	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/tls.nomi:literal NaiveDateTime"1970-01-01T00:00:00" at 230:33 failure	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:roots_files	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:roots_kind	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:roots_pem	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

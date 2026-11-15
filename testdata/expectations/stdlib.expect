@@ -100,7 +100,7 @@ T
 C calendar
 E 0
 N 66
-H 786c3d45f82b26f8b1e48c7a856fe1ddda5db4cff30fcdf777caa1bca31b8722
+H f30e72cddfe92fe9227c717c9c53271ea7609309e5c2b0d6f585233eb4b439d9
 T ok <root>/std/calendar.nomi :: Months //! test line 353
 T ok <root>/std/calendar.nomi :: Hours //! test lines 381-383
 T ok <root>/std/calendar.nomi :: Date //! test line 462
@@ -141,32 +141,32 @@ T ok <root>/std/calendar.nomi :: impl / between //! test lines 1170-1171
 T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1184-1190
 T ok <root>/std/calendar.nomi :: impl / utc_now //! test lines 1213-1214
 T ok <root>/std/calendar.nomi :: impl / to_instant //! test lines 1225-1236
-T ok <root>/std/calendar.nomi :: impl / with_offset //! test lines 1519-1523
-T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1541-1545
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1555-1558
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 1572-1575
-T ok <root>/std/calendar.nomi :: impl / to_naive //! test lines 1583-1584
-T ok <root>/std/calendar.nomi :: Disambiguation //! test lines 1871-1885
-T ok <root>/std/calendar.nomi :: DateTime //! test lines 1914-1919
-T ok <root>/std/calendar.nomi :: impl / format //! test lines 1931-1935
-T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 1951-1952
-T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 1960-1961
-T ok <root>/std/calendar.nomi :: impl / in_zone //! test lines 1991-1997
-T ok <root>/std/calendar.nomi :: impl / from_instant_in //! test lines 2031-2032
-T ok <root>/std/calendar.nomi :: impl / now_in //! test line 2047
-T ok <root>/std/calendar.nomi :: impl / to_offset //! test lines 2056-2057
-T ok <root>/std/calendar.nomi :: impl / to_naive //! test lines 2064-2065
-T ok <root>/std/calendar.nomi :: impl / with_zone //! test lines 2073-2074
-T ok <root>/std/calendar.nomi :: impl / parse //! test lines 2090-2093
-T ok <root>/std/calendar.nomi :: impl / between //! test lines 2107-2110
-T ok <root>/std/calendar.nomi :: Weekday //! test line 2359
-T ok <root>/std/calendar.nomi :: impl / format_relative //! test lines 2458-2463
-T ok <root>/std/calendar.nomi :: DateFields //! test lines 2492-2493
-T ok <root>/std/calendar.nomi :: TimeFields //! test line 2536
-T ok <root>/std/calendar.nomi :: DateTimeFields //! test line 2577
-T ok <root>/std/calendar.nomi :: DatePattern //! test lines 2622-2623
-T ok <root>/std/calendar.nomi :: TimePattern //! test line 2666
-T ok <root>/std/calendar.nomi :: DateTimePattern //! test line 2707
+T ok <root>/std/calendar.nomi :: impl / with_offset //! test lines 1501-1505
+T ok <root>/std/calendar.nomi :: impl / from_instant //! test lines 1523-1530
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 1545-1548
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 1562-1565
+T ok <root>/std/calendar.nomi :: impl / to_naive //! test lines 1573-1574
+T ok <root>/std/calendar.nomi :: Disambiguation //! test lines 1858-1872
+T ok <root>/std/calendar.nomi :: DateTime //! test lines 1901-1906
+T ok <root>/std/calendar.nomi :: impl / format //! test lines 1918-1922
+T ok <root>/std/calendar.nomi :: impl / format_fields //! test lines 1938-1939
+T ok <root>/std/calendar.nomi :: impl / to_string_with //! test lines 1947-1948
+T ok <root>/std/calendar.nomi :: impl / in_zone //! test lines 1978-1984
+T ok <root>/std/calendar.nomi :: impl / from_instant_in //! test lines 2022-2026
+T ok <root>/std/calendar.nomi :: impl / now_in //! test line 2040
+T ok <root>/std/calendar.nomi :: impl / to_offset //! test lines 2049-2050
+T ok <root>/std/calendar.nomi :: impl / to_naive //! test lines 2057-2058
+T ok <root>/std/calendar.nomi :: impl / with_zone //! test lines 2066-2067
+T ok <root>/std/calendar.nomi :: impl / parse //! test lines 2083-2086
+T ok <root>/std/calendar.nomi :: impl / between //! test lines 2100-2103
+T ok <root>/std/calendar.nomi :: Weekday //! test line 2348
+T ok <root>/std/calendar.nomi :: impl / format_relative //! test lines 2447-2452
+T ok <root>/std/calendar.nomi :: DateFields //! test lines 2481-2482
+T ok <root>/std/calendar.nomi :: TimeFields //! test line 2525
+T ok <root>/std/calendar.nomi :: DateTimeFields //! test line 2566
+T ok <root>/std/calendar.nomi :: DatePattern //! test lines 2611-2612
+T ok <root>/std/calendar.nomi :: TimePattern //! test line 2655
+T ok <root>/std/calendar.nomi :: DateTimePattern //! test line 2696
 T test result: ok. 66 passed, 0 failed
 T
 C channels
@@ -429,7 +429,7 @@ T
 C fs
 E 0
 N 29
-H 09c958e595399f5131bb5972ad67970210daceef2d2a814ec55c8fc60d840ab1
+H 9dd3cba7bda832f697bdcb5ee4f45118c9605b194c60f39df8411a7f31199c5d
 T ok <root>/std/fs.nomi :: WriteMode //! test lines 54-62
 T ok <root>/std/fs.nomi :: read //! test lines 132-135
 T ok <root>/std/fs.nomi :: read_text //! test lines 153-159
@@ -450,15 +450,15 @@ T ok <root>/std/fs.nomi :: remove_all //! test lines 835-842
 T ok <root>/std/fs.nomi :: remove_all_quietly //! test lines 854-858
 T ok <root>/std/fs.nomi :: rename //! test lines 870-877
 T ok <root>/std/fs.nomi :: copy //! test lines 889-893
-T ok <root>/std/fs.nomi :: metadata //! test lines 907-914
-T ok <root>/std/fs.nomi :: link_metadata //! test lines 928-936
-T ok <root>/std/fs.nomi :: create_symlink //! test lines 966-973
-T ok <root>/std/fs.nomi :: read_link //! test lines 985-994
-T ok <root>/std/fs.nomi :: set_mode //! test lines 1009-1016
-T ok <root>/std/fs.nomi :: exists //! test lines 1037-1043
-T ok <root>/std/fs.nomi :: temp_dir //! test lines 1062-1064
-T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1085-1097
-T ok <root>/std/fs.nomi :: current_dir //! test lines 1111-1113
+T ok <root>/std/fs.nomi :: metadata //! test lines 905-912
+T ok <root>/std/fs.nomi :: link_metadata //! test lines 926-934
+T ok <root>/std/fs.nomi :: create_symlink //! test lines 960-967
+T ok <root>/std/fs.nomi :: read_link //! test lines 979-988
+T ok <root>/std/fs.nomi :: set_mode //! test lines 1003-1010
+T ok <root>/std/fs.nomi :: exists //! test lines 1031-1037
+T ok <root>/std/fs.nomi :: temp_dir //! test lines 1056-1058
+T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1079-1091
+T ok <root>/std/fs.nomi :: current_dir //! test lines 1105-1107
 T test result: ok. 29 passed, 0 failed
 T
 C fs/testing
@@ -519,7 +519,7 @@ T
 C http
 E 0
 N 77
-H 2972068e41532465290458a37b18fb49d90175f41a1f835c4645e71ba6e59bb1
+H 5183b97f3d92f9e700359e731b18eb164f7816a7ba44a273180818c83fed2d90
 T ok <root>/std/http.nomi :: impl / text //! test lines 99-102
 T ok <root>/std/http.nomi :: impl / parse //! test lines 120-123
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 219-222
@@ -591,12 +591,12 @@ T ok <root>/std/http.nomi :: file_server_embedded //! test lines 4887-4920
 T ok <root>/std/http.nomi :: is_page_route //! test lines 4948-4962
 T ok <root>/std/http.nomi :: detect_content_type //! test line 5115
 T ok <root>/std/http.nomi :: format_time //! test lines 5123-5125
-T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5195-5198
-T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5208-5213
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 5339-5348
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 5378-5380
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 5833-5837
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 5879-5890
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5193-5196
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5206-5211
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 5337-5346
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 5376-5378
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 5831-5835
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 5877-5888
 T test result: ok. 77 passed, 0 failed
 T
 C http/testing
@@ -815,26 +815,26 @@ T
 C json
 E 0
 N 19
-H 364504dfa2886770decf7b358907a2f48c539885d1b22a97b2d3be1a08bc2083
-T ok <root>/std/json.nomi :: JsonObject //! test lines 52-56
-T ok <root>/std/json.nomi :: impl / decode //! test lines 85-91
-T ok <root>/std/json.nomi :: impl / encode //! test lines 101-104
-T ok <root>/std/json.nomi :: impl / to_dynamic //! test lines 110-111
-T ok <root>/std/json.nomi :: impl / decode_as //! test lines 119-130
-T ok <root>/std/json.nomi :: impl / encode_as //! test lines 148-154
-T ok <root>/std/json.nomi :: ToJson //! test lines 386-387
-T ok <root>/std/json.nomi :: FromJson //! test lines 408-415
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 481-482
-T ok <root>/std/json.nomi :: impl / to_json //! test lines 665-668
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 678-685
-T ok <root>/std/json.nomi :: impl / to_json //! test line 704
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 713-718
-T ok <root>/std/json.nomi :: impl / to_json //! test lines 736-737
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 746-751
-T ok <root>/std/json.nomi :: impl / to_json //! test line 769
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 778-783
-T ok <root>/std/json.nomi :: impl / to_json //! test line 801
-T ok <root>/std/json.nomi :: impl / from_json //! test lines 812-824
+H 8906145d2b0b4eee9ad34b67369e8a0e5be89d6207b3f9c74cf5002432d736c2
+T ok <root>/std/json.nomi :: JsonObject //! test lines 51-55
+T ok <root>/std/json.nomi :: impl / decode //! test lines 84-90
+T ok <root>/std/json.nomi :: impl / encode //! test lines 100-103
+T ok <root>/std/json.nomi :: impl / to_dynamic //! test lines 109-110
+T ok <root>/std/json.nomi :: impl / decode_as //! test lines 118-129
+T ok <root>/std/json.nomi :: impl / encode_as //! test lines 147-153
+T ok <root>/std/json.nomi :: ToJson //! test lines 385-386
+T ok <root>/std/json.nomi :: FromJson //! test lines 407-414
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 480-481
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 664-667
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 677-684
+T ok <root>/std/json.nomi :: impl / to_json //! test line 703
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 712-717
+T ok <root>/std/json.nomi :: impl / to_json //! test lines 735-736
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 745-750
+T ok <root>/std/json.nomi :: impl / to_json //! test line 768
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 777-782
+T ok <root>/std/json.nomi :: impl / to_json //! test line 800
+T ok <root>/std/json.nomi :: impl / from_json //! test lines 811-823
 T test result: ok. 19 passed, 0 failed
 T
 C jwt
@@ -1474,12 +1474,12 @@ T
 C tls
 E 0
 N 5
-H 84dd8b770308ffeeb9d5a72a40543cecd620e5bcad4859187ca698c1fc1babe7
+H 8d5d4b7ec334d3fda63301fdfede3c9087554f4975f9f3ca2063b43062d62199
 T ok <root>/std/tls.nomi :: impl / to_string //! test line 68
 T ok <root>/std/tls.nomi :: impl / to_string //! test line 125
-T ok <root>/std/tls.nomi :: impl / secure //! test line 277
-T ok <root>/std/tls.nomi :: impl / name_of //! test line 291
-T ok <root>/std/tls.nomi :: impl / to_string //! test lines 668-669
+T ok <root>/std/tls.nomi :: impl / secure //! test line 276
+T ok <root>/std/tls.nomi :: impl / name_of //! test line 290
+T ok <root>/std/tls.nomi :: impl / to_string //! test lines 667-668
 T test result: ok. 5 passed, 0 failed
 T
 C toml

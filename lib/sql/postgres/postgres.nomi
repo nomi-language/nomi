@@ -47,7 +47,8 @@ end
 // A value as it crosses to Go, tagged by kind: 0 null, 1 int, 2 float,
 // 3 text, 4 bytes, 5 a decimal's text, 6 bool (int 1 or 0), 7 a date's,
 // 8 a time's and 9 a timestamp's ISO text, 10 an instant's Unix
-// nanoseconds, 11 a uuid's and 12 JSON's text, 13 an array of items.
+// nanoseconds in decimal, 11 a uuid's and 12 JSON's text, 13 an array of
+// items.
 struct Cell
     kind:  Kind
     int:   Int64
@@ -445,16 +446,7 @@ fn to_item(value: Value) -> Maybe<Item>
             Some(text_item(9, "${t}"))
 
         .Timestamptz(i) ->
-            // Past the years 1677 to 2262, which 64 bits of nanoseconds
-            // count, the moment crosses as RFC 3339 text, which the driver
-            // parses up to the year 9999 and refuses past it.
-            case Int64.try_from(Instant.as_nanos(i))
-                Some(n) ->
-                    Some({..item(10), int: n})
-
-                None ->
-                    Some(text_item(10, "${NaiveDateTime.from_instant(i, Duration.seconds(0))}Z"))
-            end
+            Some(text_item(10, "${Instant.as_nanos(i)}"))
 
         .Uuid(id) ->
             Some(text_item(11, "${id}"))
@@ -543,7 +535,7 @@ fn scalar(kind: Int, int: Int, float: Float, text: String, bytes: Bytes) -> Valu
         7  -> Date.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Date)
         8  -> Time.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Time)
         9  -> NaiveDateTime.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Timestamp)
-        10 -> Some(Value.Timestamptz(Instant.from_nanos(int)))
+        10 -> String.to_int(text) |> Maybe.map(fn n -> Value.Timestamptz(Instant.from_nanos(n)))
         11 -> Uuid.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Uuid)
         12 -> Json.decode(text) |> Result.to_maybe() |> Maybe.map(Value.Json)
         _  -> Some(Value.Null)

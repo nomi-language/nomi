@@ -653,11 +653,7 @@ func (b *bound) in19(fr *rt.Frame, v rt.Value) (out fixture.Tagged, err error) {
 // out25 builds a Instant from Go time.Time.
 func (b *bound) out25(v time.Time) (rt.Value, error) {
 	r := b.d3.New()
-	n, err := hostadapt.InstantNanos(v)
-	if err != nil {
-		return nil, err
-	}
-	r.W[0] = rt.IntWord(n)
+	r.SetIntSlot(0, hostadapt.InstantNanos(v).Value())
 	return r, nil
 }
 

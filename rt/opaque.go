@@ -3,7 +3,6 @@ package rt
 import (
 	"context"
 	"fmt"
-	"math"
 	"math/big"
 	"strings"
 	"time"
@@ -148,17 +147,17 @@ var durationUnits = [...]struct {
 // monotonic reading would answer a different question.
 func InstantNow() Instant { return Instant(time.Now().UnixNano()) }
 
-// InstantFromTime is the Instant of a Go time, and false outside what
-// Instant, the Go type, holds: one before 1677-09-21T00:12:43.145224192Z or
-// after 2262-04-11T23:47:16.854775807Z, where Go's UnixNano is undefined and
-// answers a wrapped moment. Every place a Go time becomes an Instant goes
-// through it, so none names a different moment; a Go time past that range is
-// refused where it crosses, though a Nomi Instant could hold it.
-func InstantFromTime(t time.Time) (Instant, bool) {
-	if t.Before(MinInstantTime) || t.After(MaxInstantTime) {
-		return 0, false
+// InstantFromTime is the nanoseconds from the epoch of a Go time, the Int a
+// Nomi Instant is: exact for every time Go represents, from Unix seconds,
+// which do not wrap, never UnixNano, which wraps outside the years 1677 to
+// 2262. Every place a Go time becomes an Instant goes through it.
+func InstantFromTime(t time.Time) Int {
+	sec, nsec := t.Unix(), int64(t.Nanosecond())
+	if sec > -9_000_000_000 && sec < 9_000_000_000 {
+		return SmallInt(sec*int64(time.Second) + nsec)
 	}
-	return Instant(t.UnixNano()), true
+	z := new(big.Int).Mul(big.NewInt(sec), big.NewInt(int64(time.Second)))
+	return BigIntOf(z.Add(z, big.NewInt(nsec)))
 }
 
 // InstantTimeOf is the Go time ns nanoseconds from the epoch, in UTC: exact
@@ -179,13 +178,6 @@ func InstantTimeOf(ns Int) time.Time {
 	}
 	return time.Unix(sec.Int64(), nsec.Int64()).UTC()
 }
-
-// MinInstantTime and MaxInstantTime are the earliest and latest moments
-// Instant, the Go type, holds, as Go times.
-var (
-	MinInstantTime = time.Unix(0, math.MinInt64).UTC()
-	MaxInstantTime = time.Unix(0, math.MaxInt64).UTC()
-)
 
 // --- std/timer -------------------------------------------------------------
 

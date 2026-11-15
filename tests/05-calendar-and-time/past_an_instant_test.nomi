@@ -1,11 +1,17 @@
 // Times from outside the program past the years Go's clock counts, 1677 to
-// 2262, are never read as a wrapped moment: a certificate's validity holds
-// any year X.509 writes, an HTTP date is refused, and a cookie's expiry
-// keeps its text.
+// 2262, cross as the exact moment, never a wrapped one: a certificate's
+// validity, an HTTP date and a cookie's expiry hold any year.
 import
-    std::calendar.NaiveDateTime
+    std::calendar.OffsetDateTime
+    std::duration.Duration
     std::http.{self, Cookie}
+    std::instant.Instant
     std::tls.Certificate
+end
+
+// The moment a clock in UTC shows `text`.
+fn utc(text: String) -> Instant
+    OffsetDateTime.to_instant(OffsetDateTime.parse(text)!)
 end
 
 // Self-signed for forever.test, valid from 1600-01-01 to 9999-12-31T23:59:59Z.
@@ -32,20 +38,24 @@ once forever_key = """
 test "a certificate valid until 9999 says so"
     info = Certificate.info(Certificate.from_pem(forever_cert, forever_key)!)
 
-    assert info.not_before == NaiveDateTime"1600-01-01T00:00:00"
-    assert info.not_after == NaiveDateTime"9999-12-31T23:59:59"
-    assert NaiveDateTime.utc_now() < info.not_after
+    assert info.not_before == utc("1600-01-01T00:00:00Z")
+    assert info.not_after == utc("9999-12-31T23:59:59Z")
+    assert Instant.is_before(Instant.now(), info.not_after)
     assert info.dns_names == ["forever.test"]
 end
 
-test "an HTTP date past 2262 is refused"
-    assert http.parse_time("Fri, 31 Dec 9999 23:59:59 GMT") is Err(http.Error.Protocol{reason: _})
-    assert http.parse_time("Sun, 06 Nov 1994 08:49:37 GMT") is Ok(_)
+test "an HTTP date past 2262 is that moment"
+    assert http.parse_time("Fri, 31 Dec 9999 23:59:59 GMT") == Ok(utc("9999-12-31T23:59:59Z"))
+    assert http.parse_time("Sun, 06 Nov 1994 08:49:37 GMT") == Ok(utc("1994-11-06T08:49:37Z"))
+    assert http.parse_time("yesterday") is Err(http.Error.Protocol{reason: _})
+
+    later = utc("9999-12-31T23:59:59Z") + Duration.seconds(1)
+    assert http.format_time(later) == "Sat, 01 Jan 10000 00:00:00 GMT"
 end
 
-test "a cookie expiring in 9999 keeps its expiry as text"
+test "a cookie expiring in 9999 keeps its expiry"
     c = Cookie.parse_set_cookie("id=7; Expires=Fri, 31 Dec 9999 23:59:59 GMT")!
 
-    assert c.expires == None
+    assert c.expires == Some(utc("9999-12-31T23:59:59Z"))
     assert c.raw_expires == Some("Fri, 31 Dec 9999 23:59:59 GMT")
 end

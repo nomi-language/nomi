@@ -31,26 +31,28 @@ func TestInstantTimeOf_KeepsTheMoment(t *testing.T) {
 	}
 }
 
-// InstantFromTime answers the Instant of every Go time UnixNano represents,
-// both ends included, and refuses one a nanosecond past either end, where
-// UnixNano wraps (9999-12-31 reads as a moment in 1816).
-func TestInstantFromTime_RefusesWhatUnixNanoWraps(t *testing.T) {
+// InstantFromTime answers the exact Instant of every Go time, past the
+// 64 bits UnixNano counts (where 9999-12-31 read as a moment in 1816), and
+// InstantTimeOf takes each back to the same moment.
+func TestInstantFromTime_IsExact(t *testing.T) {
 	for _, tc := range []struct {
 		at   time.Time
-		want Instant
-		ok   bool
+		want string
 	}{
-		{time.Unix(0, math.MinInt64), math.MinInt64, true},
-		{time.Unix(0, math.MaxInt64), math.MaxInt64, true},
-		{time.Unix(1_700_000_000, 5).In(time.FixedZone("", -5*3600)), 1_700_000_000_000_000_005, true},
-		{time.Unix(0, math.MinInt64).Add(-1), 0, false},
-		{time.Unix(0, math.MaxInt64).Add(1), 0, false},
-		{time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC), 0, false},
-		{time.Time{}, 0, false},
+		{time.Unix(0, math.MinInt64), "-9223372036854775808"},
+		{time.Unix(0, math.MaxInt64), "9223372036854775807"},
+		{time.Unix(1_700_000_000, 5).In(time.FixedZone("", -5*3600)), "1700000000000000005"},
+		{time.Unix(0, math.MinInt64).Add(-1), "-9223372036854775809"},
+		{time.Unix(0, math.MaxInt64).Add(1), "9223372036854775808"},
+		{time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC), "253402300799000000000"},
+		{time.Time{}, "-62135596800000000000"},
 	} {
-		got, ok := InstantFromTime(tc.at)
-		if got != tc.want || ok != tc.ok {
-			t.Errorf("%v: %d, %v; want %d, %v", tc.at, got, ok, tc.want, tc.ok)
+		got := InstantFromTime(tc.at)
+		if got.String() != tc.want {
+			t.Errorf("%v: %s, want %s", tc.at, got, tc.want)
+		}
+		if back := InstantTimeOf(got); !back.Equal(tc.at) {
+			t.Errorf("%v: back as %v", tc.at, back)
 		}
 	}
 }

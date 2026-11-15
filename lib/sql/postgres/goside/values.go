@@ -24,12 +24,33 @@ const (
 	timestampLayout = "2006-01-02T15:04:05.999999999"
 )
 
-// minInstant and maxInstant are the first and last moments an Instant
-// holds: what UnixNano represents.
+// minTimestamptz and maxTimestamptz are the first and last moments a
+// timestamptz holds, 4713 BC and the year 294276 to the microsecond.
 var (
-	minInstant = time.Unix(0, math.MinInt64)
-	maxInstant = time.Unix(0, math.MaxInt64)
+	minTimestamptz = time.Date(-4713, 11, 24, 0, 0, 0, 0, time.UTC)
+	maxTimestamptz = time.Date(294276, 12, 31, 23, 59, 59, 999999000, time.UTC)
 )
+
+// instantText is a time's nanoseconds from the epoch in decimal, exact for
+// every year, from Unix seconds, which do not wrap where UnixNano does.
+func instantText(t time.Time) string {
+	n := new(big.Int).Mul(big.NewInt(t.Unix()), big.NewInt(int64(time.Second)))
+	return n.Add(n, big.NewInt(int64(t.Nanosecond()))).String()
+}
+
+// timestamptz is the timestamptz of an Instant's nanoseconds in decimal,
+// refusing one past what a timestamptz holds, which pgx would send wrapped.
+func timestamptz(text string) (pgtype.Timestamptz, error) {
+	n, ok := new(big.Int).SetString(text, 10)
+	if !ok {
+		return pgtype.Timestamptz{}, fmt.Errorf("the Instant %q is not nanoseconds", text)
+	}
+	sec, nsec := new(big.Int).DivMod(n, big.NewInt(int64(time.Second)), new(big.Int))
+	if !sec.IsInt64() || sec.Int64() < minTimestamptz.Unix() || sec.Int64() > maxTimestamptz.Unix() {
+		return pgtype.Timestamptz{}, fmt.Errorf("the Instant %sns from the epoch is past what a timestamptz holds, 4713 BC to 294276 AD", text)
+	}
+	return pgtype.Timestamptz{Time: time.Unix(sec.Int64(), nsec.Int64()).UTC(), Valid: true}, nil
+}
 
 // values is the parameters as pgx binds them.
 func values(params []Cell) ([]any, Failure) {
@@ -92,15 +113,7 @@ func param(kind, n int64, x float64, text string, bytes []byte) (any, error) {
 		}
 		return pgtype.Timestamp{Time: t, Valid: true}, nil
 	case KindTimestamptz:
-		if text != "" {
-			// An Instant past 64 bits of nanoseconds crosses as RFC 3339.
-			t, err := time.Parse(time.RFC3339Nano, text)
-			if err != nil {
-				return nil, fmt.Errorf("the Instant %s: %w", text, err)
-			}
-			return pgtype.Timestamptz{Time: t, Valid: true}, nil
-		}
-		return pgtype.Timestamptz{Time: time.Unix(0, n).UTC(), Valid: true}, nil
+		return timestamptz(text)
 	case KindUuid:
 		var u pgtype.UUID
 		if err := u.Scan(text); err != nil {
@@ -285,15 +298,7 @@ func scalar(v any, oid uint32, column string) (Cell, error) {
 		case oidTimestamp:
 			return Cell{Kind: KindTimestamp, Text: v.Format(timestampLayout)}, nil
 		}
-		// UnixNano wraps outside the years an Instant holds, and a
-		// timestamptz reaches the year 294276, so such a value is refused
-		// rather than read as a different moment.
-		if v.Before(minInstant) || v.After(maxInstant) {
-			return Cell{}, mismatchError(fmt.Sprintf(
-				"the column `%s` holds %s, past what an Instant holds, the years 1677 to 2262; select it as timestamp or text",
-				column, v.UTC().Format(time.RFC3339Nano)))
-		}
-		return Cell{Kind: KindTimestamptz, Int: v.UnixNano()}, nil
+		return Cell{Kind: KindTimestamptz, Text: instantText(v)}, nil
 	case pgtype.Time:
 		t := time.Date(0, 1, 1, 0, 0, 0, 0, time.UTC).Add(time.Duration(v.Microseconds) * time.Microsecond)
 		return Cell{Kind: KindTime, Text: t.Format(timeLayout)}, nil

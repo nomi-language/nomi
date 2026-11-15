@@ -6982,13 +6982,13 @@ T inspect float: 2.5
 T hash zero: 0
 T hash int: 7
 T
-C internal/irbuild/testdata/stdlib_trap_deep.nomi@3070e2d8740f9d35
+C internal/irbuild/testdata/stdlib_trap_deep.nomi@01d29ecb500dc233
 E 1
 N 0
-H b375f9b87eaba470920978b1759067810a651d7e79ca7674001bea204c8da617
+H d52c18aba90d057e0ec5ae659135a8e64fd72013c38c9f46fde9cc29ffcc8fe9
 T before
 T --- stderr ---
-T line 16: Date out of range: 10800000000000000000 nanoseconds from the epoch is past what an OffsetDateTime holds, the years 1677 to 2262
+T line 18: Date out of range: 1970-01-01T00:00:00+00:00 plus 3000000000000000h is past what a Date holds, about 292 billion years either way
 T
 C internal/irbuild/testdata/stdlib_trap_host.nomi@8b9365ac23aa457b
 E 1

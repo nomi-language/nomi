@@ -140,9 +140,9 @@ type NaiveDateTime struct {
 // adapter's side, and internal/irbuild's testdata/calendar_datetime.nomi pins it
 // from the language's.
 type DateTime struct {
-	// InstantNanos is Unix nanoseconds: the moment, and the whole of the
-	// identity.
-	InstantNanos int64
+	// InstantNanos is nanoseconds from the Unix epoch, an Int of any size:
+	// the moment, and the whole of the identity.
+	InstantNanos Int
 	// Zone is an IANA name (`America/New_York`). Display metadata.
 	Zone string
 }
@@ -163,9 +163,9 @@ type DateTime struct {
 // and disagree for DateTime. Only the month and year rungs need a wall-reading
 // shift, which is why the adapter carries exactly two.
 type OffsetDateTime struct {
-	// InstantNanos is Unix nanoseconds: the moment, and the whole of the
-	// identity.
-	InstantNanos int64
+	// InstantNanos is nanoseconds from the Unix epoch, an Int of any size:
+	// the moment, and the whole of the identity.
+	InstantNanos Int
 	// OffsetSeconds is the signed UTC offset, capped at ±18h. Display
 	// metadata.
 	OffsetSeconds int64

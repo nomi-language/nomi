@@ -215,14 +215,9 @@ func BoundNaiveNewExact(year, month, day, hour, minute, second, nanosecond rt.In
 func BoundNaiveParse(s string) rt.CalendarNaiveResult { return naiveCarrier(ParseNaiveDateTime(s)) }
 
 // BoundNaiveBetweenNanos is `NaiveDateTime.between` in nanoseconds, exact at
-// any distance: a Duration is an Int of any size, and two readings may be
-// further apart than int64 nanoseconds count (about 292 years), so it counts
-// Unix seconds, which do not wrap, rather than UnixNano, which does.
+// any distance (NaiveDateTimeBetween).
 func BoundNaiveBetweenNanos(earlier, later rt.NaiveDateTime) rt.Int {
-	a, b := naiveAsUTC(earlier), naiveAsUTC(later)
-	nanos := new(big.Int).Mul(big.NewInt(b.Unix()-a.Unix()), big.NewInt(int64(time.Second)))
-	nanos.Add(nanos, big.NewInt(int64(b.Nanosecond()-a.Nanosecond())))
-	return rt.BigIntOf(nanos)
+	return NaiveDateTimeBetween(earlier, later)
 }
 
 // BoundNaiveAddYears is `impl Add<Years, NaiveDateTime>`.
@@ -243,9 +238,6 @@ func BoundNaiveAddDays(dt rt.NaiveDateTime, n rt.Int) rt.NaiveDateTime {
 // BoundNaiveAddNanos is `impl Add<Duration, NaiveDateTime>`: the EXACT rung,
 // for a Duration of any length.
 func BoundNaiveAddNanos(dt rt.NaiveDateTime, nanos rt.Int) rt.NaiveDateTime {
-	if v, ok := nanos.Int64(); ok {
-		return NaiveDateTimePlusDuration(dt, rt.Duration(v))
-	}
 	seconds, rest := split(nanos, int64(time.Second), dt, "nanosecond")
 	return CivilShift(dt, 0, 0, 0, 0, 0, seconds, rest)
 }
@@ -259,24 +251,17 @@ func BoundOffsetWithOffset(dt rt.NaiveDateTime, offsetNanos rt.Int) rt.CalendarO
 	return offsetCarrier(OffsetDateTimeWithOffset(dt, rt.Duration(offsetNanos.Saturated())))
 }
 
-// BoundOffsetFromInstant is `OffsetDateTime.from_instant` and the end of
-// `OffsetDateTime + Duration`. An OffsetDateTime holds its instant in 64 bits
-// of nanoseconds, the years 1677 to 2262, so an instant past them faults:
-// `from_instant` has answered Err for one already, and `+` documents the
-// fault. The facade has checked the offset is within ±18 hours, so
-// saturating it changes nothing.
-func BoundOffsetFromInstant(instantNanos rt.Int, offsetNanos rt.Int) rt.OffsetDateTime {
-	return OffsetDateTimeFromInstant(heldInstant(instantNanos, "an OffsetDateTime"), rt.Duration(offsetNanos.Saturated()))
+// BoundOffsetFromInstant is `OffsetDateTime.from_instant`: an instant of
+// any size at a fixed offset. The facade has checked the offset is within
+// ±18 hours, so saturating it changes nothing, and a sub-second offset is
+// cut to whole seconds.
+func BoundOffsetFromInstant(instantNanos rt.Int, offsetNanos rt.Int) rt.CalendarOffsetResult {
+	return offsetCarrier(OffsetDateTimeFromInstant(instantNanos, offsetNanos.Saturated()/int64(time.Second)))
 }
 
-// heldInstant is the instant ns nanoseconds from the epoch as a calendar type
-// holds it, in 64 bits, and a fault naming the type past them.
-func heldInstant(ns rt.Int, holder string) rt.Instant {
-	n, ok := ns.Int64()
-	if !ok {
-		rt.Trap(fmt.Sprintf("Date out of range: %s nanoseconds from the epoch is past what %s holds, the years 1677 to 2262", ns, holder))
-	}
-	return rt.Instant(n)
+// BoundOffsetAddNanos is `impl Add<Duration, OffsetDateTime>`.
+func BoundOffsetAddNanos(odt rt.OffsetDateTime, nanos rt.Int) rt.OffsetDateTime {
+	return OffsetDateTimePlusNanos(odt, nanos)
 }
 
 // BoundOffsetParse is `OffsetDateTime.parse`, and it also backs the
@@ -312,12 +297,15 @@ func BoundZonedInZone(dt rt.NaiveDateTime, zone string, mode int64) rt.CalendarZ
 	return zonedCarrier(ResolveInZone(dt, zone, rt.Disambiguation{Tag: uint8(mode)}))
 }
 
-// BoundZonedFromInstantIn is `DateTime.from_instant_in` and the end of
-// `DateTime + Duration`. A DateTime holds its instant in 64 bits of
-// nanoseconds, the years 1677 to 2262, so an instant past them faults, as
-// for BoundOffsetFromInstant.
+// BoundZonedFromInstantIn is `DateTime.from_instant_in`: an instant of any
+// size in an IANA zone.
 func BoundZonedFromInstantIn(instantNanos rt.Int, zone string) rt.CalendarZonedResult {
-	return zonedCarrier(DateTimeFromInstantIn(heldInstant(instantNanos, "a DateTime"), zone))
+	return zonedCarrier(DateTimeFromInstantIn(instantNanos, zone))
+}
+
+// BoundZonedAddNanos is `impl Add<Duration, DateTime>`.
+func BoundZonedAddNanos(d rt.DateTime, nanos rt.Int) rt.DateTime {
+	return DateTimePlusNanos(d, nanos)
 }
 
 // BoundZonedWithZone is `DateTime.with_zone`.
@@ -398,10 +386,5 @@ func zonedWall(d rt.DateTime) rt.NaiveDateTime {
 	if wall, _, ok := DateTimeWall(d); ok {
 		return wall
 	}
-	t := time.Unix(0, d.InstantNanos).UTC()
-	return rt.NaiveDateTime{
-		Year: int64(t.Year()), Month: int64(t.Month()), Day: int64(t.Day()),
-		Hour: int64(t.Hour()), Minute: int64(t.Minute()),
-		Second: int64(t.Second()), Nanosecond: int64(t.Nanosecond()),
-	}
+	return mustWall(d.InstantNanos, 0)
 }

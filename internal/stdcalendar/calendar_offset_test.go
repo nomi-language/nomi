@@ -39,8 +39,8 @@ func TestOffsetDateTimeWallProjectsThroughTheOffsetNotUTC(t *testing.T) {
 		t.Errorf("hour = %d, want 23", got)
 	}
 	// And the instant itself is offset-free: 2026-05-05T04:30:00Z.
-	if got := odt.InstantNanos; got != 1777955400*int64(1e9) {
-		t.Errorf("instant nanos = %d, want %d", got, 1777955400*int64(1e9))
+	if got := odt.InstantNanos; got != rt.SmallInt(1777955400*int64(1e9)) {
+		t.Errorf("instant nanos = %s, want %d", got, 1777955400*int64(1e9))
 	}
 }
 
@@ -82,12 +82,16 @@ func TestOffsetDateTimeWithOffsetRejectsSubSecondAndOverLargeOffsets(t *testing.
 // std/calendar.nomi declares in its two return types, checked rather than
 // assumed.
 //
-// `from_instant` names a MOMENT at an offset and every moment has one, so it
-// truncates a sub-second offset instead of refusing. Reversing the two would
-// make `from_instant` fallible for no reachable reason and `with_offset` silently
-// wrong.
+// `from_instant` names a MOMENT at an offset and every moment has one, so its
+// facade truncates a sub-second offset instead of refusing. Reversing the
+// two would make `from_instant` fallible for no reachable reason and
+// `with_offset` silently wrong.
 func TestOffsetDateTimeFromInstantIsTotalWhereWithOffsetIsNot(t *testing.T) {
-	odt := OffsetDateTimeFromInstant(rt.Instant(0), rt.Duration(500*int64(1e6)))
+	res := BoundOffsetFromInstant(rt.SmallInt(0), rt.SmallInt(500*int64(1e6)))
+	if res.Kind != 0 {
+		t.Fatalf("from_instant at the epoch failed: %s", res.Reason)
+	}
+	odt := res.Value
 	if odt.OffsetSeconds != 0 {
 		t.Errorf("offset seconds = %d, want 0 (500ms truncates)", odt.OffsetSeconds)
 	}
@@ -157,7 +161,7 @@ func TestOffsetDateTimeCivilAndPhysicalAgreeBelowAMonth(t *testing.T) {
 	civil := OffsetDateTimeWall(odt)
 	civil.Day++
 	physical := rt.OffsetDateTime{
-		InstantNanos:  odt.InstantNanos + 24*3600*int64(1e9),
+		InstantNanos:  rt.SmallInt(smallNanos(t, odt.InstantNanos) + 24*3600*int64(1e9)),
 		OffsetSeconds: odt.OffsetSeconds,
 	}
 	shifted := OffsetDateTimeWithOffset(civil, rt.Duration(odt.OffsetSeconds*int64(1e9)))
@@ -172,7 +176,7 @@ func TestOffsetDateTimeCivilAndPhysicalAgreeBelowAMonth(t *testing.T) {
 	// pair diverges by an hour there.
 	ny := rt.DateTime{InstantNanos: odt.InstantNanos, Zone: "America/New_York"}
 	zonedCivil := DateTimePlusDays(ny, 1)
-	zonedPhysical := rt.DateTime{InstantNanos: ny.InstantNanos + 24*3600*int64(1e9), Zone: ny.Zone}
+	zonedPhysical := rt.DateTime{InstantNanos: rt.SmallInt(smallNanos(t, ny.InstantNanos) + 24*3600*int64(1e9)), Zone: ny.Zone}
 	if zonedCivil.InstantNanos == zonedPhysical.InstantNanos {
 		t.Errorf("zoned civil and physical agree across a spring-forward; they must differ by an " +
 			"hour, or the control proves nothing about the rt.OffsetDateTime case above")
@@ -208,7 +212,7 @@ func TestDateTimeToOffsetResolvesTheZoneAtThatInstant(t *testing.T) {
 	// through the language — a DateTime only exists after a successful
 	// construction — and pinned so the arm is a decision rather than an
 	// accident.
-	if got := DateTimeToOffset(rt.DateTime{InstantNanos: 0, Zone: "Not/A_Zone"}); got.OffsetSeconds != 0 {
+	if got := DateTimeToOffset(rt.DateTime{Zone: "Not/A_Zone"}); got.OffsetSeconds != 0 {
 		t.Errorf("an unloadable zone gave offset %ds, want 0", got.OffsetSeconds)
 	}
 }

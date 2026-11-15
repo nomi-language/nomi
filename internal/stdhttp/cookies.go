@@ -1,21 +1,20 @@
 package stdhttp
 
 import (
+	"math/big"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/nomi-language/nomi/rt"
 )
 
 // A cookie crosses as its fields in this order, as strings: name, value,
-// quoted, path, domain, expires (nanoseconds, or "" for none and for an
-// expiry no Instant holds, such as the year 9999, which raw_expires keeps
-// as Go keeps an expiry it cannot parse), raw_expires,
-// max_age, secure, http_only, same_site, partitioned, raw, then each
+// quoted, path, domain, expires (nanoseconds of any size, or "" for none),
+// raw_expires, max_age, secure, http_only, same_site, partitioned, raw,
+// then each
 // unparsed attribute. max_age is "" for unset, "-1" for delete now, else
 // seconds; same_site is "", "default", "lax", "strict" or "none".
 const cookieFields = 13
@@ -23,8 +22,8 @@ const cookieFields = 13
 func cookieParts(c *http.Cookie) []string {
 	b := strconv.FormatBool
 	expires := ""
-	if i, ok := rt.InstantFromTime(c.Expires); ok && !c.Expires.IsZero() {
-		expires = strconv.FormatInt(int64(i), 10)
+	if !c.Expires.IsZero() {
+		expires = rt.InstantFromTime(c.Expires).String()
 	}
 	maxAge := ""
 	switch {
@@ -47,13 +46,8 @@ func cookieOf(parts []string) *http.Cookie {
 	c := &http.Cookie{Name: parts[0], Value: parts[1], Quoted: isTrue(parts[2]), Path: parts[3], Domain: parts[4],
 		RawExpires: parts[6], Secure: isTrue(parts[8]), HttpOnly: isTrue(parts[9]), Partitioned: isTrue(parts[11]),
 		Raw: parts[12], Unparsed: parts[cookieFields:]}
-	if ns, err := strconv.ParseInt(parts[5], 10, 64); err == nil {
-		c.Expires = time.Unix(0, ns).UTC()
-	} else if parts[5] == "" && c.RawExpires != "" {
-		// An expiry no Instant holds crossed as raw_expires alone; read it
-		// back as Go's cookie parser reads it, so the cookie is written
-		// with the expiry it was parsed with.
-		c.Expires = rawExpires(c.RawExpires)
+	if ns, ok := new(big.Int).SetString(parts[5], 10); ok {
+		c.Expires = rt.InstantTimeOf(rt.BigIntOf(ns))
 	}
 	switch parts[7] {
 	case "":
@@ -65,18 +59,6 @@ func cookieOf(parts []string) *http.Cookie {
 	c.SameSite = map[string]http.SameSite{"default": http.SameSiteDefaultMode, "lax": http.SameSiteLaxMode,
 		"strict": http.SameSiteStrictMode, "none": http.SameSiteNoneMode}[parts[10]]
 	return c
-}
-
-// rawExpires is an Expires attribute's time as Go's Set-Cookie parser reads
-// it, the zero time when it reads none.
-func rawExpires(val string) time.Time {
-	t, err := time.Parse(time.RFC1123, val)
-	if err != nil {
-		if t, err = time.Parse("Mon, 02-Jan-2006 15:04:05 MST", val); err != nil {
-			return time.Time{}
-		}
-	}
-	return t.UTC()
 }
 
 // isTrue reads a Bool as either side writes it: Go's "true", Nomi's "True".

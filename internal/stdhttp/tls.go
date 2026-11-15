@@ -106,17 +106,12 @@ func CertificateInfo(c rt.TLSCertificate) *rt.List[string] {
 // parts at the epoch.
 func certInfo(x *x509.Certificate) []string {
 	if x == nil {
-		return []string{"", "", "", certEpochText, certEpochText}
+		return []string{"", "", "", "0", "0"}
 	}
 	out := []string{x.Subject.String(), x.Issuer.String(), x.SerialNumber.String(),
-		x.NotBefore.UTC().Format(certTimeLayout), x.NotAfter.UTC().Format(certTimeLayout)}
+		rt.InstantFromTime(x.NotBefore).String(), rt.InstantFromTime(x.NotAfter).String()}
 	return append(out, x.DNSNames...)
 }
-
-const (
-	certTimeLayout = "2006-01-02T15:04:05"
-	certEpochText  = "1970-01-01T00:00:00"
-)
 
 func certInfos(xs []*x509.Certificate) *rt.List[*rt.List[string]] {
 	var out *rt.List[*rt.List[string]]
