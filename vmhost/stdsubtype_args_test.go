@@ -42,7 +42,7 @@ func TestStdSubtypeArguments_ALiteralThatWouldTrapIsACompileError(t *testing.T) 
 		{"Decimal.allocate all zero", "fn main()\n    dbg Decimal.allocate(1d, [0, 0], 2)\nend\n", ratios},
 		{"Money.allocate", "import std::money.Money\n\nfn main()\n    dbg Money.allocate(Money\"1 EUR\", [0])\nend\n", ratios},
 		{"Generator.float", "import std::random.Generator\n\nfn main()\n    _ = Generator.float(2.5..1.5)\nend\n",
-			"this FiniteRange literal breaks its rule: `is_finite_range` is false"},
+			"this FiniteRange literal breaks the rule of NonEmptyRange<Float>, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false"},
 		{"csv delimiter", "import std::csv\n\nfn main()\n    dbg csv.decode(\"a\", csv.Options{delimiter: '\"'})\nend\n", "'\"'" + delimiter},
 		{"csv comment", "import std::csv\n\nfn main()\n    dbg csv.decode(\"a\", csv.Options{comment: Some('\\n')})\nend\n", "'\\n'" + delimiter},
 		{"csv write delimiter", "import std::csv\n\nfn main()\n    dbg csv.encode([[\"a\"]], csv.WriteOptions{delimiter: '\\r'})\nend\n", "'\\r'" + delimiter},

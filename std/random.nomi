@@ -43,8 +43,9 @@ end
 
 /// A range of Floats that holds a value and has an end, both ends finite:
 /// what `Generator.float` draws from, since an infinite end has no uniform
-/// draw. Its rule is `BoundedRange`'s with finite ends, so it has no NaN
-/// end either. A literal with finite ends, `0.0..1.0`, is checked when the
+/// draw. It narrows `BoundedRange<Float>` to finite ends, so it has no NaN
+/// end either, and a backwards or empty literal breaks `NonEmptyRange`'s
+/// rule. A literal with finite ends, `0.0..1.0`, is checked when the
 /// program is compiled; `FiniteRange.try_from(r)` checks a range computed
 /// when it runs.
 //! import std::random.FiniteRange
@@ -56,13 +57,9 @@ end
 //! assert FiniteRange.try_from(1.0..0.0) == None
 //! assert FiniteRange.try_from(0.0..1.0) == Some(0.0..1.0)
 //
-pub subtype FiniteRange Range<Float> when is_finite_range
-
-// FiniteRange's rule: BoundedRange's, a value held and an end, with both
-// ends finite. An unbounded range's end reads as NaN, which is not finite.
-fn is_finite_range(r: Range<Float>) -> Bool
-    to = Maybe.with_default(Range.stop(r), Float.nan())
-    Range.contains(r, Range.start(r)) and Float.is_finite(Range.start(r)) and Float.is_finite(to)
+pub subtype FiniteRange BoundedRange<Float> when fn r ->
+    Float.is_finite(Range.start(r))
+        and Float.is_finite(Maybe.with_default(Range.stop(r), Float.nan()))
 end
 
 /// Errors returned when weights cannot make a generator, or when OS entropy is
