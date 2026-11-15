@@ -203,7 +203,7 @@ end
 
 test "a unique enqueue with a period stores one job per period"
     queue = Inline.new()
-    unique = Unique{key: "digest", period: Some(Duration.hours(1))}
+    unique = Unique{key: "digest", period: Some(Duration"1h")}
     first = jobs.enqueue(queue, Fake.new(), tick_job, 1, unique: Some(unique))?
     again = jobs.enqueue(queue, Fake.new(), tick_job, 2, unique: Some(unique))?
     assert again == Enqueued{id: first.id, duplicate: True}
