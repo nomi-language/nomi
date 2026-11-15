@@ -1,7 +1,8 @@
 import
-    std::calendar.{Hours, Minutes, Months, Seconds}
+    std::calendar.{Error, Hours, Minutes, Months, Seconds}
     std::calendar.NaiveDateTime
     std::calendar.OffsetDateTime
+    std::compiler
     std::duration.Duration
     std::instant.Instant
 end
@@ -79,4 +80,51 @@ test "offset datetimes support civil sub-day arithmetic"
     assert start + Seconds(90) == OffsetDateTime"2026-05-04T23:31:30-05:00"
 
     assert start - Hours(2) == OffsetDateTime"2026-05-04T21:30:00-05:00"
+end
+
+test "with_offset refuses an offset past ±18 hours of any length in its own words"
+    noon = NaiveDateTime"2026-05-04T12:00:00"
+
+    refused = fn offset: Duration -> OffsetDateTime.with_offset(noon, offset)
+
+    assert refused(Duration.hours(19))
+        == Err(Error.InvalidValue("offset out of range (±18h): 68400s"))
+
+    assert refused(Duration.hours(-19))
+        == Err(Error.InvalidValue("offset out of range (±18h): -68400s"))
+
+    assert refused(Duration.hours(10_000_000_000))
+        == Err(Error.InvalidValue("offset out of range (±18h): 36000000000000s"))
+
+    assert refused(Duration.hours(-10_000_000_000))
+        == Err(Error.InvalidValue("offset out of range (±18h): -36000000000000s"))
+
+    assert refused(Duration.hours(18)) is Ok(_)
+end
+
+test "from_instant traps on an offset past ±18 hours, naming it"
+    result =
+        """
+        import std::calendar.OffsetDateTime
+        import std::duration.Duration
+        import std::instant.Instant
+
+        fn main()
+          _ = OffsetDateTime.from_instant(Instant.now(), Duration.hours(10_000_000_000))
+        end
+        """
+        |> compiler.run()
+
+    assert Err(message) = result
+    assert String.contains(message, "offset out of range (±18h): 36000000000000s")
+end
+
+test "NaiveDateTime.from_instant moves the reading by an offset of any length"
+    epoch = Instant.from_seconds(0)!
+
+    assert NaiveDateTime.from_instant(epoch, Duration.hours(48))
+        == NaiveDateTime"1970-01-03T00:00:00"
+
+    assert NaiveDateTime.from_instant(epoch, Duration.hours(10_000_000_000))
+        == NaiveDateTime"1970-01-01T00:00:00" + Duration.hours(10_000_000_000)
 end

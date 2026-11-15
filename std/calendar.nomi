@@ -80,7 +80,7 @@
 //# The programmatic constructors are `Date.new`, `Time.new` and
 //# `NaiveDateTime.new` (validated, each a `Result`), `DateTime.in_zone` (a
 //# wall reading projected through a zone, below),
-//# `OffsetDateTime.with_offset`, `OffsetDateTime.from_instant` (total),
+//# `OffsetDateTime.with_offset`, `OffsetDateTime.from_instant` (total within ±18 hours),
 //# `DateTime.from_instant_in` (total once the zone is known: it fails only
 //# on `UnknownZone`), `DateTime.now_in` (the system clock projected into
 //# a zone) and `NaiveDateTime.utc_now` (the system clock as a UTC wall
@@ -301,6 +301,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     subtract.Subtract
+    unit.Unit
 end
 
 /// `Error` — what went wrong constructing or projecting a calendar value.
@@ -1160,16 +1161,21 @@ impl NaiveDateTime
     /// The wall reading of an `Instant` at a fixed UTC `offset`, UTC when
     /// no offset is given: what a clock at that offset showed at that
     /// moment. A sub-second offset is truncated to whole seconds, as
-    /// `OffsetDateTime.from_instant` truncates it. For a reading in an
-    /// IANA zone, read `DateTime.from_instant_in(i, zone)` with
+    /// `OffsetDateTime.from_instant` truncates it, and an offset of any
+    /// length moves the reading by that much. For a reading in an IANA
+    /// zone, read `DateTime.from_instant_in(i, zone)` with
     /// `DateTime.to_naive`.
     //! assert NaiveDateTime.from_instant(Instant.from_seconds(0)!) == NaiveDateTime"1970-01-01T00:00:00"
     //!
     //! assert NaiveDateTime.from_instant(Instant.from_seconds(0)!, Duration.hours(-5))
     //!     == NaiveDateTime"1969-12-31T19:00:00"
+    //!
+    //! assert NaiveDateTime.from_instant(Instant.from_seconds(0)!, Duration.hours(48))
+    //!     == NaiveDateTime"1970-01-03T00:00:00"
     //
     pub fn from_instant(i: Instant, offset: Duration = Duration.seconds(0)) -> NaiveDateTime
-        OffsetDateTime.to_naive(OffsetDateTime.from_instant(i, offset))
+        utc = OffsetDateTime.to_naive(OffsetDateTime.from_instant(i, Duration.seconds(0)))
+        utc + Duration.seconds(Duration.as_seconds(offset))
     end
 
     /// Read the current wall clock in UTC: the form a database `TIMESTAMP`
@@ -1449,14 +1455,31 @@ pub opaque struct OffsetDateTime
     offset_seconds: Int
 end
 
+// `Ok` when `offset`, cut to whole seconds, is within ±18 hours, which an
+// OffsetDateTime's offset is; otherwise the InvalidValue naming it.
+fn offset_in_range(offset: Duration) -> Result<Unit, Error>
+    seconds = Duration.as_seconds(offset)
+
+    if seconds < -64_800 or seconds > 64_800 then
+        Err(Error.InvalidValue("offset out of range (±18h): ${seconds}s"))
+    else
+        Ok(Unit)
+    end
+end
+
 impl OffsetDateTime
     /// Combine a `NaiveDateTime` wall-reading with a fixed UTC offset.
     /// Returns `Err(.InvalidValue(...))` if the offset is outside the
-    /// IANA-acceptable range (`±18:00`).
+    /// IANA-acceptable range (`±18:00`) or not a whole number of seconds,
+    /// or the moment is outside the years an `Instant` holds.
     //! assert OffsetDateTime.with_offset(NaiveDateTime"2026-05-04T09:00:00", Duration.hours(-5))?
     //!     == OffsetDateTime"2026-05-04T09:00:00-05:00"
+    //!
+    //! assert OffsetDateTime.with_offset(NaiveDateTime"2026-05-04T09:00:00", Duration.hours(19))
+    //!     == Err(Error.InvalidValue("offset out of range (±18h): 68400s"))
     //
     pub fn with_offset(dt: NaiveDateTime, offset: Duration) -> Result<OffsetDateTime, Error>
+        offset_in_range(offset)?
         attempt = offset_with_offset_raw(dt, Duration.as_nanos(offset))
 
         if attempt.kind == 0 then
@@ -1466,12 +1489,16 @@ impl OffsetDateTime
         end
     end
 
-    /// Attach a fixed offset to an absolute `Instant`. Always total —
-    /// every instant has a representation at every fixed offset.
+    /// Attach a fixed offset to an absolute `Instant`: every instant has a
+    /// representation at every offset an `OffsetDateTime` holds, within
+    /// ±18 hours. A sub-second offset is cut to whole seconds. An offset
+    /// past ±18 hours traps, naming it; check `Duration.abs(offset) <=
+    /// Duration.hours(18)` first when the offset comes from data.
     //! assert OffsetDateTime.from_instant(Instant.from_seconds(0)!, Duration.hours(0))
     //!     == OffsetDateTime"1970-01-01T00:00:00Z"
     //
     pub fn from_instant(i: Instant, offset: Duration) -> OffsetDateTime
+        offset_in_range(offset)!
         offset_from_instant_nanos(Instant.as_nanos(i), Duration.as_nanos(offset))
     end
 
