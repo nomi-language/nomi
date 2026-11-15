@@ -754,11 +754,15 @@ func (g *Generator) in(s *Shape, t Type) (string, error) {
 		d := g.distinctDesc(s)
 		fmt.Fprintf(&w, "\tr, err := hostadapt.Record(v, %q)\n\tif err != nil {\n%s\t}\n", s.Name, fail)
 		switch {
-		case isTimeDuration(t):
+		case isTimeDuration(t) || (isRtDuration(t) && s.Name == durationName):
+			// A Duration is an Int count of nanoseconds of any size, and
+			// Go's a signed 64-bit one: a length past about 292 years
+			// crosses saturated, which every Go wait takes as never
+			// (hostadapt.DurationNanos).
 			if s.Name != durationName {
 				return "", fmt.Errorf("Go time.Duration projects to Duration, not %s", s)
 			}
-			fmt.Fprintf(&w, "\tx, err := hostadapt.IntField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn %s(x), nil\n", d, fail, goT)
+			fmt.Fprintf(&w, "\tx, err := hostadapt.IntValueField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn %s(hostadapt.DurationNanos(x)), nil\n", d, fail, goT)
 		case isTimeTime(t):
 			if s.Name != instantName {
 				return "", fmt.Errorf("Go time.Time projects to Instant, not %s", s)
@@ -1226,6 +1230,10 @@ func fieldReader(s *Shape) string {
 
 // isRtInt reports whether t is rt.Int, an Int of any size.
 func isRtInt(t Type) bool { return isNamed(t, rtPkg, "Int") }
+
+// isRtDuration reports whether t is rt.Duration, the Go type std's
+// Duration crosses as.
+func isRtDuration(t Type) bool { return isNamed(t, rtPkg, "Duration") }
 
 // isBigInt reports whether t is *big.Int, which an Int of any size projects
 // to.

@@ -633,9 +633,9 @@ end
 impl ToJson for Instant
     /// Writes RFC 3339 in UTC, `Z`, with as much fraction of a second as
     /// the instant has and no more.
-    //! assert ToJson.to_json(Instant.from_seconds(1_700_000_000)) == Json.String("2023-11-14T22:13:20Z")
+    //! assert ToJson.to_json(Instant.from_seconds(1_700_000_000)!) == Json.String("2023-11-14T22:13:20Z")
     //!
-    //! assert ToJson.to_json(Instant.from_nanos(1_700_000_000_250_000_000))
+    //! assert ToJson.to_json(Instant.from_nanos(1_700_000_000_250_000_000)!)
     //!     == Json.String("2023-11-14T22:13:20.25Z")
     //
     fn to_json(value: Instant) -> Json
@@ -653,7 +653,7 @@ end
 impl FromJson for Instant
     /// Reads RFC 3339 text with any offset, `Z` or `+01:00`, as the moment
     /// it names.
-    //! i = Instant.from_nanos(1_700_000_000_250_000_000)
+    //! i = Instant.from_nanos(1_700_000_000_250_000_000)!
     //! assert Instant.from_json(ToJson.to_json(i)) == Ok(i)
     //! assert Instant.from_json(Json.String("2023-11-14T23:13:20.25+01:00")) == Ok(i)
     //!

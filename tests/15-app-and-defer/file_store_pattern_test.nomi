@@ -176,7 +176,7 @@ fn deserialize_one(line: String) -> Result<TodoTask, String>
                 (Some(id), Some(secs), Some(status), Some(priority)) -> Ok(TodoTask{
                     id:,
                     title:,
-                    created: Instant.from_seconds(secs),
+                    created: Instant.from_seconds(secs)!,
                     status:,
                     priority:,
                 })
@@ -205,13 +205,13 @@ test "file store pattern saves reloads and deletes tasks"
     t1 = TodoTask{
         id:      1,
         title:   "buy milk",
-        created: Instant.from_seconds(1_700_000_000),
+        created: Instant.from_seconds(1_700_000_000)!,
     }
 
     t2 = TodoTask{
         id:       2,
         title:    "write tests",
-        created:  Instant.from_seconds(1_700_000_100),
+        created:  Instant.from_seconds(1_700_000_100)!,
         status:   Status.InProgress,
         priority: Priority.High,
     }

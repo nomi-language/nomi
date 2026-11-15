@@ -171,23 +171,14 @@ func (i Int) Saturated() int64 { return IntSaturated(i.Value()) }
 // String is i in base 10.
 func (i Int) String() string { return FormatIntValue(i.Value()) }
 
-// DurationNanosInRange is std/duration's `nanos_in_range`: ns when a Duration
-// holds it, a signed 64-bit count of nanoseconds; a fault otherwise.
-func DurationNanosInRange(ns Int) int64 {
-	n, ok := ns.Int64()
-	if !ok {
-		Trap(fmt.Sprintf("Duration out of range: %s nanoseconds is more than a Duration holds, about 292 years either way", ns))
-	}
-	return n
-}
-
-// InstantNanosInRange is std/instant's `nanos_in_range`: ns when an Instant
-// holds it, a signed 64-bit count of nanoseconds from the epoch; a fault
-// otherwise.
+// InstantNanosInRange is std/instant's `nanos_in_range`, where `Instant +
+// Duration` and `Instant - Duration` end: ns when an Instant holds it, a
+// signed 64-bit count of nanoseconds from the epoch; a fault otherwise, which
+// names the siblings that answer None instead.
 func InstantNanosInRange(ns Int) int64 {
 	n, ok := ns.Int64()
 	if !ok {
-		Trap(fmt.Sprintf("Instant out of range: %s nanoseconds from the epoch is past what an Instant holds, the years 1677 to 2262", ns))
+		Trap(fmt.Sprintf("Instant out of range: %s nanoseconds from the epoch is past what an Instant holds, the years 1677 to 2262; Instant.try_add and Instant.try_subtract return None instead", ns))
 	}
 	return n
 }

@@ -234,6 +234,9 @@ func TestDateDaysBetweenIsSigned(t *testing.T) {
 		{"backward", rt.Date{Year: 2026, Month: 5, Day: 7}, rt.Date{Year: 2026, Month: 5, Day: 4}, -3},
 		{"common year", rt.Date{Year: 2026, Month: 1, Day: 1}, rt.Date{Year: 2026, Month: 12, Day: 31}, 364},
 		{"leap year counts 366", rt.Date{Year: 2024, Month: 1, Day: 1}, rt.Date{Year: 2025, Month: 1, Day: 1}, 366},
+		// Past the 292 years a time.Duration holds, where t2.Sub(t1) saturates.
+		{"past 292 years forward", rt.Date{Year: 1970, Month: 1, Day: 1}, rt.Date{Year: 2300, Month: 1, Day: 1}, 120530},
+		{"past 292 years backward", rt.Date{Year: 1970, Month: 1, Day: 1}, rt.Date{Year: 1500, Month: 1, Day: 1}, -171664},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if got := DateDaysBetween(c.earlier, c.later); got != c.want {

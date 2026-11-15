@@ -302,14 +302,14 @@ func (c *checker) arithmeticSubtype(n *ast.Binary, lt, rtTy, result Type) Type {
 // numericOpFacts answers the rules `a op b` keeps for fam, where a and b
 // satisfy af and bf (spec §4 *Arithmetic on numeric subtypes*):
 //
-//   - `+` on Int, Decimal and Duration, exact (a Duration past its range
-//     faults), and on Float, whose sum of two non-negative values is
-//     non-negative or +inf and never NaN, and rounds no sum of a positive
-//     and a non-negative value below the positive one: non-negative when
-//     both are, positive when both are and either is positive.
-//   - `*` on Int and Decimal, exact, and on a Duration by an Int, exact
-//     before the range check: non-negative when both are, non-zero when
-//     both are. Not on Float, where a product of two positive values can
+//   - `+` on Int, Decimal and Duration, exact (a Duration is an Int of
+//     nanoseconds with no range), and on Float, whose sum of two
+//     non-negative values is non-negative or +inf and never NaN, and rounds
+//     no sum of a positive and a non-negative value below the positive one:
+//     non-negative when both are, positive when both are and either is
+//     positive.
+//   - `*` on Int and Decimal, exact, and on a Duration by an Int, exact:
+//     non-negative when both are, non-zero when both are. Not on Float, where a product of two positive values can
 //     round to 0.0 and 0.0 * inf is NaN.
 //
 // Every other operator keeps nothing.

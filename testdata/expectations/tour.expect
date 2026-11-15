@@ -452,7 +452,7 @@ T dbg line 29: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORD
 T dbg line 30: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
 T dbg line 31: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
 T
-C dates-and-times.md:L106
+C dates-and-times.md:L110
 E 0
 N 0
 H 61fdffd91870b3a00b51c2c3d94a39e24d387b884087f179acdb826320534a16
@@ -460,7 +460,7 @@ T dbg line 10: Duration.as_minutes(five_minutes) = 5
 T dbg line 13: Instant.to_seconds(later) = 1700000300
 T dbg line 14: later - start = 5m
 T
-C dates-and-times.md:L139
+C dates-and-times.md:L148
 E 0
 N 0
 H 067c8897998492851e82398e8790f3b02a4938e69b9cd704f0107053b72720bd
@@ -468,7 +468,7 @@ T dbg line 7: ny == paris = True
 T dbg line 8: ny = 2026-06-15T12:00:00-04:00[America/New_York]
 T dbg line 9: paris = 2026-06-15T18:00:00+02:00[Europe/Paris]
 T
-C dates-and-times.md:L163
+C dates-and-times.md:L172
 E 0
 N 0
 H 9a6bb79f254cb5c20ba744908254ebe58f76c8771cca242458f175ff6fb1d032
@@ -476,21 +476,21 @@ T dbg line 11: start = 2026-03-07T12:00:00-05:00[America/New_York]
 T dbg line 12: civil = 2026-03-08T12:00:00-04:00[America/New_York]
 T dbg line 13: physical = 2026-03-08T13:00:00-04:00[America/New_York]
 T
-C dates-and-times.md:L195
+C dates-and-times.md:L204
 E 0
 N 0
 H 559f22bc589acff68e8287339c3fe15d39eb8e197f9d7bea3e2bb55b3724f0a6
 T dbg line 5: Date.format(ships, Locale"en-US", style: .Long) = "October 20, 2026"
 T dbg line 6: Date.format(ships, Locale"de", style: .Long) = "20. Oktober 2026"
 T
-C dates-and-times.md:L218
+C dates-and-times.md:L227
 E 0
 N 0
 H 38794e768781e37f66fc93601ee066dcd6f6796e72c100a43db2f54839a964a0
 T dbg line 6: tokyo = 2026-06-16T01:00:00+09:00[Asia/Tokyo]
 T dbg line 7: ny == tokyo = True
 T
-C dates-and-times.md:L244
+C dates-and-times.md:L253
 E 0
 N 0
 H 8cdc422a57b9d3eedcd8cc4099cec1027a0a1621697bf2cf8ace0f4051ae9fc3

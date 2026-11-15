@@ -120,8 +120,8 @@ import std::instant.Instant
 import std::io
 
 fn main()
-    a = Instant.from_seconds(15)
-    b = Instant.from_seconds(10)
+    a = Instant.from_seconds(15)!
+    b = Instant.from_seconds(10)!
     io.print(Duration.as_nanos(a - b))
     io.print(Duration.as_nanos(b - a))
     io.print(Instant.to_seconds(a - Duration.seconds(5)))

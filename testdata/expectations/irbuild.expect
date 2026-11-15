@@ -3211,7 +3211,7 @@ T built_full = 08:30:15.25
 T rejected = invalid value: hour out of range: 25
 T between = 3m
 T
-C internal/irbuild/testdata/calendar_datetime.nomi@1e0d7dafe039c9ad
+C internal/irbuild/testdata/calendar_datetime.nomi@0daba0fc4669ef60
 E 0
 N 0
 H faeaf5486b8013c074aaf2c15d53a41f0a622a7e7298b2fa2faba0e2ce51d474
@@ -3279,7 +3279,7 @@ T arity6_rejects = second out of range: 99
 T nanos_reject = nanosecond out of range: 1000000000
 T arity5_rejects = day 30 not valid for 2026-02
 T
-C internal/irbuild/testdata/calendar_offset_datetime.nomi@bf2e12e8b449f23d
+C internal/irbuild/testdata/calendar_offset_datetime.nomi@2f525d82a083a735
 E 0
 N 0
 H db05fbe831c289085a35f8628bc311bbc1f19f0a2d809415505abd648c40de0a
@@ -3633,7 +3633,7 @@ T ok <dir>/concurrent_try.nomi :: a concurrent block with no `?` produces its ta
 T   in block
 T test result: ok. 4 passed, 0 failed
 T
-C internal/irbuild/testdata/context_deadlines.nomi@4c559440fdebf99c
+C internal/irbuild/testdata/context_deadlines.nomi@6ed59aaf39898643
 E 0
 N 0
 H 980f39f0338d890031101bf4209aca430bb590ce0960713b779cd986a966e100
@@ -3650,7 +3650,7 @@ T passed remaining = Some(0s)
 T returned remaining = Some(0s)
 T name = svc
 T
-C internal/irbuild/testdata/context_render_fault.nomi@4d924f2090f002da
+C internal/irbuild/testdata/context_render_fault.nomi@488538dc7b4c75b3
 E 1
 N 0
 H e04d492cfed4c7147602bcb41d17c5999a1e164f6b11d71f7fb178526f229729
@@ -5778,7 +5778,7 @@ T id same:       True
 T id diff:       False
 T marker:        True
 T
-C internal/irbuild/testdata/named_type_arith.nomi@f6247814c19dd323
+C internal/irbuild/testdata/named_type_arith.nomi@15075fec55c4e5a3
 E 0
 N 0
 H feba33943513402a8069f05d4e910c9d06337c152cb0af837c3ca3d55b147a0f
@@ -5893,7 +5893,7 @@ T zero = 0s
 T interp = 2µs
 T slept
 T
-C internal/irbuild/testdata/opaque_instant.nomi@0529bbace3406b40
+C internal/irbuild/testdata/opaque_instant.nomi@b2e50d0fa8f67111
 E 0
 N 0
 H 28ef119f92219b50eac3dc8600d647965c324140c1f1dd1cad456ec327bfdf43
@@ -6913,7 +6913,7 @@ T zero
 T positive 3
 T not positive
 T
-C internal/irbuild/testdata/std_transitive.nomi@f7690b369a880dee
+C internal/irbuild/testdata/std_transitive.nomi@a37defcc3d12dd27
 E 0
 N 0
 H c5f86a14786ae45f0932585e5c521cc623fa1530bbbb8f9de56f0071c39a1495
@@ -6955,7 +6955,7 @@ T items:2
 T named:1
 T empty
 T
-C internal/irbuild/testdata/stdkey_overloads.nomi@1733faa36d2f9ed9
+C internal/irbuild/testdata/stdkey_overloads.nomi@ff2f2f8b623c77a2
 E 0
 N 0
 H 57b62b41730cc01c3a84ed271038223d23e7fae579b65f50741732aa6d7a4f09
@@ -7006,13 +7006,13 @@ T inspect float: 2.5
 T hash zero: 0
 T hash int: 7
 T
-C internal/irbuild/testdata/stdlib_trap_deep.nomi@1de068afbfeb0ed5
+C internal/irbuild/testdata/stdlib_trap_deep.nomi@48d0c34120dbafaa
 E 1
 N 0
-H d98ee471e16db8574b76e25d63c823b0086261a86621cbdd6d8ba2aa2f583270
+H a62c6fab202b8947deff17782a131b5ca8d61476d8c06e033e8ca91f687be654
 T before
 T --- stderr ---
-T line 15: Duration out of range: 9223372036854775808 nanoseconds is more than a Duration holds, about 292 years either way
+T line 16: Instant out of range: 10800000000000000000 nanoseconds from the epoch is past what an Instant holds, the years 1677 to 2262; Instant.try_add and Instant.try_subtract return None instead
 T
 C internal/irbuild/testdata/stdlib_trap_host.nomi@03d24637a3e9c3e1
 E 1
@@ -9107,10 +9107,10 @@ T ok <dir>/dates_test.nomi :: date year shifts clamp leap days when needed
 T ok <dir>/dates_test.nomi :: date adds calendar units with plus
 T test result: ok. 10 passed, 0 failed
 T
-C tests/05-calendar-and-time/naive_datetime_test.nomi@a30971f023969a57
+C tests/05-calendar-and-time/naive_datetime_test.nomi@17053c748c239949
 E 0
 N 0
-H cb08e1d67f70b7fa59f6682f4b65eaaebd5ed5df7d51a316f99f53adf0015d30
+H 3e20da133634b7268dbfc14376027f323935b4984d1c74fcf541e7601b155c7f
 T ok <dir>/naive_datetime_test.nomi :: naive datetimes parse and display without zone information
 T ok <dir>/naive_datetime_test.nomi :: naive datetime accessors expose date and time parts
 T ok <dir>/naive_datetime_test.nomi :: dates and times combine into naive datetimes
@@ -9121,7 +9121,8 @@ T ok <dir>/naive_datetime_test.nomi :: naive datetimes support civil sub-day ari
 T ok <dir>/naive_datetime_test.nomi :: naive datetimes sort chronologically
 T ok <dir>/naive_datetime_test.nomi :: naive datetime differences return durations
 T ok <dir>/naive_datetime_test.nomi :: naive datetime construction validates component combinations
-T test result: ok. 10 passed, 0 failed
+T ok <dir>/naive_datetime_test.nomi :: a reading moves by a duration of any length
+T test result: ok. 11 passed, 0 failed
 T
 C tests/07-structs-and-enums/anonymous_structs/anonymous_structs_test.nomi@1134d4ab7e85d895
 E 0

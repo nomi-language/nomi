@@ -4,12 +4,12 @@ import
 end
 
 fn main() -> Unit
-    epoch = Instant.from_seconds(0)
-    a = Instant.from_seconds(10)
-    b = Instant.from_seconds(15)
+    epoch = Instant.from_seconds(0)!
+    a = Instant.from_seconds(10)!
+    b = Instant.from_seconds(15)!
     io.print("epoch = ${Int.to_string(Instant.to_seconds(epoch))}")
     io.print("a = ${Int.to_string(Instant.to_seconds(a))}")
-    io.print("roundtrip = ${Int.to_string(Instant.to_seconds(Instant.from_seconds(42)))}")
+    io.print("roundtrip = ${Int.to_string(Instant.to_seconds(Instant.from_seconds(42)!))}")
     io.print("before = ${Bool.to_string(Instant.is_before(a, b))}")
     io.print("after = ${Bool.to_string(Instant.is_before(b, a))}")
     io.print("reflexive = ${Bool.to_string(Instant.is_before(a, a))}")
@@ -21,7 +21,7 @@ fn main() -> Unit
 
     io.print(
         "now after 2020 = ${Bool.to_string(
-            Instant.is_before(Instant.from_seconds(1577836800), now)
+            Instant.is_before(Instant.from_seconds(1577836800)!, now)
         )}"
     )
 end

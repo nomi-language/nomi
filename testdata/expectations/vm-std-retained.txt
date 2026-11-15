@@ -458,6 +458,7 @@ duration.nomi:Duration.nanoseconds	ran
 duration.nomi:Duration.parse	ran
 duration.nomi:Duration.parse_clock	ran
 duration.nomi:Duration.seconds	ran
+duration.nomi:Duration.to_string	ran
 duration.nomi:DurationWidth.equal	ran
 duration.nomi:DurationWidth.inspect	ran
 duration.nomi:NonNegativeDuration.try_from	ran
@@ -470,7 +471,6 @@ duration.nomi:digits_end	ran
 duration.nomi:duration.Duration.format arity 2	ran
 duration.nomi:duration.Duration.format default 3	ran
 duration.nomi:fraction	ran
-duration.nomi:in_range	ran
 duration.nomi:is_ascii_digit	ran
 duration.nomi:mark	ran
 duration.nomi:number	ran
@@ -552,6 +552,9 @@ instant.nomi:Instant.from_seconds	ran
 instant.nomi:Instant.inspect	ran
 instant.nomi:Instant.is_before	ran
 instant.nomi:Instant.to_seconds	ran
+instant.nomi:Instant.try_add	ran
+instant.nomi:Instant.try_subtract	ran
+instant.nomi:checked	ran
 int.nomi:Int.abs	ran
 int.nomi:Int.compare	ran
 int.nomi:Int.empty_product	ran

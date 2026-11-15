@@ -345,7 +345,7 @@ func TestBuildPublishedDiagnosticsReportsDbgWarning(t *testing.T) {
 }
 
 // An operator diagnostic starts at the operator, not at column 1 of its line,
-// so the editor marks the `-` in `Instant.from_seconds(15) - 5`. The second
+// so the editor marks the `-` in `Instant.from_seconds(15)! - 5`. The second
 // line puts a non-ASCII character before the operator: the published start is
 // the operator's UTF-16 column, one less than its byte column.
 func TestOperatorDiagnosticsStartAtTheOperator(t *testing.T) {
@@ -353,7 +353,7 @@ func TestOperatorDiagnosticsStartAtTheOperator(t *testing.T) {
 		"import std::instant.Instant",
 		"",
 		"fn main()",
-		"    _ = Instant.from_seconds(15) - 5",
+		"    _ = Instant.from_seconds(15)! - 5",
 		`    _ = "é" == 1`,
 		"end",
 	}, "\n")
@@ -366,7 +366,7 @@ func TestOperatorDiagnosticsStartAtTheOperator(t *testing.T) {
 	}
 	diags := buildPublishedDiagnostics(snap.URI, snap.Content, snap.Nodes, snap.Analysis, snap.Errors, snap.Analysis.TypeErrors)
 	want := map[string]protocol.Position{
-		"no matching Subtract impl for Instant - Int": {Line: 3, Character: 33},
+		"no matching Subtract impl for Instant - Int": {Line: 3, Character: 34},
 		"equality type mismatch: String vs Int":       {Line: 4, Character: 12},
 	}
 	for msg, pos := range want {

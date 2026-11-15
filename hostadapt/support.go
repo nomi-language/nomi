@@ -379,6 +379,14 @@ func ToFloat32[T ~float32](v float64, goType string) (T, error) {
 	return T(v), nil
 }
 
+// DurationNanos is a Duration's nanoseconds, an Int of any size, as Go's
+// signed 64-bit count, saturated past its range (about 292 years either
+// way). Go takes a Duration as a wait, a timeout or a deadline, and a wait
+// of 292 years is one nothing outlives, so a longer one crosses as that and
+// never ends, and a more negative one crosses as already passed; no Go wait
+// tells them apart.
+func DurationNanos(v rt.Value) int64 { return rt.IntSaturated(v) }
+
 var (
 	instantMinTime = time.Unix(0, math.MinInt64)
 	instantMaxTime = time.Unix(0, math.MaxInt64)
