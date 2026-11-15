@@ -121,7 +121,9 @@ line 9: Money.add: the amounts are in two currencies, USD and EUR
 -->
 
 Convert one amount first, with a rate your program gets from somewhere it
-trusts.
+trusts. When the currencies come from data, `Money.try_add` and
+`Money.try_subtract` return `Err(CurrencyMismatch)` instead of stopping, and
+`Money.min` and `Money.max` return a `Result` the same way.
 
 ## Rounding
 
