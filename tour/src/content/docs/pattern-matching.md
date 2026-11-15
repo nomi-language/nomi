@@ -642,7 +642,7 @@ Other languages draw these lines in other places:
 
 | | Nomi | Elm | Gleam | Rust | Go |
 | --- | --- | --- | --- | --- | --- |
-| Integer division by zero | Compile error | `0` | `0` | Panic | Panic |
+| Integer division by zero | Compile error | Returns `0` | Returns `0` | Panic | Panic |
 | Index past the end | `Maybe` | `Maybe` | No indexing | Panic | Panic |
 | Integer overflow | None | Target decides | None on Erlang | Debug panic, release wraps | Wraps |
 | A failed task | Trap when awaited | Typed error | Linked processes crash | `Err` from `join` | Panic ends the program |
