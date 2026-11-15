@@ -4872,6 +4872,23 @@ func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 }
 
 func (c *checker) checkMapLitExpecting(n *ast.MapLit, keyTy, valTy Type) Type {
+	if keyTy != nil && valTy != nil && !containsTypeVar(keyTy) && !containsTypeVar(valTy) &&
+		refinedOpenElem(&TupleType{Elems: []Type{keyTy, valTy}}) && len(n.Entries) > 0 {
+		// A refined key or value beside a type parameter, as a list's
+		// element (checkListLitAgainstOpenFunc): each key and each value
+		// is checked against its expected type, and the map is their joins.
+		keys := make([]ast.Node, len(n.Entries))
+		vals := make([]ast.Node, len(n.Entries))
+		for i, entry := range n.Entries {
+			keys[i], vals[i] = entry.Key, entry.Value
+		}
+		k, _ := c.joinItemsAgainstOpen(keys, keyTy, "map key")
+		v, _ := c.joinItemsAgainstOpen(vals, valTy, "map value")
+		if k == nil || v == nil {
+			return nil
+		}
+		return &MapType{Key: k, Val: v}
+	}
 	if keyTy == nil || valTy == nil || ContainsTypeParam(keyTy) || ContainsTypeParam(valTy) || containsTypeVar(keyTy) || containsTypeVar(valTy) {
 		return c.checkMapLit(n)
 	}
@@ -16218,7 +16235,7 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 		return c.checkListLit(n)
 	}
 	if c.openElemType(elemTy) {
-		if !containsTypeVar(elemTy) && funcShapedElem(elemTy) {
+		if !containsTypeVar(elemTy) && (funcShapedElem(elemTy) || refinementInType(elemTy, 0)) {
 			return c.checkListLitAgainstOpenFunc(n, elemTy)
 		}
 		return c.checkListLit(n)
@@ -16256,21 +16273,23 @@ func funcShapedElem(ty Type) bool {
 	return false
 }
 
-// checkListLitAgainstOpenFunc checks each item of a list literal against
-// elemTy, an element type that names a generic callee's unsolved type
-// parameters and holds a function type, as the call checks an argument
-// against such a parameter: `run_all([parse, parse_hex], "1")` with `fs:
-// List<(String) -> T>` checks `parse` against `(String) -> T`, so its
-// defaults fill (defaultFilledFuncValue) and it joins `parse_hex`'s
-// `(String) -> Maybe<Int>`. The list's element type is the items' join, as
-// with no expected type, and the call solves its parameters from it.
-func (c *checker) checkListLitAgainstOpenFunc(n *ast.ListLit, elemTy Type) Type {
-	if len(n.Items) == 0 {
-		return c.checkListLit(n)
-	}
+// refinedOpenElem reports whether ty, an expected element, key or value
+// type naming a type parameter, has a refinement in it whose literals
+// must be checked against it (joinItemsAgainstOpen): `(NonNegativeFloat,
+// T)`. An inference variable in it keeps the unexpected path.
+func refinedOpenElem(ty Type) bool {
+	return ty != nil && !containsTypeVar(ty) && ContainsTypeParam(ty) && refinementInType(ty, 0)
+}
+
+// joinItemsAgainstOpen checks each of items against elemTy, an expected
+// type that names unsolved type parameters, and joins what they are, as a
+// literal with no expected type joins its items; what names the part in
+// a mismatch ("list element", "map key"). It answers the join, nil when
+// every item has an error, and each item's type.
+func (c *checker) joinItemsAgainstOpen(items []ast.Node, elemTy Type, what string) (Type, []Type) {
 	var joined Type
-	itemTys := make([]Type, 0, len(n.Items))
-	for _, item := range n.Items {
+	itemTys := make([]Type, 0, len(items))
+	for _, item := range items {
 		ty := c.checkNodeExpecting(item, elemTy)
 		if ty == nil {
 			continue
@@ -16278,10 +16297,31 @@ func (c *checker) checkListLitAgainstOpenFunc(n *ast.ListLit, elemTy Type) Type 
 		itemTys = append(itemTys, ty)
 		next, ok := c.joinLitElem(joined, ty)
 		if !ok {
-			c.report(errAt(item, c.typef("list element type mismatch: expected %s, got %s", joined, ty)).WithHint(c.mismatchHint(joined, ty)))
+			c.report(errAt(item, c.typef(what+" type mismatch: expected %s, got %s", joined, ty)).WithHint(c.mismatchHint(joined, ty)))
 		}
 		joined = next
 	}
+	return joined, itemTys
+}
+
+// checkListLitAgainstOpenFunc checks each item of a list literal against
+// elemTy, an element type that names a generic callee's unsolved type
+// parameters and holds a function type, as the call checks an argument
+// against such a parameter: `run_all([parse, parse_hex], "1")` with `fs:
+// List<(String) -> T>` checks `parse` against `(String) -> T`, so its
+// defaults fill (defaultFilledFuncValue) and it joins `parse_hex`'s
+// `(String) -> Maybe<Int>`. An element type with a refinement in it is
+// checked the same way, so a literal takes the refinement its slot names:
+// `Generator.weighted([(1.0, "a")])` with `NonEmptyList<(NonNegativeFloat,
+// T)>` types `(1.0, "a")` as `(NonNegativeFloat, String)`, where with no
+// expected type it was a `(Float, String)` the parameter rejects. The
+// list's element type is the items' join, as with no expected type, and
+// the call solves its parameters from it.
+func (c *checker) checkListLitAgainstOpenFunc(n *ast.ListLit, elemTy Type) Type {
+	if len(n.Items) == 0 {
+		return c.checkListLit(n)
+	}
+	joined, itemTys := c.joinItemsAgainstOpen(n.Items, elemTy, "list element")
 	if joined == nil {
 		return nil
 	}
@@ -16724,6 +16764,14 @@ func (c *checker) checkVectorLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	if len(n.Spreads) > 0 {
 		return c.checkVectorUpdateLit(n, elemTy)
 	}
+	if refinedOpenElem(elemTy) && len(n.Items) > 0 {
+		// A refined slot beside a type parameter, as a list's
+		// (checkListLitAgainstOpenFunc).
+		if joined, _ := c.joinItemsAgainstOpen(n.Items, elemTy, "vector element"); joined != nil {
+			return makeVectorType(joined, c.reg)
+		}
+		return nil
+	}
 	if elemTy == nil || ContainsTypeParam(elemTy) || containsTypeVar(elemTy) {
 		return c.checkVectorLit(n)
 	}
@@ -16777,6 +16825,14 @@ func (c *checker) checkSetLit(n *ast.ListLit) Type {
 }
 
 func (c *checker) checkSetLitExpecting(n *ast.ListLit, elemTy Type) Type {
+	if refinedOpenElem(elemTy) && len(n.Items) > 0 {
+		// A refined slot beside a type parameter, as a list's
+		// (checkListLitAgainstOpenFunc).
+		if joined, _ := c.joinItemsAgainstOpen(n.Items, elemTy, "set element"); joined != nil {
+			return makeSetType(joined, c.reg)
+		}
+		return nil
+	}
 	if elemTy == nil || ContainsTypeParam(elemTy) || containsTypeVar(elemTy) {
 		return c.checkSetLit(n)
 	}
