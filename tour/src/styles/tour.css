@@ -1538,3 +1538,54 @@ dialog.nomi-modal::backdrop {
 .sl-markdown-content .tour-examples-all::after {
   content: " →";
 }
+
+/* First Steps: the bar under a ```nomi-run lesson block's widget, with the
+   result of the last Check and the hint and solution buttons. */
+.nomi-lesson-bar {
+  margin-top: 0.5rem;
+}
+.nomi-lesson-status {
+  margin: 0 0 0.5rem;
+  min-height: 1.4em;
+}
+.nomi-lesson-status:empty {
+  display: none;
+}
+.nomi-lesson-status.is-passed {
+  color: var(--sl-color-green-high, #2f7d32);
+  font-weight: 600;
+}
+.nomi-lesson-status.is-failed {
+  color: var(--sl-color-text);
+}
+.nomi-lesson-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.nomi-lesson-button {
+  padding: 0.3em 0.9em;
+  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tour-bg) 88%, var(--sl-color-accent) 12%);
+  color: var(--sl-color-accent);
+  font: inherit;
+  font-size: 0.9em;
+  cursor: pointer;
+}
+.nomi-lesson-button:hover,
+.nomi-lesson-button:focus-visible {
+  background: color-mix(in srgb, var(--tour-bg) 75%, var(--sl-color-accent) 25%);
+}
+.nomi-lesson-hint {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--sl-color-accent);
+  background: color-mix(in srgb, var(--tour-bg) 92%, var(--sl-color-accent) 8%);
+}
+.nomi-lesson-hint p {
+  margin: 0;
+}
+.nomi-lesson-hint p + p {
+  margin-top: 0.5rem;
+}

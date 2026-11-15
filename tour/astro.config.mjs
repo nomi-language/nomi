@@ -197,6 +197,16 @@ export default defineConfig({
 				{ tag: 'script', attrs: { type: 'module', src: '/nomi/tour-client.mjs' } },
 			],
 			sidebar: [
+				// For someone who has never programmed: one idea per lesson,
+				// each ending in a task checked in the page (```nomi-run lesson).
+				{
+					label: 'First Steps',
+					collapsed: false,
+					items: [
+						{ label: 'Start here', link: '/start/' },
+						{ label: '1. Values and dbg', link: '/learn/values/' },
+					],
+				},
 				{
 					label: 'Language Tour',
 					collapsed: false,

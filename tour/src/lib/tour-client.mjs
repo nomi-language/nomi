@@ -1535,8 +1535,9 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
     setRunning(active) {
       if (!onRun) return;
       dot.classList.toggle("is-running", active);
-      dot.textContent = active ? "Running" : "Run";
-      dot.setAttribute("aria-label", active ? "Running" : RUN_LABEL);
+      // A lesson's button reads Check when idle (dataset.idleLabel).
+      dot.textContent = active ? "Running" : dot.dataset.idleLabel || "Run";
+      dot.setAttribute("aria-label", active ? "Running" : dot.dataset.idleAria || RUN_LABEL);
       if (active) dot.setAttribute("aria-disabled", "true");
       else dot.removeAttribute("aria-disabled");
     },
@@ -1726,9 +1727,123 @@ function tabKeys(ta, hint) {
 }
 
 // --- per-block wiring ---
+// --- First Steps lessons (a ```nomi-run lesson block) ---
+// A lesson block is a manual block whose Run button reads Check. A run's
+// test report decides the result: every test passed, or some failed. The
+// ```nomi-hint and ```nomi-solution fences that follow the block arrive as
+// hidden siblings (rehype-shiki.mjs), and the bar under the widget reveals
+// them: the hint first, then the solution. A pass is kept in localStorage,
+// per page, so a returning reader sees the lesson done; the page works
+// without storage.
+const LESSON_PASSED = /test result: ok\./;
+const LESSON_FAILED = /test result: FAILED|^FAIL /m;
+
+function lessonKey() {
+  return "nomi-lesson-done:" + location.pathname;
+}
+
+function lessonStored(write) {
+  try {
+    if (write) localStorage.setItem(lessonKey(), "1");
+    return localStorage.getItem(lessonKey()) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// lessonOf collects the lesson's hint and solution before the block is
+// replaced by its widget, and answers what attaches the lesson's bar.
+function lessonOf(pre) {
+  let hint = null;
+  let solution = null;
+  for (let el = pre.nextElementSibling; el; el = el.nextElementSibling) {
+    if (el.matches("[data-nomi-hint]")) hint = el;
+    else if (el.matches("[data-nomi-solution]")) solution = el;
+    else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre")) break;
+  }
+  let status;
+  return {
+    attach(widget, out) {
+      const button = widget.querySelector(".nomi-run-button");
+      if (button) {
+        button.dataset.idleLabel = "Check";
+        button.dataset.idleAria = "Check your code: run the tests below it.";
+        button.textContent = button.dataset.idleLabel;
+        button.setAttribute("aria-label", button.dataset.idleAria);
+      }
+      out.setNote("Press Check to test your code.");
+      const bar = document.createElement("div");
+      bar.className = "nomi-lesson-bar";
+      status = document.createElement("p");
+      status.className = "nomi-lesson-status";
+      status.setAttribute("role", "status");
+      bar.append(status);
+      const buttons = document.createElement("div");
+      buttons.className = "nomi-lesson-buttons";
+      if (hint) {
+        const showHint = document.createElement("button");
+        showHint.type = "button";
+        showHint.className = "nomi-lesson-button";
+        showHint.textContent = "Show a hint";
+        showHint.addEventListener("click", () => {
+          hint.hidden = false;
+          showHint.hidden = true;
+          if (showSolution) showSolution.hidden = false;
+        });
+        buttons.append(showHint);
+      }
+      let showSolution = null;
+      if (solution) {
+        showSolution = document.createElement("button");
+        showSolution.type = "button";
+        showSolution.className = "nomi-lesson-button";
+        showSolution.textContent = "Show the solution";
+        showSolution.hidden = !!hint;
+        showSolution.addEventListener("click", () => {
+          solution.hidden = false;
+          showSolution.hidden = true;
+        });
+        buttons.append(showSolution);
+      }
+      bar.append(buttons);
+      widget.after(bar);
+      if (lessonStored(false)) this.done();
+    },
+    done() {
+      status.className = "nomi-lesson-status is-passed";
+      const next = document.querySelector('.pagination-links a[rel="next"]');
+      status.textContent = "All the checks pass. ";
+      if (next) {
+        const link = document.createElement("a");
+        link.href = next.href;
+        link.textContent = "Next lesson →";
+        status.append(link);
+      }
+    },
+    result(output, error) {
+      if (!status) return;
+      // A failing test ends the run with an error too, so the report
+      // decides first; an error with no report is code that doesn't run.
+      // A failing test's report arrives as the run's error.
+      const shown = output + "\n" + (error || "");
+      if (!error && LESSON_PASSED.test(output)) {
+        lessonStored(true);
+        this.done();
+      } else if (LESSON_FAILED.test(shown)) {
+        status.className = "nomi-lesson-status is-failed";
+        status.textContent = "Not yet: a check failed. The output shows which one, and the value your code made.";
+      } else if (error) {
+        status.className = "nomi-lesson-status is-failed";
+        status.textContent = "Your code doesn't run yet. Read the message in the output, fix it, and press Check again.";
+      }
+    },
+  };
+}
+
 async function enhance(pre) {
   if (pre.dataset.enhanced) return;
   pre.dataset.enhanced = "1";
+  const lesson = pre.dataset.nomiLesson === "1" ? lessonOf(pre) : null;
 
   const { parser, query, marked, DOMPurify } = await syntax();
   const codeEl = pre.querySelector("code");
@@ -1838,6 +1953,7 @@ async function enhance(pre) {
         status.end();
         trackExpected(code, error);
         showOutput(out, output, error, stage, parser, query);
+        lesson?.result(output, error);
         cleanFormatSource = error ? null : code;
         if (error) live.setFormatting(false);
         else formatIfLeft();
@@ -1847,6 +1963,7 @@ async function enhance(pre) {
         live.setRunning(false);
         status.end();
         showOutput(out, "", reason, stage || "", parser, query);
+        lesson?.result("", reason);
         cleanFormatSource = null;
         live.setFormatting(false);
       },
@@ -1897,6 +2014,7 @@ async function enhance(pre) {
   // The block shows its recorded output and asks only for the analyzer's
   // tokens, which a run would bring; the reader's first edit runs it.
   showRecorded(out, recorded, expectError, manual, parser, query);
+  lesson?.attach(widget, out);
   const id = ++reqSeq;
   block.req = id;
   const { code, captures } = block;
