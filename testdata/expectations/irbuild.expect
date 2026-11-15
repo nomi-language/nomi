@@ -6179,18 +6179,29 @@ T lambda = 42
 T piped into print
 T total = 6
 T
-C internal/irbuild/testdata/placeholder.nomi@5e5d04879a01b8ab
-E 1
+C internal/irbuild/testdata/placeholder.nomi@3309bd36870b9b55
+E 0
 N 0
-H 26cccbf66563010e285062c2a12177c08d88abe7565054a575713e911b848c3a
-T --- stderr ---
-T error: `divide` takes a NonZeroInt as its second argument, but the pipe passes an Int
-T   --> <dir>/placeholder.nomi:39:77
-T    |
-T 39 |     io.print("  = ${noisy("left", 100) |> then &divide(noisy("right", 500), &1)}")
-T    |                                                                             ^^
-T    = help: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not
-T    = note: the piped value is an Int: <dir>/placeholder.nomi:39:21
+H 60e642ae732f4c2d50c29e9783d0c2349ea64d1bebdd85007073c242dbdb5c19
+T slot 1:  10
+T slot 0:  5
+T two holes:
+T   eval piped
+T   = 20
+T order:
+T   eval left
+T   eval right
+T   = 5
+T add1:    10
+T half:    10
+T both:    7
+T per call:
+T   eval bound
+T   a = 101
+T   eval bound
+T   b = 102
+T passed:  10
+T chained: 10
 T
 C internal/irbuild/testdata/predicate_field_names.nomi@d2b028715b01b9f1
 E 0

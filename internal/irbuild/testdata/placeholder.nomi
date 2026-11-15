@@ -5,7 +5,7 @@
 // half a value-only fixture cannot see.
 import std::io
 
-fn noisy(label: String, v: Int) -> Int
+fn noisy(label: String, v: NonZeroInt) -> NonZeroInt
     io.print("  eval ${label}")
     v
 end
