@@ -316,7 +316,6 @@ calendar.nomi:Years.hash	ran
 calendar.nomi:Years.inspect	ran
 calendar.nomi:Years.to_string	ran
 calendar.nomi:ZonedAttempt.inspect	ran
-calendar.nomi:`!` failure Error	ran
 calendar.nomi:calendar.Date.format arity 2	ran
 calendar.nomi:calendar.Date.format default 3	ran
 calendar.nomi:calendar.Date.parse_in arity 2	ran
@@ -650,6 +649,7 @@ json.nomi:String.from_json	ran
 json.nomi:String.to_json	ran
 json.nomi:Time.from_json	ran
 json.nomi:Time.to_json	ran
+json.nomi:`!` failure Error	ran
 json.nomi:object_of_fields	ran
 json.nomi:shape_error_prepend	ran
 json.nomi:shape_error_root	ran
