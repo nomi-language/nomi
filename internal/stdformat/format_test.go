@@ -201,7 +201,7 @@ func TestALocaleTheProgramDoesNotCarryFormatsAsTheSource(t *testing.T) {
 	} {
 		d := cldrfull.ForProgram([]string{"en", "de"}, c.source)
 		fr := rt.NewFrame(cldrdata.WithData(context.Background(), d))
-		if got := FormatStyle(d, c.locale, date, "long/-"); got != c.date {
+		if got := FormatStyle(d, c.locale, rt.SmallInt(date[0]), date[1:], "long/-"); got != c.date {
 			t.Errorf("source %q: a long date in %s is %q, want %q", c.source, c.locale, got, c.date)
 		}
 		if got := Money(d, c.locale, "12.5", "EUR", 2, true, displaySymbol, false); got != c.money {

@@ -23,38 +23,6 @@ fn main()
     io.print(Decimal.round(1.5d, 4294967298, RoundingMode.HalfEven))
 end
 `, "line 7: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
-		{"Date plus days", `import
-    std::io
-    std::calendar.{Date, Days}
-end
-
-fn main()
-    io.print(Date"2026-01-01" + Days(9223372036854775807))
-end
-`, "line 7: Date out of range: 2026-01-01T00:00:00 plus 9223372036854775807 days is past what a Date holds, about 292 billion years either way"},
-		{"DateTime past a Date", `import
-    std::io
-    std::calendar.{DateTime, Years}
-end
-
-fn main()
-    d = DateTime.parse("2026-01-01T00:00:00+00:00[UTC]")
-    case d
-        Ok(at) -> io.print(at + Years(300_000_000_000))
-        Err(e) -> io.print(e)
-    end
-end
-`, "line 9: Date out of range: 2026-01-01T00:00:00 plus 300000000000 years is past what a Date holds, about 292 billion years either way"},
-		{"OffsetDateTime past a Date", `import
-    std::io
-    std::calendar.OffsetDateTime
-    std::duration.Duration
-end
-
-fn main()
-    io.print(OffsetDateTime"2026-01-01T00:00:00Z" + Duration.hours(3_000_000_000_000_000))
-end
-`, "line 8: Date out of range: 2026-01-01T00:00:00+00:00 plus 3000000000000000h is past what a Date holds, about 292 billion years either way"},
 		{"TLS cipher suite", `import
     std::io
     std::tls

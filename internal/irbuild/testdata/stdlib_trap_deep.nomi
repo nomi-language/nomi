@@ -1,21 +1,14 @@
-// A trap two stdlib calls deep. `Iter.sum` adds Durations through
-// Duration's `Add` impl, which has no range, to three quadrillion hours,
-// about 342 billion years. That is past the dates a Date holds, so `+` on
-// an OffsetDateTime, std/calendar's `Add` impl, faults in the host function
-// it ends in. The report names the program's line.
-import
-    std::calendar.OffsetDateTime
-    std::duration.Duration
-    std::io
-end
+// A trap two stdlib calls deep. `Decimal.format` holds the digits after
+// the point within `fraction` through a std function of its own, which
+// rounds with `Decimal.round`, a host function. Four billion digits is past
+// a Decimal's scale, -2147483648 to 2147483647, so the host function
+// faults. The report names the program's line.
+import std::io
 
 fn main()
     io.print("before")
 
-    total =
-        [Duration.hours(2_000_000_000_000_000), Duration.hours(1_000_000_000_000_000)] |> Iter.sum()
+    shown = Decimal.format(1.5d, Locale"en", fraction: Range.from(4_294_967_298))
 
-    late = OffsetDateTime"1970-01-01T00:00:00Z" + total
-
-    io.print(late)
+    io.print(shown)
 end

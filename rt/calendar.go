@@ -89,8 +89,12 @@ type Disambiguation struct {
 // `NaiveDateTime"2026-05-04T00:00:00"` structurally equal, which is a wrong
 // answer rather than a wasted field — `derive` generates the comparison over
 // the fields that exist.
+//
+// Year is an Int of any size: the proleptic Gregorian calendar has no last
+// year, and a Date counts every one. Month and Day are within 1 to 12 and 1
+// to 31, which every constructor checks.
 type Date struct {
-	Year  int64
+	Year  Int
 	Month int64
 	Day   int64
 }
@@ -113,10 +117,11 @@ type Time struct {
 // difference is why the two are not one struct: a wall reading is
 // its components, and a moment is its instant.
 //
-// Fields are `int64` because the Nomi fields are `Int`, and the adapter
-// reads and writes them directly.
+// Year is an Int of any size, as Date's is; the other six fields are
+// bounded (a month, a day of one, a time of day), `Int64` in std and int64
+// here, and the adapter reads and writes them directly.
 type NaiveDateTime struct {
-	Year       int64
+	Year       Int
 	Month      int64
 	Day        int64
 	Hour       int64

@@ -30,24 +30,31 @@
 // size. Keeping it out of rt keeps that cost off binaries that never mention a
 // calendar type.
 //
-// # Instants of any size
+// # Years of any size
 //
-// An OffsetDateTime and a DateTime hold their instant as an Int of
-// nanoseconds of any size, as std/instant's Instant is, so neither stops at
-// the years 1677 to 2262 that Go's UnixNano counts. Their readings come from
-// exact civil arithmetic (instantAt, wallAt over DaysFromCivil and
-// CivilFromDays), never from a time.Time of the instant. Go's tzdb answers
-// one question, a zone's offset at an int64 second (zoneOffsetAt), which it
-// answers for every second: past a zone's last transition by the rule the
-// tzdb extends forever, before its first by its local mean time. What
-// bounds these types is what bounds a Date, about 292 billion years either
-// way: a constructor from an instant returns InvalidValue past it, and `+`
-// traps there as every civil shift does.
+// A Date's and a NaiveDateTime's year is an Int of any size, and an
+// OffsetDateTime and a DateTime hold their instant as an Int of nanoseconds
+// of any size, as std/instant's Instant is. So no calendar type has a range:
+// every constructor from an instant answers, and every shift and `+`
+// answers, however far it goes. The year arithmetic (years.go: the leap
+// rule, DaysFromCivil, CivilFromDays, the weekday) is exact for every year,
+// in int64 for the years a program ordinarily holds and in math/big past
+// them, and the readings come from it (instantAt, wallAt), never from a
+// time.Time. Go's tzdb answers one question, a zone's offset at an int64
+// second (zoneOffsetAt), which it answers for every second: past a zone's
+// last transition by the rule the tzdb extends forever, before its first by
+// its local mean time; an instant past int64 seconds, about 292 billion
+// years either way, takes the offset at the nearest end.
 //
-// # Two layers in two files
+// A year past 9999 or before 0000 is written as ISO 8601's expanded form, a
+// sign and at least six digits (`+010000-01-01`, `-000001-01-01`), as RFC
+// 9557 and Temporal write one, and every parse reads it back
+// (ISOYearText, ParseISOYear).
 //
-// This file is the semantics, typed in rt's shapes:
-// `rt.Result[T, rt.CalendarError]`, `rt.Duration`, `rt.Instant`, `rt.Years`.
+// # Two layers
+//
+// This file and years.go are the semantics, typed in rt's shapes:
+// `rt.Result[T, rt.CalendarError]`, `rt.Duration`, `rt.Int`.
 // boundary.go is the FFI-shaped surface, and every function there is a
 // projection onto one of these. The split exists because the FFI projection
 // does not carry three of rt's types; see boundary.go's header for which three
@@ -110,21 +117,17 @@ func CalendarErrorText(e rt.CalendarError) string {
 }
 
 // ValidateDateComponents reports the error a (year, month, day) triple is
-// invalid with, or ok when it names a real calendar date.
-//
-// Leap years are not special-cased: `time.Date` NORMALIZES an impossible
-// combination, so a round-trip that comes back different is the detection, and
-// it is right for every proleptic-Gregorian year by construction.
-func ValidateDateComponents(year, month, day int64) (rt.CalendarError, bool) {
+// invalid with, or ok when it names a real calendar date. Every year is one:
+// the proleptic Gregorian calendar has no first or last.
+func ValidateDateComponents(year rt.Int, month, day int64) (rt.CalendarError, bool) {
 	if month < 1 || month > 12 {
 		return CalendarErr(rt.TagInvalidValue, fmt.Sprintf("month out of range: %d", month)), false
 	}
 	if day < 1 || day > 31 {
 		return CalendarErr(rt.TagInvalidValue, fmt.Sprintf("day out of range: %d", day)), false
 	}
-	t := time.Date(int(year), time.Month(month), int(day), 0, 0, 0, 0, time.UTC)
-	if int64(t.Year()) != year || int64(t.Month()) != month || int64(t.Day()) != day {
-		return CalendarErr(rt.TagInvalidValue, fmt.Sprintf("day %d not valid for %04d-%02d", day, year, month)), false
+	if day > DaysInMonth(year, month) {
+		return CalendarErr(rt.TagInvalidValue, fmt.Sprintf("day %d not valid for %s-%02d", day, ISOYearText(year), month)), false
 	}
 	return rt.CalendarError{}, true
 }
@@ -165,7 +168,7 @@ func ValidateTimeComponents(hour, minute, second, nanosecond int64) (rt.Calendar
 // `second` and `nanosecond` and calls this — and that is the whole point of the
 // split. This function padding a short list would put the default's authority
 // back in Go, one layer further down.
-func NaiveDateTimeFromComponents(year, month, day, hour, minute, second, nanosecond int64) rt.Result[rt.NaiveDateTime, rt.CalendarError] {
+func NaiveDateTimeFromComponents(year rt.Int, month, day, hour, minute, second, nanosecond int64) rt.Result[rt.NaiveDateTime, rt.CalendarError] {
 	if e, valid := ValidateDateComponents(year, month, day); !valid {
 		return rt.Err[rt.NaiveDateTime, rt.CalendarError](e)
 	}
@@ -187,9 +190,9 @@ func FormatNanosFrac(nanos int64) string {
 	return "." + strings.TrimRight(fmt.Sprintf("%09d", nanos), "0")
 }
 
-// ISODateText renders `YYYY-MM-DD`.
-func ISODateText(year, month, day int64) string {
-	return fmt.Sprintf("%04d-%02d-%02d", year, month, day)
+// ISODateText renders `YYYY-MM-DD`, the year as ISOYearText writes it.
+func ISODateText(year rt.Int, month, day int64) string {
+	return fmt.Sprintf("%s-%02d-%02d", ISOYearText(year), month, day)
 }
 
 // ISOTimeText renders `HH:MM:SS[.fff…]`.
@@ -283,20 +286,28 @@ const (
 
 // SplitISODate splits `YYYY-MM-DD` into components without bounds checking.
 //
-// Exactly three `-`-separated parts, so a negative year (which would tokenize
-// as four) is a shape failure rather than being silently accepted.
-func SplitISODate(s string) (year, month, day int64, status ISODateSplit) {
-	parts := strings.Split(s, "-")
-	if len(parts) != 3 {
-		return 0, 0, 0, ISODateShape
+// The year is ParseISOYear's: four or more digits, or a sign and four or
+// more (`-000001`, `+123456789`). After it, exactly two `-`-separated parts.
+// A year of fewer digits is a shape failure, as is minus zero.
+func SplitISODate(s string) (year rt.Int, month, day int64, status ISODateSplit) {
+	sign := 0
+	if s != "" && (s[0] == '+' || s[0] == '-') {
+		sign = 1
 	}
-	y, err1 := strconv.Atoi(parts[0])
+	parts := strings.Split(s[sign:], "-")
+	if len(parts) != 3 {
+		return rt.Int{}, 0, 0, ISODateShape
+	}
+	y, numeric, yearOK := ParseISOYear(s[:sign] + parts[0])
 	mo, err2 := strconv.Atoi(parts[1])
 	d, err3 := strconv.Atoi(parts[2])
-	if err1 != nil || err2 != nil || err3 != nil {
-		return 0, 0, 0, ISODateNonNumeric
+	if !numeric || err2 != nil || err3 != nil {
+		return rt.Int{}, 0, 0, ISODateNonNumeric
 	}
-	return int64(y), int64(mo), int64(d), ISODateOK
+	if !yearOK {
+		return rt.Int{}, 0, 0, ISODateShape
+	}
+	return y, int64(mo), int64(d), ISODateOK
 }
 
 // ParseNaiveDateTime parses `YYYY-MM-DDTHH:MM:SS[.fff…]`, tolerating a single
@@ -496,8 +507,9 @@ const (
 // epoch. Go's zone lookup answers for every int64 second: before a zone's
 // first transition it is the zone's first offset (local mean time), and
 // after its last it is the rule the tzdb extends forever (a POSIX TZ
-// string, `EST5EDT,M3.2.0,M11.1.0`). An instant past int64 seconds, past
-// what a Date holds, takes the offset at the nearest end (secondsSaturated).
+// string, `EST5EDT,M3.2.0,M11.1.0`). An instant past int64 seconds, about
+// 292 billion years either way, takes the offset at the nearest end
+// (secondsSaturated): no zone has a rule that far out to follow.
 func zoneOffsetAt(loc *time.Location, sec int64) int64 {
 	_, off := time.Unix(sec, 0).In(loc).Zone()
 	return int64(off)
@@ -509,12 +521,12 @@ func zoneOffsetAt(loc *time.Location, sec int64) int64 {
 func instantAt(dt rt.NaiveDateTime, offset int64) rt.Int {
 	days := DaysFromCivil(dt.Year, dt.Month, dt.Day)
 	sod := dt.Hour*3600 + dt.Minute*60 + dt.Second - offset
-	if days > -100_000 && days < 100_000 {
+	if d, ok := days.Int64(); ok && d > -100_000 && d < 100_000 {
 		// Under 274 years from the epoch either way, so the nanoseconds
 		// fit int64.
-		return rt.SmallInt((days*secondsPerDay+sod)*nanosPerSecond + dt.Nanosecond)
+		return small((d*secondsPerDay+sod)*nanosPerSecond + dt.Nanosecond)
 	}
-	z := big.NewInt(days)
+	z := days.Big()
 	z.Mul(z, big.NewInt(secondsPerDay))
 	z.Add(z, big.NewInt(sod))
 	z.Mul(z, big.NewInt(nanosPerSecond))
@@ -523,64 +535,26 @@ func instantAt(dt rt.NaiveDateTime, offset int64) rt.Int {
 
 // wallAt is the reading a clock at offset seconds east of UTC shows at the
 // instant ns nanoseconds from the epoch, in exact proleptic Gregorian
-// arithmetic (CivilFromDays). false when its day count is past every
-// NaiveDateTime.
-func wallAt(ns rt.Int, offset int64) (rt.NaiveDateTime, bool) {
-	var days, sod, nsec int64
-	if n, small := ns.Int64(); small {
+// arithmetic (CivilFromDays), for every instant.
+func wallAt(ns rt.Int, offset int64) rt.NaiveDateTime {
+	var days rt.Int
+	var sod, nsec int64
+	if n, ok := ns.Int64(); ok {
 		sec, rest := floorDivMod(n, nanosPerSecond)
-		days, sod = floorDivMod(sec+offset, secondsPerDay)
-		nsec = rest
+		d, s := floorDivMod(sec+offset, secondsPerDay)
+		days, sod, nsec = small(d), s, rest
 	} else {
 		local := ns.Big()
 		local.Add(local, new(big.Int).Mul(big.NewInt(offset), big.NewInt(nanosPerSecond)))
 		q, r := new(big.Int).DivMod(local, big.NewInt(secondsPerDay*nanosPerSecond), new(big.Int))
-		if !q.IsInt64() {
-			return rt.NaiveDateTime{}, false
-		}
-		days = q.Int64()
+		days = rt.BigIntOf(q)
 		sod, nsec = r.Int64()/nanosPerSecond, r.Int64()%nanosPerSecond
 	}
-	year, month, day, ok := CivilFromDays(days)
-	if !ok {
-		return rt.NaiveDateTime{}, false
-	}
+	year, month, day := CivilFromDays(days)
 	return rt.NaiveDateTime{
 		Year: year, Month: month, Day: day,
 		Hour: sod / 3600, Minute: sod % 3600 / 60, Second: sod % 60, Nanosecond: nsec,
-	}, true
-}
-
-// heldWall is wallAt when the reading is a date a Date holds, about 292
-// billion years either way (ValidateDateComponents): the reading of every
-// instant an OffsetDateTime or a DateTime is built from.
-func heldWall(ns rt.Int, offset int64) (rt.NaiveDateTime, bool) {
-	wall, ok := wallAt(ns, offset)
-	if !ok {
-		return rt.NaiveDateTime{}, false
 	}
-	if _, ok := ValidateDateComponents(wall.Year, wall.Month, wall.Day); !ok {
-		return rt.NaiveDateTime{}, false
-	}
-	return wall, true
-}
-
-// mustWall is wallAt for a value an OffsetDateTime or a DateTime holds.
-// Every constructor and operation checked its reading (heldWall), or built
-// it from a reading, so the day count is within int64 and this cannot
-// fail.
-func mustWall(ns rt.Int, offset int64) rt.NaiveDateTime {
-	wall, ok := wallAt(ns, offset)
-	if !ok {
-		rt.Trap(fmt.Sprintf("Date out of range: the date %sns from the epoch %s", ns, dateRangeText))
-	}
-	return wall
-}
-
-// instantRangeErr is the InvalidValue for an instant whose reading is past
-// what a Date holds.
-func instantRangeErr(ns rt.Int) rt.CalendarError {
-	return CalendarErr(rt.TagInvalidValue, fmt.Sprintf("the date %sns from the epoch %s", ns, dateRangeText))
 }
 
 // secondsSaturated is the whole seconds, rounded down, of the instant ns
@@ -601,22 +575,7 @@ func secondsSaturated(ns rt.Int) int64 {
 }
 
 // satAdd is a + b clamped to int64.
-func satAdd(a, b int64) int64 {
-	if s, ok := addInt64(a, b); ok {
-		return s
-	}
-	if b > 0 {
-		return math.MaxInt64
-	}
-	return math.MinInt64
-}
-
-// DaysInMonth is the length of one month, leap-year aware. Derived by asking
-// `time` for the day before the first of the next month rather than from a
-// table, so February needs no special case and neither does the century rule.
-func DaysInMonth(year, month int64) int64 {
-	return int64(time.Date(int(year), time.Month(month)+1, 0, 0, 0, 0, 0, time.UTC).Day())
-}
+func satAdd(a, b int64) int64 { return addI(small(a), small(b)).Saturated() }
 
 // PlusMonthsClamped shifts a wall reading by whole calendar months, CLAMPING to
 // the last day of the target month.
@@ -629,38 +588,15 @@ func DaysInMonth(year, month int64) int64 {
 //
 // Negative n is the same computation: the month index floors toward negative
 // infinity, which is what makes `2011-03-31 - 1 month` land on `2011-02-28`
-// rather than on a normalized `2011-03-03`.
-//
-// It reports false when the month index passes int64 or the target is a date
-// a Date cannot hold (ValidateDateComponents'), rather than wrapping.
-func PlusMonthsClamped(dt rt.NaiveDateTime, n int64) (rt.NaiveDateTime, bool) {
-	monthIdx, ok := addInt64(dt.Year*12+(dt.Month-1), n)
-	if !ok {
-		return rt.NaiveDateTime{}, false
-	}
-	year, month := floorDivMod(monthIdx, 12)
+// rather than on a normalized `2011-03-03`. Exact for every count.
+func PlusMonthsClamped(dt rt.NaiveDateTime, n rt.Int) rt.NaiveDateTime {
+	monthIdx := addI(addI(mulI(dt.Year, small(12)), small(dt.Month-1)), n)
+	year, month := floorDivModI(monthIdx, 12)
 	month++
-	// A year this far out is past every Date, and time.Date would wrap it.
-	if year > maxDateYearMagnitude || year < -maxDateYearMagnitude {
-		return rt.NaiveDateTime{}, false
-	}
-	day := min(dt.Day, DaysInMonth(year, month))
-	if _, ok := ValidateDateComponents(year, month, day); !ok {
-		return rt.NaiveDateTime{}, false
-	}
 	out := dt
-	out.Year, out.Month, out.Day = year, month, day
-	return out, true
+	out.Year, out.Month, out.Day = year, month, min(dt.Day, DaysInMonth(year, month))
+	return out
 }
-
-// maxDateYearMagnitude bounds the years a Date holds from outside: past
-// about 292 billion years either way `time.Date` wraps a date into another
-// one, which ValidateDateComponents's round trip refuses. Every year within
-// it that the round trip accepts is a Date.
-const maxDateYearMagnitude = 292_277_026_854
-
-// dateRangeText is how a civil shift past every Date says what a Date holds.
-const dateRangeText = "is past what a Date holds, about 292 billion years either way"
 
 // CivilShift is the general civil-arithmetic step over a wall reading: months
 // and years clamp first, then every remaining unit carries into whole days
@@ -670,126 +606,39 @@ const dateRangeText = "is past what a Date holds, about 292 billion years either
 // `Jan 31 + 1 month + 1 day` land on `Mar 1` (clamp to Feb 28, then +1) rather
 // than on `Mar 4` (Jan 31 + 1 day, then +1 month with nothing to clamp).
 //
-// Every count is exact: a shift whose counts or answer pass what a Date
-// holds traps naming the reading, the shift and the limit, as Duration and
-// Instant do past theirs, rather than answering a wrapped date.
-func CivilShift(dt rt.NaiveDateTime, years, months, days, hours, minutes, seconds, nanos int64) rt.NaiveDateTime {
-	out, ok := civilShift(dt, years, months, days, hours, minutes, seconds, nanos)
-	if !ok {
-		rt.Trap(fmt.Sprintf("Date out of range: %s plus %s %s", ISONaiveText(dt),
-			shiftText(years, months, days, hours, minutes, seconds, nanos), dateRangeText))
+// Every count is an Int of any size and the answer is exact, so a shift
+// never fails.
+func CivilShift(dt rt.NaiveDateTime, years, months, days, hours, minutes, seconds, nanos rt.Int) rt.NaiveDateTime {
+	if years.Sign() != 0 || months.Sign() != 0 {
+		dt = PlusMonthsClamped(dt, addI(mulI(years, small(12)), months))
 	}
-	return out
-}
-
-func civilShift(dt rt.NaiveDateTime, years, months, days, hours, minutes, seconds, nanos int64) (rt.NaiveDateTime, bool) {
-	if years != 0 || months != 0 {
-		total, ok := mulInt64(years, 12)
-		if ok {
-			total, ok = addInt64(total, months)
-		}
-		if !ok {
-			return rt.NaiveDateTime{}, false
-		}
-		if dt, ok = PlusMonthsClamped(dt, total); !ok {
-			return rt.NaiveDateTime{}, false
-		}
-	}
-	// Each unit carries its whole days apart, so no product passes int64;
-	// what is left of each is under a day, and their sum is under five.
+	// Each unit carries its whole days apart, so what is left of each is
+	// under a day, and their sum with the time of day is under six.
 	const dayNanos = int64(24 * time.Hour)
 	tod := dt.Hour*int64(time.Hour) + dt.Minute*int64(time.Minute) + dt.Second*int64(time.Second) + dt.Nanosecond
 	dayNum := DaysFromCivil(dt.Year, dt.Month, dt.Day)
-	ok := true
-	for _, u := range [...]struct{ n, per, unit int64 }{
+	for _, u := range [...]struct {
+		n         rt.Int
+		per, unit int64
+	}{
 		{days, 1, dayNanos}, {hours, 24, int64(time.Hour)}, {minutes, 24 * 60, int64(time.Minute)},
 		{seconds, 24 * 60 * 60, int64(time.Second)}, {nanos, dayNanos, 1},
 	} {
-		whole, rest := floorDivMod(u.n, u.per)
-		dayNum, ok = addInt64(dayNum, whole)
-		if !ok {
-			return rt.NaiveDateTime{}, false
+		if u.n.Sign() == 0 {
+			continue
 		}
+		whole, rest := floorDivModI(u.n, u.per)
+		dayNum = addI(dayNum, whole)
 		tod += rest * u.unit
 	}
 	carry, tod := floorDivMod(tod, dayNanos)
-	if dayNum, ok = addInt64(dayNum, carry); !ok {
-		return rt.NaiveDateTime{}, false
-	}
-	year, month, day, ok := CivilFromDays(dayNum)
-	if !ok {
-		return rt.NaiveDateTime{}, false
-	}
-	if _, ok := ValidateDateComponents(year, month, day); !ok {
-		return rt.NaiveDateTime{}, false
-	}
+	dayNum = addI(dayNum, small(carry))
+	year, month, day := CivilFromDays(dayNum)
 	return rt.NaiveDateTime{
 		Year: year, Month: month, Day: day,
 		Hour: tod / int64(time.Hour), Minute: tod % int64(time.Hour) / int64(time.Minute),
 		Second: tod % int64(time.Minute) / int64(time.Second), Nanosecond: tod % int64(time.Second),
-	}, true
-}
-
-// shiftText names a civil shift's non-zero counts, `3 months and 1 day`.
-func shiftText(years, months, days, hours, minutes, seconds, nanos int64) string {
-	var parts []string
-	for _, u := range [...]struct {
-		n    int64
-		name string
-	}{{years, "year"}, {months, "month"}, {days, "day"}, {hours, "hour"}, {minutes, "minute"}, {seconds, "second"}, {nanos, "nanosecond"}} {
-		if u.n == 0 {
-			continue
-		}
-		s := fmt.Sprintf("%d %s", u.n, u.name)
-		if u.n != 1 {
-			s += "s"
-		}
-		parts = append(parts, s)
 	}
-	switch len(parts) {
-	case 0:
-		return "nothing"
-	case 1:
-		return parts[0]
-	}
-	return strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
-}
-
-// DaysFromCivil is the day number of a proleptic Gregorian date, 0 for
-// 1970-01-01 (Howard Hinnant's days_from_civil). Exact for every year a
-// Date holds.
-func DaysFromCivil(year, month, day int64) int64 {
-	if month <= 2 {
-		year--
-	}
-	era, yoe := floorDivMod(year, 400)
-	mp := (month + 9) % 12
-	doy := (153*mp+2)/5 + day - 1
-	doe := yoe*365 + yoe/4 - yoe/100 + doy
-	return era*146097 + doe - 719468
-}
-
-// CivilFromDays is DaysFromCivil's inverse. It reports false for a day
-// number so far out that the year arithmetic would pass int64, which is
-// past every Date anyway.
-func CivilFromDays(z int64) (year, month, day int64, ok bool) {
-	if z > 1<<60 || z < -(1<<60) {
-		return 0, 0, 0, false
-	}
-	era, doe := floorDivMod(z+719468, 146097)
-	yoe := (doe - doe/1460 + doe/36524 - doe/146096) / 365
-	doy := doe - (365*yoe + yoe/4 - yoe/100)
-	mp := (5*doy + 2) / 153
-	day = doy - (153*mp+2)/5 + 1
-	month = mp + 3
-	if mp >= 10 {
-		month = mp - 9
-	}
-	year = yoe + era*400
-	if month <= 2 {
-		year++
-	}
-	return year, month, day, true
 }
 
 // floorDivMod is a divided by b > 0, rounded toward negative infinity, and
@@ -801,19 +650,6 @@ func floorDivMod(a, b int64) (q, r int64) {
 		r += b
 	}
 	return q, r
-}
-
-func addInt64(a, b int64) (int64, bool) {
-	s := a + b
-	return s, (s > a) == (b > 0)
-}
-
-func mulInt64(a, b int64) (int64, bool) {
-	if a == 0 || b == 0 {
-		return 0, true
-	}
-	p := a * b
-	return p, p/b == a && !(a == -1 && b == math.MinInt64) && !(b == -1 && a == math.MinInt64)
 }
 
 // DateTimeCivilShift is civil arithmetic on a ZONED moment: shift the WALL
@@ -831,7 +667,7 @@ func mulInt64(a, b int64) (int64, bool) {
 // every gap and fold. A gap CAN be landed on (`+ Days(1)` from the day before a
 // spring-forward 2:30am), so the mode is doing real work rather than covering
 // an impossible case.
-func DateTimeCivilShift(d rt.DateTime, years, months, days, hours, minutes, seconds, nanos int64) rt.Result[rt.DateTime, rt.CalendarError] {
+func DateTimeCivilShift(d rt.DateTime, years, months, days, hours, minutes, seconds, nanos rt.Int) rt.Result[rt.DateTime, rt.CalendarError] {
 	wall, cerr, ok := DateTimeWall(d)
 	if !ok {
 		return rt.Err[rt.DateTime, rt.CalendarError](cerr)
@@ -846,7 +682,7 @@ func DateTimeWall(d rt.DateTime) (rt.NaiveDateTime, rt.CalendarError, bool) {
 	if !ok {
 		return rt.NaiveDateTime{}, cerr, false
 	}
-	return mustWall(d.InstantNanos, zoneOffsetAt(loc, secondsSaturated(d.InstantNanos))), rt.CalendarError{}, true
+	return wallAt(d.InstantNanos, zoneOffsetAt(loc, secondsSaturated(d.InstantNanos))), rt.CalendarError{}, true
 }
 
 // ParseZonedDateTime parses the RFC 9557 bracket form,
@@ -880,35 +716,20 @@ func DateTimeWithZone(d rt.DateTime, zone string) rt.Result[rt.DateTime, rt.Cale
 	return rt.Ok[rt.DateTime, rt.CalendarError](rt.DateTime{InstantNanos: d.InstantNanos, Zone: zone})
 }
 
-// DateTimeFromInstantIn projects an instant, ns nanoseconds from the epoch,
-// into a zone. It fails on a zone the tzdb does not carry, and on an
-// instant whose reading in the zone is past what a Date holds, about 292
-// billion years either way.
+// DateTimeFromInstantIn projects an instant, ns nanoseconds from the epoch
+// and of any size, into a zone. It fails only on a zone the tzdb does not
+// carry.
 func DateTimeFromInstantIn(ns rt.Int, zone string) rt.Result[rt.DateTime, rt.CalendarError] {
-	loc, cerr, ok := LoadZone(zone)
-	if !ok {
+	if _, cerr, ok := LoadZone(zone); !ok {
 		return rt.Err[rt.DateTime, rt.CalendarError](cerr)
-	}
-	if _, held := heldWall(ns, zoneOffsetAt(loc, secondsSaturated(ns))); !held {
-		return rt.Err[rt.DateTime, rt.CalendarError](instantRangeErr(ns))
 	}
 	return rt.Ok[rt.DateTime, rt.CalendarError](rt.DateTime{InstantNanos: ns, Zone: zone})
 }
 
 // DateTimePlusNanos is `DateTime + Duration`: the instant nanos later, in
-// the same zone. A moment whose reading is past what a Date holds traps,
-// as `NaiveDateTime + Duration` does past it.
+// the same zone, which the value's constructor checked. Total.
 func DateTimePlusNanos(d rt.DateTime, nanos rt.Int) rt.DateTime {
-	ns := rt.BigIntOf(new(big.Int).Add(d.InstantNanos.Big(), nanos.Big()))
-	res := DateTimeFromInstantIn(ns, d.Zone)
-	if res.Tag != rt.TagOk {
-		if res.Err.Tag == rt.TagInvalidValue {
-			rt.Trap(fmt.Sprintf("Date out of range: %s plus %s %s", DateTimeToString(d),
-				rt.DurationNanosToString(nanos), dateRangeText))
-		}
-		rt.Trap(CivilShiftFaultText(d.Zone, res.Err))
-	}
-	return res.Ok
+	return rt.DateTime{InstantNanos: addI(d.InstantNanos, nanos), Zone: d.Zone}
 }
 
 // DateTimeToString is the RFC 9557 rendering — wall reading, effective offset,
@@ -924,10 +745,10 @@ func DateTimeToString(d rt.DateTime) string {
 		return CalendarErrorText(cerr)
 	}
 	off := zoneOffsetAt(loc, secondsSaturated(d.InstantNanos))
-	return ISONaiveText(mustWall(d.InstantNanos, off)) + FormatOffsetHHMM(off) + "[" + d.Zone + "]"
+	return ISONaiveText(wallAt(d.InstantNanos, off)) + FormatOffsetHHMM(off) + "[" + d.Zone + "]"
 }
 
-func DateTimeYear(d rt.DateTime) int64 { w, _, _ := DateTimeWall(d); return w.Year }
+func DateTimeYear(d rt.DateTime) rt.Int { w, _, _ := DateTimeWall(d); return w.Year }
 
 func DateTimeMonth(d rt.DateTime) int64 { w, _, _ := DateTimeWall(d); return w.Month }
 
@@ -974,18 +795,19 @@ func NaiveDateTimeBetween(earlier, later rt.NaiveDateTime) rt.Int {
 // on a DateTime across a transition, which is DateTimeCivilShift's subject.
 //
 // The computation is CivilShift's, the one place a reading carries into
-// whole days, so a reading moved past what a Date holds traps there.
+// whole days.
 func NaiveDateTimePlusDuration(dt rt.NaiveDateTime, d rt.Duration) rt.NaiveDateTime {
-	return CivilShift(dt, 0, 0, 0, 0, 0, 0, int64(d))
+	return CivilShift(dt, zero, zero, zero, zero, zero, zero, small(int64(d)))
 }
+
+// zero is the count of a unit a shift does not move.
+var zero = small(0)
 
 // NewDate is `Date.new`: validate the combination, then build.
 //
-// The validation is ValidateDateComponents', which detects an impossible
-// combination by round-tripping through `time.Date` rather than special-casing
-// leap years, so `2026-02-29` fails for every proleptic-Gregorian year by
-// construction.
-func NewDate(year, month, day int64) rt.Result[rt.Date, rt.CalendarError] {
+// The validation is ValidateDateComponents', whose month lengths follow the
+// leap rule for every year, so `2026-02-29` fails and `2024-02-29` does not.
+func NewDate(year rt.Int, month, day int64) rt.Result[rt.Date, rt.CalendarError] {
 	if e, ok := ValidateDateComponents(year, month, day); !ok {
 		return rt.Err[rt.Date, rt.CalendarError](e)
 	}
@@ -1073,25 +895,24 @@ func asNaive(d rt.Date) rt.NaiveDateTime {
 // negative when `later` is the earlier of the two.
 //
 // The difference of the two day numbers, so it is exact however far apart
-// the dates are; a route through time.Duration saturates at about 292
-// years.
-func DateDaysBetween(earlier, later rt.Date) int64 {
-	return DaysFromCivil(later.Year, later.Month, later.Day) - DaysFromCivil(earlier.Year, earlier.Month, earlier.Day)
+// the dates are.
+func DateDaysBetween(earlier, later rt.Date) rt.Int {
+	return subI(DaysFromCivil(later.Year, later.Month, later.Day), DaysFromCivil(earlier.Year, earlier.Month, earlier.Day))
 }
 
 // DatePlusYears is `impl Add<Years, Date>`: clamp the day into the target month.
-func DatePlusYears(d rt.Date, n rt.Years) rt.Date {
-	return NaiveDateTimeToDate(CivilShift(asNaive(d), int64(n), 0, 0, 0, 0, 0, 0))
+func DatePlusYears(d rt.Date, n rt.Int) rt.Date {
+	return NaiveDateTimeToDate(CivilShift(asNaive(d), n, zero, zero, zero, zero, zero, zero))
 }
 
 // DatePlusMonths is `impl Add<Months, Date>`: end-of-month clamping.
-func DatePlusMonths(d rt.Date, n rt.Months) rt.Date {
-	return NaiveDateTimeToDate(CivilShift(asNaive(d), 0, int64(n), 0, 0, 0, 0, 0))
+func DatePlusMonths(d rt.Date, n rt.Int) rt.Date {
+	return NaiveDateTimeToDate(CivilShift(asNaive(d), zero, n, zero, zero, zero, zero, zero))
 }
 
 // DatePlusDays is `impl Add<Days, Date>`: advance the day.
-func DatePlusDays(d rt.Date, n rt.Days) rt.Date {
-	return NaiveDateTimeToDate(CivilShift(asNaive(d), 0, 0, int64(n), 0, 0, 0, 0))
+func DatePlusDays(d rt.Date, n rt.Int) rt.Date {
+	return NaiveDateTimeToDate(CivilShift(asNaive(d), zero, zero, n, zero, zero, zero, zero))
 }
 
 // TimePlusDuration is `impl Add<Duration, Time>`: exact elapsed time, wrapping
@@ -1130,7 +951,7 @@ func TimePlusDuration(t rt.Time, d rt.Duration) rt.Time {
 // It is the one place that projection is written; every accessor below
 // reads through it.
 func OffsetDateTimeWall(odt rt.OffsetDateTime) rt.NaiveDateTime {
-	return mustWall(odt.InstantNanos, odt.OffsetSeconds)
+	return wallAt(odt.InstantNanos, odt.OffsetSeconds)
 }
 
 // OffsetDateTimeWithOffset combines a wall reading with a fixed UTC offset.
@@ -1157,33 +978,21 @@ func OffsetDateTimeWithOffset(dt rt.NaiveDateTime, offset rt.Duration) rt.Result
 }
 
 // OffsetDateTimeFromInstant attaches a fixed offset, in seconds, to an
-// instant ns nanoseconds from the epoch, an Int of any size.
+// instant ns nanoseconds from the epoch, an Int of any size. Total.
 //
 // std/calendar.nomi's `from_instant` returns InvalidValue for an offset past
 // ±18h before it crosses (`offset_in_range`), as `with_offset` does, so
 // offset is within that here. A sub-second offset was cut to whole seconds:
 // a caller of from_instant names a MOMENT, and one of with_offset asserts a
-// WALL READING at an offset. The one failure left is an instant whose
-// reading at the offset is past what a Date holds, about 292 billion years
-// either way.
-func OffsetDateTimeFromInstant(ns rt.Int, offsetSeconds int64) rt.Result[rt.OffsetDateTime, rt.CalendarError] {
-	if _, held := heldWall(ns, offsetSeconds); !held {
-		return rt.Err[rt.OffsetDateTime, rt.CalendarError](instantRangeErr(ns))
-	}
-	return rt.Ok[rt.OffsetDateTime, rt.CalendarError](rt.OffsetDateTime{InstantNanos: ns, OffsetSeconds: offsetSeconds})
+// WALL READING at an offset.
+func OffsetDateTimeFromInstant(ns rt.Int, offsetSeconds int64) rt.OffsetDateTime {
+	return rt.OffsetDateTime{InstantNanos: ns, OffsetSeconds: offsetSeconds}
 }
 
 // OffsetDateTimePlusNanos is `OffsetDateTime + Duration`: the instant nanos
-// later, at the same offset. A moment whose reading is past what a Date
-// holds traps, as `NaiveDateTime + Duration` does past it.
+// later, at the same offset. Total.
 func OffsetDateTimePlusNanos(odt rt.OffsetDateTime, nanos rt.Int) rt.OffsetDateTime {
-	ns := rt.BigIntOf(new(big.Int).Add(odt.InstantNanos.Big(), nanos.Big()))
-	res := OffsetDateTimeFromInstant(ns, odt.OffsetSeconds)
-	if res.Tag != rt.TagOk {
-		rt.Trap(fmt.Sprintf("Date out of range: %s plus %s %s", OffsetDateTimeToString(odt),
-			rt.DurationNanosToString(nanos), dateRangeText))
-	}
-	return res.Ok
+	return rt.OffsetDateTime{InstantNanos: addI(odt.InstantNanos, nanos), OffsetSeconds: odt.OffsetSeconds}
 }
 
 // OffsetDateTimeToString is the `Display.to_string` rendering:
@@ -1196,7 +1005,7 @@ func OffsetDateTimeToString(odt rt.OffsetDateTime) string {
 	return ISONaiveText(OffsetDateTimeWall(odt)) + FormatOffsetHHMM(odt.OffsetSeconds)
 }
 
-func OffsetDateTimeYear(odt rt.OffsetDateTime) int64 { return OffsetDateTimeWall(odt).Year }
+func OffsetDateTimeYear(odt rt.OffsetDateTime) rt.Int { return OffsetDateTimeWall(odt).Year }
 
 func OffsetDateTimeMonth(odt rt.OffsetDateTime) int64 { return OffsetDateTimeWall(odt).Month }
 
@@ -1216,8 +1025,8 @@ func OffsetDateTimeNanosecond(odt rt.OffsetDateTime) int64 { return OffsetDateTi
 // The clamp is PlusMonthsClamped's — the one place a shorter target month
 // clamps, per rt/calendar.go's header — so Date, NaiveDateTime, DateTime and
 // this type all answer 2026-02-28 for January 31st plus one month.
-func OffsetDateTimePlusMonths(odt rt.OffsetDateTime, n rt.Months) rt.OffsetDateTime {
-	return offsetShiftMonths(odt, int64(n))
+func OffsetDateTimePlusMonths(odt rt.OffsetDateTime, n rt.Int) rt.OffsetDateTime {
+	return offsetDateTimeAt(PlusMonthsClamped(OffsetDateTimeWall(odt), n), odt.OffsetSeconds)
 }
 
 // OffsetDateTimePlusYears shifts by whole calendar years.
@@ -1225,18 +1034,8 @@ func OffsetDateTimePlusMonths(odt rt.OffsetDateTime, n rt.Months) rt.OffsetDateT
 // Twelve months rather than a year field, which is what makes 2024-02-29 plus
 // one year clamp to 2025-02-28 through the SAME rule as the month rung instead
 // of a second leap-day special case.
-func OffsetDateTimePlusYears(odt rt.OffsetDateTime, n rt.Years) rt.OffsetDateTime {
-	return offsetShiftMonths(odt, int64(n)*12)
-}
-
-func offsetShiftMonths(odt rt.OffsetDateTime, months int64) rt.OffsetDateTime {
-	wall := OffsetDateTimeWall(odt)
-	shifted, ok := PlusMonthsClamped(wall, months)
-	if !ok {
-		rt.Trap(fmt.Sprintf("Date out of range: %s plus %s %s", ISONaiveText(wall),
-			shiftText(0, months, 0, 0, 0, 0, 0), dateRangeText))
-	}
-	return offsetDateTimeAt(shifted, odt.OffsetSeconds)
+func OffsetDateTimePlusYears(odt rt.OffsetDateTime, n rt.Int) rt.OffsetDateTime {
+	return OffsetDateTimePlusMonths(odt, mulI(n, small(12)))
 }
 
 // DateTimeToOffset projects a zoned moment onto the fixed offset that is
@@ -1263,14 +1062,14 @@ func DateTimeToOffset(d rt.DateTime) rt.OffsetDateTime {
 
 // NaiveDateTimePlusYears is `impl Add<Years, NaiveDateTime>`: clamp the day
 // into the target month, then keep the wall clock.
-func NaiveDateTimePlusYears(dt rt.NaiveDateTime, n rt.Years) rt.NaiveDateTime {
-	return CivilShift(dt, int64(n), 0, 0, 0, 0, 0, 0)
+func NaiveDateTimePlusYears(dt rt.NaiveDateTime, n rt.Int) rt.NaiveDateTime {
+	return CivilShift(dt, n, zero, zero, zero, zero, zero, zero)
 }
 
 // NaiveDateTimePlusMonths is `impl Add<Months, NaiveDateTime>`: end-of-month
 // clamping, leap years included.
-func NaiveDateTimePlusMonths(dt rt.NaiveDateTime, n rt.Months) rt.NaiveDateTime {
-	return CivilShift(dt, 0, int64(n), 0, 0, 0, 0, 0)
+func NaiveDateTimePlusMonths(dt rt.NaiveDateTime, n rt.Int) rt.NaiveDateTime {
+	return CivilShift(dt, zero, n, zero, zero, zero, zero, zero)
 }
 
 // NaiveDateTimePlusDays is `impl Add<Days, NaiveDateTime>`: advance the day and
@@ -1279,8 +1078,8 @@ func NaiveDateTimePlusMonths(dt rt.NaiveDateTime, n rt.Months) rt.NaiveDateTime 
 // On a naive value this agrees with `+ Duration.hours(24)`, and on a DateTime
 // it does not. The agreement here is a fact about there being no zone, not a
 // sign that the two operations are the same one.
-func NaiveDateTimePlusDays(dt rt.NaiveDateTime, n rt.Days) rt.NaiveDateTime {
-	return CivilShift(dt, 0, 0, int64(n), 0, 0, 0, 0)
+func NaiveDateTimePlusDays(dt rt.NaiveDateTime, n rt.Int) rt.NaiveDateTime {
+	return CivilShift(dt, zero, zero, n, zero, zero, zero, zero)
 }
 
 // CivilShiftFaultText is the message a civil shift that cannot resolve produces.
@@ -1296,12 +1095,12 @@ func CivilShiftFaultText(zone string, e rt.CalendarError) string {
 // `impl Add<Years, DateTime>`'s `add` returns `DateTime`, not
 // `Result<DateTime, Error>` — std's decision that arithmetic does not fail,
 // which DateTimeCivilShift honours by resolving every gap and fold with
-// `Compatible`. A shift whose reading passes what a Date holds, about 292
-// billion years either way, traps in CivilShift as every civil shift does.
-// A zone the tzdb does not carry cannot happen: every constructor
+// `Compatible` over a shift exact for every count. The one failure left is
+// a zone the tzdb does not carry, and it is unreachable: every constructor
 // (`in_zone`, `from_instant_in`, `parse`, `with_zone`) validates the zone
-// first, and it would trap with CivilShiftFaultText's text.
-func DateTimeCivilShiftOrTrap(d rt.DateTime, years, months, days, hours, minutes, seconds, nanos int64) rt.DateTime {
+// first, so the trap with CivilShiftFaultText's text reports a broken
+// invariant, never a program's input.
+func DateTimeCivilShiftOrTrap(d rt.DateTime, years, months, days, hours, minutes, seconds, nanos rt.Int) rt.DateTime {
 	res := DateTimeCivilShift(d, years, months, days, hours, minutes, seconds, nanos)
 	if res.Tag != rt.TagOk {
 		rt.Trap(CivilShiftFaultText(d.Zone, res.Err))
@@ -1310,13 +1109,13 @@ func DateTimeCivilShiftOrTrap(d rt.DateTime, years, months, days, hours, minutes
 }
 
 // DateTimePlusYears is `impl Add<Years, DateTime>`.
-func DateTimePlusYears(d rt.DateTime, n rt.Years) rt.DateTime {
-	return DateTimeCivilShiftOrTrap(d, int64(n), 0, 0, 0, 0, 0, 0)
+func DateTimePlusYears(d rt.DateTime, n rt.Int) rt.DateTime {
+	return DateTimeCivilShiftOrTrap(d, n, zero, zero, zero, zero, zero, zero)
 }
 
 // DateTimePlusMonths is `impl Add<Months, DateTime>`.
-func DateTimePlusMonths(d rt.DateTime, n rt.Months) rt.DateTime {
-	return DateTimeCivilShiftOrTrap(d, 0, int64(n), 0, 0, 0, 0, 0)
+func DateTimePlusMonths(d rt.DateTime, n rt.Int) rt.DateTime {
+	return DateTimeCivilShiftOrTrap(d, zero, n, zero, zero, zero, zero, zero)
 }
 
 // DateTimePlusDays is `impl Add<Days, DateTime>`, and it is the rung the whole
@@ -1324,8 +1123,8 @@ func DateTimePlusMonths(d rt.DateTime, n rt.Months) rt.DateTime {
 //
 // `noon Mar 7 in New York + Days(1)` is noon on Mar 8 — 23 hours of elapsed
 // time — while `+ Duration.hours(24)` is 1pm on Mar 8.
-func DateTimePlusDays(d rt.DateTime, n rt.Days) rt.DateTime {
-	return DateTimeCivilShiftOrTrap(d, 0, 0, int64(n), 0, 0, 0, 0)
+func DateTimePlusDays(d rt.DateTime, n rt.Int) rt.DateTime {
+	return DateTimeCivilShiftOrTrap(d, zero, zero, n, zero, zero, zero, zero)
 }
 
 // DateTimePlusHours is `impl Add<Hours, DateTime>`: a WALL-CLOCK hour.
@@ -1333,31 +1132,31 @@ func DateTimePlusDays(d rt.DateTime, n rt.Days) rt.DateTime {
 // Not `Duration.hours(n)`. Adding 24 civil hours across a spring-forward lands
 // on the same reading `+ Days(1)` does, because both shift the wall reading and
 // then re-resolve; adding a 24-hour Duration does not.
-func DateTimePlusHours(d rt.DateTime, n rt.Hours) rt.DateTime {
-	return DateTimeCivilShiftOrTrap(d, 0, 0, 0, int64(n), 0, 0, 0)
+func DateTimePlusHours(d rt.DateTime, n rt.Int) rt.DateTime {
+	return DateTimeCivilShiftOrTrap(d, zero, zero, zero, n, zero, zero, zero)
 }
 
 // DateTimePlusMinutes is `impl Add<Minutes, DateTime>`.
-func DateTimePlusMinutes(d rt.DateTime, n rt.Minutes) rt.DateTime {
-	return DateTimeCivilShiftOrTrap(d, 0, 0, 0, 0, int64(n), 0, 0)
+func DateTimePlusMinutes(d rt.DateTime, n rt.Int) rt.DateTime {
+	return DateTimeCivilShiftOrTrap(d, zero, zero, zero, zero, n, zero, zero)
 }
 
 // DateTimePlusSeconds is `impl Add<Seconds, DateTime>`.
-func DateTimePlusSeconds(d rt.DateTime, n rt.Seconds) rt.DateTime {
-	return DateTimeCivilShiftOrTrap(d, 0, 0, 0, 0, 0, int64(n), 0)
+func DateTimePlusSeconds(d rt.DateTime, n rt.Int) rt.DateTime {
+	return DateTimeCivilShiftOrTrap(d, zero, zero, zero, zero, zero, n, zero)
 }
 
 // DateTimePlusMilliseconds is `impl Add<Milliseconds, DateTime>`.
-func DateTimePlusMilliseconds(d rt.DateTime, n rt.Milliseconds) rt.DateTime {
-	return DateTimeCivilShiftOrTrap(d, 0, 0, 0, 0, 0, 0, int64(n)*1_000_000)
+func DateTimePlusMilliseconds(d rt.DateTime, n rt.Int) rt.DateTime {
+	return DateTimeCivilShiftOrTrap(d, zero, zero, zero, zero, zero, zero, mulI(n, small(1_000_000)))
 }
 
 // DateTimePlusMicroseconds is `impl Add<Microseconds, DateTime>`.
-func DateTimePlusMicroseconds(d rt.DateTime, n rt.Microseconds) rt.DateTime {
-	return DateTimeCivilShiftOrTrap(d, 0, 0, 0, 0, 0, 0, int64(n)*1_000)
+func DateTimePlusMicroseconds(d rt.DateTime, n rt.Int) rt.DateTime {
+	return DateTimeCivilShiftOrTrap(d, zero, zero, zero, zero, zero, zero, mulI(n, small(1_000)))
 }
 
 // DateTimePlusNanoseconds is `impl Add<Nanoseconds, DateTime>`.
-func DateTimePlusNanoseconds(d rt.DateTime, n rt.Nanoseconds) rt.DateTime {
-	return DateTimeCivilShiftOrTrap(d, 0, 0, 0, 0, 0, 0, int64(n))
+func DateTimePlusNanoseconds(d rt.DateTime, n rt.Int) rt.DateTime {
+	return DateTimeCivilShiftOrTrap(d, zero, zero, zero, zero, zero, zero, n)
 }

@@ -9,9 +9,10 @@ package stdcalendar
 // which `internal/hostgen` generates adapters from), so a type the projection
 // does not carry cannot appear in a bound signature.
 //
-// It carries `Int` (int64), `String` (string), `Bool` (bool), `Float`
-// (float64) and every struct rt declares — which is most of
-// std/calendar's surface, and is why `DateToString`, `DateDaysBetween`,
+// It carries `Int` (int64, or rt.Int for one of any size), `String`
+// (string), `Bool` (bool), `Float` (float64) and every struct rt declares —
+// which is most of std/calendar's surface, and is why `DateToString`,
+// `DateDaysBetween`,
 // `NaiveDateTimeToDate`, `NaiveDateTimeToString`, `OffsetDateTimeToString`,
 // `DateTimeToString`, `DateTimeToOffset` and the fourteen
 // `OffsetDateTime*`/`DateTime*` component accessors in calendar.go are bound
@@ -39,8 +40,8 @@ package stdcalendar
 //     `rhs: Years` is refused the same way. Each ladder rung is a NOMI body
 //     that destructures its period and calls an `Int`-taking function here —
 //     the shape std/calendar already used for `Add<Weeks, Date>`. The
-//     semantics keep `rt.Years`, so the civil-period types stay load-bearing
-//     one layer in.
+//     count crosses as an rt.Int of any size, and the semantics take it as
+//     one.
 //
 // # Every declaration bound from Nomi is TOP-LEVEL and module-private
 //
@@ -107,59 +108,45 @@ func zonedCarrier(r rt.Result[rt.DateTime, rt.CalendarError]) rt.CalendarZonedRe
 	return rt.CalendarZonedResult{Value: r.Ok}
 }
 
-// --- Date ------------------------------------------------------------------
-
 // --- counts of any size ---------------------------------------------------
 //
-// A count crosses as an Int of any size (rt.Int), and these define what one
-// past int64 means, so no adapter refuses it.
+// A count crosses as an Int of any size (rt.Int). A year and a shift's count
+// pass to the semantics as they are, which are exact for every Int; a
+// bounded component (a month, a day, a time of day) past int64 is past its
+// bound, and refused as such.
 
-// components is a constructor's components as int64s, or the InvalidValue
-// error naming the first that passes int64, which no calendar field holds.
+// bounded is a constructor's bounded component as an int64, or the
+// InvalidValue naming it when it passes int64, which is past every bound.
+func bounded(name string, n rt.Int) (int64, rt.CalendarError, bool) {
+	v, ok := n.Int64()
+	if !ok {
+		return 0, CalendarErr(rt.TagInvalidValue, fmt.Sprintf("%s out of range: %s", name, n)), false
+	}
+	return v, rt.CalendarError{}, true
+}
+
+// components is bounded over several components, the first failure first.
 func components(names []string, ns ...rt.Int) ([]int64, rt.CalendarError, bool) {
 	out := make([]int64, len(ns))
 	for i, n := range ns {
-		v, ok := n.Int64()
+		v, e, ok := bounded(names[i], n)
 		if !ok {
-			return nil, CalendarErr(rt.TagInvalidValue, fmt.Sprintf("%s out of range: %s", names[i], n)), false
+			return nil, e, false
 		}
 		out[i] = v
 	}
 	return out, rt.CalendarError{}, true
 }
 
-// whole is a shift's count of a unit of a second or more. One past int64 is
-// past what a Date holds, so it traps as such a shift does (CivilShift),
-// naming the count as written.
-func whole(n rt.Int, reading rt.NaiveDateTime, unit string) int64 {
-	v, ok := n.Int64()
-	if !ok {
-		rt.Trap(fmt.Sprintf("Date out of range: %s plus %s %ss %s", ISONaiveText(reading), n, unit, dateRangeText))
-	}
-	return v
-}
-
-// split is a count of a unit perSecond of which make a second, as whole
-// seconds and the nanoseconds left over, so no product of it passes int64.
-// Seconds past int64 are past what a Date holds, and trap as whole does.
-func split(n rt.Int, perSecond int64, reading rt.NaiveDateTime, unit string) (seconds, nanos int64) {
-	if v, ok := n.Int64(); ok {
-		return v / perSecond, v % perSecond * (int64(time.Second) / perSecond)
-	}
-	q, r := new(big.Int).QuoRem(n.Big(), big.NewInt(perSecond), new(big.Int))
-	if !q.IsInt64() {
-		rt.Trap(fmt.Sprintf("Date out of range: %s plus %s %ss %s", ISONaiveText(reading), n, unit, dateRangeText))
-	}
-	return q.Int64(), r.Int64() * (int64(time.Second) / perSecond)
-}
+// --- Date ------------------------------------------------------------------
 
 // BoundDateNew is `Date.new`.
 func BoundDateNew(year, month, day rt.Int) rt.CalendarDateResult {
-	c, e, ok := components([]string{"year", "month", "day"}, year, month, day)
+	c, e, ok := components([]string{"month", "day"}, month, day)
 	if !ok {
 		return rt.CalendarDateResult{Kind: int64(e.Tag), Reason: e.Msg}
 	}
-	return dateCarrier(NewDate(c[0], c[1], c[2]))
+	return dateCarrier(NewDate(year, c[0], c[1]))
 }
 
 // BoundDateParse is `Date.parse`, and it also backs the `Date"…"` typed literal
@@ -167,19 +154,13 @@ func BoundDateNew(year, month, day rt.Int) rt.CalendarDateResult {
 func BoundDateParse(s string) rt.CalendarDateResult { return dateCarrier(ParseDate(s)) }
 
 // BoundDateAddYears is `impl Add<Years, Date>`.
-func BoundDateAddYears(d rt.Date, n rt.Int) rt.Date {
-	return DatePlusYears(d, rt.Years(whole(n, asNaive(d), "year")))
-}
+func BoundDateAddYears(d rt.Date, n rt.Int) rt.Date { return DatePlusYears(d, n) }
 
 // BoundDateAddMonths is `impl Add<Months, Date>`.
-func BoundDateAddMonths(d rt.Date, n rt.Int) rt.Date {
-	return DatePlusMonths(d, rt.Months(whole(n, asNaive(d), "month")))
-}
+func BoundDateAddMonths(d rt.Date, n rt.Int) rt.Date { return DatePlusMonths(d, n) }
 
 // BoundDateAddDays is `impl Add<Days, Date>`.
-func BoundDateAddDays(d rt.Date, n rt.Int) rt.Date {
-	return DatePlusDays(d, rt.Days(whole(n, asNaive(d), "day")))
-}
+func BoundDateAddDays(d rt.Date, n rt.Int) rt.Date { return DatePlusDays(d, n) }
 
 // --- Time ------------------------------------------------------------------
 
@@ -202,12 +183,12 @@ func BoundTimeAddNanos(t rt.Time, nanos rt.Int) rt.Time {
 // defaults. The two defaults `NaiveDateTime.new` carries belong to the Nomi
 // declaration that documents them, which is the whole point of the split.
 func BoundNaiveNewExact(year, month, day, hour, minute, second, nanosecond rt.Int) rt.CalendarNaiveResult {
-	c, e, ok := components([]string{"year", "month", "day", "hour", "minute", "second", "nanosecond"},
-		year, month, day, hour, minute, second, nanosecond)
+	c, e, ok := components([]string{"month", "day", "hour", "minute", "second", "nanosecond"},
+		month, day, hour, minute, second, nanosecond)
 	if !ok {
 		return rt.CalendarNaiveResult{Kind: int64(e.Tag), Reason: e.Msg}
 	}
-	return naiveCarrier(NaiveDateTimeFromComponents(c[0], c[1], c[2], c[3], c[4], c[5], c[6]))
+	return naiveCarrier(NaiveDateTimeFromComponents(year, c[0], c[1], c[2], c[3], c[4], c[5]))
 }
 
 // BoundNaiveParse is `NaiveDateTime.parse`, and it also backs the
@@ -222,24 +203,23 @@ func BoundNaiveBetweenNanos(earlier, later rt.NaiveDateTime) rt.Int {
 
 // BoundNaiveAddYears is `impl Add<Years, NaiveDateTime>`.
 func BoundNaiveAddYears(dt rt.NaiveDateTime, n rt.Int) rt.NaiveDateTime {
-	return NaiveDateTimePlusYears(dt, rt.Years(whole(n, dt, "year")))
+	return NaiveDateTimePlusYears(dt, n)
 }
 
 // BoundNaiveAddMonths is `impl Add<Months, NaiveDateTime>`.
 func BoundNaiveAddMonths(dt rt.NaiveDateTime, n rt.Int) rt.NaiveDateTime {
-	return NaiveDateTimePlusMonths(dt, rt.Months(whole(n, dt, "month")))
+	return NaiveDateTimePlusMonths(dt, n)
 }
 
 // BoundNaiveAddDays is `impl Add<Days, NaiveDateTime>`.
 func BoundNaiveAddDays(dt rt.NaiveDateTime, n rt.Int) rt.NaiveDateTime {
-	return NaiveDateTimePlusDays(dt, rt.Days(whole(n, dt, "day")))
+	return NaiveDateTimePlusDays(dt, n)
 }
 
 // BoundNaiveAddNanos is `impl Add<Duration, NaiveDateTime>`: the EXACT rung,
 // for a Duration of any length.
 func BoundNaiveAddNanos(dt rt.NaiveDateTime, nanos rt.Int) rt.NaiveDateTime {
-	seconds, rest := split(nanos, int64(time.Second), dt, "nanosecond")
-	return CivilShift(dt, 0, 0, 0, 0, 0, seconds, rest)
+	return CivilShift(dt, zero, zero, zero, zero, zero, zero, nanos)
 }
 
 // --- OffsetDateTime --------------------------------------------------------
@@ -255,8 +235,8 @@ func BoundOffsetWithOffset(dt rt.NaiveDateTime, offsetNanos rt.Int) rt.CalendarO
 // any size at a fixed offset. The facade has checked the offset is within
 // ±18 hours, so saturating it changes nothing, and a sub-second offset is
 // cut to whole seconds.
-func BoundOffsetFromInstant(instantNanos rt.Int, offsetNanos rt.Int) rt.CalendarOffsetResult {
-	return offsetCarrier(OffsetDateTimeFromInstant(instantNanos, offsetNanos.Saturated()/int64(time.Second)))
+func BoundOffsetFromInstant(instantNanos rt.Int, offsetNanos rt.Int) rt.OffsetDateTime {
+	return OffsetDateTimeFromInstant(instantNanos, offsetNanos.Saturated()/int64(time.Second))
 }
 
 // BoundOffsetAddNanos is `impl Add<Duration, OffsetDateTime>`.
@@ -272,17 +252,12 @@ func BoundOffsetParse(s string) rt.CalendarOffsetResult {
 
 // BoundOffsetAddYears is `impl Add<Years, OffsetDateTime>`.
 func BoundOffsetAddYears(odt rt.OffsetDateTime, n rt.Int) rt.OffsetDateTime {
-	years := whole(n, OffsetDateTimeWall(odt), "year")
-	months, ok := mulInt64(years, 12)
-	if !ok {
-		rt.Trap(fmt.Sprintf("Date out of range: %s plus %s years %s", ISONaiveText(OffsetDateTimeWall(odt)), n, dateRangeText))
-	}
-	return offsetShiftMonths(odt, months)
+	return OffsetDateTimePlusYears(odt, n)
 }
 
 // BoundOffsetAddMonths is `impl Add<Months, OffsetDateTime>`.
 func BoundOffsetAddMonths(odt rt.OffsetDateTime, n rt.Int) rt.OffsetDateTime {
-	return OffsetDateTimePlusMonths(odt, rt.Months(whole(n, OffsetDateTimeWall(odt), "month")))
+	return OffsetDateTimePlusMonths(odt, n)
 }
 
 // --- DateTime --------------------------------------------------------------
@@ -332,59 +307,47 @@ func BoundZonedOffsetNanos(d rt.DateTime) int64 { return int64(DateTimeOffset(d)
 
 // BoundZonedAddYears is `impl Add<Years, DateTime>`.
 func BoundZonedAddYears(d rt.DateTime, n rt.Int) rt.DateTime {
-	return DateTimePlusYears(d, rt.Years(whole(n, zonedWall(d), "year")))
+	return DateTimePlusYears(d, n)
 }
 
 // BoundZonedAddMonths is `impl Add<Months, DateTime>`.
 func BoundZonedAddMonths(d rt.DateTime, n rt.Int) rt.DateTime {
-	return DateTimePlusMonths(d, rt.Months(whole(n, zonedWall(d), "month")))
+	return DateTimePlusMonths(d, n)
 }
 
 // BoundZonedAddDays is `impl Add<Days, DateTime>`, and it is the rung the whole
 // civil-versus-physical distinction is visible through.
 func BoundZonedAddDays(d rt.DateTime, n rt.Int) rt.DateTime {
-	return DateTimePlusDays(d, rt.Days(whole(n, zonedWall(d), "day")))
+	return DateTimePlusDays(d, n)
 }
 
 // BoundZonedAddHours is `impl Add<Hours, DateTime>`: a WALL-CLOCK hour, not
 // `Duration.hours(n)`.
 func BoundZonedAddHours(d rt.DateTime, n rt.Int) rt.DateTime {
-	return DateTimePlusHours(d, rt.Hours(whole(n, zonedWall(d), "hour")))
+	return DateTimePlusHours(d, n)
 }
 
 // BoundZonedAddMinutes is `impl Add<Minutes, DateTime>`.
 func BoundZonedAddMinutes(d rt.DateTime, n rt.Int) rt.DateTime {
-	return DateTimePlusMinutes(d, rt.Minutes(whole(n, zonedWall(d), "minute")))
+	return DateTimePlusMinutes(d, n)
 }
 
 // BoundZonedAddSeconds is `impl Add<Seconds, DateTime>`.
 func BoundZonedAddSeconds(d rt.DateTime, n rt.Int) rt.DateTime {
-	return DateTimePlusSeconds(d, rt.Seconds(whole(n, zonedWall(d), "second")))
+	return DateTimePlusSeconds(d, n)
 }
 
 // BoundZonedAddMilliseconds is `impl Add<Milliseconds, DateTime>`.
 func BoundZonedAddMilliseconds(d rt.DateTime, n rt.Int) rt.DateTime {
-	seconds, nanos := split(n, 1_000, zonedWall(d), "millisecond")
-	return DateTimeCivilShiftOrTrap(d, 0, 0, 0, 0, 0, seconds, nanos)
+	return DateTimePlusMilliseconds(d, n)
 }
 
 // BoundZonedAddMicroseconds is `impl Add<Microseconds, DateTime>`.
 func BoundZonedAddMicroseconds(d rt.DateTime, n rt.Int) rt.DateTime {
-	seconds, nanos := split(n, 1_000_000, zonedWall(d), "microsecond")
-	return DateTimeCivilShiftOrTrap(d, 0, 0, 0, 0, 0, seconds, nanos)
+	return DateTimePlusMicroseconds(d, n)
 }
 
 // BoundZonedAddNanoseconds is `impl Add<Nanoseconds, DateTime>`.
 func BoundZonedAddNanoseconds(d rt.DateTime, n rt.Int) rt.DateTime {
-	seconds, nanos := split(n, int64(time.Second), zonedWall(d), "nanosecond")
-	return DateTimeCivilShiftOrTrap(d, 0, 0, 0, 0, 0, seconds, nanos)
-}
-
-// zonedWall is the wall reading a shift's trap names, or the UTC one when
-// the zone does not load (the shift reports that itself).
-func zonedWall(d rt.DateTime) rt.NaiveDateTime {
-	if wall, _, ok := DateTimeWall(d); ok {
-		return wall
-	}
-	return mustWall(d.InstantNanos, 0)
+	return DateTimePlusNanoseconds(d, n)
 }

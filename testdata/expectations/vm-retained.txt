@@ -189,6 +189,10 @@
 04-scalars-and-text/strings_test.nomi:slash_joined	ran
 04-scalars-and-text/words_and_lines_test.nomi:count_non_empty_lines	ran
 04-scalars-and-text/words_and_lines_test.nomi:sum_numbers	ran
+05-calendar-and-time/dates_test.nomi:literal Date"+010000-01-01" at 114:44 failure	ran
+05-calendar-and-time/dates_test.nomi:literal Date"+1000000000000000000000000000000-01-01" at 106:25 failure	ran
+05-calendar-and-time/dates_test.nomi:literal Date"+25252734927768580-07-27" at 108:66 failure	ran
+05-calendar-and-time/dates_test.nomi:literal Date"+25252734927768580-07-27" at 110:48 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2023-02-28" at 84:32 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2024-01-01" at 46:18 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2024-01-31" at 68:16 failure	ran
@@ -199,6 +203,8 @@
 05-calendar-and-time/dates_test.nomi:literal Date"2025-02-28" at 82:32 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2025-02-28" at 95:32 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2025-12-31" at 76:36 failure	ran
+05-calendar-and-time/dates_test.nomi:literal Date"2026-01-01" at 108:12 failure	ran
+05-calendar-and-time/dates_test.nomi:literal Date"2026-01-01" at 110:30 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2026-01-01" at 36:13 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2026-01-15" at 75:34 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2026-01-31" at 67:16 failure	ran
@@ -211,6 +217,7 @@
 05-calendar-and-time/dates_test.nomi:literal Date"2026-04-30" at 74:33 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2026-05-01" at 39:15 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2026-05-01" at 62:28 failure	ran
+05-calendar-and-time/dates_test.nomi:literal Date"2026-05-04" at 101:11 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2026-05-04" at 53:10 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2026-05-04" at 88:12 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2026-05-04" at 8:9 failure	ran
@@ -228,6 +235,7 @@
 05-calendar-and-time/dates_test.nomi:literal Date"2026-12-31" at 37:12 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2027-01-04" at 61:31 failure	ran
 05-calendar-and-time/dates_test.nomi:literal Date"2028-02-29" at 83:32 failure	ran
+05-calendar-and-time/datetime_test.nomi:literal DateTime"+316887385070084-04-22T17:46:40Z[UTC]" at 103:15 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"1700-01-01T12:00:00Z[America/New_York]" at 93:15 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T10:00:00-04:00[America/New_York]" at 81:29 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T11:15:00-04:00[America/New_York]" at 67:41 failure	ran
@@ -244,6 +252,7 @@
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T14:00:00-04:00[America/New_York]" at 65:38 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T14:00:00-04:00[America/New_York]" at 73:29 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-06-15T18:00:00+02:00[Europe/Paris]" at 47:13 failure	ran
+05-calendar-and-time/datetime_test.nomi:literal DateTime"2026-07-04T12:00:00-04:00[America/New_York]" at 98:12 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"3000-01-01T00:00:00Z[UTC]" at 90:15 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal DateTime"3026-07-04T12:00:00-04:00[America/New_York]" at 85:11 failure	ran
 05-calendar-and-time/datetime_test.nomi:literal NaiveDateTime"2026-06-15T12:00:00" at 17:13 failure	ran
@@ -302,6 +311,7 @@
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"1970-01-03T00:00:00" at 121:12 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:00:00" at 16:13 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"2026-05-04T12:00:00" at 85:12 failure	ran
+05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"+31688738508781-06-07T01:46:40Z" at 142:15 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"1000-01-01T00:00:00Z" at 136:35 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"1969-12-31T19:00:00-05:00" at 114:15 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-01-31T12:00:00-05:00" at 60:11 failure	ran
@@ -5015,10 +5025,11 @@ std/jobs.nomi:jump	ran
 std/jobs.nomi:key_of	ran
 std/jobs.nomi:latest_tick	ran
 std/jobs.nomi:latest_within	ran
-std/jobs.nomi:literal Duration"15m" at 407:41 failure	ran
-std/jobs.nomi:literal Duration"1h" at 1436:37 failure	ran
+std/jobs.nomi:literal Duration"15m" at 409:41 failure	ran
+std/jobs.nomi:literal Duration"1h" at 1444:37 failure	ran
 std/jobs.nomi:literal Duration"1h" at 335:48 failure	ran
 std/jobs.nomi:minute_field	ran
+std/jobs.nomi:moment_in	ran
 std/jobs.nomi:month_field	ran
 std/jobs.nomi:next_day	ran
 std/jobs.nomi:next_hour	ran
@@ -5182,7 +5193,6 @@ std/log.nomi:Logger.with_min	ran
 std/log.nomi:Sink.inspect	ran
 std/log.nomi:Value.equal	ran
 std/log.nomi:Value.inspect	ran
-std/log.nomi:`!` failure Error	ran
 std/log.nomi:any	ran
 std/log.nomi:bool	ran
 std/log.nomi:debug	ran

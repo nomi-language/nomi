@@ -12,9 +12,9 @@ import (
 // fails here.
 func TestIRStdlibTrap_ReportsTheProgramsLine(t *testing.T) {
 	for name, want := range map[string]string{
-		// OffsetDateTime's Add impl and the host function it ends in: the
-		// program's line is its `+`.
-		"stdlib_trap_deep.nomi": "line 18: Date out of range: 1970-01-01T00:00:00+00:00 plus 3000000000000000h is past what a Date holds, about 292 billion years either way\n",
+		// Decimal.format, the std function it rounds through, and the host
+		// function that ends in: the program's line is its call.
+		"stdlib_trap_deep.nomi": "line 11: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647\n",
 		// The lambda's own line, not the `Iter.map` stage's (line 10).
 		"stdlib_trap_lambda.nomi": "line 12: `NonZeroInt.try_from(divisor)` found nothing\n",
 		// A host function's text names no line; the call's is put first.
