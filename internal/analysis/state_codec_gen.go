@@ -228,6 +228,7 @@ func (e *stateEncoder) stDeriveCtx(x *DeriveCtx) {
 	e.stPos(&x.DerivePos)
 	e.str(string(x.FieldName))
 	e.stPos(&x.FieldPos)
+	e.str(string(x.NoEquality))
 }
 
 func (d *stateDecoder) stDeriveCtx(x *DeriveCtx) {
@@ -236,6 +237,7 @@ func (d *stateDecoder) stDeriveCtx(x *DeriveCtx) {
 	d.stPos(&x.DerivePos)
 	x.FieldName = string(d.str())
 	d.stPos(&x.FieldPos)
+	x.NoEquality = string(d.str())
 }
 
 func (e *stateEncoder) stDirectoryBinding(x *DirectoryBinding) {
@@ -9322,4 +9324,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "2e0d28b721ba7f33"
+const stateCodecDigest = "9d8537486343ba4d"
