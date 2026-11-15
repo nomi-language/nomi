@@ -6,23 +6,35 @@ import (
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// RuleText renders a refinement's rule on one line, as diagnostics and
-// hovers quote it: `fn port -> port >= 1`. Empty for no rule. A lambda
-// whose one expression the formatter put on the line after its arrow, as it
-// does for a rule too long for the declaration's line, reads as the
-// one-line lambda it is, with no `end`.
+// RuleText renders a refinement's rule as diagnostics, hovers and the
+// stdlib reference quote it: `fn port -> port >= 1`. Empty for no rule. A
+// rule the formatter writes on one line stays as written. A lambda whose one
+// expression the formatter put on the line after its arrow, as it does for a
+// rule too long for the declaration's line, reads as the one-line lambda it
+// is, with no `end`, and any other rule the formatter broke is joined onto
+// one line. A rule that does not parse once joined, a body of several
+// statements or a `case`, whose arms each start a line, keeps the
+// formatter's lines.
 func RuleText(rule ast.Node) string {
 	if rule == nil {
 		return ""
 	}
 	rendered := format.RenderNode(rule)
-	text := strings.Join(strings.Fields(rendered), " ")
-	if l, ok := rule.(*ast.Lambda); ok && l.Body != nil && len(l.Body.Stmts) == 1 && strings.Contains(rendered, "\n") {
-		text = strings.TrimSuffix(text, " end")
+	if !strings.Contains(rendered, "\n") {
+		return rendered
 	}
-	return text
+	joined := strings.Join(strings.Fields(rendered), " ")
+	if l, ok := rule.(*ast.Lambda); ok && l.Body != nil && len(l.Body.Stmts) == 1 {
+		joined = strings.TrimSuffix(joined, " end")
+	}
+	if _, err := parser.Parse(lexer.Lex("rule = " + joined + "\n")); err != nil {
+		return rendered
+	}
+	return joined
 }
 
 // refinementOf answers t as a subtype, a `subtype` declaration or an

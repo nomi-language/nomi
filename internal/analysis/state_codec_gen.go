@@ -51,10 +51,13 @@ func stateGlobalValues() []any {
 		builtinTypeNames,
 		callbackParamNames,
 		conversions,
+		decimalFamily,
 		deriveProtocolHomeModule,
 		deriveSupported,
+		durationFamily,
 		elabOperatorOps,
 		embedPathFuncs,
+		floatFamily,
 		foldCallbackArg,
 		fromJSONIface,
 		hiddenQualifier,
@@ -64,6 +67,7 @@ func stateGlobalValues() []any {
 		infiniteIterAdapters,
 		infiniteIterOwners,
 		infiniteIterTerminals,
+		intFamily,
 		internalStdModules,
 		iterCallbackArg,
 		iterCallbackSlots,
@@ -9013,4 +9017,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "424da5b9466020f1"
+const stateCodecDigest = "880a42c4c35d1708"
