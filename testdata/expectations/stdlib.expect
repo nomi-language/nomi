@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 86
-declared-cases 1068
+declared-cases 1069
 failing 0
 C actors
 E 0
@@ -1148,17 +1148,18 @@ T test result: ok. 10 passed, 0 failed
 T
 C process
 E 0
-N 8
-H 300fdd945997cb083b6e2f2877f53ede7186720c9e794f839fec804715191e53
+N 9
+H 8f0c308ba101d964473edf96b95cd46becebb2f8ca41e566c3765fb8694e917e
 T ok <root>/std/process.nomi :: Exit //! test lines 65-67
-T ok <root>/std/process.nomi :: Command //! test lines 78-80
-T ok <root>/std/process.nomi :: impl / is_success //! test lines 126-128
-T ok <root>/std/process.nomi :: impl / code //! test lines 135-136
-T ok <root>/std/process.nomi :: impl / to_string //! test lines 147-148
-T ok <root>/std/process.nomi :: output //! test lines 172-184
-T ok <root>/std/process.nomi :: run //! test lines 201-209
-T ok <root>/std/process.nomi :: spawn //! test lines 230-243
-T test result: ok. 8 passed, 0 failed
+T ok <root>/std/process.nomi :: ExitCode //! test lines 78-80
+T ok <root>/std/process.nomi :: Command //! test lines 86-88
+T ok <root>/std/process.nomi :: impl / is_success //! test lines 134-136
+T ok <root>/std/process.nomi :: impl / code //! test lines 143-144
+T ok <root>/std/process.nomi :: impl / to_string //! test lines 155-156
+T ok <root>/std/process.nomi :: output //! test lines 180-192
+T ok <root>/std/process.nomi :: run //! test lines 209-217
+T ok <root>/std/process.nomi :: spawn //! test lines 238-251
+T test result: ok. 9 passed, 0 failed
 T
 C process/testing
 E 0
@@ -1430,12 +1431,12 @@ T
 C tasks
 E 0
 N 5
-H 332a9c155300e264ea3d15878ea7ec659fcb9bdba38e704d9d5b41e0fedc828b
-T ok <root>/std/tasks.nomi :: impl / spawn //! test lines 55-60
-T ok <root>/std/tasks.nomi :: impl / await //! test lines 81-86
-T ok <root>/std/tasks.nomi :: impl / spawn_all //! test lines 108-114
-T ok <root>/std/tasks.nomi :: impl / await_all //! test lines 133-139
-T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 150-156
+H d207623d44a9d5ed1f8f7b5451146c47b10ccbc579c4e29e55849f6c0f23a1bd
+T ok <root>/std/tasks.nomi :: impl / spawn //! test lines 56-61
+T ok <root>/std/tasks.nomi :: impl / await //! test lines 82-87
+T ok <root>/std/tasks.nomi :: impl / spawn_all //! test lines 109-115
+T ok <root>/std/tasks.nomi :: impl / await_all //! test lines 138-144
+T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 155-161
 T test result: ok. 5 passed, 0 failed
 T
 C testing

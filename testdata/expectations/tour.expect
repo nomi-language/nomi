@@ -419,13 +419,13 @@ N 0
 H 836e01dc8cc03b4bf544e66091f956a2cc0d5ae5ba56ef023d29bec1ca948be6
 T dbg line 23: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 T
-C concurrency.md:L427
+C concurrency.md:L428
 E 0
 N 0
 H a863eda0833fa93e145d571d5dbb459b9a44a775bbff5d2031874287e59d30da
 T dbg line 22: outcome = Cancelled
 T
-C concurrency.md:L541
+C concurrency.md:L542
 E 0
 N 0
 H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74
@@ -2063,7 +2063,7 @@ N 0
 H a2b165846c9eee6cf7eb3f700604662da4df8611e54589820005778f08c0d9a9
 T 0 arguments: 
 T
-C input-and-output.md:L195
+C input-and-output.md:L197
 E 0
 N 0
 H 1a0fbc65edf135342cae02d8148f1b890f9110189ed7f9be53f9338f0f4a46f3

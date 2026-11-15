@@ -1423,6 +1423,7 @@
 11-interfaces-and-impls/same_owner_calls/same_owner_calls_test.nomi:display	ran
 11-interfaces-and-impls/same_owner_calls/test_helpers.nomi:has_diagnostic	ran
 11-interfaces-and-impls/same_owner_calls/test_helpers.nomi:hover_signature	ran
+11-interfaces-and-impls/stdlib_error_display/stdlib_error_display_test.nomi:endless	ran
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:Cat.inspect	ran
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:Click.inspect	ran
 11-interfaces-and-impls/structural_interfaces/structural_interfaces_test.nomi:Dog.inspect	ran
@@ -2006,8 +2007,6 @@
 15-app-and-defer/exit_status/main_exit.nomi:count	ran
 15-app-and-defer/exit_status/main_exit.nomi:main	ran
 15-app-and-defer/exit_status/main_exit.nomi:main failure	ran
-15-app-and-defer/exit_status/out_of_range.nomi:main	ran
-15-app-and-defer/exit_status/out_of_range.nomi:main failure	ran
 15-app-and-defer/exit_status/own_exit.nomi:Exit.inspect	ran
 15-app-and-defer/exit_status/own_exit.nomi:main	ran
 15-app-and-defer/exit_status/own_exit.nomi:main failure	ran
@@ -5359,6 +5358,8 @@ std/process.nomi:Command.stdin default	ran
 std/process.nomi:Exit.code default	ran
 std/process.nomi:Exit.inspect	ran
 std/process.nomi:Exit.message default	ran
+std/process.nomi:ExitCode.try_from	ran
+std/process.nomi:ExitCode.unchecked	ran
 std/process.nomi:Output.equal	ran
 std/process.nomi:Output.inspect	ran
 std/process.nomi:Status.code	ran
@@ -6038,6 +6039,7 @@ std/xml.nomi:element_text	ran
 std/xml.nomi:encode	ran
 std/xml.nomi:encode default 2	ran
 std/xml.nomi:fresh_prefix	ran
+std/xml.nomi:indentation	ran
 std/xml.nomi:invalid	ran
 std/xml.nomi:name_of	ran
 std/xml.nomi:named	ran

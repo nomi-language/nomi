@@ -6,11 +6,13 @@ import (
 	"maps"
 	"math/big"
 	"slices"
+	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
+	"github.com/nomi-language/nomi/std"
 )
 
 // RefinementSite is one literal the checker typed as a refinement, which
@@ -427,25 +429,37 @@ func (g *gen) implFuncLink(fd ast.Node, recv kind) string {
 	if !ok {
 		return ""
 	}
-	find := func(names map[ast.Node]declName) string {
-		for n, d := range names {
-			ib, isBlock := n.(*ast.ImplBlock)
-			if !isBlock || !slices.Contains(ib.Items, ast.Node(fn)) {
-				continue
-			}
-			return d.String() + "[" + portableArgsKey([]kind{recv}) + "]." + fn.Name
-		}
-		return ""
+	blockLink := func(d declName) string {
+		return d.String() + "[" + portableArgsKey([]kind{recv}) + "]." + fn.Name
 	}
 	if links := g.programLinks(); links != nil {
-		if l := find(links); l != "" {
-			return l
+		for n, d := range links {
+			if ib, isBlock := n.(*ast.ImplBlock); isBlock && slices.Contains(ib.Items, ast.Node(fn)) {
+				return blockLink(d)
+			}
 		}
 	}
-	// The shared std lowering names a function of an impl block by its
-	// declaration alone (stdFuncLink).
-	if d, ok := stdLinkNames()[fd]; ok {
+	d, ok := stdLinkNames()[fd]
+	if !ok {
+		return ""
+	}
+	module := strings.TrimPrefix(d.module, "std/")
+	if !programStdModules[module] {
+		// The shared std lowering names a function of an impl block by
+		// its declaration alone (stdFuncLink).
 		return d.String()
+	}
+	// A listed module is lowered as a program is (programstdlink.go), so
+	// it names the function by its block, as implItemLink does. The
+	// program's own names skip it (programLinkNames); std's hold its
+	// block.
+	names := stdLinkNames()
+	for _, n := range std.Shared().Nodes[module] {
+		if ib, isBlock := n.(*ast.ImplBlock); isBlock && slices.Contains(ib.Items, ast.Node(fn)) {
+			if bd, named := names[ib]; named {
+				return blockLink(bd)
+			}
+		}
 	}
 	return ""
 }

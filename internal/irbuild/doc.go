@@ -882,8 +882,9 @@
 // Each literal the checker typed as a subtype
 // (analysis.FileAnalysis.RefinedLiterals) becomes a RefinementSite: the
 // literal, and the `try_from` of each subtype whose rule it must
-// satisfy (analysis.RefinementChecks) by linkage name with the path of
-// parents to it, which vmhost calls on the literal before the program
+// satisfy (analysis.RefinementChecks) by linkage name (implFuncLink: a
+// shared std module's by the function's declaration, a listed one's and
+// a program's by its block) with the path of parents to it, which vmhost calls on the literal before the program
 // runs and names in its diagnostic. A
 // literal whose value is no Go constant, a struct, a collection, a typed
 // literal (`Duration"15m"`) or a Decimal, has a Build instead, a function

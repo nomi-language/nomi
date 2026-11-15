@@ -130,6 +130,29 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 	}
 }
 
+// A subtype a listed std module declares (std::process's ExitCode) is lowered
+// with the listed modules, which name its `try_from` by its impl block, as a
+// program's own are (irbuild's implFuncLink): its literals are checked as a
+// shared module's are, in a field and an argument alike.
+func TestRefinement_AListedStdModulesSubtypeChecksItsLiterals(t *testing.T) {
+	for _, tc := range []struct{ src, want string }{
+		{"import std::process.Exit\n\nfn main() -> Result<Unit, Exit>\n    Err(Exit{code: 300})\nend\n",
+			"300 is not an ExitCode: `fn code -> code >= 0 and code <= 255` is false"},
+		{"import std::process.ExitCode\n\nfn main()\n    c: ExitCode = -1\n    dbg c\nend\n",
+			"-1 is not an ExitCode: `fn code -> code >= 0 and code <= 255` is false"},
+		{"import std::tasks.Task\n\nfn main()\n    xs = concurrent\n        Task.spawn_all([1], &(&1 * 2), max_running: 0) |> Task.await_all()\n    end\n    dbg xs\nend\n",
+			"0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
+	} {
+		ds := literalDiagnostics(t, tc.src)
+		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidRefinementCode {
+			t.Errorf("diagnostics = %v, want one reading %q\n%s", ds, tc.want, tc.src)
+		}
+	}
+	if _, err := LoadSource("main", "import std::process.Exit\n\nfn main() -> Result<Unit, Exit>\n    Err(Exit{code: 255})\nend\n"); err != nil {
+		t.Errorf("Exit{code: 255} does not load: %v", err)
+	}
+}
+
 func TestRefinement_ARuleThatCannotBeEvaluated(t *testing.T) {
 	const decls = "import std::io\n\n" +
 		"fn loud(n: Int) -> Bool\n    io.print(\"checking\")\n    n > 0\nend\n\n" +

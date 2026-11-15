@@ -52,8 +52,8 @@ end
 /// What a `main` or an entry boot returns in its `Err` to end the program
 /// with a status of its choosing. The program prints `message` and a
 /// newline to stderr when it is not empty, with no `error: ` before it, and
-/// exits with `code`. A `code` outside 0 to 255 is a trap. An `Exit` with
-/// code 0 ends the program successfully, its message printed all the same.
+/// exits with `code`. An `Exit` with code 0 ends the program successfully,
+/// its message printed all the same.
 ///
 /// ```nomi
 /// import std::process.Exit
@@ -67,11 +67,19 @@ end
 //! assert Exit{} == Exit{code: 1, message: ""}
 //
 pub struct Exit
-    /// The exit status, 0 to 255.
-    code: Int = 1
+    /// The exit status.
+    code: ExitCode = 1
     /// What to print to stderr before exiting; nothing when empty.
     message: String = ""
 end
+
+/// A status a program can exit with: 0 to 255. A literal outside it does
+/// not compile; a computed code goes through `ExitCode.try_from`.
+//! assert ExitCode.try_from(255) == Some(255)
+//! assert ExitCode.try_from(256) == None
+//! assert ExitCode.try_from(-1) == None
+//
+pub subtype ExitCode Int when fn code -> code >= 0 and code <= 255
 
 /// A program to start and how: an immutable value, so one command can be
 /// run any number of times.

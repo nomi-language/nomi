@@ -33,8 +33,9 @@ import (
 //     question: the limit protects a downstream — a connection pool, a rate
 //     limit — and a supervisor is reached from call sites all over the program,
 //     so an omitted bound would mean unbounded forever rather than unbounded
-//     for one call. Zero is rejected outright: a supervisor that accepts work
-//     and never runs it is a deadlock dressed as configuration.
+//     for one call. std declares it a PositiveInt, so zero does not compile: a
+//     supervisor that accepts work and never runs it is a deadlock dressed as
+//     configuration.
 //
 //  2. **The `shutdown_timeout:` budget is a grace period, not an unwind
 //     window.** In-flight work runs to completion; only at expiry is the
@@ -284,9 +285,6 @@ func SupervisorNewExact(
 	backoff Backoff,
 	onGiveUp GiveUp,
 ) Supervisor {
-	if maxRunning < 1 {
-		Trap(fmt.Sprintf("Supervisor.new: max_running must be at least 1, got %d", maxRunning))
-	}
 	if shutdownTimeout < 0 {
 		Trap("Supervisor.new: shutdown_timeout must not be negative, got " + DurationToString(shutdownTimeout))
 	}
