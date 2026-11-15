@@ -3,8 +3,6 @@
 // into the stdlib replaced it (the function's line), through a lambda the
 // stdlib runs (the lambda's line), and in a host function (the call's
 // line, which the host's text does not name).
-import std::hash
-
 fn share(n: Int) -> Int
     Int.floor_div(10, n)
 end
@@ -23,8 +21,7 @@ test "a lambda the stdlib runs"
 end
 
 test "a host function's trap"
-    assert Bytes.length(hash.pbkdf2_sha256(String.to_bytes("pw"), String.to_bytes("salt"), 1, 2000))
-        == 0
+    assert Int.pow(3, 100_000_000_000) == 0
 end
 
 test "the next case still runs"
