@@ -838,7 +838,11 @@
 // "off zero", from literals, its type's std subtypes and literal-bound Int
 // rules, comparisons with constants, exact arithmetic (+, -, * and unary -
 // on Int, Decimal and Duration nanoseconds; `+` of non-negative Floats)
-// and a few std results (callRange). As each expression is checked,
+// and a few std results (callRange), and the elements of a range
+// literal, `Iter.from`, a collection literal or an adapter chain over
+// them for the parameter of a callback a std Iter function passes them
+// to (element_ranges.go: noted with its source as the call is checked,
+// seeded when the callback is). As each expression is checked,
 // rangeTyped records its range and types it as the narrowest std numeric
 // subtype the range proves when the range rests on something other than
 // literals (typeForRange), so `1 + 2` stays an Int; checkNodeExpecting

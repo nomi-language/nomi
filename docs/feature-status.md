@@ -44,10 +44,12 @@ Parts of a shipped feature that are not built. Each line is open work.
   validated struct takes no type parameters. `try_from` of a subtype
   whose parents share an ancestor runs that ancestor's rule once for each
   parent, since a rule is reached only through its type's `try_from`.
-  The elements of a range literal and of `Iter.from` have no range of
-  their own (spec §4 *Value ranges*): `1..n` is a `Range<Int>`, since
-  `Range<T>` is invariant and a `Range<PositiveInt>` would not pass where
-  a `Range<Int>` is, and a lambda over its elements takes them as Ints.
+  An element's range reaches only a lambda or capture passed straight to
+  a std `Iter` function over a range literal, `Range.from`, `Iter.from`,
+  a collection literal or an adapter chain of them (spec §4 *Value
+  ranges*): a source bound to a name first, a `once` table, the items
+  of `Iter.chunks` and `Iter.windows`, and `Iter.iterate` give none, and
+  `1..n` stays a `Range<Int>`, since `Range<T>` is invariant.
   A `once` reaches other code with the range its type states, not its
   exact value, and a Duration's typed literal has no range.
 

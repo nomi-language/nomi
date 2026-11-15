@@ -188,7 +188,10 @@ type checker struct {
 	// (ranges.go).
 	ranges    map[ast.Node]famRange
 	symRanges map[*Symbol]famRange
-	typeVarID int // counter for generating fresh type variables
+	// callbackElems is each callback a std Iter function calls with its
+	// source's elements, with that source (element_ranges.go).
+	callbackElems map[ast.Node]callbackElem
+	typeVarID     int // counter for generating fresh type variables
 	// vars is every inference variable this checker made, in order, and
 	// openBounds each interface bound checked against a type that still
 	// held one; closeOpenVariables closes the variables left unsolved
@@ -7284,6 +7287,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			c.addError(acc.Line, acc.Col, fieldAccessorPipeStageMessage(acc))
 		} else if call, ok := rhs.(*ast.Call); ok {
 			pipeCall = call
+			c.noteIterCallbacks(call, n.Left)
 			if earlyCall {
 				right = earlyCallee
 			} else {
@@ -8969,6 +8973,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	}
 	c.markStructUpdatePatch(n)
 	c.markCallHoles(n)
+	c.noteIterCallbacks(n, nil)
 	if fa, ok := n.Func.(*ast.FieldAccess); ok {
 		if c.methodCalls == nil {
 			c.methodCalls = map[*ast.FieldAccess]*ast.Call{}
@@ -9305,7 +9310,14 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		case *ast.Placeholder:
 			slot := posSlots[i]
 			if slot >= 0 && slot < len(ft.Params) {
-				remainingParams = append(remainingParams, ft.Params[slot])
+				param := ft.Params[slot]
+				if ht := c.partialHoleType(n, arg); ht != nil && c.holeProvesSlot(arg, ht, param) {
+					// `1..=n |> Iter.map(&half(x, &1))` with half's slot
+					// a PositiveInt: the elements' range proves it, so
+					// the capture takes the Int the position passes.
+					param = ht
+				}
+				remainingParams = append(remainingParams, param)
 				if slot < len(calleeDefaults) && calleeDefaults[slot] {
 					remainingDefaults++
 				}
@@ -11176,6 +11188,11 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 				if c.unifyInto(ft.Params[slot], ht, trial) == nil {
 					subs = trial
 					instArgs = append(instArgs, [2]Type{ft.Params[slot], ht})
+					holeTypes[slot] = ht
+				} else if c.holeProvesSlot(arg, ht, ft.Params[slot]) {
+					// `1..=n |> Iter.map(&half(x, &1))` with half's slot a
+					// PositiveInt: the elements' range proves it, so the
+					// capture takes the Int the position passes.
 					holeTypes[slot] = ht
 				}
 			}
@@ -19664,6 +19681,8 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			}
 		}
 	}
+
+	c.seedLambdaElems(n, params, expected.Params)
 
 	// Compute the `break v` expected type for this callback — expected.Return
 	// with any TypeParam_s that were concretized via param defaults/annotations

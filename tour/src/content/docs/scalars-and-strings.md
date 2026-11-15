@@ -68,7 +68,8 @@ the operation.
 - `n / d` with `d` an `Int` is
   ``` `/` divides by a NonZeroInt; `d` is an Int ```: check it first
   (`if d == 0 then ...`) or take a `NonZeroInt`. A non-zero literal
-  (`n / 2`) passes, and so does a value whose range rules zero out. The
+  (`n / 2`) passes, and so does a value whose range rules zero out, such
+  as each `d` in `1..=n |> Iter.filter(fn d -> n % d == 0)`. The
   shift count of `<<<` and `>>>` is a `NonNegativeInt` the same way.
   `Float` division by zero gives an infinity or NaN instead (see
   [Exact arithmetic with `Decimal`](#exact-arithmetic-with-decimal)).

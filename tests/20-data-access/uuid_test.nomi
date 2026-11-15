@@ -112,13 +112,11 @@ end
 
 // 48 bits as 12 lowercase hex digits.
 fn hex48(n: Int) -> String
-    Iter.iterate(n, fn rest -> rest >>> 4)
-    |> Iter.take(12)
-    |> Iter.map(fn rest ->
-        d = rest &&& 15
+    0..12
+    |> Iter.map(fn i ->
+        d = n >>> ((11 - i) * 4) &&& 15
         String.slice("0123456789abcdef", d, d + 1)
     end)
-    |> Iter.reverse()
     |> String.join()
 end
 
