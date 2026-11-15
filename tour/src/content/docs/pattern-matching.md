@@ -652,9 +652,10 @@ Other languages draw these lines in other places:
   result. A task fails when its body traps. Every task is waited on, and
   how you wait decides: `Task.await` traps with the same fault, and
   `Task.outcome` returns the failure as a value.
-- **Elm**'s `modBy 0 n` crashes, though `n // 0` is `0`. Its integers are
+- **Elm**'s `//` returns `0`, but `modBy 0 n` crashes. Its integers are
   exact within 32 bits; past that the compilation target decides.
-- **Gleam**'s `int.divide` returns a `Result`. On JavaScript its `Int` is a
+- **Gleam**'s `/` returns `0`, and the separate function `int.divide`
+  returns an `Error` instead. On JavaScript its `Int` is a
   64-bit float. A process affects no other unless they are linked:
   `process.spawn` links the new process to its parent, and
   `process.spawn_unlinked` does not.

@@ -2589,7 +2589,7 @@ T dbg line 13: average(17, 4) = Some(4)
 T dbg line 14: average(17, 0) = None
 T dbg line 15: divisors(12) = [1, 2, 3, 4, 6, 12]
 T
-C pattern-matching.md:L678
+C pattern-matching.md:L679
 E 0
 N 0
 H 87f15012b05f474b22bd8ccc5958e61583cea0877d1f17dd03d1abe82a09d6c2
