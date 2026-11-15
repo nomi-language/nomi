@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 753
-declared-cases 4189
+declared-cases 4190
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -560,7 +560,7 @@ T
 C 04-scalars-and-text/bits_test.nomi
 E 0
 N 9
-H aac550752eeeb2443f059d1a6a81a08fd802011dfa37b6e3f7ec642d1471c7fd
+H 44efb14515a5c1f8e1691331ff3775e13775d04af4bb7a9081e9f635ccd153b5
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern matches the Ints whose fixed bits it names
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: bits above the pattern's width must be zero
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: the field reads the bits under its letter
@@ -569,13 +569,13 @@ T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern wider than 64 
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: Debug writes the literal as written
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: parse reads text at run time
 T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: an error says what is wrong with the text
-T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern with no field letter has no field to read
+T ok <root>/tests/04-scalars-and-text/bits_test.nomi :: a pattern with no field letter is no FieldBits, so Bits.field never sees one
 T test result: ok. 9 passed, 0 failed
 T
 C 04-scalars-and-text/bitwise_test.nomi
 E 0
 N 14
-H 24e5b676cc10cba49cb1d6cdc66c1a262dcbc48a5cb1aeca40a614bd28b67079
+H 232bfa056baa96cd0cdf783dd16441bf1b6647762019f4caca326bda7af43bbe
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Int
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: the operators are the Int functions
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: shifts and &&& bind like *, ||| and ^^^ like +
@@ -589,7 +589,7 @@ T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a Byte has no shift
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: each operator on Byte
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a distinct type opts in with impls
 T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: bit count and bit length
-T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative bit count stops the program
+T ok <root>/tests/04-scalars-and-text/bitwise_test.nomi :: a negative Int has no bit count, so bit_count takes a NonNegativeInt
 T test result: ok. 14 passed, 0 failed
 T
 C 04-scalars-and-text/byte_literals_test.nomi
@@ -634,8 +634,8 @@ T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/decimals_test.nomi
 E 0
-N 18
-H ddfde736587742708fe12fba91b9398df0f644e320604986d172993cf9d444cc
+N 20
+H afe074d79402467f9ad55eea3121fc25a4987b2237a931886cd533e5e54b8152
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal literals preserve display scale
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal operators are exact
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal rounding and shaping functions are explicit
@@ -653,8 +653,10 @@ T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal div
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal division takes no Int operand
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact keeps the quotient's scale when it terminates
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact is None when the quotient does not terminate
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact by zero is a runtime error
-T test result: ok. 18 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact's divisor is a NonZeroDecimal
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: a computed divisor goes through NonZeroDecimal.try_from
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: computed ratios go through Ratios.try_from
+T test result: ok. 20 passed, 0 failed
 T
 C 04-scalars-and-text/decimals/test_helpers.nomi
 E 1
@@ -691,12 +693,12 @@ T
 C 04-scalars-and-text/int_exact_test.nomi
 E 0
 N 5
-H 2cbce25f186e796c30b210a72b4a8d48ec31bf29fbabb3c17d5ef08aa1c67e1a
+H e3a5c9ee127474a1a5592d59734bbcabb7914a9321460c0451507124b0008b65
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: int arithmetic is exact past 64 bits
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a big value that comes back into range is an ordinary Int again
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values compare, hash and key maps by value
 T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: big values live in structs, enums and patterns
-T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: int modulo by zero traps as the remainder does
+T ok <root>/tests/04-scalars-and-text/int_exact_test.nomi :: a zero remainder divisor traps, and Int.modulo's divisor is a NonZeroInt
 T test result: ok. 5 passed, 0 failed
 T
 C 04-scalars-and-text/interpolate_composite_test.nomi
@@ -804,12 +806,11 @@ T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/random_traps_test.nomi
 E 0
-N 3
-H e012abc011bcb838cbfe9cbcefa78ad34429930d235bbb77492fdef787668bfd
+N 2
+H c2f9cdaacf34d2531c20c08268123d5e8bb30aad4aac8b929afd4483fa575570
 T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: equal bounds of an inclusive range make a constant draw
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: an infinite float bound traps
-T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: a range trap inside a lambda names the lambda's line
-T test result: ok. 3 passed, 0 failed
+T ok <root>/tests/04-scalars-and-text/random_traps_test.nomi :: an infinite float bound is no FiniteRange, so Generator.float never sees one
+T test result: ok. 2 passed, 0 failed
 T
 C 04-scalars-and-text/ranges_test.nomi
 E 0

@@ -157,7 +157,7 @@ func TestRefinement_RangeSubtypesCheckBoundsThatMustAgree(t *testing.T) {
 		{"import std::random.Generator\n\nfn main()\n    _ = Generator.int(4..4)\nend\n",
 			"this BoundedRange<Int> literal " + nonEmpty("Int")},
 		{"import std::random.Generator\n\nfn main()\n    _ = Generator.float(2.5..1.5)\nend\n",
-			"this BoundedRange<Float> literal " + nonEmpty("Float")},
+			"this FiniteRange literal breaks its rule: `is_finite_range` is false"},
 		{"fn main()\n    r: NonEmptyRange<Int> = 3..3\n    dbg r\nend\n",
 			"this NonEmptyRange<Int> literal breaks its rule: `fn r -> Range.contains(r, Range.start(r))` is false"},
 	} {

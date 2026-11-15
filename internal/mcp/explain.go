@@ -12,8 +12,8 @@ var explanations = map[string]string{
 		"so the program is refused rather than run with a value no rule vouched for. A message that starts `internal:` is a bug in Nomi: " +
 		"the compiler lost the function that checks the rule; report it. Otherwise the rule reaches something the compiler does not " +
 		"support yet; until it does, build the value with the type's `try_from`, which answers a `Maybe`.",
-	"literal-zero-divisor": "An `Int` or `Decimal` `/` or `%`, or a std function that divides (`Int.modulo`, `Int.floor_div`, " +
-		"`Decimal.divide`, `Decimal.divide_exact`), has a literal zero as its divisor (`x / 0`, `x % -0`, `Int.modulo(x, 0)`, `d / 0d`). " +
+	"literal-zero-divisor": "An `Int` or `Decimal` `/` or `%`, or its named form (`Int.divide`, `Int.remainder`, " +
+		"`Decimal.remainder`), has a literal zero as its divisor (`x / 0`, `x % -0`, `Int.remainder(x, 0)`, `d / 0d`). " +
 		"It would trap with `division by zero` every time it ran. Divide by the value you meant. A divisor known only when the program " +
 		"runs still traps there when it is zero; take it as a `NonZeroInt` or `NonZeroDecimal` (`NonZeroInt.try_from(n)`) to make the " +
 		"division total. `Float` division by zero gives an infinity or NaN and is not reported.",

@@ -101,8 +101,8 @@ func DecimalDivide(a, b Decimal, scale int64, mode RoundingMode) Decimal {
 
 // DecimalDivideExact is `Decimal.divide_exact`: the exact quotient at its
 // preferred scale (DivExact), or None when it does not terminate in base 10.
-// A zero divisor traps with Int's `/` text, which the VM prefixes with the
-// call's line.
+// b is a NonZeroDecimal in Nomi; a zero one, which only rt's own callers
+// could pass, traps with Int's `/` text.
 func DecimalDivideExact(a, b Decimal) Maybe[Decimal] {
 	if b.IsZero() {
 		Trap(divByZeroMessage)

@@ -139,7 +139,7 @@ func TestFormatDecimal(t *testing.T) {
 
 func TestFormatTrapsOnBadOptions(t *testing.T) {
 	for name, f := range map[string]func(){
-		"min_digits 0":                 func() { FFIFormatInt(full(), "en", rt.SmallInt(1), true, 0) },
+		"min_digits over the bound":    func() { FFIFormatInt(full(), "en", rt.SmallInt(1), true, 101) },
 		"min > max":                    func() { FFIFormatFloat(full(), "en", 1, 3, 2, true) },
 		"negative max":                 func() { FFIFormatFloatPercent(full(), "en", 1, -1) },
 		"over the bound":               func() { FFIFormatFloat(full(), "en", 1, 0, 101, true) },

@@ -16,7 +16,7 @@ func TestIRDecimal_CompletePrograms(t *testing.T) {
 fn sum(a: Decimal, b: Decimal) -> Decimal
     a + b
 end
-fn divide(a: Decimal, b: Decimal) -> Decimal
+fn divide(a: Decimal, b: NonZeroDecimal) -> Decimal
     Decimal.divide_exact(a, b) |> Maybe.with_default(0d)
 end
 fn main()
@@ -73,11 +73,12 @@ end
 `, "3.333333333333333333333333333333333d\n2.5d\n0.25d\n2d\n-3.5d\n")
 }
 
-// A zero divisor of `/`, `Divide.divide` and `Decimal.divide_exact` traps
+// A zero divisor of `/`, `Divide.divide` and `Decimal.remainder` traps
 // with Int's `/` text at the operator's or the call's line.
+// `Decimal.divide_exact` takes a NonZeroDecimal, so it has none.
 func TestIRDecimal_DivisionFaults(t *testing.T) {
 	for _, tc := range []struct{ name, call, want string }{
-		{"divide_exact", "Decimal.divide_exact(n, zero) |> Maybe.with_default(0d)", "line 3: division by zero"},
+		{"remainder", "Decimal.remainder(n, zero)", "line 3: division by zero"},
 		{"operator", "n / zero", "line 3: division by zero"},
 		{"Divide.divide", "Divide.divide(n, zero)", "line 3: division by zero"},
 	} {

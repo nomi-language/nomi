@@ -242,9 +242,6 @@ func randomCases() map[string][]argSet {
 		"random.unit_float_state": sets(a(i(1)), a(i(42)), a(i(-1)), a(i(math.MinInt64))),
 		"random.os_state":         {{args: a(), shapeOnly: true}},
 		"random.secure_bytes":     {{args: a(i(0))}, {args: a(i(16)), shapeOnly: true}},
-		"random.require_finite_range": sets(a(hFloat(1.5), hFloat(2.5)), a(hFloat(1.0), hFloat(1.0)),
-			a(hFloat(math.Inf(-1)), hFloat(math.Inf(1))), a(hFloat(math.Inf(-1)), hFloat(1.0)),
-			a(hFloat(1.0), hFloat(math.Inf(1))), a(hFloat(-math.MaxFloat64), hFloat(math.MaxFloat64))),
 	}
 }
 
@@ -308,7 +305,7 @@ func formatCases() map[string][]argSet {
 		}
 	}
 	intFormats = append(intFormats, sets(a(loc("en"), i(1234), false, i(1)), a(loc("en"), i(7), true, i(3)),
-		a(loc("en"), i(7), true, i(0)))...)
+		a(loc("en"), i(7), true, i(0)), a(loc("en"), i(7), true, i(101)))...)
 	parses := func(texts ...string) []argSet {
 		var out []argSet
 		for _, l := range []string{"en", "de"} {
@@ -405,7 +402,6 @@ func moneyDateCases() map[string][]argSet {
 			a(s("0.5 BTC"), loc("en"), s("BTC"), i(8), false, true), a(s(""), loc("en"), s("EUR"), i(2), true, false)),
 		"money/format.money_mixed":   sets(a(s("Money.add"), s("EUR"), s("PLN"))),
 		"money/format.money_refused": sets(a(s("Money.split"), s("n must be positive, got 0"))),
-		"decimal.decimal_refused":    sets(a(s("Decimal.split"), s("n must be positive, got 0"))),
 		"calendar.civil_format_style": sets(a(loc("en"), date, s("full/-")), a(loc("pl"), date, s("long/-")),
 			a(loc("en"), clock, s("-/medium")), a(loc("de"), moment, s("full/full")), a(loc("ar-EG"), date, s("short/-"))),
 		"calendar.civil_format_fields": sets(a(loc("en"), date, s("yMMMd")), a(loc("pl"), date, s("MMMMd")),

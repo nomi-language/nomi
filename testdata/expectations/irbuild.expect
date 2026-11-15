@@ -7030,21 +7030,21 @@ T before
 T --- stderr ---
 T line 12: division by zero
 T
-C internal/irbuild/testdata/stdlib_trap_modulo.nomi@fbaa39813ae09ceb
+C internal/irbuild/testdata/stdlib_trap_money.nomi@a4f00c8d3941d256
+E 1
+N 0
+H ca970117395d3eaa4e3d9745530d05f98c626a8be322a9e48cde2181586fd642
+T before
+T --- stderr ---
+T line 11: Money.add: the amounts are in two currencies, EUR and USD
+T
+C internal/irbuild/testdata/stdlib_trap_remainder.nomi@84da221633edd9db
 E 1
 N 0
 H 70dddc006f5aca8027746a39090776e09ad1b6cbc1e6b781b58c08295e3be497
 T before
 T --- stderr ---
 T line 8: division by zero
-T
-C internal/irbuild/testdata/stdlib_trap_random.nomi@38f066ba40b4fd71
-E 1
-N 0
-H ed07a378ab046324e025793ae2648f3dc5fc9c59ea15328490653c172cf6b763
-T before
-T --- stderr ---
-T line 12: Generator.float: bounds must be finite, got -Inf and 1.0
 T
 C internal/irbuild/testdata/stdlib_trap_shift.nomi@5cce6e0e50bb5800
 E 1

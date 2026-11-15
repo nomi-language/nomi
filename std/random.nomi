@@ -34,11 +34,35 @@ import
     int.{Int, NonNegativeInt}
     iter.Iter
     lists.List
+    maybe.Maybe.{self, None, Some}
     ranges.{BoundedRange, Range}
     results.Result.{self, Err, Ok}
     strings.String
-    unit.Unit
     vectors.Vector
+end
+
+/// A range of Floats that holds a value and has an end, both ends finite:
+/// what `Generator.float` draws from, since an infinite end has no uniform
+/// draw. Its rule is `BoundedRange`'s with finite ends, so it has no NaN
+/// end either. A literal with finite ends, `0.0..1.0`, is checked when the
+/// program is compiled; `FiniteRange.try_from(r)` checks a range computed
+/// when it runs.
+//! import std::random.FiniteRange
+//!
+//! r: FiniteRange = 0.0..=1.0
+//! assert Range.contains(r, 0.5)
+//! assert FiniteRange.try_from(Float.negative_infinity()..1.0) == None
+//! assert FiniteRange.try_from(0.0..Float.positive_infinity()) == None
+//! assert FiniteRange.try_from(1.0..0.0) == None
+//! assert FiniteRange.try_from(0.0..1.0) == Some(0.0..1.0)
+//
+pub subtype FiniteRange Range<Float> when is_finite_range
+
+// FiniteRange's rule: BoundedRange's, a value held and an end, with both
+// ends finite. An unbounded range's end reads as NaN, which is not finite.
+fn is_finite_range(r: Range<Float>) -> Bool
+    to = Maybe.with_default(Range.stop(r), Float.nan())
+    Range.contains(r, Range.start(r)) and Float.is_finite(Range.start(r)) and Float.is_finite(to)
 end
 
 /// Errors returned when weights cannot make a generator, or when OS entropy is
@@ -113,9 +137,6 @@ host fn os_state() -> Result<Int, String>
 //
 pub host fn secure_bytes(count: NonNegativeInt) -> Bytes
 
-/// Traps unless both ends are finite, naming them.
-host fn require_finite_range(from: Float, to: Float) -> Unit
-
 /// Unbiased integer in `[from, to]` plus the next seed. Module-private -- the
 /// building block the public integer generators draw on.
 fn between(Seed(state), from: Int, to: Int) -> (Int, Seed)
@@ -179,14 +200,15 @@ impl Generator<T>
         unsafe_int(Range.start(range), if Range.is_inclusive(range) then to else to - 1)
     end
 
-    /// Uniform float in `range`, a `BoundedRange`: `1.5..2.5` draws from 1.5
+    /// Uniform float in `range`, a `FiniteRange`: `1.5..2.5` draws from 1.5
     /// up to but not including 2.5. An inclusive range draws the same way,
     /// so `x..=x` always draws `x`. A backwards or empty range is an error
     /// when the program is compiled, and a range computed when it runs goes
-    /// through `BoundedRange.try_from`, which also refuses a NaN end. An
-    /// infinite end traps: `Generator.float: bounds must be finite, got
-    /// -Inf and 1.0`. Ends whose difference is too large for a Float still
+    /// through `FiniteRange.try_from`, which also refuses a NaN or an
+    /// infinite end. Ends whose difference is too large for a Float still
     /// draw uniformly.
+    //! import std::random.FiniteRange
+    //!
     //! gen = Generator.float(1.5..2.5)
     //! (x, _) = Generator.step(gen, Seed.from_int(123))
     //! assert x >= 1.5 and x < 2.5
@@ -194,12 +216,13 @@ impl Generator<T>
     //! assert same == 0.5
     //! (wide, _) = Generator.step(Generator.float(-1.0e308..1.0e308), Seed.from_int(7))
     //! assert Float.is_finite(wide)
+    //! low = 0.25
+    //! (y, _) = Generator.step(Generator.float(FiniteRange.try_from(low..1.0)!), Seed.from_int(7))
+    //! assert y >= low and y < 1.0
     //
-    pub fn float(range: BoundedRange<Float>) -> Generator<Float>
-        from = Range.start(range)
-        to = Range.stop(range)!
-        require_finite_range(from, to)
-        unsafe_float(from, to)
+    pub fn float(range: FiniteRange) -> Generator<Float>
+        // A FiniteRange has an end, so the `!` holds.
+        unsafe_float(Range.start(range), Range.stop(range)!)
     end
 
     /// `True` or `False` with equal probability.

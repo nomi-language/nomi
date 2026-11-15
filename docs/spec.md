@@ -842,9 +842,10 @@ NonEmptyRange with an end. A function whose two bounds must agree takes one
 of them, so a literal written backwards is an error when the program is
 compiled, with the rule that is false:
 ``this ClosedRange<Int> literal breaks the rule of NonEmptyRange<Int>, a supertype of it: `fn r -> Range.contains(r, Range.start(r))` is false``.
-`Comparable.clamp(value, 0..=11)` takes a ClosedRange (§5), and
-`random`'s `Generator.int(1..=6)` and `Generator.float(0.0..1.0)` take a
-BoundedRange. `Range.from(n)` and
+`Comparable.clamp(value, 0..=11)` takes a ClosedRange (§5),
+`random`'s `Generator.int(1..=6)` takes a BoundedRange, and
+`Generator.float(0.0..1.0)` takes a `FiniteRange`, a bounded range whose
+ends are finite. `Range.from(n)` and
 `Range.naturals()` are ClosedRanges. A Float range with a NaN end holds no
 value, since no Float is `<=` NaN, so it is none of the three.
 
@@ -2350,14 +2351,27 @@ functions whose result keeps the guarantee (`NonEmptyList.map`,
 `NonEmptySet.union` with any Set), a constructor that cannot fail
 (`NonEmptyList.of(first, rest)`), and a length or size that is a
 `PositiveInt`. A std function whose argument
-would otherwise trap or be ignored takes one: `Int.pow`'s exponent and
-`String.repeat`'s count are `NonNegativeInt`s, so `Int.pow(2, -1)` is
-``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``, and a size
+would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
+`String.repeat`'s count, `Int.bit_count`'s argument and the digit counts
+of `Int.format` and `Float.format_percent` are `NonNegativeInt`s, so
+`Int.pow(2, -1)` is
+``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``; a size
 that must hold something is a `PositiveInt` (`Channel.buffered`'s
-capacity, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`). Two
-bounds that must agree are one range of the prelude's range subtypes
-(§3 *Range literals*): `Int.clamp(n, 0..=11)`, `Generator.int(1..=6)`. A
-computed argument goes through `try_from`. A std function
+capacity, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`); and
+the divisor of a named function that divides is a `NonZeroInt`
+(`Int.modulo`, `Int.floor_div`) or a `NonZeroDecimal` (`Decimal.divide`,
+`Decimal.divide_exact`). Two bounds that must agree are one range of the
+prelude's range subtypes (§3 *Range literals*): `Int.clamp(n, 0..=11)`,
+`Generator.int(1..=6)`, and the digits after the point of `Float.format`,
+`Decimal.format` and `Decimal.format_percent`, a
+`ClosedRange<NonNegativeInt>` (`fraction: 0..=2`). Std modules declare
+subtypes of their own where one argument has a rule: `Decimal.allocate`
+and `Money.allocate` take std::decimal's `Ratios` (none negative, not all
+zero, at least one), `Generator.float` std::random's `FiniteRange` (a
+range with finite ends), std::csv's options a `Delimiter` (no quote, line
+break, U+FFFD or U+0000), `Bits.field` std::bits' `FieldBits` (a pattern
+with a field letter) and `jwt.sign_as` std::json's `JsonObject` (a
+`Json.Obj`). A computed argument goes through `try_from`. A std function
 whose result always satisfies one returns it: a length, size or count
 (`List.length`, `String.length`, `Map.size`, `Iter.count`) and an index
 (`Iter.with_index`'s, `Iter.find_index`'s) are `NonNegativeInt`s, and so
@@ -4529,15 +4543,19 @@ sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
   *Traps, `Maybe` and `Result`*).
 - A divisor written as a literal zero is a compile error, since the
   expression would trap every time it ran: `x / 0`, `x % -0`, `x / (0x0)`,
-  `d / 0.00d`, and the divisor of `Int.modulo`, `Int.floor_div`,
-  `Int.divide`, `Int.remainder`, `Decimal.divide`, `Decimal.remainder` and
-  `Decimal.divide_exact`. The error is reported at the divisor:
+  `d / 0.00d`, and the divisor of `Int.divide`, `Int.remainder` and
+  `Decimal.remainder`. The error is reported at the divisor:
   `` `division by zero: the divisor is the literal 0` ``. Only the literal is
   checked: a binding or a `once` whose value is zero, and a call through the
   interface (`Divide.divide(x, 0)`), trap when they run. `Float` division
   is not affected.
 - `/` and `%` with a `NonZeroInt` on the right use std's `Divide<NonZeroInt,
   Int>` and `Remainder<NonZeroInt, Int>` impls, which cannot trap.
+- The named functions that divide take a non-zero divisor:
+  `Int.modulo(x, y)` and `Int.floor_div(x, y)` a `NonZeroInt`, and
+  `Decimal.divide` and `Decimal.divide_exact` a `NonZeroDecimal`, so
+  `Int.modulo(x, 0)` is ``0 is not a NonZeroInt: `fn n -> n != 0` is false``
+  and a computed divisor goes through `try_from`. They never trap.
 - `Float`'s `%` is IEEE 754's fmod: `a - b * trunc(a / b)` computed exactly,
   with the sign of `a` (`-7.5 % 2.0 == -1.5`). It never traps: a zero divisor
   or an infinite dividend gives NaN, and an infinite divisor gives `a`.
@@ -6740,7 +6758,7 @@ A trap prints `line N:` and then its own text: `line 4: division by zero`,
 - `N` is a line of the program's own code: the line of the operation that
   trapped or, when the trap happens inside the standard library, the line of
   the program's call into it, however many std calls deep. The text does not
-  name the std function; the call on line `N` does. `_ = Int.modulo(7, n)` on
+  name the std function; the call on line `N` does. `_ = Int.remainder(7, n)` on
   line 2, with `n` zero, prints `line 2: division by zero`.
 - A lambda of the program that traps while a std function runs it
   (`Iter.map(xs, fn x -> 10 / x)`) is the program's code, so the trap names the

@@ -198,10 +198,11 @@ func (n numbers) affixed(neg bool, body string, p *cldrdata.Pattern) string {
 	return prefix.Render(n.sym.percent, n.sym.minus, n.sym.plus) + body + suffix.Render(n.sym.percent, n.sym.minus, n.sym.plus)
 }
 
-// FFIFormatInt is `Int.format`.
+// FFIFormatInt is `Int.format`. min_digits is a NonNegativeInt in Nomi, and
+// 0 pads nothing, as 1 does.
 func FFIFormatInt(fr *rt.Frame, locale string, value rt.Int, grouping bool, minDigits int64) string {
-	if minDigits < 1 || minDigits > maxDigits {
-		rt.Trap(fmt.Sprintf("Int.format: min_digits must be 1 to %d, got %d", maxDigits, minDigits))
+	if minDigits > maxDigits {
+		rt.Trap(fmt.Sprintf("Int.format: min_digits must be at most %d, got %d", maxDigits, minDigits))
 	}
 	n := numbersFor(stdlocale.Data(fr), locale)
 	negative := value.Sign() < 0

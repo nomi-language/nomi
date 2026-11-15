@@ -700,8 +700,9 @@
 // which builds no instances; a program builds it as an instance with no
 // arguments (`stdUnretainedMonoBody`), including a call that leaves out a
 // parameter with a literal default (`stdUnretainedShortCall`). A default
-// that is no literal (`max_fraction: Int = Int.max(Decimal.scale(d),
-// min_fraction)` in `Decimal.format`) is Nomi of the function's module, so
+// that is no literal (`fraction: ClosedRange<NonNegativeInt> =
+// scale_digits(Decimal.scale(d))` in `Decimal.format`) is Nomi of the
+// function's module, so
 // the instance's gen builds the function's arity wrappers and default
 // accessors beside its body and plans the call against them
 // (`stdUnretainedDefaultedCall`). They link by the names the shared
@@ -938,5 +939,9 @@
 // A std signature that names a subtype, `Int.pow(n: Int, exp:
 // NonNegativeInt)`, has its base's kind (stdRefinementKind), a scalar, a
 // Decimal or a type std declares, and its host adapter takes the base's
-// value (internal/hostgen's shape of a subtype is its parent's).
+// value (internal/hostgen's shape of a subtype is its parent's). A
+// subtype of any other base, a collection or range at fixed arguments
+// (`Ratios`, `List<Int>`; `FiniteRange`, `Range<Float>`), a struct or an
+// enum std declares (`FieldBits`, `JsonObject`), has the kind of its first
+// parent as its declaration writes it.
 package irbuild
