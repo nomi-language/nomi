@@ -11,15 +11,16 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// forever is a date servers send as "never", past the last Instant (2262).
+// forever is a date servers send as "never", past the years Go's UnixNano
+// counts (2262).
 var forever = time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
 
-// An HTTP date no Instant holds is refused with a reason, not wrapped by
-// UnixNano into a moment in 1816.
+// An HTTP date past the years UnixNano counts is refused with a reason, not
+// wrapped by UnixNano into a moment in 1816.
 func TestParseTime_RefusesADatePastAnInstant(t *testing.T) {
 	text := forever.Format(http.TimeFormat)
 	got := ParseTime(text)
-	if got.Tag == rt.TagOk || !strings.Contains(got.Err, "past what an Instant holds") {
+	if got.Tag == rt.TagOk || !strings.Contains(got.Err, "past the years 1677 to 2262") {
 		t.Errorf("ParseTime(%q) = %+v", text, got)
 	}
 	in := "Sun, 06 Nov 1994 08:49:37 GMT"

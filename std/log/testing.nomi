@@ -70,7 +70,7 @@ fn record(line: String) -> Maybe<Record>
     case Json.decode(line)
         Ok(.Arr([.Int(nanos), .String(level), .String(message), .Arr(fields)])) ->
             Some(Record{
-                at:    Instant.from_nanos(nanos)?,
+                at:    Instant.from_nanos(nanos),
                 level: level_named(level),
                 message:,
                 fields: fields |> Iter.flat_map(fn f -> field(f)) |> Iter.to_list(),

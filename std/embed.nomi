@@ -94,7 +94,7 @@ end
 /// The modification time every embedded file reports: the Unix epoch,
 /// `1970-01-01T00:00:00Z`. (Go reports its zero time, the year 1, which
 /// is before the earliest `Instant`.)
-once zero_time = Instant.from_seconds(0)!
+once zero_time = Instant.from_seconds(0)
 
 /// The tree of `entries`, each a file's path, handle and size, with the
 /// directories `empty` holding nothing: what an `embed` declaration's

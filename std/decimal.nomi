@@ -415,7 +415,9 @@ fn allocated(d: Decimal, ratios: List<Int>, scale: NonNegativeInt) -> List<Decim
     units = Decimal.to_int(d * unit)
     sign = if units < 0 then -1 else 1
     magnitude = Int.abs(units)
-    total = Iter.sum(ratios)
+    // Ratios keeps a ratio above zero and none below, so the sum is above
+    // zero.
+    total = PositiveInt.try_from(Iter.sum(ratios))!
     left = magnitude - Iter.sum_by(ratios, fn r -> magnitude * r / total)
 
     // How many nonzero ratios come up to and including each one.
@@ -491,31 +493,31 @@ impl Multiply<Decimal, Decimal> for Decimal
     host fn multiply(lhs: Decimal, rhs: Decimal) -> Decimal
 end
 
-impl Divide<Decimal, Decimal> for Decimal
+impl Divide<NonZeroDecimal, Decimal> for Decimal
     /// `lhs / rhs`: the quotient rounded half-even to 34 significant digits,
     /// with no trailing zeros after the point. A quotient that ends within
-    /// 34 digits is exact. A zero `rhs` traps, as Int's `/` does; a
-    /// `NonZeroDecimal` divisor, which is a Decimal, cannot be zero.
+    /// 34 digits is exact. The divisor is a `NonZeroDecimal`, as Int's `/`
+    /// takes a `NonZeroInt`.
     //! assert Decimal.to_string(10.00d / 4d) == "2.5"
     //! assert Decimal.to_string(10d / 3d) == "3.333333333333333333333333333333333"
     //! assert Decimal.to_string(1d / 4d) == "0.25"
     //! assert Decimal.scale(6.00d / 3d) == 0
     //! assert Decimal.to_string(-2d / 3d) == "-0.6666666666666666666666666666666667"
     //
-    host fn divide(lhs: Decimal, rhs: Decimal) -> Decimal
+    host fn divide(lhs: Decimal, rhs: NonZeroDecimal) -> Decimal
 end
 
-impl Remainder<Decimal, Decimal> for Decimal
+impl Remainder<NonZeroDecimal, Decimal> for Decimal
     /// `lhs % rhs`: `lhs - rhs * q`, where `q` is the quotient truncated
     /// toward zero. Exact, never rounds, and takes the sign of `lhs`; the
-    /// scale is the larger of the operands'. A zero `rhs` traps, as Int's
-    /// `%` does, and a `NonZeroDecimal` cannot be zero.
+    /// scale is the larger of the operands'. The divisor is a
+    /// `NonZeroDecimal`.
     //! assert 10.5d % 3d == 1.5d
     //! assert Decimal.to_string(7.25d % 0.5d) == "0.25"
     //! assert -7.5d % 2d == -1.5d
     //! assert Decimal.to_string(10d % 2.50d) == "0.00"
     //
-    host fn remainder(lhs: Decimal, rhs: Decimal) -> Decimal
+    host fn remainder(lhs: Decimal, rhs: NonZeroDecimal) -> Decimal
 end
 
 impl Productable for Decimal

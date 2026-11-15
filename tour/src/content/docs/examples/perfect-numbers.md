@@ -41,7 +41,8 @@ end
 /// `d` and `number / d`, so the search stops at the square root.
 fn aliquot_sum(number: PositiveInt) -> Int
     divisors =
-        1..=Int.sqrt(number)
+        Iter.iterate<PositiveInt>(1, fn d -> d + 1)
+        |> Iter.take_while(fn d -> d * d <= number)
         |> Iter.filter(fn d -> number % d == 0)
         |> Iter.map(&divisor_pair(number, &1))
         |> Iter.sum()
@@ -50,7 +51,7 @@ fn aliquot_sum(number: PositiveInt) -> Int
 end
 
 /// `d` plus the divisor it pairs with, counted once when the two are equal.
-fn divisor_pair(number: Int, d: Int) -> Int
+fn divisor_pair(number: Int, d: PositiveInt) -> Int
     other = number / d
     if other == d then d else d + other
 end
@@ -117,6 +118,6 @@ test result: ok. 14 passed, 0 failed
 - The answer is a `Classification` enum, and `classify` returns `Result<Classification, Error>`, where `Error` has the one variant `NotPositive` for zero and negative numbers.
 - The classification is a `case` over `Int.compare(aliquot_sum(number), number)`, whose three `Ordering`s are the three classes.
 - `aliquot_sum` finds divisors only up to the square root and adds each with its pair (`divisor_pair`), so the cases near 33.5 million take about 5,800 steps rather than 33 million.
-- The divisor search runs over the range `1..=Int.sqrt(number)`.
+- The divisor search counts up from 1 with `Iter.iterate<PositiveInt>(1, fn d -> d + 1)` while `d * d <= number`, so each candidate is a `PositiveInt`, which `%` and `/` take as a divisor. Over the range `1..=Int.sqrt(number)` each would be an `Int`.
 - Each canonical group is a test named by the group's description, with one `subtests` table, since every row in a group expects the same answer.
 - `classify` returns `Error.NotPositive` when `number <= 0`, and the check makes `number` a `PositiveInt` below it, so `aliquot_sum` takes a `PositiveInt` and `Int.sqrt` takes it as it is.

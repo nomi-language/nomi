@@ -17,7 +17,7 @@ end
 ///
 /// When called inside a `concurrent { }` block, cancellation of that block's
 /// context ends the sleep early without producing a user-visible error.
-//! deadline = Instant.from_seconds(0)!
-//! assert timer.sleep(deadline - Instant.from_seconds(1)!) == Unit
+//! deadline = Instant.from_seconds(0)
+//! assert timer.sleep(Instant.between(Instant.from_seconds(1), deadline)) == Unit
 //
 pub host fn sleep(d: Duration) -> Unit

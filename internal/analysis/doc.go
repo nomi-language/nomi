@@ -911,6 +911,14 @@
 // declaration bounds the parameters as a struct's does. A struct
 // subtype takes no type parameters.
 //
+// The right operand of `/`, `%`, `<<<` and `>>>` may be a subtype in an
+// impl (operandSubtypeInterfaces): std's `impl Divide<NonZeroInt, Int> for
+// Int` and `impl ShiftLeft<NonNegativeInt, Int> for Int`. The impl is
+// selected by the operand's base (subtypeOperandFits), and the operand is
+// then held to the subtype by its type or its range (checkSubtypeOperand,
+// operand_subtype.go), so a checked program never divides by zero or
+// shifts by a negative count; the VM's checks are a backstop.
+//
 // A subtype implements no interface of its own: it has its base's impls,
 // and at run time it is its base's value (irbuild erases it). So every
 // record the checker makes of a value's run-time shape reads a distinct

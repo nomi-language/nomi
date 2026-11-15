@@ -14,8 +14,8 @@ fn mark(n: Int) -> Int
 end
 fn main()
   io.inspect(Instant.is_before(
-    Instant.from_seconds(mark(1))!,
-    Instant.from_seconds(mark(2) + 3)!
+    Instant.from_seconds(mark(1)),
+    Instant.from_seconds(mark(2) + 3)
   ))
   io.print(lib.convert(7))
 end
@@ -79,7 +79,7 @@ fn main()
   io.inspect(present(PositiveInt.try_from(5)))
   io.inspect(present(PositiveInt.try_from(0)))
   io.print(Duration.as_hours(Duration.hours(3)))
-  io.print(Instant.to_seconds(Instant.from_seconds(42)!))
+  io.print(Instant.to_seconds(Instant.from_seconds(42)))
 end
 `, "True\nFalse\n3\n42\n")
 }

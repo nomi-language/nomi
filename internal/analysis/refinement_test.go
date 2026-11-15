@@ -131,7 +131,7 @@ func TestRefinement_Rejected(t *testing.T) {
 			"type mismatch: expected (Int) -> Bool, got (Int) -> Int"},
 		{"an interface impl", "impl Display for Port\n    fn to_string(_p: Port) -> String\n        \"port\"\n    end\nend\n",
 			"a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls"},
-		{"a refinement in an impl header", "struct Box\n    n: Int\nend\n\nimpl Divide<Port, Box> for Box\n    fn divide(b: Box, _rhs: Port) -> Box\n        b\n    end\nend\n",
+		{"a refinement in an impl header", "struct Box\n    n: Int\nend\n\nimpl Add<Port, Box> for Box\n    fn add(b: Box, _rhs: Port) -> Box\n        b\n    end\nend\n",
 			"an impl's interface cannot take the subtype `Port` as an argument"},
 		{"a generated name taken", "impl Port\n    fn try_from(n: Int) -> Maybe<Port>\n        None\n    end\nend\n",
 			"`Port.try_from` is generated for `Port`; name this function otherwise"},

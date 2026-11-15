@@ -323,8 +323,10 @@ end
 
 // The low `count` hexadecimal digits of n, most significant first.
 fn hex(n: Int, count: Int) -> String
-    0..count
-    |> Iter.map(fn i -> hex_digit(n >>> ((count - 1 - i) * 4) &&& 15))
+    Iter.iterate(n, fn rest -> rest >>> 4)
+    |> Iter.take(count)
+    |> Iter.map(fn rest -> hex_digit(rest &&& 15))
+    |> Iter.reverse()
     |> String.join()
 end
 
@@ -346,9 +348,10 @@ fn read_half(data: Bytes, start: Int) -> Int
 end
 
 fn half_bytes(half: Int) -> Bytes
-    0..8
-    |> Iter.flat_map(fn i -> Int.to_byte(half >>> ((7 - i) * 8) &&& 255))
-    |> Iter.to_list()
+    Iter.iterate(half, fn rest -> rest >>> 8)
+    |> Iter.take(8)
+    |> Iter.flat_map(fn rest -> Int.to_byte(rest &&& 255))
+    |> Iter.reverse()
     |> Bytes.from_list()
 end
 

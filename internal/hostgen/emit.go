@@ -772,11 +772,18 @@ func (g *Generator) in(s *Shape, t Type) (string, error) {
 			}
 			fmt.Fprintf(&w, "\tx, err := hostadapt.IntValueField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn %s(hostadapt.DurationNanos(x)), nil\n", d, fail, goT)
 		case isTimeTime(t):
+			// An Instant is an Int count of nanoseconds of any size, and
+			// a time.Time holds far more than int64 nanoseconds: the moment
+			// crosses exactly (hostadapt.InstantTime).
 			if s.Name != instantName {
 				return "", fmt.Errorf("Go time.Time projects to Instant, not %s", s)
 			}
-			g.imports["time"] = "time"
-			fmt.Fprintf(&w, "\tx, err := hostadapt.IntField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn time.Unix(0, x).UTC(), nil\n", d, fail)
+			fmt.Fprintf(&w, "\tx, err := hostadapt.IntValueField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn hostadapt.InstantTime(x), nil\n", d, fail)
+		case isRtInstant(t) && s.Name == instantName:
+			// rt.Instant is 64 bits of nanoseconds, a deadline a Go call
+			// waits for: an Instant past 2262 crosses clamped, a deadline
+			// no program reaches (hostadapt.InstantNanosClamped).
+			fmt.Fprintf(&w, "\tx, err := hostadapt.IntValueField(r, b.%s, 0, 0, \"\")\n\tif err != nil {\n%s\t}\n\treturn %s(hostadapt.InstantNanosClamped(x)), nil\n", d, fail, goT)
 		default:
 			if err := compatible(inner, t); err != nil {
 				return "", fmt.Errorf("%s over %s: %w", s, inner, err)
@@ -1242,6 +1249,10 @@ func isRtInt(t Type) bool { return isNamed(t, rtPkg, "Int") }
 // isRtDuration reports whether t is rt.Duration, the Go type std's
 // Duration crosses as.
 func isRtDuration(t Type) bool { return isNamed(t, rtPkg, "Duration") }
+
+// isRtInstant reports whether t is rt.Instant, the Go type std's Instant
+// crosses as.
+func isRtInstant(t Type) bool { return isNamed(t, rtPkg, "Instant") }
 
 // isBigInt reports whether t is *big.Int, which an Int of any size projects
 // to.

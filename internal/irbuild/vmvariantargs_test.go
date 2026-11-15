@@ -14,7 +14,7 @@ fn seconds(t: Instant) -> Int
     Instant.to_seconds(t)
 end
 fn main()
-    _ = seconds(Instant.from_seconds(1)!)
+    _ = seconds(Instant.from_seconds(1))
 end
 `)
 	if err != nil {

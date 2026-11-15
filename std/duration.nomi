@@ -29,7 +29,7 @@ import
     divide.Divide
     equatable.Equatable
     hashable.Hashable
-    int.{Int, Int64}
+    int.{Int, Int64, NonZeroInt}
     iter.Iter
     lists.List
     literals.{Fragment, Literal}
@@ -402,25 +402,25 @@ impl Multiply<Int, Duration> for Duration
     end
 end
 
-impl Divide<Int, Duration> for Duration
-    /// Divide a Duration by an integer divisor, truncating toward zero.
-    /// Traps on a zero `rhs`.
+impl Divide<NonZeroInt, Duration> for Duration
+    /// Divide a Duration by a non-zero integer divisor, truncating toward
+    /// zero.
     //! assert Duration.seconds(6) / 3 == Duration.seconds(2)
     //
-    fn divide(Duration(ns), rhs: Int) -> Duration
+    fn divide(Duration(ns), rhs: NonZeroInt) -> Duration
         Duration(ns / rhs)
     end
 end
 
-impl Remainder<Duration, Duration> for Duration
+impl Remainder<NonZeroDuration, Duration> for Duration
     /// What is left of `lhs` after as many whole `rhs` as fit, with `lhs`'s
     /// sign: `elapsed % Duration.minutes(15)` is how far into the current
-    /// quarter hour `elapsed` is. Traps on a zero `rhs`.
+    /// quarter hour `elapsed` is. The divisor is a `NonZeroDuration`.
     //! assert Duration.minutes(40) % Duration.minutes(15) == Duration.minutes(10)
     //! assert Duration.seconds(-7) % Duration.seconds(3) == Duration.seconds(-1)
     //
-    fn remainder(Duration(ns), Duration(by)) -> Duration
-        Duration(ns % by)
+    fn remainder(Duration(ns), rhs: NonZeroDuration) -> Duration
+        Duration(ns % Duration.as_nanos(rhs))
     end
 end
 

@@ -920,7 +920,7 @@ entry_points = ["nothing", "far"]
 `)
 	for _, c := range []struct{ name, call, want string }{
 		{"nothing", "nothing()", "line 10: `results.Nothing` returned a nil *big.Int, which is not an Int"},
-		{"far", "far() == far()", "line 10: `results.Far` returned 3000-01-01T00:00:00Z, which is not an Instant from 1677-09-21T00:12:43Z to 2262-04-11T23:47:16Z"},
+		{"far", "far() == far()", "line 10: `results.Far` returned 3000-01-01T00:00:00Z, which is not a time from 1677-09-21T00:12:43Z to 2262-04-11T23:47:16Z"},
 	} {
 		entryPath := filepath.Join(projectRoot, c.name+".nomi")
 		mustWriteHelper(t, entryPath, `import std::io

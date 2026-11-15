@@ -115,7 +115,7 @@ group "the shop"
         _ = shop.place_paid_order(db, ada, 2.5d)?
         _ = queries.insert_order(db, grace, 100d)?
         _ = shop.place_paid_order(db, grace, 1d)?
-        revenue = queries.revenue_since(db, Instant.from_seconds(0)!)?
+        revenue = queries.revenue_since(db, Instant.from_seconds(0))?
         assert revenue |> Iter.map(fn r -> "${r.revenue}") |> Iter.to_list() == ["12.50", "1.00"]
 
         assert revenue == [
@@ -160,7 +160,7 @@ group "the shop"
             _ = shop.place_paid_order(db, user, 0.10d)
         end)
 
-        revenue = queries.revenue_since(db, Instant.from_seconds(0)!)?
+        revenue = queries.revenue_since(db, Instant.from_seconds(0))?
         assert revenue |> Iter.map(fn r -> "${r.revenue}") |> Iter.to_list() == ["100.00"]
         assert "${shop.total_of_all_orders(db)?}" == "100.00"
     end

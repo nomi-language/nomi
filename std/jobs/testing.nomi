@@ -614,7 +614,7 @@ end
 // A tick an hour away, at a whole second, which every backend stores
 // exactly.
 fn a_tick() -> Instant
-    Instant.from_seconds(Instant.to_seconds(Instant.now()) + 3_600)!
+    Instant.from_seconds(Instant.to_seconds(Instant.now()) + 3_600)
 end
 
 fn tick_job(tick: Instant) -> NewJob

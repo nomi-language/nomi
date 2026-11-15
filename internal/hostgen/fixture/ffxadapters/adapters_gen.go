@@ -470,11 +470,11 @@ func (b *bound) in20(fr *rt.Frame, v rt.Value) (out time.Time, err error) {
 	if err != nil {
 		return out, err
 	}
-	x, err := hostadapt.IntField(r, b.d3, 0, 0, "")
+	x, err := hostadapt.IntValueField(r, b.d3, 0, 0, "")
 	if err != nil {
 		return out, err
 	}
-	return time.Unix(0, x).UTC(), nil
+	return hostadapt.InstantTime(x), nil
 }
 
 // in21 reads a Duration as Go time.Duration.

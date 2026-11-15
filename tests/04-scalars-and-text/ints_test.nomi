@@ -44,7 +44,7 @@ test "modulo past 64 bits is exact"
     assert Int.modulo(Int.pow(2, 80) + 7, Int.pow(2, 64)) == 7
 end
 
-fn floor_divide(x: Int, y: Int) -> Int
+fn floor_divide(x: Int, y: NonZeroInt) -> Int
     q = x / y
 
     if x % y != 0 and (x < 0) != (y < 0) then q - 1 else q

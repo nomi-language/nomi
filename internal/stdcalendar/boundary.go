@@ -259,11 +259,24 @@ func BoundOffsetWithOffset(dt rt.NaiveDateTime, offsetNanos rt.Int) rt.CalendarO
 	return offsetCarrier(OffsetDateTimeWithOffset(dt, rt.Duration(offsetNanos.Saturated())))
 }
 
-// BoundOffsetFromInstant is `OffsetDateTime.from_instant`. Total: every instant
-// has a representation at every fixed offset. The facade has checked the
-// offset is within ±18 hours, so saturating it changes nothing.
-func BoundOffsetFromInstant(instantNanos int64, offsetNanos rt.Int) rt.OffsetDateTime {
-	return OffsetDateTimeFromInstant(rt.Instant(instantNanos), rt.Duration(offsetNanos.Saturated()))
+// BoundOffsetFromInstant is `OffsetDateTime.from_instant` and the end of
+// `OffsetDateTime + Duration`. An OffsetDateTime holds its instant in 64 bits
+// of nanoseconds, the years 1677 to 2262, so an instant past them faults:
+// `from_instant` has answered Err for one already, and `+` documents the
+// fault. The facade has checked the offset is within ±18 hours, so
+// saturating it changes nothing.
+func BoundOffsetFromInstant(instantNanos rt.Int, offsetNanos rt.Int) rt.OffsetDateTime {
+	return OffsetDateTimeFromInstant(heldInstant(instantNanos, "an OffsetDateTime"), rt.Duration(offsetNanos.Saturated()))
+}
+
+// heldInstant is the instant ns nanoseconds from the epoch as a calendar type
+// holds it, in 64 bits, and a fault naming the type past them.
+func heldInstant(ns rt.Int, holder string) rt.Instant {
+	n, ok := ns.Int64()
+	if !ok {
+		rt.Trap(fmt.Sprintf("Date out of range: %s nanoseconds from the epoch is past what %s holds, the years 1677 to 2262", ns, holder))
+	}
+	return rt.Instant(n)
 }
 
 // BoundOffsetParse is `OffsetDateTime.parse`, and it also backs the
@@ -299,9 +312,12 @@ func BoundZonedInZone(dt rt.NaiveDateTime, zone string, mode int64) rt.CalendarZ
 	return zonedCarrier(ResolveInZone(dt, zone, rt.Disambiguation{Tag: uint8(mode)}))
 }
 
-// BoundZonedFromInstantIn is `DateTime.from_instant_in`.
-func BoundZonedFromInstantIn(instantNanos int64, zone string) rt.CalendarZonedResult {
-	return zonedCarrier(DateTimeFromInstantIn(rt.Instant(instantNanos), zone))
+// BoundZonedFromInstantIn is `DateTime.from_instant_in` and the end of
+// `DateTime + Duration`. A DateTime holds its instant in 64 bits of
+// nanoseconds, the years 1677 to 2262, so an instant past them faults, as
+// for BoundOffsetFromInstant.
+func BoundZonedFromInstantIn(instantNanos rt.Int, zone string) rt.CalendarZonedResult {
+	return zonedCarrier(DateTimeFromInstantIn(heldInstant(instantNanos, "a DateTime"), zone))
 }
 
 // BoundZonedWithZone is `DateTime.with_zone`.

@@ -4,42 +4,42 @@ import
 end
 
 test "instants add durations"
-    start = Instant.from_seconds(100)!
+    start = Instant.from_seconds(100)
     assert Instant.to_seconds(start + Duration.seconds(5)) == 105
 end
 
 test "instants subtract durations and other instants"
-    start = Instant.from_seconds(100)!
-    later = Instant.from_seconds(130)!
-    assert start - Duration.seconds(5) == Instant.from_seconds(95)!
+    start = Instant.from_seconds(100)
+    later = Instant.from_seconds(130)
+    assert start - Duration.seconds(5) == Instant.from_seconds(95)
     assert later - start == Duration.seconds(30)
     assert start - later == Duration.seconds(-30)
     assert later - start == Instant.between(start, later)
     assert start + (later - start) == later
 end
 
-test "timestamps outside the years 1677 to 2262 are None"
-    assert Instant.from_seconds(10_000_000_000) == None
-    assert Instant.from_nanos(9_223_372_036_854_775_807) |> Maybe.is_some()
-    assert Instant.from_nanos(9_223_372_036_854_775_808) == None
-    assert Instant.from_nanos(-9_223_372_036_854_775_809) == None
+test "an Instant has no range"
+    assert Instant.to_seconds(Instant.from_seconds(10_000_000_000)) == 10_000_000_000
+
+    assert Instant.as_nanos(Instant.from_nanos(9_223_372_036_854_775_808))
+        == 9_223_372_036_854_775_808
+
+    assert Instant.as_nanos(Instant.from_nanos(-9_223_372_036_854_775_809))
+        == -9_223_372_036_854_775_809
 end
 
-test "try_add and try_subtract answer None where the operators fault"
-    latest = Instant.from_nanos(9_223_372_036_854_775_807)!
-    earliest = Instant.from_nanos(-9_223_372_036_854_775_808)!
-    assert Instant.try_add(latest, Duration.nanoseconds(1)) == None
-    assert Instant.try_subtract(earliest, Duration.nanoseconds(1)) == None
-
-    assert Instant.try_add(earliest, Duration.nanoseconds(1))
-        == Instant.from_nanos(-9_223_372_036_854_775_807)
-
-    assert Instant.try_subtract(latest, latest - earliest) == Some(earliest)
+test "adding and subtracting a Duration never faults"
+    latest = Instant.from_nanos(9_223_372_036_854_775_807)
+    earliest = Instant.from_nanos(-9_223_372_036_854_775_808)
+    assert Instant.as_nanos(latest + Duration.nanoseconds(1)) == 9_223_372_036_854_775_808
+    assert Instant.as_nanos(earliest - Duration.nanoseconds(1)) == -9_223_372_036_854_775_809
+    assert latest - (latest - earliest) == earliest
+    assert Instant.to_seconds(latest + Duration.hours(3_000_000)) == 20_023_372_036
 end
 
 test "the difference of any two instants is a duration"
-    latest = Instant.from_nanos(9_223_372_036_854_775_807)!
-    earliest = Instant.from_nanos(-9_223_372_036_854_775_808)!
+    latest = Instant.from_nanos(9_223_372_036_854_775_807)
+    earliest = Instant.from_nanos(-9_223_372_036_854_775_808)
     assert Duration.as_nanos(latest - earliest) == 18_446_744_073_709_551_615
     assert earliest + (latest - earliest) == latest
 end

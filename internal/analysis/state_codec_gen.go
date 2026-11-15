@@ -78,6 +78,7 @@ func stateGlobalValues() []any {
 		noProgram,
 		nonEmptyCounts,
 		nullNames,
+		operandSubtypeInterfaces,
 		pendingDefault,
 		preludeImportsCache,
 		preludeImportsCacheErr,
@@ -98,7 +99,6 @@ func stateGlobalValues() []any {
 		toJSONIface,
 		triviaTypes,
 		typeVarID,
-		zeroDivisorFuncs,
 	}
 }
 
@@ -9320,4 +9320,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "bc54740aca35ac94"
+const stateCodecDigest = "c0700b5cc0da1272"

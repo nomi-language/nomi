@@ -435,29 +435,29 @@ impl Productable for Int
     end
 end
 
-impl Divide<Int, Int> for Int
-    /// Integer division, `lhs / rhs`, rounding toward zero. Traps on a zero
-    /// `rhs`; a `NonZeroInt` divisor, which is an Int, cannot be zero, so
-    /// division by one cannot trap.
+impl Divide<NonZeroInt, Int> for Int
+    /// Integer division, `lhs / rhs`, rounding toward zero. The divisor is a
+    /// `NonZeroInt`: a non-zero literal, a value whose range rules out zero,
+    /// or one checked first (`if d == 0 then ...`), so division never traps.
     //! assert 7 / 2 == 3
     //! assert -7 / 2 == -3
     //! nz = NonZeroInt.try_from(3)!
     //! assert Int.divide(10, nz) == 3
     //
-    host fn divide(lhs: Int, rhs: Int) -> Int
+    host fn divide(lhs: Int, rhs: NonZeroInt) -> Int
 end
 
-impl Remainder<Int, Int> for Int
+impl Remainder<NonZeroInt, Int> for Int
     /// `lhs % rhs`: the remainder of `/`'s division, which truncates toward
     /// zero, so it takes the sign of `lhs`. `(a / b) * b + a % b == a`.
-    /// `Int.modulo` takes the divisor's sign instead. Traps on a zero `rhs`,
-    /// and so cannot trap on a `NonZeroInt`.
+    /// `Int.modulo` takes the divisor's sign instead. The divisor is a
+    /// `NonZeroInt`, as `/`'s is.
     //! assert 7 % 3 == 1
     //! assert -7 % 3 == -1
     //! assert 7 % -3 == 1
     //! assert Int.remainder(-7, -3) == -1
     //
-    host fn remainder(lhs: Int, rhs: Int) -> Int
+    host fn remainder(lhs: Int, rhs: NonZeroInt) -> Int
 end
 
 // The bitwise operators read an Int as two's complement with as many bits as
@@ -505,27 +505,27 @@ impl BitwiseNot<Int> for Int
     host fn bitwise_not(value: Int) -> Int
 end
 
-impl ShiftLeft<Int, Int> for Int
+impl ShiftLeft<NonNegativeInt, Int> for Int
     /// Shift left, `a <<< n`: `a` times 2 to the `n`, exact, so no bit is
-    /// ever shifted out. A negative `n` is a runtime error.
+    /// ever shifted out. The count is a `NonNegativeInt`.
     //! assert Int.shift_left(1, 4) == 16
     //! assert 1 <<< 64 == 18_446_744_073_709_551_616
     //! assert -3 <<< 2 == -12
     //
-    host fn shift_left(lhs: Int, rhs: Int) -> Int
+    host fn shift_left(lhs: Int, rhs: NonNegativeInt) -> Int
 end
 
-impl ShiftRight<Int, Int> for Int
+impl ShiftRight<NonNegativeInt, Int> for Int
     /// Arithmetic shift right, `a >>> n`: `a` divided by 2 to the `n`,
     /// rounded toward negative infinity. A count past `a`'s bits yields 0
-    /// for a non-negative `a` and -1 for a negative one. A negative `n` is
-    /// a runtime error.
+    /// for a non-negative `a` and -1 for a negative one. The count is a
+    /// `NonNegativeInt`.
     //! assert Int.shift_right(-8, 1) == -4
     //! assert Int.pow(2, 100) >>> 98 == 4
     //! assert -1 >>> 200 == -1
     //! assert 7 >>> 200 == 0
     //
-    host fn shift_right(lhs: Int, rhs: Int) -> Int
+    host fn shift_right(lhs: Int, rhs: NonNegativeInt) -> Int
 end
 
 impl Debug for Int

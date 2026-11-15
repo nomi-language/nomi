@@ -15,7 +15,7 @@ end
 
 fn main()
     day = Date"2026-10-19"
-    at = Instant.from_seconds(5)!
+    at = Instant.from_seconds(5)
     io.print(Date.to_v(day) == V.D(day))
     io.print(ToV.to_v(1.5d) == V.Dec(1.5d))
     io.print(Date.from_v(V.D(day)) == Ok(day))

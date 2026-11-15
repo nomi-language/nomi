@@ -35,7 +35,7 @@ or says the expression is rejected.
 A compile error is quoted as the compiler prints it, in a code span:
 `` `type mismatch: expected Byte, got Int` ``. A compile error stops the
 program before any of it runs. A run-time fault, a trap, is quoted with the
-line prefix it prints: `line 3: division by zero`.
+line prefix it prints: `line 3: index 7 is out of range for a Vector of length 5`.
 
 A section that a tour chapter teaches starts with a "Taught in" line that
 links it. A citation `§N *Heading*` names a heading in chapter N.
@@ -928,7 +928,7 @@ except as noted (§12).
 **`Int`** is the one integer type: signed and exact at any size, with no
 largest or smallest value. There are no sized or unsigned variants.
 Arithmetic never overflows; the value grows (§8). Where an `Int` meets a
-fixed number of bits (a Go binding, an `Instant`, a database column), a
+fixed number of bits (a Go binding, a database column), a
 value that does not fit is an error there. The bitwise operators work on
 `Int`s of any size (§8).
 
@@ -1008,9 +1008,9 @@ produced by IEEE 754 arithmetic and by `Float.nan()`,
 `Float.positive_infinity()` and `Float.negative_infinity()`.
 
 `Float` division by zero does not trap: it gives the IEEE value. `Int`
-division by zero traps (`line 3: division by zero`), since every `Int` is a
-number and none can stand for the missing result. A literal zero divisor
-(`n / 0`) is a compile error (§8 *Integer division and remainder*).
+division takes a `NonZeroInt` divisor, since every `Int` is a number and
+none can stand for the missing result, so a divisor that may be zero is a
+compile error (§8 *Integer division and remainder*).
 
 ```nomi
 fn main()
@@ -1062,7 +1062,7 @@ one as captures do: `t.first`, `t.second`, `t.third`, ... up to
 have the same type.
 
 ```nomi
-fn divide(x: Int, y: Int) -> (Int, Int)
+fn divide(x: Int, y: NonZeroInt) -> (Int, Int)
     (x / y, x % y)
 end
 
@@ -2163,8 +2163,12 @@ interface of its own: `impl Display for Port` is
 ``a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls``,
 and so is a `derive`. Functions in an inherent block, `impl Port`, are
 allowed. An interface impl whose interface takes a subtype as an
-argument (`impl Divide<Port, Int> for Int`) is an error, since the impl at
-the base serves the subtype already. An operand of a subtype is its
+argument (`impl Add<Port, Int> for Int`) is an error, since the impl at
+the base serves the subtype already. The right operand of `/`, `%`, `<<<`
+and `>>>` is the exception: an impl of `Divide`, `Remainder`, `ShiftLeft`
+or `ShiftRight` may take a subtype there, which states the operands the
+operator takes, as std's `impl Divide<NonZeroInt, Int> for Int` does
+(§8 *Integer division and remainder*). An operand of a subtype is its
 base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, and a
 literal pattern matches a narrowed value. The std numeric subtypes are
 the one exception: an operation on them is the subtype its value's range proves (*Value ranges*). An enum cannot embed a
@@ -2368,7 +2372,7 @@ functions whose result keeps the guarantee (`NonEmptyList.map`,
 `NonEmptySet.union` with any Set), a constructor that cannot fail
 (`NonEmptyList.of(first, rest)`), and a length or size that is a
 `PositiveInt`. Outside the prelude, std::int's `Int64` is the Ints
-from -2^63 to 2^63 - 1. `Instant.as_nanos` returns one, and a std
+from -2^63 to 2^63 - 1. A std
 function whose limit is 64 bits takes one, so `Int64.try_from(n)` checks a
 computed value before the call. A std function whose argument
 would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
@@ -4694,13 +4698,15 @@ Where a value must fit a machine integer, the boundary says so:
   `uint64` result past 64 signed bits is an exact `Int`. A Go `*big.Int`
   parameter or result takes any `Int`, and a nil `*big.Int` result traps
   (`` `pkg.F` returned a nil *big.Int, which is not an Int ``).
-- A library type with a 64-bit range says so in its reference: an
-  [`Instant`](/reference/instant/) counts nanoseconds from the epoch in 64
-  bits, so `Instant.from_nanos` returns `None` past them and `Instant +
-  Duration` faults, and a database driver refuses an `Int` its engine cannot
-  store. A [`Duration`](/reference/duration/) is an `Int` of nanoseconds with
-  no range; a wait past the 64 bits the clock counts (about 292 years)
-  never ends.
+- A library type with a 64-bit range says so in its reference: a
+  database driver refuses an `Int` its engine cannot store, and an
+  `OffsetDateTime` or `DateTime` holds the years 1677 to 2262, the 64 bits
+  of nanoseconds Go's clock counts. A [`Duration`](/reference/duration/) is
+  an `Int` of nanoseconds with no range, and an
+  [`Instant`](/reference/instant/) an `Int` of nanoseconds from the epoch
+  with none, so `Instant + Duration` never faults; a wait past the 64 bits
+  the clock counts (about 292 years) never ends, and a deadline past 2262
+  never comes.
   [std::json](/reference/json/) reads and writes an `Int` of any size, and an
   `export fn` result past ±2⁵³ fails the call (§7 *Exported Functions*).
 
@@ -4710,23 +4716,54 @@ Where a value must fit a machine integer, the boundary says so:
 sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
 % 3 == -1`.
 
-- `/` and `%` trap on a zero divisor: `line N: division by zero` (§11
-  *Traps, `Maybe` and `Result`*).
-- A divisor written as a literal zero is a compile error, since the
-  expression would trap every time it ran: `x / 0`, `x % -0`, `x / (0x0)`,
-  `d / 0.00d`, and the divisor of `Int.divide`, `Int.remainder` and
-  `Decimal.remainder`. The error is reported at the divisor:
-  `` `division by zero: the divisor is the literal 0` ``. Only the literal is
-  checked: a binding or a `once` whose value is zero, and a call through the
-  interface (`Divide.divide(x, 0)`), trap when they run. `Float` division
-  is not affected.
-- `/` and `%` with a `NonZeroInt` on the right use std's `Divide<NonZeroInt,
-  Int>` and `Remainder<NonZeroInt, Int>` impls, which cannot trap.
-- The named functions that divide take a non-zero divisor:
+- The divisor is a `NonZeroInt`: std's impls are `Divide<NonZeroInt, Int>`
+  and `Remainder<NonZeroInt, Int>`, and `Int.divide` and `Int.remainder`
+  take one. A divisor passes when it is a non-zero literal, when its type is
+  `NonZeroInt` or below it, or when its range proves it off zero (§4 *Value
+  ranges*): a binding checked first (§4 *Narrowing*), `n + 1` with `n` a
+  `NonNegativeInt`, `Duration.minutes(15)`. Any other divisor is an error at
+  the divisor that says how to make it one:
+  ``` `/` divides by a NonZeroInt; `elapsed` is an Int ``` with the help
+  ``check it first (`if elapsed == 0 then ...`) or take a NonZeroInt``.
+  A divisor that is always zero is
+  `` `division by zero: the divisor is the literal 0` ``, or with `zero = 0`,
+  `` division by zero: `zero` is 0 here ``.
+
+```nomi
+fn per_hour(count: Int, hours: Int) -> Int
+    if hours == 0 then return 0
+    count / hours // hours is a NonZeroInt here
+end
+
+fn average(total: Int, n: PositiveInt) -> Int
+    total / n
+end
+
+fn main()
+    dbg per_hour(120, 4)                             // 30
+    dbg average(10, 4)                               // 2
+    dbg 7 % 3                                        // 1
+    dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
+end
+```
+
+- So a checked program never divides an `Int` by zero. The VM still checks
+  each division and stops with `line N: division by zero` (§11 *Traps,
+  `Maybe` and `Result`*), a backstop no checked program reaches.
+- A generic function that divides by its own type, `where T: Divide<T, T>`,
+  does not take an `Int`, whose `/` takes a `NonZeroInt`; one bounded by the
+  divisor's type does: `fn rem<T, D>(a: T, b: D) -> T where T:
+  Remainder<D, T>` takes `rem(10, NonZeroInt(4))`.
+- The named functions that divide take a non-zero divisor too:
   `Int.modulo(x, y)` and `Int.floor_div(x, y)` a `NonZeroInt`, and
   `Decimal.divide` and `Decimal.divide_exact` a `NonZeroDecimal`, so
-  `Int.modulo(x, 0)` is ``0 is not a NonZeroInt: `fn n -> n != 0` is false``
-  and a computed divisor goes through `try_from`. They never trap.
+  `Int.modulo(x, 0)` is ``0 is not a NonZeroInt: `fn n -> n != 0` is false``.
+- An impl of `Divide` or `Remainder` for a type of one's own takes a divisor
+  that cannot be zero in the same way: a `NonZeroInt`
+  (`impl Divide<NonZeroInt, Score> for Score`, so `score / 4`), or a subtype
+  of its own type whose rule rules zero out (`impl
+  Divide<NonZeroRational, Rational> for Rational`). Its body divides an
+  `Int` under the same rule as any other code.
 - `Float`'s `%` is IEEE 754's fmod: `a - b * trunc(a / b)` computed exactly,
   with the sign of `a` (`-7.5 % 2.0 == -1.5`). It never traps: a zero divisor
   or an infinite dividend gives NaN, and an infinite divisor gives `a`.
@@ -4758,10 +4795,11 @@ enough for any amount of money and any rate applied to it.
 - A quotient that does not end has all 34 digits: `10d / 3d` is
   `3.333333333333333333333333333333333d` and `2d / -3d` is
   `-0.6666666666666666666666666666666667d`.
-- A zero divisor traps as `Int`'s `/` does: `line N: division by zero`.
-  A literal zero divisor (`d / 0d`) is a compile error, as for `Int`.
+- The divisor is a `NonZeroDecimal`, as `Int`'s is a `NonZeroInt`: `d / e`
+  with `e` a `Decimal` is ``` `/` divides by a NonZeroDecimal; `e` is a Decimal ```
+  until a check (`if e == 0d then ...`) or a type says it is not zero.
 - `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
-  and `Decimal` meets a `Divide<Decimal, Decimal>` bound.
+  and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound.
 - `/` takes two `Decimal`s, as `*` does: `1d / 3` is ``binary / type
   mismatch: Decimal vs Int``.
 
@@ -4775,7 +4813,7 @@ for a quotient that does not end, and `Decimal.round_exact` and
 `%` is exact: `a - b * q`, where `q` is the quotient truncated toward zero.
 It takes the sign of `a`, never rounds, and has the larger of the two scales:
 `10.5d % 3d == 1.5d`, `7.25d % 0.5d` is `0.25d`, `-7.5d % 2d == -1.5d` and
-`10d % 2.50d` is `0.00d`. A zero divisor traps as `Int`'s does.
+`10d % 2.50d` is `0.00d`. Its divisor is a `NonZeroDecimal`, as `/`'s is.
 
 Equality and comparison are by value and ignore scale: `1.50d == 1.5d` is
 `True`. Scale is kept for display: `Decimal.scale(1.50d) == 2` and
@@ -4817,9 +4855,11 @@ end
   right operand's type (§12 *Several instantiations for one type*): `Instant -
   Duration` is an `Instant` and `Instant - Instant` a `Duration`.
 - std implements arithmetic for `Int`, `Float` and `Decimal`, and `Add` for
-  `String` and `Bytes`. `Duration` has `Remainder<Duration, Duration>`:
-  `elapsed % Duration.minutes(15)` is how far into the current quarter hour
-  `elapsed` is.
+  `String` and `Bytes`. `Int`'s and `Decimal`'s `Divide` and `Remainder`
+  take a `NonZeroInt` and a `NonZeroDecimal` (*Integer division and
+  remainder*). `Duration` has `Divide<NonZeroInt, Duration>` and
+  `Remainder<NonZeroDuration, Duration>`: `elapsed % Duration.minutes(15)`
+  is how far into the current quarter hour `elapsed` is.
 - Generic code that uses an operator names the bound: `where T: Add<Step,
   Out>`.
 - An operator impl may be generic over the receiver's type parameters. Its
@@ -4893,8 +4933,12 @@ end
 - `a >>> n` divides by 2 to the `n`, rounding toward negative infinity. A count
   past `a`'s bits returns `0` for a non-negative `a` and `-1` for a negative
   one.
-- A negative shift count traps (`line 3: negative shift count -1`), and so does
-  a left shift whose result would not fit in memory.
+- The count is a `NonNegativeInt` (`impl ShiftLeft<NonNegativeInt, Int> for
+  Int`), held to it as a divisor is to `NonZeroInt` (§8 *Integer division
+  and remainder*): with `n` an `Int`, `1 <<< n` is
+  ``` `<<<` shifts by a NonNegativeInt; `n` is an Int ``` with the help
+  ``check it first (`if n < 0 then ...`) or take a NonNegativeInt``. A left
+  shift whose result would not fit in memory traps.
 - `Byte` has `&&&`, `|||`, `^^^` and `~~~`, whose results stay within 8 bits
   (`~~~b` is `255 - b`). It has no shift, since a left shift could carry bits
   past 8: shift the `Int` (`Byte.to_int(b) <<< 1`). `b <<< 1` is ``no impl of
@@ -5216,7 +5260,7 @@ body)(x)` would. `x |> then &f(a, &1)` applies the capture, as `(&f(a,
 &1))(x)` would, and `x` is checked as `f`'s argument at the `&1`.
 
 ```nomi
-fn divide(a: Int, b: Int) -> Int
+fn divide(a: Int, b: NonZeroInt) -> Int
     a / b
 end
 
@@ -6939,16 +6983,18 @@ map pattern is refutable for the same reason (§10 *Map Destructuring*).
 
 #### Where a trap is reported
 
-A trap prints `line N:` and then its own text: `line 4: division by zero`,
+A trap prints `line N:` and then its own text: `` line 4: `Int.from_digits(ds, 2)` found nothing ``,
 `line 9: index 7 is out of range for a Vector of length 5`.
 
 - `N` is a line of the program's own code: the line of the operation that
   trapped or, when the trap happens inside the standard library, the line of
-  the program's call into it, however many std calls deep. The text does not
-  name the std function; the call on line `N` does. `_ = Int.remainder(7, n)` on
-  line 2, with `n` zero, prints `line 2: division by zero`.
+  the program's call into it, however many std calls deep. `late = start +
+  Duration.hours(3_000_000)` on line 2, with `start` an `OffsetDateTime` at
+  the epoch, prints `line 2: Date out of range: 10800000000000000000
+  nanoseconds from the epoch is past what an OffsetDateTime holds, the years
+  1677 to 2262`.
 - A lambda of the program that traps while a std function runs it
-  (`Iter.map(xs, fn x -> 10 / x)`) is the program's code, so the trap names the
+  (`Iter.map(xs, fn i -> Vector.get(v, i)!)`) is the program's code, so the trap names the
   lambda's line.
 - A trap whose own text names no line (a host function's, such as
   `hash.pbkdf2_sha256` with a length past 1024 bytes) gets the line of the
@@ -9570,8 +9616,8 @@ FAIL palindrome_test.nomi :: determines palindromes
 A row whose name trapped is listed under the rendered row with `its name trapped:` and the trap's text (without its own `line N:` when the trap is on the name's line), then the name as written:
 
 ```text
-  subtest 0: line 12: its name trapped: division by zero
-    "${10 / n}"
+  subtest 0: line 12: its name trapped: `NonZeroInt.try_from(n)` found nothing
+    "${10 / NonZeroInt.try_from(n)!}"
 ```
 
 **Cases.** Each row a test runs is a case in the run's totals. A test that runs `subtests` counts as many cases as rows it ran, summed over its statements, and a test with none counts one. A failed row is a failed case and a passing row a passed one, so 9 rows of which 1 failed add `8 passed, 1 failed`. A failure outside every row (an assertion after the rows, or a trap in a row) is one more failed case. A passing test prints one `ok` line with its count, `ok palindrome_test.nomi :: determines palindromes (3 cases)`.
@@ -10229,7 +10275,7 @@ A binding's Nomi types project to Go types:
 - **Float.** A `float32` slot is range-checked. `NaN` and `±Inf` cross unchanged, and `NaN` stays equal to itself under Nomi's equality.
 - **Streams.** A Go stream a function returns becomes a `Reader` or `Writer` over it, closed through the Go value's `Close` when it has one; a `Writer` hands Go each write as it is made. A stream passed to Go is read or written through the handle's own buffer and lock, so Go reads what the program would read next, and writes in order with it. The Go type must be the interface itself: a function that returns `*gzip.Reader` is bound through one that returns `io.Reader`, and a type that is both a reader and a writer, such as `io.ReadWriter` or `net.Conn`, has no projection.
 - **Duration.** A `Duration` is an `Int` of nanoseconds of any size, and a `time.Duration` 64 bits of them, about 292 years either way. A longer `Duration` crosses as the longest `time.Duration`, which a Go wait takes as never ending, and a more negative one as the most negative, already passed.
-- **Instant.** An `Instant` is nanoseconds since the Unix epoch, so a `time.Time` outside that range traps at the call. An `Instant` returns to Go in UTC, with no zone and no monotonic reading, so two round-tripped times are `Equal` but not `==`.
+- **Instant.** An `Instant` is an `Int` of nanoseconds since the Unix epoch of any size. One crosses to a `time.Time` exactly, clamped only past about 146 billion years from 1970. A `time.Time` crosses back as an `Instant` within the years 1677 to 2262, the 64 bits of nanoseconds Go's `UnixNano` counts, and one outside them traps at the call rather than name a wrapped moment. An `Instant` returns to Go in UTC, with no zone and no monotonic reading, so two round-tripped times are `Equal` but not `==`.
 - **Map.** The projected key is a valid Go map key. A Go map projects with its keys in ascending order: strings and numbers in their natural order, `false` before `true`, a struct by its exported fields in declaration order. A Go key type with no such order, such as a pointer or an interface, is refused at the binding. Two keys that would become one on either side fail the conversion rather than drop an entry.
 - **Structs.** Field names are snake_case unless a `nomi:"..."` tag says otherwise. The Nomi type of a struct value always comes from the declaration at that position (the declared result of the binding, or the declared parameter type of the Nomi function being called), never from the Go type; only the fields are compared, at every depth. So a Go `func(Row) bool` binds a Nomi `(RawRow) -> Bool`. The Go struct may be the bound package's, or one of another package it imports that the project's `go.mod` provides, named directly (`model.User`) or through an alias the bound package declares (`type Cell = core.Cell`). A struct of a Go standard library package crosses only from a bound standard library package.
 - **Dynamic.** A Go empty interface holds the value the `Dynamic` wraps. A `Dynamic` from `Json.to_dynamic` holds what `encoding/json` decodes to: `map[string]any`, `[]any`, `string`, `float64` or `int64`, `bool`, `nil`. `rt.Dynamic` from `github.com/nomi-language/nomi/rt` is the `Dynamic` itself. Nothing else takes a `Dynamic`; declare the type the Go value has.

@@ -13,7 +13,7 @@ import
     duration.Duration
     equatable.Equatable
     instant.Instant
-    int.Int
+    int.{Int, NonZeroInt}
     iter.Iter
     lists.List
     maybe.Maybe.{self, None, Some}
@@ -488,12 +488,12 @@ pub fn conformance_answer(
 
     by_n = fn (n, _): (Int, Instant) -> n
 
-    if is_shaped(statement, times_after(Instant.from_seconds(0)!)) then
+    if is_shaped(statement, times_after(Instant.from_seconds(0))) then
         bound = instant_param(statement, 0)
         return time_rows(fn at -> Instant.is_before(bound, at), by_n)
     end
 
-    if is_shaped(statement, times_before(Instant.from_seconds(0)!)) then
+    if is_shaped(statement, times_before(Instant.from_seconds(0))) then
         bound = instant_param(statement, 0)
         return time_rows(fn at -> Instant.is_before(at, bound), by_n)
     end
@@ -535,7 +535,7 @@ end
 fn instant_param(statement: Statement, index: Int) -> Instant
     case Iter.get(statement.params, index)
         Some(.Timestamptz(at)) -> at
-        _                      -> Instant.from_seconds(0)!
+        _                      -> Instant.from_seconds(0)
     end
 end
 
@@ -1044,10 +1044,9 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                     task = Task.spawn(fn ->
                         sql.transaction(conn, fn tx ->
                             _ = Conn.exec(tx, insert(1, None))?
-                            // A zero the checker cannot see, so the
-                            // division traps.
-                            zero = Iter.count([])
-                            Ok(1 / zero)
+                            // `!` on None traps.
+                            divisor = NonZeroInt.try_from(Iter.count([]))!
+                            Ok(1 / divisor)
                         end)
                     end)
 
@@ -1146,8 +1145,8 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                     task = Task.spawn(fn ->
                         closing(conn, fn c ->
                             _ = Conn.exec(c, insert(1, None))?
-                            zero = Iter.count([])
-                            Ok(1 / zero)
+                            divisor = NonZeroInt.try_from(Iter.count([]))!
+                            Ok(1 / divisor)
                         end)
                     end)
 

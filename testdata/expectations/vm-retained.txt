@@ -261,40 +261,40 @@
 05-calendar-and-time/dst_spring_forward_test.nomi:literal DateTime"2026-03-07T12:00:00-05:00[America/New_York]" at 63:13 failure	ran
 05-calendar-and-time/dst_spring_forward_test.nomi:literal NaiveDateTime"2026-03-08T02:30:00" at 17:13 failure	ran
 05-calendar-and-time/dst_spring_forward_test.nomi:literal NaiveDateTime"2026-03-08T02:30:00" at 9:13 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal Date"2026-05-04" at 27:9 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal Date"2026-05-04" at 38:9 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2000-01-01T00:00:00" at 104:13 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2025-12-31T09:00:00" at 62:33 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2025-12-31T23:59:59" at 84:9 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-01-31T09:00:00" at 58:13 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-02-28T09:00:00" at 61:33 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:00:00" at 93:13 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:30:00" at 78:30 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:30:00" at 83:9 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T10:00:00" at 85:9 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T11:30:00" at 94:12 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T13:45:00" at 79:32 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:30:00" at 10:10 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:30:00" at 69:10 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:30:00.5" at 76:45 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:30:45" at 16:10 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:31:30" at 75:32 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T15:15:00" at 74:32 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T16:30:00" at 72:29 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T22:45:00" at 54:43 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T23:30:00" at 48:12 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T23:30:00" at 70:12 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-05T01:30:00" at 50:40 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-05T01:30:00" at 52:48 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-05T01:30:00" at 73:31 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-12-30T23:59:59" at 65:29 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-12-31T23:59:59" at 59:11 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2027-01-01T23:59:59" at 64:29 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 106:55 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 108:41 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 111:37 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal Time"00:00:00" at 39:21 failure	ran
-05-calendar-and-time/naive_datetime_test.nomi:literal Time"14:30:00" at 28:9 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal Date"2026-05-04" at 28:9 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal Date"2026-05-04" at 39:9 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2000-01-01T00:00:00" at 105:13 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2025-12-31T09:00:00" at 63:33 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2025-12-31T23:59:59" at 85:9 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-01-31T09:00:00" at 59:13 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-02-28T09:00:00" at 62:33 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:00:00" at 94:13 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:30:00" at 79:30 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:30:00" at 84:9 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T10:00:00" at 86:9 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T11:30:00" at 95:12 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T13:45:00" at 80:32 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:30:00" at 11:10 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:30:00" at 70:10 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:30:00.5" at 77:45 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:30:45" at 17:10 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T14:31:30" at 76:32 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T15:15:00" at 75:32 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T16:30:00" at 73:29 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T22:45:00" at 55:43 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T23:30:00" at 49:12 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-04T23:30:00" at 71:12 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-05T01:30:00" at 51:40 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-05T01:30:00" at 53:48 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-05-05T01:30:00" at 74:31 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-12-30T23:59:59" at 66:29 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-12-31T23:59:59" at 60:11 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2027-01-01T23:59:59" at 65:29 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 107:55 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 109:41 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 112:56 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal Time"00:00:00" at 40:21 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal Time"14:30:00" at 29:9 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"1970-01-01T00:00:00" at 124:12 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"1970-01-03T00:00:00" at 121:12 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:00:00" at 16:13 failure	ran
@@ -2671,77 +2671,83 @@
 19-locales/locale_test.nomi:literal Locale"zh-Hant-HK" at 5:45 failure	ran
 19-locales/locale_test.nomi:literal Locale"zh-TW" at 51:29 failure	ran
 19-locales/locale_test.nomi:literal Locale"zh-TW" at 51:48 failure	ran
-19-locales/money_test.nomi:literal Currency"BHD" at 19:55 failure	ran
-19-locales/money_test.nomi:literal Currency"BTC:8" at 163:62 failure	ran
-19-locales/money_test.nomi:literal Currency"BTC:8" at 165:19 failure	ran
-19-locales/money_test.nomi:literal Currency"BTC:8" at 237:11 failure	ran
-19-locales/money_test.nomi:literal Currency"BTC:8" at 45:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 125:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 197:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 223:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 23:58 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 244:54 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 71:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 9:44 failure	ran
-19-locales/money_test.nomi:literal Currency"JPY" at 158:57 failure	ran
-19-locales/money_test.nomi:literal Currency"JPY" at 160:19 failure	ran
-19-locales/money_test.nomi:literal Currency"JPY" at 17:56 failure	ran
-19-locales/money_test.nomi:literal Currency"JPY" at 218:52 failure	ran
-19-locales/money_test.nomi:literal Currency"JPY" at 40:53 failure	ran
-19-locales/money_test.nomi:literal Currency"PLN" at 37:39 failure	ran
-19-locales/money_test.nomi:literal Currency"PTS:0" at 56:14 failure	ran
-19-locales/money_test.nomi:literal Currency"USD" at 24:54 failure	ran
-19-locales/money_test.nomi:literal Currency"USD" at 30:39 failure	ran
-19-locales/money_test.nomi:literal Locale"de" at 11:30 failure	ran
-19-locales/money_test.nomi:literal Locale"de" at 57:65 failure	ran
-19-locales/money_test.nomi:literal Locale"de-CH" at 15:30 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 10:30 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 19:71 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 200:42 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 202:40 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 205:38 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 209:36 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 215:40 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 218:40 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 231:43 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 239:38 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 23:74 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 24:70 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 25:35 failure	ran
+19-locales/money_test.nomi:literal Currency"BHD" at 18:55 failure	ran
+19-locales/money_test.nomi:literal Currency"BTC:8" at 133:62 failure	ran
+19-locales/money_test.nomi:literal Currency"BTC:8" at 135:19 failure	ran
+19-locales/money_test.nomi:literal Currency"BTC:8" at 207:11 failure	ran
+19-locales/money_test.nomi:literal Currency"BTC:8" at 44:11 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 167:11 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 193:11 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 214:54 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 22:58 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 70:11 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 80:43 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 83:47 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 8:44 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 95:11 failure	ran
+19-locales/money_test.nomi:literal Currency"JPY" at 128:57 failure	ran
+19-locales/money_test.nomi:literal Currency"JPY" at 130:19 failure	ran
+19-locales/money_test.nomi:literal Currency"JPY" at 16:56 failure	ran
+19-locales/money_test.nomi:literal Currency"JPY" at 188:52 failure	ran
+19-locales/money_test.nomi:literal Currency"JPY" at 39:53 failure	ran
+19-locales/money_test.nomi:literal Currency"PLN" at 36:39 failure	ran
+19-locales/money_test.nomi:literal Currency"PLN" at 81:39 failure	ran
+19-locales/money_test.nomi:literal Currency"PLN" at 83:69 failure	ran
+19-locales/money_test.nomi:literal Currency"PTS:0" at 55:14 failure	ran
+19-locales/money_test.nomi:literal Currency"PTS:0" at 88:37 failure	ran
+19-locales/money_test.nomi:literal Currency"PTS:2" at 89:37 failure	ran
+19-locales/money_test.nomi:literal Currency"USD" at 23:54 failure	ran
+19-locales/money_test.nomi:literal Currency"USD" at 29:39 failure	ran
+19-locales/money_test.nomi:literal Locale"de" at 10:30 failure	ran
+19-locales/money_test.nomi:literal Locale"de" at 56:65 failure	ran
+19-locales/money_test.nomi:literal Locale"de-CH" at 14:30 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 170:42 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 172:40 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 175:38 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 179:36 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 185:40 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 188:40 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 18:71 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 201:43 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 209:38 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 22:74 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 23:70 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 24:35 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 32:30 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 33:30 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 34:30 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 40:69 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 52:31 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 54:31 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 39:69 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 51:31 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 53:31 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 9:30 failure	ran
+19-locales/money_test.nomi:literal Locale"en-CA" at 30:30 failure	ran
 19-locales/money_test.nomi:literal Locale"en-CA" at 31:30 failure	ran
-19-locales/money_test.nomi:literal Locale"en-CA" at 32:30 failure	ran
-19-locales/money_test.nomi:literal Locale"fr" at 13:30 failure	ran
-19-locales/money_test.nomi:literal Locale"ja" at 14:30 failure	ran
-19-locales/money_test.nomi:literal Locale"ja" at 17:72 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 12:30 failure	ran
+19-locales/money_test.nomi:literal Locale"fr" at 12:30 failure	ran
+19-locales/money_test.nomi:literal Locale"ja" at 13:30 failure	ran
+19-locales/money_test.nomi:literal Locale"ja" at 16:72 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 11:30 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 168:40 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 182:40 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 195:36 failure	ran
 19-locales/money_test.nomi:literal Locale"pl" at 198:40 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 212:40 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 225:36 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 228:40 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 234:40 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 38:30 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 53:31 failure	ran
-19-locales/money_test.nomi:literal Money"-10.05 EUR" at 181:30 failure	ran
-19-locales/money_test.nomi:literal Money"-10.05 EUR" at 182:30 failure	ran
-19-locales/money_test.nomi:literal Money"-5.02 EUR" at 181:58 failure	ran
-19-locales/money_test.nomi:literal Money"-5.03 EUR" at 182:67 failure	ran
-19-locales/money_test.nomi:literal Money"0.12 EUR" at 174:56 failure	ran
-19-locales/money_test.nomi:literal Money"0.13 EUR" at 175:65 failure	ran
-19-locales/money_test.nomi:literal Money"0.25 EUR" at 174:30 failure	ran
-19-locales/money_test.nomi:literal Money"0.25 EUR" at 175:30 failure	ran
-19-locales/money_test.nomi:literal Money"12.50 EUR" at 185:32 failure	ran
-19-locales/money_test.nomi:literal Money"19.99 EUR" at 171:30 failure	ran
-19-locales/money_test.nomi:literal Money"19.99 EUR" at 193:32 failure	ran
-19-locales/money_test.nomi:literal Money"3.30 USD" at 189:57 failure	ran
-19-locales/money_test.nomi:literal Money"4.60 EUR" at 171:58 failure	ran
-19-locales/money_test.nomi:literal Money"40.00 USD" at 189:30 failure	ran
-19-locales/money_test.nomi:literal Money"80 JPY" at 178:56 failure	ran
-19-locales/money_test.nomi:literal Money"999 JPY" at 178:30 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 204:40 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 37:30 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 52:31 failure	ran
+19-locales/money_test.nomi:literal Money"-10.05 EUR" at 151:30 failure	ran
+19-locales/money_test.nomi:literal Money"-10.05 EUR" at 152:30 failure	ran
+19-locales/money_test.nomi:literal Money"-5.02 EUR" at 151:58 failure	ran
+19-locales/money_test.nomi:literal Money"-5.03 EUR" at 152:67 failure	ran
+19-locales/money_test.nomi:literal Money"0.12 EUR" at 144:56 failure	ran
+19-locales/money_test.nomi:literal Money"0.13 EUR" at 145:65 failure	ran
+19-locales/money_test.nomi:literal Money"0.25 EUR" at 144:30 failure	ran
+19-locales/money_test.nomi:literal Money"0.25 EUR" at 145:30 failure	ran
+19-locales/money_test.nomi:literal Money"12.50 EUR" at 155:32 failure	ran
+19-locales/money_test.nomi:literal Money"19.99 EUR" at 141:30 failure	ran
+19-locales/money_test.nomi:literal Money"19.99 EUR" at 163:32 failure	ran
+19-locales/money_test.nomi:literal Money"3.30 USD" at 159:57 failure	ran
+19-locales/money_test.nomi:literal Money"4.60 EUR" at 141:58 failure	ran
+19-locales/money_test.nomi:literal Money"40.00 USD" at 159:30 failure	ran
+19-locales/money_test.nomi:literal Money"80 JPY" at 148:56 failure	ran
+19-locales/money_test.nomi:literal Money"999 JPY" at 148:30 failure	ran
 19-locales/number_format_test.nomi:literal Locale"ar-EG" at 109:61 failure	ran
 19-locales/number_format_test.nomi:literal Locale"ar-EG" at 26:29 failure	ran
 19-locales/number_format_test.nomi:literal Locale"ar-EG" at 57:39 failure	ran
@@ -2903,39 +2909,40 @@
 19-locales/shop/order.nomi:watching	ran
 19-locales/shop/order_test.nomi:literal Currency"EUR" at 68:44 failure	ran
 19-locales/shop/order_test.nomi:literal Currency"EUR" at 81:44 failure	ran
+19-locales/shop/order_test.nomi:literal Currency"EUR" at 83:40 failure	ran
 19-locales/shop/order_test.nomi:literal Currency"JPY" at 76:42 failure	ran
-19-locales/shop/order_test.nomi:literal Date"2026-10-20" at 88:15 failure	ran
-19-locales/shop/order_test.nomi:literal Date"2026-10-21" at 89:17 failure	ran
-19-locales/shop/order_test.nomi:literal Date"2026-10-25" at 90:14 failure	ran
+19-locales/shop/order_test.nomi:literal Date"2026-10-20" at 89:15 failure	ran
+19-locales/shop/order_test.nomi:literal Date"2026-10-21" at 90:17 failure	ran
+19-locales/shop/order_test.nomi:literal Date"2026-10-25" at 91:14 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"de" at 71:54 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"de" at 97:22 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"de" at 98:22 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"en" at 10:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"en" at 111:44 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"en" at 112:44 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"en" at 34:56 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"en" at 42:58 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"en" at 43:58 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"en" at 51:10 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"en" at 69:54 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"en" at 78:52 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"en" at 91:53 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"fr" at 113:42 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"en" at 92:53 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"fr" at 100:53 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"fr" at 114:42 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"fr" at 72:54 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"fr" at 99:53 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"ja" at 100:53 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"ja" at 101:53 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"ja" at 73:54 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"ja" at 77:52 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"pl" at 110:42 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"pl" at 111:42 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pl" at 11:10 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pl" at 33:10 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pl" at 41:10 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pl" at 52:10 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pl" at 70:54 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"pl" at 83:63 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"pl" at 87:10 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"pt" at 101:52 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"pl" at 84:54 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"pl" at 88:10 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"pt" at 102:52 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pt" at 21:10 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pt" at 64:22 failure	ran
-19-locales/shop/order_test.nomi:literal Locale"pt-PT" at 106:22 failure	ran
+19-locales/shop/order_test.nomi:literal Locale"pt-PT" at 107:22 failure	ran
 19-locales/shop/order_test.nomi:literal Locale"pt-PT" at 29:22 failure	ran
 20-data-access/csv_test.nomi:`!` failure Error	ran
 20-data-access/http_middleware_test.nomi:`!` failure Error	ran
@@ -3047,13 +3054,13 @@
 20-data-access/uuid_test.nomi:generated	ran
 20-data-access/uuid_test.nomi:hex48	ran
 20-data-access/uuid_test.nomi:is_shaped	ran
-20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-7fff-ffffffffffff" at 127:12 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-8000-000000000000" at 127:57 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-7fff-ffffffffffff" at 129:12 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-8000-000000000000" at 129:57 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"00112233-4455-6677-8899-aabbccddeeff" at 43:10 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8" at 133:9 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8" at 135:9 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"6ba7b810-9dad-11d1-80b4-00c04fd430c8" at 13:18 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"7fffffff-ffff-ffff-ffff-ffffffffffff" at 124:11 failure	ran
-20-data-access/uuid_test.nomi:literal Uuid"80000000-0000-0000-0000-000000000000" at 125:12 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"7fffffff-ffff-ffff-ffff-ffffffffffff" at 126:11 failure	ran
+20-data-access/uuid_test.nomi:literal Uuid"80000000-0000-0000-0000-000000000000" at 127:12 failure	ran
 20-data-access/uuid_test.nomi:literal Uuid"ffffffff-ffff-ffff-ffff-ffffffffffff" at 16:15 failure	ran
 20-data-access/websocket_chat/chat.nomi:App.inspect	ran
 20-data-access/websocket_chat/chat.nomi:Room.inspect	ran
@@ -3307,6 +3314,7 @@ exercism/food-chain/food_chain.nomi:verse	ran
 exercism/forth/forth.nomi:Error.inspect	ran
 exercism/forth/forth.nomi:Op.inspect	ran
 exercism/forth/forth.nomi:apply	ran
+exercism/forth/forth.nomi:divide	ran
 exercism/forth/forth.nomi:evaluate	ran
 exercism/forth/forth.nomi:execute	ran
 exercism/forth/forth.nomi:resolve	ran
@@ -3704,6 +3712,8 @@ exercism/rail-fence-cipher/rail_fence_cipher.nomi:decode	ran
 exercism/rail-fence-cipher/rail_fence_cipher.nomi:encode	ran
 exercism/rail-fence-cipher/rail_fence_cipher.nomi:zigzag	ran
 exercism/raindrops/raindrops.nomi:convert	ran
+exercism/rational-numbers/rational_numbers.nomi:NonZeroRational.try_from	ran
+exercism/rational-numbers/rational_numbers.nomi:NonZeroRational.unchecked	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.abs	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.add	ran
 exercism/rational-numbers/rational_numbers.nomi:Rational.denominator	ran
@@ -5213,7 +5223,6 @@ std/money.nomi:Money.abs	ran
 std/money.nomi:Money.add	ran
 std/money.nomi:Money.all_in	ran
 std/money.nomi:Money.allocate	ran
-std/money.nomi:Money.empty_sum	ran
 std/money.nomi:Money.equal	ran
 std/money.nomi:Money.format	ran
 std/money.nomi:Money.format default 3	ran
@@ -5221,7 +5230,6 @@ std/money.nomi:Money.format default 4	ran
 std/money.nomi:Money.from_fragments	ran
 std/money.nomi:Money.hash	ran
 std/money.nomi:Money.inspect	ran
-std/money.nomi:Money.is_empty	ran
 std/money.nomi:Money.is_zero	ran
 std/money.nomi:Money.localize	ran
 std/money.nomi:Money.max	ran
@@ -5239,11 +5247,8 @@ std/money.nomi:Money.same	ran
 std/money.nomi:Money.sign	ran
 std/money.nomi:Money.split	ran
 std/money.nomi:Money.subtract	ran
+std/money.nomi:Money.sum	ran
 std/money.nomi:Money.to_string	ran
-std/money.nomi:Money.try_add	ran
-std/money.nomi:Money.try_subtract	ran
-std/money.nomi:literal Currency"XXX" at 484:27 failure	ran
-std/money.nomi:literal Currency"XXX" at 547:52 failure	ran
 std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_read	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_write	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

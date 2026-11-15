@@ -387,6 +387,18 @@ func ToFloat32[T ~float32](v float64, goType string) (T, error) {
 // tells them apart.
 func DurationNanos(v rt.Value) int64 { return rt.IntSaturated(v) }
 
+// InstantNanosClamped is an Instant's nanoseconds, an Int of any size, as
+// rt.Instant's signed 64-bit count, clamped past its range (the years 1677
+// to 2262). Go takes an rt.Instant as a deadline, and one past 2262 is a
+// deadline no program reaches, so a later one crosses as that, and an
+// earlier one than 1677 as already passed.
+func InstantNanosClamped(v rt.Value) int64 { return rt.IntSaturated(v) }
+
+// InstantTime is the Go time of an Instant's nanoseconds, an Int of any
+// size: exact for every moment a program names, and clamped past about 146
+// billion years from 1970 (rt.InstantTimeOf).
+func InstantTime(v rt.Value) time.Time { return rt.InstantTimeOf(rt.IntOf(v)) }
+
 // InstantNanos is an Instant's nanoseconds for a Go time, refusing a time
 // outside the range UnixNano represents (rt.InstantFromTime), as the
 // marshaller does.
@@ -396,7 +408,7 @@ func InstantNanos(t time.Time) (int64, error) {
 		got := t.UTC().Format(time.RFC3339Nano)
 		lo, hi := rt.MinInstantTime.Format(time.RFC3339), rt.MaxInstantTime.Format(time.RFC3339)
 		return 0, &ConvertError{
-			Takes: "an Instant from " + lo + " to " + hi,
+			Takes: "a time from " + lo + " to " + hi,
 			Got:   got,
 			msg: fmt.Sprintf(
 				"marshal time.Time: %s is outside Instant's representable range (%s .. %s); "+

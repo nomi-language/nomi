@@ -32,10 +32,9 @@ func stdPosition(t *testing.T, path, text string, offset int) (int, int) {
 	return line, i - strings.LastIndex(string(src[:i]), "\n")
 }
 
-// A std/timer.nomi prompt calls `Instant.from_seconds`, whose body in
-// std/instant.nomi declines at its call to `checked`. The case was
-// reported at the prompt's call in std/timer.nomi ("this call to
-// `Duration.nanoseconds` is not supported yet"), since the cached stdlib
+// A std/timer.nomi prompt calls `Instant.between`, whose body in
+// std/instant.nomi declines at its call to `Duration.nanoseconds`. The case was
+// reported at the prompt's call in std/timer.nomi, since the cached stdlib
 // lowering keeps no std body's decline; it is reported at the construct the
 // builder declined, in its own file and line, by `nomi test` and
 // `nomi check` alike.
@@ -43,11 +42,11 @@ func TestTestCommand_StdCaseBlockedInAnotherStdFileNamesThatFile(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
 	}
-	withPlantedDeclineOf(t, "checked")
-	promptLine, _ := stdPosition(t, "std/timer.nomi", "//! deadline = Instant.from_seconds(0)!", 0)
-	line, col := stdPosition(t, "std/instant.nomi", "pub fn from_seconds(n: Int) -> Maybe<Instant>\n        checked(", len("pub fn from_seconds(n: Int) -> Maybe<Instant>\n        "))
+	withPlantedDeclineOf(t, "Duration.nanoseconds")
+	promptLine, _ := stdPosition(t, "std/timer.nomi", "//! deadline = Instant.from_seconds(0)", 0)
+	line, col := stdPosition(t, "std/instant.nomi", "        Duration.nanoseconds(later - earlier)", len("        "))
 	at := fmt.Sprintf("std/instant.nomi:%d:%d", line, col)
-	message := "this call to `checked` is not supported yet, so `fn Instant.from_seconds` cannot run"
+	message := "this call to `Duration.nanoseconds` is not supported yet, so `fn Instant.between` cannot run"
 
 	out, err := runNomi(t, t.TempDir(), "test", "std/timer.nomi")
 	plain := termcolor.StripANSI(out)
