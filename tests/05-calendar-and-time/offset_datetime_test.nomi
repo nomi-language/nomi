@@ -2,7 +2,6 @@ import
     std::calendar.{Error, Hours, Minutes, Months, Seconds}
     std::calendar.NaiveDateTime
     std::calendar.OffsetDateTime
-    std::compiler
     std::duration.Duration
     std::instant.Instant
 end
@@ -102,21 +101,17 @@ test "with_offset refuses an offset past ±18 hours of any length in its own wor
     assert refused(Duration.hours(18)) is Ok(_)
 end
 
-test "from_instant traps on an offset past ±18 hours, naming it"
-    result =
-        """
-        import std::calendar.OffsetDateTime
-        import std::duration.Duration
-        import std::instant.Instant
+test "from_instant refuses an offset past ±18 hours as with_offset does"
+    epoch = Instant.from_seconds(0)!
 
-        fn main()
-          _ = OffsetDateTime.from_instant(Instant.now(), Duration.hours(10_000_000_000))
-        end
-        """
-        |> compiler.run()
+    assert OffsetDateTime.from_instant(epoch, Duration.hours(10_000_000_000))
+        == Err(Error.InvalidValue("offset out of range (±18h): 36000000000000s"))
 
-    assert Err(message) = result
-    assert String.contains(message, "offset out of range (±18h): 36000000000000s")
+    assert OffsetDateTime.from_instant(epoch, Duration.hours(-19))
+        == Err(Error.InvalidValue("offset out of range (±18h): -68400s"))
+
+    assert OffsetDateTime.from_instant(epoch, Duration.hours(-5))
+        == Ok(OffsetDateTime"1969-12-31T19:00:00-05:00")
 end
 
 test "NaiveDateTime.from_instant moves the reading by an offset of any length"

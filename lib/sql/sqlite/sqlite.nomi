@@ -322,7 +322,7 @@ end
 /// timestamps as text, so an instant written any other way would not
 /// compare in time order with the database's own.
 fn utc_text(i: Instant) -> String
-    "${OffsetDateTime.from_instant(i, Duration.hours(0))}"
+    "${OffsetDateTime.from_instant(i, Duration.hours(0))!}"
     |> String.replace("T", " ")
     |> String.replace("+00:00", "")
 end

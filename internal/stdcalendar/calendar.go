@@ -1071,14 +1071,12 @@ func OffsetDateTimeWithOffset(dt rt.NaiveDateTime, offset rt.Duration) rt.Result
 
 // OffsetDateTimeFromInstant attaches a fixed offset to an absolute instant.
 //
-// TOTAL, and std declares it returning `OffsetDateTime` rather than a Result to
-// say so: every instant has a representation at every offset, so there is
-// nothing to reject. std/calendar.nomi traps on an offset past ±18h before it
-// crosses (`offset_in_range`), so offset is within that here. A sub-second
-// offset truncates here where WithOffset
-// refuses, and the asymmetry is std/calendar.nomi's own design — the two
-// functions differ in whether a caller is naming a MOMENT (total) or asserting
-// a WALL READING at an offset (validated).
+// Every instant has a representation at every offset an OffsetDateTime
+// holds. std/calendar.nomi's `from_instant` returns InvalidValue for an
+// offset past ±18h before it crosses (`offset_in_range`), as `with_offset`
+// does, so offset is within that here. A sub-second offset truncates here
+// where WithOffset refuses: a caller of from_instant names a MOMENT, and one
+// of with_offset asserts a WALL READING at an offset.
 func OffsetDateTimeFromInstant(i rt.Instant, offset rt.Duration) rt.OffsetDateTime {
 	return rt.OffsetDateTime{
 		InstantNanos:  int64(i),
