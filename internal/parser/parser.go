@@ -8275,6 +8275,10 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 			}
 			return nil, errorAt(ruleTok.Line, ruleTok.Col, "a struct's `when` rule comes after every field")
 		}
+		if tk.Type == token.WHEN && p.peekAt(1).Type == token.COLON {
+			// `when:` is a field named by the keyword, not the rule.
+			return nil, keywordAsName(tk, "a field")
+		}
 		if tk.Type == token.WHEN {
 			if doc != "" {
 				return nil, errorAt(tk.Line, tk.Col, "a struct's `when` rule takes no doc comment: document the struct")
