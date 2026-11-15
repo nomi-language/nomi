@@ -525,6 +525,10 @@ dbg line 9: NonEmptyList.try_from(typed) |> Maybe.map(greet) = Some("Hello, Cy")
 dbg line 13: greet(typed) = "Hello, Cy"
 -->
 
+A list literal with an element is a `NonEmptyList` whatever its elements
+are, so `greet([name])` needs no check, and the same holds for vector, set
+and map literals and their non-empty subtypes.
+
 A check narrows a binding to the std subtype it proves, where it holds:
 past `if typed == [] then return`, `typed` is a `NonEmptyList`, and in
 `if n > 0 then ...`, `n` is a `PositiveInt`. So a value the code checks

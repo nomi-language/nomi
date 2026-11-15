@@ -51,7 +51,7 @@
 import
     duration.Duration
     int.{Int, PositiveInt}
-    lists.List
+    lists.NonEmptyList
     maybe.Maybe
     results.Result
     tasks.Task
@@ -153,7 +153,9 @@ impl Channel<T>
     /// counts on the clock in force: under `clock Clock.Virtual` it fires as
     /// soon as every task is waiting, without a real wait. A timer of zero
     /// or less is ready at once, so `Arm.after` of zero listed last makes a
-    /// `select` that never waits. An empty list of arms is a fault.
+    /// `select` that never waits. The arms are a `NonEmptyList`, which a
+    /// list literal of arms is; a list built while the program runs goes
+    /// through `NonEmptyList.try_from`.
     ///
     /// Waiting is cancellable, as `Receiver.receive` is: when the enclosing
     /// `concurrent` block's context fires, the wait ends and no handler runs.
@@ -167,7 +169,7 @@ impl Channel<T>
     //!
     //! assert got == 7
     //
-    pub host fn select<R>(arms: List<Arm<R>>) -> R
+    pub host fn select<R>(arms: NonEmptyList<Arm<R>>) -> R
 end
 
 impl Sender<T>

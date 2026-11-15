@@ -1020,9 +1020,12 @@ func anyRefinementInTypes(ts []Type, depth int) bool {
 // literal the checker typed as ty, when ty is a distinct refinement: one
 // whose every element, key, value and endpoint is a literal, through
 // nested collection and tuple literals, is recorded for the compile-time
-// check of its rules, as a struct refinement's literal is; any other is an
-// error naming `try_from`, since its rules would have to run when the
-// program does. ty is the answer either way.
+// check of its rules, as a struct refinement's literal is. A literal of
+// NonEmptyList, NonEmptyVector, NonEmptyMap or NonEmptySet that holds
+// something by its shape (literalHoldsSomething) needs no literal parts:
+// its shape proves the rule. Any other is an error naming `try_from`,
+// since its rules would have to run when the program does. ty is the
+// answer either way.
 func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 	dt := refinementOf(ty)
 	if dt == nil {
@@ -1032,6 +1035,21 @@ func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 		return ty
 	}
 	if bad := nonLiteralPart(n); bad != nil {
+		if isStdNonEmptyCollection(dt) {
+			if c.literalHoldsSomething(n) {
+				// `[a, b]` as a NonEmptyList: the literal's shape proves
+				// the rule, whatever its elements are.
+				return ty
+			}
+			// Only spreads, none of a non-empty type: `[..xs]`.
+			line, col := startOf(n)
+			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+				"`%s` may be empty, and a %s holds something: none of its spreads is of a non-empty type, and it writes no element",
+				RenderLiteral(n), dt.Name)}.WithHint(fmt.Sprintf(
+				"write an element beside the spread, spread a %s, or check the value with `%s.try_from(...)`, a `Maybe<%s>`",
+				dt.Name, dt.Name, formatTypeForError(dt))))
+			return ty
+		}
 		parts := "elements"
 		if _, isRange := ungroupExpr(n).(*ast.RangeLit); isRange {
 			parts = "endpoints"
@@ -1046,6 +1064,62 @@ func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 	}
 	c.recordRefinedLiteral(n, dt)
 	return ty
+}
+
+// stdNonEmptyCollections are the std subtypes whose only rule is that the
+// collection holds something, by declaring file and name.
+var stdNonEmptyCollections = map[[2]string]bool{
+	{"std/lists", "NonEmptyList"}:     true,
+	{"std/vectors", "NonEmptyVector"}: true,
+	{"std/maps", "NonEmptyMap"}:       true,
+	{"std/sets", "NonEmptySet"}:       true,
+}
+
+// isStdNonEmptyCollection reports whether dt is NonEmptyList,
+// NonEmptyVector, NonEmptyMap or NonEmptySet, at any type arguments. A
+// subtype declared over one of them is not: its own rule says more.
+func isStdNonEmptyCollection(dt *DistinctType) bool {
+	return dt != nil && dt.Subtype && !dt.Intersection && stdNonEmptyCollections[[2]string{dt.Origin, dt.Name}]
+}
+
+// nonEmptyByType reports whether a value of t holds something because of
+// its type: t is a std non-empty collection subtype or a subtype below one.
+func nonEmptyByType(t Type) bool {
+	for _, s := range refinementChain(t) {
+		if isStdNonEmptyCollection(refinementOf(s)) {
+			return true
+		}
+	}
+	return false
+}
+
+// literalHoldsSomething reports whether the list, vector, set or map
+// literal n, already checked, holds at least one element whatever its
+// elements are: it writes an element or an entry, or spreads a value whose
+// type is non-empty (nonEmptyByType). `[..xs]` with xs a List may be empty;
+// `[..xs, y]` and `[..ys]` with ys a NonEmptyList are not.
+func (c *checker) literalHoldsSomething(n ast.Node) bool {
+	var spreads []ast.Spread
+	switch v := ungroupExpr(n).(type) {
+	case *ast.ListLit:
+		if len(v.Items) > 0 {
+			return true
+		}
+		spreads = v.Spreads
+	case *ast.MapLit:
+		if len(v.Entries) > 0 {
+			return true
+		}
+		spreads = v.Spreads
+	default:
+		return false
+	}
+	for _, sp := range spreads {
+		if c.fa != nil && nonEmptyByType(c.fa.ExprTypes[sp.Head]) {
+			return true
+		}
+	}
+	return false
 }
 
 // nonLiteralPart is the first part of the collection or range literal n

@@ -114,17 +114,12 @@ type Selected struct {
 	OK    bool
 }
 
-// SelectEmptyText is the fault a select with no arms raises.
-func SelectEmptyText() string { return "Channel.select: needs at least one arm" }
-
-// Select waits until one of cases can finish and reports it.
+// Select waits until one of cases can finish and reports it. cases holds
+// at least one: `Channel.select` takes a NonEmptyList.
 //
 // It takes the frame for SenderSend's reason: the blocking wait is a
 // cancellation point, and a cancelled wait unwinds rather than answering.
 func Select(fr *Frame, cases []SelectCase) Selected {
-	if len(cases) == 0 {
-		Trap(SelectEmptyText())
-	}
 	if got, ready := selectNow(cases); ready {
 		return got
 	}
