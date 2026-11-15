@@ -7,7 +7,7 @@ import
     bool.Bool
     bytes.Bytes
     context.Context
-    int.{Int, NonNegativeInt}
+    int.{Int, Int64, NonNegativeInt}
     io.Reader
     io.Writer
     lists.List
@@ -283,7 +283,7 @@ pub host fn answer_redirect(
 ) -> List<String>
 
 /// Go's `TimeFormat` of an instant in nanoseconds.
-pub host fn format_time(nanos: Int) -> String
+pub host fn format_time(nanos: Int64) -> String
 
 /// Go's `ParseTime`, in nanoseconds.
 pub host fn parse_time(text: String) -> Result<Int, String>

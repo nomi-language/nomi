@@ -259,11 +259,6 @@ pub fn rows(reader: Reader, options: Options = Options{}) -> Iter<Result<Row, Er
 end
 
 fn open(reader: Reader, options: Options) -> host.Records
-    comment = case options.comment
-        Some(c) -> Codepoint.to_int(c)
-        None    -> 0
-    end
-
     fields = case options.fields
         .SameAsFirst -> 0
         .Any         -> -1
@@ -272,8 +267,8 @@ fn open(reader: Reader, options: Options) -> host.Records
 
     host.open(
         reader,
-        Codepoint.to_int(options.delimiter),
-        comment,
+        options.delimiter,
+        options.comment,
         options.trim_leading_space,
         options.lazy_quotes,
         fields,
@@ -405,7 +400,7 @@ end
 fn line(record: List<String>, options: WriteOptions) -> String
     fields = if options.escape_formulas then record |> Iter.map(guard) |> Iter.to_list() else record
 
-    host.encode(fields, Codepoint.to_int(options.delimiter), options.crlf)
+    host.encode(fields, options.delimiter, options.crlf)
 end
 
 fn guard(field: String) -> String

@@ -35,7 +35,7 @@ import
     display.Display
     equatable.Equatable
     hashable.Hashable
-    int.{Int, PositiveInt}
+    int.{Int, Int64, PositiveInt}
     iter.Iter
     lists.List
     literals.{Fragment, Literal}
@@ -200,7 +200,7 @@ impl Money
         display: CurrencyDisplay = CurrencyDisplay.Symbol,
         sign:    CurrencySign = CurrencySign.Standard,
     ) -> String
-        shown = case display
+        shown: Int64 = case display
             CurrencyDisplay.Symbol -> 0
             CurrencyDisplay.Narrow -> 1
             CurrencyDisplay.Code   -> 2

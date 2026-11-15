@@ -288,6 +288,9 @@ func Table() hostgen.Table {
 		},
 		Types:    []hostgen.TypeRow{{Name: "ffx.Box", Prototype: BoxPrototype}},
 		ModuleOf: func(hostgen.FuncRow) (string, error) { return "ffx", nil },
+		// Generated as a project's `go` bindings are, which this fixture
+		// stands for.
+		UncheckedInts: true,
 	}
 	funcs := Funcs()
 	names := make([]string, 0, len(funcs))

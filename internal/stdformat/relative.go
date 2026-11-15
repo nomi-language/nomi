@@ -25,12 +25,12 @@ var relativeUnits = []string{"second", "minute", "hour", "day", "week", "month",
 // FFIFormatRelative is `calendar.relative_format_raw`: n units from now in
 // locale, unit by its position in TimeUnit; with numeric false, the
 // locale's word for it when it has one (`yesterday`, `tomorrow`).
-func FFIFormatRelative(fr *rt.Frame, locale string, n, unit int64, numeric bool) string {
+func FFIFormatRelative(fr *rt.Frame, locale string, n rt.Int, unit int64, numeric bool) string {
 	return Relative(stdlocale.Data(fr), locale, n, unit, numeric)
 }
 
-// Relative writes n units from now in locale.
-func Relative(d *cldrdata.Data, locale string, n, unit int64, numeric bool) string {
+// Relative writes n units from now in locale, for a count of any size.
+func Relative(d *cldrdata.Data, locale string, n rt.Int, unit int64, numeric bool) string {
 	if unit < 0 || int(unit) >= len(relativeUnits) {
 		unit = 3
 	}
@@ -40,17 +40,16 @@ func Relative(d *cldrdata.Data, locale string, n, unit int64, numeric bool) stri
 		v, _, _ := d.Resolve(chain, key)
 		return v
 	}
-	if !numeric && n >= -2 && n <= 2 {
-		if words := strings.Split(get(cldrdata.RecordKey("relative", name)), "\t"); len(words) == 5 && words[n+2] != "" {
-			return words[n+2]
+	if small, ok := n.Int64(); ok && !numeric && small >= -2 && small <= 2 {
+		if words := strings.Split(get(cldrdata.RecordKey("relative", name)), "\t"); len(words) == 5 && words[small+2] != "" {
+			return words[small+2]
 		}
 	}
 	kind := "relative-future"
-	if n < 0 {
+	if n.Sign() < 0 {
 		kind = "relative-past"
 	}
-	abs := absInt(n)
-	count := strconv.FormatUint(abs, 10)
+	count := strings.TrimPrefix(n.String(), "-")
 	category := stdplural.Rules(d, locale, false).CategoryOf(count)
 	pattern := pluralForm(get(cldrdata.RecordKey(kind, name)), category)
 	if pattern == "" {

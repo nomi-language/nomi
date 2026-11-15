@@ -39,7 +39,7 @@ import
     equatable.Equatable
     fs::host
     instant.Instant
-    int.{Int, PositiveInt}
+    int.{Int, Int64, PositiveInt}
     io.{Error, File, Reader, Writer}
     iter.Iter
     lists.List
@@ -115,7 +115,7 @@ end
 derive Equatable for Metadata
 
 /// The write mode as its crossing carries it.
-fn mode_code(mode: WriteMode) -> Int
+fn mode_code(mode: WriteMode) -> Int64
     case mode
         WriteMode.Replace           -> 0
         WriteMode.ReplaceAtomically -> 1
@@ -462,7 +462,7 @@ derive Equatable for Access
 //! assert patched.open == []
 //
 pub fn open_file(path: String, access = Access.Read) -> Result<File, Error>
-    code = case access
+    code: Int64 = case access
         Access.Read      -> 0
         Access.ReadWrite -> 1
         Access.Create    -> 2

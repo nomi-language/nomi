@@ -171,6 +171,10 @@ func (i Int) Saturated() int64 { return IntSaturated(i.Value()) }
 // String is i in base 10.
 func (i Int) String() string { return FormatIntValue(i.Value()) }
 
+// Format writes i in base 10 for every verb, so a message formats an Int
+// with %d as it does an int64.
+func (i Int) Format(f fmt.State, _ rune) { fmt.Fprint(f, i.String()) }
+
 // InstantNanosInRange is std/instant's `nanos_in_range`, where `Instant +
 // Duration` and `Instant - Duration` end: ns when an Instant holds it, a
 // signed 64-bit count of nanoseconds from the epoch; a fault otherwise, which

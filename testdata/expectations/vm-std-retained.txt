@@ -352,6 +352,7 @@ calendar.nomi:calendar.Time.parse_in default 3	ran
 calendar.nomi:calendar.Time.parse_in default 4	ran
 calendar.nomi:calendar.TimeUnit.format_relative arity 3	ran
 calendar.nomi:calendar.TimeUnit.format_relative default 4	ran
+calendar.nomi:component	ran
 calendar.nomi:day_nanos	ran
 calendar.nomi:offset_in_range	ran
 code_points.nomi:Codepoint.compare	ran
@@ -573,6 +574,8 @@ int.nomi:Int.sign	ran
 int.nomi:Int.step_by	ran
 int.nomi:Int.steps_between	ran
 int.nomi:Int.to_digits	ran
+int.nomi:Int64.try_from	ran
+int.nomi:Int64.unchecked	ran
 int.nomi:NonNegativeInt.try_from	ran
 int.nomi:NonNegativeInt.unchecked	ran
 int.nomi:NonZeroInt.try_from	ran

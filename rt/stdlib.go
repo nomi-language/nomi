@@ -136,9 +136,18 @@ func StringLines(s string) *List[string] {
 	return listOf(parts)
 }
 
-// StringRepeat is `String.repeat`. std declares count a NonNegativeInt.
-func StringRepeat(s string, count int64) string {
-	return strings.Repeat(s, int(count))
+// StringRepeat is `String.repeat`. std declares count a NonNegativeInt of
+// any size: the empty string repeats to itself however many times, and
+// copies past what memory holds trap naming the count.
+func StringRepeat(s string, count Int) string {
+	if s == "" {
+		return ""
+	}
+	n, ok := count.Int64()
+	if !ok || n > math.MaxInt/int64(len(s)) {
+		Trap(fmt.Sprintf("String.repeat: %s copies of a %d-byte string are more than memory holds", count, len(s)))
+	}
+	return strings.Repeat(s, int(n))
 }
 
 // StringCompare is std/strings' private `string_compare`: byte-lexicographic,
@@ -425,7 +434,11 @@ func FloatIsNaN(x float64) bool { return math.IsNaN(x) }
 // 2.67499999999999982236431605997495353221893310546875, so it is 2.67 at
 // scale 2 under every half mode. NaN and the infinities pass through, and a
 // zero result keeps x's sign.
-func FloatRound(x float64, scale int64, mode RoundingMode) float64 {
+//
+// scale is an Int of any size: past int64 it saturates, which the bounds
+// below already hold to.
+func FloatRound(x float64, scaleArg Int, mode RoundingMode) float64 {
+	scale := scaleArg.Saturated()
 	if scale == 0 && mode == RoundHalfEven {
 		return math.RoundToEven(x)
 	}

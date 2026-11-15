@@ -279,7 +279,7 @@ func supervisors() *supervisorRegistry {
 // reach.
 func SupervisorNewExact(
 	fr *Frame,
-	maxRunning int64,
+	maxRunningArg Int,
 	shutdownTimeout Duration,
 	restart Restart,
 	backoff Backoff,
@@ -298,6 +298,11 @@ func SupervisorNewExact(
 			"Create it while `boot` builds the app value: in boot, or in " +
 			"something boot calls")
 	}
+
+	// max_running is a PositiveInt of any size; past int64 it saturates,
+	// which no program reaches either. The semaphore's slots hold nothing,
+	// so a channel of any capacity costs none.
+	maxRunning := maxRunningArg.Saturated()
 
 	reg := supervisors()
 	reg.mu.Lock()
@@ -629,7 +634,7 @@ func (g *supervisor) decideRestart(attempt int64, backoffStep int, sinceFirstFai
 	// Either budget ending it is a give-up. Two stopping conditions rather than
 	// one because "how many times" and "for how long" are different questions,
 	// and which binds depends on how fast the failures come.
-	if attempt > g.backoff.MaxRestarts || Duration(sinceFirstFailure) >= g.backoff.MaxElapsed {
+	if attempt > g.backoff.MaxRestarts.Saturated() || Duration(sinceFirstFailure) >= g.backoff.MaxElapsed {
 		return 0, false
 	}
 	return backoffDelay(backoffStep), true

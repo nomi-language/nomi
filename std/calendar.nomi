@@ -291,7 +291,7 @@ import
     equatable.Equatable
     hashable.Hashable
     instant.Instant
-    int.{Int, NonZeroInt}
+    int.{Int, Int64, NonZeroInt}
     iter.Iter
     lists.List
     literals.{Fragment, Literal}
@@ -462,9 +462,9 @@ end
 //! assert Display.to_string(Date"2026-05-04") == "2026-05-04"
 //
 pub opaque struct Date
-    year:  Int
-    month: Int
-    day:   Int
+    year:  Int64
+    month: Int64
+    day:   Int64
 end
 
 impl Date
@@ -655,7 +655,7 @@ impl Date
     end
 
     // The fields a pattern writes a date by: civil_format_style's list.
-    fn fields_of(d: Date) -> List<Int>
+    fn fields_of(d: Date) -> List<Int64>
         [d.year, d.month, d.day, 0, 0, 0, 0, 0, 1]
     end
 end
@@ -761,6 +761,15 @@ impl Subtract<Days, Date> for Date
     end
 end
 
+// A component its caller has checked is within its field's range, which an
+// Int64 holds: the field's value.
+fn component(n: Int) -> Int64
+    case Int64.try_from(n)
+        Some(checked) -> checked
+        None          -> 0
+    end
+end
+
 // ============================================================================
 // Time
 // ============================================================================
@@ -769,10 +778,10 @@ end
 /// or the `Time"…"` typed literal. Components reachable via
 /// `hour`/`minute`/`second`/`nanosecond` (or the `TimeParts` interface).
 pub opaque struct Time
-    hour:       Int
-    minute:     Int
-    second:     Int
-    nanosecond: Int
+    hour:       Int64
+    minute:     Int64
+    second:     Int64
+    nanosecond: Int64
 end
 
 impl Time
@@ -792,7 +801,14 @@ impl Time
         else if nanosecond < 0 or nanosecond > 999_999_999 then
             Err(Error.InvalidValue("nanosecond out of range: " + Int.to_string(nanosecond)))
         else
-            Ok(Time{hour:, minute:, second:, nanosecond:})
+            Ok(
+                Time{
+                    hour:       component(hour),
+                    minute:     component(minute),
+                    second:     component(second),
+                    nanosecond: component(nanosecond),
+                }
+            )
         end
     end
 
@@ -890,7 +906,7 @@ impl Time
     end
 
     // The fields a pattern writes a time by.
-    fn fields_of(t: Time) -> List<Int>
+    fn fields_of(t: Time) -> List<Int64>
         [1970, 1, 1, t.hour, t.minute, t.second, t.nanosecond, 0, 2]
     end
 end
@@ -978,13 +994,13 @@ end
 /// a wall reading (calendar templates, schedule patterns, dates with a
 /// "local time of day" that will be resolved into a zone later).
 pub opaque struct NaiveDateTime
-    year:       Int
-    month:      Int
-    day:        Int
-    hour:       Int
-    minute:     Int
-    second:     Int
-    nanosecond: Int
+    year:       Int64
+    month:      Int64
+    day:        Int64
+    hour:       Int64
+    minute:     Int64
+    second:     Int64
+    nanosecond: Int64
 end
 
 impl NaiveDateTime
@@ -1045,7 +1061,7 @@ impl NaiveDateTime
     end
 
     // The fields a pattern writes a date and time by.
-    fn fields_of(dt: NaiveDateTime) -> List<Int>
+    fn fields_of(dt: NaiveDateTime) -> List<Int64>
         [dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond, 0, 3]
     end
 
@@ -1055,13 +1071,13 @@ impl NaiveDateTime
     //
     pub fn of(d: Date, t: Time) -> NaiveDateTime
         NaiveDateTime{
-            year:       Date.year(d),
-            month:      Date.month(d),
-            day:        Date.day(d),
-            hour:       Time.hour(t),
-            minute:     Time.minute(t),
-            second:     Time.second(t),
-            nanosecond: Time.nanosecond(t),
+            year:       d.year,
+            month:      d.month,
+            day:        d.day,
+            hour:       t.hour,
+            minute:     t.minute,
+            second:     t.second,
+            nanosecond: t.nanosecond,
         }
     end
 
@@ -1070,9 +1086,9 @@ impl NaiveDateTime
     //
     pub fn at_midnight(d: Date) -> NaiveDateTime
         NaiveDateTime{
-            year:       Date.year(d),
-            month:      Date.month(d),
-            day:        Date.day(d),
+            year:       d.year,
+            month:      d.month,
+            day:        d.day,
             hour:       0,
             minute:     0,
             second:     0,
@@ -1451,8 +1467,8 @@ end
 /// offset)`, `OffsetDateTime.from_instant(instant, offset)`,
 /// `OffsetDateTime.parse`, or the `OffsetDateTime"…"` typed literal.
 pub opaque struct OffsetDateTime
-    instant_nanos:  Int
-    offset_seconds: Int
+    instant_nanos:  Int64
+    offset_seconds: Int64
 end
 
 // `Ok` when `offset`, cut to whole seconds, is within ±18 hours, which an
@@ -1876,7 +1892,7 @@ end
 //! refute Display.to_string(dt) == Display.to_string(paris)
 //
 pub opaque struct DateTime
-    instant_nanos: Int
+    instant_nanos: Int64
     zone:          String
 end
 
@@ -1923,16 +1939,19 @@ impl DateTime
     end
 
     // The fields a pattern writes a moment by: its wall clock and offset.
-    fn fields_of(dt: DateTime) -> List<Int>
+    fn fields_of(dt: DateTime) -> List<Int64>
+        odt = DateTime.to_offset(dt)
+        wall = OffsetDateTime.to_naive(odt)
+
         [
-            DateTime.year(dt),
-            DateTime.month(dt),
-            DateTime.day(dt),
-            DateTime.hour(dt),
-            DateTime.minute(dt),
-            DateTime.second(dt),
-            DateTime.nanosecond(dt),
-            zoned_offset_nanos(dt) / 1_000_000_000,
+            wall.year,
+            wall.month,
+            wall.day,
+            wall.hour,
+            wall.minute,
+            wall.second,
+            wall.nanosecond,
+            odt.offset_seconds,
             7,
         ]
     end
@@ -1963,7 +1982,7 @@ impl DateTime
         zone: String,
         mode: Disambiguation,
     ) -> Result<DateTime, Error>
-        mode_tag = case mode
+        mode_tag: Int64 = case mode
             Disambiguation.Compatible -> 1
             Disambiguation.Earlier    -> 2
             Disambiguation.Later      -> 3
@@ -2422,7 +2441,7 @@ impl TimeUnit
         unit:    TimeUnit,
         numeric: Bool = False,
     ) -> String
-        position = case unit
+        position: Int64 = case unit
             TimeUnit.Second  -> 0
             TimeUnit.Minute  -> 1
             TimeUnit.Hour    -> 2
@@ -2859,7 +2878,7 @@ host fn naive_add_nanos(dt: NaiveDateTime, nanos: Int) -> NaiveDateTime
 // --- OffsetDateTime ---------------------------------------------------------
 host fn offset_with_offset_raw(dt: NaiveDateTime, offset_nanos: Int) -> OffsetAttempt
 
-host fn offset_from_instant_nanos(instant_nanos: Int, offset_nanos: Int) -> OffsetDateTime
+host fn offset_from_instant_nanos(instant_nanos: Int64, offset_nanos: Int) -> OffsetDateTime
 
 host fn offset_parse_raw(s: String) -> OffsetAttempt
 
@@ -2868,9 +2887,9 @@ host fn offset_add_years(odt: OffsetDateTime, n: Int) -> OffsetDateTime
 host fn offset_add_months(odt: OffsetDateTime, n: Int) -> OffsetDateTime
 
 // --- DateTime ---------------------------------------------------------------
-host fn zoned_in_zone_raw(dt: NaiveDateTime, zone: String, mode: Int) -> ZonedAttempt
+host fn zoned_in_zone_raw(dt: NaiveDateTime, zone: String, mode: Int64) -> ZonedAttempt
 
-host fn zoned_from_instant_in_raw(instant_nanos: Int, zone: String) -> ZonedAttempt
+host fn zoned_from_instant_in_raw(instant_nanos: Int64, zone: String) -> ZonedAttempt
 
 host fn zoned_with_zone_raw(d: DateTime, zone: String) -> ZonedAttempt
 
@@ -2901,11 +2920,11 @@ host fn zoned_add_nanoseconds(d: DateTime, n: Int) -> DateTime
 // minute, second, nanosecond, UTC offset in seconds, and flags (1 a date,
 // 2 a time, 4 an offset). A style crosses as `<date style>/<time style>`,
 // `-` for a part not written.
-host fn civil_format_style(locale: Locale, fields: List<Int>, spec: String) -> String
+host fn civil_format_style(locale: Locale, fields: List<Int64>, spec: String) -> String
 
-host fn civil_format_fields(locale: Locale, fields: List<Int>, skeleton: String) -> String
+host fn civil_format_fields(locale: Locale, fields: List<Int64>, skeleton: String) -> String
 
-host fn civil_format_pattern(fields: List<Int>, pattern: String) -> String
+host fn civil_format_pattern(fields: List<Int64>, pattern: String) -> String
 
 host fn date_parse_style(text: String, locale: Locale, spec: String, lenient: Bool) -> DateAttempt
 
@@ -2919,8 +2938,8 @@ host fn naive_parse_pattern(text: String, pattern: String) -> NaiveAttempt
 
 // Why text is not a skeleton (`fields_check`) or a fixed pattern
 // (`pattern_check`) of a kind, 0 a date's, 1 a time's, 2 both's, or "".
-host fn fields_check(kind: Int, text: String) -> String
+host fn fields_check(kind: Int64, text: String) -> String
 
-host fn pattern_check(kind: Int, text: String) -> String
+host fn pattern_check(kind: Int64, text: String) -> String
 
-host fn relative_format_raw(locale: Locale, count: Int, unit: Int, numeric: Bool) -> String
+host fn relative_format_raw(locale: Locale, count: Int, unit: Int64, numeric: Bool) -> String

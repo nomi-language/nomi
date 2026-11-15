@@ -11,7 +11,7 @@ import
     display.Display
     equatable.Equatable
     hashable.Hashable
-    int.{Int, NonNegativeInt}
+    int.{Int, Int64, NonNegativeInt}
     iter.Iter
     lists.List
     locale.Locale
@@ -436,13 +436,13 @@ impl String
         style:  ListStyle = ListStyle.And,
         width:  ListWidth = ListWidth.Wide,
     ) -> String
-        style_tag = case style
+        style_tag: Int64 = case style
             ListStyle.And  -> 1
             ListStyle.Or   -> 2
             ListStyle.Unit -> 3
         end
 
-        width_tag = case width
+        width_tag: Int64 = case width
             ListWidth.Wide   -> 1
             ListWidth.Short  -> 2
             ListWidth.Narrow -> 3
@@ -798,7 +798,7 @@ derive Equatable for ListWidth
 /// Joins items with the list pattern of a style and width (1-based, in
 /// `ListStyle` and `ListWidth` order) for a locale tag. Private helper
 /// behind `String.join_list`.
-host fn join_list_raw(locale: Locale, items: List<String>, style: Int, width: Int) -> String
+host fn join_list_raw(locale: Locale, items: List<String>, style: Int64, width: Int64) -> String
 
 // The capture groups of re's leftmost match in s, group 1 onward, each
 // `Some` of its text or `None` when it took no part; `None` when nothing

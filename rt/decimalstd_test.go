@@ -32,9 +32,11 @@ func TestDecimalStdFaultsNameTheirFunction(t *testing.T) {
 		f    func()
 		want string
 	}{
-		{"divide by zero", func() { DecimalDivide(IntToDecimal(SmallInt(1)), IntToDecimal(SmallInt(0)), 2, RoundHalfEven) },
+		{"divide by zero", func() {
+			DecimalDivide(IntToDecimal(SmallInt(1)), IntToDecimal(SmallInt(0)), SmallInt(2), RoundHalfEven)
+		},
 			"Decimal.divide: decimal: division by zero"},
-		{"sqrt of a negative", func() { DecimalSqrtExact(mustParse(t, "-4"), 2) },
+		{"sqrt of a negative", func() { DecimalSqrtExact(mustParse(t, "-4"), SmallInt(2)) },
 			"Decimal.sqrt_exact: negative number -4"},
 	}
 	for _, c := range cases {
@@ -43,7 +45,7 @@ func TestDecimalStdFaultsNameTheirFunction(t *testing.T) {
 		}
 	}
 	// And the total paths do not trap, so an empty text above is a real miss.
-	if got := trapMsg(t, func() { DecimalRound(mustParse(t, "1.55"), 1, RoundHalfEven) }); got != "" {
+	if got := trapMsg(t, func() { DecimalRound(mustParse(t, "1.55"), SmallInt(1), RoundHalfEven) }); got != "" {
 		t.Errorf("a HalfEven round trapped %q", got)
 	}
 }
@@ -56,12 +58,12 @@ func TestDecimalExactFormsAnswerNoneWhenInexact(t *testing.T) {
 		got  Maybe[Decimal]
 		want string // "" for None
 	}{
-		{"round 1.50 to 1", DecimalRoundExact(mustParse(t, "1.50"), 1), "1.5"},
-		{"round 1.55 to 1", DecimalRoundExact(mustParse(t, "1.55"), 1), ""},
-		{"round 1.5 to 3", DecimalRoundExact(mustParse(t, "1.5"), 3), "1.500"},
-		{"sqrt 6.25 at 3", DecimalSqrtExact(mustParse(t, "6.25"), 3), "2.500"},
-		{"sqrt 2 at 4", DecimalSqrtExact(mustParse(t, "2"), 4), ""},
-		{"sqrt 0 at 2", DecimalSqrtExact(mustParse(t, "0"), 2), "0.00"},
+		{"round 1.50 to 1", DecimalRoundExact(mustParse(t, "1.50"), SmallInt(1)), "1.5"},
+		{"round 1.55 to 1", DecimalRoundExact(mustParse(t, "1.55"), SmallInt(1)), ""},
+		{"round 1.5 to 3", DecimalRoundExact(mustParse(t, "1.5"), SmallInt(3)), "1.500"},
+		{"sqrt 6.25 at 3", DecimalSqrtExact(mustParse(t, "6.25"), SmallInt(3)), "2.500"},
+		{"sqrt 2 at 4", DecimalSqrtExact(mustParse(t, "2"), SmallInt(4)), ""},
+		{"sqrt 0 at 2", DecimalSqrtExact(mustParse(t, "0"), SmallInt(2)), "0.00"},
 	} {
 		switch {
 		case c.want == "" && c.got.Tag != TagNone:
@@ -91,30 +93,35 @@ func TestDecimalStdScalePastInt32Traps(t *testing.T) {
 		f    func()
 		want string
 	}{
-		{"round", func() { DecimalRound(mustParse(t, "1.5"), huge, RoundHalfEven) },
+		{"round", func() { DecimalRound(mustParse(t, "1.5"), SmallInt(huge), RoundHalfEven) },
 			"Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
-		{"round negative", func() { DecimalRound(mustParse(t, "1.5"), -huge, RoundHalfEven) },
+		{"round negative", func() { DecimalRound(mustParse(t, "1.5"), SmallInt(-huge), RoundHalfEven) },
 			"Decimal.round: scale -4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
-		{"divide", func() { DecimalDivide(one, IntToDecimal(SmallInt(3)), huge, RoundHalfEven) },
+		{"divide", func() { DecimalDivide(one, IntToDecimal(SmallInt(3)), SmallInt(huge), RoundHalfEven) },
 			"Decimal.divide: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
-		{"sqrt", func() { DecimalSqrt(IntToDecimal(SmallInt(4)), huge, RoundHalfEven) },
+		{"sqrt", func() { DecimalSqrt(IntToDecimal(SmallInt(4)), SmallInt(huge), RoundHalfEven) },
 			"Decimal.sqrt: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
-		{"to_decimal", func() { FloatToDecimal(1.5, huge, RoundHalfEven) },
+		{"to_decimal", func() { FloatToDecimal(1.5, SmallInt(huge), RoundHalfEven) },
 			"Float.to_decimal: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
+		// A scale past int64 reaches the same trap, naming it whole.
+		{"round past int64", func() {
+			DecimalRound(mustParse(t, "1.5"), BigIntOf(new(big.Int).Lsh(big.NewInt(1), 70)), RoundHalfEven)
+		},
+			"Decimal.round: scale 1180591620717411303424 is past a Decimal's, which is -2147483648 to 2147483647"},
 		// A scale that fits whose root needs 10^(2s - k) past int32 digits.
 		{"sqrt doubled scale", func() {
-			DecimalSqrt(Decimal{Mantissa: big.NewInt(4), Scale: math.MinInt32}, math.MaxInt32, RoundHalfEven)
+			DecimalSqrt(Decimal{Mantissa: big.NewInt(4), Scale: math.MinInt32}, SmallInt(math.MaxInt32), RoundHalfEven)
 		},
 			"Decimal.sqrt: a root at scale 2147483647 of a number at scale -2147483648 needs 10^6442450942, past a Decimal's scale, which is -2147483648 to 2147483647"},
 		// Products and quotients of Decimals whose scales add past int32.
 		{"mul", func() { MulDecimal(Decimal{Scale: 1 << 30}, Decimal{Scale: 1 << 30}) },
 			"Decimal *: the product's scale, 1073741824 plus 1073741824, is past a Decimal's, which is -2147483648 to 2147483647"},
 		{"divide shift", func() {
-			DecimalDivide(Decimal{Mantissa: big.NewInt(1), Scale: math.MinInt32}, one, math.MaxInt32, RoundHalfEven)
+			DecimalDivide(Decimal{Mantissa: big.NewInt(1), Scale: math.MinInt32}, one, SmallInt(math.MaxInt32), RoundHalfEven)
 		},
 			"Decimal.divide: decimal: a quotient at scale 2147483647 of a dividend at scale -2147483648 by a divisor at scale 0 needs 10^4294967295, past a Decimal's scale, which is -2147483648 to 2147483647"},
 		{"round drop", func() {
-			DecimalRound(Decimal{Mantissa: big.NewInt(1), Scale: math.MaxInt32}, math.MinInt32, RoundHalfEven)
+			DecimalRound(Decimal{Mantissa: big.NewInt(1), Scale: math.MaxInt32}, SmallInt(math.MinInt32), RoundHalfEven)
 		},
 			"Decimal.round: decimal: rounding from scale 2147483647 to scale -2147483648 drops 4294967295 digits, past a Decimal's scale, which is -2147483648 to 2147483647"},
 	}

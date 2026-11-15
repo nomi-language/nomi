@@ -75,6 +75,11 @@ type Generator struct {
 	// prefix names the file's top-level declarations, so a fragment can be
 	// emitted into a file that declares its own.
 	prefix string
+	// unchecked admits an Int position of any declared type into a
+	// fixed-width Go integer, which the adapter refuses past its range as
+	// the program runs: a project's `go` bindings (internal/ffirun), which
+	// declare `Int` for a Go int64. std's rows are checked (fits).
+	unchecked bool
 }
 
 type descField struct {
@@ -188,6 +193,12 @@ func (g *Generator) Fragment() ([]byte, map[string]string) {
 // SetPrefix names the generated top-level declarations with prefix, so they
 // can share a package with other code.
 func (g *Generator) SetPrefix(prefix string) { g.prefix = prefix }
+
+// AdmitUncheckedInts lets an Int position whose declared type admits values
+// past a fixed-width Go integer's range bind to it, the adapter refusing
+// such a value as the program runs. A project's `go` bindings are generated
+// so; std's rows are not (fits).
+func (g *Generator) AdmitUncheckedInts() { g.unchecked = true }
 
 // SetOwnPackage makes the generator spell types and functions of the package
 // at importPath unqualified: the package the output is compiled into.
@@ -634,7 +645,15 @@ func (g *Generator) store(w *bytes.Buffer, rec string, off int, s *Shape, t Type
 
 // in answers the name of a method `func (b *bound) NAME(v rt.Value) (T, error)`.
 func (g *Generator) in(s *Shape, t Type) (string, error) {
-	key := "in|" + shapeKey(s) + "|" + typeIdentity(t)
+	key := "in|" + inShapeKey(s) + "|" + typeIdentity(t)
+	if s.Kind == SInt {
+		// Every range that fits t reads the same way, so one method
+		// serves them all.
+		if err := g.fits(s, t); err != nil {
+			return "", err
+		}
+		key = "in|" + shapeKey(s) + "|" + typeIdentity(t)
+	}
 	if m, ok := g.memo[key]; ok {
 		return m, nil
 	}
@@ -1290,6 +1309,9 @@ func (g *Generator) narrow(s *Shape, t Type, x string) (string, bool, error) {
 		case isBigInt(t):
 			return fmt.Sprintf("rt.IntBig(%s)", x), false, nil
 		}
+		if err := g.fits(s, t); err != nil {
+			return "", false, err
+		}
 		switch t.Kind() {
 		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 			return fmt.Sprintf("hostadapt.ToSigned[%s](%s, %q)", goT, x, t.String()), true, nil
@@ -1480,18 +1502,28 @@ func layoutOffsets(slots []rt.SlotType) []int {
 	return out
 }
 
-func shapeKey(s *Shape) string {
+func shapeKey(s *Shape) string { return shapeKeyOf(s, false) }
+
+// inShapeKey is shapeKey with each nested Int's declared range, which
+// decides whether it reads into a fixed-width Go integer (fits), so a
+// conversion checked for one range is never reused for another.
+func inShapeKey(s *Shape) string { return shapeKeyOf(s, true) }
+
+func shapeKeyOf(s *Shape, ranges bool) string {
 	switch s.Kind {
 	case SStruct, SDistinct, SHost, SEnum:
 		return fmt.Sprintf("%d:%s", s.Kind, s.Name)
 	}
 	parts := make([]string, len(s.Elems))
 	for i, e := range s.Elems {
-		parts[i] = shapeKey(e)
+		parts[i] = shapeKeyOf(e, ranges)
 	}
 	k := fmt.Sprintf("%d(%s)", s.Kind, strings.Join(parts, ","))
+	if ranges && s.Kind == SInt {
+		k += s.Range.key()
+	}
 	if s.Ret != nil {
-		k += "->" + shapeKey(s.Ret)
+		k += "->" + shapeKeyOf(s.Ret, ranges)
 	}
 	return k
 }

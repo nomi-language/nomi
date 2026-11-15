@@ -64,7 +64,7 @@ func ReadText(fr *rt.Frame, path string) rt.Result[string, rt.IOError] {
 	}
 	if !utf8.Valid(data) {
 		return rt.Err[string](rt.IOError{Tag: rt.TagIOInvalidText, Path: path,
-			Offset: int64(rt.InvalidUTF8Offset(string(data)))})
+			Offset: rt.SmallInt(int64(rt.InvalidUTF8Offset(string(data))))})
 	}
 	return ok(string(data))
 }
@@ -268,10 +268,12 @@ func ReadLink(fr *rt.Frame, path string) rt.Result[string, rt.IOError] {
 // SetMode is `fs.set_mode`: the permission bits, 0 to 0o777, of what path
 // names. Any other number is EINVAL, as chmod answers a mode it cannot
 // set.
-func SetMode(fr *rt.Frame, path string, mode int64) rt.Result[rt.Unit, rt.IOError] {
+func SetMode(fr *rt.Frame, path string, modeArg rt.Int) rt.Result[rt.Unit, rt.IOError] {
 	if e := validPath(path); e != nil {
 		return failed[rt.Unit](e)
 	}
+	// A mode past int64 saturates, and is out of range as the bound is.
+	mode := modeArg.Saturated()
 	if mode < 0 || mode > 0o777 {
 		return rt.Err[rt.Unit](rt.IOError{Tag: rt.TagIOOther, Operation: "chmod", Path: path, Code: "EINVAL"})
 	}
