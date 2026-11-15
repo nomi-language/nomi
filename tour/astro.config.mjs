@@ -210,7 +210,7 @@ export default defineConfig({
 						{ label: '4. Decisions', link: '/learn/decisions/' },
 						{ label: '5. Lists', link: '/learn/lists/' },
 						{ label: '6. Pipes, map and filter', link: '/learn/pipes/' },
-						{ label: '7. Records', link: '/learn/records/' },
+						{ label: '7. Structs', link: '/learn/structs/' },
 						{ label: '8. When something might be missing', link: '/learn/maybe/' },
 					],
 				},

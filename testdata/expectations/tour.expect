@@ -2415,7 +2415,7 @@ T       odd_squares([2, 4])
 T         = [2, 4]
 T test result: FAILED. 0 passed, 2 failed
 T
-C learn/records.md:L38
+C learn/structs.md:L38
 E 1
 N 1
 H 60a3c4affbb7cd73cb692d2bfd7fbec01fe092446851c233a04394442da71947
@@ -2437,7 +2437,7 @@ T       describe(Pet{name: "Tom", kind: "cat", age: 7})
 T         = "Tom is a pet"
 T test result: FAILED. 0 passed, 2 failed
 T
-C learn/records.md:L9
+C learn/structs.md:L9
 E 0
 N 0
 H bcaf785836d51091b0ffa52f29f72c7829fe8265a0b871335d2b352a57328f50

@@ -1,6 +1,6 @@
 ---
-title: "7. Records"
-description: "First Steps, lesson 7: describing a thing with named fields, using a struct."
+title: "7. Structs"
+description: "First Steps, lesson 7: describing a thing with named fields in a struct."
 ---
 
 A **struct** groups values that belong together, each under a name of its
