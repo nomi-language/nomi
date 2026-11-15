@@ -5,7 +5,7 @@ description: "First Steps, lesson 2: doing arithmetic, and giving a value a name
 
 Nomi does arithmetic with the signs you know: `+` adds, `-` subtracts, `*`
 multiplies (there is no × key), and `/` divides. Parentheses work as in
-maths: `(2 + 3) * 4` is `20`.
+math: `(2 + 3) * 4` is `20`.
 
 You can give a value a **name** with `=`, then use the name wherever you
 would write the value:
