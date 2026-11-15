@@ -216,9 +216,10 @@ func (g *gen) refinementSites() []RefinementSite {
 			if build = g.refinementBuild(lit, &ast.StructLit{Fields: lit.Fields, Line: lit.Line, Col: lit.Col}); build == nil {
 				continue
 			}
-		case *ast.ListLit, *ast.MapLit, *ast.TaggedString, *ast.DecimalLit:
-			// A collection, a typed literal (`Duration"15m"`) and a
-			// Decimal are built by the code their literal lowers to.
+		case *ast.ListLit, *ast.MapLit, *ast.RangeLit, *ast.TaggedString, *ast.DecimalLit:
+			// A collection, a range, a typed literal (`Duration"15m"`)
+			// and a Decimal are built by the code their literal lowers
+			// to.
 			if build = g.refinementBuild(lit, lit); build == nil {
 				continue
 			}
@@ -245,7 +246,7 @@ func (g *gen) refinementSites() []RefinementSite {
 		text := renderNode(n)
 		site := RefinementSite{Path: fa.FilePath, Line: line, Col: col, Text: text, Type: analysis.Elaborate(rec.Type).String(), Value: value, Build: build, Wraps: analysis.IsCheckedDistinct(rec.Type)}
 		switch n.(type) {
-		case *ast.StructLit, *ast.ListLit, *ast.MapLit:
+		case *ast.StructLit, *ast.ListLit, *ast.MapLit, *ast.RangeLit:
 			site.Compound = true
 		}
 		if site.Path == "" {

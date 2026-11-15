@@ -2258,6 +2258,10 @@ A value enters a subtype three ways:
   `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
+  A range literal whose endpoints are both literals is one where a subtype
+  of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
+  Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` is
+  checked, and `0..n` there is an error naming `n` and `Wide.try_from`.
   The compiler evaluates the rule of each ancestor that has one
   on the literal before the program runs, each once, a parent's ancestors
   before the parent and the parents in the order they are written, then
