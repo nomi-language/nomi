@@ -81,8 +81,8 @@
 //# `NaiveDateTime.new` (validated, each a `Result`), `DateTime.in_zone` (a
 //# wall reading projected through a zone, below),
 //# `OffsetDateTime.with_offset`, `OffsetDateTime.from_instant` (each a `Result`),
-//# `DateTime.from_instant_in` (total once the zone is known: it fails only
-//# on `UnknownZone`), `DateTime.now_in` (the system clock projected into
+//# `DateTime.from_instant_in` (a `Result`: `UnknownZone`, or a date past a
+//# `Date`'s range), `DateTime.now_in` (the system clock projected into
 //# a zone) and `NaiveDateTime.utc_now` (the system clock as a UTC wall
 //# reading).
 //#
