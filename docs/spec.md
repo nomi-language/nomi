@@ -2318,8 +2318,8 @@ A value enters a subtype three ways:
   (adding two non-negative values gives a non-negative one); elsewhere it
   is ``` `Port.unchecked` builds a Port without checking its rule, and only the file that declares Port may call it ```.
 
-Any other value of the base where a subtype is expected is an error
-that names `try_from`: with `n: Int`, `p: Port = n` is
+Any other value of the base where a subtype is expected, unless a check
+narrowed it (*Narrowing*), is an error that names `try_from`: with `n: Int`, `p: Port = n` is
 `type mismatch: expected Port, got Int` with the help
 ``Port is a subtype of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is
@@ -2357,7 +2357,7 @@ that must hold something is a `PositiveInt` (`Channel.buffered`'s
 capacity, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`). Two
 bounds that must agree are one range of the prelude's range subtypes
 (§3 *Range literals*): `Int.clamp(n, 0..=11)`, `Generator.int(1..=6)`. A
-computed argument goes through `try_from`. A std function
+computed argument goes through `try_from`, or a check that narrows it. A std function
 whose result always satisfies one returns it: a length, size or count
 (`List.length`, `String.length`, `Map.size`, `Iter.count`) and an index
 (`Iter.with_index`'s, `Iter.find_index`'s) are `NonNegativeInt`s, and so
@@ -2406,6 +2406,92 @@ of these subtypes: with `count` a `NonNegativeInt`, `count + 1` is a
 literals alone is the base's: `1 + 2` is an `Int`. A user-declared subtype gets no entry of its own; its value is a
 value of its ancestors, so with `s` a `subtype Small NonNegativeInt when fn
 n -> n < 10`, `s + s` is a `NonNegativeInt`, not a `Small`.
+
+#### Narrowing
+
+A check of a parameter or local binding narrows it to the std subtype the
+check proves, in the code the check guards, so a value computed while the
+program runs needs no `try_from` there:
+
+```nomi
+fn divide(n: Int, d: Int) -> Maybe<Int>
+    if d == 0 then return None
+    Some(Int.divide(n, d)) // d is a NonZeroInt here
+end
+
+fn first_or(xs: List<Int>, fallback: Int) -> Int
+    if xs == [] then
+        fallback
+    else
+        NonEmptyList.first(xs)
+    end
+end
+
+fn main()
+    dbg divide(7, 2)    // Some(3)
+    dbg first_or([], 0) // 0
+    n = 3
+    dbg if n >= 0 then Int.pow(2, n) else 0 // 8
+end
+```
+
+The conditions that narrow are a fixed table, over a binding `x` and a
+literal `c` of its base written on either side, possibly negated. The
+literal's sign decides, as it does for arithmetic (*Arithmetic on numeric
+subtypes*):
+
+| Condition, where true | Int and Decimal | Float |
+|---|---|---|
+| `x > c`, c >= 0 | Positive | Positive |
+| `x >= c`, c > 0 | Positive | Positive |
+| `x >= 0` | NonNegative | NonNegative |
+| `x < c`, c <= 0; `x <= c`, c < 0 | NonZero | NonZero |
+| `x == c` | Positive, NonNegative or NonZero, as c is | as Int |
+| `x != 0` | NonZero | nothing |
+| `Iter.is_empty(x)` false; `x != e` true; `x == e` false | NonEmpty | |
+
+Here e is an empty literal, `[]`, `{}` or `""`, and the last row narrows a
+List, Vector, Map, Set or String to `NonEmptyList`, `NonEmptyVector`,
+`NonEmptyMap`, `NonEmptySet` or `NonEmptyString` at its type arguments;
+`xs |> Iter.is_empty()` is `Iter.is_empty(xs)`. A comparison of an Int or
+Decimal that is false is its opposite that is true: in the `else` of `if n
+< 0`, `n >= 0` and `n` is a `NonNegativeInt`. A Float comparison but `!=`
+is false when `x` is NaN, so a true one also proves `x` is no NaN, and a
+false one proves nothing, except `x != c` false, which is `x == c`. So `x
+!= 0.0` narrows nothing: NaN passes it, and `NonZeroFloat` holds no NaN. A
+Duration compared with a typed literal narrows nothing, since the checker
+does not read the literal's value.
+
+`not c` proves what `c` proves when it has the other value; `a and b` that
+is true proves what each proves true, and `a or b` that is false what each
+proves false. Two facts about one binding meet: after `n >= 0 and n != 0`,
+`n` is a `PositiveInt`. A binding that is a std subtype already narrows
+further the same way, so a `NonNegativeInt` checked `!= 0` is a
+`PositiveInt`. A check narrows:
+
+- the `then` branch of an `if` where its condition is true, and the
+  `else` branch, with each `else if` after it, where it is false;
+- the right operand of `and` where the left one is true, and of `or`
+  where it is false: `d != 0 and n % d == 0` is no error;
+- a `case` arm's body after its `when` guard, and in a `case` with no
+  subject, an arm's body where its condition is true and every earlier
+  unguarded condition false;
+- the rest of the block after an `if` whose first branch leaves (`return`,
+  `break`, `continue`, a trap or another expression of type `Infallible`)
+  where the condition is false, after an `if` whose `else` leaves where it
+  is true, after an `else if` chain with no final `else` whose branches all
+  leave where every condition is false, and after `assert c` where `c` is
+  true and `refute c` where it is false.
+
+Bindings are immutable, so a narrowed binding holds its value everywhere
+in that code, a lambda's body included, and a name rebound there is a new
+binding with its own type. Nothing else narrows: a value that is no
+binding (`if n + 1 > 0` says nothing of `n + 1`), a field read, an `is`
+test, and a binding of a user's subtype, which keeps its type (`s > 0`
+with `s` a `Small` leaves it a `Small`). No condition narrows to a user's
+subtype, since its rule runs only in the built program; a future version
+may narrow to one whose rule a condition states. A narrowed value is its
+base at run time, as every subtype's is.
 
 ### Validated types
 
@@ -5218,6 +5304,10 @@ fn main()
 end
 ```
 
+- A condition that checks a binding against a literal, or tests it for
+  emptiness, narrows it to a std subtype in each branch (§4 *Narrowing*):
+  in `if d != 0 then n / d else 0`, `d` is a `NonZeroInt` in the first
+  branch, and after `if d == 0 then return 0`, in the rest of the block.
 - An `if` without `else`, and an `else if` chain with no final `else`, is
   a statement, of type `Unit`. Its branch is `Unit`, leaves (`return`,
   `break`, a `?` that propagates, a call that never returns), or ends in an
@@ -5323,7 +5413,10 @@ matches. An arm is `Pattern -> body` or `Pattern when guard -> body` (§10
 body`, and the first arm whose condition is `True` runs. A condition is a
 `Bool`: `x + 1 -> ...` is `case condition must be Bool, got Int`. The arms must
 end with `_ -> body`, since conditions cannot be shown exhaustive: without one
-the error is ``non-exhaustive case: add a `_` arm``.
+the error is ``non-exhaustive case: add a `_` arm``. An arm's body runs where
+its condition is true and every earlier one false, which narrows the
+bindings they check (§4 *Narrowing*): after `n < 0` and `n == 0`, the `_`
+arm's `n` is a `PositiveInt`.
 
 ```nomi
 fn size(x: Int) -> String
@@ -6205,6 +6298,9 @@ pattern's names are in scope in the condition.
 - In a guard, `or` is the Boolean operator: `.Circle{r} when r < 1.0 or r >
   9.0`.
 - An arm with a guard never counts toward exhaustiveness.
+- A guard narrows what it checks in the arm's body, as an `if` condition
+  does its branch (§4 *Narrowing*): in `n when n > 0 -> ...`, `n` is a
+  `PositiveInt`.
 
 ### Alternatives: `or`
 
@@ -6387,6 +6483,9 @@ end
   `embeds`, the `else` branch, a binding with `else` and a piped `case` narrow
   nothing.
 - A narrowed value may still be passed where the enum is expected.
+- A `value is Pattern` test narrows nothing, in an `if` condition or
+  anywhere; `if Pattern = name` is the form that narrows. A condition
+  narrows a binding to a std subtype by a separate table (§4 *Narrowing*).
 
 ### Bindings with `else`
 

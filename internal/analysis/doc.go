@@ -826,7 +826,27 @@
 // solves a parameter a lambda argument's result names (Iter.reduce's
 // accumulator) to its base, since the lambda computes its next value.
 // Std's lengths, counts, sizes and indices are NonNegativeInts this way
-// without a `try_from` where they meet a literal.
+// without a `try_from` where they meet a literal. Inside a function type
+// the widening reaches the expected side too, where a function argument's
+// result meets a parameter an earlier value solved: `Iter.iterate(p,
+// next)` with p a PositiveInt and next an `(Int) -> Int` solves T to Int.
+//
+// A condition narrows a parameter or local binding to a std subtype in the
+// code it guards (spec §4 *Narrowing*; subtype_narrowing.go): condFacts
+// reads a fixed table of comparisons with a literal, `Iter.is_empty` and
+// comparisons with an empty literal, through `not`, `and` and `or`, into
+// the std numeric rules or non-emptiness each binding satisfies, and
+// narrowSubtypes records the subtype those give in checker.narrowed, which
+// every read of the binding takes (checkIdent), so ExprTypes, hover and
+// the IR builder see it. The regions are the branches of an `if`, the
+// right operand of `and` and `or`, a `case` arm's body after its guard or,
+// in a case with no subject, after its condition and the earlier ones,
+// and the rest of a block after an `if` that leaves or an assertion
+// (factsAfter). The same map holds a case arm's `embeds` narrowing
+// (narrowing.go), which the IR builder lowers as a projection; a subtype
+// narrowing is a static fact, since the value is its base at run time. A
+// user's subtype neither narrows nor is narrowed: its rule runs only in the
+// built program.
 //
 // Every parent
 // reaches one base (checkRefinementParents), so RefinementBase follows

@@ -190,9 +190,9 @@ test result: ok. 1 passed, 0 failed
   `type Email String when ...` converts to nothing, built the same way.
   `PositiveInt` is `NonNegativeInt and NonZeroInt`. `Int.clamp(n, 0..=10)`
   takes a range subtype.
-- With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n * n` a
-  `NonNegativeInt`, `n - 1` an Int, and `if c then n else 0` a
-  `NonNegativeInt`.
+- With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
+  Int, and `if c then n else 0` a `NonNegativeInt`. After `if d == 0 then
+  return`, `d` is a `NonZeroInt`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
   expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields

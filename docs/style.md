@@ -1104,9 +1104,12 @@ no answer, pick the first of these that fits (spec §4 *Subtypes*, §11
    and a pure rule can check it, take a subtype: a count is a
    `NonNegativeInt`, a buffer size a `PositiveInt`, a list that must have
    an element a `NonEmptyList`. A literal argument is checked when the
-   program is compiled, and a computed one pays one `try_from` where it
-   enters. Two arguments that must agree are one value with a rule: a
-   range, or a struct with a `when`.
+   program is compiled. A check narrows a binding (spec §4 *Narrowing*):
+   after `if d == 0 then return Err(.DivisionByZero)`, `d` is a
+   `NonZeroInt`, so a computed value often needs no `try_from`. Write the
+   check where the code already makes it; a value no check covers pays
+   one `try_from` where it enters. Two arguments that must agree are one
+   value with a rule: a range, or a struct with a `when`.
 2. **Define it.** When an input that looks wrong has the meaning a caller
    would want, give it that meaning: `String.take(s, -1)` is `""`, and
    `timer.sleep` with a negative duration returns at once. Define only the

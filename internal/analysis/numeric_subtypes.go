@@ -107,53 +107,66 @@ func numericTypeFacts(t Type) (*numericFamily, numericFacts) {
 // possibly negated. A Duration literal is a typed string the checker does
 // not evaluate, so it decides none.
 func literalNumericFacts(n ast.Node, fam *numericFamily) (numericFacts, bool) {
+	sign, nan, ok := literalSign(n, fam)
+	if !ok || nan {
+		// A NaN satisfies no rule.
+		return numericFacts{}, ok
+	}
+	// -0.0 is >= 0.0 and equal to 0.0, as 0 is.
+	return numericFacts{nonZero: sign != 0, nonNegative: sign >= 0}, true
+}
+
+// literalSign is the sign of n, a literal of fam's base as
+// literalNumericFacts takes, with whether it is a NaN; ok is false when n
+// is no such literal.
+func literalSign(n ast.Node, fam *numericFamily) (sign int, nan, ok bool) {
 	n = ungroupExpr(n)
 	neg := false
-	if u, ok := n.(*ast.Unary); ok && u.Op == "-" {
+	if u, isNeg := n.(*ast.Unary); isNeg && u.Op == "-" {
 		neg = true
 		n = ungroupExpr(u.Right)
 	}
-	sign := 0
 	switch v := n.(type) {
 	case *ast.IntLit:
 		if fam != intFamily {
-			return numericFacts{}, false
+			return 0, false, false
 		}
-		if v.Big != nil {
+		switch {
+		case v.Big != nil:
 			sign = v.Big.Sign()
-		} else if v.Value > 0 {
+		case v.Value > 0:
 			sign = 1
-		} else if v.Value < 0 {
+		case v.Value < 0:
 			sign = -1
 		}
 	case *ast.FloatLit:
 		if fam != floatFamily {
-			return numericFacts{}, false
+			return 0, false, false
 		}
-		if v.Value > 0 {
+		switch {
+		case v.Value > 0:
 			sign = 1
-		} else if v.Value < 0 {
+		case v.Value < 0:
 			sign = -1
-		} else if v.Value != 0 {
-			return numericFacts{}, true // NaN: no rule holds
+		case v.Value != 0:
+			return 0, true, true
 		}
 	case *ast.DecimalLit:
 		if fam != decimalFamily {
-			return numericFacts{}, false
+			return 0, false, false
 		}
 		d, err := rt.ParseDecimalLexeme(v.Lexeme)
 		if err != nil {
-			return numericFacts{}, false
+			return 0, false, false
 		}
 		sign = d.Sign()
 	default:
-		return numericFacts{}, false
+		return 0, false, false
 	}
 	if neg {
 		sign = -sign
 	}
-	// -0.0 is >= 0.0 and equal to 0.0, as 0 is.
-	return numericFacts{nonZero: sign != 0, nonNegative: sign >= 0}, true
+	return sign, false, true
 }
 
 // numericLiteral reports whether n is an Int, Float or Decimal literal,
