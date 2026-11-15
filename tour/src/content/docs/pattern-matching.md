@@ -649,9 +649,9 @@ Other languages draw these lines in other places:
 
 - **Nomi** has no `xs[i]`: `List.get` returns a `Maybe`, and an `Int` has
   no size limit. A task that returns an `Err` has not failed; that is its
-  result. A task fails when its body traps, which affects nothing until
-  `Task.await` traps with the same fault. `Task.outcome` returns the
-  failure as a value instead.
+  result. A task fails when its body traps. Every task is waited on, and
+  how you wait decides: `Task.await` traps with the same fault, and
+  `Task.outcome` returns the failure as a value.
 - **Elm**'s `modBy 0 n` crashes, though `n // 0` is `0`. Its integers are
   exact within 32 bits; past that the compilation target decides.
 - **Gleam**'s `int.divide` returns a `Result`. On JavaScript its `Int` is a
