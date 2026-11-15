@@ -13,11 +13,18 @@ end
 pub fn slices(series: String, length: Int) -> Result<List<String>, Error>
     size = String.length(series)
 
-    case
-        size == 0 -> Err(.EmptySeries)
-        length < 0 -> Err(.NegativeLength)
-        length == 0 -> Err(.ZeroLength)
-        length > size -> Err(.LengthTooLarge)
-        _ -> series |> Iter.windows(length) |> Iter.map(String.join) |> Iter.to_list() |> Ok()
+    case (size, PositiveInt.try_from(length))
+        (0, _) ->
+            Err(.EmptySeries)
+
+        (_, None) ->
+            Err(if length < 0 then .NegativeLength else .ZeroLength)
+
+        (_, Some(width)) ->
+            if width > size then
+                Err(.LengthTooLarge)
+            else
+                series |> Iter.windows(width) |> Iter.map(String.join) |> Iter.to_list() |> Ok()
+            end
     end
 end

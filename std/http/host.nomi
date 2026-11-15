@@ -7,7 +7,7 @@ import
     bool.Bool
     bytes.Bytes
     context.Context
-    int.Int
+    int.{Int, NonNegativeInt}
     io.Reader
     io.Writer
     lists.List
@@ -290,7 +290,7 @@ pub host fn format_time(nanos: Int) -> String
 pub host fn parse_time(text: String) -> Result<Int, String>
 
 /// A reader over `r` that fails past `max` bytes.
-pub host fn limit_body(r: Reader, max: Int) -> Reader
+pub host fn limit_body(r: Reader, max: NonNegativeInt) -> Reader
 
 /// A cookie jar: Go's net/http/cookiejar.
 pub host type Jar

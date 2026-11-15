@@ -12,7 +12,7 @@ import (
 // when the program runs.
 
 const refinementSrc = `import
-    std::duration.{Duration, PositiveDuration}
+    std::duration.{Duration, NonNegativeDuration, PositiveDuration}
     std::io
 end
 
@@ -44,12 +44,22 @@ fn interval(d: PositiveDuration) -> Duration
     d
 end
 
+fn wait(d: NonNegativeDuration) -> Duration
+    d
+end
+
 fn chance(p: Probability) -> Float
     p * 100.0
 end
 
 fn per_slot(total: Int, slots: PositiveInt) -> Int
     total / slots
+end
+
+subtype Wide Range<Int> when fn r -> Range.contains(r, 0) and Range.contains(r, 5)
+
+fn span(r: Wide) -> Int
+    Iter.count(r)
 end
 
 `
@@ -77,7 +87,15 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		{"    s: NonEmptyString = \"\"\n    io.inspect(s)\n",
 			"\"\" is not a NonEmptyString: `fn s -> s != \"\"` is false"},
 		{"    t: PositiveDuration = Duration\"0s\"\n    io.inspect(t)\n",
-			"Duration\"0s\" is not a PositiveDuration: `fn d -> Duration.as_nanos(d) > 0` is false"},
+			"Duration\"0s\" is not a PositiveDuration: PositiveDuration is a subtype of NonZeroDuration, and NonZeroDuration's rule `fn d -> Duration.as_nanos(d) != 0` is false"},
+		{"    io.inspect(wait(Duration\"-1s\"))\n",
+			"Duration\"-1s\" is not a NonNegativeDuration: `fn d -> Duration.as_nanos(d) >= 0` is false"},
+		{"    io.inspect(String.repeat(\"ab\", -2))\n",
+			"-2 is not a NonNegativeInt: `fn n -> n >= 0` is false"},
+		{"    io.inspect(span(1..3))\n",
+			"this Wide literal breaks its rule: `fn r -> Range.contains(r, 0) and Range.contains(r, 5)` is false"},
+		{"    io.inspect(Iter.chunks([1, 2], 0) |> Iter.to_list())\n",
+			"0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 		{"    io.inspect(Int.pow(2, -1))\n",
 			"-1 is not a NonNegativeInt: `fn n -> n >= 0` is false"},
 		{"    io.inspect(Port(70000))\n",

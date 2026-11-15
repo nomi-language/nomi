@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io"
 	"runtime"
-	"strconv"
 	"sync"
 )
 
@@ -102,18 +101,6 @@ func fileDo[T any](f File, body func(st *fileState) Result[T, IOError]) Result[T
 	return body(st)
 }
 
-func checkMax(op string, max int64) {
-	if max <= 0 {
-		Trap(op + ": max is " + strconv.FormatInt(max, 10) + "; it must be at least 1")
-	}
-}
-
-func checkOffset(op string, offset int64) {
-	if offset < 0 {
-		Trap(op + ": the position is " + strconv.FormatInt(offset, 10) + "; it must be at least 0")
-	}
-}
-
 // readAt reads up to max bytes at offset: Ok(None) at or past the end.
 func (st *fileState) readAt(offset, max int64) Result[Maybe[Bytes], IOError] {
 	buf := make([]byte, max)
@@ -138,9 +125,9 @@ func (st *fileState) writeAt(offset int64, data Bytes) Result[Unit, IOError] {
 }
 
 // FileRead is std/io's private `file_read`, which `File.read` calls: up to
-// max bytes at the position, which moves past them.
+// max bytes at the position, which moves past them. std declares max a
+// PositiveInt, and every position here a NonNegativeInt, so none is checked.
 func FileRead(f File, max int64) Result[Maybe[Bytes], IOError] {
-	checkMax("File.read", max)
 	return fileDo(f, func(st *fileState) Result[Maybe[Bytes], IOError] {
 		got := st.readAt(st.pos, max)
 		if got.Tag == TagOk && got.Ok.Tag == TagSome {
@@ -153,8 +140,6 @@ func FileRead(f File, max int64) Result[Maybe[Bytes], IOError] {
 // FileReadAt is `File.read_at`: up to max bytes at offset. The position
 // stays where it was.
 func FileReadAt(f File, offset, max int64) Result[Maybe[Bytes], IOError] {
-	checkOffset("File.read_at", offset)
-	checkMax("File.read_at", max)
 	return fileDo(f, func(st *fileState) Result[Maybe[Bytes], IOError] { return st.readAt(offset, max) })
 }
 
@@ -172,14 +157,12 @@ func FileWrite(f File, data Bytes) Result[Unit, IOError] {
 // FileWriteAt is `File.write_at`: data at offset. A write past the end
 // fills the gap with zeros. The position stays where it was.
 func FileWriteAt(f File, offset int64, data Bytes) Result[Unit, IOError] {
-	checkOffset("File.write_at", offset)
 	return fileDo(f, func(st *fileState) Result[Unit, IOError] { return st.writeAt(offset, data) })
 }
 
 // FileSeek is `File.seek`: the position becomes to, counted from the start.
 // A position past the end is allowed; a write there fills the gap.
 func FileSeek(f File, to int64) Result[Unit, IOError] {
-	checkOffset("File.seek", to)
 	return fileDo(f, func(st *fileState) Result[Unit, IOError] {
 		st.pos = to
 		return Ok[Unit, IOError](Unit{})
@@ -205,7 +188,6 @@ func FileSize(f File) Result[int64, IOError] {
 // FileTruncate is `File.truncate`: the file's size becomes size. The
 // position stays where it was.
 func FileTruncate(f File, size int64) Result[Unit, IOError] {
-	checkOffset("File.truncate", size)
 	return fileDo(f, func(st *fileState) Result[Unit, IOError] {
 		if !st.src.Writable {
 			return Err[Unit](IOError{Tag: TagIOPermissionDenied, Path: st.src.Name})

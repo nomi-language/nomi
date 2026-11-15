@@ -6880,6 +6880,19 @@ func (c *checker) callFnTypeFromResolved(node ast.Node) Type {
 // T, so it fills what the endpoints leave open: `c: Range<List<Int>> =
 // []..[]` (spec §5 *Type arguments from the arguments*).
 func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
+	// A range literal where a subtype of Range is expected builds it, as
+	// `[1, 2]` builds a NonEmptyList: checked against the Range at the end
+	// of the subtype's chain, its rules run when the program is compiled
+	// (checkCollectionRefinementLit).
+	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && refinementOf(dt) != nil && c.buildsDistinct(dt) {
+		if in := resolveTypeVar(literalInnerOf(dt)); isStdRangeType(in) {
+			ty := c.checkRangeLit(n, in)
+			if ty == nil {
+				return nil
+			}
+			return c.checkCollectionRefinementLit(n, c.distinctLiteralType(dt, in, ty))
+		}
+	}
 	var endpoint Type
 	if st, ok := resolveTypeVar(expected).(*StructType); ok && st.Name == "Range" && isStdOrigin(st.Origin) && len(st.TypeArgs) == 1 && concreteExpected(st.TypeArgs[0]) {
 		endpoint = st.TypeArgs[0]
@@ -6935,6 +6948,12 @@ func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
 		}
 	}
 	return c.instantiateRangeType(elemTy)
+}
+
+// isStdRangeType reports whether t is std's Range<T>.
+func isStdRangeType(t Type) bool {
+	st, ok := t.(*StructType)
+	return ok && st.Name == "Range" && isStdOrigin(st.Origin) && len(st.TypeArgs) == 1
 }
 
 // instantiateRangeType is std's Range<elem>. It reads std's declaration

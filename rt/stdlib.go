@@ -27,8 +27,8 @@ import (
 //
 // Some of these fault, and the text is Nomi-observable: `nomi run` prints the
 // fault after the line of the program's call. So
-// `strings.String.repeat: negative count -2` is a recorded text. Do not tidy
-// one: the golden files hold these exact strings.
+// `Comparable.clamp: low 2.0 is greater than high 1.0` is a recorded text.
+// Do not tidy one: the golden files hold these exact strings.
 
 // --- std/strings -----------------------------------------------------------
 //
@@ -137,17 +137,9 @@ func StringLines(s string) *List[string] {
 	return listOf(parts)
 }
 
-// StringRepeat is `String.repeat`. A negative count is a runtime fault.
+// StringRepeat is `String.repeat`. std declares count a NonNegativeInt.
 func StringRepeat(s string, count int64) string {
-	if count < 0 {
-		Trap(negativeRepeatText(count))
-		return ""
-	}
 	return strings.Repeat(s, int(count))
-}
-
-func negativeRepeatText(count int64) string {
-	return fmt.Sprintf("strings.String.repeat: negative count %d", count)
 }
 
 // StringCompare is std/strings' private `string_compare`: byte-lexicographic,

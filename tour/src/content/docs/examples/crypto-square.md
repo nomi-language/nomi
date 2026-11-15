@@ -44,10 +44,11 @@ end
 
 /// The fewest columns that hold `length` letters in a rectangle no taller
 /// than it is wide.
-fn width(length: PositiveInt) -> Int
+fn width(length: PositiveInt) -> PositiveInt
     root = Int.sqrt(length)
 
-    if root * root == length then root else root + 1
+    // A positive length has a root of at least 1.
+    PositiveInt.try_from(if root * root == length then root else root + 1)!
 end
 
 // FILE: crypto_square_test.nomi

@@ -7022,6 +7022,14 @@ T before
 T --- stderr ---
 T line 15: Duration out of range: 9223372036854775808 nanoseconds is more than a Duration holds, about 292 years either way
 T
+C internal/irbuild/testdata/stdlib_trap_host.nomi@03d24637a3e9c3e1
+E 1
+N 0
+H fd42394df793a594bb8279c9c9f6c2715ba49005a449a31726c4e53ff9c9d201
+T before
+T --- stderr ---
+T line 20: hash.pbkdf2_sha256: length must be at most 1024 bytes, got 2000
+T
 C internal/irbuild/testdata/stdlib_trap_lambda.nomi@26e25cd9ce7cae03
 E 1
 N 0
@@ -7037,14 +7045,6 @@ H 70dddc006f5aca8027746a39090776e09ad1b6cbc1e6b781b58c08295e3be497
 T before
 T --- stderr ---
 T line 8: division by zero
-T
-C internal/irbuild/testdata/stdlib_trap_repeat.nomi@1095f5a23e254588
-E 1
-N 0
-H 44db7036b251cb691a4e33863129713dc42ea8e12c349d1af0103e9cfb6b6e3c
-T before
-T --- stderr ---
-T line 17: strings.String.repeat: negative count -2
 T
 C internal/irbuild/testdata/stdlib_trap_shift.nomi@5cce6e0e50bb5800
 E 1

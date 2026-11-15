@@ -2258,6 +2258,10 @@ A value enters a subtype three ways:
   `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
+  A range literal whose endpoints are both literals is one where a subtype
+  of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
+  Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` is
+  checked, and `0..n` there is an error naming `n` and `Wide.try_from`.
   The compiler evaluates the rule of each ancestor that has one
   on the literal before the program runs, each once, a parent's ancestors
   before the parent and the parents in the order they are written, then
@@ -2317,9 +2321,12 @@ functions whose result keeps the guarantee (`NonEmptyList.map`,
 `NonEmptySet.union` with any Set), a constructor that cannot fail
 (`NonEmptyList.of(first, rest)`), and a length or size that is a
 `PositiveInt`. A std function whose argument
-would otherwise trap takes one: `Int.pow`'s exponent is a `NonNegativeInt`,
-so `Int.pow(2, -1)` is
-``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``. A std function
+would otherwise trap or be ignored takes one: `Int.pow`'s exponent and
+`String.repeat`'s count are `NonNegativeInt`s, so `Int.pow(2, -1)` is
+``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``, and a size
+that must hold something is a `PositiveInt` (`Channel.buffered`'s
+capacity, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`). A
+computed argument goes through `try_from`. A std function
 whose result always satisfies one returns it: a length, size or count
 (`List.length`, `String.length`, `Map.size`, `Iter.count`) and an index
 (`Iter.with_index`'s, `Iter.find_index`'s) are `NonNegativeInt`s, and so
@@ -6666,7 +6673,8 @@ A trap prints `line N:` and then its own text: `line 4: division by zero`,
   (`Iter.map(xs, fn x -> 10 / x)`) is the program's code, so the trap names the
   lambda's line.
 - A trap whose own text names no line (a host function's, such as
-  `String.repeat` with a negative count) gets the line of the program's call.
+  `hash.pbkdf2_sha256` with a length past 1024 bytes) gets the line of the
+  program's call.
 - A `todo` names its own file and line instead (*Unwritten code: `todo`*).
 - `nomi run`, `nomi test`, a built executable and the REPL print the same
   line.

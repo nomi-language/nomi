@@ -1,7 +1,6 @@
 package rt
 
 import (
-	"fmt"
 	"sync"
 	"sync/atomic"
 )
@@ -124,14 +123,12 @@ type ChannelClosed struct{}
 
 // ChannelBuffered is `Channel.buffered(capacity)`.
 //
-// Zero is rejected rather than aliased to the unbuffered constructor, which is
-// std's decision: "a channel is buffered or it is a
-// rendezvous, and 0 is not a spelling of the second one". A computed capacity
-// sliding silently from hand-off to rendezvous is the thing the rejection buys.
+// std declares capacity a PositiveInt rather than aliasing 0 to the
+// unbuffered constructor: "a channel is buffered or it is a rendezvous, and 0
+// is not a spelling of the second one". A computed capacity goes through
+// `PositiveInt.try_from`, so it cannot slide silently from hand-off to
+// rendezvous.
 func ChannelBuffered[T any](capacity int64) Channel[T] {
-	if capacity < 1 {
-		Trap(ChannelCapacityText(capacity))
-	}
 	return channelOf(&Chan[T]{ch: make(chan T, capacity), cap: int(capacity)})
 }
 
@@ -146,18 +143,9 @@ func channelOf[T any](c *Chan[T]) Channel[T] {
 	return Channel[T]{Sender: Sender[T]{c: c}, Receiver: Receiver[T]{c: c}}
 }
 
-// ChannelCapacityText is the fault `Channel.buffered(n < 1)` raises.
-//
-// A function rather than an inline literal for trap.go's stated reason: an
-// observable string has one copy.
-func ChannelCapacityText(capacity int64) string {
-	return fmt.Sprintf(
-		"Channel.buffered: capacity must be at least 1, got %d — for a channel with no buffer, use Channel.unbuffered()",
-		capacity)
-}
-
 // ChannelDoubleCloseText is the fault a second `Sender.close` raises. A
-// function for ChannelCapacityText's reason.
+// function rather than an inline literal for trap.go's stated reason: an
+// observable string has one copy.
 func ChannelDoubleCloseText() string { return "Sender.close: channel already closed" }
 
 // --- the three operations ---------------------------------------------------

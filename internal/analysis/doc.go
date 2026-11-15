@@ -861,8 +861,10 @@
 //     fields are literals, or a collection literal whose elements are,
 //     through nested collection and tuple literals, where a subtype of
 //     a collection, or of a subtype of one, is expected or as the
-//     argument of the call form (checkCollectionRefinementLit,
-//     literalInnerOf, refinementCtorArg): the rule is
+//     argument of the call form, or a range literal whose endpoints are
+//     literals where a subtype of Range is expected (checkRangeLit)
+//     (checkCollectionRefinementLit, literalInnerOf, refinementCtorArg):
+//     the rule is
 //     evaluated when the program is compiled (vmhost's checkRefinements
 //     over irbuild's RefinementSites). A chain that reaches no base, its
 //     parent naming no type or a declaration cycle, is reported where it

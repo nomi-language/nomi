@@ -147,7 +147,7 @@ import
     duration.{Duration, PositiveDuration}
     equatable.Equatable
     instant.Instant
-    int.Int
+    int.{Int, PositiveInt}
     iter.Iter
     json.{FromJson, Json, ToJson}
     lists.List
@@ -1068,7 +1068,7 @@ impl Worker
     ///   snoozed or discarded, and for each queue call that failed.
     pub fn new(
         queue:            Queue,
-        max_running:      Int,
+        max_running:      PositiveInt,
         queues:           List<String> = ["default"],
         rate:             Maybe<Rate> = None,
         poll:             Duration = Duration.seconds(5),

@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 754
-declared-cases 4192
+declared-cases 4190
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -665,13 +665,12 @@ T nomi run: <root>/tests/04-scalars-and-text/decimals/test_helpers.nomi declares
 T
 C 04-scalars-and-text/encodings_test.nomi
 E 0
-N 4
-H 6d8b44684ea1b032ab34291c5727c2642882ba99b13d72d2dd3d7da4bcc4c868
+N 3
+H 527a87ed5cb384bbac02e6170f619a92e5bc6f99c4b3badb9e1cb8469c5fd66d
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: a signed token round-trips through base64 and checks in constant time
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: hex and base64 read what they write
 T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: a query and a path segment escape what their place needs
-T ok <root>/tests/04-scalars-and-text/encodings_test.nomi :: secure bytes of a negative count trap at the program's call
-T test result: ok. 4 passed, 0 failed
+T test result: ok. 3 passed, 0 failed
 T
 C 04-scalars-and-text/floats_test.nomi
 E 0
@@ -792,11 +791,11 @@ T
 C 04-scalars-and-text/random_test.nomi
 E 0
 N 6
-H e18829e5e7cbfe7816cb04f4ce3dc0a1210b4762cc8d39e7c6bc7b2fb15cec30
+H ad874d3010d9528a08914b2367bbddcf13758142653a0981cfc39cd61a99690a
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: seeded generators produce deterministic values
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: random generators compose dependent draws
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators require positive total weight
-T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators reject negative weights
+T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators reject infinite weights
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: an integer range of any width draws in range
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: a float range wider than a Float can span draws in range
 T test result: ok. 6 passed, 0 failed
@@ -4068,9 +4067,8 @@ T nomi run: <root>/tests/16-concurrency/concurrent_diagnostics/test_helpers.nomi
 T
 C 16-concurrency/concurrent_runtime_test.nomi
 E 0
-N 9
-H ec8c830df5504205b9d4ce6d6ef1912603aed2960823ad43f1558073d23b2605
-T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: buffered rejects a capacity that is not a buffer
+N 8
+H 70649c9e762a604cda9f778fc2084ee857c2036a23e4cee978de2ccec8bac651
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: unbuffered send and receive meet across two tasks
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: producer consumer pipeline drains after channel close
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: parallel sleepers complete inside concurrent block
@@ -4079,7 +4077,7 @@ T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: nested concurre
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: env context timeout cancels blocked channel receives
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / a short-circuit cancels its siblings instead of waiting for them
 T ok <root>/tests/16-concurrency/concurrent_runtime_test.nomi :: sibling cancellation is observable under a virtual clock / cancellation reaches tasks nested inside a cancelled sibling
-T test result: ok. 9 passed, 0 failed
+T test result: ok. 8 passed, 0 failed
 T
 C 16-concurrency/jobs/app.nomi
 E 0

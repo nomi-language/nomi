@@ -63,7 +63,8 @@ impl Context
     pub host fn with_deadline(c: Context, at: Instant) -> Context
 
     /// Child context with deadline at `now() + dur`. If the parent has
-    /// a tighter deadline already, the parent's deadline wins.
+    /// a tighter deadline already, the parent's deadline wins. A zero or
+    /// negative `dur` makes a context whose deadline has already passed.
     //! child = Context.with_timeout(Context.root(), Duration.seconds(-1))
     //! assert Context.deadline_remaining(child) == Maybe.Some(Duration.seconds(0))
     //

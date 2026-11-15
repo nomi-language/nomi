@@ -1708,7 +1708,6 @@
 "strings.String.repeat#0(\"ab\", 3)"	"value String(\"ababab\")"
 "strings.String.repeat#1(\"x\", 0)"	"value String(\"\")"
 "strings.String.repeat#2(\"é\", 2)"	"value String(\"éé\")"
-"strings.String.repeat#3(\"x\", -1)"	"fault strings.String.repeat: negative count -1"
 "strings.String.to_decimal#0(\"1.50\")"	"value maybe.Maybe/4.Some{0=Decimal(1.50)}"
 "strings.String.to_decimal#1(\"abc\")"	"value maybe.Maybe/4.None{}"
 "strings.String.to_decimal#2(\"-0.001\")"	"value maybe.Maybe/4.Some{0=Decimal(-0.001)}"

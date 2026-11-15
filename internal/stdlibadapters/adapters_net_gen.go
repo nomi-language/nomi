@@ -5039,7 +5039,7 @@ func (b *bound) fn802Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return v, true, nil
 }
 
-// fn804 adapts http/host.limit_body: limit_body(r: Reader, max: Int) -> Reader
+// fn804 adapts http/host.limit_body: limit_body(r: Reader, max: NonNegativeInt) -> Reader
 func (b *bound) fn804(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("http/host.limit_body", 2, len(args))

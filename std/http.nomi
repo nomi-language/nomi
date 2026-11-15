@@ -52,7 +52,7 @@ import
     html.Html
     http::host as http_host
     instant.Instant
-    int.Int
+    int.{Int, NonNegativeInt, PositiveInt}
     io
     io.{Reader, Writer}
     iter.Iter
@@ -642,15 +642,19 @@ end
 
 /// Copies at most `left` bytes of `r` to `w`.
 fn copy_capped(r: Reader, w: Writer, left: Int) -> Result<Unit, io.Error>
-    if left <= 0 then return Ok(Unit)
-
-    case Reader.read(r, max: Int.min(left, 65_536))?
-        Some(chunk) ->
-            Writer.write(w, chunk)?
-            copy_capped(r, w, left - Bytes.length(chunk))
-
+    case PositiveInt.try_from(Int.min(left, 65_536))
         None ->
             Ok(Unit)
+
+        Some(max) ->
+            case Reader.read(r, max:)?
+                Some(chunk) ->
+                    Writer.write(w, chunk)?
+                    copy_capped(r, w, left - Bytes.length(chunk))
+
+                None ->
+                    Ok(Unit)
+            end
     end
 end
 
@@ -771,7 +775,9 @@ impl Request
     //!     {
     //!         ..testing.request(Method.Post, "/"),
     //!         headers: Headers[("Content-Type", "application/x-www-form-urlencoded")],
-    //!         body:    Body.Stream(Reader.from_text("a=${String.repeat("x", size - 2)}")),
+    //!         body: Body.Stream(
+    //!             Reader.from_text("a=${String.repeat("x", NonNegativeInt.try_from(size - 2)!)}")
+    //!         ),
     //!     }
     //! end
     //!
@@ -830,7 +836,7 @@ impl Request
     //!
     //! upload = fn size: Int ->
     //!     overhead = Bytes.length(FormPart.encode([file("")]).body)
-    //!     encoded = FormPart.encode([file(String.repeat("x", size - overhead))])
+    //!     encoded = FormPart.encode([file(String.repeat("x", NonNegativeInt.try_from(size - overhead)!))])
     //!
     //!     {
     //!         ..testing.request(Method.Post, "/upload"),
@@ -1004,7 +1010,7 @@ impl Request
     /// form readers `Error.BodyTooLarge`. `max` becomes the request's
     /// `body_limit`, which replaces the form defaults, so an upload route
     /// can raise them; a second limit only lowers the first.
-    pub fn limit_body(request: Request, max: Int) -> Request
+    pub fn limit_body(request: Request, max: NonNegativeInt) -> Request
         body_limit = case request.body_limit
             Some(earlier) -> Int.min(earlier, max)
             None          -> max
@@ -2403,7 +2409,7 @@ pub struct Server
     /// The largest request body, in bytes: each request is limited as
     /// `Request.limit_body` limits it, which replaces the form readers'
     /// defaults. `None` leaves bodies unlimited but for those defaults.
-    max_body: Maybe<Int> = None
+    max_body: Maybe<NonNegativeInt> = None
     /// Whether connections are kept open between requests.
     keep_alives: Bool = True
     /// A deadline for each request's handler, on its context.
@@ -3758,7 +3764,7 @@ end
 //! upload = http.limit_body(fn r: Request -> Response{body: Body.Text("${r.body_limit}")}, 1_000)
 //! assert Response.text(upload(testing.request(Method.Post, "/upload"))) == Ok("Some(1000)")
 //
-pub fn limit_body(handler: Handler, max: Int) -> (Request) -> Response
+pub fn limit_body(handler: Handler, max: NonNegativeInt) -> (Request) -> Response
     fn request -> ToResponse.to_response(handler(Request.limit_body(request, max)))
 end
 

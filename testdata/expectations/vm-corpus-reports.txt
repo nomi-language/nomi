@@ -28,6 +28,7 @@
 03-tooling-and-diagnostics/formatting_test.nomi
 04-scalars-and-text/code_points_test.nomi
 04-scalars-and-text/codepoint_literals_test.nomi
+04-scalars-and-text/encodings_test.nomi
 04-scalars-and-text/floats_test.nomi
 04-scalars-and-text/interpolate_composite_test.nomi
 04-scalars-and-text/interpolate_display_value_test.nomi
