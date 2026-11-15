@@ -583,46 +583,48 @@ a	irScalarBuilder.ifaceContainerCall | false | base == ""#1	irqualcall.go:286	ex
 a	irScalarBuilder.ifaceContainerCall | false | f == nil ¦¦ bl.g.stdInsts == nil#1	irqualcall.go:310	expect,irbuild,projectgen,vmhost,grid	
 a	irScalarBuilder.ifaceContainerCall | false | ib == nil ¦¦ ib.Interface == nil ¦¦ typeText(ib.Interface) != iface && !strings.HasPrefix(…#1	irqualcall.go:314	expect,irbuild,projectgen,vmhost,grid	
 b	irScalarBuilder.qualCallLowered | false | fa.Field == nil#1	irqualcall.go:456	-	parser always sets FieldAccess.Field
-d	irScalarBuilder.qualCallLowered | false | rebound#1	irqualcall.go:472	-	a std module name rebound by the program, whose call stdModuleOwnerCall does not handle; not found
-b	irScalarBuilder.qualCallLowered | false | isStd#1	irqualcall.go:483	-	defensive fence: stdModuleOwnerCall answers handled false only when its bareReaches argument is true, and this call passes false
-b	irScalarBuilder.qualCallLowered | false | name != ""#1	irqualcall.go:492	-	the checker records a generic subtype literal's check owner only as a declaration it resolved, whose synthesized `try_from` resolvedOwnerPlan finds; a miss would surface as the literal's unchecked-literal error, never a silent pass (vmhost TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope)
-b	irScalarBuilder.qualCallLowered | false | isStd#2	irqualcall.go:504	-	defensive fence: stdModuleOwnerCall answers handled false only when its bareReaches argument is true, and this call passes false
-d	irScalarBuilder.qualCallLowered | false | resolvedTypeSymbol(bl.g.fa, canon) == nil#1	irqualcall.go:513	-	a generated parent check through an alias whose target this file cannot name and no program file or std module declares a `try_from` for; the checker resolved the call to a declaration, which is one or the other (vmhost TestTryFrom_ATypeOverAnImportedAliasOfASubtype); no program found that reaches it
-b	irScalarBuilder.qualCallLowered | false | irQualIsLocal(bl, obj.Name)#1	irqualcall.go:567	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
-a	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:577	expect,irbuild	
-b	irScalarBuilder.markSignalCallback | false | unguarded#1	irqualcall.go:612	-	fence: callbackCarriesSignal answers true only for a lambda or a capture
-a	irScalarBuilder.typeQualCall | false | bound#1	irqualcall.go:697	irbuild	
-a	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:866	expect,irbuild,projectgen,vmhost,grid	
-b	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1576	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
-d	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1588	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one
-d	irScalarBuilder.siblingCall | note | "a `go`-bound sibling declaration with no VM body"#1	irqualcall.go:1596	-	needs a Go-bound sibling host fn taking/returning a function; Go FFI not exercised here
-d	irScalarBuilder.siblingCall | false | !planned#1	irqualcall.go:1605	-	bare/qualified sibling calls with named args, defaults and trailing-lambda routing all plan; not found
-b	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1723	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
-d	irScalarBuilder.scalarTextCall | false | !args.ok ¦¦ len(args.kinds) != 1 ¦¦ !irScalarLeafKind(args.kinds[0]) ¦¦ args.kinds[0] != b…#1	irqualcall.go:1784	-	probe: handled false, the caller tries the impl route
-b	irScalarBuilder.stdModuleIfaceCall | false | decl == nil ¦¦ decl.Kind != analysis.SymbolInterface ¦¦ decl.Node == nil#1	irqualcall.go:1950	-	defensive fence: stdModuleInterface found the same declaration in the same module before the call
-d	irScalarBuilder.stdModuleIfaceCall | false | !args.ok ¦¦ len(args.kinds) == 0#1	irqualcall.go:1954	-	args.ok is false only when an operand declines on its own; every function of a std interface a file may shadow (DateParts, TimeParts, Anchored, ToJson, FromJson, Assertable) takes a parameter; not found
-d	irScalarBuilder.stdModuleIfaceCall | false | plan == nil#1	irqualcall.go:1973	-	the gap it held (a std interface's impl beside a local interface of its name) lowers (TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName); std and program receivers, a function value and a local struct of the name all find a plan; a generic or existential receiver beside a local interface of the name is refused by the checker first, which resolves `calendar.DateParts` in a type to the local interface
-a	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:2073	irbuild	
+d	irScalarBuilder.qualCallLowered | false | rebound#1	irqualcall.go:481	-	a std module name rebound by the program, whose call stdModuleOwnerCall does not handle; not found
+b	irScalarBuilder.qualCallLowered | false | isStd#1	irqualcall.go:492	-	defensive fence: stdModuleOwnerCall answers handled false only when its bareReaches argument is true, and this call passes false
+b	irScalarBuilder.qualCallLowered | false | name != ""#1	irqualcall.go:501	-	defensive fence: the checker resolved the owner to a subtype declaration, whose generated `try_from` every such declaration has, and resolvedOwnerPlan plans the call to it (vmhost TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope reaches the block)
+b	irScalarBuilder.qualCallLowered | false | isStd#2	irqualcall.go:513	-	defensive fence: stdModuleOwnerCall answers handled false only when its bareReaches argument is true, and this call passes false
+d	irScalarBuilder.qualCallLowered | false | resolvedTypeSymbol(bl.g.fa, canon) == nil#1	irqualcall.go:522	-	a generated parent check through an alias whose target this file cannot name and no program file or std module declares a `try_from` for; the checker resolved the call to a declaration, which is one or the other (vmhost TestTryFrom_ATypeOverAnImportedAliasOfASubtype); no program found that reaches it
+b	irScalarBuilder.qualCallLowered | false | irQualIsLocal(bl, obj.Name)#1	irqualcall.go:576	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
+a	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:586	expect,irbuild	
+b	irScalarBuilder.markSignalCallback | false | unguarded#1	irqualcall.go:621	-	fence: callbackCarriesSignal answers true only for a lambda or a capture
+a	irScalarBuilder.typeQualCall | false | bound#1	irqualcall.go:706	irbuild	
+a	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:875	expect,irbuild,projectgen,vmhost,grid	
+b	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1585	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
+d	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1597	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one
+d	irScalarBuilder.siblingCall | note | "a `go`-bound sibling declaration with no VM body"#1	irqualcall.go:1605	-	needs a Go-bound sibling host fn taking/returning a function; Go FFI not exercised here
+d	irScalarBuilder.siblingCall | false | !planned#1	irqualcall.go:1614	-	bare/qualified sibling calls with named args, defaults and trailing-lambda routing all plan; not found
+b	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1732	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
+d	irScalarBuilder.scalarTextCall | false | !args.ok ¦¦ len(args.kinds) != 1 ¦¦ !irScalarLeafKind(args.kinds[0]) ¦¦ args.kinds[0] != b…#1	irqualcall.go:1793	-	probe: handled false, the caller tries the impl route
+b	irScalarBuilder.stdModuleIfaceCall | false | decl == nil ¦¦ decl.Kind != analysis.SymbolInterface ¦¦ decl.Node == nil#1	irqualcall.go:1959	-	defensive fence: stdModuleInterface found the same declaration in the same module before the call
+d	irScalarBuilder.stdModuleIfaceCall | false | !args.ok ¦¦ len(args.kinds) == 0#1	irqualcall.go:1963	-	args.ok is false only when an operand declines on its own; every function of a std interface a file may shadow (DateParts, TimeParts, Anchored, ToJson, FromJson, Assertable) takes a parameter; not found
+d	irScalarBuilder.stdModuleIfaceCall | false | plan == nil#1	irqualcall.go:1982	-	the gap it held (a std interface's impl beside a local interface of its name) lowers (TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName); std and program receivers, a function value and a local struct of the name all find a plan; a generic or existential receiver beside a local interface of the name is refused by the checker first, which resolves `calendar.DateParts` in a type to the local interface
+a	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:2082	irbuild	
 b	irScalarBuilder.rangeMake | false | t.Start == nil ¦¦ t.End == nil#1	irrange.go:27	-	parser/checker: `3..` gets a Unit end and is rejected ("range endpoints must have the same type"); no open-start syntax
 a	irScalarBuilder.rangeMake | false | !ok ¦¦ ek != elem#1	irrange.go:35	irbuild	
 a	irScalarBuilder.rangeCall | false | !args.ok ¦¦ len(args.kinds) == 0 ¦¦ !irRetainedRangeKind(args.kinds[0])#1	irrange.go:61	irbuild	
 b	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#1	irrange.go:67	-	checker types Range.bounded?(r) with one argument
-b	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#2	irrange.go:79	-	std's Range Debug and Display functions take one argument; another count is the checker's arity error
-b	irScalarBuilder.rangeCall | false | len(args.kinds) != 2 ¦¦ args.kinds[1] != elem#1	irrange.go:89	-	checker types Range.contains?(r, n: T)
-d	irScalarBuilder.rangeCall | false | unguarded#1	irrange.go:104	-	gapCRangeToString's reproducer (reason: qualified call, Type.method: Range.to_string) lowers now without reaching it; no other program reaching it found
-b	irScalarBuilder.rangeFrom | false | !args.ok ¦¦ len(args.kinds) != want ¦¦ (want == 1 && args.kinds[0] != kindInt)#1	irrange.go:118	-	checker types Range.from(n: Int) and Range.naturals()
-b	irScalarBuilder.rangeFrom | false | !irRetainedRangeKind(k)#1	irrange.go:122	-	Range<Int> is always a retained range kind
-b	irScalarBuilder.rangeStructLit | false | len(t.Fields) != 3#1	irrange.go:147	-	std-only fence: Range is an opaque struct, its literal lowers only in std/ranges, whose two bodies have three fields
-b	irScalarBuilder.rangeStructLit | false | !bare ¦¦ name != "None"#1	irrange.go:156	-	std-only fence: std/ranges' Range.from/naturals write `end: None`
-b	irScalarBuilder.rangeStructLit | false | !bare ¦¦ name != "False"#1	irrange.go:160	-	std-only fence: std/ranges' bodies write `inclusive: False`
-b	irScalarBuilder.rangeStructLit | false | unguarded#1	irrange.go:163	-	std-only fence: std/ranges' bodies name only start/end/inclusive
-b	irScalarBuilder.rangeStructLit | false | start == nil#1	irrange.go:167	-	std-only fence: std/ranges' bodies set start
-b	irScalarBuilder.rangeStructLit | false | !ok ¦¦ k != kindInt#1	irrange.go:171	-	std-only fence: std/ranges' start is an Int (n or 0)
-b	irScalarBuilder.rangeStructLit | false | !irRetainedRangeKind(rk)#1	irrange.go:175	-	std-only fence: Range<Int> is always retained
-b	irScalarBuilder.rangeStepBy | false | len(args.kinds) != 2 ¦¦ !irRetainedValueKind(args.kinds[1])#1	irrange.go:190	-	checker requires T: Steppable<S>; std impls step Int/Decimal/Codepoint by retained kinds, Float is rejected
-b	irScalarBuilder.elemStepper | false | !shared#1	irrange.go:237	-	a program Steppable impl takes the impl branch first (user struct Range.step_by lowers); std Steppable elements Int, Decimal, Codepoint have a shared Maybe
-b	irScalarBuilder.elemStepper | false | step == nil ¦¦ step.irBody == nil#1	irrange.go:241	-	std's Steppable.step_by bodies exist for Int, Decimal and Codepoint
-d	irScalarBuilder.discreteRef | false | f == nil ¦¦ f.irBody == nil#1	irrange.go:296	-	std's Discrete function at the element kind; nil only when std's instance did not lower (its own declines)
+b	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#2	irrange.go:74	-	std's Range Debug and Display functions take one argument; another count is the checker's arity error
+b	irScalarBuilder.rangeCall | false | !anchored#1	irrange.go:88	-	Maybe is in every program's prelude, so preludeNamed anchors it wherever a Range is lowered
+b	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#3	irrange.go:105	-	checker types Range.start, Range.stop and Range.is_inclusive with one argument
+b	irScalarBuilder.rangeCall | false | len(args.kinds) != 2 ¦¦ args.kinds[1] != elem#1	irrange.go:115	-	checker types Range.contains?(r, n: T)
+d	irScalarBuilder.rangeCall | false | unguarded#1	irrange.go:130	-	gapCRangeToString's reproducer (reason: qualified call, Type.method: Range.to_string) lowers now without reaching it; no other program reaching it found
+b	irScalarBuilder.rangeFrom | false | !args.ok ¦¦ len(args.kinds) != want ¦¦ (want == 1 && args.kinds[0] != kindInt)#1	irrange.go:144	-	checker types Range.from(n: Int) and Range.naturals()
+b	irScalarBuilder.rangeFrom | false | !irRetainedRangeKind(k)#1	irrange.go:148	-	Range<Int> is always a retained range kind
+b	irScalarBuilder.rangeStructLit | false | len(t.Fields) != 3#1	irrange.go:173	-	std-only fence: Range is an opaque struct, its literal lowers only in std/ranges, whose two bodies have three fields
+b	irScalarBuilder.rangeStructLit | false | !bare ¦¦ name != "None"#1	irrange.go:182	-	std-only fence: std/ranges' Range.from/naturals write `end: None`
+b	irScalarBuilder.rangeStructLit | false | !bare ¦¦ name != "False"#1	irrange.go:186	-	std-only fence: std/ranges' bodies write `inclusive: False`
+b	irScalarBuilder.rangeStructLit | false | unguarded#1	irrange.go:189	-	std-only fence: std/ranges' bodies name only start/end/inclusive
+b	irScalarBuilder.rangeStructLit | false | start == nil#1	irrange.go:193	-	std-only fence: std/ranges' bodies set start
+b	irScalarBuilder.rangeStructLit | false | !ok ¦¦ k != kindInt#1	irrange.go:197	-	std-only fence: std/ranges' start is an Int (n or 0)
+b	irScalarBuilder.rangeStructLit | false | !irRetainedRangeKind(rk)#1	irrange.go:201	-	std-only fence: Range<Int> is always retained
+b	irScalarBuilder.rangeStepBy | false | len(args.kinds) != 2 ¦¦ !irRetainedValueKind(args.kinds[1])#1	irrange.go:216	-	checker requires T: Steppable<S>; std impls step Int/Decimal/Codepoint by retained kinds, Float is rejected
+b	irScalarBuilder.elemStepper | false | !shared#1	irrange.go:263	-	a program Steppable impl takes the impl branch first (user struct Range.step_by lowers); std Steppable elements Int, Decimal, Codepoint have a shared Maybe
+b	irScalarBuilder.elemStepper | false | step == nil ¦¦ step.irBody == nil#1	irrange.go:267	-	std's Steppable.step_by bodies exist for Int, Decimal and Codepoint
+d	irScalarBuilder.discreteRef | false | f == nil ¦¦ f.irBody == nil#1	irrange.go:322	-	std's Discrete function at the element kind; nil only when std's instance did not lower (its own declines)
 a	irScalarBuilder.readerFromChunks | false | !args.ok#1	irreader.go:19	irbuild	
 b	irScalarBuilder.readerFromChunks | false | elem != want#1	irreader.go:30	-	the checker types from_chunks' argument as an Iter of String or Bytes, the reader's element
 b	irScalarBuilder.recordMakeOf | false | t.Spread != nil ¦¦ len(t.Fields) == 0#1	irrecord.go:53	-	parser builds `{}` as a block, never an empty StructLit; a spread returned above

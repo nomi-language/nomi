@@ -286,7 +286,9 @@
 // Discrete scalar, walks with Codepoint's built in, stepping over the
 // surrogate block (rt.CodepointRangeSeq): each element costs its Codepoint
 // record and no call. A Range of any other element calls its linked impls
-// per element.
+// per element. A Range's parts (`Range.start`, `Range.stop`,
+// `Range.is_inclusive`) are pure hosts over its record (rangehosts.go),
+// so a subtype rule that reads them runs when a literal is checked.
 //
 // `Iter.zip` pulls its right side one element per left element. When the
 // right side is the view of a List, a Vector or a `Range<Int>` (its Src),

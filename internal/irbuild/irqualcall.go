@@ -458,6 +458,15 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 	method := fa.Field.Name
 	obj, isIdent := ast.QualifierIdent(fa.Object)
 	ti, isType := fa.Object.(*ast.TypeIdent)
+	if isType && method == "unchecked" && len(t.Args) == 1 {
+		if _, isSubtype := bl.g.refinementDecl(ti.Name); isSubtype {
+			// A subtype's `unchecked` is its value, which is its base's
+			// (uncheckedRefinement): `ClosedRange.unchecked(r)` in a std
+			// body the shared lowering retains, which builds no instance
+			// of the generic `unchecked`.
+			return bl.lower(t.Args[0])
+		}
+	}
 	if isType {
 		if owner, mod, rebound := bl.g.stdOwnerByDecl(ti); rebound {
 			// `Duration.seconds(1)` where the checker bound `Duration` to

@@ -185,13 +185,11 @@ test result: ok. 1 passed, 0 failed
 - `subtype Port Int when fn p -> p >= 1` is an Int. A literal Port is
   checked when compiling; another Int needs `Port.try_from(n)`, a Maybe.
   `type Email String when ...` converts to nothing, built the same way.
-  `A and B` is both: `PositiveInt` is `NonNegativeInt and NonZeroInt`.
-  The prelude's `NonEmptyList<T>` makes `NonEmptyList.first(xs)` a `T`.
-- `+` and `*` keep the std numeric subtypes where they hold: with `n` a
-  `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n * n` a `NonNegativeInt`
-  and `n - 1` an `Int`. A literal beside one that satisfies its rule is one:
-  `if c then n else 0` and `Maybe.with_default(found, 0)` are
-  `NonNegativeInt`s.
+  `PositiveInt` is `NonNegativeInt and NonZeroInt`. `Int.clamp(n, 0..=10)`
+  takes a range subtype.
+- With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n * n` a
+  `NonNegativeInt`, `n - 1` an Int, and `if c then n else 0` a
+  `NonNegativeInt`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
   expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields

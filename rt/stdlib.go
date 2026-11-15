@@ -26,8 +26,7 @@ import (
 // # The trap texts are fixed, not invented
 //
 // Some of these fault, and the text is Nomi-observable: `nomi run` prints the
-// fault after the line of the program's call. So
-// `Comparable.clamp: low 2.0 is greater than high 1.0` is a recorded text.
+// fault after the line of the program's call, so each is a recorded text.
 // Do not tidy one: the golden files hold these exact strings.
 
 // --- std/strings -----------------------------------------------------------
@@ -493,30 +492,6 @@ func FloatTan(x float64) float64 { return math.Tan(x) }
 // FloatAtan2 is `Float.atan2`: the angle of the point (x, y) from the
 // positive x axis, in radians from -π to π.
 func FloatAtan2(y, x float64) float64 { return math.Atan2(y, x) }
-
-// ComparableClampReversed is std/comparable's private `clamp_reversed`:
-// `Comparable.clamp` calls it with its bounds, as `Debug` writes them, when
-// low is greater than high, a range the caller wrote backwards.
-func ComparableClampReversed(low, high string) Unit {
-	Trap("Comparable.clamp: low " + low + " is greater than high " + high)
-	return Unit{}
-}
-
-// FloatRequireClampBounds is std/float's private `require_clamp_bounds`, the
-// check `Float.clamp` makes of its bounds: a NaN bound is no range, and a low
-// above high is a range written backwards, so each traps, naming the bounds
-// as `Comparable.clamp` does.
-func FloatRequireClampBounds(low, high float64) Unit {
-	switch {
-	case math.IsNaN(low):
-		Trap("Comparable.clamp: low NaN is not a number")
-	case math.IsNaN(high):
-		Trap("Comparable.clamp: high NaN is not a number")
-	case low > high:
-		Trap("Comparable.clamp: low " + FormatFloat(low) + " is greater than high " + FormatFloat(high))
-	}
-	return Unit{}
-}
 
 // FloatBits is std/float's private `float_bits`: the IEEE-754 bit pattern as an
 // Int, backing the Float `Hashable` impl.

@@ -7006,14 +7006,6 @@ T inspect float: 2.5
 T hash zero: 0
 T hash int: 7
 T
-C internal/irbuild/testdata/stdlib_trap_clamp.nomi@2b7243a074648aad
-E 1
-N 0
-H 71587b854d70208421337e078120977baf1a9d2e53896026697ac3c875c0dc09
-T before
-T --- stderr ---
-T line 9: Comparable.clamp: low 2.0 is greater than high 1.0
-T
 C internal/irbuild/testdata/stdlib_trap_deep.nomi@1de068afbfeb0ed5
 E 1
 N 0
@@ -7045,6 +7037,14 @@ H 70dddc006f5aca8027746a39090776e09ad1b6cbc1e6b781b58c08295e3be497
 T before
 T --- stderr ---
 T line 8: division by zero
+T
+C internal/irbuild/testdata/stdlib_trap_random.nomi@38f066ba40b4fd71
+E 1
+N 0
+H ed07a378ab046324e025793ae2648f3dc5fc9c59ea15328490653c172cf6b763
+T before
+T --- stderr ---
+T line 12: Generator.float: bounds must be finite, got -Inf and 1.0
 T
 C internal/irbuild/testdata/stdlib_trap_shift.nomi@5cce6e0e50bb5800
 E 1

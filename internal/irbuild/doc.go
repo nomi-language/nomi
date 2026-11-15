@@ -712,9 +712,13 @@
 // (`Int.min`), so it never defines a name a program's own `Int.min` call
 // defines too.
 //
-// Range's and Iter's own protocols (`known_count`, `is_infinite`,
-// `steps_between` as a Range's step count) keep their lowering in iter.go
-// and irrange.go: the VM drives them with the impl's functions as values
+// Range's own functions are intrinsics (irrange.go): `contains`,
+// `is_bounded` and its parts `start`, `stop` and `is_inclusive`, which the
+// VM reads off the range's record with no element method, so a subtype
+// rule generic over a Comparable element (`ClosedRange`, `BoundedRange`)
+// lowers and runs as any body does, at compile time too. Range's and
+// Iter's own protocols (`known_count`, `is_infinite`, `steps_between` as a
+// Range's step count) keep their lowering in iter.go and irrange.go: the VM drives them with the impl's functions as values
 // and answers an inherited default statically, and `Iter` is generic, which
 // the template does not cover.
 //
@@ -909,7 +913,11 @@
 // A generic subtype is its base at its type arguments: an annotation
 // `NonEmptyList<Int>` is List<Int>'s kind (genericRefinementKind, which
 // projects the base with the declaration's parameters standing for the
-// arguments), and so is a type the checker solved to one. A literal of one
+// arguments), and so is a type the checker solved to one. In a std
+// signature, `BoundedRange<Int>` in `Generator.int`, it is the base's
+// signature kind at the written arguments (stdGenericRefinementKind),
+// which the shared lowering retains as it does a body over the base. A
+// literal of one
 // is checked by a function of no arguments that builds the literal and
 // calls the subtype's `try_from` instance at the literal's type
 // arguments, the call the checker typed (RefinementSiteStep.Check,

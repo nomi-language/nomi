@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 84
-declared-cases 1040
+declared-cases 1047
 failing 0
 C actors
 E 0
@@ -1001,9 +1001,10 @@ T ok Presence.to_json (impl ToJson for Presence<T>)
 T ok Presence.from_json (impl FromJson for Presence<T>)
 C process
 E 0
-N 8
-H a41908e48a5e6da07ea2206a89d75e071f2a665dba2f48d6a01dc23ab915262a
+N 9
+H e6d69d80921668b9f69be1739db26eb45e469331db6f07048319470b173bdf53
 T ok struct Exit
+T ok type ExitCode
 T ok struct Command
 T ok Status.is_success
 T ok Status.code
@@ -1040,14 +1041,20 @@ T ok Generator.flat_map
 T ok Generator.list
 C ranges
 E 0
-N 6
-H d9a0d675c8bc90282c1ced311c9c778cedfad73f6ec4477a01ea657d7cb819a9
+N 12
+H cdb652801875b25b2df9ca66f9db1eeaae682eb9a99cf445bfe2bdbfbc673bcc
 T ok Range.from
 T ok Range.naturals
 T ok Range.step_by
 T ok Range.is_bounded
+T ok Range.start
+T ok Range.stop
+T ok Range.is_inclusive
 T ok Range.contains (impl Contains for Range<T>)
 T ok Range.to_string (impl Display for Range<T>)
+T ok type NonEmptyRange
+T ok type ClosedRange
+T ok type BoundedRange
 C regex
 E 0
 N 4

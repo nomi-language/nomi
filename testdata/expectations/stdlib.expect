@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 86
-declared-cases 1069
+declared-cases 1075
 failing 0
 C actors
 E 0
@@ -217,9 +217,9 @@ T
 C comparable
 E 0
 N 2
-H 4208cc45f6279bfefc9594800c68f1f00fa1c0ab1094cc57ec749b7753154504
-T ok <root>/std/comparable.nomi :: impl / chain //! test lines 28-43
-T ok <root>/std/comparable.nomi :: Comparable //! test lines 98-128
+H 8e35431a61d2d82398ce2a145129229b177f5380b5bc2f6df42cc4302c8d113d
+T ok <root>/std/comparable.nomi :: impl / chain //! test lines 29-44
+T ok <root>/std/comparable.nomi :: Comparable //! test lines 99-129
 T test result: ok. 2 passed, 0 failed
 T
 C compiler
@@ -375,49 +375,49 @@ T
 C float
 E 0
 N 42
-H 780544e2980ed6488b90790122d98f4c62a32847812a1f1ba67c597c47084ea9
-T ok <root>/std/float.nomi :: impl / nan //! test line 45
-T ok <root>/std/float.nomi :: impl / positive_infinity //! test line 51
-T ok <root>/std/float.nomi :: impl / negative_infinity //! test line 57
-T ok <root>/std/float.nomi :: impl / pi //! test lines 63-64
-T ok <root>/std/float.nomi :: impl / e //! test lines 70-71
-T ok <root>/std/float.nomi :: impl / is_nan //! test lines 76-77
-T ok <root>/std/float.nomi :: impl / is_infinite //! test lines 82-83
-T ok <root>/std/float.nomi :: impl / is_finite //! test lines 90-92
-T ok <root>/std/float.nomi :: impl / to_int //! test lines 101-105
-T ok <root>/std/float.nomi :: impl / to_decimal //! test lines 114-115
-T ok <root>/std/float.nomi :: impl / round //! test lines 132-141
-T ok <root>/std/float.nomi :: impl / floor //! test lines 148-149
-T ok <root>/std/float.nomi :: impl / ceil //! test lines 154-155
-T ok <root>/std/float.nomi :: impl / trunc //! test lines 160-161
-T ok <root>/std/float.nomi :: impl / abs //! test lines 167-170
-T ok <root>/std/float.nomi :: impl / equal_within //! test lines 185-191
-T ok <root>/std/float.nomi :: impl / sign //! test lines 201-204
-T ok <root>/std/float.nomi :: impl / pow //! test lines 220-224
-T ok <root>/std/float.nomi :: impl / sqrt //! test lines 230-232
-T ok <root>/std/float.nomi :: impl / exp //! test lines 238-240
-T ok <root>/std/float.nomi :: impl / log //! test lines 246-249
-T ok <root>/std/float.nomi :: impl / log2 //! test lines 255-256
-T ok <root>/std/float.nomi :: impl / log10 //! test lines 262-263
-T ok <root>/std/float.nomi :: impl / sin //! test lines 268-270
-T ok <root>/std/float.nomi :: impl / cos //! test lines 275-276
-T ok <root>/std/float.nomi :: impl / tan //! test lines 281-282
-T ok <root>/std/float.nomi :: impl / atan2 //! test lines 291-293
-T ok <root>/std/float.nomi :: impl / format //! test lines 302-308
-T ok <root>/std/float.nomi :: impl / format_percent //! test lines 322-326
-T ok <root>/std/float.nomi :: impl / parse_in //! test lines 336-340
-T ok <root>/std/float.nomi :: impl / parse_percent_in //! test lines 354-358
-T ok <root>/std/float.nomi :: NonZeroFloat //! test lines 403-406
-T ok <root>/std/float.nomi :: NonNegativeFloat //! test lines 415-419
-T ok <root>/std/float.nomi :: PositiveFloat //! test lines 426-427
-T ok <root>/std/float.nomi :: impl / to_string //! test lines 438-439
-T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 451-452
-T ok <root>/std/float.nomi :: impl / empty_product //! test lines 470-471
-T ok <root>/std/float.nomi :: impl / remainder //! test lines 486-491
-T ok <root>/std/float.nomi :: impl / inspect //! test line 499
-T ok <root>/std/float.nomi :: impl / min //! test lines 568-571
-T ok <root>/std/float.nomi :: impl / max //! test lines 588-590
-T ok <root>/std/float.nomi :: impl / clamp //! test lines 612-616
+H f8c074b3362614bbc34edcfaf1ae8ac5dbac5229fa2661e5a5d61d0ea3edbec9
+T ok <root>/std/float.nomi :: impl / nan //! test line 46
+T ok <root>/std/float.nomi :: impl / positive_infinity //! test line 52
+T ok <root>/std/float.nomi :: impl / negative_infinity //! test line 58
+T ok <root>/std/float.nomi :: impl / pi //! test lines 64-65
+T ok <root>/std/float.nomi :: impl / e //! test lines 71-72
+T ok <root>/std/float.nomi :: impl / is_nan //! test lines 77-78
+T ok <root>/std/float.nomi :: impl / is_infinite //! test lines 83-84
+T ok <root>/std/float.nomi :: impl / is_finite //! test lines 91-93
+T ok <root>/std/float.nomi :: impl / to_int //! test lines 102-106
+T ok <root>/std/float.nomi :: impl / to_decimal //! test lines 115-116
+T ok <root>/std/float.nomi :: impl / round //! test lines 133-142
+T ok <root>/std/float.nomi :: impl / floor //! test lines 149-150
+T ok <root>/std/float.nomi :: impl / ceil //! test lines 155-156
+T ok <root>/std/float.nomi :: impl / trunc //! test lines 161-162
+T ok <root>/std/float.nomi :: impl / abs //! test lines 168-171
+T ok <root>/std/float.nomi :: impl / equal_within //! test lines 186-192
+T ok <root>/std/float.nomi :: impl / sign //! test lines 202-205
+T ok <root>/std/float.nomi :: impl / pow //! test lines 221-225
+T ok <root>/std/float.nomi :: impl / sqrt //! test lines 231-233
+T ok <root>/std/float.nomi :: impl / exp //! test lines 239-241
+T ok <root>/std/float.nomi :: impl / log //! test lines 247-250
+T ok <root>/std/float.nomi :: impl / log2 //! test lines 256-257
+T ok <root>/std/float.nomi :: impl / log10 //! test lines 263-264
+T ok <root>/std/float.nomi :: impl / sin //! test lines 269-271
+T ok <root>/std/float.nomi :: impl / cos //! test lines 276-277
+T ok <root>/std/float.nomi :: impl / tan //! test lines 282-283
+T ok <root>/std/float.nomi :: impl / atan2 //! test lines 292-294
+T ok <root>/std/float.nomi :: impl / format //! test lines 303-309
+T ok <root>/std/float.nomi :: impl / format_percent //! test lines 323-327
+T ok <root>/std/float.nomi :: impl / parse_in //! test lines 337-341
+T ok <root>/std/float.nomi :: impl / parse_percent_in //! test lines 355-359
+T ok <root>/std/float.nomi :: NonZeroFloat //! test lines 404-407
+T ok <root>/std/float.nomi :: NonNegativeFloat //! test lines 416-420
+T ok <root>/std/float.nomi :: PositiveFloat //! test lines 427-428
+T ok <root>/std/float.nomi :: impl / to_string //! test lines 436-437
+T ok <root>/std/float.nomi :: impl / empty_sum //! test lines 449-450
+T ok <root>/std/float.nomi :: impl / empty_product //! test lines 468-469
+T ok <root>/std/float.nomi :: impl / remainder //! test lines 484-489
+T ok <root>/std/float.nomi :: impl / inspect //! test line 497
+T ok <root>/std/float.nomi :: impl / min //! test lines 566-569
+T ok <root>/std/float.nomi :: impl / max //! test lines 586-588
+T ok <root>/std/float.nomi :: impl / clamp //! test lines 609-614
 T test result: ok. 42 passed, 0 failed
 T
 C fs
@@ -1179,32 +1179,38 @@ T
 C random
 E 0
 N 12
-H 7afdac1dec66b3f88c4fc24cfa341847d693620f1c2bc91f7bceb97b6b6051b1
-T ok <root>/std/random.nomi :: impl / from_int //! test lines 72-74
-T ok <root>/std/random.nomi :: secure_bytes //! test lines 107-111
-T ok <root>/std/random.nomi :: impl / step //! test lines 151-153
-T ok <root>/std/random.nomi :: impl / int //! test lines 163-172
-T ok <root>/std/random.nomi :: impl / float //! test lines 184-188
-T ok <root>/std/random.nomi :: impl / bool //! test lines 196-197
-T ok <root>/std/random.nomi :: impl / constant //! test lines 204-205
-T ok <root>/std/random.nomi :: impl / uniform //! test lines 216-220
-T ok <root>/std/random.nomi :: impl / weighted //! test lines 233-238
-T ok <root>/std/random.nomi :: impl / map //! test lines 253-256
-T ok <root>/std/random.nomi :: impl / flat_map //! test lines 276-281
-T ok <root>/std/random.nomi :: impl / list //! test lines 294-304
+H 7d1bb284025efd3f9b176b7070aaecf2df488ffaa093f8bcf1415b3ddbfeca0e
+T ok <root>/std/random.nomi :: impl / from_int //! test lines 73-75
+T ok <root>/std/random.nomi :: secure_bytes //! test lines 108-112
+T ok <root>/std/random.nomi :: impl / step //! test lines 149-151
+T ok <root>/std/random.nomi :: impl / int //! test lines 162-174
+T ok <root>/std/random.nomi :: impl / float //! test lines 190-196
+T ok <root>/std/random.nomi :: impl / bool //! test lines 206-207
+T ok <root>/std/random.nomi :: impl / constant //! test lines 214-215
+T ok <root>/std/random.nomi :: impl / uniform //! test lines 226-230
+T ok <root>/std/random.nomi :: impl / weighted //! test lines 243-248
+T ok <root>/std/random.nomi :: impl / map //! test lines 263-266
+T ok <root>/std/random.nomi :: impl / flat_map //! test lines 286-291
+T ok <root>/std/random.nomi :: impl / list //! test lines 304-314
 T test result: ok. 12 passed, 0 failed
 T
 C ranges
 E 0
-N 6
-H 644d182d158f1225e121d0eec0aff6462e8eb623ce2f27736c9e9ba7e83046d9
-T ok <root>/std/ranges.nomi :: impl / from //! test lines 47-52
-T ok <root>/std/ranges.nomi :: impl / naturals //! test lines 60-61
-T ok <root>/std/ranges.nomi :: impl / step_by //! test lines 81-90
-T ok <root>/std/ranges.nomi :: impl / is_bounded //! test lines 98-99
-T ok <root>/std/ranges.nomi :: impl / contains //! test lines 112-118
-T ok <root>/std/ranges.nomi :: impl / to_string //! test lines 141-144
-T test result: ok. 6 passed, 0 failed
+N 12
+H 14836818f434796bf8ef6ea481e6dc925aea832d7d947593790d6e1a91d05605
+T ok <root>/std/ranges.nomi :: NonEmptyRange //! test lines 46-52
+T ok <root>/std/ranges.nomi :: ClosedRange //! test lines 62-64
+T ok <root>/std/ranges.nomi :: BoundedRange //! test lines 72-73
+T ok <root>/std/ranges.nomi :: impl / from //! test lines 83-88
+T ok <root>/std/ranges.nomi :: impl / naturals //! test lines 96-97
+T ok <root>/std/ranges.nomi :: impl / step_by //! test lines 117-126
+T ok <root>/std/ranges.nomi :: impl / is_bounded //! test lines 134-135
+T ok <root>/std/ranges.nomi :: impl / start //! test lines 146-147
+T ok <root>/std/ranges.nomi :: impl / stop //! test lines 155-157
+T ok <root>/std/ranges.nomi :: impl / is_inclusive //! test lines 165-167
+T ok <root>/std/ranges.nomi :: impl / contains //! test lines 177-183
+T ok <root>/std/ranges.nomi :: impl / to_string //! test lines 206-209
+T test result: ok. 12 passed, 0 failed
 T
 C regex
 E 0

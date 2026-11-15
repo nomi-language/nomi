@@ -66,6 +66,32 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 		if len(args.kinds) != 1 {
 			return no()
 		}
+	case "start", "stop", "is_inclusive":
+		// A Range's parts, read off its record with no element method, so
+		// a subtype rule generic over a Comparable element reads them as
+		// any body does (ClosedRange, BoundedRange).
+		if len(args.kinds) != 1 {
+			return no()
+		}
+		elem, _ := rangeElem(args.kinds[0])
+		result := kindBool
+		switch method {
+		case "start":
+			result = elem
+		case "stop":
+			// A Maybe of a program's type is the program's instance, as
+			// stepperSignature types a program's step_by.
+			maybeElem, shared := bl.g.sharedMaybe(elem)
+			if !shared {
+				a, anchored := bl.g.preludeNamed("Maybe")
+				if !anchored {
+					return no()
+				}
+				maybeElem = bl.g.preludeInstance(a, []kind{elem})
+			}
+			result = maybeElem
+		}
+		return bl.qualEmit(t, args, &irQualPlan{token: name, name: name, result: result, host: true})
 	case "step_by":
 		return bl.rangeStepBy(t, args)
 	case "known_count", "is_infinite", "each_while":
