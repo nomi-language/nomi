@@ -73,8 +73,9 @@ impl Decimal
     /// quotient with `mode`. It always returns a value at the named scale.
     /// Use it when the answer's places are fixed, as cents are; `a / b`
     /// keeps 34 significant digits instead, and `divide_exact` never rounds.
-    /// Runtime error on a zero `b`, or when `mode` is `Unnecessary` and the
-    /// exact quotient does not fit at `scale`.
+    /// Runtime error on a zero `b`, when `mode` is `Unnecessary` and the
+    /// exact quotient does not fit at `scale`, or for a `scale` past
+    /// Decimal's, -2147483648 to 2147483647.
     //! assert Decimal.divide(10d, 3d, 2, RoundingMode.HalfEven) == 3.33d
     //! assert Decimal.divide(10.00d, 4d, 2, RoundingMode.Down) == 2.50d
     //
@@ -95,7 +96,8 @@ impl Decimal
     /// Quantizes `d` to exactly `scale` fractional digits using `mode`. Increasing
     /// the scale pads trailing zeros (always exact); decreasing it rounds. A
     /// negative scale rounds to tens/hundreds/… A runtime error results only when
-    /// `mode` is `Unnecessary` and rounding would lose information.
+    /// `mode` is `Unnecessary` and rounding would lose information, or for a
+    /// `scale` past Decimal's, -2147483648 to 2147483647.
     //! assert Decimal.round(3.14159d, 2, RoundingMode.HalfEven) == 3.14d
     //! assert Decimal.round(2.5d, 0, RoundingMode.HalfEven) == 2d
     //! assert Decimal.round(1d, 2, RoundingMode.Up) == 1.00d
@@ -120,7 +122,8 @@ impl Decimal
     /// The square root of `d` to exactly `scale` digits after the decimal
     /// point, rounding with `mode`, as `Decimal.divide` rounds its quotient.
     /// A root that ends within `scale` digits is exact under every mode; one
-    /// that does not traps under `Unnecessary`. `d` is a
+    /// that does not traps under `Unnecessary`, and a `scale` past
+    /// Decimal's, -2147483648 to 2147483647, traps too. `d` is a
     /// `NonNegativeDecimal`, and so is its root; a value from data goes
     /// through `NonNegativeDecimal.try_from`.
     //! assert Decimal.sqrt(2d, 4, RoundingMode.HalfEven) == 1.4142d

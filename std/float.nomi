@@ -111,7 +111,8 @@ impl Float
     /// rounding the Float's exact binary value with `mode`. The scale and
     /// mode are required so it never hands back `0.1000…0055` silently.
     /// Returns None for NaN and ±Infinity. `RoundingMode.Unnecessary` traps
-    /// when rounding would lose information.
+    /// when rounding would lose information, and so does a `scale` past
+    /// Decimal's, -2147483648 to 2147483647.
     //! assert Float.to_decimal(0.1, 2, RoundingMode.HalfEven) == Maybe.Some(0.10d)
     //! assert Float.to_decimal(3.14159, 2, RoundingMode.Floor) == Maybe.Some(3.14d)
     //

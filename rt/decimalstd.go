@@ -81,7 +81,7 @@ func FloatToDecimal(f float64, scale int64, mode RoundingMode) Maybe[Decimal] {
 	if rat == nil {
 		return None[Decimal]()
 	}
-	rounded, err := RatToDecimal(rat).Round(int32(scale), mode)
+	rounded, err := RatToDecimal(rat).Round(decimalScaleArg("Float.to_decimal", scale), mode)
 	if err != nil {
 		decimalFault("Float.to_decimal", err)
 	}
@@ -92,7 +92,7 @@ func FloatToDecimal(f float64, scale int64, mode RoundingMode) Maybe[Decimal] {
 // a zero divisor and on RoundUnnecessary when the exact quotient does not fit
 // at scale.
 func DecimalDivide(a, b Decimal, scale int64, mode RoundingMode) Decimal {
-	res, err := a.DivRound(b, int32(scale), mode)
+	res, err := a.DivRound(b, decimalScaleArg("Decimal.divide", scale), mode)
 	if err != nil {
 		decimalFault("Decimal.divide", err)
 	}
@@ -120,11 +120,23 @@ func DecimalDivideExact(a, b Decimal) Maybe[Decimal] {
 // permits it -- the mode asserts that no information is lost, not that no
 // digits move.
 func DecimalRound(d Decimal, scale int64, mode RoundingMode) Decimal {
-	res, err := d.Round(int32(scale), mode)
+	res, err := d.Round(decimalScaleArg("Decimal.round", scale), mode)
 	if err != nil {
 		decimalFault("Decimal.round", err)
 	}
 	return res
+}
+
+// decimalScaleArg narrows the scale a std function takes as an Int to a
+// Decimal's int32 scale, trapping with fn's name, the scale and the range
+// for one past it, where a bare int32 conversion would wrap it to another
+// scale and answer at that one.
+func decimalScaleArg(fn string, scale int64) int32 {
+	s, ok := fitScale(scale)
+	if !ok {
+		Trap(fmt.Sprintf("%s: scale %d is past a Decimal's, which is %d to %d", fn, scale, math.MinInt32, math.MaxInt32))
+	}
+	return s
 }
 
 // decimalFault traps with a Decimal std function's fault: the function's Nomi
@@ -163,13 +175,17 @@ func DecimalSqrt(d Decimal, scale int64, mode RoundingMode) Decimal {
 	if d.Sign() < 0 {
 		Trap(fmt.Sprintf("Decimal.sqrt: negative number %s", d.Display()))
 	}
-	s := int32(scale)
+	s := decimalScaleArg("Decimal.sqrt", scale)
 	a := new(big.Int).Set(d.MantissaOrZero())
 	b := big.NewInt(1)
-	if t := 2*int64(s) - int64(d.Scale); t >= 0 {
-		a.Mul(a, pow10(int32(t)))
+	t := 2*int64(s) - int64(d.Scale)
+	if t > math.MaxInt32 || t < -math.MaxInt32 {
+		Trap(fmt.Sprintf("Decimal.sqrt: a root at scale %d of a number at scale %d needs 10^%d, past a Decimal's scale, which is %d to %d", scale, d.Scale, t, math.MinInt32, math.MaxInt32))
+	}
+	if t >= 0 {
+		a.Mul(a, pow10(t))
 	} else {
-		b = pow10(int32(-t))
+		b = pow10(-t)
 	}
 	q := new(big.Int).Sqrt(new(big.Int).Quo(a, b))
 	// r is how far A is past q's square, in B units: 4(A - q^2 B), against
@@ -242,7 +258,7 @@ func RatToDecimal(r *big.Rat) Decimal {
 	if scale < 0 {
 		scale = 0
 	}
-	scaled := new(big.Int).Mul(num, pow10(scale))
+	scaled := new(big.Int).Mul(num, pow10(int64(scale)))
 	q := new(big.Int)
 	rem := new(big.Int)
 	q.QuoRem(scaled, den, rem)
