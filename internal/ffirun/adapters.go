@@ -111,6 +111,9 @@ func generateAdaptersNamed(projectRoot string, packages []DiscoveredPackage, pre
 		}
 	}
 	g := hostgen.New("main", base.ms.Resolver(), handles)
+	// A project's `Int` reaches a Go int64 and is refused past its range
+	// as the program runs (spec §19).
+	g.AdmitUncheckedInts()
 	g.SetOwnPackage("main")
 	g.SetPrefix(prefix)
 	g.Reserve(wrapperImportAliases...)

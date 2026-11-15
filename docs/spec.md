@@ -2352,7 +2352,10 @@ functions whose result keeps the guarantee (`NonEmptyList.map`,
 `NonEmptyList.prepend` onto any List, `NonEmptyMap.put` into any Map,
 `NonEmptySet.union` with any Set), a constructor that cannot fail
 (`NonEmptyList.of(first, rest)`), and a length or size that is a
-`PositiveInt`. A std function whose argument
+`PositiveInt`. Outside the prelude, std::int's `Int64` is the Ints
+from -2^63 to 2^63 - 1. `Instant.as_nanos` returns one, and a std
+function whose limit is 64 bits takes one, so `Int64.try_from(n)` checks a
+computed value before the call. A std function whose argument
 would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
 `String.repeat`'s count, `Int.bit_count`'s argument and the digit counts
 of `Int.format` and `Float.format_percent` are `NonNegativeInt`s, so
@@ -10156,7 +10159,7 @@ A binding's Nomi types project to Go types:
 - **Enums.** A declared Nomi `enum` has no projection. The only enums that cross are `Result`, `Maybe` and `Bool`, as a trailing Go `error`, `*T` and `bool`, matched by the std type's identity: a same-named type of another module is rejected.
 - **Results.** The Go signature decides the result. With `N` results that are not `error`, `N == 0` projects to `Unit`, `N == 1` to that value, and `N >= 2` to the tuple `(A, B, ...)`. A trailing `error` wraps that in `Result<_, String>`: `error` alone is `Result<Unit, String>`, `(T, error)` is `Result<T, String>`, and `(A, B, error)` is `Result<(A, B), String>`.
 - **Tuples** project in result position only, since Go has no tuple type to take as a parameter. A Go struct against a Nomi struct of the same shape carries several values both ways.
-- **Distinct types.** A distinct type, opaque or not, crosses as its inner type, at every depth: `type Id Int` as `int64` or any Go integer width an `Int` takes, `type Ids List<Int>` as `[]int64`, a distinct over a struct as a Go struct with that struct's fields, and `type Outer Inner` over `type Inner Int` as `int64`. The value Go returns is wrapped in the declared type again. So `Duration` and `Instant`, both `opaque type ... Int` in std, may also fill an `int64` slot. A marker type (`type Expired`) holds no value and has no projection.
+- **Distinct types.** A distinct type, opaque or not, crosses as its inner type, at every depth: `type Id Int` as `int64` or any Go integer width an `Int` takes, `type Ids List<Int>` as `[]int64`, a distinct over a struct as a Go struct with that struct's fields, and `type Outer Inner` over `type Inner Int` as `int64`. The value Go returns is wrapped in the declared type again. So `Duration` (`opaque type Duration Int` in std) and `Instant` (`opaque type Instant Int64`, a subtype crossing as its base) may also fill an `int64` slot. A marker type (`type Expired`) holds no value and has no projection.
 
 **The check.** Bindings are checked against Go source before the program loads: the project's own packages, packages of required modules in the Go module cache or a local `replace`, the packages a bound package's signatures and struct fields name, and bound standard library packages, read from the toolchain's GOROOT with this platform's build constraints. A missing name, a generic Go function and a signature mismatch are errors that point at the binding:
 

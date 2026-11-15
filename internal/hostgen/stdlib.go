@@ -50,6 +50,9 @@ type Table struct {
 	Funcs  []FuncRow
 	// ModuleOf names the module that declares the `host fn` a row binds.
 	ModuleOf func(row FuncRow) (string, error)
+	// UncheckedInts generates as a project's `go` bindings are
+	// (Generator.AdmitUncheckedInts).
+	UncheckedInts bool
 }
 
 // Generate renders one adapter per row of tb.Funcs.
@@ -85,6 +88,9 @@ func (tb Table) generator() (*Generator, error) {
 		bindings = append(bindings, Binding{Key: row.Name, Fn: row.Fn, Go: row.Go, Decl: hf, PanicsPropagate: row.PanicsPropagate})
 	}
 	g := New(tb.Package, modules.Resolver(), handles)
+	if tb.UncheckedInts {
+		g.AdmitUncheckedInts()
+	}
 	for _, b := range bindings {
 		if err := g.Add(b); err != nil {
 			return nil, err
@@ -106,11 +112,18 @@ func NewModules(source func(module string) ([]byte, bool)) *Modules {
 }
 
 // LoadModules starts a module set over source, with std's prelude enums
-// loaded and their tag order checked.
+// loaded and their tag order checked, and std's prelude and the modules it
+// re-exports from, where the source has it, so a program's declaration
+// resolves a prelude name it does not import.
 func LoadModules(source func(module string) ([]byte, bool)) (*Modules, error) {
 	ms := NewModules(source)
 	for _, prelude := range []string{"maybe", "results"} {
 		if _, err := ms.Load(prelude); err != nil {
+			return nil, err
+		}
+	}
+	if _, ok := source("prelude"); ok {
+		if _, err := ms.Load("prelude"); err != nil {
 			return nil, err
 		}
 	}

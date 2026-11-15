@@ -2205,6 +2205,15 @@ func checkDeriveComponentTypes(fa, into *FileAnalysis, impls *ProjectImplIndex, 
 			// requirement to the call site.
 			return
 		}
+		if base, baseFA, ok := deriveSubtypeBase(fa, fileOf, baseName); ok && ifaceName != "FromJson" {
+			// A subtype's value is its base's and has the base's impls
+			// (spec §4 *Subtypes*), so the derived body's demand is the
+			// base's: `year: Int64` is Int's Comparable. FromJson is not:
+			// the base's would build a value the subtype's rule never
+			// checked.
+			report(baseFA, componentDesc, fieldName, fieldPos, base)
+			return
+		}
 		if isInterfaceTypeName(fa, baseName) {
 			// Interface-typed field/payload (existential): the runtime
 			// value at this slot is of some concrete type that implements
@@ -2678,6 +2687,72 @@ func deriveDeclHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf fun
 		}
 	}
 	return true
+}
+
+// deriveSubtypeBase is the first parent of the non-generic subtype
+// baseName names in fa, and the file that names it, or false when baseName
+// is no such subtype. Types are not resolved when derives are checked, so it
+// reads the declaration.
+func deriveSubtypeBase(fa *FileAnalysis, fileOf func(path string) *FileAnalysis, baseName string) (ast.TypeExpr, *FileAnalysis, bool) {
+	if fa == nil || fa.ModuleScope == nil {
+		return nil, nil, false
+	}
+	sym := fa.ModuleScope.Lookup(baseName)
+	if sym == nil {
+		return nil, nil, false
+	}
+	if sym.Resolved != nil {
+		sym = sym.Resolved
+	}
+	td, ok := sym.Node.(*ast.TypeDef)
+	if !ok {
+		// A symbol read from a module's interface carries its type and no
+		// declaration: its parent is named as the type names it.
+		return subtypeBaseFromType(fa, sym)
+	}
+	if !td.Subtype || td.InnerTypeExpr == nil || len(td.TypeParams) != 0 {
+		return nil, nil, false
+	}
+	declFA := declaringFile(fa, fileOf, sym)
+	if typeExprSymbol(declFA, td.InnerTypeExpr) == nil {
+		// The parent is not a name the file in hand resolves: another
+		// module's subtype over one of its own (`PositiveDuration` over
+		// `NonNegativeDuration`) when fileOf does not reach that module.
+		// The component is checked as the subtype itself.
+		return nil, nil, false
+	}
+	return td.InnerTypeExpr, declFA, true
+}
+
+// subtypeBaseFromType is deriveSubtypeBase for a symbol with no declaration
+// node: the non-generic subtype's first parent, by its name, when fa
+// resolves that name to the same type (a prelude type such as Int does).
+func subtypeBaseFromType(fa *FileAnalysis, sym *Symbol) (ast.TypeExpr, *FileAnalysis, bool) {
+	dt, ok := sym.Type.(*DistinctType)
+	if !ok || !dt.Subtype || dt.Inner == nil || len(dt.TypeParams) != 0 {
+		return nil, nil, false
+	}
+	var name string
+	switch in := dt.Inner.(type) {
+	case *PrimitiveType:
+		name = in.Name_
+	case *DistinctType:
+		name = in.Name
+	default:
+		return nil, nil, false
+	}
+	te := &ast.SimpleType{Name: name}
+	parent := typeExprSymbol(fa, te)
+	if parent == nil {
+		return nil, nil, false
+	}
+	if parent.Resolved != nil {
+		parent = parent.Resolved
+	}
+	if parent.Type != dt.Inner {
+		return nil, nil, false
+	}
+	return te, fa, true
 }
 
 // declaringFile answers the analysis of the file that declares sym, a

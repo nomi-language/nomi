@@ -38,7 +38,7 @@ import
     bytes.Bytes
     display.Display
     equatable.Equatable
-    int.Int
+    int.{Int, Int64}
     io.{Error, Reader, Writer}
     lists.List
     maps.Map
@@ -307,9 +307,9 @@ end
 // Starts command with its output and error in the modes given (the
 // program's 1, captured 2, piped 3), and its input piped when piped is
 // set, else as the command says.
-fn start(command: Command, stdout: Int, stderr: Int, piped: Bool) -> Result<Child, Error>
+fn start(command: Command, stdout: Int64, stderr: Int64, piped: Bool) -> Result<Child, Error>
     (mode, input) = if piped then
-        (3, Reader.from_text(""))
+        piped_stdin()
     else
         stdin_of(command.stdin)
     end
@@ -329,7 +329,12 @@ fn start(command: Command, stdout: Int, stderr: Int, piped: Bool) -> Result<Chil
     Ok(Child{handle:})
 end
 
-fn stdin_of(stdin: Stdin) -> (Int, Reader)
+// A standard input the caller writes to: mode 3.
+fn piped_stdin() -> (Int64, Reader)
+    (3, Reader.from_text(""))
+end
+
+fn stdin_of(stdin: Stdin) -> (Int64, Reader)
     case stdin
         Stdin.Null         -> (0, Reader.from_text(""))
         Stdin.Inherit      -> (1, Reader.from_text(""))

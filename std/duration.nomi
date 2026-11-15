@@ -29,7 +29,7 @@ import
     divide.Divide
     equatable.Equatable
     hashable.Hashable
-    int.Int
+    int.{Int, Int64}
     iter.Iter
     lists.List
     literals.{Fragment, Literal}
@@ -180,7 +180,7 @@ impl Duration
     pub fn format(d: Duration, locale: Locale, width: DurationWidth = DurationWidth.Long) -> String
         Duration(ns) = d
 
-        width_tag = case width
+        width_tag: Int64 = case width
             DurationWidth.Long   -> 1
             DurationWidth.Short  -> 2
             DurationWidth.Narrow -> 3
@@ -449,7 +449,7 @@ impl Localize for Duration
     end
 end
 
-host fn duration_format_raw(locale: Locale, nanos: Int, width: Int) -> String
+host fn duration_format_raw(locale: Locale, nanos: Int, width: Int64) -> String
 
 impl Debug for Duration
     // Debug renders identically to Display for Duration — the compact form is

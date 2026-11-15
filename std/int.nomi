@@ -620,3 +620,17 @@ pub subtype PositiveInt NonNegativeInt and NonZeroInt when fn n -> n > 0
 //! assert Radix.try_from(1) == None
 //
 pub subtype Radix Int when fn b -> b >= 2
+
+/// An Int that fits in 64 bits, from -9223372036854775808 to
+/// 9223372036854775807: what a Go `int64` holds. A std function or field
+/// whose limit is 64 bits takes one (`Instant.as_nanos`, a `Date`'s
+/// year), so a literal past the range is an error when the program is
+/// compiled and a computed value is checked with `Int64.try_from(n)`
+/// before the call rather than refused during it. An Int64 is an Int,
+/// and passes wherever one is expected.
+//! n: Int64 = 9223372036854775807
+//! assert n + 1 == 9223372036854775808
+//! assert Int64.try_from(-9223372036854775808) == Some(-9223372036854775808)
+//! assert Int64.try_from(9223372036854775808) == None
+//
+pub subtype Int64 Int when fn n -> n >= -9223372036854775808 and n <= 9223372036854775807

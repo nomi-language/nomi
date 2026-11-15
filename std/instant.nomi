@@ -1,9 +1,10 @@
 import
     add.Add
     bool.Bool
+    convert.TryFrom
     duration.Duration
     equatable.Equatable
-    int.Int
+    int.{Int, Int64}
     maybe.Maybe.{self, None, Some}
     subtract.Subtract
 end
@@ -23,22 +24,17 @@ end
 /// `Instant.try_add` and `Instant.try_subtract` return `None` instead. The
 /// difference of two Instants is a Duration of any length, so `-` between
 /// them never faults.
-pub opaque type Instant Int
-
-// The nanoseconds from the epoch an Instant holds at least and at most.
-once min_nanos = -9_223_372_036_854_775_808
-once max_nanos = 9_223_372_036_854_775_807
+pub opaque type Instant Int64
 
 // `ns` when an Instant holds it; a fault naming it, and the `try_` siblings,
 // otherwise.
-host fn nanos_in_range(ns: Int) -> Int
+host fn nanos_in_range(ns: Int) -> Int64
 
 // The Instant `ns` nanoseconds from the epoch, or None past what one holds.
 fn checked(ns: Int) -> Maybe<Instant>
-    if ns < min_nanos or ns > max_nanos then
-        None
-    else
-        Some(Instant(ns))
+    case Int64.try_from(ns)
+        Some(n) -> Some(Instant(n))
+        None    -> None
     end
 end
 
@@ -83,10 +79,11 @@ impl Instant
     end
 
     /// Whole nanoseconds since the Unix epoch. Exact — nothing is truncated,
-    /// unlike `Instant.to_seconds`.
+    /// unlike `Instant.to_seconds`. It is an `Int64` (std::int), since that
+    /// is what an Instant holds.
     //! assert Instant.as_nanos(Instant.from_seconds(42)!) == 42_000_000_000
     //
-    pub fn as_nanos(Instant(nanos)) -> Int
+    pub fn as_nanos(Instant(nanos)) -> Int64
         nanos
     end
 

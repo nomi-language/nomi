@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 84
-declared-cases 1062
+declared-cases 1063
 failing 0
 C actors
 E 0
@@ -562,8 +562,8 @@ T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Insta
 T ok Instant.subtract Subtract<Instant, Duration> (impl Subtract<Instant, Duration> for Instant)
 C int
 E 0
-N 38
-H 036526afb40ffa4bf4baa402ae278a71810e240cf8bc7b5d391c376d8f741512
+N 39
+H e6c8c9ad065e5d295b8c15be21786afe65e227ba3435c1a639ecd86b7cc89c50
 T ok type Int
 T ok Int.to_float
 T ok Int.to_decimal
@@ -602,6 +602,7 @@ T ok type NonZeroInt
 T ok type NonNegativeInt
 T ok type PositiveInt
 T ok type Radix
+T ok type Int64
 C io
 E 0
 N 33

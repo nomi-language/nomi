@@ -86,8 +86,8 @@ type idleSupervisor struct{ s rt.Supervisor }
 
 func idleSupervisorValue() rt.Supervisor {
 	fr := rt.EnterBoot(rt.NewFrame(context.Background()))
-	return rt.SupervisorNewExact(fr, 1, rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
-		rt.Backoff{Tag: 1, MaxRestarts: rt.BackoffDefaultMaxRestarts, MaxElapsed: rt.BackoffDefaultMaxElapsed}, rt.GiveUp{Tag: 1})
+	return rt.SupervisorNewExact(fr, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
+		rt.Backoff{Tag: 1, MaxRestarts: rt.SmallInt(rt.BackoffDefaultMaxRestarts), MaxElapsed: rt.BackoffDefaultMaxElapsed}, rt.GiveUp{Tag: 1})
 }
 
 type rtFuncsSuite struct {
@@ -628,8 +628,8 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	}
 
 	// A supervisor with a task still running, so a bounded flush times out.
-	busy := rt.SupervisorNewExact(boot, 1, rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
-		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: 1, MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
+	busy := rt.SupervisorNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
+		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
 	release := make(chan struct{})
 	rt.SupervisorSpawn(boot, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
 	p.t.Cleanup(func() {
@@ -641,8 +641,8 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	// panic through untouched.
 	taskFrame := make(chan *rt.Frame)
 	finish := make(chan struct{})
-	holder := rt.SupervisorNewExact(boot, 1, rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
-		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: 1, MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
+	holder := rt.SupervisorNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
+		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
 	task := rt.SupervisorSpawn(boot, holder, func(fr *rt.Frame) rt.Unit {
 		taskFrame <- fr
 		<-finish

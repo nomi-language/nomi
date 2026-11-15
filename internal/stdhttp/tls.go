@@ -206,13 +206,35 @@ func roots(kind int64, pem string, files *rt.List[string]) (*x509.CertPool, []st
 // Versions are 10 to 13 and 0 for Go's default; ciphers and curves apply
 // when their flag is set; renegotiation is 0 never, 1 once, 2 freely;
 // clientAuth is Go's ClientAuthType in order.
-func TLSConfig(server bool, rootsKind int64, rootsPEM string, rootsFiles *rt.List[string], serverName string,
-	insecure bool, nextProtos *rt.List[string], minVersion, maxVersion int64, ciphers *rt.List[int64],
-	hasCiphers bool, curves *rt.List[string], hasCurves bool, sessionTickets bool, sessionCache int64,
-	renegotiation, clientAuth int64,
-	certificateFor func(*rt.Frame, rt.HTTPHandle) rt.Maybe[rt.TLSCertificate], hasCertificateFor bool,
-	verify func(*rt.Frame, *rt.List[*rt.List[string]]) string, hasVerify bool,
-	keyLog rt.Writer, hasKeyLog bool) rt.Result[rt.TLSConfig, *rt.List[string]] {
+func TLSConfig(
+	server bool,
+	rootsKindArg rt.Int,
+	rootsPEM string,
+	rootsFiles *rt.List[string],
+	serverName string,
+	insecure bool,
+	nextProtos *rt.List[string],
+	minVersionArg, maxVersionArg rt.Int,
+	ciphers *rt.List[rt.Int],
+	hasCiphers bool,
+	curves *rt.List[string],
+	hasCurves bool,
+	sessionTickets bool,
+	sessionCacheArg rt.Int,
+	renegotiationArg, clientAuthArg rt.Int,
+	certificateFor func(*rt.Frame, rt.HTTPHandle) rt.Maybe[rt.TLSCertificate],
+	hasCertificateFor bool,
+	verify func(*rt.Frame, *rt.List[*rt.List[string]]) string,
+	hasVerify bool,
+	keyLog rt.Writer,
+	hasKeyLog bool,
+) rt.Result[rt.TLSConfig, *rt.List[string]] {
+	rootsKind := rootsKindArg.Saturated()
+	minVersion := minVersionArg.Saturated()
+	maxVersion := maxVersionArg.Saturated()
+	sessionCache := sessionCacheArg.Saturated()
+	renegotiation := renegotiationArg.Saturated()
+	clientAuth := clientAuthArg.Saturated()
 	pool, fail := roots(rootsKind, rootsPEM, rootsFiles)
 	if fail != nil {
 		return rt.Err[rt.TLSConfig](listOf(fail))
@@ -395,13 +417,15 @@ func CipherSuites(insecure bool) *rt.List[*rt.List[string]] {
 
 // CipherSuiteName is `std::http::host.cipher_suite_name`: Go's CipherSuiteName.
 // An id past a suite ID's 16 bits names no suite, so it is its hex, as an
-// unknown suite's is.
-func CipherSuiteName(id int64) string {
-	if id < 0 || id > math.MaxUint16 {
-		if id < 0 {
-			return fmt.Sprintf("-0x%X", uint64(-id))
+// unknown suite's is, at any size.
+func CipherSuiteName(idArg rt.Int) string {
+	id, fits := idArg.Int64()
+	if !fits || id < 0 || id > math.MaxUint16 {
+		b := idArg.Big()
+		if b.Sign() < 0 {
+			return fmt.Sprintf("-0x%X", new(big.Int).Neg(b))
 		}
-		return fmt.Sprintf("0x%X", id)
+		return fmt.Sprintf("0x%X", b)
 	}
 	return tls.CipherSuiteName(uint16(id))
 }
@@ -409,13 +433,14 @@ func CipherSuiteName(id int64) string {
 // cipherSuiteIDs is the suites a configuration offers as Go's 16-bit IDs.
 // One past 16 bits traps naming it, rather than offering whichever suite
 // its low bits name.
-func cipherSuiteIDs(ids *rt.List[int64]) []uint16 {
+func cipherSuiteIDs(ids *rt.List[rt.Int]) []uint16 {
 	out := []uint16{}
 	for l := ids; l != nil; l = l.Tail {
-		if l.Head < 0 || l.Head > math.MaxUint16 {
+		id, fits := l.Head.Int64()
+		if !fits || id < 0 || id > math.MaxUint16 {
 			rt.Trap(fmt.Sprintf("tls: cipher suite %s is past a suite ID's 16 bits, 0x0000 to 0xFFFF", CipherSuiteName(l.Head)))
 		}
-		out = append(out, uint16(l.Head))
+		out = append(out, uint16(id))
 	}
 	return out
 }

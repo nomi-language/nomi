@@ -206,7 +206,11 @@ func calendarCases() map[string][]argSet {
 		"calendar.offset_with_offset_raw": sets(
 			a(naives[0], i(19800)), a(naives[1], i(-18000)), a(naives[2], i(90_000)), a(naives[0], i(1))),
 		"calendar.offset_from_instant_nanos": sets(
-			a(i(1_700_000_000_000_000_000), i(19800)), a(i(0), i(0)), a(i(-1), i(-3600))),
+			a(i(1_700_000_000_000_000_000), i(19800)), a(i(0), i(0)), a(i(-1), i(-3600)),
+			// An instant past 64 bits, which the declared Int64 keeps a
+			// program from passing and the Go function's int64 cannot
+			// take: the adapter's own refusal, the failure population.
+			a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70)), i(0))),
 		"calendar.zoned_from_instant_in_raw": sets(
 			a(i(1_700_000_000_000_000_000), s("America/New_York")), a(i(0), s("UTC")), a(i(0), s("Mars/Olympus"))),
 		"calendar.zoned_with_zone_raw": sets(
@@ -307,8 +311,8 @@ func formatCases() map[string][]argSet {
 	}
 	intFormats = append(intFormats, sets(a(loc("en"), i(1234), false, i(1)), a(loc("en"), i(7), true, i(3)),
 		a(loc("en"), i(7), true, i(0)), a(loc("en"), i(7), true, i(101)),
-		// A count past 64 bits, which the Go function's int64 cannot take:
-		// the adapter's own refusal, the failure population.
+		// A count past 64 bits pads past what memory holds: Int.format's
+		// own fault, naming it.
 		a(loc("en"), i(7), true, rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70))))...)
 	parses := func(texts ...string) []argSet {
 		var out []argSet
@@ -692,9 +696,11 @@ func TestAdapterFailuresAreTheMarshallers(t *testing.T) {
 		t.Errorf("zoned_add_days in an unknown zone answered %v, want a trap", err)
 	}()
 	// An argument the Go function's int64 cannot hold is the adapter's own
-	// refusal, an error naming the row.
-	_, err = table["int.int_format"](nil, a(loc("en"), int64(7), true, rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70))))
-	if err == nil || !strings.Contains(err.Error(), "`int.int_format`'s `min_digits` takes an Int that fits in 64 bits") {
+	// refusal, an error naming the row. Generation admits an int64 only for
+	// a declared type within its range (`nanos: Int64`), so only an operand
+	// the checker never saw reaches it.
+	_, err = table["mail/host.date"](nil, a(rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70))))
+	if err == nil || !strings.Contains(err.Error(), "`mail/host.date`'s `nanos` takes an Int that fits in 64 bits") {
 		t.Errorf("an Int past 64 bits: %v", err)
 	}
 	// A callback whose Nomi function fails hands the failure to the Go

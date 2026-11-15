@@ -70,7 +70,7 @@ func DecimalToFloat(d Decimal) float64 {
 // float64 is 0.1000000000000000055511151231257827, and rounding that at scale 2
 // with HalfEven is what yields 0.10 rather than something that happens to look
 // right. A `%g` round-trip would agree here and disagree somewhere unlisted.
-func FloatToDecimal(f float64, scale int64, mode RoundingMode) Maybe[Decimal] {
+func FloatToDecimal(f float64, scale Int, mode RoundingMode) Maybe[Decimal] {
 	if math.IsNaN(f) || math.IsInf(f, 0) {
 		return None[Decimal]()
 	}
@@ -87,7 +87,7 @@ func FloatToDecimal(f float64, scale int64, mode RoundingMode) Maybe[Decimal] {
 
 // DecimalDivide is `Decimal.divide`: the explicit-rounding division. Traps on
 // a zero divisor.
-func DecimalDivide(a, b Decimal, scale int64, mode RoundingMode) Decimal {
+func DecimalDivide(a, b Decimal, scale Int, mode RoundingMode) Decimal {
 	res, err := a.DivRound(b, decimalScaleArg("Decimal.divide", scale), mode)
 	if err != nil {
 		decimalFault("Decimal.divide", err)
@@ -111,7 +111,7 @@ func DecimalDivideExact(a, b Decimal) Maybe[Decimal] {
 }
 
 // DecimalRound is `Decimal.round`: quantize to exactly scale digits.
-func DecimalRound(d Decimal, scale int64, mode RoundingMode) Decimal {
+func DecimalRound(d Decimal, scale Int, mode RoundingMode) Decimal {
 	res, err := d.Round(decimalScaleArg("Decimal.round", scale), mode)
 	if err != nil {
 		decimalFault("Decimal.round", err)
@@ -123,7 +123,7 @@ func DecimalRound(d Decimal, scale int64, mode RoundingMode) Decimal {
 // when that loses nothing, else None. Increasing the scale pads, so it is
 // always Some: the question is whether information is lost, not whether
 // digits move.
-func DecimalRoundExact(d Decimal, scale int64) Maybe[Decimal] {
+func DecimalRoundExact(d Decimal, scale Int) Maybe[Decimal] {
 	res, exact, err := d.RoundExact(decimalScaleArg("Decimal.round_exact", scale))
 	if err != nil {
 		decimalFault("Decimal.round_exact", err)
@@ -134,14 +134,15 @@ func DecimalRoundExact(d Decimal, scale int64) Maybe[Decimal] {
 	return Some(res)
 }
 
-// decimalScaleArg narrows the scale a std function takes as an Int to a
-// Decimal's int32 scale, trapping with fn's name, the scale and the range
-// for one past it, where a bare int32 conversion would wrap it to another
-// scale and answer at that one.
-func decimalScaleArg(fn string, scale int64) int32 {
-	s, ok := fitScale(scale)
-	if !ok {
-		Trap(fmt.Sprintf("%s: scale %d is past a Decimal's, which is %d to %d", fn, scale, math.MinInt32, math.MaxInt32))
+// decimalScaleArg narrows the scale a std function takes as an Int of any
+// size to a Decimal's int32 scale, trapping with fn's name, the scale and
+// the range for one past it, where a bare int32 conversion would wrap it
+// to another scale and answer at that one.
+func decimalScaleArg(fn string, scale Int) int32 {
+	v, ok := scale.Int64()
+	s, fits := fitScale(v)
+	if !ok || !fits {
+		Trap(fmt.Sprintf("%s: scale %s is past a Decimal's, which is %d to %d", fn, scale, math.MinInt32, math.MaxInt32))
 	}
 	return s
 }
@@ -154,9 +155,23 @@ func decimalFault(fn string, err error) { Trap(fn + ": " + err.Error()) }
 // at scale exp times d's (1d at scale 0 for exp 0). A negative exponent
 // traps, since its answer is a quotient that may not terminate, which `/`
 // or `Decimal.divide` rounds; so does a scale past Decimal's.
-func DecimalPow(d Decimal, exp int64) Decimal {
-	if exp < 0 {
-		Trap(fmt.Sprintf("Decimal.pow: negative exponent %d: divide 1d by the power with `/`, or with Decimal.divide to name a scale and a rounding mode", exp))
+//
+// exp is an Int of any size. Past int64 the power has a value only when it
+// has a digit: 0, 1 and -1 at scale 0 are themselves, -1 to its parity.
+func DecimalPow(d Decimal, expArg Int) Decimal {
+	if expArg.Sign() < 0 {
+		Trap(fmt.Sprintf("Decimal.pow: negative exponent %s: divide 1d by the power with `/`, or with Decimal.divide to name a scale and a rounding mode", expArg))
+	}
+	exp, fits := expArg.Int64()
+	if !fits {
+		m := d.MantissaOrZero()
+		if d.Scale != 0 || m.CmpAbs(bigOne) > 0 {
+			Trap(fmt.Sprintf("Decimal.pow: the power of %s to %s has more digits than a Decimal holds", d.Display(), expArg))
+		}
+		if m.Sign() < 0 && expArg.Big().Bit(0) == 0 {
+			return Decimal{Mantissa: new(big.Int).Neg(m), Scale: 0}
+		}
+		return Decimal{Mantissa: new(big.Int).Set(m), Scale: 0}
 	}
 	// Past 2^31 the scale overflows unless it is 0, and the digits run past
 	// what memory holds unless the mantissa is 0 or ±1.
@@ -177,7 +192,7 @@ func DecimalPow(d Decimal, exp int64) Decimal {
 // 10^-s, so the answer is the integer square root q of A / B, where A and B
 // carry the power of ten on whichever side it is positive. The root is
 // exact when q*q*B == A, and above the half when 4A > (2q+1)^2 * B.
-func DecimalSqrt(d Decimal, scale int64, mode RoundingMode) Decimal {
+func DecimalSqrt(d Decimal, scale Int, mode RoundingMode) Decimal {
 	q, r, half, s := decimalSqrtParts("Decimal.sqrt", d, scale)
 	if r.Sign() == 0 {
 		return Decimal{Mantissa: q, Scale: s}
@@ -187,7 +202,7 @@ func DecimalSqrt(d Decimal, scale int64, mode RoundingMode) Decimal {
 
 // DecimalSqrtExact is `Decimal.sqrt_exact`: the square root of d at scale
 // digits when it ends within them, else None.
-func DecimalSqrtExact(d Decimal, scale int64) Maybe[Decimal] {
+func DecimalSqrtExact(d Decimal, scale Int) Maybe[Decimal] {
 	q, r, _, s := decimalSqrtParts("Decimal.sqrt_exact", d, scale)
 	if r.Sign() != 0 {
 		return None[Decimal]()
@@ -198,7 +213,7 @@ func DecimalSqrtExact(d Decimal, scale int64) Maybe[Decimal] {
 // decimalSqrtParts is the root's truncated units q at scale s, the
 // remainder r past q's square (zero when the root is exact) and the
 // divisor applyRounding compares r with, for DecimalSqrt's formula.
-func decimalSqrtParts(fn string, d Decimal, scale int64) (q, r, half *big.Int, s int32) {
+func decimalSqrtParts(fn string, d Decimal, scale Int) (q, r, half *big.Int, s int32) {
 	if d.Sign() < 0 {
 		Trap(fmt.Sprintf("%s: negative number %s", fn, d.Display()))
 	}
