@@ -1,6 +1,10 @@
 package rt
 
-import "testing"
+import (
+	"math"
+	"math/big"
+	"testing"
+)
 
 // trapMsg runs f and returns the text of the rt fault it raised, or "" when it
 // returned normally.
@@ -73,5 +77,50 @@ func TestDecimalExactFormsAnswerNoneWhenInexact(t *testing.T) {
 func TestDecimalCompareAnswersOrderingTags(t *testing.T) {
 	if got := DecimalCompare(IntToDecimal(SmallInt(1)), IntToDecimal(SmallInt(2))).Tag; got != OrderingTag("Less") {
 		t.Errorf("DecimalCompare(1, 2) has tag %d, want Less (%d)", got, OrderingTag("Less"))
+	}
+}
+
+// A scale an Int names past a Decimal's int32 scale traps naming the scale
+// and the limit, rather than wrapping: 4294967298 truncated to 32 bits is 2,
+// which once rounded 1.5d to 1.50d.
+func TestDecimalStdScalePastInt32Traps(t *testing.T) {
+	const huge = int64(1)<<32 + 2
+	one := IntToDecimal(SmallInt(1))
+	cases := []struct {
+		name string
+		f    func()
+		want string
+	}{
+		{"round", func() { DecimalRound(mustParse(t, "1.5"), huge, RoundHalfEven) },
+			"Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
+		{"round negative", func() { DecimalRound(mustParse(t, "1.5"), -huge, RoundHalfEven) },
+			"Decimal.round: scale -4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
+		{"divide", func() { DecimalDivide(one, IntToDecimal(SmallInt(3)), huge, RoundHalfEven) },
+			"Decimal.divide: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
+		{"sqrt", func() { DecimalSqrt(IntToDecimal(SmallInt(4)), huge, RoundHalfEven) },
+			"Decimal.sqrt: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
+		{"to_decimal", func() { FloatToDecimal(1.5, huge, RoundHalfEven) },
+			"Float.to_decimal: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647"},
+		// A scale that fits whose root needs 10^(2s - k) past int32 digits.
+		{"sqrt doubled scale", func() {
+			DecimalSqrt(Decimal{Mantissa: big.NewInt(4), Scale: math.MinInt32}, math.MaxInt32, RoundHalfEven)
+		},
+			"Decimal.sqrt: a root at scale 2147483647 of a number at scale -2147483648 needs 10^6442450942, past a Decimal's scale, which is -2147483648 to 2147483647"},
+		// Products and quotients of Decimals whose scales add past int32.
+		{"mul", func() { MulDecimal(Decimal{Scale: 1 << 30}, Decimal{Scale: 1 << 30}) },
+			"Decimal *: the product's scale, 1073741824 plus 1073741824, is past a Decimal's, which is -2147483648 to 2147483647"},
+		{"divide shift", func() {
+			DecimalDivide(Decimal{Mantissa: big.NewInt(1), Scale: math.MinInt32}, one, math.MaxInt32, RoundHalfEven)
+		},
+			"Decimal.divide: decimal: a quotient at scale 2147483647 of a dividend at scale -2147483648 by a divisor at scale 0 needs 10^4294967295, past a Decimal's scale, which is -2147483648 to 2147483647"},
+		{"round drop", func() {
+			DecimalRound(Decimal{Mantissa: big.NewInt(1), Scale: math.MaxInt32}, math.MinInt32, RoundHalfEven)
+		},
+			"Decimal.round: decimal: rounding from scale 2147483647 to scale -2147483648 drops 4294967295 digits, past a Decimal's scale, which is -2147483648 to 2147483647"},
+	}
+	for _, c := range cases {
+		if got := trapMsg(t, c.f); got != c.want {
+			t.Errorf("%s: trapped %q, want %q", c.name, got, c.want)
+		}
 	}
 }

@@ -211,8 +211,9 @@ func IntWrapSub(a, b Int) int64 { return Wrap64(a.Value()) - Wrap64(b.Value()) }
 // IntWrapMul is `Int.wrapping_mul`: a * b modulo 2^64, as an int64.
 func IntWrapMul(a, b Int) int64 { return Wrap64(a.Value()) * Wrap64(b.Value()) }
 
-// IntBitCount is `Int.bit_count`: the number of 1 bits in a non-negative n.
-// A negative n has endless 1 bits, and faults.
+// IntBitCount is `Int.bit_count`: the number of 1 bits in n. n is a
+// NonNegativeInt in Nomi; a negative one, which only rt's own callers could
+// pass, faults, since it has endless 1 bits.
 func IntBitCount(n Int) int64 {
 	if n.Sign() < 0 {
 		Trap(fmt.Sprintf("Int.bit_count: %s is negative, and a negative Int has endless 1 bits", n))
@@ -441,7 +442,12 @@ func FloatRound(x float64, scale int64, mode RoundingMode) float64 {
 	if scale < -400 {
 		scale = -400
 	}
-	rounded := RatToDecimal(new(big.Rat).SetFloat64(x)).Round(int32(scale), mode)
+	rounded, err := RatToDecimal(new(big.Rat).SetFloat64(x)).Round(int32(scale), mode)
+	if err != nil {
+		// The scale is held to -400..1100 above and a finite Float's own
+		// scale is under 1100, so no drop is past a Decimal's.
+		panic("unreachable: " + err.Error())
+	}
 	out := DecimalToFloat(rounded)
 	if out == 0 {
 		return math.Copysign(0, x)

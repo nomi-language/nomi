@@ -3318,12 +3318,15 @@ func (c *checker) checkBlockStmts(block *ast.Block) Type {
 		return TypeUnit
 	}
 	defer c.enterBlockImports(block)()
+	var undo []func()
+	defer func() { undoNarrowings(undo) }()
 	var last Type = TypeUnit
 	for i, stmt := range block.Stmts {
 		if i == len(block.Stmts)-1 {
 			last = c.checkNode(stmt)
 		} else {
 			last = c.checkStmtUnexpected(stmt)
+			undo = c.blockNarrowings(stmt, undo)
 		}
 		c.checkNonFinalExprStmt(stmt, last, i == len(block.Stmts)-1)
 	}
@@ -3697,6 +3700,11 @@ func (c *checker) resolveBoundaryReturns(bodyTy Type, returns []boundaryReturn, 
 			continue
 		}
 		if err := c.unify(result, ret.ty, nil); err != nil && !TypesEqual(result, ret.ty) {
+			if declared && c.unifyInto(result, ret.ty, nil) == nil {
+				// A value of a subtype returned where its ancestor is the
+				// result converts up.
+				continue
+			}
 			if joined := c.refinementJoin(result, ret.ty); joined != nil && !declared {
 				result = joined
 				continue
@@ -4416,6 +4424,8 @@ func (c *checker) checkBlockExpectingReturn(block *ast.Block) Type {
 		return c.checkBlock(block)
 	}
 	defer c.enterBlockImports(block)()
+	var undo []func()
+	defer func() { undoNarrowings(undo) }()
 	var last Type = TypeUnit
 	for i, stmt := range block.Stmts {
 		if i == len(block.Stmts)-1 {
@@ -4434,6 +4444,9 @@ func (c *checker) checkBlockExpectingReturn(block *ast.Block) Type {
 			}
 		}
 		last = c.checkStmtUnexpected(stmt)
+		if i < len(block.Stmts)-1 {
+			undo = c.blockNarrowings(stmt, undo)
+		}
 		c.checkNonFinalExprStmt(stmt, last, false)
 	}
 	return last
@@ -4469,6 +4482,8 @@ func (c *checker) checkBlockExpecting(block *ast.Block, expected Type) Type {
 		return c.checkBlock(block)
 	}
 	defer c.enterBlockImports(block)()
+	var undo []func()
+	defer func() { undoNarrowings(undo) }()
 	var last Type = TypeUnit
 	for i, stmt := range block.Stmts {
 		if i == len(block.Stmts)-1 {
@@ -4478,6 +4493,9 @@ func (c *checker) checkBlockExpecting(block *ast.Block, expected Type) Type {
 			}
 		}
 		last = c.checkStmtUnexpected(stmt)
+		if i < len(block.Stmts)-1 {
+			undo = c.blockNarrowings(stmt, undo)
+		}
 		c.checkNonFinalExprStmt(stmt, last, false)
 	}
 	return last
@@ -5033,7 +5051,7 @@ func (c *checker) checkSpreadHeads(spreads []ast.Spread, expected Type, shape sp
 	if len(iters) > 0 {
 		litElem, _ := shape.elemOf(resolveTypeVar(lit))
 		for _, it := range iters {
-			if err := UnifyWithImpls(litElem, it.elem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
+			if err := UnifyWithImpls(litElem, it.elem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil && !c.convertsUpTo(litElem, it.elem) {
 				c.addError(it.sp.Line, it.sp.Col, c.typef("%s spread element type mismatch: expected %s, got %s", shape.name, resolveTypeVar(litElem), resolveTypeVar(it.elem)))
 				return nil, false, false
 			}
@@ -7256,6 +7274,11 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			c.calleeNode = prevCallee
 			return nil
 		}
+	} else if (n.Op == "and" || n.Op == "or") && !operandsChecked {
+		// The right operand runs only where the left one is True for
+		// `and` and False for `or`, and is checked with what that proves
+		// (subtype_narrowing.go): `d != 0 and n % d == 0`.
+		c.withCondition(n.Left, n.Op == "and", func() { right = c.checkNode(n.Right) })
 	} else if !comparison && !operandsChecked {
 		right = c.checkNode(n.Right)
 	}
@@ -14458,8 +14481,16 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 	if !c.elselessLinks[n] && ifChainLacksElse(n) {
 		return c.checkElselessIf(n, condTy, expected, patternInput, narrowSym, narrowTy)
 	}
+	// A condition narrows the bindings it proves a std subtype of in each
+	// branch (subtype_narrowing.go).
+	var cond ast.Node
+	if !patternInput {
+		cond = n.Cond
+	}
 	checkThen := func(want Type) (ty Type) {
-		c.withNarrowing(narrowSym, narrowTy, func() { ty = c.checkBlockExpecting(n.Then, want) })
+		c.withNarrowing(narrowSym, narrowTy, func() {
+			c.withCondition(cond, true, func() { ty = c.checkBlockExpecting(n.Then, want) })
+		})
 		if c.elselessLinks[n] && endsInStatement(n.Then) {
 			// A branch of an `if` with no `else` that ends in an `assert`
 			// or a `dbg` is a statement, as a Unit branch is.
@@ -14484,14 +14515,16 @@ func (c *checker) checkIfBranches(n *ast.If, condTy Type, expected Type, pattern
 		elseWant = earlierArmsExpected(expected, thenTy, n.Else)
 	}
 	var elseTy Type
-	switch e := n.Else.(type) {
-	case *ast.Block:
-		elseTy = c.checkBlockExpecting(e, elseWant)
-	case *ast.If:
-		elseTy = c.checkIf(e, elseWant)
-	default:
-		elseTy = c.checkNodeExpecting(n.Else, elseWant)
-	}
+	c.withCondition(cond, false, func() {
+		switch e := n.Else.(type) {
+		case *ast.Block:
+			elseTy = c.checkBlockExpecting(e, elseWant)
+		case *ast.If:
+			elseTy = c.checkIf(e, elseWant)
+		default:
+			elseTy = c.checkNodeExpecting(n.Else, elseWant)
+		}
+	})
 
 	// If one branch diverges (Infallible), use the other branch's type.
 	if thenTy == TypeInfallible {
@@ -16004,7 +16037,7 @@ func (c *checker) checkBreak(n *ast.Break) Type {
 			// substituted to Int (from the starting state), so `break "hello"`
 			// surfaces as Int vs String.
 			subs := map[*TypeParam_]Type{}
-			if err := c.unify(c.iterBreakTy, vTy, subs); err != nil {
+			if err := c.unifyInto(c.iterBreakTy, vTy, subs); err != nil {
 				c.addMismatch(n.Line, n.Col, c.iterBreakTy, vTy, c.typef("break value type mismatch: expected %s, got %s", c.iterBreakTy, vTy))
 			} else if c.returnUnwinds != nil {
 				// `break value` is `return value` then stop (spec §13), so
@@ -16791,7 +16824,7 @@ func (c *checker) checkListSpreadLitExpecting(n *ast.ListLit, elemTy Type) Type 
 			c.report(errAt(sp.Head, spreadNotIterMessage("list", tailTy)))
 			return nil
 		}
-		if err := UnifyWithImpls(elemTy, spreadElem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
+		if err := UnifyWithImpls(elemTy, spreadElem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil && !c.convertsUpTo(elemTy, spreadElem) {
 			e := errAt(sp.Head, c.typef(
 				"list spread element type mismatch: %s vs %s", elemTy, resolveTypeVar(spreadElem)))
 			// The list's type is fixed, so the spread's binding takes it.
@@ -16884,8 +16917,12 @@ func (c *checker) checkListSpreadLit(n *ast.ListLit) Type {
 		if elemTy == nil {
 			elemTy = ht
 		} else if err := UnifyWithImpls(elemTy, ht, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
-			c.addErrorAt(h, c.typef(
-				"list element type mismatch: %s vs %s", elemTy, ht))
+			if joined := c.refinementJoin(elemTy, ht); joined != nil {
+				elemTy = joined
+			} else {
+				c.addErrorAt(h, c.typef(
+					"list element type mismatch: %s vs %s", elemTy, ht))
+			}
 		}
 	}
 	if pos.unresolved {
@@ -16938,6 +16975,11 @@ func (c *checker) checkListSpread(n *ast.ListLit, sp ast.Spread, elemTy Type, pr
 		return spreadElem, true
 	}
 	if err := UnifyWithImpls(elemTy, spreadElem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil {
+		// Elements of a subtype beside elements of its ancestor join as
+		// the ancestor, as a list literal's elements do (refinementJoin).
+		if joined := c.refinementJoin(elemTy, spreadElem); joined != nil {
+			return joined, true
+		}
 		c.report(c.spreadAnnotationHelp(errAt(sp.Head, c.typef(
 			"list spread element type mismatch: %s vs %s", elemTy, resolveTypeVar(spreadElem))), n, elemTy, spreadElem))
 	}
@@ -18509,18 +18551,37 @@ func (c *checker) checkCaseWithScrutineeType(n *ast.Case, scrutineeTy Type, expe
 	var armNodes []ast.Node
 	var armTys []Type
 	widened := false
+	// In a case with no subject, an arm runs where its condition is true
+	// and every earlier one false, which narrows what they prove
+	// (subtype_narrowing.go).
+	var earlier []subtypeFact
 	for _, branch := range n.Branches {
 		if branch.Pattern != nil && scrutineeTy != nil {
 			c.checkPattern(branch.Pattern, scrutineeTy)
 			c.notePatternBindings(patternSites(branch.Pattern), n.Value)
 		}
 		var bodyTy Type
+		var armFacts []subtypeFact
+		if n.Value == nil && scrutineeTy == nil && branch.Pattern != nil && !isAdHocCatchAll(branch.Pattern) {
+			armFacts = mergeSubtypeFacts(earlier, c.condFacts(branch.Pattern, true))
+			// A guard that fails lets a later arm run with this condition
+			// true, so a guarded arm's condition proves nothing there.
+			if branch.Guard == nil {
+				earlier = mergeSubtypeFacts(earlier, c.condFacts(branch.Pattern, false))
+			}
+		} else {
+			armFacts = earlier
+		}
 		narrowSym, narrowTy := c.narrowingFor(n.Value, scrutineeTy, branch.Pattern)
 		c.withNarrowing(narrowSym, narrowTy, func() {
+			restore := c.narrowSubtypes(armFacts)
+			defer restore()
 			if branch.Guard != nil {
 				c.checkCondition(branch.Guard, "`when` guard")
 			}
-			bodyTy = c.checkNodeExpecting(branch.Body, earlierArmsExpected(expected, resultTy, branch.Body))
+			c.withCondition(branch.Guard, true, func() {
+				bodyTy = c.checkNodeExpecting(branch.Body, earlierArmsExpected(expected, resultTy, branch.Body))
+			})
 		})
 		if bodyTy == nil {
 			continue

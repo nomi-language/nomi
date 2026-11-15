@@ -531,7 +531,7 @@ fn scalar(kind: Int, int: Int, float: Float, text: String, bytes: Bytes) -> Valu
         7  -> Date.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Date)
         8  -> Time.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Time)
         9  -> NaiveDateTime.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Timestamp)
-        10 -> Some(Value.Timestamptz(Instant.from_nanos(int)))
+        10 -> Some(Value.Timestamptz(Instant.from_nanos(int)!))
         11 -> Uuid.parse(text) |> Result.to_maybe() |> Maybe.map(Value.Uuid)
         12 -> Json.decode(text) |> Result.to_maybe() |> Maybe.map(Value.Json)
         _  -> Some(Value.Null)

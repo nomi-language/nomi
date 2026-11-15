@@ -119,18 +119,21 @@
 03-tooling-and-diagnostics/type_qualified_missing_variant/test_helpers.nomi:hover_signature	ran
 03-tooling-and-diagnostics/unused_import/test_helpers.nomi:has_diagnostic	ran
 03-tooling-and-diagnostics/unused_import/test_helpers.nomi:hover_signature	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"10aa_aaaa" at 22:20 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"10x" at 49:36 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"10xx_aa01" at 31:9 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"10xx_xxxx" at 45:26 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"110x_xxxx" at 7:12 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1bbb_0000" at 26:23 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 15:25 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 16:25 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx" at 38:9 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"b" at 27:23 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 17:25 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 18:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"10aa_aaaa" at 19:31 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"10x" at 46:36 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"10xx_aa01" at 28:9 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"10xx_xxxx" at 42:26 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"110x_xxxx" at 4:12 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1a" at 66:31 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1a" at 66:49 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1bbb_0000" at 23:23 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 12:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 13:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx" at 35:9 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"b" at 24:23 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 14:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 15:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`10xx` at 65:31 failure	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_and	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_not	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_or	ran
@@ -260,6 +263,7 @@
 05-calendar-and-time/dst_spring_forward_test.nomi:literal NaiveDateTime"2026-03-08T02:30:00" at 9:13 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Date"2026-05-04" at 27:9 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Date"2026-05-04" at 38:9 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2000-01-01T00:00:00" at 104:13 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2025-12-31T09:00:00" at 62:33 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2025-12-31T23:59:59" at 84:9 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-01-31T09:00:00" at 58:13 failure	ran
@@ -286,6 +290,9 @@
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-12-30T23:59:59" at 65:29 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-12-31T23:59:59" at 59:11 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2027-01-01T23:59:59" at 64:29 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 106:55 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 108:41 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 111:37 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Time"00:00:00" at 39:21 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Time"14:30:00" at 28:9 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:00:00" at 16:13 failure	ran
@@ -306,8 +313,11 @@
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T01:30:00-05:00" at 76:32 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"00:30:00" at 25:13 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"01:30:00" at 27:22 failure	ran
+05-calendar-and-time/times_test.nomi:literal Time"08:00:00" at 57:12 failure	ran
+05-calendar-and-time/times_test.nomi:literal Time"08:00:00" at 58:12 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"08:15:00" at 45:10 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"08:45:00" at 33:43 failure	ran
+05-calendar-and-time/times_test.nomi:literal Time"09:00:00" at 57:75 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"09:30:00" at 23:12 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"09:30:00" at 37:9 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"09:30:00" at 38:9 failure	ran
@@ -315,6 +325,7 @@
 05-calendar-and-time/times_test.nomi:literal Time"09:30:00" at 8:9 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"10:00:00" at 46:10 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"11:30:00" at 26:15 failure	ran
+05-calendar-and-time/times_test.nomi:literal Time"23:00:00" at 58:75 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"23:30:00" at 24:12 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"23:30:00" at 28:23 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"23:45:12.5" at 17:12 failure	ran
@@ -946,6 +957,13 @@
 10-generics-and-type-wrappers/generics_test.nomi:identity	ran
 10-generics-and-type-wrappers/generics_test.nomi:make_pair	ran
 10-generics-and-type-wrappers/generics_test.nomi:wrap_list	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:checked	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:classify	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:divide	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:first_error	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:first_or	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:largest	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:power	ran
 10-generics-and-type-wrappers/opaque_types/counter.nomi:Counter.inspect	ran
 10-generics-and-type-wrappers/opaque_types/counter.nomi:bump	ran
 10-generics-and-type-wrappers/opaque_types/counter.nomi:increments	ran
@@ -2727,9 +2745,9 @@
 19-locales/number_format_test.nomi:literal Locale"de-CH" at 8:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 109:13 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 114:10 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 128:44 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 130:42 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 132:41 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 127:44 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 129:42 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 131:41 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 15:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 16:27 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 18:34 failure	ran
@@ -2759,7 +2777,7 @@
 19-locales/number_format_test.nomi:literal Locale"en" at 95:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en-u-nu-arab" at 29:29 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 109:37 failure	ran
-19-locales/number_format_test.nomi:literal Locale"fr" at 129:48 failure	ran
+19-locales/number_format_test.nomi:literal Locale"fr" at 128:48 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 47:35 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 55:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 6:32 failure	ran
@@ -4116,8 +4134,16 @@ std/bits.nomi:Bits.width	ran
 std/bits.nomi:Error.equal	ran
 std/bits.nomi:Error.inspect	ran
 std/bits.nomi:Error.to_string	ran
+std/bits.nomi:FieldBits.try_from	ran
+std/bits.nomi:FieldBits.unchecked	ran
 std/bits.nomi:Scan.inspect	ran
+std/bits.nomi:literal Bits"10aa_aaaa" at 173:35 failure	ran
+std/bits.nomi:literal Bits"110a_aaaa" at 44:28 failure	ran
+std/bits.nomi:literal Bits"110a_aaaa" at 63:20 failure	ran
+std/bits.nomi:literal Bits"1aaa_0000" at 176:27 failure	ran
 std/bits.nomi:read_bit	ran
+std/csv.nomi:Delimiter.try_from	ran
+std/csv.nomi:Delimiter.unchecked	ran
 std/csv.nomi:Error.equal	ran
 std/csv.nomi:Error.inspect	ran
 std/csv.nomi:Error.to_string	ran
@@ -4810,6 +4836,7 @@ std/http.nomi:text_of	NETWORK: declared in std/http, std/net or std/tls, so it i
 std/http.nomi:timeout	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:typed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:vary_on	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:wait_nanos	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wildcard_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_length	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_parts_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4952,8 +4979,8 @@ std/jobs.nomi:jump	ran
 std/jobs.nomi:key_of	ran
 std/jobs.nomi:latest_tick	ran
 std/jobs.nomi:latest_within	ran
-std/jobs.nomi:literal Duration"15m" at 401:41 failure	ran
-std/jobs.nomi:literal Duration"1h" at 1429:37 failure	ran
+std/jobs.nomi:literal Duration"15m" at 403:41 failure	ran
+std/jobs.nomi:literal Duration"1h" at 1432:37 failure	ran
 std/jobs.nomi:minute_field	ran
 std/jobs.nomi:month_field	ran
 std/jobs.nomi:next_day	ran
@@ -5197,8 +5224,8 @@ std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.to_string	ran
 std/money.nomi:Money.try_add	ran
 std/money.nomi:Money.try_subtract	ran
-std/money.nomi:literal Currency"XXX" at 494:27 failure	ran
-std/money.nomi:literal Currency"XXX" at 557:52 failure	ran
+std/money.nomi:literal Currency"XXX" at 484:27 failure	ran
+std/money.nomi:literal Currency"XXX" at 547:52 failure	ran
 std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_read	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_write	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

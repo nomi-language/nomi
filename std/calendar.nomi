@@ -291,12 +291,13 @@ import
     equatable.Equatable
     hashable.Hashable
     instant.Instant
-    int.Int
+    int.{Int, NonZeroInt}
     iter.Iter
     lists.List
     literals.{Fragment, Literal}
     locale.Locale
     localize.Localize
+    maybe.Maybe.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
     subtract.Subtract
@@ -952,7 +953,7 @@ impl Add<Duration, Time> for Time
     //! assert Time"08:33:00" + Duration.minutes(3) == Time"08:36:00"
     //
     fn add(lhs: Time, rhs: Duration) -> Time
-        time_add_nanos(lhs, Duration.as_nanos(rhs))
+        time_add_nanos(lhs, Int.modulo(Duration.as_nanos(rhs), 86_400_000_000_000))
     end
 end
 
@@ -1162,9 +1163,9 @@ impl NaiveDateTime
     /// `OffsetDateTime.from_instant` truncates it. For a reading in an
     /// IANA zone, read `DateTime.from_instant_in(i, zone)` with
     /// `DateTime.to_naive`.
-    //! assert NaiveDateTime.from_instant(Instant.from_seconds(0)) == NaiveDateTime"1970-01-01T00:00:00"
+    //! assert NaiveDateTime.from_instant(Instant.from_seconds(0)!) == NaiveDateTime"1970-01-01T00:00:00"
     //!
-    //! assert NaiveDateTime.from_instant(Instant.from_seconds(0), Duration.hours(-5))
+    //! assert NaiveDateTime.from_instant(Instant.from_seconds(0)!, Duration.hours(-5))
     //!     == NaiveDateTime"1969-12-31T19:00:00"
     //
     pub fn from_instant(i: Instant, offset: Duration = Duration.seconds(0)) -> NaiveDateTime
@@ -1185,20 +1186,23 @@ impl NaiveDateTime
 
     /// The `Instant` a clock at a fixed UTC `offset` showed this reading
     /// at, reading it as UTC when no offset is given: the inverse of
-    /// `NaiveDateTime.from_instant`. Faults, as `Instant.from_nanos` does,
-    /// when the moment is outside the years an `Instant` holds. To resolve
-    /// a reading in an IANA zone, use `DateTime.in_zone`.
+    /// `NaiveDateTime.from_instant`, or `None` when the moment is outside
+    /// the years an `Instant` holds, 1677 to 2262, as `Instant.from_nanos`
+    /// is: a reading parsed from text can name any year. To resolve a
+    /// reading in an IANA zone, use `DateTime.in_zone`.
     //! assert NaiveDateTime.to_instant(NaiveDateTime"1970-01-01T00:00:42") == Instant.from_seconds(42)
     //!
     //! assert NaiveDateTime.to_instant(NaiveDateTime"1969-12-31T19:00:00", Duration.hours(-5))
     //!     == Instant.from_seconds(0)
     //!
-    //! i = Instant.from_nanos(-1_700_000_000_123_456_789)
+    //! assert NaiveDateTime.to_instant(NaiveDateTime"2300-01-01T00:00:00") == None
+    //!
+    //! i = Instant.from_nanos(-1_700_000_000_123_456_789)!
     //!
     //! assert NaiveDateTime.to_instant(NaiveDateTime.from_instant(i, Duration.hours(9)), Duration.hours(9))
-    //!     == i
+    //!     == Some(i)
     //
-    pub fn to_instant(dt: NaiveDateTime, offset: Duration = Duration.seconds(0)) -> Instant
+    pub fn to_instant(dt: NaiveDateTime, offset: Duration = Duration.seconds(0)) -> Maybe<Instant>
         days = Date.days_between(Date{year: 1970, month: 1, day: 1}, NaiveDateTime.to_date(dt))
         seconds = ((days * 24 + dt.hour) * 60 + dt.minute) * 60 + dt.second
         Instant.from_nanos(seconds * 1_000_000_000 + dt.nanosecond - Duration.as_nanos(offset))
@@ -1338,7 +1342,11 @@ end
 impl Add<Duration, NaiveDateTime> for NaiveDateTime
     /// Add an exact `Duration`.
     fn add(lhs: NaiveDateTime, rhs: Duration) -> NaiveDateTime
-        naive_add_nanos(lhs, Duration.as_nanos(rhs))
+        // Whole days first, as civil days, which on a reading with no zone
+        // are 24 exact hours: a Duration of any length moves the reading.
+        n = Duration.as_nanos(rhs)
+        day: NonZeroInt = 86_400_000_000_000
+        naive_add_nanos(lhs + Days(Int.floor_div(n, day)), Int.modulo(n, day))
     end
 end
 
@@ -1460,7 +1468,7 @@ impl OffsetDateTime
 
     /// Attach a fixed offset to an absolute `Instant`. Always total —
     /// every instant has a representation at every fixed offset.
-    //! assert OffsetDateTime.from_instant(Instant.from_seconds(0), Duration.hours(0))
+    //! assert OffsetDateTime.from_instant(Instant.from_seconds(0)!, Duration.hours(0))
     //!     == OffsetDateTime"1970-01-01T00:00:00Z"
     //
     pub fn from_instant(i: Instant, offset: Duration) -> OffsetDateTime
@@ -1550,7 +1558,11 @@ impl Anchored for OffsetDateTime
     /// representation, and the offset is display metadata that a projection
     /// onto a moment drops.
     fn to_instant(odt: OffsetDateTime) -> Instant
-        Instant.from_nanos(odt.instant_nanos)
+        Some(i) = Instant.from_nanos(odt.instant_nanos) else
+            unreachable "an OffsetDateTime holds an Instant's nanoseconds"
+        end
+
+        i
     end
 
     /// The fixed UTC offset.
@@ -1564,10 +1576,11 @@ impl Anchored for OffsetDateTime
 end
 
 impl Add<Duration, OffsetDateTime> for OffsetDateTime
-    /// Add an exact `Duration`.
+    /// Add an exact `Duration`. Faults, as `Instant + Duration` does, on a
+    /// moment outside the years 1677 to 2262.
     fn add(lhs: OffsetDateTime, rhs: Duration) -> OffsetDateTime
         OffsetDateTime{
-            instant_nanos:  lhs.instant_nanos + Duration.as_nanos(rhs),
+            instant_nanos:  Instant.as_nanos(OffsetDateTime.to_instant(lhs) + rhs),
             offset_seconds: lhs.offset_seconds,
         }
     end
@@ -1938,7 +1951,7 @@ impl DateTime
 
     /// Project an absolute `Instant` into an IANA zone. Always total
     /// once the zone is known. Fails only on `UnknownZone`.
-    //! assert DateTime.from_instant_in(Instant.from_seconds(0), "UTC")?
+    //! assert DateTime.from_instant_in(Instant.from_seconds(0)!, "UTC")?
     //!     == DateTime"1970-01-01T00:00:00Z[UTC]"
     //
     pub fn from_instant_in(i: Instant, zone: String) -> Result<DateTime, Error>
@@ -2069,7 +2082,11 @@ impl Anchored for DateTime
     /// A field read rather than a Go call: the instant IS the stored
     /// representation and the zone is display metadata.
     fn to_instant(d: DateTime) -> Instant
-        Instant.from_nanos(d.instant_nanos)
+        Some(i) = Instant.from_nanos(d.instant_nanos) else
+            unreachable "a DateTime holds an Instant's nanoseconds"
+        end
+
+        i
     end
 
     /// The effective UTC offset at this instant.
@@ -2082,10 +2099,11 @@ impl Anchored for DateTime
 end
 
 impl Add<Duration, DateTime> for DateTime
-    /// Add an exact `Duration`.
+    /// Add an exact `Duration`. Faults, as `Instant + Duration` does, on a
+    /// moment outside the years 1677 to 2262.
     fn add(lhs: DateTime, rhs: Duration) -> DateTime
         DateTime{
-            instant_nanos: lhs.instant_nanos + Duration.as_nanos(rhs),
+            instant_nanos: Instant.as_nanos(DateTime.to_instant(lhs) + rhs),
             zone:          lhs.zone,
         }
     end

@@ -1,0 +1,13 @@
+// A trap inside a stdlib function is reported at the program's call into
+// the stdlib. Money's `+` refuses two currencies through a host function
+// inside std/money/format.nomi, and the report names the line below.
+import
+    std::io
+    std::money.Money
+end
+
+fn main()
+    io.print("before")
+    io.inspect(Money"1 EUR" + Money"1 USD")
+    io.print("after")
+end

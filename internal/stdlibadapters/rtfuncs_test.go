@@ -290,9 +290,13 @@ func gzipOf(text string) string {
 	return out.String()
 }
 
-func hByte(b byte) any       { return rt.Byte(b) }
-func hDur(n int64) any       { return rb.Distinct("duration.Duration", n) }
-func hCodepoint(n int64) any { return rb.Distinct("code_points.Codepoint", n) }
+func hByte(b byte) any { return rt.Byte(b) }
+func hDur(n int64) any { return rb.Distinct("duration.Duration", n) }
+
+// hBigDur is a Duration past int64 nanoseconds, which crosses into Go
+// saturated (hostadapt.DurationNanos).
+func hBigDur(text string) any { return rb.Distinct("duration.Duration", hBig(text)) }
+func hCodepoint(n int64) any  { return rb.Distinct("code_points.Codepoint", n) }
 func hDecimal(t *testing.T, text string) any {
 	d, err := rt.ParseDecimal(text)
 	if err != nil {
@@ -409,8 +413,9 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 	}
 	decimals := []any{hDecimal(t, "1.50"), hDecimal(t, "1.5"), hDecimal(t, "-0.00"), hDecimal(t, "0"),
 		hDecimal(t, "123456789012345678901234.5"), hDecimal(t, "0.001"), hDecimal(t, "-7")}
-	durations := []any{hDur(0), hDur(1), hDur(1_500_000), hDur(-3_600_000_000_000), hDur(90 * int64(time.Minute)),
-		hDur(math.MaxInt64), hDur(math.MinInt64)}
+	// A Duration is an Int of any size: past int64 the hours are big.
+	durationNanos := []any{hInt(0), hInt(1), hInt(1_500_000), hInt(-3_600_000_000_000), hInt(90 * int64(time.Minute)),
+		hInt(math.MaxInt64), hInt(math.MinInt64), hBig("9223372036854775808"), hBig("-36000000000000000000000000001")}
 	// ASCII upper, lower, digit and space; Latin-1 É, é and U+00A0; Cyrillic
 	// Ж and ж; 中; title-case ǅ; U+0301 COMBINING ACUTE ACCENT; U+3000; full-width
 	// １; Arabic-Indic ٣; 🙂.
@@ -443,7 +448,6 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"strings.String.slice":           slice,
 		"strings.String.replace_in":      cases(args(hStr("-"), hStr("a-b-c"), hStr("+")), args(hStr(""), hStr("aaa"), hStr("x")), args(hStr(""), hStr(""), hStr("y")), args(hStr("l"), hStr("héllo"), hStr("L"))),
 		"int.Int.to_byte":                unary(hInt(-1), hInt(0), hInt(255), hInt(256), hInt(math.MinInt64), hBig("18446744073709551616")),
-		"duration.nanos_in_range":        unary(hInt(0), hInt(math.MaxInt64), hInt(math.MinInt64), hBig("9223372036854775808"), hBig("-9223372036854775809")),
 		"instant.nanos_in_range":         unary(hInt(0), hInt(math.MaxInt64), hBig("9223372036854775808")),
 		"bytes.Byte.to_int":              unary(hByte(0), hByte(127), hByte(255)),
 		"iter.as_count":                  unary(hInt(0), hInt(3), hInt(math.MaxInt64), hBig("18446744073709551616")),
@@ -558,7 +562,7 @@ func (p *rtFuncsSuite) scalarCases() map[string][]hostCase {
 		"decimal.Decimal.hash":                unary(decimals...),
 		"decimal.Decimal.equal":               pairs(decimals...),
 		"decimal.Decimal.compare":             pairs(decimals...),
-		"duration.Duration.to_string":         unary(durations...),
+		"duration.render_nanos":               unary(durationNanos...),
 		"int.Int.to_codepoint":                unary(hInt(-1), hInt(0), hInt(65), hInt(0xD7FF), hInt(0xD800), hInt(0xDFFF), hInt(0xE000), hInt(0x10FFFF), hInt(0x110000), hInt(math.MinInt64)),
 		"code_points.Codepoint.to_string":     unary(hCodepoint(65), hCodepoint(0x1F642), hCodepoint(0xE9), hCodepoint(0)),
 		"code_points.Codepoint.is_letter":     unary(classified...),
@@ -658,11 +662,14 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hDur(0))}, {args: args(hDur(int64(time.Millisecond)))}, {args: args(hDur(-5))},
 			{args: args(hDur(int64(time.Hour))), frame: cancelled},
 			{args: args(hDur(int64(time.Hour))), frame: inTask},
+			{args: args(hBigDur("-100000000000000000000000000000"))},
+			{args: args(hBigDur("100000000000000000000000000000")), frame: cancelled},
 		},
 		"context.Context.root": cases(args()),
 		"context.Context.with_timeout": cases(
 			args(root, hDur(int64(time.Second))), args(root, hDur(0)), args(root, hDur(-1)),
 			args(bounded, hDur(int64(2*time.Hour))), args(bounded, hDur(int64(time.Minute))),
+			args(root, hBigDur("-100000000000000000000000000000")),
 		),
 		"supervisors.Supervisor.new_exact": {
 			{args: good(1, 0, "Temporary", "Report"), frame: boot, shapeOnly: true},

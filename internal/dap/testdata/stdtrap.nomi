@@ -1,7 +1,10 @@
-import std::io
+import
+    std::io
+    std::money.Money
+end
 
 fn main()
     io.print("start")
-    share = Int.floor_div(7, 7 - 7)
-    io.print(share)
+    total = Money"1 EUR" + Money"1 USD"
+    io.print(total)
 end

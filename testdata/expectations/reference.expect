@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 84
-declared-cases 1053
+declared-cases 1062
 failing 0
 C actors
 E 0
@@ -39,8 +39,8 @@ T ok base64.encode_url
 T ok base64.decode_url
 C bits
 E 0
-N 7
-H 31c047a31046b683d07255b36bd37b29c19823aae8d442804b15227884bdcd4b
+N 8
+H 9c9624255f10c13eef4e1a207904ecff49f13640f7480e124aed6586b474ce48
 T ok struct Bits
 T ok Bits.parse
 T ok Bits.matches
@@ -48,6 +48,7 @@ T ok Bits.field
 T ok Bits.width
 T ok Bits.mask
 T ok Bits.value
+T ok type FieldBits
 C bool
 E 0
 N 2
@@ -220,8 +221,9 @@ T ok Context.with_value
 T ok Context.value
 C csv
 E 0
-N 13
-H 88ce9dcca19863525bca8fd1952fd47ce33f678dd0103aafc2bfc65c010c2336
+N 14
+H bd71572fe956fb1619b88a68b109bb815743f140690c3f21c4a8ffa7851c58a5
+T ok type Delimiter
 T ok struct Options
 T ok enum Error
 T ok struct Row
@@ -248,8 +250,8 @@ T ok Currency.is_iso
 T ok Error.to_string (impl Display for Error)
 C decimal
 E 0
-N 30
-H 3fb4250166691ac03cea4c6711ce5cec7899fb68945ba7aab085926d4a00831d
+N 31
+H c3300a68104962958b980a62a43474fe4d475ec941ed19008986dd4b6c1fd2cb
 T ok Decimal.to_int
 T ok Decimal.to_float
 T ok Decimal.divide
@@ -280,10 +282,12 @@ T ok Decimal.step_by (impl Steppable for Decimal)
 T ok type NonZeroDecimal
 T ok type NonNegativeDecimal
 T ok type PositiveDecimal
+T ok type Ratios
 C duration
 E 0
-N 29
-H a689972f127a3af08eaa8371ec56fa461f6aa371e0ea3bbd920c11adc886ee47
+N 30
+H 2c1d223a422edabea22fc5815807848717f8d8c5756a0770caa625c84531c445
+T ok type Duration
 T ok Duration.nanoseconds
 T ok Duration.microseconds
 T ok Duration.milliseconds
@@ -543,13 +547,15 @@ T ok testing.with_server [not run in the browser: listen]
 T ok testing.open_websocket
 C instant
 E 0
-N 9
-H b30e07c1f9e120a29deb75bfd7e54fcd958a1f0bf206758bb746fe78e757bc78
+N 11
+H d42b5e3c90d800e7e5d5147c541bb06dcd5a426e17c348fe23cd7b5fb2af3237
 T ok Instant.from_seconds
 T ok Instant.to_seconds
 T ok Instant.from_nanos
 T ok Instant.as_nanos
 T ok Instant.between
+T ok Instant.try_add
+T ok Instant.try_subtract
 T ok Instant.is_before
 T ok Instant.add (impl Add<Duration, Instant> for Instant)
 T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Instant> for Instant)
@@ -730,22 +736,24 @@ T ok testing.conformance
 T ok testing.rules
 C json
 E 0
-N 7
-H 8db274a16debc2fd840d31f6907c5b1898bd2b0158b155f38dbf5e14c3420d7f
+N 8
+H 60769a894c6c76a80d23501309b9f6cffbe1e1c60676b4ddb4afb27a798601c2
 T ok Json.decode
 T ok Json.encode
 T ok Json.to_dynamic
 T ok Json.decode_as
 T ok Json.encode_as
+T ok type JsonObject
 T ok interface ToJson
 T ok interface FromJson
 C jwt
 E 0
-N 5
-H 55f3408ad1a605935a5442a36bdc64939dbfb11b041f40a6abb1d1b5e4c06f6d
+N 6
+H 7d2b88112dd2c2c86e0ae96833a42e95b99db67fc570f953f7b1de84d82dccc7
 T ok SigningKey.hs256
 T ok SigningKey.eddsa
 T ok jwt.sign
+T ok jwt.sign_as
 T ok jwt.verify
 T ok jwt.verify_as
 C lists
@@ -1031,8 +1039,9 @@ H 160ca3a8a6588c1e688c9dfee1c5e35f497aa4ac7e136b369308cf3c6b427846
 T ok interface Productable
 C random
 E 0
-N 12
-H f5cd607ec906af53f51cb8d28240018c77db5e4025e55471b535737428f1c8e8
+N 13
+H 3cfb6e6bf1b93ffae98ad821e904243b29f94f6b889d076be430b220efe3ecc8
+T ok type FiniteRange
 T ok Seed.from_int
 T ok random.secure_bytes
 T ok Generator.step

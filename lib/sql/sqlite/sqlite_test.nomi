@@ -50,7 +50,7 @@ test "every Value reads back as the Value it was written as"
     day = Date"2026-10-19"
     at = Time"12:30:05"
     ts = NaiveDateTime"2026-10-19T12:30:05"
-    tz = Instant.from_seconds(1_760_000_000)
+    tz = Instant.from_seconds(1_760_000_000)!
     id = Uuid"0192f4c8-6f0e-7b39-9d6a-3c1f2b5e8a10"
     j = Json.decode("{\"a\":[1,2]}")?
     bytes = String.to_bytes("hi")
@@ -378,7 +378,7 @@ end
 test "an Instant is written as SQLite writes a timestamp, and either form reads back"
     db = events_db()?
     defer sql.close_quietly(db)
-    whole = Instant.from_seconds(1_760_000_000)
+    whole = Instant.from_seconds(1_760_000_000)!
     half = whole + Duration.milliseconds(500)
     _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (1, ${whole}), (2, ${half})")?
     _ = Conn.exec(db, Sql"INSERT INTO events (n, at) VALUES (3, '2025-10-09T08:53:20+00:00')")?

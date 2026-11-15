@@ -22,12 +22,20 @@ var errNoNetwork = errors.New("this nomi-vm was built without the network; build
 // (NetworkNames) with their adapters: false in a build with the nomi_nonet tag.
 const HasNetwork = false
 
+func (b *bound) fn227(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn228(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
 func (b *bound) fn229(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn230(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+func (b *bound) fn229Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn231(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -38,20 +46,20 @@ func (b *bound) fn231Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return nil, false, errNoNetwork
 }
 
+func (b *bound) fn232(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn232Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
 func (b *bound) fn233(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn233Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
 func (b *bound) fn234(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
-}
-
-func (b *bound) fn234Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn235(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -62,28 +70,32 @@ func (b *bound) fn236(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
+func (b *bound) fn236Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
 func (b *bound) fn237(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
+}
+
+func (b *bound) fn237Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn238(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn238Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
 func (b *bound) fn239(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn239Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
 func (b *bound) fn240(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
+}
+
+func (b *bound) fn240Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn241(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -106,23 +118,19 @@ func (b *bound) fn244(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn244Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
 func (b *bound) fn245(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn246(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn585(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn247(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn591(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn588(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn592(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
@@ -130,19 +138,23 @@ func (b *bound) fn594(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn595(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn597(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn597Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn594Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
 }
 
+func (b *bound) fn600(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn602(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
 func (b *bound) fn603(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn604(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
@@ -210,44 +222,44 @@ func (b *bound) fn620(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn621(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn622(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn623(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn623Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn620Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn627(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn627Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn629(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn630(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn630Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn631(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn631Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
 }
 
-func (b *bound) fn632(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn636(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn633(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn634(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn634Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn636Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn637(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn639(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -258,43 +270,43 @@ func (b *bound) fn639Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return nil, false, errNoNetwork
 }
 
-func (b *bound) fn640(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn649(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn642(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn650(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn642Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
+func (b *bound) fn651(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn652(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn653(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn654(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn655(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn655Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn652Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
 }
 
-func (b *bound) fn660(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn657(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn660Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn657Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn661(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn663(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn663Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
 }
 
@@ -302,12 +314,8 @@ func (b *bound) fn664(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn666(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn665(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
-}
-
-func (b *bound) fn666Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn667(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -315,6 +323,10 @@ func (b *bound) fn667(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 }
 
 func (b *bound) fn668(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn669(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
@@ -326,36 +338,36 @@ func (b *bound) fn671(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
+func (b *bound) fn671Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
 func (b *bound) fn672(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
+}
+
+func (b *bound) fn672Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn673(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn674(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+func (b *bound) fn673Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
-func (b *bound) fn674Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
+func (b *bound) fn674(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn675(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn675Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
 func (b *bound) fn676(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
-}
-
-func (b *bound) fn676Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn677(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -378,27 +390,19 @@ func (b *bound) fn681(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn682(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn683(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+func (b *bound) fn681Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn684(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn684Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
-func (b *bound) fn687(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn685(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn688(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn686(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
@@ -406,15 +410,19 @@ func (b *bound) fn689(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
+func (b *bound) fn691(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn691Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
 func (b *bound) fn692(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn694(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn694Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn692Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
 }
 
@@ -426,28 +434,28 @@ func (b *bound) fn695Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return nil, false, errNoNetwork
 }
 
+func (b *bound) fn696(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn696Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn697(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
 func (b *bound) fn698(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
-}
-
-func (b *bound) fn698Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
-func (b *bound) fn699(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn699Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn700(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn701(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+func (b *bound) fn700Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn703(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -456,6 +464,14 @@ func (b *bound) fn703(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 func (b *bound) fn703Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn704(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn705(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn706(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -470,6 +486,10 @@ func (b *bound) fn707(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
+func (b *bound) fn707Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
 func (b *bound) fn708(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
@@ -478,20 +498,16 @@ func (b *bound) fn709(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn709Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
 func (b *bound) fn710(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn710Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
 func (b *bound) fn711(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
+}
+
+func (b *bound) fn711Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn712(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -506,28 +522,24 @@ func (b *bound) fn714(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn714Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
 func (b *bound) fn715(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn716(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn717(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn718(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn718Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn715Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn720(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn721(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn722(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn723(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -538,23 +550,23 @@ func (b *bound) fn724(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn725(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+func (b *bound) fn724Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn726(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn727(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn728(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn727Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
+func (b *bound) fn729(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
-func (b *bound) fn729(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn730(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
@@ -562,52 +574,56 @@ func (b *bound) fn731(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn732(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn733(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn734(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn734Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn731Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
 }
 
-func (b *bound) fn738(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn735(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn739(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn736(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn740(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn737(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn740Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn737Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
 }
 
-func (b *bound) fn744(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn741(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn744Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn741Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn745(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn745Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn746(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn746Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn747(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn748(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
-}
-
-func (b *bound) fn748Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn749(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -618,32 +634,32 @@ func (b *bound) fn749Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return nil, false, errNoNetwork
 }
 
-func (b *bound) fn750(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn753(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn751(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn754(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn752(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn752Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn754Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn755(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn756(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn757(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+func (b *bound) fn756Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
-func (b *bound) fn757Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
+func (b *bound) fn757(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn758(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -658,20 +674,16 @@ func (b *bound) fn759Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return nil, false, errNoNetwork
 }
 
-func (b *bound) fn760(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn763(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn761(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn764(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn762(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn765(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
-}
-
-func (b *bound) fn762Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn766(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -714,19 +726,23 @@ func (b *bound) fn775(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn776(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn775Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn779(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn777(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn780(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn778(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn781(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn778Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn781Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
 }
 
@@ -742,10 +758,6 @@ func (b *bound) fn784(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn784Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
 func (b *bound) fn785(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
@@ -754,20 +766,16 @@ func (b *bound) fn786(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn787(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn788(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn789(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn789Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+func (b *bound) fn786Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	return nil, false, errNoNetwork
+}
+
+func (b *bound) fn791(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
+func (b *bound) fn792(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn794(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -778,12 +786,16 @@ func (b *bound) fn795(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
+func (b *bound) fn796(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
 func (b *bound) fn797(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn798(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+func (b *bound) fn797Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn799(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -794,20 +806,16 @@ func (b *bound) fn800(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn800Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
+func (b *bound) fn801(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
 }
 
 func (b *bound) fn802(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn803(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn804(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
+func (b *bound) fn802Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+	return nil, false, errNoNetwork
 }
 
 func (b *bound) fn805(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
@@ -818,26 +826,18 @@ func (b *bound) fn805Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	return nil, false, errNoNetwork
 }
 
+func (b *bound) fn806(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNetwork
+}
+
 func (b *bound) fn808(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn808Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	return nil, false, errNoNetwork
-}
-
-func (b *bound) fn809(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn810(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }
 
-func (b *bound) fn811(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn813(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNetwork
-}
-
-func (b *bound) fn815(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn812(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNetwork
 }

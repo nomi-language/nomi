@@ -147,7 +147,7 @@ import
     duration.{Duration, PositiveDuration}
     equatable.Equatable
     instant.Instant
-    int.{Int, PositiveInt}
+    int.{Int, NonZeroInt, PositiveInt}
     iter.Iter
     json.{FromJson, Json, ToJson}
     lists.List
@@ -329,15 +329,17 @@ impl Unique
     /// the kind, the key, and with a period the start of the period `now`
     /// falls in, counted from the Unix epoch.
     //! u = Unique{key: "post:7", period: Some(Duration.hours(1))}
-    //! at = Instant.from_seconds(3_600 * 24 + 1_800)
+    //! at = Instant.from_seconds(3_600 * 24 + 1_800)!
     //! assert Unique.key_for(u, "email", at) == "[\"email\",\"post:7\",\"1970-01-02T00:00:00Z\"]"
     //! assert Unique.key_for(Unique{key: "post:7"}, "email", at) == "[\"email\",\"post:7\"]"
     //
     pub fn key_for(unique: Unique, kind: String, now: Instant) -> String
         bucket = case unique.period
             Some(period) ->
-                n = Duration.as_nanos(period)
-                [rfc3339(Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n))]
+                // A zero period has no buckets: the `!` traps on it, as the
+                // division by zero it stands for did.
+                n = NonZeroInt.try_from(Duration.as_nanos(period))!
+                [rfc3339(Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n)!)]
 
             None ->
                 []
@@ -400,8 +402,8 @@ impl Schedule
     //! job = Job.new("sweep", fn _: Int -> Ok(Unit))
     //! sweep = Schedule.every("sweep", Duration"15m", job, 0)
     //! assert Schedule.name(sweep) == "sweep"
-    //! at = Instant.from_seconds(60 * 20)
-    //! assert Schedule.next_after(sweep, at) == Instant.from_seconds(60 * 30)
+    //! at = Instant.from_seconds(60 * 20)!
+    //! assert Schedule.next_after(sweep, at) == Instant.from_seconds(60 * 30)!
     //
     pub fn every<A>(
         name:     String,
@@ -437,7 +439,7 @@ impl Schedule
         zone:   String = "UTC",
         missed: Missed = Missed.RunLatest,
     ) -> Result<Schedule, calendar.Error> where A: ToJson
-        _ = DateTime.from_instant_in(Instant.from_seconds(0), zone)?
+        _ = DateTime.from_instant_in(Instant.from_seconds(0)!, zone)?
         Ok(Schedule{name:, timing: Timing.Cron{cron:, zone:}, job: template(job, args), missed:})
     end
 
@@ -450,8 +452,9 @@ impl Schedule
     pub fn next_after(schedule: Schedule, at: Instant) -> Instant
         case schedule.timing
             .Every(interval) ->
-                n = Duration.as_nanos(interval)
-                Instant.from_nanos((Int.floor_div(Instant.as_nanos(at), n) + 1) * n)
+                // `Schedule.every` takes a PositiveDuration, so the `!` holds.
+                n = NonZeroInt.try_from(Duration.as_nanos(interval))!
+                Instant.from_nanos(Int.floor_div(Instant.as_nanos(at), n) * n)! + interval
 
             .Cron{cron:, zone:} ->
                 cron_next(cron, zone, at)
@@ -1002,10 +1005,10 @@ end
 // The first second in (low, high] whose offset in `zone` is not `from`,
 // where `high`'s is not.
 fn jump(zone: String, from: Duration, low: Int, high: Int) -> Instant
-    if high - low <= 1 then return Instant.from_seconds(high)
+    if high - low <= 1 then return Instant.from_seconds(high)!
     middle = low + (high - low) / 2
 
-    if offset_at(Instant.from_seconds(middle), zone) == from then
+    if offset_at(Instant.from_seconds(middle)!, zone) == from then
         jump(zone, from, middle, high)
     else
         jump(zone, from, low, middle)
@@ -1134,7 +1137,7 @@ impl Worker
         Queue.watch(worker.queue, worker.loops, worker.wake.sender)
 
         _ = Supervisor.spawn(worker.loops, fn ->
-            claim_loop(worker, by_kind, kinds, Instant.from_seconds(0))
+            claim_loop(worker, by_kind, kinds, Instant.from_seconds(0)!)
         end)
 
         if not Iter.is_empty(schedules) then
@@ -1356,7 +1359,7 @@ end
 //!     max_attempts: 3,
 //! }
 //!
-//! now = Instant.from_seconds(0)
+//! now = Instant.from_seconds(0)!
 //! assert settle_for(claimed, Ok(Unit), now) == Settle.Completed
 //! assert settle_for(claimed, Err(.Retry("x")), now) == Settle.Retry{at: now + backoff(2), error: "x"}
 //! assert settle_for({..claimed, attempt: 3}, Err(.Retry("x")), now) == Settle.Discarded("x")
@@ -1427,7 +1430,7 @@ end
 //!
 //! queue = Inline.new()
 //! sweep = Schedule.every("sweep", Duration"1h", Job.new("sweep", fn _: Int -> Ok(Unit)), 0)
-//! nine = Instant.from_seconds(9 * 3_600)
+//! nine = Instant.from_seconds(9 * 3_600)!
 //! assert enqueue_due(queue, sweep, nine) == Ok(None)
 //!
 //! // Down from 09:00 to 12:30: one job, for 12:00.
@@ -1488,9 +1491,9 @@ end
 fn latest_tick(schedule: Schedule, after: Instant, now: Instant) -> Maybe<Instant>
     case schedule.timing
         .Every(interval) ->
-            n = Duration.as_nanos(interval)
-            tick = Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n)
-
+            // `Schedule.every` takes a PositiveDuration, so the `!` holds.
+            n = NonZeroInt.try_from(Duration.as_nanos(interval))!
+            tick = Instant.from_nanos(Int.floor_div(Instant.as_nanos(now), n) * n)!
             if Instant.is_before(after, tick) then Some(tick) else None
 
         .Cron{} ->

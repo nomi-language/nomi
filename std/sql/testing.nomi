@@ -488,12 +488,12 @@ pub fn conformance_answer(
 
     by_n = fn (n, _): (Int, Instant) -> n
 
-    if is_shaped(statement, times_after(Instant.from_seconds(0))) then
+    if is_shaped(statement, times_after(Instant.from_seconds(0)!)) then
         bound = instant_param(statement, 0)
         return time_rows(fn at -> Instant.is_before(bound, at), by_n)
     end
 
-    if is_shaped(statement, times_before(Instant.from_seconds(0))) then
+    if is_shaped(statement, times_before(Instant.from_seconds(0)!)) then
         bound = instant_param(statement, 0)
         return time_rows(fn at -> Instant.is_before(at, bound), by_n)
     end
@@ -535,7 +535,7 @@ end
 fn instant_param(statement: Statement, index: Int) -> Instant
     case Iter.get(statement.params, index)
         Some(.Timestamptz(at)) -> at
-        _                      -> Instant.from_seconds(0)
+        _                      -> Instant.from_seconds(0)!
     end
 end
 

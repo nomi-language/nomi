@@ -96,7 +96,7 @@ fn parse_row(row: List<String>) -> Result<Task, String>
             title:,
             created: created
             |> String.to_int()
-            |> Maybe.map(Instant.from_seconds)
+            |> Maybe.flat_map(Instant.from_seconds)
             |> Maybe.to_result(malformed)?,
             status: status |> Status.parse() |> Maybe.to_result(malformed)?,
         })

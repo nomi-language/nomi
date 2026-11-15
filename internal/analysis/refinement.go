@@ -395,9 +395,12 @@ func (c *checker) refinementJoin(have, next Type) Type {
 		return nil
 	}
 	joined, ok := refinementJoinShape(have, next, 0)
-	if !ok || joined == nil || containsTypeVar(joined) {
+	if !ok || joined == nil {
 		return nil
 	}
+	// A position both sides leave open stays open, and the unifications
+	// below make the two one: `(List<?>, NonNegativeInt)` beside `(List<?>,
+	// Int)` is a `(List<?>, Int)`.
 	if c.unifyInto(joined, have, nil) != nil || c.unifyInto(joined, next, nil) != nil {
 		return nil
 	}
@@ -416,6 +419,20 @@ func refinementJoinShape(a, b Type, depth int) (Type, bool) {
 	a, b = resolveTypeVar(a), resolveTypeVar(b)
 	if TypesEqual(a, b) {
 		return embedsJoin(a, b)
+	}
+	// A position one side leaves open is the other's: `Ok(n)`, a
+	// Result<PositiveInt, ?>, beside `Err(n)`, a Result<Int, Int>, joins
+	// as Result<Int, Int>, and refinementJoin binds the open one.
+	if _, open := a.(*TypeVar); open {
+		if _, both := b.(*TypeVar); both {
+			return a, true
+		}
+	}
+	if _, open := a.(*TypeVar); open && !containsTypeVar(b) {
+		return b, true
+	}
+	if _, open := b.(*TypeVar); open && !containsTypeVar(a) {
+		return a, true
 	}
 	if refinementOf(a) != nil || refinementOf(b) != nil {
 		j := nearestSharedAncestor(a, b)
@@ -615,4 +632,12 @@ func NewSubtypeIntersection(members []Type) Type {
 		Subtype:      true,
 		Intersection: true,
 	}
+}
+
+// convertsUpTo reports whether a value of have converts to want through
+// its subtypes alone: the two join as want (refinementJoin), so a spread
+// of NonEmptyStrings fits a List<String> literal.
+func (c *checker) convertsUpTo(want, have Type) bool {
+	j := c.refinementJoin(want, have)
+	return j != nil && TypesIdentical(j, want)
 }

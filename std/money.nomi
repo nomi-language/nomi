@@ -31,7 +31,7 @@ import
     add.Add
     bool.Bool.{self, False, True}
     currency.{self, Currency}
-    decimal.{Decimal, RoundingMode}
+    decimal.{Decimal, Ratios, RoundingMode}
     display.Display
     equatable.Equatable
     hashable.Hashable
@@ -451,9 +451,10 @@ impl Money
     /// A minor unit is the currency's (a cent in `EUR`, a yen in `JPY`), or
     /// the amount's last digit when it has more: `0.125 EUR` is split in
     /// thousandths, so the parts still sum to it. A part has that many
-    /// digits. An empty list of ratios, a negative ratio, or ratios that are
-    /// all zero trap, naming the problem: `Money.allocate: the ratios are
-    /// all zero`.
+    /// digits. `ratios` are `Ratios` (std::decimal), so an empty list, a
+    /// negative ratio, or ratios that are all zero are compile errors in a
+    /// literal, and ratios computed when the program runs go through
+    /// `Ratios.try_from`.
     //! assert Money.allocate(Money"100.00 EUR", [1, 1, 1]) == [
     //!     Money"33.34 EUR",
     //!     Money"33.33 EUR",
@@ -466,18 +467,7 @@ impl Money
     //! assert Money.allocate(Money"0.125 EUR", [1, 1]) == [Money"0.063 EUR", Money"0.062 EUR"]
     //! assert Money.allocate(Money"-1 USD", [1, 2]) == [Money"-0.34 USD", Money"-0.66 USD"]
     //
-    pub fn allocate(money: Money, ratios: List<Int>) -> List<Money>
-        if Iter.is_empty(ratios) then format.refuse("Money.allocate", "there are no ratios")
-
-        case Iter.find(ratios, fn r -> r < 0)
-            Some(r) -> format.refuse("Money.allocate", "the ratio ${r} is negative")
-            None    -> Unit
-        end
-
-        if Iter.all_match(ratios, fn r -> r == 0) then
-            format.refuse("Money.allocate", "the ratios are all zero")
-        end
-
+    pub fn allocate(money: Money, ratios: Ratios) -> List<Money>
         Decimal.allocate(money.amount, ratios, Currency.minor_digits(money.currency))
         |> Money.all_in(money.currency)
     end

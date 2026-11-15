@@ -1068,7 +1068,7 @@ impl Request
     pub fn extend_read_deadline(request: Request, by: Duration) -> Result<Unit, Error>
         case request.incoming
             Some(incoming) ->
-                http_host.extend_read_deadline(incoming, Duration.as_nanos(by))
+                http_host.extend_read_deadline(incoming, wait_nanos(by))
                 |> Result.map_err(fn reason -> Error.Protocol{reason:})
 
             None ->
@@ -1806,6 +1806,8 @@ pub enum Proxy
 end
 
 /// How a client's connections are made and kept: Go's `Transport` options.
+/// A timeout past about 292 years, the longest wait the clock counts, never
+/// fires.
 pub struct Transport
     proxy:                     Proxy = Proxy.FromEnvironment
     tls_handshake_timeout:     Duration = Duration.seconds(10)
@@ -1961,7 +1963,8 @@ impl Release for StreamedResponse
     end
 end
 
-/// A client's options.
+/// A client's options. A timeout past about 292 years, the longest wait the
+/// clock counts, never fires.
 pub struct ClientOptions
     /// The longest a request may take, its body included.
     timeout:   Maybe<Duration> = None
@@ -2004,7 +2007,7 @@ impl Client
             end,
             proxy,
             proxy_url,
-            Duration.as_nanos(t.tls_handshake_timeout),
+            wait_nanos(t.tls_handshake_timeout),
             t.keep_alives,
             t.compression,
             t.max_idle,
@@ -2012,7 +2015,7 @@ impl Client
             Maybe.with_default(t.max_per_host, 0),
             nanos(t.idle_timeout),
             nanos(t.response_header_timeout),
-            Duration.as_nanos(t.expect_continue_timeout),
+            wait_nanos(t.expect_continue_timeout),
             Maybe.with_default(t.max_response_header_bytes, 0),
             Maybe.with_default(t.write_buffer_size, 0),
             Maybe.with_default(t.read_buffer_size, 0),
@@ -2191,8 +2194,15 @@ pub fn post_form(url: Url, form: Query) -> Result<Response, Error>
     Client.post_form(default_client(), url, form)
 end
 
+// A timeout's nanoseconds, 0 for `None`.
 fn nanos(d: Maybe<Duration>) -> Int
-    d |> Maybe.map(Duration.as_nanos) |> Maybe.with_default(0)
+    d |> Maybe.map(wait_nanos) |> Maybe.with_default(0)
+end
+
+// A timeout's nanoseconds held to the longest wait the clock counts, about
+// 292 years either way: a longer timeout waits that long, so it never fires.
+fn wait_nanos(d: Duration) -> Int
+    Duration.as_nanos(d) |> Int.clamp(-9_223_372_036_854_775_808..=9_223_372_036_854_775_807)
 end
 
 fn flat(headers: Headers) -> List<String>
@@ -2396,7 +2406,8 @@ fn response_of(exchange: http_host.Exchange, body: Body) -> Response
     }
 end
 
-/// How a server listens and responds. A timeout of `None` is none.
+/// How a server listens and responds. A timeout of `None` is none, and one
+/// past about 292 years, the longest wait the clock counts, never fires.
 pub struct Server
     /// The address to listen on, `host:port`, as Go's `Server.Addr`:
     /// `:http` is port 80 on every interface. Port 0 picks a free one,
@@ -2477,7 +2488,7 @@ impl Listener
     /// waits up to the server's `shutdown_timeout` for the requests it is
     /// serving, then closes every connection. A second call does nothing.
     pub fn shutdown(listener: Listener) -> Unit
-        http_host.shutdown(listener.handle, Duration.as_nanos(listener.server.shutdown_timeout))
+        http_host.shutdown(listener.handle, wait_nanos(listener.server.shutdown_timeout))
     end
 
     /// Closes every connection the server holds, idle or busy; the server
@@ -2495,7 +2506,7 @@ pub fn listen(server: Server = Server{}) -> Result<Listener, Error>
         nanos(server.read_header_timeout),
         nanos(server.write_timeout),
         nanos(server.idle_timeout),
-        Duration.as_nanos(server.shutdown_timeout),
+        wait_nanos(server.shutdown_timeout),
     ]
 
     limits = [server.max_header_bytes, Maybe.with_default(server.max_header_value_count, 0)]
@@ -2598,8 +2609,7 @@ fn answer(listener: Listener, incoming: http_host.Incoming, handler: Handler) ->
     if http_host.answered_already(incoming) then return Unit
     defer http_host.finish(incoming, [])
 
-    timeout =
-        listener.server.request_timeout |> Maybe.map(Duration.as_nanos) |> Maybe.with_default(-1)
+    timeout = listener.server.request_timeout |> Maybe.map(wait_nanos) |> Maybe.with_default(-1)
 
     http_host.run_request(incoming, timeout, fn context ->
         Ok(request) = request_of(incoming, context) else
@@ -5112,7 +5122,7 @@ end
 /// `Mon, 02 Jan 2006 15:04:05 GMT`.
 //! import std::instant.Instant
 //!
-//! assert http.format_time(Instant.from_seconds(0)) == "Thu, 01 Jan 1970 00:00:00 GMT"
+//! assert http.format_time(Instant.from_seconds(0)!) == "Thu, 01 Jan 1970 00:00:00 GMT"
 //
 pub fn format_time(at: Instant) -> String
     http_host.format_time(Instant.as_nanos(at))
@@ -5122,7 +5132,7 @@ end
 /// writes, RFC 850's and ANSI C's `asctime`.
 pub fn parse_time(text: String) -> Result<Instant, Error>
     http_host.parse_time(text)
-    |> Result.map(Instant.from_nanos)
+    |> Result.map(fn nanos -> Instant.from_nanos(nanos)!)
     |> Result.map_err(fn reason -> Error.Protocol{reason:})
 end
 
@@ -5263,7 +5273,7 @@ impl Cookie
                     quoted:      quoted == "true",
                     path:        some(path),
                     domain:      some(domain),
-                    expires:     String.to_int(expires) |> Maybe.map(Instant.from_nanos),
+                    expires:     String.to_int(expires) |> Maybe.flat_map(Instant.from_nanos),
                     raw_expires: some(raw_expires),
                     max_age: case max_age
                         "" ->

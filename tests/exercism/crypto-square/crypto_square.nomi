@@ -6,9 +6,9 @@
 pub fn ciphertext(plaintext: String) -> String
     text = normalize(plaintext)
     length = String.length(text)
-    Some(positive) = PositiveInt.try_from(length) else return ""
+    if length == 0 then return ""
 
-    columns = width(positive)
+    columns = width(length)
     rows = (length + columns - 1) / columns
 
     text

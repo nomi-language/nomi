@@ -299,7 +299,7 @@ func TestRound(t *testing.T) {
 	for _, tt := range tests {
 		in := mustParse(t, tt.in)
 		for _, mw := range tt.modes {
-			got := in.Round(0, mw.mode)
+			got, _ := in.Round(0, mw.mode)
 			if got.Display() != mw.want {
 				t.Errorf("Round(%s, 0, %v) = %q, want %q", tt.in, mw.mode, got.Display(), mw.want)
 			}
@@ -333,7 +333,7 @@ func TestRoundToScale2(t *testing.T) {
 	}
 	for _, tt := range tests {
 		in := mustParse(t, tt.in)
-		got := in.Round(2, tt.mode)
+		got, _ := in.Round(2, tt.mode)
 		if got.Display() != tt.want {
 			t.Errorf("Round(%s, 2, %v) = %q, want %q", tt.in, tt.mode, got.Display(), tt.want)
 		}
@@ -387,7 +387,7 @@ func TestRoundNegativeScale(t *testing.T) {
 	}
 	for _, tt := range tests {
 		in := mustParse(t, tt.in)
-		got := in.Round(tt.scale, tt.mode)
+		got, _ := in.Round(tt.scale, tt.mode)
 		if got.Display() != tt.want {
 			t.Errorf("Round(%s, %d, %v) = %q, want %q", tt.in, tt.scale, tt.mode, got.Display(), tt.want)
 		}
@@ -440,7 +440,7 @@ func TestRoundSmallMagnitude(t *testing.T) {
 	}
 	for _, tt := range tests {
 		in := mustParse(t, tt.in)
-		got := in.Round(0, tt.mode)
+		got, _ := in.Round(0, tt.mode)
 		if got.Display() != tt.want {
 			t.Errorf("Round(%s, 0, %v) = %q, want %q", tt.in, tt.mode, got.Display(), tt.want)
 		}
@@ -461,7 +461,7 @@ func TestRoundExact(t *testing.T) {
 		{"1200", -2, "1200"}, // a negative scale that loses nothing
 		{"1250", -2, ""},     // one that would round
 	} {
-		got, ok := mustParse(t, tt.in).RoundExact(tt.scale)
+		got, ok, _ := mustParse(t, tt.in).RoundExact(tt.scale)
 		if tt.want == "" {
 			if ok {
 				t.Errorf("RoundExact(%s, %d) = %s, want not exact", tt.in, tt.scale, got.Display())

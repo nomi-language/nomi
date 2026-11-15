@@ -417,7 +417,7 @@ func (bl *irScalarBuilder) stdUnretainedShortCall(t *ast.Call, owner, method, mo
 // stdUnretainedDefaultedCall lowers a short call to f, a body a program
 // builds for itself (stdUnretainedMonoBody), that leaves out a parameter
 // whose default is no literal: `Decimal.format(d, locale)`, whose
-// `max_fraction` defaults to `Int.max(Decimal.scale(d), min_fraction)`. Such a
+// `fraction` defaults to `scale_digits(Decimal.scale(d))`. Such a
 // default is Nomi of f's module, so it is lowered there: the instance's gen
 // builds f's arity wrappers and default accessors beside its body, as the
 // cached lowering builds a retained function's (stdInstances.build), and the

@@ -198,11 +198,10 @@ func (n numbers) affixed(neg bool, body string, p *cldrdata.Pattern) string {
 	return prefix.Render(n.sym.percent, n.sym.minus, n.sym.plus) + body + suffix.Render(n.sym.percent, n.sym.minus, n.sym.plus)
 }
 
-// FFIFormatInt is `Int.format`.
+// FFIFormatInt is `Int.format`. min_digits is a NonNegativeInt in Nomi, and
+// 0 pads nothing, as 1 does. It has no upper bound: the count is what the
+// caller asked for, as String.repeat's is.
 func FFIFormatInt(fr *rt.Frame, locale string, value rt.Int, grouping bool, minDigits int64) string {
-	if minDigits < 1 {
-		rt.Trap(fmt.Sprintf("Int.format: min_digits must be at least 1, got %d", minDigits))
-	}
 	n := numbersFor(stdlocale.Data(fr), locale)
 	negative := value.Sign() < 0
 	digits := strings.TrimPrefix(value.String(), "-")

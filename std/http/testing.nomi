@@ -365,7 +365,7 @@ pub fn open_websocket<T>(
 
     (server, client) = case host.ws_pipe()
         [a, b] -> (Connection.of_handle(a), Connection.of_handle(b))
-        _      -> todo
+        _      -> unreachable "host.ws_pipe answers the two ends of one pipe"
     end
 
     protocol = Headers.get(response.headers, "Sec-WebSocket-Protocol")

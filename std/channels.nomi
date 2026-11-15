@@ -226,7 +226,9 @@ impl Receiver<T>
     /// Receive the next value, waiting at most `wait`. `Ok(Some(value))` is a
     /// value, `Ok(None)` a channel closed and drained, and `Err(TimedOut)` a
     /// wait that ran out first, on the clock in force. A value already
-    /// waiting is received even when `wait` is zero.
+    /// waiting is received even when `wait` is zero. A `wait` past about 292
+    /// years, the longest the clock counts, waits that long, so it never
+    /// runs out.
     ///
     /// For waiting on more than one channel, or on a send, use
     /// `Channel.select`.
@@ -271,7 +273,8 @@ impl Arm<R>
 
     /// An arm that finishes once `wait` has passed on the clock in force,
     /// counted from the start of the `select`, and runs `handle`. A zero or
-    /// negative `wait` is ready at once.
+    /// negative `wait` is ready at once. A `wait` past about 292 years, the
+    /// longest the clock counts, waits that long, so the arm never finishes.
     //! ch = Channel.buffered<Int>(1)
     //!
     //! got = Channel.select([

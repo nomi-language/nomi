@@ -43,7 +43,7 @@ func StringToDecimal(s string) Maybe[Decimal] {
 // DecimalToInt is `Decimal.to_int`: the whole part, truncated toward zero.
 // Exact and total: an Int holds a whole number of any size.
 func DecimalToInt(d Decimal) Int {
-	trunc := d.Round(0, RoundDown)
+	trunc, _ := d.Round(0, RoundDown) // a scale of 0 drops at most MaxInt32 digits
 	if trunc.Mantissa == nil {
 		return SmallInt(0)
 	}
@@ -78,13 +78,17 @@ func FloatToDecimal(f float64, scale int64, mode RoundingMode) Maybe[Decimal] {
 	if rat == nil {
 		return None[Decimal]()
 	}
-	return Some(RatToDecimal(rat).Round(int32(scale), mode))
+	rounded, err := RatToDecimal(rat).Round(decimalScaleArg("Float.to_decimal", scale), mode)
+	if err != nil {
+		decimalFault("Float.to_decimal", err)
+	}
+	return Some(rounded)
 }
 
 // DecimalDivide is `Decimal.divide`: the explicit-rounding division. Traps on
 // a zero divisor.
 func DecimalDivide(a, b Decimal, scale int64, mode RoundingMode) Decimal {
-	res, err := a.DivRound(b, int32(scale), mode)
+	res, err := a.DivRound(b, decimalScaleArg("Decimal.divide", scale), mode)
 	if err != nil {
 		decimalFault("Decimal.divide", err)
 	}
@@ -93,8 +97,8 @@ func DecimalDivide(a, b Decimal, scale int64, mode RoundingMode) Decimal {
 
 // DecimalDivideExact is `Decimal.divide_exact`: the exact quotient at its
 // preferred scale (DivExact), or None when it does not terminate in base 10.
-// A zero divisor traps with Int's `/` text, which the VM prefixes with the
-// call's line.
+// b is a NonZeroDecimal in Nomi; a zero one, which only rt's own callers
+// could pass, traps with Int's `/` text.
 func DecimalDivideExact(a, b Decimal) Maybe[Decimal] {
 	if b.IsZero() {
 		Trap(divByZeroMessage)
@@ -108,7 +112,11 @@ func DecimalDivideExact(a, b Decimal) Maybe[Decimal] {
 
 // DecimalRound is `Decimal.round`: quantize to exactly scale digits.
 func DecimalRound(d Decimal, scale int64, mode RoundingMode) Decimal {
-	return d.Round(int32(scale), mode)
+	res, err := d.Round(decimalScaleArg("Decimal.round", scale), mode)
+	if err != nil {
+		decimalFault("Decimal.round", err)
+	}
+	return res
 }
 
 // DecimalRoundExact is `Decimal.round_exact`: d at exactly scale digits
@@ -116,11 +124,26 @@ func DecimalRound(d Decimal, scale int64, mode RoundingMode) Decimal {
 // always Some: the question is whether information is lost, not whether
 // digits move.
 func DecimalRoundExact(d Decimal, scale int64) Maybe[Decimal] {
-	res, exact := d.RoundExact(int32(scale))
+	res, exact, err := d.RoundExact(decimalScaleArg("Decimal.round_exact", scale))
+	if err != nil {
+		decimalFault("Decimal.round_exact", err)
+	}
 	if !exact {
 		return None[Decimal]()
 	}
 	return Some(res)
+}
+
+// decimalScaleArg narrows the scale a std function takes as an Int to a
+// Decimal's int32 scale, trapping with fn's name, the scale and the range
+// for one past it, where a bare int32 conversion would wrap it to another
+// scale and answer at that one.
+func decimalScaleArg(fn string, scale int64) int32 {
+	s, ok := fitScale(scale)
+	if !ok {
+		Trap(fmt.Sprintf("%s: scale %d is past a Decimal's, which is %d to %d", fn, scale, math.MinInt32, math.MaxInt32))
+	}
+	return s
 }
 
 // decimalFault traps with a Decimal std function's fault: the function's Nomi
@@ -179,13 +202,17 @@ func decimalSqrtParts(fn string, d Decimal, scale int64) (q, r, half *big.Int, s
 	if d.Sign() < 0 {
 		Trap(fmt.Sprintf("%s: negative number %s", fn, d.Display()))
 	}
-	s = int32(scale)
+	s = decimalScaleArg(fn, scale)
 	a := new(big.Int).Set(d.MantissaOrZero())
 	b := big.NewInt(1)
-	if t := 2*int64(s) - int64(d.Scale); t >= 0 {
-		a.Mul(a, pow10(int32(t)))
+	t := 2*int64(s) - int64(d.Scale)
+	if t > math.MaxInt32 || t < -math.MaxInt32 {
+		Trap(fmt.Sprintf("Decimal.sqrt: a root at scale %d of a number at scale %d needs 10^%d, past a Decimal's scale, which is %d to %d", scale, d.Scale, t, math.MinInt32, math.MaxInt32))
+	}
+	if t >= 0 {
+		a.Mul(a, pow10(t))
 	} else {
-		b = pow10(int32(-t))
+		b = pow10(-t)
 	}
 	q = new(big.Int).Sqrt(new(big.Int).Quo(a, b))
 	// r is how far A is past q's square, in B units: 4(A - q^2 B), against
@@ -255,7 +282,7 @@ func RatToDecimal(r *big.Rat) Decimal {
 	if scale < 0 {
 		scale = 0
 	}
-	scaled := new(big.Int).Mul(num, pow10(scale))
+	scaled := new(big.Int).Mul(num, pow10(int64(scale)))
 	q := new(big.Int)
 	rem := new(big.Int)
 	q.QuoRem(scaled, den, rem)
