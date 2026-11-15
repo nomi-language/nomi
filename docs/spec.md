@@ -828,7 +828,7 @@ end
 ```
 
 Reversed bounds give an empty range. An unbounded range comes from
-`Range.from(n)` or `Range.naturals()`, and a step from `Range.step_by`
+`Range.from(n)`, of `n`'s type, or `Range.naturals()`, and a step from `Range.step_by`
 ([std::ranges](/reference/ranges/)). A range's parts are
 `Range.start(r)`, `Range.stop(r)` (its end, `None` when unbounded) and
 `Range.is_inclusive(r)`.
@@ -846,7 +846,9 @@ compiled, with the rule that is false:
 `random`'s `Generator.int(1..=6)` takes a BoundedRange, and
 `Generator.float(0.0..1.0)` takes a `FiniteRange`, a bounded range whose
 ends are finite. `Range.from(n)` and
-`Range.naturals()` are ClosedRanges. A Float range with a NaN end holds no
+`Range.naturals()` are ClosedRanges: where a `ClosedRange<NonNegativeInt>`
+is expected, `Range.from(2)` is one, and its literal `2` is checked as a
+NonNegativeInt when the program is compiled. A Float range with a NaN end holds no
 value, since no Float is `<=` NaN, so it is none of the three.
 
 `..` binds tighter than comparison and the pipe, and looser than arithmetic:
@@ -2364,7 +2366,8 @@ the divisor of a named function that divides is a `NonZeroInt`
 prelude's range subtypes (§3 *Range literals*): `Int.clamp(n, 0..=11)`,
 `Generator.int(1..=6)`, and the digits after the point of `Float.format`,
 `Decimal.format` and `Decimal.format_percent`, a
-`ClosedRange<NonNegativeInt>` (`fraction: 0..=2`). Std modules declare
+`ClosedRange<NonNegativeInt>` (`fraction: 0..=2`, or `Range.from(2)` for
+at least two and every digit past them). Std modules declare
 subtypes of their own where one argument has a rule: `Decimal.allocate`
 and `Money.allocate` take std::decimal's `Ratios` (none negative, not all
 zero, at least one), `Generator.float` std::random's `FiniteRange` (a

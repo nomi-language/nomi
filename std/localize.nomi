@@ -18,10 +18,9 @@ import
     display.Display
     equatable.Equatable
     float.Float
-    int.{Int, NonNegativeInt}
+    int.Int
     locale.Locale
-    maybe.Maybe
-    ranges.{ClosedRange, Range}
+    ranges.Range
     results.Result.Err
     strings.String
 end
@@ -54,11 +53,8 @@ end
 
 impl Localize for Decimal
     fn localize(d: Decimal, locale: Locale) -> String
-        // Every digit of the scale, as `Decimal.format` keeps by default. A
-        // range from 0 to a NonNegativeInt is closed, so the `!` holds.
-        top = Maybe.with_default(NonNegativeInt.try_from(Decimal.scale(d)), 0)
-        digits: Range<NonNegativeInt> = 0..=top
-        Decimal.format(d, locale, ClosedRange.try_from(digits)!, True, RoundingMode.HalfEven)
+        // Every digit of the scale, as `Decimal.format` keeps by default.
+        Decimal.format(d, locale, Range.from(0), True, RoundingMode.HalfEven)
     end
 end
 
