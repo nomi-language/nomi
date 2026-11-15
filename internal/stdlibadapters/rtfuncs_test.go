@@ -732,7 +732,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	}
 	// Its server crossings answer requests a client sends; TestServer_* run
 	// each through a Nomi program serving on 127.0.0.1.
-	for _, k := range []string{"listen", "address", "next", "shutdown", "in_method", "in_url", "in_host",
+	for _, k := range []string{"listen", "address", "next", "shutdown", "in_method", "in_host",
 		"in_remote", "in_target", "in_protocol", "in_headers", "in_trailers", "in_content_length",
 		"in_transfer_encoding", "in_close", "in_body", "respond", "produce", "finish", "answered_already",
 		"detect_content_type", "new_mux", "route", "answer_content", "answer_redirect", "format_time",

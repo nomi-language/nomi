@@ -683,7 +683,6 @@ func RtFuncs() []Binding {
 		{Name: "http/host.next", Fn: stdhttp.Next},
 		{Name: "http/host.shutdown", Fn: stdhttp.Shutdown},
 		{Name: "http/host.in_method", Fn: stdhttp.InMethod},
-		{Name: "http/host.in_url", Fn: stdhttp.InURL},
 		{Name: "http/host.in_host", Fn: stdhttp.InHost},
 		{Name: "http/host.in_remote", Fn: stdhttp.InRemote},
 		{Name: "http/host.in_target", Fn: stdhttp.InTarget},
