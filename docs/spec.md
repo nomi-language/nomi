@@ -3645,8 +3645,23 @@ end
   `` `?` cannot be used in the initializer of `once port`: a `once` has no function to return from ``.
   A lambda, a nested `fn` or a `concurrent` block inside it is a boundary of
   its own.
-- **Cycles.** A `once` whose initializer reads itself while it is being
-  computed traps rather than overflowing:
+- **Cycles.** A `once` whose initializer reaches the `once` itself is an
+  error at its declaration, naming the chain:
+  ``cyclic 'once' binding: `seed` depends on itself: it calls `read_seed` (main.nomi:7), which reads `once seed` (main.nomi:4)``.
+  Each `once` on the cycle is reported. The check follows, across
+  modules, what an initializer does while it runs: each `once` it reads,
+  and each call whose function is known when the program is compiled, into
+  that function's body and on. Those calls are a call by name or as
+  `Type.f`, an interface function called on a value of a concrete type
+  (`Display.to_string(money)`), a pipe stage or `tap` naming a function,
+  and the lambda a `then` or `tap` stage applies. Every branch counts,
+  whether or not initialization takes it. A lambda, capture or nested `fn`
+  written anywhere else runs when something calls it, so a `once` that
+  holds a lambda reading the `once` is no cycle:
+  `once retry: () -> Int = fn -> retry() + 1`. Not followed are a call
+  through a function value, an interface value or a type parameter, an
+  operator's implementation, and a default argument. A cycle closed through
+  one of those traps when the read re-enters, at that read:
   `line 2: cyclic 'once' binding: 'a' depends on itself`.
 - **A function value has no defaults.** A `once` that holds a lambda or a
   partial capture is a value, and a call through it passes every argument
@@ -6973,9 +6988,11 @@ A trap prints `line N:` and then its own text: `` line 4: `Int.from_digits(ds, 2
 
 - `N` is a line of the program's own code: the line of the operation that
   trapped or, when the trap happens inside the standard library, the line of
-  the program's call into it, however many std calls deep. `total = price +
-  fee` on line 2, with the amounts in two currencies, prints `line 2:
-  Money.add: the amounts are in two currencies, USD and EUR`.
+  the program's call into it, however many std calls deep. `late = start +
+  Duration.hours(3_000_000)` on line 2, with `start` an `OffsetDateTime` at
+  the epoch, prints `line 2: Date out of range: 10800000000000000000
+  nanoseconds from the epoch is past what an OffsetDateTime holds, the years
+  1677 to 2262`.
 - A lambda of the program that traps while a std function runs it
   (`Iter.map(xs, fn i -> Vector.get(v, i)!)`) is the program's code, so the trap names the
   lambda's line.
@@ -9177,6 +9194,8 @@ concurrent
     Ok((u, o))
 end
 ```
+
+A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was cancelled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. `Task.await_all` propagates a failure the same way, as soon as a task in the block fails. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures and restarts* below). Code that cancelled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 

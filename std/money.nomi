@@ -20,15 +20,15 @@
 //# product with a Decimal rate, round, to the currency's minor digits.
 //# `Money.split` and `Money.allocate` divide an amount into parts that sum
 //# to it exactly, a bill shared three ways or 70 to 30. Two amounts in
-//# different currencies do not add: `+` and `-` trap and name both, and
-//# `Money.try_add`, `Money.try_subtract`, `Money.min` and `Money.max` return
-//# `Err(CurrencyMismatch)`. Std has no exchange rates;
+//# different currencies do not add, so Money has no `+` or `-`:
+//# `Money.add`, `Money.subtract`, `Money.sum`, `Money.min` and `Money.max`
+//# return `Err(CurrencyMismatch)` for them. `*` by an Int count is total
+//# and stays an operator. Std has no exchange rates;
 //# a library that has them converts and checks the currency first.
 //# `Money.format` writes an amount as a reader of a locale writes it, and
 //# `Money.parse_in` reads one back, strictly by default.
 
 import
-    add.Add
     bool.Bool.{self, False, True}
     currency.{self, Currency}
     decimal.{Decimal, Ratios, RoundingMode}
@@ -46,8 +46,6 @@ import
     multiply.Multiply
     results.Result.{self, Err, Ok}
     strings.String
-    subtract.Subtract
-    summable.Summable
     unit.Unit
 end
 
@@ -88,8 +86,8 @@ end
 derive Equatable for Error
 
 /// Two amounts in different currencies, which do not add, subtract or
-/// compare: what `Money.try_add`, `Money.try_subtract`, `Money.min` and
-/// `Money.max` return for them. `left` is the first amount's currency and
+/// compare: what `Money.add`, `Money.subtract`, `Money.sum`, `Money.min`
+/// and `Money.max` return for them. `left` is the first amount's currency and
 /// `right` the second's.
 pub struct CurrencyMismatch
     left:  Currency
@@ -99,7 +97,8 @@ end
 derive Equatable for CurrencyMismatch
 
 impl Display for CurrencyMismatch
-    /// The two currencies, as `+` names them when it traps.
+    /// The two currencies, naming a custom currency with its digits so two
+    /// of one code are told apart (`PTS:0 and PTS:2`).
     //! assert Display.to_string(CurrencyMismatch{left: Currency"EUR", right: Currency"PLN"})
     //!     == "the amounts are in two currencies, EUR and PLN"
     //
@@ -317,32 +316,47 @@ impl Money
         Ok(if a.amount >= b.amount then a else b)
     end
 
-    /// `a + b`, or `Err(CurrencyMismatch)` for amounts in two currencies,
-    /// where `+` traps: for amounts whose currencies come from data. The
-    /// zero in `XXX` that `Iter.sum` starts from adds to any currency, as
-    /// it does for `+`, whose rules these are; `+` is written apart so a sum
-    /// builds no `Result`.
-    //! assert Money.try_add(Money"12.50 EUR", Money"0.75 EUR") == Ok(Money"13.25 EUR")
+    /// The sum of two amounts in one currency, exact, or
+    /// `Err(CurrencyMismatch)` for amounts in two currencies. Money has no
+    /// `+`, since a sum of two currencies has no answer; write `?` after it
+    /// to pass the mismatch on, or `!` where the currencies are known to
+    /// match.
+    //! assert Money.add(Money"12.50 EUR", Money"0.75 EUR") == Ok(Money"13.25 EUR")
     //!
-    //! assert Money.try_add(Money"12.50 EUR", Money"1 PLN")
+    //! assert Money.add(Money"12.50 EUR", Money"1 PLN")
     //!     == Err(CurrencyMismatch{left: Currency"EUR", right: Currency"PLN"})
     //
-    pub fn try_add(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
-        if Money.is_empty(a) then return Ok(b)
-        if Money.is_empty(b) then return Ok(a)
+    pub fn add(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
         Money.same(a, b)?
         Ok(Money{amount: a.amount + b.amount, currency: a.currency})
     end
 
-    /// `a - b`, or `Err(CurrencyMismatch)` for amounts in two currencies,
-    /// where `-` traps.
-    //! assert Money.try_subtract(Money"12.50 EUR", Money"20 EUR") == Ok(Money"-7.50 EUR")
-    //! assert Money.try_subtract(Money"1 EUR", Money"1 USD") |> Result.is_err()
+    /// `a` less `b`, exact, or `Err(CurrencyMismatch)` for amounts in two
+    /// currencies, as for `Money.add`.
+    //! assert Money.subtract(Money"12.50 EUR", Money"20 EUR") == Ok(Money"-7.50 EUR")
+    //! assert Money.subtract(Money"1 EUR", Money"1 USD") |> Result.is_err()
     //
-    pub fn try_subtract(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
-        if Money.is_empty(b) then return Ok(a)
+    pub fn subtract(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
         Money.same(a, b)?
-        Ok(Money{amount: a.amount - b.amount, currency: b.currency})
+        Ok(Money{amount: a.amount - b.amount, currency: a.currency})
+    end
+
+    /// The sum of `amounts`, every one in `currency`: a cart's total. No
+    /// amounts sum to zero in `currency`, so an empty cart's total is in
+    /// the currency the shop charges in. The first amount in another
+    /// currency is `Err(CurrencyMismatch)`, with `currency` on the left.
+    //! prices = [Money"12.50 EUR", Money"3 EUR"]
+    //! assert Money.sum(prices, Currency"EUR") == Ok(Money"15.50 EUR")
+    //!
+    //! empty: List<Money> = []
+    //! assert Money.sum(empty, Currency"EUR") == Ok(Money"0 EUR")
+    //!
+    //! assert Money.sum([Money"1 EUR", Money"2 USD"], Currency"EUR")
+    //!     == Err(CurrencyMismatch{left: Currency"EUR", right: Currency"USD"})
+    //
+    pub fn sum(amounts: Iter<Money>, currency: Currency) -> Result<Money, CurrencyMismatch>
+        zero = Money{amount: Int.to_decimal(0), currency:}
+        Iter.try_reduce(amounts, zero, Money.add)
     end
 
     // Ok when a and b are in one currency, else the mismatch.
@@ -478,48 +492,6 @@ impl Money
         |> Iter.map(fn amount -> Money{amount:, currency:})
         |> Iter.to_list()
     end
-
-    /// Whether the amount is the sum of no amounts, `Money.empty_sum()`.
-    fn is_empty(money: Money) -> Bool
-        money.currency == Currency"XXX" and Decimal.is_zero(money.amount)
-    end
-end
-
-impl Add<Money, Money> for Money
-    /// The sum of two amounts in one currency, exact. Amounts in two
-    /// currencies trap, naming both: `Money.add: the amounts are in two
-    /// currencies, EUR and PLN`. A custom currency is named with its
-    /// digits, so two of one code are told apart (`PTS:0 and PTS:2`).
-    /// `Money.try_add` returns `Err(CurrencyMismatch)` instead, for
-    /// amounts whose currencies come from data.
-    //! assert Money"12.50 EUR" + Money"0.75 EUR" == Money"13.25 EUR"
-    //
-    fn add(lhs: Money, rhs: Money) -> Money
-        if Money.is_empty(lhs) then
-            rhs
-        else if Money.is_empty(rhs) then
-            lhs
-        else
-            format.require_same("Money.add", lhs.currency, rhs.currency)
-            Money{amount: lhs.amount + rhs.amount, currency: lhs.currency}
-        end
-    end
-end
-
-impl Subtract<Money, Money> for Money
-    /// The difference of two amounts in one currency, exact; amounts in two
-    /// currencies trap, as `+` does, and `Money.try_subtract` returns
-    /// `Err(CurrencyMismatch)` instead.
-    //! assert Money"12.50 EUR" - Money"20 EUR" == Money"-7.50 EUR"
-    //
-    fn subtract(lhs: Money, rhs: Money) -> Money
-        if Money.is_empty(rhs) then
-            lhs
-        else
-            format.require_same("Money.subtract", lhs.currency, rhs.currency)
-            Money{amount: lhs.amount - rhs.amount, currency: rhs.currency}
-        end
-    end
 end
 
 impl Multiply<Int, Money> for Money
@@ -528,23 +500,6 @@ impl Multiply<Int, Money> for Money
     //
     fn multiply(money: Money, rhs: Int) -> Money
         Money{amount: money.amount * Int.to_decimal(rhs), currency: money.currency}
-    end
-end
-
-impl Summable for Money
-    /// The sum of no amounts: zero in `XXX`, ISO's code for no currency,
-    /// which `+` leaves the other amount alone for. So `Iter.sum` of a
-    /// cart's prices is their total in their currency, and of an empty cart
-    /// zero in no currency.
-    //! import std::iter.Iter
-    //!
-    //! prices = [Money"12.50 EUR", Money"3 EUR"]
-    //! assert Iter.sum(prices) == Money"15.50 EUR"
-    //! empty: List<Money> = []
-    //! assert Iter.sum(empty) == Money"0 XXX"
-    //
-    fn empty_sum() -> Money
-        Money{amount: Int.to_decimal(0), currency: Currency"XXX"}
     end
 end
 

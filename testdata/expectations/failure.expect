@@ -1024,15 +1024,15 @@ T
 C stdlib_trap_tests.nomi
 E 1
 N 5
-H 5aad2dc8547d7dabe2b70ec29d2ae6b93f967bd469c90e183da489d22ff2d425
+H f225e8ffe81b3962b82ea4c10522dd15fa51ee9f5bf4deb83caf4a64eb2f1285
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap in a test body
-T   line 13: Money.add: the amounts are in two currencies, USD and EUR
+T   line 16: Date out of range: 10800000000000000000 nanoseconds from the epoch is past what an OffsetDateTime holds, the years 1677 to 2262
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap through a program function
-T   line 9: Money.add: the amounts are in two currencies, USD and EUR
+T   line 12: Date out of range: 10800000000000000000 nanoseconds from the epoch is past what an OffsetDateTime holds, the years 1677 to 2262
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a lambda the stdlib runs
-T   line 21: `NonZeroInt.try_from(&1)` found nothing
+T   line 25: `NonZeroInt.try_from(&1)` found nothing
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a host function's trap
-T   line 26: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
+T   line 30: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
 T ok <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 4 failed
 T

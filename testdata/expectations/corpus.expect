@@ -4656,13 +4656,13 @@ T
 C 19-locales/money_test.nomi
 E 0
 N 12
-H b627e31603fea26c72d5bc9f09310299c3bcd4aca4ef17808b22e8ab7af4b411
+H 9a1fd2b53b20d9bd9a6ae9536f1d4198aa280833112f2228dcb4002b01b21cc4
 T ok <root>/tests/19-locales/money_test.nomi :: an amount is written in its currency as the locale writes it
 T ok <root>/tests/19-locales/money_test.nomi :: the currency shows as its symbol, narrow symbol, code or name
 T ok <root>/tests/19-locales/money_test.nomi :: a custom currency has its own code and minor digits
 T ok <root>/tests/19-locales/money_test.nomi :: a currency is checked when it is made
 T ok <root>/tests/19-locales/money_test.nomi :: amounts add exactly in one currency
-T ok <root>/tests/19-locales/money_test.nomi :: adding two currencies traps and names both
+T ok <root>/tests/19-locales/money_test.nomi :: adding two currencies is an Err that names both
 T ok <root>/tests/19-locales/money_test.nomi :: an amount rounds to its currency's minor digits
 T ok <root>/tests/19-locales/money_test.nomi :: an amount times a rate rounds to its currency's minor digits
 T ok <root>/tests/19-locales/money_test.nomi :: a product that needs rounding is not exact

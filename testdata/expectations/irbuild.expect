@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 376
+records 374
 declared-cases 0
-failing 85
+failing 84
 C assert_subject_test.nomi@295b6bb031afecb5
 E 1
 N 0
@@ -1724,44 +1724,6 @@ T   dbg line 8: dyn = "hi"
 T   "hi"
 T   dbg line 10: Json.to_dynamic(Json.String("four")) = "four"
 T test result: ok. 1 passed, 0 failed
-T
-C group_test.nomi@0092e7456b542d7f
-E 1
-N 0
-H 78b7139378cce295212894608bde3d308fdec53bc7324bc17bb09c2c4054ae3b
-S -- group_test.nomi 276 --
-S pub struct App
-S   context: Context
-S   n: Int
-S end
-S
-S fn zero() -> Int
-S   0
-S end
-S
-S pub fn boot() -> Result<App, String>
-S   Ok(App{context: Context.root(), n: 10 / zero()})
-S end
-S
-S fn main() end
-S
-S group "group"
-S   boot boot()
-S
-S   test "never reaches its body"
-S     assert App.n == 10
-S   end
-S end
-S
-S
-T FAIL <dir>/group_test.nomi
-T error: `/` divides by a NonZeroInt, and `zero()` is an Int
-T   --> <dir>/group_test.nomi:11:43
-T    |
-T 11 |   Ok(App{context: Context.root(), n: 10 / zero()})
-T    |                                           ^^^^
-T    = help: bind it and check it first (`d = ...`, then `if d == 0 then ...`), or check it with `NonZeroInt.try_from(...)`
-T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@05c870498b88d42d
 E 0
@@ -5884,21 +5846,21 @@ T base 5
 T port 8080 label svc
 T shadowed 1 port still 8080
 T
-C internal/irbuild/testdata/once_cycle.nomi@2dada21f551b1df6
+C internal/irbuild/testdata/once_cycle.nomi@8758eba603a029a0
 E 1
 N 0
-H 6b5fa7343b6e61aa3ccd291bb9df43e5d961d7b9c9211d47e93f935388b64314
+H 75958482f8e44b4772d82479d35bd4de805c5eda4e9e2511206789a3b7cfcc30
 T start
 T --- stderr ---
-T line 16: cyclic 'once' binding: 'seed' depends on itself
+T line 17: cyclic 'once' binding: 'seed' depends on itself
 T
-C internal/irbuild/testdata/once_cycle_files/main.nomi@ff96b53dc52a94c2
+C internal/irbuild/testdata/once_cycle_files/main.nomi@9e62fcc1845997ef
 E 1
 N 0
-H 81a16f11488ffc2cfb16747d31a8c631d84e5f30ace37f09dd8a59a61c0993da
+H ec9a1c913ebe2e2789257cc8107e1f2a995918cc7de43babbaa34db9a28ad40f
 T start
 T --- stderr ---
-T line 8: cyclic 'once' binding: 'seed' depends on itself
+T line 9: cyclic 'once' binding: 'seed' depends on itself
 T
 C internal/irbuild/testdata/once_sibling/main.nomi@7596540c02b8edc2
 E 0
@@ -7043,14 +7005,6 @@ H fff350577b32e77af0529d62c51bb91fb32efaa6c7da526f6c455f7493287c45
 T before
 T --- stderr ---
 T line 12: `NonZeroInt.try_from(divisor)` found nothing
-T
-C internal/irbuild/testdata/stdlib_trap_money.nomi@a4f00c8d3941d256
-E 1
-N 0
-H ca970117395d3eaa4e3d9745530d05f98c626a8be322a9e48cde2181586fd642
-T before
-T --- stderr ---
-T line 11: Money.add: the amounts are in two currencies, EUR and USD
 T
 C internal/irbuild/testdata/stdlib_trap_shift.nomi@30d99e073346acac
 E 1

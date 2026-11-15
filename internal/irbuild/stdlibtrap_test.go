@@ -12,8 +12,6 @@ import (
 // fails here.
 func TestIRStdlibTrap_ReportsTheProgramsLine(t *testing.T) {
 	for name, want := range map[string]string{
-		// The trap is in the host function Money's `+` calls in std/money/format.nomi.
-		"stdlib_trap_money.nomi": "line 11: Money.add: the amounts are in two currencies, EUR and USD\n",
 		// OffsetDateTime's Add impl and the host function it ends in: the
 		// program's line is its `+`.
 		"stdlib_trap_deep.nomi": "line 16: Date out of range: 10800000000000000000 nanoseconds from the epoch is past what an OffsetDateTime holds, the years 1677 to 2262\n",

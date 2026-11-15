@@ -8,14 +8,14 @@
 -> configurationDone
 <- response configurationDone
 <- event output {"category":"stdout","output":"start\n"}
-<- event stopped {"allThreadsStopped":true,"description":"Trap","reason":"exception","text":"line 8: Money.add: the amounts are in two currencies, EUR and USD","threadId":1}
+<- event stopped {"allThreadsStopped":true,"description":"Trap","reason":"exception","text":"todo reached at testdata/stdtrap.nomi:5: two","threadId":1}
 -> exceptionInfo {"threadId":1}
-<- response exceptionInfo {"breakMode":"always","description":"line 8: Money.add: the amounts are in two currencies, EUR and USD","details":{"message":"line 8: Money.add: the amounts are in two currencies, EUR and USD","typeName":"Trap"},"exceptionId":"trap"}
+<- response exceptionInfo {"breakMode":"always","description":"todo reached at testdata/stdtrap.nomi:5: two","details":{"message":"todo reached at testdata/stdtrap.nomi:5: two","typeName":"Trap"},"exceptionId":"trap"}
 -> stackTrace {"threadId":1}
-<- response stackTrace {"stackFrames":[{"column":20,"id":1,"line":78,"name":"require_same","presentationHint":"subtle","source":{"name":"format.nomi","path":"$STD/money/format.nomi","presentationHint":"deemphasize"}},{"column":32,"id":2,"line":503,"name":"Money.add","presentationHint":"subtle","source":{"name":"money.nomi","path":"$STD/money.nomi","presentationHint":"deemphasize"}},{"column":26,"id":3,"line":8,"name":"main","source":{"name":"stdtrap.nomi","path":"$TESTDATA/stdtrap.nomi"}}],"totalFrames":3}
+<- response stackTrace {"stackFrames":[{"column":57,"id":1,"line":5,"name":"<lambda>","source":{"name":"stdtrap.nomi","path":"$TESTDATA/stdtrap.nomi"}},{"column":22,"id":2,"line":5,"name":"Iter.find","presentationHint":"subtle","source":{"name":"stdtrap.nomi","path":"$TESTDATA/stdtrap.nomi"}},{"column":22,"id":3,"line":5,"name":"main","source":{"name":"stdtrap.nomi","path":"$TESTDATA/stdtrap.nomi"}}],"totalFrames":3}
 -> continue {"threadId":1}
 <- response continue {"allThreadsContinued":true}
-<- event output {"category":"stderr","output":"line 8: Money.add: the amounts are in two currencies, EUR and USD\n"}
+<- event output {"category":"stderr","output":"todo reached at testdata/stdtrap.nomi:5: two\n"}
 <- event exited {"exitCode":1}
 <- event terminated {}
 -> disconnect {"terminateDebuggee":true}

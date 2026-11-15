@@ -43,10 +43,11 @@
 // when the rechecked files are every file.
 //
 // The program-wide reductions over bodies (coherence, whole-file imports,
-// a rootless file's application-field roots, the boot-only check's
-// summaries) keep each file's part with its analysis, so a body edit reads
-// only the edited files again. The boot-only check rebuilds its program
-// graph once from the kept summaries.
+// a rootless file's application-field roots, the boot-only check's and the
+// once-cycle check's summaries) keep each file's part with its analysis, so
+// a body edit reads only the edited files again. The boot-only and
+// once-cycle checks each rebuild their program graph once from the kept
+// summaries.
 //
 // # Anonymous struct fields
 //
@@ -187,9 +188,9 @@
 // program (storedDocumentErrors): its build's and check's errors, its
 // concurrency, task-lifetime and duplicate test name checks (the entry's
 // own checks and front-end errors for the entry), and the reductions'
-// reports in it (Reductions.of: boot-only calls, application-field roots,
-// unused whole-file imports, as CheckImplImports settles them), dropped
-// inside a declaration the parse repaired. The state keeps them
+// reports in it (Reductions.of: boot-only calls, cyclic `once` bindings,
+// application-field roots, unused whole-file imports, as CheckImplImports
+// settles them), dropped inside a declaration the parse repaired. The state keeps them
 // (storedProgram.reports). Left to the whole check: the program's impl
 // errors (collisions, the orphan rule), missing impls, and a reduction's
 // diagnostic in a file the edit does not check. A program with an
@@ -503,6 +504,35 @@
 // `nomi fmt` strips a tail `return value` only where the value is the
 // body's: a branch of an `if` with no final `else` keeps its value returns,
 // since that `if` has no value.
+//
+// # Cyclic once bindings
+//
+// A `once` whose initializer reaches the `once` itself is an error at its
+// declaration (spec §6 *`once` Bindings*; once_cycle.go,
+// CheckOnceCycles). The check runs beside the boot-only check, after every
+// file is checked, and is built the same way: each file's bodies are read
+// once per body part into a summary of what each `once` initializer and
+// each function body reads and calls, the program's graph is built from
+// the summaries of its own files (std's are left out: std imports no module
+// of the program, so no cycle through a program's `once` passes through
+// it), and each file reports the `once` bindings it declares that lie on a
+// cycle, with the shortest chain back. A program opened from its record
+// reduces the same graph from each file's OnceFacts.
+//
+// The graph is precise where the checker resolved the target and silent
+// elsewhere, so the check has no false positives from dispatch: an arc is a
+// read of a `once` (a call of a function-valued one included), a call the
+// checker resolved to one function (by name, `Type.f`, an interface
+// function on a concrete receiver through DispatchImpl, a pipe stage or
+// `tap` naming a function), or the body of a lambda a `then` or `tap`
+// stage, or `(fn -> ...)()`, applies where it is written. A lambda,
+// capture or nested `fn` anywhere else adds nothing, since it runs only
+// when called; so do a call through a function value, an interface value
+// or a type parameter, an operator's implementation and a default
+// argument. Every branch counts, as in Go's initialization-cycle rule. The
+// run-time check (rt.OnceCell) still traps a cycle the graph does not see.
+// An unannotated `once` whose value reads its own type is left to type
+// inference's error (OnceTable.cycles).
 //
 // # Releasing resources
 //
