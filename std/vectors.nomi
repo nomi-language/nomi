@@ -217,7 +217,7 @@ impl NonEmptyVector<T>
     //! assert NonEmptyVector.length(["a", "b"]) == 2
     //
     pub fn length<T>(vector: NonEmptyVector<T>) -> PositiveInt
-        PositiveInt.try_from(Iter.count(vector))!
+        Iter.count(vector)
     end
 
     /// The largest element; the first of several equal ones.

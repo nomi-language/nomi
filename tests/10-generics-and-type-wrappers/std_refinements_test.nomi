@@ -89,7 +89,7 @@ test "a computed value goes through try_from"
     )
 
     assert "check the value with `PositiveDuration.try_from(...)`" in first_error(
-        "import std::duration.{Duration, PositiveDuration}\nfn f() -> PositiveDuration\n    Duration.minutes(5)\nend\n"
+        "import std::duration.{Duration, PositiveDuration}\nfn f(n: Int) -> PositiveDuration\n    Duration.minutes(n)\nend\n"
     )
 
     assert first_error("type PositiveInt Int\n")

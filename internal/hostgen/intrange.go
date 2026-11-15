@@ -65,104 +65,15 @@ func (r *IntRange) key() string {
 	return "[" + side(r.Min) + ".." + side(r.Max) + "]"
 }
 
-// ruleRange reads the bounds a subtype's `when` rule states.
+// ruleRange reads the bounds a subtype's `when` rule states
+// (ast.IntRuleBounds). A conjunct it cannot read narrows the values further,
+// so the range it leaves out is still a superset of them.
 func ruleRange(rule ast.Node) *IntRange {
-	lam, ok := rule.(*ast.Lambda)
-	if !ok || len(lam.Params) != 1 || lam.Body == nil || len(lam.Body.Stmts) != 1 {
+	min, max, _ := ast.IntRuleBounds(rule)
+	if min == nil && max == nil {
 		return nil
 	}
-	param := lam.Params[0].Name
-	body := lam.Body.Stmts[0]
-	if s, ok := body.(*ast.ExprStmt); ok {
-		body = s.Expr
-	}
-	out := &IntRange{}
-	bounds(body, param, out)
-	if out.Min == nil && out.Max == nil {
-		return nil
-	}
-	return out
-}
-
-// bounds narrows out by each conjunct of e that compares param with an Int
-// literal.
-func bounds(e ast.Node, param string, out *IntRange) {
-	switch x := e.(type) {
-	case *ast.GroupedExpr:
-		bounds(x.Expr, param, out)
-	case *ast.Binary:
-		if x.Op == "and" {
-			bounds(x.Left, param, out)
-			bounds(x.Right, param, out)
-			return
-		}
-		op := x.Op
-		lit := intLiteral(x.Right)
-		if !isParam(x.Left, param) {
-			// `0 <= n` reads as `n >= 0`.
-			if !isParam(x.Right, param) {
-				return
-			}
-			lit = intLiteral(x.Left)
-			op = map[string]string{"<": ">", "<=": ">=", ">": "<", ">=": "<=", "==": "=="}[op]
-		}
-		if lit == nil {
-			return
-		}
-		one := big.NewInt(1)
-		lower := func(b *big.Int) {
-			if out.Min == nil || b.Cmp(out.Min) > 0 {
-				out.Min = b
-			}
-		}
-		upper := func(b *big.Int) {
-			if out.Max == nil || b.Cmp(out.Max) < 0 {
-				out.Max = b
-			}
-		}
-		switch op {
-		case ">=":
-			lower(lit)
-		case ">":
-			lower(new(big.Int).Add(lit, one))
-		case "<=":
-			upper(lit)
-		case "<":
-			upper(new(big.Int).Sub(lit, one))
-		case "==":
-			lower(lit)
-			upper(lit)
-		}
-	}
-}
-
-func isParam(e ast.Node, param string) bool {
-	if g, ok := e.(*ast.GroupedExpr); ok {
-		return isParam(g.Expr, param)
-	}
-	id, ok := e.(*ast.Ident)
-	return ok && id.Name == param
-}
-
-// intLiteral is the value of an Int literal, negated or not, or nil.
-func intLiteral(e ast.Node) *big.Int {
-	switch x := e.(type) {
-	case *ast.GroupedExpr:
-		return intLiteral(x.Expr)
-	case *ast.IntLit:
-		if x.Big != nil {
-			return new(big.Int).Set(x.Big)
-		}
-		return big.NewInt(x.Value)
-	case *ast.Unary:
-		if x.Op != "-" {
-			return nil
-		}
-		if v := intLiteral(x.Right); v != nil {
-			return v.Neg(v)
-		}
-	}
-	return nil
+	return &IntRange{Min: min, Max: max}
 }
 
 // goIntRange is the values a fixed-width Go integer type holds, and a std

@@ -142,7 +142,8 @@ end
 func TestNarrowing_NothingElseNarrows(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
 		{"the else of positive", "    if n > 0 then 0 else nz(n)", "expected NonZeroInt, got Int"},
-		{"a positive bound below one", "    if n > -1 then pos(n) else 0", "expected PositiveInt, got Int"},
+		{"a positive bound below one", "    if n > -1 then pos(n) else 0", "expected PositiveInt, got NonNegativeInt"},
+		{"a bound below minus one", "    if n > -2 then nn(n) else 0", "expected NonNegativeInt, got Int"},
 		{"a float that is not zero may be NaN", "    if x != 0.0 then nz_float(x) else 0", "expected NonZeroFloat, got Float"},
 		{"the else of a float comparison may be NaN", "    if x < 0.0 then 0 else nn_float(x)", "expected NonNegativeFloat, got Float"},
 		{"an or that is true", "    if n > 0 or n == 0 then nn(n) else 0", "expected NonNegativeInt, got Int"},
@@ -161,19 +162,29 @@ func TestNarrowing_NothingElseNarrows(t *testing.T) {
 	}
 }
 
-// A user's subtype has a rule only the built program runs, so no
-// condition narrows to one, and a binding of one keeps its type rather
-// than narrowing to a std subtype that is no Small.
+// A user's subtype over another subtype has a rule the checker does not
+// read as an Int's bounds, so no condition proves one, and a binding of
+// one keeps its type rather than narrowing to a std subtype that is no
+// Small; its range still narrows, and proves a std subtype where one is
+// expected.
 func TestNarrowing_AUserSubtypeNeitherNarrowsNorIsNarrowed(t *testing.T) {
 	const decls = "subtype Small NonNegativeInt when fn n -> n < 10\n\nfn small(s: Small) -> Int\n    s\nend\n\nfn pos(n: PositiveInt) -> Int\n    n\nend\n\n"
-	for _, tc := range []struct{ name, body, want string }{
-		{"a condition matching the rule", "fn f(n: Int) -> Int\n    if n >= 0 and n < 10 then small(n) else 0\nend\n", "expected Small, got NonNegativeInt"},
-		{"a Small compared with zero", "fn f(s: Small) -> Int\n    if s > 0 then pos(s) else 0\nend\n", "expected PositiveInt, got Small"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(decls + tc.body)
-			expectErrorAmong(t, errs, tc.want)
-		})
+	_, errs := checkSourceWithStdlib(decls + "fn f(n: Int) -> Int\n    if n >= 0 and n < 10 then small(n) else 0\nend\n")
+	expectErrorAmong(t, errs, "expected Small, got NonNegativeInt")
+	src := decls + "fn f(s: Small) -> Small\n    if s > 0 then\n        _ = pos(s)\n        s\n    else\n        s\n    end\nend\n"
+	fa, errs := checkSourceWithStdlib(src)
+	expectNoStdlibErrors(t, errs)
+	checked := false
+	for node, ty := range fa.ExprTypes {
+		if id, ok := node.(*ast.Ident); ok && id.Name == "s" && id.Line == 14 {
+			checked = true
+			if ty.String() != "Small" {
+				t.Fatalf("s after `s > 0` is a %s; want it to keep Small", ty)
+			}
+		}
+	}
+	if !checked {
+		t.Fatal("no read of s on line 14")
 	}
 }
 

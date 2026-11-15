@@ -450,6 +450,12 @@ func (c *checker) refinementCtorArg(arg ast.Node, dt *DistinctType, label string
 		// `Port(port)`: already a Port.
 		return
 	}
+	if proven := c.provenRefinement(arg, argTy, dt); proven != nil {
+		// `Port(n)` after `if n >= 1 and n <= 65535`: its range proves
+		// the rule (ranges.go).
+		c.fa.recordExprType(arg, proven)
+		return
+	}
 	line, col := startOf(arg)
 	c.report(refinementNeedsCheck(line, col, dt, argTy, label+"(...)"))
 }

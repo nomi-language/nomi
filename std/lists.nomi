@@ -415,7 +415,7 @@ impl NonEmptyList<T>
     //! assert NonEmptyList.length(["a", "b"]) == 2
     //
     pub fn length<T>(list: NonEmptyList<T>) -> PositiveInt
-        PositiveInt.try_from(Iter.count(list))!
+        Iter.count(list)
     end
 
     /// The largest element; the first of several equal ones.

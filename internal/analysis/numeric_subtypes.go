@@ -2,19 +2,16 @@ package analysis
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/rt"
 )
 
-// The std numeric subtypes (spec §4 *Arithmetic on numeric subtypes*).
-// Each of Int, Float, Decimal and std::duration's Duration has three
-// subtypes, NonZero, NonNegative and Positive (the intersection of the
-// other two, with a rule that says the same), and the checker knows their
-// rules: it decides when it checks a program whether a literal satisfies
-// them, and types an operator on them as the narrowest of them the
-// operation keeps. A user-declared subtype gets neither: its rule runs only
-// when the program is built, and a value of one is its ancestors' for
-// arithmetic, so `small + small` with `subtype Small NonNegativeInt when
-// ...` is a NonNegativeInt.
+// The std numeric subtypes (spec §4 *Value ranges*). Each of Int, Float,
+// Decimal and std::duration's Duration has three subtypes, NonZero,
+// NonNegative and Positive (the intersection of the other two, with a rule
+// that says the same), and the checker knows their rules: a value's range
+// (ranges.go) decides which of them it is. A user-declared subtype's rule
+// runs only when the program is built, so a value of one is its
+// ancestors' for arithmetic: `small + small` with `subtype Small
+// NonNegativeInt when ...` is a NonNegativeInt.
 
 // numericFamily is one base and its three std subtypes.
 type numericFamily struct {
@@ -90,85 +87,6 @@ func (fam *numericFamily) facts(t Type) (f numericFacts, exact bool) {
 	return f, exact
 }
 
-// numericTypeFacts answers t's family and the rules t is known to
-// satisfy; nil for a type of no family.
-func numericTypeFacts(t Type) (*numericFamily, numericFacts) {
-	fam := familyOfBase(RefinementBase(t))
-	if fam == nil {
-		return nil, numericFacts{}
-	}
-	f, _ := fam.facts(t)
-	return fam, f
-}
-
-// literalNumericFacts answers which of fam's rules the literal n
-// satisfies, and false when n is no literal of fam's base: an Int literal
-// for Int, a Float literal for Float, a Decimal literal for Decimal, each
-// possibly negated. A Duration literal is a typed string the checker does
-// not evaluate, so it decides none.
-func literalNumericFacts(n ast.Node, fam *numericFamily) (numericFacts, bool) {
-	sign, nan, ok := literalSign(n, fam)
-	if !ok || nan {
-		// A NaN satisfies no rule.
-		return numericFacts{}, ok
-	}
-	// -0.0 is >= 0.0 and equal to 0.0, as 0 is.
-	return numericFacts{nonZero: sign != 0, nonNegative: sign >= 0}, true
-}
-
-// literalSign is the sign of n, a literal of fam's base as
-// literalNumericFacts takes, with whether it is a NaN; ok is false when n
-// is no such literal.
-func literalSign(n ast.Node, fam *numericFamily) (sign int, nan, ok bool) {
-	n = ungroupExpr(n)
-	neg := false
-	if u, isNeg := n.(*ast.Unary); isNeg && u.Op == "-" {
-		neg = true
-		n = ungroupExpr(u.Right)
-	}
-	switch v := n.(type) {
-	case *ast.IntLit:
-		if fam != intFamily {
-			return 0, false, false
-		}
-		switch {
-		case v.Big != nil:
-			sign = v.Big.Sign()
-		case v.Value > 0:
-			sign = 1
-		case v.Value < 0:
-			sign = -1
-		}
-	case *ast.FloatLit:
-		if fam != floatFamily {
-			return 0, false, false
-		}
-		switch {
-		case v.Value > 0:
-			sign = 1
-		case v.Value < 0:
-			sign = -1
-		case v.Value != 0:
-			return 0, true, true
-		}
-	case *ast.DecimalLit:
-		if fam != decimalFamily {
-			return 0, false, false
-		}
-		d, err := rt.ParseDecimalLexeme(v.Lexeme)
-		if err != nil {
-			return 0, false, false
-		}
-		sign = d.Sign()
-	default:
-		return 0, false, false
-	}
-	if neg {
-		sign = -sign
-	}
-	return sign, false, true
-}
-
 // numericLiteral reports whether n is an Int, Float or Decimal literal,
 // possibly negated: a literal the checker decides the std numeric rules
 // on (literalNumericFacts).
@@ -187,7 +105,7 @@ func numericLiteral(n ast.Node) bool {
 // literalFitsNumericSubtype reports whether the literal n satisfies every
 // rule of t, decided when checking: t is one of the std numeric subtypes,
 // or an intersection of them, and n a literal of its base whose value
-// satisfies each rule.
+// (literalRange) lies in t's range.
 func literalFitsNumericSubtype(n ast.Node, t Type) bool {
 	if refinementOf(t) == nil {
 		return false
@@ -200,11 +118,12 @@ func literalFitsNumericSubtype(n ast.Node, t Type) bool {
 	if !exact || !need.any() {
 		return false
 	}
-	have, ok := literalNumericFacts(n, fam)
+	r, ok := literalRange(n, fam)
 	if !ok {
 		return false
 	}
-	return (!need.nonZero || have.nonZero) && (!need.nonNegative || have.nonNegative)
+	want, _ := typeRange(t, fam)
+	return within(r, want)
 }
 
 // numericFamilyType answers the subtype of fam whose rules are f, fam's
@@ -247,108 +166,22 @@ func (c *checker) numericFamilyType(fam *numericFamily, f numericFacts, base Typ
 	return nil
 }
 
-// operandFacts answers the rules an operand of fam is known to satisfy:
-// those of its type's chain, or for a literal its value's, with whether
-// the operand is a literal.
-func operandFacts(n ast.Node, t Type, fam *numericFamily) (numericFacts, bool) {
-	if f, ok := literalNumericFacts(n, fam); ok {
-		return f, true
-	}
-	if fam2, f := numericTypeFacts(t); fam2 == fam {
-		return f, false
-	}
-	return numericFacts{}, false
-}
-
-// arithmeticSubtype is the type of `left op right` whose operands have the
-// types lt and rt (as written, subtypes kept) and whose result the
-// operator gives as result, when the operands are of a std numeric family
-// and the operation keeps one of its subtypes (numericOpFacts): `count +
-// 1` with count a NonNegativeInt is a PositiveInt. A literal operand
-// counts by its value only beside an operand whose type is a subtype of
-// the family, so `1 + 2` stays an Int. result otherwise.
-func (c *checker) arithmeticSubtype(n *ast.Binary, lt, rtTy, result Type) Type {
-	fam := familyOfBase(result)
-	if fam == nil || refinementOf(result) != nil {
-		return result
-	}
-	if fam2 := familyOfBase(RefinementBase(lt)); fam2 != fam {
-		return result
-	}
-	rfam := fam
-	if fam == durationFamily && n.Op == "*" {
-		// Duration * Int: the factor is an Int.
-		rfam = intFamily
-	}
-	if fam2 := familyOfBase(RefinementBase(rtTy)); fam2 != rfam {
-		return result
-	}
-	lf, llit := operandFacts(n.Left, lt, fam)
-	rf, rlit := operandFacts(n.Right, rtTy, rfam)
-	typed := (!llit && lf.any()) || (!rlit && rf.any())
-	if !typed {
-		return result
-	}
-	f, ok := numericOpFacts(fam, n.Op, lf, rf)
-	if !ok || !f.any() {
-		return result
-	}
-	if t := c.numericFamilyType(fam, f, result, lt, rtTy); t != nil {
-		return t
-	}
-	return result
-}
-
-// numericOpFacts answers the rules `a op b` keeps for fam, where a and b
-// satisfy af and bf (spec §4 *Arithmetic on numeric subtypes*):
-//
-//   - `+` on Int, Decimal and Duration, exact (a Duration is an Int of
-//     nanoseconds with no range), and on Float, whose sum of two
-//     non-negative values is non-negative or +inf and never NaN, and rounds
-//     no sum of a positive and a non-negative value below the positive one:
-//     non-negative when both are, positive when both are and either is
-//     positive.
-//   - `*` on Int and Decimal, exact, and on a Duration by an Int, exact:
-//     non-negative when both are, non-zero when both are. Not on Float, where a product of two positive values can
-//     round to 0.0 and 0.0 * inf is NaN.
-//
-// Every other operator keeps nothing.
-func numericOpFacts(fam *numericFamily, op string, af, bf numericFacts) (numericFacts, bool) {
-	switch op {
-	case "+":
-		nn := af.nonNegative && bf.nonNegative
-		return numericFacts{nonNegative: nn, nonZero: nn && (af.nonZero || bf.nonZero)}, true
-	case "*":
-		if fam == floatFamily {
-			return numericFacts{}, false
-		}
-		return numericFacts{nonNegative: af.nonNegative && bf.nonNegative, nonZero: af.nonZero && bf.nonZero}, true
-	}
-	return numericFacts{}, false
-}
-
-// negatedSubtype is the type of `-x` with x of type t: a NonZero subtype
-// of Int, Float or Decimal stays one, since negation is exact and keeps a
-// value off zero. Nil otherwise.
-func (c *checker) negatedSubtype(t Type) Type {
-	fam, f := numericTypeFacts(t)
-	if fam == nil || fam == durationFamily || !f.nonZero {
-		return nil
-	}
-	return c.numericFamilyType(fam, numericFacts{nonZero: true}, nil, t)
-}
-
 // narrowLiteralJoin is the type values at nodes, of types tys, join to
 // where joined is what they joined to with no regard for their literals:
 // when the values that are no literals (literalLeaves) join to a subtype
-// below joined, the literals are the nearest of it and its ancestors that
-// is a std numeric subtype whose rules every literal satisfies, and so is
-// the join: `if c then n else 0` with n a NonNegativeInt is a
-// NonNegativeInt, whichever branch the literal is, and with s a user's
-// `subtype Small NonNegativeInt when ...`, `if c then s else 1` is a
-// NonNegativeInt. joined otherwise.
+// below joined, the join is the narrowest std numeric subtype the union of
+// their types' ranges and the literals' values proves (ranges.go), when
+// that is the subtype they joined to or an ancestor of it, below joined:
+// `if c then n else 0` with n a NonNegativeInt is a NonNegativeInt,
+// whichever branch the literal is, and with s a user's `subtype Small
+// NonNegativeInt when ...`, `if c then s else 1` is a NonNegativeInt.
+// joined otherwise. Each literal is then checked as that subtype.
 func (c *checker) narrowLiteralJoin(joined Type, nodes []ast.Node, tys []Type) Type {
-	if joined == nil || len(nodes) != len(tys) || familyOfBase(RefinementBase(joined)) == nil {
+	if joined == nil || len(nodes) != len(tys) {
+		return joined
+	}
+	fam := familyOfBase(RefinementBase(joined))
+	if fam == nil {
 		return joined
 	}
 	var typed Type
@@ -378,45 +211,32 @@ func (c *checker) narrowLiteralJoin(joined Type, nodes []ast.Node, tys []Type) T
 	if !refinesInto(typed, joined) {
 		return joined
 	}
-	// The nearest of typed and its ancestors below joined whose rules
-	// every literal satisfies: a user's `Small` over NonNegativeInt beside
-	// `1` meets it at NonNegativeInt, since the checker decides only the
-	// std rules.
-	fits := func(t Type) bool {
-		for _, group := range literals {
-			for _, leaf := range group {
-				if refinementLiteral(leaf) && !literalFitsNumericSubtype(leaf, t) {
-					return false
-				}
+	r, _ := typeRange(typed, fam)
+	for _, group := range literals {
+		for _, leaf := range group {
+			if !refinementLiteral(leaf) {
+				continue
 			}
-		}
-		return true
-	}
-	found := false
-	for _, t := range append([]Type{typed}, RefinementAncestors(typed)...) {
-		if TypesIdentical(t, joined) || refinementOf(t) == nil {
-			break
-		}
-		if !refinesInto(t, joined) {
-			continue
-		}
-		if fits(t) {
-			typed, found = t, true
-			break
+			lr, ok := literalRange(leaf, fam)
+			if !ok {
+				return joined
+			}
+			r = union(r, lr)
 		}
 	}
-	if !found {
+	found := c.rangeSubtype(fam, r, typed)
+	if found == nil || TypesIdentical(found, joined) || !refinesInto(found, joined) || (!TypesIdentical(typed, found) && !refinesInto(typed, found)) {
 		return joined
 	}
 	for _, group := range literals {
 		for _, node := range group {
-			c.fa.recordExprType(node, typed)
+			c.fa.recordExprType(node, found)
 			if refinementLiteral(node) {
-				c.recordRefinedLiteral(node, typed)
+				c.recordRefinedLiteral(node, found)
 			}
 		}
 	}
-	return typed
+	return found
 }
 
 // literalLeaves answers the literals n's value is made of when every value

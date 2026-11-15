@@ -2134,7 +2134,7 @@ which is the base when nothing nearer is. `if c then List.length(xs) else
 at every position a value converts at: `[Some(List.length(xs)), Some(-1)]`
 is a `List<Maybe<Int>>`. A literal beside values of a subtype there, in
 any order, is the nearest of that subtype and its ancestors that is a std
-numeric subtype (*Arithmetic on numeric subtypes*) whose rules the literal
+numeric subtype (*Value ranges*) whose rules the literal
 satisfies, which the compiler decides as it checks the program, and the
 values join as that type: with `n` a `NonNegativeInt`, `if c then n else
 0`, `if c then 0 else n`, `[0, n]` and `Maybe.with_default(Iter.find_index(xs,
@@ -2167,7 +2167,7 @@ argument (`impl Divide<Port, Int> for Int`) is an error, since the impl at
 the base serves the subtype already. An operand of a subtype is its
 base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, and a
 literal pattern matches a narrowed value. The std numeric subtypes are
-the one exception, by a fixed table (*Arithmetic on numeric subtypes*). An enum cannot embed a
+the one exception: an operation on them is the subtype its value's range proves (*Value ranges*). An enum cannot embed a
 subtype. A validated struct is a struct: it converts to nothing, and
 its rule only constrains how values are built.
 
@@ -2336,7 +2336,7 @@ A value enters a subtype three ways:
   is ``` `Port.unchecked` builds a Port without checking its rule, and only the file that declares Port may call it ```.
 
 Any other value of the base where a subtype is expected, unless a check
-narrowed it (*Narrowing*), is an error that names `try_from`: with `n: Int`, `p: Port = n` is
+narrowed it (*Narrowing*) or its range proves the rule (*Value ranges*), is an error that names `try_from`: with `n: Int`, `p: Port = n` is
 `type mismatch: expected Port, got Int` with the help
 ``Port is a subtype of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is
@@ -2407,46 +2407,92 @@ Destructuring reads a subtype's parent, its first when it has
 several, as it reads a distinct type's inner value: `Positive(x) = p`
 binds a `NonNegative`.
 
-#### Arithmetic on numeric subtypes
+#### Value ranges
 
 The std numeric subtypes are the prelude's `NonZeroInt`,
 `NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts,
 and std::duration's `NonZeroDuration`, `NonNegativeDuration` and
-`PositiveDuration`. An operator on them is typed by this fixed table, and
-is the narrowest of them whose rules the table shows hold of the result;
-any other operation gives the base. N is the NonNegative subtype of the
-operands' family, Z the NonZero and P the Positive one, which is both:
+`PositiveDuration`. The compiler knows, of each value of Int, Decimal,
+Duration and Float where it can, an interval the value lies in, open or
+unbounded at either end, and whether it is off zero: the value's
+*range*. A value is the narrowest std numeric subtype its range proves:
+Positive when no value in it is zero or below, NonNegative when none is
+below zero, NonZero when it excludes zero. With `count` a
+`NonNegativeInt`, `count + 1` is a `PositiveInt`, `count + 0` a
+`NonNegativeInt` and `count - 1` an `Int`; after `if size > 1`, `size -
+1` is a `PositiveInt`.
 
-| Operation | Int and Decimal | Float | Duration |
-|---|---|---|---|
-| `a + b` | N + N is N; P + N and N + P are P | as Int | as Int |
-| `a * b` | N * N is N; Z * Z is Z, so P * P is P | the base | a Duration by an Int, as Int |
-| `-a` | -Z is Z | -Z is Z | no prefix `-` |
-| `-`, `/`, `%`, bitwise | the base | the base | the base |
+A range comes from:
 
-Each entry holds of every value. Int and Decimal arithmetic is exact
-(§8 *Integer arithmetic is exact*, §8 *Decimal arithmetic*), and so is a
-Duration's, exact Int arithmetic on its nanoseconds.
-A Float sum of two non-negative values is never NaN, an overflow is
-`+inf`, which is non-negative and positive, and rounding to nearest never
-takes the sum of a positive value and a non-negative one below the
-positive one. A Float product has no entry: the product of two positive
-values can round to `0.0`, and `0.0 * inf` is NaN. Negation keeps a value
-off zero for each base.
+- a literal, possibly negated: its value;
+- a type: what the std numeric subtypes on its chain state (a
+  `PositiveInt` is 1 and up), with the bounds of each Int subtype on it
+  whose rule compares its parameter with Int literals (a conjunct of
+  another form bounds nothing); a parameter, a field, an annotated
+  binding and any other value not listed here has its type's range;
+- a binding with no type written: its value's, so with `k = 60 * 60`,
+  `k` is 3600 wherever it is read;
+- a check of a binding (*Narrowing*);
+- arithmetic, which is exact (§8 *Integer arithmetic is exact*, §8
+  *Decimal arithmetic*): `a + b`, `a - b`, `a * b` and `-a` of Ints and
+  of Decimals, and `a + b` and `a - b` of Durations and a Duration
+  times an Int, as Int arithmetic on nanoseconds. Of Floats, `a + b`
+  where neither is below zero is no NaN (an overflow is `+inf`), at
+  least zero, and above zero when either is, since rounding to nearest
+  takes no such sum below its larger operand; `-a` is exact. A Float
+  product or difference has no range: the product of two positive
+  values can round to `0.0`, and `0.0 * inf` and `inf - inf` are NaN;
+- an Int's `a / b`, which truncates toward zero, by a `b` above zero:
+  between 0 and `a`, so `n / 2` of a non-negative `n` is non-negative;
+  by a `b` below zero, between 0 and `-a`. An Int's `a % b`, which takes
+  `a`'s sign: between 0 and `a`, and smaller in size than the largest
+  `b` can be when `b` is bounded;
+- the branches of an `if` with an `else` or of a `case`, and a block's
+  last expression: every value a branch that finishes can have;
+- `Int.abs`, `Decimal.abs` and `Duration.abs`: the absolute values of the
+  argument's range; `Int.pow(b, e)` and `Decimal.pow(b, e)`: 1 when `e`
+  is 0, the power when both are one value and it is small enough to work
+  out (`Int.pow(2, 63) - 1` is 2^63 - 1), else positive, non-negative or
+  off zero as `b` is; `Int.sqrt(n)`: the roots of `n`'s ends;
+  `Int.to_decimal(n)`: `n`'s range; `Duration.as_nanos(d)`: `d`'s range;
+  `Duration.nanoseconds`,
+  `microseconds`, `milliseconds`, `seconds`, `minutes` and `hours`: the
+  argument's range in nanoseconds, so `Duration.minutes(p)` with `p` a
+  `PositiveInt` is a `PositiveDuration`; `String.length`, `List.length`,
+  `Vector.length`, `Map.size`, `Set.size` and `Iter.count` of a
+  non-empty subtype: positive.
 
-A literal operand counts by its value beside an operand whose type is one
-of these subtypes: with `count` a `NonNegativeInt`, `count + 1` is a
-`PositiveInt`, since 1 is positive, `count + 0` a `NonNegativeInt`,
-`count + -1` an `Int` and `count * 2` a `NonNegativeInt`. An operation on
-literals alone is the base's: `1 + 2` is an `Int`. A user-declared subtype gets no entry of its own; its value is a
-value of its ancestors, so with `s` a `subtype Small NonNegativeInt when fn
-n -> n < 10`, `s + s` is a `NonNegativeInt`, not a `Small`.
+Anything else, a Decimal's `/` and `%` and the bitwise operators among
+them, has its type's range. A Float's range holds only of a value that is no NaN, and a
+Float of none may be NaN. A Duration's typed literal has none, since the
+compiler does not read its value. No range relates two values: after `i
+< n`, `i` is no narrower than before.
+
+A value whose range rests on literals alone keeps its base as its type,
+so `1 + 2` and `x` after `x = 3` are Ints, and `List.concat([n], [-1])`
+is a `List<Int>`. An unannotated `once` is a constant, and its type is the
+narrowest std numeric subtype its value's range proves: `once k = 60 *
+60` is a `PositiveInt` in every file that reads it.
+
+Where a subtype is expected, a value converts to it when its range proves
+the subtype's rules, with nothing run when the program does: a std
+numeric subtype, an intersection of them, or an Int subtype whose only
+parent is `Int` and whose rule is comparisons of its parameter with Int
+literals joined by `and`, as std::int's `Int64` is. With `k = 60 * 60`,
+`Int.pow(2, k)` needs no `try_from`, and with `subtype Digit Int when fn
+n -> n >= 0 and n <= 9`, neither does `digit(n)` after `if n >= 0 and n
+<= 9`. A subtype whose rule is of any other form, or whose parent is
+another subtype, is checked through `try_from` as before.
+
+A user-declared subtype gets no arithmetic of its own; its value is a
+value of its ancestors, so with `s` a `subtype Small NonNegativeInt when
+fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
 
 #### Narrowing
 
-A check of a parameter or local binding narrows it to the std subtype the
-check proves, in the code the check guards, so a value computed while the
-program runs needs no `try_from` there:
+A check of a parameter or local binding narrows its range in the code
+the check guards, so a value computed while the program runs needs no
+`try_from` there:
 
 ```nomi
 fn divide(n: Int, d: Int) -> Maybe<Int>
@@ -2462,47 +2508,46 @@ fn first_or(xs: List<Int>, fallback: Int) -> Int
     end
 end
 
+fn last_index(size: Int) -> PositiveInt
+    if size <= 1 then return 1
+    size - 1 // size is 2 and up here
+end
+
 fn main()
     dbg divide(7, 2)    // Some(3)
     dbg first_or([], 0) // 0
+    dbg last_index(4)   // 3
     n = 3
     dbg if n >= 0 then Int.pow(2, n) else 0 // 8
 end
 ```
 
-The conditions that narrow are a fixed table, over a binding `x` and a
-literal `c` of its base written on either side, possibly negated. The
-literal's sign decides, as it does for arithmetic (*Arithmetic on numeric
-subtypes*):
+A comparison `x op k` or `k op x`, with `op` one of `==`, `!=`, `<`,
+`<=`, `>` and `>=`, narrows `x`, a binding of Int, Decimal, Duration or
+Float, when `k` is a constant of its base: a value whose range is one
+value, a literal, possibly negated, or a binding of one. Where it is
+true, `x > k` keeps of `x`'s range the values above `k`, `x >= k` those
+from `k` up, `x < k` and `x <= k` those below, `x == k` the value `k`, and
+`x != k` all but `k`: after `n >= 0 and n != 0`, `n` is a `PositiveInt`,
+and `x != 0` makes `x` off zero. A comparison of an Int, Decimal or
+Duration that is false is its opposite that is true: in the `else` of
+`if n < 0`, `n >= 0` and `n` is a `NonNegativeInt`. A Float comparison
+but `!=` is false when `x` is NaN, so a true one also proves `x` is no
+NaN, and a false one proves nothing unless `x`'s range already rules NaN
+out, except `x != k` false, which is `x == k`. So `x != 0.0` narrows
+nothing of a Float that may be NaN, since `NonZeroFloat` holds no NaN.
 
-| Condition, where true | Int and Decimal | Float |
-|---|---|---|
-| `x > c`, c >= 0 | Positive | Positive |
-| `x >= c`, c > 0 | Positive | Positive |
-| `x >= 0` | NonNegative | NonNegative |
-| `x < c`, c <= 0; `x <= c`, c < 0 | NonZero | NonZero |
-| `x == c` | Positive, NonNegative or NonZero, as c is | as Int |
-| `x != 0` | NonZero | nothing |
-| `Iter.is_empty(x)` false; `x != e` true; `x == e` false | NonEmpty | |
-
-Here e is an empty literal, `[]`, `{}` or `""`, and the last row narrows a
-List, Vector, Map, Set or String to `NonEmptyList`, `NonEmptyVector`,
-`NonEmptyMap`, `NonEmptySet` or `NonEmptyString` at its type arguments;
-`xs |> Iter.is_empty()` is `Iter.is_empty(xs)`. A comparison of an Int or
-Decimal that is false is its opposite that is true: in the `else` of `if n
-< 0`, `n >= 0` and `n` is a `NonNegativeInt`. A Float comparison but `!=`
-is false when `x` is NaN, so a true one also proves `x` is no NaN, and a
-false one proves nothing, except `x != c` false, which is `x == c`. So `x
-!= 0.0` narrows nothing: NaN passes it, and `NonZeroFloat` holds no NaN. A
-Duration compared with a typed literal narrows nothing, since the checker
-does not read the literal's value.
+`Iter.is_empty(x)` false, `x != e` true and `x == e` false, with `e` an
+empty literal, `[]`, `{}` or `""`, narrow a List, Vector, Map, Set or
+String to `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`
+or `NonEmptyString` at its type arguments; `xs |> Iter.is_empty()` is
+`Iter.is_empty(xs)`.
 
 `not c` proves what `c` proves when it has the other value; `a and b` that
 is true proves what each proves true, and `a or b` that is false what each
-proves false. Two facts about one binding meet: after `n >= 0 and n != 0`,
-`n` is a `PositiveInt`. A binding that is a std subtype already narrows
-further the same way, so a `NonNegativeInt` checked `!= 0` is a
-`PositiveInt`. A check narrows:
+proves false. Two facts about one binding meet. A binding that is a std
+subtype already narrows further the same way, so a `NonNegativeInt`
+checked `!= 0` is a `PositiveInt`. A check narrows:
 
 - the `then` branch of an `if` where its condition is true, and the
   `else` branch, with each `else if` after it, where it is false;
@@ -2522,11 +2567,11 @@ Bindings are immutable, so a narrowed binding holds its value everywhere
 in that code, a lambda's body included, and a name rebound there is a new
 binding with its own type. Nothing else narrows: a value that is no
 binding (`if n + 1 > 0` says nothing of `n + 1`), a field read, an `is`
-test, and a binding of a user's subtype, which keeps its type (`s > 0`
-with `s` a `Small` leaves it a `Small`). No condition narrows to a user's
-subtype, since its rule runs only in the built program; a future version
-may narrow to one whose rule a condition states. A narrowed value is its
-base at run time, as every subtype's is.
+test, and a comparison of two bindings neither of which is a constant
+(`a > b`). A binding of a user's subtype keeps its type, though its range
+narrows: after `s > 0` with `s` a `Small`, `s` is a `Small` that passes
+where a `PositiveInt` is expected. A narrowed value is its base at run
+time, as every subtype's is.
 
 ### Validated types
 
@@ -5349,7 +5394,7 @@ fn main()
 end
 ```
 
-- A condition that checks a binding against a literal, or tests it for
+- A condition that checks a binding against a constant, or tests it for
   emptiness, narrows it to a std subtype in each branch (§4 *Narrowing*):
   in `if d != 0 then n / d else 0`, `d` is a `NonZeroInt` in the first
   branch, and after `if d == 0 then return 0`, in the rest of the block.
@@ -6530,7 +6575,7 @@ end
 - A narrowed value may still be passed where the enum is expected.
 - A `value is Pattern` test narrows nothing, in an `if` condition or
   anywhere; `if Pattern = name` is the form that narrows. A condition
-  narrows a binding to a std subtype by a separate table (§4 *Narrowing*).
+  narrows a binding's range, and so its std subtype, by its own rule (§4 *Narrowing*).
 
 ### Bindings with `else`
 
