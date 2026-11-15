@@ -3308,7 +3308,15 @@ func (c *checker) checkOnce(n *ast.OnceBinding) {
 		return
 	}
 	if n.TypeAnnotation == nil {
-		c.checkLocallyDetermined(n.Name, n.Value, valTy, nil, n.Line, n.Col)
+		if !c.checkLocallyDetermined(n.Name, n.Value, valTy, nil, n.Line, n.Col) {
+			// Reported as undetermined, the binding is poison: its symbol
+			// keeps no type, so every read of it is quiet. Given the open
+			// type, the first file to read it solved the variable for every
+			// file after (`slow_job`'s Job<?1> became a Job<Greeting> once a
+			// test enqueued a Greeting), and a file checked against
+			// interfaces, which reads it open, disagreed with a full check.
+			return
+		}
 		// A `once` is a constant: the narrowest std numeric subtype its
 		// value's range proves is its type, for every file that reads it
 		// (ranges.go). `once k = 60 * 60` is a PositiveInt.
@@ -13536,9 +13544,10 @@ func (c *checker) attachCallTypeArgs(funcNode ast.Node, ct Type, subs map[*TypeP
 // Annotated bindings (declared != nil) are exempt: the annotation is the
 // local determination. Type parameters in scope (a function's own <T>) are
 // not inference vars, so generic-function-local bindings are unaffected.
-func (c *checker) checkLocallyDetermined(name string, value ast.Node, valTy, declared Type, line, col int) {
+// It answers false when it reports the binding.
+func (c *checker) checkLocallyDetermined(name string, value ast.Node, valTy, declared Type, line, col int) bool {
 	if declared != nil || valTy == nil {
-		return
+		return true
 	}
 	if isWhollyUnresolved(valTy) {
 		c.markUndeterminedReported(value)
@@ -13546,7 +13555,9 @@ func (c *checker) checkLocallyDetermined(name string, value ast.Node, valTy, dec
 			"binding '%s' type is not locally determined: it has unsolved type "+
 				"parameter(s) — add an annotation (`%s: T = …`) or a type argument (`f<T>(…)`)",
 			name, name))
+		return false
 	}
+	return true
 }
 
 // patternSite is one name a pattern or destructure binds, at the position
