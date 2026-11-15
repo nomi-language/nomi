@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 377
-declared-cases 184
-failing 1
+records 392
+declared-cases 191
+failing 8
 C app-fields.md:L105
 E 0
 N 1
@@ -2266,6 +2266,182 @@ T a list of 3
 T an object with the keys age, name
 T null
 T not JSON: json decode error at line 1, col 2: unexpected end of input: incomplete JSON value
+T
+C learn/decisions.md:L27
+E 0
+N 0
+H 4534d18c866d9ac67d3140541dbd4b594288702bf069a458bf4de85ec75e3151
+T dbg line 12: size(5) = "small"
+T dbg line 13: size(50) = "medium"
+T dbg line 14: size(500) = "large"
+T
+C learn/decisions.md:L56
+E 1
+N 1
+H d2aefc45c598dc902f034fc999791c49b78532d846377d22af00c20b206c535f
+T ok 5 degrees is cold
+T ok 18 degrees is mild
+T FAIL 30 degrees is hot
+T   line 15: assertion failed
+T     assert describe(30) == "hot"
+T     values:
+T       describe(30)
+T         = "mild"
+T test result: FAILED. 2 passed, 1 failed
+T
+C learn/decisions.md:L9
+E 0
+N 0
+H 9e0daff0129964211741849d85732cb6e83ae96a1c958c48015de96959a68174
+T dbg line 3: if age >= 18 then "adult" else "young" = "young"
+T
+C learn/functions.md:L37
+E 1
+N 1
+H 2c4fadafa4ca2e431df798ae896be21624bf8b112726e5b5753f620e3e508f67
+T FAIL triple of 4 is 12
+T   line 11: assertion failed
+T     assert triple(4) == 12
+T     values:
+T       triple(4)
+T         = 8
+T FAIL triple of 10 is 30
+T   line 15: assertion failed
+T     assert triple(10) == 30
+T     values:
+T       triple(10)
+T         = 20
+T test result: FAILED. 0 passed, 2 failed
+T
+C learn/functions.md:L9
+E 0
+N 0
+H 20267840f1dd7199cf46099cc7179361b4309ff2b17ad144a5b8b1c88d221896
+T dbg line 6: double(5) = 10
+T dbg line 7: double(21) = 42
+T
+C learn/lists.md:L34
+E 1
+N 1
+H 044e83d1720d2971a8b7d31a1730f18f589c130a8aa1a4b974780013d45b84cf
+T FAIL the total of 7, 9 and 4
+T   line 7: assertion failed
+T     assert total([7, 9, 4]) == 20
+T     values:
+T       total([7, 9, 4])
+T         = 3
+T ok an empty list totals 0
+T test result: FAILED. 1 passed, 1 failed
+T
+C learn/lists.md:L9
+E 0
+N 0
+H de683d9258517a795aff9ac806c31238ac514a0ed3f3853d18d0eb3a0a6d8df4
+T dbg line 3: scores = [7, 9, 4]
+T dbg line 4: List.length(scores) = 3
+T dbg line 5: Iter.sum(scores) = 20
+T
+C learn/maybe.md:L37
+E 1
+N 1
+H ee3839fcb478075ac5ecc089198e19d72162ed44133cedda628571b3e87c9ce3
+T ok Ada likes green
+T FAIL Bo likes blue
+T   line 11: assertion failed
+T     assert favorite_color("Bo") == "blue"
+T     values:
+T       favorite_color("Bo")
+T         = "unknown"
+T ok someone not in the map
+T test result: FAILED. 2 passed, 1 failed
+T
+C learn/maybe.md:L9
+E 0
+N 0
+H ce0290ac06f3a0dc7a3ba9c36283dac69293edc7503d6fa93361982b226148d0
+T dbg line 3: Map.get(ages, "Ada") = Some(36)
+T dbg line 4: Map.get(ages, "Cy") = None
+T
+C learn/names.md:L13
+E 0
+N 0
+H 10b9a92db32431bcf584bcd43953e7c5420e89d22e4c4e7760231920e62ac10c
+T dbg line 5: total = 12
+T
+C learn/names.md:L36
+E 1
+N 1
+H a552e02fb50d65ff17fbe014c8acc0cbba4647ec443106cf672034636e69e4b9
+T FAIL a 3 by 4 rectangle
+T   line 7: assertion failed
+T     assert rectangle_area(3, 4) == 12
+T     values:
+T       rectangle_area(3, 4)
+T         = 7
+T FAIL a 10 by 2 rectangle
+T   line 11: assertion failed
+T     assert rectangle_area(10, 2) == 20
+T     values:
+T       rectangle_area(10, 2)
+T         = 12
+T test result: FAILED. 0 passed, 2 failed
+T
+C learn/pipes.md:L10
+E 0
+N 0
+H 0c468f4358ee39fe92c661c57914e1d01219b4ca1573528cb3ae3ab5277aa939
+T dbg line 2:
+T   [1, 2, 3, 4]
+T   |> Iter.map(fn n -> n * 10)
+T   |> Iter.to_list()
+T   = [10, 20, 30, 40]
+T
+C learn/pipes.md:L38
+E 1
+N 1
+H eb0b0118212e487df3f1c4531e010254a65b7d235cdb6fa5307563aa30137b2e
+T FAIL the odd numbers of 1 to 5, squared
+T   line 7: assertion failed
+T     assert odd_squares([1, 2, 3, 4, 5]) == [1, 9, 25]
+T     values:
+T       odd_squares([1, 2, 3, 4, 5])
+T         = [1, 2, 3, 4, 5]
+T FAIL no odd numbers
+T   line 11: assertion failed
+T     assert odd_squares([2, 4]) == []
+T     values:
+T       odd_squares([2, 4])
+T         = [2, 4]
+T test result: FAILED. 0 passed, 2 failed
+T
+C learn/records.md:L38
+E 1
+N 1
+H 60a3c4affbb7cd73cb692d2bfd7fbec01fe092446851c233a04394442da71947
+T FAIL a dog
+T   line 13: assertion failed
+T     assert describe(Pet{name: "Rex", kind: "dog", age: 3}) == "Rex is a dog, 3 years old"
+T     values:
+T       Pet{name: "Rex", kind: "dog", age: 3}
+T         = Pet{age: 3, kind: "dog", name: "Rex"}
+T       describe(Pet{name: "Rex", kind: "dog", age: 3})
+T         = "Rex is a pet"
+T FAIL a cat
+T   line 17: assertion failed
+T     assert describe(Pet{name: "Tom", kind: "cat", age: 7}) == "Tom is a cat, 7 years old"
+T     values:
+T       Pet{name: "Tom", kind: "cat", age: 7}
+T         = Pet{age: 7, kind: "cat", name: "Tom"}
+T       describe(Pet{name: "Tom", kind: "cat", age: 7})
+T         = "Tom is a pet"
+T test result: FAILED. 0 passed, 2 failed
+T
+C learn/records.md:L9
+E 0
+N 0
+H bcaf785836d51091b0ffa52f29f72c7829fe8265a0b871335d2b352a57328f50
+T dbg line 8: book.title = "Matilda"
+T dbg line 9: book.pages = 240
 T
 C learn/values.md:L14
 E 0

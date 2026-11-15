@@ -205,6 +205,13 @@ export default defineConfig({
 					items: [
 						{ label: 'Start here', link: '/start/' },
 						{ label: '1. Values and dbg', link: '/learn/values/' },
+						{ label: '2. Arithmetic and names', link: '/learn/names/' },
+						{ label: '3. Functions', link: '/learn/functions/' },
+						{ label: '4. Decisions', link: '/learn/decisions/' },
+						{ label: '5. Lists', link: '/learn/lists/' },
+						{ label: '6. Pipes, map and filter', link: '/learn/pipes/' },
+						{ label: '7. Records', link: '/learn/records/' },
+						{ label: '8. When something might be missing', link: '/learn/maybe/' },
 					],
 				},
 				{
