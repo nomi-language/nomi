@@ -7030,14 +7030,6 @@ T before
 T --- stderr ---
 T line 12: division by zero
 T
-C internal/irbuild/testdata/stdlib_trap_money.nomi@a4f00c8d3941d256
-E 1
-N 0
-H ca970117395d3eaa4e3d9745530d05f98c626a8be322a9e48cde2181586fd642
-T before
-T --- stderr ---
-T line 11: Money.add: the amounts are in two currencies, EUR and USD
-T
 C internal/irbuild/testdata/stdlib_trap_remainder.nomi@84da221633edd9db
 E 1
 N 0

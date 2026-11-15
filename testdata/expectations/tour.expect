@@ -2442,7 +2442,7 @@ N 0
 H 4407083af216f5bc9252370a3029d7e4c7d86e595014bf4cb3b16dd3c794b4da
 T 53.125
 T
-C money.md:L135
+C money.md:L137
 E 0
 N 0
 H 58e29abd72259ba9f7548f5749a0138c6bc9a14a4fcc0bc5a0ebd9e9d7ca9011
@@ -2462,14 +2462,14 @@ T dbg line 10: price.amount = 19.99d
 T dbg line 11: price.currency = Currency"USD"
 T dbg line 15: Money{amount:, currency: Currency"USD"} == price = True
 T
-C money.md:L173
+C money.md:L175
 E 0
 N 0
 H c24b208de12ecc5f2b3777055a6456f1889036781616858b897415ca23a02d30
 T [3.34 USD, 3.33 USD, 3.33 USD]
 T [7.00 USD, 3.00 USD]
 T
-C money.md:L206
+C money.md:L208
 E 0
 N 0
 H a9e780568d71c1cace880e0198b6137418f8729350d15895cfdc9383e2777f9e
@@ -2477,7 +2477,7 @@ T 1500 PTS:0
 T PTS 1,500
 T dbg line 11: Currency.parse("PTS:0") == Ok(points.currency) = True
 T
-C money.md:L275
+C money.md:L277
 E 0
 N 0
 H 04e6e5291e5baefe1c2223ebc2374aaa47988a30e1ee0581c436d5ba7b8e8e2c
@@ -2487,14 +2487,14 @@ T fr: 1 299,50 $US
 T dbg line 12: "${price}" = "1299.5 USD"
 T dbg line 13: Money.format(Money"1500 JPY", Locale"ja") = "￥1,500"
 T
-C money.md:L315
+C money.md:L317
 E 0
 N 0
 H 1014539db57d5749b31ffd1adda98f780f670a3c4d6d89b4d4ae2be0e0b78825
 T dbg line 5: Money.format(usd, Locale"en-US", display: .Code) = "USD\u{a0}5.00"
 T dbg line 6: Money.format(usd, Locale"en-CA") = "US$5.00"
 T
-C money.md:L344
+C money.md:L346
 E 0
 N 0
 H 4ad64c80d833f7601bc4bd9dadbeca11e57c2908537819f19952e7c1dc908e03
@@ -2502,15 +2502,15 @@ T dbg line 8: Money.parse_in("$1,299.50", Locale"en-US", usd) = Ok(Money{amount:
 T dbg line 9: Money.parse_in("1299.50", Locale"en-US", usd, lenient: True) = Ok(Money{amount: 1299.50d, currency: Currency"USD"})
 T dbg line 10: Money.parse_in("€12.50", Locale"en-US", usd) = Err(WrongCurrency{expected: Currency"USD", found: "€"})
 T
-C money.md:L70
+C money.md:L72
 E 0
 N 0
-H b014943d64ee10a38444d903096fc0963b89378c9eb4a197f799ccc63c4c70f6
+H 1953ed84207b6ff3fd4099a4d92fc643a381724cc0a24ca51cc194b2f24d65b4
 T 14.85 USD
 T 10.15 USD
 T 37.50 USD
 T 17.20 USD
-T 0 XXX
+T 0 USD
 T
 C pattern-matching.md:L105
 E 0

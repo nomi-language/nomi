@@ -14,7 +14,6 @@ import
     maybe.Maybe.{None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    unit.Unit
 end
 
 /// `amount` in `currency` as a reader of `locale` writes it, with the
@@ -68,24 +67,7 @@ pub fn parse(
     end
 end
 
-/// Traps unless `a` and `b` are one currency, naming both: amounts in two
-/// currencies do not add. `operation` is the function that was asked
-/// (`Money.add`).
-pub fn require_same(operation: String, a: Currency, b: Currency) -> Unit
-    if a == b then
-        Unit
-    else
-        money_mixed(operation, label(a), label(b))
-    end
-end
-
-/// Traps with `operation`, a colon and `reason`: an argument the caller
-/// chose and could have checked, such as `Money.split` into no parts.
-pub fn refuse(operation: String, reason: String) -> Unit
-    money_refused(operation, reason)
-end
-
-/// The currency as a two-currency trap and `CurrencyMismatch` name it: its
+/// The currency as `CurrencyMismatch` names it: its
 /// code, with its digits when it is a custom currency (`PTS:2`), so two of
 /// one code are told apart.
 pub fn label(c: Currency) -> String
@@ -114,7 +96,3 @@ host fn money_parse_raw(
     iso:     Bool,
     lenient: Bool,
 ) -> Result<String, NumberParseError>
-
-host fn money_mixed(operation: String, a: String, b: String) -> Unit
-
-host fn money_refused(operation: String, reason: String) -> Unit

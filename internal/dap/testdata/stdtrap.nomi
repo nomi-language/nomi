@@ -1,10 +1,7 @@
-import
-    std::io
-    std::money.Money
-end
+import std::io
 
 fn main()
     io.print("start")
-    total = Money"1 EUR" + Money"1 USD"
-    io.print(total)
+    found = Iter.find([1, 2, 3], fn n -> if n == 2 then todo "two" else False)
+    io.inspect(found)
 end
