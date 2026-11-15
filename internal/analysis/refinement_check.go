@@ -539,7 +539,17 @@ func refinementNeedsCheck(line, col int, dt *DistinctType, got Type, what string
 		msg = fmt.Sprintf("type mismatch: expected %s, got %s", dt.Name, formatTypeForError(got))
 	}
 	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
-		"check the value with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", dt.Name, dt.Rule))
+		"check the value with `%s.try_from(...)`, which is `Some` %s", dt.Name, tryFromSomeWhen(dt)))
+}
+
+// tryFromSomeWhen says when dt's try_from answers Some: when its rule
+// holds, or, for a subtype with no rule of its own (`subtype Pixels
+// PositiveInt and Int64`), when the value is each of its parents.
+func tryFromSomeWhen(dt *DistinctType) string {
+	if dt.Rule == "" {
+		return fmt.Sprintf("when it is each of %s, and `None` when not", refinementParentsText(dt))
+	}
+	return fmt.Sprintf("when it satisfies `%s` and `None` when not", dt.Rule)
 }
 
 // refinementMismatchHint is the help for `type mismatch: expected Port, got
@@ -561,8 +571,8 @@ func refinementMismatchHint(want, have Type) (string, bool) {
 	}
 	for _, anc := range RefinementAncestors(dt) {
 		if TypesIdentical(anc, have) {
-			return fmt.Sprintf("%s is a subtype of %s; check the value with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not",
-				dt.Name, refinementParentsText(dt), dt.Name, dt.Rule), true
+			return fmt.Sprintf("%s is a subtype of %s; check the value with `%s.try_from(...)`, which is `Some` %s",
+				dt.Name, refinementParentsText(dt), dt.Name, tryFromSomeWhen(dt)), true
 		}
 	}
 	return "", false
