@@ -2389,14 +2389,15 @@ T
 C learn/pipes.md:L10
 E 0
 N 0
-H 0c468f4358ee39fe92c661c57914e1d01219b4ca1573528cb3ae3ab5277aa939
+H 3a86b98bf493d25c5b8e8665a5212067456a59ed7108c994674701ac727dc430
 T dbg line 2:
 T   [1, 2, 3, 4]
+T   |> Iter.filter(fn n -> n > 2)
 T   |> Iter.map(fn n -> n * 10)
 T   |> Iter.to_list()
-T   = [10, 20, 30, 40]
+T   = [30, 40]
 T
-C learn/pipes.md:L38
+C learn/pipes.md:L41
 E 1
 N 1
 H eb0b0118212e487df3f1c4531e010254a65b7d235cdb6fa5307563aa30137b2e

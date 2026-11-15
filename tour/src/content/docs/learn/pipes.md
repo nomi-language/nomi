@@ -10,6 +10,7 @@ Pipes let you write steps in the order they happen, one per line:
 ```nomi-run
 fn main()
     dbg [1, 2, 3, 4]
+    |> Iter.filter(fn n -> n > 2)
     |> Iter.map(fn n -> n * 10)
     |> Iter.to_list()
 end
@@ -17,15 +18,17 @@ end
 <!-- expect
 dbg line 2:
   [1, 2, 3, 4]
+  |> Iter.filter(fn n -> n > 2)
   |> Iter.map(fn n -> n * 10)
   |> Iter.to_list()
-  = [10, 20, 30, 40]
+  = [30, 40]
 -->
 
-`Iter.map` changes every value with the small function you give it.
-`fn n -> n * 10` is a function with no name: it takes `n` and gives back
-`n * 10`. `Iter.filter` keeps only the values for which its function
-answers `True`. `Iter.to_list` collects the result into a list again.
+`Iter.filter` keeps only the values for which its function answers
+`True`: here 3 and 4, the ones greater than 2. `fn n -> n > 2` is a
+function with no name: it takes `n` and gives back whether `n > 2`.
+`Iter.map` changes every value with its function, here multiplying each by
+10. `Iter.to_list` collects the result into a list again.
 
 `%` gives the remainder of a division: `7 % 2` is `1`, so a number `n` is
 odd when `n % 2 == 1`.
