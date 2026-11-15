@@ -170,8 +170,8 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 				continue
 			}
 			site := RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), Key: genericRefinementKey(rc.Type)}
-			if link := tryFrom(kindInvalid); link != "" && !plantedMissingCheck(name) {
-				site.Instances = link + "<"
+			if prefix := g.genericTryFromInstances(name, td.Subtype); prefix != "" && !plantedMissingCheck(name) {
+				site.Instances = prefix
 			} else {
 				site.Unchecked = fmt.Sprintf("could not be found (%s)", tryFromName(rc.Type))
 			}
@@ -207,6 +207,43 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 		out = append(out, site)
 	}
 	return out
+}
+
+// genericTryFromInstances is the prefix every instance's linkage name of
+// the `try_from` of name, a generic refinement this unit's file declares,
+// starts with, or "" when the builder names no such function. A subtype's
+// `try_from` is in an inherent block, whose receiver key is the same at
+// every instance (`main.Small<T>[0].try_from<`). A validated type's is in
+// `impl TryFrom<base(Short)> for Short<T>`, whose receiver and interface
+// arguments are each instance's own
+// (`main.impl TryFrom<base(Short)> for Short<T>[6@main.Short<2>|9(:2)].try_from<{T=2}>`),
+// so its prefix ends at the block's declaration: the block declares
+// `try_from` alone.
+func (g *gen) genericTryFromInstances(name string, subtype bool) string {
+	links := g.programLinks()
+	for _, m := range g.nodes {
+		ib, isBlock := m.(*ast.ImplBlock)
+		if !isBlock || (ib.Interface != nil && analysis.TypeExprBaseName(ib.Interface) != "TryFrom") || ib.SynthOriginLine == 0 || analysis.TypeExprBaseName(ib.Receiver) != name {
+			continue
+		}
+		for _, item := range ib.Items {
+			fd, isFn := item.(*ast.FuncDef)
+			if !isFn || fd.Name != "try_from" {
+				continue
+			}
+			if subtype {
+				if link := g.implFuncLink(fd, kindInvalid); link != "" {
+					return link + "<"
+				}
+				return ""
+			}
+			if d, named := links[ib]; named && len(ib.Items) == 1 {
+				return d.String() + "["
+			}
+			return ""
+		}
+	}
+	return ""
 }
 
 // refinementSites are the sites of every literal of this unit's file the
