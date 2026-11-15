@@ -642,11 +642,28 @@ Other languages draw these lines in other places:
 
 | | Nomi | Elm | Gleam | Rust | Go |
 | --- | --- | --- | --- | --- | --- |
-| Integer division by zero | Does not compile unless the divisor is a `NonZeroInt` | `n // 0` is `0`; `modBy 0 n` crashes | `n / 0` is `0`; `int.divide` returns a `Result` | Panics | Panics; a constant zero divisor does not compile |
-| An index past the end | No `xs[i]`; `List.get` returns a `Maybe` | `Array.get` returns a `Maybe` | No index lookup on a list | `v[i]` panics; `get` returns an `Option` | Panics |
-| Integer overflow | None: an `Int` has no size limit | Defined within 32 bits; past that the target decides | None on Erlang; on JavaScript an `Int` is a 64-bit float | Panics in debug builds, wraps in release builds | Wraps |
-| A task or thread that failed | An `Err` is just the task's result. A task whose body traps affects nothing until something waits on it: `Task.await` then traps with the same fault, and `Task.outcome` returns it as a value | No threads; a `Task`'s failure is a value of its error type | Affects no other process unless they are linked; `process.spawn` links the new process to its parent, `process.spawn_unlinked` does not | `join` returns an `Err` | A panic no goroutine recovers ends the program |
-| Calling the host language | A Go `error` arrives as a `Result`; a Go panic stops the calling task | No direct calls: flags and ports, and a flag of the wrong shape fails on the JavaScript side | An external's type is trusted, and a wrong one can crash at run time | | |
+| Integer division by zero | Compile error | `0` | `0` | Panic | Panic |
+| Index past the end | `Maybe` | `Maybe` | No indexing | Panic | Panic |
+| Integer overflow | None | Target decides | None on Erlang | Debug panic, release wraps | Wraps |
+| A failed task | Trap when awaited | Typed error | Linked processes crash | `Err` from `join` | Panic ends the program |
+
+- **Nomi** has no `xs[i]`: `List.get` returns a `Maybe`, and an `Int` has
+  no size limit. A task that returns an `Err` has not failed; that is its
+  result. A task fails when its body traps, which affects nothing until
+  `Task.await` traps with the same fault. `Task.outcome` returns the
+  failure as a value instead.
+- **Elm**'s `modBy 0 n` crashes, though `n // 0` is `0`. Its integers are
+  exact within 32 bits; past that the compilation target decides.
+- **Gleam**'s `int.divide` returns a `Result`. On JavaScript its `Int` is a
+  64-bit float. A process affects no other unless they are linked:
+  `process.spawn` links the new process to its parent, and
+  `process.spawn_unlinked` does not.
+- **Rust**'s `v[i]` panics and `get` returns an `Option`.
+- **Go** refuses a constant zero divisor when compiling.
+- **Calling the host language:** in Nomi a Go `error` arrives as a
+  `Result`, and a Go panic stops the calling task. Elm has no direct calls,
+  only flags and ports. A Gleam external's type is trusted, and a wrong one
+  can crash at run time.
 
 Write `!` where you know a fact the types cannot see, such as a key that came
 from the map itself. Each place a program can stop is then written in its
