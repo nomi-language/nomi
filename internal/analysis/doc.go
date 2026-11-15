@@ -893,8 +893,14 @@
 //     a collection, or of a subtype of one, is expected or as the
 //     argument of the call form, or a range literal whose endpoints are
 //     literals where a subtype of Range is expected (checkRangeLit)
-//     (checkCollectionRefinementLit, literalInnerOf, refinementCtorArg):
-//     the rule is
+//     (checkCollectionRefinementLit, literalInnerOf, refinementCtorArg).
+//     A literal headed by a collection's name (`Vector[x]`, `Map{...}`)
+//     builds a subtype of that collection as the unnamed one does
+//     (shapeHeadSubtype). A literal of NonEmptyList, NonEmptyVector,
+//     NonEmptySet or NonEmptyMap themselves needs no literal parts when
+//     it writes an element or spreads a value of a non-empty type
+//     (literalHoldsSomething): its shape proves the rule, so it is not
+//     recorded and no rule runs on it. Otherwise the rule is
 //     evaluated when the program is compiled (vmhost's checkRefinements
 //     over irbuild's RefinementSites). A chain that reaches no base, its
 //     parent naming no type or a declaration cycle, is reported where it

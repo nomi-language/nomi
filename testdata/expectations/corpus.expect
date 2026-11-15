@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 756
-declared-cases 4207
+declared-cases 4208
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1117,14 +1117,15 @@ T test result: ok. 8 passed, 0 failed
 T
 C 06-collections/nonempty_collections_test.nomi
 E 0
-N 5
-H 926b842719bef05eb592871e5a3a4979c7898793b25cf2fd85b4c46c4c839b3a
+N 6
+H cd585e78ff3dfac2ca18f253219c3b2e8249d9693a4c12740c441e2869d94476
 T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptyList
 T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptyVector
 T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptyMap
 T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: NonEmptySet
 T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: groups and runs are NonEmptyLists
-T test result: ok. 5 passed, 0 failed
+T ok <root>/tests/06-collections/nonempty_collections_test.nomi :: a literal with an element is non-empty whatever its elements are
+T test result: ok. 6 passed, 0 failed
 T
 C 06-collections/sets_test.nomi
 E 0
@@ -4168,14 +4169,14 @@ T
 C 16-concurrency/select_test.nomi
 E 0
 N 14
-H fefe4c627c5cad9891890fe029b66d87deed7d2c747c62fac98a5ed0f93c6388
+H 627a155c49a2e8b2c846abc08736177b07ebf2929688a42b84a7961d347d6755
 T ok <root>/tests/16-concurrency/select_test.nomi :: the first listed ready arm wins
 T ok <root>/tests/16-concurrency/select_test.nomi :: arms over channels of different element types share one result
 T ok <root>/tests/16-concurrency/select_test.nomi :: a closed channel is ready with None, a send on one with ChannelClosed
 T ok <root>/tests/16-concurrency/select_test.nomi :: a send arm waits for room in the buffer
 T ok <root>/tests/16-concurrency/select_test.nomi :: a zero timer listed last makes a select that never waits
 T ok <root>/tests/16-concurrency/select_test.nomi :: receive_within tells a value, a closed channel and a timeout apart
-T ok <root>/tests/16-concurrency/select_test.nomi :: a select with no arms is a fault
+T ok <root>/tests/16-concurrency/select_test.nomi :: a select takes a non-empty list of arms
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a timer fires when nothing else is ready
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / a value that arrives first beats the timer
 T ok <root>/tests/16-concurrency/select_test.nomi :: timers on the virtual clock / the shorter of two timers fires

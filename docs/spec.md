@@ -2290,6 +2290,20 @@ A value enters a subtype three ways:
   `subtype Pair List<Int> when fn xs -> List.length(xs) == 2`,
   `p: Pair = [1, 2]` and `Pair([1, 2])` are checked, and `[1, 2, 3]` there is
   ``this Pair literal breaks its rule: `fn xs -> List.length(xs) == 2` is false``.
+  A list, vector, set or map literal where `NonEmptyList`,
+  `NonEmptyVector`, `NonEmptySet` or `NonEmptyMap` is expected needs no
+  literal elements when its shape proves it holds something: it writes
+  an element or an entry, or spreads a value of one of those types (or a
+  subtype of one). `[a, b]`, `Vector[f(x)]`, `Set[x]`, `{k => v}`,
+  `[..xs, y]` and `[..ys]` with `ys` a `NonEmptyList` are each one, with
+  each element checked against the element type as usual. A literal
+  made only of spreads of collections that may be empty, `[..xs]` with
+  `xs` a `List`, is the error ``` `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads is of a non-empty type, and it writes no element ```,
+  and an empty one, `[]`, breaks the rule. A subtype declared over one
+  of them keeps its own rule, so its literal's elements are literals. A
+  literal headed by a collection's name, `List[...]`, `Vector[...]`,
+  `Set[...]` or `Map{...}`, builds a subtype of that collection where
+  one is expected, as the unnamed literal does.
   A range literal whose endpoints are both literals is one where a subtype
   of `Range` is expected: with `subtype Wide Range<Int> when fn r ->
   Range.contains(r, 0) and Range.contains(r, 5)`, `w: Wide = 0..10` is
@@ -2330,7 +2344,8 @@ and `Port(n)` is
 A validated struct's literal with a field that is no literal, its call
 form over a record value, a patch of one (`{..span, low: 0}`,
 `Struct.update`), and a collection subtype's literal with an element
-that is no literal or a spread (`[1, n]` as a `Pair`) are errors naming
+that is no literal or a spread (`[1, n]` as a `Pair`), except one of the
+std non-empty collections above, are errors naming
 `try_from` the same way. An operand of a comparison is the exception: a
 collection literal compared with a value whose type holds a subtype is
 checked against that type with its subtypes erased when it does not
@@ -9152,7 +9167,7 @@ end
 
 #### Waiting on several channels
 
-`Channel.select(arms)` waits until one of a list of arms can finish, runs that arm's handler and returns its result. An arm is an `Arm<R>`: `Arm.receive(receiver, handle)` passes `handle` the received `Maybe<T>`, `Arm.send(sender, value, handle)` passes it the send's `Result<Unit, ChannelClosed>`, and `Arm.after(wait, handle)` calls it with nothing once `wait` has passed. The arms may be on channels of different element types; every handler returns the one type `R`.
+`Channel.select(arms)` waits until one of a non-empty list of arms can finish, runs that arm's handler and returns its result. An arm is an `Arm<R>`: `Arm.receive(receiver, handle)` passes `handle` the received `Maybe<T>`, `Arm.send(sender, value, handle)` passes it the send's `Result<Unit, ChannelClosed>`, and `Arm.after(wait, handle)` calls it with nothing once `wait` has passed. The arms may be on channels of different element types; every handler returns the one type `R`.
 
 ```nomi
 import
@@ -9175,7 +9190,7 @@ end
 - **The first listed ready arm wins.** When several arms can finish as the `select` starts, the first one in the list finishes and the others take and send nothing, so a run repeats exactly. An arm that is always ready therefore starves the arms listed after it; a loop that serves several channels fairly rotates its arms. While the `select` waits, the first arm to become ready wins.
 - **Closed channels are ready.** A receive arm on a closed and drained channel finishes at once with `None`, and a send arm on a closed channel with `Err(ChannelClosed)`. So a `select` whose channels are all closed runs its first listed channel arm.
 - **Timers count on the clock in force** from the start of the `select`: under `clock Clock.Virtual` a timer fires as soon as every task is waiting, with no real wait. A timer of zero or less is ready at once, so `Arm.after` of zero listed last makes a `select` that never waits.
-- **An empty list of arms** is the fault `Channel.select: needs at least one arm`.
+- **The arms are a `NonEmptyList<Arm<R>>`**, which a list literal of arms is, whatever its arms are (§4 *Subtypes*); a list built while the program runs goes through `NonEmptyList.try_from`.
 - **A waiting `select` is cancellable**: when its context is cancelled it unwinds like any cancelled wait, and no handler runs.
 
 `Receiver.receive_within(receiver, wait)` is the one-channel case: `Ok(Some(value))`, `Ok(None)` when the channel is closed and drained, or `Err(TimedOut)` when `wait` runs out first. A value already waiting is received even when `wait` is zero.

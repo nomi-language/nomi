@@ -172,18 +172,18 @@ T
 C channels
 E 0
 N 11
-H 0c60a1c0fa1a51d5612ac181ad2c4477e7581d8eae525e6267b44581c478fdc9
+H a27816e7fc188a2aed039f3019a4eed3a6f83ed8957079e8ee7b745f9d7053e7
 T ok <root>/std/channels.nomi :: impl / buffered //! test lines 110-112
 T ok <root>/std/channels.nomi :: impl / unbuffered //! test lines 125-134
-T ok <root>/std/channels.nomi :: impl / select //! test lines 160-168
-T ok <root>/std/channels.nomi :: impl / send //! test lines 182-183
-T ok <root>/std/channels.nomi :: impl / close //! test lines 191-195
-T ok <root>/std/channels.nomi :: impl / close_on_drain //! test lines 205-209
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 220-222
-T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 235-238
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 254-256
-T ok <root>/std/channels.nomi :: impl / send //! test lines 263-266
-T ok <root>/std/channels.nomi :: impl / after //! test lines 278-285
+T ok <root>/std/channels.nomi :: impl / select //! test lines 162-170
+T ok <root>/std/channels.nomi :: impl / send //! test lines 184-185
+T ok <root>/std/channels.nomi :: impl / close //! test lines 193-197
+T ok <root>/std/channels.nomi :: impl / close_on_drain //! test lines 207-211
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 222-224
+T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 237-240
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 256-258
+T ok <root>/std/channels.nomi :: impl / send //! test lines 265-268
+T ok <root>/std/channels.nomi :: impl / after //! test lines 280-287
 T test result: ok. 11 passed, 0 failed
 T
 C code_points

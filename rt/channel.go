@@ -49,12 +49,8 @@ import (
 // single-goroutine program hangs, detected by Go's scheduler ("all goroutines
 // are asleep - deadlock!").
 //
-// # The observable strings live here, once
-//
-// `Channel.select` with no arms is the one fault this surface can raise, and
-// its text is user-visible. trap.go's rule applies (an observable string has
-// one copy), so SelectEmptyText is the only copy. A second `Sender.close` is
-// no fault: it does nothing.
+// This surface raises no fault: `Channel.select` takes a NonEmptyList of
+// arms, and a second `Sender.close` does nothing.
 
 // Chan is one channel: the Go channel, its capacity, and the closed flag that
 // keeps a Nomi `send` from panicking.
