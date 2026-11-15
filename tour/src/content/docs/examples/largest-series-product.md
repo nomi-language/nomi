@@ -36,10 +36,10 @@ pub fn largest_product(digits: String, span: Int) -> Result<Int, Error>
 
     if span > Iter.count(numbers) then return Err(.SpanTooLong)
 
-    Some(width) = PositiveInt.try_from(span) else return Ok(1)
+    if span == 0 then return Ok(1)
 
     numbers
-    |> Iter.windows(width)
+    |> Iter.windows(span)
     |> Iter.map(Iter.product)
     |> Iter.max()!
     |> Ok()

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 753
-declared-cases 4189
+records 754
+declared-cases 4192
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -1975,6 +1975,15 @@ N 1
 H 035bb3d608d5d046af74da14a1c9585c6706ec2c9d298b991eb626ca3f987edc
 T ok <root>/tests/10-generics-and-type-wrappers/generics_test.nomi :: generic structs enums interfaces and functions preserve types
 T test result: ok. 1 passed, 0 failed
+T
+C 10-generics-and-type-wrappers/narrowing_test.nomi
+E 0
+N 3
+H 92757df9e31a5edeb284cecfd14e5c6f01048a1c6addd85e7bacbac082c267b5
+T ok <root>/tests/10-generics-and-type-wrappers/narrowing_test.nomi :: a check narrows the binding it guards
+T ok <root>/tests/10-generics-and-type-wrappers/narrowing_test.nomi :: a narrowed value is its base at run time
+T ok <root>/tests/10-generics-and-type-wrappers/narrowing_test.nomi :: a float that is not zero may be NaN, so it does not narrow
+T test result: ok. 3 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/opaque_types/counter.nomi
 E 1

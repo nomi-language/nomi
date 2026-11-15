@@ -19,9 +19,9 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 pub fn ciphertext(plaintext: String) -> String
     text = normalize(plaintext)
     length = String.length(text)
-    Some(positive) = PositiveInt.try_from(length) else return ""
+    if length == 0 then return ""
 
-    columns = width(positive)
+    columns = width(length)
     rows = (length + columns - 1) / columns
 
     text
@@ -94,4 +94,4 @@ test result: ok. 8 passed, 0 failed
 - Normalizing works on codepoints: `String.lowercase`, then keep each `Codepoint.is_letter` or `Codepoint.is_digit`.
 - Empty text returns `""` before the width is worked out, so nothing divides by a width of zero.
 - The canonical cases are one `subtests` table. The canonical data replaces its "54 character plaintext results in 7 chunks" case with one that says 8 chunks and expects the same text (`reimplements`); the table holds only the replacement.
-- The empty text is the `None` of `PositiveInt.try_from` on the length, so `width` takes a `PositiveInt` and `Int.sqrt` takes it as it is.
+- The empty text returns early on `length == 0`. The length is a `NonNegativeInt`, so below the check it is a `PositiveInt`, and `width` takes a `PositiveInt` and `Int.sqrt` takes it as it is.
