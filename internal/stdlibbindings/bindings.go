@@ -30,9 +30,11 @@ type Binding struct {
 	// text `<name>: panic: <value>` (hostadapt.Recover). Set on every RtFuncs
 	// row: an rt trap (*rt.Error) is a Nomi fault the VM reports with rt's
 	// text, and a cancellation unwind (rt.TimerSleep in a cancelled task) must
-	// keep unwinding the task. Set too on the Funcs rows whose job is to trap
-	// (std/random's range checks); unset on the other Funcs rows, whose
-	// adapters recover.
+	// keep unwinding the task. Set too on the Funcs rows that trap on a
+	// value past a range (std/random's range checks, std/calendar's
+	// arithmetic past what a Date, Instant or Duration holds, a TLS cipher
+	// suite past 16 bits); unset on the other Funcs rows, whose adapters
+	// recover.
 	PanicsPropagate bool
 	// Class is the capability the function needs from the target it runs on
 	// (ClassFiles), or "" for one every target has. `nomi build` refuses a
@@ -158,24 +160,24 @@ func Funcs() []Binding {
 		{Name: "calendar.civil_format_fields", Fn: stdformat.FFIFormatCivilFields, Pure: true},
 		{Name: "calendar.civil_format_pattern", Fn: stdformat.FFIFormatCivilPattern, Pure: true},
 		{Name: "calendar.civil_format_style", Fn: stdformat.FFIFormatCivilStyle, Pure: true},
-		{Name: "calendar.date_add_days", Fn: stdcalendar.BoundDateAddDays, Pure: true},
-		{Name: "calendar.date_add_months", Fn: stdcalendar.BoundDateAddMonths, Pure: true},
-		{Name: "calendar.date_add_years", Fn: stdcalendar.BoundDateAddYears, Pure: true},
+		{Name: "calendar.date_add_days", Fn: stdcalendar.BoundDateAddDays, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.date_add_months", Fn: stdcalendar.BoundDateAddMonths, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.date_add_years", Fn: stdcalendar.BoundDateAddYears, PanicsPropagate: true, Pure: true},
 		{Name: "calendar.date_new_raw", Fn: stdcalendar.BoundDateNew, Pure: true},
 		{Name: "calendar.date_parse_pattern", Fn: stdformat.FFIParseDatePattern, Pure: true},
 		{Name: "calendar.date_parse_raw", Fn: stdcalendar.BoundDateParse, Pure: true},
 		{Name: "calendar.date_parse_style", Fn: stdformat.FFIParseDateStyle, Pure: true},
 		{Name: "calendar.fields_check", Fn: stdformat.FFICheckFields, Pure: true},
-		{Name: "calendar.naive_add_days", Fn: stdcalendar.BoundNaiveAddDays, Pure: true},
-		{Name: "calendar.naive_add_months", Fn: stdcalendar.BoundNaiveAddMonths, Pure: true},
+		{Name: "calendar.naive_add_days", Fn: stdcalendar.BoundNaiveAddDays, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.naive_add_months", Fn: stdcalendar.BoundNaiveAddMonths, PanicsPropagate: true, Pure: true},
 		{Name: "calendar.naive_add_nanos", Fn: stdcalendar.BoundNaiveAddNanos, Pure: true},
-		{Name: "calendar.naive_add_years", Fn: stdcalendar.BoundNaiveAddYears, Pure: true},
-		{Name: "calendar.naive_between_nanos", Fn: stdcalendar.BoundNaiveBetweenNanos, Pure: true},
+		{Name: "calendar.naive_add_years", Fn: stdcalendar.BoundNaiveAddYears, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.naive_between_nanos", Fn: stdcalendar.BoundNaiveBetweenNanos, PanicsPropagate: true, Pure: true},
 		{Name: "calendar.naive_new_exact_raw", Fn: stdcalendar.BoundNaiveNewExact, Pure: true},
 		{Name: "calendar.naive_parse_pattern", Fn: stdformat.FFIParseNaivePattern, Pure: true},
 		{Name: "calendar.naive_parse_raw", Fn: stdcalendar.BoundNaiveParse, Pure: true},
-		{Name: "calendar.offset_add_months", Fn: stdcalendar.BoundOffsetAddMonths, Pure: true},
-		{Name: "calendar.offset_add_years", Fn: stdcalendar.BoundOffsetAddYears, Pure: true},
+		{Name: "calendar.offset_add_months", Fn: stdcalendar.BoundOffsetAddMonths, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.offset_add_years", Fn: stdcalendar.BoundOffsetAddYears, PanicsPropagate: true, Pure: true},
 		{Name: "calendar.offset_from_instant_nanos", Fn: stdcalendar.BoundOffsetFromInstant, Pure: true},
 		{Name: "calendar.offset_parse_raw", Fn: stdcalendar.BoundOffsetParse, Pure: true},
 		{Name: "calendar.offset_with_offset_raw", Fn: stdcalendar.BoundOffsetWithOffset, Pure: true},
@@ -185,15 +187,15 @@ func Funcs() []Binding {
 		{Name: "calendar.time_parse_pattern", Fn: stdformat.FFIParseTimePattern, Pure: true},
 		{Name: "calendar.time_parse_raw", Fn: stdcalendar.BoundTimeParse, Pure: true},
 		{Name: "calendar.time_parse_style", Fn: stdformat.FFIParseTimeStyle, Pure: true},
-		{Name: "calendar.zoned_add_days", Fn: stdcalendar.BoundZonedAddDays, Pure: true},
-		{Name: "calendar.zoned_add_hours", Fn: stdcalendar.BoundZonedAddHours, Pure: true},
-		{Name: "calendar.zoned_add_microseconds", Fn: stdcalendar.BoundZonedAddMicroseconds, Pure: true},
-		{Name: "calendar.zoned_add_milliseconds", Fn: stdcalendar.BoundZonedAddMilliseconds, Pure: true},
-		{Name: "calendar.zoned_add_minutes", Fn: stdcalendar.BoundZonedAddMinutes, Pure: true},
-		{Name: "calendar.zoned_add_months", Fn: stdcalendar.BoundZonedAddMonths, Pure: true},
-		{Name: "calendar.zoned_add_nanoseconds", Fn: stdcalendar.BoundZonedAddNanoseconds, Pure: true},
-		{Name: "calendar.zoned_add_seconds", Fn: stdcalendar.BoundZonedAddSeconds, Pure: true},
-		{Name: "calendar.zoned_add_years", Fn: stdcalendar.BoundZonedAddYears, Pure: true},
+		{Name: "calendar.zoned_add_days", Fn: stdcalendar.BoundZonedAddDays, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.zoned_add_hours", Fn: stdcalendar.BoundZonedAddHours, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.zoned_add_microseconds", Fn: stdcalendar.BoundZonedAddMicroseconds, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.zoned_add_milliseconds", Fn: stdcalendar.BoundZonedAddMilliseconds, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.zoned_add_minutes", Fn: stdcalendar.BoundZonedAddMinutes, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.zoned_add_months", Fn: stdcalendar.BoundZonedAddMonths, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.zoned_add_nanoseconds", Fn: stdcalendar.BoundZonedAddNanoseconds, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.zoned_add_seconds", Fn: stdcalendar.BoundZonedAddSeconds, PanicsPropagate: true, Pure: true},
+		{Name: "calendar.zoned_add_years", Fn: stdcalendar.BoundZonedAddYears, PanicsPropagate: true, Pure: true},
 		{Name: "calendar.zoned_from_instant_in_raw", Fn: stdcalendar.BoundZonedFromInstantIn, Pure: true},
 		{Name: "calendar.zoned_in_zone_raw", Fn: stdcalendar.BoundZonedInZone, Pure: true},
 		{Name: "calendar.zoned_offset_nanos", Fn: stdcalendar.BoundZonedOffsetNanos, Pure: true},
@@ -603,7 +605,7 @@ func RtFuncs() []Binding {
 		{Name: "http/host.certificate_from_pem", Fn: stdhttp.CertificateFromPEM},
 		{Name: "http/host.certificate_load", Fn: stdhttp.CertificateLoad, Class: ClassFiles},
 		{Name: "http/host.certificate_info", Fn: stdhttp.CertificateInfo},
-		{Name: "http/host.tls_config", Fn: stdhttp.TLSConfig},
+		{Name: "http/host.tls_config", Fn: stdhttp.TLSConfig, PanicsPropagate: true},
 		{Name: "http/host.tls_with_certificate", Fn: stdhttp.TLSWithCertificate},
 		{Name: "http/host.cipher_suites", Fn: stdhttp.CipherSuites},
 		{Name: "http/host.cipher_suite_name", Fn: stdhttp.CipherSuiteName},
