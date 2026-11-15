@@ -4627,10 +4627,10 @@ Where a value must fit a machine integer, the boundary says so:
   takes all of `xs`, and `Vector.get(v, Int.pow(10, 30))!` traps as any index
   out of range does.
 - A Go function bound with `go` (§19) that takes `int64`, `int` or a narrower
-  integer refuses an `Int` it cannot hold. The call traps, naming the Go
-  function, its parameter and the value: `` `strconv.FormatInt`'s `i` takes an
-  Int that fits in 64 bits; got 123456789012345678901234567890 ``. An unsigned
-  slot names its range (`` takes an Int from 0 to 4294967295 ``). A Go
+  integer declares a parameter type whose every value it holds: `Int64`, or
+  a subtype whose rule bounds it within the Go type's range. A plain `Int`
+  there is an error at the binding (§19 *How Nomi types project to Go*), so
+  `Int64.try_from(n)` checks a computed value before the call. A Go
   `uint64` result past 64 signed bits is an exact `Int`. A Go `*big.Int`
   parameter or result takes any `Int`, and a nil `*big.Int` result traps
   (`` `pkg.F` returned a nil *big.Int, which is not an Int ``).
@@ -10144,7 +10144,8 @@ A binding's Nomi types project to Go types:
 |---|---|
 | `String` | `string` |
 | `Bool` | `bool` |
-| `Int` | `int64`; also `int`, the sized signed widths, the unsigned widths other than `uint8`, and `*big.Int` |
+| `Int` | `*big.Int`; a result also `int64`, `int`, the sized signed widths and the unsigned widths other than `uint8` |
+| `Int64`, or a subtype of `Int` within the Go type's range | `int64`, `int`, the sized signed widths and the unsigned widths other than `uint8` |
 | `Byte` | `uint8` |
 | `Float` | `float64`; also `float32` |
 | `Bytes` | `[]byte` |
@@ -10161,7 +10162,7 @@ A binding's Nomi types project to Go types:
 | a callback `(A, ...) -> R` | `func(A, ...) R` |
 | a distinct type | what its inner type projects to |
 
-- **Int.** An `Int` is exact at any size, so a narrowing to a fixed-width Go integer is checked, never truncated. An `Int` past the width traps at the call, naming the Go function and its parameter: `` `strings.Repeat`'s `count` takes an Int that fits in 64 bits; got 100000000000000000000 ``. A Go `uint64` past 2^63 - 1 is an exact `Int`, and `*big.Int` holds any `Int`.
+- **Int.** An `Int` is exact at any size, so a fixed-width Go integer that receives one (a parameter, a struct field or element it reaches, a callback's result) takes a type whose every value it holds: std::int's `Int64` for `int64` and `int`, an intersection such as `NonNegativeInt and Int64` for `uint64`, or a subtype whose `when` rule bounds it (`subtype Int32 Int when fn n -> n >= -2147483648 and n <= 2147483647`). The bounds are read from rules that compare the value with Int literals joined by `and`, through a subtype's parents and an intersection's members; a conjunct of another form narrows the values further and is not read. A type that admits a value past the width is an error at the binding, naming the type to declare: ``Go function "Repeat" in package "strings": parameter count (Int) to Go int: Go int holds an Int in -9223372036854775808..9223372036854775807, and Int admits Ints past that: declare it `Int64` (std::int), or a subtype whose `when` bounds it within that range; a Go function that takes an Int of any size takes *big.Int``. A Go function that defines what a larger `Int` means takes `*big.Int`, which holds any `Int`. A Go integer result is an `Int` whatever its width, a `uint64` past 2^63 - 1 included.
 - **Byte.** `Byte` is its own type: an `Int` does not fill a `uint8` parameter, and a `Byte` does not fill an `int64` one.
 - **Float.** A `float32` slot is range-checked. `NaN` and `±Inf` cross unchanged, and `NaN` stays equal to itself under Nomi's equality.
 - **Streams.** A Go stream a function returns becomes a `Reader` or `Writer` over it, closed through the Go value's `Close` when it has one; a `Writer` hands Go each write as it is made. A stream passed to Go is read or written through the handle's own buffer and lock, so Go reads what the program would read next, and writes in order with it. The Go type must be the interface itself: a function that returns `*gzip.Reader` is bound through one that returns `io.Reader`, and a type that is both a reader and a writer, such as `io.ReadWriter` or `net.Conn`, has no projection.
@@ -10174,7 +10175,7 @@ A binding's Nomi types project to Go types:
 - **Enums.** A declared Nomi `enum` has no projection. The only enums that cross are `Result`, `Maybe` and `Bool`, as a trailing Go `error`, `*T` and `bool`, matched by the std type's identity: a same-named type of another module is rejected.
 - **Results.** The Go signature decides the result. With `N` results that are not `error`, `N == 0` projects to `Unit`, `N == 1` to that value, and `N >= 2` to the tuple `(A, B, ...)`. A trailing `error` wraps that in `Result<_, String>`: `error` alone is `Result<Unit, String>`, `(T, error)` is `Result<T, String>`, and `(A, B, error)` is `Result<(A, B), String>`.
 - **Tuples** project in result position only, since Go has no tuple type to take as a parameter. A Go struct against a Nomi struct of the same shape carries several values both ways.
-- **Distinct types.** A distinct type, opaque or not, crosses as its inner type, at every depth: `type Id Int` as `int64` or any Go integer width an `Int` takes, `type Ids List<Int>` as `[]int64`, a distinct over a struct as a Go struct with that struct's fields, and `type Outer Inner` over `type Inner Int` as `int64`. The value Go returns is wrapped in the declared type again. So `Duration` (`opaque type Duration Int` in std) and `Instant` (`opaque type Instant Int64`, a subtype crossing as its base) may also fill an `int64` slot. A marker type (`type Expired`) holds no value and has no projection.
+- **Distinct types.** A distinct type, opaque or not, crosses as its inner type, at every depth: `type Id Int64` as `int64`, `type Ids List<Int64>` as `[]int64`, a distinct over a struct as a Go struct with that struct's fields, and `type Outer Inner` over `type Inner Int64` as `int64`. The value Go returns is wrapped in the declared type again. So `Instant` (`opaque type Instant Int64` in std) may also fill an `int64` slot; `Duration` (`opaque type Duration Int`) is an `Int` of any size, so it fills a `time.Duration` slot but not an `int64` one. A marker type (`type Expired`) holds no value and has no projection.
 
 **The check.** Bindings are checked against Go source before the program loads: the project's own packages, packages of required modules in the Go module cache or a local `replace`, the packages a bound package's signatures and struct fields name, and bound standard library packages, read from the toolchain's GOROOT with this platform's build constraints. A missing name, a generic Go function and a signature mismatch are errors that point at the binding:
 
@@ -10183,4 +10184,4 @@ Go function "Index" in package "slices" is generic, and a binding needs one conc
 signature mismatch for Go function "ToUpper" in package "strings": parameter 1 "x" projects to String, but Nomi declares Int
 ```
 
-The check runs forward only. For each declared Nomi type, it computes the Go type the Nomi type projects to and compares it with the Go type the bound declaration has: a scalar by its row above; `Dynamic` against a Go empty interface or `rt.Dynamic`; a `List`, `Maybe`, `Map`, `Result`, tuple or callback by its structure; an opaque binding by the Go type it binds; a struct of the binding's file field by field; and a distinct type of the binding's file, and std's `Duration` and `Instant`, through the inner type. It does not read another file's declarations: a name declared there fills a Go struct slot on trust, its fields held to the Go struct's when the binding is built, and fills no other slot, so a binding that passes a distinct type declares it in the binding's file. The inverse is not checked, because a Go type does not determine its Nomi type (`int64` is `Int` and every distinct type over `Int`), so an inverse check would reject bindings that work.
+The check runs forward only. For each declared Nomi type, it computes the Go type the Nomi type projects to and compares it with the Go type the bound declaration has: a scalar by its row above; `Dynamic` against a Go empty interface or `rt.Dynamic`; a `List`, `Maybe`, `Map`, `Result`, tuple or callback by its structure; an opaque binding by the Go type it binds; a struct of the binding's file field by field; a distinct type of the binding's file, and std's `Duration` and `Instant`, through the inner type; and a subtype of a scalar, or an intersection of subtypes, as its base. A subtype is resolved where the binding's file finds it: declared in that file, in a file it imports (`import std::int.Int64`, `import units.{Pixels}`), or in the prelude (`NonNegativeInt`). Another name declared in another file fills a Go struct slot on trust, its fields held to the Go struct's when the binding is built, and fills no other slot, so a binding that passes a distinct type declares it in the binding's file. Whether an `Int` subtype's range fits its Go integer is checked when the binding is built, before the program runs (*Int* above). The inverse is not checked, because a Go type does not determine its Nomi type (`int64` is `Int64` and every distinct type over it), so an inverse check would reject bindings that work.

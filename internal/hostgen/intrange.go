@@ -165,8 +165,11 @@ func intLiteral(e ast.Node) *big.Int {
 	return nil
 }
 
-// goIntRange is the values a fixed-width Go integer type holds, and the
-// name of the std subtype that is exactly that range, or "" for none.
+// goIntRange is the values a fixed-width Go integer type holds, and a std
+// type whose every value it holds, to suggest in a refusal: `Int64` for a
+// 64-bit signed integer, `NonNegativeInt and Int64` for a 64-bit unsigned
+// one, and "" for a narrower width, which needs a subtype of the
+// program's own.
 func goIntRange(t Type) (min, max *big.Int, subtype string) {
 	signed := func(bits uint) (*big.Int, *big.Int) {
 		m := new(big.Int).Lsh(big.NewInt(1), bits-1)
@@ -190,6 +193,7 @@ func goIntRange(t Type) (min, max *big.Int, subtype string) {
 		min, max = signed(8)
 	case reflect.Uint, reflect.Uint64, reflect.Uintptr:
 		min, max = unsigned(64)
+		subtype = "NonNegativeInt and Int64"
 	case reflect.Uint32:
 		min, max = unsigned(32)
 	case reflect.Uint16:
@@ -198,27 +202,48 @@ func goIntRange(t Type) (min, max *big.Int, subtype string) {
 	return min, max, subtype
 }
 
+// IntRangeError is fits's refusal: an Int position whose declared type
+// admits values its fixed-width Go integer cannot hold. internal/ffirun
+// reports it as an error at the binding.
+type IntRangeError struct {
+	// Go is the Go integer type, and Min and Max its range.
+	Go       string
+	Min, Max *big.Int
+	// Declared is the Nomi type as written, "Int" for a plain one.
+	Declared string
+	// Want is a declaration that fits (`Int64`, `Octet and Int64`), or ""
+	// when only a subtype of the program's own does.
+	Want string
+}
+
+func (e *IntRangeError) Error() string {
+	want := fmt.Sprintf("a subtype whose `when` bounds it within %s..%s", e.Min, e.Max)
+	if e.Want != "" {
+		want = fmt.Sprintf("`%s` (std::int), or a subtype whose `when` bounds it within that range", e.Want)
+	}
+	return fmt.Sprintf("Go %s holds an Int in %s..%s, and %s admits Ints past that: declare it %s; a Go function that takes an Int of any size takes *big.Int", e.Go, e.Min, e.Max, e.Declared, want)
+}
+
 // fits refuses an Int position whose declared type admits a value the
-// fixed-width Go integer t cannot hold: the adapter would meet that value
-// only at run time, as a trap the program could not see coming. A Go
-// function that takes an Int of any size takes rt.Int or *big.Int and
-// defines what a large one means. A generator that admits unchecked Ints
-// (a project's `go` bindings) refuses nothing here.
+// fixed-width Go integer t cannot hold, so no adapter meets such a value
+// as the program runs. A Go function that takes an Int of any size takes
+// *big.Int or rt.Int and defines what a large one means.
 func (g *Generator) fits(s *Shape, t Type) error {
-	min, max, subtype := goIntRange(t)
-	if g.unchecked || min == nil || s.Range.within(min, max) {
+	min, max, want := goIntRange(t)
+	if min == nil || s.Range.within(min, max) {
 		return nil
 	}
 	declared := "Int"
 	if s.Range != nil && s.Range.Via != "" {
 		declared = s.Range.Via
 	}
-	want := fmt.Sprintf("a subtype whose `when` bounds it within %s..%s", min, max)
-	if subtype != "" {
-		want = fmt.Sprintf("`%s` (std::int), or a subtype whose `when` bounds it within that range", subtype)
-		if declared != "Int" {
-			want = fmt.Sprintf("`%s and %s`, or a subtype whose `when` bounds it within that range", declared, subtype)
-		}
+	switch {
+	case want == "" || declared == "Int":
+	case want == "NonNegativeInt and Int64" && declared == "Int64":
+	case want == "NonNegativeInt and Int64" && (declared == "NonNegativeInt" || declared == "PositiveInt"):
+		want = declared + " and Int64"
+	default:
+		want = declared + " and " + want
 	}
-	return fmt.Errorf("Go %s holds an Int in %s..%s, and %s admits Ints past that, which the adapter could only refuse as the program runs: declare it %s; a Go function that defines what a larger Int means takes rt.Int or *big.Int instead", t, min, max, declared, want)
+	return &IntRangeError{Go: t.String(), Min: min, Max: max, Declared: declared, Want: want}
 }

@@ -170,7 +170,6 @@ Not yet implemented:
 - [ ] Runtime-typed dispatch (`import_impls`) for values whose impls the analyzer cannot record.
 - [ ] `host type` field access and Nomi-side construction.
 - [ ] Opaque handles for Go channels, functions and non-empty interfaces.
-- [ ] A `gopkg` binding's `Int` parameter fills a Go `int64` or a narrower width unchecked, and a value past the width traps at the call. std's host functions are refused that pairing when they are generated: a std function limited to 64 bits takes `Int64`, or takes any Int and defines what a larger one means. A project's bindings are not held to it yet.
 
 ## Platforms
 

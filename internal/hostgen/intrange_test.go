@@ -1,6 +1,7 @@
 package hostgen
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -8,6 +9,8 @@ import (
 )
 
 func int8ToInt(int8) int64                { return 0 }
+func int32ToInt(int32) int64              { return 0 }
+func uint64ToInt(uint64) int64            { return 0 }
 func uint16ToInt(uint16) int64            { return 0 }
 func rtIntToInt(rt.Int) int64             { return 0 }
 func int64sToInt([]int64) int64           { return 0 }
@@ -37,6 +40,7 @@ pub host fn loose(x: Loose) -> Int
 pub host fn strict(x: Strict) -> Int
 pub host fn both(x: NonNegativeInt and Int64) -> Int
 pub host fn nonneg(x: NonNegativeInt) -> Int
+pub host fn unsigned(x: NonNegativeInt and Int64) -> Int
 pub host fn list(xs: List<Int>) -> Int
 pub host fn list64(xs: List<Int64>) -> Int
 pub host fn callback(f: (Int) -> Int) -> Int
@@ -59,6 +63,12 @@ pub host fn callback64(f: (Int) -> Int64) -> Int
 		{"t.strict", int8ToInt, ""},
 		{"t.both", intToInt, ""},
 		{"t.nonneg", intToInt, "`NonNegativeInt and Int64`"},
+		{"t.nonneg", uint64ToInt, "`NonNegativeInt and Int64`"},
+		{"t.plain", uint64ToInt, "declare it `NonNegativeInt and Int64`"},
+		{"t.wide", uint64ToInt, "declare it `NonNegativeInt and Int64`"},
+		{"t.unsigned", uint64ToInt, ""},
+		{"t.wide", int32ToInt, "declare it a subtype whose `when` bounds it within -2147483648..2147483647"},
+		{"t.octet", int32ToInt, ""},
 		{"t.list", int64sToInt, "element: Go int64 holds an Int"},
 		{"t.list64", int64sToInt, ""},
 		// A callback's result is an Int the Go side receives.
@@ -72,24 +82,24 @@ pub host fn callback64(f: (Int) -> Int64) -> Int
 		return stdSource(m)
 	}
 	for _, c := range cases {
-		for _, unchecked := range []bool{false, true} {
-			_, err := Generate(Table{
-				Package:       "x",
-				Source:        src,
-				Funcs:         []FuncRow{{Name: c.key, Fn: c.fn}},
-				ModuleOf:      func(FuncRow) (string, error) { return "t", nil },
-				UncheckedInts: unchecked,
-			})
-			switch {
-			case c.want == "" || unchecked:
-				if err != nil {
-					t.Errorf("%s (unchecked %t): refused: %v", c.key, unchecked, err)
-				}
-			case err == nil:
-				t.Errorf("%s: generated an adapter whose Go integer the declared type overflows", c.key)
-			case !strings.HasPrefix(err.Error(), c.key+": ") || !strings.Contains(err.Error(), c.want):
-				t.Errorf("%s: refusal %q does not name the binding and say %q", c.key, err, c.want)
+		_, err := Generate(Table{
+			Package:  "x",
+			Source:   src,
+			Funcs:    []FuncRow{{Name: c.key, Fn: c.fn}},
+			ModuleOf: func(FuncRow) (string, error) { return "t", nil },
+		})
+		var rangeErr *IntRangeError
+		switch {
+		case c.want == "":
+			if err != nil {
+				t.Errorf("%s: refused: %v", c.key, err)
 			}
+		case err == nil:
+			t.Errorf("%s: generated an adapter whose Go integer the declared type overflows", c.key)
+		case !errors.As(err, &rangeErr):
+			t.Errorf("%s: refusal %q is no IntRangeError, which internal/ffirun reports at the binding", c.key, err)
+		case !strings.HasPrefix(err.Error(), c.key+": ") || !strings.Contains(err.Error(), c.want):
+			t.Errorf("%s: refusal %q does not name the binding and say %q", c.key, err, c.want)
 		}
 	}
 }

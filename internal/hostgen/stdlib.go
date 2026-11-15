@@ -50,9 +50,6 @@ type Table struct {
 	Funcs  []FuncRow
 	// ModuleOf names the module that declares the `host fn` a row binds.
 	ModuleOf func(row FuncRow) (string, error)
-	// UncheckedInts generates as a project's `go` bindings are
-	// (Generator.AdmitUncheckedInts).
-	UncheckedInts bool
 }
 
 // Generate renders one adapter per row of tb.Funcs.
@@ -88,9 +85,6 @@ func (tb Table) generator() (*Generator, error) {
 		bindings = append(bindings, Binding{Key: row.Name, Fn: row.Fn, Go: row.Go, Decl: hf, PanicsPropagate: row.PanicsPropagate})
 	}
 	g := New(tb.Package, modules.Resolver(), handles)
-	if tb.UncheckedInts {
-		g.AdmitUncheckedInts()
-	}
 	for _, b := range bindings {
 		if err := g.Add(b); err != nil {
 			return nil, err

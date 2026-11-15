@@ -1769,6 +1769,12 @@ func (b *builder) walkTypeExpr(te ast.TypeExpr, scope *Scope) {
 		for _, f := range t.Fields {
 			b.walkTypeExpr(f.TypeAnnotation, scope)
 		}
+	case *ast.ConjunctionType:
+		// `NonNegativeInt and Int64`, `Priced and Costed`: each member is
+		// a reference.
+		for _, m := range t.Members {
+			b.walkTypeExpr(m, scope)
+		}
 	}
 }
 
@@ -1838,6 +1844,11 @@ func (b *builder) recordImportedTypeRefs(te ast.TypeExpr, scope *Scope) {
 	case *ast.AnonStructType:
 		for _, f := range t.Fields {
 			b.recordImportedTypeRefs(f.TypeAnnotation, scope)
+		}
+	case *ast.ConjunctionType:
+		// `NonNegativeInt and Int64` uses each member.
+		for _, m := range t.Members {
+			b.recordImportedTypeRefs(m, scope)
 		}
 	case *ast.QualifiedType:
 		switch member := t.Member.(type) {
