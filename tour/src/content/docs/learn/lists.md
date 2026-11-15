@@ -10,20 +10,20 @@ and commas:
 fn main()
     scores = [7, 9, 4]
     dbg scores
-    dbg List.length(scores)
+    dbg Iter.count(scores)
     dbg Iter.sum(scores)
 end
 ```
 <!-- expect
 dbg line 3: scores = [7, 9, 4]
-dbg line 4: List.length(scores) = 3
+dbg line 4: Iter.count(scores) = 3
 dbg line 5: Iter.sum(scores) = 20
 -->
 
-`List.length` counts the values in a list, and `Iter.sum` adds them up.
-The part before the dot names where a function lives: `List` holds the
-functions for lists, and `Iter` the functions that go through any list or
-sequence of values, one value at a time. A list's type says what it holds:
+`Iter.count` counts the values in a list, and `Iter.sum` adds them up.
+The part before the dot names where a function lives: `Iter` holds the
+functions that go through a list, or any sequence of values, one value at
+a time. A list's type says what it holds:
 `List<Int>` is a list of whole numbers.
 
 ## Your turn
@@ -33,7 +33,7 @@ counts them instead.
 
 ```nomi-run lesson
 fn total(scores: List<Int>) -> Int
-    List.length(scores)
+    Iter.count(scores)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -47,7 +47,7 @@ end
 ```
 
 ```nomi-hint
-Swap List.length, which counts, for the function that adds a list up.
+Iter.count counts the scores. Swap count for the function that adds them up.
 ```
 
 ```nomi-solution

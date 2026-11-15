@@ -2336,9 +2336,9 @@ T
 C learn/lists.md:L9
 E 0
 N 0
-H de683d9258517a795aff9ac806c31238ac514a0ed3f3853d18d0eb3a0a6d8df4
+H 84b6a1902c52a347e154e0c48f83257bd36391b25b30dca61639fc9b51dde352
 T dbg line 3: scores = [7, 9, 4]
-T dbg line 4: List.length(scores) = 3
+T dbg line 4: Iter.count(scores) = 3
 T dbg line 5: Iter.sum(scores) = 20
 T
 C learn/maybe.md:L37
