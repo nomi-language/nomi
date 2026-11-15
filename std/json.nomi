@@ -668,7 +668,7 @@ impl ToJson for Instant
     //!     == Json.String("2023-11-14T22:13:20.25Z")
     //
     fn to_json(value: Instant) -> Json
-        text = Display.to_string(OffsetDateTime.from_instant(value, Duration.seconds(0)))
+        text = Display.to_string(OffsetDateTime.from_instant(value, Duration.seconds(0))!)
 
         utc =
             String.strip_suffix(text, "+00:00")

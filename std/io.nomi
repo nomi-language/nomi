@@ -230,6 +230,7 @@ fn code_text(code: String) -> String
         "ENXIO"        -> "no such device or address"
         "EINTR"        -> "interrupted"
         "ENOTSUP"      -> "operation not supported"
+        "EOVERFLOW"    -> "value too large for defined data type"
         _              -> "operating system error"
     end
 end

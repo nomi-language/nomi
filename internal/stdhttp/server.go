@@ -706,12 +706,18 @@ func AnswerRedirect(method, target string, headers *rt.List[string], to string, 
 func FormatTime(nanos int64) string { return time.Unix(0, nanos).UTC().Format(http.TimeFormat) }
 
 // ParseTime is `std::http::host.parse_time`: Go's ParseTime, in nanoseconds.
+// A date no Instant holds, such as the `Fri, 31 Dec 9999 23:59:59 GMT`
+// servers send as "never", is refused rather than wrapped.
 func ParseTime(text string) rt.Result[int64, string] {
 	t, err := http.ParseTime(text)
 	if err != nil {
 		return rt.Err[int64](err.Error())
 	}
-	return rt.Ok[int64, string](t.UnixNano())
+	i, ok := rt.InstantFromTime(t)
+	if !ok {
+		return rt.Err[int64](fmt.Sprintf("%q is past what an Instant holds, the years 1677 to 2262", text))
+	}
+	return rt.Ok[int64, string](int64(i))
 }
 
 // LimitBody is `std::http::host.limit_body`: a reader over r that fails once more

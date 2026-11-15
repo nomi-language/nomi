@@ -24,6 +24,13 @@ const (
 	timestampLayout = "2006-01-02T15:04:05.999999999"
 )
 
+// minInstant and maxInstant are the first and last moments an Instant
+// holds: what UnixNano represents.
+var (
+	minInstant = time.Unix(0, math.MinInt64)
+	maxInstant = time.Unix(0, math.MaxInt64)
+)
+
 // values is the parameters as pgx binds them.
 func values(params []Cell) ([]any, Failure) {
 	out := make([]any, len(params))
@@ -269,6 +276,14 @@ func scalar(v any, oid uint32, column string) (Cell, error) {
 			return Cell{Kind: KindDate, Text: v.Format(dateLayout)}, nil
 		case oidTimestamp:
 			return Cell{Kind: KindTimestamp, Text: v.Format(timestampLayout)}, nil
+		}
+		// UnixNano wraps outside the years an Instant holds, and a
+		// timestamptz reaches the year 294276, so such a value is refused
+		// rather than read as a different moment.
+		if v.Before(minInstant) || v.After(maxInstant) {
+			return Cell{}, mismatchError(fmt.Sprintf(
+				"the column `%s` holds %s, past what an Instant holds, the years 1677 to 2262; select it as timestamp or text",
+				column, v.UTC().Format(time.RFC3339Nano)))
 		}
 		return Cell{Kind: KindTimestamptz, Int: v.UnixNano()}, nil
 	case pgtype.Time:
