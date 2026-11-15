@@ -18,10 +18,10 @@
 
 import
     bool.Bool.{self, False, True}
+    calendar.NaiveDateTime
     display.Display
     equatable.Equatable
     http::host as http_host
-    instant.Instant
     int.Int
     io.{self, Writer}
     iter.Iter
@@ -189,13 +189,20 @@ pub enum Roots
 end
 
 /// What a certificate says: who it names and who signed it, when it is
-/// valid, and the DNS names it covers.
+/// valid, and the DNS names it covers. The validity is a pair of UTC wall
+/// readings, as X.509 writes them, rather than `Instant`s: a certificate
+/// may be valid until 9999-12-31 ("no well-defined expiration"), past the
+/// years an `Instant` holds. Compare one with `NaiveDateTime.utc_now()`:
+///
+/// ```nomi
+/// expired = info.not_after < NaiveDateTime.utc_now()
+/// ```
 pub struct CertificateInfo
     subject:    String
     issuer:     String
     serial:     String
-    not_before: Instant
-    not_after:  Instant
+    not_before: NaiveDateTime
+    not_after:  NaiveDateTime
     dns_names:  List<String>
 end
 
@@ -209,14 +216,8 @@ impl CertificateInfo
                     subject:,
                     issuer:,
                     serial:,
-                    not_before: Instant.from_nanos(
-                        String.to_int(before)
-                        |> Maybe.with_default(0)
-                    )!,
-                    not_after: Instant.from_nanos(
-                        String.to_int(after)
-                        |> Maybe.with_default(0)
-                    )!,
+                    not_before: NaiveDateTime.parse(before)!,
+                    not_after:  NaiveDateTime.parse(after)!,
                     dns_names:,
                 }
 
@@ -225,8 +226,8 @@ impl CertificateInfo
                     subject:    "",
                     issuer:     "",
                     serial:     "",
-                    not_before: Instant.from_nanos(0)!,
-                    not_after:  Instant.from_nanos(0)!,
+                    not_before: NaiveDateTime"1970-01-01T00:00:00",
+                    not_after:  NaiveDateTime"1970-01-01T00:00:00",
                     dns_names:  [],
                 }
         end

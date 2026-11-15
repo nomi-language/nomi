@@ -3,6 +3,7 @@ package rt
 import (
 	"context"
 	"fmt"
+	"math"
 	"math/big"
 	"strings"
 	"time"
@@ -141,6 +142,25 @@ var durationUnits = [...]struct {
 // point on the wall clock with `Instant.to_seconds` giving Unix seconds, so a
 // monotonic reading would answer a different question.
 func InstantNow() Instant { return Instant(time.Now().UnixNano()) }
+
+// InstantFromTime is the Instant of a Go time, and false when no Instant
+// holds it: one before 1677-09-21T00:12:43.145224192Z or after
+// 2262-04-11T23:47:16.854775807Z, where Go's UnixNano is undefined and
+// answers a wrapped moment. Every place a Go time becomes an Instant goes
+// through it, so none names a different moment.
+func InstantFromTime(t time.Time) (Instant, bool) {
+	if t.Before(MinInstantTime) || t.After(MaxInstantTime) {
+		return 0, false
+	}
+	return Instant(t.UnixNano()), true
+}
+
+// MinInstantTime and MaxInstantTime are the earliest and latest moments an
+// Instant holds, as Go times.
+var (
+	MinInstantTime = time.Unix(0, math.MinInt64).UTC()
+	MaxInstantTime = time.Unix(0, math.MaxInt64).UTC()
+)
 
 // --- std/timer -------------------------------------------------------------
 

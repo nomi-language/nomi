@@ -47,7 +47,9 @@ pub host fn rename(from: String, to: String) -> Result<Unit, Error>
 pub host fn copy(from: String, to: String) -> Result<Unit, Error>
 
 /// The kind's position in `fs.Kind`, the size, the modification time in
-/// nanoseconds since the Unix epoch, and the permission bits.
+/// nanoseconds since the Unix epoch, the permission bits, and 1 when the
+/// modification time is outside what an Instant holds (the time is then 0),
+/// else 0.
 pub host fn metadata(path: String) -> Result<List<Int>, Error>
 
 /// As `metadata`, describing a symlink at `path` as itself.

@@ -387,17 +387,14 @@ func ToFloat32[T ~float32](v float64, goType string) (T, error) {
 // tells them apart.
 func DurationNanos(v rt.Value) int64 { return rt.IntSaturated(v) }
 
-var (
-	instantMinTime = time.Unix(0, math.MinInt64)
-	instantMaxTime = time.Unix(0, math.MaxInt64)
-)
-
 // InstantNanos is an Instant's nanoseconds for a Go time, refusing a time
-// outside the range UnixNano represents, as the marshaller does.
+// outside the range UnixNano represents (rt.InstantFromTime), as the
+// marshaller does.
 func InstantNanos(t time.Time) (int64, error) {
-	if t.Before(instantMinTime) || t.After(instantMaxTime) {
+	i, ok := rt.InstantFromTime(t)
+	if !ok {
 		got := t.UTC().Format(time.RFC3339Nano)
-		lo, hi := instantMinTime.UTC().Format(time.RFC3339), instantMaxTime.UTC().Format(time.RFC3339)
+		lo, hi := rt.MinInstantTime.Format(time.RFC3339), rt.MaxInstantTime.Format(time.RFC3339)
 		return 0, &ConvertError{
 			Takes: "an Instant from " + lo + " to " + hi,
 			Got:   got,
@@ -407,7 +404,7 @@ func InstantNanos(t time.Time) (int64, error) {
 				got, lo, hi),
 		}
 	}
-	return t.UnixNano(), nil
+	return int64(i), nil
 }
 
 // CallbackFailure is the panic value of a Go callback with no `error` result

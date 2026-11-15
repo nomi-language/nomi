@@ -2,6 +2,7 @@ package stdio
 
 import (
 	"strings"
+	"time"
 
 	"github.com/nomi-language/nomi/rt"
 )
@@ -46,8 +47,11 @@ type DirEntry struct {
 type Info struct {
 	Kind Kind
 	Size int64
-	// Modified is nanoseconds since the Unix epoch.
-	Modified int64
+	// Modified is the modification time as the file system gives it. It
+	// becomes an Instant only where it crosses to std/fs (infoList), which
+	// marks one no Instant holds, outside the years 1677 to 2262, rather
+	// than naming a wrapped moment.
+	Modified time.Time
 	Mode     int64
 }
 
