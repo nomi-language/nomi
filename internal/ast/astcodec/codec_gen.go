@@ -4290,6 +4290,12 @@ func (e *Encoder) structFuncType(x *ast.FuncType) {
 		}
 	}
 	e.value(x.Return)
+	e.len(x.EndTrivia == nil, len(x.EndTrivia))
+	if len(x.EndTrivia) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.EndTrivia)), len(x.EndTrivia), "[]ast.Trivia") {
+		for i9 := range x.EndTrivia {
+			e.structTrivia(&x.EndTrivia[i9])
+		}
+	}
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
 }
@@ -4316,6 +4322,21 @@ func (d *Decoder) structFuncType(x *ast.FuncType) {
 	}
 	if v8 := d.value(); v8 != nil {
 		x.Return = v8.(ast.TypeExpr)
+	}
+	if n10 := d.sharedLen(); n10 == 0 {
+		x.EndTrivia = []ast.Trivia{}
+	} else if n10 > 0 {
+		if r12, fresh13 := d.ptr(); !fresh13 {
+			x.EndTrivia = d.sharedSliceSast_Trivia(r12, n10)
+		} else {
+			d.fits(n10)
+			x14 := make([]ast.Trivia, n10)
+			d.refs = append(d.refs, x14)
+			for i11 := range x14 {
+				d.structTrivia(&x14[i11])
+			}
+			x.EndTrivia = x14
+		}
 	}
 	x.Line = int(d.int())
 	x.Col = int(d.int())
@@ -8945,4 +8966,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "0fae4969a509efa5"
+const CodecDigest = "2bba8d78b2a15cc4"

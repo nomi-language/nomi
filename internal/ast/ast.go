@@ -253,8 +253,12 @@ type FuncType struct {
 	SpanCarrier
 	Params []TypeExpr
 	Return TypeExpr // nil for tuple types like (Int, String)
-	Line   int
-	Col    int
+	// EndTrivia holds the comments in a parameter list with no parameter,
+	// `( // why` then `) -> R`. A parameter's own comments are its
+	// ItemComments.
+	EndTrivia []Trivia
+	Line      int
+	Col       int
 }
 
 func (*FuncType) NodeType() string { return "FuncType" }

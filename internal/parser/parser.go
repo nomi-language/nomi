@@ -7003,7 +7003,14 @@ func (p *Parser) parseFuncTypeAnnotation() (_ ast.TypeExpr, grouped bool, _ erro
 		p.listAfter(&lc)
 		first = false
 	}
-	lc.close()
+	// With no parameter, the comments are the list's own: `( // why` then
+	// `) -> R`.
+	var end []ast.Trivia
+	if len(params) == 0 {
+		end = lc.end()
+	} else {
+		lc.close()
+	}
 
 	if p.atEnd() || p.peek().Type != token.RPAREN {
 		return nil, false, errorAt(p.peek().Line, p.peek().Col, "expected ')' in type")
@@ -7034,7 +7041,7 @@ func (p *Parser) parseFuncTypeAnnotation() (_ ast.TypeExpr, grouped bool, _ erro
 		}
 		return &ast.FuncType{Params: params, Line: tok.Line, Col: tok.Col}, false, nil
 	}
-	return &ast.FuncType{Params: params, Return: retType, Line: tok.Line, Col: tok.Col}, false, nil
+	return &ast.FuncType{Params: params, Return: retType, EndTrivia: end, Line: tok.Line, Col: tok.Col}, false, nil
 }
 
 // parseAnonStructType parses an anonymous struct type expression like
