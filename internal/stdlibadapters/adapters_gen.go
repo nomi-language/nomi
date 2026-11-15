@@ -277,7 +277,7 @@ func Names() []string {
 		"calendar.offset_add_months",
 		"calendar.offset_add_years",
 		"calendar.offset_add_nanos",
-		"calendar.offset_from_instant_raw",
+		"calendar.offset_from_instant_nanos",
 		"calendar.offset_parse_raw",
 		"calendar.offset_with_offset_raw",
 		"calendar.pattern_check",
@@ -1076,51 +1076,51 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"Date.days_between":                         b.fn1,
 		"Date.to_string":                            b.fn4,
 		"DateTime.day":                              b.fn6,
-		"DateTime.hour":                             b.fn8,
-		"DateTime.minute":                           b.fn9,
-		"DateTime.month":                            b.fn10,
-		"DateTime.nanosecond":                       b.fn11,
-		"DateTime.second":                           b.fn12,
-		"DateTime.to_offset":                        b.fn13,
-		"DateTime.to_string":                        b.fn15,
-		"DateTime.year":                             b.fn16,
-		"NaiveDateTime.to_date":                     b.fn17,
-		"NaiveDateTime.to_string":                   b.fn20,
-		"NaiveDateTime.to_time":                     b.fn21,
-		"OffsetDateTime.day":                        b.fn23,
-		"OffsetDateTime.hour":                       b.fn25,
-		"OffsetDateTime.minute":                     b.fn26,
-		"OffsetDateTime.month":                      b.fn27,
-		"OffsetDateTime.nanosecond":                 b.fn28,
-		"OffsetDateTime.second":                     b.fn29,
-		"OffsetDateTime.to_naive":                   b.fn30,
-		"OffsetDateTime.to_string":                  b.fn32,
-		"OffsetDateTime.year":                       b.fn33,
-		"Time.to_string":                            b.fn34,
-		"calendar.civil_format_fields":              b.fn36,
-		"calendar.civil_format_pattern":             b.fn41,
-		"calendar.civil_format_style":               b.fn42,
-		"calendar.date_add_days":                    b.fn43,
-		"calendar.date_add_months":                  b.fn45,
-		"calendar.date_add_years":                   b.fn46,
-		"calendar.date_new_raw":                     b.fn47,
-		"calendar.date_parse_pattern":               b.fn50,
-		"calendar.date_parse_raw":                   b.fn51,
-		"calendar.date_parse_style":                 b.fn52,
-		"calendar.fields_check":                     b.fn54,
-		"calendar.naive_add_days":                   b.fn55,
-		"calendar.naive_add_months":                 b.fn56,
-		"calendar.naive_add_nanos":                  b.fn57,
-		"calendar.naive_add_years":                  b.fn58,
-		"calendar.naive_between_nanos":              b.fn59,
+		"DateTime.hour":                             b.fn9,
+		"DateTime.minute":                           b.fn10,
+		"DateTime.month":                            b.fn11,
+		"DateTime.nanosecond":                       b.fn12,
+		"DateTime.second":                           b.fn13,
+		"DateTime.to_offset":                        b.fn14,
+		"DateTime.to_string":                        b.fn16,
+		"DateTime.year":                             b.fn17,
+		"NaiveDateTime.to_date":                     b.fn18,
+		"NaiveDateTime.to_string":                   b.fn21,
+		"NaiveDateTime.to_time":                     b.fn22,
+		"OffsetDateTime.day":                        b.fn24,
+		"OffsetDateTime.hour":                       b.fn26,
+		"OffsetDateTime.minute":                     b.fn27,
+		"OffsetDateTime.month":                      b.fn28,
+		"OffsetDateTime.nanosecond":                 b.fn29,
+		"OffsetDateTime.second":                     b.fn30,
+		"OffsetDateTime.to_naive":                   b.fn31,
+		"OffsetDateTime.to_string":                  b.fn33,
+		"OffsetDateTime.year":                       b.fn34,
+		"Time.to_string":                            b.fn35,
+		"calendar.civil_format_fields":              b.fn37,
+		"calendar.civil_format_pattern":             b.fn43,
+		"calendar.civil_format_style":               b.fn44,
+		"calendar.date_add_days":                    b.fn45,
+		"calendar.date_add_months":                  b.fn46,
+		"calendar.date_add_years":                   b.fn47,
+		"calendar.date_new_raw":                     b.fn48,
+		"calendar.date_parse_pattern":               b.fn51,
+		"calendar.date_parse_raw":                   b.fn52,
+		"calendar.date_parse_style":                 b.fn53,
+		"calendar.fields_check":                     b.fn55,
+		"calendar.naive_add_days":                   b.fn56,
+		"calendar.naive_add_months":                 b.fn57,
+		"calendar.naive_add_nanos":                  b.fn58,
+		"calendar.naive_add_years":                  b.fn59,
+		"calendar.naive_between_nanos":              b.fn60,
 		"calendar.naive_new_exact_raw":              b.fn61,
 		"calendar.naive_parse_pattern":              b.fn64,
 		"calendar.naive_parse_raw":                  b.fn65,
 		"calendar.offset_add_months":                b.fn66,
 		"calendar.offset_add_years":                 b.fn67,
 		"calendar.offset_add_nanos":                 b.fn68,
-		"calendar.offset_from_instant_raw":          b.fn69,
-		"calendar.offset_parse_raw":                 b.fn72,
+		"calendar.offset_from_instant_nanos":        b.fn69,
+		"calendar.offset_parse_raw":                 b.fn70,
 		"calendar.offset_with_offset_raw":           b.fn73,
 		"calendar.pattern_check":                    b.fn74,
 		"calendar.relative_format_raw":              b.fn75,
@@ -1644,11 +1644,7 @@ func (b *bound) in2(fr *rt.Frame, v rt.Value) (out rt.Date, err error) {
 		if err != nil {
 			return out, err
 		}
-		y, err := hostadapt.ToSigned[int64](x, "int64")
-		if err != nil {
-			return out, fmt.Errorf("field %q: %w", "year", err)
-		}
-		out.Year = y
+		out.Year = rt.IntOf(x)
 	}
 	{
 		x, err := hostadapt.IntValueField(r, b.d0, 1, 1, "month")
@@ -1675,9 +1671,9 @@ func (b *bound) in2(fr *rt.Frame, v rt.Value) (out rt.Date, err error) {
 	return out, nil
 }
 
-// out3 builds a Int from Go int64.
-func (b *bound) out3(v int64) (rt.Value, error) {
-	return rt.Value(int64(v)), nil
+// out3 builds a Int from Go rt.Int.
+func (b *bound) out3(v rt.Int) (rt.Value, error) {
+	return v.Value(), nil
 }
 
 // fn1 adapts Date.days_between: days_between(earlier: Date, later: Date) -> Int
@@ -1748,6 +1744,11 @@ func (b *bound) in7(fr *rt.Frame, v rt.Value) (out rt.DateTime, err error) {
 	return out, nil
 }
 
+// out8 builds a Int from Go int64.
+func (b *bound) out8(v int64) (rt.Value, error) {
+	return rt.Value(int64(v)), nil
+}
+
 // fn6 adapts DateTime.day: day(value: DateTime) -> Int
 func (b *bound) fn6(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("DateTime.day", &err)
@@ -1759,15 +1760,15 @@ func (b *bound) fn6(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("DateTime.day", 0, "DateTime.day", "value", err)
 	}
 	r0 := stdcalendar.DateTimeDay(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("DateTime.day", err)
 	}
 	return v0, nil
 }
 
-// fn8 adapts DateTime.hour: hour(value: DateTime) -> Int
-func (b *bound) fn8(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn9 adapts DateTime.hour: hour(value: DateTime) -> Int
+func (b *bound) fn9(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("DateTime.hour", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("DateTime.hour", 1, len(args))
@@ -1777,15 +1778,15 @@ func (b *bound) fn8(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("DateTime.hour", 0, "DateTime.hour", "value", err)
 	}
 	r0 := stdcalendar.DateTimeHour(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("DateTime.hour", err)
 	}
 	return v0, nil
 }
 
-// fn9 adapts DateTime.minute: minute(value: DateTime) -> Int
-func (b *bound) fn9(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn10 adapts DateTime.minute: minute(value: DateTime) -> Int
+func (b *bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("DateTime.minute", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("DateTime.minute", 1, len(args))
@@ -1795,15 +1796,15 @@ func (b *bound) fn9(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("DateTime.minute", 0, "DateTime.minute", "value", err)
 	}
 	r0 := stdcalendar.DateTimeMinute(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("DateTime.minute", err)
 	}
 	return v0, nil
 }
 
-// fn10 adapts DateTime.month: month(value: DateTime) -> Int
-func (b *bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn11 adapts DateTime.month: month(value: DateTime) -> Int
+func (b *bound) fn11(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("DateTime.month", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("DateTime.month", 1, len(args))
@@ -1813,15 +1814,15 @@ func (b *bound) fn10(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("DateTime.month", 0, "DateTime.month", "value", err)
 	}
 	r0 := stdcalendar.DateTimeMonth(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("DateTime.month", err)
 	}
 	return v0, nil
 }
 
-// fn11 adapts DateTime.nanosecond: nanosecond(value: DateTime) -> Int
-func (b *bound) fn11(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn12 adapts DateTime.nanosecond: nanosecond(value: DateTime) -> Int
+func (b *bound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("DateTime.nanosecond", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("DateTime.nanosecond", 1, len(args))
@@ -1831,15 +1832,15 @@ func (b *bound) fn11(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("DateTime.nanosecond", 0, "DateTime.nanosecond", "value", err)
 	}
 	r0 := stdcalendar.DateTimeNanosecond(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("DateTime.nanosecond", err)
 	}
 	return v0, nil
 }
 
-// fn12 adapts DateTime.second: second(value: DateTime) -> Int
-func (b *bound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn13 adapts DateTime.second: second(value: DateTime) -> Int
+func (b *bound) fn13(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("DateTime.second", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("DateTime.second", 1, len(args))
@@ -1849,23 +1850,23 @@ func (b *bound) fn12(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("DateTime.second", 0, "DateTime.second", "value", err)
 	}
 	r0 := stdcalendar.DateTimeSecond(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("DateTime.second", err)
 	}
 	return v0, nil
 }
 
-// out14 builds a OffsetDateTime from Go rt.OffsetDateTime.
-func (b *bound) out14(v rt.OffsetDateTime) (rt.Value, error) {
+// out15 builds a OffsetDateTime from Go rt.OffsetDateTime.
+func (b *bound) out15(v rt.OffsetDateTime) (rt.Value, error) {
 	r := b.d2.New()
 	r.SetIntSlot(0, v.InstantNanos.Value())
 	r.SetIntSlot(1, rt.Value(int64(v.OffsetSeconds)))
 	return r, nil
 }
 
-// fn13 adapts DateTime.to_offset: to_offset(d: DateTime) -> OffsetDateTime
-func (b *bound) fn13(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn14 adapts DateTime.to_offset: to_offset(d: DateTime) -> OffsetDateTime
+func (b *bound) fn14(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("DateTime.to_offset", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("DateTime.to_offset", 1, len(args))
@@ -1875,15 +1876,15 @@ func (b *bound) fn13(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("DateTime.to_offset", 0, "DateTime.to_offset", "d", err)
 	}
 	r0 := stdcalendar.DateTimeToOffset(a0)
-	v0, err := b.out14(r0)
+	v0, err := b.out15(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("DateTime.to_offset", err)
 	}
 	return v0, nil
 }
 
-// fn15 adapts DateTime.to_string: to_string(d: DateTime) -> String
-func (b *bound) fn15(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn16 adapts DateTime.to_string: to_string(d: DateTime) -> String
+func (b *bound) fn16(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("DateTime.to_string", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("DateTime.to_string", 1, len(args))
@@ -1900,8 +1901,8 @@ func (b *bound) fn15(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn16 adapts DateTime.year: year(value: DateTime) -> Int
-func (b *bound) fn16(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn17 adapts DateTime.year: year(value: DateTime) -> Int
+func (b *bound) fn17(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("DateTime.year", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("DateTime.year", 1, len(args))
@@ -1918,8 +1919,8 @@ func (b *bound) fn16(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in18 reads a NaiveDateTime as Go rt.NaiveDateTime.
-func (b *bound) in18(fr *rt.Frame, v rt.Value) (out rt.NaiveDateTime, err error) {
+// in19 reads a NaiveDateTime as Go rt.NaiveDateTime.
+func (b *bound) in19(fr *rt.Frame, v rt.Value) (out rt.NaiveDateTime, err error) {
 	r, err := hostadapt.Record(v, "calendar.NaiveDateTime")
 	if err != nil {
 		return out, err
@@ -1929,11 +1930,7 @@ func (b *bound) in18(fr *rt.Frame, v rt.Value) (out rt.NaiveDateTime, err error)
 		if err != nil {
 			return out, err
 		}
-		y, err := hostadapt.ToSigned[int64](x, "int64")
-		if err != nil {
-			return out, fmt.Errorf("field %q: %w", "year", err)
-		}
-		out.Year = y
+		out.Year = rt.IntOf(x)
 	}
 	{
 		x, err := hostadapt.IntValueField(r, b.d3, 1, 1, "month")
@@ -2004,40 +2001,40 @@ func (b *bound) in18(fr *rt.Frame, v rt.Value) (out rt.NaiveDateTime, err error)
 	return out, nil
 }
 
-// out19 builds a Date from Go rt.Date.
-func (b *bound) out19(v rt.Date) (rt.Value, error) {
+// out20 builds a Date from Go rt.Date.
+func (b *bound) out20(v rt.Date) (rt.Value, error) {
 	r := b.d0.New()
-	r.SetIntSlot(0, rt.Value(int64(v.Year)))
+	r.SetIntSlot(0, v.Year.Value())
 	r.SetIntSlot(1, rt.Value(int64(v.Month)))
 	r.SetIntSlot(2, rt.Value(int64(v.Day)))
 	return r, nil
 }
 
-// fn17 adapts NaiveDateTime.to_date: to_date(dt: NaiveDateTime) -> Date
-func (b *bound) fn17(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn18 adapts NaiveDateTime.to_date: to_date(dt: NaiveDateTime) -> Date
+func (b *bound) fn18(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("NaiveDateTime.to_date", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("NaiveDateTime.to_date", 1, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("NaiveDateTime.to_date", 0, "NaiveDateTime.to_date", "dt", err)
 	}
 	r0 := stdcalendar.NaiveDateTimeToDate(a0)
-	v0, err := b.out19(r0)
+	v0, err := b.out20(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("NaiveDateTime.to_date", err)
 	}
 	return v0, nil
 }
 
-// fn20 adapts NaiveDateTime.to_string: to_string(dt: NaiveDateTime) -> String
-func (b *bound) fn20(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn21 adapts NaiveDateTime.to_string: to_string(dt: NaiveDateTime) -> String
+func (b *bound) fn21(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("NaiveDateTime.to_string", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("NaiveDateTime.to_string", 1, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("NaiveDateTime.to_string", 0, "NaiveDateTime.to_string", "dt", err)
 	}
@@ -2049,8 +2046,8 @@ func (b *bound) fn20(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// out22 builds a Time from Go rt.Time.
-func (b *bound) out22(v rt.Time) (rt.Value, error) {
+// out23 builds a Time from Go rt.Time.
+func (b *bound) out23(v rt.Time) (rt.Value, error) {
 	r := b.d4.New()
 	r.SetIntSlot(0, rt.Value(int64(v.Hour)))
 	r.SetIntSlot(1, rt.Value(int64(v.Minute)))
@@ -2059,26 +2056,26 @@ func (b *bound) out22(v rt.Time) (rt.Value, error) {
 	return r, nil
 }
 
-// fn21 adapts NaiveDateTime.to_time: to_time(dt: NaiveDateTime) -> Time
-func (b *bound) fn21(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn22 adapts NaiveDateTime.to_time: to_time(dt: NaiveDateTime) -> Time
+func (b *bound) fn22(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("NaiveDateTime.to_time", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("NaiveDateTime.to_time", 1, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("NaiveDateTime.to_time", 0, "NaiveDateTime.to_time", "dt", err)
 	}
 	r0 := stdcalendar.NaiveDateTimeToTime(a0)
-	v0, err := b.out22(r0)
+	v0, err := b.out23(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("NaiveDateTime.to_time", err)
 	}
 	return v0, nil
 }
 
-// in24 reads a OffsetDateTime as Go rt.OffsetDateTime.
-func (b *bound) in24(fr *rt.Frame, v rt.Value) (out rt.OffsetDateTime, err error) {
+// in25 reads a OffsetDateTime as Go rt.OffsetDateTime.
+func (b *bound) in25(fr *rt.Frame, v rt.Value) (out rt.OffsetDateTime, err error) {
 	r, err := hostadapt.Record(v, "calendar.OffsetDateTime")
 	if err != nil {
 		return out, err
@@ -2104,118 +2101,118 @@ func (b *bound) in24(fr *rt.Frame, v rt.Value) (out rt.OffsetDateTime, err error
 	return out, nil
 }
 
-// fn23 adapts OffsetDateTime.day: day(value: OffsetDateTime) -> Int
-func (b *bound) fn23(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn24 adapts OffsetDateTime.day: day(value: OffsetDateTime) -> Int
+func (b *bound) fn24(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("OffsetDateTime.day", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("OffsetDateTime.day", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("OffsetDateTime.day", 0, "OffsetDateTime.day", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeDay(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("OffsetDateTime.day", err)
 	}
 	return v0, nil
 }
 
-// fn25 adapts OffsetDateTime.hour: hour(value: OffsetDateTime) -> Int
-func (b *bound) fn25(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn26 adapts OffsetDateTime.hour: hour(value: OffsetDateTime) -> Int
+func (b *bound) fn26(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("OffsetDateTime.hour", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("OffsetDateTime.hour", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("OffsetDateTime.hour", 0, "OffsetDateTime.hour", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeHour(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("OffsetDateTime.hour", err)
 	}
 	return v0, nil
 }
 
-// fn26 adapts OffsetDateTime.minute: minute(value: OffsetDateTime) -> Int
-func (b *bound) fn26(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn27 adapts OffsetDateTime.minute: minute(value: OffsetDateTime) -> Int
+func (b *bound) fn27(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("OffsetDateTime.minute", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("OffsetDateTime.minute", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("OffsetDateTime.minute", 0, "OffsetDateTime.minute", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeMinute(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("OffsetDateTime.minute", err)
 	}
 	return v0, nil
 }
 
-// fn27 adapts OffsetDateTime.month: month(value: OffsetDateTime) -> Int
-func (b *bound) fn27(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn28 adapts OffsetDateTime.month: month(value: OffsetDateTime) -> Int
+func (b *bound) fn28(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("OffsetDateTime.month", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("OffsetDateTime.month", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("OffsetDateTime.month", 0, "OffsetDateTime.month", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeMonth(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("OffsetDateTime.month", err)
 	}
 	return v0, nil
 }
 
-// fn28 adapts OffsetDateTime.nanosecond: nanosecond(value: OffsetDateTime) -> Int
-func (b *bound) fn28(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn29 adapts OffsetDateTime.nanosecond: nanosecond(value: OffsetDateTime) -> Int
+func (b *bound) fn29(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("OffsetDateTime.nanosecond", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("OffsetDateTime.nanosecond", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("OffsetDateTime.nanosecond", 0, "OffsetDateTime.nanosecond", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeNanosecond(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("OffsetDateTime.nanosecond", err)
 	}
 	return v0, nil
 }
 
-// fn29 adapts OffsetDateTime.second: second(value: OffsetDateTime) -> Int
-func (b *bound) fn29(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn30 adapts OffsetDateTime.second: second(value: OffsetDateTime) -> Int
+func (b *bound) fn30(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("OffsetDateTime.second", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("OffsetDateTime.second", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("OffsetDateTime.second", 0, "OffsetDateTime.second", "value", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeSecond(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("OffsetDateTime.second", err)
 	}
 	return v0, nil
 }
 
-// out31 builds a NaiveDateTime from Go rt.NaiveDateTime.
-func (b *bound) out31(v rt.NaiveDateTime) (rt.Value, error) {
+// out32 builds a NaiveDateTime from Go rt.NaiveDateTime.
+func (b *bound) out32(v rt.NaiveDateTime) (rt.Value, error) {
 	r := b.d3.New()
-	r.SetIntSlot(0, rt.Value(int64(v.Year)))
+	r.SetIntSlot(0, v.Year.Value())
 	r.SetIntSlot(1, rt.Value(int64(v.Month)))
 	r.SetIntSlot(2, rt.Value(int64(v.Day)))
 	r.SetIntSlot(3, rt.Value(int64(v.Hour)))
@@ -2225,31 +2222,31 @@ func (b *bound) out31(v rt.NaiveDateTime) (rt.Value, error) {
 	return r, nil
 }
 
-// fn30 adapts OffsetDateTime.to_naive: to_naive(odt: OffsetDateTime) -> NaiveDateTime
-func (b *bound) fn30(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn31 adapts OffsetDateTime.to_naive: to_naive(odt: OffsetDateTime) -> NaiveDateTime
+func (b *bound) fn31(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("OffsetDateTime.to_naive", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("OffsetDateTime.to_naive", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("OffsetDateTime.to_naive", 0, "OffsetDateTime.to_naive", "odt", err)
 	}
 	r0 := stdcalendar.OffsetDateTimeWall(a0)
-	v0, err := b.out31(r0)
+	v0, err := b.out32(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("OffsetDateTime.to_naive", err)
 	}
 	return v0, nil
 }
 
-// fn32 adapts OffsetDateTime.to_string: to_string(odt: OffsetDateTime) -> String
-func (b *bound) fn32(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn33 adapts OffsetDateTime.to_string: to_string(odt: OffsetDateTime) -> String
+func (b *bound) fn33(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("OffsetDateTime.to_string", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("OffsetDateTime.to_string", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("OffsetDateTime.to_string", 0, "OffsetDateTime.to_string", "odt", err)
 	}
@@ -2261,13 +2258,13 @@ func (b *bound) fn32(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn33 adapts OffsetDateTime.year: year(value: OffsetDateTime) -> Int
-func (b *bound) fn33(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn34 adapts OffsetDateTime.year: year(value: OffsetDateTime) -> Int
+func (b *bound) fn34(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("OffsetDateTime.year", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("OffsetDateTime.year", 1, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("OffsetDateTime.year", 0, "OffsetDateTime.year", "value", err)
 	}
@@ -2279,8 +2276,8 @@ func (b *bound) fn33(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in35 reads a Time as Go rt.Time.
-func (b *bound) in35(fr *rt.Frame, v rt.Value) (out rt.Time, err error) {
+// in36 reads a Time as Go rt.Time.
+func (b *bound) in36(fr *rt.Frame, v rt.Value) (out rt.Time, err error) {
 	r, err := hostadapt.Record(v, "calendar.Time")
 	if err != nil {
 		return out, err
@@ -2332,13 +2329,13 @@ func (b *bound) in35(fr *rt.Frame, v rt.Value) (out rt.Time, err error) {
 	return out, nil
 }
 
-// fn34 adapts Time.to_string: to_string(t: Time) -> String
-func (b *bound) fn34(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn35 adapts Time.to_string: to_string(t: Time) -> String
+func (b *bound) fn35(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("Time.to_string", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("Time.to_string", 1, len(args))
 	}
-	a0, err := b.in35(fr, args[0])
+	a0, err := b.in36(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Time.to_string", 0, "Time.to_string", "t", err)
 	}
@@ -2350,8 +2347,8 @@ func (b *bound) fn34(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in37 reads a Locale as Go string.
-func (b *bound) in37(fr *rt.Frame, v rt.Value) (out string, err error) {
+// in38 reads a Locale as Go string.
+func (b *bound) in38(fr *rt.Frame, v rt.Value) (out string, err error) {
 	r, err := hostadapt.Record(v, "locale.Locale")
 	if err != nil {
 		return out, err
@@ -2363,8 +2360,17 @@ func (b *bound) in37(fr *rt.Frame, v rt.Value) (out string, err error) {
 	return string(x), nil
 }
 
-// in39 reads a Int as Go int64.
-func (b *bound) in39(fr *rt.Frame, v rt.Value) (out int64, err error) {
+// in39 reads a Int as Go rt.Int.
+func (b *bound) in39(fr *rt.Frame, v rt.Value) (out rt.Int, err error) {
+	if !rt.IsInt(v) {
+		return out, hostadapt.Want("Int", v)
+	}
+	x := v
+	return rt.IntOf(x), nil
+}
+
+// in41 reads a Int as Go int64.
+func (b *bound) in41(fr *rt.Frame, v rt.Value) (out int64, err error) {
 	if !rt.IsInt(v) {
 		return out, hostadapt.Want("Int", v)
 	}
@@ -2372,8 +2378,8 @@ func (b *bound) in39(fr *rt.Frame, v rt.Value) (out int64, err error) {
 	return hostadapt.ToSigned[int64](x, "int64")
 }
 
-// in38 reads a List<Int> as Go []int64.
-func (b *bound) in38(fr *rt.Frame, v rt.Value) (out []int64, err error) {
+// in40 reads a List<Int> as Go []int64.
+func (b *bound) in40(fr *rt.Frame, v rt.Value) (out []int64, err error) {
 	xs, err := hostadapt.List(v)
 	if err != nil {
 		return out, err
@@ -2381,7 +2387,7 @@ func (b *bound) in38(fr *rt.Frame, v rt.Value) (out []int64, err error) {
 	out = make([]int64, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in39(fr, c.Head)
+		e, err := b.in41(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -2391,8 +2397,8 @@ func (b *bound) in38(fr *rt.Frame, v rt.Value) (out []int64, err error) {
 	return out, nil
 }
 
-// in40 reads a String as Go string.
-func (b *bound) in40(fr *rt.Frame, v rt.Value) (out string, err error) {
+// in42 reads a String as Go string.
+func (b *bound) in42(fr *rt.Frame, v rt.Value) (out string, err error) {
 	x, ok := v.(string)
 	if !ok {
 		return out, hostadapt.Want("String", v)
@@ -2400,25 +2406,29 @@ func (b *bound) in40(fr *rt.Frame, v rt.Value) (out string, err error) {
 	return string(x), nil
 }
 
-// fn36 adapts calendar.civil_format_fields: civil_format_fields(locale: Locale, fields: List<Int64>, skeleton: String) -> String
-func (b *bound) fn36(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn37 adapts calendar.civil_format_fields: civil_format_fields(locale: Locale, year: Int, fields: List<Int64>, skeleton: String) -> String
+func (b *bound) fn37(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("calendar.civil_format_fields", &err)
-	if len(args) != 3 {
-		return nil, hostadapt.Arity("calendar.civil_format_fields", 3, len(args))
+	if len(args) != 4 {
+		return nil, hostadapt.Arity("calendar.civil_format_fields", 4, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.civil_format_fields", 0, "calendar.civil_format_fields", "locale", err)
 	}
-	a1, err := b.in38(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Param("calendar.civil_format_fields", 1, "calendar.civil_format_fields", "fields", err)
+		return nil, hostadapt.Param("calendar.civil_format_fields", 1, "calendar.civil_format_fields", "year", err)
 	}
 	a2, err := b.in40(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Param("calendar.civil_format_fields", 2, "calendar.civil_format_fields", "skeleton", err)
+		return nil, hostadapt.Param("calendar.civil_format_fields", 2, "calendar.civil_format_fields", "fields", err)
 	}
-	r0 := stdformat.FFIFormatCivilFields(fr, a0, a1, a2)
+	a3, err := b.in42(fr, args[3])
+	if err != nil {
+		return nil, hostadapt.Param("calendar.civil_format_fields", 3, "calendar.civil_format_fields", "skeleton", err)
+	}
+	r0 := stdformat.FFIFormatCivilFields(fr, a0, a1, a2, a3)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.civil_format_fields", err)
@@ -2426,21 +2436,25 @@ func (b *bound) fn36(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn41 adapts calendar.civil_format_pattern: civil_format_pattern(fields: List<Int64>, pattern: String) -> String
-func (b *bound) fn41(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn43 adapts calendar.civil_format_pattern: civil_format_pattern(year: Int, fields: List<Int64>, pattern: String) -> String
+func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("calendar.civil_format_pattern", &err)
-	if len(args) != 2 {
-		return nil, hostadapt.Arity("calendar.civil_format_pattern", 2, len(args))
+	if len(args) != 3 {
+		return nil, hostadapt.Arity("calendar.civil_format_pattern", 3, len(args))
 	}
-	a0, err := b.in38(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("calendar.civil_format_pattern", 0, "calendar.civil_format_pattern", "fields", err)
+		return nil, hostadapt.Param("calendar.civil_format_pattern", 0, "calendar.civil_format_pattern", "year", err)
 	}
 	a1, err := b.in40(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Param("calendar.civil_format_pattern", 1, "calendar.civil_format_pattern", "pattern", err)
+		return nil, hostadapt.Param("calendar.civil_format_pattern", 1, "calendar.civil_format_pattern", "fields", err)
 	}
-	r0 := stdformat.FFIFormatCivilPattern(a0, a1)
+	a2, err := b.in42(fr, args[2])
+	if err != nil {
+		return nil, hostadapt.Param("calendar.civil_format_pattern", 2, "calendar.civil_format_pattern", "pattern", err)
+	}
+	r0 := stdformat.FFIFormatCivilPattern(a0, a1, a2)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.civil_format_pattern", err)
@@ -2448,25 +2462,29 @@ func (b *bound) fn41(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn42 adapts calendar.civil_format_style: civil_format_style(locale: Locale, fields: List<Int64>, spec: String) -> String
-func (b *bound) fn42(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn44 adapts calendar.civil_format_style: civil_format_style(locale: Locale, year: Int, fields: List<Int64>, spec: String) -> String
+func (b *bound) fn44(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("calendar.civil_format_style", &err)
-	if len(args) != 3 {
-		return nil, hostadapt.Arity("calendar.civil_format_style", 3, len(args))
+	if len(args) != 4 {
+		return nil, hostadapt.Arity("calendar.civil_format_style", 4, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.civil_format_style", 0, "calendar.civil_format_style", "locale", err)
 	}
-	a1, err := b.in38(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
-		return nil, hostadapt.Param("calendar.civil_format_style", 1, "calendar.civil_format_style", "fields", err)
+		return nil, hostadapt.Param("calendar.civil_format_style", 1, "calendar.civil_format_style", "year", err)
 	}
 	a2, err := b.in40(fr, args[2])
 	if err != nil {
-		return nil, hostadapt.Param("calendar.civil_format_style", 2, "calendar.civil_format_style", "spec", err)
+		return nil, hostadapt.Param("calendar.civil_format_style", 2, "calendar.civil_format_style", "fields", err)
 	}
-	r0 := stdformat.FFIFormatCivilStyle(fr, a0, a1, a2)
+	a3, err := b.in42(fr, args[3])
+	if err != nil {
+		return nil, hostadapt.Param("calendar.civil_format_style", 3, "calendar.civil_format_style", "spec", err)
+	}
+	r0 := stdformat.FFIFormatCivilStyle(fr, a0, a1, a2, a3)
 	v0, err := b.out5(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.civil_format_style", err)
@@ -2474,17 +2492,9 @@ func (b *bound) fn42(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// in44 reads a Int as Go rt.Int.
-func (b *bound) in44(fr *rt.Frame, v rt.Value) (out rt.Int, err error) {
-	if !rt.IsInt(v) {
-		return out, hostadapt.Want("Int", v)
-	}
-	x := v
-	return rt.IntOf(x), nil
-}
-
-// fn43 adapts calendar.date_add_days: date_add_days(d: Date, n: Int) -> Date
-func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn45 adapts calendar.date_add_days: date_add_days(d: Date, n: Int) -> Date
+func (b *bound) fn45(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.date_add_days", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.date_add_days", 2, len(args))
 	}
@@ -2492,20 +2502,21 @@ func (b *bound) fn43(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_add_days", 0, "calendar.date_add_days", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_add_days", 1, "calendar.date_add_days", "n", err)
 	}
 	r0 := stdcalendar.BoundDateAddDays(a0, a1)
-	v0, err := b.out19(r0)
+	v0, err := b.out20(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.date_add_days", err)
 	}
 	return v0, nil
 }
 
-// fn45 adapts calendar.date_add_months: date_add_months(d: Date, n: Int) -> Date
-func (b *bound) fn45(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn46 adapts calendar.date_add_months: date_add_months(d: Date, n: Int) -> Date
+func (b *bound) fn46(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.date_add_months", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.date_add_months", 2, len(args))
 	}
@@ -2513,20 +2524,21 @@ func (b *bound) fn45(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_add_months", 0, "calendar.date_add_months", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_add_months", 1, "calendar.date_add_months", "n", err)
 	}
 	r0 := stdcalendar.BoundDateAddMonths(a0, a1)
-	v0, err := b.out19(r0)
+	v0, err := b.out20(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.date_add_months", err)
 	}
 	return v0, nil
 }
 
-// fn46 adapts calendar.date_add_years: date_add_years(d: Date, n: Int) -> Date
-func (b *bound) fn46(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn47 adapts calendar.date_add_years: date_add_years(d: Date, n: Int) -> Date
+func (b *bound) fn47(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.date_add_years", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.date_add_years", 2, len(args))
 	}
@@ -2534,99 +2546,99 @@ func (b *bound) fn46(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_add_years", 0, "calendar.date_add_years", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_add_years", 1, "calendar.date_add_years", "n", err)
 	}
 	r0 := stdcalendar.BoundDateAddYears(a0, a1)
-	v0, err := b.out19(r0)
+	v0, err := b.out20(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.date_add_years", err)
 	}
 	return v0, nil
 }
 
-// out48 builds a DateAttempt from Go rt.CalendarDateResult.
-func (b *bound) out48(v rt.CalendarDateResult) (rt.Value, error) {
+// out49 builds a DateAttempt from Go rt.CalendarDateResult.
+func (b *bound) out49(v rt.CalendarDateResult) (rt.Value, error) {
 	r := b.d6.New()
-	w49, err := b.out19(v.Value)
+	w50, err := b.out20(v.Value)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "value", err)
 	}
-	r.R[0] = w49
+	r.R[0] = w50
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.S[0] = string(v.Reason)
 	return r, nil
 }
 
-// fn47 adapts calendar.date_new_raw: date_new_raw(year: Int, month: Int, day: Int) -> DateAttempt
-func (b *bound) fn47(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn48 adapts calendar.date_new_raw: date_new_raw(year: Int, month: Int, day: Int) -> DateAttempt
+func (b *bound) fn48(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("calendar.date_new_raw", &err)
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("calendar.date_new_raw", 3, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_new_raw", 0, "calendar.date_new_raw", "year", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_new_raw", 1, "calendar.date_new_raw", "month", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_new_raw", 2, "calendar.date_new_raw", "day", err)
 	}
 	r0 := stdcalendar.BoundDateNew(a0, a1, a2)
-	v0, err := b.out48(r0)
+	v0, err := b.out49(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.date_new_raw", err)
 	}
 	return v0, nil
 }
 
-// fn50 adapts calendar.date_parse_pattern: date_parse_pattern(text: String, pattern: String) -> DateAttempt
-func (b *bound) fn50(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn51 adapts calendar.date_parse_pattern: date_parse_pattern(text: String, pattern: String) -> DateAttempt
+func (b *bound) fn51(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("calendar.date_parse_pattern", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.date_parse_pattern", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_parse_pattern", 0, "calendar.date_parse_pattern", "text", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_parse_pattern", 1, "calendar.date_parse_pattern", "pattern", err)
 	}
 	r0 := stdformat.FFIParseDatePattern(a0, a1)
-	v0, err := b.out48(r0)
+	v0, err := b.out49(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.date_parse_pattern", err)
 	}
 	return v0, nil
 }
 
-// fn51 adapts calendar.date_parse_raw: date_parse_raw(s: String) -> DateAttempt
-func (b *bound) fn51(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn52 adapts calendar.date_parse_raw: date_parse_raw(s: String) -> DateAttempt
+func (b *bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("calendar.date_parse_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("calendar.date_parse_raw", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_parse_raw", 0, "calendar.date_parse_raw", "s", err)
 	}
 	r0 := stdcalendar.BoundDateParse(a0)
-	v0, err := b.out48(r0)
+	v0, err := b.out49(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.date_parse_raw", err)
 	}
 	return v0, nil
 }
 
-// in53 reads a Bool as Go bool.
-func (b *bound) in53(fr *rt.Frame, v rt.Value) (out bool, err error) {
+// in54 reads a Bool as Go bool.
+func (b *bound) in54(fr *rt.Frame, v rt.Value) (out bool, err error) {
 	x, ok := v.(bool)
 	if !ok {
 		return out, hostadapt.Want("Bool", v)
@@ -2634,47 +2646,47 @@ func (b *bound) in53(fr *rt.Frame, v rt.Value) (out bool, err error) {
 	return bool(x), nil
 }
 
-// fn52 adapts calendar.date_parse_style: date_parse_style(text: String, locale: Locale, spec: String, lenient: Bool) -> DateAttempt
-func (b *bound) fn52(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn53 adapts calendar.date_parse_style: date_parse_style(text: String, locale: Locale, spec: String, lenient: Bool) -> DateAttempt
+func (b *bound) fn53(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("calendar.date_parse_style", &err)
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("calendar.date_parse_style", 4, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_parse_style", 0, "calendar.date_parse_style", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_parse_style", 1, "calendar.date_parse_style", "locale", err)
 	}
-	a2, err := b.in40(fr, args[2])
+	a2, err := b.in42(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_parse_style", 2, "calendar.date_parse_style", "spec", err)
 	}
-	a3, err := b.in53(fr, args[3])
+	a3, err := b.in54(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.date_parse_style", 3, "calendar.date_parse_style", "lenient", err)
 	}
 	r0 := stdformat.FFIParseDateStyle(fr, a0, a1, a2, a3)
-	v0, err := b.out48(r0)
+	v0, err := b.out49(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.date_parse_style", err)
 	}
 	return v0, nil
 }
 
-// fn54 adapts calendar.fields_check: fields_check(kind: Int64, text: String) -> String
-func (b *bound) fn54(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn55 adapts calendar.fields_check: fields_check(kind: Int64, text: String) -> String
+func (b *bound) fn55(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("calendar.fields_check", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.fields_check", 2, len(args))
 	}
-	a0, err := b.in39(fr, args[0])
+	a0, err := b.in41(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.fields_check", 0, "calendar.fields_check", "kind", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.fields_check", 1, "calendar.fields_check", "text", err)
 	}
@@ -2686,110 +2698,110 @@ func (b *bound) fn54(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn55 adapts calendar.naive_add_days: naive_add_days(dt: NaiveDateTime, n: Int) -> NaiveDateTime
-func (b *bound) fn55(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn56 adapts calendar.naive_add_days: naive_add_days(dt: NaiveDateTime, n: Int) -> NaiveDateTime
+func (b *bound) fn56(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.naive_add_days", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_add_days", 2, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_add_days", 0, "calendar.naive_add_days", "dt", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_add_days", 1, "calendar.naive_add_days", "n", err)
 	}
 	r0 := stdcalendar.BoundNaiveAddDays(a0, a1)
-	v0, err := b.out31(r0)
+	v0, err := b.out32(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.naive_add_days", err)
 	}
 	return v0, nil
 }
 
-// fn56 adapts calendar.naive_add_months: naive_add_months(dt: NaiveDateTime, n: Int) -> NaiveDateTime
-func (b *bound) fn56(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn57 adapts calendar.naive_add_months: naive_add_months(dt: NaiveDateTime, n: Int) -> NaiveDateTime
+func (b *bound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.naive_add_months", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_add_months", 2, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_add_months", 0, "calendar.naive_add_months", "dt", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_add_months", 1, "calendar.naive_add_months", "n", err)
 	}
 	r0 := stdcalendar.BoundNaiveAddMonths(a0, a1)
-	v0, err := b.out31(r0)
+	v0, err := b.out32(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.naive_add_months", err)
 	}
 	return v0, nil
 }
 
-// fn57 adapts calendar.naive_add_nanos: naive_add_nanos(dt: NaiveDateTime, nanos: Int) -> NaiveDateTime
-func (b *bound) fn57(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn58 adapts calendar.naive_add_nanos: naive_add_nanos(dt: NaiveDateTime, nanos: Int) -> NaiveDateTime
+func (b *bound) fn58(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.naive_add_nanos", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_add_nanos", 2, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_add_nanos", 0, "calendar.naive_add_nanos", "dt", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_add_nanos", 1, "calendar.naive_add_nanos", "nanos", err)
 	}
 	r0 := stdcalendar.BoundNaiveAddNanos(a0, a1)
-	v0, err := b.out31(r0)
+	v0, err := b.out32(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.naive_add_nanos", err)
 	}
 	return v0, nil
 }
 
-// fn58 adapts calendar.naive_add_years: naive_add_years(dt: NaiveDateTime, n: Int) -> NaiveDateTime
-func (b *bound) fn58(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn59 adapts calendar.naive_add_years: naive_add_years(dt: NaiveDateTime, n: Int) -> NaiveDateTime
+func (b *bound) fn59(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.naive_add_years", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_add_years", 2, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_add_years", 0, "calendar.naive_add_years", "dt", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_add_years", 1, "calendar.naive_add_years", "n", err)
 	}
 	r0 := stdcalendar.BoundNaiveAddYears(a0, a1)
-	v0, err := b.out31(r0)
+	v0, err := b.out32(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.naive_add_years", err)
 	}
 	return v0, nil
 }
 
-// out60 builds a Int from Go rt.Int.
-func (b *bound) out60(v rt.Int) (rt.Value, error) {
-	return v.Value(), nil
-}
-
-// fn59 adapts calendar.naive_between_nanos: naive_between_nanos(earlier: NaiveDateTime, later: NaiveDateTime) -> Int
-func (b *bound) fn59(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn60 adapts calendar.naive_between_nanos: naive_between_nanos(earlier: NaiveDateTime, later: NaiveDateTime) -> Int
+func (b *bound) fn60(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.naive_between_nanos", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_between_nanos", 2, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_between_nanos", 0, "calendar.naive_between_nanos", "earlier", err)
 	}
-	a1, err := b.in18(fr, args[1])
+	a1, err := b.in19(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_between_nanos", 1, "calendar.naive_between_nanos", "later", err)
 	}
 	r0 := stdcalendar.BoundNaiveBetweenNanos(a0, a1)
-	v0, err := b.out60(r0)
+	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.naive_between_nanos", err)
 	}
@@ -2799,7 +2811,7 @@ func (b *bound) fn59(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 // out62 builds a NaiveAttempt from Go rt.CalendarNaiveResult.
 func (b *bound) out62(v rt.CalendarNaiveResult) (rt.Value, error) {
 	r := b.d7.New()
-	w63, err := b.out31(v.Value)
+	w63, err := b.out32(v.Value)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "value", err)
 	}
@@ -2815,31 +2827,31 @@ func (b *bound) fn61(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 7 {
 		return nil, hostadapt.Arity("calendar.naive_new_exact_raw", 7, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 0, "calendar.naive_new_exact_raw", "year", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 1, "calendar.naive_new_exact_raw", "month", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 2, "calendar.naive_new_exact_raw", "day", err)
 	}
-	a3, err := b.in44(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 3, "calendar.naive_new_exact_raw", "hour", err)
 	}
-	a4, err := b.in44(fr, args[4])
+	a4, err := b.in39(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 4, "calendar.naive_new_exact_raw", "minute", err)
 	}
-	a5, err := b.in44(fr, args[5])
+	a5, err := b.in39(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 5, "calendar.naive_new_exact_raw", "second", err)
 	}
-	a6, err := b.in44(fr, args[6])
+	a6, err := b.in39(fr, args[6])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_new_exact_raw", 6, "calendar.naive_new_exact_raw", "nanosecond", err)
 	}
@@ -2857,11 +2869,11 @@ func (b *bound) fn64(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.naive_parse_pattern", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_parse_pattern", 0, "calendar.naive_parse_pattern", "text", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_parse_pattern", 1, "calendar.naive_parse_pattern", "pattern", err)
 	}
@@ -2879,7 +2891,7 @@ func (b *bound) fn65(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("calendar.naive_parse_raw", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.naive_parse_raw", 0, "calendar.naive_parse_raw", "s", err)
 	}
@@ -2893,19 +2905,20 @@ func (b *bound) fn65(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn66 adapts calendar.offset_add_months: offset_add_months(odt: OffsetDateTime, n: Int) -> OffsetDateTime
 func (b *bound) fn66(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.offset_add_months", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.offset_add_months", 2, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.offset_add_months", 0, "calendar.offset_add_months", "odt", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.offset_add_months", 1, "calendar.offset_add_months", "n", err)
 	}
 	r0 := stdcalendar.BoundOffsetAddMonths(a0, a1)
-	v0, err := b.out14(r0)
+	v0, err := b.out15(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.offset_add_months", err)
 	}
@@ -2914,19 +2927,20 @@ func (b *bound) fn66(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn67 adapts calendar.offset_add_years: offset_add_years(odt: OffsetDateTime, n: Int) -> OffsetDateTime
 func (b *bound) fn67(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.offset_add_years", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.offset_add_years", 2, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.offset_add_years", 0, "calendar.offset_add_years", "odt", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.offset_add_years", 1, "calendar.offset_add_years", "n", err)
 	}
 	r0 := stdcalendar.BoundOffsetAddYears(a0, a1)
-	v0, err := b.out14(r0)
+	v0, err := b.out15(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.offset_add_years", err)
 	}
@@ -2935,72 +2949,73 @@ func (b *bound) fn67(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn68 adapts calendar.offset_add_nanos: offset_add_nanos(odt: OffsetDateTime, nanos: Int) -> OffsetDateTime
 func (b *bound) fn68(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.offset_add_nanos", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.offset_add_nanos", 2, len(args))
 	}
-	a0, err := b.in24(fr, args[0])
+	a0, err := b.in25(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.offset_add_nanos", 0, "calendar.offset_add_nanos", "odt", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.offset_add_nanos", 1, "calendar.offset_add_nanos", "nanos", err)
 	}
 	r0 := stdcalendar.BoundOffsetAddNanos(a0, a1)
-	v0, err := b.out14(r0)
+	v0, err := b.out15(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.offset_add_nanos", err)
 	}
 	return v0, nil
 }
 
-// out70 builds a OffsetAttempt from Go rt.CalendarOffsetResult.
-func (b *bound) out70(v rt.CalendarOffsetResult) (rt.Value, error) {
+// fn69 adapts calendar.offset_from_instant_nanos: offset_from_instant_nanos(instant_nanos: Int, offset_nanos: Int) -> OffsetDateTime
+func (b *bound) fn69(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.offset_from_instant_nanos", &err)
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("calendar.offset_from_instant_nanos", 2, len(args))
+	}
+	a0, err := b.in39(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("calendar.offset_from_instant_nanos", 0, "calendar.offset_from_instant_nanos", "instant_nanos", err)
+	}
+	a1, err := b.in39(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("calendar.offset_from_instant_nanos", 1, "calendar.offset_from_instant_nanos", "offset_nanos", err)
+	}
+	r0 := stdcalendar.BoundOffsetFromInstant(a0, a1)
+	v0, err := b.out15(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("calendar.offset_from_instant_nanos", err)
+	}
+	return v0, nil
+}
+
+// out71 builds a OffsetAttempt from Go rt.CalendarOffsetResult.
+func (b *bound) out71(v rt.CalendarOffsetResult) (rt.Value, error) {
 	r := b.d8.New()
-	w71, err := b.out14(v.Value)
+	w72, err := b.out15(v.Value)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "value", err)
 	}
-	r.R[0] = w71
+	r.R[0] = w72
 	r.SetIntSlot(0, rt.Value(int64(v.Kind)))
 	r.S[0] = string(v.Reason)
 	return r, nil
 }
 
-// fn69 adapts calendar.offset_from_instant_raw: offset_from_instant_raw(instant_nanos: Int, offset_nanos: Int) -> OffsetAttempt
-func (b *bound) fn69(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("calendar.offset_from_instant_raw", &err)
-	if len(args) != 2 {
-		return nil, hostadapt.Arity("calendar.offset_from_instant_raw", 2, len(args))
-	}
-	a0, err := b.in44(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("calendar.offset_from_instant_raw", 0, "calendar.offset_from_instant_raw", "instant_nanos", err)
-	}
-	a1, err := b.in44(fr, args[1])
-	if err != nil {
-		return nil, hostadapt.Param("calendar.offset_from_instant_raw", 1, "calendar.offset_from_instant_raw", "offset_nanos", err)
-	}
-	r0 := stdcalendar.BoundOffsetFromInstant(a0, a1)
-	v0, err := b.out70(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("calendar.offset_from_instant_raw", err)
-	}
-	return v0, nil
-}
-
-// fn72 adapts calendar.offset_parse_raw: offset_parse_raw(s: String) -> OffsetAttempt
-func (b *bound) fn72(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn70 adapts calendar.offset_parse_raw: offset_parse_raw(s: String) -> OffsetAttempt
+func (b *bound) fn70(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("calendar.offset_parse_raw", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("calendar.offset_parse_raw", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.offset_parse_raw", 0, "calendar.offset_parse_raw", "s", err)
 	}
 	r0 := stdcalendar.BoundOffsetParse(a0)
-	v0, err := b.out70(r0)
+	v0, err := b.out71(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.offset_parse_raw", err)
 	}
@@ -3013,16 +3028,16 @@ func (b *bound) fn73(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.offset_with_offset_raw", 2, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.offset_with_offset_raw", 0, "calendar.offset_with_offset_raw", "dt", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.offset_with_offset_raw", 1, "calendar.offset_with_offset_raw", "offset_nanos", err)
 	}
 	r0 := stdcalendar.BoundOffsetWithOffset(a0, a1)
-	v0, err := b.out70(r0)
+	v0, err := b.out71(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.offset_with_offset_raw", err)
 	}
@@ -3035,11 +3050,11 @@ func (b *bound) fn74(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.pattern_check", 2, len(args))
 	}
-	a0, err := b.in39(fr, args[0])
+	a0, err := b.in41(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.pattern_check", 0, "calendar.pattern_check", "kind", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.pattern_check", 1, "calendar.pattern_check", "text", err)
 	}
@@ -3057,19 +3072,19 @@ func (b *bound) fn75(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("calendar.relative_format_raw", 4, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.relative_format_raw", 0, "calendar.relative_format_raw", "locale", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.relative_format_raw", 1, "calendar.relative_format_raw", "count", err)
 	}
-	a2, err := b.in39(fr, args[2])
+	a2, err := b.in41(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.relative_format_raw", 2, "calendar.relative_format_raw", "unit", err)
 	}
-	a3, err := b.in53(fr, args[3])
+	a3, err := b.in54(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.relative_format_raw", 3, "calendar.relative_format_raw", "numeric", err)
 	}
@@ -3087,16 +3102,16 @@ func (b *bound) fn76(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.time_add_nanos", 2, len(args))
 	}
-	a0, err := b.in35(fr, args[0])
+	a0, err := b.in36(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.time_add_nanos", 0, "calendar.time_add_nanos", "t", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.time_add_nanos", 1, "calendar.time_add_nanos", "nanos", err)
 	}
 	r0 := stdcalendar.BoundTimeAddNanos(a0, a1)
-	v0, err := b.out22(r0)
+	v0, err := b.out23(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.time_add_nanos", err)
 	}
@@ -3106,7 +3121,7 @@ func (b *bound) fn76(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 // out78 builds a TimeAttempt from Go rt.CalendarTimeResult.
 func (b *bound) out78(v rt.CalendarTimeResult) (rt.Value, error) {
 	r := b.d9.New()
-	w79, err := b.out22(v.Value)
+	w79, err := b.out23(v.Value)
 	if err != nil {
 		return nil, fmt.Errorf("field %q: %w", "value", err)
 	}
@@ -3122,11 +3137,11 @@ func (b *bound) fn77(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.time_parse_pattern", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.time_parse_pattern", 0, "calendar.time_parse_pattern", "text", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.time_parse_pattern", 1, "calendar.time_parse_pattern", "pattern", err)
 	}
@@ -3144,7 +3159,7 @@ func (b *bound) fn80(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("calendar.time_parse_raw", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.time_parse_raw", 0, "calendar.time_parse_raw", "s", err)
 	}
@@ -3162,19 +3177,19 @@ func (b *bound) fn81(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("calendar.time_parse_style", 4, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.time_parse_style", 0, "calendar.time_parse_style", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.time_parse_style", 1, "calendar.time_parse_style", "locale", err)
 	}
-	a2, err := b.in40(fr, args[2])
+	a2, err := b.in42(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.time_parse_style", 2, "calendar.time_parse_style", "spec", err)
 	}
-	a3, err := b.in53(fr, args[3])
+	a3, err := b.in54(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.time_parse_style", 3, "calendar.time_parse_style", "lenient", err)
 	}
@@ -3203,7 +3218,7 @@ func (b *bound) fn82(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_days", 0, "calendar.zoned_add_days", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_days", 1, "calendar.zoned_add_days", "n", err)
 	}
@@ -3224,7 +3239,7 @@ func (b *bound) fn84(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_hours", 0, "calendar.zoned_add_hours", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_hours", 1, "calendar.zoned_add_hours", "n", err)
 	}
@@ -3245,7 +3260,7 @@ func (b *bound) fn85(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_microseconds", 0, "calendar.zoned_add_microseconds", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_microseconds", 1, "calendar.zoned_add_microseconds", "n", err)
 	}
@@ -3266,7 +3281,7 @@ func (b *bound) fn86(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_milliseconds", 0, "calendar.zoned_add_milliseconds", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_milliseconds", 1, "calendar.zoned_add_milliseconds", "n", err)
 	}
@@ -3287,7 +3302,7 @@ func (b *bound) fn87(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_minutes", 0, "calendar.zoned_add_minutes", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_minutes", 1, "calendar.zoned_add_minutes", "n", err)
 	}
@@ -3308,7 +3323,7 @@ func (b *bound) fn88(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_months", 0, "calendar.zoned_add_months", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_months", 1, "calendar.zoned_add_months", "n", err)
 	}
@@ -3329,7 +3344,7 @@ func (b *bound) fn89(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_nanoseconds", 0, "calendar.zoned_add_nanoseconds", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_nanoseconds", 1, "calendar.zoned_add_nanoseconds", "n", err)
 	}
@@ -3350,7 +3365,7 @@ func (b *bound) fn90(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_seconds", 0, "calendar.zoned_add_seconds", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_seconds", 1, "calendar.zoned_add_seconds", "n", err)
 	}
@@ -3371,7 +3386,7 @@ func (b *bound) fn91(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_years", 0, "calendar.zoned_add_years", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_years", 1, "calendar.zoned_add_years", "n", err)
 	}
@@ -3385,6 +3400,7 @@ func (b *bound) fn91(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 
 // fn92 adapts calendar.zoned_add_nanos: zoned_add_nanos(d: DateTime, nanos: Int) -> DateTime
 func (b *bound) fn92(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	defer hostadapt.Recover("calendar.zoned_add_nanos", &err)
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_add_nanos", 2, len(args))
 	}
@@ -3392,7 +3408,7 @@ func (b *bound) fn92(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_nanos", 0, "calendar.zoned_add_nanos", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_add_nanos", 1, "calendar.zoned_add_nanos", "nanos", err)
 	}
@@ -3423,11 +3439,11 @@ func (b *bound) fn93(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("calendar.zoned_from_instant_in_raw", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_from_instant_in_raw", 0, "calendar.zoned_from_instant_in_raw", "instant_nanos", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_from_instant_in_raw", 1, "calendar.zoned_from_instant_in_raw", "zone", err)
 	}
@@ -3445,15 +3461,15 @@ func (b *bound) fn96(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("calendar.zoned_in_zone_raw", 3, len(args))
 	}
-	a0, err := b.in18(fr, args[0])
+	a0, err := b.in19(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_in_zone_raw", 0, "calendar.zoned_in_zone_raw", "dt", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_in_zone_raw", 1, "calendar.zoned_in_zone_raw", "zone", err)
 	}
-	a2, err := b.in39(fr, args[2])
+	a2, err := b.in41(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_in_zone_raw", 2, "calendar.zoned_in_zone_raw", "mode", err)
 	}
@@ -3476,7 +3492,7 @@ func (b *bound) fn97(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("calendar.zoned_offset_nanos", 0, "calendar.zoned_offset_nanos", "d", err)
 	}
 	r0 := stdcalendar.BoundZonedOffsetNanos(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("calendar.zoned_offset_nanos", err)
 	}
@@ -3489,7 +3505,7 @@ func (b *bound) fn98(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("calendar.zoned_parse_raw", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_parse_raw", 0, "calendar.zoned_parse_raw", "s", err)
 	}
@@ -3511,7 +3527,7 @@ func (b *bound) fn99(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_with_zone_raw", 0, "calendar.zoned_with_zone_raw", "d", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("calendar.zoned_with_zone_raw", 1, "calendar.zoned_with_zone_raw", "zone", err)
 	}
@@ -3529,20 +3545,20 @@ func (b *bound) fn100(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("collation.collator_compare_raw", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_compare_raw", 0, "collation.collator_compare_raw", "collator", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_compare_raw", 1, "collation.collator_compare_raw", "a", err)
 	}
-	a2, err := b.in40(fr, args[2])
+	a2, err := b.in42(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_compare_raw", 2, "collation.collator_compare_raw", "b", err)
 	}
 	r0 := stdformat.FFICollatorCompare(fr, a0, a1, a2)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("collation.collator_compare_raw", err)
 	}
@@ -3555,7 +3571,7 @@ func (b *bound) fn101(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("collation.collator_inspect_raw", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_inspect_raw", 0, "collation.collator_inspect_raw", "collator", err)
 	}
@@ -3573,23 +3589,23 @@ func (b *bound) fn102(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("collation.collator_new_raw", 5, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_new_raw", 0, "collation.collator_new_raw", "locale", err)
 	}
-	a1, err := b.in39(fr, args[1])
+	a1, err := b.in41(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_new_raw", 1, "collation.collator_new_raw", "strength", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_new_raw", 2, "collation.collator_new_raw", "numeric", err)
 	}
-	a3, err := b.in39(fr, args[3])
+	a3, err := b.in41(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_new_raw", 3, "collation.collator_new_raw", "case_first", err)
 	}
-	a4, err := b.in53(fr, args[4])
+	a4, err := b.in54(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_new_raw", 4, "collation.collator_new_raw", "ignore_punctuation", err)
 	}
@@ -3612,11 +3628,11 @@ func (b *bound) fn103(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("collation.collator_sort_key_raw", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_sort_key_raw", 0, "collation.collator_sort_key_raw", "collator", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("collation.collator_sort_key_raw", 1, "collation.collator_sort_key_raw", "text", err)
 	}
@@ -3634,16 +3650,16 @@ func (b *bound) fn105(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("currency.currency_check", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("currency.currency_check", 0, "currency.currency_check", "code", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("currency.currency_check", 1, "currency.currency_check", "digits", err)
 	}
 	r0 := stdformat.FFICurrencyCheck(fr, a0, a1)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("currency.currency_check", err)
 	}
@@ -3656,7 +3672,7 @@ func (b *bound) fn106(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("currency.currency_code_of", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("currency.currency_code_of", 0, "currency.currency_code_of", "text", err)
 	}
@@ -3674,12 +3690,12 @@ func (b *bound) fn107(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("currency.currency_digits_of", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("currency.currency_digits_of", 0, "currency.currency_digits_of", "text", err)
 	}
 	r0 := stdformat.FFICurrencyDigitsOf(fr, a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("currency.currency_digits_of", err)
 	}
@@ -3691,23 +3707,23 @@ func (b *bound) fn108(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("decimal.decimal_format", 5, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_format", 0, "decimal.decimal_format", "locale", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_format", 1, "decimal.decimal_format", "text", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_format", 2, "decimal.decimal_format", "min_fraction", err)
 	}
-	a3, err := b.in44(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_format", 3, "decimal.decimal_format", "max_fraction", err)
 	}
-	a4, err := b.in53(fr, args[4])
+	a4, err := b.in54(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_format", 4, "decimal.decimal_format", "grouping", err)
 	}
@@ -3725,15 +3741,15 @@ func (b *bound) fn109(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("duration.duration_format_raw", 3, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("duration.duration_format_raw", 0, "duration.duration_format_raw", "locale", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("duration.duration_format_raw", 1, "duration.duration_format_raw", "nanos", err)
 	}
-	a2, err := b.in39(fr, args[2])
+	a2, err := b.in41(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("duration.duration_format_raw", 2, "duration.duration_format_raw", "width", err)
 	}
@@ -3750,19 +3766,19 @@ func (b *bound) fn110(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("decimal.decimal_format_percent", 4, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_format_percent", 0, "decimal.decimal_format_percent", "locale", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_format_percent", 1, "decimal.decimal_format_percent", "text", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_format_percent", 2, "decimal.decimal_format_percent", "min_fraction", err)
 	}
-	a3, err := b.in44(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_format_percent", 3, "decimal.decimal_format_percent", "max_fraction", err)
 	}
@@ -3839,15 +3855,15 @@ func (b *bound) fn111(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("decimal.decimal_parse_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_parse_in", 0, "decimal.decimal_parse_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_parse_in", 1, "decimal.decimal_parse_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_parse_in", 2, "decimal.decimal_parse_in", "lenient", err)
 	}
@@ -3865,15 +3881,15 @@ func (b *bound) fn111Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("decimal.decimal_parse_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.decimal_parse_in", 0, "decimal.decimal_parse_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.decimal_parse_in", 1, "decimal.decimal_parse_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.decimal_parse_in", 2, "decimal.decimal_parse_in", "lenient", err)
 	}
@@ -3898,15 +3914,15 @@ func (b *bound) fn117(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("decimal.decimal_parse_percent_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_parse_percent_in", 0, "decimal.decimal_parse_percent_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_parse_percent_in", 1, "decimal.decimal_parse_percent_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.decimal_parse_percent_in", 2, "decimal.decimal_parse_percent_in", "lenient", err)
 	}
@@ -3924,15 +3940,15 @@ func (b *bound) fn117Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("decimal.decimal_parse_percent_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.decimal_parse_percent_in", 0, "decimal.decimal_parse_percent_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.decimal_parse_percent_in", 1, "decimal.decimal_parse_percent_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.decimal_parse_percent_in", 2, "decimal.decimal_parse_percent_in", "lenient", err)
 	}
@@ -3965,7 +3981,7 @@ func (b *bound) fn118(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("float.float_format", 5, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format", 0, "float.float_format", "locale", err)
 	}
@@ -3973,15 +3989,15 @@ func (b *bound) fn118(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format", 1, "float.float_format", "f", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format", 2, "float.float_format", "min_fraction", err)
 	}
-	a3, err := b.in44(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format", 3, "float.float_format", "max_fraction", err)
 	}
-	a4, err := b.in53(fr, args[4])
+	a4, err := b.in54(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format", 4, "float.float_format", "grouping", err)
 	}
@@ -3998,7 +4014,7 @@ func (b *bound) fn120(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("float.float_format_percent", 3, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format_percent", 0, "float.float_format_percent", "locale", err)
 	}
@@ -4006,7 +4022,7 @@ func (b *bound) fn120(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format_percent", 1, "float.float_format_percent", "f", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_format_percent", 2, "float.float_format_percent", "max_fraction", err)
 	}
@@ -4043,15 +4059,15 @@ func (b *bound) fn121(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("float.float_parse_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_parse_in", 0, "float.float_parse_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_parse_in", 1, "float.float_parse_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_parse_in", 2, "float.float_parse_in", "lenient", err)
 	}
@@ -4074,15 +4090,15 @@ func (b *bound) fn121Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("float.float_parse_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.float_parse_in", 0, "float.float_parse_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.float_parse_in", 1, "float.float_parse_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.float_parse_in", 2, "float.float_parse_in", "lenient", err)
 	}
@@ -4107,15 +4123,15 @@ func (b *bound) fn125(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("float.float_parse_percent_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_parse_percent_in", 0, "float.float_parse_percent_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_parse_percent_in", 1, "float.float_parse_percent_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_parse_percent_in", 2, "float.float_parse_percent_in", "lenient", err)
 	}
@@ -4133,15 +4149,15 @@ func (b *bound) fn125Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("float.float_parse_percent_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.float_parse_percent_in", 0, "float.float_parse_percent_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.float_parse_percent_in", 1, "float.float_parse_percent_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.float_parse_percent_in", 2, "float.float_parse_percent_in", "lenient", err)
 	}
@@ -4165,19 +4181,19 @@ func (b *bound) fn126(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("int.int_format", 4, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_format", 0, "int.int_format", "locale", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_format", 1, "int.int_format", "n", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_format", 2, "int.int_format", "grouping", err)
 	}
-	a3, err := b.in44(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_format", 3, "int.int_format", "min_digits", err)
 	}
@@ -4214,15 +4230,15 @@ func (b *bound) fn127(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("int.int_parse_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_parse_in", 0, "int.int_parse_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_parse_in", 1, "int.int_parse_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_parse_in", 2, "int.int_parse_in", "lenient", err)
 	}
@@ -4240,15 +4256,15 @@ func (b *bound) fn127Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("int.int_parse_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("int.int_parse_in", 0, "int.int_parse_in", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("int.int_parse_in", 1, "int.int_parse_in", "locale", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("int.int_parse_in", 2, "int.int_parse_in", "lenient", err)
 	}
@@ -4260,7 +4276,7 @@ func (b *bound) fn127Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out60(r0.Ok)
+	v, err := b.out3(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("int.int_parse_in", err)
 	}
@@ -4300,7 +4316,7 @@ func (b *bound) fn132(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_load_raw", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_load_raw", 0, "locale.locale_load_raw", "tag", err)
 	}
@@ -4335,7 +4351,7 @@ func (b *bound) in135(fr *rt.Frame, v rt.Value) (out []string, err error) {
 	out = make([]string, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in40(fr, c.Head)
+		e, err := b.in42(fr, c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -4350,11 +4366,11 @@ func (b *bound) fn134(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 7 {
 		return nil, hostadapt.Arity("phrase/format.format_raw", 7, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 0, "phrase/format.format_raw", "table", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 1, "phrase/format.format_raw", "locale", err)
 	}
@@ -4362,7 +4378,7 @@ func (b *bound) fn134(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 2, "phrase/format.format_raw", "catalogs", err)
 	}
-	a3, err := b.in38(fr, args[3])
+	a3, err := b.in40(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.format_raw", 3, "phrase/format.format_raw", "kinds", err)
 	}
@@ -4392,11 +4408,11 @@ func (b *bound) fn136(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("phrase/format.load_raw", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.load_raw", 0, "phrase/format.load_raw", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.load_raw", 1, "phrase/format.load_raw", "locale", err)
 	}
@@ -4413,11 +4429,11 @@ func (b *bound) fn137(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("phrase/format.noun_raw", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.noun_raw", 0, "phrase/format.noun_raw", "table", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("phrase/format.noun_raw", 1, "phrase/format.noun_raw", "locale", err)
 	}
@@ -4435,31 +4451,31 @@ func (b *bound) fn138(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 7 {
 		return nil, hostadapt.Arity("money/format.money_format_raw", 7, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_format_raw", 0, "money/format.money_format_raw", "locale", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_format_raw", 1, "money/format.money_format_raw", "amount", err)
 	}
-	a2, err := b.in40(fr, args[2])
+	a2, err := b.in42(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_format_raw", 2, "money/format.money_format_raw", "code", err)
 	}
-	a3, err := b.in44(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_format_raw", 3, "money/format.money_format_raw", "digits", err)
 	}
-	a4, err := b.in53(fr, args[4])
+	a4, err := b.in54(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_format_raw", 4, "money/format.money_format_raw", "iso", err)
 	}
-	a5, err := b.in39(fr, args[5])
+	a5, err := b.in41(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_format_raw", 5, "money/format.money_format_raw", "display", err)
 	}
-	a6, err := b.in53(fr, args[6])
+	a6, err := b.in54(fr, args[6])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_format_raw", 6, "money/format.money_format_raw", "accounting", err)
 	}
@@ -4477,27 +4493,27 @@ func (b *bound) fn139(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 6 {
 		return nil, hostadapt.Arity("money/format.money_parse_raw", 6, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_parse_raw", 0, "money/format.money_parse_raw", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_parse_raw", 1, "money/format.money_parse_raw", "locale", err)
 	}
-	a2, err := b.in40(fr, args[2])
+	a2, err := b.in42(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_parse_raw", 2, "money/format.money_parse_raw", "code", err)
 	}
-	a3, err := b.in44(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_parse_raw", 3, "money/format.money_parse_raw", "digits", err)
 	}
-	a4, err := b.in53(fr, args[4])
+	a4, err := b.in54(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_parse_raw", 4, "money/format.money_parse_raw", "iso", err)
 	}
-	a5, err := b.in53(fr, args[5])
+	a5, err := b.in54(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("money/format.money_parse_raw", 5, "money/format.money_parse_raw", "lenient", err)
 	}
@@ -4515,27 +4531,27 @@ func (b *bound) fn139Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 6 {
 		return nil, false, hostadapt.Arity("money/format.money_parse_raw", 6, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("money/format.money_parse_raw", 0, "money/format.money_parse_raw", "text", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("money/format.money_parse_raw", 1, "money/format.money_parse_raw", "locale", err)
 	}
-	a2, err := b.in40(fr, args[2])
+	a2, err := b.in42(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("money/format.money_parse_raw", 2, "money/format.money_parse_raw", "code", err)
 	}
-	a3, err := b.in44(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, false, hostadapt.Param("money/format.money_parse_raw", 3, "money/format.money_parse_raw", "digits", err)
 	}
-	a4, err := b.in53(fr, args[4])
+	a4, err := b.in54(fr, args[4])
 	if err != nil {
 		return nil, false, hostadapt.Param("money/format.money_parse_raw", 4, "money/format.money_parse_raw", "iso", err)
 	}
-	a5, err := b.in53(fr, args[5])
+	a5, err := b.in54(fr, args[5])
 	if err != nil {
 		return nil, false, hostadapt.Param("money/format.money_parse_raw", 5, "money/format.money_parse_raw", "lenient", err)
 	}
@@ -4560,7 +4576,7 @@ func (b *bound) fn140(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_fallbacks", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_fallbacks", 0, "locale.locale_fallbacks", "tag", err)
 	}
@@ -4587,7 +4603,7 @@ func (b *bound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_from_posix_raw", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_from_posix_raw", 0, "locale.locale_from_posix_raw", "value", err)
 	}
@@ -4605,7 +4621,7 @@ func (b *bound) fn143(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_language", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_language", 0, "locale.locale_language", "tag", err)
 	}
@@ -4631,7 +4647,7 @@ func (b *bound) fn144(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_negotiate", 1, "locale.locale_negotiate", "available", err)
 	}
-	a2, err := b.in40(fr, args[2])
+	a2, err := b.in42(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_negotiate", 2, "locale.locale_negotiate", "fallback", err)
 	}
@@ -4649,7 +4665,7 @@ func (b *bound) fn145(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_parse_raw", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_parse_raw", 0, "locale.locale_parse_raw", "tag", err)
 	}
@@ -4677,7 +4693,7 @@ func (b *bound) fn146(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_region", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_region", 0, "locale.locale_region", "tag", err)
 	}
@@ -4695,7 +4711,7 @@ func (b *bound) fn146Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("locale.locale_region", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("locale.locale_region", 0, "locale.locale_region", "tag", err)
 	}
@@ -4716,7 +4732,7 @@ func (b *bound) fn148(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("locale.locale_script", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("locale.locale_script", 0, "locale.locale_script", "tag", err)
 	}
@@ -4734,7 +4750,7 @@ func (b *bound) fn148Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("locale.locale_script", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("locale.locale_script", 0, "locale.locale_script", "tag", err)
 	}
@@ -4755,16 +4771,16 @@ func (b *bound) fn149(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("plural.plural_cardinal_tag", 2, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("plural.plural_cardinal_tag", 0, "plural.plural_cardinal_tag", "locale", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("plural.plural_cardinal_tag", 1, "plural.plural_cardinal_tag", "value", err)
 	}
 	r0 := stdplural.FFICardinalTag(fr, a0, a1)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("plural.plural_cardinal_tag", err)
 	}
@@ -4775,7 +4791,7 @@ func (b *bound) fn149(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 func (b *bound) out151(v []int64) (rt.Value, error) {
 	var xs *rt.List[any]
 	for i := len(v) - 1; i >= 0; i-- {
-		x, err := b.out3(v[i])
+		x, err := b.out8(v[i])
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -4790,7 +4806,7 @@ func (b *bound) fn150(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("plural.plural_cardinal_tags", 1, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("plural.plural_cardinal_tags", 0, "plural.plural_cardinal_tags", "locale", err)
 	}
@@ -4808,16 +4824,16 @@ func (b *bound) fn152(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("plural.plural_ordinal_tag", 2, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("plural.plural_ordinal_tag", 0, "plural.plural_ordinal_tag", "locale", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("plural.plural_ordinal_tag", 1, "plural.plural_ordinal_tag", "value", err)
 	}
 	r0 := stdplural.FFIOrdinalTag(fr, a0, a1)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("plural.plural_ordinal_tag", err)
 	}
@@ -4830,7 +4846,7 @@ func (b *bound) fn153(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("plural.plural_ordinal_tags", 1, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("plural.plural_ordinal_tags", 0, "plural.plural_ordinal_tags", "locale", err)
 	}
@@ -4848,15 +4864,15 @@ func (b *bound) fn154(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("random.between_state", 3, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("random.between_state", 0, "random.between_state", "state", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("random.between_state", 1, "random.between_state", "from", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("random.between_state", 2, "random.between_state", "to", err)
 	}
@@ -4879,7 +4895,7 @@ func (b *bound) fn155(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("random.os_state", err)
 	}
@@ -4900,7 +4916,7 @@ func (b *bound) fn155Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		rec.S[0] = e.Error()
 		return rec, false, nil
 	}
-	v, err := b.out3(r0)
+	v, err := b.out8(r0)
 	if err != nil {
 		return nil, false, hostadapt.Returned("random.os_state", err)
 	}
@@ -4912,7 +4928,7 @@ func (b *bound) fn156(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("random.secure_bytes", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("random.secure_bytes", 0, "random.secure_bytes", "count", err)
 	}
@@ -4930,7 +4946,7 @@ func (b *bound) fn157(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("random.unit_float_state", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("random.unit_float_state", 0, "random.unit_float_state", "state", err)
 	}
@@ -4952,7 +4968,7 @@ func (b *bound) fn158(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("Regex.compile", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.compile", 0, "Regex.compile", "pattern", err)
 	}
@@ -4977,7 +4993,7 @@ func (b *bound) fn158Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("Regex.compile", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("Regex.compile", 0, "Regex.compile", "pattern", err)
 	}
@@ -5022,7 +5038,7 @@ func (b *bound) fn160(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("Regex.is_contained_in", 0, "Regex.is_contained_in", "re", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.is_contained_in", 1, "Regex.is_contained_in", "text", err)
 	}
@@ -5044,7 +5060,7 @@ func (b *bound) fn163(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("Regex.find_in", 0, "Regex.find_in", "re", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.find_in", 1, "Regex.find_in", "text", err)
 	}
@@ -5066,7 +5082,7 @@ func (b *bound) fn163Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("Regex.find_in", 0, "Regex.find_in", "re", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("Regex.find_in", 1, "Regex.find_in", "text", err)
 	}
@@ -5091,7 +5107,7 @@ func (b *bound) fn164(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("Regex.find_all_in", 0, "Regex.find_all_in", "re", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.find_all_in", 1, "Regex.find_all_in", "text", err)
 	}
@@ -5131,7 +5147,7 @@ func (b *bound) fn166(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("Regex.is_prefix_of", 0, "Regex.is_prefix_of", "re", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.is_prefix_of", 1, "Regex.is_prefix_of", "text", err)
 	}
@@ -5153,11 +5169,11 @@ func (b *bound) fn167(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("Regex.replace_in", 0, "Regex.replace_in", "re", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.replace_in", 1, "Regex.replace_in", "text", err)
 	}
-	a2, err := b.in40(fr, args[2])
+	a2, err := b.in42(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.replace_in", 2, "Regex.replace_in", "replacement", err)
 	}
@@ -5179,7 +5195,7 @@ func (b *bound) fn168(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("Regex.split_in", 0, "Regex.split_in", "re", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.split_in", 1, "Regex.split_in", "text", err)
 	}
@@ -5201,7 +5217,7 @@ func (b *bound) fn169(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("Regex.is_suffix_of", 0, "Regex.is_suffix_of", "re", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("Regex.is_suffix_of", 1, "Regex.is_suffix_of", "text", err)
 	}
@@ -5259,7 +5275,7 @@ func (b *bound) fn172(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("toml/host.quote", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("toml/host.quote", 0, "toml/host.quote", "text", err)
 	}
@@ -5322,7 +5338,7 @@ func (b *bound) fn174(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.capture_groups", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.capture_groups", 0, "strings.capture_groups", "s", err)
 	}
@@ -5344,7 +5360,7 @@ func (b *bound) fn174Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("strings.capture_groups", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("strings.capture_groups", 0, "strings.capture_groups", "s", err)
 	}
@@ -5382,7 +5398,7 @@ func (b *bound) fn178(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.capture_groups_all", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.capture_groups_all", 0, "strings.capture_groups_all", "s", err)
 	}
@@ -5404,7 +5420,7 @@ func (b *bound) fn180(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.capitalize", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("String.capitalize", 0, "String.capitalize", "s", err)
 	}
@@ -5422,11 +5438,11 @@ func (b *bound) fn181(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("String.capitalize_in", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("String.capitalize_in", 0, "String.capitalize_in", "s", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("String.capitalize_in", 1, "String.capitalize_in", "locale", err)
 	}
@@ -5444,7 +5460,7 @@ func (b *bound) fn182(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.fold_case", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("String.fold_case", 0, "String.fold_case", "s", err)
 	}
@@ -5462,7 +5478,7 @@ func (b *bound) fn183(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.snake_case", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("String.snake_case", 0, "String.snake_case", "s", err)
 	}
@@ -5480,7 +5496,7 @@ func (b *bound) fn184(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.kebab_case", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("String.kebab_case", 0, "String.kebab_case", "s", err)
 	}
@@ -5498,7 +5514,7 @@ func (b *bound) fn185(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.pascal_case", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("String.pascal_case", 0, "String.pascal_case", "s", err)
 	}
@@ -5516,7 +5532,7 @@ func (b *bound) fn186(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("String.camel_case", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("String.camel_case", 0, "String.camel_case", "s", err)
 	}
@@ -5534,11 +5550,11 @@ func (b *bound) fn187(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("String.lowercase_in", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("String.lowercase_in", 0, "String.lowercase_in", "s", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("String.lowercase_in", 1, "String.lowercase_in", "locale", err)
 	}
@@ -5556,11 +5572,11 @@ func (b *bound) fn188(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("String.uppercase_in", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("String.uppercase_in", 0, "String.uppercase_in", "s", err)
 	}
-	a1, err := b.in37(fr, args[1])
+	a1, err := b.in38(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("String.uppercase_in", 1, "String.uppercase_in", "locale", err)
 	}
@@ -5578,7 +5594,7 @@ func (b *bound) fn189(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("strings.join_list_raw", 4, len(args))
 	}
-	a0, err := b.in37(fr, args[0])
+	a0, err := b.in38(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.join_list_raw", 0, "strings.join_list_raw", "locale", err)
 	}
@@ -5586,11 +5602,11 @@ func (b *bound) fn189(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("strings.join_list_raw", 1, "strings.join_list_raw", "items", err)
 	}
-	a2, err := b.in39(fr, args[2])
+	a2, err := b.in41(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("strings.join_list_raw", 2, "strings.join_list_raw", "style", err)
 	}
-	a3, err := b.in39(fr, args[3])
+	a3, err := b.in41(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("strings.join_list_raw", 3, "strings.join_list_raw", "width", err)
 	}
@@ -5607,11 +5623,11 @@ func (b *bound) fn190(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.is_contained_in", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.is_contained_in", 0, "strings.String.is_contained_in", "needle", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.is_contained_in", 1, "strings.String.is_contained_in", "text", err)
 	}
@@ -5628,11 +5644,11 @@ func (b *bound) fn191(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.is_prefix_of", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.is_prefix_of", 0, "strings.String.is_prefix_of", "prefix", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.is_prefix_of", 1, "strings.String.is_prefix_of", "text", err)
 	}
@@ -5649,11 +5665,11 @@ func (b *bound) fn192(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.is_suffix_of", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.is_suffix_of", 0, "strings.String.is_suffix_of", "suffix", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.is_suffix_of", 1, "strings.String.is_suffix_of", "text", err)
 	}
@@ -5693,11 +5709,11 @@ func (b *bound) fn193(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.find_all_in", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.find_all_in", 0, "strings.String.find_all_in", "needle", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.find_all_in", 1, "strings.String.find_all_in", "text", err)
 	}
@@ -5714,7 +5730,7 @@ func (b *bound) fn195(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.uppercase", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.uppercase", 0, "strings.String.uppercase", "s", err)
 	}
@@ -5731,7 +5747,7 @@ func (b *bound) fn196(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.lowercase", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.lowercase", 0, "strings.String.lowercase", "s", err)
 	}
@@ -5748,7 +5764,7 @@ func (b *bound) fn197(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.is_upper", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.is_upper", 0, "strings.String.is_upper", "s", err)
 	}
@@ -5765,7 +5781,7 @@ func (b *bound) fn198(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.is_lower", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.is_lower", 0, "strings.String.is_lower", "s", err)
 	}
@@ -5782,15 +5798,15 @@ func (b *bound) fn199(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("strings.String.replace_in", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.replace_in", 0, "strings.String.replace_in", "old", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.replace_in", 1, "strings.String.replace_in", "text", err)
 	}
-	a2, err := b.in40(fr, args[2])
+	a2, err := b.in42(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.replace_in", 2, "strings.String.replace_in", "replacement", err)
 	}
@@ -5807,7 +5823,7 @@ func (b *bound) fn200(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.trim", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.trim", 0, "strings.String.trim", "s", err)
 	}
@@ -5824,12 +5840,12 @@ func (b *bound) fn201(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.hash", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.hash", 0, "strings.String.hash", "s", err)
 	}
 	r0 := rt.StringHash(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.hash", err)
 	}
@@ -5841,16 +5857,16 @@ func (b *bound) fn202(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.string_compare", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.string_compare", 0, "strings.string_compare", "a", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.string_compare", 1, "strings.string_compare", "b", err)
 	}
 	r0 := rt.StringCompare(a0, a1)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.string_compare", err)
 	}
@@ -5875,7 +5891,7 @@ func (b *bound) fn203(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_int", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.to_int", 0, "strings.String.to_int", "s", err)
 	}
@@ -5892,7 +5908,7 @@ func (b *bound) fn203Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("strings.String.to_int", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("strings.String.to_int", 0, "strings.String.to_int", "s", err)
 	}
@@ -5904,7 +5920,7 @@ func (b *bound) fn203Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out60(r0.Some)
+	v, err := b.out3(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("strings.String.to_int", err)
 	}
@@ -5916,11 +5932,11 @@ func (b *bound) fn205(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.split_in", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.split_in", 0, "strings.String.split_in", "separator", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.split_in", 1, "strings.String.split_in", "text", err)
 	}
@@ -5937,7 +5953,7 @@ func (b *bound) fn206(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.words", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.words", 0, "strings.String.words", "s", err)
 	}
@@ -5954,7 +5970,7 @@ func (b *bound) fn207(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.lines", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.lines", 0, "strings.String.lines", "s", err)
 	}
@@ -5971,12 +5987,12 @@ func (b *bound) fn208(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.length", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.length", 0, "strings.String.length", "s", err)
 	}
 	r0 := rt.StringLength(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("strings.String.length", err)
 	}
@@ -5988,15 +6004,15 @@ func (b *bound) fn209(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("strings.String.slice", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.slice", 0, "strings.String.slice", "s", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.slice", 1, "strings.String.slice", "start", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.slice", 2, "strings.String.slice", "stop", err)
 	}
@@ -6013,7 +6029,7 @@ func (b *bound) fn210(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.reverse", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.reverse", 0, "strings.String.reverse", "s", err)
 	}
@@ -6043,7 +6059,7 @@ func (b *bound) fn211(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_byte", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.to_byte", 0, "int.Int.to_byte", "n", err)
 	}
@@ -6065,7 +6081,7 @@ func (b *bound) fn211Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("int.Int.to_byte", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("int.Int.to_byte", 0, "int.Int.to_byte", "n", err)
 	}
@@ -6103,7 +6119,7 @@ func (b *bound) fn214(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("bytes.Byte.to_int", 0, "bytes.Byte.to_int", "b", err)
 	}
 	r0 := rt.ByteToInt(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("bytes.Byte.to_int", err)
 	}
@@ -6129,7 +6145,7 @@ func (b *bound) fn216(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("bytes.Bytes.length", 0, "bytes.Bytes.length", "data", err)
 	}
 	r0 := rt.BytesLength(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("bytes.Bytes.length", err)
 	}
@@ -6280,11 +6296,11 @@ func (b *bound) fn225(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("hash.pbkdf2_sha256", 1, "hash.pbkdf2_sha256", "salt", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("hash.pbkdf2_sha256", 2, "hash.pbkdf2_sha256", "iterations", err)
 	}
-	a3, err := b.in44(fr, args[3])
+	a3, err := b.in39(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("hash.pbkdf2_sha256", 3, "hash.pbkdf2_sha256", "length", err)
 	}
@@ -6447,7 +6463,7 @@ func (b *bound) fn248(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("base64.standard", 0, "base64.standard", "data", err)
 	}
-	a1, err := b.in53(fr, args[1])
+	a1, err := b.in54(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("base64.standard", 1, "base64.standard", "padded", err)
 	}
@@ -6464,7 +6480,7 @@ func (b *bound) fn249(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("base64.decode", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("base64.decode", 0, "base64.decode", "text", err)
 	}
@@ -6481,7 +6497,7 @@ func (b *bound) fn249Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("base64.decode", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("base64.decode", 0, "base64.decode", "text", err)
 	}
@@ -6509,7 +6525,7 @@ func (b *bound) fn250(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("base64.url_safe", 0, "base64.url_safe", "data", err)
 	}
-	a1, err := b.in53(fr, args[1])
+	a1, err := b.in54(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("base64.url_safe", 1, "base64.url_safe", "padded", err)
 	}
@@ -6526,7 +6542,7 @@ func (b *bound) fn251(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("base64.decode_url", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("base64.decode_url", 0, "base64.decode_url", "text", err)
 	}
@@ -6543,7 +6559,7 @@ func (b *bound) fn251Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("base64.decode_url", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("base64.decode_url", 0, "base64.decode_url", "text", err)
 	}
@@ -6584,7 +6600,7 @@ func (b *bound) fn253(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("hex.decode", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("hex.decode", 0, "hex.decode", "text", err)
 	}
@@ -6601,7 +6617,7 @@ func (b *bound) fn253Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("hex.decode", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("hex.decode", 0, "hex.decode", "text", err)
 	}
@@ -6625,7 +6641,7 @@ func (b *bound) fn254(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("html/host.escape", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("html/host.escape", 0, "html/host.escape", "text", err)
 	}
@@ -6642,7 +6658,7 @@ func (b *bound) fn255(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("html/host.filter_url", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("html/host.filter_url", 0, "html/host.filter_url", "text", err)
 	}
@@ -6659,7 +6675,7 @@ func (b *bound) fn256(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("html/host.escape_url_path", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("html/host.escape_url_path", 0, "html/host.escape_url_path", "text", err)
 	}
@@ -6676,7 +6692,7 @@ func (b *bound) fn257(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.escape_query", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.escape_query", 0, "url/host.escape_query", "text", err)
 	}
@@ -6708,7 +6724,7 @@ func (b *bound) fn258(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.unescape_query", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.unescape_query", 0, "url/host.unescape_query", "text", err)
 	}
@@ -6725,7 +6741,7 @@ func (b *bound) fn258Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("url/host.unescape_query", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("url/host.unescape_query", 0, "url/host.unescape_query", "text", err)
 	}
@@ -6749,7 +6765,7 @@ func (b *bound) fn260(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.escape_path_segment", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.escape_path_segment", 0, "url/host.escape_path_segment", "text", err)
 	}
@@ -6766,7 +6782,7 @@ func (b *bound) fn261(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.unescape_path_segment", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.unescape_path_segment", 0, "url/host.unescape_path_segment", "text", err)
 	}
@@ -6783,7 +6799,7 @@ func (b *bound) fn261Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("url/host.unescape_path_segment", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("url/host.unescape_path_segment", 0, "url/host.unescape_path_segment", "text", err)
 	}
@@ -6826,11 +6842,11 @@ func (b *bound) fn262(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("url/host.parse_parts", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.parse_parts", 0, "url/host.parse_parts", "text", err)
 	}
-	a1, err := b.in53(fr, args[1])
+	a1, err := b.in54(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.parse_parts", 1, "url/host.parse_parts", "request_uri", err)
 	}
@@ -6847,11 +6863,11 @@ func (b *bound) fn262Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("url/host.parse_parts", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("url/host.parse_parts", 0, "url/host.parse_parts", "text", err)
 	}
-	a1, err := b.in53(fr, args[1])
+	a1, err := b.in54(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("url/host.parse_parts", 1, "url/host.parse_parts", "request_uri", err)
 	}
@@ -6879,7 +6895,7 @@ func (b *bound) in266(fr *rt.Frame, v rt.Value) (out *rt.List[string], err error
 	items := make([]string, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in40(fr, c.Head)
+		e, err := b.in42(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -7058,7 +7074,7 @@ func (b *bound) fn275(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.escape_fragment", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.escape_fragment", 0, "url/host.escape_fragment", "text", err)
 	}
@@ -7075,7 +7091,7 @@ func (b *bound) fn276(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.query_pairs", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.query_pairs", 0, "url/host.query_pairs", "text", err)
 	}
@@ -7092,7 +7108,7 @@ func (b *bound) fn277(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("url/host.query_error", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("url/host.query_error", 0, "url/host.query_error", "text", err)
 	}
@@ -7126,7 +7142,7 @@ func (b *bound) fn279(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("path/host.clean", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("path/host.clean", 0, "path/host.clean", "p", err)
 	}
@@ -7160,7 +7176,7 @@ func (b *bound) fn281(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("path/host.base", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("path/host.base", 0, "path/host.base", "p", err)
 	}
@@ -7177,7 +7193,7 @@ func (b *bound) fn282(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("path/host.dir", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("path/host.dir", 0, "path/host.dir", "p", err)
 	}
@@ -7194,7 +7210,7 @@ func (b *bound) fn283(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("mail/host.quoted_printable", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("mail/host.quoted_printable", 0, "mail/host.quoted_printable", "text", err)
 	}
@@ -7211,7 +7227,7 @@ func (b *bound) fn284(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("mail/host.date", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("mail/host.date", 0, "mail/host.date", "nanos", err)
 	}
@@ -7232,7 +7248,7 @@ func (b *bound) fn285(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.get", 0, "bytes.Bytes.get", "data", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.get", 1, "bytes.Bytes.get", "index", err)
 	}
@@ -7253,7 +7269,7 @@ func (b *bound) fn285Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("bytes.Bytes.get", 0, "bytes.Bytes.get", "data", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("bytes.Bytes.get", 1, "bytes.Bytes.get", "index", err)
 	}
@@ -7281,11 +7297,11 @@ func (b *bound) fn286(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.slice", 0, "bytes.Bytes.slice", "data", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.slice", 1, "bytes.Bytes.slice", "start", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("bytes.Bytes.slice", 2, "bytes.Bytes.slice", "stop", err)
 	}
@@ -7369,7 +7385,7 @@ func (b *bound) fn289(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("bytes.Bytes.hash", 0, "bytes.Bytes.hash", "data", err)
 	}
 	r0 := rt.BytesHash(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("bytes.Bytes.hash", err)
 	}
@@ -7411,7 +7427,7 @@ func (b *bound) fn291(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("bytes.bytes_compare", 1, "bytes.bytes_compare", "b", err)
 	}
 	r0 := rt.BytesCompare(a0, a1)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("bytes.bytes_compare", err)
 	}
@@ -7423,7 +7439,7 @@ func (b *bound) fn292(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_bytes", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.to_bytes", 0, "strings.String.to_bytes", "s", err)
 	}
@@ -7440,7 +7456,7 @@ func (b *bound) fn293(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_string", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.to_string", 0, "int.Int.to_string", "n", err)
 	}
@@ -7457,7 +7473,7 @@ func (b *bound) fn294(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_float", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.to_float", 0, "int.Int.to_float", "x", err)
 	}
@@ -7474,11 +7490,11 @@ func (b *bound) fn295(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("averageable.int_ratio_to_float", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("averageable.int_ratio_to_float", 0, "averageable.int_ratio_to_float", "numerator", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("averageable.int_ratio_to_float", 1, "averageable.int_ratio_to_float", "denominator", err)
 	}
@@ -7495,16 +7511,16 @@ func (b *bound) fn296(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.wrapping_add", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.wrapping_add", 0, "int.Int.wrapping_add", "a", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.wrapping_add", 1, "int.Int.wrapping_add", "b", err)
 	}
 	r0 := rt.IntWrapAdd(a0, a1)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.wrapping_add", err)
 	}
@@ -7516,16 +7532,16 @@ func (b *bound) fn297(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.wrapping_sub", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.wrapping_sub", 0, "int.Int.wrapping_sub", "a", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.wrapping_sub", 1, "int.Int.wrapping_sub", "b", err)
 	}
 	r0 := rt.IntWrapSub(a0, a1)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.wrapping_sub", err)
 	}
@@ -7537,16 +7553,16 @@ func (b *bound) fn298(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.wrapping_mul", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.wrapping_mul", 0, "int.Int.wrapping_mul", "a", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.wrapping_mul", 1, "int.Int.wrapping_mul", "b", err)
 	}
 	r0 := rt.IntWrapMul(a0, a1)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.wrapping_mul", err)
 	}
@@ -7558,12 +7574,12 @@ func (b *bound) fn299(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.bit_count", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.bit_count", 0, "int.Int.bit_count", "n", err)
 	}
 	r0 := rt.IntBitCount(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.bit_count", err)
 	}
@@ -7575,12 +7591,12 @@ func (b *bound) fn300(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.bit_length", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.bit_length", 0, "int.Int.bit_length", "n", err)
 	}
 	r0 := rt.IntBitLength(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.bit_length", err)
 	}
@@ -7592,16 +7608,16 @@ func (b *bound) fn301(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.pow", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.pow", 0, "int.Int.pow", "n", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.pow", 1, "int.Int.pow", "exp", err)
 	}
 	r0 := rt.IntPow(a0, a1)
-	v0, err := b.out60(r0)
+	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.pow", err)
 	}
@@ -7613,12 +7629,12 @@ func (b *bound) fn302(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.sqrt", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.sqrt", 0, "int.Int.sqrt", "n", err)
 	}
 	r0 := rt.IntSqrt(a0)
-	v0, err := b.out60(r0)
+	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.sqrt", err)
 	}
@@ -7630,16 +7646,16 @@ func (b *bound) fn303(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.gcd", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.gcd", 0, "int.Int.gcd", "a", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.gcd", 1, "int.Int.gcd", "b", err)
 	}
 	r0 := rt.IntGcd(a0, a1)
-	v0, err := b.out60(r0)
+	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.gcd", err)
 	}
@@ -7651,16 +7667,16 @@ func (b *bound) fn304(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.Int.lcm", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.lcm", 0, "int.Int.lcm", "a", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.lcm", 1, "int.Int.lcm", "b", err)
 	}
 	r0 := rt.IntLcm(a0, a1)
-	v0, err := b.out60(r0)
+	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("int.Int.lcm", err)
 	}
@@ -7676,7 +7692,7 @@ func (b *bound) out306(v *rt.List[rt.Int]) (rt.Value, error) {
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out60(c.Head)
+		x, err := b.out3(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -7695,11 +7711,11 @@ func (b *bound) fn305(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("int.int_to_digits", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_to_digits", 0, "int.int_to_digits", "n", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_to_digits", 1, "int.int_to_digits", "base", err)
 	}
@@ -7720,7 +7736,7 @@ func (b *bound) in308(fr *rt.Frame, v rt.Value) (out *rt.List[rt.Int], err error
 	items := make([]rt.Int, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in44(fr, c.Head)
+		e, err := b.in39(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -7742,7 +7758,7 @@ func (b *bound) fn307(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("int.int_from_digits", 0, "int.int_from_digits", "digits", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("int.int_from_digits", 1, "int.int_from_digits", "base", err)
 	}
@@ -7763,7 +7779,7 @@ func (b *bound) fn307Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("int.int_from_digits", 0, "int.int_from_digits", "digits", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("int.int_from_digits", 1, "int.int_from_digits", "base", err)
 	}
@@ -7775,7 +7791,7 @@ func (b *bound) fn307Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out60(r0.Some)
+	v, err := b.out3(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("int.int_from_digits", err)
 	}
@@ -7892,7 +7908,7 @@ func (b *bound) fn314(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("float.float_round", 0, "float.float_round", "x", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("float.float_round", 1, "float.float_round", "scale", err)
 	}
@@ -7993,7 +8009,7 @@ func (b *bound) fn319Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out60(r0.Some)
+	v, err := b.out3(r0.Some)
 	if err != nil {
 		return nil, false, hostadapt.Returned("float.Float.to_int", err)
 	}
@@ -8010,7 +8026,7 @@ func (b *bound) fn320(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("float.float_bits", 0, "float.float_bits", "x", err)
 	}
 	r0 := rt.FloatBits(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("float.float_bits", err)
 	}
@@ -8252,7 +8268,7 @@ func (b *bound) fn334(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("decimal.Decimal.hash", 0, "decimal.Decimal.hash", "d", err)
 	}
 	r0 := rt.DecimalHash(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.hash", err)
 	}
@@ -8298,7 +8314,7 @@ func (b *bound) fn337(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("duration.render_nanos", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("duration.render_nanos", 0, "duration.render_nanos", "ns", err)
 	}
@@ -8359,7 +8375,7 @@ func (b *bound) fn340(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_codepoint", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.to_codepoint", 0, "int.Int.to_codepoint", "n", err)
 	}
@@ -8376,7 +8392,7 @@ func (b *bound) fn340Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("int.Int.to_codepoint", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("int.Int.to_codepoint", 0, "int.Int.to_codepoint", "n", err)
 	}
@@ -8521,7 +8537,7 @@ func (b *bound) fn350(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_codepoints", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.to_codepoints", 0, "strings.String.to_codepoints", "s", err)
 	}
@@ -8714,7 +8730,7 @@ func (b *bound) fn357(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("json.Json.decode", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("json.Json.decode", 0, "json.Json.decode", "source", err)
 	}
@@ -8731,7 +8747,7 @@ func (b *bound) fn357Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("json.Json.decode", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("json.Json.decode", 0, "json.Json.decode", "source", err)
 	}
@@ -8781,7 +8797,7 @@ func (b *bound) in370(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Json], er
 	ents := rt.MapEntries(m)
 	conv := make([]rt.MapEntry[string, rt.Json], len(ents))
 	for i, e := range ents {
-		k, err := b.in40(fr, e.Key)
+		k, err := b.in42(fr, e.Key)
 		if err != nil {
 			return out, fmt.Errorf("key %d: %w", i, err)
 		}
@@ -8805,7 +8821,7 @@ func (b *bound) in368(fr *rt.Frame, v rt.Value) (out rt.Json, err error) {
 	case "String":
 		{
 			p := hostadapt.Payload(r)
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("String: %w", err)
 			}
@@ -8815,7 +8831,7 @@ func (b *bound) in368(fr *rt.Frame, v rt.Value) (out rt.Json, err error) {
 	case "Int":
 		{
 			p := hostadapt.Payload(r)
-			x, err := b.in44(fr, p)
+			x, err := b.in39(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Int: %w", err)
 			}
@@ -8835,7 +8851,7 @@ func (b *bound) in368(fr *rt.Frame, v rt.Value) (out rt.Json, err error) {
 	case "Bool":
 		{
 			p := hostadapt.Payload(r)
-			x, err := b.in53(fr, p)
+			x, err := b.in54(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Bool: %w", err)
 			}
@@ -8943,7 +8959,7 @@ func (b *bound) in375(fr *rt.Frame, v rt.Value) (out rt.Backoff, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in44(fr, p)
+			x, err := b.in39(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Exponential.max_restarts: %w", err)
 			}
@@ -8995,7 +9011,7 @@ func (b *bound) fn373(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 5 {
 		return nil, hostadapt.Arity("supervisors.Supervisor.new_exact", 5, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("supervisors.Supervisor.new_exact", 0, "supervisors.Supervisor.new_exact", "max_running", err)
 	}
@@ -9098,7 +9114,7 @@ func (b *bound) in384(fr *rt.Frame, v rt.Value) (out rt.Maybe[string], err error
 	}
 	switch tag {
 	case "Some":
-		x, err := b.in40(fr, hostadapt.Payload(r))
+		x, err := b.in42(fr, hostadapt.Payload(r))
 		if err != nil {
 			return out, fmt.Errorf("Some: %w", err)
 		}
@@ -9487,7 +9503,7 @@ func (b *bound) fn395(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("int.Int.to_decimal", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("int.Int.to_decimal", 0, "int.Int.to_decimal", "n", err)
 	}
@@ -9521,7 +9537,7 @@ func (b *bound) fn397(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_decimal", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.to_decimal", 0, "strings.String.to_decimal", "s", err)
 	}
@@ -9538,7 +9554,7 @@ func (b *bound) fn397Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("strings.String.to_decimal", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("strings.String.to_decimal", 0, "strings.String.to_decimal", "s", err)
 	}
@@ -9575,7 +9591,7 @@ func (b *bound) fn400(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_float", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.to_float", 0, "strings.String.to_float", "s", err)
 	}
@@ -9592,7 +9608,7 @@ func (b *bound) fn400Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("strings.String.to_float", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("strings.String.to_float", 0, "strings.String.to_float", "s", err)
 	}
@@ -9621,7 +9637,7 @@ func (b *bound) fn402(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("decimal.Decimal.to_int", 0, "decimal.Decimal.to_int", "d", err)
 	}
 	r0 := rt.DecimalToInt(a0)
-	v0, err := b.out60(r0)
+	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.to_int", err)
 	}
@@ -9654,7 +9670,7 @@ func (b *bound) fn404(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.to_decimal", 0, "float.Float.to_decimal", "x", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("float.Float.to_decimal", 1, "float.Float.to_decimal", "scale", err)
 	}
@@ -9679,7 +9695,7 @@ func (b *bound) fn404Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("float.Float.to_decimal", 0, "float.Float.to_decimal", "x", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("float.Float.to_decimal", 1, "float.Float.to_decimal", "scale", err)
 	}
@@ -9715,7 +9731,7 @@ func (b *bound) fn405(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.divide", 1, "decimal.Decimal.divide", "b", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.divide", 2, "decimal.Decimal.divide", "scale", err)
 	}
@@ -9789,7 +9805,7 @@ func (b *bound) fn407(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.round", 0, "decimal.Decimal.round", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.round", 1, "decimal.Decimal.round", "scale", err)
 	}
@@ -9814,7 +9830,7 @@ func (b *bound) fn408(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.round_exact", 0, "decimal.Decimal.round_exact", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.round_exact", 1, "decimal.Decimal.round_exact", "scale", err)
 	}
@@ -9835,7 +9851,7 @@ func (b *bound) fn408Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.Decimal.round_exact", 0, "decimal.Decimal.round_exact", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.Decimal.round_exact", 1, "decimal.Decimal.round_exact", "scale", err)
 	}
@@ -9863,7 +9879,7 @@ func (b *bound) fn409(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.pow", 0, "decimal.Decimal.pow", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.pow", 1, "decimal.Decimal.pow", "exp", err)
 	}
@@ -9884,7 +9900,7 @@ func (b *bound) fn410(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.sqrt", 0, "decimal.Decimal.sqrt", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.sqrt", 1, "decimal.Decimal.sqrt", "scale", err)
 	}
@@ -9909,7 +9925,7 @@ func (b *bound) fn411(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.sqrt_exact", 0, "decimal.Decimal.sqrt_exact", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("decimal.Decimal.sqrt_exact", 1, "decimal.Decimal.sqrt_exact", "scale", err)
 	}
@@ -9930,7 +9946,7 @@ func (b *bound) fn411Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.Decimal.sqrt_exact", 0, "decimal.Decimal.sqrt_exact", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("decimal.Decimal.sqrt_exact", 1, "decimal.Decimal.sqrt_exact", "scale", err)
 	}
@@ -9976,7 +9992,7 @@ func (b *bound) fn413(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("decimal.Decimal.scale", 0, "decimal.Decimal.scale", "d", err)
 	}
 	r0 := rt.DecimalScale(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("decimal.Decimal.scale", err)
 	}
@@ -9988,11 +10004,11 @@ func (b *bound) fn414(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.repeat", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.repeat", 0, "strings.String.repeat", "s", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.repeat", 1, "strings.String.repeat", "count", err)
 	}
@@ -10267,7 +10283,7 @@ func (b *bound) fn428(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("strings.String.normalize", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.normalize", 0, "strings.String.normalize", "s", err)
 	}
@@ -10288,7 +10304,7 @@ func (b *bound) fn430(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("strings.String.to_literal", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("strings.String.to_literal", 0, "strings.String.to_literal", "s", err)
 	}
@@ -10397,7 +10413,7 @@ func (b *bound) fn431(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("dynamic.Dynamic.field", 0, "dynamic.Dynamic.field", "d", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("dynamic.Dynamic.field", 1, "dynamic.Dynamic.field", "name", err)
 	}
@@ -10418,7 +10434,7 @@ func (b *bound) fn431Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("dynamic.Dynamic.field", 0, "dynamic.Dynamic.field", "d", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("dynamic.Dynamic.field", 1, "dynamic.Dynamic.field", "name", err)
 	}
@@ -10446,7 +10462,7 @@ func (b *bound) fn441(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("dynamic.Dynamic.index", 0, "dynamic.Dynamic.index", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("dynamic.Dynamic.index", 1, "dynamic.Dynamic.index", "i", err)
 	}
@@ -10467,7 +10483,7 @@ func (b *bound) fn441Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("dynamic.Dynamic.index", 0, "dynamic.Dynamic.index", "d", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("dynamic.Dynamic.index", 1, "dynamic.Dynamic.index", "i", err)
 	}
@@ -10495,7 +10511,7 @@ func (b *bound) fn442(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("dynamic.Dynamic.path", 0, "dynamic.Dynamic.path", "d", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("dynamic.Dynamic.path", 1, "dynamic.Dynamic.path", "dotted", err)
 	}
@@ -10516,7 +10532,7 @@ func (b *bound) fn442Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("dynamic.Dynamic.path", 0, "dynamic.Dynamic.path", "d", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("dynamic.Dynamic.path", 1, "dynamic.Dynamic.path", "dotted", err)
 	}
@@ -10648,7 +10664,7 @@ func (b *bound) fn446Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out60(r0.Ok)
+	v, err := b.out3(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("dynamic.Dynamic.as_int", err)
 	}
@@ -10971,7 +10987,7 @@ func (b *bound) fn466(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("dynamic.Dynamic.hash", 0, "dynamic.Dynamic.hash", "d", err)
 	}
 	r0 := rt.DynamicHashInt(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("dynamic.Dynamic.hash", err)
 	}
@@ -10987,7 +11003,7 @@ func (b *bound) fn467(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("dynamic.Dynamic.has", 0, "dynamic.Dynamic.has", "d", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("dynamic.Dynamic.has", 1, "dynamic.Dynamic.has", "name", err)
 	}
@@ -11301,7 +11317,7 @@ func (b *bound) fn483(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.read_up_to", 0, "io.read_up_to", "r", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("io.read_up_to", 1, "io.read_up_to", "max", err)
 	}
@@ -11322,7 +11338,7 @@ func (b *bound) fn483Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.read_up_to", 0, "io.read_up_to", "r", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.read_up_to", 1, "io.read_up_to", "max", err)
 	}
@@ -11531,7 +11547,7 @@ func (b *bound) fn493Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out3(r0.Ok)
+	v, err := b.out8(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.Reader.copy_to", err)
 	}
@@ -11624,7 +11640,7 @@ func (b *bound) fn502(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("io.Reader.from_text", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("io.Reader.from_text", 0, "io.Reader.from_text", "text", err)
 	}
@@ -11669,7 +11685,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("NotFound.path: %w", err)
 			}
@@ -11682,7 +11698,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("AlreadyExists.path: %w", err)
 			}
@@ -11695,7 +11711,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("PermissionDenied.path: %w", err)
 			}
@@ -11708,7 +11724,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("NotADirectory.path: %w", err)
 			}
@@ -11721,7 +11737,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("IsADirectory.path: %w", err)
 			}
@@ -11734,7 +11750,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("DirectoryNotEmpty.path: %w", err)
 			}
@@ -11747,7 +11763,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("InvalidPath.path: %w", err)
 			}
@@ -11758,7 +11774,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("InvalidPath.reason: %w", err)
 			}
@@ -11771,7 +11787,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("InvalidText.path: %w", err)
 			}
@@ -11782,7 +11798,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in44(fr, p)
+			x, err := b.in39(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("InvalidText.offset: %w", err)
 			}
@@ -11795,7 +11811,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("NoSpace.path: %w", err)
 			}
@@ -11808,7 +11824,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("ReadOnly.path: %w", err)
 			}
@@ -11829,7 +11845,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Unsupported.operation: %w", err)
 			}
@@ -11840,7 +11856,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Unsupported.target: %w", err)
 			}
@@ -11853,7 +11869,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Other.operation: %w", err)
 			}
@@ -11864,7 +11880,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Other.path: %w", err)
 			}
@@ -11875,7 +11891,7 @@ func (b *bound) in507(fr *rt.Frame, v rt.Value) (out rt.IOError, err error) {
 			if err != nil {
 				return out, err
 			}
-			x, err := b.in40(fr, p)
+			x, err := b.in42(fr, p)
 			if err != nil {
 				return out, fmt.Errorf("Other.code: %w", err)
 			}
@@ -12004,7 +12020,7 @@ func (b *bound) fn509(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.Writer.write_text", 0, "io.Writer.write_text", "w", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("io.Writer.write_text", 1, "io.Writer.write_text", "text", err)
 	}
@@ -12025,7 +12041,7 @@ func (b *bound) fn509Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.Writer.write_text", 0, "io.Writer.write_text", "w", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.Writer.write_text", 1, "io.Writer.write_text", "text", err)
 	}
@@ -12220,7 +12236,7 @@ func (b *bound) fn513(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.writer_from_fn", 1, "io.writer_from_fn", "close", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("io.writer_from_fn", 2, "io.writer_from_fn", "unbuffered", err)
 	}
@@ -12267,11 +12283,11 @@ func (b *bound) fn520(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("embed/host.read", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("embed/host.read", 0, "embed/host.read", "handle", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("embed/host.read", 1, "embed/host.read", "path", err)
 	}
@@ -12288,11 +12304,11 @@ func (b *bound) fn521(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("embed/host.sum", 2, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("embed/host.sum", 0, "embed/host.sum", "handle", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("embed/host.sum", 1, "embed/host.sum", "path", err)
 	}
@@ -12309,7 +12325,7 @@ func (b *bound) fn522(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.read", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.read", 0, "fs/host.read", "path", err)
 	}
@@ -12326,7 +12342,7 @@ func (b *bound) fn522Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.read", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.read", 0, "fs/host.read", "path", err)
 	}
@@ -12350,7 +12366,7 @@ func (b *bound) fn523(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.read_text", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.read_text", 0, "fs/host.read_text", "path", err)
 	}
@@ -12367,7 +12383,7 @@ func (b *bound) fn523Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.read_text", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.read_text", 0, "fs/host.read_text", "path", err)
 	}
@@ -12391,7 +12407,7 @@ func (b *bound) fn524(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 3 {
 		return nil, hostadapt.Arity("fs/host.write", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.write", 0, "fs/host.write", "path", err)
 	}
@@ -12399,7 +12415,7 @@ func (b *bound) fn524(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.write", 1, "fs/host.write", "data", err)
 	}
-	a2, err := b.in39(fr, args[2])
+	a2, err := b.in41(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.write", 2, "fs/host.write", "mode", err)
 	}
@@ -12416,7 +12432,7 @@ func (b *bound) fn524Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 3 {
 		return nil, false, hostadapt.Arity("fs/host.write", 3, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.write", 0, "fs/host.write", "path", err)
 	}
@@ -12424,7 +12440,7 @@ func (b *bound) fn524Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.write", 1, "fs/host.write", "data", err)
 	}
-	a2, err := b.in39(fr, args[2])
+	a2, err := b.in41(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.write", 2, "fs/host.write", "mode", err)
 	}
@@ -12471,7 +12487,7 @@ func (b *bound) fn525(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.open", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.open", 0, "fs/host.open", "path", err)
 	}
@@ -12488,7 +12504,7 @@ func (b *bound) fn525Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.open", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.open", 0, "fs/host.open", "path", err)
 	}
@@ -12535,11 +12551,11 @@ func (b *bound) fn529(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("fs/host.create", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.create", 0, "fs/host.create", "path", err)
 	}
-	a1, err := b.in39(fr, args[1])
+	a1, err := b.in41(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.create", 1, "fs/host.create", "mode", err)
 	}
@@ -12556,11 +12572,11 @@ func (b *bound) fn529Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("fs/host.create", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.create", 0, "fs/host.create", "path", err)
 	}
-	a1, err := b.in39(fr, args[1])
+	a1, err := b.in41(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.create", 1, "fs/host.create", "mode", err)
 	}
@@ -12607,7 +12623,7 @@ func (b *bound) fn533(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.list", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.list", 0, "fs/host.list", "dir", err)
 	}
@@ -12624,7 +12640,7 @@ func (b *bound) fn533Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.list", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.list", 0, "fs/host.list", "dir", err)
 	}
@@ -12648,11 +12664,11 @@ func (b *bound) fn537(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("fs/host.create_dir", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.create_dir", 0, "fs/host.create_dir", "path", err)
 	}
-	a1, err := b.in53(fr, args[1])
+	a1, err := b.in54(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.create_dir", 1, "fs/host.create_dir", "parents", err)
 	}
@@ -12669,11 +12685,11 @@ func (b *bound) fn537Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("fs/host.create_dir", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.create_dir", 0, "fs/host.create_dir", "path", err)
 	}
-	a1, err := b.in53(fr, args[1])
+	a1, err := b.in54(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.create_dir", 1, "fs/host.create_dir", "parents", err)
 	}
@@ -12697,7 +12713,7 @@ func (b *bound) fn538(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.remove", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.remove", 0, "fs/host.remove", "path", err)
 	}
@@ -12714,7 +12730,7 @@ func (b *bound) fn538Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.remove", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.remove", 0, "fs/host.remove", "path", err)
 	}
@@ -12738,7 +12754,7 @@ func (b *bound) fn539(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.remove_all", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.remove_all", 0, "fs/host.remove_all", "path", err)
 	}
@@ -12755,7 +12771,7 @@ func (b *bound) fn539Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.remove_all", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.remove_all", 0, "fs/host.remove_all", "path", err)
 	}
@@ -12779,11 +12795,11 @@ func (b *bound) fn540(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("fs/host.rename", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.rename", 0, "fs/host.rename", "from", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.rename", 1, "fs/host.rename", "to", err)
 	}
@@ -12800,11 +12816,11 @@ func (b *bound) fn540Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("fs/host.rename", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.rename", 0, "fs/host.rename", "from", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.rename", 1, "fs/host.rename", "to", err)
 	}
@@ -12828,11 +12844,11 @@ func (b *bound) fn541(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("fs/host.copy", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.copy", 0, "fs/host.copy", "from", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.copy", 1, "fs/host.copy", "to", err)
 	}
@@ -12849,11 +12865,11 @@ func (b *bound) fn541Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("fs/host.copy", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.copy", 0, "fs/host.copy", "from", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.copy", 1, "fs/host.copy", "to", err)
 	}
@@ -12900,7 +12916,7 @@ func (b *bound) fn542(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.metadata", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.metadata", 0, "fs/host.metadata", "path", err)
 	}
@@ -12917,7 +12933,7 @@ func (b *bound) fn542Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.metadata", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.metadata", 0, "fs/host.metadata", "path", err)
 	}
@@ -12941,7 +12957,7 @@ func (b *bound) fn546(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.link_metadata", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.link_metadata", 0, "fs/host.link_metadata", "path", err)
 	}
@@ -12958,7 +12974,7 @@ func (b *bound) fn546Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.link_metadata", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.link_metadata", 0, "fs/host.link_metadata", "path", err)
 	}
@@ -12982,11 +12998,11 @@ func (b *bound) fn547(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("fs/host.create_symlink", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.create_symlink", 0, "fs/host.create_symlink", "path", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.create_symlink", 1, "fs/host.create_symlink", "target", err)
 	}
@@ -13003,11 +13019,11 @@ func (b *bound) fn547Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("fs/host.create_symlink", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.create_symlink", 0, "fs/host.create_symlink", "path", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.create_symlink", 1, "fs/host.create_symlink", "target", err)
 	}
@@ -13031,7 +13047,7 @@ func (b *bound) fn548(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.read_link", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.read_link", 0, "fs/host.read_link", "path", err)
 	}
@@ -13048,7 +13064,7 @@ func (b *bound) fn548Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.read_link", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.read_link", 0, "fs/host.read_link", "path", err)
 	}
@@ -13072,11 +13088,11 @@ func (b *bound) fn549(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("fs/host.set_mode", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.set_mode", 0, "fs/host.set_mode", "path", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.set_mode", 1, "fs/host.set_mode", "mode", err)
 	}
@@ -13093,11 +13109,11 @@ func (b *bound) fn549Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("fs/host.set_mode", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.set_mode", 0, "fs/host.set_mode", "path", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.set_mode", 1, "fs/host.set_mode", "mode", err)
 	}
@@ -13149,11 +13165,11 @@ func (b *bound) fn550(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("fs/host.open_file", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.open_file", 0, "fs/host.open_file", "path", err)
 	}
-	a1, err := b.in39(fr, args[1])
+	a1, err := b.in41(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.open_file", 1, "fs/host.open_file", "access", err)
 	}
@@ -13170,11 +13186,11 @@ func (b *bound) fn550Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 2 {
 		return nil, false, hostadapt.Arity("fs/host.open_file", 2, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.open_file", 0, "fs/host.open_file", "path", err)
 	}
-	a1, err := b.in39(fr, args[1])
+	a1, err := b.in41(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.open_file", 1, "fs/host.open_file", "access", err)
 	}
@@ -13226,7 +13242,7 @@ func (b *bound) fn555(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("fs/host.within", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.within", 0, "fs/host.within", "dir", err)
 	}
@@ -13243,7 +13259,7 @@ func (b *bound) fn555Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("fs/host.within", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("fs/host.within", 0, "fs/host.within", "dir", err)
 	}
@@ -13306,7 +13322,7 @@ func (b *bound) fn562(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.file_read", 0, "io.file_read", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("io.file_read", 1, "io.file_read", "max", err)
 	}
@@ -13327,7 +13343,7 @@ func (b *bound) fn562Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.file_read", 0, "io.file_read", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.file_read", 1, "io.file_read", "max", err)
 	}
@@ -13355,11 +13371,11 @@ func (b *bound) fn564(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.File.read_at", 0, "io.File.read_at", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("io.File.read_at", 1, "io.File.read_at", "position", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("io.File.read_at", 2, "io.File.read_at", "max", err)
 	}
@@ -13380,11 +13396,11 @@ func (b *bound) fn564Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.read_at", 0, "io.File.read_at", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.read_at", 1, "io.File.read_at", "position", err)
 	}
-	a2, err := b.in44(fr, args[2])
+	a2, err := b.in39(fr, args[2])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.read_at", 2, "io.File.read_at", "max", err)
 	}
@@ -13461,7 +13477,7 @@ func (b *bound) fn566(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.File.write_at", 0, "io.File.write_at", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("io.File.write_at", 1, "io.File.write_at", "position", err)
 	}
@@ -13486,7 +13502,7 @@ func (b *bound) fn566Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.write_at", 0, "io.File.write_at", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.write_at", 1, "io.File.write_at", "position", err)
 	}
@@ -13518,7 +13534,7 @@ func (b *bound) fn567(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.File.seek", 0, "io.File.seek", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("io.File.seek", 1, "io.File.seek", "position", err)
 	}
@@ -13539,7 +13555,7 @@ func (b *bound) fn567Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.seek", 0, "io.File.seek", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.seek", 1, "io.File.seek", "position", err)
 	}
@@ -13592,7 +13608,7 @@ func (b *bound) fn568Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out3(r0.Ok)
+	v, err := b.out8(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.File.position", err)
 	}
@@ -13633,7 +13649,7 @@ func (b *bound) fn569Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 		}
 		return rec, false, nil
 	}
-	v, err := b.out3(r0.Ok)
+	v, err := b.out8(r0.Ok)
 	if err != nil {
 		return nil, false, hostadapt.Returned("io.File.size", err)
 	}
@@ -13649,7 +13665,7 @@ func (b *bound) fn570(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("io.File.truncate", 0, "io.File.truncate", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("io.File.truncate", 1, "io.File.truncate", "size", err)
 	}
@@ -13670,7 +13686,7 @@ func (b *bound) fn570Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.truncate", 0, "io.File.truncate", "f", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, false, hostadapt.Param("io.File.truncate", 1, "io.File.truncate", "size", err)
 	}
@@ -13818,7 +13834,7 @@ func (b *bound) in576(fr *rt.Frame, v rt.Value) (out rt.Map[string, rt.Bytes], e
 	ents := rt.MapEntries(m)
 	conv := make([]rt.MapEntry[string, rt.Bytes], len(ents))
 	for i, e := range ents {
-		k, err := b.in40(fr, e.Key)
+		k, err := b.in42(fr, e.Key)
 		if err != nil {
 			return out, fmt.Errorf("key %d: %w", i, err)
 		}
@@ -13840,11 +13856,11 @@ func (b *bound) in577(fr *rt.Frame, v rt.Value) (out rt.Map[string, string], err
 	ents := rt.MapEntries(m)
 	conv := make([]rt.MapEntry[string, string], len(ents))
 	for i, e := range ents {
-		k, err := b.in40(fr, e.Key)
+		k, err := b.in42(fr, e.Key)
 		if err != nil {
 			return out, fmt.Errorf("key %d: %w", i, err)
 		}
-		x, err := b.in40(fr, e.Val)
+		x, err := b.in42(fr, e.Val)
 		if err != nil {
 			return out, fmt.Errorf("value %d: %w", i, err)
 		}
@@ -13858,7 +13874,7 @@ func (b *bound) fn575(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 4 {
 		return nil, hostadapt.Arity("fs/host.new_sandbox", 4, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.new_sandbox", 0, "fs/host.new_sandbox", "cwd", err)
 	}
@@ -13891,11 +13907,11 @@ func (b *bound) fn578(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.sandbox_fail", 0, "fs/host.sandbox_fail", "sandbox", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.sandbox_fail", 1, "fs/host.sandbox_fail", "path", err)
 	}
-	a2, err := b.in39(fr, args[2])
+	a2, err := b.in41(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.sandbox_fail", 2, "fs/host.sandbox_fail", "operation", err)
 	}
@@ -13903,7 +13919,7 @@ func (b *bound) fn578(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.sandbox_fail", 3, "fs/host.sandbox_fail", "error", err)
 	}
-	a4, err := b.in44(fr, args[4])
+	a4, err := b.in39(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("fs/host.sandbox_fail", 4, "fs/host.sandbox_fail", "nth", err)
 	}
@@ -13993,7 +14009,7 @@ func (b *bound) in584(fr *rt.Frame, v rt.Value) (out *rt.List[bool], err error) 
 	items := make([]bool, 0, hostadapt.Len(xs))
 	i := 0
 	for c := xs; c != nil; c = c.Tail {
-		e, err := b.in53(fr, c.Head)
+		e, err := b.in54(fr, c.Head)
 		if err != nil {
 			return out, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -14020,7 +14036,7 @@ func (b *bound) in585(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, string, int
 		if err != nil {
 			panic(hostadapt.Unwind{Err: err})
 		}
-		y, err := b.in40(fr, res)
+		y, err := b.in42(fr, res)
 		if err != nil {
 			panic(hostadapt.Unwind{Err: err})
 		}
@@ -14115,7 +14131,7 @@ func (b *bound) out600(v *rt.List[int64]) (rt.Value, error) {
 	items := make([]rt.Value, 0, n)
 	i := 0
 	for c := v; c != nil; c = c.Tail {
-		x, err := b.out3(c.Head)
+		x, err := b.out8(c.Head)
 		if err != nil {
 			return nil, fmt.Errorf("index %d: %w", i, err)
 		}
@@ -14322,7 +14338,7 @@ func (b *bound) in641(fr *rt.Frame, v rt.Value) (out func(*rt.Frame, *rt.List[*r
 		if err != nil {
 			panic(hostadapt.Unwind{Err: err})
 		}
-		y, err := b.in40(fr, res)
+		y, err := b.in42(fr, res)
 		if err != nil {
 			panic(hostadapt.Unwind{Err: err})
 		}
@@ -14905,7 +14921,7 @@ func (b *bound) fn811(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 9 {
 		return nil, hostadapt.Arity("process/host.start", 9, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 0, "process/host.start", "program", err)
 	}
@@ -14917,15 +14933,15 @@ func (b *bound) fn811(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 2, "process/host.start", "env", err)
 	}
-	a3, err := b.in53(fr, args[3])
+	a3, err := b.in54(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 3, "process/host.start", "clear_env", err)
 	}
-	a4, err := b.in40(fr, args[4])
+	a4, err := b.in42(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 4, "process/host.start", "dir", err)
 	}
-	a5, err := b.in39(fr, args[5])
+	a5, err := b.in41(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 5, "process/host.start", "stdin", err)
 	}
@@ -14933,11 +14949,11 @@ func (b *bound) fn811(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 6, "process/host.start", "input", err)
 	}
-	a7, err := b.in39(fr, args[7])
+	a7, err := b.in41(fr, args[7])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 7, "process/host.start", "stdout", err)
 	}
-	a8, err := b.in39(fr, args[8])
+	a8, err := b.in41(fr, args[8])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.start", 8, "process/host.start", "stderr", err)
 	}
@@ -14954,7 +14970,7 @@ func (b *bound) fn811Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if len(args) != 9 {
 		return nil, false, hostadapt.Arity("process/host.start", 9, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 0, "process/host.start", "program", err)
 	}
@@ -14966,15 +14982,15 @@ func (b *bound) fn811Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 2, "process/host.start", "env", err)
 	}
-	a3, err := b.in53(fr, args[3])
+	a3, err := b.in54(fr, args[3])
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 3, "process/host.start", "clear_env", err)
 	}
-	a4, err := b.in40(fr, args[4])
+	a4, err := b.in42(fr, args[4])
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 4, "process/host.start", "dir", err)
 	}
-	a5, err := b.in39(fr, args[5])
+	a5, err := b.in41(fr, args[5])
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 5, "process/host.start", "stdin", err)
 	}
@@ -14982,11 +14998,11 @@ func (b *bound) fn811Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, e
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 6, "process/host.start", "input", err)
 	}
-	a7, err := b.in39(fr, args[7])
+	a7, err := b.in41(fr, args[7])
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 7, "process/host.start", "stdout", err)
 	}
-	a8, err := b.in39(fr, args[8])
+	a8, err := b.in41(fr, args[8])
 	if err != nil {
 		return nil, false, hostadapt.Param("process/host.start", 8, "process/host.start", "stderr", err)
 	}
@@ -15138,7 +15154,7 @@ func (b *bound) fn824(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.captured", 0, "process/host.captured", "child", err)
 	}
-	a1, err := b.in39(fr, args[1])
+	a1, err := b.in41(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.captured", 1, "process/host.captured", "stream", err)
 	}
@@ -15203,7 +15219,7 @@ func (b *bound) fn828(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 0, "process/host.fake_answer", "fake", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 1, "process/host.fake_answer", "program", err)
 	}
@@ -15211,11 +15227,11 @@ func (b *bound) fn828(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 2, "process/host.fake_answer", "args", err)
 	}
-	a3, err := b.in53(fr, args[3])
+	a3, err := b.in54(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 3, "process/host.fake_answer", "any_args", err)
 	}
-	a4, err := b.in39(fr, args[4])
+	a4, err := b.in41(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_answer", 4, "process/host.fake_answer", "code", err)
 	}
@@ -15244,7 +15260,7 @@ func (b *bound) fn830(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_refuse", 0, "process/host.fake_refuse", "fake", err)
 	}
-	a1, err := b.in40(fr, args[1])
+	a1, err := b.in42(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_refuse", 1, "process/host.fake_refuse", "program", err)
 	}
@@ -15252,7 +15268,7 @@ func (b *bound) fn830(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_refuse", 2, "process/host.fake_refuse", "args", err)
 	}
-	a3, err := b.in53(fr, args[3])
+	a3, err := b.in54(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_refuse", 3, "process/host.fake_refuse", "any_args", err)
 	}
@@ -15278,7 +15294,7 @@ func (b *bound) fn831(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("process/host.fake_calls", 0, "process/host.fake_calls", "fake", err)
 	}
 	r0 := stdprocess.FakeCalls(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("process/host.fake_calls", err)
 	}
@@ -15294,7 +15310,7 @@ func (b *bound) fn832(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_command", 0, "process/host.fake_command", "fake", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_command", 1, "process/host.fake_command", "i", err)
 	}
@@ -15315,7 +15331,7 @@ func (b *bound) fn833(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_dir", 0, "process/host.fake_dir", "fake", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_dir", 1, "process/host.fake_dir", "i", err)
 	}
@@ -15354,7 +15370,7 @@ func (b *bound) fn834(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_env", 0, "process/host.fake_env", "fake", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_env", 1, "process/host.fake_env", "i", err)
 	}
@@ -15375,7 +15391,7 @@ func (b *bound) fn836(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_input", 0, "process/host.fake_input", "fake", err)
 	}
-	a1, err := b.in44(fr, args[1])
+	a1, err := b.in39(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("process/host.fake_input", 1, "process/host.fake_input", "i", err)
 	}
@@ -15428,15 +15444,15 @@ func (b *bound) fn837(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.open", 2, "csv/host.open", "comment", err)
 	}
-	a3, err := b.in53(fr, args[3])
+	a3, err := b.in54(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.open", 3, "csv/host.open", "trim", err)
 	}
-	a4, err := b.in53(fr, args[4])
+	a4, err := b.in54(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.open", 4, "csv/host.open", "lazy", err)
 	}
-	a5, err := b.in44(fr, args[5])
+	a5, err := b.in39(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.open", 5, "csv/host.open", "fields", err)
 	}
@@ -15484,7 +15500,7 @@ func (b *bound) fn842(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("csv/host.line", 0, "csv/host.line", "records", err)
 	}
 	r0 := stdcsv.Line(a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("csv/host.line", err)
 	}
@@ -15555,7 +15571,7 @@ func (b *bound) fn846(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.encode", 1, "csv/host.encode", "delimiter", err)
 	}
-	a2, err := b.in53(fr, args[2])
+	a2, err := b.in54(fr, args[2])
 	if err != nil {
 		return nil, hostadapt.Param("csv/host.encode", 2, "csv/host.encode", "crlf", err)
 	}
@@ -15581,7 +15597,7 @@ func (b *bound) fn847(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.open", 0, "xml/host.open", "reader", err)
 	}
-	a1, err := b.in53(fr, args[1])
+	a1, err := b.in54(fr, args[1])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.open", 1, "xml/host.open", "allow_doctype", err)
 	}
@@ -15612,7 +15628,7 @@ func (b *bound) fn849(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("xml/host.next", 0, "xml/host.next", "tokens", err)
 	}
 	r0 := stdxml.Next(fr, a0)
-	v0, err := b.out3(r0)
+	v0, err := b.out8(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.next", err)
 	}
@@ -15777,7 +15793,7 @@ func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.escape_text", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.escape_text", 0, "xml/host.escape_text", "text", err)
 	}
@@ -15794,7 +15810,7 @@ func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.escape_attribute", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.escape_attribute", 0, "xml/host.escape_attribute", "text", err)
 	}
@@ -15811,7 +15827,7 @@ func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.is_name", 1, len(args))
 	}
-	a0, err := b.in40(fr, args[0])
+	a0, err := b.in42(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("xml/host.is_name", 0, "xml/host.is_name", "text", err)
 	}
@@ -15828,12 +15844,12 @@ func (b *bound) fn863(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("iter.as_count", 1, len(args))
 	}
-	a0, err := b.in44(fr, args[0])
+	a0, err := b.in39(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("iter.as_count", 0, "iter.as_count", "n", err)
 	}
 	r0 := rt.IntAsCount(a0)
-	v0, err := b.out60(r0)
+	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("iter.as_count", err)
 	}
@@ -16091,7 +16107,7 @@ var pure = map[string]bool{
 	"calendar.offset_add_months":          true,
 	"calendar.offset_add_nanos":           true,
 	"calendar.offset_add_years":           true,
-	"calendar.offset_from_instant_raw":    true,
+	"calendar.offset_from_instant_nanos":  true,
 	"calendar.offset_parse_raw":           true,
 	"calendar.offset_with_offset_raw":     true,
 	"calendar.pattern_check":              true,

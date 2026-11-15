@@ -128,6 +128,7 @@ calendar.nomi:DateTime.to_instant	ran
 calendar.nomi:DateTime.to_naive	ran
 calendar.nomi:DateTime.to_string_with	ran
 calendar.nomi:DateTime.with_zone	ran
+calendar.nomi:DateTime.zone	ran
 calendar.nomi:DateTimeFields.equal	ran
 calendar.nomi:DateTimeFields.from_fragments	ran
 calendar.nomi:DateTimeFields.inspect	ran

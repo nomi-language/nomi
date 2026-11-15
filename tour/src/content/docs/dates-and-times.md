@@ -136,8 +136,9 @@ run.
 Neither has a range, so `Instant + Duration` and the difference of two
 instants never fault. Go's clock counts the years 1677 to 2262, and a
 function that hands an Instant to Go says what one outside them means: a
-deadline past 2262 never comes. An `OffsetDateTime` or `DateTime` holds
-any year a `Date` does.
+deadline past 2262 never comes. The calendar types have no range either: a
+year is an `Int` of any size, and one outside 0000 to 9999 is written with a
+sign and at least six digits, as in `Date"+010000-01-01"`.
 
 ## Equality compares moments
 

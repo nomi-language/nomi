@@ -4596,7 +4596,7 @@ Values cross as `ToJson` writes them and `FromJson` reads them:
 | `Decimal` | string of its exact digits, scale kept (`"12.50"`); a number is read too | `string` |
 | `Uuid` | string, lowercase 8-4-4-4-12 hex | `string` |
 | `Instant` | string, RFC 3339 in UTC (`"2023-11-14T22:13:20.25Z"`); any offset is read | `string` |
-| `Date`, `Time`, `NaiveDateTime` | string, `YYYY-MM-DD`, `HH:MM:SS[.fff]`, `YYYY-MM-DDTHH:MM:SS[.fff]` | `string` |
+| `Date`, `Time`, `NaiveDateTime` | string, `YYYY-MM-DD`, `HH:MM:SS[.fff]`, `YYYY-MM-DDTHH:MM:SS[.fff]`; a year outside 0000 to 9999 as `+010000` | `string` |
 | `List<T>`, `Vector<T>`, `Set<T>` | array | array |
 | `Map<String, V>` | object | object |
 | struct | object, as `derive ToJson` writes it | object |
@@ -4753,9 +4753,13 @@ Where a value must fit a machine integer, the boundary says so:
   range, and an [`Instant`](/reference/instant/) an `Int` of nanoseconds
   from the epoch with none, so `Instant + Duration` never faults; a wait
   past the 64 bits the clock counts (about 292 years) never ends, and a
-  deadline past 2262 never comes. An `OffsetDateTime` or `DateTime` holds
-  any instant whose date a `Date` holds, about 292 billion years either
-  way.
+  deadline past 2262 never comes. The calendar types have no range either:
+  a [`Date`](/reference/calendar/)'s year is an `Int` of any size, an
+  `OffsetDateTime` or `DateTime` holds any `Instant`, and no construction,
+  conversion or arithmetic on them faults for how far it goes. A year
+  outside 0000 to 9999 is written in ISO 8601's expanded form, a sign and
+  at least six digits (`+010000-01-01`, `-000001-12-31`), and every `parse`
+  reads it back.
   [std::json](/reference/json/) reads and writes an `Int` of any size, and an
   `export fn` result past ±2⁵³ fails the call (§7 *Exported Functions*).
 
@@ -7037,11 +7041,11 @@ A trap prints `line N:` and then its own text: `` line 4: `Int.from_digits(ds, 2
 
 - `N` is a line of the program's own code: the line of the operation that
   trapped or, when the trap happens inside the standard library, the line of
-  the program's call into it, however many std calls deep. `late = start +
-  Duration.hours(3_000_000_000_000_000)` on line 2, with `start` an
-  `OffsetDateTime` at the epoch, prints `line 2: Date out of range:
-  1970-01-01T00:00:00+00:00 plus 3000000000000000h is past what a Date
-  holds, about 292 billion years either way`.
+  the program's call into it, however many std calls deep. `shown =
+  Decimal.format(1.5d, locale, fraction: Range.from(4_294_967_298))` on
+  line 2, which rounds through a std function of `Decimal.format`'s own,
+  prints `line 2: Decimal.round: scale 4294967298 is past a Decimal's,
+  which is -2147483648 to 2147483647`.
 - A lambda of the program that traps while a std function runs it
   (`Iter.map(xs, fn i -> Vector.get(v, i)!)`) is the program's code, so the trap names the
   lambda's line.

@@ -85,7 +85,7 @@ func TestCalendarZoneIsNotIdentity(t *testing.T) {
 func TestCalendarCivilAndPhysicalDivergeAcrossSpringForward(t *testing.T) {
 	start := mustParseZoned(t, "2026-03-07T12:00:00-05:00[America/New_York]")
 
-	civil := DateTimeCivilShift(start, 0, 0, 1, 0, 0, 0, 0)
+	civil := DateTimeCivilShift(start, rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(1), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0))
 	if civil.Tag != rt.TagOk {
 		t.Fatalf("civil shift failed: %s", CalendarErrorText(civil.Err))
 	}
@@ -137,7 +137,7 @@ func TestCalendarEndOfMonthClamping(t *testing.T) {
 		{"2011-01-15T06:30:45", 1, "2011-02-15T06:30:45"},
 	}
 	for _, c := range cases {
-		shifted, _ := PlusMonthsClamped(mustParseNaive(t, c.from), c.months)
+		shifted := PlusMonthsClamped(mustParseNaive(t, c.from), rt.SmallInt(c.months))
 		got := ISONaiveText(shifted)
 		if got != c.want {
 			t.Errorf("%s + %d months = %s, want %s", c.from, c.months, got, c.want)
@@ -162,17 +162,17 @@ func TestCalendarEndOfMonthClamping(t *testing.T) {
 // claim, and it is the guard that would catch the order being swapped when
 // something does reach it.
 func TestCalendarClampBeforeDayShift(t *testing.T) {
-	if got := ISONaiveText(CivilShift(mustParseNaive(t, "2011-01-31T00:00:00"), 0, 1, -1, 0, 0, 0, 0)); got != "2011-02-27T00:00:00" {
+	if got := ISONaiveText(CivilShift(mustParseNaive(t, "2011-01-31T00:00:00"), rt.SmallInt(0), rt.SmallInt(1), rt.SmallInt(-1), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0))); got != "2011-02-27T00:00:00" {
 		t.Errorf("Jan 31 + 1 month - 1 day = %s, want 2011-02-27T00:00:00 (clamp before the day shift)", got)
 	}
 	// The agreeing direction, kept so a rewrite that broke the ordinary case
 	// fails here rather than only on the discriminator.
-	if got := ISONaiveText(CivilShift(mustParseNaive(t, "2011-01-31T00:00:00"), 0, 1, 1, 0, 0, 0, 0)); got != "2011-03-01T00:00:00" {
+	if got := ISONaiveText(CivilShift(mustParseNaive(t, "2011-01-31T00:00:00"), rt.SmallInt(0), rt.SmallInt(1), rt.SmallInt(1), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0))); got != "2011-03-01T00:00:00" {
 		t.Errorf("Jan 31 + 1 month + 1 day = %s, want 2011-03-01T00:00:00", got)
 	}
 	// Sub-day units carry through `time.Date` normalization, and the time of
 	// day is preserved by the clamp.
-	if got := ISONaiveText(CivilShift(mustParseNaive(t, "2011-01-31T23:30:00"), 0, 1, 0, 1, 0, 0, 0)); got != "2011-03-01T00:30:00" {
+	if got := ISONaiveText(CivilShift(mustParseNaive(t, "2011-01-31T23:30:00"), rt.SmallInt(0), rt.SmallInt(1), rt.SmallInt(0), rt.SmallInt(1), rt.SmallInt(0), rt.SmallInt(0), rt.SmallInt(0))); got != "2011-03-01T00:30:00" {
 		t.Errorf("Jan 31 23:30 + 1 month + 1 hour = %s, want 2011-03-01T00:30:00", got)
 	}
 }
@@ -305,7 +305,7 @@ func TestCalendarDaysInMonth(t *testing.T) {
 		{2026, 1, 31}, {2026, 4, 30}, {2026, 12, 31},
 	}
 	for _, c := range cases {
-		if got := DaysInMonth(c.year, c.month); got != c.want {
+		if got := DaysInMonth(rt.SmallInt(c.year), c.month); got != c.want {
 			t.Errorf("DaysInMonth(%d, %d) = %d, want %d", c.year, c.month, got, c.want)
 		}
 	}

@@ -6982,13 +6982,13 @@ T inspect float: 2.5
 T hash zero: 0
 T hash int: 7
 T
-C internal/irbuild/testdata/stdlib_trap_deep.nomi@01d29ecb500dc233
+C internal/irbuild/testdata/stdlib_trap_deep.nomi@89fc01a61a6c6892
 E 1
 N 0
-H d52c18aba90d057e0ec5ae659135a8e64fd72013c38c9f46fde9cc29ffcc8fe9
+H 6306f3a518f008af164416f21dcb69ea4ed3b360fa5c3c5b1773542b3ca46aa2
 T before
 T --- stderr ---
-T line 18: Date out of range: 1970-01-01T00:00:00+00:00 plus 3000000000000000h is past what a Date holds, about 292 billion years either way
+T line 11: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
 T
 C internal/irbuild/testdata/stdlib_trap_host.nomi@8b9365ac23aa457b
 E 1
@@ -9196,10 +9196,10 @@ H 87e33a9a852ce0988ab214be2ae4be8516c91906447ed1feee4f44af456bd563
 T ok <dir>/formatting_test.nomi :: formatter showcase declarations remain executable
 T test result: ok. 1 passed, 0 failed
 T
-C tests/05-calendar-and-time/dates_test.nomi@2490f3682c964448
+C tests/05-calendar-and-time/dates_test.nomi@2b33583ed10016e6
 E 0
 N 0
-H 1c44d06032c61527381311bb18cf92dc7b829b60e47713d4d60274ecca99662b
+H 5ca2e9c7a4f230fece20621e53b2e19d5efc1a5033a3f70c32e283b90fd2dcee
 T ok <dir>/dates_test.nomi :: dates parse and expose components
 T ok <dir>/dates_test.nomi :: date literals support interpolation
 T ok <dir>/dates_test.nomi :: date parser is shared by literals and explicit parse
@@ -9210,7 +9210,8 @@ T ok <dir>/dates_test.nomi :: date day and week shifts cross calendar boundaries
 T ok <dir>/dates_test.nomi :: date month shifts clamp invalid month days
 T ok <dir>/dates_test.nomi :: date year shifts clamp leap days when needed
 T ok <dir>/dates_test.nomi :: date adds calendar units with plus
-T test result: ok. 10 passed, 0 failed
+T ok <dir>/dates_test.nomi :: a date of any year
+T test result: ok. 11 passed, 0 failed
 T
 C tests/05-calendar-and-time/naive_datetime_test.nomi@fc4803c0c66ef901
 E 0

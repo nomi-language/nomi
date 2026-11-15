@@ -81,10 +81,25 @@
 //# `NaiveDateTime.new` (validated, each a `Result`), `DateTime.in_zone` (a
 //# wall reading projected through a zone, below),
 //# `OffsetDateTime.with_offset`, `OffsetDateTime.from_instant` (each a `Result`),
-//# `DateTime.from_instant_in` (a `Result`: `UnknownZone`, or a date past a
-//# `Date`'s range), `DateTime.now_in` (the system clock projected into
-//# a zone) and `NaiveDateTime.utc_now` (the system clock as a UTC wall
-//# reading).
+//# `DateTime.from_instant_in` (a `Result`: `UnknownZone`), `DateTime.now_in`
+//# (the system clock projected into a zone) and `NaiveDateTime.utc_now` (the
+//# system clock as a UTC wall reading).
+//#
+//# ## Years of any size
+//#
+//# The calendar is the proleptic Gregorian one in both directions, with no
+//# first or last year: a year is an `Int` of any size, and no construction,
+//# conversion or arithmetic fails or faults for how far it goes. A year from
+//# 0000 to 9999 is written with four digits, and any other with a sign and
+//# at least six, ISO 8601's expanded form as RFC 9557 writes it:
+//# `Date"+010000-01-01"`, `Date"-000044-03-15"` (45 BC, since year 0 is
+//# 1 BC). Every `parse` reads that form back, and also a year of more than
+//# four digits without a sign (`10000-01-01`) and a sign with four
+//# (`-0044-03-15`).
+//#
+//# ```nomi
+//# Date"2026-05-04" + Years(300_000_000_000) // → +300000002026-05-04
+//# ```
 //#
 //# ## Arithmetic: `Duration` and civil periods
 //#
@@ -458,11 +473,14 @@ end
 /// A calendar date — year/month/day, no time-of-day, no zone. Construct
 /// via `Date.new(y, m, d)` (validating), `Date.parse`, or the
 /// `Date"…"` typed literal. Components reachable via `year`/`month`/`day`
-/// (or the `DateParts` interface).
+/// (or the `DateParts` interface). The year is an `Int` of any size; one
+/// outside 0000 to 9999 is written with a sign and at least six digits.
 //! assert Display.to_string(Date"2026-05-04") == "2026-05-04"
+//! assert Display.to_string(Date.new(-1, 12, 31)!) == "-000001-12-31"
+//! assert Date"2026-05-04" + Years(300_000_000_000) == Date"+300000002026-05-04"
 //
 pub opaque struct Date
-    year:  Int64
+    year:  Int
     month: Int64
     day:   Int64
 end
@@ -470,9 +488,10 @@ end
 impl Date
     /// Construct a `Date`, validating the combination (no Feb 30,
     /// leap-year aware). Returns `Err(.InvalidValue(...))` for impossible
-    /// dates.
+    /// dates. Every year is one.
     //! assert Date.new(2026, 5, 4)? == Date"2026-05-04"
     //! assert Err(Error.InvalidValue(_msg)) = Date.new(2026, 2, 30)
+    //! assert Date.new(Int.pow(10, 30), 2, 29)? == Date"+1000000000000000000000000000000-02-29"
     //
     pub fn new(year: Int, month: Int, day: Int) -> Result<Date, Error>
         attempt = date_new_raw(year, month, day)
@@ -486,9 +505,13 @@ impl Date
 
     /// Parse an ISO-8601 date string (`YYYY-MM-DD`) into a `Date`. Backs
     /// the `Date"…"` typed literal and is exported for callers parsing
-    /// from arbitrary string sources.
+    /// from arbitrary string sources. A year outside 0000 to 9999 takes a
+    /// sign, as `Display` writes it; a year of more than four digits may
+    /// go without one.
     //! assert Date.parse("2026-05-04")? == Date"2026-05-04"
     //! assert Err(Error.InvalidFormat(_msg)) = Date.parse("05/04/2026")
+    //! assert Date.parse("-000044-03-15")? == Date.new(-44, 3, 15)?
+    //! assert Date.parse("10000-01-01")? == Date"+010000-01-01"
     //
     pub fn parse(s: String) -> Result<Date, Error>
         attempt = date_parse_raw(s)
@@ -569,7 +592,7 @@ impl Date
     //! assert Date.format(d, Locale"ja", style: .Long) == "2026年10月20日"
     //
     pub fn format(d: Date, locale: Locale, style = DateStyle.Medium) -> String
-        civil_format_style(locale, Date.fields_of(d), "${DateStyle.name(style)}/-")
+        civil_format_style(locale, d.year, Date.fields_of(d), "${DateStyle.name(style)}/-")
     end
 
     /// The date as a reader of `locale` writes the fields `fields` names,
@@ -586,7 +609,7 @@ impl Date
     //
     pub fn format_fields(d: Date, locale: Locale, fields: DateFields) -> String
         DateFields(skeleton) = fields
-        civil_format_fields(locale, Date.fields_of(d), skeleton)
+        civil_format_fields(locale, d.year, Date.fields_of(d), skeleton)
     end
 
     /// Read a date a reader of `locale` typed, as `Date.format` writes it at
@@ -634,7 +657,7 @@ impl Date
     //
     pub fn to_string_with(d: Date, pattern: DatePattern) -> String
         DatePattern(p) = pattern
-        civil_format_pattern(Date.fields_of(d), p)
+        civil_format_pattern(d.year, Date.fields_of(d), p)
     end
 
     /// Read a date by a fixed numeric pattern, as `Date.to_string_with`
@@ -654,9 +677,10 @@ impl Date
         end
     end
 
-    // The fields a pattern writes a date by: civil_format_style's list.
+    // The fields after the year a pattern writes a date by:
+    // civil_format_style's list.
     fn fields_of(d: Date) -> List<Int64>
-        [d.year, d.month, d.day, 0, 0, 0, 0, 0, 1]
+        [d.month, d.day, 0, 0, 0, 0, 0, 1]
     end
 end
 
@@ -843,7 +867,7 @@ impl Time
     //! assert Time.format(t, Locale"fr", style: .Medium) == "21:30:00"
     //
     pub fn format(t: Time, locale: Locale, style = TimeStyle.Short) -> String
-        civil_format_style(locale, Time.fields_of(t), "-/${TimeStyle.name(style)}")
+        civil_format_style(locale, 1970, Time.fields_of(t), "-/${TimeStyle.name(style)}")
     end
 
     /// The time of day as a reader of `locale` writes the fields `fields`
@@ -856,7 +880,7 @@ impl Time
     //
     pub fn format_fields(t: Time, locale: Locale, fields: TimeFields) -> String
         TimeFields(skeleton) = fields
-        civil_format_fields(locale, Time.fields_of(t), skeleton)
+        civil_format_fields(locale, 1970, Time.fields_of(t), skeleton)
     end
 
     /// Read a time of day a reader of `locale` typed, as `Time.format`
@@ -888,7 +912,7 @@ impl Time
     //
     pub fn to_string_with(t: Time, pattern: TimePattern) -> String
         TimePattern(p) = pattern
-        civil_format_pattern(Time.fields_of(t), p)
+        civil_format_pattern(1970, Time.fields_of(t), p)
     end
 
     /// Read a time of day by a fixed numeric pattern.
@@ -905,9 +929,9 @@ impl Time
         end
     end
 
-    // The fields a pattern writes a time by.
+    // The fields after the year a pattern writes a time by.
     fn fields_of(t: Time) -> List<Int64>
-        [1970, 1, 1, t.hour, t.minute, t.second, t.nanosecond, 0, 2]
+        [1, 1, t.hour, t.minute, t.second, t.nanosecond, 0, 2]
     end
 end
 
@@ -994,7 +1018,7 @@ end
 /// a wall reading (calendar templates, schedule patterns, dates with a
 /// "local time of day" that will be resolved into a zone later).
 pub opaque struct NaiveDateTime
-    year:       Int64
+    year:       Int
     month:      Int64
     day:        Int64
     hour:       Int64
@@ -1019,6 +1043,7 @@ impl NaiveDateTime
     ) -> String
         civil_format_style(
             locale,
+            dt.year,
             NaiveDateTime.fields_of(dt),
             "${DateStyle.name(date)}/${TimeStyle.name(time)}",
         )
@@ -1033,7 +1058,7 @@ impl NaiveDateTime
     //
     pub fn format_fields(dt: NaiveDateTime, locale: Locale, fields: DateTimeFields) -> String
         DateTimeFields(skeleton) = fields
-        civil_format_fields(locale, NaiveDateTime.fields_of(dt), skeleton)
+        civil_format_fields(locale, dt.year, NaiveDateTime.fields_of(dt), skeleton)
     end
 
     /// The date and time by a fixed numeric pattern.
@@ -1042,7 +1067,7 @@ impl NaiveDateTime
     //
     pub fn to_string_with(dt: NaiveDateTime, pattern: DateTimePattern) -> String
         DateTimePattern(p) = pattern
-        civil_format_pattern(NaiveDateTime.fields_of(dt), p)
+        civil_format_pattern(dt.year, NaiveDateTime.fields_of(dt), p)
     end
 
     /// Read a date and time by a fixed numeric pattern.
@@ -1060,9 +1085,9 @@ impl NaiveDateTime
         end
     end
 
-    // The fields a pattern writes a date and time by.
+    // The fields after the year a pattern writes a date and time by.
     fn fields_of(dt: NaiveDateTime) -> List<Int64>
-        [dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond, 0, 3]
+        [dt.month, dt.day, dt.hour, dt.minute, dt.second, dt.nanosecond, 0, 3]
     end
 
     /// Combine a `Date` and a `Time`. Both parts are already valid, so
@@ -1518,26 +1543,22 @@ impl OffsetDateTime
     /// Attach a fixed offset to an absolute `Instant`, of any year. A
     /// sub-second offset is cut to whole seconds. Returns
     /// `Err(.InvalidValue(...))` for an offset outside ±18 hours, as
-    /// `with_offset` does, and for an instant whose date is past what a
-    /// `Date` holds, about 292 billion years either way.
+    /// `with_offset` does.
     //! assert OffsetDateTime.from_instant(Instant.from_seconds(0), Duration.hours(0))
     //!     == Ok(OffsetDateTime"1970-01-01T00:00:00Z")
     //!
     //! assert OffsetDateTime.from_instant(Instant.from_seconds(100_000_000_000), Duration.hours(0))
     //!     == Ok(OffsetDateTime"5138-11-16T09:46:40Z")
     //!
+    //! assert OffsetDateTime.from_instant(Instant.from_seconds(Int.pow(10, 22)), Duration.hours(0))
+    //!     == Ok(OffsetDateTime"+316887385070084-04-22T17:46:40Z")
+    //!
     //! assert OffsetDateTime.from_instant(Instant.from_seconds(0), Duration.hours(19))
     //!     == Err(Error.InvalidValue("offset out of range (±18h): 68400s"))
     //
     pub fn from_instant(i: Instant, offset: Duration) -> Result<OffsetDateTime, Error>
         offset_in_range(offset)?
-        attempt = offset_from_instant_raw(Instant.as_nanos(i), Duration.as_nanos(offset))
-
-        if attempt.kind == 0 then
-            Ok(attempt.value)
-        else
-            Err(Error.of(attempt.kind, attempt.reason))
-        end
+        Ok(offset_from_instant_nanos(Instant.as_nanos(i), Duration.as_nanos(offset)))
     end
 
     /// Parse an ISO-8601 timestamp with offset suffix
@@ -1638,9 +1659,7 @@ impl Anchored for OffsetDateTime
 end
 
 impl Add<Duration, OffsetDateTime> for OffsetDateTime
-    /// Add an exact `Duration`. Faults, as `NaiveDateTime + Duration`
-    /// does, on a moment whose date is past what a `Date` holds, about 292
-    /// billion years either way.
+    /// Add an exact `Duration`, of any length.
     fn add(lhs: OffsetDateTime, rhs: Duration) -> OffsetDateTime
         offset_add_nanos(lhs, Duration.as_nanos(rhs))
     end
@@ -1929,6 +1948,7 @@ impl DateTime
     ) -> String
         civil_format_style(
             locale,
+            DateParts.year(dt),
             DateTime.fields_of(dt),
             "${DateStyle.name(date)}/${TimeStyle.name(time)}",
         )
@@ -1940,7 +1960,7 @@ impl DateTime
     //
     pub fn format_fields(dt: DateTime, locale: Locale, fields: DateTimeFields) -> String
         DateTimeFields(skeleton) = fields
-        civil_format_fields(locale, DateTime.fields_of(dt), skeleton)
+        civil_format_fields(locale, DateParts.year(dt), DateTime.fields_of(dt), skeleton)
     end
 
     /// The moment's wall clock by a fixed numeric pattern.
@@ -1949,16 +1969,16 @@ impl DateTime
     //
     pub fn to_string_with(dt: DateTime, pattern: DateTimePattern) -> String
         DateTimePattern(p) = pattern
-        civil_format_pattern(DateTime.fields_of(dt), p)
+        civil_format_pattern(DateParts.year(dt), DateTime.fields_of(dt), p)
     end
 
-    // The fields a pattern writes a moment by: its wall clock and offset.
+    // The fields after the year a pattern writes a moment by: its wall
+    // clock and offset.
     fn fields_of(dt: DateTime) -> List<Int64>
         odt = DateTime.to_offset(dt)
         wall = OffsetDateTime.to_naive(odt)
 
         [
-            wall.year,
             wall.month,
             wall.day,
             wall.hour,
@@ -2013,12 +2033,12 @@ impl DateTime
     end
 
     /// Project an absolute `Instant`, of any year, into an IANA zone.
-    /// Fails on an unknown zone, `UnknownZone`, and on an instant whose
-    /// date is past what a `Date` holds, about 292 billion years either
-    /// way, `InvalidValue`. Past the last transition a zone's database
-    /// lists, its offset follows the rule the database extends forever
-    /// (New York's daylight saving every summer); before the first, it is
-    /// the zone's first offset, its local mean time.
+    /// Fails only on an unknown zone, `UnknownZone`. Past the last
+    /// transition a zone's database lists, its offset follows the rule
+    /// the database extends forever (New York's daylight saving every
+    /// summer); before the first, it is the zone's first offset, its
+    /// local mean time. Past about 292 billion years either way, where no
+    /// rule reaches, the offset is the one at the nearer end.
     //! assert DateTime.from_instant_in(Instant.from_seconds(0), "UTC")?
     //!     == DateTime"1970-01-01T00:00:00Z[UTC]"
     //!
@@ -2074,6 +2094,14 @@ impl DateTime
         else
             Err(Error.of(attempt.kind, attempt.reason))
         end
+    end
+
+    /// The IANA zone the value reads its wall clock in, which its
+    /// construction checked.
+    //! assert DateTime.zone(DateTime"2026-06-15T12:00:00-04:00[America/New_York]") == "America/New_York"
+    //
+    pub fn zone(d: DateTime) -> String
+        d.zone
     end
 
     /// Parse an RFC 9557 datetime-with-zone string
@@ -2166,9 +2194,7 @@ impl Anchored for DateTime
 end
 
 impl Add<Duration, DateTime> for DateTime
-    /// Add an exact `Duration`. Faults, as `NaiveDateTime + Duration`
-    /// does, on a moment whose date is past what a `Date` holds, about 292
-    /// billion years either way.
+    /// Add an exact `Duration`, of any length.
     fn add(lhs: DateTime, rhs: Duration) -> DateTime
         zoned_add_nanos(lhs, Duration.as_nanos(rhs))
     end
@@ -2894,10 +2920,10 @@ host fn naive_add_nanos(dt: NaiveDateTime, nanos: Int) -> NaiveDateTime
 // --- OffsetDateTime ---------------------------------------------------------
 host fn offset_with_offset_raw(dt: NaiveDateTime, offset_nanos: Int) -> OffsetAttempt
 
-host fn offset_from_instant_raw(instant_nanos: Int, offset_nanos: Int) -> OffsetAttempt
+// An OffsetDateTime at `instant_nanos` from the epoch, at an offset the
+// caller checked (`offset_in_range`).
+host fn offset_from_instant_nanos(instant_nanos: Int, offset_nanos: Int) -> OffsetDateTime
 
-// `odt` plus `nanos`; faults past what a Date holds
-// (stdcalendar.OffsetDateTimePlusNanos).
 host fn offset_add_nanos(odt: OffsetDateTime, nanos: Int) -> OffsetDateTime
 
 host fn offset_parse_raw(s: String) -> OffsetAttempt
@@ -2911,8 +2937,6 @@ host fn zoned_in_zone_raw(dt: NaiveDateTime, zone: String, mode: Int64) -> Zoned
 
 host fn zoned_from_instant_in_raw(instant_nanos: Int, zone: String) -> ZonedAttempt
 
-// `d` plus `nanos`; faults past what a Date holds
-// (stdcalendar.DateTimePlusNanos).
 host fn zoned_add_nanos(d: DateTime, nanos: Int) -> DateTime
 
 host fn zoned_with_zone_raw(d: DateTime, zone: String) -> ZonedAttempt
@@ -2940,15 +2964,20 @@ host fn zoned_add_microseconds(d: DateTime, n: Int) -> DateTime
 host fn zoned_add_nanoseconds(d: DateTime, n: Int) -> DateTime
 
 // --- Text for a reader ------------------------------------------------------
-// A value crosses as its fields (`fields_of`): year, month, day, hour,
-// minute, second, nanosecond, UTC offset in seconds, and flags (1 a date,
-// 2 a time, 4 an offset). A style crosses as `<date style>/<time style>`,
-// `-` for a part not written.
-host fn civil_format_style(locale: Locale, fields: List<Int64>, spec: String) -> String
+// A value crosses as its year, an Int of any size, and its other fields
+// (`fields_of`): month, day, hour, minute, second, nanosecond, UTC offset
+// in seconds, and flags (1 a date, 2 a time, 4 an offset). A style crosses
+// as `<date style>/<time style>`, `-` for a part not written.
+host fn civil_format_style(locale: Locale, year: Int, fields: List<Int64>, spec: String) -> String
 
-host fn civil_format_fields(locale: Locale, fields: List<Int64>, skeleton: String) -> String
+host fn civil_format_fields(
+    locale:   Locale,
+    year:     Int,
+    fields:   List<Int64>,
+    skeleton: String,
+) -> String
 
-host fn civil_format_pattern(fields: List<Int64>, pattern: String) -> String
+host fn civil_format_pattern(year: Int, fields: List<Int64>, pattern: String) -> String
 
 host fn date_parse_style(text: String, locale: Locale, spec: String, lenient: Bool) -> DateAttempt
 

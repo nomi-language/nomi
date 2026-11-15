@@ -377,10 +377,12 @@ pub opaque struct Schedule
     missed: Missed
 end
 
-// When a schedule ticks.
+// When a schedule ticks. A cron schedule's `clock` is a moment in its
+// zone, which constructing it checked: the search reads wall clocks and
+// offsets in its zone.
 enum Timing
     Every Duration
-    Cron {cron: Cron, zone: String}
+    Cron {cron: Cron, clock: DateTime}
 end
 
 /// What a scheduler does when it finds that it missed several of a
@@ -443,8 +445,8 @@ impl Schedule
         zone:   String = "UTC",
         missed: Missed = Missed.RunLatest,
     ) -> Result<Schedule, calendar.Error> where A: ToJson
-        _ = DateTime.from_instant_in(Instant.from_seconds(0), zone)?
-        Ok(Schedule{name:, timing: Timing.Cron{cron:, zone:}, job: template(job, args), missed:})
+        clock = DateTime.from_instant_in(Instant.from_seconds(0), zone)?
+        Ok(Schedule{name:, timing: Timing.Cron{cron:, clock:}, job: template(job, args), missed:})
     end
 
     /// The name the schedule's ticks are recorded under.
@@ -460,8 +462,8 @@ impl Schedule
                 n = NonZeroInt.try_from(Duration.as_nanos(interval))!
                 Instant.from_nanos((Int.floor_div(Instant.as_nanos(at), n) + 1) * n)
 
-            .Cron{cron:, zone:} ->
-                cron_next(cron, zone, at)
+            .Cron{cron:, clock:} ->
+                cron_next(cron, clock, at)
         end
     end
 end
@@ -632,8 +634,8 @@ impl Cron
         at:   Instant,
         zone: String = "UTC",
     ) -> Result<Instant, calendar.Error>
-        _ = DateTime.from_instant_in(at, zone)?
-        Ok(cron_next(cron, zone, at))
+        clock = DateTime.from_instant_in(at, zone)?
+        Ok(cron_next(cron, clock, at))
     end
 end
 
@@ -868,24 +870,24 @@ struct Wall
     minute: Int
 end
 
-// The first instant after `at` that `cron` names in `zone`, which is
-// known. A wall time in a fall-back fold resolves to its first
+// The first instant after `at` that `cron` names in `clock`'s zone. A
+// wall time in a fall-back fold resolves to its first
 // occurrence, and the search goes on past one that is not after `at`, so
 // the second occurrence never runs. A wall time in a spring-forward gap
 // resolves to the instant the clocks jump.
-fn cron_next(cron: Cron, zone: String, at: Instant) -> Instant
-    from = next_minute(wall_of(at, zone))
-    cron_search(cron, zone, at, from, from.year + 10)
+fn cron_next(cron: Cron, clock: DateTime, at: Instant) -> Instant
+    from = next_minute(wall_of(at, clock))
+    cron_search(cron, clock, at, from, from.year + 10)
 end
 
-fn cron_search(cron: Cron, zone: String, at: Instant, from: Wall, limit: Int) -> Instant
+fn cron_search(cron: Cron, clock: DateTime, at: Instant, from: Wall, limit: Int) -> Instant
     wall = next_wall(cron, from, limit)
-    tick = resolve(wall, zone)
+    tick = resolve(wall, clock)
 
     if Instant.is_before(at, tick) then
         tick
     else
-        cron_search(cron, zone, at, next_minute(wall), limit)
+        cron_search(cron, clock, at, next_minute(wall), limit)
     end
 end
 
@@ -969,8 +971,13 @@ fn weekday_of(year: Int, month: Int, day: Int) -> Int
     ((days + 4) % 7 + 7) % 7
 end
 
-fn wall_of(at: Instant, zone: String) -> Wall
-    reading = DateTime.from_instant_in(at, zone)!
+// The moment `at` in `clock`'s zone.
+fn moment_in(at: Instant, clock: DateTime) -> DateTime
+    clock + (at - Anchored.to_instant(clock))
+end
+
+fn wall_of(at: Instant, clock: DateTime) -> Wall
+    reading = moment_in(at, clock)
 
     Wall{
         year:   DateParts.year(reading),
@@ -981,10 +988,11 @@ fn wall_of(at: Instant, zone: String) -> Wall
     }
 end
 
-// The instant a wall time names in `zone`: in a fold its first
+// The instant a wall time names in `clock`'s zone: in a fold its first
 // occurrence, and in a gap the instant the clocks jump.
-fn resolve(w: Wall, zone: String) -> Instant
+fn resolve(w: Wall, clock: DateTime) -> Instant
     naive = NaiveDateTime.new(w.year, w.month, w.day, w.hour, w.minute)!
+    zone = DateTime.zone(clock)
 
     case DateTime.in_zone(naive, zone, Disambiguation.Reject)
         Ok(reading) ->
@@ -998,29 +1006,29 @@ fn resolve(w: Wall, zone: String) -> Instant
             after = Anchored.to_instant(DateTime.in_zone(naive, zone, Disambiguation.Later)!)
 
             jump(
-                zone,
-                offset_at(before, zone),
+                clock,
+                offset_at(before, clock),
                 Instant.to_seconds(before),
                 Instant.to_seconds(after),
             )
     end
 end
 
-// The first second in (low, high] whose offset in `zone` is not `from`,
-// where `high`'s is not.
-fn jump(zone: String, from: Duration, low: Int, high: Int) -> Instant
+// The first second in (low, high] whose offset in `clock`'s zone is not
+// `from`, where `high`'s is not.
+fn jump(clock: DateTime, from: Duration, low: Int, high: Int) -> Instant
     if high - low <= 1 then return Instant.from_seconds(high)
     middle = low + (high - low) / 2
 
-    if offset_at(Instant.from_seconds(middle), zone) == from then
-        jump(zone, from, middle, high)
+    if offset_at(Instant.from_seconds(middle), clock) == from then
+        jump(clock, from, middle, high)
     else
-        jump(zone, from, low, middle)
+        jump(clock, from, low, middle)
     end
 end
 
-fn offset_at(at: Instant, zone: String) -> Duration
-    Anchored.offset(DateTime.from_instant_in(at, zone)!)
+fn offset_at(at: Instant, clock: DateTime) -> Duration
+    Anchored.offset(moment_in(at, clock))
 end
 
 /// A start rate: at most `count` jobs start per `per`, with up to `burst`
