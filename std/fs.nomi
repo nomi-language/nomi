@@ -896,10 +896,8 @@ pub fn copy(from: String, to: String) -> Result<Unit, Error>
     host.copy(from, to)
 end
 
-/// What is at `path`, following symlinks. A file whose modification time
-/// is outside the years Go's clock counts, 1677 to 2262, is
-/// `Error.Other` with the code `EOVERFLOW`, as stat(2) refuses a field
-/// its caller cannot hold; `fs.exists` still finds it.
+/// What is at `path`, following symlinks. The modification time is the
+/// file system's, exactly, whatever its year.
 ///
 /// ```nomi
 /// size = (fs.metadata("big.bin")?).size
@@ -940,15 +938,11 @@ pub fn link_metadata(path: String) -> Result<Metadata, Error>
     metadata_of(path, fields)
 end
 
-// The Metadata of a crossing's fields, an EOVERFLOW when the file system's
-// modification time is one no Instant holds (its last field is 1).
+// The Metadata of a crossing's fields.
 fn metadata_of(path: String, fields: List<Int>) -> Result<Metadata, Error>
     case fields
-        [kind, size, modified, mode, 0] ->
+        [kind, size, modified, mode] ->
             Ok(Metadata{kind: kind_at(kind), size:, modified: Instant.from_nanos(modified), mode:})
-
-        [_, _, _, _, _] ->
-            Err(Error.Other{operation: "metadata", path:, code: "EOVERFLOW"})
 
         _ ->
             Err(Error.Other{operation: "metadata", path:, code: "EINVAL"})

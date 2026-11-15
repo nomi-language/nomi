@@ -75,43 +75,43 @@ var (
 	_ = goside3.BcryptVerify
 //line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:36
 	_ = (*goside4.Session)(nil)
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:114
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:115
 	_ = (*goside4.Listener)(nil)
 //line github.com/nomi-language/nomi/lib/sql/postgres/describe.nomi:82
 	_ = goside4.Describe
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:104
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:105
 	_ = goside4.Begin
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:126
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:127
 	_ = goside4.CloseListener
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:112
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:113
 	_ = goside4.Close
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:106
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:107
 	_ = goside4.Commit
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:87
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:88
 	_ = goside4.Connect
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:102
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:103
 	_ = goside4.EachRow
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:95
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:96
 	_ = goside4.Exec
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:122
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:123
 	_ = goside4.Listen
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:128
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:129
 	_ = goside4.IsClosed
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:134
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:135
 	_ = goside4.Received
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:131
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:132
 	_ = goside4.Waiting
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:110
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:111
 	_ = goside4.Ping
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:89
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:90
 	_ = goside4.Pool
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:108
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:109
 	_ = goside4.Rollback
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:93
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:94
 	_ = goside4.Run
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:91
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:92
 	_ = goside4.Scratch
-//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:124
+//line github.com/nomi-language/nomi/lib/sql/postgres/postgres.nomi:125
 	_ = goside4.Wait
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:43
 	_ = (*goside5.Conn)(nil)

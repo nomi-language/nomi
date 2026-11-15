@@ -767,20 +767,15 @@ func AnswerRedirect(method, target string, headers *rt.List[string], to string, 
 // FormatTime is `std::http::host.format_time`: Go's TimeFormat in UTC.
 func FormatTime(nanos rt.Int) string { return rt.InstantTimeOf(nanos).Format(http.TimeFormat) }
 
-// ParseTime is `std::http::host.parse_time`: Go's ParseTime, in nanoseconds.
-// A date outside the years 1677 to 2262, where Go's UnixNano wraps, such as
-// the `Fri, 31 Dec 9999 23:59:59 GMT`
-// servers send as "never", is refused rather than wrapped.
-func ParseTime(text string) rt.Result[int64, string] {
+// ParseTime is `std::http::host.parse_time`: Go's ParseTime, in nanoseconds
+// of any size, so the `Fri, 31 Dec 9999 23:59:59 GMT` servers send as
+// "never" is that moment (rt.InstantFromTime).
+func ParseTime(text string) rt.Result[rt.Int, string] {
 	t, err := http.ParseTime(text)
 	if err != nil {
-		return rt.Err[int64](err.Error())
+		return rt.Err[rt.Int](err.Error())
 	}
-	i, ok := rt.InstantFromTime(t)
-	if !ok {
-		return rt.Err[int64](fmt.Sprintf("%q is past the years 1677 to 2262, which a time crosses from Go in", text))
-	}
-	return rt.Ok[int64, string](int64(i))
+	return rt.Ok[rt.Int, string](rt.InstantFromTime(t))
 }
 
 // LimitBody is `std::http::host.limit_body`: a reader over r that fails once more

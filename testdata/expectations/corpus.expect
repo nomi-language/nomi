@@ -990,10 +990,10 @@ T
 C 05-calendar-and-time/past_an_instant_test.nomi
 E 0
 N 3
-H 5d8bb23a6d07550030666e0d86cf8a0b1d39c7f12df0eb0f1277212b720bff37
+H 2ad257e26ccd023738db4785f9c4fa9197d6c1920c7cdbb0985a8dbae1fd4933
 T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: a certificate valid until 9999 says so
-T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: an HTTP date past 2262 is refused
-T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: a cookie expiring in 9999 keeps its expiry as text
+T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: an HTTP date past 2262 is that moment
+T ok <root>/tests/05-calendar-and-time/past_an_instant_test.nomi :: a cookie expiring in 9999 keeps its expiry
 T test result: ok. 3 passed, 0 failed
 T
 C 05-calendar-and-time/times_test.nomi

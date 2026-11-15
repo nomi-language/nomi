@@ -201,28 +201,23 @@ func Copy(fr *rt.Frame, from, to string) rt.Result[rt.Unit, rt.IOError] {
 }
 
 // Metadata is `fs.metadata`, following symlinks: the kind, the size, the
-// modification time in nanoseconds since the Unix epoch, the permission
-// bits, and 1 when the modification time is one no Instant holds (0
-// otherwise), which std/fs builds a Metadata from.
-func Metadata(fr *rt.Frame, path string) rt.Result[*rt.List[int64], rt.IOError] {
+// modification time in nanoseconds since the Unix epoch, an Int of any size
+// (rt.InstantFromTime), and the permission bits, which std/fs builds a
+// Metadata from.
+func Metadata(fr *rt.Frame, path string) rt.Result[*rt.List[rt.Int], rt.IOError] {
 	if e := validPath(path); e != nil {
-		return failed[*rt.List[int64]](e)
+		return failed[*rt.List[rt.Int]](e)
 	}
 	info, e := backendOf(fr).Stat(path)
 	if e != nil {
-		return failed[*rt.List[int64]](e)
+		return failed[*rt.List[rt.Int]](e)
 	}
 	return ok(infoList(info))
 }
 
-func infoList(info Info) *rt.List[int64] {
-	modified, holds := rt.InstantFromTime(info.Modified)
-	overflows := int64(0)
-	if !holds {
-		overflows = 1
-	}
-	var out *rt.List[int64]
-	for _, v := range []int64{overflows, info.Mode, int64(modified), info.Size, int64(info.Kind)} {
+func infoList(info Info) *rt.List[rt.Int] {
+	var out *rt.List[rt.Int]
+	for _, v := range []rt.Int{rt.SmallInt(info.Mode), rt.InstantFromTime(info.Modified), rt.SmallInt(info.Size), rt.SmallInt(int64(info.Kind))} {
 		out = rt.Cons(v, out)
 	}
 	return out
@@ -230,13 +225,13 @@ func infoList(info Info) *rt.List[int64] {
 
 // LinkMetadata is `fs.link_metadata`: Metadata's fields, describing a
 // symlink at path as itself.
-func LinkMetadata(fr *rt.Frame, path string) rt.Result[*rt.List[int64], rt.IOError] {
+func LinkMetadata(fr *rt.Frame, path string) rt.Result[*rt.List[rt.Int], rt.IOError] {
 	if e := validPath(path); e != nil {
-		return failed[*rt.List[int64]](e)
+		return failed[*rt.List[rt.Int]](e)
 	}
 	info, e := backendOf(fr).Lstat(path)
 	if e != nil {
-		return failed[*rt.List[int64]](e)
+		return failed[*rt.List[rt.Int]](e)
 	}
 	return ok(infoList(info))
 }

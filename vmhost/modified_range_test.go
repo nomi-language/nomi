@@ -22,11 +22,10 @@ func (f timedFiles) Stat(p string) (vmhost.FileInfo, error) {
 	return info, err
 }
 
-// A modification time no Instant holds makes `fs.metadata` an EOVERFLOW
-// rather than a wrapped moment, and leaves `fs.exists` answering; a zero
-// time, a file system that records none, reads as the epoch, as std/embed's
-// files do.
-func TestFiles_AModificationTimePastAnInstantIsRefused(t *testing.T) {
+// A modification time of any year reaches `fs.metadata` exactly, past the
+// years 1677 to 2262 where Go's UnixNano would wrap it; a zero time, a file
+// system that records none, reads as the epoch, as std/embed's files do.
+func TestFiles_AModificationTimeOfAnyYearIsExact(t *testing.T) {
 	const src = `import
     std::fs
     std::instant.Instant
@@ -43,9 +42,9 @@ end
 		want string
 	}{
 		{time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC),
-			"Err(metadata a.txt: value too large for defined data type (EOVERFLOW))\nOk(True)\n"},
+			"Ok(253402214400000000000)\nOk(True)\n"},
 		{time.Date(1600, 1, 1, 0, 0, 0, 0, time.UTC),
-			"Err(metadata a.txt: value too large for defined data type (EOVERFLOW))\nOk(True)\n"},
+			"Ok(-11676096000000000000)\nOk(True)\n"},
 		{time.Time{}, "Ok(0)\nOk(True)\n"},
 		{time.Unix(1_700_000_000, 5), "Ok(1700000000000000005)\nOk(True)\n"},
 	} {

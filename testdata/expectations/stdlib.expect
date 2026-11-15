@@ -429,7 +429,7 @@ T
 C fs
 E 0
 N 29
-H 09c958e595399f5131bb5972ad67970210daceef2d2a814ec55c8fc60d840ab1
+H 9dd3cba7bda832f697bdcb5ee4f45118c9605b194c60f39df8411a7f31199c5d
 T ok <root>/std/fs.nomi :: WriteMode //! test lines 54-62
 T ok <root>/std/fs.nomi :: read //! test lines 132-135
 T ok <root>/std/fs.nomi :: read_text //! test lines 153-159
@@ -450,15 +450,15 @@ T ok <root>/std/fs.nomi :: remove_all //! test lines 835-842
 T ok <root>/std/fs.nomi :: remove_all_quietly //! test lines 854-858
 T ok <root>/std/fs.nomi :: rename //! test lines 870-877
 T ok <root>/std/fs.nomi :: copy //! test lines 889-893
-T ok <root>/std/fs.nomi :: metadata //! test lines 907-914
-T ok <root>/std/fs.nomi :: link_metadata //! test lines 928-936
-T ok <root>/std/fs.nomi :: create_symlink //! test lines 966-973
-T ok <root>/std/fs.nomi :: read_link //! test lines 985-994
-T ok <root>/std/fs.nomi :: set_mode //! test lines 1009-1016
-T ok <root>/std/fs.nomi :: exists //! test lines 1037-1043
-T ok <root>/std/fs.nomi :: temp_dir //! test lines 1062-1064
-T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1085-1097
-T ok <root>/std/fs.nomi :: current_dir //! test lines 1111-1113
+T ok <root>/std/fs.nomi :: metadata //! test lines 905-912
+T ok <root>/std/fs.nomi :: link_metadata //! test lines 926-934
+T ok <root>/std/fs.nomi :: create_symlink //! test lines 960-967
+T ok <root>/std/fs.nomi :: read_link //! test lines 979-988
+T ok <root>/std/fs.nomi :: set_mode //! test lines 1003-1010
+T ok <root>/std/fs.nomi :: exists //! test lines 1031-1037
+T ok <root>/std/fs.nomi :: temp_dir //! test lines 1056-1058
+T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1079-1091
+T ok <root>/std/fs.nomi :: current_dir //! test lines 1105-1107
 T test result: ok. 29 passed, 0 failed
 T
 C fs/testing
@@ -519,7 +519,7 @@ T
 C http
 E 0
 N 77
-H 2972068e41532465290458a37b18fb49d90175f41a1f835c4645e71ba6e59bb1
+H 5183b97f3d92f9e700359e731b18eb164f7816a7ba44a273180818c83fed2d90
 T ok <root>/std/http.nomi :: impl / text //! test lines 99-102
 T ok <root>/std/http.nomi :: impl / parse //! test lines 120-123
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 219-222
@@ -591,12 +591,12 @@ T ok <root>/std/http.nomi :: file_server_embedded //! test lines 4887-4920
 T ok <root>/std/http.nomi :: is_page_route //! test lines 4948-4962
 T ok <root>/std/http.nomi :: detect_content_type //! test line 5115
 T ok <root>/std/http.nomi :: format_time //! test lines 5123-5125
-T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5195-5198
-T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5208-5213
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 5339-5348
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 5378-5380
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 5833-5837
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 5879-5890
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5193-5196
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5206-5211
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 5337-5346
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 5376-5378
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 5831-5835
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 5877-5888
 T test result: ok. 77 passed, 0 failed
 T
 C http/testing
@@ -1474,12 +1474,12 @@ T
 C tls
 E 0
 N 5
-H 84dd8b770308ffeeb9d5a72a40543cecd620e5bcad4859187ca698c1fc1babe7
+H 8d5d4b7ec334d3fda63301fdfede3c9087554f4975f9f3ca2063b43062d62199
 T ok <root>/std/tls.nomi :: impl / to_string //! test line 68
 T ok <root>/std/tls.nomi :: impl / to_string //! test line 125
-T ok <root>/std/tls.nomi :: impl / secure //! test line 277
-T ok <root>/std/tls.nomi :: impl / name_of //! test line 291
-T ok <root>/std/tls.nomi :: impl / to_string //! test lines 668-669
+T ok <root>/std/tls.nomi :: impl / secure //! test line 276
+T ok <root>/std/tls.nomi :: impl / name_of //! test line 290
+T ok <root>/std/tls.nomi :: impl / to_string //! test lines 667-668
 T test result: ok. 5 passed, 0 failed
 T
 C toml

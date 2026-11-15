@@ -1111,7 +1111,7 @@ func (g *Generator) out(s *Shape, t Type) (string, error) {
 			if s.Name != instantName {
 				return "", fmt.Errorf("Go time.Time projects to Instant, not %s", s)
 			}
-			w.WriteString("\tn, err := hostadapt.InstantNanos(v)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tr.W[0] = rt.IntWord(n)\n")
+			w.WriteString("\tr.SetIntSlot(0, hostadapt.InstantNanos(v).Value())\n")
 		default:
 			if err := g.store(&w, "r", 0, s.Elems[0], t, "v", false, ""); err != nil {
 				return "", err

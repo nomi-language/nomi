@@ -399,25 +399,10 @@ func InstantNanosClamped(v rt.Value) int64 { return rt.IntSaturated(v) }
 // billion years from 1970 (rt.InstantTimeOf).
 func InstantTime(v rt.Value) time.Time { return rt.InstantTimeOf(rt.IntOf(v)) }
 
-// InstantNanos is an Instant's nanoseconds for a Go time, refusing a time
-// outside the range UnixNano represents (rt.InstantFromTime), as the
-// marshaller does.
-func InstantNanos(t time.Time) (int64, error) {
-	i, ok := rt.InstantFromTime(t)
-	if !ok {
-		got := t.UTC().Format(time.RFC3339Nano)
-		lo, hi := rt.MinInstantTime.Format(time.RFC3339), rt.MaxInstantTime.Format(time.RFC3339)
-		return 0, &ConvertError{
-			Takes: "a time from " + lo + " to " + hi,
-			Got:   got,
-			msg: fmt.Sprintf(
-				"marshal time.Time: %s is outside Instant's representable range (%s .. %s); "+
-					"UnixNano would wrap silently and name a different moment",
-				got, lo, hi),
-		}
-	}
-	return int64(i), nil
-}
+// InstantNanos is an Instant's nanoseconds for a Go time: exact for every
+// time Go represents (rt.InstantFromTime), since an Instant is an Int of
+// any size.
+func InstantNanos(t time.Time) rt.Int { return rt.InstantFromTime(t) }
 
 // CallbackFailure is the panic value of a Go callback with no `error` result
 // whose Nomi function failed: it has nowhere to put the failure. The text is

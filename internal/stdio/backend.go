@@ -48,9 +48,8 @@ type Info struct {
 	Kind Kind
 	Size int64
 	// Modified is the modification time as the file system gives it. It
-	// becomes an Instant only where it crosses to std/fs (infoList), which
-	// marks one outside the years 1677 to 2262, where Go's UnixNano wraps
-	// (rt.InstantFromTime), rather than naming a wrapped moment.
+	// becomes an Instant only where it crosses to std/fs (infoList),
+	// exactly, whatever its year (rt.InstantFromTime).
 	Modified time.Time
 	Mode     int64
 }
