@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 755
-declared-cases 4206
+records 756
+declared-cases 4207
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -2775,6 +2775,13 @@ T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_t
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: an interface value inside a tuple entering a Map or a default
 T ok <root>/tests/12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi :: List.compare over tuples holding a program's Comparable
 T test result: ok. 4 passed, 0 failed
+T
+C 12-derives-and-standard-interfaces/subtype_fields_test.nomi
+E 0
+N 1
+H d1f2eda118e9bde1580de5908d0611846b88b0245185b6f14ddd91299404cdd0
+T ok <root>/tests/12-derives-and-standard-interfaces/subtype_fields_test.nomi :: subtype fields compare and hash as their base values do
+T test result: ok. 1 passed, 0 failed
 T
 C 12-derives-and-standard-interfaces/summable_test.nomi
 E 0

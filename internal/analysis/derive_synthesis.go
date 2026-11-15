@@ -2614,6 +2614,30 @@ func deriveDeclHasEquality(fa *FileAnalysis, impls *ProjectImplIndex, fileOf fun
 	if sym.Resolved != nil {
 		sym = sym.Resolved
 	}
+	if sym.Type != nil && IsRefinement(sym.Type) {
+		// A subtype's values are its base's (spec §4 *Subtypes*), so it
+		// has the base's equality. Its parents are named in its declaring
+		// file, which a std subtype's deriving file may not import
+		// (`PositiveDuration` over `NonNegativeDuration`), so the base is
+		// read from the resolved type rather than from the declaration.
+		base := RefinementBase(sym.Type)
+		if name := concreteTypeName(base); name != "" && name != baseName {
+			if hasInterfaceImpl(fa, impls, name, "Equatable") {
+				return true
+			}
+			if _, isPrim := base.(*PrimitiveType); isPrim {
+				return true
+			}
+		}
+	}
+	if td, isSubtype := sym.Node.(*ast.TypeDef); isSubtype && td.Subtype && sym.Type == nil && sym.SourceFile == "" {
+		// A std subtype read before std's types are resolved, whose
+		// declaring file this pass cannot reach. Every std subtype is over
+		// a type with equality (a number, a Duration, a collection, a
+		// range, a string, Json), and the caller checks its type
+		// arguments.
+		return true
+	}
 	// The declaration's parts name types in the file that declares it,
 	// which the deriving file may not import: an `embeds Spot` of another
 	// file's enum is that file's Spot.

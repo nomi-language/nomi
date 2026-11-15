@@ -293,7 +293,11 @@ func (g *gen) refinementSites() []RefinementSite {
 			}
 			// implFuncLink answers "" for a nil TryFrom too: a step the
 			// checker found no generated `try_from` for.
-			if ss.TryFrom = g.implFuncLink(step.TryFrom, recv); ss.TryFrom == "" || plantedMissingCheck(ss.Type) {
+			ss.TryFrom = g.implFuncLink(step.TryFrom, recv)
+			if link, built := g.programBuiltStdTryFrom(step.TryFrom); built {
+				ss.TryFrom = link
+			}
+			if ss.TryFrom == "" || plantedMissingCheck(ss.Type) {
 				ss.TryFrom = ""
 				unchecked(fmt.Sprintf("could not be found (%s)", tryFromName(step.Type)))
 			}
@@ -501,6 +505,40 @@ func (g *gen) implFuncLink(fd ast.Node, recv kind) string {
 		}
 	}
 	return ""
+}
+
+// programBuiltStdTryFrom is the linkage name of the instance a program
+// builds of fd, a std `try_from` the shared std lowering could not retain
+// because its body reaches a generic std function (a std subtype whose
+// parent is a generic subtype: FiniteRange over BoundedRange<Float> calls
+// `BoundedRange.try_from`), built here as a call site would build it
+// (stdInstCallAt): an instance with no arguments. built is false for a
+// `try_from` the shared lowering retains, and link is "" when the instance
+// does not build, which the caller reports at the literal.
+func (g *gen) programBuiltStdTryFrom(fd ast.Node) (link string, built bool) {
+	fn, isFunc := fd.(*ast.FuncDef)
+	if !isFunc || g.stdInsts == nil {
+		return "", false
+	}
+	d, inStd := stdLinkNames()[fn]
+	if !inStd || programStdModules[strings.TrimPrefix(d.module, "std/")] {
+		return "", false
+	}
+	s := g.stdInsts
+	for _, f := range s.std.byKey {
+		if f.decl != fn {
+			continue
+		}
+		if !s.stdUnretainedMonoBody(f) {
+			return "", false
+		}
+		inst, _ := s.instantiate(f, nil, nil, g)
+		if inst == nil {
+			return "", true
+		}
+		return inst.sym.Link(), true
+	}
+	return "", false
 }
 
 // refinementLiteralValue is the run-time value of a literal the checker

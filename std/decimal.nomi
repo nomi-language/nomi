@@ -267,9 +267,11 @@ impl Decimal
     /// decimal point as its scale has, held within `fraction`: padded with
     /// zeros to its start and rounded to its end. `fraction` is one
     /// `ClosedRange<NonNegativeInt>`, `2..=2`, so a negative count or a
-    /// backwards range is a compile error. By default it is `0..=` the
-    /// scale, so every digit of the scale is kept and none rounded:
-    /// `1234.50d` is `1,234.50` in `en`. A digit past the end is rounded as
+    /// backwards range is a compile error. `Range.from(2)`, which has no
+    /// end, is at least two digits and every digit of the scale past them.
+    /// By default it is `Range.from(0)`, so every digit of the scale is kept
+    /// and none rounded: `1234.50d` is `1,234.50` in `en`. A digit past the
+    /// end is rounded as
     /// `mode` says, half to even unless it says otherwise, as `Money.round`
     /// rounds.
     //! assert Decimal.format(1234.50d, Locale"de") == "1.234,50"
@@ -280,11 +282,13 @@ impl Decimal
     //! assert Decimal.format(0.125d, Locale"en", fraction: 0..=2) == "0.12"
     //! assert Decimal.format(0.125d, Locale"en", fraction: 0..=2, mode: RoundingMode.HalfUp) == "0.13"
     //! assert Decimal.format(12d, Locale"fr", fraction: 2..=2) == "12,00"
+    //! assert Decimal.format(1.5d, Locale"en", fraction: Range.from(2)) == "1.50"
+    //! assert Decimal.format(1.23456d, Locale"en", fraction: Range.from(2)) == "1.23456"
     //
     pub fn format(
         d:        Decimal,
         locale:   Locale,
-        fraction: ClosedRange<NonNegativeInt> = scale_digits(Decimal.scale(d)),
+        fraction: ClosedRange<NonNegativeInt> = Range.from(0),
         grouping: Bool = True,
         mode:     RoundingMode = RoundingMode.HalfEven,
     ) -> String
@@ -309,7 +313,7 @@ impl Decimal
     pub fn format_percent(
         d:        Decimal,
         locale:   Locale,
-        fraction: ClosedRange<NonNegativeInt> = scale_digits(Decimal.scale(d) - 2),
+        fraction: ClosedRange<NonNegativeInt> = Range.from(0),
         mode:     RoundingMode = RoundingMode.HalfEven,
     ) -> String
         // d times 100 ends in two more zeros than d has digits to lose,
@@ -382,15 +386,6 @@ impl Decimal
                 end
         end
     end
-end
-
-// The fraction digits a formatter keeps by default: 0 up to `scale`, the
-// digits the value has, or none for a negative scale. The range is built
-// from a literal start and a NonNegativeInt end, so the `!` holds.
-fn scale_digits(scale: Int) -> ClosedRange<NonNegativeInt>
-    top = Maybe.with_default(NonNegativeInt.try_from(scale), 0)
-    digits: Range<NonNegativeInt> = 0..=top
-    ClosedRange.try_from(digits)!
 end
 
 // The least and most fraction digits `fraction` asks for. An unbounded

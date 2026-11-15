@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/big"
 	"sort"
 	"strconv"
 	"strings"
@@ -305,7 +306,10 @@ func formatCases() map[string][]argSet {
 		}
 	}
 	intFormats = append(intFormats, sets(a(loc("en"), i(1234), false, i(1)), a(loc("en"), i(7), true, i(3)),
-		a(loc("en"), i(7), true, i(0)), a(loc("en"), i(7), true, i(101)))...)
+		a(loc("en"), i(7), true, i(0)), a(loc("en"), i(7), true, i(101)),
+		// A count past 64 bits, which the Go function's int64 cannot take:
+		// the adapter's own refusal, the failure population.
+		a(loc("en"), i(7), true, rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70))))...)
 	parses := func(texts ...string) []argSet {
 		var out []argSet
 		for _, l := range []string{"en", "de"} {
@@ -673,11 +677,25 @@ func TestAdapterFailuresAreTheMarshallers(t *testing.T) {
 		t.Errorf("a handle of the wrong Go type: %v", err)
 	}
 	// A DateTime in a zone the tzdb does not carry traps inside the Go
-	// function; the adapter reports the panic as the marshaller's wrapper did.
+	// function. The row sets PanicsPropagate, so the rt trap passes through
+	// the adapter unrecovered and reaches the program as its fault
+	// (vmhost's TestRun_AValuePastAStdRangeIsTheProgramsFault).
 	dt := rt.NewStructDesc("calendar.DateTime", []rt.FieldSpec{{Name: "instant_nanos", Type: rt.SlotInt}, {Name: "zone", Type: rt.SlotString}})
-	_, err = table["calendar.zoned_add_days"](nil, a(dt.Make(int64(0), "Mars/Olympus"), int64(1)))
-	if err == nil || !strings.HasPrefix(err.Error(), "calendar.zoned_add_days: panic: ") {
-		t.Errorf("a panic in the Go function: %v", err)
+	func() {
+		defer func() {
+			fault, ok := recover().(*rt.Error)
+			if !ok || !strings.Contains(fault.Msg, `civil shift on "Mars/Olympus"`) {
+				t.Errorf("a propagating row's trap: recovered %v, want the rt trap", fault)
+			}
+		}()
+		_, err = table["calendar.zoned_add_days"](nil, a(dt.Make(int64(0), "Mars/Olympus"), int64(1)))
+		t.Errorf("zoned_add_days in an unknown zone answered %v, want a trap", err)
+	}()
+	// An argument the Go function's int64 cannot hold is the adapter's own
+	// refusal, an error naming the row.
+	_, err = table["int.int_format"](nil, a(loc("en"), int64(7), true, rt.IntFromBig(new(big.Int).Lsh(big.NewInt(1), 70))))
+	if err == nil || !strings.Contains(err.Error(), "`int.int_format`'s `min_digits` takes an Int that fits in 64 bits") {
+		t.Errorf("an Int past 64 bits: %v", err)
 	}
 	// A callback whose Nomi function fails hands the failure to the Go
 	// callback's error result, and with no Invoker there is nothing to call.

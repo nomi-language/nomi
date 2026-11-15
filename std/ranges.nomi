@@ -75,8 +75,11 @@ end
 pub subtype BoundedRange<T> NonEmptyRange<T> where T: Comparable when fn r -> Range.is_bounded(r)
 
 impl Range<T>
-    /// Returns an unbounded ascending integer range starting at `n`.
-    /// Pair with `Iter.take(N)` before materializing. As an iterator it is
+    /// Returns an unbounded ascending range starting at `n`, a ClosedRange
+    /// of `n`'s type: what `a..` would write. Where a
+    /// `ClosedRange<NonNegativeInt>` is expected, `Range.from(2)` is one, and
+    /// its literal start is checked when the program is compiled. Over Ints,
+    /// pair it with `Iter.take(N)` before materializing. As an iterator it is
     /// `Iter.is_infinite`, so `Iter.to_list` and the other terminals that must
     /// reach the end trap on it. An Int has no largest value, so the range
     /// never ends, past 64 bits as anywhere else.
@@ -86,8 +89,10 @@ impl Range<T>
     //! assert Range.from(1) |> Range.step_by(2) |> Iter.is_infinite()
     //! top = 9_223_372_036_854_775_807
     //! assert Range.from(top) |> Iter.take(2) |> Iter.to_list() == [top, top + 1]
+    //! assert Range.contains(Range.from(0.5), 2.25)
+    //! refute Range.contains(Range.from("m"), "a")
     //
-    pub fn from(n: Int) -> ClosedRange<Int>
+    pub fn from<T>(n: T) -> ClosedRange<T> where T: Comparable
         ClosedRange.unchecked(Range{start: n, stop: None, inclusive: False})
     end
 

@@ -1700,6 +1700,13 @@
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Pt.inspect	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Rev.compare	ran
 12-derives-and-standard-interfaces/std_generics_over_program_types_test.nomi:Rev.inspect	ran
+12-derives-and-standard-interfaces/subtype_fields_test.nomi:Pace.equal	ran
+12-derives-and-standard-interfaces/subtype_fields_test.nomi:Pace.hash	ran
+12-derives-and-standard-interfaces/subtype_fields_test.nomi:Pace.inspect	ran
+12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"1m" at 18:31 failure	ran
+12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"1m" at 19:39 failure	ran
+12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"1m" at 21:68 failure	ran
+12-derives-and-standard-interfaces/subtype_fields_test.nomi:literal Duration"5s" at 20:36 failure	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Cents.add	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Cents.empty_sum	ran
 12-derives-and-standard-interfaces/summable_test.nomi:Cents.inspect	ran
@@ -2162,6 +2169,7 @@
 16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T03:00:00-05:00[America/New_York]" at 177:12 failure	ran
 16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-02T01:30:00-05:00[America/New_York]" at 160:12 failure	ran
 16-concurrency/jobs/schedules_test.nomi:literal DateTime"2028-02-29T00:00:00Z[UTC]" at 201:42 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal Duration"1h" at 206:49 failure	ran
 16-concurrency/jobs/schedules_test.nomi:literal Duration"1h" at 45:30 failure	ran
 16-concurrency/jobs/schedules_test.nomi:literal Duration"1m" at 253:51 failure	ran
 16-concurrency/jobs/schedules_test.nomi:new_york	ran
@@ -4987,8 +4995,9 @@ std/jobs.nomi:jump	ran
 std/jobs.nomi:key_of	ran
 std/jobs.nomi:latest_tick	ran
 std/jobs.nomi:latest_within	ran
-std/jobs.nomi:literal Duration"15m" at 403:41 failure	ran
-std/jobs.nomi:literal Duration"1h" at 1432:37 failure	ran
+std/jobs.nomi:literal Duration"15m" at 407:41 failure	ran
+std/jobs.nomi:literal Duration"1h" at 1436:37 failure	ran
+std/jobs.nomi:literal Duration"1h" at 335:48 failure	ran
 std/jobs.nomi:minute_field	ran
 std/jobs.nomi:month_field	ran
 std/jobs.nomi:next_day	ran

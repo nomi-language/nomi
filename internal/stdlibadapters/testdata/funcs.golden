@@ -807,6 +807,7 @@
 "int.int_format#21(Locale(\"en\"), 7, True, 3)"	"value String(\"007\")"
 "int.int_format#22(Locale(\"en\"), 7, True, 0)"	"value String(\"7\")"
 "int.int_format#23(Locale(\"en\"), 7, True, 101)"	"value String(\"00,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,007\")"
+"int.int_format#24(Locale(\"en\"), 7, True, 1180591620717411303424)"	"error `int.int_format`'s `min_digits` takes an Int that fits in 64 bits; got 1180591620717411303424"
 "int.int_parse_in#0(\"1,234,567\", Locale(\"en\"), False)"	"value results.Result/4.Ok{0=Int(1234567)}"
 "int.int_parse_in#1(\"1,234,567\", Locale(\"en\"), True)"	"value results.Result/4.Ok{0=Int(1234567)}"
 "int.int_parse_in#2(\"1.234.567\", Locale(\"en\"), False)"	"value results.Result/4.Err{0=localize.NumberParseError/4.Unexpected{at=Int(5), text=String(\".\")}}"
