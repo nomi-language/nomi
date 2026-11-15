@@ -135,28 +135,6 @@ func FFICurrencyDigitsOf(fr *rt.Frame, text string) int64 {
 	return int64(n)
 }
 
-// FFIMoneyMixed is `std::money::format.money_mixed`: the trap two amounts in two
-// currencies raise, naming both.
-func FFIMoneyMixed(operation, a, b string) rt.Unit {
-	rt.Trap(MixedText(operation, a, b))
-	return rt.Unit{}
-}
-
-// FFIRefused is `std::money::format.money_refused` and `decimal.decimal_refused`:
-// the trap a `Money` or `Decimal` function raises for an argument the caller
-// chose and could have checked, such as `Money.split` into no parts:
-// `Money.split: n must be positive, got 0`.
-func FFIRefused(operation, reason string) rt.Unit {
-	rt.Trap(operation + ": " + reason)
-	return rt.Unit{}
-}
-
-// MixedText is the trap `Money.add` raises for amounts in two currencies:
-// `Money.add: the amounts are in two currencies, EUR and PLN`.
-func MixedText(operation, a, b string) string {
-	return fmt.Sprintf("%s: the amounts are in two currencies, %s and %s", operation, a, b)
-}
-
 // currencyIn is what formatting and parsing read of one currency in one
 // locale.
 type currencyIn struct {

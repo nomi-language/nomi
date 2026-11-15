@@ -12,8 +12,6 @@ import (
 // fails here.
 func TestIRStdlibTrap_ReportsTheProgramsLine(t *testing.T) {
 	for name, want := range map[string]string{
-		// The trap is in the host function Money's `+` calls in std/money/format.nomi.
-		"stdlib_trap_money.nomi": "line 11: Money.add: the amounts are in two currencies, EUR and USD\n",
 		// The zero divisor is in std/int.nomi's `remainder`.
 		"stdlib_trap_remainder.nomi": "line 8: division by zero\n",
 		// Instant's Add impl and the host function it ends in: the

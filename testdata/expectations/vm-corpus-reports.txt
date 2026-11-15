@@ -216,6 +216,7 @@
 19-locales/list_format_test.nomi
 19-locales/listed_locales/main_test.nomi
 19-locales/locale_test.nomi
+19-locales/money_test.nomi
 19-locales/number_format_test.nomi
 19-locales/plural_test.nomi
 19-locales/shop/cart_test.nomi

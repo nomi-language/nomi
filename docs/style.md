@@ -1133,6 +1133,15 @@ no answer, pick the first of these that fits (spec §4 *Subtypes*, §11
    value, and give the caller a total way around it: a sibling that
    returns `Maybe`, or a cheap check to run first.
 
+A failed task is the one trap that crosses a boundary: `Task.await`
+propagates the trap of the task it waits for, and the cancellation of a
+cancelled one, to the code that awaits it. That is by design. The trap was
+a bug in the task's body, and it surfaces as it would have had the body run
+inline; an `Err` the body returned is a value and arrives as one. Where a
+task's failure is an outcome rather than a bug, because the code cancelled
+the task or runs work whose failure it reports, wait with `Task.outcome`,
+the total form, which returns how the task ended as an `Outcome`.
+
 Write the function once, returning a `Maybe` or a `Result`, as std's `get`
 does, and let a caller that knows the call cannot fail write `!` after it:
 
