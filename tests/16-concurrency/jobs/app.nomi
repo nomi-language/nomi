@@ -97,7 +97,7 @@ pub fn next_report() -> String
 end
 
 fn main()
-    Worker.start(App.worker, [greet_job, slow_job])
+    Worker.start(App.worker, [greet_job, slow_job])!
     _ = jobs.enqueue(App.queue, Fake.new(), greet_job, Greeting{name: "Ada"})
     io.print(next_report())
 end

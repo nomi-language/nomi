@@ -199,11 +199,9 @@ func (n numbers) affixed(neg bool, body string, p *cldrdata.Pattern) string {
 }
 
 // FFIFormatInt is `Int.format`. min_digits is a NonNegativeInt in Nomi, and
-// 0 pads nothing, as 1 does.
+// 0 pads nothing, as 1 does. It has no upper bound: the count is what the
+// caller asked for, as String.repeat's is.
 func FFIFormatInt(fr *rt.Frame, locale string, value rt.Int, grouping bool, minDigits int64) string {
-	if minDigits > maxDigits {
-		rt.Trap(fmt.Sprintf("Int.format: min_digits must be at most %d, got %d", maxDigits, minDigits))
-	}
 	n := numbersFor(stdlocale.Data(fr), locale)
 	negative := value.Sign() < 0
 	digits := strings.TrimPrefix(value.String(), "-")
@@ -212,9 +210,6 @@ func FFIFormatInt(fr *rt.Frame, locale string, value rt.Int, grouping bool, minD
 	}
 	return n.render(negative, digits, "", n.decimal, grouping)
 }
-
-// maxDigits bounds the digit counts the options may ask for.
-const maxDigits = 100
 
 func absInt(v int64) uint64 {
 	if v < 0 {
@@ -237,10 +232,14 @@ func FFIFormatFloatPercent(fr *rt.Frame, locale string, value float64, maxFracti
 	return n.float(value, 2, 0, int(maxFraction), n.percent, true)
 }
 
+// checkFraction holds the fraction digits to 0 <= min <= max. There is no
+// upper bound: the count is what the caller asked for, as String.repeat's
+// is, and a Decimal's default max_fraction is its scale, which may be any
+// size.
 func checkFraction(fn string, minFraction, maxFraction int64) {
-	if minFraction < 0 || maxFraction > maxDigits || minFraction > maxFraction {
-		rt.Trap(fmt.Sprintf("%s: the fraction digits must satisfy 0 <= min_fraction <= max_fraction <= %d, got %d and %d",
-			fn, maxDigits, minFraction, maxFraction))
+	if minFraction < 0 || minFraction > maxFraction {
+		rt.Trap(fmt.Sprintf("%s: the fraction digits must satisfy 0 <= min_fraction <= max_fraction, got %d and %d",
+			fn, minFraction, maxFraction))
 	}
 }
 

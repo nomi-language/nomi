@@ -119,18 +119,21 @@
 03-tooling-and-diagnostics/type_qualified_missing_variant/test_helpers.nomi:hover_signature	ran
 03-tooling-and-diagnostics/unused_import/test_helpers.nomi:has_diagnostic	ran
 03-tooling-and-diagnostics/unused_import/test_helpers.nomi:hover_signature	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"10aa_aaaa" at 22:20 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"10x" at 49:36 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"10xx_aa01" at 31:9 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"10xx_xxxx" at 45:26 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"110x_xxxx" at 7:12 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1bbb_0000" at 26:23 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 15:25 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 16:25 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx" at 38:9 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"b" at 27:23 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 17:25 failure	ran
-04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 18:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"10aa_aaaa" at 19:31 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"10x" at 46:36 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"10xx_aa01" at 28:9 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"10xx_xxxx" at 42:26 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"110x_xxxx" at 4:12 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1a" at 66:31 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1a" at 66:49 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1bbb_0000" at 23:23 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 12:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx" at 13:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"1xxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx_xxxx" at 35:9 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"b" at 24:23 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 14:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits"xxxx" at 15:25 failure	ran
+04-scalars-and-text/bits_test.nomi:literal Bits`10xx` at 65:31 failure	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_and	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_not	ran
 04-scalars-and-text/bitwise_test.nomi:Flags.bitwise_or	ran
@@ -954,6 +957,13 @@
 10-generics-and-type-wrappers/generics_test.nomi:identity	ran
 10-generics-and-type-wrappers/generics_test.nomi:make_pair	ran
 10-generics-and-type-wrappers/generics_test.nomi:wrap_list	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:checked	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:classify	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:divide	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:first_error	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:first_or	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:largest	ran
+10-generics-and-type-wrappers/narrowing_test.nomi:power	ran
 10-generics-and-type-wrappers/opaque_types/counter.nomi:Counter.inspect	ran
 10-generics-and-type-wrappers/opaque_types/counter.nomi:bump	ran
 10-generics-and-type-wrappers/opaque_types/counter.nomi:increments	ran
@@ -2101,6 +2111,7 @@
 16-concurrency/jobs/jobs_test.nomi:eventually	ran
 16-concurrency/jobs/jobs_test.nomi:handlers	ran
 16-concurrency/jobs/jobs_test.nomi:states	ran
+16-concurrency/jobs/schedules_test.nomi:`!` failure Error	ran
 16-concurrency/jobs/schedules_test.nomi:again	ran
 16-concurrency/jobs/schedules_test.nomi:at	ran
 16-concurrency/jobs/schedules_test.nomi:check Cron literal at 129:24 failure	ran
@@ -2647,19 +2658,19 @@
 19-locales/money_test.nomi:literal Currency"BHD" at 19:55 failure	ran
 19-locales/money_test.nomi:literal Currency"BTC:8" at 163:62 failure	ran
 19-locales/money_test.nomi:literal Currency"BTC:8" at 165:19 failure	ran
-19-locales/money_test.nomi:literal Currency"BTC:8" at 253:11 failure	ran
+19-locales/money_test.nomi:literal Currency"BTC:8" at 237:11 failure	ran
 19-locales/money_test.nomi:literal Currency"BTC:8" at 45:11 failure	ran
 19-locales/money_test.nomi:literal Currency"EUR" at 125:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 213:11 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 239:11 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 197:11 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 223:11 failure	ran
 19-locales/money_test.nomi:literal Currency"EUR" at 23:58 failure	ran
-19-locales/money_test.nomi:literal Currency"EUR" at 260:54 failure	ran
+19-locales/money_test.nomi:literal Currency"EUR" at 244:54 failure	ran
 19-locales/money_test.nomi:literal Currency"EUR" at 71:11 failure	ran
 19-locales/money_test.nomi:literal Currency"EUR" at 9:44 failure	ran
 19-locales/money_test.nomi:literal Currency"JPY" at 158:57 failure	ran
 19-locales/money_test.nomi:literal Currency"JPY" at 160:19 failure	ran
 19-locales/money_test.nomi:literal Currency"JPY" at 17:56 failure	ran
-19-locales/money_test.nomi:literal Currency"JPY" at 234:52 failure	ran
+19-locales/money_test.nomi:literal Currency"JPY" at 218:52 failure	ran
 19-locales/money_test.nomi:literal Currency"JPY" at 40:53 failure	ran
 19-locales/money_test.nomi:literal Currency"PLN" at 37:39 failure	ran
 19-locales/money_test.nomi:literal Currency"PTS:0" at 56:14 failure	ran
@@ -2670,16 +2681,16 @@
 19-locales/money_test.nomi:literal Locale"de-CH" at 15:30 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 10:30 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 19:71 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 216:42 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 200:42 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 202:40 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 205:38 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 209:36 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 215:40 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 218:40 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 221:38 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 225:36 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 231:40 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 234:40 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 231:43 failure	ran
+19-locales/money_test.nomi:literal Locale"en" at 239:38 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 23:74 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 247:43 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 24:70 failure	ran
-19-locales/money_test.nomi:literal Locale"en" at 255:38 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 25:35 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 33:30 failure	ran
 19-locales/money_test.nomi:literal Locale"en" at 34:30 failure	ran
@@ -2692,11 +2703,11 @@
 19-locales/money_test.nomi:literal Locale"ja" at 14:30 failure	ran
 19-locales/money_test.nomi:literal Locale"ja" at 17:72 failure	ran
 19-locales/money_test.nomi:literal Locale"pl" at 12:30 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 214:40 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 198:40 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 212:40 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 225:36 failure	ran
 19-locales/money_test.nomi:literal Locale"pl" at 228:40 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 241:36 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 244:40 failure	ran
-19-locales/money_test.nomi:literal Locale"pl" at 250:40 failure	ran
+19-locales/money_test.nomi:literal Locale"pl" at 234:40 failure	ran
 19-locales/money_test.nomi:literal Locale"pl" at 38:30 failure	ran
 19-locales/money_test.nomi:literal Locale"pl" at 53:31 failure	ran
 19-locales/money_test.nomi:literal Money"-10.05 EUR" at 181:30 failure	ran
@@ -2707,9 +2718,9 @@
 19-locales/money_test.nomi:literal Money"0.13 EUR" at 175:65 failure	ran
 19-locales/money_test.nomi:literal Money"0.25 EUR" at 174:30 failure	ran
 19-locales/money_test.nomi:literal Money"0.25 EUR" at 175:30 failure	ran
-19-locales/money_test.nomi:literal Money"12.50 EUR" at 185:30 failure	ran
+19-locales/money_test.nomi:literal Money"12.50 EUR" at 185:32 failure	ran
 19-locales/money_test.nomi:literal Money"19.99 EUR" at 171:30 failure	ran
-19-locales/money_test.nomi:literal Money"2.50 EUR" at 185:71 failure	ran
+19-locales/money_test.nomi:literal Money"19.99 EUR" at 193:32 failure	ran
 19-locales/money_test.nomi:literal Money"3.30 USD" at 189:57 failure	ran
 19-locales/money_test.nomi:literal Money"4.60 EUR" at 171:58 failure	ran
 19-locales/money_test.nomi:literal Money"40.00 USD" at 189:30 failure	ran
@@ -2734,9 +2745,9 @@
 19-locales/number_format_test.nomi:literal Locale"de-CH" at 8:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 109:13 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 114:10 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 128:44 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 130:42 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 132:41 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 127:44 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 129:42 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 131:41 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 15:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 16:27 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 18:34 failure	ran
@@ -2766,7 +2777,7 @@
 19-locales/number_format_test.nomi:literal Locale"en" at 95:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en-u-nu-arab" at 29:29 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 109:37 failure	ran
-19-locales/number_format_test.nomi:literal Locale"fr" at 129:48 failure	ran
+19-locales/number_format_test.nomi:literal Locale"fr" at 128:48 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 47:35 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 55:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 6:32 failure	ran
@@ -4123,8 +4134,16 @@ std/bits.nomi:Bits.width	ran
 std/bits.nomi:Error.equal	ran
 std/bits.nomi:Error.inspect	ran
 std/bits.nomi:Error.to_string	ran
+std/bits.nomi:FieldBits.try_from	ran
+std/bits.nomi:FieldBits.unchecked	ran
 std/bits.nomi:Scan.inspect	ran
+std/bits.nomi:literal Bits"10aa_aaaa" at 173:35 failure	ran
+std/bits.nomi:literal Bits"110a_aaaa" at 44:28 failure	ran
+std/bits.nomi:literal Bits"110a_aaaa" at 63:20 failure	ran
+std/bits.nomi:literal Bits"1aaa_0000" at 176:27 failure	ran
 std/bits.nomi:read_bit	ran
+std/csv.nomi:Delimiter.try_from	ran
+std/csv.nomi:Delimiter.unchecked	ran
 std/csv.nomi:Error.equal	ran
 std/csv.nomi:Error.inspect	ran
 std/csv.nomi:Error.to_string	ran
@@ -4444,13 +4463,13 @@ std/http.nomi:Client.new default 1	NETWORK: declared in std/http, std/net or std
 std/http.nomi:Client.post	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Client.post_form	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Client.stream	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Client.with_tls	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.cookies default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.max_body default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.redirects default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.round_trip default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ClientOptions.timeout default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:ClientOptions.tls default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Compress.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ConnState.equal	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:ConnState.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4705,7 +4724,6 @@ std/http.nomi:Tracer.events	NETWORK: declared in std/http, std/net or std/tls, s
 std/http.nomi:Tracer.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Tracer.new	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Transport.inspect	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:`!` failure Error	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:`!` failure UrlError	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:accept	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:accepted_codings	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4813,6 +4831,7 @@ std/http.nomi:stray_brace	NETWORK: declared in std/http, std/net or std/tls, so 
 std/http.nomi:stream	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:strip_prefix	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:take_requests	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:target_url	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:text_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:timeout	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:typed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4928,7 +4947,6 @@ std/jobs.nomi:Worker.start	ran
 std/jobs.nomi:Worker.start default 3	ran
 std/jobs.nomi:`!` failure CronError	ran
 std/jobs.nomi:`!` failure Error	ran
-std/jobs.nomi:`!` failure Error	ran
 std/jobs.nomi:backoff	ran
 std/jobs.nomi:charge	ran
 std/jobs.nomi:claim_loop	ran
@@ -4961,8 +4979,8 @@ std/jobs.nomi:jump	ran
 std/jobs.nomi:key_of	ran
 std/jobs.nomi:latest_tick	ran
 std/jobs.nomi:latest_within	ran
-std/jobs.nomi:literal Duration"15m" at 401:41 failure	ran
-std/jobs.nomi:literal Duration"1h" at 1418:37 failure	ran
+std/jobs.nomi:literal Duration"15m" at 403:41 failure	ran
+std/jobs.nomi:literal Duration"1h" at 1432:37 failure	ran
 std/jobs.nomi:minute_field	ran
 std/jobs.nomi:month_field	ran
 std/jobs.nomi:next_day	ran
@@ -5165,6 +5183,9 @@ std/log/testing.nomi:run	ran
 std/log/testing.nomi:run default 1	ran
 std/money.nomi:CurrencyDisplay.equal	ran
 std/money.nomi:CurrencyDisplay.inspect	ran
+std/money.nomi:CurrencyMismatch.equal	ran
+std/money.nomi:CurrencyMismatch.inspect	ran
+std/money.nomi:CurrencyMismatch.to_string	ran
 std/money.nomi:CurrencySign.equal	ran
 std/money.nomi:CurrencySign.inspect	ran
 std/money.nomi:Error.equal	ran
@@ -5196,12 +5217,15 @@ std/money.nomi:Money.parse_in	ran
 std/money.nomi:Money.parse_in default 4	ran
 std/money.nomi:Money.round	ran
 std/money.nomi:Money.round default 2	ran
+std/money.nomi:Money.same	ran
 std/money.nomi:Money.sign	ran
 std/money.nomi:Money.split	ran
 std/money.nomi:Money.subtract	ran
 std/money.nomi:Money.to_string	ran
-std/money.nomi:literal Currency"XXX" at 431:27 failure	ran
-std/money.nomi:literal Currency"XXX" at 491:52 failure	ran
+std/money.nomi:Money.try_add	ran
+std/money.nomi:Money.try_subtract	ran
+std/money.nomi:literal Currency"XXX" at 484:27 failure	ran
+std/money.nomi:literal Currency"XXX" at 547:52 failure	ran
 std/net.nomi:Connection.close	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_read	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/net.nomi:Connection.close_write	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

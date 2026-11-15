@@ -354,7 +354,6 @@ func (ln *listener) shutdown(timeout int64) {
 // The parts of a received request.
 
 func InMethod(in rt.HTTPIncoming) string { return incomingOf(in).r.Method }
-func InURL(in rt.HTTPIncoming) string    { return incomingOf(in).r.URL.String() }
 func InHost(in rt.HTTPIncoming) string   { return incomingOf(in).r.Host }
 func InRemote(in rt.HTTPIncoming) string { return incomingOf(in).r.RemoteAddr }
 func InTarget(in rt.HTTPIncoming) string { return incomingOf(in).r.RequestURI }

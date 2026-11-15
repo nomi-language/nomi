@@ -4687,7 +4687,9 @@ enough for any amount of money and any rate applied to it.
 [std::decimal](/reference/decimal/)'s `Decimal.divide(a, b, scale, mode)`
 rounds to a scale and `RoundingMode` you name, for an answer whose digits are
 fixed (cents, a rate to four places). `Decimal.divide_exact` returns `None`
-for a quotient that does not end.
+for a quotient that does not end, and `Decimal.round_exact` and
+`Decimal.sqrt_exact` return `None` where a digit would be lost; no
+`RoundingMode` asserts exactness.
 
 `%` is exact: `a - b * q`, where `q` is the quotient truncated toward zero.
 It takes the sign of `a`, never rounds, and has the larger of the two scales:
@@ -6838,8 +6840,9 @@ An operation that cannot give the result asked for either returns a `Maybe` or
 `Result`, or traps. std returns one when the outcome depends on data the
 caller does not control (`Map.get`, `String.to_int`, I/O), and traps when the
 caller broke a promise it could have checked: a divisor it chose (`/`, §8
-*Integer division and remainder*), an index it computed (`Vector.set`), a
-`todo` it left in, or an `unreachable` whose invariant it broke. Each trapping
+*Integer division and remainder*), an index it computed and unwrapped
+(`Vector.set(v, i, x)!`), a `todo` it left in, or an `unreachable` whose
+invariant it broke. Each trapping
 operation has a total way around it, such as `Vector.get`, which returns
 `None` where `Vector.get(...)!` traps. Writing Nomi's
 [Pick the tool by what happens on failure](/writing/) applies the same rule
@@ -9097,7 +9100,7 @@ Taught in [Concurrency](/concurrency/#channels).
 
 A channel is a typed FIFO queue between tasks, held as two halves. `std::channels` declares `Channel<T>`, a struct of a `Sender<T>` (`ch.sender`) and a `Receiver<T>` (`ch.receiver`). A function that takes one half can use only that direction; nothing at run time keeps the halves apart.
 
-- `Sender.send` returns an `Err` once the channel is closed, and `Receiver.receive` returns `None` once it is closed and drained. Only a `Sender` closes it. [std::channels](/reference/channels/) has the functions.
+- `Sender.send` returns an `Err` once the channel is closed, including a send waiting for room when it closes, and `Receiver.receive` returns `None` once it is closed and drained. Only a `Sender` closes it, and closing a closed channel does nothing. [std::channels](/reference/channels/) has the functions.
 - A `send`, `receive` or `select` blocked when its context is cancelled unwinds like any cancelled wait.
 - A channel belongs to no block. It may be made in one block, returned, and used in a later one, and its memory is reclaimed when nothing refers to it.
 

@@ -1978,10 +1978,6 @@ pub struct ClientOptions
     /// Where the client keeps cookies: it sends a jar's cookies with each
     /// request and stores those each response sets. `None` keeps none.
     cookies: Maybe<CookieJar> = None
-    /// How the client checks servers and what it offers over TLS; `None`
-    /// is Go's defaults. `Client.new` traps when its roots hold no
-    /// certificate.
-    tls: Maybe<tls.ClientConfig> = None
 end
 
 /// A client: its options and its connection pool. Make one with
@@ -2055,12 +2051,22 @@ impl Client
             None      -> handle
         end
 
-        handle = case options.tls
-            Some(config) -> http_host.with_tls(handle, tls.ClientConfig.host(config)!)
-            None         -> handle
-        end
-
         Client{handle:, options:}
+    end
+
+    /// The client checking servers and offering what `config` says over
+    /// TLS, in place of Go's defaults, with the same options and cookies,
+    /// or the `tls.Error` for a config Go cannot build: roots that hold no
+    /// certificate, a roots file that cannot be read, or a certificate or
+    /// key that does not parse.
+    //! import std::tls.{ClientConfig, Roots}
+    //!
+    //! assert Client.new() |> Client.with_tls(ClientConfig{roots: Roots.Pem("none")}) |> Result.is_err()
+    //! assert Client.new() |> Client.with_tls(ClientConfig{}) |> Result.is_ok()
+    //
+    pub fn with_tls(client: Client, config: tls.ClientConfig) -> Result<Client, tls.Error>
+        host = tls.ClientConfig.host(config)?
+        Ok({..client, handle: http_host.with_tls(client.handle, host)})
     end
 
     /// Sends `request` and reads the whole body into `Body.Bytes`.
@@ -2606,7 +2612,9 @@ fn answer(listener: Listener, incoming: http_host.Incoming, handler: Handler) ->
     timeout = listener.server.request_timeout |> Maybe.map(wait_nanos) |> Maybe.with_default(-1)
 
     http_host.run_request(incoming, timeout, fn context ->
-        request = request_of(incoming, context)
+        Ok(request) = request_of(incoming, context) else
+            Err(_) -> return respond(incoming, Response{status: Status.bad_request})
+        end
 
         limited = case listener.server.max_body
             Some(max) -> Request.limit_body(request, max)
@@ -2617,39 +2625,51 @@ fn answer(listener: Listener, incoming: http_host.Incoming, handler: Handler) ->
     end)
 end
 
-fn request_of(incoming: http_host.Incoming, context: Context) -> Request
+// The served request, or the error for a target std::url does not read,
+// which the caller answers 400 to before the handler runs.
+fn request_of(incoming: http_host.Incoming, context: Context) -> Result<Request, url.UrlError>
     (major, minor) = case http_host.in_protocol(incoming)
         [a, b] -> (a, b)
         _      -> (1, 1)
     end
 
+    method = http_host.in_method(incoming)
+    target = http_host.in_target(incoming)
     length = http_host.in_content_length(incoming)
     host = http_host.in_host(incoming)
     local_address = http_host.in_local(incoming)
     connection = http_host.in_tls(incoming) |> Maybe.map(tls.ConnectionState.of_parts)
 
-    Request{
-        method: Method.parse(http_host.in_method(incoming)),
-        url: served_url(
-            Url.parse(http_host.in_url(incoming))!,
-            host,
-            local_address,
-            connection is Some(_),
-        ),
-        headers:           Headers(pairs(http_host.in_headers(incoming))),
-        body:              Body.Stream(http_host.in_body(incoming)),
-        host:              Some(host),
-        content_length:    if length < 0 then None else Some(length),
+    Ok(Request{
+        method: Method.parse(method),
+        url: served_url(target_url(method, target)?, host, local_address, connection is Some(_)),
+        headers: Headers(pairs(http_host.in_headers(incoming))),
+        body: Body.Stream(http_host.in_body(incoming)),
+        host: Some(host),
+        content_length: if length < 0 then None else Some(length),
         transfer_encoding: http_host.in_transfer_encoding(incoming),
-        close:             http_host.in_close(incoming),
-        protocol:          Protocol{major:, minor:},
-        remote_address:    http_host.in_remote(incoming),
-        request_uri:       http_host.in_target(incoming),
+        close: http_host.in_close(incoming),
+        protocol: Protocol{major:, minor:},
+        remote_address: http_host.in_remote(incoming),
+        request_uri: target,
         context:,
         local_address:,
         tls:      connection,
         incoming: Some(incoming),
-    }
+    })
+end
+
+// The request target read as Go's server read it (net/http's readRequest,
+// and HTTP/2's :path and :authority): a CONNECT's authority as a host, and
+// anything else with url.ParseRequestURI. Go answered 400 to a target it
+// could not read, so this reads every target that reaches a handler; and a
+// target is never read as a URL with a fragment or, for `//a/b`, a host.
+fn target_url(method: String, target: String) -> Result<Url, url.UrlError>
+    if method == "CONNECT" and not String.starts_with(target, "/") then
+        Url.parse_request_uri("http://${target}") |> Result.map(&{..&1, scheme: ""})
+    else
+        Url.parse_request_uri(target)
+    end
 end
 
 /// A served request's URL made absolute, as a client wrote it: `https` over

@@ -3957,7 +3957,7 @@ T       r
 T         = Rev{alpha: 2, zeta: 1}
 T test result: FAILED. 1 passed, 1 failed
 T
-C internal/irbuild/testdata/decimal.nomi@4cfce85858a4f572
+C internal/irbuild/testdata/decimal.nomi@9b67571ae768fc70
 E 1
 N 0
 H d31b156b6528c8fca0b4dcb1973b37804a8b623447926626d62de8a1c9484375
@@ -6831,7 +6831,7 @@ T has present: True
 T has absent: False
 T has on Int: False
 T
-C internal/irbuild/testdata/std_enum_modes.nomi@3004eb8385933ecd
+C internal/irbuild/testdata/std_enum_modes.nomi@20c32c71b87a4789
 E 1
 N 0
 H a39647a2aadb77e449ca901dba0853a52bbc90fbf3845bafb4cb5408a38f5a24
@@ -7014,13 +7014,13 @@ T before
 T --- stderr ---
 T line 16: Instant out of range: 10800000000000000000 nanoseconds from the epoch is past what an Instant holds, the years 1677 to 2262; Instant.try_add and Instant.try_subtract return None instead
 T
-C internal/irbuild/testdata/stdlib_trap_host.nomi@03d24637a3e9c3e1
+C internal/irbuild/testdata/stdlib_trap_host.nomi@8b9365ac23aa457b
 E 1
 N 0
-H fd42394df793a594bb8279c9c9f6c2715ba49005a449a31726c4e53ff9c9d201
+H 31e55ccdd86fdb6687fc9dd389d0144d0ad834e55ba675d0f4e087e92e1bd619
 T before
 T --- stderr ---
-T line 20: hash.pbkdf2_sha256: length must be at most 1024 bytes, got 2000
+T line 17: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
 T
 C internal/irbuild/testdata/stdlib_trap_lambda.nomi@26e25cd9ce7cae03
 E 1
@@ -8011,7 +8011,7 @@ T 5/1
 T lib
 T entry
 T
-C internal/irbuild/testdata/vectors.nomi@eaafce8d29900e44
+C internal/irbuild/testdata/vectors.nomi@4179a2d720eb04b1
 E 0
 N 0
 H c28d7fbe3450164cdb00b0c10d3489e4301f231f1db6b49d614205d71cab212a

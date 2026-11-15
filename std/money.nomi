@@ -20,8 +20,9 @@
 //# product with a Decimal rate, round, to the currency's minor digits.
 //# `Money.split` and `Money.allocate` divide an amount into parts that sum
 //# to it exactly, a bill shared three ways or 70 to 30. Two amounts in
-//# different currencies do not add: `+` and `-` trap and name both. Std has
-//# no exchange rates;
+//# different currencies do not add: `+` and `-` trap and name both, and
+//# `Money.try_add`, `Money.try_subtract`, `Money.min` and `Money.max` return
+//# `Err(CurrencyMismatch)`. Std has no exchange rates;
 //# a library that has them converts and checks the currency first.
 //# `Money.format` writes an amount as a reader of a locale writes it, and
 //# `Money.parse_in` reads one back, strictly by default.
@@ -47,6 +48,7 @@ import
     strings.String
     subtract.Subtract
     summable.Summable
+    unit.Unit
 end
 
 /// An exact amount in a currency. Two amounts are equal when their
@@ -84,6 +86,27 @@ pub enum Error
 end
 
 derive Equatable for Error
+
+/// Two amounts in different currencies, which do not add, subtract or
+/// compare: what `Money.try_add`, `Money.try_subtract`, `Money.min` and
+/// `Money.max` return for them. `left` is the first amount's currency and
+/// `right` the second's.
+pub struct CurrencyMismatch
+    left:  Currency
+    right: Currency
+end
+
+derive Equatable for CurrencyMismatch
+
+impl Display for CurrencyMismatch
+    /// The two currencies, as `+` names them when it traps.
+    //! assert Display.to_string(CurrencyMismatch{left: Currency"EUR", right: Currency"PLN"})
+    //!     == "the amounts are in two currencies, EUR and PLN"
+    //
+    fn to_string(m: CurrencyMismatch) -> String
+        "the amounts are in two currencies, ${format.label(m.left)} and ${format.label(m.right)}"
+    end
+end
 
 impl Display for Error
     /// What is wrong, as a compile error at a `Money"…"` literal shows it.
@@ -215,8 +238,8 @@ impl Money
     /// them should be in the code where a reader sees it. There is no Float
     /// form: a Float is binary, so `0.1` is not one tenth. Convert a Float
     /// rate first, with `Float.to_decimal(rate, 4, RoundingMode.HalfEven)`.
-    /// `RoundingMode.Unnecessary` traps when the product has more digits
-    /// than the currency, as `Decimal.round` does.
+    /// To refuse a product with more digits than the currency, round it
+    /// with `Decimal.round_exact`.
     //! import std::float.Float
     //!
     //! assert Money.multiply_by(Money"19.99 EUR", 0.23d) == Money"4.60 EUR"
@@ -271,23 +294,64 @@ impl Money
     end
 
     /// The lesser of two amounts in one currency (ties return `a`): what a
-    /// refund is capped at. Amounts in two currencies trap, naming both,
-    /// as `+` does: `Money.min: the amounts are in two currencies, EUR and
-    /// PLN`.
-    //! assert Money.min(Money"12.50 EUR", Money"20 EUR") == Money"12.50 EUR"
+    /// refund is capped at. Amounts in two currencies are
+    /// `Err(CurrencyMismatch)`; write `!` after it where the currencies are
+    /// known to match.
+    //! assert Money.min(Money"12.50 EUR", Money"20 EUR") == Ok(Money"12.50 EUR")
+    //!
+    //! assert Money.min(Money"12.50 EUR", Money"20 PLN")
+    //!     == Err(CurrencyMismatch{left: Currency"EUR", right: Currency"PLN"})
     //
-    pub fn min(a: Money, b: Money) -> Money
-        format.require_same("Money.min", a.currency, b.currency)
-        if a.amount <= b.amount then a else b
+    pub fn min(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
+        Money.same(a, b)?
+        Ok(if a.amount <= b.amount then a else b)
     end
 
     /// The greater of two amounts in one currency (ties return `a`): a
-    /// minimum charge. Amounts in two currencies trap, as `Money.min` does.
-    //! assert Money.max(Money"0.30 EUR", Money"0.50 EUR") == Money"0.50 EUR"
+    /// minimum charge. Amounts in two currencies are
+    /// `Err(CurrencyMismatch)`, as for `Money.min`.
+    //! assert Money.max(Money"0.30 EUR", Money"0.50 EUR")! == Money"0.50 EUR"
     //
-    pub fn max(a: Money, b: Money) -> Money
-        format.require_same("Money.max", a.currency, b.currency)
-        if a.amount >= b.amount then a else b
+    pub fn max(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
+        Money.same(a, b)?
+        Ok(if a.amount >= b.amount then a else b)
+    end
+
+    /// `a + b`, or `Err(CurrencyMismatch)` for amounts in two currencies,
+    /// where `+` traps: for amounts whose currencies come from data. The
+    /// zero in `XXX` that `Iter.sum` starts from adds to any currency, as
+    /// it does for `+`, whose rules these are; `+` is written apart so a sum
+    /// builds no `Result`.
+    //! assert Money.try_add(Money"12.50 EUR", Money"0.75 EUR") == Ok(Money"13.25 EUR")
+    //!
+    //! assert Money.try_add(Money"12.50 EUR", Money"1 PLN")
+    //!     == Err(CurrencyMismatch{left: Currency"EUR", right: Currency"PLN"})
+    //
+    pub fn try_add(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
+        if Money.is_empty(a) then return Ok(b)
+        if Money.is_empty(b) then return Ok(a)
+        Money.same(a, b)?
+        Ok(Money{amount: a.amount + b.amount, currency: a.currency})
+    end
+
+    /// `a - b`, or `Err(CurrencyMismatch)` for amounts in two currencies,
+    /// where `-` traps.
+    //! assert Money.try_subtract(Money"12.50 EUR", Money"20 EUR") == Ok(Money"-7.50 EUR")
+    //! assert Money.try_subtract(Money"1 EUR", Money"1 USD") |> Result.is_err()
+    //
+    pub fn try_subtract(a: Money, b: Money) -> Result<Money, CurrencyMismatch>
+        if Money.is_empty(b) then return Ok(a)
+        Money.same(a, b)?
+        Ok(Money{amount: a.amount - b.amount, currency: b.currency})
+    end
+
+    // Ok when a and b are in one currency, else the mismatch.
+    fn same(a: Money, b: Money) -> Result<Unit, CurrencyMismatch>
+        if a.currency == b.currency then
+            Ok(Unit)
+        else
+            Err(CurrencyMismatch{left: a.currency, right: b.currency})
+        end
     end
 
     /// The money `text` writes: the amount, one space and the currency, as
@@ -426,6 +490,8 @@ impl Add<Money, Money> for Money
     /// currencies trap, naming both: `Money.add: the amounts are in two
     /// currencies, EUR and PLN`. A custom currency is named with its
     /// digits, so two of one code are told apart (`PTS:0 and PTS:2`).
+    /// `Money.try_add` returns `Err(CurrencyMismatch)` instead, for
+    /// amounts whose currencies come from data.
     //! assert Money"12.50 EUR" + Money"0.75 EUR" == Money"13.25 EUR"
     //
     fn add(lhs: Money, rhs: Money) -> Money
@@ -442,7 +508,8 @@ end
 
 impl Subtract<Money, Money> for Money
     /// The difference of two amounts in one currency, exact; amounts in two
-    /// currencies trap, as `+` does.
+    /// currencies trap, as `+` does, and `Money.try_subtract` returns
+    /// `Err(CurrencyMismatch)` instead.
     //! assert Money"12.50 EUR" - Money"20 EUR" == Money"-7.50 EUR"
     //
     fn subtract(lhs: Money, rhs: Money) -> Money

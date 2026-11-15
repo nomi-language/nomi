@@ -50,7 +50,7 @@
 //# end
 //#
 //# fn main()
-//#     Worker.start(App.worker, [email_job, batch_job])
+//#     Worker.start(App.worker, [email_job, batch_job])!
 //#     ...
 //# end
 //# ```
@@ -96,10 +96,10 @@
 //#     report_job,
 //#     ReportArgs{},
 //#     zone: "America/New_York",
-//# )
+//# )!
 //#
 //# fn main()
-//#     Worker.start(App.worker, [report_job], schedules: [nightly])
+//#     Worker.start(App.worker, [report_job], schedules: [nightly])!
 //#     ...
 //# end
 //# ```
@@ -416,10 +416,13 @@ impl Schedule
     end
 
     /// A schedule that enqueues `job` for `args` at the times `cron`
-    /// names on a wall clock in `zone`, an IANA zone name. A zone the
-    /// time zone database does not know traps, naming it.
+    /// names on a wall clock in `zone`, an IANA zone name, or the
+    /// `calendar.Error` for a zone the time zone database does not know,
+    /// as `DateTime.from_instant_in` gives. Write `!` after it for a zone
+    /// written in the program.
     //! job = Job.new("report", fn _: Int -> Ok(Unit))
-    //! nightly = Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "America/New_York")
+    //! nightly = Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "America/New_York")!
+    //! assert Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "Mars/Olympus") |> Result.is_err()
     //!
     //! // On 8 March 2026 New York's clocks jump from 02:00 to 03:00, so
     //! // that day's 02:30 runs at 03:00.
@@ -435,9 +438,9 @@ impl Schedule
         args:   A,
         zone:   String = "UTC",
         missed: Missed = Missed.RunLatest,
-    ) -> Schedule where A: ToJson
-        _ = DateTime.from_instant_in(Instant.from_seconds(0)!, zone)!
-        Schedule{name:, timing: Timing.Cron{cron:, zone:}, job: template(job, args), missed:}
+    ) -> Result<Schedule, calendar.Error> where A: ToJson
+        _ = DateTime.from_instant_in(Instant.from_seconds(0)!, zone)?
+        Ok(Schedule{name:, timing: Timing.Cron{cron:, zone:}, job: template(job, args), missed:})
     end
 
     /// The name the schedule's ticks are recorded under.
@@ -1116,13 +1119,19 @@ impl Worker
     end
 
     /// Starts claiming jobs of the kinds `handlers` handle, and enqueuing
-    /// the jobs of `schedules` as their ticks come, and returns at once;
-    /// the worker runs until the program drains. A schedule's job need not
-    /// be one of `handlers`: another worker may run it. Two handlers of one
-    /// kind trap, naming the kind, and so do two schedules of one name.
-    pub fn start(worker: Worker, handlers: List<Handler>, schedules: List<Schedule> = [])
-        by_kind = handlers_by_kind(handlers)!
-        _ = schedules_by_name(schedules)!
+    /// the jobs of `schedules` as their ticks come, and returns `Ok` at
+    /// once; the worker runs until the program drains. A schedule's job
+    /// need not be one of `handlers`: another worker may run it. Two
+    /// handlers of one kind are an `Err` naming the kind, and so are two
+    /// schedules of one name, and the worker does not start. A `main` whose
+    /// lists are written in the program writes `!` after it.
+    pub fn start(
+        worker:    Worker,
+        handlers:  List<Handler>,
+        schedules: List<Schedule> = [],
+    ) -> Result<Unit, String>
+        by_kind = handlers_by_kind(handlers)?
+        _ = schedules_by_name(schedules)?
         kinds = Map.keys(by_kind) |> Iter.to_list()
         Sender.close_on_drain(worker.wake.sender)
         Queue.watch(worker.queue, worker.loops, worker.wake.sender)
@@ -1139,6 +1148,8 @@ impl Worker
                 schedule_loop(worker, schedules, stop.receiver)
             end)
         end
+
+        Ok(Unit)
     end
 end
 

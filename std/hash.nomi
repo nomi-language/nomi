@@ -209,8 +209,9 @@ pub host fn equal_in_constant_time(a: Bytes, b: Bytes) -> Bool
 /// PBKDF2 with HMAC-SHA256 (RFC 8018): a key `length` bytes long derived
 /// from `password` and `salt` by `iterations` rounds of HMAC-SHA256. Each
 /// round costs the same, so the count sets how long a guess takes. Both
-/// counts are `PositiveInt`s, and a `length` past 1024 is a runtime error. To store a password, use std::passwords, which picks the salt
-/// and the count and records both.
+/// counts are `PositiveInt`s, and every 32 bytes of `length` past the first
+/// 32 cost `iterations` more rounds. To store a password, use
+/// std::passwords, which picks the salt and the count and records both.
 //! import std::hash
 //! import std::hex
 //!

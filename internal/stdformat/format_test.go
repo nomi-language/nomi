@@ -139,10 +139,8 @@ func TestFormatDecimal(t *testing.T) {
 
 func TestFormatTrapsOnBadOptions(t *testing.T) {
 	for name, f := range map[string]func(){
-		"min_digits over the bound":    func() { FFIFormatInt(full(), "en", rt.SmallInt(1), true, 101) },
 		"min > max":                    func() { FFIFormatFloat(full(), "en", 1, 3, 2, true) },
 		"negative max":                 func() { FFIFormatFloatPercent(full(), "en", 1, -1) },
-		"over the bound":               func() { FFIFormatFloat(full(), "en", 1, 0, 101, true) },
 		"decimal min > max":            func() { FFIFormatDecimal(full(), "en", "1.5", 2, 1, true) },
 		"decimal percent negative min": func() { FFIFormatDecimalPercent(full(), "en", "1", -1, 0) },
 	} {
@@ -154,6 +152,16 @@ func TestFormatTrapsOnBadOptions(t *testing.T) {
 			}()
 			f()
 		}()
+	}
+}
+
+// A digit count has no upper bound: it is what the caller asked for.
+func TestFormatTakesAnyDigitCount(t *testing.T) {
+	if got := FFIFormatInt(full(), "en", rt.SmallInt(7), false, 150); len(got) != 150 {
+		t.Errorf("min_digits 150 gave %d digits", len(got))
+	}
+	if got := FFIFormatFloat(full(), "en", 0.5, 120, 120, false); len(got) != 122 {
+		t.Errorf("120 fraction digits gave %q", got)
 	}
 }
 

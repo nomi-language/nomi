@@ -1513,7 +1513,7 @@ fn permutations_of<T>(left: List<T>) -> Iter<List<T>>
         left
         |> Iter.with_index()
         |> Iter.flat_map(fn (index, item) ->
-            List.remove_at(left, index)
+            List.remove_at(left, index)!
             |> permutations_of()
             |> Iter.map(fn rest -> [item, ..rest])
         end)

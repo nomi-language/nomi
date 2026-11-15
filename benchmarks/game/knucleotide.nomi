@@ -26,7 +26,7 @@ fn percentages(sequence: List<String>, k: Int)
     |> Iter.sort_by(fn (key, count) -> (Reverse.of(count), key))
     |> Iter.each(fn (key, count) ->
         percent = 100.0 * Int.to_float(count) / total
-        io.print("${key} ${Float.format(percent, Locale`en`, 3, 3, False)}")
+        io.print("${key} ${Float.format(percent, Locale`en`, 3..=3, False)}")
     end)
 
     io.print("")
