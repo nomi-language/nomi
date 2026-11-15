@@ -695,6 +695,37 @@ func (b *builder) validateRefinementDecls(nodes []ast.Node) {
 	}
 }
 
+// checkBodyTypesOverSubtypes reports a `type` inside a body whose inner
+// type resolves to a subtype, `type Local PositiveInt`. Such a type is a
+// validated type, built only through `try_from`, which is a generated impl
+// block, and an impl cannot stand in a body; so it is declared at the top
+// of a file, as a subtype and a type with a rule are
+// (validateRefinementDecls). Whether the inner type is a subtype is known
+// only once names resolve, which is why this is the checker's and not the
+// builder's.
+func (c *checker) checkBodyTypesOverSubtypes(nodes []ast.Node) {
+	for _, node := range nodes {
+		switch node.(type) {
+		case *ast.FuncDef, *ast.TestDecl, *ast.ImplBlock:
+		default:
+			continue
+		}
+		ast.Inspect(node, func(n ast.Node) bool {
+			td, ok := n.(*ast.TypeDef)
+			if !ok || td.Subtype || td.Rule != nil {
+				return true
+			}
+			sym := c.fa.Definitions[Pos{Line: td.Line, Col: td.Col}]
+			if sym != nil && checkedDistinctOf(sym.Type) != nil {
+				c.addError(td.Line, td.Col, fmt.Sprintf(
+					"a type over a subtype is declared at the top of a file: move `%s` out of the body, so that it has `%s.try_from`",
+					td.Name, td.Name))
+			}
+			return true
+		})
+	}
+}
+
 // checkRefinementParents reports a refinement of several parents
 // (`subtype PositiveInt NonNegativeInt and NonZeroInt when ...`) whose parents
 // do not all reach one base, the type its values are at run time, or that

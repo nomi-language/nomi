@@ -1547,6 +1547,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	refreshReceiverMembers(fa)
 	c := newChecker(fa, nodes)
 	c.checkIntersections(nodes)
+	c.checkBodyTypesOverSubtypes(nodes)
 
 	for _, node := range nodes {
 		c.checkAttachedTests(node)

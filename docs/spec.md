@@ -2389,6 +2389,13 @@ Email` takes an `Email`. Which `type`s wrap a subtype is decided by what
 their inner type's name resolves to, so a subtype another file declares,
 or names through a `typealias`, counts as one this file declares does.
 
+A validated type, and a `type` over a subtype, is declared at the top of
+a file, as a subtype is, since its `try_from` comes with an impl and an
+impl cannot stand in a body. Inside a body, `type Local PositiveInt` is
+``a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.try_from` ``,
+and `type Code String when is_code` is
+``a type with a rule is declared at the top of a file: move `Code` out of the body``.
+
 A validated type, and a `type` over a subtype, implements `TryFrom` of its
 base (§12 *TryFrom*) because of its rule and its base: `try_from` is
 `TryFrom`'s function, with a body the compiler supplies, which checks the
@@ -3467,6 +3474,7 @@ lambda does, and takes no `pub`. A nested type's name is a type in every
 annotation of that block. An `impl` or a `derive` may not stand in a body:
 ``an `impl` block must appear at module top-level, not inside a body``, and
 ``a `derive` declaration must appear at module top-level, not inside a body``.
+Nor may a subtype or a validated type (§4 *Validated types*).
 
 ### Parameters
 
