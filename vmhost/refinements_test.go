@@ -2,6 +2,8 @@ package vmhost
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -127,6 +129,76 @@ func TestRefinement_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidRefinementCode {
 			t.Errorf("%s: diagnostics = %v, want one reading %q", strings.TrimSpace(tc.body), ds, tc.want)
 		}
+	}
+}
+
+// A subtype a listed std module declares (std::process's ExitCode) is lowered
+// with the listed modules, which name its `try_from` by its impl block, as a
+// program's own are (irbuild's implFuncLink): its literals are checked as a
+// shared module's are, in a field and an argument alike.
+func TestRefinement_AListedStdModulesSubtypeChecksItsLiterals(t *testing.T) {
+	for _, tc := range []struct{ src, want string }{
+		{"import std::process.Exit\n\nfn main() -> Result<Unit, Exit>\n    Err(Exit{code: 300})\nend\n",
+			"300 is not an ExitCode: `fn code -> code >= 0 and code <= 255` is false"},
+		{"import std::process.ExitCode\n\nfn main()\n    c: ExitCode = -1\n    dbg c\nend\n",
+			"-1 is not an ExitCode: `fn code -> code >= 0 and code <= 255` is false"},
+		{"import std::tasks.Task\n\nfn main()\n    xs = concurrent\n        Task.spawn_all([1], &(&1 * 2), max_running: 0) |> Task.await_all()\n    end\n    dbg xs\nend\n",
+			"0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
+	} {
+		ds := literalDiagnostics(t, tc.src)
+		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidRefinementCode {
+			t.Errorf("diagnostics = %v, want one reading %q\n%s", ds, tc.want, tc.src)
+		}
+	}
+	if _, err := LoadSource("main", "import std::process.Exit\n\nfn main() -> Result<Unit, Exit>\n    Err(Exit{code: 255})\nend\n"); err != nil {
+		t.Errorf("Exit{code: 255} does not load: %v", err)
+	}
+}
+
+// A literal of a generic subtype another file declares is checked through
+// that declaration's `try_from`, whatever the literal's file names: a file
+// that imports only a function taking the subtype checks its literal
+// arguments, an import of the subtype's name alone for them is unused, and
+// a file declaring its own type of the same name still checks against the
+// other file's rule.
+func TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
+	const lib = "pub subtype Many<T> List<T> when fn xs -> List.length(xs) > 1\n\n" +
+		"pub subtype Asc<T> List<T> where T: Comparable when fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)\n\n" +
+		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!\nend\n\n" +
+		"pub fn top<T>(xs: Asc<T>) -> Maybe<T> where T: Comparable\n    Iter.last(xs)\nend\n"
+	got := runProject(t, map[string]string{"lib.nomi": lib, "main.nomi": "import\n    std::io\n    lib.{first, top}\nend\n\n" +
+		"fn main()\n    io.inspect(first([1, 2]))\n    io.inspect(top([1, 3]))\nend\n"})
+	if want := "1\nSome(3)\n"; got != want {
+		t.Errorf("output = %q, want %q", got, want)
+	}
+	for _, tc := range []struct{ name, main, want string }{
+		{"a broken rule", "import lib.first\n\nfn main()\n    dbg first([1])\nend\n",
+			"this Many<Int> literal breaks its rule: `fn xs -> List.length(xs) > 1` is false"},
+		{"a bounded rule", "import lib.top\n\nfn main()\n    dbg top([3, 1])\nend\n",
+			"this Asc<Int> literal breaks its rule: `fn xs -> Iter.zip(xs, Iter.drop(xs, 1)) |> Iter.all_match(fn (a, b) -> a <= b)` is false"},
+		{"a name of its own", "import lib.first\n\nsubtype Many<T> List<T> when fn xs -> List.length(xs) > 5\n\n" +
+			"fn main()\n    m: Many<Int> = [1, 2, 3, 4, 5, 6]\n    dbg m\n    dbg first([1])\nend\n",
+			"this Many<Int> literal breaks its rule: `fn xs -> List.length(xs) > 1` is false"},
+		{"an import used by nothing", "import lib.{Many, first}\n\nfn main()\n    dbg first([1, 2])\nend\n",
+			"imported name 'Many' is unused — remove it from the import"},
+		{"a broken bound", "import lib.Asc\n\nstruct Circle\n    r: Int\nend\n\nfn main()\n    u: Asc<Circle> = []\n    dbg u\nend\n",
+			"Circle does not implement Comparable (required by `where T: Comparable`)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			for name, src := range map[string]string{"lib.nomi": lib, "main.nomi": tc.main} {
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, err := Load(filepath.Join(dir, "main.nomi"))
+			if err == nil {
+				t.Fatalf("the program loads; want %q", tc.want)
+			}
+			if !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("load error = %v, want one reading %q", err, tc.want)
+			}
+		})
 	}
 }
 

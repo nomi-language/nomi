@@ -21117,6 +21117,16 @@ func (c *checker) receiverOriginForReceiver(object ast.Node, names ...string) st
 			}
 		}
 	}
+	if ti, ok := object.(*ast.TypeIdent); ok && ti.Col < 0 {
+		// A refinement literal's check call (refinementCheckCall), whose
+		// owner is the declaration it recorded, whatever this file binds
+		// the name to.
+		if sym := c.fa.References[Pos{Line: ti.Line, Col: ti.Col}]; sym != nil {
+			if origin, ok := nominalOrigin(sym.Type); ok && origin != OriginUnresolved {
+				return origin
+			}
+		}
+	}
 	if c.reg == nil {
 		return OriginUnresolved
 	}

@@ -153,17 +153,13 @@ func TestSupervisorNewOutsideBootIsAFault(t *testing.T) {
 	}
 }
 
-// TestSupervisorNewRejectsAnUnusableBound pins the two configuration values
-// that are deadlocks rather than choices.
+// TestSupervisorNewRejectsAnUnusableBound pins a negative shutdown budget as
+// a fault. A max_running of 0 is not reachable here: std declares it a
+// PositiveInt.
 func TestSupervisorNewRejectsAnUnusableBound(t *testing.T) {
 	fr, done := supervisorFixture(t)
 	defer done()
 
-	if err := recoverTrap(func() {
-		_ = newTestSupervisor(fr, 0, DefaultShutdownTimeout)
-	}); err == nil {
-		t.Error("max_running: 0 was accepted; a supervisor that accepts work and never runs it is a deadlock dressed as configuration")
-	}
 	if err := recoverTrap(func() {
 		_ = newTestSupervisor(fr, 1, Duration(-1))
 	}); err == nil {

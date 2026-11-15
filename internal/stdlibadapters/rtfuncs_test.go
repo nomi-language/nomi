@@ -668,7 +668,6 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: good(1, 0, "Temporary", "Report"), frame: boot, shapeOnly: true},
 			{args: good(4, int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
 			{args: good(2, 5, "Permanent", "Report"), frame: boot, shapeOnly: true},
-			{args: good(0, 0, "Temporary", "Report"), frame: boot},
 			{args: good(1, -1, "Temporary", "Report"), frame: boot},
 			{args: good(1, 0, "Temporary", "Report")}, // not in boot
 			{args: args(hInt(1), hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},

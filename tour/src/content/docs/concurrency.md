@@ -374,7 +374,8 @@ finished: `b.txt`, `a.txt`, then `missing.txt`, the order of the input.
 `words` returns a `Result`, so the file that isn't there is an `Err` in the
 list, and the other two still finish.
 
-`max_running` is required. For work that only uses the CPU, the number of
+`max_running` is required, and it is a `PositiveInt`: `max_running: 0` does
+not compile. For work that only uses the CPU, the number of
 cores is a good choice. For most other work, the limit protects something
 the tasks talk to: a pool, a queue, an API, or a single worker. If you don't
 know, start low; a limit that is too low is only slower, and you can measure

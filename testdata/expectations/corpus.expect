@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
-records 754
+records 753
 declared-cases 4190
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
@@ -3909,13 +3909,6 @@ T starting
 T --- stderr ---
 T boot cleanup
 T usage: count <file>
-T
-C 15-app-and-defer/exit_status/out_of_range.nomi
-E 1
-N 0
-H 64f619b8852dac5aea29223abb5bb676612b923873d87daed3cb0b17fc0ce571
-T --- stderr ---
-T exit code 256 is outside 0 to 255
 T
 C 15-app-and-defer/exit_status/own_exit.nomi
 E 1

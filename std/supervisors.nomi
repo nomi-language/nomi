@@ -9,6 +9,7 @@
 
 import
     duration.Duration
+    int.PositiveInt
     iter.Iter
     lists.List
     tasks.Task
@@ -247,7 +248,7 @@ impl Supervisor
     /// not reach is a compile error, so the set of supervisors is still
     /// fixed by the time the program runs.
     pub fn new(
-        max_running:      Int,
+        max_running:      PositiveInt,
         shutdown_timeout: Duration = Duration.seconds(5),
         restart:          Restart = .Temporary,
         backoff:          Backoff = .Exponential{},
@@ -274,7 +275,7 @@ impl Supervisor
     // with a short argument list, and a builder filling from it would agree with
     // a second encoding by luck.
     host fn new_exact(
-        max_running:      Int,
+        max_running:      PositiveInt,
         shutdown_timeout: Duration,
         restart:          Restart,
         backoff:          Backoff,

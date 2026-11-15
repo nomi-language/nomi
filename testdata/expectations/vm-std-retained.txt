@@ -435,6 +435,7 @@ duration.nomi:Duration.Divide<Int, Duration>.divide	ran
 duration.nomi:Duration.Multiply<Int, Duration>.multiply	ran
 duration.nomi:Duration.Remainder<Duration, Duration>.remainder	ran
 duration.nomi:Duration.Subtract<Duration, Duration>.subtract	ran
+duration.nomi:Duration.abs	ran
 duration.nomi:Duration.as_hours	ran
 duration.nomi:Duration.as_micros	ran
 duration.nomi:Duration.as_millis	ran
@@ -459,6 +460,10 @@ duration.nomi:Duration.parse_clock	ran
 duration.nomi:Duration.seconds	ran
 duration.nomi:DurationWidth.equal	ran
 duration.nomi:DurationWidth.inspect	ran
+duration.nomi:NonNegativeDuration.try_from	ran
+duration.nomi:NonNegativeDuration.unchecked	ran
+duration.nomi:NonZeroDuration.try_from	ran
+duration.nomi:NonZeroDuration.unchecked	ran
 duration.nomi:PositiveDuration.try_from	ran
 duration.nomi:PositiveDuration.unchecked	ran
 duration.nomi:digits_end	ran

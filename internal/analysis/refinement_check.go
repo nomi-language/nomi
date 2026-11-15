@@ -119,13 +119,25 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 			dt = nil
 		}
 		if dt != nil && (len(dt.TypeArgs) > 0 || !dt.Subtype) {
-			step.Check = c.refinementCheckCall(node, dt, i)
+			var refused *TypeError
+			step.Check, refused = c.refinementCheckCall(node, dt, i)
 			if step.Check == nil {
 				line, col := startOf(node)
-				c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-					"this %s literal cannot be checked when the program is compiled: its rule is checked through `%s.try_from`, and `%s` is not named in this file",
-					formatTypeForError(t), dt.Name, dt.Name)}.WithHint(fmt.Sprintf(
-					"import `%s` into this file, or build the value with `%s.try_from(...)`", dt.Name, dt.Name)))
+				if refused != nil {
+					// The check call does not type: what it reported, at
+					// the literal, since its own nodes stand where no
+					// source is.
+					e := *refused
+					e.Line, e.Col, e.EndLine, e.EndCol = line, col, 0, 0
+					c.report(e)
+				} else if line > 0 && !IsSynthesizedLine(line) {
+					// No declaration to check it through: never silently
+					// unchecked.
+					c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+						"this %s literal cannot be checked when the program is compiled: the program has no declaration of %s to check it through",
+						formatTypeForError(t), dt.Name)}.WithHint(fmt.Sprintf(
+						"build the value with `%s.try_from(...)`", dt.Name)))
+				}
 				return
 			}
 		} else if origin, nominal := nominalOrigin(check); nominal {
@@ -155,6 +167,31 @@ func (c *checker) recordRefinedLiteral(node ast.Node, t Type) {
 	}
 }
 
+// refinementDeclSymbol is the symbol that declares the refinement dt: the
+// one this file binds to its name, or, where the file binds the name to
+// nothing or to another type, the declaring file's own. A literal is
+// checked against dt whatever this file names, so the check call's owner
+// is resolved through it rather than through a name in scope.
+func (c *checker) refinementDeclSymbol(dt *DistinctType) *Symbol {
+	if local, ok := c.reg.Lookup(dt.Name).(*DistinctType); ok && sameNominalIdentity(local.Origin, local.Name, dt.Origin, dt.Name) {
+		if sym := c.fa.ModuleScope.Lookup(dt.Name); sym != nil {
+			return sym
+		}
+	}
+	home := c.fa.Program().File(dt.Origin)
+	if home == nil || home.ModuleScope == nil {
+		return nil
+	}
+	sym := home.ModuleScope.LookupLocal(dt.Name)
+	if sym == nil {
+		return nil
+	}
+	if got, ok := sym.Type.(*DistinctType); !ok || !sameNominalIdentity(got.Origin, got.Name, dt.Origin, dt.Name) {
+		return nil
+	}
+	return sym
+}
+
 // RefinementLiteralName is the identifier a generic refinement's check
 // call (RefinementStep.Check) passes the literal's value through: a name
 // no source can write.
@@ -163,40 +200,44 @@ const RefinementLiteralName = "refinement literal"
 // refinementCheckCall is the call `Name.try_from(v)` that checks the
 // literal node against the generic refinement dt, its step-th check, at
 // dt's type arguments, typed as a call written in this file would be, with
-// v (RefinementLiteralName) dt's base. Its nodes stand at the literal's
-// line and at columns below zero, unique per literal and step, where no
-// source token is, so its records collide with none. Nil when dt's name
-// does not reach dt here, or the call does not check.
-func (c *checker) refinementCheckCall(node ast.Node, dt *DistinctType, step int) ast.Node {
+// v (RefinementLiteralName) dt's base. Its owner is dt's declaration
+// (refinementDeclSymbol), recorded at the owner's node, so the call needs
+// no name of this file. Its nodes stand at the literal's line and at
+// columns below zero, unique per literal and step, where no source token
+// is, so its records collide with none. Nil when there is no such call,
+// and with the first error the call reported when it does not check (a
+// type argument that breaks a bound of dt's `where`).
+func (c *checker) refinementCheckCall(node ast.Node, dt *DistinctType, step int) (ast.Node, *TypeError) {
 	if c.fa == nil || dt.Name == "" || dt.Intersection {
-		return nil
-	}
-	if local, ok := c.reg.Lookup(dt.Name).(*DistinctType); !ok || !sameNominalIdentity(local.Origin, local.Name, dt.Origin, dt.Name) {
-		return nil
+		return nil, nil
 	}
 	line, col := startOf(node)
 	if line <= 0 || IsSynthesizedLine(line) {
-		return nil
+		return nil, nil
+	}
+	typeSym := c.refinementDeclSymbol(dt)
+	if typeSym == nil {
+		return nil, nil
 	}
 	at := -(col*64 + step*4)
 	owner := &ast.TypeIdent{Name: dt.Name, Line: line, Col: at - 1}
 	value := identExpr(RefinementLiteralName, line, at-3)
 	call := &ast.Call{Func: fieldAccess(owner, "try_from", line, at-2), Args: []ast.Node{value}, Line: line, Col: at}
-	typeSym := c.fa.ModuleScope.Lookup(dt.Name)
-	if typeSym == nil {
-		return nil
-	}
 	c.fa.References[Pos{Line: line, Col: at - 1}] = typeSym
 	base := refinementBaseOf(dt)
 	c.fa.References[Pos{Line: line, Col: at - 3}] = &Symbol{Name: RefinementLiteralName, Kind: SymbolBinding, Type: base, Pos: Pos{Line: line, Col: at - 3}}
 	mark, undeterminedMark := len(c.errors), len(c.undetermined)
 	got := c.checkNode(call)
-	failed := len(c.errors) > mark
-	c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark]
-	if failed || got == nil {
-		return nil
+	var refused *TypeError
+	if len(c.errors) > mark {
+		e := c.errors[mark]
+		refused = &e
 	}
-	return call
+	c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark]
+	if refused != nil || got == nil {
+		return nil, refused
+	}
+	return call, nil
 }
 
 // RefinementRuleCheck is a generic refinement's rule as its declaration

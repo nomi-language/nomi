@@ -872,11 +872,15 @@
 //     chain's end is the subtype again (checkRefinementLiteral);
 //     A literal of a generic subtype is checked through its
 //     `try_from` at the literal's type arguments: the checker types the
-//     call `Name.try_from(v)` as the literal's file would
+//     call `Name.try_from(v)` in the literal's file
 //     (refinementCheckCall, RefinementStep.Check), its nodes at the
 //     literal's line and below-zero columns no token has, and v,
-//     RefinementLiteralName, the literal's value; a file no name of which
-//     reaches the subtype is told to import it. Its declaration types
+//     RefinementLiteralName, the literal's value. Its owner is recorded as
+//     the subtype's declaration (refinementDeclSymbol), and
+//     receiverOriginForReceiver takes that owner's origin from the record,
+//     so the file need bind no name to the subtype, and a type of its own
+//     by that name changes nothing; an error the call reports, a type
+//     argument that breaks a bound, is reported at the literal. Its declaration types
 //     the same call with each parameter a value of its bounds' interface,
 //     which meets them whatever implements them, and again at the first
 //     witness type its bounds admit (Int, String, Float, Bool, Unit)
