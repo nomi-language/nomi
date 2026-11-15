@@ -11062,14 +11062,19 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			// parameters is called with arguments of those types, as the
 			// lambda it stands for is (`&Iter.flatten(&1)` where a
 			// `(List<List<String>>) -> U` is expected): the parameter
-			// enters the slot as a written argument of its type would.
-			// Only a slot the position's type enters by conversion (a List
-			// into an Iter, at any depth) takes it here; a slot that meets
-			// it exactly is solved as before, from the capture's type
-			// against its position. A type the slot does not take leaves
+			// enters the slot as a written argument of its type would,
+			// whether the slot takes it by conversion (a List into an
+			// Iter, at any depth) or exactly. A slot met exactly is solved
+			// here too, so a later argument meets the parameter as it
+			// meets the lambda's: in `&Int.max(&1, Int.abs(-3))` where an
+			// `(Int) -> U` is expected, `self` is the Int the position
+			// passes and the NonNegativeInt after it widens to it (spec
+			// §4 *Chains and conversion*), where solving `self` from the
+			// written argument alone made the function `(NonNegativeInt)
+			// -> NonNegativeInt`. A type the slot does not take leaves
 			// the slot the callee's, and the capture's mismatch with its
 			// position is the error.
-			if ht := c.partialHoleType(n, arg); ht != nil && !c.meetsExactly(ft.Params[slot], ht, subs) {
+			if ht := c.partialHoleType(n, arg); ht != nil {
 				trial := make(map[*TypeParam_]Type, len(subs))
 				for k, v := range subs {
 					trial[k] = v
@@ -11865,16 +11870,6 @@ func (c *checker) partialCallShape(n *ast.Call, ft *FuncType) Type {
 		params = append(params, ft.Params[slot])
 	}
 	return &FuncType{Params: params, Return: ft.Return}
-}
-
-// meetsExactly reports whether want, under subs, and have unify with no
-// conversion: no concrete type entering an interface. subs is not changed.
-func (c *checker) meetsExactly(want, have Type, subs map[*TypeParam_]Type) bool {
-	trial := make(map[*TypeParam_]Type, len(subs))
-	for k, v := range subs {
-		trial[k] = v
-	}
-	return unifyIn(unifyStrict, want, have, trial, c.implsContext(), c.implTypeArgsContext(), c.fnTypeParams) == nil
 }
 
 // partialHoleType is the type the open argument arg of call n takes from the
