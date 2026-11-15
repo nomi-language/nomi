@@ -212,11 +212,11 @@ impl CertificateInfo
                     not_before: Instant.from_nanos(
                         String.to_int(before)
                         |> Maybe.with_default(0)
-                    ),
+                    )!,
                     not_after: Instant.from_nanos(
                         String.to_int(after)
                         |> Maybe.with_default(0)
-                    ),
+                    )!,
                     dns_names:,
                 }
 
@@ -225,8 +225,8 @@ impl CertificateInfo
                     subject:    "",
                     issuer:     "",
                     serial:     "",
-                    not_before: Instant.from_nanos(0),
-                    not_after:  Instant.from_nanos(0),
+                    not_before: Instant.from_nanos(0)!,
+                    not_after:  Instant.from_nanos(0)!,
                     dns_names:  [],
                 }
         end

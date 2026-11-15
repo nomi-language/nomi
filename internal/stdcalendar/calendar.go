@@ -798,7 +798,9 @@ func asNaive(d rt.Date) rt.NaiveDateTime {
 func DateDaysBetween(earlier, later rt.Date) int64 {
 	t1 := time.Date(int(earlier.Year), time.Month(earlier.Month), int(earlier.Day), 0, 0, 0, 0, time.UTC)
 	t2 := time.Date(int(later.Year), time.Month(later.Month), int(later.Day), 0, 0, 0, 0, time.UTC)
-	return int64(t2.Sub(t1).Hours()) / 24
+	// Unix seconds rather than t2.Sub(t1), a time.Duration, which
+	// saturates at about 292 years.
+	return (t2.Unix() - t1.Unix()) / (24 * 60 * 60)
 }
 
 // DatePlusYears is `impl Add<Years, Date>`: clamp the day into the target month.

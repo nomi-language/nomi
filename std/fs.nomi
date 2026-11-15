@@ -940,7 +940,7 @@ end
 fn metadata_of(path: String, fields: List<Int>) -> Result<Metadata, Error>
     case fields
         [kind, size, modified, mode] ->
-            Ok(Metadata{kind: kind_at(kind), size:, modified: Instant.from_nanos(modified), mode:})
+            Ok(Metadata{kind: kind_at(kind), size:, modified: Instant.from_nanos(modified)!, mode:})
 
         _ ->
             Err(Error.Other{operation: "metadata", path:, code: "EINVAL"})

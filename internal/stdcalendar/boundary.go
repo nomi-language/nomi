@@ -58,7 +58,12 @@ package stdcalendar
 // be a second encoding of something calendar.go already decides, which is the
 // property the whole two-file split exists to keep checkable.
 
-import "github.com/nomi-language/nomi/rt"
+import (
+	"math/big"
+	"time"
+
+	"github.com/nomi-language/nomi/rt"
+)
 
 // --- the carriers ----------------------------------------------------------
 //
@@ -145,9 +150,15 @@ func BoundNaiveNewExact(year, month, day, hour, minute, second, nanosecond int64
 // `NaiveDateTime"…"` typed literal.
 func BoundNaiveParse(s string) rt.CalendarNaiveResult { return naiveCarrier(ParseNaiveDateTime(s)) }
 
-// BoundNaiveBetweenNanos is `NaiveDateTime.between` in nanoseconds.
-func BoundNaiveBetweenNanos(earlier, later rt.NaiveDateTime) int64 {
-	return int64(NaiveDateTimeBetween(earlier, later))
+// BoundNaiveBetweenNanos is `NaiveDateTime.between` in nanoseconds, exact at
+// any distance: a Duration is an Int of any size, and two readings may be
+// further apart than int64 nanoseconds count (about 292 years), so it counts
+// Unix seconds, which do not wrap, rather than UnixNano, which does.
+func BoundNaiveBetweenNanos(earlier, later rt.NaiveDateTime) rt.Int {
+	a, b := naiveAsUTC(earlier), naiveAsUTC(later)
+	nanos := new(big.Int).Mul(big.NewInt(b.Unix()-a.Unix()), big.NewInt(int64(time.Second)))
+	nanos.Add(nanos, big.NewInt(int64(b.Nanosecond()-a.Nanosecond())))
+	return rt.BigIntOf(nanos)
 }
 
 // BoundNaiveAddYears is `impl Add<Years, NaiveDateTime>`.

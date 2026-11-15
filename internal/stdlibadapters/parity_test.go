@@ -430,7 +430,7 @@ func moneyDateCases() map[string][]argSet {
 			a(loc("ja"), i(0), i(7), false)),
 		"duration.duration_format_raw": sets(a(loc("en"), i(5_400_000_000_000), i(1)), a(loc("pl"), i(5_400_000_000_000), i(1)),
 			a(loc("en"), i(0), i(1)), a(loc("en"), i(1_500_000_000), i(2)), a(loc("en"), i(-300_000_000_000), i(3)),
-			a(loc("de"), i(math.MinInt64), i(1))),
+			a(loc("de"), i(math.MinInt64), i(1)), a(loc("en"), hBig("-36000000000000000000000000001"), i(2))),
 	}
 }
 

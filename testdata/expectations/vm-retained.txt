@@ -260,6 +260,7 @@
 05-calendar-and-time/dst_spring_forward_test.nomi:literal NaiveDateTime"2026-03-08T02:30:00" at 9:13 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Date"2026-05-04" at 27:9 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Date"2026-05-04" at 38:9 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2000-01-01T00:00:00" at 104:13 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2025-12-31T09:00:00" at 62:33 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2025-12-31T23:59:59" at 84:9 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-01-31T09:00:00" at 58:13 failure	ran
@@ -286,6 +287,9 @@
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-12-30T23:59:59" at 65:29 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2026-12-31T23:59:59" at 59:11 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2027-01-01T23:59:59" at 64:29 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 106:55 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 108:41 failure	ran
+05-calendar-and-time/naive_datetime_test.nomi:literal NaiveDateTime"2999-05-03T00:00:00" at 111:37 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Time"00:00:00" at 39:21 failure	ran
 05-calendar-and-time/naive_datetime_test.nomi:literal Time"14:30:00" at 28:9 failure	ran
 05-calendar-and-time/offset_datetime_test.nomi:literal NaiveDateTime"2026-05-04T09:00:00" at 16:13 failure	ran
@@ -306,8 +310,11 @@
 05-calendar-and-time/offset_datetime_test.nomi:literal OffsetDateTime"2026-05-05T01:30:00-05:00" at 76:32 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"00:30:00" at 25:13 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"01:30:00" at 27:22 failure	ran
+05-calendar-and-time/times_test.nomi:literal Time"08:00:00" at 57:12 failure	ran
+05-calendar-and-time/times_test.nomi:literal Time"08:00:00" at 58:12 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"08:15:00" at 45:10 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"08:45:00" at 33:43 failure	ran
+05-calendar-and-time/times_test.nomi:literal Time"09:00:00" at 57:75 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"09:30:00" at 23:12 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"09:30:00" at 37:9 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"09:30:00" at 38:9 failure	ran
@@ -315,6 +322,7 @@
 05-calendar-and-time/times_test.nomi:literal Time"09:30:00" at 8:9 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"10:00:00" at 46:10 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"11:30:00" at 26:15 failure	ran
+05-calendar-and-time/times_test.nomi:literal Time"23:00:00" at 58:75 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"23:30:00" at 24:12 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"23:30:00" at 28:23 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"23:45:12.5" at 17:12 failure	ran
@@ -995,7 +1003,9 @@
 10-generics-and-type-wrappers/std_refinements_test.nomi:divisor	ran
 10-generics-and-type-wrappers/std_refinements_test.nomi:exponent	ran
 10-generics-and-type-wrappers/std_refinements_test.nomi:first_error	ran
+10-generics-and-type-wrappers/std_refinements_test.nomi:literal Duration"1m" at 113:31 failure	ran
 10-generics-and-type-wrappers/std_refinements_test.nomi:literal Duration"1m30s" at 81:31 failure	ran
+10-generics-and-type-wrappers/std_refinements_test.nomi:paced	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:Email.inspect	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:Email.try_from	ran
 10-generics-and-type-wrappers/subtypes_test.nomi:Email.unchecked	ran
@@ -4807,6 +4817,7 @@ std/http.nomi:text_of	NETWORK: declared in std/http, std/net or std/tls, so it i
 std/http.nomi:timeout	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:typed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:vary_on	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:wait_nanos	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wildcard_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_length	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:wire_parts_of	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments

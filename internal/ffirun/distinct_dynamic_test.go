@@ -180,7 +180,7 @@ fn main()
   io.inspect(double(Timeout(Duration.seconds(1))))
   io.inspect(inc_timeout(Timeout(Duration.seconds(1))))
   io.inspect(inc_duration(Duration.seconds(1)))
-  io.inspect(inc_instant(Instant.from_nanos(5)) |> Instant.as_nanos())
+  io.inspect(inc_instant(Instant.from_nanos(5)!) |> Instant.as_nanos())
 end
 `)
 	got := runCrossingProject(t, entry)

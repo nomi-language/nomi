@@ -140,7 +140,8 @@ pub enum Wait
 
     /// Block until the work finishes or this much time passes, whichever
     /// comes first. Returns as soon as the work is done — the bound is a
-    /// ceiling, not a duration to spend.
+    /// ceiling, not a duration to spend. A bound past about 292 years, the
+    /// longest wait the clock counts, waits that long, as `Forever` does.
     UpTo Duration
 end
 
@@ -217,7 +218,9 @@ impl Supervisor
     /// abandons it — otherwise a task that never observes cancellation
     /// could hang shutdown forever, and every budget would be decorative.
     /// Boot's deferred calls run after the drain, so they close what the
-    /// work used only once the work has stopped.
+    /// work used only once the work has stopped. A budget past about 292
+    /// years, the longest wait the clock counts, lets the work run until it
+    /// finishes.
     ///
     /// `max_running:` is how many of its tasks run at once, and it
     /// is not optional. Other languages default this to the CPU count,

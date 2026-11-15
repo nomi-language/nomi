@@ -483,11 +483,11 @@ func (b *bound) in21(fr *rt.Frame, v rt.Value) (out time.Duration, err error) {
 	if err != nil {
 		return out, err
 	}
-	x, err := hostadapt.IntField(r, b.d4, 0, 0, "")
+	x, err := hostadapt.IntValueField(r, b.d4, 0, 0, "")
 	if err != nil {
 		return out, err
 	}
-	return time.Duration(x), nil
+	return time.Duration(hostadapt.DurationNanos(x)), nil
 }
 
 // in22 reads a List<String> as Go []string.

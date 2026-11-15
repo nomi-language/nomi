@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches a capability the browser lacks; it runs here natively. N is the page's editor count.
 records 84
-declared-cases 1047
+declared-cases 1050
 failing 0
 C actors
 E 0
@@ -280,8 +280,9 @@ T ok type NonNegativeDecimal
 T ok type PositiveDecimal
 C duration
 E 0
-N 29
-H a689972f127a3af08eaa8371ec56fa461f6aa371e0ea3bbd920c11adc886ee47
+N 30
+H 2c1d223a422edabea22fc5815807848717f8d8c5756a0770caa625c84531c445
+T ok type Duration
 T ok Duration.nanoseconds
 T ok Duration.microseconds
 T ok Duration.milliseconds
@@ -540,13 +541,15 @@ T ok testing.with_server [not run in the browser: listen]
 T ok testing.open_websocket
 C instant
 E 0
-N 9
-H b30e07c1f9e120a29deb75bfd7e54fcd958a1f0bf206758bb746fe78e757bc78
+N 11
+H d42b5e3c90d800e7e5d5147c541bb06dcd5a426e17c348fe23cd7b5fb2af3237
 T ok Instant.from_seconds
 T ok Instant.to_seconds
 T ok Instant.from_nanos
 T ok Instant.as_nanos
 T ok Instant.between
+T ok Instant.try_add
+T ok Instant.try_subtract
 T ok Instant.is_before
 T ok Instant.add (impl Add<Duration, Instant> for Instant)
 T ok Instant.subtract Subtract<Duration, Instant> (impl Subtract<Duration, Instant> for Instant)

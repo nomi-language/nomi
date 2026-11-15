@@ -12,7 +12,7 @@
 population corpus
 what one record per .nomi file under tests/, run as the command that owns it would: `nomi test` when the file declares tests, `nomi run` otherwise, through the generated FFI wrapper when the project needs one. N is the case count vmcmd.Tester.File answers, each `subtests` row a case.
 records 753
-declared-cases 4189
+declared-cases 4195
 failing 0
 C 01-foundations/block_scoping/block_scoping_test.nomi
 E 0
@@ -929,27 +929,31 @@ T test result: ok. 6 passed, 0 failed
 T
 C 05-calendar-and-time/durations_test.nomi
 E 0
-N 5
-H 4ad60ae0dd960197eb29f4f6ed670965d8dcf166e0196d16f01f3f987832d6b0
+N 6
+H a248d8fb34fcae7f86b22f83186584f2d547e72337b540c4683d6232abf7c4e6
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: durations construct from named units
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: duration debug matches display
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: durations expose total units
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: durations support arithmetic
 T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: duration equality uses nanosecond magnitude
-T test result: ok. 5 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/durations_test.nomi :: durations have no range
+T test result: ok. 6 passed, 0 failed
 T
 C 05-calendar-and-time/instant_test.nomi
 E 0
-N 2
-H e59ec8b6a4ae06b9255c82b2dea249e9a64a4b05a5d7a01dbe85c7e8233ba830
+N 5
+H efc699de0d9b3ee5e1f805107cdb66ee4d0c9e3f6e89cd6d2252dc18475df0ff
 T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: instants add durations
 T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: instants subtract durations and other instants
-T test result: ok. 2 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: timestamps outside the years 1677 to 2262 are None
+T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: try_add and try_subtract answer None where the operators fault
+T ok <root>/tests/05-calendar-and-time/instant_test.nomi :: the difference of any two instants is a duration
+T test result: ok. 5 passed, 0 failed
 T
 C 05-calendar-and-time/naive_datetime_test.nomi
 E 0
-N 10
-H 7adee6ef82543b97af8154b8b1d63c77deed35ed884bc84b57a0c4fe4fb38860
+N 11
+H 88eebad1f815e5d40e338dbf5a72886822f5456b9eab9908d72e97609d363eac
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetimes parse and display without zone information
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetime accessors expose date and time parts
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: dates and times combine into naive datetimes
@@ -960,7 +964,8 @@ T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetim
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetimes sort chronologically
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetime differences return durations
 T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: naive datetime construction validates component combinations
-T test result: ok. 10 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/naive_datetime_test.nomi :: a reading moves by a duration of any length
+T test result: ok. 11 passed, 0 failed
 T
 C 05-calendar-and-time/offset_datetime_test.nomi
 E 0
@@ -978,15 +983,16 @@ T test result: ok. 8 passed, 0 failed
 T
 C 05-calendar-and-time/times_test.nomi
 E 0
-N 6
-H 5a242feb1b2b2c350e19ad6a5c4ad2e842a7122e56e954fa838d1710a5ef9c83
+N 7
+H 80dbbef5f8bd9e158a1264b5b024fd3954c686d7bdecbfe06de25194b41013af
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: times parse and expose components
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time display preserves meaningful subsecond precision
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: times support duration arithmetic with midnight wrapping
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time equality uses time of day
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: times sort chronologically
 T ok <root>/tests/05-calendar-and-time/times_test.nomi :: time construction rejects invalid components
-T test result: ok. 6 passed, 0 failed
+T ok <root>/tests/05-calendar-and-time/times_test.nomi :: a time wraps a duration of any length
+T test result: ok. 7 passed, 0 failed
 T
 C 06-collections/any_value_in_a_container_test.nomi
 E 0

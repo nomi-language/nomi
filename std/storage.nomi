@@ -319,7 +319,7 @@ end
 /// prefix, after the continuation, at most `limit` of them. The
 /// continuation is the last key or prefix of the page before, so a
 /// backend that holds its keys can list with this alone.
-//! at = Instant.from_seconds(0)
+//! at = Instant.from_seconds(0)!
 //! entry = fn key: String -> Entry{key:, size: 1, modified: at}
 //! entries = [entry("p/b/2"), entry("p/a"), entry("p/b/1"), entry("q"), entry("p/c")]
 //!

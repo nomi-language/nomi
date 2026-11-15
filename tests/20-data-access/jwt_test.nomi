@@ -78,7 +78,7 @@ end
 // The claims RFC 7515's examples sign: issuer "joe", expiring at
 // 1300819380.
 fn before_expiry() -> Validation
-    Validation{issuer: Some("joe"), now: Some(Instant.from_seconds(1_300_819_000))}
+    Validation{issuer: Some("joe"), now: Some(Instant.from_seconds(1_300_819_000)!)}
 end
 
 fn secret() -> Bytes

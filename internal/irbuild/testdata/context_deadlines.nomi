@@ -63,7 +63,7 @@ fn main()
 
     // A deadline in the far past: remaining CLAMPS, so the rendered span is exact
     // and the row is not a race.
-    past = Context.with_deadline(root, Instant.from_seconds(0))
+    past = Context.with_deadline(root, Instant.from_seconds(0)!)
     io.print("past deadline = ${present(Context.deadline(past))}")
     io.print("past remaining = ${span(Context.deadline_remaining(past))}")
 

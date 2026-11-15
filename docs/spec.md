@@ -925,7 +925,7 @@ except as noted (§12).
 **`Int`** is the one integer type: signed and exact at any size, with no
 largest or smallest value. There are no sized or unsigned variants.
 Arithmetic never overflows; the value grows (§8). Where an `Int` meets a
-fixed number of bits (a Go binding, a `Duration`, a database column), a
+fixed number of bits (a Go binding, an `Instant`, a database column), a
 value that does not fit is an error there. The bitwise operators work on
 `Int`s of any size (§8).
 
@@ -2390,8 +2390,8 @@ operands' family, Z the NonZero and P the Positive one, which is both:
 | `-`, `/`, `%`, bitwise | the base | the base | the base |
 
 Each entry holds of every value. Int and Decimal arithmetic is exact
-(§8 *Integer arithmetic is exact*, §8 *Decimal arithmetic*), and a Duration's
-is exact Int arithmetic on its nanoseconds that faults past its range.
+(§8 *Integer arithmetic is exact*, §8 *Decimal arithmetic*), and so is a
+Duration's, exact Int arithmetic on its nanoseconds.
 A Float sum of two non-negative values is never NaN, an overflow is
 `+inf`, which is non-negative and positive, and rounding to nearest never
 takes the sum of a positive value and a non-negative one below the
@@ -4513,9 +4513,13 @@ Where a value must fit a machine integer, the boundary says so:
   `uint64` result past 64 signed bits is an exact `Int`. A Go `*big.Int`
   parameter or result takes any `Int`, and a nil `*big.Int` result traps
   (`` `pkg.F` returned a nil *big.Int, which is not an Int ``).
-- A library type with a 64-bit range says so in its reference:
-  [`Duration`](/reference/duration/) and `Instant` count nanoseconds in 64
-  bits, and a database driver refuses an `Int` its engine cannot store.
+- A library type with a 64-bit range says so in its reference: an
+  [`Instant`](/reference/instant/) counts nanoseconds from the epoch in 64
+  bits, so `Instant.from_nanos` returns `None` past them and `Instant +
+  Duration` faults, and a database driver refuses an `Int` its engine cannot
+  store. A [`Duration`](/reference/duration/) is an `Int` of nanoseconds with
+  no range; a wait past the 64 bits the clock counts (about 292 years)
+  never ends.
   [std::json](/reference/json/) reads and writes an `Int` of any size, and an
   `export fn` result past ±2⁵³ fails the call (§7 *Exported Functions*).
 
@@ -10014,6 +10018,7 @@ A binding's Nomi types project to Go types:
 - **Byte.** `Byte` is its own type: an `Int` does not fill a `uint8` parameter, and a `Byte` does not fill an `int64` one.
 - **Float.** A `float32` slot is range-checked. `NaN` and `±Inf` cross unchanged, and `NaN` stays equal to itself under Nomi's equality.
 - **Streams.** A Go stream a function returns becomes a `Reader` or `Writer` over it, closed through the Go value's `Close` when it has one; a `Writer` hands Go each write as it is made. A stream passed to Go is read or written through the handle's own buffer and lock, so Go reads what the program would read next, and writes in order with it. The Go type must be the interface itself: a function that returns `*gzip.Reader` is bound through one that returns `io.Reader`, and a type that is both a reader and a writer, such as `io.ReadWriter` or `net.Conn`, has no projection.
+- **Duration.** A `Duration` is an `Int` of nanoseconds of any size, and a `time.Duration` 64 bits of them, about 292 years either way. A longer `Duration` crosses as the longest `time.Duration`, which a Go wait takes as never ending, and a more negative one as the most negative, already passed.
 - **Instant.** An `Instant` is nanoseconds since the Unix epoch, so a `time.Time` outside that range traps at the call. An `Instant` returns to Go in UTC, with no zone and no monotonic reading, so two round-tripped times are `Equal` but not `==`.
 - **Map.** The projected key is a valid Go map key. A Go map projects with its keys in ascending order: strings and numbers in their natural order, `false` before `true`, a struct by its exported fields in declaration order. A Go key type with no such order, such as a pointer or an interface, is refused at the binding. Two keys that would become one on either side fail the conversion rather than drop an entry.
 - **Structs.** Field names are snake_case unless a `nomi:"..."` tag says otherwise. The Nomi type of a struct value always comes from the declaration at that position (the declared result of the binding, or the declared parameter type of the Nomi function being called), never from the Go type; only the fields are compared, at every depth. So a Go `func(Row) bool` binds a Nomi `(RawRow) -> Bool`. The Go struct may be the bound package's, or one of another package it imports that the project's `go.mod` provides, named directly (`model.User`) or through an alias the bound package declares (`type Cell = core.Cell`). A struct of a Go standard library package crosses only from a bound standard library package.

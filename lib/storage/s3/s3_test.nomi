@@ -25,7 +25,7 @@ fn example_credentials() -> Credentials
 end
 
 fn example_time() -> Instant
-    Instant.from_seconds(1369353600)
+    Instant.from_seconds(1369353600)!
 end
 
 // A signed request without its signature, as the canonical request saw it.
@@ -674,7 +674,7 @@ test "a listing sends ListObjectsV2 with its options and reads the page"
                 Entry{
                     key:      "posts/a&b.jpg",
                     size:     434234,
-                    modified: Instant.from_nanos(1_255_369_830_000_000_000),
+                    modified: Instant.from_nanos(1_255_369_830_000_000_000)!,
                 },
             ],
             prefixes: ["posts/2024/"],
