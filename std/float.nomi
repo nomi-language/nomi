@@ -297,7 +297,7 @@ impl Float
 
     /// `f` as a reader of `locale` writes it, rounded half to even to at
     /// most `max_fraction` digits and padded to at least `min_fraction`
-    /// (0 <= min_fraction <= max_fraction <= 100, else a trap). Rounding
+    /// (0 <= min_fraction <= max_fraction, else a trap). Rounding
     /// works on the shortest decimal that reads back as `f`, so `1.015`
     /// rounds to `1.02`. Infinity and NaN are the locale's symbols.
     //! assert Float.format(1234567.891, Locale"en") == "1,234,567.891"

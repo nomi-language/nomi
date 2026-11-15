@@ -59,7 +59,7 @@ end
 //#   that system, its Latin symbols stand: `en-u-nu-arab` writes
 //#   `١,٢٣٤,٥٦٧`.
 //# - **Options** out of range trap, naming the function and the option:
-//#   `Int.format: min_digits must be 1 to 100, got 0`.
+//#   `Int.format: min_digits must be at least 1, got 0`.
 //#
 //# ## Parsing numbers a reader wrote
 //#
@@ -328,7 +328,7 @@ impl Int
     /// `n` as a reader of `locale` writes it: the locale's digits, minus
     /// sign and group separator, grouped as the locale groups (`hi` writes
     /// lakhs). `grouping: False` leaves the separators out, and `min_digits`
-    /// pads with zeros to at least that many digits (1 to 100, else a
+    /// pads with zeros to at least that many digits (at least 1, else a
     /// trap). `Display` stays `1234567` everywhere. Polish and Spanish group
     /// only from five integer digits.
     //! assert Int.format(1234567, Locale"en") == "1,234,567"
