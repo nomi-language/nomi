@@ -1,6 +1,6 @@
 ---
-title: "14. A small program"
-description: "First Steps, lesson 14: putting structs, decisions, pipes and printing together into one program."
+title: "16. A small program"
+description: "First Steps, lesson 16: putting structs, decisions, pipes and printing together into one program."
 ---
 
 A real program is the pieces from these lessons, each doing one job. Here

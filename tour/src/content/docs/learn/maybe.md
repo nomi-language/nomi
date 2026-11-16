@@ -1,6 +1,6 @@
 ---
-title: "8. When something might be missing"
-description: "First Steps, lesson 8: looking something up that might not be there, with Maybe."
+title: "11. When something might be missing"
+description: "First Steps, lesson 11: looking something up that might not be there, with Maybe."
 ---
 
 A **map** connects keys to values, like a dictionary connects words to

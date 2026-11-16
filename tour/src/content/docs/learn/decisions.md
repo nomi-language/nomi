@@ -1,6 +1,6 @@
 ---
-title: "4. Decisions"
-description: "First Steps, lesson 4: choosing between values with if, then and else."
+title: "6. Decisions"
+description: "First Steps, lesson 6: choosing between values with if, then and else."
 ---
 
 A program often has to choose. `if`, `then` and `else` choose between two

@@ -1,6 +1,6 @@
 ---
-title: "9. Kinds of things"
-description: "First Steps, lesson 9: a type with a few kinds of value, with enum, and choosing by kind with case."
+title: "12. Kinds of things"
+description: "First Steps, lesson 12: a type with a few kinds of value, with enum, and choosing by kind with case."
 ---
 
 Some values come in a few kinds and no others: the weather is sunny, rainy

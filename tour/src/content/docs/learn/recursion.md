@@ -1,6 +1,6 @@
 ---
-title: "12. Functions that call themselves"
-description: "First Steps, lesson 12: recursion, a function that solves a problem by calling itself on a smaller one."
+title: "17. Functions that call themselves"
+description: "First Steps, lesson 17: recursion, a function that solves a problem by calling itself on a smaller one."
 ---
 
 A function can call itself. That sounds like it would never end, so the
@@ -33,53 +33,51 @@ Putting the pieces back together gives `[3, 2, 1]`. Without the stop,
 
 ## Your turn
 
-`digit_sum` should add up the digits of a number: for 123 that is
-1 + 2 + 3, which is 6. Right now it gives back only the last digit.
+`sum_to` should add up the whole numbers from 1 to `n`: `sum_to(4)` is
+1 + 2 + 3 + 4, which is 10. Right now it gives back `n` alone.
 
-Two tools from earlier lessons take a number apart. `n % 10` is its last
-digit, the remainder after dividing by 10: `123 % 10` is 3. And `n / 10`
-drops the last digit: `123 / 10` is 12. A number below 10 is a single
-digit, and its digit sum is itself. That is where it stops.
+It has the same shape as `count_down`. Below 1 there is nothing to add, so
+the sum is 0, and that is where it stops. Otherwise the sum is `n` plus
+the sum of the numbers up to `n - 1`.
 
 ```nomi-run lesson
-fn digit_sum(n: Int) -> Int
-    n % 10
+fn sum_to(n: Int) -> Int
+    n
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a single digit is its own sum"
-    assert digit_sum(7) == 7
+test "up to 1 is 1"
+    assert sum_to(1) == 1
 end
 
-test "123 adds up to 6"
-    assert digit_sum(123) == 6
+test "up to 4 is 10"
+    assert sum_to(4) == 10
 end
 
-test "9045 adds up to 18"
-    assert digit_sum(9045) == 18
+test "up to 0 is 0"
+    assert sum_to(0) == 0
 end
 ```
 
 ```nomi-hint
-If n < 10, the answer is n. Otherwise it is the last digit, n % 10, plus
-the digit sum of the rest: digit_sum(n / 10).
+if n <= 0 then 0, else n + sum_to(n - 1).
 ```
 
 ```nomi-solution
-fn digit_sum(n: Int) -> Int
-    if n < 10 then n else n % 10 + digit_sum(n / 10)
+fn sum_to(n: Int) -> Int
+    if n <= 0 then 0 else n + sum_to(n - 1)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a single digit is its own sum"
-    assert digit_sum(7) == 7
+test "up to 1 is 1"
+    assert sum_to(1) == 1
 end
 
-test "123 adds up to 6"
-    assert digit_sum(123) == 6
+test "up to 4 is 10"
+    assert sum_to(4) == 10
 end
 
-test "9045 adds up to 18"
-    assert digit_sum(9045) == 18
+test "up to 0 is 0"
+    assert sum_to(0) == 0
 end
 ```

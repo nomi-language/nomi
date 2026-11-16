@@ -9,7 +9,10 @@
     {
       "match": "divides by a NonZeroInt",
       "note": "Nomi won't divide by a number that might be zero, since that has no answer. Name the number, check it first, and divide only when it isn't zero: `if count == 0 then ... else total / count`.",
-      "link": { "href": "/learn/dividing/", "label": "Lesson 11 shows how" },
+      "link": {
+        "href": "/learn/dividing/",
+        "label": "The lesson on dividing shows how"
+      },
       "example": "fn average(xs: List<Int>) -> Int\n    Iter.sum(xs) / Iter.count(xs)\nend\n"
     },
     {
@@ -50,7 +53,10 @@
     {
       "match": "return type mismatch: expected \\S+, got Maybe<",
       "note": "This value might be missing, so it is a Maybe. Say what to give back when it is missing, with `Maybe.with_default`.",
-      "link": { "href": "/learn/maybe/", "label": "Lesson 8 shows how" },
+      "link": {
+        "href": "/learn/maybe/",
+        "label": "The lesson on missing values shows how"
+      },
       "example": "fn age(name: String) -> Int\n    ages = {\"Ada\" => 36}\n    Map.get(ages, name)\nend\n"
     },
     {
@@ -59,9 +65,21 @@
       "example": "fn greeting() -> String\n    42\nend\n"
     },
     {
-      "match": "binary \\+ type mismatch: String vs",
+      "match": "`\\S+` needs two values of one type, and these are (Int and Float|Float and Int)",
+      "note": "A whole number and a decimal are different types, and Nomi won't mix them. Write the whole number with a decimal point: `2.0`, not `2`.",
+      "link": {
+        "href": "/learn/types/",
+        "label": "The lesson on types shows how"
+      },
+      "example": "fn midpoint(a: Float, b: Float) -> Float\n    (a + b) / 2\nend\n"
+    },
+    {
+      "match": "`\\+` needs two values of one type, and these are (String and \\w+|\\w+ and String)",
       "note": "To put a value into a piece of text, write it inside the quotes: `\"n is ${n}\"`.",
-      "link": { "href": "/learn/structs/", "label": "Lesson 7 shows how" },
+      "link": {
+        "href": "/learn/text/",
+        "label": "The lesson on text shows how"
+      },
       "example": "fn describe(n: Int) -> String\n    \"n is \" + n\nend\n"
     },
     {
@@ -72,7 +90,10 @@
     {
       "match": "an `if` without `else`",
       "note": "An `if` that gives back a value needs an `else`, for when its test is false.",
-      "link": { "href": "/learn/decisions/", "label": "Lesson 4 shows how" },
+      "link": {
+        "href": "/learn/decisions/",
+        "label": "The lesson on decisions shows how"
+      },
       "example": "fn describe(t: Int) -> String\n    if t < 10 then \"cold\"\nend\n"
     },
     {
@@ -88,7 +109,10 @@
     {
       "match": "non-exhaustive case on (\\w+): missing (.+)",
       "note": "A `case` says what to do for every kind of `$1`, and this one leaves out $2.",
-      "link": { "href": "/learn/case/", "label": "Lesson 9 shows how" },
+      "link": {
+        "href": "/learn/case/",
+        "label": "The lesson on kinds of things shows how"
+      },
       "example": "enum Light\n    Red\n    Yellow\n    Green\nend\n\nfn next(light: Light) -> Light\n    case light\n        .Red -> .Green\n        .Green -> .Yellow\n    end\nend\n"
     },
     {

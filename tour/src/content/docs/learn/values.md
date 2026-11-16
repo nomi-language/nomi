@@ -31,13 +31,13 @@ was written there, and the value it made. `40 + 2` makes `42`, and
 The lines around them hold the program together:
 
 - `fn` starts a **function**, a named piece of code. You will write your
-  own in lesson 3.
+  own in the lesson on functions.
 - `main` is the function every program starts with. Nomi runs the lines
   inside `main`, top to bottom.
 - `end` closes it. Everything between `fn main()` and `end` is the
   program.
 
-Until lesson 3, each task gives you a function that is almost finished.
+Until the lesson on functions, each task gives you a function that is almost finished.
 
 ## Your turn
 

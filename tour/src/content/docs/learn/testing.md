@@ -1,6 +1,6 @@
 ---
-title: "10. Testing your own code"
-description: "First Steps, lesson 10: writing test blocks, reading a failed check, and choosing the values to test."
+title: "13. Testing your own code"
+description: "First Steps, lesson 13: writing test blocks, reading a failed check, and choosing the values to test."
 ---
 
 Every lesson so far has had checks under its task. They are **tests**, and
@@ -48,10 +48,8 @@ changes.
 `is_teen` should say whether someone of age `age` is a teenager: 13 to 19,
 both included. Right now it only checks that the age is at least 13.
 
-To ask two questions at once, join them with `and`: `a and b` is `True`
-only when both are. Read the tests below before you change the code. They
-check the ages on each side of both edges, and use `not`, which turns
-`True` into `False` and `False` into `True`.
+Read the tests below before you change the code. They check the ages on
+each side of both edges.
 
 ```nomi-run lesson
 fn is_teen(age: Int) -> Bool

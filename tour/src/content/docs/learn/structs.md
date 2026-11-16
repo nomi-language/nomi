@@ -1,6 +1,6 @@
 ---
-title: "7. Structs"
-description: "First Steps, lesson 7: describing a thing with named fields in a struct."
+title: "10. Structs"
+description: "First Steps, lesson 10: describing a thing with named fields in a struct."
 ---
 
 A **struct** groups values that belong together, each under a name of its
@@ -29,11 +29,8 @@ capital letter.
 ## Your turn
 
 `describe` gets a `Pet` and should give back a sentence such as
-`"Rex is a dog, 3 years old"`. Right now it uses only the name.
-
-Look at how it puts the name in the text: `${pet.name}` inside the quotes
-is replaced by the pet's name. Any value can go in a piece of text this
-way, so `"${pet.name} is ${pet.age}"` makes `"Rex is 3"`.
+`"Rex is a dog, 3 years old"`. Right now it puts only the name in the
+text.
 
 ```nomi-run lesson
 struct Pet

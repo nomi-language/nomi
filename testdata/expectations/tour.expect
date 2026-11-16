@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 405
-declared-cases 198
-failing 14
+records 412
+declared-cases 201
+failing 17
 C app-fields.md:L105
 E 0
 N 1
@@ -2267,6 +2267,29 @@ T an object with the keys age, name
 T null
 T not JSON: json decode error at line 1, col 2: unexpected end of input: incomplete JSON value
 T
+C learn/booleans.md:L15
+E 0
+N 0
+H fe899ad0d8f9af9c2bf80a1278fd807f1a0c2eb6a77f9bace52fcbc1042a249b
+T dbg line 6: has_discount(8) = True
+T dbg line 7: has_discount(30) = False
+T dbg line 8: has_discount(70) = True
+T dbg line 9: not has_discount(30) = True
+T
+C learn/booleans.md:L43
+E 1
+N 1
+H 309700773c893eec1c6bfb4c779d013be14e17c2421e1ad5dbf5633d78537cf3
+T ok Saturday is the weekend
+T FAIL Sunday is the weekend
+T   line 11: assertion failed
+T     assert is_weekend("Sunday")
+T     values:
+T       "Sunday"
+T         = "Sunday"
+T ok Monday is not
+T test result: FAILED. 2 passed, 1 failed
+T
 C learn/case.md:L54
 E 1
 N 1
@@ -2331,28 +2354,29 @@ T
 C learn/dividing.md:L56
 E 1
 N 1
-H 2aea5fb6413736d0a2c17c24d91e53f78b82c499cc85502e5b782a4bc65d8245
+H ac27ac951e694f83624fc19c962035387e60c5d9b07421ec356b417c9044ca88
 T FAIL the average of 3, 4 and 5 is 4
 T   line 7: assertion failed
-T     assert average([3, 4, 5]) == Some(4)
+T     assert average([3, 4, 5]) == 4
 T     values:
 T       average([3, 4, 5])
-T         = Some(12)
+T         = 12
 T FAIL the average of 10 and 20 is 15
 T   line 11: assertion failed
-T     assert average([10, 20]) == Some(15)
+T     assert average([10, 20]) == 15
 T     values:
 T       average([10, 20])
-T         = Some(30)
-T FAIL no scores, no average
-T   line 15: assertion failed
-T     assert average([]) == None
-T     values:
-T       average([])
-T         = Some(0)
-T test result: FAILED. 0 passed, 3 failed
+T         = 30
+T ok no scores give 0
+T test result: FAILED. 1 passed, 2 failed
 T
-C learn/functions.md:L37
+C learn/functions.md:L35
+E 0
+N 0
+H 9687df637606e0fed59154cf8ad075d6a3bc7c7cbc0246d32a39840ad5c39efb
+T dbg line 8: order_cost(3, 4) = 17
+T
+C learn/functions.md:L56
 E 1
 N 1
 H 2c4fadafa4ca2e431df798ae896be21624bf8b112726e5b5753f620e3e508f67
@@ -2377,7 +2401,7 @@ H 20267840f1dd7199cf46099cc7179361b4309ff2b17ad144a5b8b1c88d221896
 T dbg line 6: double(5) = 10
 T dbg line 7: double(21) = 42
 T
-C learn/lists.md:L34
+C learn/lists.md:L37
 E 1
 N 1
 H 044e83d1720d2971a8b7d31a1730f18f589c130a8aa1a4b974780013d45b84cf
@@ -2393,10 +2417,11 @@ T
 C learn/lists.md:L9
 E 0
 N 0
-H 84b6a1902c52a347e154e0c48f83257bd36391b25b30dca61639fc9b51dde352
+H 9718152a66a09cf5050f32899e89584fa95f05077b0725eefe4de071575c7923
 T dbg line 3: scores = [7, 9, 4]
 T dbg line 4: Iter.count(scores) = 3
 T dbg line 5: Iter.sum(scores) = 20
+T dbg line 6: 9 in scores = True
 T
 C learn/maybe.md:L40
 E 1
@@ -2554,26 +2579,21 @@ N 0
 H 14ef2b87f31438cfb1a70578e25a28ec0b9d89c772d4fef15d142da82442ac42
 T dbg line 6: count_down(3) = [3, 2, 1]
 T
-C learn/recursion.md:L44
+C learn/recursion.md:L43
 E 1
 N 1
-H abde415e8063e762115e7759630f054253fd639c49003f5a20f74d22691b5058
-T ok a single digit is its own sum
-T FAIL 123 adds up to 6
+H 4179a809af5463b1c56368497edef76730f336907828630760ca5bc133807f28
+T ok up to 1 is 1
+T FAIL up to 4 is 10
 T   line 11: assertion failed
-T     assert digit_sum(123) == 6
+T     assert sum_to(4) == 10
 T     values:
-T       digit_sum(123)
-T         = 3
-T FAIL 9045 adds up to 18
-T   line 15: assertion failed
-T     assert digit_sum(9045) == 18
-T     values:
-T       digit_sum(9045)
-T         = 5
-T test result: FAILED. 1 passed, 2 failed
+T       sum_to(4)
+T         = 4
+T ok up to 0 is 0
+T test result: FAILED. 2 passed, 1 failed
 T
-C learn/structs.md:L38
+C learn/structs.md:L35
 E 1
 N 1
 H 60a3c4affbb7cd73cb692d2bfd7fbec01fe092446851c233a04394442da71947
@@ -2609,7 +2629,7 @@ H 9f40bc768f3d54ee14704b425fd3159ea59c484cb18072de6341e65a3f1290cd
 T ok double
 T test result: ok. 1 passed, 0 failed
 T
-C learn/testing.md:L56
+C learn/testing.md:L54
 E 1
 N 1
 H 3390f2406a65ad08d90d87132cd60151e256147ca167ad7c9330098ebd058181
@@ -2622,6 +2642,59 @@ T     values:
 T       20
 T         = 20
 T test result: FAILED. 2 passed, 1 failed
+T
+C learn/text.md:L41
+E 1
+N 1
+H ada672294c04ca7a7b6f4a8ed67e5ea2553f937d694af467a5f754a0d0da6139
+T FAIL Ada's badge
+T   line 7: assertion failed
+T     assert badge("Ada", 36) == "ADA (36)"
+T     values:
+T       badge("Ada", 36)
+T         = "Ada (36)"
+T FAIL Bo's badge
+T   line 11: assertion failed
+T     assert badge("Bo", 7) == "BO (7)"
+T     values:
+T       badge("Bo", 7)
+T         = "Bo (7)"
+T test result: FAILED. 0 passed, 2 failed
+T
+C learn/text.md:L9
+E 0
+N 0
+H af11fe3d6b74099dcb8298016ac24ae2eb1c22a3f0544be28ede2383e1e881ea
+T dbg line 4: first + " " + last = "Ada Lovelace"
+T dbg line 5: "Hello, ${first}!" = "Hello, Ada!"
+T dbg line 6: "${first} is ${String.length(first)} letters long" = "Ada is 3 letters long"
+T
+C learn/types.md:L17
+E 0
+N 0
+H cbd7fc571e4612dce3e43899eba5829711cab5359683c3b6898986e68b894ecf
+T dbg line 2: 3 + 4 = 7
+T dbg line 3: "3" + "4" = "34"
+T dbg line 4: 3.5 * 2.0 = 7.0
+T dbg line 5: 10 > 3 = True
+T
+C learn/types.md:L59
+E 1
+N 1
+H 37ebf2ac670a73ec5da26aada1b744bf24614af271ac726d05cc1e97526a4db2
+T FAIL halfway between 3.0 and 4.0 is 3.5
+T   line 7: assertion failed
+T     assert midpoint(3.0, 4.0) == 3.5
+T     values:
+T       midpoint(3.0, 4.0)
+T         = 7.0
+T FAIL halfway between 0.0 and 10.0 is 5.0
+T   line 11: assertion failed
+T     assert midpoint(0.0, 10.0) == 5.0
+T     values:
+T       midpoint(0.0, 10.0)
+T         = 10.0
+T test result: FAILED. 0 passed, 2 failed
 T
 C learn/values.md:L14
 E 0
@@ -3066,7 +3139,7 @@ T   |> Iter.filter(&(&1 > 2))
 T   |> Iter.count()
 T   = 3
 T
-C scalars-and-strings.md:L111
+C scalars-and-strings.md:L112
 E 0
 N 0
 H f297a45ff57ac8d197ce438387073999261bfd448ff36eff942b6ef0fe6283db
@@ -3090,7 +3163,7 @@ T dbg line 10: Int.pow(2, 100) = 1267650600228229401496703205376
 T dbg line 11: 0b1011 >>> 1 &&& 1 = 1
 T dbg line 12: 0b0011 ||| 0b0100 = 7
 T
-C scalars-and-strings.md:L170
+C scalars-and-strings.md:L171
 E 0
 N 0
 H 12bd532039fc4747d0e08b76d79b7f867e8f4b93beb1643ff270a34277f6eec8
@@ -3098,13 +3171,13 @@ T Hello, Nomi!
 T 1 + 2 = 3
 T Hello, Nomi
 T
-C scalars-and-strings.md:L198
+C scalars-and-strings.md:L199
 E 0
 N 0
 H a7ddd978552e1e8e7c33a0c7183140e65a8d8c2cac29855195a576be86c89844
 T echo ${HOME} costs $5
 T
-C scalars-and-strings.md:L245
+C scalars-and-strings.md:L246
 E 0
 N 0
 H cff6393d182403018e5caea07c68973571060a71844d3567a0734c3cb596e6db
@@ -3117,7 +3190,7 @@ T   |> Iter.map(Codepoint.to_int)
 T   |> Iter.to_list()
 T   = [99, 97, 102, 233]
 T
-C scalars-and-strings.md:L277
+C scalars-and-strings.md:L278
 E 0
 N 0
 H a97a2e7423efe650e12b847e990d065c63e2c8038cb9fe248e84a7a5365902c9
@@ -3128,7 +3201,7 @@ T   |> Iter.map(kind)
 T   |> Iter.to_list()
 T   = ["a", "comma", "space", "b"]
 T
-C scalars-and-strings.md:L312
+C scalars-and-strings.md:L313
 E 0
 N 0
 H 44da9d4bebf6cf768c0c507a7cc4c6b6aeceeda26aa98d75c1ca848c57b39e18
@@ -3147,7 +3220,7 @@ T   |> Maybe.values()
 T   |> Iter.to_list()
 T   = [5, 5, 5, 0, 1]
 T
-C scalars-and-strings.md:L371
+C scalars-and-strings.md:L372
 E 0
 N 0
 H 1b5bde9ad561d4b30bcdc16febfa87be031bcbe6ca8905f1190ea023321d1b13
@@ -3155,7 +3228,7 @@ T dbg line 5: Bytes.length(raw) = 5
 T dbg line 6: raw |> Iter.map(Byte.to_int) |> Iter.to_list() = [99, 97, 102, 195, 169]
 T go:café
 T
-C scalars-and-strings.md:L424
+C scalars-and-strings.md:L425
 E 0
 N 0
 H 6b7fa18b982141013e7f33144f4ded532201bb493dbbdcea608b7e16f022455e
@@ -3163,7 +3236,7 @@ T SELECT *
 T FROM users
 T WHERE name = 'Alice'
 T
-C scalars-and-strings.md:L450
+C scalars-and-strings.md:L451
 E 0
 N 0
 H 6e0610ac3a3c4d4b78b33e733d23365a0b7af665a34bfc86fbd364392d3bed15
@@ -3173,7 +3246,7 @@ T SELECT *
 T FROM invoices
 T WHERE total > ${MIN_TOTAL}
 T
-C scalars-and-strings.md:L516
+C scalars-and-strings.md:L517
 E 0
 N 0
 H 7510b833eb70110fe08e86264bc1f36bc85ac431e9e3a2122c7184b117689ae8

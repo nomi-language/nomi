@@ -1,6 +1,6 @@
 ---
-title: "3. Functions"
-description: "First Steps, lesson 3: writing a function, giving it inputs, and using one function inside another."
+title: "4. Functions"
+description: "First Steps, lesson 4: writing a function, giving it inputs, and using one function inside another."
 ---
 
 A **function** is a named piece of code you can use again. You give it
@@ -21,12 +21,31 @@ dbg line 6: double(5) = 10
 dbg line 7: double(21) = 42
 -->
 
-Read the first line as: a function named `double` takes one number `n`
-and gives back a number. `Int` is Nomi's name for a whole number, short
-for *integer*. The last line inside the function is what it gives back.
+Read the first line as: a function named `double` takes one Int, `n`,
+and gives back an Int. The last line inside the function is what it gives
+back.
 
 To use a function, **call** it: write its name and the values in
 parentheses, `double(5)`. A function can call other functions.
+
+A function can take several lines to work out its answer, naming values
+on the way as `main` did in the lesson on names. Only the last line is
+given back:
+
+```nomi-run
+fn order_cost(price: Int, count: Int) -> Int
+    items = price * count
+    delivery = 5
+    items + delivery
+end
+
+fn main()
+    dbg order_cost(3, 4)
+end
+```
+<!-- expect
+dbg line 8: order_cost(3, 4) = 17
+-->
 
 ## Your turn
 

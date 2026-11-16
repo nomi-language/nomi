@@ -1,6 +1,6 @@
 ---
-title: "6. Pipes, map and filter"
-description: "First Steps, lesson 6: passing a value through steps with |>, and changing or picking the values in a list."
+title: "9. Pipes, map and filter"
+description: "First Steps, lesson 9: passing a value through steps with |>, and changing or picking the values in a list."
 ---
 
 `|>` is a **pipe**: it passes the value on its left into the function on
