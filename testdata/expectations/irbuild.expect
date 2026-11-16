@@ -3481,7 +3481,7 @@ T strings = ab
 T second_ctor = 99
 T both = 41
 T
-C internal/irbuild/testdata/check_project.nomi@630d5fa4d6562bd6
+C internal/irbuild/testdata/check_project.nomi@7daea34fe49db5f5
 E 0
 N 0
 H 19845bdd207b1256a62fdd3a196cdc90f7743bfd4ac294e00e18aba02eaaaa67
