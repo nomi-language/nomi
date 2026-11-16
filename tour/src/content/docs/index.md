@@ -91,7 +91,7 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 <div class="nomi-home-features">
 <div class="nomi-home-feature">
 <h3>No surprises at run time</h3>
-<p>No null. A lookup that can miss gives back a <code>Maybe</code>, a <code>case</code> handles every case, and <code>/</code> won't divide by an Int that might be zero. <a href="/pattern-matching/#what-can-fail-at-run-time">What can still stop a program</a>.</p>
+<p>No null. A lookup that can miss gives back a <code>Maybe</code>, a <code>case</code> has to cover every possibility, and <code>/</code> won't divide by an Int that might be zero. <a href="/pattern-matching/#what-can-fail-at-run-time">What can still stop a program</a>.</p>
 </div>
 <div class="nomi-home-feature">
 <h3>Values never change</h3>
