@@ -131,6 +131,10 @@ pre.nomi-tour {
   content: "Nomi";
   background: #5b79e3;
 }
+/* A First Steps lesson's revealed solution (```nomi-solution). */
+.nomi-lesson-solution .nomi-chip-nomi::before {
+  content: "Solution";
+}
 .nomi-chip-go::before {
   content: "Go";
   background: #25845f;

@@ -294,9 +294,10 @@ export default function rehypeShiki() {
             // lesson's starter solved, a highlighted block the client
             // reveals once the hint has been shown.
             // The block sits in a hidden wrapper, since the client rebuilds
-            // the block itself to highlight it.
+            // the block itself to highlight it; tour.css labels its chip
+            // "Solution" by the wrapper.
             code.properties = { ...(code.properties || {}), className: ["language-nomi"] };
-            setCodeLabel(child, "Solution");
+            setCodeLabel(child, "Nomi");
             node.children[i] = {
               type: "element",
               tagName: "div",
