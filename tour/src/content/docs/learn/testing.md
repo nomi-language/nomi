@@ -33,6 +33,7 @@ FAIL main.nomi :: double
     values:
       double(5)
         = 7
+test result: FAILED. 0 passed, 1 failed
 ```
 
 It names the test and the line that failed, and shows that `double(5)` made
@@ -45,34 +46,35 @@ changes.
 
 ## Your turn
 
-`is_teen` should say whether someone of age `age` is a teenager: 13 to 19,
-both included. Right now it only checks that the age is at least 13.
+This time the function is right, and you write the tests. `is_teen` says
+whether someone is a teenager: 13 to 19, both included.
 
-Read the tests below before you change the code. They check the ages on
-each side of both edges.
+Check runs your tests twice: first on this `is_teen`, where they should
+all pass, and then on a copy with a mistake hidden in it, where at least
+one should fail. The test below passes on both, so it can't tell them
+apart. Add asserts until yours do.
 
 ```nomi-run lesson
 fn is_teen(age: Int) -> Bool
-    age >= 13
+    age >= 13 and age <= 19
 end
 
-// The checks below run when you press Check. You don't need to change them.
-test "12 is not a teen yet"
-    assert not is_teen(12)
-end
-
-test "13 and 19 are teens"
-    assert is_teen(13)
-    assert is_teen(19)
-end
-
-test "20 is not a teen any more"
-    assert not is_teen(20)
+// Write your tests below. Check runs them on this is_teen and on one with a mistake.
+test "a teen and a child"
+    assert is_teen(15)
+    assert not is_teen(10)
 end
 ```
 
 ```nomi-hint
-Keep age >= 13 and add a second question with and: age <= 19.
+A mistake like this usually hides at an edge, where the answer changes.
+Test the ages on each side of both edges: 12, 13, 19 and 20.
+```
+
+```nomi-bug
+fn is_teen(age: Int) -> Bool
+    age >= 13 and age < 19
+end
 ```
 
 ```nomi-solution
@@ -80,17 +82,16 @@ fn is_teen(age: Int) -> Bool
     age >= 13 and age <= 19
 end
 
-// The checks below run when you press Check. You don't need to change them.
-test "12 is not a teen yet"
-    assert not is_teen(12)
+// Write your tests below. Check runs them on this is_teen and on one with a mistake.
+test "a teen and a child"
+    assert is_teen(15)
+    assert not is_teen(10)
 end
 
-test "13 and 19 are teens"
+test "the edges"
+    assert not is_teen(12)
     assert is_teen(13)
     assert is_teen(19)
-end
-
-test "20 is not a teen any more"
     assert not is_teen(20)
 end
 ```

@@ -1738,6 +1738,14 @@ function tabKeys(ta, hint) {
 const LESSON_PASSED = /test result: ok\./;
 const LESSON_FAILED = /test result: FAILED|^FAIL /m;
 
+// lessonTests is the part of a lesson's file from its first `test` line
+// on: the reader's tests, in a lesson where they write them.
+function lessonTests(code) {
+  const lines = code.split("\n");
+  const i = lines.findIndex((l) => l.startsWith("test "));
+  return i < 0 ? "" : lines.slice(i).join("\n");
+}
+
 function lessonKey() {
   return "nomi-lesson-done:" + location.pathname;
 }
@@ -1806,9 +1814,11 @@ function lessonNoteElement(note, groups) {
 function lessonOf(pre) {
   let hint = null;
   let solution = null;
+  let bug = null;
   for (let el = pre.nextElementSibling; el; el = el.nextElementSibling) {
     if (el.matches("[data-nomi-hint]")) hint = el;
     else if (el.matches("[data-nomi-solution]")) solution = el;
+    else if (el.matches("[data-nomi-bug]")) bug = el.textContent;
     else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre")) break;
   }
   let status;
@@ -1863,10 +1873,10 @@ function lessonOf(pre) {
       widget.after(bar);
       if (lessonStored(false)) this.done();
     },
-    done() {
+    done(said = "All the checks pass. ") {
       status.className = "nomi-lesson-status is-passed";
       const next = document.querySelector('.pagination-links a[rel="next"]');
-      status.textContent = "All the checks pass. ";
+      status.textContent = said;
       if (next) {
         const link = document.createElement("a");
         link.href = next.href;
@@ -1874,7 +1884,11 @@ function lessonOf(pre) {
         status.append(link);
       }
     },
-    result(output, error) {
+    // result judges a Check's run of the reader's file, code. In a lesson
+    // with a planted bug (```nomi-bug) the reader writes the tests: they
+    // pass on the lesson's function, and then they run once more on the
+    // bug in its place, where at least one must fail.
+    result(output, error, code) {
       if (!status) return;
       const run = ++runs;
       note.replaceChildren();
@@ -1883,8 +1897,30 @@ function lessonOf(pre) {
       // A failing test's report arrives as the run's error.
       const shown = output + "\n" + (error || "");
       if (!error && LESSON_PASSED.test(output)) {
-        lessonStored(true);
-        this.done();
+        if (bug == null) {
+          lessonStored(true);
+          this.done();
+          return;
+        }
+        status.className = "nomi-lesson-status";
+        status.textContent = "Your tests pass. Now running them on the function with the mistake…";
+        const settle = (out, err) => {
+          if (run !== runs) return;
+          if (LESSON_FAILED.test(out + "\n" + (err || ""))) {
+            lessonStored(true);
+            this.done("Your tests pass on the right function and catch the mistake. ");
+          } else if (!err && LESSON_PASSED.test(out)) {
+            status.className = "nomi-lesson-status is-failed";
+            status.textContent = "Not yet: your tests pass on the function with the mistake too, so they wouldn't catch it. Add an assert whose answer the mistake gets wrong.";
+          } else {
+            status.className = "nomi-lesson-status is-failed";
+            status.textContent = "Your tests didn't run on the function with the mistake: " + (err || "no report") + ".";
+          }
+        };
+        dispatch(++reqSeq, bug + "\n\n" + lessonTests(code), { onRun: settle, onFail: (reason) => settle("", reason) }, undefined, [], true);
+      } else if (!error && !LESSON_FAILED.test(shown) && bug != null) {
+        status.className = "nomi-lesson-status is-failed";
+        status.textContent = "Write at least one test below the function, then press Check.";
       } else if (LESSON_FAILED.test(shown)) {
         status.className = "nomi-lesson-status is-failed";
         status.textContent = "Not yet: a check failed. The output shows which one, and the value your code made.";
@@ -2020,7 +2056,7 @@ async function enhance(pre) {
         status.end();
         trackExpected(code, error);
         showOutput(out, output, error, stage, parser, query);
-        lesson?.result(output, error);
+        lesson?.result(output, error, code);
         cleanFormatSource = error ? null : code;
         if (error) live.setFormatting(false);
         else formatIfLeft();
@@ -2030,7 +2066,7 @@ async function enhance(pre) {
         live.setRunning(false);
         status.end();
         showOutput(out, "", reason, stage || "", parser, query);
-        lesson?.result("", reason);
+        lesson?.result("", reason, code);
         cleanFormatSource = null;
         live.setFormatting(false);
       },

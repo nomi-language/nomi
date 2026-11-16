@@ -289,6 +289,18 @@ export default function rehypeShiki() {
                 .map((para) => ({ type: "element", tagName: "p", properties: {}, children: [{ type: "text", value: para.replace(/\n/g, " ") }] })),
             };
             continue;
+          } else if (hasClass(code, "language-nomi-bug")) {
+            // ```nomi-bug after a ```nomi-run lesson block: the lesson's
+            // function with a mistake planted in it, which makes the lesson
+            // one where the reader writes tests. The client runs the
+            // reader's tests against it, and never shows it.
+            node.children[i] = {
+              type: "element",
+              tagName: "div",
+              properties: { hidden: true, dataNomiBug: "", dataPagefindIgnore: "" },
+              children: [{ type: "text", value: textContent(code).replace(/\n+$/, "") }],
+            };
+            continue;
           } else if (hasClass(code, "language-nomi-solution")) {
             // ```nomi-solution after a ```nomi-run lesson block: the
             // lesson's starter solved, a highlighted block the client

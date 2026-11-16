@@ -13,7 +13,7 @@ population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
 records 412
 declared-cases 201
-failing 17
+failing 16
 C app-fields.md:L105
 E 0
 N 1
@@ -2634,19 +2634,12 @@ H 9f40bc768f3d54ee14704b425fd3159ea59c484cb18072de6341e65a3f1290cd
 T ok double
 T test result: ok. 1 passed, 0 failed
 T
-C learn/testing.md:L54
-E 1
+C learn/testing.md:L57
+E 0
 N 1
-H 3390f2406a65ad08d90d87132cd60151e256147ca167ad7c9330098ebd058181
-T ok 12 is not a teen yet
-T ok 13 and 19 are teens
-T FAIL 20 is not a teen any more
-T   line 16: assertion failed
-T     assert not is_teen(20)
-T     values:
-T       20
-T         = 20
-T test result: FAILED. 2 passed, 1 failed
+H 9f402cfe0659b7791221a9daaf530929c1dfc1a31381fa21bca76a97797c6d1b
+T ok a teen and a child
+T test result: ok. 1 passed, 0 failed
 T
 C learn/text.md:L41
 E 1
