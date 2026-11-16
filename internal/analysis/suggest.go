@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"fmt"
 	"strings"
 	"unicode"
 
@@ -274,6 +275,25 @@ func stdCollectionName(ty Type) string {
 // collection ("Map", "Set", "List") that it lacks and that reads as a
 // membership test: Nomi tests membership with `in`, which calls the
 // collection's `contains` (the `Contains` interface).
+// iterMemberHint is the help for `List.sum`, `Set.map` or `Vector.get`: a
+// member a std List, Set or Vector lacks that Iter has under the same name,
+// and which works on it, since each is iterable. Otherwise "".
+func (c *checker) iterMemberHint(ty Type, member string) string {
+	name := stdCollectionName(ty)
+	if name == "" {
+		if t, ok := resolveTypeVar(ty).(*PrimitiveType); ok && IsStdlibKey(t.Origin) && t.Name_ == "Vector" {
+			name = "Vector"
+		}
+	}
+	if name == "" || name == "Map" {
+		return ""
+	}
+	if sym, _ := c.resolveTypeMethodSymbol("Iter", member, ""); sym == nil {
+		return ""
+	}
+	return fmt.Sprintf("`%s` is an `Iter` function, and works on a %s: write `Iter.%s(...)`", member, name, member)
+}
+
 func membershipHint(collection, member string) string {
 	if collection == "" || !membershipNames[member] {
 		return ""

@@ -15271,6 +15271,9 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				hint, alias = c.aliasMemberHint(tqTypeName, n.Field.Name)
 			}
 			if hint == "" {
+				hint = c.iterMemberHint(c.reg.Lookup(tqTypeName), n.Field.Name)
+			}
+			if hint == "" {
 				hint = didYouMean(n.Field.Name, c.typeMemberNames(tqTypeName))
 			}
 			e := TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
