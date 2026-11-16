@@ -38,8 +38,9 @@ dbg line 19: advice(.Snowy) = "wear boots"
 `Weather.Rainy` is one of the kinds. Where Nomi already knows a Weather is
 wanted, as in `advice(.Snowy)`, the dot and the kind's name are enough.
 
-`case` chooses by kind. Each line under it is an **arm**: a kind, `->`, and
-the value to give back for it. Nomi checks that the arms cover every kind,
+`case` from the lesson on decisions can also take a value, written right
+after it: `case weather`. Then it chooses by that value's kind. Each line
+under it is an **arm**: a kind, `->`, and the value to give back for it. Nomi checks that the arms cover every kind,
 so if you add `Windy` to the enum, it tells you which `case` doesn't handle
 it yet.
 

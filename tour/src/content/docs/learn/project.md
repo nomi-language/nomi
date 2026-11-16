@@ -16,14 +16,11 @@ struct Student
 end
 
 fn grade(score: Int) -> String
-    if score >= 90 then
-        "A"
-    else if score >= 70 then
-        "B"
-    else if score >= 50 then
-        "C"
-    else
-        "F"
+    case
+        score >= 90 -> "A"
+        score >= 70 -> "B"
+        score >= 50 -> "C"
+        _           -> "F"
     end
 end
 
@@ -64,14 +61,11 @@ struct Student
 end
 
 fn grade(score: Int) -> String
-    if score >= 90 then
-        "A"
-    else if score >= 70 then
-        "B"
-    else if score >= 50 then
-        "C"
-    else
-        "F"
+    case
+        score >= 90 -> "A"
+        score >= 70 -> "B"
+        score >= 50 -> "C"
+        _           -> "F"
     end
 end
 
@@ -109,14 +103,11 @@ struct Student
 end
 
 fn grade(score: Int) -> String
-    if score >= 90 then
-        "A"
-    else if score >= 70 then
-        "B"
-    else if score >= 50 then
-        "C"
-    else
-        "F"
+    case
+        score >= 90 -> "A"
+        score >= 70 -> "B"
+        score >= 50 -> "C"
+        _           -> "F"
     end
 end
 

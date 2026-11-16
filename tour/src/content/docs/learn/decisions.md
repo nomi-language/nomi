@@ -1,6 +1,6 @@
 ---
 title: "6. Decisions"
-description: "First Steps, lesson 6: choosing between values with if, then and else, and checking a number before dividing by it."
+description: "First Steps, lesson 6: choosing between two values with if, between more with case, and checking a number before dividing by it."
 ---
 
 A program often has to choose. `if`, `then` and `else` choose between two
@@ -22,17 +22,18 @@ after `else`. The questions you can ask about numbers are `<` (less than),
 `>` (greater than), `<=` and `>=` (or equal), `==` (equal) and `!=` (not
 equal). Note the two `=` in `==`: one `=` gives a name a value.
 
-To choose between more than two values, put another `if` after the `else`.
-Written over several lines like this, an `if` ends with `end`:
+To choose between more than two values, use `case`. Each line under it
+is a question, `->`, and the value to give back when its answer is `True`.
+Nomi asks them from the top and takes the first that is `True`. `_` stands
+for "anything else", so the last line catches what the questions above it
+didn't. `end` closes the `case`:
 
 ```nomi-run
 fn size(n: Int) -> String
-    if n < 10 then
-        "small"
-    else if n < 100 then
-        "medium"
-    else
-        "large"
+    case
+        n < 10  -> "small"
+        n < 100 -> "medium"
+        _       -> "large"
     end
 end
 
@@ -43,9 +44,9 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 12: size(5) = "small"
-dbg line 13: size(50) = "medium"
-dbg line 14: size(500) = "large"
+dbg line 10: size(5) = "small"
+dbg line 11: size(50) = "medium"
+dbg line 12: size(500) = "large"
 -->
 
 `if` is also how you divide safely. Dividing a whole number by zero has no
@@ -115,18 +116,16 @@ end
 ```
 
 ```nomi-hint
-Put another if after the else, as size does in the example: one that asks
-whether the temperature is 25 or more.
+With three answers, this is a case, like size in the example: one line for
+cold, one for hot, and _ for mild.
 ```
 
 ```nomi-solution
 fn describe(temperature: Int) -> String
-    if temperature < 10 then
-        "cold"
-    else if temperature >= 25 then
-        "hot"
-    else
-        "mild"
+    case
+        temperature < 10  -> "cold"
+        temperature >= 25 -> "hot"
+        _                 -> "mild"
     end
 end
 

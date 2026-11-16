@@ -2307,14 +2307,14 @@ T dbg line 17: today = Rainy
 T dbg line 18: advice(today) = "take an umbrella"
 T dbg line 19: advice(.Snowy) = "wear boots"
 T
-C learn/case.md:L49
+C learn/case.md:L50
 E 0
 N 0
 H 826242b8c0a1ae145f8d7417cf8de8abf5e38f8744ee128cca568fea3bf5a159
 T dbg line 9: hello(Some("Ada")) = "Hello, Ada"
 T dbg line 10: hello(None) = "Hello, stranger"
 T
-C learn/case.md:L81
+C learn/case.md:L82
 E 1
 N 1
 H dcfdd0f8cb8ad6652adb66036edadc897d539352b3668b3dee00be1add5b697d
@@ -2332,15 +2332,15 @@ T         = Yellow
 T ok yellow goes back to red
 T test result: FAILED. 2 passed, 1 failed
 T
-C learn/decisions.md:L28
+C learn/decisions.md:L31
 E 0
 N 0
-H 4534d18c866d9ac67d3140541dbd4b594288702bf069a458bf4de85ec75e3151
-T dbg line 12: size(5) = "small"
-T dbg line 13: size(50) = "medium"
-T dbg line 14: size(500) = "large"
+H 6977bd8edaab69c4db776cb072c27a918371ba8cbf6f667208dad7538af88383
+T dbg line 10: size(5) = "small"
+T dbg line 11: size(50) = "medium"
+T dbg line 12: size(500) = "large"
 T
-C learn/decisions.md:L73
+C learn/decisions.md:L74
 E 0
 N 0
 H 28edec859d2acedbe8901634d05fcd454d13b13d9ff88bd04ad107d5123e1747
@@ -2353,7 +2353,7 @@ N 0
 H 9e0daff0129964211741849d85732cb6e83ae96a1c958c48015de96959a68174
 T dbg line 3: if age >= 18 then "adult" else "young" = "young"
 T
-C learn/decisions.md:L98
+C learn/decisions.md:L99
 E 1
 N 1
 H d2aefc45c598dc902f034fc999791c49b78532d846377d22af00c20b206c535f
@@ -2589,12 +2589,12 @@ T Ada: 95 (A)
 T Bo: 72 (B)
 T Cy: 40 (F)
 T
-C learn/project.md:L60
+C learn/project.md:L57
 E 1
 N 1
-H 5cdef17de8b68afbc5a10aaa0ebbcfbb8115ff38e6e5c01eede0b3bf0dc3656f
+H 4cd5315a00eb8c2747f20a72d2f56b7bfc12f08334dcacb36523083149700234
 T FAIL a class of three
-T   line 32: assertion failed
+T   line 29: assertion failed
 T     assert report(students) == ["Ada: 95 (A)", "Bo: 72 (B)", "Cy: 40 (F)", "2 of 3 passed"]
 T     values:
 T       students
@@ -2602,7 +2602,7 @@ T         = [Student{name: "Ada", score: 95}, Student{name: "Bo", score: 72}, St
 T       report(students)
 T         = ["Ada: 95 (A)", "Bo: 72 (B)", "Cy: 40 (F)"]
 T FAIL an empty class
-T   line 36: assertion failed
+T   line 33: assertion failed
 T     assert report([]) == ["0 of 0 passed"]
 T     values:
 T       report([])
