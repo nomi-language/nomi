@@ -165,3 +165,28 @@ func TestTypeDiagnostic_AnIntLiteralBesideAFloatSaysToWriteItAsOne(t *testing.T)
 		})
 	}
 }
+
+// A number literal where a Decimal or a Float belongs is answered with the
+// literal written as one: beside an operand, and where a declared type, a
+// result or a parameter expects it.
+func TestTypeDiagnostic_ANumberLiteralWhereADecimalBelongsSaysToWriteOne(t *testing.T) {
+	for _, tc := range []struct{ src, want string }{
+		{"fn f(a: Decimal) -> Decimal\n    a * 2\nend\n", "write `2` as `2d`, a Decimal"},
+		{"fn f(a: Decimal) -> Decimal\n    a - 1.5\nend\n", "write `1.5` as `1.5d`, a Decimal"},
+		{"fn f() -> Decimal\n    19.99\nend\n", "write `19.99d`"},
+		{"fn f() -> Decimal\n    -3\nend\n", "write `-3d`"},
+		{"fn f() -> Decimal\n    price: Decimal = 19.99\n    price\nend\n", "write `19.99d`"},
+		{"fn h(p: Decimal) -> Decimal\n    p\nend\n\nfn f() -> Decimal\n    h(1.5)\nend\n", "write `1.5d`"},
+		{"fn f() -> Float\n    3\nend\n", "write `3.0`"},
+	} {
+		t.Run(tc.want, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(tc.src)
+			for _, e := range errs {
+				if strings.Contains(strings.Join(e.Hints, "\n"), tc.want) {
+					return
+				}
+			}
+			t.Fatalf("no error's help says %q: %v", tc.want, errs)
+		})
+	}
+}

@@ -530,7 +530,7 @@ func TestCheckOperatorTypeMismatch(t *testing.T) {
 	_, errs := checkSource(`fn f() -> Int
     1 + "two"
 end`)
-	expectError(t, errs, "type mismatch")
+	expectError(t, errs, "`+` needs two values of one type, and these are Int and String")
 }
 
 // 6. Valid field access
@@ -612,7 +612,7 @@ func TestCheckListConcatInvalid(t *testing.T) {
 	_, errs := checkSource(`fn f() -> List<Int>
     [1] + ["x"]
 end`)
-	expectError(t, errs, "type mismatch")
+	expectError(t, errs, "`+` needs two values of one type, and these are List<Int> and List<String>")
 }
 
 func TestCheckVectorConcatValid(t *testing.T) {
@@ -880,7 +880,7 @@ func TestCheckLambdaDefaultTypeRejectsMismatch(t *testing.T) {
 	_, errs := checkSource(`fn main()
   f = fn n = 5 -> n + "!"
 end`)
-	expectError(t, errs, "type mismatch")
+	expectError(t, errs, "`+` needs two values of one type, and these are Int and String")
 }
 
 // Equality operators accept any types
