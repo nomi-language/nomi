@@ -84,9 +84,9 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 
 <div class="nomi-home-section">
 
-<p class="nomi-home-kicker">Why Nomi</p>
+<p class="nomi-home-kicker">The language</p>
 
-## What sets it apart
+## What it's like
 
 <div class="nomi-home-features">
 <div class="nomi-home-feature">
