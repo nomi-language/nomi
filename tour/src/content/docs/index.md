@@ -107,7 +107,7 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 </div>
 <div class="nomi-home-feature">
 <h3>One file to ship</h3>
-<p><code>nomi build</code> writes one executable that needs nothing installed, for your platform or another, or a web page that runs the program in the browser.</p>
+<p><code>nomi build</code> writes one executable that needs nothing installed, for your platform or another.</p>
 </div>
 <div class="nomi-home-feature">
 <h3>Go when you need it</h3>
