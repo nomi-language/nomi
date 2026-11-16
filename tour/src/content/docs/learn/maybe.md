@@ -11,11 +11,13 @@ fn main()
     ages = {"Ada" => 36, "Bo" => 7}
     dbg Map.get(ages, "Ada")
     dbg Map.get(ages, "Cy")
+    dbg Maybe.with_default(Map.get(ages, "Cy"), 0)
 end
 ```
 <!-- expect
 dbg line 3: Map.get(ages, "Ada") = Some(36)
 dbg line 4: Map.get(ages, "Cy") = None
+dbg line 5: Maybe.with_default(Map.get(ages, "Cy"), 0) = 0
 -->
 
 Looking up `"Cy"` can't give back a number, because there is none. So
@@ -23,9 +25,9 @@ Looking up `"Cy"` can't give back a number, because there is none. So
 `None` when it isn't. Nomi makes you decide what happens when a value is
 missing, so a program never stops by surprise.
 
-`Maybe.with_default` takes a Maybe and a fallback: it gives back the value
-inside a `Some`, or the fallback for `None`.
-`Maybe.with_default(Map.get(ages, "Cy"), 0)` is `0`.
+The last line decides: `Maybe.with_default` takes a Maybe and a fallback,
+and gives back the value inside a `Some`, or the fallback for `None`.
+Cy isn't in the map, so it gives back the fallback, `0`.
 
 ## Your turn
 
