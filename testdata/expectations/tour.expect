@@ -2573,25 +2573,30 @@ T       report([])
 T         = []
 T test result: FAILED. 0 passed, 2 failed
 T
-C learn/recursion.md:L10
+C learn/repeating.md:L12
 E 0
 N 0
-H 14ef2b87f31438cfb1a70578e25a28ec0b9d89c772d4fef15d142da82442ac42
-T dbg line 6: count_down(3) = [3, 2, 1]
+H d34031f0be7beb2f908f35cf2def2baf3b4d4d5d5bc0c5962ce4ad736771d4aa
+T dbg line 9: first_double_above(100) = 128
 T
-C learn/recursion.md:L43
+C learn/repeating.md:L45
 E 1
 N 1
-H 4179a809af5463b1c56368497edef76730f336907828630760ca5bc133807f28
-T ok up to 1 is 1
-T FAIL up to 4 is 10
-T   line 11: assertion failed
-T     assert sum_to(4) == 10
+H 87a39a039d272f6fc61702a2d57b14452cdf45aab862ca4d6e4db4a148f03d05
+T FAIL the first square above 50 is 64
+T   line 10: assertion failed
+T     assert first_square_above(50) == 64
 T     values:
-T       sum_to(4)
-T         = 4
-T ok up to 0 is 0
-T test result: FAILED. 2 passed, 1 failed
+T       first_square_above(50)
+T         = 51
+T FAIL the first square above 10 is 16
+T   line 14: assertion failed
+T     assert first_square_above(10) == 16
+T     values:
+T       first_square_above(10)
+T         = 11
+T ok the first square above 0 is 1
+T test result: FAILED. 1 passed, 2 failed
 T
 C learn/structs.md:L35
 E 1

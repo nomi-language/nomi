@@ -220,7 +220,7 @@ export default defineConfig({
 						{ label: '14. Dividing safely', link: '/learn/dividing/' },
 						{ label: '15. Programs that print', link: '/learn/programs/' },
 						{ label: '16. A small program', link: '/learn/project/' },
-						{ label: '17. Functions that call themselves', link: '/learn/recursion/' },
+						{ label: '17. Repeating until done', link: '/learn/repeating/' },
 					],
 				},
 				{
