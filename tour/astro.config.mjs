@@ -212,6 +212,9 @@ export default defineConfig({
 						{ label: '6. Pipes, map and filter', link: '/learn/pipes/' },
 						{ label: '7. Structs', link: '/learn/structs/' },
 						{ label: '8. When something might be missing', link: '/learn/maybe/' },
+						{ label: '9. Kinds of things', link: '/learn/case/' },
+						{ label: '10. Testing your own code', link: '/learn/testing/' },
+						{ label: '11. Dividing safely', link: '/learn/dividing/' },
 					],
 				},
 				{

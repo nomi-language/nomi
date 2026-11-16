@@ -1581,6 +1581,13 @@ dialog.nomi-modal::backdrop {
 .nomi-lesson-button:focus-visible {
   background: color-mix(in srgb, var(--tour-bg) 75%, var(--sl-color-accent) 25%);
 }
+/* A plain note under a compile error after Check (lesson-notes.json). */
+.nomi-lesson-note {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.9rem;
+  border-left: 3px solid var(--sl-color-accent);
+  background: color-mix(in srgb, var(--tour-bg) 92%, var(--sl-color-accent) 8%);
+}
 .nomi-lesson-hint {
   margin-top: 0.75rem;
   padding: 0.6rem 0.9rem;

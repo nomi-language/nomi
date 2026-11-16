@@ -1751,6 +1751,56 @@ function lessonStored(write) {
   }
 }
 
+// A compile error after Check gets a plain note under the status, from
+// the table in /lesson-notes.json: the first note whose match finds the
+// run's first error, its first line and the help and note lines under it.
+// vmhost/tour_lesson_notes_test.go holds each note to the message it
+// answers. The table is fetched once, on the first error; without it the
+// status shows alone.
+let lessonNotes = null;
+function loadLessonNotes() {
+  lessonNotes ??= fetch("/lesson-notes.json")
+    .then((r) => (r.ok ? r.json() : { notes: [] }))
+    .then((t) => t.notes.map((n) => ({ ...n, re: new RegExp(n.match) })))
+    .catch(() => []);
+  return lessonNotes;
+}
+
+const LESSON_ERROR_DETAIL = /^\S+:\d+:\d+: (help|note): /;
+
+function firstLessonError(text) {
+  const lines = text.split("\n");
+  let n = 1;
+  while (n < lines.length && LESSON_ERROR_DETAIL.test(lines[n])) n++;
+  return lines.slice(0, n).join("\n");
+}
+
+// lessonNoteElement renders a note: `code` spans as code, $1 and $2 as the
+// match's groups, and the note's link after it, unless it links the lesson
+// the reader is on.
+function lessonNoteElement(note, groups) {
+  const p = document.createElement("p");
+  p.className = "nomi-lesson-note";
+  const text = note.note.replace(/\$(\d)/g, (_, i) => groups[Number(i)] ?? "");
+  text.split(/(`[^`]*`)/).forEach((part) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
+      const code = document.createElement("code");
+      code.textContent = part.slice(1, -1);
+      p.append(code);
+    } else if (part) {
+      p.append(part);
+    }
+  });
+  if (note.link && note.link.href !== location.pathname) {
+    p.append(" ");
+    const a = document.createElement("a");
+    a.href = note.link.href;
+    a.textContent = note.link.label + ".";
+    p.append(a);
+  }
+  return p;
+}
+
 // lessonOf collects the lesson's hint and solution before the block is
 // replaced by its widget, and answers what attaches the lesson's bar.
 function lessonOf(pre) {
@@ -1762,6 +1812,8 @@ function lessonOf(pre) {
     else if (el.querySelector?.("[data-nomi-lesson]") || el.matches("pre")) break;
   }
   let status;
+  let note = null;
+  let runs = 0;
   return {
     attach(widget, out) {
       const button = widget.querySelector(".nomi-run-button");
@@ -1778,6 +1830,8 @@ function lessonOf(pre) {
       status.className = "nomi-lesson-status";
       status.setAttribute("role", "status");
       bar.append(status);
+      note = document.createElement("div");
+      bar.append(note);
       const buttons = document.createElement("div");
       buttons.className = "nomi-lesson-buttons";
       if (hint) {
@@ -1822,6 +1876,8 @@ function lessonOf(pre) {
     },
     result(output, error) {
       if (!status) return;
+      const run = ++runs;
+      note.replaceChildren();
       // A failing test ends the run with an error too, so the report
       // decides first; an error with no report is code that doesn't run.
       // A failing test's report arrives as the run's error.
@@ -1835,6 +1891,17 @@ function lessonOf(pre) {
       } else if (error) {
         status.className = "nomi-lesson-status is-failed";
         status.textContent = "Your code doesn't run yet. Read the message in the output, fix it, and press Check again.";
+        const first = firstLessonError(error);
+        loadLessonNotes().then((notes) => {
+          if (run !== runs) return;
+          for (const n of notes) {
+            const m = n.re.exec(first);
+            if (m) {
+              note.replaceChildren(lessonNoteElement(n, m));
+              return;
+            }
+          }
+        });
       }
     },
   };
