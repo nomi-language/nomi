@@ -198,9 +198,6 @@ export default defineConfig({
 				{ tag: 'script', attrs: { type: 'module', src: '/nomi/tour-client.mjs' } },
 			],
 			sidebar: [
-				// The home page and its three ways in: First Steps, the Language
-				// Tour and Coming from….
-				{ label: 'Home', link: '/' },
 				// For someone who has never programmed: one idea per lesson,
 				// each ending in a task checked in the page (```nomi-run lesson).
 				{
