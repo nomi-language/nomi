@@ -1,6 +1,12 @@
 ---
 title: Nomi Lang
 description: A friendly, statically typed language that catches mistakes before your program runs.
+# The splash template gives the home page the whole width: no sidebar and no
+# table of contents. Every other page keeps both, with Home first in the
+# sidebar.
+template: splash
+next: false
+prev: false
 # The wordmark carries the NAME, so the <h1> carries the PITCH rather than
 # repeating it: a mark reading "NOMI" above a heading reading "Nomi Lang" is
 # the same word twice. `title` above still supplies the browser tab, the
@@ -31,8 +37,28 @@ hero:
       variant: minimal
 ---
 
-Here is a small Nomi program. Every example on this site runs in your
-browser, and runs again as you edit it:
+<!-- The home page's sections are plain HTML around Markdown, styled in
+tour.css under "Home page". A blank line after each opening tag lets the
+Markdown inside it render, the live example included. -->
+
+<div class="nomi-home-showcase">
+
+<div class="nomi-home-showcase-text">
+
+<p class="nomi-home-kicker">Try it</p>
+
+## Mistakes caught before it runs
+
+`Map.get` can't promise an age, since the name might not be in the map, so
+it gives back a `Maybe`: `Some(age)` or `None`.
+
+Delete the `None` line. Nomi won't run the program, and says the `case` is
+missing `None`. Every program gets that check, before any of it runs.
+
+Every example on this site runs in your browser, and runs again as you
+edit it.
+
+</div>
 
 ```nomi-run
 fn age_of(name: String) -> String
@@ -54,40 +80,72 @@ dbg line 11: age_of("Ada") = "Ada is 36"
 dbg line 12: age_of("Cy") = "no age for Cy"
 -->
 
-`Map.get` can't promise an age, since the name might not be in the map, so
-it gives back a `Maybe`: `Some(age)` or `None`. Delete the `None` line and
-the program won't run: Nomi says the `case` is missing `None`. Every program
-gets that check, before any of it runs.
+</div>
 
-## Why Nomi
+<div class="nomi-home-section">
 
-- **No surprises at run time.** There is no null. A lookup that can miss
-  gives back a `Maybe`, a `case` must handle every case, and `/` won't
-  divide by a whole number that might be zero. A program stops early only
-  where its code asks to, with `!` or `todo`, or if it runs out of memory
-  or never finishes ([the full list](/pattern-matching/#what-can-fail-at-run-time)).
-- **Values never change.** A value you hold can't change behind your back.
-  To "change" one, you make a new one.
-- **Pipes.** `prices |> Iter.filter(on_sale) |> Iter.sum()` reads in the
-  order the steps happen.
-- **Tests beside the code.** `test` blocks are ordinary Nomi, next to what
-  they test, and `nomi test` runs them.
-- **One file to ship.** `nomi build` writes one executable that needs
-  nothing installed, for your platform or another, or a web page that runs
-  the program in the browser.
-- **Go when you need it.** A program can [call Go libraries](/calling-go/)
-  for what the standard library doesn't have.
+<p class="nomi-home-kicker">Why Nomi</p>
 
-## Where to start
+## What sets it apart
 
-- **[First Steps](/learn/values/)** if you have never programmed: eighteen
-  short lessons, each one idea and a small task you check in the page.
-- **[Language Tour](/introduction/)** if you program already: the whole
-  language, a chapter at a time.
-- **[Coming from…](/coming-from/)** if you know a particular language well:
-  a page per language on how its ideas look in Nomi.
-- **[Install Nomi](/tooling/install/)** to run it on your own machine. The
-  source is on [GitHub](https://github.com/nomi-language/nomi).
+<div class="nomi-home-features">
+<div class="nomi-home-feature">
+<h3>No surprises at run time</h3>
+<p>No null. A lookup that can miss gives back a <code>Maybe</code>, a <code>case</code> handles every case, and <code>/</code> won't divide by an Int that might be zero. <a href="/pattern-matching/#what-can-fail-at-run-time">What can still stop a program</a>.</p>
+</div>
+<div class="nomi-home-feature">
+<h3>Values never change</h3>
+<p>A value you hold can't change behind your back. To “change” one, you make a new one.</p>
+</div>
+<div class="nomi-home-feature">
+<h3>Pipes</h3>
+<p><code>prices |> Iter.filter(on_sale) |> Iter.sum()</code> reads in the order the steps happen.</p>
+</div>
+<div class="nomi-home-feature">
+<h3>Tests beside the code</h3>
+<p><code>test</code> blocks are ordinary Nomi, next to what they test, and <code>nomi test</code> runs them.</p>
+</div>
+<div class="nomi-home-feature">
+<h3>One file to ship</h3>
+<p><code>nomi build</code> writes one executable that needs nothing installed, for your platform or another, or a web page that runs the program in the browser.</p>
+</div>
+<div class="nomi-home-feature">
+<h3>Go when you need it</h3>
+<p>A program can <a href="/calling-go/">call Go libraries</a> for what the standard library doesn't have.</p>
+</div>
+</div>
+
+</div>
+
+<div class="nomi-home-section">
+
+<p class="nomi-home-kicker">Where to start</p>
+
+## Pick your way in
+
+<div class="nomi-home-paths">
+<a class="nomi-home-path is-primary" href="/learn/values/">
+<span class="nomi-home-path-for">Never programmed before</span>
+<span class="nomi-home-path-name">First Steps</span>
+<span class="nomi-home-path-what">Eighteen short lessons, each one idea and a small task you check in the page.</span>
+</a>
+<a class="nomi-home-path" href="/introduction/">
+<span class="nomi-home-path-for">You program already</span>
+<span class="nomi-home-path-name">Language Tour</span>
+<span class="nomi-home-path-what">The whole language, a chapter at a time, every example runnable.</span>
+</a>
+<a class="nomi-home-path" href="/coming-from/">
+<span class="nomi-home-path-for">You know a language well</span>
+<span class="nomi-home-path-name">Coming from…</span>
+<span class="nomi-home-path-what">Rust, Go, Elixir, TypeScript, Python, Kotlin, Swift or Ruby, mapped onto Nomi.</span>
+</a>
+</div>
+
+<p class="nomi-home-aside"><a href="/tooling/install/">Install Nomi</a> to run it on your own machine. The source is on <a href="https://github.com/nomi-language/nomi">GitHub</a>.</p>
+
+</div>
+
+<div class="nomi-home-section">
 
 :::note[Design Status]
 Nomi is very early. This site is the main place to try the language while the
@@ -96,3 +154,5 @@ imports, interfaces, derives, tests, collections and control flow are the most
 used and tested parts. Concurrency, calling Go, and module management are
 newer.
 :::
+
+</div>
