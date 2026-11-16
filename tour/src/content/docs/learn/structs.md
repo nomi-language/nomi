@@ -26,10 +26,6 @@ dbg line 9: book.pages = 240
 `book.title` reads the `title` field. A struct's name starts with a
 capital letter.
 
-Like every value, a struct never changes. For a book like this one with
-one field different, build a new one from it: `{..book, pages: 300}` is a
-Book with this book's title and 300 pages, and `book` itself still has 240.
-
 ## Your turn
 
 `describe` gets a `Pet` and should give back a sentence such as

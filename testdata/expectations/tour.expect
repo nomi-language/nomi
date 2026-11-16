@@ -2634,7 +2634,7 @@ T         = 11
 T ok the first square above 0 is 1
 T test result: FAILED. 1 passed, 2 failed
 T
-C learn/structs.md:L39
+C learn/structs.md:L35
 E 1
 N 1
 H 60a3c4affbb7cd73cb692d2bfd7fbec01fe092446851c233a04394442da71947
