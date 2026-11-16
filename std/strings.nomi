@@ -302,7 +302,8 @@ impl String
 
     /// Concatenates `count` copies of `s`. The count is a `NonNegativeInt`:
     /// a literal is checked when the program is compiled, and a computed
-    /// count goes through `NonNegativeInt.try_from`.
+    /// count goes through `NonNegativeInt.try_from`. A result of more than
+    /// 2 GiB stops the program with a message naming the count.
     //! assert String.repeat("ab", 3) == "ababab"
     //! assert String.repeat("ab", 0) == ""
     //
