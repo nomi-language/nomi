@@ -596,7 +596,11 @@ the doctest:
   the page reveals them on request. The doctest requires the starter to
   compile and fail a test, the solution to pass every test, and both to
   hold the same tests from the first `test` line on
-  (`vmhost/tour_lesson_test.go`).
+  (`vmhost/tour_lesson_test.go`). A Check that does not compile shows a
+  plain note for its first error from `tour/public/lesson-notes.json`;
+  `TestLessonNotesMatchTheirErrors` compiles each note's example and
+  requires its first error to find that note first, so reword a message
+  and its note's match together.
 
 A block runs on an in-memory file system. A `// FILE:` section that is not
 Nomi source or `nomi.toml` is a data file the block starts with; one named
