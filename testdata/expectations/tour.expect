@@ -2307,14 +2307,14 @@ T dbg line 17: today = Rainy
 T dbg line 18: advice(today) = "take an umbrella"
 T dbg line 19: advice(.Snowy) = "wear boots"
 T
-C learn/case.md:L50
+C learn/case.md:L51
 E 0
 N 0
 H 826242b8c0a1ae145f8d7417cf8de8abf5e38f8744ee128cca568fea3bf5a159
 T dbg line 9: hello(Some("Ada")) = "Hello, Ada"
 T dbg line 10: hello(None) = "Hello, stranger"
 T
-C learn/case.md:L82
+C learn/case.md:L83
 E 1
 N 1
 H dcfdd0f8cb8ad6652adb66036edadc897d539352b3668b3dee00be1add5b697d
@@ -2433,7 +2433,7 @@ H 20267840f1dd7199cf46099cc7179361b4309ff2b17ad144a5b8b1c88d221896
 T dbg line 6: double(5) = 10
 T dbg line 7: double(21) = 42
 T
-C learn/lists.md:L38
+C learn/lists.md:L39
 E 1
 N 1
 H 7041669ff36facc054889d88a0877b3084b29df1ca08baab1cc1c27329adf1fc
@@ -2609,13 +2609,13 @@ T       report([])
 T         = []
 T test result: FAILED. 0 passed, 2 failed
 T
-C learn/repeating.md:L11
+C learn/repeating.md:L12
 E 0
 N 0
 H d34031f0be7beb2f908f35cf2def2baf3b4d4d5d5bc0c5962ce4ad736771d4aa
 T dbg line 9: first_double_above(100) = 128
 T
-C learn/repeating.md:L49
+C learn/repeating.md:L50
 E 1
 N 1
 H 87a39a039d272f6fc61702a2d57b14452cdf45aab862ca4d6e4db4a148f03d05
@@ -2712,14 +2712,14 @@ T dbg line 3: "3" + "4" = "34"
 T dbg line 4: 19.99d * 3d = 59.97d
 T dbg line 5: 10 > 3 = True
 T
-C learn/types.md:L61
+C learn/types.md:L59
 E 0
 N 0
 H f1ce9f0fd2ba16f67eb9831220b9f42f970c698541e0d9e1ea886cd3286aa270
 T dbg line 2: 0.1 + 0.2 = 0.30000000000000004
 T dbg line 3: 0.1d + 0.2d = 0.3d
 T
-C learn/types.md:L79
+C learn/types.md:L77
 E 1
 N 1
 H 89b7d6b12d7eaf9902bf2439d7598007d059e77271288257566481572dfd98f5
