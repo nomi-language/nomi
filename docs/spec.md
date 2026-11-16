@@ -193,7 +193,7 @@ word is for and offers another name.
 (§4 *Subtypes*, §4 *Validated types*). `extern` has no construct:
 `extern fn` is the error
 ``runtime-provided declarations use `host fn`, not `extern fn` ``, and
-`extern` anywhere else is
+`extern` before any other declaration is
 `` unexpected 'extern'; runtime-provided declarations use `host`, and Go package handles use `gopkg` ``.
 
 These words have a meaning only where their construct stands, and are
@@ -241,7 +241,6 @@ even inside `fn f(derive: Int)`.
 | `..` `..=` | ranges (§3); `..` is also a spread and a rest pattern |
 | `.` | field access, `.Variant`, field accessor |
 | `::` | joins the segments of a file's path, with no space around it (§14) |
-
 | `&` | a capture, and `&1`, `&2`, ... its parameters (§7) |
 | `,` `:` `;` | separators |
 | `(` `)` `[` `]` `{` `}` | brackets |
@@ -291,8 +290,8 @@ The operator goes at the end of the line above.
 `database.save(db, page)?; count + 1`.
 
 A statement that starts right after the end of another, with no space,
-newline or `;` between them, is an error at its first token: `[1][2]` is a
-literal followed by a literal, `` unexpected `[` right after the end of a statement ``.
+newline or `;` between them, is an error at its first token: `"a"[1]` is a
+string followed by a list, `` unexpected `[` right after the end of a statement ``.
 
 ### Bodies
 
@@ -503,8 +502,8 @@ fn main()
 end
 ```
 
-A line indented less than the closing `"""` lowers the baseline rather than
-keeping its indentation out of the value.
+A line indented less than the closing `"""` sets the baseline, and the
+lines indented more keep the difference.
 
 ### Raw strings
 
@@ -870,14 +869,16 @@ literal without slots is checked at compile time in any of the three, and a
 failure is a compile error at the literal.
 
 ```nomi
-Date"2026-05-04" // quoted, interpolated
+// quoted: escapes and slots
+Date"2026-05-04"
 
+// triple-quoted: slots, no escapes
 Date"""
 2026-05-04
 """
 
-// triple-quoted, interpolated
-Regex`\d{3,4}` // raw
+// backtick: raw text
+Regex`\d{3,4}`
 ```
 
 ## 4. Types
@@ -947,8 +948,9 @@ and `Float`.
   half-even (`10d / 3d` is `3.333333333333333333333333333333333d`), and an
   exact quotient keeps its smallest scale (`10.00d / 4d` is `2.5d`). §8
   *Decimal arithmetic* gives the rule.
-- `Decimal` has no NaN and no infinities. Division by zero traps, as for
-  `Int`.
+- `Decimal` has no NaN and no infinities. `/` and `%` take a
+  `NonZeroDecimal` divisor, as `Int`'s take a `NonZeroInt`, so a divisor
+  that may be zero is a compile error (§8 *Decimal arithmetic*).
 - The scale shows in display (`1.50d` prints `1.50`) but not in equality:
   `==`, `Comparable`, `Hashable` and patterns compare by value, so
   `1.50d == 1.5d` and the two are one map key.
@@ -1177,8 +1179,9 @@ fn main()
 end
 ```
 
-Two fields on one line are the error
-`struct fields are newline- or semicolon-separated`. The newline rule is for
+Two fields on one line with no `;` between them, `x: Int y: Int`, are the
+error `struct fields are newline- or semicolon-separated`, and a comma
+between fields is an error too. The newline rule is for
 declaration bodies only: an anonymous struct type, a struct literal and a
 struct-shaped variant (`Card {rank: Int}`) keep commas.
 
@@ -1283,8 +1286,9 @@ end
 
 `{...}`, a struct literal with no type name and no spread, builds the
 nominal struct its position expects, as the dot of `.Circle{radius:}`
-stands for `Shape`: `Point{x: 0}` is `{x: 0}` where a `Point` is expected. The positions that supply a struct are the ones that
-supply an enum to a `.Variant` (*Variant Resolution*):
+stands for `Shape`: `{x: 0}` is `Point{x: 0}` where a `Point` is expected.
+The positions that supply a struct are the ones that supply an enum to a
+`.Variant` (*Variant Resolution*):
 
 - an annotated binding or `once`;
 - a struct field in construction, and a function or constructor argument;
@@ -1329,9 +1333,14 @@ defining file.
 
 Where no struct type is expected, `{...}` is an anonymous struct. It stays
 anonymous where the expected type is an anonymous struct type, an interface,
-a type parameter or an enum, since none names one struct to build:
-`a: Display = {street: "x", city: "y"}` is
-`type mismatch: expected Display, got {street: String, city: String}`.
+a type parameter or an enum, since none names one struct to build. An
+interface takes the anonymous struct when the struct implements it:
+`a: Display = {street: "x", city: "y"}` holds an anonymous struct, which
+has `Display` when each field does (§12), and
+`a: Comparable = {street: "x", city: "y"}` is
+`type mismatch: expected Comparable, got {street: String, city: String}`.
+An enum takes none: `c: Color = {street: "x"}` is
+`type mismatch: expected Color, got {street: String}`.
 
 #### Struct Updates
 
@@ -1477,7 +1486,7 @@ spread may, beside other spreads, and a literal takes one: a second is
 
 A bare `..`, as a spread or an operand, is legal only in the value of a
 field or key of a literal that is itself an update: one with a named spread
-(`{..base, ...}`, `{..base, ...}`), one with a bare `..`, or the literal
+(`{..base, ...}`), one with a bare `..`, or the literal
 patch of a `Struct.update` call. Anywhere else, at the top of a plain
 literal, in a list element, in an operand of `+` or `Map.merge`, in a call
 argument (`Some({.., ...})` included) or in a patch passed to another
@@ -2071,7 +2080,7 @@ The rule is checked as a `(P) -> Bool`, where P is the subtype's first
 parent: `fn x -> x + 1` is
 ``type mismatch: expected (Float) -> Bool, got (Float) -> Float``. A
 validated struct's rule takes the struct. A `when` after the struct's
-`end` is
+`end`, on its line, is
 ``a struct's `when` rule goes inside its body, after its fields``, and one
 above a field is ``a struct's `when` rule comes after every field``.
 The rule is a pure function of
@@ -2198,8 +2207,8 @@ fn main()
 end
 ```
 
-Members are in any order, and one another member is below says nothing
-more: `NonNegativeInt and NonZeroInt` and `NonZeroInt and NonNegativeInt`
+The order of the members does not matter, and a member that is an
+ancestor of another adds nothing: `NonNegativeInt and NonZeroInt` and `NonZeroInt and NonNegativeInt`
 are one type, and `PositiveInt and NonZeroInt` is `PositiveInt`. Members
 of different bases are an error,
 ``` `and` intersects subtypes of one type, and NonEmptyString is a String where NonNegativeInt is an Int ```,
