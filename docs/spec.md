@@ -7031,17 +7031,39 @@ end
 
 ### Traps, `Maybe` and `Result`
 
-An operation that cannot give the result asked for either returns a `Maybe` or
-`Result`, or traps. std returns one when the outcome depends on data the
-caller does not control (`Map.get`, `String.to_int`, I/O), and traps when the
-caller broke a promise it could have checked: a divisor it chose (`/`, §8
-*Integer division and remainder*), an index it computed and unwrapped
-(`Vector.set(v, i, x)!`), a `todo` it left in, or an `unreachable` whose
-invariant it broke. Each trapping
-operation has a total way around it, such as `Vector.get`, which returns
-`None` where `Vector.get(...)!` traps. Writing Nomi's
+An operation that cannot always give the result asked for returns a `Maybe`
+or `Result`, or takes a type that rules the failure out. std returns a
+`Maybe` or `Result` when the outcome depends on data the caller does not
+control (`Map.get`, `String.to_int`, I/O). Where the caller can check an
+operand first, the parameter's type requires the check: `/` and `%` take a
+`NonZeroInt` divisor, so dividing by an `Int` that may be zero does not
+compile (§8 *Integer division and remainder*). Writing Nomi's
 [Pick the tool by what happens on failure](/writing/) applies the same rule
 to code a program writes.
+
+A trap stops the task it happens in, with a message. A program traps
+where it asks to:
+
+- a `!` on an `Err` or a `None` (*Unwrapping with `!`*), such as an index it
+  computed and unwrapped (`Vector.get(v, i)!`);
+- an `unreachable` it reaches, or a `todo` it left in;
+- `Task.await` of a task that failed or was cancelled (§16 *Errors and
+  cancellation*).
+
+Beyond those, a run stops when it:
+
+- runs out of memory, or makes more than 100,000 nested calls (`stack
+  overflow: more than 100000 nested calls`);
+- asks std for a value too large to build: a `Decimal` whose scale is
+  outside -2147483648 to 2147483647 or that has more digits than a `Decimal`
+  holds (`Decimal.sqrt(2d, 4294967298, .HalfEven)`; `Decimal.round`,
+  `Decimal.pow` and `Float.to_decimal` too), or a `String.repeat` of more
+  copies than memory holds;
+- consumes the whole of an iterator that never ends (§13 *Infinite
+  iterators*);
+- closes a `once` cycle through a function value (§6 *`once` Bindings*).
+
+Any other program that never finishes runs until something outside stops it.
 
 - **A trap is never caught inside the program.** It ends the task it happens
   in: a program's main task ends the program with status 1, and a spawned
@@ -7054,7 +7076,7 @@ map pattern is refutable for the same reason (§10 *Map Destructuring*).
 #### Where a trap is reported
 
 A trap prints `line N:` and then its own text: `` line 4: `Int.from_digits(ds, 2)` found nothing ``,
-`line 9: index 7 is out of range for a Vector of length 5`.
+`line 8: unreachable: chunk_by never yields an empty run`.
 
 - `N` is a line of the program's own code: the line of the operation that
   trapped or, when the trap happens inside the standard library, the line of
@@ -7067,7 +7089,7 @@ A trap prints `line N:` and then its own text: `` line 4: `Int.from_digits(ds, 2
   (`Iter.map(xs, fn i -> Vector.get(v, i)!)`) is the program's code, so the trap names the
   lambda's line.
 - A trap whose own text names no line (a host function's, such as
-  `hash.pbkdf2_sha256` with a length past 1024 bytes) gets the line of the
+  `Decimal.sqrt` with a scale past a `Decimal`'s) gets the line of the
   program's call.
 - A `todo` names its own file and line instead (*Unwritten code: `todo`*).
 - `nomi run`, `nomi test`, a built executable and the REPL print the same
@@ -8313,7 +8335,7 @@ for Id`, `Hashable.hash(Id(n)) == Hashable.hash(n)`.
 
 A `pub opaque` type may be derived. `Equatable`, `Hashable` and `Comparable`
 show no structure. `derive Debug` replaces the name-only default with
-structural output in place of `<opaque NonZeroInt>`.
+structural output in place of `<opaque Token>`.
 
 #### Host types
 
@@ -8472,12 +8494,12 @@ end
 
 impl Iter for Countdown
     fn each_while(collection: Countdown, yield: (Int) -> Bool) -> Bool
-        if collection.remaining <= 0 then
-            True
-        else if yield(collection.remaining) then
-            each_while(Countdown{remaining: collection.remaining - 1}, yield)
-        else
-            False
+        n = collection.remaining
+
+        case
+            n <= 0   -> True
+            yield(n) -> each_while(Countdown{remaining: n - 1}, yield)
+            _        -> False
         end
     end
 end
@@ -8511,8 +8533,7 @@ end
   (§9 *`break` and `continue`*).
 - **The starting state** is `from`, written before the callback:
   `Iter.loop(5, fn n -> ...)`, `Iter.loop(5, step)`. It fixes `S`. A loop
-  with state and no starting state is ``missing argument for parameter
-  'from'``.
+  with state and no starting state is `expected 2 arguments, got 1`.
 - **`break value`** ends the loop with `value`, which has type `S`: `break
   "hello"` in `Iter.loop(5, fn n -> ...)` is `break value type mismatch:
   expected Int, got String`.
@@ -8698,7 +8719,7 @@ The rules:
 
 - `X.Y` after an import names a member of `X`, never a file: `import utils::inner.Thing` needs `utils/inner.nomi`, and does not look inside `utils.nomi`. A top-level function imported this way is called bare; a file imported path-only is reached through its qualifier.
 - Between the path and the selected names, only PascalCase segments are owners, since an owner is a type. A lowercase segment after a dot with more after it is a path segment, so `import std.io.print` is `import std::io.print`.
-- A `/` between segments is an error that spells the path with `::`: `import std::io` is `` import paths use `::`: write `std::io` ``. A `::` with a space on either side joins nothing, and is the error `` `::` joins the lowercase segments of a file's path, with no space around it, as in `std::io` or `db::posts.post_by_id` ``.
+- A `/` between segments is an error that spells the path with `::`: `import std/io` is `` import paths use `::`: write `std::io` ``. A `::` with a space on either side joins nothing, and is the error `` `::` joins the lowercase segments of a file's path, with no space around it, as in `std::io` or `db::posts.post_by_id` ``.
 - Braces select names from one file; a path cannot be grouped. `import std::{io, regex.Regex}` is the error `` braces select names from one file, as in `std::regex.{Regex, Match}` ``.
 - A selector list cannot hold another: `import shapes.{self, Shape.{Circle, Square}}` is the error `a selector list cannot hold another list`. Write `shapes` and `shapes.Shape.{Circle, Square}` as two entries of a block.
 - A variant is imported through its enum. `import shape.Circle` is the error `` cannot import variant 'Circle' directly — use 'import shape.Shape.{Circle}' to lift specific variants, or 'import shape.{Shape}' and qualify as 'Shape.Circle' ``.
@@ -8767,7 +8788,8 @@ Every file outside the standard library starts with the imports in `std/prelude.
 
 - the primitive and collection types `Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set` and `Range`, and `Bool` with its variants `True` and `False`;
 - `Maybe` with `Some` and `None`, and `Result` with `Ok` and `Err`;
-- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, and `From` (§11 *Propagating with `?`*);
+- std's subtypes of the primitive and collection types (§4 *Subtypes*): `NonZeroInt`, `NonNegativeInt` and `PositiveInt`, the same three for `Float` and `Decimal` (`NonZeroFloat`, `PositiveDecimal`), `NonEmptyString`, `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`, and `NonEmptyRange`, `ClosedRange` and `BoundedRange`;
+- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `Remainder`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, `From` (§11 *Propagating with `?`*) and `TryFrom` (§12 *TryFrom*), and `Release` and `Commit` (§9 *Releasing resources*);
 - `Ordering`, `Type`, `Startup` and `Context`;
 - `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 
@@ -8795,7 +8817,7 @@ http.nomi           // imports http/request; declares HttpRequest
 http/request.nomi   // imports http.HttpRequest
 ```
 
-A `once` whose initializer reads its own value while it is being computed is a cyclic-binding error when the program runs (§6 *Bindings*).
+A `once` whose initializer reads its own value is a compile error at its declaration, `` cyclic 'once' binding: `a` depends on itself: it reads `once a` (main.nomi:1) ``. A cycle closed through a function value traps when the read re-enters (§6 *`once` Bindings*).
 
 ### Import errors
 
@@ -9580,7 +9602,7 @@ What each subject requires, and what the assertion's value is when it holds:
 ```nomi
 assert [left, right] = pair
 
-assert Err(Error.InvalidFormat(reason)) = Date"not-a-date"
+assert Err(Error.InvalidFormat(reason)) = Date.parse("not-a-date")
 ```
 
 **Where an assertion stands.** An assertion is a statement, or a binding's value (`ok = assert x`). Its value is the same wherever it stands: `ok = begin` above `assert x` and `end`, an `if` or `case` arm ending in `assert x` whose value is bound, `ok: Bool = assert x` and `Some(n) = assert m else return` all bind what `ok = assert x` binds, and `_ = assert x` checks `x` and discards it. A case arm's body may be an assertion. It is not an operand: `not assert x` is the error `` `assert` cannot be an operand of `not` ``, whose help suggests `refute x` or `assert not x`, and so is an assertion beside any binary operator but `|>`. Anywhere else it is the error `` `assert` cannot be used as a value here: an assertion stands as its own statement or as a binding's value ``: as another assertion's subject, an argument, a collection element, inside parentheses, a condition or scrutinee, a returned value, or the head of a pipe. To assert a pipeline, put the keyword before the whole of it:
@@ -10353,7 +10375,7 @@ A binding's Nomi types project to Go types:
 - **Enums.** A declared Nomi `enum` has no projection. The only enums that cross are `Result`, `Maybe` and `Bool`, as a trailing Go `error`, `*T` and `bool`, matched by the std type's identity: a same-named type of another module is rejected.
 - **Results.** The Go signature decides the result. With `N` results that are not `error`, `N == 0` projects to `Unit`, `N == 1` to that value, and `N >= 2` to the tuple `(A, B, ...)`. A trailing `error` wraps that in `Result<_, String>`: `error` alone is `Result<Unit, String>`, `(T, error)` is `Result<T, String>`, and `(A, B, error)` is `Result<(A, B), String>`.
 - **Tuples** project in result position only, since Go has no tuple type to take as a parameter. A Go struct against a Nomi struct of the same shape carries several values both ways.
-- **Distinct types.** A distinct type, opaque or not, crosses as its inner type, at every depth: `type Id Int64` as `int64`, `type Ids List<Int64>` as `[]int64`, a distinct over a struct as a Go struct with that struct's fields, and `type Outer Inner` over `type Inner Int64` as `int64`. The value Go returns is wrapped in the declared type again. So `Instant` (`opaque type Instant Int64` in std) may also fill an `int64` slot; `Duration` (`opaque type Duration Int`) is an `Int` of any size, so it fills a `time.Duration` slot but not an `int64` one. A marker type (`type Expired`) holds no value and has no projection.
+- **Distinct types.** A distinct type, opaque or not, crosses as its inner type, at every depth: `type Id Int64` as `int64`, `type Ids List<Int64>` as `[]int64`, a distinct over a struct as a Go struct with that struct's fields, and `type Outer Inner` over `type Inner Int64` as `int64`. The value Go returns is wrapped in the declared type again. std's `Instant` and `Duration` are opaque types over `Int`, an integer of any size, so one fills a `time.Time` slot and the other a `time.Duration` slot, and neither fills an `int64` one. A marker type (`type Expired`) holds no value and has no projection.
 
 **The check.** Bindings are checked against Go source before the program loads: the project's own packages, packages of required modules in the Go module cache or a local `replace`, the packages a bound package's signatures and struct fields name, and bound standard library packages, read from the toolchain's GOROOT with this platform's build constraints. A missing name, a generic Go function and a signature mismatch are errors that point at the binding:
 
