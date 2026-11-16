@@ -8,7 +8,7 @@ description: A friendly, statically typed language that catches mistakes before 
 # the mark cannot be seen.
 hero:
   title: "A friendly language that catches mistakes before your program runs."
-  tagline: "Statically typed, with values that never change. No null, no unchecked division, no forgotten case: what can still stop a program while it runs is a short, named list."
+  tagline: "Statically typed, with values that never change. No null, no crash from dividing by zero, no forgotten case."
   image:
     alt: Nomi Lang
     light: ../../assets/nomi-wordmark.svg
@@ -63,9 +63,9 @@ gets that check, before any of it runs.
 
 - **No surprises at run time.** There is no null. A lookup that can miss
   gives back a `Maybe`, a `case` must handle every case, and `/` won't
-  divide by a whole number that might be zero. What can still stop a
-  program is [a short list](/pattern-matching/#what-can-fail-at-run-time),
-  most of it asked for in the code with `!` or `todo`.
+  divide by a whole number that might be zero. A program stops early only
+  where its code asks to, with `!` or `todo`, or if it runs out of memory
+  or never finishes ([the full list](/pattern-matching/#what-can-fail-at-run-time)).
 - **Values never change.** A value you hold can't change behind your back.
   To "change" one, you make a new one.
 - **Pipes.** `prices |> Iter.filter(on_sale) |> Iter.sum()` reads in the
