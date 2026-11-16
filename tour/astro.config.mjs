@@ -197,13 +197,15 @@ export default defineConfig({
 				{ tag: 'script', attrs: { type: 'module', src: '/nomi/tour-client.mjs' } },
 			],
 			sidebar: [
+				// The home page and its three ways in: First Steps, the Language
+				// Tour and Coming from….
+				{ label: 'Home', link: '/' },
 				// For someone who has never programmed: one idea per lesson,
 				// each ending in a task checked in the page (```nomi-run lesson).
 				{
 					label: 'First Steps',
 					collapsed: false,
 					items: [
-						{ label: 'Start here', link: '/start/' },
 						{ label: '1. Values and dbg', link: '/learn/values/' },
 						{ label: '2. Arithmetic and names', link: '/learn/names/' },
 						{ label: '3. Types', link: '/learn/types/' },
@@ -228,7 +230,6 @@ export default defineConfig({
 					label: 'Language Tour',
 					collapsed: false,
 					items: [
-						{ label: 'Introduction', link: '/' },
 						{ label: 'Cheat Sheet', link: '/cheat-sheet/' },
 						{ label: 'Bindings & Expressions', link: '/bindings-and-expressions/' },
 						{ label: 'Functions & Lambdas', link: '/functions-and-lambdas/' },
@@ -258,6 +259,7 @@ export default defineConfig({
 					label: 'Coming from…',
 					collapsed: false,
 					items: [
+						{ label: 'Overview', link: '/coming-from/' },
 						{ label: 'Rust', link: '/from-rust/' },
 						{ label: 'Go', link: '/from-go/' },
 						{ label: 'Elixir', link: '/from-elixir/' },

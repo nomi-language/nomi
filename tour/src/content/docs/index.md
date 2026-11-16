@@ -12,6 +12,18 @@ hero:
     alt: Nomi Lang
     light: ../../assets/nomi-wordmark.svg
     dark: ../../assets/nomi-wordmark-dark.svg
+  # The three ways in, one per reader: new to programming, new to Nomi,
+  # and coming from a language they know.
+  actions:
+    - text: First Steps
+      link: /learn/values/
+      variant: primary
+    - text: Language Tour
+      link: /bindings-and-expressions/
+      variant: secondary
+    - text: Coming from…
+      link: /coming-from/
+      variant: secondary
 ---
 
 Nomi is a statically typed language where every value is immutable. Most
@@ -20,6 +32,15 @@ code is written as expressions: `if`, `case` and blocks all produce values.
 This site is the language tour and the public reference. You can edit and run
 every example in your browser. An example formats itself after each edit that
 parses, and hovering shows the same information your editor does.
+
+## Where to start
+
+- **[First Steps](/learn/values/)** if you have never programmed: eighteen
+  short lessons, each one idea and a small task you check in the page.
+- **[Language Tour](/bindings-and-expressions/)** if you program already:
+  the whole language, a chapter at a time, each building on the one before.
+- **[Coming from…](/coming-from/)** if you know a particular language well:
+  a page per language on how its ideas look in Nomi.
 
 ## Nomi at a glance
 
@@ -106,36 +127,3 @@ tooling, and dependencies. The language itself is different from Go.
   standard library doesn't have. You don't need Go installed: Nomi's own
   libraries that wrap Go come prebuilt, and for your own Go code `nomi`
   uses the `go` on your `PATH` or downloads the release it was built with.
-
-## Coming from another language
-
-**[Elixir](/from-elixir/).** Pipes, pattern matching, immutable data and
-functions that transform data will feel familiar. What is different: types
-are static, variants are declared types rather than atoms or tagged tuples,
-`Iter` pipelines replace `Enum` and `Stream`, and concurrency starts from
-`concurrent` blocks and supervisors, with `std::actors` for mailbox-style
-servers.
-
-**Gleam.** Sum types, `Result` and `Maybe`, no null, local type inference and
-expression-oriented code will feel familiar. Nomi adds bindings without
-`let`, `impl Interface for Type` blocks, `derive`, app fields, `defer`, typed
-literals, and early `return`, `break` and `continue`.
-
-**[Rust](/from-rust/).** Traits become interfaces, and an implementation is
-`impl Interface for Type`. `where` bounds are checked at each call.
-`Result` and `Maybe` propagate with `?`, as Rust's do. Distinct types do the job of
-newtypes. There is no ownership, no `mut`, no `value.method()` calls and no
-macros: a library [generates code](/generating-code/) into ordinary files
-instead. Type inference stays inside a function body.
-
-**[Go](/from-go/).** You will recognize modules that work like Go modules, a standard
-formatter, explicit imports, channels and context-style cancellation. Values
-are immutable, errors are `Result` values, a type says which interfaces it
-implements, and concurrency is structured.
-
-There are also guides for [TypeScript](/from-typescript/),
-[Python](/from-python/), [Kotlin](/from-kotlin/), [Swift](/from-swift/) and
-[Ruby](/from-ruby/).
-
-Start with [Bindings & Expressions](/bindings-and-expressions/). Each chapter
-builds on the one before.
