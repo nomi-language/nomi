@@ -14,7 +14,7 @@ prev: false
 # the mark cannot be seen.
 hero:
   title: "A friendly language that catches mistakes before your program runs."
-  tagline: "Statically typed, with values that never change. No null, no crash from dividing by zero, no forgotten case."
+  tagline: "Statically typed, with values that never change. No null, no exceptions, no forgotten case."
   image:
     alt: Nomi Lang
     light: ../../assets/nomi-wordmark.svg
