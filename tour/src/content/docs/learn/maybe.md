@@ -11,13 +11,13 @@ fn main()
     ages = {"Ada" => 36, "Bo" => 7}
     dbg Map.get(ages, "Ada")
     dbg Map.get(ages, "Cy")
-    dbg Maybe.with_default(Map.get(ages, "Cy"), 0)
+    dbg ages |> Map.get("Cy") |> Maybe.with_default(0)
 end
 ```
 <!-- expect
 dbg line 3: Map.get(ages, "Ada") = Some(36)
 dbg line 4: Map.get(ages, "Cy") = None
-dbg line 5: Maybe.with_default(Map.get(ages, "Cy"), 0) = 0
+dbg line 5: ages |> Map.get("Cy") |> Maybe.with_default(0) = 0
 -->
 
 Looking up `"Cy"` can't give back a number, because there is none. So
@@ -25,9 +25,10 @@ Looking up `"Cy"` can't give back a number, because there is none. So
 `None` when it isn't. Nomi makes you decide what happens when a value is
 missing, so a program never stops by surprise.
 
-The last line decides: `Maybe.with_default` takes a Maybe and a fallback,
-and gives back the value inside a `Some`, or the fallback for `None`.
-Cy isn't in the map, so it gives back the fallback, `0`.
+The last line decides. It pipes the Maybe from `Map.get` into
+`Maybe.with_default`, which gives back the value inside a `Some`, or its
+fallback for `None`. Cy isn't in the map, so it gives back the fallback,
+`0`.
 
 ## Your turn
 
@@ -56,14 +57,14 @@ end
 ```
 
 ```nomi-hint
-Name the map colors = {...}, look the name up with Map.get(colors, name),
-and pass that to Maybe.with_default with "unknown" as the fallback.
+Name the map colors = {...}, then pipe it through Map.get(name) and
+Maybe.with_default("unknown").
 ```
 
 ```nomi-solution
 fn favorite_color(name: String) -> String
     colors = {"Ada" => "green", "Bo" => "blue"}
-    Maybe.with_default(Map.get(colors, name), "unknown")
+    colors |> Map.get(name) |> Maybe.with_default("unknown")
 end
 
 // The checks below run when you press Check. You don't need to change them.

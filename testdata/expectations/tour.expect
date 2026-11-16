@@ -2341,7 +2341,7 @@ T dbg line 3: scores = [7, 9, 4]
 T dbg line 4: Iter.count(scores) = 3
 T dbg line 5: Iter.sum(scores) = 20
 T
-C learn/maybe.md:L39
+C learn/maybe.md:L40
 E 1
 N 1
 H ee3839fcb478075ac5ecc089198e19d72162ed44133cedda628571b3e87c9ce3
@@ -2358,10 +2358,10 @@ T
 C learn/maybe.md:L9
 E 0
 N 0
-H 409cfe64a767e17ecc18d5cecbfeadd9f58074868827fa297f16d0beb8d25286
+H 49ba5712bcc59a092fe2b8ce8def1014e34353c3e0c262e818df00585a786b62
 T dbg line 3: Map.get(ages, "Ada") = Some(36)
 T dbg line 4: Map.get(ages, "Cy") = None
-T dbg line 5: Maybe.with_default(Map.get(ages, "Cy"), 0) = 0
+T dbg line 5: ages |> Map.get("Cy") |> Maybe.with_default(0) = 0
 T
 C learn/names.md:L13
 E 0
