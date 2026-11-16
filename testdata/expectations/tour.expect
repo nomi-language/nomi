@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 415
+records 416
 declared-cases 201
 failing 16
 C app-fields.md:L105
@@ -2353,7 +2353,7 @@ N 0
 H 9e0daff0129964211741849d85732cb6e83ae96a1c958c48015de96959a68174
 T dbg line 3: if age >= 18 then "adult" else "young" = "young"
 T
-C learn/decisions.md:L99
+C learn/decisions.md:L98
 E 1
 N 1
 H d2aefc45c598dc902f034fc999791c49b78532d846377d22af00c20b206c535f
@@ -2703,31 +2703,38 @@ T dbg line 4: first + " " + last = "Ada Lovelace"
 T dbg line 5: "Hello, ${first}!" = "Hello, Ada!"
 T dbg line 6: "${first} is ${String.length(first)} letters long" = "Ada is 3 letters long"
 T
-C learn/types.md:L17
+C learn/types.md:L18
 E 0
 N 0
-H cbd7fc571e4612dce3e43899eba5829711cab5359683c3b6898986e68b894ecf
+H 6f50948a88e60b743f467cf2531e1cbbf3f6a5f2c281eea3357d8768d38a9a0b
 T dbg line 2: 3 + 4 = 7
 T dbg line 3: "3" + "4" = "34"
-T dbg line 4: 3.5 * 2.0 = 7.0
+T dbg line 4: 19.99d * 3d = 59.97d
 T dbg line 5: 10 > 3 = True
 T
-C learn/types.md:L60
+C learn/types.md:L61
+E 0
+N 0
+H f1ce9f0fd2ba16f67eb9831220b9f42f970c698541e0d9e1ea886cd3286aa270
+T dbg line 2: 0.1 + 0.2 = 0.30000000000000004
+T dbg line 3: 0.1d + 0.2d = 0.3d
+T
+C learn/types.md:L79
 E 1
 N 1
-H 37ebf2ac670a73ec5da26aada1b744bf24614af271ac726d05cc1e97526a4db2
-T FAIL halfway between 3.0 and 4.0 is 3.5
+H 89b7d6b12d7eaf9902bf2439d7598007d059e77271288257566481572dfd98f5
+T FAIL halfway between 3 and 4 is 3.5
 T   line 7: assertion failed
-T     assert midpoint(3.0, 4.0) == 3.5
+T     assert midpoint(3d, 4d) == 3.5d
 T     values:
-T       midpoint(3.0, 4.0)
-T         = 7.0
-T FAIL halfway between 0.0 and 10.0 is 5.0
+T       midpoint(3d, 4d)
+T         = 7
+T FAIL halfway between 1.25 and 1.75 is 1.5
 T   line 11: assertion failed
-T     assert midpoint(0.0, 10.0) == 5.0
+T     assert midpoint(1.25d, 1.75d) == 1.5d
 T     values:
-T       midpoint(0.0, 10.0)
-T         = 10.0
+T       midpoint(1.25d, 1.75d)
+T         = 3.00
 T test result: FAILED. 0 passed, 2 failed
 T
 C learn/values.md:L14

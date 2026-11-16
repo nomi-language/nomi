@@ -87,8 +87,7 @@ dbg line 7: share(10, 0) = 0
 
 In the `else`, `children` can't be zero, and Nomi knows it, so the division
 is allowed there. You choose the answer for when there is no one to share
-with: here, 0 each. (Decimals are different: dividing a Float by `0.0` gives
-a special Float, `+Inf`, for infinity.)
+with: here, 0 each. Nomi checks a Decimal you divide by in the same way.
 
 ## Your turn
 

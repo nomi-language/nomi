@@ -1733,8 +1733,8 @@ function tabKeys(ta, hint) {
 // ```nomi-hint and ```nomi-solution fences that follow the block arrive as
 // hidden siblings (rehype-shiki.mjs), and the bar under the widget reveals
 // them: the hint first, then the solution. A pass is kept in localStorage,
-// per page, so a returning reader sees the lesson done; the page works
-// without storage.
+// per page, so a returning reader sees they finished the lesson before; the
+// page works without storage.
 const LESSON_PASSED = /test result: ok\./;
 const LESSON_FAILED = /test result: FAILED|^FAIL /m;
 
@@ -1871,7 +1871,9 @@ function lessonOf(pre) {
       }
       bar.append(buttons);
       widget.after(bar);
-      if (lessonStored(false)) this.done();
+      // A reader back on a lesson they passed sees that they did, not that
+      // the checks pass: the editor holds the starter again.
+      if (lessonStored(false)) this.done("You finished this lesson before. ");
     },
     done(said = "All the checks pass. ") {
       status.className = "nomi-lesson-status is-passed";

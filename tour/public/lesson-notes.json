@@ -41,6 +41,15 @@
       "example": "fn total(xs: List<Int>) -> Int\n    Iter.summ(xs)\nend\n"
     },
     {
+      "match": "expected Decimal, got (Float|Int)",
+      "note": "A number with no `d` after it isn't a Decimal. Write `19.99d`, not `19.99`, and `2d`, not `2`.",
+      "link": {
+        "href": "/learn/types/",
+        "label": "The lesson on types shows how"
+      },
+      "example": "fn price() -> Decimal\n    19.99\nend\n"
+    },
+    {
       "match": "expected (\\d+) arguments?, got (\\d+)",
       "note": "This call gives the function $2 values, and it takes $1. The values go in the parentheses, separated by commas.",
       "example": "fn double(n: Int) -> Int\n    n * 2\nend\n\nfn triple(n: Int) -> Int\n    double(n, 3)\nend\n"
@@ -72,6 +81,15 @@
       "match": "return type mismatch: expected (\\S+), got (\\S+)",
       "note": "The function promises to give back `$1`, the type after `->`, but this gives back `$2`.",
       "example": "fn greeting() -> String\n    42\nend\n"
+    },
+    {
+      "match": "`\\S+` needs two values of one type, and these are (Int and Decimal|Decimal and Int|Float and Decimal|Decimal and Float)",
+      "note": "Write every number in a sum with Decimals with a `d` after it: `2d`, not `2`.",
+      "link": {
+        "href": "/learn/types/",
+        "label": "The lesson on types shows how"
+      },
+      "example": "fn midpoint(a: Decimal, b: Decimal) -> Decimal\n    (a + b) / 2\nend\n"
     },
     {
       "match": "`\\S+` needs two values of one type, and these are (Int and Float|Float and Int)",
