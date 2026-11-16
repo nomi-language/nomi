@@ -230,6 +230,7 @@ export default defineConfig({
 					label: 'Language Tour',
 					collapsed: false,
 					items: [
+						{ label: 'Introduction', link: '/introduction/' },
 						{ label: 'Cheat Sheet', link: '/cheat-sheet/' },
 						{ label: 'Bindings & Expressions', link: '/bindings-and-expressions/' },
 						{ label: 'Functions & Lambdas', link: '/functions-and-lambdas/' },

@@ -34,6 +34,6 @@ There are also guides for [TypeScript](/from-typescript/),
 [Python](/from-python/), [Kotlin](/from-kotlin/), [Swift](/from-swift/) and
 [Ruby](/from-ruby/).
 
-After that, the [Language Tour](/bindings-and-expressions/) covers the whole
+After that, the [Language Tour](/introduction/) covers the whole
 language, and the [Cheat Sheet](/cheat-sheet/) lists the rules most often
 written wrong.
