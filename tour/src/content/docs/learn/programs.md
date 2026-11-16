@@ -1,6 +1,6 @@
 ---
-title: "16. Programs that print"
-description: "First Steps, lesson 16: a program's main function, printing with io.print, and counting with ranges."
+title: "15. Programs that print"
+description: "First Steps, lesson 15: a program's main function, printing with io.print, and counting with ranges."
 ---
 
 `dbg` is for you while you write code: it shows the code, its line and its

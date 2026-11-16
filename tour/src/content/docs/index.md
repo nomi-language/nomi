@@ -127,7 +127,7 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 <a class="nomi-home-path is-primary" href="/learn/values/">
 <span class="nomi-home-path-for">Never programmed before</span>
 <span class="nomi-home-path-name">First Steps</span>
-<span class="nomi-home-path-what">Eighteen short lessons, each one idea and a small task you check in the page.</span>
+<span class="nomi-home-path-what">Seventeen short lessons, each one idea and a small task you check in the page.</span>
 </a>
 <a class="nomi-home-path" href="/introduction/">
 <span class="nomi-home-path-for">You program already</span>

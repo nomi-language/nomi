@@ -218,10 +218,9 @@ export default defineConfig({
 						{ label: '12. When something might be missing', link: '/learn/maybe/' },
 						{ label: '13. Choosing by kind', link: '/learn/case/' },
 						{ label: '14. Testing your own code', link: '/learn/testing/' },
-						{ label: '15. Dividing safely', link: '/learn/dividing/' },
-						{ label: '16. Programs that print', link: '/learn/programs/' },
-						{ label: '17. Repeating until done', link: '/learn/repeating/' },
-						{ label: '18. A small program', link: '/learn/project/' },
+						{ label: '15. Programs that print', link: '/learn/programs/' },
+						{ label: '16. Repeating until done', link: '/learn/repeating/' },
+						{ label: '17. A small program', link: '/learn/project/' },
 					],
 				},
 				{

@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 416
-declared-cases 202
-failing 17
+records 415
+declared-cases 201
+failing 16
 C app-fields.md:L105
 E 0
 N 1
@@ -2340,7 +2340,20 @@ T dbg line 12: size(5) = "small"
 T dbg line 13: size(50) = "medium"
 T dbg line 14: size(500) = "large"
 T
-C learn/decisions.md:L57
+C learn/decisions.md:L73
+E 0
+N 0
+H 28edec859d2acedbe8901634d05fcd454d13b13d9ff88bd04ad107d5123e1747
+T dbg line 6: share(10, 3) = 3
+T dbg line 7: share(10, 0) = 0
+T
+C learn/decisions.md:L9
+E 0
+N 0
+H 9e0daff0129964211741849d85732cb6e83ae96a1c958c48015de96959a68174
+T dbg line 3: if age >= 18 then "adult" else "young" = "young"
+T
+C learn/decisions.md:L99
 E 1
 N 1
 H d2aefc45c598dc902f034fc999791c49b78532d846377d22af00c20b206c535f
@@ -2353,38 +2366,6 @@ T     values:
 T       describe(30)
 T         = "mild"
 T test result: FAILED. 2 passed, 1 failed
-T
-C learn/decisions.md:L9
-E 0
-N 0
-H 9e0daff0129964211741849d85732cb6e83ae96a1c958c48015de96959a68174
-T dbg line 3: if age >= 18 then "adult" else "young" = "young"
-T
-C learn/dividing.md:L30
-E 0
-N 0
-H 28edec859d2acedbe8901634d05fcd454d13b13d9ff88bd04ad107d5123e1747
-T dbg line 6: share(10, 3) = 3
-T dbg line 7: share(10, 0) = 0
-T
-C learn/dividing.md:L63
-E 1
-N 1
-H ac27ac951e694f83624fc19c962035387e60c5d9b07421ec356b417c9044ca88
-T FAIL the average of 3, 4 and 5 is 4
-T   line 7: assertion failed
-T     assert average([3, 4, 5]) == 4
-T     values:
-T       average([3, 4, 5])
-T         = 12
-T FAIL the average of 10 and 20 is 15
-T   line 11: assertion failed
-T     assert average([10, 20]) == 15
-T     values:
-T       average([10, 20])
-T         = 30
-T ok no scores give 0
-T test result: FAILED. 1 passed, 2 failed
 T
 C learn/filter.md:L39
 E 1

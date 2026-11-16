@@ -1,6 +1,6 @@
 ---
-title: "17. Repeating until done"
-description: "First Steps, lesson 17: repeating a step until a condition is met, with Iter.loop and break."
+title: "16. Repeating until done"
+description: "First Steps, lesson 16: repeating a step until a condition is met, with Iter.loop and break."
 ---
 
 To do something to every value in a list, you have the `Iter` functions:
