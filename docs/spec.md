@@ -3446,7 +3446,7 @@ one is a compile error:
 
 A value that holds one, in a field, a tuple or record part, an element or a
 payload, has no equality either:
-`` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality; materialize it with `Iter.to_list` to compare its elements ``.
+`` `==` cannot compare `Feed`: it holds `Iter<Int>`, and an Iter has no equality; collect it into a list with `Iter.to_list` to compare its elements ``.
 A struct or enum with its own `impl Equatable` compares through it instead.
 
 #### Equality bounds
@@ -3501,7 +3501,7 @@ A `Map` finds its keys and a `Set` its elements by `==`. So any value with
 equality may be a key, at any depth: a tuple, a list, a struct, a distinct
 value. A value with no equality may not: building a `Set` or `Map` over one
 is an error at the expression that builds it
-(`` `Iter<Int>` cannot be a Set element: an Iter has no equality or hashing; materialize it with `Iter.to_list` first ``).
+(`` `Iter<Int>` cannot be a Set element: an Iter has no equality or hashing; collect it into a list with `Iter.to_list` first ``).
 
 Keys match by `==`, so a NaN key is found again, and `-0.0` and `0.0` are
 one key. A key of a type with a hand-written `impl Equatable` matches
@@ -8363,9 +8363,9 @@ source yields is in [std::iter](/reference/iter/).
 
 **A collection is an `Iter`; an `Iter` is not a collection.** An `Iter<T>`
 where a collection is expected (an annotation, an argument, a field, an
-element, a result) is a type error whose help names the materializer:
-`type mismatch: expected List<Int>, got Iter<Int>`, with ``an Iter is not a
-collection; materialize it with `|> Iter.to_list()` ``. The same holds for
+element, a result) is a type error whose help names the function that
+collects it: `type mismatch: expected List<Int>, got Iter<Int>`, with ``an
+Iter is not a collection; collect it into one with `|> Iter.to_list()` ``. The same holds for
 every interface: a value of interface type never stands where an implementor is
 expected.
 
