@@ -3091,8 +3091,8 @@ it at run time is the interface value itself, and any other is held with
 the static type it had, and compares and hashes by that type's own
 equality (§5 *Hashing and keys*). Two distinct keys of one type therefore
 stay distinct, and the converted `Set` or `Map` has the size it had:
-`s: Set<Hashable> = Set[Some(1), None]` holds two elements, and
-`Set.contains(s, Some(1))` is `True`.
+with `m = Set[Some(1), None]`, `s: Set<Hashable> = m` holds two elements,
+and `Set.contains(s, Some(1))` is `True`.
 
 A conversion costs nothing when each element already is a value of the
 wider type: an `Int`, `Float`, `Bool` or `String`, a declared struct, a
@@ -3110,7 +3110,7 @@ a literal operand of `+` or `-` beside a value of the same collection, and
 the elements of a list literal beside a spread: `[1, Some(2)] + ds` and
 `[1, ..ds]` are `List<Display>`s for `ds: List<Display>`. The branches of
 an `if` or `case` whose type is written join as it when each converts to
-it: `c: List<Display> = if f { ints } else { words }`.
+it: `c: List<Display> = if f then ints else words`.
 
 ### Annotations and local inference
 
@@ -3182,7 +3182,8 @@ with a parameter still open: `x = Ok(42)` is a `Result<Int, ?>`, and
 The enclosing function's return type is an expected type only for its
 result: its tail, a `return`, and the arms of a `case` or `if` in tail
 position. A block's expected type reaches only its tail: in
-`once o: Shape = { b = .Circle(2.0); b }`, `.Circle` names no enum.
+a `once o: Shape = begin ... end` whose body is `b = .Circle(2.0)` and then
+`b`, `.Circle` names no enum.
 
 A name a pattern binds, in a `case` arm, an `if Pattern = value`, a
 destructure or a binding with `else`, must not have a wholly unknown type
@@ -4257,8 +4258,9 @@ operand's type from the expected function type, which picks among the type's
 impls. With nothing expected, an open left operand is the type that
 qualifies the function (`f = &Int.divide(&1, 2)` takes an `Int`, and `f(9)`
 is 4), and an open right operand is the right-hand type of the type's one
-impl; with several it is ``cannot infer type for `&1` in `&Int.divide(12, &1)` ``,
-whose help names the impls.
+impl (`&Int.divide(12, &1)` takes a `NonZeroInt`); with several it is
+``cannot infer type for `&1` in `&Date.add(day, &1)` ``, whose help names
+the impls.
 
 Any other capture's parameters have no names and no defaults, except a
 struct literal whose `&N`s are its whole fields, each once, which takes the
@@ -4792,7 +4794,7 @@ sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
   ``` `/` divides by a NonZeroInt; `elapsed` is an Int ``` with the help
   ``check it first (`if elapsed == 0 then ...`) or take a NonZeroInt``.
   A divisor that is always zero is
-  `` `division by zero: the divisor is the literal 0` ``, or with `zero = 0`,
+  `division by zero: the divisor is the literal 0`, or with `zero = 0`,
   `` division by zero: `zero` is 0 here ``.
 
 ```nomi
@@ -4866,8 +4868,9 @@ enough for any amount of money and any rate applied to it.
   until a check (`if e == 0d then ...`) or a type says it is not zero.
 - `Divide.divide(a, b)` and `Decimal.divide(a, b)` are the same operation,
   and `Decimal` meets a `Divide<NonZeroDecimal, Decimal>` bound.
-- `/` takes two `Decimal`s, as `*` does: `1d / 3` is ``binary / type
-  mismatch: Decimal vs Int``.
+- `/` takes two `Decimal`s, as `*` does: `1d / 3` is `` `/` needs two
+  values of one type, and these are Decimal and Int ``, whose help writes
+  `3d`.
 
 [std::decimal](/reference/decimal/)'s `Decimal.divide(a, b, scale, mode)`
 rounds to a scale and `RoundingMode` you name, for an answer whose digits are
@@ -5066,8 +5069,8 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
   looser than comparisons and arithmetic, so it cannot be their operand ``,
   whose help shows `a == (not b)`. The same holds for `-not x` and a capture
   body `&not f(&1)` (write `&(not f(&1))`).
-- `a and b` is `if a then b else False`, and `a or b` is `if a { True } else
-  { b }`: the right operand runs only when the left does not decide the
+- `a and b` is `if a then b else False`, and `a or b` is `if a then True
+  else b`: the right operand runs only when the left does not decide the
   result. The right operand may leave instead of returning (a block ending in
   `return`, `break` or `continue`, an `if` or `case` every arm of which
   leaves, a failing `?`, a trap). On that path the expression has no value;
@@ -5146,7 +5149,7 @@ end
 - **An `or` pattern goes in parentheses:** `kind is (.Circle or .Square)`. A
   bare `or` after the pattern is the Boolean `or`, so `x is .A or y > 0` is `(x
   is .A) or (y > 0)`. When the right side can only be a pattern (`_`, a
-  `.Variant`, `.B{...}` or `.B{...}`), it is the parse error `` this `or`
+  `.Variant`, `.B(...)` or `.B{...}`), it is the parse error `` this `or`
   joins two Bool values, and a pattern cannot be its right operand: `is` takes
   one pattern ``. When the right side is read as a Bool and is not one, the
   `'or' operands must be Bool` error's help names the parenthesized form.
@@ -5357,10 +5360,10 @@ end
 - A capture ends with its body, so `10 |> then &divide(100, &1) |> dbg`
   divides and then prints.
 - A bare lambda body ends at the next `|>` of the pipeline, so the stages after
-  it stay in the pipeline. Braces keep a pipe inside the body: `|> then fn v ->
-  { v |> Iter.filter(.is_paid) |> Iter.count() }`. A parameter of a bare
-  `then` body used in a later stage is an error that says where the body
-  ended.
+  it stay in the pipeline. A body written below `then fn v ->` and closed by
+  `end` keeps a pipe inside it, and so do parentheses: `|> then fn v -> (v |>
+  Iter.filter(.is_paid) |> Iter.count())`. A parameter of a bare `then` body
+  used in a later stage is an error that says where the body ended.
 - A partial capture that does not take the value at its `&1` is reported at
   the `&1`, as a call stage is: `` `label` takes a String as its second
   argument ``, or for a named `&1`, `` `label` takes a String as `text`, but
@@ -5720,9 +5723,9 @@ or `continue`. Statements end at a newline (§2).
 
 - A statement before the last one that is an expression must have type `Unit`,
   unless it is a `dbg` observation. Its value would otherwise be lost: `1 + 2`
-  there is the error `non-final expression has type Int, but only Unit results
+  there is the error ``non-final expression has type Int, but only Unit results
   can be ignored — write `_ = ...` if intentional, use `dbg ...` to inspect it,
-  or move it to the end to return it`. Discard a value with `_ = expr`.
+  or move it to the end to return it``. Discard a value with `_ = expr`.
 - The last statement of a body whose return type is `Unit`, written or
   omitted, may be a `dbg` observation: `dbg expr`, or a pipe whose last stage
   is `|> dbg`. The body returns `Unit`. Any other last statement whose type is
@@ -6510,7 +6513,7 @@ pattern's names are in scope in the condition.
 
 - A guard is a `Bool`: `n when n + 1 -> ...` is the error `` `when` guard must
   be Bool, got Int ``.
-- In a guard, `or` is the Boolean operator: `.Circle{r} when r < 1.0 or r >
+- In a guard, `or` is the Boolean operator: `.Circle{r:} when r < 1.0 or r >
   9.0`.
 - An arm with a guard never counts toward exhaustiveness.
 - A guard narrows what it checks in the arm's body, as an `if` condition
@@ -6618,7 +6621,7 @@ end
   and body, may shadow, must be read unless it starts with `_`.
 - In a binding with `else`, an `as` around the whole pattern rules out a
   fallback, since there is no value to bind it to: `Some(n) as m = find() else
-  { 0 }` is the no-single-payload error. An `as` inside the payload is allowed:
+  0` is the no-single-payload error. An `as` inside the payload is allowed:
   `Ok((w, h) as size) = r else (80, 24)`.
 
 ### Exhaustiveness checking
@@ -6650,8 +6653,9 @@ When the compiler can name a missing value it does: `non-exhaustive case on
 Shape: missing Rect`, `non-exhaustive case on (Maybe<Int>, Maybe<Int>):
 missing (None, None)`, `non-exhaustive case on List<Int>: missing [_, _,
 ..]`, `non-exhaustive case on Vector<Int>: missing [_, _, ..]`. When only a
-value no list of literals can cover is missing, as in `case (n, n) { (0, 0)
--> "zero" }`, the error is ``non-exhaustive case: add a `_` arm``.
+value no list of literals can cover is missing, as in a `case (n, n)` whose
+only arm is `(0, 0) -> "zero"`, the error is ``non-exhaustive case: add a
+`_` arm``.
 
 ### Type Narrowing
 
