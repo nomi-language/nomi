@@ -842,11 +842,13 @@ row, in a frame of its own.
 ### The test environment
 
 `nomi test` sets the environment variable `NOMI_ENV` to `test` for the run,
-unless the environment already sets it. Nothing else reads it: a program
-reads it from `startup.env` as it reads any variable, so a `boot` can pick
-its settings by it ([App Fields, Defer &
-Context](/app-fields/#settings-per-environment)). `nomi run`
-does not set it.
+unless the environment already sets it. Nothing else reads it: a program the
+tests start reads it from `startup.env` as it reads any variable. A `boot`
+that a test group's `boot` line calls gets the `Startup` that line builds,
+not the real environment, so a test passes the variable itself:
+`boot boot(Startup{env: {"NOMI_ENV" => "test"}})` ([App Fields, Defer &
+Context](/app-fields/#settings-per-environment)). `nomi run` does not set
+it.
 
 Under `nomi test` a test file's working directory is its module root: the
 nearest directory at or above the file holding a `nomi.toml`, or the file's
