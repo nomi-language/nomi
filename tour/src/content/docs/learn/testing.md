@@ -1,6 +1,6 @@
 ---
-title: "13. Testing your own code"
-description: "First Steps, lesson 13: writing test blocks, reading a failed check, and choosing the values to test."
+title: "14. Testing your own code"
+description: "First Steps, lesson 14: writing test blocks, reading a failed check, and choosing the values to test."
 ---
 
 Every lesson so far has had checks under its task. They are **tests**, and

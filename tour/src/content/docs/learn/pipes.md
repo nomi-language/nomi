@@ -1,77 +1,80 @@
 ---
-title: "9. Pipes, map and filter"
-description: "First Steps, lesson 9: passing a value through steps with |>, and changing or picking the values in a list."
+title: "9. Pipes and map"
+description: "First Steps, lesson 9: passing a value through steps with |>, and changing every value in a list with Iter.map."
 ---
 
 `|>` is a **pipe**: it passes the value on its left into the function on
-its right. `scores |> Iter.sum()` means the same as `Iter.sum(scores)`.
-Pipes let you write steps in the order they happen, one per line:
+its right, as that function's first value. `scores |> Iter.sum()` means
+the same as `Iter.sum(scores)`, and `ages |> Map.get("Cy")` the same as
+`Map.get(ages, "Cy")`.
+
+Pipes let you write steps in the order they happen, one per line. A line
+that starts with `|>` carries on the line above it:
 
 ```nomi-run
 fn main()
-    dbg [1, 2, 3, 4]
-    |> Iter.filter(fn n -> n > 2)
+    dbg [1, 2, 3]
     |> Iter.map(fn n -> n * 10)
     |> Iter.to_list()
 end
 ```
 <!-- expect
 dbg line 2:
-  [1, 2, 3, 4]
-  |> Iter.filter(fn n -> n > 2)
+  [1, 2, 3]
   |> Iter.map(fn n -> n * 10)
   |> Iter.to_list()
-  = [30, 40]
+  = [10, 20, 30]
 -->
 
-`Iter.filter` keeps only the values for which its function answers
-`True`: here 3 and 4, the ones greater than 2. `fn n -> n > 2` is a
-function with no name: it takes `n` and gives back whether `n > 2`.
-`Iter.map` changes every value with its function, here multiplying each by
-10. `Iter.to_list` collects the result into a list again.
+`Iter.map` changes every value with a function. `fn n -> n * 10` is a
+function with no name: it takes `n` and gives back `n * 10`. You write it
+right where it's needed, so it needs no name. When the function you need
+already has a name, pass the name itself, without parentheses:
+`Iter.map(String.uppercase)` changes every value with `String.uppercase`.
+
+`Iter.map` gives back an **Iter**, a sequence of values that isn't a list
+yet: it works each value out only when something asks for it.
+`Iter.to_list` asks for all of them and collects them into a list. When a
+function promises a `List`, end the pipe with `|> Iter.to_list()`.
 
 ## Your turn
 
-`odd_squares` should keep only the odd numbers of its list, then multiply
-each of those by itself. Right now it gives back the list unchanged.
-
-To tell whether a number is odd, use `%`, which gives the remainder of a
-division: `7 % 2` is `1`. A number `n` is odd when `n % 2 == 1`.
+`lengths` should give back how long each word of its list is, in the same
+order. Right now it gives back how many words there are, in a list of one.
 
 ```nomi-run lesson
-fn odd_squares(numbers: List<Int>) -> List<Int>
-    numbers
+fn lengths(words: List<String>) -> List<Int>
+    [Iter.count(words)]
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "the odd numbers of 1 to 5, squared"
-    assert odd_squares([1, 2, 3, 4, 5]) == [1, 9, 25]
+test "three words"
+    assert lengths(["a", "map", "pipe"]) == [1, 3, 4]
 end
 
-test "no odd numbers"
-    assert odd_squares([2, 4]) == []
+test "no words"
+    assert lengths([]) == []
 end
 ```
 
 ```nomi-hint
-Pipe the list through three steps: Iter.filter with fn n -> n % 2 == 1,
-then Iter.map with fn n -> n * n, then Iter.to_list().
+Pipe words through Iter.map with String.length, which gives one word's
+length, then through Iter.to_list().
 ```
 
 ```nomi-solution
-fn odd_squares(numbers: List<Int>) -> List<Int>
-    numbers
-    |> Iter.filter(fn n -> n % 2 == 1)
-    |> Iter.map(fn n -> n * n)
+fn lengths(words: List<String>) -> List<Int>
+    words
+    |> Iter.map(String.length)
     |> Iter.to_list()
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "the odd numbers of 1 to 5, squared"
-    assert odd_squares([1, 2, 3, 4, 5]) == [1, 9, 25]
+test "three words"
+    assert lengths(["a", "map", "pipe"]) == [1, 3, 4]
 end
 
-test "no odd numbers"
-    assert odd_squares([2, 4]) == []
+test "no words"
+    assert lengths([]) == []
 end
 ```

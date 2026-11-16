@@ -1,6 +1,6 @@
 ---
 title: "5. Text"
-description: "First Steps, lesson 5: joining text, putting values into it with ${...}, and the String functions."
+description: "First Steps, lesson 5: joining text, putting values into it with ${...}, and two String functions."
 ---
 
 A `String` is a piece of text. There are two ways to build one from other
@@ -27,9 +27,10 @@ dbg line 6: "${first} is ${String.length(first)} letters long" = "Ada is 3 lette
   the braces can be a name, a sum or a call, and it can be any type: a
   number becomes its digits.
 
-`String.length` counts the letters in a piece of text. Like `Iter` in the
-lessons ahead, `String` names where a group of functions lives: the ones
-for text. `String.uppercase` gives back the text in capital letters, so
+`String.length` counts the characters in a piece of text: letters,
+spaces, and anything else, so `"Ada Lovelace"` has 12. The part before the
+dot names where a group of functions lives, here the ones for text.
+`String.uppercase` gives back the text in capital letters, so
 `String.uppercase("Ada")` is `"ADA"`.
 
 ## Your turn

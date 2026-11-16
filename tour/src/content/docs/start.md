@@ -5,9 +5,9 @@ description: "Where to begin with Nomi: First Steps if you have never programmed
 
 ## Have you programmed before?
 
-**No, this is new to me.** Start with [First Steps](/learn/values/). Each
-lesson teaches one idea, then gives you a small task to finish right here
-in the page. You press **Check**, and the page tells you whether your code
+**No, this is new to me.** Start with [First Steps](/learn/values/),
+eighteen short lessons. Each teaches one idea, then gives you a small task
+to finish right here in the page. You press **Check**, and the page tells you whether your code
 works. Nothing to install.
 
 **Yes.** Start from the language you know best. Each page shows how its

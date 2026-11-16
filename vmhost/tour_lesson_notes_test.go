@@ -20,6 +20,7 @@ type lessonNote struct {
 	Match   string `json:"match"`
 	Note    string `json:"note"`
 	Example string `json:"example"`
+	Page    bool   `json:"page"`
 	Link    *struct {
 		Href  string `json:"href"`
 		Label string `json:"label"`
@@ -31,7 +32,10 @@ type lessonNote struct {
 // and its first error is answered by this note before any other in the
 // table, as the page picks one. A compiler message reworded so its note no
 // longer finds it fails here, not silently on the page. A note's link names
-// a page the tour has, and its `$N` a group its match has.
+// a page the tour has, and its `$N` a group its match has. A note marked
+// "page" answers a message the page writes itself, such as a run that times
+// out: it has no example, and the page's client holds a string literal its
+// match finds.
 func TestLessonNotesMatchTheirErrors(t *testing.T) {
 	data, err := os.ReadFile(lessonNotesFile)
 	if err != nil {
@@ -67,6 +71,21 @@ func TestLessonNotesMatchTheirErrors(t *testing.T) {
 				if _, err := os.Stat(page); err != nil {
 					t.Errorf("the note links %s, and the tour has no %s", n.Link.Href, page)
 				}
+			}
+			if n.Page {
+				if n.Example != "" {
+					t.Fatalf("a note for the page's own message has no example")
+				}
+				client, err := os.ReadFile("../tour/src/lib/tour-client.mjs")
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, lit := range regexp.MustCompile(`"[^"\n]*"`).FindAllString(string(client), -1) {
+					if matches[i].MatchString(strings.Trim(lit, `"`)) {
+						return
+					}
+				}
+				t.Fatalf("tour-client.mjs writes no message the note's match finds")
 			}
 			_, _, err := vmhost.LoadMarked(n.Example, t.TempDir())
 			if err == nil {

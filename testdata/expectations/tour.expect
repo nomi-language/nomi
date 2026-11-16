@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 412
-declared-cases 201
-failing 16
+records 415
+declared-cases 202
+failing 17
 C app-fields.md:L105
 E 0
 N 1
@@ -2276,21 +2276,38 @@ T dbg line 7: has_discount(30) = False
 T dbg line 8: has_discount(70) = True
 T dbg line 9: not has_discount(30) = True
 T
-C learn/booleans.md:L43
+C learn/booleans.md:L44
 E 1
 N 1
-H 309700773c893eec1c6bfb4c779d013be14e17c2421e1ad5dbf5633d78537cf3
-T ok Saturday is the weekend
-T FAIL Sunday is the weekend
+H 8747559f6ca8148b7d32abd633b904e62671670f9972d84992cbf6fe1d91bcfa
+T ok old enough and tall enough
+T FAIL old enough, but too short
 T   line 11: assertion failed
-T     assert is_weekend("Sunday")
+T     assert not can_ride(10, 110)
 T     values:
-T       "Sunday"
-T         = "Sunday"
-T ok Monday is not
+T       10
+T         = 10
+T       110
+T         = 110
+T ok tall enough, but too young
 T test result: FAILED. 2 passed, 1 failed
 T
-C learn/case.md:L54
+C learn/case.md:L10
+E 0
+N 0
+H 9901293698295312a6ebc8defdf002570955e6432e29b2a54ac612e420f317d0
+T dbg line 17: today = Rainy
+T dbg line 18: advice(today) = "take an umbrella"
+T dbg line 19: advice(.Snowy) = "wear boots"
+T
+C learn/case.md:L49
+E 0
+N 0
+H 826242b8c0a1ae145f8d7417cf8de8abf5e38f8744ee128cca568fea3bf5a159
+T dbg line 9: hello(Some("Ada")) = "Hello, Ada"
+T dbg line 10: hello(None) = "Hello, stranger"
+T
+C learn/case.md:L81
 E 1
 N 1
 H dcfdd0f8cb8ad6652adb66036edadc897d539352b3668b3dee00be1add5b697d
@@ -2308,15 +2325,7 @@ T         = Yellow
 T ok yellow goes back to red
 T test result: FAILED. 2 passed, 1 failed
 T
-C learn/case.md:L9
-E 0
-N 0
-H 9901293698295312a6ebc8defdf002570955e6432e29b2a54ac612e420f317d0
-T dbg line 17: today = Rainy
-T dbg line 18: advice(today) = "take an umbrella"
-T dbg line 19: advice(.Snowy) = "wear boots"
-T
-C learn/decisions.md:L27
+C learn/decisions.md:L28
 E 0
 N 0
 H 4534d18c866d9ac67d3140541dbd4b594288702bf069a458bf4de85ec75e3151
@@ -2324,7 +2333,7 @@ T dbg line 12: size(5) = "small"
 T dbg line 13: size(50) = "medium"
 T dbg line 14: size(500) = "large"
 T
-C learn/decisions.md:L56
+C learn/decisions.md:L57
 E 1
 N 1
 H d2aefc45c598dc902f034fc999791c49b78532d846377d22af00c20b206c535f
@@ -2351,7 +2360,7 @@ H 28edec859d2acedbe8901634d05fcd454d13b13d9ff88bd04ad107d5123e1747
 T dbg line 6: share(10, 3) = 3
 T dbg line 7: share(10, 0) = 0
 T
-C learn/dividing.md:L56
+C learn/dividing.md:L63
 E 1
 N 1
 H ac27ac951e694f83624fc19c962035387e60c5d9b07421ec356b417c9044ca88
@@ -2369,6 +2378,41 @@ T       average([10, 20])
 T         = 30
 T ok no scores give 0
 T test result: FAILED. 1 passed, 2 failed
+T
+C learn/filter.md:L39
+E 1
+N 1
+H f901f40328a477e0adaf6b966aeb8acf9477d9956908e5dc28e8fd66251c7ffc
+T FAIL the odd numbers of 1 to 5, squared
+T   line 7: assertion failed
+T     assert odd_squares([1, 2, 3, 4, 5]) == [1, 9, 25]
+T     values:
+T       odd_squares([1, 2, 3, 4, 5])
+T         = [1, 2, 3, 4, 5]
+T FAIL a negative odd number
+T   line 11: assertion failed
+T     assert odd_squares([-3, 4]) == [9]
+T     values:
+T       odd_squares([-3, 4])
+T         = [-3, 4]
+T FAIL no odd numbers
+T   line 15: assertion failed
+T     assert odd_squares([2, 4]) == []
+T     values:
+T       odd_squares([2, 4])
+T         = [2, 4]
+T test result: FAILED. 0 passed, 3 failed
+T
+C learn/filter.md:L9
+E 0
+N 0
+H 3a86b98bf493d25c5b8e8665a5212067456a59ed7108c994674701ac727dc430
+T dbg line 2:
+T   [1, 2, 3, 4]
+T   |> Iter.filter(fn n -> n > 2)
+T   |> Iter.map(fn n -> n * 10)
+T   |> Iter.to_list()
+T   = [30, 40]
 T
 C learn/functions.md:L35
 E 0
@@ -2401,18 +2445,23 @@ H 20267840f1dd7199cf46099cc7179361b4309ff2b17ad144a5b8b1c88d221896
 T dbg line 6: double(5) = 10
 T dbg line 7: double(21) = 42
 T
-C learn/lists.md:L37
+C learn/lists.md:L38
 E 1
 N 1
-H 044e83d1720d2971a8b7d31a1730f18f589c130a8aa1a4b974780013d45b84cf
-T FAIL the total of 7, 9 and 4
+H 7041669ff36facc054889d88a0877b3084b29df1ca08baab1cc1c27329adf1fc
+T FAIL three scores
 T   line 7: assertion failed
-T     assert total([7, 9, 4]) == 20
+T     assert summary([7, 9, 4]) == "3 scores, total 20"
 T     values:
-T       total([7, 9, 4])
-T         = 3
-T ok an empty list totals 0
-T test result: FAILED. 1 passed, 1 failed
+T       summary([7, 9, 4])
+T         = "3 scores"
+T FAIL no scores
+T   line 11: assertion failed
+T     assert summary([]) == "0 scores, total 0"
+T     values:
+T       summary([])
+T         = "0 scores"
+T test result: FAILED. 0 passed, 2 failed
 T
 C learn/lists.md:L9
 E 0
@@ -2423,7 +2472,7 @@ T dbg line 4: Iter.count(scores) = 3
 T dbg line 5: Iter.sum(scores) = 20
 T dbg line 6: 9 in scores = True
 T
-C learn/maybe.md:L40
+C learn/maybe.md:L44
 E 1
 N 1
 H ee3839fcb478075ac5ecc089198e19d72162ed44133cedda628571b3e87c9ce3
@@ -2445,57 +2494,56 @@ T dbg line 3: Map.get(ages, "Ada") = Some(36)
 T dbg line 4: Map.get(ages, "Cy") = None
 T dbg line 5: ages |> Map.get("Cy") |> Maybe.with_default(0) = 0
 T
-C learn/names.md:L13
+C learn/names.md:L17
 E 0
 N 0
 H 10b9a92db32431bcf584bcd43953e7c5420e89d22e4c4e7760231920e62ac10c
 T dbg line 5: total = 12
 T
-C learn/names.md:L36
+C learn/names.md:L44
 E 1
 N 1
-H a552e02fb50d65ff17fbe014c8acc0cbba4647ec443106cf672034636e69e4b9
+H 94da79f4064d30139f76b989c495807525dc8b7681723da0bb5f9c70fa1e6e49
 T FAIL a 3 by 4 rectangle
-T   line 7: assertion failed
+T   line 8: assertion failed
 T     assert rectangle_area(3, 4) == 12
 T     values:
 T       rectangle_area(3, 4)
 T         = 7
 T FAIL a 10 by 2 rectangle
-T   line 11: assertion failed
+T   line 12: assertion failed
 T     assert rectangle_area(10, 2) == 20
 T     values:
 T       rectangle_area(10, 2)
 T         = 12
 T test result: FAILED. 0 passed, 2 failed
 T
-C learn/pipes.md:L10
+C learn/pipes.md:L14
 E 0
 N 0
-H 3a86b98bf493d25c5b8e8665a5212067456a59ed7108c994674701ac727dc430
+H 8418412a8a4ee8cc298316d4c62950c4bf783c35a5e412484e3fd837bd4f5ee6
 T dbg line 2:
-T   [1, 2, 3, 4]
-T   |> Iter.filter(fn n -> n > 2)
+T   [1, 2, 3]
 T   |> Iter.map(fn n -> n * 10)
 T   |> Iter.to_list()
-T   = [30, 40]
+T   = [10, 20, 30]
 T
-C learn/pipes.md:L41
+C learn/pipes.md:L45
 E 1
 N 1
-H eb0b0118212e487df3f1c4531e010254a65b7d235cdb6fa5307563aa30137b2e
-T FAIL the odd numbers of 1 to 5, squared
+H 5933362b6e13ba56290a922115a5e443005e25707af79104ccb02a9429176b06
+T FAIL three words
 T   line 7: assertion failed
-T     assert odd_squares([1, 2, 3, 4, 5]) == [1, 9, 25]
+T     assert lengths(["a", "map", "pipe"]) == [1, 3, 4]
 T     values:
-T       odd_squares([1, 2, 3, 4, 5])
-T         = [1, 2, 3, 4, 5]
-T FAIL no odd numbers
+T       lengths(["a", "map", "pipe"])
+T         = [3]
+T FAIL no words
 T   line 11: assertion failed
-T     assert odd_squares([2, 4]) == []
+T     assert lengths([]) == []
 T     values:
-T       odd_squares([2, 4])
-T         = [2, 4]
+T       lengths([])
+T         = [0]
 T test result: FAILED. 0 passed, 2 failed
 T
 C learn/programs.md:L10
@@ -2507,13 +2555,13 @@ T - eggs
 T - milk
 T - bread
 T
-C learn/programs.md:L36
+C learn/programs.md:L37
 E 0
 N 0
 H 1f320a933bc4f5d92e31ea807bcfd61cdd72175e230fe9794fc6c138f7049c48
 T dbg line 2: 1..=5 |> Iter.map(fn n -> n * n) |> Iter.to_list() = [1, 4, 9, 16, 25]
 T
-C learn/programs.md:L54
+C learn/programs.md:L57
 E 1
 N 1
 H b44b33815d82d48dd34f12ad2ddf3793b1e01c37aee8add3d66dfdb1c5d822ad
@@ -2553,7 +2601,7 @@ T Ada: 95 (A)
 T Bo: 72 (B)
 T Cy: 40 (F)
 T
-C learn/project.md:L59
+C learn/project.md:L60
 E 1
 N 1
 H 5cdef17de8b68afbc5a10aaa0ebbcfbb8115ff38e6e5c01eede0b3bf0dc3656f
@@ -2573,13 +2621,13 @@ T       report([])
 T         = []
 T test result: FAILED. 0 passed, 2 failed
 T
-C learn/repeating.md:L12
+C learn/repeating.md:L11
 E 0
 N 0
 H d34031f0be7beb2f908f35cf2def2baf3b4d4d5d5bc0c5962ce4ad736771d4aa
 T dbg line 9: first_double_above(100) = 128
 T
-C learn/repeating.md:L45
+C learn/repeating.md:L49
 E 1
 N 1
 H 87a39a039d272f6fc61702a2d57b14452cdf45aab862ca4d6e4db4a148f03d05
@@ -2598,7 +2646,7 @@ T         = 11
 T ok the first square above 0 is 1
 T test result: FAILED. 1 passed, 2 failed
 T
-C learn/structs.md:L35
+C learn/structs.md:L39
 E 1
 N 1
 H 60a3c4affbb7cd73cb692d2bfd7fbec01fe092446851c233a04394442da71947
@@ -2641,7 +2689,7 @@ H 9f402cfe0659b7791221a9daaf530929c1dfc1a31381fa21bca76a97797c6d1b
 T ok a teen and a child
 T test result: ok. 1 passed, 0 failed
 T
-C learn/text.md:L41
+C learn/text.md:L42
 E 1
 N 1
 H ada672294c04ca7a7b6f4a8ed67e5ea2553f937d694af467a5f754a0d0da6139
@@ -2676,7 +2724,7 @@ T dbg line 3: "3" + "4" = "34"
 T dbg line 4: 3.5 * 2.0 = 7.0
 T dbg line 5: 10 > 3 = True
 T
-C learn/types.md:L59
+C learn/types.md:L60
 E 1
 N 1
 H 37ebf2ac670a73ec5da26aada1b744bf24614af271ac726d05cc1e97526a4db2
@@ -2702,7 +2750,7 @@ T dbg line 2: "Hello" = "Hello"
 T dbg line 3: 40 + 2 = 42
 T dbg line 4: 10 > 3 = True
 T
-C learn/values.md:L54
+C learn/values.md:L59
 E 1
 N 1
 H 2594796652dfbab1bd65b058daeb90711d8341bc07d6a4274c498c645d7ff722

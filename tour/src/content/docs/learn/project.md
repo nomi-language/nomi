@@ -1,6 +1,6 @@
 ---
-title: "16. A small program"
-description: "First Steps, lesson 16: putting structs, decisions, pipes and printing together into one program."
+title: "18. A small program"
+description: "First Steps, lesson 18: putting structs, decisions, pipes and printing together into one program."
 ---
 
 A real program is the pieces from these lessons, each doing one job. Here
@@ -52,9 +52,10 @@ grows, it grows by more functions like these.
 ## Your turn
 
 `report` gives back the program's lines as a list, so tests can check them.
-Under the students' lines it should add a summary: how many passed, with a
-score of 50 or more, out of how many students, as in `"2 of 3 passed"`.
-Right now it gives back the students' lines alone.
+Under the students' lines it should add a summary: how many passed (a pass
+is 50 or more) out of how many students, as in `"2 of 3 passed"`. Right
+now it gives back the students' lines alone. `+` joins two lists, as it
+joins two pieces of text: `["a"] + ["b"]` is `["a", "b"]`.
 
 ```nomi-run lesson
 struct Student
@@ -144,3 +145,15 @@ test "an empty class"
     assert report([]) == ["0 of 0 passed"]
 end
 ```
+
+## Where to go next
+
+That's the end of First Steps. You can now write and test small programs
+of your own: try changing this one, to give an A* for 95 and up, or to
+list only the students who passed.
+
+The [Language Tour](/) covers all of Nomi, at a quicker pace, for readers
+who know some programming, which now includes you. The
+[Cheat Sheet](/cheat-sheet/) lists the rules on one page, and the
+[Standard Library](/reference/) has every function, `Iter` and `String`
+among them.

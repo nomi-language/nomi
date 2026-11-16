@@ -11,8 +11,8 @@ all the time:
 - `String`, a piece of text: `"Ada"`, `"3"`.
 - `Bool`, an answer to a yes-or-no question: `True` or `False`.
 
-The type decides what a value can do. `+` adds two numbers, but it joins
-two pieces of text, so `"3" + "4"` is `"34"`:
+The type decides what a value can do. `+` adds two numbers. Given two
+pieces of text, it joins them, so `"3" + "4"` is `"34"`:
 
 ```nomi-run
 fn main()
@@ -49,7 +49,8 @@ gives back an Int. Nomi checks every call against that line, so
 `rectangle_area("3", 4)` is caught before the program runs.
 
 Whole numbers and decimals are different types too: `1 + 2.5` is an error.
-Write the whole number as a decimal, `1.0 + 2.5`.
+Write the whole number as a decimal, `1.0 + 2.5`. When the whole number is
+a name, `Int.to_float(n)` gives you the same number as a Float.
 
 ## Your turn
 
@@ -72,8 +73,8 @@ end
 ```
 
 ```nomi-hint
-Put the sum in parentheses and divide it by 2.0. Writing 2 alone is an
-Int, and Nomi won't divide a Float by an Int.
+Divide the whole sum, so it needs parentheses. And Nomi won't divide a
+Float by an Int: which way of writing 2 is a Float?
 ```
 
 ```nomi-solution

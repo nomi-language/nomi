@@ -1,5 +1,5 @@
 {
-  "about": "Plain notes the First Steps runner shows under a compile error after Check: the first note whose match finds the run's first error. A note's $1, $2 are the match's groups; `code` in a note is shown as code. A run's first error is its first line and the help and note lines under it. Each example's first error must be matched by its own note before any other (vmhost/tour_lesson_notes_test.go). match is a regular expression that Go and JavaScript read alike.",
+  "about": "Plain notes the First Steps runner shows under a compile error after Check: the first note whose match finds the run's first error. A note's $1, $2 are the match's groups; `code` in a note is shown as code. A run's first error is its first line and the help and note lines under it. A note with \"page\": true answers a message the page writes itself (tour-client.mjs), such as a run that times out, and has no example. Each example's first error must be matched by its own note before any other (vmhost/tour_lesson_notes_test.go). match is a regular expression that Go and JavaScript read alike.",
   "notes": [
     {
       "match": "division by zero: the divisor is the literal 0",
@@ -51,6 +51,15 @@
       "example": "fn double(n: Int) -> Int\n    n * 2\nend\n\nfn four() -> Int\n    double(\"2\")\nend\n"
     },
     {
+      "match": "return type mismatch: expected \\S+, got Iter<",
+      "note": "`Iter.map` and `Iter.filter` give back an Iter, a sequence that isn't a list yet. End the pipe with `|> Iter.to_list()`.",
+      "link": {
+        "href": "/learn/pipes/",
+        "label": "The lesson on pipes shows how"
+      },
+      "example": "fn doubled(xs: List<Int>) -> List<Int>\n    xs |> Iter.map(fn n -> n * 2)\nend\n"
+    },
+    {
       "match": "return type mismatch: expected \\S+, got Maybe<",
       "note": "This value might be missing, so it is a Maybe. Say what to give back when it is missing, with `Maybe.with_default`.",
       "link": {
@@ -61,7 +70,7 @@
     },
     {
       "match": "return type mismatch: expected (\\S+), got (\\S+)",
-      "note": "The function promises to give back a `$1`, the type after `->`, but this gives back a `$2`.",
+      "note": "The function promises to give back `$1`, the type after `->`, but this gives back `$2`.",
       "example": "fn greeting() -> String\n    42\nend\n"
     },
     {
@@ -111,7 +120,7 @@
       "note": "A `case` says what to do for every kind of `$1`, and this one leaves out $2.",
       "link": {
         "href": "/learn/case/",
-        "label": "The lesson on kinds of things shows how"
+        "label": "The lesson on choosing by kind shows how"
       },
       "example": "enum Light\n    Red\n    Yellow\n    Green\nend\n\nfn next(light: Light) -> Light\n    case light\n        .Red -> .Green\n        .Green -> .Yellow\n    end\nend\n"
     },
@@ -119,6 +128,15 @@
       "match": "an expression cannot be written at file level",
       "note": "Code runs inside a function. Put it between `fn main()` and its `end`.",
       "example": "dbg 1 + 2\n"
+    },
+    {
+      "match": "^execution timed out",
+      "note": "A loop whose step never reaches its `break` repeats forever. Check that each step moves toward the stop.",
+      "link": {
+        "href": "/learn/repeating/",
+        "label": "The lesson on repeating shows how"
+      },
+      "page": true
     }
   ]
 }

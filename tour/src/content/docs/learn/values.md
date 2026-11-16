@@ -26,7 +26,8 @@ dbg line 4: 10 > 3 = True
 
 Each line of the output says which line of the program it came from, what
 was written there, and the value it made. `40 + 2` makes `42`, and
-`10 > 3` asks a question whose answer is `True`.
+`10 > 3` asks a question whose answer is `True`. A value written out in
+full, like `"Hello"`, makes itself, so it shows up on both sides.
 
 The lines around them hold the program together:
 
@@ -47,9 +48,13 @@ it gives back `"Hello, world"`. Make it give back `"Hello, Ada"` instead,
 then press **Check**.
 
 Under your code are the **checks**. Each `test` has a name in quotes, and
-`assert` means "this must be true". The one below says that `greeting()`
-must give back `"Hello, Ada"`. Check runs them and tells you whether your
-code does what they expect.
+`assert` means "this must be true". `==` asks whether two values are
+equal, so the one below says that `greeting()` must give back
+`"Hello, Ada"`. Check runs them and tells you whether your code does what
+they expect.
+
+The line above the checks starts with `//`, which makes it a **comment**:
+a note for people reading the code. Nomi skips it.
 
 ```nomi-run lesson
 fn greeting() -> String

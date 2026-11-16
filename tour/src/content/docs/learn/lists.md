@@ -26,44 +26,45 @@ dbg line 6: 9 in scores = True
 The part before the dot names where a function lives: `Iter` holds the
 functions that go through a list, or any sequence of values, one value at
 a time. A list's type says what it holds:
-`List<Int>` is a list of whole numbers. `in` asks whether a value is in a
-list, and answers with a Bool.
+`List<Int>`, read "list of Int", is a list of whole numbers. `in` asks
+whether a value is in a list, and answers with a Bool.
 
 ## Your turn
 
-`total` gets a list of scores and should give back their sum. Right now it
-counts them instead.
+`summary` gets a list of scores and should describe them in a line of
+text: how many there are and their total, as in `"3 scores, total 20"`.
+Right now it gives only how many.
 
 ```nomi-run lesson
-fn total(scores: List<Int>) -> Int
-    Iter.count(scores)
+fn summary(scores: List<Int>) -> String
+    "${Iter.count(scores)} scores"
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "the total of 7, 9 and 4"
-    assert total([7, 9, 4]) == 20
+test "three scores"
+    assert summary([7, 9, 4]) == "3 scores, total 20"
 end
 
-test "an empty list totals 0"
-    assert total([]) == 0
+test "no scores"
+    assert summary([]) == "0 scores, total 0"
 end
 ```
 
 ```nomi-hint
-Iter.count counts the scores. Swap count for the function that adds them up.
+Add ", total " and then the sum, with a second ${...} around Iter.sum(scores).
 ```
 
 ```nomi-solution
-fn total(scores: List<Int>) -> Int
-    Iter.sum(scores)
+fn summary(scores: List<Int>) -> String
+    "${Iter.count(scores)} scores, total ${Iter.sum(scores)}"
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "the total of 7, 9 and 4"
-    assert total([7, 9, 4]) == 20
+test "three scores"
+    assert summary([7, 9, 4]) == "3 scores, total 20"
 end
 
-test "an empty list totals 0"
-    assert total([]) == 0
+test "no scores"
+    assert summary([]) == "0 scores, total 0"
 end
 ```

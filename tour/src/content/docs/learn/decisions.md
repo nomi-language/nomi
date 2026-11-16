@@ -22,7 +22,8 @@ after `else`. The questions you can ask about numbers are `<` (less than),
 `>` (greater than), `<=` and `>=` (or equal), `==` (equal) and `!=` (not
 equal). Note the two `=` in `==`: one `=` gives a name a value.
 
-To choose between more than two values, put another `if` after the `else`:
+To choose between more than two values, put another `if` after the `else`.
+Written over several lines like this, an `if` ends with `end`:
 
 ```nomi-run
 fn size(n: Int) -> String
@@ -73,7 +74,8 @@ end
 ```
 
 ```nomi-hint
-Put another if after the else: else if temperature >= 25 then "hot" else "mild".
+Put another if after the else, as size does in the example: one that asks
+whether the temperature is 25 or more.
 ```
 
 ```nomi-solution

@@ -3,7 +3,7 @@ title: "7. True and false"
 description: "First Steps, lesson 7: Bool values, and joining questions with and, or and not."
 ---
 
-A question such as `age > 18` gives back a `Bool`: `True` or `False`.
+A question such as `age >= 18` gives back a `Bool`: `True` or `False`.
 Three words build bigger questions from smaller ones:
 
 - `a and b` is `True` only when both are.
@@ -37,47 +37,49 @@ can go straight into an `if`: `if has_discount(age) then 5 else 8`.
 
 ## Your turn
 
-`is_weekend` gets the name of a day and should answer whether it is
-Saturday or Sunday. Right now it knows only Saturday.
+A roller coaster lets you ride when you are at least 8 years old and at
+least 120 cm tall. `can_ride` should answer whether someone can. Right now
+it checks only the age.
 
 ```nomi-run lesson
-fn is_weekend(day: String) -> Bool
-    day == "Saturday"
+fn can_ride(age: Int, height: Int) -> Bool
+    age >= 8 and height > 0
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "Saturday is the weekend"
-    assert is_weekend("Saturday")
+test "old enough and tall enough"
+    assert can_ride(10, 130)
 end
 
-test "Sunday is the weekend"
-    assert is_weekend("Sunday")
+test "old enough, but too short"
+    assert not can_ride(10, 110)
 end
 
-test "Monday is not"
-    assert not is_weekend("Monday")
+test "tall enough, but too young"
+    assert not can_ride(6, 130)
 end
 ```
 
 ```nomi-hint
-Ask a second question, day == "Sunday", and join the two with or.
+Keep age >= 8, and replace the second question with one about the height:
+is it at least 120?
 ```
 
 ```nomi-solution
-fn is_weekend(day: String) -> Bool
-    day == "Saturday" or day == "Sunday"
+fn can_ride(age: Int, height: Int) -> Bool
+    age >= 8 and height >= 120
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "Saturday is the weekend"
-    assert is_weekend("Saturday")
+test "old enough and tall enough"
+    assert can_ride(10, 130)
 end
 
-test "Sunday is the weekend"
-    assert is_weekend("Sunday")
+test "old enough, but too short"
+    assert not can_ride(10, 110)
 end
 
-test "Monday is not"
-    assert not is_weekend("Monday")
+test "tall enough, but too young"
+    assert not can_ride(6, 130)
 end
 ```

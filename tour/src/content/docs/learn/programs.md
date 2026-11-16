@@ -1,6 +1,6 @@
 ---
-title: "15. Programs that print"
-description: "First Steps, lesson 15: a program's main function, printing with io.print, and counting with ranges."
+title: "16. Programs that print"
+description: "First Steps, lesson 16: a program's main function, printing with io.print, and counting with ranges."
 ---
 
 `dbg` is for you while you write code: it shows the code, its line and its
@@ -22,11 +22,12 @@ Shopping list
 - bread
 -->
 
-When a program starts, its `main` runs, from top to bottom. Two things
-are new here:
+Two things are new here:
 
 - `import std::io` at the top lets the file use `io`, Nomi's tools for
-  input and output. `io.print` prints one line.
+  input and output, and `io.print` prints one line. `Iter`, `String` and
+  `Map` are in every file, but most code doesn't print, so a file that
+  does asks for `io`.
 - `Iter.each` calls its function once for each value, for what the
   function does rather than a value it gives back.
 
@@ -48,8 +49,10 @@ dbg line 2: 1..=5 |> Iter.map(fn n -> n * n) |> Iter.to_list() = [1, 4, 9, 16, 2
 for 3 that is `"3 x 1 = 3"`, `"3 x 2 = 6"` and so on, up to
 `"3 x 5 = 15"`. Right now it gives back only the first line.
 
-Once it works, a program could print the table with
-`times_table(3) |> Iter.each(io.print)`.
+A test can't see what a program prints, so the task builds the lines, and
+a program prints them with `times_table(3) |> Iter.each(io.print)`.
+`io.print` is passed by its name, as `String.uppercase` was in the lesson
+on pipes.
 
 ```nomi-run lesson
 fn times_table(by: Int) -> List<String>

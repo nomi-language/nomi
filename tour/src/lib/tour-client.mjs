@@ -1926,7 +1926,9 @@ function lessonOf(pre) {
         status.textContent = "Not yet: a check failed. The output shows which one, and the value your code made.";
       } else if (error) {
         status.className = "nomi-lesson-status is-failed";
-        status.textContent = "Your code doesn't run yet. Read the message in the output, fix it, and press Check again.";
+        status.textContent = /^execution timed out/.test(error)
+          ? "Your code ran too long, so the page stopped it."
+          : "Your code doesn't run yet. Read the message in the output, fix it, and press Check again.";
         const first = firstLessonError(error);
         loadLessonNotes().then((notes) => {
           if (run !== runs) return;

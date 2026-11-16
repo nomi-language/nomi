@@ -1,13 +1,13 @@
 ---
-title: "14. Dividing safely"
-description: "First Steps, lesson 14: dividing whole numbers, and why Nomi makes you check for zero first."
+title: "15. Dividing safely"
+description: "First Steps, lesson 15: dividing whole numbers, and why Nomi makes you check for zero first."
 ---
 
-`/` divides. With whole numbers the answer is whole too, so `7 / 2` is 3:
-the remainder, 1, is dropped. (`%`, from the lesson on pipes, gives you the remainder.)
+As the lesson on names showed, whole numbers divide to a whole number:
+`7 / 2` is 3.
 
-Dividing by zero has no answer. So when the number you divide by could be
-zero, Nomi won't run your code until you deal with that. Here `share` splits
+Dividing a whole number by zero has no answer. So when the Int you divide
+by could be zero, Nomi won't run your code until you deal with that. Here `share` splits
 some sweets between children, and nothing stops `children` from being 0:
 
 ```nomi-run error
@@ -46,12 +46,19 @@ In the `else`, `children` can't be zero, and Nomi knows it, so the division
 is allowed there. You choose what the answer is when there is no one to
 share with: here, 0 each.
 
+Decimals are different. Dividing a Float by `0.0` gives a special Float,
+`+Inf`, for infinity, so Nomi lets that run.
+
 ## Your turn
 
 `average` should give back the average of some scores: their total divided
 by how many there are. A list with no scores has no average, so for it
 `average` gives back 0, as `share` did when there was no one to share
 with. Right now it gives back the total.
+
+The average comes out whole, since it is an Int: `[3, 4]` gives 3. For
+3.5 you would turn the total and the count into Floats first, with
+`Int.to_float`.
 
 ```nomi-run lesson
 fn average(scores: List<Int>) -> Int

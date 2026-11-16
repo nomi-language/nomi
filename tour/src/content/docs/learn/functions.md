@@ -49,7 +49,7 @@ dbg line 8: order_cost(3, 4) = 17
 
 ## Your turn
 
-`triple` should give back three times its number. Write it using
+`triple` should give back three times its number. Try writing it with
 `double`: three times a number is double the number, plus the number once
 more.
 

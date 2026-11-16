@@ -1,6 +1,6 @@
 ---
-title: "11. When something might be missing"
-description: "First Steps, lesson 11: looking something up that might not be there, with Maybe."
+title: "12. When something might be missing"
+description: "First Steps, lesson 12: looking something up that might not be there, with Maybe."
 ---
 
 A **map** connects keys to values, like a dictionary connects words to
@@ -23,12 +23,16 @@ dbg line 5: ages |> Map.get("Cy") |> Maybe.with_default(0) = 0
 Looking up `"Cy"` can't give back a number, because there is none. So
 `Map.get` gives back a **Maybe**: `Some(36)` when the key is there, and
 `None` when it isn't. Nomi makes you decide what happens when a value is
-missing, so a program never stops by surprise.
+missing, so a missing value never stops a program by surprise.
 
 The last line decides. It pipes the Maybe from `Map.get` into
 `Maybe.with_default`, which gives back the value inside a `Some`, or its
 fallback for `None`. Cy isn't in the map, so it gives back the fallback,
 `0`.
+
+Lists work the same way. `Iter.get(scores, 0)` gives back the first score
+as a Maybe, and `None` when the list is too short. Positions count from 0,
+so `Iter.get(scores, 1)` is the second.
 
 ## Your turn
 

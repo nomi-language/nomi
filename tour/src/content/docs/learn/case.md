@@ -1,10 +1,11 @@
 ---
-title: "12. Kinds of things"
-description: "First Steps, lesson 12: a type with a few kinds of value, with enum, and choosing by kind with case."
+title: "13. Choosing by kind"
+description: "First Steps, lesson 13: a type with a few kinds of value, with enum, and choosing by kind with case."
 ---
 
 Some values come in a few kinds and no others: the weather is sunny, rainy
-or snowy. An **enum** names each kind, one per line:
+or snowy. An **enum**, short for *enumeration*, a list of the
+possibilities, names each kind, one per line:
 
 ```nomi-run
 enum Weather
@@ -41,6 +42,32 @@ wanted, as in `advice(.Snowy)`, the dot and the kind's name are enough.
 the value to give back for it. Nomi checks that the arms cover every kind,
 so if you add `Windy` to the enum, it tells you which `case` doesn't handle
 it yet.
+
+A Maybe has two kinds, `Some` and `None`, so `case` works on it too. In an
+arm, `Some(n)` matches a Some and names the value inside it `n`:
+
+```nomi-run
+fn hello(name: Maybe<String>) -> String
+    case name
+        Some(n) -> "Hello, ${n}"
+        None    -> "Hello, stranger"
+    end
+end
+
+fn main()
+    dbg hello(Some("Ada"))
+    dbg hello(None)
+end
+```
+<!-- expect
+dbg line 9: hello(Some("Ada")) = "Hello, Ada"
+dbg line 10: hello(None) = "Hello, stranger"
+-->
+
+By now `->` has three jobs: after a function's inputs it points to the type
+the function gives back, in `fn n -> ...` to the value, and in an arm to
+the answer. `=>` appears only in maps, and `:` gives a name its type or a
+field its value.
 
 ## Your turn
 
