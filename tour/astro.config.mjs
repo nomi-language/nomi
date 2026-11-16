@@ -191,6 +191,7 @@ export default defineConfig({
 				replacesTitle: true,
 			},
 			description: 'A guided, runnable introduction to the Nomi language.',
+			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/nomi-language/nomi' }],
 			expressiveCode: false, // our client enhancer owns Nomi code blocks
 			customCss: ['./src/styles/tour.css'],
 			head: [

@@ -2058,11 +2058,12 @@ H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
 T ok the server shouts back
 T test result: ok. 1 passed, 0 failed
 T
-C index.md:L36
+C index.md:L37
 E 0
 N 0
-H 0f6ee737a6f237fd9fc504fe25992b3c7aa45c0b229e84f4728013f3914d1871
-T dbg line 6: ["Ada", "Grace"] |> Iter.map(greet) |> Iter.to_list() = ["Hello, Ada!", "Hello, Grace!"]
+H ae079f8c8903411f8799d9cd753380509f6817f0294bb98648f9295623adf26e
+T dbg line 11: age_of("Ada") = "Ada is 36"
+T dbg line 12: age_of("Cy") = "no age for Cy"
 T
 C input-and-output.md:L121
 E 0
