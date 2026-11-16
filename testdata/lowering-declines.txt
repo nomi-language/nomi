@@ -761,7 +761,7 @@ b	irScalarBuilder.assertionValue | false | t.Check ¦¦ isNilNode(t.Expr)#1	irte
 d	irScalarBuilder.assertionValue | note | "an assertion subject that is not a Bool, Maybe, Result or retained Assertable"#1	irtestbody.go:984	-	could not find an Assertable subject type that is not retained
 a	gen.irTestGroup | note | "a test boot that names no entry boot this program lowers"#1	irtestgroup.go:44	irbuild	
 b	gen.irTestStartup | note | "a test boot line that does not pass at most one Startup"#1	irtestgroup.go:124	-	checker rejects: a boot line must call an entry's boot ("`boot` in a `group` calls an entry's boot"), and boot takes at most one Startup
-b	gen.irTestStartup | note | "a test boot line that passes no Startup to a boot whose parameter has no default"#1	irtestgroup.go:143	-	checker rejects: "expected 1 arguments, got 0" for `boot app.boot()` when the parameter has no default
+b	gen.irTestStartup | note | "a test boot line that passes no Startup to a boot whose parameter has no default"#1	irtestgroup.go:143	-	checker rejects: "expected 1 argument, got 0" for `boot app.boot()` when the parameter has no default
 b	gen.irStartupFunc | note | "a test boot whose Startup parameter has no retained kind"#1	irtestgroup.go:165	-	defensive fence: the boot's parameter is std's Startup struct, which is retained
 a	irScalarBuilder.recordedQualCall | false | !ok#1	irtestgroup.go:239	irbuild	
 d	irScalarBuilder.recordedQualCall | note | "a qualified call in an assertion subject whose operands no row can name"#1	irtestgroup.go:245	-	String/Map/List/Iter/Display/Int/Debug owner calls and Iter.loop in grouped assertion subjects all lowered; could not find a qualified call that leaves no recorded operands

@@ -8160,13 +8160,13 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 					"expected %d to %d arguments, got %d (counting the piped value)", len(ft.Params)-ft.DefaultCount, len(ft.Params), got)))
 			} else {
 				c.report(arityError(pipeCall, pipeCall.Args, len(ft.Params), argShift, fmt.Sprintf(
-					"expected %d arguments, got %d (counting the piped value)", len(ft.Params), got)))
+					"expected %s, got %d (counting the piped value)", argumentCount(len(ft.Params)), got)))
 			}
 		} else if ft.DefaultCount > 0 && got < len(ft.Params) && c.calleeIsNamelessValue(pipeCall.Func) && !c.calleeCopiesADeclaration(pipeCall.Func) {
 			// Defaults belong to a declaration, as in checkCall: a pipe
 			// through a function value with none behind it passes every
 			// argument.
-			c.report(errAt(pipeCall, fmt.Sprintf("expected %d arguments, got %d (counting the piped value)", len(ft.Params), got)).
+			c.report(errAt(pipeCall, fmt.Sprintf("expected %s, got %d (counting the piped value)", argumentCount(len(ft.Params)), got)).
 				WithHint("a function type's parameters have no defaults; pass every argument"))
 		} else if fewest := len(ft.Params) - ft.DefaultCount; got < fewest && c.callDefParams(pipeCall.Func) == nil {
 			if ft.DefaultCount > 0 {
@@ -8174,7 +8174,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 					"expected %d to %d arguments, got %d (counting the piped value)", fewest, len(ft.Params), got)))
 			} else {
 				c.report(errAt(pipeCall, fmt.Sprintf(
-					"expected %d arguments, got %d (counting the piped value)", fewest, got)))
+					"expected %s, got %d (counting the piped value)", argumentCount(fewest), got)))
 			}
 		}
 		pipeSlots = computePipeArgSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
@@ -9201,7 +9201,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// came from a function with defaults. A copy of a lambda or partial bound
 	// to a name keeps them (calleeCopiesADeclaration).
 	if ft.DefaultCount > 0 && !isDispatch && len(n.Args) < len(ft.Params) && c.calleeIsNamelessValue(n.Func) && !c.calleeCopiesADeclaration(n.Func) {
-		c.report(errAt(n, fmt.Sprintf("expected %d arguments, got %d", len(ft.Params), len(n.Args))).
+		c.report(errAt(n, fmt.Sprintf("expected %s, got %d", argumentCount(len(ft.Params)), len(n.Args))).
 			WithHint("a function type's parameters have no defaults; pass every argument"))
 		for _, arg := range n.Args {
 			c.checkNode(arg)
@@ -9247,7 +9247,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
 		} else {
 			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
-				"expected %d arguments, got %d", len(ft.Params), len(n.Args))))
+				"expected %s, got %d", argumentCount(len(ft.Params)), len(n.Args))))
 		}
 	}
 
@@ -10986,7 +10986,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
 		} else {
 			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
-				"expected %d arguments, got %d", len(ft.Params), len(n.Args))))
+				"expected %s, got %d", argumentCount(len(ft.Params)), len(n.Args))))
 		}
 	}
 
@@ -14086,7 +14086,7 @@ func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
 //
 // MEASURED, as a paired positive/negative rather than an absence:
 // `{Int.to_string(1, 2, 3) => "x"}` — a map LITERAL — is a front-end error
-// ("expected 1 arguments, got 3"), because checkMapLit calls
+// ("expected 1 argument, got 3"), because checkMapLit calls
 // checkNodeExpecting on its keys. The SAME expression as a map PATTERN key,
 // `case m { {Int.to_string(1, 2, 3) => v} -> v }`, was ACCEPTED. One expression,
 // two answers, and the literal path is the one that is right. So this is a
@@ -22554,4 +22554,12 @@ func variantFieldType(v VariantDef, name string) (Type, bool) {
 		}
 	}
 	return nil, false
+}
+
+// argumentCount is "1 argument" or "n arguments", for an arity error.
+func argumentCount(n int) string {
+	if n == 1 {
+		return "1 argument"
+	}
+	return fmt.Sprintf("%d arguments", n)
 }

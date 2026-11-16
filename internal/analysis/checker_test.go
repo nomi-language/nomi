@@ -4662,8 +4662,8 @@ func TestNaming_ImportTypeNameUnderscore_Rejected(t *testing.T) {
 // short (TestArityErrorsAreAtTheCall covers the other call forms).
 func TestArity_FileQualifiedUserFunctionIsAtTheCall(t *testing.T) {
 	for _, tc := range []struct{ call, message, span string }{
-		{"other.g(1, 2)", "expected 1 arguments, got 2", "4:18-4:19"},
-		{"other.g()", "expected 1 arguments, got 0", "4:7-4:16"},
+		{"other.g(1, 2)", "expected 1 argument, got 2", "4:18-4:19"},
+		{"other.g()", "expected 1 argument, got 0", "4:7-4:16"},
 	} {
 		src := "import other\n\nfn main()\n  _ = " + tc.call + "\nend\n"
 		_, errs := checkSourceWithModules(t, src, map[string]string{
