@@ -7764,6 +7764,20 @@ func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, rig
 	return result, true
 }
 
+// floatLiteralHint is the help for a whole-number literal beside a Float,
+// `x / 2`: the literal written as a Float, `2.0`. Otherwise "".
+func floatLiteralHint(n *ast.Binary, left, right Type) string {
+	lit, ok := n.Right.(*ast.IntLit)
+	if !ok || !TypesEqual(left, TypeFloat) || !TypesEqual(right, TypeInt) {
+		lit, ok = n.Left.(*ast.IntLit)
+		if !ok || !TypesEqual(right, TypeFloat) || !TypesEqual(left, TypeInt) {
+			return ""
+		}
+	}
+	text := intLiteralText(lit)
+	return fmt.Sprintf("write `%s` as `%s.0`, a Float, or convert an Int with `Int.to_float(...)`", text, text)
+}
+
 func (c *checker) checkBuiltinOperator(n *ast.Binary, left, right Type) (Type, bool) {
 	// A bitwise operator is built in on an Int left operand only: `b <<< 1`
 	// on a Byte is a missing impl, not a mismatch with the Int.
@@ -7778,7 +7792,10 @@ func (c *checker) checkBuiltinOperator(n *ast.Binary, left, right Type) (Type, b
 	}
 	if mismatch {
 		e := TypeError{Line: n.Line, Col: n.Col, Message: c.typef(
-			"binary %s type mismatch: %s vs %s", n.Op, left, right)}
+			"`%s` needs two values of one type, and these are %s and %s", n.Op, left, right)}
+		if hint := floatLiteralHint(n, left, right); hint != "" {
+			e = e.WithHint(hint)
+		}
 		if (n.Op == "+" || n.Op == "-") && collectionKind(left) != "" && collectionKind(left) == collectionKind(right) {
 			// Two collections of one kind whose types both convert to a
 			// third join once an annotation says which (annotation_help.go).

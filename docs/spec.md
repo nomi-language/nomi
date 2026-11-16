@@ -3386,7 +3386,8 @@ Taught in [Scalars & Strings](/scalars-and-strings/#numbers-booleans-operators).
 
 No value converts to another type implicitly. `Int`, `Float` and `Decimal`
 are three types, and arithmetic needs one: `x + y` with an `Int` and a
-`Float` is `binary + type mismatch: Int vs Float`. Conversions are
+`Float` is the error `` `+` needs two values of one type, and these are Int
+and Float ``. Conversions are
 functions: `Int.to_float(x)` is total, and `Float.to_int(y)` is a
 `Maybe<Int>` that truncates toward zero and is `None` for NaN and the
 infinities ([std::int](/reference/int/), [std::float](/reference/float/)).
@@ -4693,8 +4694,9 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   remainder*).
 
 - The numeric types never mix. `1 + 2.0`, `1 + 1.50d`, `1 < 2.0` and `1 ==
-  1.0` are compile errors (`binary + type mismatch: Int vs Float`, `equality
-  type mismatch: Int vs Float`, `comparison type mismatch: Int vs Decimal`).
+  1.0` are compile errors (`` `+` needs two values of one type, and these
+  are Int and Float ``, `equality type mismatch: Int vs Float`, `comparison
+  type mismatch: Int vs Decimal`).
   Convert with `Int.to_float`, `Float.to_int`, `Int.to_decimal`,
   `Decimal.to_float` or `Float.to_decimal`.
 - An operand of a subtype is its base's value, and the result is the
@@ -4715,7 +4717,7 @@ Taught in [Scalars and Strings](/scalars-and-strings/#numbers-booleans-operators
   Handler)>`, ``[(Route`GET /`, home)] + routes`` is a `List<(Route,
   Handler)>` though `home` is a `(Request) -> Response`. Two operands that
   each have a type of their own must have one type: with ``mine =
-  [(Route`GET /`, home)]``, `mine + routes` is `binary + type mismatch`.
+  [(Route`GET /`, home)]``, `mine + routes` is the error that `+` needs two values of one type.
 
 #### Integer arithmetic is exact
 
