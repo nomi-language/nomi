@@ -1732,9 +1732,8 @@ function tabKeys(ta, hint) {
 // test report decides the result: every test passed, or some failed. The
 // ```nomi-hint and ```nomi-solution fences that follow the block arrive as
 // hidden siblings (rehype-shiki.mjs), and the bar under the widget reveals
-// them: the hint first, then the solution. A pass is kept in localStorage,
-// per page, so a returning reader sees they finished the lesson before; the
-// page works without storage.
+// them: the hint first, then the solution. Nothing is kept between visits:
+// a lesson starts from its starter each time.
 const LESSON_PASSED = /test result: ok\./;
 const LESSON_FAILED = /test result: FAILED|^FAIL /m;
 
@@ -1744,19 +1743,6 @@ function lessonTests(code) {
   const lines = code.split("\n");
   const i = lines.findIndex((l) => l.startsWith("test "));
   return i < 0 ? "" : lines.slice(i).join("\n");
-}
-
-function lessonKey() {
-  return "nomi-lesson-done:" + location.pathname;
-}
-
-function lessonStored(write) {
-  try {
-    if (write) localStorage.setItem(lessonKey(), "1");
-    return localStorage.getItem(lessonKey()) === "1";
-  } catch {
-    return false;
-  }
 }
 
 // A compile error after Check gets a plain note under the status, from
@@ -1871,9 +1857,6 @@ function lessonOf(pre) {
       }
       bar.append(buttons);
       widget.after(bar);
-      // A reader back on a lesson they passed sees that they did, not that
-      // the checks pass: the editor holds the starter again.
-      if (lessonStored(false)) this.done("You finished this lesson before. ");
     },
     done(said = "All the checks pass. ") {
       status.className = "nomi-lesson-status is-passed";
@@ -1900,7 +1883,6 @@ function lessonOf(pre) {
       const shown = output + "\n" + (error || "");
       if (!error && LESSON_PASSED.test(output)) {
         if (bug == null) {
-          lessonStored(true);
           this.done();
           return;
         }
@@ -1909,7 +1891,6 @@ function lessonOf(pre) {
         const settle = (out, err) => {
           if (run !== runs) return;
           if (LESSON_FAILED.test(out + "\n" + (err || ""))) {
-            lessonStored(true);
             this.done("Your tests pass on the right function and catch the mistake. ");
           } else if (!err && LESSON_PASSED.test(out)) {
             status.className = "nomi-lesson-status is-failed";
