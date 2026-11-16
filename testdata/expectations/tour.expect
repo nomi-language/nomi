@@ -2737,7 +2737,7 @@ T       midpoint(1.25d, 1.75d)
 T         = 3.00
 T test result: FAILED. 0 passed, 2 failed
 T
-C learn/values.md:L14
+C learn/values.md:L15
 E 0
 N 0
 H 10532ce87a60c611d57e6ddf6ea1a6884b106b4bd878920b78f719c186505f22
@@ -2745,7 +2745,7 @@ T dbg line 2: "Hello" = "Hello"
 T dbg line 3: 40 + 2 = 42
 T dbg line 4: 10 > 3 = True
 T
-C learn/values.md:L59
+C learn/values.md:L60
 E 1
 N 1
 H 2594796652dfbab1bd65b058daeb90711d8341bc07d6a4274c498c645d7ff722

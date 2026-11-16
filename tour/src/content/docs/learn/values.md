@@ -8,8 +8,9 @@ the text `"Hello"`, or `True`. Text goes between double quotes, so Nomi can
 tell where it starts and ends.
 
 `dbg`, short for *debug*, shows you a value while the program runs.
-(Debugging means finding out what a program is really doing.) Change a
-value in the example below, and the output changes as you type:
+(A **bug** is a mistake in a program, and debugging is finding and fixing
+one.) Change a value in the example below, and the output changes as you
+type:
 
 ```nomi-run
 fn main()
