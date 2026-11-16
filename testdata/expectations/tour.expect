@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 398
-declared-cases 195
-failing 11
+records 405
+declared-cases 198
+failing 14
 C app-fields.md:L105
 E 0
 N 1
@@ -2472,6 +2472,106 @@ T     values:
 T       odd_squares([2, 4])
 T         = [2, 4]
 T test result: FAILED. 0 passed, 2 failed
+T
+C learn/programs.md:L10
+E 0
+N 0
+H 4b91b1fb57332720cf7191d7cb769ea11727674cfd0465be9888dc3854126e16
+T Shopping list
+T - eggs
+T - milk
+T - bread
+T
+C learn/programs.md:L36
+E 0
+N 0
+H 1f320a933bc4f5d92e31ea807bcfd61cdd72175e230fe9794fc6c138f7049c48
+T dbg line 2: 1..=5 |> Iter.map(fn n -> n * n) |> Iter.to_list() = [1, 4, 9, 16, 25]
+T
+C learn/programs.md:L54
+E 1
+N 1
+H b44b33815d82d48dd34f12ad2ddf3793b1e01c37aee8add3d66dfdb1c5d822ad
+T FAIL the table of 3
+T   line 7: assertion failed
+T     assert times_table(3) == ["3 x 1 = 3", "3 x 2 = 6", "3 x 3 = 9", "3 x 4 = 12", "3 x 5 = 15"]
+T     values:
+T       times_table(3)
+T         = ["3 x 1 = 3"]
+T FAIL the table of 10
+T   line 11: assertion failed
+T     assert times_table(10) == [
+T         "10 x 1 = 10",
+T         "10 x 2 = 20",
+T         "10 x 3 = 30",
+T         "10 x 4 = 40",
+T         "10 x 5 = 50",
+T     ]
+T     values:
+T       times_table(10)
+T         = ["10 x 1 = 10"]
+T       [
+T           "10 x 1 = 10",
+T           "10 x 2 = 20",
+T           "10 x 3 = 30",
+T           "10 x 4 = 40",
+T           "10 x 5 = 50",
+T       ]
+T         = ["10 x 1 = 10", "10 x 2 = 20", "10 x 3 = 30", "10 x 4 = 40", "10 x 5 = 50"]
+T test result: FAILED. 0 passed, 2 failed
+T
+C learn/project.md:L10
+E 0
+N 0
+H 8497acdacd05fdfa9ec3cfb4627a08286d93845c2e3c369cd66a5e9f7c7ad54c
+T Ada: 95 (A)
+T Bo: 72 (B)
+T Cy: 40 (F)
+T
+C learn/project.md:L59
+E 1
+N 1
+H 5cdef17de8b68afbc5a10aaa0ebbcfbb8115ff38e6e5c01eede0b3bf0dc3656f
+T FAIL a class of three
+T   line 32: assertion failed
+T     assert report(students) == ["Ada: 95 (A)", "Bo: 72 (B)", "Cy: 40 (F)", "2 of 3 passed"]
+T     values:
+T       students
+T         = [Student{name: "Ada", score: 95}, Student{name: "Bo", score: 72}, Student{name: "Cy", score: 40}]
+T       report(students)
+T         = ["Ada: 95 (A)", "Bo: 72 (B)", "Cy: 40 (F)"]
+T FAIL an empty class
+T   line 36: assertion failed
+T     assert report([]) == ["0 of 0 passed"]
+T     values:
+T       report([])
+T         = []
+T test result: FAILED. 0 passed, 2 failed
+T
+C learn/recursion.md:L10
+E 0
+N 0
+H 14ef2b87f31438cfb1a70578e25a28ec0b9d89c772d4fef15d142da82442ac42
+T dbg line 6: count_down(3) = [3, 2, 1]
+T
+C learn/recursion.md:L44
+E 1
+N 1
+H abde415e8063e762115e7759630f054253fd639c49003f5a20f74d22691b5058
+T ok a single digit is its own sum
+T FAIL 123 adds up to 6
+T   line 11: assertion failed
+T     assert digit_sum(123) == 6
+T     values:
+T       digit_sum(123)
+T         = 3
+T FAIL 9045 adds up to 18
+T   line 15: assertion failed
+T     assert digit_sum(9045) == 18
+T     values:
+T       digit_sum(9045)
+T         = 5
+T test result: FAILED. 1 passed, 2 failed
 T
 C learn/structs.md:L38
 E 1

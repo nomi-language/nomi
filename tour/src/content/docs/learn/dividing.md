@@ -80,7 +80,12 @@ None, else Some of the total divided by count.
 ```nomi-solution
 fn average(scores: List<Int>) -> Maybe<Int>
     count = Iter.count(scores)
-    if count == 0 then None else Some(Iter.sum(scores) / count)
+
+    if count == 0 then
+        None
+    else
+        Some(Iter.sum(scores) / count)
+    end
 end
 
 // The checks below run when you press Check. You don't need to change them.

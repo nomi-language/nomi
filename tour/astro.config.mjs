@@ -215,6 +215,9 @@ export default defineConfig({
 						{ label: '9. Kinds of things', link: '/learn/case/' },
 						{ label: '10. Testing your own code', link: '/learn/testing/' },
 						{ label: '11. Dividing safely', link: '/learn/dividing/' },
+						{ label: '12. Functions that call themselves', link: '/learn/recursion/' },
+						{ label: '13. Programs that print', link: '/learn/programs/' },
+						{ label: '14. A small program', link: '/learn/project/' },
 					],
 				},
 				{
