@@ -84,7 +84,6 @@ func TestGenericRefinement_Accepted(t *testing.T) {
 		{"a std non-empty literal spreading a non-empty list", "fn f(xs: NonEmptyList<Int>) -> NonEmptyList<Int>\n    [..xs]\nend\n"},
 		{"a std non-empty literal spreading a subtype of one", "subtype Short<T> NonEmptyList<T> when fn xs -> List.length(xs) < 3\n\nfn f(xs: Short<Int>) -> NonEmptyList<Int>\n    [..xs]\nend\n"},
 		{"a std non-empty literal checks its elements", "fn f(n: PositiveInt) -> NonEmptyList<NonNegativeInt>\n    [n, 0]\nend\n"},
-		{"a literal of a subtype headed by its base's name", "fn main()\n    p: IntPair = List[1, 2]\n    _ = p\nend\n"},
 		{"a function over one as a value", "fn greet(names: NonEmptyList<String>) -> String\n    NonEmptyList.first(names)\nend\n\nfn f(m: Maybe<NonEmptyList<String>>) -> Maybe<String>\n    Maybe.map(m, greet)\nend\n"},
 		{"a function over a generic distinct as a value", "type Ids<T> List<T>\n\nfn count(Ids(xs): Ids<Int>) -> Int\n    List.length(xs)\nend\n\nfn f(m: Maybe<Ids<Int>>) -> Maybe<Int>\n    Maybe.map(m, count)\nend\n"},
 		{"a map refinement", "subtype Filled<K, V> Map<K, V> when fn m -> Map.size(m) > 0\n\nfn main()\n    m: Filled<String, Int> = {\"a\" => 1}\n    _ = m\nend\n"},

@@ -613,8 +613,9 @@ the struct a brace literal with no name builds does:
   return value, an element of an enclosing literal, and the other operand
   of `==`, `!=`, `+` and `-`.
 - `Vector[...]` and `Set[...]` name the collection where no position fixes
-  it. `List[...]` and `Map{...}` are allowed and never needed (`[...]` and
-  `{...}` are those already).
+  it. A list literal has no name in front: `List[1, 2]` is the error
+  ``a list literal has no name in front``, with the help ``write `[1, 2]` ``.
+  `Map{...}` is allowed and never needed (`{...}` is a map already).
 
 The first entry of a brace literal says which it is: `name:` opens a struct,
 `key =>` a map, and the entries that follow must agree. `{}` is the empty
@@ -2314,8 +2315,8 @@ A value enters a subtype three ways:
   `xs` a `List`, is the error ``` `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads is of a non-empty type, and it writes no element ```,
   and an empty one, `[]`, breaks the rule. A subtype declared over one
   of them keeps its own rule, so its literal's elements are literals. A
-  literal headed by a collection's name, `List[...]`, `Vector[...]`,
-  `Set[...]` or `Map{...}`, builds a subtype of that collection where
+  literal headed by a collection's name, `Vector[...]`, `Set[...]` or
+  `Map{...}`, builds a subtype of that collection where
   one is expected, as the unnamed literal does.
   A range literal whose endpoints are both literals is one where a subtype
   of `Range` is expected: with `subtype Wide Range<Int> when fn r ->

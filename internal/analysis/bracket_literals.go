@@ -4,16 +4,20 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/format"
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // Bracket literals.
 //
 // `[...]` names no collection in its tokens. A literal that names a type
 // (`Ids[1]`, `Path[1]`, `.Items[1]`) is the collection that type is built
-// on; one that names a std collection itself (`Vector[1]`, `Set[1]`,
-// `List[1]`) is that collection; and an unnamed one is the List, Vector or
-// Set its position expects, a distinct type over one of them included,
-// which it then builds, and a List where nothing fixes it. The decision is
+// on; one that names std's `Vector` or `Set` (`Vector[1]`, `Set[1]`) is
+// that collection; and an unnamed one is the List, Vector or Set its
+// position expects, a distinct type over one of them included, which it
+// then builds, and a List where nothing fixes it. A list literal has no
+// named form: `List[1]` is an error whose fix removes the name
+// (reportNamedListLit), and is checked as the list it would be. The decision is
 // recorded on the node (ast.ListLit.Kind) for the IR builder. A brace
 // literal is a map or a struct by its first entry, which the parser reads;
 // `Name{}` is decided here, by what Name declares (checkEmptyNamedMap).
@@ -207,6 +211,9 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 			// `Vector[1, 2]` is the vector `[1, 2]` is where one is
 			// expected, whatever is.
 			n.ShapeHead = true
+			if name == "List" {
+				c.reportNamedListLit(n)
+			}
 			n.Kind = map[string]ast.SeqKind{"List": ast.SeqList, "Vector": ast.SeqVector, "Set": ast.SeqSet}[name]
 			if dt := c.shapeHeadSubtype(expected); dt != nil {
 				// `Vector[x]` where a NonEmptyVector is expected builds it,
@@ -242,6 +249,28 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 		return c.distinctLiteralType(target, inner, ty)
 	}
 	return ty
+}
+
+// NamedListLitCode tags the error for a list literal with `List` in front.
+const NamedListLitCode = "named-list-literal"
+
+// reportNamedListLit reports `List[...]`, a list literal written with
+// std's `List` in front, at the name. Its help shows the literal without
+// the name when that fits on a line, and its fix removes the name.
+func (c *checker) reportNamedListLit(n *ast.ListLit) {
+	e := errAt(n.TypeName, "a list literal has no name in front")
+	e.Code = NamedListLitCode
+	bare := *n
+	bare.TypeName = nil
+	hint := "write the literal without `List`"
+	if text := format.RenderNode(&bare); !strings.Contains(text, "\n") {
+		hint = "write `" + text + "`"
+	}
+	if st, ok := n.TypeName.(*ast.SimpleType); ok {
+		e.Line, e.Col, e.EndLine, e.EndCol = st.Line, st.Col, st.Line, st.Col+len(st.Name)
+		e.Fix = parser.Replace("Remove `List`", st.Line, st.Col, st.Line, st.Col+len(st.Name), "")
+	}
+	c.report(e.WithHint(hint))
 }
 
 // spreadKind is the kind of an unnamed bracket literal with spreads whose
