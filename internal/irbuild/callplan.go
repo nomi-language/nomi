@@ -1,0 +1,180 @@
+package irbuild
+
+import (
+	"fmt"
+	"os"
+	"slices"
+	"testing"
+
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
+)
+
+// resolvedCallOf is the checker's record of call t (analysis.ResolvedCall),
+// nil when t has none. A call the builder made carries its record
+// (carryCall). A copy of a written call (a pipe stage with its head spliced
+// in first, a call requalified through its module's alias) keeps the
+// written call's position and arguments, and finds the record by them; a
+// call at that position with other arguments is another call, and has
+// none.
+func (g *gen) resolvedCallOf(t *ast.Call) *analysis.ResolvedCall {
+	fa := g.srcFA()
+	if fa == nil || t == nil {
+		return nil
+	}
+	if rec := g.carriedCalls[t]; rec != nil {
+		return rec
+	}
+	if rec := fa.Calls[t]; rec != nil {
+		return rec
+	}
+	if len(fa.Calls) == 0 {
+		return nil
+	}
+	if g.resolvedCallsAt == nil || g.resolvedCallsFA != fa {
+		g.resolvedCallsFA = fa
+		g.resolvedCallsAt = make(map[analysis.Pos]*ast.Call, len(fa.Calls))
+		for n := range fa.Calls {
+			if c, ok := n.(*ast.Call); ok {
+				g.resolvedCallsAt[analysis.Pos{Line: c.Line, Col: c.Col}] = c
+			}
+		}
+	}
+	written := g.resolvedCallsAt[analysis.Pos{Line: t.Line, Col: t.Col}]
+	if written == nil {
+		return nil
+	}
+	rec := fa.Calls[written]
+	args := t.Args
+	if rec.Piped && len(args) == len(written.Args)+1 {
+		args = args[1:]
+	}
+	if !slices.Equal(args, written.Args) {
+		return nil
+	}
+	return rec
+}
+
+// argPlan is the checker's placement of a call's written arguments, over
+// the arguments the builder lowers: the call's own, or a pipe stage's with
+// the head spliced in first.
+type argPlan struct {
+	// slots maps each argument's index to the parameter slot it fills. A
+	// slot absent from it is one no argument fills, which fillCallDefaults
+	// completes.
+	slots []int
+	// order is the arguments' indices in the order they are evaluated.
+	order []int
+}
+
+// callPlan is where each of t's arguments goes and the order they are
+// evaluated in, read from the checker's record of t
+// (analysis.ResolvedCall): the builder decides neither. params is how many
+// parameters the callee the builder is lowering t against has; ok is false
+// when the record places an argument past them, so that is not the callee
+// the checker placed the arguments for, which a route that tries one
+// callee after another finds this way. A callee with parameters after the
+// record's (a partial's entry, whose hidden slots follow the partial's
+// own) leaves them to their defaults.
+//
+// Every call the checker accepted has a record (TestElaborationGate), and a
+// call the builder makes carries one (carryCall), so a call with none, or
+// with other arguments than its record's, is the builder's own error.
+func (g *gen) callPlan(t *ast.Call, params int) (argPlan, bool) {
+	rec := g.resolvedCallOf(t)
+	if rec == nil {
+		panic(fmt.Sprintf("irbuild: %s:%d:%d: a call with no placement record", g.srcFA().FilePath, t.Line, t.Col))
+	}
+	// A pipe stage is lowered as a copy with its head spliced in first.
+	written, shift := len(t.Args), 0
+	if rec.Piped && len(t.Args) == len(rec.Order)+1 {
+		written, shift = len(t.Args)-1, 1
+	}
+	if written != len(rec.Order) {
+		panic(fmt.Sprintf("irbuild: %s:%d:%d: a call of %d arguments whose placement record has %d", g.srcFA().FilePath, t.Line, t.Col, written, len(rec.Order)))
+	}
+	if len(rec.Slots) > params {
+		return argPlan{}, false
+	}
+	plan := argPlan{slots: make([]int, len(t.Args)), order: make([]int, 0, len(t.Args))}
+	for i, slot := range rec.ArgSlots(written) {
+		if slot < 0 {
+			return argPlan{}, false
+		}
+		plan.slots[i+shift] = slot
+	}
+	if shift == 1 {
+		plan.slots[0] = -1
+		for slot, s := range rec.Slots {
+			if s.Fill == analysis.SlotPiped {
+				plan.slots[0] = slot
+			}
+		}
+		if plan.slots[0] < 0 {
+			return argPlan{}, false
+		}
+		plan.order = append(plan.order, 0)
+	}
+	for _, i := range rec.Order {
+		plan.order = append(plan.order, i+shift)
+	}
+	return plan, true
+}
+
+// carryCall makes rec the record of call, a call the builder made, until
+// done is called: the record of the stage or function value it stands for,
+// or the slots the builder wrote its arguments at. A call that lives as
+// long as the body it is in never calls done. A nil rec carries nothing.
+func (g *gen) carryCall(call *ast.Call, rec *analysis.ResolvedCall) (done func()) {
+	if rec == nil {
+		return func() {}
+	}
+	if g.carriedCalls == nil {
+		g.carriedCalls = map[*ast.Call]*analysis.ResolvedCall{}
+	}
+	g.carriedCalls[call] = rec
+	return func() { delete(g.carriedCalls, call) }
+}
+
+// callsProgramFunc reports whether the checker resolved call t to a `fn` one
+// of the program's files declares (analysis.Callee.InProgram), which the
+// routes for a std type's own functions do not lower: `Range.describe(r)`
+// for a program's `impl Describe for Range<Int>`.
+func (bl *irScalarBuilder) callsProgramFunc(t *ast.Call) bool {
+	rec := bl.g.resolvedCallOf(t)
+	return rec != nil && rec.Callee.InProgram
+}
+
+// calleeVerify compares, in a test binary, the function declaration each
+// call route chose with the one the checker recorded for the call
+// (analysis.Callee.Decl). NOMI_CALLEE_LOG=<file> compares in any binary and
+// writes each difference there instead of failing.
+var calleeVerify = testing.Testing() || os.Getenv("NOMI_CALLEE_LOG") != ""
+
+// verifyCallee fails when a route lowers t, a call the checker resolved to
+// a declared function, as a call of another declaration: the routes still
+// choose the callee from its spelling, and this holds each choice to the
+// record until the routes read it.
+func (g *gen) verifyCallee(t *ast.Call, decl *ast.FuncDef) {
+	if !calleeVerify || t == nil || decl == nil || g.srcFA() == nil {
+		return
+	}
+	rec := g.resolvedCallOf(t)
+	if rec == nil {
+		return
+	}
+	want, ok := rec.Callee.Decl.(*ast.FuncDef)
+	if !ok || want == decl {
+		return
+	}
+	msg := fmt.Sprintf("irbuild: %s:%d:%d: a call the checker resolved to `fn %s` (line %d) is lowered as a call of `fn %s` (line %d)",
+		g.srcFA().FilePath, t.Line, t.Col, want.Name, want.Line, decl.Name, decl.Line)
+	if out := os.Getenv("NOMI_CALLEE_LOG"); out != "" {
+		if f, err := os.OpenFile(out, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+			fmt.Fprintln(f, msg)
+			f.Close()
+		}
+		return
+	}
+	panic(msg)
+}

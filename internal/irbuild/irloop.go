@@ -53,6 +53,7 @@ import (
 	"maps"
 	"strconv"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -216,6 +217,8 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 		state := &ast.Ident{Name: "$state", Line: line, Col: col}
 		step = &ast.Call{Func: callee, Args: []ast.Node{state}, Line: line, Col: col}
+		// The loop passes the state as the step's first argument.
+		bl.g.carryCall(step, analysis.PositionalCall(1, 1))
 		lam = &ast.Lambda{
 			Params: []ast.Param{{Name: "$state", Line: line, Col: col}},
 			Body:   &ast.Block{Stmts: []ast.Node{step}, Line: line, Col: col},

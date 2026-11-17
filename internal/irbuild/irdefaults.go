@@ -236,7 +236,7 @@ func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps [
 // filled (fillCallDefaults). A call that omits nothing answers its own
 // operands.
 func (bl *irScalarBuilder) filledOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param, home defaultHome) (irQualArgs, bool) {
-	temps, _, mobile, ok := slottedOperands(t, args, params, decl)
+	temps, _, mobile, ok := bl.g.slottedOperands(t, args, params, decl)
 	home.params = decl
 	if !ok || !bl.fillCallDefaults(t, params, temps, mobile, home) {
 		return args, false

@@ -238,6 +238,8 @@ func (bl *irScalarBuilder) wrapperRef(ref ast.Node, name string, params []kind, 
 		child.boundK[p] = pk
 		call.Args = append(call.Args, &ast.Ident{Name: p, Line: line, Col: col})
 	}
+	// The function value passes its parameters in order.
+	defer g.carryCall(call, analysis.PositionalCall(len(params), len(params)))()
 	dst, k, ok := body(child, call)
 	if !ok || k != result || len(child.captures) != 0 {
 		return no()

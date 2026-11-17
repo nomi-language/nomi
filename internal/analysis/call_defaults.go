@@ -3,7 +3,8 @@ package analysis
 import "github.com/nomi-language/nomi/internal/ast"
 
 // DefaultedCall is what fills the parameters a call leaves out
-// (FileAnalysis.CallDefaults), or a function value's call fills
+// (FileAnalysis.CallDefaults, made with the call's placement,
+// recordPlacement), or a function value's call fills
 // (FileAnalysis.DefaultedRefs): the declaration whose defaults they take,
 // and which slots.
 type DefaultedCall struct {
@@ -27,79 +28,6 @@ type DefaultedCall struct {
 	// through the function that name is, which fills the slots. Nil for a
 	// call of the declaration by name.
 	Ref ast.Node
-}
-
-// defaultsDecl is the declaration whose defaults a call through funcNode
-// takes, with its symbol, and for a local copy of a declared function the
-// expression the copy was made from (DefaultedCall.Ref). ok is false for a
-// callee with no declaration behind it (a parameter, a field, a lambda or a
-// partial bound to a name, whose parameters the value fills).
-func (c *checker) defaultsDecl(funcNode ast.Node) (sym *Symbol, params []ast.Param, ref ast.Node, ok bool) {
-	for depth := 0; depth < maxPartialChain; depth++ {
-		s, found := c.callFuncSym(funcNode)
-		if !found || s == nil || s.Kind == SymbolParam {
-			return nil, nil, nil, false
-		}
-		switch d := s.Node.(type) {
-		case *ast.FuncDef:
-			return s, d.Params, ref, true
-		case *ast.ExternFunc:
-			return s, d.Params, ref, true
-		case *ast.InterfaceMethod:
-			return s, d.Params, ref, true
-		case *ast.Binding:
-			if _, isIdent := funcNode.(*ast.Ident); !isIdent || s.Kind != SymbolBinding || d.Value == nil {
-				return nil, nil, nil, false
-			}
-			value := ungroupExpr(d.Value)
-			if _, named := c.namedFuncParams(value); !named {
-				// A copy of a copy follows the chain; anything else (a
-				// lambda, a partial) carries its own defaults.
-				if _, chained := value.(*ast.Ident); !chained {
-					return nil, nil, nil, false
-				}
-			} else {
-				ref = value
-			}
-			funcNode = value
-		default:
-			return nil, nil, nil, false
-		}
-	}
-	return nil, nil, nil, false
-}
-
-// recordCallDefaults notes the parameters of call that its arguments leave
-// to their defaults: args are the written arguments, slots their routing
-// (computePositionalSlots or computePipeArgSlots), pipedSlot the slot a
-// pipe's subject fills or -1, and params the callee's parameter types. A
-// callee with no declaration behind it records nothing (defaultsDecl).
-func (c *checker) recordCallDefaults(call *ast.Call, args []ast.Node, slots []int, pipedSlot int, params []Type) {
-	if c.fa == nil || call == nil {
-		return
-	}
-	sym, decl, ref, ok := c.defaultsDecl(call.Func)
-	if !ok || len(decl) != len(params) {
-		return
-	}
-	names := make([]string, len(decl))
-	for i, p := range decl {
-		names[i] = p.Name
-	}
-	filled, _ := filledSlots(args, slots, pipedSlot, params, names)
-	var omitted []int
-	for i, f := range filled {
-		if !f && decl[i].Default != nil {
-			omitted = append(omitted, i)
-		}
-	}
-	if len(omitted) == 0 {
-		return
-	}
-	if c.fa.CallDefaults == nil {
-		c.fa.CallDefaults = map[*ast.Call]*DefaultedCall{}
-	}
-	c.fa.CallDefaults[call] = &DefaultedCall{Decl: sym.Node, Params: decl, File: sym.SourceFile, Slots: omitted, Ref: ref}
 }
 
 // recordDefaultedRef notes that node, a declared function named as a value

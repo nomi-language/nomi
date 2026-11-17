@@ -95,6 +95,7 @@ func (fb FileBodies) clone() FileBodies {
 	out.OperatorImpls = maps.Clone(fb.OperatorImpls)
 	out.TargetStructs = maps.Clone(fb.TargetStructs)
 	out.Memberships = maps.Clone(fb.Memberships)
+	out.Calls = maps.Clone(fb.Calls)
 	out.CallDefaults = maps.Clone(fb.CallDefaults)
 	out.HoleDisplays = maps.Clone(fb.HoleDisplays)
 	out.Operators = maps.Clone(fb.Operators)

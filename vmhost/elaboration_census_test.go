@@ -117,7 +117,9 @@ func TestElaborationGate(t *testing.T) {
 }
 
 // gatedImplicit are the implicit operations the checker records, which
-// TestElaborationGate holds to zero: a call leaving defaulted parameters
+// TestElaborationGate holds to zero: a call's argument placement and
+// classified callee (Calls),
+// a call leaving defaulted parameters
 // out (CallDefaults), an interpolation hole (HoleDisplays), an operator
 // (Operators), a value entering an interface (Coercions), a source
 // entering an `Iter<T>` (IterViews), a value converting below its top
@@ -126,6 +128,8 @@ func TestElaborationGate(t *testing.T) {
 // call of an interface function dispatched where it runs
 // (Symbol.CallInterface).
 var gatedImplicit = map[string]bool{
+	analysis.ElabPlacementUnrecorded:     true,
+	analysis.ElabCalleeUnclassified:      true,
 	analysis.ElabDefaultsUnrecorded:      true,
 	analysis.ElabDisplayUnrecorded:       true,
 	analysis.ElabOperatorNominal:         true,

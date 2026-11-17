@@ -155,6 +155,7 @@ func (bl *irScalarBuilder) fromCall(t *ast.TryOp, conv *analysis.Symbol, e ir.Te
 		Line: t.Line,
 		Col:  t.Col,
 	}
+	defer bl.g.carryCall(call, analysis.PositionalCall(1, 1))()
 	args := irQualArgs{temps: []ir.Temp{e}, kinds: []kind{ek}, mobile: []bool{true}, ok: true}
 	var plan *irQualPlan
 	if d := bl.g.implWriting(fk, fd); d != nil {

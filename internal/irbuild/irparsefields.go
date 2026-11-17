@@ -4,6 +4,7 @@ import (
 	"maps"
 	"strconv"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -208,6 +209,7 @@ func (bl *irScalarBuilder) parseCall(t *ast.Call, i int, text ir.Temp, part kind
 		Args: []ast.Node{&ast.Ident{Name: name, Line: line}},
 		Line: line,
 	}
+	defer bl.g.carryCall(call, analysis.PositionalCall(1, 1))()
 	if irKindDeclared(part) {
 		v, rk, _, ok := bl.kindImplCall(call, part, "parse")
 		return v, rk, ok

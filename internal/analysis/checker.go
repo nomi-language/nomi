@@ -1647,6 +1647,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkUndeterminedTypeArgs()
 	c.closeOpenVariables()
 	c.settleCallDefaults()
+	c.settleCallees()
 	c.recordCallInterfaces(nodes)
 	c.recordHoleDisplays()
 	c.recordOperatorUses()
@@ -4527,6 +4528,12 @@ func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
 		ty = proven
 		c.fa.recordExprType(node, ty)
 	}
+	// A callback takes its source's elements as the position passes them
+	// where their range proves its parameter's subtype (element_ranges.go).
+	if passed := c.callbackAsPassed(node, ty, expected); passed != nil {
+		ty = passed
+		c.fa.recordExprType(node, ty)
+	}
 	return ty
 }
 
@@ -7238,6 +7245,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				}
 			}
 			if then, ok := rhs.(*ast.Then); ok {
+				c.recordStageCall(then)
 				c.registerControlFlowHover(then.Line, then.Col, "then", left, right, left != nil, false)
 			}
 		}
@@ -8181,13 +8189,8 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	// first argument (arg -1).
 	fills := []pipeFill{{slot: 0}}
 
-	// Pre-compute the slot mapping for explicit args. Mirrors
-	// computePositionalSlots from the direct-call path: identity mapping
-	// (positional i → slot i+argShift), with trailing-lambda routing
-	// applied when the last positional is a lambda that would otherwise
-	// land in a non-last slot. Without this, `xs |> f(fn y -> ...)` with a
-	// defaulted middle param misroutes the lambda to the middle slot,
-	// dropping bidirectional inference into the lambda body.
+	// The explicit arguments are placed as a direct call's are, after the
+	// piped value (placeArgs).
 	var pipeSlots []int
 	if pipeCall != nil {
 		// Too many arguments, counting the piped value, as the direct call
@@ -8217,13 +8220,13 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 					"expected %s, got %d (counting the piped value)", argumentCount(fewest), got)))
 			}
 		}
-		pipeSlots = computePipeArgSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
+		pipeSlots = positionalSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
 		c.routeAroundSeed(pipeCall, pipeCall.Args, pipeSlots, len(ft.Params))
 		for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
 			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
 		}
 		c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
-		c.recordCallDefaults(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
+		c.recordPlacement(pipeCall, pipeCall.Args, pipeSlots, true, ft.Params)
 	}
 
 	// Check if the function is generic.
@@ -8280,7 +8283,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			defParams := c.callDefParams(pipeCall.Func)
 			for i, arg := range pipeCall.Args {
 				paramIdx := pipeSlots[i]
-				// computePipeArgSlots returns -1 for named args, since they
+				// pipeSlots holds -1 for named args, since they
 				// route by name rather than position. Resolving that name to
 				// its slot here is what lets a named argument contribute to
 				// inference: without it a type param that only appears in
@@ -8506,78 +8509,6 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 	}
 
 	return ft.Return
-}
-
-// computePipeArgSlots returns the param slot each pipeCall.Args[i] targets.
-// argShift is 1 when the piped value is prepended (no placeholder) and 0
-// when the piped value substitutes for an explicit `&1` placeholder in args.
-// Named args claim their named param; remaining positional args fill slots
-// left-to-right starting at argShift, skipping claimed slots. If the last
-// positional arg is a lambda and the last param slot is unclaimed but not
-// the lambda's identity-mapped slot, the lambda is re-routed to the last
-// slot — matching the runtime's trailing-lambda routing in resolveArgs.
-// Returns -1 for NamedArg entries (those are routed by name elsewhere).
-func computePipeArgSlots(args []ast.Node, argShift int, paramNames []string, params []Type) []int {
-	out := make([]int, len(args))
-	claimed := make([]bool, len(params))
-	for _, arg := range args {
-		na, ok := arg.(*ast.NamedArg)
-		if !ok {
-			continue
-		}
-		for j, pn := range paramNames {
-			if pn == na.Name {
-				if j < len(claimed) {
-					claimed[j] = true
-				}
-				break
-			}
-		}
-	}
-	nextSlot := argShift
-	advance := func() int {
-		for nextSlot < len(params) && claimed[nextSlot] {
-			nextSlot++
-		}
-		s := nextSlot
-		nextSlot++
-		return s
-	}
-	lastPosIdx := -1
-	seenNamed := false
-	for i, arg := range args {
-		if _, isNamed := arg.(*ast.NamedArg); isNamed {
-			out[i] = -1
-			seenNamed = true
-			continue
-		}
-		// A positional before any named argument keeps its slot, as in
-		// computePositionalSlots.
-		if seenNamed {
-			out[i] = advance()
-		} else {
-			out[i] = nextSlot
-			nextSlot++
-		}
-		lastPosIdx = i
-	}
-	if lastPosIdx < 0 {
-		return out
-	}
-	// A trailing named function routes like a trailing lambda, as in
-	// computePositionalSlots.
-	if !isLambdaArg(args[lastPosIdx]) && !routesAsTrailingFunc(args[lastPosIdx], params, out[lastPosIdx]) {
-		return out
-	}
-	lastParam := len(params) - 1
-	if lastParam < 0 || claimed[lastParam] {
-		return out
-	}
-	if out[lastPosIdx] == lastParam {
-		return out
-	}
-	out[lastPosIdx] = lastParam
-	return out
 }
 
 func (c *checker) checkUnary(n *ast.Unary) Type {
@@ -9297,14 +9228,14 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	// and the last param slot would be empty under straight positional
 	// fill (and isn't claimed by a named arg), route the lambda to the
 	// last slot so its callback type drives lambda inference.
-	posSlots := computePositionalSlots(n.Args, ft.Params, c.callDefParams(n.Func))
+	posSlots := positionalSlots(n.Args, 0, c.callDefParams(n.Func), ft.Params)
+	c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
 	if !isDispatch {
 		for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
 			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
 		}
 		if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
 			c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
-			c.recordCallDefaults(n, n.Args, posSlots, -1, ft.Params)
 		}
 	}
 
@@ -9550,6 +9481,7 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 	if !ok {
 		return nil, false
 	}
+	c.recordPositional(n, false)
 	// A partial (`&Int.add(7, &1)`): each open operand takes the expected
 	// function's parameter of its number, and the call is a function of its
 	// open operands whose result is the impl's.
@@ -9594,6 +9526,7 @@ func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, piped ast.Nod
 	if !ok {
 		return nil, false
 	}
+	c.recordPositional(stage, true)
 	right := c.checkNode(stage.Args[0])
 	if right == nil {
 		return nil, true
@@ -9899,6 +9832,7 @@ func (c *checker) isTestingCheckCall(n *ast.Call) bool {
 }
 
 func (c *checker) checkTestingCheckCall(n *ast.Call) Type {
+	c.recordPositional(n, false)
 	line, col := testingCheckKeywordPos(n)
 	if len(n.Args) != 1 {
 		c.report(arityError(n, n.Args, 1, 0, fmt.Sprintf("testing.check expects 1 argument, got %d", len(n.Args))))
@@ -9947,10 +9881,7 @@ func (c *checker) callDefParamHasDefault(funcNode ast.Node) []bool {
 // `fn middle(a: Int, b: Int = 10, c: Int)`, `middle(1, 2)` has as many
 // arguments as required parameters, but positional arguments fill slots in
 // order, so 2 lands in `b` and `c` gets nothing. slots is the positional
-// routing (computePositionalSlots or computePipeArgSlots); pipedSlot is the
-// slot a pipe fills, or -1. A final positional function reference routes to
-// a trailing callback parameter as a lambda does (routesAsTrailingFunc),
-// which computePipeArgSlots does not apply, so it is applied here.
+// routing (positionalSlots); pipedSlot is the slot a pipe fills, or -1.
 func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slots []int, pipedSlot int, params []Type) {
 	nParams := len(params)
 	names := c.callDefParams(call.Func)
@@ -9990,9 +9921,7 @@ func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slot
 // filledSlots is which of a call's parameter slots its arguments fill, and
 // which of those a positional argument fills: each named argument's
 // parameter, each positional argument's slot (slots, the routing
-// computePositionalSlots or computePipeArgSlots made), a final positional
-// function reference routed to a trailing callback parameter as a lambda
-// is (routesAsTrailingFunc), and pipedSlot, the slot a pipe fills, or -1.
+// positionalSlots made), and pipedSlot, the slot a pipe fills, or -1.
 func filledSlots(args []ast.Node, slots []int, pipedSlot int, params []Type, names []string) (filled, positional []bool) {
 	nParams := len(params)
 	filled = make([]bool, nParams)
@@ -10000,28 +9929,17 @@ func filledSlots(args []ast.Node, slots []int, pipedSlot int, params []Type, nam
 	if pipedSlot >= 0 && pipedSlot < nParams {
 		filled[pipedSlot] = true
 	}
-	lastPos := -1
 	for i, arg := range args {
 		if na, ok := arg.(*ast.NamedArg); ok {
-			for j, name := range names {
-				if name == na.Name {
-					filled[j] = true
-					break
-				}
+			if j := namedArgSlot(na.Name, names); j >= 0 && j < nParams {
+				filled[j] = true
 			}
 			continue
 		}
-		lastPos = i
-	}
-	for i, arg := range args {
-		if _, ok := arg.(*ast.NamedArg); ok || i >= len(slots) {
+		if i >= len(slots) {
 			continue
 		}
-		slot := slots[i]
-		if i == lastPos && !filled[nParams-1] && routesAsTrailingFunc(arg, params, slot) {
-			slot = nParams - 1
-		}
-		if slot >= 0 && slot < nParams {
+		if slot := slots[i]; slot >= 0 && slot < nParams {
 			filled[slot] = true
 			positional[slot] = true
 		}
@@ -10029,104 +9947,13 @@ func filledSlots(args []ast.Node, slots []int, pipedSlot int, params []Type, nam
 	return filled, positional
 }
 
-// computePositionalSlots returns a slice mapping the i-th positional arg
-// in `args` to a param slot index in `params`. The base mapping is identity
-// (positional i → param i). When the runtime's trailing-lambda routing
-// applies — last positional is a lambda, the last param slot is empty under
-// straight positional fill, and no named arg targets that slot — the last
-// positional's slot is changed to the last param index so the lambda's
-// expected callback type drives lambda inference. Slots claimed by named
-// args are skipped over (so positional slots stay consecutive among
-// non-named slots).
-//
-// For non-positional args (NamedArg, etc.) the corresponding entry is -1
-// (unused); callers index this by their own positional counter.
-func computePositionalSlots(args []ast.Node, params []Type, paramNames []string) []int {
-	out := make([]int, len(args))
-	// Track which slots named args claim so positional fill skips them.
-	claimed := make([]bool, len(params))
-	for _, arg := range args {
-		na, ok := arg.(*ast.NamedArg)
-		if !ok {
-			continue
-		}
-		for j, pn := range paramNames {
-			if pn == na.Name {
-				if j < len(claimed) {
-					claimed[j] = true
-				}
-				break
-			}
-		}
-	}
-	// Fill positional slots left-to-right, skipping claimed ones.
-	nextSlot := 0
-	advance := func() int {
-		for nextSlot < len(params) && claimed[nextSlot] {
-			nextSlot++
-		}
-		s := nextSlot
-		nextSlot++
-		return s
-	}
-	// A positional written before any named argument means the slot it
-	// sits in: `add(1, a: 2)` puts 1 in
-	// slot 0, which is the duplicate positionalNamedConflicts reports. Only
-	// one written after a named argument skips the slots names claimed.
-	posIdx := 0
-	seenNamed := false
-	for i, arg := range args {
-		if _, isNamed := arg.(*ast.NamedArg); isNamed {
-			out[i] = -1
-			seenNamed = true
-			continue
-		}
-		if seenNamed {
-			out[i] = advance()
-		} else {
-			out[i] = nextSlot
-			nextSlot++
-		}
-		posIdx++
-	}
-	// Trailing-lambda routing: if the last positional is a lambda, its
-	// assigned slot isn't the last param slot, and the last param slot
-	// isn't claimed, route the lambda to the last slot.
-	if posIdx == 0 || len(params) == 0 {
-		return out
-	}
-	lastPosArgIdx := -1
-	for i := len(args) - 1; i >= 0; i-- {
-		if _, isNamed := args[i].(*ast.NamedArg); !isNamed {
-			lastPosArgIdx = i
-			break
-		}
-	}
-	if lastPosArgIdx < 0 {
-		return out
-	}
-	lastParam := len(params) - 1
-	if !isLambdaArg(args[lastPosArgIdx]) &&
-		!routesAsTrailingFunc(args[lastPosArgIdx], params, out[lastPosArgIdx]) {
-		return out
-	}
-	if claimed[lastParam] {
-		return out
-	}
-	if out[lastPosArgIdx] == lastParam {
-		return out
-	}
-	out[lastPosArgIdx] = lastParam
-	return out
-}
-
 // positionalNamedConflicts reports each named argument whose parameter a
 // positional argument already fills: `sum(1, a: 2)`, where the 1 was written
 // before any named argument and so means slot 0, or an earlier named
 // argument already fills: `sum(a: 1, a: 2)`, reported at the second. Such a
 // call gives one parameter two values, so it is rejected here.
-// slots is the positional routing (computePositionalSlots or
-// computePipeArgSlots, -1 for a named argument) and offset the slots filled
+// slots is the positional routing (positionalSlots, -1 for a named
+// argument) and offset the slots filled
 // ahead of args, a piped value's.
 func positionalNamedConflicts(args []ast.Node, slots []int, paramNames []string, offset int) []*ast.NamedArg {
 	filled := map[int]bool{}
@@ -10705,38 +10532,6 @@ func (c *checker) calleeIsNamelessValue(funcNode ast.Node) bool {
 	return false
 }
 
-// calleeCopiesADeclaration reports whether a call's callee is a binding that
-// copies, directly or through other copies, a declared function
-// (`g = parse`, `g = Parser.parse`) or a lambda or a partial application
-// bound to a name (`alias = f` after `f = fn x = 1 -> x`). A `fn` and a
-// lambda bound to a name are two ways to name a function, so a copy of
-// either keeps its defaults, which the IR builder supplies by following the
-// value back to the declaration (callablePlan); it has no parameter names.
-func (c *checker) calleeCopiesADeclaration(funcNode ast.Node) bool {
-	for depth := 0; depth < maxPartialChain; depth++ {
-		id, ok := funcNode.(*ast.Ident)
-		if !ok {
-			return false
-		}
-		sym, ok := c.callFuncSym(id)
-		if !ok || sym.Kind != SymbolBinding {
-			return false
-		}
-		b, ok := sym.Node.(*ast.Binding)
-		if !ok {
-			return false
-		}
-		if c.calleeParams(id) != nil {
-			return depth > 0
-		}
-		if _, named := c.namedFuncParams(b.Value); named {
-			return true
-		}
-		funcNode = b.Value
-	}
-	return false
-}
-
 // namedArgSlot is the parameter slot a named argument names, or -1.
 func namedArgSlot(name string, paramNames []string) int {
 	for j, pn := range paramNames {
@@ -11105,8 +10900,8 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// substitution so solved type params flow into subsequent arguments
 	// (enabling lambda parameter inference from earlier args).
 	//
-	// Arg → param-slot mapping goes through computePositionalSlots — the
-	// same routing the non-generic path uses — so trailing-lambda routing
+	// Arg → param-slot mapping goes through positionalSlots, the
+	// same routing the non-generic path uses, so trailing-lambda routing
 	// applies to generic callees too (a final lambda skips a defaulted
 	// middle param into the last slot: `Iter.sort_by(users, fn u -> u.name)`).
 	// NamedArg entries come back as -1 and route by name to the parameter
@@ -11114,14 +10909,14 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// against the parameter at its written position rejected
 	// `spread(1, twice: True)` as "argument 2: expected List<Int>, got Bool".
 	defParams := c.callDefParams(n.Func)
-	posSlots := computePositionalSlots(n.Args, ft.Params, defParams)
+	posSlots := positionalSlots(n.Args, 0, defParams, ft.Params)
 	c.routeAroundSeed(n, n.Args, posSlots, len(ft.Params))
+	c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
 	for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
 		c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
 	}
 	if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
 		c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
-		c.recordCallDefaults(n, n.Args, posSlots, -1, ft.Params)
 	}
 	// instArgs pairs each parameter type with its argument's type, for the
 	// polymorphic-recursion check (recordInstantiation).
@@ -11940,7 +11735,7 @@ func embedsWidenedSubs(subs, target map[*TypeParam_]Type, values [][2]Type) map[
 // can.
 func (c *checker) partialCallShape(n *ast.Call, ft *FuncType) Type {
 	defParams := c.callDefParams(n.Func)
-	posSlots := computePositionalSlots(n.Args, ft.Params, defParams)
+	posSlots := positionalSlots(n.Args, 0, defParams, ft.Params)
 	var params []Type
 	for i, arg := range n.Args {
 		if !isPlaceholderArg(arg) {
@@ -12416,101 +12211,6 @@ func (c *checker) callFuncSym(funcNode ast.Node) (*Symbol, bool) {
 	return sym, true
 }
 
-// calleeParams returns the parameter list of the callable that funcNode
-// resolves to, supporting:
-//   - direct fn references (`add(...)` → *ast.FuncDef)
-//   - host fn references (`io.print(...)` → *ast.ExternFunc)
-//   - lambdas bound to a name (`f = fn x -> ...; f(...)` → *ast.Binding whose
-//     Value is *ast.Lambda)
-//   - partial applications bound to a name (`f = connect(_, port: _)`):
-//     the callee's parameters at the open slots (partialOpenParams)
-//
-// Returns nil when the callee can't be resolved or isn't a callable with
-// known params (e.g. a higher-order arg, an interface-method dispatch).
-func (c *checker) calleeParams(funcNode ast.Node) []ast.Param {
-	return c.calleeParamsDepth(funcNode, 0)
-}
-
-func (c *checker) calleeParamsDepth(funcNode ast.Node, depth int) []ast.Param {
-	sym, ok := c.callFuncSym(funcNode)
-	if !ok {
-		return nil
-	}
-	// A parameter's symbol points at the function that declares it, whose
-	// parameters are not the parameter's own: `g` in `fn apply(g: (Int) ->
-	// Int)` has a function type and no names.
-	if sym.Kind == SymbolParam {
-		return nil
-	}
-	switch def := sym.Node.(type) {
-	case *ast.FuncDef:
-		return def.Params
-	case *ast.ExternFunc:
-		return def.Params
-	case *ast.InterfaceMethod:
-		// An interface-qualified or type-parameter-qualified call
-		// (`Display.to_string(value: x)`, `T.to_string(value: x)`,
-		// `Struct.update(p, updates: {...})`) names the interface's own
-		// parameters.
-		return def.Params
-	case *ast.Binding:
-		switch v := def.Value.(type) {
-		case *ast.Lambda:
-			return v.Params
-		case *ast.Capture:
-			if call := v.PartialCall(); call != nil {
-				if depth < maxPartialChain {
-					return c.partialOpenParams(call, depth+1)
-				}
-				return nil
-			}
-			return captureParams(v)
-		}
-	}
-	return nil
-}
-
-// maxPartialChain bounds how many bound partial applications calleeParams
-// follows back to a declaration.
-const maxPartialChain = 64
-
-// partialOpenParams is the parameter list of the function a partial
-// application makes: the callee's parameter at each `_`, in the order the
-// placeholders are written, with its name and default. A partial is called by those
-// names (`f = connect("h", port: _)` then `f(port: 80)`) and leaves a
-// defaulted one to its default, as the IR builder lowers it
-// (internal/irbuild/irpartial.go). Arguments reach slots as in any call
-// (computePositionalSlots). It is nil when the callee's parameters are
-// unknown or an argument names no slot, so a call of the partial is checked
-// as a call through an unnamed function type.
-func (c *checker) partialOpenParams(call *ast.Call, depth int) []ast.Param {
-	params := c.calleeParamsDepth(call.Func, depth)
-	if params == nil {
-		return nil
-	}
-	names := make([]string, len(params))
-	for i, p := range params {
-		if p.Destructure == nil {
-			names[i] = p.Name
-		}
-	}
-	slots := computePositionalSlots(call.Args, make([]Type, len(params)), names)
-	var open []ast.Param
-	for i, a := range call.Args {
-		slot, value := slots[i], a
-		if na, named := a.(*ast.NamedArg); named {
-			slot, value = namedArgSlot(na.Name, names), na.Value
-		}
-		if slot < 0 || slot >= len(params) {
-			return nil
-		}
-		if _, isOpen := value.(*ast.Placeholder); isOpen {
-			open = append(open, params[slot])
-		}
-	}
-	return open
-}
-
 // callParamIndex returns the slot index of the parameter named `name` in
 // the function being called via funcNode. Returns -1 when not found.
 func (c *checker) callParamIndex(funcNode ast.Node, name string) int {
@@ -12539,6 +12239,7 @@ func (c *checker) callParamName(funcNode ast.Node, paramIdx int) string {
 // literal of the type, built from the tuple's elements, is `Pair(1, "x")`
 // (checkNamedTupleLit).
 func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *TupleType) {
+	c.recordPositional(n, false)
 	// Call-form: exactly one arg whose type matches the inner tuple type.
 	if len(n.Args) == 1 {
 		argTy := c.checkNodeExpecting(n.Args[0], inner)
@@ -12605,6 +12306,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 // types, mirroring how `Box{v: 1}` (literal-attach) infers `Box<Int>`.
 // The returned StructType carries the inferred TypeArgs.
 func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
+	c.recordPositional(n, false)
 	c.checkOpaqueStructCall(n, st)
 	if c.reportNamedCtorArgs(n.Args, fmt.Sprintf(structCallFormNameHint, st.Name, st.Name)) {
 		return st
@@ -12685,6 +12387,7 @@ func (c *checker) checkOpaqueStructCall(n *ast.Call, st *StructType) {
 // struct as its expected type, so the record's fields are matched by type,
 // as for a non-literal argument.
 func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, pipedTy Type, st *StructType) Type {
+	c.recordPositional(call, true)
 	c.checkOpaqueStructCall(call, st)
 	if len(call.Args) != 0 {
 		for _, arg := range call.Args {

@@ -253,7 +253,7 @@ func (bl *irScalarBuilder) updateBaseField(at ast.Node, k kind, base ir.Temp, na
 // A `Struct` a type parameter or local interface names declines here. Its
 // arguments may be named by `Struct`'s parameters
 // (`Struct.update(updates: {x: 1}, original: p)`); they are evaluated in
-// Nomi's order, positionals first and then named arguments as written.
+// Nomi's order, as written.
 func (bl *irScalarBuilder) structUpdateCall(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Args) != 2 || !bl.g.stdStructUpdateIsStds() {
@@ -262,16 +262,15 @@ func (bl *irScalarBuilder) structUpdateCall(t *ast.Call) (ir.Temp, kind, bool, b
 	if _, local := bl.g.ifaceNamed("Struct"); local {
 		return no()
 	}
-	ops, ok := structUpdateOperands(t.Args)
+	ops, ok := bl.g.structUpdateOperands(t)
 	if !ok {
 		return no()
 	}
 	lit, isLit := argExpr(t.Args[ops.patch]).(*ast.StructLit)
-	if !isLit {
+	if !isLit || lit.TypeName != nil || lit.Spread != nil {
+		// A patch that is a value: a binding, a call, a literal that names
+		// its type or spreads another value.
 		return bl.structUpdateValue(t, ops)
-	}
-	if lit.TypeName != nil || lit.Spread != nil {
-		return no()
 	}
 	recorded := bl.recording > 0 && bl.qualRecord == t
 	if (ops.patchFirst || recorded) && patchHasHole(lit) {
@@ -350,6 +349,15 @@ func (bl *irScalarBuilder) structUpdateValue(t *ast.Call, ops structUpdateArgs) 
 	}
 	base, k := temps[ops.base], kinds[ops.base]
 	rec, rk := temps[ops.patch], kinds[ops.patch]
+	if rk == k && irRetainedUpdateKind(k) && k.tag == tagNamed {
+		// A patch of the base's own struct type names every field, so the
+		// update is the patch.
+		if bl.recording > 0 && bl.qualRecord == t {
+			bl.qualRecordArgs = irQualArgs{temps: temps, kinds: kinds, mobile: []bool{true, true}, ok: true}
+			bl.qualRecordSeen = true
+		}
+		return rec, k, false, true
+	}
 	if !irRetainedUpdateKind(k) || rk.tag != tagAnonStruct || rk.comp == nil {
 		bl.g.dc.note("a Struct.update patch value that is not an anonymous struct: " + rk.nomi())
 		return no()
@@ -380,9 +388,9 @@ type structUpdateArgs struct {
 
 // structUpdateOperands places `Struct.update`'s two written arguments,
 // positional or named by `Struct`'s parameters (`original`, `updates`), as
-// any call places them (argSlotPlan).
-func structUpdateOperands(args []ast.Node) (structUpdateArgs, bool) {
-	plan, planned := argSlotPlan(args, make([]kind, 2), []string{"original", "updates"})
+// the checker placed them (callPlan).
+func (g *gen) structUpdateOperands(t *ast.Call) (structUpdateArgs, bool) {
+	plan, planned := g.callPlan(t, 2)
 	if !planned || len(plan.order) != 2 {
 		return structUpdateArgs{}, false
 	}

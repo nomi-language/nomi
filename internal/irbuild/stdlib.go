@@ -619,20 +619,6 @@ type stdFunc struct {
 
 	params []kind
 	result kind
-	// paramNames is the declared parameter names, positionally and the same
-	// length as params, so a call site can place a NAMED argument.
-	//
-	// Held HERE rather than read off `decl`, and that is the whole point of the
-	// field: `decl` is a `*ast.FuncDef` and is NIL for a `host fn`, which is an
-	// `*ast.ExternFunc`. `supervisors.Supervisor.new`, the usual target of a
-	// named argument, is an extern, so a names-from-decl route would answer for
-	// exactly the population that does not need it.
-	//
-	// A DESTRUCTURING parameter contributes "" — it has no name a call site
-	// could write, and no NamedArg's name can be empty, so the slot is
-	// unclaimable by name rather than mis-claimable.
-	paramNames []string
-
 	// arityMin is the lowest POSITIONAL arity a call site may use. It is
 	// len(params) for everything except a Nomi body whose TRAILING parameters
 	// carry defaults and for which arity-reduced bodies were built — see
@@ -2139,13 +2125,6 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 	for i, p := range params {
 		k, headName := stdParamKind(p, anchors)
 		f.params = append(f.params, k)
-		// Same loop as params, so the two vectors cannot get out of step: a
-		// call site indexes one by the slot it read from the other.
-		if p.Destructure != nil {
-			f.paramNames = append(f.paramNames, "")
-		} else {
-			f.paramNames = append(f.paramNames, p.Name)
-		}
 		if recv != "" && f.selfIdx < 0 && headName == recv {
 			f.selfIdx = i
 		}

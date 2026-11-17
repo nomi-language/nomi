@@ -342,6 +342,13 @@ type FileBodies struct {
 	// call, so it records what a written call records, and the IR builder
 	// lowers it with x evaluated first. Nil until the first record.
 	Memberships map[*ast.Binary]*ast.Call
+	// Calls maps each call to what the checker decided about it
+	// (resolved_call.go): what fills each of the callee's parameters and
+	// the order its arguments are evaluated in. A `then` or `tap` stage,
+	// which calls its function with the piped value, is keyed by the
+	// stage. The IR builder places a call's arguments from this record
+	// alone. Nil until the first record.
+	Calls map[ast.Node]*ResolvedCall
 	// CallDefaults maps each call that leaves a defaulted parameter out to
 	// the declaration whose defaults fill it and the slots it fills
 	// (call_defaults.go). The IR builder fills a call's omitted parameters

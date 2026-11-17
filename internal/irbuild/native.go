@@ -612,6 +612,14 @@ type gen struct {
 	// a copy of a written call (callDefaultsOf).
 	callDefaultsFA *analysis.FileAnalysis
 	callDefaultsAt map[analysis.Pos]*analysis.DefaultedCall
+	// resolvedCallsAt indexes resolvedCallsFA's Calls by position, for a
+	// copy of a written call (resolvedCallOf).
+	resolvedCallsFA *analysis.FileAnalysis
+	resolvedCallsAt map[analysis.Pos]*ast.Call
+	// carriedCalls is the record of each call the builder made that stands
+	// for something the checker recorded under another node, or whose
+	// arguments the builder wrote at their slots (carryCall).
+	carriedCalls map[*ast.Call]*analysis.ResolvedCall
 	// synthDefaults is the record each call callFuncValueOf is lowering
 	// fills from: the default-filled function value's, or the copied
 	// function's.

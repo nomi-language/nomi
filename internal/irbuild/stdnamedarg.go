@@ -8,8 +8,8 @@ import (
 //
 // # Placement
 //
-// A named argument to a std callee is placed by argSlotPlan (sugar.go) over
-// the declaration's own parameter names (stdParamNames):
+// A named argument to a std callee is placed as the checker recorded
+// (callPlan):
 //
 //	calendar Time.new(hour, minute, second: Int = 0, nanosecond: Int = 0)
 //	                                   Time.new(10, 30, 15)
@@ -17,15 +17,14 @@ import (
 //
 // The two rows are the same std callee, one named argument apart.
 //
-// # Evaluation order is not slot order and not written order
+// # Evaluation order is written order, not slot order
 //
-// The written arguments are partitioned and positionals are drained before
-// named ones (see sugar.go's argSlotPlan header), so three orders are in
-// play and no two coincide in general:
+// Arguments are evaluated as written (spec §8 *Evaluation order*; callPlan's
+// order), which is not the order of their slots:
 //
 //	Supervisor.new(shutdown_timeout: D, max_running: 4)
 //	  written    shutdown_timeout, max_running
-//	  evaluation shutdown_timeout, max_running   (both named, written order)
+//	  evaluation shutdown_timeout, max_running
 //	  SLOT       max_running, shutdown_timeout   (std declares max_running first)
 //
 // So a caller cannot lower the arguments in slot order: that would differ on
@@ -58,22 +57,6 @@ import (
 //     differ per candidate. Rather than break that cycle by guessing, this
 //     requires every candidate to yield the SAME placement and refuses when they
 //     disagree. A set of one satisfies it trivially.
-
-// stdParamNames is one std declaration's parameter names, positionally, for
-// argSlotPlan's name table.
-//
-// Reads the FIELD and not `f.decl`, because `decl` is a `*ast.FuncDef` and is
-// nil for every `host fn`, such as `supervisors.Supervisor.new`.
-//
-// Answers nil for a nil function, and argSlotPlan's own contract covers a nil or
-// short table: it declines to place a named argument rather than guessing, and
-// positional behaviour is unaffected.
-func stdParamNames(f *stdFunc) []string {
-	if f == nil {
-		return nil
-	}
-	return f.paramNames
-}
 
 // contiguousSlots reports whether the plan claims exactly slots 0..n-1, and
 // names the lowest unclaimed slot below the highest claimed one when it does
