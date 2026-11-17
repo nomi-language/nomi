@@ -42,10 +42,10 @@ func (g *gen) recordedImplItem(decl ast.Node, block *ast.ImplBlock, recv kind) (
 	return nil, nil
 }
 
-// registeredItem is this gen's item of decl, of block when it is not nil,
-// whose receiver at answers.
+// registeredItem is this gen's item of decl (ownDecl), of block when it is
+// not nil, whose receiver at answers.
 func (g *gen) registeredItem(decl ast.Node, block *ast.ImplBlock, at func(kind) bool) *implItem {
-	for _, it := range g.implItemsByDecl[decl] {
+	for _, it := range g.implItemsByDecl[g.ownDecl(decl)] {
 		if it.impl == nil || block != nil && (it.impl.decl == nil || !sameImplBlock(it.impl.decl, block)) {
 			continue
 		}
@@ -76,6 +76,26 @@ func (g *gen) recordGens() []*gen {
 	return out
 }
 
+// ownDecl is decl, a declaration a record names, as this gen's module
+// declares it: for a std module checked from edited source, the edited
+// twin of the shared analysis's declaration a module checked against the
+// shared analysis names (Module.twins, one std function in two parses:
+// sameDecl), else decl itself.
+func (g *gen) ownDecl(decl ast.Node) ast.Node {
+	if twin, ok := g.twins[decl]; ok {
+		return twin
+	}
+	return decl
+}
+
+// ownFunc is ownDecl for a function.
+func (g *gen) ownFunc(fd *ast.FuncDef) *ast.FuncDef {
+	if twin, ok := g.ownDecl(fd).(*ast.FuncDef); ok {
+		return twin
+	}
+	return fd
+}
+
 // isGenericInstance reports whether k is an instance of a generic type a
 // file declares: a gen's own instance or its mirror of another's.
 func isGenericInstance(k kind) bool {
@@ -92,7 +112,7 @@ func isGenericInstance(k kind) bool {
 func (g *gen) recordedOwnerItem(t *ast.Call, decl ast.Node, block *ast.ImplBlock) (*gen, *implItem) {
 	for _, og := range g.recordGens() {
 		var filed []*implItem
-		for _, it := range og.implItemsByDecl[decl] {
+		for _, it := range og.implItemsByDecl[og.ownDecl(decl)] {
 			if it.impl != nil && (block == nil || it.impl.decl != nil && sameImplBlock(it.impl.decl, block)) {
 				filed = append(filed, it)
 			}
@@ -197,7 +217,7 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, fd *ast.FuncDef, key string) *irQualPlan {
 	g := bl.g
 	plan := func(og *gen, d *implDef) *irQualPlan {
-		if !d.lowerable || !blockWrites(d.decl, fd) {
+		if !d.lowerable || !blockWrites(d.decl, og.ownFunc(fd)) {
 			return nil
 		}
 		if _, withheld := d.withheldMember(fd.Name); !withheld {
@@ -240,7 +260,7 @@ func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, fd
 				return p
 			}
 		}
-		if tpl := og.blockTemplate(fd); tpl != nil {
+		if tpl := og.blockTemplate(og.ownFunc(fd)); tpl != nil {
 			// Last, since it builds the instance it names.
 			if k, ok := g.templateCallInstance(og, t, tpl, fd.Name); ok {
 				for _, d := range og.implsOf(k) {
