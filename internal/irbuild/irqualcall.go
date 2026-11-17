@@ -948,9 +948,6 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	if p := bl.recordedCallPlan(t, args, key); p != nil {
 		return p
 	}
-	if p := bl.operQualPlan(t, args, owner, method); p != nil {
-		return p
-	}
 	if p := bl.ownerImplPlan(t, args, owner, method); p != nil {
 		// `Box.seven()`, `Src.twice(1)`: an owner function, which takes
 		// no receiver. See ownerimpl.go.
@@ -1123,72 +1120,6 @@ func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, own
 		return p
 	}
 	return bl.qualSiblingImplPlanFor(t, args, args.kinds[0].def, method)
-}
-
-// operQualPlan resolves the qualified spellings of an operator impl on a
-// declared receiver: `Add.add(Day(10), Days(4))`, interface-qualified, and
-// `Day.add(Day(10), Weeks(2))`, type-qualified, whose receiver may implement
-// one operator interface at several right-hand types. The impl is the one
-// `Day(10) + Days(4)` selects (operImplFor), so the operator and its two
-// qualified spellings reach one declaration.
-func (bl *irScalarBuilder) operQualPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	if !args.ok || len(args.kinds) != 2 {
-		return nil
-	}
-	lk, rk := args.kinds[0], args.kinds[1]
-	// kindInvalid: lookup — an operand with no kind has no impl to find.
-	if lk == kindInvalid || ((lk.def == nil || isDecimalKind(lk)) && lk == rk) {
-		// A std receiver at its own type (`Decimal.add(a, b)`) is std's
-		// impl, which the stdlib route answers. At another right-hand type
-		// it is the program's (`Decimal.multiply(d, rate)`, which the
-		// orphan rule admits through `Rate`).
-		return nil
-	}
-	var spec *operIfaceSpec
-	if s := operIfaceByName[owner]; s != nil && s.method == method {
-		if _, local := bl.g.types[owner]; local {
-			return nil
-		}
-		spec = s
-	} else if bl.operQualifierNames(owner, lk) {
-		for i := range operIfaceSpecs {
-			if operIfaceSpecs[i].method == method {
-				spec = &operIfaceSpecs[i]
-			}
-		}
-	}
-	if spec == nil {
-		return nil
-	}
-	it, _, rival := bl.g.operImplFor(spec.nomi, lk, spec.method, []kind{lk, rk}, bl.g.checkedKind(t))
-	var og *gen
-	params, result := []kind{lk, rk}, kindInvalid
-	if it != nil {
-		params, result = it.params, it.result
-	} else if !rival && bl.g.stdModule == "" {
-		// An impl another file writes.
-		og, it, params, result, rival = bl.g.siblingOperImpl(spec, lk, rk)
-	}
-	if rival || it == nil || !it.lowerable || len(params) != 2 || len(it.params0) != 2 || params[0] != lk || params[1] != rk || !irCallableValueKind(result) {
-		return nil
-	}
-	p := &irQualPlan{token: it, name: spec.nomi + "." + spec.method, result: result}
-	if og != nil {
-		p.sym = og.irCalleeSym(it, spec.nomi+"."+spec.method)
-	}
-	return p
-}
-
-// operQualifierNames reports whether the type qualifier owner names lk, an
-// operator call's left operand: `Day.add(d, w)`, and `Decimal.multiply(d,
-// rate)` for std's host type Decimal, which qualifierKind does not name.
-func (bl *irScalarBuilder) operQualifierNames(owner string, lk kind) bool {
-	qk := bl.g.qualifierKind(owner)
-	if qk == lk {
-		return true
-	}
-	// kindInvalid: lookup — qualifierKind names no std host type, so Decimal is asked by name.
-	return qk == kindInvalid && isDecimalKind(lk) && owner == "Decimal"
 }
 
 // qualSiblingImplPlan resolves `Owner.method(args)` to an impl function a

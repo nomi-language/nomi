@@ -475,14 +475,12 @@ func (d *implDef) operLabel() string {
 // The selection is tiered. A boolean fit is not enough:
 // `Duration + Int` versus `Duration + Duration` needs the DEGREE,
 // so an EXACT fit beats a WIDENED one and two fits at one tier are ambiguous.
-// It is expressed once, in `ir.Fit`, which is what stops the operator route and
-// the qualified-call route from coming to disagree about which impl `Day + Days`
-// selects.
+// It is expressed once, in `ir.Fit`.
 //
 // The `decl` result is the chosen declaration as the IR names it, returned
 // from here so one selection produces one declaration identity.
-// `userOperatorCall`, the operator, and `operQualPlan`, its qualified
-// spellings, take the impl item and discard it.
+// The operator routes over an instance's kinds take the impl item and discard
+// it.
 //
 // Every candidate scanned here is an operator impl, and `g.operImpls` holds
 // nothing else, so this route cannot change the answer of a call site that

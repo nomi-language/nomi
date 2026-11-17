@@ -21,7 +21,7 @@ const (
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 98
+	maxNameTableReads = 97
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): the universal Debug
 	// of a type declared inside a body, and parse_fields' per-field parse
