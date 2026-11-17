@@ -462,6 +462,13 @@ until you do).
   table, which `TestPrecedenceTablesMatch` (`internal/docscheck`) holds to
   it.
 - No fake symbols: a new concept gets its own representation at every layer.
+- Nothing recognizes a diagnostic by its message. Code that acts on one
+  kind of error reads its `Code`, and what it names from `Args` or `Fix`
+  (internal/analysis package doc, "Diagnostic codes"); a new code is an
+  exported `<Kind>Code` constant in the file that builds the error, with
+  an explanation in `internal/mcp`. `TestNoCodeRecognizesADiagnosticByItsMessage`
+  (`internal/docscheck`) fails on a strings test, a regexp or `==` over
+  message text outside its listed exceptions.
 - No workarounds for type information the checker should provide; fix the
   checker.
 - Nominal type identity is (declaring file, name). Two files may each declare

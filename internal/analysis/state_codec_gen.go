@@ -54,6 +54,7 @@ func stateGlobalValues() []any {
 		decimalFamily,
 		deriveProtocolHomeModule,
 		deriveSupported,
+		durationCounts,
 		durationFamily,
 		durationUnits,
 		elabOperatorOps,
@@ -62,7 +63,6 @@ func stateGlobalValues() []any {
 		foldCallbackArg,
 		fromJSONIface,
 		hiddenQualifier,
-		htmlArgumentMismatch,
 		htmlDisplaySlots,
 		htmlSlotHelps,
 		infiniteIterAdapters,
@@ -86,6 +86,7 @@ func stateGlobalValues() []any {
 		preludeImportsCacheErr,
 		preludeInterfaces,
 		primitiveTypes,
+		rangeOwners,
 		ratOne,
 		ratZero,
 		readerFormatted,
@@ -8623,6 +8624,7 @@ func (e *stateEncoder) stTypeError(x *TypeError) {
 	e.stSstring(x.Hints)
 	e.stSRelatedInfo(x.Related)
 	e.str(string(x.Code))
+	e.stSstring(x.Args)
 	e.str(string(x.File))
 	e.stPparser_Fix(x.Fix)
 }
@@ -8636,6 +8638,7 @@ func (d *stateDecoder) stTypeError(x *TypeError) {
 	x.Hints = d.stSstring()
 	x.Related = d.stSRelatedInfo()
 	x.Code = string(d.str())
+	x.Args = d.stSstring()
 	x.File = string(d.str())
 	x.Fix = d.stPparser_Fix()
 }
@@ -9438,4 +9441,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "b2910c6eb3456db3"
+const stateCodecDigest = "ba3247446bd95253"

@@ -303,9 +303,10 @@ func distinguishedByParams(cands []implCandidate, iface *InterfaceType, m *Metho
 }
 
 // ambiguousImplMessage is the error at a call whose arguments and expected
-// type do not choose one of several impls.
-func ambiguousImplMessage(iface *InterfaceType, method string, recv Type, cands []implCandidate, byParams bool) string {
-	head := fmt.Sprintf("`%s.%s` for `%s` has impls at %s", iface.Name, method, recv, candidateList(cands))
+// type do not choose one of several impls. callee names the interface
+// function called (implCalleeLabel).
+func ambiguousImplMessage(callee string, recv Type, cands []implCandidate, byParams bool) string {
+	head := fmt.Sprintf("%s for `%s` has impls at %s", callee, recv, candidateList(cands))
 	if byParams {
 		return head + "; the argument's type does not choose one: annotate it"
 	}
@@ -313,7 +314,7 @@ func ambiguousImplMessage(iface *InterfaceType, method string, recv Type, cands 
 }
 
 // noImplMessage is the error at a call none of several impls takes.
-func noImplMessage(iface *InterfaceType, method string, recv Type, cands []implCandidate, argTys []Type, recvAt int) string {
+func noImplMessage(callee string, recv Type, cands []implCandidate, argTys []Type, recvAt int) string {
 	var got []string
 	for i, at := range argTys {
 		if at == nil || i == recvAt {
@@ -321,7 +322,7 @@ func noImplMessage(iface *InterfaceType, method string, recv Type, cands []implC
 		}
 		got = append(got, "`"+at.String()+"`")
 	}
-	head := fmt.Sprintf("`%s.%s` for `%s` has impls at %s", iface.Name, method, recv, candidateList(cands))
+	head := fmt.Sprintf("%s for `%s` has impls at %s", callee, recv, candidateList(cands))
 	if len(got) == 0 {
 		return head + ", and none takes these arguments"
 	}
@@ -607,9 +608,9 @@ func (c *checker) selectCallImpl(n *ast.Call, expected Type, piped ast.Node, pip
 	if choice.chosen == nil {
 		var msg string
 		if len(choice.fits) == 0 {
-			msg = noImplMessage(iface, m.Name, recv, cands, argTys, recvAt)
+			msg = noImplMessage(c.implCalleeLabel(n, iface.Name, m.Name), recv, cands, argTys, recvAt)
 		} else {
-			msg = ambiguousImplMessage(iface, m.Name, recv, choice.fits, distinguishedByParams(choice.fits, iface, m, recv))
+			msg = ambiguousImplMessage(c.implCalleeLabel(n, iface.Name, m.Name), recv, choice.fits, distinguishedByParams(choice.fits, iface, m, recv))
 		}
 		c.report(errAt(n, msg))
 		// The arguments' own diagnostics, which the selection dropped. An

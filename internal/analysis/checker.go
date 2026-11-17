@@ -2474,7 +2474,7 @@ func (c *checker) report(e TypeError) {
 // atPathError reports whether e is an unknown type at a path at a use the
 // builder already reported in its own words (walkPath).
 func (c *checker) atPathError(e TypeError) bool {
-	if c.fa == nil || !strings.HasPrefix(e.Message, "unknown type ") {
+	if c.fa == nil || e.Code != UnknownTypeCode {
 		return false
 	}
 	return c.fa.pathErrors[Pos{Line: e.Line, Col: e.Col}]
@@ -5665,11 +5665,7 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 			if IsSynthesizedLine(n.Line) && synthSupportNames[n.Name] {
 				return nil
 			}
-			c.errors = append(c.errors, TypeError{
-				Line:    n.Line,
-				Col:     n.Col,
-				Message: "undefined type or variant '" + n.Name + "'",
-			}.WithHint(c.undefinedTypeHint(n.Name, n.Line, n.Col)))
+			c.report(c.undefinedTypeOrVariant(n))
 		}
 	} else {
 		// derive Synthesized code (position in the synth band) referencing
@@ -5683,11 +5679,7 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 		if IsSynthesizedLine(n.Line) && synthSupportNames[n.Name] {
 			return nil
 		}
-		c.errors = append(c.errors, TypeError{
-			Line:    n.Line,
-			Col:     n.Col,
-			Message: "undefined type or variant '" + n.Name + "'",
-		}.WithHint(c.undefinedTypeHint(n.Name, n.Line, n.Col)))
+		c.report(c.undefinedTypeOrVariant(n))
 	}
 
 	// Still has unsolved (non-caller-scope) TypeParam_s — instantiate them
@@ -5969,6 +5961,24 @@ func whereClausesHoverString(clauses []ast.WhereConstraint) string {
 	return " where " + strings.Join(parts, ", ")
 }
 
+// MissingImplFunctionCode tags the error for an `impl Iface for T` block
+// that lacks a function the interface requires. Its one argument is the
+// function's name.
+const MissingImplFunctionCode = "missing-impl-function"
+
+// MissingFieldCode tags the error for a struct or variant literal that
+// leaves out a field with no default. Its one argument is the field's name.
+const MissingFieldCode = "missing-field"
+
+// NonExhaustiveCaseCode tags the error for a `case` whose arms do not
+// cover its subject. Its arguments are the variants no arm covers, when
+// the subject is an enum and the error names them.
+const NonExhaustiveCaseCode = "non-exhaustive-case"
+
+// NoTypeMemberCode tags the error for `Type.member` where the type has no
+// such member. Its arguments are the type's name and the member's.
+const NoTypeMemberCode = "no-type-member"
+
 // checkImplReceiverDeclared reports an impl block whose receiver names no
 // type, at the name: `impl Greeter for Peon` with no `Peon` declared. Its
 // functions were otherwise registered for a type nothing can hold, and a
@@ -5979,7 +5989,7 @@ func (c *checker) checkImplReceiverDeclared(n *ast.ImplBlock) {
 	}
 	blockTP, _ := buildImplBlockTypeParams(c.fa, c.reg, n)
 	_, err := ResolveTypeExpr(n.Receiver, c.reg, blockTP, nil)
-	if te, isTypeErr := err.(TypeError); isTypeErr && strings.HasPrefix(te.Message, "unknown type ") {
+	if te, isTypeErr := err.(TypeError); isTypeErr && te.Code == UnknownTypeCode {
 		c.report(te)
 		return
 	}
@@ -6438,7 +6448,8 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 			c.addError(n.Line, n.Col, fmt.Sprintf("`fn %s` on '%s' is a type function, not an implementation function; move it into an `impl %s for %s` block to satisfy the interface", m.Name, recvName, iface.Name, recvName))
 			continue
 		}
-		e := implHeaderError(n, fmt.Sprintf("impl '%s' for '%s': missing function '%s' required by interface '%s'", iface.Name, recvName, m.Name, iface.Name))
+		e := implHeaderError(n, fmt.Sprintf("impl '%s' for '%s': missing function '%s' required by interface '%s'", iface.Name, recvName, m.Name, iface.Name)).
+			coded(MissingImplFunctionCode, m.Name)
 		if r, ok := c.interfaceFunctionRelated(n, m.Name, "'"+m.Name+"' is declared here"); ok {
 			e = e.WithRelated(r)
 		}
@@ -7238,7 +7249,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				// lambda is still checked against the piped value, so the
 				// rest of the pipeline is typed as the `then` it should be.
 				pipeLambda = lambda
-				c.reportLambdaPipeStage(lambda)
+				c.reportLambdaPipeStage(rhs, lambda)
 			} else if capture, ok := ungroupExpr(rhs).(*ast.Capture); ok {
 				// `x |> &f(&1)`: as for a lambda, `then` applies it.
 				pipeLambda = capture
@@ -7739,7 +7750,7 @@ func (c *checker) reportAmbiguousOperator(line, col int, opIface operatorInterfa
 			sameRhs = false
 		}
 	}
-	c.addError(line, col, ambiguousImplMessage(&InterfaceType{Name: opIface.Interface}, opIface.Method, resolveTypeVar(left), fits, !sameRhs))
+	c.addError(line, col, ambiguousImplMessage(implFunctionLabel(opIface.Interface, opIface.Method), resolveTypeVar(left), fits, !sameRhs))
 }
 
 func (c *checker) checkOperatorRhs(n *ast.Binary, opIface operatorInterface, right, rhsExpected, result Type) (Type, bool) {
@@ -8521,7 +8532,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 				if _, isPh := value.(*ast.Placeholder); !isPh && valTy != nil && expectedTy != nil {
 					argLine, argCol := nodeLineCol(value)
 					if !c.argMatchesParam(valTy, expectedTy, c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
-						c.report(errAt(value, c.typef("%s: expected %s, got %s", label, expectedTy, valTy)).WithHint(c.defaultedFuncValueHint(expectedTy, valTy, value)).WithHint(c.unwrappedOneShortHint(expectedTy, valTy, value)).WithHint(c.typedLiteralHint(expectedTy, valTy, value)).WithHint(numberLiteralHint(expectedTy, valTy, value)).WithHint(c.mismatchHint(expectedTy, valTy)))
+						c.report(c.argMismatch(errAt(value, ""), label, expectedTy, valTy).WithHint(c.defaultedFuncValueHint(expectedTy, valTy, value)).WithHint(c.unwrappedOneShortHint(expectedTy, valTy, value)).WithHint(c.typedLiteralHint(expectedTy, valTy, value)).WithHint(numberLiteralHint(expectedTy, valTy, value)).WithHint(c.mismatchHint(expectedTy, valTy)))
 					}
 				}
 			} else {
@@ -8692,7 +8703,7 @@ func (c *checker) checkBitwiseNot(n *ast.Unary, operand Type) Type {
 		c.addError(n.Line, n.Col, fmt.Sprintf(
 			"no impl of `BitwiseNot` for `%s` (required via bitwise not operator `~~~`)", operand))
 	default:
-		c.addError(n.Line, n.Col, ambiguousImplMessage(&InterfaceType{Name: iface}, "bitwise_not", resolved, cands, false))
+		c.addError(n.Line, n.Col, ambiguousImplMessage(implFunctionLabel(iface, "bitwise_not"), resolved, cands, false))
 	}
 	return operand
 }
@@ -9409,8 +9420,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 			if !isDispatch && slot >= 0 && slot < len(ft.Params) && ft.Params[slot] != nil && argTy != nil {
 				argLine, argCol := nodeLineCol(arg)
 				if !c.argMatchesParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam) {
-					c.report(errAt(arg, c.typef(
-						"%s: expected %s, got %s", c.argLabel(n, i), ft.Params[slot], argTy)).WithHint(routeCallHint(n, ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.unwrappedOneShortHint(ft.Params[slot], argTy, arg)).WithHint(c.typedLiteralHint(ft.Params[slot], argTy, arg)).WithHint(numberLiteralHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
+					c.report(c.argMismatch(errAt(arg, ""), c.argLabel(n, i), ft.Params[slot], argTy).WithHint(routeCallHint(n, ft.Params[slot], argTy)).WithHint(c.defaultedFuncValueHint(ft.Params[slot], argTy, arg)).WithHint(c.wholeResultHint(ft.Params[slot], argTy, arg)).WithHint(c.unwrappedOneShortHint(ft.Params[slot], argTy, arg)).WithHint(c.typedLiteralHint(ft.Params[slot], argTy, arg)).WithHint(numberLiteralHint(ft.Params[slot], argTy, arg)).WithHint(c.mismatchHint(ft.Params[slot], argTy)))
 				}
 			}
 		}
@@ -10552,14 +10562,15 @@ func (c *checker) argSatisfiesConcreteParam(argTy, concreteParam Type, line, col
 // multi-occurrence conflicts. callee is the called function as written,
 // for a diagnostic that names it. pipe is the stage slot when arg is the
 // value a pipe passes, nil otherwise: the error is then the stage's, placed
-// on it.
-func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, subs map[*TypeParam_]Type, arg ast.Node, label string, line, col int, pipe *pipeHead) {
+// on it. lacksImpl reports that the error it reported, the checker's last,
+// is that a plain argument's type does not implement the interface the
+// parameter is, with no help yet.
+func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, subs map[*TypeParam_]Type, arg ast.Node, label string, line, col int, pipe *pipeHead) (lacksImpl bool) {
 	expectedGot := func(want Type) TypeError {
 		if pipe != nil {
 			return c.pipeHeadMismatch(pipe, want, argTy)
 		}
-		return TypeError{Line: line, Col: col, Message: c.typef(
-			"%s: expected %s, got %s", label, want, argTy)}.Spanning(arg)
+		return c.argMismatch(TypeError{Line: line, Col: col}, label, want, argTy).Spanning(arg)
 	}
 	if te, ok := c.callbackDowncast(callee, arg, Substitute(param, subs), argTy, label, line, col); ok {
 		c.report(te)
@@ -10581,15 +10592,15 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 				// and the missing-impl report names P with its own help.
 				// Saying List<P> lacks Contains too would be a second,
 				// vaguer error for the one missing impl.
-				return
+				return false
 			}
 			if pipe != nil {
 				c.report(c.pipeHeadNotImplemented(pipe, iface.Name, argTy))
-				return
+				return false
 			}
 			c.addError(line, col, fmt.Sprintf(
 				"%s: %s does not implement %s", label, argTy, iface.Name))
-			return
+			return true
 		}
 	}
 	substituted := Substitute(param, subs)
@@ -10619,6 +10630,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	// fit (`(Float, T)` given `(Int, String)`, `Set<T>` given Unit,
 	// `Maybe<T>` given a function), so the call could never be lowered.
 	c.report(expectedGot(substituted).WithHint(routeCalleeHint(callee, substituted, argTy)).WithHint(c.defaultedFuncValueHint(substituted, argTy, arg)).WithHint(c.typedLiteralHint(substituted, argTy, arg)).WithHint(numberLiteralHint(substituted, argTy, arg)).WithHint(c.mismatchHint(substituted, argTy)))
+	return false
 }
 
 // functionJoinHint explains a rejected argument whose function type would be
@@ -10652,6 +10664,19 @@ func pipeCallee(call *ast.Call, stage ast.Node) ast.Node {
 }
 
 func positionalArgLabel(i int) string { return fmt.Sprintf("argument %d", i+1) }
+
+// ArgumentMismatchCode tags the error for a call's argument whose type its
+// parameter does not take. Its arguments are the parameter's type and the
+// argument's, as the message writes them.
+const ArgumentMismatchCode = "argument-type-mismatch"
+
+// argMismatch is e as the error that the argument label names has type got
+// where its parameter takes a want.
+func (c *checker) argMismatch(e TypeError, label string, want, got Type) TypeError {
+	wantS, gotS := c.typePair(want, got)
+	e.Message = fmt.Sprintf("%s: expected %s, got %s", label, wantS, gotS)
+	return e.coded(ArgumentMismatchCode, wantS, gotS)
+}
 
 func namedArgLabel(name string) string { return "argument '" + name + "'" }
 
@@ -11233,10 +11258,10 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// Unify argument type against the (original) parameter type to solve more params.
 		// When the parameter shape constrains the argument (e.g. Iter<(K, V)>
 		// vs a List of non-tuple values), surface the mismatch as a type error.
-		argErrored := false
+		argErrored, lacksImpl := false, false
 		if err := solving.solve(ft.Params[slot], argTy, subs, arg); err != nil {
 			before := len(c.errors)
-			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
+			lacksImpl = c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
 			argErrored = len(c.errors) > before
 		}
 
@@ -11256,7 +11281,8 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			if iface, ok := ft.Params[slot].(*InterfaceType); ok {
 				if !argErrored {
 					c.recordConformanceRecording(argTy, iface.Name, Recording{Pos: c.recPos(argLine, argCol), Kind: RecordingKindOperator, Op: "in"})
-				} else if last := &c.errors[len(c.errors)-1]; strings.HasSuffix(last.Message, " does not implement "+iface.Name) && len(last.Hints) == 0 {
+				} else if lacksImpl {
+					last := &c.errors[len(c.errors)-1]
 					*last = last.WithHint(c.boundHelp(argTy, iface))
 				}
 			}
@@ -12771,8 +12797,8 @@ func (c *checker) checkAnonStructTypeAgainstStruct(at ast.Node, anon *AnonStruct
 		if provided[sf.Name] || sf.HasDefault {
 			continue
 		}
-		c.addError(line, col, fmt.Sprintf(
-			"missing field '%s' of %s", sf.Name, st.Name))
+		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+			"missing field '%s' of %s", sf.Name, st.Name)}.coded(MissingFieldCode, sf.Name))
 	}
 
 	if canInferArgs && len(subs) > 0 {
@@ -12925,7 +12951,7 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 				continue
 			}
 			c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(
-				"missing field '%s' of %s", sf.Name, st.Name)}.WithHint(hint))
+				"missing field '%s' of %s", sf.Name, st.Name)}.coded(MissingFieldCode, sf.Name).WithHint(hint))
 			hint = ""
 		}
 	}
@@ -15172,7 +15198,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 				hint = didYouMean(n.Field.Name, c.typeMemberNames(tqTypeName))
 			}
 			e := TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
-				"type '%s' has no member '%s'", tqTypeName, n.Field.Name)}.WithHint(hint)
+				"type '%s' has no member '%s'", tqTypeName, n.Field.Name)}.coded(NoTypeMemberCode, tqTypeName, n.Field.Name).WithHint(hint)
 			if alias != "" {
 				// `List.head` is `List.first`: the fix writes the name.
 				e = e.withFix(nameFix("Write `"+tqTypeName+"."+alias+"`", n.Field, alias))
@@ -18081,6 +18107,9 @@ func (c *checker) checkPatternCoverage(line, col int, subject ast.Node, what str
 	// when the subject ends on the line the construct starts.
 	at := func(msg string) TypeError {
 		e := TypeError{Line: line, Col: col, Message: msg}
+		if what == "case" {
+			e.Code = NonExhaustiveCaseCode
+		}
 		if sp, ok := spanOf(subject); ok && sp.EndLine == line && col > 0 {
 			e.EndLine, e.EndCol = sp.EndLine, sp.EndCol
 		}
@@ -18141,9 +18170,13 @@ func (c *checker) checkPatternCoverage(line, col int, subject ast.Node, what str
 	if len(missing) == 0 {
 		return
 	}
-	c.report(at(fmt.Sprintf(
+	e := at(fmt.Sprintf(
 		"non-exhaustive %s on %s: missing %s",
-		what, enumTy.Name, strings.Join(missing, ", "))).WithHint("add an arm for each missing variant, or a `_` arm"))
+		what, enumTy.Name, strings.Join(missing, ", ")))
+	if e.Code != "" {
+		e.Args = missing
+	}
+	c.report(e.WithHint("add an arm for each missing variant, or a `_` arm"))
 }
 
 // patternRows makes a one-column pattern matrix, one row per pattern.
@@ -18175,7 +18208,7 @@ func (c *checker) checkCaseHasCatchAll(n *ast.Case, adHoc bool) {
 			return
 		}
 	}
-	c.addError(n.Line, n.Col, "non-exhaustive case: add a `_` arm")
+	c.report(TypeError{Line: n.Line, Col: n.Col, Message: "non-exhaustive case: add a `_` arm"}.coded(NonExhaustiveCaseCode))
 }
 
 // isAdHocCatchAll reports whether a subject-less case arm's condition is the
@@ -18312,7 +18345,7 @@ func (c *checker) structPatternType(n *ast.StructPattern) (Type, bool) {
 	if te, isType := err.(TypeError); isType {
 		c.report(te)
 	} else {
-		c.addError(n.Line, n.Col, fmt.Sprintf("unknown type %q", n.TypeName.TypeString()))
+		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("unknown type %q", n.TypeName.TypeString())}.coded(UnknownTypeCode, n.TypeName.TypeString()))
 	}
 	return nil, false
 }
@@ -19927,8 +19960,8 @@ func (c *checker) checkStructVariantLit(n *ast.StructLit, et *EnumType, variantN
 		if provided[vf.Name] || vf.HasDefault {
 			continue
 		}
-		c.addError(nameLine, nameCol, fmt.Sprintf(
-			"missing field '%s' of %s.%s", vf.Name, et.Name, variantName))
+		c.report(TypeError{Line: nameLine, Col: nameCol, Message: fmt.Sprintf(
+			"missing field '%s' of %s.%s", vf.Name, et.Name, variantName)}.coded(MissingFieldCode, vf.Name))
 	}
 
 	for _, f := range n.Fields {
@@ -20526,13 +20559,7 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 			return
 		}
 		if _, fn := resolved.(*FuncType); fn {
-			msg := functionNotDisplay(resolved)
-			for _, e := range c.errors {
-				if e.Line == rec.Pos.Line && e.Col == rec.Pos.Col && e.Message == msg {
-					return
-				}
-			}
-			c.addError(rec.Pos.Line, rec.Pos.Col, msg)
+			c.reportOnce(rec.Pos.Line, rec.Pos.Col, functionNotDisplay(resolved), "")
 			return
 		}
 	}
@@ -20567,14 +20594,7 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 		// found missing only when the program ran. The ordering operator
 		// reports its own operand; this reports every other route.
 		msg := fmt.Sprintf("no impl of `Comparable` for `%s`; %s types cannot implement `Comparable`", resolved, kind)
-		for _, e := range c.errors {
-			if e.Line == rec.Pos.Line && e.Col == rec.Pos.Col && e.Message == msg {
-				// One site can demand the same pair twice (an operator and
-				// the container impl it reaches).
-				return
-			}
-		}
-		c.addError(rec.Pos.Line, rec.Pos.Col, msg)
+		c.reportOnce(rec.Pos.Line, rec.Pos.Col, msg, "")
 		return
 	}
 	if name := concreteTypeName(resolved); name != "" {
@@ -20928,12 +20948,25 @@ func (c *checker) importedNothing(name string) bool {
 	return imported
 }
 
+// UndefinedTypeOrVariantCode tags the error for a capitalized name used as
+// a value that names no type and no variant in scope. Its one argument is
+// the name.
+const UndefinedTypeOrVariantCode = "undefined-type-or-variant"
+
+// undefinedTypeOrVariant is the error that n names no type and no variant.
+func (c *checker) undefinedTypeOrVariant(n *ast.TypeIdent) TypeError {
+	return TypeError{
+		Line:    n.Line,
+		Col:     n.Col,
+		Message: "undefined type or variant '" + n.Name + "'",
+	}.coded(UndefinedTypeOrVariantCode, n.Name).WithHint(c.undefinedTypeHint(n.Name, n.Line, n.Col))
+}
+
 // reportedUndefinedOwner reports whether checking ident, the owner of a
 // type-qualified access, reported it as a name the file does not bind.
 func (c *checker) reportedUndefinedOwner(ident *ast.TypeIdent) bool {
-	msg := "undefined type or variant '" + ident.Name + "'"
 	for i := len(c.errors) - 1; i >= 0; i-- {
-		if e := c.errors[i]; e.Line == ident.Line && e.Col == ident.Col && e.Message == msg {
+		if e := c.errors[i]; e.Line == ident.Line && e.Col == ident.Col && e.Code == UndefinedTypeOrVariantCode {
 			return true
 		}
 	}

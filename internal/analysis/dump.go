@@ -40,7 +40,7 @@ func dumpErrors(b *strings.Builder, prefix string, errs []TypeError, path func(s
 			fmt.Fprintf(b, " (in %s)", path(e.File))
 		}
 		if e.Code != "" {
-			fmt.Fprintf(b, " [%s]", e.Code)
+			fmt.Fprintf(b, " [%s]", strings.Join(append([]string{e.Code}, e.Args...), " "))
 		}
 		b.WriteByte('\n')
 		for _, h := range e.Hints {

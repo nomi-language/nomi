@@ -116,6 +116,29 @@ func diagnosticHeadline(msg string) string {
 	return head
 }
 
+// reported reports whether the request's diagnostic d is the one published
+// for the error at line:col (1-based, byte column) whose message is
+// message: its range holds that position (diagCovers) and its headline is
+// that message. A client
+// sends a diagnostic back without its code (glsp's IntegerOrString drops
+// it on the way in), so this is how a quick fix finds the error a
+// diagnostic stands for. What kind of error it is, and what it names, are
+// then the error's Code and Args, never its text.
+func reported(lines *lineIndex, d protocol.Diagnostic, line, col int, message string) bool {
+	return diagnosticHeadline(d.Message) == message && diagCovers(lines, d, line, col)
+}
+
+// reportedError is the error of errs, in this document, that the request's
+// diagnostic d was published for.
+func reportedError(lines *lineIndex, errs []analysis.TypeError, d protocol.Diagnostic) (analysis.TypeError, bool) {
+	for _, e := range errs {
+		if e.File == "" && reported(lines, d, e.Line, e.Col, e.Message) {
+			return e, true
+		}
+	}
+	return analysis.TypeError{}, false
+}
+
 // errorRange is the 0-based protocol range of a 1-based span with byte
 // columns; a zero end is a point.
 func errorRange(line, col, endLine, endCol int) protocol.Range {

@@ -23,6 +23,11 @@
 // zed_highlights_test.go: Zed's highlights.scm is what
 // scripts/sync-zed-highlights.sh generates from the canonical query.
 //
+// diagnostic_text_test.go: no non-test Go code recognizes a diagnostic by
+// its message text (a strings test, a regexp match, `==` against a
+// literal); it reads the diagnostic's Code, Args or Fix. The exceptions are
+// listed there, each with its reason.
+//
 // package_docs_test.go: every citation of a package doc's section
 // (`(internal/irbuild package doc, "Linkage names")`) names a directory with
 // a doc.go that has that `# Heading`, and every relative link in the

@@ -238,7 +238,9 @@ checked, and a summary last.
   parameter the style guide writes as an interface value, with the fix
   that does (code `interface-value-parameter`, from `nomi check` only), or
   `hint`, under `--hints` only, which fails no file either.
-  `code` names a diagnostic's class when it has one (`unused-import`).
+  `code` names a diagnostic's class when it has one (`unused-import`,
+  `undefined-variable`, `missing-field`); `nomi mcp`'s `explain` tool
+  lists every code and says what each means.
 - `hints` are the `help:` lines, and `related` the other places the error
   names, each with its own `file`, span and `message`.
 - `fix`, when present, is the rewrite the error knows: its `edits` replace

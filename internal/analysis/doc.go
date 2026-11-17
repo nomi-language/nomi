@@ -647,6 +647,37 @@
 // elsewhere, since they change the meaning: `&(f(&1))` is no partial and
 // `&f(&1)` is one.
 //
+// # Diagnostic codes
+//
+// A diagnostic is a TypeError: a position, a Message, help lines (Hints),
+// related locations, and three fields for whatever acts on it rather than
+// shows it. Code names its kind ("missing-field"). Args are the values the
+// message names that a reader of the code needs, in the order the code's
+// constant documents (the field's name). Fix is the edit that repairs it
+// (parser.Fix), built where the error is built, by the code that knows
+// what the source should say.
+//
+// Nothing recognizes a diagnostic by its message. The language server's
+// quick fixes read Code and Args, or offer the Fix as it is; a later pass
+// of the checker that revises an error it reported (an unknown type that
+// is an inherent block's type parameter, an argument mismatch that is an
+// HTML slot's) finds it by Code; and where one function needs to know
+// what another just reported, the other returns it
+// (reportGenericArgMismatch's result) or is told what to write
+// (implCalleeLabel names a membership test's callee `in` in the message
+// itself). So a message, a help line and a fix's title may be reworded
+// freely. The one comparison of messages left is of an error with itself:
+// alreadyReported drops a second report of the error a site already made.
+//
+// A code is an exported constant, `<Kind>Code`, in the file that builds
+// its error; an error no consumer acts on has none. A new code needs an
+// explanation in internal/mcp's explanations
+// (TestEveryDiagnosticCodeIsExplained). The codecs carry Args with Code:
+// the generated state codec and the std facts (std_facts.go).
+// internal/docscheck's TestNoCodeRecognizesADiagnosticByItsMessage fails
+// when non-test Go code tests message text, with the few exceptions
+// listed there by reason.
+//
 // # Advice
 //
 // Advice is a diagnostic about a program that checks and means the same
