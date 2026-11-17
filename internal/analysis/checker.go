@@ -16202,8 +16202,9 @@ func (c *checker) checkBreak(n *ast.Break) Type {
 func (c *checker) checkListLit(n *ast.ListLit) Type {
 	// Type-prefixed list literals (`Arr[1, 2, 3]`) are the literal-attach
 	// construction form for list-payload enum variants and list-distinct
-	// types. Route based on what TypeName resolves to. `List[...]` is the
-	// unnamed literal (n.ShapeHead).
+	// types. Route based on what TypeName resolves to. A literal
+	// headed by a std collection's name (n.ShapeHead) is checked as the
+	// unnamed one.
 	if n.TypeName != nil && !n.ShapeHead {
 		typeName := n.TypeName.TypeString()
 		// Variant literal-attach (value position). Enforces qualification
