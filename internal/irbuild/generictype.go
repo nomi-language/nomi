@@ -73,7 +73,7 @@ import (
 //	b = Box{item: Inner{value: 7}}   ->   Debug.inspect(b) == "Box{item: Inner{value: 7}}"
 //
 // No type arguments. So an instance's `nomi` is "Box" and NOT "Box<Inner>",
-// which is the opposite of genStructNames' choice for the std family — and the
+// which is the opposite of the choice for the std family — and the
 // difference is not an inconsistency. A std generic struct never reaches the
 // derived Debug rendering, because std writes its own `impl Debug`; its `nomi` is a
 // collision-detection key and a refusal spelling, not a rendering. Here `nomi`
@@ -164,9 +164,8 @@ func (tpl *genericTemplate) distinctDecl() *ast.TypeDef {
 // Enums are templates too. `Wrapper.Wrapped(42)`'s payload annotation IS `T`,
 // so the payload-carrying construction recovers its arguments by the same
 // unification a struct literal uses; the PAYLOAD-FREE `Wrapper.Empty` names
-// nothing and is refused BY NAME at the construction (see genericBareVariant)
-// rather than by walling the declaration every other construction of it needs.
-// See genericenum.go.
+// nothing and is built at the instance the checker solved for its site (see
+// genericVariantBare). See genericenum.go.
 func (g *gen) collectGenericTemplates(nodes []ast.Node) {
 	for _, n := range nodes {
 		var name string

@@ -50,9 +50,8 @@ package irbuild
 //
 // Asked of the INDEX rather than of module scope because the index is what
 // records where a declaration came from, and `structs.Struct.update` is filed
-// under the interface name in the receiver slot — the key
-// `lookupImplBlockExtern` builds for a `host fn` declared inside an
-// `interface`. See stdlib.go's collectStdCandidates.
+// under the interface name in the receiver slot — the key of a `host fn`
+// declared inside an `interface`. See stdlib.go's collectStdCandidates.
 func (g *gen) stdStructUpdateIsStds() bool {
 	if g.std == nil {
 		return false

@@ -14,7 +14,7 @@ package irbuild
 //
 // A MARKER IS NOT A CONSTRUCTION. `type Expired` has no inner at all —
 // `d.inner` is `kindInvalid`, which `zeroSizedOn` reads as "no storage" — so it
-// is an `ir.Const` (`irMarkerValue`, `ir.NewMarker`).
+// is an `ir.Const` (`markerValue`, `ir.NewMarker`).
 //
 // # What the node carries, and the name it carries it under
 //
@@ -166,11 +166,10 @@ func irDistinctOverKind(k kind, inner tag) bool {
 // markers.
 //
 // SEPARATE FROM `irScalarLeafKind` RATHER THAN A WIDENING OF IT, because the
-// two answer different questions and three callers want the narrow one.
+// two answer different questions and some callers want the narrow one.
 // `irArithKind` is defined over the arithmetic DOMAINS and `rt` has a shape
 // per operator per domain, so `binary` and `unary` still ask the scalar
-// predicate; an interpolation hole asks it because `displayRendering` has a
-// refusing arm for every other kind; and `bl.call`'s result asks it.
+// predicate, and `bl.call`'s result asks it.
 func irRetainedLeafKind(k kind) bool {
 	if irScalarLeafKind(k) || k == kindNever {
 		return true
@@ -181,12 +180,9 @@ func irRetainedLeafKind(k kind) bool {
 // distinctMake lowers `Meters(5)` — a wrapping distinct's one constructor —
 // as an `ir.Make`.
 //
-// IT RESOLVES THE NAME AND NOT THE NODE'S REFUSAL PATH. `distinctCallNamed`
-// is the lowering's owner for this call and it REPORTS — `marker
-// construction`, `call arity`, `argument type mismatch`, an unlowerable
-// declaration — which this must not do a second time: the builder declines,
-// the caller falls back to `blockInto`, and `gen.call` reaches the same owner
-// and reports there. So every check here is a decline and none is a reject.
+// IT RESOLVES THE NAME AND REPORTS NOTHING. The front end checks the call's
+// arity and its argument's type, so every check here is a decline and none is
+// a reject.
 //
 // THE TUPLE-FLAT ARM IS NOT REPRODUCED. `Coord(3, 4)` writes a tuple inner
 // flat, which is the other legal arity; a tuple inner is not a scalar so
@@ -262,9 +258,8 @@ func (bl *irScalarBuilder) distinctMakeOf(t *ast.Call, d *typeDef) (ir.Temp, kin
 	}
 	src, k, pure, ok := bl.lower(t.Args[0])
 	if !ok || k != d.inner {
-		// The declared inner is what the constructor takes. A mismatch is
-		// `distinctCallNamed`'s `argument type mismatch` and is reported
-		// there.
+		// The declared inner is what the constructor takes. A mismatch
+		// declines.
 		return no()
 	}
 	m := ir.NewMakeDistinct(bl.g.irNodePos(t), bl.f.NewTemp(), bl.g.irTypeSym(d), src)

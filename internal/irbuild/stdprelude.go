@@ -65,9 +65,6 @@ import (
 // `assignSlots` is not called on a prelude instance (preludeInstance assigns
 // slots directly), and every per-gen table that a def participates in — `g.tids`,
 // `g.comps`, `g.implsByIface` — is keyed BY the def and never writes to it.
-//
-// TestSharedPreludeDefsAreImmutableAndNeutral asserts the reachable half of that
-// rather than restating it.
 
 // preludeNomi is one instantiation's Nomi spelling, arguments included
 // (`Maybe<Int>`). It is the def's name and the key sharedPreludeDefs groups

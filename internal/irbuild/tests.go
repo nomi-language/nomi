@@ -59,9 +59,8 @@ import (
 // boot rides along even when a group is refused, because a refusal must not
 // hide what is inside it and the boot line's argument is inside it.
 type testSetup struct {
-	// group is the `group` declaration the frame came from, and the identity
-	// probeTestBody dedupes on: a frame is shared by every case in the group,
-	// so probing it per case would report one blocker once per sibling.
+	// group is the `group` declaration the frame came from. A frame is
+	// shared by every case in the group.
 	group ast.Node
 	boot  ast.Node
 	body  ast.Node
@@ -214,7 +213,7 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 		// lowering a failure. The front end marks that case InvalidClock and
 		// the runner reports it as failed with its own observable text, and
 		// mirroring the string here would be a second copy of observable text
-		// (trap.go's rule); a refusal is never a wrong answer. Defensive in
+		// (rt/trap.go's rule); a refusal is never a wrong answer. Defensive in
 		// both places — checker.checkTestClock type-checks
 		// the clause against `testing.Clock` first — so it should be
 		// unreachable from legal source. TestClock_UnreadableSpellingRefuses
@@ -499,14 +498,11 @@ func (g *gen) testCase(c testCaseDecl) {
 	g.inTest, g.result = prevInTest, prevResult
 }
 
-// rejectTestBody refuses a case and collects the blockers inside it — as a TEST
-// body, for the reason probeTestBody states.
+// rejectTestBody reports the refusal a case carries.
 //
 // The refusal itself is reported by ONE case per refused construct
 // (reportRefusal), at that construct's own position: a `clock` group of six
 // cases is one `test clock` blamed on the group, not six blamed on its bodies.
-// Every case is still probed, because the blocker set must not be truncated by
-// the outermost refusal.
 //
 // The key is a LITERAL at each g.reject, and the switch is what makes it one
 // rather than passing c.refusedBy straight through. That is not style: the
@@ -515,10 +511,7 @@ func (g *gen) testCase(c testCaseDecl) {
 // a variable there is a key the report cannot name.
 //
 // `test boot` has no arm here: collectTestDecl never sets it, because the
-// construct lowers. The key is still in the report's vocabulary, through
-// appfield.go's stageAppValue, which holds two literal reject sites for it,
-// both naming the reason a boot value could not be established as an app
-// struct.
+// construct lowers.
 func (g *gen) rejectTestBody(c testCaseDecl) {
 	if c.reportRefusal {
 		switch c.refusedBy {

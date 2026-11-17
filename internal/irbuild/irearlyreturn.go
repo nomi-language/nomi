@@ -115,7 +115,7 @@ func (bl *irScalarBuilder) explicitReturn(ret *ast.Return) (kind, bool) {
 //     Unit"): the kinds the builder settled are projections of the
 //     checker's boundary type, so a Unit boundary settles only Unit.
 //   - A builder with neither a result nor an inference never reaches an
-//     exit: guardShape and tailArm refuse that combination, a lambda's
+//     exit: guardShape refuses that combination, a lambda's
 //     supplier (the only lambda with neither) lowers a parameter default,
 //     where the checker rejects `return` and `break`, and every other
 //     builder is built with its result kind.
@@ -140,7 +140,7 @@ const (
 )
 
 // ctlReturn lowers a `break` or `continue` that ends a guard arm of a
-// signalling callback, as breakStmt and continueStmt do: in a reduce, a bare
+// signalling callback: in a reduce, a bare
 // `break` stops with the unchanged accumulator and `continue` keeps going
 // with it; in an adapter, `continue` skips and a bare `break` stops. `break v`
 // answers v and stops in both.

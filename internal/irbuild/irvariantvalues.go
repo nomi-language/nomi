@@ -497,9 +497,8 @@ func irRetainedEmbedIn(d *typeDef, v *variantDef, outer []*typeDef) bool {
 	return !v.embeds.isEnum && irNominalCoinductive(named(v.embeds), walk)
 }
 
-// embedWiden widens a value of an embedded type into its `embeds` variant, as
-// widenIntoVariant does: the tag and the value in its slot, or the tag alone
-// for a marker. The widened literal is mobile and a marker's source is not
+// embedWiden widens a value of an embedded type into its `embeds` variant:
+// the tag and the value in its slot, or the tag alone for a marker. The widened literal is mobile and a marker's source is not
 // an operand of it, so a source with effects (`Wrapped(load())`) is forced
 // into a temporary first.
 func (bl *irScalarBuilder) embedWiden(at ast.Node, src ir.Temp, d *typeDef, v *variantDef) (ir.Temp, kind, bool) {
@@ -994,9 +993,8 @@ func (bl *irScalarBuilder) variantFromLit(at ast.Node, lit *ast.StructLit, d *ty
 	return bl.variantFields(at, lit, d, v)
 }
 
-// variantStructLit builds a struct-shaped variant from a brace literal, as
-// variantFieldValues does: written fields in source order, each forced when
-// impure, then omitted fields' declared defaults in declaration order.
+// variantStructLit builds a struct-shaped variant from a brace literal:
+// written fields in source order, each forced when impure, then omitted fields' declared defaults in declaration order.
 func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, enum, variant string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	d, found := bl.g.namedType(enum)

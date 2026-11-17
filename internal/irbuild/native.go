@@ -296,7 +296,7 @@ type fnSig struct {
 	// decl is the declaration itself, read for the parameter shapes a call
 	// site has to reproduce: a DEFAULT is evaluated at the call rather than
 	// stored, so its expression has to be reachable from there (see
-	// defaults.go), and a DESTRUCTURING parameter's pattern is what names the
+	// irdefaults.go), and a DESTRUCTURING parameter's pattern is what names the
 	// locals its body reads.
 	decl *ast.FuncDef
 	// lowerable is false for a function whose own declaration was refused. A
@@ -407,8 +407,8 @@ type gen struct {
 	skipLint bool
 	// fa is the module's own analysis, or nil. Read for exactly one thing:
 	// the type the checker SOLVED for a construct the AST does not annotate.
-	// See inferred.go — every read goes through inferredKind, so there is one
-	// place that decides what the analyzer is allowed to answer for.
+	// See inferred.go — a solved type becomes a kind through project, so there
+	// is one place that decides what the analyzer is allowed to answer for.
 	fa *analysis.FileAnalysis
 	// namesFrom is the unit, plus one, of the file whose names what is
 	// being lowered was written under (0 outside): another file's
@@ -507,8 +507,7 @@ type gen struct {
 	// a reference from ANOTHER file resolves to: `import lib.{config as cfg}`
 	// binds `cfg` locally and the declaration is `config`, so the local
 	// spelling is not a key into this table and the DECLARED spelling is not
-	// available to the reference site without the node. See
-	// bareSiblingOnceRef.
+	// available to the reference site without the node. See onceValue.
 	onces       map[string]*onceDef
 	oncesByDecl map[ast.Node]*onceDef
 	// literalCells holds the lazy cell of each typed literal without slots this
@@ -660,7 +659,7 @@ type gen struct {
 	// stdProgCaller is, in a std instance gen, the program's gen whose call
 	// asked for the instance. A std interface held as a value in the
 	// instance's signature or body is that gen's def, and its dispatch
-	// symbols are the program's (stdProgOwner).
+	// symbols are the program's (stdprogiface.go).
 	stdProgCaller *gen
 	// stdSrc is the analysis of the std file whose interface declaration
 	// this gen is resolving, while it does (withStdSrc), and nil otherwise.
@@ -878,7 +877,7 @@ type gen struct {
 	// construct nor the obstacle. Saved and restored around the body rather than
 	// set once, because an impl function may lower a lambda that lowers
 	// another call, and because a nested `fn` is its own boundary. See
-	// implselfcall.go.
+	// barecallimpl.go.
 	//
 	// `implSelf` further down is the STDLIB counterpart of the same idea and
 	// is the precedent this follows: it names the receiver of the std impl
@@ -911,16 +910,12 @@ type gen struct {
 	// which is the safety argument, so adding a writer or a reader is an edit to
 	// this comment. A stale enumeration reads as a completed audit.
 	//
-	//	WRITERS  binding                 — an ANNOTATED binding's initializer
-	//	         stmtInto's default arm   — a statement's value position: a
-	//	                                    function's declared result, a `case`
-	//	                                    or `if` arm's reconciled kind
+	//	WRITERS  irOnceCellLower          — a `once` initializer's tail, at the
+	//	                                    binding's kind (ironce.go)
+	//	         lowerTypedOperand        — a call lowered against a wanted
+	//	                                    `Channel<T>` (irlist.go)
 	//	READERS  channelWantedInstance    — `Channel.unbuffered()`, which records
 	//	                                    no instantiation (concurrent.go)
-	//	         annotatedList            — a list literal whose element type only
-	//	                                    the target names (collections.go)
-	//	         preludeWantedArgs        — a prelude instantiation the CHECKER
-	//	                                    left unsolved (prelude.go)
 	//
 	// PROPERTY 1, NODE-KEYED. Identity on the node rather than a current
 	// expectation, which is pipedCall's and pipedCase's discipline: no scope to
@@ -929,13 +924,11 @@ type gen struct {
 	//
 	// PROPERTY 2, A READER MAY ONLY CLOSE WHAT THE BUILDER WOULD HAVE GUESSED.
 	// Every reader uses it to type a value the builder cannot type on its own —
-	// an unbound channel instantiation, an untyped list, an unsolved prelude
-	// argument — and never to overrule something it CAN. That is what makes the
-	// two writers interchangeable despite deriving their kinds differently:
-	// binding's comes from the ANALYZER's solved type, projected, and stmtInto's
-	// from the builder's own reconciliation, and both are exactly the kind
-	// gen.assign is about to coerce and compare against. So a wrong want costs a
-	// refusal at the same position and never a silently different lowering.
+	// an unbound channel instantiation — and never to overrule something it
+	// CAN. That is what makes the two writers interchangeable: each publishes
+	// exactly the kind its value is about to be coerced to and compared
+	// against. So a wrong want costs a refusal at the same position and never a
+	// silently different lowering.
 	wantOf map[ast.Node]kind
 	// lambdaWantFor is the lambda a binding is lowering and lambdaWant the
 	// result type the checker solved for it (lambdaResultWant). One slot:
@@ -1006,8 +999,7 @@ type gen struct {
 	stdOnces map[string]*stdOnce
 	// files is every user file in the program as this module's call sites see
 	// them, or nil for a module lowered alone. fileUnit is this module's own
-	// index in it, or -1. usedFiles names the other files the lowered body
-	// referenced. See siblings.go.
+	// index in it, or -1. See siblings.go.
 	files    *fileIndex
 	fileUnit int
 	// reg is the program-wide type registry, or nil for a module lowered
@@ -1070,8 +1062,7 @@ type gen struct {
 	// — from an inherited default body monomorphized here, or from a function
 	// the block wrote itself — resolves to this receiver's implementation, and
 	// that answer is a property of the enclosing impl, which nothing in the
-	// expression walk otherwise carries. See barecall.go's
-	// ifaceSiblingRequirementCall.
+	// expression walk otherwise carries.
 	//
 	// It is the receiver being lowered rather than a map of calls inside
 	// default bodies: a map of calls could say which default body a call sat
@@ -1183,8 +1174,8 @@ func (g *gen) declareFuncs() {
 	}
 	// A Go-bound `host fn`, on the same footing as a `fn` and for the reason
 	// that matters: a call site resolves it through `g.funcs` like any other,
-	// so directCall, the named-argument walk and the arity check all run
-	// unchanged against a foreign callee. See hostpkg.go.
+	// so the call lowering, the named-argument walk and the arity check all
+	// run unchanged against a foreign callee. See hostpkg.go.
 	for _, n := range g.nodes {
 		ef, isExtern := n.(*ast.ExternFunc)
 		if !isExtern || !(hostBoundFn(ef) || (g.stdModule == "" && hostTableFn(ef))) {
@@ -1317,7 +1308,7 @@ func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
 			// target's kind through typeOf. Its own arm rather than a silent
 			// skip, because the DECLARATION is the position a programmer can
 			// act on when the target is unrepresentable, exactly as
-			// blocklocaltype.go's blockAliasDecl says for the block-local form.
+			// blocklocaltype.go says for the block-local form.
 			// See typealias.go.
 			g.moduleAliasDecl(t)
 		case *ast.TestDecl:
@@ -1746,7 +1737,7 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 // --- calls -----------------------------------------------------------------
 
 // printKey, writeKey and inspectKey are std/io's output primitives, which
-// stdFreeCall answers directly rather than through the stdlib index.
+// hostOutput answers directly rather than through the stdlib index.
 // `io.write` is `io.print` without the trailing newline: the same Display
 // rendering, a different host.
 //
@@ -1759,12 +1750,11 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 // bindings-and-expressions.md), while the corpus mostly reaches the same
 // rendering through `Debug.inspect(x)` and `dbg`.
 //
-// `io.inspect` is NOT a second Debug renderer. It is a third CALLER of
-// debugRendering, which is inspectcall.go's single decision procedure — the
-// same one `Debug.inspect(x)` and `dbg` call. Reaching for the nearest
-// renderer instead is a silent wrong string on four shapes (struct
+// `io.inspect` is NOT a second Debug renderer. It renders a value as
+// `Debug.inspect(x)` and `dbg` do (debugOver, irfuncbody.go). Reaching for
+// the nearest renderer instead is a silent wrong string on four shapes (struct
 // field order, a hand-written `impl Debug`, an opaque type, a function); see
-// that file's header and debugdisplay_test.go's mutation note.
+// debugdisplay_test.go's mutation note.
 const (
 	printKey   = "io.print"
 	writeKey   = "io.write"

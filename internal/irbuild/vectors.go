@@ -38,12 +38,6 @@ import (
 // call site, which is what records one. The last two lines are the
 // discriminator: the same element type, two spellings, two answers.
 //
-// So `vectorCmp` routes through `orderingOf` and NOT `sortComparator`, and the
-// two are deliberately different widths for a reason the type system cannot
-// express. The wide resolution would print `Less` for
-// `Vector.compare(["a"], ["b"])` where the recorded answer FAULTS, which an
-// output comparison only sees if the fixture contains the row.
-//
 // # Why this is an owner-keyed arm and not the stdlib path
 //
 // `sets.go`'s header states the rule and its "what is NOT here" section names
@@ -52,8 +46,9 @@ import (
 // `sigNamesTypeParam` (stdrecvgeneric.go) keys all of them `stdlib generic
 // function`. The index can NAME `vectors.Vector.push` and cannot supply
 // `T`; the CALL SITE can, off the lowered receiver. So the index answers with a
-// refusal and this file answers with an implementation, which is listCall's,
-// mapCall's and setCall's arrangement reached by the same route.
+// refusal and this file answers with an implementation, which is
+// listCallPlan's, mapCallPlan's and setCallPlan's arrangement reached by the
+// same route.
 //
 // # `Vector.length` is O(1) and `Vector.get` is indexed, and that is the type's
 // whole reason for existing
@@ -115,10 +110,10 @@ type vectorFn struct {
 // The five interface members are here under their METHOD names because that is
 // how a program spells them: `Vector.equal(a, b)`, `Vector.to_string(v)`,
 // `Vector.inspect(v)`, `Vector.hash(v)`, `Vector.compare(a, b)` — all five appear
-// in `06-collections/vectors_test.nomi`. Reaching them through `implCall`'s
-// interface routes instead would need `implsByIface["Equatable"][vectorKind]` to
-// hold an entry, and std's impl is generic so nothing registers one; that is the
-// same split lists.go describes for `List.equal`.
+// in `06-collections/vectors_test.nomi`. Reaching them through the impl tables
+// instead would need `implsByIface["Equatable"]` to hold an entry at the
+// Vector's kind, and std's impl is generic so nothing registers one; that is
+// the same split lists.go describes for `List.equal`.
 var vectorFuncs = map[string]vectorFn{
 	"length":    {vecs: 1, result: "int"},
 	"get":       {vecs: 1, rest: []string{"int"}, result: "maybeElem"},

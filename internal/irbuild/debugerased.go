@@ -57,8 +57,8 @@ func (g *gen) stdDebugDef() *ifaceDef {
 // Two sources, and they are the SAME two a statically-known receiver already
 // resolves through:
 //
-//	a named type   this module's registered impl — the table
-//	               `foreignIfaceCall` and `interfaceCall` consult
+//	a named type   this module's registered impl, the `implsByIface` table
+//	               a call on a statically-known receiver consults
 //	a scalar       std's own impl at that receiver kind — the `byIface` row
 //	               `Debug.inspect(42)` reads
 func (g *gen) erasedImplResolves(d *ifaceDef, m *ifaceMethod, recv kind) bool {

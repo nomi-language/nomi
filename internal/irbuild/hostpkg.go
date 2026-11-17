@@ -30,7 +30,7 @@ import (
 // declaration holds one pointer and a call to it lowers like a call to any
 // other function in its module.
 
-// hostBound reports whether a declaration names a Go symbol in source.
+// hostBoundFn reports whether a `host fn` names a Go symbol in source.
 //
 // `ForeignName != ""` is the whole test, and it is the ONE gate that keeps this
 // family from colliding with stdhost.go's. std declares `pub host type Bytes`
@@ -408,7 +408,7 @@ func goModRootAbove(dir string) (string, bool) {
 // Identity on the PROCESS-WIDE table by pointer, never on the rendered name:
 // the def compared against was built from a validated `opaque type X go
 // alias.Sym` declaration, so a user's own type spelled the same way produces a
-// different def and answers false here. Same rule isDynamicKind states.
+// different def and answers false here.
 func hostDefHeld(d *typeDef) bool {
 	hostTypeMu.Lock()
 	defer hostTypeMu.Unlock()
@@ -565,10 +565,9 @@ func (g *gen) hostPkgDecl(ep *ast.ExternPackage) {
 //
 // Identity on the TABLE by pointer, never on the rendered name or on
 // `rtOpaque`, which every std leaf also carries. It is the predicate
-// inspect.go's handle arm is gated on, and gating it on `rtOpaque` instead
-// would hand `Bytes`, `Decimal`, `Dynamic`, `Sender<T>` and every future rt leaf
-// a derived rendering that competes with the std `impl Debug` each of them
-// writes.
+// irHostHandleKind asks first, and asking `rtOpaque` instead would answer
+// true for `Bytes`, `Decimal`, `Dynamic`, `Sender<T>` and every other rt
+// leaf.
 func hostHandleDef(d *typeDef) bool {
 	return hostDefHeld(d)
 }

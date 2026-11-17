@@ -193,8 +193,8 @@ func TestIRQualifiedRuntimeName(t *testing.T) {
 // rule, over real source, in both directions.
 //
 // A two-level distinct is not a program at all: `type A Int; type B A;
-// fn f(b: B) -> A { A(b) }` is refused by `distinctCallNamed` (`argument type
-// mismatch (A wraps Int, got B)`), and destructuring reads one level. So
+// fn f(b: B) -> A { A(b) }` is refused (`argument type mismatch (A wraps
+// Int, got B)`), and destructuring reads one level. So
 // that edge is checked in the predicate table of
 // TestIRDistinct_ThePredicateEdges, because no lowerable source reaches it.
 func TestIRDistinct_WhichShapesAreRetained(t *testing.T) {

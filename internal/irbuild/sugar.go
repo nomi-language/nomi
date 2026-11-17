@@ -133,7 +133,7 @@ func sigParamNames(sig *fnSig) []string {
 type argPlan struct {
 	// slots maps written-argument index to the parameter slot it fills. A
 	// parameter slot absent from this vector is one no argument claimed, which
-	// is what fillDefaults completes.
+	// is what a default fills.
 	slots []int
 	// order is the written-argument indices in EVALUATION order, which is NOT written order once a named argument is present. See
 	// the header note below.

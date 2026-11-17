@@ -631,8 +631,7 @@ func (x *fileIndex) lookupQualifier(fa *analysis.FileAnalysis, id *ast.Ident) (i
 // The CANONICAL name rather than the spelling, because `import std::timer as t`
 // binds `t` and the registry is keyed on the file: reading the local spelling
 // would make an aliased import unresolvable and it would then refuse under a
-// key that says the extern is missing. Same correction canonicalStdFile makes
-// for the permanence classifier.
+// key that says the extern is missing.
 func stdFileQualifier(fa *analysis.FileAnalysis, id *ast.Ident) (string, bool) {
 	if fa == nil {
 		return "", false

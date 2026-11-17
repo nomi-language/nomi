@@ -86,7 +86,7 @@ func irFuncSigOf(fd *ast.FuncDef, sig *fnSig) irFuncSig {
 // A candidate reaching `emitStdFunc` has no type parameters:
 // `collectStdCandidates` refuses a generic stdlib declaration by name —
 // `stdlib generic function` — before a body is ever tried. The one exception
-// is a monomorphic INSTANCE (stdinstance.go), whose type arguments are already
+// is a monomorphic INSTANCE, whose type arguments are already
 // substituted to concrete kinds by the time the body is lowered.
 func irStdFuncSig(f *stdFunc, fd *ast.FuncDef) irFuncSig {
 	return irFuncSig{result: f.result, decl: fd, name: f.key, origin: irFromStd}

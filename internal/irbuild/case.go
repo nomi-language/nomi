@@ -167,8 +167,9 @@ func (g *gen) probePattern(p ast.Node) {
 		}
 
 	case *ast.StructPattern:
-		// Lowered in both spellings (structArm — nominal and anonymous), so no
-		// refusal of its own, for the reason the TuplePattern arm below gives.
+		// Lowered in both spellings (irstructpattern.go — nominal and anonymous),
+		// so no refusal of its own, for the reason the TuplePattern arm below
+		// gives.
 		g.probeStructFields(pat)
 
 	case *ast.TuplePattern:
@@ -197,15 +198,14 @@ func (g *gen) probePattern(p ast.Node) {
 			// its rest a name, so there is nothing below it to probe.
 
 		default:
-			// Lowered in both spellings (collections.go's listArm — anonymous,
-			// and type-prefixed for a variant or a list-distinct, through
-			// attach.go), so no refusal of its own, for the reason the TuplePattern
-			// arm above gives.
+			// Lowered in both spellings (anonymous in irlistpattern.go, and
+			// type-prefixed for a variant or a list-distinct), so no refusal of
+			// its own, for the reason the TuplePattern arm above gives.
 			g.probeListPattern(pat)
 
 		}
 	case *ast.MapPattern:
-		// Lowered in both spellings (maps.go's mapArm — anonymous, and
+		// Lowered in both spellings (anonymous in irmappattern.go, and
 		// type-prefixed for a variant or a map-distinct), so no refusal of its
 		// own, for the reason the TuplePattern arm above gives.
 		//
@@ -221,8 +221,8 @@ func (g *gen) probePattern(p ast.Node) {
 		g.reject("string prefix pattern", pat.Op, pat)
 
 	case *ast.DecimalLit:
-		// Lowered (decimal.go's decimalArm), so no refusal of its own, for the
-		// reason the TuplePattern arm above gives.
+		// Lowered, so no refusal of its own, for the reason the TuplePattern arm
+		// above gives.
 
 	default:
 		g.reject("case pattern", p.NodeType(), p)
@@ -230,9 +230,7 @@ func (g *gen) probePattern(p ast.Node) {
 }
 
 // probeListPattern names the blockers inside a list pattern — every head,
-// the spread and every tail. Split out because listArm needs it too: when the type
-// prefix fails to resolve, the body has not been walked and the file's blocker
-// set would be short by however much the body holds.
+// the spread and every tail.
 func (g *gen) probeListPattern(pat *ast.ListPattern) {
 	for _, sub := range pat.Heads {
 		g.probePattern(sub)

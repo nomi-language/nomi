@@ -239,7 +239,7 @@ func (g *gen) moduleQualifiedIfaceNamed(qualifier, name string) (*ifaceDef, bool
 // nothing about which. Resolving the first one found would be a WRONG ANSWER
 // with no diagnostic — a variant tag over another type's slot layout — so a
 // second, different declaration makes this answer false and the caller's
-// existing refusal stands. Same disposition as `stdModuleQualifiedCall`'s pin.
+// existing refusal stands.
 //
 // The qualifiers are scanned in sorted order so which mirror is registered
 // does not depend on Go's map iteration; the answer is order-independent
@@ -291,11 +291,11 @@ func (g *gen) moduleQualifiedBare(name string) (string, bool) {
 // every spelling of it failed at the same place — `g.namedType("shapes.Shape")`
 // — because the owner is handed around this package as a dotted STRING:
 //
-//	shapes.Shape.Ring{r: 2}   structLit -> variantLit -> lookupVariant("shapes.Shape")
-//	shapes.Shape.Square(4)    variantCall -> lookupVariant("shapes.Shape")
-//	shapes.Bag.Items[1, 2]    attachLit -> variantCall, through a TypeIdent
+//	shapes.Shape.Ring{r: 2}   a variant's brace literal
+//	shapes.Shape.Square(4)    variantCall
+//	shapes.Bag.Items[1, 2]    a variant's attached literal, through a TypeIdent
 //	                          synthesized with the dotted owner as its Name
-//	shapes.Colour.Red         fieldAccess -> dottedTypeQualifier -> namedType
+//	shapes.Colour.Red         dottedTypeQualifier -> namedType
 //
 // So one arm in namedType serves all four, and the alternative — a
 // module-qualified branch at each of those sites — is the resolver-family

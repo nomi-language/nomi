@@ -133,8 +133,7 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 }
 
 // rangeFrom builds the unbounded ranges `Range.from(n)`, of any element
-// with an order (an Int, a Float, a String), and `Range.naturals()` with
-// rangeFromCall's Go delivery.
+// with an order (an Int, a Float, a String), and `Range.naturals()`.
 func (bl *irScalarBuilder) rangeFrom(t *ast.Call, args irQualArgs, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	want := 0

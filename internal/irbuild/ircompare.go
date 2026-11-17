@@ -444,8 +444,8 @@ func (g *gen) irPreludeEqualityKind(k kind) bool {
 	}
 	for _, v := range k.def.variants {
 		for _, p := range v.payloads {
-			// Outcome's Failure carries two String variants, which valueEqual
-			// compares by tag and message as it compares the other payloads.
+			// Outcome's Failure carries two String variants, which compare by
+			// tag and message as the other payloads compare.
 			failure := outcome && p.k.tag == tagNamed && p.k.def == namedPayloadDefs()[outcomeFailure]
 			// A container payload compares structurally under both the
 			// derived impl and rt.Equal: a container's `==` never
@@ -466,8 +466,8 @@ func (g *gen) irPreludeEqualityKind(k kind) bool {
 }
 
 // A local struct with scalar fields and no Equatable impl anywhere in the
-// program, as noEquatableImpl establishes. Such a type compares structurally
-// through valueEqual. An impl, derived or written, keeps the comparison on the
+// program, as noEquatableImpl establishes. Such a type compares
+// structurally. An impl, derived or written, keeps the comparison on the
 // impl route and outside this producer.
 func (g *gen) irStructEqualityKind(k kind) bool {
 	if k.tag != tagNamed || irParamShape(k) != ir.ValStruct || k.def.foreign != "" || !g.noEquatableImpl(k) {

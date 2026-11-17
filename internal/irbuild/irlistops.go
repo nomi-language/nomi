@@ -36,8 +36,9 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 	if lk == kindInvalid && irAllEmptyLists(lists) {
 		// `List.first([])`: nothing constrains the element, so no value of it
 		// is built or observed. The list crosses as one of Int, the type
-		// the checker closes such an element as (analysis's closed_vars.go);
-		// a piped operand has no argument node here to read it from.
+		// the checker closes such an element as
+		// (internal/analysis/closed_vars.go); a piped operand has no argument
+		// node here to read it from.
 		lk = bl.g.listKind(kindInt)
 	}
 	// A list of any other element with a stored type crosses too: none of

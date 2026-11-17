@@ -337,9 +337,9 @@ func (g *gen) popIfaceSubst() {
 // lowering.
 func (g *gen) ifaceMethodTypeParamIsOpen(im *ast.InterfaceMethod) bool {
 	// A method's OWN type parameter, and the FRAME is consulted rather than the
-	// count: ifaceMethodMonoCall binds a method's own parameter per call, and
-	// under that frame `K` is a ground kind. With no frame open every parameter
-	// is unbound and every clause refuses.
+	// count: a method's own parameter is bound per call, and under that frame
+	// `K` is a ground kind. With no frame open every parameter is unbound and
+	// every clause refuses.
 	if g.unboundTypeParams(im.TypeParams) {
 		return true
 	}

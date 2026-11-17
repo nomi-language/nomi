@@ -142,7 +142,7 @@ func (g *gen) userIterImplOf(recv kind) (userIterImpl, bool) {
 func (u userIterImpl) fn(g *gen, name string) (userIterFn, bool) {
 	if u.d == nil || !u.d.lowerable {
 		// A refused impl block declines rather than reporting: its own
-		// declaration was refused at its own position, and iterSource's
+		// declaration was refused at its own position, and the caller's
 		// refusal at the SOURCE position is the one a reader can act on.
 		return userIterFn{}, false
 	}

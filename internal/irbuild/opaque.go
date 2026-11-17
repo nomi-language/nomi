@@ -100,7 +100,7 @@ type opaqueSpec struct {
 	// TestOpaqueDefsArePackageNeutral enforces it.
 	inner kind
 	// goType is rt's Go type, held as the TYPE rather than as its spelling for
-	// the same reason stdlibBinding holds a func value rather than a name: a
+	// the same reason a stdlibbindings.Binding holds a func value, not a name: a
 	// rename or a deletion in rt is then a Go compile error in this file, and
 	// the pairing is checked by reflection in tests.
 	goType reflect.Type

@@ -158,8 +158,8 @@ func (m *ifaceMethod) mentionsSelfAt(i int) bool {
 //
 // EXHAUSTIVE over ast.TypeExpr's nine implementors, with no default arm, and
 // that is deliberate: a walk that skips a node kind looks finished from every
-// angle except the one it skips. `typeExprKindsAreCovered` fails if ast grows
-// a ninth.
+// angle except the one it skips. `TestSelfShape_TypeExprKindsAreCovered`
+// fails if ast grows another.
 func typeExprHasSelf(te ast.TypeExpr) bool {
 	switch t := te.(type) {
 	case nil:
@@ -209,8 +209,8 @@ func typeExprHasSelf(te ast.TypeExpr) bool {
 		return false
 	}
 	// Unreachable while ast.TypeExpr has exactly the nine implementors
-	// typeExprKindsAreCovered enumerates. Reached means ast has a ninth that
-	// the guard missed: answer TRUE, because "might contain self" routes
+	// TestSelfShape_TypeExprKindsAreCovered enumerates. Reached means ast has
+	// another that the guard missed: answer TRUE, because "might contain self" routes
 	// the signature into a refusal and the alternative is a silent wrong
 	// answer.
 	return true

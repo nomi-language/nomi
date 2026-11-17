@@ -257,8 +257,8 @@ var constructNames = map[string]string{
 	// A FuncDef only reaches this map from a nested position: a top-level one
 	// goes to funcDecl, which names its own reasons.
 	"FuncDef": "nested function definition",
-	// `If` is reached only as a bare pipe stage (`x |> if { … }`): ifInto owns
-	// every other position, so an unmapped NodeType would surface only there.
+	// `If` is reached only as a bare pipe stage (`x |> if { … }`): every other
+	// position is lowered, so an unmapped NodeType would surface only there.
 	"If":              "if expression",
 	"ImplBlock":       "impl block",
 	"ImplConformance": "impl conformance",

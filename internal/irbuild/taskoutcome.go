@@ -50,7 +50,7 @@ import (
 //     file the token `Failure` cannot resolve to anything else.
 //
 // The co-declaration is therefore the whole licence, and it is ASSERTED rather
-// than assumed — TestOutcomeFailureIsCoDeclaredWithOutcome reads std's own
+// than assumed — TestOutcome_FailurePayloadMatchesStdSource reads std's own
 // source and fails if the two ever stop sharing a module, because this name
 // check is an identity check only while they do.
 type namedPayloadSpec struct {

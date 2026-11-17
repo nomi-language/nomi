@@ -126,8 +126,8 @@ type ifaceDef struct {
 	// the ordinary chain. See structiface.go.
 	universal bool
 	// foreign is the analyzer's file key of the declaring file when this def
-	// is a mirror of a sibling file's interface. Two gens hold two *ifaceDefs
-	// for one Nomi interface, as they hold two mirrors of one type
+	// is a mirror of a sibling file's interface. Two gens each hold an
+	// *ifaceDef for one Nomi interface, as they hold two mirrors of one type
 	// (foreign.go): pointer equality is the
 	// identity within a gen. A mirror dispatches through the declaring
 	// unit's method symbol (irIfaceMethodSym), so one interface has one set
@@ -251,8 +251,8 @@ type implDef struct {
 	// lowerable function for, and why.
 	//
 	// A SECOND MAP RATHER THAN A FALSE `implItem.lowerable`. Most readers of
-	// `d.items[name]` — among them `bindImpl`, `interfaceCall`,
-	// `typeQualifiedCall`, `foreignIfaceCall`, `equalCall` and `operimpl.go`
+	// `d.items[name]` — among them `bindImpl`, `qualImplPlan`,
+	// `foreignIfacePlan`, `irSelectOperImpl` and `operimpl.go`
 	// — test only `!= nil` and would take a refused item, naming a
 	// body nobody built. An ABSENT item is the state every reader already
 	// handles: it is what a block that simply does not supply the method looks
@@ -428,8 +428,7 @@ func (g *gen) declareIfaces(nodes []ast.Node) {
 		// A `variant` requirement contributes NOTHING here and refuses nothing:
 		// Nomi has no operation that reaches a variant through the interface,
 		// and the conformance obligation is discharged ENTIRELY by the analyzer
-		// at the impl block, including for a non-enum receiver. See
-		// ifacevariant.go.
+		// at the impl block, including for a non-enum receiver.
 		g.ifaces[id.Name] = d
 		g.ifaceOrder = append(g.ifaceOrder, d)
 	}
@@ -1556,12 +1555,10 @@ func (g *gen) speculate(f func()) bool {
 
 // snapshot captures everything a lowering attempt writes, returning the undo.
 //
-// Extracted from speculate because a SECOND caller needs the rollback without
-// the discard-on-refusal rule: stdiface.go's erased-receiver arm has to lower
-// the arguments to learn the receiver's kind, and then hand the call back to
-// the rest of implCall's chain when the kind is not the one it serves. Two
-// hand-written rollbacks would be two places for a later field to be forgotten
-// in one of them.
+// Extracted from speculate because other callers need the rollback under
+// their own rule for when to take it: stdProgIsolated (stdprogiface.go)
+// discards what a failed build left. Two hand-written rollbacks would be two
+// places for a later field to be forgotten in one of them.
 //
 // Each line below is a thing a discarded run must not leave behind, and the
 // reason it must not is on the line.
@@ -1630,9 +1627,8 @@ func (g *gen) qualifierKind(owner string) kind {
 }
 
 // The fit tier and the subtyping relation are `ir.Fit` (`FitNone`/
-// `FitWidened`/`FitExact`), `ir.Table.Accepts` and `ir.Table.Widens`; the two
-// callers that score, `operImplFor` and `foreignIfaceCall`, reach them through
-// `irSelectAmong`. See foreignIfaceCall for why the tier exists.
+// `FitWidened`/`FitExact`), `ir.Table.Accepts` and `ir.Table.Widens`; the
+// caller that scores, `operImplFor`, reaches them through `irSelectAmong`.
 //
 // `embedsVariant` (types.go) is not the same question. It answers WHICH
 // VARIANT of the enum embeds the value, which is what `coerce` needs to
@@ -1658,14 +1654,12 @@ func existential(d *ifaceDef) kind { return kind{tag: tagIface, iface: d} }
 // handWrittenNominalEquatable reports whether k is an ENUM or a DISTINCT
 // carrying a programmer-written `impl Equatable`.
 //
-// equatableDispatches excludes enums and distincts, but `==` on either
-// nominal kind routes through a hand-written impl when one exists, so for
-// those the exclusion is wrong and a comparison that reaches the structural
-// comparator here is a silent wrong answer.
+// `==` on either nominal kind routes through a hand-written impl when one
+// exists, so a comparison of one that reaches the structural comparator is a
+// silent wrong answer.
 //
 // Returning true does not lower anything. It puts the comparison back on the
-// impl route, where equalCall may lower it and the noEquatableImpl fence
-// refuses it under `equality on a named type` otherwise. A refusal is never a
+// impl route, which lowers the impl's call or declines. A refusal is never a
 // wrong answer; a DIFF always is.
 //
 // `synth` is the discriminator, and it must be: a DERIVED impl on either kind
@@ -1699,7 +1693,7 @@ func (g *gen) handWrittenNominalEquatable(k kind) bool {
 // opposite reasons: no impl at all, which is exactly when `==` is structural
 // equality, and an impl this builder cannot lower, which is when `==` CALLS
 // something and a structural answer would be a silent wrong answer.
-// Both `stdlibImplOf` and `equalCall` collapse those two into one nil.
+// `stdlibImplOf` collapses those two into one nil.
 //
 // Three sources. The FOREIGN arm leaves this gen and establishes the answer
 // program-wide off the declaration node the mirror carries; the reasoning, including why the OWNER'S FILE is the wrong scope to

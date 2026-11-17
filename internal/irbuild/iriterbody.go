@@ -198,7 +198,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		}
 	}
 	if method == "any_match" || method == "all_match" || method == "each_while" || method == "find" || method == "partition" {
-		// Native iterPredicate: a one-parameter Bool function over the element.
+		// A predicate: a one-parameter Bool function over the element.
 		fk := args.kinds[1]
 		if fk.tag != tagFunc || len(funcParams(fk)) != 1 || funcParams(fk)[0] != elem || funcResult(fk) != kindBool {
 			return no()
@@ -274,8 +274,8 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		return appendOp(t, ir.IterCount, ir.IterOverMap, kindInt, src), kindInt, false, true
 	}
 	if method == "known_count" {
-		// iterKnownCount's arms: the families whose count std overrides, and
-		// the families that inherit the declining default without a view.
+		// The families whose count std overrides, and the families that
+		// inherit the declining default without a view.
 		mk, ok := bl.iterMaybeKind(kindInt)
 		if !ok {
 			return no()
@@ -896,7 +896,7 @@ func (bl *irScalarBuilder) elemComparator(at ast.Node, elem kind) (ir.Temp, bool
 const irRangeKnownCountHost = "Range.known_count"
 
 // localCompareItem is a nominal element's local `Comparable.compare`, the
-// first route compareResult takes, with a body the builder can retain.
+// first route sortComparator takes, with a body the builder can retain.
 // siblingCompareSym is the callee symbol of a sibling file's written
 // `impl Comparable for T { fn compare(a: T, b: T) -> Ordering }`, for an element
 // type another file of the program declares, or nil.

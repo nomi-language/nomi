@@ -23,9 +23,10 @@ import (
 // off the lowered argument, which is information the index does not carry and
 // by design will not.
 //
-// The ordering that makes both true is implCall's: listCall, mapCall and
-// iterCall are consulted BEFORE stdlibCall, so a `List.` call reaches the rt
-// implementation and never the index's generic refusal. Deleting this arm
+// The ordering that makes both true is typeQualCall's (irqualcall.go):
+// listCallPlan, mapCallPlan and iterCall are consulted BEFORE the stdlib
+// index, so a `List.` call reaches the rt implementation and never the
+// index's generic refusal. Deleting this arm
 // would replace a lowering with a refusal.
 //
 // # The receiver kind is visible here, which narrows the trap
@@ -57,7 +58,7 @@ type listFn struct {
 // listFuncs is the lowered surface of `impl List<T>`, minus equality.
 //
 // `equal` is absent on purpose and handled separately: its lowering is
-// collections.go's listEqual, shared with the `==` operator, because
+// containerEqualCall (irequality.go), the comparison `==` makes, because
 // std/lists.nomi:125 defines the method AS `a == b`. Giving it a row here would
 // make it a second encoding of one semantics.
 //
@@ -75,7 +76,7 @@ var listFuncs = map[string]listFn{
 // `List.compare` and by `<` / `>` / `<=` / `>=` on two Lists, refusing by name
 // when its element has none.
 //
-// Shared rather than agreed-upon, exactly as listEqual is and for the same
+// Shared rather than agreed-upon, exactly as List equality is and for the same
 // reason: `[1, 2] < [1, 3]` and `List.compare([1, 2], [1, 3])` are the SAME
 // operation — the operators desugar to `Comparable.compare` followed by an
 // Ordering match (std/comparable.nomi), and std's `impl Comparable for List<T>`

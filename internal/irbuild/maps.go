@@ -45,8 +45,9 @@ import (
 //   - `p == q` on a STRUCT with an impl dispatches. The operator's own
 //     lowering does that.
 //   - `p == q` on an ENUM or a DISTINCT dispatches when the impl is
-//     HAND-WRITTEN and not when it is derived. See equatableDispatches for
-//     the struct rule and handWrittenNominalEquatable for the nominal one.
+//     HAND-WRITTEN and not when it is derived. See equatableVerdict
+//     (irequality.go) for the struct rule and handWrittenNominalEquatable
+//     for the nominal one.
 //   - `[p] == [q]`, `(p, 1) == (q, 1)`, a `p` key inside a Map: never, at any
 //     depth, because each is structural equality from the outermost step down
 //     and structural equality does not dispatch. A `derive Equatable` on a
@@ -89,7 +90,7 @@ func (g *gen) mapKind(key, val kind) kind {
 // One function rather than two, so the spelling `Map<K, V>` that interning
 // keys on is written once.
 func mapKindIn(g *gen, key, val kind) kind {
-	// kindInvalid: propagates — a kind CONSTRUCTOR; the key/value decline is counted in elementKind.
+	// kindInvalid: propagates — a kind CONSTRUCTOR; the key/value decline is counted where that kind was resolved.
 	if key == kindInvalid || val == kindInvalid {
 		return kindInvalid
 	}
@@ -341,7 +342,7 @@ type mapFn struct {
 	// args is how many Nomi arguments the call takes.
 	args int
 	// result names how the result kind is derived from the map's key and value
-	// kinds. See mapCall.
+	// kinds. See mapResultKind.
 	result string
 }
 
@@ -362,7 +363,7 @@ type mapFn struct {
 // the index can NAME these and cannot SUPPLY the type argument, while the CALL
 // SITE can.
 //
-// So they lower in mapProjection below, and they do not become a second
+// So they lower in mapProjectionPlan (irmap.go), and they do not become a second
 // implementation of std's rule: rt.MapKeys/MapValues/MapMapValues are all
 // built on rt.MapEntries, the single ordered accessor that FormatMap and
 // MapEqual already go through, so there is ONE order in rt and the equivalence

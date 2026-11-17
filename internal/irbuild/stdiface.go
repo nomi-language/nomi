@@ -27,7 +27,7 @@ import (
 // `Comparable.compare`, `Equatable.equal`, `Hashable.hash` and `Debug.inspect`
 // lower at every receiver whose stdlib impl is lowered, and at a user struct
 // with a hand-written impl, through the stdlib FUNCTION index. So the wiring
-// adds exactly one arm to `implCall`, for the ERASED receiver, and leaves every
+// adds exactly one arm to the qualified call, for the ERASED receiver, and leaves every
 // other route untouched.
 //
 // `foreignIfaceOwner` looks a name up in `typeRegistry`, which
@@ -74,9 +74,9 @@ import (
 //
 // The anchor is therefore `(declaring module, name, validated declaration
 // shape)`, and the resulting `*ifaceDef` POINTER is the identity every
-// downstream comparison already uses — `implKeyFor`, `tableCall`'s
-// `recv.k.iface != d`, `implsByIface`. Nothing in the path compares a name.
-// TestStdIface_TwoSameNamedInterfacesDoNotCollapse and
+// downstream comparison already uses — `implKeyFor`, `implsByIface`. Nothing
+// in the path compares a name.
+// TestStdIface_ShadowingDeclarationIsNotTheSharedDef and
 // testdata/std_iface_shadow.nomi pin the negative half, which is the half a
 // name-keyed lookup gets wrong.
 //
@@ -164,19 +164,18 @@ type stdIfaceParamSpec struct {
 // `fn make(n: Int) -> self` lowers, while `Result<self, String>`, `Maybe<self>`
 // and `List<self>` refuse; `from_json(json: Json) -> Result<self, ShapeError>` is
 // the second group. impl.go's `gapNestedSelfResult` states the mechanism and is
-// the row that fires. See ifaceturbofish_selfreturn_test.go, which pins both
-// halves.
+// the row that fires.
 //
 // `Debug` is a row even though it is universally auto-synthesized and its call
 // surface lowers without one, because a row does not, by itself, change any
-// route. `implCall`'s chain reaches `stdIfaceCall` only AFTER every arm that
-// names a function statically has declined, so a CONCRETE receiver takes the
+// route. The qualified call's chain reaches the erased arm only AFTER every
+// arm that names a function statically has declined, so a CONCRETE receiver takes the
 // direct call and the table is consulted only at positions that would
 // otherwise refuse: `fn f(v: Named) { Debug.inspect(v) }` over an erased
 // value, and `fn f<T>(v: T) where T: Debug` at the dictionary seam in
 // `dictBoundIface`.
 //
-// If an arm ABOVE `stdIfaceCall` in `implCall`'s chain ever routes a
+// If an arm ABOVE the erased one in that chain ever routes a
 // statically-known receiver through `rt.MDebugInspect`, this row stops being
 // additive. Nothing asserts that a concrete receiver lowers to a direct call:
 // the rendered output is identical either way, so no differential fixture can
@@ -255,7 +254,6 @@ var stdIfaceDefs = sync.OnceValue(func() []*ifaceDef {
 				// it has to. Without it any AST-derived rule would read self@none
 				// off it while the spec row beside it says otherwise; a single
 				// derivation of self positions makes the annotation load-bearing.
-				// TestStdIface_CanonicalASTAgreesWithTheSpecRow is the guard.
 				var ann ast.TypeExpr
 				if p.self {
 					ann = &ast.SelfType{}

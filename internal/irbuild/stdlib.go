@@ -305,7 +305,7 @@ const localeHostPath = "github.com/nomi-language/nomi/internal/stdlocale"
 // project it onto rt's. Calendar's boundary is
 // spelled in `Int`, `String` and the structs rt declares — the same Go types
 // under both projections — so there is nothing to project and the rows in
-// stdlibBindings name `nomi/std/calendar` directly.
+// internal/stdlibbindings name `nomi/std/calendar` directly.
 //
 // The tzdb embed (`time/tzdata`) is this adapter's import rather than rt's, so
 // rt does not carry its binary size.
@@ -544,7 +544,7 @@ func funcKindOfGoType(t reflect.Type) kind {
 // `reflect.Type` per instantiation would be an unbounded table, and a name-only
 // match would accept an unrelated rt type spelled `List`. So: a pointer, to a
 // struct rt declares, whose name is `List[…]`, with EXACTLY the three fields
-// list.go gives it and the two that constrain the shape checked — `Tail` is the
+// rt.ListCell gives it and the two that constrain the shape checked — `Tail` is the
 // same pointer type and `Len` is an int.
 //
 // The element type comes out of `Head`, which is where reflect exposes it, and
@@ -770,7 +770,7 @@ type stdlibIndex struct {
 	// candidate set must then match the one behind the cached module in the
 	// SAME program or an instance body references a function the program does
 	// not contain. analysis.installCanonicalStdTypes keeps two loads' `Bool`
-	// the same type; see stdinstance.go.
+	// the same type.
 	views map[string]*stdModuleView
 	// earlierMods[module] is the resolution scope module's own lowering had:
 	// every stdlib module of an earlier lowering unit, and the other members
@@ -1682,8 +1682,7 @@ func sameParamKinds(a, b []kind) bool {
 // exactly `args`.
 //
 // A set of one answers unconditionally, so for a spelling std declares once
-// stdlibInvoke's own `call arity` and
-// `argument type mismatch` refusals stay the report for a bad call, rather than
+// the call site's own checks stay the report for a bad call, rather than
 // being replaced by a silent miss here.
 //
 // A set of several with no exact match answers nil, and the caller reports.
@@ -1697,7 +1696,7 @@ func sameParamKinds(a, b []kind) bool {
 // declares `impl Bytes` above `impl Display for Bytes`) and is exactly the
 // "picking one by map order" add()'s own header rules out. Two matches of the
 // SAME class are still refused by addOverload, so
-// returning either is safe: stdlibInvoke rejects it by its mark.
+// returning either is safe: the caller declines it by its mark.
 func stdPick(fs []*stdFunc, args []kind) *stdFunc {
 	if len(fs) == 1 {
 		return fs[0]
@@ -1891,8 +1890,6 @@ func lowerSharedStdModule(v *stdModuleView, earlier *stdlibIndex) ([]*stdFunc, [
 // std.Load() runs the sweeps and CheckTypes but never MarkTailCalls, so
 // `Call.IsTailCall` is FALSE on every stdlib node this builder reads and any
 // tail-position reasoning about a stdlib body is VACUOUS without it.
-// TestStdSettling_TailMarksAreNotAssumed
-// hands the pipeline an unmarked tree on purpose.
 func lowerStdlibModule(v *stdModuleView, earlier *stdlibIndex) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module) {
 	return lowerStdlibModuleIn(v, earlier, nil)
 }
@@ -1999,9 +1996,8 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 // (`impl Debug for Probe.Reading`).
 //
 // The resulting key is `lists.List.first`, the documented host-key convention
-// (`int.Int.to_string`, `iter.MapIter.next`) and the key
-// `lookupImplBlockExtern` builds. A generic receiver's methods are generic, so
-// they refuse under their own name at their own call site.
+// (`int.Int.to_string`, `iter.MapIter.next`). A generic receiver's methods are
+// generic, so they refuse under their own name at their own call site.
 func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) []*stdCandidate {
 	var out []*stdCandidate
 	for _, n := range nodes {
@@ -2109,7 +2105,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 			// Externs only, and the exclusion is load-bearing rather than
 			// scoping. A Nomi-bodied default is a FALLBACK an `impl` may
 			// override, so filing it under `byType["Debug.inspect"]` would
-			// claim it is the answer — and stdlibCall consults byType before
+			// claim it is the answer — and a qualified call consults byType before
 			// byIface, so `Debug.inspect(42)` would stop resolving to Int's
 			// `impl Debug` body and start refusing because `self` is not a
 			// scalar.
@@ -2868,7 +2864,7 @@ func stdArityName(f *stdFunc, arity int) string {
 // stdCallArity is the arity a call of n POSITIONAL arguments uses, and whether
 // that is a call this function accepts at all.
 //
-// Shared by both call sites (stdlibInvoke and stdlibSiblingCall) so a short call
+// Shared by its call sites (irsupervisor.go) so a short call
 // gets one answer. It is the ONLY place that reads callArityMin, which is what
 // keeps "how short may a call be" from being asked twice.
 func stdCallArity(f *stdFunc, n int) (int, bool) {
@@ -2918,15 +2914,15 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 		// a non-empty stdModule IS "this is the embedded stdlib module of that
 		// name". loadIter's declaresStdIter is the one reader. See native.go.
 		stdModule: module, fa: fa, // nodes, which every `g.nodes` reader in this package needs for a
-		// stdlib module too: declaresIterImpl (iter.go), appImplNames and
-		// declaresBoot (appfield.go), templateWall (generictype.go), the
+		// stdlib module too: declaresIterImpl (iter.go), declaresBoot
+		// (appfield.go), templateWall (generictype.go), the
 		// generic-impl template collection (genericimpl.go), collectHostPkgs
 		// (hostpkg.go), declareOnces (once.go), typeParamNames and
 		// nestedTypeKeys (sigreason.go). Without it
 		// declaresIterImpl would answer "this module declares no `impl Iter`
 		// block" about std/iter.nomi, whose whole API is one.
 		// TestStdModuleView_PopulatesNodes and
-		// TestIterAnchor_DeclaringModuleFailsProvenanceAndNotShape hold it.
+		// TestIterAnchor_DeclaringModuleIsItsOwnProtocol hold it.
 		nodes: nodes, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}}
 	if earlier != nil {
 		g.stdUnitSyms = earlier.unitSyms
@@ -2993,9 +2989,9 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 		byType: map[string][]*stdFunc{},
 		// THE FILE-QUALIFIED ROUTE. `stdlibIndex.add` files a `pub` free
 		// function under "<module>.<name>" only when `byFile != nil`; without
-		// the map a module's own `pub host fn`s would not be filed,
-		// `stdFileCall` could only decline, and `stdFreeCall` would report the
-		// QUALIFIER's key. `compiler.check(...)` inside std/compiler and
+		// the map a module's own `pub host fn`s would not be filed and a
+		// file-qualified call to one could only decline.
+		// `compiler.check(...)` inside std/compiler and
 		// `timer.sleep(...)` inside std/timer need it: the implicit file alias
 		// is how a stdlib module names its own free functions.
 		byFile:    map[string]*stdFunc{},
@@ -3166,10 +3162,10 @@ func (g *gen) emitStdBody(f *stdFunc, fd *ast.FuncDef, pkg string) bool {
 // the default means, which is the property `defaultNamesAgree` has to
 // CHECK for a sibling file's parameter default and this gets for free.
 //
-// The fill itself is fillParamDefaults — the one implementation module `fn`
-// calls and impl-method calls already share — so "what does an omitted argument
-// mean" still has exactly one encoding in this package. It is reached with the
-// std module's own scope stack, so its documented rules (evaluated at each call
+// The fill itself is callDefaults (ircalldefaults.go) — the one implementation
+// a program's own calls use too (fillCallDefaults) — so "what does an omitted
+// argument mean" still has exactly one encoding in this package. It is reached
+// with the std module's own scope stack, so its rules (evaluated at each call
 // that omits the argument, in the declaring module's scope) hold here by
 // construction rather than by analogy.
 //
@@ -3230,8 +3226,8 @@ func (g *gen) stdlibUnaryOperatorFor(k kind) *stdFunc {
 // stdlibImplOf resolves one stdlib interface METHOD at a statically-known
 // receiver kind, checking the PARAMETER shape the call site assumes.
 //
-// The shared half of the three routes below, all of which are the same row of
-// the dispatch table stdlibCall's second bullet describes: an interface method
+// The shared half of the three routes below, all of which are the same
+// rule: an interface method
 // whose receiver kind is known statically names exactly one function, so it
 // lowers to a direct call and needs no table. Reached through an operator or a
 // renderer instead of through a qualifier.

@@ -131,7 +131,7 @@ func (g *gen) literalCallee(h literalTarget, fd *ast.FuncDef, what string) (*ir.
 	}
 	if h.std != nil {
 		// A stdlib handler, such as Regex's, is a retained std body called
-		// as stdlibInvoke spells it.
+		// by its symbol.
 		f := h.std
 		if f.canon != nil {
 			f = f.canon

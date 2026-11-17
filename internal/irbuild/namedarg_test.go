@@ -121,8 +121,8 @@ func TestNamedArg_SlotPlanMirrorsResolveArgs(t *testing.T) {
 	})
 
 	t.Run("no name table declines a named argument but not a positional one", func(t *testing.T) {
-		// A synthesized signature records kinds only. Declining is what makes
-		// directCall report `named argument` instead of guessing a slot.
+		// A synthesized signature records kinds only. Declining keeps the
+		// call site from guessing a slot.
 		if _, ok := argSlotPlan([]ast.Node{named("a")}, []kind{kindInt}, nil); ok {
 			t.Fatal("placed a named argument with no parameter names available")
 		}

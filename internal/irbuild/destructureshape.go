@@ -15,8 +15,8 @@ import (
 //
 //	.{x, y}: Point       an ANONYMOUS STRUCT pattern over a NAMED struct.
 //	(a, b): (Int, Int) a TUPLE pattern, over an interned tagTuple whose
-//	                    components are addressed by position, as `case`'s
-//	                    tupleArm matches one.
+//	                    components are addressed by position, as `case`
+//	                    matches one.
 //
 // Both are ordinary Nomi rather than corners. Spec §7's self-typing rule is why
 // each carries an annotation and `Point{x:, y:}` does not: a pattern whose head
@@ -31,11 +31,11 @@ import (
 // and names one of two fields — and the match is against a type the pattern does
 // not name. Same node, two field sources, dispatched on src.k.
 //
-// So this reuses destructureFields, which case.go's structFieldArms and the
-// typed `Point{x:, y:}` parameter already share: it walks the PATTERN's fields and
-// looks each one up on the def BY NAME, which is exactly the subset rule.
-// Teaching destructureAnonStruct about named defs instead would make a second
-// field-identity implementation beside the one `case` uses.
+// So this reuses destructureFields, which the typed `Point{x:, y:}` parameter
+// already uses: it walks the PATTERN's fields and looks each one up on the def
+// BY NAME, which is exactly the subset rule. Teaching destructureAnonStruct
+// about named defs instead would make a second field-identity implementation
+// beside that one.
 //
 // # Reading by NAME versus by POSITION
 //

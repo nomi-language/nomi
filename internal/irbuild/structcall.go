@@ -44,10 +44,10 @@ import (
 
 // anonArgAsLiteral is the call form's single argument as an anonymous struct
 // literal WHEN IT IS ONE, positioned at the CALL's own site. A false answer
-// is the record shape, which structCallRecord takes.
+// is the record shape, which structFromRecord takes.
 //
-// A missing required field is reported against the node handed to
-// `litFieldValues`. A `{}` is a block, never a record: an anonymous struct
+// A missing required field is reported against the literal this answers.
+// A `{}` is a block, never a record: an anonymous struct
 // has at least one field.
 func anonArgAsLiteral(arg ast.Node) (*ast.StructLit, bool) {
 	switch a := arg.(type) {

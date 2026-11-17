@@ -203,8 +203,7 @@ func (g *gen) onceDecl(ob *ast.OnceBinding) {
 // qualified and the bare spelling, because everything past resolution is
 // identical: the same declaration, the same visibility rule, the same cycle
 // question and the same kind translation. Two spellings of one reference must
-// not be able to answer differently — the reason siblingCall routes
-// through callSibling rather than growing a second body.
+// not be able to answer differently.
 func (g *gen) refSiblingOnce(at ast.Node, to int, d *onceDef) (kind, bool) {
 	// Not a `once` at all, or a private one — the latter falls through to the
 	// caller's own refusal rather than getting a key of its own, because `pub`

@@ -36,8 +36,7 @@ func TestTask_PlacementDoesNotDependOnTheStdlibIndex(t *testing.T) {
 		t.Fatalf("slots = %v, want [0 1 2]", got)
 	}
 	// Evaluation order: both positionals before the named one, which is
-	// resolveArgs' partition and is observable whenever an argument has an
-	// effect. See taskCallArgs.
+	// observable whenever an argument has an effect. See taskSpawnAll.
 	if got := plan.order; len(got) != 3 || got[0] != 0 || got[1] != 1 || got[2] != 2 {
 		t.Fatalf("order = %v, want [0 1 2]: every positional is drained before "+
 			"any named argument", got)

@@ -21,7 +21,7 @@ import (
 //
 // # THE INSTANTIATION COMES FROM THE CHECKER, NOT FROM THIS FILE
 //
-// setCall and rangeCall derive the element type from the RECEIVER's lowered
+// setCallPlan and rangeCall derive the element type from the RECEIVER's lowered
 // kind, because a Set method always takes a Set. That does not work here:
 // `Channel.buffered<Int>(4)` takes an Int and returns a `Channel<Int>`, so no
 // argument carries the element type at all — which is exactly why the turbofish
@@ -65,10 +65,9 @@ import (
 // reachable from the pair would make the split bypassable, and being bypassable
 // is the only way the split could fail to pay.
 //
-// `unlowered Channel function` and its two siblings are how a method std DOES
-// declare and this builder does NOT lower reports — listCall's rule — so a std
-// edit adding a fourth operation is named rather than reported as `qualified
-// call`, which would say "no such thing" when the truth is "std declares that".
+// channelFuncs lists every function std declares, and channelCall panics on
+// one it does not list, so a std edit adding a fourth operation fails loudly
+// there.
 //
 // # No equality, hashing or rendering
 //

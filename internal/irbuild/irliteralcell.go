@@ -62,7 +62,7 @@ type LiteralSite struct {
 	Locale bool
 	// Currency is whether the literal is std/currency's “Currency`…` “ or
 	// std/money's “Money`…` “, whose custom currency its module must
-	// list (vmhost's unlistedCurrency).
+	// list (vmhost's UnlistedCurrencyCode).
 	Currency bool
 	// Checked is set for a checked literal (irchecked.go): Cell's initializer
 	// answers its CheckedLiteral.check's Result over the literal's statics,

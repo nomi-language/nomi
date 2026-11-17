@@ -162,7 +162,7 @@ func (g *gen) irTestBodyBuild(c testCaseDecl, name string) (*irScalarPlan, ir.Te
 	// would make later lowering find that mirror instead of building the
 	// `Holder<Int>` instance. Built once `Generate` has walked every module,
 	// nothing it writes can change another body's lowering, so there is
-	// nothing to restore. TestIRTestBody_CorpusWalkRetryMovesNoSource is the guard.
+	// nothing to restore.
 	at := 0
 	if g.irMod != nil {
 		at = len(g.irMod.Tests())
@@ -920,7 +920,7 @@ func (bl *irScalarBuilder) pipeStageValues(prefixes []ast.Node) (ir.Temp, kind, 
 // report will print, then the judgement.
 //
 // THE ROWS ARE BUILT BY THE SUBJECT'S OWN LOWERING, not here. A comparison,
-// a call's arguments and `irLogical`'s two branches each record their own
+// a call's arguments and `shortCircuit`'s two branches each record their own
 // operands, because which operands are worth showing is a property of the OPERATOR and
 // not of the assertion. `bl.recording` is the count that says a subject is
 // being lowered and the rows are live.

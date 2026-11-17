@@ -318,8 +318,8 @@ func (d *typeDef) field(name string) *fieldDef {
 //     and the *typeDefs are interned process-wide, so that home would be
 //     shared by every concurrent `Generate` in the process.
 //
-//   - ONE FIELD WOULD SERVE THREE DIFFERENT WALKS. `zeroSized`, `reaches`
-//     (here) and `firstUninspectable` (inspect.go) each need the guard. The
+//   - ONE FIELD WOULD SERVE TWO DIFFERENT WALKS. `zeroSized` and `reaches`
+//     (here) each need the guard. The
 //     moment one called another, the inner walk's deferred clear would
 //     silently unmark a def the outer walk was still inside and the outer
 //     guard would stop working. That hazard is single-threaded and a lock
@@ -658,8 +658,8 @@ func (g *gen) resolveStructFields(d *typeDef, t *ast.StructDef, tps map[string]b
 				// type this builder cannot represent — it is not a type at
 				// all. Reporting it again under a type-shaped key would file
 				// one obstacle under two names. Keeping one obstacle under
-				// one key is the same rule foreign.go's blockedMirror and
-				// impl.go's implCall are written to.
+				// one key is the same rule foreign.go's blockedMirror is
+				// written to.
 				continue
 			}
 			d.refusals = append(d.refusals, refusal{
@@ -773,7 +773,7 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 			// that node shape to `structuralTypeOf`, which answers for a tuple
 			// annotation. What the payload's TYPE cannot say is how the
 			// value is written and how the slot is stored; both live elsewhere —
-			// see enumtuple.go and assignSlots.
+			// see irvariantvalues.go and assignSlots.
 			k := g.typeOf(v.DataTypeExpr)
 			// kindInvalid: reports — records `non-scalar variant payload` on the declaration.
 			if k == kindInvalid {
@@ -1287,8 +1287,7 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 	}
 	// A BOUNDED type parameter of the generic function being lowered. Asked
 	// ahead of every declaration lookup because a type parameter SHADOWS a
-	// same-named type for the length of its activation — which is what
-	// installTypeParamConcrete's own shadowing rule says — and asked at all
+	// same-named type for the length of its activation, and asked at all
 	// only while a generic signature or body is open, so nothing else pays for
 	// it. See dict.go: `T` is an existential over its bound, so `List<T>` and
 	// `(T) -> Bool` follow from this one arm rather than needing their own.

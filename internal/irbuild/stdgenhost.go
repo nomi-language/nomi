@@ -145,7 +145,7 @@ var stdGenHostSpecs = []stdGenHostSpec{
 	// Its OPERATION surface is EMPTY, which no other row here can say: std/type
 	// declares no function, no interface and no constructor, so there is nothing
 	// to lower on the type itself. What consults a witness is `std/context`'s
-	// value store — see contextvalue.go — and the value position is the only way
+	// value store — see ircontextvalue.go — and the value position is the only way
 	// a `Type<T>` is ever produced.
 	//
 	// A test that needs an unrepresentable type must not use `Type<Int>`, which
@@ -458,7 +458,7 @@ func genHostOf(k kind) (*stdGenHostSpec, []kind, bool) {
 // `genHostArgs` and stdprelude.go records that it is written for exactly this
 // eventuality.
 //
-// A per-gen instance has no fields to build — a genHost def is a LEAF,
+// A per-gen instance has no fields to build — a generic host def is a LEAF,
 // `isDistinct` with `inner: kindInvalid` plus `rtOpaque` — so unlike a generic
 // std STRUCT there is nothing here that can fail after the arguments are
 // admitted. That is why this function has no field guard and its neighbour does.

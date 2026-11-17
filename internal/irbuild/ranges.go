@@ -80,9 +80,9 @@ import (
 //     the observable value. See rt.StepByRangeSeq.
 //   - No UNBOUNDED literal. The parser rejects the open-ended forms, so a
 //     RangeLit always has both operands and the unbounded shape is reachable
-//     only through `Range.from` / `Range.naturals`. rangeLit still handles a nil
-//     operand, because ast.RangeLit documents it and checkRangeLit tolerates it,
-//     but no source in this language produces one.
+//     only through `Range.from` / `Range.naturals`. rangeMake panics on a nil
+//     operand: ast.RangeLit documents one and checkRangeLit tolerates it, but
+//     no source in this language produces one.
 //
 // # The refusals this arm can give
 //

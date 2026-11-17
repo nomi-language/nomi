@@ -93,8 +93,7 @@ func (bl *irScalarBuilder) listMake(at ast.Node, items []ast.Node, tail ast.Node
 }
 
 // irAnnotatedNominalList reports whether a binding's list literal takes its
-// nominal element kind from the annotation, as annotatedList does, so
-// embedded values widen into it.
+// nominal element kind from the annotation, so embedded values widen into it.
 func irAnnotatedNominalList(t *ast.ListLit, want kind) bool {
 	return t.TypeName == nil && len(t.Items) != 0 && want.tag == tagList && want.comp != nil &&
 		len(want.comp.parts) == 1 && (irNominalElemKind(want.comp.parts[0]) || irPreludeElemKind(want.comp.parts[0]) || irStdStructExistential(want.comp.parts[0]) || irHeldKind(want.comp.parts[0]) || want.comp.parts[0].tag == tagSeq)

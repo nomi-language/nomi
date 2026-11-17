@@ -15,8 +15,8 @@ package irbuild
 // which is exactly the shape generic.go refuses ("the box would be at the wrong
 // DEPTH"). So the index answers with a refusal and this arm answers with an
 // implementation, reading the element type off the LOWERED RECEIVER — information
-// the index does not carry and by design will not. That is mapCall's and
-// listCall's arrangement, reached by the same route.
+// the index does not carry and by design will not. That is mapCallPlan's and
+// listCallPlan's arrangement, reached by the same route.
 //
 // # Every arm here is std's own body with the pipeline removed
 //

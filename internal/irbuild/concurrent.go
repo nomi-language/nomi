@@ -48,7 +48,7 @@ type taskFn struct {
 // shapes they accept, and the reason is which thing carries the frame:
 // `spawn`'s callback BECOMES the task body, so it must be one this builder
 // lowered; `spawn_all`'s is CALLED BY rt with rt's own per-item frame, so a
-// module function's own name works. See taskSpawnAllCall.
+// module function's own name works. See taskSpawnAll.
 var taskFuncs = map[string]taskFn{
 	"spawn": {spawn: true,
 		names: []string{"body"}, tags: []tag{tagFunc}},

@@ -146,8 +146,7 @@ func (g *gen) qualifiedAliasKind(t *ast.QualifiedType) (kind, bool) {
 // The alias itself is nothing to build — it introduces no type — so a
 // representable target produces nothing at all. An unrepresentable one is
 // refused HERE rather than at each use, because the declaration is the position
-// a programmer can act on and the uses are consequences of it. That is
-// blockAliasDecl's rule for the block-local form, applied one table over.
+// a programmer can act on and the uses are consequences of it.
 //
 // A BOUND alias is refused only when one of the interfaces it names is one this
 // builder cannot dispatch through. The conjunction ITSELF needs no

@@ -128,10 +128,9 @@ func (g *gen) mirrorIface(o *typeOwner) *ifaceDef {
 // interface through `stdIfaceNamed`. `project` asks the same question about a
 // type the checker solved and not one the programmer wrote, and this answers
 // the first two for it. Otherwise a user interface would be reachable by
-// annotation and unreachable by inference, and projectRefusal's fall-through
-// would name `unrepresentable inferred type | Speaker` for an interface
-// `typeOf` resolves in the same gen. The cross-check in
-// projectreason_test.go holds the two in agreement.
+// annotation and unreachable by inference, for an interface `typeOf`
+// resolves in the same gen. The cross-check in projectreason_test.go holds
+// the two in agreement.
 //
 // # Identity is (Origin, Name), not the name
 //

@@ -807,7 +807,7 @@
 // record decides (analysis.Conversion.Cost, `relabelsAt`): relabelled where
 // it says free, rebuilt where it says rebuilt, and by the kinds only where
 // a generic body's instances decide. The hover reads the same record
-// (internal/hoverdoc, conversions.go), so it says what the builder does; a
+// (internal/hoverdoc/conversions.go), so it says what the builder does; a
 // record that says free where the kinds cannot relabel is a decline, never
 // a silent rebuild. [ir.ValType.Accepts] accepts the copy: two
 // instances of Maybe or of Result (`sameCovariantEnum`), and a function

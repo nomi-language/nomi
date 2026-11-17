@@ -87,7 +87,7 @@ type typeParamBound struct {
 // into one bound list per type parameter, deduped, in declaration order.
 //
 // Both are read because neither is the whole answer: `ast.TypeParam.Bounds`
-// carries internal and synthesized constraints only (ast.go's own comment),
+// carries internal and synthesized constraints only (internal/ast/ast.go's own comment),
 // source constraints live in WhereClauses, and the parser rejects the inline
 // spelling: `fn f<T: Shout>(x: T)` is a parse error advising `<T>` plus
 // `where T: Shout`.

@@ -13,16 +13,9 @@ import (
 //
 // # Why the local route cannot find it
 //
-// implCall's typeQualifiedCall scans `g.implOrder`, which is the impl blocks
-// of the file BEING LOWERED. A sibling's block is not in it, so without this
-// index the call finds no candidate, falls through to variantCall, and
-// lookupVariant reports whichever of its two arms the receiver's shape reaches:
-//
-//   - an ENUM receiver has no variant by that name, so `Status.active`;
-//   - a STRUCT or DISTINCT receiver is not an enum at all, so
-//     `User.inspect: User is a struct`.
-//
-// Both messages would be about the reporting site, not the call.
+// qualImplPlan (irqualcall.go) reads the impl blocks of the file BEING
+// LOWERED. A sibling's block is not among them, so without this index the
+// call finds no candidate.
 //
 // # Resolution is the analyzer's, and the identity is the declaration NODE
 //
@@ -43,7 +36,7 @@ import (
 // MODULE is several FILES: `pub struct Point` in a.nomi and `impl Debug for
 // Point` in b.nomi is legal. So "which impl serves Point.inspect" is a
 // PROGRAM-wide question, and asking it by scanning one gen would answer "none"
-// for a type that has one. foreignNoEquatableImpl answers `==` the same way,
+// for a type that has one. foreignNoImpl answers `==` the same way,
 // and buildImplIndex boxing.
 //
 // It is built once, after every gen's declareFuncs and before any body is
@@ -92,8 +85,8 @@ type implMemberKey struct {
 //
 // There is deliberately NO receiver-position field. An interface-qualified call
 // finds its implementation by matching the WHOLE argument list against the
-// site's declared parameters — foreignIfaceCall's discipline, one file boundary
-// out — so `fn tag(label: String, target: self)` needs no special case: the
+// site's declared parameters, so
+// `fn tag(label: String, target: self)` needs no special case: the
 // String position simply fails to be a named type and the Point position
 // succeeds. A stored position would also have to be DERIVED here, and the only
 // derivation available to an index that cannot see a stdlib interface's

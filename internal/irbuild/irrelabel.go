@@ -11,7 +11,7 @@ import (
 // Covariant conversion without work (spec §5 *Covariant conversion*). The
 // checker admits a value where the same type at wider type arguments is
 // expected when each part converts by its parameter's variance
-// (internal/analysis, type_arg_conversion.go). Where each element of a std
+// (internal/analysis/type_arg_conversion.go). Where each element of a std
 // collection is, unchanged, an element of the wider type (an Int where a
 // Display is, since the VM's existential is the concrete value; a function
 // whose parameters and result convert so; a nested collection, tuple or
@@ -108,7 +108,7 @@ func (bl *irScalarBuilder) relabels(have, want kind) (relabel bool) {
 // relabelled where the record says it converts with no work, rebuilt where
 // it says it is rebuilt, and by its kinds where the record leaves it to
 // each instance of a generic body, or there is none. The record is what
-// the hover reads (internal/hoverdoc, conversions.go), so what the builder
+// the hover reads (internal/hoverdoc/conversions.go), so what the builder
 // does is what the hover says. ok is false where the record says no
 // work and the kinds cannot relabel: the builder declines rather than
 // rebuild a value the hover says costs nothing.

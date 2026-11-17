@@ -14,7 +14,7 @@ import (
 // stdnamedarg.go placed named arguments onto a std callee's slots and then
 // stated one restriction as a refusal:
 //
-//	CONTIGUITY. `stdlibInvoke` passes a dense positional prefix and
+//	CONTIGUITY. A std call passes a dense positional prefix and
 //	`stdCallArity` asks whether an arity-reduced wrapper exists for that
 //	length, so the claimed slots must be exactly 0..n-1. Named arguments can
 //	leave a HOLE — `Supervisor.new(restart: R, max_running: 1)` claims slots 0
@@ -43,12 +43,9 @@ import (
 // 0..i-1 in hand.
 //
 // It has to take them. A `fn`'s default MAY name an earlier parameter (the
-// front end permits it for a `fn` and rejects it for an interface method —
-// fillParamDefaults' header measures both), so the accessor's signature is the
-// prefix and its body is `fillParamDefaults` over `params[:slot+1]`. That is
-// the same single implementation of "what does an omitted argument mean" that
-// the arity wrappers, module `fn` calls and impl-method calls already share, so
-// there is still exactly one encoding of it in this package.
+// front end permits it for a `fn` and rejects it for an interface method),
+// so the accessor's signature is the prefix and its body is slot's default,
+// lowered with the prefix in hand (irStdSlotRetain).
 //
 // # WHERE IT IS BUILT IS THE POINT, NOT AN IMPLEMENTATION DETAIL
 //
@@ -83,7 +80,7 @@ func stdSlotName(f *stdFunc, slot int) string {
 // CANONICAL *stdFunc.
 //
 // Through the canonical pointer for callArityMin's reason: `bindStdSiblings` and
-// `stdInstInvoke` both take `view := *f` copies, some of them before the
+// `stdInstances.queue` both take `view := *f` copies, some of them before the
 // lowering pass has run, and a frozen copy would report an accessor as absent
 // for one that has since been built. Assigned only after `g.speculate`
 // built it successfully, so a live read can never name a function the pass

@@ -25,8 +25,8 @@ import (
 //
 // # Why the ARGUMENT is what gets named, and not the handler
 //
-// stdlibCall's order, unchanged: it builds the arguments first and returns
-// bad() when they refuse, WITHOUT reporting the callee's own reason. A typed
+// A qualified call's order, unchanged: the arguments are lowered first, and
+// when they refuse, the callee's own reason is NOT reported. A typed
 // literal is a call site, so it follows that order. This is not a preference —
 // reporting the callee instead would give one key to `Date"…"` (whose handler is
 // stdlib: `stdlib function outside the scalar subset`) and another to `Sql"…"`
@@ -35,9 +35,9 @@ import (
 //
 // # The reason is READ, not derived
 //
-// The refusal name comes from the analyzer's own answer, through
-// sigreason.go's projectRefusal — the channel inferred.go exists to be. The tag
-// resolution is checker.go's: `resolveTaggedStringTag` registers a Reference at
+// The refusal name comes from the analyzer's own answer — the channel
+// inferred.go exists to be. The tag resolution is internal/analysis's:
+// `resolveTaggedStringTag` registers a Reference at
 // the tag identifier, and `checkTaggedString` replaces it with a proxy carrying
 // `DispatchImpl` — the `(Literal, Tag)` impl method it resolved. Reading that
 // back is strictly better than re-deriving it here: a second resolution could
@@ -239,13 +239,13 @@ type literalTarget struct {
 //
 // A std handler lowers in the stdlib index: `calendar.DateTime.from_fragments`
 // is there, and a hand-written `DateTime.from_fragments([…])` routes through
-// stdlibCall and lowers. So the std route is asked HERE, and the local route's
+// the index and lowers. So the std route is asked HERE, and the local route's
 // failure is a decline rather than a refusal.
 //
 // Node identity is not available across this boundary: `std.Load()` re-parses
 // and hands out FRESH pointers per call, so the stdlib index's `*ast.FuncDef`
 // is never the one the user module's analysis resolved. The identity used
-// instead is the one stdlibCall already relies on, and it is grounded in the
+// instead is the one a stdlib call already relies on, and it is grounded in the
 // analyzer rather than in a name: the TAG must resolve to a type whose Go type
 // rt declares (an anchored std type, established through the analyzer's own
 // (Origin, Name) rule — see stdstruct.go, opaque.go, stdenum.go), and the
@@ -297,14 +297,9 @@ func (g *gen) literalImplFor(t *ast.TaggedString, fd *ast.FuncDef) (literalTarge
 // literalHandlerRivals reports whether MORE THAN ONE written impl block
 // provides `method` for the tag's type, anywhere in the program.
 //
-// PROGRAM-wide, through the sibling impl index (siblingimpl.go), for
-// foreignImplRivals' reason one level in: the orphan rule admits `impl I for
-// T` in T's module, a Nomi module is several files, so "how many blocks
-// provide this" is not a question one file can answer. It is asked of the
-// index rather than of `foreignImplRivals` itself because that predicate is
-// built for a site COMMITTING to a local candidate — it answers true for every
-// sibling handler by construction, which is the case this route exists to
-// serve.
+// PROGRAM-wide, through the sibling impl index (siblingimpl.go): the orphan
+// rule admits `impl I for T` in T's module, a Nomi module is several files,
+// so "how many blocks provide this" is not a question one file can answer.
 //
 // Non-lowerable blocks COUNT. resolveImplMembers indexes them deliberately,
 // and a rival this builder cannot call is still a rival the front end can:

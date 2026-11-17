@@ -70,9 +70,6 @@ import (
 //
 // That ordering stays as a second defence because the reservation is a checker
 // rule that could be relaxed, and this file must not need editing if it is.
-// TestStructIface_AUserDeclaredStructDoesNotAdoptTheMarker asserts BOTH halves:
-// the front-end rejection as the premise, and, for `App`, that the shadowable
-// side of the line really is shadowable.
 //
 // # The shape check, and what it is FOR
 //
@@ -247,7 +244,7 @@ func structIfacePartialSelf(te ast.TypeExpr) bool {
 // than being generous.
 //
 // Reads the `*typeDef`, never a name — `d.isEnum`/`d.isDistinct` are fields of
-// the type identity itself, the rule equatableDispatches states at its own site.
+// the type identity itself.
 func structIfaceSatisfiedBy(k kind) bool {
 	switch k.tag {
 	case tagAnonStruct:

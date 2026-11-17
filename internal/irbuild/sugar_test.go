@@ -19,12 +19,9 @@ import (
 //
 // A default is evaluated in the callee's environment, so `offset`'s `base()`
 // reaches the module function even though the caller has an Int local of that
-// name. If fillDefaults stopped swapping the scope stack, `base` would resolve
-// to the caller's Int and the call would be refused as `call through a value` —
-// so the mutation shows up as an UNSUPPORTED file rather than as a wrong number,
-// which is why this guard is stated rather than left to an output comparison.
-// Replacing the swap in fillDefaults with a pushScope() makes
-// testdata/defaults.nomi report `unsupported: call through a value (base)`.
+// name. callDefaultsThrough swaps the scope stack for that. Without the swap
+// `base` would resolve to the caller's Int, which is why this guard is stated
+// rather than left to an output comparison.
 func TestDefaults_CalleeScopeIsLoadBearing(t *testing.T) {
 	src := readFixture(t, "defaults.nomi")
 	for _, needle := range []string{"b: Int = base()", "base = 1"} {

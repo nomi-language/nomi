@@ -165,7 +165,7 @@ func (g *gen) registerOwnerImpl(d *implDef, ib *ast.ImplBlock) bool {
 
 // ownerImplPlan resolves `Owner.method(args)` to an owner function: one item
 // or a withheld generic function instantiated for this call. Two blocks that
-// both supply the name decline, as typeQualifiedCall's ambiguity does.
+// both supply the name decline, as two impl blocks do in qualImplPlan.
 func (bl *irScalarBuilder) ownerImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	var only *implItem
 	supplied := false

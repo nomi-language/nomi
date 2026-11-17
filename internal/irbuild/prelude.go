@@ -296,8 +296,8 @@ func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAncho
 			// no `Maybe` anywhere in the file. `Iter.get`'s own declaration in
 			// std/iter says the result IS std/maybe's `Maybe`, so the identity
 			// is not in doubt — it simply is not written down in THIS module —
-			// and without an anchor `iterMaybe` would refuse
-			// `Iter terminal without the prelude Maybe | Iter.get`.
+			// and without an anchor an `Iter` terminal that answers a
+			// `Maybe` has no instance to build.
 			//
 			// The fallback is SHAPE-VALIDATED, which is what makes it safe to
 			// authorize a layout. preludeSpecFor exists for the same
@@ -483,8 +483,8 @@ func (s *preludeSpec) matches(decl *ast.EnumDef) bool {
 			// point it is used rather than trusted from the table.
 			//
 			// The payload enum's own SHAPE is validated separately, against
-			// std's source, by TestOutcomeShapeMatchesStdSource — `decl` is
-			// this spec's declaration and does not carry the payload enum's.
+			// std's source: `decl` is this spec's declaration and does not
+			// carry the payload enum's.
 			// See taskoutcome.go.
 			if want.namedPayload.origin != s.origin || st.Name != want.namedPayload.nomi {
 				return false

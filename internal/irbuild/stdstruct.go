@@ -350,10 +350,8 @@ type stdStructSpec struct {
 
 // stdStructSpecs is the whole set, and every row has to be REACHED by something
 // rather than merely be representable — a registry row for a type nothing can
-// name is scaffolding. TestStdStructSpecsAreReachable asserts it over the
-// corpus, the way TestStdEnumSpecsAreReachable does for the enum family; that
-// guard has already caught one wrong claim about reachability made from a
-// single key's details.
+// name is scaffolding. TestStdEnumSpecsAreReachable asserts the same over
+// the corpus for the enum family.
 var stdStructSpecs = []stdStructSpec{{
 	origin: "std/calendar",
 	nomi:   "NaiveDateTime",
@@ -569,7 +567,7 @@ var stdStructSpecs = []stdStructSpec{{
 	// because rows in this table name each other POSITIONALLY.
 	//
 	// The `Date"…"` / `Time"…"` typed literal and `calendar.Date.parse` need
-	// these rows: `literal.go` resolves the handler and `stdlibCall` lowers it,
+	// these rows: `literal.go` resolves the handler,
 	// and a signature has to be able to NAME the result type.
 	origin: "std/calendar",
 	nomi:   "Date",
@@ -585,7 +583,7 @@ var stdStructSpecs = []stdStructSpec{{
 	// Equatable`/`Hashable`/`Comparable`, which generate over the fields that
 	// EXIST. One record with both field sets would make `Date"2026-05-04"`
 	// structurally equal to `NaiveDateTime"2026-05-04T00:00:00"` — a wrong
-	// ANSWER, not a wasted field. rt/calendar_civil_test.go pins that.
+	// ANSWER, not a wasted field.
 	origin: "std/calendar",
 	nomi:   "Time",
 	goType: reflect.TypeFor[rt.Time](),
@@ -823,8 +821,8 @@ var stdStructSpecs = []stdStructSpec{{
 // insertion shifts these constants, and `TestStdStructSpecIndicesNameTheirRow`
 // names every offence by row ("index 5 is Diagnostic, the constant says
 // AssertionPipelineStage"). It is NOT what fails first:
-// `TestStdStructSpecsMatchStdSource` and `TestStdStructSpecsAreReachable` fall
-// over ahead of it and report missing std/assertions anchors, pointing at a
+// `TestStdStructSpecsMatchStdSource` falls
+// over ahead of it and reports missing std/assertions anchors, pointing at a
 // file the change never touched. A shifted index breaks the DEPENDENT rows
 // before it breaks the constant that describes them. So new rows go at the end
 // of the table.
@@ -870,7 +868,7 @@ var stdStructDefs = sync.OnceValue(func() []*typeDef {
 			//
 			// `stdDeflt` rather than `deflt`, and the two are different
 			// channels on purpose. `deflt` is an ast.Node LOWERED at the
-			// construction site under inDeclScope, which is correct only while
+			// construction site, which is correct only while
 			// the declaring and constructing scopes are the same one.
 			// `stdDeflt` is a value stated in the builder's own vocabulary and
 			// resolves no names, which is what makes it correct across the
@@ -1171,7 +1169,7 @@ func (s *stdStructSpec) matches(decl *ast.StructDef, anchors stdAnchors) bool {
 		// other stdlib signature position uses — so `List<AssertionValue>` in a
 		// field is admitted on exactly the terms it is admitted in a parameter,
 		// and a widened `List<String>` produces no anchor because the kinds are
-		// two interned *compKinds and never equal.
+		// two interned *compKind values and never equal.
 		if f.Name != want.nomi || stdTypeKind(f.TypeAnnotation, anchors) != want.kindOf(defs) {
 			return false
 		}

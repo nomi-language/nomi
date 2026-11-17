@@ -71,7 +71,7 @@ func (v *stdModuleView) gen(earlier *stdlibIndex) *gen {
 // binding and every Nomi body and `once` whose signature is representable.
 // Whether a body is retained is the IR builder's answer, taken when it is
 // built (irPrebuildStdBodies); a body the builder declines is recorded as
-// unlowered and a program that reaches it is refused (irreach.go).
+// unlowered and a program that reaches it is refused.
 func stdSettle(cands []*stdCandidate, onces []*stdOnce) map[*stdCandidate]bool {
 	settled := map[*stdCandidate]bool{}
 	for _, c := range cands {

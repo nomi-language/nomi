@@ -17,7 +17,7 @@ package irbuild
 //
 // Which of the two `==` means is the checker's: it records, for each
 // operator, the impl it calls or that it compares by shape
-// (analysis.FileAnalysis.Operators), and equalityVerdict reads that record.
+// (analysis.FileAnalysis.Operators), and equatableVerdict reads that record.
 // Only an operator over a type parameter is resolved here, at its
 // instance's kind, where a structural answer is chosen once the impl's
 // absence is established, because a missed lookup that became a structural
@@ -256,7 +256,7 @@ func (bl *irScalarBuilder) equatableImplCall(t *ast.Binary, op ir.CompareOp, lhs
 	// Inside the impl's own `equal` this is a recursive call: on fields
 	// of the type (a tree's children) it ends with the data, and the
 	// checker rejects comparing the impl's own arguments
-	// (self_recursion.go, protocolErrors).
+	// (internal/analysis/self_recursion.go, protocolErrors).
 	sym := og.irCalleeSym(it, d.recv.nomi()+"."+it.name)
 	call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), sym, lhs, rhs)
 	bl.b.Append(call)

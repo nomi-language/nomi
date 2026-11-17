@@ -64,7 +64,8 @@ import (
 // built once in stdCandidateFor and compared BY POINTER against a call site's
 // kinds in a different gen, so a per-gen def would make `Bytes.length(data)`
 // mismatch against itself. A leaf def has no components, so nothing about it is
-// package-relative — TestStdHostDefsArePackageNeutral asserts that directly.
+// package-relative — TestStdHostDefsAreDistinctAndPackageNeutral asserts that
+// directly.
 
 // stdHostSpec is one blessed stdlib `host type`, and there are TWO identity
 // channels because the analyzer gives the family two shapes.
@@ -140,8 +141,7 @@ type stdHostSpec struct {
 	// What the bit decides here is the `values:` RENDERING: a handle renders
 	// as `"<" + short type name + ">"`, so a row's operand renders
 	// `<Regex>`. Every other row in this table is a type std
-	// writes its own `impl Debug` for, which is why inspectorBody's
-	// `case def.rtOpaque:` declines — see stdGoHandleDef.
+	// writes its own `impl Debug` for.
 	handle bool
 	// phantom names the declaration's type parameters when every one is
 	// PHANTOM: no value of the type stores anything of it, so the
@@ -234,11 +234,10 @@ var stdHostSpecs = []stdHostSpec{
 	// `with_value<T>` and `value<T>` key a store by a `Type<T>` witness.
 	// `Type<T>` is a `stdGenHostSpecs` row over `rt.Type[T]`, `rt.Context` has
 	// value storage keyed on a `*rt.TypeID` ADDRESS, and both calls lower
-	// through `contextValueCall` in implCall's chain above `stdlibCall`, so the
+	// through `contextValueCall` ahead of the stdlib index, so the
 	// INDEX stamps both `stdlib generic function` while the LANGUAGE lowers
-	// them, as it does for `Sender.send` and `Task.await`. See contextvalue.go,
-	// rt/context.go, rt/typewitness.go, and stdcontext_test.go, which asserts
-	// the index/language distinction on both halves.
+	// them, as it does for `Sender.send` and `Task.await`. See
+	// ircontextvalue.go, rt/context.go and rt/typewitness.go.
 	{origin: "std/context", nomi: "Context", goType: reflect.TypeFor[rt.Context]()},
 	// `Dynamic` is the SECOND origin-identified row, and it is here for exactly
 	// the reason `Context` is: `pub host type Dynamic` in std/dynamic.nomi is
