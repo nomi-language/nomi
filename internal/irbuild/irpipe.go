@@ -1,7 +1,7 @@
 package irbuild
 
-// The pipe operator in the retained shape. It adds no IR node, no IR field and
-// no Go spelling.
+// The pipe operator in the retained shape. It adds no IR node and no IR
+// field.
 //
 // `pipe.go`'s header states the whole mechanism and this reproduces it rather
 // than re-deciding it: "`x |> f()` is `f(x)` and `xs |> Iter.map(g)` is

@@ -16,9 +16,9 @@ package irbuild
 //
 // # The source text is an operand and the line is the position
 //
-//   - THE SOURCE TEXT is an `ir.Const` String operand. No consumer can
-//     re-derive `format.RenderNode(operand)` — the AST is gone by the time
-//     anything reads the graph — so it arrives from the producer.
+//   - The source text is an `ir.Const` String operand. The VM cannot
+//     re-derive `format.RenderNode(operand)`, since the AST is gone by the
+//     time it reads the graph, so the text arrives from the builder.
 //
 //   - THE LINE comes off `Pos()`. It is already there, mandatory, and checked:
 //     `ir.At` panics below line 1 and `ir.Lint`'s RulePositionValid re-asks. A
@@ -175,7 +175,7 @@ func irStructuralDebugKind(k kind) bool {
 //
 // ONE TOKEN FOR EVERY `dbg` IN THE PROGRAM, which is correct for the same
 // reason `printKey` is one token for every `io.print`: the crossing names one
-// Go procedure, and a Symbol is "a name plus an identity and NOTHING ELSE".
+// host procedure, and a Symbol is "a name plus an identity and NOTHING ELSE".
 type irDbgCallee struct{}
 
 // dbg lowers `dbg E`: print the operand's source text beside its Debug
@@ -247,11 +247,11 @@ func (bl *irScalarBuilder) dbgWant(t *ast.Dbg, operand ast.Node, want kind) (ir.
 			viaInspect = true
 		}
 	}
-	// ONCE, and the two consumers need it for two different reasons. `dbg` is
-	// transparent, so the operand is read by the RENDERER and by whatever
-	// consumes the `dbg`. In the graph a temporary is already one evaluation,
-	// so a second consumer needs nothing here. The Copy forces an impure
-	// operand; its condition is `!mobile`.
+	// The operand is evaluated once. `dbg` is transparent, so the operand is
+	// read by the renderer and by whatever reads the `dbg`'s value. In the
+	// graph a temporary is already one evaluation, so the second read needs
+	// nothing here. The Copy forces an impure operand; its condition is
+	// `!mobile`.
 	if !mobile {
 		cp := ir.NewCopy(bl.g.irNodePos(operand), bl.f.NewTemp(), src)
 		bl.b.Append(cp)

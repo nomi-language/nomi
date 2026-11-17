@@ -790,8 +790,7 @@ func (bl *irScalarBuilder) rangeKnownCount(t *ast.Call, src ir.Temp, elem kind) 
 	return c.Dst(), mk, false, true
 }
 
-// iterGroupBy lowers `Iter.group_by(source, key_fn)` as one IterGroupBy whose
-// Go takes the key's hash-and-equality pair spliced before the callback. The
+// iterGroupBy lowers `Iter.group_by(source, key_fn)` as one IterGroupBy. The
 // key is any map key, so the result is a retained Map of Lists; the VM groups
 // through rt.SeqGroupByCells with the machine's key kernels (vm/keys.go).
 func (bl *irScalarBuilder) iterGroupBy(t *ast.Call, src ir.Temp, elem kind, fn ir.Temp, fk kind) (ir.Temp, kind, bool, bool) {
@@ -851,7 +850,7 @@ func (bl *irScalarBuilder) sortComparator(k kind) (*implItem, *ir.Symbol, *stdFu
 	return nil, nil, f, true
 }
 
-// comparatorOperand emits the comparator sortComparator chose for elem as a
+// comparatorOperand builds the comparator sortComparator chose for elem as a
 // function value: a reference to the program's impl body (this file's or the
 // declaring file's) or to std's retained body, or a forwarding body around
 // std's host.
@@ -1049,8 +1048,8 @@ func (bl *irScalarBuilder) iterMaybeKind(elem kind) (kind, bool) {
 	return mk, true
 }
 
-// iterPaired appends a stage whose Go realization takes a minted tuple
-// constructor as its last operand: `Iter.with_index` and `Iter.zip`.
+// iterPaired appends a stage whose elements are pairs the VM builds:
+// `Iter.with_index` and `Iter.zip`.
 func (bl *irScalarBuilder) iterPaired(t *ast.Call, op ir.IterOp, k kind, operands ...ir.Temp) ir.Temp {
 	n := ir.NewIter(bl.g.irNodePos(t), bl.f.NewTemp(), op, ir.IterOverSeq, operands...)
 	bl.b.Append(n)
@@ -1109,8 +1108,7 @@ func irIterSourceArg(t *ast.Call) ast.Node {
 	return argExpr(t.Args[0])
 }
 
-// mapView views a Map as its `(K, V)` pairs. Go takes a minted tuple
-// constructor; the VM builds the tuple itself.
+// mapView views a Map as its `(K, V)` pairs. The VM builds each tuple.
 func (bl *irScalarBuilder) mapView(at ast.Node, src ir.Temp, m, pair kind) ir.Temp {
 	n := ir.NewIter(bl.g.irNodePos(at), bl.f.NewTemp(), ir.IterView, ir.IterOverMap, src)
 	bl.b.Append(n)

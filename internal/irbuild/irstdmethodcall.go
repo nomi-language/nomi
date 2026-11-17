@@ -14,8 +14,8 @@ import (
 func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	if _, local := bl.g.types[owner]; local && bl.g.stdModule != "" {
 		// Inside a stdlib module its own types are local, which the method
-		// reference resolver reads as a user shadow. Native stdlibCall picks
-		// from this module's sibling index by operand kinds, so this does too.
+		// reference resolver reads as a user shadow. So the call picks from
+		// this module's sibling index by operand kinds.
 		if !args.ok {
 			return nil
 		}
@@ -107,8 +107,8 @@ func (bl *irScalarBuilder) stdFuncPlan(t *ast.Call, args irQualArgs, f *stdFunc)
 	}
 	if f.irBody == nil {
 		// The callee's module is still being lowered, so only this module's
-		// own table can name it. The view carries the Go name and package the
-		// call spells.
+		// own table can name it. The view carries the module's namespace key,
+		// which irStdSiblingSym compares with this gen's.
 		sym := bl.g.irStdSiblingSym(view)
 		if sym == nil {
 			p := bl.stdUnretainedPlan(view)
@@ -250,7 +250,7 @@ var compilerHostNames = sync.OnceValue(func() map[string]bool {
 
 // irExternBinding is the symbol token of an extern crossing, which is the
 // binding and not the std declaration. A token keyed on the *stdFunc would
-// take whichever name the declaration was first interned under, and its Go
+// take whichever name the declaration was first interned under, and its
 // host key (`calendar.Date.to_string`) is a name no extern table holds.
 type irExternBinding string
 

@@ -4,7 +4,8 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// The observer counts declaration writes independently of the builder's Go-spelled text.
+// irEffectObserved is a hook for counting declaration writes. Nothing calls
+// it; stdlib.go saves and clears it beside the other observers.
 var irEffectObserved func(string, *ir.Symbol)
 
 // irModule owns this compilation unit's retained declarations.

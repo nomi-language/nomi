@@ -99,7 +99,7 @@ func (bl *irScalarBuilder) compare(t *ast.Binary, op ir.CompareOp) (ir.Temp, kin
 	}
 	if !mobile {
 		// An impure left operand is forced into a temporary so a later
-		// operand's statements cannot be hoisted ahead of it. `bl.binary`'s
+		// operand's instructions cannot change the value it holds. `bl.binary`'s
 		// own arithmetic path does the same, with the same node and the same
 		// position.
 		c := ir.NewCopy(bl.g.irNodePos(t.Left), bl.f.NewTemp(), lhs)
@@ -184,9 +184,7 @@ func (bl *irScalarBuilder) embedsWidenedOperand(t *ast.Binary, op ir.CompareOp) 
 }
 
 // bareEqualityOperand reports an equality operand that is a bare payload-free
-// prelude variant (`None`), which has no type of its own. Only a test body
-// built for the VM takes it: the test-body reader does not spell it, and a
-// named function's comparison does not admit it.
+// prelude variant (`None`), which has no type of its own.
 func (bl *irScalarBuilder) bareEqualityOperand(n ast.Node, op ir.CompareOp) bool {
 	if op.Ordering() {
 		return false
@@ -311,12 +309,10 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 		return no()
 	}
 	if bl.recording > 0 && !rmobile {
-		// Inside a recording subject the right operand is named twice, once
-		// in the record and once in the comparison, so an impure one is
-		// forced into a temporary first. Without it the reader would splice
-		// the expression into both places, and `assert 2 == f(1)` would call
-		// `f` twice and print a row computed by the first call. Outside a
-		// recording subject `bl.record` is a no-op, so no hoist is needed.
+		// Inside a recording subject the right operand is read twice, once
+		// by the record and once by the comparison, so an impure one is
+		// forced into a temporary first. Outside a recording subject
+		// `bl.record` is a no-op, so no copy is needed.
 		c := ir.NewCopy(bl.g.irNodePos(t.Right), bl.f.NewTemp(), rhs)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: rk, copy: irCopyForce})
@@ -430,9 +426,8 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	c := ir.NewCompare(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, shape, lhs, rhs)
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: kindBool})
-	// IMPURE, for `bl.binary`'s reason about every arith shape: the answer is
-	// computed by an instruction rather than named by a local, so a
-	// comparison in a left-operand position hoists.
+	// Not mobile, as `bl.binary`'s arithmetic result is not: a comparison in
+	// a left-operand position is forced into a Copy.
 	return c.Dst(), kindBool, false, true
 }
 
@@ -567,8 +562,8 @@ func (bl *irScalarBuilder) shortCircuit(t *ast.Binary) (ir.Temp, kind, bool, boo
 	rightExit := bl.b
 	bl.b = sc.Finish(rightExit, rightPos, rhs)
 	bl.side(dst, irScalarSide{k: kindBool})
-	// MOBILE: the destination is storage two Copies write and a reader reads,
-	// and so pure and safe to read twice.
+	// Mobile: the destination is storage two Copies write, and reading it
+	// has no effect, so it is safe to read twice.
 	return dst, kindBool, true, true
 }
 

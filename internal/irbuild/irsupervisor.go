@@ -5,23 +5,19 @@ package irbuild
 // A Supervisor is a retained value kind: a boot result field, an app-field
 // read, and the parameter of std's Nomi-bodied `Supervisor.new` and
 // `Supervisor.flush`. `Supervisor.spawn(sup, fn -> body)` is a host crossing
-// spelled with the `rt.SupervisorSpawn` target, and
-// `Supervisor.spawn_all(sup, source, f)` one spelled `rt.SupervisorSpawnAll`,
-// answering supervised `Task<Unit>` handles. The two module-private externs
+// to `rt.SupervisorSpawn`, and `Supervisor.spawn_all(sup, source, f)` one to
+// `rt.SupervisorSpawnAll`, answering supervised `Task<Unit>` handles. The two module-private externs
 // the Nomi bodies call, `new_exact` and `flush_bounded`, are frame-taking rt
 // hosts (irFrameHost). The VM runs all of them on the rt supervisor
 // runtime.
 //
 // A call that omits trailing defaulted arguments of a std function names the
-// `_ARITY<n>` wrapper the declaring module emits. irStdArityRetain builds that
-// wrapper a second time as an ordinary `ir.Func` only the VM reads: the
-// written parameters, the omitted defaults lowered in the declaring module's
-// scope as fillParamDefaults does, and a call of the full body. A call whose
+// function's `_ARITY<n>` wrapper. irStdArityRetain builds that wrapper as an
+// ordinary `ir.Func`: the written parameters, the omitted defaults lowered in
+// the declaring module's scope, and a call of the full body. A call whose
 // named arguments skip a defaulted parameter fills that hole with the
 // module's `_DEFAULT<slot>` accessor, which irStdSlotRetain builds the same
-// way. The Go the declaring module emits for a wrapper or accessor is a stub
-// recorded as not lowered (stdUnloweredWrappers), so a native program that
-// reaches one is refused.
+// way.
 
 import (
 	"fmt"
@@ -99,7 +95,6 @@ type irStdArity struct {
 // irStdArityRetain builds the `_ARITY<arity>` wrapper of f for the VM, when
 // the full body is retained in this module and every omitted default lowers.
 func (g *gen) irStdArityRetain(f *stdFunc, fd *ast.FuncDef, arity int) {
-	// VM-only: no Go names what the build resolves.
 	if g.irMod == nil || arity >= len(f.params) {
 		return
 	}
@@ -565,7 +560,6 @@ func (bl *irScalarBuilder) supervisorSpawnAll(t *ast.Call) (ir.Temp, kind, bool,
 // every parameter before slot, or slot, none, for a default that reads no
 // earlier parameter (stdInstances.defaultAccessor).
 func (g *gen) irStdSlotRetain(f *stdFunc, fd *ast.FuncDef, from, slot int) {
-	// VM-only: no Go names what the build resolves.
 	if g.irMod == nil {
 		return
 	}

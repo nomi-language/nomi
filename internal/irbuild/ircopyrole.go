@@ -1,6 +1,6 @@
 package irbuild
 
-// The role of one `ir.Copy`, which later lowerings in the same body read back.
+// The role of one `ir.Copy`, which later lowerings in the same body read.
 //
 // A `case` or pattern-`if` subject, and a recorded operand, is copied into a
 // temporary of its own unless it is already held in one (irHeldValue).

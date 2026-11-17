@@ -5,32 +5,30 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// An impl block on a GENERIC receiver, registered and built PER INSTANCE.
+// An impl block on a generic receiver, registered and built per instance.
 //
 // # Why per instance
 //
 // generictype.go monomorphizes a user generic struct to one *typeDef per
 // instantiation. `g.implsByIface[iface][kind]` is keyed on the `*typeDef`
-// POINTER, so an instance def is a NEW pointer, and an impl registered only on
-// the generic receiver would leave the table EMPTY for every instance. That
-// would be a WRONG ANSWER with no diagnostic: noEquatableImpl(k) would return
-// TRUE ("the builder has ESTABLISHED that no impl Equatable exists") and `==`
-// would take the STRUCTURAL fallback while a hand-written `impl Equatable for
-// Box<T>` sat unused. displayCode and the ordering arms would miss identically.
+// pointer, so an instance def is a new pointer, and an impl registered only on
+// the generic receiver would leave the map empty for every instance. That
+// would be a wrong answer with no diagnostic: noEquatableImpl(k) would answer
+// that no impl Equatable exists, and `==` would take the structural fallback
+// while a hand-written `impl Equatable for Box<T>` sat unused.
 //
-// So this file registers each impl block ONCE PER INSTANCE, under the
+// So this file registers each impl block once per instance, under the
 // template's substitution frame, so `implsByIface["Describe"][Wrapped<Point>]`
-// is a real entry and every consultation that reads the table gets the user's
+// is a real entry and every consultation that reads the map gets the user's
 // own impl.
 //
-// # A THIRD file rather than an extension of either neighbour
+// # A third file and not an extension of either neighbour
 //
-// genericmono.go monomorphizes a generic FUNCTION, whose instances are
-// FUNCTIONS reached through funcDecl/directCall. generictype.go monomorphizes a
-// generic TYPE, whose instances are TYPE DEFS reached through typeOf. This
-// mechanism produces neither: it populates a DISPATCH TABLE, and it reads
-// implDef, implsByIface and emitImpl, which are impl.go's. Folding it into either
-// neighbour would put two headers' worth of reasoning under one.
+// genericmono.go monomorphizes a generic function, whose instances are
+// functions reached through a call. generictype.go monomorphizes a generic
+// type, whose instances are type defs reached through typeOf. This mechanism
+// produces neither: it fills g.implsByIface for an instance, and it reads
+// implDef, implsByIface and emitImpl, which are impl.go's.
 //
 // What the three genuinely share is `g.genericSubst`, and they already share it.
 // That is the single insertion point typeOf's *ast.SimpleType arm consults, which
@@ -252,10 +250,9 @@ func implWhereNamesTemplateParams(ib *ast.ImplBlock, tpl *genericTemplate) bool 
 // registerInstanceImpls registers every one of tpl's impl blocks against the
 // instance def, under the substitution frame, and queues each to be built.
 //
-// Reports the reason the INSTANCE cannot be admitted, so genericInstance can
-// decline rather than build a def whose dispatch table is half-populated -- which
-// is the state templateWall existed to prevent and which this must not
-// reintroduce by a different route.
+// Reports the reason the instance cannot be admitted, so genericInstance can
+// decline and not build a def only some of whose impls are registered, which
+// is the state templateWall prevents for a template.
 //
 // # The declaration-level bound is not checked here
 //
@@ -351,12 +348,11 @@ func (g *gen) genericInstRefusal(t *ast.GenericType, tpl *genericTemplate) (stri
 // isGenericImplTemplate reports whether ib is an impl block this file owns --
 // one whose receiver names a generic template that admitted it.
 //
-// Asked by implDecl, which must emit and refuse NOTHING for such a block. The
-// membership test is the template's own `impls` list rather than a re-derivation
-// from the receiver spelling, because the two could disagree: a template WALLED
+// Asked by implDecl, which must lower and refuse nothing for such a block. The
+// membership test is the template's own `impls` list and not a re-derivation
+// from the receiver spelling, because the two could disagree: a template walled
 // by collectGenericImpls keeps its blocks out of the list, and those blocks must
-// keep reporting at their own position rather than falling silent. A spelling
-// test would silence them.
+// keep reporting at their own position. A spelling test would silence them.
 func (g *gen) isGenericImplTemplate(ib *ast.ImplBlock) bool {
 	tpl := g.genericTemplates[implReceiverBaseName(ib.Receiver)]
 	if tpl == nil || tpl.why != "" {
@@ -370,36 +366,34 @@ func (g *gen) isGenericImplTemplate(ib *ast.ImplBlock) bool {
 	return false
 }
 
-// flushGenericImpls emits the Go functions and dispatch bindings for every
-// instance impl this module registered.
+// flushGenericImpls lowers the functions of every instance impl this module
+// registered.
 //
-// A WORKLIST rather than a range, for flushMonoInstances' reason: emitting one
-// body can queue more, because a body may construct a FURTHER instantiation whose
-// own impls are registered at that moment. The loop re-reads len() each turn.
+// A worklist and not a range, for flushMonoInstances' reason: lowering one
+// body can queue more, because a body may construct a further instantiation
+// whose own impls are registered at that moment. The loop re-reads len() each
+// turn.
 //
 // # The queue is deliberately not rolled back by snapshot()
 //
-// `genericStructLit` lowers a literal's field values TWICE -- once into a probe
-// run discarded with `g.snapshot()`, once for real -- and a probe run can MINT an
-// instance, which registers that instance's impls onto this queue. snapshot does
-// not undo it, and must not.
+// A run discarded with `g.snapshot()` can mint an instance, which registers
+// that instance's impls onto this queue. snapshot does not undo it, and must
+// not.
 //
-// The reason is that the INSTANCE is not rolled back either: `g.genericInsts` is
-// an intern table and a discarded run's entry survives, which is correct (a
-// second mention of one instantiation must get one answer). Truncating the
-// queue while leaving the instance interned would leave an interned instance
-// whose impls were never built, and the next real use would find it interned,
-// skip registration, and dispatch through a table entry that does not exist:
-// a TRAP at run time.
+// The instance is not rolled back either: `g.genericInsts` is an intern table
+// and a discarded run's entry survives, which is correct (a second mention of
+// one instantiation must get one answer). Truncating the queue while leaving
+// the instance interned would leave an interned instance whose impls were
+// never built. The next real use would find it interned and skip
+// registration, and a dispatch on it would find no impl at run time.
 //
 // So the two must be rolled back together or neither, and neither is the safe
-// choice. What it costs is that a probe run whose outer literal then refuses can
-// leave one instance's impl functions built and unreferenced: DEAD but
-// harmless, since nothing calls them. The opposite hazard, speculation dropping
-// a real refusal, does not apply here, because this queue holds build work and
-// never a refusal.
+// choice. What it costs is that a discarded run can leave one instance's impl
+// functions built and unreferenced, which is harmless, since nothing calls
+// them. The queue holds build work and never a refusal, so a discarded run
+// drops no refusal through it.
 func (g *gen) flushGenericImpls() {
-	// From where the last flush stopped: a VM-only test body built after the
+	// From where the last flush stopped: a test body lowered after the
 	// module walk can mint an instance, and its impls are built by a second
 	// flush without building the earlier ones again.
 	for ; g.genericImplsDone < len(g.genericImplQueue); g.genericImplsDone++ {

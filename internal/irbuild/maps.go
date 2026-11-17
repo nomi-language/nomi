@@ -12,9 +12,9 @@ import (
 //
 // rt/map.go argues it in full: a Nomi Map key is any keyable VALUE, compared by
 // structural hash and equality (rt.Hash/rt.Equal) with no user hook and no
-// `K: Hashable` bound, so a Go `map` is unavailable — for a
-// `*rt.List[T]` key it is not even a compile error, it is an address-keyed map
-// that silently loses every key. And a Nomi Map is IMMUTABLE, so the compact
+// `K: Hashable` bound, so rt cannot hold one in a Go `map`: for a list key,
+// a `*rt.List[any]`, that is an address-keyed map that silently loses every
+// key. And a Nomi Map is IMMUTABLE, so the compact
 // answer (an ordered slice plus a hash index) makes `put` O(n) and turns the
 // accumulate-into-a-map fold quadratic, which is the mistake rt/list.go
 // declined for `List`. It is a persistent hash trie.
@@ -86,9 +86,8 @@ func (g *gen) mapKind(key, val kind) kind {
 // catch. A nil gen with a non-neutral component panics there rather than
 // yielding a kind interned nowhere.
 //
-// One function rather than two because the Go type NAME is written once. Two
-// places rendering `rt.Map[...]` is a divergence generator of exactly the kind
-// this package keeps finding, and the rendering is what interning keys on.
+// One function rather than two, so the spelling `Map<K, V>` that interning
+// keys on is written once.
 func mapKindIn(g *gen, key, val kind) kind {
 	// kindInvalid: propagates — a kind CONSTRUCTOR; the key/value decline is counted in elementKind.
 	if key == kindInvalid || val == kindInvalid {

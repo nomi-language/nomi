@@ -18,8 +18,10 @@ func irImplSource(it *implItem) *ast.FuncDef {
 	return &ast.FuncDef{Name: it.name, Params: it.params0, Body: it.body, Line: it.line}
 }
 
-// irImplLower offers declared and inherited source bodies to the same builder
-// and Go reader. Unsupported bodies and tail drivers keep native lowering.
+// irImplLower lowers an impl function's body, declared or inherited, through
+// the function builder a file-level function uses (irScalarLower). A Go-bound
+// function gets a crossing instead (irImplHostLower), and a default another
+// file declares gets a call to it (irImplForwardDefault).
 func (g *gen) irImplLower(d *implDef, it *implItem, params []kind) (kind, bool) {
 	fd := irImplSource(it)
 	if fd == nil {

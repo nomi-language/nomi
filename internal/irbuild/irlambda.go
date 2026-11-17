@@ -8,11 +8,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// irLambdaPlan holds Go spelling facts beside the executable closure body.
-// Bodies contain fresh bindings and effects followed by an expression, with
-// plain parameters and stable captures.
-// Enclosing functions combine stable captures with no rebinding; lambdas in
-// test bodies are declined.
+// irLambdaPlan is what the builder keeps about the closure an `ir.FuncValue`
+// builds, for a later call through a local alias (callablePlan): the
+// parameters' names and kinds, the default suppliers and the signalling form.
 type irLambdaPlan struct {
 	// ctl is the signalling convention the enclosing Iter call widened this
 	// callback to, or irCtlNone.
@@ -37,8 +35,8 @@ type irLambdaPlan struct {
 	entryGroup *irLambdaGroup
 }
 
-// A literal and its supplier closures share parameter spelling. Suppliers are
-// executable FuncValues in the parent graph, referenced by their temporaries.
+// A literal and its supplier closures share parameter kinds. Suppliers are
+// FuncValues in the parent graph, referenced by their temporaries.
 type irLambdaGroup struct {
 	params    []kind
 	suppliers []ir.Temp

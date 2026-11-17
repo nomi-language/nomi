@@ -42,13 +42,10 @@ type irScalarSide struct {
 	ctl irCtlForm
 }
 
-// irScalarBuilder lowers one function body into an `ir.Func` and EMITS
-// NOTHING.
+// irScalarBuilder lowers one function body into an `ir.Func`.
 //
-// A declined build consumes no identifiers from the gen's namespace.
-// The builder reads resolved declarations and may intern type/symbol identities;
-// consumer-side spelling is recorded for the read-back. In particular,
-// consuming gen.uniq during a failed attempt would renumber later temporaries.
+// The builder reads resolved declarations and may intern type and symbol
+// identities.
 type irScalarBuilder struct {
 	// placed holds the operands a named-argument qualified call already
 	// evaluated, by the synthetic node that stands for each (irnamedarg.go).
@@ -83,8 +80,7 @@ type irScalarBuilder struct {
 	casePrefix map[*ir.Block]int
 	parent     *irScalarBuilder
 	// synthesized marks a derive-synthesized declaration. Its graph is
-	// retained for the VM with synthesized positions and never read back
-	// into Go.
+	// retained with synthesized positions.
 	synthesized bool
 	// literalCell is the typed literal without slots whose lazy cell
 	// initializer this builder lowers: there the literal is its handler's
@@ -136,10 +132,8 @@ type irScalarBuilder struct {
 	// VM runner boots it before the body, so an app-field read has an app to
 	// read. See irtestgroup.go.
 	testApp bool
-	// testWalked is set for a test body the builder never reads back: one
-	// built for the VM only, such as a case under a `group`. Gates that
-	// that once kept a test body narrow do not apply
-	// to it.
+	// testWalked is set for every test body: irTestBodyAttempt's callers
+	// and a `subtests` row all pass true.
 	testWalked bool
 	// qualRecord is the qualified call recordedQualCall is lowering inside a
 	// grouped case's assertion subject, and qualRecordArgs the operands
@@ -239,7 +233,7 @@ type irScalarBuilder struct {
 	testStages map[ir.Temp][]ir.AssertStage
 	testAfter  []ast.Node
 	// boot marks the program boot's own body. It admits the Context kind
-	// for a parameter read and a struct field, and is never read back.
+	// for a parameter read and a struct field.
 	boot bool
 	// body is the named function's own block, the one scope whose app-field
 	// writes are retained. See irappboot.go.
@@ -298,7 +292,7 @@ type irScalarBuilder struct {
 	root ast.Node
 }
 
-// irSideSet records one consumer-side fact at t, growing the list.
+// irSideSet records the builder's facts about t, growing the list.
 //
 // A FUNCTION OVER THE SLICE rather than a method on the builder, because two
 // producers fill one list: `irScalarBuilder` for the body and `irProjExpr`
@@ -408,8 +402,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if twin := bl.g.srcFA().TargetLiterals[t]; twin != nil {
 			return bl.taggedLiteral(twin)
 		}
-		// The parser supplies decoded text for every string spelling; both
-		// consumers use the same constant node and value. A message's
+		// The parser supplies decoded text for every string spelling. A message's
 		// compiled texts are written with its parameters' resolved types,
 		// which its expansion could not know.
 		text := t.Value
@@ -445,9 +438,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		case "Unit":
 			c := ir.NewUnit(bl.g.irPos(line, col), bl.f.NewTemp())
 			bl.b.Append(c)
-			// MOBILE, from the class rather than from this name:
-			// `irConstExpr` answers `pure: true` for every constant,
-			// because a constant reads no temporary and runs nothing.
+			// Mobile, as every constant is: a constant reads no temporary
+			// and runs nothing.
 			return c.Dst(), kindUnit, true, true
 		default:
 			if wk := bl.g.project(bl.g.checkedExprType(t)); irTypeWitnessKind(wk) {
@@ -521,7 +513,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if t.Op != "-" && t.Op != "not" && t.Op != "~~~" {
 			panic("irbuild: lowerNode: Unary is built only with \"not\", \"-\" and \"~~~\"")
 		}
-		// A unary operator never hoists its operand into a `vN :=` temporary.
+		// A unary operator has one operand, so nothing forces it into a Copy.
 		src, k, _, ok := bl.lower(t.Right)
 		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
@@ -665,7 +657,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		if _, ok := t.Func.(*ast.SelfExpr); ok {
 			// `self(x)` in an interface default: the constructor of the
-			// implementor this copy is emitted for (irdistinct.go).
+			// implementor this copy is lowered for (irdistinct.go).
 			if d := bl.g.selfDistinct(); d != nil {
 				if dst, k, mobile, ok := bl.distinctMakeOf(t, d); ok {
 					return dst, k, mobile, true
@@ -752,7 +744,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		return bl.membership(t)
 	}
 	if op, isCompare := irCompareOps[t.Op]; isCompare {
-		// `emitCompare` spells it; see ircompare.go.
+		// See ircompare.go.
 		//
 		// AHEAD of the arithmetic table because no comparison is in it, and
 		// ahead of the pipe for the same reason. `bl.compare` lowers both
@@ -775,11 +767,10 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	if !mobile {
-		// An impure left operand is forced into a temporary
-		// so a later operand's statements cannot be hoisted ahead of it. THE
-		// COPY IS THE NODE FOR THAT, and
-		// its position is the operand's own — the construct being
-		// materialized, not the operator.
+		// An impure left operand is forced into a temporary so the right
+		// operand's instructions cannot change the value it holds. The Copy
+		// is the node for that, and its position is the operand's own, the
+		// construct being held, not the operator.
 		c := ir.NewCopy(bl.g.irNodePos(t.Left), bl.f.NewTemp(), lhs)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: lk, copy: irCopyForce})
@@ -812,15 +803,13 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		// A std receiver's operator at a right-hand type the program
 		// declares (`d * rate`, `impl Multiply<Rate, Decimal> for
 		// Decimal`) is the program's impl. Any other mixed-type operator
-		// is declined; the body is stubbed and refused if reachable.
+		// is declined.
 		return bl.userOperatorCall(t, lhs, rhs, lk, rk)
 	}
 	if lk == kindString {
 		// `"a" + "b"` is concatenation, not arithmetic, and `+` is
-		// the only operator String has. The node is
-		// `ir.Concat` and the delivery is `irConcatBinary`; every arith
-		// shape's `expr` is impure, and so is a join, because its
-		// operands' spellings are re-read.
+		// the only operator String has. The node is `ir.Concat`, and its
+		// result is not mobile, as an arithmetic result is not.
 		if t.Op != "+" {
 			return ir.NoTemp, kindInvalid, false, false
 		}
@@ -835,9 +824,8 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	}
 	a := ir.NewArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, ak, lhs, rhs)
 	bl.b.Append(a)
-	// Every arith shape's `expr` is impure — `emitArith` returns a
-	// zero `pure` for all seven — so an arith result in a left operand
-	// position always hoists. Read off that fact rather than restated.
+	// An arithmetic result is not mobile, so one in a left operand position
+	// is always forced into a Copy.
 	return a.Dst(), lk, false, true
 }
 
@@ -1153,7 +1141,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	}
 	// TAIL POSITION IS A FACT AND NOT A SHAPE, which is `ir/call.go`'s own
 	// division: `analysis/tail_position.go` computes it, `ast.Call.IsTailCall`
-	// carries it, and both consumers read it. So the site rides on the node
+	// carries it, and the VM reads it. So the site rides on the node
 	// through `irCallSite` rather than declining the call. A tail plan's
 	// REWRITE is `tail`'s code shape and cannot arise here: a tail-plan
 	// member is built as an ordinary body with its calls marked
@@ -1203,7 +1191,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 		if owner, module, isStdOwner := bl.stdShortOwner(fa); isStdOwner {
 			if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t, owner, fa.Field.Name, module) {
-				// Inside a VM-only assertion subject, its rows recorded after
+				// Inside an assertion subject, its rows recorded after
 				// the call as any other qualified call's are.
 				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
 					v, k, mobile, ok, _ := bl.stdShortCall(t, owner, fa.Field.Name, module)
@@ -1403,7 +1391,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 	}
 	if tpl := bl.g.irMonoTemplate(sig); tpl != nil {
-		// A walk-only test body is built after the module's instances are
+		// An ungrouped test body is built after the module's instances are
 		// flushed; irRetryWalkOnlyTestBodies flushes again after it.
 		// Named arguments and omitted defaults are placed below against the
 		// instance's signature; the checker's instantiated signature has
@@ -1419,9 +1407,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	}
 	if sig == nil || !sig.lowerable || sig.decl == nil || sig.dict != nil ||
 		sig.tps != nil {
-		// `sig.tps != nil` and not `len(sig.tps) != 0`: a generic callee,
-		// even with an empty type-parameter slice, can need a Go type
-		// assertion on its result, which this producer does not build.
+		// `sig.tps != nil` and not `len(sig.tps) != 0`: a generic callee
+		// declines here even with an empty type-parameter slice.
 		return no()
 	}
 	// A lowerable signature's result is in the value domain (signature,
@@ -1794,8 +1781,8 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind) (ir.Temp,
 	return v, ok
 }
 
-// namedDebugPlan calls a retained struct's or enum's Debug impl through the
-// native named inspector, or std's.
+// namedDebugPlan plans a call to a retained struct's or enum's Debug impl:
+// std's (stdDebugPlan), or the one structDebugPlan names.
 func (bl *irScalarBuilder) namedDebugPlan(k kind) *irQualPlan {
 	if p := bl.stdDebugPlan(k); p != nil {
 		return p
@@ -2019,7 +2006,7 @@ func (g *gen) irScalarBlock(block *ast.Block) ([]ast.Node, ast.Node) {
 		return nil, &ast.TypeIdent{Name: "Unit", Line: block.Line, Col: block.Col}
 	}
 	// A block also has a scope, its own type scope and scope exits. The
-	// type scope emits nothing: the caller that lowers the statements makes
+	// type scope builds no instruction: the caller that lowers the statements makes
 	// the block's types visible while it does (enterBlockTypes), and a name
 	// lowered without them declines where it is used. A `defer`'s exit is an
 	// `ir.RunDefer` its block's lowering appends. See irdefer.go.
@@ -2271,7 +2258,7 @@ func (bl *irScalarBuilder) inSynthesized() bool {
 }
 
 // positionOK reports whether a node's line can carry a retained position:
-// an emittable source line, or a synthesized line inside a synthesized
+// a source line (emittableLine), or a synthesized line inside a synthesized
 // declaration.
 func (bl *irScalarBuilder) positionOK(line int) bool {
 	if emittableLine(line) {
@@ -2389,9 +2376,6 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	exit := bl.f.NewBlock(bl.g.irNodePos(t), "exit")
 	br := ir.NewBranch(bl.g.irPos(t.Line, t.Col), cond, then.ID(), els.ID())
 	bl.b.SetTerm(br)
-	// The Go `if` is mapped to where the condition left the cursor, which is
-	// not the `if`'s own line when the condition is a piped value from an
-	// earlier line or spans lines.
 
 	tk, ok := bl.armInto(then, exit, t.Then, sig)
 	if !ok {
@@ -2709,9 +2693,8 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 // wildcard or flat irrefutable tuple supplies the exhaustive arm; other pattern
 // forms remain outside this retained region.
 //
-// The subject is evaluated once and held when its Go spelling is not a bare
-// identifier. The existing hold delivery preserves this for calls, arithmetic
-// and concatenation as well as field reads.
+// The subject is evaluated once and copied into a temporary of its own unless
+// it is already held in one (irHeldValue), so every arm tests one value.
 func (bl *irScalarBuilder) tailCase(t *ast.Case, sig irFuncSig) (kind, bool) {
 	k, ok := bl.caseRegion(t, sig)
 	if ok {
@@ -2998,15 +2981,12 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 		}
 		b, isBinding := s.(*ast.Binding)
 		if !isBinding {
-			// AN EXPRESSION STATEMENT, lowered for its effect. A Unit-valued
-			// one drops nothing: the IR records no discard, an unread
-			// temporary is legal here, and the `_ = <call>` a Go statement
-			// needs rides on the `ir.Call` itself (`irCallDiscarded`).
+			// An expression statement, lowered for its effect. A call drops
+			// nothing: the IR records no discard and an unread temporary is
+			// legal here.
 			//
-			// A non-Unit member: `dbg n` is transparent, so it answers the
-			// operand's kind and Go needs `_ = n2_n` after the print.
-			// `irStatementDrop` is that statement, as a recorded `ir.Copy`
-			// delivery; see irdiscard.go and ircopydelivery.go.
+			// A value that is not a call, such as a transparent `dbg n`, is
+			// followed by `irStatementDrop`'s `ir.Copy`; see irdiscard.go.
 			val, k, _, ok := bl.lower(s)
 			if !ok {
 				return false
@@ -3044,7 +3024,7 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 			return false
 		}
 		// Reads in the initializer retain the previous identity. Only later
-		// reads see the new value, even when Go reuses its storage.
+		// reads see the new value.
 		sym := ir.NewSymbol(b.Name)
 		bl.sh.syms[b.Name] = sym
 		bind := ir.NewBind(bl.g.irPos(line, colOf(b)), bl.f.NewTemp(), src, sym)

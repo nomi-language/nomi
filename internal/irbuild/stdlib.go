@@ -37,22 +37,17 @@ import (
 // implementation of the Nomi-bodied half; for the extern half it is the only
 // implementation there is.
 //
-// # The scalar boundary, and why it is where it is
+// # The signature boundary
 //
-// A stdlib function is lowered only when every parameter type AND the result
-// type is a scalar (Int/Float/String/Bool/Unit). Not a phasing decision — a
-// consequence of two facts:
-//
-//  1. `kind` identity for a named type IS the *typeDef pointer of its
-//     declaration, never its name, so two generated
-//     packages cannot exchange a struct, enum or distinct type without a shared
-//     type table that does not exist. `Int` is `int64` in every package and needs
-//     no table.
-//  2. It makes every generated stdlib package a LEAF. std/strings and std/iter
-//     import each other; Go forbids import cycles. With the scalar boundary a
-//     lowered stdlib function references only its own module and rt, so the
-//     generated import graph is a star centred on the entry — acyclic by
-//     construction rather than by a sort that would have to fail somewhere.
+// The shared lowering lowers a stdlib function only when every parameter
+// type and the result type is one stdTypeKind answers: a scalar
+// (Int/Float/String/Bool/Unit), a std type with a process-wide def, or a
+// structural type over those. `kind` identity for a named type is the
+// *typeDef pointer of its declaration, never its name, and a stdFunc's kinds
+// are built once and compared by pointer against a call site's argument
+// kinds in another gen. A kind with no process-wide identity would equal no
+// call site's kind. Any other signature is refused as `stdlib function
+// outside the scalar subset`.
 //
 // # Refusals from inside the stdlib are SILENT, and that is deliberate
 //
@@ -85,10 +80,12 @@ import (
 // hostFn is one stdlib `host fn` with a Go implementation, fully derived from
 // the Go function value: nothing here is typed by hand.
 type hostFn struct {
-	// call is the function as it is emitted, read off the symbol.
+	// call is the host package's local name and the function's
+	// (`rt.StringContains`), read off the symbol. A stdFunc keeps it as
+	// rtCall, and stdlibHostRegistry prints it for a key bound twice.
 	call string
-	// pkg is the Go IMPORT PATH the symbol lives in, so a call site can import
-	// exactly what it names. See hostPackages.
+	// pkg is the Go import path the symbol lives in. A stdFunc keeps it as
+	// rtHostPkg, which chooses the crossing a call makes. See hostPackages.
 	pkg string
 	// params and result are the Go signature projected onto kinds. A leading
 	// *rt.Frame is NOT among them — see takesFrame.
@@ -198,9 +195,8 @@ func hostFnFor(fn any) (hostFn, string) {
 	first := 0
 	if ft.NumIn() > 0 && ft.In(0) == reflect.TypeFor[*rt.Frame]() {
 		// The frame is threading, not an argument: it occupies no Nomi
-		// parameter slot and the call site supplies it. Recognized only in
-		// position 0, because that is where every generated call passes it and
-		// a frame anywhere else is a signature nobody writes.
+		// parameter slot. Recognized only in position 0; a frame anywhere
+		// else is a signature nobody writes.
 		h.takesFrame = true
 		first = 1
 	}
@@ -221,7 +217,7 @@ func hostFnFor(fn any) (hostFn, string) {
 }
 
 // hostPackages are the Go packages a stdlib `host fn` implementation may live
-// in, and the local name a host call is spelled under.
+// in, and the local name hostCallName puts before a function's name.
 //
 // # Why most of them are not in rt
 //
@@ -389,17 +385,18 @@ const regexHostPath = "github.com/nomi-language/nomi/internal/stdregex"
 // -> same sequence, forever".
 const randomHostPath = "github.com/nomi-language/nomi/internal/stdrandom"
 
-// hostCallName is the emitted spelling of a host implementation, read off the
-// symbol itself so a rename cannot leave a stale string behind, plus the import
-// path it needs.
+// hostCallName is a host implementation's name, the host package's local name
+// plus the function's (`rt.StringContains`), and the import path of the
+// package it lives in. Both are read off the symbol itself, so a rename
+// cannot leave a stale string behind.
 //
 // runtime.FuncForPC gives the fully-qualified Go name
-// ("github.com/nomi-language/nomi/rt.StringContains"); the emitted form is the
-// package's local name plus the function's, because generated code imports a
-// host package under its package name. Guarded rather than trusted: anything
-// that is not a plain top-level func in exactly one of the registered packages
-// is rejected, which keeps a method value or a closure from producing a
-// plausible-looking wrong name.
+// ("github.com/nomi-language/nomi/rt.StringContains"). Anything that is not a
+// plain top-level func in exactly one of the registered packages is rejected,
+// which keeps a method value or a closure from producing a plausible-looking
+// wrong name. A stdFunc keeps the name as rtCall, which marks it bound, and
+// the path as rtHostPkg, which chooses the crossing (irExternHost,
+// irCompilerHost).
 func hostCallName(rv reflect.Value) (call, pkg string) {
 	full := goruntime.FuncForPC(rv.Pointer())
 	if full == nil {
@@ -422,9 +419,10 @@ func hostCallName(rv reflect.Value) (call, pkg string) {
 // kindOfGoType projects a Go type in an rt signature onto the kind it means.
 //
 // The five scalar rows are the representation table's mechanical ones, read in
-// the direction the registry needs. Beyond them three families are admitted, and
-// all three qualify for the SAME reason a scalar does — their Go spelling is the
-// same in every generated package, so they carry no package-relative rendering:
+// the direction the registry needs. Beyond them three families are admitted,
+// and all three qualify for the reason a scalar does: each has one
+// process-wide kind, so a kind projected here equals the same type's kind at
+// a call site in any gen:
 //
 //   - a stdlib OPAQUE newtype whose Go type rt declares (`rt.Duration`).
 //     Admitting it BY THE GO TYPE rather than by width is what keeps
@@ -482,21 +480,15 @@ func kindOfGoType(t reflect.Type) kind {
 	if k := stdEnumKindOfGoType(t); k != kindInvalid {
 		return k
 	}
-	// A NOMI TUPLE, whose Go representation is a flat anonymous struct over
-	// `F0`, `F1`, …: `(Int, Int)` is `struct { F0 int64; F1 int64 }`.
-	//
-	// THIS IS READING THE BUILDER'S OWN CONVENTION BACK, not inventing one: tuples
-	// are an interned tagTuple over flat F0/F1 fields (sharedcomp.go's
+	// A Nomi tuple, which a host function's signature spells as a flat
+	// anonymous struct over `F0`, `F1`, …: `(Int, Int)` is
+	// `struct { F0 int64; F1 int64 }`. The kind is the interned tagTuple a
+	// std signature's tuple annotation resolves to (sharedcomp.go's
 	// `tupleSigKind`).
 	//
-	// WHY A GO FUNCTION RETURNS ONE STRUCT RATHER THAN TWO VALUES. The FFI
-	// projects a Go multiple return element-by-element onto a tuple, and
-	// `hostFnFor` cannot: it requires exactly one result because the builder
-	// treats the call as an EXPRESSION and a multiple return is not one. Go's
-	// structural typing closes that with no new machinery — an anonymous struct
-	// a host package writes IS the type the builder interns — so a shim converts
-	// two results into one value and every call site is unchanged. See
-	// nomi/stdrandom.
+	// The FFI projects a Go multiple return element by element onto a tuple.
+	// `hostFnFor` requires exactly one result, so a host function with two
+	// values returns them as one such struct. See nomi/stdrandom.
 	//
 	// kindInvalid: lookup — "not a tuple-shaped anonymous struct", so fall through.
 	if k := tupleKindOfGoType(t); k != kindInvalid {
@@ -608,8 +600,7 @@ type stdFunc struct {
 	// (stdifacedefault.go).
 	ifaceDefault *ast.InterfaceMethod
 	// tailRec marks a body that makes a tail call into a recursion cycle it
-	// belongs to. Its graph is retained for the VM and its Go is a stub. See
-	// irStdTailCycles.
+	// belongs to (irStdTailCycles). The std bundle records it.
 	tailRec bool
 	// key is the host key for a `host fn` (the key internal/stdlibbindings
 	// answers), and the same shape for a Nomi body. It is what a refusal names.
@@ -694,16 +685,20 @@ type stdFunc struct {
 	// lowerStdlibModule's fixed point re-lowers it afterwards.
 	canon *stdFunc
 
-	// rtCall is set for a `host fn` with a registry row.
+	// rtCall is set for a `host fn` the host tables bind: the name
+	// hostCallName read, or `compilerhosts.<name>` for a std/compiler key.
+	// The builder tests only whether it is set.
 	rtCall string
-	// rtHostPkg is the Go import path rtCall lives in, so a call site imports
-	// exactly what it names. Empty until rtCall is set. See hostPackages.
+	// rtHostPkg is the Go import path that function lives in, which chooses
+	// the crossing a call makes (irExternHost, irCompilerHost). Empty until
+	// rtCall is set. See hostPackages.
 	rtHostPkg string
 	// rtFrame is set when that rt function's Go signature takes the frame, so
 	// the call site passes one. Copied off the registry row rather than
 	// re-derived, and false for everything else. See hostFn.takesFrame.
 	rtFrame bool
-	// body and pkg are set for a Nomi body that lowered.
+	// body and pkg are set for a Nomi body that lowered. pkg is the declaring
+	// module's namespace key (stdPackage).
 	body bool
 	pkg  string
 	// why names the refusal when this function is not lowerable, and detail
@@ -716,7 +711,7 @@ type stdFunc struct {
 	// irArity is the VM's body of each arity-reduced wrapper, by arity, set
 	// on the canonical function. See irsupervisor.go's irStdArityRetain.
 	irArity map[int]*ir.Func
-	// irSlot is the VM's body of each `_DEFAULT<slot>` accessor, by slot, set
+	// irSlot is the VM's body of each default accessor (stdSlotName), by slot, set
 	// on the canonical function. See irsupervisor.go's irStdSlotRetain.
 	irSlot map[int]*ir.Func
 }
@@ -753,14 +748,15 @@ type stdlibIndex struct {
 	// have `NaiveDateTime` in the receiver position and differ only in the
 	// operand.
 	byIface map[string]map[kind][]*stdFunc
-	// unlowered names, per generated package, each Go function whose body the IR
-	// did not lower and the reason. A program that reaches one is refused;
-	// see irStdReach.
+	// unlowered names, per module namespace key (modulePkg), each function,
+	// wrapper, accessor and `once` whose body the builder did not retain, and
+	// the reason. A program's call to one declines, and noteStdBodyDeclined
+	// reports the reason.
 	unlowered map[string]map[string]string
-	// irModules holds the graphs built while emitting each cached package.
+	// irModules holds each lowered module's IR, by namespace key.
 	// Callers must link these declaring modules, preserving symbol identity.
 	irModules map[string]*ir.Module
-	// modulePkg maps a stdlib module name to its generated package name.
+	// modulePkg maps a stdlib module name to its namespace key (stdPackage).
 	modulePkg map[string]string
 	// byKey is every declaration the walk saw, under its host key (stdKey),
 	// whether it lowered or not. Nothing in the builder reads it; it is
@@ -776,8 +772,8 @@ type stdlibIndex struct {
 	byOnce map[string]*stdOnce
 	// views is the lowering context each module was lowered THROUGH, keyed by
 	// module name, retained so a per-program instance of a generic stdlib
-	// declaration can be emitted against exactly the candidate set, sibling
-	// scope and AST this module's `mod.go` was built from.
+	// declaration can be lowered against exactly the candidate set, sibling
+	// scope and AST this module's own lowering used.
 	//
 	// RETAINED RATHER THAN RE-DERIVED, and that is a correctness requirement
 	// rather than an optimisation. Calling stdModuleContext again would call
@@ -819,7 +815,7 @@ type stdlibIndex struct {
 
 // stdlibOnce caches the index for the process.
 //
-// The cache owns its source contexts, signatures, generated text and IR graphs.
+// The cache owns its source contexts, signatures and IR graphs.
 // Cached declarations and their IR symbols belong to that same lowering; they
 // must not be reconstructed from another std.Load()'s fresh AST pointers. The
 // lowering reads std.Shared, the process's one stdlib analysis.
@@ -918,10 +914,10 @@ func stdlibFirstLowering() *stdlibIndex {
 	return stdlibCache
 }
 
-// stdPackage is the package name the builder's Go spellings use for the i'th
-// stdlib module. A
-// separate namespace from unitPackage's so a stdlib package and a user module
-// package can never collide.
+// stdPackage is the namespace key of the i'th stdlib module: its gen's pkg,
+// and the key of its IR module and its unlowered table in the index. It
+// names no compiled artifact. The keys are apart from unitPackage's, so a
+// stdlib module's key and a user unit's never collide.
 func stdPackage(i int) string { return fmt.Sprintf("nomistd%d", i) }
 
 // buildStdlibIndex lowers every stdlib module, in dependency order.
@@ -933,8 +929,8 @@ func buildStdlibIndex() *stdlibIndex {
 // lowerStdlibModule does, or what restoreStdModule does from a std bundle.
 type stdModuleLowering func(v *stdModuleView, earlier *stdlibIndex) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module)
 
-// newStdlibIndex is an index holding no module, whose packages are named
-// after names, every module of the stdlib, sorted.
+// newStdlibIndex is an index holding no module, whose namespace keys are
+// numbered over names, every module of the stdlib, sorted.
 func newStdlibIndex(names []string) *stdlibIndex {
 	idx := &stdlibIndex{
 		byType:      map[string][]*stdFunc{},
@@ -966,8 +962,8 @@ func buildStdlibIndexBy(lower stdModuleLowering, lowered func(name string, v *st
 	for name := range lib.Nodes {
 		names = append(names, name)
 	}
-	// Sorted so a program's generated package numbering — and therefore its
-	// content-addressed output directory — never depends on map iteration order.
+	// Sorted so a module's namespace key (stdPackage) never depends on map
+	// iteration order.
 	sort.Strings(names)
 
 	idx := newStdlibIndex(names)
@@ -976,8 +972,8 @@ func buildStdlibIndexBy(lower stdModuleLowering, lowered func(name string, v *st
 	// `std/instant`'s `impl Add<Duration, Instant>` is
 	// `Instant(nanos + Duration.as_nanos(rhs))`. A module resolves such a call
 	// against the modules lowered before it, so modules are lowered in
-	// dependency order, imports first (stdLoweringOrder). The package NAME is
-	// `stdPackage(i)` over the SORTED list; only the visiting order follows
+	// dependency order, imports first (stdLoweringOrder). A module's namespace
+	// key is `stdPackage(i)` over the sorted list; only the visiting order follows
 	// dependencies. A name order would refuse bodies on order alone:
 	// `std/calendar` sorts near the front and imports `comparable`,
 	// `duration`, `int` and `strings`, all of which sort later.
@@ -1025,7 +1021,7 @@ func buildStdlibIndexBy(lower stdModuleLowering, lowered func(name string, v *st
 			// re-infer or refuse.
 			//
 			// The view is retained on the index rather than built inside
-			// lowerStdlibModule, so that a per-program instance is emitted
+			// lowerStdlibModule, so that a per-program instance is lowered
 			// against this exact context. See stdlibIndex.views for why
 			// re-deriving it is unsound rather than merely wasteful.
 			idx.views[name] = v
@@ -1845,10 +1841,9 @@ func markAmbiguous(f *stdFunc, why string) {
 // `map[string]bool` of settled functions answers for the GROUP when it is asked
 // about a MEMBER. stdKey carries the type arguments for the same reason. A
 // spelling-keyed map is unsound in the direction that matters: one bound rung
-// (`Add<Duration, NaiveDateTime>`, whose rtCall seeds the least fixed point)
-// would mark the other ten settled, so bindStdSiblings would offer a name for
-// a body that then fails to emit while a SIBLING already references it. See
-// lowerStdlibModule.
+// (`Add<Duration, NaiveDateTime>`, which is bound to an rt function) would
+// mark the other ten settled, so bindStdSiblings would offer siblings a body
+// that does not lower. See lowerStdlibModule.
 type stdCandidate struct {
 	f  *stdFunc
 	fd *ast.FuncDef
@@ -1868,97 +1863,40 @@ func lowerSharedStdModule(v *stdModuleView, earlier *stdlibIndex) ([]*stdFunc, [
 	return lowerStdlibModule(v, earlier)
 }
 
-// lowerStdlibModule emits one stdlib module's lowerable scalar functions as one
-// Go package, and returns every function it saw — lowered or refused — so call
-// sites can resolve or refuse by name.
+// lowerStdlibModule lowers one stdlib module's bodies into one ir.Module, and
+// returns every function it saw, lowered or refused, so call sites can
+// resolve or refuse by name.
 //
-// # Two fixed points, because one of them cannot express recursion
+// # Which bodies lower
 //
-// The lowering order is settled by a MONOTONE fixed point rather than one pass.
-// A Nomi body may call a sibling (`impl Debug for Float`'s `inspect` calls
-// `to_string`; `Float.is_finite` calls `Float.is_infinite`), so round 1 offers only
-// the host siblings, round 2 adds the bodies that lowered in round 1, and so on.
-// Growing the sibling set can only turn a refusal into a success, never the
-// reverse — which is what makes the loop terminate without having to invalidate
-// anything, and what makes the final lowering pass safe: every function it
-// lowers has already lowered against exactly the sibling set it will see.
+// stdSettle offers every host binding and every Nomi body whose signature is
+// representable (v.settled). A Nomi body may call a sibling declared before
+// it, one declared after it, or itself (`impl Debug for Float`'s `inspect`
+// calls `to_string`; `bytes.join_debug_parts` calls itself), so which bodies
+// build is a greatest fixed point, which irPrebuildStdBodies takes. Every
+// offered body is assumed to build, a round builds them until no more build,
+// a body still unbuilt is withdrawn, and the rounds repeat until one
+// withdraws nothing. A body that needs a withdrawn sibling is withdrawn in
+// the next round. The offered set is finite and only shrinks, so the rounds
+// end.
 //
-// A pass that lowered optimistically instead would call a sibling that a later
-// refusal removed.
-//
-// The property this buys is an INVARIANT with a guard, not a comment:
-// TestStdlibEmittedCallsAreDefined asserts over the emitted TEXT that every
-// NomiStd_ name a generated package references is defined — in that package, or
-// in the package its reference qualifies.
-//
-// That fixed point is a LEAST one, and it is STRATIFIED. The sibling table a
-// round offers is
-// snapshotted by newStdGen at the top of the round, so a body can only reach
-// functions that settled in a strictly EARLIER round. The dependency relation
-// among its members is therefore acyclic by construction, so recursion never
-// arises inside it.
-//
-// The same stratification is why it can never offer a function to its own body:
-// `settled[c]` is false for the whole of the round in which c is tried. So a
-// SELF-RECURSIVE std function cannot settle in phase 1; `bytes.join_debug_parts`,
-// whose body is `head + ", " + join_debug_parts(tail)`, is one. A
-// name-matching call graph would over-report recursion: `Display.to_string(inner)`
-// inside `derive Display for Bool` resolves by the ARGUMENT's kind to a
-// different receiver's method, not to itself.
-//
-// # Phase 2: the recursive closure, and why it terminates
-//
-// stdRecursiveClosure runs a GREATEST fixed point over what phase 1 left. It
-// offers every remaining candidate at once and then REMOVES the ones that do not
-// lower, repeating until a round removes nothing. Written as F(S) = { c in S : c
-// lowers when offered S }:
-//
-//   - F(S) is a subset of S by construction, so the sequence S, F(S), F(F(S)),
-//     … is decreasing over a FINITE candidate set: it terminates in at most
-//     |S|+1 rounds. Termination does not rest on monotonicity at all, which is
-//     the difference between this and "assume it settles".
-//   - The loop stops only at a genuine fixed point F(S*) = S*: every surviving
-//     member has lowered against EXACTLY the sibling set the lowering pass will
-//     offer it. So a lowered body cannot call a sibling that did not lower.
-//   - A member whose body genuinely depends on an UNSETTLEABLE sibling is
-//     removed, not masked. The unsettleable one fails in round 1 (it fails even
-//     with everything offered), so it is gone from S1; anything that needed it
-//     fails against S1 and is gone from S2; and so on. Removal propagates
-//     transitively, which is the property that separates this from relaxing the
-//     criterion.
-//   - Because F is monotone — a wider sibling set can only turn a refusal into a
-//     success — S* is the GREATEST fixed point below the starting set, so the
-//     answer does not depend on the order candidates are visited in. Within one
-//     round the decisions are all taken against the round's snapshot, so it does
-//     not depend on order either.
-//
-// Phase 1's members are emitted against phase 1's sibling set and phase 2's
-// against the enlarged one, rather than both against the enlarged one. Two
-// reasons, and neither is caution for its own sake. Phase 2 cannot change
-// phase 1's output, so no function phase 1 lowers can stop lowering; and it
-// confines every cycle to phase 2's members,
-// because a phase-1 body's emitted text cannot name a phase-2 function. Nothing
-// is lost by it: a phase-1 member already lowered, so there is no refusal inside
-// it for a wider sibling set to fix.
+// The lowering pass that follows lowers each survivor once, under one sibling
+// binding, and finds every callee already in the module.
 //
 // `earlier` is the index of the modules this one may reference: those of
 // earlier lowering units and the other members of its own import cycle
-// (buildStdlibIndexBy). The third return value is the generated stdlib
-// packages this module's emitted text imports.
-// hosts is the same for the HOST packages outside the generated module.
-// Reachable in principle — a stdlib
-// module's Nomi body may call a `host fn` in another module — and empty in
-// practice, which is why it is returned rather than assumed empty: the alternative is a
-// generated import with no require behind it, and Generate cannot see it.
+// (buildStdlibIndexBy). The third result is the module's IR, nil when
+// nothing lowered.
 // The `once` bindings this module declares come back beside the functions, for
-// the reason they go INTO the index at all: a later module's body may read
+// the reason they go into the index at all: a later module's body may read
 // `Int.max_value`. See stdonce.go.
 //
 // `v` is the module's lowering context, built by the caller through
 // stdModuleContext. It is built by the caller because buildStdlibIndex retains
 // it on the index, so a per-program instance of a generic declaration can be
-// emitted against the SAME context this function emitted `mod.go` from.
-// Re-deriving it there would call std.Load() again; see stdlibIndex.views.
+// lowered against the same context this function used. Re-deriving it there
+// would resolve the instance against a second analysis; see
+// stdlibIndex.views.
 //
 // MarkTailCalls is stdModuleContext's first line, and its own header carries why:
 // std.Load() runs the sweeps and CheckTypes but never MarkTailCalls, so
@@ -1993,7 +1931,7 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 	// initializer may call a body and a body may read a binding.
 	g.irPrebuildStdBodies(module, pkg, cands, emittable, onces, earlier)
 	g.irStdTailCycles(cands, emittable)
-	// Every body sees every emitted sibling: the graphs irPrebuildStdBodies
+	// Every body sees every offered sibling: the graphs irPrebuildStdBodies
 	// left in the module may link to a member of a recursive cycle from any
 	// body. The arity-reduced bodies are built inside the same window,
 	// because a default expression is Nomi written in this module and may
@@ -2008,10 +1946,9 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 	restoreSiblings, views := g.bindStdSiblingViews(module, pkg, cands, emittable, earlier)
 	// The bindings before the bodies, because a body reads one through its
 	// cell, and inside the sibling window, because an initializer calls a
-	// body as a body does. An emitted binding counts as output on its own: a
-	// module with a lowerable `once` and no lowerable function still has a
-	// package to write, and returning an empty Source for it would leave
-	// every reference naming a symbol nobody emitted.
+	// body as a body does. A lowered binding counts as output on its own: a
+	// module with a lowerable `once` and no lowerable function still returns
+	// its IR module, which holds the cell a reference names.
 	for _, o := range onces {
 		if !o.settled {
 			continue
@@ -2029,14 +1966,12 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 		}
 		if !g.emitStdBody(c.f, c.fd, pkg) {
 			c.f.body, c.f.pkg = false, ""
-			// The fixed points are sound, so this is unreachable — and it is
-			// treated as a refusal rather than trusted because the alternative
-			// is emitting a call to a function that is not there. Note what it
-			// does NOT do: a sibling emitted EARLIER in this loop against the
-			// same settled set may already have written a reference to c, and
-			// setting `why` here cannot retract that text. So this arm is a
-			// last resort and not a safety net; the invariant has to hold
-			// upstream, which is why `settled` is keyed on the candidate.
+			// The prebuild built this body against the same siblings, so the
+			// arm is not expected to run. It refuses all the same, so a call
+			// site reads `why` and declines. A sibling lowered earlier in
+			// this loop may already hold a call to c's symbol, which setting
+			// `why` here does not remove, so the prebuild has to withdraw
+			// such a body first.
 			c.f.why = "unlowered stdlib function"
 			if v := views[c]; v != nil {
 				v.why = c.f.why
@@ -2195,9 +2130,9 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 			// scoping. A Nomi-bodied default is a FALLBACK an `impl` may
 			// override, so filing it under `byType["Debug.inspect"]` would
 			// claim it is the answer — and stdlibCall consults byType before
-			// byIface, so `Debug.inspect(42)` would stop resolving to
-			// `NomiStd_Int_Debug_inspect` and start refusing because `self` is
-			// not a scalar.
+			// byIface, so `Debug.inspect(42)` would stop resolving to Int's
+			// `impl Debug` body and start refusing because `self` is not a
+			// scalar.
 			for i := range t.Methods {
 				m := &t.Methods[i]
 				if !m.Extern {
@@ -2258,7 +2193,7 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		// arity that omits `b`, and a named argument — the other way to omit
 		// one — is refused outright (`named argument`). So a default in the
 		// middle contributes nothing and must not be counted, or a wrapper
-		// would be emitted for an arity no call site can spell.
+		// would be built for an arity no call site can spell.
 		if p.Default != nil {
 			defaulted++
 		} else {
@@ -2531,12 +2466,11 @@ func stdParamKind(p ast.Param, anchors stdAnchors) (kind, string) {
 //
 // Deliberately NOT gen.typeOf. typeOf resolves a module's declared types too,
 // and admitting one here would produce a kind whose identity is a *typeDef
-// belonging to a different generated package — which is the boundary the whole
-// scalar rule exists to hold. The exceptions are not a relaxation of that rule,
-// they are cases where the boundary is not crossed at all: an anchored type's
-// *typeDef is process-wide and its Go type is declared in rt, and a structural
-// type over package-neutral components has a process-wide *compKind and renders
-// to the same Go text everywhere. See opaque.go, stdenum.go and sharedcomp.go.
+// belonging to one gen, which no call site in another gen could match. The
+// admitted non-scalar types have one identity in every gen: an anchored
+// type's *typeDef is process-wide, and a structural type over package-neutral
+// components has a process-wide *compKind. See opaque.go, stdenum.go and
+// sharedcomp.go.
 func stdTypeKind(te ast.TypeExpr, anchors stdAnchors) kind {
 	// kindInvalid: lookup — scalarKind's "not one of the five", so fall through.
 	if k := scalarKind(te); k != kindInvalid {
@@ -2544,7 +2478,7 @@ func stdTypeKind(te ast.TypeExpr, anchors stdAnchors) kind {
 	}
 	// Infallible's own impls (`impl Display for Infallible` in results.nomi)
 	// take it as their receiver. It is reserved like Unit, so the name can
-	// mean nothing else, and its kind belongs to no package.
+	// mean nothing else, and its kind belongs to no gen.
 	if simpleTypeName(te) == "Infallible" {
 		return kindNever
 	}
@@ -2583,36 +2517,32 @@ func stdTypeKind(te ast.TypeExpr, anchors stdAnchors) kind {
 	if i, anchored := anchors.enums[name]; anchored {
 		// A monomorphic stdlib enum: `Int.compare(a: Int, b: Int) -> Ordering`.
 		// Admitted on the same terms as an opaque newtype and for the same
-		// reason — its *typeDef is process-wide and its Go type is declared in
-		// rt, so it belongs to no generated package and crossing the boundary
-		// costs nothing. See stdenum.go.
+		// reason: its *typeDef is process-wide, so a call site in any gen
+		// holds the same kind. See stdenum.go.
 		return named(stdEnumDefs()[i])
 	}
 	if i, anchored := anchors.structs[name]; anchored {
 		// A stdlib opaque STRUCT: `DateTime.with_zone(d: DateTime, zone:
-		// String): Result<DateTime, Error>`. The same terms once more — a
-		// process-wide *typeDef over a Go struct rt declares, every field a
-		// scalar so nothing about it is package-relative. See stdstruct.go.
+		// String): Result<DateTime, Error>`. The same terms once more: a
+		// process-wide *typeDef over a Go struct rt declares. See
+		// stdstruct.go.
 		return named(stdStructDefs()[i])
 	}
 	if i, anchored := anchors.hosts[name]; anchored {
 		// A stdlib `pub host type`: `Bytes.length(data: Bytes) -> Int`. The same
-		// terms a fourth time — a process-wide *typeDef over a Go type rt
-		// declares, and a LEAF, so it has no components to be
-		// package-relative. See stdhost.go.
+		// terms a fourth time: a process-wide *typeDef over a Go type rt
+		// declares, and a leaf, with no components. See stdhost.go.
 		return stdHostKind(i)
 	}
 	if i, anchored := anchors.ifaces[name]; anchored {
 		// A stdlib INTERFACE in a type position: `Doc.from_fragments(
 		// fragments: List<Fragment<Display>>): Doc`. Admitted on the same
-		// terms as the three families above and for the same reason — the
-		// *ifaceDef is process-wide, the value renders `rt.Dyn` in every
-		// generated package, and the dispatch tables are variables in rt. See
+		// terms as the families above: the *ifaceDef is process-wide. See
 		// stdiface.go.
 		//
-		// It is `rt.Dyn` for EVERY interface, so the intern tables must not key
-		// on that spelling, or two anchored interfaces reaching one structural
-		// constructor would collapse. The identity travels in the components.
+		// A structural kind over an interface carries the interface in its
+		// components, so `List<Display>` and `List<Comparable>` are two
+		// kinds.
 		return stdIfaceKind(i)
 	}
 	// A TUPLE — `random.between_state(...) -> (Int, Int)`. Placed before the
@@ -2642,9 +2572,9 @@ func stdTypeKind(te ast.TypeExpr, anchors stdAnchors) kind {
 	}
 	if gt, generic := te.(*ast.GenericType); generic {
 		// A PRELUDE instance over the types above: `Float.to_int(x: Float):
-		// Maybe<Int>`. The same terms again, one level up — `rt.Maybe[int64]`
-		// is declared in rt too — and admitted only when every type ARGUMENT is
-		// itself package-neutral, which is what stdprelude.go interns on.
+		// Maybe<Int>`. The same terms one level up: admitted only when every
+		// type argument is itself package-neutral, which is what
+		// stdprelude.go interns on.
 		//
 		// Reported as handled even when it refuses, so an unrepresentable type
 		// argument is the answer rather than falling through to a lookup that
@@ -2675,10 +2605,9 @@ func stdTypeKind(te ast.TypeExpr, anchors stdAnchors) kind {
 // builder has a representation for, resolved against one module's analysis.
 //
 // A struct rather than a parameter per family, because there are several
-// families and the reason each is admissible is identical — a process-wide
-// *typeDef whose Go type rt
-// declares, so it is not any generated package's type. A threaded map per
-// family would make each addition a five-signature edit.
+// families and the reason each is admissible is identical: a process-wide
+// def, which belongs to no gen. A threaded map per family would make each
+// addition a five-signature edit.
 type stdAnchors struct {
 	// fa is the module's analysis, which records the type a parameter
 	// written `mode = WriteMode.Replace` takes from its default.
@@ -2902,8 +2831,8 @@ func stdHeadTypeName(te ast.TypeExpr) string {
 	return stdNestedTypeName(te)
 }
 
-// tupleKindOfGoType answers a tuple kind for the flat anonymous struct a Nomi
-// tuple lowers to, or kindInvalid.
+// tupleKindOfGoType answers a tuple kind for the flat anonymous struct a host
+// function's signature spells a Nomi tuple as, or kindInvalid.
 //
 // THREE CONDITIONS, and each excludes a real Go type that must not be read as a
 // tuple:
@@ -3036,15 +2965,13 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 	g.loadPreludes()
 	g.pushScope()
 	// Interface shells and type declarations so typeOf can answer inside a body.
-	// Nothing is EMITTED from either: a stdlib package exposes functions only,
-	// because a type it declared would be a type in the wrong package.
 	g.declareIfaces(nodes)
 	g.buildTypes(nodes)
 	g.resolveIfaces()
 
 	g.bindStdSiblings(module, pkg, cands, settled, earlier)
-	// After bindStdSiblings, and on a field of its own, so the rebind for phase 2
-	// cannot drop it. See stdonce.go's bindStdOnces.
+	// After bindStdSiblings, and on a field of its own, so a later rebind of
+	// the siblings cannot drop it. See stdonce.go's bindStdOnces.
 	g.bindStdOnces(onces)
 	return g
 }
@@ -3052,19 +2979,17 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 // bindStdSiblings installs the sibling table and the stdlib index one stdlib
 // body is lowered against, and returns the undo.
 //
-// Separate from newStdGen because the lowering pass binds TWO scopes over one
-// gen: phase 1's members are lowered against phase 1's sibling set and phase 2's
-// against the enlarged one. See lowerStdlibModule for why that split is what
-// confines a cycle to phase 2 and leaves phase 1's text byte-identical.
+// Separate from newStdGen because more than one scope is bound over one gen:
+// newStdGen binds the gen against v.settled, and the prebuild and the
+// lowering pass each bind it against the bodies they offer.
 //
 // `settled` is asked about the CANDIDATE, not about `c.sib`, which is a
 // spelling several declarations share. Asked about the spelling, the answer
 // would be the group's: `Add<Duration, NaiveDateTime>` is bound to an rt
-// symbol and seeds the least fixed point, so `settled["NaiveDateTime.add"]`
-// would be true and this loop would hand out a name for all ten OTHER rungs,
-// none of which lowers. A sibling resolving `lhs + Hours(-n)` to one of them
-// would then reference a function the pass goes on to refuse.
-// TestStdlibEmittedCallsAreDefined is the guard.
+// function, so `settled["NaiveDateTime.add"]` would be true and this loop
+// would offer all ten other rungs whether or not they lower. A sibling
+// resolving `lhs + Hours(-n)` to one of them would then call a function the
+// pass goes on to refuse.
 func (g *gen) bindStdSiblings(module, pkg string, cands []*stdCandidate, settled map[*stdCandidate]bool, earlier *stdlibIndex) func() {
 	restore, _ := g.bindStdSiblingViews(module, pkg, cands, settled, earlier)
 	return restore
@@ -3111,9 +3036,9 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 		if !settled[c] && f.rtCall == "" {
 			continue
 		}
-		// A settled Nomi body is reachable under the Go-spelled name it will be
-		// lowered with; the sibling table and the lowering use one function to
-		// build it.
+		// A settled Nomi body is offered as a body of this module: its view
+		// carries the module's namespace key, which irStdSiblingSym compares
+		// with the calling gen's.
 		//
 		// `canon` keeps the copy tied to the original for the ONE field the
 		// lowering pass mutates after this point — arityMin. See stdFunc.canon:
@@ -3140,7 +3065,7 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 	return func() { g.stdSiblings, g.std = prevSiblings, prevStd }, views
 }
 
-// emitStdFunc emits one stdlib function as a top-level Go func.
+// emitStdFunc lowers one stdlib function's body into the module's IR.
 //
 // Not gen.funcDecl: funcDecl reports a refusal for every parameter and return
 // shape it cannot take, and inside the stdlib those reports are exactly what must
@@ -3173,18 +3098,16 @@ func (g *gen) emitStdFunc(f *stdFunc, fd *ast.FuncDef) {
 	prevResult, prevSelf := g.result, g.implSelf
 	g.result, g.implSelf = f.result, f.recv
 	// `g.stdInstName` when a per-program INSTANCE of a generic declaration is
-	// being emitted, `f.key` otherwise. An instance is the same body at a
+	// being lowered, `f.key` otherwise. An instance is the same body at a
 	// concrete instantiation and differs from the template only in its name, so
-	// this is the one line that has to know. See stdinstance.go, and `monoSig`
+	// this is the one line that has to know. See stdinst.go, and `monoSig`
 	// on the gen for the same arrangement one construct over.
 	name := f.key
 	if g.stdInstName != "" {
 		name = g.stdInstName
 	}
-	// The same seam `funcDecl` opens, in the same place relative to
-	// the `var rN R` line, because the shell describes THAT declaration. See
-	// irstdbody.go for why this caller exists and what it deliberately does
-	// not widen.
+	// The same seam `funcDecl` opens. See irstdbody.go for why this caller
+	// exists and what it deliberately does not widen.
 	stdSig := irStdFuncSig(f, fd)
 	shell := g.irFuncShellFor(fd, stdSig, f.params)
 	destructured := true
@@ -3224,11 +3147,9 @@ func (g *gen) emitStdFunc(f *stdFunc, fd *ast.FuncDef) {
 // emitStdBody lowers one stdlib function plus every arity-reduced body its
 // trailing defaults earn, against whatever sibling scope is bound right now.
 //
-// One function so the two arms of lowerStdlibModule's lowering switch cannot
-// disagree about the order: body has to be set before the wrappers, because a
-// wrapper calls it, and the wrappers have to be inside phase 2's
-// sibling window, because a default expression is ordinary Nomi from this
-// module.
+// The order is fixed here: body has to be set before the wrappers, because a
+// wrapper calls it, and the wrappers have to be inside the sibling window,
+// because a default expression is ordinary Nomi from this module.
 func (g *gen) emitStdBody(f *stdFunc, fd *ast.FuncDef, pkg string) bool {
 	if !g.speculate(func() { g.emitStdFunc(f, fd) }) {
 		return false
@@ -3245,7 +3166,7 @@ func (g *gen) emitStdBody(f *stdFunc, fd *ast.FuncDef, pkg string) bool {
 // emitStdDefaultWrappers builds one arity body (irStdArityRetain) per
 // POSITIONAL arity a call site may spell short, lowering f.arityMin as it goes.
 //
-// # Why a wrapper in the STDLIB's package rather than a fill at the call site
+// # Why a wrapper in the declaring std module rather than a fill at the call site
 //
 // A parameter default is Nomi source belonging to the module that DECLARED it,
 // and `mode: Disambiguation = Disambiguation.Compatible` is the proof: filling
@@ -3259,7 +3180,7 @@ func (g *gen) emitStdBody(f *stdFunc, fd *ast.FuncDef, pkg string) bool {
 // wrong answer, which is why a user field default reached from another file is
 // lowered in its declaring file's gen (foreignfielddefault.go).
 //
-// Emitting the fill HERE removes the question rather than answering it. This gen
+// Building the fill here removes the question rather than answering it. This gen
 // IS the declaring module's, so g.scopes[0] is the scope the programmer wrote
 // the default in and g.types resolves the names they wrote; the caller sees only
 // a function of the shorter arity. Nothing about the caller can change what
@@ -3411,8 +3332,8 @@ func (g *gen) stdlibSibling(name string) *stdFunc {
 	return nil
 }
 
-// irPrebuildStdBodies builds every emittable body's graph before any body is
-// emitted and leaves the graphs in the module.
+// irPrebuildStdBodies builds every offered body's graph before the lowering
+// pass lowers any body, and leaves the graphs in the module.
 //
 // A body's graph may call a sibling only once the sibling's graph is in the
 // module, so building in declaration order left a forward call — `Date.parse`
@@ -3422,21 +3343,20 @@ func (g *gen) stdlibSibling(name string) *stdFunc {
 // them until no more build; a body still unbuilt is withdrawn and the round
 // starts over without it, until a round withdraws nothing. The lowering pass
 // that follows finds every callee already there; each body then rebuilds its
-// own graph (irScalarLower replaces the prebuilt graph). The prebuild's text
-// is discarded.
+// own graph (irScalarLower replaces the prebuilt graph).
 //
 // The module's settled `once` bindings take part in the same fixed point,
 // since an initializer may call a body and a body may read a binding: each
 // is assumed to build, its cell named ahead (stdOnce.irCell) so a body
 // reading it builds, and one whose initializer does not build is withdrawn
 // (settled cleared) with the bodies. The cells the prebuild built are
-// removed, and lowerStdlibModuleIn emits each survivor once.
+// removed, and lowerStdlibModuleIn lowers each survivor once.
 func (g *gen) irPrebuildStdBodies(module, pkg string, cands []*stdCandidate, emitted map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex) {
 	var todo []*stdCandidate
 	for _, c := range cands {
 		if c.fd != nil && c.f.why == "" && emitted[c] {
-			// The callee spelling a sibling call names, set ahead of lowering
-			// so a graph built now can link to a body lowered later.
+			// body and pkg are set ahead of lowering, so a graph built now
+			// can link to a body lowered later.
 			c.f.body, c.f.pkg = true, pkg
 			todo = append(todo, c)
 		}
@@ -3460,7 +3380,7 @@ func (g *gen) irPrebuildStdBodies(module, pkg string, cands []*stdCandidate, emi
 	// loop alone writes; setIRBody writes it to the candidate and to the view
 	// the binding installed for it, so every attempt sees exactly the views a
 	// fresh binding would have built. A binding rebuilds the local index, the
-	// underlay of every earlier module and every sibling's Go name, so one per
+	// underlay of every earlier module and every sibling's view, so one per
 	// attempt is most of the prebuild's cost; TestStdSiblingBinds_* holds the
 	// count.
 	restoreSiblings, views := g.bindStdSiblingViews(module, pkg, cands, emitted, earlier)
@@ -3561,16 +3481,10 @@ func (g *gen) irPrebuildStdBodies(module, pkg string, cands []*stdCandidate, emi
 }
 
 // irStdTailCycles marks every prebuilt body that makes a tail call into a
-// recursion cycle it belongs to.
-//
-// Nomi guarantees constant-stack tail calls with no annotation (spec §7, *Tail-call optimization*).
-// The VM keeps that guarantee by running a tail call in the caller's
-// activation, so such a body keeps its graph. Go eliminates no tail calls, so
-// its Go is a stub named `stdlib tail-recursive function` and a program that
-// reaches it does not build. The cycles are read off the
-// prebuilt graphs, whose callees are the ones the builder resolved by argument
-// kind, so an interface-qualified call names the one impl it reaches rather
-// than every impl of that method.
+// recursion cycle it belongs to (stdFunc.tailRec). The cycles are read off
+// the prebuilt graphs, whose callees are the ones the builder resolved by
+// argument kind, so an interface-qualified call names the one impl it reaches
+// rather than every impl of that method.
 func (g *gen) irStdTailCycles(cands []*stdCandidate, emittable map[*stdCandidate]bool) {
 	mod := g.irMod
 	if mod == nil {

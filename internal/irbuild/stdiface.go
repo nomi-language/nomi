@@ -84,9 +84,8 @@ import (
 //
 // opaque.go's and stdenum.go's reason, unchanged: a shared def has to be
 // shared, not merely may be, because kinds are compared by POINTER across gens.
-// It is SAFE because nothing about these defs is package-relative — every
-// parameter and result kind is a scalar or a process-wide rt type, and the
-// table is a variable in rt rather than in some package's output.
+// It is safe because these defs reach no program's declarations: every
+// parameter and result kind is a scalar or a process-wide rt type.
 // TestStdIfaceDefsArePackageNeutral is the guard on that precondition rather
 // than a comment claiming it.
 
@@ -243,9 +242,8 @@ var stdIfaceDefs = sync.OnceValue(func() []*ifaceDef {
 			// scanning, and that predicate must not depend on this table.
 			stdShared: true,
 			// A local declaration's unit is -1 and so is this: the def belongs
-			// to no generated module, which is what the empty `foreign` also
-			// says and what keeps useIfacePkg from registering an import for a
-			// table that lives in rt.
+			// to no unit of the program, which is what the empty `foreign`
+			// also says.
 			unit: -1,
 		}
 		for j := range s.methods {
@@ -351,7 +349,7 @@ func stdIfaceAnchorsWith(fa *analysis.FileAnalysis, anchors stdAnchors) (map[*as
 	// a stdlib SIGNATURE resolves through, so `Ordering` means the shared rt
 	// enum here or it means nothing. A module that cannot name `Ordering`
 	// therefore cannot anchor `Comparable`, which is the fail-safe direction:
-	// the table's result type would have had nothing to render as.
+	// the method's result kind would not resolve there.
 	for i := range stdIfaceSpecs {
 		s := &stdIfaceSpecs[i]
 		sym := fa.ModuleScope.Lookup(s.nomi)
@@ -460,11 +458,11 @@ func stdImporterOf(fa *analysis.FileAnalysis, sym *analysis.Symbol) string {
 // parameters, moves the self position, changes a result type, gives a row's
 // method a body or makes it host-backed produces NO anchor, and every
 // mention then refuses under
-// `stdlib interface` instead of lowering against a table whose Go type no
-// longer describes it.
+// `stdlib interface` instead of lowering against a shared def whose methods
+// no longer describe it.
 //
 // That is the one failure this file's identity machinery cannot otherwise
-// detect: a shape drift is a wrong answer, not a compile error.
+// detect: a shape drift is a wrong answer, not a refusal.
 //
 // An attached `//!` test is deliberately NOT a disqualifier — see
 // stdStructSpec.matches.
@@ -576,10 +574,10 @@ func (ms *stdIfaceMethodSpec) matches(im *ast.InterfaceMethod, anchors stdAnchor
 // kind the spec declares.
 //
 // Both halves, deliberately. The SPELLING is what a reader checks against the
-// std source by eye. The KIND is what the emitted table's Go type was built
-// from, resolved through stdTypeKind — the same function stdlib signatures go
-// through — so an `Ordering` that is some other module's `Ordering` produces no
-// anchor rather than a table typed on the wrong Go type.
+// std source by eye. The KIND is what the shared def's method was built
+// with, resolved through stdTypeKind, the same function stdlib signatures go
+// through, so an `Ordering` that is some other module's `Ordering` produces no
+// anchor rather than a def typed on the wrong kind.
 func stdIfaceNames(te ast.TypeExpr, nomi string, want kind, anchors stdAnchors) bool {
 	st, isSimple := te.(*ast.SimpleType)
 	if !isSimple || st.Name != nomi {

@@ -14,8 +14,7 @@ import (
 // value.
 //
 // irBootRetain builds an entry file's boot as an ordinary `ir.Func` taking
-// a Startup and answering its declared `Result<App, E>`, which only the VM
-// reads: an `Ok` publishes the app, and an `Err` is rendered by the boot's
+// a Startup and answering its declared `Result<App, E>`: an `Ok` publishes the app, and an `Err` is rendered by the boot's
 // `boot failure` function (mainfailure.go) and fails the run or the case;
 // `irbuild.go` records the entry unit's boot on its module with `ir.Module.SetBoot`,
 // retained or not, so a VM can refuse a program whose boot it cannot run.
@@ -44,7 +43,7 @@ import (
 // rebound by a StoreContext with a floor, context entry and deadline release.
 // A field of a local interface's type is
 // read as its existential, written by
-// native erasure, and consumed by an erased dispatch (irinterfacecall.go),
+// erasure (irErases), and consumed by an erased dispatch (irinterfacecall.go),
 // whose bodies `irRecordImpls` lists on the module for the VM.
 
 // irContextKind reports the prelude Context kind.
@@ -105,7 +104,7 @@ func irExistentialKind(k kind) bool {
 }
 
 // irErases reports whether a value of kind have enters a position of
-// existential kind want by native erasure: a declared, non-enum type with a
+// existential kind want by erasure: a declared, non-enum type with a
 // lowered impl of the interface.
 func (g *gen) irErases(want, have kind) (erases bool) {
 	if irConjKind(have) {
@@ -303,11 +302,9 @@ func irDisplayErasedScalar(k kind) bool {
 	return k == kindInt || k == kindFloat || k == kindBool || k == kindString || isDecimalKind(k) || irByteValueKind(k)
 }
 
-// irBootRetain builds the program boot's body for the VM. It emits nothing
-// and mints no Go identifier; the parameters are bound for the build under
-// their Nomi names, which no Go reader spells.
+// irBootRetain builds the program boot's body for the VM. The parameters are
+// bound for the build under their Nomi names.
 func (g *gen) irBootRetain(fd *ast.FuncDef) {
-	// VM-only: no Go names what the build resolves.
 	// Every refusal below names its reason: a boot the VM finds unretained
 	// reports the recorded reason for it, and one with none recorded would
 	// read "no decline reason recorded".
