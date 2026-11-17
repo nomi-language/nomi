@@ -693,10 +693,11 @@
 // does not exist is one (EmbedWarnings, embed.go). A quoted or
 // triple-quoted string that writes `$name` where a value named `name` is
 // in scope is the other (DollarWarnings, dollar_interpolation.go): the
-// builder, which holds the scope at each literal, records the names in
-// FileAnalysis.DollarNames, and DollarWarnings reads the literal in the
-// file's text for where each `$name` is, with the Fix that writes
-// `${name}`. A binding or parameter whose only use is such a `$name` is
+// lexer records each `$name` as it reads a string's text
+// (token.DollarRef), the parser keeps them on the literal (ast.DollarRef),
+// the builder, which holds the scope at each literal, records the ones
+// that name a value in FileAnalysis.DollarRefs, and DollarWarnings reports
+// each such literal, with the Fix that writes `${name}`. A binding or parameter whose only use is such a `$name` is
 // the unused-binding error, which then says the string is text. vmhost
 // writes a program's warnings where WithWarnings says
 // (vmhost.Program.Warnings), for `nomi run`, `check`, `test` and the REPL,

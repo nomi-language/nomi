@@ -5084,21 +5084,17 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.walkNode(n.Value, scope)
 
 	case *ast.StringLit:
-		if !n.Raw {
-			b.file.noteDollarNames(Pos{Line: n.Line, Col: n.Col}, scope, n.Value)
-		}
+		b.file.noteDollarRefs(n, scope, n.Dollars)
 
 	case *ast.StringInterp:
-		var texts []string
 		for _, part := range n.Parts {
 			switch p := part.(type) {
 			case ast.StringExpr:
 				b.walkNode(p.Expr, scope)
 			case ast.StringText:
-				texts = append(texts, p.Value)
+				b.file.noteDollarRefs(n, scope, p.Dollars)
 			}
 		}
-		b.file.noteDollarNames(Pos{Line: n.Line, Col: n.Col}, scope, texts...)
 
 	case *ast.TaggedString:
 		// Resolve the tag identifier as a module reference using the same

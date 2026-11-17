@@ -207,7 +207,7 @@ func buildPublishedDiagnosticsFor(uri string, content string, contentOf func(pro
 	diags = append(diags, dbgWarningDiagnostics(dbgs)...)
 	diags = append(diags, todoWarningDiagnostics(todos)...)
 	diags = append(diags, embedWarningDiagnostics(uri, nodes)...)
-	diags = append(diags, dollarWarningDiagnostics(uri, fa, content)...)
+	diags = append(diags, dollarWarningDiagnostics(uri, fa, nodes)...)
 	// Diagnostic columns are byte-based (analyzer positions); convert to the
 	// UTF-16 columns the protocol expects so a squiggle after a non-ASCII
 	// character on its line lands on the right span. A related location is
@@ -444,8 +444,8 @@ func embedWarningDiagnostics(uri string, nodes []ast.Node) []protocol.Diagnostic
 // value named `name` is in scope as a warning (analysis.DollarWarnings):
 // the program runs with the text `$name`. The range is the `$name`; the
 // code action offers the rewrite to `${name}` (typeErrorFixes).
-func dollarWarningDiagnostics(uri string, fa *analysis.FileAnalysis, content string) []protocol.Diagnostic {
-	diags := typeErrorsToDiagnosticsIn(uri, analysis.DollarWarnings(fa, content))
+func dollarWarningDiagnostics(uri string, fa *analysis.FileAnalysis, nodes []ast.Node) []protocol.Diagnostic {
+	diags := typeErrorsToDiagnosticsIn(uri, analysis.DollarWarnings(fa, nodes))
 	severity := protocol.DiagnosticSeverityWarning
 	source := "nomi"
 	for i := range diags {

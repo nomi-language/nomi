@@ -347,6 +347,27 @@ type Token struct {
 	EndLine int
 	EndCol  int
 	Indent  int
+	// Dollars are the `$name`s in the text of a quoted or triple-quoted
+	// string token without a tag, in source order. Nil for every other
+	// token.
+	Dollars []DollarRef
+	// Source is a one-line quoted string as written, quotes included, on
+	// its opening token (the literal, or the START of an interpolated
+	// one), when a text of it holds a DollarRef. Empty otherwise.
+	Source string
+}
+
+// DollarRef is a `$name` written in a string's text: a `$`, at Line and
+// Col, and the identifier right after it. The lexer records one where the
+// `$` follows no `$` and no `{`, nor, in a triple-quoted string, a
+// backslash: `$$name`, MessageFormat's `{$name}` and `\$name` are text
+// their writer meant. A `$` an escape writes (`\u{24}`) is none. Nomi
+// interpolates with `${name}`, so the name is text, which the checker
+// warns about when it names a value in scope.
+type DollarRef struct {
+	Name string
+	Line int
+	Col  int
 }
 
 // CaptureBodyProblem is the error for `&` against something that is no

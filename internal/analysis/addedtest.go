@@ -82,7 +82,7 @@ func (fb FileBodies) clone() FileBodies {
 	out.RedundantAscriptions = maps.Clone(fb.RedundantAscriptions)
 	out.RestatedPaths = maps.Clone(fb.RestatedPaths)
 	out.PlainCounterparts = maps.Clone(fb.PlainCounterparts)
-	out.DollarNames = maps.Clone(fb.DollarNames)
+	out.DollarRefs = maps.Clone(fb.DollarRefs)
 	out.dollarReads = maps.Clone(fb.dollarReads)
 	out.CheckedLiterals = maps.Clone(fb.CheckedLiterals)
 	out.TargetLiterals = maps.Clone(fb.TargetLiterals)

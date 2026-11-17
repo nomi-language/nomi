@@ -70,7 +70,7 @@ func TestDollarWarning_WarningAndQuickFix(t *testing.T) {
 	if errs := snap.TypeErrors(); len(errs) > 0 {
 		t.Errorf("the fixed program does not check: %v", errs)
 	}
-	if warns := dollarWarningDiagnostics(parseFixURI, snap.Analysis, got); len(warns) > 0 {
+	if warns := dollarWarningDiagnostics(parseFixURI, snap.Analysis, snap.Nodes); len(warns) > 0 {
 		t.Errorf("the fixed program still has warnings: %v", warns)
 	}
 }

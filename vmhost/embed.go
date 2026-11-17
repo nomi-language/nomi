@@ -65,11 +65,9 @@ func (p *Program) Warnings() Diagnostics {
 	var out Diagnostics
 	for _, m := range p.prog.Modules {
 		warns := analysis.EmbedWarnings(m.Nodes)
-		src := p.sources[m.Path]
-		if m.FA != nil && len(m.FA.DollarNames) > 0 && p.ownsFile(m.Path) {
-			if text, err := p.sourceOf(m.Path); err == nil {
-				src = text
-				warns = append(warns, analysis.DollarWarnings(m.FA, text)...)
+		if p.ownsFile(m.Path) {
+			if dollars := analysis.DollarWarnings(m.FA, m.Nodes); len(dollars) > 0 {
+				warns = append(warns, dollars...)
 				sort.SliceStable(warns, func(i, j int) bool {
 					if warns[i].Line != warns[j].Line {
 						return warns[i].Line < warns[j].Line
@@ -78,7 +76,7 @@ func (p *Program) Warnings() Diagnostics {
 				})
 			}
 		}
-		out = append(out, frontend.WarningDiagnostics(m.Path, src, warns)...)
+		out = append(out, frontend.WarningDiagnostics(m.Path, p.sources[m.Path], warns)...)
 	}
 	return out
 }

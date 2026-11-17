@@ -20,7 +20,7 @@ func dollarWarnings(t *testing.T, src string) ([]analysis.TypeError, []analysis.
 	lib := loadStd()
 	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
 	errs := append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...)
-	return errs, analysis.DollarWarnings(fa, src)
+	return errs, analysis.DollarWarnings(fa, nodes)
 }
 
 // `"Hello, $name"` with a `name` in scope checks, and is warned about at
@@ -99,6 +99,12 @@ func TestDollarWarning_FiresForEachValueAndForm(t *testing.T) {
 			"to interpolate, write `\"${a} and ${b} and ${a}\"`", 2, 6,
 		},
 		{
+			"past a slot of several lines that holds a string of a brace (a comment in a slot is a parse error)",
+			"pub fn f(name: String, n: Int) -> String\n    \"\"\"\n    ${\n        String.length(\"}\") +\n            n} for $name\n    \"\"\" + name\nend\n",
+			"`$name` is text here, not the value of `name`: Nomi interpolates with `${...}`, not `$`",
+			"to interpolate, write `${name}`", 5, 20,
+		},
+		{
 			"a triple-quoted string",
 			"pub fn f(name: String) -> String\n    \"\"\"\n    Dear $name,\n    \"\"\" + name\nend\n",
 			"`$name` is text here, not the value of `name`: Nomi interpolates with `${...}`, not `$`",
@@ -175,6 +181,13 @@ func TestDollarWarning_UnreadBindingSaysTheStringIsText(t *testing.T) {
 	want := "`$name` in a string is text and reads nothing: Nomi interpolates with `${name}`"
 	if len(e.Hints) != 2 || e.Hints[0] != want {
 		t.Errorf("help:\n got %q\nwant %q first", e.Hints, want)
+	}
+	// A `$` an escape writes is no `$name`, so the error has its usual help
+	// alone.
+	errs, _ = dollarWarnings(t, "pub fn f() -> String\n    name = \"Ada\"\n    \"Hello, \\u{24}name\"\nend\n")
+	e = expectUnusedBindingContaining(t, errs, "binding 'name' is never read")
+	if len(e.Hints) != 1 || strings.Contains(e.Hints[0], "$") {
+		t.Errorf("help %q, want the usual one alone", e.Hints)
 	}
 	// Without the string, the error has its usual help alone.
 	errs, _ = dollarWarnings(t, "pub fn f() -> String\n    name = \"Ada\"\n    \"Hello\"\nend\n")
