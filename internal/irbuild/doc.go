@@ -199,13 +199,19 @@
 // substitutes). A call the builder writes over a written one carries its
 // record (an instance's `Int.from_json` for `T.from_json`), and one it
 // writes of a std interface's function names that interface
-// (`stdIfaceCallRecord`). `verifyQualifier` compares the record with the
-// four helpers' answer when NOMI_CALLEE_LOG names a file. Two kinds of
-// call still have nothing to compare, so the helpers stay: the per-field
-// `F.parse(text)` that parse_fields over an anonymous struct writes from
-// a field's kind (irparsefields.go), and the calls in the universal Debug
-// of a type declared inside a body, which is synthesized here and never
-// checked (blocklocaltype.go).
+// (`stdIfaceCallRecord`). Under a test binary `verifyQualifier` holds
+// the four helpers' answer to the record, and TestElaborationGate fails a
+// call whose qualifier or owner is not recorded.
+//
+// Two sites lower code the checker never checked, and mark it so
+// (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count): the
+// universal Debug of a type declared inside a body, which
+// blocklocaltype.go synthesizes because an impl cannot name such a type,
+// and parse_fields' per-field `F.parse(text)` over an anonymous struct,
+// whose F irparsefields.go chooses from the field's kind because the
+// checker checks `P.parse_fields` once, generically. Removing the first
+// needs the checker to check a block-local type's synthesized impl in its
+// block's scope; the second, records the checker makes per instance.
 // TestNameLookupsOnlyGoDown counts the functions and table reads that go
 // by name, and the counts only go
 // down. `callPlan` answers false

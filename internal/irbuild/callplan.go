@@ -260,16 +260,16 @@ func (g *gen) forOwnerName(t analysis.Type) string {
 	return name
 }
 
-// verifyQualifier compares the owner the head of qualCallLowered works out
-// for ti (its name, and the std module where it says one) with what the
-// checker recorded the call is routed by (analysis.Callee.RouteOwner, and
-// For where the builder routes an interface's function by the type it is
-// called for), and writes each difference to NOMI_CALLEE_LOG=<file>. It
-// does not fail a test binary yet: two kinds of call the builder writes
-// over kinds have nothing recorded to compare (irbuild package doc,
-// "Calls").
+// verifyQualifier compares, in a test binary, the owner the head of
+// qualCallLowered works out for ti (its name, and the std module where it
+// says one) with what the checker recorded the call is routed by
+// (analysis.Callee.RouteOwner, and For where the builder routes an
+// interface's function by the type it is called for), and fails on a
+// difference. NOMI_CALLEE_LOG=<file> writes each difference there
+// instead. A call in code the checker never checked (markUnchecked) has
+// no record and is skipped.
 func (g *gen) verifyQualifier(t *ast.Call, ti *ast.TypeIdent, name, module string) {
-	if os.Getenv("NOMI_CALLEE_LOG") == "" || t == nil || ti == nil || g.srcFA() == nil {
+	if !calleeVerify || t == nil || ti == nil || g.srcFA() == nil || g.isUnchecked(t) {
 		return
 	}
 	c := g.routeCallee(t)
@@ -301,8 +301,42 @@ func (g *gen) verifyQualifier(t *ast.Call, ti *ast.TypeIdent, name, module strin
 	}
 	msg := fmt.Sprintf("irbuild: %s:%d:%d: qualifier %s: written %s, helpers (%s, %s), record %+v for %q",
 		g.srcFA().FilePath, t.Line, t.Col, class, ti.Name, name, module, q.Std, forName)
-	if f, err := os.OpenFile(os.Getenv("NOMI_CALLEE_LOG"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-		fmt.Fprintln(f, msg)
-		f.Close()
+	if out := os.Getenv("NOMI_CALLEE_LOG"); out != "" {
+		if f, err := os.OpenFile(out, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+			fmt.Fprintln(f, msg)
+			f.Close()
+		}
+		return
 	}
+	panic(msg)
+}
+
+// markUnchecked marks every node of n, code the builder writes and lowers
+// without the checker having checked it, so the comparisons of a call's
+// route with its record (verifyQualifier) skip its calls: there is no
+// record to compare. Each caller is one such site, and
+// TestUncheckedSynthesizedBodiesOnlyGoDown counts them (irbuild package
+// doc, "Calls").
+func (g *gen) markUnchecked(n ast.Node) {
+	if g.unchecked == nil {
+		g.unchecked = map[ast.Node]bool{}
+	}
+	ast.Inspect(n, func(m ast.Node) bool {
+		if m != nil {
+			g.unchecked[m] = true
+		}
+		return true
+	})
+}
+
+// isUnchecked reports whether the call t, or the field it names, is part
+// of code markUnchecked marked: a copy of such a call keeps its field.
+func (g *gen) isUnchecked(t *ast.Call) bool {
+	if g.unchecked[t] {
+		return true
+	}
+	if fa, ok := t.Func.(*ast.FieldAccess); ok && fa.Field != nil {
+		return g.unchecked[fa.Field]
+	}
+	return false
 }

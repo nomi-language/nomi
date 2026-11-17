@@ -22,6 +22,11 @@ const (
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
 	maxNameTableReads = 106
+	// maxUncheckedSynthesizedBodies is how many sites lower code the
+	// checker never checked (calls of markUnchecked): the universal Debug
+	// of a type declared inside a body, and parse_fields' per-field parse
+	// over an anonymous struct.
+	maxUncheckedSynthesizedBodies = 2
 )
 
 // TestNameLookupsOnlyGoDown counts the builder's lookups of a declaration
@@ -33,7 +38,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 		t.Fatal(err)
 	}
 	fset := token.NewFileSet()
-	var named, reads []string
+	var named, reads, unchecked []string
 	tables := map[string]bool{"funcs": true, "types": true, "ifaces": true, "onces": true}
 	for _, e := range entries {
 		name := e.Name()
@@ -49,6 +54,10 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 			case *ast.FuncDecl:
 				if strings.HasSuffix(n.Name.Name, "Named") && takesString(n.Type) {
 					named = append(named, name+": "+n.Name.Name)
+				}
+			case *ast.CallExpr:
+				if sel, ok := n.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "markUnchecked" {
+					unchecked = append(unchecked, fset.Position(n.Pos()).String())
 				}
 			case *ast.IndexExpr:
 				if sel, ok := n.X.(*ast.SelectorExpr); ok && tables[sel.Sel.Name] {
@@ -69,6 +78,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	}
 	check("functions find a declaration from a name", named, maxNamedLookups, "maxNamedLookups")
 	check("reads of a name-keyed declaration table", reads, maxNameTableReads, "maxNameTableReads")
+	check("sites lower code the checker never checked (markUnchecked)", unchecked, maxUncheckedSynthesizedBodies, "maxUncheckedSynthesizedBodies")
 }
 
 func takesString(ft *ast.FuncType) bool {

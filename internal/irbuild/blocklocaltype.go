@@ -286,6 +286,9 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 				if !ok {
 					continue
 				}
+				// The checker never checks this impl: an impl cannot name a
+				// type declared inside a body.
+				g.markUnchecked(ib)
 				impl := &implDef{decl: ib, synth: true, items: map[string]*implItem{}, lowerable: true, typeScope: scope}
 				g.implOrder = append(g.implOrder, impl)
 				out = append(out, impl)

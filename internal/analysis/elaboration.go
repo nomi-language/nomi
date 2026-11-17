@@ -686,6 +686,16 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 		if rc.Callee.Decl != nil && !rc.Callee.InProgram && rc.Callee.Std.IsZero() && !v.fa.programDeclares(rc.Callee.Decl) {
 			v.report(n, "implicit", ElabCalleeUnclassified, name+": a std function with no std identity")
 		}
+		// What the call is routed by: the type or interface its function
+		// is declared under.
+		if base := resolveRef(rc.Callee.Ref); rc.Callee.Ref != nil && rc.Callee.Owner.Kind == QualNone &&
+			(base.OwningType != "" || base.Kind == SymbolInterfaceMethod && base.OwningInterface != "") {
+			v.report(n, "implicit", ElabCalleeUnclassified, name+": the owner of its function not recorded")
+		}
+	}
+	if acc, ok := n.Func.(*ast.FieldAccess); ok && acc.Field != nil &&
+		rc.Callee.Qualifier.Kind == QualNone && v.fa.qualifierOf(acc.Object).Kind != QualNone {
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": its qualifier not recorded")
 	}
 }
 

@@ -990,7 +990,10 @@ type gen struct {
 	// method), the second is the receiver of the impl block whose item is
 	// being lowered.
 	stdSiblingDecls map[ast.Node]*stdFunc
-	implSelf        string
+	// unchecked holds the nodes of code the builder writes and lowers
+	// without the checker having checked it (markUnchecked).
+	unchecked map[ast.Node]bool
+	implSelf  string
 	// defaultSelf is set while an interface default is lowered for one
 	// implementor: the interface, and the implementor's kind every `self`
 	// position takes. See inheritDefaults.

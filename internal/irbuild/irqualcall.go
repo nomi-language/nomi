@@ -28,7 +28,6 @@ package irbuild
 
 import (
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 
@@ -468,7 +467,7 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 			return bl.lower(t.Args[0])
 		}
 	}
-	if isType && os.Getenv("NOMI_CALLEE_LOG") != "" {
+	if isType && calleeVerify {
 		name, module := ti.Name, ""
 		if owner, mod, rebound := bl.g.stdOwnerByDecl(ti); rebound {
 			name, module = owner, mod

@@ -210,6 +210,10 @@ func (bl *irScalarBuilder) parseCall(t *ast.Call, i int, text ir.Temp, part kind
 		Line: line,
 	}
 	defer bl.g.carryCall(call, analysis.PositionalCall(1, 1))()
+	// Which function parses field i is chosen here from the field's kind:
+	// the checker checks `P.parse_fields` once, generically, and never
+	// sees the record P stands for in this instance.
+	bl.g.markUnchecked(call)
 	if irKindDeclared(part) {
 		v, rk, _, ok := bl.kindImplCall(call, part, "parse")
 		return v, rk, ok
