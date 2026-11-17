@@ -8194,6 +8194,8 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		subs := map[*TypeParam_]Type{}
 		errMark := len(c.errors)
 		slotArgs := map[int]ast.Node{}
+		// slotTypes is the type of each slot's argument.
+		slotTypes := map[int]Type{}
 		var solving *argSolving
 		if pipeCall != nil {
 			solving = c.newArgSolving(ft, pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func))
@@ -8208,6 +8210,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			}
 			slotTy := argTy
 			slotArgs[fill.slot] = n.Left
+			slotTypes[fill.slot] = slotTy
 			if err := solving.solve(ft.Params[fill.slot], slotTy, subs, n.Left); err != nil {
 				c.reportGenericArgMismatch(pipeCallee(pipeCall, n.Right), ft.Params[fill.slot], slotTy, subs, n.Left, positionalArgLabel(fill.slot), n.Line, n.Col, newPipeHead(n, pipeCall, fill))
 			}
@@ -8253,6 +8256,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 						valTy := c.checkNodeExpecting(na.Value, expectedTy)
 						if valTy != nil {
 							slotArgs[slot] = na.Value
+							slotTypes[slot] = valTy
 							argLine, argCol := nodeLineCol(na.Value)
 							if err := solving.solve(ft.Params[slot], valTy, subs, na.Value); err != nil {
 								c.reportGenericArgMismatch(pipeCall.Func, ft.Params[slot], valTy, subs, na.Value, namedArgLabel(na.Name), argLine, argCol, nil)
@@ -8273,6 +8277,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 					explicitArgTy := c.checkNodeExpecting(arg, expectedTy)
 					if explicitArgTy != nil {
 						slotArgs[paramIdx] = arg
+						slotTypes[paramIdx] = explicitArgTy
 						argLine, argCol := nodeLineCol(arg)
 						if err := solving.solve(ft.Params[paramIdx], explicitArgTy, subs, arg); err != nil {
 							c.reportGenericArgMismatch(pipeCall.Func, ft.Params[paramIdx], explicitArgTy, subs, arg, positionalArgLabel(paramIdx), argLine, argCol, nil)
@@ -8310,6 +8315,11 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 						c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 
 						c.attachDispatchImpl(fa, iface.Name, concrete)
+					} else if recv := genericSelfArg(iface, fa.Field.Name, slotTypes); recv != nil {
+						// `m |> Steppable.step_by(4)`: a generic
+						// interface's receiver, as checkGenericCall
+						// finds it.
+						c.attachDispatchImpl(fa, iface.Name, recv)
 					}
 					c.checkExistentialSelfCall(fa, iface, subs, append([]ast.Node{n.Left}, pipeCall.Args...), n.Line, n.Col)
 				}
@@ -10882,6 +10892,8 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// capture's position (partialHoleType).
 	holeTypes := map[int]Type{}
 	slotArgs := map[int]ast.Node{}
+	// slotTypes is the type of each slot's written argument.
+	slotTypes := map[int]Type{}
 	for _, i := range c.deferCheckedLiterals(c.argCheckOrder(n.Args), n.Args, posSlots, defParams, ft.Params) {
 		arg := n.Args[i]
 		slot := i
@@ -10964,6 +10976,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			continue
 		}
 		slotArgs[slot] = arg
+		slotTypes[slot] = argTy
 
 		instArgs = append(instArgs, [2]Type{ft.Params[slot], argTy})
 
@@ -11042,6 +11055,15 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			if ok {
 				structConformanceErrored = c.recordInterfaceSelf(n, fa, iface, concrete)
 			} else {
+				if recv := genericSelfArg(iface, fa.Field.Name, slotTypes); recv != nil {
+					// `Steppable.step_by(m, 4)`: a generic interface's
+					// method takes `self` as the interface applied to
+					// its own parameters (interfaceMethodFuncType), so
+					// no argument binds SelfParam. The argument at a
+					// `self` parameter is the receiver, and the impl
+					// the call reaches is that type's.
+					c.attachDispatchImpl(fa, iface.Name, recv)
+				}
 				returnOnlySelf = iface
 			}
 		} else {
@@ -11812,6 +11834,32 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 		}
 	}
 	return true
+}
+
+// genericSelfArg is the receiver of an interface-qualified call of a
+// generic interface's method: the type of the argument written at the
+// declared `self` parameter (slotTypes, by slot), when it names one
+// nominal type. Nil for a non-generic interface, whose `self` the
+// arguments bind, and when no argument sits at a `self` parameter.
+func genericSelfArg(iface *InterfaceType, method string, slotTypes map[int]Type) Type {
+	if len(iface.TypeParamDefs) == 0 || iface.SelfParam == nil {
+		return nil
+	}
+	sig := interfaceMethodSig(iface, method)
+	if sig == nil {
+		return nil
+	}
+	for i, p := range sig.Params {
+		if tp, ok := p.(*TypeParam_); !ok || tp != iface.SelfParam {
+			continue
+		}
+		if slotTypes[i] == nil {
+			return nil
+		}
+		recv, _ := knownReceiver(slotTypes[i])
+		return recv
+	}
+	return nil
 }
 
 // paramsMention reports whether p occurs in any of params.
