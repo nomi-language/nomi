@@ -5216,11 +5216,9 @@ func flattenNestedImplBlocks(items []ast.Node) []ast.Node {
 				switch it := child.(type) {
 				case *ast.FuncDef:
 					it.ImplIface = ib.Interface
-					it.ImplIfaceInferred = false
 					it.ImplIfaceSourceQualified = true
 				case *ast.ExternFunc:
 					it.ImplIface = ib.Interface
-					it.ImplIfaceInferred = false
 					it.ImplIfaceSourceQualified = true
 				}
 			}

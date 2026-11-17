@@ -54,6 +54,7 @@ func stateGlobalValues() []any {
 		decimalFamily,
 		deriveProtocolHomeModule,
 		deriveSupported,
+		durationCounts,
 		durationFamily,
 		durationUnits,
 		elabOperatorOps,
@@ -86,6 +87,7 @@ func stateGlobalValues() []any {
 		preludeImportsCacheErr,
 		preludeInterfaces,
 		primitiveTypes,
+		rangeOwners,
 		ratOne,
 		ratZero,
 		readerFormatted,
@@ -574,11 +576,8 @@ func (e *stateEncoder) stImplInfo(x *ImplInfo) {
 	e.str(string(x.Receiver))
 	e.str(string(x.GenericHeader))
 	e.str(string(x.WhereClause))
-	e.str(string(x.FunctionName))
-	e.w.Bool(x.Extern)
 	e.w.Bool(x.Inherent)
 	e.w.Bool(x.SourceBlock)
-	e.w.Bool(x.SourceQualified)
 }
 
 func (d *stateDecoder) stImplInfo(x *ImplInfo) {
@@ -586,11 +585,8 @@ func (d *stateDecoder) stImplInfo(x *ImplInfo) {
 	x.Receiver = string(d.str())
 	x.GenericHeader = string(d.str())
 	x.WhereClause = string(d.str())
-	x.FunctionName = string(d.str())
-	x.Extern = bool(d.w.Bool())
 	x.Inherent = bool(d.w.Bool())
 	x.SourceBlock = bool(d.w.Bool())
-	x.SourceQualified = bool(d.w.Bool())
 }
 
 func (e *stateEncoder) stImplTypeArgs(x *ImplTypeArgs) {
@@ -9438,4 +9434,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "b2910c6eb3456db3"
+const stateCodecDigest = "2a02f5d5abfafcbe"

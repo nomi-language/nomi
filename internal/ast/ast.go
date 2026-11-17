@@ -2126,11 +2126,6 @@ type ImplBlock struct {
 	Generics      []TypeParam
 	WhereClauses  []WhereConstraint
 	Items         []Node // each is a *FuncDef or *ExternFunc
-	// InferInterfaceMethods marks legacy/synthesized blocks whose items are
-	// candidates for the interface instead of direct members of the block.
-	// Source `impl Iface for Type { ... }` blocks leave this false because the
-	// header already names the one interface for every item.
-	InferInterfaceMethods bool
 	// EndTrivia holds trailing comments / blank lines between the last
 	// item and the closing `}`. Mirrors StructDef.EndTrivia / InterfaceDef.EndTrivia.
 	EndTrivia []Trivia
@@ -2771,11 +2766,6 @@ type FuncDef struct {
 	// implementation functions now live as plain `fn` items inside
 	// `impl Iface for Type { ... }` blocks.
 	ImplFunction bool
-	// ImplLine / ImplCol record the `impl` keyword for ImplFunction nodes.
-	// Line / Col still point at the function name, so editor hover needs this
-	// separate source position to attach to the marker keyword itself.
-	ImplLine int
-	ImplCol  int
 	// Expansion is set on a function a keyword declaration expanded into
 	// (KeywordDecl): its name and parameters are the declaration's, and its
 	// return type and body are positioned in the synthesized band. Nil for
@@ -2784,9 +2774,6 @@ type FuncDef struct {
 	// ImplIface records the interface this function implements, filled by
 	// analysis for items inside `impl Iface for Type { ... }` blocks.
 	ImplIface TypeExpr
-	// ImplIfaceInferred is true when analysis filled ImplIface from a
-	// synthesized/legacy inferred block.
-	ImplIfaceInferred bool
 	// ImplIfaceSourceQualified is retained for legacy ASTs. Source no longer
 	// accepts qualified implementation function headers.
 	ImplIfaceSourceQualified bool
@@ -2819,14 +2806,9 @@ type ExternFunc struct {
 	Doc             string
 	// ImplFunction mirrors FuncDef.ImplFunction for legacy/synthesized ASTs.
 	ImplFunction bool
-	// ImplLine / ImplCol mirror FuncDef.ImplLine / ImplCol.
-	ImplLine int
-	ImplCol  int
 	// ImplIface records the interface this extern function implements. Mirrors
 	// FuncDef.ImplIface.
 	ImplIface TypeExpr
-	// ImplIfaceInferred mirrors FuncDef.ImplIfaceInferred.
-	ImplIfaceInferred bool
 	// ImplIfaceSourceQualified mirrors FuncDef.ImplIfaceSourceQualified.
 	ImplIfaceSourceQualified bool
 	Line                     int

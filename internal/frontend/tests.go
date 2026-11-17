@@ -178,31 +178,10 @@ func collectTestCases(nodes []ast.Node, namePrefix []string, selfTypeName string
 		case *ast.ImplBlock:
 			names := appendName(namePrefix, attachedTestOwnerName(v))
 			receiverName := analysis.TypeExprBaseName(v.Receiver)
-			if v.InferInterfaceMethods && v.Interface != nil {
-				ifaceName := analysis.TypeExprBaseName(v.Interface)
-				for _, item := range v.Items {
-					if !testImplItemClaimsInterface(item, ifaceName) {
-						continue
-					}
-					collectTestCases([]ast.Node{item}, names, receiverName, setupPrefix, groupLines, clock, out)
-				}
-			} else {
-				collectTestCases(v.Items, names, receiverName, setupPrefix, groupLines, clock, out)
-			}
+			collectTestCases(v.Items, names, receiverName, setupPrefix, groupLines, clock, out)
 		case *ast.TestDecl:
 			collectTestCasesInBlock(v, namePrefix, setupPrefix, groupLines, clock, nil, out)
 		}
-	}
-}
-
-func testImplItemClaimsInterface(item ast.Node, ifaceName string) bool {
-	switch it := item.(type) {
-	case *ast.FuncDef:
-		return analysis.TypeExprBaseName(it.ImplIface) == ifaceName
-	case *ast.ExternFunc:
-		return analysis.TypeExprBaseName(it.ImplIface) == ifaceName
-	default:
-		return false
 	}
 }
 

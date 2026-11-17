@@ -3586,10 +3586,7 @@ func (e *Encoder) structExternFunc(x *ast.ExternFunc) {
 	}
 	e.string(string(x.Doc))
 	e.bool(x.ImplFunction)
-	e.int(int64(x.ImplLine))
-	e.int(int64(x.ImplCol))
 	e.value(x.ImplIface)
-	e.bool(x.ImplIfaceInferred)
 	e.bool(x.ImplIfaceSourceQualified)
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
@@ -3690,12 +3687,9 @@ func (d *Decoder) structExternFunc(x *ast.ExternFunc) {
 	}
 	x.Doc = string(d.string())
 	x.ImplFunction = bool(d.bool())
-	x.ImplLine = int(d.int())
-	x.ImplCol = int(d.int())
 	if v32 := d.value(); v32 != nil {
 		x.ImplIface = v32.(ast.TypeExpr)
 	}
-	x.ImplIfaceInferred = bool(d.bool())
 	x.ImplIfaceSourceQualified = bool(d.bool())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
@@ -4138,11 +4132,8 @@ func (e *Encoder) structFuncDef(x *ast.FuncDef) {
 	e.string(string(x.Doc))
 	e.bool(x.AutoSynth)
 	e.bool(x.ImplFunction)
-	e.int(int64(x.ImplLine))
-	e.int(int64(x.ImplCol))
 	e.expansion(x.Expansion)
 	e.value(x.ImplIface)
-	e.bool(x.ImplIfaceInferred)
 	e.bool(x.ImplIfaceSourceQualified)
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
@@ -4261,13 +4252,10 @@ func (d *Decoder) structFuncDef(x *ast.FuncDef) {
 	x.Doc = string(d.string())
 	x.AutoSynth = bool(d.bool())
 	x.ImplFunction = bool(d.bool())
-	x.ImplLine = int(d.int())
-	x.ImplCol = int(d.int())
 	x.Expansion = d.expansion()
 	if v41 := d.value(); v41 != nil {
 		x.ImplIface = v41.(ast.TypeExpr)
 	}
-	x.ImplIfaceInferred = bool(d.bool())
 	x.ImplIfaceSourceQualified = bool(d.bool())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
@@ -4596,7 +4584,6 @@ func (e *Encoder) structImplBlock(x *ast.ImplBlock) {
 			e.value(x.Items[i21])
 		}
 	}
-	e.bool(x.InferInterfaceMethods)
 	e.len(x.EndTrivia == nil, len(x.EndTrivia))
 	if len(x.EndTrivia) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.EndTrivia)), len(x.EndTrivia), "[]ast.Trivia") {
 		for i28 := range x.EndTrivia {
@@ -4684,7 +4671,6 @@ func (d *Decoder) structImplBlock(x *ast.ImplBlock) {
 			x.Items = x26
 		}
 	}
-	x.InferInterfaceMethods = bool(d.bool())
 	if n29 := d.sharedLen(); n29 == 0 {
 		x.EndTrivia = []ast.Trivia{}
 	} else if n29 > 0 {
@@ -9040,4 +9026,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "d9e587bf9342084a"
+const CodecDigest = "2232477f078428ff"

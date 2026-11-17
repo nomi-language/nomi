@@ -3528,29 +3528,18 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		var name string
 		var pos Pos
 		var explicitIface ast.TypeExpr
-		var inferred bool
 		var public bool
 		switch it := item.(type) {
 		case *ast.FuncDef:
-			name, pos, explicitIface, inferred, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.ImplIfaceInferred, it.Public
+			name, pos, explicitIface, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.Public
 		case *ast.ExternFunc:
-			name, pos, explicitIface, inferred, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.ImplIfaceInferred, it.Public
+			name, pos, explicitIface, public = it.Name, Pos{Line: it.Line, Col: it.Col}, it.ImplIface, it.Public
 		default:
 			continue
 		}
 		methodDeclared := ifaceSym == nil || interfaceSymbolHasMethod(ifaceSym, name)
 		if explicitIface != nil {
 			if TypeExprBaseName(explicitIface) != ifaceName {
-				if inferred && methodDeclared {
-					b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
-						Line: pos.Line, Col: pos.Col,
-						Message: fmt.Sprintf("function '%s' cannot be shared between `%s` and `%s` for '%s'; write one `impl ... for ...` block per interface", name, TypeExprBaseName(explicitIface), ifaceName, recv),
-					})
-					if sym := b.file.Definitions[pos]; sym != nil {
-						sym.IsImplMethod = false
-						sym.ImplInterface = ""
-					}
-				}
 				continue
 			}
 			if !methodDeclared {
@@ -3560,9 +3549,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 			if !methodDeclared {
 				continue
 			}
-			setImplItemInterface(item, n.Interface, n.InferInterfaceMethods)
-			explicitIface = n.Interface
-			inferred = n.InferInterfaceMethods
+			setImplItemInterface(item, n.Interface)
 		}
 		// Record each method into the override map so registerImplDefaults
 		// knows which interface defaults are met.
@@ -3611,14 +3598,12 @@ func interfaceSymbolHasMethod(sym *Symbol, method string) bool {
 	return member != nil && member.Kind == SymbolInterfaceMethod
 }
 
-func setImplItemInterface(item ast.Node, iface ast.TypeExpr, inferred bool) {
+func setImplItemInterface(item ast.Node, iface ast.TypeExpr) {
 	switch it := item.(type) {
 	case *ast.FuncDef:
 		it.ImplIface = iface
-		it.ImplIfaceInferred = inferred
 	case *ast.ExternFunc:
 		it.ImplIface = iface
-		it.ImplIfaceInferred = inferred
 	}
 }
 

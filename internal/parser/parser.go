@@ -1403,7 +1403,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		}
 		switch p.peek().Type {
 		case token.FN:
-			return p.parseFuncDef(true, false)
+			return p.parseFuncDef(true)
 		case token.STRUCT:
 			return p.parseStructDef(true, false)
 		case token.ENUM:
@@ -1450,7 +1450,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				}
 				return nil, errorAt(pubTok.Line, pubTok.Col, "'pub' is not valid before %s", tokenShown(p.peek()))
 			}
-			return p.parseHost(true, false)
+			return p.parseHost(true)
 		case token.EXTERN:
 			return nil, errorAt(pubTok.Line, pubTok.Col, "runtime-provided declarations use `host`, not `extern`")
 		default:
@@ -1472,12 +1472,12 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	// `extern` is reserved for the FFI surface, but runtime-provided
 	// declarations use the clearer `host` spelling.
 	if p.peek().Type == token.EXTERN {
-		return p.parseExtern(false, false)
+		return p.parseExtern()
 	}
 
 	// Host declarations: host fn ... or host type ...
 	if p.startsHostDecl() {
-		return p.parseHost(false, false)
+		return p.parseHost(false)
 	}
 
 	// Function definition: fn name(...) { ... }. A `fn` also starts a
@@ -1486,7 +1486,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 	// `fn` whose next tokens can begin nothing but a lambda's parameters is
 	// one, so a declaration missing its `(` keeps the declaration's error.
 	if p.peek().Type == token.FN && (p.blockDepth > 0 && p.startsFuncDecl() || p.blockDepth == 0 && !p.startsLambda()) {
-		return p.parseFuncDef(false, false)
+		return p.parseFuncDef(false)
 	}
 
 	// Interface definition: Interface Name { ... }
@@ -5906,11 +5906,11 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 
 // parseFuncDef parses a function definition: fn name(params) [-> ReturnType],
 // its body on the lines below and `end`.
-func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, error) {
+func (p *Parser) parseFuncDef(public bool) (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume FN
 
-	name, nameTok, implIface, sourceQualified, err := p.parseFunctionHeaderName(tok, "fn", allowImplQualifier)
+	name, nameTok, err := p.parseFunctionHeaderName(tok, "fn")
 	if err != nil {
 		return nil, err
 	}
@@ -5967,23 +5967,21 @@ func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, e
 				return nil, err
 			}
 			return &ast.ExternFunc{
-				Name:                     name,
-				Public:                   public,
-				TypeParams:               typeParams,
-				Params:                   params,
-				ParamsEndTrivia:          paramsEnd,
-				ReturnTypeExpr:           returnTypeExpr,
-				WhereClauses:             whereClauses,
-				ImplIface:                implIface,
-				ImplIfaceSourceQualified: sourceQualified,
-				Line:                     nameTok.Line,
-				Col:                      nameTok.Col,
-				ForeignAlias:             foreignAlias,
-				ForeignName:              foreignName,
-				ForeignAliasLine:         aliasTok.Line,
-				ForeignAliasCol:          aliasTok.Col,
-				ForeignNameLine:          goNameTok.Line,
-				ForeignNameCol:           goNameTok.Col,
+				Name:             name,
+				Public:           public,
+				TypeParams:       typeParams,
+				Params:           params,
+				ParamsEndTrivia:  paramsEnd,
+				ReturnTypeExpr:   returnTypeExpr,
+				WhereClauses:     whereClauses,
+				Line:             nameTok.Line,
+				Col:              nameTok.Col,
+				ForeignAlias:     foreignAlias,
+				ForeignName:      foreignName,
+				ForeignAliasLine: aliasTok.Line,
+				ForeignAliasCol:  aliasTok.Col,
+				ForeignNameLine:  goNameTok.Line,
+				ForeignNameCol:   goNameTok.Col,
 			}, nil
 		}
 	}
@@ -5998,19 +5996,17 @@ func (p *Parser) parseFuncDef(public bool, allowImplQualifier bool) (ast.Node, e
 	}
 
 	return &ast.FuncDef{
-		Name:                     name,
-		Public:                   public,
-		TypeParams:               typeParams,
-		Params:                   params,
-		ParamsEndTrivia:          paramsEnd,
-		ReturnTypeExpr:           returnTypeExpr,
-		WhereClauses:             whereClauses,
-		Body:                     body,
-		ImplIface:                implIface,
-		ImplIfaceSourceQualified: sourceQualified,
-		Line:                     tok.Line,
-		Col:                      nameTok.Col,
-		FnCol:                    tok.Col,
+		Name:            name,
+		Public:          public,
+		TypeParams:      typeParams,
+		Params:          params,
+		ParamsEndTrivia: paramsEnd,
+		ReturnTypeExpr:  returnTypeExpr,
+		WhereClauses:    whereClauses,
+		Body:            body,
+		Line:            tok.Line,
+		Col:             nameTok.Col,
+		FnCol:           tok.Col,
 	}, nil
 }
 
@@ -6084,61 +6080,33 @@ func (p *Parser) parseGoSelectorBinding() (string, string, token.Token, token.To
 	return aliasTok.Lexeme, nameTok.Lexeme, aliasTok, nameTok, nil
 }
 
-func (p *Parser) parseFunctionHeaderName(tok token.Token, keyword string, allowImplQualifier bool) (string, token.Token, ast.TypeExpr, bool, error) {
+// parseFunctionHeaderName parses a function's name after `fn` or `host fn`.
+// A dotted name is an error: a function in an `impl ... for` block is
+// written plain, since the block's header names the interface.
+func (p *Parser) parseFunctionHeaderName(tok token.Token, keyword string) (string, token.Token, error) {
 	if p.atEnd() || (p.peek().Type != token.IDENT && p.peek().Type != token.TYPE_IDENT) {
 		if !p.atEnd() && p.peekAt(1).Type == token.LPAREN {
 			if err := keywordAsName(p.peek(), "a function"); err != nil {
-				return "", token.Token{}, nil, false, err
+				return "", token.Token{}, err
 			}
 		}
-		return "", token.Token{}, nil, false, errorAt(tok.Line, tok.Col, "expected function name after '%s'", keyword)
+		return "", token.Token{}, errorAt(tok.Line, tok.Col, "expected function name after '%s'", keyword)
 	}
-	segments := []token.Token{p.peek()}
+	nameTok := p.peek()
 	p.advance()
+	qualified := false
 	for p.peek().Type == token.DOT {
 		p.advance() // consume `.`
 		if p.atEnd() || (p.peek().Type != token.IDENT && p.peek().Type != token.TYPE_IDENT) {
-			return "", token.Token{}, nil, false, errorAt(tok.Line, tok.Col, "expected name after '.' in %s header", keyword)
+			return "", token.Token{}, errorAt(tok.Line, tok.Col, "expected name after '.' in %s header", keyword)
 		}
-		segments = append(segments, p.peek())
+		nameTok, qualified = p.peek(), true
 		p.advance()
 	}
-	if len(segments) == 1 {
-		return segments[0].Lexeme, segments[0], nil, false, nil
+	if qualified {
+		return "", token.Token{}, errorAt(nameTok.Line, nameTok.Col, "qualified implementation function names are not used in source; inside an `impl ... for` block, write plain `%s %s` because the block header already names the interface", keyword, nameTok.Lexeme)
 	}
-	methodTok := segments[len(segments)-1]
-	if !allowImplQualifier {
-		return "", token.Token{}, nil, false, errorAt(methodTok.Line, methodTok.Col, "qualified implementation function names are not used in source; inside an `impl ... for` block, write plain `%s %s` because the block header already names the interface", keyword, methodTok.Lexeme)
-	}
-	if len(segments) > 3 {
-		return "", token.Token{}, nil, false, errorAt(segments[0].Line, segments[0].Col, "implementation method qualifier must be an interface type name")
-	}
-	iface, err := functionImplQualifierType(segments[:len(segments)-1])
-	if err != nil {
-		return "", token.Token{}, nil, false, err
-	}
-	return methodTok.Lexeme, methodTok, iface, true, nil
-}
-
-func functionImplQualifierType(parts []token.Token) (ast.TypeExpr, error) {
-	if len(parts) == 0 {
-		return nil, fmt.Errorf("internal: empty implementation method qualifier")
-	}
-	last := parts[len(parts)-1]
-	if last.Type != token.TYPE_IDENT {
-		return nil, errorAt(last.Line, last.Col, "implementation method qualifier must end in an interface type name")
-	}
-	member := &ast.SimpleType{Name: last.Lexeme, Line: last.Line, Col: last.Col}
-	if len(parts) == 1 {
-		return member, nil
-	}
-	module := parts[0]
-	return &ast.QualifiedType{
-		Module:     module.Lexeme,
-		ModuleLine: module.Line,
-		ModuleCol:  module.Col,
-		Member:     member,
-	}, nil
+	return nameTok.Lexeme, nameTok, nil
 }
 
 // parseFuncParamList parses a function's parameter list (between LPAREN and
@@ -9983,7 +9951,7 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 		case tk.Type == token.EXPORT:
 			return nil, nil, closeTok, errorAt(tk.Line, tk.Col, "a function in an %s cannot be exported: `export fn` declares a top-level function", blockNoun)
 		case tk.Type == token.FN || tk.Type == token.PUB || p.startsHostFuncDecl():
-			item, err := p.parseImplBlockItem(allowPub, false, blockNoun)
+			item, err := p.parseImplBlockItem(allowPub, blockNoun)
 			if err != nil {
 				return nil, nil, closeTok, err
 			}
@@ -10198,7 +10166,7 @@ func attachTypeBodyItemMeta(item ast.Node, doc string, attachedTests []ast.Attac
 // Type-body inherent functions allow ordinary `pub fn` / `pub host fn` items;
 // `impl Iface for Type { ... }` bodies do not, because their functions inherit
 // visibility from the interface named by the block header.
-func (p *Parser) parseImplBlockItem(allowPub bool, allowImplQualifier bool, blockNoun string) (node ast.Node, err error) {
+func (p *Parser) parseImplBlockItem(allowPub bool, blockNoun string) (node ast.Node, err error) {
 	start := p.pos
 	defer func() {
 		if err == nil {
@@ -10218,7 +10186,7 @@ func (p *Parser) parseImplBlockItem(allowPub bool, allowImplQualifier bool, bloc
 	}
 	switch p.peek().Type {
 	case token.FN:
-		return p.parseFuncDef(public, allowImplQualifier)
+		return p.parseFuncDef(public)
 	case token.IDENT:
 		if p.peek().Lexeme != "host" {
 			if allowPub {
@@ -10231,7 +10199,7 @@ func (p *Parser) parseImplBlockItem(allowPub bool, allowImplQualifier bool, bloc
 		if p.peekAt(1).Type != token.FN {
 			return nil, errorAt(p.peek().Line, p.peek().Col, "impl block body admits only 'host fn' (not 'host type')")
 		}
-		return p.parseHost(public, allowImplQualifier)
+		return p.parseHost(public)
 	case token.EXTERN:
 		return nil, errorAt(p.peek().Line, p.peek().Col, "runtime-provided declarations use `host fn`, not `extern fn`")
 	default:
@@ -10831,7 +10799,7 @@ func (p *Parser) parseKeywordDecl(public bool) (ast.Node, error) {
 // Host and external declarations
 // ---------------------------------------------------------------------------
 
-func (p *Parser) parseExtern(public bool, allowImplQualifier bool) (ast.Node, error) {
+func (p *Parser) parseExtern() (ast.Node, error) {
 	externTok := p.peek()
 	p.advance() // consume "extern"
 
@@ -10845,13 +10813,13 @@ func (p *Parser) parseExtern(public bool, allowImplQualifier bool) (ast.Node, er
 	}
 }
 
-func (p *Parser) parseHost(public bool, allowImplQualifier bool) (ast.Node, error) {
+func (p *Parser) parseHost(public bool) (ast.Node, error) {
 	hostTok := p.peek()
 	p.advance() // consume "host"
 
 	switch p.peek().Type {
 	case token.FN:
-		return p.parseExternFunc(hostTok, public, allowImplQualifier)
+		return p.parseExternFunc(hostTok, public)
 	case token.TYPE:
 		return p.parseExternType(hostTok, public)
 	default:
@@ -10875,10 +10843,10 @@ func (p *Parser) startsHostFuncDecl() bool {
 	return isHostToken(p.peek()) && p.peekAt(1).Type == token.FN
 }
 
-func (p *Parser) parseExternFunc(externTok token.Token, public bool, allowImplQualifier bool) (ast.Node, error) {
+func (p *Parser) parseExternFunc(externTok token.Token, public bool) (ast.Node, error) {
 	p.advance() // consume "fn"
 
-	name, nameTok, implIface, sourceQualified, err := p.parseFunctionHeaderName(externTok, "host fn", allowImplQualifier)
+	name, nameTok, err := p.parseFunctionHeaderName(externTok, "host fn")
 	if err != nil {
 		return nil, err
 	}
@@ -10985,17 +10953,15 @@ func (p *Parser) parseExternFunc(externTok token.Token, public bool, allowImplQu
 	}
 
 	return &ast.ExternFunc{
-		Name:                     name,
-		Public:                   public,
-		TypeParams:               typeParams,
-		Params:                   params,
-		ParamsEndTrivia:          paramsEnd,
-		ReturnTypeExpr:           returnTypeExpr,
-		WhereClauses:             whereClauses,
-		ImplIface:                implIface,
-		ImplIfaceSourceQualified: sourceQualified,
-		Line:                     nameTok.Line,
-		Col:                      nameTok.Col,
+		Name:            name,
+		Public:          public,
+		TypeParams:      typeParams,
+		Params:          params,
+		ParamsEndTrivia: paramsEnd,
+		ReturnTypeExpr:  returnTypeExpr,
+		WhereClauses:    whereClauses,
+		Line:            nameTok.Line,
+		Col:             nameTok.Col,
 	}, nil
 }
 
@@ -11073,7 +11039,7 @@ func (p *Parser) parseExportFunc() (ast.Node, error) {
 	if p.atEnd() || p.peek().Type != token.FN {
 		return nil, errorAt(exportTok.Line, exportTok.Col, "`export` marks a function: `export fn name(...)`")
 	}
-	node, err := p.parseFuncDef(false, false)
+	node, err := p.parseFuncDef(false)
 	if err != nil {
 		return nil, err
 	}
