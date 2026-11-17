@@ -55,7 +55,8 @@ type defaultHome struct {
 	// keyed: the accessor of a slot before operand keyAt, the receiver,
 	// also takes it (keyedSlot). dispatched: accessor names a slot's
 	// dispatch symbol, which a call dispatches on the receiver
-	// (slotDispatchHome); otherwise it names one function's accessor.
+	// (slotDispatchHome); otherwise it names one impl function's accessor
+	// (implSlotHome).
 	keyed, dispatched bool
 	keyAt             int
 	inst              *monoInst

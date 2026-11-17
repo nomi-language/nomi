@@ -63,4 +63,91 @@ func TestIfaceDefault_KnownReceiverTakesEachSlotsDefault(t *testing.T) {
 	t.Run("one file", func(t *testing.T) {
 		verifyLambdaProgram(t, "import std::io\n\n"+ifaceDispatchShape+"\n"+ifaceSlotsRing+"\n"+ifaceDispatchHelpers+"\n"+ifaceSlotsCalls, ifaceSlotsWant)
 	})
+	t.Run("the interface and the impl in other files", func(t *testing.T) {
+		verifyLambdaProgram(t, "import std::io\nimport shape.Shape\nimport ring.Ring\n\n"+ifaceDispatchHelpers+"\n"+ifaceSlotsCalls, ifaceSlotsWant,
+			map[string]string{
+				"shape.nomi": "import std::io\n\n" + ifaceDispatchShape,
+				"ring.nomi":  "import std::io\nimport shape.Shape\n\n" + ifaceSlotsRing,
+			})
+	})
+}
+
+// ifaceSlotsTagger has a defaulted parameter before the receiver. P
+// inherits the interface's function; Q declares its own default, through
+// `mark`, private to its file.
+const ifaceSlotsTagger = `fn note(label: String, s: String) -> String
+    io.print(label)
+    s
+end
+
+pub interface Tagger
+    fn side(value: self) -> Int
+
+    open fn tag(label: String = note("tagger label", "x"), target: self) -> String
+        "${label}${Tagger.side(target)}"
+    end
+end
+`
+
+const ifaceSlotsTags = `fn mark(label: String, s: String) -> String
+    io.print(label)
+    s
+end
+
+pub struct P
+    n: Int
+end
+
+impl Tagger for P
+    fn side(p: P) -> Int
+        p.n
+    end
+end
+
+pub struct Q
+    n: Int
+end
+
+impl Tagger for Q
+    fn side(q: Q) -> Int
+        q.n
+    end
+
+    fn tag(label: String = mark("q label", "q"), target: Q) -> String
+        "${label}/${target.n}"
+    end
+end
+`
+
+const ifaceSlotsTagCalls = `fn main()
+    p = P{n: 1}
+    q = Q{n: 3}
+    io.print("q named ${Tagger.tag(target: q)}")
+    io.print("q direct ${Q.tag(target: q)}")
+    io.print("p named ${Tagger.tag(target: p)}")
+    f = &Tagger.tag(target: &1)
+    io.print("q partial ${f(q)}")
+end
+`
+
+const ifaceSlotsTagWant = "q label\nq named q/3\nq label\nq direct q/3\n" +
+	"tagger label\np named x1\nq label\nq partial q/3\n"
+
+// A slot before the receiver, left out of a call whose receiver's type is
+// known: the impl's accessor for it takes the receiver too, called
+// directly.
+func TestIfaceDefault_KnownReceiverDefaultBeforeTheReceiver(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	t.Run("one file", func(t *testing.T) {
+		verifyLambdaProgram(t, "import std::io\n\n"+ifaceSlotsTagger+"\n"+ifaceSlotsTags+"\n"+ifaceSlotsTagCalls, ifaceSlotsTagWant)
+	})
+	t.Run("the interface and the impls in other files", func(t *testing.T) {
+		verifyLambdaProgram(t, "import std::io\nimport tagger.Tagger\nimport tags.{P, Q}\n\n"+ifaceSlotsTagCalls, ifaceSlotsTagWant,
+			map[string]string{
+				"tagger.nomi": "import std::io\n\n" + ifaceSlotsTagger,
+				"tags.nomi":   "import std::io\nimport tagger.Tagger\n\n" + ifaceSlotsTags,
+			})
+	})
 }

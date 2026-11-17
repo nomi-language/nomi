@@ -257,31 +257,35 @@ func hasNamedArg(args []ast.Node) bool {
 // namedCallHome is where the callee of t, a named-argument call
 // `Owner.f(...)` or `mod.Owner.f(...)` leaving a slot out, is declared,
 // for fillCallDefaults, with its parameter kinds when the builder reaches
-// it as another file's function: a sibling file's inherent impl member,
-// found by its declaration whatever the spelling, whose file builds
-// accessors for its defaults (irImplSlotDefaults), an impl function of
+// it as another file's function: a sibling file's impl member, found by
+// its declaration whatever the spelling, whose file builds accessors for
+// its defaults (irImplSlotDefaults, implSlotHome), an impl function of
 // another file's generic type's instance (instImplAccessorsFor), or, for
-// an interface function the call dispatches on a type parameter, the impl
-// function this instance reaches, whose own defaults it takes.
+// a call of an interface function, the impl function its receiver
+// reaches, this file's or another's, whose own defaults it takes, or the
+// dispatch on an interface value.
 func (bl *irScalarBuilder) namedCallHome(t *ast.Call, rec *analysis.DefaultedCall, kinds []kind, temps []ir.Temp) (defaultHome, []kind) {
 	g := bl.g
-	switch d := rec.Decl.(type) {
-	case *ast.FuncDef:
-		if g.reg != nil && g.files != nil {
-			if params, home, found := bl.siblingMemberHome(t, d); found {
-				return home, params
-			}
-			if params, home, found := bl.instanceMemberHome(t, d); found {
-				return home, params
-			}
+	if fd, ok := rec.Decl.(*ast.FuncDef); ok && g.reg != nil && g.files != nil {
+		if params, home, found := bl.siblingMemberHome(t, fd); found {
+			return home, params
 		}
-	case *ast.InterfaceMethod:
-		if it := bl.reachedImplItem(d, kinds, temps); it != nil {
+		if params, home, found := bl.instanceMemberHome(t, fd); found {
+			return home, params
+		}
+	}
+	if im, ok := g.calleeDecl(t.Func).(*ast.InterfaceMethod); ok {
+		if it := bl.reachedImplItem(im, kinds, temps); it != nil {
 			fd := irImplSource(it)
 			return defaultHome{params: fd.Params}, it.params
 		}
-		if home, ok := bl.dispatchedCallHome(d, kinds, temps); ok {
+		if home, ok := bl.dispatchedCallHome(im, kinds, temps); ok {
 			return home, nil
+		}
+		if home, params, ok := bl.reachedImplHome(im, kinds, temps); ok {
+			// Another file's impl function, whose accessors fill the
+			// slots it defaults.
+			return home, params
 		}
 	}
 	return defaultHome{owner: g.fileGen(rec.File)}, nil
@@ -330,10 +334,14 @@ func (bl *irScalarBuilder) siblingMemberHome(t *ast.Call, fd *ast.FuncDef) ([]ki
 		return nil, defaultHome{}, false
 	}
 	site, params, _, owning := g.siblingImplMemberBy(recv, fd.Name, "", nil)
-	if site == nil || site.item.decl != fd || !site.accessorDefaults() {
+	if site == nil || site.item.decl != fd {
 		return nil, defaultHome{}, false
 	}
-	return params, site.defaultHome(owning), true
+	home := site.defaultHome(owning)
+	if home.accessor == nil {
+		return nil, defaultHome{}, false
+	}
+	return params, home, true
 }
 
 // instanceMemberHome is the parameter kinds and default home of fd when it

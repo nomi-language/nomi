@@ -886,11 +886,14 @@
 // as the function's linkage name with ` default N`), and as each impl
 // function is lowered (`irImplSlotDispatch`, from `implFunc`, so a generic
 // block's instance is under its frame) its accessor for each such slot is
-// built: its own default's (`irFileSlotRetain`) or the interface's at its
-// kinds (`irIfaceSlotSym`). `irRecordImpls` and `irRecordBoxedImpls`
+// built: its own default's (`irImplOwnSlotRetain`) or the interface's at
+// its kinds (`irIfaceSlotSym`). `irRecordImpls` and `irRecordBoxedImpls`
 // record each as an entry beside the function's own, unretained where the
 // function's is or the accessor did not lower. The call dispatches to the
 // slot's symbol over the slots before it, so the receiver precedes the slot.
+// A call from another file whose receiver's type is known calls the same
+// accessor of the impl function it reaches directly (`implSlotHome`,
+// through `implMemberSite.defaultHome` and `reachedImplHome`).
 //
 // A call in another file that leaves out a parameter default of an
 // interface function (reaching a block's function or a named-argument call)
