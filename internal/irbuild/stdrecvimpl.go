@@ -228,38 +228,79 @@ func (g *gen) stdRecvImplsAt(k kind, iface string, item *ast.FuncDef) []*implDef
 		if t.head != head {
 			continue
 		}
-		key := stdRecvKey{decl: t.decl, recv: k}
-		if d, done := g.stdRecvDone[key]; done {
-			if d != nil {
-				out = append(out, d)
-			}
+		_, done := g.stdRecvDone[stdRecvKey{decl: t.decl, recv: k}]
+		if !done && (iface == "" || t.iface != iface) && (item == nil || !implBlockHolds(t.decl, item)) {
 			continue
 		}
-		if (iface == "" || t.iface != iface) && (item == nil || !implBlockHolds(t.decl, item)) {
-			continue
+		if d := g.stdRecvImplAt(t, k, args); d != nil {
+			out = append(out, d)
 		}
-		if g.stdRecvDone == nil {
-			g.stdRecvDone = map[stdRecvKey]*implDef{}
-		}
-		frame, ok := t.match(g, args)
-		if !ok {
-			g.stdRecvDone[key] = nil
-			continue
-		}
-		// Recorded before the registration, which resolves the block's
-		// signatures and may ask for k again.
-		g.stdRecvDone[key] = nil
-		g.pushIfaceSubst(frame)
-		d := g.registerImplAt(t.decl, k)
-		g.popIfaceSubst()
-		if !d.lowerable {
-			continue
-		}
-		g.stdRecvDone[key] = d
-		g.genericImplQueue = append(g.genericImplQueue, &genericImplInst{impl: d, subst: frame})
-		out = append(out, d)
 	}
 	return out
+}
+
+// stdRecvImplAt is t's block registered at k, a kind of t's container
+// whose arguments are args, registered once: under the frame that binds
+// the block's parameters to args, its body queued on genericImplQueue.
+// Nil when args do not match the block's receiver, or the block does not
+// lower there.
+func (g *gen) stdRecvImplAt(t *stdRecvTemplate, k kind, args []kind) *implDef {
+	key := stdRecvKey{decl: t.decl, recv: k}
+	if d, done := g.stdRecvDone[key]; done {
+		return d
+	}
+	if g.stdRecvDone == nil {
+		g.stdRecvDone = map[stdRecvKey]*implDef{}
+	}
+	// Recorded before the registration, which resolves the block's
+	// signatures and may ask for k again.
+	g.stdRecvDone[key] = nil
+	frame, ok := t.match(g, args)
+	if !ok {
+		return nil
+	}
+	g.pushIfaceSubst(frame)
+	d := g.registerImplAt(t.decl, k)
+	g.popIfaceSubst()
+	if !d.lowerable {
+		return nil
+	}
+	g.stdRecvDone[key] = d
+	g.genericImplQueue = append(g.genericImplQueue, &genericImplInst{impl: d, subst: frame})
+	return d
+}
+
+// stdRecvRecordedAt registers ib, the block a call's record names, at the
+// std container kind k an operand of the call is, in each program gen
+// that holds ib as a block over that container (stdRecvImplAt), so the
+// record lookup finds its function there (recordedImplItem).
+func (g *gen) stdRecvRecordedAt(ib *ast.ImplBlock, k kind) {
+	if g.stdModule != "" {
+		return
+	}
+	if _, _, ok := stdRecvParts(k); !ok {
+		return
+	}
+	for _, og := range g.recordGens() {
+		if og == nil || og.stdModule != "" {
+			continue
+		}
+		for _, t := range og.stdRecvTemplates {
+			if t.decl != ib {
+				continue
+			}
+			there := k
+			if og != g {
+				var ok bool
+				if there, ok = og.importKind(k); !ok {
+					continue
+				}
+			}
+			if _, args, ok := stdRecvParts(there); ok {
+				og.stdRecvImplAt(t, there, args)
+			}
+		}
+	}
 }
 
 // stdRecvDefsAt is every impl this gen has for the container kind k: the
@@ -400,6 +441,10 @@ func (bl *irScalarBuilder) stdRecvCallPlan(t *ast.Call, args irQualArgs, k kind,
 func (bl *irScalarBuilder) stdRecvOwnerPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	if bl.g.stdModule != "" || !args.ok {
 		return nil
+	}
+	if p := bl.recordedImplPlan(t, args, owner+"."+method); p != nil {
+		// The program's function the call's record names.
+		return p
 	}
 	iface, item := bl.stdRecvCallee(t)
 	if iface == "" && item == nil {

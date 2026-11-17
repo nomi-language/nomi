@@ -191,7 +191,12 @@
 // the call by the gen whose block declares or inherits it
 // (`recordedWithheldPlan`), and a Go-bound function of a generic type
 // called with no instance crosses to its Go function
-// (`hostTemplateImplPlan`). A std function is the one of its identity
+// (`hostTemplateImplPlan`). A program's block over a std container is
+// registered at the container kind an operand is before the lookup
+// (`stdRecvRecordedAt`, the on-demand registration `stdRecvImplAt`), and
+// `stdRecvOwnerPlan`, which `typeQualCall` tries before the container
+// routes, plans from the record first (`recordedImplPlan`). A std
+// function is the one of its identity
 // (`stdFuncByID`). The plan is built by the code each kind of function
 // already had: `implItemPlan` for this gen's item, `siblingInstanceItemPlan`
 // for another gen's generic instance, `siblingSitePlan` and
@@ -205,10 +210,10 @@
 // where they run (a type parameter's or an interface value's receiver,
 // CalleeInterface), calls with no record (code the builder writes, such
 // as an interpolation hole's `Display.to_string`), and one kind of
-// record-named call the declaration lookup does not reach: a program's
-// impl over a std container, whose block is registered at each container
-// instance only when a call asks for it (`stdRecvOwnerPlan`, which
-// `typeQualCall` tries before `qualImplPlan`, and `stdRecvIfacePlan`).
+// record-named call the declaration lookup does not reach: a function of
+// a program's block over a std container called with no operand of the
+// container (`List.from_sql(value)`), whose instance `stdRecvOwnerPlan`
+// reads from the checked result.
 // `TestQualImplPlanRoutesOnlyGoDown` counts `qualImplPlan`'s routes.
 //
 // # Operators from their records

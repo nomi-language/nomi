@@ -19,8 +19,10 @@ import (
 // instance, the program's gens it is lowered for, then the other gens of
 // the program. A generic receiver's block is registered once per instance,
 // so recv picks among decl's items the one registered at it: in another
-// gen, at that gen's own def of the instance (instanceIn); for any other
-// receiver, at another gen's mirror of its declaration (sameOperReceiver).
+// gen, at that gen's own def of the instance (instanceIn), at the kind
+// that gen interns for a receiver with no declaration (importKind), and
+// for any other receiver, at that gen's mirror of its declaration
+// (sameOperReceiver).
 // Nil when no gen registered decl at recv.
 func (g *gen) recordedImplItem(decl ast.Node, block *ast.ImplBlock, recv kind) (*gen, *implItem) {
 	if isNilNode(decl) {
@@ -31,9 +33,19 @@ func (g *gen) recordedImplItem(decl ast.Node, block *ast.ImplBlock, recv kind) (
 		if og == nil {
 			continue
 		}
+		if len(og.implItemsByDecl[og.ownDecl(decl)]) == 0 {
+			continue
+		}
 		at, inst := g.instanceIn(og, recv)
 		if !inst && isGenericInstance(recv) {
 			continue
+		}
+		if og != g && !inst && recv.tag != tagNamed {
+			// A container, a tuple or a scalar: the kind as og interns
+			// it, as stdRecvCandidates asks each gen.
+			if there, ok := og.importKind(recv); ok {
+				at = there
+			}
 		}
 		if it := og.registeredItem(decl, block, func(r kind) bool {
 			return r == at || og != g && !inst && sameOperReceiver(r, recv, named)
@@ -143,25 +155,62 @@ func (g *gen) recordedOwnerItem(t *ast.Call, decl ast.Node, block *ast.ImplBlock
 
 // recordedCallPlan is the plan of the qualified call t from the function
 // its record names (analysis.Callee.Decl), found by that declaration
-// rather than by a spelling. A program's function, or a std module's
-// lowered with this gen, is the item a gen registered for the declaration
-// it lowers (recordedImplItem): its `fn` or Go-bound `host fn`, or
-// for a default the record's block (Callee.Impl) inherits, the interface's
-// function; at the receiver an operand of the call is, else, with no
-// operand of its receiver, the owner function or the instance the checker
-// instantiated the call at (recordedOwnerItem). A std function is the one
+// rather than by a spelling: a program's function, or a std module's
+// lowered with this gen (recordedImplPlan), else a std function, the one
 // of its identity (stdFuncByID). key names the call (`Owner.method`). Nil
 // for a call the record leaves to dispatch where it runs
 // (CalleeInterface), one with no record, and one whose function no gen
 // registered where the call reaches it; the routes by name plan those.
 func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key string) *irQualPlan {
-	if !args.ok {
+	if p := bl.recordedImplPlan(t, args, key); p != nil {
+		return p
+	}
+	c, ok := bl.recordedCallee(t, args)
+	if !ok {
 		return nil
+	}
+	if f := bl.g.stdFuncByID(c.Std); f != nil {
+		if _, inherited := c.Decl.(*ast.InterfaceMethod); inherited {
+			return nil
+		}
+		if bl.g.stdModule != "" && f.pkg == bl.g.pkg && bl.g.leavesDefaults(t, len(f.params)) {
+			// A std module's call of its own function omitting a default.
+			return bl.stdSiblingShortPlan(t, args, f)
+		}
+		if p := bl.stdFuncPlan(t, args, f); p != nil {
+			return p
+		}
+		return bl.shadowedIfacePlan(t, args, f)
+	}
+	return nil
+}
+
+// recordedCallee is t's record when it names the function t reaches, and
+// args were lowered.
+func (bl *irScalarBuilder) recordedCallee(t *ast.Call, args irQualArgs) (analysis.Callee, bool) {
+	if !args.ok {
+		return analysis.Callee{}, false
 	}
 	c := bl.g.calleeOf(t)
 	switch c.Kind {
 	case analysis.CalleeFunction, analysis.CalleeHost, analysis.CalleeImpl:
-	default:
+		return c, true
+	}
+	return analysis.Callee{}, false
+}
+
+// recordedImplPlan is recordedCallPlan for a program's function, or a std
+// module's lowered with this gen: the item a gen registered for the
+// declaration it lowers (recordedImplItem), its `fn` or Go-bound `host fn`,
+// or for a default the record's block (Callee.Impl) inherits, the
+// interface's function; at the receiver an operand of the call is, else,
+// with no operand of its receiver, the owner function or the instance the
+// checker instantiated the call at (recordedOwnerItem). A block over a std
+// container is registered at the container kind an operand is first
+// (stdRecvRecordedAt).
+func (bl *irScalarBuilder) recordedImplPlan(t *ast.Call, args irQualArgs, key string) *irQualPlan {
+	c, ok := bl.recordedCallee(t, args)
+	if !ok || isNilNode(c.Decl) {
 		return nil
 	}
 	decl := c.Decl
@@ -174,44 +223,37 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 		}
 		block = b
 	}
-	if !isNilNode(decl) {
-		recvs := args.kinds
-		if bl.instCall == t && bl.instKind.def != nil {
-			// `T.from_json(json)` at `T = Field<String>`, respelled
-			// `Field.from_json(json)`: the instance travels beside the
-			// call (stdKindQualCall).
-			recvs = append(slices.Clip(recvs), bl.instKind)
-		}
+	recvs := args.kinds
+	if bl.instCall == t && bl.instKind.def != nil {
+		// `T.from_json(json)` at `T = Field<String>`, respelled
+		// `Field.from_json(json)`: the instance travels beside the
+		// call (stdKindQualCall).
+		recvs = append(slices.Clip(recvs), bl.instKind)
+	}
+	if ib, ok := c.Impl.(*ast.ImplBlock); ok {
 		for _, k := range recvs {
-			if og, it := bl.g.recordedImplItem(decl, block, k); it != nil {
-				if p := bl.recordedItemPlan(t, args, og, it, key); p != nil {
-					return p
-				}
-			}
+			bl.g.stdRecvRecordedAt(ib, k)
 		}
-		if og, it := bl.g.recordedOwnerItem(t, decl, block); it != nil {
+	}
+	for _, k := range recvs {
+		if og, it := bl.g.recordedImplItem(decl, block, k); it != nil {
 			if p := bl.recordedItemPlan(t, args, og, it, key); p != nil {
 				return p
 			}
 		}
-		if p := bl.recordedWithheldPlan(t, args, decl, block, key); p != nil {
+	}
+	if og, it := bl.g.recordedOwnerItem(t, decl, block); it != nil {
+		if p := bl.recordedItemPlan(t, args, og, it, key); p != nil {
 			return p
-		}
-		if ef, ok := decl.(*ast.ExternFunc); ok {
-			if p := bl.hostTemplateImplPlan(t, args, ef); p != nil {
-				return p
-			}
 		}
 	}
-	if f := bl.g.stdFuncByID(c.Std); f != nil && block == nil {
-		if bl.g.stdModule != "" && f.pkg == bl.g.pkg && bl.g.leavesDefaults(t, len(f.params)) {
-			// A std module's call of its own function omitting a default.
-			return bl.stdSiblingShortPlan(t, args, f)
-		}
-		if p := bl.stdFuncPlan(t, args, f); p != nil {
+	if p := bl.recordedWithheldPlan(t, args, decl, block, key); p != nil {
+		return p
+	}
+	if ef, ok := decl.(*ast.ExternFunc); ok {
+		if p := bl.hostTemplateImplPlan(t, args, ef); p != nil {
 			return p
 		}
-		return bl.shadowedIfacePlan(t, args, f)
 	}
 	return nil
 }
