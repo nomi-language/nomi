@@ -20,13 +20,11 @@ package rt
 // one way going in and the other coming out. This witness takes identity from
 // the declaration, so the question cannot arise.
 //
-// Here identity is the address of the `TypeID` variable the declaration
-// produced, established by the Go linker — the same rule `Method.impls`
-// (dispatch.go) and `onceID` (once.go) already key on, and the two hazards
-// dispatch.go designed against apply unchanged: `TypeID` is non-empty so two
-// package-level variables cannot legally share an address, and its diagnostic
-// name is module-qualified so two distinct types are never byte-identical
-// merge candidates.
+// Here identity is the address of the type's `TypeID`, which the VM interns
+// one of per qualified name (dispatch.go). `onceID` (once.go) keys the same
+// way. `TypeID` is non-empty, so two of them cannot legally share an
+// address, and its diagnostic name is module-qualified, so two distinct
+// types are never byte-identical merge candidates.
 //
 // # Why T is on the Go type and carries no storage
 //
