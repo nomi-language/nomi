@@ -54,9 +54,6 @@ import (
 // loweredTest is one `test "name" { ... }` as the builder's test table records it.
 type loweredTest struct {
 	name string
-	// virtual marks a case under `clock Clock.Virtual`, whose table entry
-	// carries a Bubble. See testclock.go.
-	virtual bool
 }
 
 // --- collecting the cases --------------------------------------------------
@@ -130,14 +127,6 @@ type testCaseDecl struct {
 	// beneath it, so the first case under each group carries it and its
 	// siblings carry none. Only used on the refused path.
 	probeSetups []testSetup
-	// refusalProbe is the refused CLAUSE's own operand — a group's `clock`
-	// expression — walked by the reporting case only. `boot` needs no entry
-	// here because it rides on a setup frame.
-	//
-	// It exists because `clock Clock.Virtual` is an ordinary enum reference
-	// that the builder cannot lower; without the probe its refusal would go
-	// unreported whenever the clock declaration is the only occurrence.
-	refusalProbe ast.Node
 }
 
 // collectTestCases is the builder's half of frontend.CollectTestCases, and it
@@ -199,9 +188,6 @@ type testRefusal struct {
 	construct string
 	detail    string
 	at        ast.Node
-	// probe is the refused clause's own operand, walked once by the reporting
-	// case so the refusal does not hide what is inside the clause itself.
-	probe ast.Node
 }
 
 // testRow is one row of a group's `subtests` block: the row's pattern
@@ -231,7 +217,6 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 			refusedBy:     ref.construct,
 			refusalDetail: ref.detail,
 			refusalAt:     ref.at,
-			refusalProbe:  ref.probe,
 		}}
 	}
 	if t.Clock != nil {
@@ -265,7 +250,6 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 				construct: "test clock",
 				detail:    "a `clock` clause that does not name a Clock variant",
 				at:        t,
-				probe:     t.Clock,
 			}
 		}
 	}
@@ -554,8 +538,7 @@ func (g *gen) testCase(c testCaseDecl) {
 	}
 
 	name := strings.Join(c.names, " / ")
-	virtual := c.clock == "Virtual"
-	g.tests = append(g.tests, loweredTest{name: name, virtual: virtual})
+	g.tests = append(g.tests, loweredTest{name: name})
 
 	prevInTest, prevResult := g.inTest, g.result
 	g.inTest, g.result = true, kindInvalid

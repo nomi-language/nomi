@@ -32,8 +32,6 @@ type irScalarSide struct {
 	// treats the copied value as already held (irHeldValue), as effect-free
 	// (effectFree), or as an alias callablePlan may look through.
 	copy irCopyRole
-	// copyPure marks an injected pipe value whose source was itself held.
-	copyPure bool
 	// pureMake marks an `ir.Make` whose operands are all effect-free.
 	pureMake bool
 	// deferrable marks an `ir.Call` a `defer` may register: a call to a
@@ -243,15 +241,9 @@ type irScalarBuilder struct {
 	// boot marks the program boot's own body. It admits the Context kind
 	// for a parameter read and a struct field, and is never read back.
 	boot bool
-	// vmOnly marks a std arity wrapper's body, which only the VM reads. It
-	// admits a std enum field's Go-stated default as its constant, as every
-	// body the test read-back does not spell does (`Backoff.Exponential{}`
-	// in a program).
-	vmOnly bool
 	// body is the named function's own block, the one scope whose app-field
-	// writes are retained; stores counts them. See irappboot.go.
-	body   *ast.Block
-	stores int
+	// writes are retained. See irappboot.go.
+	body *ast.Block
 	// loop is the inline `Iter.loop` whose callback body is being lowered,
 	// or nil. Every `break`, `continue` and `return` in that body is the
 	// loop's, wherever it sits: a guard is a loop guard (loopGuard) and an

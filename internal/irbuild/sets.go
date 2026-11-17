@@ -57,9 +57,6 @@ type setFn struct {
 	sets int
 	// result is how the result kind is derived: "set", "int" or "bool".
 	result string
-	// ops records whether the rt call takes the element's `hash, eq` pair.
-	// `Set.size` is the one row that does not: it reads a stored count.
-	ops bool
 }
 
 // setFuncs is the lowered surface of `impl Set<T>`. The empty set is the
@@ -69,13 +66,13 @@ type setFn struct {
 // intersection 1, difference 1, subset? 1, remove 0.
 var setFuncs = map[string]setFn{
 	"size":         {rtCall: "rt.SetSize", args: 1, sets: 1, result: "int"},
-	"contains":     {rtCall: "rt.SetContains", args: 2, sets: 1, result: "bool", ops: true},
-	"insert":       {rtCall: "rt.SetInsert", args: 2, sets: 1, result: "set", ops: true},
-	"remove":       {rtCall: "rt.SetRemove", args: 2, sets: 1, result: "set", ops: true},
-	"union":        {rtCall: "rt.SetUnion", args: 2, sets: 2, result: "set", ops: true},
-	"intersection": {rtCall: "rt.SetIntersection", args: 2, sets: 2, result: "set", ops: true},
-	"difference":   {rtCall: "rt.SetDifference", args: 2, sets: 2, result: "set", ops: true},
-	"is_subset_of": {rtCall: "rt.SetSubset", args: 2, sets: 2, result: "bool", ops: true},
+	"contains":     {rtCall: "rt.SetContains", args: 2, sets: 1, result: "bool"},
+	"insert":       {rtCall: "rt.SetInsert", args: 2, sets: 1, result: "set"},
+	"remove":       {rtCall: "rt.SetRemove", args: 2, sets: 1, result: "set"},
+	"union":        {rtCall: "rt.SetUnion", args: 2, sets: 2, result: "set"},
+	"intersection": {rtCall: "rt.SetIntersection", args: 2, sets: 2, result: "set"},
+	"difference":   {rtCall: "rt.SetDifference", args: 2, sets: 2, result: "set"},
+	"is_subset_of": {rtCall: "rt.SetSubset", args: 2, sets: 2, result: "bool"},
 }
 
 // setKindOf is the Set kind for element kind elem, or kindInvalid.

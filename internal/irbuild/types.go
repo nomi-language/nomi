@@ -248,9 +248,6 @@ type typeDef struct {
 type refusal struct {
 	construct string
 	detail    string
-	// probe is the subtree whose own blockers must still be collected, so a
-	// refused declaration does not hide the constructs underneath it.
-	probe []ast.Node
 }
 
 type fieldDef struct {
@@ -296,17 +293,17 @@ type payload struct {
 	k    kind
 	// deflt is a struct-shaped variant field's default, or nil.
 	deflt ast.Node
-	// goDeflt is a GO expression filling this field when a literal omits it, or
-	// "".
+	// stdDeflt is the value filling this field when a literal omits it, or
+	// nil.
 	//
 	// The other half of `deflt`, and the two are exclusive: `deflt` is the
 	// declaring file's Nomi expression, lowered in the gen that constructs the
-	// value, and this is a Go expression emitted verbatim. A SHARED def needs
-	// this one, because a std enum's *typeDef is process-wide and has no gen to
-	// lower Nomi source in — which is precisely the reason stdenum.go's
-	// payloadStructScalar rejects a defaulted std field outright. See
-	// payloadStructFields for why the Go form does not weaken that reason.
-	goDeflt string
+	// value, and this is an rt constant a std enum's spec states
+	// (stdEnumFieldSpec.deflt). A SHARED def needs this one, because a std
+	// enum's *typeDef is process-wide and has no gen to lower Nomi source in,
+	// which is the reason stdenum.go's payloadStructScalar rejects a
+	// defaulted std field outright.
+	stdDeflt *int64
 	// slot indexes typeDef.slots, or -1 for a zero-sized payload, which is
 	// stored nowhere at all.
 	slot int
@@ -700,7 +697,6 @@ func (g *gen) resolveStructFields(d *typeDef, t *ast.StructDef, tps map[string]b
 			d.refusals = append(d.refusals, refusal{
 				construct: "non-scalar field type",
 				detail:    d.nomi + "." + f.Name + ": " + g.fieldTypeText(f),
-				probe:     []ast.Node{f.Default},
 			})
 			continue
 		}
@@ -850,7 +846,6 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 					d.refusals = append(d.refusals, refusal{
 						construct: "non-scalar variant payload",
 						detail:    d.nomi + "." + v.Name + "." + f.Name + ": " + g.fieldTypeText(f),
-						probe:     []ast.Node{f.Default},
 					})
 					bad = true
 					continue
@@ -1011,7 +1006,6 @@ func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypePara
 		d.refusals = append(d.refusals, refusal{
 			construct: "type body item",
 			detail:    keyword + " " + d.nomi,
-			probe:     items,
 		})
 	}
 	// An attached `//!` test is deliberately NOT refused here. It is the

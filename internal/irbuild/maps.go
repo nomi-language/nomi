@@ -342,10 +342,6 @@ type mapFn struct {
 	rtCall string
 	// args is how many Nomi arguments the call takes.
 	args int
-	// opsAfter is the number of leading Nomi arguments that precede the
-	// `hash, eq` pair in the Go-spelled call. It is 1 for every entry except
-	// merge, which takes both maps first.
-	opsAfter int
 	// result names how the result kind is derived from the map's key and value
 	// kinds. See mapCall.
 	result string
@@ -378,13 +374,13 @@ type mapFn struct {
 // answers `Maybe<((K, V), Map<K, V>)>`, the first entry in insertion order and
 // the map without it.
 var mapFuncs = map[string]mapFn{
-	"get":      {rtCall: "rt.MapGet", args: 2, opsAfter: 1, result: "maybe"},
-	"put":      {rtCall: "rt.MapPut", args: 3, opsAfter: 1, result: "map"},
-	"size":     {rtCall: "rt.MapSize", args: 1, opsAfter: 0, result: "int"},
-	"remove":   {rtCall: "rt.MapRemove", args: 2, opsAfter: 1, result: "map"},
-	"merge":    {rtCall: "rt.MapMerge", args: 2, opsAfter: 2, result: "map"},
-	"contains": {rtCall: "rt.MapContains", args: 2, opsAfter: 1, result: "bool"},
-	"map_next": {rtCall: "rt.MapNext", args: 1, opsAfter: 0, result: "next"},
+	"get":      {rtCall: "rt.MapGet", args: 2, result: "maybe"},
+	"put":      {rtCall: "rt.MapPut", args: 3, result: "map"},
+	"size":     {rtCall: "rt.MapSize", args: 1, result: "int"},
+	"remove":   {rtCall: "rt.MapRemove", args: 2, result: "map"},
+	"merge":    {rtCall: "rt.MapMerge", args: 2, result: "map"},
+	"contains": {rtCall: "rt.MapContains", args: 2, result: "bool"},
+	"map_next": {rtCall: "rt.MapNext", args: 1, result: "next"},
 }
 
 // mapResultKind turns a mapFn's result tag into a kind.

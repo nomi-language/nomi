@@ -21,11 +21,10 @@ type irLambdaPlan struct {
 	// names are the parameters' names a call writes, positionally: the
 	// source's, or for a partial application's lambda the callee's
 	// (partialSlots.names).
-	names    []string
-	body     *irScalarPlan
-	params   []kind
-	group    *irLambdaGroup
-	supplier int // -1 for the lambda itself; otherwise the supplied parameter slot
+	names  []string
+	body   *irScalarPlan
+	params []kind
+	group  *irLambdaGroup
 	// entry, of kind entryKind, is the closure a call that leaves an
 	// argument out goes through, when this is a partial whose callee has a
 	// computed default the partial leaves unmentioned before an open slot's
@@ -477,7 +476,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	if po, partial := bl.partialOpen[t]; partial {
 		names = po.names
 	}
-	bl.side(n.Dst(), irScalarSide{k: fk, lambda: &irLambdaPlan{ctl: child.ctl, source: t, names: names, body: plan, params: params, group: group, supplier: supplier}})
+	bl.side(n.Dst(), irScalarSide{k: fk, lambda: &irLambdaPlan{ctl: child.ctl, source: t, names: names, body: plan, params: params, group: group}})
 	return n.Dst(), fk, true, true
 }
 

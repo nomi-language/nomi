@@ -1114,23 +1114,13 @@ type gen struct {
 	// different questions over disjoint populations, and merging them would
 	// make a stdlib impl's receiver look like a user impl block.
 	implEmitting *implDef
-	// aliasOrder is one Go type alias per MIRROR this package built and
-	// aliasPkgs the sibling packages those aliases name. Tracked apart from
-	// usedFiles because an alias is emitted unconditionally — it is what makes
-	// its own import used — while usedFiles is suppressed while probing. See
-	// foreign.go.
-	aliasOrder []foreignAlias
-	aliasPkgs  map[string]bool
 	// foreignIfaces interns this package's MIRROR of a sibling file's
 	// interface, keyed by the declaration node — which IS the interface's
 	// identity, so two names for one declaration reach one mirror. impls is
 	// the program's whole impl index, which is the scope a boxing site has to
-	// ask about. census records what was boxed and which way each
-	// interface-qualified call went; it is a diagnostic and changes nothing
-	// that is emitted. See existential.go.
+	// ask about. See existential.go.
 	foreignIfaces map[ast.Node]*ifaceDef
 	impls         *implIndex
-	census        dispatchCensus
 	// iter is std/iter's `Iter` interface as this module's analysis resolved
 	// it, shape-checked against the push protocol rt implements, or nil. The
 	// declaration node IS the identity, exactly as it is for a prelude enum.

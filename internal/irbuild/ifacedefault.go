@@ -78,7 +78,7 @@ func (g *gen) irImplForwardDefault(d *implDef, it *implItem, fd *ast.FuncDef, pa
 		return kindInvalid, false
 	}
 	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: it.result, sides: sh.sides,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}, vmOnly: true}
+		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	pos := g.irNodePos(at)
 	call := ir.NewCall(pos, sh.fn.NewTemp(), ir.TailCall, callee, sh.paramTemps...)
 	bl.b.Append(call)

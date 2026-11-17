@@ -6,7 +6,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// Existentials that cross a FILE boundary, and the census of boxing sites.
+// Existentials that cross a FILE boundary.
 //
 // # The representation
 //
@@ -52,35 +52,6 @@ import (
 // Logger` is written in a third, and all three are the same program. implIndex
 // answers it program-wide, keyed on the two DECLARATION NODES involved rather
 // than on names, as foreign.go explains.
-//
-// # The census
-//
-// A silent fall-through to boxing shows up only as a performance regression,
-// never as a wrong answer. Every differential test in this package compares
-// OBSERVABLE behaviour, so none of them can see it: a program that boxes where
-// it could have called directly prints exactly the same bytes.
-//
-// So the builder counts. Every erasure records the interface and the concrete
-// type boxed; every interface-qualified call records whether it resolved to a
-// direct call or to a table probe. A fixture pins the numbers, so erasing a
-// statically-known receiver and dispatching it through the table moves them.
-// It is a DIAGNOSTIC and changes nothing about what is built.
-
-// erasureSite is one place a concrete value was boxed into an existential.
-type erasureSite struct {
-	iface    string
-	concrete string
-}
-
-// dispatchCensus is what the builder observed about existentials while lowering
-// one program: what it boxed, and which way each interface-qualified call went.
-//
-// Direct and table are counted separately rather than as one total because the
-// RATIO is the diagnostic. A boxing regression does not change how many
-// dispatches happen; it changes which kind they are.
-type dispatchCensus struct {
-	boxes []erasureSite
-}
 
 // --- cross-file interfaces ---------------------------------------------------
 

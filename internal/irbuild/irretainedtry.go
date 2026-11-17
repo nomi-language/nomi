@@ -74,7 +74,7 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 	tr := ir.NewTry(bl.g.irNodePos(t), src, renderNode(whole))
 	bl.b.Append(tr)
 	if concurrent {
-		*bl.concTries = append(*bl.concTries, irPendingTry{try: tr, operand: d, carried: carried})
+		*bl.concTries = append(*bl.concTries, irPendingTry{operand: d, carried: carried})
 	}
 	v := &d.variants[0]
 	part := v.payloads[0]
@@ -87,7 +87,6 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 // irPendingTry is a try in a `concurrent` body, checked against the block's
 // kind once the body settles.
 type irPendingTry struct {
-	try     *ir.Try
 	operand *typeDef
 	carried []kind
 }

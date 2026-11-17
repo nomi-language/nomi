@@ -212,8 +212,8 @@ const (
 	//  3. A DEFAULT, which payloadStructScalar rejects outright with a stated
 	//     reason — "a default is Nomi source belonging to the declaring module,
 	//     and a shared def has no gen to lower it in". THAT REASON IS CORRECT
-	//     AND THIS FORM DOES NOT WEAKEN IT: the default here is a GO expression
-	//     stated in the spec (`goDeflt`), lowered nowhere, so no gen is asked to
+	//     AND THIS FORM DOES NOT WEAKEN IT: the default here is an rt constant
+	//     stated in the spec (`deflt`), lowered nowhere, so no gen is asked to
 	//     lower std's Nomi source. What the spec then owes is that the two
 	//     encodings agree, and TestBackoffDefaultsMatchTheStdDeclaration reads
 	//     std's declared default text and rt's constant and holds them equal —
@@ -246,13 +246,12 @@ type stdEnumFieldSpec struct {
 	// field, checked against the annotation. Empty for a scalar field, whose
 	// annotation is checked by `scalarKind` instead.
 	declType string
-	// goDeflt is the Go expression that fills this field when a literal omits
-	// it, or "" for a field with no default.
-	//
-	// A STRING rather than a kind-tagged value, because it is spelled verbatim
-	// into a composite literal and its only consumer is that spelling. Its
-	// agreement with std's declared default is a TEST's job, not a type's.
-	goDeflt string
+	// deflt is the value that fills this field when a literal omits it, an rt
+	// constant, or nil for a field with no default. An Int, or the Int a
+	// wrapping distinct such as Duration holds. Its agreement with std's
+	// declared default is a test's job
+	// (TestBackoffDefaultsMatchTheStdDeclaration).
+	deflt *int64
 }
 
 // fieldKind is the kind this field holds.
@@ -336,19 +335,19 @@ func structFieldsVariant(name string, fields ...stdEnumFieldSpec) stdEnumVariant
 }
 
 // scalarField and opaqueField are the two field shapes structFieldsVariant
-// admits. `goDeflt` is "" for a field with no default.
-func scalarField(nomi, goField string, k kind, goDeflt string) stdEnumFieldSpec {
-	return stdEnumFieldSpec{nomi: nomi, field: goField, scalar: k, opaque: -1, goDeflt: goDeflt}
+// admits. `deflt` is nil for a field with no default.
+func scalarField(nomi, goField string, k kind, deflt *int64) stdEnumFieldSpec {
+	return stdEnumFieldSpec{nomi: nomi, field: goField, scalar: k, opaque: -1, deflt: deflt}
 }
 
 // opaqueField names a std newtype by its opaqueSpecs INDEX and by the Nomi
 // spelling the declaration must use. Both, because the index decides the KIND
 // and the spelling is what the shape check holds std's annotation to — deriving
 // one from the other would make a std rename anchor against a stale name.
-func opaqueField(nomi, goField string, opaqueIdx int, declType, goDeflt string) stdEnumFieldSpec {
+func opaqueField(nomi, goField string, opaqueIdx int, declType string, deflt *int64) stdEnumFieldSpec {
 	return stdEnumFieldSpec{
 		nomi: nomi, field: goField, scalar: kindInvalid,
-		opaque: opaqueIdx, declType: declType, goDeflt: goDeflt,
+		opaque: opaqueIdx, declType: declType, deflt: deflt,
 	}
 }
 
@@ -488,7 +487,7 @@ func (v *stdEnumVariantSpec) declaredStructFieldsOK(fields []ast.StructField) bo
 		if got.Name != want.nomi {
 			return false
 		}
-		if (got.Default != nil) != (want.goDeflt != "") {
+		if (got.Default != nil) != (want.deflt != nil) {
 			return false
 		}
 		if want.opaque >= 0 {
@@ -665,12 +664,12 @@ var stdEnumSpecs = []stdEnumSpec{{
 		structScalarVariant("IsADirectory", "path", "Path", kindString),
 		structScalarVariant("DirectoryNotEmpty", "path", "Path", kindString),
 		structFieldsVariant("InvalidPath",
-			scalarField("path", "Path", kindString, ""),
-			scalarField("reason", "Reason", kindString, ""),
+			scalarField("path", "Path", kindString, nil),
+			scalarField("reason", "Reason", kindString, nil),
 		),
 		structFieldsVariant("InvalidText",
-			scalarField("path", "Path", kindString, ""),
-			scalarField("offset", "Offset", kindInt, ""),
+			scalarField("path", "Path", kindString, nil),
+			scalarField("offset", "Offset", kindInt, nil),
 		),
 		structScalarVariant("NoSpace", "path", "Path", kindString),
 		structScalarVariant("ReadOnly", "path", "Path", kindString),
@@ -679,13 +678,13 @@ var stdEnumSpecs = []stdEnumSpec{{
 		bareVariant("BrokenPipe"),
 		bareVariant("TimedOut"),
 		structFieldsVariant("Unsupported",
-			scalarField("operation", "Operation", kindString, ""),
-			scalarField("target", "Target", kindString, ""),
+			scalarField("operation", "Operation", kindString, nil),
+			scalarField("target", "Target", kindString, nil),
 		),
 		structFieldsVariant("Other",
-			scalarField("operation", "Operation", kindString, ""),
-			scalarField("path", "Path", kindString, ""),
-			scalarField("code", "Code", kindString, ""),
+			scalarField("operation", "Operation", kindString, nil),
+			scalarField("path", "Path", kindString, nil),
+			scalarField("code", "Code", kindString, nil),
 		),
 	},
 }, {
@@ -768,8 +767,8 @@ var stdEnumSpecs = []stdEnumSpec{{
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{
 		structFieldsVariant("Exponential",
-			scalarField("max_restarts", "MaxRestarts", kindInt, "rt.BackoffDefaultMaxRestarts"),
-			opaqueField("max_elapsed", "MaxElapsed", opaqueDuration, "Duration", "rt.BackoffDefaultMaxElapsed"),
+			scalarField("max_restarts", "MaxRestarts", kindInt, new(int64(rt.BackoffDefaultMaxRestarts))),
+			opaqueField("max_elapsed", "MaxElapsed", opaqueDuration, "Duration", new(int64(rt.BackoffDefaultMaxElapsed))),
 		),
 	},
 }, {
@@ -817,12 +816,12 @@ var stdEnumSpecs = []stdEnumSpec{{
 	tagField: "Tag",
 	variants: []stdEnumVariantSpec{
 		structFieldsVariant("Unreachable",
-			opaqueField("locale", "Locale", opaqueLocale, "Locale", ""),
-			scalarField("reason", "Reason", kindString, ""),
+			opaqueField("locale", "Locale", opaqueLocale, "Locale", nil),
+			scalarField("reason", "Reason", kindString, nil),
 		),
 		structFieldsVariant("Unreadable",
-			opaqueField("locale", "Locale", opaqueLocale, "Locale", ""),
-			scalarField("reason", "Reason", kindString, ""),
+			opaqueField("locale", "Locale", opaqueLocale, "Locale", nil),
+			scalarField("reason", "Reason", kindString, nil),
 		),
 	},
 }, {
@@ -851,15 +850,15 @@ var stdEnumSpecs = []stdEnumSpec{{
 	variants: []stdEnumVariantSpec{
 		bareVariant("Empty"),
 		structFieldsVariant("Unexpected",
-			scalarField("at", "At", kindInt, ""),
-			scalarField("text", "Text", kindString, ""),
+			scalarField("at", "At", kindInt, nil),
+			scalarField("text", "Text", kindString, nil),
 		),
 		structScalarVariant("Grouping", "at", "At", kindInt),
 		bareVariant("OutOfRange"),
 		structScalarVariant("TooManyFractionDigits", "max", "Max", kindInt),
 		structFieldsVariant("WrongCurrency",
-			opaqueField("expected", "Expected", opaqueCurrency, "Currency", ""),
-			scalarField("found", "Found", kindString, ""),
+			opaqueField("expected", "Expected", opaqueCurrency, "Currency", nil),
+			scalarField("found", "Found", kindString, nil),
 		),
 	},
 }, {
@@ -1106,7 +1105,7 @@ var stdEnumDefs = sync.OnceValue(func() []*typeDef {
 						slotOf[f.field] = slot
 					}
 					d.slots[slot].users = append(d.slots[slot].users, v.nomi)
-					ps = append(ps, payload{nomi: f.nomi, k: f.fieldKind(), goDeflt: f.goDeflt, slot: slot})
+					ps = append(ps, payload{nomi: f.nomi, k: f.fieldKind(), stdDeflt: f.deflt, slot: slot})
 				}
 				d.variants = append(d.variants, variantDef{
 					nomi: v.nomi, tag: j + 1, kind: "struct", payloads: ps,

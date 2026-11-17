@@ -622,13 +622,7 @@ type stdFunc struct {
 	// an inherent block or a top-level declaration. It is what byIface is keyed
 	// on, because that is the qualifier a call site writes.
 	iface string
-	// ifaceKey is the impl block's full interface INSTANTIATION
-	// ("Add<Duration, NaiveDateTime>"), empty when the interface takes no type
-	// arguments. It is what separates several impls of one generic interface
-	// for one receiver, and it is `n.Interface.TypeString()` — the same string,
-	// not a parallel spelling. See stdImplKey.
-	ifaceKey string
-	name     string
+	name  string
 	// pub is the declaration's `pub` bit, for a TOP-LEVEL function only. It is
 	// what makes a file-qualified call (`timer.sleep(d)`) resolvable: `pub`
 	// controls cross-FILE visibility, and a std module's private helper —
@@ -2221,16 +2215,15 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, pub, generic, blocked bool, fd *ast.FuncDef, anchors stdAnchors) *stdCandidate {
 	progSig := false
 	f := &stdFunc{
-		key:      stdKey(module, recv, ifaceKey, name),
-		ifaceKey: ifaceKey,
-		module:   module,
-		recv:     recv,
-		iface:    iface,
-		name:     name,
-		pub:      pub,
-		selfIdx:  -1,
-		result:   kindUnit,
-		decl:     fd,
+		key:     stdKey(module, recv, ifaceKey, name),
+		module:  module,
+		recv:    recv,
+		iface:   iface,
+		name:    name,
+		pub:     pub,
+		selfIdx: -1,
+		result:  kindUnit,
+		decl:    fd,
 	}
 	defaulted := 0
 	for i, p := range params {

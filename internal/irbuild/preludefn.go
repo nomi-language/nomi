@@ -68,28 +68,10 @@ const (
 	recvResult
 )
 
-// preludeFnResult says how a call's result kind is derived from the receiver.
-type preludeFnResult uint8
-
-const (
-	// resBool is `Bool`, independent of the receiver's type arguments.
-	resBool preludeFnResult = iota
-	// resPayload is the receiver's FIRST type argument: `Maybe<T>` -> T,
-	// `Result<T, E>` -> T. It is also the type the second argument coerces to.
-	resPayload
-	// resResultOfMaybe is `Result<T, E>` where T is the receiving Maybe's
-	// argument and E is the second argument's own kind.
-	resResultOfMaybe
-	// resMaybeOfResult is `Maybe<T>` where T is the receiving Result's first
-	// argument. The E is discarded, which is what the conversion means.
-	resMaybeOfResult
-)
-
 // preludeFn is one lowered method of `impl Maybe<T>` or `impl Result<T, E>`.
 type preludeFn struct {
 	recv preludeFnRecv
 	args int
-	res  preludeFnResult
 	// variant, when non-empty, names the variant a PREDICATE tests for. The tag
 	// is then read off the receiver's own typeDef rather than written here, so
 	// a reordered preludeSpec cannot desync this table from case.go's test.
@@ -110,14 +92,14 @@ type preludeFn struct {
 // Keyed `Owner.method`, because the owner is part of the identity: `with_default`
 // exists on both enums with different receivers and different tags.
 var preludeFns = map[string]preludeFn{
-	"Maybe.is_some":       {recv: recvMaybe, args: 1, res: resBool, variant: "Some"},
-	"Maybe.is_none":       {recv: recvMaybe, args: 1, res: resBool, variant: "None"},
-	"Result.is_ok":        {recv: recvResult, args: 1, res: resBool, variant: "Ok"},
-	"Result.is_err":       {recv: recvResult, args: 1, res: resBool, variant: "Err"},
-	"Maybe.with_default":  {recv: recvMaybe, args: 2, res: resPayload, rtCall: "rt.MaybeWithDefault"},
-	"Result.with_default": {recv: recvResult, args: 2, res: resPayload, rtCall: "rt.ResultWithDefault"},
-	"Maybe.to_result":     {recv: recvMaybe, args: 2, res: resResultOfMaybe, rtCall: "rt.MaybeToResult"},
-	"Result.to_maybe":     {recv: recvResult, args: 1, res: resMaybeOfResult, rtCall: "rt.ResultToMaybe"},
+	"Maybe.is_some":       {recv: recvMaybe, args: 1, variant: "Some"},
+	"Maybe.is_none":       {recv: recvMaybe, args: 1, variant: "None"},
+	"Result.is_ok":        {recv: recvResult, args: 1, variant: "Ok"},
+	"Result.is_err":       {recv: recvResult, args: 1, variant: "Err"},
+	"Maybe.with_default":  {recv: recvMaybe, args: 2, rtCall: "rt.MaybeWithDefault"},
+	"Result.with_default": {recv: recvResult, args: 2, rtCall: "rt.ResultWithDefault"},
+	"Maybe.to_result":     {recv: recvMaybe, args: 2, rtCall: "rt.MaybeToResult"},
+	"Result.to_maybe":     {recv: recvResult, args: 1, rtCall: "rt.ResultToMaybe"},
 }
 
 // preludeSpecNamed is the spec for one of the two enums this file constructs,

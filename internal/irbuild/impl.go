@@ -1620,8 +1620,6 @@ func (g *gen) speculate(f func()) bool {
 func (g *gen) snapshot() func() {
 	errs := len(g.errs)
 	nomiLine := g.nomiLine
-	census := g.census
-	census.boxes = census.boxes[:len(census.boxes):len(census.boxes)]
 	// THE TEST TABLE. `testCase` appends its row to `g.tests` and derives the
 	// case's name from `len(g.tests)` BEFORE it builds the body, so without
 	// this a discarded run would leave a row naming a case whose body had been
@@ -1632,10 +1630,6 @@ func (g *gen) snapshot() func() {
 	return func() {
 		g.errs = g.errs[:errs]
 		g.nomiLine = nomiLine
-		// A discarded run's boxes and dispatches did not happen either. The
-		// census is a claim about what was lowered, so leaving them in would
-		// make the diagnostic count work that was thrown away.
-		g.census = census
 		// Discarded output must not leave its std package references behind
 		// either.
 		// The test table, for the reason recorded above the capture.

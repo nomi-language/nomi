@@ -164,16 +164,6 @@ type typeRegistry struct {
 	// perFile is what a lowering of one file is given of its program, or
 	// nil (perfile.go).
 	perFile *perFileState
-	// aliasOwner is the Go-spelled PACKAGE plus mirror name of every foreign
-	// alias some gen has already claimed, so exactly one gen declares it.
-	//
-	// A mirror's `type NomiT_X = pkg.NomiT_X` is deduplicated per GEN by
-	// flushForeignAliases, and a gen is one FILE while a generated package is
-	// one COMPONENT. So two co-tenants of a merged package each mirroring the
-	// same sibling type emitted the alias TWICE into one Go package —
-	// `NomiT_ProdLogger redeclared in this block`. Keyed on `(pkg, name)`
-	// because a mirror in a DIFFERENT package must still declare its own.
-	aliasOwner map[string]bool
 	// groupOf is each unit's type group, nil for a unit on no cycle of type
 	// references, found on the first ensureTypes. See typecycle.go.
 	groupOf     []*typeGroup
@@ -609,14 +599,6 @@ func (g *gen) userTypeNamed(name string) bool {
 // stdFileQualifier comment makes the same point about mis-named refusals.
 func (g *gen) blockedMirror(o *typeOwner, why, detail string) *typeDef {
 	return &typeDef{nomi: o.nomi, decl: o.decl, line: o.decl.LineNum(), foreign: o.fileKey, why: why, whyDetail: detail, lowerable: why == ""}
-}
-
-// foreignAlias is one `type <local> = <target>` declaration.
-type foreignAlias struct {
-	local  string
-	target string
-	// nomi is the Nomi type it names, file-qualified, for the comment.
-	nomi string
 }
 
 // importDef builds this package's mirror of another package's typeDef.
