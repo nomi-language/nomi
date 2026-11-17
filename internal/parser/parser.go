@@ -3177,11 +3177,11 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.STRING_LITERAL:
 		p.advance()
-		return &ast.StringLit{Value: tok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
+		return &ast.StringLit{Value: tok.Lexeme, Line: tok.Line, Col: tok.Col, Dollars: dollarRefs(tok), Source: tok.Source}, nil
 
 	case token.TRIPLE_STRING_LITERAL:
 		p.advance()
-		return &ast.StringLit{Value: tok.Lexeme, Triple: true, Line: tok.Line, Col: tok.Col, EndLine: tok.EndLine, EndCol: tok.EndCol}, nil
+		return &ast.StringLit{Value: tok.Lexeme, Triple: true, Line: tok.Line, Col: tok.Col, EndLine: tok.EndLine, EndCol: tok.EndCol, Dollars: dollarRefs(tok)}, nil
 
 	case token.RAW_STRING_LITERAL:
 		p.advance()
@@ -4033,7 +4033,7 @@ func (p *Parser) parseStringInterp() (ast.Node, error) {
 
 	var parts []ast.StringPart
 	if tok.Lexeme != "" {
-		parts = append(parts, ast.StringText{Value: tok.Lexeme})
+		parts = append(parts, ast.StringText{Value: tok.Lexeme, Dollars: dollarRefs(tok)})
 	}
 
 	// Parse the first interpolated expression
@@ -4052,14 +4052,14 @@ func (p *Parser) parseStringInterp() (ast.Node, error) {
 		if cur.Type == endKind {
 			p.advance()
 			if cur.Lexeme != "" {
-				parts = append(parts, ast.StringText{Value: cur.Lexeme})
+				parts = append(parts, ast.StringText{Value: cur.Lexeme, Dollars: dollarRefs(cur)})
 			}
 			break
 		}
 		if cur.Type == partKind {
 			p.advance()
 			if cur.Lexeme != "" {
-				parts = append(parts, ast.StringText{Value: cur.Lexeme})
+				parts = append(parts, ast.StringText{Value: cur.Lexeme, Dollars: dollarRefs(cur)})
 			}
 			expr, err := p.parseExpr(1)
 			if err != nil {
@@ -4074,11 +4074,24 @@ func (p *Parser) parseStringInterp() (ast.Node, error) {
 		return nil, errorAt(cur.Line, cur.Col, "unexpected %s in interpolated string", tokenShown(cur))
 	}
 
-	interp := &ast.StringInterp{Parts: parts, Triple: triple, Line: tok.Line, Col: tok.Col}
+	interp := &ast.StringInterp{Parts: parts, Triple: triple, Line: tok.Line, Col: tok.Col, Source: tok.Source}
 	if triple {
 		interp.EndLine, interp.EndCol = tok.EndLine, tok.EndCol
 	}
 	return interp, nil
+}
+
+// dollarRefs are the `$name`s the lexer recorded in a string token's text,
+// as the AST holds them.
+func dollarRefs(tok token.Token) []ast.DollarRef {
+	if len(tok.Dollars) == 0 {
+		return nil
+	}
+	out := make([]ast.DollarRef, len(tok.Dollars))
+	for i, d := range tok.Dollars {
+		out[i] = ast.DollarRef{Name: d.Name, Line: d.Line, Col: d.Col}
+	}
+	return out
 }
 
 // parseTaggedStringInterp parses an interpolated tagged-string literal.

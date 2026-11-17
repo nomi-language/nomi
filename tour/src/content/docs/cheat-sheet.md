@@ -104,7 +104,8 @@ test result: ok. 1 passed, 0 failed
 - Types are written without a symbol, except anonymous structs:
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
   `{x: Int}`.
-- Strings interpolate with `${...}`; a backtick string is raw. A type name
+- Strings interpolate with `${...}`; a backtick string is raw. `$name`
+  without braces is text, and a warning where a `name` is in scope. A type name
   before a string is a typed literal. Without a slot it is checked at compile
   time and is the value: `Date"2026-05-04"` is a `Date`, ``Regex`\d+` `` a
   `Regex` (backticks only for backslashes). With a slot it is built at run

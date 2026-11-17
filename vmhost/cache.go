@@ -206,7 +206,7 @@ func (p *Program) keep(checked bool) {
 		return
 	}
 	// A program with warnings is not kept, so each run reports them, and
-	// the pattern's base appearing is a change like any other.
+	// an `embed` pattern's base appearing is a change like any other.
 	if len(p.Warnings()) > 0 {
 		return
 	}

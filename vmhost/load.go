@@ -160,10 +160,11 @@ func WithEnv(env map[string]string) Option {
 
 // WithWarnings writes what the program compiles with and reports to w,
 // rendered as diagnostics, when Load or Check has checked it: each `embed`
-// pattern whose base does not exist yet (Program.Warnings), and, from Check
-// only, the program's advice (Program.Advice). `nomi run`, `nomi check` and
+// pattern whose base does not exist yet and each string that writes `$name`
+// where a `name` is in scope (Program.Warnings), and, from Check only, the
+// program's advice (Program.Advice). `nomi run`, `nomi check` and
 // `nomi test` pass the standard error. Without it they are written nowhere;
-// a build refuses the warnings and ignores the advice.
+// a build refuses a missing pattern and ignores the advice.
 func WithWarnings(w io.Writer) Option {
 	return WithWarningsTo(func(ds Diagnostics) { ds.Render(w) })
 }

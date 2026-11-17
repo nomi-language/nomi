@@ -6419,6 +6419,7 @@ func (e *Encoder) structStringInterp(x *ast.StringInterp) {
 	e.int(int64(x.Col))
 	e.int(int64(x.EndLine))
 	e.int(int64(x.EndCol))
+	e.string(string(x.Source))
 }
 
 func (d *Decoder) structStringInterp(x *ast.StringInterp) {
@@ -6446,6 +6447,7 @@ func (d *Decoder) structStringInterp(x *ast.StringInterp) {
 	x.Col = int(d.int())
 	x.EndLine = int(d.int())
 	x.EndCol = int(d.int())
+	x.Source = string(d.string())
 }
 
 // StructStringInterp writes *x in place.
@@ -6464,6 +6466,13 @@ func (e *Encoder) structStringLit(x *ast.StringLit) {
 	e.int(int64(x.Col))
 	e.int(int64(x.EndLine))
 	e.int(int64(x.EndCol))
+	e.len(x.Dollars == nil, len(x.Dollars))
+	if len(x.Dollars) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Dollars)), len(x.Dollars), "[]ast.DollarRef") {
+		for i1 := range x.Dollars {
+			e.structDollarRef(&x.Dollars[i1])
+		}
+	}
+	e.string(string(x.Source))
 }
 
 func (d *Decoder) structStringLit(x *ast.StringLit) {
@@ -6476,6 +6485,22 @@ func (d *Decoder) structStringLit(x *ast.StringLit) {
 	x.Col = int(d.int())
 	x.EndLine = int(d.int())
 	x.EndCol = int(d.int())
+	if n2 := d.sharedLen(); n2 == 0 {
+		x.Dollars = []ast.DollarRef{}
+	} else if n2 > 0 {
+		if r4, fresh5 := d.ptr(); !fresh5 {
+			x.Dollars = d.sharedSliceSast_DollarRef(r4, n2)
+		} else {
+			d.fits(n2)
+			x6 := make([]ast.DollarRef, n2)
+			d.refs = append(d.refs, x6)
+			for i3 := range x6 {
+				d.structDollarRef(&x6[i3])
+			}
+			x.Dollars = x6
+		}
+	}
+	x.Source = string(d.string())
 }
 
 // StructStringLit writes *x in place.
@@ -6486,10 +6511,31 @@ func (d *Decoder) StructStringLit(x *ast.StringLit) { d.structStringLit(x) }
 
 func (e *Encoder) structStringText(x *ast.StringText) {
 	e.string(string(x.Value))
+	e.len(x.Dollars == nil, len(x.Dollars))
+	if len(x.Dollars) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Dollars)), len(x.Dollars), "[]ast.DollarRef") {
+		for i1 := range x.Dollars {
+			e.structDollarRef(&x.Dollars[i1])
+		}
+	}
 }
 
 func (d *Decoder) structStringText(x *ast.StringText) {
 	x.Value = string(d.string())
+	if n2 := d.sharedLen(); n2 == 0 {
+		x.Dollars = []ast.DollarRef{}
+	} else if n2 > 0 {
+		if r4, fresh5 := d.ptr(); !fresh5 {
+			x.Dollars = d.sharedSliceSast_DollarRef(r4, n2)
+		} else {
+			d.fits(n2)
+			x6 := make([]ast.DollarRef, n2)
+			d.refs = append(d.refs, x6)
+			for i3 := range x6 {
+				d.structDollarRef(&x6[i3])
+			}
+			x.Dollars = x6
+		}
+	}
 }
 
 // StructStringText writes *x in place.
@@ -8190,6 +8236,24 @@ func (e *Encoder) StructAttachedTestAfter(x *ast.AttachedTestAfter) { e.structAt
 // StructAttachedTestAfter reads into *x what Encoder.StructAttachedTestAfter wrote.
 func (d *Decoder) StructAttachedTestAfter(x *ast.AttachedTestAfter) { d.structAttachedTestAfter(x) }
 
+func (e *Encoder) structDollarRef(x *ast.DollarRef) {
+	e.string(string(x.Name))
+	e.int(int64(x.Line))
+	e.int(int64(x.Col))
+}
+
+func (d *Decoder) structDollarRef(x *ast.DollarRef) {
+	x.Name = string(d.string())
+	x.Line = int(d.int())
+	x.Col = int(d.int())
+}
+
+// StructDollarRef writes *x in place.
+func (e *Encoder) StructDollarRef(x *ast.DollarRef) { e.structDollarRef(x) }
+
+// StructDollarRef reads into *x what Encoder.StructDollarRef wrote.
+func (d *Decoder) StructDollarRef(x *ast.DollarRef) { d.structDollarRef(x) }
+
 func (e *Encoder) structEmbedPattern(x *ast.EmbedPattern) {
 	e.string(string(x.Text))
 	e.int(int64(x.Line))
@@ -8699,6 +8763,14 @@ func (d *Decoder) sharedSliceSast_Decorator(r any, n int) []ast.Decorator {
 	return v
 }
 
+func (d *Decoder) sharedSliceSast_DollarRef(r any, n int) []ast.DollarRef {
+	v, ok := r.([]ast.DollarRef)
+	if !ok || len(v) != n {
+		d.fail("a shared slice of another type or length")
+	}
+	return v
+}
+
 func (d *Decoder) sharedSliceSast_EmbedPattern(r any, n int) []ast.EmbedPattern {
 	v, ok := r.([]ast.EmbedPattern)
 	if !ok || len(v) != n {
@@ -8968,4 +9040,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "5226ba3d2b74d06e"
+const CodecDigest = "d9e587bf9342084a"

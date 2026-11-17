@@ -469,6 +469,12 @@ implement `Display` (§12); `"${Unit}"` is
 followed by `{` is text (`$5`, `$$`), and `$${n}` is a `$` followed by an
 interpolation. `#`, `#{` and braces are text.
 
+A `$name` is text too, so a quoted or triple-quoted string that writes one
+where a value named `name` is in scope (a parameter, a binding or a `once`)
+compiles with the warning `` `$name` is text here, not the value of `name`:
+Nomi interpolates with `${...}`, not `$` ``, whose help is the literal with
+`${name}` in its place; `\u{24}name` writes the same text with no warning.
+
 ```nomi
 fn main()
     name = "Ada"
