@@ -503,10 +503,6 @@ func emptyLiteralText(n ast.Node) (string, bool) {
 		if len(v.Entries) == 0 && v.TypeName == nil {
 			return "{}", true
 		}
-	case *ast.StructLit:
-		if v.EmptyMap && v.TypeName != nil && v.TypeName.TypeString() == "Map" {
-			return "Map{}", true
-		}
 	}
 	return "", false
 }
