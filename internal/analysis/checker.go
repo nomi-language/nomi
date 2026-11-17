@@ -18892,67 +18892,41 @@ func containsProtectedTypeParam(t Type, protected map[string]*TypeParam_) bool {
 // `Param` pointer is the same declaration the rest of the map carries.
 func collectTypeParamsByName(ft *FuncType) map[string]*TypeParam_ {
 	out := map[string]*TypeParam_{}
-	var walk func(t Type)
-	walk = func(t Type) {
+	var visit func(Type) bool
+	visit = func(t Type) bool {
 		switch tt := t.(type) {
+		case *TypeVar:
+			// The signature as it is written: a solved variable is not
+			// looked through.
+			return false
 		case *TypeParam_:
 			if _, exists := out[tt.Name_]; !exists {
 				out[tt.Name_] = tt
 			}
-		case *ListType:
-			walk(tt.Elem)
-		case *MapType:
-			walk(tt.Key)
-			walk(tt.Val)
-		case *TupleType:
-			for _, e := range tt.Elems {
-				walk(e)
-			}
-		case *FuncType:
-			for _, p := range tt.Params {
-				walk(p)
-			}
-			walk(tt.Return)
-		case *StructType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
-		case *EnumType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
-		case *InterfaceType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
 		case *DistinctType:
-			// A generic opaque type (Vector<T>, Channel<T>) carries its
-			// parameter in TypeArgs, as collectOrderedTypeParams reads it.
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
 			// A generic distinct type's Inner is written in its own
 			// parameters, which its TypeArgs bind (`Labelled<String>`
 			// holds `(Int, L)`): they are not the signature's.
-			if tt.Inner != nil && (len(tt.TypeParamDefs) == 0 || len(tt.TypeArgs) == 0) {
-				walk(tt.Inner)
+			if len(tt.TypeParamDefs) == 0 || len(tt.TypeArgs) == 0 {
+				walkType(tt.Inner, visit)
 			}
 		}
+		return true
 	}
 	for _, p := range ft.Params {
-		walk(p)
+		walkType(p, visit)
 	}
-	walk(ft.Return)
+	walkType(ft.Return, visit)
 	for _, wb := range ft.WhereBounds {
-		walk(wb.Param)
+		if wb.Param != nil {
+			walkType(wb.Param, visit)
+		}
 		// A parameter only a bound's arguments name (`T` of `where I:
 		// Iter<T>`) is the signature's too, the same pointer the bound
 		// holds.
 		for _, b := range wb.Bounds {
 			if b != nil {
-				for _, a := range b.TypeArgs {
-					walk(a)
-				}
+				walkType(b, visit)
 			}
 		}
 	}
