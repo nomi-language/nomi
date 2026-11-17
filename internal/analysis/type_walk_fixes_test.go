@@ -61,6 +61,34 @@ func TestTypeParameterInAConjunctionTakesAnExplicitArgument(t *testing.T) {
 	}
 }
 
+// A `Partial<T>` parameter handed on to a function that takes a
+// `Partial<T>` is a patch of T, with T a struct and with T the enclosing
+// function's own type parameter. The second was accepted only because a
+// Partial of any type parameter was taken to hold a callee's
+// (containsTypeParamExcept), which skipped the check the first failed.
+func TestAPartialParameterIsHandedOn(t *testing.T) {
+	decls := "struct Point\n  x: Int\n  y: Int\nend\n\n"
+	cases := map[string]string{
+		"a struct":              "fn patch(base: Point, p: Partial<Point>) -> Point\n  Struct.update(base, p)\nend\n",
+		"a type parameter":      "fn patch<T>(base: T, p: Partial<T>) -> T where T: Struct\n  T.update(base, p)\nend\n",
+		"a literal (as it was)": "fn patch(base: Point) -> Point\n  Struct.update(base, {x: 5})\nend\n",
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(decls + body)
+			expectNoStdlibErrors(t, errs)
+		})
+	}
+	// A patch of another struct is still refused.
+	_, errs := checkSourceWithStdlib(decls + "struct Size\n  w: Int\nend\n\nfn patch(base: Point, p: Partial<Size>) -> Point\n  Struct.update(base, p)\nend\n")
+	if len(errs) == 0 {
+		t.Fatal("a Partial<Size> is accepted as a patch of a Point")
+	}
+	if want := "argument 2: expected Partial<Point>, got Partial<Size>"; errs[0].Message != want {
+		t.Fatalf("a Partial<Size> for a Point reports %q, want %q", errs[0].Message, want)
+	}
+}
+
 // A lambda after an element that is a function returning an enum is
 // checked against that function type, so a dot-leading variant in its body
 // resolves, as one in a later tuple or constructor does.

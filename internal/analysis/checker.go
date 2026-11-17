@@ -12131,67 +12131,14 @@ func (c *checker) containsForeignTypeParam(t Type) bool {
 	return containsTypeParamExcept(t, c.fnTypeParams)
 }
 
-// containsTypeParamExcept mirrors ContainsTypeParam's traversal with an
-// exemption set. It lives beside its caller rather than in types.go because the
-// exemption is a CHECKER-scope notion and types.go has no scope.
+// containsTypeParamExcept is ContainsTypeParam with an exemption set: it
+// reports whether t is written with a type parameter that is not own's
+// entry under its name.
 func containsTypeParamExcept(t Type, own map[string]*TypeParam_) bool {
-	if t == nil {
-		return false
-	}
-	if tp, isParam := t.(*TypeParam_); isParam {
-		return own[tp.Name_] != tp
-	}
-	// Every other shape is ContainsTypeParam's own recursion, reached through
-	// it so the traversal has one encoding. A type that holds no parameter at
-	// all is answered by ContainsTypeParam directly; one that does is taken
-	// apart here.
-	if !ContainsTypeParam(t) {
-		return false
-	}
-	switch t := t.(type) {
-	case *ListType:
-		return containsTypeParamExcept(t.Elem, own)
-	case *MapType:
-		return containsTypeParamExcept(t.Key, own) || containsTypeParamExcept(t.Val, own)
-	case *FuncType:
-		for _, p := range t.Params {
-			if containsTypeParamExcept(p, own) {
-				return true
-			}
-		}
-		return containsTypeParamExcept(t.Return, own)
-	case *TupleType:
-		return anyContainsTypeParamExcept(t.Elems, own)
-	case *EnumType:
-		return anyContainsTypeParamExcept(t.TypeArgs, own)
-	case *StructType:
-		return anyContainsTypeParamExcept(t.TypeArgs, own)
-	case *InterfaceType:
-		return anyContainsTypeParamExcept(t.TypeArgs, own)
-	case *DistinctType:
-		return anyContainsTypeParamExcept(t.TypeArgs, own)
-	case *AnonStructType:
-		for _, f := range t.Fields {
-			if containsTypeParamExcept(f.Type, own) {
-				return true
-			}
-		}
-		return false
-	}
-	// A shape ContainsTypeParam says holds a parameter and this switch has no
-	// arm for. Answering TRUE keeps the original guard's behaviour, so a new
-	// Type that grows type arguments cannot silently start recording a
-	// partially resolved instantiation.
-	return true
-}
-
-func anyContainsTypeParamExcept(ts []Type, own map[string]*TypeParam_) bool {
-	for _, t := range ts {
-		if containsTypeParamExcept(t, own) {
-			return true
-		}
-	}
-	return false
+	return typeHoldsOutsideVars(t, func(p Type) bool {
+		tp, ok := p.(*TypeParam_)
+		return ok && own[tp.Name_] != tp
+	})
 }
 
 // recordInferredBoundOnTypeParam notes that the ENCLOSING generic function's own
