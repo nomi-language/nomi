@@ -1,6 +1,8 @@
 package irbuild
 
 import (
+	"slices"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -112,10 +114,14 @@ func irSignallingCallback(owner, method string) bool {
 	return false
 }
 
+// irSeededIterMethods are the Iter methods that fold from a starting
+// value, their `from` argument.
+var irSeededIterMethods = []string{"reduce", "scan", "map_reduce"}
+
 // irSeededIterMethod reports whether `Iter.method` folds from a starting
-// value, its `from` argument: `reduce`, `scan` and `map_reduce`.
+// value (irSeededIterMethods).
 func irSeededIterMethod(method string) bool {
-	return method == "reduce" || method == "scan" || method == "map_reduce"
+	return slices.Contains(irSeededIterMethods, method)
 }
 
 // namedCtlForm is the signalling form a named function's own body is lowered

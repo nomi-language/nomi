@@ -597,7 +597,7 @@ func (bl *irScalarBuilder) markSignalCallback(cb ast.Node) (func(), bool) {
 // Every fact it reads about the call is keyed on t, the call as written.
 func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	route, _ := bl.qualRoute(t, ti, method)
+	route, routeKey := bl.qualRoute(t, ti, method)
 	signalOwner := len(t.Args) == 2 && bl.signallingOwner(ti.Name, method)
 	if signalOwner {
 		// The operations the VM drives a signalling callback through.
@@ -605,10 +605,10 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			defer bl.markCtlRef(ref)()
 		}
 	}
-	if ti.Name == "Iter" && irSeededIterMethod(method) {
+	switch route {
+	case routeIterSeeded:
 		return bl.iterReduceCall(t, method)
-	}
-	if route == routeStructUpdate {
+	case routeStructUpdate:
 		return bl.structUpdateCall(t)
 	}
 	if signalOwner && !irSeededIterMethod(method) {
@@ -618,23 +618,19 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		}
 		defer undo()
 	}
-	if ti.Name == "Iter" && method == "loop" {
+	switch route {
+	case routeIterLoop:
 		// The callback is inlined rather than lowered as a value.
 		return bl.iterLoop(t)
-	}
-	if ti.Name == "Context" && (method == "with_value" || method == "value") {
-		// The name must resolve to std's Context, not a local declaration.
-		if d, found := bl.g.namedType(ti.Name); found && irContextKind(named(d)) {
-			return bl.contextValueCall(t, method)
-		}
+	case routeContextValue:
+		return bl.contextValueCall(t, method)
 	}
 	bl.qualPreResolve(ti, nil, true, method)
-	if method == "equal" && len(t.Args) == 2 && (ti.Name == "List" || ti.Name == "Maybe" || ti.Name == "Result" || ti.Name == "Vector" || ti.Name == "Map") {
-		if _, shadowed := bl.g.namedType(ti.Name); !shadowed {
-			return bl.containerEqualCall(t, ti.Name)
-		}
-	}
 	switch route {
+	case routeContainerEqual:
+		if len(t.Args) == 2 {
+			return bl.containerEqualCall(t, routeKey.Owner.Name)
+		}
 	case routeHash:
 		if v, rk, mobile, ok, handled := bl.tupleHashCall(t); handled {
 			return v, rk, mobile, ok
@@ -658,10 +654,9 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 				return bl.containerEqualCall(t, owner)
 			}
 		}
-	}
-	if len(t.Args) == 1 && irPreludePredicate(ti.Name, method) != "" {
-		if _, shadowed := bl.g.namedType(ti.Name); !shadowed || bl.stdTestOwnType() {
-			return bl.preludePredicateCall(t, ti.Name, method)
+	case routePreludePredicate:
+		if len(t.Args) == 1 {
+			return bl.preludePredicateCall(t, routeKey)
 		}
 	}
 	if k, bound := bl.g.genericSubstKind(ti.Name); bound {
@@ -698,6 +693,8 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		if v, owned := bl.structuralHashCall(t, args); owned {
 			return v, kindInt, false, true
 		}
+	case routeScalarText:
+		return bl.scalarTextCall(t, args, routeKey.Owner.Name)
 	case routeDisplay:
 		if args.ok && len(args.kinds) == 1 && args.mobile[0] && irDisplayScalar(args.kinds[0]) && bl.g.stdModule == "" {
 			v, k, mobile, ok := bl.scalarTextCall(t, args, args.kinds[0].nomi())
@@ -712,24 +709,20 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			return r.Dst(), kindString, false, true
 		}
 	}
-	if method == "to_string" && (ti.Name == "Int" || ti.Name == "Float" || ti.Name == "Bool" || ti.Name == "String") {
-		return bl.scalarTextCall(t, args, ti.Name)
-	}
 	if ti.Name == "Iter" {
 		return bl.iterCall(t, args, method, irIterSourceArg(t))
 	}
-	if _, local := bl.g.types[ti.Name]; !local && method == "each_while" && args.ok && len(args.kinds) == 2 &&
-		((ti.Name == "Bytes" && args.kinds[0] == irBytesKind()) || (ti.Name == "String" && args.kinds[0] == kindString)) {
+	if route == routeEachWhile && args.ok && len(args.kinds) == 2 &&
+		((routeKey.Owner == stdBytesType && args.kinds[0] == irBytesKind()) || (routeKey.Owner == stdStringType && args.kinds[0] == kindString)) {
 		// `Bytes.each_while(b, f)` / `String.each_while(s, f)`: the impl's
 		// host fn is the protocol the VM's byte and grapheme views already
 		// drive, so the type-qualified call is `Iter.each_while` over that
 		// view rather than a crossing no host table answers.
 		return bl.iterCall(t, args, "each_while", nil)
 	}
-	if _, local := bl.g.types[ti.Name]; (!local || bl.g.stdModule != "") && ti.Name == "String" && method == "join" && args.ok && (len(args.kinds) == 1 || len(args.kinds) == 2) {
+	if route == routeStringJoin && args.ok && (len(args.kinds) == 1 || len(args.kinds) == 2) {
 		// `String.join(parts, separator)` drives any Iter<String> once,
-		// so it is an Iter terminal over the source's view. Inside std
-		// the String type is its own module's, which reads as local. The
+		// so it is an Iter terminal over the source's view. The
 		// separator's default is "".
 		if len(args.kinds) == 1 {
 			sep := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), "")
@@ -777,11 +770,11 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if p := bl.stdRecvOwnerPlan(t, args, ti.Name, method); p != nil {
 		// `List.show(xs)`: the program's impl over a std container.
 		plan = p
-	} else if ti.Name == "Result" && method == "map_err" {
+	} else if route == routeMapErr {
 		plan = bl.resultMapErrPlan(t, args)
-	} else if ti.Name == "Maybe" && method == "to_result" {
+	} else if route == routeToResult {
 		plan = bl.preludeToResultPlan(t, args)
-	} else if (ti.Name == "Maybe" || ti.Name == "Result") && method == "with_default" {
+	} else if route == routeWithDefault {
 		if args.ok && len(args.kinds) == 2 && args.kinds[1] == kindUnit {
 			// `Result.with_default(r, Unit)` over a `Result<Unit, E>`: both
 			// outcomes are the one Unit value, so the call is Unit once its
@@ -791,9 +784,9 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			bl.b.Append(u)
 			return u.Dst(), kindUnit, true, true
 		}
-		plan = bl.preludeWithDefaultPlan(t, args, ti.Name)
-	} else if (ti.Name == "List" || ti.Name == "Vector") && method == "compare" {
-		return bl.containerCompareAny(t, args, ti.Name)
+		plan = bl.preludeWithDefaultPlan(t, args, routeKey.Owner.Name)
+	} else if route == routeContainerCompare {
+		return bl.containerCompareAny(t, args, routeKey.Owner.Name)
 	} else if ti.Name == "Map" {
 		plan = bl.mapCallPlan(t, args, method)
 	} else if ti.Name == "List" {

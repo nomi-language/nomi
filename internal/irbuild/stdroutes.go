@@ -92,8 +92,20 @@ const (
 	// The routes below are keyed by what a call is qualified with
 	// (stdQualRoutes), and typeQualCall lowers each.
 
+	// routeIterSeeded is a seeded `Iter.reduce`, `scan` or `map_reduce`
+	// (iterReduceCall); routeIterLoop is `Iter.loop` (iterLoop).
+	routeIterSeeded
+	routeIterLoop
 	// routeStructUpdate is `Struct.update` (structUpdateCall).
 	routeStructUpdate
+	// routeContextValue is `Context.with_value` and `Context.value`
+	// (contextValueCall).
+	routeContextValue
+	// routeContainerEqual is a container's or prelude enum's `equal`
+	// (containerEqualCall); routeContainerCompare a List's or Vector's
+	// `compare` (containerCompareAny).
+	routeContainerEqual
+	routeContainerCompare
 	// routeHash is `Hashable.hash`: a tuple's (tupleHashCall), an
 	// interface value's (existentialHashCall), or that of a type that
 	// meets Hashable by its equality (structuralHashCall).
@@ -107,8 +119,24 @@ const (
 	// body (containerEqualCall), and over interface values, tuples,
 	// records and types equal by `==` (structuralEqualCall).
 	routeEquatableEqual
-	// routeDisplay is `Display.to_string`, rendered by the operand's kind.
+	// routePreludePredicate is a prelude enum's variant test
+	// (preludePredicates, preludePredicateCall).
+	routePreludePredicate
+	// routeScalarText is a scalar's `to_string` (scalarTextCall), and
+	// routeDisplay `Display.to_string`, rendered by the operand's kind.
+	routeScalarText
 	routeDisplay
+	// routeEachWhile is `Bytes.each_while` and `String.each_while`, and
+	// routeStringJoin `String.join`: Iter operations over the value's
+	// view (iterCall).
+	routeEachWhile
+	routeStringJoin
+	// routeMapErr is `Result.map_err`, routeToResult `Maybe.to_result`,
+	// and routeWithDefault `Maybe.with_default` and
+	// `Result.with_default`.
+	routeMapErr
+	routeToResult
+	routeWithDefault
 )
 
 // stdRoutes are the std functions the builder lowers by its own route,
@@ -137,10 +165,22 @@ type stdQualKey struct {
 
 // The std types and interfaces stdQualRoutes names.
 var (
+	stdIterType       = analysis.StdType{Module: "std/iter", Name: "Iter"}
 	stdStructType     = analysis.StdType{Module: "std/structs", Name: "Struct"}
+	stdContextType    = analysis.StdType{Module: "std/context", Name: "Context"}
 	stdComparableType = analysis.StdType{Module: "std/comparable", Name: "Comparable"}
 	stdEquatableType  = analysis.StdType{Module: "std/equatable", Name: "Equatable"}
 	stdDisplayType    = analysis.StdType{Module: "std/display", Name: "Display"}
+	stdIntType        = analysis.StdType{Module: "std/int", Name: "Int"}
+	stdFloatType      = analysis.StdType{Module: "std/float", Name: "Float"}
+	stdBoolType       = analysis.StdType{Module: "std/bool", Name: "Bool"}
+	stdStringType     = analysis.StdType{Module: "std/strings", Name: "String"}
+	stdBytesType      = analysis.StdType{Module: "std/bytes", Name: "Bytes"}
+	stdMaybeType      = analysis.StdType{Module: "std/maybe", Name: "Maybe"}
+	stdResultType     = analysis.StdType{Module: "std/results", Name: "Result"}
+	stdListType       = analysis.StdType{Module: "std/lists", Name: "List"}
+	stdVectorType     = analysis.StdType{Module: "std/vectors", Name: "Vector"}
+	stdMapType        = analysis.StdType{Module: "std/maps", Name: "Map"}
 )
 
 // stdQualRoutes are the std functions typeQualCall lowers by a route of
@@ -150,15 +190,43 @@ var (
 var stdQualRoutes = stdQualRouteTable()
 
 func stdQualRouteTable() map[stdQualKey]stdRoute {
-	return map[stdQualKey]stdRoute{
-		{stdStructType, "update"}:      routeStructUpdate,
-		{stdHashable, "hash"}:          routeHash,
-		{stdToJson, "to_json"}:         routeToJson,
-		{stdToJson, "to_json_field"}:   routeToJson,
-		{stdComparableType, "compare"}: routeCompare,
-		{stdEquatableType, "equal"}:    routeEquatableEqual,
-		{stdDisplayType, "to_string"}:  routeDisplay,
+	routes := map[stdQualKey]stdRoute{
+		{stdIterType, "loop"}:           routeIterLoop,
+		{stdStructType, "update"}:       routeStructUpdate,
+		{stdContextType, "with_value"}:  routeContextValue,
+		{stdContextType, "value"}:       routeContextValue,
+		{stdListType, "equal"}:          routeContainerEqual,
+		{stdMaybeType, "equal"}:         routeContainerEqual,
+		{stdResultType, "equal"}:        routeContainerEqual,
+		{stdVectorType, "equal"}:        routeContainerEqual,
+		{stdMapType, "equal"}:           routeContainerEqual,
+		{stdListType, "compare"}:        routeContainerCompare,
+		{stdVectorType, "compare"}:      routeContainerCompare,
+		{stdHashable, "hash"}:           routeHash,
+		{stdToJson, "to_json"}:          routeToJson,
+		{stdToJson, "to_json_field"}:    routeToJson,
+		{stdComparableType, "compare"}:  routeCompare,
+		{stdEquatableType, "equal"}:     routeEquatableEqual,
+		{stdIntType, "to_string"}:       routeScalarText,
+		{stdFloatType, "to_string"}:     routeScalarText,
+		{stdBoolType, "to_string"}:      routeScalarText,
+		{stdStringType, "to_string"}:    routeScalarText,
+		{stdDisplayType, "to_string"}:   routeDisplay,
+		{stdBytesType, "each_while"}:    routeEachWhile,
+		{stdStringType, "each_while"}:   routeEachWhile,
+		{stdStringType, "join"}:         routeStringJoin,
+		{stdResultType, "map_err"}:      routeMapErr,
+		{stdMaybeType, "to_result"}:     routeToResult,
+		{stdMaybeType, "with_default"}:  routeWithDefault,
+		{stdResultType, "with_default"}: routeWithDefault,
 	}
+	for _, m := range irSeededIterMethods {
+		routes[stdQualKey{stdIterType, m}] = routeIterSeeded
+	}
+	for key := range preludePredicates {
+		routes[key] = routePreludePredicate
+	}
+	return routes
 }
 
 // qualRoute is the route typeQualCall lowers t, `ti.method(...)`, by: the
