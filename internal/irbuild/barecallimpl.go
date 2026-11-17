@@ -53,7 +53,7 @@ func (bl *irScalarBuilder) bareImplCall(t *ast.Call, callee *ast.Ident) (ir.Temp
 	var k kind
 	var mobile, ok bool
 	if bl.recording > 0 {
-		// Inside a VM-only assertion subject the call's rows are recorded
+		// Inside an assertion subject the call's rows are recorded
 		// after it, as a qualified call's are.
 		v, k, mobile, ok = bl.recordedQualCall(t, lower)
 	} else {

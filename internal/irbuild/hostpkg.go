@@ -129,10 +129,7 @@ var (
 // `host fn`, interned on the extern node.
 //
 // The shell carries no Body, which is what every "is this lowerable?" clause in
-// the package keys on — so each of those clauses asks hostExtOf before refusing.
-// There are exactly three (signature, fileFuncShell, typeFileFunc) and a fourth
-// appearing is a Go compile error rather than a silent refusal, because the
-// shell has no body to emit from.
+// the package keys on, so each of those clauses asks hostExtOf before refusing.
 func hostShellOf(ef *ast.ExternFunc) *ast.FuncDef {
 	hostShellMu.Lock()
 	defer hostShellMu.Unlock()
@@ -169,11 +166,10 @@ func hostExtOf(fd *ast.FuncDef) (*ast.ExternFunc, bool) {
 type hostPkg struct {
 	// importPath is the Go import path the declaration names.
 	importPath string
-	// alias is the Go identifier every gen spells this package under. Derived from the import path and NOT from the Nomi alias, because
-	// it is baked into the process-wide key of any host type in
-	// this package: two files may bind one Go package under different Nomi
-	// aliases, and a def whose Go text depended on which file was read first
-	// would render differently in two packages for one type.
+	// alias is an identifier derived from the import path (hostAlias) and
+	// not from the Nomi alias. hostTypeDef spells it into the process-wide
+	// key of a host type in this package, so two files that bind one Go
+	// package under different Nomi aliases reach one def.
 	alias string
 	// dir is the directory of the Go module providing importPath, absolute,
 	// and modPath that module's path. dir is empty for a required module the
@@ -185,11 +181,9 @@ type hostPkg struct {
 	why     string
 }
 
-// hostAlias is the Go identifier an import path is spelled under, everywhere.
-//
-// Prefixed rather than derived from the last path segment: a Go package's NAME
-// need not match its directory, so an unaliased import is a guess, and the
-// prefix additionally makes the token unmistakable in Go-spelled text.
+// hostAlias is the identifier an import path is keyed under: `hostpkg_` and
+// the path, with every character that is not a letter or a digit replaced by
+// `_`.
 func hostAlias(importPath string) string {
 	var b strings.Builder
 	b.WriteString("hostpkg_")
@@ -204,17 +198,12 @@ func hostAlias(importPath string) string {
 	return b.String()
 }
 
-// hostAliasRegistry is every alias minted in this process, with the import
-// path it stands for.
-//
-// PROCESS-WIDE for the reason the alias itself is: a host type's *typeDef is
-// shared across gens and its key already spells the alias, so the set of
-// aliases in play is not a per-gen fact. Growth is bounded by the number of
-// distinct `gopkg` import paths the process has parsed.
+// hostAliasPath is every alias made in this process, with the import path it
+// stands for. noteHostAlias writes it and nothing reads it. Growth is bounded
+// by the number of distinct `gopkg` import paths the process has parsed.
 var (
 	hostAliasMu sync.Mutex
-	// Seeded with `time`, because a Duration or Instant boundary spells
-	// `stdtime.Duration`.
+	// Seeded with `stdtime` for `time`.
 	hostAliasPath = map[string]string{"stdtime": "time"}
 )
 
@@ -280,9 +269,8 @@ func (g *gen) collectHostPkgs() {
 // than a preference: a `host fn`'s parameter and result kinds are built in the
 // DECLARING gen and compared BY POINTER against a call site's kinds in a
 // different gen, so a per-gen def would make `ffi.box_label(box)` mismatch
-// against the very declaration it names. A leaf def has no components, so
-// nothing about it is package-relative — its Go spelling is
-// `*hostpkg_x.Box`, which reads identically from every gen.
+// against the very declaration it names. A leaf def has no components, so it
+// holds nothing of one gen's.
 var (
 	hostTypeMu   sync.Mutex
 	hostTypeDefs = map[string]*typeDef{}
@@ -293,8 +281,8 @@ var (
 // The shape is stdgenhost.go's `Sender<T>`: `isDistinct` with
 // `inner: kindInvalid` — the LEAF shape typeDef.inner's own comment names —
 // plus `rtOpaque`, because a host handle has CONTENTS this builder may not look
-// inside, and `rtDeclared`, because the Go type is declared in the user's own
-// package and a second declaration would be a second Go type for one Nomi type.
+// inside, and `rtDeclared`, which marks the def as process-wide: it is
+// package-neutral, and a file that imports the type holds this same def.
 //
 // `rtOpaque` is the load-bearing one (see stdhost.go): without it, four arms
 // written for a zero-sized MARKER answer for a value with contents, so `a == b`
@@ -308,11 +296,8 @@ var (
 // Display in the language, so inventing any of the three would be inventing
 // semantics.
 //
-// The Go type is the POINTER form, matching what `internal/ffirun`'s wrapper
-// registers — `rt.RegisterExternType("ffi.RawBox", (*ffi.Box)(nil))`. A handle
-// is a reference to state the Go side owns; copying the struct would give Nomi
-// a detached snapshot, and `BoxLabel(box *Box)` would then be called on a
-// different object than `MakeBox` returned.
+// The def is interned under the import path and the Go type's pointer form,
+// `*alias.Box`. A handle is a reference to state the Go side owns.
 func hostTypeDef(hp *hostPkg, et *ast.ExternType) *typeDef {
 	goSym := "*" + hp.alias + "." + goSelectorName(et.ForeignName)
 	key := hp.importPath + " " + goSym
@@ -457,8 +442,7 @@ func goModRootAbove(dir string) (string, bool) {
 	}
 }
 
-// hostDefGoType reports the Go type of a host handle def, and whether the def
-// is one.
+// hostDefHeld reports whether d is a def in the process-wide host type table.
 //
 // Identity on the PROCESS-WIDE table by pointer, never on the rendered name:
 // the def compared against was built from a validated `opaque type X go
@@ -582,10 +566,10 @@ func (g *gen) hostSignature(ef *ast.ExternFunc) *fnSig {
 
 // hostTypeDecl is the `opaque type RawBox go ffi.Box` declaration itself.
 //
-// Nothing is declared for a bound one: the Go type is declared in the user's
-// own package, which is what `rtDeclared` on the def says. A plain `host type`
-// in a user file is an embedder's handle and is declared nowhere. Any other
-// unbound one is refused.
+// A bound one lowers to nothing: collectHostPkgs built its def, and this only
+// refuses one whose `gopkg` is missing or could not be located. A plain
+// `host type` in a user file is an embedder's handle and lowers to nothing
+// either. Any other unbound one is refused.
 func (g *gen) hostTypeDecl(et *ast.ExternType) {
 	g.at(et.Line)
 	if g.stdModule == "" && hostTableType(et) {
@@ -605,7 +589,7 @@ func (g *gen) hostTypeDecl(et *ast.ExternType) {
 	}
 }
 
-// hostPkgDecl is the `gopkg` declaration itself. Nothing is declared. A
+// hostPkgDecl is the `gopkg` declaration itself. It lowers to nothing. A
 // declaration whose module could not be located refuses here, at the position
 // a programmer can act on.
 func (g *gen) hostPkgDecl(ep *ast.ExternPackage) {

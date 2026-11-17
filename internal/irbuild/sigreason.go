@@ -89,7 +89,7 @@ func (g *gen) namespacedType(t *ast.QualifiedType) (*typeDef, bool) {
 //
 // Reports whether it named anything. A false answer means te IS representable
 // and the caller asked the wrong question; callers treat that as a decline
-// rather than emitting a fallback key, because a fallback key would be exactly
+// rather than reporting a fallback key, because a fallback key would be exactly
 // the position-shaped row this file removes.
 func (g *gen) rejectTypeAnnotation(te ast.TypeExpr, subject string, at ast.Node) bool {
 	construct, detail, ok := g.typeRefusal(te)
@@ -260,7 +260,7 @@ func (g *gen) genericRefusal(t *ast.GenericType) (string, string, bool) {
 // question asked of two storage shapes. A MIRROR carries one reason and no
 // list, and it may be a
 // reason its declaring file does not have — a type cycle — so its
-// own reason wins; a declaration this package emits carries the list and no
+// own reason wins; a declaration this gen makes carries the list and no
 // `why`. Reading the list is what keeps a use site of a `Config` whose
 // declaration said `non-scalar field type | Config.context: Context` from
 // reporting a vaguer `unlowered type`. See cascadereason_test.go.

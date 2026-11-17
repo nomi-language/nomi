@@ -60,31 +60,20 @@ import (
 //
 // # What makes an instance shareable is stdprelude.go's predicate, unchanged
 //
-// A def reached from two gens must render to the same Go type text in every
-// module's package, so an instance is admitted only when every type argument is
-// `packageNeutral`. `rt.Set[int64]` names rt and a Go builtin; `rt.Set[NomiT_Point]`
-// names a type declared in one module's package. There is deliberately NO
-// per-gen fallback here — unlike prelude.go, which has one — because a per-gen
-// Set instance would need foreign.go's rebuild path and nothing in the corpus
-// reaches a `Set<UserType>`. A non-neutral argument refuses by name instead, so
-// the absence is a stated scope line rather than a silent miss.
-//
-// # The Go type is in rt, and that is the one thing that could not be avoided
-//
-// rt/set.go's header argues it: a Set is not a data structure, it is a one-field
-// wrapper over the map rt already owns, so nothing new is IMPLEMENTED — but the
-// Go TYPE has to exist in rt, because a per-package `NomiT_Set_Int` would make
-// one Nomi type into N mutually unassignable Go types. Calling `Set<T>` "no new
-// runtime type" is off by a struct declaration and off by nothing else.
+// A def shared process-wide must hold no pointer into one program's gen, so an
+// instance is shared only when every type argument is `packageNeutral`:
+// `Set<Int>` is shared, and `Set<Point>` over a program's `Point` is not. An
+// instance over a non-neutral argument is interned in the gen that names it;
+// see genStructInstance.
 
 // stdGenStructSpec is one generic stdlib struct: what this builder believes std
-// declares, and how rt spells it.
+// declares.
 type stdGenStructSpec struct {
 	// origin is the declaring file's build key, the analyzer's own identity
 	// half; nomi is the other half. See analysis.StructType.Origin.
 	origin string
 	nomi   string
-	// rtType is the Go generic type in rt, without its type arguments.
+	// rtType is the row's name with an `rt.` prefix. No code reads it.
 	rtType string
 	// params are the declared type parameter names, in declaration order.
 	params []string
@@ -509,10 +498,9 @@ var (
 	sharedGenStructDefs = map[string][]*typeDef{}
 )
 
-// genStructNames renders one instantiation's Go type and its Nomi spelling, from
-// ONE walk so they cannot disagree about which arguments an instance has — the
-// Go name is the intern key and the Nomi name is what a collision is detected
-// against. preludeNames' rule and its shape.
+// genStructNomi renders one instantiation's Nomi spelling, `Set<Int>`. It is
+// the def's name and the key the intern tables group instances under; the
+// tables then tell instances apart by their type arguments.
 func genStructNomi(spec *stdGenStructSpec, args []kind) string {
 	var nomi strings.Builder
 	nomi.WriteString(spec.nomi)
@@ -530,10 +518,9 @@ func genStructNomi(spec *stdGenStructSpec, args []kind) string {
 // buildGenStructDef constructs one instantiation's typeDef, reporting whether
 // every field had a kind.
 //
-// An ordinary struct typeDef with two differences, both consequences of the Go
-// type living in rt: `rtDeclared` so typeDecl emits nothing for it, and the
-// field's name coming from the spec, because rt
-// has to export it for another package to name.
+// An ordinary struct typeDef with two differences: it is marked `rtDeclared`,
+// as the other std type families' defs are, and its fields' names and kinds
+// come from the spec and not from a declaration node.
 //
 // g is NIL for a process-wide instance and the gen for a per-gen one, and that
 // is the only difference between the two doors below: a field's kind is interned
@@ -618,18 +605,17 @@ func sharedGenStructInstance(spec *stdGenStructSpec, args []kind) (kind, bool) {
 // # Why the per-gen half exists
 //
 // `16-concurrency/message_loop` writes `Channel<Request>` in a field and in a
-// parameter, and `Request` is a struct ONE module's package declares, so the
-// instance cannot be process-wide.
+// parameter, and `Request` is a struct one module of the program declares, so
+// the instance cannot be process-wide.
 //
 // No new `kind` and no new tag. An instance is the same `*typeDef` shape,
-// carrying `genStructOf` and `genStructArgs`, still `rtDeclared` because rt
-// declares `rt.Channel[T]`. What differs is WHICH TABLE it is interned in,
-// which is exactly prelude.go's split: `rt.Maybe[int64]` process-wide,
-// `rt.Maybe[NomiT_Point]` per gen.
+// carrying `genStructOf` and `genStructArgs`, still `rtDeclared`. What differs
+// is which table it is interned in, which is prelude.go's split: `Maybe<Int>`
+// process-wide, `Maybe<Point>` per gen.
 //
 // `kind.packageNeutral`'s `genStructOf` arm answers by walking
 // `genStructArgs` (see stdprelude.go), so it answers false for
-// `rt.Channel[NomiT_Request]`.
+// `Channel<Request>`.
 func (g *gen) genStructInstance(spec *stdGenStructSpec, args ...kind) (kind, bool) {
 	for _, arg := range args {
 		// kindInvalid: propagates — a refused type ARGUMENT was named at its own position; the caller reports the false.
@@ -675,12 +661,12 @@ func (g *gen) genStructInstance(spec *stdGenStructSpec, args ...kind) (kind, boo
 // against spec origin `std/random`, and likewise for `std/sets` and
 // `std/ranges`.
 //
-// TWO CALLERS, AND THEY ARE ONE RULE. A generic std struct has to mean the same
-// Go type in the declaring module's SIGNATURES (stdGenStructTypeOf) and in its
-// struct LITERALS (stdGenStructLit). Otherwise the signature path would hide
-// the anchor behind a shadowing check the declaring module trips by
-// definition, and the literal path would mint its own instance: one Nomi type,
-// two Go types, and a function refused for disagreeing with itself.
+// Two callers apply the one rule. A generic std struct has to be the same def
+// in the declaring module's signatures (stdGenStructTypeOf) and in its struct
+// literals (irstruct.go). Otherwise the signature path would hide the anchor
+// behind a shadowing check the declaring module trips by definition, and the
+// literal path would build its own instance: one Nomi type with two defs, and
+// a function refused for disagreeing with itself.
 func (g *gen) stdGenStructDeclaringModule(a *stdGenStructAnchor) bool {
 	return a != nil && g.fa != nil && g.fa.Origin != "" && g.fa.Origin == a.spec.origin
 }

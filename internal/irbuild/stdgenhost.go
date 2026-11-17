@@ -20,7 +20,8 @@ import (
 //
 // Both are LEAVES. Neither has a field, a variant or an inner type this builder
 // can look inside, so neither needs a layout, a component graph or a projection
-// — the whole of each def is a Go type name in rt. They differ in ARITY and in
+// — the whole of each def is its name and its type arguments. They differ in
+// arity and in
 // the declaration node they are anchored against, and in nothing else: a marker
 // is a zero-parameter leaf and `Sender<T>` is a one-parameter leaf, so the
 // second needs the process-wide instance interning stdgenstruct.go states and
@@ -54,21 +55,13 @@ import (
 // match ANY origin in `sameNominalIdentity`, making two unrelated modules'
 // same-named generic host types one type to the checker.
 //
-// Anchoring on a name plus a shape instead would redirect a user's own
-// `pub host type Sender<T>` to `rt.Sender`: the builder has NO declaration
+// Anchoring on a name plus a shape instead would treat a user's own
+// `pub host type Sender<T>` as std's: the builder has NO declaration
 // path for `*ast.ExternType`, so `g.types["Sender"]` is never populated and
 // nothing downstream would catch it.
 //
 // The non-generic half of that arm is a `*PrimitiveType`, stamped with its
 // Origin unless it is a built-in singleton; see buildExternTypeShell.
-//
-// # The Go types are in rt, for the reason every family above gives
-//
-// A `*typeDef` reached from two generated packages must render to the same Go
-// type text in both, so `Sender<Int>` cannot be a per-package generated type.
-// See rt/channel.go, and note the one thing that file adds beyond a name: the
-// two halves are two GO types over one runtime object, so a wrong-direction
-// lowering is a Go compile error rather than a wrong answer.
 //
 // # SIBLING LOOKUPS: every arm, enumerated
 //
@@ -97,15 +90,16 @@ import (
 // --- a GENERIC stdlib `pub host type` ---------------------------------------
 
 // stdGenHostSpec is one generic stdlib host type: what this builder believes
-// std declares, and how rt spells it.
+// std declares, and the name of rt's Go type for it.
 type stdGenHostSpec struct {
 	// origin is the declaring file's build key, the analyzer's own identity
 	// half; nomi is the other half. See analysis.DistinctType.Origin.
 	origin string
 	nomi   string
-	// rtType is the Go generic type in rt, WITHOUT its type arguments —
-	// stdGenStructSpec.rtType's form, and a string for its reason: a
-	// reflect.Type cannot name an uninstantiated generic.
+	// rtType names rt's Go generic type for the row, without its type
+	// arguments. A string, because a reflect.Type cannot name an
+	// uninstantiated generic. The builder does not read it;
+	// TestConcurrent_TaskRowNamesRTsOwnType checks the Task row's.
 	rtType string
 	// params are the declared type parameter names, in declaration order.
 	params []string
@@ -145,21 +139,16 @@ var stdGenHostSpecs = []stdGenHostSpec{
 	{origin: "std/vectors", nomi: "Vector", rtType: "rt.Vector", params: []string{"T"}},
 	// `Task<T>` is the fourth row and the second that is not a channel half.
 	// A `pub host type Task<T>` with no bound, so it satisfies the same
-	// three-clause identity every row here does. Its OPERATION surface is
-	// concurrent.go's, against `rt.Task[T]` — which is a one-field struct over
-	// an unexported pointer for `Sender[T]`'s reason: the value is copyable, so
-	// the Go type this row names needs no `*` at any position, and the state
-	// stays unreachable from a generated package.
+	// three-clause identity every row here does. Its operation surface is
+	// concurrent.go's, over `rt.Task[T]`.
 	{origin: "std/tasks", nomi: "Task", rtType: "rt.Task", params: []string{"T"}},
 	// `Type<T>` is the fifth row and the only one whose type parameter is
 	// PHANTOM: `rt.Type[T]` is one `*rt.TypeID` whatever T is, where every row
 	// above stores a T. It satisfies the same three-clause identity — a `pub
 	// host type Type<T>` with no bound, in std/type.nomi, which declares that
-	// line and nothing else — and the phantom parameter is on the Go type
-	// anyway, for rt/channel.go's stated reason: two Go types over one runtime
-	// object make a wrong-direction lowering a Go COMPILE ERROR rather than a
-	// wrong answer, so a `Type<Marker>` cannot arrive where a `Type<TraceId>`
-	// is wanted.
+	// line and nothing else. The parameter still separates instances here:
+	// `Type<Marker>` and `Type<TraceId>` are two defs with different
+	// genHostArgs, so one does not pass where the other is wanted.
 	//
 	// Its OPERATION surface is EMPTY, which no other row here can say: std/type
 	// declares no function, no interface and no constructor, so there is nothing
@@ -236,18 +225,15 @@ func stdGenHostDeclIn(fa *analysis.FileAnalysis, s *stdGenHostSpec) *ast.ExternT
 //
 //   - `Public`, because a file-private declaration cannot be the type another
 //     module names.
-//   - The type parameter names and their ORDER, because `rt.Sender[T]`'s
-//     argument list is written from them.
+//   - The type parameter names and their order, because an instance's type
+//     arguments are matched to them by position.
 //   - The BOUNDS, against the row's own expectation, so a std edit that adds a
 //     constraint this builder discharges nowhere produces no anchor rather
 //     than lowering past it.
-//   - NO FOREIGN BINDING (`ForeignAlias`, `ForeignName`). A `host type`
+//   - No foreign binding (`ForeignAlias`, `ForeignName`). A `host type`
 //     bound to a Go package is an FFI handle whose representation is the
-//     EMBEDDER's; rt's `Sender[T]` is not that, and redirecting one to the
-//     other would hand a generated package a type somebody else owns.
-//   - NO body item and NO attached test, for stdGenStructSpec.matches' reason:
-//     each is a construct declModifiers refuses on its own terms, and
-//     redirecting the type to rt would silently drop that refusal.
+//     embedder's (hostpkg.go); rt's `Sender[T]` is not that, and the two
+//     stay different types.
 //
 // A DECORATOR other than `derive` is refused for opaqueSpec.matches' reason:
 // declModifiers refuses it on its own terms and redirecting the type to rt
@@ -319,9 +305,9 @@ var (
 	sharedGenHostDefs = map[string][]*typeDef{}
 )
 
-// genHostNames renders one instantiation's Go type and its Nomi spelling from
-// ONE walk, so they cannot disagree about which arguments an instance has.
-// genStructNames' rule and its shape.
+// genHostNomi renders one instantiation's Nomi spelling, `Sender<Int>`: the
+// def's name and the key the intern tables group instances under.
+// genStructNomi's rule and its shape.
 func genHostNomi(spec *stdGenHostSpec, args []kind) string {
 	var nomi strings.Builder
 	nomi.WriteString(spec.nomi)
@@ -342,9 +328,8 @@ func genHostNomi(spec *stdGenHostSpec, args []kind) string {
 // The def is a LEAF: `isDistinct` with `inner: kindInvalid` — the shape
 // typeDef.inner's own comment names — plus `rtOpaque`, because a `Sender<Int>`
 // has CONTENTS this builder may not look inside. stdhost.go records what goes
-// wrong without `rtOpaque` and it is not hypothetical: four arms written for a
-// zero-sized marker answered for a value with a payload, so `a == b` on one
-// emitted `return true`.
+// wrong without `rtOpaque`: the arms written for a zero-sized marker answer
+// for a value with a payload, so `a == b` on one is always true.
 func sharedGenHostInstance(spec *stdGenHostSpec, args []kind) (kind, bool) {
 	for _, arg := range args {
 		// kindInvalid: propagates — a refused type ARGUMENT was named at its own position; the caller reports the false.
@@ -527,8 +512,8 @@ func (g *gen) genHostInstance(spec *stdGenHostSpec, args ...kind) (kind, bool) {
 		rtOpaque:    true,
 	}
 	// A leaf carries no `mentions`, so settleLowerable would never retract it
-	// on its own account — but its type ARGUMENT can be unlowerable, and an
-	// emitted `rt.Sender[NomiT_Bad]` would name a type nobody declared. Noting
+	// on its own account — but its type argument can be unlowerable, and a
+	// `Sender<Bad>` over an unlowerable `Bad` must not stay lowerable. Noting
 	// the argument is what puts that edge on the graph. The shared door needs
 	// no such note because a package-neutral argument is lowerable by
 	// construction.
@@ -590,9 +575,10 @@ type stdMarkerSpec struct {
 	// would default to one of the two answers and a row added without thinking
 	// about the clause would silently claim it.
 	form declForm
-	// goType is rt's Go type, held as the TYPE rather than as its spelling so a
+	// goType is rt's Go type, held as the type rather than as its spelling so a
 	// rename or a deletion in rt is a Go compile error here. opaqueSpec.goType's
-	// reason.
+	// reason. The builder does not read it; TestChannelSpecsMatchStdSource
+	// checks that it is a named top-level type in rt.
 	goType reflect.Type
 }
 
@@ -759,9 +745,9 @@ func (g *gen) loadStdMarkers() {
 
 // stdMarkerDeclared reports the spec index for a marker declaration this module
 // CARRIES, or -1. Read by buildTypes: an anchored declaration adopts the shared
-// def instead of getting its own shell. opaqueDeclared's counterpart, and the
-// reason it is needed is that std/channels' own generated package declares
-// `ChannelClosed` — without this the module would emit a second Go type for it.
+// def instead of getting its own shell. opaqueDeclared's counterpart: std/channels'
+// own gen declares `ChannelClosed`, and without this it would build a second
+// def for the type.
 func (g *gen) stdMarkerDeclared(decl *ast.TypeDef) int {
 	g.loadStdMarkers()
 	if i, anchored := g.stdMarkerByDecl[decl]; anchored {

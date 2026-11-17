@@ -13,8 +13,7 @@ import (
 //
 // # Where a default is evaluated, and why it is not the call site
 //
-// It reads like call-site sugar — Go has no default arguments, so something at
-// the call has to supply the value — but Nomi does not evaluate it there. For
+// It reads like call-site sugar, but Nomi does not evaluate it there. For
 // each parameter the call left out, the default is evaluated in the callee's
 // scope: a fresh environment off the FUNCTION'S OWN CLOSURE, after parameters
 // 0..i-1 have been bound into it. Three consequences, and each one is
@@ -25,9 +24,8 @@ import (
 //     does `c: Int = b * 10` after it.
 //  2. A default may NOT name a caller local, and a default that names a
 //     module-level binding sees the MODULE's, even where the caller shadows
-//     that name. Emitting the expression in the caller's scope would resolve it
-//     the other way round — which is the whole reason fillDefaults swaps the
-//     scope stack instead of pushing onto it.
+//     that name. Lowering the expression in the caller's scope would resolve it
+//     the other way round.
 //  3. It is evaluated once per activation that omits it, and NOT at all when
 //     the argument is supplied — so a default with a side effect fires exactly
 //     as often as the call omits it. testdata/defaults.nomi prints from inside
@@ -37,32 +35,27 @@ import (
 // That scope is also an assertion-trace boundary, so nothing a default computes
 // reaches an enclosing assertion's report. Same seam as a lambda body.
 //
-// # Why no wrapper function per arity
+// # Where a default is lowered
 //
-// The obvious encoding is one function per callable arity, forwarding to the
-// full one. It is correct and it is not needed: this builder already knows every
-// call site, so the arity is a compile-time fact and the expansion can be
-// inlined at the call with the callee's scope reconstructed. A wrapper would add
-// a function and a call per arity for no semantic gain, and the interesting
-// property — that an activation allocates nothing — is preserved either way,
-// which BenchmarkDefaultedCall measures rather than assumes.
+// fillCallDefaults (irdefaults.go) is the one place a call's omitted operands
+// are filled. A default this file declares is lowered at the call, in the
+// callee's scope, after the written operands. Another file's is a call of
+// the declaring file's accessor for the slot (siblingdefault.go).
 //
 // # A destructuring parameter
 //
-// One value, several names. Go has no destructuring, so the value arrives in
-// one anonymous Go parameter and each name the pattern introduces becomes an
-// ordinary local read out of it. lambda.go already does this for a lambda; a
-// `fn` parameter routes through the same destructure(). The pattern is
-// IRREFUTABLE — the checker rejects a
-// refutable one with a "use a `case` in the body" diagnostic — so there is no
-// mismatch branch, and destructureEnum's single-variant guard is the enforceable
-// half of that claim.
+// One value, several names. The value arrives in one parameter and each name
+// the pattern introduces is read out of it in the function's prologue
+// (funcDecl, through destructure()). The pattern is irrefutable: the checker
+// rejects a refutable one with a "use a `case` in the body" diagnostic, so
+// there is no mismatch branch, and destructureEnum's single-variant guard is
+// the enforceable half of that claim.
 
-// paramKind is a parameter's kind, resolved without emitting a refusal.
+// paramKind is a parameter's kind, resolved without reporting a refusal.
 //
 // signature() runs before any body, for every declaration in the module
 // including ones no call reaches, so it must not blame a position — funcDecl
-// names the reason for the parameters it actually emits. The two must agree on
+// names the reason for the parameters it lowers. The two must agree on
 // WHICH parameters resolve, which is why this is the one implementation and
 // patternParamKind is its reporting counterpart.
 func (g *gen) paramKind(p ast.Param) kind {

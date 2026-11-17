@@ -14,10 +14,10 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 	// lambda's own activation; either's kind settles after its body, and
 	// the builder checks each try against it then.
 	concurrent := recorded && bl.concTries != nil && boundary == bl.tryBoundary
-	// A try whose boundary is a VM-only TEST body ends the case with a
-	// report rather than returning a value, so no boundary kind is involved:
-	// the VM's runner builds the rt.EarlyReturnFailure tryTestGuard emits,
-	// from the Try's own line and text. The checker's boundary decides it, for
+	// A try whose boundary is a test body ends the case with a report
+	// rather than returning a value, so no boundary kind is involved: the
+	// VM's runner builds the rt.EarlyReturnFailure from the Try's own line
+	// and text. The checker's boundary decides it, for
 	// tryBoundaryRefusal's reason: a try in a `concurrent` block or a lambda
 	// inside a test unwinds that, not the case.
 	testBoundary := recorded && bl.inTest && bl.parent == nil &&

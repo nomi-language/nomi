@@ -18,7 +18,7 @@ import (
 // of `impl List<T>` is generic over T, so its entry carries
 // `why == "stdlib generic function"` and its parameter kinds are kindInvalid.
 // The index answers with a scalar-subset signature or nothing, and
-// `*rt.List[T]` is not in the scalar subset. So stdlib.go can NAME these
+// a list is not in the scalar subset. So stdlib.go can NAME these
 // functions while this arm is what LOWERS them, by reading the receiver's kind
 // off the lowered argument, which is information the index does not carry and
 // by design will not.

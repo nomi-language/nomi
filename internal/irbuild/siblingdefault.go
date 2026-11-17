@@ -26,7 +26,7 @@ import (
 // parameter (`b: Int = a * 2`).
 //
 // A generic `fn`'s instance gets its own accessors: the declaring unit builds
-// them while it emits the instance, with the instance's type arguments in
+// them while it lowers the instance, with the instance's type arguments in
 // scope, so a default whose type mentions `T` has a concrete type.
 
 // irFileSlotDefault identifies one accessor: the function or instance it

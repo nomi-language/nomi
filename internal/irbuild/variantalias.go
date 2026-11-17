@@ -42,7 +42,7 @@ import (
 // is this" is a divergence no test keeps in step, and the transposed alias in
 // testdata/variant_alias.nomi is what it costs: `import Json.{Int as Arr}`
 // makes the local spelling name a DIFFERENT declared variant, so resolving by
-// spelling builds the wrong tag over the wrong slot. That compiles.
+// spelling builds the wrong variant, and nothing rejects it.
 //
 // # What this deliberately does NOT do
 //

@@ -11,11 +11,10 @@ import (
 // `typealias Handler (String, String) -> Result<String, String>` — a MODULE-LEVEL
 // transparent synonym.
 //
-// # It is nothing to emit, and that is the whole shape of the work
+// # An alias lowers to nothing
 //
-// An alias introduces no type. `Count` IS `Int`, so a parameter annotated
-// `Count` wants `Int`'s kind and there is no def, no Go declaration, no mirror
-// and no import. blocklocaltype.go does the same for a BLOCK-local alias
+// An alias introduces no type. `Count` is `Int`, so a parameter annotated
+// `Count` wants `Int`'s kind and there is no def and no mirror. blocklocaltype.go does the same for a BLOCK-local alias
 // (`typeOf`'s `blockLocalAlias` arm); this file is one lookup one table over,
 // not a representation.
 //

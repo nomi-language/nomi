@@ -9,12 +9,12 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// Unsupported names one construct the backend cannot lower, at the Nomi source
-// position that construct occupies.
+// Unsupported names one construct the builder does not lower, at the Nomi
+// source position that construct occupies.
 //
-// A named rejection is the whole contract of a partial backend: the alternative
-// is Go that compiles and then behaves differently, which is the failure mode
-// this design exists to avoid.
+// A named rejection is the contract of a builder that lowers part of the
+// language: the alternative is a program that runs and behaves differently,
+// which is the failure mode this design exists to avoid.
 type Unsupported struct {
 	// Construct is the human-readable name of what was rejected. It is the
 	// tally key in the corpus coverage report, so it must be stable and it
