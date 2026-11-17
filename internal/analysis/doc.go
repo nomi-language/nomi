@@ -385,10 +385,12 @@
 // and not an interface value), records only that: the IR builder renders
 // it at each instance by the same rule over the instance's kind.
 //
-// Each binary operator over a value that is not a primitive has a record
-// of what it means (operator_uses.go, Operators), made once the file's
-// variables are closed: the impl it calls (its OperatorImpls record, or for
-// a derive-synthesized body the same record made for it there), a
+// Each binary operator over a value that is not a primitive, and each
+// prefix `~~~` over one, has a record of what it means (operator_uses.go,
+// Operators), made once the file's variables are closed: the impl it calls
+// (a binary operator's OperatorImpls record, or for a derive-synthesized
+// body the same record made for it there; `~~~`'s one BitwiseNot impl of
+// its operand's type), a
 // comparison by shape (a tuple, anonymous struct or collection, or a
 // declared type no file writes or derives an Equatable for), a comparison
 // of two interface values by their run-time types, or, over a type

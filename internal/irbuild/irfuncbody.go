@@ -775,14 +775,31 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	if !ok {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	if f := bl.g.stdlibOperatorFor(t.Op, lk, rk); f != nil {
+	// The impl the checker recorded is called, unless the operands are of a
+	// kind the machine operates on itself; an operator over a type
+	// parameter is resolved at this instance's kinds.
+	spec := operIfaceByOp[t.Op]
+	og, it, f, recorded := bl.recordedOperatorImpl(t, lk)
+	if it != nil {
+		params, result, ok := bl.g.itemKinds(og, it)
+		if !ok {
+			return ir.NoTemp, kindInvalid, false, false
+		}
+		return bl.userOperatorCall(t, spec, og, it, params, result, lhs, rhs, lk, rk)
+	}
+	if !recorded {
+		f = bl.g.stdlibOperatorFor(t.Op, lk, rk)
+	} else if !stdOperatorFits(t.Op, f, lk, rk) {
+		f = nil
+	}
+	if f != nil {
 		return bl.stdOperatorCall(t, f, lhs, rhs)
 	}
 	if v, k, mobile, ok, handled := bl.stdGenericOperatorCall(t, lhs, rhs, lk, rk); handled {
 		return v, k, mobile, ok
 	}
 	if lk.def != nil && !isDecimalKind(lk) {
-		return bl.userOperatorCall(t, lhs, rhs, lk, rk)
+		return bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
 	}
 	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList || (lk == kindEmptyList && rk == kindEmptyList)) {
 		// `xs + ys` is List.concat's own `rt.ListConcat(xs, ys)` host call,
@@ -799,7 +816,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		// declares (`d * rate`, `impl Multiply<Rate, Decimal> for
 		// Decimal`) is the program's impl. Any other mixed-type operator
 		// is declined.
-		return bl.userOperatorCall(t, lhs, rhs, lk, rk)
+		return bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
 	}
 	if lk == kindString {
 		// `"a" + "b"` is concatenation, not arithmetic, and `+` is

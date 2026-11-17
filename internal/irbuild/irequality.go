@@ -339,11 +339,11 @@ func (g *gen) equatableImplOf(k kind) (*gen, *implDef) {
 // equatableVerdict is how `==` at t compares two values of k, a declared
 // type: through an impl (has), d of og when this program's files declare
 // it and nil for std's own, or by shape. It reads the checker's record of
-// the operator (operatorUse); an operator over a type parameter, and one
-// the builder synthesized, has none, and is resolved at k
-// (instanceEquatable). ok is false when the answer cannot be
-// established, or the impl the builder finds for k is not the one the
-// checker recorded.
+// the operator (operatorUse): the impl block of the function it names, as
+// the gen that registered it holds it (recordedImplItem). An operator
+// over a type parameter or over interface values, and one the builder
+// synthesized, names none, and is resolved at k (instanceEquatable); ok
+// is false when that answer cannot be established.
 func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *implDef, has, ok bool) {
 	use := bl.g.operatorUse(t)
 	if use == nil || use.Form == analysis.OperatorPerInstance || use.Form == analysis.OperatorDispatched {
@@ -352,14 +352,13 @@ func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *
 	if use.Form != analysis.OperatorByImpl || use.Impl == nil {
 		return nil, nil, false, true
 	}
-	og, d = bl.g.equatableImplOf(k)
-	if d == nil {
-		return nil, nil, true, true
+	if fd, ok := use.Impl.Method.(*ast.FuncDef); ok {
+		if og, it := bl.g.recordedImplItem(fd, k); it != nil {
+			return og, it.impl, true, true
+		}
 	}
-	if it := d.items["equal"]; use.Impl.Derived() != d.synth || !d.synth && (it == nil || it.decl == nil || ast.ImplMethodDecl(it.decl) != use.Impl.Method) {
-		return nil, nil, false, false
-	}
-	return og, d, true, true
+	// std's own impl, which stdEquality calls.
+	return nil, nil, true, true
 }
 
 // handWrittenEquatable is equatableVerdict for an enum or a distinct, whose
@@ -838,7 +837,7 @@ func resolvedEnumType(ty analysis.Type) (*analysis.EnumType, bool) {
 // operatorUse is the checker's record of what the operator t means
 // (analysis.FileAnalysis.Operators), nil for an operator over a primitive
 // and for one the builder synthesized.
-func (g *gen) operatorUse(t *ast.Binary) *analysis.OperatorUse {
+func (g *gen) operatorUse(t ast.Node) *analysis.OperatorUse {
 	fa := g.srcFA()
 	if fa == nil || t == nil {
 		return nil

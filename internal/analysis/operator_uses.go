@@ -24,7 +24,7 @@ const (
 	OperatorPerInstance
 )
 
-// OperatorUse is what one binary operator means (FileAnalysis.Operators):
+// OperatorUse is what one operator means (FileAnalysis.Operators):
 // the checker's decision, which the IR builder lowers.
 type OperatorUse struct {
 	Form OperatorForm
@@ -51,8 +51,8 @@ func operatorIface(op string) (string, string, bool) {
 	return "", "", false
 }
 
-// recordOperatorUses records what each binary operator the file's bodies
-// hold means, once every body is checked and its variables closed. An
+// recordOperatorUses records what each operator the file's bodies hold
+// means (a binary operator, a prefix `~~~`), once every body is checked and its variables closed. An
 // operator over a primitive has no record: the machine's operation is the
 // only one. A declared type whose impls the index holds but cannot narrow
 // to one (two files each write one) is left unrecorded, which the
@@ -65,7 +65,7 @@ func (c *checker) recordOperatorUses() {
 	for _, n := range c.operatorUses {
 		if use := operatorUseOf(p, c.fa, n); use != nil {
 			if c.fa.Operators == nil {
-				c.fa.Operators = map[*ast.Binary]*OperatorUse{}
+				c.fa.Operators = map[ast.Node]*OperatorUse{}
 			}
 			c.fa.Operators[n] = use
 		}
@@ -73,19 +73,45 @@ func (c *checker) recordOperatorUses() {
 	c.operatorUses = nil
 }
 
+// operatorSubject is the interface and function the operator n goes
+// through, and the type that implements it: a binary operator's left
+// operand's, `~~~`'s operand's (a subtype's value is its base's, as
+// checkBitwiseNot types it). ok is false for any other node, and for an
+// operand with no type.
+func operatorSubject(fa *FileAnalysis, n ast.Node) (iface, method string, t Type, ok bool) {
+	var operand ast.Node
+	switch n := n.(type) {
+	case *ast.Binary:
+		iface, method, ok = operatorIface(n.Op)
+		operand = n.Left
+	case *ast.Unary:
+		iface, method, ok = "BitwiseNot", "bitwise_not", n.Op == "~~~"
+		operand = n.Right
+	}
+	if !ok {
+		return "", "", nil, false
+	}
+	t, ok = fa.ExprTypes[operand]
+	if !ok || t == nil {
+		return "", "", nil, false
+	}
+	if _, unary := n.(*ast.Unary); unary && refinementOf(t) != nil {
+		t = RefinementBase(t)
+	}
+	return iface, method, t, true
+}
+
 // operatorUseOf is what the operator n means, nil for an operator over a
 // primitive.
-func operatorUseOf(p *Program, fa *FileAnalysis, n *ast.Binary) *OperatorUse {
-	iface, method, ok := operatorIface(n.Op)
+func operatorUseOf(p *Program, fa *FileAnalysis, n ast.Node) *OperatorUse {
+	iface, method, lt, ok := operatorSubject(fa, n)
 	if !ok {
 		return nil
 	}
-	lt, ok := fa.ExprTypes[n.Left]
-	if !ok || lt == nil {
-		return nil
-	}
-	if impl := fa.OperatorImpls[n]; impl != nil {
-		return &OperatorUse{Form: OperatorByImpl, Impl: impl}
+	if b, binary := n.(*ast.Binary); binary {
+		if impl := fa.OperatorImpls[b]; impl != nil {
+			return &OperatorUse{Form: OperatorByImpl, Impl: impl}
+		}
 	}
 	t := resolveTypeVar(ResolveClosed(lt))
 	switch t.(type) {
@@ -96,6 +122,10 @@ func operatorUseOf(p *Program, fa *FileAnalysis, n *ast.Binary) *OperatorUse {
 	case *InterfaceType, *ConjunctionType:
 		return &OperatorUse{Form: OperatorDispatched}
 	case *TupleType, *AnonStructType, *ListType, *MapType, *FuncType:
+		if _, binary := n.(*ast.Binary); !binary {
+			// No structural type has a BitwiseNot impl.
+			return nil
+		}
 		return &OperatorUse{Form: OperatorStructural}
 	}
 	name := concreteTypeName(t)

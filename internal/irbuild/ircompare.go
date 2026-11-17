@@ -577,8 +577,8 @@ func (bl *irScalarBuilder) shortCircuit(t *ast.Binary) (ir.Temp, kind, bool, boo
 func (bl *irScalarBuilder) rankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	ord := stdEnumKind(stdEnumOrdering)
-	impl := bl.g.implsByIface["Comparable"][k]
-	if impl == nil {
+	it, local := bl.localCompareImpl(t, k)
+	if !local {
 		pair := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
 		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
 		if p := bl.callerImplPlan(pair, args, "Comparable", "compare", k); p != nil && p.result == ord {
@@ -605,10 +605,9 @@ func (bl *irScalarBuilder) rankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rh
 		bl.side(c.Dst(), irScalarSide{k: kindBool})
 		return c.Dst(), kindBool, false, true
 	}
-	if !impl.lowerable {
+	if it != nil && !it.impl.lowerable {
 		return no()
 	}
-	it := impl.items["compare"]
 	if it == nil || !it.lowerable || len(it.params) != 2 || it.params[0] != k || it.params[1] != k || it.result != ord {
 		return no()
 	}
@@ -619,6 +618,23 @@ func (bl *irScalarBuilder) rankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rh
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: kindBool})
 	return c.Dst(), kindBool, false, true
+}
+
+// localCompareImpl is the `compare` of this file's `impl Comparable` that
+// the ordering operator t calls: the one the checker recorded for it
+// (recordedOperatorImpl), or for an operator over a type parameter, the
+// one this file registers for the instance's kind k. local is false when
+// the impl is another file's or std's; it is nil for a local block that
+// supplies no `compare`.
+func (bl *irScalarBuilder) localCompareImpl(t *ast.Binary, k kind) (it *implItem, local bool) {
+	og, it, _, recorded := bl.recordedOperatorImpl(t, k)
+	if recorded {
+		return it, it != nil && og == bl.g
+	}
+	if impl := bl.g.implsByIface["Comparable"][k]; impl != nil {
+		return impl.items["compare"], true
+	}
+	return nil, false
 }
 
 // comparableRankedCompare lowers `<`, `<=`, `>` or `>=` on a String, a Bool,

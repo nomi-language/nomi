@@ -47,12 +47,14 @@ func TestCheck_CollectionSpreads_Refuses(t *testing.T) {
 		want      string
 		line, col int
 	}{
-		"a list spread of another element": {"  xs = [1]\n  _a = [..xs, ..[\"b\"]]\n",
-			"list spread element type mismatch: Int vs String", 3, 15},
+		"a list spread of a literal of another element": {"  xs = [1]\n  _a = [..xs, ..[\"b\"]]\n",
+			"list element type mismatch: expected Int, got String", 3, 18},
+		"a list spread of a list of another element": {"  xs = [1]\n  ys = [\"b\"]\n  _a = [..xs, ..ys]\n",
+			"list spread element type mismatch: expected Int, got String", 4, 15},
 		"a list spread that is no Iter": {"  n = 1\n  _a = [0, ..n]\n",
 			"list spread `..` requires an Iter of the list's elements, got Int", 3, 12},
-		"a list spread of an Iter of another element": {"  _a = [0, ..Some(\"b\")]\n",
-			"list spread element type mismatch: Int vs String", 2, 12},
+		"an element beside a spread of an Iter of another element": {"  _a = [0, ..Some(\"b\")]\n",
+			"list element type mismatch: expected String, got Int", 2, 9},
 		"a vector spread that is no Iter": {"  v = Vector[1]\n  _a = Vector[1, ..v, ..2]\n",
 			"vector spread `..` requires an Iter of the vector's elements, got Int", 3, 23},
 		"a vector spread of a literal of another element": {"  v = Vector[1]\n  _a = Vector[1, ..v, ..[\"b\"]]\n",
@@ -121,12 +123,12 @@ func TestCheck_CollectionSpreads_AtAnExpectedElementType(t *testing.T) {
 // over the element.
 func TestCheck_CollectionSpreads_AtAnExpectedElementTypeRefuses(t *testing.T) {
 	for _, tc := range []struct{ name, body, want, at string }{
-		{"a list spread", "  base = [\"a\"]\n  _a: List<Int> = [..base, 1]\n", "list spread element type mismatch: Int vs String", "..base"},
+		{"a list spread", "  base = [\"a\"]\n  _a: List<Int> = [..base, 1]\n", "list spread element type mismatch: expected Int, got String", "..base"},
 		{"a vector spread", "  base = Vector[\"a\"]\n  _a: Vector<Int> = [..base, 1]\n", "vector spread element type mismatch: expected Int, got String", "..base"},
 		{"a set spread", "  base = Set[\"a\"]\n  _a: Set<Int> = [..base, 1]\n", "set spread element type mismatch: expected Int, got String", "..base"},
 		{"a list element", "  base = [1]\n  _a: List<Int> = [..base, \"a\"]\n", "list element type mismatch: expected Int, got String", "\"a\""},
 		{"a vector element", "  base = Vector[1]\n  _a: Vector<Int> = [..base, \"a\"]\n", "vector element type mismatch: expected Int, got String", "\"a\""},
-		{"a set element", "  base = Set[1]\n  _a: Set<Int> = [..base, \"a\"]\n", "set spread element type mismatch: expected Int, got String", "\"a\""},
+		{"a set element", "  base = Set[1]\n  _a: Set<Int> = [..base, \"a\"]\n", "set element type mismatch: expected Int, got String", "\"a\""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := "fn main()\n" + tc.body + "end\n"
@@ -193,5 +195,112 @@ func TestCheck_CollectionSpreads_ASpreadThatIsNoIterIsAtItsDots(t *testing.T) {
 				expectDiagAt(t, src, errs, want, "..n")
 			})
 		}
+	}
+}
+
+// spreadDecidesSource is a program whose `r` is the literal lit, beside
+// bindings of the collection kind ("List", "Vector", "Set") to spread.
+func spreadDecidesSource(kind, lit string) string {
+	return "enum Color\n  Red\n  Green\nend\n\nfn main()\n" +
+		"  xs: " + kind + "<Int> = [1]\n" +
+		"  words: " + kind + "<String> = [\"w\"]\n" +
+		"  ps: " + kind + "<PositiveInt> = [1]\n" +
+		"  bytes: " + kind + "<Byte> = [65]\n" +
+		"  cs: " + kind + "<Color> = [.Red]\n" +
+		"  n = -1\n" +
+		"  p: PositiveInt = 1\n" +
+		"  r = " + lit + "\n" +
+		"  _ = (r, xs, words, ps, bytes, cs, n, p)\n" +
+		"end\n"
+}
+
+var spreadDecidesKinds = []struct{ kind, name, head string }{
+	{"List", "list", ""},
+	{"Vector", "vector", "Vector"},
+	{"Set", "set", "Set"},
+}
+
+// With no expected type, a literal's spreads decide its element type
+// wherever they are written, the same way in a list, a vector and a set:
+// a loose element that does not fit is the error at it, and a later spread
+// of other elements the error at its `..`, each with the first spread's
+// element type as the expected one. Each source is refused: the test fails
+// if one is admitted.
+func TestCheck_CollectionSpreads_TheSpreadDecidesTheElementType(t *testing.T) {
+	for _, k := range spreadDecidesKinds {
+		for _, tc := range []struct{ lit, want, at string }{
+			{"[..xs, \"s\"]", " element type mismatch: expected Int, got String", "\"s\""},
+			{"[\"s\", ..xs]", " element type mismatch: expected Int, got String", "\"s\""},
+			{"[..xs, ..words]", " spread element type mismatch: expected Int, got String", "..words"},
+			{"[..words, ..xs]", " spread element type mismatch: expected String, got Int", "..xs"},
+			{"[..xs, 1, ..words]", " spread element type mismatch: expected Int, got String", "..words"},
+		} {
+			lit := k.head + tc.lit
+			t.Run(k.name+" "+lit, func(t *testing.T) {
+				src := spreadDecidesSource(k.kind, lit)
+				_, errs := checkSourceWithStdlib(src)
+				if len(errs) != 1 {
+					t.Fatalf("errors = %v, want exactly one", errs)
+				}
+				expectDiagAt(t, src, errs, k.name+tc.want, tc.at)
+			})
+		}
+	}
+}
+
+// What a spread's element type admits beside it with no expected type,
+// the same in a list, a vector and a set: a subtype beside its base, in
+// either order, among elements or among spreads, joins as the base; a
+// numeric literal adapts to the spread's element type; a bare variant
+// resolves against it.
+func TestCheck_CollectionSpreads_WhatTheSpreadsElementTypeAdmits(t *testing.T) {
+	for _, k := range spreadDecidesKinds {
+		for _, tc := range []struct{ lit, elem string }{
+			{"[..ps, n]", "Int"},
+			{"[n, ..ps]", "Int"},
+			{"[..xs, p]", "Int"},
+			{"[p, ..xs]", "Int"},
+			{"[..ps, ..xs]", "Int"},
+			{"[..xs, ..ps]", "Int"},
+			{"[..bytes, 66]", "Byte"},
+			{"[66, ..bytes]", "Byte"},
+			{"[..cs, .Green]", "Color"},
+			{"[.Green, ..cs]", "Color"},
+		} {
+			lit := k.head + tc.lit
+			t.Run(k.name+" "+lit, func(t *testing.T) {
+				expectBindingType(t, spreadDecidesSource(k.kind, lit), "r", k.kind+"<"+tc.elem+">")
+			})
+		}
+	}
+}
+
+// A spread of an interface type decides the element type as any spread
+// does: an element of another type that implements it enters it.
+func TestCheck_CollectionSpreads_AnInterfaceSpreadDecidesTheElementType(t *testing.T) {
+	for _, k := range spreadDecidesKinds[:2] {
+		for _, lit := range []string{"[..ds, \"a\"]", "[\"a\", ..ds]"} {
+			lit = k.head + lit
+			t.Run(k.name+" "+lit, func(t *testing.T) {
+				src := "fn main()\n  ds: " + k.kind + "<Display> = [1]\n  r = " + lit + "\n  _ = r\nend\n"
+				expectBindingType(t, src, "r", k.kind+"<Display>")
+			})
+		}
+	}
+}
+
+// A literal with no spread keeps its first element's type, which a later
+// element of another type is the error against.
+func TestCheck_CollectionSpreads_WithNoSpreadTheFirstElementDecides(t *testing.T) {
+	for _, k := range spreadDecidesKinds {
+		lit := k.head + "[1, \"s\"]"
+		t.Run(k.name, func(t *testing.T) {
+			src := "fn main()\n  r = " + lit + "\n  _ = r\nend\n"
+			_, errs := checkSourceWithStdlib(src)
+			if len(errs) != 1 {
+				t.Fatalf("errors = %v, want exactly one", errs)
+			}
+			expectDiagAt(t, src, errs, k.name+" element type mismatch: expected Int, got String", "\"s\"")
+		})
 	}
 }

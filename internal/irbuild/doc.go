@@ -161,9 +161,32 @@
 // be the record's `Callee.Impl`), and a plan that dispatches where it
 // runs only for a record with no impl (`verifyDispatched`). A call of an
 // instance of a generic std function is held by the template the
-// instance is built from (`stdInstCallAt`). An operator and an
-// interpolation hole that call an impl are held the same way to their
-// records (`verifyImplUse`: OperatorUse.Impl, DisplayRender.Method).
+// instance is built from (`stdInstCallAt`). An interpolation hole that
+// calls an impl is held the same way to its record (`verifyImplUse`:
+// DisplayRender.Method).
+//
+// # Operators from their records
+//
+// An operator (`a + b`, `a == b`, `a < b`, a prefix `~~~`) calls the
+// function its record names (analysis.OperatorUse.Impl.Method), read once
+// by `recordedOperatorImpl`: a program's impl, a derived one and one of a
+// std module lowered with the program is the item the gens registered for
+// that `fn` (`recordedImplItem`, over each gen's `implItemsByDecl`, which
+// `resolveImplDef` fills for every impl block, a generic receiver's once
+// per instance); std's own is the function of the recorded identity among
+// the std index's functions of its owner and name (`stdFuncByID`). The
+// same two lookups are what a qualified call's plan can reach an impl
+// function through from its record's `Callee.Decl`. The record does not
+// say whether the operands are a kind the machine operates on itself: it
+// names std's `host fn` for `Int + Int` too, so `binary` lowers Int,
+// Float, Decimal and String arithmetic natively, and calls std's impl
+// only where `stdOperatorNative` says the machine has no operation. An
+// operator over a type parameter (OperatorPerInstance) or over interface
+// values, and one the builder wrote itself, names no impl: it is selected
+// at the instance's kinds (`instanceOperatorImpl`, `stdlibOperatorFor`,
+// `instanceEquatable`, `localCompareImpl`), a selection a recorded
+// operator never reaches. `TestOperatorNameTestsOnlyGoDown` counts the
+// tests of a name left in the operator-lowering files.
 // A std function is one declaration in each parse of its module
 // (`sameDecl`: one analysis.StdFunc, wherever it sits; an impl's
 // function is told from a sibling impl's by its impl's interface and type
@@ -825,9 +848,9 @@
 //
 // `==` over a declared type reads the checker's record of the operator
 // (analysis.FileAnalysis.Operators) through `equatableVerdict`
-// (irequality.go): the impl it calls, which the builder finds by the
-// operand's kind and holds to the record (a derived impl of an enum or a
-// distinct compares by shape, its body), or a comparison by shape. An
+// (irequality.go): the impl it calls, the block of the recorded function
+// (`recordedImplItem`; a derived impl of an enum or a distinct compares by
+// shape, its body), or a comparison by shape. An
 // operator over a type parameter has only its bound recorded, and
 // `instanceEquatable` resolves it at the instance's kind by the lookups
 // below.

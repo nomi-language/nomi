@@ -29,6 +29,28 @@ func stdHostKey(id analysis.StdFunc) string {
 	return stdShortModule(id.Module) + "." + id.Owner + "." + id.Name
 }
 
+// stdFuncByID is the std function id names among those the std index
+// files under its owner and name (stdlibIndex.byType, the overload set
+// of every declaration of that spelling), told apart by identity: its
+// impl's interface and type arguments, which id carries. Nil for the zero
+// id and for one the index holds no function of.
+func (g *gen) stdFuncByID(id analysis.StdFunc) *stdFunc {
+	if g.std == nil || id.IsZero() || id.Owner == "" {
+		return nil
+	}
+	var found *stdFunc
+	for _, f := range g.std.byType[id.Owner+"."+id.Name] {
+		if isNilNode(f.node) || g.stdFuncIn(id, f.node) != id {
+			continue
+		}
+		if found != nil && found != f {
+			return nil
+		}
+		found = f
+	}
+	return found
+}
+
 // stdInstFuncOf is the std function id names that a program instantiates
 // for itself (stdModuleInstFunc), or nil.
 func (s *stdInstances) stdInstFuncOf(id analysis.StdFunc) *stdFunc {
