@@ -505,14 +505,7 @@ func (fa *FileAnalysis) complete(funcNode ast.Node, out Callee) Callee {
 			}
 		}
 	}
-	out = fa.reachedImpl(out)
-	switch out.Kind {
-	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
-		if !out.InProgram {
-			out.Std = fa.StdFuncOf(out.Decl)
-		}
-	}
-	return out
+	return fa.withStd(fa.reachedImpl(out))
 }
 
 // ownerOf is the type or interface base, a function's symbol, is declared

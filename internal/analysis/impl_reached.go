@@ -6,10 +6,9 @@ import "github.com/nomi-language/nomi/internal/ast"
 // (Callee.Impl) when the receiver's type is known at the call: the block
 // that declares the impl function the reference names or the checker
 // chose (DispatchImpl), or, for an interface function, the one block of
-// the interface for the receiver's type. With a block, the callee is
-// CalleeImpl and Decl the function that runs: the block's own, or the
-// interface's when the block inherits its default. A call through a type
-// parameter or on an interface value reaches no block here.
+// the interface for the receiver's type (interfaceImplAt). A call through
+// a type parameter or on an interface value reaches no block here; an
+// instance of its body asks CalleeAt.
 func (fa *FileAnalysis) reachedImpl(out Callee) Callee {
 	if fa == nil || out.Ref == nil {
 		return out
@@ -21,33 +20,54 @@ func (fa *FileAnalysis) reachedImpl(out Callee) Callee {
 			return out
 		}
 		out.Kind, out.Impl = CalleeImpl, b
+		return fa.withDeclaringFile(out)
 	case CalleeInterface:
-		im, ok := out.Decl.(*ast.InterfaceMethod)
-		if !ok || out.Qualifier.Kind == QualTypeParam {
+		if out.Qualifier.Kind == QualTypeParam {
 			return out
 		}
-		base := resolveRef(out.Ref)
-		b, _ := out.Impl.(*ast.ImplBlock)
 		recv := out.For
 		if out.Ref.DispatchReceiver != nil {
 			recv = out.Ref.DispatchReceiver
 		}
-		if b == nil {
-			b = fa.implBlockFor(recv, base.OwningInterface, fa.declaringOrigin(im))
-		}
-		if b == nil {
-			return out
-		}
-		out.Kind, out.Impl = CalleeImpl, b
-		if out.For == nil {
-			out.For = recv
-		}
-		if m := implBlockMethod(b, base.Name); m != nil {
-			out.Decl = m
-		}
-	default:
+		return fa.interfaceImplAt(out, recv)
+	}
+	return out
+}
+
+// interfaceImplAt is out, a call of an interface function, at recv, its
+// receiver's type: with a block (out's own, the one the checker selected,
+// else the one block of the interface for recv), CalleeImpl, Impl that
+// block and Decl the function that runs, the block's own or, where the
+// block inherits it, the interface's. out unchanged when recv is no known
+// type (a type parameter, an interface value) or no single block answers.
+// The one resolver of an interface call's impl: reachedImpl asks it at
+// the type the call is checked with, CalleeAt at an instance's.
+func (fa *FileAnalysis) interfaceImplAt(out Callee, recv Type) Callee {
+	im, ok := out.Decl.(*ast.InterfaceMethod)
+	if !ok {
 		return out
 	}
+	base := resolveRef(out.Ref)
+	b, _ := out.Impl.(*ast.ImplBlock)
+	if b == nil {
+		b = fa.implBlockFor(recv, base.OwningInterface, fa.declaringOrigin(im))
+	}
+	if b == nil {
+		return out
+	}
+	out.Kind, out.Impl = CalleeImpl, b
+	if out.For == nil {
+		out.For = recv
+	}
+	if m := implBlockMethod(b, base.Name); m != nil {
+		out.Decl = m
+	}
+	return fa.withDeclaringFile(out)
+}
+
+// withDeclaringFile is out with, for a `fn` it reaches, whether the
+// program declares it and the path of the file that does.
+func (fa *FileAnalysis) withDeclaringFile(out Callee) Callee {
 	if fd, ok := out.Decl.(*ast.FuncDef); ok {
 		out.InProgram = fa.inProgram(fd)
 		if p := fa.Program(); p != nil {
@@ -57,6 +77,53 @@ func (fa *FileAnalysis) reachedImpl(out Callee) Callee {
 		}
 	}
 	return out
+}
+
+// withStd is out with its std identity (Callee.Std) when it reaches a
+// function no program file declares.
+func (fa *FileAnalysis) withStd(out Callee) Callee {
+	switch out.Kind {
+	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
+		if !out.InProgram {
+			out.Std = fa.StdFuncOf(out.Decl)
+		}
+	}
+	return out
+}
+
+// CalleeAt is c, the callee the checker recorded for a call inside a
+// generic body, at an instance of the body: by answers the type each of
+// the body's type parameters stands for there (ReplaceTypeParams' form).
+// The body is checked once, so a call of an interface function whose
+// receiver's type is a type parameter (`T.area(x)`, `Shape.area(x)` with
+// `x: T`, `T.from_json(j)`) records the interface's function and no impl
+// (CalleeInterface, For the type parameter). At an instance where For is
+// a known type, the answer is what a call written at that type records:
+// For substituted, and Kind, Decl, Impl, File, InProgram and Std as
+// reachedImpl fills them (interfaceImplAt). c unchanged for any other
+// callee, and where the receiver stays unknown: a type parameter by does
+// not answer for, an interface type, a type with no single block of the
+// interface.
+func (fa *FileAnalysis) CalleeAt(c Callee, by func(*TypeParam_) (Type, bool)) Callee {
+	if fa == nil || c.Kind != CalleeInterface || c.Ref == nil || c.Impl != nil || c.For == nil {
+		return c
+	}
+	replaced := false
+	recv, all := ReplaceTypeParams(resolveTypeVar(c.For), func(p *TypeParam_) (Type, bool) {
+		t, ok := by(p)
+		replaced = replaced || ok
+		return t, ok
+	})
+	if !all || !replaced {
+		return c
+	}
+	at := c
+	at.For = recv
+	at = fa.interfaceImplAt(at, recv)
+	if at.Impl == nil {
+		return c
+	}
+	return fa.withStd(at)
 }
 
 // declaringOrigin is the build key of the file that declares node, a
