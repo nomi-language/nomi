@@ -21,6 +21,12 @@ end`,
 		"direct, through an anonymous struct": `fn nest<T>(x: T, n: Int) -> Int
   if n == 0 then 0 else nest({v: x}, n - 1)
 end`,
+		"an anonymous struct parameter": `fn deeper<T>(r: {v: T}, n: Int) -> Int
+  if n == 0 then 0 else deeper({v: {v: r.v}}, n - 1)
+end`,
+		"a vector parameter": `fn stack<T>(r: Vector<T>, n: Int) -> Int
+  if n == 0 then 0 else stack(Vector[r], n - 1)
+end`,
 		"mutual, through a list": `fn ping<T>(x: T, n: Int) -> Int
   if n == 0 then 0 else pong([x], n - 1)
 end

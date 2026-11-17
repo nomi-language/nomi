@@ -139,7 +139,7 @@ func (c *checker) calledInterface(callee ast.Node, base *Symbol) *InterfaceType 
 
 // callInterfaceInstance is interface it at the type arguments a call of
 // its function name is instantiated at, ct: its own parameters are read
-// off ct by matching the function's signature against it (elabMatch).
+// off ct by matching the function's signature against it (matchTypeParams).
 // nil when one is not found there.
 func callInterfaceInstance(it *InterfaceType, name string, ct Type) *InterfaceType {
 	if len(it.TypeParamDefs) == 0 {
@@ -153,10 +153,10 @@ func callInterfaceInstance(it *InterfaceType, name string, ct Type) *InterfaceTy
 	solved := map[*TypeParam_]Type{}
 	for i := range decl.Params {
 		if i < len(inst.Params) {
-			elabMatch(decl.Params[i], inst.Params[i], solved, 0)
+			matchTypeParams(decl.Params[i], inst.Params[i], solved)
 		}
 	}
-	elabMatch(decl.Return, inst.Return, solved, 0)
+	matchTypeParams(decl.Return, inst.Return, solved)
 	args := make([]Type, len(it.TypeParamDefs))
 	for i, d := range it.TypeParamDefs {
 		t, found := solved[d]

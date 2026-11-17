@@ -864,31 +864,6 @@ func typesMayOverlap(a, b Type) bool {
 	if TypesEqual(a, b) {
 		return true
 	}
-	switch at := a.(type) {
-	case *ListType:
-		bt, ok := b.(*ListType)
-		return ok && typesMayOverlap(at.Elem, bt.Elem)
-	case *MapType:
-		bt, ok := b.(*MapType)
-		return ok && typesMayOverlap(at.Key, bt.Key) && typesMayOverlap(at.Val, bt.Val)
-	case *TupleType:
-		bt, ok := b.(*TupleType)
-		return ok && argsMayOverlap(at.Elems, bt.Elems)
-	case *FuncType:
-		bt, ok := b.(*FuncType)
-		return ok && argsMayOverlap(at.Params, bt.Params) && typesMayOverlap(at.Return, bt.Return)
-	case *StructType:
-		bt, ok := b.(*StructType)
-		return ok && at.Name == bt.Name && argsMayOverlap(at.TypeArgs, bt.TypeArgs)
-	case *EnumType:
-		bt, ok := b.(*EnumType)
-		return ok && at.Name == bt.Name && argsMayOverlap(at.TypeArgs, bt.TypeArgs)
-	case *DistinctType:
-		bt, ok := b.(*DistinctType)
-		return ok && at.Name == bt.Name && argsMayOverlap(at.TypeArgs, bt.TypeArgs)
-	case *InterfaceType:
-		bt, ok := b.(*InterfaceType)
-		return ok && at.Name == bt.Name && argsMayOverlap(at.TypeArgs, bt.TypeArgs)
-	}
-	return false
+	as, bs, same := pairedTypeChildren(a, b)
+	return same && argsMayOverlap(as, bs)
 }
