@@ -88,6 +88,27 @@ const (
 	routeRequestOn
 	routeAnswerOn
 	routeRecordedOn
+
+	// The routes below are keyed by what a call is qualified with
+	// (stdQualRoutes), and typeQualCall lowers each.
+
+	// routeStructUpdate is `Struct.update` (structUpdateCall).
+	routeStructUpdate
+	// routeHash is `Hashable.hash`: a tuple's (tupleHashCall), an
+	// interface value's (existentialHashCall), or that of a type that
+	// meets Hashable by its equality (structuralHashCall).
+	routeHash
+	// routeToJson is `ToJson.to_json` and `to_json_field` over a record
+	// (recordToJsonCall).
+	routeToJson
+	// routeCompare is `Comparable.compare` over tuples (tupleCompareCall).
+	routeCompare
+	// routeEquatableEqual is `Equatable.equal`: a container's in a std
+	// body (containerEqualCall), and over interface values, tuples,
+	// records and types equal by `==` (structuralEqualCall).
+	routeEquatableEqual
+	// routeDisplay is `Display.to_string`, rendered by the operand's kind.
+	routeDisplay
 )
 
 // stdRoutes are the std functions the builder lowers by its own route,
@@ -102,6 +123,70 @@ var stdRoutes = map[analysis.StdFunc]stdRoute{
 	{Module: "std/http/host", Name: "request_on"}:  routeRequestOn,
 	{Module: "std/http/host", Name: "answer_on"}:   routeAnswerOn,
 	{Module: "std/http/host", Name: "recorded_on"}: routeRecordedOn,
+}
+
+// stdQualKey names a std function by what a call of it is qualified
+// with: the std type or interface (analysis.Callee.RouteOwner) and the
+// method. It is a different key from the function the call reaches
+// (analysis.Callee.Std, stdRoutes' key): `Debug.inspect(s)` is qualified
+// with Debug and reaches String's impl.
+type stdQualKey struct {
+	Owner  analysis.StdType
+	Method string
+}
+
+// The std types and interfaces stdQualRoutes names.
+var (
+	stdStructType     = analysis.StdType{Module: "std/structs", Name: "Struct"}
+	stdComparableType = analysis.StdType{Module: "std/comparable", Name: "Comparable"}
+	stdEquatableType  = analysis.StdType{Module: "std/equatable", Name: "Equatable"}
+	stdDisplayType    = analysis.StdType{Module: "std/display", Name: "Display"}
+)
+
+// stdQualRoutes are the std functions typeQualCall lowers by a route of
+// its own, keyed by what the call is qualified with (qualRoute). A
+// program's type or interface of the same name has no std identity, so it
+// never reaches an entry.
+var stdQualRoutes = stdQualRouteTable()
+
+func stdQualRouteTable() map[stdQualKey]stdRoute {
+	return map[stdQualKey]stdRoute{
+		{stdStructType, "update"}:      routeStructUpdate,
+		{stdHashable, "hash"}:          routeHash,
+		{stdToJson, "to_json"}:         routeToJson,
+		{stdToJson, "to_json_field"}:   routeToJson,
+		{stdComparableType, "compare"}: routeCompare,
+		{stdEquatableType, "equal"}:    routeEquatableEqual,
+		{stdDisplayType, "to_string"}:  routeDisplay,
+	}
+}
+
+// qualRoute is the route typeQualCall lowers t, `ti.method(...)`, by: the
+// entry of stdQualRoutes for what the call's record says it is qualified
+// with, or 0.
+//
+// Two kinds of call have no record of the owner they are written with,
+// and are reached by the owner the builder wrote, resolved in this file's
+// scope: code the checker never checked (markUnchecked), and a copy the
+// builder respelled with a type parameter's argument as its owner
+// (stdKindQualCall's `Int.to_string` for `T.to_string`, ifaceQualified's
+// `Display.to_string`), whose record names the parameter.
+func (bl *irScalarBuilder) qualRoute(t *ast.Call, ti *ast.TypeIdent, method string) (stdRoute, stdQualKey) {
+	g := bl.g
+	owner := g.routeCallee(t).RouteOwner()
+	respelled := owner.Kind == analysis.QualTypeParam && owner.Param != nil && owner.Param.Name != ti.Name
+	if g.isUnchecked(t) || respelled {
+		if _, local := g.blockLocalNamed(ti.Name); local {
+			return 0, stdQualKey{}
+		}
+		fa := g.srcFA()
+		owner = fa.QualifierOfSymbol(resolvedTypeSymbol(fa, ti.Name))
+	}
+	if owner.Std.IsZero() {
+		return 0, stdQualKey{}
+	}
+	key := stdQualKey{owner.Std, method}
+	return stdQualRoutes[key], key
 }
 
 // stdRouteCall lowers t, a call of id, by id's route. handled is false

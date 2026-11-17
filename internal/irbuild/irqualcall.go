@@ -597,6 +597,7 @@ func (bl *irScalarBuilder) markSignalCallback(cb ast.Node) (func(), bool) {
 // Every fact it reads about the call is keyed on t, the call as written.
 func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
+	route, _ := bl.qualRoute(t, ti, method)
 	signalOwner := len(t.Args) == 2 && bl.signallingOwner(ti.Name, method)
 	if signalOwner {
 		// The operations the VM drives a signalling callback through.
@@ -607,7 +608,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if ti.Name == "Iter" && irSeededIterMethod(method) {
 		return bl.iterReduceCall(t, method)
 	}
-	if ti.Name == "Struct" && method == "update" && !bl.g.isBoundTypeParam("Struct") {
+	if route == routeStructUpdate {
 		return bl.structUpdateCall(t)
 	}
 	if signalOwner && !irSeededIterMethod(method) {
@@ -633,33 +634,29 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			return bl.containerEqualCall(t, ti.Name)
 		}
 	}
-	if ti.Name == "Hashable" && method == "hash" {
-		if _, local := bl.g.types["Hashable"]; !local {
-			if v, rk, mobile, ok, handled := bl.tupleHashCall(t); handled {
-				return v, rk, mobile, ok
-			}
+	switch route {
+	case routeHash:
+		if v, rk, mobile, ok, handled := bl.tupleHashCall(t); handled {
+			return v, rk, mobile, ok
 		}
-	}
-	if ti.Name == "ToJson" && (method == "to_json" || method == "to_json_field") {
+	case routeToJson:
 		// Only std's ToJson admits a record (irrecordjson.go).
 		if v, rk, mobile, ok, handled := bl.recordToJsonCall(t, method); handled {
 			return v, rk, mobile, ok
 		}
-	}
-	if ti.Name == "Comparable" && method == "compare" {
-		if _, local := bl.g.types["Comparable"]; !local {
-			if v, rk, mobile, ok, handled := bl.tupleCompareCall(t); handled {
-				return v, rk, mobile, ok
-			}
+	case routeCompare:
+		if v, rk, mobile, ok, handled := bl.tupleCompareCall(t); handled {
+			return v, rk, mobile, ok
 		}
-	}
-	if ti.Name == "Equatable" && method == "equal" && len(t.Args) == 2 && bl.g.stdModule != "" {
-		// `Equatable.equal(a.max_age, b.max_age)` in a std body (a derived
-		// impl's field over a `Maybe<Int>`): a std module holds no generic
-		// instance, and the container's equality is the structural
-		// comparison containerEqualCall lowers.
-		if owner := bl.equatableContainerOwner(t); owner != "" {
-			return bl.containerEqualCall(t, owner)
+	case routeEquatableEqual:
+		if len(t.Args) == 2 && bl.g.stdModule != "" {
+			// `Equatable.equal(a.max_age, b.max_age)` in a std body (a
+			// derived impl's field over a `Maybe<Int>`): a std module holds
+			// no generic instance, and the container's equality is the
+			// structural comparison containerEqualCall lowers.
+			if owner := bl.equatableContainerOwner(t); owner != "" {
+				return bl.containerEqualCall(t, owner)
+			}
 		}
 	}
 	if len(t.Args) == 1 && irPreludePredicate(ti.Name, method) != "" {
@@ -689,31 +686,34 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if v, k, mobile, ok, handled := bl.scalarEqualCall(t, args, ti.Name, method); handled {
 		return v, k, mobile, ok
 	}
-	if v, ok, handled := bl.structuralEqualCall(t, args, ti.Name, method); handled {
-		return v, kindBool, false, ok
-	}
-	if v, owned := bl.existentialHashCall(t, args, ti.Name, method); owned {
-		return v, kindInt, false, true
-	}
-	if v, owned := bl.structuralHashCall(t, args, ti.Name, method); owned {
-		return v, kindInt, false, true
-	}
-	if method == "to_string" && (ti.Name == "Int" || ti.Name == "Float" || ti.Name == "Bool" || ti.Name == "String") {
-		return bl.scalarTextCall(t, args, ti.Name)
-	}
-	if method == "to_string" && ti.Name == "Display" && args.ok && len(args.kinds) == 1 && args.mobile[0] && irDisplayScalar(args.kinds[0]) {
-		if _, local := bl.g.types["Display"]; !local && bl.g.stdModule == "" {
+	switch route {
+	case routeEquatableEqual:
+		if v, ok, handled := bl.structuralEqualCall(t, args); handled {
+			return v, kindBool, false, ok
+		}
+	case routeHash:
+		if v, owned := bl.existentialHashCall(t, args); owned {
+			return v, kindInt, false, true
+		}
+		if v, owned := bl.structuralHashCall(t, args); owned {
+			return v, kindInt, false, true
+		}
+	case routeDisplay:
+		if args.ok && len(args.kinds) == 1 && args.mobile[0] && irDisplayScalar(args.kinds[0]) && bl.g.stdModule == "" {
 			v, k, mobile, ok := bl.scalarTextCall(t, args, args.kinds[0].nomi())
 			return v, k, mobile, ok
 		}
+		if args.ok && len(args.kinds) == 1 && irStdDisplayExistential(args.kinds[0]) {
+			// `Display.to_string(v)` over std Display's existential: the VM
+			// renders the value it holds through that value's own impl.
+			r := ir.NewRenderDisplayErased(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
+			bl.b.Append(r)
+			bl.side(r.Dst(), irScalarSide{k: kindString})
+			return r.Dst(), kindString, false, true
+		}
 	}
-	if method == "to_string" && ti.Name == "Display" && args.ok && len(args.kinds) == 1 && irStdDisplayExistential(args.kinds[0]) {
-		// `Display.to_string(v)` over std Display's existential: the VM
-		// renders the value it holds through that value's own impl.
-		r := ir.NewRenderDisplayErased(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: kindString})
-		return r.Dst(), kindString, false, true
+	if method == "to_string" && (ti.Name == "Int" || ti.Name == "Float" || ti.Name == "Bool" || ti.Name == "String") {
+		return bl.scalarTextCall(t, args, ti.Name)
 	}
 	if ti.Name == "Iter" {
 		return bl.iterCall(t, args, method, irIterSourceArg(t))
@@ -753,24 +753,25 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, ti.Name, method); handled {
 		return v, k, mobile, ok
 	}
-	if method == "to_string" && ti.Name == "Display" && args.ok && len(args.kinds) == 1 && irStructuralDisplayKind(args.kinds[0]) {
-		// `Display.to_string(x)` over a value with no nominal part, as
-		// std's own instances call it on an element (`List.to_string<Bool>`
-		// renders each Bool this way): the text is structural, which
-		// rt.DisplayText is.
-		if _, local := bl.g.types["Display"]; !local {
+	if route == routeDisplay && args.ok && len(args.kinds) == 1 {
+		// The rest of `Display.to_string`'s cases, after the interface's
+		// container impls (ifaceContainerCall).
+		if irStructuralDisplayKind(args.kinds[0]) {
+			// `Display.to_string(x)` over a value with no nominal part, as
+			// std's own instances call it on an element
+			// (`List.to_string<Bool>` renders each Bool this way): the text
+			// is structural, which rt.DisplayText is.
 			r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
 			bl.b.Append(r)
 			bl.side(r.Dst(), irScalarSide{k: kindString})
 			return r.Dst(), kindString, false, true
 		}
-	}
-	if method == "to_string" && ti.Name == "Display" && args.ok && len(args.kinds) == 1 &&
-		(irRetainedRecordKind(args.kinds[0]) || irRetainedTupleKind(args.kinds[0])) {
-		// A tuple or record with a nominal part renders as its
-		// interpolation does.
-		if r, ok := bl.displayValue(t.Args[0], args.temps[0], args.kinds[0]); ok {
-			return r, kindString, false, true
+		if irRetainedRecordKind(args.kinds[0]) || irRetainedTupleKind(args.kinds[0]) {
+			// A tuple or record with a nominal part renders as its
+			// interpolation does.
+			if r, ok := bl.displayValue(t.Args[0], args.temps[0], args.kinds[0]); ok {
+				return r, kindString, false, true
+			}
 		}
 	}
 	if p := bl.stdRecvOwnerPlan(t, args, ti.Name, method); p != nil {
