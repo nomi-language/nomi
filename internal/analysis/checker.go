@@ -4471,7 +4471,7 @@ func (c *checker) blockResult(block *ast.Block, last Type) Type {
 	if n == 0 || last == nil || isInfallibleLike(last) {
 		return last
 	}
-	if c.fa.leaves(block.Stmts[n-1])&(exitReturn|exitBreak|exitContinue) != 0 {
+	if c.fa.leaves(block.Stmts[n-1], false)&(exitReturn|exitBreak|exitContinue) != 0 {
 		return TypeInfallible
 	}
 	return last

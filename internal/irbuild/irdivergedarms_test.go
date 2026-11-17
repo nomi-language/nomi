@@ -11,8 +11,8 @@ import "testing"
 // An Iter.loop whose tail `case` or `if` leaves the iteration in every arm,
 // by `break`, `break v`, `continue` and `return v` in any mix, in bare arms,
 // block arms, an `if`/`else`, a `case` nested in an arm, and a binding whose
-// arms all leave followed by statements that never run. The loops read a
-// channel so a `continue` makes progress.
+// arms all leave, which ends the callback. The loops read a channel so a
+// `continue` makes progress.
 func TestIRDivergedArms_IterLoopTail(t *testing.T) {
 	verifyLambdaProgram(t, `import std::channels.{Channel, Receiver, Sender}
 import std::io
@@ -159,22 +159,18 @@ end
 
 fn binding(input: Receiver<String>) -> Int
     Iter.loop(0, fn n ->
-        y = case Receiver.receive(input)
+        _y = case Receiver.receive(input)
             Some("skip") -> continue
             Some(t) -> return n + String.length(t)
             None -> break n
         end
-        io.print("never")
-        y
     end)
 end
 
 fn binding_if(input: Receiver<String>) -> Int
     Iter.loop(0, fn n ->
         t = Receiver.receive(input)
-        y = if t == None then break n else return n + 1
-        io.print("never")
-        y
+        _y = if t == None then break n else return n + 1
     end)
 end
 
@@ -244,12 +240,10 @@ fn main()
     end) |> Iter.to_list()
     io.inspect(d)
     e = Iter.map(xs, fn x ->
-        y = case x
+        _y = case x
             1 -> continue
             _ -> break 7
         end
-        io.inspect(y)
-        x
     end) |> Iter.to_list()
     io.inspect(e)
     f = Iter.filter(xs, fn x ->
@@ -264,8 +258,7 @@ fn main()
     end) |> Iter.to_list()
     io.inspect(f)
     g = Iter.filter(xs, fn x ->
-        y = if x == 1 then continue else break True
-        y
+        _y = if x == 1 then continue else break True
     end) |> Iter.to_list()
     io.inspect(g)
     Iter.each(xs, fn x ->
@@ -339,12 +332,10 @@ fn main()
     end) |> Iter.to_list()
     io.inspect(totals)
     h = fn x: Int ->
-        y = case x
+        _y = case x
             0 -> return 1
             _ -> return 2
         end
-        io.inspect(y)
-        3
     end
     io.inspect(h(0))
     io.inspect(h(5))
@@ -352,24 +343,19 @@ end
 `, "6\n[4, 4]\n[1, 0]\n1\n2\n")
 }
 
-// A binding whose arms all return, in a named function, followed by
-// statements that never run.
+// A binding whose arms all return, ending a named function.
 func TestIRDivergedArms_NamedFunctionBinding(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
 fn f(x: Int) -> Int
-    y = case x
+    _y = case x
         0 -> return 1
         _ -> return 2
     end
-    io.print("never")
-    y
 end
 
 fn g(x: Int) -> Int
-    y = if x > 0 then return 1 else return 2
-    io.inspect(y)
-    3
+    _y = if x > 0 then return 1 else return 2
 end
 
 fn main()
@@ -445,12 +431,10 @@ fn piped(x: Int) -> Int
 end
 
 fn bound(x: Int) -> Int
-    y = calls(case x
+    _y = calls(case x
         0 -> return 70
         _ -> return 80
     end)
-    io.print("never")
-    y
 end
 
 fn statement(x: Int) -> Int
@@ -458,8 +442,6 @@ fn statement(x: Int) -> Int
         0 -> return 90
         _ -> return 91
     end)
-    io.print("never")
-    0
 end
 
 fn discarded(x: Int)
@@ -469,7 +451,6 @@ fn discarded(x: Int)
             return
         _ -> return
     end)
-    io.print("never")
 end
 
 fn parse(s: String) -> Result<Int, String>
@@ -480,21 +461,19 @@ fn parse(s: String) -> Result<Int, String>
 end
 
 fn tried(x: Int) -> Result<Int, String>
-    n = parse(case x
+    _n = parse(case x
         0 -> return Ok(100)
         _ -> return Err("no")
     end)?
-    Ok(n)
 end
 
 fn tried_arm(s: String) -> Result<Int, String>
-    n = parse(case s
+    _n = parse(case s
         "" -> return Err("empty")
         _ ->
             m = parse(s)?
             return Ok(m * 2)
     end)?
-    Ok(n)
 end
 
 fn in_arm(x: Int, y: Int) -> Int
@@ -624,29 +603,24 @@ fn add(a: Int, b: Int) -> Int
 end
 
 fn interp(c: Bool) -> Int
-    s = "a ${n(1)} ${if c then return 10 else return 20} ${n(2)}"
-    String.length(s)
+    _s = "a ${n(1)} ${if c then return 10 else return 20} ${n(2)}"
 end
 
 fn debug(c: Bool) -> Int
     dbg(if c then return 11 else return 21)
-    3
 end
 
 fn deferred(c: Bool) -> Int
     defer note(n(1), if c then return 12 else return 22)
-    3
 end
 
 
 fn tuple(c: Bool) -> Int
-    (a, b) = pair(n(1), if c then return 14 else return 24)
-    a + b
+    (_a, _b) = pair(n(1), if c then return 14 else return 24)
 end
 
 fn pattern(c: Bool) -> Int
-    Some(v) = wrap(if c then return 15 else return 25) else return 0
-    v
+    Some(_v) = wrap(if c then return 15 else return 25) else return 0
 end
 
 fn returned(c: Bool) -> Int
@@ -654,33 +628,27 @@ fn returned(c: Bool) -> Int
 end
 
 fn map_lit(c: Bool) -> Int
-    m = {n(1) => n(2), n(3) => if c then return 17 else return 27}
-    Iter.count(m)
+    _m = {n(1) => n(2), n(3) => if c then return 17 else return 27}
 end
 
 fn range_lit(c: Bool) -> Int
-    r = n(1)..(if c then return 18 else return 28)
-    Iter.count(r)
+    _r = n(1)..(if c then return 18 else return 28)
 end
 
 fn vector_lit(c: Bool) -> Int
-    v = Vector[n(1), if c then return 19 else return 29, n(2)]
-    Vector.length(v)
+    _v = Vector[n(1), if c then return 19 else return 29, n(2)]
 end
 
 fn set_lit(c: Bool) -> Int
-    v = Set[n(1), if c then return 30 else return 40]
-    Iter.count(v)
+    _v = Set[n(1), if c then return 30 else return 40]
 end
 
 fn spread_item(c: Bool) -> Int
-    v = [n(1), ..more(n(2)), if c then return 31 else return 41]
-    List.length(v)
+    _v = [n(1), ..more(n(2)), if c then return 31 else return 41]
 end
 
 fn spread_head(c: Bool) -> Int
-    v = [n(1), ..more(if c then return 32 else return 42), n(2)]
-    List.length(v)
+    _v = [n(1), ..more(if c then return 32 else return 42), n(2)]
 end
 
 fn spread_order() -> Int
@@ -689,18 +657,15 @@ fn spread_order() -> Int
 end
 
 fn struct_spread(c: Bool) -> Int
-    p = {..base(n(1)), y: if c then return 33 else return 43}
-    p.x
+    _p = {..base(n(1)), y: if c then return 33 else return 43}
 end
 
 fn is_test(c: Bool) -> Int
-    b = wrap(if c then return 34 else return 44) is Some(_)
-    if b then 1 else 0
+    _b = wrap(if c then return 34 else return 44) is Some(_)
 end
 
 fn ascribed(c: Bool) -> Int
-    v = add(n(1), (if c then return 35 else return 45) as Int)
-    v
+    _v = add(n(1), (if c then return 35 else return 45) as Int)
 end
 
 fn named(c: Bool) -> Int
@@ -720,16 +685,14 @@ fn field(c: Bool) -> Int
 end
 
 fn nested(c: Bool) -> Int
-    s = "a ${add(n(1), dbg(if c then return 50 else return 60))}"
-    String.length(s)
+    _s = "a ${add(n(1), dbg(if c then return 50 else return 60))}"
 end
 
 fn case_region(k: Int) -> Int
-    s = "${case k
+    _s = "${case k
         0 -> return 51
         _ -> return 61
     end}"
-    String.length(s)
 end
 
 fn main()
@@ -825,7 +788,6 @@ end
 
 fn pick(c: Bool) -> String
     with App.greeting = "x ${if c then return "left" else return "right"}"
-    App.greeting
 end
 
 fn main()
@@ -979,4 +941,62 @@ fn main()
     io.print(in_a_branch(False))
 end
 `, "1\n2\n3\nn 1\nnote 100\n6\n7\n10\nn 2\n11\n13\n15\n")
+}
+
+// A branch or an arm whose last statement leaves through an operand it
+// always evaluates leaves, so an `if` or a `case` of such branches is a
+// region that leaves: as a statement, as a binding's value, and with the
+// operand as its own condition. The checker's answer (analysis, leaves) is
+// the one the builder reads.
+func TestIRDivergedArms_BranchEndingInALeavingOperand(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+
+fn close(n: Int)
+    io.print("close ${n}")
+end
+
+fn branch(c: Bool) -> Int
+    if c then
+        close(if c then return 3 else return 30)
+    else
+        return 4
+    end
+end
+
+fn arm(n: Int) -> Int
+    case n
+        0 -> close(if n == 0 then return 5 else return 50)
+        _ ->
+            defer close(if n > 1 then return 6 else return 60)
+    end
+end
+
+fn bound(c: Bool) -> Int
+    _y = if c then
+        close(if c then return 7 else return 70)
+    else
+        return 8
+    end
+end
+
+fn cond(c: Bool) -> Int
+    if (if c then return 9 else return 90) then
+        1
+    else
+        2
+    end
+end
+
+fn main()
+    io.print(branch(True))
+    io.print(branch(False))
+    io.print(arm(0))
+    io.print(arm(1))
+    io.print(arm(2))
+    io.print(bound(True))
+    io.print(bound(False))
+    io.print(cond(True))
+    io.print(cond(False))
+end
+`, "3\n4\n5\n60\n6\n7\n8\n9\n90\n")
 }
