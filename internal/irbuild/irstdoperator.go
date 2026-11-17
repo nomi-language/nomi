@@ -6,6 +6,9 @@ import (
 )
 
 func (bl *irScalarBuilder) stdOperatorCall(at *ast.Binary, f *stdFunc, left, right ir.Temp) (ir.Temp, kind, bool, bool) {
+	if use := bl.g.srcFA().Operators[at]; use != nil && use.Impl != nil {
+		bl.g.verifyImplUse(at, use.Impl.Method, f.node)
+	}
 	if f.canon != nil {
 		f = f.canon
 	}

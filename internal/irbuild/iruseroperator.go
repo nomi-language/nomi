@@ -33,6 +33,10 @@ func (bl *irScalarBuilder) userOperatorCall(at *ast.Binary, left, right ir.Temp,
 	if rival || it == nil || !it.lowerable || len(params) != 2 || len(it.params0) != 2 || params[0] != lk || params[1] != rk || !irCallableValueKind(result) {
 		return ir.NoTemp, kindInvalid, false, false
 	}
+	if use := bl.g.srcFA().Operators[at]; use != nil && use.Impl != nil {
+		src, _ := it.source()
+		bl.g.verifyImplUse(at, use.Impl.Method, src)
+	}
 	n := ir.NewCall(bl.g.irNodePos(at), bl.f.NewTemp(), irCallSite(at), og.irCalleeSym(it, spec.nomi+"."+spec.method), left, right)
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: result, deferrable: true})

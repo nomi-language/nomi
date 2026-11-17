@@ -165,6 +165,12 @@ func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind) (ir.Tem
 	if plan == nil || plan.result != kindString {
 		return ir.NoTemp, false
 	}
+	// The record is at's own value's: a render of another value at its
+	// position (a typed literal's parse error) is no hole's.
+	if rec := bl.g.srcFA().HoleDisplays[at]; rec != nil && bl.g.checkedKind(at) == k {
+		target, _ := irQualPlanTarget(plan)
+		bl.g.verifyImplUse(at, rec.Method, target)
+	}
 	v, _, _, ok := bl.qualEmit(call, args, plan)
 	return v, ok
 }
