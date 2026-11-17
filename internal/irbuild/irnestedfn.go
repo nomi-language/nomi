@@ -327,11 +327,11 @@ func (bl *irScalarBuilder) genericNestedFn(id *ast.Ident) *irGenericNested {
 // where the fn was declared. handled is false when id names no generic
 // nested fn.
 func (bl *irScalarBuilder) genericNestedCall(t *ast.Call, id *ast.Ident) (ir.Temp, kind, bool, bool, bool) {
-	inst, isNested := bl.genericNestedRef(id)
-	if !isNested {
+	inst, ok, handled := bl.genericNestedRef(id)
+	if !handled {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	if inst == nil {
+	if !ok {
 		return ir.NoTemp, kindInvalid, false, false, true
 	}
 	call := *t
@@ -342,40 +342,40 @@ func (bl *irScalarBuilder) genericNestedCall(t *ast.Call, id *ast.Ident) (ir.Tem
 
 // genericNestedRef is the instance a name that resolves to a generic nested
 // fn stands for at this reference, read from the checker's instantiated
-// signature there, as a name spelling the instance's binding. isNested is
-// false when id names no generic nested fn; inst is nil, with the decline
+// signature there, as a name spelling the instance's binding. handled is
+// false when id names no generic nested fn; ok is false, with the decline
 // noted, when the reference's instance was not built.
-func (bl *irScalarBuilder) genericNestedRef(id *ast.Ident) (inst *ast.Ident, isNested bool) {
+func (bl *irScalarBuilder) genericNestedRef(id *ast.Ident) (inst *ast.Ident, ok, handled bool) {
 	gn := bl.genericNestedFn(id)
 	if gn == nil {
-		return nil, false
+		return nil, false, false
 	}
 	fd := gn.fd
 	var args []kind
-	ok := false
+	solved := false
 	if bl.g.fa != nil {
 		pos := analysis.Pos{Line: id.Line, Col: id.Col}
 		if sym := bl.g.srcFA().References[pos]; sym != nil {
 			if sym.CallType != nil {
-				args, ok = bl.g.nestedInstanceArgs(fd, analysis.CallTypeArgs(sym))
+				args, solved = bl.g.nestedInstanceArgs(fd, analysis.CallTypeArgs(sym))
 			} else if bl.g.nestedGenericCalls(fd) != nil && bl.g.nestedWithin[pos] == fd {
 				// A call in fd's own body, which the checker does not
 				// instantiate: at fd's own parameters, the instance being
 				// built, whose frame is the innermost.
-				args, ok = bl.g.nestedOwnArgs(fd)
+				args, solved = bl.g.nestedOwnArgs(fd)
 			}
 		}
 	}
-	if !ok {
+	if !solved {
 		bl.g.dc.note("a generic nested fn whose type arguments are unsolved here: " + id.Name)
-		return nil, true
+		return nil, false, true
 	}
 	name, built := gn.names[kindsKey(args)]
 	if !built || !bl.reaches(name) {
 		bl.g.dc.note("a generic nested fn at a type its declaration did not build: " + fd.Name + "<" + kindsNomi(args) + ">")
-		return nil, true
+		return nil, false, true
 	}
-	return &ast.Ident{Name: name, Line: id.Line, Col: id.Col}, true
+	return &ast.Ident{Name: name, Line: id.Line, Col: id.Col}, true, true
 }
 
 // nestedOwnArgs is fd's own type parameters in the frame of the instance of
@@ -393,9 +393,9 @@ func (g *gen) nestedOwnArgs(fd *ast.FuncDef) ([]kind, bool) {
 }
 
 // reaches reports whether name is bound in this builder or one enclosing it.
-func (bl *irScalarBuilder) reaches(name string) bool {
+func (bl *irScalarBuilder) reaches(name string) (bound bool) {
 	for scope := bl; scope != nil; scope = scope.parent {
-		if _, bound := scope.bound[name]; bound {
+		if _, has := scope.bound[name]; has {
 			return true
 		}
 	}

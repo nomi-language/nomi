@@ -87,10 +87,7 @@ func (bl *irScalarBuilder) supervisorSpawn(t *ast.Call) (ir.Temp, kind, bool, bo
 	if fk.tag != tagFunc || fk.comp == nil || len(funcParams(fk)) != 0 || funcResult(fk) != kindUnit {
 		return no()
 	}
-	handle, built := bl.g.taskHandleKind(kindUnit)
-	if !built {
-		return no()
-	}
+	handle := bl.g.taskHandleKind(kindUnit)
 	return bl.concHostEmit(t, "Supervisor.spawn", handle, args.temps...)
 }
 
@@ -196,13 +193,13 @@ func (bl *irScalarBuilder) stdShortCallPlan(t *ast.Call, owner, method, module s
 	for _, c := range bl.g.stdShortCandidates(owner, method, module) {
 		if c.lowerable() {
 			if f != nil {
-				return nil, irQualArgs{}, false
+				panic("irbuild: stdShortCallPlan: stdShortCallShape already required exactly one lowerable candidate")
 			}
 			f = c
 		}
 	}
 	if f == nil || f.decl == nil {
-		return nil, irQualArgs{}, false
+		panic("irbuild: stdShortCallPlan: stdShortCallShape already required one lowerable candidate with a declaration")
 	}
 	return bl.stdShortCallPlanFor(t, f)
 }
@@ -562,14 +559,11 @@ func (bl *irScalarBuilder) supervisorSpawnAll(t *ast.Call) (ir.Temp, kind, bool,
 	if fn.tag != tagFunc || fn.comp == nil || len(funcParams(fn)) != 1 || funcParams(fn)[0] != elem || funcResult(fn) != kindUnit {
 		return no()
 	}
-	handle, built := bl.g.taskHandleKind(kindUnit)
-	if !built {
-		return no()
-	}
+	handle := bl.g.taskHandleKind(kindUnit)
 	result := bl.g.listKind(handle)
 	// kindInvalid: lookup — a List over a handle with no interned kind declines.
 	if result == kindInvalid {
-		return no()
+		panic("irbuild: supervisorSpawnAll: List<Task<Unit>> is always interned")
 	}
 	return bl.concHostEmit(t, "Supervisor.spawn_all", result, args.temps...)
 }

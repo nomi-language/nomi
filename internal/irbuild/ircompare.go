@@ -676,7 +676,7 @@ func (bl *irScalarBuilder) stdRankedCompare(t *ast.Binary, op ir.CompareOp, lhs,
 	}
 	f := bl.g.stdCompareAt(k, ord)
 	if f == nil {
-		return no()
+		panic("irbuild: stdRankedCompare: callers checked stdCompareAt(k) != nil first, or k is Decimal whose std compare always exists")
 	}
 	call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
 	args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}

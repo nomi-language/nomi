@@ -169,8 +169,7 @@ func (g *gen) irSlotAccessorRetain(fd *ast.FuncDef, sig *fnSig, sym *ir.Symbol, 
 	isig := irFuncSig{result: sig.params[slot], decl: fd, name: name, origin: irFromModule}
 	sh := g.irFuncShellWithCallee(&short, isig, params, sym)
 	if sh == nil {
-		g.dc.note("no function shell")
-		return
+		panic("irbuild: irSlotAccessorRetain: irFuncShellWithCallee returns nil only for a malformed signature the earlier checks exclude")
 	}
 	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: sig.params[slot], sides: sh.sides,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}

@@ -133,7 +133,7 @@ func (bl *irScalarBuilder) viewSourceIn(dom analysis.IterViewDomain, impl *ast.I
 func (bl *irScalarBuilder) viewSourceOfKind(sk kind) (viewSource, bool) {
 	if sk.tag == tagSeq {
 		if sk.comp == nil || len(sk.comp.parts) != 1 {
-			return viewSource{}, false
+			panic("irbuild: viewSourceOfKind: a sequence kind is interned with its one element")
 		}
 		return viewSource{dom: viewSeq, elem: seqElem(sk)}, true
 	}
@@ -308,7 +308,7 @@ func (bl *irScalarBuilder) viewOwn(at ast.Node, src ir.Temp, sk kind, vs viewSou
 		}
 		maybeInt, shared := bl.g.sharedMaybe(kindInt)
 		if !shared {
-			return ir.NoTemp, false
+			panic("irbuild: viewOwn: std's shared Maybe<Int> is always built")
 		}
 		steps, ok := bl.discreteRef(at, own, "steps_between", []kind{own, own}, maybeInt)
 		if !ok {

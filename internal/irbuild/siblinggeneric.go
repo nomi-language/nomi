@@ -33,19 +33,19 @@ import (
 func (g *gen) siblingGenericInstance(ref ast.Node, to int, f *fileFunc) ([]kind, kind, *ir.Symbol, bool) {
 	no := func() ([]kind, kind, *ir.Symbol, bool) { return nil, kindInvalid, nil, false }
 	if f == nil || !f.generic || f.decl == nil || g.reg == nil || to < 0 || to >= len(g.reg.gens) {
-		return no()
+		panic("irbuild: siblingGenericInstance: callers pass a generic fileFunc with a valid unit")
 	}
 	owner := g.reg.gens[to]
 	if owner == nil || owner == g {
-		return no()
+		panic("irbuild: siblingGenericInstance: the owner unit is another file's gen")
 	}
 	sig := owner.funcs[f.decl.Name]
 	if sig == nil || sig.decl != f.decl {
-		return no()
+		panic("irbuild: siblingGenericInstance: the owner's funcs table holds the same declaration")
 	}
 	tpl := owner.irMonoTemplate(sig)
 	if tpl == nil {
-		return no()
+		panic("irbuild: siblingGenericInstance: a generic owner func always has a mono template")
 	}
 	here, ok := g.calleeTypeArgs(ref, tpl.params)
 	if !ok {

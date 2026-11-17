@@ -50,8 +50,7 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 	for i, k := range args.kinds {
 		if method == "remove_at" && i == 1 {
 			if k != kindInt {
-				bl.g.dc.note("List.remove_at with an index that is not an Int")
-				return nil
+				panic("irbuild: listCallPlan: List.remove_at declares its index Int, so the checker rejects any other argument")
 			}
 			continue
 		}

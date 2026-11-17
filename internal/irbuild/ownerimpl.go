@@ -339,7 +339,7 @@ func (bl *irScalarBuilder) siblingOwnerSpelling(qual ast.Node, method string) (s
 	}
 	scope := bl.g.moduleScope(mod.Name)
 	if scope == nil {
-		return "", false
+		panic("irbuild: siblingOwnerSpelling: a module the program imports has a scope")
 	}
 	sym := resolvedScopeSymbol(scope, inner.Field.Name)
 	if sym == nil || sym.Node == nil || len(bl.g.siblingOwnerSites(sym.Node, method)) == 0 {

@@ -19,7 +19,7 @@ func (bl *irScalarBuilder) callDefaults(sig *fnSig, args []ir.Temp) bool {
 // before it, whatever the slots after it hold.
 func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int) bool {
 	if len(sig.decl.Params) != len(args) || n > len(args) {
-		return false
+		panic("irbuild: callDefaultsThrough: every caller builds args at the declaration's parameter count, and a partial's slot is one of them")
 	}
 	bound, kinds, parent, defaults := bl.bound, bl.boundK, bl.parent, bl.defaultScope
 	scopes := bl.g.scopes

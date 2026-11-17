@@ -217,7 +217,7 @@ func (g *gen) foreignTemplateOf(o *typeOwner) (foreignTemplateRef, bool) {
 	}
 	src := g.reg.gens[o.unit]
 	if src == nil {
-		return foreignTemplateRef{}, false
+		panic("irbuild: foreignTemplateOf: every unit has a gen in the registry after ensureTypes succeeds")
 	}
 	tpl := src.genericTemplates[o.nomi]
 	if tpl == nil {

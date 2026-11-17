@@ -209,6 +209,12 @@ type argPlan struct {
 // and reports a mismatch for a call the checker accepted. A block is a value,
 // not a function, and stays in its slot: `fn pick(a: Int = 1, b: Int = 2)`
 // called `pick({ 5 })` fills `a` and answers 52.
+//
+// ok is false when the arguments do not place over names: a named argument
+// names has no parameter for, a slot given twice, more arguments than
+// parameters. With the checked callee's own names each is a checker error,
+// and siblingCall panics on it; a caller whose names may be missing (a
+// function value's, a callee whose declaration is not in view) declines.
 func argSlotPlan(args []ast.Node, params []kind, names []string) (argPlan, bool) {
 	plan := argPlan{
 		slots: make([]int, len(args)),

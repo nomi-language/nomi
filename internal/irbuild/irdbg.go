@@ -187,11 +187,10 @@ func (bl *irScalarBuilder) dbg(t *ast.Dbg) (ir.Temp, kind, bool, bool) {
 // dbgOf lowers `dbg E` over an EXPLICIT operand, which the pipe form passes
 // as `t.Left`.
 func (bl *irScalarBuilder) dbgOf(t *ast.Dbg, operand ast.Node) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if isNilNode(operand) {
-		// A pipe stage with no operand: `bl.pipe` passes the left side, so
-		// only a stage reached some other way lands here, and it declines.
-		return no()
+		// The parser gives `dbg` its operand, and `bl.pipe` passes a pipe
+		// stage's left side.
+		panic("irbuild: dbgOf: a `dbg` with no operand")
 	}
 	// kindInvalid: sentinel — no position supplies a wanted type.
 	return bl.dbgWant(t, operand, kindInvalid)

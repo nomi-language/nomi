@@ -50,7 +50,7 @@ func (bl *irScalarBuilder) recordMakeOf(t *ast.StructLit, want kind) (ir.Temp, k
 		return bl.structSpread(t)
 	}
 	if t.Spread != nil || len(t.Fields) == 0 {
-		return no()
+		panic("irbuild: recordMakeOf: parser builds `{}` as a block, never an empty StructLit; a spread returned above")
 	}
 	names := make([]string, len(t.Fields))
 	parts := make([]kind, len(t.Fields))
@@ -65,9 +65,12 @@ func (bl *irScalarBuilder) recordMakeOf(t *ast.StructLit, want kind) (ir.Temp, k
 		} else {
 			v, k, mobile, ok = bl.lower(field.Value)
 		}
-		if !ok || !irCompositePartKind(k) {
+		if !ok {
 			return no()
 		}
+		// A lowered value is a call operand, and every call operand is a
+		// part a record holds (irCompositePartKind admits the same kinds).
+		irHeldOperand(k, "a record's field")
 		if !mobile && i != len(t.Fields)-1 {
 			mobile = true
 		}
@@ -76,7 +79,7 @@ func (bl *irScalarBuilder) recordMakeOf(t *ast.StructLit, want kind) (ir.Temp, k
 	}
 	k := bl.g.anonStructKind(names, parts)
 	if !irRetainedRecordKind(k) {
-		return no()
+		panic("irbuild: recordMakeOf: every field passed irCompositePartKind, which is what irRetainedRecordKind checks")
 	}
 	ops := make([]ir.Temp, len(k.comp.names))
 	for i, name := range k.comp.names {

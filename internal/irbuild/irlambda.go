@@ -182,7 +182,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	if supplier < 0 {
 		// Types the body declares resolve by name while it lowers.
 		defer bl.g.enterBlockTypes(t.Body)()
-		lead, body = bl.g.irScalarBlock(t.Body, "")
+		lead, body = bl.g.irScalarBlock(t.Body)
 	}
 	if body == nil {
 		return no()

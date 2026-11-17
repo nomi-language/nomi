@@ -110,11 +110,11 @@ func (bl *irScalarBuilder) testingCheck(t *ast.Call) (ir.Temp, kind, bool, bool)
 			return no()
 		}
 	}
+	// A Result's payload holds any value of the domain, and both are valid
+	// kinds: the lowered subject's and std's AssertionFailure.
 	result := bl.g.preludeInstanceOf(preludeSpecFor("std/results", "Result"), []kind{k, failure})
-	// kindInvalid: propagates — preludeInstanceOf answers it for an argument it rejected.
 	if result == kindInvalid {
-		bl.g.dc.note("a testing.check whose Result<T, AssertionFailure> is outside the retained payloads")
-		return no()
+		panic("irbuild: testing.check's Result<" + k.nomi() + ", AssertionFailure> did not form over a lowered subject")
 	}
 	if !mobile {
 		c := ir.NewCopy(bl.g.irNodePos(subject), bl.f.NewTemp(), subj)

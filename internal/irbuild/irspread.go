@@ -247,7 +247,7 @@ func (bl *irScalarBuilder) joinSpreadParts(at ast.Node, a, b spreadPart, k kind,
 func (bl *irScalarBuilder) joinAll(at ast.Node, parts []spreadPart, k kind, join spreadJoin) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(parts) == 0 {
-		return no()
+		panic("irbuild: joinAll: a literal on this path has at least one spread, so at least one part")
 	}
 	var acc spreadPart
 	var ok bool

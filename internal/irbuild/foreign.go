@@ -258,11 +258,11 @@ func buildTypeRegistry(p *Program) *typeRegistry {
 // registered; ensureLayout and ensureIfaces ask for more.
 func (r *typeRegistry) ensureTypes(unit int) bool {
 	if unit < 0 || unit >= len(r.gens) {
-		return false
+		panic("irbuild: ensureTypes: unit index always comes from typeOwner.unit, an index into r.gens")
 	}
 	g := r.gens[unit]
 	if g == nil {
-		return false
+		panic("irbuild: ensureTypes: every registry unit has a gen")
 	}
 	if g.typesDone {
 		return true
@@ -861,9 +861,14 @@ func (g *gen) importKind(k kind) (kind, bool) {
 			parts = append(parts, ip)
 		}
 		return g.tupleKind(parts), true
+	case tagTypeParam:
+		// A bound-free type parameter's kind is held only by its own
+		// generic declaration's signature and shell, and is never mirrored.
+		g.importWhy = "unlowered type"
+		return kindInvalid, false
 	}
-	g.importWhy = "unlowered type"
-	return kindInvalid, false
+	// Every tag has an arm above (TestImportKindHasAnArmForEveryTag).
+	panic("irbuild: importKind reached with a kind of no tag: " + k.nomi())
 }
 
 // importNamed mirrors a named type reached as another type's component.
@@ -884,8 +889,7 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 			// supplies that without a scope. See preludeorigin.go.
 			var anchored bool
 			if a, anchored = preludeSpecAnchor(src.preludeOf.spec); !anchored {
-				g.importWhy = "prelude enum without an anchor"
-				return kindInvalid, false
+				panic("irbuild: importNamed: std's own declaration does not anchor the prelude enum " + src.nomi)
 			}
 		}
 		args := make([]kind, 0, len(src.preludeArgs))

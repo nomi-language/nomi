@@ -258,7 +258,8 @@ func (g *gen) checkedRefValueKinds(ref ast.Node) ([]kind, kind, bool) {
 	if ft == nil {
 		return nil, kindInvalid, false
 	}
-	return g.funcTypeKinds(ft, len(ft.Params))
+	params, result := g.funcTypeKinds(ft)
+	return params, result, true
 }
 
 // checkedRefFuncType is the function type the checker gave the reference at
@@ -310,7 +311,7 @@ func (bl *irScalarBuilder) siblingFuncRef(ref ast.Node, to int, f *fileFunc, hos
 		sym = g.irSiblingCalleeSym(to, f)
 	}
 	if sym == nil {
-		return no()
+		panic("irbuild: siblingFuncRef: irSiblingCalleeSym is nil only without a registry, and g.files implies one")
 	}
 	fk := funcKindIn(g, params, result)
 	if !irCallableValueKind(fk) {

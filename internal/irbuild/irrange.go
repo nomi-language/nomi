@@ -24,7 +24,7 @@ func irRangeDistinctElem(elem kind) bool {
 func (bl *irScalarBuilder) rangeMake(t *ast.RangeLit) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if t.Start == nil || t.End == nil {
-		return no()
+		panic("irbuild: rangeMake: parser/checker: `3..` gets a Unit end and is rejected (\"range endpoints must have the same type\"); no open-start syntax")
 	}
 	start, elem, _, ok := bl.lower(t.Start)
 	if !ok {
@@ -175,7 +175,7 @@ func (bl *irScalarBuilder) rangeFrom(t *ast.Call, args irQualArgs, method string
 func (bl *irScalarBuilder) rangeStructLit(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(t.Fields) != 3 {
-		return no()
+		panic("irbuild: rangeStructLit: Range is an opaque struct, its literal lowers only in std/ranges, whose two bodies have three fields")
 	}
 	var start ast.Node
 	for _, f := range t.Fields {
@@ -184,18 +184,18 @@ func (bl *irScalarBuilder) rangeStructLit(t *ast.StructLit) (ir.Temp, kind, bool
 			start = f.Value
 		case "stop":
 			if name, _, _, bare := preludeValueName(f.Value); !bare || name != "None" {
-				return no()
+				panic("irbuild: rangeStructLit: std/ranges' Range.from/naturals write `end: None`")
 			}
 		case "inclusive":
 			if name, _, _, bare := preludeValueName(f.Value); !bare || name != "False" {
-				return no()
+				panic("irbuild: rangeStructLit: std/ranges' bodies write `inclusive: False`")
 			}
 		default:
-			return no()
+			panic("irbuild: rangeStructLit: std/ranges' bodies name only start, stop and inclusive, not " + f.Name)
 		}
 	}
 	if start == nil {
-		return no()
+		panic("irbuild: rangeStructLit: std/ranges' bodies set start")
 	}
 	v, k, _, ok := bl.lower(start)
 	if !ok {
@@ -203,7 +203,7 @@ func (bl *irScalarBuilder) rangeStructLit(t *ast.StructLit) (ir.Temp, kind, bool
 	}
 	rk := bl.g.rangeKindOf(k)
 	if !irRetainedRangeKind(rk) {
-		return no()
+		panic("irbuild: rangeStructLit: Range.from<T> is instantiated only at a Comparable T, whose Range is retained")
 	}
 	n := ir.NewMakeRange(bl.g.irNodePos(t), bl.f.NewTemp(), v, ir.NoTemp, false)
 	bl.b.Append(n)

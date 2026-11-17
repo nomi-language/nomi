@@ -36,8 +36,7 @@ func isSubtestsRowBoundary(boundary string) bool {
 // subtests lowers the statement in the current block.
 func (bl *irScalarBuilder) subtests(t *ast.Subtests) bool {
 	if bl.recording > 0 || (bl.inTest && !bl.testWalked) {
-		bl.g.dc.note("a `subtests` statement in a body the builder reads back")
-		return false
+		panic("irbuild: subtests: testWalked is always true (irTestBodyAttempt is only called with walked=true) and testStmt never runs while an assertion subject is recording")
 	}
 	if bl.subtestsRow {
 		bl.g.dc.note("a `subtests` statement inside a `subtests` row")

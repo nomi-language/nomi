@@ -138,7 +138,7 @@ func (bl *irScalarBuilder) listCaseTestNested(pat *ast.ListPattern, subj ir.Temp
 		default:
 			// The parser admits a pattern for the rest only at the end.
 			if len(pat.Tails) > 0 {
-				return false
+				panic("irbuild: listCaseTestNested: the parser admits a pattern for the rest only at the end: with elements after the `..` it is \"a list pattern's `..` takes a name or nothing when elements follow it\"")
 			}
 			restPattern = true
 		}
