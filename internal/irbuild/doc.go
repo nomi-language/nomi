@@ -178,31 +178,37 @@
 // program's function, or a std module's lowered with this gen, is the item
 // a gen registered for the declaration it lowers (`implItemsByDecl`, filed
 // by `addImplItem` for every impl and owner function, and for an inherited
-// default under the interface's function): at the receiver an operand of
-// the call is (`recordedImplItem`), else the owner function or the
-// instance the checker instantiated the call at (`recordedOwnerItem`), else
-// the instance of a member its block withholds for each call
-// (`recordedWithheldPlan`). A std function is the one of its identity
+// default under the interface's function), read as that gen's module
+// declares it (`ownDecl`: an edited std module's twin of the shared
+// parse's function). It is found at the receiver an operand is
+// (`recordedImplItem`; another gen's generic instance at that gen's own
+// def of it, `instanceIn`), else, with no operand of its receiver, as the
+// owner function or at the instance the checker instantiated the call at,
+// which the gen that declares the type builds (`recordedOwnerItem`,
+// `templateCallInstance`), or at the instance an owner function's call
+// through a type parameter carries (`instKind`). A function its block
+// withholds for each call, and an inherited generic default, is built for
+// the call by the gen whose block declares or inherits it
+// (`recordedWithheldPlan`), and a Go-bound function of a generic type
+// called with no instance crosses to its Go function
+// (`hostTemplateImplPlan`). A std function is the one of its identity
 // (`stdFuncByID`). The plan is built by the code each kind of function
-// already had: `implItemPlan` for this gen's item, `siblingSitePlan` and
-// `siblingOwnerPlanFor` for another file's, `stdRecvItemPlan` for another
-// file's impl on a receiver no file declares (`impl Multiply<Shares,
-// Decimal> for Decimal`), `stdFuncPlan` and `stdSiblingShortPlan` for
-// std's.
+// already had: `implItemPlan` for this gen's item, `siblingInstanceItemPlan`
+// for another gen's generic instance, `siblingSitePlan` and
+// `siblingOwnerPlanFor` for another file's, `siblingMethodPlan` for another
+// gen's withheld function, `stdRecvItemPlan` for another file's impl on a
+// receiver no file declares (`impl Multiply<Shares, Decimal> for
+// Decimal`), `stdFuncPlan` and `stdSiblingShortPlan` for std's.
 //
 // The routes after it choose by the owner's spelling, the receiver's kind
 // or a name-keyed table. They serve calls the record leaves to dispatch
 // where they run (a type parameter's or an interface value's receiver,
 // CalleeInterface), calls with no record (code the builder writes, such
-// as an interpolation hole's `Display.to_string`), and record-named calls
-// the declaration lookup does not reach: another file's generic receiver's
-// instances, which the declaring gen builds on demand
-// (`foreignTemplateCallPlan`, `siblingInstanceImplPlan`); a program's impl
-// over a std container, instantiated on demand (`stdRecvOwnerPlan`,
-// `stdRecvIfacePlan`); a default inherited from another file's interface;
-// a std module lowered with the program, whose record names the shared
-// parse's function; and a Go-bound impl function of a generic type called
-// with no instance (`hostTemplateImplPlan`).
+// as an interpolation hole's `Display.to_string`), and one kind of
+// record-named call the declaration lookup does not reach: a program's
+// impl over a std container, whose block is registered at each container
+// instance only when a call asks for it (`stdRecvOwnerPlan`, which
+// `typeQualCall` tries before `qualImplPlan`, and `stdRecvIfacePlan`).
 // `TestQualImplPlanRoutesOnlyGoDown` counts `qualImplPlan`'s routes.
 //
 // # Operators from their records
