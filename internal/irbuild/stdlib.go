@@ -1971,7 +1971,6 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 	}
 	restoreSiblings()
 
-	g.stdUnloweredWrappers(cands)
 	v.unlowered = g.stdUnlowered
 
 	funcs = make([]*stdFunc, 0, len(cands))

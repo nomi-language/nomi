@@ -33,7 +33,7 @@ type stdModuleView struct {
 	// embedded is set by buildStdlibIndex: this is the binary's own stdlib
 	// module, lowered the same way in every process. See lintEmbeddedStdlib.
 	embedded bool
-	// unlowered names each function, wrapper, accessor and `once` of this
+	// unlowered names each function and `once` of this
 	// module whose body the builder did not retain, with the reason. See
 	// irnative.go.
 	unlowered map[string]string
