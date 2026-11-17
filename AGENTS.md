@@ -300,7 +300,7 @@ with its reason. A file URI goes through `internal/fileuri`, never
 
 **Verification cadence.** Full runs happen once, right before a batch is
 squashed to `main`, not per change. The whole `go test ./internal/irbuild
--count=1 -timeout 0` run takes about 150 seconds and `go test ./...` about
+-count=1 -timeout 30m` run takes about 150 seconds and `go test ./...` about
 five minutes, so neither is a per-change check:
 
 - **Per change, including an agent's change in its own worktree:** `go build`,
@@ -331,6 +331,14 @@ five minutes, so neither is a per-change check:
   under the target's `testdata/fuzz`, for the following batch.
 - When running several suites, capture each exit status separately; a chain
   reports only the last one.
+- Never pass `-timeout 0`. A test that does not end then holds the run
+  until someone looks. `scripts/check-full.sh` gives each test binary
+  `TEST_TIMEOUT` (30m), and a whole package run by hand takes `-timeout
+  30m`: past it `go test` kills the binary, names the test that was running
+  and prints every goroutine's stack.
+- A change to a walk over statements or expressions in `internal/analysis`
+  runs the cost tests with its narrow checks: `go test ./internal/analysis
+  -run 'TestSelfRecursion_VisitsEachNodeOnce|TestLeaves_Cost' -count=1`.
 - For concurrency changes, also run
   `go test -race ./internal/vm ./vmhost ./rt/...`.
 - `rt`'s supervisor and timer tests and `vmhost/synctest_test.go` carry
@@ -348,7 +356,7 @@ Regenerate with:
 
 ```
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/expectation -run 'TestExpectation_(Corpus|Stdlib|Tour|Failure)$' -count=1
-NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -count=1 -timeout 0
+NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -count=1 -timeout 30m
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./cmd/nomi-docgen -run TestReferenceInteractiveTestsOnTheVM -count=1
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run TestIRImage_DecodedProgramsMatchTheCommittedRecords -count=1
 ```
@@ -386,7 +394,10 @@ and `vm-std-retained.txt` (`internal/irbuild/vmretained_test.go`,
   asserts rejection: it must fail if the source starts being admitted, and it
   checks the message.
 - Assert costs by counting, not timing (`rt`'s `TestMeasureMapCosts` counts
-  node visits under `-tags rtmapcount`).
+  node visits under `-tags rtmapcount`), and give the counter a bound it
+  panics past, so that work that grows without limit fails the test at once
+  and never hangs (`TestLeaves_CostGrowsWithTheSquareOfTheDepth`,
+  `internal/analysis/leavescount_on.go`).
 
 ## Format
 

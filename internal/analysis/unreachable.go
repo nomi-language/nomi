@@ -110,20 +110,19 @@ const (
 // unreachable "..."` is a binding, as `x: T = todo` is, and code after it
 // stays legal.
 func (fa *FileAnalysis) leaves(stmt ast.Node, traps bool) exitSet {
+	leavesCount()
 	if ast.IsNilNode(stmt) {
 		return 0
 	}
 	if es, ok := stmt.(*ast.ExprStmt); ok {
+		// leavingRegion looks through an expression statement, so asking
+		// it and then the expression, the statement's one operand, would
+		// ask the expression twice, and double the work at each level of
+		// nesting.
 		return fa.leaves(es.Expr, traps)
 	}
 	if ex := fa.leavingRegion(stmt, traps); ex != 0 {
 		return ex
-	}
-	if _, ok := stmt.(*ast.Block); ok {
-		// leavingRegion asked every statement of the block, and its
-		// statements are all its operands. Asking them again would
-		// double the work at each level of nesting.
-		return 0
 	}
 	for _, operand := range ast.EvaluatedOperands(stmt) {
 		if ex := fa.leaves(operand, false); ex != 0 {
