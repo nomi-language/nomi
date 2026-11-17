@@ -111,6 +111,13 @@ type FileDecls struct {
 	// interface's type params from a concrete receiver.
 	ImplTypeArgs    map[string]map[string]*ImplTypeArgs
 	ImplTypeArgSets map[string]map[string][]*ImplTypeArgs
+	// ImplBlocks is every interface impl block the file writes, a derive's
+	// synthesized ones included, by its receiver's base name and then its
+	// interface's, each with its resolved receiver and its interface's
+	// origin (Args and TypeParamDefs unset): the blocks a call of an
+	// interface function at a receiver of that name may reach
+	// (Callee.Impl, reachedImpl).
+	ImplBlocks map[string]map[string][]*ImplTypeArgs
 	// BootErrors are this file's boot errors from the project build: a
 	// `fn boot` outside an entry file, or a boot signature or application
 	// struct that is not valid. The checker reports them with the file.

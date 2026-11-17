@@ -281,8 +281,7 @@
 //
 // A call of an interface function the checker selected no impl for (no
 // DispatchImpl: a receiver of a type parameter or an interface value, or
-// an inherited default reached through a type) is dispatched where it
-// runs, and its reference records the interface instance it goes through
+// an inherited default reached through a type) records, on its reference, the interface instance it goes through
 // (call_interfaces.go, Symbol.CallInterface): the bound for `C.holds(c,
 // x)` under `C: Holds<T>`, recorded as the call is typed, and otherwise
 // the interface at the type arguments its signature is instantiated at,
@@ -318,9 +317,9 @@
 // through the same function, where the form is checked
 // (recordPositional). A `then` or `tap` stage's call of its function has
 // its record under the stage. The record classifies the callee too
-// (callee.go, [Callee]): a declared `fn`, a `host fn`, the impl function
-// the checker resolved an interface function to, an interface function
-// dispatched where it runs, a function value (naming the declared
+// (callee.go, [Callee]): a declared `fn`, a `host fn`, an impl's
+// function, an interface function dispatched where it runs, a function
+// value (naming the declared
 // function it copies, if it copies one), a variant, a type's constructor
 // or a keyword form, each by the checker's symbol and declaration node.
 // A std function's record also carries its identity (StdFunc): its
@@ -330,6 +329,21 @@
 // the module (the shared analysis's and one checked from its text) agree
 // on each function, and two impls of one interface at different type
 // arguments do not share one.
+// A call of an interface's function whose receiver's type is known where
+// it is checked names the impl block it reaches (Callee.Impl,
+// impl_reached.go) and the function that runs there: the block's `fn`, a
+// derive's synthesized one, its `host fn`, or the interface's default the
+// block inherits. The block is the one of the receiver's type and the
+// interface (FileAnalysis.ImplBlocks, each block with its resolved
+// receiver and its interface's origin, so a program's `Error` and
+// std/json's, or a file's `DateParts` and std/calendar's, are told apart),
+// chosen among several by the receiver's type arguments, or the one the
+// checker selected (impl_selection.go). Only a call through a type
+// parameter or on an interface value is left to dispatch where it runs,
+// and a receiver whose type conforms with no block at all (Struct, the
+// structural Equatable and Hashable, a block-local type's Debug) names
+// none. TestElaborationGate holds the rest to a block
+// (ElabImplUnrecorded).
 // A check classifies the calls it recorded (settleCallees), so a test
 // checked against a file afterwards (CheckAddedTest), whose copy shares
 // the file's records, leaves them as the file's check made them: a `fn`

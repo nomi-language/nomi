@@ -697,6 +697,45 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 		rc.Callee.Qualifier.Kind == QualNone && v.fa.qualifierOf(acc.Object).Kind != QualNone {
 		v.report(n, "implicit", ElabCalleeUnclassified, name+": its qualifier not recorded")
 	}
+	v.checkImplReached(n, rc.Callee, name)
+}
+
+// ElabImplUnrecorded is the category of a call of an interface function
+// on a receiver whose type is known where the call is checked, with no
+// record of the impl block it reaches (Callee.Impl).
+const ElabImplUnrecorded = "implicit: call's impl not recorded"
+
+// checkImplReached holds a call of an interface function whose receiver's
+// type the checker knows to a record of the impl block it reaches, and a
+// record that names a block to name the function that runs. A receiver
+// whose type has no impl block of the interface at all reaches none: it
+// conforms with no block to name (a struct's Struct, the Equatable and
+// Hashable of a type with no impl of its own, the Debug of a type declared
+// inside a body, which the IR builder writes).
+func (v *elabVerifier) checkImplReached(n *ast.Call, ce Callee, name string) {
+	switch ce.Kind {
+	case CalleeImpl:
+		if ce.Impl == nil {
+			v.report(n, "implicit", ElabImplUnrecorded, name+": no impl block")
+		}
+	case CalleeInterface:
+		if ce.Qualifier.Kind == QualTypeParam || ce.Ref == nil {
+			return
+		}
+		recv := ce.For
+		if ce.Ref.DispatchReceiver != nil {
+			recv = ce.Ref.DispatchReceiver
+		}
+		t, _ := knownReceiver(recv)
+		if t == nil {
+			return
+		}
+		base := resolveRef(ce.Ref)
+		if len(v.fa.implBlocksOf(t, base.OwningInterface, v.fa.declaringOrigin(ce.Decl))) == 0 {
+			return
+		}
+		v.report(n, "implicit", ElabImplUnrecorded, fmt.Sprintf("%s: receiver %s", name, t))
+	}
 }
 
 // programDeclares reports whether one of the program's own files (fa, or

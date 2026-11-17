@@ -34,21 +34,28 @@ type implCandidate struct {
 // implCandidates is every impl of the interface iface (declared by origin)
 // that concrete has, one per distinct list of type arguments.
 func (c *checker) implCandidates(concrete Type, iface, origin string) []implCandidate {
+	if c == nil {
+		return nil
+	}
+	return c.fa.implCandidates(concrete, iface, origin)
+}
+
+func (fa *FileAnalysis) implCandidates(concrete Type, iface, origin string) []implCandidate {
 	if dt := refinementOf(concrete); dt != nil && dt.Inner != nil {
 		// A refinement has its parent's impls (refinement.go).
-		return c.implCandidates(DistinctInner(dt), iface, origin)
+		return fa.implCandidates(DistinctInner(dt), iface, origin)
 	}
 	name := concreteTypeName(concrete)
-	if name == "" || c == nil || c.fa == nil {
+	if name == "" || fa == nil {
 		return nil
 	}
 	cargs := concreteTypeArgs(concrete)
 	var out []implCandidate
-	for _, info := range distinctImpls(lookupImplTypeArgSets(name, iface, c.implTypeArgSetsContext())) {
+	for _, info := range distinctImpls(lookupImplTypeArgSets(name, iface, fa.implTypeArgsContext())) {
 		if !sameNominalIdentity(origin, iface, info.Origin, iface) {
 			continue
 		}
-		if !implReceiverMatches(info, concrete, c.implsContext(), c.implTypeArgsContext()) {
+		if !implReceiverMatches(info, concrete, fa.implsContext(), fa.implTypeArgsContext()) {
 			continue
 		}
 		args := make([]Type, len(info.Args))
@@ -74,11 +81,7 @@ func (c *checker) implCandidates(concrete Type, iface, origin string) []implCand
 // build's own) are one impl. Two blocks of different files at one position
 // with one header for one receiver are a duplicate impl either way.
 func implDeclKey(info *ImplTypeArgs) string {
-	b := info.Block
-	if b == nil || b.Interface == nil || b.Receiver == nil {
-		return ""
-	}
-	return fmt.Sprintf("%d:%d:%s:%s", b.Line, b.Col, b.Interface.TypeString(), b.Receiver.TypeString())
+	return implBlockKey(info.Block)
 }
 
 // distinctImpls is infos with each impl block once.
@@ -656,10 +659,16 @@ func (c *checker) recordSelectedImpl(n *ast.Call, sel *implCallSelection) {
 	}
 	proxy := *existing
 	// An inherited default has no function of the block's to name; the
-	// signature below still says which impl's it is.
+	// signature below still says which impl's it is, and the call's
+	// callee names the block (classifyCallee).
 	if impl := implBlockMethod(sel.chosen.info.Block, sel.method); impl != nil {
 		proxy.DispatchImpl = impl
 		proxy.DispatchReceiver = sel.recv
+	} else if sel.chosen.info.Block != nil {
+		if c.selectedImplBlocks == nil {
+			c.selectedImplBlocks = map[Pos]*ast.ImplBlock{}
+		}
+		c.selectedImplBlocks[pos] = sel.chosen.info.Block
 	}
 	proxy.Type = sel.impl
 	proxy.CallType = sel.impl

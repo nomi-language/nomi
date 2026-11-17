@@ -44,6 +44,9 @@ type ProjectImplIndex struct {
 	// last-write-wins-on-collision semantic.
 	ImplTypeArgs    map[string]map[string]*ImplTypeArgs
 	ImplTypeArgSets map[string]map[string][]*ImplTypeArgs
+	// ImplBlocks is every file's FileAnalysis.ImplBlocks, by receiver and
+	// then interface base name.
+	ImplBlocks map[string]map[string][]*ImplTypeArgs
 
 	// ImplFuncTypes maps each impl FuncDef pointer to its resolved
 	// FuncType (param + return types), pulled from the owning file's
@@ -258,6 +261,7 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 		ImplFiles:             make(map[*ast.FuncDef]string),
 		ImplTypeArgs:          make(map[string]map[string]*ImplTypeArgs),
 		ImplTypeArgSets:       make(map[string]map[string][]*ImplTypeArgs),
+		ImplBlocks:            make(map[string]map[string][]*ImplTypeArgs),
 		ImplFuncTypes:         make(map[*ast.FuncDef]Type),
 		TypeMethods:           make(map[string]map[string]*Symbol),
 		TypeMethodModule:      make(map[string]map[string]string),
@@ -443,6 +447,7 @@ func buildProjectImplIndex(filesByKey map[string]*FileAnalysis, own *implTables,
 				idx.ImplTypeArgSets[typeName][ifaceName] = append(idx.ImplTypeArgSets[typeName][ifaceName], set...)
 			}
 		}
+		addImplBlocks(idx, fa)
 		// Type-promoted exports: only Public impl-block members cross module
 		// boundaries. A non-pub member stays reachable solely via its owning
 		// FA's per-file TypeMethods (in-module-only).

@@ -123,13 +123,15 @@ func TestElaborationGate(t *testing.T) {
 // out (CallDefaults), an interpolation hole (HoleDisplays), an operator
 // (Operators), a value entering an interface (Coercions), a source
 // entering an `Iter<T>` (IterViews), a value converting below its top
-// (Conversions), an impl block of a generic
+// (Conversions), the impl block a call of an interface function reaches
+// on a receiver of a known type (Callee.Impl), an impl block of a generic
 // interface whose header writes no type arguments (ImplTypeArgSets) and a
 // call of an interface function dispatched where it runs
 // (Symbol.CallInterface).
 var gatedImplicit = map[string]bool{
 	analysis.ElabPlacementUnrecorded:     true,
 	analysis.ElabCalleeUnclassified:      true,
+	analysis.ElabImplUnrecorded:          true,
 	analysis.ElabDefaultsUnrecorded:      true,
 	analysis.ElabDisplayUnrecorded:       true,
 	analysis.ElabOperatorNominal:         true,

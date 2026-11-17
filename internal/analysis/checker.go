@@ -197,7 +197,11 @@ type checker struct {
 	// recordedCalls are the calls this check recorded (recordCall), which
 	// settleCallees classifies.
 	recordedCalls []ast.Node
-	typeVarID     int // counter for generating fresh type variables
+	// selectedImplBlocks are, by the position of a call's method name, the
+	// impl blocks recordSelectedImpl chose that inherit the function the
+	// call names, which no DispatchImpl records (classifyCallee).
+	selectedImplBlocks map[Pos]*ast.ImplBlock
+	typeVarID          int // counter for generating fresh type variables
 	// vars is every inference variable this checker made, in order, and
 	// openBounds each interface bound checked against a type that still
 	// held one; closeOpenVariables closes the variables left unsolved

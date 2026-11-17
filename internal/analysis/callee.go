@@ -17,14 +17,21 @@ const (
 	CalleeFunction
 	// CalleeHost is a `host fn`: Decl is its *ast.ExternFunc.
 	CalleeHost
-	// CalleeImpl is an interface function the checker resolved to one
-	// impl's function: Decl is that *ast.FuncDef (the reference's
-	// DispatchImpl).
+	// CalleeImpl is a call that reaches one impl block's function, the
+	// receiver's type known where the call is checked: Impl is the block
+	// (a derive's synthesized one included) and Decl the function that
+	// runs. That is the block's `fn` (*ast.FuncDef, a derive's
+	// synthesized one included), its `host fn` (*ast.ExternFunc), or,
+	// where the block writes none and inherits the interface's `open fn`
+	// default, the interface's *ast.InterfaceMethod, whose default body
+	// runs for the block's receiver (For). A generic block's Decl is its
+	// template; the instance is the reference's (CallTypeArgs,
+	// DispatchReceiver).
 	CalleeImpl
 	// CalleeInterface is an interface function dispatched where it runs,
-	// on a type parameter or an interface value: Decl is its
-	// *ast.InterfaceMethod, and the reference's CallInterface the
-	// instance it goes through.
+	// on a type parameter or an interface value, with no impl known where
+	// the call is checked: Decl is its *ast.InterfaceMethod, Impl is nil,
+	// and the reference's CallInterface the instance it goes through.
 	CalleeInterface
 	// CalleeValue is a function value: a parameter, a binding, a field, a
 	// `once`, an expression, or a `fn` declared inside a body, whose Decl
@@ -86,6 +93,15 @@ type Callee struct {
 	// Int; `T.from_json(j)` for the type parameter T): its `self`. Nil
 	// for any other callee.
 	For Type
+	// Impl is the impl block a call of an interface's function reaches
+	// when the receiver's type is known where the call is checked: a
+	// concrete receiver of an interface-qualified call, a type-qualified
+	// call, a call selected among a type's impls at several type
+	// arguments, an operator interface's function called by name. Kind is
+	// then CalleeImpl. Nil for a call through a type parameter, on an
+	// interface value, and for any function no interface declares
+	// (reachedImpl).
+	Impl ast.Node
 }
 
 // RouteOwner is what a call is routed by: the qualifier it is written
@@ -363,6 +379,13 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 		if ci := c.calleeOf(funcNode); ci.copied && ci.declared {
 			out.Decl, out.File, out.Copy = ci.sym.Node, ci.sym.SourceFile, ci.copyOf
 		}
+	case CalleeInterface:
+		// An impl chosen among several that inherits the function.
+		if pos, named := calleeKey(funcNode); named {
+			if b := c.selectedImplBlocks[pos]; b != nil {
+				out.Impl = b
+			}
+		}
 	}
 	return c.fa.complete(funcNode, out)
 }
@@ -445,16 +468,11 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	return Callee{Kind: CalleeValue, Ref: ref}
 }
 
-// complete is out, the callee funcNode names, with its std identity
-// (StdFuncOf) and, for a qualified callee, what it is qualified with and
-// the method it names (qualifierOf).
+// complete is out, the callee funcNode names, with, for a qualified
+// callee, what it is qualified with and the method it names
+// (qualifierOf), the impl block it reaches (reachedImpl) and its std
+// identity (StdFuncOf).
 func (fa *FileAnalysis) complete(funcNode ast.Node, out Callee) Callee {
-	switch out.Kind {
-	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
-		if !out.InProgram {
-			out.Std = fa.StdFuncOf(out.Decl)
-		}
-	}
 	if acc, ok := funcNode.(*ast.FieldAccess); ok && acc.Field != nil {
 		if q := fa.qualifierOf(acc.Object); q.Kind != QualNone {
 			out.Qualifier, out.Method = q, acc.Field.Name
@@ -479,6 +497,13 @@ func (fa *FileAnalysis) complete(funcNode ast.Node, out Callee) Callee {
 			case out.Owner.Kind == QualInterface || out.Qualifier.Kind == QualInterface:
 				out.For = out.Ref.CallTypeArgs["self"]
 			}
+		}
+	}
+	out = fa.reachedImpl(out)
+	switch out.Kind {
+	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
+		if !out.InProgram {
+			out.Std = fa.StdFuncOf(out.Decl)
 		}
 	}
 	return out

@@ -175,6 +175,7 @@ func (e *stateEncoder) stCallee(x *Callee) {
 	e.str(string(x.Method))
 	e.stQualifier(&x.Owner)
 	e.stType(x.For)
+	e.stast_Node(x.Impl)
 }
 
 func (d *stateDecoder) stCallee(x *Callee) {
@@ -189,6 +190,7 @@ func (d *stateDecoder) stCallee(x *Callee) {
 	x.Method = string(d.str())
 	d.stQualifier(&x.Owner)
 	x.For = d.stType()
+	x.Impl = d.stast_Node()
 }
 
 func (e *stateEncoder) stCoercion(x *Coercion) {
@@ -532,6 +534,7 @@ func (e *stateEncoder) stFileDecls(x *FileDecls) {
 	e.stMAstring_MAstring_bool(x.Impls)
 	e.stMAstring_MAstring_PImplTypeArgs(x.ImplTypeArgs)
 	e.stMAstring_MAstring_SPImplTypeArgs(x.ImplTypeArgSets)
+	e.stMAstring_MAstring_SPImplTypeArgs(x.ImplBlocks)
 	e.stSTypeError(x.BootErrors)
 	e.stPProgram(x.program)
 	e.stMAstring_MAstring_PSymbol(x.TypeMethods)
@@ -562,6 +565,7 @@ func (d *stateDecoder) stFileDecls(x *FileDecls) {
 	x.Impls = d.stMAstring_MAstring_bool()
 	x.ImplTypeArgs = d.stMAstring_MAstring_PImplTypeArgs()
 	x.ImplTypeArgSets = d.stMAstring_MAstring_SPImplTypeArgs()
+	x.ImplBlocks = d.stMAstring_MAstring_SPImplTypeArgs()
 	x.BootErrors = d.stSTypeError()
 	x.program = d.stPProgram()
 	x.TypeMethods = d.stMAstring_MAstring_PSymbol()
@@ -6464,6 +6468,7 @@ func (e *stateEncoder) stProjectImplIndex(x *ProjectImplIndex) {
 	e.stMAPast_FuncDef_string(x.ImplFiles)
 	e.stMAstring_MAstring_PImplTypeArgs(x.ImplTypeArgs)
 	e.stMAstring_MAstring_SPImplTypeArgs(x.ImplTypeArgSets)
+	e.stMAstring_MAstring_SPImplTypeArgs(x.ImplBlocks)
 	e.stMAPast_FuncDef_Type(x.ImplFuncTypes)
 	e.stMAstring_MAstring_PSymbol(x.TypeMethods)
 	e.stMAstring_MAstring_string(x.TypeMethodModule)
@@ -6492,6 +6497,7 @@ func (d *stateDecoder) stProjectImplIndex(x *ProjectImplIndex) {
 	x.ImplFiles = d.stMAPast_FuncDef_string()
 	x.ImplTypeArgs = d.stMAstring_MAstring_PImplTypeArgs()
 	x.ImplTypeArgSets = d.stMAstring_MAstring_SPImplTypeArgs()
+	x.ImplBlocks = d.stMAstring_MAstring_SPImplTypeArgs()
 	x.ImplFuncTypes = d.stMAPast_FuncDef_Type()
 	x.TypeMethods = d.stMAstring_MAstring_PSymbol()
 	x.TypeMethodModule = d.stMAstring_MAstring_string()
@@ -9621,4 +9627,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "731f1dc71e0f85f8"
+const stateCodecDigest = "bf1ff9ee7e2a692a"

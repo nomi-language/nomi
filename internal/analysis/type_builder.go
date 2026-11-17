@@ -668,11 +668,17 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 		receiver = recvResolved
 	}
 	var headerArgs []Type
+	// The interface the header names, which a module-qualified header
+	// (`impl calendar.DateParts for Q`) names beside a file's own of the
+	// name.
+	ifaceOrigin := iface.Origin
 	if ifaceResolved, err := ResolveTypeExpr(n.Interface, reg, blockTP, fa); err == nil {
 		if instantiated, ok := ifaceResolved.(*InterfaceType); ok {
 			headerArgs = instantiated.TypeArgs
+			ifaceOrigin = instantiated.Origin
 		}
 	}
+	fa.recordImplBlock(&ImplTypeArgs{Receiver: receiver, Block: n, Origin: ifaceOrigin, File: declaredOrigin(fa)}, implTypeName, ifaceName)
 	if len(headerArgs) > 0 && len(headerArgs) != len(iface.TypeParamDefs) {
 		fa.TypeErrors = append(fa.TypeErrors, TypeError{
 			Line: n.Line,

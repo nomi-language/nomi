@@ -1,0 +1,158 @@
+package analysis
+
+import (
+	"fmt"
+
+	"github.com/nomi-language/nomi/internal/ast"
+)
+
+// implBlockFor is the impl block of the interface iface (declared by the
+// file of origin) for recv, the receiver's type: the one block for its
+// type, or among several, the one its type arguments select
+// (implCandidates). Nil when recv is no known type or no single block
+// answers.
+func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string) *ast.ImplBlock {
+	t, _ := knownReceiver(recv)
+	if t == nil || iface == "" {
+		return nil
+	}
+	blocks := fa.implBlocksOf(t, iface, origin)
+	if len(blocks) == 1 {
+		return blocks[0].Block
+	}
+	if len(blocks) == 0 {
+		return nil
+	}
+	var found *ast.ImplBlock
+	for _, cand := range fa.implCandidates(t, iface, origin) {
+		for _, b := range blocks {
+			if cand.info.Block != b.Block {
+				continue
+			}
+			if found != nil && found != b.Block {
+				return nil
+			}
+			found = b.Block
+		}
+	}
+	return found
+}
+
+// implBlocksOf is every impl block of the interface iface (declared by the
+// file of origin) for t, a known receiver type: those for a type of its
+// name whose receiver is t's declaration (a program's `Error` is not
+// std/json's) and whose interface is the one origin declares, each once.
+func (fa *FileAnalysis) implBlocksOf(t Type, iface, origin string) []*ImplTypeArgs {
+	_, name := knownReceiver(t)
+	want, nominal := nominalOrigin(t)
+	var out []*ImplTypeArgs
+	seen := map[string]bool{}
+	for _, table := range fa.implBlockTables() {
+		for _, b := range table[name][iface] {
+			if origin != "" && !sameNominalIdentity(origin, iface, b.Origin, iface) {
+				continue
+			}
+			if r, ok := nominalOrigin(resolveTypeVar(b.Receiver)); nominal && ok && r != want {
+				continue
+			}
+			// A block recorded by two analyses of one file is one.
+			key := implBlockKey(b.Block)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+// implBlockHolding is the interface impl block that declares decl, an
+// impl's `fn` or `host fn`, or nil for any other function.
+func (fa *FileAnalysis) implBlockHolding(decl ast.Node) *ast.ImplBlock {
+	recv := ""
+	switch d := decl.(type) {
+	case *ast.FuncDef:
+		recv = fa.ImplBlockReceiver[d]
+		if p := fa.Program(); recv == "" && p != nil && p.ImplIndex != nil {
+			recv = p.ImplIndex.ImplBlockReceiver[d]
+		}
+	case *ast.ExternFunc:
+		recv = fa.ImplBlockReceiverExtern[d]
+		if p := fa.Program(); recv == "" && p != nil && p.ImplIndex != nil {
+			recv = p.ImplIndex.ImplBlockReceiverExtern[d]
+		}
+	}
+	if recv == "" {
+		return nil
+	}
+	for _, table := range fa.implBlockTables() {
+		for _, blocks := range table[recv] {
+			for _, b := range blocks {
+				for _, item := range b.Block.Items {
+					if item == decl {
+						return b.Block
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// implBlockTables is the impl block tables a lookup reads: the file's own,
+// then the program's.
+func (fa *FileAnalysis) implBlockTables() []map[string]map[string][]*ImplTypeArgs {
+	tables := []map[string]map[string][]*ImplTypeArgs{fa.ImplBlocks}
+	if p := fa.Program(); p != nil && p.ImplIndex != nil {
+		tables = append(tables, p.ImplIndex.ImplBlocks)
+	}
+	return tables
+}
+
+// implBlockKey identifies an impl block by its source, so the blocks of two
+// parses of one std file are one. Two blocks of different files at one
+// position with one header for one receiver are a duplicate impl either
+// way.
+func implBlockKey(b *ast.ImplBlock) string {
+	if b == nil || b.Interface == nil || b.Receiver == nil {
+		return ""
+	}
+	return fmt.Sprintf("%d:%d:%s:%s", b.Line, b.Col, b.Interface.TypeString(), b.Receiver.TypeString())
+}
+
+// recordImplBlock notes info, an interface impl block of the file with its
+// resolved receiver, under its receiver's and its interface's base names
+// (FileAnalysis.ImplBlocks).
+func (fa *FileAnalysis) recordImplBlock(info *ImplTypeArgs, recv, iface string) {
+	if recv == "" || iface == "" || info.Block == nil {
+		return
+	}
+	if fa.ImplBlocks == nil {
+		fa.ImplBlocks = map[string]map[string][]*ImplTypeArgs{}
+	}
+	if fa.ImplBlocks[recv] == nil {
+		fa.ImplBlocks[recv] = map[string][]*ImplTypeArgs{}
+	}
+	for _, b := range fa.ImplBlocks[recv][iface] {
+		if b.Block == info.Block {
+			return
+		}
+	}
+	fa.ImplBlocks[recv][iface] = append(fa.ImplBlocks[recv][iface], info)
+}
+
+// addImplBlocks adds fa's impl blocks to idx.
+func addImplBlocks(idx *ProjectImplIndex, fa *FileAnalysis) {
+	if idx.ImplBlocks == nil {
+		idx.ImplBlocks = map[string]map[string][]*ImplTypeArgs{}
+	}
+	for recv, byIface := range fa.ImplBlocks {
+		if idx.ImplBlocks[recv] == nil {
+			idx.ImplBlocks[recv] = map[string][]*ImplTypeArgs{}
+		}
+		for iface, blocks := range byIface {
+			idx.ImplBlocks[recv][iface] = append(idx.ImplBlocks[recv][iface], blocks...)
+		}
+	}
+}
