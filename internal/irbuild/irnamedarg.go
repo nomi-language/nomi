@@ -81,13 +81,11 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 			return dst, k, mobile, true
 		}
 	}
-	filled := make([]bool, len(names))
 	last := -1
 	for _, s := range plan.slots {
 		if s < 0 || s >= len(names) {
 			panic("irbuild: namedQualCall: callPlan only yields slots inside the parameter list")
 		}
-		filled[s] = true
 		last = max(last, s)
 	}
 	temps := make([]ir.Temp, len(names))
@@ -119,10 +117,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		}
 		temps[plan.slots[i]], kinds[plan.slots[i]] = src, k
 	}
-	gap := false
-	for i := 0; i < last; i++ {
-		gap = gap || !filled[i]
-	}
+	gap := len(plan.defaulted) > 0 && plan.defaulted[0] < last
 	if gap {
 		// `Date.new(2026, day: 5)`: a slot omitted before a supplied one
 		// takes its default before the call is planned, after the written
@@ -136,10 +131,10 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		if rec == nil || len(rec.Params) != len(temps) {
 			panic("irbuild: a call leaving out parameters with no CallDefaults record over its slots")
 		}
-		if f := bl.stdTemplateDefaults(fa, rec, temps); f != nil {
+		if f := bl.stdTemplateDefaults(fa, rec, plan.defaulted); f != nil {
 			// A generic function of another std module, whose defaults
 			// that module's accessors answer (stdslotfill.go).
-			if !bl.fillStdTemplateDefaults(t, f, kinds, temps) {
+			if !bl.fillStdTemplateDefaults(t, f, kinds, temps, plan.defaulted) {
 				return no()
 			}
 			return bl.namedPlacedCall(t, fa, plan, names, temps, kinds, len(temps)-1)
@@ -152,10 +147,8 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		if checked != nil && len(checked.Params) != len(temps) {
 			checked = nil
 		}
-		for i := range temps {
-			if temps[i] != ir.NoTemp {
-				continue
-			}
+		omitted := plan.defaulted
+		for _, i := range omitted {
 			switch {
 			case params != nil:
 				kinds[i] = params[i]
@@ -166,12 +159,6 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 			}
 			if !irCallOperandKind(kinds[i]) {
 				return no()
-			}
-		}
-		var omitted []int
-		for i, tmp := range temps {
-			if tmp == ir.NoTemp {
-				omitted = append(omitted, i)
 			}
 		}
 		if byAccessor(defaultParams(rec, home, omitted), home, omitted) {

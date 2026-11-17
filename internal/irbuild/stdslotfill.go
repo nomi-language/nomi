@@ -174,19 +174,20 @@ func highestSlot(plan argPlan) int {
 // the operation itself, as it does `Iter.sort_by`.
 
 // stdTemplateDefaults is the generic function of another std module that
-// rec's defaults belong to, when a slot temps leaves out has a default
-// that is no literal (irClosedLiteral, which reads the same in any file),
-// or nil. A monomorphic std function's call never reaches here with a
-// hole: stdShortCall plans it against the declaring module's accessors.
-func (bl *irScalarBuilder) stdTemplateDefaults(fa *ast.FieldAccess, rec *analysis.DefaultedCall, temps []ir.Temp) *stdFunc {
+// rec's defaults belong to, when a slot the call leaves to its default
+// (defaulted, argPlan.defaulted) has a default that is no literal
+// (irClosedLiteral, which reads the same in any file), or nil. A
+// monomorphic std function's call never reaches here with a hole:
+// stdShortCall plans it against the declaring module's accessors.
+func (bl *irScalarBuilder) stdTemplateDefaults(fa *ast.FieldAccess, rec *analysis.DefaultedCall, defaulted []int) *stdFunc {
 	g := bl.g
 	fd, isFunc := rec.Decl.(*ast.FuncDef)
-	if !isFunc || g.std == nil || len(fd.Params) != len(temps) {
+	if !isFunc || g.std == nil || len(fd.Params) != len(rec.Params) {
 		return nil
 	}
 	literal := true
-	for i, tmp := range temps {
-		if tmp == ir.NoTemp && !irClosedLiteral(fd.Params[i].Default) {
+	for _, i := range defaulted {
+		if !irClosedLiteral(fd.Params[i].Default) {
 			literal = false
 		}
 	}
@@ -217,11 +218,12 @@ func (bl *irScalarBuilder) stdTemplateDefaults(fa *ast.FieldAccess, rec *analysi
 }
 
 // fillStdTemplateDefaults fills each slot of temps the call t of f, a
-// generic function of another std module, leaves out, with a call of the
-// accessor the program builds for that default at t's type arguments.
-// Every written operand is held first, so the written arguments run before
-// any default, as they do at every other call.
-func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kinds []kind, temps []ir.Temp) bool {
+// generic function of another std module, leaves to its default
+// (defaulted, ascending), with a call of the accessor the program builds
+// for that default at t's type arguments. Every written operand is held
+// first, so the written arguments run before any default, as they do at
+// every other call.
+func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kinds []kind, temps []ir.Temp, defaulted []int) bool {
 	g := bl.g
 	s := g.stdInsts
 	if s == nil {
@@ -244,10 +246,7 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 		bl.side(cp.Dst(), irScalarSide{k: kinds[i], copy: irCopyForce})
 		temps[i] = cp.Dst()
 	}
-	for slot := range temps {
-		if temps[slot] != ir.NoTemp {
-			continue
-		}
+	for _, slot := range defaulted {
 		if stdDefaultReadsParams(f.decl, slot) {
 			panic("irbuild: fillStdTemplateDefaults: no generic function of a shared std module has a default that names an earlier parameter; one that gains it needs an accessor over the parameters before the slot")
 		}

@@ -287,7 +287,7 @@ func (bl *irScalarBuilder) siblingOwnerPlanFor(t *ast.Call, args irQualArgs, dec
 		return nil
 	}
 	var filled *irQualArgs
-	if args.ok && len(args.temps) < len(params) {
+	if args.ok && bl.g.leavesDefaults(t, len(params)) {
 		// `Box.pad("p")` omitting a parameter the declaring file defaults.
 		if namedArgNode(t.Args) != nil {
 			return nil

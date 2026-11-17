@@ -85,22 +85,21 @@ func (g *gen) callDefaultsOf(t *ast.Call) *analysis.DefaultedCall {
 }
 
 // fillCallDefaults fills each slot of a call t's operand vector that the
-// call leaves out, as the checker recorded it. kinds holds every
-// parameter's kind and temps every written operand at its slot, ir.NoTemp
-// at each omitted one; mobile marks a written operand that may stay
-// unforced. home is where the callee is declared. ok is false when a
-// default does not lower.
+// call leaves out, as the checker recorded it: the plan's defaulted slots
+// (argPlan.defaulted). kinds holds every parameter's kind and temps every
+// written operand at its slot, ir.NoTemp at each defaulted one; mobile
+// marks a written operand that may stay unforced. home is where the callee
+// is declared. ok is false when a default does not lower.
 func (bl *irScalarBuilder) fillCallDefaults(t *ast.Call, kinds []kind, temps []ir.Temp, mobile []bool, home defaultHome) bool {
-	var omitted []int
-	for i, tmp := range temps {
-		if tmp == ir.NoTemp {
-			omitted = append(omitted, i)
-		}
+	g := bl.g
+	plan, planned := g.callPlan(t, len(temps))
+	if !planned {
+		panic("irbuild: fillCallDefaults: a call whose record places an argument past the callee's parameters")
 	}
+	omitted := plan.defaulted
 	if len(omitted) == 0 {
 		return true
 	}
-	g := bl.g
 	// The checker records what fills the slots a call leaves out, at the
 	// slots it routed the call's arguments to (analysis package doc,
 	// "Elaboration"), and TestElaborationGate holds it.
@@ -236,7 +235,7 @@ func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps [
 // filled (fillCallDefaults). A call that omits nothing answers its own
 // operands.
 func (bl *irScalarBuilder) filledOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param, home defaultHome) (irQualArgs, bool) {
-	temps, _, mobile, ok := bl.g.slottedOperands(t, args, params, decl)
+	temps, mobile, ok := bl.g.slottedOperands(t, args, params, decl)
 	home.params = decl
 	if !ok || !bl.fillCallDefaults(t, params, temps, mobile, home) {
 		return args, false

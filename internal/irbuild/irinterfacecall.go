@@ -160,7 +160,7 @@ func (bl *irScalarBuilder) concreteInterfacePlan(t *ast.Call, args irQualArgs, d
 		return nil
 	}
 	var filled *irQualArgs
-	if len(args.temps) < len(it.params) {
+	if bl.g.leavesDefaults(t, len(it.params)) {
 		// `Announcer.announce(b)` omitting a defaulted parameter.
 		if namedArgNode(t.Args) != nil {
 			return nil

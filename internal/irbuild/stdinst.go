@@ -878,20 +878,23 @@ func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string
 	return out, true
 }
 
-// irClosedDefaults is args, the positional operands of a call to fd, with
-// each omitted trailing parameter's default after them, or args unchanged
-// when an omitted one has no default that is a literal.
-func irClosedDefaults(fd *ast.FuncDef, args []ast.Node) []ast.Node {
-	if fd == nil || len(args) >= len(fd.Params) {
+// irClosedDefaults is args, the operands of a call to fd placed by plan,
+// with each parameter the plan leaves to its default (argPlan.defaulted)
+// after them, or args unchanged when the written operands are not the
+// leading parameters in order, or a defaulted one has no default that is
+// a literal.
+func irClosedDefaults(fd *ast.FuncDef, args []ast.Node, plan argPlan) []ast.Node {
+	if fd == nil || len(args)+len(plan.defaulted) != len(fd.Params) {
 		return args
 	}
-	for _, a := range args {
-		if _, named := a.(*ast.NamedArg); named {
+	for i, a := range args {
+		if _, named := a.(*ast.NamedArg); named || plan.slots[i] != i {
 			return args
 		}
 	}
 	out := append([]ast.Node(nil), args...)
-	for _, p := range fd.Params[len(args):] {
+	for _, slot := range plan.defaulted {
+		p := fd.Params[slot]
 		if p.Default == nil || !irClosedLiteral(p.Default) {
 			return args
 		}
@@ -923,10 +926,11 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 		params[i] = bl.g.stdProgHere(p)
 	}
 	args := t.Args
-	if len(args) < len(params) && bl.stdInstPreCall != t {
+	if bl.stdInstPreCall != t && bl.g.leavesDefaults(t, len(params)) {
 		// `Reader.chunks(r)`: each omitted trailing default a literal
 		// (irClosedLiteral), which lowers the same in any file.
-		args = irClosedDefaults(inst.fd, args)
+		plan, _ := bl.g.callPlan(t, len(params))
+		args = irClosedDefaults(inst.fd, args, plan)
 	}
 	if len(args) != len(params) {
 		return no()

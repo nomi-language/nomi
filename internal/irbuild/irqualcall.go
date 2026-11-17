@@ -1057,7 +1057,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 // omitted defaulted operands filled and its embedded operands widened.
 func (bl *irScalarBuilder) implItemPlan(t *ast.Call, args irQualArgs, only *implItem, key string) *irQualPlan {
 	var filled *irQualArgs
-	if args.ok && len(args.temps) < len(only.params) && only.lowerable {
+	if args.ok && only.lowerable && bl.g.leavesDefaults(t, len(only.params)) {
 		// `Box.announce(b)` omitting a defaulted parameter.
 		fd := irImplSource(only)
 		if fd == nil || namedArgNode(t.Args) != nil {
@@ -1277,7 +1277,7 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 	}
 	to := chosen.unit
 	var filled *irQualArgs
-	if f.defaults && args.ok && len(args.temps) < len(params) {
+	if f.defaults && args.ok && bl.g.leavesDefaults(t, len(params)) {
 		// `Powered.describe(e)` omitting a parameter the declaring file
 		// defaults: the default is built here, when every name it mentions
 		// resolves to the same declaration from both files. A concrete
@@ -1390,15 +1390,15 @@ func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]
 // gives them (callPlan): positionally, except that a trailing callback
 // goes to the last slot past defaulted parameters, as in
 // `Actor.call(actor, fn reply -> .Get{reply:})` skipping `timeout`. A slot no
-// operand fills is ir.NoTemp, for callDefaults; omitted lists those slots.
-// ok is false when an operand's kind is not its slot's.
-func (g *gen) slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param) (temps []ir.Temp, omitted []int, mobile []bool, ok bool) {
+// operand fills is ir.NoTemp, for fillCallDefaults. ok is false when an
+// operand's kind is not its slot's.
+func (g *gen) slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param) (temps []ir.Temp, mobile []bool, ok bool) {
 	if !args.ok || len(args.temps) != len(t.Args) || len(decl) != len(params) {
-		return nil, nil, nil, false
+		return nil, nil, false
 	}
 	plan, planned := g.callPlan(t, len(params))
 	if !planned {
-		return nil, nil, nil, false
+		return nil, nil, false
 	}
 	temps = make([]ir.Temp, len(params))
 	mobile = make([]bool, len(params))
@@ -1407,19 +1407,14 @@ func (g *gen) slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl 
 	}
 	for i, slot := range plan.slots {
 		if slot < 0 || args.kinds[i] != params[slot] || !irCallOperandKind(args.kinds[i]) {
-			return nil, nil, nil, false
+			return nil, nil, false
 		}
 		temps[slot] = args.temps[i]
 		if i < len(args.mobile) {
 			mobile[slot] = args.mobile[i]
 		}
 	}
-	for i, tmp := range temps {
-		if tmp == ir.NoTemp {
-			omitted = append(omitted, i)
-		}
-	}
-	return temps, omitted, mobile, true
+	return temps, mobile, true
 }
 
 // qualFilePlan resolves `owner.method(args)` where owner is a FILE: a sibling

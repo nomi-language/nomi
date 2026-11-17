@@ -208,14 +208,13 @@ func (bl *irScalarBuilder) stdShortCallPlanFor(t *ast.Call, f *stdFunc) (*irQual
 	if !contiguous {
 		width = highestSlot(plan)
 	}
-	claimed := make(map[int]bool, len(plan.slots))
-	for _, slot := range plan.slots {
-		claimed[slot] = true
-	}
+	// The defaulted slots below the highest written one are holes, each
+	// filled at the call by its accessor; those past it are the arity
+	// wrapper's.
 	var holes []int
-	for slot := range width {
-		if claimed[slot] {
-			continue
+	for _, slot := range plan.defaulted {
+		if slot >= width {
+			break
 		}
 		if !callDefaultFill(f, slot) || canon.irSlot[slot] == nil {
 			return nil, irQualArgs{}, false
@@ -350,7 +349,7 @@ func (bl *irScalarBuilder) stdShortCalleeLowered(t *ast.Call, owner, method, mod
 	}
 	width := len(t.Args)
 	arity, ok := stdCallArity(f, width)
-	return ok && arity == width && width < len(f.params) && canon.irArity[width] != nil
+	return ok && arity == width && bl.g.leavesDefaults(t, len(f.params)) && canon.irArity[width] != nil
 }
 
 // stdUnretainedShortCall lowers a call that writes a prefix of a defaulted
@@ -396,15 +395,15 @@ func (bl *irScalarBuilder) stdUnretainedShortCall(t *ast.Call, owner, method, mo
 		last = slot
 		full[slot] = argExpr(a)
 	}
-	for slot, a := range full {
-		if a != nil {
-			continue
-		}
+	for _, slot := range plan.defaulted {
 		if d := f.decl.Params[slot].Default; d != nil && irClosedLiteral(d) {
 			full[slot] = d
 			continue
 		}
 		return bl.stdUnretainedDefaultedCall(t, f)
+	}
+	if slices.Contains(full, nil) {
+		return no()
 	}
 	call := *t
 	call.Args = full
@@ -481,7 +480,7 @@ func (bl *irScalarBuilder) stdShortCallShape(t *ast.Call, owner, method, module 
 		}
 	}
 	fs := bl.g.stdShortCandidates(owner, method, module)
-	return len(fs) == 1 && fs[0].lowerable() && len(t.Args) < len(fs[0].params)
+	return len(fs) == 1 && fs[0].lowerable() && bl.g.leavesDefaults(t, len(fs[0].params))
 }
 
 // stdShortCandidates is the std functions `Owner.method` names: every

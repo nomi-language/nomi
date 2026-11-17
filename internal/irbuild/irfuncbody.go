@@ -1287,7 +1287,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			// that declares add3: the defaults are filled at the call, in
 			// this gen, which is the declaring module's, as
 			// `Type.method(...)` written short in its own module is.
-			if len(t.Args) < len(f.params) {
+			if bl.g.leavesDefaults(t, len(f.params)) {
 				if p := bl.stdSiblingShortPlan(t, args, f); p != nil {
 					return bl.qualEmit(t, args, p)
 				}

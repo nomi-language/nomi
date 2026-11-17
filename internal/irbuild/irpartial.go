@@ -418,9 +418,14 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 }
 
 // writtenAtSlots is the record of a call the builder writes, whose
-// argument i fills argSlots[i] of the callee's params parameters.
+// argument i fills argSlots[i] of the callee's params parameters and which
+// leaves every other parameter to its default: the call in a partial's
+// body, which writes no argument for a slot the partial leaves unmentioned.
 func writtenAtSlots(argSlots []int, params int) *analysis.ResolvedCall {
 	rc := &analysis.ResolvedCall{Slots: make([]analysis.CallSlot, params), Order: make([]int, len(argSlots))}
+	for i := range rc.Slots {
+		rc.Slots[i].Fill = analysis.SlotDefault
+	}
 	for i, slot := range argSlots {
 		rc.Slots[slot] = analysis.CallSlot{Fill: analysis.SlotArg, Arg: i}
 		rc.Order[i] = i

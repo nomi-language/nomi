@@ -641,7 +641,7 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 	for i := range args {
 		args[i] = ir.NoTemp
 	}
-	defaulted := len(t.Args) < len(params)
+	defaulted := len(plan.defaulted) > 0
 	if defaulted && metadata == nil {
 		// A local copy of a declared function (`g = parse`) keeps its
 		// defaults: the call goes through the function's shorter value,

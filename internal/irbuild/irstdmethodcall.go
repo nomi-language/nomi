@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"slices"
 	"strings"
 	"sync"
 
@@ -20,7 +19,7 @@ func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner
 			return nil
 		}
 		f := stdPick(bl.g.std.byType[owner+"."+method], args.kinds)
-		if f != nil && len(args.temps) < len(f.params) {
+		if f != nil && bl.g.leavesDefaults(t, len(f.params)) {
 			return bl.stdSiblingShortPlan(t, args, f)
 		}
 		return bl.stdFuncPlan(t, args, f)
@@ -63,11 +62,18 @@ func (bl *irScalarBuilder) stdSiblingShortPlan(t *ast.Call, args irQualArgs, f *
 	if !ok {
 		return nil
 	}
-	// The plan checks a call as wide as the declaration: the written
-	// operands, then the omitted parameters' default expressions.
-	wide := &ast.Call{Func: t.Func, Args: slices.Clone(t.Args), Line: t.Line, Col: t.Col}
-	for _, p := range f.decl.Params[len(t.Args):] {
-		wide.Args = append(wide.Args, p.Default)
+	// The plan checks a call as wide as the declaration: each written
+	// operand at its slot, and each defaulted slot's default expression.
+	plan, planned := bl.g.callPlan(t, len(f.params))
+	if !planned {
+		return nil
+	}
+	wide := &ast.Call{Func: t.Func, Args: make([]ast.Node, len(f.params)), Line: t.Line, Col: t.Col}
+	for i, slot := range plan.slots {
+		wide.Args[slot] = t.Args[i]
+	}
+	for _, slot := range plan.defaulted {
+		wide.Args[slot] = f.decl.Params[slot].Default
 	}
 	p := bl.stdFuncPlan(wide, full, f)
 	if p == nil {

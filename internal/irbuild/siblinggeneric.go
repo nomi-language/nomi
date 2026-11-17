@@ -139,7 +139,7 @@ func (bl *irScalarBuilder) siblingInstanceImplPlan(t *ast.Call, args irQualArgs,
 		return nil
 	}
 	var filled *irQualArgs
-	if len(t.Args) < len(params) {
+	if bl.g.leavesDefaults(t, len(params)) {
 		// `Box.grow(b, fn x, n -> x + n)` omitting a parameter the
 		// declaring file defaults, before the trailing callback or after
 		// the written operands: each written operand at the slot a direct
@@ -218,7 +218,7 @@ func (bl *irScalarBuilder) siblingMethodPlan(t *ast.Call, args irQualArgs, owner
 		return nil
 	}
 	var filled *irQualArgs
-	if args.ok && len(args.temps) < len(params) {
+	if args.ok && bl.g.leavesDefaults(t, len(params)) {
 		// `Box.pad("p")` omitting a parameter the declaring file defaults,
 		// filled as qualSiblingIfaceImplPlan fills a monomorphic member's.
 		if namedArgNode(t.Args) != nil {
