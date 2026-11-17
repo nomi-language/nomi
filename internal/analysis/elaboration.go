@@ -32,7 +32,7 @@ func (v ElabViolation) String() string {
 // fa analyzed, whose top-level declarations are nodes, and returns every
 // place it did not. It reads only what the checker recorded (ExprTypes,
 // ExpectedTypes, References and each reference's CallType and
-// DispatchImpl, Operators, CallDefaults, HoleDisplays, Coercions,
+// DispatchImpl, Calls, Operators, CallDefaults, HoleDisplays, Coercions,
 // IterViews, Conversions, the `?` markers) and changes nothing.
 // vmhost's TestElaborationGate fails on its call and expression categories,
 // in derived bodies too (the analysis package doc, "Elaboration").
@@ -59,8 +59,10 @@ func (v ElabViolation) String() string {
 //     decision are recorded: an operator over a value that is not a
 //     primitive has the record of what it means (Operators: an impl, a
 //     comparison by shape, a dispatch on two interface values, or a type
-//     parameter's bound), each `?` and `!` has its marker, and a call
-//     that leaves defaulted parameters out has the record of what fills
+//     parameter's bound), each `?` and `!` has its marker, each call has
+//     the record of what fills each of its callee's parameters, every
+//     written argument placed and every parameter filled (Calls), and a
+//     call that leaves defaulted parameters out has the record of what fills
 //     them (CallDefaults; a pipe stage's subject fills a slot), each
 //     interpolation hole has the record of how its value renders
 //     (HoleDisplays), and an expression of a concrete type checked against
@@ -519,6 +521,7 @@ func elabCalleeText(f ast.Node) string {
 
 func (v *elabVerifier) checkCall(n *ast.Call) {
 	name := elabCalleeText(n.Func)
+	v.checkPlacement(n, name)
 	pos, named := calleeKey(n.Func)
 	var sym *Symbol
 	if named {
@@ -634,6 +637,36 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 	if len(missing) > 0 {
 		v.report(n, "call", "call: generic callee, type argument not in the recorded signature",
 			fmt.Sprintf("%s (%s): %s unread from %s", name, kind, strings.Join(missing, ", "), ct))
+	}
+}
+
+// ElabPlacementUnrecorded is the category of a call with no record of what
+// fills each of its callee's parameters, or with a written argument the
+// record places nowhere (FileAnalysis.Calls).
+const ElabPlacementUnrecorded = "implicit: call's argument placement not recorded"
+
+// checkPlacement holds a call to a record that places every written
+// argument.
+func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
+	rc := v.fa.Calls[n]
+	if rc == nil {
+		v.report(n, "implicit", ElabPlacementUnrecorded, name)
+		return
+	}
+	for i, slot := range rc.ArgSlots(len(n.Args)) {
+		if slot < 0 {
+			v.report(n, "implicit", ElabPlacementUnrecorded, fmt.Sprintf("%s: argument %d fills no parameter", name, i+1))
+			return
+		}
+	}
+	for slot, s := range rc.Slots {
+		if s.Fill == SlotUnfilled {
+			v.report(n, "implicit", ElabPlacementUnrecorded, fmt.Sprintf("%s: parameter %d is filled by nothing", name, slot+1))
+			return
+		}
+	}
+	if len(rc.Order) != len(n.Args) {
+		v.report(n, "implicit", ElabPlacementUnrecorded, fmt.Sprintf("%s: %d arguments ordered of %d", name, len(rc.Order), len(n.Args)))
 	}
 }
 

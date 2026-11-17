@@ -7250,6 +7250,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			c.addError(acc.Line, acc.Col, fieldAccessorPipeStageMessage(acc))
 		} else if call, ok := rhs.(*ast.Call); ok {
 			pipeCall = call
+			defer c.recordUnroutedCall(call, true)
 			c.noteIterCallbacks(call, n.Left)
 			if earlyCall {
 				right = earlyCallee
@@ -8205,7 +8206,6 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 			c.report(errAt(na, fmt.Sprintf("parameter '%s' already has a value", na.Name)))
 		}
 		c.checkRequiredSlotsFilled(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
-		c.recordCallDefaults(pipeCall, pipeCall.Args, pipeSlots, pipedSlot, ft.Params)
 		c.recordPlacement(pipeCall, pipeCall.Args, pipeSlots, true, ft.Params)
 	}
 
@@ -8918,6 +8918,7 @@ func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) 
 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	ty := c.checkCallExpr(n, expected)
+	c.recordUnroutedCall(n, false)
 	c.checkEmbeddedPathCall(n.Func, n.Args)
 	if len(n.Args) > 0 {
 		c.notePlainCounterpart(n, n.Args[0], c.fa.ExprTypes[n.Args[0]], ty, len(n.Args))
@@ -9216,7 +9217,6 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		}
 		if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
 			c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
-			c.recordCallDefaults(n, n.Args, posSlots, -1, ft.Params)
 		}
 	}
 
@@ -10927,7 +10927,6 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	}
 	if len(n.Args) >= minArgs && len(n.Args) <= len(ft.Params) {
 		c.checkRequiredSlotsFilled(n, n.Args, posSlots, -1, ft.Params)
-		c.recordCallDefaults(n, n.Args, posSlots, -1, ft.Params)
 	}
 	// instArgs pairs each parameter type with its argument's type, for the
 	// polymorphic-recursion check (recordInstantiation).

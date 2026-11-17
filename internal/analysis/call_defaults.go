@@ -3,7 +3,8 @@ package analysis
 import "github.com/nomi-language/nomi/internal/ast"
 
 // DefaultedCall is what fills the parameters a call leaves out
-// (FileAnalysis.CallDefaults), or a function value's call fills
+// (FileAnalysis.CallDefaults, made with the call's placement,
+// recordPlacement), or a function value's call fills
 // (FileAnalysis.DefaultedRefs): the declaration whose defaults they take,
 // and which slots.
 type DefaultedCall struct {
@@ -67,39 +68,6 @@ func (c *checker) defaultsDecl(funcNode ast.Node) (sym *Symbol, params []ast.Par
 		}
 	}
 	return nil, nil, nil, false
-}
-
-// recordCallDefaults notes the parameters of call that its arguments leave
-// to their defaults: args are the written arguments, slots their routing
-// (positionalSlots), pipedSlot the slot a
-// pipe's subject fills or -1, and params the callee's parameter types. A
-// callee with no declaration behind it records nothing (defaultsDecl).
-func (c *checker) recordCallDefaults(call *ast.Call, args []ast.Node, slots []int, pipedSlot int, params []Type) {
-	if c.fa == nil || call == nil {
-		return
-	}
-	sym, decl, ref, ok := c.defaultsDecl(call.Func)
-	if !ok || len(decl) != len(params) {
-		return
-	}
-	names := make([]string, len(decl))
-	for i, p := range decl {
-		names[i] = p.Name
-	}
-	filled, _ := filledSlots(args, slots, pipedSlot, params, names)
-	var omitted []int
-	for i, f := range filled {
-		if !f && decl[i].Default != nil {
-			omitted = append(omitted, i)
-		}
-	}
-	if len(omitted) == 0 {
-		return
-	}
-	if c.fa.CallDefaults == nil {
-		c.fa.CallDefaults = map[*ast.Call]*DefaultedCall{}
-	}
-	c.fa.CallDefaults[call] = &DefaultedCall{Decl: sym.Node, Params: decl, File: sym.SourceFile, Slots: omitted, Ref: ref}
 }
 
 // recordDefaultedRef notes that node, a declared function named as a value
