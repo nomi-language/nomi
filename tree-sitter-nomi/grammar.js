@@ -451,7 +451,7 @@ module.exports = grammar({
       alias($._import_path_keyword, $.identifier),
     ),
 
-    _import_path_keyword: _ => token(prec(-1, /and|as|assert|begin|break|case|continue|dbg|defer|else|end|enum|export|extern|fn|for|if|impl|import|in|interface|is|not|once|opaque|or|pub|refute|return|self|setup|struct|tap|test|then|todo|type(alias)?|unreachable|where|with/)),
+    _import_path_keyword: _ => token(prec(-1, /and|as|assert|begin|break|case|continue|dbg|defer|else|end|enum|export|extern|fn|for|if|impl|import|in|interface|is|not|once|opaque|or|pub|refute|return|self|setup|struct|subtype|tap|test|then|todo|type(alias)?|unreachable|when|where|with/)),
 
     import_selector: $ => prec.right(seq(
       ':',
@@ -861,7 +861,6 @@ module.exports = grammar({
       'interface',
       field('name', $.type_identifier),
       optional($.type_parameters),
-      optional(seq('extends', $._type)),
       optional($.where_clause),
       typeBody($, $.interface_method),
     ),

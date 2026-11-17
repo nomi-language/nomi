@@ -80,7 +80,6 @@
 "once" @keyword.modifier
 "extern" @keyword.modifier
 "embeds" @keyword
-"extends" @keyword
 "where" @keyword
 "with" @keyword
 "defer" @keyword

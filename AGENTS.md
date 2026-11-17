@@ -443,6 +443,14 @@ until you do).
   analysis package doc, "The stdlib's state");
   `TestGeneratedStateCodecIsCurrent` (`internal/analysis/stategen`) fails
   until you do.
+- The reserved and contextual words are the lexer's lists
+  (`lexer.ReservedWords`, `lexer.ContextualWords`, `lexer.IsKeyword`). Go
+  code reads them. After adding or removing a word, update the lists
+  outside Go that `TestKeywordListsMatchTheLexer` (`internal/docscheck`)
+  names: the spec, `grammar.js`, the highlight query and the bat and VS
+  Code grammars. After adding, removing or renaming a token type, run
+  `go generate ./internal/token` (`TestTokenNamesAreCurrent` fails until
+  you do).
 - No fake symbols: a new concept gets its own representation at every layer.
 - No workarounds for type information the checker should provide; fix the
   checker.
