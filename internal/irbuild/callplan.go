@@ -238,6 +238,37 @@ func (g *gen) rewrittenCallOf(t *ast.Call, args, params int) *analysis.ResolvedC
 	return rc
 }
 
+// respelledCallOf is the record of a copy of t the builder writes with
+// another owner, one a type parameter or a turbofish stands for (`Map` for
+// `C` in `C.contains(c, x)`): t's record, qualified with q, the new
+// owner's qualifier. The callee the call reaches and the placement stay
+// the checker's. t's own record when q is the zero Qualifier (an owner no
+// std module declares), and nil when t has none.
+func (g *gen) respelledCallOf(t *ast.Call, q analysis.Qualifier) *analysis.ResolvedCall {
+	rec := g.resolvedCallOf(t)
+	if rec == nil || q.Kind == analysis.QualNone {
+		return rec
+	}
+	out := *rec
+	out.Callee.Qualifier = q
+	if g.respelledRecords == nil {
+		g.respelledRecords = map[*analysis.ResolvedCall]bool{}
+	}
+	g.respelledRecords[&out] = true
+	return &out
+}
+
+// isRespelled reports whether t is a copy the builder respelled with a
+// concrete owner and carries the record respelledCallOf wrote for it. Its
+// owner is the name the builder wrote, which the builder chose as one
+// its own tables bind (irKindOwnerName, a container's base, a bound
+// interface, a type argument): a std module that imports no Float still
+// reaches `Float.empty_sum` by that name.
+func (g *gen) isRespelled(t *ast.Call) bool {
+	rec := g.carriedCalls[t]
+	return rec != nil && g.respelledRecords[rec]
+}
+
 // routeCallee is the callee of t as the checker classified it, for the
 // routes that key on what a call is qualified with or found through
 // (analysis.Callee.RouteOwner): the call's record, or for a call the

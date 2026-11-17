@@ -624,6 +624,9 @@ type gen struct {
 	// for something the checker recorded under another node, or whose
 	// arguments the builder wrote at their slots (carryCall).
 	carriedCalls map[*ast.Call]*analysis.ResolvedCall
+	// respelledRecords are the records respelledCallOf wrote, each the
+	// record of a copy the builder respelled with a concrete owner.
+	respelledRecords map[*analysis.ResolvedCall]bool
 	// synthDefaults is the record each call callFuncValueOf is lowering
 	// fills from: the default-filled function value's, or the copied
 	// function's.

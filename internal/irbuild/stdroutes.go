@@ -245,17 +245,15 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 // with and the method, else the owner-wide entry, or 0. The key answered
 // names the method either way.
 //
-// Two kinds of call have no record of the owner they are written with,
-// and are reached by the owner the builder wrote, resolved in this file's
-// scope: code the checker never checked (markUnchecked), and a copy the
-// builder respelled with a type parameter's argument as its owner
-// (stdKindQualCall's `Int.to_string` for `T.to_string`, ifaceQualified's
-// `Display.to_string`), whose record names the parameter.
+// A copy the builder respelled with a concrete owner (stdKindQualCall's
+// `Int.to_string` for `T.to_string`) carries a record qualified with that
+// owner (respelledCallOf). Code the checker never checked
+// (markUnchecked) has no record, and is reached by the owner the builder
+// wrote, resolved in this file's scope.
 func (bl *irScalarBuilder) qualRoute(t *ast.Call, ti *ast.TypeIdent, method string) (stdRoute, stdQualKey) {
 	g := bl.g
 	owner := g.routeCallee(t).RouteOwner()
-	respelled := owner.Kind == analysis.QualTypeParam && owner.Param != nil && owner.Param.Name != ti.Name
-	if g.isUnchecked(t) || respelled {
+	if g.isUnchecked(t) {
 		if _, local := g.blockLocalNamed(ti.Name); local {
 			return 0, stdQualKey{}
 		}
@@ -270,6 +268,48 @@ func (bl *irScalarBuilder) qualRoute(t *ast.Call, ti *ast.TypeIdent, method stri
 		return route, key
 	}
 	return stdQualRoutes[stdQualKey{Owner: owner.Std}], key
+}
+
+// kindQualifier is the qualifier of the std type k is an instance of, as
+// the checker names it (analysis.FileAnalysis.StdTypeQualifier): std's
+// Map for a `Map<String, Int>`, Int for an Int, std/calendar's Date for a
+// Date. A call the builder respells with k's owner is qualified with it
+// (respelledCallOf). The zero Qualifier for a kind whose type no std
+// module declares: a program's type, a function, a tuple.
+func (g *gen) kindQualifier(k kind) analysis.Qualifier {
+	fa := g.srcFA()
+	if fa == nil {
+		return analysis.Qualifier{}
+	}
+	module, name := "", irContainerBaseName(k)
+	switch {
+	case k == kindInt, k == kindFloat, k == kindString, k == kindBool:
+		name = k.nomi()
+	case name != "":
+	case k.tag == tagNamed && k.def != nil:
+		if origin, nomi, ok := stdSpecOf(k.def); ok {
+			module, name = origin, nomi
+			break
+		}
+		if k.def.decl == nil {
+			return analysis.Qualifier{}
+		}
+		module = k.def.foreign
+		if dn, ok := g.declNameOf(k.def.decl); ok {
+			module = dn.module
+		}
+		if module == "" {
+			module = fa.Origin
+		}
+		if !analysis.IsStdlibKey(module) {
+			return analysis.Qualifier{}
+		}
+		name = k.def.nomi
+	}
+	if name == "" {
+		return analysis.Qualifier{}
+	}
+	return fa.StdTypeQualifier(module, name)
 }
 
 // stdRouteCall lowers t, a call of id, by id's route. handled is false

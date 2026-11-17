@@ -190,9 +190,11 @@ const (
 // else through the declaration's module or its owner function.
 func (bl *irScalarBuilder) qualOwner(t *ast.Call, ti *ast.TypeIdent) (route qualOwnerRoute, name, module string) {
 	g := bl.g
-	if g.isUnchecked(t) {
-		// Code the checker never checked has no record: its owner is the
-		// one the builder wrote (markUnchecked).
+	if g.isUnchecked(t) || g.isRespelled(t) {
+		// Code the checker never checked has no record (markUnchecked),
+		// and a copy the builder respelled names an owner the builder's
+		// tables bind (isRespelled): its owner is the one the builder
+		// wrote.
 		return ownerTyped, ti.Name, ""
 	}
 	q := g.routeCallee(t).Qualifier

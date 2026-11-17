@@ -381,32 +381,43 @@ func (g *gen) irTypeSymName(d *typeDef) string {
 }
 
 // stdSpecTypeName is the module-qualified spelling of a std type with one
+// process-wide def and no declaration a gen owns (stdSpecOf), and false
+// for any other def.
+func stdSpecTypeName(d *typeDef) (string, bool) {
+	origin, nomi, ok := stdSpecOf(d)
+	if !ok {
+		return "", false
+	}
+	return irModuleQualifier(origin) + "." + nomi, true
+}
+
+// stdSpecOf is the declaring module and name of a std type with one
 // process-wide def and no declaration a gen owns (a row of stdEnumSpecs,
 // stdStructSpecs, opaqueSpecs or stdHostSpecs, a prelude anchor, a std
 // generic struct instance), and false for any other def.
-func stdSpecTypeName(d *typeDef) (string, bool) {
+func stdSpecOf(d *typeDef) (origin, nomi string, ok bool) {
 	if i, ok := stdEnumDef(d); ok {
 		spec := stdEnumSpecs[i]
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	if i, ok := stdStructIndex(d); ok {
 		spec := stdStructSpecs[i]
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	if d.preludeOf != nil {
 		spec := d.preludeOf.spec
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	if spec, ok := namedPayloadSpecOf(d); ok {
 		// `std/tasks.Failure`: one process-wide typeDef, as a stdEnumSpecs
 		// row is, named by its declaring module.
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	if spec := d.genStructOf; spec != nil {
 		// A std generic struct instance (`Generator<Int>`) is its
 		// declaration: it renders as `Generator{...}`, and d.nomi
 		// spells the arguments only to key the instance.
-		return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+		return spec.origin, spec.nomi, true
 	}
 	// A std opaque or distinct with an rt Go type (`Codepoint`, `Duration`)
 	// is one process-wide typeDef that every gen shares and none declares,
@@ -415,7 +426,7 @@ func stdSpecTypeName(d *typeDef) (string, bool) {
 	for i, od := range opaqueDefs() {
 		if od == d {
 			spec := opaqueSpecs[i]
-			return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+			return spec.origin, spec.nomi, true
 		}
 	}
 	// An origin-identified std `host type` (`Regex`, `Context`) is likewise
@@ -424,10 +435,10 @@ func stdSpecTypeName(d *typeDef) (string, bool) {
 	for i, hd := range stdHostDefs() {
 		if hd == d && stdHostSpecs[i].origin != "" {
 			spec := stdHostSpecs[i]
-			return irModuleQualifier(spec.origin) + "." + spec.nomi, true
+			return spec.origin, spec.nomi, true
 		}
 	}
-	return "", false
+	return "", "", false
 }
 
 // irModuleQualifier is the module name a Nomi file key qualifies with.

@@ -61,6 +61,9 @@ func (bl *irScalarBuilder) turbofishDispatch(t *ast.Call) (ir.Temp, kind, bool, 
 	call := *t
 	call.TypeArgs = nil
 	call.Func = &ast.FieldAccess{Object: owner, Field: fa.Field, Line: fa.Line, Col: fa.Col}
+	// The copy is qualified with the type argument, as the checker
+	// resolved the name at its position.
+	defer bl.g.carryCall(&call, bl.g.respelledCallOf(t, bl.g.srcFA().CalleeOf(call.Func).Qualifier))()
 	return bl.lower(&call)
 }
 

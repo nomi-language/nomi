@@ -663,6 +663,39 @@ func (fa *FileAnalysis) QualifierOfSymbol(base *Symbol) Qualifier {
 	return Qualifier{}
 }
 
+// StdTypeQualifier is the qualifier of the type or interface a std module
+// declares as name, whatever this file's scope binds the name to: the
+// declaration module (`std/maps`) makes, or with module "", the one std
+// module of the program that declares a type or interface of that name.
+// The zero Qualifier when none does, or more than one.
+func (fa *FileAnalysis) StdTypeQualifier(module, name string) Qualifier {
+	p := fa.Program()
+	if p == nil || name == "" {
+		return Qualifier{}
+	}
+	var found Qualifier
+	for short, scope := range p.StdlibModuleScopes {
+		key := "std/" + short
+		if scope == nil || module != "" && key != module {
+			continue
+		}
+		sym := scope.LookupLocal(name)
+		if sym == nil {
+			continue
+		}
+		q := fa.QualifierOfSymbol(resolveRef(sym))
+		if q.Kind != QualType && q.Kind != QualInterface || q.Std != (StdType{Module: key, Name: name}) {
+			// An import of another module's declaration, or no type.
+			continue
+		}
+		if found.Kind != QualNone && found != q {
+			return Qualifier{}
+		}
+		found = q
+	}
+	return found
+}
+
 // declQualifier is the qualifier of kind k that base, a type's or an
 // interface's symbol, declares: its nominal identity (origin, name) where
 // its type carries one, which an alias and a subtype's owner share with

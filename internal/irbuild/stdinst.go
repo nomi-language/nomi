@@ -1123,8 +1123,8 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 			bl.instCall, bl.instKind = &call, k
 			defer func() { bl.instCall, bl.instKind = prevCall, prevKind }()
 		}
-		// The copy is the same call, with the same record.
-		defer bl.g.carryCall(&call, bl.g.resolvedCallOf(t))()
+		// The copy is the same call, qualified with k's type.
+		defer bl.g.carryCall(&call, bl.g.respelledCallOf(t, bl.g.kindQualifier(k)))()
 		v, rk, mobile, ok := bl.lower(&call)
 		return v, rk, mobile, ok, true
 	}
@@ -1153,7 +1153,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 				// type no std module's scope names, so the call is the
 				// bound interface's at that receiver, which stdIfacePlan
 				// selects by the receiver's kind.
-				v, rk, mobile, ok := bl.lower(ifaceQualified(t, fa, iface))
+				v, rk, mobile, ok := bl.ifaceQualifiedCall(t, fa, iface)
 				return v, rk, mobile, ok, true
 			}
 		}
@@ -1162,7 +1162,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 			// to spell the call by, so it is the bound interface's
 			// (`Display.to_string(x)`), which renders or dispatches by the
 			// argument's kind.
-			v, rk, mobile, ok := bl.lower(ifaceQualified(t, fa, iface))
+			v, rk, mobile, ok := bl.ifaceQualifiedCall(t, fa, iface)
 			return v, rk, mobile, ok, true
 		}
 		return no()
@@ -1180,8 +1180,8 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 		call.TypeArgs = nil
 		call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: base, Line: fa.Line, Col: fa.Col},
 			Field: fa.Field, Line: fa.Line, Col: fa.Col}
-		// The copy is the same call, with the same record.
-		defer bl.g.carryCall(&call, bl.g.resolvedCallOf(t))()
+		// The copy is the same call, qualified with the container.
+		defer bl.g.carryCall(&call, bl.g.respelledCallOf(t, bl.g.kindQualifier(k)))()
 		v, rk, mobile, ok := bl.lower(&call)
 		return v, rk, mobile, ok, true
 	}
@@ -1377,14 +1377,17 @@ func (bl *irScalarBuilder) boundCallTakesSelf(fa *ast.FieldAccess) bool {
 	return false
 }
 
-// ifaceQualified is the call t spelled through iface: `Display.to_string(x)`
-// for `T.to_string(x)`.
-func ifaceQualified(t *ast.Call, fa *ast.FieldAccess, iface string) *ast.Call {
+// ifaceQualifiedCall lowers the call t spelled through iface, the
+// interface whose function it names: `Display.to_string(x)` for
+// `T.to_string(x)`. The copy is qualified with that interface, the
+// function's owner in t's record.
+func (bl *irScalarBuilder) ifaceQualifiedCall(t *ast.Call, fa *ast.FieldAccess, iface string) (ir.Temp, kind, bool, bool) {
 	call := *t
 	call.TypeArgs = nil
 	call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: iface, Line: fa.Line, Col: fa.Col},
 		Field: fa.Field, Line: fa.Line, Col: fa.Col}
-	return &call
+	defer bl.g.carryCall(&call, bl.g.respelledCallOf(t, bl.g.calleeOf(t).Owner))()
+	return bl.lower(&call)
 }
 
 // callerKindIface is the one interface whose impl for k, among the program's
