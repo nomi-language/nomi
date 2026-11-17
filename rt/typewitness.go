@@ -28,13 +28,11 @@ package rt
 //
 // # Why T is on the Go type and carries no storage
 //
-// `T` is phantom: a `Type[T]` is one pointer at run time, whatever T is. It is
-// on the Go type anyway, and that is the same trade rt/channel.go states for
-// `Sender[T]`/`Receiver[T]` — two Go types over one runtime object, so a
-// wrong-direction lowering is a Go compile error rather than a wrong answer.
-// Passing a `Type<Marker>` where a `Type<TraceId>` is wanted does not compile,
-// and `ContextValue` can therefore return `Maybe[T]` with T read off the witness
-// instead of taking a second type argument nothing checks against the first.
+// `T` is phantom: a `Type[T]` is one pointer at run time, whatever T is, and
+// the VM holds every witness as a `Type[any]` (internal/vm/context.go). A
+// Go caller that names T gets `ContextValue`'s `Maybe[T]` with T read off
+// the witness, instead of a second type argument nothing checks against
+// the first.
 //
 // The zero value is deliberately not a valid witness: `TID` is nil, which
 // `ContextValue` cannot match against any stored node because a value node

@@ -253,7 +253,7 @@ runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`.
 - `nomi fmt` keeps meaning: `FuzzFormatKeepsMeaning`, `knownFormatGaps`
   (`vmhost/format_meaning_test.go`).
 - An incremental check matches a full one: `FuzzIncrementalMatchesFull`
-  (`internal/analysis/incremental_test.go`).
+  (`internal/analysis/incremental_fuzz_test.go`).
 - A file checked against its imports' interfaces matches a full check:
   `FuzzCheckFromInterfacesMatchesFull`, `NOMI_CHECK_FROM_INTERFACES=1`
   (`internal/analysis/interface_fuzz_test.go`).
