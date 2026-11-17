@@ -20,6 +20,9 @@
 // in the spec's precedence table, and the spec's notes on which operators
 // do not chain, are those of internal/token's precedence table.
 //
+// zed_highlights_test.go: Zed's highlights.scm is what
+// scripts/sync-zed-highlights.sh generates from the canonical query.
+//
 // package_docs_test.go: every citation of a package doc's section
 // (`(internal/irbuild package doc, "Linkage names")`) names a directory with
 // a doc.go that has that `# Heading`, and every relative link in the

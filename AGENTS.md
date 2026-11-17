@@ -519,14 +519,20 @@ After changing `tree-sitter-nomi/grammar.js`:
    `scripts/tree-sitter.sh test` also checks the `// ^ capture` assertions
    in `tree-sitter-nomi/test/highlight/*.nomi` against this file; their
    rules are in [`tree-sitter-nomi/README.md`](tree-sitter-nomi/README.md#checks-in-the-main-repository).
-3. Update `editors/zed/languages/nomi/highlights.scm` by hand. Its priority
-   order is reversed: catch-alls first, specific patterns last.
+3. `make build-zed-queries` (step 6's targets run it too).
+   `editors/zed/languages/nomi/highlights.scm` is generated from the
+   canonical query by `scripts/sync-zed-highlights.sh`: its patterns in
+   reverse order, since Zed's last capture wins, the capture names Zed
+   styles, and the attached-test dim, written by hand in
+   `editors/zed/attached-test-dim.scm`. Never edit the generated file;
+   `go test ./internal/docscheck -run TestZedHighlightsAreGenerated` fails
+   while it is stale.
 4. `cp tree-sitter-nomi/queries/injections.scm editors/zed/languages/nomi/injections.scm`
    (a byte-identical copy).
 5. Check `editors/zed/languages/nomi/outline.scm` and `runnables.scm`:
    `grep -rn '<node>' editors/zed/languages/nomi/ editors/helix/runtime/queries/nomi/`.
 6. `make build-helix` and `make build-nvim`. Helix's `highlights.scm` and all
-   of Neovim's queries are generated; never edit them by hand. `make
+   of Neovim's queries are generated from Zed's; never edit them by hand. `make
    build-nvim` also recompiles the gitignored `editors/nvim/parser/nomi.so`
    that a Neovim loading the plugin from this checkout uses. Confirm
    `grep -rn '<node>' editors/nvim/queries/nomi/` is empty.
