@@ -171,6 +171,8 @@ func (e *stateEncoder) stCallee(x *Callee) {
 	e.stast_Node(x.Copy)
 	e.w.Bool(x.InProgram)
 	e.stStdFunc(&x.Std)
+	e.stQualifier(&x.Qualifier)
+	e.str(string(x.Method))
 }
 
 func (d *stateDecoder) stCallee(x *Callee) {
@@ -181,6 +183,8 @@ func (d *stateDecoder) stCallee(x *Callee) {
 	x.Copy = d.stast_Node()
 	x.InProgram = bool(d.w.Bool())
 	d.stStdFunc(&x.Std)
+	d.stQualifier(&x.Qualifier)
+	x.Method = string(d.str())
 }
 
 func (e *stateEncoder) stCoercion(x *Coercion) {
@@ -6529,6 +6533,20 @@ func (d *stateDecoder) stPunbuiltDecl() *unbuiltDecl {
 	return v.(*unbuiltDecl)
 }
 
+func (e *stateEncoder) stQualifier(x *Qualifier) {
+	e.w.Uint(uint64(x.Kind))
+	e.stStdType(&x.Std)
+	e.stast_Node(x.Decl)
+	e.stPSymbol(x.Param)
+}
+
+func (d *stateDecoder) stQualifier(x *Qualifier) {
+	x.Kind = QualifierKind(d.w.Uint())
+	d.stStdType(&x.Std)
+	x.Decl = d.stast_Node()
+	x.Param = d.stPSymbol()
+}
+
 func (e *stateEncoder) stRecording(x *Recording) {
 	e.stPos(&x.Pos)
 	e.w.Int(int64(x.Kind))
@@ -8455,6 +8473,16 @@ func (d *stateDecoder) stStdFunc(x *StdFunc) {
 	x.Name = string(d.str())
 }
 
+func (e *stateEncoder) stStdType(x *StdType) {
+	e.str(string(x.Module))
+	e.str(string(x.Name))
+}
+
+func (d *stateDecoder) stStdType(x *StdType) {
+	x.Module = string(d.str())
+	x.Name = string(d.str())
+}
+
 func (e *stateEncoder) stStructType(x *StructType) {
 	e.str(string(x.Origin))
 	e.str(string(x.Name))
@@ -9587,4 +9615,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "a54eb5b9e8b958c6"
+const stateCodecDigest = "e623f6857c4f17f1"

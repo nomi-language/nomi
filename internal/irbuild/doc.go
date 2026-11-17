@@ -191,7 +191,14 @@
 // interface (`Debug.inspect(x)`, `Equatable.equal(a, b)`) it names the
 // impl the call reaches (`String.inspect`, or a program's impl, which has
 // no std identity), while the routes key on the interface function the
-// call names, and some calls they see carry no classified callee.
+// call names, and some calls they see carry no classified callee. The
+// record also says what a qualified call is qualified with
+// (analysis.Callee.Qualifier, Method), which is what those routes key on;
+// `verifyQualifier` compares it with the four helpers' answer when
+// NOMI_CALLEE_LOG names a file. The calls the builder writes in place of
+// a bare call (`to_json(v)` in a default lowered as `ToJson.to_json(v)`,
+// a std module's own Iter operation) and a derived body's calls have no
+// qualifier yet, so the helpers stay.
 // TestNameLookupsOnlyGoDown counts the functions and table reads that go
 // by name, and the counts only go
 // down. `callPlan` answers false

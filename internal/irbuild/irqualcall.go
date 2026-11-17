@@ -28,6 +28,7 @@ package irbuild
 
 import (
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 
@@ -466,6 +467,25 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 			// of the generic `unchecked`.
 			return bl.lower(t.Args[0])
 		}
+	}
+	if isType && os.Getenv("NOMI_CALLEE_LOG") != "" {
+		name, module := ti.Name, ""
+		if owner, mod, rebound := bl.g.stdOwnerByDecl(ti); rebound {
+			name, module = owner, mod
+		} else if n, origin := bl.g.refinementCheckOwner(ti); n != "" {
+			name, module = n, strings.TrimPrefix(origin, "std/")
+			if module == origin {
+				module = ""
+			}
+		} else if canon, origin := bl.g.generatedOwnerAlias(ti); canon != "" {
+			name, module = canon, strings.TrimPrefix(origin, "std/")
+			if module == origin {
+				module = ""
+			}
+		} else if canon := bl.g.stdOwnerAlias(ti); canon != "" {
+			name = canon
+		}
+		bl.g.verifyQualifier(t, ti, name, module)
 	}
 	if isType {
 		if owner, mod, rebound := bl.g.stdOwnerByDecl(ti); rebound {

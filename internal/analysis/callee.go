@@ -70,6 +70,11 @@ type Callee struct {
 	// Std is which std function Decl is, the zero StdFunc for a function
 	// a program's file declares (stdFuncOf).
 	Std StdFunc
+	// Qualifier is what a call written `Q.m(...)` is qualified with, and
+	// Method the name of the function it names there (qualifierOf). The
+	// zero Qualifier for any other callee.
+	Qualifier Qualifier
+	Method    string
 }
 
 // StdFunc names a function a std module declares, by its declaration: the
@@ -317,7 +322,7 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 			out.Decl, out.File, out.Copy = ci.sym.Node, ci.sym.SourceFile, ci.copyOf
 		}
 	}
-	return c.fa.withStd(out)
+	return c.fa.complete(funcNode, out)
 }
 
 // CalleeOf classifies funcNode, an expression naming what a call calls,
@@ -328,7 +333,7 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 // `fn` is declared inside a body, only the file's check says
 // (classifyCallee).
 func (fa *FileAnalysis) CalleeOf(funcNode ast.Node) Callee {
-	return fa.withStd(fa.calleeAt(funcNode))
+	return fa.complete(funcNode, fa.calleeAt(funcNode))
 }
 
 // calleeAt is CalleeOf before the std identity is read.
@@ -398,15 +403,197 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	return Callee{Kind: CalleeValue, Ref: ref}
 }
 
-// withStd is out with its std identity (stdFuncOf).
-func (fa *FileAnalysis) withStd(out Callee) Callee {
+// complete is out, the callee funcNode names, with its std identity
+// (stdFuncOf) and, for a qualified callee, what it is qualified with and
+// the method it names (qualifierOf).
+func (fa *FileAnalysis) complete(funcNode ast.Node, out Callee) Callee {
 	switch out.Kind {
 	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
 		if !out.InProgram {
 			out.Std = fa.stdFuncOf(out.Decl)
 		}
 	}
+	if acc, ok := funcNode.(*ast.FieldAccess); ok && acc.Field != nil {
+		if q := fa.qualifierOf(acc.Object); q.Kind != QualNone {
+			out.Qualifier, out.Method = q, acc.Field.Name
+			if out.Ref != nil {
+				out.Method = resolveRef(out.Ref).Name
+			}
+		}
+	}
 	return out
+}
+
+// resolveRef follows a reference through imports to its declaration's
+// symbol.
+func resolveRef(ref *Symbol) *Symbol {
+	for ref.Resolved != nil && ref.Resolved != ref {
+		ref = ref.Resolved
+	}
+	return ref
+}
+
+// QualifierKind is what a qualified call's qualifier is.
+type QualifierKind uint8
+
+const (
+	// QualNone: the callee is not a name qualified by a type, an
+	// interface, a module or a type parameter (a bare name, a value's
+	// field).
+	QualNone QualifierKind = iota
+	// QualType is a struct, enum, distinct, host or built-in type.
+	QualType
+	// QualInterface is an interface.
+	QualInterface
+	// QualModule is a file or std module (`io.print`).
+	QualModule
+	// QualTypeParam is a type parameter (`T.from_json`).
+	QualTypeParam
+)
+
+// StdType names a type, an interface or a module std declares: the
+// declaring module's key and the declaration's name ("" for a module).
+type StdType struct {
+	Module string
+	Name   string
+}
+
+// IsZero reports whether s names nothing std declares.
+func (s StdType) IsZero() bool { return s.Module == "" }
+
+// Qualifier is what the qualifier of a call written `Q.m(...)` resolves
+// to (Callee.Qualifier), by the declaration the checker bound Q to: an
+// import alias, a re-export, a generated owner and a subtype's refinement
+// owner all give the declaration's own identity.
+type Qualifier struct {
+	Kind QualifierKind
+	// Std is std's type, interface or module; zero for a program's.
+	Std StdType
+	// Decl is the declaration of a program's type or interface.
+	Decl ast.Node
+	// Param is a type parameter's symbol.
+	Param *Symbol
+}
+
+// qualifierOf is what the qualifier obj resolves to, from the reference
+// the checker recorded at it. The one place a qualifier's declaration is
+// worked out.
+func (fa *FileAnalysis) qualifierOf(obj ast.Node) Qualifier {
+	var pos Pos
+	switch o := obj.(type) {
+	case *ast.TypeIdent:
+		pos = Pos{Line: o.Line, Col: o.Col}
+	case *ast.Ident:
+		pos = Pos{Line: o.Line, Col: o.Col}
+	case *ast.FieldAccess:
+		// `json.Json.from_text`: the type the module names.
+		if o.Field == nil {
+			return Qualifier{}
+		}
+		pos = Pos{Line: o.Field.Line, Col: o.Field.Col}
+	default:
+		return Qualifier{}
+	}
+	ref := fa.References[pos]
+	if ref == nil {
+		return Qualifier{}
+	}
+	base := resolveRef(ref)
+	switch base.Kind {
+	case SymbolModule:
+		q := Qualifier{Kind: QualModule}
+		if p := fa.Program(); p != nil && base.ModuleScope != nil {
+			for name, scope := range p.StdlibModuleScopes {
+				if scope == base.ModuleScope {
+					q.Std = StdType{Module: "std/" + name}
+				}
+			}
+		}
+		return q
+	case SymbolType:
+		if _, param := base.Type.(*TypeParam_); param {
+			return Qualifier{Kind: QualTypeParam, Param: base}
+		}
+		return fa.declQualifier(QualType, base)
+	case SymbolStruct, SymbolEnum, SymbolTypeAlias:
+		return fa.declQualifier(QualType, base)
+	case SymbolInterface:
+		return fa.declQualifier(QualInterface, base)
+	}
+	return Qualifier{}
+}
+
+// declQualifier is the qualifier of kind k that base, a type's or an
+// interface's symbol, declares: its nominal identity (origin, name) where
+// its type carries one, which an alias and a subtype's owner share with
+// the declaration, else the std file that declares its node (a built-in
+// type, `Int`).
+func (fa *FileAnalysis) declQualifier(k QualifierKind, base *Symbol) Qualifier {
+	origin, name := "", ""
+	switch t := base.Type.(type) {
+	case *StructType:
+		origin, name = t.Origin, t.Name
+	case *EnumType:
+		origin, name = t.Origin, t.Name
+	case *DistinctType:
+		origin, name = t.Origin, t.Name
+	case *InterfaceType:
+		origin, name = t.Origin, t.Name
+	}
+	if origin == "" {
+		if mod, ok := fa.stdTypeModuleOf(base.Node); ok {
+			origin, name = mod, base.Name
+		}
+	}
+	if IsStdlibKey(origin) {
+		return Qualifier{Kind: k, Std: StdType{Module: origin, Name: name}}
+	}
+	return Qualifier{Kind: k, Decl: base.Node}
+}
+
+// stdTypeModuleOf is the std module whose file declares the type or
+// interface node.
+func (fa *FileAnalysis) stdTypeModuleOf(node ast.Node) (string, bool) {
+	if node == nil {
+		return "", false
+	}
+	files := []*FileAnalysis{fa}
+	if p := fa.Program(); p != nil {
+		files = append(files, p.Files()...)
+	}
+	for _, f := range files {
+		if f == nil || !IsStdlibKey(f.Origin) {
+			continue
+		}
+		if stdTypeDeclsOf(f)[node] {
+			return f.Origin, true
+		}
+	}
+	return "", false
+}
+
+// stdTypeDecls caches, per std file analysis, the type and interface
+// declarations it makes (stdTypeDeclsOf).
+var stdTypeDecls sync.Map // *FileAnalysis -> map[ast.Node]bool
+
+func stdTypeDeclsOf(f *FileAnalysis) map[ast.Node]bool {
+	if m, ok := stdTypeDecls.Load(f); ok {
+		return m.(map[ast.Node]bool)
+	}
+	m := map[ast.Node]bool{}
+	for _, sym := range f.Definitions {
+		if sym == nil || sym.Node == nil {
+			continue
+		}
+		switch sym.Kind {
+		case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
+			m[sym.Node] = true
+		}
+	}
+	if len(f.Definitions) > 0 {
+		stdTypeDecls.Store(f, m)
+	}
+	return m
 }
 
 // settleCallees classifies the callee of every recorded call, once every

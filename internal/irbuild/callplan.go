@@ -206,3 +206,58 @@ func (g *gen) rewrittenCallOf(t *ast.Call, args, params int) *analysis.ResolvedC
 	rc.Callee = g.calleeOf(t)
 	return rc
 }
+
+// qualifierOf is what the call t, written `Q.m(...)`, is qualified with
+// and the method it names, as the checker classified them
+// (analysis.Callee.Qualifier): the call's record, or for a call the
+// builder writes with none, the classification of its callee.
+func (g *gen) qualifierOf(t *ast.Call) (analysis.Qualifier, string) {
+	if rec := g.resolvedCallOf(t); rec != nil && rec.Callee.Qualifier.Kind != analysis.QualNone {
+		return rec.Callee.Qualifier, rec.Callee.Method
+	}
+	if fa := g.srcFA(); fa != nil {
+		c := fa.CalleeOf(t.Func)
+		return c.Qualifier, c.Method
+	}
+	return analysis.Qualifier{}, ""
+}
+
+// verifyQualifier compares the owner the head of qualCallLowered works out
+// for ti (its name, and the std module where it says one) with the
+// qualifier the checker recorded, and writes each difference to
+// NOMI_CALLEE_LOG=<file>. It does not fail a test binary yet: the calls
+// the builder writes in place of a bare call (`to_json(v)` in a default
+// as `ToJson.to_json(v)`) and a derived body's calls have no qualifier to
+// compare (irbuild package doc, "Calls").
+func (g *gen) verifyQualifier(t *ast.Call, ti *ast.TypeIdent, name, module string) {
+	if os.Getenv("NOMI_CALLEE_LOG") == "" || t == nil || ti == nil || g.srcFA() == nil {
+		return
+	}
+	q, _ := g.qualifierOf(t)
+	var class string
+	switch {
+	case q.Kind == analysis.QualNone:
+		class = "no qualifier"
+	case q.Kind == analysis.QualTypeParam:
+		if module != "" || name != ti.Name {
+			class = "type parameter, helpers rename"
+		}
+	case q.Std.IsZero():
+		if module != "" {
+			class = "program's, helpers say std"
+		}
+	case name != q.Std.Name:
+		class = "std name differs"
+	case module != "" && "std/"+module != q.Std.Module:
+		class = "std module differs"
+	}
+	if class == "" {
+		return
+	}
+	msg := fmt.Sprintf("irbuild: %s:%d:%d: qualifier %s: written %s, helpers (%s, %s), record %+v",
+		g.srcFA().FilePath, t.Line, t.Col, class, ti.Name, name, module, q.Std)
+	if f, err := os.OpenFile(os.Getenv("NOMI_CALLEE_LOG"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+		fmt.Fprintln(f, msg)
+		f.Close()
+	}
+}

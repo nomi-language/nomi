@@ -65,3 +65,37 @@ func TestCalleeStd_IsTheDeclarations(t *testing.T) {
 		}
 	}
 }
+
+// TestCalleeQualifier_IsTheDeclarations: a qualified call records what its
+// qualifier resolves to by declaration, so an import alias names the type
+// it aliases; the method is the declared name the call reaches there.
+func TestCalleeQualifier_IsTheDeclarations(t *testing.T) {
+	fa, errs := checkEntry(t, calleeStdSrc)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	type got struct {
+		kind   analysis.QualifierKind
+		std    analysis.StdType
+		method string
+	}
+	byLine := map[int]got{}
+	for n, rc := range fa.Calls {
+		if call, ok := n.(*ast.Call); ok && rc.Callee.Kind == analysis.CalleeFunction {
+			byLine[call.Line] = got{rc.Callee.Qualifier.Kind, rc.Callee.Qualifier.Std, rc.Callee.Method}
+		}
+	}
+	maybe := got{analysis.QualType, analysis.StdType{Module: "std/maybe", Name: "Maybe"}, "with_default"}
+	want := map[int]got{
+		6:  maybe,
+		10: {},
+		14: maybe,
+		18: {analysis.QualType, analysis.StdType{Module: "std/duration", Name: "Duration"}, "seconds"},
+		26: {},
+	}
+	for line, w := range want {
+		if g := byLine[line]; g != w {
+			t.Errorf("line %d: qualifier %+v, want %+v", line, g, w)
+		}
+	}
+}
