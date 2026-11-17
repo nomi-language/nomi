@@ -252,6 +252,7 @@ func (e *stateEncoder) stDefaultedCall(x *DefaultedCall) {
 	e.stSast_Param(x.Params)
 	e.str(string(x.File))
 	e.stSint(x.Slots)
+	e.stSast_Node(x.From)
 	e.stast_Node(x.Ref)
 }
 
@@ -260,6 +261,7 @@ func (d *stateDecoder) stDefaultedCall(x *DefaultedCall) {
 	x.Params = d.stSast_Param()
 	x.File = string(d.str())
 	x.Slots = d.stSint()
+	x.From = d.stSast_Node()
 	x.Ref = d.stast_Node()
 }
 
@@ -6423,6 +6425,7 @@ func (e *stateEncoder) stProgram(x *Program) {
 	e.stMAstring_PScope(x.StdlibModuleScopes)
 	e.stSPFileAnalysis(x.files)
 	e.stMAstring_PFileAnalysis(x.filesByKey)
+	e.stSPFileAnalysis(x.editedStd)
 	e.stMAstring_MAstring_bool(x.unindexedImpls)
 	e.stMAstring_bool(x.unindexedOrigins)
 	e.stPprogramResults(x.results)
@@ -6450,6 +6453,7 @@ func (d *stateDecoder) stProgram(x *Program) {
 	x.StdlibModuleScopes = d.stMAstring_PScope()
 	x.files = d.stSPFileAnalysis()
 	x.filesByKey = d.stMAstring_PFileAnalysis()
+	x.editedStd = d.stSPFileAnalysis()
 	x.unindexedImpls = d.stMAstring_MAstring_bool()
 	x.unindexedOrigins = d.stMAstring_bool()
 	x.results = d.stPprogramResults()
@@ -9627,4 +9631,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "bf1ff9ee7e2a692a"
+const stateCodecDigest = "ac4541d1cf4a7da9"

@@ -898,7 +898,7 @@ func (bl *irScalarBuilder) partialSiblingDefaults(t *ast.Call, kinds []kind, slo
 		return owner.irFileSlotSym(plan.sym, f.decl.Name, s)
 	}
 	return func(child *irScalarBuilder, args []ir.Temp) bool {
-		return child.fillFromAccessors(t, kinds[:slot+1], args, nil, accessor, -1)
+		return child.fillFromAccessors(t, kinds[:slot+1], args, nil, defaultHome{accessor: accessor}, len(args))
 	}
 }
 

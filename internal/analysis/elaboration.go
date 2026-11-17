@@ -595,6 +595,11 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 		v.report(n, "implicit", ElabDefaultsUnrecorded,
 			fmt.Sprintf("%s: %d of %d written", name, written, len(declFT.Params)))
 	}
+	if rec := v.fa.CallDefaults[n]; rec != nil && len(rec.From) != len(rec.Slots) {
+		// The declaration each omitted slot's default comes from.
+		v.report(n, "implicit", ElabDefaultsUnrecorded,
+			fmt.Sprintf("%s: %d slots, %d sources", name, len(rec.Slots), len(rec.From)))
+	}
 	if len(calleeParams) == 0 {
 		return
 	}

@@ -52,11 +52,13 @@ import (
 type defaultHome struct {
 	owner    *gen
 	accessor func(slot int) *ir.Symbol
-	// dispatched: accessor names a slot's dispatch symbol, which a call
-	// dispatches on its operand dispatchAt (slotDispatchHome).
-	dispatched bool
-	dispatchAt int
-	inst       *monoInst
+	// keyed: the accessor of a slot before operand keyAt, the receiver,
+	// also takes it (keyedSlot). dispatched: accessor names a slot's
+	// dispatch symbol, which a call dispatches on the receiver
+	// (slotDispatchHome); otherwise it names one function's accessor.
+	keyed, dispatched bool
+	keyAt             int
+	inst              *monoInst
 	// params is the parameter list of the function the builder reached,
 	// when the checker could not name it: a call of an interface function
 	// on a type parameter (DefaultedCall.Decl an *ast.InterfaceMethod)
@@ -125,28 +127,69 @@ func (bl *irScalarBuilder) fillCallDefaults(t *ast.Call, kinds []kind, temps []i
 		}
 	}
 	if home.dispatched {
-		return bl.fillFromAccessors(t, kinds, temps, mobile, home.accessor, home.dispatchAt)
+		return bl.fillFromAccessors(t, kinds, temps, mobile, home, len(temps))
 	}
-	params := defaultParams(rec, home, omitted)
+	for _, run := range defaultRuns(rec, home, omitted) {
+		if !bl.fillDefaultRun(t, run, kinds, temps, mobile, home) {
+			return false
+		}
+	}
+	return true
+}
+
+// defaultRun is omitted slots of a call, ascending and with no other
+// omitted slot between them, whose defaults one parameter list holds
+// (defaultParams). Each run is filled under its own declaration's
+// parameter names, after the runs before it.
+type defaultRun struct {
+	params []ast.Param
+	slots  []int
+}
+
+// defaultRuns splits a call's omitted slots into runs by the parameter
+// list holding each one's default: one run, unless the call reaches an
+// impl function that declares some of them and its interface function the
+// rest (analysis.DefaultedCall.From).
+func defaultRuns(rec *analysis.DefaultedCall, home defaultHome, omitted []int) []defaultRun {
+	var runs []defaultRun
+	for _, s := range omitted {
+		params := defaultParams(rec, home, s)
+		if n := len(runs); n > 0 && &runs[n-1].params[0] == &params[0] {
+			runs[n-1].slots = append(runs[n-1].slots, s)
+			continue
+		}
+		runs = append(runs, defaultRun{params: params, slots: []int{s}})
+	}
+	return runs
+}
+
+// fillDefaultRun fills one run of a call t's omitted slots (defaultRuns),
+// as fillCallDefaults does every omitted slot: where its declaration is,
+// as the comment at the top of this file says.
+func (bl *irScalarBuilder) fillDefaultRun(t *ast.Call, run defaultRun, kinds []kind, temps []ir.Temp, mobile []bool, home defaultHome) bool {
+	g := bl.g
+	params, omitted := run.params, run.slots
+	through := omitted[len(omitted)-1] + 1
 	sig := &fnSig{decl: &ast.FuncDef{Params: params}, params: kinds, instance: home.inst}
-	if o, iface := g.ifaceParamDefault(params[omitted[0]].Default); iface && ifaceDefaultGeneric(o) {
+	o, iface := g.ifaceParamDefault(params[omitted[0]].Default)
+	if iface && ifaceDefaultGeneric(o) {
 		// A record lacking one leaves the frame nil, which callDefaults
 		// declines at the default.
 		sig.ifaceFrame, _ = g.ifaceDefaultFrameAt(t, o)
 	}
 	owner := home.owner
 	if owner == nil || owner == g {
-		return bl.callDefaults(sig, temps)
+		return bl.callDefaultsThrough(sig, temps, through)
 	}
-	if _, iface := g.ifaceParamDefault(params[omitted[0]].Default); iface {
+	if iface {
 		// An interface's defaults, which an impl inherits: each is filled
 		// under its declaring file's names (ifaceslotdefault.go).
-		return bl.callDefaults(sig, temps)
+		return bl.callDefaultsThrough(sig, temps, through)
 	}
 	if byAccessor(params, home, omitted) {
-		return bl.fillFromAccessors(t, kinds, temps, mobile, home.accessor, -1)
+		return bl.fillFromAccessors(t, kinds, temps, mobile, home, through)
 	}
-	if !g.defaultsLowerHere(rec, home) {
+	if !g.defaultsLowerHere(params, omitted, home) {
 		g.dc.note("a default naming what only its declaring file can, with no accessor for it")
 		return false
 	}
@@ -156,43 +199,48 @@ func (bl *irScalarBuilder) fillCallDefaults(t *ast.Call, kinds []kind, temps []i
 	if unit := slices.Index(g.reg.gens, owner); unit >= 0 {
 		defer g.lowerNamesFrom(unit)()
 	}
-	return bl.callDefaults(sig, temps)
+	return bl.callDefaultsThrough(sig, temps, through)
 }
 
 // byAccessor reports whether the omitted slots of a call of another file's
 // function are filled by the declaring file's accessors: when it builds
-// them, unless every default is a closed literal (irClosedLiteral).
+// one for each, unless every default is a closed literal (irClosedLiteral).
 func byAccessor(params []ast.Param, home defaultHome, omitted []int) bool {
 	if home.accessor == nil {
 		return false
 	}
+	literal := true
 	for _, s := range omitted {
-		if !irClosedLiteral(params[s].Default) {
-			return true
-		}
+		literal = literal && irClosedLiteral(params[s].Default)
 	}
-	return false
-}
-
-// defaultParams is the parameter list whose defaults fill omitted: the
-// record's, or, for an interface function the checker left to dispatch,
-// the reached function's when it writes a default at each omitted slot.
-func defaultParams(rec *analysis.DefaultedCall, home defaultHome, omitted []int) []ast.Param {
-	if _, iface := rec.Decl.(*ast.InterfaceMethod); !iface || len(home.params) != len(rec.Params) {
-		return rec.Params
+	if literal {
+		return false
 	}
 	for _, s := range omitted {
-		if home.params[s].Default == nil {
-			return rec.Params
+		if home.accessor(s) == nil {
+			return false
 		}
 	}
-	return home.params
+	return true
 }
 
-// defaultsLowerHere reports whether every default the record names means
-// in this file what it means in the declaring one (defaultNamesAgree), so
-// it may be lowered at the call.
-func (g *gen) defaultsLowerHere(rec *analysis.DefaultedCall, home defaultHome) bool {
+// defaultParams is the parameter list holding the default that fills slot:
+// the one the record names for it (analysis.DefaultedCall.SlotSource), or,
+// where that is an interface function's and the builder reached a function
+// that declares a default there (defaultHome.params, a call on a type
+// parameter's instance), that function's.
+func defaultParams(rec *analysis.DefaultedCall, home defaultHome, slot int) []ast.Param {
+	decl, params := rec.SlotSource(slot)
+	if _, iface := decl.(*ast.InterfaceMethod); iface && len(home.params) == len(params) && home.params[slot].Default != nil {
+		return home.params
+	}
+	return params
+}
+
+// defaultsLowerHere reports whether every default of params at omitted
+// means in this file what it means in the declaring one
+// (defaultNamesAgree), so it may be lowered at the call.
+func (g *gen) defaultsLowerHere(params []ast.Param, omitted []int, home defaultHome) bool {
 	owner := home.owner
 	if owner == nil || owner == g {
 		return true
@@ -200,21 +248,21 @@ func (g *gen) defaultsLowerHere(rec *analysis.DefaultedCall, home defaultHome) b
 	if owner.fa == nil || g.fa == nil {
 		return false
 	}
-	for _, s := range rec.Slots {
-		if !defaultNamesAgree(rec.Params[s].Default, owner, g) {
+	for _, s := range omitted {
+		if !defaultNamesAgree(params[s].Default, owner, g) {
 			return false
 		}
 	}
 	return true
 }
 
-// fillFromAccessors fills each omitted slot of temps with a call to the
-// declaring file's accessor for it (irFileSlotRetain), in ascending order,
+// fillFromAccessors fills each omitted slot of temps before through with a
+// call to home's accessor for it (irFileSlotRetain), in ascending order,
 // after every written operand is held, so the written arguments run first
-// and each default runs once. A keyAt of 0 or more makes each a call
-// dispatched on that operand (slotDispatchHome), passed after the slots
-// before the omitted one when it comes after it; -1 makes a direct one.
-func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps []ir.Temp, mobile []bool, accessor func(int) *ir.Symbol, keyAt int) bool {
+// and each default runs once. A keyed home passes its receiver, operand
+// keyAt, after the slots before an omitted one before it (keyedSlot); a
+// dispatched home's calls dispatch on that receiver (slotDispatchHome).
+func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps []ir.Temp, mobile []bool, home defaultHome, through int) bool {
 	pos := bl.g.irNodePos(at)
 	for i, t := range temps {
 		if t == ir.NoTemp || (i < len(mobile) && mobile[i]) || irHeldValue(bl.f, t, bl.sides) {
@@ -225,13 +273,17 @@ func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps [
 		bl.side(cp.Dst(), irScalarSide{k: params[i], copy: irCopyForce})
 		temps[i] = cp.Dst()
 	}
-	for slot := range temps {
+	keyAt := -1
+	if home.keyed {
+		keyAt = home.keyAt
+	}
+	for slot := range temps[:through] {
 		if temps[slot] != ir.NoTemp {
 			continue
 		}
 		// params are the callee's held signature's.
 		irHeldOperand(params[slot], "a defaulted parameter")
-		sym := accessor(slot)
+		sym := home.accessor(slot)
 		if sym == nil {
 			return false
 		}
@@ -241,11 +293,15 @@ func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps [
 			// A receiver after the slot follows the operands before it
 			// (keyedSlot).
 			if temps[keyAt] == ir.NoTemp {
-				panic("irbuild: fillFromAccessors: a dispatched call's receiver is a written operand (erasedInterfacePlan, dispatchedCallHome)")
+				panic("irbuild: fillFromAccessors: a keyed call's receiver is a written operand (erasedInterfacePlan, dispatchedCallHome, implSlotHome)")
 			}
 			operands := append(slices.Clone(temps[:slot]), temps[keyAt])
-			c = ir.NewDispatchCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sym, slot, operands...)
-		case keyAt >= 0:
+			if home.dispatched {
+				c = ir.NewDispatchCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sym, slot, operands...)
+			} else {
+				c = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sym, operands...)
+			}
+		case home.dispatched:
 			c = ir.NewDispatchCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sym, keyAt, temps[:slot]...)
 		default:
 			c = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sym, temps[:slot]...)

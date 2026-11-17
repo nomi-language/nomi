@@ -161,7 +161,11 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 				return no()
 			}
 		}
-		if !home.dispatched && byAccessor(defaultParams(rec, home, omitted), home, omitted) {
+		byAccessors := false
+		for _, run := range defaultRuns(rec, home, omitted) {
+			byAccessors = byAccessors || byAccessor(run.params, home, run.slots)
+		}
+		if !home.dispatched && byAccessors {
 			// The declaring file's accessors take its parameter kinds: a
 			// written operand of an interface-typed slot enters it by
 			// erasure first, as a positional call's does

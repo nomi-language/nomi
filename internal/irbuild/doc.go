@@ -284,10 +284,15 @@
 // (DefaultedRefs). Every call route places the written operands and hands
 // the defaulted slots to one function, `fillCallDefaults` (irdefaults.go),
 // which reads only those records; the routes supply where the callee is
-// declared (`defaultHome`). A call through a local copy of a declared function (`g
+// declared (`defaultHome`). The record names, per omitted slot, the
+// declaration whose default fills it (`analysis.DefaultedCall.From`): an
+// impl function's slots it does not default are its interface's. The
+// slots are filled in runs of one declaration each (`defaultRuns`), each
+// under that declaration's parameter names. A call through a local copy of a declared function (`g
 // = parse`) goes through the function the record's Ref names. A call of
 // an interface function on a type parameter takes, at each instance, the
-// defaults of the impl function it reaches (`defaultParams`). A call on an
+// default of the impl function it reaches where that function declares one
+// (`defaultParams`). A call on an
 // interface value fills each omitted slot by a call dispatched on the
 // receiver to that slot's own dispatch symbol, which each impl's entry
 // answers with its accessor for the slot (`slotDispatchHome`,

@@ -12,11 +12,13 @@ import (
 // A call that leaves a defaulted parameter out takes the default of the
 // function that runs: the impl function's, when it declares one for that
 // parameter, otherwise the interface's (spec §12 *Item kinds*). A call
-// whose receiver's type is known where it is lowered reaches the impl's
-// function and fills from its parameters (defaultHome.params). A call on an
-// interface value (`s: Shape`, then `Shape.area(s)`) knows the function only
-// when it runs, so it chooses the default as it chooses the function: by
-// dispatch on the receiver.
+// whose receiver's type the checker knows reaches the impl's function, and
+// its record names each slot's declaration (analysis.DefaultedCall.From);
+// through a type parameter the instance reaches it, and fills from its
+// parameters where they declare a default (defaultHome.params). A call on
+// an interface value (`s: Shape`, then `Shape.area(s)`) knows the function
+// only when it runs, so it chooses the default as it chooses the function:
+// by dispatch on the receiver.
 //
 // Each defaulted parameter of an interface function has a dispatch symbol
 // of its own, interned beside the function's (irIfaceSlotDispatchSym). Each
@@ -223,7 +225,8 @@ func (g *gen) slotDispatchHome(d *ifaceDef, m *ifaceMethod, recvAt int) defaultH
 		accessor: func(slot int) *ir.Symbol {
 			return g.irIfaceSlotDispatchSym(d, m, slot)
 		},
+		keyed:      true,
 		dispatched: true,
-		dispatchAt: recvAt,
+		keyAt:      recvAt,
 	}
 }

@@ -203,7 +203,7 @@ func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, 
 	if c.fa.CallDefaults == nil {
 		c.fa.CallDefaults = map[*ast.Call]*DefaultedCall{}
 	}
-	c.fa.CallDefaults[call] = &DefaultedCall{Decl: ci.sym.Node, Params: ci.params, File: ci.sym.SourceFile, Slots: omitted, Ref: ci.copyOf}
+	c.fa.CallDefaults[call] = &DefaultedCall{Decl: ci.sym.Node, Params: ci.params, File: ci.sym.SourceFile, Slots: omitted, From: sameFrom(ci.sym.Node, len(omitted)), Ref: ci.copyOf}
 }
 
 // recordCall records rc as the record of n, a call this check checked,
