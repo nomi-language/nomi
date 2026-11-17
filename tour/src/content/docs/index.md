@@ -55,7 +55,7 @@ it gives back a `Maybe`: `Some(age)` or `None`.
 Delete the `None` line. Nomi won't run the program, and says the `case` is
 missing `None`. Every program gets that check, before any of it runs.
 
-Most examples on this site are editors. Change one and it runs in your
+You can edit most examples on this site. Change one and it runs in your
 browser.
 
 </div>
