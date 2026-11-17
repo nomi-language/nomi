@@ -186,7 +186,7 @@ func (x *fileIndex) resolveImplMembers(gens []*gen) {
 
 // resolveOwnerMembers indexes every gen's owner functions by the declaration
 // of their owner, so `Box.of(1)` in one file reaches the block of owner
-// functions another file declares for its `Box<T>` (siblingOwnerPlan).
+// functions another file declares for its `Box<T>` (siblingOwnerPlanFor).
 // Owners sorted, so sites keep one order.
 func (x *fileIndex) resolveOwnerMembers(gens []*gen) {
 	x.ownerMembers = map[implMemberKey][]implMemberSite{}

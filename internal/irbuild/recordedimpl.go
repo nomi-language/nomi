@@ -1,6 +1,8 @@
 package irbuild
 
 import (
+	"slices"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -16,34 +18,56 @@ import (
 // recv, and the gen that registered it: this gen's own, then, inside a std
 // instance, the program's gens it is lowered for, then the other gens of
 // the program. A generic receiver's block is registered once per instance,
-// so recv picks among decl's items the one registered at it; another gen's
-// item is its own mirror of the receiver's declaration (sameOperReceiver).
+// so recv picks among decl's items the one registered at it: in another
+// gen, at that gen's own def of the instance (instanceIn), at the kind
+// that gen interns for a receiver with no declaration (importKind), and
+// for any other receiver, at that gen's mirror of its declaration
+// (sameOperReceiver).
 // Nil when no gen registered decl at recv.
 func (g *gen) recordedImplItem(decl ast.Node, block *ast.ImplBlock, recv kind) (*gen, *implItem) {
 	if isNilNode(decl) {
 		return nil, nil
 	}
 	named := recv.tag == tagNamed && recv.def != nil && recv.def.decl != nil
-	in := func(og *gen) *implItem {
-		if og == nil {
-			return nil
-		}
-		for _, it := range og.implItemsByDecl[decl] {
-			if it.impl == nil || block != nil && (it.impl.decl == nil || !sameImplBlock(it.impl.decl, block)) {
-				continue
-			}
-			if it.impl.recv == recv || og != g && sameOperReceiver(it.impl.recv, recv, named) {
-				return it
-			}
-		}
-		return nil
-	}
 	for _, og := range g.recordGens() {
-		if it := in(og); it != nil {
+		if og == nil {
+			continue
+		}
+		if len(og.implItemsByDecl[og.ownDecl(decl)]) == 0 {
+			continue
+		}
+		at, inst := g.instanceIn(og, recv)
+		if !inst && isGenericInstance(recv) {
+			continue
+		}
+		if og != g && !inst && recv.tag != tagNamed {
+			// A container, a tuple or a scalar: the kind as og interns
+			// it, as stdRecvCandidates asks each gen.
+			if there, ok := og.importKind(recv); ok {
+				at = there
+			}
+		}
+		if it := og.registeredItem(decl, block, func(r kind) bool {
+			return r == at || og != g && !inst && sameOperReceiver(r, recv, named)
+		}); it != nil {
 			return og, it
 		}
 	}
 	return nil, nil
+}
+
+// registeredItem is this gen's item of decl (ownDecl), of block when it is
+// not nil, whose receiver at answers.
+func (g *gen) registeredItem(decl ast.Node, block *ast.ImplBlock, at func(kind) bool) *implItem {
+	for _, it := range g.implItemsByDecl[g.ownDecl(decl)] {
+		if it.impl == nil || block != nil && (it.impl.decl == nil || !sameImplBlock(it.impl.decl, block)) {
+			continue
+		}
+		if at(it.impl.recv) {
+			return it
+		}
+	}
+	return nil
 }
 
 // recordGens is the gens a recorded function's item is looked for in, in
@@ -66,17 +90,43 @@ func (g *gen) recordGens() []*gen {
 	return out
 }
 
+// ownDecl is decl, a declaration a record names, as this gen's module
+// declares it: for a std module checked from edited source, the edited
+// twin of the shared analysis's declaration a module checked against the
+// shared analysis names (Module.twins, one std function in two parses:
+// sameDecl), else decl itself.
+func (g *gen) ownDecl(decl ast.Node) ast.Node {
+	if twin, ok := g.twins[decl]; ok {
+		return twin
+	}
+	return decl
+}
+
+// ownFunc is ownDecl for a function.
+func (g *gen) ownFunc(fd *ast.FuncDef) *ast.FuncDef {
+	if twin, ok := g.ownDecl(fd).(*ast.FuncDef); ok {
+		return twin
+	}
+	return fd
+}
+
+// isGenericInstance reports whether k is an instance of a generic type a
+// file declares: a gen's own instance or its mirror of another's.
+func isGenericInstance(k kind) bool {
+	return k.tag == tagNamed && k.def != nil && (k.def.genericOf != nil || k.def.instOrigin != nil)
+}
+
 // recordedOwnerItem is the item of decl, of block when it is not nil, when
 // the call t passes no operand of its receiver: an owner function (a
 // block's function that takes no receiver, held once in its owner's def),
 // a function of a block on a non-generic type, or, for a block on a
-// generic type this gen declares, the instance the checker instantiated
-// the call at (templateCallInstance). Nil when no gen registered decl, or
-// another gen holds it at a generic receiver's instances.
+// generic type, the instance the checker instantiated the call at, which
+// the gen that declares the type builds (templateCallInstance). Nil when
+// no gen registered decl.
 func (g *gen) recordedOwnerItem(t *ast.Call, decl ast.Node, block *ast.ImplBlock) (*gen, *implItem) {
 	for _, og := range g.recordGens() {
 		var filed []*implItem
-		for _, it := range og.implItemsByDecl[decl] {
+		for _, it := range og.implItemsByDecl[og.ownDecl(decl)] {
 			if it.impl != nil && (block == nil || it.impl.decl != nil && sameImplBlock(it.impl.decl, block)) {
 				filed = append(filed, it)
 			}
@@ -86,12 +136,12 @@ func (g *gen) recordedOwnerItem(t *ast.Call, decl ast.Node, block *ast.ImplBlock
 		}
 		it := filed[0]
 		if def := it.impl.recv.def; it.impl.owner == "" && def != nil && def.genericOf != nil {
-			if og != g {
-				return nil, nil
-			}
-			k, ok := g.templateCallInstance(t, def.genericOf, it.name)
+			k, ok := g.templateCallInstance(og, t, def.genericOf, it.name)
 			if !ok {
 				return nil, nil
+			}
+			if og != g {
+				return og, og.registeredItem(decl, block, func(r kind) bool { return r == k })
 			}
 			return g.recordedImplItem(decl, block, k)
 		}
@@ -105,57 +155,24 @@ func (g *gen) recordedOwnerItem(t *ast.Call, decl ast.Node, block *ast.ImplBlock
 
 // recordedCallPlan is the plan of the qualified call t from the function
 // its record names (analysis.Callee.Decl), found by that declaration
-// rather than by a spelling. A program's function, or a std module's
-// lowered with this gen, is the item a gen registered for the declaration
-// it lowers (recordedImplItem): its `fn` or Go-bound `host fn`, or
-// for a default the record's block (Callee.Impl) inherits, the interface's
-// function; at the receiver an operand of the call is, else, with no
-// operand of its receiver, the owner function or the instance the checker
-// instantiated the call at (recordedOwnerItem). A std function is the one
+// rather than by a spelling: a program's function, or a std module's
+// lowered with this gen (recordedImplPlan), else a std function, the one
 // of its identity (stdFuncByID). key names the call (`Owner.method`). Nil
 // for a call the record leaves to dispatch where it runs
 // (CalleeInterface), one with no record, and one whose function no gen
 // registered where the call reaches it; the routes by name plan those.
 func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key string) *irQualPlan {
-	if !args.ok {
+	if p := bl.recordedImplPlan(t, args, key); p != nil {
+		return p
+	}
+	c, ok := bl.recordedCallee(t, args)
+	if !ok {
 		return nil
 	}
-	c := bl.g.calleeOf(t)
-	switch c.Kind {
-	case analysis.CalleeFunction, analysis.CalleeHost, analysis.CalleeImpl:
-	default:
-		return nil
-	}
-	decl := c.Decl
-	var block *ast.ImplBlock
-	if _, inherited := decl.(*ast.InterfaceMethod); inherited {
-		// A default the block inherits: that block's item.
-		b, ok := c.Impl.(*ast.ImplBlock)
-		if !ok {
+	if f := bl.g.stdFuncByID(c.Std); f != nil {
+		if _, inherited := c.Decl.(*ast.InterfaceMethod); inherited {
 			return nil
 		}
-		block = b
-	}
-	if !isNilNode(decl) {
-		for _, k := range args.kinds {
-			if og, it := bl.g.recordedImplItem(decl, block, k); it != nil {
-				if p := bl.recordedItemPlan(t, args, og, it, key); p != nil {
-					return p
-				}
-			}
-		}
-		if og, it := bl.g.recordedOwnerItem(t, decl, block); it != nil {
-			if p := bl.recordedItemPlan(t, args, og, it, key); p != nil {
-				return p
-			}
-		}
-		if fd, ok := decl.(*ast.FuncDef); ok {
-			if p := bl.recordedWithheldPlan(t, args, fd, key); p != nil {
-				return p
-			}
-		}
-	}
-	if f := bl.g.stdFuncByID(c.Std); f != nil && block == nil {
 		if bl.g.stdModule != "" && f.pkg == bl.g.pkg && bl.g.leavesDefaults(t, len(f.params)) {
 			// A std module's call of its own function omitting a default.
 			return bl.stdSiblingShortPlan(t, args, f)
@@ -168,64 +185,205 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 	return nil
 }
 
-// recordedWithheldPlan is the call t of fd, a function its block withheld
-// for each call to instantiate (implDef.withheldMember: one with type
-// parameters of its own, or an expansive one): the instance this gen's
-// block builds for the call (genericMethodItem), the block found as the
-// one that declares fd, at the receiver an operand is or among the owner
-// functions; or the instance another file's block builds, the block found
-// in that file's index by fd (siblingSitePlan).
-func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, fd *ast.FuncDef, key string) *irQualPlan {
+// recordedCallee is t's record when it names the function t reaches, and
+// args were lowered.
+func (bl *irScalarBuilder) recordedCallee(t *ast.Call, args irQualArgs) (analysis.Callee, bool) {
+	if !args.ok {
+		return analysis.Callee{}, false
+	}
+	c := bl.g.calleeOf(t)
+	switch c.Kind {
+	case analysis.CalleeFunction, analysis.CalleeHost, analysis.CalleeImpl:
+		return c, true
+	}
+	return analysis.Callee{}, false
+}
+
+// recordedImplPlan is recordedCallPlan for a program's function, or a std
+// module's lowered with this gen: the item a gen registered for the
+// declaration it lowers (recordedImplItem), its `fn` or Go-bound `host fn`,
+// or for a default the record's block (Callee.Impl) inherits, the
+// interface's function; at the receiver an operand of the call is, else,
+// with no operand of its receiver, the owner function or the instance the
+// checker instantiated the call at (recordedOwnerItem). A block over a std
+// container is registered at the container kind an operand is first
+// (stdRecvRecordedAt).
+func (bl *irScalarBuilder) recordedImplPlan(t *ast.Call, args irQualArgs, key string) *irQualPlan {
+	c, ok := bl.recordedCallee(t, args)
+	if !ok || isNilNode(c.Decl) {
+		return nil
+	}
+	decl := c.Decl
+	var block *ast.ImplBlock
+	if _, inherited := decl.(*ast.InterfaceMethod); inherited {
+		// A default the block inherits: that block's item.
+		b, ok := c.Impl.(*ast.ImplBlock)
+		if !ok {
+			return nil
+		}
+		block = b
+	}
+	recvs := args.kinds
+	if bl.instCall == t && bl.instKind.def != nil {
+		// `T.from_json(json)` at `T = Field<String>`, respelled
+		// `Field.from_json(json)`: the instance travels beside the
+		// call (stdKindQualCall).
+		recvs = append(slices.Clip(recvs), bl.instKind)
+	}
+	if ib, ok := c.Impl.(*ast.ImplBlock); ok {
+		for _, k := range recvs {
+			bl.g.stdRecvRecordedAt(ib, k)
+		}
+	}
+	for _, k := range recvs {
+		if og, it := bl.g.recordedImplItem(decl, block, k); it != nil {
+			if p := bl.recordedItemPlan(t, args, og, it, key); p != nil {
+				return p
+			}
+		}
+	}
+	if og, it := bl.g.recordedOwnerItem(t, decl, block); it != nil {
+		if p := bl.recordedItemPlan(t, args, og, it, key); p != nil {
+			return p
+		}
+	}
+	if p := bl.recordedWithheldPlan(t, args, decl, block, key); p != nil {
+		return p
+	}
+	if ef, ok := decl.(*ast.ExternFunc); ok {
+		if p := bl.hostTemplateImplPlan(t, args, ef); p != nil {
+			return p
+		}
+	}
+	return nil
+}
+
+// recordedWithheldPlan is the call t of decl, a function its block
+// withheld for each call to instantiate (implDef.withheldMember: one with
+// type parameters of its own, or an expansive one), in whichever gen
+// registered the block that declares it (blockWrites), or for an
+// interface's default, the block that inherits it (block, the record's
+// Callee.Impl): at the instance of a generic receiver an operand is
+// (instanceIn), among the owner functions, among the blocks on non-generic
+// receivers, else at the instance the checker instantiated the call at
+// (templateCallInstance). This gen's block builds the instance itself
+// (genericMethodItem); another gen's builds it for the call
+// (siblingMethodPlan), unless decl is an inherent function that gen keeps
+// private.
+func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, decl ast.Node, block *ast.ImplBlock, key string) *irQualPlan {
 	g := bl.g
-	instance := func(d *implDef) *irQualPlan {
-		if !d.lowerable || !blockWrites(d.decl, fd) {
+	var name string
+	var holds func(og *gen, ib *ast.ImplBlock) bool
+	private := false
+	switch fn := decl.(type) {
+	case *ast.FuncDef:
+		name, private = fn.Name, !fn.Public
+		holds = func(og *gen, ib *ast.ImplBlock) bool { return blockWrites(ib, og.ownFunc(fn)) }
+	case *ast.InterfaceMethod:
+		if block == nil {
 			return nil
 		}
-		if _, withheld := d.withheldMember(fd.Name); !withheld {
+		name = fn.Name
+		holds = func(_ *gen, ib *ast.ImplBlock) bool { return ib != nil && sameImplBlock(ib, block) }
+	default:
+		return nil
+	}
+	plan := func(og *gen, d *implDef) *irQualPlan {
+		if !d.lowerable || !holds(og, d.decl) {
 			return nil
 		}
-		if it := bl.genericMethodItem(t, d, fd.Name); it != nil {
+		if _, withheld := d.withheldMember(name); !withheld {
+			return nil
+		}
+		if og != g {
+			if d.ifaceName == "" && private {
+				return nil
+			}
+			return bl.siblingMethodPlan(t, args, og, d, name)
+		}
+		if it := bl.genericMethodItem(t, d, name); it != nil {
 			return bl.implItemPlan(t, args, it, key)
 		}
 		return nil
 	}
-	for _, k := range args.kinds {
-		for _, d := range g.implsOf(k) {
-			if d.recv != k {
+	for _, og := range g.recordGens() {
+		for _, k := range args.kinds {
+			at, ok := g.instanceIn(og, k)
+			if !ok {
 				continue
 			}
-			if p := instance(d); p != nil {
+			for _, d := range og.implsOf(at) {
+				if d.recv == at {
+					if p := plan(og, d); p != nil {
+						return p
+					}
+				}
+			}
+		}
+		for _, defs := range og.ownerImpls {
+			for _, d := range defs {
+				if p := plan(og, d); p != nil {
+					return p
+				}
+			}
+		}
+		for _, d := range og.implOrder {
+			if p := plan(og, d); p != nil {
 				return p
 			}
 		}
-		if k.tag != tagNamed || k.def == nil || k.def.decl == nil || k.def.genericOf != nil || k.def.instOrigin != nil ||
-			g.files == nil || g.fileUnit < 0 || g.reg == nil {
-			continue
-		}
-		sites := g.files.implMembers[implMemberKey{recv: k.def.decl, method: fd.Name}]
-		for i := range sites {
-			if sites[i].withheld != nil && sites[i].unit != g.fileUnit && blockWrites(sites[i].block, fd) {
-				return bl.siblingSitePlan(t, args, &sites[i], k.def.nomi, fd.Name)
-			}
-		}
-	}
-	for _, defs := range g.ownerImpls {
-		for _, d := range defs {
-			if p := instance(d); p != nil {
-				return p
+		if tpl := og.blockTemplate(func(ib *ast.ImplBlock) bool { return holds(og, ib) }); tpl != nil {
+			// Last, since it builds the instance it names.
+			if k, ok := g.templateCallInstance(og, t, tpl, name); ok {
+				for _, d := range og.implsOf(k) {
+					if d.recv == k {
+						if p := plan(og, d); p != nil {
+							return p
+						}
+					}
+				}
 			}
 		}
 	}
 	return nil
 }
 
+// blockTemplate is the generic template of this gen one of whose impl
+// blocks holds answers for, or nil.
+func (g *gen) blockTemplate(holds func(*ast.ImplBlock) bool) *genericTemplate {
+	for _, tpl := range g.genericTemplates {
+		for _, it := range tpl.impls {
+			if holds(it.decl) {
+				return tpl
+			}
+		}
+	}
+	return nil
+}
+
+// instanceIn is k, a generic instance as g names it, as og registers impls
+// at it: g's own kind when og is g, else the owner's instance or og's
+// mirror of it (instanceDef). False for a kind that is no generic
+// instance, and for an instance og has not registered.
+func (g *gen) instanceIn(og *gen, k kind) (kind, bool) {
+	if !isGenericInstance(k) {
+		return k, false
+	}
+	if og == g {
+		return k, true
+	}
+	at := og.instanceDef(instIdentity(k.def))
+	if at == nil {
+		return k, false
+	}
+	return named(at), true
+}
+
 // recordedItemPlan is the call t of it, a function og registered: this
-// gen's own item (implItemPlan), else the site another file's index holds
-// for it, an impl's function (siblingSitePlan) or an owner function
-// (siblingOwnerPlanFor). Another gen's item of a generic receiver's
-// instance declines: recordedImplItem matches that gen's instances by the
-// receiver's declaration alone, and the routes over the declaring gen's
-// instances answer it.
+// gen's own item (implItemPlan), another gen's item of a generic
+// receiver's instance (siblingInstanceItemPlan), else the site another
+// file's index holds for it, an impl's function (siblingSitePlan) or an
+// owner function (siblingOwnerPlanFor).
 func (bl *irScalarBuilder) recordedItemPlan(t *ast.Call, args irQualArgs, og *gen, it *implItem, key string) *irQualPlan {
 	g := bl.g
 	if og == g {
@@ -255,7 +413,7 @@ func (bl *irScalarBuilder) recordedItemPlan(t *ast.Call, args irQualArgs, og *ge
 		return bl.stdRecvItemPlan(t, args, og, it.impl, key, it.name)
 	}
 	if def.genericOf != nil || def.instOrigin != nil {
-		return nil
+		return bl.siblingInstanceItemPlan(t, args, og, it.impl, it)
 	}
 	sites := g.files.implMembers[implMemberKey{recv: def.decl, method: it.name}]
 	for i := range sites {

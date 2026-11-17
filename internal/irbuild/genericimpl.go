@@ -442,11 +442,12 @@ func (g *gen) pushGenericImplInst(e *genericImplInst) {
 	g.pushGenericSubst(substImpl, e.tpl, e.args, types)
 }
 
-// templateCallInstance is the instance of tpl a type-qualified call
-// `Span.new(1, 5)` or `Tree.value_or(Tree.Leaf, "none")` names when no
-// operand is already one: the impl block that supplies method, at the type
-// arguments the checker instantiated the call at (implRecvTypeArgs).
-func (g *gen) templateCallInstance(t *ast.Call, tpl *genericTemplate, method string) (kind, bool) {
+// templateCallInstance is the instance of tpl, a template of og, a
+// type-qualified call `Span.new(1, 5)` or `Tree.value_or(Tree.Leaf,
+// "none")` names when no operand is already one: the impl block that
+// supplies method, at the type arguments the checker instantiated the call
+// at (implRecvTypedArgs), built by og in its own kinds.
+func (g *gen) templateCallInstance(og *gen, t *ast.Call, tpl *genericTemplate, method string) (kind, bool) {
 	var args []kind
 	var types []analysis.Type
 	for _, it := range tpl.impls {
@@ -455,7 +456,7 @@ func (g *gen) templateCallInstance(t *ast.Call, tpl *genericTemplate, method str
 			if !ok || f.Name != method {
 				continue
 			}
-			got, gotTypes, ok := g.implRecvTypedArgs(t.Func, it.decl, len(tpl.params))
+			got, gotTypes, ok := g.implRecvTypedArgs(og, t.Func, it.decl, len(tpl.params))
 			if !ok {
 				return kindInvalid, false
 			}
@@ -475,7 +476,7 @@ func (g *gen) templateCallInstance(t *ast.Call, tpl *genericTemplate, method str
 			return kindInvalid, false
 		}
 	}
-	k, ok := g.genericInstance(tpl, args, types)
+	k, ok := og.genericInstance(tpl, args, types)
 	if !ok || k.tag != tagNamed {
 		return kindInvalid, false
 	}
@@ -483,24 +484,25 @@ func (g *gen) templateCallInstance(t *ast.Call, tpl *genericTemplate, method str
 }
 
 // implRecvTypeArgs is the type arguments of impl block ib's receiver at the
-// call whose callee is ref, n of them: a position the receiver writes as
-// one of the block's type parameters (`T` of `impl Box<T>`) is the
-// argument the checker instantiated the call at (calleeTypeArgs), and a
+// call whose callee is ref, n of them, as og, the gen that declares ib,
+// names them: a position the receiver writes as one of the block's type
+// parameters (`T` of `impl Box<T>`) is the argument the checker
+// instantiated the call at (calleeTypeArgs, imported into og), and a
 // concrete one (`impl Box<Int>`) is itself.
-func (g *gen) implRecvTypeArgs(ref ast.Node, ib *ast.ImplBlock, n int) ([]kind, bool) {
-	ks, _, ok := g.implRecvTypedArgs(ref, ib, n)
+func (g *gen) implRecvTypeArgs(og *gen, ref ast.Node, ib *ast.ImplBlock, n int) ([]kind, bool) {
+	ks, _, ok := g.implRecvTypedArgs(og, ref, ib, n)
 	return ks, ok
 }
 
 // implRecvTypedArgs is implRecvTypeArgs with each argument the call
 // instantiated as the checker's type too (calleeTypedArgs); a concrete
 // one the receiver writes has none.
-func (g *gen) implRecvTypedArgs(ref ast.Node, ib *ast.ImplBlock, n int) ([]kind, []analysis.Type, bool) {
+func (g *gen) implRecvTypedArgs(og *gen, ref ast.Node, ib *ast.ImplBlock, n int) ([]kind, []analysis.Type, bool) {
 	gt, ok := ib.Receiver.(*ast.GenericType)
 	if !ok || len(gt.Params) != n {
 		return nil, nil, false
 	}
-	names := analysis.ReceiverTypeParamNames(ib.Receiver, g.declaresTypeName)
+	names := analysis.ReceiverTypeParamNames(ib.Receiver, og.declaresTypeName)
 	out := make([]kind, n)
 	var types []analysis.Type
 	for i, p := range gt.Params {
@@ -510,6 +512,11 @@ func (g *gen) implRecvTypedArgs(ref ast.Node, ib *ast.ImplBlock, n int) ([]kind,
 				return nil, nil, false
 			}
 			out[i] = ks[0]
+			if og != g {
+				if out[i], ok = og.importKind(ks[0]); !ok {
+					return nil, nil, false
+				}
+			}
 			if ts[0] != nil {
 				if types == nil {
 					types = make([]analysis.Type, n)
@@ -518,7 +525,7 @@ func (g *gen) implRecvTypedArgs(ref ast.Node, ib *ast.ImplBlock, n int) ([]kind,
 			}
 			continue
 		}
-		k := g.typeOf(p)
+		k := og.typeOf(p)
 		// kindInvalid: lookup — a concrete receiver argument with no kind names no instance, and the caller tries the next route.
 		if k == kindInvalid {
 			return nil, nil, false
