@@ -29,10 +29,9 @@ import (
 //     accessor of the impl function the call reaches (ifaceslotdispatch.go).
 //   - Another file's: a call of the declaring file's accessor for each
 //     omitted slot, over the slots before it (siblingdefault.go), the
-//     written operands held first so they run before any default. Defaults
-//     that are closed literals, which read the same in any file, and those
-//     of a callee whose file builds no accessors, are lowered at the call
-//     when every name in them means here what it means there
+//     written operands held first so they run before any default. The
+//     defaults of a callee whose file builds no accessors are lowered at
+//     the call when every name in them means here what it means there
 //     (defaultNamesAgree), reading the checker's answers about their nodes
 //     from the declaring file's analysis (lowerNamesFrom).
 //
@@ -187,7 +186,7 @@ func (bl *irScalarBuilder) fillDefaultRun(t *ast.Call, run defaultRun, kinds []k
 		// under its declaring file's names (ifaceslotdefault.go).
 		return bl.callDefaultsThrough(sig, temps, through)
 	}
-	if byAccessor(params, home, omitted) {
+	if byAccessor(home, omitted) {
 		return bl.fillFromAccessors(t, kinds, temps, mobile, home, through)
 	}
 	if !g.defaultsLowerHere(params, omitted, home) {
@@ -205,16 +204,9 @@ func (bl *irScalarBuilder) fillDefaultRun(t *ast.Call, run defaultRun, kinds []k
 
 // byAccessor reports whether the omitted slots of a call of another file's
 // function are filled by the declaring file's accessors: when it builds
-// one for each, unless every default is a closed literal (irClosedLiteral).
-func byAccessor(params []ast.Param, home defaultHome, omitted []int) bool {
+// one for each.
+func byAccessor(home defaultHome, omitted []int) bool {
 	if home.accessor == nil {
-		return false
-	}
-	literal := true
-	for _, s := range omitted {
-		literal = literal && irClosedLiteral(params[s].Default)
-	}
-	if literal {
 		return false
 	}
 	for _, s := range omitted {

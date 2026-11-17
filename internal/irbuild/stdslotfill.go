@@ -176,24 +176,13 @@ func highestSlot(plan argPlan) int {
 // the operation itself, as it does `Iter.sort_by`.
 
 // stdTemplateDefaults is the generic function of another std module that
-// rec's defaults belong to, when a slot the call leaves to its default
-// (defaulted, argPlan.defaulted) has a default that is no literal
-// (irClosedLiteral, which reads the same in any file), or nil. A
-// monomorphic std function's call never reaches here with a hole:
-// stdShortCall plans it against the declaring module's accessors.
-func (bl *irScalarBuilder) stdTemplateDefaults(fa *ast.FieldAccess, rec *analysis.DefaultedCall, defaulted []int) *stdFunc {
+// rec's defaults belong to, or nil. A monomorphic std function's call never
+// reaches here with a hole: stdShortCall plans it against the declaring
+// module's accessors.
+func (bl *irScalarBuilder) stdTemplateDefaults(fa *ast.FieldAccess, rec *analysis.DefaultedCall) *stdFunc {
 	g := bl.g
 	fd, isFunc := rec.Decl.(*ast.FuncDef)
 	if !isFunc || g.std == nil || len(fd.Params) != len(rec.Params) {
-		return nil
-	}
-	literal := true
-	for _, i := range defaulted {
-		if !irClosedLiteral(fd.Params[i].Default) {
-			literal = false
-		}
-	}
-	if literal {
 		return nil
 	}
 	owner, module, isStd := bl.stdShortOwner(fa)
@@ -239,7 +228,39 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 	if !ok {
 		return false
 	}
-	pos := g.irNodePos(t)
+	accessors, ok := g.stdDefaultAccessors(f, tps, args, types, defaulted)
+	if !ok {
+		return false
+	}
+	bl.fillStdInstDefaults(t, kinds, temps, accessors)
+	return true
+}
+
+// stdDefaultAccessors is the accessor of each default of f's instance at
+// args that a call leaves out (defaulted, ascending), built at the same
+// type arguments (stdInstances.defaultAccessor). ok is false when one does
+// not build, whose reason it notes.
+func (g *gen) stdDefaultAccessors(f *stdFunc, tps []string, args []kind, types []analysis.Type, defaulted []int) ([]*stdInst, bool) {
+	out := make([]*stdInst, len(defaulted))
+	for i, slot := range defaulted {
+		inst, why := g.stdInsts.defaultAccessor(f, tps, args, types, slot, g)
+		if inst == nil {
+			g.dc.note(why)
+			return nil, false
+		}
+		out[i] = inst
+	}
+	return out, true
+}
+
+// fillStdInstDefaults fills the slot of temps each of accessors answers
+// (stdDefaultAccessors), ascending, with a call of it over the operands
+// before the slot. Every written operand is held first, so the written
+// arguments run before any default, as they do at every other call, and
+// each filled slot is held before the next accessor reads it.
+func (bl *irScalarBuilder) fillStdInstDefaults(at ast.Node, kinds []kind, temps []ir.Temp, accessors []*stdInst) {
+	g := bl.g
+	pos := g.irNodePos(at)
 	for i, tmp := range temps {
 		if tmp == ir.NoTemp || irHeldValue(bl.f, tmp, bl.sides) {
 			continue
@@ -249,12 +270,8 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 		bl.side(cp.Dst(), irScalarSide{k: kinds[i], copy: irCopyForce})
 		temps[i] = cp.Dst()
 	}
-	for _, slot := range defaulted {
-		inst, why := s.defaultAccessor(f, tps, args, types, slot, g)
-		if inst == nil {
-			g.dc.note(why)
-			return false
-		}
+	for _, inst := range accessors {
+		slot := inst.slot
 		// The instance's signature is held to operand kinds (queue).
 		k := g.stdProgHere(inst.view.params[slot])
 		c := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, inst.sym, temps[:slot]...)
@@ -265,5 +282,4 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 		bl.side(cp.Dst(), irScalarSide{k: k, copy: irCopyForce})
 		temps[slot], kinds[slot] = cp.Dst(), k
 	}
-	return true
 }

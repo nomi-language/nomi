@@ -351,13 +351,13 @@ func (bl *irScalarBuilder) stdShortCalleeLowered(t *ast.Call, owner, method, mod
 // std function's parameters, or names some of them, when the cache retained
 // neither the function nor its arity wrappers because its body reaches a
 // call a program builds for itself (stdUnretainedMonoBody: a generic
-// sibling, a std interface default). The program builds the body as an
-// instance, as a full call to it does, and the call passes every
-// parameter: the written arguments in their slots, and each omitted one's
-// default, which must be a literal (irClosedLiteral), as it lowers the same
-// in any file. Arguments are lowered in the order written, so a named one
-// must be written in its slot's order. handled is false when the function
-// is not such a body.
+// sibling, a std interface default): `Decimal.format(d, locale)`, whose
+// `fraction` defaults to `scale_digits(Decimal.scale(d))`. A default is
+// Nomi of f's module, so it is lowered there: the instance's gen builds f's
+// arity wrappers and default accessors beside its body, as the cached
+// lowering builds a retained function's (stdInstances.build), and the call
+// is planned against them as stdShortCallPlan plans a retained one. handled
+// is false when the function is not such a body.
 func (bl *irScalarBuilder) stdUnretainedShortCall(t *ast.Call, owner, method, module string) (ir.Temp, kind, bool, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool, bool) { return ir.NoTemp, kindInvalid, false, false, false }
 	s := bl.g.stdInsts
@@ -376,61 +376,7 @@ func (bl *irScalarBuilder) stdUnretainedShortCall(t *ast.Call, owner, method, mo
 	if f == nil || f.decl == nil || len(f.decl.Params) != len(f.params) || !s.stdUnretainedMonoBody(f) {
 		return no()
 	}
-	plan, planned := bl.g.callPlan(t, len(f.params))
-	if !planned {
-		return no()
-	}
-	full := make([]ast.Node, len(f.params))
-	last := -1
-	for i, a := range t.Args {
-		slot := plan.slots[i]
-		if slot <= last {
-			return no()
-		}
-		last = slot
-		full[slot] = argExpr(a)
-	}
-	for _, slot := range plan.defaulted {
-		if d := f.decl.Params[slot].Default; d != nil && irClosedLiteral(d) {
-			full[slot] = d
-			continue
-		}
-		return bl.stdUnretainedDefaultedCall(t, f)
-	}
-	if slices.Contains(full, nil) {
-		return no()
-	}
-	call := *t
-	call.Args = full
-	if bl.qualRecord != t {
-		return bl.stdInstCallAt(&call, f, kindInvalid)
-	}
-	// In an assertion subject the rows are the written operands, which are
-	// the call's first slots only when none is named past a gap.
-	if last != len(t.Args)-1 {
-		return no()
-	}
-	bl.qualRecord = &call
-	v, k, mobile, lowered, handled := bl.stdInstCallAt(&call, f, kindInvalid)
-	bl.qualRecord = t
-	if bl.qualRecordSeen {
-		n := len(t.Args)
-		r := bl.qualRecordArgs
-		bl.qualRecordArgs = irQualArgs{temps: r.temps[:n], kinds: r.kinds[:n], mobile: r.mobile[:n], ok: r.ok}
-	}
-	return v, k, mobile, lowered, handled
-}
-
-// stdUnretainedDefaultedCall lowers a short call to f, a body a program
-// builds for itself (stdUnretainedMonoBody), that leaves out a parameter
-// whose default is no literal: `Decimal.format(d, locale)`, whose
-// `fraction` defaults to `scale_digits(Decimal.scale(d))`. Such a
-// default is Nomi of f's module, so it is lowered there: the instance's gen
-// builds f's arity wrappers and default accessors beside its body, as the
-// cached lowering builds a retained function's (stdInstances.build), and the
-// call is planned against them as stdShortCallPlan plans a retained one.
-func (bl *irScalarBuilder) stdUnretainedDefaultedCall(t *ast.Call, f *stdFunc) (ir.Temp, kind, bool, bool, bool) {
-	inst, why := bl.g.stdInsts.instantiate(f, nil, nil, bl.g)
+	inst, why := s.instantiate(f, nil, nil, bl.g)
 	if inst == nil {
 		bl.g.dc.note(why)
 		return ir.NoTemp, kindInvalid, false, false, true

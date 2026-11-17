@@ -404,8 +404,7 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 	// which fills it from the callee's default in the callee's scope, as any
 	// call omitting it does. A trailing one is simply not written; one
 	// before a written slot is skipped by writing the call's arguments by
-	// name, unless its default is a literal, which reads the same written
-	// in place.
+	// name.
 	last := -1
 	named := false
 	for slot := range params {
@@ -413,8 +412,8 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 			last = slot
 		}
 	}
-	for slot, p := range params[:last+1] {
-		if !filled[slot] && (p.Default == nil || !pc.literal(slot, p.Default)) {
+	for slot := range params[:last+1] {
+		if !filled[slot] {
 			named = true
 		}
 	}
@@ -472,8 +471,6 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 			arg = &ast.Ident{Name: pc.openName[slot], Line: line, Col: col}
 		case named && p.Default != nil:
 			continue
-		case p.Default != nil && pc.literal(slot, p.Default):
-			arg = p.Default
 		default:
 			bl.g.dc.note("a partial's body call over an unmentioned slot with no default")
 			return nil, nil, false
