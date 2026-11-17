@@ -966,7 +966,7 @@
 //     argument of the call form, or a range literal whose endpoints are
 //     literals where a subtype of Range is expected (checkRangeLit)
 //     (checkCollectionRefinementLit, literalInnerOf, refinementCtorArg).
-//     A literal headed by a collection's name (`Vector[x]`, `Map{...}`)
+//     A literal headed by a collection's name (`Vector[x]`, `Set[x]`)
 //     builds a subtype of that collection as the unnamed one does
 //     (shapeHeadSubtype). A literal of NonEmptyList, NonEmptyVector,
 //     NonEmptySet or NonEmptyMap themselves needs no literal parts when

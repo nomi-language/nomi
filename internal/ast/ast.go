@@ -795,7 +795,8 @@ type MapLit struct {
 	// Map's `+` does. Only ever set on the anonymous form.
 	Spreads []Spread
 	// ShapeHead is analyzer-filled: TypeName names std's `Map` itself
-	// (`Map{"a" => 1}`), so the literal is the unnamed one.
+	// (`Map{"a" => 1}`), which the checker reports and then checks as the
+	// unnamed literal.
 	ShapeHead bool
 	// EndTrivia holds trailing comments / blank lines between the last
 	// entry and the closing `}`. Mirrors StructLit.EndTrivia — captured

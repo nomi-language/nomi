@@ -4861,8 +4861,8 @@ func typeWitnessNameFromFieldAccess(n *ast.FieldAccess) string {
 // Mirror of checkListLitExpecting for maps; same fallback to checkMapLit
 // when the expected types are unresolved (TypeParam or TypeVar).
 // checkMapLitAt types a map literal where expected is the type its
-// position expects, nil for none. `Map{...}` is the unnamed literal, and
-// an unnamed one where a distinct type over a map is expected builds that
+// position expects, nil for none. `Map{...}` is an error checked as the
+// unnamed literal (reportNamedLit), and an unnamed one where a distinct type over a map is expected builds that
 // type.
 func (c *checker) checkMapLitAt(n *ast.MapLit, expected Type) Type {
 	return c.checkCollectionRefinementLit(n, c.checkMapLitAs(n, expected))
@@ -4872,13 +4872,22 @@ func (c *checker) checkMapLitAt(n *ast.MapLit, expected Type) Type {
 func (c *checker) checkMapLitAs(n *ast.MapLit, expected Type) Type {
 	if n.TypeName != nil && c.stdShapeHead(n.TypeName) && n.TypeName.TypeString() == "Map" {
 		n.ShapeHead = true
+		bare := *n
+		bare.TypeName = nil
+		c.reportNamedLit(n.TypeName, "map", &bare)
 	}
+	return c.checkMapLitExpected(n, expected)
+}
+
+// checkMapLitExpected types a map literal whose name, if it has one, is
+// decided (n.ShapeHead).
+func (c *checker) checkMapLitExpected(n *ast.MapLit, expected Type) Type {
 	if n.TypeName != nil && !n.ShapeHead {
 		return c.checkMapLit(n)
 	}
 	if dt, ok := resolveTypeVar(expected).(*DistinctType); ok && (n.TypeName == nil || c.shapeHeadSubtype(dt) != nil) && c.buildsDistinct(dt) {
 		if mt, ok := resolveTypeVar(literalInnerOf(dt)).(*MapType); ok {
-			ty := c.checkMapLitAs(n, mt)
+			ty := c.checkMapLitExpected(n, mt)
 			if ty == nil {
 				return nil
 			}
@@ -17213,8 +17222,8 @@ func (c *checker) checkMapLit(n *ast.MapLit) Type {
 	// construction form for map-distinct types. The named type must be a
 	// DistinctType wrapping a MapType — check entries against the inner
 	// K/V and return the named distinct type. Anything else (struct,
-	// non-map distinct, etc.) is a type error. `Map{...}` is the unnamed
-	// literal (n.ShapeHead).
+	// non-map distinct, etc.) is a type error. `Map{...}` is checked as
+	// the unnamed literal (n.ShapeHead).
 	if n.TypeName != nil && !n.ShapeHead {
 		typeName := n.TypeName.TypeString()
 		// Variant literal-attach (value position): `Obj{"k" => v}` where
