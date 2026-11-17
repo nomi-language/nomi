@@ -880,6 +880,15 @@ type gen struct {
 	// per-instance blocks of a generic receiver (`impl Add<T, Box<T>> for
 	// Box<T>` at Box<Int>), which registerImplAt never puts in implOrder.
 	operOrder []*implDef
+	// implItemsByDecl is every impl function this gen registered, by the
+	// `fn` that declares it: what a checker record names (an operator's
+	// OperatorUse.Impl.Method, a call's Callee.Decl) reaches its item
+	// through, with no name or kind lookup (recordedImplItem). A generic
+	// receiver's block is registered once per instance, so one declaration
+	// holds an item per instance. An inherited default has no `fn` and is
+	// not here. Filed by resolveImplDef, which every impl block's
+	// registration ends in.
+	implItemsByDecl map[*ast.FuncDef][]*implItem
 	// operAnchors memoizes "is this name the stdlib operator interface", per
 	// module. Nil until the first impl block asks.
 	operAnchors map[string]*operIfaceSpec

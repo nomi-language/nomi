@@ -929,6 +929,12 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 		}
 		d.items[it.name] = it
 		d.order = append(d.order, it)
+		if it.decl != nil {
+			if g.implItemsByDecl == nil {
+				g.implItemsByDecl = map[*ast.FuncDef][]*implItem{}
+			}
+			g.implItemsByDecl[it.decl] = append(g.implItemsByDecl[it.decl], it)
+		}
 	}
 	g.inheritDefaults(d)
 
