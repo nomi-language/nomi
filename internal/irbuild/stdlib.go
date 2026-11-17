@@ -599,9 +599,6 @@ type stdFunc struct {
 	// template presents as decl, nil for any other function
 	// (stdifacedefault.go).
 	ifaceDefault *ast.InterfaceMethod
-	// tailRec marks a body that makes a tail call into a recursion cycle it
-	// belongs to (irStdTailCycles). The std bundle records it.
-	tailRec bool
 	// key is the host key for a `host fn` (the key internal/stdlibbindings
 	// answers), and the same shape for a Nomi body. It is what a refusal names.
 	key    string
@@ -1923,7 +1920,6 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 	// The prebuild settles the `once` bindings with the bodies, since an
 	// initializer may call a body and a body may read a binding.
 	g.irPrebuildStdBodies(module, pkg, cands, emittable, onces, earlier)
-	g.irStdTailCycles(cands, emittable)
 	// Every body sees every offered sibling: the graphs irPrebuildStdBodies
 	// left in the module may link to a member of a recursive cycle from any
 	// body. The arity-reduced bodies are built inside the same window,
@@ -3468,76 +3464,6 @@ func (g *gen) irPrebuildStdBodies(module, pkg string, cands []*stdCandidate, emi
 				// closeStdOnces' refusal, which a reference names.
 				o.settled, o.irCell, o.why = false, nil, "unlowered stdlib once binding"
 				declined = true
-			}
-		}
-	}
-}
-
-// irStdTailCycles marks every prebuilt body that makes a tail call into a
-// recursion cycle it belongs to (stdFunc.tailRec). The cycles are read off
-// the prebuilt graphs, whose callees are the ones the builder resolved by
-// argument kind, so an interface-qualified call names the one impl it reaches
-// rather than every impl of that method.
-func (g *gen) irStdTailCycles(cands []*stdCandidate, emittable map[*stdCandidate]bool) {
-	mod := g.irMod
-	if mod == nil {
-		return
-	}
-	built := map[*stdCandidate]*ir.Func{}
-	for _, c := range cands {
-		if c.fd != nil && emittable[c] {
-			if fn := mod.FuncFor(g.irCalleeSym(c.fd, c.fd.Name)); fn != nil {
-				built[c] = fn
-			}
-		}
-	}
-	calleeOf := func(call *ir.Call) *stdCandidate {
-		for c, fn := range built {
-			if fn.Sym() == call.Callee() {
-				return c
-			}
-		}
-		return nil
-	}
-	type edge struct {
-		to   *stdCandidate
-		tail bool
-	}
-	edges := map[*stdCandidate][]edge{}
-	for c, fn := range built {
-		for _, b := range fn.Blocks() {
-			for _, in := range b.Instrs() {
-				if call, isCall := in.(*ir.Call); isCall {
-					if to := calleeOf(call); to != nil {
-						edges[c] = append(edges[c], edge{to, call.Tail()})
-					}
-				}
-			}
-		}
-	}
-	reaches := func(from, to *stdCandidate) bool {
-		seen := map[*stdCandidate]bool{}
-		stack := []*stdCandidate{from}
-		for len(stack) > 0 {
-			n := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			for _, e := range edges[n] {
-				if e.to == to {
-					return true
-				}
-				if !seen[e.to] {
-					seen[e.to] = true
-					stack = append(stack, e.to)
-				}
-			}
-		}
-		return false
-	}
-	for _, c := range cands {
-		for _, e := range edges[c] {
-			if e.tail && reaches(e.to, c) {
-				c.f.tailRec = true
-				break
 			}
 		}
 	}
