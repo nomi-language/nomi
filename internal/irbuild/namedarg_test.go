@@ -110,3 +110,37 @@ fn main()
 end
 `, "120\n12\n")
 }
+
+// Arguments are evaluated left to right as written, a named argument where
+// it is written (spec §8 *Evaluation order*): a callee that is an
+// expression first, then a pipe's head, then the written arguments, then
+// the defaults the call leaves out. A partial capture evaluates its written
+// arguments when the function it makes is called.
+func TestNamedArg_ArgumentsAreEvaluatedAsWritten(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+
+fn p(tag: String) -> String
+    io.print("eval ${tag}")
+    tag
+end
+
+fn f(a: String, b: String, c: String = p("default")) -> String
+    "${a}/${b}/${c}"
+end
+
+fn pick(tag: String) -> (String, String) -> String
+    io.print("callee ${tag}")
+    fn a, b -> "${a}+${b}"
+end
+
+fn main()
+    io.print(f(b: p("B"), p("A")))
+    io.print(f(c: p("C"), b: p("B"), a: p("A")))
+    io.print(p("head") |> f(b: p("B")))
+    io.print(pick("K")(p("A"), p("B")))
+    io.print(p("head") |> pick("K")(p("B")))
+    g = &f(b: p("PB"), &1)
+    io.print(g(p("PA")))
+end
+`, "eval B\neval A\neval default\nA/B/default\neval C\neval B\neval A\nA/B/C\neval head\neval B\neval default\nhead/B/default\ncallee K\neval A\neval B\nA+B\ncallee K\neval head\neval B\nhead+B\neval PA\neval PB\neval default\nPA/PB/default\n")
+}

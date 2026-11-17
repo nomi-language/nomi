@@ -14,7 +14,7 @@ import (
 // Each intrinsic reads its operands positionally, so the call is planned as
 // the same call written positionally in the declaration's parameter order,
 // as namedQualCall plans an ordinary qualified call: every operand runs in
-// callPlan's order (positionals, then named arguments as written) into a
+// callPlan's order (the arguments as written) into a
 // temporary that a stand-in node answers (irScalarBuilder.placed). A type
 // name runs nothing, so it stays in place, where Context.value reads its
 // witness from the node. The intrinsics have no defaults, so the arguments

@@ -113,13 +113,8 @@ func (g *gen) callPlan(t *ast.Call, params int) (argPlan, bool) {
 		}
 		plan.order = append(plan.order, 0)
 	}
-	// Positional arguments are evaluated before named ones.
-	for _, named := range []bool{false, true} {
-		for _, i := range rec.Order {
-			if _, isNamed := t.Args[i+shift].(*ast.NamedArg); isNamed == named {
-				plan.order = append(plan.order, i+shift)
-			}
-		}
+	for _, i := range rec.Order {
+		plan.order = append(plan.order, i+shift)
 	}
 	return plan, true
 }

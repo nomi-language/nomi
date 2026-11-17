@@ -8,8 +8,7 @@ import (
 
 // A qualified call with named arguments, `Time.new(minute: m, hour: h)`.
 //
-// The operands are evaluated in Nomi's order — positionals first,
-// then named arguments, each partition in written order (callPlan) — and
+// The operands are evaluated in Nomi's order, as written (callPlan), and
 // then the call is planned as the same call
 // written positionally in parameter order, each operand a synthetic node
 // that answers the temporary it was already evaluated into (irScalarBuilder.

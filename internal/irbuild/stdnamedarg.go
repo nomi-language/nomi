@@ -22,15 +22,14 @@ import (
 // The last two rows are the same std callee, one named argument apart, and
 // this file is what places the second.
 //
-// # EVALUATION ORDER IS NOT SLOT ORDER AND NOT WRITTEN ORDER
+// # EVALUATION ORDER IS WRITTEN ORDER, NOT SLOT ORDER
 //
-// resolveArgs partitions the written arguments and drains positionals before
-// named ones (callPlan), so three orders are in
-// play and no two coincide in general:
+// Arguments are evaluated as written (spec §8 *Evaluation order*; callPlan's
+// order), which is not the order of their slots:
 //
 //	Supervisor.new(shutdown_timeout: D, max_running: 4)
 //	  written    shutdown_timeout, max_running
-//	  evaluation shutdown_timeout, max_running   (both named, written order)
+//	  evaluation shutdown_timeout, max_running
 //	  SLOT       max_running, shutdown_timeout   (std declares max_running first)
 //
 // So this cannot reorder the nodes and hand them to `callArgs`: that would emit

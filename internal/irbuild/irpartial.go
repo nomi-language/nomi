@@ -345,8 +345,7 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 		}
 	}
 	// The written arguments are evaluated in the order the partial's call
-	// evaluates them (callPlan's order: positionals, then named
-	// arguments, each in written order), as the equivalent lambda's call
+	// evaluates them (callPlan's order, as written), as the equivalent lambda's call
 	// would. When that is not the order of their slots, the body's call
 	// names every argument, in that order, so it evaluates them so; a
 	// callee with a parameter no call can name takes them in slot order.
