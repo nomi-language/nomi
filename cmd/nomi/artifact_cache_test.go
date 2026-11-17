@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -174,11 +175,12 @@ func fuzzCacheEdits(p cacheProject, rel, src string, seed int64) []cacheEdit {
 }
 
 // genCacheEdits are projectgen's edit kinds, each made once and then
-// undone, over p's generated project, and a file added that the leaf
-// imports, then taken away.
+// undone, over p's generated project, with its second impl block, which
+// leaves the program with an error about its impls, and a file added that
+// the leaf imports, then taken away.
 func genCacheEdits(p cacheProject) []cacheEdit {
 	var edits []cacheEdit
-	for _, kind := range projectgen.EditKinds {
+	for _, kind := range append(slices.Clone(projectgen.EditKinds), projectgen.SecondImplBlockLeaf) {
 		key, text := p.gen.Edit(kind, 0)
 		rel := key + ".nomi"
 		edits = append(edits, cacheEdit{what: string(kind), rel: rel, text: text}, cacheEdit{what: string(kind) + ", undone", rel: rel, text: p.files[rel]})
@@ -558,6 +560,49 @@ func TestCachedBuildMatchesFreshSample(t *testing.T) {
 	// and their undoing relink the program from its file records.
 	if relinked == 0 {
 		t.Fatal("no command relinked a program from its file records, so the comparisons say nothing about them")
+	}
+}
+
+// TestCachedBuildReportsASecondImplBlock edits a kept program's library
+// to hold a second type-owned impl block of its struct, which a file may
+// not, first leaving the entry as it was and then calling the new block's
+// function. Each command reports the duplicate block as a fresh one does,
+// where a relink that read each file's own diagnostics alone ran the
+// program.
+func TestCachedBuildReportsASecondImplBlock(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs nomi several times per edit; -short")
+	}
+	lib := "pub struct Box\n    v: Int\nend\n\nimpl Box\n    pub fn one(bx: Box) -> Int\n        bx.v + 1\n    end\nend\n"
+	second := lib + "\nimpl Box\n    pub fn two(bx: Box) -> Int\n        bx.v + 2\n    end\nend\n"
+	main := func(fn string) string {
+		return "import\n    std::io\n    lib\nend\n\nfn main()\n    io.print(\"${lib.Box." + fn + "(lib.Box{v: 0})}\")\nend\n"
+	}
+	dir := t.TempDir()
+	write := func(rel, text string) {
+		if err := os.WriteFile(filepath.Join(dir, rel), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("lib.nomi", lib)
+	write("main.nomi", main("one"))
+	cache := newCacheDir(t)
+	if read, _ := requireCachedMatchesFresh(t, dir, "main.nomi", cache, "writing the project"); read == 0 {
+		t.Fatal("no command read a kept program, so the comparisons say nothing about the cache")
+	}
+	for _, step := range []struct{ what, lib, main string }{
+		{"a second impl block", second, main("one")},
+		{"a call to the second block's function", second, main("two")},
+	} {
+		write("lib.nomi", step.lib)
+		write("main.nomi", step.main)
+		requireCachedMatchesFresh(t, dir, "main.nomi", cache, step.what)
+		for _, args := range commandsFor("main.nomi") {
+			got := runFreshIn(t, dir, cache, args...)
+			if got.exit == 0 || !strings.Contains(got.stderr, "duplicate type-owned impl: `impl Box` appears 2 times") {
+				t.Fatalf("after %s, a fresh `nomi %s` does not report the duplicate impl block:\n%s", step.what, strings.Join(args, " "), got)
+			}
+		}
 	}
 }
 
