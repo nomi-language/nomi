@@ -2049,31 +2049,6 @@ func isVariantCallee(n ast.Node) bool {
 	return false
 }
 
-// isAtomicBlockBody reports whether a block body qualifies as atomic for the
-// if/else inlining rule. A block is atomic iff it contains exactly one
-// statement (unwrapping ExprStmt) and that statement is an atomic expression.
-// Empty blocks and multi-stmt blocks are never atomic.
-func isAtomicBlockBody(b *ast.Block) bool {
-	if b == nil || len(b.Stmts) != 1 {
-		return false
-	}
-	// A trailing *comment* before `}` needs its own line, so such a block is
-	// not atomic even with one stmt. Trailing *blank* lines don't count —
-	// emitEndTrivia strips them — so they must not suppress inlining (else the
-	// block would collapse only on a second format pass, breaking idempotency).
-	if trailingHasComment(b.GetTrailing()) {
-		return false
-	}
-	stmt := b.Stmts[0]
-	if hasTrailingLineComment(stmt) {
-		return false
-	}
-	if es, ok := stmt.(*ast.ExprStmt); ok {
-		stmt = es.Expr
-	}
-	return isAtomicExpr(stmt)
-}
-
 // trailingHasComment reports whether end-of-block trivia contains a comment
 // (which needs its own line before `}`). Trailing blank lines alone don't
 // count — emitEndTrivia strips them — so a block whose only end-of-block trivia
@@ -2105,7 +2080,7 @@ func trailingHasComment(trivia []ast.Trivia) bool {
 
 // isInlineableBlockBody reports whether a block body may render inline in a
 // single-line if/else: exactly one statement, no end-of-block trivia, no
-// trailing comment. Unlike isAtomicBlockBody it does NOT restrict the
+// trailing comment. It does NOT restrict the
 // statement's *content* — width (via fits) decides whether the inline form is
 // actually used, and an inherently multi-line statement (case, multi-stage
 // pipe) introduces a HardLine that fits rejects.
@@ -3714,7 +3689,7 @@ func emitPatternNode(n ast.Node) Doc {
 		}
 		hasEndTrivia := trailingHasComment(v.EndTrivia)
 		// Spread patterns (`[a, b, ..rest]`) skip the
-		// emitBracedList/forceBrokenBraced path: the trailing `..rest`
+		// emitBracedList/forceBrokenBracedWithEndTrivia path: the trailing `..rest`
 		// piece is not a comma-separated entry, and the existing
 		// formatter convention (mirroring ListSpreadLit) is to emit
 		// spread patterns flat regardless.
@@ -4601,23 +4576,18 @@ func structFieldsHaveComments(fields []ast.StructField) bool {
 	return false
 }
 
-// forceBrokenBraced renders `{e1, e2, ...}` always-broken: each elem on
-// its own indented line, trailing comma on the last. Used by the preserve-
-// user-multi-line paths so the layout doesn't depend on width.
+// forceBrokenBracedWithEndTrivia renders `{e1, e2, ...}` always-broken: each
+// elem on its own indented line, trailing comma on the last, then an
+// optional trailing EndTrivia block between the last element and the closing
+// delimiter. Used by the preserve-user-multi-line paths, so the layout does
+// not depend on width, and by struct / anon struct emit paths to preserve
+// trailing in-body comments.
 //
 // Wrapped in LocalBroken so the inner HardLines don't propagate up to
 // ancestor Groups (the param-list Group, the call-arg-list Group, etc.).
 // Without LocalBroken, a multi-line struct literal inside a single param
 // would force the param list to break too — see LocalBroken doc for the
 // underlying Wadler limitation.
-func forceBrokenBraced(open, close string, elems []Doc) Doc {
-	return forceBrokenBracedWithEndTrivia(open, close, elems, nil)
-}
-
-// forceBrokenBracedWithEndTrivia is forceBrokenBraced plus an optional
-// trailing EndTrivia block rendered between the last element (including
-// its trailing comma) and the closing delimiter. Used by struct / anon
-// struct emit paths to preserve trailing in-body comments.
 //
 // When elems is empty and endTrivia is set, the trivia renders by itself
 // inside the braces.
@@ -6137,15 +6107,6 @@ func shapeOpen(sigil string, name ast.TypeExpr, bracket string) string {
 		return sigil + bracket
 	}
 	return sigil + name.TypeString() + bracket
-}
-
-// spreadRestDoc is a vector or set pattern's `..` with what follows it: a
-// name, `_`, or nothing.
-func spreadRestDoc(rest ast.Node) Doc {
-	if rest == nil {
-		return Text("..")
-	}
-	return Concat(Text(".."), emitPattern(rest))
 }
 
 // emitListSpreadLit writes a bracket literal with spreads, `[head, ..tail]`,

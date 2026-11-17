@@ -3,7 +3,6 @@ package analysis
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/catalogcheck"
@@ -124,15 +123,4 @@ func quoted(xs []string) []string {
 		out[i] = "`" + x + "`"
 	}
 	return out
-}
-
-// joinOr joins items as English does with `or`.
-func joinOr(items []string) string {
-	switch len(items) {
-	case 0:
-		return ""
-	case 1:
-		return items[0]
-	}
-	return strings.Join(items[:len(items)-1], ", ") + " or " + items[len(items)-1]
 }

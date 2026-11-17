@@ -2314,13 +2314,6 @@ func chainedWithIs(left ast.Node, isTok token.Token) error {
 		Hints:   []string{"put one side in parentheses: `(a == b) is True`, or `a == (b is P)`"}}
 }
 
-// isMembership reports whether n is an `in` test written without
-// parentheses: `x in xs`.
-func isMembership(n ast.Node) bool {
-	b, ok := n.(*ast.Binary)
-	return ok && b.Op == "in"
-}
-
 // chainedWithIn is the error for an `in` whose left operand is a comparison
 // written without parentheses: `a == b in flags` does not chain, as `x in xs
 // == b` does not (inEnds).
@@ -3365,8 +3358,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// A MODULE-QUALIFIED LIST-ATTACH HEAD. `shapes.Bag.Items[1, 2]`
 		// names a list-payload variant or a list-distinct type through the
 		// module that exports it, and the bracket body belongs to that name.
-		// Every other shape's literal starts with its symbol (`shapes.Circle{r: 1}`),
-		// which parseLiteralHead reads.
+		// Every other shape's literal starts with its symbol (`shapes.Circle{r: 1}`).
 		//
 		// `shapes.Shape.Square(4)` works at every depth because a call is a
 		// POSTFIX form and the postfix parser already walks a FieldAccess
@@ -3680,40 +3672,6 @@ func (p *Parser) percentOpensLiteral(offset int) bool {
 		return p.peekAt(offset+2).Type == token.DOT && p.peekAt(offset+3).Type == token.TYPE_IDENT
 	}
 	return false
-}
-
-// parseLiteralHead reads the type or variant name a literal or pattern
-// writes right after its shape's symbol, which the caller has consumed
-// (sigil): `Point`, `geo.Point`, `Shape.Circle`, `geo.Shape.Circle`, or
-// `.Circle`, a variant of the enum the position expects. ok is false, with
-// nothing consumed, when no name follows the symbol directly.
-//
-// Every segment but the last names the owner, as a dotted type name is one
-// name: `Probe.Reading.Steady` is the variant `Steady` of `Probe.Reading`.
-func (p *Parser) parseLiteralHead(sigil token.Token) (ast.TypeExpr, bool) {
-	first := p.peek()
-	if p.atEnd() || !adjacent(sigil, first) {
-		return nil, false
-	}
-	switch first.Type {
-	case token.DOT:
-		if p.peekAt(1).Type != token.TYPE_IDENT {
-			return nil, false
-		}
-		p.advance() // consume DOT
-		name := p.peek()
-		p.advance() // consume TYPE_IDENT
-		return &ast.DotVariantType{Name: name.Lexeme, Line: first.Line, Col: first.Col}, true
-	case token.IDENT, token.PATH:
-		// A module-qualified name needs at least one type segment.
-		if p.peekAt(1).Type != token.DOT || p.peekAt(2).Type != token.TYPE_IDENT {
-			return nil, false
-		}
-	case token.TYPE_IDENT:
-	default:
-		return nil, false
-	}
-	return p.literalNameSegments(first), true
 }
 
 // literalNameSegments reads a dotted literal name from its first segment,
@@ -9231,24 +9189,6 @@ func (p *Parser) discardedRest(what string) error {
 		return errorAt(t.Line, t.Col, "write `..` to ignore the rest of a %s pattern, not `.._`", what)
 	}
 	return nil
-}
-
-// parseSpreadRest parses what follows a vector or set pattern's `..`
-// (consumed): a name, or nothing before a comma or close. what names the
-// pattern for the error.
-func (p *Parser) parseSpreadRest(spreadTok token.Token, close token.TokenType, what string) (ast.Node, error) {
-	if p.bareSpreadEnds(close) {
-		return nil, nil
-	}
-	p.skipNewlines()
-	if err := p.discardedRest(what); err != nil {
-		return nil, err
-	}
-	if t := p.peek(); t.Type == token.IDENT {
-		p.advance()
-		return &ast.IdentPattern{Name: t.Lexeme, Line: t.Line, Col: t.Col}, nil
-	}
-	return nil, errorAt(spreadTok.Line, spreadTok.Col, vectorRestMessage, what)
 }
 
 // parseMapPattern parses a map pattern's braces, `{key => pat, ...}`, after
