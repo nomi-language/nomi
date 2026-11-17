@@ -1295,7 +1295,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		return no()
 	}
 	if !hasNamed {
-		if v, k, mobile, ok, handled := bl.stdGenericSiblingCall(t, callee.Name); handled {
+		if v, k, mobile, ok, handled := bl.stdGenericSiblingCall(t, target.Std); handled {
 			return v, k, mobile, ok
 		}
 	}
@@ -1313,14 +1313,15 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			// `import std::io.print` then `print(x)`: io.print itself.
 			return bl.hostOutputKey(t, key)
 		}
-		if f := bl.stdBareGenericFileFunc(sym); f != nil {
+		if f := bl.g.stdInsts.stdInstFuncOf(target.Std); f != nil && target.Std.Owner == "" {
 			// `import std::io.capture` then `capture(...)`: the generic
 			// stdlib function, instantiated as `io.capture(...)` is.
 			if v, k, mobile, ok, handled := bl.stdInstCallAt(t, f, kindInvalid); handled {
 				return v, k, mobile, ok
 			}
 		}
-		if module, name, isStd := stdBareFileFunc(bl.g.srcFA(), sym); isStd {
+		if id := target.Std; !id.IsZero() && id.Owner == "" && !isProgramStd(stdShortModule(id.Module)) {
+			module, name := stdShortModule(id.Module), id.Name
 			// `import std::io.read_line` then `read_line()`: the call
 			// `io.read_line()` plans, under any alias the import gave it.
 			lower := func() (ir.Temp, kind, bool, bool) {

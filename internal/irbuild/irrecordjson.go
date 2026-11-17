@@ -669,7 +669,7 @@ func (bl *irScalarBuilder) fromMissingAt(t *ast.Call, part kind) (ir.Temp, kind,
 	if g.stdInsts == nil {
 		return ir.NoTemp, kindInvalid, false
 	}
-	f := stdModuleGenericTemplate(g.stdInsts.std.views["json"], "", "missing_value")
+	f := g.stdInsts.stdTemplateOf(analysis.StdFunc{Module: "std/json", Name: "missing_value"})
 	if f == nil {
 		return ir.NoTemp, kindInvalid, false
 	}

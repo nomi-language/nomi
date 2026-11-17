@@ -578,7 +578,7 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 	if v, rk, mobile, ok, handled := bl.variantNameCall(t, obj, method); handled {
 		return v, rk, mobile, ok
 	}
-	if v, rk, mobile, ok, handled := bl.stdGenericFileCall(t, obj, method); handled {
+	if v, rk, mobile, ok, handled := bl.stdGenericFileCall(t); handled {
 		return v, rk, mobile, ok
 	}
 	plan := bl.qualFilePlan(t, args, obj, method)

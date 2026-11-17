@@ -1,0 +1,111 @@
+package irbuild
+
+import (
+	"strings"
+
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/ir"
+)
+
+// std's own functions are keyed by their identity, the (module, owner,
+// name) triple of analysis.StdFunc that a call's record carries. A
+// program's functions are keyed by their declaration node. The std bundle
+// keeps no declaration for a `host fn`, so the triple, which the bundle
+// builds from names it holds, is the key every std lookup takes.
+
+// stdShortModule is the name the std lowering keys a module by
+// (`fs/host`), from the module key a StdFunc carries (`std/fs/host`).
+func stdShortModule(module string) string {
+	return strings.TrimPrefix(module, "std/")
+}
+
+// stdHostKey is the host key of a std function, the form a refusal and a
+// host crossing name it by (`fs/host.run_on`).
+func stdHostKey(id analysis.StdFunc) string {
+	if id.Owner == "" {
+		return stdShortModule(id.Module) + "." + id.Name
+	}
+	return stdShortModule(id.Module) + "." + id.Owner + "." + id.Name
+}
+
+// stdInstFuncOf is the std function id names that a program instantiates
+// for itself (stdModuleInstFunc), or nil.
+func (s *stdInstances) stdInstFuncOf(id analysis.StdFunc) *stdFunc {
+	if s == nil || id.IsZero() {
+		return nil
+	}
+	return stdModuleInstFunc(s.std.views[stdShortModule(id.Module)], id.Owner, id.Name)
+}
+
+// stdTemplateOf is the generic std template id names, or nil.
+func (s *stdInstances) stdTemplateOf(id analysis.StdFunc) *stdFunc {
+	if s == nil || id.IsZero() {
+		return nil
+	}
+	return stdModuleGenericTemplate(s.std.views[stdShortModule(id.Module)], id.Owner, id.Name)
+}
+
+// testingCheck is std/testing's `check`, a keyword form the builder lowers
+// itself (testingCheck).
+var testingCheck = analysis.StdFunc{Module: "std/testing", Name: "check"}
+
+// stdRoute is a route of the builder's own for a std function, instead of
+// a call of its body.
+type stdRoute uint8
+
+const (
+	// routeRunCaptured runs a function with the console captured
+	// (runCaptured); routeRunReplayed also replays recorded input.
+	routeRunCaptured stdRoute = iota + 1
+	routeRunReplayed
+	// routeRunOnFiles runs a function over a host's in-memory files or
+	// processes (runOnFiles).
+	routeRunOnFiles
+	// routeRequestOn, routeAnswerOn and routeRecordedOn drive std/http's
+	// host doubles (ircapture.go).
+	routeRequestOn
+	routeAnswerOn
+	routeRecordedOn
+)
+
+// stdRoutes are the std functions the builder lowers by its own route,
+// by identity. A call reaches an entry only through the identity its
+// record carries, so no entry tests how the call spelled its callee.
+var stdRoutes = map[analysis.StdFunc]stdRoute{
+	{Module: "std/io", Name: "run_captured"}:       routeRunCaptured,
+	{Module: "std/io", Name: "run_replayed"}:       routeRunReplayed,
+	{Module: "std/fs/host", Name: "run_on"}:        routeRunOnFiles,
+	{Module: "std/process/host", Name: "run_on"}:   routeRunOnFiles,
+	{Module: "std/http/host", Name: "run_on"}:      routeRunOnFiles,
+	{Module: "std/http/host", Name: "request_on"}:  routeRequestOn,
+	{Module: "std/http/host", Name: "answer_on"}:   routeAnswerOn,
+	{Module: "std/http/host", Name: "recorded_on"}: routeRecordedOn,
+}
+
+// stdRouteCall lowers t, a call of id, by id's route. handled is false
+// for a function with none.
+func (bl *irScalarBuilder) stdRouteCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool, bool) {
+	key := stdHostKey(id)
+	switch stdRoutes[id] {
+	case routeRunCaptured:
+		v, k, mobile, ok := bl.runCaptured(t, key, kindString, kindString, kindString)
+		return v, k, mobile, ok, true
+	case routeRunReplayed:
+		v, k, mobile, ok := bl.runCaptured(t, key, kindString, kindString, kindString, kindInt)
+		return v, k, mobile, ok, true
+	case routeRunOnFiles:
+		v, k, mobile, ok := bl.runOnFiles(t, key)
+		return v, k, mobile, ok, true
+	case routeRequestOn:
+		v, k, mobile, ok := bl.requestOn(t, key)
+		return v, k, mobile, ok, true
+	case routeAnswerOn:
+		v, k, mobile, ok := bl.answerOn(t, key)
+		return v, k, mobile, ok, true
+	case routeRecordedOn:
+		v, k, mobile, ok := bl.recordedOn(t, key)
+		return v, k, mobile, ok, true
+	}
+	return ir.NoTemp, kindInvalid, false, false, false
+}

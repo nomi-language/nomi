@@ -74,8 +74,8 @@ func (bl *irScalarBuilder) stdBareFuncRef(t *ast.Ident) (ir.Temp, kind, bool, bo
 		v, k, mobile, ok := bl.outputRef(t, key)
 		return v, k, mobile, ok, true
 	}
-	if module, name, isStd := stdBareFileFunc(bl.g.srcFA(), sym); isStd {
-		return bl.stdFileFuncRef(t, module, name)
+	if id := bl.g.srcFA().CalleeOf(t).Std; !id.IsZero() && id.Owner == "" && !isProgramStd(stdShortModule(id.Module)) {
+		return bl.stdFileFuncRef(t, stdShortModule(id.Module), id.Name)
 	}
 	return ir.NoTemp, kindInvalid, false, false, false
 }

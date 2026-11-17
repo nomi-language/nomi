@@ -546,15 +546,19 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 		if c, isCall := n.(*ast.Call); isCall {
 			switch callee := c.Func.(type) {
 			case *ast.Ident:
-				if stdModuleGenericTemplate(v, f.recv, callee.Name) != nil ||
-					stdModuleGenericTemplate(v, "", callee.Name) != nil ||
-					s.unretainedMono(stdModuleMonoFunc(v, f.recv, callee.Name), visiting) ||
-					s.unretainedMono(stdModuleMonoFunc(v, "", callee.Name), visiting) {
-					found = true
-					return
+				// The function the checker resolved the bare name to.
+				var id analysis.StdFunc
+				if rc := v.fa.Calls[c]; rc != nil {
+					id = rc.Callee.Std
 				}
-				if module, name, isStd := stdBareFileFunc(v.fa, resolvedBareSymbolAt(v.fa, callee)); isStd &&
-					s.otherModuleCallee(f.module, s.std.byFile[module+"."+name], visiting) {
+				switch {
+				case id.IsZero():
+				case stdShortModule(id.Module) == f.module:
+					if s.stdTemplateOf(id) != nil || s.unretainedMono(stdModuleMonoFunc(v, id.Owner, id.Name), visiting) {
+						found = true
+						return
+					}
+				case id.Owner == "" && s.otherModuleCallee(f.module, s.std.byFile[stdHostKey(id)], visiting):
 					found = true
 					return
 				}
@@ -997,44 +1001,18 @@ func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, owner, method string)
 
 // stdGenericFileCall lowers `module.fn(args)` where fn is a generic top-level
 // function of a stdlib file (`io.capture(input, run)`), instantiated at the
-// call's types like a generic std member. handled is false when the
-// qualifier is not a stdlib file or the file declares no such template.
-func (bl *irScalarBuilder) stdGenericFileCall(t *ast.Call, ownerID *ast.Ident, method string) (ir.Temp, kind, bool, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool, bool) { return ir.NoTemp, kindInvalid, false, false, false }
-	if bl.g.stdInsts == nil {
-		return no()
+// call's types like a generic std member: the function the call's record
+// names (analysis.Callee.Std). handled is false for any other callee.
+func (bl *irScalarBuilder) stdGenericFileCall(t *ast.Call) (ir.Temp, kind, bool, bool, bool) {
+	id := bl.g.calleeOf(t).Std
+	if id.Owner != "" {
+		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	if bl.g.files != nil {
-		if _, isSibling := bl.g.files.lookupQualifier(bl.g.fa, ownerID); isSibling {
-			return no()
-		}
-	}
-	module, isStd := stdFileQualifier(bl.g.fa, ownerID)
-	if !isStd {
-		module, isStd = bl.stdOwnFileQualifier(ownerID.Name)
-	}
-	if !isStd {
-		return no()
-	}
-	f := stdModuleInstFunc(bl.g.stdInsts.std.views[module], "", method)
+	f := bl.g.stdInsts.stdInstFuncOf(id)
 	if f == nil {
-		return no()
+		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	return bl.stdInstCallAt(t, f, kindInvalid)
-}
-
-// stdBareGenericFileFunc is the generic top-level stdlib function a bare name
-// was selectively imported as (`import std::io.capture`), or nil.
-func (bl *irScalarBuilder) stdBareGenericFileFunc(sym *analysis.Symbol) *stdFunc {
-	g := bl.g
-	if g.stdInsts == nil {
-		return nil
-	}
-	module, name, ok := stdBareFileFunc(g.srcFA(), sym)
-	if !ok {
-		return nil
-	}
-	return stdModuleInstFunc(g.stdInsts.std.views[module], "", name)
 }
 
 // stdModuleInstFunc is the function `recv.name` of a std module that a
@@ -1051,26 +1029,6 @@ func stdModuleInstFunc(v *stdModuleView, recv, name string) *stdFunc {
 	return nil
 }
 
-// stdBareFileFunc names the std file and the declared name of the top-level
-// stdlib function a bare name was selectively imported as, aliased or not:
-// `read_line` after `import std::io.read_line` is ("io", "read_line"), and
-// `next_line` after `import std::io.{read_line as next_line}` is too. A member
-// of a type (`import std::calendar.Date.parse`) is not a file's function.
-func stdBareFileFunc(fa *analysis.FileAnalysis, sym *analysis.Symbol) (string, string, bool) {
-	if fa == nil || sym == nil || sym.OwningType != "" || sym.Name == "" {
-		return "", "", false
-	}
-	for module, scope := range fa.Program().StdlibModuleScopes {
-		if isProgramStd(module) {
-			continue
-		}
-		if scope != nil && sameDecl(scope.Lookup(sym.Name), sym) {
-			return module, sym.Name, true
-		}
-	}
-	return "", "", false
-}
-
 // stdGenericSiblingCall lowers a bare call inside a stdlib body to a generic
 // sibling: `map(...)` inside `impl Generator<T>`, `decode_list(...)`. A bare
 // call to a `host fn` of the receiver's inherent block (`concat(lhs, rhs)`
@@ -1080,59 +1038,25 @@ func stdBareFileFunc(fa *analysis.FileAnalysis, sym *analysis.Symbol) (string, s
 // itself (irIterOwnArity): `chunk_by(...)` is `Iter.chunk_by(...)`. Its std
 // body (`chunk_by_each`, `flat_map_each`) reaches a module host fn that only
 // iterCall lowers, so instantiating the body would decline.
-func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, name string) (ir.Temp, kind, bool, bool, bool) {
+func (bl *irScalarBuilder) stdGenericSiblingCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
-	if g.stdModule == "" || g.stdInsts == nil {
+	if g.stdModule == "" || g.stdInsts == nil || id.IsZero() {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	if g.stdModule == "io" && name == "run_captured" {
-		v, k, mobile, ok := bl.runCaptured(t, "io.run_captured", kindString, kindString, kindString)
+	if v, k, mobile, ok, handled := bl.stdRouteCall(t, id); handled {
 		return v, k, mobile, ok, true
 	}
-	if g.stdModule == "fs/host" && name == "run_on" {
-		v, k, mobile, ok := bl.runOnFiles(t, "fs/host.run_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "process/host" && name == "run_on" {
-		v, k, mobile, ok := bl.runOnFiles(t, "process/host.run_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "http/host" && name == "run_on" {
-		v, k, mobile, ok := bl.runOnFiles(t, "http/host.run_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "http/host" && name == "request_on" {
-		v, k, mobile, ok := bl.requestOn(t, "http/host.request_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "http/host" && name == "answer_on" {
-		v, k, mobile, ok := bl.answerOn(t, "http/host.answer_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "http/host" && name == "recorded_on" {
-		v, k, mobile, ok := bl.recordedOn(t, "http/host.recorded_on")
-		return v, k, mobile, ok, true
-	}
-	if g.stdModule == "io" && name == "run_replayed" {
-		v, k, mobile, ok := bl.runCaptured(t, "io.run_replayed", kindString, kindString, kindString, kindInt)
-		return v, k, mobile, ok, true
-	}
-	v := g.stdInsts.std.views[g.stdModule]
-	var f *stdFunc
-	if g.implSelf != "" {
-		f = stdModuleInstFunc(v, g.implSelf, name)
-	}
-	if f == nil {
-		f = stdModuleInstFunc(v, "", name)
-	}
+	v := g.stdInsts.std.views[stdShortModule(id.Module)]
+	f := g.stdInsts.stdInstFuncOf(id)
+	name := id.Name
 	_, iterOwn := irIterOwnArity(name)
-	iterOwn = iterOwn && g.implSelf == "Iter" && f != nil && f.recv == "Iter"
-	if callee, bare := t.Func.(*ast.Ident); bare && g.implSelf != "" && (iterOwn || f == nil && stdModuleInherentHost(v, g.implSelf, name)) {
+	iterOwn = iterOwn && id.Owner == "Iter" && f != nil
+	if callee, bare := t.Func.(*ast.Ident); bare && id.Owner != "" && (iterOwn || f == nil && stdModuleInherentHost(v, id.Owner, name)) {
 		// The field keeps the bare name's position, where the checker
 		// recorded the call's signature.
 		call := *t
 		call.Func = &ast.FieldAccess{
-			Object: &ast.TypeIdent{Name: g.implSelf, Line: callee.Line, Col: callee.Col},
+			Object: &ast.TypeIdent{Name: id.Owner, Line: callee.Line, Col: callee.Col},
 			Field:  &ast.Ident{Name: name, Line: callee.Line, Col: callee.Col},
 			Line:   callee.Line,
 			Col:    callee.Col,

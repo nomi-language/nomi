@@ -170,16 +170,28 @@
 // names carries that function's classification
 // (analysis.FileAnalysis.CalleeOf; `positionalCallOf`, `rewrittenCallOf`).
 //
-// The routes for a qualified callee in irqualcall.go, and for a generic
-// std sibling a program instantiates (`stdGenericSiblingCall`,
-// `stdModuleInstFunc`), still choose the callee from its spelling: they
-// look an owner and a function up by name in tables keyed by name
-// (`g.types`, `g.ifaces`, the std index), with a test beside each that the
-// file does not shadow the name. Four helpers at the head of
-// `qualCallLowered` (`stdOwnerByDecl`, `refinementCheckOwner`,
-// `generatedOwnerAlias`, `stdOwnerAlias`) turn the checker's declaration
-// of the owner back into a name for those routes, since the record does
-// not yet say which std module and type a function belongs to.
+// The record also says which std function a call reaches
+// (analysis.Callee.Std: module, owner, name). That triple is std's key
+// for its own functions, and a declaration node is a program's: the std
+// bundle keeps no declaration for a `host fn`, and builds the triple from
+// names it holds. A std module's call of a generic sibling
+// (`stdGenericSiblingCall`), a file-qualified or selectively imported
+// generic std function (`stdGenericFileCall`, `stdInstFuncOf`), the bare
+// callees `callsGenericSibling` scans for, and `testing.check` are found
+// by the triple, and the std functions the builder lowers by a route of
+// its own are one table keyed by it (`stdRoutes`, stdroutes.go).
+//
+// The routes for a type-qualified callee (`typeQualCall`) still choose
+// the callee from the owner and method the call spells, with a test
+// beside each that the file does not shadow the name, and four helpers
+// at the head of `qualCallLowered` (`stdOwnerByDecl`,
+// `refinementCheckOwner`, `generatedOwnerAlias`, `stdOwnerAlias`) turn
+// the checker's declaration of the owner back into a name for them. The
+// record cannot replace those tests yet: for a call through an
+// interface (`Debug.inspect(x)`, `Equatable.equal(a, b)`) it names the
+// impl the call reaches (`String.inspect`, or a program's impl, which has
+// no std identity), while the routes key on the interface function the
+// call names, and some calls they see carry no classified callee.
 // TestNameLookupsOnlyGoDown counts the functions and table reads that go
 // by name, and the counts only go
 // down. `callPlan` answers false

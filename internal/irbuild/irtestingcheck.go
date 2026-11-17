@@ -46,10 +46,9 @@ func (bl *irScalarBuilder) testingCheckCall(t *ast.Call) bool {
 	if _, named := t.Args[0].(*ast.NamedArg); named {
 		return false
 	}
-	if id, bare := t.Func.(*ast.Ident); bare {
+	if _, bare := t.Func.(*ast.Ident); bare {
 		// `check(e)` after `import std::testing.check`, aliased or not.
-		module, name, isStd := stdBareFileFunc(bl.g.srcFA(), bl.g.checkedRef(id.Line, id.Col))
-		return isStd && module == "testing" && name == "check"
+		return bl.g.calleeOf(t).Std == testingCheck
 	}
 	if !isTestingCheckCallee(t.Func) {
 		return false
