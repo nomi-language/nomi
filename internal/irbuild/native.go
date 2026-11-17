@@ -995,14 +995,14 @@ type gen struct {
 	// std is the lowered standard library as this module's call sites see it,
 	// or nil for a module lowered without one. See stdlib.go.
 	std *stdlibIndex
-	// stdSiblings and implSelf are set only while a STDLIB module is being
-	// lowered: the first is every sibling function in that module keyed
-	// `<receiver>.<name>` (receiver empty for a top-level declaration), the
-	// second is the receiver of the impl block whose item is being lowered.
-	// Together they are how a bare `to_string(x)` inside `impl Debug for Float`
-	// resolves to that type's own method, through the receiver's method table.
-	stdSiblings map[string]*stdFunc
-	implSelf    string
+	// stdSiblingDecls and implSelf are set only while a STDLIB module is
+	// being lowered: the first is every sibling function in that module under
+	// its declaration, which a bare call the checker resolved to one finds it
+	// by (`to_string(x)` inside `impl Debug for Float` is that type's own
+	// method), the second is the receiver of the impl block whose item is
+	// being lowered.
+	stdSiblingDecls map[ast.Node]*stdFunc
+	implSelf        string
 	// defaultSelf is set while an interface default is lowered for one
 	// implementor: the interface, and the implementor's kind every `self`
 	// position takes. See inheritDefaults.

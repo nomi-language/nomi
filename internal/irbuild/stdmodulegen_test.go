@@ -82,24 +82,24 @@ func TestStdModuleView_BindsPhaseOneNotPhaseTwo(t *testing.T) {
 	// the same candidate, which `canon` names.
 	want := newStdGen(module, path, pkg, nodes, fa, v.cands, v.settled, v.onces, full)
 	got := v.gen(full)
-	if len(got.stdSiblings) != len(want.stdSiblings) {
+	if len(got.stdSiblingDecls) != len(want.stdSiblingDecls) {
 		t.Fatalf("stdModuleView.gen bound %d siblings, a hand-built PHASE 1 gen binds %d — the "+
 			"extraction has changed which fixed point a stdlib body resolves against",
-			len(got.stdSiblings), len(want.stdSiblings))
+			len(got.stdSiblingDecls), len(want.stdSiblingDecls))
 	}
-	for name, f := range want.stdSiblings {
-		if g := got.stdSiblings[name]; g == nil || g.canon != f.canon {
+	for decl, f := range want.stdSiblingDecls {
+		if g := got.stdSiblingDecls[decl]; g == nil || g.canon != f.canon {
 			t.Fatalf("stdModuleView.gen resolves sibling %q differently from a hand-built PHASE 1 gen",
-				name)
+				f.key)
 		}
 	}
 
 	// And the phase-2 gen must differ, so the assertion above is known to be
 	// about phase 1 specifically rather than about any gen at all.
 	loose := newStdGen(module, path, pkg, nodes, fa, v.cands, v.withCycles, v.onces, full)
-	if len(loose.stdSiblings) == len(want.stdSiblings) {
+	if len(loose.stdSiblingDecls) == len(want.stdSiblingDecls) {
 		t.Logf("std/%s binds the same %d siblings under both fixed points, so for THIS module the "+
 			"two are indistinguishable; the cross-module anti-vacuity check above is what keeps this "+
-			"test honest", module, len(want.stdSiblings))
+			"test honest", module, len(want.stdSiblingDecls))
 	}
 }

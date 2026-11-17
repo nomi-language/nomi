@@ -490,7 +490,7 @@ func (bl *irScalarBuilder) ownerKind(t *ast.Call, owner string) kind {
 	if !isType || ti.Name != owner {
 		return kindInvalid
 	}
-	sym := bl.g.checkedTypeRef(ti.Line, ti.Col)
+	sym := bl.g.checkedRef(ti.Line, ti.Col)
 	if sym == nil || sym.Type == nil {
 		return kindInvalid
 	}

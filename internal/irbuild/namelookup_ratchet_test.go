@@ -21,7 +21,7 @@ const (
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 113
+	maxNameTableReads = 106
 )
 
 // TestNameLookupsOnlyGoDown counts the builder's lookups of a declaration

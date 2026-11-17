@@ -1238,15 +1238,6 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 		return bl.qualCall(t, fa)
 	}
-	if id, ok := t.Func.(*ast.Ident); ok && bl.bareIterLoop(id) {
-		// `import std::iter.Iter.{loop}` then `loop(...)`: Iter.loop.
-		return bl.iterLoop(t)
-	}
-	if id, ok := t.Func.(*ast.Ident); ok {
-		if v, k, mobile, lowered, handled := bl.genericNestedCall(t, id); handled {
-			return v, k, mobile, lowered
-		}
-	}
 	callee, direct := t.Func.(*ast.Ident)
 	if !direct {
 		return bl.indirectCall(t)
@@ -1254,6 +1245,14 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// What the name is, as the checker recorded it for this call: the
 	// builder looks nothing up by the name's spelling to decide.
 	target := bl.g.calleeOf(t)
+	sym := resolveSymbol(target.Ref)
+	if target.Kind != analysis.CalleeValue && bl.bareIterLoop(sym) {
+		// `import std::iter.Iter.{loop}` then `loop(...)`: Iter.loop.
+		return bl.iterLoop(t)
+	}
+	if v, k, mobile, lowered, handled := bl.genericNestedCall(t, callee); handled {
+		return v, k, mobile, lowered
+	}
 	if target.Kind == analysis.CalleeValue {
 		// A parameter, a binding, a `once`, a nested `fn`: a call through
 		// the function value the name holds.
@@ -1266,7 +1265,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			return v, k, mobile, ok
 		}
 	}
-	if f := bl.g.stdlibSibling(callee.Name); f != nil {
+	if f := bl.g.stdSiblingDecls[target.Decl]; f != nil {
 		if !hasNamed && !bl.inTest && irScalarHost(f) {
 			args := bl.irQualLowerArgs(t)
 			if bl.qualSignature(t, args, f.params, f.result) {
@@ -1276,7 +1275,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// A Nomi-bodied sibling links to its retained declaration in this
 		// module, and stdFuncPlan answers only when that body already exists;
 		// an extern-backed host sibling is a crossing by binding name.
-		if qualified, own := bl.ownSiblingCall(t, callee, f, hasNamed); own {
+		if qualified, own := bl.ownSiblingCall(t, f, hasNamed); own {
 			return bl.call(qualified)
 		}
 		// A stdlib module's own test body calls a sibling the cached lowering
@@ -1313,23 +1312,23 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// spelling reaches.
 	sig := bl.g.sigByDecl[target.Decl]
 	if sig == nil && !hasNamed {
-		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t, callee); handled {
+		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t, callee, sym); handled {
 			return v, k, mobile, ok
 		}
 	}
 	if sig == nil && !hasNamed {
-		if key, output := stdBareOutputKey(bl.g.srcFA(), callee); output || bl.inStdIO() && bl.ownOutputKey(callee, &key) {
+		if key, output := stdBareOutputKey(bl.g.srcFA(), sym); output || bl.inStdIO() && bl.ownOutputKey(sym, &key) {
 			// `import std::io.print` then `print(x)`: io.print itself.
 			return bl.hostOutputKey(t, key)
 		}
-		if f := bl.stdBareGenericFileFunc(callee); f != nil {
+		if f := bl.stdBareGenericFileFunc(sym); f != nil {
 			// `import std::io.capture` then `capture(...)`: the generic
 			// stdlib function, instantiated as `io.capture(...)` is.
 			if v, k, mobile, ok, handled := bl.stdInstCallAt(t, f, kindInvalid); handled {
 				return v, k, mobile, ok
 			}
 		}
-		if module, name, isStd := stdBareFileFunc(bl.g.srcFA(), callee); isStd {
+		if module, name, isStd := stdBareFileFunc(bl.g.srcFA(), sym); isStd {
 			// `import std::io.read_line` then `read_line()`: the call
 			// `io.read_line()` plans, under any alias the import gave it.
 			lower := func() (ir.Temp, kind, bool, bool) {
@@ -1349,7 +1348,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 	}
 	if sig == nil && bl.g.files != nil {
-		if site, ok := bl.g.files.lookupBare(bl.g.srcFA(), callee); ok && site.fn != nil && site.unit != bl.g.fileUnit {
+		if site, ok := bl.g.files.byDecl[target.Decl]; ok && target.Decl != nil && site.fn != nil && site.unit != bl.g.fileUnit {
 			return bl.siblingCall(t, site)
 		}
 	}
@@ -1543,17 +1542,9 @@ func irSeededIterCallee(fa *ast.FieldAccess) bool {
 	return isType && ti.Name == "Iter" && fa.Field != nil && (irSeededIterMethod(fa.Field.Name) || fa.Field.Name == "loop")
 }
 
-func (bl *irScalarBuilder) bareIterLoop(id *ast.Ident) bool {
-	name := id.Name
-	if _, local := bl.g.funcs[name]; local {
-		return false
-	}
-	for scope := bl; scope != nil; scope = scope.parent {
-		if _, bound := scope.boundK[name]; bound {
-			return false
-		}
-	}
-	sym := resolvedBareSymbolAt(bl.g.srcFA(), id)
+// bareIterLoop reports whether sym, the declaration the checker resolved a
+// bare callee to, is std's Iter.loop (`import std::iter.Iter.{loop}`).
+func (bl *irScalarBuilder) bareIterLoop(sym *analysis.Symbol) bool {
 	return sym != nil && sym.OwningType == "Iter" && sym.Name == "loop" && bl.g.iterOwns("Iter")
 }
 
@@ -1580,11 +1571,11 @@ func (bl *irScalarBuilder) hostOutput(t *ast.Call, fa *ast.FieldAccess) (ir.Temp
 	return bl.hostOutputKey(t, key)
 }
 
-// stdBareOutputKey is the host key of a bare call to std/io's print, write
-// or inspect brought into scope by a selective import (`import std::io.print`).
-func stdBareOutputKey(fa *analysis.FileAnalysis, id *ast.Ident) (string, bool) {
-	sym := resolvedBareSymbolAt(fa, id)
-	if sym == nil || fa.Program().StdlibModuleScopes == nil {
+// stdBareOutputKey is the host key of std/io's print, write or inspect when
+// sym, the declaration the checker resolved a bare name to, is one of them,
+// brought into scope by a selective import (`import std::io.print`).
+func stdBareOutputKey(fa *analysis.FileAnalysis, sym *analysis.Symbol) (string, bool) {
+	if sym == nil || fa == nil || fa.Program().StdlibModuleScopes == nil {
 		return "", false
 	}
 	io := fa.Program().StdlibModuleScopes["io"]
@@ -1608,8 +1599,7 @@ func (bl *irScalarBuilder) inStdIO() bool {
 
 // ownOutputKey reports, inside std/io, whether a bare name is the module's
 // own print, write or inspect, and sets key to its host key.
-func (bl *irScalarBuilder) ownOutputKey(id *ast.Ident, key *string) bool {
-	sym := resolvedBareSymbolAt(bl.g.srcFA(), id)
+func (bl *irScalarBuilder) ownOutputKey(sym *analysis.Symbol, key *string) bool {
 	if sym == nil {
 		return false
 	}

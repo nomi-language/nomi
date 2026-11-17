@@ -23,13 +23,24 @@ import (
 // `duration.Duration.seconds(1)` takes, which resolves from that module's
 // declarations only.
 
-// checkedTypeRef is the declaration the checker resolved the name written at
+// checkedRef is the declaration the checker resolved the name written at
 // line:col to, followed through imports, or nil.
-func (g *gen) checkedTypeRef(line, col int) *analysis.Symbol {
+func (g *gen) checkedRef(line, col int) *analysis.Symbol {
 	if g.fa == nil {
 		return nil
 	}
 	return resolveSymbol(g.srcFA().References[analysis.Pos{Line: line, Col: col}])
+}
+
+// funcDeclAt is the declaration of the module function (a `fn` or a `host
+// fn`) the checker resolved the name written at line:col to, or nil when
+// the name is anything else: a local, a parameter, a `once`, a type.
+func (g *gen) funcDeclAt(line, col int) ast.Node {
+	sym := g.checkedRef(line, col)
+	if sym == nil || sym.Kind != analysis.SymbolFunction {
+		return nil
+	}
+	return sym.Node
 }
 
 // stdTypeModule is the std module (`duration`) that declares the type sym
@@ -85,12 +96,11 @@ func (g *gen) stdNameTaken(name string) bool {
 // owner's name to another declaration (a local `struct Date`), the route is
 // the module-qualified one (`calendar.Date.parse`). handled is false when the
 // callee is not such a method.
-func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call, callee *ast.Ident) (ir.Temp, kind, bool, bool, bool) {
+func (bl *irScalarBuilder) bareStdMethodCall(t *ast.Call, callee *ast.Ident, sym *analysis.Symbol) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
 	if g.std == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	sym := resolvedBareSymbolAt(g.srcFA(), callee)
 	if sym == nil || sym.OwningType == "" || sym.Name == "" || len(g.std.byType[sym.OwningType+"."+sym.Name]) == 0 {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
@@ -169,7 +179,7 @@ func (g *gen) stdOwnerByDecl(ti *ast.TypeIdent) (owner, module string, rebound b
 	if ti == nil || g.stdModule != "" {
 		return "", "", false
 	}
-	sym := g.checkedTypeRef(ti.Line, ti.Col)
+	sym := g.checkedRef(ti.Line, ti.Col)
 	mod, isStd := stdTypeModule(sym)
 	if !isStd || sym.Name == "" {
 		return "", "", false

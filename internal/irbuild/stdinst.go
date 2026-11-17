@@ -560,7 +560,7 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 					found = true
 					return
 				}
-				if module, name, isStd := stdBareFileFunc(v.fa, callee); isStd &&
+				if module, name, isStd := stdBareFileFunc(v.fa, resolvedBareSymbolAt(v.fa, callee)); isStd &&
 					s.otherModuleCallee(f.module, s.std.byFile[module+"."+name], visiting) {
 					found = true
 					return
@@ -1032,12 +1032,12 @@ func (bl *irScalarBuilder) stdGenericFileCall(t *ast.Call, ownerID *ast.Ident, m
 
 // stdBareGenericFileFunc is the generic top-level stdlib function a bare name
 // was selectively imported as (`import std::io.capture`), or nil.
-func (bl *irScalarBuilder) stdBareGenericFileFunc(id *ast.Ident) *stdFunc {
+func (bl *irScalarBuilder) stdBareGenericFileFunc(sym *analysis.Symbol) *stdFunc {
 	g := bl.g
 	if g.stdInsts == nil {
 		return nil
 	}
-	module, name, ok := stdBareFileFunc(g.srcFA(), id)
+	module, name, ok := stdBareFileFunc(g.srcFA(), sym)
 	if !ok {
 		return nil
 	}
@@ -1063,12 +1063,8 @@ func stdModuleInstFunc(v *stdModuleView, recv, name string) *stdFunc {
 // `read_line` after `import std::io.read_line` is ("io", "read_line"), and
 // `next_line` after `import std::io.{read_line as next_line}` is too. A member
 // of a type (`import std::calendar.Date.parse`) is not a file's function.
-func stdBareFileFunc(fa *analysis.FileAnalysis, id *ast.Ident) (string, string, bool) {
-	if fa == nil {
-		return "", "", false
-	}
-	sym := resolvedBareSymbolAt(fa, id)
-	if sym == nil || sym.OwningType != "" || sym.Name == "" {
+func stdBareFileFunc(fa *analysis.FileAnalysis, sym *analysis.Symbol) (string, string, bool) {
+	if fa == nil || sym == nil || sym.OwningType != "" || sym.Name == "" {
 		return "", "", false
 	}
 	for module, scope := range fa.Program().StdlibModuleScopes {

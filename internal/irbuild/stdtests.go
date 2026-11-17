@@ -448,10 +448,11 @@ func (bl *irScalarBuilder) ownModuleCall(t *ast.Call, fa *ast.FieldAccess) (*ast
 		return nil, false
 	}
 	method := fa.Field.Name
-	if g.funcs[method] == nil || g.stdlibSibling(method) != nil {
+	if decl := g.funcDeclAt(fa.Field.Line, fa.Field.Col); g.sigByDecl[decl] == nil || g.stdSiblingDecls[decl] != nil {
 		return nil, false
 	}
 	if _, shadowed := g.lookup(method); shadowed {
+		// The bare spelling would name the local: the call stays qualified.
 		return nil, false
 	}
 	bare := *t
@@ -474,9 +475,10 @@ func (bl *irScalarBuilder) ownModuleCall(t *ast.Call, fa *ast.FieldAccess) (*ast
 // stdFuncPlan's already. The copy's field stands at the callee's position,
 // where the checker recorded the reference; a piped call stays the piped
 // call, and an Iter.loop's named step its step.
-func (bl *irScalarBuilder) ownSiblingCall(t *ast.Call, callee *ast.Ident, f *stdFunc, hasNamed bool) (*ast.Call, bool) {
+func (bl *irScalarBuilder) ownSiblingCall(t *ast.Call, f *stdFunc, hasNamed bool) (*ast.Call, bool) {
 	g := bl.g
-	if f != g.stdSiblings["."+callee.Name] || g.stdModule == "" {
+	callee := t.Func.(*ast.Ident)
+	if f.recv != "" || g.stdModule == "" {
 		return nil, false
 	}
 	alias := path.Base(g.stdModule)
@@ -520,12 +522,16 @@ func (bl *irScalarBuilder) ownModuleAlias(owner string) bool {
 // ownSiblingPlan plans `hex.add3(...)` in a body of std/hex (ownSiblingCall
 // writes it): the module's own top-level function, a sibling of the
 // lowering, as a bare positional call to it plans.
-func (bl *irScalarBuilder) ownSiblingPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	if bl.stdTestOwnType() || !bl.ownModuleAlias(owner) || bl.g.stdSiblings == nil {
+func (bl *irScalarBuilder) ownSiblingPlan(t *ast.Call, args irQualArgs, owner string) *irQualPlan {
+	if bl.stdTestOwnType() || !bl.ownModuleAlias(owner) {
 		return nil
 	}
-	f := bl.g.stdSiblings["."+method]
-	if f == nil {
+	fa, _ := t.Func.(*ast.FieldAccess)
+	if fa == nil || fa.Field == nil {
+		return nil
+	}
+	f := bl.g.stdSiblingDecls[bl.g.funcDeclAt(fa.Field.Line, fa.Field.Col)]
+	if f == nil || f.recv != "" {
 		return nil
 	}
 	return bl.stdFuncPlan(t, args, f)

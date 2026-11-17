@@ -1479,7 +1479,7 @@ func (bl *irScalarBuilder) qualFilePlan(t *ast.Call, args irQualArgs, ownerID *a
 		std, isStd = bl.stdOwnFileQualifier(owner)
 	}
 	if !isStd {
-		return bl.ownSiblingPlan(t, args, owner, method)
+		return bl.ownSiblingPlan(t, args, owner)
 	}
 	return bl.stdFilePlan(t, args, std, method)
 }

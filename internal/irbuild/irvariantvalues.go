@@ -671,7 +671,7 @@ func (bl *irScalarBuilder) retainedVariant(field *ast.FieldAccess) (*typeDef, *v
 		// A derived `compare` names `Ordering.Less` in a file that binds
 		// no `Ordering` (std/bool's `derive Comparable for True`): the
 		// checker recorded std/comparable's declaration at the qualifier.
-		if mod, std := stdTypeModule(bl.g.checkedTypeRef(owner.Line, owner.Col)); std && mod == "comparable" {
+		if mod, std := stdTypeModule(bl.g.checkedRef(owner.Line, owner.Col)); std && mod == "comparable" {
 			d, found = stdEnumDefs()[stdEnumOrdering], true
 		}
 	}

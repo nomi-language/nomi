@@ -668,11 +668,9 @@ func (bl *irScalarBuilder) partialCallee(t *ast.Call) ([]ast.Param, []kind, *fnS
 		}
 		return params, funcParams(fk), nil, true
 	}
-	if direct {
-		if _, shadowed := bl.g.lookup(callee.Name); !shadowed && bl.g.stdlibSibling(callee.Name) == nil {
-			if sig := bl.g.funcs[callee.Name]; sig != nil && sig.lowerable && sig.decl != nil && sig.dict == nil && sig.tps == nil {
-				return sig.decl.Params, sig.params, sig, true
-			}
+	if target := bl.g.calleeOf(t); direct && target.Kind != analysis.CalleeValue && bl.g.stdSiblingDecls[target.Decl] == nil {
+		if sig := bl.g.sigByDecl[target.Decl]; sig != nil && sig.lowerable && sig.decl != nil && sig.dict == nil && sig.tps == nil {
+			return sig.decl.Params, sig.params, sig, true
 		}
 	}
 	params, kinds, ok := bl.partialCalleeByType(t)
@@ -856,10 +854,11 @@ func (bl *irScalarBuilder) partialMonoSig(t *ast.Call) *fnSig {
 	if !direct {
 		return nil
 	}
-	if _, shadowed := bl.g.lookup(callee.Name); shadowed || bl.g.stdlibSibling(callee.Name) != nil {
+	target := bl.g.calleeOf(t)
+	if target.Kind == analysis.CalleeValue || bl.g.stdSiblingDecls[target.Decl] != nil {
 		return nil
 	}
-	tpl := bl.g.irMonoTemplate(bl.g.funcs[callee.Name])
+	tpl := bl.g.irMonoTemplate(bl.g.sigByDecl[target.Decl])
 	if tpl == nil {
 		return nil
 	}

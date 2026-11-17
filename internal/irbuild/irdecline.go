@@ -27,6 +27,7 @@ package irbuild
 import (
 	"slices"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -539,13 +540,14 @@ func (bl *irScalarBuilder) declineCallReason(t *ast.Call) string {
 		}
 		return "a callee that is not a name: " + irNodeWord(t.Func)
 	}
-	if _, shadowed := bl.g.lookup(callee.Name); shadowed {
+	target := bl.g.calleeOf(t)
+	if target.Kind == analysis.CalleeValue {
 		return "a call through a value: " + callee.Name
 	}
-	if bl.g.stdlibSibling(callee.Name) != nil {
+	if bl.g.stdSiblingDecls[target.Decl] != nil {
 		return "a direct callee that is also a stdlib sibling: " + callee.Name
 	}
-	sig := bl.g.funcs[callee.Name]
+	sig := bl.g.sigByDecl[target.Decl]
 	switch {
 	case sig == nil:
 		return "a direct callee outside this module's fn table: " + callee.Name

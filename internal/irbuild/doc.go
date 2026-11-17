@@ -162,19 +162,30 @@
 //
 // A call whose callee is a bare name is routed by the recorded callee: a
 // function value (a parameter, a binding, a `once`, a `fn` declared inside
-// a body) is called through the value, and a module function is found by
-// its declaration (`sigByDecl`, registered beside the name-keyed `funcs`
-// by `declareFunc`). No local, `once` or function table is read by the
-// name's spelling there. A call the builder writes over a function the
-// source names carries that function's classification
+// a body) is called through the value; a module function is found by its
+// declaration (`sigByDecl`, registered beside the name-keyed `funcs` by
+// `declareFunc`), a std module's own sibling by its declaration
+// (`stdSiblingDecls`, a `host fn`'s too), another file's function by its
+// declaration (`fileIndex.byDecl`), and a std function a selective import
+// brought in by the symbol the checker resolved the name to. A function
+// named as a value (`funcRef`) and a partial's callee are found the same
+// way. No local, `once`, function or sibling table is read by the name's
+// spelling there. A call the builder writes over a function the source
+// names carries that function's classification
 // (analysis.FileAnalysis.CalleeOf; `positionalCallOf`, `rewrittenCallOf`).
 //
-// The routes for a qualified callee in irqualcall.go, and for a std
-// module's own sibling (`stdlibSibling`), still choose the callee from its
-// spelling: they look an owner and a function up by name in tables keyed
-// by name (`g.types`, `g.ifaces`, the std index), with a test beside each
-// that the file does not shadow the name. TestNameLookupsOnlyGoDown counts
-// the functions and table reads that go by name, and the counts only go
+// The routes for a qualified callee in irqualcall.go, and for a generic
+// std sibling a program instantiates (`stdGenericSiblingCall`,
+// `stdModuleInstFunc`), still choose the callee from its spelling: they
+// look an owner and a function up by name in tables keyed by name
+// (`g.types`, `g.ifaces`, the std index), with a test beside each that the
+// file does not shadow the name. Four helpers at the head of
+// `qualCallLowered` (`stdOwnerByDecl`, `refinementCheckOwner`,
+// `generatedOwnerAlias`, `stdOwnerAlias`) turn the checker's declaration
+// of the owner back into a name for those routes, since the record does
+// not yet say which std module and type a function belongs to.
+// TestNameLookupsOnlyGoDown counts the functions and table reads that go
+// by name, and the counts only go
 // down. `callPlan` answers false
 // when the record places an argument past the parameters of the callee a
 // route chose, so the route declines.

@@ -69,11 +69,12 @@ func (bl *irScalarBuilder) fileFuncRef(t *ast.FieldAccess, owner *ast.Ident) (ir
 // stdBareFuncRef lowers a bare name a selective import bound to a top-level
 // std function, named as a value. handled is false for any other name.
 func (bl *irScalarBuilder) stdBareFuncRef(t *ast.Ident) (ir.Temp, kind, bool, bool, bool) {
-	if key, output := stdBareOutputKey(bl.g.srcFA(), t); output {
+	sym := bl.g.checkedRef(t.Line, t.Col)
+	if key, output := stdBareOutputKey(bl.g.srcFA(), sym); output {
 		v, k, mobile, ok := bl.outputRef(t, key)
 		return v, k, mobile, ok, true
 	}
-	if module, name, isStd := stdBareFileFunc(bl.g.srcFA(), t); isStd {
+	if module, name, isStd := stdBareFileFunc(bl.g.srcFA(), sym); isStd {
 		return bl.stdFileFuncRef(t, module, name)
 	}
 	return ir.NoTemp, kindInvalid, false, false, false
@@ -86,9 +87,9 @@ func (bl *irScalarBuilder) stdBareFuncRef(t *ast.Ident) (ir.Temp, kind, bool, bo
 // the cases gen's own table, as a call to it does; elsewhere funcRef asks
 // only once its own table has no lowerable function of the name. handled is
 // false for any other name.
-func (bl *irScalarBuilder) stdOwnFuncRef(t *ast.Ident, inTest bool) (ir.Temp, kind, bool, bool, bool) {
-	f := bl.g.stdlibSibling(t.Name)
-	if f == nil || f != bl.g.stdSiblings["."+t.Name] || bl.g.stdModule == "" || inTest != bl.stdTestOwnType() {
+func (bl *irScalarBuilder) stdOwnFuncRef(t *ast.Ident, decl ast.Node, inTest bool) (ir.Temp, kind, bool, bool, bool) {
+	f := bl.g.stdSiblingDecls[decl]
+	if f == nil || f.recv != "" || bl.g.stdModule == "" || inTest != bl.stdTestOwnType() {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	if inTest {

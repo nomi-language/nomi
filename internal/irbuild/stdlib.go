@@ -1833,11 +1833,9 @@ func markAmbiguous(f *stdFunc, why string) {
 type stdCandidate struct {
 	f  *stdFunc
 	fd *ast.FuncDef
-	// sib is the unqualified spelling a sibling in this module calls it by —
-	// `<recv>.<name>`, or `.<name>` for a top-level function. Used ONLY for
-	// gen.stdSiblings, which is the unqualified-name path and is genuinely
-	// keyed on what a caller writes. NEVER an identity: see above.
-	sib string
+	// decl is the declaration, of a `host fn` too: what a call the checker
+	// resolved to it finds it by (gen.stdSiblingDecls).
+	decl ast.Node
 }
 
 // lowerSharedStdModule lowers one of the shared stdlib's modules, asking std
@@ -2021,7 +2019,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 				generic = false
 			}
 			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr, t.Public,
-				generic, false, nil, anchors))
+				generic, false, t, anchors))
 		case *ast.ImplBlock:
 			recv := analysis.TypeExprBaseName(t.Receiver)
 			iface := analysis.TypeExprBaseName(t.Interface)
@@ -2094,7 +2092,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 						!phantomOnly(typeParamNames(it.TypeParams), anchors, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
 					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr, it.Public,
 						implGeneric || own ||
-							sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP), blocked, nil, at))
+							sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP), blocked, it, at))
 				}
 			}
 		case *ast.InterfaceDef:
@@ -2126,14 +2124,17 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 				}
 				out = append(out, stdCandidateFor(module, t.Name, "", "", m.Name, m.Params, m.ReturnTypeExpr,
 					t.Public, len(t.TypeParams) > 0 || len(t.WhereClauses) > 0 ||
-						len(m.TypeParams) > 0 || len(m.WhereClauses) > 0, false, nil, anchors))
+						len(m.TypeParams) > 0 || len(m.WhereClauses) > 0, false, m, anchors))
 			}
 		}
 	}
 	return out
 }
 
-func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, pub, generic, blocked bool, fd *ast.FuncDef, anchors stdAnchors) *stdCandidate {
+// decl is the function's declaration: an *ast.FuncDef for a Nomi body, an
+// *ast.ExternFunc or an interface's *ast.InterfaceMethod for a `host fn`.
+func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, pub, generic, blocked bool, decl ast.Node, anchors stdAnchors) *stdCandidate {
+	fd, _ := decl.(*ast.FuncDef)
 	progSig := false
 	f := &stdFunc{
 		key:     stdKey(module, recv, ifaceKey, name),
@@ -2191,7 +2192,7 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 			}
 		}
 	}
-	c := &stdCandidate{f: f, fd: fd, sib: recv + "." + name}
+	c := &stdCandidate{f: f, fd: fd, decl: decl}
 	switch {
 	case generic:
 		// Kept apart from the subset key, and the split is not cosmetic: a
@@ -2987,7 +2988,7 @@ var stdSiblingBinds atomic.Int64
 // changes between its attempts.
 func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, settled map[*stdCandidate]bool, earlier *stdlibIndex) (func(), map[*stdCandidate]*stdFunc) {
 	stdSiblingBinds.Add(1)
-	prevSiblings, prevStd := g.stdSiblings, g.std
+	prevDecls, prevStd := g.stdSiblingDecls, g.std
 	views := make(map[*stdCandidate]*stdFunc, len(cands))
 	local := &stdlibIndex{
 		byType: map[string][]*stdFunc{},
@@ -3002,14 +3003,9 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 		byIface:   map[string]map[kind][]*stdFunc{},
 		modulePkg: map[string]string{module: pkg},
 	}
-	g.stdSiblings = map[string]*stdFunc{}
-	// The unqualified-name table is keyed on the spelling, so two lowerable
-	// declarations sharing one spelling would resolve by map arrival order.
-	// Neither is installed instead, and the
-	// unqualified call then refuses through the ordinary path. `local` is NOT
-	// affected: its overload sets select by the full parameter-kind signature,
-	// which is what an operator or a qualified call supplies.
-	ambiguous := map[string]bool{}
+	// A bare call finds its sibling by the declaration the checker resolved
+	// it to, so two declarations of one spelling are two entries.
+	g.stdSiblingDecls = map[ast.Node]*stdFunc{}
 	for _, c := range cands {
 		f := c.f
 		if !settled[c] && f.rtCall == "" {
@@ -3029,19 +3025,15 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 			view.body = true
 			view.pkg = pkg
 		}
-		if _, taken := g.stdSiblings[c.sib]; taken {
-			ambiguous[c.sib] = true
+		if c.decl != nil {
+			g.stdSiblingDecls[c.decl] = &view
 		}
-		g.stdSiblings[c.sib] = &view
 		local.add(&view)
 		views[c] = &view
 	}
-	for sib := range ambiguous {
-		delete(g.stdSiblings, sib)
-	}
 	local.underlay(earlier)
 	g.std = local
-	return func() { g.stdSiblings, g.std = prevSiblings, prevStd }, views
+	return func() { g.stdSiblingDecls, g.std = prevDecls, prevStd }, views
 }
 
 // emitStdFunc lowers one stdlib function's body into the module's IR.
@@ -3286,29 +3278,6 @@ func (g *gen) stdlibOperatorFor(op string, left, right kind) *stdFunc {
 		return f
 	}
 	return g.stdlibImplOf(key, left, left, right)
-}
-
-// stdlibSibling resolves an unqualified call inside a stdlib body.
-//
-// `impl Debug for Float`'s `inspect` calls `to_string(x)`, and `impl Hashable for
-// Float`'s `hash` calls the module-private `float_bits(x)`. The first resolves
-// through the receiver type's methods and the second through module scope, so
-// both are looked up here: receiver-qualified first,
-// then module-level. Nothing else — a name that resolves to neither is refused by
-// the ordinary path, and the function is then simply not lowered.
-func (g *gen) stdlibSibling(name string) *stdFunc {
-	if g.stdSiblings == nil {
-		return nil
-	}
-	if g.implSelf != "" {
-		if f, ok := g.stdSiblings[g.implSelf+"."+name]; ok {
-			return f
-		}
-	}
-	if f, ok := g.stdSiblings["."+name]; ok {
-		return f
-	}
-	return nil
 }
 
 // irPrebuildStdBodies builds every offered body's graph before the lowering

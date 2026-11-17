@@ -765,24 +765,21 @@ func irRetainedSeqKind(k kind) bool {
 // symbol is shared with direct calls and bodies.
 func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if bl.g.onces[t.Name] != nil && !bl.g.blockImported(t) {
+	if sym := bl.g.checkedRef(t.Line, t.Col); sym != nil && sym.Kind == analysis.SymbolOnce {
 		return no()
 	}
-	if v, k, mobile, ok, handled := bl.stdOwnFuncRef(t, true); handled {
+	decl := bl.g.funcDeclAt(t.Line, t.Col)
+	if v, k, mobile, ok, handled := bl.stdOwnFuncRef(t, decl, true); handled {
 		// A stdlib sibling resolves before `g.funcs`, as a call to it does.
 		return v, k, mobile, ok
 	}
 	if bl.g.defaultFilledRef(t) {
 		return bl.callFuncValue(t, t.Name)
 	}
-	sig := bl.g.funcs[t.Name]
-	if sig != nil && bl.g.blockImported(t) {
-		// A block `import` shadows the module's function of the name.
-		sig = nil
-	}
+	sig := bl.g.sigByDecl[decl]
 	if sig == nil && bl.g.files != nil {
 		// `ident` after `import span.{ident}`.
-		if site, ok := bl.g.files.lookupBare(bl.g.srcFA(), t); ok && site.fn != nil && site.unit != bl.g.fileUnit {
+		if site, ok := bl.g.files.byDecl[decl]; ok && decl != nil && site.fn != nil && site.unit != bl.g.fileUnit {
 			return bl.siblingFuncRef(t, site.unit, site.fn, site.host)
 		}
 	}
@@ -801,7 +798,7 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 		sig = inst.sig
 	}
 	if sig == nil || !sig.lowerable || sig.decl == nil || sig.dict != nil || sig.tps != nil {
-		if v, k, mobile, ok, handled := bl.stdOwnFuncRef(t, false); handled {
+		if v, k, mobile, ok, handled := bl.stdOwnFuncRef(t, decl, false); handled {
 			return v, k, mobile, ok
 		}
 		return no()
