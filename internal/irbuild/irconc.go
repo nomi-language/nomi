@@ -139,10 +139,7 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 		}
 		fn := args.temps[0]
 		payload := funcResult(fk)
-		handle, built := bl.g.taskHandleKind(payload)
-		if !built {
-			return no()
-		}
+		handle := bl.g.taskHandleKind(payload)
 		return bl.concHostEmit(t, "Task.spawn", handle, fn)
 	}
 	fn, known := taskFuncs[method]
@@ -232,10 +229,7 @@ func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool)
 		return no()
 	}
 	payload := funcResult(fn)
-	handle, built := bl.g.taskHandleKind(payload)
-	if !built {
-		return no()
-	}
+	handle := bl.g.taskHandleKind(payload)
 	result := bl.g.listKind(handle)
 	// kindInvalid: lookup — a List over a handle with no interned kind declines.
 	if result == kindInvalid {

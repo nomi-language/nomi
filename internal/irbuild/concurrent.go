@@ -154,6 +154,13 @@ func (g *gen) channelWantedInstance(t *ast.Call) (kind, bool) {
 // process-wide one. That per-gen fallback is needed: `Task<Request>` over a
 // user enum is exactly the shape the process-wide table refuses, and a spawn
 // whose body returns a user type is an ordinary program.
-func (g *gen) taskHandleKind(payload kind) (kind, bool) {
-	return g.genHostInstance(taskSpec, payload)
+//
+// payload is a lowered function's result or Unit, a valid kind, and the
+// instance forms over any: genHostInstance refuses only an invalid argument.
+func (g *gen) taskHandleKind(payload kind) kind {
+	handle, built := g.genHostInstance(taskSpec, payload)
+	if !built {
+		panic("irbuild: Task<" + payload.nomi() + "> did not form over a lowered function's result")
+	}
+	return handle
 }

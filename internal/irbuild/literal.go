@@ -473,10 +473,9 @@ func (g *gen) stdLiteralImpl(tag string, fd *ast.FuncDef, label string) (literal
 		return literalTarget{}, false
 	}
 	if len(f.params) != 1 || f.result.def == nil {
-		// A handler whose shape this builder did not resolve to one parameter
-		// returning a named type is not the desugaring's callee. Declining
-		// keeps the refusal rather than emitting against a guessed signature.
-		return literalTarget{}, false
+		// std's Literal handlers are from_fragments at a named type, which
+		// the interface's conformance holds; std declares no other.
+		panic("irbuild: a std Literal handler that is not one parameter to a named type: " + tag + "." + method)
 	}
 	return literalTarget{params: f.params, result: f.result, label: label, std: f, unit: -1}, true
 }

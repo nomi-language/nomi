@@ -275,13 +275,12 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 	}
 	// A Unit state (`Iter.loop(Unit, fn u -> ...)`) is a loop run for its effects.
-	if (!irCallableValueKind(sk) && sk != kindUnit) || (p != nil && p.TypeAnnotation != nil && bl.g.typeOf(p.TypeAnnotation) != sk) {
-		return no("an Iter.loop state outside the retained value domain: " + sk.nomi())
+	// The seed is a lowered value, or one coerced to the checker's type.
+	irHeldOperand(sk, "an Iter.loop state")
+	if p != nil && p.TypeAnnotation != nil && bl.g.typeOf(p.TypeAnnotation) != sk {
+		return no("an Iter.loop state whose kind is not its parameter's annotation: " + sk.nomi())
 	}
 	ty := bl.g.irTypeOf(sk)
-	if ty == nil {
-		return no("an Iter.loop state without an IR type: " + sk.nomi())
-	}
 	pos := bl.g.irNodePos(t)
 	state := ir.NewBind(pos, bl.f.NewTemp(), seed, ir.NewSymbol(stateName))
 	bl.b.Append(state)

@@ -3109,14 +3109,11 @@ func (bl *irScalarBuilder) bindingValue(b *ast.Binding) (ir.Temp, kind, bool) {
 // typedRegionValue gives a branch or block one immutable typed destination.
 // Callers supply a checked binding type or an expected operand type.
 func (bl *irScalarBuilder) typedRegionValue(value ast.Node, k kind) (ir.Temp, kind, bool) {
+	// k is the checker's type of the binding, projected, or the kind an
+	// operand's position expects: held either way, so the region has a slot
+	// to deliver into (irTypeOf answers nil only for kindInvalid).
+	irHeldOperand(k, "a branch or block used for its value")
 	ty := bl.g.irTypeOf(k)
-	if ty == nil || (!irCallableValueKind(k) && k != kindUnit) {
-		// The checked kind has no retained IR type, so the region has no
-		// slot to deliver into.
-		bl.g.dc.note("a branch or block value kind with no IR type: " + k.nomi())
-		bl.g.dc.atNode(value)
-		return ir.NoTemp, kindInvalid, false
-	}
 	result := bl.f.NewTemp()
 	slot := ir.NewSlot(bl.g.irNodePos(value), result, ty)
 	bl.b.Append(slot)

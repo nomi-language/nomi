@@ -65,9 +65,12 @@ func (bl *irScalarBuilder) recordMakeOf(t *ast.StructLit, want kind) (ir.Temp, k
 		} else {
 			v, k, mobile, ok = bl.lower(field.Value)
 		}
-		if !ok || !irCompositePartKind(k) {
+		if !ok {
 			return no()
 		}
+		// A lowered value is a call operand, and every call operand is a
+		// part a record holds (irCompositePartKind admits the same kinds).
+		irHeldOperand(k, "a record's field")
 		if !mobile && i != len(t.Fields)-1 {
 			mobile = true
 		}
