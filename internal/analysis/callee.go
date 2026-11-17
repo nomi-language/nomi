@@ -666,7 +666,36 @@ func (fa *FileAnalysis) declQualifier(k QualifierKind, base *Symbol) Qualifier {
 	if IsStdlibKey(origin) {
 		return Qualifier{Kind: k, Std: StdType{Module: origin, Name: name}}
 	}
+	if base.Kind == SymbolTypeAlias {
+		// `typealias Tiny Small`: the declaration the alias names.
+		if decl := fa.programTypeDecl(origin, name); decl != nil {
+			return Qualifier{Kind: k, Decl: decl}
+		}
+	}
 	return Qualifier{Kind: k, Decl: base.Node}
+}
+
+// programTypeDecl is the declaration of the type a program's file of
+// origin declares as name at its top level, or nil.
+func (fa *FileAnalysis) programTypeDecl(origin, name string) ast.Node {
+	if origin == "" || name == "" {
+		return nil
+	}
+	files := []*FileAnalysis{fa}
+	if p := fa.Program(); p != nil {
+		files = append(files, p.Files()...)
+	}
+	for _, f := range files {
+		if f == nil || f.Origin != origin || f.ModuleScope == nil {
+			continue
+		}
+		if sym := f.ModuleScope.Lookup(name); sym != nil {
+			if sym = resolveRef(sym); sym.Kind != SymbolTypeAlias && sym.Node != nil {
+				return sym.Node
+			}
+		}
+	}
+	return nil
 }
 
 // stdTypeModuleOf is the std module whose file declares the type or

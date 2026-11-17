@@ -1268,6 +1268,10 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// module, and stdFuncPlan answers only when that body already exists;
 		// an extern-backed host sibling is a crossing by binding name.
 		if qualified, own := bl.ownSiblingCall(t, f, hasNamed); own {
+			// The qualified call is t with another callee spelling, so it
+			// takes t's record: a call the builder made (a partial's, over
+			// stand-ins) carries one that its position does not find.
+			defer bl.g.carryCall(qualified, bl.g.resolvedCallOf(t))()
 			return bl.call(qualified)
 		}
 		// A stdlib module's own test body calls a sibling the cached lowering
