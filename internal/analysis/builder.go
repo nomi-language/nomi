@@ -5083,12 +5083,22 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.NamedArg:
 		b.walkNode(n.Value, scope)
 
+	case *ast.StringLit:
+		if !n.Raw {
+			b.file.noteDollarNames(Pos{Line: n.Line, Col: n.Col}, scope, n.Value)
+		}
+
 	case *ast.StringInterp:
+		var texts []string
 		for _, part := range n.Parts {
-			if se, ok := part.(ast.StringExpr); ok {
-				b.walkNode(se.Expr, scope)
+			switch p := part.(type) {
+			case ast.StringExpr:
+				b.walkNode(p.Expr, scope)
+			case ast.StringText:
+				texts = append(texts, p.Value)
 			}
 		}
+		b.file.noteDollarNames(Pos{Line: n.Line, Col: n.Col}, scope, texts...)
 
 	case *ast.TaggedString:
 		// Resolve the tag identifier as a module reference using the same
@@ -5131,7 +5141,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	// Nodes that need no traversal: literals, patterns (handled via definePattern),
 	// Placeholder, WildcardPattern. (StructDef/EnumDef/TypeDef/ExternType/
 	// TypeAlias/InterfaceDef/ImportStmt are handled above for nested-decl support.)
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.StringLit, *ast.Placeholder, *ast.PlaceholderParam,
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.Placeholder, *ast.PlaceholderParam,
 		*ast.WildcardPattern,
 		*ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.EnumPattern, *ast.StructPattern,
 		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern, *ast.ExternPackage:

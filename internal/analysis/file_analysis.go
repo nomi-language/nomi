@@ -272,6 +272,18 @@ type FileBodies struct {
 	// `names` (notePlainCounterpart). The editor shows a hint naming
 	// `NonEmptyList.first`. Nil until the first record.
 	PlainCounterparts map[*ast.Call]*PlainCounterpart
+	// DollarNames maps each quoted or triple-quoted string literal without
+	// a tag, by the position of its opening quote, to the names its text
+	// writes after a `$` that name a value in scope there, in the order
+	// they first appear (dollar_interpolation.go). Such a `$name` is text
+	// its writer likely meant as `${name}`, which DollarWarnings reports.
+	// Nil until the first record.
+	DollarNames map[Pos][]string
+	// dollarReads holds each value a string names after a `$`
+	// (noteDollarNames). A binding or parameter among them that nothing
+	// reads is reported with the help that `$name` is text
+	// (CheckUnusedBindings). Nil until the first record.
+	dollarReads map[*Symbol]bool
 	// CheckedLiterals holds each typed literal whose tag implements
 	// CheckedLiteral (spec §18 *Checked literals*): its type is build's
 	// result in every quote style, and its check runs when the program is

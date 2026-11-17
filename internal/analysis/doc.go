@@ -685,6 +685,23 @@
 // reads it reports what a fresh one does. Neither reports advice about a
 // std file.
 //
+// # Warnings
+//
+// A warning is a diagnostic about a program that checks and runs and
+// likely does not do what its writer meant, so, unlike advice, every way
+// of running it reports it. There are two. An `embed` pattern whose base
+// does not exist is one (EmbedWarnings, embed.go). A quoted or
+// triple-quoted string that writes `$name` where a value named `name` is
+// in scope is the other (DollarWarnings, dollar_interpolation.go): the
+// builder, which holds the scope at each literal, records the names in
+// FileAnalysis.DollarNames, and DollarWarnings reads the literal in the
+// file's text for where each `$name` is, with the Fix that writes
+// `${name}`. A binding or parameter whose only use is such a `$name` is
+// the unused-binding error, which then says the string is text. vmhost
+// writes a program's warnings where WithWarnings says
+// (vmhost.Program.Warnings), for `nomi run`, `check`, `test` and the REPL,
+// and the language server publishes them as warnings.
+//
 // # The stdlib's state
 //
 // Building the stdlib's base modules from their interfaces (std/shared.go)

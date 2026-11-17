@@ -171,7 +171,7 @@ func errorsInDocument(uri string, errs []analysis.TypeError) []analysis.TypeErro
 }
 
 // buildPublishedDiagnosticsFor is uri's diagnostics: the parser's, the
-// analysis's, and the dbg and todo warnings. A point error spans the token it
+// analysis's, and the dbg, todo, embed and `$name` warnings. A point error spans the token it
 // names (analysis.CompleteSpans). related reports whether the client reads
 // relatedInformation; when it does not, related locations become `note:`
 // lines of the message. contentOf reads the text of another file a related
@@ -207,6 +207,7 @@ func buildPublishedDiagnosticsFor(uri string, content string, contentOf func(pro
 	diags = append(diags, dbgWarningDiagnostics(dbgs)...)
 	diags = append(diags, todoWarningDiagnostics(todos)...)
 	diags = append(diags, embedWarningDiagnostics(uri, nodes)...)
+	diags = append(diags, dollarWarningDiagnostics(uri, fa, content)...)
 	// Diagnostic columns are byte-based (analyzer positions); convert to the
 	// UTF-16 columns the protocol expects so a squiggle after a non-ASCII
 	// character on its line lands on the right span. A related location is
@@ -432,6 +433,21 @@ func embedWarningDiagnostics(uri string, nodes []ast.Node) []protocol.Diagnostic
 	diags := typeErrorsToDiagnosticsIn(uri, analysis.EmbedWarnings(nodes))
 	severity := protocol.DiagnosticSeverityWarning
 	source := "nomi-embed"
+	for i := range diags {
+		diags[i].Severity = &severity
+		diags[i].Source = &source
+	}
+	return diags
+}
+
+// dollarWarningDiagnostics reports each string that writes `$name` where a
+// value named `name` is in scope as a warning (analysis.DollarWarnings):
+// the program runs with the text `$name`. The range is the `$name`; the
+// code action offers the rewrite to `${name}` (typeErrorFixes).
+func dollarWarningDiagnostics(uri string, fa *analysis.FileAnalysis, content string) []protocol.Diagnostic {
+	diags := typeErrorsToDiagnosticsIn(uri, analysis.DollarWarnings(fa, content))
+	severity := protocol.DiagnosticSeverityWarning
+	source := "nomi"
 	for i := range diags {
 		diags[i].Severity = &severity
 		diags[i].Source = &source
