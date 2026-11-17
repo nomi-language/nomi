@@ -13,7 +13,7 @@ population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
 records 375
 declared-cases 0
-failing 86
+failing 85
 C assert_subject_test.nomi@295b6bb031afecb5
 E 1
 N 0
@@ -4791,10 +4791,10 @@ N 0
 H d9014c4624844aa5bac314773d6b689ad467fa4e1d1a50a1b8a99d5a95f72ff5
 T Hello, world!
 T
-C internal/irbuild/testdata/i6_std_named_arg_order.nomi@acdcdc4202f55f38
+C internal/irbuild/testdata/i6_std_named_arg_order.nomi@678c1fe619b56c2d
 E 0
 N 0
-H f442d4b22ae5384b01854bcca80f38e0bccc0410c2fd63845ad31410d434dd00
+H a51a0bf561e1bae466cb7e8a9ead765bbcf7f917ecb8e5aeff020fd35e213d15
 T eval B
 T eval A
 T backwards=10:30:0
@@ -4802,8 +4802,8 @@ T eval P
 T eval S
 T eval N
 T mixed=11:45:1
-T eval X
 T eval Y
+T eval X
 T named-first=23:59:0
 T
 C internal/irbuild/testdata/identity/identity.nomi@b2640610b487f5aa
@@ -5773,12 +5773,12 @@ T 13
 T 10
 T 130
 T
-C internal/irbuild/testdata/named_args.nomi@13209a609c26abce
+C internal/irbuild/testdata/named_args.nomi@83c2ec5f38b62c6e
 E 0
 N 0
-H cc976cf4b5b22c5543b991de200f69e975506ac590ba802ba16841fddfaf4ae6
-T eval A
+H fc47ea0cfa86a007f4053b6b4aaf6b1d2f9edd16461c710354506c46b6624210
 T eval B
+T eval A
 T A/B
 T z30
 T L0
