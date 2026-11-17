@@ -33,8 +33,12 @@ var maxSubstWithoutCheckerTypes = map[substEntry]int{
 	substRefinement: 3,
 }
 
-// checkSubstCensus fails when an entry's count rises past its maximum, or
-// falls without maxSubstWithoutCheckerTypes following it.
+// checkSubstCensus fails when an entry's count rises past its maximum, and
+// logs one that fell. A fall is not a failure: the count depends on how
+// much this process lowers, and a run that reads std's lowering from the
+// artifact cache a first run wrote enters fewer instances (157 against 237
+// when this was written). Lower a maximum from a run with a fresh cache
+// (NOMI_ARTIFACT_CACHE set to an empty directory).
 func checkSubstCensus(t *testing.T, counts map[substEntry]int) {
 	t.Helper()
 	var lines []string
@@ -49,7 +53,7 @@ func checkSubstCensus(t *testing.T, counts map[substEntry]int) {
 		case n > max:
 			t.Errorf("%d type parameters of %s instances are entered with no checker type, and at most %d may: read the instance's arguments from the checker's record", n, e, max)
 		case n < max:
-			t.Errorf("%d type parameters of %s instances are entered with no checker type: lower maxSubstWithoutCheckerTypes[%s] to %d", n, e, substEntryGoName(e), n)
+			t.Logf("%d type parameters of %s instances are entered with no checker type: lower maxSubstWithoutCheckerTypes[%s] to %d", n, e, substEntryGoName(e), n)
 		}
 	}
 	sort.Strings(lines)
