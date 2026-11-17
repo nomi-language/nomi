@@ -14,7 +14,10 @@
 //     or closure that forwards its own parameter to one of them, given a
 //     reason that is not itself a forwarded parameter or the census's
 //     `bodyWhy`; or an assignment to `bodyWhy` followed by a return. Notes in
-//     irdecline.go are the census itself, not sites.
+//     irdecline.go are the census itself, not sites. A note in a block
+//     guarded only by lowering functions' failures (`if !ok { note(...) }`)
+//     names a decline that was the callee's, and is no site, as the return
+//     below it is none.
 //   - false: a `return` whose value in a decline position is the literal
 //     `false`, unless every disjunct of the condition that guards it is the
 //     failure of a lowering function's own decline result (`if !ok` with `ok`
@@ -36,6 +39,13 @@
 // at the pattern it could not test, marks one too. A guard on anything else
 // (a lookup, a kind predicate, a map read) is itself the site, with the
 // guard as its description.
+//
+// Two failures are a lowering function's without being a bool it returns:
+// the `ok` field of a value one answered or a parameter carries (`!args.ok`,
+// irQualLowerArgs's operands, false only when an operand declined), and the
+// result of calling a parameter (`f, ok := edge(...)`), a closure the caller
+// wrote whose own notes and returns are the sites. A guard on either passes
+// a decline on.
 //
 // # Answers
 //
@@ -178,6 +188,14 @@ type fnInfo struct {
 	returns []*retInfo
 	notes   []noteCall
 	whys    []token.Pos // the census's bodyWhy assignments followed by a return
+	// guarded is each simple statement that holds a note, with the
+	// condition that guards its block.
+	guarded []guardedStmt
+}
+
+type guardedStmt struct {
+	from, to token.Pos
+	guard    ast.Expr
 }
 
 type assign struct {
@@ -187,6 +205,10 @@ type assign struct {
 	// it may also come from something else.
 	src      []pos
 	computed bool
+	// viaParam is set when the value is the result of calling one of the
+	// function's own parameters: a closure its caller wrote, whose own
+	// notes are the sites.
+	viaParam bool
 }
 
 type retInfo struct {
@@ -433,6 +455,9 @@ func (a *analyzer) walkStmts(st *scanState, list []ast.Stmt, guard ast.Expr) {
 		}
 		if a.containsNote(st, s) {
 			noted = true
+			if guard != nil {
+				st.fi.guarded = append(st.fi.guarded, guardedStmt{s.Pos(), s.End(), guard})
+			}
 		}
 	}
 }
@@ -617,6 +642,11 @@ func (a *analyzer) recordAssign(st *scanState, lhs, rhs []ast.Expr, at token.Pos
 			}
 			if len(as.src) == 0 {
 				as.computed = true
+				if isCall {
+					if id, ok := call.Fun.(*ast.Ident); ok && a.isParam(st.fi, id.Name) {
+						as.computed, as.viaParam = false, true
+					}
+				}
 			}
 			st.fi.assigns = append(st.fi.assigns, as)
 		}
@@ -823,7 +853,7 @@ func (a *analyzer) sites(lowering map[string]bool) []Site {
 	var work []pos
 	add := func(p pos) {
 		fi, ok := a.funcs[p.fn]
-		if !ok || !a.declines(lowering, p) || outputs[p] || p.idx >= fi.nres {
+		if !ok || p.idx < 0 || !a.declines(lowering, p) || outputs[p] || p.idx >= fi.nres {
 			return
 		}
 		outputs[p] = true
@@ -862,6 +892,18 @@ func (a *analyzer) sites(lowering map[string]bool) []Site {
 		for _, r := range fi.returns {
 			if r.noted && r.guard != nil {
 				propagating(fi, r.guard, r.stmt.Pos())
+			}
+		}
+	}
+	// A note in a block guarded only by lowering functions' failures names
+	// a decline that was the callee's, as a guarded return passes one on.
+	passedOn := map[token.Pos]bool{}
+	for _, fi := range a.funcs {
+		for _, n := range fi.notes {
+			for _, g := range fi.guarded {
+				if g.from <= n.call.Pos() && n.call.Pos() < g.to && propagating(fi, g.guard, g.from) {
+					passedOn[n.call.Pos()] = true
+				}
 			}
 		}
 	}
@@ -944,6 +986,9 @@ func (a *analyzer) sites(lowering map[string]bool) []Site {
 			continue
 		}
 		for _, n := range fi.notes {
+			if passedOn[n.call.Pos()] {
+				continue
+			}
 			out = append(out, found{fi.key, "note", text(a.fset, n.reason), n.call.Pos()})
 		}
 		for _, w := range fi.whys {
@@ -1035,6 +1080,9 @@ func (a *analyzer) valueSite(fi *fnInfo, e ast.Expr, r *retInfo, add func(pos), 
 		if as == nil {
 			return "computed", "return " + v.Name
 		}
+		if as.viaParam {
+			return "", ""
+		}
 		low := false
 		for _, s := range as.src {
 			if a.declines(lowering, s) {
@@ -1088,10 +1136,34 @@ func failureSources(a *analyzer, fi *fnInfo, d ast.Expr, at token.Pos, lowering 
 		return nil
 	}
 	switch x := unparen(u.X).(type) {
+	case *ast.SelectorExpr:
+		// `!args.ok`: the ok field of the value a lowering function
+		// answered (irQualLowerArgs's operands), false when something it
+		// lowered declined. A parameter's is its caller's value.
+		id, isID := unparen(x.X).(*ast.Ident)
+		if !isID || x.Sel.Name != "ok" {
+			return nil
+		}
+		as := fi.lastAssign(id.Name, at)
+		if as == nil && a.isParam(fi, id.Name) {
+			return []pos{passedOn}
+		}
+		if as == nil || as.computed || len(as.src) == 0 {
+			return nil
+		}
+		for _, s := range as.src {
+			if !lowering[s.fn] {
+				return nil
+			}
+		}
+		return []pos{passedOn}
 	case *ast.Ident:
 		as := fi.lastAssign(x.Name, at)
 		if as == nil || as.computed {
 			return nil
+		}
+		if as.viaParam {
+			return []pos{passedOn}
 		}
 		var out []pos
 		for _, s := range as.src {
@@ -1113,6 +1185,31 @@ func failureSources(a *analyzer, fi *fnInfo, d ast.Expr, at token.Pos, lowering 
 		return out
 	}
 	return nil
+}
+
+// passedOn stands for a failure that is a lowering function's and adds no
+// decline position: one read from a struct's ok field, or answered by a
+// closure the caller passed in.
+var passedOn = pos{idx: -1}
+
+// isParam reports whether name is a parameter of fi, or of the function a
+// closure fi is bound in.
+func (a *analyzer) isParam(fi *fnInfo, name string) bool {
+	for _, p := range fi.params {
+		if p == name {
+			return true
+		}
+	}
+	if i := strings.Index(fi.key, "/"); i >= 0 {
+		if outer := a.funcs[fi.key[:i]]; outer != nil {
+			for _, p := range outer.params {
+				if p == name {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 func text(fset *token.FileSet, n ast.Node) string {

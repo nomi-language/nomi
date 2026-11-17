@@ -3297,10 +3297,10 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 		// `ir.Ref.Stable()` gives for RefLocal.
 		return held, bl.boundK[t.Name], true, true
 	}
-	if inst, isNested := bl.genericNestedRef(t); isNested {
+	if inst, ok, handled := bl.genericNestedRef(t); handled {
 		// A generic nested fn named as a value: the instance the checker
 		// instantiated the reference at.
-		if inst == nil {
+		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
 		}
 		return bl.lower(inst)

@@ -88,11 +88,8 @@ func (g *gen) declareCheckSite(t *ast.TaggedString) bool {
 		g.dc.note("a checked literal whose check does not resolve")
 		return false
 	}
-	callee, why := g.literalCallee(h, fd)
-	if callee == nil {
-		if why != "" {
-			g.dc.note("a checked literal's check: " + why)
-		}
+	callee, ok := g.literalCallee(h, fd, "a checked literal's check: ")
+	if !ok {
 		return false
 	}
 	k := h.result

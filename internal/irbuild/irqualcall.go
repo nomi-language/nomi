@@ -1789,8 +1789,13 @@ func irDisplayScalar(k kind) bool {
 
 // Concrete scalar Display calls consume the same Render node as interpolation.
 func (bl *irScalarBuilder) scalarTextCall(t *ast.Call, args irQualArgs, owner string) (ir.Temp, kind, bool, bool) {
-	if !args.ok || len(args.kinds) != 1 || !irScalarLeafKind(args.kinds[0]) || args.kinds[0] != bl.g.qualifierKind(owner) {
+	if !args.ok {
 		return ir.NoTemp, kindInvalid, false, false
+	}
+	if len(args.kinds) != 1 || !irScalarLeafKind(args.kinds[0]) || args.kinds[0] != bl.g.qualifierKind(owner) {
+		// The checker types the one operand of `Int.to_string` as an Int,
+		// and the Display route names the operand's own kind.
+		panic("irbuild: a scalar's to_string over an operand that is not that scalar: " + owner)
 	}
 	r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
 	bl.b.Append(r)
@@ -1959,8 +1964,13 @@ func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method st
 		return no()
 	}
 	args := bl.irQualLowerArgs(t)
-	if !args.ok || len(args.kinds) == 0 {
+	if !args.ok {
 		return no()
+	}
+	if len(args.kinds) == 0 {
+		// Every function of an interface takes its receiver, and the
+		// checker holds a call to the function's arity.
+		panic("irbuild: a call to a std interface's function with no operand: " + mod + "." + iface + "." + method)
 	}
 	if def := bl.g.stdProgQualifiedIface(mod, iface); def != nil {
 		// A receiver held as the std interface the module names

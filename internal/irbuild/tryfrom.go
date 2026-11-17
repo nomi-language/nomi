@@ -47,13 +47,14 @@ func (g *gen) recordedTryConversion(t *ast.TryOp) *analysis.Symbol {
 // convertingTry lowers a converting `?` whose operand, a Result of kind k,
 // is already in src.
 func (bl *irScalarBuilder) convertingTry(t *ast.TryOp, operand, whole ast.Node, src ir.Temp, k kind, pure bool, conv *analysis.Symbol) (ir.Temp, kind, bool, bool) {
-	return bl.errEdgeTry(t, operand, whole, src, k, pure, func(e ir.Temp, ek, fk kind) (ir.Temp, bool) {
+	edge := func(e ir.Temp, ek, fk kind) (ir.Temp, bool) {
 		f, ok := bl.fromCall(t, conv, e, ek, fk)
 		if !ok {
 			bl.g.dc.note("a converting `?` whose `From` impl does not lower: " + conv.TryOp.Convert.Label())
 		}
 		return f, ok
-	})
+	}
+	return bl.errEdgeTry(t, operand, whole, src, k, pure, edge)
 }
 
 // irTryWidens reports whether an operand of d, whose error payloads are
@@ -74,14 +75,15 @@ func irTryWidens(boundary kind, d *typeDef, carried []kind) bool {
 // wideningTry lowers a `?` whose operand's error widens to the boundary's
 // (irTryWidens), the operand, a Result of kind k, already in src.
 func (bl *irScalarBuilder) wideningTry(t *ast.TryOp, operand, whole ast.Node, src ir.Temp, k kind, pure bool) (ir.Temp, kind, bool, bool) {
-	return bl.errEdgeTry(t, operand, whole, src, k, pure, func(e ir.Temp, ek, fk kind) (ir.Temp, bool) {
+	edge := func(e ir.Temp, ek, fk kind) (ir.Temp, bool) {
 		v, _, ok := bl.coerceEmpty(t, e, ek, fk)
 		if !ok {
 			bl.g.dc.note("a `?` whose error does not widen to the boundary's: " + ek.nomi() + " as " + fk.nomi())
 			return ir.NoTemp, false
 		}
 		return v, true
-	})
+	}
+	return bl.errEdgeTry(t, operand, whole, src, k, pure, edge)
 }
 
 // errEdgeTry lowers a `?` on src, a Result of kind k, whose Err edge maps
