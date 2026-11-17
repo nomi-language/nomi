@@ -2887,10 +2887,10 @@ func colOf(n ast.Node) int {
 //
 // A statement that declines where `lower` gave the decline no position (a
 // nested `fn`, a rebinding in a test) is where the decline is reported.
-func (bl *irScalarBuilder) leading(lead []ast.Node) (lowered bool) {
+func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 	var cur ast.Node
 	defer func() {
-		if !lowered && cur != nil {
+		if !ok && cur != nil {
 			bl.g.dc.atNode(cur)
 			if bl.stalledStmt == nil {
 				bl.stalledStmt = cur

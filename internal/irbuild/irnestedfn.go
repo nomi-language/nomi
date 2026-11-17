@@ -393,9 +393,9 @@ func (g *gen) nestedOwnArgs(fd *ast.FuncDef) ([]kind, bool) {
 }
 
 // reaches reports whether name is bound in this builder or one enclosing it.
-func (bl *irScalarBuilder) reaches(name string) bool {
+func (bl *irScalarBuilder) reaches(name string) (bound bool) {
 	for scope := bl; scope != nil; scope = scope.parent {
-		if _, bound := scope.bound[name]; bound {
+		if _, has := scope.bound[name]; has {
 			return true
 		}
 	}

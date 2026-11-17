@@ -258,7 +258,8 @@ func (g *gen) checkedRefValueKinds(ref ast.Node) ([]kind, kind, bool) {
 	if ft == nil {
 		return nil, kindInvalid, false
 	}
-	return g.funcTypeKinds(ft, len(ft.Params))
+	params, result := g.funcTypeKinds(ft)
+	return params, result, true
 }
 
 // checkedRefFuncType is the function type the checker gave the reference at

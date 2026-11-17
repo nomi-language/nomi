@@ -341,10 +341,10 @@ func (g *gen) equatableImplOf(k kind) (*gen, *implDef) {
 // it and nil for std's own, or by shape. It reads the checker's record of
 // the operator (operatorUse); an operator over a type parameter, and one
 // the builder synthesized, has none, and is resolved at k
-// (instanceEquatable). known is false when the answer cannot be
+// (instanceEquatable). ok is false when the answer cannot be
 // established, or the impl the builder finds for k is not the one the
 // checker recorded.
-func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *implDef, has, known bool) {
+func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *implDef, has, ok bool) {
 	use := bl.g.operatorUse(t)
 	if use == nil || use.Form == analysis.OperatorPerInstance || use.Form == analysis.OperatorDispatched {
 		return bl.g.instanceEquatable(k)
@@ -365,7 +365,7 @@ func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *
 // handWrittenEquatable is equatableVerdict for an enum or a distinct, whose
 // derived impl compares by shape: hand is a hand-written impl, d nil for
 // std's own.
-func (bl *irScalarBuilder) handWrittenEquatable(t *ast.Binary, k kind) (og *gen, d *implDef, hand, known bool) {
+func (bl *irScalarBuilder) handWrittenEquatable(t *ast.Binary, k kind) (og *gen, d *implDef, hand, ok bool) {
 	og, d, has, known := bl.equatableVerdict(t, k)
 	if !has || !known {
 		return nil, nil, false, known

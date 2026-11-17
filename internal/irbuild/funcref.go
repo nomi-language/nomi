@@ -55,9 +55,10 @@ import (
 
 // checkedRefKinds is the signature the checker instantiated a generic function
 // REFERENCE at (generic_func_ref.go records it on the reference as a call's is
-// recorded on its callee), in this gen's kinds. ok is false when the checker
-// recorded none or a kind is outside the value domain.
-func (g *gen) checkedRefKinds(ref ast.Node, arity int) ([]kind, kind, bool) {
+// recorded on its callee), in this gen's kinds. recorded is false when the
+// checker recorded none of that arity: a reference that is not generic
+// carries no CallType.
+func (g *gen) checkedRefKinds(ref ast.Node, arity int) (params []kind, result kind, recorded bool) {
 	if g.fa == nil {
 		return nil, kindInvalid, false
 	}
@@ -67,16 +68,17 @@ func (g *gen) checkedRefKinds(ref ast.Node, arity int) ([]kind, kind, bool) {
 		return nil, kindInvalid, false
 	}
 	ft, _ := sym.CallType.(*analysis.FuncType)
-	return g.funcTypeKinds(ft, arity)
-}
-
-// funcTypeKinds is a checked function type's parameter and result kinds, ok
-// false unless it has arity parameters and every kind is in the value domain.
-func (g *gen) funcTypeKinds(ft *analysis.FuncType, arity int) ([]kind, kind, bool) {
 	if ft == nil || len(ft.Params) != arity {
 		return nil, kindInvalid, false
 	}
-	params := make([]kind, arity)
+	params, result = g.funcTypeKinds(ft)
+	return params, result, true
+}
+
+// funcTypeKinds is a checked function type's parameter and result kinds,
+// each held in the value domain.
+func (g *gen) funcTypeKinds(ft *analysis.FuncType) ([]kind, kind) {
+	params := make([]kind, len(ft.Params))
 	for i, pt := range ft.Params {
 		params[i] = g.project(pt)
 		// A Unit parameter (`Iter.each(units, io.inspect)`) is in the
@@ -85,5 +87,5 @@ func (g *gen) funcTypeKinds(ft *analysis.FuncType, arity int) ([]kind, kind, boo
 	}
 	result := g.project(ft.Return)
 	irHeldOperand(result, "a function reference's result")
-	return params, result, true
+	return params, result
 }

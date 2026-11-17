@@ -107,7 +107,7 @@ func irExistentialKind(k kind) bool {
 // irErases reports whether a value of kind have enters a position of
 // existential kind want by native erasure: a declared, non-enum type with a
 // lowered impl of the interface.
-func (g *gen) irErases(want, have kind) bool {
+func (g *gen) irErases(want, have kind) (erases bool) {
 	if irConjKind(have) {
 		// Widening a conjunction to a member or to fewer members.
 		return conjHolds(have, want)
@@ -150,7 +150,7 @@ func (g *gen) irErases(want, have kind) bool {
 		// VM dispatches on the scalar's own type name (vm.runtimeTypeName).
 		return irExistentialKind(want) && g.implements(want.iface, have)
 	}
-	erases := irExistentialKind(want) && have.tag == tagNamed && have.def != nil && (!have.def.isEnum || irDispatchEnum(have.def)) &&
+	erases = irExistentialKind(want) && have.tag == tagNamed && have.def != nil && (!have.def.isEnum || irDispatchEnum(have.def)) &&
 		irRetainedValueKind(have) && g.implements(want.iface, have)
 	if erases && have.def.genericOf != nil {
 		// An instance of a generic struct (`Box<Int>`) is held erased: its

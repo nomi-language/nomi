@@ -31,7 +31,7 @@ import (
 // relabels reports whether a value of kind have is, unchanged, a value of
 // kind want. A generic struct instance an element erases into its interface
 // is noted erased as an erasure of that element is (irErases).
-func (bl *irScalarBuilder) relabels(have, want kind) bool {
+func (bl *irScalarBuilder) relabels(have, want kind) (relabel bool) {
 	if have == want {
 		return true
 	}
@@ -109,10 +109,10 @@ func (bl *irScalarBuilder) relabels(have, want kind) bool {
 // it says it is rebuilt, and by its kinds where the record leaves it to
 // each instance of a generic body, or there is none. The record is what
 // the hover reads (internal/hoverdoc, conversions.go), so what the builder
-// does is what the hover says. agrees is false where the record says no
+// does is what the hover says. ok is false where the record says no
 // work and the kinds cannot relabel: the builder declines rather than
 // rebuild a value the hover says costs nothing.
-func (bl *irScalarBuilder) relabelsAt(at ast.Node, have, want kind) (relabel, agrees bool) {
+func (bl *irScalarBuilder) relabelsAt(at ast.Node, have, want kind) (relabel, ok bool) {
 	rec := bl.g.conversionAt(at)
 	if rec == nil || rec.Cost == analysis.ConversionPerInstance || bl.g.project(rec.From) != have || bl.g.project(rec.To) != want {
 		return bl.relabels(have, want), true

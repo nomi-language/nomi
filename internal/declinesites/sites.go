@@ -33,8 +33,23 @@
 // return ..., false }`). The callee must be a lowering function: one that
 // reaches `lowerExact`, a note or the census's `close` through the package's
 // own calls; the census's `patternFailed`, which places a callee's decline
-// at the pattern it could not test, marks one too. A guard on anything else (a lookup, a kind predicate, a map
-// read) is itself the site, with the guard as its description.
+// at the pattern it could not test, marks one too. A guard on anything else
+// (a lookup, a kind predicate, a map read) is itself the site, with the
+// guard as its description.
+//
+// # Answers
+//
+// A function's signature says which of its results can decline: one it
+// leaves unnamed or names `ok`. A bool result with any other name is an
+// answer, and its false declines nothing: `relabels(have, want) (relabel
+// bool)`, `importedVariantAt(...) (d, v, isVariant bool)`,
+// `checkedRefKinds(...) (params, result, recorded bool)`. No return of such
+// a function is a site through that result, and a caller that declines on
+// the answer is itself the site, as for any other predicate. A result
+// named `handled` after a decline position is the same convention for a
+// route: a return that gives it the literal false declines nothing, since
+// the caller tries its next route. Every caller binding the result
+// `handled` says so too, for a function whose results are unnamed.
 //
 // The analysis is syntactic: calls resolve by name within the package (a
 // method name defined on several receivers resolves to all of them), a
@@ -779,6 +794,18 @@ func (a *analyzer) loweringFuncs() map[string]bool {
 	return low
 }
 
+// declines reports whether result p of a function can carry a decline: the
+// function is a lowering function, and its signature leaves the result
+// unnamed or names it `ok`. A result named anything else (`handled`,
+// `relabel`, `found`) is an answer.
+func (a *analyzer) declines(lowering map[string]bool, p pos) bool {
+	fi, ok := a.funcs[p.fn]
+	if !ok || !lowering[p.fn] {
+		return false
+	}
+	return p.idx >= fi.nres || fi.results[p.idx] == "" || fi.results[p.idx] == "ok"
+}
+
 // lastAssign is the last assignment to name before at.
 func (fi *fnInfo) lastAssign(name string, at token.Pos) *assign {
 	var best *assign
@@ -796,7 +823,7 @@ func (a *analyzer) sites(lowering map[string]bool) []Site {
 	var work []pos
 	add := func(p pos) {
 		fi, ok := a.funcs[p.fn]
-		if !ok || !lowering[p.fn] || outputs[p] || p.idx >= fi.nres {
+		if !ok || !a.declines(lowering, p) || outputs[p] || p.idx >= fi.nres {
 			return
 		}
 		outputs[p] = true
@@ -843,10 +870,11 @@ func (a *analyzer) sites(lowering map[string]bool) []Site {
 		work = work[:len(work)-1]
 		fi := a.funcs[p.fn]
 		// handled: the result after the decline position is a `handled`
-		// flag every caller binds by that name, and a return that gives it
-		// the literal false declines nothing: the caller tries its next
-		// route, and that route's failure is the site.
-		handled := false
+		// flag, named so by the signature or by every caller that binds
+		// it, and a return that gives it the literal false declines
+		// nothing: the caller tries its next route, and that route's
+		// failure is the site.
+		handled := p.idx+1 < fi.nres && fi.results[p.idx+1] == "handled"
 		if names := a.bound[pos{p.fn, p.idx + 1}]; len(names) == 1 && names["handled"] {
 			handled = true
 		}
@@ -880,7 +908,7 @@ func (a *analyzer) sites(lowering map[string]bool) []Site {
 				}
 				any := false
 				for _, k := range ks {
-					if lowering[k] {
+					if a.declines(lowering, pos{k, p.idx}) {
 						add(pos{k, p.idx})
 						any = true
 					}
@@ -1009,7 +1037,7 @@ func (a *analyzer) valueSite(fi *fnInfo, e ast.Expr, r *retInfo, add func(pos), 
 		}
 		low := false
 		for _, s := range as.src {
-			if lowering[s.fn] {
+			if a.declines(lowering, s) {
 				add(s)
 				low = true
 			}
@@ -1021,7 +1049,7 @@ func (a *analyzer) valueSite(fi *fnInfo, e ast.Expr, r *retInfo, add func(pos), 
 	case *ast.CallExpr:
 		any := false
 		for _, k := range a.resolve(st, v) {
-			if lowering[k] {
+			if a.declines(lowering, pos{k, 0}) {
 				add(pos{k, 0})
 				any = true
 			}
@@ -1067,7 +1095,7 @@ func failureSources(a *analyzer, fi *fnInfo, d ast.Expr, at token.Pos, lowering 
 		}
 		var out []pos
 		for _, s := range as.src {
-			if lowering[s.fn] {
+			if a.declines(lowering, s) {
 				out = append(out, s)
 			}
 		}
@@ -1078,7 +1106,7 @@ func failureSources(a *analyzer, fi *fnInfo, d ast.Expr, at token.Pos, lowering 
 	case *ast.CallExpr:
 		var out []pos
 		for _, k := range a.resolve(&scanState{fi: fi, closures: a.closuresOf(fi)}, x) {
-			if lowering[k] {
+			if a.declines(lowering, pos{k, 0}) {
 				out = append(out, pos{k, 0})
 			}
 		}
