@@ -199,7 +199,8 @@ const (
 	// the call is the module-qualified one (`duration.Duration.seconds`).
 	ownerStdModule
 	// ownerResolved: a program's type this file does not reach by its
-	// name; the call is its owner function's (resolvedOwnerPlan).
+	// name; the call is the function of its block the checker resolved
+	// it to (resolvedOwnerPlan).
 	ownerResolved
 )
 
@@ -287,10 +288,13 @@ func (bl *irScalarBuilder) qualOwner(t *ast.Call, ti *ast.TypeIdent) (route qual
 		if local || writtenReaches || reaches(ti.Name) {
 			return ownerTyped, ti.Name, ""
 		}
-		if resolvedTypeSymbol(fa, ti.Name) != nil {
+		if canon != ti.Name && resolvedTypeSymbol(fa, ti.Name) != nil {
 			// The builder wrote another owner over the call (an
 			// interface's function for the type it is called for,
 			// `Pair.decode` for `Decode.decode`): that owner's routes.
+			// The declaration's own name bound here to another type of
+			// that name (a literal's check of another file's `Many` in a
+			// file declaring its own) is no such owner.
 			return ownerTyped, ti.Name, ""
 		}
 		if canon != "" && reaches(canon) {
