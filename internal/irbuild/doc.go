@@ -124,11 +124,44 @@
 // its twins (below, "Linkage names"), and a program that reaches a
 // test-only fixture module.
 //
+// # Calls
+//
+// The builder decides nothing about where a call's arguments go, the
+// order they are evaluated in, or which parameters are left to their
+// defaults. The checker records each call (analysis.FileAnalysis.Calls, an
+// analysis.ResolvedCall: what fills each of the callee's parameters, and
+// the written arguments in evaluation order), and every route reads the
+// record through `callPlan` (callplan.go): a direct call, a sibling file's
+// function, a qualified call with named arguments or omitted defaults, a
+// std short call, a call through a function value, a partial application,
+// `Task.spawn_all`, a supervisor's functions and `Struct.update`. A pipe
+// stage is lowered as its call with the head spliced in first, and reads
+// the stage's record, in which the head fills a slot.
+//
+// A copy of a written call (the spliced stage, a call requalified through
+// its module's alias) finds the record by the written call's position,
+// and only while it holds the written call's arguments. A call the
+// builder writes itself carries its record (`carryCall`): a `then` or
+// `tap` stage's call of its function, which the checker records under the
+// stage; a function value's call of the function it stands for and a
+// loop's call of its step, which pass their parameters in order
+// (analysis.PositionalCall); a named call rewritten over stand-ins in
+// slot order; and a partial's body call, whose arguments the builder wrote
+// at their slots. A call with no record, or with other arguments than its
+// record's, is the builder's own error and panics.
+//
+// Which function a call names is still the builder's: the routes in
+// irfuncbody.go's `call` and irqualcall.go choose a callee from the
+// callee's syntax and the checker's reference for it. `callPlan` answers
+// false when the record places an argument past the parameters of the
+// callee a route chose, so the route declines.
+//
 // # Defaulted parameters
 //
 // The checker records, for each call that leaves a defaulted parameter out,
 // the declaration whose defaults fill it and which slots
-// (analysis.FileAnalysis.CallDefaults), and for a function named as a value
+// (analysis.FileAnalysis.CallDefaults, made from the call's placement), and
+// for a function named as a value
 // where fewer parameters are expected, the slots its call fills
 // (DefaultedRefs). Every call route places the written operands and hands
 // the rest to one function, `fillCallDefaults` (irdefaults.go), which

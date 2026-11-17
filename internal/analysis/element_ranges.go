@@ -36,7 +36,9 @@ import (
 // The fact is worked out when the callback is checked, after its source:
 // a callback argument is noted with its source as the call is checked
 // (noteIterCallbacks), and checkLambdaExpecting and checkCapture seed the
-// parameter's range (seedLambdaElems, seedCaptureElems). A source of any
+// parameter's range (seedLambdaElems, seedCaptureElems). A callback whose
+// parameter is a subtype the range proves takes the type the position
+// passes, whichever way it is written (elemProves). A source of any
 // other form, a binding among them, gives no fact.
 
 // elemFact is what the checker knows of each element of an iterable: a
