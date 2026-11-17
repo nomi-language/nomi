@@ -21,10 +21,8 @@ import "math"
 // element type. So there is no interval tree here, no normalization, and no
 // representation decision beyond field-for-field transcription.
 //
-// The Go type has to exist here for set.go's reason, unchanged: a `*typeDef`
-// reached from two generated packages must render to the same Go type text in
-// every one of them (internal/irbuild/stdprelude.go's packageNeutral), so
-// `Range<Int>` cannot be a per-package generated struct.
+// The Go type is here because the VM holds every range as a `Range[any]`
+// (internal/vm/rangehosts.go) and std's Go functions take and return one.
 //
 // # The dictionary is an argument, which is why the `where` clause is not a wall
 //

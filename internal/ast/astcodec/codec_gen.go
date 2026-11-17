@@ -3586,11 +3586,7 @@ func (e *Encoder) structExternFunc(x *ast.ExternFunc) {
 	}
 	e.string(string(x.Doc))
 	e.bool(x.ImplFunction)
-	e.int(int64(x.ImplLine))
-	e.int(int64(x.ImplCol))
 	e.value(x.ImplIface)
-	e.bool(x.ImplIfaceInferred)
-	e.bool(x.ImplIfaceSourceQualified)
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
 	e.string(string(x.DefinitionFile))
@@ -3690,13 +3686,9 @@ func (d *Decoder) structExternFunc(x *ast.ExternFunc) {
 	}
 	x.Doc = string(d.string())
 	x.ImplFunction = bool(d.bool())
-	x.ImplLine = int(d.int())
-	x.ImplCol = int(d.int())
 	if v32 := d.value(); v32 != nil {
 		x.ImplIface = v32.(ast.TypeExpr)
 	}
-	x.ImplIfaceInferred = bool(d.bool())
-	x.ImplIfaceSourceQualified = bool(d.bool())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 	x.DefinitionFile = string(d.string())
@@ -3786,17 +3778,9 @@ func (e *Encoder) structExternType(x *ast.ExternType) {
 			e.value(x.Items[i25])
 		}
 	}
-	e.len(x.EndTrivia == nil, len(x.EndTrivia))
-	if len(x.EndTrivia) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.EndTrivia)), len(x.EndTrivia), "[]ast.Trivia") {
-		for i32 := range x.EndTrivia {
-			e.structTrivia(&x.EndTrivia[i32])
-		}
-	}
 	e.string(string(x.Doc))
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
-	e.int(int64(x.EndLine))
-	e.int(int64(x.EndCol))
 	e.string(string(x.DefinitionFile))
 	e.int(int64(x.DefinitionLine))
 	e.int(int64(x.DefinitionCol))
@@ -3893,26 +3877,9 @@ func (d *Decoder) structExternType(x *ast.ExternType) {
 			x.Items = x30
 		}
 	}
-	if n33 := d.sharedLen(); n33 == 0 {
-		x.EndTrivia = []ast.Trivia{}
-	} else if n33 > 0 {
-		if r35, fresh36 := d.ptr(); !fresh36 {
-			x.EndTrivia = d.sharedSliceSast_Trivia(r35, n33)
-		} else {
-			d.fits(n33)
-			x37 := make([]ast.Trivia, n33)
-			d.refs = append(d.refs, x37)
-			for i34 := range x37 {
-				d.structTrivia(&x37[i34])
-			}
-			x.EndTrivia = x37
-		}
-	}
 	x.Doc = string(d.string())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
-	x.EndLine = int(d.int())
-	x.EndCol = int(d.int())
 	x.DefinitionFile = string(d.string())
 	x.DefinitionLine = int(d.int())
 	x.DefinitionCol = int(d.int())
@@ -4138,12 +4105,8 @@ func (e *Encoder) structFuncDef(x *ast.FuncDef) {
 	e.string(string(x.Doc))
 	e.bool(x.AutoSynth)
 	e.bool(x.ImplFunction)
-	e.int(int64(x.ImplLine))
-	e.int(int64(x.ImplCol))
 	e.expansion(x.Expansion)
 	e.value(x.ImplIface)
-	e.bool(x.ImplIfaceInferred)
-	e.bool(x.ImplIfaceSourceQualified)
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
 	e.int(int64(x.FnCol))
@@ -4261,14 +4224,10 @@ func (d *Decoder) structFuncDef(x *ast.FuncDef) {
 	x.Doc = string(d.string())
 	x.AutoSynth = bool(d.bool())
 	x.ImplFunction = bool(d.bool())
-	x.ImplLine = int(d.int())
-	x.ImplCol = int(d.int())
 	x.Expansion = d.expansion()
 	if v41 := d.value(); v41 != nil {
 		x.ImplIface = v41.(ast.TypeExpr)
 	}
-	x.ImplIfaceInferred = bool(d.bool())
-	x.ImplIfaceSourceQualified = bool(d.bool())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
 	x.FnCol = int(d.int())
@@ -4596,7 +4555,6 @@ func (e *Encoder) structImplBlock(x *ast.ImplBlock) {
 			e.value(x.Items[i21])
 		}
 	}
-	e.bool(x.InferInterfaceMethods)
 	e.len(x.EndTrivia == nil, len(x.EndTrivia))
 	if len(x.EndTrivia) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.EndTrivia)), len(x.EndTrivia), "[]ast.Trivia") {
 		for i28 := range x.EndTrivia {
@@ -4684,7 +4642,6 @@ func (d *Decoder) structImplBlock(x *ast.ImplBlock) {
 			x.Items = x26
 		}
 	}
-	x.InferInterfaceMethods = bool(d.bool())
 	if n29 := d.sharedLen(); n29 == 0 {
 		x.EndTrivia = []ast.Trivia{}
 	} else if n29 > 0 {
@@ -7875,17 +7832,9 @@ func (e *Encoder) structTypeDef(x *ast.TypeDef) {
 			e.value(x.Items[i34])
 		}
 	}
-	e.len(x.EndTrivia == nil, len(x.EndTrivia))
-	if len(x.EndTrivia) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.EndTrivia)), len(x.EndTrivia), "[]ast.Trivia") {
-		for i41 := range x.EndTrivia {
-			e.structTrivia(&x.EndTrivia[i41])
-		}
-	}
 	e.string(string(x.Doc))
 	e.int(int64(x.Line))
 	e.int(int64(x.Col))
-	e.int(int64(x.EndLine))
-	e.int(int64(x.EndCol))
 }
 
 func (d *Decoder) structTypeDef(x *ast.TypeDef) {
@@ -7998,26 +7947,9 @@ func (d *Decoder) structTypeDef(x *ast.TypeDef) {
 			x.Items = x39
 		}
 	}
-	if n42 := d.sharedLen(); n42 == 0 {
-		x.EndTrivia = []ast.Trivia{}
-	} else if n42 > 0 {
-		if r44, fresh45 := d.ptr(); !fresh45 {
-			x.EndTrivia = d.sharedSliceSast_Trivia(r44, n42)
-		} else {
-			d.fits(n42)
-			x46 := make([]ast.Trivia, n42)
-			d.refs = append(d.refs, x46)
-			for i43 := range x46 {
-				d.structTrivia(&x46[i43])
-			}
-			x.EndTrivia = x46
-		}
-	}
 	x.Doc = string(d.string())
 	x.Line = int(d.int())
 	x.Col = int(d.int())
-	x.EndLine = int(d.int())
-	x.EndCol = int(d.int())
 }
 
 // StructTypeDef writes *x in place.
@@ -9040,4 +8972,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "d9e587bf9342084a"
+const CodecDigest = "daf6aa8240a67d7c"

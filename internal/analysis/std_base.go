@@ -112,7 +112,7 @@ func BuildStdBase(byName map[string]*FileAnalysis) *StdBase {
 	}
 	b.names = b.lookupNames()
 	b.collisionGroups = stdCollisionGroups(idx)
-	b.declModules = declaringModuleIndex(b.files, "", nil, nil, nil)
+	b.declModules = declaringModuleIndex(b.files, "", nil)
 	b.demands, b.pairs, b.wanted = stdDemands(b.filesInKeyOrder())
 	for _, fa := range b.files {
 		fa.program.formsBase.Store(b)

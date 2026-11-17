@@ -84,7 +84,6 @@ const (
 	SUBTYPE
 	BREAK
 	CONTINUE
-	IT
 	UNDERSCORE
 	PLACEHOLDER // &1, &2, ...: a parameter of the capture around it
 	CAPTURE     // `&` before a capture's body: `&f(&1)`, `&(&1 > 2)`, `&Point{x: &1}`
@@ -94,7 +93,6 @@ const (
 	FOR         // for
 	IMPORT      // import
 	EXTERN      // extern
-	HOST        // host
 	EXPORT      // export — marks a top-level function a host calls by name
 	PUB         // pub — inline visibility modifier on declarations
 	ONCE        // once — file-level immutable, lazy on first access

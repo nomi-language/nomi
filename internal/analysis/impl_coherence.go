@@ -1469,22 +1469,6 @@ func distinctInterfaceHeaders(group []*ast.FuncDef, interfaceKeys map[*ast.FuncD
 	return out
 }
 
-// quotedList renders `a`, `b` and `c` for a diagnostic.
-func quotedList(items []string) string {
-	quoted := make([]string, len(items))
-	for i, s := range items {
-		quoted[i] = "`" + s + "`"
-	}
-	switch len(quoted) {
-	case 0:
-		return ""
-	case 1:
-		return quoted[0]
-	default:
-		return strings.Join(quoted[:len(quoted)-1], ", ") + " and " + quoted[len(quoted)-1]
-	}
-}
-
 // detectOrphanImpls reports a TypeError for every impl whose
 // interface AND receiver-type are BOTH declared outside the impl's
 // own module. The orphan rule requires at least one of (interface,

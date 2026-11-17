@@ -122,7 +122,7 @@ type ivCandidate struct {
 // for the explicit type arguments of calls, which InterfaceValueHints reads
 // once for the file. block is fn's inherent impl block, or nil.
 func interfaceValueCandidates(fa *FileAnalysis, fn *ast.FuncDef, block *ast.ImplBlock) []ivCandidate {
-	if fn.Body == nil || fn.Expansion != nil || fn.AutoSynth || fn.ImplFunction || fn.Export || len(fn.TypeParams) == 0 {
+	if fn.Body == nil || fn.Expansion != nil || fn.AutoSynth || fn.Export || len(fn.TypeParams) == 0 {
 		return nil
 	}
 	sym := fa.Definitions[Pos{Line: fn.Line, Col: fn.Col}]

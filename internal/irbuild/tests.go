@@ -373,17 +373,6 @@ func attachedTestCasesIn(nodes []ast.Node, prefix []string, self string) []testC
 		case *ast.ImplBlock:
 			inner := appendTestName(prefix, attachedTestOwner(v))
 			recv := analysis.TypeExprBaseName(v.Receiver)
-			if v.InferInterfaceMethods && v.Interface != nil {
-				// The front end collects only the items claiming the block's
-				// interface (testImplItemClaimsInterface).
-				iface := analysis.TypeExprBaseName(v.Interface)
-				for _, item := range v.Items {
-					if implItemClaimsIface(item, iface) {
-						out = append(out, attachedTestCasesIn([]ast.Node{item}, inner, recv)...)
-					}
-				}
-				continue
-			}
 			out = append(out, attachedTestCasesIn(v.Items, inner, recv)...)
 		}
 	}
@@ -408,18 +397,6 @@ func appendTestName(prefix []string, name string) []string {
 	next := make([]string, 0, len(prefix)+1)
 	next = append(next, prefix...)
 	return append(next, name)
-}
-
-// implItemClaimsIface is frontend's testImplItemClaimsInterface.
-func implItemClaimsIface(item ast.Node, iface string) bool {
-	switch it := item.(type) {
-	case *ast.FuncDef:
-		return analysis.TypeExprBaseName(it.ImplIface) == iface
-	case *ast.ExternFunc:
-		return analysis.TypeExprBaseName(it.ImplIface) == iface
-	default:
-		return false
-	}
 }
 
 // importedModuleRefusal is the refusal a case in a module that is not the entry

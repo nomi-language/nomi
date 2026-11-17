@@ -575,7 +575,7 @@ func (p *Program) declares(name string) bool {
 	for _, n := range p.prog.Entry().Nodes {
 		switch d := n.(type) {
 		case *ast.FuncDef:
-			if d.Name == name && !d.ImplFunction {
+			if d.Name == name {
 				return true
 			}
 		case *ast.ExternFunc:

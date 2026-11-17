@@ -1614,18 +1614,13 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.fileLevelStatement(n)
 		case *ast.StructDef:
 			c.checkStructDefFieldDefaults(n)
-			c.checkAppTypeMembers(n.Name, n.Items)
-			c.checkNamespaceItems(n.Items)
 		case *ast.EnumDef:
 			c.checkEnumDefFieldDefaults(n)
-			c.checkNamespaceItems(n.Items)
 		case *ast.TypeDef:
 			c.checkRefinementParents(n)
 			c.recordRefinementRuleCheck(n)
-			c.checkNamespaceItems(n.Items)
 		case *ast.ExternType:
 			c.checkForeignTypeBinding(n)
-			c.checkNamespaceItems(n.Items)
 		case *ast.ExternPackage:
 			c.checkGoImport(n)
 		case *ast.InterfaceDef:
@@ -1688,35 +1683,6 @@ func (c *checker) fileLevelStatement(n ast.Node) {
 		err.Hints = []string{"bind each value with its own `once name = ...`, or move the binding into a function"}
 	}
 	c.report(err)
-}
-
-func (c *checker) checkNamespaceItems(items []ast.Node) {
-	for _, item := range items {
-		c.checkAttachedTests(item)
-		switch n := item.(type) {
-		case *ast.FuncDef:
-			c.checkFunc(n)
-		case *ast.ExternFunc:
-			c.checkExternFunc(n)
-		case *ast.ExternType:
-			c.checkForeignTypeBinding(n)
-		case *ast.OnceBinding:
-			c.checkOnce(n)
-		case *ast.ImportStmt:
-			c.checkImportVisibility(n)
-		case *ast.ImportBlock:
-			for _, entry := range n.Entries {
-				c.checkImportVisibility(entry)
-			}
-		case *ast.ImplBlock:
-			if synthesizedForRefusedDecl(c.fa, n) {
-				continue
-			}
-			c.checkImplBlock(n)
-		case *ast.TestDecl:
-			c.checkTestDecl(n)
-		}
-	}
 }
 
 // checkMainParams rejects a top-level `fn main` that declares parameters:
@@ -1848,7 +1814,6 @@ func (c *checker) checkGoAliases(nodes []ast.Node) {
 				report(d.ForeignAlias, d.ForeignAliasLine, d.ForeignAliasCol, d.ForeignName)
 			case *ast.ExternType:
 				report(d.ForeignAlias, d.ForeignAliasLine, d.ForeignAliasCol, d.ForeignName)
-				walk(d.Items)
 			case *ast.ImplBlock:
 				walk(d.Items)
 			}
@@ -2485,8 +2450,8 @@ func (c *checker) atPathError(e TypeError) bool {
 
 // checkNestedFunc checks a `fn` declared inside a body.
 //
-// CheckTypes's walk reaches module-level declarations, namespace items and
-// impl-block items. A `fn` written inside a block or a test body is none of
+// CheckTypes's walk reaches module-level declarations and impl-block
+// items. A `fn` written inside a block or a test body is none of
 // those, and `checkNode` had no arm for one — so until this existed a nested
 // `fn`'s BODY was never type-checked at all:
 // `fn bad() -> Int { "nope" }` at file scope is `return type mismatch: expected
@@ -5853,7 +5818,7 @@ func (c *checker) registerImplBlockHover(n *ast.ImplBlock) {
 	if n.Interface == nil && (n.Receiver == nil || IsSynthesizedLine(n.Receiver.LineNum())) {
 		return
 	}
-	if n.Interface != nil && n.Receiver != nil && IsSynthesizedLine(n.Receiver.LineNum()) && !n.InferInterfaceMethods {
+	if n.Interface != nil && n.Receiver != nil && IsSynthesizedLine(n.Receiver.LineNum()) {
 		return
 	}
 
@@ -5870,64 +5835,11 @@ func (c *checker) registerImplBlockHover(n *ast.ImplBlock) {
 	c.registerImplKeywordHover(Pos{Line: n.Line, Col: n.Col}, n, info)
 }
 
-func (c *checker) registerImplFunctionHover(item ast.Node, block *ast.ImplBlock) {
-	var (
-		line            int
-		col             int
-		name            string
-		extern          bool
-		sourceQualified bool
-		iface           ast.TypeExpr
-		typ             Type
-	)
-
-	switch it := item.(type) {
-	case *ast.FuncDef:
-		if !it.ImplFunction || it.ImplLine <= 0 || it.ImplCol <= 0 {
-			return
-		}
-		line, col = it.ImplLine, it.ImplCol
-		name, iface = it.Name, it.ImplIface
-		sourceQualified = it.ImplIfaceSourceQualified
-		if sym := c.fa.Definitions[Pos{Line: it.Line, Col: it.Col}]; sym != nil {
-			typ = sym.Type
-		}
-	case *ast.ExternFunc:
-		if !it.ImplFunction || it.ImplLine <= 0 || it.ImplCol <= 0 {
-			return
-		}
-		line, col = it.ImplLine, it.ImplCol
-		name, iface, extern = it.Name, it.ImplIface, true
-		sourceQualified = it.ImplIfaceSourceQualified
-		if sym := c.fa.Definitions[Pos{Line: it.Line, Col: it.Col}]; sym != nil {
-			typ = sym.Type
-		}
-	default:
-		return
-	}
-	if iface == nil && block != nil {
-		iface = block.Interface
-	}
-
-	info := &ImplInfo{
-		FunctionName:    name,
-		Extern:          extern,
-		SourceQualified: sourceQualified,
-	}
-	if block != nil {
-		info.Receiver = typeExprHoverString(block.Receiver)
-	}
-	if iface != nil {
-		info.Interfaces = []string{typeExprHoverString(iface)}
-	}
-	c.registerImplKeywordHover(Pos{Line: line, Col: col}, item, info, typ)
-}
-
-func (c *checker) registerImplKeywordHover(pos Pos, node ast.Node, info *ImplInfo, typ ...Type) {
+func (c *checker) registerImplKeywordHover(pos Pos, node ast.Node, info *ImplInfo) {
 	if pos.Line <= 0 || pos.Col <= 0 || info == nil {
 		return
 	}
-	if existing := c.fa.References[pos]; existing != nil && existing.Kind == SymbolImplKeyword && existing.Impl != nil && existing.Impl.FunctionName == "" && info.FunctionName == "" {
+	if existing := c.fa.References[pos]; existing != nil && existing.Kind == SymbolImplKeyword && existing.Impl != nil {
 		existing.Impl.Interfaces = mergeImplHoverInterfaces(existing.Impl.Interfaces, info.Interfaces)
 		if existing.Impl.Receiver == "" {
 			existing.Impl.Receiver = info.Receiver
@@ -5939,7 +5851,7 @@ func (c *checker) registerImplKeywordHover(pos Pos, node ast.Node, info *ImplInf
 		return
 	}
 
-	sym := &Symbol{
+	c.fa.References[pos] = &Symbol{
 		Name: "impl",
 		Kind: SymbolImplKeyword,
 		Pos:  pos,
@@ -5947,10 +5859,6 @@ func (c *checker) registerImplKeywordHover(pos Pos, node ast.Node, info *ImplInf
 		Node: node,
 		Impl: info,
 	}
-	if len(typ) > 0 {
-		sym.Type = typ[0]
-	}
-	c.fa.References[pos] = sym
 }
 
 func mergeImplHoverInterfaces(existing, next []string) []string {
@@ -6108,12 +6016,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	// Check each item's body.
 	prevImpl := c.implBlock
 	c.implBlock = n
-	ifaceName := TypeExprBaseName(n.Interface)
 	for _, item := range n.Items {
-		if n.InferInterfaceMethods && n.Interface != nil && !implItemClaimsInterface(item, ifaceName) {
-			continue
-		}
-		c.registerImplFunctionHover(item, n)
 		c.checkAttachedTests(item)
 		switch it := item.(type) {
 		case *ast.FuncDef:
@@ -6315,9 +6218,6 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 		// pos KEYS the Definitions lookup below and must stay the item's own
 		// position; dpos is only where a diagnostic points.
 		dpos := implDiagPos(n, pos)
-		if n.InferInterfaceMethods && !implItemClaimsInterface(item, iface.Name) {
-			continue
-		}
 		var sig *MethodSig
 		for i := range iface.Methods {
 			if iface.Methods[i].Name == name {
@@ -6459,13 +6359,9 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 	for _, item := range n.Items {
 		switch it := item.(type) {
 		case *ast.FuncDef:
-			if !n.InferInterfaceMethods || implItemClaimsInterface(item, iface.Name) {
-				supplied[it.Name] = true
-			}
+			supplied[it.Name] = true
 		case *ast.ExternFunc:
-			if !n.InferInterfaceMethods || implItemClaimsInterface(item, iface.Name) {
-				supplied[it.Name] = true
-			}
+			supplied[it.Name] = true
 		}
 	}
 	for i := range iface.Methods {
