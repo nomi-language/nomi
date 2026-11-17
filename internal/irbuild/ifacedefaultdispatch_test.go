@@ -170,12 +170,11 @@ func TestIfaceDefault_DispatchedCallTakesTheImplsDefault(t *testing.T) {
 			ifaceDispatchConcreteWant+ifaceDispatchErasedWant)
 	})
 	// `note` is private to shape.nomi and `mark` to impls.nomi, so each
-	// default is lowered in its own file, and main.nomi dispatches to the
-	// accessors those files build. (A concrete call from main.nomi of
-	// Circle's function, whose defaults name `mark`, is a gap the builder
-	// declines, so this program makes none.)
+	// default is lowered in its own file: main.nomi calls the accessors
+	// impls.nomi builds for Circle's function, directly on a Circle and
+	// dispatched on a Shape.
 	t.Run("the interface and its impls in other files", func(t *testing.T) {
-		verifyLambdaProgram(t, "import std::io\nimport shape.Shape\nimport impls.Circle\nimport impls.Dot\nimport impls.Tri\nimport impls.Box\n\n"+ifaceDispatchMain(ifaceDispatchErased), ifaceDispatchErasedWant,
+		verifyLambdaProgram(t, "import std::io\nimport shape.Shape\nimport impls.Circle\nimport impls.Dot\nimport impls.Tri\nimport impls.Box\n\n"+ifaceDispatchMain(ifaceDispatchConcrete+ifaceDispatchErased), ifaceDispatchConcreteWant+ifaceDispatchErasedWant,
 			map[string]string{
 				"shape.nomi": "import std::io\n\n" + ifaceDispatchShape,
 				"impls.nomi": "import std::io\nimport shape.Shape\n\n" + ifaceDispatchImpls,

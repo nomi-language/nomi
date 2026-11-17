@@ -363,8 +363,10 @@
 // pipe's subject and a trailing
 // callback count as it counts them. A call through a local copy of a
 // declared function names the function the copy was made from, and a call
-// of an interface function the checker resolved to an impl takes the impl
-// function's defaults (settleCallDefaults). A declared function named as
+// of an interface function the checker resolved to an impl takes, per
+// slot, the impl function's default where it declares one and the
+// interface's where it does not: the record names each slot's declaration
+// (DefaultedCall.From, settleCallDefaults). A declared function named as
 // a value where fewer parameters are expected records the slots its
 // call fills (DefaultedRefs). The IR builder fills omitted parameters
 // from these records alone.

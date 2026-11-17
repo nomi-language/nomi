@@ -1,6 +1,10 @@
 package analysis
 
-import "github.com/nomi-language/nomi/internal/ast"
+import (
+	"slices"
+
+	"github.com/nomi-language/nomi/internal/ast"
+)
 
 // DefaultedCall is what fills the parameters a call leaves out
 // (FileAnalysis.CallDefaults, made with the call's placement,
@@ -22,6 +26,15 @@ type DefaultedCall struct {
 	File string
 	// Slots are the parameters filled from their defaults, ascending.
 	Slots []int
+	// From, parallel to Slots, is the declaration whose default fills
+	// each slot. It is Decl, except in the record of a call that reaches
+	// an impl function the checker resolved (DispatchImpl, Decl that
+	// function) which declares no default at a slot its interface
+	// function defaults: that slot's is the interface function's
+	// (*ast.InterfaceMethod). The default of the function that runs is
+	// used, per parameter, and the interface's where it declares none
+	// (spec §12 *Item kinds*). SlotParams reads it.
+	From []ast.Node
 	// Ref, for a call through a local name that copies a declared
 	// function (`g = parse` then `g("1")`, calleeCopiesADeclaration), is
 	// the expression the copy was made from (`parse`): the call goes
@@ -64,15 +77,16 @@ func (c *checker) recordDefaultedRef(node ast.Node, n int) {
 	if c.fa.DefaultedRefs == nil {
 		c.fa.DefaultedRefs = map[ast.Node]*DefaultedCall{}
 	}
-	c.fa.DefaultedRefs[node] = &DefaultedCall{Decl: sym.Node, Params: decl, File: sym.SourceFile, Slots: slots}
+	c.fa.DefaultedRefs[node] = &DefaultedCall{Decl: sym.Node, Params: decl, File: sym.SourceFile, Slots: slots, From: sameFrom(sym.Node, len(slots))}
 }
 
 // settleCallDefaults points each recorded call of an interface function
 // that the checker resolved to an impl (DispatchImpl) at the impl
-// function's parameters, once every body is checked and the dispatch
-// records are final: the call fills its omitted parameters from the
-// function it reaches. An impl function without a default at a recorded
-// slot keeps the interface's.
+// function, once every body is checked and the dispatch records are
+// final: the call fills each omitted parameter from the function it
+// reaches where that function declares a default, and from the
+// interface's where it declares none (From). A call none of whose omitted
+// parameters the impl function defaults keeps the interface's record.
 func (c *checker) settleCallDefaults() {
 	for call, rec := range c.fa.CallDefaults {
 		if _, iface := rec.Decl.(*ast.InterfaceMethod); !iface || rec.Ref != nil {
@@ -90,18 +104,45 @@ func (c *checker) settleCallDefaults() {
 		if !ok || len(fd.Params) != len(rec.Params) {
 			continue
 		}
-		own := true
-		for _, s := range rec.Slots {
-			own = own && fd.Params[s].Default != nil
+		from := make([]ast.Node, len(rec.Slots))
+		own := false
+		for i, s := range rec.Slots {
+			from[i] = rec.Decl
+			if fd.Params[s].Default != nil {
+				from[i], own = fd, true
+			}
 		}
 		if !own {
 			continue
 		}
-		rec.Decl, rec.Params = fd, fd.Params
+		rec.Decl, rec.Params, rec.From = fd, fd.Params, from
 		if p := c.fa.Program(); p != nil {
 			if declaring := p.ScopedFunctionFiles[fd]; declaring != nil {
 				rec.File = declaring.FilePath
 			}
 		}
 	}
+}
+
+// sameFrom is the From of a record whose n slots all take decl's defaults.
+func sameFrom(decl ast.Node, n int) []ast.Node {
+	from := make([]ast.Node, n)
+	for i := range from {
+		from[i] = decl
+	}
+	return from
+}
+
+// SlotSource is the declaration whose default fills slot, one of Slots
+// (From), and the parameter list holding that default: Params, or the
+// interface function's own where From names it and Decl is the impl's.
+func (r *DefaultedCall) SlotSource(slot int) (ast.Node, []ast.Param) {
+	i := slices.Index(r.Slots, slot)
+	if i < 0 || i >= len(r.From) {
+		panic("analysis: SlotSource of a slot its record does not fill")
+	}
+	if im, iface := r.From[i].(*ast.InterfaceMethod); iface && r.From[i] != r.Decl {
+		return im, im.Params
+	}
+	return r.From[i], r.Params
 }

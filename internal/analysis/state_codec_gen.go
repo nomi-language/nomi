@@ -252,6 +252,7 @@ func (e *stateEncoder) stDefaultedCall(x *DefaultedCall) {
 	e.stSast_Param(x.Params)
 	e.str(string(x.File))
 	e.stSint(x.Slots)
+	e.stSast_Node(x.From)
 	e.stast_Node(x.Ref)
 }
 
@@ -260,6 +261,7 @@ func (d *stateDecoder) stDefaultedCall(x *DefaultedCall) {
 	x.Params = d.stSast_Param()
 	x.File = string(d.str())
 	x.Slots = d.stSint()
+	x.From = d.stSast_Node()
 	x.Ref = d.stast_Node()
 }
 
@@ -9629,4 +9631,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "ed28f56034f44db8"
+const stateCodecDigest = "3cf84273a42302b8"

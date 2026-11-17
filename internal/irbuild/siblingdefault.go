@@ -207,11 +207,15 @@ func (g *gen) irSlotAccessor(fd *ast.FuncDef, sig *fnSig, sym *ir.Symbol, name s
 // defaultHome is where a call of site, a sibling file's impl function
 // whose unit's gen is owning, fills the parameters it leaves out
 // (fillCallDefaults): the accessors owning builds for the function
-// (irImplSlotDefaults), or for the instance of a withheld member
-// (methodInstAccessors), and none for any other.
+// (irImplSlotDefaults), for the instance of a withheld member
+// (methodInstAccessors), or, for an interface's impl function, for the
+// parameters its interface function defaults (implSlotHome), and none for
+// any other.
 func (site *implMemberSite) defaultHome(owning *gen) defaultHome {
 	home := defaultHome{owner: owning}
 	switch {
+	case site.iface != "" && site.withheld == nil && site.item != nil && site.item.impl != nil:
+		return owning.implSlotHome(site.item.impl, site.item)
 	case site.accessorDefaults():
 		callee := owning.irCalleeSym(site.item, site.symName)
 		home.accessor = func(slot int) *ir.Symbol { return owning.irFileSlotSym(callee, site.symName, slot) }

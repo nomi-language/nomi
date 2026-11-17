@@ -347,10 +347,15 @@
 // (DefaultedRefs). Every call route places the written operands and hands
 // the defaulted slots to one function, `fillCallDefaults` (irdefaults.go),
 // which reads only those records; the routes supply where the callee is
-// declared (`defaultHome`). A call through a local copy of a declared function (`g
+// declared (`defaultHome`). The record names, per omitted slot, the
+// declaration whose default fills it (`analysis.DefaultedCall.From`): an
+// impl function's slots it does not default are its interface's. The
+// slots are filled in runs of one declaration each (`defaultRuns`), each
+// under that declaration's parameter names. A call through a local copy of a declared function (`g
 // = parse`) goes through the function the record's Ref names. A call of
 // an interface function on a type parameter takes, at each instance, the
-// defaults of the impl function it reaches (`defaultParams`). A call on an
+// default of the impl function it reaches where that function declares one
+// (`defaultParams`). A call on an
 // interface value fills each omitted slot by a call dispatched on the
 // receiver to that slot's own dispatch symbol, which each impl's entry
 // answers with its accessor for the slot (`slotDispatchHome`,
@@ -944,11 +949,18 @@
 // as the function's linkage name with ` default N`), and as each impl
 // function is lowered (`irImplSlotDispatch`, from `implFunc`, so a generic
 // block's instance is under its frame) its accessor for each such slot is
-// built: its own default's (`irFileSlotRetain`) or the interface's at its
-// kinds (`irIfaceSlotSym`). `irRecordImpls` and `irRecordBoxedImpls`
+// built: its own default's (`irImplOwnSlotRetain`) or the interface's at
+// its kinds (`irIfaceSlotSym`). `irRecordImpls` and `irRecordBoxedImpls`
 // record each as an entry beside the function's own, unretained where the
 // function's is or the accessor did not lower. The call dispatches to the
 // slot's symbol over the slots before it, so the receiver precedes the slot.
+// A call from another file whose receiver's type is known calls the same
+// accessor of the impl function it reaches directly (`implSlotHome`,
+// through `implMemberSite.defaultHome` and `reachedImplHome`), and so does
+// the supplier of a partial's open slot (`partialIfaceDefaults`), which
+// dispatches on an interface value instead. A partial over an interface
+// function carries none of the interface's literal defaults as its own,
+// since the impl that runs may replace them (`partialCall.literal`).
 //
 // A call in another file that leaves out a parameter default of an
 // interface function (reaching a block's function or a named-argument call)
