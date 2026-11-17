@@ -40,11 +40,6 @@ import (
 // boundary, since Go treats unexported field names from different packages as
 // different.
 //
-// The cost is legibility of the Go spelling: a nested tuple's type is spelled out
-// in full at every mention, so `(Int, (String, Bool))` reads as
-// `struct { F0 int64; F1 struct { F0 string; F1 bool } }`. That is a
-// NOMI_IRBUILD_DUMP readability cost and nothing else.
-//
 // # `==` is NOT Go's `==`, except where it provably is
 //
 // Two independent reasons, and each one is a silent wrong answer:
