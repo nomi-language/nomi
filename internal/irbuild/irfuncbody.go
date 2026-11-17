@@ -132,9 +132,6 @@ type irScalarBuilder struct {
 	// VM runner boots it before the body, so an app-field read has an app to
 	// read. See irtestgroup.go.
 	testApp bool
-	// testWalked is set for every test body: irTestBodyAttempt's callers
-	// and a `subtests` row all pass true.
-	testWalked bool
 	// qualRecord is the qualified call recordedQualCall is lowering inside a
 	// grouped case's assertion subject, and qualRecordArgs the operands
 	// irQualLowerArgs lowered for it, so its `values:` rows can be recorded

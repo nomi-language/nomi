@@ -150,7 +150,7 @@ func (g *gen) irTestBodyBuild(c testCaseDecl, name string) (*irScalarPlan, ir.Te
 		return nil, ir.TestGroup{}, irTestBodyDeclined
 	}
 	if irTestGrouped(c) {
-		if p, ok := g.irTestBodyAttempt(c, name, group, irTestGrouped(c)); ok {
+		if p, ok := g.irTestBodyAttempt(c, name, group); ok {
 			return p, group, irTestBodyBuilt
 		}
 		g.dc.close()
@@ -203,7 +203,7 @@ func (g *gen) irRetryWalkOnlyTestBodiesWith(setup func(testCaseDecl) func()) {
 		prevInTest, prevResult := g.inTest, g.result
 		g.inTest, g.result = true, kindInvalid
 		g.pushScope()
-		p, ok := g.irTestBodyAttempt(r.c, r.name, r.group, true)
+		p, ok := g.irTestBodyAttempt(r.c, r.name, r.group)
 		g.popScope()
 		g.inTest, g.result = prevInTest, prevResult
 		undo()
@@ -308,9 +308,8 @@ func irFlushLateInstances(gens []*gen) {
 	}
 }
 
-// irTestBodyAttempt builds one case's body. Every caller passes walked as
-// true.
-func (g *gen) irTestBodyAttempt(c testCaseDecl, name string, group ir.TestGroup, walked bool) (*irScalarPlan, bool) {
+// irTestBodyAttempt builds one case's body.
+func (g *gen) irTestBodyAttempt(c testCaseDecl, name string, group ir.TestGroup) (*irScalarPlan, bool) {
 	at := g.irNodePos(c.body)
 	fn := ir.NewFunc(at, name)
 	sh := &irFuncShell{fn: fn, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{},
@@ -324,7 +323,7 @@ func (g *gen) irTestBodyAttempt(c testCaseDecl, name string, group ir.TestGroup,
 	bl := &irScalarBuilder{
 		g: g, sh: sh, f: fn, b: sh.entry,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{},
-		inTest: true, testApp: group.Boot != nil, testWalked: walked,
+		inTest: true, testApp: group.Boot != nil,
 		root: c.body,
 		// A block lowered as a value (an arm of an `if` or `case` used as a
 		// value, `x = begin ... end`) opens its own defer scope, as it does in a
