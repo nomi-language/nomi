@@ -76,8 +76,6 @@ func TestLeavingOperand_AStatementAfterOneIsUnreachable(t *testing.T) {
 			returns, "remove it", "close(1)"},
 		{"a callback's break or continue", "fn f(xs: List<Int>) -> Int\n    Iter.reduce(xs, 0, fn acc, x ->\n        close(if x > 2 then break acc else continue)\n        acc + x\n    end)\nend\n",
 			"unreachable code: the statement above always exits", "remove it", "acc + x"},
-		{"a binding of a loop that never breaks", "fn f()\n    x = Iter.loop(0, fn n -> n + 1)\n    close(x)\nend\n",
-			"unreachable code: the statement above always loops forever", "remove it, or give the loop a `break` that ends it", "close(x)"},
 		{"a branch ending in one", "fn f(c: Bool) -> Int\n    if c then\n        close(if c then return 3 else return 30)\n    else\n        return 4\n    end\n    5\nend\n",
 			"unreachable code: the `if` above returns in every branch", "remove it", "5\nend"},
 	} {
@@ -101,13 +99,15 @@ func TestLeavingOperand_AStatementAfterOneIsUnreachable(t *testing.T) {
 }
 
 // An operand that leaves only in some paths, one the statement does not
-// always evaluate, and an `unreachable` that is an operand leave the next
-// statement reachable.
+// always evaluate, an `unreachable` that is an operand and a loop that
+// never breaks held as an operand leave the next statement reachable.
 func TestLeavingOperand_AStatementAfterOneThatMayNotLeaveIsReachable(t *testing.T) {
 	for _, tc := range []struct{ name, fn string }{
 		{"one arm goes on", "fn f(c: Bool) -> Int\n    close(if c then 1 else return 2)\n    3\nend\n"},
 		{"the right side of `and`", "fn f(c: Bool) -> Int\n    _b = c and (if c then return 1 else return 2)\n    3\nend\n"},
 		{"a lambda's body", "fn f(c: Bool) -> Int\n    _g = fn -> if c then return 1 else return 2\n    3\nend\n"},
+		{"a binding of a loop that never breaks", "fn f()\n    x = Iter.loop(0, fn n -> n + 1)\n    close(x)\nend\n"},
+		{"a call that takes a loop that never breaks", "fn f()\n    close(Iter.loop(0, fn n -> n + 1))\n    close(1)\nend\n"},
 		{"a binding of `unreachable`", "fn f() -> Int\n    x: Int = unreachable \"never\"\n    x\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1850,9 +1850,15 @@ func (g *gen) irScalarBody(fd *ast.FuncDef) ([]ast.Node, ast.Node) {
 }
 
 // exitingRegion reports whether n is an `if` or `case` every branch of which
-// leaves the block by `return`, `break` or `continue` or never finishes, as
-// the checker's unreachable-code rule decides, an `Iter.loop` with no
-// `break`, which never finishes, or a block whose tail leaves (blockLeaves).
+// leaves the block by `return`, `break` or `continue` or never finishes, an
+// `Iter.loop` with no `break`, which never finishes, or a block whose tail
+// leaves (blockLeaves). For an `if` or a `case` it is the checker's answer
+// for a node that is itself what leaves (analysis, AlwaysExits over
+// leavingRegion), which asks of each branch whether its statements leave,
+// through their operands too. The checker's unreachable-code rule and a
+// block's type ask the wider question of a whole statement (analysis,
+// leaves); the builder finds the region among the operands itself
+// (exitingOperand), since it lowers the operands before it.
 func (g *gen) exitingRegion(n ast.Node) bool {
 	switch v := n.(type) {
 	case *ast.If, *ast.Case:

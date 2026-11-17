@@ -4497,7 +4497,9 @@ is:
   `defer close(if c then return 1 else return 2)` nothing runs. The right
   side of `and` or `or`, an arm and a lambda's body are evaluated only
   sometimes, and are not such operands. Nor is an `unreachable` that is an
-  operand: code after `x: Int = unreachable "..."` stays legal.
+  operand, or an `Iter.loop` that never breaks: code after
+  `x: Int = unreachable "..."` and after a binding of such a loop stays
+  legal (§13).
 
 A `todo` is `Unit` and does not exit, so code after a stub stays legal, and
 no other call counts as an exit. When the branches of an `if` or `case` all
@@ -8607,9 +8609,7 @@ end
   `break` inside a nested lambda or `fn` belongs to that callback) never
   finishes: only a trap, its task's cancellation or the end of the process
   stops it. A statement after it is the error `unreachable code after a loop
-  that never breaks`, and one after a binding of it or a call that takes it
-  as an argument is `unreachable code: the statement above always loops
-  forever`.
+  that never breaks`. A binding of it is accepted, and nothing after it runs.
 - Each round is a safe point (§16), and the loop runs in constant stack space
   (§7 *Tail-call optimization*).
 
