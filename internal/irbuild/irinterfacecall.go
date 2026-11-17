@@ -19,11 +19,11 @@ func (bl *irScalarBuilder) erasedInterfacePlan(t *ast.Call, args irQualArgs, d *
 	var filled *irQualArgs
 	if args.ok && len(args.temps) == len(t.Args) && m.decl != nil && len(m.decl.Params) == len(m.params) &&
 		namedArgNode(t.Args) == nil && bl.g.leavesDefaults(t, len(m.params)) {
-		// `Named.greet(n)` omitting a defaulted parameter: the interface
-		// declares the default, so every implementation receives the same
-		// value, evaluated at the call as a direct call's default is. Each
-		// written operand goes to the slot the record gives it, so a
-		// trailing callback skips a defaulted parameter before it.
+		// `Named.greet(n)` omitting a defaulted parameter: the default of
+		// the function that runs, chosen by dispatch on the receiver as
+		// the function is (ifaceslotdispatch.go). Each written operand
+		// goes to the slot the record gives it, so a trailing callback
+		// skips a defaulted parameter before it.
 		plan, _ := bl.g.callPlan(t, len(m.params))
 		recvArg := slices.Index(plan.slots, recvAt)
 		if recvArg < 0 {
@@ -48,7 +48,7 @@ func (bl *irScalarBuilder) erasedInterfacePlan(t *ast.Call, args irQualArgs, d *
 				mobile[slot] = args.mobile[i]
 			}
 		}
-		if !bl.fillCallDefaults(t, kinds, temps, nil, defaultHome{}) {
+		if !bl.fillCallDefaults(t, kinds, temps, nil, bl.g.slotDispatchHome(d, m, recvAt)) {
 			return nil
 		}
 		full := irQualArgs{temps: temps, kinds: kinds, mobile: mobile, ok: true}

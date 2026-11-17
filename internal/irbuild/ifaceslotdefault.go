@@ -12,12 +12,14 @@ import (
 // A PARAMETER DEFAULT OF AN INTERFACE FUNCTION, FILLED IN ANOTHER FILE.
 //
 // `fn describe(s: self, prefix: String = default_prefix()) -> String { ... }`
-// in shape.nomi: a call in main.nomi that leaves `prefix` out, whether it
-// reaches an implementing block's function (`Square.describe(sq)`), an
-// erased receiver's dispatch (`Shape.describe(s)`) or a named-argument
-// call, fills the slot from the interface's declaration, which is Nomi
-// written in shape.nomi. `default_prefix` may be that file's private
-// function, and main.nomi may bind the name to something else.
+// in shape.nomi: a call in main.nomi that leaves `prefix` out and reaches
+// an implementing block's function that declares no default of its own
+// (`Square.describe(sq)`, or a named-argument call) fills the slot from the
+// interface's declaration, which is Nomi written in shape.nomi.
+// `default_prefix` may be that file's private function, and main.nomi may
+// bind the name to something else. A call on an interface value dispatches
+// to the impl's accessor (ifaceslotdispatch.go), which for such an impl is
+// the accessor built here at its kinds.
 //
 // So the slot is filled as a sibling file's `fn` default is
 // (siblingdefault.go): when every name the default mentions resolves to the
@@ -50,9 +52,12 @@ type ifaceParamDefault struct {
 // irIfaceSlotDefault identifies one accessor: the interface function, the
 // slot, and the kinds of the parameters before it and of the slot, then the
 // type arguments of the frame it is built in by name, spelled portably.
+// recv is -1, or the receiver after the slot that an accessor a call
+// dispatches to also takes (keyedSlot), whose kinds then run through it.
 type irIfaceSlotDefault struct {
 	im    *ast.InterfaceMethod
 	slot  int
+	recv  int
 	kinds string
 }
 
@@ -178,7 +183,7 @@ func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, pa
 			theirFrame[name] = ik
 		}
 	}
-	sym := owner.irIfaceSlotSym(o, theirs, theirFrame)
+	sym := owner.irIfaceSlotSym(o, theirs, theirFrame, -1)
 	pos := g.irNodePos(p.Default)
 	operands := make([]ir.Temp, i)
 	for j, t := range args[:i] {
@@ -218,9 +223,11 @@ func defaultNamesAgree(d ast.Node, owning, g *gen) bool {
 // irIfaceSlotSym is the accessor symbol for slot o of an interface function
 // this gen's file declares, over params, the kinds of the parameters up to
 // and including the slot, in frame, queued for flushIfaceSlotDefaults the
-// first time any file asks. g is the DECLARING gen.
-func (g *gen) irIfaceSlotSym(o ifaceParamDefault, params []kind, frame map[string]kind) *ir.Symbol {
-	key := irIfaceSlotDefault{im: o.im, slot: o.slot, kinds: portableArgsKey(params) + portableFrameKey(frame)}
+// first time any file asks. g is the DECLARING gen. A recv past the slot
+// makes it the accessor that also takes that receiver (keyedSlot), with
+// params running through it; -1 for none.
+func (g *gen) irIfaceSlotSym(o ifaceParamDefault, params []kind, frame map[string]kind, recv int) *ir.Symbol {
+	key := irIfaceSlotDefault{im: o.im, slot: o.slot, recv: recv, kinds: portableArgsKey(params) + portableFrameKey(frame)}
 	if r := g.ifaceSlotDefaults[key]; r != nil {
 		return r.sym
 	}
@@ -242,11 +249,16 @@ func (g *gen) flushIfaceSlotDefaults() {
 			r.built = true
 			im := r.key.im
 			fd := &ast.FuncDef{Name: im.Name, Params: im.Params, Line: im.Line, Col: im.Col}
-			sig := &fnSig{params: r.params, decl: fd, lowerable: true, ifaceFrame: r.frame}
+			params, slot := r.params, r.key.slot
+			if r.key.recv > slot {
+				fd, params = keyedSlot(fd, params, slot, r.key.recv)
+				slot++
+			}
+			sig := &fnSig{params: params, decl: fd, lowerable: true, ifaceFrame: r.frame}
 			if len(r.frame) > 0 {
 				g.pushIfaceSubst(r.frame)
 			}
-			g.irSlotAccessorRetain(fd, sig, r.sym, r.name, r.key.slot)
+			g.irSlotAccessorRetain(fd, sig, r.sym, r.name, slot)
 			if len(r.frame) > 0 {
 				g.popIfaceSubst()
 			}

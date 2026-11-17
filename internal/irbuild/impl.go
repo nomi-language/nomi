@@ -1497,6 +1497,9 @@ func (g *gen) implFunc(d *implDef, it *implItem) {
 	// defaults alone can name calls an accessor for it (siblingdefault.go),
 	// built outside the body's scope.
 	defer g.irImplSlotDefaults(d, it)
+	// A call on an interface value that leaves a defaulted parameter out
+	// dispatches to this function's accessor for it (ifaceslotdispatch.go).
+	defer g.irImplSlotDispatch(d, it)
 
 	g.pushScope()
 	defer g.popScope()

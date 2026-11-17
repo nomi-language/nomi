@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 378
+records 379
 declared-cases 0
 failing 85
 C assert_subject_test.nomi@295b6bb031afecb5
@@ -1559,6 +1559,108 @@ T         = Date{day: 4, month: 5, year: 2026}
 T       Date.to_string(d)
 T         = "2026-05-04"
 T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@ef5a064016279d67
+E 0
+N 0
+H 629e274853fa397fc5d2137ac31ce2a4a05e2d89b0c5e3f53c27b056d5306950
+S -- control_test.nomi 1625 --
+S import std::io
+S
+S fn note(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, scale: Int = note("shape scale", 1), tail: Int = note("shape tail", scale + Shape.side(value))) -> Int
+S         Shape.side(value) * scale + tail
+S     end
+S end
+S
+S fn mark(label: String, n: Int) -> Int
+S     io.print(label)
+S     n
+S end
+S
+S pub struct Circle
+S     r: Int
+S end
+S
+S impl Shape for Circle
+S     fn side(c: Circle) -> Int
+S         c.r
+S     end
+S
+S     fn area(c: Circle, scale: Int = mark("circle scale", c.r * 10), tail: Int = mark("circle tail", scale * 2)) -> Int
+S         c.r * scale + tail
+S     end
+S end
+S
+S pub struct Dot
+S     n: Int
+S end
+S
+S impl Shape for Dot
+S     fn side(d: Dot) -> Int
+S         d.n
+S     end
+S end
+S
+S pub struct Tri
+S     n: Int
+S end
+S
+S impl Shape for Tri
+S     fn side(t: Tri) -> Int
+S         t.n
+S     end
+S
+S     fn area(t: Tri, scale: Int, tail: Int) -> Int
+S         t.n * scale + tail + 1000
+S     end
+S end
+S
+S pub struct Box<T>
+S     v: T
+S     n: Int
+S end
+S
+S impl<T> Shape for Box<T>
+S     fn side(b: Box<T>) -> Int
+S         b.n
+S     end
+S
+S     fn area(b: Box<T>, scale: Int = mark("box scale", b.n + 1), tail: Int = mark("box tail", scale * 3)) -> Int
+S         b.n * scale + tail
+S     end
+S end
+S
+S impl Shape for List<Int>
+S     fn side(xs: List<Int>) -> Int
+S         List.length(xs)
+S     end
+S
+S     fn area(xs: List<Int>, scale: Int = mark("list scale", 7), tail: Int) -> Int
+S         List.length(xs) * scale + tail
+S     end
+S end
+S
+S test "a call on a Shape takes its impl's default"
+S     s: Shape = Circle{r: 2}
+S     assert Shape.area(s) == 80
+S     d: Shape = Dot{n: 3}
+S     assert Shape.area(d, 2) == 11
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a call on a Shape takes its impl's default
+T   circle scale
+T   circle tail
+T   shape tail
+T test result: ok. 1 passed, 0 failed
 T
 C control_test.nomi@f3dda2b03e62e716
 E 1

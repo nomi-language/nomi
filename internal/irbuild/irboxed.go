@@ -84,6 +84,13 @@ type irBoxPlan struct {
 type irBoxedImpl struct {
 	method, typ, fn *ir.Symbol
 	owner           *gen
+	// iface, m and item are the program interface function the entry
+	// implements and the impl function owner lowers for it, whose
+	// defaulted parameters' entries go with it (irRecordSlotDispatch); nil
+	// for a std interface's entry.
+	iface *ifaceDef
+	m     *ifaceMethod
+	item  *implItem
 }
 
 // irBoxTypeToken identifies the symbol a boxed container's impls are
@@ -222,7 +229,7 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind, impl *ast.ImplBlock) *irBoxPlan 
 			return nil
 		}
 		fn := found.g.irCalleeSym(it, found.d.recv.nomi()+"."+it.name)
-		p.impls = append(p.impls, irBoxedImpl{method: method, typ: p.typ, fn: fn, owner: found.g})
+		p.impls = append(p.impls, irBoxedImpl{method: method, typ: p.typ, fn: fn, owner: found.g, iface: d, m: m, item: it})
 	}
 	return p
 }
@@ -630,6 +637,9 @@ func (g *gen) irRecordBoxedImpls() {
 			if e.method != nil {
 				g.irMod.ImplementUnretained(e.method)
 			}
+			if e.iface != nil {
+				g.irRecordSlotDispatch(e.iface, e.m, nil, nil, nil)
+			}
 			continue
 		}
 		if e.method == nil {
@@ -639,6 +649,9 @@ func (g *gen) irRecordBoxedImpls() {
 			continue
 		}
 		g.irMod.Implement(e.method, e.typ, e.fn)
+		if e.iface != nil {
+			g.irRecordSlotDispatch(e.iface, e.m, e.item, e.owner, e.typ)
+		}
 	}
 }
 

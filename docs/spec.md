@@ -709,9 +709,8 @@ elements: a collection, a `Maybe` (zero or one element), a `Range`, a lazy
 `Iter` chain, or a type with an `impl Iter`. Its elements join in the order
 it hands them out. A spread that is no `Iter` is
 ``list spread `..` requires an Iter of the list's elements, got Int`` (or
-`vector`, `set`), and one of other elements is
-`list spread element type mismatch: Int vs String`. An error about a spread
-is reported at its `..`, in every kind of literal.
+`vector`, `set`). An error about a spread is reported at its `..`, in every
+kind of literal.
 
 Where the literal's collection of an element type is expected, the literal
 is that collection, and each spread's elements and each element convert to
@@ -722,13 +721,19 @@ and `[..ss, "a"]` a `Set<Display>` for a set `ss`.
 
 A bracket literal with no expected type is the collection its first spread
 with a type of its own is, when that is a vector or a set (§3 *Literal
-forms*). A list literal with no expected type takes its element type from
-its first spread whose value has a type of its own (not a literal, and not
-a form that takes its type from its position), and its elements are built
-as that type, as they are under an annotation (§5 *Type argument
-conversion*): with `routes: List<(Route, Handler)>`,
-``[(Route`GET /`, home), ..routes]`` is a `List<(Route, Handler)>` though
-`home` is a `(Request) -> Response`.
+forms*). Its spreads decide its element type, wherever they are written:
+the first spread's element type is the literal's, and each element is
+built as that type, as it is under an annotation (§5 *Type argument
+conversion*). With `xs: List<Int>`, `["s", ..xs]` is
+`list element type mismatch: expected Int, got String` at `"s"`, and a later
+spread of other elements, `[..xs, ..words]` with `words: List<String>`, is
+`list spread element type mismatch: expected Int, got String` at its `..`
+(or `vector`, `set`). An element or later spread of an ancestor of that
+type, or of a subtype that shares one with it, joins with it as the
+nearest shared ancestor (§4 *Chains and conversion*): with
+`ps: List<PositiveInt>` and `n: Int`, `[..ps, n]` is a `List<Int>`. With
+`routes: List<(Route, Handler)>`, ``[(Route`GET /`, home), ..routes]`` is a
+`List<(Route, Handler)>` though `home` is a `(Request) -> Response`.
 
 A map spread is a map. Each spread must be a `Map<K, V>`
 (``map spread `..` requires a map, got Point``), all of one type
@@ -7308,6 +7313,41 @@ end
 - A Nomi-bodied default may give its trailing parameters default values
   (`fn announce(value: self, loud: Bool = False) -> String`). A required
   or host-backed function may not.
+- A call that leaves a defaulted parameter out takes the default of the
+  function that runs: the impl's, when its function declares one for that
+  parameter, otherwise the interface's. That holds however the call is
+  written: on the type, interface-qualified, through a type parameter, or on
+  an interface value, where the impl, and with it the default, is chosen
+  when the call runs. Which parameters a call may leave out is the
+  declaration it names: `Circle.area(c)` needs a default on Circle's
+  function, `Shape.area(s)` one on the interface's.
+
+```nomi
+interface Shape
+    open fn area(_value: self, scale: Int = 1) -> Int
+        scale
+    end
+end
+
+struct Circle
+    r: Int
+end
+
+impl Shape for Circle
+    fn area(c: Circle, scale: Int = c.r * 10) -> Int
+        c.r * scale
+    end
+end
+
+struct Dot end
+
+impl Shape for Dot end
+
+fn main()
+    shapes: List<Shape> = [Circle{r: 2}, Dot{}]
+    dbg shapes |> Iter.map(&Shape.area(&1)) |> Iter.to_list() // [40, 1]
+end
+```
 - An operation with no `self` that belongs with the interface goes in an
   inherent `impl Iface` block beside it and is called owner-qualified
   (`Iter.from(0)`).

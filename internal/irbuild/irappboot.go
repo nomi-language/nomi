@@ -452,6 +452,7 @@ func (g *gen) irRecordImpls() {
 			}
 			if it == nil {
 				g.irMod.ImplementUnretained(method)
+				g.irRecordSlotDispatch(iface, m, nil, g, nil)
 				continue
 			}
 			fn := g.irCalleeSym(it, m.name)
@@ -464,9 +465,13 @@ func (g *gen) irRecordImpls() {
 				// body, which must block the program before it runs
 				// (vm.NoImplementation).
 				g.irMod.ImplementUnretained(method)
+				g.irRecordSlotDispatch(iface, m, nil, g, nil)
 				continue
 			}
 			g.irMod.Implement(method, typ, fn)
+			// Each defaulted parameter's accessor, which a call leaving it
+			// out dispatches to (ifaceslotdispatch.go).
+			g.irRecordSlotDispatch(iface, m, it, g, typ)
 		}
 	}
 	g.stdProgHeldImpls()
@@ -684,38 +689,77 @@ func irKeyImplRecv(k kind) bool {
 }
 
 // irIfaceMethodSym is the symbol a dispatched call to interface method m of d
-// names and an impl of it is recorded under. A local interface's method is
-// this unit's; a sibling file's (d a mirror) is the DECLARING unit's, interned
-// in that unit's table as irSiblingCalleeSym interns a sibling `fn`, so a
-// dispatch in one file finds an impl recorded in another. nil when the
-// declaring unit's gen or its declaration is not available.
+// names and an impl of it is recorded under: the program's for a std
+// interface (stdprogiface.go), else the one its home interns
+// (ifaceMethodHome). nil when the declaring unit's gen or its declaration
+// is not available.
 func (g *gen) irIfaceMethodSym(d *ifaceDef, m *ifaceMethod) *ir.Symbol {
 	if d.stdOrigin != "" {
-		// A std interface: the program's symbol (stdprogiface.go).
 		return g.stdProgMethodSym(d, m)
 	}
+	owning, token, name := g.ifaceMethodHome(d, m)
+	if owning == nil {
+		return nil
+	}
+	return owning.irCalleeSym(token, name)
+}
+
+// irSlotDispatchToken identifies the dispatched default of one parameter
+// of an interface method: method is the method's own token
+// (ifaceMethodHome), slot the parameter.
+type irSlotDispatchToken struct {
+	method any
+	slot   int
+}
+
+// irIfaceSlotDispatchSym is the symbol a dispatched call that leaves out
+// slot of interface method m of d names for that slot's default, and each
+// impl records its accessor for the slot under (ifaceslotdispatch.go),
+// interned beside the method's own symbol. nil for a std interface, none
+// of whose functions declares a parameter default, and where
+// irIfaceMethodSym is nil.
+func (g *gen) irIfaceSlotDispatchSym(d *ifaceDef, m *ifaceMethod, slot int) *ir.Symbol {
+	if d.stdOrigin != "" {
+		return nil
+	}
+	owning, token, name := g.ifaceMethodHome(d, m)
+	if owning == nil {
+		return nil
+	}
+	return owning.irCalleeSym(irSlotDispatchToken{method: token, slot: slot}, fileSlotName(name, slot))
+}
+
+// ifaceMethodHome is where program interface method m of d is interned:
+// the gen whose table holds it, its token and its name. A generic
+// interface's instance is its template's declaring unit's
+// (instMethodHome); a local interface's method is this unit's; a sibling
+// file's (d a mirror) is the DECLARING unit's, interned in that unit's
+// table as irSiblingCalleeSym interns a sibling `fn`, so a dispatch in one
+// file finds an impl recorded in another. A nil gen when that unit's gen
+// or declaration is not available.
+func (g *gen) ifaceMethodHome(d *ifaceDef, m *ifaceMethod) (*gen, any, string) {
 	if d.instOf != nil {
 		// `Gets<String>.got`: the instance's own table (instimpl.go).
-		return g.instMethodSym(d, m)
+		return g.instMethodHome(d, m)
 	}
 	if d.foreign == "" {
-		return g.irCalleeSym(m, d.nomi+"."+m.name)
+		return g, m, d.nomi + "." + m.name
 	}
 	if g.reg == nil || d.unit < 0 || d.unit >= len(g.reg.gens) {
-		return nil
+		return nil, nil, ""
 	}
 	owning := g.reg.gens[d.unit]
 	if owning == nil {
-		return nil
+		return nil, nil, ""
 	}
 	for _, od := range owning.ifaceOrder {
 		if od.decl == d.decl && od.foreign == "" {
 			if om := od.methods[m.name]; om != nil {
-				return owning.irCalleeSym(om, od.nomi+"."+om.name)
+				return owning, om, od.nomi + "." + om.name
 			}
 		}
 	}
-	return nil
+	return nil, nil, ""
 }
 
 // appFieldStore lowers the value of w and one Store over the read's

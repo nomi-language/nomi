@@ -327,8 +327,7 @@ func (c *checker) spreadKind(n *ast.ListLit) ast.SeqKind {
 // checkSeqLit types the literal n as a collection of kind, where expected
 // is the type its position expects, nil for none. Only an expected type of
 // that collection, or an `Iter`, gives its elements a type. A literal with
-// spreads whose elements have one is checked the same way for the three
-// kinds (checkSpreadLitExpecting).
+// spreads is checked the same way for the three kinds (checkSeqSpreadLit).
 func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) Type {
 	switch kind {
 	case ast.SeqVector:
@@ -340,10 +339,7 @@ func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) T
 			if !ok {
 				elemTy = nil
 			}
-			if c.spreadLitExpects(n, elemTy) {
-				return c.checkSpreadLitExpecting(n, vectorSpreads, elemTy)
-			}
-			return c.checkVectorUpdateLit(n, elemTy)
+			return c.checkSeqSpreadLit(n, vectorSpreads, elemTy)
 		}
 		if ok {
 			return c.checkVectorLitExpecting(n, elemTy)
@@ -355,13 +351,10 @@ func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) T
 			elemTy, ok = iterElemType(expected)
 		}
 		if len(n.Spreads) > 0 {
-			if ok && c.spreadLitExpects(n, elemTy) {
-				return c.checkSpreadLitExpecting(n, setSpreads, elemTy)
+			if !ok {
+				elemTy = nil
 			}
-			if !isSetType(expected) {
-				expected = nil
-			}
-			return c.checkSetUpdateLit(n, expected)
+			return c.checkSeqSpreadLit(n, setSpreads, elemTy)
 		}
 		if ok {
 			return c.checkSetLitExpecting(n, elemTy)
@@ -384,10 +377,7 @@ func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) T
 		// them, so an expected list pushes its element type into each head
 		// (`[.Red, ..rest]` against `List<Color>`) and the whole into the
 		// tail.
-		if c.spreadLitExpects(n, elemTy) {
-			return c.checkSpreadLitExpecting(n, listSpreads, elemTy)
-		}
-		return c.checkListSpreadLit(n)
+		return c.checkSeqSpreadLit(n, listSpreads, elemTy)
 	}
 	if elemTy != nil {
 		// Heterogeneous list literals need the expected element type pushed

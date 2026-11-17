@@ -310,7 +310,11 @@
 // declared (`defaultHome`). A call through a local copy of a declared function (`g
 // = parse`) goes through the function the record's Ref names. A call of
 // an interface function on a type parameter takes, at each instance, the
-// defaults of the impl function it reaches (`defaultParams`).
+// defaults of the impl function it reaches (`defaultParams`). A call on an
+// interface value fills each omitted slot by a call dispatched on the
+// receiver to that slot's own dispatch symbol, which each impl's entry
+// answers with its accessor for the slot (`slotDispatchHome`,
+// ifaceslotdispatch.go).
 //
 // A call into another file that omits a defaulted parameter fills it at the
 // call when every name the default mentions means the same there, and
@@ -891,9 +895,24 @@
 // dispatch entry, and a std type's, is a thunk that makes the direct call
 // (`stdProgThunk`, recorded by `irRecordImpls`).
 //
+// A call that leaves out a parameter default of an interface function
+// takes the default of the function that runs: the impl function's when
+// it declares one for the slot, else the interface's. A call on an
+// interface value chooses it by dispatch (ifaceslotdispatch.go): each
+// defaulted parameter of a dispatchable interface function has a dispatch
+// symbol interned beside the function's (`irIfaceSlotDispatchSym`, linked
+// as the function's linkage name with ` default N`), and as each impl
+// function is lowered (`irImplSlotDispatch`, from `implFunc`, so a generic
+// block's instance is under its frame) its accessor for each such slot is
+// built: its own default's (`irFileSlotRetain`) or the interface's at its
+// kinds (`irIfaceSlotSym`). `irRecordImpls` and `irRecordBoxedImpls`
+// record each as an entry beside the function's own, unretained where the
+// function's is or the accessor did not lower. The call dispatches to the
+// slot's symbol over the slots before it, so the receiver precedes the slot.
+//
 // A call in another file that leaves out a parameter default of an
-// interface function (reaching a block's function, an erased receiver's
-// dispatch or a named-argument call) fills it as a sibling file's `fn`
+// interface function (reaching a block's function or a named-argument call)
+// fills it as a sibling file's `fn`
 // default is (ifaceslotdefault.go): at the call under the declaring file's
 // names (`lowerNamesFrom`) when every name it mentions resolves to the same
 // declaration in both files (`defaultNamesAgree`), and otherwise through an

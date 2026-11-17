@@ -152,8 +152,16 @@ func (g *gen) linkName(token any, name string) string {
 			return ""
 		}
 		return within(g.typeLink(t.def), "."+t.variant+"."+t.field+" default")
+	case irSlotDispatchToken:
+		return within(g.linkName(t.method, name), " default "+strconv.Itoa(t.slot+1))
 	case irIfaceSlotDefault:
-		return within(g.declLink(t.im), "<"+t.kinds+"> default "+strconv.Itoa(t.slot+1))
+		link := within(g.declLink(t.im), "<"+t.kinds+"> default "+strconv.Itoa(t.slot+1))
+		if t.recv >= 0 {
+			return within(link, " by "+strconv.Itoa(t.recv+1))
+		}
+		return link
+	case irKeyedSlotDefault:
+		return within(t.callee.Link(), " default "+strconv.Itoa(t.slot+1)+" by "+strconv.Itoa(t.key+1))
 	case irFileSlotDefault:
 		return within(t.callee.Link(), " default "+strconv.Itoa(t.slot+1))
 	case irSlotDefault:

@@ -7,7 +7,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/ir"
 )
 
 // A generic interface implemented at several type arguments.
@@ -215,17 +214,18 @@ type instMethodToken struct {
 	method string
 }
 
-// instMethodSym is the dispatch symbol of an instance's method m.
-func (g *gen) instMethodSym(d *ifaceDef, m *ifaceMethod) *ir.Symbol {
+// instMethodHome is where an instance's method m is interned: the gen
+// declaring the template, the token and the name (ifaceMethodHome).
+func (g *gen) instMethodHome(d *ifaceDef, m *ifaceMethod) (*gen, any, string) {
 	owning := g
 	if d.foreign != "" {
 		if g.reg == nil || d.unit < 0 || d.unit >= len(g.reg.gens) || g.reg.gens[d.unit] == nil {
-			return nil
+			return nil, nil, ""
 		}
 		owning = g.reg.gens[d.unit]
 	}
 	token := instMethodToken{tpl: d.instOf, args: portableArgsKey(d.instArgs), method: m.name}
-	return owning.irCalleeSym(token, ifaceInstLabel(d)+"."+m.name)
+	return owning, token, ifaceInstLabel(d) + "." + m.name
 }
 
 // ifaceInstTypeOf is the existential of a generic interface named at type
