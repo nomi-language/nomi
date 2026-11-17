@@ -19000,63 +19000,31 @@ func declaredTypeParamsByName(ft *FuncType, declared []ast.TypeParam) map[string
 // which turbofish would bind by appearance rather than declaration. Used to map
 // turbofish type args onto the callee's type params.
 func collectOrderedTypeParams(ft *FuncType) []*TypeParam_ {
-	seen := map[*TypeParam_]bool{}
 	var out []*TypeParam_
-	var walk func(t Type)
-	walk = func(t Type) {
+	var visit func(Type) bool
+	visit = func(t Type) bool {
 		switch tt := t.(type) {
+		case *TypeVar:
+			// The signature as it is written: a solved variable is not
+			// looked through.
+			return false
 		case *TypeParam_:
-			if !seen[tt] {
-				seen[tt] = true
+			if !slices.Contains(out, tt) {
 				out = append(out, tt)
 			}
-		case *ListType:
-			walk(tt.Elem)
-		case *MapType:
-			walk(tt.Key)
-			walk(tt.Val)
-		case *TupleType:
-			for _, e := range tt.Elems {
-				walk(e)
-			}
-		case *FuncType:
-			for _, p := range tt.Params {
-				walk(p)
-			}
-			walk(tt.Return)
-		case *StructType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
-		case *EnumType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
-		case *InterfaceType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
 		case *DistinctType:
-			// Generic opaque externs (Channel<T>, Task<T>) carry their params
-			// in TypeArgs; primitive distinct wrappers carry an Inner.
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
 			// A generic distinct type's Inner is written in its own
 			// parameters, which its TypeArgs bind.
-			if tt.Inner != nil && len(tt.TypeParamDefs) == 0 {
-				walk(tt.Inner)
-			}
-		case *AnonStructType:
-			for _, f := range tt.Fields {
-				walk(f.Type)
+			if len(tt.TypeParamDefs) == 0 {
+				walkType(tt.Inner, visit)
 			}
 		}
+		return true
 	}
 	for _, p := range ft.Params {
-		walk(p)
+		walkType(p, visit)
 	}
-	walk(ft.Return)
+	walkType(ft.Return, visit)
 	return out
 }
 

@@ -28,6 +28,39 @@ func TestComparisonErasesARefinementInsideAnAnonymousStruct(t *testing.T) {
 	}
 }
 
+// A function's type parameters are the ones its signature names, in
+// order, wherever it names them: one only a conjunction's member names
+// takes an explicit type argument, as one a single interface names does.
+func TestTypeParameterInAConjunctionTakesAnExplicitArgument(t *testing.T) {
+	decls := "interface Source<T>\n  fn pull(s: self) -> Maybe<T>\nend\n\n" +
+		"interface Named\n  fn name(s: self) -> String\nend\n\n" +
+		"struct Ints\n  n: Int\nend\n\n" +
+		"impl Source<Int> for Ints\n  fn pull(s: Ints) -> Maybe<Int>\n    Some(s.n)\n  end\nend\n\n" +
+		"impl Named for Ints\n  fn name(s: Ints) -> String\n    \"${s.n}\"\n  end\nend\n\n" +
+		"fn one<T>(s: Source<T>) -> Bool\n  Source.pull(s) |> Maybe.is_some()\nend\n\n" +
+		"fn both<T>(s: Source<T> and Named) -> Bool\n  Source.pull(s) |> Maybe.is_some()\nend\n\n"
+	cases := map[string]string{
+		"interface (already accepted)": "fn f() -> Bool\n  one<Int>(Ints{n: 1})\nend\n",
+		"conjunction":                  "fn f() -> Bool\n  both<Int>(Ints{n: 1})\nend\n",
+		"conjunction, inferred":        "fn f() -> Bool\n  both(Ints{n: 1})\nend\n",
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(decls + body)
+			expectNoStdlibErrors(t, errs)
+		})
+	}
+	// The argument is checked as the parameter's: one the impl does not
+	// meet is still refused.
+	_, errs := checkSourceWithStdlib(decls + "fn f() -> Bool\n  both<String>(Ints{n: 1})\nend\n")
+	if len(errs) == 0 {
+		t.Fatal("both<String>(Ints{n: 1}) is accepted, though Ints is a Source<Int>")
+	}
+	if want := "argument 1: expected Named and Source<String>, got Ints"; errs[0].Message != want {
+		t.Fatalf("both<String>(Ints{n: 1}) reports %q, want %q", errs[0].Message, want)
+	}
+}
+
 // A lambda after an element that is a function returning an enum is
 // checked against that function type, so a dot-leading variant in its body
 // resolves, as one in a later tuple or constructor does.
