@@ -576,3 +576,336 @@ end
 		"Err(\"empty\")\nOk(42)\nErr(\"bad x\")\n"+
 		"120\n5\n3\n140\n160\n8\n[5]\n")
 }
+
+// An `if` or `case` whose every arm returns is lifted out of every operand
+// that always evaluates it, after the operands before it: a string's hole,
+// `dbg`, a `defer`'s argument, a destructure's value, a pattern binding's, a
+// `return`'s, a map, range, vector and set literal's, a spread and an
+// element beside one (spreads first), a struct update's field, `is`, `as`, a
+// named argument, a pipe stage's argument and a field's object.
+func TestIRDivergedArms_EveryOperandPosition(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const src = `import std::io
+
+struct Pt
+    x: Int
+    y: Int
+end
+
+fn n(i: Int) -> Int
+    io.print("n${i}")
+    i
+end
+
+fn note(a: Int, b: Int) -> Unit
+    io.print("note ${a} ${b}")
+end
+
+fn pair(a: Int, b: Int) -> (Int, Int)
+    (a, b)
+end
+
+fn wrap(a: Int) -> Maybe<Int>
+    Some(a)
+end
+
+fn more(a: Int) -> List<Int>
+    [a]
+end
+
+fn base(a: Int) -> Pt
+    Pt{x: a, y: a}
+end
+
+fn add(a: Int, b: Int) -> Int
+    a + b
+end
+
+fn interp(c: Bool) -> Int
+    s = "a ${n(1)} ${if c then return 10 else return 20} ${n(2)}"
+    String.length(s)
+end
+
+fn debug(c: Bool) -> Int
+    dbg(if c then return 11 else return 21)
+    3
+end
+
+fn deferred(c: Bool) -> Int
+    defer note(n(1), if c then return 12 else return 22)
+    3
+end
+
+
+fn tuple(c: Bool) -> Int
+    (a, b) = pair(n(1), if c then return 14 else return 24)
+    a + b
+end
+
+fn pattern(c: Bool) -> Int
+    Some(v) = wrap(if c then return 15 else return 25) else return 0
+    v
+end
+
+fn returned(c: Bool) -> Int
+    return n(1) + (if c then return 16 else return 26)
+end
+
+fn map_lit(c: Bool) -> Int
+    m = {n(1) => n(2), n(3) => if c then return 17 else return 27}
+    Iter.count(m)
+end
+
+fn range_lit(c: Bool) -> Int
+    r = n(1)..(if c then return 18 else return 28)
+    Iter.count(r)
+end
+
+fn vector_lit(c: Bool) -> Int
+    v = Vector[n(1), if c then return 19 else return 29, n(2)]
+    Vector.length(v)
+end
+
+fn set_lit(c: Bool) -> Int
+    v = Set[n(1), if c then return 30 else return 40]
+    Iter.count(v)
+end
+
+fn spread_item(c: Bool) -> Int
+    v = [n(1), ..more(n(2)), if c then return 31 else return 41]
+    List.length(v)
+end
+
+fn spread_head(c: Bool) -> Int
+    v = [n(1), ..more(if c then return 32 else return 42), n(2)]
+    List.length(v)
+end
+
+fn spread_order() -> Int
+    v = [n(1), ..more(n(2)), n(3)]
+    List.length(v)
+end
+
+fn struct_spread(c: Bool) -> Int
+    p = {..base(n(1)), y: if c then return 33 else return 43}
+    p.x
+end
+
+fn is_test(c: Bool) -> Int
+    b = wrap(if c then return 34 else return 44) is Some(_)
+    if b then 1 else 0
+end
+
+fn ascribed(c: Bool) -> Int
+    v = add(n(1), (if c then return 35 else return 45) as Int)
+    v
+end
+
+fn named(c: Bool) -> Int
+    add(b: n(1), a: if c then return 36 else return 46)
+end
+
+fn piped(c: Bool) -> Int
+    n(1) |> add(if c then return 37 else return 47)
+end
+
+fn unary(c: Bool) -> Int
+    -add(n(1), if c then return 38 else return 48)
+end
+
+fn field(c: Bool) -> Int
+    base(if c then return 39 else return 49).x
+end
+
+fn nested(c: Bool) -> Int
+    s = "a ${add(n(1), dbg(if c then return 50 else return 60))}"
+    String.length(s)
+end
+
+fn case_region(k: Int) -> Int
+    s = "${case k
+        0 -> return 51
+        _ -> return 61
+    end}"
+    String.length(s)
+end
+
+fn main()
+    io.print(interp(True))
+    io.print(interp(False))
+    io.print(debug(True))
+    io.print(deferred(False))
+    io.print(tuple(True))
+    io.print(pattern(False))
+    io.print(returned(True))
+    io.print(map_lit(True))
+    io.print(range_lit(False))
+    io.print(vector_lit(True))
+    io.print(set_lit(True))
+    io.print(spread_item(True))
+    io.print(spread_head(True))
+    io.print(spread_order())
+    io.print(struct_spread(True))
+    io.print(is_test(True))
+    io.print(ascribed(True))
+    io.print(named(True))
+    io.print(piped(True))
+    io.print(unary(True))
+    io.print(field(True))
+    io.print(nested(True))
+    io.print(case_region(0))
+    io.print(case_region(1))
+end
+`
+	irRunSource(t, src, "n1\n"+
+		"10\n"+
+		"n1\n"+
+		"20\n"+
+		"11\n"+
+		"n1\n"+
+		"22\n"+
+		"n1\n"+
+		"14\n"+
+		"25\n"+
+		"n1\n"+
+		"16\n"+
+		"n1\n"+
+		"n2\n"+
+		"n3\n"+
+		"17\n"+
+		"n1\n"+
+		"28\n"+
+		"n1\n"+
+		"19\n"+
+		"n1\n"+
+		"30\n"+
+		"n2\n"+
+		"n1\n"+
+		"31\n"+
+		"32\n"+
+		"n2\n"+
+		"n1\n"+
+		"n3\n"+
+		"3\n"+
+		"n1\n"+
+		"33\n"+
+		"34\n"+
+		"n1\n"+
+		"35\n"+
+		"n1\n"+
+		"36\n"+
+		"n1\n"+
+		"37\n"+
+		"n1\n"+
+		"38\n"+
+		"39\n"+
+		"n1\n"+
+		"50\n"+
+		"51\n"+
+		"61\n")
+}
+
+// A `with` whose value holds an `if` every arm of which returns overrides
+// nothing: the function returns from the arm.
+func TestIRDivergedArms_WithValue(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const src = `import std::io
+
+struct App
+    greeting: String
+end
+
+fn boot() -> Result<App, String>
+    Ok(App{greeting: "hello"})
+end
+
+fn pick(c: Bool) -> String
+    with App.greeting = "x ${if c then return "left" else return "right"}"
+    App.greeting
+end
+
+fn main()
+    io.print(pick(True))
+    io.print(pick(False))
+end
+`
+	irRunSource(t, src, "left\n"+
+		"right\n")
+}
+
+// A callee that is an expression is evaluated before a leaving argument,
+// for its effects, and a leaving region inside it is lifted as one in an
+// argument is: a call of a call, of a field of a call and of a grouped
+// call. A callee that is a name evaluates nothing.
+func TestIRDivergedArms_CalleeBeforeALeavingArgument(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const src = `import std::io
+
+struct Table
+    f: (Int) -> Int
+end
+
+fn n(i: Int) -> Int
+    io.print("n${i}")
+    i
+end
+
+fn pick(i: Int) -> (Int) -> Int
+    io.print("pick ${i}")
+    fn x -> x + i
+end
+
+fn table(i: Int) -> Table
+    io.print("table ${i}")
+    Table{f: fn x -> x * i}
+end
+
+fn computed(c: Bool) -> Int
+    pick(n(1))(if c then return 70 else return 80)
+end
+
+fn in_callee(c: Bool) -> Int
+    pick(if c then return 71 else return 81)(n(2))
+end
+
+fn field(c: Bool) -> Int
+    table(3).f(if c then return 72 else return 82)
+end
+
+fn grouped(c: Bool) -> Int
+    (pick(4))(if c then return 73 else return 83)
+end
+
+fn named(c: Bool) -> Int
+    n(if c then return 74 else return 84)
+end
+
+
+fn main()
+    io.print(computed(True))
+    io.print(in_callee(False))
+    io.print(field(True))
+    io.print(named(False) + grouped(True))
+    io.print(pick(1)(2))
+    io.print(table(3).f(4))
+end
+`
+	irRunSource(t, src, "n1\n"+
+		"pick 1\n"+
+		"70\n"+
+		"81\n"+
+		"table 3\n"+
+		"72\n"+
+		"pick 4\n"+
+		"157\n"+
+		"pick 1\n"+
+		"3\n"+
+		"table 3\n"+
+		"12\n")
+}

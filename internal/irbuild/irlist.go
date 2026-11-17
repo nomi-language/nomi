@@ -135,7 +135,7 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 			return no()
 		}
 		// A tail that is another Iter (`[x, ..maybe]`) is made a List.
-		p, ok := bl.collectSpread(spreadPart{at: tail, v: v, k: k}, listSpreadJoin)
+		p, ok := bl.collectSpread(at, spreadPart{at: tail, v: v, k: k}, listSpreadJoin)
 		if !ok {
 			return no()
 		}

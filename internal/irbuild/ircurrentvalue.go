@@ -281,7 +281,7 @@ func (bl *irScalarBuilder) setUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bool)
 		return no()
 	}
 	// A base that is another Iter (`[..maybe, x]`) is made a Set.
-	p, ok := bl.collectSpread(spreadPart{at: spread, v: base, k: bk}, setSpreadJoin)
+	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, setSpreadJoin)
 	if !ok {
 		return no()
 	}
@@ -396,7 +396,7 @@ func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bo
 		return no()
 	}
 	// A spread that is another Iter (`[x, ..maybe]`) is made a Vector.
-	p, ok := bl.collectSpread(spreadPart{at: spread, v: base, k: bk}, vectorSpreadJoin)
+	p, ok := bl.collectSpread(t, spreadPart{at: spread, v: base, k: bk}, vectorSpreadJoin)
 	if !ok {
 		return no()
 	}

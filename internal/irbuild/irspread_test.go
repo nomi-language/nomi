@@ -52,3 +52,128 @@ fn main()
 end
 `, "base\ny\nx\n30\nr\np\n")
 }
+
+// A literal with spreads is the kind the checker gave it, not its first
+// spread's: a `List<Int>`, a Set, a Maybe or a Range spread into a List,
+// Vector or Set of an interface, beside elements of another type, with the
+// spread first, last, in the middle and twice.
+func TestIRSpread_AtAnInterfaceElement(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const src = `import std::io
+
+interface Named
+    fn name(value: self) -> String
+end
+
+struct P
+    n: Int
+end
+
+struct Q
+    s: String
+end
+
+impl Named for P
+    fn name(p: P) -> String
+        "p${p.n}"
+    end
+end
+
+impl Named for Q
+    fn name(q: Q) -> String
+        "q${q.s}"
+    end
+end
+
+fn names(xs: Iter<Named>) -> String
+    xs |> Iter.map(fn x -> Named.name(x)) |> String.join(",")
+end
+
+fn show(xs: Iter<Display>) -> String
+    xs |> Iter.map(fn x -> "${x}") |> String.join(",")
+end
+
+fn sorted(xs: Iter<Display>) -> String
+    xs |> Iter.map(fn x -> "${x}") |> Iter.sort() |> String.join(",")
+end
+
+fn main()
+    xs = [1, 2]
+    a: List<Display> = [..xs, "a"]
+    io.print(show(a))
+    b: List<Display> = ["a", ..xs]
+    io.print(show(b))
+    c: List<Display> = [..xs, ..["a"]]
+    io.print(show(c))
+    d: List<Display> = ["a", ..xs, "b", ..xs]
+    io.print(show(d))
+    e: List<Display> = [..xs]
+    io.print(show(e))
+    vs = Vector[1, 2]
+    f: Vector<Display> = [..xs, "a"]
+    io.print(show(f))
+    g: Vector<Display> = ["a", ..xs]
+    io.print(show(g))
+    h: Vector<Display> = ["a", ..xs, "b"]
+    io.print(show(h))
+    i: Vector<Display> = [..vs, 3]
+    io.print(show(i))
+    ss = Set[1, 2]
+    j: Set<Display> = [..ss, 3]
+    io.print(sorted(j))
+    k: Set<Display> = [3, ..ss, ..xs]
+    io.print(sorted(k))
+    l: List<Display> = [..ss, "a"]
+    io.print(sorted(l))
+    m: List<Display> = ["a", ..Some(1)]
+    io.print(show(m))
+    n: List<Display> = [..1..3, "a"]
+    io.print(show(n))
+    ps = [P{n: 1}]
+    o: List<Named> = [..ps, Q{s: "x"}]
+    io.print(names(o))
+    p: List<Named> = [Q{s: "y"}, ..ps]
+    io.print(names(p))
+    q: Vector<Named> = [..Vector[P{n: 2}], Q{s: "z"}]
+    io.print(names(q))
+    io.print(show([..xs, "lit"]))
+    io.print(show(["lit", ..xs]))
+    io.print(show(Vector[..xs, "lit"]))
+    plain = [..xs, 3]
+    io.print(show(plain))
+    plain2 = [0, ..xs]
+    io.print(show(plain2))
+    r: List<Display> = [..[], "a"]
+    io.print(show(r))
+    ms = {1 => "a"}
+    t: Map<Int, String> = {..ms, 2 => "b"}
+    io.print(sorted(t))
+end
+`
+	irRunSource(t, src, "1,2,a\n"+
+		"a,1,2\n"+
+		"1,2,a\n"+
+		"a,1,2,b,1,2\n"+
+		"1,2\n"+
+		"1,2,a\n"+
+		"a,1,2\n"+
+		"a,1,2,b\n"+
+		"1,2,3\n"+
+		"1,2,3\n"+
+		"1,2,3\n"+
+		"1,2,a\n"+
+		"a,1\n"+
+		"1,2,a\n"+
+		"p1,qx\n"+
+		"qy,p1\n"+
+		"p2,qz\n"+
+		"1,2,lit\n"+
+		"lit,1,2\n"+
+		"1,2,lit\n"+
+		"1,2,3\n"+
+		"0,1,2\n"+
+		"a\n"+
+		"(1, a),(2, b)\n")
+}

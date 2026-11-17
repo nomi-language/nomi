@@ -427,24 +427,21 @@ func (bl *irScalarBuilder) testStmts(stmts []ast.Node) bool {
 // when it is, whether it lowered. A loop is still bounded by the runner's
 // step budget, which ends a case that never ends.
 func (bl *irScalarBuilder) testLeaving(s ast.Node) (leaves, ok bool) {
-	var e ast.Node
-	switch st := s.(type) {
-	case *ast.ExprStmt:
-		e = st.Expr
-	case *ast.Binding:
-		e = st.Value
-	case *ast.Assertion:
-		// `assert "x" == { io.print("y")  return }`: nothing is judged.
-		e = st.Expr
-	default:
-		return false, false
+	// A statement with a value is searched as a block's is (irScalarBlock):
+	// in `assert "x" == { io.print("y")  return }` nothing is judged, and
+	// in `defer note(if c { return } else { return })` nothing is
+	// registered.
+	e := s
+	stmt, isStmt := s.(*ast.ExprStmt)
+	if isStmt {
+		e = stmt.Expr
 	}
 	prefix, region, found := bl.g.exitingOperand(e)
 	if !found {
 		return false, false
 	}
 	endless := bl.g.neverFinishes(region)
-	if _, isStmt := s.(*ast.ExprStmt); isStmt && region == e && !endless {
+	if region == e && !(isStmt && endless) {
 		return false, false
 	}
 	if bl.recording > 0 {

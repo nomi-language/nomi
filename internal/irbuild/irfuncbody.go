@@ -1974,14 +1974,15 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 }
 
 // exitingOperand finds an exiting region that n always evaluates: n itself,
-// or an operand evaluated whatever the values before it, as in `calls(case x
-// { 0 -> return 10  _ -> return 20 })`, `noisy(1) + if c { return 1 } else
-// { return 2 }`, a struct field, a list item, a pipe's source or a `?`'s
-// operand. Nothing that reads the region's value can run, so the builder
-// lowers prefix, the operands evaluated before the region in Nomi's order,
-// for their effects, then the region as the block's tail, and drops the
-// construct around it. A short-circuit operand, a lambda body and an arm are
-// not always evaluated, and are not searched.
+// or an operand evaluated whatever the values before it (evaluatedOperands),
+// as in `calls(case x { 0 -> return 10  _ -> return 20 })`, `noisy(1) + if c
+// { return 1 } else { return 2 }`, a struct field, a list item, a pipe's
+// source, a `?`'s operand, a string's hole or `dbg`'s operand. n may be a
+// statement, whose operands are its value's: a binding, a destructure, an
+// assertion, a `defer` or a `with`. Nothing that reads the region's value
+// can run, so the builder lowers prefix, the operands evaluated before the
+// region in Nomi's order, for their effects, then the region as the block's
+// tail, and drops the construct around it.
 func (g *gen) exitingOperand(n ast.Node) (prefix []ast.Node, region ast.Node, ok bool) {
 	if isNilNode(n) {
 		return nil, nil, false
@@ -1989,77 +1990,24 @@ func (g *gen) exitingOperand(n ast.Node) (prefix []ast.Node, region ast.Node, ok
 	if g.exitingRegion(n) {
 		return nil, n, true
 	}
-	// in searches operands in evaluation order, collecting each one before
-	// the region as prefix.
-	in := func(operands ...ast.Node) ([]ast.Node, ast.Node, bool) {
-		var before []ast.Node
-		for _, o := range operands {
-			if isNilNode(o) {
-				continue
-			}
-			if p, r, found := g.exitingOperand(o); found {
-				return append(before, p...), r, true
-			}
-			if hasEffect(o) {
-				before = append(before, o)
-			}
+	// Each operand before the region is collected as prefix.
+	var before []ast.Node
+	for _, o := range evaluatedOperands(n) {
+		if p, r, found := g.exitingOperand(o); found {
+			return append(before, p...), r, true
 		}
-		return nil, nil, false
-	}
-	switch v := n.(type) {
-	case *ast.Call:
-		args := make([]ast.Node, 0, len(v.Args))
-		for _, a := range v.Args {
-			if named, isNamed := a.(*ast.NamedArg); isNamed {
-				a = named.Value
-			}
-			args = append(args, a)
+		if hasEffect(o) {
+			before = append(before, o)
 		}
-		return in(args...)
-	case *ast.Binary:
-		switch v.Op {
-		case "and", "or":
-			return in(v.Left)
-		case "|>":
-			// The source, then the stage's own arguments.
-			if call, isCall := v.Right.(*ast.Call); isCall {
-				return in(append([]ast.Node{v.Left}, call.Args...)...)
-			}
-			return in(v.Left)
-		}
-		return in(v.Left, v.Right)
-	case *ast.Unary:
-		return in(v.Right)
-	case *ast.GroupedExpr:
-		return in(v.Expr)
-	case *ast.TryOp:
-		return in(v.Expr)
-	case *ast.Unwrap:
-		return in(v.Expr)
-	case *ast.FieldAccess:
-		return in(v.Object)
-	case *ast.StructLit:
-		operands := []ast.Node{v.Spread}
-		for _, f := range v.Fields {
-			operands = append(operands, f.Value)
-		}
-		return in(operands...)
-	case *ast.ListLit:
-		return in(v.Items...)
-	case *ast.TupleLit:
-		return in(v.Items...)
-	case *ast.If:
-		// The condition, or the value an `if Pattern = expr` matches.
-		return in(v.Cond)
-	case *ast.Case:
-		return in(v.Value)
 	}
 	return nil, nil, false
 }
 
 // hasEffect reports whether evaluating n may do something other than
-// produce its value. A number literal, a name and a lambda only make a value, so an
-// operand before an exiting region that is one of them is not lowered.
+// produce its value. A number literal, a name and a lambda only make a
+// value, so an operand before an exiting region that is one of them is not
+// lowered. A node type not listed is lowered, which costs an evaluation
+// that does nothing and never drops one that does something.
 func hasEffect(n ast.Node) bool {
 	switch n.(type) {
 	case *ast.Ident, *ast.TypeIdent, *ast.Lambda, *ast.IntLit, *ast.FloatLit:
@@ -2092,35 +2040,30 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 			// and identity come from the typeDef blocklocaltype.go resolved,
 			// visible while the block's type scope is pushed.
 			continue
-		case *ast.Assertion:
-			// An assertion in an ordinary `fn`, whose failure is the
-			// function's `Err(AssertionFailure)`; `leading` checks the
-			// checker's boundary.
-			if prefix, region, ok := g.exitingOperand(st.Expr); ok {
-				// `assert "x" == { io.print("y")  return }`: the subject
-				// never finishes, so nothing is judged and nothing after
-				// the assertion runs, as for a binding of it.
-				return append(lead, prefix...), region
-			}
+		case *ast.Block, *ast.FuncDef, *ast.ImportStmt, *ast.Subtests:
 			lead = append(lead, st)
-		case *ast.DistinctDestructure, *ast.TupleDestructure, *ast.StructDestructure, *ast.Defer, *ast.With, *ast.Block, *ast.FuncDef, *ast.ImportStmt,
-			*ast.PatternDestructure, *ast.Subtests,
+		case *ast.Binding, *ast.Assertion, *ast.DistinctDestructure, *ast.TupleDestructure, *ast.StructDestructure,
+			*ast.PatternDestructure, *ast.Defer, *ast.With,
 			// A pattern binding, whose else branches off the block.
 			*ast.PatternBinding:
-			lead = append(lead, st)
-		case *ast.Binding:
-			if prefix, region, ok := g.exitingOperand(st.Value); ok {
+			// A statement with a value: a binding (a discard name binds
+			// nothing and never enters scope, irdiscard.go), an assertion
+			// in an ordinary `fn`, whose failure is the function's
+			// `Err(AssertionFailure)` (`leading` checks the checker's
+			// boundary), a destructure, a `defer`'s call or a `with`'s
+			// value.
+			if prefix, region, ok := g.exitingOperand(st); ok {
 				// `y = case x { 0 -> continue  _ -> break 1 }`: every arm
 				// leaves, so nothing after the binding runs. The region is
 				// the block's tail, whose join no path reaches, and the
 				// statements after it are never lowered. The same holds
 				// for `y = calls(case x { ... })`, after the operands
-				// evaluated before the region.
+				// evaluated before the region, for `assert "x" == {
+				// io.print("y")  return }`, where nothing is judged, and
+				// for `defer note(if c { return 1 } else { return 2 })`,
+				// where nothing is registered.
 				return append(lead, prefix...), region
 			}
-			// A discard name binds nothing and never enters scope, which is
-			// why the rebind check in `irScalarBuild` does not apply to it.
-			// See irdiscard.go.
 			lead = append(lead, st)
 		case *ast.ExprStmt:
 			if isNilNode(st.Expr) {
@@ -2146,19 +2089,13 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 		g.dc.bodyWhy = "a nil final statement"
 		return nil, nil
 	}
-	if b, isBinding := n.(*ast.Binding); isBinding {
-		if prefix, region, ok := g.exitingOperand(b.Value); ok {
-			// `_ = calls(case x { 0 -> return 1  _ -> return 2 })` ending
-			// a block, as a leading binding of one does.
-			return append(lead, prefix...), region
-		}
-	}
-	if a, isAssertion := n.(*ast.Assertion); isAssertion {
-		if prefix, region, ok := g.exitingOperand(a.Expr); ok {
-			// An assertion whose subject never finishes ending a block, as
-			// a leading one does.
-			return append(lead, prefix...), region
-		}
+	if prefix, region, ok := g.exitingOperand(n); ok {
+		// A tail that reads an exiting region, `calls(case x { 0 -> return
+		// 1  _ -> return 2 })`, never reads it: the region is the tail. So
+		// is one in the value of a statement ending the block, `_ =
+		// calls(case x { ... })` or an assertion whose subject never
+		// finishes, as in a leading one.
+		return append(lead, prefix...), region
 	}
 	if w, isWith := n.(*ast.With); isWith {
 		// A `with` ending a block: the override holds to the block's end,
@@ -2189,11 +2126,6 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 		// after any binding statement.
 		line, col := nodePos(st)
 		return append(lead, st), &ast.TypeIdent{Name: "Unit", Line: line, Col: col}
-	}
-	if prefix, region, ok := g.exitingOperand(n); ok {
-		// A tail that reads an exiting region, `calls(case x { 0 -> return
-		// 1  _ -> return 2 })`, never reads it: the region is the tail.
-		return append(lead, prefix...), region
 	}
 	return lead, n
 }
