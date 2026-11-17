@@ -32,6 +32,25 @@ func (g *gen) checkedRef(line, col int) *analysis.Symbol {
 	return resolveSymbol(g.srcFA().References[analysis.Pos{Line: line, Col: col}])
 }
 
+// qualifierDecl is the declaration of the type or interface q names: a
+// program's, which the checker records (Qualifier.Decl), or a std
+// module's, the one its module scope binds the name to. Nil for any other
+// qualifier.
+func (g *gen) qualifierDecl(q analysis.Qualifier) ast.Node {
+	if q.Std.IsZero() || q.Decl != nil {
+		return q.Decl
+	}
+	fa := g.srcFA()
+	if fa == nil || fa.Program() == nil {
+		return nil
+	}
+	sym := resolvedScopeSymbol(fa.Program().StdlibModuleScopes[stdShortModule(q.Std.Module)], q.Std.Name)
+	if sym == nil {
+		return nil
+	}
+	return sym.Node
+}
+
 // funcDeclAt is the declaration of the module function (a `fn` or a `host
 // fn`) the checker resolved the name written at line:col to, or nil when
 // the name is anything else: a local, a parameter, a `once`, a type.

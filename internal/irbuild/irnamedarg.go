@@ -139,7 +139,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 			}
 			return bl.namedPlacedCall(t, fa, plan, names, temps, kinds, len(temps)-1)
 		}
-		home, params := bl.namedCallHome(t, fa, rec, kinds, temps)
+		home, params := bl.namedCallHome(t, rec, kinds, temps)
 		if params != nil && len(params) != len(temps) {
 			panic("irbuild: namedQualCall: namedCallHome's params are the declaration the CallDefaults record names, whose parameter count the record's Params has, and that was just checked against temps")
 		}
@@ -251,19 +251,20 @@ func hasNamedArg(args []ast.Node) bool {
 }
 
 // namedCallHome is where the callee of t, a named-argument call
-// `Owner.f(...)` leaving a slot out, is declared, for fillCallDefaults, with
-// its parameter kinds when the builder reaches it as another file's
-// function: a sibling file's inherent impl member, whose file builds
+// `Owner.f(...)` or `mod.Owner.f(...)` leaving a slot out, is declared,
+// for fillCallDefaults, with its parameter kinds when the builder reaches
+// it as another file's function: a sibling file's inherent impl member,
+// found by its declaration whatever the spelling, whose file builds
 // accessors for its defaults (irImplSlotDefaults), an impl function of
 // another file's generic type's instance (instImplAccessorsFor), or, for
 // an interface function the call dispatches on a type parameter, the impl
 // function this instance reaches, whose own defaults it takes.
-func (bl *irScalarBuilder) namedCallHome(t *ast.Call, fa *ast.FieldAccess, rec *analysis.DefaultedCall, kinds []kind, temps []ir.Temp) (defaultHome, []kind) {
+func (bl *irScalarBuilder) namedCallHome(t *ast.Call, rec *analysis.DefaultedCall, kinds []kind, temps []ir.Temp) (defaultHome, []kind) {
 	g := bl.g
 	switch d := rec.Decl.(type) {
 	case *ast.FuncDef:
 		if g.reg != nil && g.files != nil {
-			if params, home, found := bl.siblingMemberHome(fa, d); found {
+			if params, home, found := bl.siblingMemberHome(t, d); found {
 				return home, params
 			}
 			if params, home, found := bl.instanceMemberHome(t, d); found {
@@ -309,19 +310,19 @@ func (bl *irScalarBuilder) reachedImplItem(im *ast.InterfaceMethod, kinds []kind
 	return nil
 }
 
-// siblingMemberHome is the parameter kinds and default home of fd when it
-// is a sibling file's inherent impl function `Type.f` names through fa.
-func (bl *irScalarBuilder) siblingMemberHome(fa *ast.FieldAccess, fd *ast.FuncDef) ([]kind, defaultHome, bool) {
+// siblingMemberHome is the parameter kinds and default home of fd, the
+// function the call t names, when it is a sibling file's inherent impl
+// function of a monomorphic type. The type is the one the checker recorded
+// fd is declared under (analysis.Callee.Owner), not the owner as t spells
+// it, so `Box.f` after `import lib.{Box}` and `lib.Box.f` find one site.
+func (bl *irScalarBuilder) siblingMemberHome(t *ast.Call, fd *ast.FuncDef) ([]kind, defaultHome, bool) {
 	g := bl.g
-	ti, isType := fa.Object.(*ast.TypeIdent)
-	if !isType || fa.Field == nil {
+	owner := g.routeCallee(t).Owner
+	recv := g.qualifierDecl(owner)
+	if owner.Kind != analysis.QualType || recv == nil || len(typeDeclTypeParams(recv)) > 0 {
 		return nil, defaultHome{}, false
 	}
-	d, found := g.namedType(ti.Name)
-	if !found || d == nil || d.decl == nil || d.instOrigin != nil || d.genericOf != nil {
-		return nil, defaultHome{}, false
-	}
-	site, params, _, owning := g.siblingImplMemberBy(d, fa.Field.Name, "", nil)
+	site, params, _, owning := g.siblingImplMemberBy(recv, fd.Name, "", nil)
 	if site == nil || site.item.decl != fd || !site.accessorDefaults() {
 		return nil, defaultHome{}, false
 	}
