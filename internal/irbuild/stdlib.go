@@ -1912,7 +1912,7 @@ func lowerStdlibModule(v *stdModuleView, earlier *stdlibIndex) (funcs []*stdFunc
 // lowering's census, or in the module gen's own when dc is nil.
 func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCensus) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module) {
 	module, pkg := v.module, v.pkg
-	cands, onces, settled, withCycles := v.cands, v.onces, v.settled, v.withCycles
+	cands, onces, emittable := v.cands, v.onces, v.settled
 
 	g := v.gen(earlier)
 	if dc != nil {
@@ -1920,13 +1920,6 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 	}
 	g.skipLint = v.embedded && !lintEmbeddedStdlib
 	emitted := false
-	emittable := make(map[*stdCandidate]bool, len(settled)+len(withCycles))
-	for c := range settled {
-		emittable[c] = true
-	}
-	for c := range withCycles {
-		emittable[c] = true
-	}
 	// The prebuild settles the `once` bindings with the bodies, since an
 	// initializer may call a body and a body may read a binding.
 	g.irPrebuildStdBodies(module, pkg, cands, emittable, onces, earlier)
@@ -3557,17 +3550,17 @@ func (g *gen) irStdTailCycles(cands []*stdCandidate, emittable map[*stdCandidate
 // decline hooks are its census's (declineCensus.suspend), not these.
 func irMuteObservers() func() {
 	fn, declined, body := irFuncObserved, irRetentionDeclined, irBodyObserved
-	effect, iter, proj := irEffectObserved, irIterObserved, irProjKindObserved
+	iter, proj := irIterObserved, irProjKindObserved
 	testBody := irTestBodyObserved
-	if fn == nil && declined == nil && body == nil && effect == nil && iter == nil && proj == nil && testBody == nil {
+	if fn == nil && declined == nil && body == nil && iter == nil && proj == nil && testBody == nil {
 		return func() {}
 	}
 	irFuncObserved, irRetentionDeclined, irBodyObserved = nil, nil, nil
-	irEffectObserved, irIterObserved, irProjKindObserved = nil, nil, nil
+	irIterObserved, irProjKindObserved = nil, nil
 	irTestBodyObserved = nil
 	return func() {
 		irFuncObserved, irRetentionDeclined, irBodyObserved = fn, declined, body
-		irEffectObserved, irIterObserved, irProjKindObserved = effect, iter, proj
+		irIterObserved, irProjKindObserved = iter, proj
 		irTestBodyObserved = testBody
 	}
 }

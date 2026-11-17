@@ -150,15 +150,8 @@ func GenerateStdlibReferenceIR(module string, test *ast.TestDecl, fa *analysis.F
 // lowering's census.
 func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, libMods map[string]*ir.Module, extra []*ir.Module, link bool, dc *declineCensus) (*Program, *Result, error) {
 	module := v.module
-	offer := make(map[*stdCandidate]bool, len(v.settled)+len(v.withCycles))
-	for c := range v.settled {
-		offer[c] = true
-	}
-	for c := range v.withCycles {
-		offer[c] = true
-	}
 	newCasesGen := func(in *programBuild) *gen {
-		g := newStdGenIn(v.module, v.path, v.pkg, nodes, fa, v.cands, offer, v.onces, std, in)
+		g := newStdGenIn(v.module, v.path, v.pkg, nodes, fa, v.cands, v.settled, v.onces, std, in)
 		g.stdCases = true
 		return g
 	}

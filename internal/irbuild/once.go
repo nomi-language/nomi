@@ -173,13 +173,13 @@ func (g *gen) onceDecl(ob *ast.OnceBinding) {
 	}
 
 	// The RHS is a function body, lowered through the machinery a `fn` uses:
-	// its own result kind, its own scope, no enclosing loop boundary and no
-	// enclosing lambda's result inference. They are saved rather than
+	// its own result kind, its own scope and no enclosing lambda's result
+	// inference. They are saved rather than
 	// assumed, so a caller's state never leaks in or out.
-	prevResult, prevInfer, prevCtrl := g.result, g.inferResult, g.ctrl
-	g.result, g.inferResult, g.ctrl = d.k, nil, nil
+	prevResult, prevInfer := g.result, g.inferResult
+	g.result, g.inferResult = d.k, nil
 	defer func() {
-		g.result, g.inferResult, g.ctrl = prevResult, prevInfer, prevCtrl
+		g.result, g.inferResult = prevResult, prevInfer
 	}()
 
 	g.pushScope()

@@ -65,8 +65,6 @@ func (bl *irScalarBuilder) deferCall(t *ast.Defer, scope *irDeferScope) bool {
 	case !isCall:
 		bl.g.dc.note("a defer of something other than a call")
 		return false
-	case bl.g.ctrl != nil:
-		panic("irbuild: deferCall: g.ctrl is never set non-nil in the VM builder (only saved and reset to nil in native.go, once.go, stdonce.go)")
 	}
 	entry := bl.b
 	start := len(entry.Instrs())

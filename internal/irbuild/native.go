@@ -1101,12 +1101,6 @@ type gen struct {
 	// so a module without the protocol asks once. See iter.go.
 	iter       *iterAnchor
 	iterLoaded bool
-	// ctrl is the innermost inlined `Iter.loop` being lowered, or nil. It is
-	// what makes a `break` non-local to the nearest LOWERED loop and nothing
-	// else: saved and CLEARED by lambda() and funcDecl(), exactly as
-	// pendingTry/result/inferResult are, so a `break` inside a nested lambda
-	// finds no boundary and keeps its refusal. See ctrlflow.go.
-	ctrl *ctrlBoundary
 	// hostPkgs is this module's `gopkg` declarations by NOMI alias, and
 	// hostTypes its Go-bound `host type` declarations by Nomi name. Both nil
 	// for a module with no FFI, which is nearly all of them — a nil map reads
@@ -1536,14 +1530,6 @@ func irSigDomainKind(sig *fnSig, k kind) bool {
 
 func (g *gen) funcDecl(fd *ast.FuncDef) {
 	g.at(fd.Line)
-	// A nested `fn` is its own boundary for the same reason a lambda is, and
-	// funcDecl is reached from probe() while a body is being walked. Without
-	// this a `break` inside a refused nested `fn` would find the enclosing
-	// loop's boundary and go unreported — a masked blocker, not a wrong answer,
-	// and the tally must count every blocker. See ctrlflow.go.
-	prevCtrl := g.ctrl
-	g.ctrl = nil
-	defer func() { g.ctrl = prevCtrl }()
 	// Guarded on the declaration POINTER, not just on nil: funcDecl also sees
 	// impl functions, and g.funcs is keyed on a bare name that an impl method
 	// may share with a free `fn`. Without this an impl `foo` would be reported

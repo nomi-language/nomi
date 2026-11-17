@@ -34,10 +34,6 @@ import (
 // holds one is lowered under a signalling form (irCtlForm, irearlyreturn.go)
 // whose answer tells the driver whether to keep the value, skip or stop.
 
-// ctrlBoundary is the type of gen.ctrl, which nothing sets non-nil.
-type ctrlBoundary struct {
-}
-
 // --- deciding where a callback shape is widened -------------------------------
 
 // ctrlSignalIn reports whether a node's OWN scope can produce a control signal.
