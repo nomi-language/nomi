@@ -336,7 +336,7 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 	switch n := n.(type) {
 	case *ast.Call:
 		v.checkCall(n)
-	case *ast.Binary:
+	case *ast.Binary, *ast.Unary:
 		v.checkOperator(n)
 	case *ast.TryOp:
 		v.checkTryMarker(n, n.Line, n.Col, "`?`")
@@ -832,8 +832,8 @@ func containsTypeParamOutside(t Type, scope map[*TypeParam_]bool) bool {
 	})
 }
 
-// elabOperatorOps are the operators that go through an interface when
-// an operand is not a primitive.
+// elabOperatorOps are the binary operators that go through an interface
+// when an operand is not a primitive; a prefix `~~~` does too.
 var elabOperatorOps = map[string]bool{
 	"+": true, "-": true, "*": true, "/": true,
 	"==": true, "!=": true, "<": true, "<=": true, ">": true, ">=": true,
@@ -848,11 +848,11 @@ const (
 	ElabOperatorTypeParam  = "implicit: operator over a type parameter, no record"
 )
 
-func (v *elabVerifier) checkOperator(n *ast.Binary) {
-	if !elabOperatorOps[n.Op] {
+func (v *elabVerifier) checkOperator(n ast.Node) {
+	if b, binary := n.(*ast.Binary); binary && !elabOperatorOps[b.Op] {
 		return
 	}
-	lt, ok := v.fa.ExprTypes[n.Left]
+	_, _, lt, ok := operatorSubject(v.fa, n)
 	if !ok || lt == nil {
 		return
 	}
@@ -869,7 +869,18 @@ func (v *elabVerifier) checkOperator(n *ast.Binary) {
 	case *TypeParam_:
 		cat = ElabOperatorTypeParam
 	}
-	v.report(n, "implicit", cat, fmt.Sprintf("%s on %s", n.Op, resolveTypeVar(lt)))
+	v.report(n, "implicit", cat, fmt.Sprintf("%s on %s", operatorToken(n), resolveTypeVar(lt)))
+}
+
+// operatorToken is the operator a binary or unary node spells.
+func operatorToken(n ast.Node) string {
+	switch n := n.(type) {
+	case *ast.Binary:
+		return n.Op
+	case *ast.Unary:
+		return n.Op
+	}
+	return ""
 }
 
 func (v *elabVerifier) checkTryMarker(n ast.Node, line, col int, what string) {

@@ -22,9 +22,10 @@ type checker struct {
 	// rendering recordHoleDisplays records once the file's variables are
 	// closed.
 	displayHoles []ast.Node
-	// operatorUses is each binary operator checked so far, whose meaning
+	// operatorUses is each operator checked so far that may go through an
+	// interface (a binary operator, a prefix `~~~`), whose meaning
 	// recordOperatorUses records once the file's variables are closed.
-	operatorUses []*ast.Binary
+	operatorUses []ast.Node
 	// helpForValue is set while boundHelp explains a value entering a
 	// position of interface type, whose parts need impls of their own
 	// (partMeetsInterfaceValue), rather than a bound.
@@ -8489,6 +8490,7 @@ func (c *checker) checkUnary(n *ast.Unary) Type {
 		return TypeBool
 
 	case "~~~":
+		c.operatorUses = append(c.operatorUses, n)
 		return c.checkBitwiseNot(n, operand)
 
 	default:

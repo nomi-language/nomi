@@ -53,7 +53,10 @@ func (bl *irScalarBuilder) instanceOperatorImpl(at *ast.Binary, spec *operIfaceS
 }
 
 // bitwiseNot lowers `~~~operand`: Int's is `ir.OpNot`, and any other type's
-// is a call of its `BitwiseNot` impl, std's (Byte's) or the program's.
+// is a call of its `BitwiseNot` impl, std's (Byte's) or the program's: the
+// one the checker recorded (recordedOperatorImpl), or for an operand of a
+// type parameter or a primitive, which name none, the one the operand's
+// kind selects.
 func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if ak, modelled := bl.g.irArithKind(ir.OpNot, k, false); modelled {
@@ -61,7 +64,14 @@ func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Tem
 		bl.b.Append(a)
 		return a.Dst(), k, false, true
 	}
-	if f := bl.g.stdlibUnaryOperatorFor(k); f != nil {
+	spec := operIfaceByName["BitwiseNot"]
+	og, it, f, recorded := bl.recordedOperatorImpl(t, k)
+	if !recorded {
+		f = bl.g.stdlibUnaryOperatorFor(k)
+	} else if f != nil && (f.why != "" || !sameParamKinds(f.params, []kind{k})) {
+		f = nil
+	}
+	if f != nil {
 		if f.canon != nil {
 			f = f.canon
 		}
@@ -75,18 +85,29 @@ func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Tem
 		bl.side(n.Dst(), irScalarSide{k: f.result, deferrable: true})
 		return n.Dst(), f.result, false, true
 	}
-	spec := operIfaceByName["BitwiseNot"]
-	og := bl.g
-	it, _, rival := og.operImplFor(spec.nomi, k, spec.method, []kind{k}, bl.g.checkedKind(t))
-	params, result := []kind{k}, kindInvalid
+	var params []kind
+	var result kind
 	if it != nil {
-		params, result = it.params, it.result
+		var ok bool
+		if params, result, ok = bl.g.itemKinds(og, it); !ok {
+			return no()
+		}
+	} else if !recorded {
+		og = bl.g
+		var rival bool
+		it, _, rival = og.operImplFor(spec.nomi, k, spec.method, []kind{k}, bl.g.checkedKind(t))
+		if it != nil {
+			params, result = it.params, it.result
+		}
+		if it == nil && !rival && bl.g.stdModule == "" {
+			// An impl another file writes.
+			og, it, params, result, rival = bl.g.siblingOperImpl(spec, k)
+		}
+		if rival {
+			it = nil
+		}
 	}
-	if it == nil && !rival && bl.g.stdModule == "" {
-		// An impl another file writes.
-		og, it, params, result, rival = bl.g.siblingOperImpl(spec, k)
-	}
-	if rival || it == nil || !it.lowerable || len(params) != 1 || params[0] != k || !irCallableValueKind(result) {
+	if it == nil || !it.impl.lowerable || !it.lowerable || len(params) != 1 || params[0] != k || !irCallableValueKind(result) {
 		return no()
 	}
 	n := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), og.irCalleeSym(it, spec.nomi+"."+spec.method), src)

@@ -368,12 +368,13 @@ type FileBodies struct {
 	// value holds, or a type parameter's instance. The IR builder renders
 	// a hole from this record. Nil until the first record.
 	HoleDisplays map[ast.Node]*DisplayRender
-	// Operators maps each binary operator over a value that is not a
-	// primitive to what it means (operator_uses.go): an impl's call, a
-	// comparison by shape, a comparison of two interface values by their
-	// run-time types, or, over a type parameter, the bound each instance
-	// resolves. Nil until the first record.
-	Operators map[*ast.Binary]*OperatorUse
+	// Operators maps each operator over a value that is not a primitive,
+	// an *ast.Binary or a prefix `~~~` (*ast.Unary), to what it means
+	// (operator_uses.go): an impl's call, a comparison by shape, a
+	// comparison of two interface values by their run-time types, or,
+	// over a type parameter, the bound each instance resolves. Nil until
+	// the first record.
+	Operators map[ast.Node]*OperatorUse
 	// Coercions maps each expression of a concrete type, or of a type
 	// parameter bounded by the interface, checked against an interface
 	// type to the interface value it becomes: the interface, the value's

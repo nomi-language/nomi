@@ -837,7 +837,7 @@ func resolvedEnumType(ty analysis.Type) (*analysis.EnumType, bool) {
 // operatorUse is the checker's record of what the operator t means
 // (analysis.FileAnalysis.Operators), nil for an operator over a primitive
 // and for one the builder synthesized.
-func (g *gen) operatorUse(t *ast.Binary) *analysis.OperatorUse {
+func (g *gen) operatorUse(t ast.Node) *analysis.OperatorUse {
 	fa := g.srcFA()
 	if fa == nil || t == nil {
 		return nil

@@ -82,13 +82,14 @@ func (g *gen) itemKinds(og *gen, it *implItem) (params []kind, result kind, ok b
 }
 
 // recordedOperatorImpl is the function the checker recorded for the
-// operator t (analysis.OperatorUse.Impl.Method) with a left operand of
+// operator t (analysis.OperatorUse.Impl.Method), a binary operator or a
+// prefix `~~~`, whose operand implementing it (the left one of two) is of
 // kind lk: a program's impl item and its gen, or a std function. recorded
 // is false when the record names no impl: an operator over a primitive
 // the checker leaves unrecorded, one over a type parameter (resolved at
 // each instance's kind) or over interface values, and one the builder
 // wrote itself.
-func (bl *irScalarBuilder) recordedOperatorImpl(t *ast.Binary, lk kind) (og *gen, it *implItem, f *stdFunc, recorded bool) {
+func (bl *irScalarBuilder) recordedOperatorImpl(t ast.Node, lk kind) (og *gen, it *implItem, f *stdFunc, recorded bool) {
 	use := bl.g.operatorUse(t)
 	if use == nil || use.Form != analysis.OperatorByImpl || use.Impl == nil || isNilNode(use.Impl.Method) {
 		return nil, nil, nil, false

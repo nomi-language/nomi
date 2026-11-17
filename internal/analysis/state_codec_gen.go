@@ -449,7 +449,7 @@ func (e *stateEncoder) stFileBodies(x *FileBodies) {
 	e.stMAast_Node_PResolvedCall(x.Calls)
 	e.stMAPast_Call_PDefaultedCall(x.CallDefaults)
 	e.stMAast_Node_PDisplayRender(x.HoleDisplays)
-	e.stMAPast_Binary_POperatorUse(x.Operators)
+	e.stMAast_Node_POperatorUse(x.Operators)
 	e.stMAast_Node_PCoercion(x.Coercions)
 	e.stMAast_Node_PIterView(x.IterViews)
 	e.stMAast_Node_PConversion(x.Conversions)
@@ -501,7 +501,7 @@ func (d *stateDecoder) stFileBodies(x *FileBodies) {
 	x.Calls = d.stMAast_Node_PResolvedCall()
 	x.CallDefaults = d.stMAPast_Call_PDefaultedCall()
 	x.HoleDisplays = d.stMAast_Node_PDisplayRender()
-	x.Operators = d.stMAPast_Binary_POperatorUse()
+	x.Operators = d.stMAast_Node_POperatorUse()
 	x.Coercions = d.stMAast_Node_PCoercion()
 	x.IterViews = d.stMAast_Node_PIterView()
 	x.Conversions = d.stMAast_Node_PConversion()
@@ -1035,42 +1035,6 @@ func (d *stateDecoder) stMAPast_Binary_POperatorImpl() map[*ast.Binary]*Operator
 		var v *OperatorImpl
 		k = d.stPast_Binary()
 		v = d.stPOperatorImpl()
-		x[k] = v
-	}
-	return x
-}
-
-func (e *stateEncoder) stMAPast_Binary_POperatorUse(x map[*ast.Binary]*OperatorUse) {
-	if x == nil {
-		e.w.Uint(0)
-		return
-	}
-	if !e.ref(mapPointer(x), 188) {
-		return
-	}
-	e.w.Uint(uint64(len(x)))
-	for k, v := range x {
-		e.stPast_Binary(k)
-		e.stPOperatorUse(v)
-	}
-}
-
-func (d *stateDecoder) stMAPast_Binary_POperatorUse() map[*ast.Binary]*OperatorUse {
-	r, fresh := d.ref()
-	if !fresh {
-		if r == nil {
-			return nil
-		}
-		return r.(map[*ast.Binary]*OperatorUse)
-	}
-	n := d.count()
-	x := make(map[*ast.Binary]*OperatorUse, n)
-	d.add(x)
-	for range n {
-		var k *ast.Binary
-		var v *OperatorUse
-		k = d.stPast_Binary()
-		v = d.stPOperatorUse()
 		x[k] = v
 	}
 	return x
@@ -2763,6 +2727,42 @@ func (d *stateDecoder) stMAast_Node_PIterView() map[ast.Node]*IterView {
 		var v *IterView
 		k = d.stast_Node()
 		v = d.stPIterView()
+		x[k] = v
+	}
+	return x
+}
+
+func (e *stateEncoder) stMAast_Node_POperatorUse(x map[ast.Node]*OperatorUse) {
+	if x == nil {
+		e.w.Uint(0)
+		return
+	}
+	if !e.ref(mapPointer(x), 188) {
+		return
+	}
+	e.w.Uint(uint64(len(x)))
+	for k, v := range x {
+		e.stast_Node(k)
+		e.stPOperatorUse(v)
+	}
+}
+
+func (d *stateDecoder) stMAast_Node_POperatorUse() map[ast.Node]*OperatorUse {
+	r, fresh := d.ref()
+	if !fresh {
+		if r == nil {
+			return nil
+		}
+		return r.(map[ast.Node]*OperatorUse)
+	}
+	n := d.count()
+	x := make(map[ast.Node]*OperatorUse, n)
+	d.add(x)
+	for range n {
+		var k ast.Node
+		var v *OperatorUse
+		k = d.stast_Node()
+		v = d.stPOperatorUse()
 		x[k] = v
 	}
 	return x
@@ -6423,6 +6423,7 @@ func (e *stateEncoder) stProgram(x *Program) {
 	e.stMAstring_PScope(x.StdlibModuleScopes)
 	e.stSPFileAnalysis(x.files)
 	e.stMAstring_PFileAnalysis(x.filesByKey)
+	e.stSPFileAnalysis(x.editedStd)
 	e.stMAstring_MAstring_bool(x.unindexedImpls)
 	e.stMAstring_bool(x.unindexedOrigins)
 	e.stPprogramResults(x.results)
@@ -6450,6 +6451,7 @@ func (d *stateDecoder) stProgram(x *Program) {
 	x.StdlibModuleScopes = d.stMAstring_PScope()
 	x.files = d.stSPFileAnalysis()
 	x.filesByKey = d.stMAstring_PFileAnalysis()
+	x.editedStd = d.stSPFileAnalysis()
 	x.unindexedImpls = d.stMAstring_MAstring_bool()
 	x.unindexedOrigins = d.stMAstring_bool()
 	x.results = d.stPprogramResults()
@@ -9627,4 +9629,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "bf1ff9ee7e2a692a"
+const stateCodecDigest = "ed28f56034f44db8"
