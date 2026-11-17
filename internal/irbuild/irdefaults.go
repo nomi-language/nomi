@@ -33,6 +33,11 @@ import (
 //     (defaultNamesAgree), reading the checker's answers about their nodes
 //     from the declaring file's analysis (lowerNamesFrom).
 //
+// A default lowered at the call or in an accessor is outside the impl block
+// or interface that declares it, so a bare call of a sibling in it
+// (`extra: Int = side(q) * 2`) is lowered from the checker's record of the
+// callee's owner (bareImplCall), as the same call in a body of the block is.
+//
 // A call into a std module from outside it is not filled here: the module
 // builds its own arity wrappers and slot accessors (stdslotfill.go).
 

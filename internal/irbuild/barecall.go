@@ -17,8 +17,9 @@ import (
 // Each is the call its resolution means, as a bare `loop` is for
 // `import std::iter.Iter.loop` (bareIterLoop). The first is irqualcall.go's
 // siblingCall; the second is ownerdecl.go's bareStdMethodCall. The third,
-// like a bare call to any function of the enclosing impl block, is the
-// qualified call `F.label(v)` (barecallimpl.go's bareImplCall, and
+// like a bare call to any function of the enclosing impl block, in a body
+// or in a parameter default, is the qualified call `F.label(v)` with the
+// owner the checker recorded (barecallimpl.go's bareImplCall, and
 // stdIfaceOwnCall for a default lowered for std's or another file's
 // implementor).
 //

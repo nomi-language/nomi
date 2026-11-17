@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 376
+records 378
 declared-cases 0
 failing 85
 C assert_subject_test.nomi@295b6bb031afecb5
@@ -377,6 +377,34 @@ T     half(5)?
 T     returned:
 T       None
 T test result: FAILED. 1 passed, 4 failed
+T
+C control_test.nomi@15890d571c7191cf
+E 0
+N 0
+H 8942642fca1726224acd38340d30fae0c98b37cac55f582aa51a4e98c3d69969
+S -- control_test.nomi 327 --
+S pub struct Sq
+S     s: Int
+S end
+S
+S impl Sq
+S     pub fn side(q: Sq) -> Int
+S         q.s
+S     end
+S
+S     pub fn area(q: Sq, extra: Int = side(q) * 2, tail: Int = 0) -> Int
+S         q.s * q.s + extra + tail
+S     end
+S end
+S
+S test "a default calls a sibling bare"
+S     assert Sq.area(Sq{s: 3}) == 15
+S     assert Sq.area(Sq{s: 3}, tail: 1) == 16
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a default calls a sibling bare
+T test result: ok. 1 passed, 0 failed
 T
 C control_test.nomi@17965da5a95b32ad
 E 1
@@ -1329,6 +1357,40 @@ S
 T ok <dir>/control_test.nomi :: map skips through parentheses
 T ok <dir>/control_test.nomi :: reduce stops through parentheses
 T test result: ok. 2 passed, 0 failed
+T
+C control_test.nomi@aeeaaaf1e6fa366c
+E 0
+N 0
+H 8942642fca1726224acd38340d30fae0c98b37cac55f582aa51a4e98c3d69969
+S -- control_test.nomi 483 --
+S pub interface Shape
+S     fn side(value: self) -> Int
+S
+S     open fn area(value: self, extra: Int = side(value) * 2, tail: Int = 0) -> Int
+S         side(value) * side(value) + extra + tail
+S     end
+S end
+S
+S pub struct Sq
+S     s: Int
+S end
+S
+S impl Shape for Sq
+S     fn side(value: Sq) -> Int
+S         value.s
+S     end
+S end
+S
+S test "a default calls a sibling bare"
+S     assert Shape.area(Sq{s: 3}) == 15
+S     assert Sq.area(Sq{s: 3}, tail: 1) == 16
+S     s: Shape = Sq{s: 3}
+S     assert Shape.area(s) == 15
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a default calls a sibling bare
+T test result: ok. 1 passed, 0 failed
 T
 C control_test.nomi@b28f6e392ee71101
 E 1
