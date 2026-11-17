@@ -170,53 +170,79 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 
 // recordedWithheldPlan is the call t of fd, a function its block withheld
 // for each call to instantiate (implDef.withheldMember: one with type
-// parameters of its own, or an expansive one): the instance this gen's
-// block builds for the call (genericMethodItem), the block found as the
-// one that declares fd, at the receiver an operand is or among the owner
-// functions; or the instance another file's block builds, the block found
-// in that file's index by fd (siblingSitePlan).
+// parameters of its own, or an expansive one), in whichever gen registered
+// the block that declares fd (blockWrites): at the instance of a generic
+// receiver an operand is (instanceIn), among the owner functions, or among
+// the blocks on non-generic receivers. This gen's block builds the instance
+// itself (genericMethodItem); another gen's builds it for the call
+// (siblingMethodPlan), unless fd is an inherent function that gen keeps
+// private.
 func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, fd *ast.FuncDef, key string) *irQualPlan {
 	g := bl.g
-	instance := func(d *implDef) *irQualPlan {
+	plan := func(og *gen, d *implDef) *irQualPlan {
 		if !d.lowerable || !blockWrites(d.decl, fd) {
 			return nil
 		}
 		if _, withheld := d.withheldMember(fd.Name); !withheld {
 			return nil
 		}
+		if og != g {
+			if d.ifaceName == "" && !fd.Public {
+				return nil
+			}
+			return bl.siblingMethodPlan(t, args, og, d, fd.Name)
+		}
 		if it := bl.genericMethodItem(t, d, fd.Name); it != nil {
 			return bl.implItemPlan(t, args, it, key)
 		}
 		return nil
 	}
-	for _, k := range args.kinds {
-		for _, d := range g.implsOf(k) {
-			if d.recv != k {
+	for _, og := range g.recordGens() {
+		for _, k := range args.kinds {
+			at, ok := g.instanceIn(og, k)
+			if !ok {
 				continue
 			}
-			if p := instance(d); p != nil {
-				return p
+			for _, d := range og.implsOf(at) {
+				if d.recv == at {
+					if p := plan(og, d); p != nil {
+						return p
+					}
+				}
 			}
 		}
-		if k.tag != tagNamed || k.def == nil || k.def.decl == nil || k.def.genericOf != nil || k.def.instOrigin != nil ||
-			g.files == nil || g.fileUnit < 0 || g.reg == nil {
-			continue
-		}
-		sites := g.files.implMembers[implMemberKey{recv: k.def.decl, method: fd.Name}]
-		for i := range sites {
-			if sites[i].withheld != nil && sites[i].unit != g.fileUnit && blockWrites(sites[i].block, fd) {
-				return bl.siblingSitePlan(t, args, &sites[i], k.def.nomi, fd.Name)
+		for _, defs := range og.ownerImpls {
+			for _, d := range defs {
+				if p := plan(og, d); p != nil {
+					return p
+				}
 			}
 		}
-	}
-	for _, defs := range g.ownerImpls {
-		for _, d := range defs {
-			if p := instance(d); p != nil {
+		for _, d := range og.implOrder {
+			if p := plan(og, d); p != nil {
 				return p
 			}
 		}
 	}
 	return nil
+}
+
+// instanceIn is k, a generic instance as g names it, as og registers impls
+// at it: g's own kind when og is g, else the owner's instance or og's
+// mirror of it (instanceDef). False for a kind that is no generic
+// instance, and for an instance og has not registered.
+func (g *gen) instanceIn(og *gen, k kind) (kind, bool) {
+	if k.tag != tagNamed || k.def == nil || k.def.genericOf == nil && k.def.instOrigin == nil {
+		return k, false
+	}
+	if og == g {
+		return k, true
+	}
+	at := og.instanceDef(instIdentity(k.def))
+	if at == nil {
+		return k, false
+	}
+	return named(at), true
 }
 
 // recordedItemPlan is the call t of it, a function og registered: this
