@@ -43,11 +43,3 @@ package irbuild
 // `c = Drawable.Circle2{radius: 5.0}` / `assert c.radius == 5.0`, and
 // `s: Shape = Circle{radius: 7.0}` answers 7.0 through the tagged variant this
 // builder eagerly coerces it into.
-
-// fieldOfKind is the declared field of a receiver kind, or nil.
-func fieldOfKind(recv kind, name string) *fieldDef {
-	if recv.tag != tagNamed || recv.def == nil {
-		return nil
-	}
-	return recv.def.field(name)
-}

@@ -14,9 +14,6 @@ type irDeferScope struct {
 	// outer is the scope that was innermost when this one opened, so an
 	// `Iter.loop` iteration can run every scope it opened (loopJump).
 	outer *irDeferScope
-	// scoped is true when the block holds its own app-field writes: the
-	// running scope was read at its entry and is restored at its exit.
-	scoped bool
 }
 
 // openDeferScope makes block the scope the next `leading` run registers

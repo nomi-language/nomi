@@ -54,9 +54,8 @@ package irbuild
 //
 // A receiver whose concrete type is not known at the call site — an EXISTENTIAL
 // or a bare type PARAMETER — is refused as `Debug on an unrepresented receiver`.
-// One key rather than one per shape, as with `recursive tail call`
-// (differential_test.go): `Unsupported.Construct` is the report's key and has
-// to stay stable, so the SHAPE goes in the detail.
+// One key rather than one per shape: `Unsupported.Construct` is the report's
+// key and has to stay stable, so the SHAPE goes in the detail.
 //
 // Answering those would cost this: `Debug` is UNIVERSAL — the front end
 // synthesizes an `impl Debug` for every declared type

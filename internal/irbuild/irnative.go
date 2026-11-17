@@ -74,10 +74,9 @@ func (g *gen) stdUnloweredFunc(id, key, reason string) {
 	g.stdUnlowered[id] = key + "|" + reason
 }
 
-// stdUnloweredWrappers records every default-argument wrapper and slot accessor
-// a stdlib module emitted: neither has Go, since filling a default is Nomi the
-// Go reader spells only inside a retained graph (irStdArityRetain builds the
-// VM's).
+// stdUnloweredWrappers records, in stdUnlowered, every default-argument
+// wrapper and slot accessor of a stdlib module's functions. irStdArityRetain
+// and irStdSlotRetain build the bodies the VM runs for them.
 func (g *gen) stdUnloweredWrappers(cands []*stdCandidate) {
 	for _, c := range cands {
 		f := c.f
@@ -95,8 +94,9 @@ func (g *gen) stdUnloweredWrappers(cands []*stdCandidate) {
 	}
 }
 
-// refuseTestBody records a test case whose body has no Go. A user case refuses
-// the program; a stdlib prompt case refuses only itself.
+// refuseTestBody closes a test case's decline. In a stdlib module it rejects
+// the case alone, under the decline's reason; in a user file it consumes the
+// open decline as unloweredBody does.
 func (g *gen) refuseTestBody(name string, d irDeclined, at ast.Node) {
 	if g.stdModule != "" {
 		if d.why == "" {

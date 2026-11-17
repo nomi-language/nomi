@@ -156,15 +156,6 @@ func (g *gen) literalCallee(h literalTarget, fd *ast.FuncDef, what string) (*ir.
 	return g.irCalleeSym(it, h.label), true
 }
 
-// literalImplItem is the impl item literalImpl's local route resolves.
-func (g *gen) literalImplItem(t *ast.TaggedString) *implItem {
-	fd, found := g.literalHandlerDecl(t)
-	if !found {
-		return nil
-	}
-	return g.implItemFor(fd)
-}
-
 // implItemFor is the lowerable impl item of this module that declares fd, or
 // nil.
 func (g *gen) implItemFor(fd *ast.FuncDef) *implItem {

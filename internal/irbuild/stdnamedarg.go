@@ -6,23 +6,18 @@ import (
 
 // A NAMED ARGUMENT to a stdlib callee.
 //
-// # Why the std call arm needs its own placement
+// # Placement
 //
-// `callArgs` calls `g.expr` on each written argument, and `g.expr` has no arm
-// for `*ast.NamedArg`, so without this file a named argument to a std callee
-// would come back invalid and `probe` would report the bare node type. A named
-// argument to a USER function lowers through native.go's directCall:
+// A named argument to a std callee is placed as the checker recorded
+// (callPlan):
 //
-//	fn f(a: Int, b: Int) -> Int          f(b: 1, 2)
-//	fn f(a: Int, b: Int = 5) -> Int      f(1, b: 9)
 //	calendar Time.new(hour, minute, second: Int = 0, nanosecond: Int = 0)
 //	                                   Time.new(10, 30, 15)
 //	                                   Time.new(10, 30, second: 15)
 //
-// The last two rows are the same std callee, one named argument apart, and
-// this file is what places the second.
+// The two rows are the same std callee, one named argument apart.
 //
-// # EVALUATION ORDER IS WRITTEN ORDER, NOT SLOT ORDER
+// # Evaluation order is written order, not slot order
 //
 // Arguments are evaluated as written (spec §8 *Evaluation order*; callPlan's
 // order), which is not the order of their slots:
@@ -32,15 +27,13 @@ import (
 //	  evaluation shutdown_timeout, max_running
 //	  SLOT       max_running, shutdown_timeout   (std declares max_running first)
 //
-// So this cannot reorder the nodes and hand them to `callArgs`: that would emit
-// each argument's statements in SLOT order and DIFF on any call whose named
-// arguments are effectful. The loop below walks `plan.order` and writes each
-// result into its slot, which is the arrangement native.go's directCall already
-// uses for the user-function case and for the same reason.
+// So a caller cannot lower the arguments in slot order: that would differ on
+// any call whose named arguments are effectful. It walks `plan.order` and
+// writes each result into its slot.
 //
 // # Two restrictions, both refusals rather than guesses
 //
-//  1. CONTIGUITY, CONDITIONALLY. `stdlibInvoke` passes a dense
+//  1. CONTIGUITY, CONDITIONALLY. A std call passes a dense
 //     positional prefix and `stdCallArity` asks whether an arity-reduced wrapper
 //     exists for that length, so the claimed slots must be exactly 0..n-1. Named
 //     arguments can leave a HOLE — `Supervisor.new(restart: R, max_running: 1)`
@@ -49,7 +42,7 @@ import (
 //
 //     A hole over a parameter with a DEFAULT has an answer that an index by
 //     LENGTH cannot express, and it is the declaration's own default — filled by
-//     a per-slot accessor emitted in the DECLARING module's gen, which is where
+//     a per-slot accessor built in the DECLARING module's gen, which is where
 //     the arity wrappers already put such a fill and for the same reason. See
 //     stdslotfill.go.
 //

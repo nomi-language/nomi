@@ -17,8 +17,9 @@ package irbuild
 // module is a leaf: nothing links against it, so a case may call any module.
 //
 // Each case is an ordinary test body (irtestbody.go), so what it admits and
-// what it declines is the user test path's, including the VM-only retry. A
-// case inside a type's items has that type as its self type (`implSelf`), so a
+// what it declines is the user test path's, including the build deferred to
+// the end of the walk (irRetryWalkOnlyTestBodies). A case inside an impl
+// block's items has the block's receiver as its self type (`implSelf`), so a
 // bare same-owner call resolves as the member bodies' does. A bare call to
 // one of the module's own top-level functions, or its bare name as a value,
 // is what the module's own file alias spells (`encode(b)` is `hex.encode(b)`:
@@ -225,7 +226,7 @@ func (g *gen) lowerStdCases(nodes []ast.Node) {
 		g.testCase(c)
 		undo()
 	}
-	// The VM-only retries resolve bare same-owner calls the same way.
+	// The deferred builds resolve bare same-owner calls the same way.
 	g.irRetryWalkOnlyTestBodiesWith(withSelf)
 }
 

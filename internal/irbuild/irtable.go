@@ -164,8 +164,7 @@ func (g *gen) irTypeOf(k kind) *ir.Type {
 // name, by construction.
 //
 // The NAME is `Receiver.method`, a Nomi spelling. It is display only: `ir.Decl`
-// says its identity is the pointer, and the builder's Go-spelled name is
-// deliberately absent because it is not a fact about the program.
+// says its identity is the pointer.
 func (g *gen) irImplDecl(recv kind, it *implItem) *ir.Decl {
 	params := make([]*ir.Type, len(it.params))
 	for i := range it.params {

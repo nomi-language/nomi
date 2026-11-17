@@ -115,13 +115,13 @@ func (g *gen) defaultFilledRef(ref ast.Node) bool {
 
 // selfCtorFuncRef lowers `self` named as a value inside an interface default
 // bounded by `where self: Distinct<T>`: the constructor of the implementor
-// this copy of the default is emitted for, a function from what it wraps to
+// this copy of the default is lowered for, a function from what it wraps to
 // it. Its kinds are the implementor's own, which the checker cannot name: it
 // typed the value with the interface's `self`.
 func (bl *irScalarBuilder) selfCtorFuncRef(t *ast.SelfExpr) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	// The checker admits `self` as a value only in a default bounded by
-	// `where self: Distinct<T>`, which is emitted per distinct implementor
+	// `where self: Distinct<T>`, which is lowered per distinct implementor
 	// (defaultSelf), and the implementor's inner is held as its field is.
 	d := bl.g.selfDistinct()
 	if d == nil {

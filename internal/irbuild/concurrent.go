@@ -79,9 +79,9 @@ func taskElem(k kind) (kind, bool) {
 // a constructor call the checker recorded no instantiation for.
 //
 // Claims ONLY a Channel, by spec pointer through channelElem, and only when the
-// owner it reads back is `Channel` — a wanted `Sender<Int>` is not a
-// constructor's result and answering one would spell `rt.ChannelUnbuffered` into
-// a position that cannot hold it.
+// owner it reads off the kind is `Channel`. A wanted `Sender<Int>` is not a
+// constructor's result, and answering one would build a channel at a position
+// that cannot hold it.
 func (g *gen) channelWantedInstance(t *ast.Call) (kind, bool) {
 	want, found := g.wantOf[t]
 	// kindInvalid: lookup — asks whether a coercion target exists at all; a miss leaves the caller's own refusal to name the gap.

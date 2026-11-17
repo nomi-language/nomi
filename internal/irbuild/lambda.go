@@ -9,10 +9,9 @@ import (
 
 // Lambdas and closures.
 //
-// A Nomi lambda lowers to an `ir.FuncValue`, which is the whole of the
-// representation decision — and it is only defensible because of three
-// properties of Nomi's closures that have to be checked one at a time rather
-// than assumed as a family.
+// A Nomi lambda lowers to an `ir.FuncValue` over a body that is an `ir.Func`
+// of its own. Two properties of Nomi's closures make that representation
+// correct.
 //
 // # 1. Capture
 //
@@ -31,29 +30,16 @@ import (
 //
 // # 2. `return` is lambda-scoped
 //
-// A `return` inside a Nomi lambda returns from the
-// LAMBDA, not from the enclosing `fn` — the opposite of what the same word
-// would do inside a Go func literal's enclosing function, and the same as what
-// it does inside a Go func literal itself. That is the one place the target
-// language hands us the Nomi rule for free: a Go `return` in a func literal
-// returns from the func literal, at any nesting depth. So the encoding is
-// literally `return`, and the work is entirely in the TYPE side — a lambda
-// declares no return type, so the builder has to discover one (resultInference
-// below) and make every `return` in the body check against the LAMBDA's answer
-// instead of the enclosing function's declared one.
+// A `return` inside a Nomi lambda returns from the lambda, not from the
+// enclosing `fn`. The lambda's body is its own `ir.Func`, so a return in it
+// ends that function's activation at any nesting depth. The work is on the
+// type side: a lambda declares no return type, so the builder discovers one
+// (resultInference below) and checks every `return` in the body against the
+// lambda's answer instead of the enclosing function's declared one.
 //
-// Getting this wrong produces a plausible answer: hoisting the lambda body
+// Getting this wrong produces a plausible answer: lowering the lambda body
 // into the enclosing function would make `return "positive"` return from
 // `scoped`, which is a well-typed program that prints the wrong thing.
-//
-// # 3. The frame
-//
-// A lambda takes `fr *rt.Frame` exactly as a module function does, so an
-// activation allocates NOTHING. The Go func literal's own `fr` parameter
-// shadows the enclosing one, which is correct: a frame belongs to an
-// activation, and the caller supplies it. The closure allocation Go performs is
-// per CLOSURE CREATION, not per call; TestLambdaCallAllocatesNothing measures
-// the call.
 
 // resultInference is a lambda's result type, discovered rather than declared.
 //
@@ -77,8 +63,8 @@ func (r *resultInference) settle(k kind) (kind, bool) {
 // funcKind is the kind of a Nomi function type.
 //
 // Structural, so its identity is its interned *compKind and not its tag: two
-// function types are the same type exactly when their Go types are identical.
-// See composite.go.
+// function types are the same type exactly when their parameter kinds and
+// result kind are identical. See composite.go.
 func (g *gen) funcKind(params []kind, result kind) kind {
 	return funcKindIn(g, params, result)
 }
@@ -91,12 +77,6 @@ func (g *gen) funcKind(params []kind, result kind) kind {
 // component is package-neutral, and this does the same. A
 // `stdGenStructSpecs` field whose kind is a FUNCTION (`std/random.Generator<T>`'s
 // `run`) reaches it with no gen.
-//
-// A nil gen needs no `usesRT` mark and skipping it loses nothing: the mark says
-// "this generated package must import rt", and there is no package being
-// generated. Any REAL gen that later names this kind marks itself when it reads
-// it, and the rendered text carries `*rt.Frame` regardless, which is what
-// mentionsRT answers from.
 func funcKindIn(g *gen, params []kind, result kind) kind {
 	// kindInvalid: propagates — a kind CONSTRUCTOR; the lambda`s own decline is counted below.
 	if result == kindInvalid {
@@ -124,12 +104,11 @@ func funcResult(k kind) kind   { return k.comp.parts[len(k.comp.parts)-1] }
 
 // --- destructuring parameters -----------------------------------------------
 //
-// A destructuring parameter is one value and several names. Go has no
-// destructuring, so the value arrives in one anonymous parameter and each name
-// the pattern introduces becomes an ordinary local read out of it, with no
-// runtime checks: the pattern is IRREFUTABLE (the checker rejects a refutable one with
-// a "use a `case` in the body" diagnostic), so there is no mismatch to report
-// and no branch to emit.
+// A destructuring parameter is one value and several names. The value arrives
+// in one parameter and each name the pattern introduces becomes an ordinary
+// local projected out of it, with no runtime checks: the pattern is
+// irrefutable (the checker rejects a refutable one with a "use a `case` in the
+// body" diagnostic), so there is no mismatch to report and no branch to build.
 //
 // Written against a `src expr` rather than a parameter so a nested pattern
 // recurses through the same code, and so a `fn` parameter can be routed here
@@ -201,7 +180,7 @@ func (g *gen) patternParamKind(p ast.Param, at ast.Node) (kind, bool) {
 	return kindInvalid, false
 }
 
-// destructure emits the bindings an irrefutable pattern introduces from src,
+// destructure builds the bindings an irrefutable pattern introduces from src,
 // and reports whether the whole pattern was lowered.
 func (g *gen) destructure(pat ast.Node, src expr, at ast.Node) bool {
 	switch p := pat.(type) {
@@ -320,12 +299,12 @@ func (g *gen) destructureStruct(p *ast.StructPattern, src expr, at ast.Node) boo
 // `fn int_area(IntShape.IntCircle{r}) -> Int`, two lines below a tuple-shaped
 // `NumericIdentifier.NumericUserId(n)`.
 //
-// NO TAG TEST IS EMITTED, and that is the whole difference from structArm: the
-// pattern is IRREFUTABLE (variantPreamble admits only a single-variant enum, so
+// No tag test is built, and that is the difference from a `case` arm: the
+// pattern is irrefutable (variantPreamble admits only a single-variant enum, so
 // there is no other variant the value could hold) and a destructuring parameter
-// has no next arm to fall through to. structArm's `if subj.tag == v.tag {` opens
-// a block precisely because a `case` arm may fail; here failure is unreachable,
-// so the bindings are emitted straight into the enclosing block.
+// has no next arm to fall through to. A `case` arm tests the tag because it may
+// fail; here failure is unreachable, so the bindings go straight into the
+// current block.
 func (g *gen) destructureVariantBraces(p *ast.StructPattern, d *typeDef, src expr, at ast.Node) bool {
 	owner, member, ok := g.patternHead(p.TypeName)
 	if !ok {
@@ -419,9 +398,8 @@ func (g *gen) variantPreamble(d *typeDef, owner, member string, at ast.Node, pro
 	return v, true
 }
 
-// destructureFields binds a struct pattern's fields from a struct value —
-// case.go's structFieldArms with the block-opening removed, since an
-// irrefutable pattern has no arm to abandon.
+// destructureFields binds a struct pattern's fields from a struct value. It
+// builds no test, since an irrefutable pattern has no arm to abandon.
 func (g *gen) destructureFields(d *typeDef, src expr, p *ast.StructPattern, at ast.Node) bool {
 	ok := true
 	for _, f := range p.Fields {
@@ -440,8 +418,7 @@ func (g *gen) destructureFields(d *typeDef, src expr, p *ast.StructPattern, at a
 
 // destructureVariantFields is destructureFields for a struct-shaped variant,
 // whose payloads are fields in every respect except that they live on the
-// variant and are read out of the enum's deduped slots — case.go's
-// variantFieldArms, again without the block-opening.
+// variant and are read through payloadValue, again with no test.
 //
 // The slot is found by NAME rather than by the pattern's position, so
 // `Cell.Span{hi:, lo:}` and `Cell.Span{lo:, hi:}` bind the same two values. That is
@@ -543,9 +520,8 @@ func (g *gen) destructureEnum(p *ast.EnumPattern, src expr, at ast.Node) bool {
 			g.probePattern(p.Payload)
 			return false
 		}
-		// A wrapping distinct is a Go DEFINED type, so unwrapping is a
-		// conversion and costs nothing. `ir.ProjInner`, and NO `ir.Match`: a
-		// value of that type can only be that type.
+		// Unwrapping a wrapping distinct is an `ir.ProjInner` with no
+		// `ir.Match`: a value of that type can only be that type.
 		inner = g.irProjInner(at, src, d, d.inner)
 
 	case d.isEnum:

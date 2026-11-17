@@ -45,22 +45,20 @@ package irbuild
 
 // # What the reference produces
 //
-// funcref.go hands out a free `fn` as its Go NAME, because funcDecl writes
-// exactly the Go type funcKind renders. A stdlib function has no such
-// guarantee: it is either a generated Nomi body in another package or an rt
-// extern whose Go signature takes the frame only when hostFn.takesFrame says
-// so. So the value here is a THUNK — one Go func literal closing over nothing,
-// forwarding to whatever stdlibInvoke would have called. It costs a closure per
-// reference SITE, which is the price of one shape instead of four, and Go's
-// type checker rejects any mismatch at build time rather than silently.
+// A stdlib function with a Nomi body is referenced as funcref.go references a
+// module `fn`: an `ir.RefFunc` naming the body's symbol. A stdlib function that
+// is an rt host has no `ir.Func` to name, so its value is an `ir.FuncValue`
+// with no captures over a private body that forwards its parameters to the
+// host (irHostForward, irstdmethodref.go).
 //
-// Two shapes stay refused and are named, for the same reasons funcref.go's
-// walls are: a std function reached through an arity-reduced wrapper carries
-// defaults a Go func value cannot, and a spelling with SEVERAL declarations
-// behind it (`NaiveDateTime.add` is eleven `impl Add<X, NaiveDateTime>` blocks)
-// selects one by ARGUMENT KINDS at a call and selects nothing at a reference.
+// Two shapes stay refused and are named: a std function with defaulted
+// parameters, whose plain function value would not carry the defaults, and a
+// spelling with several declarations behind it (`NaiveDateTime.add` is eleven
+// `impl Add<X, NaiveDateTime>` blocks), which selects one by argument kinds at
+// a call and selects nothing at a reference.
 
-// stdMethodRefTarget selects without emitting a thunk or mutating imports.
+// stdMethodRefTarget selects the function a reference names and builds
+// nothing.
 func (g *gen) stdMethodRefTarget(owner, member string) (*stdFunc, string, string, bool) {
 	if g.std == nil {
 		return nil, "", "", false

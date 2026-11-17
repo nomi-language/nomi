@@ -48,7 +48,7 @@ func lastFuncDef(t *testing.T, p *Program) *ast.FuncDef {
 	t.Helper()
 	var last *ast.FuncDef
 	for _, n := range p.Entry().Nodes {
-		if fd, isFn := n.(*ast.FuncDef); isFn && !fd.ImplFunction {
+		if fd, isFn := n.(*ast.FuncDef); isFn {
 			last = fd
 		}
 	}
@@ -65,8 +65,7 @@ func lastFuncDef(t *testing.T, p *Program) *ast.FuncDef {
 // that actually holds: the checker rejects both witnesses before the builder
 // sees them. `type argument mismatch` is therefore unreachable, and it is
 // kept rather than deleted, because falsified it is a value lowered at the
-// wrong type rather than a refusal, and that is the wrong side to be cheap on. tail.go's
-// tailMemberSig keeps two predicates on the identical ground.
+// wrong type rather than a refusal, and that is the wrong side to be cheap on.
 //
 // If the front end ever admits either shape, this test fails and the builder's
 // own refusal becomes the live one — which is the notification a reader needs,

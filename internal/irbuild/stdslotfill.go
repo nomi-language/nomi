@@ -96,8 +96,8 @@ func callDefaultFill(f *stdFunc, slot int) bool {
 	return slot >= 0 && slot < len(fills) && fills[slot]
 }
 
-// emitStdSlotDefaults emits one accessor per defaulted parameter, recording each
-// on f as it is written out.
+// emitStdSlotDefaults builds one accessor per defaulted parameter, recording
+// each on f as it is built.
 //
 // Every defaulted parameter and not only the interior ones, because whether a
 // parameter is interior is a property of a CALL SITE and no call site is known
@@ -121,11 +121,11 @@ func (g *gen) emitStdSlotDefaults(f *stdFunc, fd *ast.FuncDef) {
 		if p.Default == nil {
 			continue
 		}
-		// A parameter kind with no representation would put a meaningless Go
-		// type in the accessor's signature. `emitStdFunc` succeeding does not
-		// promise every parameter projected — `f.why` is about the whole
-		// signature — so the check is here and not inherited.
-		// kindInvalid: lookup — asks whether this slot has a Go type to write; skipping leaves the hole unfillable and the contiguity refusal stands.
+		// A parameter kind with no representation gives the accessor no
+		// signature to build. `emitStdFunc` succeeding does not promise every
+		// parameter projected, since `f.why` is about the whole signature, so
+		// the check is here and not inherited.
+		// kindInvalid: lookup — asks whether this slot's kind is representable; skipping leaves the hole unfillable and the contiguity refusal stands.
 		if f.params[i] == kindInvalid || !slotPrefixRepresentable(f, i) {
 			continue
 		}
@@ -137,12 +137,12 @@ func (g *gen) emitStdSlotDefaults(f *stdFunc, fd *ast.FuncDef) {
 	}
 }
 
-// slotPrefixRepresentable reports whether every parameter BEFORE slot has a Go
-// type, which the accessor's signature needs because a default may name an
-// earlier parameter.
+// slotPrefixRepresentable reports whether every parameter BEFORE slot has a
+// representable kind, which the accessor's signature needs because a default
+// may name an earlier parameter.
 func slotPrefixRepresentable(f *stdFunc, slot int) bool {
 	for i := range slot {
-		// kindInvalid: lookup — one unrepresentable prefix parameter means no accessor signature can be written.
+		// kindInvalid: lookup — one unrepresentable prefix parameter means no accessor signature can be built.
 		if f.params[i] == kindInvalid {
 			return false
 		}
@@ -166,7 +166,7 @@ func highestSlot(plan argPlan) int {
 //
 // The accessors above are built beside a body the shared lowering retains,
 // and it retains no generic one: `Iter.sort_by<T, K>(source, direction:
-// Direction = Direction.Ascending, key)` has no `_DEFAULT<slot>`. A call
+// Direction = Direction.Ascending, key)` has no default accessor. A call
 // that names `key:` and leaves `direction` out still needs the default as
 // std/iter means it, where `Direction` is in scope and the checker's
 // records of the default's nodes are; the caller's file may import

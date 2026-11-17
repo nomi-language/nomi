@@ -34,29 +34,22 @@ import (
 // # The trace boundary is resolved at build time
 //
 // A callee's comparisons must not leak into the caller's failure report.
-// Recording is emitted only for operators lexically inside an assertion's
+// Recording is lowered only for operators lexically inside an assertion's
 // subject, and a callee's body is a separate declaration that is never
-// lexically inside one — so a callee emits no recording at all and the
-// boundary costs nothing. No frame field, no per-call frame, no flag consulted
-// at run time. See gen.traceVar.
+// lexically inside one, so a callee's body holds no recording at all. No
+// flag is consulted at run time.
 //
 // The one place lexical containment is the WRONG test is a lambda body, which is
 // lexically inside the subject but is a separate ACTIVATION and is therefore
 // excluded. That seam is the only exception — every other construct that
 // is lexically inside a subject is also in the assertion's own activation.
 //
-// The consequence is that the boundary still costs the run nothing while being
-// right about a lambda: suspension is a build-time fact about where the
-// builder is, not a flag the program reads. testdata/tests_lambda_boundary.nomi
-// is the pin, and TestTests_NoFrameIsAllocatedPerCall is the measurement that
-// the cost stayed at zero.
+// Suspension is a build-time fact about where the builder is, not a flag the
+// program reads. testdata/tests_lambda_boundary.nomi is the pin.
 
 // loweredTest is one `test "name" { ... }` as the builder's test table records it.
 type loweredTest struct {
 	name string
-	// virtual marks a case under `clock Clock.Virtual`, whose table entry
-	// carries a Bubble. See testclock.go.
-	virtual bool
 }
 
 // --- collecting the cases --------------------------------------------------
@@ -97,8 +90,8 @@ type testCaseDecl struct {
 	// A node is never both — AttachedTestsOf has no TestDecl arm — so the two
 	// build points cannot interleave for one node.
 	attached bool
-	// self is the self type of a prompt inside a type's items (the owning
-	// type's name), or "".
+	// self is the self type of a prompt inside an impl block's items (the
+	// receiver's name), or "".
 	self string
 	// clock is the group's `clock Clock.Virtual` / `clock Clock.System`, or ""
 	// when the group declares none. It mirrors frontend.TestCase's clock
@@ -130,14 +123,6 @@ type testCaseDecl struct {
 	// beneath it, so the first case under each group carries it and its
 	// siblings carry none. Only used on the refused path.
 	probeSetups []testSetup
-	// refusalProbe is the refused CLAUSE's own operand — a group's `clock`
-	// expression — walked by the reporting case only. `boot` needs no entry
-	// here because it rides on a setup frame.
-	//
-	// It exists because `clock Clock.Virtual` is an ordinary enum reference
-	// that the builder cannot lower; without the probe its refusal would go
-	// unreported whenever the clock declaration is the only occurrence.
-	refusalProbe ast.Node
 }
 
 // collectTestCases is the builder's half of frontend.CollectTestCases, and it
@@ -149,7 +134,7 @@ type testCaseDecl struct {
 // own declaration and after everything above it, because the front end calls
 // collectAttachedTestCases first and then descends.
 //
-// The recursion into a type's or an impl block's ITEMS is mirrored too, with
+// The recursion into an impl block's items is mirrored too, with
 // the owner's name as the prefix (attachedTestCasesIn). A stdlib module's case
 // gets the owner as its self type (stdtests.go); a user file's case gets none
 // here, so a bare same-owner call in it declines.
@@ -199,9 +184,6 @@ type testRefusal struct {
 	construct string
 	detail    string
 	at        ast.Node
-	// probe is the refused clause's own operand, walked once by the reporting
-	// case so the refusal does not hide what is inside the clause itself.
-	probe ast.Node
 }
 
 // testRow is one row of a group's `subtests` block: the row's pattern
@@ -231,16 +213,14 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 			refusedBy:     ref.construct,
 			refusalDetail: ref.detail,
 			refusalAt:     ref.at,
-			refusalProbe:  ref.probe,
 		}}
 	}
 	if t.Clock != nil {
-		// `clock Clock.Virtual` LOWERS: the case's rt.Test carries
-		// vclock.RunCase as its Bubble, which runs the body inside a
-		// testing/synctest bubble under the four-layer discipline rt/vclock
-		// owns.
-		// `clock Clock.System` lowers by emitting nothing, because the real
-		// clock is already what a case with no clause gets.
+		// `clock Clock.Virtual` lowers: the case's group records the clock
+		// (irtestgroup.go), and the VM runner runs the body inside
+		// `rt/vclock.RunCase`'s virtual-time bubble.
+		// `clock Clock.System` lowers to nothing, because the real clock is
+		// already what a case with no clause gets.
 		//
 		// THE CLAUSE EXPRESSION IS NOT LOWERED, AND THAT IS COMPLETE RATHER
 		// THAN PARTIAL. Nothing evaluates it: the clock has to be known
@@ -249,8 +229,8 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 		// entry for it any more for the same reason — an expression nobody
 		// evaluates has no operands to refuse.
 		//
-		// An unreadable spelling REFUSES rather than guessing a clock or
-		// emitting a failure. The front end marks that case InvalidClock and
+		// An unreadable spelling refuses rather than guessing a clock or
+		// lowering a failure. The front end marks that case InvalidClock and
 		// the runner reports it as failed with its own observable text, and
 		// mirroring the string here would be a second copy of observable text
 		// (trap.go's rule); a refusal is never a wrong answer. Defensive in
@@ -265,7 +245,6 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 				construct: "test clock",
 				detail:    "a `clock` clause that does not name a Clock variant",
 				at:        t,
-				probe:     t.Clock,
 			}
 		}
 	}
@@ -332,7 +311,8 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 // under its names (attachedTestCasesIn). Every case's owner is the file-scope
 // declaration, which is where it is built from.
 //
-// A case inside a type's items has that type as its self type, through which
+// A case inside an impl block's items has the block's receiver as its self
+// type, through which
 // a bare same-owner call resolves. The builder installs it for a stdlib module
 // (stdtests.go) and not for a user file, where such a call declines rather
 // than resolving differently.
@@ -377,16 +357,7 @@ func attachedTestCasesIn(nodes []ast.Node, prefix []string, self string) []testC
 				self:     attachedTestSelf(self),
 			})
 		}
-		switch v := n.(type) {
-		case *ast.StructDef:
-			out = append(out, attachedTestCasesIn(v.Items, appendTestName(prefix, v.Name), v.Name)...)
-		case *ast.EnumDef:
-			out = append(out, attachedTestCasesIn(v.Items, appendTestName(prefix, v.Name), v.Name)...)
-		case *ast.TypeDef:
-			out = append(out, attachedTestCasesIn(v.Items, appendTestName(prefix, v.Name), v.Name)...)
-		case *ast.ExternType:
-			out = append(out, attachedTestCasesIn(v.Items, appendTestName(prefix, v.Name), v.Name)...)
-		case *ast.ImplBlock:
+		if v, isBlock := n.(*ast.ImplBlock); isBlock {
 			inner := appendTestName(prefix, attachedTestOwner(v))
 			recv := analysis.TypeExprBaseName(v.Receiver)
 			out = append(out, attachedTestCasesIn(v.Items, inner, recv)...)
@@ -502,7 +473,7 @@ func testCasesByOwner(cases []testCaseDecl) map[ast.Node][]testCaseDecl {
 	return byOwner
 }
 
-// attachedTestDecls emits the `//!` prompt cases a declaration carries.
+// attachedTestDecls lowers the `//!` prompt cases a declaration carries.
 func (g *gen) attachedTestDecls(cases []testCaseDecl) {
 	for _, c := range cases {
 		if c.attached {
@@ -511,7 +482,7 @@ func (g *gen) attachedTestDecls(cases []testCaseDecl) {
 	}
 }
 
-// testDecl emits the cases one file-scope `test` or `group` declaration
+// testDecl lowers the cases one file-scope `test` or `group` declaration
 // contributes, in declaration order.
 func (g *gen) testDecl(cases []testCaseDecl) {
 	for _, c := range cases {
@@ -521,8 +492,7 @@ func (g *gen) testDecl(cases []testCaseDecl) {
 	}
 }
 
-// testCase emits one case: the inherited setup chain, the case's own context
-// pattern, then its body.
+// testCase lowers one case, or reports the refusal it carries.
 func (g *gen) testCase(c testCaseDecl) {
 	g.at(c.line)
 	if c.refusedBy != "" {
@@ -531,31 +501,22 @@ func (g *gen) testCase(c testCaseDecl) {
 	}
 
 	name := strings.Join(c.names, " / ")
-	virtual := c.clock == "Virtual"
-	g.tests = append(g.tests, loweredTest{name: name, virtual: virtual})
+	g.tests = append(g.tests, loweredTest{name: name})
 
 	prevInTest, prevResult := g.inTest, g.result
 	g.inTest, g.result = true, kindInvalid
 	g.pushScope()
-	// THE RETAINED GRAPH IS BUILT BEFORE THE READ-BACK.
-	// `bl.lower` asks `g.lookup`, so the build must happen before the reader
-	// binds any of this body's names: a name already bound would resolve to
-	// an `ir.Ref` naming a Go local no machine can read. A nil plan means the
-	// builder declined the body and the case is refused below. See
-	// irtestbody.go.
+	// The body is built before anything else binds its names: `bl.lower`
+	// asks `g.lookup`, and a name already bound in the gen's scope would
+	// resolve to an `ir.Ref` no machine can read. irTestBody declares a
+	// grouped case's body in the module's test table and queues an
+	// ungrouped one for irRetryWalkOnlyTestBodies. It always answers nil and
+	// leaves its reason in g.dc. See irtestbody.go.
 	plan := g.irTestBody(c, name)
 	testDecline := g.dc.take()
-	// rt.TestFailure, not *rt.AssertionFailure: a test body has two
-	// value-shaped exits, because a `?` that propagates inside one ends the
-	// case as an rt.EarlyReturnFailure (try.go). A failing assertion still
-	// returns its own concrete pointer unchanged — the interface widens what
-	// MAY be returned without changing any existing return site.
-	//
-	// The body is read back from its graph. A case whose body the builder
-	// declines, or that carries a setup chain or a group boot (which the
-	// read-back does not stage), is refused. Inside a
-	// stdlib module the case is refused on its own, so its prompt is dropped
-	// rather than the module (stdtests.go).
+	// refuseTestBody closes the decline the build left. Inside a stdlib
+	// module it refuses the case on its own, so its prompt is dropped rather
+	// than the module (stdtests.go).
 	g.irBodyObserve(irBodyTestBody, true)
 	switch {
 	case len(c.setups) > 0:
@@ -668,12 +629,6 @@ func skipAssertionArg(arg ast.Node, includeLiterals bool) bool {
 	}
 }
 
-// How an operand's VALUE reads is inspect.go's: gen.inspectCode. A `values:`
-// row is rendered structurally and dispatches nowhere, so scalars and
-// composites are rendered in that one file.
-
 // renderNode is how an expression reads in a report. format.RenderNode, not a
 // second renderer, so `assert  x==2 ` normalizes the way the formatter does.
 func renderNode(n ast.Node) string { return format.RenderNode(n) }
-
-// --- the test binary's entry point -----------------------------------------

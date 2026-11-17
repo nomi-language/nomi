@@ -50,9 +50,12 @@ func genStructSigKind(gt *ast.GenericType, anchors stdAnchors) (kind, bool) {
 		return kindInvalid, false
 	}
 	if len(gt.Params) != len(a.spec.params) {
-		// The checker rejects the program first; refusing rather than
-		// instantiating at the wrong arity keeps this from emitting Go against a
-		// type nobody wrote. `mapSigKind`'s arity rule, and the same reason.
+		// stdTypeKind is the only caller, and it passes annotations from std
+		// source the checker accepted, which reports a wrong type-argument
+		// count. Every spec takes one parameter and its fields read args[0]
+		// (stdGenStructSpecs). Without the guard an annotation with no
+		// argument would panic there, and one with two would intern a shared
+		// instance whose argument list equals no call site's kind.
 		return kindInvalid, true
 	}
 	args := make([]kind, len(gt.Params))
@@ -72,9 +75,9 @@ func genStructSigKind(gt *ast.GenericType, anchors stdAnchors) (kind, bool) {
 	// stdFunc's kinds are built ONCE and compared BY POINTER against a call
 	// site's argument kinds in a different gen (stdprelude.go's header), so a
 	// per-gen instance here would be a kind no call site could ever match. A
-	// std signature mentioning `Channel<T>` at a package-relative argument is
-	// therefore still outside the subset, and `stdlib generic function` keeps
-	// that population.
+	// std signature mentioning `Channel<T>` at an argument that is not neutral
+	// (kind.packageNeutral) is therefore still outside the subset, and
+	// `stdlib generic function` keeps that population.
 	k, shared := sharedGenStructInstance(a.spec, args)
 	if !shared {
 		return kindInvalid, true

@@ -17,10 +17,7 @@ import (
 // catches it, and what happens next depends on what that activation is:
 //
 //   - A TEST body. The case runner reads the failure and prints the report,
-//     so the value never reaches user code. The emitted test function returns
-//     rt.TestFailure and a failing assertion returns the REPORT pointer
-//     (*rt.AssertionFailure) straight out — nothing is converted, because nothing
-//     is observed as a value.
+//     so the value never reaches user code and nothing is converted.
 //
 //   - An ordinary `fn`. The `Result.Err` IS the function's return value, read by
 //     the caller's `case` or pattern assertion and its fields selected by name.

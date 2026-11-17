@@ -16,13 +16,12 @@ package irbuild
 // interface's method table. Stdlib file APIs remain separate.
 //
 // Arguments are lowered in evaluation order, forcing every non-final impure
-// value before the next argument can emit statements. Checked kinds then
-// validate the selected signature without coercion or speculative lowering.
+// value before the next argument's instructions are appended. Checked kinds
+// then validate the selected signature without coercion or speculative
+// lowering.
 //
 // A call names its declaring symbol, including across sibling and cached stdlib
-// modules; approved rt bindings carry explicit host crossings. Go spelling and
-// required imports travel beside the instruction; import sets change only when
-// the consumer emits it, so a discarded build cannot leak an unused import.
+// modules; approved rt bindings carry explicit host crossings.
 //
 // Calls inside recorded assertion subjects decline until qualified argument
 // rows can preserve the complete operand history in reports.
@@ -39,7 +38,7 @@ import (
 )
 
 // irQualPlan is one resolved qualified callee: an identity, a result kind, and
-// the Go realization that travels beside the node.
+// how qualEmit appends the call.
 //
 // A PLAN RATHER THAN AN IMMEDIATE BUILD, because the operands are lowered
 // BEFORE the callee is selected — `stdPick` chooses on the operand kinds — and
@@ -152,8 +151,8 @@ func (bl *irScalarBuilder) irQualLowerArgs(t *ast.Call) irQualArgs {
 				src, k, mobile = boxed, want, false
 			}
 		}
-		// Materialize before the next argument can emit statements. Delaying
-		// this copy until qualEmit would reorder effects.
+		// Force the value before the next argument's instructions are
+		// appended. Delaying this copy until qualEmit would reorder effects.
 		if !mobile && i != len(t.Args)-1 {
 			cp := ir.NewCopy(bl.g.irNodePos(arg), bl.f.NewTemp(), src)
 			bl.b.Append(cp)
@@ -1219,8 +1218,8 @@ func (bl *irScalarBuilder) operQualifierNames(owner string, lk kind) bool {
 
 // qualSiblingImplPlan resolves `Owner.method(args)` to an impl function a
 // SIBLING FILE declares for Owner, tried after the local impl route: the one
-// written site outside this unit, no import cycle, and the declaring package's
-// kinds translated into this one before the signature is compared. Anything
+// written site outside this unit, with the declaring file's kinds translated
+// into this one's before the signature is compared. Anything
 // that would need a refusal or a coercion declines.
 func (bl *irScalarBuilder) qualSiblingImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	g := bl.g
@@ -1500,7 +1499,7 @@ func (bl *irScalarBuilder) stdFilePlan(t *ast.Call, args irQualArgs, std, method
 
 // irFrameHost admits an RtFuncs row that takes the caller's frame: the VM's
 // generated adapter passes the call's runtime frame, so a cancellation reaches
-// the rt function as it does in Go.
+// the rt function.
 func irFrameHost(f *stdFunc) bool {
 	_, row := stdlibHostFunc(f.key)
 	return row && f.rtFrame
@@ -1509,11 +1508,6 @@ func irFrameHost(f *stdFunc) bool {
 // qualSiblingPlan resolves a sibling file's top-level `fn` called with every
 // argument written positionally. A call that names an argument or omits a
 // defaulted one is siblingCall's, which bl.call routes it to first.
-//
-// THE CYCLE REFUSAL IS ASKED, and it has to be: `siblingCycle` is FAIL-SAFE
-// rather than live — its own header says the component partition means a real
-// cycle takes a different arm — so a producer that skipped it would emit a
-// call across an edge that closes a Go import cycle.
 func (bl *irScalarBuilder) qualSiblingPlan(t *ast.Call, args irQualArgs, to int, method string) *irQualPlan {
 	unit := bl.g.files.units[to]
 	f := unit.funcs[method]
@@ -1539,8 +1533,7 @@ func (bl *irScalarBuilder) qualSiblingPlan(t *ast.Call, args irQualArgs, to int,
 }
 
 // siblingSignature is a sibling `fn`'s parameter and result kinds, translated
-// from the declaring unit into this one. The translation is also what
-// declares this package's alias for a sibling type the signature names.
+// from the declaring unit into this one (importKind).
 func (g *gen) siblingSignature(f *fileFunc) ([]kind, kind, bool) {
 	params := make([]kind, len(f.params))
 	for i, p := range f.params {
@@ -1664,7 +1657,7 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 // `g.files` is nil — and the guard is the fence rather than the mechanism.
 //
 // SEQUENTIAL BY CONSTRUCTION. `ir.Table` needs no lock because it is one
-// lowering's, and `Generate` emits units in order on one goroutine; this adds
+// lowering's, and `Generate` lowers units in order on one goroutine; this adds
 // no second writer that a lock would have to cover.
 func (g *gen) irSiblingCalleeSym(to int, f *fileFunc) *ir.Symbol {
 	if f.decl == nil || g.reg == nil || to < 0 || to >= len(g.reg.gens) {
@@ -1705,7 +1698,7 @@ func (bl *irScalarBuilder) qualSignature(t *ast.Call, args irQualArgs, params []
 	return true
 }
 
-// qualEmit appends the call and records what the Go consumer needs.
+// qualEmit appends the call.
 //
 // Arguments are already materialized in evaluation order by irQualLowerArgs.
 func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan) (ir.Temp, kind, bool, bool) {
@@ -1770,9 +1763,7 @@ func irQualPlanDecl(p *irQualPlan) *ast.FuncDef {
 }
 
 // irDisplayScalar is a kind whose `Display.to_string` is the scalar renderer
-// used for `Int.to_string` and its siblings. The Render records a fresh line
-// directive, and its operand must emit no statement so the reset lands at the
-// call.
+// used for `Int.to_string` and its siblings.
 // irStdDisplayExistential is std Display's existential (`List<Display>`'s
 // element, `Fragment<Display>`'s payload). Display is a prelude interface no
 // program may redeclare, so the name is its identity.
@@ -1852,10 +1843,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 		return no()
 	} else if !irStructuralDebugKind(k) {
 		// A container of nominal values, such as a std struct's list of
-		// rows: the renderer names each nested type's Debug body. Resolving
-		// those bodies marks their Go packages; the Go reader spells the
-		// render with the native renderer, which marks what it names, so the
-		// resolution's marks are dropped.
+		// rows: the renderer names each nested type's Debug body.
 		impls, ok := bl.nestedDebugImpls(k)
 		if !ok {
 			return no()
@@ -2094,7 +2082,7 @@ func (bl *irScalarBuilder) stdModuleOwnerCall(t *ast.Call, mod, owner, method st
 
 // stdModuleTypePlan resolves `mod.Type.method(args)` for a stdlib module
 // `mod`: the overloads of `Type.method` that module declares, picked by the
-// operand kinds as native stdlibCall picks.
+// operand kinds (stdPick).
 func (bl *irScalarBuilder) stdModuleTypePlan(t *ast.Call, args irQualArgs, module, owner, method string) *irQualPlan {
 	if bl.g.std == nil || !args.ok {
 		return nil

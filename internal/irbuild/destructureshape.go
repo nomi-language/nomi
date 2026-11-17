@@ -66,19 +66,16 @@ func (g *gen) destructureNamedFields(p *ast.StructPattern, src expr, at ast.Node
 	return g.destructureFields(d, src, p, at)
 }
 
-// destructureTuple binds `(a, b)` in a destructuring parameter — case.go's
-// tupleArm with the arm-abandoning removed, since an irrefutable pattern has no
-// arm to abandon.
+// destructureTuple binds `(a, b)` in a destructuring parameter. It builds no
+// test, since an irrefutable pattern has no arm to abandon.
 //
-// RULE (arity is fixed by the type), which tupleArm states and this reproduces:
-// a tuple pattern of the right arity always matches structurally, so there is no
-// test to emit. Here the sub-patterns cannot introduce one either — the checker
-// rejects a refutable parameter pattern outright — so nothing this emits opens a
-// block, and the bindings land straight in the enclosing one.
+// Arity is fixed by the type: a tuple pattern of the right arity always
+// matches structurally, so there is no test to build. The sub-patterns cannot
+// introduce one either, since the checker rejects a refutable parameter
+// pattern outright, so the bindings go straight into the current block.
 //
-// The arity check is a REFUSAL rather than an assertion for tupleArm's reason:
-// reaching it means the front end let through a shape this builder would have to
-// guess about.
+// The arity check is a refusal rather than an assertion: reaching it means the
+// front end let through a shape this builder would have to guess about.
 func (g *gen) destructureTuple(p *ast.TuplePattern, src expr, at ast.Node) bool {
 	if src.k.tag != tagTuple {
 		g.reject("pattern type mismatch",
@@ -93,10 +90,10 @@ func (g *gen) destructureTuple(p *ast.TuplePattern, src expr, at ast.Node) bool 
 		g.probePattern(p)
 		return false
 	}
-	// Held for the same reason tupleArm holds: the value is read once per
-	// element. A top-level destructuring parameter's src IS a Go identifier, so
-	// hold is a no-op there and the temporary only appears for a NESTED tuple,
-	// whose src is a field access.
+	// Held because the value is read once per element. A top-level
+	// destructuring parameter's src is the parameter's own temporary, so hold
+	// is a no-op there and a copy only appears for a nested tuple, whose src
+	// is a projection.
 	held := g.hold(src)
 	ok := true
 	for i, sub := range p.Patterns {

@@ -42,7 +42,7 @@ func (g *gen) irBuildMainFailure() {
 	}
 	var main *ast.FuncDef
 	for _, n := range g.nodes {
-		if fd, isFunc := n.(*ast.FuncDef); isFunc && fd.Name == "main" && !fd.ImplFunction && len(fd.Params) == 0 {
+		if fd, isFunc := n.(*ast.FuncDef); isFunc && fd.Name == "main" && len(fd.Params) == 0 {
 			main = fd
 			break
 		}

@@ -16,7 +16,7 @@ import (
 //
 // So the rule is general rather than per-site: **a refused statement still
 // binds every name it declares.** kindInvalid is the binding, so nothing
-// downstream emits against it and no later mention is reported (see the Ident
+// downstream lowers against it and no later mention is reported (see the Ident
 // arm of expr()).
 //
 // # Why this is not "hiding a subtree"

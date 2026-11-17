@@ -570,8 +570,7 @@ func irPlainUserEnumKind(k kind) bool {
 // irStdStructFieldKind widens a std struct's field domain past
 // irRetainedFieldKind: a retained scalar list, a list of leaf structs or
 // retained enums, a retained Map, and a retained enum or an anchored prelude
-// enum carried in an unboxed slot. The VM carries each as an rt value and Go
-// keeps the declared field layout for construction and field reads.
+// enum carried in an unboxed slot. The VM carries each as an rt value.
 func irStdStructFieldKind(d *typeDef, k kind) bool {
 	switch {
 	case k.tag == tagList:
@@ -693,8 +692,8 @@ func irRetainedValueKind(k kind) bool {
 //
 // THE FIELD VALUES ARE LOWERED IN SOURCE ORDER AND THE OPERANDS ARE IN
 // DECLARATION ORDER. Field values evaluate in the order the literal writes
-// them, so any Copy a field value needs is placed in source order, and the Go
-// composite literal reads in declaration order.
+// them, so any Copy a field value needs is placed in source order, and the
+// MakeStruct takes its operands in declaration order.
 //
 // A nil TypeName delegates to recordMake. A namespaced struct such as
 // `Json.ShapeError` shares the simple name's construction; struct-shaped
@@ -855,13 +854,12 @@ func (bl *irScalarBuilder) structMakeOf(t *ast.StructLit, d *typeDef) (ir.Temp, 
 		}
 		if !mobile {
 			// Every impure field value is forced, with no unforced-tail
-			// exception, into an `ir.Copy`, which `irScalarHoist` spells as
-			// `vN := <src>`.
+			// exception, into an `ir.Copy`.
 			//
-			// THE ORDER IS THE LITERAL'S, which is why the Copy is appended
-			// here and not gathered later: the `vN :=` lines come out in
-			// source order while the composite literal below reads in
-			// DECLARATION order.
+			// The order is the literal's, which is why the Copy is appended
+			// here and not gathered later: the Copies run in source order
+			// while the MakeStruct below takes its operands in declaration
+			// order.
 			cp := ir.NewCopy(bl.g.irNodePos(f.Value), bl.f.NewTemp(), src)
 			bl.b.Append(cp)
 			bl.side(cp.Dst(), irScalarSide{k: k, copy: irCopyForce})
@@ -891,10 +889,9 @@ func (bl *irScalarBuilder) structMakeOf(t *ast.StructLit, d *typeDef) (ir.Temp, 
 // structMakeEmit builds the struct d from every field's value, in
 // declaration order.
 func (bl *irScalarBuilder) structMakeEmit(t *ast.StructLit, d *typeDef, vals map[string]ir.Temp) (ir.Temp, kind, bool, bool) {
-	// THE NOMI NAMES COME FROM `irStructFieldNames`. Two sites each answering "what are this struct's field
-	// names" is the drift `irparam.go` refuses for a destructuring prologue;
-	// the Go names and the operand order are this function's own, because the
-	// operands are minted out of the retained function's namespace.
+	// The field names come from `irStructFieldNames`, so one site answers
+	// "what are this struct's field names". The operand order is this
+	// function's own: declaration order.
 	names := irStructFieldNames(d)
 	ops := make([]ir.Temp, len(d.fields))
 	for i := range d.fields {
@@ -905,16 +902,9 @@ func (bl *irScalarBuilder) structMakeEmit(t *ast.StructLit, d *typeDef, vals map
 	bl.b.Append(m)
 	out := named(d)
 	bl.side(m.Dst(), irScalarSide{k: out, pureMake: true})
-	// MOBILE UNCONDITIONALLY. Every operand is pure by now: an impure field
+	// Mobile unconditionally. Every operand is pure by now: an impure field
 	// value was forced into a Copy above, and coercion is the identity when
 	// the kinds agree.
-	//
-	// A Go composite literal of pure operands re-evaluates to a value that
-	// compares equal and allocates nothing that is not its operands, for a
-	// flat struct with no pointer in it. `irmake.go` records that two of
-	// the producer's own sites disagree with that rule for a tuple and a
-	// range; this is not one of them, because the boxing arm that clears it
-	// is refused at the DECLARATION by `irRetainedStructKind`.
 	return m.Dst(), out, true, true
 }
 

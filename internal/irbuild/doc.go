@@ -114,7 +114,7 @@
 // types), linked beside it; a body both define is kept once
 // (`dropLinkedDuplicates`). With the listed modules kept, the HTTP chapter's
 // first tour block lowers in about 17 ms instead of about 105 ms; the rest
-// is `closeReferences`, the type and signature waves and the tail graphs.
+// is `closeReferences` and the type and signature waves.
 // kindmemo.go memoizes the retention predicates, `stdHostOriginKind` is an
 // index, the lint describes an instruction only for a violation, and a
 // generic std instance's module binding clones the earlier modules' index.
@@ -711,8 +711,8 @@
 // private function of that file, its imports, its `once` values) are that
 // file's wherever the implementing block is. Each implementing block gets
 // one function per default it does not write (`inheritDefaults`), so a
-// type-qualified call, the dispatch table, a dictionary and a function
-// value all name it as they name a written one. A block in the declaring
+// type-qualified call, the dispatch table and a function value all name it
+// as they name a written one. A block in the declaring
 // file lowers the body as that function. A block in another file makes it
 // one tail call of the declaring file's instance (`irImplForwardDefault`,
 // ifacedefault.go), which the declaring gen queues and builds in its own

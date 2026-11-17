@@ -368,8 +368,6 @@ func (bl *irScalarBuilder) foreignIfacePlan(t *ast.Call, args irQualArgs, owner,
 
 // stdIfacePlan selects a stdlib interface method by its first argument's kind
 // and plans the call to its retained body or approved runtime host.
-//
-// A written std body's call records the call's line as its Go source cursor.
 func (bl *irScalarBuilder) stdIfacePlan(t *ast.Call, args irQualArgs, iface, method string) *irQualPlan {
 	g := bl.g
 	spelling := iface + "." + method
