@@ -2,7 +2,9 @@ package irbuild
 
 import (
 	"fmt"
+	"os"
 	"slices"
+	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -141,4 +143,38 @@ func (g *gen) carryCall(call *ast.Call, rec *analysis.ResolvedCall) (done func()
 func (bl *irScalarBuilder) callsProgramFunc(t *ast.Call) bool {
 	rec := bl.g.resolvedCallOf(t)
 	return rec != nil && rec.Callee.InProgram
+}
+
+// calleeVerify compares, in a test binary, the function declaration each
+// call route chose with the one the checker recorded for the call
+// (analysis.Callee.Decl). NOMI_CALLEE_LOG=<file> compares in any binary and
+// writes each difference there instead of failing.
+var calleeVerify = testing.Testing() || os.Getenv("NOMI_CALLEE_LOG") != ""
+
+// verifyCallee fails when a route lowers t, a call the checker resolved to
+// a declared function, as a call of another declaration: the routes still
+// choose the callee from its spelling, and this holds each choice to the
+// record until the routes read it.
+func (g *gen) verifyCallee(t *ast.Call, decl *ast.FuncDef) {
+	if !calleeVerify || t == nil || decl == nil || g.srcFA() == nil {
+		return
+	}
+	rec := g.resolvedCallOf(t)
+	if rec == nil {
+		return
+	}
+	want, ok := rec.Callee.Decl.(*ast.FuncDef)
+	if !ok || want == decl {
+		return
+	}
+	msg := fmt.Sprintf("irbuild: %s:%d:%d: a call the checker resolved to `fn %s` (line %d) is lowered as a call of `fn %s` (line %d)",
+		g.srcFA().FilePath, t.Line, t.Col, want.Name, want.Line, decl.Name, decl.Line)
+	if out := os.Getenv("NOMI_CALLEE_LOG"); out != "" {
+		if f, err := os.OpenFile(out, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
+			fmt.Fprintln(f, msg)
+			f.Close()
+		}
+		return
+	}
+	panic(msg)
 }

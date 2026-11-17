@@ -1458,6 +1458,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		bl.recordCallSlots(t.Args, plan, sigParamNames(sig), args, sig.params, sig.result)
 	}
 	calleeSym := bl.g.irFunctionCallee(sig)
+	bl.g.verifyCallee(t, sig.decl)
 	bl.g.irNoteBootCall(sig.decl, calleeSym)
 	if signalling {
 		return bl.signallingCall(t, sig.decl, calleeSym, args, sig.result)

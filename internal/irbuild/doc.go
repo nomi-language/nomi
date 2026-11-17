@@ -150,11 +150,23 @@
 // at their slots. A call with no record, or with other arguments than its
 // record's, is the builder's own error and panics.
 //
-// Which function a call names is still the builder's: the routes in
-// irfuncbody.go's `call` and irqualcall.go choose a callee from the
-// callee's syntax and the checker's reference for it. `callPlan` answers
-// false when the record places an argument past the parameters of the
-// callee a route chose, so the route declines.
+// The record also classifies the callee (analysis.Callee): the
+// declaration the call reaches, by the checker's symbol and node, and
+// whether one of the program's files declares it. Three routes read it: a
+// partial application over a local function value takes its parameters
+// from the recorded callee (`partialCalleeRecorded`), a call the record
+// gives to a program's own `fn` stays out of the route for std's Range
+// functions (`callsProgramFunc`), and under a test binary every route
+// that ends in a call of a declared function is held to the record's
+// declaration (`verifyCallee`), which fails the build on a difference.
+//
+// Which function a call names is otherwise still chosen by the routes in
+// irfuncbody.go's `call` and irqualcall.go, from the callee's spelling:
+// they look an owner and a function up by name in tables keyed by name
+// (`g.funcs`, `g.types`, `g.ifaces`, the std index), with a test beside
+// each that the file does not shadow the name. `callPlan` answers false
+// when the record places an argument past the parameters of the callee a
+// route chose, so the route declines.
 //
 // # Defaulted parameters
 //

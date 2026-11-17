@@ -259,10 +259,19 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 		// A parameter's symbol points at the function that declares it.
 		value = true
 	}
+	// The impl function the checker chose for this call, which the name's
+	// own symbol does not say where a type implements a generic interface
+	// at several type arguments (`String.contains(s, Regex...)`: the
+	// name is the first impl's, the call another's).
+	chosen, _ := ref.DispatchImpl.(*ast.FuncDef)
 	switch d := base.Node.(type) {
 	case *ast.FuncDef:
 		if value {
 			break
+		}
+		if chosen != nil && chosen != d {
+			out.Kind, out.Decl, out.InProgram = CalleeImpl, chosen, c.inProgram(chosen)
+			return out
 		}
 		out.Kind, out.Decl, out.InProgram = CalleeFunction, d, c.inProgram(d)
 		return out
