@@ -100,11 +100,20 @@ func (c Callee) RouteOwner() Qualifier {
 // StdFunc names a function a std module declares, by its declaration: the
 // module's key (`std/time`), the type it belongs to (`Time`, `Iter`; the
 // interface for an interface's function), "" for a module-level function,
-// and its declared name. An alias, a selective import or a re-export of
-// the function names the same StdFunc.
+// the interface of the impl block that declares it, as the block's header
+// writes it with its type arguments (`Add<Days, Date>`; the file's
+// ImplBlockInterfaceKey), "" for a function in no interface impl, and its
+// declared name. A receiver's impls of one interface at two type
+// arguments (`impl Contains<String> for String`, `impl
+// Contains<Codepoint> for String`) declare two functions, as an inherent
+// function and an impl's of the same name do. An alias, a selective
+// import or a re-export of the function names the same StdFunc.
+// TestStdFuncsAreDistinct (std) holds that no two declarations of a std
+// module share one.
 type StdFunc struct {
 	Module string
 	Owner  string
+	Impl   string
 	Name   string
 }
 
@@ -136,13 +145,22 @@ func (fa *FileAnalysis) StdFuncOf(decl ast.Node) StdFunc {
 	return StdFunc{}
 }
 
+// StdFuncs is every function the std file fa declares, by declaration,
+// with its identity (StdFuncOf). Empty for a file that is not std's.
+func (fa *FileAnalysis) StdFuncs() map[ast.Node]StdFunc {
+	if fa == nil || !IsStdlibKey(fa.Origin) {
+		return nil
+	}
+	return stdDeclsOf(fa)
+}
+
 // stdDecls caches, per std file analysis, the functions it declares
 // (stdDeclsOf). A std file's declarations do not change once built.
 var stdDecls sync.Map // *FileAnalysis -> map[ast.Node]StdFunc
 
 // stdDeclsOf is every function the std file f declares, with its
-// identity: its `fn`s and `host fn`s, at module level or in an impl
-// block, and its interfaces' functions.
+// identity (StdFunc): its `fn`s and `host fn`s, at module level or in an
+// impl block, and its interfaces' functions.
 func stdDeclsOf(f *FileAnalysis) map[ast.Node]StdFunc {
 	if m, ok := stdDecls.Load(f); ok {
 		return m.(map[ast.Node]StdFunc)
@@ -152,10 +170,14 @@ func stdDeclsOf(f *FileAnalysis) map[ast.Node]StdFunc {
 		if sym == nil || sym.Node == nil {
 			continue
 		}
-		switch sym.Node.(type) {
-		case *ast.FuncDef, *ast.ExternFunc:
+		switch d := sym.Node.(type) {
+		case *ast.FuncDef:
 			if sym.Kind == SymbolFunction {
-				m[sym.Node] = StdFunc{Module: f.Origin, Owner: sym.OwningType, Name: sym.Name}
+				m[d] = StdFunc{Module: f.Origin, Owner: sym.OwningType, Impl: f.ImplBlockInterfaceKey[d], Name: sym.Name}
+			}
+		case *ast.ExternFunc:
+			if sym.Kind == SymbolFunction {
+				m[d] = StdFunc{Module: f.Origin, Owner: sym.OwningType, Impl: f.ImplBlockInterfaceKeyExtern[d], Name: sym.Name}
 			}
 		case *ast.InterfaceMethod:
 			if sym.Kind == SymbolInterfaceMethod {

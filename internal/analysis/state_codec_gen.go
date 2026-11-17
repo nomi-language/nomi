@@ -8468,12 +8468,14 @@ func (d *stateDecoder) stStdBase(x *StdBase) {
 func (e *stateEncoder) stStdFunc(x *StdFunc) {
 	e.str(string(x.Module))
 	e.str(string(x.Owner))
+	e.str(string(x.Impl))
 	e.str(string(x.Name))
 }
 
 func (d *stateDecoder) stStdFunc(x *StdFunc) {
 	x.Module = string(d.str())
 	x.Owner = string(d.str())
+	x.Impl = string(d.str())
 	x.Name = string(d.str())
 }
 
@@ -9619,4 +9621,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "d001d6b93eefe462"
+const stateCodecDigest = "731f1dc71e0f85f8"

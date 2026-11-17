@@ -323,6 +323,13 @@
 // dispatched where it runs, a function value (naming the declared
 // function it copies, if it copies one), a variant, a type's constructor
 // or a keyword form, each by the checker's symbol and declaration node.
+// A std function's record also carries its identity (StdFunc): its
+// module, the type or interface it is declared under, the interface of
+// the impl block that declares it with that interface's type arguments,
+// and its name. It names one declaration of its module, so two parses of
+// the module (the shared analysis's and one checked from its text) agree
+// on each function, and two impls of one interface at different type
+// arguments do not share one.
 // A check classifies the calls it recorded (settleCallees), so a test
 // checked against a file afterwards (CheckAddedTest), whose copy shares
 // the file's records, leaves them as the file's check made them: a `fn`

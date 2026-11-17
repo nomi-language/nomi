@@ -51,7 +51,10 @@ func resolveSymbol(sym *analysis.Symbol) *analysis.Symbol {
 // sameDecl reports whether a and b are one declaration: the same node, or
 // one std function in two parses of its module's file, which share its std
 // identity (aStd and bStd, analysis.StdFunc; the zero StdFunc for a
-// declaration no std file makes) wherever the function sits in each.
+// declaration no std file makes) wherever the function sits in each. The
+// identity names one declaration of its module, an impl's function by its
+// impl's interface and type arguments too, so two functions of one name
+// on one receiver are never one here.
 //
 // A reference to a generic function holds the checker's instantiated copy
 // of its symbol, so symbols are compared by their declarations here, not by

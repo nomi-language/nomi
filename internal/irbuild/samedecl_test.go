@@ -25,6 +25,9 @@ func TestSameDecl_IsOneDeclarationAcrossTwoParses(t *testing.T) {
 		{"two parses of one std function", edited, shared, writerPrint, writerPrint, true},
 		{"a program's two declarations at one position", edited, shared, analysis.StdFunc{}, analysis.StdFunc{}, false},
 		{"another std function at the same position", edited, shared, writerPrint, analysis.StdFunc{Module: "std/io", Name: "print"}, false},
+		{"one receiver's impls of an interface at two type arguments", edited, shared,
+			analysis.StdFunc{Module: "std/strings", Owner: "String", Impl: "Contains<String>", Name: "contains"},
+			analysis.StdFunc{Module: "std/strings", Owner: "String", Impl: "Contains<Codepoint>", Name: "contains"}, false},
 		{"the same std function moved in an edited parse", edited, &ast.FuncDef{Name: "print", Line: 745, Col: 5}, writerPrint, writerPrint, true},
 		{"no declaration", nil, shared, writerPrint, writerPrint, false},
 	} {

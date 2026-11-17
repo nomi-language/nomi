@@ -9,20 +9,16 @@ import (
 
 // TestEveryStdRouteNamesAStdFunction: every std function the builder
 // lowers by a route of its own (stdRoutes, testingCheck) is one a std
-// module declares, read from the checker's definitions of that module, so
-// a renamed or moved std function fails here instead of reaching the
-// general call route.
+// module declares, by the identity the checker gives that module's
+// functions (analysis.FileAnalysis.StdFuncs), so a renamed or moved std
+// function, or a key whose Impl names no impl of it, fails here instead of
+// reaching the general call route.
 func TestEveryStdRouteNamesAStdFunction(t *testing.T) {
 	lib := std.All()
 	declared := map[analysis.StdFunc]bool{}
 	for _, fa := range lib.Files {
-		if fa == nil {
-			continue
-		}
-		for _, sym := range fa.Definitions {
-			if sym != nil && sym.Kind == analysis.SymbolFunction {
-				declared[analysis.StdFunc{Module: fa.Origin, Owner: sym.OwningType, Name: sym.Name}] = true
-			}
+		for _, id := range fa.StdFuncs() {
+			declared[id] = true
 		}
 	}
 	if len(declared) == 0 {
