@@ -287,31 +287,12 @@ func (e *UnsupportedError) SitesByConstruct() map[string]SiteCount {
 // READ (TestIRConstRef_EveryRoutedSiteHasAPosition). The reflection here is
 // two `reflect` calls and a field lookup per call; if this ever shows up in a
 // profile, the fix is a generated accessor and not a 70-case switch.
-func nodePos(n ast.Node) (line, col int) {
-	if n == nil {
-		return 0, 0
-	}
-	line = n.LineNum()
-	v := reflect.Indirect(reflect.ValueOf(n))
-	if v.Kind() != reflect.Struct {
-		return line, 0
-	}
-	if f := v.FieldByName("Col"); f.IsValid() && f.Kind() == reflect.Int {
-		col = int(f.Int())
-	}
-	return line, col
-}
+func nodePos(n ast.Node) (line, col int) { return ast.Position(n) }
 
 // isNilNode reports whether n carries nothing — a nil interface, or a typed nil
 // pointer, which is what an absent optional child (`fd.Body`, `t.Else`) looks
 // like once it is stored in an ast.Node field.
-func isNilNode(n ast.Node) bool {
-	if n == nil {
-		return true
-	}
-	v := reflect.ValueOf(n)
-	return v.Kind() == reflect.Pointer && v.IsNil()
-}
+func isNilNode(n ast.Node) bool { return ast.IsNilNode(n) }
 
 // childNodes returns n's child AST nodes (ast.Children) in field-declaration
 // order, which is source order closely enough for a report. Nodes reached

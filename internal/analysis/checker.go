@@ -3335,7 +3335,7 @@ func (c *checker) checkBlockStmts(block *ast.Block) Type {
 		}
 		c.checkNonFinalExprStmt(stmt, last, i == len(block.Stmts)-1)
 	}
-	return last
+	return c.blockResult(block, last)
 }
 
 // checkStmtUnexpected checks a statement before a block's tail. The type
@@ -4454,6 +4454,23 @@ func (c *checker) checkBlockExpectingReturn(block *ast.Block) Type {
 		}
 		c.checkNonFinalExprStmt(stmt, last, false)
 	}
+	return c.blockResult(block, last)
+}
+
+// blockResult is the type of block, whose last statement has the type
+// last: Infallible when that statement always leaves by `return`, `break`
+// or `continue` through an operand it always evaluates (leaves), whatever
+// type it has as a statement, since nothing reads the block's value. A
+// `defer`, a binding or a call with such an operand is a Unit statement,
+// and a body ending in one returns in every path.
+func (c *checker) blockResult(block *ast.Block, last Type) Type {
+	n := len(block.Stmts)
+	if n == 0 || last == nil || isInfallibleLike(last) {
+		return last
+	}
+	if c.fa.leaves(block.Stmts[n-1])&(exitReturn|exitBreak|exitContinue) != 0 {
+		return TypeInfallible
+	}
 	return last
 }
 
@@ -4503,7 +4520,7 @@ func (c *checker) checkBlockExpecting(block *ast.Block, expected Type) Type {
 		}
 		c.checkNonFinalExprStmt(stmt, last, false)
 	}
-	return last
+	return c.blockResult(block, last)
 }
 
 // checkNodeExpecting checks a node with an expected type pushed down.

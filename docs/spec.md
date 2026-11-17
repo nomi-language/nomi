@@ -4459,7 +4459,10 @@ the nearest function or lambda with `value`, and a bare `return` leaves a
 written in; there is no non-local exit and there are no exceptions (§13). A
 `?` inside a lambda returns from the lambda (§11). A `return` inside a nested
 function, a lambda or a `concurrent` block belongs to that inner boundary.
-A tail `return value` is legal.
+A tail `return value` is legal. A body whose last statement always
+evaluates an operand that returns in every path needs no result after it:
+`defer close(if c then return 1 else return 2)` may end a function that
+returns an `Int`.
 
 A bare `return` the body would reach its end without is an error: one that
 is the last statement of a function, lambda or test body, reached through

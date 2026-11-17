@@ -134,6 +134,31 @@ func (fa *FileAnalysis) alwaysExits(stmt ast.Node, traps bool) exitSet {
 	return 0
 }
 
+// leaves answers how stmt always leaves its block when it need not be a
+// region that leaves itself (alwaysExits): it is one, or it always
+// evaluates an operand that leaves, as `close(if c then return 1 else
+// return 2)`, `x = f(case c ... end)` with every arm a `return`, and a
+// `defer` whose call has such an argument do. Which children a node always
+// evaluates is ast.EvaluatedOperands, the table the IR builder lifts such
+// a region by (irbuild, exitingOperand). The checker asks it of a block's
+// last statement (blockResult). The unreachable-code rule asks
+// alwaysExits, so a statement after one that leaves through an operand is
+// not reported.
+func (fa *FileAnalysis) leaves(stmt ast.Node) exitSet {
+	if ast.IsNilNode(stmt) {
+		return 0
+	}
+	if ex := fa.alwaysExits(stmt, false); ex != 0 {
+		return ex
+	}
+	for _, operand := range ast.EvaluatedOperands(stmt) {
+		if ex := fa.leaves(operand); ex != 0 {
+			return ex
+		}
+	}
+	return 0
+}
+
 // unreachableMessage names the statement that exits and how it exits.
 func unreachableMessage(stmt ast.Node, ex exitSet) string {
 	if es, ok := stmt.(*ast.ExprStmt); ok {

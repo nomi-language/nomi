@@ -1,23 +1,21 @@
-package irbuild
+package ast
 
 import (
 	"sort"
 	"strings"
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/ast"
 )
 
 // Every field of every AST node type that can hold a child has a class in
 // operandFields, and the table names no field the AST lacks. A node type or
 // a field added to the AST fails here, by name, until someone decides
-// whether exitingOperand may lift a region out of it: one left to a default
-// would be lifted out of a position that does not always run it.
+// whether the node always evaluates it: one left to a default would be read
+// as leaving, or lifted, from a position that does not always run it.
 func TestEveryChildFieldHasAnOperandClass(t *testing.T) {
 	inAST := map[string]bool{}
 	var missing []string
 	counts := map[string]int{}
-	ast.NodeChildFields(func(node, field string) {
+	NodeChildFields(func(node, field string) {
 		key := node + "." + field
 		inAST[key] = true
 		rule, classified := operandFields[node][field]
@@ -41,7 +39,7 @@ func TestEveryChildFieldHasAnOperandClass(t *testing.T) {
 		}
 	})
 	if len(inAST) < 150 {
-		t.Fatalf("ast.NodeChildFields lists only %d fields", len(inAST))
+		t.Fatalf("NodeChildFields lists only %d fields", len(inAST))
 	}
 	if len(missing) > 0 {
 		t.Errorf("no operand class for %d child fields; add each to operandFields (operands.go) as operandNow only if the node always evaluates it before its own value is read:\n  %s",
