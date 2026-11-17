@@ -285,7 +285,7 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 		if binding != "" {
 			// kindInvalid: lookup — std/bool's host marker row; a miss declines.
 			if singleton = stdHostOriginKind("std/bool", member); singleton == kindInvalid {
-				return false
+				panic("irbuild: enumCaseTest: std/bool's host marker rows always exist")
 			}
 		}
 		match := ir.NewMatchVariantInto(bl.g.irNodePos(pat), bl.f.NewTemp(), subj,

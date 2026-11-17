@@ -42,7 +42,7 @@ package ir
 //     about: the end is
 //     present, and it is not before the start. Its population is TOTAL rather
 //     than the handful of spanning positions — `At` sets a point's end to its
-//     own start, so every position in all 235 retained functions is checked —
+//     own start, so every position in every retained function is checked —
 //     which is what keeps it from being a rule with a three-member population.
 //     Its third question, "the end is in a different file", is refused as a
 //     rule and closed at the constructor instead: the end carries no file, so

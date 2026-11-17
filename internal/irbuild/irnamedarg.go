@@ -28,7 +28,7 @@ type irPlacedArg struct {
 func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if fa.Field == nil || bl.g.fa == nil {
-		return no()
+		panic("irbuild: namedQualCall: defensive: fa is set and the parser sets Field for a qualified call")
 	}
 	sym := bl.g.srcFA().References[analysis.Pos{Line: fa.Field.Line, Col: fa.Field.Col}]
 	if sym == nil {
@@ -91,7 +91,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	last := -1
 	for _, s := range plan.slots {
 		if s < 0 || s >= len(names) {
-			return no()
+			panic("irbuild: namedQualCall: argSlotPlan only yields slots inside the parameter list")
 		}
 		filled[s] = true
 		last = max(last, s)
@@ -152,7 +152,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		}
 		home, params := bl.namedCallHome(t, fa, rec, kinds, temps)
 		if params != nil && len(params) != len(temps) {
-			return no()
+			panic("irbuild: namedQualCall: namedCallHome's params are the declaration the CallDefaults record names, whose parameter count the record's Params has, and that was just checked against temps")
 		}
 		checked := bl.g.checkedCallSignature(t)
 		if checked != nil && len(checked.Params) != len(temps) {

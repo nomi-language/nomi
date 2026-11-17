@@ -199,7 +199,7 @@ func (bl *irScalarBuilder) callFuncValueOf(ref ast.Node, name string, params []k
 // type the checker closed it as.
 func (g *gen) checkedValueKinds(ref ast.Node) ([]kind, kind, bool) {
 	if g.fa == nil {
-		return nil, kindInvalid, false
+		panic("irbuild: checkedValueKinds: the builder lowers only checked programs, which carry their analysis")
 	}
 	line, col := calleeRefPos(ref)
 	sym := g.srcFA().References[analysis.Pos{Line: line, Col: col}]

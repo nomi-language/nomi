@@ -162,8 +162,7 @@ func (g *gen) irStartupFunc(token any, fd *ast.FuncDef, arg ast.Node, row *testR
 	k := g.irEntryBootStartupKind(fd)
 	// kindInvalid: lookup — the checker typed no Startup parameter for the boot.
 	if k == kindInvalid || !irRetainedValueKind(k) {
-		g.dc.note("a test boot whose Startup parameter has no retained kind")
-		return nil, false
+		panic("irbuild: irStartupFunc: the boot's parameter is std's Startup struct, which is retained")
 	}
 	at := g.irNodePos(arg)
 	f := ir.NewFuncFor(at, sym)

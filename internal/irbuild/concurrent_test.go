@@ -22,7 +22,7 @@ import (
 // is the only cross-check available.
 func TestConcurrent_TaskRowNamesRTsOwnType(t *testing.T) {
 	if taskSpec == nil {
-		t.Fatal("stdGenHostSpecs has no (std/tasks, Task) row, so every Task function declines instead of lowering")
+		t.Fatal("stdGenHostSpecs has no (std/tasks, Task) row, so no Task<T> forms and taskHandleKind panics")
 	}
 	if got := taskSpec.rtType; got != "rt.Task" {
 		t.Errorf("the row names %q; the builder spells `%s[...]` and rt declares rt.Task", got, got)
@@ -39,10 +39,7 @@ func TestConcurrent_TaskRowNamesRTsOwnType(t *testing.T) {
 	// AND THE END-TO-END POSITIVE: a program mentioning `Task<Int>` gets a kind,
 	// which the three checks above do not establish between them.
 	g := &gen{}
-	handle, built := g.taskHandleKind(kindInt)
-	if !built {
-		t.Fatal("Task<Int> could not be instantiated")
-	}
+	handle := g.taskHandleKind(kindInt)
 	if got := handle.nomi(); got != "Task<Int>" {
 		t.Errorf("Task<Int> renders as %q, want rt.Task[int64]", got)
 	}

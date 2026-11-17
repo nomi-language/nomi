@@ -327,12 +327,6 @@ func refinementBaseOf(t Type) Type {
 	return nil
 }
 
-// IsDistinctRefinement reports whether t is a distinct refinement, whose
-// values are its base's at run time.
-func IsDistinctRefinement(t Type) bool {
-	return refinementOf(t) != nil
-}
-
 // eraseRefinements is t with each distinct refinement in it replaced by its
 // base: the type a value of t is at run time, which a comparison compares
 // it as.

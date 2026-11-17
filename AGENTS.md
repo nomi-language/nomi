@@ -219,10 +219,13 @@ runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`.
   `NOMI_TYPE_OPS=full`, `NOMI_TYPE_OPS_ONLY` (`vmhost/type_ops_test.go`).
 - Load order does not change a program: `TestLoadOrderDoesNotChangeAProgram`,
   `NOMI_ORDER_COUNT` (`vmhost/load_order_test.go`).
-- Every place irbuild can decline is listed with a class, and the count
-  of unclassified and undecided sites only goes down:
-  `TestDeclineSitesAreListed`, `testdata/lowering-declines.txt`,
-  `maxUndecidedSites` (`internal/declinesites/sites_test.go`).
+- Every place irbuild can decline is listed with a class, and an undecided
+  one with its cause. The total, the dead sites and the undecided sites
+  only go down: `TestDeclineSitesAreListed`,
+  `testdata/lowering-declines.txt`, `maxSites`, `maxDeadSites`,
+  `maxUndecidedSites` (`internal/declinesites/sites_test.go`). A gap an
+  unreached site turns out to hold is pinned in `inventoryLoweringGaps`
+  (`vmhost/lowering_gaps_inventory_test.go`).
 - Every expression has a type after checking: `TestSeedExprsAreTyped`,
   `knownCheckerGaps` (`vmhost/checker_gaps_test.go`).
 - Modules encoded apart link to the same program, and each file lowered on
@@ -253,7 +256,7 @@ runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`.
 - `nomi fmt` keeps meaning: `FuzzFormatKeepsMeaning`, `knownFormatGaps`
   (`vmhost/format_meaning_test.go`).
 - An incremental check matches a full one: `FuzzIncrementalMatchesFull`
-  (`internal/analysis/incremental_test.go`).
+  (`internal/analysis/incremental_fuzz_test.go`).
 - A file checked against its imports' interfaces matches a full check:
   `FuzzCheckFromInterfacesMatchesFull`, `NOMI_CHECK_FROM_INTERFACES=1`
   (`internal/analysis/interface_fuzz_test.go`).
@@ -347,7 +350,7 @@ Regenerate with:
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/expectation -run 'TestExpectation_(Corpus|Stdlib|Tour|Failure)$' -count=1
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -count=1 -timeout 0
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./cmd/nomi-docgen -run TestReferenceInteractiveTestsOnTheVM -count=1
-NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run 'TestVMExpectation_TheVMIsComparedAgainstTheCommittedArtifacts|TestVMReport_TheVMIsComparedAgainstTheReportShapedRecords' -count=1
+NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run TestIRImage_DecodedProgramsMatchTheCommittedRecords -count=1
 ```
 
 Run the last after the `internal/expectation` command, since it reads
@@ -440,8 +443,11 @@ until you do).
   until you do. A new field that can hold a child node also gets a class in
   `operandFields` (`internal/ast/operands.go`), which says whether the
   node always evaluates it; `TestEveryChildFieldHasAnOperandClass` fails
-  until it has one. After changing a field of any type the stdlib's built
-  analysis holds (a `FileAnalysis`, a symbol, a type, a node), run
+  until it has one. A new node type gets its forms in `nodeForms`
+  (`internal/irbuild/nodeforms.go`), and an arm in `lowerNode` when it is a
+  value or in `irScalarBlock` when it is a statement;
+  `TestEveryNodeTypeHasAForm` fails until it does. After changing a field
+  of any type the stdlib's built analysis holds (a `FileAnalysis`, a symbol, a type, a node), run
   `go generate ./internal/analysis` (the stdlib's state codec; the
   analysis package doc, "The stdlib's state");
   `TestGeneratedStateCodecIsCurrent` (`internal/analysis/stategen`) fails

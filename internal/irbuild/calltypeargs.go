@@ -28,7 +28,7 @@ func (g *gen) calleeTypeArgs(ref ast.Node, names []string) ([]kind, bool) {
 		return nil, true
 	}
 	if g.fa == nil || ref == nil {
-		return nil, false
+		panic("irbuild: calleeTypeArgs: the builder lowers only checked programs, and every caller passes a callee node")
 	}
 	line, col := calleeRefPos(ref)
 	sym := g.srcFA().References[analysis.Pos{Line: line, Col: col}]

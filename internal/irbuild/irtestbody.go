@@ -534,7 +534,7 @@ func (bl *irScalarBuilder) testStmt(s ast.Node) bool {
 		return true
 	case *ast.ExprStmt:
 		if isNilNode(st.Expr) {
-			return false
+			panic("irbuild: testStmt: the parser never builds an ExprStmt with a nil expression")
 		}
 		switch e := st.Expr.(type) {
 		case *ast.If, *ast.Case:
@@ -636,8 +636,7 @@ func (bl *irScalarBuilder) testVerdict(at ast.Node, val ir.Temp, k kind) bool {
 // lowering.
 func (bl *irScalarBuilder) testRegion(n ast.Node) bool {
 	if bl.recording > 0 {
-		bl.g.dc.note("an `if` or `case` statement in a test body the builder reads back")
-		return false
+		panic("irbuild: testRegion: an `if` or `case` statement while an assertion subject is recording, where testStmt never runs")
 	}
 	sig := irFuncSig{testArms: true}
 	var ok bool
@@ -655,8 +654,7 @@ func (bl *irScalarBuilder) testRegion(n ast.Node) bool {
 // and a `with` in it holds for the block alone.
 func (bl *irScalarBuilder) testBlock(block *ast.Block) bool {
 	if bl.recording > 0 {
-		bl.g.dc.note("a test-body block in a body the builder reads back")
-		return false
+		panic("irbuild: testBlock: a block statement while an assertion subject is recording, where testStmt never runs")
 	}
 	defer bl.g.enterBlockTypes(block)()
 	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
@@ -762,8 +760,7 @@ func (bl *irScalarBuilder) testBinding(b *ast.Binding) bool {
 		return bl.testAssertionBinding(b, a)
 	}
 	if (b.TypeAnnotation != nil && !bl.inTest) || ast.IsDiscardName(b.Name) {
-		bl.g.dc.note("an annotated or discarded test-body binding")
-		return false
+		panic("irbuild: testBinding: testBinding is only reached from testStmt, whose builders (test body, setup, subtests row) all have inTest set, and a discard is handled above")
 	}
 	// A VM-only body may rebind a name it bound itself, as a named function's
 	// body may: the new binding is a fresh identity, reads in its initializer
@@ -950,7 +947,7 @@ func (bl *irScalarBuilder) assertion(t *ast.Assertion) bool {
 // assertion's value: `truth = assert True` binds True.
 func (bl *irScalarBuilder) assertionValue(t *ast.Assertion) (ir.Temp, kind, bool) {
 	if t.Check || isNilNode(t.Expr) {
-		return ir.NoTemp, kindInvalid, false
+		panic("irbuild: assertionValue: nothing in the parser or analysis sets Assertion.Check, and the parser requires an expression")
 	}
 	// A bare name this body bound carries the binding's "defined as:" block
 	// in its report (assertDefinedAs). Any other bare name, a parameter or a

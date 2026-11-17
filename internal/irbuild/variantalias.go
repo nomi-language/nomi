@@ -91,7 +91,7 @@ func variantRefAt(fa *analysis.FileAnalysis, local string, line, col int) (ref *
 // does. That fallback is for user enums only: a std enum the std paths
 // decline declines here too. A same-file variant is not imported (its reference has no
 // resolution) and declines, as the checker rejects it bare.
-func (g *gen) importedVariantAt(at ast.Node, local string, line, col int) (*typeDef, *variantDef, bool) {
+func (g *gen) importedVariantAt(at ast.Node, local string, line, col int) (d *typeDef, v *variantDef, isVariant bool) {
 	if d, v, ok := g.stdEnumVariantAt(local, line, col); ok {
 		return d, v, true
 	}
@@ -136,7 +136,7 @@ func (g *gen) importedVariantAt(at ast.Node, local string, line, col int) (*type
 	if k.tag != tagNamed || k.def == nil {
 		return nil, nil, false
 	}
-	v := k.def.variant(canonical)
+	v = k.def.variant(canonical)
 	if v == nil {
 		return nil, nil, false
 	}

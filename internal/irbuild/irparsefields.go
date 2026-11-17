@@ -263,7 +263,7 @@ func (bl *irScalarBuilder) unitParseFields(t *ast.Call) (ir.Temp, kind, bool) {
 	}
 	someV := mk.def.variant("Some")
 	if someV == nil {
-		return ir.NoTemp, kindInvalid, false
+		panic("irbuild: unitParseFields: the prelude Maybe has Some")
 	}
 	u := ir.NewUnit(bl.g.irNodePos(t), bl.f.NewTemp())
 	bl.b.Append(u)

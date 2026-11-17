@@ -336,7 +336,7 @@ func (bl *irScalarBuilder) side(t ir.Temp, s irScalarSide) {
 // makes the INNERMOST decline the reason a body is filed under.
 func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	if isNilNode(n) {
-		return ir.NoTemp, kindInvalid, false, false
+		panic("irbuild: lowerNode: callers never pass a nil node (irScalarBlock drops nil statements first)")
 	}
 	if p, placed := bl.placed[n]; placed {
 		return p.temp, p.k, true, true
@@ -366,8 +366,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		// kindInvalid: sentinel — no expected type; the tail's own kind.
 		return bl.blockValue(t, kindInvalid)
 	case *ast.With:
-		bl.g.dc.note("a `with` statement in an operand position")
-		return ir.NoTemp, kindInvalid, false, false
+		panic("irbuild: lowerNode: parser accepts `with` only as a statement (`1 -> with X.f = v` is \"unexpected `with`\"), and irScalarBlock moves a block-ending `with` into the lead")
 	case *ast.DotVariant:
 		if t.ResolvedEnum != "" {
 			// kindInvalid: no expected type here; the checker's type of
@@ -528,7 +527,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 
 	case *ast.Unary:
 		if t.Op != "-" && t.Op != "not" && t.Op != "~~~" {
-			return ir.NoTemp, kindInvalid, false, false
+			panic("irbuild: lowerNode: Unary is built only with \"not\", \"-\" and \"~~~\"")
 		}
 		// A unary operator never hoists its operand into a `vN :=` temporary.
 		src, k, _, ok := bl.lower(t.Right)
@@ -745,7 +744,10 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		// See irtodo.go.
 		return bl.unreachable(t, kindInvalid)
 	}
-	return ir.NoTemp, kindInvalid, false, false
+	// Every node type classed a value has an arm above
+	// (TestEveryNodeTypeHasAForm), and the parser puts no other in an
+	// expression's place.
+	panic(fmt.Sprintf("irbuild: lowerNode reached with %T, which is no expression (nodeForms)", n))
 }
 
 // binary lowers an arithmetic operator, String concatenation, the PIPE and a
@@ -915,8 +917,7 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 			}
 			parts = append(parts, r)
 		default:
-			bl.g.dc.note("an interpolation part of an unknown form")
-			return ir.NoTemp, kindInvalid, false, false
+			panic(fmt.Sprintf("irbuild: interp: an interpolation part of the form %T, which the parser does not build", part))
 		}
 	}
 	switch len(parts) {
@@ -1845,7 +1846,7 @@ type irScalarPlan struct {
 // The final statement is unwrapped: an ExprStmt's expression is the node both
 // the cursor and the assignment are taken from.
 func (g *gen) irScalarBody(fd *ast.FuncDef) ([]ast.Node, ast.Node) {
-	return g.irScalarBlock(fd.Body, irDeclineSynthMask(fd))
+	return g.irScalarBlock(fd.Body)
 }
 
 // exitingRegion reports whether n is an `if` or `case` every branch of which
@@ -1874,12 +1875,12 @@ func (g *gen) blockLeaves(block *ast.Block) bool {
 	if block == nil {
 		return false
 	}
-	_, tail := g.irScalarBlock(block, "")
+	_, tail := g.irScalarBlock(block)
 	switch tail.(type) {
 	case *ast.Return, *ast.Break, *ast.Continue:
 		return true
 	}
-	return tail != nil && g.exitingRegion(tail)
+	return g.exitingRegion(tail)
 }
 
 // neverFinishes reports whether n is an `Iter.loop` with no `break`
@@ -1894,8 +1895,8 @@ func (g *gen) neverFinishes(n ast.Node) bool {
 	if !isBlock || block == nil {
 		return false
 	}
-	_, tail := g.irScalarBlock(block, "")
-	return tail != nil && g.neverFinishes(tail)
+	_, tail := g.irScalarBlock(block)
+	return g.neverFinishes(tail)
 }
 
 // endlessLoop lowers n when it never finishes (neverFinishes) in a position
@@ -1956,7 +1957,7 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 			return n, restore, true
 		}
 		undo = append(undo, bl.g.enterBlockTypes(block))
-		lead, inner := bl.g.irScalarBlock(block, "")
+		lead, inner := bl.g.irScalarBlock(block)
 		bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
 		bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
 		deferScope, withScope, openDefers := bl.deferScope, bl.withScope, bl.openDefers
@@ -1986,7 +1987,7 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 // tail, and drops the construct around it.
 func (g *gen) exitingOperand(n ast.Node) (prefix []ast.Node, region ast.Node, ok bool) {
 	if isNilNode(n) {
-		return nil, nil, false
+		panic("irbuild: exitingOperand: irScalarBlock and armInto never pass a nil operand")
 	}
 	if g.exitingRegion(n) {
 		return nil, n, true
@@ -2017,11 +2018,9 @@ func hasEffect(n ast.Node) bool {
 	return true
 }
 
-func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast.Node) {
-	g.dc.bodyWhy = "the statement list"
+func (g *gen) irScalarBlock(block *ast.Block) ([]ast.Node, ast.Node) {
 	if block == nil {
-		g.dc.bodyWhy = "no body"
-		return nil, nil
+		panic("irbuild: irScalarBlock: every block the builder lowers and every built fn has a parsed body")
 	}
 	if len(block.Stmts) == 0 {
 		// `fn main() {}`: an empty block answers Unit.
@@ -2068,8 +2067,7 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 			lead = append(lead, st)
 		case *ast.ExprStmt:
 			if isNilNode(st.Expr) {
-				g.dc.bodyWhy = "a nil leading expression statement"
-				return nil, nil
+				panic("irbuild: irScalarBlock: parser never builds an ExprStmt with a nil expression")
 			}
 			if prefix, region, ok := g.exitingOperand(st.Expr); ok && region != st.Expr {
 				// `calls(case x { 0 -> return 1  _ -> return 2 })` as a
@@ -2078,8 +2076,11 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 			}
 			lead = append(lead, st.Expr)
 		default:
-			g.dc.bodyWhy = fmt.Sprintf("a leading statement form outside the shape: %T", s) + synthMask
-			return nil, nil
+			// Every node type classed a statement has an arm above
+			// (TestEveryNodeTypeHasAForm). What is left is a declaration
+			// the checker rejects in a body, or a `return`, `break` or
+			// `continue`, after which it rejects any statement.
+			panic(fmt.Sprintf("irbuild: a block holds %T before its last statement, which is no statement (nodeForms)", s))
 		}
 	}
 	n := block.Stmts[last]
@@ -2087,8 +2088,7 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 		n = es.Expr
 	}
 	if isNilNode(n) {
-		g.dc.bodyWhy = "a nil final statement"
-		return nil, nil
+		panic("irbuild: irScalarBlock: parser never builds a nil final statement")
 	}
 	if prefix, region, ok := g.exitingOperand(n); ok {
 		// A tail that reads an exiting region, `calls(case x { 0 -> return
@@ -2146,8 +2146,7 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 	// `irScalarLower` ahead of the observation hook rather than here.
 	case plan != nil:
 		// A body with a tail plan is `tail`'s shape, not this one.
-		g.dc.note("a tail plan")
-		return nil, false
+		panic("irbuild: irScalarBuild: a tail-plan member is built as an ordinary body with its calls marked (comment at the call site), plan is nil here")
 	case !sh.patternOK:
 		// A destructuring parameter that did not lower leaves the prologue
 		// PARTIAL — some names bound at an invalid kind, some projections
@@ -2161,10 +2160,6 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 	// as they do for the front end (blocklocaltype.go).
 	defer g.enterBlockTypes(fd.Body)()
 	lead, body := g.irScalarBody(fd)
-	if body == nil {
-		g.dc.note(g.dc.bodyWhy)
-		return nil, false
-	}
 	if block, isBlock := body.(*ast.Block); isBlock && sig.result == kindUnit && !g.blockLeaves(block) {
 		// A Unit function ending in a block statement: the block runs in
 		// its own scope (scopedBlock, which restores a `with`'s overrides
@@ -2500,8 +2495,7 @@ func (bl *irScalarBuilder) testElse(els, exit *ir.Block, t *ast.If, then kind, s
 func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFuncSig) (kind, bool) {
 	defer bl.keepOpenDefers()()
 	if isNilNode(body) {
-		bl.g.dc.note("an arm body that is not one expression")
-		return kindInvalid, false
+		panic("irbuild: armInto: parser never builds an arm with a nil body")
 	}
 	line, _ := nodePos(body)
 	if !bl.positionOK(line) {
@@ -2539,11 +2533,7 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	var ws *irWithScope
 	if block, ok := body.(*ast.Block); ok {
 		defer bl.g.enterBlockTypes(block)()
-		lead, tail := bl.g.irScalarBlock(block, "")
-		if tail == nil {
-			bl.g.dc.note(bl.g.dc.bodyWhy)
-			return kindInvalid, false
-		}
+		lead, tail := bl.g.irScalarBlock(block)
 		scope = bl.openDeferScope(block)
 		ws = bl.openWithScope(false)
 		if !bl.leading(lead) {
@@ -2749,8 +2739,8 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 		// admits it only where no value reaches it, so it diverges as a
 		// failed match does and no arm writes the region.
 		if adHoc {
-			bl.g.dc.note("an ad hoc `case` with no branches")
-			return kindInvalid, false
+			// "non-exhaustive case: add a `_` arm" is the checker's error.
+			panic("irbuild: an ad hoc `case` with no branches")
 		}
 		if _, _, _, ok := bl.lower(t.Value); !ok {
 			return kindInvalid, false
@@ -2888,10 +2878,10 @@ func colOf(n ast.Node) int {
 //
 // A statement that declines where `lower` gave the decline no position (a
 // nested `fn`, a rebinding in a test) is where the decline is reported.
-func (bl *irScalarBuilder) leading(lead []ast.Node) (lowered bool) {
+func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 	var cur ast.Node
 	defer func() {
-		if !lowered && cur != nil {
+		if !ok && cur != nil {
 			bl.g.dc.atNode(cur)
 			if bl.stalledStmt == nil {
 				bl.stalledStmt = cur
@@ -3097,8 +3087,8 @@ func (bl *irScalarBuilder) bindingValue(b *ast.Binding) (ir.Temp, kind, bool) {
 		sym = bl.g.srcFA().Definitions[analysis.Pos{Line: b.Line, Col: b.Col}]
 	}
 	if sym == nil {
-		bl.g.dc.note("a branch or block binding with no checked definition")
-		return ir.NoTemp, kindInvalid, false
+		// The checker records a definition at every binding it types.
+		panic("irbuild: a branch or block binding with no checked definition: " + b.Name)
 	}
 	k := bl.g.project(sym.Type)
 	if seq, ok := bl.g.irSeqKindOf(sym.Type); ok {
@@ -3110,14 +3100,11 @@ func (bl *irScalarBuilder) bindingValue(b *ast.Binding) (ir.Temp, kind, bool) {
 // typedRegionValue gives a branch or block one immutable typed destination.
 // Callers supply a checked binding type or an expected operand type.
 func (bl *irScalarBuilder) typedRegionValue(value ast.Node, k kind) (ir.Temp, kind, bool) {
+	// k is the checker's type of the binding, projected, or the kind an
+	// operand's position expects: held either way, so the region has a slot
+	// to deliver into (irTypeOf answers nil only for kindInvalid).
+	irHeldOperand(k, "a branch or block used for its value")
 	ty := bl.g.irTypeOf(k)
-	if ty == nil || (!irCallableValueKind(k) && k != kindUnit) {
-		// The checked kind has no retained IR type, so the region has no
-		// slot to deliver into.
-		bl.g.dc.note("a branch or block value kind with no IR type: " + k.nomi())
-		bl.g.dc.atNode(value)
-		return ir.NoTemp, kindInvalid, false
-	}
 	result := bl.f.NewTemp()
 	slot := ir.NewSlot(bl.g.irNodePos(value), result, ty)
 	bl.b.Append(slot)
@@ -3298,10 +3285,10 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 		// `ir.Ref.Stable()` gives for RefLocal.
 		return held, bl.boundK[t.Name], true, true
 	}
-	if inst, isNested := bl.genericNestedRef(t); isNested {
+	if inst, ok, handled := bl.genericNestedRef(t); handled {
 		// A generic nested fn named as a value: the instance the checker
 		// instantiated the reference at.
-		if inst == nil {
+		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
 		}
 		return bl.lower(inst)

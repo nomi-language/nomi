@@ -332,7 +332,7 @@ func (bl *irScalarBuilder) recordToJsonFieldOf(t *ast.Call, subj ir.Temp, sk kin
 	}
 	some := maybeK.def.variant("Some")
 	if some == nil || len(some.payloads) != 1 {
-		return ir.NoTemp, kindInvalid, false
+		panic("irbuild: recordToJsonFieldOf: the prelude Maybe's Some has one payload")
 	}
 	jv, _, ok := bl.recordToJsonOf(t, subj, sk, some.payloads[0].k, "")
 	if !ok {

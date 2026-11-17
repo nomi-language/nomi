@@ -352,8 +352,9 @@ func (g *gen) foreignIfaceInst(tpl *ast.InterfaceDef, subst map[string]kind) *if
 func (g *gen) importIfaceInstKind(src *ifaceDef) (kind, bool) {
 	tpl := src.instOf
 	if len(src.instArgs) != len(tpl.TypeParams) {
-		g.importWhy = "existential over a sibling file type"
-		return kindInvalid, false
+		// An instance's arguments are its template's, in parameter order
+		// (ifaceTemplateArgs).
+		panic("irbuild: importIfaceInstKind: " + src.nomi + " has other arguments than its template has parameters")
 	}
 	subst := make(map[string]kind, len(src.instArgs))
 	for i, a := range src.instArgs {

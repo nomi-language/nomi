@@ -228,8 +228,7 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 	g := bl.g
 	s := g.stdInsts
 	if s == nil {
-		g.dc.note("a generic stdlib function's default, outside a program: " + f.key)
-		return false
+		panic("irbuild: fillStdTemplateDefaults: only a body of the shared lowering has no instance table, and no std body names a parameter past the omitted default of another module's generic function (Iter.sort_by is the one such function)")
 	}
 	// The call names the function itself, so every type argument is the
 	// checker's for the call: no receiver selected an impl block.
@@ -253,8 +252,7 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 			continue
 		}
 		if stdDefaultReadsParams(f.decl, slot) {
-			g.dc.note("a generic stdlib function's default that reads an earlier parameter: " + f.key)
-			return false
+			panic("irbuild: fillStdTemplateDefaults: no generic function of a shared std module has a default that names an earlier parameter; one that gains it needs an accessor over the parameters before the slot")
 		}
 		inst, why := s.defaultAccessor(f, tps, args, slot, g)
 		if inst == nil {

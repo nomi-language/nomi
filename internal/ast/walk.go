@@ -303,6 +303,18 @@ func FieldChildren(n Node, fn func(field string, child Node)) {
 	}
 }
 
+// NodeTypes calls fn with the name of every node type of this package (the
+// Go type's name, `Call`): the closed set a switch over nodes is held to.
+func NodeTypes(fn func(node string)) {
+	for _, proto := range generatedTypes {
+		t := reflect.TypeOf(proto)
+		if t.Kind() != reflect.Pointer || !t.Implements(nodeType) {
+			continue
+		}
+		fn(t.Elem().Name())
+	}
+}
+
 // NodeChildFields calls fn with the name of every node type of this package
 // (the Go type's name, `Call`) and of each of its fields that can hold a
 // child, in the order FieldChildren reports them. A node type with no such

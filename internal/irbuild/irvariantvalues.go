@@ -778,7 +778,7 @@ func (bl *irScalarBuilder) embedMarker(at ast.Node, d *typeDef, v *variantDef) (
 // the expected kind a payload-free variant is built at.
 func (bl *irScalarBuilder) genericVariant(field *ast.FieldAccess, call *ast.Call, want kind) (*typeDef, *variantDef, bool) {
 	if field.Field == nil {
-		return nil, nil, false
+		panic("irbuild: genericVariant: the parser always sets a FieldAccess's Field")
 	}
 	var name string
 	if owner, ok := field.Object.(*ast.TypeIdent); ok {
@@ -811,7 +811,7 @@ func (bl *irScalarBuilder) genericVariant(field *ast.FieldAccess, call *ast.Call
 		// payload-free variant. A type argument nothing constrained
 		// (`(Box.Empty, 1)`) projects to no kind and declines.
 		if bl.g.fa == nil {
-			return nil, nil, false
+			panic("irbuild: genericVariant: fa is nil only outside a checked file")
 		}
 		sym := bl.g.srcFA().References[analysis.Pos{Line: field.Field.Line, Col: field.Field.Col}]
 		if sym == nil || sym.VariantType == nil {
