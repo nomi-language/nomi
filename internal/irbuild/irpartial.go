@@ -654,7 +654,9 @@ func (bl *irScalarBuilder) partialCallee(t *ast.Call) ([]ast.Param, []kind, *fnS
 		}
 		plan := bl.callablePlan(v)
 		if plan == nil || plan.source == nil || len(plan.names) != len(plan.source.Params) {
-			return nil, nil, nil, false
+			// A value with no lambda behind it in view: the checker's
+			// record of the call names the function it is.
+			return bl.partialCalleeRecorded(t, funcParams(fk))
 		}
 		// The names a call of the value writes are the plan's: a partial's
 		// lambda names its own parameters so no program can spell them.
@@ -673,6 +675,40 @@ func (bl *irScalarBuilder) partialCallee(t *ast.Call) ([]ast.Param, []kind, *fnS
 	}
 	params, kinds, ok := bl.partialCalleeByType(t)
 	return params, kinds, nil, ok
+}
+
+// partialCalleeRecorded is partialCallee for a local function value the
+// builder holds no lambda for, from the callee the checker recorded for the
+// call (analysis.Callee): a nested `fn` named inside its own body, whose
+// declaration holds the parameters, or a local copy of a declared function
+// (`g = sub`), which is that function's partial. Any other value has only
+// its kind's parameters. kinds are the value's parameter kinds.
+func (bl *irScalarBuilder) partialCalleeRecorded(t *ast.Call, kinds []kind) ([]ast.Param, []kind, *fnSig, bool) {
+	rec := bl.g.resolvedCallOf(t)
+	if rec == nil {
+		panic("irbuild: a partial application with no record of its call")
+	}
+	switch rec.Callee.Kind {
+	case analysis.CalleeFunction:
+		if fd, ok := rec.Callee.Decl.(*ast.FuncDef); ok && len(fd.Params) == len(kinds) {
+			return fd.Params, kinds, nil, true
+		}
+	case analysis.CalleeValue:
+		if rec.Callee.Copy == nil {
+			break
+		}
+		// The copy's partial is the copied function's: the same call, at
+		// the same position and over the same arguments, so it has the
+		// same record.
+		over := &ast.Call{Func: rec.Callee.Copy, Args: t.Args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
+		if _, stillLocal := over.Func.(*ast.Ident); stillLocal && bl.isLocalCallable(over.Func.(*ast.Ident).Name) {
+			break
+		}
+		return bl.partialCallee(over)
+	}
+	// A function value with no function in view behind it (a call's
+	// result, a parameter): its parameters have no names and no defaults.
+	return make([]ast.Param, len(kinds)), kinds, nil, true
 }
 
 // partialStdDefault is partialCalleeDefault for a std function's slot

@@ -59,6 +59,9 @@ type Callee struct {
 	// Copy, for a call through a local name that copies a declared
 	// function, is the expression the copy was made from.
 	Copy ast.Node
+	// InProgram: Decl is a `fn` one of the program's own files declares,
+	// not a stdlib module's.
+	InProgram bool
 }
 
 // calleeInfo is what the checker knows of the function a call's callee
@@ -261,14 +264,14 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 		if value {
 			break
 		}
-		out.Kind, out.Decl = CalleeFunction, d
+		out.Kind, out.Decl, out.InProgram = CalleeFunction, d, c.inProgram(d)
 		return out
 	case *ast.ExternFunc:
 		out.Kind, out.Decl = CalleeHost, d
 		return out
 	case *ast.InterfaceMethod:
 		if fd, ok := ref.DispatchImpl.(*ast.FuncDef); ok {
-			out.Kind, out.Decl = CalleeImpl, fd
+			out.Kind, out.Decl, out.InProgram = CalleeImpl, fd, c.inProgram(fd)
 			if p := c.fa.Program(); p != nil {
 				if declaring := p.ScopedFunctionFiles[fd]; declaring != nil {
 					out.File = declaring.FilePath
@@ -303,4 +306,15 @@ func (c *checker) settleCallees() {
 			}
 		}
 	}
+}
+
+// inProgram reports whether one of the program's own files, and no stdlib
+// module, declares fd.
+func (c *checker) inProgram(fd *ast.FuncDef) bool {
+	p := c.fa.Program()
+	if p == nil {
+		return false
+	}
+	declaring := p.ScopedFunctionFiles[fd]
+	return declaring != nil && !IsStdlibKey(declaring.Origin)
 }

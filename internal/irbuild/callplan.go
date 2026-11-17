@@ -133,3 +133,12 @@ func (g *gen) carryCall(call *ast.Call, rec *analysis.ResolvedCall) (done func()
 	g.carriedCalls[call] = rec
 	return func() { delete(g.carriedCalls, call) }
 }
+
+// callsProgramFunc reports whether the checker resolved call t to a `fn` one
+// of the program's files declares (analysis.Callee.InProgram), which the
+// routes for a std type's own functions do not lower: `Range.describe(r)`
+// for a program's `impl Describe for Range<Int>`.
+func (bl *irScalarBuilder) callsProgramFunc(t *ast.Call) bool {
+	rec := bl.g.resolvedCallOf(t)
+	return rec != nil && rec.Callee.InProgram
+}

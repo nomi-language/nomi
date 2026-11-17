@@ -127,7 +127,9 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 		}
 		args.temps = append(args.temps, ref)
 	default:
-		return no()
+		// A program's own function over a Range goes to its impl
+		// (callsProgramFunc), and the checker rejects any other name.
+		panic("irbuild: Range." + method + " is no function std declares on a Range")
 	}
 	return bl.qualEmit(t, args, &irQualPlan{token: name, name: name, result: kindBool, host: true})
 }

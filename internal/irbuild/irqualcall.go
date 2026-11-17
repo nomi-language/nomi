@@ -774,7 +774,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		}
 		return bl.iterCall(t, args, "join", irIterSourceArg(t))
 	}
-	if ti.Name == "Range" {
+	if ti.Name == "Range" && !bl.callsProgramFunc(t) {
 		return bl.rangeCall(t, args, method)
 	}
 	if v, k, mobile, ok := bl.synthDebugRender(t, args, ti.Name, method); ok {

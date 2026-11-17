@@ -169,3 +169,68 @@ fn main()
 end
 `, "3\n2\n9\n1\n7\n")
 }
+
+// A partial application over a function value the builder holds no lambda
+// for takes its callee from the checker's record: a local copy of a declared
+// function is that function's partial, and a nested function named inside
+// its own body has its declaration's parameters. A value with no function
+// behind it (a call's result, a parameter) has its type's parameters.
+func TestPartial_OverAFunctionValueTheRecordNames(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+
+fn sub(a: Int, b: Int = 1) -> Int
+    a - b
+end
+
+fn mk() -> (Int, Int) -> Int
+    fn a, b -> a - b
+end
+
+fn apply(f: (Int, Int) -> Int) -> Int
+    h = &f(&1, 2)
+    h(10)
+end
+
+fn main()
+    g = sub
+    q = &g(&1, 3)
+    io.print(q(9))
+    r = &g(&1)
+    io.print(r(9))
+    fn walk(n: Int, acc: Int = 0) -> Int
+        step = &walk(acc: &1, n: n - 1)
+        if n <= 0 then acc else step(acc + n)
+    end
+    io.print(walk(3))
+    k = mk()
+    p = &k(&1, 3)
+    io.print(p(9))
+    io.print(apply(k))
+end
+`, "6\n8\n6\n6\n8\n")
+}
+
+// A program's impl for a std type is called through the type's name as
+// through the interface's: the checker's record names the program's
+// function, so the route for std's own Range functions leaves it alone.
+func TestQualCall_AProgramsImplOverARange(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+
+interface Describe
+    fn describe(value: self) -> String
+end
+
+impl Describe for Range<Int>
+    fn describe(r: Range<Int>) -> String
+        "range from ${Range.start(r)}"
+    end
+end
+
+fn main()
+    io.print(Range.describe(1..3))
+    io.print(Describe.describe(1..3))
+    io.print(1..3 |> Range.describe())
+    io.print(Range.to_string(1..3))
+end
+`, "range from 1\nrange from 1\nrange from 1\n1..3\n")
+}

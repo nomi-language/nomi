@@ -29,63 +29,6 @@ fn main()
 end
 `,
 	},
-	{
-		name: "gapRangeUserInterfaceCall",
-		fix: "the builder: `Range.method` goes to rangeCall, which lowers only the functions std declares on a Range " +
-			"(irScalarBuilder.rangeCall | false | unguarded#1); a program's own interface implemented for a Range is called through the interface",
-		reason: "qualified call, Type.method: Range.describe",
-		noSkip: true,
-		src: `import std::io
-
-interface Describe
-    fn describe(value: self) -> String
-end
-
-impl Describe for Range<Int>
-    fn describe(r: Range<Int>) -> String
-        "range from ${Range.start(r)}"
-    end
-end
-
-fn main()
-    io.print(Range.describe(1..3))
-end
-`,
-	},
-	{
-		name: "gapPartialOverFunctionValue",
-		fix: "the builder: a partial application over a local bound to a named function finds no parameter declarations for it " +
-			"(irScalarBuilder.partialCallee | false | plan == nil ¦¦ plan.source == nil ¦¦ len(plan.names) != len(plan.source.Params)#1)",
-		reason: "a partial application over a callee whose parameters the builder cannot see",
-		src: `import std::io
-
-fn sub(a: Int, b: Int = 1) -> Int
-    a - b
-end
-
-fn main()
-    g = sub
-    q = &g(&1, 3)
-    io.print(q(9))
-end
-`,
-	},
-	{
-		name: "gapPartialOverRecursiveNestedFn",
-		fix: "the builder: a partial application over a nested fn, inside that fn's own body, finds no parameter declarations for it " +
-			"(irScalarBuilder.partialCallee | false | plan == nil ¦¦ plan.source == nil ¦¦ len(plan.names) != len(plan.source.Params)#1)",
-		reason: "a partial application over a callee whose parameters the builder cannot see",
-		src: `import std::io
-
-fn main()
-    fn walk(n: Int, acc: Int = 0) -> Int
-        step = &walk(acc: &1, n: n - 1)
-        if n <= 0 then acc else step(acc + n)
-    end
-    io.print(walk(3))
-end
-`,
-	},
 }
 
 func init() {

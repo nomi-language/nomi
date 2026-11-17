@@ -442,7 +442,6 @@ b	-	irScalarBuilder.partialApplication | false | len(open) == 0#1	irpartial.go:9
 d	shape	irScalarBuilder.partialBodyArgs | note | "a partial's body call over an unmentioned slot with no default"#1	irpartial.go:404	-	gapPartialOmittedNonliteralDefault's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 b	-	irScalarBuilder.partialBodyArgs | note | "a partial's body call naming a slot whose parameter has no name"#1	irpartial.go:409	-	a named argument to a slot whose parameter has no name is the checker's unknown-name error
 a	-	irScalarBuilder.partialCalleeDefault | note | "a partial's open slot whose default is not a literal, over a callee outside this file's f…#1	irpartial.go:563	irbuild	
-c	-	irScalarBuilder.partialCallee | false | plan == nil ¦¦ plan.source == nil ¦¦ len(plan.names) != len(plan.source.Params)#1	irpartial.go:657	-	gapPartialOverFunctionValue and gapPartialOverRecursiveNestedFn (vmhost's inventoryLoweringGaps): `g = sub` then `&g(&1, 3)`, and `&walk(acc: &1, n: n - 1)` inside walk
 b	-	irScalarBuilder.patternAssert | note | "an `assert pattern = value` literal pattern over " + sk.nomi()#1	irpatternassert.go:91	-	literal-type rule
 d	shape	irScalarBuilder.assertDefinedAs | note | "a defined-as block over a pipe binding"#1	irpatternassert.go:172	-	gapAssertPatternAnnotatedPipe's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 b	-	irScalarBuilder.patternIfRegion | note | "a pattern `if` whose pattern always matches " + sk.nomi()#1	irpatternif.go:57	-	the checker rejects a pattern `if` whose pattern always matches
@@ -491,13 +490,12 @@ b	-	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#2	irrange.go:74	-	s
 b	-	irScalarBuilder.rangeCall | false | !anchored#1	irrange.go:88	-	Maybe is in every program's prelude, so preludeNamed anchors it wherever a Range is lowered
 b	-	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#3	irrange.go:105	-	checker types Range.start, Range.stop and Range.is_inclusive with one argument
 b	-	irScalarBuilder.rangeCall | false | len(args.kinds) != 2 ¦¦ args.kinds[1] != elem#1	irrange.go:115	-	checker types Range.contains?(r, n: T)
-c	-	irScalarBuilder.rangeCall | false | unguarded#1	irrange.go:130	-	gapRangeUserInterfaceCall (vmhost's inventoryLoweringGaps): `Range.describe(1..3)` for a program's `impl Describe for Range<Int>`
-b	-	irScalarBuilder.rangeFrom | false | !args.ok ¦¦ len(args.kinds) != want#1	irrange.go:145	-	checker types Range.from(n) with one argument and Range.naturals() with none
-b	-	irScalarBuilder.rangeFrom | false | !irRetainedRangeKind(k)#1	irrange.go:153	-	a Range of a Comparable element the checker made is a retained range kind
-b	-	irScalarBuilder.rangeStepBy | false | len(args.kinds) != 2 ¦¦ !irRetainedValueKind(args.kinds[1])#1	irrange.go:221	-	checker requires T: Steppable<S>; std impls step Int/Decimal/Codepoint by retained kinds, Float is rejected
-b	-	irScalarBuilder.elemStepper | false | !shared#1	irrange.go:268	-	a program Steppable impl takes the impl branch first (user struct Range.step_by lowers); std Steppable elements Int, Decimal, Codepoint have a shared Maybe
-b	-	irScalarBuilder.elemStepper | false | step == nil ¦¦ step.irBody == nil#1	irrange.go:272	-	std's Steppable.step_by bodies exist for Int, Decimal and Codepoint
-d	unlowerable	irScalarBuilder.discreteRef | false | f == nil ¦¦ f.irBody == nil#1	irrange.go:310	-	std's Discrete function at the element kind; nil only when std's instance did not lower (its own declines)
+b	-	irScalarBuilder.rangeFrom | false | !args.ok ¦¦ len(args.kinds) != want#1	irrange.go:147	-	checker types Range.from(n) with one argument and Range.naturals() with none
+b	-	irScalarBuilder.rangeFrom | false | !irRetainedRangeKind(k)#1	irrange.go:155	-	a Range of a Comparable element the checker made is a retained range kind
+b	-	irScalarBuilder.rangeStepBy | false | len(args.kinds) != 2 ¦¦ !irRetainedValueKind(args.kinds[1])#1	irrange.go:223	-	checker requires T: Steppable<S>; std impls step Int/Decimal/Codepoint by retained kinds, Float is rejected
+b	-	irScalarBuilder.elemStepper | false | !shared#1	irrange.go:270	-	a program Steppable impl takes the impl branch first (user struct Range.step_by lowers); std Steppable elements Int, Decimal, Codepoint have a shared Maybe
+b	-	irScalarBuilder.elemStepper | false | step == nil ¦¦ step.irBody == nil#1	irrange.go:274	-	std's Steppable.step_by bodies exist for Int, Decimal and Codepoint
+d	unlowerable	irScalarBuilder.discreteRef | false | f == nil ¦¦ f.irBody == nil#1	irrange.go:312	-	std's Discrete function at the element kind; nil only when std's instance did not lower (its own declines)
 b	-	irScalarBuilder.readerFromChunks | false | elem != want#1	irreader.go:30	-	the checker types from_chunks' argument as an Iter of String or Bytes, the reader's element
 b	-	irScalarBuilder.recordRead | false | !found#1	irrecord.go:111	-	checker rejects an unknown record field
 a	-	irScalarBuilder.structSpread | false | !ok ¦¦ !irRetainedUpdateKind(k)#1	irrecord.go:129	irbuild	

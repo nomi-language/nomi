@@ -169,6 +169,7 @@ func (e *stateEncoder) stCallee(x *Callee) {
 	e.stast_Node(x.Decl)
 	e.str(string(x.File))
 	e.stast_Node(x.Copy)
+	e.w.Bool(x.InProgram)
 }
 
 func (d *stateDecoder) stCallee(x *Callee) {
@@ -177,6 +178,7 @@ func (d *stateDecoder) stCallee(x *Callee) {
 	x.Decl = d.stast_Node()
 	x.File = string(d.str())
 	x.Copy = d.stast_Node()
+	x.InProgram = bool(d.w.Bool())
 }
 
 func (e *stateEncoder) stCoercion(x *Coercion) {
@@ -9571,4 +9573,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "be1fd5e7d27d2e31"
+const stateCodecDigest = "9a05fd87cfe4bae1"
