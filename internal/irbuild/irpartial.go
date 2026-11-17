@@ -627,8 +627,13 @@ func (bl *irScalarBuilder) partialCallee(t *ast.Call) ([]ast.Param, []kind, *fnS
 	callee, direct := t.Func.(*ast.Ident)
 	if direct && bl.isLocalCallable(callee.Name) {
 		v, fk, _, ok := bl.lower(callee)
-		if !ok || fk.tag != tagFunc {
+		if !ok {
 			return nil, nil, nil, false
+		}
+		if fk.tag != tagFunc {
+			// isLocalCallable read the name's kind from the scope the read
+			// answers from.
+			panic("irbuild: a local callable read at the kind " + fk.nomi())
 		}
 		plan := bl.callablePlan(v)
 		if plan == nil || plan.source == nil || len(plan.names) != len(plan.source.Params) {

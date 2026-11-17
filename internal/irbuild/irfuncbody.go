@@ -2748,8 +2748,8 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 		// admits it only where no value reaches it, so it diverges as a
 		// failed match does and no arm writes the region.
 		if adHoc {
-			bl.g.dc.note("an ad hoc `case` with no branches")
-			return kindInvalid, false
+			// "non-exhaustive case: add a `_` arm" is the checker's error.
+			panic("irbuild: an ad hoc `case` with no branches")
 		}
 		if _, _, _, ok := bl.lower(t.Value); !ok {
 			return kindInvalid, false
@@ -3096,8 +3096,8 @@ func (bl *irScalarBuilder) bindingValue(b *ast.Binding) (ir.Temp, kind, bool) {
 		sym = bl.g.srcFA().Definitions[analysis.Pos{Line: b.Line, Col: b.Col}]
 	}
 	if sym == nil {
-		bl.g.dc.note("a branch or block binding with no checked definition")
-		return ir.NoTemp, kindInvalid, false
+		// The checker records a definition at every binding it types.
+		panic("irbuild: a branch or block binding with no checked definition: " + b.Name)
 	}
 	k := bl.g.project(sym.Type)
 	if seq, ok := bl.g.irSeqKindOf(sym.Type); ok {

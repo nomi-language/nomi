@@ -1611,7 +1611,7 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 	}
 	slots, planned := argSlotPlan(t.Args, params, names)
 	if !planned {
-		return no()
+		panic("irbuild: a sibling call whose arguments do not place, which the checker rejects")
 	}
 	temps := make([]ir.Temp, len(params))
 	mobile := make([]bool, len(params))

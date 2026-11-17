@@ -217,7 +217,9 @@ func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool)
 		temps[0], src = view, seqKindIn(bl.g, elem)
 	}
 	if src.tag != tagSeq || src.comp == nil || kinds[2] != kindInt {
-		return no()
+		// The source is a lowered Iter or the view just built, and the
+		// checker types max_running a PositiveInt, an Int.
+		panic("irbuild: Task.spawn_all over " + src.nomi() + " with max_running of kind " + kinds[2].nomi())
 	}
 	elem := seqElem(src)
 	if fn.tag != tagFunc || fn.comp == nil || len(funcParams(fn)) != 1 {
