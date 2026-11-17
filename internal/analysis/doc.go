@@ -323,6 +323,10 @@
 // dispatched where it runs, a function value (naming the declared
 // function it copies, if it copies one), a variant, a type's constructor
 // or a keyword form, each by the checker's symbol and declaration node.
+// A check classifies the calls it recorded (settleCallees), so a test
+// checked against a file afterwards (CheckAddedTest), whose copy shares
+// the file's records, leaves them as the file's check made them: a `fn`
+// declared inside one of the file's bodies stays a function value.
 // One function follows a callee back to the function behind it
 // (calleeOf); the names a call may write, the defaults it may leave out
 // and the classification all read its answer. The record says what the call means and

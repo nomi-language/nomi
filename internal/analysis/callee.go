@@ -714,10 +714,15 @@ func stdTypeDeclsOf(f *FileAnalysis) map[ast.Node]bool {
 	return m
 }
 
-// settleCallees classifies the callee of every recorded call, once every
-// body is checked and the dispatch records are final.
+// settleCallees classifies the callee of every call this check recorded
+// (recordCall), once its bodies are checked and the dispatch records are
+// final. A record another check made is that check's: the file's own
+// calls, when a test is checked against the file afterwards
+// (CheckAddedTest), share their records with the file, and this check saw
+// none of the `fn`s declared in those bodies (nestedFuncs).
 func (c *checker) settleCallees() {
-	for n, rc := range c.fa.Calls {
+	for _, n := range c.recordedCalls {
+		rc := c.fa.Calls[n]
 		switch n := n.(type) {
 		case *ast.Call:
 			rc.Callee = c.classifyCallee(n.Func)

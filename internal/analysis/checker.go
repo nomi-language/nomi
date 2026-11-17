@@ -194,7 +194,10 @@ type checker struct {
 	// nestedFuncs are the `fn`s declared inside a body (checkNestedFunc):
 	// function values of their scope (classifyCallee).
 	nestedFuncs map[*ast.FuncDef]bool
-	typeVarID   int // counter for generating fresh type variables
+	// recordedCalls are the calls this check recorded (recordCall), which
+	// settleCallees classifies.
+	recordedCalls []ast.Node
+	typeVarID     int // counter for generating fresh type variables
 	// vars is every inference variable this checker made, in order, and
 	// openBounds each interface bound checked against a type that still
 	// held one; closeOpenVariables closes the variables left unsolved

@@ -183,7 +183,7 @@ func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, 
 	if seed := c.statelessLoopSlot(call); seed >= 0 && seed < len(params) && rc.Slots[seed].Fill == SlotUnfilled {
 		rc.Slots[seed].Fill = SlotNone
 	}
-	c.fa.recordCall(call, rc)
+	c.recordCall(call, rc)
 	ci := c.calleeOf(call.Func)
 	if len(ci.params) != len(params) {
 		return
@@ -206,11 +206,14 @@ func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, 
 	c.fa.CallDefaults[call] = &DefaultedCall{Decl: ci.sym.Node, Params: ci.params, File: ci.sym.SourceFile, Slots: omitted, Ref: ci.copyOf}
 }
 
-func (fa *FileAnalysis) recordCall(n ast.Node, rc *ResolvedCall) {
-	if fa.Calls == nil {
-		fa.Calls = map[ast.Node]*ResolvedCall{}
+// recordCall records rc as the record of n, a call this check checked,
+// which settleCallees classifies once the check's bodies are checked.
+func (c *checker) recordCall(n ast.Node, rc *ResolvedCall) {
+	if c.fa.Calls == nil {
+		c.fa.Calls = map[ast.Node]*ResolvedCall{}
 	}
-	fa.Calls[n] = rc
+	c.fa.Calls[n] = rc
+	c.recordedCalls = append(c.recordedCalls, n)
 }
 
 // PositionalCall is the record of a call that passes the first args of its
@@ -232,7 +235,7 @@ func PositionalCall(args, params int) *ResolvedCall {
 // recordStageCall records the call a `then` or `tap` stage makes: its
 // function, with the piped value as the one argument.
 func (c *checker) recordStageCall(stage ast.Node) {
-	c.fa.recordCall(stage, &ResolvedCall{Slots: []CallSlot{{Fill: SlotPiped}}, Piped: true})
+	c.recordCall(stage, &ResolvedCall{Slots: []CallSlot{{Fill: SlotPiped}}, Piped: true})
 }
 
 // recordPositional records the placement of call, a form whose arguments
@@ -267,5 +270,5 @@ func (c *checker) recordPositional(call *ast.Call, piped bool) {
 		}
 		rc.Slots[slot] = CallSlot{Fill: fill, Arg: i}
 	}
-	c.fa.recordCall(call, rc)
+	c.recordCall(call, rc)
 }
