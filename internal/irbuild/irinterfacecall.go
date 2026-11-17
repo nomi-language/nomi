@@ -17,31 +17,39 @@ import (
 func (bl *irScalarBuilder) erasedInterfacePlan(t *ast.Call, args irQualArgs, d *ifaceDef, m *ifaceMethod) *irQualPlan {
 	recvAt := m.shape.recvAt()
 	var filled *irQualArgs
-	if args.ok && len(args.kinds) < len(m.params) && m.decl != nil && len(m.decl.Params) == len(m.params) &&
-		namedArgNode(t.Args) == nil && recvAt >= 0 && recvAt < len(args.kinds) {
+	if args.ok && len(args.temps) == len(t.Args) && m.decl != nil && len(m.decl.Params) == len(m.params) &&
+		namedArgNode(t.Args) == nil && bl.g.leavesDefaults(t, len(m.params)) {
 		// `Named.greet(n)` omitting a defaulted parameter: the interface
 		// declares the default, so every implementation receives the same
-		// value, evaluated at the call as a direct call's default is.
+		// value, evaluated at the call as a direct call's default is. Each
+		// written operand goes to the slot the record gives it, so a
+		// trailing callback skips a defaulted parameter before it.
+		plan, _ := bl.g.callPlan(t, len(m.params))
+		recvArg := slices.Index(plan.slots, recvAt)
+		if recvArg < 0 {
+			return nil
+		}
 		kinds := make([]kind, len(m.params))
 		for i := range kinds {
 			if m.shape.selfTyped(i) {
-				kinds[i] = args.kinds[recvAt]
+				kinds[i] = args.kinds[recvArg]
 				continue
 			}
 			kinds[i] = m.params[i]
 		}
 		temps := make([]ir.Temp, len(kinds))
-		copy(temps, args.temps)
-		for i := len(args.temps); i < len(temps); i++ {
-			temps[i] = ir.NoTemp
+		mobile := make([]bool, len(kinds))
+		for i := range temps {
+			temps[i], mobile[i] = ir.NoTemp, true
+		}
+		for i, slot := range plan.slots {
+			temps[slot] = args.temps[i]
+			if i < len(args.mobile) {
+				mobile[slot] = args.mobile[i]
+			}
 		}
 		if !bl.fillCallDefaults(t, kinds, temps, nil, defaultHome{}) {
 			return nil
-		}
-		mobile := make([]bool, len(temps))
-		copy(mobile, args.mobile)
-		for i := len(args.mobile); i < len(mobile); i++ {
-			mobile[i] = true
 		}
 		full := irQualArgs{temps: temps, kinds: kinds, mobile: mobile, ok: true}
 		filled, args = &full, full
