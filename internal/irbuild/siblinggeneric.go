@@ -122,8 +122,15 @@ func (bl *irScalarBuilder) siblingInstanceImplPlan(t *ast.Call, args irQualArgs,
 		// its own type parameters, instantiated by the owner.
 		return bl.siblingMethodPlan(t, args, owner, impl, method)
 	}
-	it := impl.items[method]
-	if it == nil || !it.lowerable || irImplSource(it) == nil || len(it.params) < len(t.Args) {
+	return bl.siblingInstanceItemPlan(t, args, owner, impl, impl.items[method])
+}
+
+// siblingInstanceItemPlan is the call t of it, the function of impl that
+// owner, another gen, registered for a generic instance: its signature
+// imported here, called by the symbol the owner interned.
+func (bl *irScalarBuilder) siblingInstanceItemPlan(t *ast.Call, args irQualArgs, owner *gen, impl *implDef, it *implItem) *irQualPlan {
+	g := bl.g
+	if !impl.lowerable || it == nil || !it.lowerable || irImplSource(it) == nil || len(it.params) < len(t.Args) {
 		return nil
 	}
 	params := make([]kind, len(it.params))

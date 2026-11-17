@@ -972,7 +972,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	}
 	k := bl.g.qualifierKind(owner)
 	if tpl := bl.g.genericTemplates[owner]; tpl != nil {
-		if inst, ok := bl.g.templateCallInstance(t, tpl, method); ok {
+		if inst, ok := bl.g.templateCallInstance(bl.g, t, tpl, method); ok {
 			// `Span.new(1, 5)`, `Wrapped.describe(boxed)`, `Box.flat(b)`
 			// over a `Box<Maybe<Int>>`: the instance of the block the
 			// checker instantiated the call at, which need not be the
@@ -2129,7 +2129,7 @@ func (bl *irScalarBuilder) resolvedOwnerPlan(t *ast.Call, args irQualArgs, fa *a
 		if !slices.Contains(it.decl.Items, ast.Node(fd)) {
 			continue
 		}
-		targs, ok := g.implRecvTypeArgs(t.Func, it.decl, len(ref.tpl.params))
+		targs, ok := g.implRecvTypeArgs(g, t.Func, it.decl, len(ref.tpl.params))
 		if !ok {
 			return nil
 		}
