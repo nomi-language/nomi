@@ -332,7 +332,6 @@ func (g *gen) foreignIfaceInst(tpl *ast.InterfaceDef, subst map[string]kind) *if
 		decl:      tpl,
 		methods:   make(map[string]*ifaceMethod, len(src.def.order)),
 		foreign:   o.fileKey,
-		pkg:       o.pkg,
 		unit:      o.unit,
 		lowerable: true,
 		instOf:    tpl,

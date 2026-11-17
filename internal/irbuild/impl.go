@@ -126,14 +126,13 @@ type ifaceDef struct {
 	// the ordinary chain. See structiface.go.
 	universal bool
 	// foreign is the analyzer's file key of the declaring file when this def
-	// is a mirror of a sibling file's interface, and pkg that file's unit
-	// package name. Two gens hold two *ifaceDefs for one Nomi interface, as
-	// they hold two mirrors of one type (foreign.go): pointer equality is the
+	// is a mirror of a sibling file's interface. Two gens hold two *ifaceDefs
+	// for one Nomi interface, as they hold two mirrors of one type
+	// (foreign.go): pointer equality is the
 	// identity within a gen. A mirror dispatches through the declaring
 	// unit's method symbol (irIfaceMethodSym), so one interface has one set
 	// of recorded impls however many files name it. See existential.go.
 	foreign string
-	pkg     string
 	// unit is the declaring module's index in the program, or -1 for a local
 	// declaration. Read to reach the DECLARING file's analysis, which is what
 	// decides whether one of its defaults means the same thing here.
@@ -1233,11 +1232,7 @@ func (g *gen) hasTID(k kind) bool {
 	if k.tag == tagAnonStruct {
 		// A structural type has no declaring file, so every gen answers for
 		// it.
-		if k.comp == nil {
-			return false
-		}
-		g.anonTids[k] = true
-		return true
+		return k.comp != nil
 	}
 	switch k {
 	case kindInt, kindFloat, kindString, kindBool, kindUnit:

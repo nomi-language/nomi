@@ -266,7 +266,7 @@ func TestIRStruct_TheVMKeysFieldsByTheDeclaredName(t *testing.T) {
 		"fn f(a: Int, b: String) -> Point\n  Point{x: a, y: b}\nend\n"
 	var fns []*ir.Func
 	prev := irFuncObserved
-	irFuncObserved = func(_ irFuncOrigin, name string, fn *ir.Func, _ bool) {
+	irFuncObserved = func(_ irFuncOrigin, name string, fn *ir.Func) {
 		if fn != nil && name == "f" {
 			fns = append(fns, fn)
 		}
@@ -489,7 +489,7 @@ func TestIRStruct_WhichShapesAreRetained(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			var seen []string
 			prev := irFuncObserved
-			irFuncObserved = func(_ irFuncOrigin, name string, f *ir.Func, _ bool) {
+			irFuncObserved = func(_ irFuncOrigin, name string, f *ir.Func) {
 				if f != nil {
 					seen = append(seen, name)
 				}
@@ -549,7 +549,7 @@ func irStructStdFuncs(t *testing.T) []*ir.Func {
 	buildStdlibIndex()
 	var out []*ir.Func
 	prev := irFuncObserved
-	irFuncObserved = func(origin irFuncOrigin, _ string, f *ir.Func, _ bool) {
+	irFuncObserved = func(origin irFuncOrigin, _ string, f *ir.Func) {
 		if origin == irFromStd && f != nil && irStructMentions(f) {
 			out = append(out, f)
 		}

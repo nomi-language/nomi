@@ -1,12 +1,9 @@
 package irbuild
 
 import (
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
-
-	"github.com/nomi-language/nomi/rt"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -90,17 +87,12 @@ import (
 // --- a GENERIC stdlib `pub host type` ---------------------------------------
 
 // stdGenHostSpec is one generic stdlib host type: what this builder believes
-// std declares, and the name of rt's Go type for it.
+// std declares.
 type stdGenHostSpec struct {
 	// origin is the declaring file's build key, the analyzer's own identity
 	// half; nomi is the other half. See analysis.DistinctType.Origin.
 	origin string
 	nomi   string
-	// rtType names rt's Go generic type for the row, without its type
-	// arguments. A string, because a reflect.Type cannot name an
-	// uninstantiated generic. The builder does not read it;
-	// TestConcurrent_TaskRowNamesRTsOwnType checks the Task row's.
-	rtType string
 	// params are the declared type parameter names, in declaration order.
 	params []string
 	// bounds is the `where` clause the DECLARATION must carry, one entry per
@@ -131,17 +123,17 @@ type stdGenHostSpec struct {
 // three-clause identity every row here does — and unlike the channel halves it has
 // an OPERATION surface, which vectors.go supplies against `rt.Vector[T]`.
 var stdGenHostSpecs = []stdGenHostSpec{
-	{origin: "std/channels", nomi: "Sender", rtType: "rt.Sender", params: []string{"T"}},
-	{origin: "std/channels", nomi: "Receiver", rtType: "rt.Receiver", params: []string{"T"}},
+	{origin: "std/channels", nomi: "Sender", params: []string{"T"}},
+	{origin: "std/channels", nomi: "Receiver", params: []string{"T"}},
 	// `Arm<R>` is one case of `Channel.select` with its handler; R is the
 	// handler's result, the select's own.
-	{origin: "std/channels", nomi: "Arm", rtType: "rt.Arm", params: []string{"R"}},
-	{origin: "std/vectors", nomi: "Vector", rtType: "rt.Vector", params: []string{"T"}},
+	{origin: "std/channels", nomi: "Arm", params: []string{"R"}},
+	{origin: "std/vectors", nomi: "Vector", params: []string{"T"}},
 	// `Task<T>` is the fourth row and the second that is not a channel half.
 	// A `pub host type Task<T>` with no bound, so it satisfies the same
 	// three-clause identity every row here does. Its operation surface is
 	// concurrent.go's, over `rt.Task[T]`.
-	{origin: "std/tasks", nomi: "Task", rtType: "rt.Task", params: []string{"T"}},
+	{origin: "std/tasks", nomi: "Task", params: []string{"T"}},
 	// `Type<T>` is the fifth row and the only one whose type parameter is
 	// PHANTOM: `rt.Type[T]` is one `*rt.TypeID` whatever T is, where every row
 	// above stores a T. It satisfies the same three-clause identity — a `pub
@@ -158,7 +150,7 @@ var stdGenHostSpecs = []stdGenHostSpec{
 	//
 	// A test that needs an unrepresentable type must not use `Type<Int>`, which
 	// this row makes representable.
-	{origin: "std/type", nomi: "Type", rtType: "rt.Type", params: []string{"T"}},
+	{origin: "std/type", nomi: "Type", params: []string{"T"}},
 }
 
 // stdGenHostAnchor is one generic std host type as THIS compilation's analysis
@@ -575,11 +567,6 @@ type stdMarkerSpec struct {
 	// would default to one of the two answers and a row added without thinking
 	// about the clause would silently claim it.
 	form declForm
-	// goType is rt's Go type, held as the type rather than as its spelling so a
-	// rename or a deletion in rt is a Go compile error here. opaqueSpec.goType's
-	// reason. The builder does not read it; TestChannelSpecsMatchStdSource
-	// checks that it is a named top-level type in rt.
-	goType reflect.Type
 }
 
 // stdMarkerSpecs is the whole set.
@@ -598,8 +585,8 @@ type stdMarkerSpec struct {
 // nil-inner case needs a check of its own (`decl.InnerTypeExpr == nil`) rather
 // than a widened tolerance in a check built for scalars.
 var stdMarkerSpecs = []stdMarkerSpec{
-	{origin: "std/channels", nomi: "ChannelClosed", form: formDistinct, goType: reflect.TypeFor[rt.ChannelClosed]()},
-	{origin: "std/channels", nomi: "TimedOut", form: formDistinct, goType: reflect.TypeFor[rt.TimedOut]()},
+	{origin: "std/channels", nomi: "ChannelClosed", form: formDistinct},
+	{origin: "std/channels", nomi: "TimedOut", form: formDistinct},
 }
 
 // stdMarkerDefs is the process-wide *typeDef per spec, keyed by spec index.

@@ -189,9 +189,6 @@ type literalTarget struct {
 	// and -1 for this module's own block and for std. taggedLiteral declines
 	// a sibling handler whose sym is nil.
 	unit int
-	// pkg is that sibling's unit package name (fileUnit.pkg), empty when it
-	// is this file's own.
-	pkg string
 	// sym is a sibling handler's retained body, interned in the declaring
 	// unit's table as qualSiblingImplPlan interns it; nil when unknown.
 	sym *ir.Symbol
@@ -384,16 +381,11 @@ func (g *gen) siblingLiteralImpl(t *ast.TaggedString, fd *ast.FuncDef, label str
 		if !ok {
 			return literalTarget{}, false
 		}
-		unit := g.files.units[s.unit]
-		pkg := ""
-		if unit.pkg != g.pkg {
-			pkg = unit.pkg
-		}
 		var sym *ir.Symbol
 		if g.reg != nil && s.item != nil && s.unit < len(g.reg.gens) && g.reg.gens[s.unit] != nil {
 			sym = g.reg.gens[s.unit].irCalleeSym(s.item, s.symName)
 		}
-		return literalTarget{params: params, result: result, label: label, unit: s.unit, pkg: pkg, sym: sym}, true
+		return literalTarget{params: params, result: result, label: label, unit: s.unit, sym: sym}, true
 	}
 	return literalTarget{}, false
 }

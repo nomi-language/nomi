@@ -221,7 +221,7 @@ func TestIRDistinct_WhichShapesAreRetained(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			var seen []string
 			prev := irFuncObserved
-			irFuncObserved = func(_ irFuncOrigin, name string, f *ir.Func, _ bool) {
+			irFuncObserved = func(_ irFuncOrigin, name string, f *ir.Func) {
 				if f != nil {
 					seen = append(seen, name)
 				}
@@ -303,7 +303,7 @@ func irDistinctStdFuncs(t *testing.T) []*ir.Func {
 	buildStdlibIndex()
 	var out []*ir.Func
 	prev := irFuncObserved
-	irFuncObserved = func(origin irFuncOrigin, _ string, f *ir.Func, _ bool) {
+	irFuncObserved = func(origin irFuncOrigin, _ string, f *ir.Func) {
 		if origin == irFromStd && f != nil && irDistinctMentions(f) {
 			out = append(out, f)
 		}

@@ -103,7 +103,6 @@ func (g *gen) instanceOwner(src *typeDef) *typeOwner {
 	}
 	return &typeOwner{
 		unit:    o.unit,
-		pkg:     o.pkg,
 		fileKey: o.fileKey,
 		nomi:    src.nomi,
 		decl:    o.decl,

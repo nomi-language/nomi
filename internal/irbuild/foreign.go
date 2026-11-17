@@ -74,10 +74,8 @@ import (
 
 // typeOwner is one user file's type declaration as the whole PROGRAM sees it.
 type typeOwner struct {
-	// unit is the declaring module's index, and pkg its unit package name
-	// (package doc, "Unit packages").
+	// unit is the declaring module's index.
 	unit int
-	pkg  string
 	// fileKey is the analyzer's module-path key, for refusal text.
 	fileKey string
 	nomi    string
@@ -192,7 +190,6 @@ func buildTypeRegistry(p *Program) *typeRegistry {
 			}
 			r.byDecl[n] = &typeOwner{
 				unit:    i,
-				pkg:     r.pkgOf[i],
 				fileKey: m.Name,
 				nomi:    name,
 				decl:    n,
@@ -612,7 +609,7 @@ func (g *gen) importDef(src *typeDef, o *typeOwner) *typeDef {
 // than recursing forever.
 func (g *gen) mirrorShell(src *typeDef, o *typeOwner) *typeDef {
 	defer constructingType()()
-	d := &typeDef{nomi: src.nomi, decl: src.decl, line: src.line, isEnum: src.isEnum, isDistinct: src.isDistinct, tagName: src.tagName, foreign: o.fileKey, lowerable: src.lowerable, ownerDef: src}
+	d := &typeDef{nomi: src.nomi, decl: src.decl, line: src.line, isEnum: src.isEnum, isDistinct: src.isDistinct, foreign: o.fileKey, lowerable: src.lowerable, ownerDef: src}
 	if o.instSrc != nil {
 		// A MONOMORPHIZED instance, interned by the owner's def rather than
 		// by the declaration node every instance of the template shares. The
@@ -726,7 +723,7 @@ func (g *gen) copyMirrorLayout(d, src *typeDef, o *typeOwner) {
 			d.lowerable, d.why, d.whyDetail = false, g.importWhy, o.fileKey+"."+src.nomi+" stores "+s.k.nomi()
 			return
 		}
-		d.slots = append(d.slots, slotDef{k: k, boxed: s.boxed, users: s.users})
+		d.slots = append(d.slots, slotDef{k: k, boxed: s.boxed})
 	}
 }
 

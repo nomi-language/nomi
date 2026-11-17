@@ -2948,7 +2948,7 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 		// block" about std/iter.nomi, whose whole API is one.
 		// TestStdModuleView_PopulatesNodes and
 		// TestIterAnchor_DeclaringModuleFailsProvenanceAndNotShape hold it.
-		nodes: nodes, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}, anonTids: map[kind]bool{}}
+		nodes: nodes, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}}
 	if earlier != nil {
 		g.stdUnitSyms = earlier.unitSyms
 	}

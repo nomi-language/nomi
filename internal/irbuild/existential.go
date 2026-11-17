@@ -306,7 +306,6 @@ func (g *gen) blockedIface(o *typeOwner, why, detail string) *ifaceDef {
 		decl:      id,
 		methods:   map[string]*ifaceMethod{},
 		foreign:   o.fileKey,
-		pkg:       o.pkg,
 		unit:      o.unit,
 		why:       why,
 		whyDetail: detail,
@@ -346,7 +345,6 @@ func (g *gen) ifaceMirrorShell(src *ifaceDef, o *typeOwner) *ifaceDef {
 		decl:      src.decl,
 		methods:   make(map[string]*ifaceMethod, len(src.order)),
 		foreign:   o.fileKey,
-		pkg:       o.pkg,
 		unit:      o.unit,
 		lowerable: true,
 	}

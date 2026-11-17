@@ -738,7 +738,7 @@ func axis13Population(t *testing.T) []*ir.Func {
 
 	buildStdlibIndex()
 	prev := irFuncObserved
-	irFuncObserved = func(origin irFuncOrigin, _ string, f *ir.Func, _ bool) {
+	irFuncObserved = func(origin irFuncOrigin, _ string, f *ir.Func) {
 		if origin == irFromStd && f != nil {
 			fns = append(fns, f)
 		}

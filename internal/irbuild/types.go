@@ -83,10 +83,6 @@ type typeDef struct {
 	variants []variantDef
 	// slots are an enum's payload slots, deduped by identical kind.
 	slots []slotDef
-	// tagName is the tag field name a prelude or std enum's spec states
-	// (tagField), copied onto a mirror. Empty for every enum a program
-	// declares.
-	tagName string
 
 	// refusals are the reasons this declaration itself was not lowered.
 	refusals []refusal
@@ -291,8 +287,6 @@ type payload struct {
 type slotDef struct {
 	k     kind
 	boxed bool
-	// users names the variants sharing this slot.
-	users []string
 }
 
 func (d *typeDef) variant(name string) *variantDef {
@@ -1037,11 +1031,6 @@ func (d *typeDef) assignSlots() {
 				p.slot = len(d.slots) - 1
 			}
 			used[p.slot] = true
-			label := v.nomi
-			if p.nomi != "" {
-				label += "." + p.nomi
-			}
-			d.slots[p.slot].users = append(d.slots[p.slot].users, label)
 		}
 	}
 }

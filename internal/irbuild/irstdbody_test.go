@@ -38,10 +38,6 @@ func TestIRStdFunc_ASiblingCallIsRetainedOnBothSides(t *testing.T) {
 			t.Fatalf("`use_it` was not retained in a user module: retained %v, walked %v",
 				c.retained, c.walked)
 		}
-		if !slicesContain(c.readBack, "use_it") {
-			t.Error("`use_it` was not read back; `irfuncform.go` spells an ir.Call, so a " +
-				"user module's sibling call is retained and read back")
-		}
 	})
 
 	t.Run("a stdlib module builds one too", func(t *testing.T) {

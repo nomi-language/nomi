@@ -21,15 +21,8 @@ import (
 // argument comes from — a Task function's first parameter or its lambda argument
 // carries it, so no turbofish is needed and none appears in the corpus.
 type taskFn struct {
-	// rtCall is the rt function. Every one takes the frame first, because every
-	// one either creates a task (and needs the scope) or waits on one (and
-	// needs the caller's cancellation) — except `cancel`, which is the row that
-	// makes `frame` a field rather than an assumption.
-	rtCall string
 	// args is the Nomi arity.
 	args int
-	// frame is whether the rt function takes `fr` ahead of the Nomi arguments.
-	frame bool
 	// spawn marks the rows whose argument is a CALLBACK rather than a value,
 	// so the result type is read off the lambda's own kind rather than off the
 	// checker's instantiated return.
@@ -59,18 +52,18 @@ type taskFn struct {
 // lowered; `spawn_all`'s is CALLED BY rt with rt's own per-item frame, so a
 // module function's own name works. See taskSpawnAllCall.
 var taskFuncs = map[string]taskFn{
-	"spawn": {rtCall: "rt.TaskSpawn", args: 1, frame: true, spawn: true,
+	"spawn": {args: 1, spawn: true,
 		names: []string{"body"}, tags: []tag{tagFunc}},
-	"spawn_all": {rtCall: "rt.TaskSpawnAll", args: 3, frame: true, spawn: true,
+	"spawn_all": {args: 3, spawn: true,
 		names: []string{"source", "f", "max_running"},
 		tags:  []tag{tagSeq, tagFunc, tagInt}},
-	"await": {rtCall: "rt.TaskAwait", args: 1, frame: true,
+	"await": {args: 1,
 		names: []string{"task"}, tags: []tag{tagNamed}},
-	"outcome": {rtCall: "rt.TaskOutcomeOf", args: 1, frame: true,
+	"outcome": {args: 1,
 		names: []string{"task"}, tags: []tag{tagNamed}},
-	"cancel": {rtCall: "rt.TaskCancel", args: 1,
+	"cancel": {args: 1,
 		names: []string{"task"}, tags: []tag{tagNamed}},
-	"await_all": {rtCall: "rt.TaskAwaitAll", args: 1, frame: true,
+	"await_all": {args: 1,
 		names: []string{"tasks"}, tags: []tag{tagList}},
 }
 

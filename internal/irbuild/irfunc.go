@@ -53,8 +53,7 @@ func (fr *irFuncFrame) setKind(t ir.Temp, k kind) {
 
 // irFuncObserved is a test-only hook, nil in production, called once per
 // function the builder lowers a body for: with the function's retained
-// `ir.Func`, or with nil when the shape declined. readBack is true exactly
-// when the function is retained.
+// `ir.Func`, or with nil when the shape declined.
 //
 // It has two producers, and the first argument says which. `funcDecl`
 // reports a user program's module-scope `fn`; `emitStdFunc` reports a
@@ -64,7 +63,7 @@ func (fr *irFuncFrame) setKind(t ir.Temp, k kind) {
 // It is a hook rather than a counter field because a caller that needs it runs
 // over the whole corpus through `Generate`, which hands back no gen. It costs
 // one nil check per lowered function.
-var irFuncObserved func(origin irFuncOrigin, name string, f *ir.Func, readBack bool)
+var irFuncObserved func(origin irFuncOrigin, name string, f *ir.Func)
 
 // --- the lowering pass ------------------------------------------------------
 
@@ -127,7 +126,7 @@ func (g *gen) irScalarLower(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell, wan
 	if !ok {
 		g.dc.close()
 		if irFuncObserved != nil {
-			irFuncObserved(sig.origin, sig.name, nil, false)
+			irFuncObserved(sig.origin, sig.name, nil)
 		}
 		if irRetentionDeclined != nil {
 			irRetentionDeclined(g, fd, sig, sh)
@@ -145,7 +144,7 @@ func (g *gen) irScalarLower(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell, wan
 		panic("irbuild: " + irScalarArithShape + ": " + err.Error())
 	}
 	if irFuncObserved != nil {
-		irFuncObserved(sig.origin, sig.name, p.fn, true)
+		irFuncObserved(sig.origin, sig.name, p.fn)
 	}
 	return p.result, true
 }

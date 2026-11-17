@@ -27,8 +27,6 @@ func (bl *irScalarBuilder) taggedLiteral(t *ast.TaggedString) (ir.Temp, kind, bo
 		why = "a rivalled handler"
 	case h.unit >= 0 && h.sym == nil:
 		why = "a sibling file's handler"
-	case h.pkg != "" && h.unit < 0:
-		why = "a Go-package handler"
 	}
 	if why != "" {
 		return no()

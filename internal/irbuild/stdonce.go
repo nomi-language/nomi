@@ -63,10 +63,6 @@ type stdOnce struct {
 	pub  bool
 	k    kind
 
-	// pkg is the declaring module's namespace key (stdPackage), set by
-	// collectStdOnces.
-	pkg string
-
 	decl *ast.OnceBinding
 	// settled is set once the RHS has been shown to lower. PESSIMISTIC, for
 	// stdFunc.arityMin's reason: a reference built to an unsettled binding
@@ -98,7 +94,7 @@ func (o *stdOnce) nomiName() string {
 // hold only `fn` / `host fn` implementation items", asserted by
 // once_bindings_test.nomi), so the qualification would change nothing on checked
 // input and adding it would be a second place for that rule to live.
-func collectStdOnces(module, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, anchors stdAnchors) []*stdOnce {
+func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis, anchors stdAnchors) []*stdOnce {
 	var out []*stdOnce
 	add := func(recv string, ob *ast.OnceBinding) {
 		o := &stdOnce{
@@ -107,7 +103,6 @@ func collectStdOnces(module, pkg string, nodes []ast.Node, fa *analysis.FileAnal
 			recv:   recv,
 			name:   ob.Name,
 			pub:    ob.Public,
-			pkg:    pkg,
 			decl:   ob,
 		}
 		// The keys are once.go's OWN, not a parallel `stdlib once binding …`

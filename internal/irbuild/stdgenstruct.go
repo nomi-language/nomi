@@ -73,8 +73,6 @@ type stdGenStructSpec struct {
 	// half; nomi is the other half. See analysis.StructType.Origin.
 	origin string
 	nomi   string
-	// rtType is the row's name with an `rt.` prefix. No code reads it.
-	rtType string
 	// params are the declared type parameter names, in declaration order.
 	params []string
 	// opaque is whether std declares this WITH `opaque`, checked in BOTH
@@ -157,7 +155,7 @@ type stdGenStructField struct {
 // FUNCTION.
 var stdGenStructSpecs = []stdGenStructSpec{
 	{
-		origin: "std/sets", nomi: "Set", rtType: "rt.Set",
+		origin: "std/sets", nomi: "Set",
 		params: []string{"T"},
 		opaque: true,
 		fields: []stdGenStructField{{
@@ -187,7 +185,7 @@ var stdGenStructSpecs = []stdGenStructSpec{
 		//     than asserted, exactly as stdMaybeField honours its `!shared`.
 		//   - `inclusive` is a Bool, and it is the only field of either family
 		//     that is a bare scalar.
-		origin: "std/ranges", nomi: "Range", rtType: "rt.Range",
+		origin: "std/ranges", nomi: "Range",
 		params: []string{"T"},
 		opaque: true,
 		bounds: [][]string{{"Comparable"}},
@@ -236,7 +234,7 @@ var stdGenStructSpecs = []stdGenStructSpec{
 		// `Receiver.receive`, `Sender.close`) and declares no `Channel.send`,
 		// so nothing may reach the channel through the pair; rt/channel.go
 		// carries that argument in full.
-		origin: "std/channels", nomi: "Channel", rtType: "rt.Channel",
+		origin: "std/channels", nomi: "Channel",
 		params: []string{"T"},
 		fields: []stdGenStructField{{
 			nomi: "sender", decl: "Sender<T>",
@@ -265,7 +263,7 @@ var stdGenStructSpecs = []stdGenStructSpec{
 		// `pub host fn` operations with no Nomi body, and `Generator`'s are
 		// ordinary Nomi source over a seed-threading closure, so an rt
 		// implementation would be a SECOND implementation of one draw sequence.
-		origin: "std/random", nomi: "Generator", rtType: "rt.Generator",
+		origin: "std/random", nomi: "Generator",
 		params: []string{"T"},
 		opaque: true,
 		fields: []stdGenStructField{{

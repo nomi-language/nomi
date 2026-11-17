@@ -56,8 +56,7 @@ type stdEnumSpec struct {
 	// the reason opaqueSpec.goType is: a rename or a deletion in rt is then a
 	// Go compile error in this file, and the pairing is checked by reflection in tests.
 	goType reflect.Type
-	// tagField is the name of goType's field holding the variant tag. The
-	// shell def carries it as tagName, and
+	// tagField is the name of goType's field holding the variant tag.
 	// TestStdEnumSpecReachesTheRealRtType checks that goType has a uint8
 	// field of this name.
 	tagField string
@@ -1102,7 +1101,6 @@ var stdEnumDefs = sync.OnceValue(func() []*typeDef {
 						d.slots = append(d.slots, slotDef{k: f.fieldKind()})
 						slotOf[f.field] = slot
 					}
-					d.slots[slot].users = append(d.slots[slot].users, v.nomi)
 					ps = append(ps, payload{nomi: f.nomi, k: f.fieldKind(), stdDeflt: f.deflt, slot: slot})
 				}
 				d.variants = append(d.variants, variantDef{
@@ -1123,7 +1121,6 @@ var stdEnumDefs = sync.OnceValue(func() []*typeDef {
 				d.slots = append(d.slots, slotDef{k: pk})
 				slotOf[v.field] = slot
 			}
-			d.slots[slot].users = append(d.slots[slot].users, v.nomi)
 			// "struct" for a payloadStructScalar row and "positional"
 			// otherwise, taken from the SPEC's form rather than from anything
 			// about the payload kind — the two are independent, and a scalar
@@ -1154,7 +1151,7 @@ var stdEnumShells = sync.OnceValue(func() []*typeDef {
 	defs := make([]*typeDef, len(stdEnumSpecs))
 	for i := range stdEnumSpecs {
 		s := &stdEnumSpecs[i]
-		defs[i] = &typeDef{nomi: s.nomi, tagName: s.tagField, isEnum: true, lowerable: true, // rtDeclared: rt declares the type (rt/ordering.go, rt/calendar.go,
+		defs[i] = &typeDef{nomi: s.nomi, isEnum: true, lowerable: true, // rtDeclared: rt declares the type (rt/ordering.go, rt/calendar.go,
 			// rt/json.go and beside them), so the def is process-wide and
 			// package-neutral, and typeDecl replays no refusal for it.
 			rtDeclared: true}
