@@ -4,6 +4,7 @@ import (
 	"maps"
 	"strconv"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -97,6 +98,7 @@ func (bl *irScalarBuilder) tupleHashOf(t *ast.Call, subj ir.Temp, sk kind) (v ir
 			Args: []ast.Node{&ast.Ident{Name: name, Line: line}},
 			Line: line,
 		}
+		bl.g.carryCall(hash, analysis.PositionalCall(1, 1))
 		if mix == nil {
 			mix = hash
 			continue

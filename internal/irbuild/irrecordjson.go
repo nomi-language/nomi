@@ -4,6 +4,7 @@ import (
 	"maps"
 	"strconv"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -218,7 +219,7 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, js
 			jv, jk, ok = bl.jsonNull(t, jsonK)
 		case part.tag == tagNamed && !irMaybeKind(part):
 			mv, mk, mok := bl.lowerJsonFieldCall(t, field, part, path+"."+strconv.Itoa(i), func(arg ast.Node) *ast.Call {
-				return synthIfaceCall(t.Line, "ToJson", "to_json_field", arg)
+				return bl.g.synthIfaceCall(t.Line, "ToJson", "to_json_field", arg)
 			})
 			if !mok || mk.tag != tagNamed || mk.def == nil || !irMaybeKind(mk) {
 				return no("field " + name + "'s ToJson.to_json_field")
@@ -238,7 +239,7 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, js
 			continue
 		default:
 			jv, jk, ok = bl.lowerJsonFieldCall(t, field, part, path+"."+strconv.Itoa(i), func(arg ast.Node) *ast.Call {
-				return synthIfaceCall(t.Line, "ToJson", "to_json", arg)
+				return bl.g.synthIfaceCall(t.Line, "ToJson", "to_json", arg)
 			})
 		}
 		if !ok {
@@ -361,10 +362,12 @@ func (bl *irScalarBuilder) jsonNull(t *ast.Call, jsonK kind) (ir.Temp, kind, boo
 	return v, k, ok
 }
 
-// synthIfaceCall is `Owner.method(arg)` on line, at column 0, where the
-// checker records nothing.
-func synthIfaceCall(line int, owner, method string, arg ast.Node) *ast.Call {
-	return &ast.Call{
+// synthIfaceCall is `Owner.method(arg)` on line, at column 0, a call the
+// builder writes. It carries the record of a call that passes its one
+// argument (analysis.PositionalCall), as every call the builder writes
+// does.
+func (g *gen) synthIfaceCall(line int, owner, method string, arg ast.Node) *ast.Call {
+	call := &ast.Call{
 		Func: &ast.FieldAccess{
 			Object: &ast.TypeIdent{Name: owner, Line: line},
 			Field:  &ast.Ident{Name: method, Line: line},
@@ -373,6 +376,8 @@ func synthIfaceCall(line int, owner, method string, arg ast.Node) *ast.Call {
 		Args: []ast.Node{arg},
 		Line: line,
 	}
+	g.carryCall(call, analysis.PositionalCall(1, 1))
+	return call
 }
 
 // lowerJsonFieldCall binds v, a field's value of kind part, to a name no
@@ -623,7 +628,7 @@ func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part k
 	if part.tag == tagNamed && part.def != nil {
 		owner = part.def.nomi
 	}
-	call := synthIfaceCall(line, owner, "from_json", &ast.Ident{Name: name, Line: line})
+	call := bl.g.synthIfaceCall(line, owner, "from_json", &ast.Ident{Name: name, Line: line})
 	if irKindDeclared(part) {
 		v, rk, _, ok := bl.kindImplCall(call, part, "from_json")
 		return v, rk, ok

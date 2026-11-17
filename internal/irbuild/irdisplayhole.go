@@ -153,6 +153,7 @@ func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind) (ir.Tem
 		Line: line,
 		Col:  col,
 	}
+	defer bl.g.carryCall(call, analysis.PositionalCall(1, 1))()
 	args := irQualArgs{temps: []ir.Temp{src}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
 	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Display", "to_string"); handled {
 		return v, ok && rk == kindString
