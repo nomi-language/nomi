@@ -709,7 +709,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			return r.Dst(), kindString, false, true
 		}
 	}
-	if ti.Name == "Iter" {
+	if route == routeIter {
 		return bl.iterCall(t, args, method, irIterSourceArg(t))
 	}
 	if route == routeEachWhile && args.ok && len(args.kinds) == 2 &&
@@ -737,7 +737,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		}
 		return bl.iterCall(t, args, "join", irIterSourceArg(t))
 	}
-	if ti.Name == "Range" && !bl.callsProgramFunc(t) {
+	if route == routeRange && !bl.callsProgramFunc(t) {
 		return bl.rangeCall(t, args, method)
 	}
 	if v, k, mobile, ok := bl.synthDebugRender(t, args, ti.Name, method); ok {
