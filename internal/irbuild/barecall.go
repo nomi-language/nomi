@@ -48,6 +48,15 @@ func resolveSymbol(sym *analysis.Symbol) *analysis.Symbol {
 	return sym
 }
 
+// sameDecl reports whether the symbol a scope binds, followed through
+// imports, declares what sym does. A reference to a generic function
+// holds the checker's instantiated copy of its symbol, so the two are
+// compared by declaration, not by pointer.
+func sameDecl(bound, sym *analysis.Symbol) bool {
+	bound = resolveSymbol(bound)
+	return bound != nil && sym != nil && (bound == sym || bound.Node != nil && bound.Node == sym.Node)
+}
+
 // resolvedBareSymbol follows a bare name in a file's module scope to the symbol
 // that really declares it, or nil when the name is not in that scope at all.
 func resolvedBareSymbol(fa *analysis.FileAnalysis, name string) *analysis.Symbol {

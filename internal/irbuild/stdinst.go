@@ -1064,7 +1064,7 @@ func stdBareFileFunc(fa *analysis.FileAnalysis, sym *analysis.Symbol) (string, s
 		if isProgramStd(module) {
 			continue
 		}
-		if scope != nil && resolveSymbol(scope.Lookup(sym.Name)) == sym {
+		if scope != nil && sameDecl(scope.Lookup(sym.Name), sym) {
 			return module, sym.Name, true
 		}
 	}

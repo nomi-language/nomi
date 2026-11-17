@@ -1575,7 +1575,7 @@ func stdBareOutputKey(fa *analysis.FileAnalysis, sym *analysis.Symbol) (string, 
 		return "", false
 	}
 	for _, key := range outputKeys {
-		if resolveSymbol(io.Lookup(strings.TrimPrefix(key, "io."))) == sym {
+		if sameDecl(io.Lookup(strings.TrimPrefix(key, "io.")), sym) {
 			return key, true
 		}
 	}
@@ -1596,7 +1596,7 @@ func (bl *irScalarBuilder) ownOutputKey(sym *analysis.Symbol, key *string) bool 
 		return false
 	}
 	for _, k := range outputKeys {
-		if resolveSymbol(bl.g.fa.ModuleScope.Lookup(strings.TrimPrefix(k, "io."))) == sym {
+		if sameDecl(bl.g.fa.ModuleScope.Lookup(strings.TrimPrefix(k, "io.")), sym) {
 			*key = k
 			return true
 		}
