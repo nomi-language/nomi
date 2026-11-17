@@ -438,19 +438,17 @@ type openParts struct {
 func (v *elabVerifier) openParts(n ast.Node, t Type) openParts {
 	var o openParts
 	scope, names := v.scopes[n], v.names[n]
-	seen := map[Type]bool{}
-	var walk func(t Type, depth int)
-	walk = func(t Type, depth int) {
-		t = resolveTypeVar(t)
-		if t == nil || depth > 32 || seen[t] {
-			return
-		}
-		switch tt := t.(type) {
+	var visit func(Type) bool
+	visit = func(p Type) bool {
+		switch tt := p.(type) {
 		case *TypeVar:
+			if tt.Resolved != nil {
+				break
+			}
 			// A variable the checker closed (closed_vars.go) is its
 			// closed type.
 			if tt.Closed != nil {
-				walk(tt.Closed, depth+1)
+				walkType(tt.Closed, visit)
 			} else {
 				o.unsolved = true
 			}
@@ -464,51 +462,10 @@ func (v *elabVerifier) openParts(n ast.Node, t Type) openParts {
 					o.foreign = tt.Name_
 				}
 			}
-		case *ListType:
-			walk(tt.Elem, depth+1)
-		case *MapType:
-			walk(tt.Key, depth+1)
-			walk(tt.Val, depth+1)
-		case *TupleType:
-			for _, e := range tt.Elems {
-				walk(e, depth+1)
-			}
-		case *FuncType:
-			seen[t] = true
-			for _, p := range tt.Params {
-				walk(p, depth+1)
-			}
-			walk(tt.Return, depth+1)
-		case *AnonStructType:
-			seen[t] = true
-			for _, f := range tt.Fields {
-				walk(f.Type, depth+1)
-			}
-		case *EnumType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *StructType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *DistinctType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *InterfaceType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *ConjunctionType:
-			for _, m := range tt.Members {
-				walk(m, depth+1)
-			}
-		case *PartialType:
-			walk(tt.Inner, depth+1)
 		}
+		return true
 	}
-	walk(t, 0)
+	walkType(t, visit)
 	return o
 }
 

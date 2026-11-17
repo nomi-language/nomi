@@ -138,8 +138,8 @@ func ambiguousNominalNames(a, b Type) map[string]bool {
 		}
 		origins[name][origin] = true
 	}
-	walkNominals(a, visit, 0)
-	walkNominals(b, visit, 0)
+	walkNominals(a, visit)
+	walkNominals(b, visit)
 	var out map[string]bool
 	for name, set := range origins {
 		if len(set) > 1 {
@@ -159,56 +159,27 @@ const maxTypeRenderDepth = 64
 
 // walkNominals visits every nominal type (name, origin) in the parts of t
 // that String renders.
-func walkNominals(t Type, visit func(name, origin string), depth int) {
-	if t == nil || isNilType(t) || depth > maxTypeRenderDepth {
-		return
-	}
-	depth++
-	each := func(ts []Type) {
-		for _, x := range ts {
-			walkNominals(x, visit, depth)
+func walkNominals(t Type, visit func(name, origin string)) {
+	walkType(t, func(p Type) bool {
+		if isNilType(p) {
+			return false
 		}
-	}
-	switch v := t.(type) {
-	case *PrimitiveType:
-		if v.Origin != "" {
-			visit(v.Name_, v.Origin)
+		switch v := p.(type) {
+		case *PrimitiveType:
+			if v.Origin != "" {
+				visit(v.Name_, v.Origin)
+			}
+		case *StructType:
+			visit(v.Name, v.Origin)
+		case *EnumType:
+			visit(v.Name, v.Origin)
+		case *DistinctType:
+			visit(v.Name, v.Origin)
+		case *InterfaceType:
+			visit(v.Name, v.Origin)
 		}
-	case *StructType:
-		visit(v.Name, v.Origin)
-		each(v.TypeArgs)
-	case *EnumType:
-		visit(v.Name, v.Origin)
-		each(v.TypeArgs)
-	case *DistinctType:
-		visit(v.Name, v.Origin)
-		each(v.TypeArgs)
-	case *InterfaceType:
-		visit(v.Name, v.Origin)
-		each(v.TypeArgs)
-	case *ConjunctionType:
-		for _, m := range v.Members {
-			walkNominals(m, visit, depth)
-		}
-	case *FuncType:
-		each(v.Params)
-		walkNominals(v.Return, visit, depth)
-	case *TupleType:
-		each(v.Elems)
-	case *ListType:
-		walkNominals(v.Elem, visit, depth)
-	case *MapType:
-		walkNominals(v.Key, visit, depth)
-		walkNominals(v.Val, visit, depth)
-	case *AnonStructType:
-		for _, f := range v.Fields {
-			walkNominals(f.Type, visit, depth)
-		}
-	case *PartialType:
-		walkNominals(v.Inner, visit, depth)
-	case *TypeVar:
-		walkNominals(v.Resolved, visit, depth)
-	}
+		return true
+	})
 }
 
 // TypeTextQualifying is t as a diagnostic renders it, with each nominal

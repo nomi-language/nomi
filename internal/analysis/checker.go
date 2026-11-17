@@ -10491,78 +10491,17 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 // (after following Resolved chains). Used to decide when argMatchesParam
 // should attempt unification rather than relying on TypesEqual.
 func containsTypeVar(t Type) bool {
-	if t == nil {
-		return false
-	}
-	switch tt := resolveTypeVar(t).(type) {
-	case *TypeVar:
-		return true
-	case *ListType:
-		return containsTypeVar(tt.Elem)
-	case *MapType:
-		return containsTypeVar(tt.Key) || containsTypeVar(tt.Val)
-	case *TupleType:
-		for _, e := range tt.Elems {
-			if containsTypeVar(e) {
-				return true
-			}
+	return typeHolds(t, func(p Type) bool {
+		switch tt := p.(type) {
+		case *TypeVar:
+			return tt.Resolved == nil
+		case *DistinctType:
+			// Beside its type arguments, a distinct type holds the type
+			// it wraps.
+			return containsTypeVar(tt.Inner)
 		}
 		return false
-	case *AnonStructType:
-		for _, f := range tt.Fields {
-			if containsTypeVar(f.Type) {
-				return true
-			}
-		}
-		return false
-	case *FuncType:
-		for _, p := range tt.Params {
-			if containsTypeVar(p) {
-				return true
-			}
-		}
-		return containsTypeVar(tt.Return)
-	case *EnumType:
-		for _, a := range tt.TypeArgs {
-			if containsTypeVar(a) {
-				return true
-			}
-		}
-		return false
-	case *StructType:
-		for _, a := range tt.TypeArgs {
-			if containsTypeVar(a) {
-				return true
-			}
-		}
-		return false
-	case *InterfaceType:
-		for _, a := range tt.TypeArgs {
-			if containsTypeVar(a) {
-				return true
-			}
-		}
-		return false
-	case *ConjunctionType:
-		for _, m := range tt.Members {
-			if containsTypeVar(m) {
-				return true
-			}
-		}
-		return false
-	case *DistinctType:
-		// Generic opaque externs (Channel<T>, Task<T>) and generic distinct
-		// types carry params in TypeArgs; primitive wrappers carry an Inner.
-		for _, a := range tt.TypeArgs {
-			if containsTypeVar(a) {
-				return true
-			}
-		}
-		return containsTypeVar(tt.Inner)
-	case *PartialType:
-		return containsTypeVar(tt.Inner)
-	}
-	return false
+	})
 }
 
 // isSolvedParam reports whether a parameter type, after substituting the
@@ -18948,7 +18887,7 @@ func (c *checker) openLeakedCalleeParams(ft *FuncType, subs map[*TypeParam_]Type
 			continue
 		}
 		for _, pa := range instArgs {
-			if varsHoldTypeParam(pa[1], tp, 0) {
+			if varsHoldTypeParam(pa[1], tp) {
 				v, ok := opened[tp]
 				if !ok {
 					v = c.freshTypeVar()
@@ -18967,64 +18906,37 @@ func (c *checker) openLeakedCalleeParams(ft *FuncType, subs map[*TypeParam_]Type
 	}
 	seen := map[*TypeVar]bool{}
 	for _, pa := range instArgs {
-		rewriteLeakedParams(pa[1], leaked, seen, 0)
+		rewriteLeakedParams(pa[1], leaked, seen)
 	}
 }
 
 // varsHoldTypeParam reports whether tp is reachable in t through a solved
 // inference variable.
-func varsHoldTypeParam(t Type, tp *TypeParam_, depth int) bool {
-	if t == nil || depth > 32 {
-		return false
-	}
-	if v, ok := t.(*TypeVar); ok {
-		return v.Resolved != nil && (mentionsTypeParamDeep(v.Resolved, tp, depth+1) || varsHoldTypeParam(v.Resolved, tp, depth+1))
-	}
-	for _, a := range typeChildren(t) {
-		if varsHoldTypeParam(a, tp, depth+1) {
-			return true
-		}
-	}
-	return false
+func varsHoldTypeParam(t Type, tp *TypeParam_) bool {
+	return typeHolds(t, func(p Type) bool {
+		v, ok := p.(*TypeVar)
+		return ok && v.Resolved != nil && mentionsTypeParamDeep(v.Resolved, tp)
+	})
 }
 
 // mentionsTypeParamDeep is mentionsTypeParam following solved variables.
-func mentionsTypeParamDeep(t Type, tp *TypeParam_, depth int) bool {
-	if t == nil || depth > 32 {
-		return false
-	}
-	switch tt := t.(type) {
-	case *TypeParam_:
-		return tt == tp
-	case *TypeVar:
-		return tt.Resolved != nil && mentionsTypeParamDeep(tt.Resolved, tp, depth+1)
-	}
-	for _, a := range typeChildren(t) {
-		if mentionsTypeParamDeep(a, tp, depth+1) {
-			return true
-		}
-	}
-	return false
+func mentionsTypeParamDeep(t Type, tp *TypeParam_) bool {
+	return typeHolds(t, func(p Type) bool { return p == Type(tp) })
 }
 
 // rewriteLeakedParams substitutes leaked into the solution of every solved
 // inference variable reachable in t.
-func rewriteLeakedParams(t Type, leaked map[*TypeParam_]Type, seen map[*TypeVar]bool, depth int) {
-	if t == nil || depth > 32 {
-		return
-	}
-	if v, ok := t.(*TypeVar); ok {
-		if v.Resolved == nil || seen[v] {
-			return
+func rewriteLeakedParams(t Type, leaked map[*TypeParam_]Type, seen map[*TypeVar]bool) {
+	walkType(t, func(p Type) bool {
+		if v, ok := p.(*TypeVar); ok {
+			if v.Resolved == nil || seen[v] {
+				return false
+			}
+			seen[v] = true
+			v.Resolved = Substitute(v.Resolved, leaked)
 		}
-		seen[v] = true
-		v.Resolved = Substitute(v.Resolved, leaked)
-		rewriteLeakedParams(v.Resolved, leaked, seen, depth+1)
-		return
-	}
-	for _, a := range typeChildren(t) {
-		rewriteLeakedParams(a, leaked, seen, depth+1)
-	}
+		return true
+	})
 }
 
 // openUnsolvedCalleeParams replaces each unbounded type parameter in t that

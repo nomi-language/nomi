@@ -385,14 +385,14 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 		if tv2, ok2 := b.(*TypeVar); ok2 && tv.ID == tv2.ID {
 			return nil
 		}
-		if typeVarOccursIn(tv, b, 0) {
+		if typeVarOccursIn(tv, b) {
 			return typeErrorf("cannot unify %s with %s", a, b)
 		}
 		tv.Resolved = b
 		return nil
 	}
 	if tv, ok := b.(*TypeVar); ok {
-		if typeVarOccursIn(tv, a, 0) {
+		if typeVarOccursIn(tv, a) {
 			return typeErrorf("cannot unify %s with %s", a, b)
 		}
 		tv.Resolved = a
@@ -1111,21 +1111,9 @@ func occursInIdent(p *TypeParam_, t Type) bool {
 }
 
 // typeVarOccursIn reports whether the unsolved variable tv appears inside t,
-// following solved variables. depth bounds the walk as unboundVars does.
-func typeVarOccursIn(tv *TypeVar, t Type, depth int) bool {
-	if t == nil || depth > 32 {
-		return false
-	}
-	t = resolveTypeVar(t)
-	if v, ok := t.(*TypeVar); ok {
-		return v == tv
-	}
-	for _, c := range typeChildren(t) {
-		if typeVarOccursIn(tv, c, depth+1) {
-			return true
-		}
-	}
-	return false
+// following solved variables.
+func typeVarOccursIn(tv *TypeVar, t Type) bool {
+	return typeHolds(t, func(p Type) bool { return p == Type(tv) && tv.Resolved == nil })
 }
 
 // resolveTV follows the Resolved chain of TypeVars to their terminal type.

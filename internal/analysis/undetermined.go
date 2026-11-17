@@ -342,31 +342,6 @@ func typeParamCollected(t Type, tp *TypeParam_, depth int, inColl bool) bool {
 	return false
 }
 
-// unboundVars is the unsolved inference variables in t.
-func unboundVars(t Type) []*TypeVar {
-	var out []*TypeVar
-	seen := map[*TypeVar]bool{}
-	var walk func(Type, int)
-	walk = func(t Type, depth int) {
-		if t == nil || depth > 32 {
-			return
-		}
-		t = resolveTypeVar(t)
-		if v, ok := t.(*TypeVar); ok {
-			if !seen[v] {
-				seen[v] = true
-				out = append(out, v)
-			}
-			return
-		}
-		for _, a := range typeChildren(t) {
-			walk(a, depth+1)
-		}
-	}
-	walk(t, 0)
-	return out
-}
-
 // undeterminedError is the error for u, whose type parameters bad are
 // unsolved and make values (unsolved is every unsolved one). It goes on the
 // argument that carries the first of bad; an empty collection literal there
@@ -470,7 +445,7 @@ func emptyLiteralText(n ast.Node) (string, bool) {
 // renderNamingVars is t's spelling with each unsolved variable in names
 // written as that name, and any other unsolved variable as `_`.
 func renderNamingVars(t Type, names map[*TypeVar]string) string {
-	vars := unboundVars(t)
+	vars := openVarsIn(t)
 	for _, v := range vars {
 		name := names[v]
 		if name == "" {
