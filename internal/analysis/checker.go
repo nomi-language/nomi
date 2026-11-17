@@ -4527,6 +4527,12 @@ func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
 		ty = proven
 		c.fa.recordExprType(node, ty)
 	}
+	// A callback takes its source's elements as the position passes them
+	// where their range proves its parameter's subtype (element_ranges.go).
+	if passed := c.callbackAsPassed(node, ty, expected); passed != nil {
+		ty = passed
+		c.fa.recordExprType(node, ty)
+	}
 	return ty
 }
 
