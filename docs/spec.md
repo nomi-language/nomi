@@ -2188,7 +2188,10 @@ from converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`, `count` a
 `(NonNegativeInt) -> Int` and `i` an `Int`, `apply(count, i)` is
 `argument 2: expected NonNegativeInt, got Int`. A later argument that is
 a collection literal widens it the same way: with `n` a `NonNegativeInt`,
-`List.concat([n], [i])` is a `List<Int>`.
+`List.concat([n], [i])` is a `List<Int>`. So does a later argument that
+names the ancestor at a type argument that converts nothing: with `p` a
+`PositiveInt`, `Int.clamp(p, -5..=5)` takes a `ClosedRange<Int>`, solves
+`self` to `Int`, and `p` converts to it.
 
 A subtype's value is its base's at run time: converting up
 costs nothing, and `Debug` and `Display` show the base value (`dbg p`

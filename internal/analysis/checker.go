@@ -2139,8 +2139,13 @@ func isTypeSymbolKind(k SymbolKind) bool {
 	return false
 }
 
+// checkPublicTypeExpr reports each private type of the file that te, a
+// type a public declaration writes, names: te's own name, and the names
+// in every type expression inside it, whatever kind of type expression
+// holds them (ast.Children), so a conjunction's members, an anonymous
+// struct's fields and a function type's parameters are all read.
 func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, context string) {
-	if te == nil {
+	if ast.IsNilNode(te) {
 		return
 	}
 	switch t := te.(type) {
@@ -2148,25 +2153,23 @@ func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, context string) {
 		c.flagIfPrivate(Pos{Line: t.Line, Col: t.Col}, t.Name, context)
 	case *ast.GenericType:
 		c.flagIfPrivate(Pos{Line: t.Line, Col: t.Col}, t.Name, context)
-		for _, p := range t.Params {
-			c.checkPublicTypeExpr(p, context)
-		}
 	case *ast.QualifiedType:
 		// A module-qualified type (other.Module.SomeType) is reachable only
 		// because the imported module exposed it, so it's by definition not
-		// a file-local privacy leak. Recurse into a generic-type member's
-		// args though — those can name local types.
+		// a file-local privacy leak. A generic member's arguments can name
+		// local types.
 		if g, ok := t.Member.(*ast.GenericType); ok {
 			for _, p := range g.Params {
 				c.checkPublicTypeExpr(p, context)
 			}
 		}
-	case *ast.FuncType:
-		for _, p := range t.Params {
-			c.checkPublicTypeExpr(p, context)
-		}
-		c.checkPublicTypeExpr(t.Return, context)
+		return
 	}
+	ast.Children(te, func(child ast.Node) {
+		if part, ok := child.(ast.TypeExpr); ok {
+			c.checkPublicTypeExpr(part, context)
+		}
+	})
 }
 
 // checkNamingConventions enforces spec §2 *Naming Conventions*: types and enum variants are
@@ -8042,7 +8045,7 @@ func namesTypeParamOf(t Type, ft *FuncType) bool {
 // would be a `Maybe<Int>`, which is not a `Maybe<Display>`.
 func expectsInterfaceArgument(expected Type) bool {
 	var args []Type
-	switch t := resolveTV(expected).(type) {
+	switch t := resolveTypeVar(expected).(type) {
 	case *ListType:
 		args = []Type{t.Elem}
 	case *MapType:
@@ -8055,7 +8058,7 @@ func expectsInterfaceArgument(expected Type) bool {
 		args = t.TypeArgs
 	}
 	for _, a := range args {
-		if iface, ok := resolveTV(a).(*InterfaceType); ok && !isStdIterType(iface) || expectsInterfaceArgument(a) {
+		if iface, ok := resolveTypeVar(a).(*InterfaceType); ok && !isStdIterType(iface) || expectsInterfaceArgument(a) {
 			return true
 		}
 	}
@@ -10617,8 +10620,8 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 		// The function's result still solves the callee's type arguments
 		// (map's U), so the call's result is typed and the error is the only
 		// one, not followed by "not determined" at a binding of it.
-		if pf, isFunc := resolveTV(param).(*FuncType); isFunc {
-			if hf, isFunc := resolveTV(argTy).(*FuncType); isFunc {
+		if pf, isFunc := resolveTypeVar(param).(*FuncType); isFunc {
+			if hf, isFunc := resolveTypeVar(argTy).(*FuncType); isFunc {
 				_ = c.unifyInto(pf.Return, hf.Return, subs)
 			}
 		}
@@ -10662,7 +10665,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	// A patch for a Partial<T> whose T no argument has solved yet
 	// (`Struct.update(updates: p, original: u)`, the patch named first) is
 	// not judged here: what it may hold depends on the struct T becomes.
-	if pt, ok := resolveTV(substituted).(*PartialType); ok && (ContainsTypeParam(pt.Inner) || containsTypeVar(pt.Inner)) {
+	if pt, ok := resolveTypeVar(substituted).(*PartialType); ok && (ContainsTypeParam(pt.Inner) || containsTypeVar(pt.Inner)) {
 		return
 	}
 	// Every other failed unification is the argument's error: the parameter
@@ -14744,8 +14747,8 @@ func (c *checker) iterElemJoinHint(have, next Type) string {
 // concrete type. The same holds for an enum beside a type it embeds: the
 // expression's type is the enum (embedsJoin).
 func branchJoin(have, next Type) Type {
-	_, haveIface := resolveTV(have).(*InterfaceType)
-	_, nextIface := resolveTV(next).(*InterfaceType)
+	_, haveIface := resolveTypeVar(have).(*InterfaceType)
+	_, nextIface := resolveTypeVar(next).(*InterfaceType)
 	if nextIface && !haveIface {
 		return next
 	}

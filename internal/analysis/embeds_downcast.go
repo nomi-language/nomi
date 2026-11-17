@@ -29,7 +29,7 @@ func embedsDowncastIn(want, have Type, depth int) (*EnumType, Type, bool) {
 		return nil, nil, false
 	}
 	depth++
-	want, have = resolveTV(want), resolveTV(have)
+	want, have = resolveTypeVar(want), resolveTypeVar(have)
 	if et, ok := have.(*EnumType); ok && isEmbeddedTypeOf(want, et) {
 		return et, want, true
 	}
@@ -75,16 +75,16 @@ func embedsDowncastHint(want, have Type) string {
 // is not determined"; this names the parameter instead. want is the callee's
 // parameter with the type arguments solved so far, have the argument's type.
 func (c *checker) callbackDowncast(callee, arg ast.Node, want, have Type, label string, line, col int) (TypeError, bool) {
-	wf, ok := resolveTV(want).(*FuncType)
+	wf, ok := resolveTypeVar(want).(*FuncType)
 	if !ok {
 		return TypeError{}, false
 	}
-	hf, ok := resolveTV(have).(*FuncType)
+	hf, ok := resolveTypeVar(have).(*FuncType)
 	if !ok || len(wf.Params) != len(hf.Params) {
 		return TypeError{}, false
 	}
 	for i := range wf.Params {
-		passed := resolveTV(wf.Params[i])
+		passed := resolveTypeVar(wf.Params[i])
 		if passed == nil || containsTypeVar(passed) || ContainsTypeParam(passed) {
 			continue
 		}

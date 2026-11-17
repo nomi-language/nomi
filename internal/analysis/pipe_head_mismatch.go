@@ -153,17 +153,17 @@ func (c *checker) pipeHeadError(p *pipeHead, msg string, want, have Type) TypeEr
 // stage takes, or convert between Int, Float and Decimal. value is the
 // pipe's head.
 func (c *checker) pipeHeadHint(want, have Type, value ast.Node) string {
-	w, h := resolveTV(want), resolveTV(have)
+	w, h := resolveTypeVar(want), resolveTypeVar(have)
 	if w == nil || h == nil || ContainsTypeParam(w) {
 		return ""
 	}
-	if dt, ok := h.(*DistinctType); ok && dt.Inner != nil && len(dt.TypeParams) == 0 && TypesEqual(resolveTV(dt.Inner), w) {
+	if dt, ok := h.(*DistinctType); ok && dt.Inner != nil && len(dt.TypeParams) == 0 && TypesEqual(resolveTypeVar(dt.Inner), w) {
 		return c.distinctUnwrapHint(dt, value)
 	}
 	if w == TypeString && h != TypeString && c.hasImpl(h, "Display") {
 		return c.typef("%s implements Display; ", h) + PipeToStringHint
 	}
-	if et, ok := h.(*EnumType); ok && len(et.TypeArgs) > 0 && TypesEqual(resolveTV(et.TypeArgs[0]), w) {
+	if et, ok := h.(*EnumType); ok && len(et.TypeArgs) > 0 && TypesEqual(resolveTypeVar(et.TypeArgs[0]), w) {
 		switch {
 		case et.Name == "Maybe" && len(et.TypeArgs) == 1:
 			return "a Maybe may be None; handle it before this stage: give a fallback with `|> Maybe.with_default(...)`, match it with `case`, or propagate it with `?` in a function that returns a Maybe"

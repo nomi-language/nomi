@@ -385,7 +385,7 @@ func argParts(t Type, ws, hs []Type, flipped bool, box func(Type, Type)) bool {
 // std struct enters std's Display and Debug boxed. A distinct refinement
 // enters as its base does, the value it is at run time.
 func entersAsItself(it *InterfaceType, have Type) bool {
-	have = resolveTV(RefinementBase(resolveTV(have)))
+	have = resolveTypeVar(RefinementBase(resolveTypeVar(have)))
 	if st, ok := have.(*StructType); ok && isStdOrigin(st.Origin) && (isStdInterfaceNamed(it, "Display") || isStdInterfaceNamed(it, "Debug")) {
 		// A std struct's own Display may be a host function or a body the
 		// program never lowers, so it enters std's Display and Debug boxed
@@ -418,7 +418,7 @@ func entersAsItself(it *InterfaceType, have Type) bool {
 // rendered by std's impl at its own type, or a declared non-generic enum,
 // by its own impl (irbuild's irErases).
 func displayReadsOff(display *InterfaceType, t Type) bool {
-	t = resolveTV(t)
+	t = resolveTypeVar(t)
 	if it, ok := t.(*InterfaceType); ok {
 		return isStdInterfaceNamed(it, "Display")
 	}
