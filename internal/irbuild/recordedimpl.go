@@ -1,6 +1,8 @@
 package irbuild
 
 import (
+	"slices"
+
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -173,7 +175,14 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 		block = b
 	}
 	if !isNilNode(decl) {
-		for _, k := range args.kinds {
+		recvs := args.kinds
+		if bl.instCall == t && bl.instKind.def != nil {
+			// `T.from_json(json)` at `T = Field<String>`, respelled
+			// `Field.from_json(json)`: the instance travels beside the
+			// call (stdKindQualCall).
+			recvs = append(slices.Clip(recvs), bl.instKind)
+		}
+		for _, k := range recvs {
 			if og, it := bl.g.recordedImplItem(decl, block, k); it != nil {
 				if p := bl.recordedItemPlan(t, args, og, it, key); p != nil {
 					return p
@@ -185,10 +194,8 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 				return p
 			}
 		}
-		if fd, ok := decl.(*ast.FuncDef); ok {
-			if p := bl.recordedWithheldPlan(t, args, fd, key); p != nil {
-				return p
-			}
+		if p := bl.recordedWithheldPlan(t, args, decl, block, key); p != nil {
+			return p
 		}
 	}
 	if f := bl.g.stdFuncByID(c.Std); f != nil && block == nil {
@@ -204,32 +211,50 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 	return nil
 }
 
-// recordedWithheldPlan is the call t of fd, a function its block withheld
-// for each call to instantiate (implDef.withheldMember: one with type
-// parameters of its own, or an expansive one), in whichever gen registered
-// the block that declares fd (blockWrites): at the instance of a generic
-// receiver an operand is (instanceIn), among the owner functions, among
-// the blocks on non-generic receivers, else at the instance the checker
-// instantiated the call at (templateCallInstance). This gen's
-// block builds the instance itself (genericMethodItem); another gen's
-// builds it for the call (siblingMethodPlan), unless fd is an inherent
-// function that gen keeps private.
-func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, fd *ast.FuncDef, key string) *irQualPlan {
+// recordedWithheldPlan is the call t of decl, a function its block
+// withheld for each call to instantiate (implDef.withheldMember: one with
+// type parameters of its own, or an expansive one), in whichever gen
+// registered the block that declares it (blockWrites), or for an
+// interface's default, the block that inherits it (block, the record's
+// Callee.Impl): at the instance of a generic receiver an operand is
+// (instanceIn), among the owner functions, among the blocks on non-generic
+// receivers, else at the instance the checker instantiated the call at
+// (templateCallInstance). This gen's block builds the instance itself
+// (genericMethodItem); another gen's builds it for the call
+// (siblingMethodPlan), unless decl is an inherent function that gen keeps
+// private.
+func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, decl ast.Node, block *ast.ImplBlock, key string) *irQualPlan {
 	g := bl.g
-	plan := func(og *gen, d *implDef) *irQualPlan {
-		if !d.lowerable || !blockWrites(d.decl, og.ownFunc(fd)) {
+	var name string
+	var holds func(og *gen, ib *ast.ImplBlock) bool
+	private := false
+	switch fn := decl.(type) {
+	case *ast.FuncDef:
+		name, private = fn.Name, !fn.Public
+		holds = func(og *gen, ib *ast.ImplBlock) bool { return blockWrites(ib, og.ownFunc(fn)) }
+	case *ast.InterfaceMethod:
+		if block == nil {
 			return nil
 		}
-		if _, withheld := d.withheldMember(fd.Name); !withheld {
+		name = fn.Name
+		holds = func(_ *gen, ib *ast.ImplBlock) bool { return ib != nil && sameImplBlock(ib, block) }
+	default:
+		return nil
+	}
+	plan := func(og *gen, d *implDef) *irQualPlan {
+		if !d.lowerable || !holds(og, d.decl) {
+			return nil
+		}
+		if _, withheld := d.withheldMember(name); !withheld {
 			return nil
 		}
 		if og != g {
-			if d.ifaceName == "" && !fd.Public {
+			if d.ifaceName == "" && private {
 				return nil
 			}
-			return bl.siblingMethodPlan(t, args, og, d, fd.Name)
+			return bl.siblingMethodPlan(t, args, og, d, name)
 		}
-		if it := bl.genericMethodItem(t, d, fd.Name); it != nil {
+		if it := bl.genericMethodItem(t, d, name); it != nil {
 			return bl.implItemPlan(t, args, it, key)
 		}
 		return nil
@@ -260,9 +285,9 @@ func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, fd
 				return p
 			}
 		}
-		if tpl := og.blockTemplate(og.ownFunc(fd)); tpl != nil {
+		if tpl := og.blockTemplate(func(ib *ast.ImplBlock) bool { return holds(og, ib) }); tpl != nil {
 			// Last, since it builds the instance it names.
-			if k, ok := g.templateCallInstance(og, t, tpl, fd.Name); ok {
+			if k, ok := g.templateCallInstance(og, t, tpl, name); ok {
 				for _, d := range og.implsOf(k) {
 					if d.recv == k {
 						if p := plan(og, d); p != nil {
@@ -277,11 +302,11 @@ func (bl *irScalarBuilder) recordedWithheldPlan(t *ast.Call, args irQualArgs, fd
 }
 
 // blockTemplate is the generic template of this gen one of whose impl
-// blocks declares fd, or nil.
-func (g *gen) blockTemplate(fd *ast.FuncDef) *genericTemplate {
+// blocks holds answers for, or nil.
+func (g *gen) blockTemplate(holds func(*ast.ImplBlock) bool) *genericTemplate {
 	for _, tpl := range g.genericTemplates {
 		for _, it := range tpl.impls {
-			if blockWrites(it.decl, fd) {
+			if holds(it.decl) {
 				return tpl
 			}
 		}
