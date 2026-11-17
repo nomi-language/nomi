@@ -710,7 +710,8 @@ elements: a collection, a `Maybe` (zero or one element), a `Range`, a lazy
 it hands them out. A spread that is no `Iter` is
 ``list spread `..` requires an Iter of the list's elements, got Int`` (or
 `vector`, `set`), and one of other elements is
-`list spread element type mismatch: Int vs String`.
+`list spread element type mismatch: Int vs String`. An error about a spread
+is reported at its `..`, in every kind of literal.
 
 Where the literal's collection of an element type is expected, the literal
 is that collection, and each spread's elements and each element convert to
