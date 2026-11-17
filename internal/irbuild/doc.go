@@ -200,9 +200,26 @@
 // (`qualOwner`): by the declaration's own name where this file's scope
 // and tables bind that name to it (an alias names the declaration), else
 // through its std module (`stdModuleOwnerCall`) or, for a program's type,
-// its owner function (`resolvedOwnerPlan`). The routes in `typeQualCall`
-// below it still key on the owner's and method's names, with a test
-// beside each that the file does not shadow the name.
+// its owner function (`resolvedOwnerPlan`).
+//
+// The std calls `typeQualCall` lowers by a route of its own (a seeded
+// `Iter.reduce`, `Hashable.hash` over a tuple, `Display.to_string` over a
+// scalar, `Maybe.is_some`) are a second table in stdroutes.go,
+// `stdQualRoutes`, keyed by what the call is qualified with: the record's
+// std type or interface (RouteOwner().Std) and the method, which
+// `qualRoute` reads once per call. Its routes are values of the same enum
+// as `stdRoutes`'; `typeQualCall` tests the route at the point each is
+// lowered, since a route may hand the call on (`Hashable.hash` over a
+// tuple first, over an interface value after the operands are lowered),
+// and its order against the routes that are not std's is kept. A
+// program's type or interface of a std name has no std identity, so no
+// route tests that the name is not shadowed. A call with no record of
+// its own qualifier, code the checker never checked or a copy the builder
+// respelled with a type parameter's argument as its owner, is keyed by
+// the owner the builder wrote, resolved in this file's scope.
+// TestTypeQualCallNameTestsOnlyGoDown counts the tests of a call's
+// spelling `typeQualCall` still makes: the owner-wide routes of Iter,
+// Range and the containers.
 //
 // Two sites lower code the checker never checked, and mark it so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count): the
