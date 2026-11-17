@@ -353,7 +353,7 @@ func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *
 		return nil, nil, false, true
 	}
 	if fd, ok := use.Impl.Method.(*ast.FuncDef); ok {
-		if og, it := bl.g.recordedImplItem(fd, k); it != nil {
+		if og, it := bl.g.recordedImplItem(fd, nil, k); it != nil {
 			return og, it.impl, true, true
 		}
 	}

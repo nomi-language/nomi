@@ -183,8 +183,10 @@ var calleeVerify = testing.Testing() || os.Getenv("NOMI_CALLEE_LOG") != ""
 // verifyCallee fails when a route lowers t as a call of a declaration
 // other than the one the checker recorded for it (analysis.Callee.Decl):
 // a `fn`, a `host fn`, an impl's function, or the interface function an
-// impl inherits. The routes still choose the callee from its spelling,
-// and this holds each choice to the record until the routes read it. A
+// impl inherits. A qualified call's first route reads the record
+// (recordedCallPlan); the routes after it, and the routes of other call
+// shapes, still choose the callee from its spelling, and this holds each
+// choice to the record until they read it. A
 // call the checker leaves to dispatch where it runs (CalleeInterface: a
 // type parameter's or an interface value's receiver) is held only where
 // the route calls the interface's function too: an instance reaches its

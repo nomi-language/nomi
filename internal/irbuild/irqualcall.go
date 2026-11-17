@@ -933,16 +933,24 @@ func irQualIsLocal(bl *irScalarBuilder, name string) bool {
 	return bound
 }
 
-// qualImplPlan resolves `Owner.method(args)`: this module's own impl blocks
-// first, then the stdlib index.
+// qualImplPlan resolves `Owner.method(args)`: from the function the call's
+// record names (recordedCallPlan), else by the owner's spelling and the
+// operands' kinds, this module's own impl blocks first, then the stdlib
+// index. The later routes serve a call the record leaves to dispatch where
+// it runs, a call with no record, and a recorded function recordedCallPlan
+// does not reach (irbuild package doc, "Qualified calls from their
+// records").
 //
 // A local receiver's implementation takes precedence over a stdlib type with
 // the same spelling. The stdlib resolver independently rejects local shadows.
 func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
+	key := owner + "." + method
+	if p := bl.recordedCallPlan(t, args, key); p != nil {
+		return p
+	}
 	if p := bl.operQualPlan(t, args, owner, method); p != nil {
 		return p
 	}
-	key := owner + "." + method
 	if p := bl.ownerImplPlan(t, args, owner, method); p != nil {
 		// `Box.seven()`, `Src.twice(1)`: an owner function, which takes
 		// no receiver. See ownerimpl.go.
@@ -1262,8 +1270,20 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		// registered per instance, not at the template's written sites.
 		return bl.siblingInstanceImplPlan(t, args, d, method, iface)
 	}
-	pick := bl.siblingInstPick(t)
-	if site := g.siblingImplSiteBy(d.decl, method, iface, pick); site != nil && site.withheld != nil {
+	site := g.siblingImplSiteBy(d.decl, method, iface, bl.siblingInstPick(t))
+	if site == nil {
+		return nil
+	}
+	return bl.siblingSitePlan(t, args, site, d.nomi, method)
+}
+
+// siblingSitePlan is the call t of the impl function site, which another
+// file declares for the type named recvName: a generic member that file
+// instantiates for the call, or a monomorphic one called in the declaring
+// unit, its kinds translated into this one.
+func (bl *irScalarBuilder) siblingSitePlan(t *ast.Call, args irQualArgs, site *implMemberSite, recvName, method string) *irQualPlan {
+	g := bl.g
+	if site.withheld != nil {
 		// `leaf.Box.ident(6)`: a generic member, instantiated by its file.
 		if site.fn.why != "generic impl function" {
 			// A private inherent member, which the checker already refuses.
@@ -1271,8 +1291,9 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		}
 		return bl.siblingMethodPlan(t, args, g.reg.gens[site.unit], site.withheld, method)
 	}
-	chosen, params, result, owning := g.siblingImplMemberBy(d.decl, method, iface, pick)
-	if chosen == nil {
+	chosen := site
+	params, result, owning := g.siblingSiteKinds(site)
+	if owning == nil {
 		return nil
 	}
 	f := chosen.fn
@@ -1308,7 +1329,7 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		return nil
 	}
 	unit := g.files.units[to]
-	p := &irQualPlan{token: f, name: unit.key + "." + d.nomi + "." + method, result: result, args: filled}
+	p := &irQualPlan{token: f, name: unit.key + "." + recvName + "." + method, result: result, args: filled}
 	p.sym = owning.irCalleeSym(chosen.item, chosen.symName)
 	return p
 }
@@ -1375,27 +1396,41 @@ func (g *gen) siblingImplMember(d *typeDef, method, iface string) (*implMemberSi
 // arguments with pick.
 func (g *gen) siblingImplMemberBy(recv ast.Node, method, iface string, pick func([]implMemberSite) *implMemberSite) (*implMemberSite, []kind, kind, *gen) {
 	chosen := g.siblingImplSiteBy(recv, method, iface, pick)
-	if chosen == nil || chosen.item == nil || !chosen.fn.lowerable() {
+	if chosen == nil {
 		return nil, nil, kindInvalid, nil
 	}
-	f := chosen.fn
-	params := make([]kind, len(f.params))
+	params, result, owning := g.siblingSiteKinds(chosen)
+	if owning == nil {
+		return nil, nil, kindInvalid, nil
+	}
+	return chosen, params, result, owning
+}
+
+// siblingSiteKinds is the parameter and result kinds of the impl function
+// site, which another file declares, translated into this unit, and the
+// gen that declares it; owning is nil when the site has no item this unit
+// can call or type.
+func (g *gen) siblingSiteKinds(site *implMemberSite) (params []kind, result kind, owning *gen) {
+	if site.item == nil || !site.fn.lowerable() {
+		return nil, kindInvalid, nil
+	}
+	f := site.fn
+	params = make([]kind, len(f.params))
 	for i, p := range f.params {
 		ip, ok := g.importKind(p)
 		if !ok {
-			return nil, nil, kindInvalid, nil
+			return nil, kindInvalid, nil
 		}
 		params[i] = ip
 	}
 	result, ok := g.importKind(f.result)
 	if !ok {
-		return nil, nil, kindInvalid, nil
+		return nil, kindInvalid, nil
 	}
-	owning := g.reg.gens[chosen.unit]
-	if owning == nil {
-		return nil, nil, kindInvalid, nil
+	if owning = g.reg.gens[site.unit]; owning == nil {
+		return nil, kindInvalid, nil
 	}
-	return chosen, params, result, owning
+	return params, result, owning
 }
 
 // slottedOperands places a short call's written operands, already lowered

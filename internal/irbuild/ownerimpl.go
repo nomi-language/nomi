@@ -153,8 +153,7 @@ func (g *gen) registerOwnerImpl(d *implDef, ib *ast.ImplBlock) bool {
 			d.noteGap(fd.Name, gap)
 			continue
 		}
-		d.items[it.name] = it
-		d.order = append(d.order, it)
+		g.addImplItem(d, it)
 	}
 	if g.ownerImpls == nil {
 		g.ownerImpls = map[string][]*implDef{}

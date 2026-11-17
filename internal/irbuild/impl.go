@@ -386,6 +386,22 @@ type implItem struct {
 	lowerable bool
 }
 
+// addImplItem registers it, a function of block d, under its name in d and
+// under the declaration it lowers (implItemsByDecl, implItem.source): its
+// `fn`, or for an inherited default the interface's function.
+func (g *gen) addImplItem(d *implDef, it *implItem) {
+	d.items[it.name] = it
+	d.order = append(d.order, it)
+	src, _ := it.source()
+	if isNilNode(src) {
+		return
+	}
+	if g.implItemsByDecl == nil {
+		g.implItemsByDecl = map[ast.Node][]*implItem{}
+	}
+	g.implItemsByDecl[src] = append(g.implItemsByDecl[src], it)
+}
+
 // source is the declaration it lowers: its own `fn`, or for an inherited
 // default the interface's function with the block that inherits it.
 func (it *implItem) source() (ast.Node, *ast.ImplBlock) {
@@ -927,14 +943,7 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			d.noteGap(fd.Name, gap)
 			continue
 		}
-		d.items[it.name] = it
-		d.order = append(d.order, it)
-		if it.decl != nil {
-			if g.implItemsByDecl == nil {
-				g.implItemsByDecl = map[*ast.FuncDef][]*implItem{}
-			}
-			g.implItemsByDecl[it.decl] = append(g.implItemsByDecl[it.decl], it)
-		}
+		g.addImplItem(d, it)
 	}
 	g.inheritDefaults(d)
 
@@ -1191,8 +1200,7 @@ func (g *gen) inheritDefaults(d *implDef) {
 			// one an interface of another file declares is filled under
 			// that file's names (ifaceslotdefault.go).
 		}
-		d.items[m.name] = it
-		d.order = append(d.order, it)
+		g.addImplItem(d, it)
 	}
 }
 
