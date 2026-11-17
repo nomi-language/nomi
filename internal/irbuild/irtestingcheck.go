@@ -112,6 +112,7 @@ func (bl *irScalarBuilder) testingCheck(t *ast.Call) (ir.Temp, kind, bool, bool)
 	// A Result's payload holds any value of the domain, and both are valid
 	// kinds: the lowered subject's and std's AssertionFailure.
 	result := bl.g.preludeInstanceOf(preludeSpecFor("std/results", "Result"), []kind{k, failure})
+	// kindInvalid: fenced — a Result over two valid kinds always forms; the panic names the invariant.
 	if result == kindInvalid {
 		panic("irbuild: testing.check's Result<" + k.nomi() + ", AssertionFailure> did not form over a lowered subject")
 	}
