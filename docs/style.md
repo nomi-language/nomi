@@ -762,8 +762,8 @@ end
 ```
 
 A list and a map need no name anywhere: `[1, 2]` and `{"k" => 1}` are a
-`List` and a `Map` where nothing expects another collection. `List[...]` is an
-error, and `Map{...}` is never needed.
+`List` and a `Map` where nothing expects another collection. `List[...]` and
+`Map{...}` are errors.
 
 ### 17. Use a tuple for a local pairing and a struct once it travels
 

@@ -84,7 +84,7 @@ test result: ok. 1 passed, 0 failed
   its position expects, and a List where nothing fixes it: with `v:
   Vector<Int>`, `v = [1, 2]` is a vector. `Vector[1, 2]` and `Set[1, 2]`
   name the collection where nothing expects one. Write a list and a map
-  bare: `List[...]` is an error, and `Map{...}` is never needed.
+  bare: `List[...]` and `Map{...}` are errors.
 - A `{` always opens data, never code. Its first entry decides: `name:` is
   a struct, `key =>` a map. `{}` is the empty map, since an anonymous struct
   has at least one field.

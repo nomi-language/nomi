@@ -15,12 +15,15 @@ import (
 // on; one that names std's `Vector` or `Set` (`Vector[1]`, `Set[1]`) is
 // that collection; and an unnamed one is the List, Vector or Set its
 // position expects, a distinct type over one of them included, which it
-// then builds, and a List where nothing fixes it. A list literal has no
-// named form: `List[1]` is an error whose fix removes the name
-// (reportNamedListLit), and is checked as the list it would be. The decision is
+// then builds, and a List where nothing fixes it. The decision is
 // recorded on the node (ast.ListLit.Kind) for the IR builder. A brace
 // literal is a map or a struct by its first entry, which the parser reads;
 // `Name{}` is decided here, by what Name declares (checkEmptyNamedMap).
+//
+// A list and a map literal have no named form, since the unnamed literal
+// is one already: `List[1]`, `Map{"a" => 1}` and `Map{}` are each an error
+// whose fix removes the name (reportNamedLit), and each is checked as the
+// unnamed literal it would be.
 
 // stdShapeHeadName reports whether te is written as one of the std
 // collections a literal may name: `List`, `Vector`, `Set` or `Map`.
@@ -118,7 +121,7 @@ func literalInnerOf(dt *DistinctType) Type {
 }
 
 // shapeHeadSubtype is the subtype a literal headed by a std collection's
-// name (`Vector[x]`, `Map{k => v}`) builds where expected is one, or nil.
+// name (`Vector[x]`) builds where expected is one, or nil.
 // The head names the base the literal builds; a subtype of it is that
 // base with a rule, so the literal is one as the unnamed literal is. A
 // distinct type that is no subtype is not: its values are not its inner
@@ -188,6 +191,7 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 	}
 	n.EmptyMap = true
 	if c.stdShapeHead(n.TypeName) {
+		c.reportNamedLit(n.TypeName, "map", &ast.MapLit{})
 		return &MapType{Key: c.freshTypeVar(), Val: c.freshTypeVar()}, true
 	}
 	t, ok := c.resolveShapeTarget(n.TypeName, n.Line, n.Col, n.TypeName.TypeString()+"{}", "map", "Map<K, V>", isMapType, true)
@@ -212,7 +216,9 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 			// expected, whatever is.
 			n.ShapeHead = true
 			if name == "List" {
-				c.reportNamedListLit(n)
+				bare := *n
+				bare.TypeName = nil
+				c.reportNamedLit(n.TypeName, "list", &bare)
 			}
 			n.Kind = map[string]ast.SeqKind{"List": ast.SeqList, "Vector": ast.SeqVector, "Set": ast.SeqSet}[name]
 			if dt := c.shapeHeadSubtype(expected); dt != nil {
@@ -251,24 +257,25 @@ func (c *checker) checkBracketLitAs(n *ast.ListLit, expected Type) Type {
 	return ty
 }
 
-// NamedListLitCode tags the error for a list literal with `List` in front.
-const NamedListLitCode = "named-list-literal"
+// NamedLitCode tags the error for a list or map literal with std's
+// `List` or `Map` in front.
+const NamedLitCode = "named-collection-literal"
 
-// reportNamedListLit reports `List[...]`, a list literal written with
-// std's `List` in front, at the name. Its help shows the literal without
-// the name when that fits on a line, and its fix removes the name.
-func (c *checker) reportNamedListLit(n *ast.ListLit) {
-	e := errAt(n.TypeName, "a list literal has no name in front")
-	e.Code = NamedListLitCode
-	bare := *n
-	bare.TypeName = nil
-	hint := "write the literal without `List`"
-	if text := format.RenderNode(&bare); !strings.Contains(text, "\n") {
+// reportNamedLit reports a literal of kind ("list", "map") written with
+// the std collection's name in front, `List[...]` or `Map{...}`, at the
+// name. bare is the literal without the name: the help shows it when it
+// fits on a line, and the fix removes the name.
+func (c *checker) reportNamedLit(name ast.TypeExpr, kind string, bare ast.Node) {
+	e := errAt(name, "a "+kind+" literal has no name in front")
+	e.Code = NamedLitCode
+	head := "`" + name.TypeString() + "`"
+	hint := "write the literal without " + head
+	if text := format.RenderNode(bare); !strings.Contains(text, "\n") {
 		hint = "write `" + text + "`"
 	}
-	if st, ok := n.TypeName.(*ast.SimpleType); ok {
+	if st, ok := name.(*ast.SimpleType); ok {
 		e.Line, e.Col, e.EndLine, e.EndCol = st.Line, st.Col, st.Line, st.Col+len(st.Name)
-		e.Fix = parser.Replace("Remove `List`", st.Line, st.Col, st.Line, st.Col+len(st.Name), "")
+		e.Fix = parser.Replace("Remove "+head, st.Line, st.Col, st.Line, st.Col+len(st.Name), "")
 	}
 	c.report(e.WithHint(hint))
 }
