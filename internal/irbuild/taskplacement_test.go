@@ -28,7 +28,7 @@ func TestTask_PlacementDoesNotDependOnTheStdlibIndex(t *testing.T) {
 		&ast.Ident{Name: "f"},
 		&ast.NamedArg{Name: "max_running", Value: &ast.IntLit{Value: 2}},
 	}
-	plan, ok := taskPlacement(taskFuncs["spawn_all"], args)
+	plan, ok := (&gen{}).taskPlacement(&ast.Call{Args: args}, taskFuncs["spawn_all"])
 	if !ok {
 		t.Fatal("taskPlacement declined `Task.spawn_all(xs, f, max_running: 2)`")
 	}
@@ -42,7 +42,7 @@ func TestTask_PlacementDoesNotDependOnTheStdlibIndex(t *testing.T) {
 		t.Fatalf("order = %v, want [0 1 2]: every positional is drained before "+
 			"any named argument", got)
 	}
-	if plan2, ok2 := taskPlacement(taskFuncs["spawn_all"], args); !ok2 ||
+	if plan2, ok2 := (&gen{}).taskPlacement(&ast.Call{Args: args}, taskFuncs["spawn_all"]); !ok2 ||
 		plan2.slots[2] != plan.slots[2] {
 		t.Error("two calls to taskPlacement disagreed, so it is reading state " +
 			"from somewhere other than its arguments")
@@ -69,7 +69,7 @@ func TestTask_EveryRowPlacesItsOwnNamedArgument(t *testing.T) {
 			}
 			args = append(args, &ast.Ident{Name: "a"})
 		}
-		plan, ok := taskPlacement(fn, args)
+		plan, ok := (&gen{}).taskPlacement(&ast.Call{Args: args}, fn)
 		if !ok {
 			t.Errorf("Task.%s: placement declined a call naming its own last "+
 				"parameter %q", method, fn.names[len(fn.names)-1])

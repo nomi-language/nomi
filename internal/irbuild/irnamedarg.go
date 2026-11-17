@@ -74,7 +74,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 			slotKinds[i] = kind{tag: tagFunc}
 		}
 	}
-	plan, planned := argSlotPlan(t.Args, slotKinds, names)
+	plan, planned := bl.g.placedSlots(t, t.Args, slotKinds, names)
 	if !planned {
 		return no()
 	}

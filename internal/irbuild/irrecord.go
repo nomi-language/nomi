@@ -262,7 +262,7 @@ func (bl *irScalarBuilder) structUpdateCall(t *ast.Call) (ir.Temp, kind, bool, b
 	if _, local := bl.g.ifaceNamed("Struct"); local {
 		return no()
 	}
-	ops, ok := structUpdateOperands(t.Args)
+	ops, ok := bl.g.structUpdateOperands(t)
 	if !ok {
 		return no()
 	}
@@ -381,8 +381,8 @@ type structUpdateArgs struct {
 // structUpdateOperands places `Struct.update`'s two written arguments,
 // positional or named by `Struct`'s parameters (`original`, `updates`), as
 // any call places them (argSlotPlan).
-func structUpdateOperands(args []ast.Node) (structUpdateArgs, bool) {
-	plan, planned := argSlotPlan(args, make([]kind, 2), []string{"original", "updates"})
+func (g *gen) structUpdateOperands(t *ast.Call) (structUpdateArgs, bool) {
+	plan, planned := g.placedSlots(t, t.Args, make([]kind, 2), []string{"original", "updates"})
 	if !planned || len(plan.order) != 2 {
 		return structUpdateArgs{}, false
 	}

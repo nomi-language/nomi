@@ -71,7 +71,7 @@ func (c *checker) defaultsDecl(funcNode ast.Node) (sym *Symbol, params []ast.Par
 
 // recordCallDefaults notes the parameters of call that its arguments leave
 // to their defaults: args are the written arguments, slots their routing
-// (computePositionalSlots or computePipeArgSlots), pipedSlot the slot a
+// (positionalSlots), pipedSlot the slot a
 // pipe's subject fills or -1, and params the callee's parameter types. A
 // callee with no declaration behind it records nothing (defaultsDecl).
 func (c *checker) recordCallDefaults(call *ast.Call, args []ast.Node, slots []int, pipedSlot int, params []Type) {

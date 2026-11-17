@@ -1438,7 +1438,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	if !ok {
 		return no()
 	}
-	plan, planned := argSlotPlan(t.Args, sig.params, sigParamNames(sig))
+	plan, planned := bl.g.placedSlots(t, t.Args, sig.params, sigParamNames(sig))
 	// Inside an assertion subject the rows follow the argument slot
 	// mapping (recordCallSlots).
 	if !planned {

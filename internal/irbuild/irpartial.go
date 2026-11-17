@@ -66,7 +66,7 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	// The arguments reach their slots as a full call's do, so a positional
 	// written after a named argument skips the slot the name claimed
 	// (`&connect(timeout: &1, host: "h", &2)` leaves `port` open).
-	plan, planned := argSlotPlan(t.Args, kinds, names)
+	plan, planned := bl.g.placedSlots(t, t.Args, kinds, names)
 	if !planned {
 		return no()
 	}
@@ -121,11 +121,11 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 		if !ok {
 			return no()
 		}
-		args, ok := bl.partialBodyArgs(pc, filled)
+		args, placed, ok := bl.partialBodyArgs(pc, filled)
 		if !ok {
 			return no()
 		}
-		return bl.partialLambda(capture, lam, t, args, slots)
+		return bl.partialLambda(capture, lam, t, args, placed, slots)
 	}
 	// The entry: the open slots, the ignored ones and the hidden ones, with
 	// every computed default's supplier.
@@ -139,11 +139,11 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	if !ok {
 		return no()
 	}
-	entryArgs, ok := bl.partialBodyArgs(entryPC, withHidden)
+	entryArgs, entryPlaced, ok := bl.partialBodyArgs(entryPC, withHidden)
 	if !ok {
 		return no()
 	}
-	entry, ek, _, ok := bl.partialEntry(entryLam, t, entryArgs, entrySlots)
+	entry, ek, _, ok := bl.partialEntry(entryLam, t, entryArgs, entryPlaced, entrySlots)
 	if !ok {
 		return no()
 	}
@@ -160,11 +160,11 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	if !ok {
 		return no()
 	}
-	args, ok := bl.partialBodyArgs(pc, filled)
+	args, placed, ok := bl.partialBodyArgs(pc, filled)
 	if !ok {
 		return no()
 	}
-	v, k, mobile, ok := bl.partialLambda(capture, lam, t, args, slots)
+	v, k, mobile, ok := bl.partialLambda(capture, lam, t, args, placed, slots)
 	if !ok {
 		return no()
 	}
@@ -319,8 +319,10 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, suppliers bo
 }
 
 // partialBodyArgs is the arguments of the call in a partial's body, given
-// which callee slots its lambda's parameters fill.
-func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast.Node, bool) {
+// which callee slots its lambda's parameters fill, and the record of that
+// call: the builder writes each argument for a slot, so the record says
+// which.
+func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast.Node, *analysis.ResolvedCall, bool) {
 	t, params, names := pc.t, pc.params, pc.names
 	// A slot the partial does not mention is left out of the body's call,
 	// which fills it from the callee's default in the callee's scope, as any
@@ -364,8 +366,9 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 			nameable = nameable && names[slot] != "" && names[slot] != "_"
 		}
 	}
+	var args []ast.Node
+	var argSlots []int
 	if !inOrder && nameable {
-		var args []ast.Node
 		for _, i := range pc.plan.order {
 			slot := pc.plan.slots[i]
 			arg := pc.written[slot]
@@ -373,16 +376,17 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 				arg = &ast.Ident{Name: pc.openName[slot], Line: t.Line, Col: t.Col}
 			}
 			args = append(args, &ast.NamedArg{Name: names[slot], Value: arg, Line: t.Line, Col: t.Col})
+			argSlots = append(argSlots, slot)
 		}
 		for slot := range params {
 			if filled[slot] && !planned[slot] {
 				arg := &ast.Ident{Name: pc.openName[slot], Line: t.Line, Col: t.Col}
 				args = append(args, &ast.NamedArg{Name: names[slot], Value: arg, Line: t.Line, Col: t.Col})
+				argSlots = append(argSlots, slot)
 			}
 		}
-		return args, true
+		return args, writtenAtSlots(argSlots, len(params)), true
 	}
-	var args []ast.Node
 	for slot, p := range params[:last+1] {
 		line, col := t.Line, t.Col
 		var arg ast.Node
@@ -397,27 +401,39 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 			arg = p.Default
 		default:
 			bl.g.dc.note("a partial's body call over an unmentioned slot with no default")
-			return nil, false
+			return nil, nil, false
 		}
 		if named {
 			if names[slot] == "" || names[slot] == "_" {
 				bl.g.dc.note("a partial's body call naming a slot whose parameter has no name")
-				return nil, false
+				return nil, nil, false
 			}
 			arg = &ast.NamedArg{Name: names[slot], Value: arg, Line: line, Col: col}
 		}
 		args = append(args, arg)
+		argSlots = append(argSlots, slot)
 	}
-	return args, true
+	return args, writtenAtSlots(argSlots, len(params)), true
+}
+
+// writtenAtSlots is the record of a call the builder writes, whose
+// argument i fills argSlots[i] of the callee's params parameters.
+func writtenAtSlots(argSlots []int, params int) *analysis.ResolvedCall {
+	rc := &analysis.ResolvedCall{Slots: make([]analysis.CallSlot, params), Order: make([]int, len(argSlots))}
+	for i, slot := range argSlots {
+		rc.Slots[slot] = analysis.CallSlot{Fill: analysis.SlotArg, Arg: i}
+		rc.Order[i] = i
+	}
+	return rc
 }
 
 // partialEntry lowers lam, whose body is the call t with args, as a
 // partial's entry: a plain function value a call of the partial that leaves
 // an argument out goes through (irLambdaPlan.entry).
-func (bl *irScalarBuilder) partialEntry(lam *ast.Lambda, t *ast.Call, args []ast.Node, slots partialSlots) (ir.Temp, kind, bool, bool) {
-	lam.Body = &ast.Block{Line: t.Line, Col: t.Col, Stmts: []ast.Node{
-		&ast.Call{Func: t.Func, Args: args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col},
-	}}
+func (bl *irScalarBuilder) partialEntry(lam *ast.Lambda, t *ast.Call, args []ast.Node, placed *analysis.ResolvedCall, slots partialSlots) (ir.Temp, kind, bool, bool) {
+	call := &ast.Call{Func: t.Func, Args: args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
+	defer bl.g.carryCall(call, placed)()
+	lam.Body = &ast.Block{Line: t.Line, Col: t.Col, Stmts: []ast.Node{call}}
 	if bl.partialOpen == nil {
 		bl.partialOpen = map[*ast.Lambda]partialSlots{}
 	}
@@ -428,10 +444,10 @@ func (bl *irScalarBuilder) partialEntry(lam *ast.Lambda, t *ast.Call, args []ast
 
 // partialLambda lowers lam, whose body is the call t with args, as the
 // function a partial capture stands for, its parameters taking slots.
-func (bl *irScalarBuilder) partialLambda(capture *ast.Capture, lam *ast.Lambda, t *ast.Call, args []ast.Node, slots partialSlots) (ir.Temp, kind, bool, bool) {
-	lam.Body = &ast.Block{Line: t.Line, Col: t.Col, Stmts: []ast.Node{
-		&ast.Call{Func: t.Func, Args: args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col},
-	}}
+func (bl *irScalarBuilder) partialLambda(capture *ast.Capture, lam *ast.Lambda, t *ast.Call, args []ast.Node, placed *analysis.ResolvedCall, slots partialSlots) (ir.Temp, kind, bool, bool) {
+	call := &ast.Call{Func: t.Func, Args: args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
+	defer bl.g.carryCall(call, placed)()
+	lam.Body = &ast.Block{Line: t.Line, Col: t.Col, Stmts: []ast.Node{call}}
 	if bl.partialOpen == nil {
 		bl.partialOpen = map[*ast.Lambda]partialSlots{}
 	}

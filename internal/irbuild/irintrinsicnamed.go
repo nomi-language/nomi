@@ -88,7 +88,7 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 		}
 		names[i] = p.Name
 	}
-	plan, planned := argSlotPlan(t.Args, make([]kind, len(names)), names)
+	plan, planned := bl.g.placedSlots(t, t.Args, make([]kind, len(names)), names)
 	if !planned || len(t.Args) != len(names) {
 		return no()
 	}

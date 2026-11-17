@@ -186,7 +186,7 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 // its order, forcing every one but the last evaluated.
 func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	plan, planned := taskPlacement(taskFuncs["spawn_all"], t.Args)
+	plan, planned := bl.g.taskPlacement(t, taskFuncs["spawn_all"])
 	if !planned || len(t.Args) != 3 {
 		return no()
 	}

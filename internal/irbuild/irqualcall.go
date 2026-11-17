@@ -1430,7 +1430,7 @@ func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]
 // `Actor.call(actor, fn reply -> .Get{reply:})` skipping `timeout`. A slot no
 // operand fills is ir.NoTemp, for callDefaults; omitted lists those slots.
 // ok is false when an operand's kind is not its slot's.
-func slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param) (temps []ir.Temp, omitted []int, mobile []bool, ok bool) {
+func (g *gen) slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param) (temps []ir.Temp, omitted []int, mobile []bool, ok bool) {
 	if !args.ok || len(args.temps) != len(t.Args) || len(decl) != len(params) {
 		return nil, nil, nil, false
 	}
@@ -1438,7 +1438,7 @@ func slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Par
 	for i, p := range decl {
 		names[i] = p.Name
 	}
-	plan, planned := argSlotPlan(t.Args, params, names)
+	plan, planned := g.placedSlots(t, t.Args, params, names)
 	if !planned {
 		return nil, nil, nil, false
 	}
@@ -1610,7 +1610,7 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 	for i, p := range f.decl.Params {
 		names[i] = p.Name
 	}
-	slots, planned := argSlotPlan(t.Args, params, names)
+	slots, planned := bl.g.placedSlots(t, t.Args, params, names)
 	if !planned {
 		panic("irbuild: a sibling call whose arguments do not place, which the checker rejects")
 	}
@@ -2257,7 +2257,7 @@ func (bl *irScalarBuilder) qualEraseSlotted(t *ast.Call, args irQualArgs, params
 	for i, p := range decl {
 		names[i] = p.Name
 	}
-	plan, planned := argSlotPlan(t.Args, params, names)
+	plan, planned := bl.g.placedSlots(t, t.Args, params, names)
 	if !planned {
 		return args, false
 	}

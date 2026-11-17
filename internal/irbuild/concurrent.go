@@ -116,12 +116,12 @@ func taskElem(k kind) (kind, bool) {
 // TestTask_RowShapeMatchesStdSource, which reads std/tasks.nomi through
 // `std.Load()` and fails if any row's names or arity stop matching the
 // declaration. That is a checked mirror rather than a copy.
-func taskPlacement(fn taskFn, args []ast.Node) (argPlan, bool) {
+func (g *gen) taskPlacement(t *ast.Call, fn taskFn) (argPlan, bool) {
 	params := make([]kind, len(fn.tags))
 	for i, tg := range fn.tags {
 		params[i] = kind{tag: tg}
 	}
-	return argSlotPlan(args, params, fn.names)
+	return g.placedSlots(t, t.Args, params, fn.names)
 }
 
 // --- Supervisor.spawn ---------------------------------------------------------

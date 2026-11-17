@@ -1053,8 +1053,7 @@ end
 // Trailing-lambda routing (spec §7, *Lambdas at Call Sites*) must apply
 // to GENERIC callees too: a lambda passed as the final positional argument
 // routes into the last param slot, skipping a defaulted middle param. The
-// non-generic path (computePositionalSlots) and the pipe path
-// (computePipeArgSlots) already did this; checkGenericCall mapped arg i →
+// non-generic path and the pipe path already did this; checkGenericCall mapped arg i →
 // param i and mis-checked the lambda against the defaulted middle param
 // (real-world repro: `Iter.sort_by(users, fn u -> u.name)` — sort_by's
 // signature is `(list, direction: Direction = Ascending, key)`).

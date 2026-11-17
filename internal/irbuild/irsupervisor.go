@@ -213,7 +213,7 @@ func (bl *irScalarBuilder) stdShortCallPlanFor(t *ast.Call, f *stdFunc) (*irQual
 	if f.canon != nil {
 		canon = f.canon
 	}
-	plan, planned := argSlotPlan(t.Args, f.params, stdParamNames(f))
+	plan, planned := bl.g.placedSlots(t, t.Args, f.params, stdParamNames(f))
 	if !planned {
 		return nil, irQualArgs{}, false
 	}
@@ -395,7 +395,7 @@ func (bl *irScalarBuilder) stdUnretainedShortCall(t *ast.Call, owner, method, mo
 	if f == nil || f.decl == nil || len(f.decl.Params) != len(f.params) || !s.stdUnretainedMonoBody(f) {
 		return no()
 	}
-	plan, planned := argSlotPlan(t.Args, f.params, stdParamNames(f))
+	plan, planned := bl.g.placedSlots(t, t.Args, f.params, stdParamNames(f))
 	if !planned {
 		return no()
 	}
@@ -469,7 +469,7 @@ func (bl *irScalarBuilder) stdShortCallLeavesAHole(t *ast.Call, owner, method, m
 	if len(fs) != 1 || fs[0].decl == nil {
 		return false
 	}
-	plan, planned := argSlotPlan(t.Args, fs[0].params, stdParamNames(fs[0]))
+	plan, planned := bl.g.placedSlots(t, t.Args, fs[0].params, stdParamNames(fs[0]))
 	if !planned {
 		return false
 	}

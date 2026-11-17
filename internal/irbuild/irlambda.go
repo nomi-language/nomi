@@ -640,7 +640,7 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 	if metadata != nil {
 		names = metadata.names
 	}
-	plan, planned := argSlotPlan(t.Args, params, names)
+	plan, planned := bl.g.placedSlots(t, t.Args, params, names)
 	if !planned {
 		return no()
 	}
