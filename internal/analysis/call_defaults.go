@@ -30,46 +30,6 @@ type DefaultedCall struct {
 	Ref ast.Node
 }
 
-// defaultsDecl is the declaration whose defaults a call through funcNode
-// takes, with its symbol, and for a local copy of a declared function the
-// expression the copy was made from (DefaultedCall.Ref). ok is false for a
-// callee with no declaration behind it (a parameter, a field, a lambda or a
-// partial bound to a name, whose parameters the value fills).
-func (c *checker) defaultsDecl(funcNode ast.Node) (sym *Symbol, params []ast.Param, ref ast.Node, ok bool) {
-	for depth := 0; depth < maxPartialChain; depth++ {
-		s, found := c.callFuncSym(funcNode)
-		if !found || s == nil || s.Kind == SymbolParam {
-			return nil, nil, nil, false
-		}
-		switch d := s.Node.(type) {
-		case *ast.FuncDef:
-			return s, d.Params, ref, true
-		case *ast.ExternFunc:
-			return s, d.Params, ref, true
-		case *ast.InterfaceMethod:
-			return s, d.Params, ref, true
-		case *ast.Binding:
-			if _, isIdent := funcNode.(*ast.Ident); !isIdent || s.Kind != SymbolBinding || d.Value == nil {
-				return nil, nil, nil, false
-			}
-			value := ungroupExpr(d.Value)
-			if _, named := c.namedFuncParams(value); !named {
-				// A copy of a copy follows the chain; anything else (a
-				// lambda, a partial) carries its own defaults.
-				if _, chained := value.(*ast.Ident); !chained {
-					return nil, nil, nil, false
-				}
-			} else {
-				ref = value
-			}
-			funcNode = value
-		default:
-			return nil, nil, nil, false
-		}
-	}
-	return nil, nil, nil, false
-}
-
 // recordDefaultedRef notes that node, a declared function named as a value
 // where a function of its first n parameters is expected
 // (defaultFilledFuncValue), is that shorter function, whose call fills the

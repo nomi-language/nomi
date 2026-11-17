@@ -163,6 +163,22 @@ func (d *stateDecoder) stCallSlot(x *CallSlot) {
 	x.Arg = int(d.w.Int())
 }
 
+func (e *stateEncoder) stCallee(x *Callee) {
+	e.w.Uint(uint64(x.Kind))
+	e.stPSymbol(x.Ref)
+	e.stast_Node(x.Decl)
+	e.str(string(x.File))
+	e.stast_Node(x.Copy)
+}
+
+func (d *stateDecoder) stCallee(x *Callee) {
+	x.Kind = CalleeKind(d.w.Uint())
+	x.Ref = d.stPSymbol()
+	x.Decl = d.stast_Node()
+	x.File = string(d.str())
+	x.Copy = d.stast_Node()
+}
+
 func (e *stateEncoder) stCoercion(x *Coercion) {
 	e.stPInterfaceType(x.Iface)
 	e.stType(x.Value)
@@ -6588,12 +6604,14 @@ func (d *stateDecoder) stRelatedInfo(x *RelatedInfo) {
 }
 
 func (e *stateEncoder) stResolvedCall(x *ResolvedCall) {
+	e.stCallee(&x.Callee)
 	e.stSCallSlot(x.Slots)
 	e.stSint(x.Order)
 	e.w.Bool(x.Piped)
 }
 
 func (d *stateDecoder) stResolvedCall(x *ResolvedCall) {
+	d.stCallee(&x.Callee)
 	x.Slots = d.stSCallSlot()
 	x.Order = d.stSint()
 	x.Piped = bool(d.w.Bool())
@@ -9553,4 +9571,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "4c376df759ca05fe"
+const stateCodecDigest = "be1fd5e7d27d2e31"

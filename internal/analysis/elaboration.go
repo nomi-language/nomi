@@ -645,8 +645,13 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 // record places nowhere (FileAnalysis.Calls).
 const ElabPlacementUnrecorded = "implicit: call's argument placement not recorded"
 
+// ElabCalleeUnclassified is the category of a call whose record does not
+// say what its callee is, or names no declaration for a callee that is
+// one (ResolvedCall.Callee).
+const ElabCalleeUnclassified = "implicit: call's callee not classified"
+
 // checkPlacement holds a call to a record that places every written
-// argument.
+// argument and classifies its callee.
 func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 	rc := v.fa.Calls[n]
 	if rc == nil {
@@ -667,6 +672,14 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 	}
 	if len(rc.Order) != len(n.Args) {
 		v.report(n, "implicit", ElabPlacementUnrecorded, fmt.Sprintf("%s: %d arguments ordered of %d", name, len(rc.Order), len(n.Args)))
+	}
+	switch rc.Callee.Kind {
+	case CalleeUnknown:
+		v.report(n, "implicit", ElabCalleeUnclassified, name)
+	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface, CalleeVariant, CalleeConstructor:
+		if _, self := n.Func.(*ast.SelfExpr); rc.Callee.Decl == nil && !self {
+			v.report(n, "implicit", ElabCalleeUnclassified, name+": no declaration")
+		}
 	}
 }
 

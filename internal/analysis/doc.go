@@ -313,11 +313,19 @@
 // direct call, a pipe stage, which is a call with the piped value placed
 // first, and a partial application, which is a call with holes; the
 // direct, generic and pipe checks record what it answered
-// (recordPlacement). A call the checker checks without routing (a
-// constructor, an operator function, `testing.check`) takes its arguments
-// in order, and is recorded so through the same function
-// (recordUnroutedCall). A `then` or `tap` stage's call of its function has
-// its record under the stage. The record says what the call means and
+// (recordPlacement). A form that takes its arguments in order (a
+// constructor, an operator function, `testing.check`) is recorded so,
+// through the same function, where the form is checked
+// (recordPositional). A `then` or `tap` stage's call of its function has
+// its record under the stage. The record classifies the callee too
+// (callee.go, [Callee]): a declared `fn`, a `host fn`, the impl function
+// the checker resolved an interface function to, an interface function
+// dispatched where it runs, a function value (naming the declared
+// function it copies, if it copies one), a variant, a type's constructor
+// or a keyword form, each by the checker's symbol and declaration node.
+// One function follows a callee back to the function behind it
+// (calleeOf); the names a call may write, the defaults it may leave out
+// and the classification all read its answer. The record says what the call means and
 // nothing of how a machine holds a value, and the IR builder places a
 // call's arguments from it alone (internal/irbuild package doc, "Calls").
 //

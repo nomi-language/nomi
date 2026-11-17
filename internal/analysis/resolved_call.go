@@ -11,6 +11,8 @@ import "github.com/nomi-language/nomi/internal/ast"
 // itself. It says what the call means and nothing of how a machine holds
 // its values.
 type ResolvedCall struct {
+	// Callee is what the call calls, classified (callee.go).
+	Callee Callee
 	// Slots holds, for each of the callee's parameters in order, what
 	// fills it.
 	Slots []CallSlot
@@ -150,8 +152,8 @@ func positionalSlots(args []ast.Node, piped int, paramNames []string, params []T
 // leave to their defaults (FileAnalysis.CallDefaults). slots is their
 // routing (positionalSlots, moved by routeAroundSeed for a stateless loop),
 // piped whether a pipe's head fills the first parameter, and params the
-// callee's parameter types. A callee with no declaration behind it has no
-// defaults (defaultsDecl).
+// callee's parameter types. A callee with no function in view behind it
+// has no defaults (calleeOf).
 func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, piped bool, params []Type) {
 	if c.fa == nil || call == nil {
 		return
@@ -182,31 +184,26 @@ func (c *checker) recordPlacement(call *ast.Call, args []ast.Node, slots []int, 
 		rc.Slots[seed].Fill = SlotNone
 	}
 	c.fa.recordCall(call, rc)
-	sym, decl, ref, ok := c.defaultsDecl(call.Func)
-	if !ok || len(decl) != len(params) {
-		if own := c.valueDefaults(call.Func); len(own) == len(params) {
-			for slot := range rc.Slots {
-				if rc.Slots[slot].Fill == SlotUnfilled && own[slot] {
-					rc.Slots[slot].Fill = SlotDefault
-				}
-			}
-		}
+	ci := c.calleeOf(call.Func)
+	if len(ci.params) != len(params) {
 		return
 	}
 	var omitted []int
 	for slot := range rc.Slots {
-		if rc.Slots[slot].Fill == SlotUnfilled && decl[slot].Default != nil {
+		if rc.Slots[slot].Fill == SlotUnfilled && ci.params[slot].Default != nil {
 			rc.Slots[slot].Fill = SlotDefault
 			omitted = append(omitted, slot)
 		}
 	}
-	if len(omitted) == 0 {
+	// A lambda or a partial bound to a name fills its own defaults; a
+	// declaration's are filled from the declaration.
+	if len(omitted) == 0 || !ci.declared {
 		return
 	}
 	if c.fa.CallDefaults == nil {
 		c.fa.CallDefaults = map[*ast.Call]*DefaultedCall{}
 	}
-	c.fa.CallDefaults[call] = &DefaultedCall{Decl: sym.Node, Params: decl, File: sym.SourceFile, Slots: omitted, Ref: ref}
+	c.fa.CallDefaults[call] = &DefaultedCall{Decl: ci.sym.Node, Params: ci.params, File: ci.sym.SourceFile, Slots: omitted, Ref: ci.copyOf}
 }
 
 func (fa *FileAnalysis) recordCall(n ast.Node, rc *ResolvedCall) {
@@ -238,15 +235,16 @@ func (c *checker) recordStageCall(stage ast.Node) {
 	c.fa.recordCall(stage, &ResolvedCall{Slots: []CallSlot{{Fill: SlotPiped}}, Piped: true})
 }
 
-// recordUnroutedCall records the placement of a call the checker checked
-// without routing its arguments: a constructor (`Id(42)`, `Pair(1, "a")`,
-// `Point({x: 1})`), an operator function (`Add.add(a, b)`) and a keyword
-// form written as a call (`testing.check(c)`) take their arguments in the
-// order written, after a pipe's head, with no names and no defaults. It
-// goes through placeArgs as every call does, so a named argument there is
-// placed nowhere.
-func (c *checker) recordUnroutedCall(call *ast.Call, piped bool) {
-	if c.fa == nil || c.fa.Calls[call] != nil {
+// recordPositional records the placement of call, a form whose arguments
+// are its parameters in the order written, after a pipe's head, with no
+// names and no defaults: a constructor (`Id(42)`, `Pair(1, "a")`,
+// `Point({x: 1})`, `Shape.Rect({...})`), an operator function
+// (`Add.add(a, b)`) or a keyword form written as a call
+// (`testing.check(c)`). Each such form records it where the form is
+// checked. It goes through placeArgs as every call does, so a named
+// argument there is placed nowhere.
+func (c *checker) recordPositional(call *ast.Call, piped bool) {
+	if c.fa == nil || call == nil {
 		return
 	}
 	shift := 0
@@ -270,30 +268,4 @@ func (c *checker) recordUnroutedCall(call *ast.Call, piped bool) {
 		rc.Slots[slot] = CallSlot{Fill: fill, Arg: i}
 	}
 	c.fa.recordCall(call, rc)
-}
-
-// valueDefaults is which parameters of the function value a call's callee
-// names have defaults of the value's own: a lambda or a partial bound to
-// the name, directly or through copies of it (`alias = f`). Such a value
-// fills them itself. Nil for any other callee.
-func (c *checker) valueDefaults(funcNode ast.Node) []bool {
-	for depth := 0; depth < maxPartialChain; depth++ {
-		if own := c.callDefParamHasDefault(funcNode); own != nil {
-			return own
-		}
-		id, ok := funcNode.(*ast.Ident)
-		if !ok {
-			return nil
-		}
-		sym, ok := c.callFuncSym(id)
-		if !ok || sym.Kind != SymbolBinding {
-			return nil
-		}
-		b, ok := sym.Node.(*ast.Binding)
-		if !ok || b.Value == nil {
-			return nil
-		}
-		funcNode = ungroupExpr(b.Value)
-	}
-	return nil
 }

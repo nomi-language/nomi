@@ -1,0 +1,306 @@
+package analysis
+
+import "github.com/nomi-language/nomi/internal/ast"
+
+// CalleeKind is what a call's callee is.
+type CalleeKind uint8
+
+const (
+	// CalleeUnknown is a callee the checker resolved to nothing: a call
+	// it reported.
+	CalleeUnknown CalleeKind = iota
+	// CalleeFunction is a declared `fn`: Decl is its *ast.FuncDef.
+	CalleeFunction
+	// CalleeHost is a `host fn`: Decl is its *ast.ExternFunc.
+	CalleeHost
+	// CalleeImpl is an interface function the checker resolved to one
+	// impl's function: Decl is that *ast.FuncDef (the reference's
+	// DispatchImpl).
+	CalleeImpl
+	// CalleeInterface is an interface function dispatched where it runs,
+	// on a type parameter or an interface value: Decl is its
+	// *ast.InterfaceMethod, and the reference's CallInterface the
+	// instance it goes through.
+	CalleeInterface
+	// CalleeValue is a function value: a parameter, a binding, a field, a
+	// `once`, or an expression. When the value is a copy of a declared
+	// function (`g = parse`), Decl is that function's declaration and
+	// Copy the expression the copy was made from.
+	CalleeValue
+	// CalleeVariant is an enum variant's constructor.
+	CalleeVariant
+	// CalleeConstructor is a type's constructor: a struct's call form, a
+	// distinct type's, a subtype's. Decl is the type's declaration, nil
+	// for `self(x)` in an interface default, which builds the
+	// implementor.
+	CalleeConstructor
+	// CalleeKeyword is a keyword form written as a call
+	// (`testing.check(c)`).
+	CalleeKeyword
+)
+
+// Callee is the callee of a call, classified (ResolvedCall.Callee). It
+// names declarations by the checker's symbol and node, never by a
+// spelling.
+type Callee struct {
+	Kind CalleeKind
+	// Ref is the call's own reference: the symbol at the callee's name,
+	// which carries the instantiated signature (CallType, CallTypeArgs),
+	// the impl the checker chose (DispatchImpl) and the interface
+	// instance a dispatched call goes through (CallInterface). Nil for a
+	// callee that is an expression with no name.
+	Ref *Symbol
+	// Decl is the declaration the call reaches, as Kind says; nil for a
+	// value with no declaration behind it and for a keyword form.
+	Decl ast.Node
+	// File is the path of the file that declares Decl, "" for the stdlib
+	// and a file with no path.
+	File string
+	// Copy, for a call through a local name that copies a declared
+	// function, is the expression the copy was made from.
+	Copy ast.Node
+}
+
+// calleeInfo is what the checker knows of the function a call's callee
+// expression names (calleeOf): the one answer to "which declaration is
+// behind this callee, and what may a call of it name and leave out".
+type calleeInfo struct {
+	// sym is the declaration's symbol, when params are a declaration's.
+	sym *Symbol
+	// params are the parameters a call of the callee fills: a `fn`'s, a
+	// `host fn`'s or an interface function's, a lambda's bound to the
+	// name, or the open parameters of a partial bound to it. Nil when the
+	// callee has none in view (a parameter, a field, a call's result).
+	params []ast.Param
+	// declared: params are a declaration's, whose defaults a call fills
+	// from the declaration (CallDefaults). Otherwise they are a lambda's
+	// or a partial's, which fills its own.
+	declared bool
+	// copied: the callee is a local name that copies the function,
+	// directly or through other copies (`g = parse`, `alias = f`). A copy
+	// keeps the function's defaults and has no parameter names.
+	copied bool
+	// copyOf is the expression a copy of a declared function was made
+	// from (`parse` in `g = parse`).
+	copyOf ast.Node
+}
+
+// named is the parameters a call may name: the callee's own, unless it
+// reaches them through a copy.
+func (ci calleeInfo) named() []ast.Param {
+	if ci.copied {
+		return nil
+	}
+	return ci.params
+}
+
+// calleeOf follows funcNode, a call's callee, back to the function it
+// names: a declaration, a lambda or partial bound to a name, or either
+// through local copies. It is the one place a callee is followed; the
+// names a call may write (calleeParams), the defaults it may leave out
+// (recordPlacement) and the callee's classification (classifyCallee) all
+// read its answer.
+func (c *checker) calleeOf(funcNode ast.Node) calleeInfo {
+	return c.calleeOfDepth(funcNode, 0)
+}
+
+func (c *checker) calleeOfDepth(funcNode ast.Node, depth int) calleeInfo {
+	var ci calleeInfo
+	for ; depth < maxPartialChain; depth++ {
+		sym, ok := c.callFuncSym(funcNode)
+		// A parameter's symbol points at the function that declares it,
+		// whose parameters are not the parameter's own.
+		if !ok || sym == nil || sym.Kind == SymbolParam {
+			return calleeInfo{}
+		}
+		switch d := sym.Node.(type) {
+		case *ast.FuncDef:
+			ci.sym, ci.params, ci.declared = sym, d.Params, true
+			return ci
+		case *ast.ExternFunc:
+			ci.sym, ci.params, ci.declared = sym, d.Params, true
+			return ci
+		case *ast.InterfaceMethod:
+			ci.sym, ci.params, ci.declared = sym, d.Params, true
+			return ci
+		case *ast.Binding:
+			switch v := d.Value.(type) {
+			case *ast.Lambda:
+				ci.params = v.Params
+				return ci
+			case *ast.Capture:
+				if call := v.PartialCall(); call != nil {
+					ci.params = c.partialOpenParams(call, depth+1)
+				} else {
+					ci.params = captureParams(v)
+				}
+				if ci.params == nil {
+					return calleeInfo{}
+				}
+				return ci
+			}
+			if _, isIdent := funcNode.(*ast.Ident); !isIdent || sym.Kind != SymbolBinding || d.Value == nil {
+				return calleeInfo{}
+			}
+			// A copy: of a declared function, or of another local name.
+			value := ungroupExpr(d.Value)
+			if _, declared := c.namedFuncParams(value); declared {
+				ci.copyOf = value
+			} else if _, chained := value.(*ast.Ident); !chained {
+				return calleeInfo{}
+			}
+			ci.copied = true
+			funcNode = value
+		default:
+			return calleeInfo{}
+		}
+	}
+	return calleeInfo{}
+}
+
+// maxPartialChain bounds how many bound partial applications and copies
+// calleeOf follows back to a declaration.
+const maxPartialChain = 64
+
+// calleeParams is the parameters a call through funcNode may name: a
+// `fn`'s, a `host fn`'s or an interface function's, a lambda's bound to a
+// name, or a bound partial's open ones. Nil for a callee with none in
+// view, and for a copy, which has no parameter names.
+func (c *checker) calleeParams(funcNode ast.Node) []ast.Param {
+	return c.calleeOf(funcNode).named()
+}
+
+// calleeCopiesADeclaration reports whether a call's callee is a local
+// name that copies, directly or through other copies, a declared function
+// (`g = parse`, `g = Parser.parse`) or a lambda or a partial application
+// bound to a name (`alias = f` after `f = fn x = 1 -> x`). A `fn` and a
+// lambda bound to a name are two ways to name a function, so a copy of
+// either keeps its defaults.
+func (c *checker) calleeCopiesADeclaration(funcNode ast.Node) bool {
+	ci := c.calleeOf(funcNode)
+	return ci.copied && ci.params != nil
+}
+
+// partialOpenParams is the parameter list of the function a partial
+// application makes: the callee's parameter at each `&N`, in the order
+// the placeholders are written, with its name and default. A partial is
+// called by those names (`f = &connect("h", port: &1)` then `f(port: 80)`)
+// and leaves a defaulted one to its default, as the IR builder lowers it
+// (internal/irbuild/irpartial.go). Arguments reach slots as in any call
+// (placeArgs). It is nil when the callee's parameters are unknown or an
+// argument names no slot, so a call of the partial is checked as a call
+// through an unnamed function type.
+func (c *checker) partialOpenParams(call *ast.Call, depth int) []ast.Param {
+	params := c.calleeOfDepth(call.Func, depth).named()
+	if params == nil {
+		return nil
+	}
+	names := make([]string, len(params))
+	for i, p := range params {
+		if p.Destructure == nil {
+			names[i] = p.Name
+		}
+	}
+	slots := placeArgs(call.Args, 0, names, make([]Type, len(params)))
+	var open []ast.Param
+	for i, a := range call.Args {
+		slot, value := slots[i], valueOfArg(a)
+		if slot < 0 || slot >= len(params) {
+			return nil
+		}
+		if _, isOpen := value.(*ast.Placeholder); isOpen {
+			open = append(open, params[slot])
+		}
+	}
+	return open
+}
+
+// classifyCallee is the callee of call, classified from the reference the
+// checker recorded at its name and what calleeOf finds behind it. It runs
+// once the file's bodies are checked, when each reference's DispatchImpl
+// is final (settleCallees).
+func (c *checker) classifyCallee(funcNode ast.Node) Callee {
+	if _, self := funcNode.(*ast.SelfExpr); self {
+		// `self(x)` in an interface default: the implementor's
+		// constructor, which each instance names.
+		return Callee{Kind: CalleeConstructor}
+	}
+	pos, named := calleeKey(funcNode)
+	var ref *Symbol
+	if named {
+		ref = c.fa.References[pos]
+	}
+	if ref == nil {
+		// A value callee: a lambda, a call's result, a field of a value.
+		return Callee{Kind: CalleeValue}
+	}
+	base := ref
+	for base.Resolved != nil && base.Resolved != base {
+		base = base.Resolved
+	}
+	out := Callee{Ref: ref, File: base.SourceFile}
+	switch base.Kind {
+	case SymbolAssertion, SymbolTestSetup, SymbolControlFlow, SymbolTryOp:
+		out.Kind, out.File = CalleeKeyword, ""
+		return out
+	case SymbolEnumVariant:
+		out.Kind, out.Decl = CalleeVariant, base.Node
+		return out
+	case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
+		out.Kind, out.Decl = CalleeConstructor, base.Node
+		return out
+	}
+	value := false
+	switch base.Kind {
+	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce:
+		// A parameter's symbol points at the function that declares it.
+		value = true
+	}
+	switch d := base.Node.(type) {
+	case *ast.FuncDef:
+		if value {
+			break
+		}
+		out.Kind, out.Decl = CalleeFunction, d
+		return out
+	case *ast.ExternFunc:
+		out.Kind, out.Decl = CalleeHost, d
+		return out
+	case *ast.InterfaceMethod:
+		if fd, ok := ref.DispatchImpl.(*ast.FuncDef); ok {
+			out.Kind, out.Decl = CalleeImpl, fd
+			if p := c.fa.Program(); p != nil {
+				if declaring := p.ScopedFunctionFiles[fd]; declaring != nil {
+					out.File = declaring.FilePath
+				}
+			}
+			return out
+		}
+		out.Kind, out.Decl = CalleeInterface, d
+		return out
+	}
+	// A parameter, a binding, a field or a `once`: a function value. One
+	// that copies a declared function names it.
+	out.Kind, out.File = CalleeValue, ""
+	if ci := c.calleeOf(funcNode); ci.copied && ci.declared {
+		out.Decl, out.File, out.Copy = ci.sym.Node, ci.sym.SourceFile, ci.copyOf
+	}
+	return out
+}
+
+// settleCallees classifies the callee of every recorded call, once every
+// body is checked and the dispatch records are final.
+func (c *checker) settleCallees() {
+	for n, rc := range c.fa.Calls {
+		switch n := n.(type) {
+		case *ast.Call:
+			rc.Callee = c.classifyCallee(n.Func)
+		case *ast.Then, *ast.Tap:
+			// The stage's function, called with the piped value.
+			rc.Callee = Callee{Kind: CalleeValue}
+			if tap, ok := n.(*ast.Tap); ok && tap.Name != nil {
+				rc.Callee = c.classifyCallee(tap.Name)
+			}
+		}
+	}
+}

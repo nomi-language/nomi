@@ -1647,6 +1647,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkUndeterminedTypeArgs()
 	c.closeOpenVariables()
 	c.settleCallDefaults()
+	c.settleCallees()
 	c.recordCallInterfaces(nodes)
 	c.recordHoleDisplays()
 	c.recordOperatorUses()
@@ -7270,7 +7271,6 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			c.addError(acc.Line, acc.Col, fieldAccessorPipeStageMessage(acc))
 		} else if call, ok := rhs.(*ast.Call); ok {
 			pipeCall = call
-			defer c.recordUnroutedCall(call, true)
 			c.noteIterCallbacks(call, n.Left)
 			if earlyCall {
 				right = earlyCallee
@@ -8938,7 +8938,6 @@ func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) 
 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	ty := c.checkCallExpr(n, expected)
-	c.recordUnroutedCall(n, false)
 	c.checkEmbeddedPathCall(n.Func, n.Args)
 	if len(n.Args) > 0 {
 		c.notePlainCounterpart(n, n.Args[0], c.fa.ExprTypes[n.Args[0]], ty, len(n.Args))
@@ -9482,6 +9481,7 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, expected Type) (Type, 
 	if !ok {
 		return nil, false
 	}
+	c.recordPositional(n, false)
 	// A partial (`&Int.add(7, &1)`): each open operand takes the expected
 	// function's parameter of its number, and the call is a function of its
 	// open operands whose result is the impl's.
@@ -9526,6 +9526,7 @@ func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, piped ast.Nod
 	if !ok {
 		return nil, false
 	}
+	c.recordPositional(stage, true)
 	right := c.checkNode(stage.Args[0])
 	if right == nil {
 		return nil, true
@@ -9831,6 +9832,7 @@ func (c *checker) isTestingCheckCall(n *ast.Call) bool {
 }
 
 func (c *checker) checkTestingCheckCall(n *ast.Call) Type {
+	c.recordPositional(n, false)
 	line, col := testingCheckKeywordPos(n)
 	if len(n.Args) != 1 {
 		c.report(arityError(n, n.Args, 1, 0, fmt.Sprintf("testing.check expects 1 argument, got %d", len(n.Args))))
@@ -10526,38 +10528,6 @@ func (c *checker) calleeIsNamelessValue(funcNode ast.Node) bool {
 		return !literal
 	case *ast.Call, *ast.If, *ast.Case, *ast.Block, *ast.TryOp, *ast.Dbg, *ast.Unwrap:
 		return true
-	}
-	return false
-}
-
-// calleeCopiesADeclaration reports whether a call's callee is a binding that
-// copies, directly or through other copies, a declared function
-// (`g = parse`, `g = Parser.parse`) or a lambda or a partial application
-// bound to a name (`alias = f` after `f = fn x = 1 -> x`). A `fn` and a
-// lambda bound to a name are two ways to name a function, so a copy of
-// either keeps its defaults, which the IR builder supplies by following the
-// value back to the declaration (callablePlan); it has no parameter names.
-func (c *checker) calleeCopiesADeclaration(funcNode ast.Node) bool {
-	for depth := 0; depth < maxPartialChain; depth++ {
-		id, ok := funcNode.(*ast.Ident)
-		if !ok {
-			return false
-		}
-		sym, ok := c.callFuncSym(id)
-		if !ok || sym.Kind != SymbolBinding {
-			return false
-		}
-		b, ok := sym.Node.(*ast.Binding)
-		if !ok {
-			return false
-		}
-		if c.calleeParams(id) != nil {
-			return depth > 0
-		}
-		if _, named := c.namedFuncParams(b.Value); named {
-			return true
-		}
-		funcNode = b.Value
 	}
 	return false
 }
@@ -12241,101 +12211,6 @@ func (c *checker) callFuncSym(funcNode ast.Node) (*Symbol, bool) {
 	return sym, true
 }
 
-// calleeParams returns the parameter list of the callable that funcNode
-// resolves to, supporting:
-//   - direct fn references (`add(...)` → *ast.FuncDef)
-//   - host fn references (`io.print(...)` → *ast.ExternFunc)
-//   - lambdas bound to a name (`f = fn x -> ...; f(...)` → *ast.Binding whose
-//     Value is *ast.Lambda)
-//   - partial applications bound to a name (`f = connect(_, port: _)`):
-//     the callee's parameters at the open slots (partialOpenParams)
-//
-// Returns nil when the callee can't be resolved or isn't a callable with
-// known params (e.g. a higher-order arg, an interface-method dispatch).
-func (c *checker) calleeParams(funcNode ast.Node) []ast.Param {
-	return c.calleeParamsDepth(funcNode, 0)
-}
-
-func (c *checker) calleeParamsDepth(funcNode ast.Node, depth int) []ast.Param {
-	sym, ok := c.callFuncSym(funcNode)
-	if !ok {
-		return nil
-	}
-	// A parameter's symbol points at the function that declares it, whose
-	// parameters are not the parameter's own: `g` in `fn apply(g: (Int) ->
-	// Int)` has a function type and no names.
-	if sym.Kind == SymbolParam {
-		return nil
-	}
-	switch def := sym.Node.(type) {
-	case *ast.FuncDef:
-		return def.Params
-	case *ast.ExternFunc:
-		return def.Params
-	case *ast.InterfaceMethod:
-		// An interface-qualified or type-parameter-qualified call
-		// (`Display.to_string(value: x)`, `T.to_string(value: x)`,
-		// `Struct.update(p, updates: {...})`) names the interface's own
-		// parameters.
-		return def.Params
-	case *ast.Binding:
-		switch v := def.Value.(type) {
-		case *ast.Lambda:
-			return v.Params
-		case *ast.Capture:
-			if call := v.PartialCall(); call != nil {
-				if depth < maxPartialChain {
-					return c.partialOpenParams(call, depth+1)
-				}
-				return nil
-			}
-			return captureParams(v)
-		}
-	}
-	return nil
-}
-
-// maxPartialChain bounds how many bound partial applications calleeParams
-// follows back to a declaration.
-const maxPartialChain = 64
-
-// partialOpenParams is the parameter list of the function a partial
-// application makes: the callee's parameter at each `_`, in the order the
-// placeholders are written, with its name and default. A partial is called by those
-// names (`f = connect("h", port: _)` then `f(port: 80)`) and leaves a
-// defaulted one to its default, as the IR builder lowers it
-// (internal/irbuild/irpartial.go). Arguments reach slots as in any call
-// (placeArgs). It is nil when the callee's parameters are
-// unknown or an argument names no slot, so a call of the partial is checked
-// as a call through an unnamed function type.
-func (c *checker) partialOpenParams(call *ast.Call, depth int) []ast.Param {
-	params := c.calleeParamsDepth(call.Func, depth)
-	if params == nil {
-		return nil
-	}
-	names := make([]string, len(params))
-	for i, p := range params {
-		if p.Destructure == nil {
-			names[i] = p.Name
-		}
-	}
-	slots := positionalSlots(call.Args, 0, names, make([]Type, len(params)))
-	var open []ast.Param
-	for i, a := range call.Args {
-		slot, value := slots[i], a
-		if na, named := a.(*ast.NamedArg); named {
-			slot, value = namedArgSlot(na.Name, names), na.Value
-		}
-		if slot < 0 || slot >= len(params) {
-			return nil
-		}
-		if _, isOpen := value.(*ast.Placeholder); isOpen {
-			open = append(open, params[slot])
-		}
-	}
-	return open
-}
-
 // callParamIndex returns the slot index of the parameter named `name` in
 // the function being called via funcNode. Returns -1 when not found.
 func (c *checker) callParamIndex(funcNode ast.Node, name string) int {
@@ -12364,6 +12239,7 @@ func (c *checker) callParamName(funcNode ast.Node, paramIdx int) string {
 // literal of the type, built from the tuple's elements, is `Pair(1, "x")`
 // (checkNamedTupleLit).
 func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *TupleType) {
+	c.recordPositional(n, false)
 	// Call-form: exactly one arg whose type matches the inner tuple type.
 	if len(n.Args) == 1 {
 		argTy := c.checkNodeExpecting(n.Args[0], inner)
@@ -12430,6 +12306,7 @@ func (c *checker) checkTupleDistinctArgs(n *ast.Call, dt *DistinctType, inner *T
 // types, mirroring how `Box{v: 1}` (literal-attach) infers `Box<Int>`.
 // The returned StructType carries the inferred TypeArgs.
 func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
+	c.recordPositional(n, false)
 	c.checkOpaqueStructCall(n, st)
 	if c.reportNamedCtorArgs(n.Args, fmt.Sprintf(structCallFormNameHint, st.Name, st.Name)) {
 		return st
@@ -12510,6 +12387,7 @@ func (c *checker) checkOpaqueStructCall(n *ast.Call, st *StructType) {
 // struct as its expected type, so the record's fields are matched by type,
 // as for a non-literal argument.
 func (c *checker) checkPipedStructCallForm(call *ast.Call, piped ast.Node, pipedTy Type, st *StructType) Type {
+	c.recordPositional(call, true)
 	c.checkOpaqueStructCall(call, st)
 	if len(call.Args) != 0 {
 		for _, arg := range call.Args {
