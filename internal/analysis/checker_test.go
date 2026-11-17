@@ -5849,6 +5849,37 @@ func TestCheckHostFnParamDefault(t *testing.T) {
 	expectError(t, errs, "undefined variable 'nowhere'")
 }
 
+// An interface function's parameter default sees the parameters before it,
+// `self`'s included, as a fn's does, and not the parameter itself or one
+// after it.
+func TestCheckInterfaceDefaultParamReadsEarlierParams(t *testing.T) {
+	_, errs := checkSource(`interface Shape
+  fn side(value: self) -> Int
+
+  open fn area(value: self, scale: Int = 1, extra: Int = scale * 2 + Shape.side(value)) -> Int
+    Shape.side(value) * scale + extra
+  end
+end
+`)
+	expectNoErrors(t, errs)
+	_, errs = checkSource(`interface Shape
+  open fn area(_value: self, scale: Int = 1, extra: String = scale * 2) -> String
+    extra
+  end
+end
+`)
+	expectError(t, errs, "default value for parameter 'extra' is Int, expected String")
+	for _, sig := range []struct{ params, undefined string }{
+		{"_value: self, scale: Int = extra, extra: Int = 2", "extra"},
+		{"_value: self, scale: Int = scale, extra: Int = 2", "scale"},
+	} {
+		_, errs = checkSource("interface Shape\n  open fn area(" + sig.params + ") -> Int\n    scale + extra\n  end\nend\n")
+		expectError(t, errs, "undefined variable '"+sig.undefined+"'")
+		_, errs = checkSource("fn area(" + strings.TrimPrefix(sig.params, "_value: self, ") + ") -> Int\n  scale + extra\nend\n")
+		expectError(t, errs, "undefined variable '"+sig.undefined+"'")
+	}
+}
+
 // A file qualifier is not a value: alone as a statement, bound, or in a
 // list, it is an error at the name. As a qualifier it still reaches the
 // file's members.

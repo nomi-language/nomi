@@ -2567,14 +2567,7 @@ func (c *checker) checkFunc(fn *ast.FuncDef) {
 	// see fix I-1). Mirrors the lambda param paths, which never go through
 	// buildFuncType and so derive (and report once) inline.
 	c.checkDestructureParams(fn.Params, ft)
-	if len(ft.Params) == len(fn.Params) {
-		for i, p := range fn.Params {
-			c.checkParamDefault(p, ft.Params[i], func(t Type) {
-				ft.Params[i] = t
-				attachParamType(c.fa, p.Name, p.Line, p.Col, t)
-			})
-		}
-	}
+	c.checkParamDefaults(fn.Params, ft)
 
 	// If the body's trailing expression is a list literal and the declared
 	// return type is a list, swap that expression's check to the
@@ -6499,8 +6492,6 @@ func (c *checker) requiredImplSignature(iface *InterfaceType, sig *MethodSig, re
 // should obey the same body/return rules and may call sibling interface
 // functions by bare name.
 func (c *checker) checkInterfaceDefaults(n *ast.InterfaceDef) {
-	c.checkInterfaceDefaultParamDefaults(n)
-
 	it, ok := c.reg.Lookup(n.Name).(*InterfaceType)
 	if !ok || it == nil {
 		return
@@ -6534,6 +6525,7 @@ func (c *checker) checkInterfaceDefaults(n *ast.InterfaceDef) {
 		// A destructuring parameter's names (`self(n)`, `(a, b): (Int,
 		// Int)`) are typed from the parameter's type, as in a function.
 		c.checkDestructureParams(m.Params, ft)
+		c.checkParamDefaults(m.Params, ft)
 
 		var bodyTy Type
 		if block, ok := m.Body.(*ast.Block); ok {
@@ -6568,57 +6560,6 @@ func (c *checker) checkInterfaceDefaults(n *ast.InterfaceDef) {
 			}
 			if !matched {
 				c.addMismatch(m.Line, m.Col, ft.Return, bodyTy, c.typef("return type mismatch: expected %s, got %s", ft.Return, bodyTy))
-			}
-		}
-	}
-}
-
-// checkInterfaceDefaultParamDefaults type-checks the default value of each
-// parameter of an interface DEFAULT method against that parameter's declared
-// type. The main checker loop doesn't otherwise visit interface bodies with
-// expected-type context, so without this an interface default's param default
-// is never type-checked — a mismatched `count: Int = "nope"` would slip through
-// to a runtime surprise. Resolved param types come from the already-built
-// MethodSig (index-aligned with the AST params). Only default methods
-// (Body != nil) carry param defaults that apply — required and host-backed
-// methods reject defaults at parse time. (Dot-shorthand defaults are already
-// resolved by the parser from the annotation; this validates them too.)
-func (c *checker) checkInterfaceDefaultParamDefaults(n *ast.InterfaceDef) {
-	it, ok := c.reg.Lookup(n.Name).(*InterfaceType)
-	if !ok {
-		return
-	}
-	for mi := range n.Methods {
-		m := &n.Methods[mi]
-		if m.Body == nil {
-			continue
-		}
-		var sig *MethodSig
-		for si := range it.Methods {
-			if it.Methods[si].Name == m.Name {
-				sig = &it.Methods[si]
-				break
-			}
-		}
-		if sig == nil {
-			continue
-		}
-		for pi := range m.Params {
-			p := m.Params[pi]
-			if p.Default == nil || pi >= len(sig.Params) {
-				continue
-			}
-			paramTy := sig.Params[pi]
-			if paramTy == nil {
-				continue
-			}
-			defTy := c.checkExitless(paramDefaultExitless(p), func() Type {
-				return c.checkNodeExpecting(p.Default, paramTy)
-			})
-			if defTy != nil && !c.argMatchesParam(defTy, paramTy, c.recPos(p.Line, p.Col), RecordingKindGenericBoundCheck) {
-				c.addError(p.Line, p.Col, c.typef(
-					"interface function '%s': default value for %s is %s, expected %s",
-					m.Name, paramLabel(p), defTy, paramTy))
 			}
 		}
 	}
@@ -18834,6 +18775,22 @@ func (c *checker) checkExternFunc(n *ast.ExternFunc) {
 	c.fnTypeParams = declaredTypeParamsByName(ft, n.TypeParams)
 	defer func() { c.fnTypeParams = prevTP }()
 	for i, p := range n.Params {
+		c.checkParamDefault(p, ft.Params[i], func(t Type) {
+			ft.Params[i] = t
+			attachParamType(c.fa, p.Name, p.Line, p.Col, t)
+		})
+	}
+}
+
+// checkParamDefaults checks the defaults of a function's parameters, whose
+// types are ft.Params, index-aligned with params: a `fn`'s and an interface
+// default's alike. The front end binds the parameters so that each default
+// sees the parameters before it.
+func (c *checker) checkParamDefaults(params []ast.Param, ft *FuncType) {
+	if len(ft.Params) != len(params) {
+		return
+	}
+	for i, p := range params {
 		c.checkParamDefault(p, ft.Params[i], func(t Type) {
 			ft.Params[i] = t
 			attachParamType(c.fa, p.Name, p.Line, p.Col, t)

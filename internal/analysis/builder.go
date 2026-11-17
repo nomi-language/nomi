@@ -4531,37 +4531,12 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 			methodInner := b.defineTypeParams(m.TypeParams, ifaceInner)
 			b.walkWhereClauses(m.WhereClauses, methodInner)
 			child := NewScope(methodInner)
-			// Walk param type annotations and default values in the interface
-			// method scope (not param scope), before defining the params — a
-			// default can't reference a sibling param. This records references
-			// for names used in defaults (e.g. `loud: Bool = False`), so the
-			// checker's validation of default values
-			// (checkInterfaceDefaultParamDefaults) can resolve them; without it
-			// bare-name defaults read as undefined.
 			for _, p := range m.Params {
 				b.walkTypeExpr(p.TypeAnnotation, methodInner)
-				if p.Default != nil {
-					b.walkNode(p.Default, methodInner)
-				}
 			}
-			for _, p := range m.Params {
-				if p.Destructure != nil {
-					b.defineParamPattern(p.Destructure, child, m)
-					continue
-				}
-				sym := &Symbol{
-					Name: p.Name,
-					Kind: SymbolParam,
-					Pos:  Pos{Line: p.Line, Col: p.Col},
-					Node: m,
-				}
-				if !ast.IsDiscardName(p.Name) {
-					child.Define(sym)
-				}
-				if p.Line > 0 {
-					b.define(sym.Pos, sym)
-				}
-			}
+			// The parameters are bound as a function's are: each default
+			// sees the parameters before it.
+			b.defineParams(m.Params, child, m)
 			if block, ok := m.Body.(*ast.Block); ok {
 				setScopeSpan(child, block.Line, block.Col, block.EndLine, block.EndCol)
 				if methodInner != ifaceInner {

@@ -42,9 +42,9 @@ import (
 // what makes it a hole at all, and so slot i's accessor always has slots
 // 0..i-1 in hand.
 //
-// It has to take them. A `fn`'s default MAY name an earlier parameter (the
-// front end permits it for a `fn` and rejects it for an interface method),
-// so the accessor's signature is the prefix and its body is slot's default,
+// It has to take them. A default MAY name an earlier parameter, a `fn`'s
+// and an interface function's alike (ifaceSlotDefault's accessor takes the
+// prefix too), so the accessor's signature is the prefix and its body is slot's default,
 // lowered with the prefix in hand (irStdSlotRetain).
 //
 // # WHERE IT IS BUILT IS THE POINT, NOT AN IMPLEMENTATION DETAIL
