@@ -803,12 +803,12 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 // call form (`Box({v: 1})`, `{v: 2} |> Box()`) t is the record of.
 // instantiate is the one genericTemplateNamed handed back, so an instance of
 // another file's template is built there and mirrored here.
-func (bl *irScalarBuilder) genericStructMake(t *ast.StructLit, typed ast.Node, tpl *genericTemplate, instantiate func([]kind) (kind, bool)) (ir.Temp, kind, bool, bool) {
-	args, ok := bl.g.literalTypeArgs(typed, len(tpl.params))
+func (bl *irScalarBuilder) genericStructMake(t *ast.StructLit, typed ast.Node, tpl *genericTemplate, instantiate typeInstantiator) (ir.Temp, kind, bool, bool) {
+	args, types, ok := bl.g.literalTypeArgs(typed, len(tpl.params))
 	if !ok {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	k, ok := instantiate(args)
+	k, ok := instantiate(args, types)
 	if !ok || k.tag != tagNamed {
 		return ir.NoTemp, kindInvalid, false, false
 	}
@@ -987,7 +987,7 @@ func (bl *irScalarBuilder) stdGenStructMake(t *ast.StructLit, a *stdGenStructAnc
 	if len(t.Fields) != len(a.decl.Fields) {
 		return no()
 	}
-	args, ok := bl.g.literalTypeArgs(t, len(a.decl.TypeParams))
+	args, _, ok := bl.g.literalTypeArgs(t, len(a.decl.TypeParams))
 	if !ok {
 		return no()
 	}

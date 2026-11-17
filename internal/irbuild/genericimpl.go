@@ -275,7 +275,7 @@ func (g *gen) registerInstanceImpls(tpl *genericTemplate, d *typeDef, args []kin
 		return "", ""
 	}
 	recv := named(d)
-	g.pushGenericSubst(tpl, args)
+	g.pushGenericSubst(substImpl, tpl, args, d.genericTypes)
 	defer g.popGenericSubst()
 	for _, it := range tpl.impls {
 		if it.why != "" {
@@ -297,7 +297,7 @@ func (g *gen) registerInstanceImpls(tpl *genericTemplate, d *typeDef, args []kin
 		// an unresolved name again, which is the refusal this mechanism exists
 		// to dissolve, arriving one phase later.
 		g.genericImplQueue = append(g.genericImplQueue,
-			&genericImplInst{impl: id, tpl: tpl, args: args})
+			&genericImplInst{impl: id, tpl: tpl, args: args, recv: d})
 	}
 	tpl.registerSiblingInstances(d)
 	return "", ""
@@ -398,15 +398,9 @@ func (g *gen) flushGenericImpls() {
 	// flush without building the earlier ones again.
 	for ; g.genericImplsDone < len(g.genericImplQueue); g.genericImplsDone++ {
 		e := g.genericImplQueue[g.genericImplsDone]
-		if e.subst != nil {
-			g.pushIfaceSubst(e.subst)
-			g.emitImpl(e.impl)
-			g.popIfaceSubst()
-			continue
-		}
-		g.pushGenericSubst(e.tpl, e.args)
+		g.pushGenericImplInst(e)
 		g.emitImpl(e.impl)
-		g.popGenericSubst()
+		g.popSubst()
 	}
 }
 
@@ -421,6 +415,10 @@ type genericImplInst struct {
 	impl *implDef
 	tpl  *genericTemplate
 	args []kind
+	// recv is the instance the block is for, whose checker types the
+	// frame carries (typeDef.genericTypes), read when the frame is entered
+	// since a later construction may supply them.
+	recv *typeDef
 	// subst is an already-solved frame, for a queue entry whose specialization
 	// is not a (template, arguments) pair. A METHOD instantiation is that case:
 	// its frame is the receiver's substitution plus the method's own solved
@@ -430,19 +428,34 @@ type genericImplInst struct {
 	subst map[string]kind
 }
 
+// pushGenericImplInst enters e's frame: the receiver instance's, or the
+// solved frame of a std container's impl at a program type.
+func (g *gen) pushGenericImplInst(e *genericImplInst) {
+	if e.subst != nil {
+		g.pushSubst(substImpl, e.impl, substFrame{kinds: e.subst})
+		return
+	}
+	var types []analysis.Type
+	if e.recv != nil {
+		types = e.recv.genericTypes
+	}
+	g.pushGenericSubst(substImpl, e.tpl, e.args, types)
+}
+
 // templateCallInstance is the instance of tpl a type-qualified call
 // `Span.new(1, 5)` or `Tree.value_or(Tree.Leaf, "none")` names when no
 // operand is already one: the impl block that supplies method, at the type
 // arguments the checker instantiated the call at (implRecvTypeArgs).
 func (g *gen) templateCallInstance(t *ast.Call, tpl *genericTemplate, method string) (kind, bool) {
 	var args []kind
+	var types []analysis.Type
 	for _, it := range tpl.impls {
 		for _, item := range it.decl.Items {
 			f, ok := implItemFunc(item)
 			if !ok || f.Name != method {
 				continue
 			}
-			got, ok := g.implRecvTypeArgs(t.Func, it.decl, len(tpl.params))
+			got, gotTypes, ok := g.implRecvTypedArgs(t.Func, it.decl, len(tpl.params))
 			if !ok {
 				return kindInvalid, false
 			}
@@ -451,7 +464,7 @@ func (g *gen) templateCallInstance(t *ast.Call, tpl *genericTemplate, method str
 				// the call is not this question's to settle.
 				return kindInvalid, false
 			}
-			args = got
+			args, types = got, gotTypes
 		}
 	}
 	if args == nil {
@@ -462,7 +475,7 @@ func (g *gen) templateCallInstance(t *ast.Call, tpl *genericTemplate, method str
 			return kindInvalid, false
 		}
 	}
-	k, ok := g.genericInstance(tpl, args)
+	k, ok := g.genericInstance(tpl, args, types)
 	if !ok || k.tag != tagNamed {
 		return kindInvalid, false
 	}
@@ -475,29 +488,44 @@ func (g *gen) templateCallInstance(t *ast.Call, tpl *genericTemplate, method str
 // argument the checker instantiated the call at (calleeTypeArgs), and a
 // concrete one (`impl Box<Int>`) is itself.
 func (g *gen) implRecvTypeArgs(ref ast.Node, ib *ast.ImplBlock, n int) ([]kind, bool) {
+	ks, _, ok := g.implRecvTypedArgs(ref, ib, n)
+	return ks, ok
+}
+
+// implRecvTypedArgs is implRecvTypeArgs with each argument the call
+// instantiated as the checker's type too (calleeTypedArgs); a concrete
+// one the receiver writes has none.
+func (g *gen) implRecvTypedArgs(ref ast.Node, ib *ast.ImplBlock, n int) ([]kind, []analysis.Type, bool) {
 	gt, ok := ib.Receiver.(*ast.GenericType)
 	if !ok || len(gt.Params) != n {
-		return nil, false
+		return nil, nil, false
 	}
 	names := analysis.ReceiverTypeParamNames(ib.Receiver, g.declaresTypeName)
 	out := make([]kind, n)
+	var types []analysis.Type
 	for i, p := range gt.Params {
 		if i < len(names) && names[i] != "" {
-			ks, ok := g.calleeTypeArgs(ref, names[i:i+1])
+			ks, ts, ok := g.calleeTypedArgs(ref, names[i:i+1])
 			if !ok {
-				return nil, false
+				return nil, nil, false
 			}
 			out[i] = ks[0]
+			if ts[0] != nil {
+				if types == nil {
+					types = make([]analysis.Type, n)
+				}
+				types[i] = ts[0]
+			}
 			continue
 		}
 		k := g.typeOf(p)
 		// kindInvalid: lookup — a concrete receiver argument with no kind names no instance, and the caller tries the next route.
 		if k == kindInvalid {
-			return nil, false
+			return nil, nil, false
 		}
 		out[i] = k
 	}
-	return out, true
+	return out, types, true
 }
 
 // implsOf is every impl block registered for the receiver k: the module's own

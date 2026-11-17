@@ -253,3 +253,31 @@ func TestPairedTypeChildren(t *testing.T) {
 		t.Errorf("a primitive does not have its own shape")
 	}
 }
+
+// ReplaceTypeParams puts a type for each type parameter at every depth,
+// shares a type that holds none, and says when one had no answer.
+func TestTypeWalk_ReplaceTypeParams(t *testing.T) {
+	tp, other := &TypeParam_{Name_: "T"}, &TypeParam_{Name_: "U"}
+	by := func(p *TypeParam_) (Type, bool) {
+		if p.Name_ == "T" {
+			return TypeInt, true
+		}
+		return nil, false
+	}
+	in := &FuncType{Params: []Type{&ListType{Elem: tp}}, Return: &MapType{Key: TypeString, Val: tp}}
+	want := &FuncType{Params: []Type{&ListType{Elem: TypeInt}}, Return: &MapType{Key: TypeString, Val: TypeInt}}
+	out, all := ReplaceTypeParams(in, by)
+	if !all || out.String() != want.String() {
+		t.Errorf("ReplaceTypeParams(%s) = %s, %v; want %s", in, out, all, want)
+	}
+	if in.Params[0].(*ListType).Elem != Type(tp) {
+		t.Errorf("ReplaceTypeParams changed the type it was given")
+	}
+	closed := &ListType{Elem: TypeString}
+	if out, all := ReplaceTypeParams(closed, by); out != Type(closed) || !all {
+		t.Errorf("a type with no type parameter is not itself: %s, %v", out, all)
+	}
+	if _, all := ReplaceTypeParams(&TupleType{Elems: []Type{tp, other}}, by); all {
+		t.Errorf("a type parameter with no answer is reported as replaced")
+	}
+}

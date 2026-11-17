@@ -139,7 +139,7 @@ func (g *gen) ifaceDefaultFrameAt(t *ast.Call, o ifaceParamDefault) (map[string]
 // kind want in frame, under this gen's names.
 func (bl *irScalarBuilder) ifaceDefaultHere(p ast.Param, frame map[string]kind, want kind) (ir.Temp, kind, bool) {
 	if len(frame) > 0 {
-		bl.g.pushIfaceSubst(frame)
+		bl.g.pushIfaceSubst(substIfaceDefault, p.Default, frame, nil)
 		defer bl.g.popIfaceSubst()
 	}
 	src, k, _, ok := bl.lowerWant(p.Default, want)
@@ -256,7 +256,7 @@ func (g *gen) flushIfaceSlotDefaults() {
 			}
 			sig := &fnSig{params: params, decl: fd, lowerable: true, ifaceFrame: r.frame}
 			if len(r.frame) > 0 {
-				g.pushIfaceSubst(r.frame)
+				g.pushIfaceSubst(substIfaceDefault, r.key.im, r.frame, nil)
 			}
 			g.irSlotAccessorRetain(fd, sig, r.sym, r.name, slot)
 			if len(r.frame) > 0 {

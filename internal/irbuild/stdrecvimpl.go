@@ -103,7 +103,7 @@ func (g *gen) stdRecvTemplateOf(ib *ast.ImplBlock) (*stdRecvTemplate, bool) {
 	if !named {
 		return nil, false
 	}
-	g.pushIfaceSubst(probe)
+	g.pushIfaceSubst(substProbe, ib, probe, nil)
 	k := g.typeOf(ib.Receiver)
 	g.popIfaceSubst()
 	head, _, ok := stdRecvParts(k)
@@ -197,7 +197,7 @@ func (t *stdRecvTemplate) match(g *gen, args []kind) (map[string]kind, bool) {
 		if p != "" {
 			continue
 		}
-		g.pushIfaceSubst(frame)
+		g.pushIfaceSubst(substProbe, t, frame, nil)
 		want := g.typeOf(t.args[i])
 		g.popIfaceSubst()
 		if want != args[i] {
@@ -249,7 +249,7 @@ func (g *gen) stdRecvImplsAt(k kind, iface string, item *ast.FuncDef) []*implDef
 		// Recorded before the registration, which resolves the block's
 		// signatures and may ask for k again.
 		g.stdRecvDone[key] = nil
-		g.pushIfaceSubst(frame)
+		g.pushIfaceSubst(substImpl, t.decl, frame, nil)
 		d := g.registerImplAt(t.decl, k)
 		g.popIfaceSubst()
 		if !d.lowerable {

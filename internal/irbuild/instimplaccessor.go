@@ -78,16 +78,11 @@ func (g *gen) flushInstImplAccessors() {
 }
 
 func (g *gen) instImplAccessorsBuild(r *instImplAccessorReq) {
-	if r.inst.subst != nil {
-		g.pushIfaceSubst(r.inst.subst)
-		defer g.popIfaceSubst()
-	} else {
-		g.pushGenericSubst(r.inst.tpl, r.inst.args)
-		defer g.popGenericSubst()
-	}
+	g.pushGenericImplInst(r.inst)
+	defer g.popSubst()
 	defer g.enterTypeScope(r.d.typeScope)()
 	if r.d.ifaceSubst != nil {
-		g.pushIfaceSubst(r.d.ifaceSubst)
+		g.pushIfaceSubst(substIfaceImpl, r.d, r.d.ifaceSubst, r.d.ifaceSubstTypes)
 		defer g.popIfaceSubst()
 	}
 	fd := r.it.decl

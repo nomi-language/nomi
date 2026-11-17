@@ -745,8 +745,8 @@ func (g *gen) refinementBaseAt(dt *analysis.DistinctType, args []kind) kind {
 	for i, def := range dt.TypeParamDefs {
 		frame[def.Name_] = args[i]
 	}
-	g.genericSubst = append(g.genericSubst, frame)
-	defer func() { g.genericSubst = g.genericSubst[:len(g.genericSubst)-1] }()
+	g.pushSubst(substRefinement, dt, substFrame{kinds: frame})
+	defer g.popSubst()
 	return g.project(analysis.RefinementBase(dt))
 }
 
@@ -809,8 +809,8 @@ func (g *gen) refinementBaseKind(t *ast.RefinementBaseType) kind {
 				return kindInvalid
 			}
 		}
-		g.genericSubst = append(g.genericSubst, frame)
-		defer func() { g.genericSubst = g.genericSubst[:len(g.genericSubst)-1] }()
+		g.pushSubst(substRefinement, dt, substFrame{kinds: frame})
+		defer g.popSubst()
 		return g.project(analysis.RefinementBase(analysis.DistinctInner(dt)))
 	}
 	st, ok := sym.Type.(*analysis.StructType)

@@ -87,13 +87,13 @@ func (g *gen) registerSiblingInstanceImpl(tpl *genericTemplate, ib *ast.ImplBloc
 		}
 		args[i] = k
 	}
-	g.pushGenericSubst(tpl, args)
+	g.pushGenericSubst(substImpl, tpl, args, inst.genericTypes)
 	id := g.registerImplAt(ib, recv)
 	g.popGenericSubst()
 	if !id.lowerable {
 		return
 	}
-	g.genericImplQueue = append(g.genericImplQueue, &genericImplInst{impl: id, tpl: tpl, args: args})
+	g.genericImplQueue = append(g.genericImplQueue, &genericImplInst{impl: id, tpl: tpl, args: args, recv: inst})
 }
 
 // registerSiblingInstances is the owner's half: inst's impls are registered

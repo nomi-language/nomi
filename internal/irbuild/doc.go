@@ -806,6 +806,35 @@
 // no exception: the checker records its calls and expressions as it
 // records written ones (the analysis package doc, "Elaboration").
 //
+// While an instance is lowered its type parameters are a frame on
+// `g.genericSubst` (`substFrame`, entered by `pushSubst`), keyed by name,
+// innermost frame first. A frame binds each parameter to a kind
+// (`genericSubstKind`) and, where the entry that made the instance read
+// one, to the checker's type it stands for (`genericSubstType`). The
+// checker's type comes from the same record the kind is projected from:
+// `calleeTypedArgs` for a generic `fn` of this file or another, a generic
+// impl function, a nested generic `fn`, the receiver of a type-qualified
+// call's instance and a std template called by name; `literalTypeArgs`,
+// `projectGenericInstance` and `templateInstanceOf` for a generic type's
+// instance; analysis.ImplBlockTypeArgs for the generic interface an impl
+// block implements (`ifaceInstArgs`). A recorded type that names an
+// enclosing instance's type parameters has that instance's types put in
+// (`checkerTypeArg`, over analysis.ReplaceTypeParams). An instance is
+// interned by its kinds, so it carries the types of the first construction
+// that had them, and a generic type's instance adopts them from a later
+// one. Entries that read their arguments off an annotation (a generic
+// type's instance spelled `Box<Int>`, a generic typealias or refinement), a
+// receiver kind (`stdRecvTypeArgs`, a std container impl at a program type)
+// or an operand's kind (the std instances the builder asks for itself:
+// Debug, boxing, iterator bodies) have none, and the builder never builds
+// one from a kind. Nothing decides by the types yet. In a test binary, or
+// with NOMI_SUBST_VERIFY=1, each is held to its kind (`verifySubst`: the
+// type projected, in a std instance's gen through the program gen that
+// asked for it, is the frame's kind, or the same std interface held
+// through its other def, `sameStdIfaceHeld`), and
+// TestIRGolden_RecordsMatchTheVM counts the parameters entered without one
+// by entry (`maxSubstWithoutCheckerTypes`), a count that only goes down.
+//
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec
 // §4). Values carry their type identity, and the call selects the

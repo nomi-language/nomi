@@ -1504,12 +1504,12 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 // recordInstance is the instance of the generic struct template tpl the
 // struct call form over a record value builds: the one the checker typed
 // n, the call or the pipe it came from, as (literalTypeArgs).
-func (g *gen) recordInstance(n ast.Node, tpl *genericTemplate, instantiate func([]kind) (kind, bool)) *typeDef {
-	args, ok := g.literalTypeArgs(n, len(tpl.params))
+func (g *gen) recordInstance(n ast.Node, tpl *genericTemplate, instantiate typeInstantiator) *typeDef {
+	args, types, ok := g.literalTypeArgs(n, len(tpl.params))
 	if !ok {
 		return nil
 	}
-	k, ok := instantiate(args)
+	k, ok := instantiate(args, types)
 	if !ok || k.tag != tagNamed {
 		return nil
 	}

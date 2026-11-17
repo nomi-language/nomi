@@ -636,7 +636,7 @@ type gen struct {
 	// function's.
 	synthDefaults  map[*ast.Call]*analysis.DefaultedCall
 	ifaceSlotQueue []*irIfaceSlotReq
-	genericSubst   []map[string]kind
+	genericSubst   []substFrame
 	// defaultArgKinds is each default type argument this gen wrote into an
 	// annotation that left it out, as the declaring file resolves it. See
 	// defaulttypeargs.go.

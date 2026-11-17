@@ -353,7 +353,7 @@ func (g *gen) stdProgIfaceForImpl(ib *ast.ImplBlock) *ifaceDef {
 		return nil
 	}
 	if tpl := stdProgTemplate(d); tpl != nil {
-		subst, why, _ := g.ifaceInstArgs(tpl, ib)
+		subst, _, why, _ := g.ifaceInstArgs(tpl, ib)
 		if why != "" {
 			return nil
 		}

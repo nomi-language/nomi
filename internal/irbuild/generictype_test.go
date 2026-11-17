@@ -71,7 +71,7 @@ func TestGenericInstanceAtATypeParameterIsRefused(t *testing.T) {
 		t.Fatal("no `Box` template, so this test has nothing to gate")
 	}
 	tp := typeParamKind(&typeParamDef{nomi: "U"})
-	if k, built := g.genericInstance(tpl, []kind{tp}); built || k != kindInvalid {
+	if k, built := g.genericInstance(tpl, []kind{tp}, nil); built || k != kindInvalid {
 		t.Fatalf("genericInstance built %s at a bare type parameter. There is no concrete argument "+
 			"at that position, so the instance's `item` field would be a Go `any` — a "+
 			"representation nothing in this package emits or reads", k.nomi())

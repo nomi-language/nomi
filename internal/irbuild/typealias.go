@@ -366,8 +366,8 @@ func (g *gen) genericAliasKind(name string, params []ast.TypeExpr) (kind, bool) 
 		for i, p := range at.Params {
 			frame[p.Name_] = args[i]
 		}
-		g.genericSubst = append(g.genericSubst, frame)
-		defer func() { g.genericSubst = g.genericSubst[:len(g.genericSubst)-1] }()
+		g.pushSubst(substAlias, at, substFrame{kinds: frame})
+		defer g.popSubst()
 		return g.project(at.Target), true
 	}
 	if g.fa.Definitions[sym.Pos] != sym {
@@ -379,8 +379,8 @@ func (g *gen) genericAliasKind(name string, params []ast.TypeExpr) (kind, bool) 
 	for i, tp := range alias.TypeParams {
 		frame[tp.Name] = args[i]
 	}
-	g.genericSubst = append(g.genericSubst, frame)
-	defer func() { g.genericSubst = g.genericSubst[:len(g.genericSubst)-1] }()
+	g.pushSubst(substAlias, alias, substFrame{kinds: frame})
+	defer g.popSubst()
 	if alias.TargetTypeExpr != nil {
 		return g.typeOf(alias.TargetTypeExpr), true
 	}

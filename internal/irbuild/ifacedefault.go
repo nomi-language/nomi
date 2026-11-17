@@ -44,6 +44,8 @@ type ifaceDefaultInst struct {
 	// frame binds the interface's type parameters and the default's own,
 	// in this gen's kinds; nil when there are none.
 	frame map[string]kind
+	// types is the frame's checker types (substFrame).
+	types map[string]analysis.Type
 	// impl is the implementing block, impls the gen that registered it:
 	// what a call of the interface's function at the receiver reaches.
 	impl   *implDef
@@ -118,6 +120,7 @@ func (g *gen) defaultForwardCallee(d *implDef, it *implItem, params []kind) (*ir
 	// frames the block (emitImpl) and a generic default's instance
 	// (flushMethodInsts) pushed.
 	frame := map[string]kind{}
+	types := map[string]analysis.Type{}
 	var tps []ast.TypeParam
 	if d.iface.decl != nil {
 		tps = append(tps, d.iface.decl.TypeParams...)
@@ -130,8 +133,11 @@ func (g *gen) defaultForwardCallee(d *implDef, it *implItem, params []kind) (*ir
 			return nil, cannot
 		}
 		frame[tp.Name] = ik
+		if t, ok := g.genericSubstType(tp.Name); ok {
+			types[tp.Name] = t
+		}
 	}
-	inst := owner.ifaceDefaultInstance(d.iface, m.decl, recv, frame, d, g)
+	inst := owner.ifaceDefaultInstance(d.iface, m.decl, recv, frame, types, d, g)
 	if inst == nil || len(inst.params) != len(params) {
 		return nil, cannot
 	}
@@ -151,7 +157,7 @@ func (g *gen) defaultForwardCallee(d *implDef, it *implItem, params []kind) (*ir
 // implements through the mirror, at recv and frame, which are this gen's
 // kinds. It is nil when the default's signature is outside the subset
 // there. The body is queued for flushIfaceDefaults.
-func (g *gen) ifaceDefaultInstance(mirror *ifaceDef, im *ast.InterfaceMethod, recv kind, frame map[string]kind, impl *implDef, impls *gen) *ifaceDefaultInst {
+func (g *gen) ifaceDefaultInstance(mirror *ifaceDef, im *ast.InterfaceMethod, recv kind, frame map[string]kind, types map[string]analysis.Type, impl *implDef, impls *gen) *ifaceDefaultInst {
 	iface := g.declaredIface(mirror, frame)
 	if iface == nil {
 		return nil
@@ -170,8 +176,8 @@ func (g *gen) ifaceDefaultInstance(mirror *ifaceDef, im *ast.InterfaceMethod, re
 	}
 	inst := &ifaceDefaultInst{iface: iface, m: m, recv: recv, impl: impl, impls: impls}
 	if len(frame) > 0 {
-		inst.frame = frame
-		g.pushIfaceSubst(frame)
+		inst.frame, inst.types = frame, types
+		g.pushIfaceSubst(substIfaceDefault, im, frame, types)
 		defer g.popIfaceSubst()
 	}
 	prevSelf := g.defaultSelf
@@ -301,7 +307,7 @@ func (g *gen) emitIfaceDefault(inst *ifaceDefaultInst) {
 		g.defaultSelf, g.defaultInst, g.result = prevSelf, prevInst, prevResult
 	}()
 	if inst.frame != nil {
-		g.pushIfaceSubst(inst.frame)
+		g.pushIfaceSubst(substIfaceDefault, inst.m.decl, inst.frame, inst.types)
 		defer g.popIfaceSubst()
 	}
 	g.pushScope()

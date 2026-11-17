@@ -1,6 +1,10 @@
 package irbuild
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/nomi-language/nomi/internal/analysis"
+)
 
 // A monomorphized instance of another file's generic template: `Holder<Int>`
 // where `pub enum Holder<T>` is declared in a sibling file.
@@ -123,19 +127,19 @@ func (g *gen) instanceOwner(src *typeDef) *typeOwner {
 // The instantiator differs because the gen that builds the instance differs:
 // a local template's instance is built in this gen, and an imported one's in
 // the owner's gen and mirrored here (instantiateForeign).
-func (g *gen) genericTemplateNamed(name string) (*genericTemplate, func([]kind) (kind, bool), bool) {
+func (g *gen) genericTemplateNamed(name string) (*genericTemplate, typeInstantiator, bool) {
 	tpl := g.blockLocalTemplate(name)
 	if tpl == nil {
 		tpl = g.genericTemplates[name]
 	}
 	if tpl != nil {
-		return tpl, func(args []kind) (kind, bool) { return g.genericInstance(tpl, args) }, true
+		return tpl, func(args []kind, types []analysis.Type) (kind, bool) { return g.genericInstance(tpl, args, types) }, true
 	}
 	ref, found := g.foreignTemplate(name)
 	if !found {
 		return nil, nil, false
 	}
-	return ref.tpl, func(args []kind) (kind, bool) { return g.instantiateForeign(ref, args) }, true
+	return ref.tpl, func(args []kind, types []analysis.Type) (kind, bool) { return g.instantiateForeignAt(ref, args, types) }, true
 }
 
 // foreignTemplateRef is one imported module's generic template plus everything
@@ -225,6 +229,12 @@ func (g *gen) foreignTemplateOf(o *typeOwner) (foreignTemplateRef, bool) {
 // file's own `Inner` is the owner's mirror of `Inner`, which importKind
 // resolves back to this file's def when the instance's fields come home.
 func (g *gen) instantiateForeign(ref foreignTemplateRef, args []kind) (kind, bool) {
+	return g.instantiateForeignAt(ref, args, nil)
+}
+
+// instantiateForeignAt is instantiateForeign with types, the checker's types
+// for args or nil, which the owner's instance carries.
+func (g *gen) instantiateForeignAt(ref foreignTemplateRef, args []kind, types []analysis.Type) (kind, bool) {
 	there := make([]kind, len(args))
 	for i, a := range args {
 		// kindInvalid: propagates — a refused type ARGUMENT already reported.
@@ -237,7 +247,7 @@ func (g *gen) instantiateForeign(ref foreignTemplateRef, args []kind) (kind, boo
 		}
 		there[i] = k
 	}
-	k, built := ref.src.genericInstance(ref.tpl, there)
+	k, built := ref.src.genericInstance(ref.tpl, there, types)
 	if !built || k.def == nil {
 		return kindInvalid, false
 	}

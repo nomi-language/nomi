@@ -152,6 +152,10 @@ type typeDef struct {
 	// re-deriving them. See generictype.go.
 	genericOf   *genericTemplate
 	genericArgs []kind
+	// genericTypes is genericArgs as the checker's types, from the first
+	// construction or projection of the instance that read them (a type
+	// the checker solved), nil until one has (substFrame).
+	genericTypes []analysis.Type
 	// instOrigin is, on a MIRROR of another file's generic instance, the
 	// owner's own def for that instance, and nil everywhere else. It is how
 	// a mirror handed back to the owner (a generic function's argument kind
