@@ -1,0 +1,223 @@
+package analysis
+
+// The structure of a type is read in one place: typeChildren says which
+// types a type is built from, and withTypeChildren builds the same type
+// from others. walkType, typeHolds and mapType are the recursions over
+// them, so a walk that looks for something inside a type, or rebuilds a
+// type with part of it replaced, names only the kinds it treats specially
+// and reaches every other kind through these. A new kind of Type gets a
+// case in typeChildren and withTypeChildren
+// (TestTypeChildrenNamesEveryKind fails until it has both), and every
+// walk covers it.
+//
+// The children are the types a type expression writes: an element, a key
+// and value, tuple elements, anonymous struct fields, parameters and a
+// return, type arguments, a conjunction's members, a Partial's target, and
+// a solved inference variable's solution. A declared type's own structure
+// (a struct's fields, an enum's variants, a distinct type's Inner and
+// MoreParents, an interface's methods) is not among them: it is written
+// once in the declaration, a recursive declaration reaches itself through
+// it, and a walk that needs it reads it by name where it does.
+
+// maxTypeWalkDepth bounds a walk over a type. A type the checker builds is
+// finite; the bound holds a walk over one that a defect made cyclic.
+const maxTypeWalkDepth = 64
+
+// typeChildren is the types t is built from, one level down, in the order
+// t is written. An entry is nil where t leaves the position out (a
+// function type with no return).
+func typeChildren(t Type) []Type {
+	return typeChildrenIn(t, nil)
+}
+
+// typeChildrenIn is typeChildren, built in buf's storage where t does not
+// already hold its children as a slice, so a walk allocates nothing for a
+// list, a map or a function of a few parameters.
+func typeChildrenIn(t Type, buf []Type) []Type {
+	buf = buf[:0]
+	switch tt := t.(type) {
+	case nil:
+		return nil
+	case *PrimitiveType, *TypeParam_:
+		return nil
+	case *AliasTemplate:
+		// A generic alias is a registry entry, never the type of a value:
+		// a use is its Target instantiated (instantiateAlias).
+		return nil
+	case *TypeVar:
+		if tt.Resolved == nil {
+			return nil
+		}
+		return append(buf, tt.Resolved)
+	case *ListType:
+		return append(buf, tt.Elem)
+	case *MapType:
+		return append(buf, tt.Key, tt.Val)
+	case *TupleType:
+		return tt.Elems
+	case *EnumType:
+		return tt.TypeArgs
+	case *StructType:
+		return tt.TypeArgs
+	case *InterfaceType:
+		return tt.TypeArgs
+	case *DistinctType:
+		return tt.TypeArgs
+	case *ConjunctionType:
+		for _, m := range tt.Members {
+			if m == nil {
+				// A nil member stays a nil Type, not a typed nil.
+				buf = append(buf, nil)
+				continue
+			}
+			buf = append(buf, m)
+		}
+		return buf
+	case *PartialType:
+		return append(buf, tt.Inner)
+	case *AnonStructType:
+		for _, f := range tt.Fields {
+			buf = append(buf, f.Type)
+		}
+		return buf
+	case *FuncType:
+		return append(append(buf, tt.Params...), tt.Return)
+	}
+	return nil
+}
+
+// withTypeChildren is t built from kids in place of typeChildren(t), which
+// kids matches in length and order. A solved variable becomes the type
+// that replaces its solution. A conjunction whose members would no longer
+// all be interfaces is returned as it is.
+func withTypeChildren(t Type, kids []Type) Type {
+	switch tt := t.(type) {
+	case nil:
+		return nil
+	case *PrimitiveType, *TypeParam_, *AliasTemplate:
+		return t
+	case *TypeVar:
+		if tt.Resolved == nil {
+			return t
+		}
+		return kids[0]
+	case *ListType:
+		return &ListType{Elem: kids[0]}
+	case *MapType:
+		return &MapType{Key: kids[0], Val: kids[1]}
+	case *TupleType:
+		return &TupleType{Elems: kids}
+	case *EnumType:
+		c := *tt
+		c.TypeArgs = kids
+		return &c
+	case *StructType:
+		c := *tt
+		c.TypeArgs = kids
+		return &c
+	case *InterfaceType:
+		c := *tt
+		c.TypeArgs = kids
+		return &c
+	case *DistinctType:
+		c := *tt
+		c.TypeArgs = kids
+		return &c
+	case *ConjunctionType:
+		members := make([]*InterfaceType, len(kids))
+		for i, k := range kids {
+			m, ok := k.(*InterfaceType)
+			if !ok || m == nil {
+				return t
+			}
+			members[i] = m
+		}
+		return NewConjunction(members)
+	case *PartialType:
+		return &PartialType{Inner: kids[0]}
+	case *AnonStructType:
+		fields := make([]FieldDef, len(tt.Fields))
+		copy(fields, tt.Fields)
+		for i := range fields {
+			fields[i].Type = kids[i]
+		}
+		return &AnonStructType{Fields: fields}
+	case *FuncType:
+		c := *tt
+		n := len(tt.Params)
+		c.Params, c.Return = kids[:n:n], kids[n]
+		return &c
+	}
+	return t
+}
+
+// walkType calls visit on t and then on each type inside it
+// (typeChildren), a type before its children. A visit that answers false
+// keeps the walk out of that type's children. A solved inference variable
+// is visited and then its solution, so a visit that looks for an unsolved
+// variable checks Resolved, and one that must not look through a solved
+// variable answers false for it.
+func walkType(t Type, visit func(Type) bool) {
+	walkTypeDepth(t, visit, 0)
+}
+
+func walkTypeDepth(t Type, visit func(Type) bool, depth int) {
+	if t == nil || depth > maxTypeWalkDepth || !visit(t) {
+		return
+	}
+	var buf [4]Type
+	for _, c := range typeChildrenIn(t, buf[:]) {
+		walkTypeDepth(c, visit, depth+1)
+	}
+}
+
+// typeHolds reports whether is answers true for t or a type inside it,
+// through solved inference variables.
+func typeHolds(t Type, is func(Type) bool) bool {
+	found := false
+	walkType(t, func(p Type) bool {
+		found = found || is(p)
+		return !found
+	})
+	return found
+}
+
+// typeHoldsOutsideVars is typeHolds for a question about a type as it is
+// written: an inference variable is a leaf, solved or not, and what a
+// solved one holds is not looked at.
+func typeHoldsOutsideVars(t Type, is func(Type) bool) bool {
+	found := false
+	walkType(t, func(p Type) bool {
+		if _, isVar := p.(*TypeVar); isVar {
+			return false
+		}
+		found = found || is(p)
+		return !found
+	})
+	return found
+}
+
+// mapType is t with f applied to each type it is built from, one level
+// down (typeChildren). It is t itself when f changed none of them, so
+// parts with nothing to replace are shared. A mapping at every depth is an
+// f that calls mapType on what it is given.
+func mapType(t Type, f func(Type) Type) Type {
+	kids := typeChildren(t)
+	var out []Type
+	for i, k := range kids {
+		if k == nil {
+			continue
+		}
+		m := f(k)
+		if m != k && out == nil {
+			out = append([]Type(nil), kids...)
+		}
+		if out != nil {
+			out[i] = m
+		}
+	}
+	if out == nil {
+		return t
+	}
+	return withTypeChildren(t, out)
+}

@@ -1,0 +1,202 @@
+package analysis
+
+import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+)
+
+// typeKindsInSource is the name of every type in this package that
+// implements Type: each receiver of a typeTag method.
+func typeKindsInSource(t *testing.T, fset *token.FileSet, files []*ast.File) []string {
+	t.Helper()
+	var kinds []string
+	for _, f := range files {
+		for _, d := range f.Decls {
+			fd, ok := d.(*ast.FuncDecl)
+			if !ok || fd.Name.Name != "typeTag" || fd.Recv == nil || len(fd.Recv.List) != 1 {
+				continue
+			}
+			star, ok := fd.Recv.List[0].Type.(*ast.StarExpr)
+			if !ok {
+				t.Fatalf("%s: typeTag has a receiver that is not a pointer; typeChildren switches on pointer types", fset.Position(fd.Pos()))
+			}
+			kinds = append(kinds, star.X.(*ast.Ident).Name)
+		}
+	}
+	sort.Strings(kinds)
+	return kinds
+}
+
+// switchKinds is the pointer types the cases of fn's first type switch
+// name.
+func switchKinds(t *testing.T, files []*ast.File, fn string) map[string]bool {
+	t.Helper()
+	for _, f := range files {
+		for _, d := range f.Decls {
+			fd, ok := d.(*ast.FuncDecl)
+			if !ok || fd.Name.Name != fn || fd.Recv != nil {
+				continue
+			}
+			named := map[string]bool{}
+			found := false
+			ast.Inspect(fd.Body, func(n ast.Node) bool {
+				ts, ok := n.(*ast.TypeSwitchStmt)
+				if !ok || found {
+					return !found
+				}
+				found = true
+				for _, c := range ts.Body.List {
+					for _, e := range c.(*ast.CaseClause).List {
+						if star, ok := e.(*ast.StarExpr); ok {
+							named[star.X.(*ast.Ident).Name] = true
+						}
+					}
+				}
+				return false
+			})
+			if !found {
+				t.Fatalf("%s has no type switch", fn)
+			}
+			return named
+		}
+	}
+	t.Fatalf("no function %s", fn)
+	return nil
+}
+
+// TestTypeChildrenNamesEveryKind holds typeChildrenIn and withTypeChildren,
+// the two switches every walk over a type's structure goes through
+// (type_walk.go), to the kinds of Type the package declares: a kind
+// neither names is one no walk looks inside and no mapping rebuilds.
+func TestTypeChildrenNamesEveryKind(t *testing.T) {
+	fset := token.NewFileSet()
+	paths, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var files []*ast.File
+	for _, p := range paths {
+		if strings.HasSuffix(p, "_test.go") {
+			continue
+		}
+		src, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f, err := parser.ParseFile(fset, p, src, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, f)
+	}
+	kinds := typeKindsInSource(t, fset, files)
+	if len(kinds) < 15 {
+		t.Fatalf("found %d kinds of Type (%v), fewer than the package declares: the scan for typeTag methods is broken", len(kinds), kinds)
+	}
+	for _, fn := range []string{"typeChildrenIn", "withTypeChildren"} {
+		named := switchKinds(t, files, fn)
+		for _, k := range kinds {
+			if !named[k] {
+				t.Errorf("%s has no case for *%s: give it one saying which types a %s is built from, so every walk over a type covers it", fn, k, k)
+			}
+		}
+	}
+}
+
+// TestTypeWalkCoversEveryCompoundKind builds one type of every kind that
+// holds other types, with a marker type at each position, and requires
+// walkType to reach each marker and mapType to replace each.
+func TestTypeWalkCoversEveryCompoundKind(t *testing.T) {
+	mark := func(name string) *TypeParam_ { return &TypeParam_{Name_: name} }
+	iface := func(arg Type) *InterfaceType {
+		return &InterfaceType{Name: "I" + arg.String(), TypeArgs: []Type{arg}}
+	}
+	cases := map[string]struct {
+		build func(ms []Type) Type
+		n     int
+	}{
+		"ListType":  {func(m []Type) Type { return &ListType{Elem: m[0]} }, 1},
+		"MapType":   {func(m []Type) Type { return &MapType{Key: m[0], Val: m[1]} }, 2},
+		"TupleType": {func(m []Type) Type { return &TupleType{Elems: []Type{m[0], m[1]}} }, 2},
+		"FuncType":  {func(m []Type) Type { return &FuncType{Params: []Type{m[0], m[1]}, Return: m[2]} }, 3},
+		"AnonStructType": {func(m []Type) Type {
+			return &AnonStructType{Fields: []FieldDef{{Name: "a", Type: m[0]}, {Name: "b", Type: m[1]}}}
+		}, 2},
+		"StructType":    {func(m []Type) Type { return &StructType{Name: "S", TypeArgs: []Type{m[0], m[1]}} }, 2},
+		"EnumType":      {func(m []Type) Type { return &EnumType{Name: "E", TypeArgs: []Type{m[0]}} }, 1},
+		"DistinctType":  {func(m []Type) Type { return &DistinctType{Name: "D", TypeArgs: []Type{m[0]}} }, 1},
+		"InterfaceType": {func(m []Type) Type { return &InterfaceType{Name: "I", TypeArgs: []Type{m[0]}} }, 1},
+		"ConjunctionType": {func(m []Type) Type {
+			return &ConjunctionType{Members: []*InterfaceType{iface(m[0]), iface(m[1])}}
+		}, 2},
+		"PartialType": {func(m []Type) Type { return &PartialType{Inner: m[0]} }, 1},
+		"TypeVar":     {func(m []Type) Type { return &TypeVar{ID: 1, Resolved: m[0]} }, 1},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			marks := make([]Type, tc.n)
+			for i := range marks {
+				marks[i] = mark("M" + string(rune('0'+i)))
+			}
+			ty := tc.build(marks)
+			seen := map[Type]bool{}
+			walkType(ty, func(p Type) bool { seen[p] = true; return true })
+			for _, m := range marks {
+				if !seen[m] {
+					t.Errorf("walkType over %s did not reach %s", ty, m)
+				}
+			}
+			var replace func(Type) Type
+			replace = func(p Type) Type {
+				if _, ok := p.(*TypeParam_); ok {
+					return TypeInt
+				}
+				return mapType(p, replace)
+			}
+			mapped := replace(ty)
+			if typeHolds(mapped, func(p Type) bool { _, ok := p.(*TypeParam_); return ok }) {
+				t.Errorf("mapType over %s left a marker: %s", ty, mapped)
+			}
+			if !typeHolds(ty, func(p Type) bool { return p == marks[0] }) {
+				t.Errorf("mapType changed its argument %s", ty)
+			}
+			if same := mapType(ty, func(p Type) Type { return p }); same != ty {
+				t.Errorf("mapType with nothing to replace built a new %s", name)
+			}
+		})
+	}
+	// The kinds with no types inside them, so the table above and
+	// TestTypeChildrenNamesEveryKind's list account for every kind.
+	leaves := []string{"PrimitiveType", "TypeParam_", "AliasTemplate"}
+	fset := token.NewFileSet()
+	var files []*ast.File
+	paths, _ := filepath.Glob("*.go")
+	for _, p := range paths {
+		if strings.HasSuffix(p, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, p, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, f)
+	}
+	for _, k := range typeKindsInSource(t, fset, files) {
+		if _, ok := cases[k]; ok {
+			continue
+		}
+		leaf := false
+		for _, l := range leaves {
+			leaf = leaf || l == k
+		}
+		if !leaf {
+			t.Errorf("no case here builds a %s: add one with a marker at each position it holds a type, or list it as a leaf", k)
+		}
+	}
+}

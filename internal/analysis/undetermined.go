@@ -342,43 +342,6 @@ func typeParamCollected(t Type, tp *TypeParam_, depth int, inColl bool) bool {
 	return false
 }
 
-// typeChildren is the type arguments t is built from, one level down.
-func typeChildren(t Type) []Type {
-	switch tt := t.(type) {
-	case *ListType:
-		return []Type{tt.Elem}
-	case *MapType:
-		return []Type{tt.Key, tt.Val}
-	case *TupleType:
-		return tt.Elems
-	case *EnumType:
-		return tt.TypeArgs
-	case *StructType:
-		return tt.TypeArgs
-	case *InterfaceType:
-		return tt.TypeArgs
-	case *ConjunctionType:
-		out := make([]Type, len(tt.Members))
-		for i, m := range tt.Members {
-			out[i] = m
-		}
-		return out
-	case *DistinctType:
-		return tt.TypeArgs
-	case *PartialType:
-		return []Type{tt.Inner}
-	case *AnonStructType:
-		out := make([]Type, len(tt.Fields))
-		for i, f := range tt.Fields {
-			out[i] = f.Type
-		}
-		return out
-	case *FuncType:
-		return append(append([]Type(nil), tt.Params...), tt.Return)
-	}
-	return nil
-}
-
 // unboundVars is the unsolved inference variables in t.
 func unboundVars(t Type) []*TypeVar {
 	var out []*TypeVar
@@ -477,15 +440,8 @@ func undeterminedArg(u undeterminedCall, tp *TypeParam_) (ast.Node, int) {
 }
 
 func mentionsTypeParam(t Type, tp *TypeParam_) bool {
-	if p, ok := t.(*TypeParam_); ok {
-		return p == tp
-	}
-	for _, a := range typeChildren(t) {
-		if mentionsTypeParam(a, tp) {
-			return true
-		}
-	}
-	return false
+	// A parameter behind a solved variable is mentionsTypeParamDeep's.
+	return typeHoldsOutsideVars(t, func(p Type) bool { return p == Type(tp) })
 }
 
 // emptyLiteralText is the spelling of an empty, unannotated collection
