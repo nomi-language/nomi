@@ -2063,11 +2063,7 @@ func (c *checker) checkPublicInferredType(n *ast.OnceBinding) {
 func (c *checker) checkPublicTypeOf(t Type, subject string, line, col int) {
 	reported := map[string]bool{}
 	seen := map[Type]bool{}
-	var walk func(t Type)
-	nominal := func(origin, name string, args []Type) {
-		for _, a := range args {
-			walk(a)
-		}
+	nominal := func(origin, name string) {
 		if reported[name] {
 			return
 		}
@@ -2086,39 +2082,27 @@ func (c *checker) checkPublicTypeOf(t Type, subject string, line, col int) {
 		}
 		reported[name] = true
 	}
+	// The types t is built from before t itself, so a private type
+	// argument is reported before the private type it is an argument of.
+	var walk func(t Type)
 	walk = func(t Type) {
 		t = resolveTypeVar(t)
 		if t == nil || seen[t] {
 			return
 		}
 		seen[t] = true
+		for _, part := range typeChildren(t) {
+			walk(part)
+		}
 		switch t := t.(type) {
 		case *StructType:
-			nominal(t.Origin, t.Name, t.TypeArgs)
+			nominal(t.Origin, t.Name)
 		case *EnumType:
-			nominal(t.Origin, t.Name, t.TypeArgs)
+			nominal(t.Origin, t.Name)
 		case *DistinctType:
-			nominal(t.Origin, t.Name, t.TypeArgs)
+			nominal(t.Origin, t.Name)
 		case *InterfaceType:
-			nominal(t.Origin, t.Name, t.TypeArgs)
-		case *ListType:
-			walk(t.Elem)
-		case *MapType:
-			walk(t.Key)
-			walk(t.Val)
-		case *TupleType:
-			for _, e := range t.Elems {
-				walk(e)
-			}
-		case *FuncType:
-			for _, p := range t.Params {
-				walk(p)
-			}
-			walk(t.Return)
-		case *AnonStructType:
-			for _, f := range t.Fields {
-				walk(f.Type)
-			}
+			nominal(t.Origin, t.Name)
 		}
 	}
 	walk(t)
