@@ -67,6 +67,11 @@ type argPlan struct {
 	slots []int
 	// order is the arguments' indices in the order they are evaluated.
 	order []int
+	// defaulted is the slots the call leaves to their defaults, ascending,
+	// the order they are evaluated in after the written arguments (spec §7
+	// *Default Arguments*): those the record marks analysis.SlotDefault,
+	// and every slot of a callee with parameters past the record's.
+	defaulted []int
 }
 
 // callPlan is where each of t's arguments goes and the order they are
@@ -120,7 +125,29 @@ func (g *gen) callPlan(t *ast.Call, params int) (argPlan, bool) {
 	for _, i := range rec.Order {
 		plan.order = append(plan.order, i+shift)
 	}
+	for slot, s := range rec.Slots {
+		if s.Fill == analysis.SlotDefault {
+			plan.defaulted = append(plan.defaulted, slot)
+		}
+	}
+	for slot := len(rec.Slots); slot < params; slot++ {
+		plan.defaulted = append(plan.defaulted, slot)
+	}
 	return plan, true
+}
+
+// leavesDefaults reports whether call t leaves a parameter of a callee
+// with params parameters to its default (argPlan.defaulted), for a route
+// that fills them only after it has chosen its callee. A call with no
+// record is code the builder wrote with an argument for every parameter
+// (markUnchecked), and leaves none; so does a call whose record is not of
+// this callee.
+func (g *gen) leavesDefaults(t *ast.Call, params int) bool {
+	if g.resolvedCallOf(t) == nil {
+		return false
+	}
+	plan, ok := g.callPlan(t, params)
+	return ok && len(plan.defaulted) > 0
 }
 
 // carryCall makes rec the record of call, a call the builder made, until
