@@ -309,13 +309,10 @@ func implMemberFunc(d *implDef, it *implItem) *fileFunc {
 	case !d.lowerable:
 		// The DECLARING file rejects the block at its own position
 		// (implDecl), so naming a construct here would count one gap twice
-		// under a name nobody can lower — fileFunc.echo's rule. A SYNTHESIZED
-		// block is the exception: nobody wrote it, implDecl deliberately
-		// reports nothing for it, so the call site is the only position there
-		// is and it reports.
-		f.why, f.echo = d.why, !d.synth
+		// under a name nobody can lower.
+		f.why = d.why
 		if f.why == "" {
-			f.why, f.echo = "call to an unlowered impl", false
+			f.why = "call to an unlowered impl"
 		}
 	case d.ifaceName == "" && !it.public:
 		// An INHERENT impl function without `pub` is file-private, and the

@@ -11,16 +11,14 @@ package irbuild
 // from the builder's own accounting (a tail-call cycle, a deferred call before
 // a tail call, a synthesized or boot body).
 
-// irDeclined is one decline: the builder's reason and, when the decline was
-// taken at an expression, that expression's position.
+// irDeclined is one decline: the builder's reason.
 type irDeclined struct {
-	why       string
-	line, col int
+	why string
 }
 
 // take answers the open attempt's first decline and clears it.
 func (dc *declineCensus) take() irDeclined {
-	d := irDeclined{why: dc.why, line: dc.line, col: dc.col}
+	d := irDeclined{why: dc.why}
 	dc.why, dc.line, dc.col = "", 0, 0
 	return d
 }

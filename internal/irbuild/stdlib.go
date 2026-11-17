@@ -611,14 +611,6 @@ type stdFunc struct {
 	// on, because that is the qualifier a call site writes.
 	iface string
 	name  string
-	// pub is the declaration's `pub` bit, for a TOP-LEVEL function only. It is
-	// what makes a file-qualified call (`timer.sleep(d)`) resolvable: `pub`
-	// controls cross-FILE visibility, and a std module's private helper —
-	// `strings.string_compare` — is reachable from inside that module and
-	// nowhere else. Belt and braces against the analyzer, which rejects the
-	// program first; a backend that resolved a private name would be lowering
-	// something Nomi does not permit.
-	pub bool
 	// selfIdx is the parameter position holding the receiver, or -1 when the
 	// function has none. Only 0 is served: the design doc's dispatch table says
 	// the receiver is the Self-TYPED parameter at ANY position, and a stdlib impl
@@ -2015,14 +2007,14 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 	for _, n := range nodes {
 		switch t := n.(type) {
 		case *ast.FuncDef:
-			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr, t.Public,
+			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr,
 				len(t.TypeParams) > 0 || len(t.WhereClauses) > 0, len(t.Decorators) > 0, t, anchors))
 		case *ast.ExternFunc:
 			generic := len(t.TypeParams) > 0 || len(t.WhereClauses) > 0
 			if generic && phantomOnly(typeParamNames(t.TypeParams), anchors, nil, stdSig{t.Params, t.ReturnTypeExpr, t.WhereClauses}) {
 				generic = false
 			}
-			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr, t.Public,
+			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr,
 				generic, false, nil, anchors))
 		case *ast.ImplBlock:
 			recv := analysis.TypeExprBaseName(t.Receiver)
@@ -2088,13 +2080,13 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 					// Int)` names no block parameter and is monomorphic.
 					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
 						!phantomOnly(typeParamNames(it.TypeParams), anchors, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
-					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr, it.Public,
+					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr,
 						implGeneric || own || namesBlockParam(it, recvTP),
 						blocked || len(it.Decorators) > 0, it, at))
 				case *ast.ExternFunc:
 					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
 						!phantomOnly(typeParamNames(it.TypeParams), anchors, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
-					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr, it.Public,
+					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr,
 						implGeneric || own ||
 							sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP), blocked, nil, at))
 				}
@@ -2127,7 +2119,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 					continue
 				}
 				out = append(out, stdCandidateFor(module, t.Name, "", "", m.Name, m.Params, m.ReturnTypeExpr,
-					t.Public, len(t.TypeParams) > 0 || len(t.WhereClauses) > 0 ||
+					len(t.TypeParams) > 0 || len(t.WhereClauses) > 0 ||
 						len(m.TypeParams) > 0 || len(m.WhereClauses) > 0, false, nil, anchors))
 			}
 		}
@@ -2135,7 +2127,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 	return out
 }
 
-func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, pub, generic, blocked bool, fd *ast.FuncDef, anchors stdAnchors) *stdCandidate {
+func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, generic, blocked bool, fd *ast.FuncDef, anchors stdAnchors) *stdCandidate {
 	progSig := false
 	f := &stdFunc{
 		key:     stdKey(module, recv, ifaceKey, name),
@@ -2143,7 +2135,6 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		recv:    recv,
 		iface:   iface,
 		name:    name,
-		pub:     pub,
 		selfIdx: -1,
 		result:  kindUnit,
 		decl:    fd,

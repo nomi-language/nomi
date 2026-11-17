@@ -147,7 +147,6 @@ func newStdIfaceDefault(module string, decl *ast.InterfaceDef, im *ast.Interface
 		module:       module,
 		iface:        decl.Name,
 		name:         im.Name,
-		pub:          true,
 		selfIdx:      -1,
 		why:          stdIfaceDefaultWhy,
 		decl:         fd,

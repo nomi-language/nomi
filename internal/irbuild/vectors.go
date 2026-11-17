@@ -96,7 +96,6 @@ import (
 // of its rows is; `Vector.get(v, index)` and `Vector.set(v, index, item)` take an
 // `Int` in a non-leading position, so the shape has to be spelled out.
 type vectorFn struct {
-	rtCall string
 	// rest are the wanted kinds of the arguments AFTER the vector-typed ones, in
 	// order. "elem" is the element type and "int" is `Int`.
 	rest []string
@@ -121,18 +120,18 @@ type vectorFn struct {
 // hold an entry, and std's impl is generic so nothing registers one; that is the
 // same split lists.go describes for `List.equal`.
 var vectorFuncs = map[string]vectorFn{
-	"length":    {rtCall: "rt.VectorLength", vecs: 1, result: "int"},
-	"get":       {rtCall: "rt.VectorGet", vecs: 1, rest: []string{"int"}, result: "maybeElem"},
-	"push":      {rtCall: "rt.VectorPush", vecs: 1, rest: []string{"elem"}, result: "vector"},
-	"set":       {rtCall: "rt.VectorSet", vecs: 1, rest: []string{"int", "elem"}, result: "maybeVector"},
-	"concat":    {rtCall: "rt.VectorConcat", vecs: 2, result: "vector"},
-	"next_item": {rtCall: "rt.VectorNextItem", vecs: 1, result: "nextItem"},
+	"length":    {vecs: 1, result: "int"},
+	"get":       {vecs: 1, rest: []string{"int"}, result: "maybeElem"},
+	"push":      {vecs: 1, rest: []string{"elem"}, result: "vector"},
+	"set":       {vecs: 1, rest: []string{"int", "elem"}, result: "maybeVector"},
+	"concat":    {vecs: 2, result: "vector"},
+	"next_item": {vecs: 1, result: "nextItem"},
 
-	"equal":     {rtCall: "rt.VectorEqual", vecs: 2, result: "bool"},
-	"compare":   {rtCall: "rt.VectorCompare", vecs: 2, result: "ordering"},
-	"hash":      {rtCall: "rt.VectorHash", vecs: 1, result: "int"},
-	"to_string": {rtCall: "rt.FormatVector", vecs: 1, result: "string"},
-	"inspect":   {rtCall: "rt.FormatVector", vecs: 1, result: "string"},
+	"equal":     {vecs: 2, result: "bool"},
+	"compare":   {vecs: 2, result: "ordering"},
+	"hash":      {vecs: 1, result: "int"},
+	"to_string": {vecs: 1, result: "string"},
+	"inspect":   {vecs: 1, result: "string"},
 }
 
 // vectorSpec is the `Vector` row of stdGenHostSpecs, resolved by (origin, name)

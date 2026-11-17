@@ -141,9 +141,8 @@ func (g *gen) genericTemplateNamed(name string) (*genericTemplate, func([]kind) 
 // foreignTemplateRef is one imported module's generic template plus everything
 // needed to build an instance of it there and name it here.
 type foreignTemplateRef struct {
-	owner *typeOwner
-	src   *gen
-	tpl   *genericTemplate
+	src *gen
+	tpl *genericTemplate
 }
 
 // foreignTemplate resolves `<qualifier>.<Name>` to the template the qualified
@@ -214,7 +213,7 @@ func (g *gen) foreignTemplateOf(o *typeOwner) (foreignTemplateRef, bool) {
 	if tpl == nil {
 		return foreignTemplateRef{}, false
 	}
-	return foreignTemplateRef{owner: o, src: src, tpl: tpl}, true
+	return foreignTemplateRef{src: src, tpl: tpl}, true
 }
 
 // instantiateForeign builds `tpl<args>` in the OWNER's gen and mirrors the

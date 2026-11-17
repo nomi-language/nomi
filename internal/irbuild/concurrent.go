@@ -21,8 +21,6 @@ import (
 // argument comes from — a Task function's first parameter or its lambda argument
 // carries it, so no turbofish is needed and none appears in the corpus.
 type taskFn struct {
-	// args is the Nomi arity.
-	args int
 	// spawn marks the rows whose argument is a CALLBACK rather than a value,
 	// so the result type is read off the lambda's own kind rather than off the
 	// checker's instantiated return.
@@ -52,18 +50,18 @@ type taskFn struct {
 // lowered; `spawn_all`'s is CALLED BY rt with rt's own per-item frame, so a
 // module function's own name works. See taskSpawnAllCall.
 var taskFuncs = map[string]taskFn{
-	"spawn": {args: 1, spawn: true,
+	"spawn": {spawn: true,
 		names: []string{"body"}, tags: []tag{tagFunc}},
-	"spawn_all": {args: 3, spawn: true,
+	"spawn_all": {spawn: true,
 		names: []string{"source", "f", "max_running"},
 		tags:  []tag{tagSeq, tagFunc, tagInt}},
-	"await": {args: 1,
+	"await": {
 		names: []string{"task"}, tags: []tag{tagNamed}},
-	"outcome": {args: 1,
+	"outcome": {
 		names: []string{"task"}, tags: []tag{tagNamed}},
-	"cancel": {args: 1,
+	"cancel": {
 		names: []string{"task"}, tags: []tag{tagNamed}},
-	"await_all": {args: 1,
+	"await_all": {
 		names: []string{"tasks"}, tags: []tag{tagList}},
 }
 

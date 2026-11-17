@@ -499,9 +499,9 @@ type gen struct {
 	// declaration on the next attempt, which is the one thing an identity
 	// table must not do.
 	irTable *ir.Table
-	// onces is the module's `once` bindings by Nomi name, and onceOrder the
-	// same in declaration order. Typed before any body is lowered, because a
-	// `once` may be read from above its own declaration. See once.go.
+	// onces is the module's `once` bindings by Nomi name. Typed before any
+	// body is lowered, because a `once` may be read from above its own
+	// declaration. See once.go.
 	//
 	// oncesByDecl is the same defs under their *ast.OnceBinding, which is what
 	// a reference from ANOTHER file resolves to: `import lib.{config as cfg}`
@@ -527,7 +527,6 @@ type gen struct {
 	// bangRenders holds the function that renders a failed `!` call's error,
 	// by the error's kind (unwrap.go); nil for a kind with no rendering.
 	bangRenders map[kind]*ir.Symbol
-	onceOrder   []*onceDef
 	// types is the module's struct and enum declarations, by Nomi name. The
 	// *typeDef a name resolves to IS the type's identity everywhere downstream
 	// (see types.go), so this map is the only place a type NAME is looked up.
@@ -970,10 +969,8 @@ type gen struct {
 	// of its incompleteness; see suppression.go.
 	masked []Suppression
 
-	// tests is the module's lowered `test` declarations, in declaration order,
-	// and declaresTests says this module is the one whose tests run. inTest
+	// declaresTests says this module is the one whose tests run. inTest
 	// is set while a test case is lowered. See tests.go.
-	tests         []loweredTest
 	declaresTests bool
 	inTest        bool
 	// twins is the module's Module.twins.

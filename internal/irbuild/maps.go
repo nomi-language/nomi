@@ -335,10 +335,9 @@ func (g *gen) namedEquates(k kind) bool {
 
 // --- call sites -------------------------------------------------------------
 
-// mapFn is one `Map.` function this builder lowers: the rt symbol, the arity,
-// and where the key operations go in the argument list.
+// mapFn is one `Map.` function this builder lowers: the arity and how
+// the result kind is derived.
 type mapFn struct {
-	rtCall string
 	// args is how many Nomi arguments the call takes.
 	args int
 	// result names how the result kind is derived from the map's key and value
@@ -373,13 +372,13 @@ type mapFn struct {
 // answers `Maybe<((K, V), Map<K, V>)>`, the first entry in insertion order and
 // the map without it.
 var mapFuncs = map[string]mapFn{
-	"get":      {rtCall: "rt.MapGet", args: 2, result: "maybe"},
-	"put":      {rtCall: "rt.MapPut", args: 3, result: "map"},
-	"size":     {rtCall: "rt.MapSize", args: 1, result: "int"},
-	"remove":   {rtCall: "rt.MapRemove", args: 2, result: "map"},
-	"merge":    {rtCall: "rt.MapMerge", args: 2, result: "map"},
-	"contains": {rtCall: "rt.MapContains", args: 2, result: "bool"},
-	"map_next": {rtCall: "rt.MapNext", args: 1, result: "next"},
+	"get":      {args: 2, result: "maybe"},
+	"put":      {args: 3, result: "map"},
+	"size":     {args: 1, result: "int"},
+	"remove":   {args: 2, result: "map"},
+	"merge":    {args: 2, result: "map"},
+	"contains": {args: 2, result: "bool"},
+	"map_next": {args: 1, result: "next"},
 }
 
 // mapResultKind turns a mapFn's result tag into a kind.

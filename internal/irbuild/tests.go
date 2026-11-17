@@ -47,11 +47,6 @@ import (
 // Suspension is a build-time fact about where the builder is, not a flag the
 // program reads. testdata/tests_lambda_boundary.nomi is the pin.
 
-// loweredTest is one `test "name" { ... }` as the builder's test table records it.
-type loweredTest struct {
-	name string
-}
-
 // --- collecting the cases --------------------------------------------------
 
 // testSetup is a `group`'s `boot` line and `setup`, as a case in the
@@ -118,11 +113,6 @@ type testCaseDecl struct {
 	// reportRefusal marks the one case that reports it, so a refused group of
 	// six cases is one blocker rather than six.
 	reportRefusal bool
-	// probeSetups are the frames THIS case is responsible for walking when it
-	// is refused, deduped across the module: a chain is shared by every case
-	// beneath it, so the first case under each group carries it and its
-	// siblings carry none. Only used on the refused path.
-	probeSetups []testSetup
 }
 
 // collectTestCases is the builder's half of frontend.CollectTestCases, and it
@@ -156,10 +146,8 @@ func collectTestCases(nodes []ast.Node, declaresTests bool) []testCaseDecl {
 		}
 	}
 	// One refusal per refused CONSTRUCT rather than per case beneath it, and
-	// the first case carries it so the report is in declaration order. The
-	// inherited setup chain is deduped the same way and for the same reason.
+	// the first case carries it so the report is in declaration order.
 	reported := map[ast.Node]bool{}
-	probed := map[ast.Node]bool{}
 	for i := range out {
 		if out[i].refusedBy == "" {
 			continue
@@ -167,13 +155,6 @@ func collectTestCases(nodes []ast.Node, declaresTests bool) []testCaseDecl {
 		if !reported[out[i].refusalAt] {
 			reported[out[i].refusalAt] = true
 			out[i].reportRefusal = true
-		}
-		for _, s := range out[i].setups {
-			if probed[s.group] {
-				continue
-			}
-			probed[s.group] = true
-			out[i].probeSetups = append(out[i].probeSetups, s)
 		}
 	}
 	return out
@@ -500,7 +481,6 @@ func (g *gen) testCase(c testCaseDecl) {
 	}
 
 	name := strings.Join(c.names, " / ")
-	g.tests = append(g.tests, loweredTest{name: name})
 
 	prevInTest, prevResult := g.inTest, g.result
 	g.inTest, g.result = true, kindInvalid

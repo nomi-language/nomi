@@ -659,7 +659,6 @@ type userIterSource struct {
 	each       userIterFn
 	knownCount *userIterFn
 	infinite   *userIterFn
-	elem       kind
 }
 
 // userSource is the `each_while` u, a named source's own `impl Iter`,
@@ -672,7 +671,7 @@ func (bl *irScalarBuilder) userSource(sk kind, u userIterImpl) (*userIterSource,
 	if !ok || !irRetainedValueKind(elem) {
 		return nil, kindInvalid
 	}
-	src := &userIterSource{each: each, elem: elem}
+	src := &userIterSource{each: each}
 	if kc := u.d.items["known_count"]; kc != nil && !kc.inherited {
 		f, ok := u.fn(bl.g, "known_count")
 		if mk, shared := bl.g.sharedMaybe(kindInt); !ok || !shared || len(f.params) != 1 || f.params[0] != sk || f.result != mk {

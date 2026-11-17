@@ -86,12 +86,9 @@ type typeDef struct {
 
 	// refusals are the reasons this declaration itself was not lowered.
 	refusals []refusal
-	// blockedBy names the type whose refusal makes this one unlowerable, when
-	// this declaration is fine and a component is not, and blocker is that
-	// type. The pointer is what lets a use site report the ROOT reason rather
-	// than a placeholder naming two types and neither gap; the string stays
-	// because it is what the detail spells. See declRefusal.
-	blockedBy string
+	// blocker is the type whose refusal makes this one unlowerable, when this
+	// declaration is fine and a component is not. The pointer is what lets a
+	// use site report the ROOT reason. See declRefusal.
 	blocker   *typeDef
 	lowerable bool
 	// foreign is the Nomi FILE key of the declaring file when this def is
@@ -1056,7 +1053,7 @@ func (g *gen) settleLowerable(order []*typeDef) {
 			for _, c := range d.mentions {
 				if !c.lowerable {
 					d.lowerable = false
-					d.blockedBy, d.blocker = c.nomi, c
+					d.blocker = c
 					changed = true
 					break
 				}

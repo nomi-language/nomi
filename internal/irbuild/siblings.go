@@ -86,21 +86,6 @@ type fileFunc struct {
 	// reason it was refused for — `private sibling file function` — instead of
 	// under "no such function", which would report a different gap.
 	why string
-	// echo marks a `why` the DECLARING file already reports at the
-	// declaration's own position, so the call site DECLINES instead of naming
-	// a second construct for one gap.
-	//
-	// A decorated sibling `pub fn helper` puts `decorator` at the decorator
-	// node and the `fn` in helpers.nomi; reporting `call to an unlowered
-	// function` at the call in main.nomi as well would count it twice, and a
-	// LOCAL call to a decorated function declines. So the call site does what
-	// a local call would. A non-scalar signature is echoed the same way: every
-	// user file in the import graph is lowered, so that file's own funcDecl
-	// refuses the signature at the declaration's position (see typeFileFunc).
-	// The remaining two `why` values are call-site-only — a private or generic
-	// declaration lowers fine in its own file — so they must still report,
-	// which is why this is a flag and not a blanket rule.
-	echo bool
 	// defaults is true when any parameter carries a default value. A call
 	// that omits one fills it through the declaring unit's accessor
 	// (siblingdefault.go), and a function value of it declines.
@@ -165,11 +150,10 @@ func (g *gen) hasPartnerTest() bool {
 	return false
 }
 
-// fileUnit is one user file, with its unit package name.
+// fileUnit is one user file.
 type fileUnit struct {
 	// key is the analyzer's module-path key, and what a refusal names.
 	key string
-	pkg string
 	// scope is the file's ModuleScope, the identity a qualifier resolves to.
 	// Nil when the file was checked without an analysis library, in which case
 	// nothing can resolve to it and every call into it refuses.
@@ -235,7 +219,7 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 	}
 	for i := range p.Modules {
 		m := &p.Modules[i]
-		u := &fileUnit{key: m.Name, pkg: reg.pkgOf[i], funcs: map[string]*fileFunc{}}
+		u := &fileUnit{key: m.Name, funcs: map[string]*fileFunc{}}
 		if m.FA != nil {
 			u.scope = m.FA.ModuleScope
 			u.fa = m.FA
@@ -416,8 +400,8 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 		// Its own file refuses it under `decorator` / `function without a
 		// body`, so the whole program is refused either way and the call site
 		// reports the same thing a local call to it would — which, since the
-		// cascade fix, is nothing. See fileFunc.echo.
-		f.why, f.echo = "call to an unlowered function", true
+		// cascade fix, is nothing.
+		f.why = "call to an unlowered function"
 		return f
 	}
 	return f
@@ -490,7 +474,7 @@ func (g *gen) refuseFileSig(f *fileFunc, te ast.TypeExpr) {
 			return
 		}
 	}
-	f.why, f.echo = "call to an unlowered function", true
+	f.why = "call to an unlowered function"
 }
 
 // lookupBare resolves a BARE name to the sibling `fn` declaration it names,

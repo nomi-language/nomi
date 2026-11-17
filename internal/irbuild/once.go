@@ -127,7 +127,6 @@ func (g *gen) declareOnce(ob *ast.OnceBinding, owner string) {
 	// to the DECLARATION and not to any spelling of it. The two maps hold
 	// one *onceDef, so they cannot describe the binding differently.
 	g.oncesByDecl[ob] = d
-	g.onceOrder = append(g.onceOrder, d)
 }
 
 // inferredOnceKind is the type the checker solved for an unannotated `once`,

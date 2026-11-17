@@ -93,10 +93,6 @@ func TestTask_RowShapeMatchesStdSource(t *testing.T) {
 					"rather than a compile error.", method, i, fn.names[i], want[i])
 			}
 		}
-		if fn.args != len(want) {
-			t.Errorf("Task.%s: row arity %d, std declares %d parameter(s)",
-				method, fn.args, len(want))
-		}
 		if len(fn.tags) != len(want) {
 			t.Errorf("Task.%s: row has %d placement tag(s) for %d parameter(s); "+
 				"argSlotPlan reads len(params) as the arity, so a short tag slice "+

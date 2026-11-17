@@ -38,8 +38,8 @@ import (
 // key, unless its own owner-keyed arm (sets.go, vectors.go, ranges.go) claims
 // the call first.
 
-// listFn is one `List.` function this builder lowers: the rt symbol, the arity,
-// and how the result kind is derived.
+// listFn is one `List.` function this builder lowers: the arity and how
+// the result kind is derived.
 //
 // Deliberately not every function std/lists.nomi declares. `List.next_item` is
 // not reached anywhere in the corpus, so it is absent rather than written and
@@ -48,8 +48,7 @@ import (
 // beside `equal` below; its `Ordering` result is an anchored, rt-declared,
 // process-wide type (stdenum.go).
 type listFn struct {
-	rtCall string
-	args   int
+	args int
 	// result names how the result kind is derived from the element kind. See
 	// listResultKind.
 	result string
@@ -65,11 +64,11 @@ type listFn struct {
 // Use across tests/: equal? 39 sites, first 4, tail 2,
 // concat 1.
 var listFuncs = map[string]listFn{
-	"first":  {rtCall: "rt.ListHead", args: 1, result: "maybe-elem"},
-	"tail":   {rtCall: "rt.ListTail", args: 1, result: "maybe-list"},
-	"concat": {rtCall: "rt.ListConcat", args: 2, result: "list"},
+	"first":  {args: 1, result: "maybe-elem"},
+	"tail":   {args: 1, result: "maybe-list"},
+	"concat": {args: 2, result: "list"},
 	// The second operand of remove_at is the index, an Int.
-	"remove_at": {rtCall: "rt.ListCellRemoveAt", args: 2, result: "maybe-list"},
+	"remove_at": {args: 2, result: "maybe-list"},
 }
 
 // listOrders reports whether a List of kind k has Nomi's list order, shared by

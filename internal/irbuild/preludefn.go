@@ -59,25 +59,9 @@ package irbuild
 // 31 + StringHash("bad"); routing either to valueHash would produce a
 // different Int for the same program. See preludeHashCall below.
 
-// preludeFnRecv names which prelude enum a method's FIRST argument instantiates.
-type preludeFnRecv uint8
-
-const (
-	recvMaybe preludeFnRecv = iota
-	recvResult
-)
-
 // preludeFn is one lowered method of `impl Maybe<T>` or `impl Result<T, E>`.
 type preludeFn struct {
-	recv preludeFnRecv
 	args int
-	// variant, when non-empty, names the variant a PREDICATE tests for. The tag
-	// is then read off the receiver's own typeDef rather than written here, so
-	// a reordered preludeSpec cannot desync this table from case.go's test.
-	variant string
-	// rtCall, when non-empty, is the rt function the call lowers to. Used for
-	// the four methods that select between two values.
-	rtCall string
 }
 
 // preludeFns is the lowered surface, minus `equal`.
@@ -90,14 +74,14 @@ type preludeFn struct {
 // Keyed `Owner.method`, because the owner is part of the identity: `with_default`
 // exists on both enums with different receivers and different tags.
 var preludeFns = map[string]preludeFn{
-	"Maybe.is_some":       {recv: recvMaybe, args: 1, variant: "Some"},
-	"Maybe.is_none":       {recv: recvMaybe, args: 1, variant: "None"},
-	"Result.is_ok":        {recv: recvResult, args: 1, variant: "Ok"},
-	"Result.is_err":       {recv: recvResult, args: 1, variant: "Err"},
-	"Maybe.with_default":  {recv: recvMaybe, args: 2, rtCall: "rt.MaybeWithDefault"},
-	"Result.with_default": {recv: recvResult, args: 2, rtCall: "rt.ResultWithDefault"},
-	"Maybe.to_result":     {recv: recvMaybe, args: 2, rtCall: "rt.MaybeToResult"},
-	"Result.to_maybe":     {recv: recvResult, args: 1, rtCall: "rt.ResultToMaybe"},
+	"Maybe.is_some":       {args: 1},
+	"Maybe.is_none":       {args: 1},
+	"Result.is_ok":        {args: 1},
+	"Result.is_err":       {args: 1},
+	"Maybe.with_default":  {args: 2},
+	"Result.with_default": {args: 2},
+	"Maybe.to_result":     {args: 2},
+	"Result.to_maybe":     {args: 1},
 }
 
 // preludeSpecNamed is the spec for one of the two enums this file constructs,

@@ -1568,18 +1568,9 @@ func (g *gen) speculate(f func()) bool {
 func (g *gen) snapshot() func() {
 	errs := len(g.errs)
 	nomiLine := g.nomiLine
-	// THE TEST TABLE. `testCase` appends its row to `g.tests` and derives the
-	// case's name from `len(g.tests)` BEFORE it builds the body, so without
-	// this a discarded run would leave a row naming a case whose body had been
-	// rolled back. The only caller that speculates a test case is
-	// stdtests.go's per-prompt loop, and a stdlib module whose prompt cases
-	// lower only in part is where that row would survive.
-	tests := len(g.tests)
 	return func() {
 		g.errs = g.errs[:errs]
 		g.nomiLine = nomiLine
-		// The test table, for the reason recorded above the capture.
-		g.tests = g.tests[:tests]
 	}
 }
 

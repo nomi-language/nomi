@@ -154,10 +154,9 @@ var stdGenHostSpecs = []stdGenHostSpec{
 }
 
 // stdGenHostAnchor is one generic std host type as THIS compilation's analysis
-// sees it. decl IS the identity, for prelude.go's reason.
+// sees it.
 type stdGenHostAnchor struct {
 	spec *stdGenHostSpec
-	decl *ast.ExternType
 }
 
 // stdGenHostValidated is, per spec, whether STD ITSELF declares the type in the
@@ -270,11 +269,10 @@ func stdGenHostAnchorsOf(fa *analysis.FileAnalysis) map[string]*stdGenHostAnchor
 			continue
 		}
 		spec := &stdGenHostSpecs[i]
-		decl := stdGenHostDeclIn(fa, spec)
-		if decl == nil {
+		if stdGenHostDeclIn(fa, spec) == nil {
 			continue
 		}
-		out[spec.nomi] = &stdGenHostAnchor{spec: spec, decl: decl}
+		out[spec.nomi] = &stdGenHostAnchor{spec: spec}
 	}
 	return out
 }

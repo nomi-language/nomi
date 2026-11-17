@@ -60,7 +60,6 @@ type stdOnce struct {
 	// stdFileOnceValue resolves both through the checker.
 	recv string
 	name string
-	pub  bool
 	k    kind
 
 	decl *ast.OnceBinding
@@ -102,7 +101,6 @@ func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis,
 			module: module,
 			recv:   recv,
 			name:   ob.Name,
-			pub:    ob.Public,
 			decl:   ob,
 		}
 		// The keys are once.go's OWN, not a parallel `stdlib once binding …`

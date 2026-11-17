@@ -1654,7 +1654,7 @@ func (g *gen) compareResolves(at ast.Node, k, ord kind) bool {
 		it := impl.items["compare"]
 		return it != nil && len(it.params) == 2 && it.params[0] == k && it.params[1] == k && it.result == ord
 	}
-	if _, found := g.siblingCompareAt(k, ord, at); found {
+	if g.siblingCompareAt(k, ord, at) {
 		return true
 	}
 	if g.stdCompareAt(k, ord) != nil {

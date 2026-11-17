@@ -80,9 +80,8 @@ import (
 // --- the anchor --------------------------------------------------------------
 
 // iterAnchor is std/iter's `Iter` interface as THIS compilation's analysis sees
-// it. The declaration node IS the identity.
+// it.
 type iterAnchor struct {
-	decl *ast.InterfaceDef
 	// ty is the checker's type for that declaration, whose `Origin` and
 	// `Name` identify a use-site `Iter<T>` the checker solved.
 	ty *analysis.InterfaceType
@@ -192,7 +191,7 @@ func (g *gen) loadIter() {
 	if !isDecl || !iterProtocolMatches(decl) {
 		return
 	}
-	g.iter = &iterAnchor{decl: decl, ty: ty}
+	g.iter = &iterAnchor{ty: ty}
 }
 
 // declaresStdIter reports whether this gen is lowering std/iter itself — the

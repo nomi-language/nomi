@@ -54,7 +54,6 @@ type methodInst struct {
 type withheldMember struct {
 	params []ast.Param
 	tps    []ast.TypeParam
-	where  []ast.WhereConstraint
 	ret    ast.TypeExpr
 	body   *ast.Block
 	decl   *ast.FuncDef
@@ -89,7 +88,6 @@ func (d *implDef) withheldMember(method string) (withheldMember, bool) {
 			return w, false
 		}
 		w.params, w.tps, w.ret, w.line, w.body = w.decl.Params, w.decl.TypeParams, w.decl.ReturnTypeExpr, w.decl.Line, w.decl.Body
-		w.where = w.decl.WhereClauses
 	case d.iface != nil && d.iface.methods[method] != nil:
 		m := d.iface.methods[method]
 		if m.decl == nil || m.decl.Body == nil || m.decl.Extern {
@@ -100,7 +98,6 @@ func (d *implDef) withheldMember(method string) (withheldMember, bool) {
 			return w, false
 		}
 		w.params, w.tps, w.ret, w.body, w.line = m.decl.Params, m.decl.TypeParams, m.decl.ReturnTypeExpr, b, m.decl.Line
-		w.where = m.decl.WhereClauses
 		w.shape = &m.shape
 	default:
 		return w, false
