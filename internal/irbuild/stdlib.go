@@ -3232,8 +3232,32 @@ func (g *gen) stdlibImplOf(key string, recv kind, params ...kind) *stdFunc {
 	return f
 }
 
-// stdlibOperatorFor is the shared binary-operator selection. Decimal arithmetic
-// belongs to its primitive implementation, ahead of stdlib dispatch.
+// stdOperatorNative reports whether `left op right` is the machine's own
+// operation rather than a call of std's impl, whatever impl the checker
+// recorded for it: Decimal arithmetic, and two operands of one scalar kind
+// except a bitwise operator on a kind other than Int (Byte's `&&&`), which
+// is std's impl.
+func stdOperatorNative(op string, left, right kind) bool {
+	if isDecimalKind(left) && isDecimalKind(right) {
+		return true
+	}
+	return left.def == nil && left == right && (!irArithOps[op].Bitwise() || left == kindInt)
+}
+
+// stdOperatorFits reports whether the std function f is called for `left
+// op right`: the operator is std's to call there (stdOperatorNative), and
+// f lowered and takes the two operands' kinds exactly.
+func stdOperatorFits(op string, f *stdFunc, left, right kind) bool {
+	if _, known := stdOperatorIfaces[op]; !known || f == nil || stdOperatorNative(op, left, right) {
+		return false
+	}
+	return f.why == "" && sameParamKinds(f.params, []kind{left, right})
+}
+
+// stdlibOperatorFor is std's impl of `left op right` at an instance's
+// kinds, for an operator the checker resolved over a type parameter
+// (instanceOperatorImpl); a recorded operator calls the function its
+// record names (recordedOperatorImpl).
 //
 // A scalar left operand (`Int`, `Float`) at its own kind is native
 // arithmetic and answers nil here. At another right-hand kind it is std's
@@ -3241,24 +3265,14 @@ func (g *gen) stdlibImplOf(key string, recv kind, params ...kind) *stdFunc {
 // Divide<Int, Duration> for Duration`.
 func (g *gen) stdlibOperatorFor(op string, left, right kind) *stdFunc {
 	key, known := stdOperatorIfaces[op]
-	if !known || (isDecimalKind(left) && isDecimalKind(right)) {
+	if !known || g.std == nil || stdOperatorNative(op, left, right) {
 		return nil
 	}
-	if left.def == nil {
-		// Two operands of one scalar kind are native arithmetic, except a
-		// bitwise operator on a kind other than Int (Byte's `&&&`), which
-		// is std's impl.
-		if g.std == nil || left == right && (!irArithOps[op].Bitwise() || left == kindInt) {
-			return nil
-		}
-		params := []kind{left, right}
-		f := stdPick(g.std.byIface[key][left], params)
-		if f == nil || f.why != "" || !sameParamKinds(f.params, params) {
-			return nil
-		}
-		return f
+	f := stdPick(g.std.byIface[key][left], []kind{left, right})
+	if !stdOperatorFits(op, f, left, right) {
+		return nil
 	}
-	return g.stdlibImplOf(key, left, left, right)
+	return f
 }
 
 // irPrebuildStdBodies builds every offered body's graph before the lowering
