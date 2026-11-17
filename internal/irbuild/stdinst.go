@@ -819,6 +819,7 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 	if inst == nil {
 		return no(why)
 	}
+	bl.g.verifyCallee(t, f.node)
 	v, k, mobile, ok := bl.stdInstCall(t, inst)
 	return v, k, mobile, ok, true
 }
