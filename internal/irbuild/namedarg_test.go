@@ -144,3 +144,28 @@ fn main()
 end
 `, "eval B\neval A\neval default\nA/B/default\neval C\neval B\neval A\nA/B/C\neval head\neval B\neval default\nhead/B/default\ncallee K\neval A\neval B\nA+B\ncallee K\neval head\neval B\nhead+B\neval PA\neval PB\neval default\nPA/PB/default\n")
 }
+
+// `Struct.update` takes a patch that is a value of the base's own struct
+// type, written as a literal that names the type or spreads another value:
+// it names every field, so the update is the patch.
+func TestStructUpdate_APatchOfTheBasesOwnType(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+
+struct Point
+    x: Int
+    y: Int
+end
+
+fn main()
+    p = Point{x: 1, y: 2}
+    q = Struct.update(p, {..p, x: 3})
+    io.print(q.x)
+    io.print(q.y)
+    r = Struct.update(p, Point{x: 3, y: 9})
+    io.print(r.y)
+    s = Struct.update(updates: {..p, y: 7}, original: p)
+    io.print(s.x)
+    io.print(s.y)
+end
+`, "3\n2\n9\n1\n7\n")
+}

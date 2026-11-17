@@ -9,46 +9,6 @@ package vmhost
 // shapes, so it needs no avoidance for them.
 var inventoryLoweringGaps = []loweringGap{
 	{
-		name: "gapStructUpdateSpreadPatch",
-		fix: "the builder: structUpdateCall takes a bare patch literal and declines one with a spread " +
-			"(irScalarBuilder.structUpdateCall | false | lit.TypeName != nil ¦¦ lit.Spread != nil#1), which the checker types as a patch",
-		reason: "qualified call, Type.method: Struct.update",
-		noSkip: true,
-		src: `import std::io
-
-struct Point
-    x: Int
-    y: Int
-end
-
-fn main()
-    p = Point{x: 1, y: 2}
-    q = Struct.update(p, {..p, x: 3})
-    io.print(q.x)
-end
-`,
-	},
-	{
-		name: "gapStructUpdateNamedPatch",
-		fix: "the builder, or the checker if a whole struct is no patch: structUpdateCall declines a patch literal that names its type " +
-			"(irScalarBuilder.structUpdateCall | false | lit.TypeName != nil ¦¦ lit.Spread != nil#1)",
-		reason: "qualified call, Type.method: Struct.update",
-		noSkip: true,
-		src: `import std::io
-
-struct Point
-    x: Int
-    y: Int
-end
-
-fn main()
-    p = Point{x: 1, y: 2}
-    q = Struct.update(p, Point{x: 3, y: 9})
-    io.print(q.y)
-end
-`,
-	},
-	{
 		name: "gapBareVariantWithBraces",
 		fix: "the checker, which rejects a field on a bare variant and admits the empty braces, or the builder: variantStructLitOf builds only a struct-shaped variant " +
 			"(irScalarBuilder.variantStructLitOf | false | v == nil ¦¦ !irStructShapedVariant(v)#1)",
