@@ -33,18 +33,11 @@ import (
 //
 // # Two restrictions, both refusals rather than guesses
 //
-//  1. CONTIGUITY, CONDITIONALLY. A std call passes a dense
-//     positional prefix and `stdCallArity` asks whether an arity-reduced wrapper
-//     exists for that length, so the claimed slots must be exactly 0..n-1. Named
-//     arguments can leave a HOLE — `Supervisor.new(restart: R, max_running: 1)`
-//     claims slots 0 and 2 — and no ARITY spells that. The tour's
-//     concurrency chapter writes exactly that hole.
-//
-//     A hole over a parameter with a DEFAULT has an answer that an index by
-//     LENGTH cannot express, and it is the declaration's own default — filled by
-//     a per-slot accessor built in the DECLARING module's gen, which is where
-//     the arity wrappers already put such a fill and for the same reason. See
-//     stdslotfill.go.
+//  1. A HOLE NEEDS A DEFAULT. Named arguments can leave a HOLE —
+//     `Supervisor.new(restart: R, max_running: 1)` claims slots 0 and 2 — and
+//     the tour's concurrency chapter writes exactly that hole. A hole over a
+//     parameter with a DEFAULT is filled as any omitted slot is, by a per-slot
+//     accessor built in the DECLARING module's gen. See stdslotfill.go.
 //
 //     What still refuses is a hole with no default behind it, and an overload set
 //     (restriction 2 applies to the FILL as well as to the placement: whose slot

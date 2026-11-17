@@ -52,8 +52,8 @@ func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner
 // declaring module's, so each omitted default is lowered at the call as a
 // module `fn` call's is (callDefaults): the written operands first, then
 // the defaults, in the scope the default was written in. A caller in
-// another module goes through the arity wrapper instead (stdShortCall),
-// which this module builds from the same defaults.
+// another module goes through the module's default accessors instead
+// (stdShortCall), which this module builds from the same defaults.
 func (bl *irScalarBuilder) stdSiblingShortPlan(t *ast.Call, args irQualArgs, f *stdFunc) *irQualPlan {
 	if f.why != "" || f.decl == nil || len(f.decl.Params) != len(f.params) || namedArgNode(t.Args) != nil {
 		return nil

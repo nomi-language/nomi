@@ -11,13 +11,10 @@ package irbuild
 // hosts (irFrameHost). The VM runs all of them on the rt supervisor
 // runtime.
 //
-// A call that omits trailing defaulted arguments of a std function names the
-// function's `_ARITY<n>` wrapper. irStdArityRetain builds that wrapper as an
-// ordinary `ir.Func`: the written parameters, the omitted defaults lowered in
-// the declaring module's scope, and a call of the full body. A call whose
-// named arguments skip a defaulted parameter fills that hole with the
-// module's `_DEFAULT<slot>` accessor, which irStdSlotRetain builds with the
-// builder every default accessor uses (irSlotAccessor).
+// A call that leaves out defaulted parameters of a std function fills each
+// with the module's `_DEFAULT<slot>` accessor over the slots before it,
+// which irStdSlotRetain builds with the builder every default accessor
+// uses (irSlotAccessor), and calls the full body.
 
 import (
 	"fmt"
@@ -85,90 +82,11 @@ func (bl *irScalarBuilder) supervisorSpawn(t *ast.Call) (ir.Temp, kind, bool, bo
 	return bl.concHostEmit(t, "Supervisor.spawn", handle, args.temps...)
 }
 
-// irStdArity identifies one std function's arity-reduced wrapper, which is its
-// own declaration: a function with two trailing defaults has two wrappers.
-type irStdArity struct {
-	f     *stdFunc
-	arity int
-}
-
-// irStdArityRetain builds the `_ARITY<arity>` wrapper of f for the VM, when
-// the full body is retained in this module and every omitted default lowers.
-func (g *gen) irStdArityRetain(f *stdFunc, fd *ast.FuncDef, arity int) {
-	if g.irMod == nil || arity >= len(f.params) {
-		return
-	}
-	// A body the index already records stays: it lives in the module the
-	// index hands to programs. A second build of the same declaration (a
-	// probe replaying a cached module's bodies onto a fresh gen) builds into a
-	// module nothing links, and replacing the record with that body would make
-	// every later caller name a function no program holds.
-	recorded := f
-	if f.canon != nil {
-		recorded = f.canon
-	}
-	if recorded.irArity[arity] != nil {
-		return
-	}
-	full := g.irCalleeSym(fd, f.key)
-	if g.irMod.FuncFor(full) == nil {
-		return
-	}
-	g.pushScope()
-	defer g.popScope()
-	params := make([]kind, arity)
-	for i, p := range fd.Params[:arity] {
-		params[i] = f.params[i]
-		if !ast.IsDiscardName(p.Name) {
-			g.bind(p.Name, local{k: f.params[i]})
-		}
-	}
-	short := *fd
-	short.Params = fd.Params[:arity]
-	sig := irFuncSig{result: f.result, decl: fd, name: stdArityName(f, arity), origin: irFromStd}
-	sh := g.irFuncShellWithCallee(&short, sig, params, g.irCalleeSym(irStdArity{f, arity}, stdArityName(f, arity)))
-	if sh == nil {
-		return
-	}
-	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: f.result, sides: sh.sides,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
-	args := make([]ir.Temp, len(f.params))
-	for i, p := range fd.Params[:arity] {
-		args[i] = sh.params[p.Name]
-	}
-	if !bl.callDefaults(&fnSig{decl: fd, params: f.params}, args) {
-		return
-	}
-	at := g.irNodePos(fd)
-	call := ir.NewCall(at, sh.fn.NewTemp(), ir.OrdinaryCall, full, args...)
-	bl.b.Append(call)
-	bl.side(call.Dst(), irScalarSide{k: f.result})
-	cp := ir.NewCopy(at, sh.result, call.Dst())
-	bl.b.Append(cp)
-	bl.side(sh.result, irScalarSide{k: f.result})
-	bl.b.SetTerm(ir.NewReturn(at, sh.result))
-	g.irRequireLint(sh.fn, "a std arity wrapper")
-	g.irModule().AddFunc(sh.fn)
-	if err := g.irLintAdded(); err != nil {
-		panic("irbuild: std arity wrapper: " + err.Error())
-	}
-	if f.canon != nil {
-		f = f.canon
-	}
-	if f.irArity == nil {
-		f.irArity = map[int]*ir.Func{}
-	}
-	f.irArity[arity] = sh.fn
-}
-
 // stdShortCallPlan plans a call writing some of a defaulted std function's
-// parameters. Arguments are
-// evaluated in the plan's evaluation order, every one but the last forced; a
-// call whose named arguments leave a HOLE forces the last too and fills each
-// hole with the declaring module's `_DEFAULT<slot>` accessor over the slots
-// before it, whose VM body irStdSlotRetain built, forcing every fill but the
-// last so each default runs once. The callee is the arity
-// wrapper for the highest claimed slot, or the full body when that is the last.
+// parameters: the written arguments in the plan's evaluation order at their
+// slots, then each omitted slot filled with the declaring module's
+// `_DEFAULT<slot>` accessor (fillFromAccessors), and a call of the full
+// body.
 func (bl *irScalarBuilder) stdShortCallPlan(t *ast.Call, owner, method, module string) (*irQualPlan, irQualArgs, bool) {
 	var f *stdFunc
 	for _, c := range bl.g.stdShortCandidates(owner, method, module) {
@@ -185,8 +103,8 @@ func (bl *irScalarBuilder) stdShortCallPlan(t *ast.Call, owner, method, module s
 	return bl.stdShortCallPlanFor(t, f)
 }
 
-// stdShortCallPlanFor is stdShortCallPlan's plan against f, whose full body,
-// arity wrappers and default accessors are the ones its canonical function
+// stdShortCallPlanFor is stdShortCallPlan's plan against f, whose full body
+// and default accessors are the ones its canonical function
 // records: the cached lowering's, or a per-program instance's view
 // (stdUnretainedShortCall).
 func (bl *irScalarBuilder) stdShortCallPlanFor(t *ast.Call, f *stdFunc) (*irQualPlan, irQualArgs, bool) {
@@ -195,36 +113,15 @@ func (bl *irScalarBuilder) stdShortCallPlanFor(t *ast.Call, f *stdFunc) (*irQual
 		canon = f.canon
 	}
 	plan, planned := bl.g.callPlan(t, len(f.params))
-	if !planned {
+	if !planned || canon.irBody == nil {
 		return nil, irQualArgs{}, false
 	}
-	width := len(t.Args)
-	_, contiguous := contiguousSlots(plan)
-	if !contiguous {
-		width = highestSlot(plan)
-	}
-	// The defaulted slots below the highest written one are holes, each
-	// filled at the call by its accessor; those past it are the arity
-	// wrapper's.
-	var holes []int
 	for _, slot := range plan.defaulted {
-		if slot >= width {
-			break
-		}
 		if !callDefaultFill(f, slot) || canon.irSlot[slot] == nil {
 			return nil, irQualArgs{}, false
 		}
-		holes = append(holes, slot)
 	}
-	var body *ir.Func
-	if width == len(f.params) {
-		body = canon.irBody
-	} else if arity, ok := stdCallArity(f, width); ok && arity == width {
-		body = canon.irArity[width]
-	}
-	if body == nil {
-		return nil, irQualArgs{}, false
-	}
+	width := len(f.params)
 	args := irQualArgs{temps: make([]ir.Temp, width), kinds: make([]kind, width), mobile: make([]bool, width), ok: true}
 	for n, i := range plan.order {
 		val := argExpr(t.Args[i])
@@ -253,26 +150,24 @@ func (bl *irScalarBuilder) stdShortCallPlanFor(t *ast.Call, f *stdFunc) (*irQual
 			mobile: slices.Clone(args.mobile[:len(t.Args)]), ok: true}
 		bl.qualRecordArgs, bl.qualRecordSeen = written, true
 	}
-	// Holes fill in ascending order, each accessor taking every slot below its
-	// own. Every hole but the last is forced, so a later accessor's prefix carries the earlier default's value and
-	// each default runs once.
-	for _, slot := range holes {
-		prefix := irQualArgs{temps: slices.Clone(args.temps[:slot]), kinds: slices.Clone(args.kinds[:slot]),
-			mobile: slices.Clone(args.mobile[:slot]), ok: true}
-		if !irSlotSignature(prefix.kinds, f.params[:slot], f.params[slot]) {
-			return nil, irQualArgs{}, false
-		}
-		p := &irQualPlan{token: irSlotDefault{f, slot}, name: fmt.Sprintf("%s default %d", f.key, slot+1), result: f.params[slot], sym: canon.irSlot[slot].Sym()}
-		v, _, _, ok := bl.qualEmit(t, prefix, p)
-		if !ok {
-			return nil, irQualArgs{}, false
-		}
-		args.temps[slot], args.kinds[slot], args.mobile[slot] = v, f.params[slot], false
+	// Each omitted slot takes its parameter's kind, which its accessor
+	// answers; the written ones must already be theirs, since each accessor
+	// takes the slots before its own.
+	for _, slot := range plan.defaulted {
+		args.kinds[slot] = f.params[slot]
 	}
-	if !irSlotSignature(args.kinds, f.params[:width], f.result) {
+	if !irSlotSignature(args.kinds, f.params, f.result) {
 		return nil, irQualArgs{}, false
 	}
-	return &irQualPlan{token: f, name: stdArityName(f, width), result: f.result, sym: body.Sym()}, args, true
+	// The omitted slots fill as every other call's do (fillFromAccessors):
+	// the written operands held, then each slot's accessor in ascending
+	// order over the slots before it, each held, so a later default reads
+	// the earlier one's value and each runs once.
+	home := defaultHome{accessor: func(slot int) *ir.Symbol { return canon.irSlot[slot].Sym() }}
+	if !bl.fillFromAccessors(t, args.kinds, args.temps, args.mobile, home, width) {
+		return nil, irQualArgs{}, false
+	}
+	return &irQualPlan{token: f, name: f.key, result: f.result, sym: canon.irBody.Sym()}, args, true
 }
 
 // irSlotSignature reports whether a call's slots, which a hole makes differ
@@ -291,16 +186,16 @@ func irSlotSignature(kinds, params []kind, result kind) bool {
 }
 
 // stdShortCall lowers `Owner.method(args)` when it writes a prefix of a
-// defaulted std function's parameters and the declaring module retained the
-// arity wrapper for the VM. handled is false when the call is not that shape,
+// defaulted std function's parameters and the declaring module retained its
+// body and default accessors for the VM. handled is false when the call is not that shape,
 // so the caller's ordinary routes answer it. module is the std module a
 // whole-module qualifier names (`supervisors.Supervisor.new(...)`), or "" for
 // a bare owner, which a local declaration of the same name claims instead.
 func (bl *irScalarBuilder) stdShortCall(t *ast.Call, owner, method, module string) (ir.Temp, kind, bool, bool, bool) {
 	g := bl.g
 	// A stdlib module's own test body calls the module's types as the std
-	// types they are, against arity wrappers the cached lowering already
-	// built (stdTestOwnType). Another std module's body calls the wrapper
+	// types they are, against default accessors the cached lowering already
+	// built (stdTestOwnType). Another std module's body calls the accessors
 	// the callee's module built, once that module is lowered
 	// (stdShortCalleeLowered): `NaiveDateTime.from_instant(i)` in
 	// std/json, whose default `Duration.seconds(0)` names what std/json
@@ -326,9 +221,9 @@ func (bl *irScalarBuilder) stdShortCall(t *ast.Call, owner, method, module strin
 }
 
 // stdShortCalleeLowered reports whether a std module's short positional
-// call of another module's function names an arity wrapper that module has
-// already lowered. A module lowered later builds its wrappers then, so the
-// call declines through the ordinary routes, as it did before the wrapper
+// call of another module's function names a body and default accessors that
+// module has already lowered. A module lowered later builds them then, so
+// the call declines through the ordinary routes, as it did before they
 // existed.
 func (bl *irScalarBuilder) stdShortCalleeLowered(t *ast.Call, owner, method, module string) bool {
 	if namedArgNode(t.Args) != nil {
@@ -342,19 +237,26 @@ func (bl *irScalarBuilder) stdShortCalleeLowered(t *ast.Call, owner, method, mod
 	if f.canon != nil {
 		canon = f.canon
 	}
-	width := len(t.Args)
-	arity, ok := stdCallArity(f, width)
-	return ok && arity == width && bl.g.leavesDefaults(t, len(f.params)) && canon.irArity[width] != nil
+	plan, planned := bl.g.callPlan(t, len(f.params))
+	if !planned || len(plan.defaulted) == 0 || canon.irBody == nil {
+		return false
+	}
+	for _, slot := range plan.defaulted {
+		if canon.irSlot[slot] == nil {
+			return false
+		}
+	}
+	return true
 }
 
 // stdUnretainedShortCall lowers a call that writes a prefix of a defaulted
 // std function's parameters, or names some of them, when the cache retained
-// neither the function nor its arity wrappers because its body reaches a
+// neither the function nor its default accessors because its body reaches a
 // call a program builds for itself (stdUnretainedMonoBody: a generic
 // sibling, a std interface default): `Decimal.format(d, locale)`, whose
 // `fraction` defaults to `scale_digits(Decimal.scale(d))`. A default is
 // Nomi of f's module, so it is lowered there: the instance's gen builds f's
-// arity wrappers and default accessors beside its body, as the cached
+// default accessors beside its body, as the cached
 // lowering builds a retained function's (stdInstances.build), and the call
 // is planned against them as stdShortCallPlan plans a retained one. handled
 // is false when the function is not such a body.

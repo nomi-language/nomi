@@ -378,9 +378,11 @@
 //
 // A call into a std module from outside it fills an omitted parameter
 // through that module, since the default may name what the caller's file
-// does not import. A short call of a function the shared lowering retains
-// is the module's arity wrapper, and a named argument past an omitted
-// default calls the module's accessor for that slot (stdslotfill.go). The
+// does not import. A call of a function the shared lowering retains that
+// leaves parameters out, trailing or skipped by name, calls the module's
+// accessor for each omitted slot and then the full body (stdslotfill.go,
+// which also records what this costs against a wrapper of the shorter
+// arity). The
 // shared lowering retains no generic function, so for one (`Iter.sort_by(xs,
 // key: f)`, past `direction: Direction = Direction.Ascending`) the program
 // builds the accessor, in a gen of the declaring module at the call's type
@@ -401,6 +403,25 @@
 // calls the accessors of the omitted slots in ascending order, each over
 // the operands before its slot, so a default may read any earlier
 // parameter whichever file or module the call is in.
+//
+// So a default is evaluated in one of four ways, each by `callDefaults`
+// (`callDefaultsThrough`) or by code the lambda builder owns:
+//
+//  1. At the call, in the callee's scope: a function of this file or a
+//     std module's own function called inside it, a generic instance, an
+//     interface's default whose names agree here, and another file's
+//     function whose file builds no accessors.
+//  2. In an accessor of the declaring file or module, called at the call
+//     (`fillFromAccessors`, `fillStdInstDefaults`) or dispatched on an
+//     interface value's receiver: another file's function, every std
+//     function called from outside its module, and an interface function
+//     whose impl is chosen where it runs.
+//  3. In a supplier closure of a function value (`irLambdaGroup.suppliers`),
+//     called through `indirectCall`: a lambda value and a partial's open
+//     slot, whose callee is a value at run time. A partial's supplier
+//     evaluates the callee's default by 1 or 2.
+//  4. Inside the callee's own body: a lambda called at a shorter type and
+//     an `Iter.loop` step's extra parameters, which no caller passes.
 //
 // # Interpolation
 //
@@ -595,7 +616,7 @@
 // from a std bundle (stdbundle.go, stdbundlelisted.go; stdbundle.go's file
 // comment describes the sections and the checks). The shared section is the
 // shared modules' IR as one ir image plus, per module, each `stdFunc`'s and
-// `stdOnce`'s outcome (lowered or not, refusal, arity and default wrappers,
+// `stdOnce`'s outcome (lowered or not, refusal, default accessors,
 // IR body) and the unlowered table, recorded once every module is filed,
 // so each outcome is the whole stdlib's (filing another module's
 // declaration of one spelling may refuse it, `addOverload`).
@@ -1043,12 +1064,12 @@
 // arguments (`stdUnretainedMonoBody`). A default of such a function
 // (`fraction: ClosedRange<NonNegativeInt> = scale_digits(Decimal.scale(d))`
 // in `Decimal.format`) is Nomi of the function's module, so the instance's
-// gen builds the function's arity wrappers and default accessors beside
-// its body, and a call that leaves a parameter out is planned against them
-// (`stdUnretainedShortCall`). They link by the names the shared
-// lowering would give them (`Decimal.format arity 3`), which it never
-// defines for a body it does not retain: `irStdArityRetain` and
-// `emitStdSlotDefaults` build only beside the body. The shared lowering
+// gen builds the function's default accessors beside its body, and a call
+// that leaves a parameter out is planned against them
+// (`stdUnretainedShortCall`). They link by the names the shared lowering
+// would give them (`Decimal.format default 3`), which it never defines for
+// a body it does not retain: `emitStdSlotDefaults` builds only beside the
+// body. The shared lowering
 // builds no instance of a default even at a receiver only std declares
 // (`Int.min`), so it never defines a name a program's own `Int.min` call
 // defines too.

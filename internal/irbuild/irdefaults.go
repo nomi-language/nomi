@@ -40,8 +40,9 @@ import (
 // (`extra: Int = side(q) * 2`) is lowered from the checker's record of the
 // callee's owner (bareImplCall), as the same call in a body of the block is.
 //
-// A call into a std module from outside it is not filled here: the module
-// builds its own arity wrappers and slot accessors (stdslotfill.go).
+// A call into a std module from outside it does not reach fillCallDefaults:
+// it fills each omitted slot with the module's own accessor
+// (stdslotfill.go), through fillFromAccessors.
 
 // defaultHome is where a call's callee is declared, for fillCallDefaults:
 // the declaring file's gen, nil for this one; the accessor that gen builds

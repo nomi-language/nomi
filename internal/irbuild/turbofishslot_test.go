@@ -5,7 +5,7 @@ import (
 )
 
 // TestStdSlotFill_TheAccessorNameIsReadThroughTheCanonicalPointer is the
-// snapshot property, the same one arityMin has.
+// snapshot property, the same one defaultFill has.
 //
 // `bindStdSiblings` and stdinst.go's instances take `view := *f` copies, some BEFORE
 // the lowering pass runs. A frozen copy reports an accessor as absent for one

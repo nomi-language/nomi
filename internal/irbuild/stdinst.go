@@ -321,7 +321,6 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 	view := *f
 	view.canon = nil
 	view.irBody = nil
-	view.irArity = nil
 	view.irSlot = nil
 	view.why = ""
 	if len(tps) == 0 && f.why != stdProgSigWhy {
@@ -355,7 +354,6 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 	if view.result != kindUnit && !irCallableValueKind(view.result) {
 		return nil, "a generic stdlib instance's result outside the domain: " + f.key + " at " + kindsNomi(args)
 	}
-	view.arityMin = len(view.params)
 	view.body = true
 	view.pkg = v.pkg
 	g.stdInstName = f.key + "<" + kindsNomi(args) + ">"
@@ -389,11 +387,10 @@ func (s *stdInstances) build(inst *stdInst) string {
 	if g.irMod != nil && g.irMod.FuncFor(inst.sym) != nil {
 		if len(inst.tps) == 0 && inst.f.ifaceDefault == nil && irDefaulted(inst.fd) {
 			// A monomorphic body built per program with a defaulted
-			// parameter: its arity wrappers and default accessors, built
-			// here in its own module's scope, where those defaults resolve
+			// parameter: its default accessors, built here in its own
+			// module's scope, where those defaults resolve
 			// (stdUnretainedShortCall).
 			inst.view.irBody = g.irMod.FuncFor(inst.sym)
-			g.emitStdDefaultWrappers(inst.view, inst.fd)
 			g.emitStdSlotDefaults(inst.view, inst.fd)
 		}
 		return ""
