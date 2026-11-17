@@ -180,24 +180,135 @@ func (bl *irScalarBuilder) callsProgramFunc(t *ast.Call) bool {
 // writes each difference there instead of failing.
 var calleeVerify = testing.Testing() || os.Getenv("NOMI_CALLEE_LOG") != ""
 
-// verifyCallee fails when a route lowers t, a call the checker resolved to
-// a declared function, as a call of another declaration: the routes still
-// choose the callee from its spelling, and this holds each choice to the
-// record until the routes read it.
-func (g *gen) verifyCallee(t *ast.Call, decl *ast.FuncDef) {
-	if !calleeVerify || t == nil || decl == nil || g.srcFA() == nil {
+// verifyCallee fails when a route lowers t as a call of a declaration
+// other than the one the checker recorded for it (analysis.Callee.Decl):
+// a `fn`, a `host fn`, an impl's function, or the interface function an
+// impl inherits. The routes still choose the callee from its spelling,
+// and this holds each choice to the record until the routes read it. A
+// call the checker leaves to dispatch where it runs (CalleeInterface: a
+// type parameter's or an interface value's receiver) is held only where
+// the route calls the interface's function too: an instance reaches its
+// own receiver's impl.
+func (g *gen) verifyCallee(t *ast.Call, decl ast.Node) {
+	g.verifyCalleeIn(t, decl, nil)
+}
+
+// verifyCalleeIn is verifyCallee for a route whose function is the default
+// an impl block inherits: block is that block, which must be the record's
+// (Callee.Impl) too.
+func (g *gen) verifyCalleeIn(t *ast.Call, decl ast.Node, block *ast.ImplBlock) {
+	if !calleeVerify || t == nil || isNilNode(decl) || g.srcFA() == nil {
 		return
 	}
 	rec := g.resolvedCallOf(t)
-	if rec == nil {
+	if rec == nil || isNilNode(rec.Callee.Decl) {
 		return
 	}
-	want, ok := rec.Callee.Decl.(*ast.FuncDef)
-	if !ok || want == decl || sameDecl(want, decl, rec.Callee.Std, g.stdFuncIn(rec.Callee.Std, decl)) {
+	switch rec.Callee.Kind {
+	case analysis.CalleeFunction, analysis.CalleeHost, analysis.CalleeImpl:
+	case analysis.CalleeInterface:
+		if _, iface := decl.(*ast.InterfaceMethod); !iface {
+			return
+		}
+	default:
 		return
 	}
-	msg := fmt.Sprintf("irbuild: %s:%d:%d: a call the checker resolved to `fn %s` (line %d) is lowered as a call of `fn %s` (line %d)",
-		g.srcFA().FilePath, t.Line, t.Col, want.Name, want.Line, decl.Name, decl.Line)
+	decl = shellSource(decl)
+	want := rec.Callee.Decl
+	id := rec.Callee.Std
+	if id.IsZero() {
+		id = sharedStdFunc(want)
+	}
+	same := want == decl || sameDecl(want, decl, id, g.stdFuncIn(id, decl))
+	if have, ok := rec.Callee.Impl.(*ast.ImplBlock); same && ok && block != nil {
+		same = sameImplBlock(have, block)
+	}
+	if !same {
+		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("a call the checker resolved to %s is lowered as a call of %s", declLabel(want), declLabel(decl)))
+	}
+}
+
+// verifyDispatched fails when a route lowers t as a call dispatched where
+// it runs although the checker recorded the impl block it reaches.
+func (g *gen) verifyDispatched(t *ast.Call) {
+	if !calleeVerify || t == nil || g.srcFA() == nil {
+		return
+	}
+	if rec := g.resolvedCallOf(t); rec != nil && rec.Callee.Impl != nil {
+		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("a call the checker resolved to %s is lowered as a call dispatched where it runs", declLabel(rec.Callee.Decl)))
+	}
+}
+
+// sharedStdFunc is which std function n is in the shared stdlib's parse,
+// the zero StdFunc for any other declaration: a record made in a std
+// module checked from edited text names the shared parse's functions it
+// imports, whose identity that file's own analysis does not hold.
+func sharedStdFunc(n ast.Node) analysis.StdFunc {
+	for _, fa := range std.Shared().Files {
+		if s := fa.StdFuncOf(n); !s.IsZero() && fa.Origin == s.Module {
+			return s
+		}
+	}
+	return analysis.StdFunc{}
+}
+
+// shellSource is the declaration n stands for: the Go-bound `host fn` a
+// shell is (hostShellOf), else n.
+func shellSource(n ast.Node) ast.Node {
+	if fd, ok := n.(*ast.FuncDef); ok {
+		if ef, ok := hostExtOf(fd); ok {
+			return ef
+		}
+	}
+	return n
+}
+
+// declLabel names a function declaration in a verifyCallee failure.
+func declLabel(n ast.Node) string {
+	switch d := n.(type) {
+	case *ast.FuncDef:
+		return fmt.Sprintf("`fn %s` (line %d)", d.Name, d.Line)
+	case *ast.ExternFunc:
+		return fmt.Sprintf("`host fn %s` (line %d)", d.Name, d.Line)
+	case *ast.InterfaceMethod:
+		return fmt.Sprintf("the interface function `%s` (line %d)", d.Name, d.Line)
+	}
+	return fmt.Sprintf("%T", n)
+}
+
+// sameImplBlock reports whether a and b are one impl block: one node, or
+// one block of two parses of a std module, at one position with one
+// header.
+func sameImplBlock(a, b *ast.ImplBlock) bool {
+	if a == b {
+		return true
+	}
+	return a.Line == b.Line && a.Col == b.Col && a.Interface != nil && b.Interface != nil && a.Receiver != nil && b.Receiver != nil &&
+		a.Interface.TypeString() == b.Interface.TypeString() && a.Receiver.TypeString() == b.Receiver.TypeString()
+}
+
+// verifyImplUse fails when a route lowers the operator or interpolation
+// hole at as a call of another function than want, the impl function the
+// checker recorded for it (analysis.OperatorUse.Impl, DisplayRender.Method),
+// as verifyCallee does for a call.
+func (g *gen) verifyImplUse(at ast.Node, want ast.ImplMethodDecl, got ast.Node) {
+	if !calleeVerify || isNilNode(at) || isNilNode(want) || isNilNode(got) || g.srcFA() == nil {
+		return
+	}
+	got = shellSource(got)
+	id := g.srcFA().StdFuncOf(want)
+	if want == got || sameDecl(want, got, id, g.stdFuncIn(id, got)) {
+		return
+	}
+	line, col := nodePos(at)
+	g.calleeMismatch(line, col, fmt.Sprintf("an impl the checker resolved to %s is lowered as a call of %s", declLabel(want), declLabel(got)))
+}
+
+// calleeMismatch reports a route that lowers the call or operator at
+// line:col against another function than the record's: into
+// NOMI_CALLEE_LOG when it is set, else by panicking.
+func (g *gen) calleeMismatch(line, col int, what string) {
+	msg := fmt.Sprintf("irbuild: %s:%d:%d: %s", g.srcFA().FilePath, line, col, what)
 	if out := os.Getenv("NOMI_CALLEE_LOG"); out != "" {
 		if f, err := os.OpenFile(out, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
 			fmt.Fprintln(f, msg)
@@ -219,6 +330,13 @@ func (g *gen) stdFuncIn(want analysis.StdFunc, decl ast.Node) analysis.StdFunc {
 		return analysis.StdFunc{}
 	}
 	parses := []*analysis.FileAnalysis{std.Shared().Files[name], g.srcFA()}
+	if g.std != nil {
+		// The parse the std index was built from, whose functions the
+		// routes over it name.
+		if v := g.std.views[name]; v != nil {
+			parses = append(parses, v.fa)
+		}
+	}
 	if g.files != nil {
 		for _, u := range g.files.units {
 			if u.key == want.Module {

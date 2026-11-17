@@ -104,10 +104,10 @@ func (bl *irScalarBuilder) stdFuncPlan(t *ast.Call, args irQualArgs, f *stdFunc)
 			return &irQualPlan{token: f, name: f.key, result: f.result, host: true}
 		}
 		if name, ok := irExternHost(f); ok {
-			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true}
+			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true, target: view.node}
 		}
 		if name, ok := irCompilerHost(f); ok {
-			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true}
+			return &irQualPlan{token: irExternBinding(name), name: name, result: f.result, host: true, target: view.node}
 		}
 		return nil
 	}

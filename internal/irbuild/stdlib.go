@@ -681,6 +681,11 @@ type stdFunc struct {
 	why string
 
 	decl *ast.FuncDef
+	// node is the function's declaration as the std module's parse holds
+	// it: its *ast.FuncDef, *ast.ExternFunc or interface's
+	// *ast.InterfaceMethod (stdCandidateFor), what a call's record names
+	// (analysis.Callee.Decl, verifyCallee).
+	node ast.Node
 	// irBody is the final retained declaration, owned by its cached module.
 	irBody *ir.Func
 	// irArity is the VM's body of each arity-reduced wrapper, by arity, set
@@ -2121,6 +2126,7 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		selfIdx: -1,
 		result:  kindUnit,
 		decl:    fd,
+		node:    decl,
 	}
 	defaulted := 0
 	for i, p := range params {

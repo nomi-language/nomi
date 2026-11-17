@@ -386,6 +386,26 @@ type implItem struct {
 	lowerable bool
 }
 
+// source is the declaration it lowers: its own `fn`, or for an inherited
+// default the interface's function with the block that inherits it.
+func (it *implItem) source() (ast.Node, *ast.ImplBlock) {
+	if it.decl != nil {
+		return it.decl, nil
+	}
+	if !it.inherited || it.impl == nil {
+		return nil, nil
+	}
+	for _, d := range []*ifaceDef{it.impl.iface, it.impl.stdIface} {
+		if d == nil {
+			continue
+		}
+		if m := d.methods[it.name]; m != nil && m.decl != nil {
+			return m.decl, it.impl.decl
+		}
+	}
+	return nil, nil
+}
+
 // --- building ---------------------------------------------------------------
 
 // declareIfaces registers every interface SHELL, before any type is resolved.

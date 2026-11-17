@@ -150,6 +150,7 @@ func newStdIfaceDefault(module string, decl *ast.InterfaceDef, im *ast.Interface
 		selfIdx:      -1,
 		why:          stdIfaceDefaultWhy,
 		decl:         fd,
+		node:         im,
 		result:       kindUnit,
 	}
 	for i, p := range im.Params {

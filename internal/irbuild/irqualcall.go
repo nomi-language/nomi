@@ -69,6 +69,10 @@ type irQualPlan struct {
 	// implementation is selected by that operand's type at run time.
 	dispatchAt int
 	dispatch   bool
+	// target is the declaration the plan lowers against when its token
+	// does not name it (a std `host fn` bound by name, irExternBinding);
+	// irQualPlanTarget answers it.
+	target ast.Node
 	// args, when set, replaces the call's lowered operands: a callee with
 	// parameter defaults the call omits takes its written operands and then
 	// each omitted default, evaluated at the call (fillCallDefaults).
@@ -1677,8 +1681,12 @@ func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan)
 	if callee == nil {
 		callee = bl.g.irCalleeSym(p.token, p.name)
 	}
+	if p.dispatch {
+		bl.g.verifyDispatched(t)
+	} else if target, block := irQualPlanTarget(p); target != nil {
+		bl.g.verifyCalleeIn(t, target, block)
+	}
 	if decl := irQualPlanDecl(p); decl != nil {
-		bl.g.verifyCallee(t, decl)
 		bl.g.irNoteBootCall(decl, callee)
 		// `fn x -> lib.keep(x)` over another file's iter-sensitive keep.
 		signalling, ok := bl.iterSensitiveCall(t, decl, p.name)
@@ -1728,6 +1736,39 @@ func irQualPlanDecl(p *irQualPlan) *ast.FuncDef {
 		return tok.decl
 	}
 	return nil
+}
+
+// irQualPlanTarget is the declaration a qualified call's plan lowers
+// against, which verifyCallee holds to the call's record: a program's or a
+// std module's function, an impl's function, or for an impl that inherits
+// the interface's default, that interface function with the block that
+// inherits it; a `host fn`; an interface function a plan calls for one
+// receiver. Nil for a plan that dispatches where it runs.
+func irQualPlanTarget(p *irQualPlan) (ast.Node, *ast.ImplBlock) {
+	if p.target != nil {
+		return p.target, nil
+	}
+	var n ast.Node
+	switch tok := p.token.(type) {
+	case *fileFunc:
+		n = tok.decl
+	case *stdFunc:
+		n = tok.node
+	case *fnSig:
+		n = tok.decl
+	case *implItem:
+		return tok.source()
+	case irHostBinding:
+		n = tok.ef
+	case *ifaceMethod:
+		if !p.dispatch {
+			n = tok.decl
+		}
+	}
+	if isNilNode(n) {
+		return nil, nil
+	}
+	return n, nil
 }
 
 // irDisplayScalar is a kind whose `Display.to_string` is the scalar renderer

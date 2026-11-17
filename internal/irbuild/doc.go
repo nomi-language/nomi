@@ -154,7 +154,14 @@
 // gives to a program's own `fn` stays out of the route for std's Range
 // functions (`callsProgramFunc`), and under a test binary every route
 // that ends in a call of a declared function is held to the record's
-// declaration (`verifyCallee`), which fails the build on a difference.
+// declaration (`verifyCallee`), which fails the build on a difference:
+// a `fn`, a `host fn`, an impl's function (a qualified plan's token
+// answers it, `irQualPlanTarget`: an impl item's own `fn`, or for an
+// inherited default the interface's function with the block, which must
+// be the record's `Callee.Impl`), and a plan that dispatches where it
+// runs only for a record with no impl (`verifyDispatched`). An operator
+// and an interpolation hole that call an impl are held the same way to
+// their records (`verifyImplUse`: OperatorUse.Impl, DisplayRender.Method).
 // A std function is one declaration in each parse of its module
 // (`sameDecl`: one analysis.StdFunc, wherever it sits; an impl's
 // function is told from a sibling impl's by its impl's interface and type
