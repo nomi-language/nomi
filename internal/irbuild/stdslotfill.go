@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"slices"
 	"strconv"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -42,10 +41,11 @@ import (
 // what makes it a hole at all, and so slot i's accessor always has slots
 // 0..i-1 in hand.
 //
-// It has to take them. A default MAY name an earlier parameter, a `fn`'s
-// and an interface function's alike (ifaceSlotDefault's accessor takes the
-// prefix too), so the accessor's signature is the prefix and its body is slot's default,
-// lowered with the prefix in hand (irStdSlotRetain).
+// It has to take them. A default MAY name an earlier parameter, or a name
+// an earlier destructuring parameter binds, so the accessor's signature is
+// the prefix and its body is slot's default, lowered with the prefix in
+// hand. The builder is the one every accessor uses, a program file's and
+// an interface function's too (irSlotAccessor, through irStdSlotRetain).
 //
 // # WHERE IT IS BUILT IS THE POINT, NOT AN IMPLEMENTATION DETAIL
 //
@@ -130,7 +130,7 @@ func (g *gen) emitStdSlotDefaults(f *stdFunc, fd *ast.FuncDef) {
 			f.defaultFill = make([]bool, len(f.params))
 		}
 		f.defaultFill[i] = true
-		g.irStdSlotRetain(f, fd, 0, i)
+		g.irStdSlotRetain(f, fd, i)
 	}
 }
 
@@ -168,8 +168,10 @@ func highestSlot(plan argPlan) int {
 // std/iter means it, where `Direction` is in scope and the checker's
 // records of the default's nodes are; the caller's file may import
 // neither. So the program builds the accessor, in a gen of the declaring
-// module at the call's type arguments (stdInstances.defaultAccessor), and
-// the call fills the slot with a call to it. This holds whether the
+// module at the call's type arguments (stdInstances.defaultAccessor), with
+// the same builder and over the same prefix as every other accessor, and
+// the call fills the slot with a call to it over the operands before the
+// slot. This holds whether the
 // function's body is instantiated from std's source or the builder lowers
 // the operation itself, as it does `Iter.sort_by`.
 
@@ -220,9 +222,10 @@ func (bl *irScalarBuilder) stdTemplateDefaults(fa *ast.FieldAccess, rec *analysi
 // fillStdTemplateDefaults fills each slot of temps the call t of f, a
 // generic function of another std module, leaves to its default
 // (defaulted, ascending), with a call of the accessor the program builds
-// for that default at t's type arguments. Every written operand is held
-// first, so the written arguments run before any default, as they do at
-// every other call.
+// for that default at t's type arguments, passing it the operands before
+// slot. Every written operand is held first, so the written arguments run
+// before any default, as they do at every other call, and each filled
+// slot is held before the next accessor reads it.
 func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kinds []kind, temps []ir.Temp, defaulted []int) bool {
 	g := bl.g
 	s := g.stdInsts
@@ -247,9 +250,6 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 		temps[i] = cp.Dst()
 	}
 	for _, slot := range defaulted {
-		if stdDefaultReadsParams(f.decl, slot) {
-			panic("irbuild: fillStdTemplateDefaults: no generic function of a shared std module has a default that names an earlier parameter; one that gains it needs an accessor over the parameters before the slot")
-		}
 		inst, why := s.defaultAccessor(f, tps, args, slot, g)
 		if inst == nil {
 			g.dc.note(why)
@@ -257,7 +257,7 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 		}
 		// The instance's signature is held to operand kinds (queue).
 		k := g.stdProgHere(inst.view.params[slot])
-		c := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, inst.sym)
+		c := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, inst.sym, temps[:slot]...)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: k})
 		cp := ir.NewCopy(pos, bl.f.NewTemp(), c.Dst())
@@ -266,26 +266,4 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 		temps[slot], kinds[slot] = cp.Dst(), k
 	}
 	return true
-}
-
-// stdDefaultReadsParams reports whether the default of fd's parameter slot
-// may read a parameter before it: it names one, or one before it is a
-// destructuring pattern, whose names it may read. A lambda parameter of
-// the same name counts too, which only declines more.
-func stdDefaultReadsParams(fd *ast.FuncDef, slot int) bool {
-	var names []string
-	for _, p := range fd.Params[:slot] {
-		if p.Destructure != nil {
-			return true
-		}
-		names = append(names, p.Name)
-	}
-	reads := false
-	ast.Inspect(fd.Params[slot].Default, func(n ast.Node) bool {
-		if id, isIdent := n.(*ast.Ident); isIdent && slices.Contains(names, id.Name) {
-			reads = true
-		}
-		return !reads
-	})
-	return reads
 }
