@@ -179,10 +179,10 @@
 // (analysis.FileAnalysis.CalleeOf; `positionalCallOf`, `rewrittenCallOf`).
 //
 // The record also says which std function a call reaches
-// (analysis.Callee.Std: module, owner, name). That triple is std's key
-// for its own functions, and a declaration node is a program's: the std
-// bundle keeps no declaration for a `host fn`, and builds the triple from
-// names it holds. A std module's call of a generic sibling
+// (analysis.Callee.Std: module, owner, the interface an impl's function
+// is declared for, name). That is std's key for its own functions, and a
+// declaration node is a program's: the std bundle keeps no declaration
+// for a `host fn`, and builds the key from names it holds. A std module's call of a generic sibling
 // (`stdGenericSiblingCall`), a file-qualified or selectively imported
 // generic std function (`stdGenericFileCall`, `stdInstFuncOf`), the bare
 // callees `callsGenericSibling` scans for, and `testing.check` are found
