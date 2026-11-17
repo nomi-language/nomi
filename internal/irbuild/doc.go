@@ -253,15 +253,24 @@
 //
 // # Defaulted parameters
 //
-// The checker records, for each call that leaves a defaulted parameter out,
-// the declaration whose defaults fill it and which slots
-// (analysis.FileAnalysis.CallDefaults, made from the call's placement), and
-// for a function named as a value
-// where fewer parameters are expected, the slots its call fills
+// Which parameters a call leaves to their defaults is the checker's: its
+// record of the call marks each such slot analysis.SlotDefault, and
+// `callPlan` hands them on as `argPlan.defaulted`, ascending, the order
+// they run in after the written arguments. A route that fills defaults
+// only once it has chosen a callee asks `leavesDefaults`; none counts the
+// written arguments against the parameters, which assumes they fill the
+// leading slots (TestArgCountDefaultTestsOnlyGoDown). A record the builder
+// writes for a call of its own marks the slots it leaves out the same way
+// (`PositionalCall`, `writtenAtSlots`).
+//
+// The checker also records, for each call that leaves a defaulted
+// parameter out, the declaration whose defaults fill it
+// (analysis.FileAnalysis.CallDefaults), and for a function named as a
+// value where fewer parameters are expected, the slots its call fills
 // (DefaultedRefs). Every call route places the written operands and hands
-// the rest to one function, `fillCallDefaults` (irdefaults.go), which
-// reads only that record; the routes supply where the callee is declared
-// (`defaultHome`). A call through a local copy of a declared function (`g
+// the defaulted slots to one function, `fillCallDefaults` (irdefaults.go),
+// which reads only those records; the routes supply where the callee is
+// declared (`defaultHome`). A call through a local copy of a declared function (`g
 // = parse`) goes through the function the record's Ref names. A call of
 // an interface function on a type parameter takes, at each instance, the
 // defaults of the impl function it reaches (`defaultParams`).

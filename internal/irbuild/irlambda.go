@@ -689,7 +689,7 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 			// too, so each default is evaluated here, once.
 			group, callee = metadata.entryGroup, metadata.entry
 			params = group.params
-			for len(args) < len(params) {
+			for range params[len(args):] {
 				args = append(args, ir.NoTemp)
 			}
 		}
