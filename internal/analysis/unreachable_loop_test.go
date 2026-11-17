@@ -96,8 +96,9 @@ end
 // its own callback, however nested in its blocks and arms, ends it. A `break`
 // in a lambda or a nested `fn` inside the callback belongs to that callback,
 // so the outer loop still never breaks. A value position is not a statement:
-// code after a binding of such a loop stays legal, as after a binding of a
-// `case` whose arms all leave.
+// code after a binding of a loop that never breaks stays legal (spec §13
+// *`loop`*), where code after a binding of a `case` whose arms all return
+// does not.
 func TestUnreachable_ALoopThatCanStopIsClean(t *testing.T) {
 	errs := buildErrsWithStdlib(t, `
 fn guarded()

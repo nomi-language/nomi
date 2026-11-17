@@ -619,7 +619,7 @@
 //     tail value that is not `Err` or `None`, `break`, `continue`, and the
 //     end of the binding's block. A call of the commit or the release with
 //     the name settles the path, including one inside a lambda. The flow is
-//     the unreachable-code rule's shape (alwaysExits) carried with a state,
+//     the unreachable-code rule's shape (leavingRegion) carried with a state,
 //     since the analyzer has no control-flow graph; `leaks-on-return` runs
 //     the same flow.
 //   - `released-value-escapes` (defer_escape.go, checkDeferredEscapes):

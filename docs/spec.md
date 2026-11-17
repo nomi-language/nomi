@@ -710,7 +710,8 @@ elements: a collection, a `Maybe` (zero or one element), a `Range`, a lazy
 it hands them out. A spread that is no `Iter` is
 ``list spread `..` requires an Iter of the list's elements, got Int`` (or
 `vector`, `set`), and one of other elements is
-`list spread element type mismatch: Int vs String`.
+`list spread element type mismatch: Int vs String`. An error about a spread
+is reported at its `..`, in every kind of literal.
 
 Where the literal's collection of an element type is expected, the literal
 is that collection, and each spread's elements and each element convert to
@@ -4493,7 +4494,16 @@ is:
 - a block that holds one (`unreachable code: the block above always returns`);
 - an `Iter.loop` statement whose callback holds no `break` of its own
   (``unreachable code after a loop that never breaks``, with the help
-  "remove it, or give the loop a `break` that ends it"; §13).
+  "remove it, or give the loop a `break` that ends it"; §13);
+- any other statement that always evaluates an operand that is one of
+  these: a call's argument, a binding's value, a `defer` call's argument
+  (`unreachable code: the statement above always returns`). After
+  `defer close(if c then return 1 else return 2)` nothing runs. The right
+  side of `and` or `or`, an arm and a lambda's body are evaluated only
+  sometimes, and are not such operands. Nor is an `unreachable` that is an
+  operand, or an `Iter.loop` that never breaks: code after
+  `x: Int = unreachable "..."` and after a binding of such a loop stays
+  legal (§13).
 
 A `todo` is `Unit` and does not exit, so code after a stub stays legal, and
 no other call counts as an exit. When the branches of an `if` or `case` all
