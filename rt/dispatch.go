@@ -40,7 +40,6 @@ var (
 	TIDFloat  = TypeID{Nomi: "Float"}
 	TIDString = TypeID{Nomi: "String"}
 	TIDBool   = TypeID{Nomi: "Bool"}
-	TIDUnit   = TypeID{Nomi: "Unit"}
 )
 
 // Method names one stdlib interface function. internal/irbuild's stdlib

@@ -750,15 +750,6 @@ func Operands(items []Node, spreads []Spread) []Node {
 	return append(out, items[next:]...)
 }
 
-// SpreadHeads is each spread's head, in the order written.
-func SpreadHeads(spreads []Spread) []Node {
-	out := make([]Node, len(spreads))
-	for i, s := range spreads {
-		out[i] = s.Head
-	}
-	return out
-}
-
 // IsSpreadHead reports whether n is the head of one of spreads.
 func IsSpreadHead(n Node, spreads []Spread) bool {
 	for _, s := range spreads {
