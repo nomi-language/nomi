@@ -16545,8 +16545,8 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 	defer func() { c.inFirstLitElem = prevFirst }()
 	before := c.unresolvedVariants
 	defer func() { pos.unresolved = pos.unresolved || c.unresolvedVariants > before }()
-	if have != nil && (enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(item)) ||
-		(byteInType(have, 0) && holdsIntLiteral(item)) || (seqInType(have, 0) && holdsUnnamedCollectionLit(item))) {
+	if have != nil && (enumInType(have) || (structInType(have) && holdsAnonStructLit(item)) ||
+		(byteInType(have) && holdsIntLiteral(item)) || (seqInType(have) && holdsUnnamedCollectionLit(item))) {
 		return c.checkNodeExpecting(item, eraseRefinements(have, 0))
 	}
 	if dv := bareVariantOf(item); dv != nil && have == nil {
@@ -16567,7 +16567,7 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 // as `[Format.Portrait, .Square]`.
 func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 	if have != nil && !isInfallibleLike(have) && unsolvedExpected(expected) &&
-		byteInType(have, 0) && holdsIntLiteral(valueExpr(body)) {
+		byteInType(have) && holdsIntLiteral(valueExpr(body)) {
 		// A literal arm after a Byte one is a Byte (byte_literal.go), also
 		// where the conditional's own expected type is still open.
 		return have
@@ -16575,8 +16575,8 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 	if expected != nil || have == nil || isInfallibleLike(have) {
 		return expected
 	}
-	if enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(valueExpr(body))) ||
-		(seqInType(have, 0) && holdsUnnamedCollectionLit(valueExpr(body))) {
+	if enumInType(have) || (structInType(have) && holdsAnonStructLit(valueExpr(body))) ||
+		(seqInType(have) && holdsUnnamedCollectionLit(valueExpr(body))) {
 		// A refinement the earlier arms gave is no rule for this one: a
 		// literal here is its base's, and the arms join at the nearest
 		// ancestor they share (refinementJoin).
@@ -16587,44 +16587,18 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 
 // seqInType reports whether ty holds a collection an unnamed literal takes
 // only from its expected type: a vector, a set, or a distinct type over a
-// collection, at any depth of a list, map, tuple or type argument.
-func seqInType(ty Type, depth int) bool {
-	if depth > 8 {
-		return false
-	}
-	t := resolveTypeVar(ty)
-	if isVectorType(t) || isSetType(t) {
-		return true
-	}
-	switch t := t.(type) {
-	case *ListType:
-		return seqInType(t.Elem, depth+1)
-	case *MapType:
-		return seqInType(t.Key, depth+1) || seqInType(t.Val, depth+1)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if seqInType(e, depth+1) {
-				return true
-			}
-		}
-	case *EnumType:
-		for _, a := range t.TypeArgs {
-			if seqInType(a, depth+1) {
-				return true
-			}
-		}
-	case *StructType:
-		for _, a := range t.TypeArgs {
-			if seqInType(a, depth+1) {
-				return true
-			}
-		}
-	case *DistinctType:
-		if in := resolveTypeVar(distinctInnerOf(t)); isListType(in) || isMapType(in) || isVectorType(in) || isSetType(in) {
+// collection, at any depth.
+func seqInType(ty Type) bool {
+	return typeGivesLiteral(ty, func(t Type) bool {
+		if isVectorType(t) || isSetType(t) {
 			return true
 		}
-	}
-	return false
+		if d, ok := t.(*DistinctType); ok {
+			in := resolveTypeVar(distinctInnerOf(d))
+			return isListType(in) || isMapType(in) || isVectorType(in) || isSetType(in)
+		}
+		return false
+	})
 }
 
 // holdsUnnamedCollectionLit reports whether item holds a bracket or brace
@@ -16677,75 +16651,41 @@ func bareVariantOf(item ast.Node) *ast.DotVariant {
 	return nil
 }
 
-// enumInType reports whether ty is an enum or has one among its element
-// types: a list's, vector's or set's element, a map's key or value, a tuple's
-// elements, or a type argument of a generic type.
-func enumInType(ty Type, depth int) bool {
-	if depth > 8 {
-		return false
-	}
-	switch t := resolveTypeVar(ty).(type) {
-	case *EnumType:
-		return true
-	case *ListType:
-		return enumInType(t.Elem, depth+1)
-	case *MapType:
-		return enumInType(t.Key, depth+1) || enumInType(t.Val, depth+1)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if enumInType(e, depth+1) {
-				return true
-			}
-		}
-	case *StructType:
-		for _, a := range t.TypeArgs {
-			if enumInType(a, depth+1) {
-				return true
-			}
-		}
-	case *DistinctType:
-		for _, a := range t.TypeArgs {
-			if enumInType(a, depth+1) {
-				return true
-			}
-		}
-	}
-	return false
+// enumInType reports whether ty is an enum or holds one at any depth: an
+// element, a key or value, a field of an anonymous struct, a parameter or
+// result of a function type, a type argument.
+func enumInType(ty Type) bool {
+	return typeGivesLiteral(ty, func(t Type) bool {
+		_, ok := t.(*EnumType)
+		return ok
+	})
 }
 
-// structInType reports whether ty is a named struct or has one among its
-// element types, as enumInType looks for an enum.
-func structInType(ty Type, depth int) bool {
-	if depth > 8 {
-		return false
-	}
-	switch t := resolveTypeVar(ty).(type) {
-	case *StructType:
-		return true
-	case *ListType:
-		return structInType(t.Elem, depth+1)
-	case *MapType:
-		return structInType(t.Key, depth+1) || structInType(t.Val, depth+1)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if structInType(e, depth+1) {
-				return true
-			}
+// structInType reports whether ty is a named struct or holds one at any
+// depth, as enumInType looks for an enum.
+func structInType(ty Type) bool {
+	return typeGivesLiteral(ty, func(t Type) bool {
+		_, ok := t.(*StructType)
+		return ok
+	})
+}
+
+// typeGivesLiteral reports whether is answers true for ty or a type inside
+// it that a literal checked against ty would be checked against. It stays
+// out of an anonymous struct type: an anonymous struct literal does not
+// take its fields' types from an expected anonymous struct type
+// (checkNodeExpectingType), so what the fields of one hold gives a later
+// literal nothing.
+func typeGivesLiteral(ty Type, is func(Type) bool) bool {
+	found := false
+	walkType(ty, func(t Type) bool {
+		if _, anon := t.(*AnonStructType); anon {
+			return false
 		}
-	case *DistinctType:
-		for _, a := range t.TypeArgs {
-			if structInType(a, depth+1) {
-				return true
-			}
-		}
-	case *EnumType:
-		for _, a := range t.TypeArgs {
-			if structInType(a, depth+1) {
-				return true
-			}
-		}
-	}
-	return false
+		found = found || is(t)
+		return !found
+	})
+	return found
 }
 
 // holdsAnonStructLit reports whether item is an anonymous struct literal
