@@ -1066,14 +1066,6 @@ func buildAttachedTestTypes(fa *FileAnalysis, reg *TypeRegistry, node ast.Node) 
 	switch n := node.(type) {
 	case *ast.ImplBlock:
 		items = n.Items
-	case *ast.StructDef:
-		items = n.Items
-	case *ast.EnumDef:
-		items = n.Items
-	case *ast.TypeDef:
-		items = n.Items
-	case *ast.ExternType:
-		items = n.Items
 	}
 	for _, item := range items {
 		errs = append(errs, buildAttachedTestTypes(fa, reg, item)...)

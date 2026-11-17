@@ -110,7 +110,6 @@ func (c *checker) checkShapeElem(t shapeTarget, item ast.Node, elem Type, what s
 
 func isVectorType(t Type) bool { _, ok := vectorElemType(t); return ok }
 func isSetType(t Type) bool    { _, ok := setElemType(t); return ok }
-func isTupleType(t Type) bool  { _, ok := resolveTypeVar(t).(*TupleType); return ok }
 
 // checkNamedVectorLit types `Path[1, 2]` and `.Items[1, 2]`.
 func (c *checker) checkNamedVectorLit(n *ast.ListLit) Type {

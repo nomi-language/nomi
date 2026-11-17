@@ -13,8 +13,8 @@ import (
 // A nominal type's `Name` is its short, user-facing name (see
 // nominal_identity.go), so a mismatch between two declarations of `Point`
 // renders as `expected Point, got Point`: true, and unreadable. Every
-// diagnostic that formats types goes through typeSprintf (or the checker's
-// typef), a drop-in for fmt.Sprintf. When two of its Type arguments render to
+// diagnostic that formats types goes through typeErrorf or the checker's
+// typef, drop-ins for fmt.Errorf and fmt.Sprintf. When two of its Type arguments render to
 // the same text but contain a nominal name declared in two different files,
 // both are rendered with that name qualified by its declaring file's import
 // path, the way Nomi source spells it:
@@ -30,19 +30,14 @@ import (
 // differ are left as they are, so every other message is byte-identical to
 // fmt.Sprintf's.
 
-// typeSprintf is fmt.Sprintf with same-name nominal types disambiguated. The
-// checker's typef is the same, and also spells the entry file by its name.
-func typeSprintf(format string, args ...any) string {
-	return sprintTypes("", format, args)
-}
-
-// typeErrorf is fmt.Errorf over typeSprintf.
+// typeErrorf is fmt.Errorf with same-name nominal types disambiguated.
 func typeErrorf(format string, args ...any) error {
 	return errors.New(sprintTypes("", format, args))
 }
 
-// typef is typeSprintf with the entry file spelled by its own name
-// (`main.Ordering`) when the checker knows it.
+// typef is fmt.Sprintf with same-name nominal types disambiguated and the
+// entry file spelled by its own name (`main.Ordering`) when the checker
+// knows it.
 func (c *checker) typef(format string, args ...any) string {
 	return sprintTypes(c.entryName(), format, args)
 }

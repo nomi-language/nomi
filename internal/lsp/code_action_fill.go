@@ -558,12 +558,6 @@ func isTrivia(t token.Token) bool {
 	return false
 }
 
-func (f *fillRequest) nextSignificant(i int) int {
-	for i++; i < len(f.tokens) && isTrivia(f.tokens[i]); i++ {
-	}
-	return i
-}
-
 func (f *fillRequest) prevSignificant(i int) int {
 	for i--; i >= 0 && isTrivia(f.tokens[i]); i-- {
 	}

@@ -109,14 +109,8 @@ func defaultSitesOf(fa *FileAnalysis, node ast.Node) []*defaultSite {
 	switch n := node.(type) {
 	case *ast.StructDef:
 		out = append(out, structDefaultSites(fa, n)...)
-		out = append(out, itemParamSites(fa, n.Items)...)
 	case *ast.EnumDef:
 		out = append(out, enumDefaultSites(fa, n)...)
-		out = append(out, itemParamSites(fa, n.Items)...)
-	case *ast.TypeDef:
-		out = append(out, itemParamSites(fa, n.Items)...)
-	case *ast.ExternType:
-		out = append(out, itemParamSites(fa, n.Items)...)
 	case *ast.ImplBlock:
 		out = append(out, itemParamSites(fa, n.Items)...)
 	case *ast.FuncDef, *ast.ExternFunc:
