@@ -205,10 +205,27 @@
 // receiver no file declares (`impl Multiply<Shares, Decimal> for
 // Decimal`), `stdFuncPlan` and `stdSiblingShortPlan` for std's.
 //
+// Inside an instance the record is read at the instance's types
+// (`calleeAt`, the one place `recordedCallee` reads it): a call the
+// checker left to dispatch on a type parameter of the generic body
+// (CalleeInterface, For naming the parameter) is answered by the checker
+// at the checker's types the frames carry (analysis.FileAnalysis.CalleeAt
+// over `genericSubstType`; in a std instance through the program file
+// that made it, `instanceFA`), and where that names a function the call
+// is planned from it like any other. `T.name(x)` respelled by
+// `stdKindQualCall` as the owner's call carries the same record and is
+// answered the same way. Under substVerify, `verifyCalleeAt` holds a call
+// a later route plans to the record at the instance.
+//
 // The routes after it choose by the owner's spelling, the receiver's kind
 // or a name-keyed table. They serve calls the record leaves to dispatch
-// where they run (a type parameter's or an interface value's receiver,
-// CalleeInterface), calls with no record (code the builder writes, such
+// where they run: an interface value's receiver, and a type parameter's
+// the instance's types do not resolve (a parameter whose frame has no
+// checker type, `maxSubstWithoutCheckerTypes`; a record with no For, an
+// interface default's own call on `self` or a call on an impl block's
+// implicit type parameter; a type argument that is a tuple, an anonymous
+// struct, an interface type or a type with several blocks). They serve
+// calls with no record (code the builder writes, such
 // as an interpolation hole's `Display.to_string`), and one kind of
 // record-named call the declaration lookup does not reach: a function of
 // a program's block over a std container called with no operand of the
@@ -232,11 +249,15 @@
 // names std's `host fn` for `Int + Int` too, so `binary` lowers Int,
 // Float, Decimal and String arithmetic natively, and calls std's impl
 // only where `stdOperatorNative` says the machine has no operation. An
-// operator over a type parameter (OperatorPerInstance) or over interface
-// values, and one the builder wrote itself, names no impl: it is selected
-// at the instance's kinds (`instanceOperatorImpl`, `stdlibOperatorFor`,
-// `instanceEquatable`, `localCompareImpl`), a selection a recorded
-// operator never reaches. `TestOperatorNameTestsOnlyGoDown` counts the
+// operator over a type parameter (OperatorPerInstance) is read inside an
+// instance at the instance's types (`operatorUse` over `operatorUseAt`,
+// analysis.FileAnalysis.OperatorUseAt): an impl, a structural comparison,
+// or no record for a primitive, which the machine operates on as outside
+// an instance. One over interface values, one whose type parameter has no
+// checker type in the frame, and one the builder wrote itself name no
+// impl: it is selected at the instance's kinds (`instanceOperatorImpl`,
+// `stdlibOperatorFor`, `instanceEquatable`, `localCompareImpl`), a
+// selection a recorded operator never reaches. `TestOperatorNameTestsOnlyGoDown` counts the
 // tests of a name left in the operator-lowering files.
 // A std function is one declaration in each parse of its module
 // (`sameDecl`: one analysis.StdFunc, wherever it sits; an impl's
@@ -838,7 +859,9 @@
 // receiver kind (`stdRecvTypeArgs`, a std container impl at a program type)
 // or an operand's kind (the std instances the builder asks for itself:
 // Debug, boxing, iterator bodies) have none, and the builder never builds
-// one from a kind. Nothing decides by the types yet. In a test binary, or
+// one from a kind. A call's and an operator's record is read at these
+// types inside the instance ("Qualified calls from their records",
+// "Operators from their records"). In a test binary, or
 // with NOMI_SUBST_VERIFY=1, each is held to its kind (`verifySubst`: the
 // type projected, in a std instance's gen through the program gen that
 // asked for it, is the frame's kind, or the same std interface held

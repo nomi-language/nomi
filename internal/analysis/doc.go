@@ -347,6 +347,19 @@
 // structural Equatable and Hashable, a block-local type's Debug) names
 // none. TestElaborationGate holds the rest to a block
 // (ElabImplUnrecorded).
+// A generic body is checked once, so a call in it through a type
+// parameter (`T.area(x)`, `Shape.area(x)` with `x: T`, `T.from_json(j)`)
+// records the interface's function, For the type parameter, and no
+// block. FileAnalysis.CalleeAt answers that record at an instance's type
+// arguments: For substituted and, where it is a known type, the block and
+// function a call written at that type records. It asks the resolver
+// reachedImpl asks (interfaceImplAt), with the receiver's type as an
+// argument. An operator over a type parameter (OperatorPerInstance) is
+// answered at an instance the same way (OperatorUseAt, through
+// operatorUseFor, the resolver operatorUseOf asks). A call on an impl
+// block's receiver type parameter (`A.make()` in `impl Make for Box<A>`)
+// records no type parameter qualifier and no For: the block's implicit
+// parameter's symbol carries no type, so CalleeAt cannot answer it.
 // A check classifies the calls it recorded (settleCallees), so a test
 // checked against a file afterwards (CheckAddedTest), whose copy shares
 // the file's records, leaves them as the file's check made them: a `fn`

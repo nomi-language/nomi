@@ -483,8 +483,9 @@ func (g *gen) popGenericSubst() { g.popSubst() }
 // for its own type parameters (checkerTypeArg), or the type arguments of a
 // type the checker solved (project). An entry that reads its arguments off
 // annotations or operand kinds has none, and the builder never makes one
-// up from a kind. Nothing decides by the types yet; under test pushSubst
-// holds each to its kind (verifySubst).
+// up from a kind. A call's and an operator's record is read at these types
+// (calleeAt, operatorUseAt); under test pushSubst holds each to its kind
+// (verifySubst).
 type substFrame struct {
 	kinds   map[string]kind
 	checked map[string]analysis.Type
