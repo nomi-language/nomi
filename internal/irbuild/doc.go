@@ -893,7 +893,11 @@
 // slot's symbol over the slots before it, so the receiver precedes the slot.
 // A call from another file whose receiver's type is known calls the same
 // accessor of the impl function it reaches directly (`implSlotHome`,
-// through `implMemberSite.defaultHome` and `reachedImplHome`).
+// through `implMemberSite.defaultHome` and `reachedImplHome`), and so does
+// the supplier of a partial's open slot (`partialIfaceDefaults`), which
+// dispatches on an interface value instead. A partial over an interface
+// function carries none of the interface's literal defaults as its own,
+// since the impl that runs may replace them (`partialCall.literal`).
 //
 // A call in another file that leaves out a parameter default of an
 // interface function (reaching a block's function or a named-argument call)

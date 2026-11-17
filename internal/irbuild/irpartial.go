@@ -2,6 +2,7 @@ package irbuild
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -100,8 +101,10 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	// goes through the partial's entry, which takes these too: it evaluates
 	// each written argument once, and then each default it leaves out
 	// once, in the callee's order, reading those values.
-	hidden := partialHiddenSlots(params, filled, open, calleeOrder)
-	held := partialHeldSlots(params, open, written, plan)
+	_, iface := bl.g.calleeDecl(t.Func).(*ast.InterfaceMethod)
+	pc := partialCall{params: params, iface: iface && sig == nil}
+	hidden := partialHiddenSlots(pc, filled, open, calleeOrder)
+	held := partialHeldSlots(pc, open, written, plan)
 	openName := make([]string, len(params))
 	for _, slot := range open {
 		openName[slot] = "%open" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + strconv.Itoa(slot)
@@ -122,7 +125,7 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 			extra = append(extra, k)
 		}
 	}
-	pc := partialCall{t: t, capture: capture, params: params, kinds: kinds, sig: sig, names: names, plan: plan,
+	pc = partialCall{t: t, capture: capture, params: params, kinds: kinds, sig: sig, iface: pc.iface, names: names, plan: plan,
 		written: written, filled: filled, placeholder: placeholder, openName: openName, calleeOrder: calleeOrder, open: open, extra: extra}
 	if len(hidden) == 0 && len(held) == 0 {
 		lam, slots, ok := bl.partialLam(pc, nil, nil, true)
@@ -217,13 +220,16 @@ func (bl *irScalarBuilder) partialOverEntry(t *ast.Call) *ast.Call {
 // t: the callee's parameters and kinds, its signature when it is a function
 // of this file, the call's slot plan and, per callee slot, the written
 // argument, whether the call fills it, its placeholder and the name its
-// lambda parameter takes.
+// lambda parameter takes. iface is set when the callee is an interface
+// function, whose defaults are the interface's: the function a call of the
+// partial runs may declare its own (spec §12 *Item kinds*).
 type partialCall struct {
 	t           *ast.Call
 	capture     *ast.Capture
 	params      []ast.Param
 	kinds       []kind
 	sig         *fnSig
+	iface       bool
 	names       []string
 	plan        argPlan
 	written     []ast.Node
@@ -235,25 +241,39 @@ type partialCall struct {
 	extra       []kind
 }
 
+// literal reports whether d, the default of the callee's parameter at slot
+// or an argument the partial writes there, reads the same written in the
+// partial: a closed literal (irClosedLiteral) that is not an interface
+// function's default, which the impl a call reaches may replace.
+func (pc partialCall) literal(slot int, d ast.Node) bool {
+	return irClosedLiteral(d) && !(pc.iface && d == pc.params[slot].Default)
+}
+
+// computed reports whether the callee's parameter at slot has a default
+// that is not literal.
+func (pc partialCall) computed(slot int) bool {
+	d := pc.params[slot].Default
+	return d != nil && !pc.literal(slot, d)
+}
+
 // partialHiddenSlots is the slots the partial leaves unmentioned whose
 // default is computed, each before, in the callee's order, an open slot
 // whose default is computed: `b` in `&span(&1, c: &2)` over `fn span(a,
 // b = base() + 1, c = base() * 2)`. A call of the partial that leaves `c`
 // out evaluates b's default and then c's, and the call in the partial's
 // body must not evaluate b's again.
-func partialHiddenSlots(params []ast.Param, filled []bool, open, calleeOrder []int) []int {
-	computed := func(s int) bool { return params[s].Default != nil && !irClosedLiteral(params[s].Default) }
+func partialHiddenSlots(pc partialCall, filled []bool, open, calleeOrder []int) []int {
 	last := -1
 	for at, s := range calleeOrder {
 		for _, o := range open {
-			if o == s && computed(s) {
+			if o == s && pc.computed(s) {
 				last = at
 			}
 		}
 	}
 	var hidden []int
 	for at, s := range calleeOrder {
-		if at < last && !filled[s] && computed(s) {
+		if at < last && !filled[s] && pc.computed(s) {
 			hidden = append(hidden, s)
 		}
 	}
@@ -266,10 +286,10 @@ func partialHiddenSlots(params []ast.Param, filled []bool, open, calleeOrder []i
 // A call of the partial that leaves `c` out evaluates `say(1)` once and
 // then c's default, which reads its value (spec §7 *Default Arguments*).
 // nil otherwise.
-func partialHeldSlots(params []ast.Param, open []int, written []ast.Node, plan argPlan) []int {
+func partialHeldSlots(pc partialCall, open []int, written []ast.Node, plan argPlan) []int {
 	computed := false
 	for _, o := range open {
-		computed = computed || (params[o].Default != nil && !irClosedLiteral(params[o].Default))
+		computed = computed || pc.computed(o)
 	}
 	if !computed {
 		return nil
@@ -301,7 +321,7 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 	lamSlot := make([]int, 0, n)
 	add := func(slot int, name string, dflt, marker ast.Node) bool {
 		p := pc.params[slot]
-		if dflt != nil && !irClosedLiteral(dflt) {
+		if dflt != nil && !pc.literal(slot, dflt) {
 			if !suppliers {
 				dflt = nil
 			} else {
@@ -394,7 +414,7 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 		}
 	}
 	for slot, p := range params[:last+1] {
-		if !filled[slot] && (p.Default == nil || !irClosedLiteral(p.Default)) {
+		if !filled[slot] && (p.Default == nil || !pc.literal(slot, p.Default)) {
 			named = true
 		}
 	}
@@ -452,7 +472,7 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 			arg = &ast.Ident{Name: pc.openName[slot], Line: line, Col: col}
 		case named && p.Default != nil:
 			continue
-		case p.Default != nil && irClosedLiteral(p.Default):
+		case p.Default != nil && pc.literal(slot, p.Default):
 			arg = p.Default
 		default:
 			bl.g.dc.note("a partial's body call over an unmentioned slot with no default")
@@ -627,7 +647,11 @@ func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param,
 		sig = &fnSig{decl: fd, params: kinds}
 	}
 	var sibling func(child *irScalarBuilder, args []ir.Temp) bool
-	if sig == nil && !value {
+	if im, iface := bl.g.calleeDecl(t.Func).(*ast.InterfaceMethod); iface && sig == nil && !value {
+		// nil for a slot before the receiver, which declines below.
+		sibling = bl.partialIfaceDefaults(t, im, kinds, slot, calleeOrder)
+	}
+	if sig == nil && !value && sibling == nil {
 		sibling = bl.partialSiblingDefaults(t, kinds, slot)
 	}
 	if sig == nil && !value && sibling == nil {
@@ -899,6 +923,34 @@ func (bl *irScalarBuilder) partialSiblingDefaults(t *ast.Call, kinds []kind, slo
 	}
 	return func(child *irScalarBuilder, args []ir.Temp) bool {
 		return child.fillFromAccessors(t, kinds[:slot+1], args, nil, defaultHome{accessor: accessor}, len(args))
+	}
+}
+
+// partialIfaceDefaults is the supplier body for open slot slot of a
+// partial over interface function im (`&Shape.area(&1, &2)`), given the
+// slots before it: the accessor a call leaving the slot out calls, the
+// impl's for a receiver whose type is known (reachedImplHome) and one
+// dispatched on it for an interface value (dispatchedCallHome). The
+// receiver is a slot before this one, which the supplier holds. nil when
+// it comes after the slot, so the supplier has no receiver.
+func (bl *irScalarBuilder) partialIfaceDefaults(t *ast.Call, im *ast.InterfaceMethod, kinds []kind, slot int, calleeOrder []int) func(*irScalarBuilder, []ir.Temp) bool {
+	recvAt := selfShapeOf(im.Params, im.ReturnTypeExpr).recvAt()
+	if recvAt < 0 || !slices.Contains(slotsBefore(calleeOrder, slot), recvAt) || len(kinds) != len(im.Params) {
+		return nil
+	}
+	return func(child *irScalarBuilder, args []ir.Temp) bool {
+		// The call's operands, which hold the receiver: args are those up
+		// to the slot.
+		operands := make([]ir.Temp, len(kinds))
+		for i := range operands {
+			operands[i] = ir.NoTemp
+		}
+		copy(operands, args)
+		home, ok := child.dispatchedCallHome(im, kinds, operands)
+		if !ok {
+			home, _, ok = child.reachedImplHome(im, kinds, operands)
+		}
+		return ok && child.fillFromAccessors(t, kinds[:len(args)], args, nil, home, len(args))
 	}
 }
 

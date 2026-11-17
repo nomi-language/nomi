@@ -42,6 +42,8 @@ const ifaceSlotsCalls = `fn main()
     io.print("type parameter ${via(ring)}")
     f = &Shape.area(&1)
     io.print("partial ${f(ring)}")
+    h = &Shape.area(&1, &2)
+    io.print("partial open ${h(ring)}")
     s: Shape = ring
     io.print("erased ${Shape.area(s)}")
 end
@@ -54,6 +56,7 @@ const ifaceSlotsWant = "ring scale\nshape tail\nqualified 62\n" +
 	"written\nring scale\nnamed after 41\n" +
 	"ring scale\nshape tail\ntype parameter 62\n" +
 	"ring scale\nshape tail\npartial 62\n" +
+	"ring scale\nshape tail\npartial open 62\n" +
 	"ring scale\nshape tail\nerased 62\n"
 
 func TestIfaceDefault_KnownReceiverTakesEachSlotsDefault(t *testing.T) {
@@ -149,5 +152,88 @@ func TestIfaceDefault_KnownReceiverDefaultBeforeTheReceiver(t *testing.T) {
 				"tagger.nomi": "import std::io\n\n" + ifaceSlotsTagger,
 				"tags.nomi":   "import std::io\nimport tagger.Tagger\n\n" + ifaceSlotsTags,
 			})
+	})
+}
+
+// ifaceSlotsOpenCalls make partials that leave `scale` open, on a Circle
+// and on a Shape value; a call of either that leaves it out takes
+// Circle's default, by the impl's accessor or by dispatch, and Dot's is
+// the interface's.
+const ifaceSlotsOpenCalls = `fn main()
+    c = Circle{r: 2}
+    h = &Shape.area(&1, &2)
+    io.print("partial open ${h(c)}")
+    io.print("partial open written ${h(c, written(3))}")
+    s: Shape = c
+    g = &Shape.area(&1, &2)
+    io.print("partial open on a Shape ${g(s)}")
+    d: Shape = Dot{n: 3}
+    io.print("partial open on a Dot ${g(d)}")
+end
+`
+
+const ifaceSlotsOpenWant = ifaceDispatchCircle + "partial open 80\n" +
+	"written\ncircle tail\npartial open written 12\n" +
+	ifaceDispatchCircle + "partial open on a Shape 80\n" +
+	"shape scale\nshape tail\npartial open on a Dot 7\n"
+
+// A partial that leaves a defaulted parameter of an interface function
+// open: a call of it that leaves the argument out takes the default of the
+// impl function that runs.
+func TestIfaceDefault_PartialWithTheDefaultedSlotOpen(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	t.Run("one file", func(t *testing.T) {
+		verifyLambdaProgram(t, "import std::io\n\n"+ifaceDispatchShape+"\n"+ifaceDispatchImpls+"\n"+ifaceDispatchHelpers+"\n"+ifaceSlotsOpenCalls, ifaceSlotsOpenWant)
+	})
+	t.Run("the interface and its impls in other files", func(t *testing.T) {
+		verifyLambdaProgram(t, "import std::io\nimport shape.Shape\nimport impls.{Circle, Dot}\n\n"+ifaceDispatchHelpers+"\n"+ifaceSlotsOpenCalls, ifaceSlotsOpenWant,
+			map[string]string{
+				"shape.nomi": "import std::io\n\n" + ifaceDispatchShape,
+				"impls.nomi": "import std::io\nimport shape.Shape\n\n" + ifaceDispatchImpls,
+			})
+	})
+	// The interface's default is a literal, which a partial would carry as
+	// its own parameter's default; Circle's replaces it.
+	t.Run("a literal interface default", func(t *testing.T) {
+		verifyLambdaProgram(t, `import std::io
+
+fn note(label: String, n: Int) -> Int
+    io.print(label)
+    n
+end
+
+interface Shape
+    fn side(value: self) -> Int
+
+    open fn area(value: self, scale: Int = 1) -> Int
+        Shape.side(value) * scale
+    end
+end
+
+struct Circle
+    r: Int
+end
+
+impl Shape for Circle
+    fn side(c: Circle) -> Int
+        c.r
+    end
+
+    fn area(c: Circle, scale: Int = note("circle", 100)) -> Int
+        c.r * scale
+    end
+end
+
+fn main()
+    c = Circle{r: 2}
+    h = &Shape.area(&1, &2)
+    io.print("concrete ${h(c)}")
+    s: Shape = c
+    g = &Shape.area(&1, &2)
+    io.print("on a Shape ${g(s)}")
+end
+`, "circle\nconcrete 200\ncircle\non a Shape 200\n")
 	})
 }
