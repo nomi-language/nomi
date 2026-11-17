@@ -640,7 +640,7 @@ func (g *gen) typeSettleOrder() []*typeDef {
 }
 
 func (g *gen) resolveStruct(d *typeDef, t *ast.StructDef) {
-	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, t.Items, "struct")
+	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, "struct")
 	if planted := plantedRefusal(t.Name); planted != "" {
 		// PlantTypeDeclineForTest.
 		d.refusals = append(d.refusals, refusal{construct: planted, detail: d.nomi})
@@ -747,7 +747,7 @@ func namesTypeParam(te ast.TypeExpr, tps map[string]bool) bool {
 }
 
 func (g *gen) resolveEnum(d *typeDef, t *ast.EnumDef) {
-	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, t.Items, "enum")
+	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, "enum")
 	if tpl := g.genericTemplates[t.Name]; tpl != nil && tpl.decl == t && tpl.why == "" {
 		// An admitted generic TEMPLATE. Its variants are resolved per
 		// INSTANTIATION, under a substitution, and this def is never emitted —
@@ -929,7 +929,7 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 // A STDLIB opaque distinct never reaches here at all: buildTypes gives it the
 // process-wide def whose Go type rt declares. Only a USER declaration does.
 func (g *gen) resolveDistinct(d *typeDef, t *ast.TypeDef) {
-	g.declModifiers(d, t.Decorators, t.TypeParams, nil, t.Items, "type")
+	g.declModifiers(d, t.Decorators, t.TypeParams, nil, "type")
 	g.resolveDistinctInner(d, t, typeParamNames(t.TypeParams))
 }
 
@@ -969,7 +969,7 @@ const maxEnumTag = 255
 
 // declModifiers records the declaration-level constructs this builder refuses,
 // each under its own name so the tally can size them separately.
-func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypeParam, wcs []ast.WhereConstraint, items []ast.Node, keyword string) {
+func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypeParam, wcs []ast.WhereConstraint, keyword string) {
 	if len(tps) > 0 || len(wcs) > 0 {
 		d.refusals = append(d.refusals, refusal{construct: "generic type", detail: keyword + " " + d.nomi})
 	}
@@ -1002,12 +1002,6 @@ func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypePara
 		}
 		d.refusals = append(d.refusals, refusal{construct: "decorator", detail: d.nomi + " @" + dec.Name})
 	}
-	if len(items) > 0 {
-		d.refusals = append(d.refusals, refusal{
-			construct: "type body item",
-			detail:    keyword + " " + d.nomi,
-		})
-	}
 	// An attached `//!` test is deliberately NOT refused here. It is the
 	// `derive` argument above applied to the other kind of metadata, and it is
 	// stdStructSpec.matches' argument verbatim: the prompt is a test case of its
@@ -1016,9 +1010,7 @@ func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypePara
 	// charge cascades: the def would stop being lowerable and every mention of
 	// it would refuse under a type-shaped key instead.
 	//
-	// A `//!` is a line in a doc comment. It cannot change what the type IS,
-	// which is exactly what separates it from `items` above — a type-body item
-	// is layout-relevant and stays refused.
+	// A `//!` is a line in a doc comment. It cannot change what the type is.
 }
 
 // assignSlots lays out an enum's payload storage.

@@ -74,8 +74,7 @@ import (
 //   - A NESTED generic `fn`. nestedfn.go's clause stands; a nested `fn` is a Go
 //     func literal and MarkTailCalls never enters one.
 //   - A type parameter no parameter mentions, a defaulted parameter, a
-//     destructuring parameter, a decorator, `main`, an impl function, a missing
-//     body. Each already has a funcDecl clause that reports at the declaration's
+//     destructuring parameter, a decorator, `main`, a missing body. Each already has a funcDecl clause that reports at the declaration's
 //     own position, so admitting it here would lower past a refusal.
 //   - A type argument that is itself a type parameter, or one of the untyped
 //     literal kinds. bindableTypeArg owns both and is reused verbatim: the first
@@ -181,7 +180,7 @@ func (g *gen) monoTemplateFor(fd *ast.FuncDef) *monoTemplate {
 	switch {
 	case fd == nil, len(fd.TypeParams) == 0:
 		return nil
-	case fd.ImplFunction, len(fd.Decorators) > 0, fd.Body == nil, fd.Name == "main":
+	case len(fd.Decorators) > 0, fd.Body == nil, fd.Name == "main":
 		// funcDecl reports each of these at the declaration's own position, so
 		// claiming the declaration here would lower past a refusal.
 		return nil

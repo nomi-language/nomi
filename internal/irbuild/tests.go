@@ -361,16 +361,7 @@ func attachedTestCasesIn(nodes []ast.Node, prefix []string, self string) []testC
 				self:     attachedTestSelf(self),
 			})
 		}
-		switch v := n.(type) {
-		case *ast.StructDef:
-			out = append(out, attachedTestCasesIn(v.Items, appendTestName(prefix, v.Name), v.Name)...)
-		case *ast.EnumDef:
-			out = append(out, attachedTestCasesIn(v.Items, appendTestName(prefix, v.Name), v.Name)...)
-		case *ast.TypeDef:
-			out = append(out, attachedTestCasesIn(v.Items, appendTestName(prefix, v.Name), v.Name)...)
-		case *ast.ExternType:
-			out = append(out, attachedTestCasesIn(v.Items, appendTestName(prefix, v.Name), v.Name)...)
-		case *ast.ImplBlock:
+		if v, isBlock := n.(*ast.ImplBlock); isBlock {
 			inner := appendTestName(prefix, attachedTestOwner(v))
 			recv := analysis.TypeExprBaseName(v.Receiver)
 			out = append(out, attachedTestCasesIn(v.Items, inner, recv)...)

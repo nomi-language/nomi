@@ -1213,7 +1213,7 @@ func (g *gen) declareFuncs() {
 	// line 30 is legal and must resolve.
 	for _, n := range g.nodes {
 		fd, ok := n.(*ast.FuncDef)
-		if !ok || fd.ImplFunction {
+		if !ok {
 			continue
 		}
 		g.funcs[fd.Name] = g.signature(fd)
@@ -1630,9 +1630,6 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 		return
 	case len(fd.Decorators) > 0:
 		g.rejectWhole("decorator", fd.Name, fd)
-		return
-	case fd.ImplFunction:
-		g.rejectWhole("impl function", fd.Name, fd)
 		return
 	case fd.Body == nil:
 		g.reject("function without a body", fd.Name, fd)

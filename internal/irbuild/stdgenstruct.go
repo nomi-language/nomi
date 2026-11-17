@@ -406,11 +406,7 @@ func (s *stdGenStructSpec) matches(decl *ast.StructDef) bool {
 		// smuggle a bound past the other.
 		return false
 	}
-	if len(decl.Items) > 0 {
-		// A type body item is layout-relevant. An attached `//!` test is not,
-		// and is deliberately not checked — see stdStructSpec.matches.
-		return false
-	}
+	// An attached `//!` test is not checked: see stdStructSpec.matches.
 	for _, dec := range decl.Decorators {
 		// `derive` is metadata about work already done — it is also synthesized
 		// into an ordinary impl block. Any other decorator is a real refusal.

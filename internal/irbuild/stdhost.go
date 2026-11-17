@@ -179,9 +179,6 @@ func (s *stdHostSpec) declaredHostType(decl *ast.ExternType) bool {
 			return false
 		}
 	}
-	if decl.HasBody || len(decl.Items) > 0 {
-		return false
-	}
 	for _, dec := range decl.Decorators {
 		// `derive` is the one decorator that is not a gap, for the reason
 		// opaqueSpec.matches gives: it is also synthesized into an ordinary impl

@@ -1355,11 +1355,7 @@ func (s *stdEnumSpec) matches(decl *ast.EnumDef) bool {
 	if len(decl.TypeParams) > 0 || len(decl.WhereClauses) > 0 {
 		return false
 	}
-	if len(decl.Items) > 0 {
-		// A type body item is layout-relevant. An attached `//!` test is not,
-		// and is deliberately not checked — see stdStructSpec.matches.
-		return false
-	}
+	// An attached `//!` test is not checked: see stdStructSpec.matches.
 	for _, dec := range decl.Decorators {
 		// `derive` is the one decorator that is not a gap: std/comparable
 		// carries `derive Display for Ordering`, which the analyzer also

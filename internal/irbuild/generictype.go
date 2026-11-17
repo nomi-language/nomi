@@ -241,17 +241,13 @@ func (g *gen) newGenericTemplate(n ast.Node, name string, tps []ast.TypeParam, n
 // and `keyword` is the only thing that differs.
 func (g *gen) templateWall(tpl *genericTemplate) (string, string) {
 	var decorators []ast.Decorator
-	var items []ast.Node
-	keyword := "struct"
 	switch decl := tpl.decl.(type) {
 	case *ast.StructDef:
-		decorators, items = decl.Decorators, decl.Items
+		decorators = decl.Decorators
 	case *ast.EnumDef:
-		decorators, items = decl.Decorators, decl.Items
-		keyword = "enum"
+		decorators = decl.Decorators
 	case *ast.TypeDef:
-		decorators, items = decl.Decorators, decl.Items
-		keyword = "type"
+		decorators = decl.Decorators
 	}
 	for _, dec := range decorators {
 		if dec.Name == "derive" {
@@ -260,9 +256,6 @@ func (g *gen) templateWall(tpl *genericTemplate) (string, string) {
 			continue
 		}
 		return "decorator", tpl.nomi + " @" + dec.Name
-	}
-	if len(items) > 0 {
-		return "type body item", keyword + " " + tpl.nomi
 	}
 	// An attached `//!` test does not wall a template, for declModifiers'
 	// reason: a line in a doc comment cannot change what the type is, and the

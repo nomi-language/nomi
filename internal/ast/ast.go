@@ -1469,10 +1469,6 @@ type StructDef struct {
 	// `struct Range<T> where T: Comparable { ... }`.
 	WhereClauses []WhereConstraint
 	Fields       []StructField
-	// Items is never set: a type's body holds only its shape, and the
-	// parser rejects anything else. internal/irbuild still reads it; it goes
-	// with those reads.
-	Items []Node
 	// EndTrivia holds trailing comments / blank lines that sit between the
 	// last field and the closing `}`. The formatter renders these inside
 	// the braces so `nomi fmt -w` doesn't drop or refuse them. Kept distinct
@@ -1618,10 +1614,6 @@ type EnumDef struct {
 	// `enum Box<T> where T: Display { ... }`.
 	WhereClauses []WhereConstraint
 	Variants     []EnumVariant
-	// Items is never set: a type's body holds only its shape, and the
-	// parser rejects anything else. internal/irbuild still reads it; it goes
-	// with those reads.
-	Items []Node
 	// EndTrivia holds trailing comments / blank lines between the last
 	// variant and the closing `}`. Mirrors StructDef.EndTrivia.
 	EndTrivia []Trivia
@@ -1682,13 +1674,9 @@ type TypeDef struct {
 	Rule     Node
 	RuleLine int
 	RuleCol  int
-	// HasBody and Items are never set: the declaration takes no body.
-	// internal/irbuild still reads them; they go with those reads.
-	HasBody bool
-	Items   []Node
-	Doc     string
-	Line    int
-	Col     int
+	Doc      string
+	Line     int
+	Col      int
 }
 
 func (*TypeDef) NodeType() string { return "TypeDef" }
@@ -2755,9 +2743,6 @@ type FuncDef struct {
 	// impl lives in a different file than its declaration doesn't collide with
 	// the auto impl the per-file synthesis pass would otherwise emit.
 	AutoSynth bool
-	// ImplFunction is never set. internal/irbuild still reads it; it goes
-	// with those reads.
-	ImplFunction bool
 	// Expansion is set on a function a keyword declaration expanded into
 	// (KeywordDecl): its name and parameters are the declaration's, and its
 	// return type and body are positioned in the synthesized band. Nil for
@@ -2793,9 +2778,6 @@ type ExternFunc struct {
 	ReturnTypeExpr  TypeExpr // structured return type annotation, nil if absent
 	WhereClauses    []WhereConstraint
 	Doc             string
-	// ImplFunction is never set. internal/irbuild still reads it; it goes
-	// with those reads.
-	ImplFunction bool
 	// ImplIface records the interface this extern function implements. Mirrors
 	// FuncDef.ImplIface.
 	ImplIface        TypeExpr
@@ -2835,17 +2817,13 @@ func (*ExternFunc) isImplMethodDecl() {}
 type ExternType struct {
 	TriviaCarrier
 	SpanCarrier
-	Name          string
-	Public        bool
-	Opaque        bool
-	TypeParams    []TypeParam
-	WhereClauses  []WhereConstraint
-	AttachedTests []AttachedTest // prompt tests attached to this declaration
-	Decorators    []Decorator    // `derive` decorators the derive lowering adds; nil when none
-	// HasBody and Items are never set: the declaration takes no body.
-	// internal/irbuild still reads them; they go with those reads.
-	HasBody          bool
-	Items            []Node
+	Name             string
+	Public           bool
+	Opaque           bool
+	TypeParams       []TypeParam
+	WhereClauses     []WhereConstraint
+	AttachedTests    []AttachedTest // prompt tests attached to this declaration
+	Decorators       []Decorator    // `derive` decorators the derive lowering adds; nil when none
 	Doc              string
 	Line             int
 	Col              int

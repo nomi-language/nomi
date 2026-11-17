@@ -40,7 +40,7 @@ import (
 // no name-keyed test anywhere and therefore nothing for a same-named user
 // declaration to shadow.
 func hostBoundFn(ef *ast.ExternFunc) bool {
-	return ef != nil && ef.ForeignName != "" && !ef.ImplFunction &&
+	return ef != nil && ef.ForeignName != "" &&
 		len(ef.TypeParams) == 0 && len(ef.WhereClauses) == 0
 }
 
@@ -51,7 +51,7 @@ func hostBoundFn(ef *ast.ExternFunc) bool {
 // registers it by. Stdlib `host fn`s are the language's own and
 // never take this path.
 func hostTableFn(ef *ast.ExternFunc) bool {
-	return ef != nil && ef.ForeignName == "" && !ef.ImplFunction &&
+	return ef != nil && ef.ForeignName == "" &&
 		len(ef.TypeParams) == 0 && len(ef.WhereClauses) == 0
 }
 
@@ -114,7 +114,7 @@ func hostCallable(ef *ast.ExternFunc) bool {
 func hostBoundType(et *ast.ExternType) bool {
 	return et != nil && et.ForeignName != "" &&
 		len(et.TypeParams) == 0 && len(et.WhereClauses) == 0 &&
-		!et.HasBody && len(et.Items) == 0 && len(et.Decorators) == 0
+		len(et.Decorators) == 0
 }
 
 // --- shells ----------------------------------------------------------------
@@ -333,7 +333,7 @@ func hostTypeDef(hp *hostPkg, et *ast.ExternType) *typeDef {
 func hostTableType(et *ast.ExternType) bool {
 	return et != nil && et.ForeignName == "" &&
 		len(et.TypeParams) == 0 && len(et.WhereClauses) == 0 &&
-		!et.HasBody && len(et.Items) == 0 && len(et.Decorators) == 0
+		len(et.Decorators) == 0
 }
 
 // hostTableTypeDef is the def for a plain `host type`: hostTypeDef's opaque

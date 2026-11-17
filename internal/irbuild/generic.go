@@ -147,7 +147,7 @@ func (g *gen) genericSignature(fd *ast.FuncDef) (params []kind, result kind, tps
 	// A generic `fn` reaching funcDecl through any of these is refused by
 	// funcDecl's own clause for that reason, at its own position — so it must
 	// not be admitted here and lowered past those clauses.
-	if fd.ImplFunction || len(fd.Decorators) > 0 || fd.Body == nil || fd.Name == "main" {
+	if len(fd.Decorators) > 0 || fd.Body == nil || fd.Name == "main" {
 		return refuse()
 	}
 	byName := make(map[string]*typeParamDef, len(fd.TypeParams))

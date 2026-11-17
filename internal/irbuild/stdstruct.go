@@ -24,8 +24,7 @@ import (
 // of the interface, because the type's own impls read them (`impl Equatable for
 // DateTime` is `a.instant_nanos == b.instant_nanos`).
 //
-// opaqueSpec.matches rejects it explicitly and correctly — `decl.HasBody` is a
-// refusal declModifiers owns, and a field set is not an `inner` kind. So this
+// opaqueSpec.matches rejects it: a field set is not an `inner` kind. So this
 // is the same MECHANISM (an (Origin, Name) anchor against a validated
 // declaration shape, a process-wide *typeDef, `rtDeclared` so nothing emits a
 // second Go declaration) over a different declaration kind.
@@ -1145,22 +1144,14 @@ func (s *stdStructSpec) matches(decl *ast.StructDef, anchors stdAnchors) bool {
 		// is prelude.go's problem and not this file's.
 		return false
 	}
-	if len(decl.Items) > 0 {
-		// A type body item is LAYOUT-RELEVANT — it can change what the type is,
-		// so redirecting to an rt type would be a claim about a shape nobody
-		// wrote.
-		//
-		// An attached `//!` test is deliberately NOT checked. The prompt is a
-		// test case of its own, through tests.go's attachedTestCases, so
-		// charging it to the type would double-charge it, and that charge
-		// cascades: the type would lose its representation and every std
-		// function whose signature names it would refuse `stdlib function
-		// outside the scalar subset`. That is the `derive` argument in
-		// declModifiers, applied to the other kind of metadata. In a module
-		// where most data types carry a doc example, nearly every public
-		// function names one of those types.
-		return false
-	}
+	// An attached `//!` test is not checked. The prompt is a test case of its
+	// own, through tests.go's attachedTestCases, so charging it to the type
+	// would charge it twice, and that charge cascades: the type would lose
+	// its representation and every std function whose signature names it
+	// would refuse `stdlib function outside the scalar subset`. That is the
+	// `derive` argument in declModifiers, applied to the other kind of
+	// metadata. In a module where most data types carry a doc example, nearly
+	// every public function names one of those types.
 	for _, dec := range decl.Decorators {
 		// `derive` is the one decorator that is not a gap: it is ALSO
 		// synthesized into an ordinary impl block that lowers through the

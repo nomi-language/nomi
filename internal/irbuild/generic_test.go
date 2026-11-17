@@ -48,7 +48,7 @@ func lastFuncDef(t *testing.T, p *Program) *ast.FuncDef {
 	t.Helper()
 	var last *ast.FuncDef
 	for _, n := range p.Entry().Nodes {
-		if fd, isFn := n.(*ast.FuncDef); isFn && !fd.ImplFunction {
+		if fd, isFn := n.(*ast.FuncDef); isFn {
 			last = fd
 		}
 	}

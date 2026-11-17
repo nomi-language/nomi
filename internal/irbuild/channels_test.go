@@ -59,7 +59,6 @@ func TestChannelSpecShapeChecksAreLoadBearing(t *testing.T) {
 			d.TypeParams = []ast.TypeParam{{Name: "T", Bounds: []ast.TypeExpr{&ast.SimpleType{Name: "Hashable"}}}}
 		}},
 		{"a foreign Go binding", func(d *ast.ExternType) { d.ForeignName = "chan.Sender" }},
-		{"a body item", func(d *ast.ExternType) { d.HasBody = true; d.Items = []ast.Node{&ast.FuncDef{Name: "x"}} }},
 		{"a decorator that is not derive", func(d *ast.ExternType) {
 			d.Decorators = []ast.Decorator{{Name: "inline"}}
 		}},
@@ -113,7 +112,6 @@ func TestChannelSpecShapeChecksAreLoadBearing(t *testing.T) {
 		{"a NON-SCALAR inner", func(d *ast.TypeDef) {
 			d.InnerTypeExpr = &ast.GenericType{Name: "List", Params: []ast.TypeExpr{&ast.SimpleType{Name: "Int"}}}
 		}},
-		{"a body item", func(d *ast.TypeDef) { d.HasBody = true; d.Items = []ast.Node{&ast.FuncDef{Name: "x"}} }},
 		{"a decorator that is not derive", func(d *ast.TypeDef) { d.Decorators = []ast.Decorator{{Name: "inline"}} }},
 	}
 	for _, m := range markerMutations {

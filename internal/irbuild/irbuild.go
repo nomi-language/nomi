@@ -658,7 +658,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 // definesMain reports whether the module declares a zero-parameter `fn main`.
 func definesMain(m *Module) bool {
 	for _, n := range m.Nodes {
-		if fd, ok := n.(*ast.FuncDef); ok && fd.Name == "main" && !fd.ImplFunction && len(fd.Params) == 0 {
+		if fd, ok := n.(*ast.FuncDef); ok && fd.Name == "main" && len(fd.Params) == 0 {
 			return true
 		}
 	}

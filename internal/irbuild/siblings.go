@@ -269,9 +269,6 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 			}
 			switch d := n.(type) {
 			case *ast.FuncDef:
-				if d.ImplFunction {
-					continue
-				}
 				shell := fileFuncShell(reg, d, strings.HasPrefix(m.Name, "std/"))
 				u.funcs[d.Name] = shell
 				// One declaration, one entry. A duplicate `fn` name in one
@@ -377,9 +374,6 @@ func (x *fileIndex) resolveSignatures(gens []*gen) {
 			var fd *ast.FuncDef
 			switch d := n.(type) {
 			case *ast.FuncDef:
-				if d.ImplFunction {
-					continue
-				}
 				fd = d
 			case *ast.ExternFunc:
 				if !hostCallable(d) {
