@@ -433,6 +433,7 @@ func writtenAtSlots(argSlots []int, params int) *analysis.ResolvedCall {
 // an argument out goes through (irLambdaPlan.entry).
 func (bl *irScalarBuilder) partialEntry(lam *ast.Lambda, t *ast.Call, args []ast.Node, placed *analysis.ResolvedCall, slots partialSlots) (ir.Temp, kind, bool, bool) {
 	call := &ast.Call{Func: t.Func, Args: args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
+	placed.Callee = bl.g.calleeOf(t)
 	defer bl.g.carryCall(call, placed)()
 	lam.Body = &ast.Block{Line: t.Line, Col: t.Col, Stmts: []ast.Node{call}}
 	if bl.partialOpen == nil {
@@ -447,6 +448,7 @@ func (bl *irScalarBuilder) partialEntry(lam *ast.Lambda, t *ast.Call, args []ast
 // function a partial capture stands for, its parameters taking slots.
 func (bl *irScalarBuilder) partialLambda(capture *ast.Capture, lam *ast.Lambda, t *ast.Call, args []ast.Node, placed *analysis.ResolvedCall, slots partialSlots) (ir.Temp, kind, bool, bool) {
 	call := &ast.Call{Func: t.Func, Args: args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
+	placed.Callee = bl.g.calleeOf(t)
 	defer bl.g.carryCall(call, placed)()
 	lam.Body = &ast.Block{Line: t.Line, Col: t.Col, Stmts: []ast.Node{call}}
 	if bl.partialOpen == nil {
@@ -688,23 +690,19 @@ func (bl *irScalarBuilder) partialCalleeRecorded(t *ast.Call, kinds []kind) ([]a
 	if rec == nil {
 		panic("irbuild: a partial application with no record of its call")
 	}
-	switch rec.Callee.Kind {
-	case analysis.CalleeFunction:
-		if fd, ok := rec.Callee.Decl.(*ast.FuncDef); ok && len(fd.Params) == len(kinds) {
+	if rec.Callee.Kind == analysis.CalleeValue {
+		if fd, ok := rec.Callee.Decl.(*ast.FuncDef); ok && rec.Callee.Copy == nil && len(fd.Params) == len(kinds) {
 			return fd.Params, kinds, nil, true
 		}
-	case analysis.CalleeValue:
-		if rec.Callee.Copy == nil {
-			break
-		}
+	}
+	if rec.Callee.Kind == analysis.CalleeValue && rec.Callee.Copy != nil {
 		// The copy's partial is the copied function's: the same call, at
 		// the same position and over the same arguments, so it has the
 		// same record.
 		over := &ast.Call{Func: rec.Callee.Copy, Args: t.Args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
-		if _, stillLocal := over.Func.(*ast.Ident); stillLocal && bl.isLocalCallable(over.Func.(*ast.Ident).Name) {
-			break
+		if id, stillLocal := over.Func.(*ast.Ident); !stillLocal || !bl.isLocalCallable(id.Name) {
+			return bl.partialCallee(over)
 		}
-		return bl.partialCallee(over)
 	}
 	// A function value with no function in view behind it (a call's
 	// result, a parameter): its parameters have no names and no defaults.

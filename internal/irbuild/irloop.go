@@ -206,6 +206,12 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		}
 		line, col := nodePos(cb)
 		callee := irFuncRefNode(cb)
+		stepRec := analysis.PositionalCall(1, 1)
+		if callee != nil {
+			stepRec = bl.g.positionalCallOf(callee, 1, 1)
+		} else {
+			stepRec.Callee = analysis.Callee{Kind: analysis.CalleeValue}
+		}
 		if callee == nil {
 			v, k, _, ok := bl.lower(cb)
 			if !ok {
@@ -218,7 +224,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		state := &ast.Ident{Name: "$state", Line: line, Col: col}
 		step = &ast.Call{Func: callee, Args: []ast.Node{state}, Line: line, Col: col}
 		// The loop passes the state as the step's first argument.
-		bl.g.carryCall(step, analysis.PositionalCall(1, 1))
+		bl.g.carryCall(step, stepRec)
 		lam = &ast.Lambda{
 			Params: []ast.Param{{Name: "$state", Line: line, Col: col}},
 			Body:   &ast.Block{Stmts: []ast.Node{step}, Line: line, Col: col},

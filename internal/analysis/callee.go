@@ -23,7 +23,8 @@ const (
 	// instance it goes through.
 	CalleeInterface
 	// CalleeValue is a function value: a parameter, a binding, a field, a
-	// `once`, or an expression. When the value is a copy of a declared
+	// `once`, an expression, or a `fn` declared inside a body, whose Decl
+	// is its *ast.FuncDef. When the value is a copy of a declared
 	// function (`g = parse`), Decl is that function's declaration and
 	// Copy the expression the copy was made from.
 	CalleeValue
@@ -219,10 +220,35 @@ func (c *checker) partialOpenParams(call *ast.Call, depth int) []ast.Param {
 }
 
 // classifyCallee is the callee of call, classified from the reference the
-// checker recorded at its name and what calleeOf finds behind it. It runs
-// once the file's bodies are checked, when each reference's DispatchImpl
-// is final (settleCallees).
+// checker recorded at its name (FileAnalysis.CalleeOf) and what calleeOf
+// finds behind it. It runs once the file's bodies are checked, when each
+// reference's DispatchImpl is final (settleCallees).
 func (c *checker) classifyCallee(funcNode ast.Node) Callee {
+	out := c.fa.CalleeOf(funcNode)
+	switch out.Kind {
+	case CalleeFunction:
+		if fd, ok := out.Decl.(*ast.FuncDef); ok && c.nestedFuncs[fd] {
+			// A `fn` declared inside a body is a function value of its
+			// scope, as a lambda bound to the name is.
+			out.Kind = CalleeValue
+		}
+	case CalleeValue:
+		// One that copies a declared function names it.
+		if ci := c.calleeOf(funcNode); ci.copied && ci.declared {
+			out.Decl, out.File, out.Copy = ci.sym.Node, ci.sym.SourceFile, ci.copyOf
+		}
+	}
+	return out
+}
+
+// CalleeOf classifies funcNode, an expression naming what a call calls,
+// from the reference the checker recorded at its name: the callee of a
+// call the checker checked, or of one the IR builder writes over a
+// function the source names (a function value's call of its function). A
+// local name is a value; which declared function it copies, and whether a
+// `fn` is declared inside a body, only the file's check says
+// (classifyCallee).
+func (fa *FileAnalysis) CalleeOf(funcNode ast.Node) Callee {
 	if _, self := funcNode.(*ast.SelfExpr); self {
 		// `self(x)` in an interface default: the implementor's
 		// constructor, which each instance names.
@@ -231,7 +257,7 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 	pos, named := calleeKey(funcNode)
 	var ref *Symbol
 	if named {
-		ref = c.fa.References[pos]
+		ref = fa.References[pos]
 	}
 	if ref == nil {
 		// A value callee: a lambda, a call's result, a field of a value.
@@ -252,12 +278,9 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 	case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
 		out.Kind, out.Decl = CalleeConstructor, base.Node
 		return out
-	}
-	value := false
-	switch base.Kind {
 	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce:
 		// A parameter's symbol points at the function that declares it.
-		value = true
+		return Callee{Kind: CalleeValue, Ref: ref}
 	}
 	// The impl function the checker chose for this call, which the name's
 	// own symbol does not say where a type implements a generic interface
@@ -266,23 +289,20 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 	chosen, _ := ref.DispatchImpl.(*ast.FuncDef)
 	switch d := base.Node.(type) {
 	case *ast.FuncDef:
-		if value {
-			break
-		}
 		if chosen != nil && chosen != d {
-			out.Kind, out.Decl, out.InProgram = CalleeImpl, chosen, c.inProgram(chosen)
+			out.Kind, out.Decl, out.InProgram = CalleeImpl, chosen, fa.inProgram(chosen)
 			return out
 		}
-		out.Kind, out.Decl, out.InProgram = CalleeFunction, d, c.inProgram(d)
+		out.Kind, out.Decl, out.InProgram = CalleeFunction, d, fa.inProgram(d)
 		return out
 	case *ast.ExternFunc:
 		out.Kind, out.Decl = CalleeHost, d
 		return out
 	case *ast.InterfaceMethod:
-		if fd, ok := ref.DispatchImpl.(*ast.FuncDef); ok {
-			out.Kind, out.Decl, out.InProgram = CalleeImpl, fd, c.inProgram(fd)
-			if p := c.fa.Program(); p != nil {
-				if declaring := p.ScopedFunctionFiles[fd]; declaring != nil {
+		if chosen != nil {
+			out.Kind, out.Decl, out.InProgram = CalleeImpl, chosen, fa.inProgram(chosen)
+			if p := fa.Program(); p != nil {
+				if declaring := p.ScopedFunctionFiles[chosen]; declaring != nil {
 					out.File = declaring.FilePath
 				}
 			}
@@ -291,13 +311,7 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 		out.Kind, out.Decl = CalleeInterface, d
 		return out
 	}
-	// A parameter, a binding, a field or a `once`: a function value. One
-	// that copies a declared function names it.
-	out.Kind, out.File = CalleeValue, ""
-	if ci := c.calleeOf(funcNode); ci.copied && ci.declared {
-		out.Decl, out.File, out.Copy = ci.sym.Node, ci.sym.SourceFile, ci.copyOf
-	}
-	return out
+	return Callee{Kind: CalleeValue, Ref: ref}
 }
 
 // settleCallees classifies the callee of every recorded call, once every
@@ -319,8 +333,8 @@ func (c *checker) settleCallees() {
 
 // inProgram reports whether one of the program's own files, and no stdlib
 // module, declares fd.
-func (c *checker) inProgram(fd *ast.FuncDef) bool {
-	p := c.fa.Program()
+func (fa *FileAnalysis) inProgram(fd *ast.FuncDef) bool {
+	p := fa.Program()
 	if p == nil {
 		return false
 	}

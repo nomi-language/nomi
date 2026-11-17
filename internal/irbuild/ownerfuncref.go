@@ -172,7 +172,7 @@ func (bl *irScalarBuilder) callFuncValueOf(ref ast.Node, name string, params []k
 	if rec != nil {
 		total = len(rec.Params)
 	}
-	defer g.carryCall(call, analysis.PositionalCall(len(args), total))()
+	defer g.carryCall(call, g.positionalCallOf(ref, len(args), total))()
 	if rec != nil {
 		if g.synthDefaults == nil {
 			g.synthDefaults = map[*ast.Call]*analysis.DefaultedCall{}

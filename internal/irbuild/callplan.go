@@ -178,3 +178,31 @@ func (g *gen) verifyCallee(t *ast.Call, decl *ast.FuncDef) {
 	}
 	panic(msg)
 }
+
+// calleeOf is the callee of call t as the checker classified it
+// (analysis.Callee): the record's, or the one a call the builder wrote
+// carries. The zero Callee for a call with neither.
+func (g *gen) calleeOf(t *ast.Call) analysis.Callee {
+	if rec := g.resolvedCallOf(t); rec != nil {
+		return rec.Callee
+	}
+	return analysis.Callee{}
+}
+
+// positionalCallOf is the record of a call the builder writes that passes
+// its first args parameters of params in order, of the function ref names
+// in the source (analysis.FileAnalysis.CalleeOf).
+func (g *gen) positionalCallOf(ref ast.Node, args, params int) *analysis.ResolvedCall {
+	rc := analysis.PositionalCall(args, params)
+	rc.Callee = g.srcFA().CalleeOf(ref)
+	return rc
+}
+
+// rewrittenCallOf is the record of a call the builder writes in place of
+// t, with t's callee and its first args parameters of params passed in
+// order.
+func (g *gen) rewrittenCallOf(t *ast.Call, args, params int) *analysis.ResolvedCall {
+	rc := analysis.PositionalCall(args, params)
+	rc.Callee = g.calleeOf(t)
+	return rc
+}

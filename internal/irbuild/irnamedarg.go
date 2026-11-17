@@ -74,7 +74,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		// The output primitives render their operand from its own node, so
 		// the call keeps the written expression rather than a stand-in.
 		positional := &ast.Call{Func: t.Func, Args: []ast.Node{argExpr(t.Args[0])}, IsTailCall: t.IsTailCall, Line: t.Line, Col: t.Col}
-		done := bl.g.carryCall(positional, analysis.PositionalCall(1, 1))
+		done := bl.g.carryCall(positional, bl.g.rewrittenCallOf(t, 1, 1))
 		dst, k, mobile, ok := bl.hostOutput(positional, fa)
 		done()
 		if ok {
@@ -231,7 +231,7 @@ func (bl *irScalarBuilder) namedPlacedCall(t *ast.Call, fa *ast.FieldAccess, pla
 	}()
 	// The stand-ins are written at their slots, in order.
 	positional := &ast.Call{Func: t.Func, Args: args, IsTailCall: t.IsTailCall, Line: t.Line, Col: t.Col}
-	defer bl.g.carryCall(positional, analysis.PositionalCall(len(args), len(names)))()
+	defer bl.g.carryCall(positional, bl.g.rewrittenCallOf(t, len(args), len(names)))()
 	if bl.recording == 0 {
 		return bl.qualCall(positional, fa)
 	}

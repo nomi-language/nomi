@@ -160,11 +160,22 @@
 // that ends in a call of a declared function is held to the record's
 // declaration (`verifyCallee`), which fails the build on a difference.
 //
-// Which function a call names is otherwise still chosen by the routes in
-// irfuncbody.go's `call` and irqualcall.go, from the callee's spelling:
-// they look an owner and a function up by name in tables keyed by name
-// (`g.funcs`, `g.types`, `g.ifaces`, the std index), with a test beside
-// each that the file does not shadow the name. `callPlan` answers false
+// A call whose callee is a bare name is routed by the recorded callee: a
+// function value (a parameter, a binding, a `once`, a `fn` declared inside
+// a body) is called through the value, and a module function is found by
+// its declaration (`sigByDecl`, registered beside the name-keyed `funcs`
+// by `declareFunc`). No local, `once` or function table is read by the
+// name's spelling there. A call the builder writes over a function the
+// source names carries that function's classification
+// (analysis.FileAnalysis.CalleeOf; `positionalCallOf`, `rewrittenCallOf`).
+//
+// The routes for a qualified callee in irqualcall.go, and for a std
+// module's own sibling (`stdlibSibling`), still choose the callee from its
+// spelling: they look an owner and a function up by name in tables keyed
+// by name (`g.types`, `g.ifaces`, the std index), with a test beside each
+// that the file does not shadow the name. TestNameLookupsOnlyGoDown counts
+// the functions and table reads that go by name, and the counts only go
+// down. `callPlan` answers false
 // when the record places an argument past the parameters of the callee a
 // route chose, so the route declines.
 //

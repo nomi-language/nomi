@@ -430,6 +430,10 @@ type gen struct {
 	tmp    int
 	scopes []map[string]local
 	funcs  map[string]*fnSig
+	// sigByDecl is the same signatures under the declaration each is of
+	// (declareFunc): what a call the checker resolved to a declaration
+	// looks its callee up by.
+	sigByDecl map[ast.Node]*fnSig
 	// irValTypeMemo is the IR value type of each kind this unit has mapped;
 	// see irvaltype.go. A declared type is entered before its fields are
 	// mapped, which is what lets a recursive type reach itself.
@@ -1198,7 +1202,7 @@ func (g *gen) declareFuncs() {
 		if !ok {
 			continue
 		}
-		g.funcs[fd.Name] = g.signature(fd)
+		g.declareFunc(fd, fd.Name, g.signature(fd))
 	}
 	// A Go-bound `host fn`, on the same footing as a `fn` and for the reason
 	// that matters: a call site resolves it through `g.funcs` like any other,
@@ -1209,7 +1213,7 @@ func (g *gen) declareFuncs() {
 		if !isExtern || !(hostBoundFn(ef) || (g.stdModule == "" && hostTableFn(ef))) {
 			continue
 		}
-		g.funcs[ef.Name] = g.hostSignature(ef)
+		g.declareFunc(ef, ef.Name, g.hostSignature(ef))
 	}
 
 	// `once` bindings alongside signatures, for the same reason: a function
@@ -1452,6 +1456,16 @@ func (g *gen) lookup(name string) (local, bool) {
 }
 
 // --- declarations ----------------------------------------------------------
+
+// declareFunc registers sig as the signature of the module function decl
+// declares, under its name and under the declaration.
+func (g *gen) declareFunc(decl ast.Node, name string, sig *fnSig) {
+	g.funcs[name] = sig
+	if g.sigByDecl == nil {
+		g.sigByDecl = map[ast.Node]*fnSig{}
+	}
+	g.sigByDecl[decl] = sig
+}
 
 // signature resolves a function's declared types without lowering anything, so
 // a call can be checked against a callee declared later in the file. It is

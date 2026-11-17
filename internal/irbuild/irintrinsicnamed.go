@@ -132,7 +132,7 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 	}
 	// The stand-ins are written at their slots, in order.
 	positional := &ast.Call{Func: t.Func, Args: args, IsTailCall: t.IsTailCall, Line: t.Line, Col: t.Col}
-	defer bl.g.carryCall(positional, analysis.PositionalCall(len(args), len(args)))()
+	defer bl.g.carryCall(positional, bl.g.rewrittenCallOf(t, len(args), len(args)))()
 	v, k, mobile, ok := bl.call(positional)
 	if ok && recording > 0 {
 		// Inside an assertion subject the rows name the written arguments

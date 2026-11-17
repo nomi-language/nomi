@@ -191,7 +191,10 @@ type checker struct {
 	// callbackElems is each callback a std Iter function calls with its
 	// source's elements, with that source (element_ranges.go).
 	callbackElems map[ast.Node]callbackElem
-	typeVarID     int // counter for generating fresh type variables
+	// nestedFuncs are the `fn`s declared inside a body (checkNestedFunc):
+	// function values of their scope (classifyCallee).
+	nestedFuncs map[*ast.FuncDef]bool
+	typeVarID   int // counter for generating fresh type variables
 	// vars is every inference variable this checker made, in order, and
 	// openBounds each interface bound checked against a type that still
 	// held one; closeOpenVariables closes the variables left unsolved
@@ -2478,6 +2481,10 @@ func (c *checker) atPathError(e TypeError) bool {
 // body's position. A nested `fn` the resolver did not record is therefore left
 // unchecked rather than checked against somebody else's declaration.
 func (c *checker) checkNestedFunc(fn *ast.FuncDef) {
+	if c.nestedFuncs == nil {
+		c.nestedFuncs = map[*ast.FuncDef]bool{}
+	}
+	c.nestedFuncs[fn] = true
 	if c.fa.Definitions[Pos{Line: fn.Line, Col: fn.Col}] == nil {
 		return
 	}

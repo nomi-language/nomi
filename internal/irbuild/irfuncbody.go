@@ -1247,46 +1247,17 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			return v, k, mobile, lowered
 		}
 	}
-	if id, ok := t.Func.(*ast.Ident); ok {
-		for parent := bl.parent; parent != nil; parent = parent.parent {
-			if parent.boundK[id.Name].tag == tagFunc {
-				return bl.indirectCall(t)
-			}
-		}
-		if k, bound := bl.boundK[id.Name]; bound && (k.tag == tagFunc || irCallableDistinct(k)) {
-			return bl.indirectCall(t)
-		}
-		if l, bound := bl.g.lookup(id.Name); bound && (l.k.tag == tagFunc || irCallableDistinct(l.k)) {
-			return bl.indirectCall(t)
-		}
-		if _, bound := bl.g.lookup(id.Name); !bound && !hasNamed && !bl.g.blockImported(id) {
-			// `add_op(1)` over `once add_op: (Int) -> Int`: a call through
-			// the function value the cell holds. A local of the name was
-			// tried above, so this is the file's `once`.
-			if d := bl.g.onces[id.Name]; d != nil && d.k.tag == tagFunc {
-				return bl.indirectCall(t)
-			}
-			// The same over a `once` another file declares and this one
-			// imports by name: the call reads that file's cell.
-			if g := bl.g; g.onces[id.Name] == nil && g.files != nil && g.reg != nil {
-				if site, ok := g.files.lookupBare(g.srcFA(), id); ok && site.once != nil && site.unit < len(g.reg.gens) && g.reg.gens[site.unit] != nil {
-					if od := g.reg.gens[site.unit].oncesByDecl[site.once]; od != nil && od.k.tag == tagFunc {
-						return bl.indirectCall(t)
-					}
-				}
-			}
-		}
-	} else {
-		return bl.indirectCall(t)
-	}
 	callee, direct := t.Func.(*ast.Ident)
 	if !direct {
-		return no()
+		return bl.indirectCall(t)
 	}
-	if _, shadowed := bl.g.lookup(callee.Name); shadowed {
-		// A local name shadowing a function is a call THROUGH A VALUE, which
-		// is `CalleeIndirect` and a different resolution.
-		return no()
+	// What the name is, as the checker recorded it for this call: the
+	// builder looks nothing up by the name's spelling to decide.
+	target := bl.g.calleeOf(t)
+	if target.Kind == analysis.CalleeValue {
+		// A parameter, a binding, a `once`, a nested `fn`: a call through
+		// the function value the name holds.
+		return bl.indirectCall(t)
 	}
 	if !hasNamed {
 		// `compare(b, a)` in a std interface default being instantiated:
@@ -1340,11 +1311,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	// `import std::calendar.Date.parse` puts a stdlib type's method in this
 	// file's scope; the bare call reaches the same route the qualified
 	// spelling reaches.
-	sig := bl.g.funcs[callee.Name]
-	if sig != nil && bl.g.blockImported(callee) {
-		// A block `import` shadows the module's function of the name.
-		sig = nil
-	}
+	sig := bl.g.sigByDecl[target.Decl]
 	if sig == nil && !hasNamed {
 		if v, k, mobile, ok, handled := bl.bareStdMethodCall(t, callee); handled {
 			return v, k, mobile, ok
