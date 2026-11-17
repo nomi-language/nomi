@@ -224,6 +224,35 @@ func mapType(t Type, f func(Type) Type) Type {
 	return withTypeChildren(t, out)
 }
 
+// ReplaceTypeParams is t with each type parameter in it replaced by what by
+// answers for it, at every depth (mapType), and whether by answered for
+// every one. A type that holds no type parameter is t itself. The IR
+// builder reads an instance's type arguments through it: a call inside a
+// generic body records its callee's arguments in the body's own type
+// parameters, which the enclosing instance's arguments replace.
+func ReplaceTypeParams(t Type, by func(*TypeParam_) (Type, bool)) (Type, bool) {
+	all := true
+	var replace func(Type, int) Type
+	replace = func(p Type, depth int) Type {
+		if tp, ok := p.(*TypeParam_); ok {
+			r, found := by(tp)
+			if !found {
+				all = false
+				return p
+			}
+			return r
+		}
+		if depth > maxTypeWalkDepth {
+			return p
+		}
+		return mapType(p, func(c Type) Type { return replace(c, depth+1) })
+	}
+	if t == nil {
+		return nil, true
+	}
+	return replace(t, 0), all
+}
+
 // sameTypeShape reports whether a and b, with solved variables followed,
 // are built the same way one level down: the same kind, and for a declared
 // type the same declaration, for a tuple, a function, a conjunction or a

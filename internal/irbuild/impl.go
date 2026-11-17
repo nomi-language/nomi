@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
@@ -224,6 +225,9 @@ type implDef struct {
 	// registering frame was popped, and a monomorphized default BODY is exactly
 	// where a type parameter still has to resolve. See ifaceinst.go.
 	ifaceSubst map[string]kind
+	// ifaceSubstTypes is ifaceSubst as the checker's types, nil where the
+	// impl block's record has none (substFrame).
+	ifaceSubstTypes map[string]analysis.Type
 	// instArgs is the interface type arguments this block implements, in
 	// the interface's parameter order, or nil for a non-generic interface or
 	// one whose arguments are not known here. A receiver may implement one
@@ -805,12 +809,12 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 				d.lowerable, d.why, d.whyDetail = false, why, detail
 				return
 			}
-			d.iface, d.ifaceSubst = inst.def, inst.subst
+			d.iface, d.ifaceSubst, d.ifaceSubstTypes = inst.def, inst.subst, inst.types
 			d.instArgs = ifaceTemplateArgs(tpl, inst.subst)
 			// Live for every item signature AND for inheritDefaults below: an
 			// item's annotation may name `T` and an inherited default's
 			// parameter kinds are the INSTANCE's, already substituted.
-			g.pushIfaceSubst(inst.subst)
+			g.pushIfaceSubst(substIfaceImpl, d, inst.subst, inst.types)
 			defer g.popIfaceSubst()
 		}
 		// TYPE ARGUMENTS WRITTEN AGAINST AN INTERFACE WITH NO TEMPLATE HERE —
@@ -1473,7 +1477,7 @@ func (g *gen) implFor(ib *ast.ImplBlock) *implDef {
 func (g *gen) emitImpl(d *implDef) {
 	defer g.enterTypeScope(d.typeScope)()
 	if d.ifaceSubst != nil {
-		g.pushIfaceSubst(d.ifaceSubst)
+		g.pushIfaceSubst(substIfaceImpl, d, d.ifaceSubst, d.ifaceSubstTypes)
 		defer g.popIfaceSubst()
 	}
 	for _, it := range d.order {

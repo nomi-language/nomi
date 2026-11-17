@@ -34,7 +34,7 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 	if inst := sig.instance; inst != nil {
 		// A generic callee's default is lowered at the instance's type
 		// arguments: `f: (T) -> T = fn y -> y` takes its parameter type from T.
-		bl.g.pushMonoSubst(inst.tpl, inst.args)
+		bl.g.pushMonoSubst(inst)
 		defer bl.g.popMonoSubst()
 	}
 	for i, p := range sig.decl.Params[:n] {

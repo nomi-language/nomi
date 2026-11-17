@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -47,7 +48,7 @@ func (g *gen) siblingGenericInstance(ref ast.Node, to int, f *fileFunc) ([]kind,
 	if tpl == nil {
 		panic("irbuild: siblingGenericInstance: a generic owner func always has a mono template")
 	}
-	here, ok := g.calleeTypeArgs(ref, tpl.params)
+	here, types, ok := g.calleeTypedArgs(ref, tpl.params)
 	if !ok {
 		return no()
 	}
@@ -55,7 +56,7 @@ func (g *gen) siblingGenericInstance(ref ast.Node, to int, f *fileFunc) ([]kind,
 	if !ok {
 		return no()
 	}
-	return g.siblingResolve(owner, tpl, f, args)
+	return g.siblingResolve(owner, tpl, f, args, types)
 }
 
 // importKinds is importKind over ks.
@@ -73,14 +74,14 @@ func (g *gen) importKinds(ks []kind) ([]kind, bool) {
 
 // siblingResolve is owner's instance of tpl at args, its signature
 // translated back into this gen's kinds.
-func (g *gen) siblingResolve(owner *gen, tpl *monoTemplate, f *fileFunc, args []kind) ([]kind, kind, *ir.Symbol, bool) {
+func (g *gen) siblingResolve(owner *gen, tpl *monoTemplate, f *fileFunc, args []kind, types []analysis.Type) ([]kind, kind, *ir.Symbol, bool) {
 	no := func() ([]kind, kind, *ir.Symbol, bool) { return nil, kindInvalid, nil, false }
 	// The chain is measured from the caller's instance, so two files whose
 	// generics instantiate each other at growing arguments still meet
 	// monoInstCap.
 	prevDepth := owner.monoDepth
 	owner.monoDepth = g.monoDepth
-	inst, why, _ := owner.resolveMonoInstance(tpl, args, f.decl.Name)
+	inst, why, _ := owner.resolveMonoInstance(tpl, args, types, f.decl.Name)
 	owner.monoDepth = prevDepth
 	if why != "" || inst == nil {
 		return no()
@@ -178,7 +179,7 @@ func (bl *irScalarBuilder) siblingInstanceItemPlan(t *ast.Call, args irQualArgs,
 // member w for the call t, at the type arguments the checker instantiated
 // t at, read in this gen's kinds and imported into the owner's.
 func (g *gen) siblingMethodInstance(t *ast.Call, owner *gen, d *implDef, method string, w withheldMember) *implItem {
-	here, ok := g.calleeTypeArgs(t.Func, w.typeParamNames())
+	here, types, ok := g.calleeTypedArgs(t.Func, w.typeParamNames())
 	if !ok {
 		return nil
 	}
@@ -186,7 +187,7 @@ func (g *gen) siblingMethodInstance(t *ast.Call, owner *gen, d *implDef, method 
 	if !ok {
 		return nil
 	}
-	return owner.methodInstance(d, method, w, there)
+	return owner.methodInstance(d, method, w, there, types)
 }
 
 // siblingMethodPlan resolves a call to a generic impl function another file

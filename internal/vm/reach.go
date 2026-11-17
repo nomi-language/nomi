@@ -117,8 +117,8 @@ type reachWalk struct {
 	queue []*ir.Func
 	found map[string]Unretained
 	// keys marks the key bodies (keys.go) queued: every hand-written
-	// Equatable and Hashable body is reachable from any comparison,
-	// construction, iteration or crossing that may hash or compare a value.
+	// Equatable and Hashable body is reachable from any instruction that
+	// may hash or compare a value of a declared type (runsKeyBodies).
 	keys bool
 	// effects collects what Effects reports; nil for Unretained's walk.
 	effects map[string]bool
@@ -206,15 +206,11 @@ func (w *reachWalk) visit(f *ir.Func) {
 					w.effects[e] = true
 				}
 			}
-			switch in.(type) {
-			case *ir.Compare, *ir.Make, *ir.Iter:
+			if runsKeyBodies(f, in) {
 				w.keyBodies(f.Name())
 			}
 			switch n := in.(type) {
 			case *ir.Call:
-				if n.Crosses() {
-					w.keyBodies(f.Name())
-				}
 				w.call(n, f.Name())
 			case *ir.Defer:
 				w.call(n.Call(), f.Name())

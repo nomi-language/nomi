@@ -103,6 +103,9 @@ type monoTemplate struct {
 type monoInst struct {
 	tpl  *monoTemplate
 	args []kind
+	// types is args as the checker's types, nil where the call that made
+	// the instance had none (substFrame).
+	types []analysis.Type
 	// sig is an ordinary monomorphic signature: `tps` nil, `dict` nil,
 	// `lowerable` true, `genericWhy` empty. The call path swaps it in and
 	// every downstream step (arity, named arguments, defaults, coercion) runs
@@ -272,7 +275,7 @@ func calleeRefPos(callee ast.Node) (int, int) {
 
 // resolveMonoInstance owns interning and signature resolution. Reporting is
 // separate so a retained attempt can decline without duplicating a refusal.
-func (g *gen) resolveMonoInstance(tpl *monoTemplate, args []kind, name string) (*monoInst, string, string) {
+func (g *gen) resolveMonoInstance(tpl *monoTemplate, args []kind, types []analysis.Type, name string) (*monoInst, string, string) {
 	key := monoInstKey(tpl, args)
 	if got, found := g.monoInsts[key]; found {
 		return got, "", ""
@@ -286,7 +289,7 @@ func (g *gen) resolveMonoInstance(tpl *monoTemplate, args []kind, name string) (
 			fmt.Sprintf("%s<%s> is %d instantiations deep; the chain does not terminate",
 				name, kindsNomi(args), depth)
 	}
-	inst := &monoInst{tpl: tpl, args: args, depth: depth}
+	inst := &monoInst{tpl: tpl, args: args, types: types, depth: depth}
 	// Interned BEFORE the signature is resolved, so a self-referential
 	// instantiation finds the same instance rather than recursing forever —
 	// genericInstance's rule, one level up.
@@ -295,7 +298,7 @@ func (g *gen) resolveMonoInstance(tpl *monoTemplate, args []kind, name string) (
 	}
 	g.monoInsts[key] = inst
 
-	g.pushMonoSubst(tpl, args)
+	g.pushMonoSubst(inst)
 	sig := &fnSig{
 		decl:      tpl.decl,
 		instance:  inst,
@@ -366,17 +369,11 @@ func monoInstKey(tpl *monoTemplate, args []kind) string {
 // `(T) -> Bool` are all covered at every depth by one insertion point that
 // already exists. A separate stack for functions would be a second answer to
 // "what does this name mean here", reachable from the same typeOf.
-func (g *gen) pushMonoSubst(tpl *monoTemplate, args []kind) {
-	frame := make(map[string]kind, len(tpl.params))
-	for i, p := range tpl.params {
-		frame[p] = args[i]
-	}
-	g.genericSubst = append(g.genericSubst, frame)
+func (g *gen) pushMonoSubst(inst *monoInst) {
+	g.pushSubst(substMono, inst.tpl, newSubstFrame(inst.tpl.params, inst.args, inst.types))
 }
 
-func (g *gen) popMonoSubst() {
-	g.genericSubst = g.genericSubst[:len(g.genericSubst)-1]
-}
+func (g *gen) popMonoSubst() { g.popSubst() }
 
 // flushMonoInstances lowers every instance this module built, including
 // instances discovered while an earlier instance's body was walked.
@@ -420,7 +417,7 @@ func (g *gen) flushMonoInstances() {
 func (g *gen) emitMonoInstance(inst *monoInst) {
 	prevSig, prevDepth := g.monoSig, g.monoDepth
 	g.monoSig, g.monoDepth = inst.sig, inst.depth
-	g.pushMonoSubst(inst.tpl, inst.args)
+	g.pushMonoSubst(inst)
 	defer func() {
 		g.popMonoSubst()
 		g.monoSig, g.monoDepth = prevSig, prevDepth

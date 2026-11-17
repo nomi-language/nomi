@@ -219,7 +219,8 @@ func stdInstLinkArgs(inst *stdInst) string {
 // declaration. "" outside any.
 func (g *gen) substLinkKey() string {
 	var b strings.Builder
-	for _, frame := range g.genericSubst {
+	for _, f := range g.genericSubst {
+		frame := f.kinds
 		names := make([]string, 0, len(frame))
 		for n := range frame {
 			names = append(names, n)

@@ -186,7 +186,13 @@ func stdInstKey(fd *ast.FuncDef, args []kind) string {
 // instantiate answers the instance of f at args, building its closure on a
 // cold table. A nested call reached while a closure is attempted joins it.
 func (s *stdInstances) instantiate(f *stdFunc, tps []string, args []kind, caller *gen) (*stdInst, string) {
-	return s.instantiateAt(f, tps, args, -1, caller)
+	return s.instantiateAt(f, tps, args, nil, -1, caller)
+}
+
+// instantiateTyped is instantiate with types, the checker's types for args
+// or nil, which an instance it builds carries (substFrame).
+func (s *stdInstances) instantiateTyped(f *stdFunc, tps []string, args []kind, types []analysis.Type, caller *gen) (*stdInst, string) {
+	return s.instantiateAt(f, tps, args, types, -1, caller)
 }
 
 // defaultAccessor answers the accessor of the default of f's parameter
@@ -199,13 +205,13 @@ func (s *stdInstances) instantiate(f *stdFunc, tps []string, args []kind, caller
 // accessor for a generic function, and the default may name what the
 // caller's file does not import. A caller passes it the operands before
 // slot, written or already filled (fillStdTemplateDefaults).
-func (s *stdInstances) defaultAccessor(f *stdFunc, tps []string, args []kind, slot int, caller *gen) (*stdInst, string) {
-	return s.instantiateAt(f, tps, args, slot, caller)
+func (s *stdInstances) defaultAccessor(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, caller *gen) (*stdInst, string) {
+	return s.instantiateAt(f, tps, args, types, slot, caller)
 }
 
 // instantiateAt is instantiate for f's body (slot -1) or defaultAccessor
 // for its parameter slot's default.
-func (s *stdInstances) instantiateAt(f *stdFunc, tps []string, args []kind, slot int, caller *gen) (*stdInst, string) {
+func (s *stdInstances) instantiateAt(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, caller *gen) (*stdInst, string) {
 	key := stdInstKey(f.decl, args)
 	if slot >= 0 {
 		key += "\x00default " + strconv.Itoa(slot)
@@ -223,12 +229,12 @@ func (s *stdInstances) instantiateAt(f *stdFunc, tps []string, args []kind, slot
 		return nil, why
 	}
 	if s.attempting {
-		return s.queue(f, tps, args, slot, key)
+		return s.queue(f, tps, args, types, slot, key)
 	}
-	return s.attemptClosure(f, tps, args, slot, key)
+	return s.attemptClosure(f, tps, args, types, slot, key)
 }
 
-func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, slot int, key string) (*stdInst, string) {
+func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, key string) (*stdInst, string) {
 	s.attempting = true
 	// The closure is built in the middle of the caller's own attempt, whose
 	// decline record is set aside and restored, and neither the decline
@@ -243,7 +249,7 @@ func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, slo
 		s.pendingOrder = nil
 		s.building = nil
 	}()
-	top, why := s.queue(f, tps, args, slot, key)
+	top, why := s.queue(f, tps, args, types, slot, key)
 	if top == nil {
 		s.failed[key] = why
 		return nil, why
@@ -266,7 +272,7 @@ func (s *stdInstances) attemptClosure(f *stdFunc, tps []string, args []kind, slo
 // queue resolves one instance's signature and adds it to the closure. The
 // signature is resolved here rather than when the body is built, because a
 // recursive caller of a pending instance needs its parameter kinds first.
-func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, slot int, key string) (*stdInst, string) {
+func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []analysis.Type, slot int, key string) (*stdInst, string) {
 	depth := 1
 	if s.building != nil {
 		depth = s.building.depth + 1
@@ -303,11 +309,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, slot int, ke
 			g.stdProgCaller = c
 		}
 	}
-	frame := make(map[string]kind, len(tps))
-	for i, tp := range tps {
-		frame[tp] = args[i]
-	}
-	g.genericSubst = append(g.genericSubst, frame)
+	g.pushSubst(substStd, f, newSubstFrame(tps, args, types))
 	if f.why == stdIfaceDefaultWhy && (len(args) != 1 || !g.bindStdIfaceDefaultSelf(f, args[0])) {
 		// A default's every `self` is the receiver it is instantiated at.
 		return nil, "a stdlib interface default whose interface its module does not declare: " + f.key
@@ -800,12 +802,13 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 	s := bl.g.stdInsts
 	tps, ib := s.stdTemplateParams(f)
 	var args []kind
+	var types []analysis.Type
 	if stdGenericTemplateUsable(f) {
 		if len(tps) == 0 {
 			panic("irbuild: stdInstCallAt: every usable std generic template declares type parameters")
 		}
 		var ok bool
-		args, ok = bl.stdInstTypeArgs(t, f, tps, ib, self)
+		args, types, ok = bl.stdInstTypeArgs(t, f, tps, ib, self)
 		if !ok {
 			return no("a generic stdlib call whose type arguments are unrecorded or outside the domain: " + f.key)
 		}
@@ -815,7 +818,7 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 		// like an instance with no arguments.
 		tps = nil
 	}
-	inst, why := s.instantiate(f, tps, args, bl.g)
+	inst, why := s.instantiateTyped(f, tps, args, types, bl.g)
 	if inst == nil {
 		return no(why)
 	}
@@ -830,8 +833,9 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 // method's, so the block's receiver parameters are read off self
 // (stdRecvTypeArgs). A type argument inference left open is the type the
 // checker closed it as, which may be Unit (`Result.map(Result.Ok(3), f)`'s
-// E).
-func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string, ib *ast.ImplBlock, self kind) ([]kind, bool) {
+// E). Each argument the call's record gives is the checker's type too
+// (calleeTypedArgs); one read off self has none.
+func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string, ib *ast.ImplBlock, self kind) ([]kind, []analysis.Type, bool) {
 	g := bl.g
 	recv := map[string]kind{}
 	// kindInvalid: sentinel — no receiver kind selects this member.
@@ -852,7 +856,7 @@ func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string
 		}
 		ks, ok := g.stdRecvTypeArgs(named, ib, self, true)
 		if !ok {
-			return nil, false
+			return nil, nil, false
 		}
 		for i, n := range named {
 			recv[n] = ks[i]
@@ -864,19 +868,27 @@ func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string
 			rest = append(rest, n)
 		}
 	}
-	called, ok := g.calleeTypeArgs(t.Func, rest)
+	called, calledTypes, ok := g.calleeTypedArgs(t.Func, rest)
 	if !ok {
-		return nil, false
+		return nil, nil, false
 	}
 	out := make([]kind, len(tps))
+	var types []analysis.Type
 	for i, n := range tps {
 		if k, ok := recv[n]; ok {
 			out[i] = k
 			continue
 		}
 		out[i], called = called[0], called[1:]
+		if calledTypes[0] != nil {
+			if types == nil {
+				types = make([]analysis.Type, len(tps))
+			}
+			types[i] = calledTypes[0]
+		}
+		calledTypes = calledTypes[1:]
 	}
-	return out, true
+	return out, types, true
 }
 
 // irClosedDefaults is args, the operands of a call to fd placed by plan,

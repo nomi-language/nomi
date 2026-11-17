@@ -704,3 +704,46 @@ func TestRefinement_AValidatedTypesRuleWithEffectsIsAnError(t *testing.T) {
 		t.Errorf("diagnostics = %v, want one at line 8 reading %q", ds, want)
 	}
 }
+
+// A rule reaches a program's hand-written Equatable only through a value of
+// its type: Int64's rule, a std subtype's and a program's own subtype of
+// Int compare and pass Ints, so an `equal` that prints does not make their
+// literals uncheckable. A rule that compares values of the type, directly
+// or as a Set's members, reaches it, and the error names it.
+func TestRefinement_ARuleOverIntsReachesNoEquatableOfTheProgram(t *testing.T) {
+	const decls = "import\n    std::int.Int64\n    std::io\nend\n\n" +
+		"struct Score\n    points: Int64\nend\n\n" +
+		"impl Equatable for Score\n    fn equal(a: Score, b: Score) -> Bool\n        io.print(\"compared\")\n        a.points == b.points\n    end\nend\n\n" +
+		"subtype Small Int when fn n -> n < 10\n\n"
+	p, err := LoadSource("main", decls+"fn main()\n"+
+		"    a: Int64 = 7\n"+
+		"    b: PositiveInt = 3\n"+
+		"    c: Small = 9\n"+
+		"    io.inspect(Score{points: a} == Score{points: 8})\n"+
+		"    io.inspect((a, b, c))\n"+
+		"end\n")
+	if err != nil {
+		t.Fatalf("the program does not load: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if got, want := out.String(), "compared\nFalse\n(7, 3, 9)\n"; got != want {
+		t.Errorf("output = %q, want %q", got, want)
+	}
+
+	for _, tc := range []struct{ rule, use, want string }{
+		{"subtype Scored Score when fn s -> s != Score{points: 0}\n\n",
+			"    io.inspect(Scored.try_from(Score{points: 1}))\n",
+			"the rule of Scored has effects (Score.equal calls io.print): a rule is a pure function of the value it checks"},
+		{"subtype Unique List<Score> when fn xs -> Iter.count(Iter.to_set(xs)) == List.length(xs)\n\n",
+			"    io.inspect(Unique.try_from([Score{points: 1}]))\n",
+			"the rule of Unique has effects (Score.equal calls io.print): a rule is a pure function of the value it checks"},
+	} {
+		ds := literalDiagnostics(t, decls+tc.rule+"fn main()\n"+tc.use+"end\n")
+		if len(ds) != 1 || ds[0].Message != tc.want || ds[0].Code != InvalidRefinementCode {
+			t.Errorf("%s: diagnostics = %v, want one reading %q", strings.TrimSpace(tc.rule), ds, tc.want)
+		}
+	}
+}
