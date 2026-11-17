@@ -703,6 +703,36 @@
 // (vmhost.Program.Warnings), for `nomi run`, `check`, `test` and the REPL,
 // and the language server publishes them as warnings.
 //
+// # Walks over a type
+//
+// What a [Type] is built from is read in one place (type_walk.go).
+// typeChildren answers the types one level inside a type: an element, a
+// key and value, a tuple's elements, an anonymous struct's fields, a
+// function type's parameters and result, type arguments, a conjunction's
+// members, a Partial's target, a solved inference variable's solution.
+// withTypeChildren builds the same type from other parts. walkType visits
+// every type inside a type, typeHolds asks whether one of them answers a
+// question, and mapType rebuilds a type with a function applied to its
+// parts. A function that looks for something inside a type or replaces
+// part of one is a visit or a mapping over these, and names only the kinds
+// it treats specially: a kind it must stay out of is a visit that answers
+// false for it, with the reason beside it. A new kind of Type gets a case
+// in typeChildrenIn and withTypeChildren, which
+// TestTypeChildrenNamesEveryKind requires, and every walk covers it.
+//
+// A declared type's own structure is not among the parts: a struct's
+// fields, an enum's variants, an interface's functions, a distinct type's
+// Inner and MoreParents. A recursive declaration reaches itself through
+// them, so a walk that needs one reads it by name (containsTypeVar and a
+// distinct type's Inner, distinctCycle).
+//
+// The functions that pair two types position by position are written out
+// per kind and do not go through these: unification, equality,
+// conversion, the joins, embedsDowncastIn, matchTypeParams. So are the
+// ones whose answer at a position depends on the kind around it (variance,
+// exactParams), substitution, which rebuilds a declared type's fields, and
+// the functions that spell a type.
+//
 // # The stdlib's state
 //
 // Building the stdlib's base modules from their interfaces (std/shared.go)

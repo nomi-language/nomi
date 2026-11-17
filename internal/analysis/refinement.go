@@ -341,56 +341,10 @@ func eraseRefinements(t Type, depth int) Type {
 		return t
 	}
 	t = resolveTypeVar(t)
-	each := func(ts []Type) ([]Type, bool) {
-		var out []Type
-		for i, a := range ts {
-			e := eraseRefinements(a, depth+1)
-			if e != a && out == nil {
-				out = append([]Type(nil), ts...)
-			}
-			if out != nil {
-				out[i] = e
-			}
-		}
-		return out, out != nil
+	if d, ok := t.(*DistinctType); ok && d.Subtype && d.Inner != nil {
+		return eraseRefinements(RefinementBase(d), depth+1)
 	}
-	switch tt := t.(type) {
-	case *DistinctType:
-		if tt.Subtype && tt.Inner != nil {
-			return eraseRefinements(RefinementBase(tt), depth+1)
-		}
-		if args, changed := each(tt.TypeArgs); changed {
-			c := *tt
-			c.TypeArgs = args
-			return &c
-		}
-	case *ListType:
-		if e := eraseRefinements(tt.Elem, depth+1); e != tt.Elem {
-			return &ListType{Elem: e}
-		}
-	case *MapType:
-		k, v := eraseRefinements(tt.Key, depth+1), eraseRefinements(tt.Val, depth+1)
-		if k != tt.Key || v != tt.Val {
-			return &MapType{Key: k, Val: v}
-		}
-	case *TupleType:
-		if elems, changed := each(tt.Elems); changed {
-			return &TupleType{Elems: elems}
-		}
-	case *EnumType:
-		if args, changed := each(tt.TypeArgs); changed {
-			c := *tt
-			c.TypeArgs = args
-			return &c
-		}
-	case *StructType:
-		if args, changed := each(tt.TypeArgs); changed {
-			c := *tt
-			c.TypeArgs = args
-			return &c
-		}
-	}
-	return t
+	return mapType(t, func(p Type) Type { return eraseRefinements(p, depth+1) })
 }
 
 // refinementJoin is the type of a join whose sides have types have and

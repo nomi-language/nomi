@@ -385,14 +385,14 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 		if tv2, ok2 := b.(*TypeVar); ok2 && tv.ID == tv2.ID {
 			return nil
 		}
-		if typeVarOccursIn(tv, b, 0) {
+		if typeVarOccursIn(tv, b) {
 			return typeErrorf("cannot unify %s with %s", a, b)
 		}
 		tv.Resolved = b
 		return nil
 	}
 	if tv, ok := b.(*TypeVar); ok {
-		if typeVarOccursIn(tv, a, 0) {
+		if typeVarOccursIn(tv, a) {
 			return typeErrorf("cannot unify %s with %s", a, b)
 		}
 		tv.Resolved = a
@@ -1058,74 +1058,16 @@ func substituteTypeParamDefs(typeParamDefs []*TypeParam_, args []Type, template 
 // valid bindings. A true infinite type only arises when the bound TypeParam_
 // literally points back at itself within the structure.
 func occursInIdent(p *TypeParam_, t Type) bool {
-	if t == nil || p == nil {
+	if p == nil {
 		return false
 	}
-	switch t := t.(type) {
-	case *TypeParam_:
-		return t == p
-	case *ListType:
-		return occursInIdent(p, t.Elem)
-	case *MapType:
-		return occursInIdent(p, t.Key) || occursInIdent(p, t.Val)
-	case *FuncType:
-		for _, pp := range t.Params {
-			if occursInIdent(p, pp) {
-				return true
-			}
-		}
-		return occursInIdent(p, t.Return)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if occursInIdent(p, e) {
-				return true
-			}
-		}
-		return false
-	case *EnumType:
-		for _, a := range t.TypeArgs {
-			if occursInIdent(p, a) {
-				return true
-			}
-		}
-		return false
-	case *StructType:
-		for _, a := range t.TypeArgs {
-			if occursInIdent(p, a) {
-				return true
-			}
-		}
-		return false
-	case *InterfaceType:
-		for _, a := range t.TypeArgs {
-			if occursInIdent(p, a) {
-				return true
-			}
-		}
-		return false
-	case *PartialType:
-		return occursInIdent(p, t.Inner)
-	default:
-		return false
-	}
+	return typeHoldsOutsideVars(t, func(part Type) bool { return part == Type(p) })
 }
 
 // typeVarOccursIn reports whether the unsolved variable tv appears inside t,
-// following solved variables. depth bounds the walk as unboundVars does.
-func typeVarOccursIn(tv *TypeVar, t Type, depth int) bool {
-	if t == nil || depth > 32 {
-		return false
-	}
-	t = resolveTypeVar(t)
-	if v, ok := t.(*TypeVar); ok {
-		return v == tv
-	}
-	for _, c := range typeChildren(t) {
-		if typeVarOccursIn(tv, c, depth+1) {
-			return true
-		}
-	}
-	return false
+// following solved variables.
+func typeVarOccursIn(tv *TypeVar, t Type) bool {
+	return typeHolds(t, func(p Type) bool { return p == Type(tv) && tv.Resolved == nil })
 }
 
 // resolveTV follows the Resolved chain of TypeVars to their terminal type.
@@ -1482,91 +1424,11 @@ func maskBoundParams(subs map[*TypeParam_]Type, defs []*TypeParam_, args []Type)
 
 func anyMentionsParam(args []Type, p *TypeParam_) bool {
 	for _, a := range args {
-		if mentionsParam(a, p, nil) {
+		if mentionsTypeParamDeep(a, p) {
 			return true
 		}
 	}
 	return false
-}
-
-// mentionsParam reports whether p occurs anywhere in t. The `seen` set guards
-// the same recursive-nominal cycles substitution itself has to guard.
-func mentionsParam(t Type, p *TypeParam_, seen map[any]bool) bool {
-	switch t := t.(type) {
-	case nil:
-		return false
-	case *TypeParam_:
-		return t == p
-	case *TypeVar:
-		if t.Resolved == nil {
-			return false
-		}
-		return mentionsParam(t.Resolved, p, seen)
-	case *ListType:
-		return mentionsParam(t.Elem, p, seen)
-	case *MapType:
-		return mentionsParam(t.Key, p, seen) || mentionsParam(t.Val, p, seen)
-	case *PartialType:
-		return mentionsParam(t.Inner, p, seen)
-	case *FuncType:
-		for _, param := range t.Params {
-			if mentionsParam(param, p, seen) {
-				return true
-			}
-		}
-		return mentionsParam(t.Return, p, seen)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if mentionsParam(e, p, seen) {
-				return true
-			}
-		}
-		return false
-	case *EnumType:
-		if seen == nil {
-			seen = map[any]bool{}
-		} else if seen[t] {
-			return false
-		}
-		seen[t] = true
-		defer delete(seen, t)
-		for _, a := range t.TypeArgs {
-			if mentionsParam(a, p, seen) {
-				return true
-			}
-		}
-		return false
-	case *StructType:
-		if seen == nil {
-			seen = map[any]bool{}
-		} else if seen[t] {
-			return false
-		}
-		seen[t] = true
-		defer delete(seen, t)
-		for _, a := range t.TypeArgs {
-			if mentionsParam(a, p, seen) {
-				return true
-			}
-		}
-		return false
-	case *InterfaceType:
-		for _, a := range t.TypeArgs {
-			if mentionsParam(a, p, seen) {
-				return true
-			}
-		}
-		return false
-	case *DistinctType:
-		for _, a := range t.TypeArgs {
-			if mentionsParam(a, p, seen) {
-				return true
-			}
-		}
-		return false
-	default:
-		return false
-	}
 }
 
 // fieldsSamePointers reports whether two field slices have the same types by

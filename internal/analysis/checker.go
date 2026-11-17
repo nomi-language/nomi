@@ -2063,11 +2063,7 @@ func (c *checker) checkPublicInferredType(n *ast.OnceBinding) {
 func (c *checker) checkPublicTypeOf(t Type, subject string, line, col int) {
 	reported := map[string]bool{}
 	seen := map[Type]bool{}
-	var walk func(t Type)
-	nominal := func(origin, name string, args []Type) {
-		for _, a := range args {
-			walk(a)
-		}
+	nominal := func(origin, name string) {
 		if reported[name] {
 			return
 		}
@@ -2086,39 +2082,27 @@ func (c *checker) checkPublicTypeOf(t Type, subject string, line, col int) {
 		}
 		reported[name] = true
 	}
+	// The types t is built from before t itself, so a private type
+	// argument is reported before the private type it is an argument of.
+	var walk func(t Type)
 	walk = func(t Type) {
 		t = resolveTypeVar(t)
 		if t == nil || seen[t] {
 			return
 		}
 		seen[t] = true
+		for _, part := range typeChildren(t) {
+			walk(part)
+		}
 		switch t := t.(type) {
 		case *StructType:
-			nominal(t.Origin, t.Name, t.TypeArgs)
+			nominal(t.Origin, t.Name)
 		case *EnumType:
-			nominal(t.Origin, t.Name, t.TypeArgs)
+			nominal(t.Origin, t.Name)
 		case *DistinctType:
-			nominal(t.Origin, t.Name, t.TypeArgs)
+			nominal(t.Origin, t.Name)
 		case *InterfaceType:
-			nominal(t.Origin, t.Name, t.TypeArgs)
-		case *ListType:
-			walk(t.Elem)
-		case *MapType:
-			walk(t.Key)
-			walk(t.Val)
-		case *TupleType:
-			for _, e := range t.Elems {
-				walk(e)
-			}
-		case *FuncType:
-			for _, p := range t.Params {
-				walk(p)
-			}
-			walk(t.Return)
-		case *AnonStructType:
-			for _, f := range t.Fields {
-				walk(f.Type)
-			}
+			nominal(t.Origin, t.Name)
 		}
 	}
 	walk(t)
@@ -7342,7 +7326,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		// (range_typing.go).
 		left, right = RefinementBase(left), RefinementBase(right)
 	}
-	if comparison && (refinementInType(left, 0) || refinementInType(right, 0)) {
+	if comparison && (refinementInType(left) || refinementInType(right)) {
 		// A refinement inside a compared value compares as its base, the
 		// value it is: `NonZeroInt.try_from(5) == Some(5)`.
 		left, right = eraseRefinements(left, 0), eraseRefinements(right, 0)
@@ -10500,78 +10484,17 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 // (after following Resolved chains). Used to decide when argMatchesParam
 // should attempt unification rather than relying on TypesEqual.
 func containsTypeVar(t Type) bool {
-	if t == nil {
-		return false
-	}
-	switch tt := resolveTypeVar(t).(type) {
-	case *TypeVar:
-		return true
-	case *ListType:
-		return containsTypeVar(tt.Elem)
-	case *MapType:
-		return containsTypeVar(tt.Key) || containsTypeVar(tt.Val)
-	case *TupleType:
-		for _, e := range tt.Elems {
-			if containsTypeVar(e) {
-				return true
-			}
+	return typeHolds(t, func(p Type) bool {
+		switch tt := p.(type) {
+		case *TypeVar:
+			return tt.Resolved == nil
+		case *DistinctType:
+			// Beside its type arguments, a distinct type holds the type
+			// it wraps.
+			return containsTypeVar(tt.Inner)
 		}
 		return false
-	case *AnonStructType:
-		for _, f := range tt.Fields {
-			if containsTypeVar(f.Type) {
-				return true
-			}
-		}
-		return false
-	case *FuncType:
-		for _, p := range tt.Params {
-			if containsTypeVar(p) {
-				return true
-			}
-		}
-		return containsTypeVar(tt.Return)
-	case *EnumType:
-		for _, a := range tt.TypeArgs {
-			if containsTypeVar(a) {
-				return true
-			}
-		}
-		return false
-	case *StructType:
-		for _, a := range tt.TypeArgs {
-			if containsTypeVar(a) {
-				return true
-			}
-		}
-		return false
-	case *InterfaceType:
-		for _, a := range tt.TypeArgs {
-			if containsTypeVar(a) {
-				return true
-			}
-		}
-		return false
-	case *ConjunctionType:
-		for _, m := range tt.Members {
-			if containsTypeVar(m) {
-				return true
-			}
-		}
-		return false
-	case *DistinctType:
-		// Generic opaque externs (Channel<T>, Task<T>) and generic distinct
-		// types carry params in TypeArgs; primitive wrappers carry an Inner.
-		for _, a := range tt.TypeArgs {
-			if containsTypeVar(a) {
-				return true
-			}
-		}
-		return containsTypeVar(tt.Inner)
-	case *PartialType:
-		return containsTypeVar(tt.Inner)
-	}
-	return false
+	})
 }
 
 // isSolvedParam reports whether a parameter type, after substituting the
@@ -11739,51 +11662,12 @@ func (c *checker) newArgSolving(ft *FuncType, args []ast.Node, posSlots []int, p
 // typeParamsOf is each type parameter t names.
 func typeParamsOf(t Type) []*TypeParam_ {
 	var out []*TypeParam_
-	seen := map[*TypeParam_]bool{}
-	var walk func(t Type, depth int)
-	walk = func(t Type, depth int) {
-		if t == nil || depth > 16 {
-			return
+	walkType(t, func(p Type) bool {
+		if tp, ok := p.(*TypeParam_); ok && !slices.Contains(out, tp) {
+			out = append(out, tp)
 		}
-		switch tt := resolveTypeVar(t).(type) {
-		case *TypeParam_:
-			if !seen[tt] {
-				seen[tt] = true
-				out = append(out, tt)
-			}
-		case *ListType:
-			walk(tt.Elem, depth+1)
-		case *MapType:
-			walk(tt.Key, depth+1)
-			walk(tt.Val, depth+1)
-		case *TupleType:
-			for _, e := range tt.Elems {
-				walk(e, depth+1)
-			}
-		case *FuncType:
-			for _, p := range tt.Params {
-				walk(p, depth+1)
-			}
-			walk(tt.Return, depth+1)
-		case *EnumType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *StructType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *InterfaceType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *DistinctType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		}
-	}
-	walk(t, 0)
+		return true
+	})
 	return out
 }
 
@@ -11954,7 +11838,7 @@ func (st *argSolving) solve(param, argTy Type, subs map[*TypeParam_]Type, arg as
 			continue
 		}
 		st.fromArgs[tp] = true
-		if err == nil && st.lambdaResults[tp] && refinementInType(t, 0) && !isLambdaArg(valueOfArg(arg)) {
+		if err == nil && st.lambdaResults[tp] && refinementInType(t) && !isLambdaArg(valueOfArg(arg)) {
 			trial := maps.Clone(subs)
 			trial[tp] = eraseRefinements(t, 0)
 			if c.unifyInto(Substitute(param, trial), argTy, nil) == nil {
@@ -12240,67 +12124,14 @@ func (c *checker) containsForeignTypeParam(t Type) bool {
 	return containsTypeParamExcept(t, c.fnTypeParams)
 }
 
-// containsTypeParamExcept mirrors ContainsTypeParam's traversal with an
-// exemption set. It lives beside its caller rather than in types.go because the
-// exemption is a CHECKER-scope notion and types.go has no scope.
+// containsTypeParamExcept is ContainsTypeParam with an exemption set: it
+// reports whether t is written with a type parameter that is not own's
+// entry under its name.
 func containsTypeParamExcept(t Type, own map[string]*TypeParam_) bool {
-	if t == nil {
-		return false
-	}
-	if tp, isParam := t.(*TypeParam_); isParam {
-		return own[tp.Name_] != tp
-	}
-	// Every other shape is ContainsTypeParam's own recursion, reached through
-	// it so the traversal has one encoding. A type that holds no parameter at
-	// all is answered by ContainsTypeParam directly; one that does is taken
-	// apart here.
-	if !ContainsTypeParam(t) {
-		return false
-	}
-	switch t := t.(type) {
-	case *ListType:
-		return containsTypeParamExcept(t.Elem, own)
-	case *MapType:
-		return containsTypeParamExcept(t.Key, own) || containsTypeParamExcept(t.Val, own)
-	case *FuncType:
-		for _, p := range t.Params {
-			if containsTypeParamExcept(p, own) {
-				return true
-			}
-		}
-		return containsTypeParamExcept(t.Return, own)
-	case *TupleType:
-		return anyContainsTypeParamExcept(t.Elems, own)
-	case *EnumType:
-		return anyContainsTypeParamExcept(t.TypeArgs, own)
-	case *StructType:
-		return anyContainsTypeParamExcept(t.TypeArgs, own)
-	case *InterfaceType:
-		return anyContainsTypeParamExcept(t.TypeArgs, own)
-	case *DistinctType:
-		return anyContainsTypeParamExcept(t.TypeArgs, own)
-	case *AnonStructType:
-		for _, f := range t.Fields {
-			if containsTypeParamExcept(f.Type, own) {
-				return true
-			}
-		}
-		return false
-	}
-	// A shape ContainsTypeParam says holds a parameter and this switch has no
-	// arm for. Answering TRUE keeps the original guard's behaviour, so a new
-	// Type that grows type arguments cannot silently start recording a
-	// partially resolved instantiation.
-	return true
-}
-
-func anyContainsTypeParamExcept(ts []Type, own map[string]*TypeParam_) bool {
-	for _, t := range ts {
-		if containsTypeParamExcept(t, own) {
-			return true
-		}
-	}
-	return false
+	return typeHoldsOutsideVars(t, func(p Type) bool {
+		tp, ok := p.(*TypeParam_)
+		return ok && own[tp.Name_] != tp
+	})
 }
 
 // recordInferredBoundOnTypeParam notes that the ENCLOSING generic function's own
@@ -14766,7 +14597,7 @@ func (c *checker) interfaceBranchJoin(expected, have, next Type) Type {
 	// A branch of a refinement joins as the type written too, which it
 	// converts up to (refinement.go).
 	if InterfaceMembers(resolveTypeVar(expected)) == nil && !convertibleArgs(resolveTypeVar(expected)) &&
-		!refinementInType(have, 0) && !refinementInType(next, 0) {
+		!refinementInType(have) && !refinementInType(next) {
 		return nil
 	}
 	subs := map[*TypeParam_]Type{}
@@ -16375,7 +16206,7 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 		return c.checkListLit(n)
 	}
 	if c.openElemType(elemTy) {
-		if !containsTypeVar(elemTy) && (funcShapedElem(elemTy) || refinementInType(elemTy, 0)) {
+		if !containsTypeVar(elemTy) && (funcShapedElem(elemTy) || refinementInType(elemTy)) {
 			return c.checkListLitAgainstOpenFunc(n, elemTy)
 		}
 		return c.checkListLit(n)
@@ -16418,7 +16249,7 @@ func funcShapedElem(ty Type) bool {
 // must be checked against it (joinItemsAgainstOpen): `(NonNegativeFloat,
 // T)`. An inference variable in it keeps the unexpected path.
 func refinedOpenElem(ty Type) bool {
-	return ty != nil && !containsTypeVar(ty) && ContainsTypeParam(ty) && refinementInType(ty, 0)
+	return ty != nil && !containsTypeVar(ty) && ContainsTypeParam(ty) && refinementInType(ty)
 }
 
 // joinItemsAgainstOpen checks each of items against elemTy, an expected
@@ -16615,8 +16446,8 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 	defer func() { c.inFirstLitElem = prevFirst }()
 	before := c.unresolvedVariants
 	defer func() { pos.unresolved = pos.unresolved || c.unresolvedVariants > before }()
-	if have != nil && (enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(item)) ||
-		(byteInType(have, 0) && holdsIntLiteral(item)) || (seqInType(have, 0) && holdsUnnamedCollectionLit(item))) {
+	if have != nil && (enumInType(have) || (structInType(have) && holdsAnonStructLit(item)) ||
+		(byteInType(have) && holdsIntLiteral(item)) || (seqInType(have) && holdsUnnamedCollectionLit(item))) {
 		return c.checkNodeExpecting(item, eraseRefinements(have, 0))
 	}
 	if dv := bareVariantOf(item); dv != nil && have == nil {
@@ -16637,7 +16468,7 @@ func (c *checker) checkLitElem(pos *litPosition, item ast.Node, have Type) Type 
 // as `[Format.Portrait, .Square]`.
 func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 	if have != nil && !isInfallibleLike(have) && unsolvedExpected(expected) &&
-		byteInType(have, 0) && holdsIntLiteral(valueExpr(body)) {
+		byteInType(have) && holdsIntLiteral(valueExpr(body)) {
 		// A literal arm after a Byte one is a Byte (byte_literal.go), also
 		// where the conditional's own expected type is still open.
 		return have
@@ -16645,8 +16476,8 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 	if expected != nil || have == nil || isInfallibleLike(have) {
 		return expected
 	}
-	if enumInType(have, 0) || (structInType(have, 0) && holdsAnonStructLit(valueExpr(body))) ||
-		(seqInType(have, 0) && holdsUnnamedCollectionLit(valueExpr(body))) {
+	if enumInType(have) || (structInType(have) && holdsAnonStructLit(valueExpr(body))) ||
+		(seqInType(have) && holdsUnnamedCollectionLit(valueExpr(body))) {
 		// A refinement the earlier arms gave is no rule for this one: a
 		// literal here is its base's, and the arms join at the nearest
 		// ancestor they share (refinementJoin).
@@ -16657,44 +16488,18 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 
 // seqInType reports whether ty holds a collection an unnamed literal takes
 // only from its expected type: a vector, a set, or a distinct type over a
-// collection, at any depth of a list, map, tuple or type argument.
-func seqInType(ty Type, depth int) bool {
-	if depth > 8 {
-		return false
-	}
-	t := resolveTypeVar(ty)
-	if isVectorType(t) || isSetType(t) {
-		return true
-	}
-	switch t := t.(type) {
-	case *ListType:
-		return seqInType(t.Elem, depth+1)
-	case *MapType:
-		return seqInType(t.Key, depth+1) || seqInType(t.Val, depth+1)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if seqInType(e, depth+1) {
-				return true
-			}
-		}
-	case *EnumType:
-		for _, a := range t.TypeArgs {
-			if seqInType(a, depth+1) {
-				return true
-			}
-		}
-	case *StructType:
-		for _, a := range t.TypeArgs {
-			if seqInType(a, depth+1) {
-				return true
-			}
-		}
-	case *DistinctType:
-		if in := resolveTypeVar(distinctInnerOf(t)); isListType(in) || isMapType(in) || isVectorType(in) || isSetType(in) {
+// collection, at any depth.
+func seqInType(ty Type) bool {
+	return typeGivesLiteral(ty, func(t Type) bool {
+		if isVectorType(t) || isSetType(t) {
 			return true
 		}
-	}
-	return false
+		if d, ok := t.(*DistinctType); ok {
+			in := resolveTypeVar(distinctInnerOf(d))
+			return isListType(in) || isMapType(in) || isVectorType(in) || isSetType(in)
+		}
+		return false
+	})
 }
 
 // holdsUnnamedCollectionLit reports whether item holds a bracket or brace
@@ -16747,75 +16552,41 @@ func bareVariantOf(item ast.Node) *ast.DotVariant {
 	return nil
 }
 
-// enumInType reports whether ty is an enum or has one among its element
-// types: a list's, vector's or set's element, a map's key or value, a tuple's
-// elements, or a type argument of a generic type.
-func enumInType(ty Type, depth int) bool {
-	if depth > 8 {
-		return false
-	}
-	switch t := resolveTypeVar(ty).(type) {
-	case *EnumType:
-		return true
-	case *ListType:
-		return enumInType(t.Elem, depth+1)
-	case *MapType:
-		return enumInType(t.Key, depth+1) || enumInType(t.Val, depth+1)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if enumInType(e, depth+1) {
-				return true
-			}
-		}
-	case *StructType:
-		for _, a := range t.TypeArgs {
-			if enumInType(a, depth+1) {
-				return true
-			}
-		}
-	case *DistinctType:
-		for _, a := range t.TypeArgs {
-			if enumInType(a, depth+1) {
-				return true
-			}
-		}
-	}
-	return false
+// enumInType reports whether ty is an enum or holds one at any depth: an
+// element, a key or value, a field of an anonymous struct, a parameter or
+// result of a function type, a type argument.
+func enumInType(ty Type) bool {
+	return typeGivesLiteral(ty, func(t Type) bool {
+		_, ok := t.(*EnumType)
+		return ok
+	})
 }
 
-// structInType reports whether ty is a named struct or has one among its
-// element types, as enumInType looks for an enum.
-func structInType(ty Type, depth int) bool {
-	if depth > 8 {
-		return false
-	}
-	switch t := resolveTypeVar(ty).(type) {
-	case *StructType:
-		return true
-	case *ListType:
-		return structInType(t.Elem, depth+1)
-	case *MapType:
-		return structInType(t.Key, depth+1) || structInType(t.Val, depth+1)
-	case *TupleType:
-		for _, e := range t.Elems {
-			if structInType(e, depth+1) {
-				return true
-			}
+// structInType reports whether ty is a named struct or holds one at any
+// depth, as enumInType looks for an enum.
+func structInType(ty Type) bool {
+	return typeGivesLiteral(ty, func(t Type) bool {
+		_, ok := t.(*StructType)
+		return ok
+	})
+}
+
+// typeGivesLiteral reports whether is answers true for ty or a type inside
+// it that a literal checked against ty would be checked against. It stays
+// out of an anonymous struct type: an anonymous struct literal does not
+// take its fields' types from an expected anonymous struct type
+// (checkNodeExpectingType), so what the fields of one hold gives a later
+// literal nothing.
+func typeGivesLiteral(ty Type, is func(Type) bool) bool {
+	found := false
+	walkType(ty, func(t Type) bool {
+		if _, anon := t.(*AnonStructType); anon {
+			return false
 		}
-	case *DistinctType:
-		for _, a := range t.TypeArgs {
-			if structInType(a, depth+1) {
-				return true
-			}
-		}
-	case *EnumType:
-		for _, a := range t.TypeArgs {
-			if structInType(a, depth+1) {
-				return true
-			}
-		}
-	}
-	return false
+		found = found || is(t)
+		return !found
+	})
+	return found
 }
 
 // holdsAnonStructLit reports whether item is an anonymous struct literal
@@ -18957,7 +18728,7 @@ func (c *checker) openLeakedCalleeParams(ft *FuncType, subs map[*TypeParam_]Type
 			continue
 		}
 		for _, pa := range instArgs {
-			if varsHoldTypeParam(pa[1], tp, 0) {
+			if varsHoldTypeParam(pa[1], tp) {
 				v, ok := opened[tp]
 				if !ok {
 					v = c.freshTypeVar()
@@ -18976,64 +18747,37 @@ func (c *checker) openLeakedCalleeParams(ft *FuncType, subs map[*TypeParam_]Type
 	}
 	seen := map[*TypeVar]bool{}
 	for _, pa := range instArgs {
-		rewriteLeakedParams(pa[1], leaked, seen, 0)
+		rewriteLeakedParams(pa[1], leaked, seen)
 	}
 }
 
 // varsHoldTypeParam reports whether tp is reachable in t through a solved
 // inference variable.
-func varsHoldTypeParam(t Type, tp *TypeParam_, depth int) bool {
-	if t == nil || depth > 32 {
-		return false
-	}
-	if v, ok := t.(*TypeVar); ok {
-		return v.Resolved != nil && (mentionsTypeParamDeep(v.Resolved, tp, depth+1) || varsHoldTypeParam(v.Resolved, tp, depth+1))
-	}
-	for _, a := range typeChildren(t) {
-		if varsHoldTypeParam(a, tp, depth+1) {
-			return true
-		}
-	}
-	return false
+func varsHoldTypeParam(t Type, tp *TypeParam_) bool {
+	return typeHolds(t, func(p Type) bool {
+		v, ok := p.(*TypeVar)
+		return ok && v.Resolved != nil && mentionsTypeParamDeep(v.Resolved, tp)
+	})
 }
 
 // mentionsTypeParamDeep is mentionsTypeParam following solved variables.
-func mentionsTypeParamDeep(t Type, tp *TypeParam_, depth int) bool {
-	if t == nil || depth > 32 {
-		return false
-	}
-	switch tt := t.(type) {
-	case *TypeParam_:
-		return tt == tp
-	case *TypeVar:
-		return tt.Resolved != nil && mentionsTypeParamDeep(tt.Resolved, tp, depth+1)
-	}
-	for _, a := range typeChildren(t) {
-		if mentionsTypeParamDeep(a, tp, depth+1) {
-			return true
-		}
-	}
-	return false
+func mentionsTypeParamDeep(t Type, tp *TypeParam_) bool {
+	return typeHolds(t, func(p Type) bool { return p == Type(tp) })
 }
 
 // rewriteLeakedParams substitutes leaked into the solution of every solved
 // inference variable reachable in t.
-func rewriteLeakedParams(t Type, leaked map[*TypeParam_]Type, seen map[*TypeVar]bool, depth int) {
-	if t == nil || depth > 32 {
-		return
-	}
-	if v, ok := t.(*TypeVar); ok {
-		if v.Resolved == nil || seen[v] {
-			return
+func rewriteLeakedParams(t Type, leaked map[*TypeParam_]Type, seen map[*TypeVar]bool) {
+	walkType(t, func(p Type) bool {
+		if v, ok := p.(*TypeVar); ok {
+			if v.Resolved == nil || seen[v] {
+				return false
+			}
+			seen[v] = true
+			v.Resolved = Substitute(v.Resolved, leaked)
 		}
-		seen[v] = true
-		v.Resolved = Substitute(v.Resolved, leaked)
-		rewriteLeakedParams(v.Resolved, leaked, seen, depth+1)
-		return
-	}
-	for _, a := range typeChildren(t) {
-		rewriteLeakedParams(a, leaked, seen, depth+1)
-	}
+		return true
+	})
 }
 
 // openUnsolvedCalleeParams replaces each unbounded type parameter in t that
@@ -19056,62 +18800,20 @@ func (c *checker) openUnsolvedCalleeParams(t Type, open map[*TypeParam_]Type) Ty
 }
 
 func containsProtectedTypeParam(t Type, protected map[string]*TypeParam_) bool {
-	if t == nil || len(protected) == 0 {
+	if len(protected) == 0 {
 		return false
 	}
-	switch tt := t.(type) {
-	case *TypeParam_:
-		if p, ok := protected[tt.Name_]; ok && p == tt {
-			return true
+	return typeHoldsOutsideVars(t, func(p Type) bool {
+		switch tt := p.(type) {
+		case *TypeParam_:
+			return protected[tt.Name_] == tt
+		case *DistinctType:
+			// A distinct type with no parameters of its own may wrap a
+			// type written with the function's.
+			return len(tt.TypeParamDefs) == 0 && containsProtectedTypeParam(tt.Inner, protected)
 		}
-	case *ListType:
-		return containsProtectedTypeParam(tt.Elem, protected)
-	case *MapType:
-		return containsProtectedTypeParam(tt.Key, protected) || containsProtectedTypeParam(tt.Val, protected)
-	case *TupleType:
-		for _, elem := range tt.Elems {
-			if containsProtectedTypeParam(elem, protected) {
-				return true
-			}
-		}
-	case *FuncType:
-		for _, param := range tt.Params {
-			if containsProtectedTypeParam(param, protected) {
-				return true
-			}
-		}
-		return containsProtectedTypeParam(tt.Return, protected)
-	case *StructType:
-		for _, arg := range tt.TypeArgs {
-			if containsProtectedTypeParam(arg, protected) {
-				return true
-			}
-		}
-	case *EnumType:
-		for _, arg := range tt.TypeArgs {
-			if containsProtectedTypeParam(arg, protected) {
-				return true
-			}
-		}
-	case *InterfaceType:
-		for _, arg := range tt.TypeArgs {
-			if containsProtectedTypeParam(arg, protected) {
-				return true
-			}
-		}
-	case *DistinctType:
-		if len(tt.TypeParamDefs) == 0 && containsProtectedTypeParam(tt.Inner, protected) {
-			return true
-		}
-		for _, arg := range tt.TypeArgs {
-			if containsProtectedTypeParam(arg, protected) {
-				return true
-			}
-		}
-	case *PartialType:
-		return containsProtectedTypeParam(tt.Inner, protected)
-	}
-	return false
+		return false
+	})
 }
 
 // collectTypeParamsByName walks a FuncType and returns a name → TypeParam_
@@ -19130,67 +18832,41 @@ func containsProtectedTypeParam(t Type, protected map[string]*TypeParam_) bool {
 // `Param` pointer is the same declaration the rest of the map carries.
 func collectTypeParamsByName(ft *FuncType) map[string]*TypeParam_ {
 	out := map[string]*TypeParam_{}
-	var walk func(t Type)
-	walk = func(t Type) {
+	var visit func(Type) bool
+	visit = func(t Type) bool {
 		switch tt := t.(type) {
+		case *TypeVar:
+			// The signature as it is written: a solved variable is not
+			// looked through.
+			return false
 		case *TypeParam_:
 			if _, exists := out[tt.Name_]; !exists {
 				out[tt.Name_] = tt
 			}
-		case *ListType:
-			walk(tt.Elem)
-		case *MapType:
-			walk(tt.Key)
-			walk(tt.Val)
-		case *TupleType:
-			for _, e := range tt.Elems {
-				walk(e)
-			}
-		case *FuncType:
-			for _, p := range tt.Params {
-				walk(p)
-			}
-			walk(tt.Return)
-		case *StructType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
-		case *EnumType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
-		case *InterfaceType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
 		case *DistinctType:
-			// A generic opaque type (Vector<T>, Channel<T>) carries its
-			// parameter in TypeArgs, as collectOrderedTypeParams reads it.
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
 			// A generic distinct type's Inner is written in its own
 			// parameters, which its TypeArgs bind (`Labelled<String>`
 			// holds `(Int, L)`): they are not the signature's.
-			if tt.Inner != nil && (len(tt.TypeParamDefs) == 0 || len(tt.TypeArgs) == 0) {
-				walk(tt.Inner)
+			if len(tt.TypeParamDefs) == 0 || len(tt.TypeArgs) == 0 {
+				walkType(tt.Inner, visit)
 			}
 		}
+		return true
 	}
 	for _, p := range ft.Params {
-		walk(p)
+		walkType(p, visit)
 	}
-	walk(ft.Return)
+	walkType(ft.Return, visit)
 	for _, wb := range ft.WhereBounds {
-		walk(wb.Param)
+		if wb.Param != nil {
+			walkType(wb.Param, visit)
+		}
 		// A parameter only a bound's arguments name (`T` of `where I:
 		// Iter<T>`) is the signature's too, the same pointer the bound
 		// holds.
 		for _, b := range wb.Bounds {
 			if b != nil {
-				for _, a := range b.TypeArgs {
-					walk(a)
-				}
+				walkType(b, visit)
 			}
 		}
 	}
@@ -19238,63 +18914,31 @@ func declaredTypeParamsByName(ft *FuncType, declared []ast.TypeParam) map[string
 // which turbofish would bind by appearance rather than declaration. Used to map
 // turbofish type args onto the callee's type params.
 func collectOrderedTypeParams(ft *FuncType) []*TypeParam_ {
-	seen := map[*TypeParam_]bool{}
 	var out []*TypeParam_
-	var walk func(t Type)
-	walk = func(t Type) {
+	var visit func(Type) bool
+	visit = func(t Type) bool {
 		switch tt := t.(type) {
+		case *TypeVar:
+			// The signature as it is written: a solved variable is not
+			// looked through.
+			return false
 		case *TypeParam_:
-			if !seen[tt] {
-				seen[tt] = true
+			if !slices.Contains(out, tt) {
 				out = append(out, tt)
 			}
-		case *ListType:
-			walk(tt.Elem)
-		case *MapType:
-			walk(tt.Key)
-			walk(tt.Val)
-		case *TupleType:
-			for _, e := range tt.Elems {
-				walk(e)
-			}
-		case *FuncType:
-			for _, p := range tt.Params {
-				walk(p)
-			}
-			walk(tt.Return)
-		case *StructType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
-		case *EnumType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
-		case *InterfaceType:
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
 		case *DistinctType:
-			// Generic opaque externs (Channel<T>, Task<T>) carry their params
-			// in TypeArgs; primitive distinct wrappers carry an Inner.
-			for _, a := range tt.TypeArgs {
-				walk(a)
-			}
 			// A generic distinct type's Inner is written in its own
 			// parameters, which its TypeArgs bind.
-			if tt.Inner != nil && len(tt.TypeParamDefs) == 0 {
-				walk(tt.Inner)
-			}
-		case *AnonStructType:
-			for _, f := range tt.Fields {
-				walk(f.Type)
+			if len(tt.TypeParamDefs) == 0 {
+				walkType(tt.Inner, visit)
 			}
 		}
+		return true
 	}
 	for _, p := range ft.Params {
-		walk(p)
+		walkType(p, visit)
 	}
-	walk(ft.Return)
+	walkType(ft.Return, visit)
 	return out
 }
 
@@ -19338,43 +18982,7 @@ func (c *checker) canPinFromDefault(t Type) bool {
 // containsUnit walks t looking for `Unit` as a leaf — which the checker uses
 // as a placeholder when an element type is unknown (empty list, empty map).
 func containsUnit(t Type) bool {
-	switch tt := t.(type) {
-	case *PrimitiveType:
-		return tt == TypeUnit
-	case *ListType:
-		return containsUnit(tt.Elem)
-	case *MapType:
-		return containsUnit(tt.Key) || containsUnit(tt.Val)
-	case *TupleType:
-		for _, e := range tt.Elems {
-			if containsUnit(e) {
-				return true
-			}
-		}
-		return false
-	case *FuncType:
-		for _, p := range tt.Params {
-			if containsUnit(p) {
-				return true
-			}
-		}
-		return containsUnit(tt.Return)
-	case *StructType:
-		for _, a := range tt.TypeArgs {
-			if containsUnit(a) {
-				return true
-			}
-		}
-		return false
-	case *EnumType:
-		for _, a := range tt.TypeArgs {
-			if containsUnit(a) {
-				return true
-			}
-		}
-		return false
-	}
-	return false
+	return typeHoldsOutsideVars(t, func(p Type) bool { return p == Type(TypeUnit) })
 }
 
 // checkLambda checks a lambda no function type is expected for. With

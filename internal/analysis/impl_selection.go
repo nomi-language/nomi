@@ -216,55 +216,15 @@ func (s typeVarSnapshot) restore() {
 }
 
 func (s typeVarSnapshot) walk(t Type) {
-	switch tt := t.(type) {
-	case nil:
-	case *TypeVar:
-		if _, seen := s[tt]; seen {
-			return
+	walkType(t, func(p Type) bool {
+		if tv, ok := p.(*TypeVar); ok {
+			if _, seen := s[tv]; seen {
+				return false
+			}
+			s[tv] = tv.Resolved
 		}
-		s[tt] = tt.Resolved
-		s.walk(tt.Resolved)
-	case *ListType:
-		s.walk(tt.Elem)
-	case *MapType:
-		s.walk(tt.Key)
-		s.walk(tt.Val)
-	case *FuncType:
-		for _, p := range tt.Params {
-			s.walk(p)
-		}
-		s.walk(tt.Return)
-	case *TupleType:
-		for _, e := range tt.Elems {
-			s.walk(e)
-		}
-	case *AnonStructType:
-		for _, f := range tt.Fields {
-			s.walk(f.Type)
-		}
-	case *StructType:
-		for _, a := range tt.TypeArgs {
-			s.walk(a)
-		}
-	case *EnumType:
-		for _, a := range tt.TypeArgs {
-			s.walk(a)
-		}
-	case *DistinctType:
-		for _, a := range tt.TypeArgs {
-			s.walk(a)
-		}
-	case *InterfaceType:
-		for _, a := range tt.TypeArgs {
-			s.walk(a)
-		}
-	case *ConjunctionType:
-		for _, m := range tt.Members {
-			s.walk(m)
-		}
-	case *PartialType:
-		s.walk(tt.Inner)
-	}
+		return true
+	})
 }
 
 // implChoice is what selectImpl answers.

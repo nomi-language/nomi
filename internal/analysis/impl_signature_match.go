@@ -304,44 +304,10 @@ func boundListHas(list []*InterfaceType, b *InterfaceType) bool {
 
 // collectTypeParamPtrs adds every type parameter t mentions to out.
 func collectTypeParamPtrs(t Type, out map[*TypeParam_]bool) {
-	switch tt := resolveTV(t).(type) {
-	case *TypeParam_:
-		out[tt] = true
-	case *ListType:
-		collectTypeParamPtrs(tt.Elem, out)
-	case *MapType:
-		collectTypeParamPtrs(tt.Key, out)
-		collectTypeParamPtrs(tt.Val, out)
-	case *PartialType:
-		collectTypeParamPtrs(tt.Inner, out)
-	case *TupleType:
-		for _, e := range tt.Elems {
-			collectTypeParamPtrs(e, out)
+	walkType(t, func(p Type) bool {
+		if tp, ok := p.(*TypeParam_); ok {
+			out[tp] = true
 		}
-	case *FuncType:
-		for _, p := range tt.Params {
-			collectTypeParamPtrs(p, out)
-		}
-		collectTypeParamPtrs(tt.Return, out)
-	case *StructType:
-		for _, a := range tt.TypeArgs {
-			collectTypeParamPtrs(a, out)
-		}
-	case *EnumType:
-		for _, a := range tt.TypeArgs {
-			collectTypeParamPtrs(a, out)
-		}
-	case *InterfaceType:
-		for _, a := range tt.TypeArgs {
-			collectTypeParamPtrs(a, out)
-		}
-	case *DistinctType:
-		for _, a := range tt.TypeArgs {
-			collectTypeParamPtrs(a, out)
-		}
-	case *AnonStructType:
-		for _, fld := range tt.Fields {
-			collectTypeParamPtrs(fld.Type, out)
-		}
-	}
+		return true
+	})
 }
