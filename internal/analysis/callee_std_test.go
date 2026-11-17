@@ -1,10 +1,13 @@
 package analysis_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/std"
 )
 
 const calleeStdSrc = `import std::maybe.Maybe.{with_default}
@@ -142,5 +145,46 @@ end
 	}
 	if forType != "Int" {
 		t.Errorf("FromJson.from_json<Int>: for %q, want Int", forType)
+	}
+}
+
+// TestCalleeStd_AStdModuleCheckedFromEditedText: std/hex checked from its
+// own text with a test appended, as `nomi test std/hex.nomi` and a
+// reference editor check it. Its attached tests' `import std::hex` names
+// the shared stdlib's parse of std/hex, and its test calls std/strings'
+// String.to_bytes; each call records which std function it reaches,
+// though the program holds the edited parse under std/hex.
+func TestCalleeStd_AStdModuleCheckedFromEditedText(t *testing.T) {
+	text, ok := std.ReadFile("hex")
+	if !ok {
+		t.Fatal("no std/hex")
+	}
+	src := strings.TrimRight(string(text), "\n") + "\n\ntest \"edited\"\n    assert encode(String.to_bytes(\"f\")) == \"66\"\nend\n"
+	_, fa, err := frontend.New(frontend.Config{}).CheckStdlibSource("hex", src, frontend.Mode{Tests: true})
+	if err != nil {
+		t.Fatalf("the front end rejects the edited module: %v", err)
+	}
+	want := map[string]analysis.StdFunc{
+		"encode":   {Module: "std/hex", Name: "encode"},
+		"to_bytes": {Module: "std/strings", Owner: "String", Name: "to_bytes"},
+	}
+	seen := map[string]int{}
+	for _, rc := range fa.Calls {
+		d, ok := rc.Callee.Decl.(*ast.ExternFunc)
+		if !ok {
+			continue
+		}
+		w, named := want[d.Name]
+		if !named {
+			continue
+		}
+		seen[d.Name]++
+		if rc.Callee.Std != w {
+			t.Errorf("a call of %s (declared at line %d) records Callee.Std %+v, want %+v", d.Name, d.Line, rc.Callee.Std, w)
+		}
+	}
+	// encode: the appended test's and the three attached tests'.
+	if seen["encode"] < 4 || seen["to_bytes"] < 4 {
+		t.Errorf("calls checked: %v, want at least 4 of each", seen)
 	}
 }

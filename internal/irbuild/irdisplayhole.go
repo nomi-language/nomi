@@ -125,7 +125,7 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 	case analysis.DisplayParts:
 		return bl.displayParts(at, src, k, rec.Parts)
 	case analysis.DisplayImpl:
-		return bl.displayImpl(at, src, k)
+		return bl.displayImpl(at, src, k, rec.Method)
 	}
 	// holeDisplay and displayParts resolve DisplayTypeParam to the
 	// instance's rendering before it reaches here.
@@ -140,8 +140,11 @@ func irEmptyDisplayKind(k kind) bool {
 
 // displayImpl calls the impl of Display for k: std's instance for a std
 // container (ifaceContainerCall), or a declared type's own or std's impl
-// (qualImplPlan).
-func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind) (ir.Temp, bool) {
+// (qualImplPlan). want is the impl's function the checker recorded for
+// the value (DisplayRender.Method), which the call is held to; nil for a
+// rendering the builder made from k alone (kindDisplay), which no record
+// describes.
+func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind, want ast.ImplMethodDecl) (ir.Temp, bool) {
 	line, col := nodePos(at)
 	call := &ast.Call{
 		Func: &ast.FieldAccess{
@@ -165,12 +168,8 @@ func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind) (ir.Tem
 	if plan == nil || plan.result != kindString {
 		return ir.NoTemp, false
 	}
-	// The record is at's own value's: a render of another value at its
-	// position (a typed literal's parse error) is no hole's.
-	if rec := bl.g.srcFA().HoleDisplays[at]; rec != nil && bl.g.checkedKind(at) == k {
-		target, _ := irQualPlanTarget(plan)
-		bl.g.verifyImplUse(at, rec.Method, target)
-	}
+	target, _ := irQualPlanTarget(plan)
+	bl.g.verifyImplUse(at, want, target)
 	v, _, _, ok := bl.qualEmit(call, args, plan)
 	return v, ok
 }

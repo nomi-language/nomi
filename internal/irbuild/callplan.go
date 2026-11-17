@@ -216,9 +216,6 @@ func (g *gen) verifyCalleeIn(t *ast.Call, decl ast.Node, block *ast.ImplBlock) {
 	decl = shellSource(decl)
 	want := rec.Callee.Decl
 	id := rec.Callee.Std
-	if id.IsZero() {
-		id = sharedStdFunc(want)
-	}
 	same := want == decl || sameDecl(want, decl, id, g.stdFuncIn(id, decl))
 	if have, ok := rec.Callee.Impl.(*ast.ImplBlock); same && ok && block != nil {
 		same = sameImplBlock(have, block)
@@ -237,19 +234,6 @@ func (g *gen) verifyDispatched(t *ast.Call) {
 	if rec := g.resolvedCallOf(t); rec != nil && rec.Callee.Impl != nil {
 		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("a call the checker resolved to %s is lowered as a call dispatched where it runs", declLabel(rec.Callee.Decl)))
 	}
-}
-
-// sharedStdFunc is which std function n is in the shared stdlib's parse,
-// the zero StdFunc for any other declaration: a record made in a std
-// module checked from edited text names the shared parse's functions it
-// imports, whose identity that file's own analysis does not hold.
-func sharedStdFunc(n ast.Node) analysis.StdFunc {
-	for _, fa := range std.Shared().Files {
-		if s := fa.StdFuncOf(n); !s.IsZero() && fa.Origin == s.Module {
-			return s
-		}
-	}
-	return analysis.StdFunc{}
 }
 
 // shellSource is the declaration n stands for: the Go-bound `host fn` a

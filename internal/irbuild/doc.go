@@ -159,9 +159,11 @@
 // answers it, `irQualPlanTarget`: an impl item's own `fn`, or for an
 // inherited default the interface's function with the block, which must
 // be the record's `Callee.Impl`), and a plan that dispatches where it
-// runs only for a record with no impl (`verifyDispatched`). An operator
-// and an interpolation hole that call an impl are held the same way to
-// their records (`verifyImplUse`: OperatorUse.Impl, DisplayRender.Method).
+// runs only for a record with no impl (`verifyDispatched`). A call of an
+// instance of a generic std function is held by the template the
+// instance is built from (`stdInstCallAt`). An operator and an
+// interpolation hole that call an impl are held the same way to their
+// records (`verifyImplUse`: OperatorUse.Impl, DisplayRender.Method).
 // A std function is one declaration in each parse of its module
 // (`sameDecl`: one analysis.StdFunc, wherever it sits; an impl's
 // function is told from a sibling impl's by its impl's interface and type
@@ -332,8 +334,10 @@
 // kind does not fit. A hole of a type parameter or of an interface
 // default's `self`, and a value no hole holds
 // (`io.print(x)`, `Display.to_string` over a tuple, ParseFields' texts, the
-// error `main` returns), renders by `kindDisplay`, the checker's rule over
-// the lowered kind. The universal Debug of a block-local type is
+// error `main` returns, a typed literal's parse error), renders by
+// `kindDisplay`, the checker's rule over the lowered kind; no record
+// describes it, so its impl call is held to none (`displayImpl` takes the
+// record's function, nil there). The universal Debug of a block-local type is
 // synthesized here and never checked, so its holes have no record; they
 // are Strings, each its own text.
 //

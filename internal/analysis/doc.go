@@ -328,7 +328,10 @@
 // and its name. It names one declaration of its module, so two parses of
 // the module (the shared analysis's and one checked from its text) agree
 // on each function, and two impls of one interface at different type
-// arguments do not share one.
+// arguments do not share one. A module checked from its text reaches the
+// shared parse of itself too (an attached test's `import std::hex` in
+// std/hex), which its program keeps beside the edited one for this
+// (Program.reachedFiles).
 // A call of an interface's function whose receiver's type is known where
 // it is checked names the impl block it reaches (Callee.Impl,
 // impl_reached.go) and the function that runs there: the block's `fn`, a

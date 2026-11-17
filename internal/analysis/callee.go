@@ -138,7 +138,9 @@ func (s StdFunc) IsZero() bool { return s.Module == "" }
 
 // StdFuncOf is the std function decl is, found among the declarations of
 // the std files the program reaches (fa's own, for a std file checked on
-// its own); the zero StdFunc for a declaration no std file makes.
+// its own, and the shared parse of a std module checked from edited text:
+// Program.reachedFiles); the zero StdFunc for a declaration no std file
+// makes.
 func (fa *FileAnalysis) StdFuncOf(decl ast.Node) StdFunc {
 	if decl == nil {
 		return StdFunc{}
@@ -149,7 +151,7 @@ func (fa *FileAnalysis) StdFuncOf(decl ast.Node) StdFunc {
 		}
 	}
 	if p := fa.Program(); p != nil {
-		for _, f := range p.Files() {
+		for _, f := range p.reachedFiles() {
 			if f == nil || f == fa || !IsStdlibKey(f.Origin) {
 				continue
 			}
@@ -555,7 +557,7 @@ func (fa *FileAnalysis) declaringFileOf(node ast.Node) *FileAnalysis {
 		return fa
 	}
 	if p := fa.Program(); p != nil {
-		for _, f := range p.Files() {
+		for _, f := range p.reachedFiles() {
 			if f != nil && f != fa && declares(f) {
 				return f
 			}
