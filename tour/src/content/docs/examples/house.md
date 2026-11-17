@@ -31,10 +31,9 @@ once phrases = [
 ]
 
 /// The verses `start` to `end`, both included, counting from 1.
-pub fn recite(start: Int, stop: Int) -> List<String>
+pub fn recite(start: PositiveInt, stop: Int) -> List<String>
     start..=stop
-    |> Iter.flat_map(PositiveInt.try_from)
-    |> Iter.map(verse)
+    |> Iter.map(&verse(&1))
     |> Iter.to_list()
 end
 
@@ -53,7 +52,7 @@ end
 import house
 
 /// Each canonical verse on its own: its description, its number and its text.
-once verses = [
+once verses: List<(String, PositiveInt, String)> = [
     ("verse one - the house that jack built", 1, "This is the house that Jack built."),
     (
         "verse two - the malt that lay",

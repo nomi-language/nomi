@@ -2469,7 +2469,13 @@ A range comes from:
   between 0 and `a`, so `n / 2` of a non-negative `n` is non-negative;
   by a `b` below zero, between 0 and `-a`. An Int's `a % b`, which takes
   `a`'s sign: between 0 and `a`, and smaller in size than the largest
-  `b` can be when `b` is bounded;
+  `b` can be when `b` is bounded. `Int.modulo(a, b)`, which takes `b`'s
+  sign: from 0 to below the highest `b` can be when `b` is above zero,
+  so `Int.modulo(n, 26)` is 0 to 25 and `Int.modulo(n, p)` with `p` a
+  `PositiveInt` is a `NonNegativeInt`, and from above the lowest `b` can
+  be to 0 when `b` is below zero. `Int.floor_div(a, b)`: as `a / b`, and
+  below zero when `a` and `b` differ in sign. An operator's function has
+  the operator's range: `Int.remainder(a, b)` is `a % b`'s;
 - the branches of an `if` with an `else` or of a `case`, and a block's
   last expression: every value a branch that finishes can have;
 - `Int.abs`, `Decimal.abs` and `Duration.abs`: the absolute values of the
@@ -2477,7 +2483,11 @@ A range comes from:
   is 0, the power when both are one value and it is small enough to work
   out (`Int.pow(2, 63) - 1` is 2^63 - 1), else positive, non-negative or
   off zero as `b` is; `Int.sqrt(n)`: the roots of `n`'s ends;
-  `Int.to_decimal(n)`: `n`'s range; `Duration.as_nanos(d)`: `d`'s range;
+  `Int.sign(n)` and `Decimal.sign(d)`: the signs of the argument's ends,
+  so the sign of a positive value is 1;
+  `Int.to_decimal(n)`: `n`'s range; `Duration.as_nanos(d)`: `d`'s range,
+  and `Duration.as_micros`, `as_millis`, `as_seconds`, `as_minutes` and
+  `as_hours`: its quotient by the unit;
   `Duration.nanoseconds`,
   `microseconds`, `milliseconds`, `seconds`, `minutes` and `hours`: the
   argument's range in nanoseconds, so `Duration.minutes(p)` with `p` a
@@ -2486,7 +2496,11 @@ A range comes from:
   non-empty subtype: positive; `Int.max(a, b)`, `Decimal.max` and
   `Duration.max`: at least the higher of the arguments' lowest values
   and at most the higher of their highest, and `min` the other way
-  round, so `Int.max(1, n)` is a `PositiveInt`;
+  round, so `Int.max(1, n)` is a `PositiveInt`; `Int.clamp(v, a..=b)`,
+  `Decimal.clamp` and `Duration.clamp` of a range written in the call,
+  `a..=b` or `Range.from(a)`: the smaller of `b` and the larger of `v`
+  and `a`, so `Int.clamp(n, 0..=9)` is 0 to 9 and a `NonNegativeInt`. A
+  range bound to a name first gives the result its type's range;
 - an element a std `Iter` function passes to a callback (below).
 
 Anything else, a Decimal's `/` and `%` and the bitwise operators among

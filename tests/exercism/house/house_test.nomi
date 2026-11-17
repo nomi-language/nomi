@@ -1,7 +1,7 @@
 import house
 
 /// Each canonical verse on its own: its description, its number and its text.
-once verses = [
+once verses: List<(String, PositiveInt, String)> = [
     ("verse one - the house that jack built", 1, "This is the house that Jack built."),
     (
         "verse two - the malt that lay",
