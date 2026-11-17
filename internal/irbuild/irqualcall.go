@@ -1259,7 +1259,7 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		return bl.siblingInstanceImplPlan(t, args, d, method, iface)
 	}
 	pick := bl.siblingInstPick(t)
-	if site := g.siblingImplSiteBy(d, method, iface, pick); site != nil && site.withheld != nil {
+	if site := g.siblingImplSiteBy(d.decl, method, iface, pick); site != nil && site.withheld != nil {
 		// `leaf.Box.ident(6)`: a generic member, instantiated by its file.
 		if site.fn.why != "generic impl function" {
 			// A private inherent member, which the checker already refuses.
@@ -1267,7 +1267,7 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 		}
 		return bl.siblingMethodPlan(t, args, g.reg.gens[site.unit], site.withheld, method)
 	}
-	chosen, params, result, owning := g.siblingImplMemberBy(d, method, iface, pick)
+	chosen, params, result, owning := g.siblingImplMemberBy(d.decl, method, iface, pick)
 	if chosen == nil {
 		return nil
 	}
@@ -1313,18 +1313,23 @@ func (bl *irScalarBuilder) qualSiblingIfaceImplPlan(t *ast.Call, args irQualArgs
 // its type d under `method`, narrowed to iface's impls when iface is not
 // empty, or nil when there is none or more than one.
 func (g *gen) siblingImplSite(d *typeDef, method, iface string) *implMemberSite {
-	return g.siblingImplSiteBy(d, method, iface, nil)
+	if d == nil {
+		return nil
+	}
+	return g.siblingImplSiteBy(d.decl, method, iface, nil)
 }
 
-// siblingImplSiteBy is siblingImplSite where several sites of one interface
-// are its impls at several type arguments, and pick, when not nil, chooses
-// the call's (instimpl.go).
-func (g *gen) siblingImplSiteBy(d *typeDef, method, iface string, pick func([]implMemberSite) *implMemberSite) *implMemberSite {
-	if g.files == nil || g.fileUnit < 0 || g.reg == nil || d == nil || d.decl == nil {
+// siblingImplSiteBy is siblingImplSite for the receiver declared by recv,
+// where several sites of one interface are its impls at several type
+// arguments, and pick, when not nil, chooses the call's (instimpl.go). The
+// sites are keyed by the receiver's declaration, so every spelling of the
+// receiver (`Box`, `lib.Box`) finds the same ones.
+func (g *gen) siblingImplSiteBy(recv ast.Node, method, iface string, pick func([]implMemberSite) *implMemberSite) *implMemberSite {
+	if g.files == nil || g.fileUnit < 0 || g.reg == nil || recv == nil {
 		return nil
 	}
 	var sites []implMemberSite
-	for _, site := range writtenImplMembers(g.files.implMembers[implMemberKey{recv: d.decl, method: method}]) {
+	for _, site := range writtenImplMembers(g.files.implMembers[implMemberKey{recv: recv, method: method}]) {
 		if site.unit == g.fileUnit || (iface != "" && site.iface != iface) {
 			continue
 		}
@@ -1355,13 +1360,17 @@ func site0Iface(sites []implMemberSite) bool {
 // that declares it. A nil site is no such function, more than one (native
 // reports `ambiguous type-qualified call`), or one this unit cannot type.
 func (g *gen) siblingImplMember(d *typeDef, method, iface string) (*implMemberSite, []kind, kind, *gen) {
-	return g.siblingImplMemberBy(d, method, iface, nil)
+	if d == nil {
+		return nil, nil, kindInvalid, nil
+	}
+	return g.siblingImplMemberBy(d.decl, method, iface, nil)
 }
 
-// siblingImplMemberBy is siblingImplMember choosing among a receiver's
-// impls of one interface at several type arguments with pick.
-func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]implMemberSite) *implMemberSite) (*implMemberSite, []kind, kind, *gen) {
-	chosen := g.siblingImplSiteBy(d, method, iface, pick)
+// siblingImplMemberBy is siblingImplMember for the receiver declared by
+// recv, choosing among its impls of one interface at several type
+// arguments with pick.
+func (g *gen) siblingImplMemberBy(recv ast.Node, method, iface string, pick func([]implMemberSite) *implMemberSite) (*implMemberSite, []kind, kind, *gen) {
+	chosen := g.siblingImplSiteBy(recv, method, iface, pick)
 	if chosen == nil || chosen.item == nil || !chosen.fn.lowerable() {
 		return nil, nil, kindInvalid, nil
 	}
