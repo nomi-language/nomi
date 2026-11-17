@@ -4694,16 +4694,19 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 				return c.checkTargetTypedStructLit(n, st)
 			}
 		}
-		// An anonymous literal checked against an anonymous struct type
-		// points its labels at that type's fields. Checking is unchanged.
-		ty := c.checkNode(n)
-		if lit := anonStructLitOf(n); lit != nil {
+		// An anonymous literal against an anonymous struct type pushes
+		// each field's type into its value, as a tuple literal does into
+		// its items, so `{c: .Green}` checked against `{c: Color}`
+		// resolves the variant, and points its labels at that type's
+		// fields.
+		if n.TypeName == nil && n.Spread == nil {
 			if anon, ok := resolveTypeVar(expected).(*AnonStructType); ok {
-				c.recordAnonLitFieldLabels(lit, anon)
-				c.recordAnonLitIterFields(lit, anon)
+				ty := c.checkStructLitExpecting(n, anon)
+				c.recordAnonLitFieldLabels(n, anon)
+				return ty
 			}
 		}
-		return ty
+		return c.checkNode(n)
 	case *ast.MapLit:
 		return c.checkMapLitAt(n, expected)
 	default:
@@ -16490,7 +16493,7 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 // only from its expected type: a vector, a set, or a distinct type over a
 // collection, at any depth.
 func seqInType(ty Type) bool {
-	return typeGivesLiteral(ty, func(t Type) bool {
+	return typeHolds(ty, func(t Type) bool {
 		if isVectorType(t) || isSetType(t) {
 			return true
 		}
@@ -16556,7 +16559,7 @@ func bareVariantOf(item ast.Node) *ast.DotVariant {
 // element, a key or value, a field of an anonymous struct, a parameter or
 // result of a function type, a type argument.
 func enumInType(ty Type) bool {
-	return typeGivesLiteral(ty, func(t Type) bool {
+	return typeHolds(ty, func(t Type) bool {
 		_, ok := t.(*EnumType)
 		return ok
 	})
@@ -16565,28 +16568,10 @@ func enumInType(ty Type) bool {
 // structInType reports whether ty is a named struct or holds one at any
 // depth, as enumInType looks for an enum.
 func structInType(ty Type) bool {
-	return typeGivesLiteral(ty, func(t Type) bool {
+	return typeHolds(ty, func(t Type) bool {
 		_, ok := t.(*StructType)
 		return ok
 	})
-}
-
-// typeGivesLiteral reports whether is answers true for ty or a type inside
-// it that a literal checked against ty would be checked against. It stays
-// out of an anonymous struct type: an anonymous struct literal does not
-// take its fields' types from an expected anonymous struct type
-// (checkNodeExpectingType), so what the fields of one hold gives a later
-// literal nothing.
-func typeGivesLiteral(ty Type, is func(Type) bool) bool {
-	found := false
-	walkType(ty, func(t Type) bool {
-		if _, anon := t.(*AnonStructType); anon {
-			return false
-		}
-		found = found || is(t)
-		return !found
-	})
-	return found
 }
 
 // holdsAnonStructLit reports whether item is an anonymous struct literal
@@ -19441,6 +19426,13 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 }
 
 func (c *checker) checkStructLit(n *ast.StructLit) Type {
+	return c.checkStructLitExpecting(n, nil)
+}
+
+// checkStructLitExpecting checks a struct literal. An anonymous one with
+// no spread checks each field's value against the type of the field of
+// that name in expected, when expected is non-nil and has one.
+func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStructType) Type {
 	if ty, ok := c.checkEmptyNamedMap(n); ok {
 		return ty
 	}
@@ -19522,7 +19514,12 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 			// `_PRED` suffix, so an unchecked `ok_PRED` beside `is_ok` is two
 			// Nomi names arriving at one spelling there.
 			c.requireSnakeCase(f.Name, f.Line, f.Col, "anon struct field name")
-			ty := c.checkNode(f.Value)
+			var ty Type
+			if want, ok := anonFieldType(expected, f.Name); ok {
+				ty = c.checkNodeExpecting(f.Value, want)
+			} else {
+				ty = c.checkNode(f.Value)
+			}
 			if ty == nil {
 				// A field with no type has an error, here or where its type
 				// was lost, and so has the record: as for a tuple item, a Unit
@@ -20346,27 +20343,14 @@ func (c *checker) literalFieldDef(f ast.StructFieldVal, ty Type) FieldDef {
 
 // anonStructLitOf returns node as a plain anonymous struct literal (no type
 // name, no spread), looking through parentheses, or nil.
-// recordAnonLitIterFields records, for each field of the anonymous literal
-// n whose field in expected is an `Iter<T>`, that the field's value was
-// checked against it: the source enters the field as a view
-// (recordCoercions records its IterView), as a struct field's value does.
-// A nested anonymous literal is walked against its field's record type.
-func (c *checker) recordAnonLitIterFields(n *ast.StructLit, expected *AnonStructType) {
-	for _, f := range n.Fields {
-		for i := range expected.Fields {
-			if expected.Fields[i].Name != f.Name {
-				continue
-			}
-			ft := resolveTypeVar(expected.Fields[i].Type)
-			if it, ok := ft.(*InterfaceType); ok && isStdIterType(it) {
-				c.fa.recordExpectedType(f.Value, ft)
-			} else if inner, ok := ft.(*AnonStructType); ok {
-				if lit := anonStructLitOf(f.Value); lit != nil {
-					c.recordAnonLitIterFields(lit, inner)
-				}
-			}
-		}
+// anonFieldType is the type of the field name of t, when t is non-nil and
+// has one.
+func anonFieldType(t *AnonStructType, name string) (Type, bool) {
+	if t == nil {
+		return nil, false
 	}
+	f, ok := scopedField(t, name)
+	return f.Type, ok && f.Type != nil
 }
 
 func anonStructLitOf(node ast.Node) *ast.StructLit {

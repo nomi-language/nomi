@@ -5527,7 +5527,8 @@ end
 
 // TestChecker_GenericFn_AnonStructParam_RejectsTypeMismatch pins the
 // negative side: when the anon-struct argument forces T to two different
-// types, inference must fail.
+// types, inference must fail. The field's value is checked against the
+// field's type with T as the first field solved it, as a tuple's item is.
 func TestChecker_GenericFn_AnonStructParam_RejectsTypeMismatch(t *testing.T) {
 	src := `fn first<T>(p: {head: T, tail: List<T>}) -> T
   p.head
@@ -5538,7 +5539,7 @@ fn demo() -> Int
 end
 `
 	_, errs := checkSource(src)
-	expectError(t, errs, "argument 1: expected")
+	expectError(t, errs, "list element type mismatch: expected Int, got String")
 }
 
 // TestChecker_AnonStructParam_GenericPayloadInfersTypeArg pins that a

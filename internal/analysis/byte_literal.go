@@ -79,7 +79,7 @@ func anyHoldsIntLiteral(items []ast.Node) bool {
 // byteInType reports whether ty is Byte or holds Byte at any depth, as
 // enumInType looks for an enum.
 func byteInType(ty Type) bool {
-	return typeGivesLiteral(ty, func(t Type) bool { return t == Type(TypeByte) })
+	return typeHolds(ty, func(t Type) bool { return t == Type(TypeByte) })
 }
 
 // byteLiteralsTakeExpected reports whether a call's arguments hold an Int

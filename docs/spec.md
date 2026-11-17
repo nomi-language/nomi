@@ -1344,7 +1344,11 @@ defining file.
 
 Where no struct type is expected, `{...}` is an anonymous struct. It stays
 anonymous where the expected type is an anonymous struct type, an interface,
-a type parameter or an enum, since none names one struct to build. An
+a type parameter or an enum, since none names one struct to build. Against
+an anonymous struct type, each field's value is checked with that field's
+type expected, as a tuple literal's items are: in
+`r: {b: Byte, v: Vector<Int>, p: Point} = {b: 66, v: [3], p: {x: 2}}` the
+fields are a `Byte`, a `Vector<Int>` and a `Point`. An
 interface takes the anonymous struct when the struct implements it:
 `a: Display = {street: "x", city: "y"}` holds an anonymous struct, which
 has `Display` when each field does (§12), and
@@ -1651,7 +1655,9 @@ declaration. The walk passes through:
 
 - `case` and `if` arm results, block tails and `return` values;
 - bracket, tuple and map literal elements, including the heads before a
-  spread;
+  spread, and the field values of an anonymous struct literal where an
+  anonymous struct type with those fields is expected
+  (`a: {c: Color} = {c: .Green}`);
 - an argument of a generic function or constructor whose type parameter the
   call's return type pins against an outer expected type, the head of a pipe
   into such a call included. The constraint is solved before the argument
@@ -1688,7 +1694,8 @@ positions. So `[Color.Red, .Green]` is a `List<Color>`,
 `[Point{x: 0, y: 0}, {x: 1, y: 2}]` a `List<Point>`, and
 `[Set[1], [2]]` a `List<Set<Int>>`. The earlier element's
 whole type is what a later one is checked against, so the rule reaches into
-nested literals: `[Some(Color.Red), Some(.Green)]` resolves. An element whose
+nested literals: `[Some(Color.Red), Some(.Green)]` and
+`[{c: Color.Red}, {c: .Green}]` resolve. An element whose
 type is still open sets nothing and blocks nothing. A tuple's items are separate
 positions, so `(Color.Red, .Green)` gives `.Green` nothing.
 
