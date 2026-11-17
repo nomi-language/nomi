@@ -140,9 +140,16 @@ const (
 
 	// The routes below are owner-wide: every function of the std type
 	// that has no exact route of its own. routeIter is an Iter operation
-	// (iterCall), and routeRange a Range one (rangeCall).
+	// (iterCall), and routeRange a Range one (rangeCall). routeMap,
+	// routeList, routeVector and routeSet are a container's function: its
+	// intrinsic (mapCallPlan, listCallPlan, vectorCallPlan, setCallPlan),
+	// else std's body instantiated at the call's types.
 	routeIter
 	routeRange
+	routeMap
+	routeList
+	routeVector
+	routeSet
 )
 
 // stdRoutes are the std functions the builder lowers by its own route,
@@ -189,6 +196,7 @@ var (
 	stdVectorType     = analysis.StdType{Module: "std/vectors", Name: "Vector"}
 	stdMapType        = analysis.StdType{Module: "std/maps", Name: "Map"}
 	stdRangeType      = analysis.StdType{Module: "std/ranges", Name: "Range"}
+	stdSetType        = analysis.StdType{Module: "std/sets", Name: "Set"}
 )
 
 // stdQualRoutes are the std functions typeQualCall lowers by a route of
@@ -230,6 +238,10 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 		{stdResultType, "with_default"}: routeWithDefault,
 		{stdIterType, ""}:               routeIter,
 		{stdRangeType, ""}:              routeRange,
+		{stdMapType, ""}:                routeMap,
+		{stdListType, ""}:               routeList,
+		{stdVectorType, ""}:             routeVector,
+		{stdSetType, ""}:                routeSet,
 	}
 	for _, m := range irSeededIterMethods {
 		routes[stdQualKey{stdIterType, m}] = routeIterSeeded

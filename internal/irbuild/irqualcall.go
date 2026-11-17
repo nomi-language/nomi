@@ -787,13 +787,13 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		plan = bl.preludeWithDefaultPlan(t, args, routeKey.Owner.Name)
 	} else if route == routeContainerCompare {
 		return bl.containerCompareAny(t, args, routeKey.Owner.Name)
-	} else if ti.Name == "Map" {
+	} else if route == routeMap {
 		plan = bl.mapCallPlan(t, args, method)
-	} else if ti.Name == "List" {
+	} else if route == routeList {
 		plan = bl.listCallPlan(t, args, method)
-	} else if ti.Name == "Vector" {
+	} else if route == routeVector {
 		plan = bl.vectorCallPlan(t, args, method)
-	} else if ti.Name == "Set" {
+	} else if route == routeSet {
 		plan = bl.setCallPlan(t, args, method)
 	} else {
 		plan = bl.qualImplPlan(t, args, ti.Name, method)
@@ -809,17 +809,18 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			return v, rk, mobile, ok
 		}
 	}
-	if plan == nil && (ti.Name == "Map" || ti.Name == "Set" || ti.Name == "Vector" || ti.Name == "List") && (bl.g.stdModule == "" || bl.stdTestOwnType()) {
+	container := route == routeMap || route == routeSet || route == routeVector || route == routeList
+	if plan == nil && container && (bl.g.stdModule == "" || bl.stdTestOwnType()) {
 		// A Map, Set or Vector function with no intrinsic is std's Nomi body,
 		// instantiated at the call's types like any generic std member.
 		// kindInvalid: sentinel — no receiver kind selects the member.
 		self := kindInvalid
-		if args.ok && len(args.kinds) > 0 && irContainerBaseName(args.kinds[0]) == ti.Name {
+		if args.ok && len(args.kinds) > 0 && irContainerBaseName(args.kinds[0]) == routeKey.Owner.Name {
 			// An impl member (`impl Display for Vector<T>`) is solved
 			// from its receiver, which the first operand is.
 			self = args.kinds[0]
 			// kindInvalid: sentinel — solvedParamKind's nothing-recorded answer; the receiver keeps the operand's kind.
-			if want := bl.g.solvedParamKind(t, method, 0); want != kindInvalid && irContainerBaseName(want) == ti.Name {
+			if want := bl.g.solvedParamKind(t, method, 0); want != kindInvalid && irContainerBaseName(want) == routeKey.Owner.Name {
 				// The receiver at the checker's instantiation, which a
 				// later operand may have widened past the first one's
 				// (`Set.union(circles, shapes)` is a Set<Shape>); the
@@ -829,7 +830,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		}
 		prevCall, prevArgs := bl.stdInstPreCall, bl.stdInstPreArgs
 		bl.stdInstPreCall, bl.stdInstPreArgs = t, args
-		v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdGenericTemplate(ti.Name, method), self)
+		v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdGenericTemplate(routeKey.Owner.Name, method), self)
 		bl.stdInstPreCall, bl.stdInstPreArgs = prevCall, prevArgs
 		if handled {
 			return v, rk, mobile, ok

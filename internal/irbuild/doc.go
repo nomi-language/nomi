@@ -219,18 +219,21 @@
 // tuple first, over an interface value after the operands are lowered),
 // and its order against the routes that are not std's is kept. A
 // program's type or interface of a std name has no std identity, so no
-// route tests that the name is not shadowed. A call with no record of
-// its own qualifier, code the checker never checked or a copy the builder
-// respelled with a type parameter's argument as its owner, is keyed by
-// the owner the builder wrote, resolved in this file's scope. A route
-// that depends on more than the owner keeps that condition inside it: a
-// program's impl over Range (the record's Callee.InProgram) stays out of
-// Range's. TestTypeQualCallNameTestsOnlyGoDown counts the tests of a
-// call's spelling `typeQualCall` still makes: Map's, List's, Vector's
-// and Set's call plans and their std-body instance. Their owner is the
-// one a respelled copy names (`stdKindQualCall`'s `Map.contains` for
-// `C.contains`), which a std module that imports no such type cannot
-// resolve in its own scope, so they are not yet keyed by the record.
+// route tests that the name is not shadowed. A copy the builder respells
+// with a concrete owner (`stdKindQualCall`'s `Map.contains` for
+// `C.contains`, `Display.to_string` for `T.to_string` at a tuple, a
+// turbofish's type argument) carries the written call's record qualified
+// with that owner (`respelledCallOf`): for a kind, the std type it is an
+// instance of (`kindQualifier`, by the checker's index of std
+// declarations, whatever this file's scope binds), so a std module that
+// imports no Map still routes `Map.contains`. Only code the checker never
+// checked is keyed by the owner the builder wrote, resolved in this
+// file's scope. A route that depends on more than the owner keeps that
+// condition inside it: a program's impl over Range (the record's
+// Callee.InProgram) stays out of Range's. Map, List, Vector and Set are
+// owner-wide routes to their call plans and their std-body instance.
+// TestTypeQualCallNameTestsOnlyGoDown counts the tests of a call's
+// spelling `typeQualCall` still makes.
 //
 // Two sites lower code the checker never checked, and mark it so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count): the
