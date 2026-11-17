@@ -1,0 +1,67 @@
+package analysis_test
+
+import (
+	"testing"
+
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
+)
+
+const calleeStdSrc = `import std::maybe.Maybe.{with_default}
+import std::maybe.Maybe as Optional
+import std::duration.Duration
+
+fn qualified() -> Int
+    Maybe.with_default(Some(1), 0)
+end
+
+fn selective() -> Int
+    with_default(Some(1), 0)
+end
+
+fn aliased() -> Int
+    Optional.with_default(Some(1), 0)
+end
+
+fn module_owner() -> Duration
+    Duration.seconds(1)
+end
+
+fn own_default(m: Int) -> Int
+    m
+end
+
+fn own() -> Int
+    own_default(1)
+end
+`
+
+// TestCalleeStd_IsTheDeclarations: a call of a std function records which
+// std function it is from the declaration, so the qualified spelling, a
+// selective import and an alias name the same one; a call of a program's
+// own function records none.
+func TestCalleeStd_IsTheDeclarations(t *testing.T) {
+	fa, errs := checkEntry(t, calleeStdSrc)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	byLine := map[int]analysis.StdFunc{}
+	for n, rc := range fa.Calls {
+		if call, ok := n.(*ast.Call); ok && rc.Callee.Kind == analysis.CalleeFunction {
+			byLine[call.Line] = rc.Callee.Std
+		}
+	}
+	withDefault := analysis.StdFunc{Module: "std/maybe", Owner: "Maybe", Name: "with_default"}
+	want := map[int]analysis.StdFunc{
+		6:  withDefault,
+		10: withDefault,
+		14: withDefault,
+		18: {Module: "std/duration", Owner: "Duration", Name: "seconds"},
+		26: {},
+	}
+	for line, w := range want {
+		if got, ok := byLine[line]; !ok || got != w {
+			t.Errorf("line %d: Callee.Std %+v (recorded %v), want %+v", line, got, ok, w)
+		}
+	}
+}

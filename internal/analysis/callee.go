@@ -1,6 +1,10 @@
 package analysis
 
-import "github.com/nomi-language/nomi/internal/ast"
+import (
+	"sync"
+
+	"github.com/nomi-language/nomi/internal/ast"
+)
 
 // CalleeKind is what a call's callee is.
 type CalleeKind uint8
@@ -63,6 +67,81 @@ type Callee struct {
 	// InProgram: Decl is a `fn` one of the program's own files declares,
 	// not a stdlib module's.
 	InProgram bool
+	// Std is which std function Decl is, the zero StdFunc for a function
+	// a program's file declares (stdFuncOf).
+	Std StdFunc
+}
+
+// StdFunc names a function a std module declares, by its declaration: the
+// module's key (`std/time`), the type it belongs to (`Time`, `Iter`; the
+// interface for an interface's function), "" for a module-level function,
+// and its declared name. An alias, a selective import or a re-export of
+// the function names the same StdFunc.
+type StdFunc struct {
+	Module string
+	Owner  string
+	Name   string
+}
+
+// IsZero reports whether s names no std function.
+func (s StdFunc) IsZero() bool { return s.Module == "" }
+
+// stdFuncOf is the std function decl is, found among the declarations of
+// the std files the program reaches (fa's own, for a std file checked on
+// its own); the zero StdFunc for a declaration no std file makes.
+func (fa *FileAnalysis) stdFuncOf(decl ast.Node) StdFunc {
+	if decl == nil {
+		return StdFunc{}
+	}
+	if IsStdlibKey(fa.Origin) {
+		if s, ok := stdDeclsOf(fa)[decl]; ok {
+			return s
+		}
+	}
+	if p := fa.Program(); p != nil {
+		for _, f := range p.Files() {
+			if f == nil || f == fa || !IsStdlibKey(f.Origin) {
+				continue
+			}
+			if s, ok := stdDeclsOf(f)[decl]; ok {
+				return s
+			}
+		}
+	}
+	return StdFunc{}
+}
+
+// stdDecls caches, per std file analysis, the functions it declares
+// (stdDeclsOf). A std file's declarations do not change once built.
+var stdDecls sync.Map // *FileAnalysis -> map[ast.Node]StdFunc
+
+// stdDeclsOf is every function the std file f declares, with its
+// identity: its `fn`s and `host fn`s, at module level or in an impl
+// block, and its interfaces' functions.
+func stdDeclsOf(f *FileAnalysis) map[ast.Node]StdFunc {
+	if m, ok := stdDecls.Load(f); ok {
+		return m.(map[ast.Node]StdFunc)
+	}
+	m := map[ast.Node]StdFunc{}
+	for _, sym := range f.Definitions {
+		if sym == nil || sym.Node == nil {
+			continue
+		}
+		switch sym.Node.(type) {
+		case *ast.FuncDef, *ast.ExternFunc:
+			if sym.Kind == SymbolFunction {
+				m[sym.Node] = StdFunc{Module: f.Origin, Owner: sym.OwningType, Name: sym.Name}
+			}
+		case *ast.InterfaceMethod:
+			if sym.Kind == SymbolInterfaceMethod {
+				m[sym.Node] = StdFunc{Module: f.Origin, Owner: sym.OwningInterface, Name: sym.Name}
+			}
+		}
+	}
+	if len(f.Definitions) > 0 {
+		stdDecls.Store(f, m)
+	}
+	return m
 }
 
 // calleeInfo is what the checker knows of the function a call's callee
@@ -224,7 +303,7 @@ func (c *checker) partialOpenParams(call *ast.Call, depth int) []ast.Param {
 // finds behind it. It runs once the file's bodies are checked, when each
 // reference's DispatchImpl is final (settleCallees).
 func (c *checker) classifyCallee(funcNode ast.Node) Callee {
-	out := c.fa.CalleeOf(funcNode)
+	out := c.fa.calleeAt(funcNode)
 	switch out.Kind {
 	case CalleeFunction:
 		if fd, ok := out.Decl.(*ast.FuncDef); ok && c.nestedFuncs[fd] {
@@ -238,7 +317,7 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 			out.Decl, out.File, out.Copy = ci.sym.Node, ci.sym.SourceFile, ci.copyOf
 		}
 	}
-	return out
+	return c.fa.withStd(out)
 }
 
 // CalleeOf classifies funcNode, an expression naming what a call calls,
@@ -249,6 +328,11 @@ func (c *checker) classifyCallee(funcNode ast.Node) Callee {
 // `fn` is declared inside a body, only the file's check says
 // (classifyCallee).
 func (fa *FileAnalysis) CalleeOf(funcNode ast.Node) Callee {
+	return fa.withStd(fa.calleeAt(funcNode))
+}
+
+// calleeAt is CalleeOf before the std identity is read.
+func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	if _, self := funcNode.(*ast.SelfExpr); self {
 		// `self(x)` in an interface default: the implementor's
 		// constructor, which each instance names.
@@ -312,6 +396,17 @@ func (fa *FileAnalysis) CalleeOf(funcNode ast.Node) Callee {
 		return out
 	}
 	return Callee{Kind: CalleeValue, Ref: ref}
+}
+
+// withStd is out with its std identity (stdFuncOf).
+func (fa *FileAnalysis) withStd(out Callee) Callee {
+	switch out.Kind {
+	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
+		if !out.InProgram {
+			out.Std = fa.stdFuncOf(out.Decl)
+		}
+	}
+	return out
 }
 
 // settleCallees classifies the callee of every recorded call, once every

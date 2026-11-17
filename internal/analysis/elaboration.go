@@ -681,6 +681,41 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 			v.report(n, "implicit", ElabCalleeUnclassified, name+": no declaration")
 		}
 	}
+	switch rc.Callee.Kind {
+	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
+		if rc.Callee.Decl != nil && !rc.Callee.InProgram && rc.Callee.Std.IsZero() && !v.fa.programDeclares(rc.Callee.Decl) {
+			v.report(n, "implicit", ElabCalleeUnclassified, name+": a std function with no std identity")
+		}
+	}
+}
+
+// programDeclares reports whether one of the program's own files (fa, or
+// another file the program reaches outside std) declares decl, a function.
+func (fa *FileAnalysis) programDeclares(decl ast.Node) bool {
+	var at Pos
+	switch d := decl.(type) {
+	case *ast.FuncDef:
+		at = Pos{Line: d.Line, Col: d.Col}
+	case *ast.ExternFunc:
+		at = Pos{Line: d.Line, Col: d.Col}
+	case *ast.InterfaceMethod:
+		at = Pos{Line: d.Line, Col: d.Col}
+	}
+	declares := func(f *FileAnalysis) bool {
+		sym := f.Definitions[at]
+		return sym != nil && sym.Node == decl
+	}
+	if !IsStdlibKey(fa.Origin) && declares(fa) {
+		return true
+	}
+	if p := fa.Program(); p != nil {
+		for _, f := range p.Files() {
+			if f != nil && !IsStdlibKey(f.Origin) && declares(f) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // ElabCallInterfaceUnrecorded is the category of a call of an interface
