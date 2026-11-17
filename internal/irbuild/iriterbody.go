@@ -120,7 +120,7 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		src, sk = v, k
 		args.temps[0], args.kinds[0] = v, k
 	}
-	vs, ok := bl.viewSourceFor(srcAt, sk)
+	vs, ok := bl.viewSourceAt(srcAt, sk)
 	if !ok {
 		return no()
 	}
