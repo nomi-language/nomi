@@ -186,12 +186,13 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 }
 
 // recordedCallee is t's record when it names the function t reaches, and
-// args were lowered.
+// args were lowered: inside an instance, the record at the instance's
+// types (calleeAt), so a call on a type parameter names its impl there.
 func (bl *irScalarBuilder) recordedCallee(t *ast.Call, args irQualArgs) (analysis.Callee, bool) {
 	if !args.ok {
 		return analysis.Callee{}, false
 	}
-	c := bl.g.calleeOf(t)
+	c := bl.g.calleeAt(t)
 	switch c.Kind {
 	case analysis.CalleeFunction, analysis.CalleeHost, analysis.CalleeImpl:
 		return c, true
