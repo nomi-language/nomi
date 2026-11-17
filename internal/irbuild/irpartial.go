@@ -33,13 +33,15 @@ import (
 // takes the callee's default in the body's call, which leaves the slot out.
 // An open slot's computed default is the callee's, evaluated in the callee's
 // scope by the slot's supplier (partialCalleeDefault). When the partial
-// leaves a computed default unmentioned before it (`b` in `&span(&1, c:
-// &2)` over `fn span(a, b = base() + 1, c = base() * 2)`), the partial also
-// gets an entry (irLambdaPlan.entry) that takes those hidden slots after
-// its own: a call that leaves an argument out goes through the entry and
-// evaluates every default it leaves out once, in the callee's order, and a
-// call that passes every argument goes through the partial, whose body's
-// call evaluates the hidden defaults. Each route to the callee's defaults
+// also writes an argument (`say(1)` in `&f(say(1), &1, &2)`), or leaves a
+// computed default unmentioned before that slot (`b` in `&span(&1, c: &2)`
+// over `fn span(a, b = base() + 1, c = base() * 2)`), it also gets an
+// entry (irLambdaPlan.entry) that takes those held and hidden slots after
+// its own: a call that leaves an argument out goes through the entry,
+// evaluates each written argument once, then every default it leaves out
+// once, in the callee's order, reading the written values; a call that
+// passes every argument goes through the partial, whose body's call
+// evaluates the written arguments and the hidden defaults. Each route to the callee's defaults
 // (this file's function, a local function value, another file's or std's)
 // fills a hidden slot as it fills an open one. The body's call names the callee exactly
 // as the partial wrote it and holds the written arguments themselves, so it
@@ -92,17 +94,23 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	}
 	calleeOrder := bl.partialCalleeOrder(t, len(params))
 	// The slots the partial leaves unmentioned whose computed default an
-	// open slot's computed default comes after (partialHiddenSlots). A
-	// call of the partial that leaves an argument out goes through the
-	// partial's entry, which takes these too, so each default is evaluated
-	// once, at the call, in the callee's order.
+	// open slot's computed default comes after (partialHiddenSlots), and,
+	// when an open slot's default is computed, the written arguments
+	// (partialHeldSlots). A call of the partial that leaves an argument out
+	// goes through the partial's entry, which takes these too: it evaluates
+	// each written argument once, and then each default it leaves out
+	// once, in the callee's order, reading those values.
 	hidden := partialHiddenSlots(params, filled, open, calleeOrder)
+	held := partialHeldSlots(params, open, written, plan)
 	openName := make([]string, len(params))
 	for _, slot := range open {
 		openName[slot] = "%open" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + strconv.Itoa(slot)
 	}
 	for _, slot := range hidden {
 		openName[slot] = "%hidden" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + strconv.Itoa(slot)
+	}
+	for _, slot := range held {
+		openName[slot] = "%held" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + strconv.Itoa(slot)
 	}
 	// The parameters the position expects past the open arguments, which
 	// the function ignores.
@@ -116,8 +124,8 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	}
 	pc := partialCall{t: t, capture: capture, params: params, kinds: kinds, sig: sig, names: names, plan: plan,
 		written: written, filled: filled, placeholder: placeholder, openName: openName, calleeOrder: calleeOrder, open: open, extra: extra}
-	if len(hidden) == 0 {
-		lam, slots, ok := bl.partialLam(pc, nil, true)
+	if len(hidden) == 0 && len(held) == 0 {
+		lam, slots, ok := bl.partialLam(pc, nil, nil, true)
 		if !ok {
 			return no()
 		}
@@ -127,15 +135,18 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 		}
 		return bl.partialLambda(capture, lam, t, args, placed, slots)
 	}
-	// The entry: the open slots, the ignored ones and the hidden ones, with
-	// every computed default's supplier.
+	// The entry: the open slots, the ignored ones, then the held ones and
+	// the hidden ones, with each written argument's supplier and every
+	// computed default's. Its body's call reads a written argument as the
+	// held slot its supplier filled.
 	withHidden := append([]bool(nil), filled...)
 	for _, slot := range hidden {
 		withHidden[slot] = true
 	}
 	entryPC := pc
 	entryPC.filled = withHidden
-	entryLam, entrySlots, ok := bl.partialLam(entryPC, hidden, true)
+	entryPC.written = make([]ast.Node, len(params))
+	entryLam, entrySlots, ok := bl.partialLam(entryPC, append(held, hidden...), written, true)
 	if !ok {
 		return no()
 	}
@@ -156,7 +167,7 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	// hidden defaults in its body's call, as the callee's own call does.
 	// It holds no supplier for a computed default, since a call leaving
 	// one out goes through the entry.
-	lam, slots, ok := bl.partialLam(pc, nil, false)
+	lam, slots, ok := bl.partialLam(pc, nil, nil, false)
 	if !ok {
 		return no()
 	}
@@ -249,13 +260,39 @@ func partialHiddenSlots(params []ast.Param, filled []bool, open, calleeOrder []i
 	return hidden
 }
 
+// partialHeldSlots is the slots of the written arguments, in the order the
+// partial's call evaluates them, when an open slot's default is computed:
+// `a` in `&f(say(1), &1, &2)` over `fn f(a: Int, b: Int, c: Int = a * 2)`.
+// A call of the partial that leaves `c` out evaluates `say(1)` once and
+// then c's default, which reads its value (spec §7 *Default Arguments*).
+// nil otherwise.
+func partialHeldSlots(params []ast.Param, open []int, written []ast.Node, plan argPlan) []int {
+	computed := false
+	for _, o := range open {
+		computed = computed || (params[o].Default != nil && !irClosedLiteral(params[o].Default))
+	}
+	if !computed {
+		return nil
+	}
+	var held []int
+	for _, i := range plan.order {
+		if slot := plan.slots[i]; written[slot] != nil {
+			held = append(held, slot)
+		}
+	}
+	return held
+}
+
 // partialLam builds the lambda a partial stands for: a parameter per open
 // slot in written order, then the ones the expected type adds, which it
-// ignores, then one per hidden slot, which no call can name. With
-// suppliers, an open or hidden slot whose callee default is computed gets
-// the callee's default as its supplier (partialCalleeDefault); without, it
-// has none, and only a literal default carries over.
-func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, suppliers bool) (*ast.Lambda, partialSlots, bool) {
+// ignores, then one per hidden slot, which no call can name. A hidden slot
+// with an expression in held holds that written argument: its supplier
+// evaluates it, before every other supplier (partialFillOrder), so each
+// default reads its value and none evaluates it again. With suppliers, an
+// open or hidden slot whose callee default is computed gets the callee's
+// default as its supplier (partialCalleeDefault); without, it has none,
+// and only a literal default carries over.
+func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.Node, suppliers bool) (*ast.Lambda, partialSlots, bool) {
 	t := pc.t
 	lam := &ast.Lambda{Line: t.Line, Col: t.Col, EndLine: t.Line, EndCol: t.Col}
 	n := len(pc.open) + len(pc.extra) + len(hidden)
@@ -268,7 +305,10 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, suppliers bo
 			if !suppliers {
 				dflt = nil
 			} else {
-				fill, ok := bl.partialCalleeDefault(t, pc.params, pc.sig, slot, pc.kinds, pc.written, pc.filled, pc.openName, pc.calleeOrder)
+				fill, ok := partialWrittenArg(held, slot, pc.kinds[slot])
+				if fill == nil {
+					fill, ok = bl.partialCalleeDefault(t, pc.params, pc.sig, slot, pc.kinds, pc.filled, pc.openName, pc.calleeOrder)
+				}
 				if !ok {
 					return false
 				}
@@ -304,20 +344,34 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, suppliers bo
 		lamSlot = append(lamSlot, -1)
 	}
 	for _, slot := range hidden {
-		if !add(slot, "", pc.params[slot].Default, &ast.Placeholder{Line: t.Line, Col: t.Col}) {
+		dflt := pc.params[slot].Default
+		if held != nil && held[slot] != nil {
+			dflt = held[slot]
+		}
+		if !add(slot, "", dflt, &ast.Placeholder{Line: t.Line, Col: t.Col}) {
 			return nil, partialSlots{}, false
 		}
 	}
-	slots.order = partialFillOrder(lamSlot, pc.calleeOrder)
-	if slots.order != nil {
-		// An ignored parameter has no default and is filled last.
-		for j, slot := range lamSlot {
-			if slot < 0 {
-				slots.order = append(slots.order, j)
-			}
-		}
-	}
+	slots.order = partialFillOrder(lamSlot, held, pc.calleeOrder)
 	return lam, slots, true
+}
+
+// partialWrittenArg is the supplier of a held slot (partialLam): the
+// written argument, evaluated in the partial's scope at the slot's kind, as
+// the body's call of the partial evaluates it. nil when slot holds no
+// written argument.
+func partialWrittenArg(held []ast.Node, slot int, k kind) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
+	if held == nil || held[slot] == nil {
+		return nil, false
+	}
+	arg := held[slot]
+	return func(child *irScalarBuilder) (ir.Temp, bool) {
+		v, vk, _, ok := child.lowerTypedOperand(arg, k)
+		if ok && vk != k {
+			v, vk, ok = child.coerceEmpty(arg, v, vk, k)
+		}
+		return v, ok && vk == k
+	}, true
 }
 
 // partialBodyArgs is the arguments of the call in a partial's body, given
@@ -499,16 +553,30 @@ func (bl *irScalarBuilder) partialCalleeOrder(t *ast.Call, n int) []int {
 	return order
 }
 
-// partialFillOrder is the partial's parameters, its placeholders in written
-// order (open holds each one's callee slot), in the order the callee fills
-// their slots; nil when that is the written order.
-func partialFillOrder(open, calleeOrder []int) []int {
+// partialFillOrder is the order a call fills the partial's parameters
+// (lamSlot holds each one's callee slot, -1 for an ignored one): the held
+// written arguments first, in the order the partial's call evaluates them,
+// then the rest in the order the callee fills their slots, then the
+// ignored ones, which have no default; nil when that is the parameters'
+// own order.
+func partialFillOrder(lamSlot []int, held []ast.Node, calleeOrder []int) []int {
+	isHeld := func(s int) bool { return s >= 0 && held != nil && held[s] != nil }
 	var order []int
+	for j, s := range lamSlot {
+		if isHeld(s) {
+			order = append(order, j)
+		}
+	}
 	for _, slot := range calleeOrder {
-		for j, s := range open {
-			if s == slot {
+		for j, s := range lamSlot {
+			if s == slot && !isHeld(s) {
 				order = append(order, j)
 			}
+		}
+	}
+	for j, s := range lamSlot {
+		if s < 0 {
+			order = append(order, j)
 		}
 	}
 	for j, p := range order {
@@ -534,8 +602,9 @@ func slotsBefore(order []int, slot int) []int {
 // `fn conn(host: String, port: Int = base() + 1)`: as a call omitting the
 // slot does (callDefaults), in the callee's scope and on each call of the
 // partial that omits it, with the callee's earlier parameters bound to the
-// written arguments (which the supplier captures) and the open slots
-// before it (the supplier's own parameters). The callee is a function of
+// supplier's own parameters: the open slots before it and the written
+// arguments, which the partial's entry holds (partialHeldSlots), so the
+// supplier reads their values and evaluates none of them again. The callee is a function of
 // this file (sig, or the generic instance partialMonoSig finds), or a local
 // function value whose default suppliers the builder holds: the supplier
 // captures the value's suppliers as any closure calling it does
@@ -543,7 +612,7 @@ func slotsBefore(order []int, slot int) []int {
 // does (indirectCall). An earlier slot the partial leaves unmentioned has
 // a literal default, or is a hidden slot of the partial's entry, which the
 // supplier reads as it reads an open one.
-func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param, sig *fnSig, slot int, kinds []kind, written []ast.Node, filled []bool, openName []string, calleeOrder []int) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
+func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param, sig *fnSig, slot int, kinds []kind, filled []bool, openName []string, calleeOrder []int) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
 	callee, direct := t.Func.(*ast.Ident)
 	value := direct && bl.isLocalCallable(callee.Name)
 	if sig == nil && !value {
@@ -562,7 +631,7 @@ func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param,
 		sibling = bl.partialSiblingDefaults(t, kinds, slot)
 	}
 	if sig == nil && !value && sibling == nil {
-		if fill, ok := bl.partialStdDefault(t, kinds, slot, written, filled, openName); ok {
+		if fill, ok := bl.partialStdDefault(t, kinds, slot, filled, openName); ok {
 			return fill, true
 		}
 	}
@@ -588,22 +657,10 @@ func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param,
 			args[s] = ir.NoTemp
 		}
 		for _, s := range before {
-			var v ir.Temp
-			var k kind
-			var ok bool
-			switch {
-			case written[s] != nil:
-				// A written argument the default reads, evaluated for it
-				// on each call that omits the slot.
-				v, k, _, ok = child.lowerTypedOperand(written[s], kinds[s])
-				if ok && k != kinds[s] {
-					v, k, ok = child.coerceEmpty(written[s], v, k, kinds[s])
-				}
-			case filled[s]:
-				v, k, _, ok = child.lower(&ast.Ident{Name: openName[s], Line: t.Line, Col: t.Col})
-			default:
+			if !filled[s] {
 				continue
 			}
+			v, k, _, ok := child.lower(&ast.Ident{Name: openName[s], Line: t.Line, Col: t.Col})
 			if !ok || k != kinds[s] {
 				return ir.NoTemp, false
 			}
@@ -716,11 +773,12 @@ func (bl *irScalarBuilder) partialCalleeRecorded(t *ast.Call, kinds []kind) ([]a
 // (`style` in `&String.join_list(names, locale, style: &1)`): the supplier
 // calls the accessor the declaring module built for the slot's default
 // (emitStdSlotDefaults) with every slot before it, as a call that leaves the
-// slot out by name does (stdShortCallPlan). A slot before it that the
-// partial leaves unmentioned takes its own accessor first, in ascending
-// order, so each default runs once. ok is false when the callee is no std
-// function with such accessors.
-func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int, written []ast.Node, filled []bool, openName []string) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
+// slot out by name does (stdShortCallPlan): an open or held slot before it
+// is the supplier's parameter, as in partialCalleeDefault. A slot before it
+// that the partial leaves unmentioned takes its own accessor first, in
+// ascending order, so each default runs once. ok is false when the callee
+// is no std function with such accessors.
+func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int, filled []bool, openName []string) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
 	fa, qualified := t.Func.(*ast.FieldAccess)
 	if !qualified || bl.g.std == nil {
 		return nil, false
@@ -754,7 +812,7 @@ func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int
 		if s < len(kinds) && kinds[s] != f.params[s] {
 			return nil, false
 		}
-		if written[s] == nil && !filled[s] && (!callDefaultFill(f, s) || canon.irSlot[s] == nil) {
+		if !filled[s] && (!callDefaultFill(f, s) || canon.irSlot[s] == nil) {
 			return nil, false
 		}
 		if !irSlotSignature(f.params[:s], f.params[:s], f.params[s]) {
@@ -774,13 +832,6 @@ func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int
 			var k kind
 			ok := true
 			switch {
-			case written[s] != nil:
-				// A written argument the default may read, evaluated for
-				// it on each call that omits the slot.
-				v, k, _, ok = child.lowerTypedOperand(written[s], kinds[s])
-				if ok && k != kinds[s] {
-					v, k, ok = child.coerceEmpty(written[s], v, k, kinds[s])
-				}
 			case filled[s]:
 				v, k, _, ok = child.lower(&ast.Ident{Name: openName[s], Line: t.Line, Col: t.Col})
 			default:
