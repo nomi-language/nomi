@@ -347,7 +347,16 @@ func (g *gen) equatableImplOf(k kind) (*gen, *implDef) {
 func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *implDef, has, ok bool) {
 	use := bl.g.operatorUse(t)
 	if use == nil || use.Form == analysis.OperatorPerInstance || use.Form == analysis.OperatorDispatched {
-		return bl.g.instanceEquatable(k)
+		og, d, has, known := bl.g.instanceEquatable(k)
+		if known && k.def != nil && !k.def.isEnum && !k.def.isDistinct {
+			switch {
+			case !has:
+				bl.g.verifyOperatorAt(t, nil)
+			case d != nil:
+				bl.g.verifyOperatorBlockAt(t, k, d)
+			}
+		}
+		return og, d, has, known
 	}
 	if use.Form != analysis.OperatorByImpl || use.Impl == nil {
 		return nil, nil, false, true

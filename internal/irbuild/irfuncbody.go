@@ -789,6 +789,9 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	}
 	if !recorded {
 		f = bl.g.stdlibOperatorFor(t.Op, lk, rk)
+		if f != nil {
+			bl.g.verifyOperatorAt(t, f.node)
+		}
 	} else if !stdOperatorFits(t.Op, f, lk, rk) {
 		f = nil
 	}

@@ -632,7 +632,12 @@ func (bl *irScalarBuilder) localCompareImpl(t *ast.Binary, k kind) (it *implItem
 		return it, it != nil && og == bl.g
 	}
 	if impl := bl.g.implsByIface["Comparable"][k]; impl != nil {
-		return impl.items["compare"], true
+		it := impl.items["compare"]
+		if it != nil {
+			got, _ := it.source()
+			bl.g.verifyOperatorAt(t, got)
+		}
+		return it, true
 	}
 	return nil, false
 }

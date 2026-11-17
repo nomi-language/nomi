@@ -113,7 +113,14 @@ func operatorUseOf(p *Program, fa *FileAnalysis, n ast.Node) *OperatorUse {
 			return &OperatorUse{Form: OperatorByImpl, Impl: impl}
 		}
 	}
-	t := resolveTypeVar(ResolveClosed(lt))
+	return operatorUseFor(p, n, iface, method, resolveTypeVar(ResolveClosed(lt)))
+}
+
+// operatorUseFor is what the operator n, through iface's method, means
+// when the operand implementing it is of type t: the one resolver of an
+// operator's impl, which operatorUseOf asks at the type the operator is
+// checked with and OperatorUseAt at an instance's.
+func operatorUseFor(p *Program, n ast.Node, iface, method string, t Type) *OperatorUse {
 	switch t.(type) {
 	case nil, *PrimitiveType, *TypeVar:
 		return nil
@@ -163,4 +170,39 @@ func (p *Program) writesImpl(iface, method string, concrete Type, receiver strin
 		}
 	}
 	return false
+}
+
+// OperatorUseAt is what the operator n means at an instance of the
+// generic body that holds it, whose types by answers for the body's type
+// parameters (ReplaceTypeParams' form). body is the file whose check
+// recorded n (FileAnalysis.Operators); fa is the file whose program's
+// impls the instance's types have, as CalleeAt asks. The body is checked
+// once, so an operator over a type parameter records only
+// OperatorPerInstance and the bound. At an instance where the operand's
+// type is known the answer is the record an operator written at that type
+// has (operatorUseFor): an impl, a structural comparison, or nil for a
+// primitive, which the machine operates on itself. resolved is false, and
+// the record n's own, for any other operator and where a type parameter
+// has no answer.
+func (fa *FileAnalysis) OperatorUseAt(body *FileAnalysis, n ast.Node, by func(*TypeParam_) (Type, bool)) (use *OperatorUse, resolved bool) {
+	if body == nil {
+		return nil, false
+	}
+	use = body.Operators[n]
+	if fa == nil || use == nil || use.Form != OperatorPerInstance {
+		return use, false
+	}
+	_, method, lt, ok := operatorSubject(body, n)
+	if !ok {
+		return use, false
+	}
+	t, all := ReplaceTypeParams(resolveTypeVar(ResolveClosed(lt)), by)
+	if !all {
+		return use, false
+	}
+	t = resolveTypeVar(t)
+	if _, still := t.(*TypeParam_); still {
+		return use, false
+	}
+	return operatorUseFor(fa.Program(), n, use.Bound, method, t), true
 }
