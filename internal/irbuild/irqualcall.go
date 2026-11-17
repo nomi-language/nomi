@@ -948,11 +948,6 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	if p := bl.recordedCallPlan(t, args, key); p != nil {
 		return p
 	}
-	if p := bl.ownerImplPlan(t, args, owner, method); p != nil {
-		// `Box.seven()`, `Src.twice(1)`: an owner function, which takes
-		// no receiver. See ownerimpl.go.
-		return p
-	}
 	if d, isIface := bl.g.ifaceNamed(owner); isIface && d != nil {
 		if pd := bl.g.stdProgOwnIface(d); pd != nil {
 			// `ToJson.to_json(value)` in a std instance over a value its
