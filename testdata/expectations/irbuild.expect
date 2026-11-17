@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 375
+records 376
 declared-cases 0
-failing 85
+failing 86
 C assert_subject_test.nomi@295b6bb031afecb5
 E 1
 N 0
@@ -492,6 +492,82 @@ S
 S
 T ok <dir>/control_test.nomi :: the module-qualified spelling
 T test result: ok. 1 passed, 0 failed
+T
+C control_test.nomi@2bc1f725d06b0884
+E 1
+N 0
+H 44e1c4320c2bf5cf435e403f2b9c20b209d2b40fc6bb6300610d14eeefcbdaa9
+S -- control_test.nomi 709 --
+S import std::io
+S
+S fn get(ok: Bool) -> Result<String, String>
+S   if ok then
+S     Ok("x")
+S   else
+S     Err("no")
+S   end
+S end
+S
+S fn bye()
+S   io.print("deferred")
+S end
+S
+S test "a return arm ends the case"
+S   defer bye()
+S   assert case get(False)
+S     Ok(d) -> d
+S     Err(_) -> return
+S   end == "y"
+S   io.print("not reached")
+S end
+S
+S test "the other arm is the subject"
+S   assert case get(True)
+S     Ok(d) -> d
+S     Err(_) -> return
+S   end == "y"
+S end
+S
+S test "an arm's block that leaves"
+S   assert case get(False)
+S     Ok(d) -> d
+S     Err(e) ->
+S       begin
+S         io.print("left with ${e}")
+S         return
+S       end
+S   end == "y"
+S end
+S
+S test "a subject's operand that leaves"
+S   assert "x" == begin
+S     io.print("operand left")
+S     return
+S   end
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a return arm ends the case
+T   deferred
+T FAIL <dir>/control_test.nomi :: the other arm is the subject
+T   line 25: assertion failed
+T     assert case get(True)
+T         Ok(d)  -> d
+T         Err(_) -> return
+T     end == "y"
+T     values:
+T       get(True)
+T         = Ok("x")
+T       case get(True)
+T           Ok(d)  -> d
+T           Err(_) -> return
+T       end
+T         = "x"
+T ok <dir>/control_test.nomi :: an arm's block that leaves
+T   left with no
+T ok <dir>/control_test.nomi :: a subject's operand that leaves
+T   operand left
+T test result: FAILED. 3 passed, 1 failed
 T
 C control_test.nomi@3762838aab89050c
 E 0
