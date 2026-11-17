@@ -441,12 +441,14 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	// The impl function the checker chose for this call, which the name's
 	// own symbol does not say where a type implements a generic interface
 	// at several type arguments (`String.contains(s, Regex...)`: the
-	// name is the first impl's, the call another's).
-	chosen, _ := ref.DispatchImpl.(*ast.FuncDef)
+	// name is the first impl's, the call another's). A Go-bound impl
+	// function is its `host fn`.
+	chosen := ref.DispatchImpl
+	chosenFn, _ := chosen.(*ast.FuncDef)
 	switch d := base.Node.(type) {
 	case *ast.FuncDef:
-		if chosen != nil && chosen != d {
-			out.Kind, out.Decl, out.InProgram = CalleeImpl, chosen, fa.inProgram(chosen)
+		if chosen != nil && chosen != ast.ImplMethodDecl(d) {
+			out.Kind, out.Decl, out.InProgram = CalleeImpl, chosen, fa.inProgram(chosenFn)
 			return out
 		}
 		out.Kind, out.Decl, out.InProgram = CalleeFunction, d, fa.inProgram(d)
@@ -456,11 +458,13 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 		return out
 	case *ast.InterfaceMethod:
 		if chosen != nil {
-			out.Kind, out.Decl, out.InProgram = CalleeImpl, chosen, fa.inProgram(chosen)
-			if p := fa.Program(); p != nil {
-				if declaring := p.ScopedFunctionFiles[chosen]; declaring != nil {
+			out.Kind, out.Decl, out.InProgram = CalleeImpl, chosen, fa.inProgram(chosenFn)
+			if p := fa.Program(); p != nil && chosenFn != nil {
+				if declaring := p.ScopedFunctionFiles[chosenFn]; declaring != nil {
 					out.File = declaring.FilePath
 				}
+			} else if declaring := fa.declaringFileOf(chosen); declaring != nil {
+				out.File = declaring.FilePath
 			}
 			return out
 		}
