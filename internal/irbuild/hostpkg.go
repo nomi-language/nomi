@@ -30,7 +30,7 @@ import (
 // declaration holds one pointer and a call to it lowers like a call to any
 // other function in its module.
 
-// hostBound reports whether a declaration names a Go symbol in source.
+// hostBoundFn reports whether a `host fn` names a Go symbol in source.
 //
 // `ForeignName != ""` is the whole test, and it is the ONE gate that keeps this
 // family from colliding with stdhost.go's. std declares `pub host type Bytes`
@@ -171,14 +171,8 @@ type hostPkg struct {
 	// key of a host type in this package, so two files that bind one Go
 	// package under different Nomi aliases reach one def.
 	alias string
-	// dir is the directory of the Go module providing importPath, absolute,
-	// and modPath that module's path. dir is empty for a required module the
-	// project's go.mod does not replace with a local directory and for the
-	// Go standard library; why is set when the module could not be located
-	// at all (hostModuleOf).
-	dir     string
-	modPath string
-	why     string
+	// why is set when no Go module provides importPath (hostModuleOf).
+	why string
 }
 
 // hostAlias is the identifier an import path is keyed under: `hostpkg_` and
@@ -196,23 +190,6 @@ func hostAlias(importPath string) string {
 		}
 	}
 	return b.String()
-}
-
-// hostAliasPath is every alias made in this process, with the import path it
-// stands for. noteHostAlias writes it and nothing reads it. Growth is bounded
-// by the number of distinct `gopkg` import paths the process has parsed.
-var (
-	hostAliasMu sync.Mutex
-	// Seeded with `stdtime` for `time`.
-	hostAliasPath = map[string]string{"stdtime": "time"}
-)
-
-func noteHostAlias(importPath string) string {
-	alias := hostAlias(importPath)
-	hostAliasMu.Lock()
-	hostAliasPath[alias] = importPath
-	hostAliasMu.Unlock()
-	return alias
 }
 
 // collectHostPkgs resolves this module's `gopkg` declarations and the host types
@@ -239,8 +216,7 @@ func (g *gen) collectHostPkgs() {
 		if g.hostPkgs == nil {
 			g.hostPkgs = map[string]*hostPkg{}
 		}
-		hp := &hostPkg{importPath: ep.ImportPath, alias: noteHostAlias(ep.ImportPath)}
-		hp.dir, hp.modPath, hp.why = hostModuleOf(g.nomiPath, ep.ImportPath)
+		hp := &hostPkg{importPath: ep.ImportPath, alias: hostAlias(ep.ImportPath), why: hostModuleOf(g.nomiPath, ep.ImportPath)}
 		g.hostPkgs[ep.Alias] = hp
 	}
 	if g.hostPkgs == nil {
@@ -356,71 +332,56 @@ func (g *gen) hostTypeNamed(name string) (*typeDef, bool) {
 
 // --- the module graph ------------------------------------------------------
 
-// hostModuleOf locates the Go module providing importPath, by walking up from
-// the declaring .nomi file to the nearest go.mod exactly as
-// `internal/ffirun`'s findGoModRoot does.
+// hostModuleOf says why no Go module provides importPath, or "" when one
+// does. It walks up from the declaring .nomi file to the nearest go.mod
+// exactly as `internal/ffirun`'s findGoModRoot does.
 //
 // Only a module whose path PREFIXES the import path answers, and the rule is
 // deliberately narrow: a `gopkg` naming a published third-party package the
 // project does not provide refuses by name here. A Go standard library
-// package (ffirun.IsStdPackage) is the toolchain's and needs no go.mod: it
-// answers with no directory and the module path "std", as `go list` names
-// the standard library's module.
-//
-// `dir` is the module's ROOT DIRECTORY, not the package's, for both arms,
-// because a module is named by its root. Every corpus FFI fixture binds its
-// module ROOT package (`gopkg "callbackffiapp"` in a module named
-// `callbackffiapp`), where the package directory and the module root are the
-// same path, so the corpus cannot tell the two apart. See
-// TestHostModuleOfSubPackageReplacesTheModuleRoot.
-func hostModuleOf(nomiPath, importPath string) (dir, modPath, why string) {
+// package (ffirun.IsStdPackage) is the toolchain's and needs no go.mod.
+func hostModuleOf(nomiPath, importPath string) (why string) {
 	if ffirun.IsStdPackage(importPath) {
-		return "", "std", ""
+		return ""
 	}
 	// An in-memory file's binding is answered by the host table its program
 	// is loaded with (the tour's linked Go, internal/tourgo), and the front
 	// end refuses one nothing answers.
 	if ffirun.InMemoryFile(nomiPath) {
-		return "", importPath, ""
+		return ""
 	}
 	root, ok := goModRootAbove(filepath.Dir(nomiPath))
 	if !ok {
-		return "", "", "no go.mod above the declaring file"
+		return "no go.mod above the declaring file"
 	}
 	data, err := os.ReadFile(filepath.Join(root, "go.mod"))
 	if err != nil {
-		return "", "", "unreadable go.mod at " + root
+		return "unreadable go.mod at " + root
 	}
 	f, err := modfile.Parse(filepath.Join(root, "go.mod"), data, nil)
 	if err != nil || f.Module == nil || f.Module.Mod.Path == "" {
-		return "", "", "unparseable go.mod at " + root
+		return "unparseable go.mod at " + root
 	}
 	mod := f.Module.Mod.Path
 	if hostPathIn(importPath, mod) {
-		return root, mod, ""
+		return ""
 	}
-	// A SEPARATELY REQUIRED module (`require echobinding v0.0.0` with
-	// `replace echobinding => ./echobinding`). The VM calls it through the
-	// adapter internal/ffirun generates into the project's wrapper, which Go
-	// builds against the project's own go.mod, so being required is what makes
-	// the import resolvable. A local `replace` also gives the module's
-	// directory; a module from the module cache has none.
+	// A SEPARATELY REQUIRED module (`require echobinding v0.0.0`, with or
+	// without a local `replace`). The VM calls it through the adapter
+	// internal/ffirun generates into the project's wrapper, which Go builds
+	// against the project's own go.mod, so being required is what makes the
+	// import resolvable.
 	for _, rep := range f.Replace {
-		if !hostPathIn(importPath, rep.Old.Path) || rep.New.Version != "" {
-			continue
+		if hostPathIn(importPath, rep.Old.Path) && rep.New.Version == "" {
+			return ""
 		}
-		dir := rep.New.Path
-		if !filepath.IsAbs(dir) {
-			dir = filepath.Join(root, dir)
-		}
-		return dir, rep.Old.Path, ""
 	}
 	for _, req := range f.Require {
 		if hostPathIn(importPath, req.Mod.Path) {
-			return "", req.Mod.Path, ""
+			return ""
 		}
 	}
-	return "", "", "outside the project's own Go module " + mod + " and every module its go.mod requires"
+	return "outside the project's own Go module " + mod + " and every module its go.mod requires"
 }
 
 // hostPathIn reports whether importPath names module mod's root package or
@@ -447,7 +408,7 @@ func goModRootAbove(dir string) (string, bool) {
 // Identity on the PROCESS-WIDE table by pointer, never on the rendered name:
 // the def compared against was built from a validated `opaque type X go
 // alias.Sym` declaration, so a user's own type spelled the same way produces a
-// different def and answers false here. Same rule isDynamicKind states.
+// different def and answers false here.
 func hostDefHeld(d *typeDef) bool {
 	hostTypeMu.Lock()
 	defer hostTypeMu.Unlock()
@@ -604,10 +565,9 @@ func (g *gen) hostPkgDecl(ep *ast.ExternPackage) {
 //
 // Identity on the TABLE by pointer, never on the rendered name or on
 // `rtOpaque`, which every std leaf also carries. It is the predicate
-// inspect.go's handle arm is gated on, and gating it on `rtOpaque` instead
-// would hand `Bytes`, `Decimal`, `Dynamic`, `Sender<T>` and every future rt leaf
-// a derived rendering that competes with the std `impl Debug` each of them
-// writes.
+// irHostHandleKind asks first, and asking `rtOpaque` instead would answer
+// true for `Bytes`, `Decimal`, `Dynamic`, `Sender<T>` and every other rt
+// leaf.
 func hostHandleDef(d *typeDef) bool {
 	return hostDefHeld(d)
 }

@@ -35,10 +35,10 @@ import (
 // spelling, which is the same value through a different resolver.
 
 // checkedRefKinds is the signature the checker instantiated a generic function
-// REFERENCE at (generic_func_ref.go records it on the reference as a call's is
-// recorded on its callee), in this gen's kinds. recorded is false when the
-// checker recorded none of that arity: a reference that is not generic
-// carries no CallType.
+// REFERENCE at (internal/analysis/generic_func_ref.go records it on the
+// reference as a call's is recorded on its callee), in this gen's kinds.
+// recorded is false when the checker recorded none of that arity: a reference
+// that is not generic carries no CallType.
 func (g *gen) checkedRefKinds(ref ast.Node, arity int) (params []kind, result kind, recorded bool) {
 	if g.fa == nil {
 		return nil, kindInvalid, false

@@ -36,7 +36,7 @@ import (
 // composite.go's key: the Nomi spelling, INCLUDING the type arguments, plus
 // the component kinds. `List<String>` and `List<Int>` are two keys; a key on
 // the base name would be a silent overwrite that hands one instantiation
-// another's element type. TestStructuralKindIdentityIsProcessWide pins it.
+// another's element type.
 //
 // # Why the shared table is safe
 //

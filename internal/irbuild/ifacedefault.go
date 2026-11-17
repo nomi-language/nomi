@@ -95,7 +95,7 @@ func (g *gen) irImplForwardDefault(d *implDef, it *implItem, fd *ast.FuncDef, pa
 		panic("irbuild: interface default forwarding function: " + err.Error())
 	}
 	if irFuncObserved != nil {
-		irFuncObserved(sig.origin, sig.name, sh.fn, true)
+		irFuncObserved(sig.origin, sig.name, sh.fn)
 	}
 	return it.result, true
 }

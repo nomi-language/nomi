@@ -29,15 +29,15 @@ const (
 	irBodyLambda
 	// irBodyTestBody is `testCase`'s body; see irtestbody.go.
 	irBodyTestBody
-	// irBodyConcurrent is `concurrentBlock`'s body.
+	// irBodyConcurrent is `concurrent`'s body.
 	irBodyConcurrent
 	// irBodyStdFn is `emitStdFunc`'s body: a Nomi-bodied `std/`
 	// declaration. `irScalarLower`'s second caller.
 	irBodyStdFn
 )
 
-// irBodyClassName is the class's reported name, so a probe and a findings
-// table agree on the spelling.
+// String is the class's reported name, so a probe and a findings table agree
+// on the spelling.
 func (c irBodyClass) String() string {
 	switch c {
 	case irBodyModuleFn:

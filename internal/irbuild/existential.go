@@ -128,10 +128,9 @@ func (g *gen) mirrorIface(o *typeOwner) *ifaceDef {
 // interface through `stdIfaceNamed`. `project` asks the same question about a
 // type the checker solved and not one the programmer wrote, and this answers
 // the first two for it. Otherwise a user interface would be reachable by
-// annotation and unreachable by inference, and projectRefusal's fall-through
-// would name `unrepresentable inferred type | Speaker` for an interface
-// `typeOf` resolves in the same gen. The cross-check in
-// projectreason_test.go holds the two in agreement.
+// annotation and unreachable by inference, for an interface `typeOf`
+// resolves in the same gen. The cross-check in projectreason_test.go holds
+// the two in agreement.
 //
 // # Identity is (Origin, Name), not the name
 //
@@ -306,7 +305,6 @@ func (g *gen) blockedIface(o *typeOwner, why, detail string) *ifaceDef {
 		decl:      id,
 		methods:   map[string]*ifaceMethod{},
 		foreign:   o.fileKey,
-		pkg:       o.pkg,
 		unit:      o.unit,
 		why:       why,
 		whyDetail: detail,
@@ -346,7 +344,6 @@ func (g *gen) ifaceMirrorShell(src *ifaceDef, o *typeOwner) *ifaceDef {
 		decl:      src.decl,
 		methods:   make(map[string]*ifaceMethod, len(src.order)),
 		foreign:   o.fileKey,
-		pkg:       o.pkg,
 		unit:      o.unit,
 		lowerable: true,
 	}
@@ -454,9 +451,8 @@ func (g *gen) ifaceNamed(name string) (*ifaceDef, bool) {
 // it as a module-level name is wrong: in `15-app-and-defer/effects` the
 // implementing file is `log.nomi`, whose own file API object is bound under
 // the spelling `log`, so the member `log` would make the two files disagree
-// and refuse a default that is portable. Over-collection is harmless for the
-// reference graph, where it only adds an edge; here it would refuse a correct
-// program.
+// and refuse a default that is portable. Over-collection here would refuse
+// a correct program.
 func pickAnyName(n ast.Node, out map[string]bool) bool {
 	switch t := n.(type) {
 	case *ast.FieldAccess:

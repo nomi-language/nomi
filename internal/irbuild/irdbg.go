@@ -30,8 +30,7 @@ package irbuild
 //
 // The operand admits Int, Float, Bool, String and lists of those scalars,
 // including nested lists, and tuples/records recursively composed from these
-// values. Nominal elements are outside this fence because `debugRendering`
-// can REFUSE, and `irScalarRender` PANICS on a refusal rather than routing one.
+// values. Nominal elements are outside this fence.
 //
 // A named operand outside irDebugValueKind renders through a Debug impl
 // instead: distinctDebugPlan names one for a distinct, struct or enum, and

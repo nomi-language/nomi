@@ -60,12 +60,7 @@ type stdOnce struct {
 	// stdFileOnceValue resolves both through the checker.
 	recv string
 	name string
-	pub  bool
 	k    kind
-
-	// pkg is the declaring module's namespace key (stdPackage), set by
-	// collectStdOnces.
-	pkg string
 
 	decl *ast.OnceBinding
 	// settled is set once the RHS has been shown to lower. PESSIMISTIC, for
@@ -98,7 +93,7 @@ func (o *stdOnce) nomiName() string {
 // hold only `fn` / `host fn` implementation items", asserted by
 // once_bindings_test.nomi), so the qualification would change nothing on checked
 // input and adding it would be a second place for that rule to live.
-func collectStdOnces(module, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, anchors stdAnchors) []*stdOnce {
+func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis, anchors stdAnchors) []*stdOnce {
 	var out []*stdOnce
 	add := func(recv string, ob *ast.OnceBinding) {
 		o := &stdOnce{
@@ -106,8 +101,6 @@ func collectStdOnces(module, pkg string, nodes []ast.Node, fa *analysis.FileAnal
 			module: module,
 			recv:   recv,
 			name:   ob.Name,
-			pub:    ob.Public,
-			pkg:    pkg,
 			decl:   ob,
 		}
 		// The keys are once.go's OWN, not a parallel `stdlib once binding …`
@@ -232,7 +225,7 @@ func (x *stdlibIndex) addOnce(o *stdOnce) {
 // bindStdSiblings REBUILDS that index for phase 2 and a once is not part of the
 // phase split: it settled in the least fixed point or it did not. The lookup
 // order in stdOnceValue is this table then the index, which is the same
-// this-module-then-earlier-modules order stdSiblings and g.std already have.
+// this-module-then-earlier-modules order stdSiblingDecls and g.std already have.
 func (g *gen) bindStdOnces(onces []*stdOnce) {
 	if len(onces) == 0 {
 		return
@@ -263,14 +256,14 @@ func closeStdOnces(onces []*stdOnce) {
 // stack and the same refusals any other body gets.
 func (g *gen) emitStdOnce(o *stdOnce) {
 	g.at(o.decl.Line)
-	// The RHS is its own body, so no enclosing result, loop boundary or
-	// lambda result inference reaches it. Saved rather than
+	// The RHS is its own body, so no enclosing result or lambda result
+	// inference reaches it. Saved rather than
 	// assumed for onceDecl's reason: this also runs under speculate while
 	// something else is being walked.
-	prevResult, prevInfer, prevCtrl := g.result, g.inferResult, g.ctrl
-	g.result, g.inferResult, g.ctrl = o.k, nil, nil
+	prevResult, prevInfer := g.result, g.inferResult
+	g.result, g.inferResult = o.k, nil
 	defer func() {
-		g.result, g.inferResult, g.ctrl = prevResult, prevInfer, prevCtrl
+		g.result, g.inferResult = prevResult, prevInfer
 	}()
 
 	g.pushScope()

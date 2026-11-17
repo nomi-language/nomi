@@ -98,10 +98,10 @@ func TestTask_RowShapeMatchesStdSource(t *testing.T) {
 	}
 }
 
-// TestTask_NoTaskParameterCarriesADefault checks the ground `taskCallArgs`
-// stands on when it refuses a non-contiguous slot plan: no `Task.` row has a
+// TestTask_NoTaskParameterCarriesADefault checks the ground `taskSpawnAll`
+// stands on when it rules out a non-contiguous slot plan: no `Task.` row has a
 // defaulted parameter, so a hole is a call no arity spells. The mirror above
-// compares names and arity only, so std adding `max_running: Int = 8` would
+// compares arity only, so std adding `max_running: Int = 8` would
 // leave it green. A defaulted parameter would make a call that omits it legal
 // and this builder would refuse it; the cost is a refusal rather than a wrong
 // answer, so this is a test and not a panic.

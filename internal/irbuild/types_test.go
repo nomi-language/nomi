@@ -196,7 +196,7 @@ func lookupTypeDef(t *testing.T, src, name string) *typeDef {
 	}
 	g := &gen{nomiPath: "main.nomi", funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}}
 	g.pushScope()
-	// Interface shells first, exactly as lowerModule orders it: a payload may
+	// Interface shells first, exactly as declareTypes orders it: a payload may
 	// be interface-typed and typeOf can only answer that once the name
 	// resolves to an *ifaceDef.
 	g.declareIfaces(p.Modules[0].Nodes)

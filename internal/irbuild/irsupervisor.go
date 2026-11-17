@@ -167,7 +167,7 @@ func (g *gen) irStdArityRetain(f *stdFunc, fd *ast.FuncDef, arity int) {
 }
 
 // stdShortCallPlan plans a call writing some of a defaulted std function's
-// parameters, as stdlibInvoke spells it. Arguments are
+// parameters. Arguments are
 // evaluated in the plan's evaluation order, every one but the last forced; a
 // call whose named arguments leave a HOLE forces the last too and fills each
 // hole with the declaring module's `_DEFAULT<slot>` accessor over the slots
@@ -281,8 +281,9 @@ func (bl *irScalarBuilder) stdShortCallPlanFor(t *ast.Call, f *stdFunc) (*irQual
 	return &irQualPlan{token: f, name: stdArityName(f, width), result: f.result, sym: body.Sym()}, args, true
 }
 
-// irSlotSignature is irQualSignature over a call's slots rather than its
-// written arguments, which a hole makes differ.
+// irSlotSignature reports whether a call's slots, which a hole makes differ
+// from its written arguments, are params kind for kind, each an operand a
+// call carries, with a result a call answers.
 func irSlotSignature(kinds, params []kind, result kind) bool {
 	if len(kinds) != len(params) || (!irCallableValueKind(result) && result != kindUnit) {
 		return false

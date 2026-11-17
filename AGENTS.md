@@ -482,6 +482,24 @@ until you do).
 - Prefer one implementation in `rt` that two components call over two
   implementations kept in agreement by a test.
 - Keep it simple: a layer whose only payoff is one reader is ceremony.
+- One piece of code does each job. Before adding a case, find the code that
+  already handles the nearest one and extend it. Do not add a parallel path,
+  a second scanner or table, a special case per syntactic position, or a
+  hand-written switch over a closed set that a shared or generated one could
+  cover. If a change seems to need a second mechanism, stop and raise it.
+- The checker decides and the builder lowers. `internal/irbuild` reads what
+  `internal/analysis` recorded (a call's placement and callee, a type, a
+  conversion) and works out none of it again from names or syntax. A
+  decision the builder needs and the checker does not record is recorded in
+  the checker, held by `TestElaborationGate`, and then read.
+- What the checker records describes what the program means, with nothing
+  about how the VM represents it.
+- A closed set (node types, type kinds, child fields) is enumerated once,
+  with a test that fails for a member a consumer does not handle, as
+  `TestEveryChildFieldHasAnOperandClass` and `TestTypeChildrenNamesEveryKind`
+  do.
+- A refactor that is meant to preserve behavior leaves every golden file
+  byte-identical. One that moves has changed behavior.
 
 ## Adding a stdlib host function
 

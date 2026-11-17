@@ -127,7 +127,6 @@ func (g *gen) declareOnce(ob *ast.OnceBinding, owner string) {
 	// to the DECLARATION and not to any spelling of it. The two maps hold
 	// one *onceDef, so they cannot describe the binding differently.
 	g.oncesByDecl[ob] = d
-	g.onceOrder = append(g.onceOrder, d)
 }
 
 // inferredOnceKind is the type the checker solved for an unannotated `once`,
@@ -173,13 +172,13 @@ func (g *gen) onceDecl(ob *ast.OnceBinding) {
 	}
 
 	// The RHS is a function body, lowered through the machinery a `fn` uses:
-	// its own result kind, its own scope, no enclosing loop boundary and no
-	// enclosing lambda's result inference. They are saved rather than
+	// its own result kind, its own scope and no enclosing lambda's result
+	// inference. They are saved rather than
 	// assumed, so a caller's state never leaks in or out.
-	prevResult, prevInfer, prevCtrl := g.result, g.inferResult, g.ctrl
-	g.result, g.inferResult, g.ctrl = d.k, nil, nil
+	prevResult, prevInfer := g.result, g.inferResult
+	g.result, g.inferResult = d.k, nil
 	defer func() {
-		g.result, g.inferResult, g.ctrl = prevResult, prevInfer, prevCtrl
+		g.result, g.inferResult = prevResult, prevInfer
 	}()
 
 	g.pushScope()
@@ -204,8 +203,7 @@ func (g *gen) onceDecl(ob *ast.OnceBinding) {
 // qualified and the bare spelling, because everything past resolution is
 // identical: the same declaration, the same visibility rule, the same cycle
 // question and the same kind translation. Two spellings of one reference must
-// not be able to answer differently — the reason siblingCall routes
-// through callSibling rather than growing a second body.
+// not be able to answer differently.
 func (g *gen) refSiblingOnce(at ast.Node, to int, d *onceDef) (kind, bool) {
 	// Not a `once` at all, or a private one — the latter falls through to the
 	// caller's own refusal rather than getting a key of its own, because `pub`

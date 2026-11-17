@@ -150,15 +150,8 @@ func GenerateStdlibReferenceIR(module string, test *ast.TestDecl, fa *analysis.F
 // lowering's census.
 func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, libMods map[string]*ir.Module, extra []*ir.Module, link bool, dc *declineCensus) (*Program, *Result, error) {
 	module := v.module
-	offer := make(map[*stdCandidate]bool, len(v.settled)+len(v.withCycles))
-	for c := range v.settled {
-		offer[c] = true
-	}
-	for c := range v.withCycles {
-		offer[c] = true
-	}
 	newCasesGen := func(in *programBuild) *gen {
-		g := newStdGenIn(v.module, v.path, v.pkg, nodes, fa, v.cands, offer, v.onces, std, in)
+		g := newStdGenIn(v.module, v.path, v.pkg, nodes, fa, v.cands, v.settled, v.onces, std, in)
 		g.stdCases = true
 		return g
 	}
@@ -436,7 +429,7 @@ func importPathString(n *ast.ImportStmt) string {
 // generic or not. The copy's callee stands at the field's position, where the checker
 // recorded the reference and its instantiated signature; a piped call stays
 // the piped call. A function the cached std lowering holds as a sibling
-// (stdlibSibling) keeps stdOwnFileQualifier's route.
+// (stdSiblingDecls) keeps stdOwnFileQualifier's route.
 func (bl *irScalarBuilder) ownModuleCall(t *ast.Call, fa *ast.FieldAccess) (*ast.Call, bool) {
 	g := bl.g
 	obj, isIdent := ast.QualifierIdent(fa.Object)
@@ -465,7 +458,7 @@ func (bl *irScalarBuilder) ownModuleCall(t *ast.Call, fa *ast.FieldAccess) (*ast
 
 // ownSiblingCall is ownModuleCall's converse, for a stdlib module the
 // process lowers once: a bare call to a top-level function of the module
-// the lowering holds as a sibling (stdlibSibling, f) is the call through the
+// the lowering holds as a sibling (stdSiblingDecls, f) is the call through the
 // module's own file alias, `encode(b)` in std/hex the call `hex.encode(b)`
 // is, whose route places named arguments and defaults (namedQualCall) and,
 // in an assertion subject, records the call's rows. In one of the module's

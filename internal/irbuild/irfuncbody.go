@@ -111,9 +111,9 @@ type irScalarBuilder struct {
 	sides     []irScalarSide
 	// bound is the temporary each name this body BINDS already lives in, and
 	// boundK its kind. A read of a bound name is not a fresh `ir.Ref`: after
-	// `y := v` the value IS temporary tN, which is exactly what `irbind.go`'s
-	// `irName` models. So the read reuses the Bind's destination and the
-	// def-use chain crosses the statement boundary.
+	// `y := v` the value IS the temporary the Bind wrote. So the read reuses
+	// the Bind's destination and the def-use chain crosses the statement
+	// boundary.
 	bound  map[string]ir.Temp
 	boundK map[string]kind
 	// orJoin is set while an alternative of an `or` pattern is tested: the
@@ -132,9 +132,6 @@ type irScalarBuilder struct {
 	// VM runner boots it before the body, so an app-field read has an app to
 	// read. See irtestgroup.go.
 	testApp bool
-	// testWalked is set for every test body: irTestBodyAttempt's callers
-	// and a `subtests` row all pass true.
-	testWalked bool
 	// qualRecord is the qualified call recordedQualCall is lowering inside a
 	// grouped case's assertion subject, and qualRecordArgs the operands
 	// irQualLowerArgs lowered for it, so its `values:` rows can be recorded
@@ -313,7 +310,7 @@ func (bl *irScalarBuilder) side(t ir.Temp, s irScalarSide) {
 // lowerNode appends the instructions computing n and answers the temporary
 // they write, its kind, and whether the value is MOBILE: whether a later
 // operand's instructions can change it, which decides whether a non-final
-// operand is forced into a Copy (forceCallOperand).
+// operand is forced into a Copy (irCopyForce).
 //
 // CALLED THROUGH `bl.lower`, which is one frame in irdecline.go: every decline
 // arm below has to be classified for the first-decline census, and a
@@ -715,9 +712,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.unwrap(t)
 
 	case *ast.Dbg:
-		// `dbg E`, built from existing IR nodes; the operand is fenced to the scalar domain because
-		// `debugRendering` can refuse and `irScalarRender` panics rather than
-		// routing one. See irdbg.go.
+		// `dbg E`, built from existing IR nodes. See irdbg.go.
 		return bl.dbg(t)
 
 	case *ast.Todo:
@@ -849,9 +844,7 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 		case ast.StringText:
 			// `ast.StringText` has no position of its own — it is one field
 			// and it is the string — so a text run is blamed on the
-			// interpolation it belongs to. irinterp.go records that as the
-			// one enumeration row asking for something the AST cannot
-			// supply.
+			// interpolation it belongs to.
 			c := ir.NewString(pos, bl.f.NewTemp(), part.Value)
 			bl.b.Append(c)
 			parts = append(parts, c.Dst())
@@ -882,9 +875,8 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 				continue
 			}
 			// The hole renders as the checker recorded (irdisplayhole.go).
-			// On a String that is the IDENTITY, which render.go names as
-			// "the one discipline whose answer for some kind is the operand
-			// unchanged", so no Render is built for it.
+			// On a String that is the IDENTITY, so no Render is built for
+			// it.
 			r, ok := bl.renderDisplay(part.Expr, src, k, bl.holeDisplay(part.Expr, k))
 			if !ok {
 				// A hole the record does not render declines here, naming
@@ -2087,8 +2079,6 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell) (*i
 	case sh == nil:
 		g.dc.note("no function shell")
 		return nil, false
-	// A discarded lowering (`g.probing`, `g.stdSettling`) is handled by
-	// `irScalarLower` ahead of the observation hook rather than here.
 	case !sh.patternOK:
 		// A destructuring parameter that did not lower leaves the prologue
 		// PARTIAL — some names bound at an invalid kind, some projections
@@ -2205,7 +2195,7 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell) (*i
 		bl.b.SetTerm(ir.NewReturn(g.irNodePos(body), sh.result))
 	}
 	// An app-field write is admitted only in the body's own statements or a
-	// scoped block's (appFieldWrite), whose extents the VM gives it: the
+	// scoped block's, whose extents the VM gives it: the
 	// activation, or the block up to its StoreScope. A deferred call runs at
 	// its block's exit with the writes made before it in force, and a branch or a return after a top-level write leaves the write
 	// in force as the rest of the body does.
@@ -2787,7 +2777,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 
 // litFor lowers one literal pattern as the operand a MatchLit compares
 // against. A literal is its own instruction writing a temporary, which is
-// ir.go's rule for every operand shape.
+// internal/ir/ir.go's rule for every operand shape.
 func (bl *irScalarBuilder) litFor(pat ast.Node, want kind) (ir.Temp, kind, bool, bool) {
 	line, _ := nodePos(pat)
 	if !bl.positionOK(line) {
@@ -2971,7 +2961,7 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 			}
 			bl.irStatementDrop(b, src, k)
 			// And the statement's own Unit value, discarded after the
-			// binding, as `irScalarBindLocal` does for a named binding.
+			// binding, as a named binding's statement does.
 			bl.irDiscardStmtUnit(b)
 			continue
 		}

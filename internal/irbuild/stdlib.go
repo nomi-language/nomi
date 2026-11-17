@@ -305,7 +305,7 @@ const localeHostPath = "github.com/nomi-language/nomi/internal/stdlocale"
 // project it onto rt's. Calendar's boundary is
 // spelled in `Int`, `String` and the structs rt declares — the same Go types
 // under both projections — so there is nothing to project and the rows in
-// stdlibBindings name `nomi/std/calendar` directly.
+// internal/stdlibbindings name `nomi/std/calendar` directly.
 //
 // The tzdb embed (`time/tzdata`) is this adapter's import rather than rt's, so
 // rt does not carry its binary size.
@@ -544,7 +544,7 @@ func funcKindOfGoType(t reflect.Type) kind {
 // `reflect.Type` per instantiation would be an unbounded table, and a name-only
 // match would accept an unrelated rt type spelled `List`. So: a pointer, to a
 // struct rt declares, whose name is `List[…]`, with EXACTLY the three fields
-// list.go gives it and the two that constrain the shape checked — `Tail` is the
+// rt.ListCell gives it and the two that constrain the shape checked — `Tail` is the
 // same pointer type and `Len` is an int.
 //
 // The element type comes out of `Head`, which is where reflect exposes it, and
@@ -599,9 +599,6 @@ type stdFunc struct {
 	// template presents as decl, nil for any other function
 	// (stdifacedefault.go).
 	ifaceDefault *ast.InterfaceMethod
-	// tailRec marks a body that makes a tail call into a recursion cycle it
-	// belongs to (irStdTailCycles). The std bundle records it.
-	tailRec bool
 	// key is the host key for a `host fn` (the key internal/stdlibbindings
 	// answers), and the same shape for a Nomi body. It is what a refusal names.
 	key    string
@@ -614,14 +611,6 @@ type stdFunc struct {
 	// on, because that is the qualifier a call site writes.
 	iface string
 	name  string
-	// pub is the declaration's `pub` bit, for a TOP-LEVEL function only. It is
-	// what makes a file-qualified call (`timer.sleep(d)`) resolvable: `pub`
-	// controls cross-FILE visibility, and a std module's private helper —
-	// `strings.string_compare` — is reachable from inside that module and
-	// nowhere else. Belt and braces against the analyzer, which rejects the
-	// program first; a backend that resolved a private name would be lowering
-	// something Nomi does not permit.
-	pub bool
 	// selfIdx is the parameter position holding the receiver, or -1 when the
 	// function has none. Only 0 is served: the design doc's dispatch table says
 	// the receiver is the Self-TYPED parameter at ANY position, and a stdlib impl
@@ -767,7 +756,7 @@ type stdlibIndex struct {
 	// candidate set must then match the one behind the cached module in the
 	// SAME program or an instance body references a function the program does
 	// not contain. analysis.installCanonicalStdTypes keeps two loads' `Bool`
-	// the same type; see stdinstance.go.
+	// the same type.
 	views map[string]*stdModuleView
 	// earlierMods[module] is the resolution scope module's own lowering had:
 	// every stdlib module of an earlier lowering unit, and the other members
@@ -1679,8 +1668,7 @@ func sameParamKinds(a, b []kind) bool {
 // exactly `args`.
 //
 // A set of one answers unconditionally, so for a spelling std declares once
-// stdlibInvoke's own `call arity` and
-// `argument type mismatch` refusals stay the report for a bad call, rather than
+// the call site's own checks stay the report for a bad call, rather than
 // being replaced by a silent miss here.
 //
 // A set of several with no exact match answers nil, and the caller reports.
@@ -1694,7 +1682,7 @@ func sameParamKinds(a, b []kind) bool {
 // declares `impl Bytes` above `impl Display for Bytes`) and is exactly the
 // "picking one by map order" add()'s own header rules out. Two matches of the
 // SAME class are still refused by addOverload, so
-// returning either is safe: stdlibInvoke rejects it by its mark.
+// returning either is safe: the caller declines it by its mark.
 func stdPick(fs []*stdFunc, args []kind) *stdFunc {
 	if len(fs) == 1 {
 		return fs[0]
@@ -1886,8 +1874,6 @@ func lowerSharedStdModule(v *stdModuleView, earlier *stdlibIndex) ([]*stdFunc, [
 // std.Load() runs the sweeps and CheckTypes but never MarkTailCalls, so
 // `Call.IsTailCall` is FALSE on every stdlib node this builder reads and any
 // tail-position reasoning about a stdlib body is VACUOUS without it.
-// TestStdSettling_TailMarksAreNotAssumed
-// hands the pipeline an unmarked tree on purpose.
 func lowerStdlibModule(v *stdModuleView, earlier *stdlibIndex) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module) {
 	return lowerStdlibModuleIn(v, earlier, nil)
 }
@@ -1896,7 +1882,7 @@ func lowerStdlibModule(v *stdModuleView, earlier *stdlibIndex) (funcs []*stdFunc
 // lowering's census, or in the module gen's own when dc is nil.
 func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCensus) (funcs []*stdFunc, onces []*stdOnce, irModule *ir.Module) {
 	module, pkg := v.module, v.pkg
-	cands, onces, settled, withCycles := v.cands, v.onces, v.settled, v.withCycles
+	cands, onces, emittable := v.cands, v.onces, v.settled
 
 	g := v.gen(earlier)
 	if dc != nil {
@@ -1904,17 +1890,9 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 	}
 	g.skipLint = v.embedded && !lintEmbeddedStdlib
 	emitted := false
-	emittable := make(map[*stdCandidate]bool, len(settled)+len(withCycles))
-	for c := range settled {
-		emittable[c] = true
-	}
-	for c := range withCycles {
-		emittable[c] = true
-	}
 	// The prebuild settles the `once` bindings with the bodies, since an
 	// initializer may call a body and a body may read a binding.
 	g.irPrebuildStdBodies(module, pkg, cands, emittable, onces, earlier)
-	g.irStdTailCycles(cands, emittable)
 	// Every body sees every offered sibling: the graphs irPrebuildStdBodies
 	// left in the module may link to a member of a recursive cycle from any
 	// body. The arity-reduced bodies are built inside the same window,
@@ -1966,7 +1944,6 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 	}
 	restoreSiblings()
 
-	g.stdUnloweredWrappers(cands)
 	v.unlowered = g.stdUnlowered
 
 	funcs = make([]*stdFunc, 0, len(cands))
@@ -2003,22 +1980,21 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 // (`impl Debug for Probe.Reading`).
 //
 // The resulting key is `lists.List.first`, the documented host-key convention
-// (`int.Int.to_string`, `iter.MapIter.next`) and the key
-// `lookupImplBlockExtern` builds. A generic receiver's methods are generic, so
-// they refuse under their own name at their own call site.
+// (`int.Int.to_string`, `iter.MapIter.next`). A generic receiver's methods are
+// generic, so they refuse under their own name at their own call site.
 func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) []*stdCandidate {
 	var out []*stdCandidate
 	for _, n := range nodes {
 		switch t := n.(type) {
 		case *ast.FuncDef:
-			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr, t.Public,
+			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr,
 				len(t.TypeParams) > 0 || len(t.WhereClauses) > 0, len(t.Decorators) > 0, t, anchors))
 		case *ast.ExternFunc:
 			generic := len(t.TypeParams) > 0 || len(t.WhereClauses) > 0
 			if generic && phantomOnly(typeParamNames(t.TypeParams), anchors, nil, stdSig{t.Params, t.ReturnTypeExpr, t.WhereClauses}) {
 				generic = false
 			}
-			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr, t.Public,
+			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr,
 				generic, false, t, anchors))
 		case *ast.ImplBlock:
 			recv := analysis.TypeExprBaseName(t.Receiver)
@@ -2084,13 +2060,13 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 					// Int)` names no block parameter and is monomorphic.
 					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
 						!phantomOnly(typeParamNames(it.TypeParams), anchors, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
-					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr, it.Public,
+					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr,
 						implGeneric || own || namesBlockParam(it, recvTP),
 						blocked || len(it.Decorators) > 0, it, at))
 				case *ast.ExternFunc:
 					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
 						!phantomOnly(typeParamNames(it.TypeParams), anchors, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
-					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr, it.Public,
+					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr,
 						implGeneric || own ||
 							sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP), blocked, it, at))
 				}
@@ -2113,7 +2089,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 			// Externs only, and the exclusion is load-bearing rather than
 			// scoping. A Nomi-bodied default is a FALLBACK an `impl` may
 			// override, so filing it under `byType["Debug.inspect"]` would
-			// claim it is the answer — and stdlibCall consults byType before
+			// claim it is the answer — and a qualified call consults byType before
 			// byIface, so `Debug.inspect(42)` would stop resolving to Int's
 			// `impl Debug` body and start refusing because `self` is not a
 			// scalar.
@@ -2123,7 +2099,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 					continue
 				}
 				out = append(out, stdCandidateFor(module, t.Name, "", "", m.Name, m.Params, m.ReturnTypeExpr,
-					t.Public, len(t.TypeParams) > 0 || len(t.WhereClauses) > 0 ||
+					len(t.TypeParams) > 0 || len(t.WhereClauses) > 0 ||
 						len(m.TypeParams) > 0 || len(m.WhereClauses) > 0, false, m, anchors))
 			}
 		}
@@ -2133,7 +2109,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 
 // decl is the function's declaration: an *ast.FuncDef for a Nomi body, an
 // *ast.ExternFunc or an interface's *ast.InterfaceMethod for a `host fn`.
-func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, pub, generic, blocked bool, decl ast.Node, anchors stdAnchors) *stdCandidate {
+func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, generic, blocked bool, decl ast.Node, anchors stdAnchors) *stdCandidate {
 	fd, _ := decl.(*ast.FuncDef)
 	progSig := false
 	f := &stdFunc{
@@ -2142,7 +2118,6 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		recv:    recv,
 		iface:   iface,
 		name:    name,
-		pub:     pub,
 		selfIdx: -1,
 		result:  kindUnit,
 		decl:    fd,
@@ -2869,7 +2844,7 @@ func stdArityName(f *stdFunc, arity int) string {
 // stdCallArity is the arity a call of n POSITIONAL arguments uses, and whether
 // that is a call this function accepts at all.
 //
-// Shared by both call sites (stdlibInvoke and stdlibSiblingCall) so a short call
+// Shared by its call sites (irsupervisor.go) so a short call
 // gets one answer. It is the ONLY place that reads callArityMin, which is what
 // keeps "how short may a call be" from being asked twice.
 func stdCallArity(f *stdFunc, n int) (int, bool) {
@@ -2919,16 +2894,16 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 		// a non-empty stdModule IS "this is the embedded stdlib module of that
 		// name". loadIter's declaresStdIter is the one reader. See native.go.
 		stdModule: module, fa: fa, // nodes, which every `g.nodes` reader in this package needs for a
-		// stdlib module too: declaresIterImpl (iter.go), appImplNames and
-		// declaresBoot (appfield.go), templateWall (generictype.go), the
+		// stdlib module too: declaresIterImpl (iter.go), declaresBoot
+		// (appfield.go), templateWall (generictype.go), the
 		// generic-impl template collection (genericimpl.go), collectHostPkgs
 		// (hostpkg.go), declareOnces (once.go), typeParamNames and
 		// nestedTypeKeys (sigreason.go). Without it
 		// declaresIterImpl would answer "this module declares no `impl Iter`
 		// block" about std/iter.nomi, whose whole API is one.
 		// TestStdModuleView_PopulatesNodes and
-		// TestIterAnchor_DeclaringModuleFailsProvenanceAndNotShape hold it.
-		nodes: nodes, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}, anonTids: map[kind]bool{}}
+		// TestIterAnchor_DeclaringModuleIsItsOwnProtocol hold it.
+		nodes: nodes, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}, implsByIface: map[string]map[kind]*implDef{}, tids: map[kind]bool{}}
 	if earlier != nil {
 		g.stdUnitSyms = earlier.unitSyms
 	}
@@ -2994,9 +2969,9 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 		byType: map[string][]*stdFunc{},
 		// THE FILE-QUALIFIED ROUTE. `stdlibIndex.add` files a `pub` free
 		// function under "<module>.<name>" only when `byFile != nil`; without
-		// the map a module's own `pub host fn`s would not be filed,
-		// `stdFileCall` could only decline, and `stdFreeCall` would report the
-		// QUALIFIER's key. `compiler.check(...)` inside std/compiler and
+		// the map a module's own `pub host fn`s would not be filed and a
+		// file-qualified call to one could only decline.
+		// `compiler.check(...)` inside std/compiler and
 		// `timer.sleep(...)` inside std/timer need it: the implicit file alias
 		// is how a stdlib module names its own free functions.
 		byFile:    map[string]*stdFunc{},
@@ -3158,10 +3133,10 @@ func (g *gen) emitStdBody(f *stdFunc, fd *ast.FuncDef, pkg string) bool {
 // the default means, which is the property `defaultNamesAgree` has to
 // CHECK for a sibling file's parameter default and this gets for free.
 //
-// The fill itself is fillParamDefaults — the one implementation module `fn`
-// calls and impl-method calls already share — so "what does an omitted argument
-// mean" still has exactly one encoding in this package. It is reached with the
-// std module's own scope stack, so its documented rules (evaluated at each call
+// The fill itself is callDefaults (ircalldefaults.go) — the one implementation
+// a program's own calls use too (fillCallDefaults) — so "what does an omitted
+// argument mean" still has exactly one encoding in this package. It is reached
+// with the std module's own scope stack, so its rules (evaluated at each call
 // that omits the argument, in the declaring module's scope) hold here by
 // construction rather than by analogy.
 //
@@ -3222,8 +3197,8 @@ func (g *gen) stdlibUnaryOperatorFor(k kind) *stdFunc {
 // stdlibImplOf resolves one stdlib interface METHOD at a statically-known
 // receiver kind, checking the PARAMETER shape the call site assumes.
 //
-// The shared half of the three routes below, all of which are the same row of
-// the dispatch table stdlibCall's second bullet describes: an interface method
+// The shared half of the three routes below, all of which are the same
+// rule: an interface method
 // whose receiver kind is known statically names exactly one function, so it
 // lowers to a direct call and needs no table. Reached through an operator or a
 // renderer instead of through a qualifier.
@@ -3428,76 +3403,6 @@ func (g *gen) irPrebuildStdBodies(module, pkg string, cands []*stdCandidate, emi
 	}
 }
 
-// irStdTailCycles marks every prebuilt body that makes a tail call into a
-// recursion cycle it belongs to (stdFunc.tailRec). The cycles are read off
-// the prebuilt graphs, whose callees are the ones the builder resolved by
-// argument kind, so an interface-qualified call names the one impl it reaches
-// rather than every impl of that method.
-func (g *gen) irStdTailCycles(cands []*stdCandidate, emittable map[*stdCandidate]bool) {
-	mod := g.irMod
-	if mod == nil {
-		return
-	}
-	built := map[*stdCandidate]*ir.Func{}
-	for _, c := range cands {
-		if c.fd != nil && emittable[c] {
-			if fn := mod.FuncFor(g.irCalleeSym(c.fd, c.fd.Name)); fn != nil {
-				built[c] = fn
-			}
-		}
-	}
-	calleeOf := func(call *ir.Call) *stdCandidate {
-		for c, fn := range built {
-			if fn.Sym() == call.Callee() {
-				return c
-			}
-		}
-		return nil
-	}
-	type edge struct {
-		to   *stdCandidate
-		tail bool
-	}
-	edges := map[*stdCandidate][]edge{}
-	for c, fn := range built {
-		for _, b := range fn.Blocks() {
-			for _, in := range b.Instrs() {
-				if call, isCall := in.(*ir.Call); isCall {
-					if to := calleeOf(call); to != nil {
-						edges[c] = append(edges[c], edge{to, call.Tail()})
-					}
-				}
-			}
-		}
-	}
-	reaches := func(from, to *stdCandidate) bool {
-		seen := map[*stdCandidate]bool{}
-		stack := []*stdCandidate{from}
-		for len(stack) > 0 {
-			n := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			for _, e := range edges[n] {
-				if e.to == to {
-					return true
-				}
-				if !seen[e.to] {
-					seen[e.to] = true
-					stack = append(stack, e.to)
-				}
-			}
-		}
-		return false
-	}
-	for _, c := range cands {
-		for _, e := range edges[c] {
-			if e.tail && reaches(e.to, c) {
-				c.f.tailRec = true
-				break
-			}
-		}
-	}
-}
-
 // irMuteObservers silences every test observer and answers the restore. The
 // observers are package state that only tests set, and a test that sets one
 // runs one lowering at a time; with none set, as in production, it writes
@@ -3505,17 +3410,17 @@ func (g *gen) irStdTailCycles(cands []*stdCandidate, emittable map[*stdCandidate
 // decline hooks are its census's (declineCensus.suspend), not these.
 func irMuteObservers() func() {
 	fn, declined, body := irFuncObserved, irRetentionDeclined, irBodyObserved
-	effect, iter, proj := irEffectObserved, irIterObserved, irProjKindObserved
+	iter, proj := irIterObserved, irProjKindObserved
 	testBody := irTestBodyObserved
-	if fn == nil && declined == nil && body == nil && effect == nil && iter == nil && proj == nil && testBody == nil {
+	if fn == nil && declined == nil && body == nil && iter == nil && proj == nil && testBody == nil {
 		return func() {}
 	}
 	irFuncObserved, irRetentionDeclined, irBodyObserved = nil, nil, nil
-	irEffectObserved, irIterObserved, irProjKindObserved = nil, nil, nil
+	irIterObserved, irProjKindObserved = nil, nil
 	irTestBodyObserved = nil
 	return func() {
 		irFuncObserved, irRetentionDeclined, irBodyObserved = fn, declined, body
-		irEffectObserved, irIterObserved, irProjKindObserved = effect, iter, proj
+		irIterObserved, irProjKindObserved = iter, proj
 		irTestBodyObserved = testBody
 	}
 }

@@ -965,8 +965,7 @@ func irQualIsLocal(bl *irScalarBuilder, name string) bool {
 }
 
 // qualImplPlan resolves `Owner.method(args)`: this module's own impl blocks
-// first, the way `typeQualifiedCall` resolves them, then the stdlib index the
-// way `stdlibCall` does.
+// first, then the stdlib index.
 //
 // A local receiver's implementation takes precedence over a stdlib type with
 // the same spelling. The stdlib resolver independently rejects local shadows.
@@ -1054,9 +1053,8 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 				continue
 			}
 			if only != nil {
-				// `typeQualifiedCall` reports `ambiguous type-qualified
-				// call` for this, which makes the programmer
-				// disambiguate. Declined, so that report survives.
+				// A second impl declares the method, so the call names
+				// no one function. Declined.
 				return nil
 			}
 			only = item
@@ -1651,10 +1649,10 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 // caller sets the printed name, so two different strings would have made a
 // retained function's `Name()` depend on whether some other file called it.
 //
-// NIL WHEN THERE IS NO PROGRAM TO LINK, which is `lowerModuleWithStdlib`'s
-// path: no registry, so no sibling gens, so the caller keeps interning in its
-// own table exactly as it did. `qualSiblingPlan` is unreachable there anyway —
-// `g.files` is nil — and the guard is the fence rather than the mechanism.
+// NIL WHEN THERE IS NO PROGRAM TO LINK: no registry, so no sibling gens, so
+// the caller interns in its own table. `qualSiblingPlan` is unreachable there
+// anyway — `g.files` is nil — and the guard is the fence rather than the
+// mechanism.
 //
 // SEQUENTIAL BY CONSTRUCTION. `ir.Table` needs no lock because it is one
 // lowering's, and `Generate` lowers units in order on one goroutine; this adds
@@ -1816,7 +1814,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 	}
 	if k.tag == tagFunc && bl.g.implsByIface["Debug"][k] == nil {
 		// `Debug.inspect` of any function value is a name-free constant
-		// (rt/funcname.go's row six). The operand was evaluated.
+		// (rt.FunctionInspectText). The operand was evaluated.
 		c := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), rt.FunctionInspectText())
 		bl.b.Append(c)
 		return c.Dst(), kindString, false, true
@@ -2102,8 +2100,8 @@ func (bl *irScalarBuilder) stdModuleTypePlan(t *ast.Call, args irQualArgs, modul
 
 // generatedOwnerAlias is the type a generated function's owner names
 // through a typealias, `Tiny` in the `Tiny.try_from(value)` that `type Bit
-// Tiny` checks its parent with (analysis refinement_synthesis.go), and the
-// origin of its declaration, or "".
+// Tiny` checks its parent with (internal/analysis/refinement_synthesis.go),
+// and the origin of its declaration, or "".
 // The checker resolved the call to the target's function, which this name
 // reaches.
 func (g *gen) generatedOwnerAlias(ti *ast.TypeIdent) (name, origin string) {

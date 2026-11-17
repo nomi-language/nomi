@@ -65,9 +65,6 @@ import (
 // `assignSlots` is not called on a prelude instance (preludeInstance assigns
 // slots directly), and every per-gen table that a def participates in — `g.tids`,
 // `g.comps`, `g.implsByIface` — is keyed BY the def and never writes to it.
-//
-// TestSharedPreludeDefsAreImmutableAndNeutral asserts the reachable half of that
-// rather than restating it.
 
 // preludeNomi is one instantiation's Nomi spelling, arguments included
 // (`Maybe<Int>`). It is the def's name and the key sharedPreludeDefs groups
@@ -95,9 +92,8 @@ func buildPreludeDef(spec *preludeSpec, args []kind) *typeDef {
 	defer constructingType()()
 	nomi := preludeNomi(spec, args)
 	d := &typeDef{
-		nomi:    nomi,
-		tagName: spec.tagField,
-		isEnum:  true,
+		nomi:   nomi,
+		isEnum: true,
 		// The spec's anchor-independent identity and the arguments, so another
 		// gen can rebuild this instance over its own kinds for the arguments
 		// (foreign.go's importNamed): the prelude enum is the same in every
@@ -111,7 +107,7 @@ func buildPreludeDef(spec *preludeSpec, args []kind) *typeDef {
 		if pk, carries := vs.payload(args); carries {
 			vd.kind = "positional"
 			vd.payloads = []payload{{k: pk, slot: len(d.slots)}}
-			d.slots = append(d.slots, slotDef{k: pk, users: []string{vs.nomi}})
+			d.slots = append(d.slots, slotDef{k: pk})
 			// The payload graph, so a struct whose field is `Maybe<Bad>`
 			// refuses with it and a `Maybe<Node>` inside a Node is boxed
 			// rather than laid out at infinite size.

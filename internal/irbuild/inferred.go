@@ -118,7 +118,8 @@ func (g *gen) project(t analysis.Type) kind {
 
 	case *analysis.TypeVar:
 		// An inference variable that got solved is its solution, and one
-		// the checker closed (a type no value is made of, closed_vars.go)
+		// the checker closed (a type no value is made of,
+		// internal/analysis/closed_vars.go)
 		// is its closed type.
 		if ty.Resolved != nil {
 			return g.project(ty.Resolved)
@@ -158,7 +159,7 @@ func (g *gen) project(t analysis.Type) kind {
 		// Keyed by NAME, which is generictype.go's own rule for the frame it
 		// shares with this: the frame is pushed only for the length of one
 		// instance's walk, and a nested generic declaration inside that walk is
-		// refused (nestedfn.go), so no unrelated `T` is live inside the window.
+		// refused, so no unrelated `T` is live inside the window.
 		//
 		// That argument is about the window and says nothing about the
 		// OPERAND. So the rule for a caller: pass a type the ENCLOSING
@@ -491,7 +492,7 @@ func (g *gen) siblingNamed(origin, name string, shape func(*typeDef) bool) kind 
 	d := g.mirrorOf(o)
 	if !d.lowerable || !shape(d) {
 		// A mirror the declaring file or the import graph refuses.
-		// It records its OWN reason, which nominalRefusal reports; answering
+		// It records its OWN reason, which declRefusal reports; answering
 		// kindInvalid here is what routes it there.
 		return kindInvalid
 	}

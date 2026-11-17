@@ -26,16 +26,15 @@ import (
 //	Some(7)      unaliased selective import  Name "Some", Resolved.Name "Some"
 //	Json.Obj(m)  qualified, no import symbol Name "Obj",  Resolved nil
 //
-// # Why this exists rather than three re-derivations
+// # Why this exists rather than a derivation per caller
 //
-// It had three: `preludeCall`, `preludeBare` and `stdEnumVariantAt` each
-// decided for themselves what variant a reference named, and TWO of them were
-// wrong in a way an alias exposes. `stdEnumVariantAt` followed `Resolved` FIRST
-// and then compared the canonical name against the caller's local spelling —
-// vacuously right when there is no alias and wrong when there is, which is a
-// guard with a green witness for a rule it did not implement. The prelude pair
-// matched on the local spelling and then looked the local spelling up in the
-// spec's variant list, which cannot contain it.
+// A caller that decides for itself what variant a reference names goes wrong
+// in a way an alias exposes. Following `Resolved` FIRST and then comparing the
+// canonical name against the caller's local spelling is vacuously right when
+// there is no alias and wrong when there is, which is a guard with a green
+// witness for a rule it does not implement. Matching on the local spelling
+// and then looking the local spelling up in a spec's variant list cannot
+// work either: the list does not contain it.
 //
 // One implementation of an observable question, reached by every path, is the
 // same rule dotvariant.go states for construction. Two answers to "what variant

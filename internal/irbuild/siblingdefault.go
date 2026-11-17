@@ -98,8 +98,8 @@ func (g *gen) irFileSlotDefaults(fd *ast.FuncDef, sig *fnSig) {
 // irImplSlotDefaults builds the accessors of a `pub` function of an inherent
 // impl block another file may call, `Fake.new()` against `pub fn new(dialect:
 // Dialect = Dialect.Other("fake"))`, for a call whose file cannot name what
-// the defaults name (siblingAccessorArgs). A generic receiver's members, an
-// interface's impl functions and a Go-bound function build none.
+// the defaults name. A generic receiver's members, an interface's impl
+// functions and a Go-bound function build none.
 func (g *gen) irImplSlotDefaults(d *implDef, it *implItem) {
 	fd := it.decl
 	if g.irMod == nil || g.files == nil || d.iface != nil || d.ifaceName != "" || it.inherited ||

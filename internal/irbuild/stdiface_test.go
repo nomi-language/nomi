@@ -160,8 +160,8 @@ func TestStdIfaceTableNamesResolve(t *testing.T) {
 // none.
 func TestStdIfaceDefsArePackageNeutral(t *testing.T) {
 	for _, d := range stdIfaceDefs() {
-		if d.foreign != "" || d.pkg != "" || d.unit != -1 {
-			t.Fatalf("%s carries a package: foreign=%q pkg=%q unit=%d", d.nomi, d.foreign, d.pkg, d.unit)
+		if d.foreign != "" || d.unit != -1 {
+			t.Fatalf("%s carries a declaring file: foreign=%q unit=%d", d.nomi, d.foreign, d.unit)
 		}
 		for _, m := range d.order {
 			for i, k := range m.params {

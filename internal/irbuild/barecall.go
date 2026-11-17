@@ -14,8 +14,8 @@ import (
 //	interface F { fn shout(v: self) { label(v) } }           an interface's own
 //	                                                          sibling requirement
 //
-// Each is the call its resolution means, as ctrlflow.go's iterOwnerCall is
-// for `import std::iter.Iter.loop`. The first is irqualcall.go's
+// Each is the call its resolution means, as a bare `loop` is for
+// `import std::iter.Iter.loop` (bareIterLoop). The first is irqualcall.go's
 // siblingCall; the second is ownerdecl.go's bareStdMethodCall. The third,
 // like a bare call to any function of the enclosing impl block, is the
 // qualified call `F.label(v)` (barecallimpl.go's bareImplCall, and
@@ -32,9 +32,9 @@ import (
 //
 // The owner is then confirmed POSITIVELY against the stdlib index rather than
 // trusted as a string, and the route is declined outright when this module
-// declares a type or an interface of that name. Handing `implCall` a bare
-// qualifier that resolves locally to a DIFFERENT declaration would match a type
-// identity by its name alone, a silent wrong answer rather than a refusal.
+// declares a type or an interface of that name. A bare qualifier that
+// resolves locally to a DIFFERENT declaration would match a type identity by
+// its name alone, a silent wrong answer rather than a refusal.
 
 // resolveSymbol follows a proxy chain to the symbol that really declares a
 // name. Bounded, because a proxy chain is data rather than a bounded shape.

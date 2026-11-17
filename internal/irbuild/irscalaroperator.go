@@ -45,9 +45,8 @@ func (bl *irScalarBuilder) scalarOperatorCall(t *ast.Call, args irQualArgs, owne
 }
 
 // scalarEqualCall lowers `Int.equal(a, b)` and its Float/String/Bool/Equatable
-// spellings over two scalars of one kind to an `ir.Compare`, which the Go
-// reader spells through `scalarEqualCode` (`==`, or `rt.EqFloat`). Without it
-// the call would reach the stdlib index and become a call to the std
+// spellings over two scalars of one kind to an `ir.Compare`. Without it the
+// call would reach the stdlib index and become a call to the std
 // `Equatable.equal` body.
 //
 // `ir.Compare` does not admit a Unit shape, so a Unit pair declines the body.

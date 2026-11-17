@@ -188,8 +188,9 @@ func vmStdDeclKey(fn *ir.Func, mod *ir.Module, f *stdFunc) string {
 	return file + ":" + name
 }
 
-// vmArgsForKindsIn is vmArgsForKinds for a body of the std module qual, whose
-// own declared types carry that module's qualifier at run time.
+// vmArgsForKindsIn is a sample argument per parameter kind for a body of the
+// std module qual, whose own declared types carry that module's qualifier at
+// run time.
 func vmArgsForKindsIn(params []kind, qual string) ([]any, bool) {
 	args := make([]any, len(params))
 	for i, k := range params {

@@ -83,19 +83,12 @@ type typeDef struct {
 	variants []variantDef
 	// slots are an enum's payload slots, deduped by identical kind.
 	slots []slotDef
-	// tagName is the tag field name a prelude or std enum's spec states
-	// (tagField), copied onto a mirror. Empty for every enum a program
-	// declares.
-	tagName string
 
 	// refusals are the reasons this declaration itself was not lowered.
 	refusals []refusal
-	// blockedBy names the type whose refusal makes this one unlowerable, when
-	// this declaration is fine and a component is not, and blocker is that
-	// type. The pointer is what lets a use site report the ROOT reason rather
-	// than a placeholder naming two types and neither gap; the string stays
-	// because it is what the detail spells. See declRefusal.
-	blockedBy string
+	// blocker is the type whose refusal makes this one unlowerable, when this
+	// declaration is fine and a component is not. The pointer is what lets a
+	// use site report the ROOT reason. See declRefusal.
 	blocker   *typeDef
 	lowerable bool
 	// foreign is the Nomi FILE key of the declaring file when this def is
@@ -291,8 +284,6 @@ type payload struct {
 type slotDef struct {
 	k     kind
 	boxed bool
-	// users names the variants sharing this slot.
-	users []string
 }
 
 func (d *typeDef) variant(name string) *variantDef {
@@ -327,8 +318,8 @@ func (d *typeDef) field(name string) *fieldDef {
 //     and the *typeDefs are interned process-wide, so that home would be
 //     shared by every concurrent `Generate` in the process.
 //
-//   - ONE FIELD WOULD SERVE THREE DIFFERENT WALKS. `zeroSized`, `reaches`
-//     (here) and `firstUninspectable` (inspect.go) each need the guard. The
+//   - ONE FIELD WOULD SERVE TWO DIFFERENT WALKS. `zeroSized` and `reaches`
+//     (here) each need the guard. The
 //     moment one called another, the inner walk's deferred clear would
 //     silently unmark a def the outer walk was still inside and the outer
 //     guard would stop working. That hazard is single-threaded and a lock
@@ -667,8 +658,8 @@ func (g *gen) resolveStructFields(d *typeDef, t *ast.StructDef, tps map[string]b
 				// type this builder cannot represent — it is not a type at
 				// all. Reporting it again under a type-shaped key would file
 				// one obstacle under two names. Keeping one obstacle under
-				// one key is the same rule foreign.go's blockedMirror and
-				// impl.go's implCall are written to.
+				// one key is the same rule foreign.go's blockedMirror is
+				// written to.
 				continue
 			}
 			d.refusals = append(d.refusals, refusal{
@@ -782,7 +773,7 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 			// that node shape to `structuralTypeOf`, which answers for a tuple
 			// annotation. What the payload's TYPE cannot say is how the
 			// value is written and how the slot is stored; both live elsewhere —
-			// see enumtuple.go and assignSlots.
+			// see irvariantvalues.go and assignSlots.
 			k := g.typeOf(v.DataTypeExpr)
 			// kindInvalid: reports — records `non-scalar variant payload` on the declaration.
 			if k == kindInvalid {
@@ -1037,11 +1028,6 @@ func (d *typeDef) assignSlots() {
 				p.slot = len(d.slots) - 1
 			}
 			used[p.slot] = true
-			label := v.nomi
-			if p.nomi != "" {
-				label += "." + p.nomi
-			}
-			d.slots[p.slot].users = append(d.slots[p.slot].users, label)
 		}
 	}
 }
@@ -1067,7 +1053,7 @@ func (g *gen) settleLowerable(order []*typeDef) {
 			for _, c := range d.mentions {
 				if !c.lowerable {
 					d.lowerable = false
-					d.blockedBy, d.blocker = c.nomi, c
+					d.blocker = c
 					changed = true
 					break
 				}
@@ -1301,8 +1287,7 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 	}
 	// A BOUNDED type parameter of the generic function being lowered. Asked
 	// ahead of every declaration lookup because a type parameter SHADOWS a
-	// same-named type for the length of its activation — which is what
-	// installTypeParamConcrete's own shadowing rule says — and asked at all
+	// same-named type for the length of its activation, and asked at all
 	// only while a generic signature or body is open, so nothing else pays for
 	// it. See dict.go: `T` is an existential over its bound, so `List<T>` and
 	// `(T) -> Bool` follow from this one arm rather than needing their own.

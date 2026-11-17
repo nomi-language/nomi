@@ -5,15 +5,9 @@ package irbuild
 //
 // # Why this is not the variant resolver's job
 //
-// bareVariant sends `Type.member` to lookupVariant, which is a VARIANT
-// resolver, and the two arms it fails on carry two unrelated key names:
-//
-//   - `type-qualified member` when the qualifier resolves to a *typeDef that is
-//     not an enum, and
-//   - `type-qualified reference` when it resolves to no type this gen declares.
-//
-// Which of the two a method reference would get depends only on whether the
-// builder has a def for the qualifier. In
+// `Type.member` is also how a variant is spelled, and a variant resolver's
+// answer for a method reference would depend only on whether the builder has
+// a def for the qualifier. In
 // 04-scalars-and-text/strings_test.nomi, lines 25, 29 and 36 are
 // `Iter.map(Byte.to_int)`, `Iter.map(Byte.to_int)`, `Iter.map(Codepoint.to_int)`;
 // `Codepoint` has an opaqueSpecs anchor and `Byte` does not, and that would be
@@ -21,8 +15,8 @@ package irbuild
 // here, before the variant resolver sees it.
 //
 // A CALL of the same method is a different path and lowers:
-// `assert Codepoint.to_int(a) == 65` generates with no refusal, and
-// TestStdMethodCallStillLowers guards it.
+// `assert Codepoint.to_int(a) == 65` lowers with no refusal
+// (stdMethodCallPlan).
 //
 // # Why a NON-LOWERABLE callee keeps its own reason instead
 //
@@ -30,18 +24,16 @@ package irbuild
 // function outside the scalar subset`, because `bytes.Byte` has no rt anchor.
 // Reporting a reference refusal there would claim the reference is the
 // obstacle, and it is not; the callee is. So an unlowerable candidate is
-// refused with ITS OWN reason at the position somebody wrote, which is
-// stdOnceRef's rule for an unsettled `once` and stdlibCall's for a call.
+// refused with ITS OWN reason at the position somebody wrote, as a call of
+// it is.
 //
 // # What this deliberately does NOT claim
 //
-// `type-qualified member` covers four shapes and only this one is a method
-// reference. The other three keep their key and must: `User.to_json(user)` and
-// `Day.add(a, b)` are CALLS whose local impl did not lower (a cascade the call
-// path owns), and `Day.Hours(48)` is a namespaced distinct type's CONSTRUCTOR,
-// not a member at all. The predicate below is therefore the stdlib index and
-// nothing wider — a lookup that answers for exactly the spellings std really
-// declares. TestQualifiedMemberRefusalsKeptTheirOwnKeys is the negative half.
+// Only a method reference is resolved here. `User.to_json(user)` and
+// `Day.add(a, b)` are CALLS, which the call path owns, and `Day.Hours(48)` is
+// a namespaced distinct type's CONSTRUCTOR, not a member at all. The
+// predicate below is therefore the stdlib index and nothing wider — a lookup
+// that answers for exactly the spellings std really declares.
 
 // # What the reference produces
 //
@@ -69,9 +61,8 @@ func (g *gen) stdMethodRefTarget(owner, member string) (*stdFunc, string, string
 	}
 	// A local declaration of the same NAME owns the qualifier and resolves
 	// against this module's tables. Declining rather than refusing
-	// keeps that site's answer the one the local declaration deserves — the same
-	// shadow rule bareOwnerCall applies, for the same reason: a type identity
-	// matched by name is a silent wrong answer.
+	// keeps that site's answer the one the local declaration deserves: a type
+	// identity matched by name is a silent wrong answer.
 	if _, localType := g.types[owner]; localType {
 		return nil, "", "", false
 	}

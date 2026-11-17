@@ -42,7 +42,7 @@ import (
 // Ordering match, and Comparable is the STRONG operator demand: `<` on a type
 // with no `Comparable` impl is a compile-time missing-impl error, unlike `==`,
 // which falls back to structural equality. So the type is the whole ordering
-// surface of the language, not one enum — see compareCall in native.go.
+// surface of the language, not one enum.
 
 // stdEnumSpec is one monomorphic stdlib enum: what this builder believes std
 // declares, and which Go type in rt it is.
@@ -56,8 +56,7 @@ type stdEnumSpec struct {
 	// the reason opaqueSpec.goType is: a rename or a deletion in rt is then a
 	// Go compile error in this file, and the pairing is checked by reflection in tests.
 	goType reflect.Type
-	// tagField is the name of goType's field holding the variant tag. The
-	// shell def carries it as tagName, and
+	// tagField is the name of goType's field holding the variant tag.
 	// TestStdEnumSpecReachesTheRealRtType checks that goType has a uint8
 	// field of this name.
 	tagField string
@@ -100,10 +99,8 @@ type stdEnumVariantSpec struct {
 	// ref is the stdEnumSpecs INDEX a container payload's element names, for the
 	// two container forms, and -1 otherwise.
 	//
-	// Positional rather than by name for stdEnumOrdering's reason, and pinned by
-	// TestStdEnumSpecIndicesNameTheirRow so a row inserted above it fails by
-	// name rather than silently repointing the payload at another enum. A row
-	// may name ITSELF, which is the whole point: `Json.Arr` is `List<Json>`.
+	// Positional rather than by name for stdEnumOrdering's reason. A row may
+	// name ITSELF, which is the whole point: `Json.Arr` is `List<Json>`.
 	ref int
 	// field is the name of goType's field for the payload, empty for a bare
 	// variant. stdEnumDefs keys the def's slots by it: each distinct name is
@@ -1034,14 +1031,12 @@ const stdEnumDirection = 1
 
 // stdEnumPathSegment indexes the PathSegment spec, which std/dynamic's
 // `Error.path` names as its element type. An index rather than a name
-// lookup for stdEnumOrdering's reason, and pinned by
-// TestStdEnumSpecIndicesNameTheirRow so a row inserted above it fails by name
-// rather than silently repointing the field at another enum.
+// lookup for stdEnumOrdering's reason.
 const stdEnumPathSegment = 4
 
 // stdEnumJson indexes the Json spec, which its OWN `Arr` and `Obj` payloads name
 // as their element type. An index rather than a name lookup for
-// stdEnumOrdering's reason, and pinned by TestStdEnumSpecIndicesNameTheirRow.
+// stdEnumOrdering's reason.
 //
 // A self-reference through a constant rather than through a `self` marker on the
 // constructor, because the mechanism is not special to self-reference: a payload
@@ -1102,7 +1097,6 @@ var stdEnumDefs = sync.OnceValue(func() []*typeDef {
 						d.slots = append(d.slots, slotDef{k: f.fieldKind()})
 						slotOf[f.field] = slot
 					}
-					d.slots[slot].users = append(d.slots[slot].users, v.nomi)
 					ps = append(ps, payload{nomi: f.nomi, k: f.fieldKind(), stdDeflt: f.deflt, slot: slot})
 				}
 				d.variants = append(d.variants, variantDef{
@@ -1123,7 +1117,6 @@ var stdEnumDefs = sync.OnceValue(func() []*typeDef {
 				d.slots = append(d.slots, slotDef{k: pk})
 				slotOf[v.field] = slot
 			}
-			d.slots[slot].users = append(d.slots[slot].users, v.nomi)
 			// "struct" for a payloadStructScalar row and "positional"
 			// otherwise, taken from the SPEC's form rather than from anything
 			// about the payload kind — the two are independent, and a scalar
@@ -1154,7 +1147,7 @@ var stdEnumShells = sync.OnceValue(func() []*typeDef {
 	defs := make([]*typeDef, len(stdEnumSpecs))
 	for i := range stdEnumSpecs {
 		s := &stdEnumSpecs[i]
-		defs[i] = &typeDef{nomi: s.nomi, tagName: s.tagField, isEnum: true, lowerable: true, // rtDeclared: rt declares the type (rt/ordering.go, rt/calendar.go,
+		defs[i] = &typeDef{nomi: s.nomi, isEnum: true, lowerable: true, // rtDeclared: rt declares the type (rt/ordering.go, rt/calendar.go,
 			// rt/json.go and beside them), so the def is process-wide and
 			// package-neutral, and typeDecl replays no refusal for it.
 			rtDeclared: true}
@@ -1580,7 +1573,7 @@ func (g *gen) stdEnumVariantAt(variant string, line, col int) (*typeDef, *varian
 // established from the analyzer's resolution of the reference rather than from a
 // name lookup — and a resolution cannot be shadowed the way a scope lookup can.
 // A user enum spelling both names the way std does has a different Origin and
-// gets nothing; TestStdEnumVariantAnchorIsIdentityNotName is that case.
+// gets nothing; TestStdEnumSpecOfSymbolChecksBothHalves holds that.
 //
 // Deliberately NOT written into g.stdEnumByDecl. That table is the module's
 // anchor set and other readers ask it whether a type is NAMEABLE here —
@@ -1657,7 +1650,7 @@ func (g *gen) compareResolves(at ast.Node, k, ord kind) bool {
 		it := impl.items["compare"]
 		return it != nil && len(it.params) == 2 && it.params[0] == k && it.params[1] == k && it.result == ord
 	}
-	if _, found := g.siblingCompareAt(k, ord, at); found {
+	if g.siblingCompareAt(k, ord, at) {
 		return true
 	}
 	if g.stdCompareAt(k, ord) != nil {
@@ -1674,7 +1667,7 @@ func (g *gen) compareResolves(at ast.Node, k, ord kind) bool {
 //
 // Deliberately NOT stdlibImplOf, and the difference is one line: stdlibImplOf
 // returns nil for a receiver whose `def` is nil, i.e. every scalar. That guard
-// is load-bearing where it is — `stdlibEquality` shares it, and admitting a
+// is load-bearing where it is — `stdEquality` shares it, and admitting a
 // scalar there would change which function `==` on a String resolves to, which
 // is a decision about a different operator — but the element of a `List<Int>`
 // IS a scalar and its ordering has to come from somewhere. So the ordering

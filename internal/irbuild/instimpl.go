@@ -15,7 +15,7 @@ import (
 // `impl Contains<String> for Text` beside `impl Contains<Regex> for Text` are
 // two blocks for one (interface, receiver) pair, told apart by their
 // interface type arguments (implDef.instArgs). The front end chose one for
-// each call (analysis' impl_selection.go) and recorded the chosen function on
+// each call (internal/analysis/impl_selection.go) and recorded the chosen function on
 // the call's method reference; every call lowers to a direct call of it. So
 // such blocks never enter implsByIface, whose key is the pair: g.instImpls
 // holds them, and each call route that finds no implsByIface entry asks
@@ -114,7 +114,7 @@ func writePortableKind(b *strings.Builder, k kind) {
 
 // writeDeclKey spells a declaration in a key: by its linkage path, the
 // same in every lowering and every process, a std declaration's or one of
-// a program being lowered (programDeclKeys), and any other by its node.
+// a program being lowered (holdDeclKeys), and any other by its node.
 func writeDeclKey(b *strings.Builder, n ast.Node) {
 	if d, ok := stdLinkNames()[n]; ok {
 		b.WriteString("@" + d.String())
@@ -332,7 +332,6 @@ func (g *gen) foreignIfaceInst(tpl *ast.InterfaceDef, subst map[string]kind) *if
 		decl:      tpl,
 		methods:   make(map[string]*ifaceMethod, len(src.def.order)),
 		foreign:   o.fileKey,
-		pkg:       o.pkg,
 		unit:      o.unit,
 		lowerable: true,
 		instOf:    tpl,

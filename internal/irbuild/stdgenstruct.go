@@ -39,11 +39,11 @@ import (
 //	std/ranges.nomi:24  pub opaque struct Range<T> where T: Comparable { … }
 //
 // A `where T: Comparable` on a std declaration is discharged at the call site
-// by the CONCRETE type argument, for a type as for a function (iterext.go's
-// iterMaxArity makes the same point for functions). `Discrete.next` is never
+// by the CONCRETE type argument, for a type as for a function.
+// `Discrete.next` is never
 // resolved at a type parameter here: the builder knows the element kind
 // statically at every site, so it builds the function a run-time lookup would
-// find and passes it as an ARGUMENT, map.go's `hash, eq` arrangement one
+// find and passes it as an ARGUMENT, rt/map.go's `hash, eq` arrangement one
 // interface up. See rt/range.go, whose functions take `cmp`, `next`, `steps`
 // and `step` as plain Go funcs and resolve nothing.
 //
@@ -73,8 +73,6 @@ type stdGenStructSpec struct {
 	// half; nomi is the other half. See analysis.StructType.Origin.
 	origin string
 	nomi   string
-	// rtType is the row's name with an `rt.` prefix. No code reads it.
-	rtType string
 	// params are the declared type parameter names, in declaration order.
 	params []string
 	// opaque is whether std declares this WITH `opaque`, checked in BOTH
@@ -137,7 +135,7 @@ type stdGenStructField struct {
 	// own vocabulary and
 	// resolves no names by construction, so it cannot mention a type
 	// parameter — there is nothing for an instantiation to substitute into.
-	// `fillFieldDefaults` reads `fieldDef.stdDeflt` off the def, and a def
+	// `fieldDefault` reads `fieldDef.stdDeflt` off the def, and a def
 	// this file builds is an ordinary `*typeDef`, so the fill is shared
 	// rather than reimplemented.
 	//
@@ -157,7 +155,7 @@ type stdGenStructField struct {
 // FUNCTION.
 var stdGenStructSpecs = []stdGenStructSpec{
 	{
-		origin: "std/sets", nomi: "Set", rtType: "rt.Set",
+		origin: "std/sets", nomi: "Set",
 		params: []string{"T"},
 		opaque: true,
 		fields: []stdGenStructField{{
@@ -187,7 +185,7 @@ var stdGenStructSpecs = []stdGenStructSpec{
 		//     than asserted, exactly as stdMaybeField honours its `!shared`.
 		//   - `inclusive` is a Bool, and it is the only field of either family
 		//     that is a bare scalar.
-		origin: "std/ranges", nomi: "Range", rtType: "rt.Range",
+		origin: "std/ranges", nomi: "Range",
 		params: []string{"T"},
 		opaque: true,
 		bounds: [][]string{{"Comparable"}},
@@ -236,7 +234,7 @@ var stdGenStructSpecs = []stdGenStructSpec{
 		// `Receiver.receive`, `Sender.close`) and declares no `Channel.send`,
 		// so nothing may reach the channel through the pair; rt/channel.go
 		// carries that argument in full.
-		origin: "std/channels", nomi: "Channel", rtType: "rt.Channel",
+		origin: "std/channels", nomi: "Channel",
 		params: []string{"T"},
 		fields: []stdGenStructField{{
 			nomi: "sender", decl: "Sender<T>",
@@ -265,7 +263,7 @@ var stdGenStructSpecs = []stdGenStructSpec{
 		// `pub host fn` operations with no Nomi body, and `Generator`'s are
 		// ordinary Nomi source over a seed-threading closure, so an rt
 		// implementation would be a SECOND implementation of one draw sequence.
-		origin: "std/random", nomi: "Generator", rtType: "rt.Generator",
+		origin: "std/random", nomi: "Generator",
 		params: []string{"T"},
 		opaque: true,
 		fields: []stdGenStructField{{
@@ -558,7 +556,7 @@ func buildGenStructDef(g *gen, spec *stdGenStructSpec, args []kind) (*typeDef, b
 		// the builder's own vocabulary so it resolves no names, and a field
 		// carrying the AST form would take types.go's declaring-scope path
 		// instead. stdstruct_test.go asserts that exclusivity for the
-		// monomorphic family and TestStdGenStructDefaultsAreStdDefaults does
+		// monomorphic family and TestStdGenStructDefaultsReachTheDef does
 		// it here.
 		d.fields = append(d.fields, fieldDef{nomi: f.nomi, k: fk, stdDeflt: f.deflt})
 		// The component graph, so a field kind that cannot be LOWERED (as

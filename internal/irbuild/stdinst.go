@@ -279,14 +279,7 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, slot int, ke
 		return nil, "a generic stdlib function with no retained module view: " + f.key
 	}
 	stdBodies(f.module)
-	offer := make(map[*stdCandidate]bool, len(v.settled)+len(v.withCycles))
-	for c := range v.settled {
-		offer[c] = true
-	}
-	for c := range v.withCycles {
-		offer[c] = true
-	}
-	g := newStdGen(v.module, v.path, v.pkg, v.nodes, v.fa, v.cands, offer, v.onces, s.std)
+	g := newStdGen(v.module, v.path, v.pkg, v.nodes, v.fa, v.cands, v.settled, v.onces, s.std)
 	g.stdInsts, g.dc = s, s.dc
 	if c := s.caller; c != nil {
 		g.progLinks = c.programLinks()

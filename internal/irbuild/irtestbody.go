@@ -66,12 +66,9 @@ var irTestBodyObserved func(name string, f *ir.Func)
 
 // irTestBody builds a grouped case's body into a retained `ir.Func` and
 // declares it in this module's test table, or queues an ungrouped case for
-// irRetryWalkOnlyTestBodies. It always answers nil; testCase (tests.go) reads
-// the reason this leaves in g.dc.
-//
-// It DECLINES rather than refuses, exactly as `irScalarBuild` does: the caller
-// reports the refusal with the decline's reason, and a second refusal here
-// would name the same gap twice.
+// irRetryWalkOnlyTestBodies. A case it does not build retains nothing, and
+// the VM reports it as BLOCKED (vm.Machine.Unretained); testCase (tests.go)
+// clears the decline this leaves in g.dc.
 //
 // It is called with the case's scope freshly pushed, before anything else
 // binds the body's names, and the order is load-bearing. `bl.lower`'s
@@ -80,11 +77,11 @@ var irTestBodyObserved func(name string, f *ir.Func)
 // Building first means a body's own names come from `bl.bound`, the
 // `ir.Bind` destinations this builder created, which is the def-use chain
 // the graph carries.
-func (g *gen) irTestBody(c testCaseDecl, name string) *irScalarPlan {
+func (g *gen) irTestBody(c testCaseDecl, name string) {
 	p, group, st := g.irTestBodyBuild(c, name)
 	if st == irTestBodyDeferred {
 		// Observed, linted and declared by irRetryWalkOnlyTestBodies.
-		return nil
+		return
 	}
 	var fn *ir.Func
 	if st == irTestBodyBuilt {
@@ -93,12 +90,9 @@ func (g *gen) irTestBody(c testCaseDecl, name string) *irScalarPlan {
 	if irTestBodyObserved != nil {
 		irTestBodyObserved(name, fn)
 	}
-	if st != irTestBodyBuilt {
-		return nil
+	if st == irTestBodyBuilt {
+		g.irTestBodyDeclare(len(g.irModule().Tests()), name, fn, group)
 	}
-	g.irTestBodyDeclare(len(g.irModule().Tests()), name, fn, group)
-	g.dc.why = "a grouped test case, built for the VM only"
-	return nil
 }
 
 // irTestBodyDeclare lints a retained body and declares it at position at of
@@ -156,7 +150,7 @@ func (g *gen) irTestBodyBuild(c testCaseDecl, name string) (*irScalarPlan, ir.Te
 		return nil, ir.TestGroup{}, irTestBodyDeclined
 	}
 	if irTestGrouped(c) {
-		if p, ok := g.irTestBodyAttempt(c, name, group, irTestGrouped(c)); ok {
+		if p, ok := g.irTestBodyAttempt(c, name, group); ok {
 			return p, group, irTestBodyBuilt
 		}
 		g.dc.close()
@@ -168,7 +162,7 @@ func (g *gen) irTestBodyBuild(c testCaseDecl, name string) (*irScalarPlan, ir.Te
 	// would make later lowering find that mirror instead of building the
 	// `Holder<Int>` instance. Built once `Generate` has walked every module,
 	// nothing it writes can change another body's lowering, so there is
-	// nothing to restore. TestIRTestBody_CorpusWalkRetryMovesNoSource is the guard.
+	// nothing to restore.
 	at := 0
 	if g.irMod != nil {
 		at = len(g.irMod.Tests())
@@ -209,7 +203,7 @@ func (g *gen) irRetryWalkOnlyTestBodiesWith(setup func(testCaseDecl) func()) {
 		prevInTest, prevResult := g.inTest, g.result
 		g.inTest, g.result = true, kindInvalid
 		g.pushScope()
-		p, ok := g.irTestBodyAttempt(r.c, r.name, r.group, true)
+		p, ok := g.irTestBodyAttempt(r.c, r.name, r.group)
 		g.popScope()
 		g.inTest, g.result = prevInTest, prevResult
 		undo()
@@ -314,9 +308,8 @@ func irFlushLateInstances(gens []*gen) {
 	}
 }
 
-// irTestBodyAttempt builds one case's body. Every caller passes walked as
-// true.
-func (g *gen) irTestBodyAttempt(c testCaseDecl, name string, group ir.TestGroup, walked bool) (*irScalarPlan, bool) {
+// irTestBodyAttempt builds one case's body.
+func (g *gen) irTestBodyAttempt(c testCaseDecl, name string, group ir.TestGroup) (*irScalarPlan, bool) {
 	at := g.irNodePos(c.body)
 	fn := ir.NewFunc(at, name)
 	sh := &irFuncShell{fn: fn, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{},
@@ -330,7 +323,7 @@ func (g *gen) irTestBodyAttempt(c testCaseDecl, name string, group ir.TestGroup,
 	bl := &irScalarBuilder{
 		g: g, sh: sh, f: fn, b: sh.entry,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{},
-		inTest: true, testApp: group.Boot != nil, testWalked: walked,
+		inTest: true, testApp: group.Boot != nil,
 		root: c.body,
 		// A block lowered as a value (an arm of an `if` or `case` used as a
 		// value, `x = begin ... end`) opens its own defer scope, as it does in a
@@ -927,7 +920,7 @@ func (bl *irScalarBuilder) pipeStageValues(prefixes []ast.Node) (ir.Temp, kind, 
 // report will print, then the judgement.
 //
 // THE ROWS ARE BUILT BY THE SUBJECT'S OWN LOWERING, not here. A comparison,
-// a call's arguments and `irLogical`'s two branches each record their own
+// a call's arguments and `shortCircuit`'s two branches each record their own
 // operands, because which operands are worth showing is a property of the OPERATOR and
 // not of the assertion. `bl.recording` is the count that says a subject is
 // being lowered and the rows are live.

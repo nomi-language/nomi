@@ -47,11 +47,6 @@ import (
 // Suspension is a build-time fact about where the builder is, not a flag the
 // program reads. testdata/tests_lambda_boundary.nomi is the pin.
 
-// loweredTest is one `test "name" { ... }` as the builder's test table records it.
-type loweredTest struct {
-	name string
-}
-
 // --- collecting the cases --------------------------------------------------
 
 // testSetup is a `group`'s `boot` line and `setup`, as a case in the
@@ -64,9 +59,8 @@ type loweredTest struct {
 // boot rides along even when a group is refused, because a refusal must not
 // hide what is inside it and the boot line's argument is inside it.
 type testSetup struct {
-	// group is the `group` declaration the frame came from, and the identity
-	// probeTestBody dedupes on: a frame is shared by every case in the group,
-	// so probing it per case would report one blocker once per sibling.
+	// group is the `group` declaration the frame came from. A frame is
+	// shared by every case in the group.
 	group ast.Node
 	boot  ast.Node
 	body  ast.Node
@@ -118,11 +112,6 @@ type testCaseDecl struct {
 	// reportRefusal marks the one case that reports it, so a refused group of
 	// six cases is one blocker rather than six.
 	reportRefusal bool
-	// probeSetups are the frames THIS case is responsible for walking when it
-	// is refused, deduped across the module: a chain is shared by every case
-	// beneath it, so the first case under each group carries it and its
-	// siblings carry none. Only used on the refused path.
-	probeSetups []testSetup
 }
 
 // collectTestCases is the builder's half of frontend.CollectTestCases, and it
@@ -156,10 +145,8 @@ func collectTestCases(nodes []ast.Node, declaresTests bool) []testCaseDecl {
 		}
 	}
 	// One refusal per refused CONSTRUCT rather than per case beneath it, and
-	// the first case carries it so the report is in declaration order. The
-	// inherited setup chain is deduped the same way and for the same reason.
+	// the first case carries it so the report is in declaration order.
 	reported := map[ast.Node]bool{}
-	probed := map[ast.Node]bool{}
 	for i := range out {
 		if out[i].refusedBy == "" {
 			continue
@@ -167,13 +154,6 @@ func collectTestCases(nodes []ast.Node, declaresTests bool) []testCaseDecl {
 		if !reported[out[i].refusalAt] {
 			reported[out[i].refusalAt] = true
 			out[i].reportRefusal = true
-		}
-		for _, s := range out[i].setups {
-			if probed[s.group] {
-				continue
-			}
-			probed[s.group] = true
-			out[i].probeSetups = append(out[i].probeSetups, s)
 		}
 	}
 	return out
@@ -233,7 +213,7 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 		// lowering a failure. The front end marks that case InvalidClock and
 		// the runner reports it as failed with its own observable text, and
 		// mirroring the string here would be a second copy of observable text
-		// (trap.go's rule); a refusal is never a wrong answer. Defensive in
+		// (rt/trap.go's rule); a refusal is never a wrong answer. Defensive in
 		// both places — checker.checkTestClock type-checks
 		// the clause against `testing.Clock` first — so it should be
 		// unreachable from legal source. TestClock_UnreadableSpellingRefuses
@@ -249,8 +229,7 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 		}
 	}
 	// A `boot` constructs the active App value its descendants see. This walk
-	// does not stage it: a case under a boot or a setup chain is refused
-	// (testCase -> refuseTestBody), and the VM starts the boot
+	// does not stage it: the VM starts the boot
 	// (vm.Machine.BootTest).
 	local := setups
 	if t.Boot != nil || t.Setup != nil {
@@ -501,7 +480,6 @@ func (g *gen) testCase(c testCaseDecl) {
 	}
 
 	name := strings.Join(c.names, " / ")
-	g.tests = append(g.tests, loweredTest{name: name})
 
 	prevInTest, prevResult := g.inTest, g.result
 	g.inTest, g.result = true, kindInvalid
@@ -510,32 +488,21 @@ func (g *gen) testCase(c testCaseDecl) {
 	// asks `g.lookup`, and a name already bound in the gen's scope would
 	// resolve to an `ir.Ref` no machine can read. irTestBody declares a
 	// grouped case's body in the module's test table and queues an
-	// ungrouped one for irRetryWalkOnlyTestBodies. It always answers nil and
-	// leaves its reason in g.dc. See irtestbody.go.
-	plan := g.irTestBody(c, name)
-	testDecline := g.dc.take()
-	// refuseTestBody closes the decline the build left. Inside a stdlib
-	// module it refuses the case on its own, so its prompt is dropped rather
-	// than the module (stdtests.go).
+	// ungrouped one for irRetryWalkOnlyTestBodies. The decline a case it did
+	// not build left in g.dc is cleared here, so it does not leak into the
+	// next attempt. See irtestbody.go.
+	g.irTestBody(c, name)
+	g.dc.take()
 	g.irBodyObserve(irBodyTestBody, true)
-	switch {
-	case len(c.setups) > 0:
-		g.refuseTestBody(name, irBecause("a test's setup chain, built for the VM only"), c.body)
-	case plan == nil:
-		g.refuseTestBody(name, testDecline, c.body)
-	}
 	g.popScope()
 	g.inTest, g.result = prevInTest, prevResult
 }
 
-// rejectTestBody refuses a case and collects the blockers inside it — as a TEST
-// body, for the reason probeTestBody states.
+// rejectTestBody reports the refusal a case carries.
 //
 // The refusal itself is reported by ONE case per refused construct
 // (reportRefusal), at that construct's own position: a `clock` group of six
 // cases is one `test clock` blamed on the group, not six blamed on its bodies.
-// Every case is still probed, because the blocker set must not be truncated by
-// the outermost refusal.
 //
 // The key is a LITERAL at each g.reject, and the switch is what makes it one
 // rather than passing c.refusedBy straight through. That is not style: the
@@ -544,10 +511,7 @@ func (g *gen) testCase(c testCaseDecl) {
 // a variable there is a key the report cannot name.
 //
 // `test boot` has no arm here: collectTestDecl never sets it, because the
-// construct lowers. The key is still in the report's vocabulary, through
-// appfield.go's stageAppValue, which holds two literal reject sites for it,
-// both naming the reason a boot value could not be established as an app
-// struct.
+// construct lowers.
 func (g *gen) rejectTestBody(c testCaseDecl) {
 	if c.reportRefusal {
 		switch c.refusedBy {

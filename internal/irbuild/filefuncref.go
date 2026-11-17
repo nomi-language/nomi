@@ -82,7 +82,7 @@ func (bl *irScalarBuilder) stdBareFuncRef(t *ast.Ident) (ir.Temp, kind, bool, bo
 
 // stdOwnFuncRef lowers a bare name in a stdlib module's body that names one
 // of the module's top-level functions, a sibling of the cached lowering
-// (stdlibSibling), as a value: `encode` in std/hex is the value `hex.encode`
+// (stdSiblingDecls), as a value: `encode` in std/hex is the value `hex.encode`
 // is. In one of the module's own tests (inTest) the sibling resolves before
 // the cases gen's own table, as a call to it does; elsewhere funcRef asks
 // only once its own table has no lowerable function of the name. handled is

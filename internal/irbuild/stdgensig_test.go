@@ -201,7 +201,7 @@ func TestGenStructSigKindRefusesWhatItCannotShare(t *testing.T) {
 // Its signature is admitted by the `Range` row in the spec table, and its
 // body builds `Range{start: 0, end: None, inclusive: False}`. That literal
 // lowers by the rule for every anchored generic std struct: a struct LITERAL of
-// a std-anchored generic struct is built AT THE ANCHOR (stdgenstructlit.go), and
+// a std-anchored generic struct is built AT THE ANCHOR (stdGenStructMake), and
 // the declaring module is exempt from stdGenStructTypeOf's shadowing carve-out,
 // since a module is not shadowing itself. Without that, `Range<Int>` would mean
 // `rt.Range` from an annotation and a freshly minted instance from a literal,

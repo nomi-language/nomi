@@ -52,8 +52,8 @@ import (
 //
 // `typealias Count Int` introduces no type: `Count` IS `Int`, in both
 // directions, with no conversion. So an alias is recorded as a name-to-KIND
-// binding rather than a `*typeDef`, and `aliasKind` is consulted where a type
-// name is projected. A `type UserId Int` — a distinct — is the opposite and
+// binding rather than a `*typeDef`, and `blockLocalAlias` is consulted where a
+// type name is projected. A `type UserId Int` — a distinct — is the opposite and
 // takes an ordinary def: it converts each way, which is exactly what separates
 // the two in the fixture.
 
@@ -468,13 +468,12 @@ func (g *gen) blockImportedIface(name string) (*ifaceDef, bool) {
 //
 // An alias is transparent, so this is the ONE fact it contributes and there is
 // no def to build. A target the builder has no representation for makes the
-// alias unusable; the refusal is reported at the declaration by
-// blockAliasDecl, so nothing is reported here.
+// alias unusable: a use of the name declines where it is written, so nothing
+// is reported here.
 func (g *gen) aliasTarget(t *ast.TypeAlias) kind {
 	if t == nil || t.TargetTypeExpr == nil || len(t.Bounds) > 0 {
 		// A BOUND alias (`typealias Num Add and Multiply`) names a conjunction
-		// of interfaces rather than a type, so there is no kind to bind and the
-		// declaration is refused at its own position by blockAliasDecl.
+		// of interfaces rather than a type, so there is no kind to bind.
 		return kindInvalid
 	}
 	return g.typeOf(t.TargetTypeExpr)

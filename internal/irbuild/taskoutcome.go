@@ -50,7 +50,7 @@ import (
 //     file the token `Failure` cannot resolve to anything else.
 //
 // The co-declaration is therefore the whole licence, and it is ASSERTED rather
-// than assumed — TestOutcomeFailureIsCoDeclaredWithOutcome reads std's own
+// than assumed — TestOutcome_FailurePayloadMatchesStdSource reads std's own
 // source and fails if the two ever stop sharing a module, because this name
 // check is an identity check only while they do.
 type namedPayloadSpec struct {
@@ -161,7 +161,7 @@ var namedPayloadDefs = sync.OnceValue(func() map[*namedPayloadSpec]*typeDef {
 	defer changingTypes()()
 	defs := make(map[*namedPayloadSpec]*typeDef, len(namedPayloadSpecs))
 	for _, s := range namedPayloadSpecs {
-		d := &typeDef{nomi: s.nomi, tagName: s.tagField, isEnum: true, lowerable: true, rtDeclared: true}
+		d := &typeDef{nomi: s.nomi, isEnum: true, lowerable: true, rtDeclared: true}
 		slotOf := map[string]int{}
 		for i := range s.variants {
 			v := &s.variants[i]
@@ -177,7 +177,6 @@ var namedPayloadDefs = sync.OnceValue(func() map[*namedPayloadSpec]*typeDef {
 				d.slots = append(d.slots, slotDef{k: v.payload})
 				slotOf[v.field] = slot
 			}
-			d.slots[slot].users = append(d.slots[slot].users, v.nomi)
 			d.variants = append(d.variants, variantDef{
 				nomi:     v.nomi,
 				tag:      i + 1,

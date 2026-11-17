@@ -7,8 +7,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// callDefaults follows fillParamDefaults: explicit values are already evaluated,
-// then defaults see module functions and earlier parameters, never caller locals.
+// callDefaults fills the parameters a call leaves out: explicit values are
+// already evaluated, then defaults see module functions and earlier
+// parameters, never caller locals.
 // Module value references remain outside this retained path.
 func (bl *irScalarBuilder) callDefaults(sig *fnSig, args []ir.Temp) bool {
 	return bl.callDefaultsThrough(sig, args, len(args))

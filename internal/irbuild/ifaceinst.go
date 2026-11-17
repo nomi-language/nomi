@@ -162,9 +162,9 @@ func (g *gen) ifaceInstAt(tpl *ast.InterfaceDef, subst map[string]kind) *ifaceIn
 	if m := g.ifaces[tpl.Name]; m != nil && m.decl == tpl && m.foreign != "" {
 		// A sibling file's template: an inherited default is lowered in
 		// that file (ifacedefault.go), which it reaches through these.
-		d.foreign, d.pkg, d.unit = m.foreign, m.pkg, m.unit
+		d.foreign, d.unit = m.foreign, m.unit
 	} else if o := g.templateOwner(tpl); o != nil {
-		d.foreign, d.pkg, d.unit = o.fileKey, o.pkg, o.unit
+		d.foreign, d.unit = o.fileKey, o.unit
 	}
 	if t := g.stdProgIfaces[tpl]; t != nil {
 		// A std generic interface's instance (stdprogiface.go).
@@ -337,9 +337,9 @@ func (g *gen) popIfaceSubst() {
 // lowering.
 func (g *gen) ifaceMethodTypeParamIsOpen(im *ast.InterfaceMethod) bool {
 	// A method's OWN type parameter, and the FRAME is consulted rather than the
-	// count: ifaceMethodMonoCall binds a method's own parameter per call, and
-	// under that frame `K` is a ground kind. With no frame open every parameter
-	// is unbound and every clause refuses.
+	// count: a method's own parameter is bound per call, and under that frame
+	// `K` is a ground kind. With no frame open every parameter is unbound and
+	// every clause refuses.
 	if g.unboundTypeParams(im.TypeParams) {
 		return true
 	}

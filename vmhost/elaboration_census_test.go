@@ -90,10 +90,8 @@ func TestElaborationCensus(t *testing.T) {
 // corpus, the stdlib's modules with their tests, the tour, the spec and
 // irbuild's fixtures) and fails on any violation whose construct is "call"
 // or "expr", with or without "derived", or whose implicit category is one
-// the checker now records (gatedImplicit). A variable inference left open
+// the checker records (gatedImplicit, all ten). A variable inference left open
 // counts as closed once the checker has closed it (analysis.TypeVar.Closed).
-// The other "implicit" categories are reported by TestElaborationCensus and
-// gated nowhere yet.
 func TestElaborationGate(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")

@@ -183,9 +183,6 @@ func TestChannelSpecsMatchStdSource(t *testing.T) {
 		if !markerValidated[i] {
 			t.Errorf("%s.%s: std does not declare it in the shape the spec describes", s.origin, s.nomi)
 		}
-		if !rtNamed(s.goType) {
-			t.Errorf("%s.%s: goType is not a named top-level type in rt", s.origin, s.nomi)
-		}
 	}
 
 	if channelSpec == nil {

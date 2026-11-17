@@ -134,7 +134,7 @@ func (g *gen) patternParamKind(p ast.Param, at ast.Node) (kind, bool) {
 		return k, true
 	}
 	var head ast.TypeExpr
-	// irPattern reads `Pair(a, b)` as the distinct type's pattern.
+	// `Pair(a, b)` reads as the distinct type's pattern.
 	switch pat := ast.WithoutAs(p.Destructure).(type) {
 	case *ast.StructPattern:
 		head = pat.TypeName
@@ -293,8 +293,9 @@ func (g *gen) destructureStruct(p *ast.StructPattern, src expr, at ast.Node) boo
 // parameter — the BRACE-shaped counterpart of destructureEnum's tuple shape.
 //
 // This is the third place the same match runs: `case` reaches the shape
-// through case.go's structArm, and destructureStruct routes an enum here rather
-// than refusing it as a pattern type mismatch. The corpus witness is
+// through irvariantpattern.go's structVariantCaseTest, and destructureStruct
+// routes an enum here rather than refusing it as a pattern type mismatch. The
+// corpus witness is
 // 10-generics-and-type-wrappers/embedded_variants_test.nomi:78,
 // `fn int_area(IntShape.IntCircle{r}) -> Int`, two lines below a tuple-shaped
 // `NumericIdentifier.NumericUserId(n)`.
@@ -323,8 +324,8 @@ func (g *gen) destructureVariantBraces(p *ast.StructPattern, d *typeDef, src exp
 		// construction spellings arrive here — `Box.Extent{wide: 1}`, which
 		// wraps at the literal, and a bare `Extent{wide: 1}` coerced at the
 		// argument — because coerce() has already wrapped the second by the
-		// time this runs. case.go's structArm says the same thing about the
-		// `case` path.
+		// time this runs. irvariantpattern.go's embeddedStructCaseTest does
+		// the same on the `case` path.
 		if v.embeds.isDistinct {
 			g.reject("pattern type mismatch",
 				d.nomi+"."+v.nomi+" embeds the distinct type "+v.embeds.nomi+", which has no fields", at)
@@ -332,8 +333,8 @@ func (g *gen) destructureVariantBraces(p *ast.StructPattern, d *typeDef, src exp
 			return false
 		}
 		if v.embeds.isEnum {
-			// case.go's structArm carries the reasoning; this is the
-			// irrefutable-pattern half of the same rule. Both arms or neither:
+			// This is the irrefutable-pattern half of the rule the `case`
+			// path follows. Both arms or neither:
 			// one of two spellings guarded is the missing-arm defect, and an
 			// unguarded `destructureFields` over an enum's empty field list
 			// binds nothing and succeeds, which is a wrong answer rather than a
@@ -369,8 +370,7 @@ func (g *gen) destructureVariantBraces(p *ast.StructPattern, d *typeDef, src exp
 // One implementation, shared by the tuple shape and the brace shape, because
 // the three refusals are properties of the ENUM and the HEAD and nothing about
 // them depends on which node spelled the pattern. The probe differs — a payload
-// sub-pattern against a field list — so it arrives as a closure, which is the
-// shape attach.go already uses for the same reason.
+// sub-pattern against a field list — so it arrives as a closure.
 //
 // `len(d.variants) != 1` is a guard the checker also enforces (a refutable
 // parameter pattern gets a "use a `case` in the body" diagnostic), kept here
