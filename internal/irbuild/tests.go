@@ -249,8 +249,7 @@ func collectTestDecl(t *ast.TestDecl, owner ast.Node, prefix []string, setups []
 		}
 	}
 	// A `boot` constructs the active App value its descendants see. This walk
-	// does not stage it: a case under a boot or a setup chain is refused
-	// (testCase -> refuseTestBody), and the VM starts the boot
+	// does not stage it: the VM starts the boot
 	// (vm.Machine.BootTest).
 	local := setups
 	if t.Boot != nil || t.Setup != nil {
@@ -510,20 +509,12 @@ func (g *gen) testCase(c testCaseDecl) {
 	// asks `g.lookup`, and a name already bound in the gen's scope would
 	// resolve to an `ir.Ref` no machine can read. irTestBody declares a
 	// grouped case's body in the module's test table and queues an
-	// ungrouped one for irRetryWalkOnlyTestBodies. It always answers nil and
-	// leaves its reason in g.dc. See irtestbody.go.
-	plan := g.irTestBody(c, name)
-	testDecline := g.dc.take()
-	// refuseTestBody closes the decline the build left. Inside a stdlib
-	// module it refuses the case on its own, so its prompt is dropped rather
-	// than the module (stdtests.go).
+	// ungrouped one for irRetryWalkOnlyTestBodies. The decline a case it did
+	// not build left in g.dc is cleared here, so it does not leak into the
+	// next attempt. See irtestbody.go.
+	g.irTestBody(c, name)
+	g.dc.take()
 	g.irBodyObserve(irBodyTestBody, true)
-	switch {
-	case len(c.setups) > 0:
-		g.refuseTestBody(name, irBecause("a test's setup chain, built for the VM only"), c.body)
-	case plan == nil:
-		g.refuseTestBody(name, testDecline, c.body)
-	}
 	g.popScope()
 	g.inTest, g.result = prevInTest, prevResult
 }

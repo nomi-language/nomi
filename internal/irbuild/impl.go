@@ -1511,6 +1511,8 @@ func (g *gen) implFunc(d *implDef, it *implItem) {
 // bindImpl refuses an impl whose receiver has no runtime identity when the
 // block supplies a function an erased receiver could reach. The dispatch
 // entries themselves are recorded by irRecordImpls (irappboot.go).
+// Asking hasTID also records a local named receiver's identity in g.tids,
+// which another file's hasTID reads for its mirror of the type.
 //
 // Nothing is checked when the interface is not resolved: the impl's functions
 // are still lowered and still reachable through a concrete qualifier.

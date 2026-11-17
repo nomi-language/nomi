@@ -13,21 +13,7 @@ package irbuild
 
 import (
 	"strconv"
-
-	"github.com/nomi-language/nomi/internal/ast"
 )
-
-// irNotLowered prefixes the construct every such refusal is filed under. The
-// builder's own reason follows it, so the blocker tally ranks reasons.
-const irNotLowered = "not lowered to IR"
-
-// irNotLoweredConstruct is the construct key for one decline reason.
-func irNotLoweredConstruct(reason string) string {
-	if reason == "" {
-		reason = "no reason recorded"
-	}
-	return irNotLowered + ": " + reason
-}
 
 // irDeclined is one decline: the builder's reason and, when the decline was
 // taken at an expression, that expression's position.
@@ -92,18 +78,4 @@ func (g *gen) stdUnloweredWrappers(cands []*stdCandidate) {
 			}
 		}
 	}
-}
-
-// refuseTestBody closes a test case's decline. In a stdlib module it rejects
-// the case alone, under the decline's reason; in a user file it consumes the
-// open decline as unloweredBody does.
-func (g *gen) refuseTestBody(name string, d irDeclined, at ast.Node) {
-	if g.stdModule != "" {
-		if d.why == "" {
-			d = g.dc.take()
-		}
-		g.reject(irNotLoweredConstruct(d.why), "test "+strconv.Quote(name), at)
-		return
-	}
-	g.unloweredBody(d)
 }

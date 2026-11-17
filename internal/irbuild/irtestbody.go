@@ -66,12 +66,9 @@ var irTestBodyObserved func(name string, f *ir.Func)
 
 // irTestBody builds a grouped case's body into a retained `ir.Func` and
 // declares it in this module's test table, or queues an ungrouped case for
-// irRetryWalkOnlyTestBodies. It always answers nil; testCase (tests.go) reads
-// the reason this leaves in g.dc.
-//
-// It DECLINES rather than refuses, exactly as `irScalarBuild` does: the caller
-// reports the refusal with the decline's reason, and a second refusal here
-// would name the same gap twice.
+// irRetryWalkOnlyTestBodies. A case it does not build retains nothing, and
+// the VM reports it as BLOCKED (vm.Machine.Unretained); testCase (tests.go)
+// clears the decline this leaves in g.dc.
 //
 // It is called with the case's scope freshly pushed, before anything else
 // binds the body's names, and the order is load-bearing. `bl.lower`'s
@@ -80,11 +77,11 @@ var irTestBodyObserved func(name string, f *ir.Func)
 // Building first means a body's own names come from `bl.bound`, the
 // `ir.Bind` destinations this builder created, which is the def-use chain
 // the graph carries.
-func (g *gen) irTestBody(c testCaseDecl, name string) *irScalarPlan {
+func (g *gen) irTestBody(c testCaseDecl, name string) {
 	p, group, st := g.irTestBodyBuild(c, name)
 	if st == irTestBodyDeferred {
 		// Observed, linted and declared by irRetryWalkOnlyTestBodies.
-		return nil
+		return
 	}
 	var fn *ir.Func
 	if st == irTestBodyBuilt {
@@ -93,12 +90,9 @@ func (g *gen) irTestBody(c testCaseDecl, name string) *irScalarPlan {
 	if irTestBodyObserved != nil {
 		irTestBodyObserved(name, fn)
 	}
-	if st != irTestBodyBuilt {
-		return nil
+	if st == irTestBodyBuilt {
+		g.irTestBodyDeclare(len(g.irModule().Tests()), name, fn, group)
 	}
-	g.irTestBodyDeclare(len(g.irModule().Tests()), name, fn, group)
-	g.dc.why = "a grouped test case, built for the VM only"
-	return nil
 }
 
 // irTestBodyDeclare lints a retained body and declares it at position at of
