@@ -282,7 +282,7 @@ func DropEach[T any](fr *Frame, src Seq[T], n int64, yield func(fr *Frame, item 
 	})
 }
 
-// SeqDrop is `pub fn drop<T>(source: Iter<T>, n: Int) -> Iter<T>`.
+// SeqDrop is `pub fn drop<T>(source: Iter<T>, n: NonNegativeInt) -> Iter<T>`.
 func SeqDrop[T any](src Seq[T], n int64) Seq[T] {
 	return Seq[T]{Run: func(fr *Frame, yield func(fr *Frame, item T) bool) bool {
 		return DropEach(fr, src, n, yield)

@@ -2385,9 +2385,12 @@ from -2^63 to 2^63 - 1. A std
 function whose limit is 64 bits takes one, so `Int64.try_from(n)` checks a
 computed value before the call. A std function whose argument
 would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
-`String.repeat`'s count, `Int.bit_count`'s argument and the digit counts
-of `Int.format` and `Float.format_percent` are `NonNegativeInt`s, so
-`Int.pow(2, -1)` is
+`Int.bit_count`'s argument, a count of elements or characters
+(`Iter.take`, `Iter.drop`, `Iter.combinations`, `String.take`,
+`String.drop`, `String.repeat`), the width of `String.pad_start` and
+`String.pad_end`, and the digit counts of `Int.format`,
+`Float.format_percent` and `Duration.clock` are `NonNegativeInt`s, so
+`Int.pow(2, -1)` and `Iter.take(xs, -1)` are
 ``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``; a size
 that must hold something is a `PositiveInt` (`Channel.buffered`'s
 capacity, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`); and
@@ -4751,8 +4754,8 @@ over 64 bits (a hash, a checksum). `derive Hashable` mixes with them.
 Where a value must fit a machine integer, the boundary says so:
 
 - An index, a count or a size past 64 bits reads as past any collection:
-  `Iter.get(xs, Int.pow(10, 30))` is `None`, `Iter.take(xs, Int.pow(10, 30))`
-  takes all of `xs`, and `Vector.get(v, Int.pow(10, 30))!` traps as any index
+  `Iter.get(xs, Int.pow(10, 30))` is `None`, `Iter.take(xs, n)` with `n`
+  past 64 bits takes all of `xs`, and `Vector.get(v, Int.pow(10, 30))!` traps as any index
   out of range does.
 - A Go function bound with `go` (§19) that takes `int64`, `int` or a narrower
   integer declares a parameter type whose every value it holds: `Int64`, or

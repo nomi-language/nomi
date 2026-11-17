@@ -27,7 +27,9 @@ end
 
 /// Maps each letter of `alphabet` to the letter `key` places after it.
 fn shifted(alphabet: Range<Codepoint>, key: Int) -> Map<Codepoint, Codepoint>
-    rotated = alphabet |> Iter.cycle() |> Iter.drop(Int.modulo(key, 26))
+    // `Int.modulo` by 26 is 0 to 25, which its Int result does not say.
+    turn = Int.max(Int.modulo(key, 26), 0)
+    rotated = alphabet |> Iter.cycle() |> Iter.drop(turn)
     Iter.zip(alphabet, rotated) |> Iter.to_map()
 end
 

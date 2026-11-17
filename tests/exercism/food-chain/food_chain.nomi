@@ -34,6 +34,7 @@ once closing = "I don't know why she swallowed the fly. Perhaps she'll die."
 /// an empty line between two verses.
 pub fn recite(start: Int, stop: Int) -> List<String>
     start..=stop
+    |> Iter.flat_map(PositiveInt.try_from)
     |> Iter.map(verse)
     |> Iter.intersperse([""])
     |> Iter.flatten()
@@ -42,7 +43,7 @@ end
 
 /// Verse `number`: the new animal, what she said about it, and every animal
 /// caught back down to the fly.
-fn verse(number: Int) -> List<String>
+fn verse(number: PositiveInt) -> List<String>
     if number > Iter.count(animals) then return horse_verse
 
     swallowed = animals |> Iter.take(number) |> Iter.reverse()

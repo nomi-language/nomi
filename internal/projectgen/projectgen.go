@@ -768,9 +768,7 @@ end
 
 /// The item at k, if there is one.
 pub fn pick%[1]d<T>(items: List<T>, k: Int) -> Maybe<T>
-    items
-    |> Iter.drop(k)
-    |> Iter.first()
+    Iter.get(items, k)
 end
 
 `, i)
