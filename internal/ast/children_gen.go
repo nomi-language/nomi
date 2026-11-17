@@ -583,6 +583,8 @@ func childrenOfDynamic(v any, fn func(Node)) {
 		if v != nil {
 			childrenOfCaseBranch(v, fn)
 		}
+	case DollarRef:
+	case *DollarRef:
 	case EmbedPattern:
 	case *EmbedPattern:
 	case EmbeddedFile:
@@ -1890,6 +1892,7 @@ var generatedTypes = []any{
 	(*With)(nil),
 	*new(AttachedTestAfter), (*AttachedTestAfter)(nil),
 	*new(CaseBranch), (*CaseBranch)(nil),
+	*new(DollarRef), (*DollarRef)(nil),
 	*new(EmbedPattern), (*EmbedPattern)(nil),
 	*new(EmbeddedFile), (*EmbeddedFile)(nil),
 	*new(EnumVariant), (*EnumVariant)(nil),

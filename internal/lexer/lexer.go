@@ -464,6 +464,13 @@ func (l *lexer) scanString(tag string) {
 	buf := make([]byte, 0, 32)
 	hasInterpolation := false
 	firstPart := true
+	// The `$name`s of the text being read (token.DollarRef), the byte of
+	// text before the cursor (0 at the text's start and after an escape),
+	// and where the literal's opening token is once one of its texts
+	// holds a `$name`.
+	var dollars []token.DollarRef
+	prev := byte(0)
+	openPos, openTok, anyDollars := l.pos-1, -1, false
 
 	for !l.atEnd() {
 		ch := l.peek()
@@ -474,13 +481,17 @@ func (l *lexer) scanString(tag string) {
 			if hasInterpolation {
 				// Closing token: STRING_END regardless of tagged-ness.
 				// Tag was attached only to the opening START.
-				l.tokens = append(l.tokens, token.Token{Type: token.STRING_END, Lexeme: string(buf), Line: startLine, Col: startCol})
+				l.tokens = append(l.tokens, token.Token{Type: token.STRING_END, Lexeme: string(buf), Line: startLine, Col: startCol, Dollars: dollars})
 			} else {
 				kind := token.STRING_LITERAL
 				if tag != "" {
 					kind = token.TAGGED_STRING_LITERAL
 				}
-				l.tokens = append(l.tokens, token.Token{Type: kind, Lexeme: string(buf), Tag: tag, Line: startLine, Col: startCol})
+				openTok = len(l.tokens)
+				l.tokens = append(l.tokens, token.Token{Type: kind, Lexeme: string(buf), Tag: tag, Line: startLine, Col: startCol, Dollars: dollars})
+			}
+			if anyDollars || len(dollars) > 0 {
+				l.tokens[openTok].Source = l.source[openPos:l.pos]
 			}
 			return
 		}
@@ -531,6 +542,7 @@ func (l *lexer) scanString(tag string) {
 				l.illegalString(`invalid escape \`+string(rune(esc)), startLine, startCol)
 				return
 			}
+			prev = 0
 			continue
 		}
 
@@ -542,11 +554,14 @@ func (l *lexer) scanString(tag string) {
 				if tag != "" {
 					kind = token.TAGGED_STRING_START
 				}
-				l.tokens = append(l.tokens, token.Token{Type: kind, Lexeme: string(buf), Tag: tag, Line: startLine, Col: startCol})
+				openTok = len(l.tokens)
+				l.tokens = append(l.tokens, token.Token{Type: kind, Lexeme: string(buf), Tag: tag, Line: startLine, Col: startCol, Dollars: dollars})
 				firstPart = false
 			} else {
-				l.tokens = append(l.tokens, token.Token{Type: token.STRING_PART, Lexeme: string(buf), Line: startLine, Col: startCol})
+				l.tokens = append(l.tokens, token.Token{Type: token.STRING_PART, Lexeme: string(buf), Line: startLine, Col: startCol, Dollars: dollars})
 			}
+			anyDollars = anyDollars || len(dollars) > 0
+			dollars, prev = nil, 0
 			buf = buf[:0]
 			l.advance() // skip '$'
 			l.advance() // skip '{'
@@ -566,13 +581,33 @@ func (l *lexer) scanString(tag string) {
 				l.illegalString(invalidUTF8InString, openLine, openCol)
 				return
 			}
+			prev = 0
 			continue
 		}
+		if ch == '$' && tag == "" {
+			dollars = l.noteDollar(dollars, prev)
+		}
 		buf = append(buf, byte(ch))
+		prev = ch
 		l.advance()
 	}
 
 	l.illegalString(`unterminated string; close it with "`, openLine, openCol)
+}
+
+// noteDollar adds to dollars the `$name` at the cursor, a `$` in a
+// string's text with prev the byte of text before it: the `$` and the
+// identifier after it, when there is one and prev is no `$`, `{` or
+// backslash (token.DollarRef).
+func (l *lexer) noteDollar(dollars []token.DollarRef, prev byte) []token.DollarRef {
+	if prev == '$' || prev == '{' || prev == '\\' || !isIdentStart(l.peekAt(1)) {
+		return dollars
+	}
+	end := l.pos + 2
+	for end < len(l.source) && isIdentPart(l.source[end]) {
+		end++
+	}
+	return append(dollars, token.DollarRef{Name: l.source[l.pos+1 : end], Line: l.line, Col: l.col})
 }
 
 // invalidUTF8InString is the problem a string literal holding a byte that
@@ -661,9 +696,10 @@ func (l *lexer) scanInterpolation() bool {
 
 // tripleStringPart holds either a text segment or a placeholder for interpolated tokens.
 type tripleStringPart struct {
-	isText bool
-	text   string
-	tokens []token.Token // interpolated expression tokens
+	isText  bool
+	text    string
+	dollars []token.DollarRef // the `$name`s of a text segment
+	tokens  []token.Token     // interpolated expression tokens
 }
 
 // scanTripleStringWithMode scans a triple-quoted string body. The
@@ -708,13 +744,17 @@ func (l *lexer) scanTripleStringWithMode(raw bool, tag string) {
 	var parts []tripleStringPart
 	buf := make([]byte, 0, 128)
 	hasInterpolation := false
+	// The `$name`s of the text being read and the byte of text before the
+	// cursor, as scanString keeps them.
+	var dollars []token.DollarRef
+	prev := byte(0)
 
 	for !l.atEnd() {
 		ch := l.peek()
 
 		// Check for closing """
 		if ch == '"' && l.peekAt(1) == '"' && l.peekAt(2) == '"' {
-			parts = append(parts, tripleStringPart{isText: true, text: string(buf)})
+			parts = append(parts, tripleStringPart{isText: true, text: string(buf), dollars: dollars})
 			l.advance()
 			l.advance()
 			l.advance()
@@ -761,7 +801,7 @@ func (l *lexer) scanTripleStringWithMode(raw bool, tag string) {
 				if tag != "" {
 					kind = token.TAGGED_TRIPLE_STRING_LITERAL
 				}
-				l.tokens = append(l.tokens, token.Token{Type: kind, Lexeme: content, Tag: tag, Line: startLine, Col: startCol, EndLine: endLine, EndCol: endCol, Indent: len(indent)})
+				l.tokens = append(l.tokens, token.Token{Type: kind, Lexeme: content, Tag: tag, Line: startLine, Col: startCol, EndLine: endLine, EndCol: endCol, Indent: len(indent), Dollars: dollars})
 			} else {
 				firstText := true
 				// Track whether the *next* text part begins at a line
@@ -783,10 +823,10 @@ func (l *lexer) scanTripleStringWithMode(raw bool, tag string) {
 							} else {
 								tt = ""
 							}
-							l.tokens = append(l.tokens, token.Token{Type: kind, Lexeme: stripped, Tag: tt, Line: startLine, Col: startCol, EndLine: endLine, EndCol: endCol, Indent: len(indent)})
+							l.tokens = append(l.tokens, token.Token{Type: kind, Lexeme: stripped, Tag: tt, Line: startLine, Col: startCol, EndLine: endLine, EndCol: endCol, Indent: len(indent), Dollars: p.dollars})
 							firstText = false
 						} else {
-							l.tokens = append(l.tokens, token.Token{Type: token.TRIPLE_STRING_PART, Lexeme: stripped, Line: startLine, Col: startCol, EndLine: endLine, EndCol: endCol})
+							l.tokens = append(l.tokens, token.Token{Type: token.TRIPLE_STRING_PART, Lexeme: stripped, Line: startLine, Col: startCol, EndLine: endLine, EndCol: endCol, Dollars: p.dollars})
 						}
 						// Update nextAtLineStart for whatever text part
 						// follows. Subsequent parts after this text are
@@ -830,13 +870,15 @@ func (l *lexer) scanTripleStringWithMode(raw bool, tag string) {
 			l.advance()
 			l.advance()
 			l.advance()
+			prev = 0
 			continue
 		}
 
 		if !raw && ch == '$' && l.peekAt(1) == '{' {
 			// Start interpolation (regular triple only — raw treats
 			// `${` as verbatim text).
-			parts = append(parts, tripleStringPart{isText: true, text: string(buf)})
+			parts = append(parts, tripleStringPart{isText: true, text: string(buf), dollars: dollars})
+			dollars, prev = nil, 0
 			buf = buf[:0]
 			hasInterpolation = true
 			l.advance() // skip '$'
@@ -862,6 +904,7 @@ func (l *lexer) scanTripleStringWithMode(raw bool, tag string) {
 				l.illegalString(invalidUTF8InString, startLine, startCol)
 				return
 			}
+			prev = 0
 			continue
 		}
 		// No escape processing — backslashes are literal in both
@@ -871,7 +914,11 @@ func (l *lexer) scanTripleStringWithMode(raw bool, tag string) {
 			l.advance()
 			continue
 		}
+		if ch == '$' && !raw && tag == "" {
+			dollars = l.noteDollar(dollars, prev)
+		}
 		buf = append(buf, byte(ch))
+		prev = ch
 		l.advance()
 		if stripAttachedPrompts && ch == '\n' {
 			l.skipAttachedTestPromptPrefix()

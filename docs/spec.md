@@ -469,6 +469,12 @@ implement `Display` (§12); `"${Unit}"` is
 followed by `{` is text (`$5`, `$$`), and `$${n}` is a `$` followed by an
 interpolation. `#`, `#{` and braces are text.
 
+A `$name` is text too, so a quoted or triple-quoted string that writes one
+where a value named `name` is in scope (a parameter, a binding or a `once`)
+compiles with the warning `` `$name` is text here, not the value of `name`:
+Nomi interpolates with `${...}`, not `$` ``, whose help is the literal with
+`${name}` in its place; `\u{24}name` writes the same text with no warning.
+
 ```nomi
 fn main()
     name = "Ada"
@@ -8848,7 +8854,7 @@ A name is in scope only through an import, so a std type or module used without 
 
 #### Unused imports are errors
 
-An imported item that nothing in the file uses is an error. There are no warnings in Nomi. The unit is the item: in `import std::calendar.{Days, Months}` with `Months` unused, the error is at `Months`, `imported name 'Months' is unused — remove it from the import`. An unused file import is `imported module 'io' is unused — remove the import`, and an unused directory import `imported directory 'admin' is unused — remove the import`.
+An imported item that nothing in the file uses is an error, not a warning. Nomi warns only where a program is legal and probably not what its writer meant: an `embed` pattern with a missing base, and `$name` in a string where a value `name` is in scope (§3 *String Literals*). The unit is the item: in `import std::calendar.{Days, Months}` with `Months` unused, the error is at `Months`, `imported name 'Months' is unused — remove it from the import`. An unused file import is `imported module 'io' is unused — remove the import`, and an unused directory import `imported directory 'admin' is unused — remove the import`.
 
 - An aliased item is used through its alias.
 - `self` in a brace list is its own item, used when the name it binds is used.

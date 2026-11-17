@@ -232,7 +232,9 @@ checked, and a summary last.
   no end.
 - `severity` is `error`, which stops the program, or `warning`, which
   fails no file and is not counted in the summary: an `embed` pattern
-  whose folder does not exist yet (code `embed-missing`), or a type
+  whose folder does not exist yet (code `embed-missing`), a string that
+  writes `$name` where a value named `name` is in scope, with the fix that
+  writes `${name}` (code `dollar-interpolation`), or a type
   parameter the style guide writes as an interface value, with the fix
   that does (code `interface-value-parameter`, from `nomi check` only), or
   `hint`, under `--hints` only, which fails no file either.
@@ -1599,7 +1601,8 @@ coding agent asks the compiler through `nomi mcp`
 `nomi-lsp` gives diagnostics, hover, go-to-definition, completion, rename
 and code actions. Its diagnostics are `nomi check`'s, including code the
 program reaches that type-checks but cannot be compiled to run yet, and it
-reports each `todo` and `dbg` as a warning.
+reports each `todo` and `dbg` as a warning, and each string that writes
+`$name` where a `name` is in scope, with a quick fix that writes `${name}`.
 
 **Hover.** On a keyword, hover shows the construct it starts, what it does
 there and a link to the page that teaches it, following the place it

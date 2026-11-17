@@ -162,8 +162,20 @@ type StringPart interface {
 }
 
 // StringText is a literal text segment inside an interpolated string.
+// Dollars are the `$name`s it writes (DollarRef).
 type StringText struct {
-	Value string
+	Value   string
+	Dollars []DollarRef
+}
+
+// DollarRef is a `$name` written in the text of a quoted or triple-quoted
+// string without a tag, as the lexer recorded it (token.DollarRef): the
+// name and the position of its `$`. The name is text; the checker warns
+// when it names a value in scope.
+type DollarRef struct {
+	Name string
+	Line int
+	Col  int
 }
 
 func (StringText) stringPart() {}
@@ -552,6 +564,11 @@ type StringLit struct {
 	// last line is the source line above EndLine.
 	EndLine int
 	EndCol  int
+	// Dollars are the `$name`s the text writes (DollarRef), and Source the
+	// literal as written, quotes included, when it is a one-line literal
+	// with one: what a warning about them shows rewritten.
+	Dollars []DollarRef
+	Source  string
 }
 
 func (*StringLit) NodeType() string { return "StringLit" }
@@ -570,6 +587,9 @@ type StringInterp struct {
 	// triple-quoted literal, and zero otherwise.
 	EndLine int
 	EndCol  int
+	// Source is StringLit's: a one-line literal as written, when one of
+	// its text parts holds a DollarRef.
+	Source string
 }
 
 func (*StringInterp) NodeType() string { return "StringInterp" }

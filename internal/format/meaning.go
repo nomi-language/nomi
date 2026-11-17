@@ -474,6 +474,11 @@ func equalAST(a, b reflect.Value, path string) (string, bool) {
 			if t == reflect.TypeOf(ast.StructFieldVal{}) && name == "Source" {
 				continue
 			}
+			// A string literal's Source is its text as written, for a
+			// warning's help; its Value and Parts hold what it means.
+			if (t == reflect.TypeOf(ast.StringLit{}) || t == reflect.TypeOf(ast.StringInterp{})) && name == "Source" {
+				continue
+			}
 			if t == reflect.TypeOf(ast.Param{}) && name == "Name" &&
 				strings.HasPrefix(a.Field(i).String(), "__destr_") && strings.HasPrefix(b.Field(i).String(), "__destr_") {
 				continue
