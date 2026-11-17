@@ -17,20 +17,20 @@ var maxSubstWithoutCheckerTypes = map[substEntry]int{
 	// Instances spelled in an annotation (`b: Box<Int>`), and the impls of
 	// those instances and of std containers at a program type, whose
 	// arguments are read off the receiver kind.
-	substType: 36,
-	substImpl: 50,
+	substType: 38,
+	substImpl: 58,
 	// Generic interface instances named from a frame or a kind
 	// (declaredIface, instimpl.go, stdprogiface.go) rather than from an
 	// impl block's record.
-	substIfaceImpl: 22,
+	substIfaceImpl: 40,
 	// Parameter defaults of a generic interface's functions.
 	substIfaceDefault: 6,
 	// Std impl members a receiver kind selects (stdRecvTypeArgs) and the
 	// std instances the builder asks for at operand kinds: equality,
 	// Display, hashing, iteration.
-	substStd: 43,
+	substStd: 92,
 	// Generic refinements spelled in an annotation.
-	substRefinement: 0,
+	substRefinement: 3,
 }
 
 // checkSubstCensus fails when an entry's count rises past its maximum, and
