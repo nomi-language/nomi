@@ -207,6 +207,12 @@
 // interfaces and kept objects.
 // filerecord.go's file comment lists the steps. These hold beyond them:
 //
+//   - Each file checked again must report nothing (analysis.FileCheck.Clean):
+//     neither its own diagnostics nor the errors its build works out about
+//     the program's impls (a second type-owned impl block, colliding
+//     impls, the orphan rules), which a whole check reports with the
+//     entry's. An edit that adds a declaration breaking one of those is a
+//     miss, and the whole check reports it.
 //   - More than maxRelowered files and a quarter of the program (a hub's
 //     signature) checks the whole program instead, since each relinked
 //     file's check and lowering link against every other file.
