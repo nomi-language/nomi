@@ -5011,11 +5011,6 @@ type spreadShape struct {
 	// elemMismatch and spreadMismatch are the errors for an element and a
 	// spread of another element type, formats over the two types.
 	elemMismatch, spreadMismatch string
-	// loneSpread names a literal of one spread of the literal's own type
-	// and nothing else, which is that spread and is written as it
-	// (reportEmptySpread). It is "" for a list, where `[..xs]` is a list
-	// of xs's elements.
-	loneSpread string
 }
 
 var (
@@ -5036,14 +5031,12 @@ var (
 		elemOf: setElemType, make: func(c *checker, elem Type) Type { return makeSetType(elem, c.reg) },
 		spell:          func(s string) string { return "Set<" + s + ">" },
 		elemMismatch:   "set spread element type mismatch: expected %s, got %s",
-		spreadMismatch: "set spread element type mismatch: expected %s, got %s",
-		loneSpread:     "a set spread with no elements"}
+		spreadMismatch: "set spread element type mismatch: expected %s, got %s"}
 	vectorSpreads = spreadShape{name: "vector", of: func(t Type) bool { _, ok := vectorElemType(t); return ok },
 		elemOf: vectorElemType, make: func(c *checker, elem Type) Type { return makeVectorType(elem, c.reg) },
 		spell:          func(s string) string { return "Vector<" + s + ">" },
 		elemMismatch:   "vector element type mismatch: expected %s, got %s",
-		spreadMismatch: "vector spread element type mismatch: expected %s, got %s",
-		loneSpread:     "a vector spread with no elements"}
+		spreadMismatch: "vector spread element type mismatch: expected %s, got %s"}
 )
 
 // iterSpread is a spread of a vector or set literal that is another Iter
@@ -16408,9 +16401,7 @@ func (c *checker) spreadLitExpects(n *ast.ListLit, elemTy Type) bool {
 // checked against elemTy, each spread against the collection of elemTy and
 // then held to being an Iter of elemTy (spreadElemType), and the literal is
 // that collection, whatever its spreads are: `[..vs, "a"]` with `vs` a
-// `Vector<Int>` is a `Vector<Display>` where one is expected. A vector or
-// set literal of one spread of exactly that type and nothing else is the
-// spread itself, and is reported (shape.loneSpread).
+// `Vector<Int>` is a `Vector<Display>` where one is expected.
 func (c *checker) checkSpreadLitExpecting(n *ast.ListLit, shape spreadShape, elemTy Type) Type {
 	for _, h := range n.Items {
 		ty := c.checkNodeExpecting(h, elemTy)
@@ -16430,10 +16421,6 @@ func (c *checker) checkSpreadLitExpecting(n *ast.ListLit, shape spreadShape, ele
 		if _, open := tailTy.(*TypeVar); open {
 			_ = UnifyWithImpls(want, tailTy, nil, c.implsContext(), c.implTypeArgsContext())
 			continue
-		}
-		if shape.loneSpread != "" && len(n.Items) == 0 && len(n.Spreads) == 1 && TypesIdentical(resolveTypeVar(RefinementBase(tailTy)), want) {
-			c.reportEmptySpread(sp, shape.loneSpread)
-			return want
 		}
 		spreadElem, ok := c.iterSpreadElem(shape.name, sp, tailTy)
 		if !ok {
@@ -16571,9 +16558,6 @@ func (c *checker) checkListSpread(n *ast.ListLit, sp ast.Spread, elemTy Type, pr
 		if _, ok := resolveTypeVar(tailTy).(*ListType); !ok {
 			c.report(spreadErr(sp, fmt.Sprintf("list spread `..` requires a list, got %s", formatTypeForError(tailTy))))
 			return tailTy, false
-		}
-		if len(n.Items) == 0 && len(n.Spreads) == 1 {
-			c.report(spreadErr(sp, emptyUpdateMessage))
 		}
 		tailTy = resolveTypeVar(tailTy)
 	}

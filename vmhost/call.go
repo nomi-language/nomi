@@ -57,7 +57,7 @@ func (p *Program) Call(ctx context.Context, name string, args ...any) (Value, er
 		}
 		converted[i] = v
 	}
-	m := p.machine(p.out).WithHostEnv(p.env)
+	m := p.machine(p.out)
 	var boots []*ir.Symbol
 	if boot := p.entry.Boot(); boot != nil {
 		boots = append(boots, boot)

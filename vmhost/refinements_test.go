@@ -286,6 +286,79 @@ func TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
 	}
 }
 
+// A literal of another file's type is checked by that type's own rule in a
+// file that declares a type of the same name with another rule: a generic
+// subtype passed to a function, named through an alias, or written in a
+// test block, and a validated type, generic or not, built through an
+// alias. Each main file's own type has a rule the literal breaks where the
+// other file's holds, or holds where the other file's breaks, so a check
+// run through the local type's `try_from` fails the case.
+func TestRefinement_ALiteralKeepsItsTypesRuleBesideALocalTypeOfItsName(t *testing.T) {
+	const many = "pub subtype Many<T> List<T> when fn xs -> List.length(xs) > 1\n\n" +
+		"pub fn first(xs: Many<Int>) -> Int\n    Iter.first(xs)!\nend\n"
+	const code = "pub type Code Int when fn n -> n > 1\n\npub fn f(c: Code) -> Code\n    c\nend\n"
+	const pair = "pub type Pair<T> List<T> when fn xs -> List.length(xs) == 2\n\n" +
+		"pub fn f(p: Pair<Int>) -> Pair<Int>\n    p\nend\n"
+	for _, tc := range []struct{ name, lib, main, out, err string }{
+		{"a generic subtype", many,
+			"import lib.first\n\nsubtype Many<T> List<T> when fn xs -> List.length(xs) > 5\n\n" +
+				"fn main()\n    m: Many<Int> = [1, 2, 3, 4, 5, 6]\n    dbg m\n    dbg first([1, 2])\nend\n",
+			"dbg line 7: m = [1, 2, 3, 4, 5, 6]\ndbg line 8: first([1, 2]) = 1\n", ""},
+		{"a generic subtype it breaks", many,
+			"import lib.first\n\nsubtype Many<T> List<T> when fn xs -> List.length(xs) > 0\n\nfn main()\n    dbg first([1])\nend\n",
+			"", "this Many<Int> literal breaks its rule: `fn xs -> List.length(xs) > 1` is false"},
+		{"a generic subtype under an alias", many,
+			"import lib.Many as M\n\nsubtype Many<T> List<T> when fn xs -> List.length(xs) > 5\n\n" +
+				"fn main()\n    k: M<Int> = [1, 2]\n    dbg k\nend\n",
+			"dbg line 7: k = [1, 2]\n", ""},
+		{"a generic subtype under an alias it breaks", many,
+			"import lib.Many as M\n\nsubtype Many<T> List<T> when fn xs -> List.length(xs) > 0\n\n" +
+				"fn main()\n    k: M<Int> = [1]\n    dbg k\nend\n",
+			"", "this Many<Int> literal breaks its rule: `fn xs -> List.length(xs) > 1` is false"},
+		{"a generic subtype in a test", many,
+			"import lib.first\n\nsubtype Many<T> List<T> when fn xs -> List.length(xs) > 0\n\n" +
+				"test \"first\"\n    assert first([1]) == 1\nend\n",
+			"", "this Many<Int> literal breaks its rule: `fn xs -> List.length(xs) > 1` is false"},
+		{"a validated type", code,
+			"import lib.{Code as C, f}\n\ntype Code Int when fn n -> n > 5\n\nfn main()\n    dbg f(C(2))\nend\n",
+			"dbg line 6: f(C(2)) = Code(2)\n", ""},
+		{"a validated type it breaks", code,
+			"import lib.{Code as C, f}\n\ntype Code Int when fn n -> n > 0\n\nfn main()\n    dbg f(C(1))\nend\n",
+			"", "1 is not a Code: `fn n -> n > 1` is false"},
+		{"a generic validated type", pair,
+			"import lib.{Pair as P, f}\n\ntype Pair<T> List<T> when fn xs -> List.length(xs) == 3\n\n" +
+				"fn main()\n    q: P<Int> = P([1, 2])\n    dbg f(q)\nend\n",
+			"dbg line 7: f(q) = Pair([1, 2])\n", ""},
+		{"a generic validated type it breaks", pair,
+			"import lib.{Pair as P, f}\n\ntype Pair<T> List<T> when fn xs -> List.length(xs) > 0\n\n" +
+				"fn main()\n    q: P<Int> = P([1])\n    dbg f(q)\nend\n",
+			"", "this Pair<Int> literal breaks its rule: `fn xs -> List.length(xs) == 2` is false"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := map[string]string{"lib.nomi": tc.lib, "main.nomi": tc.main}
+			if tc.err == "" {
+				if got := runProject(t, files); got != tc.out {
+					t.Errorf("output = %q, want %q", got, tc.out)
+				}
+				return
+			}
+			dir := t.TempDir()
+			for name, src := range files {
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, err := Load(filepath.Join(dir, "main.nomi"))
+			if err == nil {
+				t.Fatalf("the program loads; want %q", tc.err)
+			}
+			if !strings.Contains(err.Error(), tc.err) {
+				t.Errorf("load error = %v, want one reading %q", err, tc.err)
+			}
+		})
+	}
+}
+
 func TestRefinement_ARuleThatCannotBeEvaluated(t *testing.T) {
 	const decls = "import std::io\n\n" +
 		"fn loud(n: Int) -> Bool\n    io.print(\"checking\")\n    n > 0\nend\n\n" +

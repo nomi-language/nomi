@@ -2108,9 +2108,12 @@ func (bl *irScalarBuilder) stdModuleTypePlan(t *ast.Call, args irQualArgs, modul
 	return bl.stdFuncPlan(t, args, stdPick(fs, args.kinds))
 }
 
-// resolvedOwnerPlan calls the owner function the checker resolved fa to
-// (its reference at the field), which another file declares, found by its
-// declaration rather than by a name this file need not see.
+// resolvedOwnerPlan calls the function the checker resolved fa to (its
+// reference at the field), which another file declares in a block of the
+// call's qualifier: an owner function, or an impl block's function at the
+// def of the qualifier's declaration or at its instance the checker
+// instantiated the call at. Each is found by its declaration rather than
+// by a name this file need not see.
 func (bl *irScalarBuilder) resolvedOwnerPlan(t *ast.Call, args irQualArgs, fa *ast.FieldAccess) *irQualPlan {
 	g := bl.g
 	if g.files == nil || fa.Field == nil {
@@ -2133,6 +2136,42 @@ func (bl *irScalarBuilder) resolvedOwnerPlan(t *ast.Call, args irQualArgs, fa *a
 				return bl.siblingOwnerPlanFor(t, args, key.recv, sym.OwningType, fa.Field.Name)
 			}
 		}
+	}
+	// A function of an impl block of the qualifier's declaration (a
+	// validated type's `try_from`, which is its TryFrom impl's): that
+	// block's function for this file's def of the type, or of the
+	// instance of it the checker instantiated the call at.
+	q := g.routeCallee(t).Qualifier
+	if q.Kind != analysis.QualType || q.Decl == nil || g.reg == nil {
+		return nil
+	}
+	ti, isType := fa.Object.(*ast.TypeIdent)
+	if !isType {
+		return nil
+	}
+	if len(typeDeclTypeParams(q.Decl)) == 0 {
+		if d := g.importedTypeDef(g.checkedRef(ti.Line, ti.Col)); d != nil && d.decl == q.Decl {
+			return bl.qualSiblingImplPlanFor(t, args, d, fa.Field.Name)
+		}
+		return nil
+	}
+	ref, found := g.foreignTemplateOf(g.reg.byDecl[q.Decl])
+	if !found {
+		return nil
+	}
+	for _, it := range ref.tpl.impls {
+		if !slices.Contains(it.decl.Items, ast.Node(fd)) {
+			continue
+		}
+		targs, ok := g.implRecvTypeArgs(t.Func, it.decl, len(ref.tpl.params))
+		if !ok {
+			return nil
+		}
+		k, ok := g.instantiateForeign(ref, targs)
+		if !ok || k.tag != tagNamed || k.def == nil {
+			return nil
+		}
+		return bl.qualSiblingImplPlanFor(t, args, k.def, fa.Field.Name)
 	}
 	return nil
 }

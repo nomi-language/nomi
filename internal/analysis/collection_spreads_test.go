@@ -136,17 +136,31 @@ func TestCheck_CollectionSpreads_AtAnExpectedElementTypeRefuses(t *testing.T) {
 	}
 }
 
-// A vector or set literal of one spread of the expected type itself and
-// nothing else is that spread, with an expected type as without one. A
-// list of one spread is a list of its elements.
+// A list, vector or set literal of one spread of the literal's own type
+// and nothing else is that spread, with an expected type as without one,
+// and so is one whose spread is a subtype of it. One that converts its
+// spread is not: a list spread where a vector is expected, elements of a
+// subtype widened to their base, and a distinct type built from its inner
+// type.
 func TestCheck_CollectionSpreads_ALoneSpreadOfTheExpectedType(t *testing.T) {
+	const decls = "type Ids List<Int>\n\ntype Vs Vector<Int>\n\n"
 	for _, tc := range []struct{ name, body, want string }{
 		{"a vector", "  base = Vector[1]\n  _a: Vector<Int> = [..base]\n", "a vector spread with no elements is its base value; write `base`"},
 		{"a set", "  base = Set[1]\n  _a: Set<Int> = [..base]\n", "a set spread with no elements is its base value; write `base`"},
-		{"a list", "  base = [1]\n  _a: List<Int> = [..base]\n", ""},
+		{"a list", "  base = [1]\n  _a: List<Int> = [..base]\n", "a list spread with no elements is its base value; write `base`"},
+		{"a list, no expected type", "  base = [1]\n  _a = [..base]\n", "a list spread with no elements is its base value; write `base`"},
+		{"a vector, no expected type", "  base = Vector[1]\n  _a = Vector[..base]\n", "a vector spread with no elements is its base value; write `base`"},
+		{"a subtype of the list", "  base: NonEmptyList<Int> = [1]\n  _a: List<Int> = [..base]\n", "a list spread with no elements is its base value; write `base`"},
+		{"the subtype itself", "  base: NonEmptyList<Int> = [1]\n  _a: NonEmptyList<Int> = [..base]\n", "a list spread with no elements is its base value; write `base`"},
+		{"a list as a vector", "  base = [1]\n  _a: Vector<Int> = [..base]\n", ""},
+		{"a vector as a list", "  base = Vector[1]\n  _a: List<Int> = [..base]\n", ""},
+		{"a set as a list", "  base = Set[1]\n  _a: List<Int> = [..base]\n", ""},
+		{"subtype elements widened", "  base: List<PositiveInt> = [1]\n  _a: List<Int> = [..base]\n", ""},
+		{"a distinct list built", "  base = [1]\n  _a: Ids = [..base]\n", ""},
+		{"a distinct vector built", "  base = Vector[1]\n  _a: Vs = [..base]\n", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib("fn main()\n" + tc.body + "end\n")
+			_, errs := checkSourceWithStdlib(decls + "fn main()\n" + tc.body + "end\n")
 			if tc.want == "" {
 				expectNoStdlibErrors(t, errs)
 				return

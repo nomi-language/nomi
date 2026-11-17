@@ -296,7 +296,7 @@ func (c *checker) checkPatchLit(lit *ast.StructLit, target Type) (Type, bool) {
 // set is its base value; a lone other Iter (`[..maybe]`) makes a set of
 // it.
 func (c *checker) checkSetUpdateLit(n *ast.ListLit, expected Type) Type {
-	head, allSets, ok := c.checkSpreadHeads(n.Spreads, expected, setSpreads)
+	head, _, ok := c.checkSpreadHeads(n.Spreads, expected, setSpreads)
 	if !ok {
 		for _, item := range n.Items {
 			c.checkNode(item)
@@ -304,10 +304,6 @@ func (c *checker) checkSetUpdateLit(n *ast.ListLit, expected Type) Type {
 		return nil
 	}
 	elemTy, _ := setElemType(head)
-	if len(n.Items) == 0 && len(n.Spreads) == 1 && allSets {
-		c.reportEmptySpread(n.Spreads[0], "a set spread with no elements")
-		return head
-	}
 	for _, item := range n.Items {
 		ty := c.checkNodeExpecting(item, elemTy)
 		if ty != nil && !c.litOpenElemFits(elemTy, ty) && !(containsTypeVar(elemTy) && c.unify(elemTy, ty, nil) == nil) {
@@ -329,7 +325,7 @@ func (c *checker) checkVectorUpdateLit(n *ast.ListLit, elemTy Type) Type {
 	if elemTy != nil && !ContainsTypeParam(elemTy) && !containsTypeVar(elemTy) {
 		expected = makeVectorType(elemTy, c.reg)
 	}
-	head, allVectors, ok := c.checkSpreadHeads(n.Spreads, expected, vectorSpreads)
+	head, _, ok := c.checkSpreadHeads(n.Spreads, expected, vectorSpreads)
 	if !ok {
 		for _, item := range n.Items {
 			c.checkNode(item)
@@ -337,10 +333,6 @@ func (c *checker) checkVectorUpdateLit(n *ast.ListLit, elemTy Type) Type {
 		return nil
 	}
 	elemTy, _ = vectorElemType(head)
-	if len(n.Items) == 0 && len(n.Spreads) == 1 && allVectors {
-		c.reportEmptySpread(n.Spreads[0], "a vector spread with no elements")
-		return head
-	}
 	for _, item := range n.Items {
 		ty := c.checkNodeExpecting(item, elemTy)
 		if ty != nil && !c.litElemFits(elemTy, ty, item) && !(containsTypeVar(elemTy) && c.unify(elemTy, ty, nil) == nil) {

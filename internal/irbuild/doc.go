@@ -211,7 +211,12 @@
 // (`qualOwner`): by the declaration's own name where this file's scope
 // and tables bind that name to it (an alias names the declaration), else
 // through its std module (`stdModuleOwnerCall`) or, for a program's type,
-// its owner function (`resolvedOwnerPlan`).
+// the function of its block the checker resolved the call to, an owner
+// function or an impl's, at the instance the call is about
+// (`resolvedOwnerPlan`). A name this file binds to another declaration
+// of the same spelling never reaches it: a literal's check of another
+// file's `Many` in a file that declares its own `Many` calls the other
+// file's `try_from`.
 //
 // The std calls `typeQualCall` lowers by a route of its own (a seeded
 // `Iter.reduce`, `Hashable.hash` over a tuple, `Display.to_string` over a

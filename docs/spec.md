@@ -740,13 +740,17 @@ an expected type: `map spread key type mismatch: expected String, got Int`
 from the entries. An entry may repeat a key of a spread; two equal constant
 keys among the literal's own entries are the error of *Repeated keys*.
 
-A vector, set or map literal of one spread of its own type and nothing else
-is that spread: `[..s]` with `s` a set is
-`` a set spread with no elements is its base value; write `s` `` (or
-`vector`, `map ... with no entries`). A lone spread of another `Iter`,
-`Set[..maybe]` or `Vector[..iter]`, builds the collection from it, and so
-does a lone spread whose elements convert to the expected element type:
-`shapes: Vector<Shape> = [..circles]` with `circles: Vector<Circle>`.
+A list, vector, set or map literal of one spread of its own type, or of a
+subtype of it, and nothing else is that spread, since values are immutable
+and the copy is the same value: `[..xs]` with `xs` a list is
+`` a list spread with no elements is its base value; write `xs` `` (or
+`vector`, `set`, `map ... with no entries`). A lone spread the literal
+converts is not one. A lone spread of another `Iter`, `Set[..maybe]` or
+`Vector[..xs]` with `xs` a list, builds the collection from it. So does a
+lone spread whose elements convert to the expected element type,
+`shapes: Vector<Shape> = [..circles]` with `circles: Vector<Circle>`, or
+`ns: List<Int> = [..ps]` with `ps: List<PositiveInt>`, and one of a
+distinct type's inner type, which builds the distinct type.
 
 The spreads are evaluated first, from left to right, then the elements from
 left to right. Each expression runs once.
@@ -2339,7 +2343,7 @@ A value enters a subtype three ways:
   literal elements when its shape proves it holds something: it writes
   an element or an entry, or spreads a value of one of those types (or a
   subtype of one). `[a, b]`, `Vector[f(x)]`, `Set[x]`, `{k => v}`,
-  `[..xs, y]` and `[..ys]` with `ys` a `NonEmptyList` are each one, with
+  `[..xs, y]` and `[..xs, ..ys]` with `ys` a `NonEmptyList` are each one, with
   each element checked against the element type as usual. A literal
   made only of spreads of collections that may be empty, `[..xs]` with
   `xs` a `List`, is the error ``` `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads is of a non-empty type, and it writes no element ```,
@@ -4498,12 +4502,12 @@ is:
 - any other statement that always evaluates an operand that is one of
   these: a call's argument, a binding's value, a `defer` call's argument
   (`unreachable code: the statement above always returns`). After
-  `defer close(if c then return 1 else return 2)` nothing runs. The right
-  side of `and` or `or`, an arm and a lambda's body are evaluated only
-  sometimes, and are not such operands. Nor is an `unreachable` that is an
-  operand, or an `Iter.loop` that never breaks: code after
-  `x: Int = unreachable "..."` and after a binding of such a loop stays
-  legal (§13).
+  `defer close(if c then return 1 else return 2)` nothing runs, and nothing
+  runs after `x = Iter.loop(0, fn n -> n + 1)` (`unreachable code: the
+  statement above always loops forever`). The right side of `and` or `or`,
+  an arm and a lambda's body are evaluated only sometimes, and are not such
+  operands. Nor is an `unreachable` that is an operand: code after
+  `x: Int = unreachable "..."` stays legal.
 
 A `todo` is `Unit` and does not exit, so code after a stub stays legal, and
 no other call counts as an exit. When the branches of an `if` or `case` all
@@ -8648,7 +8652,9 @@ end
   `break` inside a nested lambda or `fn` belongs to that callback) never
   finishes: only a trap, its task's cancellation or the end of the process
   stops it. A statement after it is the error `unreachable code after a loop
-  that never breaks`. A binding of it is accepted, and nothing after it runs.
+  that never breaks`, and a statement after one that always evaluates it,
+  such as a binding of it, is unreachable too (§7 *Returning*). As a body's
+  last statement it is legal: a server's main loop.
 - Each round is a safe point (§16), and the loop runs in constant stack space
   (§7 *Tail-call optimization*).
 
