@@ -34,7 +34,6 @@ type config struct {
 	projectRoot  string
 	out          io.Writer
 	errOut       io.Writer
-	env          map[string]string
 	input        io.Reader
 	files        stdio.Backend
 	stop         context.Context
@@ -150,12 +149,6 @@ func WithInput(r io.Reader) Option {
 // stops on its own ctx without it.
 func WithStop(ctx context.Context) Option {
 	return func(c *config) { c.stop = ctx }
-}
-
-// WithEnv overrides environment variables in the Startup a program's boot
-// receives (`Startup.env`), on top of the process environment.
-func WithEnv(env map[string]string) Option {
-	return func(c *config) { c.env = env }
 }
 
 // WithWarnings writes what the program compiles with and reports to w,
@@ -652,7 +645,7 @@ func Warm() {
 // or a table the host passed, and the analysis already recorded the project
 // root and the virtual files std/compiler's table resolves imports against.
 func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]string, cfg config) *Program {
-	p := &Program{prog: prog, res: res, declines: declines, out: cfg.out, errOut: cfg.errOut, env: cfg.env, cfg: cfg}
+	p := &Program{prog: prog, res: res, declines: declines, out: cfg.out, errOut: cfg.errOut, cfg: cfg}
 	if cfg.input != nil {
 		p.input = rt.NewInput(cfg.input)
 	}

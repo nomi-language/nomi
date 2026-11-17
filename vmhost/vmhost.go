@@ -46,9 +46,8 @@ type Program struct {
 	// hosts are the host tables every machine binds beside its own stdlib
 	// adapters: std/compiler's, then the tables WithHosts gave.
 	hosts []HostTable
-	// out is Call's output writer and env the Startup.env overrides.
+	// out is Call's output writer.
 	out io.Writer
-	env map[string]string
 	// errOut is the runtime's diagnostic output, or nil for os.Stderr.
 	errOut io.Writer
 	// fileNames names a source file in a run-time failure's text
@@ -280,7 +279,7 @@ func (p *Program) SetDebugger(d *vm.Debugger) {
 // The run ends when ctx does (vm.Machine.StopOn), and then a run that did
 // not finish answers ctx.Err().
 func (p *Program) Run(ctx context.Context, out io.Writer, args []string, handleSignals bool) error {
-	return p.run(ctx, out, args, handleSignals, p.env)
+	return p.run(ctx, out, args, handleSignals, nil)
 }
 
 // run is Run with environment overrides for the Startup a boot receives,

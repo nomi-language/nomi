@@ -204,7 +204,33 @@ func (c *checker) checkEmptyNamedMap(n *ast.StructLit) (Type, bool) {
 // checkBracketLit types a bracket literal where expected is the type its
 // position expects, nil for none, and records its kind.
 func (c *checker) checkBracketLit(n *ast.ListLit, expected Type) Type {
-	return c.checkCollectionRefinementLit(n, c.checkBracketLitAs(n, expected))
+	ty := c.checkCollectionRefinementLit(n, c.checkBracketLitAs(n, expected))
+	c.checkLoneSpread(n, ty)
+	return ty
+}
+
+// checkLoneSpread reports a list, vector or set literal n of one spread
+// and nothing else whose spread already has the literal's type ty:
+// values are immutable, so the literal is the spread's own value, and is
+// written as it (reportEmptySpread). A spread of a subtype of ty is one
+// too, since widening a value changes nothing. A literal that converts
+// its spread is not: a List spread where a Vector is expected, elements
+// of a subtype widened to their base (`[..ps]` with `ps` a
+// `List<PositiveInt>` as a `List<Int>`), or a value of a distinct type's
+// inner type, which the literal builds the distinct type from.
+func (c *checker) checkLoneSpread(n *ast.ListLit, ty Type) {
+	if len(n.Items) != 0 || len(n.Spreads) != 1 || ty == nil {
+		return
+	}
+	sp := n.Spreads[0]
+	spreadTy := resolveTypeVar(c.fa.ExprTypes[sp.Head])
+	if spreadTy == nil {
+		return
+	}
+	lit := resolveTypeVar(ty)
+	if TypesIdentical(spreadTy, lit) || refinesInto(spreadTy, lit) {
+		c.reportEmptySpread(sp, "a "+n.Kind.String()+" spread with no elements")
+	}
 }
 
 // checkBracketLitAs is checkBracketLit before a refinement it builds is

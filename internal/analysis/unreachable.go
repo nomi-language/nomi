@@ -17,9 +17,9 @@ const UnreachableCodeCode = "unreachable-code"
 // finishes; an `if` with an `else` whose every branch always exits; a `case`
 // whose every arm always exits (a `case` is exhaustive, so one of its arms
 // runs); a block statement holding a statement that always exits; or a
-// statement that always evaluates an operand that does (leaves), unless
-// that operand is a loop that never breaks (loopHeldAsAnOperand). Nothing
-// after such a statement can run, and the IR builder would otherwise have to lower dead
+// statement that always evaluates an operand that does (leaves), a
+// binding of a loop that never breaks among them. Nothing after such a
+// statement can run, and the IR builder would otherwise have to lower dead
 // code. It is an error, as an unused binding is: the analyzer has no warning
 // class.
 //
@@ -35,8 +35,7 @@ func checkUnreachable(fa *FileAnalysis, block *ast.Block) (TypeError, bool) {
 	}
 	for i, stmt := range block.Stmts {
 		ex := fa.leaves(stmt, true)
-		region := fa.leavingRegion(stmt, true) != 0
-		if ex == 0 || loopHeldAsAnOperand(ex, region) {
+		if ex == 0 {
 			continue
 		}
 		if i+1 >= len(block.Stmts) {
@@ -56,26 +55,12 @@ func checkUnreachable(fa *FileAnalysis, block *ast.Block) (TypeError, bool) {
 		return TypeError{
 			Line:    line,
 			Col:     col,
-			Message: unreachableMessage(stmt, ex, region),
+			Message: unreachableMessage(stmt, ex, fa.leavingRegion(stmt, true) != 0),
 			Hints:   hints,
 			Code:    UnreachableCodeCode,
 		}, true
 	}
 	return TypeError{}, false
-}
-
-// loopHeldAsAnOperand is the unreachable-code rule's one exception to
-// leaves: a statement that leaves only because an operand it always
-// evaluates may be an `Iter.loop` that never breaks, as `x = Iter.loop(fn
-// -> ... end)` does, is not reported. ex is leaves's answer for the
-// statement and region whether the statement is itself what leaves
-// (leavingRegion). It is the spec's rule, not a gap in the answer (spec
-// §13 *`loop`*, "A loop that never breaks": a binding of it is accepted,
-// and nothing after it runs), so the loop statement is reported and a
-// binding of the loop is not. leaves still answers exitNever for such a
-// statement; only this rule sets it aside.
-func loopHeldAsAnOperand(ex exitSet, region bool) bool {
-	return !region && ex&exitNever != 0
 }
 
 // exitSet records which of `return`, `break` and `continue` a statement that
