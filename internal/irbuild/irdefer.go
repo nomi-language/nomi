@@ -112,7 +112,7 @@ func (bl *irScalarBuilder) deferCall(t *ast.Defer, scope *irDeferScope) bool {
 func (bl *irScalarBuilder) scopedBlock(block *ast.Block) bool {
 	defer bl.keepOpenDefers()()
 	defer bl.g.enterBlockTypes(block)()
-	lead, tail := bl.g.irScalarBlock(block, "")
+	lead, tail := bl.g.irScalarBlock(block)
 	if tail == nil {
 		bl.g.dc.note(bl.g.dc.bodyWhy)
 		return false

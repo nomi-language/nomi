@@ -861,9 +861,14 @@ func (g *gen) importKind(k kind) (kind, bool) {
 			parts = append(parts, ip)
 		}
 		return g.tupleKind(parts), true
+	case tagTypeParam:
+		// A bound-free type parameter's kind is held only by its own
+		// generic declaration's signature and shell, and is never mirrored.
+		g.importWhy = "unlowered type"
+		return kindInvalid, false
 	}
-	g.importWhy = "unlowered type"
-	return kindInvalid, false
+	// Every tag has an arm above (TestImportKindHasAnArmForEveryTag).
+	panic("irbuild: importKind reached with a kind of no tag: " + k.nomi())
 }
 
 // importNamed mirrors a named type reached as another type's component.

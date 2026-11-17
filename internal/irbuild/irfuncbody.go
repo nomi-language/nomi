@@ -745,7 +745,10 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		// See irtodo.go.
 		return bl.unreachable(t, kindInvalid)
 	}
-	return ir.NoTemp, kindInvalid, false, false
+	// Every node type classed a value has an arm above
+	// (TestEveryNodeTypeHasAForm), and the parser puts no other in an
+	// expression's place.
+	panic(fmt.Sprintf("irbuild: lowerNode reached with %T, which is no expression (nodeForms)", n))
 }
 
 // binary lowers an arithmetic operator, String concatenation, the PIPE and a
@@ -1845,7 +1848,7 @@ type irScalarPlan struct {
 // The final statement is unwrapped: an ExprStmt's expression is the node both
 // the cursor and the assignment are taken from.
 func (g *gen) irScalarBody(fd *ast.FuncDef) ([]ast.Node, ast.Node) {
-	return g.irScalarBlock(fd.Body, irDeclineSynthMask(fd))
+	return g.irScalarBlock(fd.Body)
 }
 
 // exitingRegion reports whether n is an `if` or `case` every branch of which
@@ -1874,7 +1877,7 @@ func (g *gen) blockLeaves(block *ast.Block) bool {
 	if block == nil {
 		return false
 	}
-	_, tail := g.irScalarBlock(block, "")
+	_, tail := g.irScalarBlock(block)
 	switch tail.(type) {
 	case *ast.Return, *ast.Break, *ast.Continue:
 		return true
@@ -1894,7 +1897,7 @@ func (g *gen) neverFinishes(n ast.Node) bool {
 	if !isBlock || block == nil {
 		return false
 	}
-	_, tail := g.irScalarBlock(block, "")
+	_, tail := g.irScalarBlock(block)
 	return tail != nil && g.neverFinishes(tail)
 }
 
@@ -1956,7 +1959,7 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 			return n, restore, true
 		}
 		undo = append(undo, bl.g.enterBlockTypes(block))
-		lead, inner := bl.g.irScalarBlock(block, "")
+		lead, inner := bl.g.irScalarBlock(block)
 		bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
 		bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
 		deferScope, withScope, openDefers := bl.deferScope, bl.withScope, bl.openDefers
@@ -2016,7 +2019,7 @@ func hasEffect(n ast.Node) bool {
 	return true
 }
 
-func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast.Node) {
+func (g *gen) irScalarBlock(block *ast.Block) ([]ast.Node, ast.Node) {
 	g.dc.bodyWhy = "the statement list"
 	if block == nil {
 		g.dc.bodyWhy = "no body"
@@ -2077,8 +2080,11 @@ func (g *gen) irScalarBlock(block *ast.Block, synthMask string) ([]ast.Node, ast
 			}
 			lead = append(lead, st.Expr)
 		default:
-			g.dc.bodyWhy = fmt.Sprintf("a leading statement form outside the shape: %T", s) + synthMask
-			return nil, nil
+			// Every node type classed a statement has an arm above
+			// (TestEveryNodeTypeHasAForm). What is left is a declaration
+			// the checker rejects in a body, or a `return`, `break` or
+			// `continue`, after which it rejects any statement.
+			panic(fmt.Sprintf("irbuild: a block holds %T before its last statement, which is no statement (nodeForms)", s))
 		}
 	}
 	n := block.Stmts[last]
@@ -2538,7 +2544,7 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	var ws *irWithScope
 	if block, ok := body.(*ast.Block); ok {
 		defer bl.g.enterBlockTypes(block)()
-		lead, tail := bl.g.irScalarBlock(block, "")
+		lead, tail := bl.g.irScalarBlock(block)
 		if tail == nil {
 			bl.g.dc.note(bl.g.dc.bodyWhy)
 			return kindInvalid, false

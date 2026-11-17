@@ -17,7 +17,7 @@ func (bl *irScalarBuilder) guardShape(t *ast.If) bool {
 	if bl.inTest || (bl.returnKind == kindInvalid && bl.inferReturn == nil) || t.Else != nil || t.CondPattern != nil || isNilNode(t.Cond) {
 		return false
 	}
-	_, tail := bl.g.irScalarBlock(t.Then, "")
+	_, tail := bl.g.irScalarBlock(t.Then)
 	_, isReturn := tail.(*ast.Return)
 	_, isBreak := tail.(*ast.Break)
 	_, isContinue := tail.(*ast.Continue)
@@ -29,7 +29,7 @@ func (bl *irScalarBuilder) guardReturn(t *ast.If) bool {
 		return false
 	}
 	defer bl.g.enterBlockTypes(t.Then)()
-	lead, tail := bl.g.irScalarBlock(t.Then, "")
+	lead, tail := bl.g.irScalarBlock(t.Then)
 	ret, isReturn := tail.(*ast.Return)
 	cond, ck, _, ok := bl.lower(t.Cond)
 	if !ok || ck != kindBool {
@@ -221,13 +221,13 @@ func (g *gen) irCtlTailGuard(lead []ast.Node, tail ast.Node) ([]ast.Node, ast.No
 		// An else block that declares types keeps its own scope.
 		return lead, tail
 	}
-	_, thenTail := g.irScalarBlock(t.Then, "")
+	_, thenTail := g.irScalarBlock(t.Then)
 	switch thenTail.(type) {
 	case *ast.Break, *ast.Continue:
 	default:
 		return lead, tail
 	}
-	elseLead, elseTail := g.irScalarBlock(els, "")
+	elseLead, elseTail := g.irScalarBlock(els)
 	if elseTail == nil {
 		return lead, tail
 	}

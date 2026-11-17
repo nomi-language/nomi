@@ -12,14 +12,6 @@ package irbuild
 // A hook that fired twice for one attempt, read by an observer that keeps the
 // last observation, would report the wrong reason.
 //
-// # `irScalarBody` reports before any line check
-//
-// The statement-form check in `irScalarBody` runs before the lead loop's
-// `emittableLine` and before the tail's, so a class reported from there is
-// credited with bodies whose real blocker is the synthesized line behind it,
-// most often a derive-synthesized body that can never retain.
-// `irDeclineSynthMask` marks those.
-//
 // # Why a hook and a classifier rather than a call at each decline site
 //
 // `lower` has ten decline arms and `bl.call` eight, and a hand-placed call at
@@ -296,26 +288,6 @@ func (dc *declineCensus) close() {
 		irDeclineUnnamed(dc.fn)
 	}
 	dc.note(irDeclineUnnamedReason)
-}
-
-// irDeclineSynthMask marks a reason `irScalarBody` reported for a body whose
-// LINES ARE SYNTHESIZED.
-//
-// THE STATEMENT-FORM CHECK RUNS BEFORE ANY LINE CHECK, so a class reported
-// from `irScalarBody` is credited with bodies whose real blocker is the
-// synthesized line behind it — the lead loop's `emittableLine` and the tail's
-// both run later. Without this mark, derive-synthesized bodies that can never
-// retain would be counted under a statement-form reason.
-func irDeclineSynthMask(fd *ast.FuncDef) string {
-	if fd == nil || fd.Body == nil {
-		return ""
-	}
-	for _, s := range fd.Body.Stmts {
-		if line, _ := nodePos(s); !emittableLine(line) {
-			return " [MASKS a synthesized line]"
-		}
-	}
-	return ""
 }
 
 // lower types the value it lowered and classifies every expression decline,

@@ -29,7 +29,7 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 		return no()
 	}
 	defer bl.g.enterBlockTypes(t.Body)()
-	lead, body := bl.g.irScalarBlock(t.Body, "")
+	lead, body := bl.g.irScalarBlock(t.Body)
 	if body == nil {
 		return no()
 	}

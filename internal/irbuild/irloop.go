@@ -368,7 +368,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	bl.side(tail, irScalarSide{k: sk})
 
 	defer bl.g.enterBlockTypes(lam.Body)()
-	lead, final := bl.g.irScalarBlock(lam.Body, "")
+	lead, final := bl.g.irScalarBlock(lam.Body)
 	if final == nil {
 		return no("an Iter.loop body outside the statement shape: " + bl.g.dc.bodyWhy)
 	}
@@ -472,7 +472,7 @@ func (bl *irScalarBuilder) loopBody(lead []ast.Node, final ast.Node, lp *irLoopB
 		if f.Else == nil || f.Then == nil {
 			break
 		}
-		if _, exit := bl.g.irScalarBlock(f.Then, ""); exit == nil {
+		if _, exit := bl.g.irScalarBlock(f.Then); exit == nil {
 			return false
 		} else {
 			switch exit.(type) {
@@ -491,7 +491,7 @@ func (bl *irScalarBuilder) loopBody(lead []ast.Node, final ast.Node, lp *irLoopB
 		switch e := f.Else.(type) {
 		case *ast.Block:
 			defer bl.g.enterBlockTypes(e)()
-			elseLead, elseFinal := bl.g.irScalarBlock(e, "")
+			elseLead, elseFinal := bl.g.irScalarBlock(e)
 			if elseFinal == nil {
 				return false
 			}
@@ -574,7 +574,7 @@ func loopGuardShape(g *gen, t *ast.If) bool {
 	if t.Else != nil || t.Then == nil {
 		return false
 	}
-	_, exit := g.irScalarBlock(t.Then, "")
+	_, exit := g.irScalarBlock(t.Then)
 	switch exit.(type) {
 	case *ast.Break, *ast.Return, *ast.Continue:
 		return true
@@ -599,7 +599,7 @@ func (bl *irScalarBuilder) loopGuard(t *ast.If, lp *irLoopBuild) bool {
 		return false
 	}
 	defer bl.g.enterBlockTypes(t.Then)()
-	lead, exit := bl.g.irScalarBlock(t.Then, "")
+	lead, exit := bl.g.irScalarBlock(t.Then)
 	if exit == nil {
 		return false
 	}

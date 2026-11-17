@@ -164,7 +164,7 @@ func (g *gen) irOnceCellLower(decl *ast.OnceBinding, k kind, sym *ir.Symbol, nam
 	var lead []ast.Node
 	if block, ok := body.(*ast.Block); ok {
 		defer g.enterBlockTypes(block)()
-		lead, body = g.irScalarBlock(block, "")
+		lead, body = g.irScalarBlock(block)
 	}
 	if body == nil {
 		g.dc.note(g.dc.bodyWhy)
