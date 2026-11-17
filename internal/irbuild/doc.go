@@ -393,10 +393,11 @@
 // answers with its accessor for the slot (`slotDispatchHome`,
 // ifaceslotdispatch.go).
 //
-// A call into another file that omits a defaulted parameter fills it at the
-// call when every name the default mentions means the same there, and
-// otherwise calls an accessor the declaring file builds, one per defaulted
-// parameter, taking the parameters before it (siblingdefault.go). A file
+// A call into another file that omits a defaulted parameter calls an
+// accessor the declaring file builds, one per defaulted parameter, taking
+// the parameters before it (siblingdefault.go). A callee whose file builds
+// none has its defaults lowered at the call when every name they mention
+// means the same there (`defaultNamesAgree`). A file
 // builds them for each `pub fn`, and for a private `fn` when its partner
 // test is in the program. A monomorphic impl's `pub` members get theirs as
 // the impl is emitted, a generic member with its own type parameters per
@@ -409,15 +410,21 @@
 //
 // A call into a std module from outside it fills an omitted parameter
 // through that module, since the default may name what the caller's file
-// does not import. A short call of a function the shared lowering retains
-// is the module's arity wrapper, and a named argument past an omitted
-// default calls the module's accessor for that slot (stdslotfill.go). The
+// does not import. A call of a function the shared lowering retains that
+// leaves parameters out, trailing or skipped by name, calls the module's
+// accessor for each omitted slot and then the full body (stdslotfill.go,
+// which also records what this costs against a wrapper of the shorter
+// arity). The
 // shared lowering retains no generic function, so for one (`Iter.sort_by(xs,
 // key: f)`, past `direction: Direction = Direction.Ascending`) the program
 // builds the accessor, in a gen of the declaring module at the call's type
 // arguments (`stdInstances.defaultAccessor`), whether the function's body
 // is instantiated from std's source or the builder lowers the operation
-// itself; a default that is a literal is lowered at the call.
+// itself. A short call of an instance the program builds (`Reader.chunks(r)`)
+// fills its omitted slots with the same accessors at the instance's type
+// arguments (`stdDefaultAccessors`, `fillStdInstDefaults`). A default is
+// never written into the call as an argument, whatever its shape: every
+// one runs through an accessor or the declaring scope's `callDefaults`.
 //
 // Every accessor, a program file's, an interface function's and std's
 // (the shared lowering's, a per-program body's and a generic instance's),
@@ -428,6 +435,25 @@
 // calls the accessors of the omitted slots in ascending order, each over
 // the operands before its slot, so a default may read any earlier
 // parameter whichever file or module the call is in.
+//
+// So a default is evaluated in one of four ways, each by `callDefaults`
+// (`callDefaultsThrough`) or by code the lambda builder owns:
+//
+//  1. At the call, in the callee's scope: a function of this file or a
+//     std module's own function called inside it, a generic instance, an
+//     interface's default whose names agree here, and another file's
+//     function whose file builds no accessors.
+//  2. In an accessor of the declaring file or module, called at the call
+//     (`fillFromAccessors`, `fillStdInstDefaults`) or dispatched on an
+//     interface value's receiver: another file's function, every std
+//     function called from outside its module, and an interface function
+//     whose impl is chosen where it runs.
+//  3. In a supplier closure of a function value (`irLambdaGroup.suppliers`),
+//     called through `indirectCall`: a lambda value and a partial's open
+//     slot, whose callee is a value at run time. A partial's supplier
+//     evaluates the callee's default by 1 or 2.
+//  4. Inside the callee's own body: a lambda called at a shorter type and
+//     an `Iter.loop` step's extra parameters, which no caller passes.
 //
 // # Interpolation
 //
@@ -622,7 +648,7 @@
 // from a std bundle (stdbundle.go, stdbundlelisted.go; stdbundle.go's file
 // comment describes the sections and the checks). The shared section is the
 // shared modules' IR as one ir image plus, per module, each `stdFunc`'s and
-// `stdOnce`'s outcome (lowered or not, refusal, arity and default wrappers,
+// `stdOnce`'s outcome (lowered or not, refusal, default accessors,
 // IR body) and the unlowered table, recorded once every module is filed,
 // so each outcome is the whole stdlib's (filing another module's
 // declaration of one spelling may refuse it, `addOverload`).
@@ -1022,8 +1048,9 @@
 // through `implMemberSite.defaultHome` and `reachedImplHome`), and so does
 // the supplier of a partial's open slot (`partialIfaceDefaults`), which
 // dispatches on an interface value instead. A partial over an interface
-// function carries none of the interface's literal defaults as its own,
-// since the impl that runs may replace them (`partialCall.literal`).
+// function carries none of the interface's literal defaults as its own
+// open slots' defaults, since the impl that runs may replace them
+// (`partialCall.literal`).
 //
 // A call in another file that leaves out a parameter default of an
 // interface function (reaching a block's function or a named-argument call)
@@ -1068,17 +1095,15 @@
 //
 // A std body that calls a default is not retained by the shared lowering,
 // which builds no instances; a program builds it as an instance with no
-// arguments (`stdUnretainedMonoBody`), including a call that leaves out a
-// parameter with a literal default (`stdUnretainedShortCall`). A default
-// that is no literal (`fraction: ClosedRange<NonNegativeInt> =
-// scale_digits(Decimal.scale(d))` in `Decimal.format`) is Nomi of the
-// function's module, so
-// the instance's gen builds the function's arity wrappers and default
-// accessors beside its body and plans the call against them
-// (`stdUnretainedDefaultedCall`). They link by the names the shared
-// lowering would give them (`Decimal.format arity 3`), which it never
-// defines for a body it does not retain: `irStdArityRetain` and
-// `emitStdSlotDefaults` build only beside the body. The shared lowering
+// arguments (`stdUnretainedMonoBody`). A default of such a function
+// (`fraction: ClosedRange<NonNegativeInt> = scale_digits(Decimal.scale(d))`
+// in `Decimal.format`) is Nomi of the function's module, so the instance's
+// gen builds the function's default accessors beside its body, and a call
+// that leaves a parameter out is planned against them
+// (`stdUnretainedShortCall`). They link by the names the shared lowering
+// would give them (`Decimal.format default 3`), which it never defines for
+// a body it does not retain: `emitStdSlotDefaults` builds only beside the
+// body. The shared lowering
 // builds no instance of a default even at a receiver only std declares
 // (`Int.min`), so it never defines a name a program's own `Int.min` call
 // defines too.

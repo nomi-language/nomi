@@ -64,7 +64,7 @@ type stdOnce struct {
 
 	decl *ast.OnceBinding
 	// settled is set once the RHS has been shown to lower. PESSIMISTIC, for
-	// stdFunc.arityMin's reason: a reference built to an unsettled binding
+	// stdFunc.canon's reason: a reference built to an unsettled binding
 	// would name a cell the module then declined to retain.
 	settled bool
 	// why names the refusal when this binding is not lowerable. Exactly one of

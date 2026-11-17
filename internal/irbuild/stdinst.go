@@ -72,6 +72,8 @@ type stdInst struct {
 	fd   *ast.FuncDef
 	tps  []string
 	args []kind
+	// types is the checker's type of each of args, or nil (substFrame).
+	types []analysis.Type
 	// gen builds this instance's body; the signature below was resolved
 	// through it, so the two cannot disagree about an annotation.
 	gen  *gen
@@ -314,12 +316,11 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 		// A default's every `self` is the receiver it is instantiated at.
 		return nil, "a stdlib interface default whose interface its module does not declare: " + f.key
 	}
-	inst := &stdInst{f: f, fd: f.decl, tps: tps, args: args, gen: g, depth: depth, slot: slot}
+	inst := &stdInst{f: f, fd: f.decl, tps: tps, args: args, types: types, gen: g, depth: depth, slot: slot}
 	g.stdInstCur = inst
 	view := *f
 	view.canon = nil
 	view.irBody = nil
-	view.irArity = nil
 	view.irSlot = nil
 	view.why = ""
 	if len(tps) == 0 && f.why != stdProgSigWhy {
@@ -353,7 +354,6 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 	if view.result != kindUnit && !irCallableValueKind(view.result) {
 		return nil, "a generic stdlib instance's result outside the domain: " + f.key + " at " + kindsNomi(args)
 	}
-	view.arityMin = len(view.params)
 	view.body = true
 	view.pkg = v.pkg
 	g.stdInstName = f.key + "<" + kindsNomi(args) + ">"
@@ -385,13 +385,12 @@ func (s *stdInstances) build(inst *stdInst) string {
 	}
 	g.emitStdFunc(inst.view, inst.fd)
 	if g.irMod != nil && g.irMod.FuncFor(inst.sym) != nil {
-		if len(inst.tps) == 0 && inst.f.ifaceDefault == nil && irDefaultsNotAllLiteral(inst.fd) {
-			// A monomorphic body built per program whose defaults are not
-			// all literals: its arity wrappers and default accessors, built
-			// here in its own module's scope, where those defaults resolve
-			// (stdUnretainedDefaultedCall).
+		if len(inst.tps) == 0 && inst.f.ifaceDefault == nil && irDefaulted(inst.fd) {
+			// A monomorphic body built per program with a defaulted
+			// parameter: its default accessors, built here in its own
+			// module's scope, where those defaults resolve
+			// (stdUnretainedShortCall).
 			inst.view.irBody = g.irMod.FuncFor(inst.sym)
-			g.emitStdDefaultWrappers(inst.view, inst.fd)
 			g.emitStdSlotDefaults(inst.view, inst.fd)
 		}
 		return ""
@@ -891,41 +890,25 @@ func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string
 	return out, types, true
 }
 
-// irClosedDefaults is args, the operands of a call to fd placed by plan,
-// with each parameter the plan leaves to its default (argPlan.defaulted)
-// after them, or args unchanged when the written operands are not the
-// leading parameters in order, or a defaulted one has no default that is
-// a literal.
-func irClosedDefaults(fd *ast.FuncDef, args []ast.Node, plan argPlan) []ast.Node {
-	if fd == nil || len(args)+len(plan.defaulted) != len(fd.Params) {
-		return args
-	}
-	for i, a := range args {
-		if _, named := a.(*ast.NamedArg); named || plan.slots[i] != i {
-			return args
-		}
-	}
-	out := append([]ast.Node(nil), args...)
-	for _, slot := range plan.defaulted {
-		p := fd.Params[slot]
-		if p.Default == nil || !irClosedLiteral(p.Default) {
-			return args
-		}
-		out = append(out, p.Default)
-	}
-	return out
-}
-
-// irDefaultsNotAllLiteral reports a parameter of fd whose default is not a
-// literal (irClosedLiteral), which a call that leaves it out cannot fill in
-// the caller's file.
-func irDefaultsNotAllLiteral(fd *ast.FuncDef) bool {
+// irDefaulted reports whether a parameter of fd has a default.
+func irDefaulted(fd *ast.FuncDef) bool {
 	for _, p := range fd.Params {
-		if p.Default != nil && !irClosedLiteral(p.Default) {
+		if p.Default != nil {
 			return true
 		}
 	}
 	return false
+}
+
+// writesAPrefix reports whether call t, placed by plan, writes its callee's
+// leading parameters positionally and in order.
+func writesAPrefix(t *ast.Call, plan argPlan) bool {
+	for i, a := range t.Args {
+		if _, named := a.(*ast.NamedArg); named || plan.slots[i] != i {
+			return false
+		}
+	}
+	return true
 }
 
 // stdInstCall lowers the call t to a committed or pending instance, with its
@@ -939,13 +922,18 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 		params[i] = bl.g.stdProgHere(p)
 	}
 	args := t.Args
+	var accessors []*stdInst
 	if bl.stdInstPreCall != t && bl.g.leavesDefaults(t, len(params)) {
-		// `Reader.chunks(r)`: each omitted trailing default a literal
-		// (irClosedLiteral), which lowers the same in any file.
-		plan, _ := bl.g.callPlan(t, len(params))
-		args = irClosedDefaults(inst.fd, args, plan)
+		// `Reader.chunks(r)`: each omitted trailing parameter is filled by
+		// the accessor of its default at this instance (fillStdInstDefaults).
+		if plan, _ := bl.g.callPlan(t, len(params)); writesAPrefix(t, plan) {
+			var ok bool
+			if accessors, ok = bl.g.stdDefaultAccessors(inst.f, inst.tps, inst.args, inst.types, plan.defaulted); !ok {
+				return no()
+			}
+		}
 	}
-	if len(args) != len(params) {
+	if len(args)+len(accessors) != len(params) {
 		return no()
 	}
 	temps := make([]ir.Temp, len(params))
@@ -996,6 +984,9 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 		kinds := append([]kind(nil), params[:n]...)
 		mobile := make([]bool, n)
 		bl.qualRecordArgs, bl.qualRecordSeen = irQualArgs{temps: temps[:n], kinds: kinds, mobile: mobile, ok: true}, true
+	}
+	if len(accessors) > 0 {
+		bl.fillStdInstDefaults(t, params, temps, accessors)
 	}
 	c := ir.NewCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t), inst.sym, temps...)
 	bl.b.Append(c)

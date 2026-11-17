@@ -131,7 +131,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		if rec == nil || len(rec.Params) != len(temps) {
 			panic("irbuild: a call leaving out parameters with no CallDefaults record over its slots")
 		}
-		if f := bl.stdTemplateDefaults(fa, rec, plan.defaulted); f != nil {
+		if f := bl.stdTemplateDefaults(fa, rec); f != nil {
 			// A generic function of another std module, whose defaults
 			// that module's accessors answer (stdslotfill.go).
 			if !bl.fillStdTemplateDefaults(t, f, kinds, temps, plan.defaulted) {
@@ -163,7 +163,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		}
 		byAccessors := false
 		for _, run := range defaultRuns(rec, home, omitted) {
-			byAccessors = byAccessors || byAccessor(run.params, home, run.slots)
+			byAccessors = byAccessors || byAccessor(home, run.slots)
 		}
 		if !home.dispatched && byAccessors {
 			// The declaring file's accessors take its parameter kinds: a

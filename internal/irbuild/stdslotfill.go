@@ -8,38 +8,22 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// A NAMED ARGUMENT THAT SKIPS A DEFAULTED PARAMETER.
+// A STD FUNCTION'S DEFAULT, FROM OUTSIDE ITS BODY.
 //
-// stdnamedarg.go placed named arguments onto a std callee's slots and then
-// stated one restriction as a refusal:
+// A call of a std function that leaves a defaulted parameter out, by
+// writing fewer arguments (`Float.round(x)`) or by naming one past it
+// (`Supervisor.new(max_running: 1, restart: Restart.Permanent)`, which
+// leaves `shutdown_timeout` out), fills each omitted slot with a call of
+// that parameter's accessor and then calls the full body. That is the one
+// way a std default is filled from outside its module, trailing or not.
 //
-//	CONTIGUITY. A std call passes a dense positional prefix and
-//	`stdCallArity` asks whether an arity-reduced wrapper exists for that
-//	length, so the claimed slots must be exactly 0..n-1. Named arguments can
-//	leave a HOLE — `Supervisor.new(restart: R, max_running: 1)` claims slots 0
-//	and 2 — and no arity spells that.
+// # ONE ACCESSOR PER DEFAULTED PARAMETER
 //
-// That is exactly right about the ARITY mechanism and it is the whole of the
-// gap. The tour's "Where mutable state lives" block (concurrency.md:L1118)
-// writes the hole:
-//
-//	Supervisor.new(max_running: 1, restart: Restart.Permanent)
-//
-// against `new(max_running: Int, shutdown_timeout: Duration = …, restart:
-// Restart = …, backoff: Backoff = …, on_give_up: GiveUp = …)`, so slots 0 and 2
-// are claimed and slot 1 — `shutdown_timeout`, which HAS a default — is not.
-// Refusing it says the builder cannot name the default of a parameter whose
-// default it already builds for the trailing case, which is not true.
-//
-// # WHY A PER-SLOT ACCESSOR AND NOT A WIDER WRAPPER FAMILY
-//
-// The arity wrappers are indexed by a LENGTH, and a hole needs a SLOT SET.
-// Indexing them by slot set instead is 2^n functions per callee, decided at
-// std-lowering time when no call site is known yet, so it prices a construct
-// nobody wrote. One accessor per DEFAULTED PARAMETER is n functions and is
-// enough: the holes are filled in ascending order, contiguity below the hole is
-// what makes it a hole at all, and so slot i's accessor always has slots
-// 0..i-1 in hand.
+// Which slots a call leaves out is a property of the CALL, and no call site
+// is known when the module is lowered. One accessor per defaulted parameter
+// is n functions and serves every call: the omitted slots are filled in
+// ascending order, so slot i's accessor always has slots 0..i-1 in hand,
+// written or filled.
 //
 // It has to take them. A default MAY name an earlier parameter, or a name
 // an earlier destructuring parameter binds, so the accessor's signature is
@@ -49,26 +33,34 @@ import (
 //
 // # WHERE IT IS BUILT IS THE POINT, NOT AN IMPLEMENTATION DETAIL
 //
-// In the DECLARING module's gen, for emitStdDefaultWrappers' reason verbatim: a
-// default is Nomi source belonging to the module that declared it, so
-// `shutdown_timeout: Duration = Duration.seconds(5)` filled at the call site
-// would need `Duration` resolvable in the CALLER's registry — and a caller that
-// omits the argument has no reason to have imported it. Building the fill in
-// std/supervisors' own module removes the question instead of answering it,
-// and the caller sees a function of the prefix's shape.
+// In the DECLARING module's gen: a default is Nomi source belonging to the
+// module that declared it, so `shutdown_timeout: Duration =
+// Duration.seconds(5)` filled at the call site would need `Duration`
+// resolvable in the CALLER's registry, and a caller that omits the argument
+// has no reason to have imported it. Worse, a default naming a module-level
+// binding would resolve against whatever the caller has under that
+// spelling. Building the fill in std/supervisors' own module removes the
+// question instead of answering it, and the caller sees a function of the
+// prefix's shape. The fill itself is callDefaults (ircalldefaults.go), the
+// evaluator every call's defaults go through.
 //
 // # EVALUATION ORDER
 //
-// Nomi evaluates every WRITTEN argument and then fills the omitted slots, and
-// the arity wrappers reproduce that by construction — a default
-// evaluated inside the callee necessarily runs after every argument at the call.
-// An interior fill is built at the CALL, so it would otherwise interleave: a
-// call's arguments are evaluated left to right, and a fill at slot 1 would run
-// before a written argument at slot 2. So when a hole is being filled, EVERY
-// written argument is forced into a temporary first — including the
-// last-evaluated one, which the hole-free path deliberately leaves inline — and
-// the fills are then the only thing left to evaluate. That restores "written
-// arguments first, defaults after" for an effectful default.
+// Nomi evaluates every WRITTEN argument and then fills the omitted slots in
+// parameter order, each once (spec §7 *Default Arguments*). The fills are
+// built at the CALL, after the written arguments, by fillFromAccessors:
+// every written operand is held first, so none is left to run after a
+// default, and each filled slot is held before the next accessor reads it.
+//
+// # COST
+//
+// A trailing default could instead be filled inside a wrapper of the
+// shorter arity that calls the full body. Measured on `Float.round(x, s)`
+// in a loop of five million calls, the accessor costs the same as such a
+// wrapper for one omitted parameter, and about 25 to 35 ns more per call
+// for two (`Float.round(x)`: two accessor calls against one wrapper call).
+// The wrappers were 50 functions of the shared lowering, about 15 KB of the
+// std bundle, and a second fill path beside the accessors.
 
 // stdSlotName is the symbol name of the accessor that evaluates one std
 // parameter's default.
@@ -79,7 +71,7 @@ func stdSlotName(f *stdFunc, slot int) string {
 // callDefaultFill reports whether one parameter has an accessor, read on the
 // CANONICAL *stdFunc.
 //
-// Through the canonical pointer for callArityMin's reason: `bindStdSiblings` and
+// Through the canonical pointer, for stdFunc.canon's reason: `bindStdSiblings` and
 // `stdInstances.queue` both take `view := *f` copies, some of them before the
 // lowering pass has run, and a frozen copy would report an accessor as absent
 // for one that has since been built. Assigned only after `g.speculate`
@@ -96,13 +88,11 @@ func callDefaultFill(f *stdFunc, slot int) bool {
 // emitStdSlotDefaults builds one accessor per defaulted parameter, recording
 // each on f as it is built.
 //
-// Every defaulted parameter and not only the interior ones, because whether a
-// parameter is interior is a property of a CALL SITE and no call site is known
-// here. A trailing default therefore gets both an accessor and its arity
-// wrapper; the wrapper is what a short positional call uses, and the accessor is
-// what a call that skips it by name uses.
+// Every defaulted parameter, because which ones a call leaves out is a
+// property of a CALL SITE and no call site is known here.
 //
-// Only beside a body this module holds, as irStdArityRetain requires: a body
+// Only beside a body this module holds, since a call of the accessors calls
+// the body next: a body
 // the shared lowering does not retain is built per program with its
 // accessors (stdInstances.build) under the same linkage names, so the shared
 // lowering defining some of them too would give a program two definitions
@@ -122,7 +112,7 @@ func (g *gen) emitStdSlotDefaults(f *stdFunc, fd *ast.FuncDef) {
 		// signature to build. `emitStdFunc` succeeding does not promise every
 		// parameter projected, since `f.why` is about the whole signature, so
 		// the check is here and not inherited.
-		// kindInvalid: lookup — asks whether this slot's kind is representable; skipping leaves the hole unfillable and the contiguity refusal stands.
+		// kindInvalid: lookup — asks whether this slot's kind is representable; skipping leaves the slot unfillable, so a call leaving it out declines.
 		if f.params[i] == kindInvalid || !slotPrefixRepresentable(f, i) {
 			continue
 		}
@@ -147,18 +137,6 @@ func slotPrefixRepresentable(f *stdFunc, slot int) bool {
 	return true
 }
 
-// highestSlot is the last parameter slot the plan claims, plus one — the length
-// a filled argument vector has.
-func highestSlot(plan argPlan) int {
-	high := 0
-	for _, s := range plan.slots {
-		if s+1 > high {
-			high = s + 1
-		}
-	}
-	return high
-}
-
 // A GENERIC STD FUNCTION'S DEFAULT, FROM OUTSIDE ITS MODULE.
 //
 // The accessors above are built beside a body the shared lowering retains,
@@ -176,24 +154,13 @@ func highestSlot(plan argPlan) int {
 // the operation itself, as it does `Iter.sort_by`.
 
 // stdTemplateDefaults is the generic function of another std module that
-// rec's defaults belong to, when a slot the call leaves to its default
-// (defaulted, argPlan.defaulted) has a default that is no literal
-// (irClosedLiteral, which reads the same in any file), or nil. A
-// monomorphic std function's call never reaches here with a hole:
-// stdShortCall plans it against the declaring module's accessors.
-func (bl *irScalarBuilder) stdTemplateDefaults(fa *ast.FieldAccess, rec *analysis.DefaultedCall, defaulted []int) *stdFunc {
+// rec's defaults belong to, or nil. A monomorphic std function's call never
+// reaches here with a hole: stdShortCall plans it against the declaring
+// module's accessors.
+func (bl *irScalarBuilder) stdTemplateDefaults(fa *ast.FieldAccess, rec *analysis.DefaultedCall) *stdFunc {
 	g := bl.g
 	fd, isFunc := rec.Decl.(*ast.FuncDef)
 	if !isFunc || g.std == nil || len(fd.Params) != len(rec.Params) {
-		return nil
-	}
-	literal := true
-	for _, i := range defaulted {
-		if !irClosedLiteral(fd.Params[i].Default) {
-			literal = false
-		}
-	}
-	if literal {
 		return nil
 	}
 	owner, module, isStd := bl.stdShortOwner(fa)
@@ -239,7 +206,39 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 	if !ok {
 		return false
 	}
-	pos := g.irNodePos(t)
+	accessors, ok := g.stdDefaultAccessors(f, tps, args, types, defaulted)
+	if !ok {
+		return false
+	}
+	bl.fillStdInstDefaults(t, kinds, temps, accessors)
+	return true
+}
+
+// stdDefaultAccessors is the accessor of each default of f's instance at
+// args that a call leaves out (defaulted, ascending), built at the same
+// type arguments (stdInstances.defaultAccessor). ok is false when one does
+// not build, whose reason it notes.
+func (g *gen) stdDefaultAccessors(f *stdFunc, tps []string, args []kind, types []analysis.Type, defaulted []int) ([]*stdInst, bool) {
+	out := make([]*stdInst, len(defaulted))
+	for i, slot := range defaulted {
+		inst, why := g.stdInsts.defaultAccessor(f, tps, args, types, slot, g)
+		if inst == nil {
+			g.dc.note(why)
+			return nil, false
+		}
+		out[i] = inst
+	}
+	return out, true
+}
+
+// fillStdInstDefaults fills the slot of temps each of accessors answers
+// (stdDefaultAccessors), ascending, with a call of it over the operands
+// before the slot. Every written operand is held first, so the written
+// arguments run before any default, as they do at every other call, and
+// each filled slot is held before the next accessor reads it.
+func (bl *irScalarBuilder) fillStdInstDefaults(at ast.Node, kinds []kind, temps []ir.Temp, accessors []*stdInst) {
+	g := bl.g
+	pos := g.irNodePos(at)
 	for i, tmp := range temps {
 		if tmp == ir.NoTemp || irHeldValue(bl.f, tmp, bl.sides) {
 			continue
@@ -249,12 +248,8 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 		bl.side(cp.Dst(), irScalarSide{k: kinds[i], copy: irCopyForce})
 		temps[i] = cp.Dst()
 	}
-	for _, slot := range defaulted {
-		inst, why := s.defaultAccessor(f, tps, args, types, slot, g)
-		if inst == nil {
-			g.dc.note(why)
-			return false
-		}
+	for _, inst := range accessors {
+		slot := inst.slot
 		// The instance's signature is held to operand kinds (queue).
 		k := g.stdProgHere(inst.view.params[slot])
 		c := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, inst.sym, temps[:slot]...)
@@ -265,5 +260,4 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 		bl.side(cp.Dst(), irScalarSide{k: k, copy: irCopyForce})
 		temps[slot], kinds[slot] = cp.Dst(), k
 	}
-	return true
 }

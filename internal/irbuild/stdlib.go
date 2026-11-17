@@ -7,7 +7,6 @@ import (
 	goruntime "runtime"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -619,27 +618,13 @@ type stdFunc struct {
 
 	params []kind
 	result kind
-	// arityMin is the lowest POSITIONAL arity a call site may use. It is
-	// len(params) for everything except a Nomi body whose TRAILING parameters
-	// carry defaults and for which arity-reduced bodies were built — see
-	// emitStdDefaultWrappers, which is also where the value is lowered.
-	//
-	// It starts at len(params) and drops one step per trailing defaulted
-	// parameter as emitStdDefaultWrappers builds that arity's body
-	// (irStdArityRetain).
-	//
-	// READ THROUGH callArityMin AND NEVER DIRECTLY, for the snapshot reason
-	// below.
-	arityMin int
-
 	// defaultFill is, per parameter slot, whether the declaring module built
-	// an accessor that evaluates that parameter's DEFAULT. It is what lets a NAMED argument skip a
-	// defaulted parameter: the arity wrappers above are indexed by a length and
-	// so can only fill a trailing run, while a skipped parameter is a HOLE.
+	// an accessor that evaluates that parameter's DEFAULT, which is how a
+	// call that leaves the parameter out fills it.
 	//
-	// Same pessimism and same timing as arityMin, and READ THROUGH
-	// callDefaultFill AND NEVER DIRECTLY for the same snapshot reason. See
-	// stdslotfill.go.
+	// It starts nil and is set as emitStdSlotDefaults builds each accessor.
+	// READ THROUGH callDefaultFill AND NEVER DIRECTLY, for the snapshot
+	// reason below. See stdslotfill.go.
 	defaultFill []bool
 
 	// canon is the CANONICAL *stdFunc this one is a snapshot of, and nil when
@@ -647,17 +632,17 @@ type stdFunc struct {
 	//
 	// bindStdSiblings copies each candidate as `view := *f` so it can override
 	// `body` and `pkg`, and that copy is taken BEFORE the lowering pass runs.
-	// arityMin is lowered DURING that pass, on the canonical pointer, so reading
-	// a copy would freeze the pessimistic value and a stdlib body calling a
-	// defaulted SIBLING in its own module would refuse `call arity` however many
-	// wrappers had since been written. std's `//!` prompt cases make exactly that
-	// call, for instance `Response.new(Status.ok())` against three parameters and
+	// defaultFill and irSlot are set DURING that pass, on the canonical
+	// pointer, so reading a copy would freeze them empty and a stdlib body
+	// calling a defaulted SIBLING short would refuse however many accessors
+	// had since been built. std's `//!` prompt cases make exactly that call,
+	// for instance `Response.new(Status.ok())` against three parameters and
 	// `Time.new(h, m)` against four.
 	//
 	// Reading through the pointer is not a relaxation of the pessimism, it is
-	// the pessimism applied at the right TIME. A body lowered before the arity
-	// body exists still sees the full arity and still refuses;
-	// lowerStdlibModule's fixed point re-lowers it afterwards.
+	// the pessimism applied at the right TIME. A body lowered before the
+	// accessor exists still refuses; lowerStdlibModule's fixed point re-lowers
+	// it afterwards.
 	canon *stdFunc
 
 	// rtCall is set for a `host fn` the host tables bind: the name
@@ -688,9 +673,6 @@ type stdFunc struct {
 	node ast.Node
 	// irBody is the final retained declaration, owned by its cached module.
 	irBody *ir.Func
-	// irArity is the VM's body of each arity-reduced wrapper, by arity, set
-	// on the canonical function. See irsupervisor.go's irStdArityRetain.
-	irArity map[int]*ir.Func
 	// irSlot is the VM's body of each default accessor (stdSlotName), by slot, set
 	// on the canonical function. See irsupervisor.go's irStdSlotRetain.
 	irSlot map[int]*ir.Func
@@ -1168,9 +1150,6 @@ func (m *stdUnitModule) keepSymbols(syms map[string]*ir.Symbol) {
 		if f.irBody != nil {
 			keep(f.irBody.Sym())
 		}
-		for _, a := range f.irArity {
-			keep(a.Sym())
-		}
 		for _, s := range f.irSlot {
 			keep(s.Sym())
 		}
@@ -1181,7 +1160,7 @@ func (m *stdUnitModule) keepSymbols(syms map[string]*ir.Symbol) {
 }
 
 // loweredKeys is what m lowered that another module can call or read: each
-// function body, arity-reduced wrapper and default accessor, and each
+// function body and default accessor, and each
 // `once` cell.
 func (m *stdUnitModule) loweredKeys() map[string]bool {
 	out := map[string]bool{}
@@ -1193,9 +1172,6 @@ func (m *stdUnitModule) loweredKeys() map[string]bool {
 		id := fmt.Sprintf("%s@%p", f.key, f.decl)
 		if c.irBody != nil {
 			out[id] = true
-		}
-		for a := range c.irArity {
-			out[fmt.Sprintf("%s/arity%d", id, a)] = true
 		}
 		for s := range c.irSlot {
 			out[fmt.Sprintf("%s/slot%d", id, s)] = true
@@ -1900,14 +1876,13 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 	g.irPrebuildStdBodies(module, pkg, cands, emittable, onces, earlier)
 	// Every body sees every offered sibling: the graphs irPrebuildStdBodies
 	// left in the module may link to a member of a recursive cycle from any
-	// body. The arity-reduced bodies are built inside the same window,
+	// body. The default accessors are built inside the same window,
 	// because a default expression is Nomi written in this module and may
 	// reach a sibling exactly as the body may.
 	//
 	// Bound ONCE for the loop. Lowering a body changes its candidate's
 	// body (to the value the view already holds) and, through the canonical
-	// pointer every reader goes through, arityMin, defaultFill, irArity and
-	// irSlot; the refusal arm below changes body, pkg and why, and a fresh
+	// pointer every reader goes through, defaultFill and irSlot; the refusal arm below changes body, pkg and why, and a fresh
 	// binding would differ from this one only in the view's why, which the
 	// arm writes to the view as well.
 	restoreSiblings, views := g.bindStdSiblingViews(module, pkg, cands, emittable, earlier)
@@ -2128,7 +2103,7 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		decl:    fd,
 		node:    decl,
 	}
-	defaulted := 0
+	defaulted := false
 	for i, p := range params {
 		k, headName := stdParamKind(p, anchors)
 		f.params = append(f.params, k)
@@ -2143,25 +2118,15 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 				blocked = true
 			}
 		}
-		// A DEFAULT is counted, not folded into `blocked`: a default says
+		// A DEFAULT is noted, not folded into `blocked`: a default says
 		// nothing about the SIGNATURE. `stdcalendar.DateTime.in_zone` projects
 		// the IDENTICAL signature to `in_zone_resolve` beside it —
 		// [NaiveDateTime, String, Disambiguation] -> Result<DateTime, Error> —
 		// which LOWERS through rt.ResolveInZone.
-		//
-		// Only a TRAILING run counts, because that is the only run a
-		// POSITIONAL call can leave empty: with `f(a, b = 1, c)` there is no
-		// arity that omits `b`, and a named argument — the other way to omit
-		// one — is refused outright (`named argument`). So a default in the
-		// middle contributes nothing and must not be counted, or a wrapper
-		// would be built for an arity no call site can spell.
 		if p.Default != nil {
-			defaulted++
-		} else {
-			defaulted = 0
+			defaulted = true
 		}
 	}
-	f.arityMin = len(params)
 	if ret != nil {
 		f.result = stdTypeKind(ret, anchors)
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
@@ -2189,7 +2154,7 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		f.why = "stdlib function outside the scalar subset"
 	case progSig:
 		f.why = stdProgSigWhy
-	case fd == nil && defaulted > 0:
+	case fd == nil && defaulted:
 		// A `host fn` whose declared default THIS BUILDER MAY NOT READ, and the
 		// reason is which side owns the value.
 		//
@@ -2840,40 +2805,6 @@ func tupleKindOfGoType(t reflect.Type) kind {
 	return k
 }
 
-// stdArityName is the symbol name of one std function's arity-reduced wrapper:
-// the function's key, which carries its receiver and instantiation, plus the
-// arity.
-func stdArityName(f *stdFunc, arity int) string {
-	return f.key + " arity " + strconv.Itoa(arity)
-}
-
-// stdCallArity is the arity a call of n POSITIONAL arguments uses, and whether
-// that is a call this function accepts at all.
-//
-// Shared by its call sites (irsupervisor.go) so a short call
-// gets one answer. It is the ONLY place that reads callArityMin, which is what
-// keeps "how short may a call be" from being asked twice.
-func stdCallArity(f *stdFunc, n int) (int, bool) {
-	if n == len(f.params) {
-		return n, true
-	}
-	if n < len(f.params) && n >= callArityMin(f) {
-		return n, true
-	}
-	return 0, false
-}
-
-// callArityMin is f.arityMin read on the CANONICAL *stdFunc, which is where the
-// lowering pass lowers it. See stdFunc.canon: a sibling snapshot froze the
-// pessimistic value and refused eleven short intra-module calls whose arity
-// body was already built.
-func callArityMin(f *stdFunc) int {
-	if f.canon != nil {
-		return f.canon.arityMin
-	}
-	return f.arityMin
-}
-
 // --- the stdlib module's gen ----------------------------------------------
 
 // newStdGen builds a gen for one stdlib module: the same builder user code goes
@@ -2996,10 +2927,10 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 		// carries the module's namespace key, which irStdSiblingSym compares
 		// with the calling gen's.
 		//
-		// `canon` keeps the copy tied to the original for the ONE field the
-		// lowering pass mutates after this point — arityMin. See stdFunc.canon:
-		// without it a short intra-module call to a defaulted sibling reads a
-		// frozen arity and refuses `call arity` for an arity body that exists.
+		// `canon` keeps the copy tied to the original for the fields the
+		// lowering pass mutates after this point, defaultFill and irSlot. See
+		// stdFunc.canon: without it a short intra-module call to a defaulted
+		// sibling reads no accessor and refuses for one that exists.
 		view := *f
 		view.canon = f
 		if view.rtCall == "" {
@@ -3096,70 +3027,21 @@ func (g *gen) emitStdFunc(f *stdFunc, fd *ast.FuncDef) {
 	g.popScope()
 }
 
-// emitStdBody lowers one stdlib function plus every arity-reduced body its
-// trailing defaults earn, against whatever sibling scope is bound right now.
+// emitStdBody lowers one stdlib function plus an accessor per defaulted
+// parameter, against whatever sibling scope is bound right now.
 //
-// The order is fixed here: body has to be set before the wrappers, because a
-// wrapper calls it, and the wrappers have to be inside the sibling window,
-// because a default expression is ordinary Nomi from this module.
+// The accessors have to be inside the sibling window, because a default
+// expression is ordinary Nomi from this module, and after the body, which
+// emitStdSlotDefaults requires retained.
 func (g *gen) emitStdBody(f *stdFunc, fd *ast.FuncDef, pkg string) bool {
 	if !g.speculate(func() { g.emitStdFunc(f, fd) }) {
 		return false
 	}
 	f.body, f.pkg = true, pkg
-	g.emitStdDefaultWrappers(f, fd)
-	// Beside the arity wrappers and for the same two reasons: body is set, and
-	// this is the declaring module's own sibling window, which is where a
+	// This is the declaring module's own sibling window, which is where a
 	// default expression's names resolve. See stdslotfill.go.
 	g.emitStdSlotDefaults(f, fd)
 	return true
-}
-
-// emitStdDefaultWrappers builds one arity body (irStdArityRetain) per
-// POSITIONAL arity a call site may spell short, lowering f.arityMin as it goes.
-//
-// # Why a wrapper in the declaring std module rather than a fill at the call site
-//
-// A parameter default is Nomi source belonging to the module that DECLARED it,
-// and `mode: Disambiguation = Disambiguation.Compatible` is the proof: filling
-// it at the call site means lowering `Disambiguation.Compatible` in the CALLER's
-// gen, where the name resolves through the caller's own type registry. A caller
-// that omits the argument has no reason to have imported `Disambiguation` at
-// all — 05-calendar-and-time/datetime_test.nomi is exactly that file — so the
-// fill would refuse for files that are perfectly legal Nomi. Worse in the other
-// direction: a default naming a module-level binding would resolve against
-// whatever the CALLER happens to have under that spelling, which is a silent
-// wrong answer, which is why a user field default reached from another file is
-// lowered in its declaring file's gen (foreignfielddefault.go).
-//
-// Building the fill here removes the question rather than answering it. This gen
-// IS the declaring module's, so g.scopes[0] is the scope the programmer wrote
-// the default in and g.types resolves the names they wrote; the caller sees only
-// a function of the shorter arity. Nothing about the caller can change what
-// the default means, which is the property `defaultNamesAgree` has to
-// CHECK for a sibling file's parameter default and this gets for free.
-//
-// The fill itself is callDefaults (ircalldefaults.go) — the one implementation
-// a program's own calls use too (fillCallDefaults) — so "what does an omitted
-// argument mean" still has exactly one encoding in this package. It is reached
-// with the std module's own scope stack, so its rules (evaluated at each call
-// that omits the argument, in the declaring module's scope) hold here by
-// construction rather than by analogy.
-//
-// Top down and stopping at the first refusal, so the arities that exist are
-// contiguous: a wrapper for arity n-2 calls the full function with TWO defaults
-// filled, and if the last one cannot be lowered neither can any shorter arity.
-func (g *gen) emitStdDefaultWrappers(f *stdFunc, fd *ast.FuncDef) {
-	if len(fd.Params) != len(f.params) {
-		return
-	}
-	for arity := len(f.params) - 1; arity >= 0; arity-- {
-		if fd.Params[arity].Default == nil {
-			return
-		}
-		f.arityMin = arity
-		g.irStdArityRetain(f, fd, arity)
-	}
 }
 
 // --- call sites -----------------------------------------------------------

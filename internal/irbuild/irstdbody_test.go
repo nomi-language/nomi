@@ -9,7 +9,7 @@ import (
 )
 
 // irStdWantRetained is how many stdlib graphs the builder builds and keeps.
-// The cached modules also hold arity wrappers and slot accessors, which
+// The cached modules also hold slot accessors, which
 // vm-std-retained.txt lists by name (TestIRRetainedStdPopulationRuns).
 // Re-derive it when the builder retains more or less of std, and name the
 // bodies that moved in the commit message.

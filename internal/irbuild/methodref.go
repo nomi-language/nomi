@@ -87,10 +87,10 @@ func (g *gen) stdMethodRefTarget(owner, member string) (*stdFunc, string, string
 		return nil, fs[0].why, fs[0].key, true
 	case lowerable > 1:
 		return nil, "ambiguous stdlib method reference", owner + "." + member, true
-	// callArityMin, not `only.arityMin`: a sibling snapshot freezes the field
-	// before the lowering pass lowers it, so reading it directly would refuse a
-	// reference to a function whose defaults ARE reachable. See stdFunc.canon.
-	case callArityMin(only) < len(only.params):
+	// callDefaultFill, not `only.defaultFill`: a sibling snapshot freezes the
+	// field before the lowering pass sets it, so reading it directly would miss
+	// a trailing default whose accessor IS built. See stdFunc.canon.
+	case callDefaultFill(only, len(only.params)-1):
 		return nil, "function reference with a defaulted parameter", only.key, true
 	default:
 		return only, "", "", true
