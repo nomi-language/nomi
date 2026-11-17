@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/std"
 )
 
 // resolvedCallOf is the checker's record of call t (analysis.ResolvedCall),
@@ -164,7 +166,7 @@ func (g *gen) verifyCallee(t *ast.Call, decl *ast.FuncDef) {
 		return
 	}
 	want, ok := rec.Callee.Decl.(*ast.FuncDef)
-	if !ok || want == decl {
+	if !ok || want == decl || sameDecl(want, decl, rec.Callee.Std, g.stdFuncIn(rec.Callee.Std, decl)) {
 		return
 	}
 	msg := fmt.Sprintf("irbuild: %s:%d:%d: a call the checker resolved to `fn %s` (line %d) is lowered as a call of `fn %s` (line %d)",
@@ -177,6 +179,35 @@ func (g *gen) verifyCallee(t *ast.Call, decl *ast.FuncDef) {
 		return
 	}
 	panic(msg)
+}
+
+// stdFuncIn is which function of the std module that declares want, the
+// function a call's record names, decl is in a parse of that module: the
+// shared analysis's, or the program's own parse of it, checked from its
+// text (sameDecl). The zero StdFunc when want is no std function, or decl
+// is not that module's.
+func (g *gen) stdFuncIn(want analysis.StdFunc, decl ast.Node) analysis.StdFunc {
+	name, inStd := strings.CutPrefix(want.Module, "std/")
+	if !inStd {
+		return analysis.StdFunc{}
+	}
+	parses := []*analysis.FileAnalysis{std.Shared().Files[name], g.srcFA()}
+	if g.files != nil {
+		for _, u := range g.files.units {
+			if u.key == want.Module {
+				parses = append(parses, u.fa)
+			}
+		}
+	}
+	for _, fa := range parses {
+		if fa == nil || fa.Origin != want.Module {
+			continue
+		}
+		if s := fa.StdFuncOf(decl); !s.IsZero() {
+			return s
+		}
+	}
+	return analysis.StdFunc{}
 }
 
 // calleeOf is the callee of call t as the checker classified it

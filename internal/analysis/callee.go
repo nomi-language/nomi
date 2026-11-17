@@ -68,7 +68,7 @@ type Callee struct {
 	// not a stdlib module's.
 	InProgram bool
 	// Std is which std function Decl is, the zero StdFunc for a function
-	// a program's file declares (stdFuncOf).
+	// a program's file declares (StdFuncOf).
 	Std StdFunc
 	// Qualifier is what a call written `Q.m(...)` is qualified with, and
 	// Method the name of the function it names there (qualifierOf). The
@@ -111,10 +111,10 @@ type StdFunc struct {
 // IsZero reports whether s names no std function.
 func (s StdFunc) IsZero() bool { return s.Module == "" }
 
-// stdFuncOf is the std function decl is, found among the declarations of
+// StdFuncOf is the std function decl is, found among the declarations of
 // the std files the program reaches (fa's own, for a std file checked on
 // its own); the zero StdFunc for a declaration no std file makes.
-func (fa *FileAnalysis) stdFuncOf(decl ast.Node) StdFunc {
+func (fa *FileAnalysis) StdFuncOf(decl ast.Node) StdFunc {
 	if decl == nil {
 		return StdFunc{}
 	}
@@ -424,13 +424,13 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 }
 
 // complete is out, the callee funcNode names, with its std identity
-// (stdFuncOf) and, for a qualified callee, what it is qualified with and
+// (StdFuncOf) and, for a qualified callee, what it is qualified with and
 // the method it names (qualifierOf).
 func (fa *FileAnalysis) complete(funcNode ast.Node, out Callee) Callee {
 	switch out.Kind {
 	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
 		if !out.InProgram {
-			out.Std = fa.stdFuncOf(out.Decl)
+			out.Std = fa.StdFuncOf(out.Decl)
 		}
 	}
 	if acc, ok := funcNode.(*ast.FieldAccess); ok && acc.Field != nil {
@@ -714,10 +714,15 @@ func stdTypeDeclsOf(f *FileAnalysis) map[ast.Node]bool {
 	return m
 }
 
-// settleCallees classifies the callee of every recorded call, once every
-// body is checked and the dispatch records are final.
+// settleCallees classifies the callee of every call this check recorded
+// (recordCall), once its bodies are checked and the dispatch records are
+// final. A record another check made is that check's: the file's own
+// calls, when a test is checked against the file afterwards
+// (CheckAddedTest), share their records with the file, and this check saw
+// none of the `fn`s declared in those bodies (nestedFuncs).
 func (c *checker) settleCallees() {
-	for n, rc := range c.fa.Calls {
+	for _, n := range c.recordedCalls {
+		rc := c.fa.Calls[n]
 		switch n := n.(type) {
 		case *ast.Call:
 			rc.Callee = c.classifyCallee(n.Func)

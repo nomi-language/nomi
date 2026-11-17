@@ -48,13 +48,34 @@ func resolveSymbol(sym *analysis.Symbol) *analysis.Symbol {
 	return sym
 }
 
-// sameDecl reports whether the symbol a scope binds, followed through
-// imports, declares what sym does. A reference to a generic function
-// holds the checker's instantiated copy of its symbol, so the two are
-// compared by declaration, not by pointer.
-func sameDecl(bound, sym *analysis.Symbol) bool {
+// sameDecl reports whether a and b are one declaration: the same node, or
+// one std function in two parses of its module's file, which share its std
+// identity (aStd and bStd, analysis.StdFunc; the zero StdFunc for a
+// declaration no std file makes) wherever the function sits in each.
+//
+// A reference to a generic function holds the checker's instantiated copy
+// of its symbol, so symbols are compared by their declarations here, not by
+// pointer. A std module checked from its text, as an edit or a reference
+// editor writes it, is a second parse of the module beside the shared
+// analysis's. A shared module's cases are lowered against the shared
+// lowering's tables (GenerateStdlibTestIR), so a call's record names the
+// second parse's declaration and the route the shared parse's. A listed
+// module lowered beside an edited one (std/sql/testing beside std/sql) was
+// checked against the shared analysis, so its record names the shared
+// parse's declaration, and the route the edited one's twin
+// (indexEditedStdTwins). Each pair is one function.
+func sameDecl(a, b ast.Node, aStd, bStd analysis.StdFunc) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	return a == b || !aStd.IsZero() && aStd == bStd
+}
+
+// boundSameDecl reports whether the symbol a scope binds, followed through
+// imports, declares what sym does (sameDecl).
+func boundSameDecl(bound, sym *analysis.Symbol) bool {
 	bound = resolveSymbol(bound)
-	return bound != nil && sym != nil && (bound == sym || bound.Node != nil && bound.Node == sym.Node)
+	return bound != nil && sym != nil && (bound == sym || sameDecl(bound.Node, sym.Node, analysis.StdFunc{}, analysis.StdFunc{}))
 }
 
 // resolvedBareSymbol follows a bare name in a file's module scope to the symbol
