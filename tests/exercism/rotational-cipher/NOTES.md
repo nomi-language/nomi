@@ -15,4 +15,4 @@ Adapted from Exercism problem-specifications (MIT), exercises/rotational-cipher.
 
 ## Friction
 
-None.
+- [verbose] `Int.modulo(key, 26)` is never negative, but it is an Int, so it goes through `Int.max(..., 0)` to be `Iter.drop`'s count.

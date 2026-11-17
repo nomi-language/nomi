@@ -191,6 +191,9 @@ test result: ok. 1 passed, 0 failed
   `type Email String when ...` converts to nothing, built the same way.
   `PositiveInt` is `NonNegativeInt and NonZeroInt`. `Int.clamp(n, 0..=10)`
   takes a range subtype.
+- A count is a `NonNegativeInt`: `Iter.take(xs, n)`, `Iter.drop(xs, n)`,
+  `String.take(s, n)`, `String.pad_start(s, width)`. A literal or a length
+  passes; a computed Int needs a check first, such as `if n >= 0 then`.
 - With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
   Int. After `if d == 0 then return`, `d` is a `NonZeroInt`, as `/`
   needs. In `1..=n |> Iter.filter(fn d -> n % d == 0)`, `d` is 1 or more,

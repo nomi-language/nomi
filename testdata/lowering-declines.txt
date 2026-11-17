@@ -384,7 +384,7 @@ b	irScalarBuilder.iterCall | false | len(args.temps) != 1 ¦¦ args.kinds[0] != 
 a	irScalarBuilder.iterCall | false | !own#1	iriterbody.go:57	irbuild	
 b	irScalarBuilder.iterCall | false | dk.tag != tagNamed ¦¦ dk.def != stdEnumDefs()[stdEnumDirection]#1	iriterbody.go:65	-	checker types sort/sort_by's extra operand as std Direction (a local Direction is a type error)
 b	irScalarBuilder.iterCall | false | len(args.temps) != want#1	iriterbody.go:76	-	arity fixed by the checker (defaults filled for sort/sort_by/String.join before this point)
-b	irScalarBuilder.iterCall | false | args.kinds[1] != kindInt#1	iriterbody.go:153	-	checker types Iter.take(n: Int)
+b	irScalarBuilder.iterCall | false | args.kinds[1] != kindInt#1	iriterbody.go:153	-	checker types Iter.take(n: NonNegativeInt)
 b	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem#1	iriterbody.go:172	-	checker types sort_by's key as (T) -> K over the source element
 b	irScalarBuilder.iterCall | false | cb.tag != tagFunc ¦¦ len(funcParams(cb)) != 2 ¦¦ funcParams(cb)[0] != elem ¦¦ funcParams(c…#1	iriterbody.go:184	-	checker types sort_with's compare as (T, T) -> Ordering
 b	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem ¦¦ !(irCallable…#1	iriterbody.go:190	-	checker fixes the callback shape; results that are functions or Maybe<fn> lower (Iter.map(xs, |x| Some(|y: Int| y + x)) lowers)
@@ -415,7 +415,7 @@ d	irScalarBuilder.coerceSeqElem | false | !ok ¦¦ got != seqKindIn(bl.g, to)#1	
 b	irScalarBuilder.iterPlainCallback | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != param#1	iriterstage.go:45	-	chunk_by only; checker types key_fn as (T) -> K over the element
 b	irScalarBuilder.iterPlainCallback | false | bl.iterSignalling(args, i)#1	iriterstage.go:48	-	checker rejects break/continue in a chunk_by callback ("no iter-callback call site")
 b	irScalarBuilder.iterSignalledCallback | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != param#1	iriterstage.go:92	-	checker types the callback parameter as the element
-b	irScalarBuilder.iterStage | false | args.kinds[1] != kindInt#1	iriterstage.go:105	-	checker types Iter.drop(n: Int)
+b	irScalarBuilder.iterStage | false | args.kinds[1] != kindInt#1	iriterstage.go:105	-	checker types Iter.drop(n: NonNegativeInt)
 b	irScalarBuilder.iterStage | false | !ok ¦¦ r != kindBool#1	iriterstage.go:111	-	checker types take_while's predicate as (T) -> Bool
 b	irScalarBuilder.iterStage | false | !ok ¦¦ r != kindBool#2	iriterstage.go:117	-	checker types drop_while's predicate as (T) -> Bool
 b	irScalarBuilder.iterStage | false | !irRetainedSetKind(k)#1	iriterstage.go:131	-	the checker rejects an element with no equality or hashing ("`Iter<Int>` cannot be a Set element: an Iter has no equality or hashing; ...", TestKeyWithoutEquality_IsRejectedWhereTheCollectionIsBuilt), and a `Type<T>` witness, the last element it admitted that irSetElemKind did not, is a key (rt.TypeWitnessEqual, rt.TypeWitnessHash); the grid's Iter.to_set cell lowers for every type row
