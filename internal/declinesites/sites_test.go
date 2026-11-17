@@ -21,9 +21,11 @@ const listHeader = `# Every place internal/irbuild can decline a body, with whet
 # without this file. Columns, tab-separated:
 #
 #   class   a  reached: a suite below executes the site
-#           b  unreached, and the checker rejects every program that would reach it
+#           b  unreached, and the checker rejects every program that would reach it:
+#              dead, so it is to become a panic that names the invariant, or lose
+#              its check, once a program aimed at it is shown rejected
 #           c  unreached, and the checker accepts such a program: a gap, pinned in
-#              vmhost's knownLoweringGaps (it moves to a once the coverage reruns)
+#              vmhost's inventoryLoweringGaps (it moves to a once the coverage reruns)
 #           d  unreached, and this inventory could not decide which
 #           -  unreached, not classified yet
 #           ?  added since the coverage last ran
@@ -240,10 +242,10 @@ func TestDeclineSitesAreListed(t *testing.T) {
 // sites and pinned gaps only, with every limit a checker error and every
 // impossible state an assertion.
 const (
-	maxSites             = 806
-	maxDeadSites         = 466
+	maxSites             = 673
+	maxDeadSites         = 343
 	maxUnclassifiedSites = 0
-	maxUndecidedSites    = 167
+	maxUndecidedSites    = 162
 )
 
 // promote runs only the suites named and marks the sites they execute a,

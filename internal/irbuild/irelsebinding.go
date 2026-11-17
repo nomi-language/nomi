@@ -39,7 +39,7 @@ import (
 // the statements after it continue.
 func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopBuild) bool {
 	if isNilNode(t.Value) || isNilNode(t.Pattern) {
-		return false
+		panic("irbuild: patternBindingStmt: the parser always sets a PatternBinding's Value and Pattern")
 	}
 	subj, sk, _, ok := bl.lower(t.Value)
 	if !ok {
@@ -378,9 +378,7 @@ func (bl *irScalarBuilder) loopElsePath(arm, exit *ir.Block, body ast.Node, sig 
 	lead, tail := []ast.Node(nil), body
 	if block, ok := body.(*ast.Block); ok {
 		defer bl.g.enterBlockTypes(block)()
-		if lead, tail = bl.g.irScalarBlock(block); tail == nil {
-			return false
-		}
+		lead, tail = bl.g.irScalarBlock(block)
 	}
 	// A path that leaves for the head or the exit restores the loop's scope
 	// on the way out, so a `with` in it ends there. A fallback path rejoins

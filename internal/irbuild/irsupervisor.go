@@ -193,13 +193,13 @@ func (bl *irScalarBuilder) stdShortCallPlan(t *ast.Call, owner, method, module s
 	for _, c := range bl.g.stdShortCandidates(owner, method, module) {
 		if c.lowerable() {
 			if f != nil {
-				return nil, irQualArgs{}, false
+				panic("irbuild: stdShortCallPlan: stdShortCallShape already required exactly one lowerable candidate")
 			}
 			f = c
 		}
 	}
 	if f == nil || f.decl == nil {
-		return nil, irQualArgs{}, false
+		panic("irbuild: stdShortCallPlan: stdShortCallShape already required one lowerable candidate with a declaration")
 	}
 	return bl.stdShortCallPlanFor(t, f)
 }
@@ -563,7 +563,7 @@ func (bl *irScalarBuilder) supervisorSpawnAll(t *ast.Call) (ir.Temp, kind, bool,
 	result := bl.g.listKind(handle)
 	// kindInvalid: lookup — a List over a handle with no interned kind declines.
 	if result == kindInvalid {
-		return no()
+		panic("irbuild: supervisorSpawnAll: List<Task<Unit>> is always interned")
 	}
 	return bl.concHostEmit(t, "Supervisor.spawn_all", result, args.temps...)
 }

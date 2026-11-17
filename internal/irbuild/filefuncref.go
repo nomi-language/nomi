@@ -311,7 +311,7 @@ func (bl *irScalarBuilder) siblingFuncRef(ref ast.Node, to int, f *fileFunc, hos
 		sym = g.irSiblingCalleeSym(to, f)
 	}
 	if sym == nil {
-		return no()
+		panic("irbuild: siblingFuncRef: irSiblingCalleeSym is nil only without a registry, and g.files implies one")
 	}
 	fk := funcKindIn(g, params, result)
 	if !irCallableValueKind(fk) {

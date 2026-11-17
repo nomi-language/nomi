@@ -105,7 +105,7 @@ func (bl *irScalarBuilder) errEdgeTry(t *ast.TryOp, operand, whole ast.Node, src
 	}
 	okV, errV, bErr := &d.variants[0], &d.variants[1], &bd.variants[1]
 	if len(okV.payloads) != 1 || len(errV.payloads) != 1 || len(bErr.payloads) != 1 {
-		return no("a `?` rebuilding its error over a Result of another shape")
+		panic("irbuild: errEdgeTry: Result has two variants of one payload each")
 	}
 	if !pure {
 		cp := ir.NewCopy(bl.g.irNodePos(operand), bl.f.NewTemp(), src)

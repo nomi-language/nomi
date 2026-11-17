@@ -69,8 +69,7 @@ func (bl *irScalarBuilder) deferCall(t *ast.Defer, scope *irDeferScope) bool {
 		bl.g.dc.note("a defer of something other than a call")
 		return false
 	case bl.g.ctrl != nil:
-		bl.g.dc.note("a defer inside a loop")
-		return false
+		panic("irbuild: deferCall: g.ctrl is never set non-nil in the VM builder (only saved and reset to nil in native.go, once.go, stdonce.go)")
 	}
 	entry := bl.b
 	start := len(entry.Instrs())
@@ -113,10 +112,6 @@ func (bl *irScalarBuilder) scopedBlock(block *ast.Block) bool {
 	defer bl.keepOpenDefers()()
 	defer bl.g.enterBlockTypes(block)()
 	lead, tail := bl.g.irScalarBlock(block)
-	if tail == nil {
-		bl.g.dc.note(bl.g.dc.bodyWhy)
-		return false
-	}
 	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
 	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
 	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()

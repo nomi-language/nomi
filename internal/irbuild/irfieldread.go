@@ -47,7 +47,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if t.Field == nil {
 		// A parse artifact.
-		return no()
+		panic("irbuild: fieldRead: parser always sets FieldAccess.Field for a parsed `x.f`")
 	}
 	_, appObject := bl.g.appRead(t.Object)
 	switch t.Object.(type) {

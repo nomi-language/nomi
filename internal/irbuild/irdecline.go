@@ -17,8 +17,7 @@ package irbuild
 // `lower` has ten decline arms and `bl.call` eight, and a hand-placed call at
 // each would miss the arms nobody remembered. So the funnel is wrapped once
 // and the reason is RE-DERIVED from the node by `declineReason`, which re-asks
-// the same cheap tests the arms make. The statement-level sites, which `lower`
-// cannot see, set the census's `bodyWhy` and `irScalarBuild` reports it.
+// the same cheap tests the arms make.
 //
 // PRODUCTION READS ONLY the census's `why`, the reason a refused `nomi build`
 // names, and the Declines a host's DeclineHooks are handed. The census is the
@@ -92,9 +91,7 @@ type declineCensus struct {
 	// handed to the hooks for it, whose position `lower` fills.
 	path string
 	cur  *Decline
-	// bodyWhy is `irScalarBody`'s reason, which it cannot report itself
-	// because it answers nil rather than declining.
-	bodyWhy string
+
 	// why is the first decline of the open attempt, recorded whether or not
 	// a hook is installed: it is the reason a refused `nomi build` names for
 	// a body the IR did not lower. See irnative.go.
@@ -195,10 +192,10 @@ func (dc *declineCensus) mute() (unmute func()) {
 // declineAttempt is the open attempt's record, which a nested build sets
 // aside and puts back.
 type declineAttempt struct {
-	fn, path, bodyWhy, why string
-	seen                   bool
-	cur                    *Decline
-	line, col              int
+	fn, path, why string
+	seen          bool
+	cur           *Decline
+	line, col     int
 }
 
 // suspend sets the open attempt's record aside and mutes the hooks and the
@@ -206,11 +203,11 @@ type declineAttempt struct {
 // closure, an isolated program-std body); the function it answers puts both
 // back.
 func (dc *declineCensus) suspend() (resume func()) {
-	a := declineAttempt{dc.fn, dc.path, dc.bodyWhy, dc.why, dc.seen, dc.cur, dc.line, dc.col}
+	a := declineAttempt{dc.fn, dc.path, dc.why, dc.seen, dc.cur, dc.line, dc.col}
 	dc.muted++
 	return func() {
 		dc.muted--
-		dc.fn, dc.path, dc.bodyWhy, dc.why, dc.seen, dc.cur, dc.line, dc.col = a.fn, a.path, a.bodyWhy, a.why, a.seen, a.cur, a.line, a.col
+		dc.fn, dc.path, dc.why, dc.seen, dc.cur, dc.line, dc.col = a.fn, a.path, a.why, a.seen, a.cur, a.line, a.col
 	}
 }
 

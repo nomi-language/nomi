@@ -345,8 +345,7 @@ func (g *gen) irBootRetain(fd *ast.FuncDef) {
 	sh := g.irFuncShellWithCallee(fd, sig, params, g.irCalleeSym(fd, fd.Name))
 	if sh == nil {
 		g.irDeclineOpen(fd.Name)
-		g.dc.note("no function shell")
-		return
+		panic("irbuild: irBootRetain: irFuncShell is nil only when the result has no IR type, and the result already passed irBootStructKind/irBootRecordKind just above")
 	}
 	previous, previousResult := g.irBoot, g.result
 	g.irBoot, g.result = true, result

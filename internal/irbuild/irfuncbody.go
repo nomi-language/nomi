@@ -336,7 +336,7 @@ func (bl *irScalarBuilder) side(t ir.Temp, s irScalarSide) {
 // makes the INNERMOST decline the reason a body is filed under.
 func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	if isNilNode(n) {
-		return ir.NoTemp, kindInvalid, false, false
+		panic("irbuild: lowerNode: callers never pass a nil node (irScalarBlock drops nil statements first)")
 	}
 	if p, placed := bl.placed[n]; placed {
 		return p.temp, p.k, true, true
@@ -366,8 +366,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		// kindInvalid: sentinel — no expected type; the tail's own kind.
 		return bl.blockValue(t, kindInvalid)
 	case *ast.With:
-		bl.g.dc.note("a `with` statement in an operand position")
-		return ir.NoTemp, kindInvalid, false, false
+		panic("irbuild: lowerNode: parser accepts `with` only as a statement (`1 -> with X.f = v` is \"unexpected `with`\"), and irScalarBlock moves a block-ending `with` into the lead")
 	case *ast.DotVariant:
 		if t.ResolvedEnum != "" {
 			// kindInvalid: no expected type here; the checker's type of
@@ -528,7 +527,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 
 	case *ast.Unary:
 		if t.Op != "-" && t.Op != "not" && t.Op != "~~~" {
-			return ir.NoTemp, kindInvalid, false, false
+			panic("irbuild: lowerNode: Unary is built only with \"not\", \"-\" and \"~~~\"")
 		}
 		// A unary operator never hoists its operand into a `vN :=` temporary.
 		src, k, _, ok := bl.lower(t.Right)
@@ -918,8 +917,7 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 			}
 			parts = append(parts, r)
 		default:
-			bl.g.dc.note("an interpolation part of an unknown form")
-			return ir.NoTemp, kindInvalid, false, false
+			panic(fmt.Sprintf("irbuild: interp: an interpolation part of the form %T, which the parser does not build", part))
 		}
 	}
 	switch len(parts) {
@@ -1882,7 +1880,7 @@ func (g *gen) blockLeaves(block *ast.Block) bool {
 	case *ast.Return, *ast.Break, *ast.Continue:
 		return true
 	}
-	return tail != nil && g.exitingRegion(tail)
+	return g.exitingRegion(tail)
 }
 
 // neverFinishes reports whether n is an `Iter.loop` with no `break`
@@ -1898,7 +1896,7 @@ func (g *gen) neverFinishes(n ast.Node) bool {
 		return false
 	}
 	_, tail := g.irScalarBlock(block)
-	return tail != nil && g.neverFinishes(tail)
+	return g.neverFinishes(tail)
 }
 
 // endlessLoop lowers n when it never finishes (neverFinishes) in a position
@@ -1988,7 +1986,7 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 // tail, and drops the construct around it.
 func (g *gen) exitingOperand(n ast.Node) (prefix []ast.Node, region ast.Node, ok bool) {
 	if isNilNode(n) {
-		return nil, nil, false
+		panic("irbuild: exitingOperand: irScalarBlock and armInto never pass a nil operand")
 	}
 	if g.exitingRegion(n) {
 		return nil, n, true
@@ -2020,10 +2018,8 @@ func hasEffect(n ast.Node) bool {
 }
 
 func (g *gen) irScalarBlock(block *ast.Block) ([]ast.Node, ast.Node) {
-	g.dc.bodyWhy = "the statement list"
 	if block == nil {
-		g.dc.bodyWhy = "no body"
-		return nil, nil
+		panic("irbuild: irScalarBlock: every block the builder lowers and every built fn has a parsed body")
 	}
 	if len(block.Stmts) == 0 {
 		// `fn main() {}`: an empty block answers Unit.
@@ -2070,8 +2066,7 @@ func (g *gen) irScalarBlock(block *ast.Block) ([]ast.Node, ast.Node) {
 			lead = append(lead, st)
 		case *ast.ExprStmt:
 			if isNilNode(st.Expr) {
-				g.dc.bodyWhy = "a nil leading expression statement"
-				return nil, nil
+				panic("irbuild: irScalarBlock: parser never builds an ExprStmt with a nil expression")
 			}
 			if prefix, region, ok := g.exitingOperand(st.Expr); ok && region != st.Expr {
 				// `calls(case x { 0 -> return 1  _ -> return 2 })` as a
@@ -2092,8 +2087,7 @@ func (g *gen) irScalarBlock(block *ast.Block) ([]ast.Node, ast.Node) {
 		n = es.Expr
 	}
 	if isNilNode(n) {
-		g.dc.bodyWhy = "a nil final statement"
-		return nil, nil
+		panic("irbuild: irScalarBlock: parser never builds a nil final statement")
 	}
 	if prefix, region, ok := g.exitingOperand(n); ok {
 		// A tail that reads an exiting region, `calls(case x { 0 -> return
@@ -2151,8 +2145,7 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 	// `irScalarLower` ahead of the observation hook rather than here.
 	case plan != nil:
 		// A body with a tail plan is `tail`'s shape, not this one.
-		g.dc.note("a tail plan")
-		return nil, false
+		panic("irbuild: irScalarBuild: a tail-plan member is built as an ordinary body with its calls marked (comment at the call site), plan is nil here")
 	case !sh.patternOK:
 		// A destructuring parameter that did not lower leaves the prologue
 		// PARTIAL — some names bound at an invalid kind, some projections
@@ -2166,10 +2159,6 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 	// as they do for the front end (blocklocaltype.go).
 	defer g.enterBlockTypes(fd.Body)()
 	lead, body := g.irScalarBody(fd)
-	if body == nil {
-		g.dc.note(g.dc.bodyWhy)
-		return nil, false
-	}
 	if block, isBlock := body.(*ast.Block); isBlock && sig.result == kindUnit && !g.blockLeaves(block) {
 		// A Unit function ending in a block statement: the block runs in
 		// its own scope (scopedBlock, which restores a `with`'s overrides
@@ -2505,8 +2494,7 @@ func (bl *irScalarBuilder) testElse(els, exit *ir.Block, t *ast.If, then kind, s
 func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFuncSig) (kind, bool) {
 	defer bl.keepOpenDefers()()
 	if isNilNode(body) {
-		bl.g.dc.note("an arm body that is not one expression")
-		return kindInvalid, false
+		panic("irbuild: armInto: parser never builds an arm with a nil body")
 	}
 	line, _ := nodePos(body)
 	if !bl.positionOK(line) {
@@ -2545,10 +2533,6 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	if block, ok := body.(*ast.Block); ok {
 		defer bl.g.enterBlockTypes(block)()
 		lead, tail := bl.g.irScalarBlock(block)
-		if tail == nil {
-			bl.g.dc.note(bl.g.dc.bodyWhy)
-			return kindInvalid, false
-		}
 		scope = bl.openDeferScope(block)
 		ws = bl.openWithScope(false)
 		if !bl.leading(lead) {

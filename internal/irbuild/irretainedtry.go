@@ -54,7 +54,7 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 		// failed check itself: the VM's runner reads the propagated failure
 		// back into its report.
 		if _, anchored := assertionFailureKind(); !anchored {
-			return no()
+			panic("irbuild: tryValue: std/assertions' AssertionFailure always anchors")
 		}
 	} else if !concurrent && !irTryFits(bl.returnKind, d, carried) {
 		if irTryWidens(bl.returnKind, d, carried) {

@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -104,7 +105,7 @@ func (bl *irScalarBuilder) taggedLiteral(t *ast.TaggedString) (ir.Temp, kind, bo
 			}
 			items = append(items, fv)
 		default:
-			return no()
+			panic(fmt.Sprintf("irbuild: taggedLiteral: a literal part of the form %T, which the parser does not build", part))
 		}
 	}
 	list := ir.NewMakeList(bl.g.irNodePos(t), bl.f.NewTemp(), items, ir.NoTemp)

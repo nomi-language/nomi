@@ -12,8 +12,7 @@
 //   - note: a call that names a decline reason: the census's `note`,
 //     `noteOnce` or `atPattern` (a call through `dc` or `x.dc`), or a function
 //     or closure that forwards its own parameter to one of them, given a
-//     reason that is not itself a forwarded parameter or the census's
-//     `bodyWhy`; or an assignment to `bodyWhy` followed by a return. Notes in
+//     reason that is not itself a forwarded parameter. Notes in
 //     irdecline.go are the census itself, not sites. A note in a block
 //     guarded only by lowering functions' failures (`if !ok { note(...) }`)
 //     names a decline that was the callee's, and is no site, as the return
@@ -59,7 +58,10 @@
 // named `handled` after a decline position is the same convention for a
 // route: a return that gives it the literal false declines nothing, since
 // the caller tries its next route. Every caller binding the result
-// `handled` says so too, for a function whose results are unnamed.
+// `handled` says so too, for a function whose results are unnamed. A
+// function of two results, a named answer and then ok (`endlessLoop(n)
+// (endless, ok bool)`), is read the same way: a return whose answer is the
+// literal false says n is no such node, and declines nothing.
 //
 // The analysis is syntactic: calls resolve by name within the package (a
 // method name defined on several receivers resolves to all of them), a
@@ -144,13 +146,6 @@ func censusMethod(fun ast.Expr) string {
 		return censusRecv + "." + sel.Sel.Name
 	}
 	return ""
-}
-
-// isBodyWhy reports whether x is the census's bodyWhy, irScalarBody's
-// reason (`g.dc.bodyWhy`).
-func isBodyWhy(x ast.Expr) bool {
-	sel, ok := unparen(x).(*ast.SelectorExpr)
-	return ok && sel.Sel.Name == "bodyWhy" && isCensus(sel.X)
 }
 
 // markers are the calls that make a function a lowering function, besides
@@ -394,13 +389,6 @@ func (a *analyzer) walkStmts(st *scanState, list []ast.Stmt, guard ast.Expr) {
 			st.fi.returns = append(st.fi.returns, &retInfo{stmt: s, guard: g, noted: noted})
 		case *ast.AssignStmt:
 			a.recordAssign(st, s.Lhs, s.Rhs, s.Pos())
-			for _, l := range s.Lhs {
-				if isBodyWhy(l) && i+1 < len(list) {
-					if _, ret := list[i+1].(*ast.ReturnStmt); ret {
-						st.fi.whys = append(st.fi.whys, s.Pos())
-					}
-				}
-			}
 		case *ast.DeclStmt:
 			if gd, ok := s.Decl.(*ast.GenDecl); ok {
 				for _, sp := range gd.Specs {
@@ -773,11 +761,6 @@ func (a *analyzer) collectNotes(fi *fnInfo) {
 			return true
 		}
 		reason := unparen(c.Args[idx])
-		if isBodyWhy(reason) {
-			// Passes on irScalarBlock's decline, whose assignment of the
-			// census's bodyWhy is the site.
-			return true
-		}
 		if r, ok := reason.(*ast.Ident); ok {
 			for _, p := range fi.params {
 				if p == r.Name {
@@ -800,8 +783,8 @@ func (a *analyzer) loweringFuncs() map[string]bool {
 	for k := range a.notes {
 		low[k] = true
 	}
-	for k, fi := range a.funcs {
-		if len(fi.whys) > 0 || strings.HasPrefix(k, "irScalarBuilder.") {
+	for k := range a.funcs {
+		if strings.HasPrefix(k, "irScalarBuilder.") {
 			// A builder method emits into the body being lowered.
 			low[k] = true
 		}
@@ -920,8 +903,15 @@ func (a *analyzer) sites(lowering map[string]bool) []Site {
 		if names := a.bound[pos{p.fn, p.idx + 1}]; len(names) == 1 && names["handled"] {
 			handled = true
 		}
+		// The same for a function of two results, a named answer and then
+		// ok (`endlessLoop(n) (endless, ok bool)`: whether n is such a node,
+		// and when it is, whether it lowered).
+		answered := fi.nres == 2 && p.idx == 1 && fi.results[0] != "" && fi.results[0] != "ok"
 		for _, r := range fi.returns {
 			if handled && a.unhandled(fi, r, p.idx+1) {
+				continue
+			}
+			if answered && a.unhandled(fi, r, 0) {
 				continue
 			}
 			var e ast.Expr
@@ -990,9 +980,6 @@ func (a *analyzer) sites(lowering map[string]bool) []Site {
 				continue
 			}
 			out = append(out, found{fi.key, "note", text(a.fset, n.reason), n.call.Pos()})
-		}
-		for _, w := range fi.whys {
-			out = append(out, found{fi.key, "note", "dc.bodyWhy", w})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {

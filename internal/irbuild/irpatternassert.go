@@ -34,7 +34,7 @@ import (
 // patternAssert lowers one `assert pattern = value` statement.
 func (bl *irScalarBuilder) patternAssert(t *ast.PatternDestructure) bool {
 	if isNilNode(t.Value) || isNilNode(t.Pattern) {
-		return false
+		panic("irbuild: patternAssert: the parser always sets the assert's Value and Pattern")
 	}
 	subj, sk, _, ok := bl.lower(t.Value)
 	if !ok {

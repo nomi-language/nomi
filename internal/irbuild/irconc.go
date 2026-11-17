@@ -26,13 +26,10 @@ import (
 func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if t.Body == nil {
-		return no()
+		panic("irbuild: concurrent: the parser gives every concurrent block a body")
 	}
 	defer bl.g.enterBlockTypes(t.Body)()
 	lead, body := bl.g.irScalarBlock(t.Body)
-	if body == nil {
-		return no()
-	}
 	at := bl.g.irNodePos(t)
 	f := ir.NewFunc(at, "concurrent")
 	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
@@ -144,7 +141,7 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 	}
 	fn, known := taskFuncs[method]
 	if !known || fn.spawn {
-		return no()
+		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, and spawn/spawn_all are dispatched before this point")
 	}
 	args := bl.irQualLowerArgs(t)
 	if !args.ok {
@@ -167,7 +164,7 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 		result = bl.g.listKind(payload)
 		// kindInvalid: lookup — a List over a payload with no interned kind declines.
 		if result == kindInvalid {
-			return no()
+			panic("irbuild: taskCall: listKind of a payload that already has a task handle is always interned")
 		}
 	case "await":
 		result = payload
@@ -194,7 +191,7 @@ func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool)
 		return no()
 	}
 	if _, contiguous := contiguousSlots(plan); !contiguous {
-		return no()
+		panic("irbuild: taskSpawnAll: all three spawn_all parameters are required, so the slots are always contiguous (reordered named args lowered)")
 	}
 	temps := make([]ir.Temp, len(t.Args))
 	kinds := make([]kind, len(t.Args))
@@ -235,7 +232,7 @@ func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool)
 	result := bl.g.listKind(handle)
 	// kindInvalid: lookup — a List over a handle with no interned kind declines.
 	if result == kindInvalid {
-		return no()
+		panic("irbuild: taskSpawnAll: listKind of a built task handle is always interned")
 	}
 	return bl.concHostEmit(t, "Task.spawn_all", result, temps...)
 }

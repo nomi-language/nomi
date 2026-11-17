@@ -28,6 +28,7 @@ package irbuild
 // rows can preserve the complete operand history in reports.
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -453,7 +454,7 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if fa.Field == nil {
 		// A parse artifact; `gen.fieldAccess` reports `field access` for it.
-		return no()
+		panic("irbuild: qualCallLowered: parser always sets FieldAccess.Field")
 	}
 	method := fa.Field.Name
 	obj, isIdent := ast.QualifierIdent(fa.Object)
@@ -618,7 +619,7 @@ func (bl *irScalarBuilder) markSignalCallback(cb ast.Node) (func(), bool) {
 		// `Iter.map(xs, &keep(&1))`: the lambda the capture lowers as.
 		return bl.markCtlCapture(cb), true
 	}
-	return nil, false
+	panic(fmt.Sprintf("irbuild: markSignalCallback: reached with %T, where callbackCarriesSignal answers only for a lambda or a capture", cb))
 }
 
 // typeQualCall lowers `Owner.method(args)` for the type owner ti, which
@@ -1961,7 +1962,7 @@ func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method st
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	decl := stdDeclaringSymbol(bl.g.fa, "std/"+mod, iface)
 	if decl == nil || decl.Kind != analysis.SymbolInterface || decl.Node == nil {
-		return no()
+		panic("irbuild: stdModuleIfaceCall: stdModuleInterface found the same declaration in the same module before the call")
 	}
 	args := bl.irQualLowerArgs(t)
 	if !args.ok {

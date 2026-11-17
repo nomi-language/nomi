@@ -805,7 +805,7 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind) (ir
 	var args []kind
 	if stdGenericTemplateUsable(f) {
 		if len(tps) == 0 {
-			return no("a generic stdlib call with no type parameters to solve: " + f.key)
+			panic("irbuild: stdInstCallAt: every usable std generic template declares type parameters")
 		}
 		var ok bool
 		args, ok = bl.stdInstTypeArgs(t, f, tps, ib, self)

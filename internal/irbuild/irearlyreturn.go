@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 	"maps"
@@ -181,7 +182,7 @@ func (bl *irScalarBuilder) ctlReturn(n ast.Node) bool {
 		bl.settleReturn(k, "break")
 		r = ir.NewReturnCtl(pos, val, ir.CtlEmitStop)
 	default:
-		return false
+		panic(fmt.Sprintf("irbuild: ctlReturn: reached with %T, which is no break or continue", n))
 	}
 	bl.b.SetTerm(r)
 	return true
@@ -228,9 +229,6 @@ func (g *gen) irCtlTailGuard(lead []ast.Node, tail ast.Node) ([]ast.Node, ast.No
 		return lead, tail
 	}
 	elseLead, elseTail := g.irScalarBlock(els)
-	if elseTail == nil {
-		return lead, tail
-	}
 	guard := *t
 	guard.Else = nil
 	out := make([]ast.Node, 0, len(lead)+1+len(elseLead))

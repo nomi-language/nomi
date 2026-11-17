@@ -568,7 +568,7 @@ func (bl *irScalarBuilder) containerEqualCall(t *ast.Call, owner string) (ir.Tem
 			}
 			// kindInvalid: sentinel — neither operand is bare.
 			if at == 1 && bare[1] == kindInvalid {
-				return no()
+				panic("irbuild: containerEqualCall: the loop above sets at to the operand that is bare, so at == 1 implies bare[1] is set")
 			}
 			v, k, _, ok := bl.preludeBareValue(t.Args[at], want)
 			if !ok {
@@ -582,7 +582,7 @@ func (bl *irScalarBuilder) containerEqualCall(t *ast.Call, owner string) (ir.Tem
 		}
 		shape = ir.ValVariant
 	default:
-		return no()
+		panic("irbuild: containerEqualCall: reached for " + owner + ", which equatableContainerOwner does not name")
 	}
 	c := ir.NewCompare(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), ir.OpEq, shape, args.temps[0], args.temps[1])
 	bl.b.Append(c)

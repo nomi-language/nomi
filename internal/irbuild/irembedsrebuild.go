@@ -334,7 +334,7 @@ type irRebuildCap struct {
 func (bl *irScalarBuilder) rebuildSelfRef(key [2]kind) (ir.Temp, bool) {
 	self, building := bl.g.rebuilding[key]
 	if !building {
-		return ir.NoTemp, false
+		panic("irbuild: rebuildSelfRef: rebuildSelfRef is called only for a key irRebuildReaches found on the rebuilding stack")
 	}
 	if self.f == bl.f {
 		return self.self, true

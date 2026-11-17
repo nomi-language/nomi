@@ -50,7 +50,7 @@ func (bl *irScalarBuilder) recordMakeOf(t *ast.StructLit, want kind) (ir.Temp, k
 		return bl.structSpread(t)
 	}
 	if t.Spread != nil || len(t.Fields) == 0 {
-		return no()
+		panic("irbuild: recordMakeOf: parser builds `{}` as a block, never an empty StructLit; a spread returned above")
 	}
 	names := make([]string, len(t.Fields))
 	parts := make([]kind, len(t.Fields))
@@ -79,7 +79,7 @@ func (bl *irScalarBuilder) recordMakeOf(t *ast.StructLit, want kind) (ir.Temp, k
 	}
 	k := bl.g.anonStructKind(names, parts)
 	if !irRetainedRecordKind(k) {
-		return no()
+		panic("irbuild: recordMakeOf: every field passed irCompositePartKind, which is what irRetainedRecordKind checks")
 	}
 	ops := make([]ir.Temp, len(k.comp.names))
 	for i, name := range k.comp.names {

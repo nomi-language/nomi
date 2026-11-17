@@ -199,8 +199,27 @@
 // the expression the builder stopped at, worded for the author ("this call
 // to `f` is not supported yet, so `fn g` cannot run"); `nomi test` reports
 // the case BLOCKED with it. NOMI_DEBUG_LOWERING=1 adds the builder's own
-// reason as a hint. The places the builder can decline are listed in
-// testdata/lowering-declines.txt (internal/declinesites).
+// reason as a hint.
+//
+// The places the builder can decline are listed in
+// testdata/lowering-declines.txt, which internal/declinesites reads from
+// this package's source and TestDeclineSitesAreListed holds to it. Each
+// site has a class: reached by a suite (a), dead because no checked
+// program reaches it (b), a gap pinned by a reproducer in vmhost's
+// inventoryLoweringGaps (c), or undecided (d), with the cause it is there
+// for. Three counts only go down: the total, the dead sites, and the
+// undecided ones. A dead site is not left a decline: it becomes a panic,
+// or its check is deleted.
+//
+// A function says in its signature which of its results can decline: one
+// it leaves unnamed or names `ok`. A bool result with another name is an
+// answer, whose false declines nothing: a predicate's (`relabels(have,
+// want) (relabel bool)`), a lookup's (`importedVariantAt(...) (d, v,
+// isVariant bool)`), a route's `handled`, or the first of two results
+// (`endlessLoop(n) (endless, ok bool)`: whether n is such a node, and when
+// it is, whether it lowered). A caller that declines on an answer is the
+// site. A caller that only passes a callee's decline on (`if !ok { return
+// ..., false }`, with or without a note naming it) is none.
 //
 // The shared stdlib lowering records no decline of a std body: the function
 // is marked unlowered and a program's call declines at the call. In a
@@ -216,10 +235,29 @@
 //
 // A decline is for a program the builder does not lower yet. A state no
 // checked program reaches panics instead, naming what was missing, and the
-// host reports it as an internal error: a checker record the elaboration
-// gate guarantees (a callee's reference, a call's CallDefaults, a hole's
-// HoleDisplays; analysis package doc, "Elaboration"), and a graph that
-// does not lint (irRequireLint, irScalarLower's rule).
+// host reports it as an internal error (vmhost.InternalError, "internal
+// compiler error: ..." from `nomi run`, `check`, `test` and `build`, and
+// one diagnostic at the top of the file from the language server): a
+// checker record the elaboration gate guarantees (a callee's reference, a
+// call's CallDefaults, a hole's HoleDisplays; analysis package doc,
+// "Elaboration"), a field the parser always sets, a shape std's own bodies
+// fix (the private functions std/io, std/fs/host and std/http/host call,
+// std/ranges' Range literal), the builder's own tables (a registry unit's
+// gen, an instance over held arguments), and a graph that does not lint
+// (irRequireLint, irScalarLower's rule). A site is made a panic only after
+// programs aimed at it were rejected by the checker or lowered: the note
+// "the checker rules it out" was wrong for a patch literal with a spread,
+// a bare variant written with braces, a nested fn's named call to itself
+// and `Range.method` for a program's own interface, each now a pinned gap.
+//
+// Two hand-written switches are held to the AST's node types, so a node
+// type added later cannot fall out of one: nodeForms (nodeforms.go) gives
+// every node type its forms, TestEveryNodeTypeHasAForm holds lowerNode's
+// arms to the types classed a value and irScalarBlock's to those classed a
+// statement, and what falls out of either panics. importKind's switch over
+// a kind's tag is held to the tags the same way
+// (TestImportKindHasAnArmForEveryTag). irScalarBlock answers a tail for
+// every block, so no caller asks whether it did.
 //
 // The value domain (irValueDomainKind) is the kinds a lowered value may
 // have: a call operand (irCallOperandKind), or the diverged marker of a

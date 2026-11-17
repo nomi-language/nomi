@@ -279,8 +279,9 @@ func (g *gen) siblingIfaceOwner(origin, name string) *typeOwner {
 // interface, with the silent symptom described above.
 func (g *gen) importIfaceKind(src *ifaceDef) (kind, bool) {
 	if g.reg == nil || src == nil || src.decl == nil {
-		g.importWhy = "existential over a sibling file type"
-		return kindInvalid, false
+		// importKind runs with a registry, and a user interface's kind
+		// carries its def and declaration.
+		panic("irbuild: importIfaceKind: an interface kind with no declaration, or no registry to mirror it through")
 	}
 	if src.stdOrigin != "" {
 		// A std interface held in another file: this file's def of the
@@ -306,8 +307,9 @@ func (g *gen) importIfaceKind(src *ifaceDef) (kind, bool) {
 	// whichever gen the walk arrived from.
 	o := g.reg.byDecl[src.decl]
 	if o == nil || !o.isIface {
-		g.importWhy = "non-local type"
-		return kindInvalid, false
+		// Every user interface declaration is registered as an interface
+		// owner.
+		panic("irbuild: importIfaceKind: the registry holds no interface owner for " + src.nomi)
 	}
 	if o.unit == g.fileUnit {
 		// The owner's component names an interface declared in THIS file — the
@@ -316,8 +318,9 @@ func (g *gen) importIfaceKind(src *ifaceDef) (kind, bool) {
 		// requires for a type.
 		local := g.ifaces[src.nomi]
 		if local == nil || local.decl != src.decl {
-			g.importWhy = "non-local type"
-			return kindInvalid, false
+			// A file's names are unique, so its def for the name is that
+			// declaration's.
+			panic("irbuild: importIfaceKind: the declaring file's own " + src.nomi + " is not the declaration its mirror carries")
 		}
 		if !local.lowerable {
 			g.importWhy = local.why

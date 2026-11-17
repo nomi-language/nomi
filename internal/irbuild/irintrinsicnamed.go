@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"fmt"
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -62,7 +63,7 @@ func (bl *irScalarBuilder) mustBePlacedIntrinsic(t *ast.Call, arity int, what st
 func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if bl.g.fa == nil {
-		return no()
+		panic("irbuild: namedIntrinsicCall: the builder lowers only checked programs, which carry their analysis")
 	}
 	sym := bl.g.srcFA().References[analysis.Pos{Line: fa.Field.Line, Col: fa.Field.Col}]
 	if sym == nil {
@@ -75,7 +76,7 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 	case *ast.FuncDef:
 		params = def.Params
 	default:
-		return no()
+		panic(fmt.Sprintf("irbuild: namedIntrinsicCall: an intrinsic declared by %T, which is no function declaration", sym.Node))
 	}
 	names := make([]string, len(params))
 	for i, p := range params {
