@@ -155,6 +155,12 @@
 // functions (`callsProgramFunc`), and under a test binary every route
 // that ends in a call of a declared function is held to the record's
 // declaration (`verifyCallee`), which fails the build on a difference.
+// A std function is one declaration in each parse of its module
+// (`sameDecl`: one analysis.StdFunc, wherever it sits): a std module
+// checked from its text is a second parse beside the shared analysis's. A
+// shared module's cases are lowered against the shared lowering's tables,
+// and a listed module lowered beside an edited one names the shared
+// parse's functions, which reach the edited twins (`indexEditedStdTwins`).
 //
 // A call whose callee is a bare name is routed by the recorded callee: a
 // function value (a parameter, a binding, a `once`, a `fn` declared inside
