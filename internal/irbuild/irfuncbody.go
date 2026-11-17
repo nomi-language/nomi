@@ -11,7 +11,6 @@ package irbuild
 import (
 	"fmt"
 	"maps"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -2004,117 +2003,14 @@ func (g *gen) exitingOperand(n ast.Node) (prefix []ast.Node, region ast.Node, ok
 	return nil, nil, false
 }
 
-// evaluatedOperands is the nodes directly beneath n that are evaluated
-// whenever n is, in the order they are. That is every child of n
-// (ast.Children), so a node type or a field added later is an operand
-// without being named here, except:
-//
-//   - a child that is evaluated only sometimes, or later: a lambda's, a
-//     capture's or a nested function's body, which runs when it is called;
-//     the arms of an `if` or a `case`; the right side of `and` and `or`;
-//     the `else` of a binding; and the rows, name and body of `subtests`,
-//     which run once per case;
-//   - a block's statements, which blockLeaves reads as the block's own
-//     lead and tail, in its scope;
-//   - a pipe's stage, which is no expression until the source is spliced
-//     into it: the pipe's operands are its source and a stage call's
-//     arguments;
-//   - a child that names something and evaluates nothing: a type, a call's
-//     callee, the app field a `with` overrides, and what a block-local
-//     declaration holds.
-//
-// The order is the order written, which is Nomi's, except that a collection
-// literal evaluates its spreads before its elements (irspread.go).
-func evaluatedOperands(n ast.Node) []ast.Node {
-	var named ast.Node
-	var spreads []ast.Spread
-	switch v := n.(type) {
-	case *ast.Lambda, *ast.Capture, *ast.FuncDef, *ast.BindingElse, *ast.Subtests, *ast.GroupSubtests, *ast.Block:
-		return nil
-	case *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.TypeAlias, *ast.InterfaceDef:
-		// A block-local declaration runs nothing where it stands.
-		return nil
-	case *ast.If:
-		// The condition, or the value an `if Pattern = expr` matches.
-		return []ast.Node{v.Cond}
-	case *ast.Case:
-		return []ast.Node{v.Value}
-	case *ast.Binary:
-		switch v.Op {
-		case "and", "or":
-			return []ast.Node{v.Left}
-		case "|>":
-			// The source, then a stage call's own arguments.
-			if call, isCall := v.Right.(*ast.Call); isCall {
-				return append([]ast.Node{v.Left}, evaluatedOperands(call)...)
-			}
-			return []ast.Node{v.Left}
-		}
-	case *ast.Call:
-		named = v.Func
-	case *ast.With:
-		if v.Target != nil {
-			named = v.Target
-		}
-	case *ast.ListLit:
-		spreads = v.Spreads
-	case *ast.MapLit:
-		spreads = v.Spreads
-	}
-	var out []ast.Node
-	ast.Children(n, func(c ast.Node) {
-		if _, isType := c.(ast.TypeExpr); isType || c == named {
-			return
-		}
-		if arg, isNamed := c.(*ast.NamedArg); isNamed {
-			// `f(b: x)`: the argument is its value.
-			c = arg.Value
-		}
-		out = append(out, c)
-	})
-	if len(out) < 2 {
-		return out
-	}
-	type placed struct {
-		n         ast.Node
-		spread    bool
-		line, col int
-	}
-	at := make([]placed, len(out))
-	for i, c := range out {
-		line, col := nodePos(c)
-		at[i] = placed{n: c, line: line, col: col}
-		for _, sp := range spreads {
-			at[i].spread = at[i].spread || sp.Head == c
-		}
-	}
-	slices.SortStableFunc(at, func(a, b placed) int {
-		if a.spread != b.spread {
-			if a.spread {
-				return -1
-			}
-			return 1
-		}
-		if a.line != b.line {
-			return a.line - b.line
-		}
-		return a.col - b.col
-	})
-	for i, p := range at {
-		out[i] = p.n
-	}
-	return out
-}
-
 // hasEffect reports whether evaluating n may do something other than
 // produce its value. A number literal, a name and a lambda only make a
-// value, and a pattern beside a statement's value makes none, so an operand
-// before an exiting region that is one of them is not lowered.
+// value, so an operand before an exiting region that is one of them is not
+// lowered. A node type not listed is lowered, which costs an evaluation
+// that does nothing and never drops one that does something.
 func hasEffect(n ast.Node) bool {
 	switch n.(type) {
-	case *ast.Ident, *ast.TypeIdent, *ast.Lambda, *ast.IntLit, *ast.FloatLit,
-		*ast.WildcardPattern, *ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.EnumPattern,
-		*ast.StructPattern, *ast.TuplePattern, *ast.ListPattern, *ast.MapPattern:
+	case *ast.Ident, *ast.TypeIdent, *ast.Lambda, *ast.IntLit, *ast.FloatLit:
 		return false
 	}
 	return true

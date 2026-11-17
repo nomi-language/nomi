@@ -836,3 +836,76 @@ end
 	irRunSource(t, src, "left\n"+
 		"right\n")
 }
+
+// A callee that is an expression is evaluated before a leaving argument,
+// for its effects, and a leaving region inside it is lifted as one in an
+// argument is: a call of a call, of a field of a call and of a grouped
+// call. A callee that is a name evaluates nothing.
+func TestIRDivergedArms_CalleeBeforeALeavingArgument(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const src = `import std::io
+
+struct Table
+    f: (Int) -> Int
+end
+
+fn n(i: Int) -> Int
+    io.print("n${i}")
+    i
+end
+
+fn pick(i: Int) -> (Int) -> Int
+    io.print("pick ${i}")
+    fn x -> x + i
+end
+
+fn table(i: Int) -> Table
+    io.print("table ${i}")
+    Table{f: fn x -> x * i}
+end
+
+fn computed(c: Bool) -> Int
+    pick(n(1))(if c then return 70 else return 80)
+end
+
+fn in_callee(c: Bool) -> Int
+    pick(if c then return 71 else return 81)(n(2))
+end
+
+fn field(c: Bool) -> Int
+    table(3).f(if c then return 72 else return 82)
+end
+
+fn grouped(c: Bool) -> Int
+    (pick(4))(if c then return 73 else return 83)
+end
+
+fn named(c: Bool) -> Int
+    n(if c then return 74 else return 84)
+end
+
+
+fn main()
+    io.print(computed(True))
+    io.print(in_callee(False))
+    io.print(field(True))
+    io.print(named(False) + grouped(True))
+    io.print(pick(1)(2))
+    io.print(table(3).f(4))
+end
+`
+	irRunSource(t, src, "n1\n"+
+		"pick 1\n"+
+		"70\n"+
+		"81\n"+
+		"table 3\n"+
+		"72\n"+
+		"pick 4\n"+
+		"157\n"+
+		"pick 1\n"+
+		"3\n"+
+		"table 3\n"+
+		"12\n")
+}

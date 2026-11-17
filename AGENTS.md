@@ -437,7 +437,10 @@ until you do).
   `go generate ./internal/ast` and `go generate ./internal/ast/astcodec` (the
   interface codec; its package doc, "File interfaces");
   `TestGeneratedChildrenAreCurrent` and `TestGeneratedCodecIsCurrent` fail
-  until you do. After changing a field of any type the stdlib's built
+  until you do. A new field that can hold a child node also gets a class in
+  `operandFields` (`internal/irbuild/operands.go`), which says whether the
+  node always evaluates it; `TestEveryChildFieldHasAnOperandClass` fails
+  until it has one. After changing a field of any type the stdlib's built
   analysis holds (a `FileAnalysis`, a symbol, a type, a node), run
   `go generate ./internal/analysis` (the stdlib's state codec; the
   analysis package doc, "The stdlib's state");
