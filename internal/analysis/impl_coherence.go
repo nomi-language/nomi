@@ -814,8 +814,11 @@ func AttachStdlibProjectImpls(fa *FileAnalysis, stdlibFAs map[string]*FileAnalys
 }
 
 // AttachEditedStdlibImpls is AttachStdlibProjectImpls for fa, the stdlib
-// module `module` ("sql") checked from edited source, nodes, which stdlibFAs
-// holds under that name in place of the shared analysis's copy. The index
+// module `module` ("sql") checked from edited source, nodes, which the
+// program holds under that name in place of stdlibFAs' (the shared
+// analyses') copy. The shared copy stays among the files the program
+// reaches (Program.reachedFiles): the stdlib's scopes name its
+// declarations, as an attached test's `import std::sql` does. The index
 // holds the impls nodes declare and none of the shared copy's. The shared
 // analyses list every stdlib impl in one set of tables, the shared copy's
 // among them; an impl function of that copy found there would be the
@@ -840,7 +843,15 @@ func AttachEditedStdlibImpls(fa *FileAnalysis, nodes []ast.Node, module string, 
 	IndexImplBlockFuncDefs(nodes, "std/"+module, fa.Definitions, own.IfaceMethodImpls, own.IfaceMethodImplFiles,
 		own.ImplBlockReceiver, own.ImplBlockInterfaceKey, own.IfaceMethodImplExterns, own.IfaceMethodImplExternFiles,
 		own.ImplBlockInterfaceKeyExtern, &inherents)
-	attachStdlibImpls(fa, stdlibFAs, own, map[*FileAnalysis]bool{fa: true})
+	files := make(map[string]*FileAnalysis, len(stdlibFAs))
+	for name, sfa := range stdlibFAs {
+		files[name] = sfa
+	}
+	files[module] = fa
+	attachStdlibImpls(fa, files, own, map[*FileAnalysis]bool{fa: true})
+	if shared := stdlibFAs[module]; shared != nil && shared != fa {
+		fa.program.editedStd = []*FileAnalysis{shared}
+	}
 }
 
 // attachStdlibImpls is AttachStdlibProjectImpls, where own lists the impls
