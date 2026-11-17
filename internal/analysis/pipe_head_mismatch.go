@@ -146,7 +146,7 @@ func (c *checker) pipeHeadError(p *pipeHead, msg string, want, have Type) TypeEr
 		// The stage to insert goes before a stage that is a call the pipe
 		// fills at its first argument: not before a `&1`, and not inside a
 		// stage prefixed with `?`, `dbg` or `then`.
-		if c.pipeNeedsToString(resolveTV(want), resolveTV(have)) && p.hole == nil && p.call != nil && p.pipe.Right == ast.Node(p.call) && e.Line > 0 && e.EndLine == e.Line {
+		if c.pipeNeedsToString(resolveTypeVar(want), resolveTypeVar(have)) && p.hole == nil && p.call != nil && p.pipe.Right == ast.Node(p.call) && e.Line > 0 && e.EndLine == e.Line {
 			e.Fix = parser.Replace("Add `|> Display.to_string()` before this stage", e.Line, e.Col, e.Line, e.Col, "Display.to_string() |> ")
 		}
 	}
@@ -197,7 +197,7 @@ func (c *checker) pipeNeedsToString(w, h Type) bool {
 	if w == nil || h == nil || w != TypeString || h == TypeString {
 		return false
 	}
-	if dt, ok := h.(*DistinctType); ok && dt.Inner != nil && len(dt.TypeParams) == 0 && TypesEqual(resolveTV(dt.Inner), w) {
+	if dt, ok := h.(*DistinctType); ok && dt.Inner != nil && len(dt.TypeParams) == 0 && TypesEqual(resolveTypeVar(dt.Inner), w) {
 		return false
 	}
 	return c.hasImpl(h, "Display")
