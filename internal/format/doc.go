@@ -192,6 +192,17 @@
 // lists use the same greedy packing, against the fixed conformanceWrapWidth
 // rather than the indent they render at.
 //
+// # Operands and parentheses
+//
+// The formatter keeps the parentheses a source writes around anything but
+// a name, a literal, a call or a field access (emitGroupedExpr). Where an
+// operand has none, emitOperand asks token.OperandNeedsParens whether its
+// operator needs them beside the one it is an operand of. That predicate
+// reads internal/token's precedence table, the one the parser parses
+// with, and TestOperandNeedsParensIsTheParsersAnswer (internal/parser)
+// holds it to the parser for every operator, side and operand. The
+// formatter has no precedence table of its own.
+//
 // # Comparison and boolean operators
 //
 // A comparison, `and` or `or` gets a group that breaks before the operator,

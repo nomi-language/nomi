@@ -3788,75 +3788,18 @@ func emitPatternNode(n ast.Node) Doc {
 	return emit(n)
 }
 
-// precedence returns a numeric precedence level for binary operators,
-// matching the parser's infixPrecedence table in parser/parser.go.
-// Higher number = tighter binding.
-//
-//	or           = 2
-//	and          = 3
-//	== !=        = 4
-//	< > <= >=    = 5
-//	|>           = 6
-//	.. ..=       = 7
-//	+ - ||| ^^^           = 8
-//	* / % &&& <<< >>>     = 9
-//	(unary)               = 10
-func precedence(op string) int {
-	switch op {
-	case "|>":
-		return 6
-	case "or":
-		return 2
-	case "and":
-		return 3
-	case "==", "!=", "in":
-		return 4
-	case "<", ">", "<=", ">=":
-		return 5
-	case "+", "-", "|||", "^^^":
-		return 8
-	case "*", "/", "%", "&&&", "<<<", ">>>":
-		return 9
-	}
-	// Unknown operator — treat as tight-binding; callers add parens
-	// defensively when the child has strictly-lower precedence.
-	return 100
-}
-
-// unaryPrecedence is the binding level of unary `-` and `~~~` (parser's
-// prefixPrecedence). It's greater than any binary precedence, so any
-// binary child of a unary needs parenthesizing.
-const unaryPrecedence = 10
-
-// notOperandPrecedence is the loosest operator `not`'s operand holds bare
-// (the parser's notOperandPrecedence): `not a == b` negates the comparison,
-// and an `and` or `or` under a `not` keeps its parentheses.
-const notOperandPrecedence = 4
-
-// isPrecedence is the binding level of `is` (the parser's, `==`'s). It
-// does not chain with a comparison, so its value holds only what binds more
-// tightly than a comparison bare: `xs |> List.first() is Some(_)`, `(a < b)
-// is True`.
-const isPrecedence = 4
-
-// ascriptionPrecedence is the binding level of `as` (the parser's, `|>`'s).
-const ascriptionPrecedence = 6
-
 // emitAscription writes `value as Type`. The value holds what binds at
 // least as tightly as `|>` bare, so `xs |> Iter.to_list() as List<Int>`
 // keeps its shape, and a looser operator keeps its parentheses.
 func emitAscription(v *ast.Ascription) Doc {
-	return Concat(emitOperand(v.Value, ascriptionPrecedence, followsOther), Text(" as "), emitTypeExpr(v.Type))
+	return Concat(emitOperand(v.Value, "as", token.LeftOperand, followsOther), Text(" as "), emitTypeExpr(v.Type))
 }
 
 // emitIs writes `value is Pattern` with one space on each side of `is`. A
 // pattern that is an `or` (or names one with `as`) keeps its parentheses,
 // since a bare `or` after the pattern is the Boolean `or`.
 func emitIs(v *ast.Is) Doc {
-	value := emitOperand(v.Value, precedence("<")+1, followsOther)
-	if u, ok := v.Value.(*ast.Unary); ok && u.Op == "not" {
-		value = Concat(Text("("), emit(v.Value), Text(")"))
-	}
+	value := emitOperand(v.Value, "is", token.LeftOperand, followsOther)
 	pattern := emitPattern(v.Pattern)
 	if isOrPattern(v.Pattern) {
 		pattern = Concat(Text("("), pattern, Text(")"))
@@ -4055,11 +3998,10 @@ type binaryPart struct {
 // whose last stage the operator follows, and a comparison has no right
 // operand that spans lines.
 func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
-	p := precedence(v.Op)
 	boolean := v.Op == "and" || v.Op == "or"
-	// Left child: all Nomi binary operators are left-associative (parser
-	// uses prec+1 for the right operand), so a left child at the same
-	// precedence level needs no parens.
+	// Operators of one level read left to right, so a left operand at the
+	// operator's own level needs no parentheses and a right one does
+	// (`1 - (2 - 3)`): token.OperandNeedsParens.
 	leftNext := followsOther
 	if v.Op == "<" {
 		leftNext = followsLess
@@ -4071,25 +4013,17 @@ func binaryChain(v *ast.Binary, next follower) (Doc, []binaryPart, bool) {
 		// `in` does not chain with a comparison, so each operand holds
 		// only what binds more tightly than one bare: `x in xs |>
 		// Iter.to_set()`, `(a < b) in flags`.
-		head = emitOperand(v.Left, precedence("<")+1, leftNext)
-		right := emitOperand(v.Right, precedence("<")+1, next)
+		head = emitOperand(v.Left, v.Op, token.LeftOperand, leftNext)
+		right := emitOperand(v.Right, v.Op, token.RightOperand, next)
 		return head, []binaryPart{{op: v.Op, right: right}}, false
 	}
 	if lb, ok := v.Left.(*ast.Binary); ok && boolean && lb.Op == v.Op && !hasDangling(lb) {
 		head, parts, breakable = binaryChain(lb, leftNext)
 	} else {
-		head = emitOperand(v.Left, p, leftNext)
+		head = emitOperand(v.Left, v.Op, token.LeftOperand, leftNext)
 		breakable = !isPipeExpr(v.Left)
 	}
-	// Right child: for left-associative operators, a right child at the
-	// same precedence level DOES need parens to preserve the tree shape
-	// (e.g., `1 - (2 - 3)`).
-	var right Doc
-	if b, ok := v.Right.(*ast.Binary); ok && b.Op != "|>" && precedence(b.Op) <= p {
-		right = Concat(Text("("), emit(v.Right), Text(")"))
-	} else {
-		right = emitOperand(v.Right, p, next)
-	}
+	right := emitOperand(v.Right, v.Op, token.RightOperand, next)
 	breakable = breakable && continuesLine(v.Op) && !opensBracket(v.Right)
 	var comments []string
 	if continuesLine(v.Op) {
@@ -4132,13 +4066,14 @@ func continuesLine(op string) bool {
 // followed by a space and holds everything down to `==` bare.
 func emitUnary(v *ast.Unary, next follower) Doc {
 	if v.Op == "not" {
-		return Concat(Text("not "), emitOperand(v.Right, notOperandPrecedence, next))
+		return Concat(Text("not "), emitOperand(v.Right, "not", token.PrefixOperand, next))
 	}
-	return Concat(Text(v.Op), emitOperand(v.Right, unaryPrecedence, next))
+	return Concat(Text(v.Op), emitOperand(v.Right, v.Op, token.PrefixOperand, next))
 }
 
-// emitOperand writes child as an operand of an operator that binds at
-// minPrec, in parentheses when its own operator binds looser.
+// emitOperand writes child as the operand on side of the operator op, in
+// parentheses when its own operator would otherwise take a different
+// shape (token.OperandNeedsParens, over the one precedence table).
 //
 // next is what follows the operand, and some parentheses must stay because
 // of it. The name they hold may end a longer operand, `-(f)` or `a + (f)`.
@@ -4147,19 +4082,13 @@ func emitUnary(v *ast.Unary, next follower) Doc {
 //     followed by `<T>(` as a call with type arguments, so dropping the
 //     parentheses from `(f) < Dog > (x)`, two comparisons, writes the call
 //     `f<Dog>(x)`.
-func emitOperand(child ast.Node, minPrec int, next follower) Doc {
+func emitOperand(child ast.Node, op string, side token.Side, next follower) Doc {
 	if ifn, ok := child.(*ast.If); ok {
 		// An inline `if`'s `else` branch extends as far right as it can, so
 		// as an operand it goes in parentheses.
 		return emitIfParens(ifn, true)
 	}
-	if b, ok := child.(*ast.Binary); ok && precedence(b.Op) < minPrec {
-		return Concat(Text("("), emit(child), Text(")"))
-	}
-	if _, ok := child.(*ast.Is); ok && minPrec > isPrecedence {
-		return Concat(Text("("), emit(child), Text(")"))
-	}
-	if _, ok := child.(*ast.Ascription); ok && minPrec > ascriptionPrecedence {
+	if inner, ok := outermostOperator(child); ok && token.OperandNeedsParens(op, side, inner) {
 		return Concat(Text("("), emit(child), Text(")"))
 	}
 	if next == followsOther {
@@ -4191,6 +4120,27 @@ func emitOperand(child ast.Node, minPrec int, next follower) Doc {
 		return withDangling(c, emitUnary(c, next))
 	}
 	return emit(child)
+}
+
+// outermostOperator is the operator n applies last, as the precedence
+// table names it: an infix operator as written, or "not".
+func outermostOperator(n ast.Node) (string, bool) {
+	switch v := n.(type) {
+	case *ast.Binary:
+		return v.Op, true
+	case *ast.Is:
+		return "is", true
+	case *ast.Ascription:
+		return "as", true
+	case *ast.RangeLit:
+		if v.Inclusive {
+			return "..=", true
+		}
+		return "..", true
+	case *ast.Unary:
+		return v.Op, v.Op == "not"
+	}
+	return "", false
 }
 
 // emitCapture writes a capture as `&` against its body. A parenthesized
@@ -4266,10 +4216,6 @@ func stripDroppedParens(n ast.Node) ast.Node {
 		n = g.Expr
 	}
 }
-
-// tryOperandPrecedence is the binding level of `?`'s operand (the
-// parser's tryOperandPrecedence).
-const tryOperandPrecedence = 10
 
 // emitFuncDef renders a function definition:
 //

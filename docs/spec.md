@@ -197,7 +197,8 @@ word is for and offers another name.
 `` unexpected 'extern'; runtime-provided declarations use `host`, and Go package handles use `gopkg` ``.
 
 These words have a meaning only where their construct stands, and are
-ordinary names elsewhere: `host` (§19), `open` (§12), `embeds` (§4),
+ordinary names elsewhere: `host`, `gopkg` and `go` (§19), `open` and
+`derive` (§12), `embeds` (§4), `on` and `error` (§9),
 `phrase`, `noun` and `embed` (§18), `concurrent` (§16), and `group`,
 `clock`, `boot`, `setup` and `subtests` (§17), and `todo` (§11).
 
