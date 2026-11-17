@@ -352,10 +352,8 @@ func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *
 	if use.Form != analysis.OperatorByImpl || use.Impl == nil {
 		return nil, nil, false, true
 	}
-	if fd, ok := use.Impl.Method.(*ast.FuncDef); ok {
-		if og, it := bl.g.recordedImplItem(fd, nil, k); it != nil {
-			return og, it.impl, true, true
-		}
+	if og, it := bl.g.recordedImplItem(use.Impl.Method, nil, k); it != nil {
+		return og, it.impl, true, true
 	}
 	// std's own impl, which stdEquality calls.
 	return nil, nil, true, true

@@ -388,7 +388,8 @@ type implItem struct {
 
 // addImplItem registers it, a function of block d, under its name in d and
 // under the declaration it lowers (implItemsByDecl, implItem.source): its
-// `fn`, or for an inherited default the interface's function.
+// `fn` or Go-bound `host fn`, or for an inherited default the interface's
+// function.
 func (g *gen) addImplItem(d *implDef, it *implItem) {
 	d.items[it.name] = it
 	d.order = append(d.order, it)
@@ -402,11 +403,13 @@ func (g *gen) addImplItem(d *implDef, it *implItem) {
 	g.implItemsByDecl[src] = append(g.implItemsByDecl[src], it)
 }
 
-// source is the declaration it lowers: its own `fn`, or for an inherited
-// default the interface's function with the block that inherits it.
+// source is the declaration it lowers, as a checker record names it: its
+// own `fn`, the `host fn` a Go-bound function's shell stands for
+// (shellSource), or for an inherited default the interface's function with
+// the block that inherits it.
 func (it *implItem) source() (ast.Node, *ast.ImplBlock) {
 	if it.decl != nil {
-		return it.decl, nil
+		return shellSource(it.decl), nil
 	}
 	if !it.inherited || it.impl == nil {
 		return nil, nil

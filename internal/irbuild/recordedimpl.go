@@ -107,7 +107,7 @@ func (g *gen) recordedOwnerItem(t *ast.Call, decl ast.Node, block *ast.ImplBlock
 // its record names (analysis.Callee.Decl), found by that declaration
 // rather than by a spelling. A program's function, or a std module's
 // lowered with this gen, is the item a gen registered for the declaration
-// it lowers (recordedImplItem): its `fn`, a Go-bound `host fn`'s shell, or
+// it lowers (recordedImplItem): its `fn` or Go-bound `host fn`, or
 // for a default the record's block (Callee.Impl) inherits, the interface's
 // function; at the receiver an operand of the call is, else, with no
 // operand of its receiver, the owner function or the instance the checker
@@ -128,13 +128,7 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 	}
 	decl := c.Decl
 	var block *ast.ImplBlock
-	switch d := decl.(type) {
-	case *ast.ExternFunc:
-		// A Go-bound `host fn` is lowered as its shell.
-		if fd, ok := hostShellIfAny(d); ok {
-			decl = fd
-		}
-	case *ast.InterfaceMethod:
+	if _, inherited := decl.(*ast.InterfaceMethod); inherited {
 		// A default the block inherits: that block's item.
 		b, ok := c.Impl.(*ast.ImplBlock)
 		if !ok {
@@ -307,10 +301,8 @@ func (bl *irScalarBuilder) recordedOperatorImpl(t ast.Node, lk kind) (og *gen, i
 	if use == nil || use.Form != analysis.OperatorByImpl || use.Impl == nil || isNilNode(use.Impl.Method) {
 		return nil, nil, nil, false
 	}
-	if fd, ok := use.Impl.Method.(*ast.FuncDef); ok {
-		if og, it := bl.g.recordedImplItem(fd, nil, lk); it != nil {
-			return og, it, nil, true
-		}
+	if og, it := bl.g.recordedImplItem(use.Impl.Method, nil, lk); it != nil {
+		return og, it, nil, true
 	}
 	return nil, nil, bl.g.stdFuncByID(bl.g.srcFA().StdFuncOf(use.Impl.Method)), true
 }

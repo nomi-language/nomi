@@ -149,15 +149,6 @@ func hostShellOf(ef *ast.ExternFunc) *ast.FuncDef {
 	return fd
 }
 
-// hostShellIfAny is the shell hostShellOf made for ef, if it made one: a
-// Go-bound `host fn` the builder registered.
-func hostShellIfAny(ef *ast.ExternFunc) (*ast.FuncDef, bool) {
-	hostShellMu.Lock()
-	defer hostShellMu.Unlock()
-	fd, ok := hostShellByExt[ef]
-	return fd, ok
-}
-
 // hostExtOf recovers the Go-bound declaration a shell stands for.
 func hostExtOf(fd *ast.FuncDef) (*ast.ExternFunc, bool) {
 	if fd == nil {
