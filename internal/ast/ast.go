@@ -1469,9 +1469,9 @@ type StructDef struct {
 	// `struct Range<T> where T: Comparable { ... }`.
 	WhereClauses []WhereConstraint
 	Fields       []StructField
-	// Items holds the non-field body items of the type-body item syntax:
-	// once bindings and named tests, in source order relative to each other.
-	// Fields land in Fields, not here.
+	// Items is never set: a type's body holds only its shape, and the
+	// parser rejects anything else. internal/irbuild still reads it; it goes
+	// with those reads.
 	Items []Node
 	// EndTrivia holds trailing comments / blank lines that sit between the
 	// last field and the closing `}`. The formatter renders these inside
@@ -1618,9 +1618,9 @@ type EnumDef struct {
 	// `enum Box<T> where T: Display { ... }`.
 	WhereClauses []WhereConstraint
 	Variants     []EnumVariant
-	// Items holds the non-variant body items of the type-body item syntax:
-	// once bindings and named tests, in source order relative to each other.
-	// Variants land in Variants, not here.
+	// Items is never set: a type's body holds only its shape, and the
+	// parser rejects anything else. internal/irbuild still reads it; it goes
+	// with those reads.
 	Items []Node
 	// EndTrivia holds trailing comments / blank lines between the last
 	// variant and the closing `}`. Mirrors StructDef.EndTrivia.
@@ -1682,20 +1682,13 @@ type TypeDef struct {
 	Rule     Node
 	RuleLine int
 	RuleCol  int
-	// HasBody/Items are retained for compiler-synthesized or legacy internal
-	// nodes. Source `type` declarations do not carry bodies; type-qualified
-	// functions and once bindings live in sibling `impl Type { ... }` blocks.
+	// HasBody and Items are never set: the declaration takes no body.
+	// internal/irbuild still reads them; they go with those reads.
 	HasBody bool
 	Items   []Node
-	// EndTrivia holds trailing comments / blank lines between the last
-	// body item and the closing `}`. Mirrors StructDef.EndTrivia. Empty
-	// when HasBody is false.
-	EndTrivia []Trivia
-	Doc       string
-	Line      int
-	Col       int
-	EndLine   int // closing `}` when HasBody; zero otherwise
-	EndCol    int
+	Doc     string
+	Line    int
+	Col     int
 }
 
 func (*TypeDef) NodeType() string { return "TypeDef" }
@@ -2762,9 +2755,8 @@ type FuncDef struct {
 	// impl lives in a different file than its declaration doesn't collide with
 	// the auto impl the per-file synthesis pass would otherwise emit.
 	AutoSynth bool
-	// ImplFunction is retained for legacy/synthesized ASTs. Source
-	// implementation functions now live as plain `fn` items inside
-	// `impl Iface for Type { ... }` blocks.
+	// ImplFunction is never set. internal/irbuild still reads it; it goes
+	// with those reads.
 	ImplFunction bool
 	// Expansion is set on a function a keyword declaration expanded into
 	// (KeywordDecl): its name and parameters are the declaration's, and its
@@ -2774,9 +2766,6 @@ type FuncDef struct {
 	// ImplIface records the interface this function implements, filled by
 	// analysis for items inside `impl Iface for Type { ... }` blocks.
 	ImplIface TypeExpr
-	// ImplIfaceSourceQualified is retained for legacy ASTs. Source no longer
-	// accepts qualified implementation function headers.
-	ImplIfaceSourceQualified bool
 	// Line is the line of the `fn` keyword and Col the column of the name;
 	// FnCol is the keyword's column, which the editor's hover answers on.
 	Line  int
@@ -2804,25 +2793,24 @@ type ExternFunc struct {
 	ReturnTypeExpr  TypeExpr // structured return type annotation, nil if absent
 	WhereClauses    []WhereConstraint
 	Doc             string
-	// ImplFunction mirrors FuncDef.ImplFunction for legacy/synthesized ASTs.
+	// ImplFunction is never set. internal/irbuild still reads it; it goes
+	// with those reads.
 	ImplFunction bool
 	// ImplIface records the interface this extern function implements. Mirrors
 	// FuncDef.ImplIface.
-	ImplIface TypeExpr
-	// ImplIfaceSourceQualified mirrors FuncDef.ImplIfaceSourceQualified.
-	ImplIfaceSourceQualified bool
-	Line                     int
-	Col                      int
-	DefinitionFile           string
-	DefinitionLine           int
-	DefinitionCol            int
-	DefinitionSpan           int
-	ForeignAlias             string
-	ForeignName              string
-	ForeignAliasLine         int
-	ForeignAliasCol          int
-	ForeignNameLine          int
-	ForeignNameCol           int
+	ImplIface        TypeExpr
+	Line             int
+	Col              int
+	DefinitionFile   string
+	DefinitionLine   int
+	DefinitionCol    int
+	DefinitionSpan   int
+	ForeignAlias     string
+	ForeignName      string
+	ForeignAliasLine int
+	ForeignAliasCol  int
+	ForeignNameLine  int
+	ForeignNameCol   int
 }
 
 func (*ExternFunc) NodeType() string { return "ExternFunc" }
@@ -2842,18 +2830,8 @@ type ImplMethodDecl interface {
 func (*FuncDef) isImplMethodDecl()    {}
 func (*ExternFunc) isImplMethodDecl() {}
 
-// ExternType declares a primitive type provided by the runtime. It may
-// carry an optional `{ ... }` item body (type-body item syntax):
-//
-//	pub host type List<T> {
-//	  fn map(list: List<T>, f: (T) -> U) -> List<U> { ... }
-//	}
-//
-//	impl Iter for List<T> {
-//	  host fn next(s: List<T>) -> Maybe<(T, List<T>)>
-//	}
-//
-// A bodiless declaration (`pub host type Unit`) is unchanged.
+// ExternType declares a type provided by the runtime: `pub host type
+// List<T>`. It has no body; its functions are in `impl` blocks or beside it.
 type ExternType struct {
 	TriviaCarrier
 	SpanCarrier
@@ -2864,20 +2842,13 @@ type ExternType struct {
 	WhereClauses  []WhereConstraint
 	AttachedTests []AttachedTest // prompt tests attached to this declaration
 	Decorators    []Decorator    // `derive` decorators the derive lowering adds; nil when none
-	// HasBody/Items are retained for compiler-synthesized or legacy internal
-	// nodes. Source `host type` declarations do not carry bodies;
-	// type-qualified functions and once bindings live in sibling
-	// `impl Type { ... }` blocks.
-	HasBody bool
-	Items   []Node
-	// EndTrivia holds trailing comments / blank lines between the last
-	// body item and the closing `}`. Empty when HasBody is false.
-	EndTrivia        []Trivia
+	// HasBody and Items are never set: the declaration takes no body.
+	// internal/irbuild still reads them; they go with those reads.
+	HasBody          bool
+	Items            []Node
 	Doc              string
 	Line             int
 	Col              int
-	EndLine          int // closing `}` when HasBody; zero otherwise
-	EndCol           int
 	DefinitionFile   string
 	DefinitionLine   int
 	DefinitionCol    int

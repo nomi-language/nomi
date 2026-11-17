@@ -2244,7 +2244,6 @@ func (b *builder) defineTypeDef(n *ast.TypeDef, scope *Scope) {
 	for _, parent := range n.MoreParents {
 		b.walkTypeExpr(parent, scope)
 	}
-	b.walkNamespaceItems(n.Items, scope)
 }
 
 // defineTypeAlias registers a TypeAlias's symbol in the given scope and
@@ -2368,7 +2367,6 @@ func (b *builder) defineEnum(n *ast.EnumDef, scope *Scope) {
 			}
 		}
 	}
-	b.walkNamespaceItems(n.Items, inner)
 }
 
 // defineStruct registers a StructDef's symbol (with field member symbols)
@@ -2409,7 +2407,6 @@ func (b *builder) defineStruct(n *ast.StructDef, scope *Scope) {
 			b.walkNode(f.Default, inner)
 		}
 	}
-	b.walkNamespaceItems(n.Items, inner)
 }
 
 // defineOnce registers a OnceBinding's symbol and marks it public when
@@ -2824,30 +2821,6 @@ func (b *builder) defineForeignBindingRefs(node ast.Node, scope *Scope) {
 	}
 	if sym := scope.Lookup(alias); sym != nil {
 		b.file.References[pos] = sym
-	}
-}
-
-func (b *builder) walkNamespaceItems(items []ast.Node, scope *Scope) {
-	for _, item := range items {
-		b.walkAttachedTests(item, scope)
-		switch n := item.(type) {
-		case *ast.FuncDef:
-			b.walkNode(n, scope)
-		case *ast.ExternFunc:
-			// Signature refs were handled in the annotations pass; externs
-			// have no body to walk.
-		case *ast.OnceBinding:
-			if n.Value != nil {
-				b.walkNode(n.Value, scope)
-			}
-		case *ast.ImportStmt, *ast.ImportBlock, *ast.ExternPackage:
-			// Imports are file setup for the module scope; annotations
-			// already resolved their bindings, and they have no body.
-		case *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.TypeAlias, *ast.InterfaceDef, *ast.ImplBlock:
-			b.walkNode(n, scope)
-		case *ast.TestDecl:
-			b.walkNode(n, scope)
-		}
 	}
 }
 
@@ -4537,8 +4510,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.defineTypeAlias(n, scope)
 
 	case *ast.ExternType:
-		inner := b.defineTypeParams(n.TypeParams, scope)
-		b.walkNamespaceItems(n.Items, inner)
+		b.defineTypeParams(n.TypeParams, scope)
 
 	case *ast.InterfaceDef:
 		// defineInterface handles symbol registration + method type-expr

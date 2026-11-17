@@ -7146,7 +7146,6 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 	// the EnumDef captures them as EndTrivia).
 	p.skipSeparatorsOnly()
 	var variants []ast.EnumVariant
-	var items []ast.Node
 	var endTrivia []ast.Trivia
 
 	for !p.atEnd() && p.peek().Type != token.END {
@@ -7175,10 +7174,7 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 		tk := p.peek()
 		switch {
 		case tk.Type == token.FN || tk.Type == token.PUB || p.startsHostDecl() || tk.Type == token.ONCE:
-			if _, err := p.parseTypeBodyItem(); err != nil {
-				return nil, err
-			}
-			return nil, errorAt(tk.Line, tk.Col, "enum bodies hold only variants")
+			return nil, p.typeBodyItemError()
 		case tk.Type == token.IDENT && tk.Lexeme == "embeds" || tk.Type == token.TYPE_IDENT:
 			if err := rejectAttachedTestsOnNonDeclaration(attachedTests, "an enum variant"); err != nil {
 				return nil, err
@@ -7203,10 +7199,7 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 		case tk.Type == token.IDENT && p.peekAt(1).Type == token.COLON:
 			return nil, errorAt(tk.Line, tk.Col, "fields are not allowed in an enum body — fields belong in a struct body")
 		case tk.Type == token.TEST || p.atGroupStart() || p.startsConformanceLine():
-			if _, err := p.parseTypeBodyItem(); err != nil {
-				return nil, err
-			}
-			return nil, errorAt(tk.Line, tk.Col, "enum bodies hold only variants")
+			return nil, p.typeBodyItemError()
 		default:
 			return nil, errorAt(tk.Line, tk.Col, "expected variant name or 'embeds' in enum `%s` body, got %s", name, tokenShown(tk))
 		}
@@ -7222,7 +7215,7 @@ func (p *Parser) parseEnumBody(public bool, opaque bool, name string, typeParams
 		return nil, p.errorOnLine(line, "enum `%s` must have at least one variant", name)
 	}
 
-	return &ast.EnumDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Variants: variants, Items: items, EndTrivia: endTrivia, Line: line, Col: col}, nil
+	return &ast.EnumDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Variants: variants, EndTrivia: endTrivia, Line: line, Col: col}, nil
 }
 
 // parseEnumVariant parses a single enum variant. enumName is the parent
@@ -7995,10 +7988,6 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		innerTypeExpr = typeExpr
 	}
 
-	var items []ast.Node
-	var endTrivia []ast.Trivia
-	var closeTok token.Token
-	hasBody := false
 	if !p.atEnd() && p.peek().Type == token.LBRACE && p.pos > 0 && p.peek().Line == p.tokens[p.pos-1].Line {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "distinct `type` declarations do not take bodies; put constructors and helpers beside the type")
 	}
@@ -8050,13 +8039,8 @@ func (p *Parser) parseTypeDef(public bool, opaque bool) (ast.Node, error) {
 		InnerTypeExpr: innerTypeExpr,
 		MoreParents:   moreParents,
 		WhereClauses:  whereClauses,
-		HasBody:       hasBody,
-		Items:         items,
-		EndTrivia:     endTrivia,
 		Line:          tok.Line,
 		Col:           nameTok.Col,
-		EndLine:       closeTok.Line,
-		EndCol:        closeTok.Col,
 	}, nil
 }
 
@@ -8185,7 +8169,6 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 	p.skipSeparatorsOnly()
 
 	var fields []ast.StructField
-	var items []ast.Node
 	var endTrivia []ast.Trivia
 	var rule ast.Node
 	var ruleTok token.Token
@@ -8251,15 +8234,9 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 		}
 		switch {
 		case tk.Type == token.FN || tk.Type == token.PUB || p.startsHostDecl() || tk.Type == token.ONCE:
-			if _, err := p.parseTypeBodyItem(); err != nil {
-				return nil, err
-			}
-			return nil, errorAt(tk.Line, tk.Col, "struct bodies hold only fields")
+			return nil, p.typeBodyItemError()
 		case tk.Type == token.TEST || p.atGroupStart() || p.startsConformanceLine():
-			if _, err := p.parseTypeBodyItem(); err != nil {
-				return nil, err
-			}
-			return nil, errorAt(tk.Line, tk.Col, "struct bodies hold only fields")
+			return nil, p.typeBodyItemError()
 		case tk.Type == token.TYPE_IDENT:
 			return nil, errorAt(tk.Line, tk.Col, "variants are not allowed in a struct body — variants belong in an enum body")
 		case tk.Type == token.IDENT:
@@ -8337,7 +8314,7 @@ func (p *Parser) parseStructBody(public bool, opaque bool, name string, typePara
 		return nil, err
 	}
 
-	return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Fields: fields, Items: items, EndTrivia: endTrivia, Rule: rule, RuleLine: ruleTok.Line, RuleCol: ruleTok.Col, RuleLeading: ruleLeading, RuleTrailing: ruleTrailing, Line: line, Col: col}, nil
+	return &ast.StructDef{Name: name, Public: public, Opaque: opaque, TypeParams: typeParams, WhereClauses: whereClauses, Fields: fields, EndTrivia: endTrivia, Rule: rule, RuleLine: ruleTok.Line, RuleCol: ruleTok.Col, RuleLeading: ruleLeading, RuleTrailing: ruleTrailing, Line: line, Col: col}, nil
 }
 
 // rejectRuleAfterStructEnd refuses a `when` on the line a struct's `end`
@@ -9980,11 +9957,9 @@ func (p *Parser) parseImplBlockBody(blockNoun string, allowPub bool) ([]ast.Node
 	return items, endTrivia, closeTok, nil
 }
 
-// startsConformanceLine reports whether the cursor is at the head of removed
-// body-level conformance syntax or a current `derive` entry. Removed old
-// spellings are still *recognized* here — not to parse them, but so
-// parseTypeBodyItem can route them to a targeted error pointing at the current
-// syntax (rather than the generic body-loop default).
+// startsConformanceLine reports whether the cursor is at a conformance
+// spelling (`impl`, `implements`, `derive`, `derives`) inside a type body,
+// which typeBodyItemError answers with where that declaration is written.
 func (p *Parser) startsConformanceLine() bool {
 	tk := p.peek()
 	switch {
@@ -10000,39 +9975,40 @@ func (p *Parser) startsConformanceLine() bool {
 	return false
 }
 
-// parseTypeBodyItem rejects declaration forms that used to be admitted inside
-// type bodies, with targeted current-syntax diagnostics.
-func (p *Parser) parseTypeBodyItem() ([]ast.Node, error) {
+// typeBodyItemError is the error for a declaration written inside a type
+// body, which holds only the type's shape: it says where that declaration is
+// written.
+func (p *Parser) typeBodyItemError() error {
 	tk := p.peek()
 	// `derives Iface` is a plain IDENT sequence. Give it a targeted error.
 	if tk.Type == token.IDENT && tk.Lexeme == "derives" {
-		return nil, errorAt(tk.Line, tk.Col, "a derived interface conformance is `derive Iface for Type`; `derives` is not a conformance keyword")
+		return errorAt(tk.Line, tk.Col, "a derived interface conformance is `derive Iface for Type`; `derives` is not a conformance keyword")
 	}
 	if tk.Type == token.IDENT && tk.Lexeme == "implements" {
-		return nil, errorAt(tk.Line, tk.Col, "interface conformance uses `impl`, not `implements`")
+		return errorAt(tk.Line, tk.Col, "interface conformance uses `impl`, not `implements`")
 	}
 	if tk.Type == token.IMPL {
-		return nil, errorAt(tk.Line, tk.Col, "interface implementations are written as `impl Iface for Type` blocks outside the type body")
+		return errorAt(tk.Line, tk.Col, "interface implementations are written as `impl Iface for Type` blocks outside the type body")
 	}
 	if tk.Type == token.IDENT && tk.Lexeme == "derive" {
 		if p.peekAt(1).Type == token.IMPL {
-			return nil, errorAt(tk.Line, tk.Col, "a derived interface conformance is `derive Iface for Type`; `derive impl` is not a conformance keyword")
+			return errorAt(tk.Line, tk.Col, "a derived interface conformance is `derive Iface for Type`; `derive impl` is not a conformance keyword")
 		}
-		return nil, errorAt(tk.Line, tk.Col, "derive declarations are written outside the type body as `derive Iface for Type`")
+		return errorAt(tk.Line, tk.Col, "derive declarations are written outside the type body as `derive Iface for Type`")
 	}
 	if tk.Type == token.PUB && p.peekAt(1).Type == token.IMPL {
-		return nil, errorAt(tk.Line, tk.Col, "implementation functions do not take `pub` — visibility comes from the implemented interface")
+		return errorAt(tk.Line, tk.Col, "implementation functions do not take `pub` — visibility comes from the implemented interface")
 	}
 	if tk.Type == token.TEST || p.atGroupStart() {
-		return nil, errorAt(tk.Line, tk.Col, "tests are declarations outside type bodies")
+		return errorAt(tk.Line, tk.Col, "tests are declarations outside type bodies")
 	}
 	if tk.Type == token.ONCE || (tk.Type == token.PUB && p.peekAt(1).Type == token.ONCE) {
-		return nil, errorAt(tk.Line, tk.Col, "once bindings are declarations outside type bodies")
+		return errorAt(tk.Line, tk.Col, "once bindings are declarations outside type bodies")
 	}
 	if tk.Type == token.FN || p.startsHostDecl() || tk.Type == token.PUB {
-		return nil, errorAt(tk.Line, tk.Col, "functions are declarations outside type bodies")
+		return errorAt(tk.Line, tk.Col, "functions are declarations outside type bodies")
 	}
-	return nil, errorAt(tk.Line, tk.Col, "type bodies hold only shape items")
+	return errorAt(tk.Line, tk.Col, "type bodies hold only shape items")
 }
 
 func (p *Parser) parseDeriveDecl() (ast.Node, error) {
@@ -10983,10 +10959,6 @@ func (p *Parser) parseExternType(externTok token.Token, public bool) (ast.Node, 
 		return nil, err
 	}
 
-	var items []ast.Node
-	var endTrivia []ast.Trivia
-	var closeTok token.Token
-	hasBody := false
 	if !p.atEnd() && p.peek().Type == token.LBRACE && p.pos > 0 && p.peek().Line == p.tokens[p.pos-1].Line {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "host type declarations do not take bodies; put host functions in impl blocks or beside the type")
 	}
@@ -10996,13 +10968,8 @@ func (p *Parser) parseExternType(externTok token.Token, public bool) (ast.Node, 
 		Public:       public,
 		TypeParams:   typeParams,
 		WhereClauses: whereClauses,
-		HasBody:      hasBody,
-		Items:        items,
-		EndTrivia:    endTrivia,
 		Line:         nameTok.Line,
 		Col:          nameTok.Col,
-		EndLine:      closeTok.Line,
-		EndCol:       closeTok.Col,
 	}, nil
 }
 

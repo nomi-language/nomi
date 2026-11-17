@@ -1614,18 +1614,13 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.fileLevelStatement(n)
 		case *ast.StructDef:
 			c.checkStructDefFieldDefaults(n)
-			c.checkAppTypeMembers(n.Name, n.Items)
-			c.checkNamespaceItems(n.Items)
 		case *ast.EnumDef:
 			c.checkEnumDefFieldDefaults(n)
-			c.checkNamespaceItems(n.Items)
 		case *ast.TypeDef:
 			c.checkRefinementParents(n)
 			c.recordRefinementRuleCheck(n)
-			c.checkNamespaceItems(n.Items)
 		case *ast.ExternType:
 			c.checkForeignTypeBinding(n)
-			c.checkNamespaceItems(n.Items)
 		case *ast.ExternPackage:
 			c.checkGoImport(n)
 		case *ast.InterfaceDef:
@@ -1688,35 +1683,6 @@ func (c *checker) fileLevelStatement(n ast.Node) {
 		err.Hints = []string{"bind each value with its own `once name = ...`, or move the binding into a function"}
 	}
 	c.report(err)
-}
-
-func (c *checker) checkNamespaceItems(items []ast.Node) {
-	for _, item := range items {
-		c.checkAttachedTests(item)
-		switch n := item.(type) {
-		case *ast.FuncDef:
-			c.checkFunc(n)
-		case *ast.ExternFunc:
-			c.checkExternFunc(n)
-		case *ast.ExternType:
-			c.checkForeignTypeBinding(n)
-		case *ast.OnceBinding:
-			c.checkOnce(n)
-		case *ast.ImportStmt:
-			c.checkImportVisibility(n)
-		case *ast.ImportBlock:
-			for _, entry := range n.Entries {
-				c.checkImportVisibility(entry)
-			}
-		case *ast.ImplBlock:
-			if synthesizedForRefusedDecl(c.fa, n) {
-				continue
-			}
-			c.checkImplBlock(n)
-		case *ast.TestDecl:
-			c.checkTestDecl(n)
-		}
-	}
 }
 
 // checkMainParams rejects a top-level `fn main` that declares parameters:
@@ -1848,7 +1814,6 @@ func (c *checker) checkGoAliases(nodes []ast.Node) {
 				report(d.ForeignAlias, d.ForeignAliasLine, d.ForeignAliasCol, d.ForeignName)
 			case *ast.ExternType:
 				report(d.ForeignAlias, d.ForeignAliasLine, d.ForeignAliasCol, d.ForeignName)
-				walk(d.Items)
 			case *ast.ImplBlock:
 				walk(d.Items)
 			}
@@ -2482,8 +2447,8 @@ func (c *checker) atPathError(e TypeError) bool {
 
 // checkNestedFunc checks a `fn` declared inside a body.
 //
-// CheckTypes's walk reaches module-level declarations, namespace items and
-// impl-block items. A `fn` written inside a block or a test body is none of
+// CheckTypes's walk reaches module-level declarations and impl-block
+// items. A `fn` written inside a block or a test body is none of
 // those, and `checkNode` had no arm for one — so until this existed a nested
 // `fn`'s BODY was never type-checked at all:
 // `fn bad() -> Int { "nope" }` at file scope is `return type mismatch: expected

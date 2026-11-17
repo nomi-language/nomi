@@ -188,9 +188,7 @@
 // greedy (packGreedy), in display columns, with no column alignment, and is
 // decided when the list renders from the indent its elements start at, so
 // it depends only on the syntax tree, the list's position and whether the
-// source breaks after the opening bracket. Derive and impl conformance
-// lists use the same greedy packing, against the fixed conformanceWrapWidth
-// rather than the indent they render at.
+// source breaks after the opening bracket.
 //
 // # Operands and parentheses
 //

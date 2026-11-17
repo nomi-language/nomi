@@ -176,7 +176,7 @@ func compactDeclKind(n ast.Node) (string, bool) {
 		}
 		return "once", true
 	case *ast.TypeDef:
-		if v.Doc != "" || len(v.Decorators) > 0 || v.HasBody {
+		if v.Doc != "" || len(v.Decorators) > 0 {
 			return "", false
 		}
 		return "type", true
@@ -186,7 +186,7 @@ func compactDeclKind(n ast.Node) (string, bool) {
 		}
 		return "typealias", true
 	case *ast.ExternType:
-		if v.Doc != "" || len(v.Decorators) > 0 || v.HasBody {
+		if v.Doc != "" || len(v.Decorators) > 0 {
 			return "", false
 		}
 		return "host type", true
@@ -4285,14 +4285,7 @@ func emitFuncDefHeader(v *ast.FuncDef) Doc {
 	if v.Public {
 		parts = append(parts, Text("pub "))
 	}
-	if v.ImplFunction {
-		parts = append(parts, Text("impl "))
-	}
-	parts = append(parts, Text("fn "))
-	if v.ImplIface != nil && v.ImplIfaceSourceQualified {
-		parts = append(parts, emitTypeExpr(v.ImplIface), Text("."))
-	}
-	parts = append(parts, Text(v.Name))
+	parts = append(parts, Text("fn "), Text(v.Name))
 
 	if len(v.TypeParams) > 0 {
 		docs := make([]Doc, len(v.TypeParams))
@@ -4999,120 +4992,6 @@ func emitSameLineComments(trivia []ast.Trivia) []Doc {
 	return parts
 }
 
-// appendTypeBodyItems renders a type body's legacy/internal non-shape items
-// and appends them to members.
-// A blank line is forced between executable/declarative items — and before
-// the first such item when field/variant/contract members precede it —
-// unless the item already carries a leading blank (avoids doubling).
-// Mirrors emitImplBlock's adjacent-item rule and emitFile's top-level rule.
-func appendTypeBodyItems(members []Doc, items []ast.Node) []Doc {
-	items = orderTypeBodyItems(items)
-	hasPrior := len(members) > 0
-	for i := 0; i < len(items); i++ {
-		item := items[i]
-		if isImplConformance(item) {
-			start := i
-			for i+1 < len(items) && isImplConformance(items[i+1]) {
-				i++
-			}
-			d := emitConformanceLines(items[start : i+1])
-			if hasPrior || start > 0 {
-				d = Concat(HardLine(), d)
-			}
-			members = append(members, d)
-			continue
-		}
-		tightConformance := i > 0 && isImplConformance(items[i-1]) && isImplConformance(item)
-		d := emitWithTrivia(item)
-		if (!hasPrior && i == 0) || tightConformance {
-			d = emitWithTriviaNoLeadingBlank(item)
-		}
-		if (hasPrior || i > 0) && !hasLeadingBlank(item) {
-			if !tightConformance {
-				d = Concat(HardLine(), d)
-			}
-		}
-		members = append(members, d)
-	}
-	return members
-}
-
-func emitConformanceLines(items []ast.Node) Doc {
-	var lines []Doc
-	var prevDerive bool
-	for i := 0; i < len(items); {
-		conf, ok := items[i].(*ast.ImplConformance)
-		if !ok {
-			i++
-			continue
-		}
-		derive := conf.Derive
-		start := i
-		originalLine := conf.Line
-		hasOwnTrivia := conformanceHasOwnTrivia(conf)
-		i++
-		for i < len(items) {
-			next, ok := items[i].(*ast.ImplConformance)
-			if !ok || next.Derive != derive {
-				break
-			}
-			if next.Line != originalLine && hasLeadingBlank(next) {
-				break
-			}
-			if hasOwnTrivia && next.Line != originalLine {
-				break
-			}
-			if !hasOwnTrivia && conformanceHasOwnTrivia(next) {
-				break
-			}
-			i++
-		}
-		var line Doc
-		if hasOwnTrivia {
-			line = emitConformanceListWithTrivia(items[start:i], derive)
-		} else {
-			line = emitConformanceList(items[start:i], derive)
-		}
-		if len(lines) > 0 && (hasLeadingBlank(conf) || prevDerive != derive) {
-			line = Concat(HardLine(), line)
-		}
-		lines = append(lines, line)
-		prevDerive = derive
-	}
-	if len(lines) == 0 {
-		return Nil()
-	}
-	return Join(HardLine(), lines...)
-}
-
-func conformanceHasOwnTrivia(conf *ast.ImplConformance) bool {
-	if conf.Doc != "" || len(conf.AttachedTests) > 0 {
-		return true
-	}
-	for _, tr := range conf.GetLeading() {
-		if tr.Kind == ast.TriviaComment {
-			return true
-		}
-	}
-	return false
-}
-
-func emitConformanceList(items []ast.Node, derive bool) Doc {
-	keyword := "impl"
-	if derive {
-		keyword = "derive"
-	}
-	entries := make([]string, 0, len(items))
-	for _, item := range items {
-		conf, ok := item.(*ast.ImplConformance)
-		if !ok {
-			continue
-		}
-		entries = append(entries, Render(emitTypeExpr(conf.Interface), defaultWidth))
-	}
-	return emitPackedConformanceList(keyword, entries)
-}
-
 func emitDeriveInterfaceList(conf *ast.ImplConformance) string {
 	var entries []string
 	if len(conf.Interfaces) > 0 {
@@ -5126,219 +5005,16 @@ func emitDeriveInterfaceList(conf *ast.ImplConformance) string {
 	return strings.Join(entries, ", ")
 }
 
-func emitPackedConformanceList(keyword string, entries []string) Doc {
-	if len(entries) == 0 {
-		return Text(keyword)
-	}
-	flat := keyword + " " + strings.Join(entries, ", ")
-	if textWidth(flat) <= conformanceWrapWidth {
-		return Text(flat)
-	}
-
-	lines := packConformanceEntries(keyword, entries)
-	parts := []Doc{Text(keyword + " " + strings.Join(lines[0], ", "))}
-	for i := 1; i < len(lines); i++ {
-		parts = append(parts, Text(","))
-		parts = append(parts, Nest(defaultIndent, Concat(
-			HardLine(),
-			Text(strings.Join(lines[i], ", ")),
-		)))
-	}
-	return Concat(parts...)
-}
-
-func packConformanceEntries(keyword string, entries []string) [][]string {
-	widths := make([]int, len(entries))
-	for i, entry := range entries {
-		widths[i] = textWidth(entry)
-	}
-	var lines [][]string
-	i := 0
-	for _, line := range packGreedy(widths, textWidth(keyword)+1, 0, conformanceWrapWidth, 0) {
-		lines = append(lines, entries[i:i+len(line)])
-		i += len(line)
-	}
-	return lines
-}
-
-func emitConformanceListWithTrivia(items []ast.Node, derive bool) Doc {
-	if len(items) == 0 {
-		return Nil()
-	}
-	conf, ok := items[0].(*ast.ImplConformance)
-	if !ok {
-		return emitConformanceList(items, derive)
-	}
-	parts := emitLeadingComments(withoutBlankTrivia(conf.GetLeading()))
-	parts = append(parts, emitDocBeforeAttachedTests(conf.Doc, conf.AttachedTests)...)
-	parts = append(parts, emitAttachedTests(conf.AttachedTests)...)
-	parts = append(parts, emitConformanceList(items, derive))
-	return Concat(parts...)
-}
-
-func flattenNestedImplBlocks(items []ast.Node) []ast.Node {
-	counts := map[string]int{}
-	for _, item := range items {
-		ib, ok := item.(*ast.ImplBlock)
-		if !ok || ib.Interface == nil || ib.Receiver != nil {
-			continue
-		}
-		for _, child := range ib.Items {
-			if name := implItemName(child); name != "" {
-				counts[name]++
-			}
-		}
-	}
-	var out []ast.Node
-	changed := false
-	for _, item := range items {
-		ib, ok := item.(*ast.ImplBlock)
-		if !ok || ib.Interface == nil || ib.Receiver != nil {
-			out = append(out, item)
-			continue
-		}
-		changed = true
-		out = append(out, &ast.ImplConformance{
-			AttachedTests: ib.AttachedTests,
-			Interface:     ib.Interface,
-			Doc:           ib.Doc,
-			Line:          ib.Line,
-			Col:           ib.Col,
-		})
-		for _, child := range ib.Items {
-			switch it := child.(type) {
-			case *ast.FuncDef:
-				it.ImplFunction = true
-			case *ast.ExternFunc:
-				it.ImplFunction = true
-			}
-			if counts[implItemName(child)] > 1 {
-				switch it := child.(type) {
-				case *ast.FuncDef:
-					it.ImplIface = ib.Interface
-					it.ImplIfaceSourceQualified = true
-				case *ast.ExternFunc:
-					it.ImplIface = ib.Interface
-					it.ImplIfaceSourceQualified = true
-				}
-			}
-			out = append(out, child)
-		}
-	}
-	if !changed {
-		return items
-	}
-	return out
-}
-
-func implItemName(item ast.Node) string {
-	switch it := item.(type) {
-	case *ast.FuncDef:
-		return it.Name
-	case *ast.ExternFunc:
-		return it.Name
-	default:
-		return ""
-	}
-}
-
-// orderTypeBodyItems reorders a type body's items into the reader-facing
-// house order: ordinary value members in stable source order.
+// emitStructDef renders a struct declaration: its fields one per line (no
+// commas), then its `when` rule if it has one, closed by `end`:
 //
-// Blank-line subgrouping authored BETWEEN ADJACENT conformances (e.g. a derived
-// group kept apart from a hand-written group) is preserved; a blank that merely
-// separated a conformance from a method is dropped (it was method-separation,
-// not a conformance split). Leading comments on each entry are kept.
-//
-// Fast path: a body that is already ordered is returned untouched, so existing
-// source that already follows the house style never churns. The reorder path
-// mutates the leading trivia of conformance nodes — safe because the formatter
-// re-parses a throwaway AST per Format call.
-func orderTypeBodyItems(items []ast.Node) []ast.Node {
-	items = flattenNestedImplBlocks(items)
-	if typeBodyItemsAlreadyOrdered(items) {
-		return items
-	}
-	var confs, values, impls []ast.Node
-	for i, it := range items {
-		if isMethodImplBlock(it) {
-			impls = append(impls, it)
-			continue
-		}
-		if !isImplConformance(it) {
-			values = append(values, it)
-			continue
-		}
-		if c, ok := it.(*ast.ImplConformance); ok {
-			// A new block boundary only when this entry was blank-separated from the
-			// immediately-preceding conformance in the source (author intent); a
-			// blank inherited from a preceding method is method-separation, dropped.
-			split := len(confs) > 0 && i > 0 && isImplConformance(items[i-1]) && hasLeadingBlank(it)
-			var lead []ast.Trivia
-			if split {
-				lead = append(lead, ast.Trivia{Kind: ast.TriviaBlankLine})
-			}
-			for _, tr := range c.GetLeading() {
-				if tr.Kind == ast.TriviaComment {
-					lead = append(lead, tr)
-				}
-			}
-			c.Leading = lead
-		}
-		confs = append(confs, it)
-	}
-	ordered := append(confs, values...)
-	return append(ordered, impls...)
-}
-
-// typeBodyItemsAlreadyOrdered reports whether a parsed body follows the
-// canonical category order. The non-value categories exist for recovery and
-// migration paths; source type bodies emit only fields/variants, inherent
-// functions, and once bindings.
-func typeBodyItemsAlreadyOrdered(items []ast.Node) bool {
-	phase := 0
-	for _, it := range items {
-		category := 1
-		if isImplConformance(it) {
-			category = 0
-		} else if isMethodImplBlock(it) {
-			category = 2
-		}
-		if category < phase {
-			return false
-		}
-		if category > phase {
-			phase = category
-		}
-	}
-	return true
-}
-
-func isImplConformance(n ast.Node) bool {
-	_, ok := n.(*ast.ImplConformance)
-	return ok
-}
-
-func isMethodImplBlock(n ast.Node) bool {
-	ib, ok := n.(*ast.ImplBlock)
-	return ok && ib.Interface != nil
-}
-
-// emitStructDef renders a struct declaration in the canonical form — fields
-// one per line (no commas), then derive entries and value items, blank-line
-// separated for internally produced or legacy ASTs:
-//
-//	[pub ][opaque ]struct Name[<T, ...>] {
+//	[pub ][opaque ]struct Name[<T, ...>]
 //	  one: Type
 //	  two: Type = default
+//	end
 //
-//	  fn method(s: Name) -> T { ... }
-//	}
-//
-// The body is always multi-line when non-empty. A single space
-// separates the type name (or type-params) from the opening `{`. `pub`
-// precedes `opaque` when both are present; `opaque` is emitted before
-// `struct` whenever the AST carries the flag (see spec §4, *Opaque distinct types*).
+// `pub` precedes `opaque` when both are present (spec §4, *Opaque distinct
+// types*).
 func emitStructDef(v *ast.StructDef) Doc {
 	// Doc-comment first, then any decorators the derive lowering attached.
 	parts := emitDocBeforeAttachedTests(v.Doc, v.AttachedTests)
@@ -5353,12 +5029,11 @@ func emitStructDef(v *ast.StructDef) Doc {
 	parts = append(parts, Text("struct "), Text(v.Name), emitTypeParams(v.TypeParams))
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
 
-	members := make([]Doc, 0, len(v.Fields)+len(v.Items))
+	members := make([]Doc, 0, len(v.Fields)+1)
 	fields := newAlignBlock(alignFields)
 	for _, f := range v.Fields {
 		members = append(members, emitStructDeclField(f, fields.item()))
 	}
-	members = appendTypeBodyItems(members, v.Items)
 	if v.Rule != nil {
 		// The rule is the body's last item, on its own line below the
 		// fields and outside their alignment block.
@@ -5420,20 +5095,16 @@ func emitEnumDeclVariant(v ast.EnumVariant) Doc {
 	return Concat(parts...)
 }
 
-// emitEnumDef renders an enum declaration in the canonical form — variants
-// one per line (no `|` separators; old pipe-alternation input migrates), then
-// value items, blank-line separated for internally produced or legacy ASTs:
+// emitEnumDef renders an enum declaration: its variants one per line,
+// closed by `end`:
 //
-//	[pub ][opaque ]enum Maybe<T> {
+//	[pub ][opaque ]enum Maybe<T>
 //	  None
 //	  Some T
-//	}
+//	end
 //
-// The body is ALWAYS multi-line — a one-liner pipe enum stacks. An empty
-// enum is unreachable for well-formed input but renders as `enum Name {}`
-// for resilience. `pub` precedes `opaque` when both are present; `opaque`
-// is emitted before `enum` whenever the AST carries the flag (see spec
-// §4, *Opaque distinct types*).
+// `pub` precedes `opaque` when both are present (spec §4, *Opaque distinct
+// types*).
 func emitEnumDef(v *ast.EnumDef) Doc {
 	// Doc-comment first, then decorators — see emitStructDef for the parser
 	// constraint that drives this order.
@@ -5449,11 +5120,10 @@ func emitEnumDef(v *ast.EnumDef) Doc {
 	parts = append(parts, Text("enum "), Text(v.Name), emitTypeParams(v.TypeParams))
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
 
-	members := make([]Doc, 0, len(v.Variants)+len(v.Items))
+	members := make([]Doc, 0, len(v.Variants))
 	for _, va := range v.Variants {
 		members = append(members, emitEnumDeclVariant(va))
 	}
-	members = appendTypeBodyItems(members, v.Items)
 	parts = append(parts, emitDeclBody(members, v.EndTrivia))
 	return Concat(parts...)
 }
@@ -5687,8 +5357,7 @@ func emitTypeAlias(v *ast.TypeAlias) Doc {
 // `[pub ]subtype Name Parent [and Parent...]`.
 // A zero-sized type (`type Expired`) has no inner type. The `opaque`
 // modifier (only valid on distinct types) renders after `pub` when both
-// are present. Source type declarations are bodiless; the optional body path
-// below exists for internally produced or legacy ASTs.
+// are present.
 func emitTypeDef(v *ast.TypeDef) Doc {
 	// Doc-comment first, then decorators — see emitStructDef for the parser
 	// constraint that drives this order.
@@ -5714,19 +5383,7 @@ func emitTypeDef(v *ast.TypeDef) Doc {
 	}
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
 	parts = append(parts, emitRefinementRule(v.Rule)...)
-	parts = emitOptionalTypeBody(parts, v.HasBody, v.Items, v.EndTrivia)
 	return Concat(parts...)
-}
-
-// emitOptionalTypeBody appends an optional item body, closed by `end`, for
-// internal ASTs. Source `type` and `host type` declarations do not parse with
-// bodies anymore.
-func emitOptionalTypeBody(parts []Doc, hasBody bool, items []ast.Node, endTrivia []ast.Trivia) []Doc {
-	if !hasBody || (len(items) == 0 && len(endTrivia) == 0) {
-		return parts
-	}
-	members := appendTypeBodyItems(nil, items)
-	return append(parts, emitDeclBody(members, endTrivia))
 }
 
 // emitOnceBinding renders `[pub ]once name: T = expr`. The value is laid
@@ -5781,14 +5438,7 @@ func emitExternFunc(v *ast.ExternFunc) Doc {
 	if v.ForeignAlias != "" {
 		parts = append(parts, Text("fn "), Text(v.Name), emitTypeParams(v.TypeParams))
 	} else {
-		if v.ImplFunction {
-			parts = append(parts, Text("impl "))
-		}
-		parts = append(parts, Text("host fn "))
-		if v.ImplIface != nil && v.ImplIfaceSourceQualified {
-			parts = append(parts, emitTypeExpr(v.ImplIface), Text("."))
-		}
-		parts = append(parts, Text(v.Name), emitTypeParams(v.TypeParams))
+		parts = append(parts, Text("host fn "), Text(v.Name), emitTypeParams(v.TypeParams))
 	}
 
 	parts = append(parts, emitParamList(v.Line, funcParamDocs(v.Params), v.Params, v.ParamsEndTrivia))
@@ -5834,7 +5484,7 @@ func emitEmbedDecl(v *ast.EmbedDecl) Doc {
 	return Concat(parts...)
 }
 
-// emitExternType renders `[pub ]host type Name[<T, ...>]` or a Go binding, optionally followed by a type-body item list.
+// emitExternType renders `[pub ]host type Name[<T, ...>]` or a Go binding.
 func emitExternType(v *ast.ExternType) Doc {
 	// Doc-comment first, then decorators — see emitStructDef for the parser
 	// constraint that drives this order.
@@ -5854,7 +5504,6 @@ func emitExternType(v *ast.ExternType) Doc {
 		parts = append(parts, Text("host type "), Text(v.Name), emitTypeParams(v.TypeParams))
 	}
 	parts = append(parts, emitWhereClause(v.WhereClauses)...)
-	parts = emitOptionalTypeBody(parts, v.HasBody, v.Items, v.EndTrivia)
 	return Concat(parts...)
 }
 
