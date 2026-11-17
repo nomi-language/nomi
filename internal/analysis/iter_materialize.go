@@ -50,7 +50,7 @@ func typeArgumentVarianceHint(want, have Type) string {
 		return ""
 	}
 	wantArgs, haveArgs := containerArgs(want), containerArgs(have)
-	if len(wantArgs) == 0 || len(wantArgs) != len(haveArgs) || !sameGenericDecl(want, have) {
+	if len(wantArgs) == 0 || len(wantArgs) != len(haveArgs) || !sameTypeShape(want, have) {
 		return ""
 	}
 	for i := range wantArgs {
@@ -108,7 +108,7 @@ func unimplementedPart(want, have Type) string {
 		// does not implement Display, though each value it holds may.
 		return fmt.Sprintf("%s does not implement %s", have, it)
 	}
-	if !sameGenericDecl(want, have) {
+	if !sameTypeShape(want, have) {
 		return ""
 	}
 	ws, hs := containerArgs(want), containerArgs(have)
@@ -124,29 +124,6 @@ func unimplementedPart(want, have Type) string {
 		}
 	}
 	return ""
-}
-
-// sameGenericDecl reports whether a and b are instances of one generic
-// type: two Lists, two Maps, or one declaration's.
-func sameGenericDecl(a, b Type) bool {
-	switch a := a.(type) {
-	case *ListType:
-		_, ok := b.(*ListType)
-		return ok
-	case *MapType:
-		_, ok := b.(*MapType)
-		return ok
-	case *StructType:
-		b, ok := b.(*StructType)
-		return ok && sameNominalIdentity(a.Origin, a.Name, b.Origin, b.Name)
-	case *EnumType:
-		b, ok := b.(*EnumType)
-		return ok && sameNominalIdentity(a.Origin, a.Name, b.Origin, b.Name)
-	case *DistinctType:
-		b, ok := b.(*DistinctType)
-		return ok && sameNominalIdentity(a.Origin, a.Name, b.Origin, b.Name)
-	}
-	return false
 }
 
 // genericNames is how a hint names the generic type t and its type
@@ -186,7 +163,10 @@ func funcElementHint(want, have Type, wf, hf *FuncType) string {
 }
 
 // containerArgs are t's type arguments as a container: a list's element, a
-// map's key and value, a generic struct's or enum's arguments.
+// map's key and value, a generic struct's, enum's or distinct type's
+// arguments, and none for any other type. Two types of the same shape
+// (sameTypeShape) with container arguments are two Lists, two Maps or two
+// instances of one declaration.
 func containerArgs(t Type) []Type {
 	switch t := resolveTypeVar(t).(type) {
 	case *ListType:

@@ -165,15 +165,15 @@ func conversionCost(want, have Type, flipped bool) ConversionCost {
 			add(conversionCost(normalizeReturn(w.Return), normalizeReturn(h.Return), flipped))
 		}
 	case *StructType:
-		if h, ok := have.(*StructType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*StructType); ok && sameTypeShape(w, h) {
 			add(argsCost(w, w.TypeArgs, h.TypeArgs, flipped))
 		}
 	case *EnumType:
-		if h, ok := have.(*EnumType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*EnumType); ok && sameTypeShape(w, h) {
 			add(argsCost(w, w.TypeArgs, h.TypeArgs, flipped))
 		}
 	case *DistinctType:
-		if h, ok := have.(*DistinctType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*DistinctType); ok && sameTypeShape(w, h) {
 			add(argsCost(w, w.TypeArgs, h.TypeArgs, flipped))
 		}
 	}
@@ -344,15 +344,15 @@ func convParts(want, have Type, flipped bool, box func(Type, Type)) bool {
 		}
 		return convParts(normalizeReturn(w.Return), normalizeReturn(h.Return), flipped, box) || changed
 	case *StructType:
-		if h, ok := have.(*StructType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*StructType); ok && sameTypeShape(w, h) {
 			return argParts(w, w.TypeArgs, h.TypeArgs, flipped, box)
 		}
 	case *EnumType:
-		if h, ok := have.(*EnumType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*EnumType); ok && sameTypeShape(w, h) {
 			return argParts(w, w.TypeArgs, h.TypeArgs, flipped, box)
 		}
 	case *DistinctType:
-		if h, ok := have.(*DistinctType); ok && sameGenericDecl(w, h) {
+		if h, ok := have.(*DistinctType); ok && sameTypeShape(w, h) {
 			return argParts(w, w.TypeArgs, h.TypeArgs, flipped, box)
 		}
 	}
