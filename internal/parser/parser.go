@@ -1981,7 +1981,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 	start := p.pos
 	var left ast.Node
 	var err error
-	if !p.atEnd() && p.peek().Type == token.NOT && minPrec <= notOperandPrecedence {
+	if !p.atEnd() && p.peek().Type == token.NOT && minPrec <= token.NotOperandPrecedence {
 		left, err = p.parseNot(stopAtPipe)
 	} else {
 		left, err = p.parsePrefixWithPipeStop(stopAtPipe)
@@ -2170,7 +2170,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 					"open-ended ranges have been removed — "+
 					"use `Range.from(N)` for unbounded ascending from N")
 			}
-			end, err := p.parseExprWithPipeStop(prec+1, stopAtPipe)
+			end, err := p.parseExprWithPipeStop(token.OperandPrecedence(tok.Lexeme, token.RightOperand), stopAtPipe)
 			if err != nil {
 				return nil, err
 			}
@@ -2236,7 +2236,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			// The collection holds what binds more tightly than the ordering
 			// operators, so `x in a < b` is inEnds' error at `<`, not
 			// `x in (a < b)`.
-			right, err := p.parseExprWithPipeStop(infixPrecedence(token.LT)+1, stopAtPipe)
+			right, err := p.parseExprWithPipeStop(token.OperandPrecedence("in", token.RightOperand), stopAtPipe)
 			if err != nil {
 				return nil, err
 			}
@@ -2263,8 +2263,8 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 				p.advance()
 				op = ">>>"
 			}
-			// Left-associative: use prec+1 for the right operand.
-			right, err := p.parseExprWithPipeStop(prec+1, stopAtPipe)
+			// Left-associative: the right operand holds the next level.
+			right, err := p.parseExprWithPipeStop(token.OperandPrecedence(op, token.RightOperand), stopAtPipe)
 			if err != nil {
 				return nil, err
 			}
@@ -2418,7 +2418,7 @@ func (p *Parser) isPatternEnds() error {
 			Message: fmt.Sprintf("`is` does not chain with `%s`", tok.Lexeme),
 			Hints:   []string{"put the test in parentheses: `(x is P) == b`"}}
 	}
-	if p.infixPrecedenceAt(p.pos) > infixPrecedence(token.IS) {
+	if p.infixPrecedenceAt(p.pos) > token.InfixPrecedence(token.IS) {
 		op := tok.Lexeme
 		if p.shiftRightAt(p.pos) {
 			op = ">>>"
@@ -2508,7 +2508,7 @@ func (p *Parser) parsePipeRight(left ast.Node, pipeTok token.Token, leadingForRi
 	case !p.atEnd() && p.peek().Type == token.NOT:
 		return p.parsePipeNotStage(left, pipeTok, leadingForRight)
 	default:
-		right, err := p.parseExpr(infixPrecedence(token.PIPE) + 1)
+		right, err := p.parseExpr(token.OperandPrecedence("|>", token.RightOperand))
 		if err != nil {
 			return nil, err
 		}
@@ -2538,7 +2538,7 @@ func (p *Parser) parsePipeNotStage(left ast.Node, pipeTok token.Token, leadingFo
 		}
 		stage = inner.(*ast.Binary).Right
 	} else {
-		right, err := p.parseExpr(infixPrecedence(token.PIPE) + 1)
+		right, err := p.parseExpr(token.OperandPrecedence("|>", token.RightOperand))
 		if err != nil {
 			return nil, err
 		}
@@ -2613,7 +2613,7 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 		// `then &divide(100, &1)`: a capture ends with its body, so the
 		// stages after it stay in the pipeline.
 		capStart := p.pos
-		fn, err := p.parseExpr(tryOperandPrecedence)
+		fn, err := p.parseExpr(token.TryOperandPrecedence)
 		if err != nil {
 			return nil, err
 		}
@@ -2633,7 +2633,7 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 		// `nomi fmt` writes for a name that ending its line would make a
 		// keyword; the stage holds the name inside them.
 		nameStart := p.pos
-		fn, err := p.parseExpr(tryOperandPrecedence)
+		fn, err := p.parseExpr(token.TryOperandPrecedence)
 		if err != nil {
 			return nil, err
 		}
@@ -2742,7 +2742,7 @@ func (p *Parser) parsePipeValueKeywordStage(left ast.Node, pipeTok token.Token, 
 		}
 	}
 
-	stage, err := p.parseExpr(infixPrecedence(token.PIPE) + 1)
+	stage, err := p.parseExpr(token.OperandPrecedence("|>", token.RightOperand))
 	if err != nil {
 		return nil, err
 	}
@@ -3020,7 +3020,7 @@ func (p *Parser) consumeStandaloneInfixComment(minPrec int) ([]ast.Trivia, bool)
 		}
 		k++
 	}
-	if k >= len(p.tokens) || p.tokens[k].Type != token.PIPE || infixPrecedence(p.tokens[k].Type) < minPrec {
+	if k >= len(p.tokens) || p.tokens[k].Type != token.PIPE || token.InfixPrecedence(p.tokens[k].Type) < minPrec {
 		return nil, false
 	}
 	tk := p.tokens[j]
@@ -3282,7 +3282,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.MINUS:
 		p.advance()
-		right, err := p.parseExpr(prefixPrecedence)
+		right, err := p.parseExpr(token.PrecPrefix)
 		if err != nil {
 			return nil, err
 		}
@@ -3290,7 +3290,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.BIT_NOT:
 		p.advance()
-		right, err := p.parseExpr(prefixPrecedence)
+		right, err := p.parseExpr(token.PrecPrefix)
 		if err != nil {
 			return nil, err
 		}
@@ -3854,40 +3854,22 @@ func (p *Parser) skipSeparatorsOnly() {
 	}
 }
 
-// Precedence table:
-//
-//	or                    = 2
-//	and                   = 3
-//	== !=                 = 4
-//	< > <= >=             = 5
-//	|>                    = 6
-//	.. ..=                = 7
-//	+ - ||| ^^^           = 8
-//	* / % &&& <<< >>>     = 9
-//	unary - ~~~           = 10
+// The precedence table is internal/token's (token.InfixPrecedence,
+// token.OperandPrecedence).
 //
 // Prefix `not` sits between `and` and `==`, as in Python: its operand is
-// everything that binds at least as tightly as `==` (notOperandPrecedence),
-// so `not a == b` is `not (a == b)`, `not x |> f()` is `not (x |> f())`, and
-// `not a and b` is `(not a) and b`. It stands only where such an operand
-// could: alone, or as an operand of `and`, `or` or another `not`. As an
-// operand of a tighter operator (`a == not b`, `-not x`) it is an error that
-// asks for parentheses.
-//
-// The bitwise operators sit where Go puts them: `&&&` and the shifts with
-// `*`, `|||` and `^^^` with `+`, so `x &&& mask == 0` is `(x &&& mask) == 0`
-// and `hi <<< 8 ||| lo` is `(hi <<< 8) ||| lo`.
-const prefixPrecedence = 10
-
-// notOperandPrecedence is the minimum infix precedence `not`'s operand
-// consumes: `==`'s.
-const notOperandPrecedence = 4
+// everything that binds at least as tightly as `==`
+// (token.NotOperandPrecedence), so `not a == b` is `not (a == b)`, `not x
+// |> f()` is `not (x |> f())`, and `not a and b` is `(not a) and b`. It
+// stands only where such an operand could: alone, or as an operand of
+// `and`, `or` or another `not`. As an operand of a tighter operator
+// (`a == not b`, `-not x`) it is an error that asks for parentheses.
 
 // parseNot parses `not operand`.
 func (p *Parser) parseNot(stopAtPipe bool) (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume NOT
-	right, err := p.parseExprWithPipeStop(notOperandPrecedence, stopAtPipe)
+	right, err := p.parseExprWithPipeStop(token.NotOperandPrecedence, stopAtPipe)
 	if err != nil {
 		return nil, err
 	}
@@ -3922,19 +3904,10 @@ func (p *Parser) adjacentGTs(i int) bool {
 // token i, `>>>` included.
 func (p *Parser) infixPrecedenceAt(i int) int {
 	if p.shiftRightAt(i) {
-		return infixPrecedence(token.STAR)
+		return token.Precedence(">>>")
 	}
-	return infixPrecedence(p.tokens[i].Type)
+	return token.InfixPrecedence(p.tokens[i].Type)
 }
-
-// tryOperandPrecedence is the minimum infix precedence consumed by the
-// operand of a prefix `?`. It sits just above `*`/`/`/`%` (STAR, 9) and
-// at-or-below calls/field access, so `?` grabs exactly one postfix-level
-// operand: field access (DOT, 12) and calls (LPAREN, 11) attach to the
-// operand, while `*`/`/`/`%` (9) and every lower-precedence binary operator
-// (`+`, `|>`, …) stay outside it. Thus `a()? |> b()` is `(a()?) |> b()`
-// and `a.b.c?` is `(a.b.c)?`.
-const tryOperandPrecedence = 10
 
 // canStartRangeOperand reports whether the given token type can begin
 // an expression in range-operand position. Used to distinguish forms
@@ -3978,40 +3951,7 @@ func (p *Parser) currentValueOperandStartsItem() bool {
 	if next == token.MINUS || next == token.DOTDOT || next == token.DOTDOTEQ || !p.currentValueOperandAhead() {
 		return false
 	}
-	return infixPrecedence(next) > 0 || next == token.IS || next == token.IN
-}
-
-func infixPrecedence(tt token.TokenType) int {
-	switch tt {
-	// `as` shares `|>`'s level and its left-to-right reading, so
-	// `xs |> Iter.to_list() as List<Int>` ascribes the whole pipeline, and
-	// a comparison's operand holds it: `a == b as T` is `a == (b as T)`.
-	case token.PIPE, token.AS:
-		return 6
-	case token.OR:
-		return 2
-	case token.AND:
-		return 3
-	case token.EQEQ, token.BANGEQ, token.IS, token.IN:
-		return 4
-	case token.LT, token.GT, token.LTEQ, token.GTEQ:
-		return 5
-	// Range operators sit between comparison and arithmetic so
-	// `1+2..5+6` parses as `(1+2)..(5+6)` and `1..5 == 1..5` as
-	// `(1..5) == (1..5)`.
-	case token.DOTDOT, token.DOTDOTEQ:
-		return 7
-	case token.PLUS, token.MINUS, token.BIT_OR, token.BIT_XOR:
-		return 8
-	case token.STAR, token.SLASH, token.PERCENT, token.BIT_AND, token.SHL:
-		return 9
-	case token.LPAREN:
-		return 11
-	case token.DOT:
-		return 12
-	default:
-		return 0
-	}
+	return token.InfixPrecedence(next) > 0 || next == token.IS || next == token.IN
 }
 
 // parseStringInterp parses an interpolated string. The opening token is

@@ -16,6 +16,10 @@
 // grammars') holds the lexer's reserved and contextual words, apart from
 // the differences listed there with their reasons.
 //
+// precedence_test.go: the operator levels in tree-sitter-nomi/grammar.js and
+// in the spec's precedence table, and the spec's notes on which operators
+// do not chain, are those of internal/token's precedence table.
+//
 // package_docs_test.go: every citation of a package doc's section
 // (`(internal/irbuild package doc, "Linkage names")`) names a directory with
 // a doc.go that has that `# Heading`, and every relative link in the

@@ -451,6 +451,13 @@ until you do).
   Code grammars. After adding, removing or renaming a token type, run
   `go generate ./internal/token` (`TestTokenNamesAreCurrent` fails until
   you do).
+- Operator precedence and associativity are one table,
+  `internal/token/precedence.go`. The parser parses with it and the
+  formatter decides parentheses with `token.OperandNeedsParens`, which
+  `TestOperandNeedsParensIsTheParsersAnswer` (`internal/parser`) holds to
+  the parser. After changing a level, update `grammar.js` and the spec's
+  table, which `TestPrecedenceTablesMatch` (`internal/docscheck`) holds to
+  it.
 - No fake symbols: a new concept gets its own representation at every layer.
 - No workarounds for type information the checker should provide; fix the
   checker.
