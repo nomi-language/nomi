@@ -246,7 +246,24 @@ func (bl *irScalarBuilder) qualOwner(t *ast.Call, ti *ast.TypeIdent) (route qual
 			return ownerTyped, canon, ""
 		}
 	case (q.Kind == analysis.QualType || q.Kind == analysis.QualInterface) && q.Decl != nil:
-		if _, local := g.blockLocalNamed(ti.Name); local || writtenReaches || reaches(ti.Name) {
+		canon := typeDeclName(q.Decl)
+		if et, host := q.Decl.(*ast.ExternType); host {
+			canon = et.Name
+		}
+		_, local := g.blockLocalNamed(ti.Name)
+		if sym := resolvedTypeSymbol(fa, ti.Name); !local && canon != "" && canon != ti.Name &&
+			sym != nil && sym.Kind == analysis.SymbolTypeAlias && fa.QualifierOfSymbol(sym) == q {
+			// The written name is a typealias of the declaration (`Tiny`
+			// in the parent check `type Bit Tiny` generates, for
+			// `typealias Tiny Small`), which no route keys a type's
+			// functions on: the declaration's own name where that
+			// reaches it, else its owner function.
+			if reaches(canon) {
+				return ownerTyped, canon, ""
+			}
+			return ownerResolved, ti.Name, ""
+		}
+		if local || writtenReaches || reaches(ti.Name) {
 			return ownerTyped, ti.Name, ""
 		}
 		if resolvedTypeSymbol(fa, ti.Name) != nil {
@@ -254,10 +271,6 @@ func (bl *irScalarBuilder) qualOwner(t *ast.Call, ti *ast.TypeIdent) (route qual
 			// interface's function for the type it is called for,
 			// `Pair.decode` for `Decode.decode`): that owner's routes.
 			return ownerTyped, ti.Name, ""
-		}
-		canon := typeDeclName(q.Decl)
-		if et, host := q.Decl.(*ast.ExternType); host {
-			canon = et.Name
 		}
 		if canon != "" && reaches(canon) {
 			return ownerTyped, canon, ""
