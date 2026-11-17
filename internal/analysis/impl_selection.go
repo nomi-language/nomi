@@ -520,20 +520,11 @@ func (c *checker) selectCallImpl(n *ast.Call, expected Type, piped ast.Node, pip
 		argNodes[0] = piped
 		shift = 1
 	}
-	pos := shift
-	for _, arg := range n.Args {
-		if na, named := arg.(*ast.NamedArg); named {
-			for i, pn := range m.ParamNames {
-				if pn == na.Name && i < len(argNodes) {
-					argNodes[i] = arg
-				}
-			}
-			continue
+	// The call's own arguments go where every call's do (placeArgs).
+	for i, slot := range placeArgs(n.Args, shift, m.ParamNames, m.Params) {
+		if slot >= 0 && slot < len(argNodes) {
+			argNodes[slot] = n.Args[i]
 		}
-		if pos < len(argNodes) {
-			argNodes[pos] = arg
-		}
-		pos++
 	}
 	// A partial application (`Holds.holds(b, &1)` where a `(String) ->
 	// Bool` is expected): each placeholder takes the expected function's
