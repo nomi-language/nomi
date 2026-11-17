@@ -242,7 +242,7 @@ func TestDeclineSitesAreListed(t *testing.T) {
 // sites and pinned gaps only, with every limit a checker error and every
 // impossible state an assertion.
 const (
-	maxSites             = 673
+	maxSites             = 672
 	maxDeadSites         = 343
 	maxUnclassifiedSites = 0
 	maxUndecidedSites    = 162

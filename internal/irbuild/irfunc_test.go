@@ -123,7 +123,7 @@ func TestIRFunc_TheShapeAdmitsAndDeclines(t *testing.T) {
 		{"a call at a leaf", "fn g(n: Int) -> Int\n  n\nend\nfn f(x: Int) -> Int\n  g(x) + 1\nend\n", true,
 			"the same call in an operand position, hoisted by the ir.Copy gen.operand's rule builds"},
 		{"a named argument", "fn g(n: Int) -> Int\n  n\nend\nfn f(x: Int) -> Int\n  g(n: x) + 1\nend\n", true,
-			"argSlotPlan places named operands before constructing the call"},
+			"the call's record places named operands before the call is constructed"},
 		{"an if body", "fn f(a: Int, b: Int) -> Int\n  if a > b then a else b\nend\n", true,
 			"the condition is a comparison, an `ir.Compare`"},
 		{"a tail if over a Bool", "fn f(c: Bool, a: Int, b: Int) -> Int\n  if c then a else b\nend\n", true,

@@ -20,7 +20,7 @@ import (
 // function value whose lambda the builder can see, or, through the
 // signature the checker instantiated at the call (partialCalleeByType), a
 // generic function, an owner- or interface-qualified function, or another
-// file's function. Arguments reach slots as a full call's do (argSlotPlan);
+// file's function. Arguments reach the slots the checker recorded (callPlan);
 // a slot given twice declines.
 //
 // Each open argument becomes a parameter named so no Nomi program can spell
@@ -66,7 +66,7 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	// The arguments reach their slots as a full call's do, so a positional
 	// written after a named argument skips the slot the name claimed
 	// (`&connect(timeout: &1, host: "h", &2)` leaves `port` open).
-	plan, planned := bl.g.placedSlots(t, t.Args, kinds, names)
+	plan, planned := bl.g.callPlan(t, len(kinds))
 	if !planned {
 		return no()
 	}
@@ -181,7 +181,9 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 // &span(&1, c: &2)`): the partial over g is a partial over g's entry, whose
 // parameters are g's and then g's hidden slots, so g's hidden defaults are
 // this partial's hidden slots in turn, and each runs once a call. The
-// entry is bound under a name no program can spell. t otherwise.
+// entry is bound under a name no program can spell. The call over the
+// entry holds t's arguments at t's position, so it has t's record, which
+// leaves the hidden slots after g's own out. t otherwise.
 func (bl *irScalarBuilder) partialOverEntry(t *ast.Call) *ast.Call {
 	id, direct := t.Func.(*ast.Ident)
 	if !direct || !bl.isLocalCallable(id.Name) {
@@ -343,7 +345,7 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 		}
 	}
 	// The written arguments are evaluated in the order the partial's call
-	// evaluates them (argSlotPlan's order: positionals, then named
+	// evaluates them (callPlan's order: positionals, then named
 	// arguments, each in written order), as the equivalent lambda's call
 	// would. When that is not the order of their slots, the body's call
 	// names every argument, in that order, so it evaluates them so; a

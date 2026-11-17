@@ -25,7 +25,7 @@ import (
 // # EVALUATION ORDER IS NOT SLOT ORDER AND NOT WRITTEN ORDER
 //
 // resolveArgs partitions the written arguments and drains positionals before
-// named ones (see sugar.go's argSlotPlan header), so three orders are in
+// named ones (callPlan), so three orders are in
 // play and no two coincide in general:
 //
 //	Supervisor.new(shutdown_timeout: D, max_running: 4)
@@ -65,22 +65,6 @@ import (
 //     differ per candidate. Rather than break that cycle by guessing, this
 //     requires every candidate to yield the SAME placement and refuses when they
 //     disagree. A set of one satisfies it trivially.
-
-// stdParamNames is one std declaration's parameter names, positionally, for
-// argSlotPlan's name table.
-//
-// Reads the FIELD and not `f.decl`, because `decl` is a `*ast.FuncDef` and is
-// nil for every `host fn`, such as `supervisors.Supervisor.new`.
-//
-// Answers nil for a nil function, and argSlotPlan's own contract covers a nil or
-// short table: it declines to place a named argument rather than guessing, and
-// positional behaviour is unaffected.
-func stdParamNames(f *stdFunc) []string {
-	if f == nil {
-		return nil
-	}
-	return f.paramNames
-}
 
 // contiguousSlots reports whether the plan claims exactly slots 0..n-1, and
 // names the lowest unclaimed slot below the highest claimed one when it does

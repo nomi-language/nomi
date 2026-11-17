@@ -20,7 +20,6 @@ func TestLambdaParamNames_BlanksWhatCannotBeNamed(t *testing.T) {
 	want := []string{"x", "", "", "_label"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %v, want %v: a bare discard or destructuring parameter cannot be "+
-			"named at a call site, and blanking it is what stops two of them from "+
-			"colliding in argSlotPlan's name table", got, want)
+			"named at a call site, so it has no name", got, want)
 	}
 }

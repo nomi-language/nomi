@@ -641,7 +641,7 @@ type gen struct {
 	// resolvedCallsAt indexes resolvedCallsFA's Calls by position, for a
 	// copy of a written call (resolvedCallOf).
 	resolvedCallsFA *analysis.FileAnalysis
-	resolvedCallsAt map[analysis.Pos]*analysis.ResolvedCall
+	resolvedCallsAt map[analysis.Pos]*ast.Call
 	// carriedCalls is the record of each call the builder made that stands
 	// for something the checker recorded under another node, or whose
 	// arguments the builder wrote at their slots (carryCall).

@@ -9,7 +9,7 @@ import (
 // A qualified call with named arguments, `Time.new(minute: m, hour: h)`.
 //
 // The operands are evaluated in Nomi's order — positionals first,
-// then named arguments, each partition in written order (argSlotPlan) — and
+// then named arguments, each partition in written order (callPlan) — and
 // then the call is planned as the same call
 // written positionally in parameter order, each operand a synthetic node
 // that answers the temporary it was already evaluated into (irScalarBuilder.
@@ -63,18 +63,10 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	// A destructuring parameter's name is the parser's synthesized one,
 	// which no named argument can spell, so only a positional fills it.
 	names := make([]string, len(params))
-	// argSlotPlan routes a trailing name (`Job.new("k", max_attempts: 3,
-	// send)`) to a last parameter of function type, as the checker does,
-	// so it needs to know which parameters are functions; nothing else of
-	// their kinds is read here.
-	slotKinds := make([]kind, len(params))
 	for i, p := range params {
 		names[i] = p.Name
-		if _, fn := p.TypeAnnotation.(*ast.FuncType); fn {
-			slotKinds[i] = kind{tag: tagFunc}
-		}
 	}
-	plan, planned := bl.g.placedSlots(t, t.Args, slotKinds, names)
+	plan, planned := bl.g.callPlan(t, len(params))
 	if !planned {
 		return no()
 	}
@@ -83,7 +75,10 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 		// The output primitives render their operand from its own node, so
 		// the call keeps the written expression rather than a stand-in.
 		positional := &ast.Call{Func: t.Func, Args: []ast.Node{argExpr(t.Args[0])}, IsTailCall: t.IsTailCall, Line: t.Line, Col: t.Col}
-		if dst, k, mobile, ok := bl.hostOutput(positional, fa); ok {
+		done := bl.g.carryCall(positional, analysis.PositionalCall(1, 1))
+		dst, k, mobile, ok := bl.hostOutput(positional, fa)
+		done()
+		if ok {
 			return dst, k, mobile, true
 		}
 	}
@@ -91,7 +86,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	last := -1
 	for _, s := range plan.slots {
 		if s < 0 || s >= len(names) {
-			panic("irbuild: namedQualCall: argSlotPlan only yields slots inside the parameter list")
+			panic("irbuild: namedQualCall: callPlan only yields slots inside the parameter list")
 		}
 		filled[s] = true
 		last = max(last, s)
@@ -235,7 +230,9 @@ func (bl *irScalarBuilder) namedPlacedCall(t *ast.Call, fa *ast.FieldAccess, pla
 			delete(bl.placed, n)
 		}
 	}()
+	// The stand-ins are written at their slots, in order.
 	positional := &ast.Call{Func: t.Func, Args: args, IsTailCall: t.IsTailCall, Line: t.Line, Col: t.Col}
+	defer bl.g.carryCall(positional, analysis.PositionalCall(len(args), len(names)))()
 	if bl.recording == 0 {
 		return bl.qualCall(positional, fa)
 	}

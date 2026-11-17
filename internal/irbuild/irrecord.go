@@ -380,9 +380,9 @@ type structUpdateArgs struct {
 
 // structUpdateOperands places `Struct.update`'s two written arguments,
 // positional or named by `Struct`'s parameters (`original`, `updates`), as
-// any call places them (argSlotPlan).
+// the checker placed them (callPlan).
 func (g *gen) structUpdateOperands(t *ast.Call) (structUpdateArgs, bool) {
-	plan, planned := g.placedSlots(t, t.Args, make([]kind, 2), []string{"original", "updates"})
+	plan, planned := g.callPlan(t, 2)
 	if !planned || len(plan.order) != 2 {
 		return structUpdateArgs{}, false
 	}

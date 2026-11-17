@@ -1132,7 +1132,7 @@ func tripleQuoted(n ast.Node) bool {
 // `skipAssertionArg` IS CALLED RATHER THAN RESTATED, so the classification of
 // a lambda, a block and a type name has one home.
 // recordCallSlots is recordCallArgs for a call whose written arguments were
-// placed by argSlotPlan: `recordAssertionCallSlots` exactly. Positional
+// placed by the call's record (callPlan). Positional
 // arguments come first, each against the slot at its own position, except that
 // a last positional lambda or block that moved reads the last slot; then named
 // arguments in written order, each against its parameter's slot. A slot no

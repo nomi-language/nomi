@@ -2,19 +2,19 @@ package irbuild
 
 import (
 	"fmt"
-	"os"
 	"slices"
-	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
 // resolvedCallOf is the checker's record of call t (analysis.ResolvedCall),
-// nil when it made none. The builder lowers copies of a written call (a
-// pipe stage with its subject spliced in, a call requalified through its
-// module's alias), which keep the written call's position, so a copy finds
-// the record by it.
+// nil when t has none. A call the builder made carries its record
+// (carryCall). A copy of a written call (a pipe stage with its head spliced
+// in first, a call requalified through its module's alias) keeps the
+// written call's position and arguments, and finds the record by them; a
+// call at that position with other arguments is another call, and has
+// none.
 func (g *gen) resolvedCallOf(t *ast.Call) *analysis.ResolvedCall {
 	fa := g.srcFA()
 	if fa == nil || t == nil {
@@ -31,33 +31,75 @@ func (g *gen) resolvedCallOf(t *ast.Call) *analysis.ResolvedCall {
 	}
 	if g.resolvedCallsAt == nil || g.resolvedCallsFA != fa {
 		g.resolvedCallsFA = fa
-		g.resolvedCallsAt = make(map[analysis.Pos]*analysis.ResolvedCall, len(fa.Calls))
-		for n, rec := range fa.Calls {
+		g.resolvedCallsAt = make(map[analysis.Pos]*ast.Call, len(fa.Calls))
+		for n := range fa.Calls {
 			if c, ok := n.(*ast.Call); ok {
-				g.resolvedCallsAt[analysis.Pos{Line: c.Line, Col: c.Col}] = rec
+				g.resolvedCallsAt[analysis.Pos{Line: c.Line, Col: c.Col}] = c
 			}
 		}
 	}
-	return g.resolvedCallsAt[analysis.Pos{Line: t.Line, Col: t.Col}]
+	written := g.resolvedCallsAt[analysis.Pos{Line: t.Line, Col: t.Col}]
+	if written == nil {
+		return nil
+	}
+	rec := fa.Calls[written]
+	args := t.Args
+	if rec.Piped && len(args) == len(written.Args)+1 {
+		args = args[1:]
+	}
+	if !slices.Equal(args, written.Args) {
+		return nil
+	}
+	return rec
 }
 
-// recordedPlan is the checker's placement of t's arguments as an argPlan
-// over args, t's own or a pipe stage's with the head spliced in first.
-func (g *gen) recordedPlan(t *ast.Call, args []ast.Node) (argPlan, bool) {
+// argPlan is the checker's placement of a call's written arguments, over
+// the arguments the builder lowers: the call's own, or a pipe stage's with
+// the head spliced in first.
+type argPlan struct {
+	// slots maps each argument's index to the parameter slot it fills. A
+	// slot absent from it is one no argument fills, which fillCallDefaults
+	// completes.
+	slots []int
+	// order is the arguments' indices in the order they are evaluated.
+	order []int
+}
+
+// callPlan is where each of t's arguments goes and the order they are
+// evaluated in, read from the checker's record of t
+// (analysis.ResolvedCall): the builder decides neither. params is how many
+// parameters the callee the builder is lowering t against has; ok is false
+// when the record places an argument past them, so that is not the callee
+// the checker placed the arguments for, which a route that tries one
+// callee after another finds this way. A callee with parameters after the
+// record's (a partial's entry, whose hidden slots follow the partial's
+// own) leaves them to their defaults.
+//
+// Every call the checker accepted has a record (TestElaborationGate), and a
+// call the builder makes carries one (carryCall), so a call with none, or
+// with other arguments than its record's, is the builder's own error.
+func (g *gen) callPlan(t *ast.Call, params int) (argPlan, bool) {
 	rec := g.resolvedCallOf(t)
 	if rec == nil {
-		return argPlan{}, false
+		panic(fmt.Sprintf("irbuild: %s:%d:%d: a call with no placement record", g.srcFA().FilePath, t.Line, t.Col))
 	}
-	written, shift := len(args), 0
-	if rec.Piped && len(args) == len(rec.Order)+1 {
-		written, shift = len(args)-1, 1
+	// A pipe stage is lowered as a copy with its head spliced in first.
+	written, shift := len(t.Args), 0
+	if rec.Piped && len(t.Args) == len(rec.Order)+1 {
+		written, shift = len(t.Args)-1, 1
 	}
 	if written != len(rec.Order) {
+		panic(fmt.Sprintf("irbuild: %s:%d:%d: a call of %d arguments whose placement record has %d", g.srcFA().FilePath, t.Line, t.Col, written, len(rec.Order)))
+	}
+	if len(rec.Slots) > params {
 		return argPlan{}, false
 	}
-	plan := argPlan{slots: make([]int, len(args)), order: make([]int, 0, len(args))}
-	for i, s := range rec.ArgSlots(written) {
-		plan.slots[i+shift] = s
+	plan := argPlan{slots: make([]int, len(t.Args)), order: make([]int, 0, len(t.Args))}
+	for i, slot := range rec.ArgSlots(written) {
+		if slot < 0 {
+			return argPlan{}, false
+		}
+		plan.slots[i+shift] = slot
 	}
 	if shift == 1 {
 		plan.slots[0] = -1
@@ -66,65 +108,26 @@ func (g *gen) recordedPlan(t *ast.Call, args []ast.Node) (argPlan, bool) {
 				plan.slots[0] = slot
 			}
 		}
+		if plan.slots[0] < 0 {
+			return argPlan{}, false
+		}
 		plan.order = append(plan.order, 0)
 	}
-	for _, i := range rec.Order {
-		plan.order = append(plan.order, i+shift)
+	// Positional arguments are evaluated before named ones.
+	for _, named := range []bool{false, true} {
+		for _, i := range rec.Order {
+			if _, isNamed := t.Args[i+shift].(*ast.NamedArg); isNamed == named {
+				plan.order = append(plan.order, i+shift)
+			}
+		}
 	}
 	return plan, true
 }
 
-// placementVerify compares, in a test binary, each placement the builder
-// plans with the checker's record of the call. NOMI_PLACEMENT_LOG=<file>
-// compares in any binary and writes each difference there instead of
-// failing.
-var placementVerify = testing.Testing() || os.Getenv("NOMI_PLACEMENT_LOG") != ""
-
-// verifyPlacement fails when the builder's plan for t differs from the
-// checker's record.
-func (g *gen) verifyPlacement(t *ast.Call, args []ast.Node, plan argPlan, planned bool) {
-	if !placementVerify || t == nil || g.srcFA() == nil {
-		return
-	}
-	rec, recorded := g.recordedPlan(t, args)
-	var diff string
-	switch {
-	case !recorded && planned:
-		diff = "no record"
-	case !recorded:
-		return
-	case !planned:
-		// The builder declines a call it has no parameter names for.
-		return
-	case !slices.Equal(plan.slots, rec.slots):
-		diff = fmt.Sprintf("the builder plans %v, the record says %v", plan.slots, rec.slots)
-	default:
-		return
-	}
-	msg := fmt.Sprintf("irbuild: %s:%d:%d: a call's placement: %s", g.srcFA().FilePath, t.Line, t.Col, diff)
-	if out := os.Getenv("NOMI_PLACEMENT_LOG"); out != "" {
-		f, err := os.OpenFile(out, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-		if err == nil {
-			fmt.Fprintln(f, msg)
-			f.Close()
-		}
-		return
-	}
-	panic(msg)
-}
-
-// placedSlots is argSlotPlan over t's arguments, held under a test binary
-// to the checker's record of t.
-func (g *gen) placedSlots(t *ast.Call, args []ast.Node, params []kind, names []string) (argPlan, bool) {
-	plan, planned := argSlotPlan(args, params, names)
-	g.verifyPlacement(t, args, plan, planned)
-	return plan, planned
-}
-
 // carryCall makes rec the record of call, a call the builder made, until
 // done is called: the record of the stage or function value it stands for,
-// or the slots the builder wrote its arguments at. A nil rec carries
-// nothing.
+// or the slots the builder wrote its arguments at. A call that lives as
+// long as the body it is in never calls done. A nil rec carries nothing.
 func (g *gen) carryCall(call *ast.Call, rec *analysis.ResolvedCall) (done func()) {
 	if rec == nil {
 		return func() {}

@@ -1425,7 +1425,7 @@ func (g *gen) siblingImplMemberBy(d *typeDef, method, iface string, pick func([]
 
 // slottedOperands places a short call's written operands, already lowered
 // in written order (irQualLowerArgs), at the parameter slots a direct call
-// gives them (argSlotPlan): positionally, except that a trailing callback
+// gives them (callPlan): positionally, except that a trailing callback
 // goes to the last slot past defaulted parameters, as in
 // `Actor.call(actor, fn reply -> .Get{reply:})` skipping `timeout`. A slot no
 // operand fills is ir.NoTemp, for callDefaults; omitted lists those slots.
@@ -1434,11 +1434,7 @@ func (g *gen) slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl 
 	if !args.ok || len(args.temps) != len(t.Args) || len(decl) != len(params) {
 		return nil, nil, nil, false
 	}
-	names := make([]string, len(decl))
-	for i, p := range decl {
-		names[i] = p.Name
-	}
-	plan, planned := g.placedSlots(t, t.Args, params, names)
+	plan, planned := g.callPlan(t, len(params))
 	if !planned {
 		return nil, nil, nil, false
 	}
@@ -1575,7 +1571,7 @@ func (g *gen) siblingFuncPlan(to int, f *fileFunc, result kind) *irQualPlan {
 // alias of it), found by its declaration node so an alias resolves, and a
 // qualified one that names an argument or calls a function with defaults
 // (`api.make("Ada", greeting: "Hi")`, siblingQualSite). Arguments are placed
-// and lowered as bl.call places a local callee's (argSlotPlan), and each
+// and lowered as bl.call places a local callee's (callPlan), and each
 // omitted parameter is filled by the declaring unit's accessor for it
 // (fillFromAccessors); the call links to the declaring unit's symbol as
 // qualSiblingPlan's does.
@@ -1610,9 +1606,9 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 	for i, p := range f.decl.Params {
 		names[i] = p.Name
 	}
-	slots, planned := bl.g.placedSlots(t, t.Args, params, names)
+	slots, planned := bl.g.callPlan(t, len(params))
 	if !planned {
-		panic("irbuild: a sibling call whose arguments do not place, which the checker rejects")
+		panic("irbuild: a sibling call placed for another callee than the one the checker resolved")
 	}
 	temps := make([]ir.Temp, len(params))
 	mobile := make([]bool, len(params))
@@ -2253,11 +2249,7 @@ func (bl *irScalarBuilder) qualEraseSlotted(t *ast.Call, args irQualArgs, params
 	if !args.ok || len(args.temps) != len(t.Args) || len(decl) != len(params) {
 		return args, false
 	}
-	names := make([]string, len(decl))
-	for i, p := range decl {
-		names[i] = p.Name
-	}
-	plan, planned := bl.g.placedSlots(t, t.Args, params, names)
+	plan, planned := bl.g.callPlan(t, len(params))
 	if !planned {
 		return args, false
 	}
