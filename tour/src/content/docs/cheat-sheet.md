@@ -86,8 +86,8 @@ test result: ok. 1 passed, 0 failed
 - Collection literals have no symbol. `[1, 2]` is the List, Vector or Set
   its position expects, and a List where nothing fixes it: with `v:
   Vector<Int>`, `v = [1, 2]` is a vector. `Vector[1, 2]` and `Set[1, 2]`
-  name the collection where nothing expects one. Write a list and a map
-  bare: `List[...]` and `Map{...}` are errors.
+  name the collection where nothing expects one; `List[...]` and
+  `Map{...}` are errors.
 - A `{` always opens data, never code. Its first entry decides: `name:` is
   a struct, `key =>` a map. `{}` is the empty map, since an anonymous struct
   has at least one field.
@@ -104,8 +104,7 @@ test result: ok. 1 passed, 0 failed
 - Types are written without a symbol, except anonymous structs:
   `List<Int>`, `Vector<T>`, `Map<K, V>`, `Set<T>`, `(Int, String)`,
   `{x: Int}`.
-- Strings interpolate with `${...}`; a backtick string is raw. `$name`
-  without braces is text, and a warning where a `name` is in scope. A type name
+- Strings interpolate with `${...}`; a backtick string is raw. A type name
   before a string is a typed literal. Without a slot it is checked at compile
   time and is the value: `Date"2026-05-04"` is a `Date`, ``Regex`\d+` `` a
   `Regex` (backticks only for backslashes). With a slot it is built at run
@@ -192,14 +191,10 @@ test result: ok. 1 passed, 0 failed
   `type Email String when ...` converts to nothing, built the same way.
   `PositiveInt` is `NonNegativeInt and NonZeroInt`. `Int.clamp(n, 0..=10)`
   takes a range subtype.
-- A count is a `NonNegativeInt`: `Iter.take(xs, n)`, `Iter.drop(xs, n)`,
-  `String.take(s, n)`, `String.pad_start(s, width)`. A literal or a length
-  passes; a computed Int needs a check first, such as `if n >= 0 then`.
 - With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
   Int. After `if d == 0 then return`, `d` is a `NonZeroInt`, as `/`
-  needs. In `1..=n |> Iter.filter(fn d -> n % d == 0)`, `d` is 1 or more,
-  so `%` takes it too. `Int.modulo(n, 26)` and `Int.clamp(n, 0..=9)` are
-  `NonNegativeInt`s, and `Int.max(1, n)` is a `PositiveInt`.
+  needs. Each `d` in `1..=n` is 1 or more, so `n % d` compiles.
+  A count (`Iter.take(xs, n)`) is a `NonNegativeInt`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
   expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields
