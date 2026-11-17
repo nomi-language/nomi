@@ -137,7 +137,7 @@ func TestStdIfaceTableNamesResolve(t *testing.T) {
 		s := &stdIfaceSpecs[i]
 		for _, m := range d.order {
 			if !m.hasTable() {
-				t.Fatalf("%s.%s has no table: rtMethodName could not name its rt variable", s.nomi, m.name)
+				t.Fatalf("%s.%s has no table", s.nomi, m.name)
 			}
 			// `why` is derived by the SAME function a declared interface's
 			// methods go through, so a spec row cannot claim a dispatch route
@@ -151,9 +151,6 @@ func TestStdIfaceTableNamesResolve(t *testing.T) {
 				t.Fatalf("%s erased-receiver gap is %q, want %q", key, got, want)
 			}
 		}
-	}
-	if rtMethodName(struct{}{}) != "" || rtMethodName(nil) != "" {
-		t.Fatal("rtMethodName named something that is not an rt table")
 	}
 }
 

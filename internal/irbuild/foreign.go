@@ -1040,9 +1040,6 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 
 // --- what a mirror cannot see for itself ------------------------------------
 
-// foreignNoEquatableImpl is foreignNoImpl for Equatable.
-func (g *gen) foreignNoEquatableImpl(d *typeDef) bool { return g.foreignNoImpl("Equatable", d) }
-
 // declaresEquatable is declaresImpl for Equatable.
 func (r *typeRegistry) declaresEquatable(decl ast.Node) bool {
 	return r.declaresImpl("Equatable", decl)

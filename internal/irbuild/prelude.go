@@ -696,17 +696,6 @@ func (g *gen) checkedPreludeArgs(a *preludeAnchor, sym *analysis.Symbol) ([]kind
 	return args, true
 }
 
-// bareNoneCode is what an undischarged `None` would render as, and it exists
-// to be UNREACHABLE in emitted output rather than to be correct.
-//
-// `rt.Maybe[rt.Unit]` is assignable to no other `rt.Maybe[T]`, so a leak past
-// coerce is a Go COMPILE error rather than a value that type-checks and
-// answers wrongly, which is the failure mode a second encoding of one concept
-// invites. The two positions that consume an
-// expression without a coercion target refuse it explicitly instead; see
-// gen.requireDischarged.
-const bareNoneCode = "rt.None[rt.Unit]()"
-
 func (s *preludeSpec) variant(name string) (preludeVariantSpec, bool) {
 	for _, v := range s.variants {
 		if v.nomi == name {

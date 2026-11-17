@@ -1,14 +1,11 @@
 package irbuild
 
 import (
-	"reflect"
 	"strings"
 	"sync"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-
-	"github.com/nomi-language/nomi/rt"
 )
 
 // A STDLIB interface, as an existential this builder can represent: a method
@@ -108,7 +105,7 @@ type stdIfaceSpec struct {
 	methods []stdIfaceMethodSpec
 }
 
-// stdIfaceMethodSpec is one function, and the rt table that dispatches it.
+// stdIfaceMethodSpec is one function of a std interface.
 type stdIfaceMethodSpec struct {
 	name   string
 	params []stdIfaceParamSpec
@@ -122,12 +119,6 @@ type stdIfaceMethodSpec struct {
 	// SIGNATURE resolves through, so there is one answer to "is this the std
 	// type" rather than two.
 	resultKind func() kind
-	// rtVar is the dispatch table itself. Held as the VARIABLE rather than as
-	// its spelling for the reason opaqueSpec.goType is held as a type: a
-	// rename or a deletion in rt is then a Go compile error in this file, and
-	// the emitted spelling is DERIVED, so nobody types the pairing and it
-	// cannot disagree with itself.
-	rtVar any
 }
 
 // stdIfaceParamSpec is one declared parameter.
@@ -199,7 +190,6 @@ var stdIfaceSpecs = []stdIfaceSpec{{
 		params:     []stdIfaceParamSpec{{name: "value", self: true}},
 		result:     "String",
 		resultKind: func() kind { return kindString },
-		rtVar:      rt.MDisplayToString,
 	}},
 }, {
 	module: "std/comparable",
@@ -212,7 +202,6 @@ var stdIfaceSpecs = []stdIfaceSpec{{
 		},
 		result:     "Ordering",
 		resultKind: func() kind { return stdEnumKind(stdEnumOrdering) },
-		rtVar:      rt.MComparableCompare,
 	}},
 }, {
 	module: "std/debug",
@@ -222,7 +211,6 @@ var stdIfaceSpecs = []stdIfaceSpec{{
 		params:     []stdIfaceParamSpec{{name: "value", self: true}},
 		result:     "String",
 		resultKind: func() kind { return kindString },
-		rtVar:      rt.MDebugInspect,
 	}},
 }}
 
@@ -263,7 +251,7 @@ var stdIfaceDefs = sync.OnceValue(func() []*ifaceDef {
 		for j := range s.methods {
 			ms := &s.methods[j]
 			im := ast.InterfaceMethod{Name: ms.name}
-			m := &ifaceMethod{name: ms.name, result: kindUnit, table: rtMethodName(ms.rtVar) != ""}
+			m := &ifaceMethod{name: ms.name, result: kindUnit, table: true}
 			for _, p := range ms.params {
 				// The canonical parameter carries a REAL `self` annotation, and
 				// it has to. Without it any AST-derived rule would read self@none
@@ -325,48 +313,6 @@ func stdIfaceOf(d *ifaceDef) (int, bool) {
 		}
 	}
 	return -1, false
-}
-
-// rtMethodName is the emitted spelling of an rt dispatch table, derived from
-// the variable rather than typed out beside it.
-//
-// Guarded: anything that is not a `*rt.Method` declared in exactly the rt package
-// answers "", which makes the spec row produce a table-less method — refused at
-// every dispatch site — rather than emitting an identifier nothing declares.
-func rtMethodName(v any) string {
-	t := reflect.TypeOf(v)
-	if t == nil || t.Kind() != reflect.Pointer {
-		return ""
-	}
-	e := t.Elem()
-	if e.PkgPath() != rtModulePath || !strings.HasPrefix(e.Name(), "Method[") {
-		return ""
-	}
-	name := rtTableVarName(v)
-	if name == "" {
-		return ""
-	}
-	return "rt." + name
-}
-
-// rtTableVarName recovers WHICH rt table a value is, by identity against the
-// declared set.
-//
-// A reflect value cannot name the variable it was read out of, so the pairing
-// has to exist somewhere; one switch, in the same file as the specs that use
-// it, is the smallest place it can be. TestStdIfaceTableNamesResolve asserts
-// every spec resolves to a non-empty name, so a row added without a pairing
-// fails there rather than silently emitting a table-less method.
-func rtTableVarName(v any) string {
-	switch v {
-	case any(rt.MDisplayToString):
-		return "MDisplayToString"
-	case any(rt.MComparableCompare):
-		return "MComparableCompare"
-	case any(rt.MDebugInspect):
-		return "MDebugInspect"
-	}
-	return ""
 }
 
 // --- anchoring -------------------------------------------------------------
