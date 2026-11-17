@@ -692,25 +692,12 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 // programDeclares reports whether one of the program's own files (fa, or
 // another file the program reaches outside std) declares decl, a function.
 func (fa *FileAnalysis) programDeclares(decl ast.Node) bool {
-	var at Pos
-	switch d := decl.(type) {
-	case *ast.FuncDef:
-		at = Pos{Line: d.Line, Col: d.Col}
-	case *ast.ExternFunc:
-		at = Pos{Line: d.Line, Col: d.Col}
-	case *ast.InterfaceMethod:
-		at = Pos{Line: d.Line, Col: d.Col}
-	}
-	declares := func(f *FileAnalysis) bool {
-		sym := f.Definitions[at]
-		return sym != nil && sym.Node == decl
-	}
-	if !IsStdlibKey(fa.Origin) && declares(fa) {
+	if !IsStdlibKey(fa.Origin) && fa.declaresFunc(decl) {
 		return true
 	}
 	if p := fa.Program(); p != nil {
 		for _, f := range p.Files() {
-			if f != nil && !IsStdlibKey(f.Origin) && declares(f) {
+			if f != nil && !IsStdlibKey(f.Origin) && f.declaresFunc(decl) {
 				return true
 			}
 		}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -207,37 +208,81 @@ func (g *gen) rewrittenCallOf(t *ast.Call, args, params int) *analysis.ResolvedC
 	return rc
 }
 
-// qualifierOf is what the call t, written `Q.m(...)`, is qualified with
-// and the method it names, as the checker classified them
-// (analysis.Callee.Qualifier): the call's record, or for a call the
+// routeCallee is the callee of t as the checker classified it, for the
+// routes that key on what a call is qualified with or found through
+// (analysis.Callee.RouteOwner): the call's record, or for a call the
 // builder writes with none, the classification of its callee.
-func (g *gen) qualifierOf(t *ast.Call) (analysis.Qualifier, string) {
+func (g *gen) routeCallee(t *ast.Call) analysis.Callee {
+	fa := g.srcFA()
+	if fa == nil || t == nil {
+		return analysis.Callee{}
+	}
+	rec := g.carriedCalls[t]
+	if rec == nil {
+		rec = fa.Calls[t]
+	}
+	if rec != nil && rec.Callee.RouteOwner().Kind != analysis.QualNone {
+		return rec.Callee
+	}
+	// A copy of a written call (an instance's `Int.from_json` for
+	// `T.from_json`) stands where the written call does, whose record
+	// says what it is qualified with.
 	if rec := g.resolvedCallOf(t); rec != nil && rec.Callee.Qualifier.Kind != analysis.QualNone {
-		return rec.Callee.Qualifier, rec.Callee.Method
+		return rec.Callee
 	}
-	if fa := g.srcFA(); fa != nil {
-		c := fa.CalleeOf(t.Func)
-		return c.Qualifier, c.Method
+	return fa.CalleeOf(t.Func)
+}
+
+// forOwnerName is the name of the owner whose function a call of an
+// interface function for type is: the type's own, or under an instance,
+// the type a type parameter stands for.
+func (g *gen) forOwnerName(t analysis.Type) string {
+	switch t := t.(type) {
+	case *analysis.TypeParam_:
+		if k, bound := g.genericSubstKind(t.Name_); bound {
+			return irKindOwnerName(g, k)
+		}
+		return t.Name_
+	case *analysis.StructType:
+		return t.Name
+	case *analysis.EnumType:
+		return t.Name
+	case *analysis.DistinctType:
+		return t.Name
+	case *analysis.InterfaceType:
+		return t.Name
+	case *analysis.PrimitiveType:
+		return t.Name_
+	case nil:
+		return ""
 	}
-	return analysis.Qualifier{}, ""
+	name, _, _ := strings.Cut(t.String(), "<")
+	return name
 }
 
 // verifyQualifier compares the owner the head of qualCallLowered works out
-// for ti (its name, and the std module where it says one) with the
-// qualifier the checker recorded, and writes each difference to
-// NOMI_CALLEE_LOG=<file>. It does not fail a test binary yet: the calls
-// the builder writes in place of a bare call (`to_json(v)` in a default
-// as `ToJson.to_json(v)`) and a derived body's calls have no qualifier to
-// compare (irbuild package doc, "Calls").
+// for ti (its name, and the std module where it says one) with what the
+// checker recorded the call is routed by (analysis.Callee.RouteOwner, and
+// For where the builder routes an interface's function by the type it is
+// called for), and writes each difference to NOMI_CALLEE_LOG=<file>. It
+// does not fail a test binary yet: two kinds of call the builder writes
+// over kinds have nothing recorded to compare (irbuild package doc,
+// "Calls").
 func (g *gen) verifyQualifier(t *ast.Call, ti *ast.TypeIdent, name, module string) {
 	if os.Getenv("NOMI_CALLEE_LOG") == "" || t == nil || ti == nil || g.srcFA() == nil {
 		return
 	}
-	q, _ := g.qualifierOf(t)
+	c := g.routeCallee(t)
+	q := c.RouteOwner()
+	forName := ""
+	if c.For != nil && (q.Kind == analysis.QualInterface || q.Kind == analysis.QualTypeParam) {
+		forName = g.forOwnerName(c.For)
+	}
 	var class string
 	switch {
+	case forName != "" && name == forName && module == "":
 	case q.Kind == analysis.QualNone:
-		class = "no qualifier"
+		class = "no qualifier or owner"
 	case q.Kind == analysis.QualTypeParam:
 		if module != "" || name != ti.Name {
 			class = "type parameter, helpers rename"
@@ -254,8 +299,8 @@ func (g *gen) verifyQualifier(t *ast.Call, ti *ast.TypeIdent, name, module strin
 	if class == "" {
 		return
 	}
-	msg := fmt.Sprintf("irbuild: %s:%d:%d: qualifier %s: written %s, helpers (%s, %s), record %+v",
-		g.srcFA().FilePath, t.Line, t.Col, class, ti.Name, name, module, q.Std)
+	msg := fmt.Sprintf("irbuild: %s:%d:%d: qualifier %s: written %s, helpers (%s, %s), record %+v for %q",
+		g.srcFA().FilePath, t.Line, t.Col, class, ti.Name, name, module, q.Std, forName)
 	if f, err := os.OpenFile(os.Getenv("NOMI_CALLEE_LOG"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
 		fmt.Fprintln(f, msg)
 		f.Close()

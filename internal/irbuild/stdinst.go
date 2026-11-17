@@ -1123,6 +1123,8 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 			bl.instCall, bl.instKind = &call, k
 			defer func() { bl.instCall, bl.instKind = prevCall, prevKind }()
 		}
+		// The copy is the same call, with the same record.
+		defer bl.g.carryCall(&call, bl.g.resolvedCallOf(t))()
 		v, rk, mobile, ok := bl.lower(&call)
 		return v, rk, mobile, ok, true
 	}
@@ -1178,6 +1180,8 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, method string) (
 		call.TypeArgs = nil
 		call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: base, Line: fa.Line, Col: fa.Col},
 			Field: fa.Field, Line: fa.Line, Col: fa.Col}
+		// The copy is the same call, with the same record.
+		defer bl.g.carryCall(&call, bl.g.resolvedCallOf(t))()
 		v, rk, mobile, ok := bl.lower(&call)
 		return v, rk, mobile, ok, true
 	}

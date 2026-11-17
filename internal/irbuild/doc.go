@@ -191,14 +191,21 @@
 // interface (`Debug.inspect(x)`, `Equatable.equal(a, b)`) it names the
 // impl the call reaches (`String.inspect`, or a program's impl, which has
 // no std identity), while the routes key on the interface function the
-// call names, and some calls they see carry no classified callee. The
-// record also says what a qualified call is qualified with
-// (analysis.Callee.Qualifier, Method), which is what those routes key on;
-// `verifyQualifier` compares it with the four helpers' answer when
-// NOMI_CALLEE_LOG names a file. The calls the builder writes in place of
-// a bare call (`to_json(v)` in a default lowered as `ToJson.to_json(v)`,
-// a std module's own Iter operation) and a derived body's calls have no
-// qualifier yet, so the helpers stay.
+// call names. The record says what those routes key on: what a call is
+// qualified with (analysis.Callee.Qualifier, Method), the type or
+// interface a bare call's function is declared under (Owner; RouteOwner
+// answers the one a call is routed by), and the type an interface's
+// function is called for (For; a type parameter's, which an instance
+// substitutes). A call the builder writes over a written one carries its
+// record (an instance's `Int.from_json` for `T.from_json`), and one it
+// writes of a std interface's function names that interface
+// (`stdIfaceCallRecord`). `verifyQualifier` compares the record with the
+// four helpers' answer when NOMI_CALLEE_LOG names a file. Two kinds of
+// call still have nothing to compare, so the helpers stay: the per-field
+// `F.parse(text)` that parse_fields over an anonymous struct writes from
+// a field's kind (irparsefields.go), and the calls in the universal Debug
+// of a type declared inside a body, which is synthesized here and never
+// checked (blocklocaltype.go).
 // TestNameLookupsOnlyGoDown counts the functions and table reads that go
 // by name, and the counts only go
 // down. `callPlan` answers false

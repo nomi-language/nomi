@@ -75,6 +75,26 @@ type Callee struct {
 	// zero Qualifier for any other callee.
 	Qualifier Qualifier
 	Method    string
+	// Owner is the type or interface the function the call names is
+	// declared under (an impl block's receiver, an interface), in the
+	// same shape as Qualifier; the zero Qualifier for a module-level
+	// function. A bare `compare(b, a)` in an interface default names
+	// Comparable's function, and Owner says so.
+	Owner Qualifier
+	// For is the type an interface's function is called for, where the
+	// checker knows it at the call (`FromJson.from_json<Int>(j)` is for
+	// Int; `T.from_json(j)` for the type parameter T): its `self`. Nil
+	// for any other callee.
+	For Type
+}
+
+// RouteOwner is what a call is routed by: the qualifier it is written
+// with, or for a bare call, the owner of the function it names.
+func (c Callee) RouteOwner() Qualifier {
+	if c.Qualifier.Kind != QualNone {
+		return c.Qualifier
+	}
+	return c.Owner
 }
 
 // StdFunc names a function a std module declares, by its declaration: the
@@ -421,7 +441,97 @@ func (fa *FileAnalysis) complete(funcNode ast.Node, out Callee) Callee {
 			}
 		}
 	}
+	switch out.Kind {
+	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
+		if out.Ref != nil {
+			base := resolveRef(out.Ref)
+			out.Owner = fa.ownerOf(base)
+			if out.Method == "" && out.Owner.Kind != QualNone {
+				out.Method = base.Name
+			}
+			switch {
+			case out.Qualifier.Kind == QualTypeParam:
+				// `T.from_json(j)`: for the type T stands for, which an
+				// instance of the body substitutes.
+				out.For = out.Qualifier.Param.Type
+			case out.Owner.Kind == QualInterface || out.Qualifier.Kind == QualInterface:
+				out.For = out.Ref.CallTypeArgs["self"]
+			}
+		}
+	}
 	return out
+}
+
+// ownerOf is the type or interface base, a function's symbol, is declared
+// under, resolved in the file that declares the function: a name there
+// means what it meant to the declaration.
+func (fa *FileAnalysis) ownerOf(base *Symbol) Qualifier {
+	kind, name := QualNone, ""
+	switch {
+	case base.Kind == SymbolInterfaceMethod && base.OwningInterface != "":
+		kind, name = QualInterface, base.OwningInterface
+	case base.OwningType != "":
+		kind, name = QualType, base.OwningType
+	default:
+		return Qualifier{}
+	}
+	decl := fa.declaringFileOf(base.Node)
+	if decl == nil || decl.ModuleScope == nil {
+		return Qualifier{}
+	}
+	sym := decl.ModuleScope.Lookup(name)
+	if sym == nil {
+		return Qualifier{}
+	}
+	sym = resolveRef(sym)
+	if sym.Kind == SymbolInterface {
+		kind = QualInterface
+	}
+	return decl.declQualifier(kind, sym)
+}
+
+// declaringFileOf is the analysis of the file that declares node, a
+// function: fa, a std file the program reaches, or one of the program's
+// files.
+func (fa *FileAnalysis) declaringFileOf(node ast.Node) *FileAnalysis {
+	if node == nil {
+		return nil
+	}
+	declares := func(f *FileAnalysis) bool {
+		if IsStdlibKey(f.Origin) {
+			_, ok := stdDeclsOf(f)[node]
+			return ok
+		}
+		return f.declaresFunc(node)
+	}
+	if declares(fa) {
+		return fa
+	}
+	if p := fa.Program(); p != nil {
+		for _, f := range p.Files() {
+			if f != nil && f != fa && declares(f) {
+				return f
+			}
+		}
+	}
+	return nil
+}
+
+// declaresFunc reports whether f declares the function node.
+func (f *FileAnalysis) declaresFunc(node ast.Node) bool {
+	var at Pos
+	switch d := node.(type) {
+	case *ast.FuncDef:
+		at = Pos{Line: d.Line, Col: d.Col}
+	case *ast.ExternFunc:
+		at = Pos{Line: d.Line, Col: d.Col}
+	case *ast.InterfaceMethod:
+		at = Pos{Line: d.Line, Col: d.Col}
+	default:
+		return false
+	}
+	sym := f.Definitions[at]
+	return sym != nil && sym.Node == node
 }
 
 // resolveRef follows a reference through imports to its declaration's

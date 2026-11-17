@@ -46,6 +46,27 @@ func (s *stdInstances) stdTemplateOf(id analysis.StdFunc) *stdFunc {
 	return stdModuleGenericTemplate(s.std.views[stdShortModule(id.Module)], id.Owner, id.Name)
 }
 
+// The std interfaces whose functions the builder calls in code it writes
+// itself: an anonymous struct's or tuple's hash, ToJson and Debug.
+var (
+	stdHashable = analysis.StdType{Module: "std/hashable", Name: "Hashable"}
+	stdToJson   = analysis.StdType{Module: "std/json", Name: "ToJson"}
+	stdDebug    = analysis.StdType{Module: "std/debug", Name: "Debug"}
+)
+
+// stdIfaceCallRecord is the record of a call the builder writes of iface's
+// function method, passing its one argument: qualified by the interface,
+// as a written `Iface.method(x)` is.
+func stdIfaceCallRecord(iface analysis.StdType, method string) *analysis.ResolvedCall {
+	rc := analysis.PositionalCall(1, 1)
+	rc.Callee = analysis.Callee{
+		Kind:      analysis.CalleeInterface,
+		Qualifier: analysis.Qualifier{Kind: analysis.QualInterface, Std: iface},
+		Method:    method,
+	}
+	return rc
+}
+
 // testingCheck is std/testing's `check`, a keyword form the builder lowers
 // itself (testingCheck).
 var testingCheck = analysis.StdFunc{Module: "std/testing", Name: "check"}
