@@ -212,10 +212,6 @@ func (bl *irScalarBuilder) instanceOperatorCall(at *ast.Binary, spec *operIfaceS
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	og, it, params, result, rival := bl.instanceOperatorImpl(at, spec, lk, rk)
-	if it != nil && !rival {
-		got, _ := it.source()
-		bl.g.verifyOperatorAt(at, got)
-	}
 	if rival {
 		// Two impls fit: userOperatorCall declines with no item.
 		it = nil

@@ -384,71 +384,18 @@ func (g *gen) genericSubstType_(p *analysis.TypeParam_) (analysis.Type, bool) {
 	return g.genericSubstType(p.Name_)
 }
 
-// operatorUseAt is the record of the operator t (operatorUse) in the
+// operatorUseAt is the record of the operator t (operatorRecord) in the
 // instance being built: for an operator over a type parameter
 // (OperatorPerInstance), the record at the instance's type arguments as
 // the checker answers it (analysis.FileAnalysis.OperatorUseAt), nil for a
 // primitive the machine operates on. resolved is false, and the record
 // t's own, outside an instance and where a parameter has no checker type.
 func (g *gen) operatorUseAt(t ast.Node) (use *analysis.OperatorUse, resolved bool) {
-	use = g.operatorUse(t)
+	use = g.operatorRecord(t)
 	if use == nil || use.Form != analysis.OperatorPerInstance || len(g.genericSubst) == 0 {
 		return use, false
 	}
 	return g.instanceFA().OperatorUseAt(g.srcFA(), t, g.genericSubstType_)
-}
-
-// verifyOperatorAt fails, under substVerify, when the operator t over a
-// type parameter is lowered in an instance through got, the impl function
-// the builder chose by the instance's kinds (nil: no impl, a comparison by
-// shape), where its record at the instance's types (operatorUseAt) names
-// another impl or none.
-func (g *gen) verifyOperatorAt(t ast.Node, got ast.Node) {
-	if !substVerify || isNilNode(t) || g.srcFA() == nil {
-		return
-	}
-	use, resolved := g.operatorUseAt(t)
-	if !resolved || use == nil {
-		return
-	}
-	line, col := nodePos(t)
-	switch {
-	case use.Form == analysis.OperatorByImpl && use.Impl != nil:
-		if isNilNode(got) {
-			g.calleeMismatch(line, col, fmt.Sprintf("an instance's operator the checker resolves to %s is lowered by no impl", declLabel(use.Impl.Method)))
-			return
-		}
-		got = shellSource(got)
-		want := use.Impl.Method
-		id := g.instanceFA().StdFuncOf(want)
-		if ast.Node(want) != got && !sameDecl(want, got, id, g.stdFuncIn(id, got)) {
-			g.calleeMismatch(line, col, fmt.Sprintf("an instance's operator the checker resolves to %s is lowered as a call of %s", declLabel(want), declLabel(got)))
-		}
-	case !isNilNode(got):
-		g.calleeMismatch(line, col, fmt.Sprintf("an instance's operator the checker resolves to no impl (form %d) is lowered as a call of %s", use.Form, declLabel(got)))
-	}
-}
-
-// verifyOperatorBlockAt is verifyOperatorAt for an operator lowered through
-// d, the impl block the builder found for the instance's kind k: the
-// record at the instance's types names a function of that block, as the
-// gens registered it (recordedImplItem).
-func (g *gen) verifyOperatorBlockAt(t ast.Node, k kind, d *implDef) {
-	if !substVerify || isNilNode(t) || g.srcFA() == nil {
-		return
-	}
-	use, resolved := g.operatorUseAt(t)
-	if !resolved || use == nil {
-		return
-	}
-	line, col := nodePos(t)
-	if use.Form != analysis.OperatorByImpl || use.Impl == nil {
-		g.calleeMismatch(line, col, fmt.Sprintf("an instance's operator the checker resolves to no impl (form %d) is lowered through an impl block", use.Form))
-		return
-	}
-	if _, it := g.recordedImplItem(use.Impl.Method, nil, k); it == nil || it.impl != d {
-		g.calleeMismatch(line, col, fmt.Sprintf("an instance's operator the checker resolves to %s is lowered through another impl block", declLabel(use.Impl.Method)))
-	}
 }
 
 // verifyCalleeAt fails, under substVerify, when a route lowers t, a call

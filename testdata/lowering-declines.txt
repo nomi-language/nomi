@@ -226,7 +226,7 @@ d	unlowerable	irScalarBuilder.equatableImplCall | false | og == nil ¦¦ d == ni
 b	-	irScalarBuilder.equatableImplCall | false | it == nil ¦¦ !it.lowerable ¦¦ len(it.params) != 2 ¦¦ it.result != kindBool#1	irequality.go:246	-	checker validates equal?'s signature (two self params, Bool) against the interface
 b	-	irScalarBuilder.equatableImplCall | false | p.tag != tagNamed ¦¦ p.def == nil ¦¦ k.def == nil ¦¦ p.def.decl != k.def.decl#1	irequality.go:250	-	fence: the impl found for k's declaration has params of that declaration; generic impls lowered (g5/b_eq2.nomi)
 d	registry	irScalarBuilder.equatableImplCall | false | og != bl.g && u < 0 && !irStdProgramGen(bl.g, og)#1	irequality.go:254	-	equatableImplOf answers this gen, one of the registry's gens or a std instance's program gen; true only for an impl found through another route (instanceImpl's mirror of another file's generic instance). Decided by whether instanceImpl can answer a gen outside both lists
-a	-	irScalarBuilder.equatableVerdict | computed | return known#1	irequality.go:359	expect,irbuild,vmhost,grid	
+a	-	irScalarBuilder.equatableVerdict | computed | return bl.g.instanceEquatable(k)#1	irequality.go:350	expect,irbuild,vmhost,grid	
 b	-	irScalarBuilder.bareVariantOwnKind | false | !ok#1	irequality.go:430	-	defensive: preludeValueName succeeded on the caller's bareEqualityOperand test, which already resolved the variant
 a	-	irScalarBuilder.bareVariantOwnKind | false | !ok ¦¦ vs.carries()#1	irequality.go:434	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.containerEqualCall | false | !args.ok ¦¦ len(args.kinds) != 2#1	irequality.go:527	irbuild	

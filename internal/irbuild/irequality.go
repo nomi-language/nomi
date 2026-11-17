@@ -347,16 +347,7 @@ func (g *gen) equatableImplOf(k kind) (*gen, *implDef) {
 func (bl *irScalarBuilder) equatableVerdict(t *ast.Binary, k kind) (og *gen, d *implDef, has, ok bool) {
 	use := bl.g.operatorUse(t)
 	if use == nil || use.Form == analysis.OperatorPerInstance || use.Form == analysis.OperatorDispatched {
-		og, d, has, known := bl.g.instanceEquatable(k)
-		if known && k.def != nil && !k.def.isEnum && !k.def.isDistinct {
-			switch {
-			case !has:
-				bl.g.verifyOperatorAt(t, nil)
-			case d != nil:
-				bl.g.verifyOperatorBlockAt(t, k, d)
-			}
-		}
-		return og, d, has, known
+		return bl.g.instanceEquatable(k)
 	}
 	if use.Form != analysis.OperatorByImpl || use.Impl == nil {
 		return nil, nil, false, true
@@ -841,10 +832,19 @@ func resolvedEnumType(ty analysis.Type) (*analysis.EnumType, bool) {
 	return et, ok && et != nil
 }
 
-// operatorUse is the checker's record of what the operator t means
-// (analysis.FileAnalysis.Operators), nil for an operator over a primitive
-// and for one the builder synthesized.
+// operatorUse is the checker's record of what the operator t means, nil
+// for an operator over a primitive and for one the builder synthesized:
+// inside an instance, the record at the instance's types where the
+// checker resolves it there (operatorUseAt), so an operator over a type
+// parameter reaches the impl a written one at that type does.
 func (g *gen) operatorUse(t ast.Node) *analysis.OperatorUse {
+	use, _ := g.operatorUseAt(t)
+	return use
+}
+
+// operatorRecord is the record the checker made for the operator t
+// (analysis.FileAnalysis.Operators), as the body was checked.
+func (g *gen) operatorRecord(t ast.Node) *analysis.OperatorUse {
 	fa := g.srcFA()
 	if fa == nil || t == nil {
 		return nil

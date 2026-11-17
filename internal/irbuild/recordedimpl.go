@@ -432,6 +432,12 @@ func (g *gen) itemKinds(og *gen, it *implItem) (params []kind, result kind, ok b
 	if og == g {
 		return it.params, it.result, true
 	}
+	if c := g.stdProgCaller; c != nil && c != g {
+		// A std instance interns a program's kinds in the tables of the
+		// program gen that asked for it, so they are named as that gen
+		// names them.
+		return c.itemKinds(og, it)
+	}
 	params = make([]kind, len(it.params))
 	for i, p := range it.params {
 		ip, ok := g.importKind(p)
