@@ -351,6 +351,62 @@ func (g *gen) calleeOf(t *ast.Call) analysis.Callee {
 	return analysis.Callee{}
 }
 
+// calleeAt is the callee of call t (calleeOf) in the instance being
+// built: for a call the checker left to dispatch on a type parameter of
+// the generic body (analysis.CalleeInterface, For naming the parameter),
+// the record at the instance's type arguments, as the checker answers it
+// (analysis.FileAnalysis.CalleeAt) from the checker's types the frames
+// carry (genericSubstType). A parameter with no checker type, and a call
+// outside an instance, keeps its record. A std instance asks through the
+// program file whose call made it (stdProgCaller), whose impls are the
+// ones its type arguments have.
+func (g *gen) calleeAt(t *ast.Call) analysis.Callee {
+	c := g.calleeOf(t)
+	if c.Kind != analysis.CalleeInterface || c.For == nil || len(g.genericSubst) == 0 {
+		return c
+	}
+	fa := g.srcFA()
+	if g.stdProgCaller != nil {
+		fa = g.stdProgCaller.srcFA()
+	}
+	return fa.CalleeAt(c, func(p *analysis.TypeParam_) (analysis.Type, bool) {
+		return g.genericSubstType(p.Name_)
+	})
+}
+
+// verifyCalleeAt fails, under substVerify, when a route lowers t, a call
+// inside an instance whose record the instance's types resolve
+// (calleeAt), as a call of another function than the one the record
+// names there, or as a call dispatched where it runs.
+func (g *gen) verifyCalleeAt(t *ast.Call, p *irQualPlan) {
+	if !substVerify || t == nil || g.srcFA() == nil || len(g.genericSubst) == 0 {
+		return
+	}
+	if rec := g.resolvedCallOf(t); rec == nil || rec.Callee.Kind != analysis.CalleeInterface {
+		return
+	}
+	at := g.calleeAt(t)
+	if at.Kind != analysis.CalleeImpl {
+		return
+	}
+	if p.dispatch {
+		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("an instance's call the checker resolves to %s is lowered as a call dispatched where it runs", declLabel(at.Decl)))
+		return
+	}
+	target, block := irQualPlanTarget(p)
+	if target == nil {
+		return
+	}
+	target = shellSource(target)
+	same := at.Decl == target || sameDecl(at.Decl, target, at.Std, g.stdFuncIn(at.Std, target))
+	if have, ok := at.Impl.(*ast.ImplBlock); same && ok && block != nil {
+		same = sameImplBlock(have, block)
+	}
+	if !same {
+		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("an instance's call the checker resolves to %s is lowered as a call of %s", declLabel(at.Decl), declLabel(target)))
+	}
+}
+
 // positionalCallOf is the record of a call the builder writes that passes
 // its first args parameters of params in order, of the function ref names
 // in the source (analysis.FileAnalysis.CalleeOf).

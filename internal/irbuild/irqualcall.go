@@ -1601,6 +1601,7 @@ func (bl *irScalarBuilder) qualEmit(t *ast.Call, args irQualArgs, p *irQualPlan)
 	} else if target, block := irQualPlanTarget(p); target != nil {
 		bl.g.verifyCalleeIn(t, target, block)
 	}
+	bl.g.verifyCalleeAt(t, p)
 	if decl := irQualPlanDecl(p); decl != nil {
 		bl.g.irNoteBootCall(decl, callee)
 		// `fn x -> lib.keep(x)` over another file's iter-sensitive keep.
