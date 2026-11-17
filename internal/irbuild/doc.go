@@ -148,11 +148,13 @@
 //
 // The record also classifies the callee (analysis.Callee): the
 // declaration the call reaches, by the checker's symbol and node, and
-// whether one of the program's files declares it. Three routes read it: a
-// partial application over a local function value takes its parameters
-// from the recorded callee (`partialCalleeRecorded`), a call the record
-// gives to a program's own `fn` stays out of the route for std's Range
-// functions (`callsProgramFunc`), and under a test binary every route
+// whether one of the program's files declares it. Four routes read it: a
+// qualified call is planned from the recorded declaration (below,
+// "Qualified calls from their records"), a partial application over a
+// local function value takes its parameters from the recorded callee
+// (`partialCalleeRecorded`), a call the record gives to a program's own
+// `fn` stays out of the route for std's Range functions
+// (`callsProgramFunc`), and under a test binary every route
 // that ends in a call of a declared function is held to the record's
 // declaration (`verifyCallee`), which fails the build on a difference:
 // a `fn`, a `host fn`, an impl's function (a qualified plan's token
@@ -165,6 +167,44 @@
 // calls an impl is held the same way to its record (`verifyImplUse`:
 // DisplayRender.Method).
 //
+// # Qualified calls from their records
+//
+// A qualified call `Owner.method(args)` whose record names the function it
+// reaches (analysis.Callee.Decl: a `fn`, a Go-bound `host fn`, or the
+// interface's function the record's block, `Callee.Impl`, inherits) is
+// planned from that declaration first: `recordedCallPlan`, the first route
+// of `qualImplPlan`, which `typeQualCall` reaches after the std calls it
+// lowers by a route of its own (`stdQualRoutes`) and the intrinsics. A
+// program's function, or a std module's lowered with this gen, is the item
+// a gen registered for the declaration it lowers (`implItemsByDecl`, filed
+// by `addImplItem` for every impl and owner function, and for an inherited
+// default under the interface's function): at the receiver an operand of
+// the call is (`recordedImplItem`), else the owner function or the
+// instance the checker instantiated the call at (`recordedOwnerItem`), else
+// the instance of a member its block withholds for each call
+// (`recordedWithheldPlan`). A std function is the one of its identity
+// (`stdFuncByID`). The plan is built by the code each kind of function
+// already had: `implItemPlan` for this gen's item, `siblingSitePlan` and
+// `siblingOwnerPlanFor` for another file's, `stdRecvItemPlan` for another
+// file's impl on a receiver no file declares (`impl Multiply<Shares,
+// Decimal> for Decimal`), `stdFuncPlan` and `stdSiblingShortPlan` for
+// std's.
+//
+// The routes after it choose by the owner's spelling, the receiver's kind
+// or a name-keyed table. They serve calls the record leaves to dispatch
+// where they run (a type parameter's or an interface value's receiver,
+// CalleeInterface), calls with no record (code the builder writes, such
+// as an interpolation hole's `Display.to_string`), and record-named calls
+// the declaration lookup does not reach: another file's generic receiver's
+// instances, which the declaring gen builds on demand
+// (`foreignTemplateCallPlan`, `siblingInstanceImplPlan`); a program's impl
+// over a std container, instantiated on demand (`stdRecvOwnerPlan`,
+// `stdRecvIfacePlan`); a default inherited from another file's interface;
+// a std module lowered with the program, whose record names the shared
+// parse's function; and a Go-bound impl function of a generic type called
+// with no instance (`hostTemplateImplPlan`).
+// `TestQualImplPlanRoutesOnlyGoDown` counts `qualImplPlan`'s routes.
+//
 // # Operators from their records
 //
 // An operator (`a + b`, `a == b`, `a < b`, a prefix `~~~`) calls the
@@ -174,9 +214,9 @@
 // that `fn` (`recordedImplItem`, over each gen's `implItemsByDecl`, which
 // `resolveImplDef` fills for every impl block, a generic receiver's once
 // per instance); std's own is the function of the recorded identity among
-// the std index's functions of its owner and name (`stdFuncByID`). The
-// same two lookups are what a qualified call's plan can reach an impl
-// function through from its record's `Callee.Decl`. The record does not
+// the std index's functions of its owner and name (`stdFuncByID`). A
+// qualified call reaches its function through the same two lookups
+// (`recordedCallPlan`). The record does not
 // say whether the operands are a kind the machine operates on itself: it
 // names std's `host fn` for `Int + Int` too, so `binary` lowers Int,
 // Float, Decimal and String arithmetic natively, and calls std's impl
