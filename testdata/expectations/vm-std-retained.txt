@@ -749,6 +749,7 @@ strings.nomi:String.drop	ran
 strings.nomi:String.empty_sum	ran
 strings.nomi:String.equal	ran
 strings.nomi:String.find_in	ran
+strings.nomi:String.from_codepoints	ran
 strings.nomi:String.inspect	ran
 strings.nomi:String.join_list	ran
 strings.nomi:String.pad_end	ran
