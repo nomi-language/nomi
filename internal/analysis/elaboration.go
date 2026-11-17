@@ -772,40 +772,10 @@ func (v *elabVerifier) closed(n ast.Node, t Type) bool {
 }
 
 func containsTypeParamOutside(t Type, scope map[*TypeParam_]bool) bool {
-	found := false
-	var walk func(t Type, depth int)
-	walk = func(t Type, depth int) {
-		if t == nil || found || depth > 32 {
-			return
-		}
-		switch tt := resolveTypeVar(t).(type) {
-		case *TypeParam_:
-			found = !scope[tt]
-		case *ListType:
-			walk(tt.Elem, depth+1)
-		case *MapType:
-			walk(tt.Key, depth+1)
-			walk(tt.Val, depth+1)
-		case *TupleType:
-			for _, e := range tt.Elems {
-				walk(e, depth+1)
-			}
-		case *EnumType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *StructType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *DistinctType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		}
-	}
-	walk(t, 0)
-	return found
+	return typeHolds(t, func(p Type) bool {
+		tp, ok := p.(*TypeParam_)
+		return ok && !scope[tp]
+	})
 }
 
 // elabOperatorOps are the operators that go through an interface when

@@ -11669,51 +11669,12 @@ func (c *checker) newArgSolving(ft *FuncType, args []ast.Node, posSlots []int, p
 // typeParamsOf is each type parameter t names.
 func typeParamsOf(t Type) []*TypeParam_ {
 	var out []*TypeParam_
-	seen := map[*TypeParam_]bool{}
-	var walk func(t Type, depth int)
-	walk = func(t Type, depth int) {
-		if t == nil || depth > 16 {
-			return
+	walkType(t, func(p Type) bool {
+		if tp, ok := p.(*TypeParam_); ok && !slices.Contains(out, tp) {
+			out = append(out, tp)
 		}
-		switch tt := resolveTypeVar(t).(type) {
-		case *TypeParam_:
-			if !seen[tt] {
-				seen[tt] = true
-				out = append(out, tt)
-			}
-		case *ListType:
-			walk(tt.Elem, depth+1)
-		case *MapType:
-			walk(tt.Key, depth+1)
-			walk(tt.Val, depth+1)
-		case *TupleType:
-			for _, e := range tt.Elems {
-				walk(e, depth+1)
-			}
-		case *FuncType:
-			for _, p := range tt.Params {
-				walk(p, depth+1)
-			}
-			walk(tt.Return, depth+1)
-		case *EnumType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *StructType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *InterfaceType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		case *DistinctType:
-			for _, a := range tt.TypeArgs {
-				walk(a, depth+1)
-			}
-		}
-	}
-	walk(t, 0)
+		return true
+	})
 	return out
 }
 
@@ -18899,62 +18860,20 @@ func (c *checker) openUnsolvedCalleeParams(t Type, open map[*TypeParam_]Type) Ty
 }
 
 func containsProtectedTypeParam(t Type, protected map[string]*TypeParam_) bool {
-	if t == nil || len(protected) == 0 {
+	if len(protected) == 0 {
 		return false
 	}
-	switch tt := t.(type) {
-	case *TypeParam_:
-		if p, ok := protected[tt.Name_]; ok && p == tt {
-			return true
+	return typeHoldsOutsideVars(t, func(p Type) bool {
+		switch tt := p.(type) {
+		case *TypeParam_:
+			return protected[tt.Name_] == tt
+		case *DistinctType:
+			// A distinct type with no parameters of its own may wrap a
+			// type written with the function's.
+			return len(tt.TypeParamDefs) == 0 && containsProtectedTypeParam(tt.Inner, protected)
 		}
-	case *ListType:
-		return containsProtectedTypeParam(tt.Elem, protected)
-	case *MapType:
-		return containsProtectedTypeParam(tt.Key, protected) || containsProtectedTypeParam(tt.Val, protected)
-	case *TupleType:
-		for _, elem := range tt.Elems {
-			if containsProtectedTypeParam(elem, protected) {
-				return true
-			}
-		}
-	case *FuncType:
-		for _, param := range tt.Params {
-			if containsProtectedTypeParam(param, protected) {
-				return true
-			}
-		}
-		return containsProtectedTypeParam(tt.Return, protected)
-	case *StructType:
-		for _, arg := range tt.TypeArgs {
-			if containsProtectedTypeParam(arg, protected) {
-				return true
-			}
-		}
-	case *EnumType:
-		for _, arg := range tt.TypeArgs {
-			if containsProtectedTypeParam(arg, protected) {
-				return true
-			}
-		}
-	case *InterfaceType:
-		for _, arg := range tt.TypeArgs {
-			if containsProtectedTypeParam(arg, protected) {
-				return true
-			}
-		}
-	case *DistinctType:
-		if len(tt.TypeParamDefs) == 0 && containsProtectedTypeParam(tt.Inner, protected) {
-			return true
-		}
-		for _, arg := range tt.TypeArgs {
-			if containsProtectedTypeParam(arg, protected) {
-				return true
-			}
-		}
-	case *PartialType:
-		return containsProtectedTypeParam(tt.Inner, protected)
-	}
-	return false
+		return false
+	})
 }
 
 // collectTypeParamsByName walks a FuncType and returns a name → TypeParam_
@@ -19181,43 +19100,7 @@ func (c *checker) canPinFromDefault(t Type) bool {
 // containsUnit walks t looking for `Unit` as a leaf — which the checker uses
 // as a placeholder when an element type is unknown (empty list, empty map).
 func containsUnit(t Type) bool {
-	switch tt := t.(type) {
-	case *PrimitiveType:
-		return tt == TypeUnit
-	case *ListType:
-		return containsUnit(tt.Elem)
-	case *MapType:
-		return containsUnit(tt.Key) || containsUnit(tt.Val)
-	case *TupleType:
-		for _, e := range tt.Elems {
-			if containsUnit(e) {
-				return true
-			}
-		}
-		return false
-	case *FuncType:
-		for _, p := range tt.Params {
-			if containsUnit(p) {
-				return true
-			}
-		}
-		return containsUnit(tt.Return)
-	case *StructType:
-		for _, a := range tt.TypeArgs {
-			if containsUnit(a) {
-				return true
-			}
-		}
-		return false
-	case *EnumType:
-		for _, a := range tt.TypeArgs {
-			if containsUnit(a) {
-				return true
-			}
-		}
-		return false
-	}
-	return false
+	return typeHoldsOutsideVars(t, func(p Type) bool { return p == Type(TypeUnit) })
 }
 
 // checkLambda checks a lambda no function type is expected for. With
