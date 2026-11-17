@@ -190,15 +190,15 @@ func (s *stdInstances) instantiate(f *stdFunc, tps []string, args []kind, caller
 }
 
 // defaultAccessor answers the accessor of the default of f's parameter
-// slot at args: a function of no parameters, built by a gen of f's module
-// as an instance's body is, so the default means what that module wrote.
+// slot at args: a function of the parameters before slot, built by a gen
+// of f's module as an instance's body is (irSlotAccessor), so the default
+// means what that module wrote and may read an earlier parameter.
 // It is how a call from outside the module fills a generic function's
 // omitted parameter whose default is no literal (`direction: Direction =
 // Direction.Ascending` of `Iter.sort_by`): the shared lowering builds no
 // accessor for a generic function, and the default may name what the
-// caller's file does not import. The default reads no earlier parameter
-// (stdDefaultReadsParams), so the accessor takes none and a caller passes
-// its operands to the function alone.
+// caller's file does not import. A caller passes it the operands before
+// slot, written or already filled (fillStdTemplateDefaults).
 func (s *stdInstances) defaultAccessor(f *stdFunc, tps []string, args []kind, slot int, caller *gen) (*stdInst, string) {
 	return s.instantiateAt(f, tps, args, slot, caller)
 }
@@ -375,7 +375,7 @@ func (s *stdInstances) build(inst *stdInst) string {
 	defer func() { s.building = prev }()
 	if inst.slot >= 0 {
 		g.irModule()
-		g.irStdSlotRetain(inst.view, inst.fd, inst.slot, inst.slot)
+		g.irStdSlotRetain(inst.view, inst.fd, inst.slot)
 		if inst.view.irSlot[inst.slot] == nil {
 			return "stdlib default " + g.stdInstName + " of parameter " + inst.fd.Params[inst.slot].Name + ": it does not lower"
 		}

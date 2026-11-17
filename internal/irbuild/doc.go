@@ -306,9 +306,17 @@
 // builds the accessor, in a gen of the declaring module at the call's type
 // arguments (`stdInstances.defaultAccessor`), whether the function's body
 // is instantiated from std's source or the builder lowers the operation
-// itself. That accessor takes no parameters, so a generic std function's
-// default that reads an earlier parameter declines; a default that is a
-// literal is lowered at the call.
+// itself; a default that is a literal is lowered at the call.
+//
+// Every accessor, a program file's, an interface function's and std's
+// (the shared lowering's, a per-program body's and a generic instance's),
+// is built by one function, `irSlotAccessor` (siblingdefault.go): the
+// parameters before the slot, destructured ones' names bound, then the
+// slot's default lowered as a local call's is (`callDefaults`) in the
+// declaring scope it is given. A caller holds every written operand, then
+// calls the accessors of the omitted slots in ascending order, each over
+// the operands before its slot, so a default may read any earlier
+// parameter whichever file or module the call is in.
 //
 // # Interpolation
 //

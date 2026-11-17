@@ -150,39 +150,46 @@ func (g *gen) irFileSlotRetain(fd *ast.FuncDef, sig *fnSig, callee *ir.Symbol, f
 }
 
 // irSlotAccessorRetain builds sym, named name, as the accessor for slot of
-// fd: irFileSlotRetain's body, for any accessor symbol (ifaceslotdefault.go).
+// fd in a program file (irFileSlotRetain, ifaceslotdefault.go), under a
+// decline record of that name: a default that does not lower leaves no
+// accessor, and a program that reaches it is reported BLOCKED at the default.
 func (g *gen) irSlotAccessorRetain(fd *ast.FuncDef, sig *fnSig, sym *ir.Symbol, name string, slot int) {
 	g.irDeclineOpen(name)
 	defer g.dc.atNode(fd.Params[slot].Default)
+	g.irSlotAccessor(fd, sig, sym, name, slot, irFromModule)
+}
+
+// irSlotAccessor builds sym, named name, as the accessor for slot of fd:
+// a function of the parameters before slot answering slot's default,
+// lowered as a local call's is (callDefaults) in g's scope with those
+// parameters in hand, destructured ones' names included. g is the
+// declaring scope: a program file's gen, a gen of std's cached lowering,
+// or a std instance's gen at its type arguments. sig.params are the
+// parameter kinds there, and origin is the producer the function counts
+// against. It is the one builder of a default's accessor, program and std
+// alike, and answers the function it added, or nil when the default does
+// not lower or its kinds have no shell.
+func (g *gen) irSlotAccessor(fd *ast.FuncDef, sig *fnSig, sym *ir.Symbol, name string, slot int, origin irFuncOrigin) *ir.Func {
 	// The accessor's shell holds its parameters and its result, the
 	// defaulted parameter's kind, to the value domain (irFuncShellAt).
-	g.pushScope()
-	defer g.popScope()
 	params := sig.params[:slot]
-	for i, p := range fd.Params[:slot] {
-		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
-			g.bind(p.Name, local{k: params[i]})
-		}
-	}
 	short := *fd
 	short.Params = fd.Params[:slot]
-	isig := irFuncSig{result: sig.params[slot], decl: fd, name: name, origin: irFromModule}
+	isig := irFuncSig{result: sig.params[slot], decl: fd, name: name, origin: origin}
 	sh := g.irFuncShellWithCallee(&short, isig, params, sym)
 	if sh == nil {
-		panic("irbuild: irSlotAccessorRetain: irFuncShellWithCallee returns nil only for a malformed signature the earlier checks exclude")
+		return nil
 	}
 	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: sig.params[slot], sides: sh.sides,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	args := make([]ir.Temp, slot+1)
-	for i, p := range fd.Params[:slot] {
-		args[i] = sh.params[p.Name]
-	}
+	copy(args, sh.paramTemps)
 	args[slot] = ir.NoTemp
 	filled := *fd
 	filled.Params = fd.Params[:slot+1]
 	if !bl.callDefaults(&fnSig{decl: &filled, params: sig.params[:slot+1], ifaceFrame: sig.ifaceFrame}, args) {
 		g.dc.note("a default that does not lower")
-		return
+		return nil
 	}
 	at := g.irNodePos(fd)
 	cp := ir.NewCopy(at, sh.result, args[slot])
@@ -192,8 +199,9 @@ func (g *gen) irSlotAccessorRetain(fd *ast.FuncDef, sig *fnSig, sym *ir.Symbol, 
 	g.irRequireLint(sh.fn, "a default accessor")
 	g.irModule().AddFunc(sh.fn)
 	if err := g.irLintAdded(); err != nil {
-		panic("irbuild: file default accessor: " + err.Error())
+		panic("irbuild: default accessor: " + err.Error())
 	}
+	return sh.fn
 }
 
 // defaultHome is where a call of site, a sibling file's impl function

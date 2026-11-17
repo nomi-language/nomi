@@ -16,8 +16,8 @@ package irbuild
 // ordinary `ir.Func`: the written parameters, the omitted defaults lowered in
 // the declaring module's scope, and a call of the full body. A call whose
 // named arguments skip a defaulted parameter fills that hole with the
-// module's `_DEFAULT<slot>` accessor, which irStdSlotRetain builds the same
-// way.
+// module's `_DEFAULT<slot>` accessor, which irStdSlotRetain builds with the
+// builder every default accessor uses (irSlotAccessor).
 
 import (
 	"fmt"
@@ -113,11 +113,6 @@ func (g *gen) irStdArityRetain(f *stdFunc, fd *ast.FuncDef, arity int) {
 	full := g.irCalleeSym(fd, f.key)
 	if g.irMod.FuncFor(full) == nil {
 		return
-	}
-	for _, p := range fd.Params[:arity] {
-		if p.Destructure != nil {
-			return
-		}
 	}
 	g.pushScope()
 	defer g.popScope()
@@ -554,58 +549,17 @@ func (bl *irScalarBuilder) supervisorSpawnAll(t *ast.Call) (ir.Temp, kind, bool,
 	return bl.concHostEmit(t, "Supervisor.spawn_all", result, args.temps...)
 }
 
-// irStdSlotRetain builds the `_DEFAULT<slot>` accessor of f for the VM: the
-// parameters from the one at from up to slot, and slot's default lowered in
-// the declaring module's scope with those parameters in hand. from is 0,
-// every parameter before slot, or slot, none, for a default that reads no
-// earlier parameter (stdInstances.defaultAccessor).
-func (g *gen) irStdSlotRetain(f *stdFunc, fd *ast.FuncDef, from, slot int) {
+// irStdSlotRetain builds the `_DEFAULT<slot>` accessor of f for the VM
+// with the one accessor builder (irSlotAccessor), in g, the declaring
+// module's scope, and records it on f's canonical function.
+func (g *gen) irStdSlotRetain(f *stdFunc, fd *ast.FuncDef, slot int) {
 	if g.irMod == nil {
 		return
 	}
-	for _, p := range fd.Params[from:slot] {
-		if p.Destructure != nil {
-			return
-		}
-	}
-	g.pushScope()
-	defer g.popScope()
-	params := make([]kind, slot-from)
-	for i, p := range fd.Params[from:slot] {
-		params[i] = f.params[from+i]
-		if !ast.IsDiscardName(p.Name) {
-			g.bind(p.Name, local{k: params[i]})
-		}
-	}
-	short := *fd
-	short.Params = fd.Params[from:slot]
-	name := stdSlotName(f, slot)
-	sig := irFuncSig{result: f.params[slot], decl: fd, name: name, origin: irFromStd}
-	sh := g.irFuncShellWithCallee(&short, sig, params, g.irCalleeSym(irSlotDefault{f, slot}, fmt.Sprintf("%s default %d", f.key, slot+1)))
-	if sh == nil {
+	sym := g.irCalleeSym(irSlotDefault{f, slot}, fmt.Sprintf("%s default %d", f.key, slot+1))
+	fn := g.irSlotAccessor(fd, &fnSig{decl: fd, params: f.params}, sym, stdSlotName(f, slot), slot, irFromStd)
+	if fn == nil {
 		return
-	}
-	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: f.params[slot], sides: sh.sides,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
-	args := make([]ir.Temp, slot-from+1)
-	for i, p := range fd.Params[from:slot] {
-		args[i] = sh.params[p.Name]
-	}
-	args[slot-from] = ir.NoTemp
-	filled := *fd
-	filled.Params = fd.Params[from : slot+1]
-	if !bl.callDefaults(&fnSig{decl: &filled, params: f.params[from : slot+1]}, args) {
-		return
-	}
-	at := g.irNodePos(fd)
-	cp := ir.NewCopy(at, sh.result, args[slot-from])
-	bl.b.Append(cp)
-	bl.side(sh.result, irScalarSide{k: f.params[slot]})
-	bl.b.SetTerm(ir.NewReturn(at, sh.result))
-	g.irRequireLint(sh.fn, "a std slot accessor")
-	g.irModule().AddFunc(sh.fn)
-	if err := g.irLintAdded(); err != nil {
-		panic("irbuild: std slot accessor: " + err.Error())
 	}
 	if f.canon != nil {
 		f = f.canon
@@ -613,5 +567,5 @@ func (g *gen) irStdSlotRetain(f *stdFunc, fd *ast.FuncDef, from, slot int) {
 	if f.irSlot == nil {
 		f.irSlot = map[int]*ir.Func{}
 	}
-	f.irSlot[slot] = sh.fn
+	f.irSlot[slot] = fn
 }
