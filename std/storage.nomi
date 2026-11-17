@@ -339,15 +339,7 @@ end
 //! ) == Listing{objects: [entry("p/c")]}
 //
 pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
-    asked = options.limit
-
-    limit = if asked < 1 then
-        1
-    else if asked > 1000 then
-        1000
-    else
-        asked
-    end
+    limit = Int.clamp(options.limit, 1..=1000)
 
     items =
         entries

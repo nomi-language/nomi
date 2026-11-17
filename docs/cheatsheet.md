@@ -195,7 +195,8 @@ test result: ok. 1 passed, 0 failed
 - With `n` a `NonNegativeInt`, `n + 1` is a `PositiveInt`, `n - 1` an
   Int. After `if d == 0 then return`, `d` is a `NonZeroInt`, as `/`
   needs. In `1..=n |> Iter.filter(fn d -> n % d == 0)`, `d` is 1 or more,
-  so `%` takes it too.
+  so `%` takes it too. `Int.modulo(n, 26)` and `Int.clamp(n, 0..=9)` are
+  `NonNegativeInt`s, and `Int.max(1, n)` is a `PositiveInt`.
 - A value converts to wider type arguments through every position that
   only holds them: a `List<Maybe<Int>>` passes where a `List<Display>` is
   expected, and a `Box<Int>` where a `Box<Display>` is when Box's fields

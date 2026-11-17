@@ -666,7 +666,8 @@ fail:
   compiles.
 - A check narrows a binding: after `if d == 0 then return ...`, `d` is a
   `NonZeroInt`. The compiler also follows ranges, so each `d` in `1..=n` is
-  one too.
+  one too, and `Int.modulo(n, 26)` and `Int.clamp(n, 0..=9)` are
+  `NonNegativeInt`s.
 - `/` and `%` take a `NonZeroInt` divisor
   ([Numbers](/scalars-and-strings/#numbers-booleans-operators)), so a
   division by zero does not compile.
