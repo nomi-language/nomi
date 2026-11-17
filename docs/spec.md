@@ -740,13 +740,17 @@ an expected type: `map spread key type mismatch: expected String, got Int`
 from the entries. An entry may repeat a key of a spread; two equal constant
 keys among the literal's own entries are the error of *Repeated keys*.
 
-A vector, set or map literal of one spread of its own type and nothing else
-is that spread: `[..s]` with `s` a set is
-`` a set spread with no elements is its base value; write `s` `` (or
-`vector`, `map ... with no entries`). A lone spread of another `Iter`,
-`Set[..maybe]` or `Vector[..iter]`, builds the collection from it, and so
-does a lone spread whose elements convert to the expected element type:
-`shapes: Vector<Shape> = [..circles]` with `circles: Vector<Circle>`.
+A list, vector, set or map literal of one spread of its own type, or of a
+subtype of it, and nothing else is that spread, since values are immutable
+and the copy is the same value: `[..xs]` with `xs` a list is
+`` a list spread with no elements is its base value; write `xs` `` (or
+`vector`, `set`, `map ... with no entries`). A lone spread the literal
+converts is not one. A lone spread of another `Iter`, `Set[..maybe]` or
+`Vector[..xs]` with `xs` a list, builds the collection from it. So does a
+lone spread whose elements convert to the expected element type,
+`shapes: Vector<Shape> = [..circles]` with `circles: Vector<Circle>`, or
+`ns: List<Int> = [..ps]` with `ps: List<PositiveInt>`, and one of a
+distinct type's inner type, which builds the distinct type.
 
 The spreads are evaluated first, from left to right, then the elements from
 left to right. Each expression runs once.
@@ -2339,7 +2343,7 @@ A value enters a subtype three ways:
   literal elements when its shape proves it holds something: it writes
   an element or an entry, or spreads a value of one of those types (or a
   subtype of one). `[a, b]`, `Vector[f(x)]`, `Set[x]`, `{k => v}`,
-  `[..xs, y]` and `[..ys]` with `ys` a `NonEmptyList` are each one, with
+  `[..xs, y]` and `[..xs, ..ys]` with `ys` a `NonEmptyList` are each one, with
   each element checked against the element type as usual. A literal
   made only of spreads of collections that may be empty, `[..xs]` with
   `xs` a `List`, is the error ``` `[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads is of a non-empty type, and it writes no element ```,
