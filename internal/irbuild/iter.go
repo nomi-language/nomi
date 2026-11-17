@@ -17,8 +17,7 @@ import (
 //  1. The adapters are GENERIC Nomi bodies whose signatures mention `Iter<T>`
 //     and `(T) -> U`, so stdlib.go's scalar boundary refuses every one of them
 //     speculatively and files them under one shared reason. That boundary is
-//     correct and is not relaxed here (see stdlib.go for why it is a
-//     consequence of cross-package type identity).
+//     correct and is not relaxed here (see stdlib.go).
 //  2. The stdlib index holds every `Iter.` key
 //     (`TestIterRoute_TheStdlibIndexIsASecondRoute`), so there IS a second
 //     route from an `Iter.`-qualified call to a lowering, and the only thing
@@ -40,11 +39,12 @@ import (
 // So this file is maps.go's shape one file over: the extern half lives in rt
 // (rt/seq.go), and a call site resolves to it directly.
 //
-// # The representation is `rt.Seq[T]`, and it is a lowering rather than a choice
+// # The representation is `rt.Seq`
 //
 // rt/seq.go carries that argument in full. In one line: std/iter declares
 // exactly one `Iter` implementor, `opaque struct Seq<T> { run: ((T) -> Bool) ->
-// Bool }`, and `rt.Seq[T]` is that declaration lowered field for field. Under
+// Bool }`, and `rt.Seq` is that declaration field for field. A pipeline is
+// built as `ir.Iter` nodes (iriterbody.go), which the VM runs over it. Under
 // the PUSH protocol `each_while` is the whole interface, so a closure is a
 // total representation of an `Iter<T>` and nothing is erased, which is why
 // tagSeq is not tagIface and no box is recorded for a pipeline.
@@ -284,7 +284,7 @@ func iterProtocolMatches(decl *ast.InterfaceDef) bool {
 	}
 	// `known_count(collection: self) -> Maybe<Int>`, still `open` — a source that
 	// stores its own count overrides it, which is the whole basis of the O(1)
-	// answer countCall emits.
+	// answer `Iter.count` gives.
 	if !known.Open || len(known.Params) != 1 || !isSelfType(known.Params[0].TypeAnnotation) {
 		return false
 	}
@@ -363,30 +363,24 @@ func (g *gen) iterOwns(owner string) bool {
 // the lambda's own closure, so it is a value flowing from the caller's syntax
 // into the terminal, and a function value has nowhere to carry one.
 //
-// The answer is to lift it out HERE, at the call site, and pass it to
-// rt.SeqReduce as an ordinary argument. It is not carried on the lowered
-// `Seq`, for a correctness reason: the seed belongs to the CALLBACK, so the
-// same source may be reduced twice with two different seeds.
+// The seed is lifted out at the call site and is an operand of the
+// terminal's `ir.Iter` node, beside the source and the callback
+// (iterReduceCall, iriterbody.go). It is not carried on the lowered `Seq`,
+// for a correctness reason: the seed belongs to the callback, so the same
+// source may be reduced twice with two different seeds.
 //
 // Three properties of the seed, each pinned by a fixture:
 //
-//  1. The seed is evaluated in the lambda's CLOSURE, not in its parameter
+//  1. The seed is evaluated in the lambda's closure, not in its parameter
 //     scope. `x = 5; Iter.reduce([1, 2, 3], x, fn acc, x -> acc + x)` is 11, so the
-//     `x` in the seed is the OUTER one. Emitting the seed in the enclosing Go
-//     scope — which is what lowering it before the func literal's call does —
-//     is that rule, and emitting it inside the literal would silently answer 6.
-//  2. The seed is evaluated ONCE PER REDUCE CALL, after the source expression
-//     and before the first element. Go evaluates a call's arguments left to
-//     right, so `rt.SeqReduce(fr, src, seed, f)` is that order — and the one
-//     way it could go wrong is already closed one level up. A seed whose
-//     lowering emits STATEMENTS (an `if`, a block) would hoist them ahead of an
-//     inline source expression; `callArgs` forces every non-final impure
-//     argument into a temporary for exactly that reason, and reduce's source is
-//     argument 0 of 2. So it is always an atom by the time this file sees it.
-//     It is not re-forced here: a second guard for a rule the caller already
-//     enforces could never be exercised. `Iter.reduce(source(), |acc = if flag
-//     { note(…) } else { 0 }, x| …)` evaluates the source ahead of the seed on
-//     its own.
+//     `x` in the seed is the outer one. The seed is lowered by the calling
+//     body's builder, where the outer `x` is the one in scope; lowering it
+//     inside the callback's body would answer 6.
+//  2. The seed is evaluated once per reduce call, after the source expression
+//     and before the first element. Its instructions are appended to the
+//     calling block after the source's, so
+//     `Iter.reduce(source(), fn acc = if flag { note(…) } else { 0 }, x -> …)`
+//     evaluates the source ahead of the seed.
 //  3. A DESTRUCTURING first parameter carries a seed too:
 //     `fn (a, b) = (0, 0), x -> …` runs, so the claim is on the parameter's
 //     default and not on it having a plain name.

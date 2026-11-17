@@ -284,23 +284,6 @@ func (g *gen) stepperSignature(params []kind, result, elem, by kind) bool {
 	return anchored && result == g.preludeInstance(a, []kind{elem})
 }
 
-// stdFuncOperand is a stdlib function as a value: a reference to its retained
-// body, or a forwarding body around an approved host. The caller records the
-// Go delivery.
-func (bl *irScalarBuilder) stdFuncOperand(at ast.Node, f *stdFunc) (ir.Temp, bool) {
-	if f.irBody != nil {
-		n := ir.NewRefFunc(bl.g.irNodePos(at), bl.f.NewTemp(), f.irBody.Sym())
-		bl.b.Append(n)
-		return n.Dst(), true
-	}
-	if f.rtCall == "" || !irScalarHost(f) {
-		return ir.NoTemp, false
-	}
-	n := ir.NewFuncValue(bl.g.irNodePos(at), bl.f.NewTemp(), bl.irHostForward(at, f))
-	bl.b.Append(n)
-	return n.Dst(), true
-}
-
 // discreteRef is elem's `Discrete.<name>` as a function value, chosen as
 // `Iter.sort` chooses a comparator (sortComparator): this file's impl, the
 // declaring file's, or std's retained body at stdResult. A user distinct

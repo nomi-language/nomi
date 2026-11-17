@@ -7,72 +7,56 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// Named types: a Nomi `struct` or `enum` as a real Go type.
+// Named types: a Nomi `struct`, `enum` or distinct type as a `*typeDef`.
 //
 // # Identity is a pointer, not a string
 //
-// A type's runtime identity as a STRING assembled at construction sites and
+// A type's runtime identity as a string assembled at construction sites and
 // re-parsed at lookup sites fails silently: shortening `json.Json.DecodeError`
 // to `DecodeError` would make it share a dispatch slot with any other file's
-// `DecodeError`. Here a Nomi type's identity IS the
-// `*typeDef` its declaration produced: `kind` carries that pointer, kind
-// equality is Go pointer equality, and two same-named structs declared in two
-// modules are two pointers, two Go type declarations, and two Go packages.
-// There is no string anywhere in the path, so there is nothing to collapse.
-// TestNamedTypeIdentityIsAGoCompileError builds the deliberate mix-up and
-// asserts the Go compiler rejects it.
+// `DecodeError`. Here a Nomi type's identity is the `*typeDef` its declaration
+// produced: `kind` carries that pointer, kind equality is Go pointer equality,
+// and two same-named structs declared in two modules are two pointers. There
+// is no string anywhere in the path, so there is nothing to collapse.
 //
 // # Structs
 //
-// One Go struct, one Go field per Nomi field, in declaration order. Field
-// access is a Go field selector. A field DEFAULT is a Nomi expression
-// evaluated at each construction site that omits it, and evaluated in the
-// DECLARING module's
-// scope, not the constructor's, so it is emitted with the local scopes hidden.
+// The fields, in declaration order. A field default is a Nomi expression
+// evaluated at each construction site that omits it, in the declaring
+// module's scope, not the constructor's, so only the declaring file's gen
+// lowers it (fieldDef.deflt).
 //
-// # Enums: a tagged struct, tag 0 reserved invalid
+// # Enums: variants, tags and payload slots
 //
-// Two properties of this representation are load-bearing enough to be
-// enforced rather than commented:
+// variants[i].tag is i+1, and 0 is reserved. assignSlots gives each payload a
+// slot index, and two rules hold for it:
 //
-// **The payload dedup key is the identical underlying Go type, NOT the
-// layout.** Merging by layout is a silent-wrong-value bug: `Int` and `Float`
-// are both 8 bytes with no pointers, so a layout key merges them into one
-// field and payload recovery either bit-casts or truncates. Here the key is a
-// `kind` VALUE compared with `==`, and `kind` is `{tag, *typeDef}` — so
-// `kindInt == kindFloat` is false by construction and no amount of coincident
-// size or alignment can make the two share a slot. See assignSlots, and
-// TestEnumSlotsDedupByGoTypeNotLayout.
+// **The slot key is the payload's kind, not its layout.** The key is a `kind`
+// value compared with `==`, and `kind` is `{tag, *typeDef}`, so
+// `kindInt == kindFloat` is false and the two never share a slot. See
+// assignSlots, and TestEnumSlotsDedupByGoTypeNotLayout.
 //
-// Dedup is sound because only one variant is live at a time; it is NOT sound
-// WITHIN one variant, because a struct-shaped variant's two `Int` fields are
-// live together. So a slot is reused across variants and never inside one, and
-// the slot count for a Go type is the max over variants of how many payloads
-// of that type the variant carries.
+// A slot is reused across variants, where only one variant is live at a time,
+// and never inside one, because a struct-shaped variant's two `Int` fields are
+// live together. So the slot count for a kind is the max over variants of how
+// many payloads of that kind the variant carries.
 //
-// **Tags start at 1 and 0 means "never constructed".** Go's zero value would
-// otherwise make an uninitialized enum silently equal to the first variant,
-// and `make([]Maybe[T], n)` would produce n copies of it. Nomi has no zero
-// values, so the reservation costs nothing and converts a silent wrong answer
-// into a detectable one.
-//
-// A payload whose Go type is ZERO-SIZED gets no slot at all. That is what
-// makes `embeds`-of-a-zero-sized-type contribute nothing, and it is the
-// mechanism behind `Bool` being a Go `bool` rather than a tagged struct — the
-// same rule, applied to the one enum the compiler special-cases.
+// **A zero-sized payload gets no slot.** Its slot is -1. The builder
+// materializes such a payload from its type where a pattern binds it
+// (irvariantpattern.go, case.go).
 //
 // # Recursion
 //
-// A variant or field referring to its own type, directly or transitively,
-// cannot be a flat inline struct: the size is infinite and Go rejects it. Such
-// an edge is BOXED — the slot holds `*T` and construction allocates. Cycles
-// are found by reachability over the resolved component graph, and every cycle
-// is broken because every edge that can reach its own container is boxed.
+// A field or payload whose type can reach its own container, directly or
+// transitively, is marked boxed (boxFields, assignSlots). Cycles are found by
+// reachability over the resolved component graph. The predicates that decide
+// whether a struct or enum is a retained value read the mark to find a
+// recursive edge (irCyclicNominal; irstruct.go, irvariantvalues.go).
 
 // typeDef is one Nomi struct or enum declaration.
 //
-// A pointer to one of these IS the type's identity: see the package comment
-// above. Nothing keys off the Nomi or Go name.
+// A pointer to one of these is the type's identity: see the comment above.
+// Nothing keys off the Nomi name.
 type typeDef struct {
 	// nomi is the Nomi spelling, for refusal text.
 	nomi string
@@ -87,9 +71,8 @@ type typeDef struct {
 	isEnum bool
 	// isDistinct marks a `type Name Inner` wrapper or a `type Name` marker.
 	// A distinct type is nominally its own type and structurally its inner
-	// one, which is exactly what a Go DEFINED type is, so it lowers to
-	// `type NomiT_X int64` rather than to a wrapper struct — no storage, no
-	// indirection, and the conversion in either direction is free.
+	// one. The VM holds a wrapping distinct as a record over its inner value
+	// (ir.Make's MakeDistinct).
 	isDistinct bool
 	// inner is a wrapping distinct's wrapped kind, kindInvalid for a
 	// zero-sized marker (`type Expired`), which has no inner at all.
@@ -98,12 +81,11 @@ type typeDef struct {
 	fields []fieldDef
 	// variants are an enum's variants; variants[i].tag is i+1.
 	variants []variantDef
-	// slots are an enum's payload storage, deduped by identical Go type.
+	// slots are an enum's payload slots, deduped by identical kind.
 	slots []slotDef
-	// tagName overrides the Go field holding an enum's variant tag. Empty —
-	// meaning `tag` — for every enum this package DECLARES; set for a prelude
-	// enum, whose Go type is hand-written in rt and whose fields therefore
-	// have to be exported for another package to name. See prelude.go.
+	// tagName is the tag field name a prelude or std enum's spec states
+	// (tagField), copied onto a mirror. Empty for every enum a program
+	// declares.
 	tagName string
 
 	// refusals are the reasons this declaration itself was not lowered.
@@ -128,10 +110,9 @@ type typeDef struct {
 	why       string
 	whyDetail string
 	// preludeOf is the prelude enum this def instantiates and preludeArgs its
-	// type arguments, both nil for an ordinary declaration. Read only when a
-	// mirror has to REBUILD the instance at another package's spelling of the
-	// arguments: `rt.Maybe` is package-neutral and the `T` inside it is not.
-	// See prelude.go and foreign.go's importNamed.
+	// type arguments, both nil for an ordinary declaration. Read when a
+	// mirror has to rebuild the instance over another gen's kinds for the
+	// arguments. See prelude.go and foreign.go's importNamed.
 	preludeOf   *preludeAnchor
 	preludeArgs []kind
 	// genStructOf is the GENERIC STDLIB STRUCT this def instantiates and
@@ -145,8 +126,8 @@ type typeDef struct {
 	//
 	// Read by kind.packageNeutral, so that predicate answers about this def from
 	// the def rather than by trusting that no non-neutral instance was ever
-	// built, and by genStructOf, so an operation arm identifies a Set by SPEC
-	// POINTER instead of by rendered name. See stdgenstruct.go.
+	// built, and by genStructOf, so an operation arm identifies a Set by spec
+	// pointer instead of by name. See stdgenstruct.go.
 	genStructOf   *stdGenStructSpec
 	genStructArgs []kind
 	// genHostOf is the GENERIC STDLIB HOST TYPE this def instantiates and
@@ -160,8 +141,8 @@ type typeDef struct {
 	// be a pointer whose meaning depends on which table built it.
 	//
 	// Read by kind.packageNeutral for genStructOf's reason, and by genHostOf so
-	// an operation arm identifies a `Sender` by SPEC POINTER rather than by
-	// rendered name. See stdgenhost.go.
+	// an operation arm identifies a `Sender` by spec pointer rather than by
+	// name. See stdgenhost.go.
 	genHostOf   *stdGenHostSpec
 	genHostArgs []kind
 	// genericOf is the USER generic struct declaration this def monomorphizes
@@ -189,10 +170,9 @@ type typeDef struct {
 	// carries is that def's, and only its gen can lower it; see
 	// foreignfielddefault.go.
 	ownerDef *typeDef
-	// rtDeclared marks a def whose Go type is hand-written in rt rather than
-	// emitted: a stdlib opaque newtype (`rt.Duration`). typeDecl emits nothing
-	// for one, because a second declaration would be a second Go type for one
-	// Nomi type. See opaque.go.
+	// rtDeclared marks a process-wide def of a type rt declares: a stdlib
+	// opaque newtype (`rt.Duration`). typeDecl replays nothing for one. See
+	// opaque.go.
 	rtDeclared bool
 	// rtOpaque marks a def that is a LEAF this builder may not look inside: a
 	// blessed stdlib primitive whose Go type rt declares (`rt.Bytes`). See
@@ -219,10 +199,9 @@ type typeDef struct {
 	// wrong reason.
 	rtOpaque bool
 
-	// components are the named types stored INLINE inside this one, used for
-	// cycle detection and therefore for boxing. A type reached only through a
-	// pointer — a list's element — is deliberately absent: it cannot make this
-	// type's size infinite, so boxing the field would be pure waste.
+	// components are the named types stored inline inside this one
+	// (appendInlineDefs), used for cycle detection and therefore for the
+	// boxed marks. A type reached only through a list or a map is absent.
 	components []*typeDef
 	// mentions are the named types this one NAMES anywhere in its kind, at any
 	// depth through any composite, used to propagate unlowerability. A
@@ -248,9 +227,6 @@ type typeDef struct {
 type refusal struct {
 	construct string
 	detail    string
-	// probe is the subtree whose own blockers must still be collected, so a
-	// refused declaration does not hide the constructs underneath it.
-	probe []ast.Node
 }
 
 type fieldDef struct {
@@ -268,8 +244,8 @@ type fieldDef struct {
 	// in another file, and its default is a constant that resolves no names.
 	// See stdstruct.go's stdFieldDefault.
 	stdDeflt *stdFieldDefault
-	// boxed is set when the field's type can reach the containing type, so a
-	// flat struct would have infinite size.
+	// boxed is set when the field's type can reach the containing type
+	// (boxFields).
 	boxed bool
 }
 
@@ -296,17 +272,17 @@ type payload struct {
 	k    kind
 	// deflt is a struct-shaped variant field's default, or nil.
 	deflt ast.Node
-	// goDeflt is a GO expression filling this field when a literal omits it, or
-	// "".
+	// stdDeflt is the value filling this field when a literal omits it, or
+	// nil.
 	//
 	// The other half of `deflt`, and the two are exclusive: `deflt` is the
 	// declaring file's Nomi expression, lowered in the gen that constructs the
-	// value, and this is a Go expression emitted verbatim. A SHARED def needs
-	// this one, because a std enum's *typeDef is process-wide and has no gen to
-	// lower Nomi source in — which is precisely the reason stdenum.go's
-	// payloadStructScalar rejects a defaulted std field outright. See
-	// payloadStructFields for why the Go form does not weaken that reason.
-	goDeflt string
+	// value, and this is an rt constant a std enum's spec states
+	// (stdEnumFieldSpec.deflt). A SHARED def needs this one, because a std
+	// enum's *typeDef is process-wide and has no gen to lower Nomi source in,
+	// which is the reason stdenum.go's payloadStructScalar rejects a
+	// defaulted std field outright.
+	stdDeflt *int64
 	// slot indexes typeDef.slots, or -1 for a zero-sized payload, which is
 	// stored nowhere at all.
 	slot int
@@ -315,8 +291,7 @@ type payload struct {
 type slotDef struct {
 	k     kind
 	boxed bool
-	// users names the variants sharing this slot, for the generated comment.
-	// It is the only place the dedup is legible to somebody reading the Go.
+	// users names the variants sharing this slot.
 	users []string
 }
 
@@ -385,15 +360,14 @@ func (p typePath) on(d *typeDef) bool {
 // walk already standing on path. `kind.zeroSized` (native.go) is the entry
 // point; a *typeDef is only ever asked this from within a walk.
 //
-// An enum never is: it carries a tag byte. A struct is when every field is,
-// which bottoms out at rt.Unit (`struct{}`) and at the empty struct. A boxed
-// field is a pointer and never zero-sized, which is also what terminates this
-// walk on a recursive type — every cycle contains a boxed edge.
+// An enum never is: it carries a tag. A struct is when every field is, which
+// bottoms out at Unit and at the empty struct. A boxed field is never
+// zero-sized, which is also what terminates this walk on a recursive type:
+// every cycle contains a boxed edge.
 //
-// A `type Expired` marker has no inner at all and is the purest case: it
-// carries no information, so an enum embedding one gets no slot for it and the
-// `case` arm that binds it has to MATERIALIZE the value from its type. That is
-// the general rule behind `Bool` being a Go `bool`.
+// A `type Expired` marker has no inner at all: it carries no information, so
+// an enum embedding one gets no slot for it and the `case` arm that binds it
+// has to materialize the value from its type.
 //
 // The DISTINCT arm pushes d before descending, so a cycle closing through a
 // distinct is guarded like any other and answers false at the back edge.
@@ -593,8 +567,9 @@ func (g *gen) declaredTypes() []*typeDef {
 
 // boxTypeFields boxes every field that can reach its own container.
 //
-// Boxing before slot assignment: a boxed payload is a pointer, which is never
-// zero-sized, and zero-sizedness decides whether a payload gets a slot at all.
+// Boxing before slot assignment: a boxed field is never zero-sized
+// (zeroSizedOn), and zero-sizedness decides whether a payload gets a slot at
+// all.
 func (g *gen) boxTypeFields() {
 	for _, d := range g.declaredTypes() {
 		d.boxFields()
@@ -625,14 +600,13 @@ func (g *gen) assignTypeSlots() {
 // are laid out.
 //
 // Prelude instances created while resolving these declarations join the
-// relaxation: `struct A { m: Maybe<B> }` must be refused when B is, or the
-// emitted `rt.Maybe[NomiT_B]` would name a type nobody declared. They
+// relaxation: `struct A { m: Maybe<B> }` must be refused when B is. They
 // carry no refusals of their own, so they can only ever be retracted
 // through a payload. See prelude.go.
 //
-// The per-gen GENERIC STD instances join for the identical reason and it is
-// the same sentence one family over: `struct Counter { inbox: Channel<Bad> }`
-// would emit `rt.Channel[NomiT_Bad]`. A shared instance is never in either
+// The per-gen generic std instances join for the same reason:
+// `struct Counter { inbox: Channel<Bad> }` must be refused when Bad is. A
+// shared instance is never in either
 // order slice, because every argument admitted to the shared table is
 // lowerable by construction. See stdgenstruct.go and stdgenhost.go.
 func (g *gen) typeSettleOrder() []*typeDef {
@@ -643,16 +617,16 @@ func (g *gen) typeSettleOrder() []*typeDef {
 }
 
 func (g *gen) resolveStruct(d *typeDef, t *ast.StructDef) {
-	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, t.Items, "struct")
+	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, "struct")
 	if planted := plantedRefusal(t.Name); planted != "" {
 		// PlantTypeDeclineForTest.
 		d.refusals = append(d.refusals, refusal{construct: planted, detail: d.nomi})
 	}
 	if tpl := g.genericTemplates[t.Name]; tpl != nil && tpl.decl == t && tpl.why == "" {
-		// An admitted generic TEMPLATE. Its fields are resolved per
-		// INSTANTIATION, under a substitution, and this def is never emitted —
-		// typeDecl returns early for it — so walking the fields here resolves
-		// annotations nothing will use.
+		// An admitted generic template. Its fields are resolved per
+		// instantiation, under a substitution, and no value has this def's
+		// kind (typeDecl returns early for it), so walking the fields here
+		// resolves annotations nothing will use.
 		//
 		// It is a FABRICATED REFUSAL and not merely waste, which is why this is
 		// a guard rather than an optimization. An annotation resolver may
@@ -667,7 +641,7 @@ func (g *gen) resolveStruct(d *typeDef, t *ast.StructDef) {
 		//
 		// The def still carries declModifiers' `generic type`, which is what a
 		// BARE `Box` mention reports through unloweredReason. See
-		// generictype.go and TestGenericTemplateDeclarationFabricatesNoRefusal.
+		// generictype.go.
 		return
 	}
 	g.resolveStructFields(d, t, typeParamNames(t.TypeParams))
@@ -700,7 +674,6 @@ func (g *gen) resolveStructFields(d *typeDef, t *ast.StructDef, tps map[string]b
 			d.refusals = append(d.refusals, refusal{
 				construct: "non-scalar field type",
 				detail:    d.nomi + "." + f.Name + ": " + g.fieldTypeText(f),
-				probe:     []ast.Node{f.Default},
 			})
 			continue
 		}
@@ -751,12 +724,12 @@ func namesTypeParam(te ast.TypeExpr, tps map[string]bool) bool {
 }
 
 func (g *gen) resolveEnum(d *typeDef, t *ast.EnumDef) {
-	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, t.Items, "enum")
+	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, "enum")
 	if tpl := g.genericTemplates[t.Name]; tpl != nil && tpl.decl == t && tpl.why == "" {
-		// An admitted generic TEMPLATE. Its variants are resolved per
-		// INSTANTIATION, under a substitution, and this def is never emitted —
-		// typeDecl returns early for it — so walking the variants here resolves
-		// annotations nothing will use.
+		// An admitted generic template. Its variants are resolved per
+		// instantiation, under a substitution, and no value has this def's
+		// kind (typeDecl returns early for it), so walking the variants here
+		// resolves annotations nothing will use.
 		//
 		// It is a FABRICATED REFUSAL and not merely waste, which is the same
 		// reason resolveStruct's identical guard is a guard rather than an
@@ -850,7 +823,6 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 					d.refusals = append(d.refusals, refusal{
 						construct: "non-scalar variant payload",
 						detail:    d.nomi + "." + v.Name + "." + f.Name + ": " + g.fieldTypeText(f),
-						probe:     []ast.Node{f.Default},
 					})
 					bad = true
 					continue
@@ -864,12 +836,12 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 		case "embedded":
 			// `embeds T`, where T is a struct or a distinct type (the checker
 			// rejects an enum, spec §4 *Enums (Algebraic Data Types)*). T may be declared in a SIBLING FILE, in which case it is reached as
-			// a mirror and its layout is the declaring package's — see
+			// a mirror and its layout is the declaring file's — see
 			// foreign.go. A type from anywhere else has no *typeDef and is
 			// refused by name.
 			//
-			// The payload KIND is not always T, and getting that wrong is a
-			// silent wrong-value bug rather than a compile error:
+			// The payload kind is not always T, and getting that wrong is a
+			// silent wrong-value bug:
 			//
 			//   embeds <struct>            payload is the struct
 			//   embeds <wrapping distinct> payload is the DISTINCT, and a
@@ -881,9 +853,9 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 			//                              zero-sized, so it gets no slot and
 			//                              a binding must materialize it
 			//
-			// The distinct is stored rather than its inner so the enum's Go
-			// field keeps the distinct's nominal identity; the single unwrap
-			// lives at one place, the pattern.
+			// The distinct is stored rather than its inner so the payload
+			// keeps the distinct's nominal identity; the single unwrap lives
+			// at one place, the pattern.
 			st, ok := v.EmbeddedTypeExpr.(*ast.SimpleType)
 			if !ok {
 				d.refusals = append(d.refusals, refusal{
@@ -919,12 +891,9 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 
 // resolveDistinct handles `type Name Inner` and the zero-sized `type Name`.
 //
-// A distinct type is nominally its own type and structurally its inner one,
-// which is precisely a Go DEFINED type: `type NomiT_Meters int64` is not
-// assignable to or from `int64` without a conversion, so the analyzer's
-// nominal rule and Go's are the same rule and there is nothing to enforce
-// twice. The zero-sized marker gets `struct{}` instead, so an enum embedding
-// one pays nothing for it.
+// A distinct type is nominally its own type and structurally its inner one.
+// The zero-sized marker has no inner, so an enum embedding one gives it no
+// slot.
 //
 // An OPAQUE distinct reaches here too: opacity is a use-site rule the front end
 // enforces, so it changes nothing about the layout. The one thing it does
@@ -934,7 +903,7 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 // A STDLIB opaque distinct never reaches here at all: buildTypes gives it the
 // process-wide def whose Go type rt declares. Only a USER declaration does.
 func (g *gen) resolveDistinct(d *typeDef, t *ast.TypeDef) {
-	g.declModifiers(d, t.Decorators, t.TypeParams, nil, t.Items, "type")
+	g.declModifiers(d, t.Decorators, t.TypeParams, nil, "type")
 	g.resolveDistinctInner(d, t, typeParamNames(t.TypeParams))
 }
 
@@ -974,7 +943,7 @@ const maxEnumTag = 255
 
 // declModifiers records the declaration-level constructs this builder refuses,
 // each under its own name so the tally can size them separately.
-func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypeParam, wcs []ast.WhereConstraint, items []ast.Node, keyword string) {
+func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypeParam, wcs []ast.WhereConstraint, keyword string) {
 	if len(tps) > 0 || len(wcs) > 0 {
 		d.refusals = append(d.refusals, refusal{construct: "generic type", detail: keyword + " " + d.nomi})
 	}
@@ -991,7 +960,7 @@ func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypePara
 	// Everything else `opaque` means is a USE-SITE rule the front end enforces:
 	// the constructor, the unwrap and the destructuring are private to the
 	// declaring file, so a program that reaches one from outside never gets as
-	// far as codegen. See opaque.go.
+	// far as the builder. See opaque.go.
 	for _, dec := range decs {
 		if dec.Name == "derive" {
 			// `derive Equatable for P` records itself on P as a decorator AND
@@ -1007,13 +976,6 @@ func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypePara
 		}
 		d.refusals = append(d.refusals, refusal{construct: "decorator", detail: d.nomi + " @" + dec.Name})
 	}
-	if len(items) > 0 {
-		d.refusals = append(d.refusals, refusal{
-			construct: "type body item",
-			detail:    keyword + " " + d.nomi,
-			probe:     items,
-		})
-	}
 	// An attached `//!` test is deliberately NOT refused here. It is the
 	// `derive` argument above applied to the other kind of metadata, and it is
 	// stdStructSpec.matches' argument verbatim: the prompt is a test case of its
@@ -1022,32 +984,26 @@ func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypePara
 	// charge cascades: the def would stop being lowerable and every mention of
 	// it would refuse under a type-shaped key instead.
 	//
-	// A `//!` is a line in a doc comment. It cannot change what the type IS,
-	// which is exactly what separates it from `items` above — a type-body item
-	// is layout-relevant and stays refused.
+	// A `//!` is a line in a doc comment. It cannot change what the type is.
 }
 
 // assignSlots lays out an enum's payload storage.
 //
-// One slot per DISTINCT UNDERLYING GO TYPE, reused across variants because only
-// one variant is live at a time, and never reused within one variant because a
-// struct-shaped variant's payloads are live together. The comparison below —
-// `d.slots[s].k == p.k` — is the whole enforcement of the dedup key: `kind` is
-// `{tag, *typeDef}`, so two payloads share a slot only when they are the same
-// Go type. `Int` and `Float` differ in the tag; two same-named structs from two
-// modules differ in the pointer. Neither can be merged by coincident layout.
+// One slot per distinct payload kind, reused across variants because only one
+// variant is live at a time, and never reused within one variant because a
+// struct-shaped variant's payloads are live together. The comparison below,
+// `d.slots[s].k == p.k`, is the dedup key: `kind` is `{tag, *typeDef}`, so two
+// payloads share a slot only when they are the same kind. `Int` and `Float`
+// differ in the tag; two same-named structs from two modules differ in the
+// pointer.
 //
-// BOXING GOES THROUGH appendInlineDefs, which is the SAME rule buildTypes
-// applies to a struct FIELD, and the two being one rule is the point. A check
-// on `p.k.def` alone would see only a payload whose type is NAMED — `def` is
-// nil for every structural kind — so `enum Node { Leaf Int; Branch (Node,
-// Int, Node) }` would get an inline slot of a struct containing itself, a type
-// of infinite size, rather than a boxed one.
+// Boxing goes through appendInlineDefs, which is the same rule boxFields
+// applies to a struct field. A check on `p.k.def` alone would see only a
+// payload whose type is named (`def` is nil for every structural kind), so
+// `enum Node { Leaf Int; Branch (Node, Int, Node) }` would not be marked.
 //
-// appendInlineDefs is the right rule and not merely a wider one: it follows
-// exactly the kinds that are stored INLINE (tagNamed, tagTuple, tagAnonStruct)
-// and deliberately does NOT follow a list or a map, because those are already
-// indirect and boxing them would add a pointer to a pointer.
+// appendInlineDefs follows the kinds that are stored inline (tagNamed,
+// tagTuple, tagAnonStruct) and does not follow a list or a map.
 func (d *typeDef) assignSlots() {
 	defer changingTypes()()
 	for i := range d.variants {
@@ -1058,8 +1014,7 @@ func (d *typeDef) assignSlots() {
 			if p.k.zeroSized() {
 				// Contributes nothing, so it is stored nowhere: a zero-sized
 				// value carries no information and reconstructs from its type
-				// alone. This is what lets an `embeds` of a zero-sized type
-				// cost zero bytes.
+				// alone.
 				p.slot = -1
 				continue
 			}
@@ -1093,9 +1048,8 @@ func (d *typeDef) assignSlots() {
 
 // settleLowerable propagates unlowerability from a component to its container.
 //
-// A struct whose field type was refused cannot be emitted either, and every use
-// of it has to be refused rather than emitted against a type that was never
-// written. Relaxation rather than a topological order because the graph may
+// A struct whose field type was refused is refused too, and so is every use of
+// it. Relaxation rather than a topological order because the graph may
 // contain cycles.
 func (g *gen) settleLowerable(order []*typeDef) {
 	defer changingTypes()()
@@ -1407,29 +1361,27 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 	if d, isOpaque := g.opaqueNamed(st.Name); isOpaque {
 		// A stdlib opaque newtype this module MENTIONS without declaring:
 		// `timer.sleep(d: Duration)`, or a user program's `Duration` parameter.
-		// Its Go type is declared in rt, so it needs no mirror and no import.
-		// See opaque.go.
+		// Its def is process-wide, so it needs no mirror. See opaque.go.
 		return named(d)
 	}
 	if d, isStdEnum := g.stdEnumNamed(st.Name); isStdEnum {
 		// A monomorphic stdlib enum this module MENTIONS without declaring:
-		// `fn compare(a: Priority, b: Priority) -> Ordering`. Its Go type is
-		// declared in rt, so it needs no mirror and no import. Asked beside
-		// the opaque lookup because it is the same question about a different
-		// declaration kind. See stdenum.go.
+		// `fn compare(a: Priority, b: Priority) -> Ordering`. Its def is
+		// process-wide, so it needs no mirror. Asked beside the opaque lookup
+		// because it is the same question about a different declaration
+		// kind. See stdenum.go.
 		return named(d)
 	}
 	if d, isStdStruct := g.stdStructNamed(st.Name); isStdStruct {
 		// A stdlib opaque STRUCT this module MENTIONS without declaring: a user
-		// program's `DateTime` parameter or binding annotation. Its Go type is
-		// declared in rt, so it needs no mirror and no import. See
-		// stdstruct.go.
+		// program's `DateTime` parameter or binding annotation. Its def is
+		// process-wide, so it needs no mirror. See stdstruct.go.
 		return named(d)
 	}
 	if d, isStdHost := g.stdHostNamed(st.Name); isStdHost {
 		// A stdlib `pub host type` this module MENTIONS: a `Bytes` parameter or
-		// binding annotation. Its Go type is declared in rt, so it needs no
-		// mirror and no import. Asked beside the three lookups above because it
+		// binding annotation. Its def is process-wide, so it needs no
+		// mirror. Asked beside the three lookups above because it
 		// is the same question about a fourth declaration kind — and unlike
 		// them there is no DECLARED case to ask first, because this builder has
 		// no declaration path for `*ast.ExternType`. See stdhost.go.
@@ -1473,9 +1425,8 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 		return kindInvalid
 	}
 	// A name this file does not declare may still be a sibling file's
-	// INTERFACE, and an existential over one is `rt.Dyn` in every package —
-	// the same Go type, so nothing has to be mirrored except the interface's
-	// own method shape. Asked ahead of the foreign TYPE lookup only because
+	// interface, mirrored here by its method shape. Asked ahead of the
+	// foreign type lookup only because
 	// the two populations are disjoint and this is the cheaper question; the
 	// order carries no meaning. See existential.go.
 	if d, isForeign := g.foreignIface(st.Name); isForeign {
@@ -1487,7 +1438,7 @@ func (g *gen) typeOf(te ast.TypeExpr) kind {
 	// A STDLIB interface this module MENTIONS: `fn show(d: Display)`. Its
 	// method shape is a spec row and its dispatch table lives in rt, so —
 	// exactly like the opaque and monomorphic-enum lookups above — it needs no
-	// mirror and no import. Asked AFTER the sibling-file lookup so a user
+	// mirror. Asked AFTER the sibling-file lookup so a user
 	// declaration of the same name always wins, which is the analyzer's own
 	// "project wins" shadowing rule and is what makes a name-keyed collapse
 	// impossible here. See stdiface.go.
@@ -1525,10 +1476,9 @@ func typeText(te ast.TypeExpr) string {
 	return te.TypeString()
 }
 
-// --- emitting the declarations ---------------------------------------------
+// --- the declarations ------------------------------------------------------
 
-// typeDecl replays a declaration's recorded refusals at its own position and,
-// if it survived them, emits its Go type declaration.
+// typeDecl replays a declaration's recorded refusals at its own position.
 func (g *gen) typeDecl(n ast.Node) {
 	var name string
 	switch t := n.(type) {
@@ -1540,26 +1490,24 @@ func (g *gen) typeDecl(n ast.Node) {
 		name = t.Name
 	}
 	if d := g.types[name]; d != nil && d.rtDeclared {
-		// A stdlib opaque newtype: its Go type is hand-written in rt, so there
-		// is nothing to emit and no refusal to replay. Ahead of the identity
-		// check below because the shared def carries no declaration node — it
-		// outlives the AST that anchored it. See opaque.go.
+		// A stdlib opaque newtype: the process-wide def records no refusal to
+		// replay. Ahead of the identity check below because the shared def
+		// carries no declaration node; it outlives the AST that anchored it.
+		// See opaque.go.
 		return
 	}
 	if tpl := g.genericTemplates[name]; tpl != nil && tpl.why == "" {
 		// A generic struct declaration whose instantiations lower. There is
-		// nothing to EMIT — a template is not a Go type, only its instances are
-		// — and nothing to REPLAY: the def's `generic type` refusal is exactly
-		// the gap generictype.go closes, and reporting it here would refuse
-		// every file that declares one however well its instances lower.
+		// nothing to replay: the def's `generic type` refusal is the gap
+		// generictype.go closes, and reporting it here would refuse every
+		// file that declares one however well its instances lower.
 		//
 		// The refusal is left ON the def rather than removed, because a bare
 		// `Box` mention (a generic name with no arguments, which is not a type)
 		// resolves through namedType to this def and needs a reason to report.
 		// unloweredReason reads the LIST; removing the entry there would make
 		// it synthesize a placeholder instead, which is the cascade
-		// cascadereason_test.go exists to prevent. See generictype.go and
-		// TestGenericTemplateWithoutArgumentsKeepsItsOwnRefusal.
+		// cascadereason_test.go exists to prevent. See generictype.go.
 		return
 	}
 	d := g.types[name]
@@ -1573,11 +1521,7 @@ func (g *gen) typeDecl(n ast.Node) {
 }
 
 // replayTypeRefusals reports at `at` everything the declaration was refused
-// for while its table entry was built, and probes each refusal's subtree.
-//
-// Split from typeDecl because a BLOCK-LOCAL declaration replays at its
-// statement position (blockTypeDeclStmt) while its Go type is emitted at
-// package level, so the two halves do not happen together.
+// for while its table entry was built.
 func (g *gen) replayTypeRefusals(d *typeDef, at ast.Node) {
 	for _, r := range d.refusals {
 		g.reject(r.construct, r.detail, at)
@@ -1596,8 +1540,8 @@ func (g *gen) replayTypeRefusals(d *typeDef, at ast.Node) {
 // own: the builder lowers it at the type the checker gave it.
 //
 // The four are one concept and are listed together everywhere they appear
-// (native.go's tag comments, stdprelude.go's signature rule, generic.go's type
-// argument rule), so they are asked about through one predicate rather than
+// (native.go's tag comments, stdprelude.go's signature rule), so they are
+// asked about through one predicate rather than
 // repeated switches that can drift apart. `{}` has no corpus site at
 // the equality position, which is exactly the hole a partial list would
 // leave.
@@ -1611,11 +1555,9 @@ func untypedLiteral(k kind) bool {
 
 // embedsVariant finds the variant of `want` that embeds a value of kind `from`.
 //
-// Split out of coerce so a caller can ASK whether the widening applies without
-// performing it. coerce is not side-effect free — a boxed payload takes the
-// address of a temporary, which emits a statement — so a speculative call would
-// leave stray Go behind. The list-literal element scan (collections.go's
-// elementKind) asks this question once per candidate.
+// It only answers: a caller asks whether the widening applies, and builds
+// the widening itself when it does (irlist.go). The list-literal element scan
+// (collections.go) asks this question once per candidate.
 //
 // An enum names each `embeds` variant after the type it embeds, and variant
 // names are unique, so the match is unambiguous by construction rather than by

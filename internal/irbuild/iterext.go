@@ -16,18 +16,9 @@ import (
 //
 // Two refusal keys meet here and are distinct: `unlowered Iter function` names
 // an `Iter.X` with no lowering, and `Iter over an unlowered source` names a
-// source whose `each_while` has no Go implementation.
+// source whose `each_while` has no walk the VM can run.
 // `13-iterators-and-pipes/string_iterators_test.nomi` exercises both, and
 // neither implies the other.
-//
-// # A tuple is an anonymous Go struct, so rt cannot name it
-//
-// Three functions here produce a tuple — `Map`'s pairs, `with_index`'s
-// `(Int, T)`, `partition`'s `(List<T>, List<T>)` — and a Nomi tuple lowers to a
-// per-package anonymous struct that rt has no way to spell. So each rt entry
-// point takes a CONSTRUCTOR closure and the call site emits it, which is the
-// shape maps.go already uses in the other direction for `rt.MapFromList`'s two
-// projections. One closure per pipeline BUILD, nothing per element.
 //
 // # `known_count` is answered from the static kind
 //

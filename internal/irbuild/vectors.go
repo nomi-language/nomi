@@ -107,9 +107,6 @@ type vectorFn struct {
 	// shared `Ordering`, "elem" `T`, "maybeElem" `Maybe<T>`,
 	// "maybeVector" `Maybe<Vector<T>>`, "nextItem" `Maybe<(T, Vector<T>)>`.
 	result string
-	// ops records which element operation the rt call needs appended: "" none,
-	// "eq", "hash", "cmp", or "render" for a rendering.
-	ops string
 }
 
 // vectorFuncs is the lowered surface of `std/vectors.nomi`: the functions of
@@ -131,11 +128,11 @@ var vectorFuncs = map[string]vectorFn{
 	"concat":    {rtCall: "rt.VectorConcat", vecs: 2, result: "vector"},
 	"next_item": {rtCall: "rt.VectorNextItem", vecs: 1, result: "nextItem"},
 
-	"equal":     {rtCall: "rt.VectorEqual", vecs: 2, result: "bool", ops: "eq"},
-	"compare":   {rtCall: "rt.VectorCompare", vecs: 2, result: "ordering", ops: "cmp"},
-	"hash":      {rtCall: "rt.VectorHash", vecs: 1, result: "int", ops: "hash"},
-	"to_string": {rtCall: "rt.FormatVector", vecs: 1, result: "string", ops: "display"},
-	"inspect":   {rtCall: "rt.FormatVector", vecs: 1, result: "string", ops: "debug"},
+	"equal":     {rtCall: "rt.VectorEqual", vecs: 2, result: "bool"},
+	"compare":   {rtCall: "rt.VectorCompare", vecs: 2, result: "ordering"},
+	"hash":      {rtCall: "rt.VectorHash", vecs: 1, result: "int"},
+	"to_string": {rtCall: "rt.FormatVector", vecs: 1, result: "string"},
+	"inspect":   {rtCall: "rt.FormatVector", vecs: 1, result: "string"},
 }
 
 // vectorSpec is the `Vector` row of stdGenHostSpecs, resolved by (origin, name)

@@ -98,8 +98,9 @@ func irRetainedEnumKindIn(d *typeDef, outer []*typeDef) bool {
 			// a boxed slot. A user struct or enum there is decided
 			// co-inductively (irNominalCoinductive), and the other boxed
 			// payload admitted is a tuple naming the enum itself
-			// (irSelfTuplePayload), which compares kinds without re-entering;
-			// boxing is a Go spelling and the VM holds records by reference.
+			// (irSelfTuplePayload), which compares kinds without re-entering.
+			// The VM holds records by reference, so a boxed slot's value is
+			// built and read as any other's.
 			payload := v.payloads[0].k
 			if irSelfPayload(d, payload) || irSlotlessPayload(payload) {
 				continue
@@ -499,7 +500,7 @@ func irRetainedEmbedIn(d *typeDef, v *variantDef, outer []*typeDef) bool {
 // embedWiden widens a value of an embedded type into its `embeds` variant, as
 // widenIntoVariant does: the tag and the value in its slot, or the tag alone
 // for a marker. The widened literal is mobile and a marker's source is not
-// spelled at all, so a source with effects (`Wrapped(load())`) is forced
+// an operand of it, so a source with effects (`Wrapped(load())`) is forced
 // into a temporary first.
 func (bl *irScalarBuilder) embedWiden(at ast.Node, src ir.Temp, d *typeDef, v *variantDef) (ir.Temp, kind, bool) {
 	if !bl.effectFree(src) {
@@ -1116,14 +1117,14 @@ func (bl *irScalarBuilder) variantFinish(at ast.Node, t *ast.StructLit, d *typeD
 			args[i] = val
 			continue
 		}
-		if n, stated := irGoDefaults[p.goDeflt]; stated {
-			args[i] = bl.goDefault(t, p.k, n)
+		if p.stdDeflt != nil {
+			args[i] = bl.stdDefault(t, p.k, *p.stdDeflt)
 			if args[i] == ir.NoTemp {
 				return no()
 			}
 			continue
 		}
-		if p.goDeflt == "" && p.deflt != nil && d.foreign != "" {
+		if p.deflt != nil && d.foreign != "" {
 			val, ok := bl.foreignFieldDefault(t, d, v.nomi, p.nomi, p.k)
 			if !ok {
 				return no()
@@ -1131,7 +1132,7 @@ func (bl *irScalarBuilder) variantFinish(at ast.Node, t *ast.StructLit, d *typeD
 			args[i] = val
 			continue
 		}
-		if p.goDeflt != "" || p.deflt == nil || d.foreign != "" {
+		if p.deflt == nil || d.foreign != "" {
 			return no()
 		}
 		val, ok := bl.declDefault(p.deflt, p.k)

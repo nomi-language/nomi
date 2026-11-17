@@ -44,7 +44,6 @@ func TestHostPkg_ABareHostDeclarationKeepsItsRefusal(t *testing.T) {
 			TypeParams: []ast.TypeParam{{Name: "T"}}}},
 		{"a where-bounded host fn", &ast.ExternFunc{Name: "f", ForeignName: "ffi.F",
 			WhereClauses: []ast.WhereConstraint{{Name: "T"}}}},
-		{"an impl item", &ast.ExternFunc{Name: "f", ForeignName: "ffi.F", ImplFunction: true}},
 	} {
 		if hostBoundFn(bad.fn) {
 			t.Errorf("%s was claimed as Go-bound", bad.what)

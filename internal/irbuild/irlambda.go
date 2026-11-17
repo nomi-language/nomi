@@ -8,11 +8,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// irLambdaPlan holds Go spelling facts beside the executable closure body.
-// Bodies contain fresh bindings and effects followed by an expression, with
-// plain parameters and stable captures.
-// Enclosing functions combine stable captures with no rebinding; lambdas in
-// test bodies are declined.
+// irLambdaPlan is what the builder keeps about the closure an `ir.FuncValue`
+// builds, for a later call through a local alias (callablePlan): the
+// parameters' names and kinds, the default suppliers and the signalling form.
 type irLambdaPlan struct {
 	// ctl is the signalling convention the enclosing Iter call widened this
 	// callback to, or irCtlNone.
@@ -21,11 +19,10 @@ type irLambdaPlan struct {
 	// names are the parameters' names a call writes, positionally: the
 	// source's, or for a partial application's lambda the callee's
 	// (partialSlots.names).
-	names    []string
-	body     *irScalarPlan
-	params   []kind
-	group    *irLambdaGroup
-	supplier int // -1 for the lambda itself; otherwise the supplied parameter slot
+	names  []string
+	body   *irScalarPlan
+	params []kind
+	group  *irLambdaGroup
 	// entry, of kind entryKind, is the closure a call that leaves an
 	// argument out goes through, when this is a partial whose callee has a
 	// computed default the partial leaves unmentioned before an open slot's
@@ -38,8 +35,8 @@ type irLambdaPlan struct {
 	entryGroup *irLambdaGroup
 }
 
-// A literal and its supplier closures share parameter spelling. Suppliers are
-// executable FuncValues in the parent graph, referenced by their temporaries.
+// A literal and its supplier closures share parameter kinds. Suppliers are
+// FuncValues in the parent graph, referenced by their temporaries.
 type irLambdaGroup struct {
 	params    []kind
 	suppliers []ir.Temp
@@ -477,7 +474,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	if po, partial := bl.partialOpen[t]; partial {
 		names = po.names
 	}
-	bl.side(n.Dst(), irScalarSide{k: fk, lambda: &irLambdaPlan{ctl: child.ctl, source: t, names: names, body: plan, params: params, group: group, supplier: supplier}})
+	bl.side(n.Dst(), irScalarSide{k: fk, lambda: &irLambdaPlan{ctl: child.ctl, source: t, names: names, body: plan, params: params, group: group}})
 	return n.Dst(), fk, true, true
 }
 

@@ -5,23 +5,19 @@ package irbuild
 // A Supervisor is a retained value kind: a boot result field, an app-field
 // read, and the parameter of std's Nomi-bodied `Supervisor.new` and
 // `Supervisor.flush`. `Supervisor.spawn(sup, fn -> body)` is a host crossing
-// spelled with the `rt.SupervisorSpawn` target, and
-// `Supervisor.spawn_all(sup, source, f)` one spelled `rt.SupervisorSpawnAll`,
-// answering supervised `Task<Unit>` handles. The two module-private externs
+// to `rt.SupervisorSpawn`, and `Supervisor.spawn_all(sup, source, f)` one to
+// `rt.SupervisorSpawnAll`, answering supervised `Task<Unit>` handles. The two module-private externs
 // the Nomi bodies call, `new_exact` and `flush_bounded`, are frame-taking rt
 // hosts (irFrameHost). The VM runs all of them on the rt supervisor
 // runtime.
 //
 // A call that omits trailing defaulted arguments of a std function names the
-// `_ARITY<n>` wrapper the declaring module emits. irStdArityRetain builds that
-// wrapper a second time as an ordinary `ir.Func` only the VM reads: the
-// written parameters, the omitted defaults lowered in the declaring module's
-// scope as fillParamDefaults does, and a call of the full body. A call whose
+// function's `_ARITY<n>` wrapper. irStdArityRetain builds that wrapper as an
+// ordinary `ir.Func`: the written parameters, the omitted defaults lowered in
+// the declaring module's scope, and a call of the full body. A call whose
 // named arguments skip a defaulted parameter fills that hole with the
 // module's `_DEFAULT<slot>` accessor, which irStdSlotRetain builds the same
-// way. The Go the declaring module emits for a wrapper or accessor is a stub
-// recorded as not lowered (stdUnloweredWrappers), so a native program that
-// reaches one is refused.
+// way.
 
 import (
 	"fmt"
@@ -30,8 +26,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
-
-	"github.com/nomi-language/nomi/rt"
 )
 
 // irSupervisorKind reports the std/supervisors Supervisor kind.
@@ -98,17 +92,9 @@ type irStdArity struct {
 	arity int
 }
 
-// irGoDefaults is the value of each Go-stated std enum field default, keyed by
-// the constant the builder's `expr` text spells in its place.
-var irGoDefaults = map[string]int64{
-	"rt.BackoffDefaultMaxRestarts": rt.BackoffDefaultMaxRestarts,
-	"rt.BackoffDefaultMaxElapsed":  int64(rt.BackoffDefaultMaxElapsed),
-}
-
 // irStdArityRetain builds the `_ARITY<arity>` wrapper of f for the VM, when
 // the full body is retained in this module and every omitted default lowers.
 func (g *gen) irStdArityRetain(f *stdFunc, fd *ast.FuncDef, arity int) {
-	// VM-only: no Go names what the build resolves.
 	if g.irMod == nil || arity >= len(f.params) {
 		return
 	}
@@ -150,7 +136,7 @@ func (g *gen) irStdArityRetain(f *stdFunc, fd *ast.FuncDef, arity int) {
 		return
 	}
 	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: f.result, sides: sh.sides,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}, vmOnly: true}
+		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	args := make([]ir.Temp, len(f.params))
 	for i, p := range fd.Params[:arity] {
 		args[i] = sh.params[p.Name]
@@ -520,9 +506,9 @@ func (g *gen) stdShortCandidates(owner, method, module string) []*stdFunc {
 	return out
 }
 
-// goDefault is a std enum field's Go-stated default n at kind k: an Int, or a
-// wrapping distinct over one such as Duration.
-func (bl *irScalarBuilder) goDefault(at ast.Node, k kind, n int64) ir.Temp {
+// stdDefault is a std enum field's default n, an rt constant, at kind k: an
+// Int, or a wrapping distinct over one such as Duration.
+func (bl *irScalarBuilder) stdDefault(at ast.Node, k kind, n int64) ir.Temp {
 	c := ir.NewInt(bl.g.irNodePos(at), bl.f.NewTemp(), n)
 	bl.b.Append(c)
 	if k == kindInt {
@@ -574,7 +560,6 @@ func (bl *irScalarBuilder) supervisorSpawnAll(t *ast.Call) (ir.Temp, kind, bool,
 // every parameter before slot, or slot, none, for a default that reads no
 // earlier parameter (stdInstances.defaultAccessor).
 func (g *gen) irStdSlotRetain(f *stdFunc, fd *ast.FuncDef, from, slot int) {
-	// VM-only: no Go names what the build resolves.
 	if g.irMod == nil {
 		return
 	}
@@ -601,7 +586,7 @@ func (g *gen) irStdSlotRetain(f *stdFunc, fd *ast.FuncDef, from, slot int) {
 		return
 	}
 	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: f.params[slot], sides: sh.sides,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}, vmOnly: true}
+		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	args := make([]ir.Temp, slot-from+1)
 	for i, p := range fd.Params[from:slot] {
 		args[i] = sh.params[p.Name]

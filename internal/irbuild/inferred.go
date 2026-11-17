@@ -257,9 +257,9 @@ func (g *gen) project(t analysis.Type) kind {
 		if ty.Origin == boolOrigin && ty.Name == boolName {
 			return kindBool
 		}
-		// The two prelude enums are generic and DO have a representation:
-		// a Go generic type in rt, instantiated per type-argument tuple.
-		// See prelude.go, whose identity rule is this file's own.
+		// The prelude enums are generic and have a representation: a def
+		// interned per type-argument tuple. See prelude.go, whose identity
+		// rule is this file's own.
 		if k, isPrelude := g.projectPreludeEnum(ty); isPrelude {
 			return k
 		}
@@ -426,8 +426,7 @@ func (g *gen) project(t analysis.Type) kind {
 		return kindInvalid
 	}
 
-	// AnonStructType (structural and UNORDERED in Nomi, ordered in Go),
-	// TypeParam_ and BoundAliasType (generics, which need the dictionary).
+	// AnonStructType, TypeParam_ and BoundAliasType (generics, which need the dictionary).
 	return kindInvalid
 }
 
@@ -437,7 +436,7 @@ func (g *gen) project(t analysis.Type) kind {
 // shape cross-checks the declaration against what the analyzer says the type
 // is. It cannot fail while `(Origin, Name)` is a real identity — which is the
 // reason to check it: if it ever fails, the identity rule has broken somewhere
-// upstream, and a refusal is the only answer that does not emit against a
+// upstream, and a refusal is the only answer that does not lower against a
 // layout the analyzer disagrees with.
 //
 // The SIBLING branch keeps a sibling's type reachable by INFERENCE as it is by

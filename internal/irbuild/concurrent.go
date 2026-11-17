@@ -104,7 +104,7 @@ func taskElem(k kind) (kind, bool) {
 // ""`), and `Task.spawn_all` is an unsettled `pub host fn` whose rt binding
 // lives in THIS file rather than in the index. So inside std/tasks there is no
 // index entry to read names from, and that skip is correct: it is what stops
-// an unlowered function being lent a Go name.
+// an unlowered function being bound as a callee.
 //
 // A lookup like that is correct for an entry module and silently empty for the
 // declaring module, and only the real stdlib-test path shows it; a check built
@@ -132,9 +132,9 @@ func taskPlacement(fn taskFn, args []ast.Node) (argPlan, bool) {
 // a constructor call the checker recorded no instantiation for.
 //
 // Claims ONLY a Channel, by spec pointer through channelElem, and only when the
-// owner it reads back is `Channel` — a wanted `Sender<Int>` is not a
-// constructor's result and answering one would spell `rt.ChannelUnbuffered` into
-// a position that cannot hold it.
+// owner it reads off the kind is `Channel`. A wanted `Sender<Int>` is not a
+// constructor's result, and answering one would build a channel at a position
+// that cannot hold it.
 func (g *gen) channelWantedInstance(t *ast.Call) (kind, bool) {
 	want, found := g.wantOf[t]
 	// kindInvalid: lookup — asks whether a coercion target exists at all; a miss leaves the caller's own refusal to name the gap.

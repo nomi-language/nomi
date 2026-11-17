@@ -349,8 +349,7 @@ func (g *gen) irTypeSym(d *typeDef) *ir.Symbol {
 // `duration.Duration` rather than `Duration`. So the name is also the
 // identity as far as runtime values are concerned, and a bare one is a silent
 // wrong answer: a value without it misses every impl and `==` falls back to
-// structural comparison, with no error. Nothing else would catch a bare name:
-// no emitted text reads a symbol's name. irdistinct_identity_test.go holds
+// structural comparison, with no error. irdistinct_identity_test.go holds
 // every identity qualified.
 //
 // THE QUALIFIER IS THE DECLARING MODULE'S AND NOT THIS GEN'S. A MIRROR — a

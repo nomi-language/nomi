@@ -46,21 +46,20 @@ import (
 // *typeDef its declaration produced (types.go), and a *typeDef belongs to
 // exactly one file's gen, so two files cannot exchange a struct, enum or
 // distinct type without a translation between them (foreign.go's mirrors).
-// `Int` is `int64` in every file and needs none. See scalarKind, which states
+// `Int` is the same kind in every file and needs none. See scalarKind, which states
 // the same boundary for the stdlib.
 //
 // # Reference cycles between files
 //
-// Nomi's analyzer resolves names whole-program, so the file import graph MAY
-// be cyclic and order never matters. The builder assigns each file a Go
-// package name in its kind text and tracks which files reference which:
+// Nomi's analyzer resolves names whole-program, so the file import graph may
+// be cyclic and order never matters. The builder gives each file a unit
+// package name (package doc, "Unit packages") and records which files
+// reference which (closeReferences):
 //
-//   - The cycle is detected on the cross-file REFERENCE graph, not the import
-//     graph. `import` alone adds no edge, so two files that import each other
-//     and reference nothing of each other's lower fine.
-//   - Every member of a reference cycle shares one package (component.go),
-//     and closesGoCycle refuses an edge only when it would still close a
-//     cycle across packages, at the position of the reference that closes it.
+//   - The closure is over the cross-file reference graph, not the import
+//     graph. `import` alone adds no edge.
+//   - Every file of one import cycle shares one unit package name
+//     (component.go).
 
 // fileFunc is one sibling file's top-level function as a call site sees it.
 type fileFunc struct {
@@ -172,7 +171,7 @@ func (g *gen) hasPartnerTest() bool {
 	return false
 }
 
-// fileUnit is one user file, under the Go package name its kind text uses.
+// fileUnit is one user file, with its unit package name.
 type fileUnit struct {
 	// key is the analyzer's module-path key, and what a refusal names.
 	key string
@@ -200,8 +199,8 @@ type fileUnit struct {
 // Exactly one of fn and once is set. Two kinds of declaration share one index
 // because they share the question a bare mention asks — "which file declares
 // the thing this name resolves to?" — and closeReferences needs the answer for
-// both: a bare `once` read emits `nomimodN.NomiOnce_x`, which is a Go import as
-// surely as a bare call is. Discriminating on which field is set, rather than
+// both: a bare `once` read references the declaring file as surely as a bare
+// call does. Discriminating on which field is set, rather than
 // keeping two maps, is what makes it impossible for a call site to find a
 // `once` and lower it as a function.
 type fileSite struct {
@@ -235,12 +234,12 @@ type fileIndex struct {
 	ownerMembers map[implMemberKey][]implMemberSite
 	// implUnits is which units declare an impl block for which type
 	// DECLARATION, read as syntax before any type is resolved. closeReferences
-	// needs it to record the Go import edge a type-qualified call emits; see
+	// needs it to record the edge a type-qualified call adds; see
 	// implUnitsByDecl.
 	implUnits map[ast.Node][]int
 	// reaches[i][j] is true when file i references file j, directly or
 	// transitively. reaches[j][i] at an i→j reference site therefore means
-	// that reference CLOSES a cycle, which is the exact condition Go rejects.
+	// that reference closes a cycle.
 	reaches [][]bool
 }
 
@@ -269,9 +268,6 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 			}
 			switch d := n.(type) {
 			case *ast.FuncDef:
-				if d.ImplFunction {
-					continue
-				}
 				shell := fileFuncShell(reg, d, strings.HasPrefix(m.Name, "std/"))
 				u.funcs[d.Name] = shell
 				// One declaration, one entry. A duplicate `fn` name in one
@@ -377,9 +373,6 @@ func (x *fileIndex) resolveSignatures(gens []*gen) {
 			var fd *ast.FuncDef
 			switch d := n.(type) {
 			case *ast.FuncDef:
-				if d.ImplFunction {
-					continue
-				}
 				fd = d
 			case *ast.ExternFunc:
 				if !hostCallable(d) {
@@ -460,7 +453,7 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 // `EffectsApp` through ITS file's scope, and resolving that name at a caller
 // that never imported it would answer nothing — or, worse, answer with a
 // DIFFERENT `EffectsApp` the caller does import, which is a silent wrong answer
-// rather than a refusal. So the kinds here belong to the declaring package, and
+// rather than a refusal. So the kinds here belong to the declaring gen, and
 // a call site translates them into the caller's through importKind. That
 // translation is what makes the boundary crossable: a *typeDef belongs to
 // exactly one file's gen, which is why the caller gets its own. See
@@ -470,7 +463,7 @@ func fileFuncShell(reg *typeRegistry, fd *ast.FuncDef, inStd bool) *fileFunc {
 // that is a contract rather than a coincidence: paramKind's own doc says it is
 // the ONE implementation of "which parameters resolve", so a second walk here
 // that refused a shape funcDecl lowers would refuse a call the declaring file
-// compiles, for instance a destructuring parameter whose pattern head NAMES a
+// lowers, for instance a destructuring parameter whose pattern head NAMES a
 // type and is its own annotation (`pub fn shift(Point{x, y}) -> Int`).
 //
 // A signature this builder cannot type is ECHOED, not reported. Every user file
@@ -531,20 +524,18 @@ func (g *gen) refuseFileSig(f *fileFunc, te ast.TypeExpr) {
 // `owner.member` where owner resolves to another file counts, whether or not
 // the site is a call, whether or not it is inside a subtree that will be
 // refused, and whether or not `owner` happens to be shadowed by a local at
-// that point. Over-counting can only over-refuse a cycle; under-counting
-// would miss one.
+// that point. Over-counting can only report a cycle that is not there;
+// under-counting would miss one.
 //
-// A BARE name is an edge on the same footing as `owner.member`, and it has to
-// be: `import api.{make}` then `make("Ada")` spells `nomimodN.Nomi_make`, which
-// references the file as surely as `api.make("Ada")` does; once.go's
-// importedOnce depends on this edge. Because a bare Ident is
-// looked up in the file's MODULE scope, a local variable that shadows an
+// A bare name is an edge on the same footing as `owner.member`: `import
+// api.{make}` then `make("Ada")` references the file as surely as
+// `api.make("Ada")` does. Because a bare Ident is
+// looked up in the file's module scope, a local variable that shadows an
 // imported name contributes an edge it does not really need; that is the same
-// over-counting the shadowed-`owner` case above already accepts, for the same
-// reason, and it can only over-refuse a cycle.
+// over-counting the shadowed-`owner` case above already accepts.
 //
-// A TYPE reference is an edge on the same footing, and it has to be: naming
-// another file's struct spells `nomimodN.NomiT_X`, which references the file as
+// A type reference is an edge on the same footing: naming another file's
+// struct references the file as
 // surely as calling its function does. With mirrors, leaving type references
 // out would let file A call into B while B names A's type, a cycle the graph
 // would miss.
@@ -622,14 +613,14 @@ func (x *fileIndex) walkReferences(fa *analysis.FileAnalysis, from int, n ast.No
 			// `T.member` may resolve to an impl block in ANY file of the
 			// module, including one this file neither imports nor mentions
 			// otherwise — the orphan rule admits `impl I for T` in T's module
-			// and a Nomi module is several FILES. So the Go import edge a
-			// type-qualified call emits is not implied by any edge above, and it
+			// and a Nomi module is several FILES. So the edge a
+			// type-qualified call adds is not implied by any edge above, and it
 			// can be implied by nothing at all: `thing.nomi` with
 			// a bare `import alpha` that references nothing of alpha, plus
 			// `impl Alpha for Thing` in alpha.nomi, resolves `Thing.go` from a
 			// third file which mentions only `thing`. Every recorded edge
-			// there is to `thing`, and Go would still be handed
-			// main -> alpha. Under-counting is the direction this file refuses
+			// there is to `thing`, and the call reaches alpha, so the edge
+			// is main -> alpha. Under-counting is the direction this file refuses
 			// to be wrong in; see the doc comment. See siblingimpl.go.
 			for _, to := range x.implUnitsFor(fa, owner.Name) {
 				if to != from {

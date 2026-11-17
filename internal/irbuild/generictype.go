@@ -11,7 +11,7 @@ import (
 //
 // # Five populations under one key
 //
-// `generic type` is emitted from several sites and covers five populations
+// `generic type` is reported from several sites and covers five populations
 // that need five different things:
 //
 //	A  a generic DECLARATION             types.go declModifiers
@@ -29,32 +29,26 @@ import (
 // reached when the enclosing generic FUNCTION is itself monomorphized per call
 // site (genericmono.go).
 //
-// # Why monomorphization and not a Go generic type
+// # One def per instantiation
 //
-// Not a preference. `kind` is `{tag, *typeDef}` and a named type's identity IS
-// its `*typeDef` pointer (types.go's header), so every downstream mechanism —
-// field access, boxing, slot layout, the impl tables keyed on `kind`, the
-// inspector cache — reads a def with CONCRETE field kinds. A single
-// `type NomiT_Box[T any] struct{ F_item T }` would need each of those to carry
-// a substitution alongside the pointer, which is a second identity model beside
-// the one the package is built on. One def per instantiation reuses all of it:
-// `Box<Inner>` is an ordinary struct def whose field kind happens to have been
-// computed under a substitution, and nothing downstream can tell.
+// `kind` is `{tag, *typeDef}` and a named type's identity is its `*typeDef`
+// pointer (types.go's header), so every downstream mechanism (field access,
+// boxing, slot layout, the impl tables keyed on `kind`) reads a def with
+// concrete field kinds. One def per instantiation reuses all of it:
+// `Box<Inner>` is an ordinary struct def whose field kind was computed under a
+// substitution, and nothing downstream can tell.
 //
 // That is also what stdgenstruct.go and prelude.go do for the std and prelude
-// families — `buildGenStructDef` and `buildPreludeDef` each construct one
-// `*typeDef` per argument tuple. This is the same mechanism over the
-// declaration kind neither of those can read: a USER declaration, whose Go
-// type this package must EMIT rather than find in rt.
+// families: `buildGenStructDef` and `buildPreludeDef` each construct one
+// `*typeDef` per argument tuple. This is the same mechanism over a user
+// declaration.
 //
-// # PER-GEN, not process-wide
+// # Per gen, not process-wide
 //
 // stdgenstruct.go interns process-wide because every admitted argument is
-// `packageNeutral` — `rt.Set[int64]` renders identically in every generated
-// package. A user instance cannot be: `Box<Inner>`'s field type is
-// `NomiT_Inner`, a type ONE generated package declares. So the intern table is
-// `g.genericInsts`, per gen, and the Go type is emitted into the package that
-// created it. A cross-package instance is named through foreign.go's mirror
+// `packageNeutral`. A user instance cannot be: `Box<Inner>`'s field kind is
+// this gen's def for `Inner`. So the intern table is `g.genericInsts`, per
+// gen. Another file's instance is named through foreign.go's mirror
 // (foreigngeneric.go).
 //
 // # A declaration-level bound is admitted
@@ -73,15 +67,15 @@ import (
 //
 // # The rendered name is the bare declaration name
 //
-// `nomi` is what the derived inspector emits (`rt.InspectStruct(def.nomi, …)`)
-// and what `qualifiedNomiName` module-qualifies for `rt.TypeID`:
+// `nomi` is the name the derived Debug rendering shows and what
+// `qualifiedNomiName` module-qualifies for the type's run-time name:
 //
 //	b = Box{item: Inner{value: 7}}   ->   Debug.inspect(b) == "Box{item: Inner{value: 7}}"
 //
 // No type arguments. So an instance's `nomi` is "Box" and NOT "Box<Inner>",
 // which is the opposite of genStructNames' choice for the std family — and the
 // difference is not an inconsistency. A std generic struct never reaches the
-// derived inspector, because std writes its own `impl Debug`; its `nomi` is a
+// derived Debug rendering, because std writes its own `impl Debug`; its `nomi` is a
 // collision-detection key and a refusal spelling, not a rendering. Here `nomi`
 // IS the rendering.
 //
@@ -116,8 +110,8 @@ type genericTemplate struct {
 	// because a type ARGUMENT list is positional.
 	params []string
 	// why and whyDetail are the reason no instance of this template can be
-	// built — a decorator, a body item, or an impl block naming it that cannot
-	// be instantiated. Empty when instantiation is admitted.
+	// built: a decorator, or an impl block naming it that cannot be
+	// instantiated. Empty when instantiation is admitted.
 	//
 	// Carried on the TEMPLATE rather than recomputed per instantiation so
 	// every use site reports one reason, and so the impl scan is paid once.
@@ -241,17 +235,13 @@ func (g *gen) newGenericTemplate(n ast.Node, name string, tps []ast.TypeParam, n
 // and `keyword` is the only thing that differs.
 func (g *gen) templateWall(tpl *genericTemplate) (string, string) {
 	var decorators []ast.Decorator
-	var items []ast.Node
-	keyword := "struct"
 	switch decl := tpl.decl.(type) {
 	case *ast.StructDef:
-		decorators, items = decl.Decorators, decl.Items
+		decorators = decl.Decorators
 	case *ast.EnumDef:
-		decorators, items = decl.Decorators, decl.Items
-		keyword = "enum"
+		decorators = decl.Decorators
 	case *ast.TypeDef:
-		decorators, items = decl.Decorators, decl.Items
-		keyword = "type"
+		decorators = decl.Decorators
 	}
 	for _, dec := range decorators {
 		if dec.Name == "derive" {
@@ -260,9 +250,6 @@ func (g *gen) templateWall(tpl *genericTemplate) (string, string) {
 			continue
 		}
 		return "decorator", tpl.nomi + " @" + dec.Name
-	}
-	if len(items) > 0 {
-		return "type body item", keyword + " " + tpl.nomi
 	}
 	// An attached `//!` test does not wall a template, for declModifiers'
 	// reason: a line in a doc comment cannot change what the type is, and the
@@ -327,8 +314,8 @@ func (g *gen) genericInstance(tpl *genericTemplate, args []kind) (kind, bool) {
 			return named(d), true
 		}
 	}
-	d := &typeDef{ // The BARE declaration name, because this is what the derived inspector
-		// renders and what qualifiedNomiName module-qualifies. See the header.
+	d := &typeDef{ // The bare declaration name, because this is what the derived Debug
+		// rendering shows and what qualifiedNomiName module-qualifies. See the header.
 		nomi: tpl.nomi, decl: tpl.decl, line: tpl.decl.LineNum(), isEnum: tpl.enumDecl() != nil, isDistinct: tpl.distinctDecl() != nil, genericOf: tpl, genericArgs: args, lowerable: true}
 	if g.genericInsts == nil {
 		g.genericInsts = map[string][]*typeDef{}
@@ -369,10 +356,9 @@ func (g *gen) genericInstance(tpl *genericTemplate, args []kind) (kind, bool) {
 	// exactly as it is in buildTypes, where the identical loop runs over every
 	// def. Two passes over one list, each doing the half that is its own.
 	d.boxFields()
-	// AFTER the field boxing, which is buildTypes' order and is load-bearing
-	// there for a reason that applies here unchanged: a boxed field is a
-	// pointer, a pointer is never zero-sized, and zero-sizedness decides whether
-	// a payload gets a slot at all.
+	// After the field boxing, which is buildTypes' order, for a reason that
+	// applies here unchanged: a boxed field is never zero-sized, and
+	// zero-sizedness decides whether a payload gets a slot at all.
 	d.assignSlots()
 	g.settleLowerable([]*typeDef{d})
 	if !d.lowerable {
@@ -524,7 +510,7 @@ func (g *gen) isBoundTypeParam(name string) bool {
 // A type ARGUMENT is resolved by the ordinary g.typeOf, so `Box<List<Int>>`
 // works and `Box<SomeUnrepresentableType>` declines on the kindInvalid gate in
 // genericInstance rather than admitting a def with a field this package cannot
-// emit.
+// represent.
 //
 // It takes the NAME and the arguments rather than the node, because the two
 // spellings put the qualifier in different places: `Box<Inner>` is one

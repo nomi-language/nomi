@@ -30,8 +30,7 @@ package irbuild
 //   - a `Result<T, AssertionFailure>` outside the retained prelude payloads.
 //
 // `check` is lowered anywhere it is written, test body or not: its
-// delivery is a value, so no boundary decides it. The Go reader spells no
-// `check`, so a test body holding one is retained for the VM only.
+// delivery is a value, so no boundary decides it.
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"

@@ -8,7 +8,7 @@ import (
 // `.Exponential{max_restarts: 2}`, `.Off`, `.Circle(1.0)` — the leading-dot
 // variant shorthand in EXPRESSION position.
 //
-// # The dot means "the qualified spelling", so that is what is emitted
+// # The dot means "the qualified spelling", so that is what is lowered
 //
 // The analyzer resolves the dot against the EXPECTED TYPE at the position and
 // records the answer on the node: `ResolvedEnum` (ast.go's DotVariant and
@@ -21,8 +21,7 @@ import (
 //
 // Rewriting rather than reimplementing is not merely tidier. A second
 // construction path is where the zero-sized-payload rule and the
-// `embeds`-unwrap rule would drift, and both of those are wrong-answer bugs
-// rather than compile errors.
+// `embeds`-unwrap rule would drift, and both of those are wrong-answer bugs.
 //
 // # IDENTITY: this resolves a NAME
 //
@@ -47,8 +46,8 @@ import (
 // (`ResolvedEnum`) and not in the reference map, so that rung declines and the
 // chain falls through to `lookupVariant`, which reports
 // `type-qualified reference`: `c: Outcome<Unit> = Outcome.Cancelled` lowers
-// while `c: Outcome<Unit> = .Cancelled` would not, though `rt.Outcome[T]`
-// represents both.
+// while `c: Outcome<Unit> = .Cancelled` would not, though the two are one
+// value.
 //
 // So dotVariantBare asks by NAME before rewriting. variantalias.go's header
 // says a positional resolver "inherits fa.References' coverage exactly" and

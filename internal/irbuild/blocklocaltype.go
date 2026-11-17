@@ -8,47 +8,35 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// A `struct`, `enum`, `type` or `typealias` declared INSIDE a body.
+// A `struct`, `enum`, `type` or `typealias` declared inside a body.
 //
 // # Two facts decide the design
 //
-// **The Go type is LIFTED to package level, not emitted as a Go local type.**
-// Go does permit `type T struct{…}` inside a function body, so "emit it where it
-// was written" looks like the faithful choice. It is not available here for two
-// independent reasons:
+// **A block-local declaration is declared for the whole module, before any
+// body is lowered.** collectBlockTypeDecls walks every block under the
+// module's nodes and builds a shell for each declaration, and the layout
+// passes treat those shells as they treat module-level ones
+// (gen.declaredTypes). A block-local type gets the universal `impl Debug` a
+// module-level one gets (registerBlockLocalDebug), and it may be generic.
 //
-//   - **Go methods must be declared at package level.** Every declared Nomi type
-//     gets an `impl Debug` from the analyzer's universal-Debug synthesis, and an
-//     `impl` lowers to Go functions plus a dispatch registration
-//     (impl.go). A type declared inside one function body cannot be named by any
-//     of them.
-//   - **A function-local Go type cannot be GENERIC.** That fixes the ceiling of
-//     the local-type encoding at "monomorphic and method-free", which is not
-//     what a Nomi declaration is.
+// That is sound because the front end has already restricted what may be
+// asked. A use of a block-local name from outside its block is an analyzer
+// error ("undefined type"), so the builder is only ever asked about names the
+// checker approved at the position it approved them. A value of the type may
+// still leave the block (`w = { struct Loc {…}  Loc{n: 1} }`); outside it the
+// checker's type for the value is the declaration's own, and project finds
+// the def by that type and not by name (blockLocalOfType,
+// blockLocalTemplateOf).
 //
-// Lifting is sound because the front end has already restricted what may be
-// asked. A use of a block-local name from OUTSIDE its block is an analyzer error
-// ("undefined type"), so hoisting the Go declaration widens a scope nothing can
-// observe: the builder is only ever asked about names the checker approved at
-// the position it approved them. A VALUE of the type may still leave the
-// block (`w = { struct Loc {…}  Loc{n: 1} }`); outside it the checker's type
-// for the value is the declaration's own, and project finds the def by that
-// type rather than by name (blockLocalOfType, blockLocalTemplateOf).
+// **Identity is the declaration node, and the name-keyed table cannot express
+// it.** `gen.types` is a `map[string]*typeDef`, "the only place a type NAME
+// is looked up". Two bodies may each declare `Point` with a different field
+// set, and one map keyed on `"Point"` can hold one of them.
 //
-// **Identity is the DECLARATION NODE, and the name-keyed table is the one thing
-// that could not express it.** typeRegistry.byDecl already keys every user type
-// on the `ast.Node` that declared it and hands out program-unique Go names
-// (foreign.go), so the SPELLING side is already unique. `gen.types` is not: it
-// is a `map[string]*typeDef`, "the only place a type NAME is looked up". Two
-// bodies may each declare `Point` with a different field set, and one map keyed
-// on `"Point"` can hold one of them.
-//
-// So a block-local declaration goes into a SCOPED overlay instead, pushed and
-// popped with the block it was written in, and gen.namedType — which foreign.go
-// established as the single lookup seam — consults the innermost overlay first.
-// That is nestedfn.go's choice for the same question one level down: scoping
-// comes out right because it is the analyzer's own scoping, replayed rather than
-// reimplemented.
+// So a block-local declaration goes into a scoped overlay, pushed and popped
+// with the block it was written in, and gen.namedType, the single lookup
+// seam, consults the innermost overlay first. Scoping comes out right because
+// it is the analyzer's own scoping, replayed and not reimplemented.
 //
 // # A block-local type does not shadow a module-level one
 //
@@ -100,7 +88,7 @@ type blockTypeDecls struct {
 	imported map[string]*typeDef
 	// importedIfaces is the def of each monomorphic interface the imports
 	// bind, by the name it is bound under (bindBlockImports): a sibling
-	// file's mirror, a std interface's shared table, or a std interface's
+	// file's mirror, a std interface's shared def, or a std interface's
 	// program def. The module scope need not bind the name at all, as in a
 	// std module's `//!` prompt that opens with `import std::display.Display`.
 	importedIfaces map[string]*ifaceDef
@@ -158,8 +146,8 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 		return
 	}
 	if g.blockTypes == nil {
-		// renderTypesOnly and the other fixture paths build a gen literal
-		// rather than going through newGen, so the map may not exist.
+		// A fixture path may build a gen literal and not go through newGen,
+		// so the map may not exist.
 		g.blockTypes = map[*ast.Block]*blockTypeDecls{}
 	}
 	var scope *blockTypeDecls
@@ -358,7 +346,7 @@ func (g *gen) resolveBlockScope(scope *blockTypeDecls) {
 // interface the block's imports bind into the block's overlay under the name
 // the import binds, as the def of the declaration the checker resolved it to:
 // another file's type or interface by its mirror, a std type by the def its
-// analyzer type projects to, a std interface by its shared table or program
+// analyzer type projects to, a std interface by its shared def or program
 // def (importedIfaceDef). A generic type or interface is left to the
 // name-keyed lookups, and testImport declines an import that rebinds one.
 func (g *gen) bindBlockImports(scope *blockTypeDecls) {
@@ -653,8 +641,8 @@ func (g *gen) blockLocalAlias(name string) (kind, bool) {
 	return kindInvalid, false
 }
 
-// declaredAs reports whether the type NAME `owner` resolves to d in the scope
-// being emitted.
+// declaredAs reports whether the type name `owner` resolves to d in the scope
+// being lowered.
 //
 // The question every `Owner.member` site asks of a qualifier. A plain
 // `g.types[owner] == d` is right for a module-level declaration and always

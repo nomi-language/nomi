@@ -2,7 +2,7 @@ package irbuild
 
 // The body census reports, per function body the builder is offered, the
 // body's position class and whether an IR build was attempted for it.
-// Retention and read-back are `irFuncObserved`'s numbers; this hook counts the
+// Retention is `irFuncObserved`'s number; this hook counts the
 // bodies offered, including the ones the builder declines.
 //
 // It is a hook rather than a counter field for `irFuncObserved`'s reason: a

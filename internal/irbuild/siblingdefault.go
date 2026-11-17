@@ -26,7 +26,7 @@ import (
 // parameter (`b: Int = a * 2`).
 //
 // A generic `fn`'s instance gets its own accessors: the declaring unit builds
-// them while it emits the instance, with the instance's type arguments in
+// them while it lowers the instance, with the instance's type arguments in
 // scope, so a default whose type mentions `T` has a concrete type.
 
 // irFileSlotDefault identifies one accessor: the function or instance it
@@ -83,7 +83,7 @@ func (g *gen) unitGen(to int) *gen {
 // Called from funcDecl, so an instance of a generic template gets its own
 // with the template's type arguments in scope.
 func (g *gen) irFileSlotDefaults(fd *ast.FuncDef, sig *fnSig) {
-	if g.irMod == nil || g.files == nil || sig == nil || (!fd.Public && !g.hasPartnerTest()) || fd.ImplFunction ||
+	if g.irMod == nil || g.files == nil || sig == nil || (!fd.Public && !g.hasPartnerTest()) ||
 		len(sig.params) != len(fd.Params) || sig.dict != nil || sig.tps != nil {
 		return
 	}

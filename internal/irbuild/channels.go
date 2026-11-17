@@ -83,7 +83,8 @@ import (
 //
 // No result tag and no element-type source, because both come from the
 // checker's instantiated signature — see the file header. What a row carries is
-// the rt symbol, the arity, and whether Go needs the type argument written out.
+// the owner, the rt function's name, the arity, and which rows are the
+// constructors.
 type channelFn struct {
 	// owner is the Nomi type qualifying the call: `Channel`, `Sender` or
 	// `Receiver`. Part of the row rather than implied, because which of the
@@ -94,10 +95,9 @@ type channelFn struct {
 	rtCall string
 	// args is the Nomi arity.
 	args int
-	// explicitTypeArg is whether the call's Go-spelled `expr` names the type
-	// argument. True for exactly the two constructors, and for the same reason
-	// the Nomi side needs a turbofish: no parameter mentions T, so Go's own
-	// inference cannot supply it either.
+	// explicitTypeArg is true for exactly the two constructors, where no
+	// parameter mentions T and the Nomi side needs a turbofish or a target
+	// type. channelCall requires such a row's result to be a `Channel<T>`.
 	explicitTypeArg bool
 	// frame is whether the rt function takes `fr` ahead of the Nomi arguments.
 	//

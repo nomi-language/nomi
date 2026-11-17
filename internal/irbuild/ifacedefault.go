@@ -78,7 +78,7 @@ func (g *gen) irImplForwardDefault(d *implDef, it *implItem, fd *ast.FuncDef, pa
 		return kindInvalid, false
 	}
 	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: it.result, sides: sh.sides,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}, vmOnly: true}
+		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	pos := g.irNodePos(at)
 	call := ir.NewCall(pos, sh.fn.NewTemp(), ir.TailCall, callee, sh.paramTemps...)
 	bl.b.Append(call)
@@ -290,14 +290,14 @@ func (g *gen) ifaceDefaultsPending() bool {
 // `self` and the frame bound, as implFunc lowers an impl function.
 func (g *gen) emitIfaceDefault(inst *ifaceDefaultInst) {
 	g.at(inst.fd.Line)
-	prevTail, prevEmitting, prevBlock := g.tail, g.implEmitting, g.implBlock
+	prevEmitting, prevBlock := g.implEmitting, g.implBlock
 	prevSelf, prevInst, prevResult := g.defaultSelf, g.defaultInst, g.result
-	g.tail, g.implEmitting, g.implBlock = nil, nil, nil
+	g.implEmitting, g.implBlock = nil, nil
 	g.defaultSelf = &irDefaultSelf{iface: inst.iface, recv: inst.recv}
 	g.defaultInst = inst
 	g.result = inst.result
 	defer func() {
-		g.tail, g.implEmitting, g.implBlock = prevTail, prevEmitting, prevBlock
+		g.implEmitting, g.implBlock = prevEmitting, prevBlock
 		g.defaultSelf, g.defaultInst, g.result = prevSelf, prevInst, prevResult
 	}()
 	if inst.frame != nil {
@@ -317,7 +317,7 @@ func (g *gen) emitIfaceDefault(inst *ifaceDefaultInst) {
 	sig := irFuncSig{result: inst.result, decl: inst.fd, name: name, origin: irFromImpl}
 	sh := g.irFuncShellWithCallee(inst.fd, sig, inst.params, g.irCalleeSym(inst, name))
 	g.irImplPrologue(inst.fd, sh, inst.params)
-	produced, retained := g.irScalarLower(inst.fd, sig, nil, sh, inst.result)
+	produced, retained := g.irScalarLower(inst.fd, sig, sh, inst.result)
 	if !retained {
 		g.unloweredBody(g.dc.take())
 		return

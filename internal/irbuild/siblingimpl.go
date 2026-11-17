@@ -293,10 +293,10 @@ func autoSynthImpl(ib *ast.ImplBlock) bool {
 // implMemberFunc projects one impl function onto what a call in ANOTHER FILE
 // may do with it.
 //
-// A *fileFunc rather than a new shape, because the cross-file call path
-// already reads one: qualSiblingImplPlan translates the declaring package's
-// kinds into the caller's and qualifies the Go name. An impl function's
-// receiver is an ordinary parameter in whatever position the signature put it
+// A *fileFunc and not a new shape, because the cross-file call path already
+// reads one: qualSiblingImplPlan translates the declaring unit's kinds into
+// the caller's before it compares the signature. An impl function's receiver
+// is an ordinary parameter in whatever position the signature put it
 // (implFunc), so nothing is added for it.
 func implMemberFunc(d *implDef, it *implItem) *fileFunc {
 	f := &fileFunc{name: it.name, params: it.params, result: it.result, params0: it.params0}

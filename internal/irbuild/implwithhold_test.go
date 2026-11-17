@@ -87,7 +87,7 @@ func TestIRImplWithhold_EveryWithheldMethodIsUndispatchable(t *testing.T) {
 // because most readers of `d.items[name]` consult only `!= nil`, not
 // `lowerable`: `bindImpl`, `interfaceCall`, `typeQualifiedCall`,
 // `foreignIfaceCall`, `equalCall`, `to_string`, `assertable.go`,
-// `genericimpl.go`, `operimpl.go`, `stdenum.go`, `tail.go` and one of
+// `genericimpl.go`, `operimpl.go`, `stdenum.go` and one of
 // `literal.go`'s readers among them. They would take the item's `goName`,
 // naming a function `emitImpl` never wrote.
 //

@@ -163,19 +163,6 @@ func (g *gen) registerOwnerImpl(d *implDef, ib *ast.ImplBlock) bool {
 	return true
 }
 
-// ownerImplOf is the def holding ib's owner functions, or nil.
-func (g *gen) ownerImplOf(ib *ast.ImplBlock) *implDef {
-	if ib == nil || ib.Interface != nil {
-		return nil
-	}
-	for _, d := range g.ownerImpls[implReceiverBaseName(ib.Receiver)] {
-		if d.decl == ib {
-			return d
-		}
-	}
-	return nil
-}
-
 // ownerImplPlan resolves `Owner.method(args)` to an owner function: one item
 // or a withheld generic function instantiated for this call. Two blocks that
 // both supply the name decline, as typeQualifiedCall's ambiguity does.
