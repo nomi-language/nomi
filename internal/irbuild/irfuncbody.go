@@ -1093,8 +1093,9 @@ func stdDeclaringSymbol(fa *analysis.FileAnalysis, origin, name string) *analysi
 
 // call lowers module functions, callable values and qualified calls.
 //
-// Direct calls place arguments with argSlotPlan. Explicit operands run in
-// its order; omitted defaults follow in parameter order, in callee scope.
+// Direct calls place arguments as the checker recorded (callPlan). Explicit
+// operands run in its order; omitted defaults follow in parameter order, in
+// callee scope.
 func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if v, k, mobile, ok, handled := bl.captureShapeCall(t); handled {
@@ -1417,7 +1418,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	if !ok {
 		return no()
 	}
-	plan, planned := argSlotPlan(t.Args, sig.params, sigParamNames(sig))
+	plan, planned := bl.g.callPlan(t, len(sig.params))
 	// Inside an assertion subject the rows follow the argument slot
 	// mapping (recordCallSlots).
 	if !planned {

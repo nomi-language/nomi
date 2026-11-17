@@ -633,13 +633,9 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 	}
 	params := funcParams(fk)
 	metadata := bl.callablePlan(callee)
-	var names []string
-	if metadata != nil {
-		names = metadata.names
-	}
-	plan, planned := argSlotPlan(t.Args, params, names)
+	plan, planned := bl.g.callPlan(t, len(params))
 	if !planned {
-		return no()
+		panic("irbuild: a call through a function value placed for other parameters than the value's")
 	}
 	args := make([]ir.Temp, len(params))
 	for i := range args {

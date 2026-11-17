@@ -182,11 +182,11 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 }
 
 // taskSpawnAll lowers `Task.spawn_all(source, f, max_running: n)` over a
-// sequence source. Arguments are placed by taskPlacement and evaluated in
+// sequence source. Arguments are placed by the call's record and evaluated in
 // its order, forcing every one but the last evaluated.
 func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	plan, planned := taskPlacement(taskFuncs["spawn_all"], t.Args)
+	plan, planned := bl.g.callPlan(t, taskFuncs["spawn_all"].args)
 	if !planned || len(t.Args) != 3 {
 		return no()
 	}

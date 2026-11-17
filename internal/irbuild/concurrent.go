@@ -34,17 +34,6 @@ type taskFn struct {
 	// so the result type is read off the lambda's own kind rather than off the
 	// checker's instantiated return.
 	spawn bool
-	// names is the declaration's parameter names, positionally, for placing a
-	// NAMED argument. See taskPlacement for why this is a row rather than an
-	// index lookup, and TestTask_RowShapeMatchesStdSource for the mirror that
-	// stops it drifting from std/tasks.nomi.
-	names []string
-	// tags is the placement SHAPE: one tag per parameter. NOT a signature and
-	// never used as one — `argSlotPlan` reads `len(params)` for the arity and
-	// `params[i].tag` for exactly one thing, the trailing-callback route (rule
-	// 2, sugar.go), and nothing here is passed to a coercion. A `Task<T>` is a
-	// generic-std-host INSTANCE, so its tag is tagNamed.
-	tags []tag
 }
 
 // taskFuncs is the lowered surface of `impl Task<T>`.
@@ -59,19 +48,12 @@ type taskFn struct {
 // lowered; `spawn_all`'s is CALLED BY rt with rt's own per-item frame, so a
 // module function's own name works. See taskSpawnAllCall.
 var taskFuncs = map[string]taskFn{
-	"spawn": {rtCall: "rt.TaskSpawn", args: 1, frame: true, spawn: true,
-		names: []string{"body"}, tags: []tag{tagFunc}},
-	"spawn_all": {rtCall: "rt.TaskSpawnAll", args: 3, frame: true, spawn: true,
-		names: []string{"source", "f", "max_running"},
-		tags:  []tag{tagSeq, tagFunc, tagInt}},
-	"await": {rtCall: "rt.TaskAwait", args: 1, frame: true,
-		names: []string{"task"}, tags: []tag{tagNamed}},
-	"outcome": {rtCall: "rt.TaskOutcomeOf", args: 1, frame: true,
-		names: []string{"task"}, tags: []tag{tagNamed}},
-	"cancel": {rtCall: "rt.TaskCancel", args: 1,
-		names: []string{"task"}, tags: []tag{tagNamed}},
-	"await_all": {rtCall: "rt.TaskAwaitAll", args: 1, frame: true,
-		names: []string{"tasks"}, tags: []tag{tagList}},
+	"spawn":     {rtCall: "rt.TaskSpawn", args: 1, frame: true, spawn: true},
+	"spawn_all": {rtCall: "rt.TaskSpawnAll", args: 3, frame: true, spawn: true},
+	"await":     {rtCall: "rt.TaskAwait", args: 1, frame: true},
+	"outcome":   {rtCall: "rt.TaskOutcomeOf", args: 1, frame: true},
+	"cancel":    {rtCall: "rt.TaskCancel", args: 1},
+	"await_all": {rtCall: "rt.TaskAwaitAll", args: 1, frame: true},
 }
 
 // taskSpec is the `Task` row of the generic-std-host table, resolved by
@@ -87,41 +69,6 @@ func taskElem(k kind) (kind, bool) {
 		return kindInvalid, false
 	}
 	return args[0], true
-}
-
-// taskPlacement is the slot plan for a `Task.<method>` call, or false when the
-// arguments cannot be placed against the declaration.
-//
-// # Why the names come off the row and not off the stdlib index
-//
-// `g.std.byType["Task."+method]` (stdnamedarg.go's source) answers in a USER
-// module and answers NOTHING in std/tasks' own gen, so the `//!` prompt cases
-// in std/tasks.nomi would refuse `named argument`. The mechanism:
-// `lowerStdlibModule` lowers a module against `earlier`, the index of the
-// other modules it may reference, which by construction excludes the module itself;
-// `bindStdSiblings` adds the module's own candidates but SKIPS any that is
-// neither settled nor rt-bound (stdlib.go's `if !settled[c] && f.rtCall ==
-// ""`), and `Task.spawn_all` is an unsettled `pub host fn` whose rt binding
-// lives in THIS file rather than in the index. So inside std/tasks there is no
-// index entry to read names from, and that skip is correct: it is what stops
-// an unlowered function being bound as a callee.
-//
-// A lookup like that is correct for an entry module and silently empty for the
-// declaring module, and only the real stdlib-test path shows it; a check built
-// on the complete index cannot.
-//
-// So the names live on the row, beside `args` — which is already the same datum
-// (the declaration's arity) written here for the same reason — and the drift
-// risk that motivates reading the index is closed by
-// TestTask_RowShapeMatchesStdSource, which reads std/tasks.nomi through
-// `std.Load()` and fails if any row's names or arity stop matching the
-// declaration. That is a checked mirror rather than a copy.
-func taskPlacement(fn taskFn, args []ast.Node) (argPlan, bool) {
-	params := make([]kind, len(fn.tags))
-	for i, tg := range fn.tags {
-		params[i] = kind{tag: tg}
-	}
-	return argSlotPlan(args, params, fn.names)
 }
 
 // --- Supervisor.spawn ---------------------------------------------------------

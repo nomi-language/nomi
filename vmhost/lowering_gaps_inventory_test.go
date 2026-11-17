@@ -70,22 +70,6 @@ end
 `,
 	},
 	{
-		name: "gapRecursiveNestedFnNamedArgs",
-		fix: "the builder: a nested fn's call to itself is an indirect call whose callee carries no parameter names, so a named argument does not place " +
-			"(irScalarBuilder.indirectCall | false | !planned#1)",
-		reason: "a named argument",
-		noSkip: true,
-		src: `import std::io
-
-fn main()
-    fn fact(n: Int, acc: Int = 1) -> Int
-        if n <= 1 then acc else fact(acc: acc * n, n: n - 1)
-    end
-    io.print(fact(n: 5))
-end
-`,
-	},
-	{
 		name: "gapRangeUserInterfaceCall",
 		fix: "the builder: `Range.method` goes to rangeCall, which lowers only the functions std declares on a Range " +
 			"(irScalarBuilder.rangeCall | false | unguarded#1); a program's own interface implemented for a Range is called through the interface",

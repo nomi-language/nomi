@@ -78,7 +78,9 @@ func (bl *irScalarBuilder) pipe(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		// function's position, so it carries the stage's own position rather
 		// than the pipe's.
 		line, col := nodePos(r.Fn())
-		return bl.pipedInto(&ast.Call{Func: r.Fn(), Args: []ast.Node{t.Left}, Line: line, Col: col})
+		call := &ast.Call{Func: r.Fn(), Args: []ast.Node{t.Left}, Line: line, Col: col}
+		defer bl.g.carryCall(call, bl.g.srcFA().Calls[r])()
+		return bl.pipedInto(call)
 
 	case *ast.Tap:
 		return bl.pipeTap(t, r)
@@ -170,6 +172,7 @@ func (bl *irScalarBuilder) pipeTap(t *ast.Binary, r *ast.Tap) (ir.Temp, kind, bo
 	defer delete(bl.boundK, held.Name)
 	fnLine, fnCol := nodePos(r.Fn())
 	call := &ast.Call{Func: r.Fn(), Args: []ast.Node{held}, Line: fnLine, Col: fnCol}
+	defer bl.g.carryCall(call, bl.g.srcFA().Calls[r])()
 	var res ir.Temp
 	var resK kind
 	if r.Name != nil {

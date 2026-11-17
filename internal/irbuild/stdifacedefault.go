@@ -154,7 +154,6 @@ func newStdIfaceDefault(module string, decl *ast.InterfaceDef, im *ast.Interface
 		result:       kindUnit,
 	}
 	for i, p := range im.Params {
-		f.paramNames = append(f.paramNames, p.Name)
 		if _, self := p.TypeAnnotation.(*ast.SelfType); self && f.selfIdx < 0 {
 			f.selfIdx = i
 		}

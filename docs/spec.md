@@ -2564,7 +2564,11 @@ that receives one: the element of `Iter.map`, `filter`, `reject`,
 `chunk_by`, `sort_by` and `sort_with`, and the item of `reduce`, `scan`,
 `try_reduce` and `map_reduce`. The parameter keeps its type, an `Int`
 here, and converts where its range proves a subtype, as a binding with
-no type written does. The elements with a range are those of:
+no type written does. A function passed by name is the same callback:
+with `fn verse(day: PositiveInt) -> String`, `1..=n |> Iter.map(verse)`
+is accepted as `Iter.map(&verse(&1))` and `Iter.map(fn d -> verse(d))`
+are, since every element is 1 or more. The elements with a range are
+those of:
 
 - a range literal of Ints: `a..=b` from the lowest value `a`'s range
   holds to the highest `b`'s, and `a..b` below that, so every element of

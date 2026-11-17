@@ -246,11 +246,12 @@
 // # Elaboration
 //
 // The IR builder lowers what the checker decided: each expression's type,
-// each call's callee and, for a generic callee, the type arguments it is
+// each call's callee, where its arguments go and, for a generic callee,
+// the type arguments it is
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
 // References with each reference's CallType and DispatchImpl,
-// Operators, CallDefaults, HoleDisplays, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers), and returns each place a record is
+// Calls, Operators, CallDefaults, HoleDisplays, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
@@ -303,10 +304,27 @@
 // and through its own projection of a variable; it fills no hole itself.
 // The verifier counts a closed variable as closed.
 //
+// Each call has a record of where its arguments go (resolved_call.go,
+// Calls, a [ResolvedCall]): for each of the callee's parameters, the
+// written argument, the piped value, the default or the partial's `&N`
+// that fills it, and the written arguments in the order they are
+// evaluated, which is the order they are written (spec §8 *Evaluation
+// order*). One function routes arguments to parameters (placeArgs), for a
+// direct call, a pipe stage, which is a call with the piped value placed
+// first, and a partial application, which is a call with holes; the
+// direct, generic and pipe checks record what it answered
+// (recordPlacement). A call the checker checks without routing (a
+// constructor, an operator function, `testing.check`) takes its arguments
+// in order, and is recorded so through the same function
+// (recordUnroutedCall). A `then` or `tap` stage's call of its function has
+// its record under the stage. The record says what the call means and
+// nothing of how a machine holds a value, and the IR builder places a
+// call's arguments from it alone (internal/irbuild package doc, "Calls").
+//
 // A call that leaves defaulted parameters out has a record of what fills
 // them (call_defaults.go, CallDefaults): the declaration whose defaults
-// they are, its file and the slots, made where the checker routes the
-// call's arguments to their slots, so a pipe's subject and a trailing
+// they are, its file and the slots, made from the call's placement, so a
+// pipe's subject and a trailing
 // callback count as it counts them. A call through a local copy of a
 // declared function names the function the copy was made from, and a call
 // of an interface function the checker resolved to an impl takes the impl
@@ -388,6 +406,7 @@
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
 // any call or expression without a closed record, derived bodies included,
 // and on each implicit operation the checker records (gatedImplicit: a
+// call's argument placement, a
 // call leaving defaulted parameters out, an interpolation hole, an
 // operator, a value entering an interface, a source entering an `Iter<T>`,
 // a value converting below its top,
@@ -931,7 +950,10 @@
 // literal, `Iter.from`, a collection literal or an adapter chain over
 // them for the parameter of a callback a std Iter function passes them
 // to (element_ranges.go: noted with its source as the call is checked,
-// seeded when the callback is). As each expression is checked,
+// seeded when the callback is; a callback whose parameter is a subtype
+// that range proves takes the type the position passes, by one judgement
+// for a lambda's annotated parameter, a partial capture's slot and a
+// function passed by name, elemProves). As each expression is checked,
 // rangeTyped records its range and types it as the narrowest std numeric
 // subtype the range proves when the range rests on something other than
 // literals (typeForRange), so `1 + 2` stays an Int; checkNodeExpecting
