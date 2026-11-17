@@ -7304,6 +7304,41 @@ end
 - A Nomi-bodied default may give its trailing parameters default values
   (`fn announce(value: self, loud: Bool = False) -> String`). A required
   or host-backed function may not.
+- A call that leaves a defaulted parameter out takes the default of the
+  function that runs: the impl's, when its function declares one for that
+  parameter, otherwise the interface's. That holds however the call is
+  written: on the type, interface-qualified, through a type parameter, or on
+  an interface value, where the impl, and with it the default, is chosen
+  when the call runs. Which parameters a call may leave out is the
+  declaration it names: `Circle.area(c)` needs a default on Circle's
+  function, `Shape.area(s)` one on the interface's.
+
+```nomi
+interface Shape
+    open fn area(_value: self, scale: Int = 1) -> Int
+        scale
+    end
+end
+
+struct Circle
+    r: Int
+end
+
+impl Shape for Circle
+    fn area(c: Circle, scale: Int = c.r * 10) -> Int
+        c.r * scale
+    end
+end
+
+struct Dot end
+
+impl Shape for Dot end
+
+fn main()
+    shapes: List<Shape> = [Circle{r: 2}, Dot{}]
+    dbg shapes |> Iter.map(&Shape.area(&1)) |> Iter.to_list() // [40, 1]
+end
+```
 - An operation with no `self` that belongs with the interface goes in an
   inherent `impl Iface` block beside it and is called owner-qualified
   (`Iter.from(0)`).

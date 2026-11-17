@@ -161,7 +161,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 				return no()
 			}
 		}
-		if byAccessor(defaultParams(rec, home, omitted), home, omitted) {
+		if !home.dispatched && byAccessor(defaultParams(rec, home, omitted), home, omitted) {
 			// The declaring file's accessors take its parameter kinds: a
 			// written operand of an interface-typed slot enters it by
 			// erasure first, as a positional call's does
@@ -275,6 +275,9 @@ func (bl *irScalarBuilder) namedCallHome(t *ast.Call, rec *analysis.DefaultedCal
 		if it := bl.reachedImplItem(d, kinds, temps); it != nil {
 			fd := irImplSource(it)
 			return defaultHome{params: fd.Params}, it.params
+		}
+		if home, ok := bl.dispatchedCallHome(d, kinds, temps); ok {
+			return home, nil
 		}
 	}
 	return defaultHome{owner: g.fileGen(rec.File)}, nil

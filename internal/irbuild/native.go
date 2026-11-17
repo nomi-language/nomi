@@ -612,6 +612,10 @@ type gen struct {
 	// omitted; ifaceSlotQueue holds them for flushIfaceSlotDefaults. See
 	// ifaceslotdefault.go.
 	ifaceSlotDefaults map[irIfaceSlotDefault]*irIfaceSlotReq
+	// slotDispatches holds, per impl function this gen lowered, the
+	// accessor each defaulted parameter of its interface function
+	// dispatches to (ifaceslotdispatch.go).
+	slotDispatches map[*implItem][]irSlotDispatch
 	// callDefaultsAt indexes callDefaultsFA's CallDefaults by position, for
 	// a copy of a written call (callDefaultsOf).
 	callDefaultsFA *analysis.FileAnalysis

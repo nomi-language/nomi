@@ -24,6 +24,9 @@ import (
 //   - An interface function's: lowered at the call under the declaring
 //     file's names, or by the declaring file's accessor
 //     (ifaceslotdefault.go), whichever file the call is in.
+//   - An interface function's, called on an interface value: a call
+//     dispatched on the receiver for each omitted slot, which runs the
+//     accessor of the impl function the call reaches (ifaceslotdispatch.go).
 //   - Another file's: a call of the declaring file's accessor for each
 //     omitted slot, over the slots before it (siblingdefault.go), the
 //     written operands held first so they run before any default. Defaults
@@ -49,7 +52,11 @@ import (
 type defaultHome struct {
 	owner    *gen
 	accessor func(slot int) *ir.Symbol
-	inst     *monoInst
+	// dispatched: accessor names a slot's dispatch symbol, which a call
+	// dispatches on its operand dispatchAt (slotDispatchHome).
+	dispatched bool
+	dispatchAt int
+	inst       *monoInst
 	// params is the parameter list of the function the builder reached,
 	// when the checker could not name it: a call of an interface function
 	// on a type parameter (DefaultedCall.Decl an *ast.InterfaceMethod)
@@ -117,6 +124,9 @@ func (bl *irScalarBuilder) fillCallDefaults(t *ast.Call, kinds []kind, temps []i
 			panic("irbuild: a call leaving out a slot its CallDefaults record does not name")
 		}
 	}
+	if home.dispatched {
+		return bl.fillFromAccessors(t, kinds, temps, mobile, home.accessor, home.dispatchAt)
+	}
 	params := defaultParams(rec, home, omitted)
 	sig := &fnSig{decl: &ast.FuncDef{Params: params}, params: kinds, instance: home.inst}
 	if o, iface := g.ifaceParamDefault(params[omitted[0]].Default); iface && ifaceDefaultGeneric(o) {
@@ -134,7 +144,7 @@ func (bl *irScalarBuilder) fillCallDefaults(t *ast.Call, kinds []kind, temps []i
 		return bl.callDefaults(sig, temps)
 	}
 	if byAccessor(params, home, omitted) {
-		return bl.fillFromAccessors(t, kinds, temps, mobile, home.accessor)
+		return bl.fillFromAccessors(t, kinds, temps, mobile, home.accessor, -1)
 	}
 	if !g.defaultsLowerHere(rec, home) {
 		g.dc.note("a default naming what only its declaring file can, with no accessor for it")
@@ -201,8 +211,10 @@ func (g *gen) defaultsLowerHere(rec *analysis.DefaultedCall, home defaultHome) b
 // fillFromAccessors fills each omitted slot of temps with a call to the
 // declaring file's accessor for it (irFileSlotRetain), in ascending order,
 // after every written operand is held, so the written arguments run first
-// and each default runs once.
-func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps []ir.Temp, mobile []bool, accessor func(int) *ir.Symbol) bool {
+// and each default runs once. A keyAt of 0 or more makes each a call
+// dispatched on that operand (slotDispatchHome), passed after the slots
+// before the omitted one when it comes after it; -1 makes a direct one.
+func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps []ir.Temp, mobile []bool, accessor func(int) *ir.Symbol, keyAt int) bool {
 	pos := bl.g.irNodePos(at)
 	for i, t := range temps {
 		if t == ir.NoTemp || (i < len(mobile) && mobile[i]) || irHeldValue(bl.f, t, bl.sides) {
@@ -223,7 +235,21 @@ func (bl *irScalarBuilder) fillFromAccessors(at ast.Node, params []kind, temps [
 		if sym == nil {
 			return false
 		}
-		c := ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sym, temps[:slot]...)
+		var c *ir.Call
+		switch {
+		case keyAt >= slot:
+			// A receiver after the slot follows the operands before it
+			// (keyedSlot).
+			if temps[keyAt] == ir.NoTemp {
+				panic("irbuild: fillFromAccessors: a dispatched call's receiver is a written operand (erasedInterfacePlan, dispatchedCallHome)")
+			}
+			operands := append(slices.Clone(temps[:slot]), temps[keyAt])
+			c = ir.NewDispatchCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sym, slot, operands...)
+		case keyAt >= 0:
+			c = ir.NewDispatchCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sym, keyAt, temps[:slot]...)
+		default:
+			c = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sym, temps[:slot]...)
+		}
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: params[slot]})
 		cp := ir.NewCopy(pos, bl.f.NewTemp(), c.Dst())

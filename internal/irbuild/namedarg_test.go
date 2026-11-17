@@ -33,9 +33,9 @@ func TestNamedArg_ExplicitZeroIsNotAbsence(t *testing.T) {
 // A named call to an interface function that leaves a defaulted slot empty
 // before a supplied one (`Sum.f(x, 1, c: 9)`) fills it from the declaration
 // the call reaches, as a call omitting trailing slots does: an inherited
-// default's or an override's own for a concrete receiver, through the
-// interface, the type and a bounded type parameter, and the interface's for
-// an erased receiver.
+// default's or an override's own, through the interface, the type, a
+// bounded type parameter and an erased receiver, whose impl's is chosen
+// when the call runs.
 func TestNamedArg_InterfaceCallFillsAnEarlierDefault(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
@@ -92,7 +92,7 @@ fn main()
     io.inspect(erased(x))
     io.inspect(erased(o))
 end
-`, "4129\n4129\n-5159\n-5159\n-5159\n4129\n-5159\n4129\n-5129\n")
+`, "4129\n4129\n-5159\n-5159\n-5159\n4129\n-5159\n4129\n-5159\n")
 }
 
 // A nested function that calls itself with named arguments: the call goes
