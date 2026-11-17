@@ -46,7 +46,7 @@ func (v ElabViolation) String() string {
 //     enclosing declaration's own, the callee is generic, and the call's
 //     reference carries its instantiated signature (CallType). The type
 //     arguments are read off that signature by matching it against the
-//     declaration (elabMatch); each must be found, and closed. An
+//     declaration (matchTypeParams); each must be found, and closed. An
 //     interface method is generic over its self: the call's reference
 //     names the impl it reaches (DispatchImpl) or carries the signature at
 //     the receiver (CallType), unless the receiver is a type parameter or
@@ -701,69 +701,6 @@ func (v *elabVerifier) checkInterfaceCall(n *ast.Call, name string, sym *Symbol)
 	}
 	v.report(n, "call", "call: interface method on a concrete receiver, no impl recorded",
 		fmt.Sprintf("%s on %s", name, resolveTypeVar(at)))
-}
-
-// elabMatch binds each type parameter in param to the part of arg at the
-// same position, as matchTypeParams does, through interface and distinct
-// types too (Iter<T>, Vector<T>).
-func elabMatch(param, arg Type, out map[*TypeParam_]Type, depth int) {
-	arg = resolveTypeVar(arg)
-	if param == nil || arg == nil || depth > 32 {
-		return
-	}
-	args := func(ps, as []Type) {
-		if len(ps) == len(as) {
-			for i := range ps {
-				elabMatch(ps[i], as[i], out, depth+1)
-			}
-		}
-	}
-	switch p := param.(type) {
-	case *TypeParam_:
-		if _, seen := out[p]; !seen {
-			out[p] = arg
-		}
-	case *ListType:
-		if a, ok := arg.(*ListType); ok {
-			elabMatch(p.Elem, a.Elem, out, depth+1)
-		}
-	case *MapType:
-		if a, ok := arg.(*MapType); ok {
-			elabMatch(p.Key, a.Key, out, depth+1)
-			elabMatch(p.Val, a.Val, out, depth+1)
-		}
-	case *TupleType:
-		if a, ok := arg.(*TupleType); ok {
-			args(p.Elems, a.Elems)
-		}
-	case *FuncType:
-		if a, ok := arg.(*FuncType); ok {
-			args(p.Params, a.Params)
-			elabMatch(p.Return, a.Return, out, depth+1)
-		}
-	case *EnumType:
-		if a, ok := arg.(*EnumType); ok && a.Name == p.Name {
-			args(p.TypeArgs, a.TypeArgs)
-		}
-	case *StructType:
-		if a, ok := arg.(*StructType); ok && a.Name == p.Name {
-			args(p.TypeArgs, a.TypeArgs)
-		}
-	case *DistinctType:
-		if a, ok := arg.(*DistinctType); ok && a.Name == p.Name {
-			args(p.TypeArgs, a.TypeArgs)
-		}
-	case *InterfaceType:
-		if a, ok := arg.(*InterfaceType); ok && a.Name == p.Name {
-			args(p.TypeArgs, a.TypeArgs)
-		}
-	case *AnonStructType:
-		if a, ok := arg.(*AnonStructType); ok && len(a.Fields) == len(p.Fields) {
-			for i := range p.Fields {
-				elabMatch(p.Fields[i].Type, a.Fields[i].Type, out, depth+1)
-			}
-		}
-	}
 }
 
 func (v *elabVerifier) closed(n ast.Node, t Type) bool {

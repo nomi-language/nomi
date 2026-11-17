@@ -2139,8 +2139,13 @@ func isTypeSymbolKind(k SymbolKind) bool {
 	return false
 }
 
+// checkPublicTypeExpr reports each private type of the file that te, a
+// type a public declaration writes, names: te's own name, and the names
+// in every type expression inside it, whatever kind of type expression
+// holds them (ast.Children), so a conjunction's members, an anonymous
+// struct's fields and a function type's parameters are all read.
 func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, context string) {
-	if te == nil {
+	if ast.IsNilNode(te) {
 		return
 	}
 	switch t := te.(type) {
@@ -2148,25 +2153,23 @@ func (c *checker) checkPublicTypeExpr(te ast.TypeExpr, context string) {
 		c.flagIfPrivate(Pos{Line: t.Line, Col: t.Col}, t.Name, context)
 	case *ast.GenericType:
 		c.flagIfPrivate(Pos{Line: t.Line, Col: t.Col}, t.Name, context)
-		for _, p := range t.Params {
-			c.checkPublicTypeExpr(p, context)
-		}
 	case *ast.QualifiedType:
 		// A module-qualified type (other.Module.SomeType) is reachable only
 		// because the imported module exposed it, so it's by definition not
-		// a file-local privacy leak. Recurse into a generic-type member's
-		// args though — those can name local types.
+		// a file-local privacy leak. A generic member's arguments can name
+		// local types.
 		if g, ok := t.Member.(*ast.GenericType); ok {
 			for _, p := range g.Params {
 				c.checkPublicTypeExpr(p, context)
 			}
 		}
-	case *ast.FuncType:
-		for _, p := range t.Params {
-			c.checkPublicTypeExpr(p, context)
-		}
-		c.checkPublicTypeExpr(t.Return, context)
+		return
 	}
+	ast.Children(te, func(child ast.Node) {
+		if part, ok := child.(ast.TypeExpr); ok {
+			c.checkPublicTypeExpr(part, context)
+		}
+	})
 }
 
 // checkNamingConventions enforces spec §2 *Naming Conventions*: types and enum variants are
@@ -3335,7 +3338,7 @@ func (c *checker) checkBlockStmts(block *ast.Block) Type {
 		}
 		c.checkNonFinalExprStmt(stmt, last, i == len(block.Stmts)-1)
 	}
-	return last
+	return c.blockResult(block, last)
 }
 
 // checkStmtUnexpected checks a statement before a block's tail. The type
@@ -4454,6 +4457,23 @@ func (c *checker) checkBlockExpectingReturn(block *ast.Block) Type {
 		}
 		c.checkNonFinalExprStmt(stmt, last, false)
 	}
+	return c.blockResult(block, last)
+}
+
+// blockResult is the type of block, whose last statement has the type
+// last: Infallible when that statement always leaves by `return`, `break`
+// or `continue` through an operand it always evaluates (leaves), whatever
+// type it has as a statement, since nothing reads the block's value. A
+// `defer`, a binding or a call with such an operand is a Unit statement,
+// and a body ending in one returns in every path.
+func (c *checker) blockResult(block *ast.Block, last Type) Type {
+	n := len(block.Stmts)
+	if n == 0 || last == nil || isInfallibleLike(last) {
+		return last
+	}
+	if c.fa.leaves(block.Stmts[n-1])&(exitReturn|exitBreak|exitContinue) != 0 {
+		return TypeInfallible
+	}
 	return last
 }
 
@@ -4503,7 +4523,7 @@ func (c *checker) checkBlockExpecting(block *ast.Block, expected Type) Type {
 		}
 		c.checkNonFinalExprStmt(stmt, last, false)
 	}
-	return last
+	return c.blockResult(block, last)
 }
 
 // checkNodeExpecting checks a node with an expected type pushed down.
@@ -4694,16 +4714,19 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 				return c.checkTargetTypedStructLit(n, st)
 			}
 		}
-		// An anonymous literal checked against an anonymous struct type
-		// points its labels at that type's fields. Checking is unchanged.
-		ty := c.checkNode(n)
-		if lit := anonStructLitOf(n); lit != nil {
+		// An anonymous literal against an anonymous struct type pushes
+		// each field's type into its value, as a tuple literal does into
+		// its items, so `{c: .Green}` checked against `{c: Color}`
+		// resolves the variant, and points its labels at that type's
+		// fields.
+		if n.TypeName == nil && n.Spread == nil {
 			if anon, ok := resolveTypeVar(expected).(*AnonStructType); ok {
-				c.recordAnonLitFieldLabels(lit, anon)
-				c.recordAnonLitIterFields(lit, anon)
+				ty := c.checkStructLitExpecting(n, anon)
+				c.recordAnonLitFieldLabels(n, anon)
+				return ty
 			}
 		}
-		return ty
+		return c.checkNode(n)
 	case *ast.MapLit:
 		return c.checkMapLitAt(n, expected)
 	default:
@@ -5003,14 +5026,45 @@ type spreadShape struct {
 	// Iter of its elements. Both are nil for a map, whose spreads are maps.
 	elemOf func(Type) (Type, bool)
 	make   func(c *checker, elem Type) Type
+	// spell is the kind's type as an annotation writes it, over an element
+	// type's spelling.
+	spell func(elem string) string
+	// elemMismatch and spreadMismatch are the errors for an element and a
+	// spread of another element type, formats over the two types.
+	elemMismatch, spreadMismatch string
+	// loneSpread names a literal of one spread of the literal's own type
+	// and nothing else, which is that spread and is written as it
+	// (reportEmptySpread). It is "" for a list, where `[..xs]` is a list
+	// of xs's elements.
+	loneSpread string
 }
 
 var (
-	mapSpreads = spreadShape{name: "map", of: func(t Type) bool { _, ok := t.(*MapType); return ok }}
+	mapSpreads  = spreadShape{name: "map", of: func(t Type) bool { _, ok := t.(*MapType); return ok }}
+	listSpreads = spreadShape{name: "list", of: isListType,
+		elemOf: func(t Type) (Type, bool) {
+			lt, ok := resolveTypeVar(t).(*ListType)
+			if !ok {
+				return nil, false
+			}
+			return lt.Elem, true
+		},
+		make:           func(_ *checker, elem Type) Type { return &ListType{Elem: elem} },
+		spell:          listOf,
+		elemMismatch:   "list element type mismatch: expected %s, got %s",
+		spreadMismatch: "list spread element type mismatch: %s vs %s"}
 	setSpreads = spreadShape{name: "set", of: func(t Type) bool { _, ok := setElemType(t); return ok },
-		elemOf: setElemType, make: func(c *checker, elem Type) Type { return makeSetType(elem, c.reg) }}
+		elemOf: setElemType, make: func(c *checker, elem Type) Type { return makeSetType(elem, c.reg) },
+		spell:          func(s string) string { return "Set<" + s + ">" },
+		elemMismatch:   "set spread element type mismatch: expected %s, got %s",
+		spreadMismatch: "set spread element type mismatch: expected %s, got %s",
+		loneSpread:     "a set spread with no elements"}
 	vectorSpreads = spreadShape{name: "vector", of: func(t Type) bool { _, ok := vectorElemType(t); return ok },
-		elemOf: vectorElemType, make: func(c *checker, elem Type) Type { return makeVectorType(elem, c.reg) }}
+		elemOf: vectorElemType, make: func(c *checker, elem Type) Type { return makeVectorType(elem, c.reg) },
+		spell:          func(s string) string { return "Vector<" + s + ">" },
+		elemMismatch:   "vector element type mismatch: expected %s, got %s",
+		spreadMismatch: "vector spread element type mismatch: expected %s, got %s",
+		loneSpread:     "a vector spread with no elements"}
 )
 
 // iterSpread is a spread of a vector or set literal that is another Iter
@@ -5088,7 +5142,7 @@ func (c *checker) checkSpreadHeads(spreads []ast.Spread, expected Type, shape sp
 		litElem, _ := shape.elemOf(resolveTypeVar(lit))
 		for _, it := range iters {
 			if err := UnifyWithImpls(litElem, it.elem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil && !c.convertsUpTo(litElem, it.elem) {
-				c.addError(it.sp.Line, it.sp.Col, c.typef("%s spread element type mismatch: expected %s, got %s", shape.name, resolveTypeVar(litElem), resolveTypeVar(it.elem)))
+				c.addError(it.sp.Line, it.sp.Col, c.typef(shape.spreadMismatch, resolveTypeVar(litElem), resolveTypeVar(it.elem)))
 				return nil, false, false
 			}
 		}
@@ -8002,7 +8056,7 @@ func namesTypeParamOf(t Type, ft *FuncType) bool {
 // would be a `Maybe<Int>`, which is not a `Maybe<Display>`.
 func expectsInterfaceArgument(expected Type) bool {
 	var args []Type
-	switch t := resolveTV(expected).(type) {
+	switch t := resolveTypeVar(expected).(type) {
 	case *ListType:
 		args = []Type{t.Elem}
 	case *MapType:
@@ -8015,7 +8069,7 @@ func expectsInterfaceArgument(expected Type) bool {
 		args = t.TypeArgs
 	}
 	for _, a := range args {
-		if iface, ok := resolveTV(a).(*InterfaceType); ok && !isStdIterType(iface) || expectsInterfaceArgument(a) {
+		if iface, ok := resolveTypeVar(a).(*InterfaceType); ok && !isStdIterType(iface) || expectsInterfaceArgument(a) {
 			return true
 		}
 	}
@@ -10577,8 +10631,8 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 		// The function's result still solves the callee's type arguments
 		// (map's U), so the call's result is typed and the error is the only
 		// one, not followed by "not determined" at a binding of it.
-		if pf, isFunc := resolveTV(param).(*FuncType); isFunc {
-			if hf, isFunc := resolveTV(argTy).(*FuncType); isFunc {
+		if pf, isFunc := resolveTypeVar(param).(*FuncType); isFunc {
+			if hf, isFunc := resolveTypeVar(argTy).(*FuncType); isFunc {
 				_ = c.unifyInto(pf.Return, hf.Return, subs)
 			}
 		}
@@ -10622,7 +10676,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	// A patch for a Partial<T> whose T no argument has solved yet
 	// (`Struct.update(updates: p, original: u)`, the patch named first) is
 	// not judged here: what it may hold depends on the struct T becomes.
-	if pt, ok := resolveTV(substituted).(*PartialType); ok && (ContainsTypeParam(pt.Inner) || containsTypeVar(pt.Inner)) {
+	if pt, ok := resolveTypeVar(substituted).(*PartialType); ok && (ContainsTypeParam(pt.Inner) || containsTypeVar(pt.Inner)) {
 		return
 	}
 	// Every other failed unification is the argument's error: the parameter
@@ -14719,8 +14773,8 @@ func (c *checker) iterElemJoinHint(have, next Type) string {
 // concrete type. The same holds for an enum beside a type it embeds: the
 // expression's type is the enum (embedsJoin).
 func branchJoin(have, next Type) Type {
-	_, haveIface := resolveTV(have).(*InterfaceType)
-	_, nextIface := resolveTV(next).(*InterfaceType)
+	_, haveIface := resolveTypeVar(have).(*InterfaceType)
+	_, nextIface := resolveTypeVar(next).(*InterfaceType)
 	if nextIface && !haveIface {
 		return next
 	}
@@ -16516,7 +16570,7 @@ func earlierArmsExpected(expected, have Type, body ast.Node) Type {
 // only from its expected type: a vector, a set, or a distinct type over a
 // collection, at any depth.
 func seqInType(ty Type) bool {
-	return typeGivesLiteral(ty, func(t Type) bool {
+	return typeHolds(ty, func(t Type) bool {
 		if isVectorType(t) || isSetType(t) {
 			return true
 		}
@@ -16582,7 +16636,7 @@ func bareVariantOf(item ast.Node) *ast.DotVariant {
 // element, a key or value, a field of an anonymous struct, a parameter or
 // result of a function type, a type argument.
 func enumInType(ty Type) bool {
-	return typeGivesLiteral(ty, func(t Type) bool {
+	return typeHolds(ty, func(t Type) bool {
 		_, ok := t.(*EnumType)
 		return ok
 	})
@@ -16591,28 +16645,10 @@ func enumInType(ty Type) bool {
 // structInType reports whether ty is a named struct or holds one at any
 // depth, as enumInType looks for an enum.
 func structInType(ty Type) bool {
-	return typeGivesLiteral(ty, func(t Type) bool {
+	return typeHolds(ty, func(t Type) bool {
 		_, ok := t.(*StructType)
 		return ok
 	})
-}
-
-// typeGivesLiteral reports whether is answers true for ty or a type inside
-// it that a literal checked against ty would be checked against. It stays
-// out of an anonymous struct type: an anonymous struct literal does not
-// take its fields' types from an expected anonymous struct type
-// (checkNodeExpectingType), so what the fields of one hold gives a later
-// literal nothing.
-func typeGivesLiteral(ty Type, is func(Type) bool) bool {
-	found := false
-	walkType(ty, func(t Type) bool {
-		if _, anon := t.(*AnonStructType); anon {
-			return false
-		}
-		found = found || is(t)
-		return !found
-	})
-	return found
 }
 
 // holdsAnonStructLit reports whether item is an anonymous struct literal
@@ -16782,27 +16818,35 @@ func (c *checker) checkSetLitExpecting(n *ast.ListLit, elemTy Type) Type {
 	return makeSetType(elemTy, c.reg)
 }
 
-// checkListSpreadLitExpecting types a list literal with spreads, `[h1, h2,
-// ..., ..tail]` or `[..xs, h, ..ys]`, where a list of elemTy is expected:
-// each element is checked against elemTy, each spread against
-// `List<elemTy>` and then held to being an Iter of elemTy (spreadElemType),
-// and the literal is that list. A bare `..` or an element type with open
-// parts (openElemType) keeps the unexpected path, which reports what it
-// finds.
-func (c *checker) checkListSpreadLitExpecting(n *ast.ListLit, elemTy Type) Type {
-	if ast.UpdateHole(n) != nil || elemTy == nil || c.openElemType(elemTy) {
-		return c.checkListSpreadLit(n)
-	}
+// spreadLitExpects reports whether a list, vector or set literal with
+// spreads is checked against the element type elemTy its position expects
+// (checkSpreadLitExpecting). A bare `..` or an element type with open
+// parts (openElemType) keeps the path with no expected type, which reports
+// what it finds.
+func (c *checker) spreadLitExpects(n *ast.ListLit, elemTy Type) bool {
+	return ast.UpdateHole(n) == nil && elemTy != nil && !c.openElemType(elemTy)
+}
+
+// checkSpreadLitExpecting types a list, vector or set literal with
+// spreads, `[h1, h2, ..., ..tail]` or `[..xs, h, ..ys]`, where its
+// collection of elemTy is expected (spreadLitExpects): each element is
+// checked against elemTy, each spread against the collection of elemTy and
+// then held to being an Iter of elemTy (spreadElemType), and the literal is
+// that collection, whatever its spreads are: `[..vs, "a"]` with `vs` a
+// `Vector<Int>` is a `Vector<Display>` where one is expected. A vector or
+// set literal of one spread of exactly that type and nothing else is the
+// spread itself, and is reported (shape.loneSpread).
+func (c *checker) checkSpreadLitExpecting(n *ast.ListLit, shape spreadShape, elemTy Type) Type {
 	for _, h := range n.Items {
 		ty := c.checkNodeExpecting(h, elemTy)
 		if ty == nil {
 			continue
 		}
 		if !c.litElemFits(elemTy, ty, h) {
-			c.report(errAt(h, c.typef("list element type mismatch: expected %s, got %s", elemTy, ty)).WithHint(c.typedLiteralHint(elemTy, ty, h)).WithHint(numberLiteralHint(elemTy, ty, h)).WithHint(c.mismatchHint(elemTy, ty)))
+			c.report(errAt(h, c.typef(shape.elemMismatch, elemTy, ty)).WithHint(c.typedLiteralHint(elemTy, ty, h)).WithHint(numberLiteralHint(elemTy, ty, h)).WithHint(c.mismatchHint(elemTy, ty)))
 		}
 	}
-	want := &ListType{Elem: elemTy}
+	want := shape.make(c, elemTy)
 	for _, sp := range n.Spreads {
 		tailTy := resolveTypeVar(c.checkNodeExpecting(sp.Head, want))
 		if tailTy == nil {
@@ -16812,18 +16856,21 @@ func (c *checker) checkListSpreadLitExpecting(n *ast.ListLit, elemTy Type) Type 
 			_ = UnifyWithImpls(want, tailTy, nil, c.implsContext(), c.implTypeArgsContext())
 			continue
 		}
+		if shape.loneSpread != "" && len(n.Items) == 0 && len(n.Spreads) == 1 && TypesIdentical(resolveTypeVar(RefinementBase(tailTy)), want) {
+			c.reportEmptySpread(sp, shape.loneSpread)
+			return want
+		}
 		spreadElem, ok := c.spreadElemType(tailTy)
 		if !ok {
-			c.report(errAt(sp.Head, spreadNotIterMessage("list", tailTy)))
+			c.report(errAt(sp.Head, spreadNotIterMessage(shape.name, tailTy)))
 			return nil
 		}
 		if err := UnifyWithImpls(elemTy, spreadElem, nil, c.implsContext(), c.implTypeArgsContext()); err != nil && !c.convertsUpTo(elemTy, spreadElem) {
-			e := errAt(sp.Head, c.typef(
-				"list spread element type mismatch: %s vs %s", elemTy, resolveTypeVar(spreadElem)))
-			// The list's type is fixed, so the spread's binding takes it.
-			c.report(c.operandAnnotationHelpWith(e, []ast.Node{sp.Head}, []Type{tailTy}, elemTy, spreadElem, listOf, func(t Type) bool {
-				lt, ok := t.(*ListType)
-				return ok && TypesIdentical(lt.Elem, elemTy)
+			e := errAt(sp.Head, c.typef(shape.spreadMismatch, elemTy, resolveTypeVar(spreadElem)))
+			// The literal's type is fixed, so the spread's binding takes it.
+			c.report(c.operandAnnotationHelpWith(e, []ast.Node{sp.Head}, []Type{tailTy}, elemTy, spreadElem, shape.spell, func(t Type) bool {
+				e, ok := shape.elemOf(t)
+				return ok && TypesIdentical(e, elemTy)
 			}))
 		}
 	}
@@ -19474,6 +19521,13 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 }
 
 func (c *checker) checkStructLit(n *ast.StructLit) Type {
+	return c.checkStructLitExpecting(n, nil)
+}
+
+// checkStructLitExpecting checks a struct literal. An anonymous one with
+// no spread checks each field's value against the type of the field of
+// that name in expected, when expected is non-nil and has one.
+func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStructType) Type {
 	if ty, ok := c.checkEmptyNamedMap(n); ok {
 		return ty
 	}
@@ -19555,7 +19609,12 @@ func (c *checker) checkStructLit(n *ast.StructLit) Type {
 			// `_PRED` suffix, so an unchecked `ok_PRED` beside `is_ok` is two
 			// Nomi names arriving at one spelling there.
 			c.requireSnakeCase(f.Name, f.Line, f.Col, "anon struct field name")
-			ty := c.checkNode(f.Value)
+			var ty Type
+			if want, ok := anonFieldType(expected, f.Name); ok {
+				ty = c.checkNodeExpecting(f.Value, want)
+			} else {
+				ty = c.checkNode(f.Value)
+			}
 			if ty == nil {
 				// A field with no type has an error, here or where its type
 				// was lost, and so has the record: as for a tuple item, a Unit
@@ -20379,27 +20438,14 @@ func (c *checker) literalFieldDef(f ast.StructFieldVal, ty Type) FieldDef {
 
 // anonStructLitOf returns node as a plain anonymous struct literal (no type
 // name, no spread), looking through parentheses, or nil.
-// recordAnonLitIterFields records, for each field of the anonymous literal
-// n whose field in expected is an `Iter<T>`, that the field's value was
-// checked against it: the source enters the field as a view
-// (recordCoercions records its IterView), as a struct field's value does.
-// A nested anonymous literal is walked against its field's record type.
-func (c *checker) recordAnonLitIterFields(n *ast.StructLit, expected *AnonStructType) {
-	for _, f := range n.Fields {
-		for i := range expected.Fields {
-			if expected.Fields[i].Name != f.Name {
-				continue
-			}
-			ft := resolveTypeVar(expected.Fields[i].Type)
-			if it, ok := ft.(*InterfaceType); ok && isStdIterType(it) {
-				c.fa.recordExpectedType(f.Value, ft)
-			} else if inner, ok := ft.(*AnonStructType); ok {
-				if lit := anonStructLitOf(f.Value); lit != nil {
-					c.recordAnonLitIterFields(lit, inner)
-				}
-			}
-		}
+// anonFieldType is the type of the field name of t, when t is non-nil and
+// has one.
+func anonFieldType(t *AnonStructType, name string) (Type, bool) {
+	if t == nil {
+		return nil, false
 	}
+	f, ok := scopedField(t, name)
+	return f.Type, ok && f.Type != nil
 }
 
 func anonStructLitOf(node ast.Node) *ast.StructLit {

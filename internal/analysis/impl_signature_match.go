@@ -160,7 +160,7 @@ func (f *implSigFunc) flexible(tp *TypeParam_) bool {
 func (f *implSigFunc) consistent(commit bool) bool {
 	reverse := map[*TypeParam_]*TypeParam_{}
 	for tp, bound := range f.subs {
-		bound = resolveTV(bound)
+		bound = resolveTypeVar(bound)
 		if f.flexible(tp) {
 			if f.m.ifaceParams[tp] {
 				if prev, ok := f.m.ifaceBindings[tp]; ok && !TypesEqual(prev, bound) {
@@ -240,7 +240,7 @@ func (f *implSigFunc) extraWhereBounds(sig *MethodSig, ft *FuncType) []wherePosi
 			}
 			var counterpart *TypeParam_
 			for tp, bound := range f.subs {
-				if b, ok := resolveTV(bound).(*TypeParam_); ok && b == param && f.expectedSide[tp] && !f.flexible(tp) {
+				if b, ok := resolveTypeVar(bound).(*TypeParam_); ok && b == param && f.expectedSide[tp] && !f.flexible(tp) {
 					counterpart = tp
 					break
 				}
@@ -279,7 +279,7 @@ func (f *implSigFunc) rigidBounds(name string, sig *MethodSig) []*InterfaceType 
 		if i >= len(iface.TypeArgs) {
 			break
 		}
-		arg, ok := resolveTV(iface.TypeArgs[i]).(*TypeParam_)
+		arg, ok := resolveTypeVar(iface.TypeArgs[i]).(*TypeParam_)
 		if !ok || arg.Name_ != name || !f.m.rigidExpected[arg] {
 			continue
 		}

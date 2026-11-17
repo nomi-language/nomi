@@ -712,6 +712,13 @@ it hands them out. A spread that is no `Iter` is
 `vector`, `set`), and one of other elements is
 `list spread element type mismatch: Int vs String`.
 
+Where the literal's collection of an element type is expected, the literal
+is that collection, and each spread's elements and each element convert to
+the element type as an element of a literal without spreads does. With
+`vs: Vector<Int>`, `f: Vector<Display> = [..vs, "a"]` is a
+`Vector<Display>`, as `[..xs, "a"]` is a `List<Display>` for a list `xs`
+and `[..ss, "a"]` a `Set<Display>` for a set `ss`.
+
 A bracket literal with no expected type is the collection its first spread
 with a type of its own is, when that is a vector or a set (§3 *Literal
 forms*). A list literal with no expected type takes its element type from
@@ -736,7 +743,9 @@ A vector, set or map literal of one spread of its own type and nothing else
 is that spread: `[..s]` with `s` a set is
 `` a set spread with no elements is its base value; write `s` `` (or
 `vector`, `map ... with no entries`). A lone spread of another `Iter`,
-`Set[..maybe]` or `Vector[..iter]`, builds the collection from it.
+`Set[..maybe]` or `Vector[..iter]`, builds the collection from it, and so
+does a lone spread whose elements convert to the expected element type:
+`shapes: Vector<Shape> = [..circles]` with `circles: Vector<Circle>`.
 
 The spreads are evaluated first, from left to right, then the elements from
 left to right. Each expression runs once.
@@ -1344,7 +1353,11 @@ defining file.
 
 Where no struct type is expected, `{...}` is an anonymous struct. It stays
 anonymous where the expected type is an anonymous struct type, an interface,
-a type parameter or an enum, since none names one struct to build. An
+a type parameter or an enum, since none names one struct to build. Against
+an anonymous struct type, each field's value is checked with that field's
+type expected, as a tuple literal's items are: in
+`r: {b: Byte, v: Vector<Int>, p: Point} = {b: 66, v: [3], p: {x: 2}}` the
+fields are a `Byte`, a `Vector<Int>` and a `Point`. An
 interface takes the anonymous struct when the struct implements it:
 `a: Display = {street: "x", city: "y"}` holds an anonymous struct, which
 has `Display` when each field does (§12), and
@@ -1651,7 +1664,9 @@ declaration. The walk passes through:
 
 - `case` and `if` arm results, block tails and `return` values;
 - bracket, tuple and map literal elements, including the heads before a
-  spread;
+  spread, and the field values of an anonymous struct literal where an
+  anonymous struct type with those fields is expected
+  (`a: {c: Color} = {c: .Green}`);
 - an argument of a generic function or constructor whose type parameter the
   call's return type pins against an outer expected type, the head of a pipe
   into such a call included. The constraint is solved before the argument
@@ -1688,7 +1703,8 @@ positions. So `[Color.Red, .Green]` is a `List<Color>`,
 `[Point{x: 0, y: 0}, {x: 1, y: 2}]` a `List<Point>`, and
 `[Set[1], [2]]` a `List<Set<Int>>`. The earlier element's
 whole type is what a later one is checked against, so the rule reaches into
-nested literals: `[Some(Color.Red), Some(.Green)]` resolves. An element whose
+nested literals: `[Some(Color.Red), Some(.Green)]` and
+`[{c: Color.Red}, {c: .Green}]` resolve. An element whose
 type is still open sets nothing and blocks nothing. A tuple's items are separate
 positions, so `(Color.Red, .Green)` gives `.Green` nothing.
 
@@ -2172,7 +2188,10 @@ from converts to it: with `fn apply<T>(f: (T) -> Int, x: T)`, `count` a
 `(NonNegativeInt) -> Int` and `i` an `Int`, `apply(count, i)` is
 `argument 2: expected NonNegativeInt, got Int`. A later argument that is
 a collection literal widens it the same way: with `n` a `NonNegativeInt`,
-`List.concat([n], [i])` is a `List<Int>`.
+`List.concat([n], [i])` is a `List<Int>`. So does a later argument that
+names the ancestor at a type argument that converts nothing: with `p` a
+`PositiveInt`, `Int.clamp(p, -5..=5)` takes a `ClosedRange<Int>`, solves
+`self` to `Int`, and `p` converts to it.
 
 A subtype's value is its base's at run time: converting up
 costs nothing, and `Debug` and `Display` show the base value (`dbg p`
@@ -4443,7 +4462,10 @@ the nearest function or lambda with `value`, and a bare `return` leaves a
 written in; there is no non-local exit and there are no exceptions (§13). A
 `?` inside a lambda returns from the lambda (§11). A `return` inside a nested
 function, a lambda or a `concurrent` block belongs to that inner boundary.
-A tail `return value` is legal.
+A tail `return value` is legal. A body whose last statement always
+evaluates an operand that returns in every path needs no result after it:
+`defer close(if c then return 1 else return 2)` may end a function that
+returns an `Int`.
 
 A bare `return` the body would reach its end without is an error: one that
 is the last statement of a function, lambda or test body, reached through

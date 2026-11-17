@@ -300,7 +300,9 @@ func (c *checker) spreadKind(n *ast.ListLit) ast.SeqKind {
 
 // checkSeqLit types the literal n as a collection of kind, where expected
 // is the type its position expects, nil for none. Only an expected type of
-// that collection, or an `Iter`, gives its elements a type.
+// that collection, or an `Iter`, gives its elements a type. A literal with
+// spreads whose elements have one is checked the same way for the three
+// kinds (checkSpreadLitExpecting).
 func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) Type {
 	switch kind {
 	case ast.SeqVector:
@@ -312,6 +314,9 @@ func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) T
 			if !ok {
 				elemTy = nil
 			}
+			if c.spreadLitExpects(n, elemTy) {
+				return c.checkSpreadLitExpecting(n, vectorSpreads, elemTy)
+			}
 			return c.checkVectorUpdateLit(n, elemTy)
 		}
 		if ok {
@@ -319,15 +324,18 @@ func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) T
 		}
 		return c.checkVectorLit(n)
 	case ast.SeqSet:
+		elemTy, ok := setElemType(expected)
+		if !ok {
+			elemTy, ok = iterElemType(expected)
+		}
 		if len(n.Spreads) > 0 {
+			if ok && c.spreadLitExpects(n, elemTy) {
+				return c.checkSpreadLitExpecting(n, setSpreads, elemTy)
+			}
 			if !isSetType(expected) {
 				expected = nil
 			}
 			return c.checkSetUpdateLit(n, expected)
-		}
-		elemTy, ok := setElemType(expected)
-		if !ok {
-			elemTy, ok = iterElemType(expected)
 		}
 		if ok {
 			return c.checkSetLitExpecting(n, elemTy)
@@ -350,8 +358,8 @@ func (c *checker) checkSeqLit(n *ast.ListLit, kind ast.SeqKind, expected Type) T
 		// them, so an expected list pushes its element type into each head
 		// (`[.Red, ..rest]` against `List<Color>`) and the whole into the
 		// tail.
-		if elemTy != nil {
-			return c.checkListSpreadLitExpecting(n, elemTy)
+		if c.spreadLitExpects(n, elemTy) {
+			return c.checkSpreadLitExpecting(n, listSpreads, elemTy)
 		}
 		return c.checkListSpreadLit(n)
 	}

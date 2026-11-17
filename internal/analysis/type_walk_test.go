@@ -70,10 +70,11 @@ func switchKinds(t *testing.T, files []*ast.File, fn string) map[string]bool {
 	return nil
 }
 
-// TestTypeChildrenNamesEveryKind holds typeChildrenIn and withTypeChildren,
-// the two switches every walk over a type's structure goes through
-// (type_walk.go), to the kinds of Type the package declares: a kind
-// neither names is one no walk looks inside and no mapping rebuilds.
+// TestTypeChildrenNamesEveryKind holds typeChildrenIn, withTypeChildren and
+// sameTypeShape, the switches every walk over a type's structure and every
+// walk over two types in step goes through (type_walk.go), to the kinds of
+// Type the package declares: a kind one of them does not name is one no
+// walk looks inside, no mapping rebuilds, or no pairing pairs.
 func TestTypeChildrenNamesEveryKind(t *testing.T) {
 	fset := token.NewFileSet()
 	paths, err := filepath.Glob("*.go")
@@ -99,11 +100,11 @@ func TestTypeChildrenNamesEveryKind(t *testing.T) {
 	if len(kinds) < 15 {
 		t.Fatalf("found %d kinds of Type (%v), fewer than the package declares: the scan for typeTag methods is broken", len(kinds), kinds)
 	}
-	for _, fn := range []string{"typeChildrenIn", "withTypeChildren"} {
+	for _, fn := range []string{"typeChildrenIn", "withTypeChildren", "sameTypeShape"} {
 		named := switchKinds(t, files, fn)
 		for _, k := range kinds {
 			if !named[k] {
-				t.Errorf("%s has no case for *%s: give it one saying which types a %s is built from, so every walk over a type covers it", fn, k, k)
+				t.Errorf("%s has no case for *%s: give it one saying which types a %s is built from, or when two have the same shape, so every walk over a type covers it", fn, k, k)
 			}
 		}
 	}
@@ -111,11 +112,13 @@ func TestTypeChildrenNamesEveryKind(t *testing.T) {
 
 // TestTypeWalkCoversEveryCompoundKind builds one type of every kind that
 // holds other types, with a marker type at each position, and requires
-// walkType to reach each marker and mapType to replace each.
+// walkType to reach each marker, mapType to replace each, and
+// pairedTypeChildren to pair each with the marker at its position in a
+// second type of the same shape.
 func TestTypeWalkCoversEveryCompoundKind(t *testing.T) {
 	mark := func(name string) *TypeParam_ { return &TypeParam_{Name_: name} }
-	iface := func(arg Type) *InterfaceType {
-		return &InterfaceType{Name: "I" + arg.String(), TypeArgs: []Type{arg}}
+	iface := func(name string, arg Type) *InterfaceType {
+		return &InterfaceType{Name: name, TypeArgs: []Type{arg}}
 	}
 	cases := map[string]struct {
 		build func(ms []Type) Type
@@ -133,7 +136,7 @@ func TestTypeWalkCoversEveryCompoundKind(t *testing.T) {
 		"DistinctType":  {func(m []Type) Type { return &DistinctType{Name: "D", TypeArgs: []Type{m[0]}} }, 1},
 		"InterfaceType": {func(m []Type) Type { return &InterfaceType{Name: "I", TypeArgs: []Type{m[0]}} }, 1},
 		"ConjunctionType": {func(m []Type) Type {
-			return &ConjunctionType{Members: []*InterfaceType{iface(m[0]), iface(m[1])}}
+			return &ConjunctionType{Members: []*InterfaceType{iface("A", m[0]), iface("B", m[1])}}
 		}, 2},
 		"PartialType": {func(m []Type) Type { return &PartialType{Inner: m[0]} }, 1},
 		"TypeVar":     {func(m []Type) Type { return &TypeVar{ID: 1, Resolved: m[0]} }, 1},
@@ -169,6 +172,17 @@ func TestTypeWalkCoversEveryCompoundKind(t *testing.T) {
 			if same := mapType(ty, func(p Type) Type { return p }); same != ty {
 				t.Errorf("mapType with nothing to replace built a new %s", name)
 			}
+			others := make([]Type, tc.n)
+			for i := range others {
+				others[i] = mark("N" + string(rune('0'+i)))
+			}
+			paired := map[*TypeParam_]Type{}
+			matchTypeParams(ty, tc.build(others), paired)
+			for i, m := range marks {
+				if paired[m.(*TypeParam_)] != others[i] {
+					t.Errorf("pairedTypeChildren over two of %s did not pair position %d", ty, i)
+				}
+			}
 		})
 	}
 	// The kinds with no types inside them, so the table above and
@@ -198,5 +212,44 @@ func TestTypeWalkCoversEveryCompoundKind(t *testing.T) {
 		if !leaf {
 			t.Errorf("no case here builds a %s: add one with a marker at each position it holds a type, or list it as a leaf", k)
 		}
+	}
+}
+
+// TestPairedTypeChildren holds what pairedTypeChildren answers beyond
+// position: an anonymous struct's fields pair by name, a function type
+// with no result pairs with one that writes Unit, and two types of
+// different shapes pair nothing.
+func TestPairedTypeChildren(t *testing.T) {
+	anon := func(fields ...FieldDef) Type { return &AnonStructType{Fields: fields} }
+	as, bs, same := pairedTypeChildren(
+		anon(FieldDef{Name: "a", Type: TypeInt}, FieldDef{Name: "b", Type: TypeString}),
+		anon(FieldDef{Name: "b", Type: TypeBool}, FieldDef{Name: "a", Type: TypeFloat}))
+	if !same || len(as) != 2 || as[0] != TypeInt || bs[0] != TypeFloat || as[1] != TypeString || bs[1] != TypeBool {
+		t.Errorf("anonymous structs with the same field names in another order: as=%v bs=%v same=%v", as, bs, same)
+	}
+	as, bs, same = pairedTypeChildren(&FuncType{Params: []Type{TypeInt}}, &FuncType{Params: []Type{TypeString}, Return: TypeUnit})
+	if !same || len(as) != 2 || as[1] != TypeUnit || bs[1] != TypeUnit {
+		t.Errorf("a function with no result beside one returning Unit: as=%v bs=%v same=%v", as, bs, same)
+	}
+	solved := &TypeVar{ID: 1, Resolved: &ListType{Elem: TypeInt}}
+	if as, bs, same = pairedTypeChildren(solved, &ListType{Elem: TypeString}); !same || as[0] != TypeInt || bs[0] != TypeString {
+		t.Errorf("a solved variable beside a list: as=%v bs=%v same=%v", as, bs, same)
+	}
+	for name, pair := range map[string][2]Type{
+		"a list and a tuple":               {&ListType{Elem: TypeInt}, &TupleType{Elems: []Type{TypeInt}}},
+		"tuples of different lengths":      {&TupleType{Elems: []Type{TypeInt}}, &TupleType{Elems: []Type{TypeInt, TypeInt}}},
+		"anonymous structs, another field": {anon(FieldDef{Name: "a", Type: TypeInt}), anon(FieldDef{Name: "b", Type: TypeInt})},
+		"functions of different arity":     {&FuncType{Params: []Type{TypeInt}}, &FuncType{}},
+		"two declarations":                 {&StructType{Name: "S", Origin: "a", TypeArgs: []Type{TypeInt}}, &StructType{Name: "S", Origin: "b", TypeArgs: []Type{TypeInt}}},
+		"two primitives":                   {TypeInt, TypeString},
+		"two unsolved variables":           {&TypeVar{ID: 1}, &TypeVar{ID: 2}},
+		"nothing":                          {nil, TypeInt},
+	} {
+		if as, bs, same := pairedTypeChildren(pair[0], pair[1]); same || as != nil || bs != nil {
+			t.Errorf("%s have the same shape: as=%v bs=%v", name, as, bs)
+		}
+	}
+	if _, _, same := pairedTypeChildren(TypeInt, TypeInt); !same {
+		t.Errorf("a primitive does not have its own shape")
 	}
 }

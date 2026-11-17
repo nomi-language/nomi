@@ -1974,7 +1974,8 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 }
 
 // exitingOperand finds an exiting region that n always evaluates: n itself,
-// or an operand evaluated whatever the values before it (evaluatedOperands),
+// or an operand evaluated whatever the values before it
+// (ast.EvaluatedOperands, which the checker reads too: analysis, leaves),
 // as in `calls(case x { 0 -> return 10  _ -> return 20 })`, `noisy(1) + if c
 // { return 1 } else { return 2 }`, a struct field, a list item, a pipe's
 // source, a `?`'s operand, a string's hole or `dbg`'s operand. n may be a
@@ -1992,7 +1993,7 @@ func (g *gen) exitingOperand(n ast.Node) (prefix []ast.Node, region ast.Node, ok
 	}
 	// Each operand before the region is collected as prefix.
 	var before []ast.Node
-	for _, o := range evaluatedOperands(n) {
+	for _, o := range ast.EvaluatedOperands(n) {
 		if p, r, found := g.exitingOperand(o); found {
 			return append(before, p...), r, true
 		}

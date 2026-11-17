@@ -173,7 +173,7 @@ func (m unifyMode) field() unifyMode {
 // strictly: `pick(c, f, g)` with `fn pick<T>(c: Bool, a: T, b: T) -> T` widens
 // neither function's parameters into the other's.
 func (m unifyMode) rebound(existing Type) unifyMode {
-	if _, isFunc := resolveTV(existing).(*FuncType); isFunc {
+	if _, isFunc := resolveTypeVar(existing).(*FuncType); isFunc {
 		return unifyStrict
 	}
 	return m
@@ -184,8 +184,8 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 		return nil
 	}
 
-	a = resolveTV(a)
-	b = resolveTV(b)
+	a = resolveTypeVar(a)
+	b = resolveTypeVar(b)
 
 	// `()` and Unit are two spellings of "no value" — the checker infers an
 	// empty tuple for a FuncType return whose body is Unit-typed. Collapse the
@@ -1070,17 +1070,6 @@ func typeVarOccursIn(tv *TypeVar, t Type) bool {
 	return typeHolds(t, func(p Type) bool { return p == Type(tv) && tv.Resolved == nil })
 }
 
-// resolveTV follows the Resolved chain of TypeVars to their terminal type.
-func resolveTV(t Type) Type {
-	for {
-		tv, ok := t.(*TypeVar)
-		if !ok || tv.Resolved == nil {
-			return t
-		}
-		t = tv.Resolved
-	}
-}
-
 // Substitute replaces TypeParam_ nodes in a type with their bindings from subs.
 // Subs is keyed by *TypeParam_ pointer identity — not by name — because two
 // distinct generic scopes (e.g. Maybe<T> and Result<T, E>) can each have a
@@ -1513,8 +1502,8 @@ func widenToEnum(m unifyMode, existing, have Type) (Type, bool) {
 	if m != unifyAssign && m != unifyAssignCo {
 		return nil, false
 	}
-	et, ok := resolveTV(have).(*EnumType)
-	if !ok || !isEmbeddedTypeOf(resolveTV(existing), et) {
+	et, ok := resolveTypeVar(have).(*EnumType)
+	if !ok || !isEmbeddedTypeOf(resolveTypeVar(existing), et) {
 		return nil, false
 	}
 	return et, true
@@ -1527,14 +1516,25 @@ func widenToEnum(m unifyMode, existing, have Type) (Type, bool) {
 // it in this mode. Inside a function type the expected side's parameter
 // widens too, where a function argument's result meets it: with number a
 // PositiveInt and next an `(Int) -> Int`, `Iter.iterate(number, next)`
-// solves T to Int.
+// solves T to Int. At an invariant type argument, which takes no
+// conversion, the parameter widens only to the type met there itself:
+// with p a PositiveInt, `Int.clamp(p, -5..=5)` meets Int inside
+// `ClosedRange<self>` and solves self to Int, which p converts to. The
+// caller holds every earlier argument to the widened type
+// (argSolving.widenedPast).
 func widenToRefinementAncestor(m unifyMode, existing, have Type, impls []ImplTables, implTypeArgs []map[string]map[string][]*ImplTypeArgs, rigid map[string]*TypeParam_) (Type, bool) {
-	if m != unifyAssign && m != unifyAssignCo && m != unifyAssignIn {
+	if m != unifyAssign && m != unifyAssignCo && m != unifyAssignIn && m != unifyAssignExact {
 		return nil, false
 	}
 	joined, ok := refinementJoinShape(existing, have, 0)
 	if !ok || joined == nil || containsTypeVar(joined) || ContainsTypeParam(joined) {
 		return nil, false
+	}
+	if m == unifyAssignExact {
+		if !TypesIdentical(joined, have) || unifyIn(unifyAssign, joined, existing, nil, impls, implTypeArgs, rigid) != nil {
+			return nil, false
+		}
+		return joined, true
 	}
 	if unifyIn(m, joined, existing, nil, impls, implTypeArgs, rigid) != nil || unifyIn(m, joined, have, nil, impls, implTypeArgs, rigid) != nil {
 		return nil, false

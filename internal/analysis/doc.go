@@ -757,12 +757,23 @@
 // them, so a walk that needs one reads it by name (containsTypeVar and a
 // distinct type's Inner, distinctCycle).
 //
-// The functions that pair two types position by position are written out
-// per kind and do not go through these: unification, equality,
-// conversion, the joins, embedsDowncastIn, matchTypeParams. So are the
-// ones whose answer at a position depends on the kind around it (variance,
-// exactParams), substitution, which rebuilds a declared type's fields, and
-// the functions that spell a type.
+// Two types are walked in step through pairedTypeChildren, which answers
+// the parts of each, position by position, when the two have the same
+// shape (sameTypeShape: the same kind, the same declaration, as many
+// parts, an anonymous struct's fields by name) and nothing when they do
+// not. A function that pairs two types structurally is a recursion over
+// those pairs and names only the kinds it treats specially, a function
+// type's parameters above all, which a value enters the other way:
+// matchTypeParams, embedsDowncastIn, refinementJoinShape, differsByEmbeds,
+// typesMayOverlap. sameTypeShape has a case for every kind
+// (TestTypeChildrenNamesEveryKind).
+//
+// Unification, equality and conversion (unifyIn, typesEqualIn,
+// conversionCost, convParts) are written out per kind and do not go
+// through these: what they do at a position depends on the kind around it
+// and on the mode they run in. So are variance and exactParams,
+// substitution, which rebuilds a declared type's fields, and the functions
+// that spell a type.
 //
 // # The stdlib's state
 //

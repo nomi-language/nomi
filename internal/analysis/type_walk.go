@@ -8,7 +8,9 @@ package analysis
 // and reaches every other kind through these. A new kind of Type gets a
 // case in typeChildren and withTypeChildren
 // (TestTypeChildrenNamesEveryKind fails until it has both), and every
-// walk covers it.
+// walk covers it. pairedTypeChildren is the same for two types walked in
+// step: the parts of each, position by position, when the two have the
+// same shape (sameTypeShape, which the test holds to every kind too).
 //
 // The children are the types a type expression writes: an element, a key
 // and value, tuple elements, anonymous struct fields, parameters and a
@@ -220,4 +222,101 @@ func mapType(t Type, f func(Type) Type) Type {
 		return t
 	}
 	return withTypeChildren(t, out)
+}
+
+// sameTypeShape reports whether a and b, with solved variables followed,
+// are built the same way one level down: the same kind, and for a declared
+// type the same declaration, for a tuple, a function, a conjunction or a
+// generic instance as many parts, for an anonymous struct the same field
+// names. Two types with no parts have the same shape when they are the
+// same type: one primitive, one type parameter, one unsolved variable.
+// What the parts are is not compared.
+func sameTypeShape(a, b Type) bool {
+	a, b = resolveTypeVar(a), resolveTypeVar(b)
+	switch at := a.(type) {
+	case nil:
+		return false
+	case *PrimitiveType:
+		bt, ok := b.(*PrimitiveType)
+		return ok && samePrimitive(at, bt)
+	case *TypeParam_:
+		bt, ok := b.(*TypeParam_)
+		return ok && at.Name_ == bt.Name_
+	case *TypeVar:
+		return a == b
+	case *AliasTemplate:
+		return a == b
+	case *ListType:
+		_, ok := b.(*ListType)
+		return ok
+	case *MapType:
+		_, ok := b.(*MapType)
+		return ok
+	case *PartialType:
+		_, ok := b.(*PartialType)
+		return ok
+	case *TupleType:
+		bt, ok := b.(*TupleType)
+		return ok && len(at.Elems) == len(bt.Elems)
+	case *FuncType:
+		bt, ok := b.(*FuncType)
+		return ok && len(at.Params) == len(bt.Params)
+	case *EnumType:
+		bt, ok := b.(*EnumType)
+		return ok && sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) && len(at.TypeArgs) == len(bt.TypeArgs)
+	case *StructType:
+		bt, ok := b.(*StructType)
+		return ok && sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) && len(at.TypeArgs) == len(bt.TypeArgs)
+	case *InterfaceType:
+		bt, ok := b.(*InterfaceType)
+		return ok && sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) && len(at.TypeArgs) == len(bt.TypeArgs)
+	case *DistinctType:
+		bt, ok := b.(*DistinctType)
+		return ok && sameNominalIdentity(at.Origin, at.Name, bt.Origin, bt.Name) && len(at.TypeArgs) == len(bt.TypeArgs)
+	case *ConjunctionType:
+		bt, ok := b.(*ConjunctionType)
+		return ok && len(at.Members) == len(bt.Members)
+	case *AnonStructType:
+		bt, ok := b.(*AnonStructType)
+		if !ok || len(at.Fields) != len(bt.Fields) {
+			return false
+		}
+		for _, f := range at.Fields {
+			if _, found := scopedField(bt, f.Name); !found {
+				return false
+			}
+		}
+		return true
+	}
+	return false
+}
+
+// pairedTypeChildren is typeChildren of a and of b, with solved variables
+// followed, when the two have the same shape (sameTypeShape): as[i] and
+// bs[i] stand at the same position, an anonymous struct's fields paired by
+// name in a's order and a function type's missing result read as Unit, so
+// withTypeChildren(a, ...) rebuilds a from parts in as's order. same is
+// false, and there are no pairs, where the shapes differ. A function that
+// walks two types in step is a recursion over these pairs, and names only
+// the kinds it treats specially: one whose parts flow another way (a
+// function type's parameters), or one it must stay out of.
+func pairedTypeChildren(a, b Type) (as, bs []Type, same bool) {
+	a, b = resolveTypeVar(a), resolveTypeVar(b)
+	if !sameTypeShape(a, b) {
+		return nil, nil, false
+	}
+	as, bs = typeChildren(a), typeChildren(b)
+	switch at := a.(type) {
+	case *AnonStructType:
+		byName := make([]Type, len(at.Fields))
+		for i, f := range at.Fields {
+			bf, _ := scopedField(b, f.Name)
+			byName[i] = bf.Type
+		}
+		bs = byName
+	case *FuncType:
+		n := len(at.Params)
+		as[n], bs[n] = normalizeReturn(as[n]), normalizeReturn(bs[n])
+	}
+	return as, bs, true
 }

@@ -909,3 +909,74 @@ end
 		"table 3\n"+
 		"12\n")
 }
+
+// A body whose last statement leaves through an operand needs no result
+// after it: a `defer`, a call, a binding and a destructure with an operand
+// every arm of which returns. The operands before it run, a `defer`
+// registered earlier runs as the function leaves, and the `defer` whose
+// argument left registers nothing.
+func TestIRDivergedArms_AnOperandOfTheLastStatement(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+
+fn note(n: Int)
+    io.print("note ${n}")
+end
+
+fn n(k: Int) -> Int
+    io.print("n ${k}")
+    k
+end
+
+fn pair(a: Int, b: Int) -> (Int, Int)
+    (a, b)
+end
+
+fn deferred(c: Bool) -> Int
+    defer note(if c then return 1 else return 2)
+end
+
+fn deferred_case(c: Bool) -> Int
+    defer note(case c
+        True -> return 3
+        False -> return 4
+    end)
+end
+
+fn after_a_defer(c: Bool) -> Int
+    defer note(100)
+    defer note(n(1) + if c then return 5 else return 6)
+end
+
+fn called(c: Bool) -> Int
+    note(if c then return 7 else return 8)
+end
+
+fn bound(c: Bool) -> Int
+    _x = n(if c then return 9 else return 10)
+end
+
+fn destructured(c: Bool) -> Int
+    (_a, _b) = pair(n(2), if c then return 11 else return 12)
+end
+
+fn in_a_branch(c: Bool) -> Int
+    if c then
+        note(if c then return 13 else return 14)
+    else
+        return 15
+    end
+end
+
+fn main()
+    io.print(deferred(True))
+    io.print(deferred(False))
+    io.print(deferred_case(True))
+    io.print(after_a_defer(False))
+    io.print(called(True))
+    io.print(bound(False))
+    io.print(destructured(True))
+    io.print(in_a_branch(True))
+    io.print(in_a_branch(False))
+end
+`, "1\n2\n3\nn 1\nnote 100\n6\n7\n10\nn 2\n11\n13\n15\n")
+}

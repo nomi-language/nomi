@@ -177,3 +177,86 @@ end
 		"a\n"+
 		"(1, a),(2, b)\n")
 }
+
+// A Vector or Set spread into a literal of its own collection at another
+// element type is built at that type, as a List spread is: beside an
+// element of another type, alone, and as an enum's embedded type whose
+// elements a match then tells apart.
+func TestIRSpread_ItsOwnCollectionAtAnotherElement(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const src = `import std::io
+
+struct Circle
+    r: Int
+end
+
+struct Dot
+    at: Int
+end
+
+enum Shape
+    embeds Circle
+    embeds Dot
+end
+
+fn show(xs: Iter<Display>) -> String
+    xs |> Iter.map(fn x -> "${x}") |> Iter.sort() |> String.join(",")
+end
+
+fn kinds(xs: Iter<Shape>) -> String
+    xs
+    |> Iter.map(fn s ->
+        case s
+            .Circle{r:} -> "circle ${r}"
+            .Dot{at:} -> "dot ${at}"
+        end
+    end)
+    |> Iter.sort()
+    |> String.join(",")
+end
+
+fn main()
+    xs = [1, 2]
+    vs = Vector[1, 2]
+    ss = Set[1, 2]
+    a: Vector<Display> = [..vs, "a"]
+    io.print(show(a))
+    b: Vector<Display> = ["a", ..vs, ..xs]
+    io.print(show(b))
+    c: Set<Display> = [..ss, "a"]
+    io.print(show(c))
+    d: Vector<Display> = [..vs]
+    io.print(show(d))
+    e: Set<Display> = [..ss]
+    io.print(show(e))
+    f: List<Display> = [..xs]
+    io.print(show(f))
+    cs = Vector[Circle{r: 1}]
+    cset = Set[Circle{r: 2}]
+    g: Vector<Shape> = [..cs, Dot{at: 1}]
+    io.print(kinds(g))
+    h: Set<Shape> = [..cset, Dot{at: 2}]
+    io.print(kinds(h))
+    i: Vector<Shape> = [..cs]
+    io.print(kinds(i))
+    j: Set<Shape> = [..cset]
+    io.print(kinds(j))
+    nn: Vector<NonNegativeInt> = [1, 2]
+    k: Vector<Int> = [..nn, -1]
+    io.print(show(k))
+end
+`
+	irRunSource(t, src, "1,2,a\n"+
+		"1,1,2,2,a\n"+
+		"1,2,a\n"+
+		"1,2\n"+
+		"1,2\n"+
+		"1,2\n"+
+		"circle 1,dot 1\n"+
+		"circle 2,dot 2\n"+
+		"circle 1\n"+
+		"circle 2\n"+
+		"-1,1,2\n")
+}

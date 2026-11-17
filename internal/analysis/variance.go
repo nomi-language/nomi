@@ -118,7 +118,7 @@ func TypeParamVariances(t Type) []Variance {
 // variantDecl reports whether t is a declared generic type whose parameters
 // have a variance, and its type parameters.
 func variantDecl(t Type) ([]*TypeParam_, bool) {
-	switch t := resolveTV(t).(type) {
+	switch t := resolveTypeVar(t).(type) {
 	case *StructType:
 		if t.unbuilt != nil || len(t.TypeParamDefs) == 0 || isStdOrigin(t.Origin) {
 			return nil, false
@@ -189,7 +189,7 @@ func (s *varianceSolver) collect(t Type) bool {
 
 // variantDeclBuilt reports whether every declaration t names is built.
 func variantDeclBuilt(t Type) bool {
-	switch t := resolveTV(t).(type) {
+	switch t := resolveTypeVar(t).(type) {
 	case *StructType:
 		return t.unbuilt == nil
 	case *EnumType:
@@ -216,7 +216,7 @@ func (s *varianceSolver) walk(t Type, pol Variance, defs []*TypeParam_, out []Va
 	if pol == VarianceUnused {
 		return
 	}
-	switch tt := resolveTV(t).(type) {
+	switch tt := resolveTypeVar(t).(type) {
 	case *TypeParam_:
 		for i, d := range defs {
 			if d == tt {
@@ -317,7 +317,7 @@ func (s *varianceSolver) paramVariances(t Type) []Variance {
 // holds: a struct's fields, each variant's payload, struct fields and
 // embedded type, a distinct type's inner type.
 func forEachFieldType(t Type, f func(Type)) {
-	switch t := resolveTV(t).(type) {
+	switch t := resolveTypeVar(t).(type) {
 	case *StructType:
 		for _, fd := range t.Fields {
 			f(fd.Type)
