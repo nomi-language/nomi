@@ -159,9 +159,8 @@ func (s ValShape) String() string {
 // disagreement rule rather than short-circuited. Nothing in a body writes a
 // parameter's temporary today, so the merge is a one-member set in every graph
 // the producer builds — but a `Copy` into a parameter's temporary is a legal
-// graph (`irtail.go`'s self-recursive hop rebinds parameters), and treating
-// the declaration as authoritative there would describe the entry and report
-// the hop.
+// graph, and treating the declaration as authoritative there would describe
+// the entry and report the copy.
 func shapeOfTemp(f *Func, t Temp, depth int) ValShape {
 	return newShapes(f).ofTemp(t, depth)
 }

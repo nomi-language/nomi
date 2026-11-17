@@ -20,7 +20,7 @@ func irImplSource(it *implItem) *ast.FuncDef {
 
 // irImplLower offers declared and inherited source bodies to the same builder
 // and Go reader. Unsupported bodies and tail drivers keep native lowering.
-func (g *gen) irImplLower(d *implDef, it *implItem, plan *tailPlan, params []kind) (kind, bool) {
+func (g *gen) irImplLower(d *implDef, it *implItem, params []kind) (kind, bool) {
 	fd := irImplSource(it)
 	if fd == nil {
 		return kindInvalid, false
@@ -42,7 +42,7 @@ func (g *gen) irImplLower(d *implDef, it *implItem, plan *tailPlan, params []kin
 		defer func() { g.defaultSelf = prev }()
 	}
 	g.irImplPrologue(fd, sh, params)
-	return g.irScalarLower(fd, sig, plan, sh, it.result)
+	return g.irScalarLower(fd, sig, sh, it.result)
 }
 
 // irImplPrologue reads each destructuring parameter's names off its value at

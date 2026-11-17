@@ -96,7 +96,7 @@ var irFuncObserved func(origin irFuncOrigin, name string, f *ir.Func, readBack b
 // FIRED AFTER `irFuncObserved`, so the two hooks are independent: a caller
 // can read the first decline reason inside `irFuncObserved` before the walk
 // drives `bl.lower`, which notes declines many more times.
-var irRetentionDeclined func(g *gen, fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *irFuncShell)
+var irRetentionDeclined func(g *gen, fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell)
 
 // irScalarLower is `funcDecl`'s body lowering for this shape: build, lint,
 // retain, and read back WHEN THE GO READER CAN READ THE GRAPH. It answers
@@ -131,17 +131,17 @@ var irRetentionDeclined func(g *gen, fd *ast.FuncDef, sig irFuncSig, plan *tailP
 // is discarded, and a stdlib module's two fixed points re-lower every
 // unsettled candidate on every round and throw the result away, so counting
 // either would count a lowering that never happened.
-func (g *gen) irScalarLower(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *irFuncShell, want kind) (kind, bool) {
+func (g *gen) irScalarLower(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell, want kind) (kind, bool) {
 	// A body the reader does not spell leaves no Go naming a package, so the
 	// imports its build recorded are dropped with it.
-	p, ok := g.irScalarBuild(fd, sig, plan, sh)
+	p, ok := g.irScalarBuild(fd, sig, sh)
 	if !ok {
 		g.dc.close()
 		if irFuncObserved != nil {
 			irFuncObserved(sig.origin, sig.name, nil, false)
 		}
 		if irRetentionDeclined != nil {
-			irRetentionDeclined(g, fd, sig, plan, sh)
+			irRetentionDeclined(g, fd, sig, sh)
 		}
 		return kindInvalid, false
 	}

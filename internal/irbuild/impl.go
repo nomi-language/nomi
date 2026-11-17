@@ -270,8 +270,8 @@ type implDef struct {
 	//
 	// A SECOND MAP RATHER THAN A FALSE `implItem.lowerable`. Most readers of
 	// `d.items[name]` — among them `bindImpl`, `interfaceCall`,
-	// `typeQualifiedCall`, `foreignIfaceCall`, `equalCall`, `operimpl.go` and
-	// `tail.go` — test only `!= nil` and would take a refused item, naming a
+	// `typeQualifiedCall`, `foreignIfaceCall`, `equalCall` and `operimpl.go`
+	// — test only `!= nil` and would take a refused item, naming a
 	// body nobody built. An ABSENT item is the state every reader already
 	// handles: it is what a block that simply does not supply the method looks
 	// like.
@@ -1509,11 +1509,9 @@ func (g *gen) implFunc(d *implDef, it *implItem) {
 		g.at(d.recv.def.line)
 	}
 	g.at(it.line)
-	prevTail := g.tail
-	g.tail = nil
 	prevImpl := g.implEmitting
 	g.implEmitting = d
-	defer func() { g.tail, g.implEmitting = prevTail, prevImpl }()
+	defer func() { g.implEmitting = prevImpl }()
 	// A bare call in this body may name one of THIS block's own members —
 	// `each_while(left, yield)` inside `impl Iter for Tree`. Set here, AFTER
 	// the multi-member driver above has returned: that driver holds several
@@ -1542,7 +1540,7 @@ func (g *gen) implFunc(d *implDef, it *implItem) {
 	g.result = it.result
 	g.irBodyObserve(irBodyImplFn, irImplSource(it) != nil)
 	g.dc.take()
-	produced, retained := g.irImplLower(d, it, nil, it.params)
+	produced, retained := g.irImplLower(d, it, it.params)
 	if !retained {
 		declined := g.dc.take()
 		if irImplSource(it) == nil {

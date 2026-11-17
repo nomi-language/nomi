@@ -2136,7 +2136,7 @@ func (g *gen) irScalarBlock(block *ast.Block) ([]ast.Node, ast.Node) {
 //
 // It declines rather than refusing. The caller records the decline reason, and
 // the VM reports the body as BLOCKED if a program reaches it (irnative.go).
-func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *irFuncShell) (*irScalarPlan, bool) {
+func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell) (*irScalarPlan, bool) {
 	g.irDeclineOpen(fd.Name)
 	switch {
 	case sh == nil:
@@ -2144,9 +2144,6 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, plan *tailPlan, sh *
 		return nil, false
 	// A discarded lowering (`g.probing`, `g.stdSettling`) is handled by
 	// `irScalarLower` ahead of the observation hook rather than here.
-	case plan != nil:
-		// A body with a tail plan is `tail`'s shape, not this one.
-		panic("irbuild: irScalarBuild: a tail-plan member is built as an ordinary body with its calls marked (comment at the call site), plan is nil here")
 	case !sh.patternOK:
 		// A destructuring parameter that did not lower leaves the prologue
 		// PARTIAL — some names bound at an invalid kind, some projections

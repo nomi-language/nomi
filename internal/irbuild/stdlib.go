@@ -3021,7 +3021,7 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 		// declaresBoot (appfield.go), templateWall (generictype.go), the
 		// generic-impl template collection (genericimpl.go), collectHostPkgs
 		// (hostpkg.go), declareOnces (once.go), typeParamNames and
-		// nestedTypeKeys (sigreason.go), and tail.go's graph. Without it
+		// nestedTypeKeys (sigreason.go). Without it
 		// declaresIterImpl would answer "this module declares no `impl Iter`
 		// block" about std/iter.nomi, whose whole API is one.
 		// TestStdModuleView_PopulatesNodes and
@@ -3206,7 +3206,7 @@ func (g *gen) emitStdFunc(f *stdFunc, fd *ast.FuncDef) {
 		closePrologue(destructured)
 	}
 	g.irBodyObserve(irBodyStdFn, true)
-	produced, retained := g.irScalarLower(fd, stdSig, nil, shell, f.result)
+	produced, retained := g.irScalarLower(fd, stdSig, shell, f.result)
 	if !retained {
 		g.stdUnloweredFunc(name, f.key, g.dc.take().why)
 		produced = f.result
@@ -3650,17 +3650,17 @@ func (g *gen) irStdTailCycles(cands []*stdCandidate, emittable map[*stdCandidate
 // decline hooks are its census's (declineCensus.suspend), not these.
 func irMuteObservers() func() {
 	fn, declined, body := irFuncObserved, irRetentionDeclined, irBodyObserved
-	effect, iter, proj, tail := irEffectObserved, irIterObserved, irProjKindObserved, irTailObserved
+	effect, iter, proj := irEffectObserved, irIterObserved, irProjKindObserved
 	testBody := irTestBodyObserved
-	if fn == nil && declined == nil && body == nil && effect == nil && iter == nil && proj == nil && tail == nil && testBody == nil {
+	if fn == nil && declined == nil && body == nil && effect == nil && iter == nil && proj == nil && testBody == nil {
 		return func() {}
 	}
 	irFuncObserved, irRetentionDeclined, irBodyObserved = nil, nil, nil
-	irEffectObserved, irIterObserved, irProjKindObserved, irTailObserved = nil, nil, nil, nil
+	irEffectObserved, irIterObserved, irProjKindObserved = nil, nil, nil
 	irTestBodyObserved = nil
 	return func() {
 		irFuncObserved, irRetentionDeclined, irBodyObserved = fn, declined, body
-		irEffectObserved, irIterObserved, irProjKindObserved, irTailObserved = effect, iter, proj, tail
+		irEffectObserved, irIterObserved, irProjKindObserved = effect, iter, proj
 		irTestBodyObserved = testBody
 	}
 }

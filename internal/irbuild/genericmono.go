@@ -71,11 +71,6 @@ import (
 //
 //   - A BOUNDED generic that dict.go's seam claims. The dictionary is asked
 //     first and this file takes only its residue; see monoTemplateFor.
-//   - A tail-cycle member. refuseGenericTailCycles owns it and keeps
-//     `recursive tail call`. Each instance is a distinct Go function, so a
-//     same-`T` self-call IS a self-call of the instance and TCO would be
-//     available, but it needs its own mechanism and claiming it without one
-//     would grow the stack without bound.
 //   - A NESTED generic `fn`. nestedfn.go's clause stands; a nested `fn` is a Go
 //     func literal and MarkTailCalls never enters one.
 //   - A type parameter no parameter mentions, a defaulted parameter, a

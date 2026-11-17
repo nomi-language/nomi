@@ -190,12 +190,10 @@ func (g *gen) onceDecl(ob *ast.OnceBinding) {
 	// its own result kind, its own scope, no enclosing loop boundary and no
 	// enclosing lambda's result inference. They are saved rather than
 	// assumed, so a caller's state never leaks in or out.
-	// g.tail alongside g.ctrl, for tail.go's reason: a `once` initializer is
-	// its own Go function, so a tail label from elsewhere does not reach it.
-	prevResult, prevInfer, prevCtrl, prevTail := g.result, g.inferResult, g.ctrl, g.tail
-	g.result, g.inferResult, g.ctrl, g.tail = d.k, nil, nil, nil
+	prevResult, prevInfer, prevCtrl := g.result, g.inferResult, g.ctrl
+	g.result, g.inferResult, g.ctrl = d.k, nil, nil
 	defer func() {
-		g.result, g.inferResult, g.ctrl, g.tail = prevResult, prevInfer, prevCtrl, prevTail
+		g.result, g.inferResult, g.ctrl = prevResult, prevInfer, prevCtrl
 	}()
 
 	g.pushScope()

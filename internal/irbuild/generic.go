@@ -69,11 +69,6 @@ import (
 //     refuse at compile time.
 //   - A type parameter no parameter mentions: nothing can produce a value of
 //     it, so the body could not use it even with a turbofish.
-//   - A tail-cycle member. tailMemberSig already excludes a generic `fn` from a
-//     MULTI-member driver, but decideTailPlan settles a single-member component
-//     `ok` without consulting it — so a self-recursive generic would emit
-//     ordinary Go recursion and grow the stack without bound. It is refused as
-//     `recursive tail call` at the declaration.
 //   - A default parameter value: a default is evaluated at the CALL in the
 //     callee's scope (sugar.go), and argSlots would have to place it against a
 //     signature whose slots are not yet instantiated.
@@ -213,43 +208,4 @@ func (g *gen) genericSignature(fd *ast.FuncDef) (params []kind, result kind, tps
 		}
 	}
 	return params, result, tps, ""
-}
-
-// refuseGenericTailCycles clears lowerability for every generic function that
-// sits on a tail cycle, once the graph exists to say so.
-//
-// Called from declareFuncs AFTER buildTailGraph, because that is the earliest
-// the answer exists: signature() runs before the graph is built. Both sides then
-// agree by construction — directCall reads `lowerable` and funcDecl reports
-// `genericWhy`, and neither re-derives the decision.
-//
-// The obstacle is real and reachable rather than defensive.
-// `fn count<T>(x: T, n: Int) -> Int { if n == 0 { 0 } else { count(x, n - 1) } }`
-// is a tail self-call under Nomi's constant-stack guarantee (spec §7, *Tail-call optimization*), and
-// decideTailPlan marks a single-member component `ok` WITHOUT calling
-// tailMemberSig — so nothing else would stop it becoming unbounded Go
-// recursion. Pinned by testdata/generic_tail_self.nomi.
-//
-// TWO POPULATIONS. The erased population is `sig.tps != nil`; the
-// MONOMORPHIZED one is `sig.mono != nil` and has `tps == nil`. Checking only
-// the first would skip the second, and because funcDecl returns early for a
-// template, a tail-recursive generic at depth would be claimed and emitted and
-// grow the stack without bound with nothing reporting. Clearing `mono` puts funcDecl's `recursive tail call` report in
-// charge, so the refusal stays at the DECLARATION rather than at the call.
-func (g *gen) refuseGenericTailCycles() {
-	for _, sig := range g.funcs {
-		if sig.decl == nil {
-			continue
-		}
-		generic := sig.lowerable && sig.tps != nil
-		template := sig.mono != nil
-		if !generic && !template {
-			continue
-		}
-		if g.tailPlanForFn(sig.decl.Name) != nil {
-			sig.lowerable = false
-			sig.mono = nil
-			sig.genericWhy = "recursive tail call"
-		}
-	}
 }

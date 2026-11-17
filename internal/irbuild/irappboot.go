@@ -351,7 +351,7 @@ func (g *gen) irBootRetain(fd *ast.FuncDef) {
 	g.irBoot, g.result = true, result
 	defer func() { g.irBoot, g.result = previous, previousResult }()
 	g.irBodyObserve(irBodyModuleFn, true)
-	g.irScalarLower(fd, sig, nil, sh, result)
+	g.irScalarLower(fd, sig, sh, result)
 	g.irBuildBootFailure(fd, errK)
 }
 

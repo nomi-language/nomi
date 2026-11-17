@@ -263,14 +263,14 @@ func closeStdOnces(onces []*stdOnce) {
 // stack and the same refusals any other body gets.
 func (g *gen) emitStdOnce(o *stdOnce) {
 	g.at(o.decl.Line)
-	// The RHS is its own body, so no enclosing result, loop boundary,
-	// lambda result inference or tail label reaches it. Saved rather than
+	// The RHS is its own body, so no enclosing result, loop boundary or
+	// lambda result inference reaches it. Saved rather than
 	// assumed for onceDecl's reason: this also runs under speculate while
 	// something else is being walked.
-	prevResult, prevInfer, prevCtrl, prevTail := g.result, g.inferResult, g.ctrl, g.tail
-	g.result, g.inferResult, g.ctrl, g.tail = o.k, nil, nil, nil
+	prevResult, prevInfer, prevCtrl := g.result, g.inferResult, g.ctrl
+	g.result, g.inferResult, g.ctrl = o.k, nil, nil
 	defer func() {
-		g.result, g.inferResult, g.ctrl, g.tail = prevResult, prevInfer, prevCtrl, prevTail
+		g.result, g.inferResult, g.ctrl = prevResult, prevInfer, prevCtrl
 	}()
 
 	g.pushScope()

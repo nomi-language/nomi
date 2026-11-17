@@ -919,21 +919,7 @@ type gen struct {
 	tids map[kind]bool
 	// anonTids is each structural type this file has asked rt's identity of.
 	anonTids map[kind]bool
-	// tailUnits is one node per lowered function — free or impl — and the
-	// module's tail-call graph over them. See tail.go. Keyed per function
-	// rather than by free-function NAME, so an impl function is in the graph.
-	tailUnits  []*tailUnit
-	tailOfFn   map[string]int
-	tailOfItem map[*implItem]int
-	// tailPlanOf is the cycle each unit belongs to, or nil when it cannot
-	// recur through tail calls.
-	tailPlanOf []*tailPlan
-	// tail is the driver loop currently being emitted, or nil. A tail hop is
-	// emitted only when the callee is a member of THIS plan, and this field is
-	// cleared at every boundary that opens a Go func literal — a lambda, a
-	// nested `fn`, a `once` initializer, an inlined loop callback — because a
-	// `continue` cannot cross one.
-	tail *tailPlan
+
 	// result is the result kind of the function being emitted: the declared
 	// one for a `fn`, and for a lambda the one inferred so far (see lambda.go
 	// — a lambda declares no return type, so its `return`s and its final
@@ -1245,9 +1231,7 @@ func (g *gen) declareFuncs() {
 	// A Go-bound `host fn`, on the same footing as a `fn` and for the reason
 	// that matters: a call site resolves it through `g.funcs` like any other,
 	// so directCall, the named-argument walk and the arity check all run
-	// unchanged against a foreign callee. Deliberately NOT added to `decls`,
-	// which is buildTailGraph's input — a `host fn` has no Nomi body and
-	// cannot tail-recur. See hostpkg.go.
+	// unchanged against a foreign callee. See hostpkg.go.
 	for _, n := range g.nodes {
 		ef, isExtern := n.(*ast.ExternFunc)
 		if !isExtern || !(hostBoundFn(ef) || (g.stdModule == "" && hostTableFn(ef))) {
@@ -1268,8 +1252,7 @@ func (g *gen) declareFuncs() {
 	g.funcsDone = true
 }
 
-// settleImpls lowers the module's synthesized impl blocks speculatively, then
-// builds its tail-call graph.
+// settleImpls lowers the module's synthesized impl blocks speculatively.
 //
 // It runs after every file's declareFuncs and after the program's impl
 // members are indexed (resolveImplMembers), because a synthesized body may
@@ -1286,26 +1269,6 @@ func (g *gen) settleImpls() {
 		g.emitSynthImpls(g.implOrder)
 	}
 
-	decls := map[string]*ast.FuncDef{}
-	for _, n := range g.nodes {
-		if fd, ok := n.(*ast.FuncDef); ok && !fd.ImplFunction {
-			decls[fd.Name] = fd
-		}
-	}
-	// The tail-call graph LAST, because an impl block's items are half its
-	// nodes and buildImpls is what creates them, and a synthesized block's
-	// lowerability is settled just above. Built before buildImpls, or keyed
-	// on `decls` alone, it would miss an impl function's tail self-call. See
-	// tail.go.
-	g.buildTailGraph(decls)
-
-	// A BOUND-FREE generic function on a tail cycle is refused, and this is the
-	// earliest the graph can say so. decideTailPlan settles a SINGLE-member
-	// component `ok` without consulting tailMemberSig — the clause that
-	// excludes a generic `fn` — and for a MULTI-member cycle it sets `why` to
-	// "" on the stated ground that every member is refused at its own
-	// declaration, which does not hold for a lowerable generic. See generic.go.
-	g.refuseGenericTailCycles()
 }
 
 func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
@@ -1621,9 +1584,9 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 	// this a `break` inside a refused nested `fn` would find the enclosing
 	// loop's boundary and go unreported — a masked blocker, not a wrong answer,
 	// and the tally must count every blocker. See ctrlflow.go.
-	prevCtrl, prevTail := g.ctrl, g.tail
-	g.ctrl, g.tail = nil, nil
-	defer func() { g.ctrl, g.tail = prevCtrl, prevTail }()
+	prevCtrl := g.ctrl
+	g.ctrl = nil
+	defer func() { g.ctrl = prevCtrl }()
 	// Guarded on the declaration POINTER, not just on nil: funcDecl also sees
 	// impl functions, and g.funcs is keyed on a bare name that an impl method
 	// may share with a free `fn`. Without this an impl `foo` would be reported
@@ -1672,8 +1635,6 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 	// rather than re-derived. dict.go claims a bounded generic it can lower
 	// and generic.go a bound-free one; whichever declines records the
 	// construct, so this clause names it without knowing which arm answered.
-	// `recursive tail call` arrives the same way, from
-	// refuseGenericTailCycles.
 	case sig.dict == nil && sig.genericWhy != "":
 		g.rejectWhole(sig.genericWhy, fd.Name, fd)
 		return
@@ -1814,7 +1775,7 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 	// The body's Go is read from its graph. A body the builder declines has
 	// no Go: the program is refused wherever it is reached (irnative.go).
 	g.irBodyObserve(irBodyModuleFn, true)
-	produced, retained := g.irScalarLower(fd, irFuncSigOf(fd, sig), nil, shell, sig.result)
+	produced, retained := g.irScalarLower(fd, irFuncSigOf(fd, sig), shell, sig.result)
 	if !retained {
 		g.unloweredBody(irDeclined{})
 		produced = sig.result
