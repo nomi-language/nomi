@@ -197,6 +197,11 @@ func (bl *irScalarBuilder) recordedCallPlan(t *ast.Call, args irQualArgs, key st
 		if p := bl.recordedWithheldPlan(t, args, decl, block, key); p != nil {
 			return p
 		}
+		if ef, ok := decl.(*ast.ExternFunc); ok {
+			if p := bl.hostTemplateImplPlan(t, args, ef); p != nil {
+				return p
+			}
+		}
 	}
 	if f := bl.g.stdFuncByID(c.Std); f != nil && block == nil {
 		if bl.g.stdModule != "" && f.pkg == bl.g.pkg && bl.g.leavesDefaults(t, len(f.params)) {

@@ -1037,11 +1037,6 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 			return bl.implItemPlan(t, args, only, key)
 		}
 	}
-	if tpl := bl.g.genericTemplates[owner]; tpl != nil {
-		if p := bl.hostTemplateImplPlan(t, args, tpl, method); p != nil {
-			return p
-		}
-	}
 	if p := bl.qualSiblingImplPlan(t, args, owner, method); p != nil {
 		return p
 	}

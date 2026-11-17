@@ -18,7 +18,7 @@ import (
 // whose function no gen registered where the call reaches it. A route a
 // record-named call no longer needs is deleted, so the count only goes
 // down.
-const maxQualImplPlanRoutes = 13
+const maxQualImplPlanRoutes = 12
 
 // TestQualImplPlanRoutesOnlyGoDown counts qualImplPlan's routes and fails
 // when the count rises, or falls without maxQualImplPlanRoutes following
