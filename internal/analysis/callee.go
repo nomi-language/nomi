@@ -608,7 +608,15 @@ func (fa *FileAnalysis) qualifierOf(obj ast.Node) Qualifier {
 	if ref == nil {
 		return Qualifier{}
 	}
-	base := resolveRef(ref)
+	return fa.QualifierOfSymbol(resolveRef(ref))
+}
+
+// QualifierOfSymbol is what a qualifier bound to base, a declaration's
+// symbol, resolves to.
+func (fa *FileAnalysis) QualifierOfSymbol(base *Symbol) Qualifier {
+	if base == nil {
+		return Qualifier{}
+	}
 	switch base.Kind {
 	case SymbolModule:
 		q := Qualifier{Kind: QualModule}

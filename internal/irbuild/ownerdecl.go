@@ -159,7 +159,7 @@ func (g *gen) stdMethodModule(sym *analysis.Symbol) (string, bool) {
 // stdTypeRebind reports whether a block import that binds sym may rebind a
 // name the module scope binds to something else: sym is a monomorphic std
 // struct, enum or distinct type, which every route the builder takes for the
-// name reaches by its declaration (bindBlockImports, stdOwnerByDecl).
+// name reaches by its declaration (bindBlockImports, qualOwner).
 func (g *gen) stdTypeRebind(sym *analysis.Symbol) bool {
 	if _, isStd := stdTypeModule(sym); !isStd {
 		return false
@@ -168,26 +168,101 @@ func (g *gen) stdTypeRebind(sym *analysis.Symbol) bool {
 	return d != nil && d.foreign == ""
 }
 
-// stdOwnerByDecl answers the std type an owner qualifier names, as its own
-// name and its module, when the checker bound the qualifier to a std type the
-// spelling does not reach by name here: an alias (`import std::iter.Iter as
-// It`) of a type whose own name this file takes, or a name this file's tables
-// bind to another declaration. rebound is false wherever the name-keyed
-// routes reach the same declaration, and inside a std module, whose own types
-// are its tables'.
-func (g *gen) stdOwnerByDecl(ti *ast.TypeIdent) (owner, module string, rebound bool) {
-	if ti == nil || g.stdModule != "" {
-		return "", "", false
+// qualOwnerRoute is how qualCallLowered reaches a type-qualified call's
+// owner (qualOwner).
+type qualOwnerRoute uint8
+
+const (
+	// ownerTyped: the owner's routes, by the name qualOwner answers,
+	// which names the qualifier's declaration in this file.
+	ownerTyped qualOwnerRoute = iota
+	// ownerStdModule: a std type this file does not reach by its name;
+	// the call is the module-qualified one (`duration.Duration.seconds`).
+	ownerStdModule
+	// ownerResolved: a program's type this file does not reach by its
+	// name; the call is its owner function's (resolvedOwnerPlan).
+	ownerResolved
+)
+
+// qualOwner is how the call t, written `ti.m(...)`, reaches the type or
+// interface the checker resolved ti to (analysis.Callee.Qualifier): by the
+// name of that declaration where this file's tables bind the name to it,
+// else through the declaration's module or its owner function.
+func (bl *irScalarBuilder) qualOwner(t *ast.Call, ti *ast.TypeIdent) (route qualOwnerRoute, name, module string) {
+	g := bl.g
+	if g.isUnchecked(t) {
+		// Code the checker never checked has no record: its owner is the
+		// one the builder wrote (markUnchecked).
+		return ownerTyped, ti.Name, ""
 	}
-	sym := g.checkedRef(ti.Line, ti.Col)
-	mod, isStd := stdTypeModule(sym)
-	if !isStd || sym.Name == "" {
-		return "", "", false
+	q := g.routeCallee(t).Qualifier
+	fa := g.srcFA()
+	// reaches reports whether name, written here, names the qualifier's
+	// declaration through this file's scope and tables.
+	reaches := func(name string) bool {
+		sym := resolvedTypeSymbol(fa, name)
+		return sym != nil && fa.QualifierOfSymbol(sym) == q
 	}
-	if !g.stdNameTaken(sym.Name) {
-		// The bare name reaches the std type; an alias is canonicalized by
-		// stdOwnerAlias.
-		return "", "", false
+	// writtenReaches: the name as written reaches the declaration in the
+	// scope at the call, or through an import at the top of a block.
+	writtenReaches := false
+	if scope := fa.ScopeAt(analysis.Pos{Line: t.Line, Col: t.Col}); scope != nil {
+		if sym := resolveSymbol(scope.Lookup(ti.Name)); sym != nil {
+			writtenReaches = fa.QualifierOfSymbol(sym) == q
+		}
 	}
-	return sym.Name, mod, true
+	if _, imported := g.blockImportedNamed(ti.Name); imported {
+		writtenReaches = true
+	}
+	switch {
+	case q.Kind == analysis.QualType && !q.Std.IsZero():
+		canon := q.Std.Name
+		// This file's tables take the name (a program's type of the name,
+		// a block-local one, an edited std module's own declarations in a
+		// program's lowering): the module-qualified call, which resolves
+		// from that module's declarations only.
+		if g.stdModule == "" && !isProgramStd(stdShortModule(q.Std.Module)) && g.stdNameTaken(canon) {
+			return ownerStdModule, canon, stdShortModule(q.Std.Module)
+		}
+		// The name reaches another declaration here: the module-qualified
+		// call.
+		if sym := resolvedTypeSymbol(fa, canon); sym != nil && fa.QualifierOfSymbol(sym) != q {
+			return ownerStdModule, canon, stdShortModule(q.Std.Module)
+		}
+		if _, local := g.blockLocalNamed(canon); local {
+			return ownerStdModule, canon, stdShortModule(q.Std.Module)
+		}
+		// Neither the written name nor the declaration's own reaches it
+		// here (a subtype's refinement check in a file that binds no name
+		// to the subtype): the module-qualified call.
+		if !writtenReaches && !reaches(canon) && !reaches(ti.Name) {
+			return ownerStdModule, canon, stdShortModule(q.Std.Module)
+		}
+		return ownerTyped, canon, ""
+	case q.Kind == analysis.QualInterface && !q.Std.IsZero():
+		// An alias of the interface (`import std::iter.Iter as It`): its
+		// own name, where nothing else here takes it.
+		if canon := q.Std.Name; canon != ti.Name && reaches(ti.Name) && !g.stdNameTaken(canon) {
+			return ownerTyped, canon, ""
+		}
+	case (q.Kind == analysis.QualType || q.Kind == analysis.QualInterface) && q.Decl != nil:
+		if _, local := g.blockLocalNamed(ti.Name); local || writtenReaches || reaches(ti.Name) {
+			return ownerTyped, ti.Name, ""
+		}
+		if resolvedTypeSymbol(fa, ti.Name) != nil {
+			// The builder wrote another owner over the call (an
+			// interface's function for the type it is called for,
+			// `Pair.decode` for `Decode.decode`): that owner's routes.
+			return ownerTyped, ti.Name, ""
+		}
+		canon := typeDeclName(q.Decl)
+		if et, host := q.Decl.(*ast.ExternType); host {
+			canon = et.Name
+		}
+		if canon != "" && reaches(canon) {
+			return ownerTyped, canon, ""
+		}
+		return ownerResolved, ti.Name, ""
+	}
+	return ownerTyped, ti.Name, ""
 }

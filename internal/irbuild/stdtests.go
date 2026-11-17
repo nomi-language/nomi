@@ -325,7 +325,7 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //     scope binds the name to (`import std::duration.Duration` beside a local
 //     `struct Duration`). The block's overlay answers the name in a type
 //     position (bindBlockImports), and an owner qualifier naming it is
-//     lowered through its module (stdOwnerByDecl).
+//     lowered through its module (qualOwner).
 //   - a function, whatever the module scope binds the name to (`import
 //     std::io.print` beside a local `fn print` or `once print`). A call or value
 //     of the name resolves by the checker's reference at it (blockImported),

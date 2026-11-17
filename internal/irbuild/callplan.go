@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -233,88 +232,9 @@ func (g *gen) routeCallee(t *ast.Call) analysis.Callee {
 	return fa.CalleeOf(t.Func)
 }
 
-// forOwnerName is the name of the owner whose function a call of an
-// interface function for type is: the type's own, or under an instance,
-// the type a type parameter stands for.
-func (g *gen) forOwnerName(t analysis.Type) string {
-	switch t := t.(type) {
-	case *analysis.TypeParam_:
-		if k, bound := g.genericSubstKind(t.Name_); bound {
-			return irKindOwnerName(g, k)
-		}
-		return t.Name_
-	case *analysis.StructType:
-		return t.Name
-	case *analysis.EnumType:
-		return t.Name
-	case *analysis.DistinctType:
-		return t.Name
-	case *analysis.InterfaceType:
-		return t.Name
-	case *analysis.PrimitiveType:
-		return t.Name_
-	case nil:
-		return ""
-	}
-	name, _, _ := strings.Cut(t.String(), "<")
-	return name
-}
-
-// verifyQualifier compares, in a test binary, the owner the head of
-// qualCallLowered works out for ti (its name, and the std module where it
-// says one) with what the checker recorded the call is routed by
-// (analysis.Callee.RouteOwner, and For where the builder routes an
-// interface's function by the type it is called for), and fails on a
-// difference. NOMI_CALLEE_LOG=<file> writes each difference there
-// instead. A call in code the checker never checked (markUnchecked) has
-// no record and is skipped.
-func (g *gen) verifyQualifier(t *ast.Call, ti *ast.TypeIdent, name, module string) {
-	if !calleeVerify || t == nil || ti == nil || g.srcFA() == nil || g.isUnchecked(t) {
-		return
-	}
-	c := g.routeCallee(t)
-	q := c.RouteOwner()
-	forName := ""
-	if c.For != nil && (q.Kind == analysis.QualInterface || q.Kind == analysis.QualTypeParam) {
-		forName = g.forOwnerName(c.For)
-	}
-	var class string
-	switch {
-	case forName != "" && name == forName && module == "":
-	case q.Kind == analysis.QualNone:
-		class = "no qualifier or owner"
-	case q.Kind == analysis.QualTypeParam:
-		if module != "" || name != ti.Name {
-			class = "type parameter, helpers rename"
-		}
-	case q.Std.IsZero():
-		if module != "" {
-			class = "program's, helpers say std"
-		}
-	case name != q.Std.Name:
-		class = "std name differs"
-	case module != "" && "std/"+module != q.Std.Module:
-		class = "std module differs"
-	}
-	if class == "" {
-		return
-	}
-	msg := fmt.Sprintf("irbuild: %s:%d:%d: qualifier %s: written %s, helpers (%s, %s), record %+v for %q",
-		g.srcFA().FilePath, t.Line, t.Col, class, ti.Name, name, module, q.Std, forName)
-	if out := os.Getenv("NOMI_CALLEE_LOG"); out != "" {
-		if f, err := os.OpenFile(out, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-			fmt.Fprintln(f, msg)
-			f.Close()
-		}
-		return
-	}
-	panic(msg)
-}
-
 // markUnchecked marks every node of n, code the builder writes and lowers
-// without the checker having checked it, so the comparisons of a call's
-// route with its record (verifyQualifier) skip its calls: there is no
-// record to compare. Each caller is one such site, and
+// without the checker having checked it: its calls have no record, and
+// qualOwner reaches their owners by the names the builder wrote. Each caller is one such site, and
 // TestUncheckedSynthesizedBodiesOnlyGoDown counts them (irbuild package
 // doc, "Calls").
 func (g *gen) markUnchecked(n ast.Node) {

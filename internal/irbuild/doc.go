@@ -181,27 +181,22 @@
 // by the triple, and the std functions the builder lowers by a route of
 // its own are one table keyed by it (`stdRoutes`, stdroutes.go).
 //
-// The routes for a type-qualified callee (`typeQualCall`) still choose
-// the callee from the owner and method the call spells, with a test
-// beside each that the file does not shadow the name, and four helpers
-// at the head of `qualCallLowered` (`stdOwnerByDecl`,
-// `refinementCheckOwner`, `generatedOwnerAlias`, `stdOwnerAlias`) turn
-// the checker's declaration of the owner back into a name for them. The
-// record cannot replace those tests yet: for a call through an
-// interface (`Debug.inspect(x)`, `Equatable.equal(a, b)`) it names the
-// impl the call reaches (`String.inspect`, or a program's impl, which has
-// no std identity), while the routes key on the interface function the
-// call names. The record says what those routes key on: what a call is
-// qualified with (analysis.Callee.Qualifier, Method), the type or
-// interface a bare call's function is declared under (Owner; RouteOwner
-// answers the one a call is routed by), and the type an interface's
-// function is called for (For; a type parameter's, which an instance
-// substitutes). A call the builder writes over a written one carries its
-// record (an instance's `Int.from_json` for `T.from_json`), and one it
-// writes of a std interface's function names that interface
-// (`stdIfaceCallRecord`). Under a test binary `verifyQualifier` holds
-// the four helpers' answer to the record, and TestElaborationGate fails a
-// call whose qualifier or owner is not recorded.
+// The record also says what a qualified call is qualified with
+// (analysis.Callee.Qualifier, Method), the type or interface a bare
+// call's function is declared under (Owner; RouteOwner answers the one a
+// call is routed by), and the type an interface's function is called for
+// (For; a type parameter's, which an instance substitutes); TestElaborationGate
+// fails a call whose qualifier or owner is not recorded. A call the
+// builder writes over a written one carries its record (an instance's
+// `Int.from_json` for `T.from_json`), and one it writes of a std
+// interface's function names that interface (`stdIfaceCallRecord`). The
+// head of `qualCallLowered` reaches a type qualifier by the record
+// (`qualOwner`): by the declaration's own name where this file's scope
+// and tables bind that name to it (an alias names the declaration), else
+// through its std module (`stdModuleOwnerCall`) or, for a program's type,
+// its owner function (`resolvedOwnerPlan`). The routes in `typeQualCall`
+// below it still key on the owner's and method's names, with a test
+// beside each that the file does not shadow the name.
 //
 // Two sites lower code the checker never checked, and mark it so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count): the
@@ -209,7 +204,8 @@
 // blocklocaltype.go synthesizes because an impl cannot name such a type,
 // and parse_fields' per-field `F.parse(text)` over an anonymous struct,
 // whose F irparsefields.go chooses from the field's kind because the
-// checker checks `P.parse_fields` once, generically. Removing the first
+// checker checks `P.parse_fields` once, generically. A call in marked code
+// has no record and is reached by its spelled owner. Removing the first
 // needs the checker to check a block-local type's synthesized impl in its
 // block's scope; the second, records the checker makes per instance.
 // TestNameLookupsOnlyGoDown counts the functions and table reads that go
@@ -1024,8 +1020,7 @@
 // None; under vm.Machine.Evaluate the trap goes through, and vmhost reports
 // it at the literal. A parent named through a typealias is called by the
 // target's name where the file sees it and otherwise by the declaration
-// the checker resolved the call to (generatedOwnerAlias,
-// resolvedOwnerPlan). A validated type, or a `type` over a subtype, has a
+// the checker resolved the call to (qualOwner, resolvedOwnerPlan). A validated type, or a `type` over a subtype, has a
 // def, and its `try_from` is its TryFrom impl's; a generic one takes the
 // base at its impl's parameters (refinementBaseKind) and is built at the
 // type arguments the checker solved for the generated `unchecked` node.
@@ -1071,7 +1066,7 @@
 // arguments, the call the checker typed (RefinementSiteStep.Check,
 // refinementCheckBuild), its owner the declaration the checker recorded
 // where the file binds the subtype's name to nothing or to another type
-// (refinementCheckOwner: resolvedOwnerPlan, or its std module); the sites are built before the late instances
+// (qualOwner: resolvedOwnerPlan, or its std module); the sites are built before the late instances
 // other files asked for are flushed, so an instance such a call asks
 // another file for is built. Its declaration's RefinementRuleSite has a
 // function of the base's value calling its `try_from` at each set of type

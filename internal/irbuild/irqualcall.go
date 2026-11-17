@@ -467,49 +467,22 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 			return bl.lower(t.Args[0])
 		}
 	}
-	if isType && calleeVerify {
-		name, module := ti.Name, ""
-		if owner, mod, rebound := bl.g.stdOwnerByDecl(ti); rebound {
-			name, module = owner, mod
-		} else if n, origin := bl.g.refinementCheckOwner(ti); n != "" {
-			name, module = n, strings.TrimPrefix(origin, "std/")
-			if module == origin {
-				module = ""
-			}
-		} else if canon, origin := bl.g.generatedOwnerAlias(ti); canon != "" {
-			name, module = canon, strings.TrimPrefix(origin, "std/")
-			if module == origin {
-				module = ""
-			}
-		} else if canon := bl.g.stdOwnerAlias(ti); canon != "" {
-			name = canon
-		}
-		bl.g.verifyQualifier(t, ti, name, module)
-	}
 	if isType {
-		if owner, mod, rebound := bl.g.stdOwnerByDecl(ti); rebound {
-			// `Duration.seconds(1)` where the checker bound `Duration` to
-			// std/duration's type and this file's tables bind the name to
-			// another declaration (a local `struct Duration`, under an import
-			// at the top of the block), or an alias of a std type whose own
-			// name this file declares: the call is the one
+		// What the checker resolved the qualifier to, and how this file
+		// reaches it (qualOwner).
+		switch route, name, mod := bl.qualOwner(t, ti); route {
+		case ownerStdModule:
+			// `Duration.seconds(1)` where this file binds `Duration` to
+			// another declaration, or a subtype's refinement check in a
+			// file that binds no name to it: the call
 			// `duration.Duration.seconds(1)` is.
-			if v, rk, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, owner, method, false); handled {
+			if v, rk, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, name, method, false); handled {
 				return v, rk, mobile, ok
 			}
 			return no()
-		}
-		if name, origin := bl.g.refinementCheckOwner(ti); name != "" {
-			// A generic subtype's literal checked through its `try_from`
-			// (analysis.RefinementStep.Check) in a file that binds no name
-			// to the subtype: the declaration the checker resolved the
-			// owner to.
-			if mod, isStd := strings.CutPrefix(origin, "std/"); isStd {
-				if v, rk, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, name, method, false); handled {
-					return v, rk, mobile, ok
-				}
-				return no()
-			}
+		case ownerResolved:
+			// A program's type this file does not reach by its name: the
+			// owner function the checker resolved the call to.
 			if bl.qualBare == nil {
 				bl.qualBare = bl.checkedBareOperands(t)
 			}
@@ -518,35 +491,13 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 				return bl.qualEmit(t, args, plan)
 			}
 			return no()
-		}
-		if canon, origin := bl.g.generatedOwnerAlias(ti); canon != "" {
-			// A generated `try_from`'s call of its parent's, a parent its
-			// declaration names through a typealias: the target's, by its
-			// name where this file sees it, and where only the alias is
-			// imported by its std module or by its declaration.
-			if resolvedTypeSymbol(bl.g.fa, canon) == nil {
-				if mod, isStd := strings.CutPrefix(origin, "std/"); isStd {
-					if v, rk, mobile, ok, handled := bl.stdModuleOwnerCall(t, mod, canon, method, false); handled {
-						return v, rk, mobile, ok
-					}
-					return no()
-				}
-				if bl.qualBare == nil {
-					bl.qualBare = bl.checkedBareOperands(t)
-				}
-				args := bl.irQualLowerArgs(t)
-				if plan := bl.resolvedOwnerPlan(t, args, fa); plan != nil {
-					return bl.qualEmit(t, args, plan)
-				}
-				return no()
+		default:
+			if name != ti.Name {
+				// `import std::iter.Iter as It`, then `It.count(xs)`: the
+				// call is std's `Iter.count`, which every arm below names
+				// by its own name.
+				ti = &ast.TypeIdent{Name: name, Line: ti.Line, Col: ti.Col}
 			}
-			ti = &ast.TypeIdent{Name: canon, Line: ti.Line, Col: ti.Col}
-		}
-		if canon := bl.g.stdOwnerAlias(ti); canon != "" {
-			// `import std::iter.Iter as It`, then `It.count(xs)`: the call
-			// is std's `Iter.count`, which every arm below names by its
-			// own name.
-			ti = &ast.TypeIdent{Name: canon, Line: ti.Line, Col: ti.Col}
 		}
 	}
 	if !isIdent && !isType {
@@ -2117,55 +2068,6 @@ func (bl *irScalarBuilder) stdModuleTypePlan(t *ast.Call, args irQualArgs, modul
 	return bl.stdFuncPlan(t, args, stdPick(fs, args.kinds))
 }
 
-// generatedOwnerAlias is the type a generated function's owner names
-// through a typealias, `Tiny` in the `Tiny.try_from(value)` that `type Bit
-// Tiny` checks its parent with (internal/analysis/refinement_synthesis.go),
-// and the origin of its declaration, or "".
-// The checker resolved the call to the target's function, which this name
-// reaches.
-func (g *gen) generatedOwnerAlias(ti *ast.TypeIdent) (name, origin string) {
-	if g.fa == nil || ti == nil || !analysis.IsSynthesizedLine(ti.Line) {
-		return "", ""
-	}
-	sym := g.srcFA().References[analysis.Pos{Line: ti.Line, Col: ti.Col}]
-	for sym != nil && sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym == nil || sym.Kind != analysis.SymbolTypeAlias {
-		return "", ""
-	}
-	if dt, ok := sym.Type.(*analysis.DistinctType); ok {
-		return dt.Name, dt.Origin
-	}
-	return "", ""
-}
-
-// refinementCheckOwner is the subtype a refinement literal's check call
-// names as its owner (analysis.RefinementStep.Check), by its declaration's
-// name and origin, when this file binds that name to no declaration or to
-// another one; "" otherwise, and for any other owner. The call's nodes
-// stand at columns below zero, where no source token is.
-func (g *gen) refinementCheckOwner(ti *ast.TypeIdent) (name, origin string) {
-	if g.fa == nil || ti == nil || ti.Col >= 0 {
-		return "", ""
-	}
-	sym := g.srcFA().References[analysis.Pos{Line: ti.Line, Col: ti.Col}]
-	for sym != nil && sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym == nil {
-		return "", ""
-	}
-	dt, ok := sym.Type.(*analysis.DistinctType)
-	if !ok || !dt.Subtype {
-		return "", ""
-	}
-	if local := resolvedTypeSymbol(g.fa, ti.Name); local == sym {
-		return "", ""
-	}
-	return dt.Name, dt.Origin
-}
-
 // resolvedOwnerPlan calls the owner function the checker resolved fa to
 // (its reference at the field), which another file declares, found by its
 // declaration rather than by a name this file need not see.
@@ -2193,41 +2095,6 @@ func (bl *irScalarBuilder) resolvedOwnerPlan(t *ast.Call, args irQualArgs, fa *a
 		}
 	}
 	return nil
-}
-
-// stdOwnerAlias is the std type an owner qualifier names under an import
-// alias (`import std::iter.Iter as It` makes `It` name `Iter`), or "" when the
-// qualifier is not such an alias. The canonical name must not name a type
-// this file declares, which would make it mean something else here.
-func (g *gen) stdOwnerAlias(ti *ast.TypeIdent) string {
-	if g.fa == nil || ti == nil {
-		return ""
-	}
-	sym := g.srcFA().References[analysis.Pos{Line: ti.Line, Col: ti.Col}]
-	for sym != nil && sym.Resolved != nil {
-		sym = sym.Resolved
-	}
-	if sym == nil || sym.Name == "" || sym.Name == ti.Name {
-		return ""
-	}
-	if _, local := g.types[sym.Name]; local {
-		return ""
-	}
-	if _, local := g.ifaces[sym.Name]; local {
-		return ""
-	}
-	for module, scope := range g.fa.Program().StdlibModuleScopes {
-		if isProgramStd(module) {
-			continue
-		}
-		if scope == nil {
-			continue
-		}
-		if real := scope.LookupLocal(sym.Name); real != nil && (real == sym || real.Resolved == sym) {
-			return sym.Name
-		}
-	}
-	return ""
 }
 
 // stdOwnerUnshadowed reports whether the bare name owner, written here, still
