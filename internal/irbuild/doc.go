@@ -29,21 +29,17 @@
 // `unitPackage`), shared by every file of one strongly connected component
 // of the Nomi import graph (component.go, `componentOwners`). The name is a
 // namespace key, not a compiled artifact: a gen compares it to tell a
-// declaration of its own unit from another file's (literal.go,
-// irstdmethodcall.go). Nomi permits cyclic file imports, and the analyzer
+// declaration of its own unit from another file's (irstdmethodcall.go). Nomi permits cyclic file imports, and the analyzer
 // resolves names whole-program, so import order never matters.
 //
-// The partition reads the import graph rather than the reference graph
-// (`fileIndex.reaches`), because building the file index needs each unit's
-// name first. It is safe in the direction that matters: every reference
-// edge is an import edge, since a qualified `owner.member`, a bare name
+// The partition reads the import graph. Every reference between files is
+// an import edge, since a qualified `owner.member`, a bare name
 // from a selective import and a type reference all need the name in scope,
 // and a user file's name reaches another file's scope only through an
 // `import`. An import's edge comes from what the checker bound it to
 // (`resolvedImportEdges`) as well as from its path as written, since a path
 // spelled through the module's own name (`import r3::value.Value` in module
-// `r3`) matches no file key. TestReferenceEdgesAreImportEdges holds that
-// containment over the corpus. The type groups of typecycle.go are found
+// `r3`) matches no file key. The type groups of typecycle.go are found
 // within these components, so a cycle the import graph missed would build
 // its files one at a time and refuse the cycle. `pub` is enforced by the front end, so two files sharing a unit
 // change no visibility decision.
@@ -114,7 +110,7 @@
 // types), linked beside it; a body both define is kept once
 // (`dropLinkedDuplicates`). With the listed modules kept, the HTTP chapter's
 // first tour block lowers in about 17 ms instead of about 105 ms; the rest
-// is `closeReferences` and the type and signature waves.
+// is the type and signature waves.
 // kindmemo.go memoizes the retention predicates, `stdHostOriginKind` is an
 // index, the lint describes an instruction only for a violation, and a
 // generic std instance's module binding clones the earlier modules' index.

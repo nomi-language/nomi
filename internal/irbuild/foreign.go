@@ -81,8 +81,7 @@ type typeOwner struct {
 	nomi    string
 	decl    ast.Node
 	// isIface marks an `interface` declaration and not a type. Both live in
-	// one registry because a name reference to either is an edge of the
-	// reference graph, which closeReferences builds from this registry. The
+	// one registry because both are found by the node that declares them. The
 	// two are handed out through separate accessors (foreignOwner,
 	// foreignIfaceOwner) so a type lookup can never come back holding an
 	// interface.
@@ -1112,54 +1111,16 @@ func markTemplateImpl(set map[ast.Node]bool, tpl *genericTemplate, iface string)
 	}
 }
 
-// --- the reference graph ----------------------------------------------------
-
-// typeNamesIn collects every type name the node mentions, at any depth.
-//
-// Reflective for the reason childNodes is: the AST has no visitor and a
-// hand-written switch over every node kind that can hold a type expression
-// would miss the next one added. It collects a superset: it counts a name in
-// a subtree that will be refused, and a name that a local binding shadows.
-// Over-counting adds an edge the reference graph (closeReferences) does not
-// need, while under-counting would leave out one it does.
-//
-// It differs from childNodes in exactly one way, and that way is the point:
-// childNodes drops every ast.TypeExpr (a declared type's representation is
-// typeOf's answer, not a blocker in its own right), and a type reference across
-// a file boundary is precisely a TypeExpr.
-func typeNamesIn(n ast.Node, out map[string]bool) {
-	walkNames(n, out, pickTypeName)
-}
-
-// pickTypeName contributes a node's TYPE names and reports whether the walk
-// should stop there.
-func pickTypeName(n ast.Node, out map[string]bool) bool {
-	switch t := n.(type) {
-	case *ast.SimpleType:
-		out[t.Name] = true
-		return true
-	case *ast.GenericType:
-		out[t.Name] = true
-	case *ast.QualifiedType:
-		out[t.Module] = true
-	case *ast.TypeIdent:
-		out[t.Name] = true
-		return true
-	}
-	return false
-}
-
 // walkNames collects names from a node tree, with `pick` deciding which names
 // each node contributes and whether to descend into it.
 //
-// Generic over `pick` because there are THREE questions with the same shape and
-// one traversal: which TYPES a node mentions (the reference graph), which NAMES
-// OF ANY KIND it mentions (existential.go's portability check for a sibling
+// Generic over `pick` because there are two questions with the same shape and
+// one traversal: which NAMES OF ANY KIND a node mentions (existential.go's portability check for a sibling
 // file's interface default), and which type DECLARATIONS it contains at a
 // nested position (sigreason.go's nestedTypeDeclKey). pick returning true
 // stops the walk below that node.
 //
-// Generic over the ACCUMULATOR too, because the third question's answer is a
+// Generic over the ACCUMULATOR too, because the second question's answer is a
 // name-to-KEY map rather than a set. A concrete `map[string]bool` here would
 // make that caller either smuggle its map through a closure or copy the walk.
 func walkNames[T any](n ast.Node, out T, pick func(ast.Node, T) bool) {

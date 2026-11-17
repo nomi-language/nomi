@@ -452,9 +452,8 @@ func (g *gen) ifaceNamed(name string) (*ifaceDef, bool) {
 // it as a module-level name is wrong: in `15-app-and-defer/effects` the
 // implementing file is `log.nomi`, whose own file API object is bound under
 // the spelling `log`, so the member `log` would make the two files disagree
-// and refuse a default that is portable. Over-collection is harmless for the
-// reference graph, where it only adds an edge; here it would refuse a correct
-// program.
+// and refuse a default that is portable. Over-collection here would refuse
+// a correct program.
 func pickAnyName(n ast.Node, out map[string]bool) bool {
 	switch t := n.(type) {
 	case *ast.FieldAccess:
