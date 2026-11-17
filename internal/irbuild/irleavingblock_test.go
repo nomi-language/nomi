@@ -367,3 +367,82 @@ test result: ok. 4 passed, 0 failed
 		t.Fatalf("exit %d, report:\n%s", exit, out.String())
 	}
 }
+
+// A test statement whose value holds an `if` every arm of which returns
+// ends the case there, after the operands before it: `dbg`'s operand, a
+// `defer`'s argument, which registers nothing, and a destructure's value.
+func TestIRLeavingBlock_TestStatementOperands(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "leaving_operand_test.nomi")
+	src := `import std::io
+
+fn mark(n: Int) -> Int
+    io.print("mark ${n}")
+    n
+end
+
+fn note(a: Int, b: Int) -> Unit
+    io.print("note ${a} ${b}")
+end
+
+fn pair(a: Int, b: Int) -> (Int, Int)
+    (a, b)
+end
+
+test "a dbg whose operand leaves"
+    c = True
+    io.print("dbg")
+    dbg(if c then return else return)
+    assert False
+end
+
+test "a defer whose argument leaves"
+    c = True
+    defer note(mark(1), if c then return else return)
+    assert False
+end
+
+test "a destructure whose value leaves"
+    c = True
+    (a, b) = pair(mark(2), if c then return else return)
+    assert a == b + 1
+end
+`
+	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Analyze(path)
+	if err != nil {
+		t.Fatalf("the front end rejects the fixture, so nothing below is tested: %v", err)
+	}
+	declined := map[string]string{}
+	p.Declines.Observed = func(fn, reason string) { declined[fn] = reason }
+	res, _, err := GenerateIR(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var module *ir.Module
+	for _, m := range res.IR {
+		if m.Name() == path {
+			module = m
+		}
+	}
+	if module == nil || len(module.Tests()) != 3 {
+		t.Fatalf("not every case was retained (declines: %v)", declined)
+	}
+	var out bytes.Buffer
+	exit, reason := vm.NewProgram(module, res.IRModules(), &out).RunTests(path)
+	if reason != "" {
+		t.Fatalf("the VM could not run the cases: %s", reason)
+	}
+	want := strings.ReplaceAll(`ok PATH :: a dbg whose operand leaves
+  dbg
+ok PATH :: a defer whose argument leaves
+  mark 1
+ok PATH :: a destructure whose value leaves
+  mark 2
+test result: ok. 3 passed, 0 failed
+`, "PATH", path)
+	if exit != 0 || out.String() != want {
+		t.Fatalf("exit %d, report:\n%s", exit, out.String())
+	}
+}
