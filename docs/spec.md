@@ -4498,12 +4498,12 @@ is:
 - any other statement that always evaluates an operand that is one of
   these: a call's argument, a binding's value, a `defer` call's argument
   (`unreachable code: the statement above always returns`). After
-  `defer close(if c then return 1 else return 2)` nothing runs. The right
-  side of `and` or `or`, an arm and a lambda's body are evaluated only
-  sometimes, and are not such operands. Nor is an `unreachable` that is an
-  operand, or an `Iter.loop` that never breaks: code after
-  `x: Int = unreachable "..."` and after a binding of such a loop stays
-  legal (§13).
+  `defer close(if c then return 1 else return 2)` nothing runs, and nothing
+  runs after `x = Iter.loop(0, fn n -> n + 1)` (`unreachable code: the
+  statement above always loops forever`). The right side of `and` or `or`,
+  an arm and a lambda's body are evaluated only sometimes, and are not such
+  operands. Nor is an `unreachable` that is an operand: code after
+  `x: Int = unreachable "..."` stays legal.
 
 A `todo` is `Unit` and does not exit, so code after a stub stays legal, and
 no other call counts as an exit. When the branches of an `if` or `case` all
@@ -8613,7 +8613,9 @@ end
   `break` inside a nested lambda or `fn` belongs to that callback) never
   finishes: only a trap, its task's cancellation or the end of the process
   stops it. A statement after it is the error `unreachable code after a loop
-  that never breaks`. A binding of it is accepted, and nothing after it runs.
+  that never breaks`, and a statement after one that always evaluates it,
+  such as a binding of it, is unreachable too (§7 *Returning*). As a body's
+  last statement it is legal: a server's main loop.
 - Each round is a safe point (§16), and the loop runs in constant stack space
   (§7 *Tail-call optimization*).
 
