@@ -39,7 +39,7 @@ func TestEveryStdRouteNamesAStdFunction(t *testing.T) {
 // a type or interface its std module declares, and a function of it: for
 // an interface, its own method or a function of its own impl block
 // (`impl Iter<T>`); for a type, a function some std impl declares for it.
-// A renamed or moved type or method fails here instead of reaching the
+// An owner-wide key, with no method, names a declared owner. A renamed or moved type or method fails here instead of reaching the
 // general call route.
 func TestEveryStdQualRouteNamesAStdFunction(t *testing.T) {
 	lib := std.All()
@@ -76,6 +76,8 @@ func TestEveryStdQualRouteNamesAStdFunction(t *testing.T) {
 		switch {
 		case !declared:
 			t.Errorf("the builder routes %+v, whose owner no std module declares", key)
+		case key.Method == "":
+			// An owner-wide route names the owner alone.
 		case kind == analysis.SymbolInterface && !ifaceMethods[key] && !ownFuncs[key]:
 			t.Errorf("the builder routes %+v, which is no method of that std interface", key)
 		case kind != analysis.SymbolInterface && !typeFuncs[[2]string{key.Owner.Name, key.Method}]:

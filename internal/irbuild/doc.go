@@ -209,7 +209,11 @@
 // scalar, `Maybe.is_some`) are a second table in stdroutes.go,
 // `stdQualRoutes`, keyed by what the call is qualified with: the record's
 // std type or interface (RouteOwner().Std) and the method, which
-// `qualRoute` reads once per call. Its routes are values of the same enum
+// `qualRoute` reads once per call. An exact key names one function; a key
+// with no method is owner-wide and routes every other function of a std
+// type to one lowering (Iter's to `iterCall`, Range's to `rangeCall`), so
+// `Iter.loop` and a seeded `Iter.reduce` keep their exact routes ahead of
+// Iter's. Its routes are values of the same enum
 // as `stdRoutes`'; `typeQualCall` tests the route at the point each is
 // lowered, since a route may hand the call on (`Hashable.hash` over a
 // tuple first, over an interface value after the operands are lowered),
@@ -218,10 +222,15 @@
 // route tests that the name is not shadowed. A call with no record of
 // its own qualifier, code the checker never checked or a copy the builder
 // respelled with a type parameter's argument as its owner, is keyed by
-// the owner the builder wrote, resolved in this file's scope.
-// TestTypeQualCallNameTestsOnlyGoDown counts the tests of a call's
-// spelling `typeQualCall` still makes: the owner-wide routes of Iter,
-// Range and the containers.
+// the owner the builder wrote, resolved in this file's scope. A route
+// that depends on more than the owner keeps that condition inside it: a
+// program's impl over Range (the record's Callee.InProgram) stays out of
+// Range's. TestTypeQualCallNameTestsOnlyGoDown counts the tests of a
+// call's spelling `typeQualCall` still makes: Map's, List's, Vector's
+// and Set's call plans and their std-body instance. Their owner is the
+// one a respelled copy names (`stdKindQualCall`'s `Map.contains` for
+// `C.contains`), which a std module that imports no such type cannot
+// resolve in its own scope, so they are not yet keyed by the record.
 //
 // Two sites lower code the checker never checked, and mark it so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count): the

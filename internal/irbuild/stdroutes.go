@@ -137,6 +137,12 @@ const (
 	routeMapErr
 	routeToResult
 	routeWithDefault
+
+	// The routes below are owner-wide: every function of the std type
+	// that has no exact route of its own. routeIter is an Iter operation
+	// (iterCall), and routeRange a Range one (rangeCall).
+	routeIter
+	routeRange
 )
 
 // stdRoutes are the std functions the builder lowers by its own route,
@@ -155,8 +161,9 @@ var stdRoutes = map[analysis.StdFunc]stdRoute{
 
 // stdQualKey names a std function by what a call of it is qualified
 // with: the std type or interface (analysis.Callee.RouteOwner) and the
-// method. It is a different key from the function the call reaches
-// (analysis.Callee.Std, stdRoutes' key): `Debug.inspect(s)` is qualified
+// method. A key with no method names every function of the owner (an
+// owner-wide route). It is a different key from the function the call
+// reaches (analysis.Callee.Std, stdRoutes' key): `Debug.inspect(s)` is qualified
 // with Debug and reaches String's impl.
 type stdQualKey struct {
 	Owner  analysis.StdType
@@ -181,10 +188,12 @@ var (
 	stdListType       = analysis.StdType{Module: "std/lists", Name: "List"}
 	stdVectorType     = analysis.StdType{Module: "std/vectors", Name: "Vector"}
 	stdMapType        = analysis.StdType{Module: "std/maps", Name: "Map"}
+	stdRangeType      = analysis.StdType{Module: "std/ranges", Name: "Range"}
 )
 
 // stdQualRoutes are the std functions typeQualCall lowers by a route of
-// its own, keyed by what the call is qualified with (qualRoute). A
+// its own, keyed by what the call is qualified with (qualRoute): an
+// exact key for one function, else the owner's key with no method. A
 // program's type or interface of the same name has no std identity, so it
 // never reaches an entry.
 var stdQualRoutes = stdQualRouteTable()
@@ -219,6 +228,8 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 		{stdMaybeType, "to_result"}:     routeToResult,
 		{stdMaybeType, "with_default"}:  routeWithDefault,
 		{stdResultType, "with_default"}: routeWithDefault,
+		{stdIterType, ""}:               routeIter,
+		{stdRangeType, ""}:              routeRange,
 	}
 	for _, m := range irSeededIterMethods {
 		routes[stdQualKey{stdIterType, m}] = routeIterSeeded
@@ -231,7 +242,8 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 
 // qualRoute is the route typeQualCall lowers t, `ti.method(...)`, by: the
 // entry of stdQualRoutes for what the call's record says it is qualified
-// with, or 0.
+// with and the method, else the owner-wide entry, or 0. The key answered
+// names the method either way.
 //
 // Two kinds of call have no record of the owner they are written with,
 // and are reached by the owner the builder wrote, resolved in this file's
@@ -254,7 +266,10 @@ func (bl *irScalarBuilder) qualRoute(t *ast.Call, ti *ast.TypeIdent, method stri
 		return 0, stdQualKey{}
 	}
 	key := stdQualKey{owner.Std, method}
-	return stdQualRoutes[key], key
+	if route, ok := stdQualRoutes[key]; ok {
+		return route, key
+	}
+	return stdQualRoutes[stdQualKey{Owner: owner.Std}], key
 }
 
 // stdRouteCall lowers t, a call of id, by id's route. handled is false

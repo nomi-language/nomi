@@ -15,7 +15,7 @@ import (
 // (`namedType(...)`, `g.types[...]`). A std route is keyed by what the
 // call's record says it is qualified with instead (stdQualRoutes,
 // qualRoute), and the count only goes down.
-const maxTypeQualCallNameTests = 10
+const maxTypeQualCallNameTests = 8
 
 // TestTypeQualCallNameTestsOnlyGoDown counts typeQualCall's tests of a
 // call's spelling and fails when the count rises, or falls without
