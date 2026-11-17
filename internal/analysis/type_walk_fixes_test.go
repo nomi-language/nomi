@@ -7,6 +7,27 @@ import "testing"
 // (type_walk.go). Each is held to being accepted, beside the form that
 // already was.
 
+// A comparison compares its operands as the types they are at run time, a
+// refinement as its base, wherever in the operand's type the refinement
+// is: in an anonymous struct's field as in a tuple's element.
+func TestComparisonErasesARefinementInsideAnAnonymousStruct(t *testing.T) {
+	head := "fn f(a: NonNegativeInt, b: Int) -> Bool\n  "
+	cases := map[string]string{
+		"tuple (already accepted)": "(a, 1) == (b, 1)",
+		"anonymous struct":         "{n: a} == {n: b}",
+		"ancestor on the left":     "{n: b} != {n: a}",
+		"in a list":                "[{n: a}] == [{n: b}]",
+		"in a tuple":               "(1, {n: a}) == (1, {n: b})",
+		"nested":                   "{p: {n: a}} == {p: {n: b}}",
+	}
+	for name, expr := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(head + expr + "\nend\n")
+			expectNoStdlibErrors(t, errs)
+		})
+	}
+}
+
 // A lambda after an element that is a function returning an enum is
 // checked against that function type, so a dot-leading variant in its body
 // resolves, as one in a later tuple or constructor does.

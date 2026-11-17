@@ -7333,7 +7333,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		// (range_typing.go).
 		left, right = RefinementBase(left), RefinementBase(right)
 	}
-	if comparison && (refinementInType(left, 0) || refinementInType(right, 0)) {
+	if comparison && (refinementInType(left) || refinementInType(right)) {
 		// A refinement inside a compared value compares as its base, the
 		// value it is: `NonZeroInt.try_from(5) == Some(5)`.
 		left, right = eraseRefinements(left, 0), eraseRefinements(right, 0)
@@ -11884,7 +11884,7 @@ func (st *argSolving) solve(param, argTy Type, subs map[*TypeParam_]Type, arg as
 			continue
 		}
 		st.fromArgs[tp] = true
-		if err == nil && st.lambdaResults[tp] && refinementInType(t, 0) && !isLambdaArg(valueOfArg(arg)) {
+		if err == nil && st.lambdaResults[tp] && refinementInType(t) && !isLambdaArg(valueOfArg(arg)) {
 			trial := maps.Clone(subs)
 			trial[tp] = eraseRefinements(t, 0)
 			if c.unifyInto(Substitute(param, trial), argTy, nil) == nil {
@@ -14696,7 +14696,7 @@ func (c *checker) interfaceBranchJoin(expected, have, next Type) Type {
 	// A branch of a refinement joins as the type written too, which it
 	// converts up to (refinement.go).
 	if InterfaceMembers(resolveTypeVar(expected)) == nil && !convertibleArgs(resolveTypeVar(expected)) &&
-		!refinementInType(have, 0) && !refinementInType(next, 0) {
+		!refinementInType(have) && !refinementInType(next) {
 		return nil
 	}
 	subs := map[*TypeParam_]Type{}
@@ -16305,7 +16305,7 @@ func (c *checker) checkListLitExpecting(n *ast.ListLit, elemTy Type) Type {
 		return c.checkListLit(n)
 	}
 	if c.openElemType(elemTy) {
-		if !containsTypeVar(elemTy) && (funcShapedElem(elemTy) || refinementInType(elemTy, 0)) {
+		if !containsTypeVar(elemTy) && (funcShapedElem(elemTy) || refinementInType(elemTy)) {
 			return c.checkListLitAgainstOpenFunc(n, elemTy)
 		}
 		return c.checkListLit(n)
@@ -16348,7 +16348,7 @@ func funcShapedElem(ty Type) bool {
 // must be checked against it (joinItemsAgainstOpen): `(NonNegativeFloat,
 // T)`. An inference variable in it keeps the unexpected path.
 func refinedOpenElem(ty Type) bool {
-	return ty != nil && !containsTypeVar(ty) && ContainsTypeParam(ty) && refinementInType(ty, 0)
+	return ty != nil && !containsTypeVar(ty) && ContainsTypeParam(ty) && refinementInType(ty)
 }
 
 // joinItemsAgainstOpen checks each of items against elemTy, an expected
