@@ -12184,6 +12184,13 @@ func (c *checker) registerArgSlotHint(arg ast.Node, funcNode ast.Node, paramIdx 
 	default:
 		return
 	}
+	if prev := c.fa.References[Pos{Line: line, Col: col}]; prev != nil && prev.Kind != SymbolArgHint {
+		// A literal the checker wrote at the position of a name it also
+		// wrote (an Html template slot's attribute name, at its call's
+		// callee): the hint is for hover only and never replaces the
+		// name's reference, which the call's callee is classified from.
+		return
+	}
 	c.fa.References[Pos{Line: line, Col: col}] = &Symbol{
 		Name: c.callParamName(funcNode, paramIdx),
 		Kind: SymbolArgHint,
