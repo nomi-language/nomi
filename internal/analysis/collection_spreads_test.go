@@ -80,3 +80,78 @@ func TestCheck_CollectionSpreads_Refuses(t *testing.T) {
 		})
 	}
 }
+
+// A list, vector or set literal with spreads where its collection of an
+// element type is expected is that collection, whatever its spreads hold:
+// each spread is an Iter of elements that convert to the element type, and
+// each element converts to it. The three collections are checked by one
+// function (checkSpreadLitExpecting), so each row holds for all three.
+func TestCheck_CollectionSpreads_AtAnExpectedElementType(t *testing.T) {
+	const decls = "struct Circle\n  r: Int\nend\n\nstruct Dot\n  at: Int\nend\n\nenum Shape\n  embeds Circle\n  embeds Dot\nend\n\n"
+	kinds := []struct{ name, ty, lit string }{
+		{"list", "List", ""},
+		{"vector", "Vector", "Vector"},
+		{"set", "Set", "Set"},
+	}
+	rows := []struct{ name, elem, base, lit string }{
+		{"an interface, beside an element of another type", "Display", "[1, 2]", "[..base, \"a\"]"},
+		{"an interface, the element first", "Display", "[1, 2]", "[\"a\", ..base]"},
+		{"an interface, the spread alone", "Display", "[1, 2]", "[..base]"},
+		{"an enum, beside another embedded type", "Shape", "[Circle{r: 1}]", "[..base, Dot{at: 1}]"},
+		{"an enum, the spread alone", "Shape", "[Circle{r: 1}]", "[..base]"},
+		{"a subtype's base", "Int", "[List.length([1])]", "[..base, -1]"},
+		{"a subtype's base, the spread alone", "Int", "[List.length([1])]", "[..base]"},
+	}
+	for _, k := range kinds {
+		for _, r := range rows {
+			t.Run(k.name+", "+r.name, func(t *testing.T) {
+				src := decls + "fn main()\n  base = " + k.lit + r.base + "\n  _a: " + k.ty + "<" + r.elem + "> = " + r.lit + "\nend\n"
+				_, errs := checkSourceWithStdlib(src)
+				if len(errs) != 0 {
+					t.Fatalf("errors = %v, want none\n%s", errs, src)
+				}
+			})
+		}
+	}
+}
+
+// A spread or an element that does not convert to the expected element
+// type is refused in each collection, at the spread or the element.
+func TestCheck_CollectionSpreads_AtAnExpectedElementTypeRefuses(t *testing.T) {
+	for _, tc := range []struct{ name, body, want, at string }{
+		{"a list spread", "  base = [\"a\"]\n  _a: List<Int> = [..base, 1]\n", "list spread element type mismatch: Int vs String", "base"},
+		{"a vector spread", "  base = Vector[\"a\"]\n  _a: Vector<Int> = [..base, 1]\n", "vector spread element type mismatch: expected Int, got String", "base"},
+		{"a set spread", "  base = Set[\"a\"]\n  _a: Set<Int> = [..base, 1]\n", "set spread element type mismatch: expected Int, got String", "base"},
+		{"a list element", "  base = [1]\n  _a: List<Int> = [..base, \"a\"]\n", "list element type mismatch: expected Int, got String", "\"a\""},
+		{"a vector element", "  base = Vector[1]\n  _a: Vector<Int> = [..base, \"a\"]\n", "vector element type mismatch: expected Int, got String", "\"a\""},
+		{"a set element", "  base = Set[1]\n  _a: Set<Int> = [..base, \"a\"]\n", "set spread element type mismatch: expected Int, got String", "\"a\""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := "fn main()\n" + tc.body + "end\n"
+			_, errs := checkSourceWithStdlib(src)
+			expectDiagAt(t, src, errs, tc.want, tc.at)
+		})
+	}
+}
+
+// A vector or set literal of one spread of the expected type itself and
+// nothing else is that spread, with an expected type as without one. A
+// list of one spread is a list of its elements.
+func TestCheck_CollectionSpreads_ALoneSpreadOfTheExpectedType(t *testing.T) {
+	for _, tc := range []struct{ name, body, want string }{
+		{"a vector", "  base = Vector[1]\n  _a: Vector<Int> = [..base]\n", "a vector spread with no elements is its base value; write `base`"},
+		{"a set", "  base = Set[1]\n  _a: Set<Int> = [..base]\n", "a set spread with no elements is its base value; write `base`"},
+		{"a list", "  base = [1]\n  _a: List<Int> = [..base]\n", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib("fn main()\n" + tc.body + "end\n")
+			if tc.want == "" {
+				expectNoStdlibErrors(t, errs)
+				return
+			}
+			if len(errs) != 1 || errs[0].Message != tc.want {
+				t.Fatalf("errors = %v, want exactly %q", errs, tc.want)
+			}
+		})
+	}
+}

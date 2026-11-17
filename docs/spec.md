@@ -712,6 +712,13 @@ it hands them out. A spread that is no `Iter` is
 `vector`, `set`), and one of other elements is
 `list spread element type mismatch: Int vs String`.
 
+Where the literal's collection of an element type is expected, the literal
+is that collection, and each spread's elements and each element convert to
+the element type as an element of a literal without spreads does. With
+`vs: Vector<Int>`, `f: Vector<Display> = [..vs, "a"]` is a
+`Vector<Display>`, as `[..xs, "a"]` is a `List<Display>` for a list `xs`
+and `[..ss, "a"]` a `Set<Display>` for a set `ss`.
+
 A bracket literal with no expected type is the collection its first spread
 with a type of its own is, when that is a vector or a set (§3 *Literal
 forms*). A list literal with no expected type takes its element type from
@@ -736,7 +743,9 @@ A vector, set or map literal of one spread of its own type and nothing else
 is that spread: `[..s]` with `s` a set is
 `` a set spread with no elements is its base value; write `s` `` (or
 `vector`, `map ... with no entries`). A lone spread of another `Iter`,
-`Set[..maybe]` or `Vector[..iter]`, builds the collection from it.
+`Set[..maybe]` or `Vector[..iter]`, builds the collection from it, and so
+does a lone spread whose elements convert to the expected element type:
+`shapes: Vector<Shape> = [..circles]` with `circles: Vector<Circle>`.
 
 The spreads are evaluated first, from left to right, then the elements from
 left to right. Each expression runs once.
