@@ -24,11 +24,12 @@ type irLambdaPlan struct {
 	params []kind
 	group  *irLambdaGroup
 	// entry, of kind entryKind, is the closure a call that leaves an
-	// argument out goes through, when this is a partial whose callee has a
-	// computed default the partial leaves unmentioned before an open slot's
-	// computed default (partialApplication). It takes this plan's
-	// parameters and then those hidden slots, and entryGroup supplies every
-	// one a call omits, each callee default once, in the callee's order.
+	// argument out goes through, when this is a partial with an open slot
+	// whose default is computed and either written arguments or a computed
+	// default it leaves unmentioned before that slot (partialApplication).
+	// It takes this plan's parameters and then those held and hidden
+	// slots, and entryGroup supplies every one a call omits: each written
+	// argument once, then each callee default once, in the callee's order.
 	// entryGroup is nil otherwise.
 	entry      ir.Temp
 	entryKind  kind
