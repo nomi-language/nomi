@@ -117,6 +117,9 @@ var operatorPairs = map[operatorPair]operatorClass{
 	// Byte `~~~`; and an Add over a declared type whose blocks the
 	// checker does not narrow by the interface's arguments.
 	{answerMachine, routeImpl}: {name: "primitive, impl"},
+	// Unit at an instance (no record), whose `==` the builder lowers by
+	// shape.
+	{answerMachine, routeStructural}: {name: "primitive, structural"},
 	// A collection at an instance, which shapeUse answers structural for
 	// any interface, whose `+` the builder calls std's impl for.
 	{answerStructural, routeImpl}: {name: "structural, impl"},

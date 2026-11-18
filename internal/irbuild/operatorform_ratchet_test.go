@@ -28,6 +28,10 @@ import (
 //     blocks fit (`Day + Days`), which the builder lowers through an impl
 //     chosen by kind. Stage 1: the checker answers an operator at an
 //     instance block first, narrowed by the interface's arguments.
+//   - "primitive, structural": `==` over a type parameter whose instance
+//     is Unit, which the checker answers with no record and the builder
+//     lowers by shape (the type operation grid's "unit × generic
+//     equatable" reaches it; no golden program does). Stage 1.
 //   - "structural, impl": a collection's `+` at an instance, which the
 //     checker answers structurally and the builder lowers through std's
 //     Add impl. Stage 1.
@@ -48,6 +52,7 @@ var maxOperatorFormSites = map[string]int{
 	"std impl, structural":                         114,
 	"derived impl, structural":                     269,
 	"primitive, impl":                              2,
+	"primitive, structural":                        0,
 	"structural, impl":                             0,
 	"written, structural":                          0,
 	operatorWriterClass("stdEquality"):             95,
