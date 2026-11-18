@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/vm"
 )
@@ -157,14 +158,10 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 	case n.Declared:
 		holder = "its own nomi.toml"
 	}
-	allows := fmt.Sprintf("%s allows%s only %s", holder, them, strings.Join(n.Allowed, ", "))
-	if len(n.Allowed) == 0 {
-		allows = fmt.Sprintf("%s allows%s nothing outside the program", holder, them)
-	}
-	d := frontend.NewDiagnostic(path, p.sources[path], line, col, fmt.Sprintf("%s %s, and %s", who, n.Name, allows))
+	d := frontend.NewDiagnostic(path, p.sources[path], line, col, capability.Message(who, n.Name, holder, them, n.Allowed))
 	d.Code = CapabilityNotAllowedCode
 	d.Args = append([]string{n.Name, n.Over}, n.Allowed...)
-	d.Hints = append(d.Hints, reachedThrough(n.OutsideCall))
+	d.Hints = append(d.Hints, vm.ReachText(n.Chain, n.Edge, n.Callee))
 	if n.Declared {
 		d.Code = CapabilityNotDeclaredCode
 		d.Hints = append(d.Hints, p.notDeclaredHints(n)...)
@@ -176,18 +173,14 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 	add := fmt.Sprintf("add %q to %s in nomi.toml", n.Name, list)
 	switch {
 	case n.Host:
-		add = fmt.Sprintf("add %q to the names the host passes to vmhost.WithCapabilities", n.Name)
+		add = capability.HostAddHint(n.Name, "vmhost.WithCapabilities")
 	case n.Over == "" && !tests:
 		add = fmt.Sprintf("add %q to allow under [capabilities] in nomi.toml", n.Name)
 	}
 	if n.ProgramDenies {
 		add += " and to allow under [capabilities]"
 	}
-	remove := "remove the call"
-	if n.Edge == vm.EdgeBoot {
-		remove = "have the boot take no Startup"
-	}
-	d.Hints = append(d.Hints, add+", or "+remove)
+	d.Hints = append(d.Hints, add+", or "+capability.RemoveHint(n.Edge == vm.EdgeBoot))
 	return d
 }
 
@@ -214,64 +207,4 @@ func (p *Program) notDeclaredHints(n NotAllowed) []string {
 	}
 	return append(hints, fmt.Sprintf("%s declares less than its code reaches, and the fix is in that module: add %q to allow under [capabilities] in %s, or remove the call",
 		n.Over, n.Name, toml))
-}
-
-// reachedThrough says how the walk reached c: from its root, each step
-// with the kind of edge that took it, and how the code at the call reaches
-// what it calls when that is not a call.
-func reachedThrough(c OutsideCall) string {
-	var b strings.Builder
-	for i, s := range c.Chain {
-		if i == 0 {
-			b.WriteString("reached from " + chainRoot(s))
-			continue
-		}
-		b.WriteString("; " + chainEdge(c.Chain[i-1].Func, s))
-	}
-	if len(c.Chain) > 0 && c.Edge == vm.EdgeValue {
-		b.WriteString(fmt.Sprintf("; `%s` uses `%s` as a value here, which counts whether or not it is called", c.Chain[len(c.Chain)-1].Func, c.Callee))
-	}
-	return b.String()
-}
-
-// chainRoot names the function a chain starts from.
-func chainRoot(s ChainStep) string {
-	switch s.Edge {
-	case vm.EdgeTest:
-		return fmt.Sprintf("test %q", s.Func)
-	case vm.EdgeBoot:
-		return fmt.Sprintf("the boot `%s`", s.Func)
-	}
-	return "`" + s.Func + "`"
-}
-
-// chainEdge says how the walk got from the function from to s, in words for
-// the program's author: why s counts as reached.
-func chainEdge(from string, s ChainStep) string {
-	typ, method := s.Func, s.Func
-	if i := strings.LastIndex(s.Func, "."); i > 0 {
-		typ, method = s.Func[:i], s.Func[i+1:]
-	}
-	switch s.Edge {
-	case vm.EdgeCall:
-		return fmt.Sprintf("`%s` calls `%s`", from, s.Func)
-	case vm.EdgeValue:
-		if s.Func == "lambda" {
-			return fmt.Sprintf("`%s` makes a lambda, which counts whether or not it is called", from)
-		}
-		return fmt.Sprintf("`%s` uses `%s` as a value, which counts whether or not it is called", from, s.Func)
-	case vm.EdgeDispatch:
-		return fmt.Sprintf("`%s` calls `%s` through an interface, and any implementation of it counts, including `%s`", from, method, s.Func)
-	case vm.EdgeDisplay:
-		return fmt.Sprintf("`%s` displays a value, and any value may be displayed, so `impl Display for %s` counts", from, typ)
-	case vm.EdgeDebug:
-		return fmt.Sprintf("`%s` inspects a value, and any value may be inspected, so `impl Debug for %s` counts", from, typ)
-	case vm.EdgeKeys:
-		return fmt.Sprintf("`%s` compares or hashes values, and any type's may be, so `%s` counts", from, s.Func)
-	case vm.EdgeOnce:
-		return fmt.Sprintf("`%s` reads `%s`, so its initializer counts", from, s.Func)
-	case vm.EdgeBoot:
-		return fmt.Sprintf("the boot `%s` runs first", s.Func)
-	}
-	return fmt.Sprintf("`%s` reaches `%s`", from, s.Func)
 }

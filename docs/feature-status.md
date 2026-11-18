@@ -181,6 +181,9 @@ Not yet implemented:
 - [ ] Runtime-typed dispatch (`import_impls`) for values whose impls the analyzer cannot record.
 - [ ] `host type` field access and Nomi-side construction.
 - [ ] Opaque handles for Go channels, functions and non-empty interfaces.
+- [ ] A host that embeds Nomi through the wasip1 reactor cannot supply host functions: a `host fn` is answered only by a Go table linked into the runner.
+- [ ] The reactor loads compiled programs (`.nomic`) only; it cannot compile source text.
+- [ ] A host list given to `vmrunner` or the reactor checks a `std::` name's form only, so a misspelled std module allows nothing rather than failing the load.
 
 ## Platforms
 

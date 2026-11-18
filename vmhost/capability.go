@@ -11,6 +11,7 @@ import (
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/compilerhosts"
 	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/frontend"
@@ -549,12 +550,12 @@ func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared
 	}
 	var out []NotAllowed
 	for _, c := range calls {
-		programDenies := !slices.Contains(program, c.Name)
+		programDenies := !capability.Allows(program, c.Name)
 		entry, hasEntry := lists.Modules[c.Module]
-		entryDenies := c.Module != "" && hasEntry && !slices.Contains(entry, c.Name)
+		entryDenies := c.Module != "" && hasEntry && !capability.Allows(entry, c.Name)
 		own, hasOwn := declared[c.Module]
 		switch {
-		case c.Module != "" && hasOwn && !slices.Contains(own, c.Name):
+		case c.Module != "" && hasOwn && !capability.Allows(own, c.Name):
 			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, Allowed: own, EntryDenies: entryDenies, ProgramDenies: programDenies})
 		case entryDenies:
 			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Allowed: entry, ProgramDenies: programDenies})
@@ -581,19 +582,17 @@ func (p *Program) declaredLists(calls []OutsideCall) map[string][]string {
 	return out
 }
 
-// outsideName is the name of an outside call: `std::` and its std module,
-// or for a crossing no std module declares, `go:` and the Go import path
-// its declaration's `gopkg` names, read from the declaring file. A crossing
-// whose declaration binds no Go package is an embedder's host function,
-// `host:` and its key.
+// outsideName is the name of an outside call (capability.Name): `std::`
+// and its std module, or for a crossing no std module declares, `go:` and
+// the Go import path its declaration's `gopkg` names, read from the
+// declaring file. A crossing whose declaration binds no Go package is an
+// embedder's host function, `host:` and its key.
 func (p *Program) outsideName(c vm.OutsideCall) string {
-	if c.Std != "" {
-		return "std::" + c.Std
+	goPath := ""
+	if c.Std == "" {
+		goPath, _ = ffirun.BindingImportPath(p.fileNodes(c.At.File()), c.At.Line())
 	}
-	if path, ok := ffirun.BindingImportPath(p.fileNodes(c.At.File()), c.At.Line()); ok {
-		return "go:" + path
-	}
-	return "host:" + hostadapt.DisplayName(c.Crossing)
+	return capability.Name(c.Std, goPath, hostadapt.DisplayName(c.Crossing))
 }
 
 // fileNodes is the parsed file at path: the program's own nodes for it when

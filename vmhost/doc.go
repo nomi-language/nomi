@@ -85,6 +85,14 @@
 // WithFileSystem hands the program, the host's own functions, what a Go
 // binding does inside, a nested std::compiler run, and time and memory.
 //
+// The rule that names an outside call and the check of a call against a
+// list are internal/capability's, which vmrunner calls too: a host that
+// loads compiled programs (vmrunner.WithCapabilities, the wasip1 reactor's
+// nomi_load_with) holds them with the same names, walk and words, over the
+// decoded image. vmhost adds what only it can read: a `go` binding's
+// package from source, the std modules a name may be, and nomi.toml's
+// lists.
+//
 // # The engine and nomi check
 //
 // `nomi check` lowers the program as `nomi run` does, and a test file's
