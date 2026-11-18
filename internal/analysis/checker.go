@@ -1661,8 +1661,10 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkUndeterminedTypeArgs()
 	c.closeOpenVariables()
 	c.settleCallDefaults()
-	c.settleCallees()
+	// Before the callees settle: a callee's Ref is the reference that
+	// carries the interface instance (Symbol.CallInterface).
 	c.recordCallInterfaces(nodes)
+	c.settleCallees()
 	c.recordDisplays()
 	c.recordOperatorUses()
 	c.recordCoercions(nodes)

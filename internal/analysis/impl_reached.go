@@ -29,20 +29,21 @@ func (fa *FileAnalysis) reachedImpl(out Callee) Callee {
 		if out.Ref.DispatchReceiver != nil {
 			recv = out.Ref.DispatchReceiver
 		}
-		return fa.interfaceImplAt(out, recv)
+		return fa.interfaceImplAt(out, recv, callInterfaceArgs(out.Ref, nil))
 	}
 	return out
 }
 
 // interfaceImplAt is out, a call of an interface function, at recv, its
 // receiver's type: with a block (out's own, the one the checker selected,
-// else the one block of the interface for recv), CalleeImpl, Impl that
-// block and Decl the function that runs, the block's own or, where the
-// block inherits it, the interface's. out unchanged when recv is no known
-// type (a type parameter, an interface value) or no single block answers.
-// The one resolver of an interface call's impl: reachedImpl asks it at
-// the type the call is checked with, CalleeAt at an instance's.
-func (fa *FileAnalysis) interfaceImplAt(out Callee, recv Type) Callee {
+// else the one block of the interface for recv, at ifaceArgs where recv
+// implements the interface at several type arguments), CalleeImpl, Impl
+// that block and Decl the function that runs, the block's own or, where
+// the block inherits it, the interface's. out unchanged when recv is no
+// known type (a type parameter, an interface value) or no single block
+// answers. The one resolver of an interface call's impl: reachedImpl asks
+// it at the types the call is checked with, CalleeAt at an instance's.
+func (fa *FileAnalysis) interfaceImplAt(out Callee, recv Type, ifaceArgs []Type) Callee {
 	im, ok := out.Decl.(*ast.InterfaceMethod)
 	if !ok {
 		return out
@@ -50,7 +51,7 @@ func (fa *FileAnalysis) interfaceImplAt(out Callee, recv Type) Callee {
 	base := resolveRef(out.Ref)
 	b, _ := out.Impl.(*ast.ImplBlock)
 	if b == nil {
-		b = fa.implBlockFor(recv, base.OwningInterface, fa.declaringOrigin(im))
+		b = fa.implBlockFor(recv, base.OwningInterface, fa.declaringOrigin(im), ifaceArgs)
 	}
 	if b == nil {
 		return out
@@ -122,11 +123,38 @@ func (fa *FileAnalysis) CalleeAt(c Callee, by func(*TypeParam_) (Type, bool)) Ca
 	}
 	at := c
 	at.For = recv
-	at = fa.interfaceImplAt(at, recv)
+	at = fa.interfaceImplAt(at, recv, callInterfaceArgs(c.Ref, by))
 	if at.Impl == nil {
 		return c
 	}
 	return fa.withStd(at)
+}
+
+// callInterfaceArgs is the type arguments of the interface instance ref, a
+// call's reference, goes through (Symbol.CallInterface: `Holds<T>` for
+// `Holds.holds(b, x)` with `x: T`), with each type parameter replaced by
+// what by answers for it (by nil: none replaced). Nil when the call names
+// no instance, the interface takes no arguments, or one stays open: no
+// type argument narrows the blocks then.
+func callInterfaceArgs(ref *Symbol, by func(*TypeParam_) (Type, bool)) []Type {
+	if ref == nil || ref.CallInterface == nil || len(ref.CallInterface.TypeArgs) == 0 {
+		return nil
+	}
+	out := make([]Type, len(ref.CallInterface.TypeArgs))
+	for i, a := range ref.CallInterface.TypeArgs {
+		if by != nil {
+			r, all := ReplaceTypeParams(resolveTypeVar(a), by)
+			if !all {
+				return nil
+			}
+			a = r
+		}
+		if a == nil || ContainsTypeParam(a) || containsTypeVar(a) {
+			return nil
+		}
+		out[i] = a
+	}
+	return out
 }
 
 // selfOfDefault is t, the type a call of an interface's function is for,

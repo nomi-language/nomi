@@ -289,6 +289,77 @@ end
 	}
 }
 
+// A call through a type parameter of an interface a type implements at
+// several type arguments reaches, at an instance, the block of the
+// interface instance the call goes through: `C.holds(c, x)` under
+// `C: Holds<T>`, and `Holds.holds(b, x)` in a default of `Holds<T>`, at
+// T = Int and at T = String.
+func TestCalleeAt_SeveralBlocksAtTheCallsInterfaceInstance(t *testing.T) {
+	fa, errs := checkEntry(t, `interface Holds<T>
+    fn holds(b: self, x: T) -> Bool
+
+    fn holds_none(b: self, xs: List<T>) -> Bool
+        Iter.all_match(xs, fn x -> not Holds.holds(b, x))
+    end
+end
+
+struct Box
+    n: Int
+    s: String
+end
+
+impl Holds<Int> for Box
+    fn holds(b: Box, x: Int) -> Bool
+        b.n == x
+    end
+end
+
+impl Holds<String> for Box
+    fn holds(b: Box, x: String) -> Bool
+        b.s == x
+    end
+end
+
+fn holds_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds(c, x)
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	holds := map[int]analysis.Callee{}
+	for n, rc := range fa.Calls {
+		if call, ok := n.(*ast.Call); ok && rc.Callee.Method == "holds" {
+			holds[call.Line] = rc.Callee
+		}
+	}
+	box := fa.ModuleScope.Lookup("Box").Type
+	for _, arg := range []struct {
+		name string
+		typ  analysis.Type
+		want string
+	}{{"Int", analysis.TypeInt, "Int"}, {"String", analysis.TypeString, "String"}} {
+		for what, c := range map[string]analysis.Callee{"Holds.holds in the default": holds[5], "C.holds": holds[27]} {
+			if c.Kind != analysis.CalleeInterface {
+				t.Fatalf("%s: %+v, want Holds's function", what, c)
+			}
+			at := fa.CalleeAt(c, func(p *analysis.TypeParam_) (analysis.Type, bool) {
+				switch p.Name_ {
+				case "self", "C":
+					return box, true
+				case "T":
+					return arg.typ, true
+				}
+				return nil, false
+			})
+			b := wantImplOf(t, what+" at T = "+arg.name, at, "Box")
+			if got := b.Interface.TypeString(); got != "Holds<"+arg.want+">" {
+				t.Errorf("%s at T = %s: the block for Holds<%s>, want Holds<%s>", what, arg.name, got, arg.want)
+			}
+		}
+	}
+}
+
 // A qualified call of an interface's function on a default's `self`
 // (`Greet.name(value)` in Greet's `greet`) is for the default's `self` type
 // parameter, the interface's SelfParam, as a bare call there is, not for an

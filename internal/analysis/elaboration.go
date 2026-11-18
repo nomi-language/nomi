@@ -879,6 +879,13 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 		// interface value.
 		v.report(n, "implicit", ElabCalleeUnclassified, name+": for a default's self as an interface value")
 	}
+	if pos, named := calleeKey(n.Func); named && rc.Callee.Kind == CalleeInterface && rc.Callee.Ref != nil &&
+		rc.Callee.Ref.CallInterface == nil && v.fa.References[pos] != nil && v.fa.References[pos].CallInterface != nil {
+		// The interface instance selects among a receiver's blocks at
+		// several type arguments (CalleeAt), so the record's reference
+		// carries it.
+		v.report(n, "implicit", ElabCallInterfaceUnrecorded, name+": the record's reference lacks the call's interface instance")
+	}
 	v.checkImplReached(n, rc.Callee, name)
 }
 
