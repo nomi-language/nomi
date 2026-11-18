@@ -24,10 +24,12 @@ import (
 // dictionary, a function value) names the same symbol as before, and the
 // item's body is one tail call of the declaring file's instance
 // (irImplForwardDefault). The instance's own calls of the interface's
-// functions at the receiver (`area(s)`, `Shape.describe(s)`) are the
-// block's items (defaultInstImplPlan), so an `open` override the block
-// writes is the one called, and a default the block inherits is its
-// forwarding item again.
+// functions at the receiver (`area(s)`, `Shape.describe(s)`) are recorded
+// for the default's `self`, which the instance binds to the block's
+// checker type (irDefaultSelf.typ), so their records at the instance name
+// the block's functions (calleeAt) and they are planned from those: an
+// `open` override the block writes is the one called, and a default the
+// block inherits is its forwarding item again.
 //
 // An instance is keyed by the default's declaration, the receiver and the
 // type arguments the body is lowered at (the interface's, a generic default's
@@ -54,6 +56,15 @@ type ifaceDefaultInst struct {
 	params []kind
 	result kind
 	built  bool
+}
+
+// recvType is the implementor's checker type, the block's (implDef.recvType),
+// nil where its record has none.
+func (inst *ifaceDefaultInst) recvType() analysis.Type {
+	if inst.impl == nil {
+		return nil
+	}
+	return inst.impl.recvType
 }
 
 // irImplForwardDefault lowers inherited default it of block d, whose
@@ -181,7 +192,7 @@ func (g *gen) ifaceDefaultInstance(mirror *ifaceDef, im *ast.InterfaceMethod, re
 		defer g.popIfaceSubst()
 	}
 	prevSelf := g.defaultSelf
-	g.defaultSelf = &irDefaultSelf{iface: iface, recv: recv}
+	g.defaultSelf = &irDefaultSelf{iface: iface, recv: recv, typ: inst.recvType()}
 	defer func() { g.defaultSelf = prevSelf }()
 	inst.params = make([]kind, len(im.Params))
 	for i, p := range im.Params {
@@ -299,7 +310,7 @@ func (g *gen) emitIfaceDefault(inst *ifaceDefaultInst) {
 	prevEmitting, prevBlock := g.implEmitting, g.implBlock
 	prevSelf, prevInst, prevResult := g.defaultSelf, g.defaultInst, g.result
 	g.implEmitting, g.implBlock = nil, nil
-	g.defaultSelf = &irDefaultSelf{iface: inst.iface, recv: inst.recv}
+	g.defaultSelf = &irDefaultSelf{iface: inst.iface, recv: inst.recv, typ: inst.recvType()}
 	g.defaultInst = inst
 	g.result = inst.result
 	defer func() {
@@ -332,34 +343,6 @@ func (g *gen) emitIfaceDefault(inst *ifaceDefaultInst) {
 		g.reject("impl return type mismatch",
 			fmt.Sprintf("%s for %s declares %s and returns %s", name, inst.recv.nomi(), inst.result.nomi(), produced.nomi()), inst.fd.Body)
 	}
-}
-
-// defaultInstImplPlan plans `Iface.method(args)` of the instance being
-// lowered's own interface at its receiver: the implementing block's item,
-// which the block's gen lowers. It is nil for any other call.
-func (bl *irScalarBuilder) defaultInstImplPlan(t *ast.Call, args irQualArgs, d *ifaceDef, method string, recv kind) *irQualPlan {
-	inst := bl.g.defaultInst
-	if inst == nil || d == nil || inst.iface == nil || d.decl != inst.iface.decl || recv != inst.recv || inst.impl == nil {
-		return nil
-	}
-	it := inst.impl.items[method]
-	if it == nil || !it.lowerable || irImplSource(it) == nil {
-		return nil
-	}
-	params := make([]kind, len(it.params))
-	for i, p := range it.params {
-		ip, ok := bl.g.importKind(p)
-		if !ok {
-			return nil
-		}
-		params[i] = ip
-	}
-	result, ok := bl.g.importKind(it.result)
-	if !ok || !bl.qualSignature(t, args, params, result) {
-		return nil
-	}
-	name := inst.impl.ownerName() + "." + it.name
-	return &irQualPlan{token: it, name: d.nomi + "." + method, result: result, sym: inst.impls.irCalleeSym(it, name)}
 }
 
 // ownDefaultCall reports whether the bare callee, in the body of a default

@@ -90,8 +90,10 @@ type Callee struct {
 	Owner Qualifier
 	// For is the type an interface's function is called for, where the
 	// checker knows it at the call (`FromJson.from_json<Int>(j)` is for
-	// Int; `T.from_json(j)` for the type parameter T): its `self`. Nil
-	// for any other callee.
+	// Int; `T.from_json(j)` for the type parameter T): its `self`. In an
+	// interface's default, a call on the default's own `self` is for the
+	// interface's SelfParam, the type parameter `self` each instance of
+	// the default binds (selfOfDefault). Nil for any other callee.
 	For Type
 	// Impl is the impl block a call of an interface's function reaches
 	// when the receiver's type is known where the call is checked: a
@@ -501,7 +503,7 @@ func (fa *FileAnalysis) complete(funcNode ast.Node, out Callee) Callee {
 				// instance of the body substitutes.
 				out.For = out.Qualifier.Param.Type
 			case out.Owner.Kind == QualInterface || out.Qualifier.Kind == QualInterface:
-				out.For = out.Ref.CallTypeArgs["self"]
+				out.For = selfOfDefault(out.Ref.CallTypeArgs["self"])
 			}
 		}
 	}

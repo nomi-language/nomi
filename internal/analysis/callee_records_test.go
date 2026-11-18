@@ -288,3 +288,49 @@ end
 		t.Errorf("Hashable.hash at P: InProgram %v Std %+v, want the program's fn with no std identity", at.InProgram, at.Std)
 	}
 }
+
+// A qualified call of an interface's function on a default's `self`
+// (`Greet.name(value)` in Greet's `greet`) is for the default's `self` type
+// parameter, the interface's SelfParam, as a bare call there is, not for an
+// interface value: at an instance that binds `self`, the record is the
+// implementing type's function.
+func TestCallee_QualifiedCallOnADefaultsSelfIsForSelf(t *testing.T) {
+	fa, errs := checkEntry(t, `interface Greet
+    fn name(value: self) -> String
+
+    open fn greet(value: self) -> String
+        "hi " + Greet.name(value)
+    end
+
+    open fn twice(value: self) -> List<String>
+        [Greet.greet(value)]
+    end
+end
+
+struct P
+    n: String
+end
+
+impl Greet for P
+    fn name(p: P) -> String
+        p.n
+    end
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	byLine := callsByLine(fa)
+	p := fa.ModuleScope.Lookup("P").Type
+	for _, line := range []int{5, 9} {
+		c := byLine[line]
+		if c.Kind != analysis.CalleeInterface || c.Qualifier.Kind != analysis.QualInterface {
+			t.Fatalf("line %d: %+v, want Greet's function, qualified by Greet", line, c)
+		}
+		if tp, ok := c.For.(*analysis.TypeParam_); !ok || tp.Name_ != "self" {
+			t.Errorf("line %d: For %v (%T), want the default's self", line, c.For, c.For)
+		}
+		at := fa.CalleeAt(c, func(tp *analysis.TypeParam_) (analysis.Type, bool) { return p, tp.Name_ == "self" })
+		wantImplOf(t, "the call at P", at, "P")
+	}
+}

@@ -129,6 +129,36 @@ func (fa *FileAnalysis) CalleeAt(c Callee, by func(*TypeParam_) (Type, bool)) Ca
 	return fa.withStd(at)
 }
 
+// selfOfDefault is t, the type a call of an interface's function is for,
+// with the type of a `self` value of an interface default (an
+// InterfaceType marked DefaultSelf) replaced at any depth by the
+// interface's SelfParam: the type parameter, named `self`, that each
+// instance of the default binds to its implementor. A call on `self` in a
+// default (`Shape.area(s)`) is then for the parameter an instance
+// substitutes (CalleeAt), as a bare call there is (recordCallSelf).
+func selfOfDefault(t Type) Type {
+	var walk func(Type, int) Type
+	walk = func(t Type, depth int) Type {
+		if it, ok := resolveTypeVar(t).(*InterfaceType); ok && it.DefaultSelf && it.SelfParam != nil {
+			return it.SelfParam
+		}
+		if depth > maxTypeWalkDepth {
+			return t
+		}
+		return mapType(t, func(c Type) Type { return walk(c, depth+1) })
+	}
+	if t == nil {
+		return nil
+	}
+	return walk(t, 0)
+}
+
+// holdsDefaultSelf reports whether t holds the type of a `self` value of
+// an interface default at any depth.
+func holdsDefaultSelf(t Type) bool {
+	return t != nil && selfOfDefault(t) != t
+}
+
 // declaringOrigin is the build key of the file that declares node, a
 // function, or "" when no file the program reaches does.
 func (fa *FileAnalysis) declaringOrigin(node ast.Node) string {

@@ -214,7 +214,12 @@
 // at the checker's types the frames carry (analysis.FileAnalysis.CalleeAt
 // over `genericSubstType`; in a std instance through the program file
 // that made it, `instanceFA`), and where that names a function the call
-// is planned from it like any other. `T.name(x)` respelled by
+// is planned from it like any other. An interface's default lowered for
+// one implementor is such an instance: a call on the default's `self`,
+// bare or qualified, is for the interface's SelfParam (the type parameter
+// `self`), which a std default's frame binds and a program default binds
+// through `defaultSelf` (`irDefaultSelf.typ`, the implementing block's
+// checker type, `implDef.recvType`). `T.name(x)` respelled by
 // `stdKindQualCall` as the owner's call carries the same record and is
 // answered the same way. Under substVerify, `verifyCalleeAt` holds a call
 // a later route plans to the record at the instance.
@@ -241,8 +246,8 @@
 // The routes after it choose by the owner's spelling, the receiver's kind
 // or a name-keyed table, and plan a static call. They serve calls the
 // record leaves to dispatch whose receiver the builder holds as a value of
-// a known type: an interface's default lowered for one implementor
-// (`defaultInstImplPlan`, the impl index in `concreteInterfacePlan`), a
+// a known type: a call in an interface's default whose implementing
+// block has no checker type (the impl index in `concreteInterfacePlan`), a
 // value written `as` an interface, which stays the value it is, a call the
 // builder writes with a record whose For is a known type and no Impl (a
 // synthesized `Debug.inspect`: `foreignIfacePlan`, `stdIfacePlan`,
@@ -1081,8 +1086,10 @@
 //
 // In the instance, a call of the interface's own function at the receiver,
 // bare or qualified (`area(s)`, `Shape.describe(s)`), is the implementing
-// block's function (`defaultInstImplPlan`), so an `open` override the block
-// writes is the one called. A `self(n)` pattern matches the checker's `self`,
+// block's function: its record is for the default's `self`, which the
+// instance binds to the block's checker type, and is planned from the
+// record there ("Qualified calls from their records"), so an `open`
+// override the block writes is the one called. A `self(n)` pattern matches the checker's `self`,
 // which `project` answers with the receiver (`gen.defaultSelf`), since the
 // declaring file may have no name for it. The
 // instance is keyed by the default's declaration, the receiver and its type

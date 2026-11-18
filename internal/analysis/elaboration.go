@@ -873,6 +873,12 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 		// default's `self`, which an instance binds.
 		v.report(n, "implicit", ElabCalleeUnclassified, name+": the type it is for not recorded")
 	}
+	if rc.Callee.Kind == CalleeInterface && holdsDefaultSelf(rc.Callee.For) {
+		// `Shape.area(s)` on a default's `self`: for the default's
+		// SelfParam, which an instance binds (selfOfDefault), not an
+		// interface value.
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": for a default's self as an interface value")
+	}
 	v.checkImplReached(n, rc.Callee, name)
 }
 
