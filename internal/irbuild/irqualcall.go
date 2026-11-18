@@ -1915,9 +1915,15 @@ func stdInterfaceDecl(fa *analysis.FileAnalysis, iface analysis.StdType) *ast.In
 
 // recordedStdIface is the std interface the record of t, a call or a call
 // the builder wrote (stdIfaceCallRecord), says it is qualified with, when
-// it names one.
+// it names one. A call qualified by a type parameter (`T.from_json(json)`)
+// goes through its bound's interface, the owner of the function its
+// record names.
 func (g *gen) recordedStdIface(t *ast.Call) (analysis.StdType, bool) {
-	q := g.routeCallee(t).RouteOwner()
+	c := g.routeCallee(t)
+	q := c.RouteOwner()
+	if q.Kind == analysis.QualTypeParam {
+		q = c.Owner
+	}
 	return q.Std, q.Kind == analysis.QualInterface && !q.Std.IsZero()
 }
 

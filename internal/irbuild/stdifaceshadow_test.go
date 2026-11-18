@@ -451,6 +451,47 @@ end
 `, "6\n10\n", scale)
 }
 
+// A type implementing both its file's FromJson and std's decodes as a
+// field of a derived struct: std's `decode_field<User>` calls `T.from_json`,
+// which goes through its bound, std's FromJson, and not the file's.
+func TestIRIfaceIdentity_AStdInstanceCallsItsBoundsImpl(t *testing.T) {
+	verifyLambdaProgram(t, `import
+    std::io
+    std::json
+end
+
+interface FromJson
+    fn from_json(text: String) -> Result<self, String>
+end
+
+struct User
+    name: String
+end
+
+derive json.FromJson for User
+
+impl FromJson for User
+    fn from_json(text: String) -> Result<User, String>
+        Ok(User{name: text})
+    end
+end
+
+struct Team
+    lead: User
+    members: List<User>
+end
+
+derive json.FromJson for Team
+
+fn main()
+    team: Result<Team, json.Json.Error> = json.Json.decode_as(`+"`"+`{"lead": {"name": "ann"}, "members": [{"name": "bob"}]}`+"`"+`)
+    io.print(team |> Result.map(fn t -> "${t.lead.name} ${List.length(t.members)}"))
+    own: Result<User, String> = FromJson.from_json("cy")
+    io.print(own |> Result.map(fn u -> u.name))
+end
+`, "Ok(ann 1)\nOk(cy)\n")
+}
+
 // Two impls of one interface declaration for one type are a duplicate,
 // which the checker rejects before the builder sees the program.
 func TestIRIfaceIdentity_TwoImplsOfOneInterfaceAreADuplicate(t *testing.T) {
