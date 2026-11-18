@@ -293,7 +293,7 @@ func (c *checker) conjunctionMismatchHint(conj *ConjunctionType, have Type) stri
 		if c.unify(m, have, nil) == nil {
 			continue
 		}
-		msg := fmt.Sprintf("%s does not implement %s", have, m)
+		msg := fmt.Sprintf("%s does not implement %s", have, c.shownInterfaceFor(have, m, true))
 		if h := c.mismatchHint(m, have); h != "" {
 			msg += "; " + h
 		}

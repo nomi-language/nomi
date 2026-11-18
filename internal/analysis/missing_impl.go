@@ -383,9 +383,9 @@ func (idx *ProjectImplIndex) missingImplError(iface, typeName string, recs []Rec
 	shown, shownIface := typeName, iface
 	otherIface := borrowed && idx.implementsInterfaceNamed(primary.TypeOrigin, typeName, iface)
 	switch {
-	case otherIface && !IsBodyOrigin(primary.IfaceOrigin):
-		shownIface = throughFile(primary.IfaceOrigin, iface)
-	case borrowed && !otherIface:
+	case otherIface:
+		shownIface = idx.shownInterface(primary.TypeOrigin, typeName, primary.IfaceOrigin, iface)
+	case borrowed:
 		shown = throughFile(primary.TypeOrigin, typeName)
 	}
 
@@ -436,7 +436,7 @@ func (idx *ProjectImplIndex) missingImplError(iface, typeName string, recs []Rec
 		// instead.
 		return e.WithHint(stdTypeHelp(iface, typeName, primary.TypeOrigin, nil))
 	}
-	return e.WithHint(missingImplHelp(iface, shown, primary.TypeOrigin, recs))
+	return e.WithHint(missingImplHelp(iface, primary.IfaceOrigin, shown, primary.TypeOrigin, recs))
 }
 
 // throughFile is name, declared by the file of origin, named through that
@@ -509,9 +509,10 @@ func stdTypeHelp(iface, typeName, origin string, implementers []string) string {
 }
 
 // missingImplHelp is the help line for a type of origin that has no impl
-// of iface, from names alone (DetectMissingImpls), for the demands recs: an
-// operator interface's block shape, a derive when iface is derivable, or an
-// impl block. A type declared inside a body can have neither, so its help
+// of iface (declared at ifaceOrigin), for the demands recs: an operator
+// interface's block shape, a derive when iface is the std interface derive
+// writes (derivableInterface; a file's own ToJson is not), or an impl
+// block. A type declared inside a body can have neither, so its help
 // is bodyTypeHelp's. boundHelp is the call-site bound check's, which knows
 // the interface's functions.
 //
@@ -520,7 +521,7 @@ func stdTypeHelp(iface, typeName, origin string, implementers []string) string {
 // demand only for a type that holds a value with none. A derive's demand
 // says what that is when the derive found it (DeriveCtx.NoEquality); when
 // it did not, the help claims nothing about the type's parts.
-func missingImplHelp(iface, typeName, origin string, recs []Recording) string {
+func missingImplHelp(iface, ifaceOrigin, typeName, origin string, recs []Recording) string {
 	if IsBodyOrigin(origin) {
 		return bodyTypeHelp(iface, typeName)
 	}
@@ -545,7 +546,7 @@ func missingImplHelp(iface, typeName, origin string, recs []Recording) string {
 		}
 		return fmt.Sprintf("write an `impl %s for %s` block", iface, typeName)
 	}
-	if deriveSupported[iface] {
+	if derivableInterface(&InterfaceType{Origin: ifaceOrigin, Name: iface}) {
 		return fmt.Sprintf("add `derive %s` to `%s` or write an `impl %s for %s` block", iface, typeName, iface, typeName)
 	}
 	return fmt.Sprintf("write an `impl %s for %s` block", iface, typeName)
@@ -618,14 +619,14 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 		return bodyInterfaceHelp(bound.Name, name)
 	}
 	if _, ok := operatorInterfaceByName(bound.Name); ok || IsBodyOrigin(origin) {
-		return missingImplHelp(bound.Name, name, origin, nil)
+		return missingImplHelp(bound.Name, bound.Origin, name, origin, nil)
 	}
-	impl := fmt.Sprintf("write an `impl %s for %s` block", bound, name)
+	impl := fmt.Sprintf("write an `impl %s for %s` block", c.shownInterfaceFor(concrete, bound, true), name)
 	if sigs := c.requiredSignatures(bound, concrete); len(sigs) > 0 {
 		impl += " with `" + strings.Join(sigs, "` and `") + "`"
 	}
-	if ownsType && deriveSupported[bound.Name] {
-		return fmt.Sprintf("add `derive %s` to `%s` or %s", bound.Name, name, impl)
+	if ownsType && derivableInterface(bound) {
+		return fmt.Sprintf("add `derive %s` to `%s` or %s", c.shownInterfaceFor(concrete, bound, false), name, impl)
 	}
 	return impl
 }
@@ -836,7 +837,7 @@ func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType,
 	}
 	c.report(TypeError{Line: line, Col: col, EndLine: end.EndLine, EndCol: end.EndCol, Message: fmt.Sprintf(
 		"%s does not implement %s (required by `where %s: %s`)",
-		concrete, boundAt(bound, param, concrete), param, bound)}.WithHint(c.boundHelp(concrete, bound)))
+		concrete, c.shownInterfaceFor(concrete, boundAt(bound, param, concrete), true), param, c.shownInterfaceFor(concrete, bound, true))}.WithHint(c.boundHelp(concrete, bound)))
 	return true
 }
 

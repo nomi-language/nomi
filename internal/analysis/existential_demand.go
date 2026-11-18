@@ -96,7 +96,8 @@ func (c *checker) checkExistentialDemand(it Type, ifaceName string, rec Recordin
 	if verb == "holds" {
 		article = "values of"
 	}
-	msg := fmt.Sprintf("%s %s %s `%s`, and %s does not require %s of its implementors", subject, verb, article, it.String(), it.String(), ifaceName)
+	shown := shownBeside(ifaceIdentity{Origin: rec.IfaceOrigin, Name: ifaceName}, members)
+	msg := fmt.Sprintf("%s %s %s `%s`, and %s does not require %s of its implementors", subject, verb, article, it.String(), it.String(), shown)
 	if ifaceName == "Comparable" {
 		// Equatable and Hashable hold of every interface value; an order
 		// does not, and this says why.

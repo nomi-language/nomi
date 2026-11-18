@@ -255,21 +255,77 @@ func (fa *FileAnalysis) interfaceMemberAt(it *InterfaceType, method string) *Sym
 }
 
 // shownInterfaces names each interface of ids as a diagnostic names it:
-// by its name, or through its file (throughFile) where another of ids has
-// the same name, so `a.Show` and `b.Show` but `Show` and `Speaker`.
+// by its name, or through its file (throughFile) where another
+// declaration among ids has the same name, so `a.Show` and `b.Show` but
+// `Show` and `Speaker`.
 func shownInterfaces(ids []ifaceIdentity) []string {
-	count := map[string]int{}
+	origins := map[string]map[string]bool{}
 	for _, id := range ids {
-		count[id.Name]++
+		if origins[id.Name] == nil {
+			origins[id.Name] = map[string]bool{}
+		}
+		origins[id.Name][id.Origin] = true
 	}
 	out := make([]string, len(ids))
 	for i, id := range ids {
 		out[i] = id.Name
-		if count[id.Name] > 1 {
+		if len(origins[id.Name]) > 1 {
 			out[i] = throughFile(id.Origin, id.Name)
 		}
 	}
 	return out
+}
+
+// shownBeside names the interface id as a diagnostic that also names
+// others names it (shownInterfaces): `b.Show` beside a bound `a.Show`.
+func shownBeside(id ifaceIdentity, others []*InterfaceType) string {
+	shown := shownInterfaces(append(boundIdentities(others), id))
+	return shown[len(shown)-1]
+}
+
+// boundIdentities is each interface of bounds by its identity.
+func boundIdentities(bounds []*InterfaceType) []ifaceIdentity {
+	ids := make([]ifaceIdentity, 0, len(bounds))
+	for _, b := range bounds {
+		if b != nil {
+			ids = append(ids, ifaceIdentity{Origin: b.Origin, Name: b.Name})
+		}
+	}
+	return ids
+}
+
+// shownInterfaceFor is it, an interface recv is required to implement, as
+// a diagnostic names it (shownInterface): through its file where recv
+// implements another interface of its name. withArgs writes its type
+// arguments (`b.Scale<Int>`), else its name alone.
+func (idx *ProjectImplIndex) shownInterfaceFor(recv Type, it *InterfaceType, withArgs bool) string {
+	text := it.Name
+	if withArgs {
+		text = it.String()
+	}
+	t, name := nominalReceiver(resolveTypeVar(recv))
+	origin, ok := nominalOrigin(t)
+	if idx == nil || t == nil || !ok {
+		return text
+	}
+	shown := idx.shownInterface(origin, name, it.Origin, it.Name)
+	return strings.TrimSuffix(shown, it.Name) + text
+}
+
+// shownInterface names the interface iface, declared at ifaceOrigin, in a
+// diagnostic about whether the receiver typeName of origin implements it:
+// through its file (throughFile) where the receiver has an impl of another
+// interface of the name and none of this one, so the reader sees which
+// Show is missing (`b.Show`), else by its name. An interface declared
+// inside a body is named by its name.
+func (idx *ProjectImplIndex) shownInterface(origin, typeName, ifaceOrigin, iface string) string {
+	if IsBodyOrigin(ifaceOrigin) || !idx.implementsInterfaceNamed(origin, typeName, iface) {
+		return iface
+	}
+	if supplied, known := idx.implSuppliedByIdentity(origin, typeName, ifaceOrigin, iface); !known || supplied {
+		return iface
+	}
+	return throughFile(ifaceOrigin, iface)
 }
 
 // namesInterface reports whether an impl of the interface spelled

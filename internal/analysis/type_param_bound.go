@@ -59,7 +59,8 @@ func (c *checker) checkTypeParamDemand(tp *TypeParam_, ifaceName string, rec Rec
 		article = "values of"
 	}
 	owner, help := c.typeParamBoundOwner(tp, ifaceName)
-	msg := fmt.Sprintf("%s %s %s `%s`, and %s does not require %s of `%s`", subject, verb, article, tp.Name_, owner, ifaceName, tp.Name_)
+	shown := shownBeside(ifaceIdentity{Origin: rec.IfaceOrigin, Name: ifaceName}, tp.Bounds)
+	msg := fmt.Sprintf("%s %s %s `%s`, and %s does not require %s of `%s`", subject, verb, article, tp.Name_, owner, shown, tp.Name_)
 	c.reportOnce(pos.Line, pos.Col, msg, help)
 }
 

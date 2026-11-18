@@ -87,12 +87,12 @@ end
 		{"a pipe", showUser("    a\n    b\n", "", `    io.print(u |> b.Show.show())`),
 			[]string{"no impl of `b.Show` for `User` (required via call site)"}},
 		{"a call through a bound of another Show", showUser("    a\n    b\n", "\nfn render<T>(x: T) -> String where T: a.Show\n    b.Show.show(x)\nend\n", `    io.print(render(u))`),
-			[]string{"`x` is a `T`, and `render` does not require Show of `T`"}},
+			[]string{"`x` is a `T`, and `render` does not require b.Show of `T`"}},
 		{"a bound", showUser("    a\n    b\n", "\nfn render<T>(x: T) -> String where T: b.Show\n    b.Show.show(x)\nend\n", `    io.print(render(u))`),
-			[]string{"User does not implement Show (required by `where T: Show`)"}},
+			[]string{"User does not implement b.Show (required by `where T: b.Show`)", "write an `impl b.Show for User` block"}},
 		{"a value", showUser("    a\n    b\n", "", `    s: b.Show = u
     io.print(b.Show.show(s))`),
-			[]string{"type mismatch: expected Show, got User"}},
+			[]string{"type mismatch: expected b.Show, got User", "write an `impl b.Show for User` block"}},
 		{"std's ToJson read as the file's own", `import
     std::io
     std::json
@@ -112,6 +112,32 @@ fn main()
     io.print(ToJson.to_json(User{name: "ann"}))
 end
 `, []string{"no impl of `ToJson` for `User` (required via call site)", "write an `impl ToJson for User` block"}},
+		{"a bound of the file's own ToJson, with std's implemented", `import
+    std::io
+    std::json
+end
+` + ownToJson + `
+struct User
+    name: String
+end
+
+impl json.ToJson for User
+    fn to_json(value: User) -> json.Json
+        json.Json.String(value.name)
+    end
+end
+
+fn render<T>(x: T) -> String where T: ToJson
+    ToJson.to_json(x)
+end
+
+fn main()
+    io.print(render(User{name: "ann"}))
+    j: ToJson = User{name: "bob"}
+    io.print(ToJson.to_json(j))
+end
+`, []string{"User does not implement ToJson (required by `where T: ToJson`)", "type mismatch: expected ToJson, got User",
+			"write an `impl ToJson for User` block with `fn to_json(value: User) -> String`"}},
 		{"a body interface's call", `import std::io
 
 interface Show
@@ -179,6 +205,15 @@ end
 				}
 				if !found {
 					t.Errorf("no diagnostic says %q; diagnostics: %q", want, got)
+				}
+			}
+			if strings.Contains(c.name, "the file's own ToJson") {
+				// derive writes std's ToJson, which the type has: the
+				// help offers the file's interface's impl only.
+				for _, m := range got {
+					if strings.Contains(m, "derive") {
+						t.Errorf("a diagnostic offers a derive: %q", m)
+					}
 				}
 			}
 		})

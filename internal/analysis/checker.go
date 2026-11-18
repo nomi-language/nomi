@@ -8892,13 +8892,14 @@ func interfaceBoundNames(bounds []*InterfaceType) string {
 	return strings.Join(shownInterfaces(boundIdentities(bounds)), ", ")
 }
 
-// boundIdentities is each interface of bounds by its identity.
-func boundIdentities(bounds []*InterfaceType) []ifaceIdentity {
-	ids := make([]ifaceIdentity, len(bounds))
-	for i, b := range bounds {
-		ids[i] = ifaceIdentity{Origin: b.Origin, Name: b.Name}
+// shownInterfaceFor is ProjectImplIndex.shownInterfaceFor over the
+// program's impl index.
+func (c *checker) shownInterfaceFor(recv Type, it *InterfaceType, withArgs bool) string {
+	var idx *ProjectImplIndex
+	if p := c.fa.Program(); p != nil {
+		idx = p.ImplIndex
 	}
-	return ids
+	return idx.shownInterfaceFor(recv, it, withArgs)
 }
 
 // arityError is msg, a wrong argument count at call, placed where the
@@ -10343,11 +10344,11 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 				return false
 			}
 			if pipe != nil {
-				c.report(c.pipeHeadNotImplemented(pipe, iface.Name, argTy))
+				c.report(c.pipeHeadNotImplemented(pipe, c.shownInterfaceFor(argTy, iface, false), argTy))
 				return false
 			}
 			c.addError(line, col, fmt.Sprintf(
-				"%s: %s does not implement %s", label, argTy, iface.Name))
+				"%s: %s does not implement %s", label, argTy, c.shownInterfaceFor(argTy, iface, false)))
 			return true
 		}
 	}
@@ -11760,8 +11761,9 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 	// A derived body's calls are the derive's: CheckDeriveBounds reports
 	// such a component at its field (jsonFieldGap).
 	if !IsSynthesizedLine(n.Line) && c.interfaceSelfUnmet(concrete, iface) {
+		shown := c.shownInterfaceFor(concrete, iface, false)
 		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-			"%s does not implement %s (required by `%s.%s`)", concrete, iface.Name, iface.Name, fa.Field.Name)}.WithHint(
+			"%s does not implement %s (required by `%s.%s`)", concrete, shown, shown, fa.Field.Name)}.WithHint(
 			c.boundHelp(concrete, iface)))
 		return true
 	}
