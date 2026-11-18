@@ -501,13 +501,15 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.isTest(t)
 
 	case *ast.Ascription:
-		if want := bl.g.typeOf(t.Type); irHeldKind(want) {
-			// `Post{...} as Named`: the VM's existential is the concrete
-			// value, and the position that reads it erases it as it would
-			// the bare value (an argument, an annotated binding).
-			return bl.lower(t.Value)
-		}
+		// `Post{...} as Named` is the value `named: Named = Post{...}`
+		// binds (spec §5 *Type ascription*). A value entering an interface
+		// unboxed is the operand's own temp, which its instruction writes
+		// at the operand's type; as a binding's Bind holds it in a temp of
+		// the annotation's, the ascription holds it in one of its type.
 		v, k, ok := bl.annotatedValue(t.Value, t.Type)
+		if held := bl.f.TempType(v); ok && held != nil && held != bl.g.irValType(k) {
+			v = bl.relabel(t, v, k)
+		}
 		return v, k, false, ok
 
 	case *ast.Unary:
@@ -3132,9 +3134,9 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 		if v, _, how := bl.coerceRecorded(value, v, k, want); how != irNotCoerced {
 			return v, want, true
 		}
-		// `v: Display = (7 as Display)`: the checker recorded the
-		// coercion at the `as` operand, so the value enters the interface
-		// here as any value entering a position of it does.
+		// A value whose coercion the checker recorded at a part of it,
+		// not at value itself, enters the interface here as any value
+		// entering a position of it does.
 		v, _, ok = bl.convertTo(value, v, k, want)
 		if !ok {
 			return ir.NoTemp, kindInvalid, false
