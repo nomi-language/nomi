@@ -592,7 +592,7 @@ This table is for a project whose `go.mod` names it `example.com/app` and requir
 # std modules the program may call into, from any module's code
 std = ["std::io", "std::fs", "std::http"]
 
-# more that only test cases may reach
+# added to std for test cases: a test may reach these as well
 std_in_tests = ["std::process"]
 
 # modules whose code may bind Go. The compiler does not see into Go.
