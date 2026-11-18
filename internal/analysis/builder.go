@@ -3438,28 +3438,29 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		})
 		return
 	}
+	// A qualified header names its interface in the module it qualifies it
+	// with, and nowhere else: `impl a.Show` beside this file's own `Show`,
+	// where a declares none, is undefined, not this file's.
 	ifaceLookupName := ifaceName
 	if n.Interface != nil {
 		if _, ok := n.Interface.(*ast.QualifiedType); ok {
 			ifaceLookupName = n.Interface.TypeString()
 		}
 	}
+	shownName := ifaceName
 	ifaceSym := scope.Lookup(ifaceLookupName)
-	if ifaceSym == nil {
-		if q, ok := n.Interface.(*ast.QualifiedType); ok {
-			if owner := scope.Lookup(q.Module); owner != nil {
-				realOwner := owner
-				if realOwner.Resolved != nil {
-					realOwner = realOwner.Resolved
-				}
-				if realOwner.ModuleScope != nil {
-					ifaceSym = realOwner.ModuleScope.Lookup(q.Member.TypeString())
-				}
+	if q, ok := n.Interface.(*ast.QualifiedType); ok && ifaceSym == nil {
+		shownName = q.Module + "." + ifaceName
+		if owner := scope.Lookup(q.Module); owner != nil {
+			realOwner := owner
+			if realOwner.Resolved != nil {
+				realOwner = realOwner.Resolved
+			}
+			if realOwner.ModuleScope != nil {
+				// The member's name: `scale_a.Scale<Int>` names Scale.
+				ifaceSym = realOwner.ModuleScope.Lookup(ifaceName)
 			}
 		}
-	}
-	if ifaceSym == nil && ifaceLookupName != ifaceName {
-		ifaceSym = scope.Lookup(ifaceName)
 	}
 	// Compiler-known header routes — an impl header resolves without the
 	// interface name being in file scope in exactly two cases:
@@ -3486,7 +3487,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		if ifaceName != "Debug" && !(IsSynthesizedLine(n.Line) && deriveSupported[ifaceName]) {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 				Line: n.Line, Col: n.Col,
-				Message: fmt.Sprintf("impl block: undefined interface '%s'", ifaceName),
+				Message: fmt.Sprintf("impl block: undefined interface '%s'", shownName),
 			})
 			return
 		}
@@ -4917,34 +4918,9 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 				}
 			}
 		}
-		// Type-parameter-qualified method: `T.method` where T is a generic
-		// parameter bounded by an interface. Point the method-field reference
-		// at the bound interface's method symbol — the same target the
-		// interface-qualified form `Iface.method` resolves to — so hover and
-		// go-to-def on the method work. The `T` qualifier itself keeps its own
-		// type-parameter reference (recorded via walkTypeExpr on the bound),
-		// so resolving the method here doesn't disturb hover on `T`. Method-
-		// aware: only a bound that actually declares the method is used; an
-		// ambiguous call across two bounds is a checker error, so recording
-		// the first match here is immaterial.
-		if obj, ok := n.Object.(*ast.TypeIdent); ok {
-			if tpSym := scope.Lookup(obj.Name); tpSym != nil && len(tpSym.TypeParamBounds) > 0 {
-				for _, boundName := range tpSym.TypeParamBounds {
-					ifaceSym := scope.Lookup(boundName)
-					if ifaceSym == nil || ifaceSym.Kind != SymbolInterface {
-						continue
-					}
-					real := ifaceSym
-					if real.Resolved != nil {
-						real = real.Resolved
-					}
-					if methodSym, ok := real.Members[n.Field.Name]; ok {
-						b.file.References[Pos{Line: n.Field.Line, Col: n.Field.Col}] = methodSym
-						break
-					}
-				}
-			}
-		}
+		// A type-parameter-qualified method (`T.method`) is resolved by the
+		// checker, which reads the bound interface by its identity
+		// (checkFieldAccess, typeParamQualifiedMember).
 
 	case *ast.ExprStmt:
 		b.walkNode(n.Expr, scope)

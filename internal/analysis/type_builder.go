@@ -657,7 +657,15 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 	if implTypeName == "" {
 		return
 	}
-	iface := lookupInterfaceType(fa, reg, ifaceName)
+	// The interface the header names, through the module a qualified
+	// header (`impl a.Show for User`, `impl calendar.DateParts for Q`)
+	// names it with, beside any interface of the name this file binds.
+	var iface *InterfaceType
+	if module := implBlockInterfaceQualifier(n.Interface); module != "" {
+		iface = interfaceThrough(fa, module, ifaceName)
+	} else {
+		iface = lookupInterfaceType(fa, reg, ifaceName)
+	}
 	if iface == nil && IsSynthesizedLine(n.Line) {
 		// A universal or derived Debug block in a file whose scope does
 		// not bind Debug names std's own (compilerKnownSynthTypeOf).
@@ -673,17 +681,12 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 		receiver = recvResolved
 	}
 	var headerArgs []Type
-	// The interface the header names, which a module-qualified header
-	// (`impl calendar.DateParts for Q`) names beside a file's own of the
-	// name.
-	ifaceOrigin := iface.Origin
 	if ifaceResolved, err := ResolveTypeExpr(n.Interface, reg, blockTP, fa); err == nil {
 		if instantiated, ok := ifaceResolved.(*InterfaceType); ok {
 			headerArgs = instantiated.TypeArgs
-			ifaceOrigin = instantiated.Origin
 		}
 	}
-	fa.recordImplBlock(&ImplTypeArgs{Receiver: receiver, Block: n, Origin: ifaceOrigin, File: declaredOrigin(fa)}, implTypeName, ifaceName)
+	fa.recordImplBlock(&ImplTypeArgs{Receiver: receiver, Block: n, Origin: iface.Origin, File: declaredOrigin(fa)}, implTypeName, ifaceName)
 	if len(headerArgs) > 0 && len(headerArgs) != len(iface.TypeParamDefs) {
 		fa.TypeErrors = append(fa.TypeErrors, TypeError{
 			Line: n.Line,

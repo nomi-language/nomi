@@ -298,6 +298,34 @@ fn main()
     _ = Scale.scale(m, 2)
 end
 `},
+		{"a module-qualified generic interface in an impl header", `import
+    std::io
+    scale_a
+end
+
+interface Scale<F>
+    fn scale(x: self, by: F) -> self
+end
+
+struct Money
+    cents: Int
+end
+
+impl scale_a.Scale<Int> for Money
+    fn scale(x: Money, by: Int) -> Money
+        Money{cents: x.cents * by}
+    end
+end
+
+fn twice<T>(x: T) -> T where T: scale_a.Scale<Int>
+    T.scale(x, 2)
+end
+
+fn main()
+    io.print(twice(Money{cents: 3}).cents)
+    _ = scale_a.Scale.scale(Money{cents: 1}, 2)
+end
+`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if got := identityDiagTexts(identityDiags(t, c.src, files)); len(got) != 0 {
@@ -335,6 +363,52 @@ end
 		}
 		t.Fatalf("no diagnostic says %q; diagnostics: %q", want, got)
 	})
+}
+
+// An impl header that qualifies its interface with a module names that
+// module's interface only: where the module declares none, the header is
+// undefined, and this file's own interface of the name gets no impl.
+func TestMissingImpl_AQualifiedHeaderNamesOnlyItsModulesInterface(t *testing.T) {
+	files := map[string]string{"util.nomi": `pub fn hello() -> String
+    "hi"
+end
+`}
+	src := `import
+    std::io
+    util
+end
+
+interface Show
+    fn show(value: self) -> String
+end
+
+struct User
+    name: String
+end
+
+impl util.Show for User
+    fn show(value: User) -> String
+        "util ${value.name} ${util.hello()}"
+    end
+end
+
+fn main()
+    io.print(Show.show(User{name: "ann"}))
+end
+`
+	got := identityDiagTexts(identityDiags(t, src, files))
+	if len(got) == 0 {
+		t.Fatal("the program is admitted")
+	}
+	for _, want := range []string{"impl block: undefined interface 'util.Show'", "no impl of `Show` for `User`"} {
+		found := false
+		for _, m := range got {
+			found = found || strings.Contains(m, want)
+		}
+		if !found {
+			t.Errorf("no diagnostic says %q; diagnostics: %q", want, got)
+		}
+	}
 }
 
 // Spec §12 *Function Name Collisions*: a type-qualified call is ambiguous

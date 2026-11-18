@@ -393,6 +393,64 @@ end
 `), "a ann\nB:b ann\n", twoShows)
 }
 
+// `T.show(x)` names the function of T's bound, so under `where T: b.Show`
+// it calls b's impl although the type implements a's Show too.
+func TestIRIfaceIdentity_ATypeParameterCallNamesItsBound(t *testing.T) {
+	verifyLambdaProgram(t, twoShowsUser(`
+fn ra<T>(x: T) -> String where T: a.Show
+    T.show(x)
+end
+
+fn rb<T>(x: T) -> String where T: b.Show
+    T.show(x)
+end
+
+fn main()
+    u = User{name: "ann"}
+    io.print(ra(u))
+    io.print(rb(u))
+end
+`), "a ann\nb ann\n", twoShows)
+}
+
+// An impl header names a generic interface through its module beside this
+// file's own interface of the name, and each call through a bound, the
+// type and the interface reaches it.
+func TestIRIfaceIdentity_AModuleQualifiedGenericHeader(t *testing.T) {
+	scale := map[string]string{"scale_a.nomi": `pub interface Scale<F>
+    fn scale(x: self, by: F) -> self
+end
+`}
+	verifyLambdaProgram(t, `import
+    scale_a
+    std::io
+end
+
+interface Scale<F>
+    fn scale(x: self, by: F) -> self
+end
+
+struct Money
+    cents: Int
+end
+
+impl scale_a.Scale<Int> for Money
+    fn scale(x: Money, by: Int) -> Money
+        Money{cents: x.cents * by}
+    end
+end
+
+fn twice<T>(x: T) -> T where T: scale_a.Scale<Int>
+    T.scale(x, 2)
+end
+
+fn main()
+    io.print(twice(Money{cents: 3}).cents)
+    io.print(Money.scale(Money{cents: 5}, 2).cents)
+end
+`, "6\n10\n", scale)
+}
+
 // Two impls of one interface declaration for one type are a duplicate,
 // which the checker rejects before the builder sees the program.
 func TestIRIfaceIdentity_TwoImplsOfOneInterfaceAreADuplicate(t *testing.T) {

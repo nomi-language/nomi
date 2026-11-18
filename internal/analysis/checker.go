@@ -8770,7 +8770,7 @@ func (c *checker) reportTypeParamQualifiedMember(fa *ast.FieldAccess, tp *TypePa
 	case len(providers) > 1:
 		c.addError(fa.Field.Line, fa.Field.Col, fmt.Sprintf(
 			"'%s.%s' is ambiguous: bounds %s all declare '%s' — qualify by the interface instead (e.g. `%s.%s(...)`)",
-			objName, method, interfaceBoundNames(providers), method, providers[0].Name, method))
+			objName, method, interfaceBoundNames(providers), method, shownInterfaces(boundIdentities(providers))[0], method))
 	case len(tp.Bounds) == 0:
 		c.addError(fa.Field.Line, fa.Field.Col, fmt.Sprintf(
 			"type parameter '%s' has no interface bound, so '%s.%s' has nothing to dispatch through; add a `where %s: SomeInterface` bound whose interface declares '%s'",
@@ -8805,12 +8805,13 @@ func (c *checker) typeParamFunctionNotFieldHint(tp *TypeParam_, field string, re
 	if declared, ok := c.fnTypeParams[tp.Name_]; ok && len(bounds) == 0 {
 		bounds = declared.Bounds
 	}
-	var providers []string
+	var declaring []*InterfaceType
 	for _, b := range bounds {
 		if interfaceMethodFuncType(b, field) != nil {
-			providers = append(providers, b.Name)
+			declaring = append(declaring, b)
 		}
 	}
+	providers := shownInterfaces(boundIdentities(declaring))
 	switch len(providers) {
 	case 0:
 		return fmt.Sprintf(
@@ -8888,11 +8889,16 @@ func typeParamQualifiedMethodFuncType(iface *InterfaceType, name string, self Ty
 
 // interfaceBoundNames joins interface bound names for diagnostics.
 func interfaceBoundNames(bounds []*InterfaceType) string {
-	names := make([]string, len(bounds))
+	return strings.Join(shownInterfaces(boundIdentities(bounds)), ", ")
+}
+
+// boundIdentities is each interface of bounds by its identity.
+func boundIdentities(bounds []*InterfaceType) []ifaceIdentity {
+	ids := make([]ifaceIdentity, len(bounds))
 	for i, b := range bounds {
-		names[i] = b.Name
+		ids[i] = ifaceIdentity{Origin: b.Origin, Name: b.Name}
 	}
-	return strings.Join(names, ", ")
+	return ids
 }
 
 // arityError is msg, a wrong argument count at call, placed where the
@@ -14846,9 +14852,15 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	// at run time on `unknown builtin 'T.member'`. It is resolved here for the
 	// same reason as the concrete guard above: this terminal is the one point
 	// that sees a call callee and a bare value, so one rule covers both and
-	// neither double-reports.
+	// neither double-reports. The member's reference is the bound's function,
+	// read in the bound interface's own file, so `T.show` under `where T:
+	// b.Show` names b's Show however this file binds the name `Show`, and
+	// its callee is that interface's function (Callee.Owner).
 	if tp, providers, ok := c.typeParamQualifiedMember(n); ok {
 		if len(providers) == 1 {
+			if msym := c.fa.interfaceMemberAt(providers[0], n.Field.Name); msym != nil {
+				c.fa.References[fieldPos] = msym
+			}
 			return typeParamQualifiedMethodFuncType(providers[0], n.Field.Name, tp)
 		}
 		c.reportTypeParamQualifiedMember(n, tp, providers)
