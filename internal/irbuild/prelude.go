@@ -603,31 +603,6 @@ func (g *gen) preludeInstanceOf(spec *preludeSpec, args []kind) kind {
 	return named(d)
 }
 
-// preludeTypeOf reads the annotation `Maybe<Int>` / `Result<Int, String>`.
-//
-// Reports whether the generic type named a prelude enum at all, so an ordinary
-// unrepresentable `Foo<Bar>` keeps falling through to its own refusal.
-func (g *gen) preludeTypeOf(t *ast.GenericType) (kind, bool) {
-	a, _, isPrelude := g.preludeAt(t.Line, t.Col)
-	if !isPrelude {
-		return kindInvalid, false
-	}
-	if len(t.Params) != len(a.spec.params) {
-		// The checker would have rejected this; answering kindInvalid rather
-		// than indexing past the spec keeps a malformed tree from panicking.
-		return kindInvalid, true
-	}
-	args := make([]kind, len(t.Params))
-	for i, p := range t.Params {
-		args[i] = g.typeOf(p)
-		// kindInvalid: propagates — type resolution; typeOf`s caller rejects `non-scalar` by position.
-		if args[i] == kindInvalid {
-			return kindInvalid, true
-		}
-	}
-	return g.preludeInstance(a, args), true
-}
-
 // preludeReturn is the enum type a constructor signature returns, or nil.
 func preludeReturn(ty analysis.Type) *analysis.EnumType {
 	ft, isFunc := ty.(*analysis.FuncType)
@@ -690,24 +665,6 @@ func (s *preludeSpec) variant(name string) (preludeVariantSpec, bool) {
 		}
 	}
 	return preludeVariantSpec{}, false
-}
-
-// preludeOwns reports whether `owner` is the enum-name spelling of d, for a
-// pattern head written `Maybe.Some(v)`.
-//
-// d is already fixed by the SCRUTINEE's kind, whose identity was established at
-// the annotation or construction site that produced it. This only asks whether
-// the qualifier the programmer wrote agrees with the type being matched, which
-// is what case.go's `g.types[owner] != d` asks for a module-declared enum.
-//
-// It compares the SPEC pointer, which the def already carries. Probing
-// `g.preludeInsts` would miss a neutral instance, which lives in the
-// process-wide table (stdprelude.go), and matching `d.nomi`'s prefix is a
-// name match.
-func (g *gen) preludeOwns(owner string, d *typeDef) bool {
-	g.loadPreludes()
-	a, isPrelude := g.preludeByName[owner]
-	return isPrelude && d != nil && d.preludeOf != nil && d.preludeOf.spec == a.spec
 }
 
 // projectPreludeEnum is inferred.go's projection for an instantiated prelude

@@ -595,7 +595,9 @@ func (c *checker) resolveVariantPrefix(typeExpr ast.TypeExpr) (et *EnumType, pay
 				real = real.Resolved
 			}
 			if real.Kind == SymbolEnumVariant {
-				return payloadFromVariantSymbol(real, t.Name)
+				// The variant's declared name, not the alias an import
+				// gave it (`import shapes.Bag.{Items as I}`).
+				return payloadFromVariantSymbol(real, real.Name)
 			}
 		}
 		return nil, nil, ""
@@ -14059,6 +14061,7 @@ func (c *checker) checkDistinctDestructure(n *ast.DistinctDestructure) Type {
 	if !c.patternNamesDistinct(prefix, dt, n.Line, n.Col) {
 		return TypeUnit
 	}
+	c.fa.recordPatternType(n, dt)
 
 	if n.Binding != nil {
 		sym := c.fa.Definitions[Pos{Line: n.Binding.Line, Col: n.Binding.Col}]
@@ -14099,6 +14102,10 @@ func (c *checker) checkSingleVariantDestructure(n *ast.DistinctDestructure, et *
 	if name != v.Name {
 		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("variant %s not found in enum %s", name, et.Name)}.WithHint(didYouMean(name, variantNames(et))))
 		return
+	}
+	c.fa.recordPatternType(n, et)
+	if n.TypeNameExpr != nil {
+		c.fa.recordPatternVariant(n.TypeNameExpr, v.Name)
 	}
 	subs := enumTypeArgSubs(et)
 	var payload Type
@@ -17222,6 +17229,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("variant %s not found in enum %s", variantName, et.Name)}.WithHint(didYouMean(variantName, variantNames(et))))
 			return
 		}
+		c.fa.recordPatternVariant(n.Variant, found.Name)
 		// Bare-prefix variant patterns are accepted only when the bare
 		// name is an actual variant binding in scope: prelude variants or
 		// drill-through selective imports such as
@@ -17399,6 +17407,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				}
 				return
 			}
+			c.fa.recordPatternVariant(n.TypeName, vd.Name)
 			// Bare-prefix struct-variant pattern (`Rect{w:, h:}` against an
 			// enum scrutinee): the same rule as EnumPattern's above, so a
 			// drill-through import (`import shapes.Holder.{Of}`) is
@@ -17551,6 +17560,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					"variant %s belongs to %s, not scrutinee type %s",
 					vname, pet.Name, et.Name))
 			}
+			c.fa.recordPatternVariant(n.TypeName, vname)
 			payload = substituteScrutineeArgs(payload, et)
 			lt, ok := payload.(*ListType)
 			if !ok {
@@ -17661,6 +17671,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					"variant %s belongs to %s, not scrutinee type %s",
 					vname, pet.Name, et.Name))
 			}
+			c.fa.recordPatternVariant(n.TypeName, vname)
 			payload = substituteScrutineeArgs(payload, et)
 			mt, ok := payload.(*MapType)
 			if !ok {
@@ -18718,7 +18729,6 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 				continue
 			}
 			params[i] = ty
-			recordLambdaPatternType(c.fa, p.Destructure, ty)
 			c.checkParamPatternRefutable(p.Destructure, ty, c.addError)
 			c.checkPattern(p.Destructure, ty)
 			c.checkParamDefault(p, ty, nil)
@@ -19034,7 +19044,6 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 					_ = c.unify(expected.Params[i], resolved, map[*TypeParam_]Type{})
 				}
 				if p.Destructure != nil {
-					recordLambdaPatternType(c.fa, p.Destructure, resolved)
 					c.checkParamPatternRefutable(p.Destructure, resolved, c.addError)
 					c.checkPattern(p.Destructure, resolved)
 				} else {
@@ -19075,7 +19084,6 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 				// so each bound identifier gets the right element type. Without
 				// this, bindings like `k` in `{ (k, _) -> ... }` end up with a
 				// nil Type and the body's Ident lookup defaults to Unit.
-				recordLambdaPatternType(c.fa, p.Destructure, paramTy)
 				c.checkParamPatternRefutable(p.Destructure, paramTy, c.addError)
 				c.checkPattern(p.Destructure, paramTy)
 			} else {
@@ -19098,7 +19106,6 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			if p.Destructure != nil {
 				// `fn a, (b, c) = (1, 2) -> ...`: each name the pattern
 				// binds takes its part of the default's type.
-				recordLambdaPatternType(c.fa, p.Destructure, defTy)
 				c.checkParamPatternRefutable(p.Destructure, defTy, c.addError)
 				c.checkPattern(p.Destructure, defTy)
 			} else {

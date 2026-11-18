@@ -447,7 +447,8 @@ func (g *gen) project(t analysis.Type) kind {
 		return kindInvalid
 	}
 
-	// AnonStructType, TypeParam_ and BoundAliasType (generics, which need the dictionary).
+	// PartialType and AliasTemplate, which no recorded type is (projectExempt,
+	// TestProjectNamesEveryTypeKind).
 	return kindInvalid
 }
 

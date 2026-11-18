@@ -2467,15 +2467,6 @@ func attachParamType(fa *FileAnalysis, name string, line, col int, typ Type) {
 	}
 }
 
-// recordLambdaPatternType records the type a lambda's destructuring parameter
-// was checked against, keyed by its pattern node.
-func recordLambdaPatternType(fa *FileAnalysis, pat ast.Node, typ Type) {
-	if fa.LambdaPatternTypes == nil {
-		fa.LambdaPatternTypes = map[ast.Node]Type{}
-	}
-	fa.LambdaPatternTypes[pat] = typ
-}
-
 // attachFieldType finds field symbols in Definitions matching the given name
 // that are on or after the given struct line.
 func attachFieldType(fa *FileAnalysis, name string, structLine int, typ Type) {

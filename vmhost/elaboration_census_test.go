@@ -145,6 +145,8 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabImplArgsUnrecorded:       true,
 	analysis.ElabCallInterfaceUnrecorded:  true,
 	analysis.ElabTypeExprUnrecorded:       true,
+	analysis.ElabPatternUnrecorded:        true,
+	analysis.ElabPatternVariantUnrecorded: true,
 }
 
 // elabRepositoryGroups is every group of programs this repository holds,

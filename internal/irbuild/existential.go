@@ -186,11 +186,14 @@ func (g *gen) siblingIfaceOwner(origin, name string) *typeOwner {
 		if src == nil || src.fa == nil || src.fa.Origin != origin {
 			continue
 		}
-		d := src.ifaces[name]
-		if d == nil || d.decl == nil {
+		// The declaration the name has in the declaring file's scope, as
+		// siblingOwner finds it: that gen's own table holds it only once
+		// the gen has built its interfaces.
+		sym := resolvedTypeSymbol(src.fa, name)
+		if sym == nil || sym.Node == nil {
 			return nil
 		}
-		o := g.reg.byDecl[d.decl]
+		o := g.reg.byDecl[sym.Node]
 		if o == nil || !o.isIface || o.unit != unit {
 			return nil
 		}

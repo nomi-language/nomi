@@ -72,33 +72,12 @@ func (g *gen) paramKind(p ast.Param) kind {
 		}
 		return kindInvalid
 	}
-	// The self-typing rule: a pattern whose head NAMES a type is its own
-	// annotation. See patternParamKind for the reporting version.
-	var head ast.TypeExpr
-	switch pat := ast.WithoutAs(p.Destructure).(type) {
-	case *ast.StructPattern:
-		head = pat.TypeName
-	case *ast.EnumPattern:
-		head = pat.Variant
-	}
-	if head == nil {
-		return kindInvalid
-	}
-	if d := g.selfHeadDef(head); d != nil {
-		return named(d)
-	}
-	owner, member, ok := g.patternHead(head)
-	if !ok {
-		return kindInvalid
-	}
-	name := owner
-	if name == "" {
-		name = member
-	}
-	if d, found := g.types[name]; found && d.lowerable {
-		return named(d)
-	}
-	return kindInvalid
+	// The pattern matches the whole parameter, so its kind is the one the
+	// checker recorded for the pattern: the type its head names (the
+	// self-typing rule), or the type a lambda's position gives it. See
+	// patternParamKind for the reporting version.
+	k, _ := g.patternKind(p.Destructure)
+	return k
 }
 
 // --- call-site argument placement ------------------------------------------

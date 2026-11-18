@@ -353,17 +353,15 @@ type gen struct {
 	// dc is the decline census of the lowering this gen builds in, which
 	// every gen of that lowering shares and no other lowering does.
 	dc *declineCensus
-	// typeOfDepth is how many typeOf calls are open. verifyTypeOf checks
-	// the outermost: a nested one resolves a part of what it answers, or a
-	// type expression the builder wrote for it (withDefaultTypeArgs).
-	typeOfDepth int
 	// synthTypeExprs holds the types of the type expressions of code the
 	// builder writes for a block-local declaration and the checker never
 	// checks (noteSynthTypeExprs), which recordedTypeExpr reads beside the
 	// checker's own records.
 	synthTypeExprs map[ast.TypeExpr]analysis.Type
-	nomiPath       string
-	pkg            string
+	// synthPatternVariants is PatternVariants for the same code.
+	synthPatternVariants map[ast.TypeExpr]string
+	nomiPath             string
+	pkg                  string
 	// stdUnlowered names, for a stdlib gen, each function whose body the IR
 	// did not lower, with the reason. See irnative.go.
 	stdUnlowered map[string]string
@@ -648,10 +646,6 @@ type gen struct {
 	synthDefaults  map[*ast.Call]*analysis.DefaultedCall
 	ifaceSlotQueue []*irIfaceSlotReq
 	genericSubst   []substFrame
-	// defaultArgKinds is each default type argument this gen wrote into an
-	// annotation that left it out, as the declaring file resolves it. See
-	// defaulttypeargs.go.
-	defaultArgKinds map[ast.TypeExpr]kind
 	// ifaceInsts is one monomorphized *ifaceDef per (impl block, receiver) of a
 	// generic interface. Per gen for genericInsts' reason: an instance's method
 	// kinds are this gen's kinds. The key needs its receiver half; see
@@ -697,9 +691,6 @@ type gen struct {
 	// file's, so a position lookup here would read whatever this file wrote
 	// at the same line and column.
 	stdSrc *analysis.FileAnalysis
-	// stdSrcAnchors is each std file's anchors, for resolving the
-	// signatures of an interface it declares (stdSrcTypeOf).
-	stdSrcAnchors map[*analysis.FileAnalysis]stdAnchors
 	// stdProgThunkFailed is each std interface dispatch entry whose
 	// function did not build, so a later boxing site does not build it
 	// again (stdProgThunk).

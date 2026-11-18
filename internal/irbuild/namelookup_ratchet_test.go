@@ -17,11 +17,11 @@ import (
 const (
 	// maxNamedLookups is how many functions of this package find a
 	// declaration from a name: those named `...Named` that take a string.
-	maxNamedLookups = 23
+	maxNamedLookups = 22
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 97
+	maxNameTableReads = 86
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): the universal Debug
 	// of a type declared inside a body, and parse_fields' per-field parse

@@ -84,7 +84,10 @@ func (v ElabViolation) String() string {
 //     goes through (Symbol.CallInterface).
 //   - Every type expression in the file's declarations and bodies has
 //     the record of the type it resolves to, or of none
-//     (TypeExprTypes), apart from the heads checkTypeExprs names.
+//     (TypeExprTypes), apart from the heads checkTypeRecords names.
+//   - Every pattern has the record of the type it matches (PatternTypes),
+//     and every pattern that names a variant has the variant's
+//     (PatternVariants).
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -152,14 +155,16 @@ func VerifyElaborationCounting(fa *FileAnalysis, nodes []ast.Node) ([]ElabViolat
 		}
 	}
 	for _, top := range nodes {
-		v.checkTypeExprs(top)
+		v.checkTypeRecords(top)
 	}
 	return v.out, v.counts
 }
 
-// checkTypeExprs reports each type expression at or below n with no
-// recorded type (TypeExprTypes), apart from the positions whose meaning is
-// recorded elsewhere or is no type:
+// checkTypeRecords reports each type expression at or below n with no
+// recorded type (TypeExprTypes), and each pattern with no record of the
+// type it matches or the variant it names (checkPattern). The type
+// expressions exempt are the positions whose meaning is recorded elsewhere
+// or is no type:
 //
 //   - the head of a literal or a pattern (a TypeName, an EnumPattern's
 //     Variant, a DistinctDestructure's TypeNameExpr) and a DotVariantType
@@ -171,7 +176,7 @@ func VerifyElaborationCounting(fa *FileAnalysis, nodes []ast.Node) ([]ElabViolat
 //
 // A type expression that did not resolve is recorded with no type, so
 // it passes.
-func (v *elabVerifier) checkTypeExprs(n ast.Node) {
+func (v *elabVerifier) checkTypeRecords(n ast.Node) {
 	switch d := n.(type) {
 	case *ast.Decorator, *ast.DotVariantType:
 		return
@@ -180,12 +185,66 @@ func (v *elabVerifier) checkTypeExprs(n ast.Node) {
 			v.report(n, "implicit", ElabTypeExprUnrecorded, fmt.Sprintf("%T %s", d, d.TypeString()))
 		}
 	}
+	if cs, isCase := n.(*ast.Case); isCase && cs.Value == nil {
+		// A `case` with no subject tests conditions: its last arm's `_`
+		// matches no value.
+		for _, b := range cs.Branches {
+			if w, isWild := b.Pattern.(*ast.WildcardPattern); isWild {
+				if v.otherwise == nil {
+					v.otherwise = map[*ast.WildcardPattern]bool{}
+				}
+				v.otherwise[w] = true
+			}
+		}
+	}
+	v.checkPattern(n)
 	head := exemptHead(n)
 	ast.Children(n, func(c ast.Node) {
 		if c != head {
-			v.checkTypeExprs(c)
+			v.checkTypeRecords(c)
 		}
 	})
+}
+
+// checkPattern reports n, when it is a pattern (or a distinct destructure
+// statement, which is one), that has no record of the type it matches
+// (PatternTypes), or that names a variant of the enum it matches and has
+// no record of which (PatternVariants). A literal pattern is a value of
+// its own type and is not held here; `Unit` and `self(n)`, which name no
+// variant, need only their type.
+func (v *elabVerifier) checkPattern(n ast.Node) {
+	var head ast.TypeExpr
+	switch p := n.(type) {
+	case *ast.WildcardPattern:
+		if v.otherwise[p] {
+			return
+		}
+	case *ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.TuplePattern:
+	case *ast.EnumPattern:
+		if _, isSelf := p.Variant.(*ast.SelfType); !isSelf && !IsUnitPattern(p) {
+			head = p.Variant
+		}
+	case *ast.StructPattern:
+		head = p.TypeName
+	case *ast.ListPattern:
+		head = p.TypeName
+	case *ast.MapPattern:
+		head = p.TypeName
+	case *ast.DistinctDestructure:
+		head = p.TypeNameExpr
+	default:
+		return
+	}
+	t, typed := v.fa.PatternTypes[n]
+	if !typed {
+		v.report(n, "implicit", ElabPatternUnrecorded, fmt.Sprintf("%T", n))
+		return
+	}
+	if _, isEnum := resolveTypeVar(t).(*EnumType); isEnum && head != nil {
+		if _, named := v.fa.PatternVariants[head]; !named {
+			v.report(n, "implicit", ElabPatternVariantUnrecorded, fmt.Sprintf("%T %s", n, head.TypeString()))
+		}
+	}
 }
 
 // exemptHead is n's head, when n is a literal or a pattern that names
@@ -224,6 +283,15 @@ func exemptHead(n ast.Node) ast.Node {
 // record of the type it resolves to (FileAnalysis.TypeExprTypes).
 const ElabTypeExprUnrecorded = "implicit: type expression's type not recorded"
 
+// ElabPatternUnrecorded is the category of a pattern with no record of the
+// type it matches (FileAnalysis.PatternTypes), and
+// ElabPatternVariantUnrecorded of a pattern naming a variant with no
+// record of which (FileAnalysis.PatternVariants).
+const (
+	ElabPatternUnrecorded        = "implicit: pattern's type not recorded"
+	ElabPatternVariantUnrecorded = "implicit: pattern's variant not recorded"
+)
+
 // checkImplBlockArgs reports an impl block of a generic interface whose
 // header writes no type arguments when the file has no record of the ones
 // it implements (ImplBlockTypeArgs).
@@ -245,6 +313,9 @@ const ElabImplArgsUnrecorded = "implicit: impl block's interface type arguments 
 
 type elabVerifier struct {
 	fa *FileAnalysis
+	// otherwise holds the `_` arm of each `case` with no subject, which
+	// matches no value (checkPattern).
+	otherwise map[*ast.WildcardPattern]bool
 	// scopes is the enclosing declarations' own type parameters at each
 	// node, by identity, and names the same by name.
 	scopes map[ast.Node]map[*TypeParam_]bool

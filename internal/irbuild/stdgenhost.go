@@ -277,15 +277,6 @@ func stdGenHostAnchorsOf(fa *analysis.FileAnalysis) map[string]*stdGenHostAnchor
 	return out
 }
 
-// loadStdGenHosts resolves the generic std host types against this module's
-// analysis, once.
-func (g *gen) loadStdGenHosts() {
-	if g.genHosts != nil {
-		return
-	}
-	g.genHosts = stdGenHostAnchorsOf(g.fa)
-}
-
 var (
 	sharedGenHostMu sync.Mutex
 	// sharedGenHostDefs is keyed on the FULL instantiation's spelling —
@@ -351,46 +342,6 @@ func sharedGenHostInstance(spec *stdGenHostSpec, args []kind) (kind, bool) {
 	}
 	sharedGenHostDefs[nomi] = append(sharedGenHostDefs[nomi], d)
 	return named(d), true
-}
-
-// stdGenHostTypeOf reads the annotation `Sender<Int>`, reporting whether the
-// generic type named a generic std host type at all — so an ordinary
-// unrepresentable `Foo<Bar>` keeps falling through to its own refusal.
-//
-// stdGenStructTypeOf's body over a different anchor table, including its
-// refusal: a type argument no instance can be built over is CLAIMED and refused
-// by naming the argument, because declining would report
-// `generic type (Sender)` and name the container, which lowers. A
-// PACKAGE-RELATIVE argument is not such an argument: it reaches this
-// module's own instance table.
-func (g *gen) stdGenHostTypeOf(t *ast.GenericType) (kind, bool) {
-	g.loadStdGenHosts()
-	a := g.genHosts[t.Name]
-	if a == nil {
-		return kindInvalid, false
-	}
-	if _, declaredHere := g.types[t.Name]; declaredHere {
-		// A module declaring its own `Sender` wins, which is the analyzer's
-		// shadowing rule. Unreachable while this builder has no declaration
-		// path for `*ast.ExternType` and so never populates g.types for a host
-		// type, and honoured rather than asserted, because if it grows one this
-		// must not silently redirect.
-		return kindInvalid, false
-	}
-	if len(t.Params) != len(a.spec.params) {
-		return kindInvalid, false
-	}
-	args := make([]kind, len(t.Params))
-	for i, p := range t.Params {
-		args[i] = g.typeOf(p)
-	}
-	k, ok := g.genHostInstance(a.spec, args...)
-	if !ok {
-		g.reject("generic std host type at a package-relative type argument",
-			typeText(t), t)
-		return kindInvalid, true
-	}
-	return k, true
 }
 
 // genHostOfType is inferred.go's projection: the instance the checker solved for

@@ -133,51 +133,24 @@ func (g *gen) patternParamKind(p ast.Param, at ast.Node) (kind, bool) {
 		}
 		return k, true
 	}
-	var head ast.TypeExpr
-	// `Pair(a, b)` reads as the distinct type's pattern.
-	switch pat := ast.WithoutAs(p.Destructure).(type) {
-	case *ast.StructPattern:
-		head = pat.TypeName
-
-	case *ast.EnumPattern:
-		head = pat.Variant
-	}
-	if head == nil {
-		// No annotation and no head to self-type from — but the CHECKER may
-		// still know, and for a lambda it usually does: the expected type comes
-		// from the call site, exactly as it does for an unannotated plain
-		// parameter. `inferredParamKind` cannot answer here because it matches
-		// on the parameter's NAME and a destructuring parameter has none, so
-		// the checker records the pattern's type separately. See
-		// inferredPatternKind.
-		if k, found := g.inferredPatternKind(p.Destructure); found {
-			return k, true
-		}
+	// The pattern matches the whole parameter, whose type the checker
+	// recorded for it: the one its head names (`E.V(x)` names the enum
+	// through one of its variants, `Duration(x)` and `Point{x:, y:}` the
+	// type), or for a lambda's pattern with no head the one its position
+	// expects, as for an unannotated plain parameter.
+	k, recorded := g.patternKind(p.Destructure)
+	if !recorded {
 		g.reject("parameter without a declared type", patternText(p.Destructure), at)
 		g.probePattern(p.Destructure)
 		return kindInvalid, false
 	}
-	if d := g.selfHeadDef(head); d != nil {
-		return named(d), true
-	}
-	owner, member, ok := g.patternHead(head)
-	if !ok {
-		g.reject("destructuring parameter", "pattern head "+typeText(head), at)
+	// kindInvalid: reports — the parameter's type has no representation.
+	if k == kindInvalid {
+		g.reject("destructuring parameter", patternText(p.Destructure)+", whose type is not a lowered type", at)
 		g.probePattern(p.Destructure)
 		return kindInvalid, false
 	}
-	// `E.V(x)` names the ENUM through one of its variants; `Duration(x)` and
-	// `Point{x:, y:}` name the type directly.
-	name := owner
-	if name == "" {
-		name = member
-	}
-	if d, found := g.types[name]; found && d.lowerable {
-		return named(d), true
-	}
-	g.reject("destructuring parameter", "self-typed by "+name+", which is not a lowered type", at)
-	g.probePattern(p.Destructure)
-	return kindInvalid, false
+	return k, true
 }
 
 // destructure builds the bindings an irrefutable pattern introduces from src,
@@ -309,13 +282,13 @@ func (g *gen) destructureStruct(p *ast.StructPattern, src expr, at ast.Node) boo
 // fail; here failure is unreachable, so the bindings go straight into the
 // current block.
 func (g *gen) destructureVariantBraces(p *ast.StructPattern, d *typeDef, src expr, at ast.Node) bool {
-	owner, member, ok := g.patternHead(p.TypeName)
+	member, ok := g.patternVariant(p.TypeName)
 	if !ok {
-		g.reject("destructuring parameter", "struct head "+typeText(p.TypeName), at)
-		g.probeStructFields(p)
-		return false
+		// The checker types a struct pattern over an enum against one of
+		// the enum's variants, and records which.
+		panic("irbuild: a struct pattern over the enum " + d.nomi + " with no variant recorded")
 	}
-	v, fine := g.variantPreamble(d, owner, member, at, func() { g.probeStructFields(p) })
+	v, fine := g.variantPreamble(d, member, at, func() { g.probeStructFields(p) })
 	if !fine {
 		return false
 	}
@@ -379,12 +352,7 @@ func (g *gen) destructureVariantBraces(p *ast.StructPattern, d *typeDef, src exp
 // because "the checker rejects it" and "the builder cannot produce a wrong
 // answer for it" are different claims and only the second is enforceable from
 // here. See destructureEnum's header.
-func (g *gen) variantPreamble(d *typeDef, owner, member string, at ast.Node, probe func()) (*variantDef, bool) {
-	if owner != "" && !g.declaredAs(owner, d) {
-		g.reject("pattern type mismatch", owner+"."+member+" against "+d.nomi, at)
-		probe()
-		return nil, false
-	}
+func (g *gen) variantPreamble(d *typeDef, member string, at ast.Node, probe func()) (*variantDef, bool) {
 	if len(d.variants) != 1 {
 		g.reject("refutable parameter pattern",
 			d.nomi+" has "+strconv.Itoa(len(d.variants))+" variants", at)
@@ -490,26 +458,22 @@ func (g *gen) destructureAnonStruct(p *ast.StructPattern, src expr, at ast.Node)
 // "the builder cannot produce a wrong answer for it" are different claims and
 // only the second one is enforceable from here.
 func (g *gen) destructureEnum(p *ast.EnumPattern, src expr, at ast.Node) bool {
-	owner, member, ok := g.patternHead(p.Variant)
-	if !ok {
-		g.reject("destructuring parameter", "variant head "+typeText(p.Variant), at)
-		g.probePattern(p.Payload)
-		return false
-	}
 	d := src.k.def
 	if src.k.tag != tagNamed || d == nil {
-		g.reject("pattern type mismatch", member+" against "+src.k.nomi(), at)
+		g.reject("pattern type mismatch", typeText(p.Variant)+" against "+src.k.nomi(), at)
 		g.probePattern(p.Payload)
 		return false
 	}
+	// The checker types the pattern against the value: its head names the
+	// value's distinct type, or one of its enum's variants, which it
+	// records.
+	member, isVariant := g.patternVariant(p.Variant)
 
 	var inner expr
 	switch {
 	case d.isDistinct:
-		if owner != "" || member != d.nomi {
-			g.reject("pattern type mismatch", member+" against the distinct type "+d.nomi, at)
-			g.probePattern(p.Payload)
-			return false
+		if isVariant {
+			panic("irbuild: a variant pattern over the distinct type " + d.nomi)
 		}
 		// kindInvalid: reports — rejects `marker destructuring`; a bare marker pattern is fine.
 		if d.inner == kindInvalid {
@@ -527,7 +491,7 @@ func (g *gen) destructureEnum(p *ast.EnumPattern, src expr, at ast.Node) bool {
 		inner = g.irProjInner(at, src, d, d.inner)
 
 	case d.isEnum:
-		v, fine := g.variantPreamble(d, owner, member, at, func() { g.probePattern(p.Payload) })
+		v, fine := g.variantPreamble(d, member, at, func() { g.probePattern(p.Payload) })
 		if !fine {
 			return false
 		}

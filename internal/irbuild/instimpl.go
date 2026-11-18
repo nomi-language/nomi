@@ -228,38 +228,6 @@ func (g *gen) instMethodHome(d *ifaceDef, m *ifaceMethod) (*gen, any, string) {
 	return owning, token, ifaceInstLabel(d) + "." + m.name
 }
 
-// ifaceInstTypeOf is the existential of a generic interface named at type
-// arguments, `Gets<String>`: the template's instance at them.
-func (g *gen) ifaceInstTypeOf(name string, params []ast.TypeExpr) (kind, bool) {
-	if g.iterOwns(name) {
-		// std's `Iter<T>` is the lowered sequence (structuralTypeOf).
-		return kindInvalid, false
-	}
-	d, _ := g.ifaceNamed(name)
-	if d == nil {
-		// `Contains<Int>`: a std generic interface (stdprogiface.go).
-		d = g.stdProgIfaceNamed(name)
-	}
-	tpl := g.genericTemplateDecl(d)
-	if tpl == nil || len(params) != len(tpl.TypeParams) {
-		return kindInvalid, false
-	}
-	subst := make(map[string]kind, len(params))
-	for i, te := range params {
-		k := g.typeOf(te)
-		// kindInvalid: cascade — the argument's own position reports it.
-		if k == kindInvalid {
-			return kindInvalid, true
-		}
-		subst[tpl.TypeParams[i].Name] = k
-	}
-	inst := g.ifaceInstOf(tpl, subst, nil)
-	if inst == nil || !inst.def.lowerable {
-		return kindInvalid, true
-	}
-	return existential(inst.def), true
-}
-
 // genericTemplateDecl is the declaration of the generic interface template
 // d is, this file's or a mirror of another's, or nil.
 func (g *gen) genericTemplateDecl(d *ifaceDef) *ast.InterfaceDef {

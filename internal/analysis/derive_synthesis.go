@@ -931,10 +931,11 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 // declaration named name and t is the checker's type for that
 // declaration: name is t (at the arguments written, for a generic one),
 // a type parameter of t is its TypeParam_, and a primitive's name is the
-// primitive. The builder lowers that impl for a type a block declares,
-// which no impl the checker checks can name, and reads these as it reads
-// TypeExprTypes.
-func UniversalDebugTypes(impls []ast.Node, name string, t Type) map[ast.TypeExpr]Type {
+// primitive. variants holds what PatternVariants would for its patterns:
+// each head `name.V` names t's variant V. The builder lowers that impl for
+// a type a block declares, which no impl the checker checks can name, and
+// reads these as it reads TypeExprTypes and PatternVariants.
+func UniversalDebugTypes(impls []ast.Node, name string, t Type) (types map[ast.TypeExpr]Type, variants map[ast.TypeExpr]string) {
 	params := map[string]*TypeParam_{}
 	var defs []*TypeParam_
 	switch d := t.(type) {
@@ -949,10 +950,17 @@ func UniversalDebugTypes(impls []ast.Node, name string, t Type) map[ast.TypeExpr
 		params[p.Name_] = p
 	}
 	out := map[ast.TypeExpr]Type{}
+	variants = map[ast.TypeExpr]string{}
 	var resolve func(te ast.TypeExpr) Type
 	resolve = func(te ast.TypeExpr) Type {
 		var r Type
 		switch n := te.(type) {
+		case *ast.QualifiedType:
+			if member, isSimple := n.Member.(*ast.SimpleType); isSimple && n.Module == name {
+				if et, isEnum := t.(*EnumType); isEnum && findVariant(et, member.Name) != nil {
+					variants[te] = member.Name
+				}
+			}
 		case *ast.SimpleType:
 			if p, isParam := params[n.Name]; isParam {
 				r = p
@@ -984,7 +992,7 @@ func UniversalDebugTypes(impls []ast.Node, name string, t Type) map[ast.TypeExpr
 			return true
 		})
 	}
-	return out
+	return out, variants
 }
 
 // builderSynthesizeUniversalDebug is the per-builder shim mirroring

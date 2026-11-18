@@ -195,7 +195,7 @@ func sharedListKind(elem kind) (kind, bool) {
 // anywhere — not in std, not in a user file; the front end builds it — so there
 // is no declaration to anchor to and nothing that could shadow it. The builder
 // already resolves it by name for user modules, in collections.go's
-// structuralTypeOf (`t.Name != "List"`), and a second rule here would be a
+// typeOf (`t.Name != "List"`), and a second rule here would be a
 // second convention for one question.
 //
 // The element is resolved by the same restricted stdTypeKind the outer position
@@ -264,7 +264,7 @@ func sharedTupleKind(parts []kind) (kind, bool) {
 // A tuple is spelled neither way: the parser gives `(Int, Int)` as an
 // `*ast.FuncType` with a NIL Return, reusing one node for `(Int, Int)` and
 // `(Int) -> String` with the arrow as the only difference (collections.go's
-// structuralTypeOf says so). Without this arm a tuple annotation such as
+// typeOf says so). Without this arm a tuple annotation such as
 // `random.between_state(state: Int, from: Int, to: Int) -> (Int, Int)`'s would match nothing
 // and refuse as `stdlib function outside the scalar subset`, though a tuple
 // has an interned `tagTuple` kind.

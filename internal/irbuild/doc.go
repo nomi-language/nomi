@@ -949,14 +949,27 @@
 // through its other def, `sameStdIfaceHeld`), and
 // TestIRGolden_RecordsMatchTheVM counts the parameters entered without one
 // by entry (`maxSubstWithoutCheckerTypes`), a count that only goes down.
-// The kind `typeOf` works out for a written type, by resolving its names
-// in the builder's tables, is held the same way to the kind of the type
-// the checker recorded for that type expression (`verifyTypeOf`, over
-// `recordedTypeExpr`, which reads srcFA's TypeExprTypes, or the types of
-// the universal Debug the builder writes for a block-local declaration,
-// `synthTypeExprs`): the outermost call panics when the two differ or no
-// record exists. A sibling's signature is lowered under its file's names
-// (`lowerNamesFrom`) so its records are found.
+// The kind of a written type is the projection of the type the checker
+// recorded for that type expression (`typeOf`, over `recordedTypeExpr`,
+// which reads srcFA's TypeExprTypes, or the types of the universal Debug
+// the builder writes for a block-local declaration, `synthTypeExprs`), and
+// `project` is the builder's one conversion of a checker type to a kind
+// (TestProjectNamesEveryTypeKind holds it to every kind of
+// analysis.Type). A pattern's kind is the projection of its record in
+// PatternTypes (`patternKind`), and the variant a pattern's head names is
+// its record in PatternVariants (`patternVariant`, or `synthPatternVariants`
+// for the block-local universal Debug): a destructuring parameter, a `case`
+// arm, a binding's `else` and a distinct sub-pattern look no head up by
+// name. A sibling's or std module's type the projection reaches is found by
+// its declaration node (`siblingOwner`, `siblingIfaceOwner`, resolving the
+// name in the declaring file's scope), never from that file's tables,
+// which hold it only once its gen has built its types. A sibling's
+// signature is lowered under its file's names (`lowerNamesFrom`) so its
+// records are found. What still resolves a written name: sigreason.go's
+// refusal walk, which names why a type has no kind; the construction sites
+// that find a def by a spelled qualifier (`namedType`, the struct literal's
+// qualified head); and the std signature resolvers (`stdTypeKind`), which
+// read a shared std function's signature in its module's anchors.
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec
@@ -977,13 +990,9 @@
 // program template is. The signatures are std's source: while they
 // resolve, `srcFA` returns std's file, so a position-keyed lookup
 // (`Maybe<String>` in `Matcher.find_in`) reads what the checker recorded
-// there, and a type expression naming no substituted type parameter
-// resolves in the declaring module's scope (`stdTypeKind`), so `ToJson`'s
-// `Json` needs no import and stays std's in a file that declares its own
-// `Json`. A type expression neither resolves is looked up by name in this
-// file's tables only when its head name means the same declaration here as
-// in std's file (`stdSrcShadowed`); otherwise that function is a signature
-// gap. A file that binds a prelude enum's name to its own type (`struct
+// there, and a type expression's kind is the projection of the type std's
+// checker recorded for it (`typeOf`), so `ToJson`'s `Json` needs no import
+// and stays std's in a file that declares its own `Json`. A file that binds a prelude enum's name to its own type (`struct
 // Fragment`) keeps std's declaration as a by-position anchor
 // (`preludeAnchorsOf`).
 //
@@ -1073,8 +1082,9 @@
 // In the instance, a call of the interface's own function at the receiver,
 // bare or qualified (`area(s)`, `Shape.describe(s)`), is the implementing
 // block's function (`defaultInstImplPlan`), so an `open` override the block
-// writes is the one called. A `self(n)` pattern names the receiver directly
-// (`selfHeadDef`), since the declaring file may have no name for it. The
+// writes is the one called. A `self(n)` pattern matches the checker's `self`,
+// which `project` answers with the receiver (`gen.defaultSelf`), since the
+// declaring file may have no name for it. The
 // instance is keyed by the default's declaration, the receiver and its type
 // arguments (the interface's, and a generic default's own, instantiated per
 // call in the implementing block first, methodinst.go), and links by the
@@ -1337,7 +1347,7 @@
 // target's name where the file sees it and otherwise by the declaration
 // the checker resolved the call to (qualOwner, resolvedOwnerPlan). A validated type, or a `type` over a subtype, has a
 // def, and its `try_from` is its TryFrom impl's; a generic one takes the
-// base at its impl's parameters (refinementBaseKind) and is built at the
+// base at its impl's parameters and is built at the
 // type arguments the checker solved for the generated `unchecked` node.
 //
 // `struct Span ... when ... end` is an ordinary struct; only its
@@ -1369,9 +1379,9 @@
 // test holds that.
 //
 // A generic subtype is its base at its type arguments: an annotation
-// `NonEmptyList<Int>` is List<Int>'s kind (genericRefinementKind, which
-// projects the base with the declaration's parameters standing for the
-// arguments), and so is a type the checker solved to one. In a std
+// `NonEmptyList<Int>` is List<Int>'s kind (project's subtype arm, over the
+// checker's type for the annotation), and so is a type the checker solved
+// to one. In a std
 // signature, `BoundedRange<Int>` in `Generator.int`, it is the base's
 // signature kind at the written arguments (stdGenericRefinementKind),
 // which the shared lowering retains as it does a body over the base. A

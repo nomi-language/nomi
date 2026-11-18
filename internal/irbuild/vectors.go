@@ -12,7 +12,7 @@ import (
 // The kind is one row in `stdGenHostSpecs`. `stdgenhost.go`, the GENERIC STD
 // HOST TYPE family, is anchored on `*ast.ExternType` WITH type parameters,
 // which is exactly what `pub host type Vector<T>` is, so the process-wide
-// instance interning, the annotation door (`stdGenHostTypeOf`), the inferred
+// instance interning, the annotation door (`typeOf`), the inferred
 // door (`genHostOfType`) and the refusal reasoning are shared. A Vector is a
 // `tagNamed` kind over a shared def, exactly as `Set<T>` is.
 //

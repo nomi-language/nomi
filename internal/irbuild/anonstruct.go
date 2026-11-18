@@ -3,8 +3,6 @@ package irbuild
 import (
 	"sort"
 	"strings"
-
-	"github.com/nomi-language/nomi/internal/ast"
 )
 
 // Anonymous structs: a record whose identity is its field set.
@@ -111,14 +109,3 @@ func anonFieldKind(k kind, name string) (kind, bool) {
 }
 
 // --- the type position -------------------------------------------------------
-
-// anonStructTypeOf is the kind an `{name: T, …}` annotation names.
-func (g *gen) anonStructTypeOf(t *ast.AnonStructType) kind {
-	names := make([]string, len(t.Fields))
-	parts := make([]kind, len(t.Fields))
-	for i, f := range t.Fields {
-		names[i] = f.Name
-		parts[i] = g.typeOf(f.TypeAnnotation)
-	}
-	return g.anonStructKind(names, parts)
-}

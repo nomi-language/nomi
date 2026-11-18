@@ -635,7 +635,7 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 
 // seqElemOf is the kind of T when t is std's `Iter<T>`, the push sequence
 // over T, which is how `project` answers it: `seqKindIn` of the element, as
-// structuralTypeOf answers the annotation. Identity is the anchor's, not
+// typeOf answers the annotation. Identity is the anchor's, not
 // the spelling's.
 func (g *gen) seqElemOf(t analysis.Type) (kind, bool) {
 	it, ok := t.(*analysis.InterfaceType)

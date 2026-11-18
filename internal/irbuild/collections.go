@@ -2,8 +2,6 @@ package irbuild
 
 import (
 	"strings"
-
-	"github.com/nomi-language/nomi/internal/ast"
 )
 
 // Lists and tuples: the two structural kinds this file builds.
@@ -73,49 +71,6 @@ func (g *gen) tupleKind(parts []kind) kind {
 	}
 	nomi.WriteByte(')')
 	return kind{tag: tagTuple, comp: g.intern(nomi.String(), parts...)}
-}
-
-// structuralTypeOf reads a type annotation this file owns, or kindInvalid.
-//
-// A tuple type is spelled `*ast.FuncType` with a nil Return — the parser reuses
-// one node for `(Int, String)` and `(Int) -> String`, and the arrow is the only
-// difference. typeOf handles the arrow form; this handles the other.
-func (g *gen) structuralTypeOf(te ast.TypeExpr) kind {
-	switch t := te.(type) {
-	case *ast.GenericType:
-		// `Map<K, V>` is the other structural generic this builder reads. It
-		// declines rather than refusing when the name is neither, so an
-		// unrepresentable `Foo<Bar>` keeps its own refusal key. See maps.go.
-		if k, isMap := g.mapTypeOf(t); isMap {
-			return k
-		}
-		if t.Name == "Iter" && len(t.Params) == 1 {
-			// A declared `Iter<T>` is the lowered sequence a pipeline
-			// produces. A source of another kind entering it is viewed as one
-			// (coerceEmpty, seqView), so every value of this kind is a real
-			// `rt.Seq`.
-			elem := g.typeOf(t.Params[0])
-			// kindInvalid: propagates — a refused element type ARGUMENT already reported.
-			if elem == kindInvalid {
-				return kindInvalid
-			}
-			return seqKindIn(g, elem)
-		}
-		if t.Name != "List" || len(t.Params) != 1 {
-			return kindInvalid
-		}
-		return g.listKind(g.typeOf(t.Params[0]))
-	case *ast.FuncType:
-		if t.Return != nil {
-			return kindInvalid
-		}
-		parts := make([]kind, len(t.Params))
-		for i, p := range t.Params {
-			parts[i] = g.typeOf(p)
-		}
-		return g.tupleKind(parts)
-	}
-	return kindInvalid
 }
 
 // --- declared components ----------------------------------------------------

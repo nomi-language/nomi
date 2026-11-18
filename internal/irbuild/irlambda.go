@@ -102,22 +102,11 @@ func argsAt(args []ir.Temp, slots []int) []ir.Temp {
 // type a pattern names or the checker recorded for it, or the inferred type.
 // kindInvalid is a miss, which the caller declines.
 func (g *gen) lambdaParamKind(p ast.Param) kind {
-	_, tuple := p.Destructure.(*ast.TuplePattern)
-	switch {
-	case p.TypeAnnotation != nil:
-		return g.typeOf(p.TypeAnnotation)
-	case p.Destructure != nil && !tuple:
-		// A self-typing pattern names its type: `fn Dur(n) ->` takes a Dur,
-		// `fn Point{x, y} ->` a Point and `fn Box.Extent{w, h} ->` a Box.
-		// kindInvalid: lookup — the head names no distinct; a struct or enum head may name the type.
-		if k := g.irPatternHeadKind(p.Destructure); k != kindInvalid {
-			return k
-		}
-		return g.irParamPatternKind(p)
-	case tuple:
-		// `fn (k, v) ->`, `fn (_, v) ->`, `fn (a, (b, _)) ->`: the type the checker
-		// recorded for the whole pattern.
-		return g.irParamPatternKind(p)
+	if p.TypeAnnotation != nil || p.Destructure != nil {
+		// `fn Dur(n) ->` takes a Dur, `fn Point{x, y} ->` a Point and
+		// `fn (k, v) ->` the tuple its position gives it: the type the
+		// checker recorded for the pattern (paramKind).
+		return g.paramKind(p)
 	}
 	_, k := g.inferredParamKind(p)
 	return k
@@ -228,7 +217,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		if i == 0 && child.ctl == irCtlReduce {
 			child.ctlAcc = temp
 		}
-		if irPrologueParam(p, params[i]) {
+		if bl.g.irPrologueParam(p, params[i]) {
 			patterned = append(patterned, irPatternParam{pat: p.Destructure, temp: temp, k: params[i]})
 			continue
 		}
@@ -247,7 +236,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		if p.Destructure != nil {
 			// `fn Dur(n) ->`: the argument's inner value, bound to n, as a
 			// distinct destructure statement binds it.
-			name, _ := irDistinctParamBinding(p.Destructure, params[i])
+			name, _ := bl.g.irDistinctParamBinding(p.Destructure, params[i])
 			if !ast.IsDiscardName(name) {
 				inner := child.distinctProjection(p.Destructure, temp, params[i], true, "irlambda.go distinct parameter")
 				child.patternBinding(p.Destructure, name, inner, params[i].def.inner)
@@ -754,7 +743,7 @@ func irCallableValueKind(k kind) bool {
 // irRetainedSeqKind is a lowered `Iter<T>` over a retained element: a value
 // like any other, held as the `rt.Seq` closure, in a binding, a parameter, a
 // result, a field, a payload or an element. A declared `Iter<T>` has this
-// kind too (structuralTypeOf), and a source entering one is viewed (seqView).
+// kind too (typeOf), and a source entering one is viewed (seqView).
 func irRetainedSeqKind(k kind) bool {
 	return k.tag == tagSeq && k.comp != nil && len(k.comp.parts) == 1 && (irCallableValueKind(k.comp.parts[0]) || k.comp.parts[0] == kindUnit)
 }
@@ -820,15 +809,15 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 }
 
 // irDistinctParamBinding is the name a lambda parameter pattern `Dur(n)`
-// binds when the parameter's kind is the wrapping distinct the pattern names;
+// binds when the parameter's kind is a wrapping distinct, which the
+// pattern's head names (the checker types the pattern against the value);
 // `_` for `Dur(_)`. Any other pattern answers false.
-func irDistinctParamBinding(pattern ast.Node, k kind) (string, bool) {
+func (g *gen) irDistinctParamBinding(pattern ast.Node, k kind) (string, bool) {
 	ep, ok := pattern.(*ast.EnumPattern)
 	if !ok || k.tag != tagNamed || !irWrappingDistinct(k.def) {
 		return "", false
 	}
-	owner, member, ok := patternHeadAsWritten(ep.Variant)
-	if !ok || owner != "" || member != k.def.nomi {
+	if _, isVariant := g.patternVariant(ep.Variant); isVariant {
 		return "", false
 	}
 	if ep.Binding != "" && ep.Payload == nil {
@@ -841,31 +830,6 @@ func irDistinctParamBinding(pattern ast.Node, k kind) (string, bool) {
 		return "_", true
 	}
 	return "", false
-}
-
-// irPatternHeadKind is the type a self-typing parameter pattern names
-// (`Dur(n)` names Dur), or kindInvalid.
-func (g *gen) irPatternHeadKind(pattern ast.Node) kind {
-	ep, ok := pattern.(*ast.EnumPattern)
-	if !ok {
-		return kindInvalid
-	}
-	if d := g.selfHeadDef(ep.Variant); d != nil {
-		return named(d)
-	}
-	owner, member, ok := g.patternHead(ep.Variant)
-
-	if !ok || owner != "" {
-		return kindInvalid
-	}
-	d, found := g.namedType(member)
-	if !found || !d.isDistinct || g.genericTemplates[member] != nil {
-		// A generic distinct's pattern (`fn Wrap(x) ->`) names no
-		// instance; the checker's type for the parameter does
-		// (irParamPatternKind).
-		return kindInvalid
-	}
-	return named(d)
 }
 
 // irFlatTupleParam reports a tuple pattern of names and wildcards whose arity

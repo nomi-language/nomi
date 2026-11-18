@@ -11,10 +11,10 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 	if !ok || k.tag != tagNamed || !irRetainedEnumKind(k.def) {
 		return nil, nil, false
 	}
-	owner, member, ok := g.patternHead(pat.Variant)
-	if !ok || (owner != "" && !g.declaredAs(owner, k.def) && !g.preludeOwns(owner, k.def) && !g.stdEnumOwns(owner, k.def)) {
+	member, ok := g.patternVariant(pat.Variant)
+	if !ok {
 		// The checker types a variant pattern against the subject's enum,
-		// so its head names that enum's variant.
+		// so its head names that enum's variant, which it records.
 		panic("irbuild: a variant pattern whose head does not name the subject's enum " + k.def.nomi)
 	}
 	v := k.def.variant(member)
@@ -184,8 +184,7 @@ func (g *gen) distinctSubPattern(p *ast.EnumPattern, k kind) bool {
 	if k.tag != tagNamed || k.def == nil || !irWrappingDistinct(k.def) || k.def.rtOpaque {
 		return false
 	}
-	owner, member, ok := g.patternHead(p.Variant)
-	if !ok || owner != "" || g.qualifierKind(member) != k {
+	if _, isVariant := g.patternVariant(p.Variant); isVariant {
 		return false
 	}
 	switch p.Payload.(type) {
@@ -266,8 +265,8 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 		if !ok {
 			return false
 		}
-		owner, member, ok := bl.g.patternHead(pat.Variant)
-		if !ok || (owner != "" && owner != "Bool") || (member != "True" && member != "False") {
+		member, ok := bl.g.patternVariant(pat.Variant)
+		if !ok || (member != "True" && member != "False") {
 			return false
 		}
 		// `Bool.False(x)` binds the embedded singleton: a value of std/bool's
@@ -549,8 +548,10 @@ func (bl *irScalarBuilder) structVariantCaseTest(pat *ast.StructPattern, subj ir
 	if pat.TypeName == nil || k.tag != tagNamed || !irRetainedEnumKind(k.def) {
 		return false
 	}
-	owner, member, ok := bl.g.patternHead(pat.TypeName)
-	if !ok || (owner != "" && !bl.g.declaredAs(owner, k.def) && !bl.g.preludeOwns(owner, k.def) && !bl.g.stdEnumOwns(owner, k.def)) {
+	member, ok := bl.g.patternVariant(pat.TypeName)
+	if !ok {
+		// The checker types the pattern against the subject's enum and
+		// records the variant its head names.
 		panic("irbuild: a struct variant pattern whose head does not name the subject's enum " + k.def.nomi)
 	}
 	d := k.def

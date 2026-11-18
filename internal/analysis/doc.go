@@ -894,7 +894,32 @@
 // Interface node. The universal Debug the builder writes for a type a
 // block declares is never checked, since no impl can name such a type;
 // [UniversalDebugTypes] gives its type expressions their types from the
-// checker's type for the declaration.
+// checker's type for the declaration, and its patterns' heads their
+// variants.
+//
+// # Patterns' types
+//
+// checkPattern, which every pattern goes through in every position (a
+// `case` arm, a binding, a parameter, a lambda parameter, `if P = e`, `is`,
+// a subtests row, and each pattern nested in one), records in
+// FileAnalysis.PatternTypes the type of the value the pattern matches,
+// and a distinct destructure statement (`JobId(n) = job`) records its
+// value's. A pattern whose head names a type (`Point{x, y}`, `JobId(n)`,
+// `self(n)`) needs no record of the declaration beside it: the checker
+// requires the head to name the value's own type, so the type is the
+// declaration. A head that names a variant (`Some`, `Shape.Circle`,
+// `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
+// FileAnalysis.PatternVariants, keyed by the head, the type expression
+// TypeExprTypes leaves out; keyed so, a copy of the pattern that keeps
+// its head keeps the record. A parameter's pattern is typed with the
+// declarations (paramPatternType), so that share is kept
+// (keptDecls.patternTypes) and survives a rebuild of the bodies, as
+// type expressions' records do. [VerifyElaboration] holds every pattern
+// node to a PatternTypes record and every variant-naming head to a
+// PatternVariants record, apart from the `_` arm of a `case` with no
+// subject, which matches no value; a literal pattern is a value of its own
+// type and is not held. Nothing is recorded about how a pattern is
+// lowered.
 //
 // # The stdlib's state
 //

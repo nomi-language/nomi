@@ -307,9 +307,10 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 }
 
 // noteSynthTypeExprs keeps the types of the type expressions of synth, the
-// universal Debug written for decl, a block-local declaration of name
-// (analysis.UniversalDebugTypes), from the checker's type for decl, for
-// recordedTypeExpr to answer.
+// universal Debug written for decl, a block-local declaration of name, and
+// the variants its patterns' heads name (analysis.UniversalDebugTypes),
+// from the checker's type for decl, for recordedTypeExpr and
+// patternVariant to answer.
 func (g *gen) noteSynthTypeExprs(synth []ast.Node, decl ast.Node, name string) {
 	line, col := nodePos(decl)
 	sym := g.fa.Definitions[analysis.Pos{Line: line, Col: col}]
@@ -318,8 +319,11 @@ func (g *gen) noteSynthTypeExprs(synth []ast.Node, decl ast.Node, name string) {
 	}
 	if g.synthTypeExprs == nil {
 		g.synthTypeExprs = map[ast.TypeExpr]analysis.Type{}
+		g.synthPatternVariants = map[ast.TypeExpr]string{}
 	}
-	maps.Copy(g.synthTypeExprs, analysis.UniversalDebugTypes(synth, name, sym.Type))
+	types, variants := analysis.UniversalDebugTypes(synth, name, sym.Type)
+	maps.Copy(g.synthTypeExprs, types)
+	maps.Copy(g.synthPatternVariants, variants)
 }
 
 // typeDeclTypeParams is a struct's, enum's or distinct's declared type
@@ -662,63 +666,4 @@ func (g *gen) blockLocalAlias(name string) (kind, bool) {
 		}
 	}
 	return kindInvalid, false
-}
-
-// declaredAs reports whether the type name `owner` resolves to d in the scope
-// being lowered.
-//
-// The question every `Owner.member` site asks of a qualifier. A plain
-// `g.types[owner] == d` is right for a module-level declaration and always
-// false for a block-local one, because that table cannot hold two bodies'
-// `Point` and so holds neither. Routed through the overlay so the qualifier is
-// resolved the way the name is.
-//
-// # AN INSTANCE'S QUALIFIER NAMES ITS TEMPLATE, NOT ITSELF
-//
-// `g.types[owner] == d` is also always false for a MONOMORPHIZED instance, and
-// for a sharper reason: `Holder.Of{value:}` over a `Holder<Int>` value has a
-// qualifier naming the TEMPLATE, while `d` is the instance — a fresh def per
-// argument tuple, deliberately not in `g.types` at all (generictype.go's
-// "the def in `g.types` is left exactly as it was"). So the identity question
-// for an instance is "does this name resolve to my template", and it is asked
-// through the same resolver a construction site uses, which answers for the
-// module-qualified spelling as well as the bare one.
-func (g *gen) declaredAs(owner string, d *typeDef) bool {
-	if a, isAlias := g.aliasNamedDef(owner); isAlias {
-		// `S.Num(n)` under `typealias S Shape`, or `M.Some(n)` under
-		// `typealias M Maybe<Int>`: the alias names its target, an instance
-		// included.
-		return a != nil && a == d
-	}
-	if bl, isBlockLocal := g.blockLocalNamed(owner); isBlockLocal {
-		// A block-local declaration WINS its name for the extent of its block,
-		// so a module-level type of the same name is not what `owner` meant
-		// here even if one exists. An instance of a block-local template
-		// is named by its template, as a module-level one is below.
-		if d != nil && d.genericOf != nil {
-			tpl, _, isTemplate := g.genericTemplateNamed(owner)
-			return isTemplate && tpl == d.genericOf
-		}
-		return bl == d
-	}
-	if imported, isImported := g.blockImportedNamed(owner); isImported {
-		// So does a type an enclosing block's import binds.
-		return imported == d
-	}
-	if g.types[owner] == d {
-		return true
-	}
-	if d != nil && d.genericOf != nil {
-		tpl, _, isTemplate := g.genericTemplateNamed(owner)
-		return isTemplate && tpl == d.genericOf
-	}
-	// Another file's type, named by a spelling this file has not resolved
-	// yet: `ticket.Status.Open` in a function whose subject is typed `Status`
-	// registered only the selective import's `Status`. The table is filled as
-	// spellings are resolved, so a miss here says nothing about identity; the
-	// resolver answers by declaration node, and one declaration has one mirror.
-	if r, found := g.namedType(owner); found && d != nil {
-		return r == d
-	}
-	return false
 }
