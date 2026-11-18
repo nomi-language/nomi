@@ -152,7 +152,7 @@ func (g *gen) implSlotSym(d *implDef, it *implItem, slot int) (sym *ir.Symbol, o
 			frame[tp.Name] = ik
 		}
 	}
-	return owner.irIfaceSlotSym(o, theirs, frame, key), owner, false
+	return owner.irIfaceSlotSym(o, theirs, frame, d.ifaceSubstTypes, key), owner, false
 }
 
 // irImplOwnSlotRetain builds sym, impl function it's accessor for slot

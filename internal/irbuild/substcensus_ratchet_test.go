@@ -22,8 +22,6 @@ var maxSubstWithoutCheckerTypes = map[substEntry]int{
 	// A generic interface instance an impl of an annotated instance
 	// names, whose frame has no checker type (substType).
 	substIfaceImpl: 1,
-	// Parameter defaults of a generic interface's functions.
-	substIfaceDefault: 6,
 	// Std instances the builder asks for at a kind no expression has: a
 	// sort's comparator over an element kind (stdCompareInstanceSym), a
 	// runtime Debug renderer's nested parts (stdInstDebugSym), a std

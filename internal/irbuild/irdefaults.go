@@ -176,7 +176,7 @@ func (bl *irScalarBuilder) fillDefaultRun(t *ast.Call, run defaultRun, kinds []k
 	if iface && ifaceDefaultGeneric(o) {
 		// A record lacking one leaves the frame nil, which callDefaults
 		// declines at the default.
-		sig.ifaceFrame, _ = g.ifaceDefaultFrameAt(t, o)
+		sig.ifaceFrame, sig.ifaceTypes, _ = g.ifaceDefaultFrameAt(t, o)
 	}
 	owner := home.owner
 	if owner == nil || owner == g {

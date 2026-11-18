@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -69,6 +70,7 @@ type irIfaceSlotReq struct {
 	name   string
 	params []kind
 	frame  map[string]kind
+	types  map[string]analysis.Type
 	built  bool
 }
 
@@ -114,9 +116,9 @@ func ifaceDefaultGeneric(o ifaceParamDefault) bool {
 
 // ifaceDefaultFrameAt binds the type parameters of the interface and the
 // function declaring parameter default o at the type arguments the checker
-// instantiated call t at (calleeTypeArgs), in this gen's kinds. ok is
-// false when the record lacks one.
-func (g *gen) ifaceDefaultFrameAt(t *ast.Call, o ifaceParamDefault) (map[string]kind, bool) {
+// instantiated call t at (calleeTypedArgs), in this gen's kinds and as the
+// checker's types. ok is false when the record lacks one.
+func (g *gen) ifaceDefaultFrameAt(t *ast.Call, o ifaceParamDefault) (map[string]kind, map[string]analysis.Type, bool) {
 	var names []string
 	for _, tp := range o.iface.TypeParams {
 		names = append(names, tp.Name)
@@ -124,22 +126,30 @@ func (g *gen) ifaceDefaultFrameAt(t *ast.Call, o ifaceParamDefault) (map[string]
 	for _, tp := range o.im.TypeParams {
 		names = append(names, tp.Name)
 	}
-	ks, ok := g.calleeTypeArgs(t.Func, names)
+	ks, ts, ok := g.calleeTypedArgs(t.Func, names)
 	if !ok {
-		return nil, false
+		return nil, nil, false
 	}
 	frame := make(map[string]kind, len(names))
+	var types map[string]analysis.Type
 	for i, n := range names {
 		frame[n] = ks[i]
+		if ts[i] != nil {
+			if types == nil {
+				types = make(map[string]analysis.Type, len(names))
+			}
+			types[n] = ts[i]
+		}
 	}
-	return frame, true
+	return frame, types, true
 }
 
 // ifaceDefaultHere lowers parameter default p of an interface function at
-// kind want in frame, under this gen's names.
-func (bl *irScalarBuilder) ifaceDefaultHere(p ast.Param, frame map[string]kind, want kind) (ir.Temp, kind, bool) {
+// kind want in frame, under this gen's names. types is frame as the
+// checker's types, or nil.
+func (bl *irScalarBuilder) ifaceDefaultHere(p ast.Param, frame map[string]kind, types map[string]analysis.Type, want kind) (ir.Temp, kind, bool) {
 	if len(frame) > 0 {
-		bl.g.pushIfaceSubst(substIfaceDefault, p.Default, frame, nil)
+		bl.g.pushIfaceSubst(substIfaceDefault, p.Default, frame, types)
 		defer bl.g.popIfaceSubst()
 	}
 	src, k, _, ok := bl.lowerWant(p.Default, want)
@@ -151,7 +161,7 @@ func (bl *irScalarBuilder) ifaceDefaultHere(p ast.Param, frame map[string]kind, 
 // and frame binding the type parameters (ifaceDefaultFrameAt): lowered here
 // when its names mean here what they mean there, else a call of the
 // declaring gen's accessor.
-func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, params []kind, frame map[string]kind, args []ir.Temp, i int) (ir.Temp, kind, bool) {
+func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, params []kind, frame map[string]kind, types map[string]analysis.Type, args []ir.Temp, i int) (ir.Temp, kind, bool) {
 	g := bl.g
 	owner := g.unitGen(o.unit)
 	if owner == nil {
@@ -159,7 +169,7 @@ func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, pa
 	}
 	if defaultNamesAgree(p.Default, owner, g) {
 		defer g.lowerNamesFrom(o.unit)()
-		return bl.ifaceDefaultHere(p, frame, params[i])
+		return bl.ifaceDefaultHere(p, frame, types, params[i])
 	}
 	if !irCallOperandKind(params[i]) {
 		return ir.NoTemp, kindInvalid, false
@@ -183,7 +193,7 @@ func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, pa
 			theirFrame[name] = ik
 		}
 	}
-	sym := owner.irIfaceSlotSym(o, theirs, theirFrame, -1)
+	sym := owner.irIfaceSlotSym(o, theirs, theirFrame, types, -1)
 	pos := g.irNodePos(p.Default)
 	operands := make([]ir.Temp, i)
 	for j, t := range args[:i] {
@@ -225,14 +235,15 @@ func defaultNamesAgree(d ast.Node, owning, g *gen) bool {
 // and including the slot, in frame, queued for flushIfaceSlotDefaults the
 // first time any file asks. g is the DECLARING gen. A recv past the slot
 // makes it the accessor that also takes that receiver (keyedSlot), with
-// params running through it; -1 for none.
-func (g *gen) irIfaceSlotSym(o ifaceParamDefault, params []kind, frame map[string]kind, recv int) *ir.Symbol {
+// params running through it; -1 for none. types is frame as the checker's
+// types (the program's, so one file's serve another's), or nil.
+func (g *gen) irIfaceSlotSym(o ifaceParamDefault, params []kind, frame map[string]kind, types map[string]analysis.Type, recv int) *ir.Symbol {
 	key := irIfaceSlotDefault{im: o.im, slot: o.slot, recv: recv, kinds: portableArgsKey(params) + portableFrameKey(frame)}
 	if r := g.ifaceSlotDefaults[key]; r != nil {
 		return r.sym
 	}
 	name := o.im.Name + " default " + strconv.Itoa(o.slot+1)
-	r := &irIfaceSlotReq{key: key, sym: g.irCalleeSym(key, name), name: name, params: params, frame: frame}
+	r := &irIfaceSlotReq{key: key, sym: g.irCalleeSym(key, name), name: name, params: params, frame: frame, types: types}
 	if g.ifaceSlotDefaults == nil {
 		g.ifaceSlotDefaults = map[irIfaceSlotDefault]*irIfaceSlotReq{}
 	}
@@ -254,9 +265,9 @@ func (g *gen) flushIfaceSlotDefaults() {
 				fd, params = keyedSlot(fd, params, slot, r.key.recv)
 				slot++
 			}
-			sig := &fnSig{params: params, decl: fd, lowerable: true, ifaceFrame: r.frame}
+			sig := &fnSig{params: params, decl: fd, lowerable: true, ifaceFrame: r.frame, ifaceTypes: r.types}
 			if len(r.frame) > 0 {
-				g.pushIfaceSubst(substIfaceDefault, r.key.im, r.frame, nil)
+				g.pushIfaceSubst(substIfaceDefault, r.key.im, r.frame, r.types)
 			}
 			g.irSlotAccessorRetain(fd, sig, r.sym, r.name, slot)
 			if len(r.frame) > 0 {

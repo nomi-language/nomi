@@ -58,3 +58,34 @@ fn main()
 end
 `, "True\nFalse\n")
 }
+
+// A generic interface's parameter default, filled in another file, is
+// lowered in a frame binding the interface's parameters at the checker's
+// types for the call (ifaceDefaultFrameAt), here and in the declaring
+// file's accessor.
+func TestSubstTyped_GenericInterfaceDefaultInAnotherFile(t *testing.T) {
+	verifyTypedInstances(t, substIfaceDefault, `import std::io
+import pads.{Pads}
+
+struct Row
+    n: Int
+end
+
+impl Pads<String> for Row
+    fn fill(r: Row) -> String
+        "${r.n}"
+    end
+end
+
+fn main()
+    io.print(Pads.pad(Row{n: 1}))
+end
+`, "[1]\n", map[string]string{"pads.nomi": `pub interface Pads<T>
+    fn fill(s: self) -> T
+
+    fn pad(s: self, extra: List<T> = [fill(s)]) -> List<T>
+        extra
+    end
+end
+`})
+}

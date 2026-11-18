@@ -338,8 +338,10 @@ type fnSig struct {
 	// ifaceFrame binds, for a call filling an interface function's
 	// parameter defaults, the interface's and the function's type
 	// parameters at the type arguments the checker instantiated the call
-	// at (ifaceDefaultFrameAt); nil when the call fills none.
+	// at (ifaceDefaultFrameAt); nil when the call fills none. ifaceTypes
+	// is the same binding as the checker's types, nil where it has none.
 	ifaceFrame map[string]kind
+	ifaceTypes map[string]analysis.Type
 }
 
 // local is a Nomi name in scope, with its kind.

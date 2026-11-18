@@ -53,9 +53,9 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 				case !bound:
 					return false
 				case o.unit != bl.g.fileUnit:
-					src, _, ok = bl.ifaceSlotDefault(o, p, sig.params, frame, args, i)
+					src, _, ok = bl.ifaceSlotDefault(o, p, sig.params, frame, sig.ifaceTypes, args, i)
 				default:
-					src, _, ok = bl.ifaceDefaultHere(p, frame, sig.params[i])
+					src, _, ok = bl.ifaceDefaultHere(p, frame, sig.ifaceTypes, sig.params[i])
 				}
 			} else {
 				src, _, _, ok = bl.lowerWant(p.Default, sig.params[i])
