@@ -339,7 +339,9 @@
 // block inherits. The block is the one of the receiver's type and the
 // interface (FileAnalysis.ImplBlocks, each block with its resolved
 // receiver and its interface's origin, so a program's `Error` and
-// std/json's, or a file's `DateParts` and std/calendar's, are told apart),
+// std/json's, or a file's `DateParts` and std/calendar's, are told apart;
+// the universal or derived Debug block of a std file that does not import
+// Debug is registered under std's own, compilerKnownSynthTypeOf),
 // chosen among several by the receiver's type arguments, or the one the
 // checker selected (impl_selection.go). Only a call through a type
 // parameter or on an interface value is left to dispatch where it runs,
