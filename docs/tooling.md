@@ -1197,14 +1197,17 @@ A project can list what its program may reach outside itself, in a `[capabilitie
 ```toml
 # nomi.toml
 [capabilities]
-allow = ["std::io", "std::fs"]
+allow = ["std::io", "std::fs", "go:example.com/pg/goside"]
 allow_in_tests = ["std::process"]
 require_module_lists = true
 
 [capabilities.modules]
 "example.com/pricing" = []
-"example.com/pg" = ["go:github.com/jackc/pgx/v5"]
+"example.com/reports" = ["std::fs"]
+"example.com/pg" = ["go:example.com/pg/goside"]
 ```
+
+Here `pricing` is Nomi code that computes and reaches nothing, `reports` is Nomi code that reads and writes files, and `pg` is Nomi code over Go: its `gopkg` declaration binds its own Go package, `example.com/pg/goside`, which wraps a database driver. `allow` names that package too, since a call must be in the program's list as well as the module's. No Nomi code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`. A `go:` name allows the Go package whole: the check does not see what Go code does, so allowing `pg`'s Go package is trusting it, and whatever it imports, with files, sockets and the clock.
 
 - `allow` is what the program may reach, from any module's code.
 - `allow_in_tests` is added to `allow` for test cases.

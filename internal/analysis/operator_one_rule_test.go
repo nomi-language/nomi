@@ -29,6 +29,8 @@ type oneRuleFamily struct {
 var oneRuleFamilies = map[string]oneRuleFamily{
 	"==": {op: "==", call: "Equatable.equal", bound: "P: Equatable",
 		result: func(string, string, string) string { return "Bool" }, called: func(string, string, string) string { return "Bool" }},
+	"!=": {op: "!=", call: "Equatable.equal", bound: "P: Equatable",
+		result: func(string, string, string) string { return "Bool" }, called: func(string, string, string) string { return "Bool" }},
 	"<": {op: "<", call: "Comparable.compare", bound: "P: Comparable",
 		result: func(string, string, string) string { return "Bool" }, called: func(string, string, string) string { return "Ordering" }},
 	"+": {op: "+", call: "Add.add", bound: "P: Add<R, O>",
@@ -137,7 +139,7 @@ var oneRuleShapes = []oneRuleShape{
 	{name: "derived enum", t: "DE", families: []string{"==", "<"}},
 	{name: "distinct", t: "Id", families: []string{"=="}},
 	{name: "program impl", t: "PI", families: []string{"==", "<", "+", "~~~"}},
-	{name: "interface value", t: "Named", families: []string{"=="}},
+	{name: "interface value", t: "Named", families: []string{"==", "!="}},
 	{name: "several Add impls", t: "Day", r: "Days", o: "Day", families: []string{"+"}},
 	{name: "several Add impls, the second", t: "Day", r: "Weeks", o: "Day", families: []string{"+"}},
 }
@@ -411,5 +413,63 @@ func TestOperatorUseAt_NarrowsByTheInterfacesArguments(t *testing.T) {
 	use, resolved := oneRuleAtInstance(t, fa, nodes, oneRuleFamilies["+"])
 	if !resolved || use == nil || use.Form != analysis.OperatorByImpl || use.Impl == nil || use.Impl.Method != want {
 		t.Fatalf("`a + b` at Day, Weeks and Day: %+v (resolved %v), want the `fn add` of `impl Add<Weeks, Day> for Day` (line %d)", use, resolved, want.Line)
+	}
+}
+
+// `==` and `!=` between an interface value and a concrete value compare
+// the two as interface values, on either side (spec §12 *Interface
+// values*): the record is OperatorDispatched whichever operand is the
+// interface value, as the builder lowers it. The one-rule table cannot
+// ask these: `Equatable.equal` is not called on an interface value, and a
+// generic body's two operands have one type. An ordering operator there
+// is an error.
+func TestOperatorForm_InterfaceValueAndConcreteValueDispatch(t *testing.T) {
+	var src strings.Builder
+	src.WriteString(oneRuleDecls)
+	concretes := []struct{ name, t string }{
+		{"tuple", "(Int, String)"}, {"Int", "Int"}, {"derived struct", "DS"}, {"program impl", "PI"},
+	}
+	type row struct{ name, fn string }
+	var rows []row
+	for i, c := range concretes {
+		for j, op := range []string{"==", "!="} {
+			for k, order := range []string{"a %s b", "b %s a"} {
+				fn := fmt.Sprintf("f%d_%d_%d", i, j, k)
+				expr := fmt.Sprintf(order, op)
+				fmt.Fprintf(&src, "\nfn %s(a: Equatable, b: %s) -> Bool\n    %s\nend\n", fn, c.t, expr)
+				rows = append(rows, row{fmt.Sprintf("%s with a: Equatable, b: %s", expr, c.name), fn})
+			}
+		}
+	}
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src.String()))
+	lib := loadStd()
+	fa, _, _ := analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
+	if errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...)); len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	for _, r := range rows {
+		var op *ast.Binary
+		ast.Inspect(oneRuleFunc(nodes, r.fn), func(n ast.Node) bool {
+			if b, ok := n.(*ast.Binary); ok && op == nil {
+				op = b
+			}
+			return op == nil
+		})
+		if got := oneRuleDescribe(fa, fa.Operators[op], op != nil); got != "dispatched" {
+			t.Errorf("%s: %s, want dispatched", r.name, got)
+		}
+	}
+	t.Logf("%d rows dispatched", len(rows))
+
+	ordering := oneRuleDecls + "\nfn f(a: Equatable, b: Int) -> Bool\n    b < a\nend\n"
+	nodes, _ = parser.ParseWithRecovery(lexer.Lex(ordering))
+	fa, _, _ = analysis.BuildProjectWithCache(nodes, lib.Primitives, lib.Modules, lib.Files, t.TempDir(), nil)
+	errs := withoutUnreadParams(append(fa.TypeErrors, analysis.CheckTypes(fa, nodes)...))
+	if len(errs) == 0 {
+		t.Fatal("the checker admits `b < a` between an Int and an Equatable")
+	}
+	const want = "`a` is an `Equatable`, and Equatable does not require Comparable of its implementors: values of different types have no order"
+	if errs[0].Message != want {
+		t.Errorf("`b < a`: %v, want %q", errs, want)
 	}
 }
