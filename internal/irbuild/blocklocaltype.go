@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -198,7 +199,9 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 			// Its impls are the universal Debug the front end gives a
 			// module-level generic: an impl or a derive cannot name a
 			// block-local type.
-			tpl := g.newGenericTemplate(stmt, name, tps, analysis.SynthesizeUniversalDebug([]ast.Node{stmt}))
+			synth := analysis.SynthesizeUniversalDebug([]ast.Node{stmt})
+			g.noteSynthTypeExprs(synth, stmt, name)
+			tpl := g.newGenericTemplate(stmt, name, tps, synth)
 			tpl.scope = scope
 			scope.templates[name] = tpl
 		}
@@ -281,7 +284,9 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 				// registerImpl refuses at module level too.
 				continue
 			}
-			for _, n := range analysis.SynthesizeUniversalDebug([]ast.Node{d.decl}) {
+			synth := analysis.SynthesizeUniversalDebug([]ast.Node{d.decl})
+			g.noteSynthTypeExprs(synth, d.decl, d.nomi)
+			for _, n := range synth {
 				ib, ok := n.(*ast.ImplBlock)
 				if !ok {
 					continue
@@ -299,6 +304,22 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 		}
 	}
 	return out
+}
+
+// noteSynthTypeExprs keeps the types of the type expressions of synth, the
+// universal Debug written for decl, a block-local declaration of name
+// (analysis.UniversalDebugTypes), from the checker's type for decl, for
+// recordedTypeExpr to answer.
+func (g *gen) noteSynthTypeExprs(synth []ast.Node, decl ast.Node, name string) {
+	line, col := nodePos(decl)
+	sym := g.fa.Definitions[analysis.Pos{Line: line, Col: col}]
+	if sym == nil || sym.Type == nil {
+		return
+	}
+	if g.synthTypeExprs == nil {
+		g.synthTypeExprs = map[ast.TypeExpr]analysis.Type{}
+	}
+	maps.Copy(g.synthTypeExprs, analysis.UniversalDebugTypes(synth, name, sym.Type))
 }
 
 // typeDeclTypeParams is a struct's, enum's or distinct's declared type

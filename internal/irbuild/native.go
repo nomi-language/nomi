@@ -353,11 +353,17 @@ type gen struct {
 	// dc is the decline census of the lowering this gen builds in, which
 	// every gen of that lowering shares and no other lowering does.
 	dc *declineCensus
-	// notingTypeOf is set while typeExprCensus projects a recorded type,
-	// whose own type expressions it does not count.
-	notingTypeOf bool
-	nomiPath     string
-	pkg          string
+	// typeOfDepth is how many typeOf calls are open. verifyTypeOf checks
+	// the outermost: a nested one resolves a part of what it answers, or a
+	// type expression the builder wrote for it (withDefaultTypeArgs).
+	typeOfDepth int
+	// synthTypeExprs holds the types of the type expressions of code the
+	// builder writes for a block-local declaration and the checker never
+	// checks (noteSynthTypeExprs), which recordedTypeExpr reads beside the
+	// checker's own records.
+	synthTypeExprs map[ast.TypeExpr]analysis.Type
+	nomiPath       string
+	pkg            string
 	// stdUnlowered names, for a stdlib gen, each function whose body the IR
 	// did not lower, with the reason. See irnative.go.
 	stdUnlowered map[string]string

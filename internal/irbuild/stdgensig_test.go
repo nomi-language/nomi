@@ -94,7 +94,9 @@ func TestGenStructSigAndAnnotationPathsAgree(t *testing.T) {
 
 		// The annotation path, in a gen over the SAME module, so `g.genStructs`
 		// and `anchors.genStructs` are resolved against one analysis.
-		g := &gen{fa: fa}
+		// typeOfDepth 1: the helper is asked directly, of a node another
+		// analysis checked, so verifyTypeOf has no record to hold it to.
+		g := &gen{fa: fa, typeOfDepth: 1}
 		annKind, annHandled := g.stdGenStructTypeOf(gt)
 		if !annHandled || annKind == kindInvalid {
 			t.Errorf("stdGenStructTypeOf declined or refused %s (handled=%v) while "+
@@ -267,7 +269,9 @@ func TestGenHostSigAndAnnotationPathsAgree(t *testing.T) {
 				"signature naming it is outside the scalar subset", src)
 			continue
 		}
-		g := &gen{fa: fa}
+		// typeOfDepth 1: the helper is asked directly, of a node another
+		// analysis checked, so verifyTypeOf has no record to hold it to.
+		g := &gen{fa: fa, typeOfDepth: 1}
 		annKind, handled := g.stdGenHostTypeOf(gt)
 		if !handled || annKind != sigKind {
 			t.Errorf("%s: the annotation path gives %s (handled=%v) and the signature path %s",

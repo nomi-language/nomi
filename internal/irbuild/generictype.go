@@ -313,6 +313,11 @@ func (g *gen) genericInstance(tpl *genericTemplate, args []kind, types []analysi
 			if d.genericTypes == nil {
 				d.genericTypes = types
 			}
+			// A second mention gets the first one's answer: a refused
+			// instance stays refused.
+			if !d.lowerable {
+				return kindInvalid, false
+			}
 			return named(d), true
 		}
 	}

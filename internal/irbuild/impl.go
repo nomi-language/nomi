@@ -493,6 +493,11 @@ func (g *gen) resolveIface(d *ifaceDef) {
 		// A std interface's declaration is std's source: its positions
 		// resolve against std's file (stdprogiface.go).
 		defer g.withStdSrc(strings.TrimPrefix(d.stdOrigin, "std/"))()
+	} else if d.foreign != "" && d.unit >= 0 && d.unit != g.fileUnit {
+		// A sibling file's interface (an instance of its generic
+		// template): its signatures are that file's source, whose records
+		// are in its analysis (srcFA).
+		defer g.lowerNamesFrom(d.unit)()
 	}
 	for i := range d.decl.Methods {
 		im := &d.decl.Methods[i]

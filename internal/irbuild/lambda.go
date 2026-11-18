@@ -279,8 +279,10 @@ func (g *gen) destructureStruct(p *ast.StructPattern, src expr, at ast.Node) boo
 	// over a `Box<Int>`), which names no instance, so it cannot be compared
 	// with src's kind. The checker has already required the head to name
 	// this struct (structPatternNames), as nominalCaseTest relies on for a
-	// `case` arm.
-	if d.genericOf == nil && g.typeOf(p.TypeName) != src.k {
+	// `case` arm. The pattern's type is the one the checker recorded for it
+	// (PatternTypes), which a nested pattern's head has no record of its own
+	// beside.
+	if d.genericOf == nil && g.project(g.srcFA().PatternTypes[p]) != src.k {
 		g.reject("pattern type mismatch",
 			typeText(p.TypeName)+" against "+d.nomi, at)
 		g.probePattern(p)
