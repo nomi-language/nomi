@@ -120,6 +120,28 @@
 // its twins (below, "Linkage names"), and a program that reaches a
 // test-only fixture module.
 //
+// # What a name names
+//
+// What an identifier the builder lowers names is the checker's reference
+// at it (analysis.FileAnalysis.References, in the file whose source is
+// lowered, `srcFA`), read in one place, `identRef`. A qualifier names a
+// file when the reference is a module (`qualifierScope`, which
+// `lookupQualifier` and `stdFileQualifier` read), and a qualifier or
+// callee names a value of the body when the reference is a parameter, a
+// binding or a function declared in a body (`namesLocal`). So a binding
+// named like an import is the binding while it is in scope: over a local
+// `io`, `io.print(s)` calls the local's field, and std/io's `print` again
+// once the binding's block ends.
+//
+// An identifier the builder writes itself (a respelled call's qualifier,
+// a hole's name, a partial application's operands) goes through
+// `madeIdent`, which marks it as code the checker never checked
+// (`markUnchecked`). It often stands at a written node's position, where
+// the reference names that node's symbol, so `identRef` never reads one
+// for it, and only such an identifier is resolved by its spelling: in the
+// module scope (`moduleScopeOf`) or in the builder's bindings
+// (`boundBySpelling`).
+//
 // # Calls
 //
 // The builder decides nothing about where a call's arguments go, the
@@ -496,8 +518,9 @@
 // the answer must not depend on that order. Under test `verifyCallForm`
 // holds each pick to the record where there is one.
 //
-// Two sites lower code the checker never checked, and mark it so
-// (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count): the
+// Two sites lower bodies the checker never checked, and mark them so
+// (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count, with
+// `madeIdent`'s, "What a name names"): the
 // universal Debug of a type declared inside a body, which
 // blocklocaltype.go synthesizes because an impl cannot name such a type,
 // and parse_fields' per-field `F.parse(text)` over an anonymous struct,

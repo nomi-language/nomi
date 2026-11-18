@@ -653,7 +653,7 @@ func (bl *irScalarBuilder) retainedVariant(field *ast.FieldAccess) (*typeDef, *v
 	var name string
 	if owner, ok := field.Object.(*ast.TypeIdent); ok {
 		name = owner.Name
-	} else if dotted, ok := bl.g.dottedTypeQualifier(field.Object); ok {
+	} else if dotted, ok := bl.dottedTypeQualifier(field.Object); ok {
 		// A namespaced enum (`Probe.Reading.Spike`) or one named through a
 		// whole-file import (`shapes.Shape.Circle`).
 		name = dotted
@@ -689,7 +689,7 @@ func (bl *irScalarBuilder) stdQualifiedOwnerDef(n ast.Node) *typeDef {
 		return nil
 	}
 	mod, isIdent := ast.QualifierIdent(q.Object)
-	if !isIdent || irQualIsLocal(bl, mod.Name) {
+	if !isIdent || bl.namesLocal(mod) {
 		return nil
 	}
 	return bl.g.qualifiedStdDef(mod.Name + "." + q.Field.Name)
@@ -783,7 +783,7 @@ func (bl *irScalarBuilder) genericVariant(field *ast.FieldAccess, call *ast.Call
 	var name string
 	if owner, ok := field.Object.(*ast.TypeIdent); ok {
 		name = owner.Name
-	} else if dotted, ok := bl.g.dottedTypeQualifier(field.Object); ok {
+	} else if dotted, ok := bl.dottedTypeQualifier(field.Object); ok {
 		name = dotted
 	} else {
 		return nil, nil, false
@@ -1098,7 +1098,7 @@ func (bl *irScalarBuilder) variantFromRecord(call *ast.Call, d *typeDef, v *vari
 	lit := &ast.StructLit{Line: call.Line, Col: call.Col}
 	for _, f := range k.comp.names {
 		lit.Fields = append(lit.Fields, ast.StructFieldVal{Name: f, Line: line, Col: col,
-			Value: &ast.FieldAccess{Object: &ast.Ident{Name: name, Line: line, Col: col},
+			Value: &ast.FieldAccess{Object: bl.g.madeIdent(name, line, col),
 				Field: &ast.Ident{Name: f, Line: line, Col: col}, Line: line, Col: col}})
 	}
 	return bl.variantFromLit(call, lit, d, v)

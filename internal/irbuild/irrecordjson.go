@@ -390,7 +390,7 @@ func (g *gen) synthIfaceCall(line int, owner, method string, arg ast.Node, rec *
 func (bl *irScalarBuilder) lowerJsonFieldCall(t *ast.Call, v ir.Temp, part kind, path string, call func(ast.Node) *ast.Call) (ir.Temp, kind, bool) {
 	name := "%json" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + path
 	bl.patternBinding(t, name, v, part)
-	r, rk, _, ok := bl.lower(call(&ast.Ident{Name: name, Line: t.Line}))
+	r, rk, _, ok := bl.lower(call(bl.g.madeIdent(name, t.Line, 0)))
 	return r, rk, ok
 }
 
@@ -633,7 +633,7 @@ func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part k
 	if part.tag == tagNamed && part.def != nil {
 		owner = part.def.nomi
 	}
-	call := bl.g.synthIfaceCall(line, owner, "from_json", &ast.Ident{Name: name, Line: line}, bl.g.stdIfaceCallRecord(stdFromJson, "from_json", 1, nil))
+	call := bl.g.synthIfaceCall(line, owner, "from_json", bl.g.madeIdent(name, line, 0), bl.g.stdIfaceCallRecord(stdFromJson, "from_json", 1, nil))
 	if irKindDeclared(part) {
 		v, rk, _, ok := bl.kindImplCall(call, part, nil, "from_json")
 		return v, rk, ok

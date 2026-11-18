@@ -167,7 +167,7 @@ func (bl *irScalarBuilder) moduleQualifiedIfaceOwner(n ast.Node) bool {
 	if !isIdent {
 		return false
 	}
-	if _, local := bl.bound[q.Name]; local || irQualIsLocal(bl, q.Name) {
+	if bl.namesLocal(q) {
 		return false
 	}
 	_, ok := bl.g.moduleQualifiedIfaceNamed(q.Name, fa.Field.Name)
@@ -250,7 +250,7 @@ func (g *gen) headerIface(te ast.TypeExpr) *analysis.InterfaceType {
 	}
 	scope := g.fa.ModuleScope
 	if q, qualified := te.(*ast.QualifiedType); qualified {
-		scope = qualifierScope(g.fa, &ast.Ident{Name: q.Module, Line: q.ModuleLine, Col: q.ModuleCol})
+		scope = scopeOfRef(g.fa, refAt(g.fa, &ast.Ident{Line: q.ModuleLine, Col: q.ModuleCol}), q.Module)
 		te = q.Member
 	}
 	var name string

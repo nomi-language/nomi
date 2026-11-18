@@ -519,7 +519,7 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, sym *ir.
 	for i := range declared {
 		name := "%" + strconv.Itoa(i)
 		declared[i] = ast.Param{Name: name, Line: 1, Col: 1}
-		operands[i] = &ast.Ident{Name: name, Line: 1, Col: 1}
+		operands[i] = g.madeIdent(name, 1, 1)
 	}
 	at := &ast.Call{
 		Func: &ast.FieldAccess{

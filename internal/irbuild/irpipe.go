@@ -191,7 +191,7 @@ func (bl *irScalarBuilder) pipeTap(t *ast.Binary, r *ast.Tap) (ir.Temp, kind, bo
 		src = cp.Dst()
 	}
 	line, col := nodePos(t.Left)
-	held := &ast.Ident{Name: fmt.Sprintf("|tap %d", src), Line: line, Col: col}
+	held := bl.g.madeIdent(fmt.Sprintf("|tap %d", src), line, col)
 	bl.bound[held.Name], bl.boundK[held.Name] = src, k
 	defer delete(bl.bound, held.Name)
 	defer delete(bl.boundK, held.Name)

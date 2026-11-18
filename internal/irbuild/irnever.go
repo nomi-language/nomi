@@ -191,13 +191,13 @@ func (bl *irScalarBuilder) lowerNever(n ast.Node) (ir.Temp, kind, bool, bool) {
 func (bl *irScalarBuilder) neverCalleeIsName(callee ast.Node) bool {
 	switch c := callee.(type) {
 	case *ast.Ident:
-		return !irQualIsLocal(bl, c.Name)
+		return !bl.namesLocal(c)
 	case *ast.FieldAccess:
 		switch o := c.Object.(type) {
 		case *ast.TypeIdent:
 			return true
 		case *ast.Ident:
-			return !irQualIsLocal(bl, o.Name)
+			return !bl.namesLocal(o)
 		}
 	}
 	return false
