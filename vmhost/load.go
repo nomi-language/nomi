@@ -658,6 +658,9 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 	}
 	m := programManifest(prog.Root, cfg.manifest)
 	p.locales, p.webEmbedded = m.CarriedLocales(), m.WebLocales()
+	if m != nil {
+		p.capabilities = m.Capabilities
+	}
 	if p.locales != nil {
 		p.source = m.Source()
 	}

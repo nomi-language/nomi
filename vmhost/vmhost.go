@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/hostadapt"
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/cldrdata"
 	"github.com/nomi-language/nomi/internal/cldrfull"
@@ -83,6 +84,9 @@ type Program struct {
 	// webEmbedded are the locales a browser build of the program embeds
 	// (analysis.Manifest.WebLocales), nil when it lists no locales.
 	webEmbedded []string
+	// capabilities is the program's nomi.toml [capabilities] table, nil
+	// when it has none (OutsideCallsNotAllowed).
+	capabilities *analysis.Capabilities
 	// currencyModules is what each directory's module allows custom
 	// currency literals to name, by directory (currencyModuleOf).
 	currencyModules map[string]currencyModule

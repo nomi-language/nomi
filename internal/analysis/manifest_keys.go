@@ -33,6 +33,9 @@ func manifestTables() map[string][]string {
 		table := f.Tag.Get("toml")
 		var keys []string
 		ft := f.Type
+		if ft.Kind() == reflect.Pointer {
+			ft = ft.Elem()
+		}
 		if ft.Kind() == reflect.Struct {
 			for j := 0; j < ft.NumField(); j++ {
 				keys = append(keys, ft.Field(j).Tag.Get("toml"))
@@ -233,4 +236,26 @@ func stripTomlComment(line string) string {
 		}
 	}
 	return line
+}
+
+// ManifestEntryLine is the line of nomi.toml's text data that writes the
+// string value in the list at path: the first line from the key's own on
+// that quotes it, or the key's line when none does; 0 when the key is
+// written nowhere.
+func ManifestEntryLine(data []byte, value string, path ...string) int {
+	start := ManifestKeyLine(data, path...)
+	if start == 0 {
+		return 0
+	}
+	lines := strings.Split(string(data), "\n")
+	for i := start - 1; i < len(lines); i++ {
+		text := strings.TrimSpace(stripTomlComment(lines[i]))
+		if strings.Contains(text, `"`+value+`"`) || strings.Contains(text, `'`+value+`'`) {
+			return i + 1
+		}
+		if i > start-1 && (strings.HasPrefix(text, "[") && !strings.HasPrefix(text, `["`) || strings.Contains(text, "=")) {
+			break
+		}
+	}
+	return start
 }
