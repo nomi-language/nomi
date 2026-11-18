@@ -1191,6 +1191,37 @@
 // and answers an inherited default statically, and `Iter` is generic, which
 // the template does not cover.
 //
+// # Empty collections and conversions
+//
+// An expression's kind is computed bottom-up as it is lowered, from its
+// operands, its callee's signature and its declarations. An empty
+// collection literal (`[]`, `Set[]`, `Vector[]`, `{}`) has nothing below it
+// to say what it holds, so it takes the kind of the type the checker
+// recorded for it (emptyLiteral, the expression's ExprTypes entry through
+// `project`, under the frame of a generic instance). The checker records
+// every empty literal it accepts and closes an element type nothing
+// determines (internal/analysis's closed_vars.go), so the record always
+// names a collection. `emptyOf` builds the empty value at that kind from the
+// start; nothing retypes it later. A literal the record does not type takes
+// the kind of the position it is lowered for, which lowerTypedOperand
+// passes: a copy the builder made of a literal (`Query[]` over its list,
+// `Kvs{}` over its map, `Json.Obj{}`'s anonymous map), which has no record,
+// and a generic struct's field default (`items: List<T> = []`), recorded in
+// terms of the struct's `T` and built for an instance. A std field's empty
+// default and a bare `..` at a missing key are built at the field's kind.
+//
+// `convertTo` converts a value of one kind to the representation a
+// position of another kind holds: a value of Infallible retyped
+// (irnever.go), an embedded value widened into its `embeds` variant, a value
+// boxed into an interface or a conjunction (irboxed.go, conjunction.go), a
+// record whose fields enter by erasure, a relabel or a rebuild at wider type
+// arguments (below), a function adapter (irfuncwiden.go) and an `Iter` view
+// (iterview.go). Each is a conversion the checker records (Coercions,
+// Conversions, IterViews), so the two kinds differ only where the program
+// converts a value; where they are the same, `convertTo` answers the value
+// unchanged. A caller passes the position's kind and the value's own; it
+// needs none when the two are equal by construction.
+//
 // # Covariant conversion
 //
 // A value converts to the same type at other type arguments by each
