@@ -31,8 +31,15 @@ func (c *checker) checkIn(n *ast.Binary) Type {
 		c.memberships = map[*ast.Call]*ast.Binary{}
 	}
 	c.memberships[call] = n
-	// The `in` names std's Contains, as the call's qualifier does.
+	// The `in` names std's Contains, as the call's qualifier does, and its
+	// function `contains`, as the resolver records a written
+	// `Contains.contains`'s field: the call is made after resolution, and
+	// the checker records the instance and the impl it reaches on that
+	// reference.
 	c.fa.References[Pos{Line: n.Line, Col: n.Col}] = contains
+	if fn := resolveRef(contains).Members["contains"]; fn != nil {
+		c.fa.References[Pos{Line: n.Line, Col: n.Col + 1}] = fn
+	}
 	c.fa.recordStandIn(n.Line, n.Col)
 	c.fa.recordStandIn(n.Line, n.Col+1)
 	c.checkNode(call)

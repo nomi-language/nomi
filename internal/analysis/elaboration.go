@@ -336,7 +336,12 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 	switch n := n.(type) {
 	case *ast.Call:
 		v.checkCall(n)
-	case *ast.Binary, *ast.Unary:
+	case *ast.Binary:
+		v.checkOperator(n)
+		if n.Op == "in" {
+			v.checkMembership(n)
+		}
+	case *ast.Unary:
 		v.checkOperator(n)
 	case *ast.TryOp:
 		v.checkTryMarker(n, n.Line, n.Col, "`?`")
@@ -703,6 +708,29 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 		v.report(n, "implicit", ElabCalleeUnclassified, name+": its qualifier not recorded")
 	}
 	v.checkImplReached(n, rc.Callee, name)
+}
+
+// checkMembership holds a membership test `x in c` to the call it stands
+// for (FileAnalysis.Memberships), which no walk reaches as a child of the
+// test: checked as a written call is, and classified as a call of
+// Contains's function, an impl's where the collection's type is known
+// and the interface's on a type parameter.
+func (v *elabVerifier) checkMembership(n *ast.Binary) {
+	call := v.fa.Memberships[n]
+	if call == nil {
+		v.report(n, "implicit", ElabCalleeUnclassified, "`in`: no call recorded")
+		return
+	}
+	// The call is in the test's scope.
+	v.scopes[call], v.names[call], v.labels[call] = v.scopes[n], v.names[n], v.labels[n]
+	v.checkCall(call)
+	if rc := v.fa.Calls[call]; rc != nil {
+		switch rc.Callee.Kind {
+		case CalleeImpl, CalleeInterface:
+		default:
+			v.report(n, "implicit", ElabCalleeUnclassified, "`in`: not a call of Contains.contains")
+		}
+	}
 }
 
 // ElabImplUnrecorded is the category of a call of an interface function
