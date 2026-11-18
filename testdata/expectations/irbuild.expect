@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 379
+records 381
 declared-cases 0
 failing 85
 C assert_subject_test.nomi@295b6bb031afecb5
@@ -1959,6 +1959,59 @@ T   dbg line 8: dyn = "hi"
 T   "hi"
 T   dbg line 10: Json.to_dynamic(Json.String("four")) = "four"
 T test result: ok. 1 passed, 0 failed
+T
+C entry.nomi@545c4a4519237e7d
+E 0
+N 0
+H 810c5fde28a51f84e7ac3c618d5b15ffe13c7a324c960b28ff29044d13d36dea
+S -- entry.nomi 1066 --
+S import std::io
+S import std::matcher.Matcher
+S import std::regex.Regex
+S
+S struct Bag
+S     n: Int
+S end
+S
+S impl Contains<Int> for Bag
+S     fn contains(c: Bag, x: Int) -> Bool
+S         x <= c.n
+S     end
+S end
+S
+S fn holders(x: Int, cs: List<Contains<Int>>) -> Int
+S     cs |> Iter.filter(fn c -> x in c) |> Iter.count()
+S end
+S
+S fn found(ms: List<Matcher>, text: String) -> List<String>
+S     ms |> Iter.map(&(Matcher.find_in(&1, text) |> Maybe.with_default("-"))) |> Iter.to_list()
+S end
+S
+S fn main()
+S     c: Contains<Int> = [1, 2, 3]
+S     io.print(Bool.to_string(2 in c))
+S     io.print(Bool.to_string(Contains.contains(c, 9)))
+S     io.print(Int.to_string(holders(3, [[1, 2], 1..5, Bag{n: 3}, Set[3]])))
+S     keys: Contains<String> = {"a" => 1}
+S     io.print(Bool.to_string("a" in keys))
+S     re = Regex`a+`
+S     ms: List<Matcher> = ["n", re]
+S     io.print(String.join(found(ms, "banaana"), ","))
+S     m: Matcher = re
+S     io.print(String.join(Matcher.split_in(m, "baaxaay"), "|"))
+S     h: Hashable = [1, 2]
+S     same: Hashable = [1, 2]
+S     io.print(Bool.to_string(Hashable.hash(h) == Hashable.hash(same)))
+S end
+S
+S
+T True
+T False
+T 3
+T True
+T n,a
+T b|x|y
+T True
 T
 C group_test.nomi@05c870498b88d42d
 E 0
@@ -8459,6 +8512,91 @@ T     values:
 T       n
 T         = 3
 T test result: FAILED. 1 passed, 5 failed
+T
+C main.nomi@01f70f41fbe02ef4
+E 0
+N 0
+H 89c4fbb80853ca7efddcfba95e0255130130621d30eadf8f0ee6f30f3f7c92cf
+S -- main.nomi 1036 --
+S interface Shape
+S     fn area(s: self) -> Int
+S end
+S
+S struct Point
+S     x: Int
+S     y: Int
+S end
+S
+S derive Equatable for Point
+S derive Hashable for Point
+S
+S impl Shape for Point
+S     fn area(p: Point) -> Int
+S         p.x * p.y
+S     end
+S end
+S
+S fn two() -> Int
+S     2
+S end
+S
+S fn main()
+S     t: Equatable = (1, "a")
+S     dbg t == (1, "a")
+S     dbg (1, "a") == t
+S     dbg t != (1, "b")
+S     dbg t == (1, "b")
+S     a: Equatable = {name: "n", n: 2}
+S     dbg a == {name: "n", n: 2}
+S     dbg {name: "n", n: 3} != a
+S     p: Equatable = Point{x: 1, y: 2}
+S     dbg p == Point{x: 1, y: two()}
+S     dbg Point{x: 2, y: 2} == p
+S     i: Equatable = 3
+S     dbg i == 3
+S     dbg 4 == i
+S     dbg i != 3
+S     s: Equatable = "s"
+S     dbg s == "s"
+S     dbg "t" == s
+S     dbg s == 3
+S     h: Hashable = (1, "a")
+S     dbg h == (1, "a")
+S     dbg 5 == h
+S     hp: Hashable = Point{x: 1, y: 2}
+S     dbg hp == Point{x: 1, y: 2}
+S     hs: Hashable = "x"
+S     dbg "x" == hs
+S     hi: Hashable = 7
+S     dbg hi != 7
+S     sh: Shape = Point{x: 2, y: 2}
+S     dbg sh == Point{x: two(), y: 2}
+S     d: Display = 4
+S     dbg d == 4
+S end
+S
+S
+T dbg line 25: t == (1, "a") = True
+T dbg line 26: (1, "a") == t = True
+T dbg line 27: t != (1, "b") = True
+T dbg line 28: t == (1, "b") = False
+T dbg line 30: a == {name: "n", n: 2} = True
+T dbg line 31: {name: "n", n: 3} != a = True
+T dbg line 33: p == Point{x: 1, y: two()} = True
+T dbg line 34: Point{x: 2, y: 2} == p = False
+T dbg line 36: i == 3 = True
+T dbg line 37: 4 == i = False
+T dbg line 38: i != 3 = False
+T dbg line 40: s == "s" = True
+T dbg line 41: "t" == s = False
+T dbg line 42: s == 3 = False
+T dbg line 44: h == (1, "a") = True
+T dbg line 45: 5 == h = False
+T dbg line 47: hp == Point{x: 1, y: 2} = True
+T dbg line 49: "x" == hs = True
+T dbg line 51: hi != 7 = False
+T dbg line 53: sh == Point{x: two(), y: 2} = True
+T dbg line 55: d == 4 = True
 T
 C main.nomi@2c6c1ae1cd739c70
 E 1

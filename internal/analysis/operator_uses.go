@@ -75,24 +75,23 @@ func (c *checker) recordOperatorUses() {
 }
 
 // operatorSubject is the interface and function the operator n goes
-// through, and the type that implements it: a binary operator's left
+// through, and the type that implements it: a comparison's compared
+// operand's (comparedOperand), any other binary operator's left
 // operand's, `~~~`'s operand's (a subtype's value is its base's, as
 // checkBitwiseNot types it). ok is false for any other node, and for an
 // operand with no type.
 func operatorSubject(fa *FileAnalysis, n ast.Node) (iface, method string, t Type, ok bool) {
-	var operand ast.Node
 	switch n := n.(type) {
 	case *ast.Binary:
 		iface, method, ok = operatorIface(n.Op)
-		operand = n.Left
+		t = fa.ExprTypes[n.Left]
+		if iface == "Equatable" || iface == "Comparable" {
+			_, t = comparedOperand(n, t, fa.ExprTypes[n.Right])
+		}
 	case *ast.Unary:
 		iface, method, ok = "BitwiseNot", "bitwise_not", n.Op == "~~~"
-		operand = n.Right
+		t = fa.ExprTypes[n.Right]
 	}
-	if !ok {
-		return "", "", nil, false
-	}
-	t, ok = fa.ExprTypes[operand]
 	if !ok || t == nil {
 		return "", "", nil, false
 	}
@@ -100,6 +99,30 @@ func operatorSubject(fa *FileAnalysis, n ast.Node) (iface, method string, t Type
 		t = RefinementBase(t)
 	}
 	return iface, method, t, true
+}
+
+// comparedOperand is the operand of the comparison n, whose operands have
+// types left and right, whose type answers it: the left one, except where
+// the right one is an interface value and the left one is not. There the
+// concrete value is held as the interface value it is compared with, and
+// `==` and `!=` compare the two by their run-time types (spec §12
+// *Interface values*), on either side; an ordering is the interface
+// value's, which has none.
+func comparedOperand(n *ast.Binary, left, right Type) (ast.Node, Type) {
+	if isInterfaceValue(right) && !isInterfaceValue(left) {
+		return n.Right, right
+	}
+	return n.Left, left
+}
+
+// isInterfaceValue reports whether t is the type of an interface value:
+// an interface or a conjunction of interfaces.
+func isInterfaceValue(t Type) bool {
+	switch resolveTypeVar(ResolveClosed(t)).(type) {
+	case *InterfaceType, *ConjunctionType:
+		return true
+	}
+	return false
 }
 
 // operatorUseOf is what the operator n means where it is written: the

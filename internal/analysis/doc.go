@@ -467,7 +467,11 @@
 // or a declared type no file writes or derives an Equatable for), a
 // comparison of two interface values by their run-time types, or, over
 // a type parameter, the interface of its bound, which the IR builder
-// resolves at each instance. A declared type whose impls the index
+// resolves at each instance. A comparison is answered at the type of its
+// compared operand (comparedOperand): the left one, or the right one
+// where only it is an interface value, so `(1, "a") == t` with `t:
+// Equatable` is dispatched as `t == (1, "a")` is, and `1 < t` meets the
+// interface value's missing order as `t < 1` does. A declared type whose impls the index
 // cannot narrow to one is left unrecorded, and the verifier reports it.
 //
 // An expression of a concrete type checked against an interface type
