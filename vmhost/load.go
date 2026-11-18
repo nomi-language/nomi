@@ -454,6 +454,9 @@ func Check(path string, opts ...Option) error {
 	if err := p.Unsupported(); err != nil {
 		return err
 	}
+	if err := p.capabilityError(p.checkedRoots()...); err != nil {
+		return err
+	}
 	writeAdvice(cfg, p.Advice())
 	p.keep(true)
 	return nil

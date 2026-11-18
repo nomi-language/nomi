@@ -240,7 +240,9 @@ checked, and a summary last.
   `hint`, under `--hints` only, which fails no file either.
   `code` names a diagnostic's class when it has one (`unused-import`,
   `undefined-variable`, `missing-field`); `nomi mcp`'s `explain` tool
-  lists every code and says what each means.
+  lists every code and says what each means. `args`, when present, are
+  what the message names that a tool acts on, in the order the code's
+  explanation gives: an `undefined-variable`'s name.
 - `hints` are the `help:` lines, and `related` the other places the error
   names, each with its own `file`, span and `message`.
 - `fix`, when present, is the rewrite the error knows: its `edits` replace
