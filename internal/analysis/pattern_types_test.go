@@ -185,3 +185,39 @@ end`
 		t.Errorf("the parameter's pattern records %+v, want the type JobId", r)
 	}
 }
+
+// A variant a pattern names through an import alias is recorded by its
+// declared name, in each pattern shape that names one.
+func TestPatternTypes_AliasedVariantIsItsDeclaredName(t *testing.T) {
+	modules := map[string]string{"shapes": `pub enum Bag
+    Items(List<Int>)
+    Named(Map<String, Int>)
+    One(Int)
+end
+`}
+	src := `import shapes.{Bag}
+import shapes.Bag.{Items as I, Named as N, One as O}
+
+fn first(b: Bag) -> Int
+    case b
+        I[x, ..] -> x
+        N{"k" => v} -> v
+        O(n) -> n
+        _ -> 0
+    end
+end`
+	fa, nodes := checkPatternSource(t, src, modules)
+	got := patternRecordsAt(fa, nodes)
+	for _, c := range []struct {
+		key     string
+		variant string
+	}{
+		{patternKey("ListPattern", 6), "Items"},
+		{patternKey("MapPattern", 7), "Named"},
+		{patternKey("EnumPattern", 8), "One"},
+	} {
+		if !slices.Contains(got[c.key], patternRecord{"Bag", c.variant}) {
+			t.Errorf("%s: got %+v, want the variant %s", c.key, got[c.key], c.variant)
+		}
+	}
+}

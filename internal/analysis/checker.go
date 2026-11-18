@@ -595,7 +595,9 @@ func (c *checker) resolveVariantPrefix(typeExpr ast.TypeExpr) (et *EnumType, pay
 				real = real.Resolved
 			}
 			if real.Kind == SymbolEnumVariant {
-				return payloadFromVariantSymbol(real, t.Name)
+				// The variant's declared name, not the alias an import
+				// gave it (`import shapes.Bag.{Items as I}`).
+				return payloadFromVariantSymbol(real, real.Name)
 			}
 		}
 		return nil, nil, ""
