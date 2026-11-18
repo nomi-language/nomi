@@ -124,10 +124,6 @@ type operIfaceSpec struct {
 // operIfaceSpecs is the whole set: the four arithmetic operators std declares an
 // interface for.
 //
-// `%` is absent because std declares no Modulo interface, which is the same
-// reason `stdOperatorIfaces` omits it — `%` on a named type has nothing to
-// dispatch to and keeps refusing.
-//
 // APPEND-ONLY, on stdEnumSpecs' and opaqueSpecs' footing: `operIfaceByOp` and
 // `operIfaceByName` hold pointers into this slice and nothing keys on
 // position.

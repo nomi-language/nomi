@@ -289,38 +289,60 @@
 // per instance); std's own is the function of the recorded identity among
 // the std index's functions of its owner and name (`stdFuncByID`). A
 // qualified call reaches its function through the same two lookups
-// (`recordedCallPlan`). The record does not
-// say whether the operands are a kind the machine operates on itself: it
-// names std's `host fn` for `Int + Int` too, so `binary` lowers Int,
-// Float, Decimal and String arithmetic natively, and calls std's impl
-// only where `stdOperatorNative` says the machine has no operation. An
-// operator over a type parameter (OperatorPerInstance) is read inside an
-// instance at the instance's types (`operatorUse` over `operatorUseAt`,
-// analysis.FileAnalysis.OperatorUseAt): the record an operator written
-// at those types has, std's `host fn` for a primitive included, an impl
-// of several of a type's narrowed by the interface's type arguments
-// there, or a structural comparison. One over interface values, one whose type parameter has no
-// checker type in the frame, and one the builder wrote itself name no
-// impl: it is selected at the instance's kinds (`instanceOperatorImpl`,
-// `stdlibOperatorFor`, `instanceEquatable`, `localCompareImpl`), a
-// selection a recorded operator never reaches. `TestOperatorNameTestsOnlyGoDown` counts the
-// tests of a name left in the operator-lowering files.
+// (`recordedCallPlan`).
 //
-// The builder still picks an operator's route by its operands' kinds:
-// natively, structurally, through an impl or dispatched. Each route
-// notes itself (`irScalarBuilder.op`) in `compareOperands`, `binary`
-// and `bitwiseNot`. Every comparison passes through `comparison` once
-// its operands are lowered, and every arithmetic operator and `~~~`
-// through its arm of `lowerNode`; there, under substVerify,
-// `verifyOperatorForm` holds the route to the record (`operatorUseAt`,
-// a by-impl record split by whose impl it names). Each (record, route)
-// pair is listed in `operatorPairs` as agreed, by design (std's `host fn`
-// for `Int + Int`, lowered natively), or a known disagreement; a route
-// through a call the builder writes with no record names its writer,
-// listed in `operatorWriters`. A pair or writer not listed fails the run
-// as `verifyCallForm` does, and TestIRGolden_RecordsMatchTheVM counts
-// each known class by distinct source site (`maxOperatorFormSites`), a
-// count that only goes down.
+// The record names std's `host fn` for `Int + Int` too, and std's `a ==
+// b` for two Lists. Which impls the machine computes itself, and how, is
+// one table keyed by the identity the record carries, `machineImpls`
+// (machineimpl.go): std's function (analysis.StdFunc) natively (Int's,
+// Float's, Decimal's and String's operators, Bool's derived impls) or by
+// shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
+// collections), and a derived Equatable by its interface and the form of
+// its type (an enum's or a distinct's, by shape). `machineRoute` reads
+// it for an operator's record, and an operator whose record names a row
+// takes the row's route: `binary` and `bitwiseNot` lower the machine's
+// operation, and in `compareOperands` the routes that call an impl
+// (`stdEquality`, the ranked comparisons) are not taken and
+// `equatableVerdict` answers by shape. A by-impl record of any other impl
+// is a call of it. `TestMachineImplsAreComplete` requires a row for every
+// std operator impl only the machine computes (a `host fn` no host table
+// binds, a body that is its own operator), and
+// `TestMachineImplsComputeTheirBodies` runs each row's operators beside a
+// call of its body.
+//
+// An operator over a type parameter (OperatorPerInstance) is read inside
+// an instance at the instance's types (`operatorUse` over
+// `operatorUseAt`, analysis.FileAnalysis.OperatorUseAt): the record an
+// operator written at those types has, std's `host fn` for a primitive
+// included, an impl of several of a type's narrowed by the interface's
+// type arguments there, or a structural comparison. One over interface
+// values, one whose type parameter has no checker type in the frame, and
+// one the builder wrote itself name no impl: it is selected at the
+// instance's kinds (`instanceOperatorImpl`, `stdlibOperatorFor`,
+// `instanceEquatable`, `localCompareImpl`), a selection a recorded
+// operator never reaches; there too an impl the kinds select that
+// `machineImpls` lists is not called (`machineComputes`).
+// `TestOperatorNameTestsOnlyGoDown` counts the tests of a name left in
+// the operator-lowering files.
+//
+// Each route an operator takes notes itself (`irScalarBuilder.op`) in
+// `compareOperands`, `binary` and `bitwiseNot`: natively, structurally,
+// through an impl or dispatched. Every comparison passes through
+// `comparison` once its operands are lowered, and every arithmetic
+// operator and `~~~` through its arm of `lowerNode`; there, under
+// substVerify, `verifyOperatorForm` holds the route to the record
+// (`operatorUseAt`, a by-impl record split by the route `machineImpls`
+// gives its impl and else by whose impl it names). Each (record, route)
+// pair is listed in `operatorPairs` as agreed (an impl the machine
+// computes lowered by its row's route, any other impl called), by design
+// (the Int arithmetic of a tuple's hash), or a known disagreement; a
+// route through a call the builder writes with no record names its
+// writer, listed in `operatorWriters`. A pair or writer not listed fails
+// the run as `verifyCallForm` does: a row's impl lowered by another
+// route, and a std or derived impl lowered natively or by shape with no
+// row. TestIRGolden_RecordsMatchTheVM counts each known class by
+// distinct source site (`maxOperatorFormSites`), a count that only goes
+// down.
 //
 // A std function is one declaration in each parse of its module
 // (`sameDecl`: one analysis.StdFunc, wherever it sits; an impl's
@@ -1102,9 +1124,10 @@
 //
 // `==` over a declared type reads the checker's record of the operator
 // (analysis.FileAnalysis.Operators) through `equatableVerdict`
-// (irequality.go): the impl it calls, the block of the recorded function
-// (`recordedImplItem`; a derived impl of an enum or a distinct compares by
-// shape, its body), or a comparison by shape. An
+// (irequality.go): a comparison by shape where the record says so or
+// names an impl `machineImpls` computes by shape (a derived impl of an
+// enum or a distinct), else the impl it calls, the block of the recorded
+// function (`recordedImplItem`). An
 // operator over a type parameter has only its bound recorded, and
 // `instanceEquatable` resolves it at the instance's kind by the lookups
 // below.

@@ -227,6 +227,10 @@ runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`.
   `verifyOperatorForm`, `NOMI_SUBST_VERIFY=1`, `maxOperatorFormSites`,
   checked by `TestIRGolden_RecordsMatchTheVM`
   (`internal/irbuild/operatorform_ratchet_test.go`).
+- Every std operator impl only the machine computes has a row in
+  `machineImpls`, and each row's operators answer as a call of its body:
+  `TestMachineImplsAreComplete`, `TestMachineImplsComputeTheirBodies`
+  (`internal/irbuild/machineimpl_test.go`).
 - Every place irbuild can decline is listed with a class, and an undecided
   one with its cause. The total, the dead sites and the undecided sites
   only go down: `TestDeclineSitesAreListed`,

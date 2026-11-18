@@ -21,6 +21,64 @@ func (bl *irScalarBuilder) userOperatorCall(at *ast.Binary, spec *operIfaceSpec,
 	return n.Dst(), result, false, true
 }
 
+// implOperator lowers the arithmetic operator t over its lowered operands
+// as a call of an impl: the one its record names, else, with no record,
+// the one the operands' kinds select. handled is false for an operator
+// the machine computes itself, which binary lowers.
+func (bl *irScalarBuilder) implOperator(t *ast.Binary, lhs, rhs ir.Temp, lk, rk kind) (ir.Temp, kind, bool, bool, bool) {
+	spec := operIfaceByOp[t.Op]
+	og, it, f, recorded := bl.recordedOperatorImpl(t, lk)
+	if it != nil {
+		params, result, ok := bl.g.itemKinds(og, it)
+		if !ok {
+			return ir.NoTemp, kindInvalid, false, false, true
+		}
+		bl.op = operatorLowering{route: routeImpl}
+		v, k, mobile, ok := bl.userOperatorCall(t, spec, og, it, params, result, lhs, rhs, lk, rk)
+		return v, k, mobile, ok, true
+	}
+	if !recorded {
+		f = bl.g.stdlibOperatorFor(t.Op, lk, rk)
+	} else if !bl.g.stdOperatorFits(t.Op, f, lk, rk) {
+		f = nil
+	}
+	if f != nil {
+		bl.op = operatorLowering{route: routeImpl}
+		v, k, mobile, ok := bl.stdOperatorCall(t, f, lhs, rhs)
+		return v, k, mobile, ok, true
+	}
+	if v, k, mobile, ok, handled := bl.stdGenericOperatorCall(t, lhs, rhs, lk, rk); handled {
+		bl.op = operatorLowering{route: routeImpl, writer: "stdGenericOperatorCall"}
+		return v, k, mobile, ok, true
+	}
+	if lk.def != nil && !isDecimalKind(lk) {
+		bl.op = operatorLowering{route: routeImpl}
+		v, k, mobile, ok := bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
+		return v, k, mobile, ok, true
+	}
+	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList) {
+		// `xs + ys` is List.concat's own `rt.ListConcat(xs, ys)` host call.
+		call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
+		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
+		if p := bl.listCallPlan(call, args, "concat"); p != nil {
+			bl.op = operatorLowering{route: routeImpl, writer: "binary"}
+			v, k, mobile, ok := bl.qualEmit(call, args, p)
+			return v, k, mobile, ok, true
+		}
+		return ir.NoTemp, kindInvalid, false, false, true
+	}
+	if lk != rk {
+		// A std receiver's operator at a right-hand type the program
+		// declares (`d * rate`, `impl Multiply<Rate, Decimal> for
+		// Decimal`) is the program's impl. Any other mixed-type operator
+		// is declined.
+		bl.op = operatorLowering{route: routeImpl}
+		v, k, mobile, ok := bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
+		return v, k, mobile, ok, true
+	}
+	return ir.NoTemp, kindInvalid, false, false, false
+}
+
 // instanceOperatorImpl selects the impl of an operator the checker
 // resolved over a type parameter, at the kinds its instance gives the
 // operands, through operImplFor.
@@ -52,21 +110,25 @@ func (bl *irScalarBuilder) instanceOperatorImpl(at *ast.Binary, spec *operIfaceS
 	return og, it, params, result, false
 }
 
-// bitwiseNot lowers `~~~operand`: Int's is `ir.OpNot`, and any other type's
-// is a call of its `BitwiseNot` impl, std's (Byte's) or the program's: the
-// one the checker recorded (recordedOperatorImpl), or for an operand of a
-// type parameter or a primitive, which name none, the one the operand's
-// kind selects.
+// bitwiseNot lowers `~~~operand`: Int's is `ir.OpNot`, the impl the
+// machine computes itself (machineImpls), and any other type's is a call
+// of its `BitwiseNot` impl, std's (Byte's) or the program's: the one the
+// checker recorded (recordedOperatorImpl), or for an operand of a type
+// parameter with no checker type in its frame, which names none, the one
+// the operand's kind selects.
 func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if ak, modelled := bl.g.irArithKind(ir.OpNot, k, false); modelled {
+	og, it, f, recorded := bl.recordedOperatorImpl(t, k)
+	if ak, modelled := bl.g.irArithKind(ir.OpNot, k, false); bl.g.machineRoute(t) != routeUnset || (modelled && !recorded) {
+		if !modelled {
+			panic("irbuild: bitwiseNot: the record names a BitwiseNot impl machineImpls computes natively, over an operand the machine has no `~~~` for")
+		}
 		bl.op = operatorLowering{route: routeNative}
 		a := ir.NewUnaryArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), ir.OpNot, ak, src)
 		bl.b.Append(a)
 		return a.Dst(), k, false, true
 	}
 	spec := operIfaceByName["BitwiseNot"]
-	og, it, f, recorded := bl.recordedOperatorImpl(t, k)
 	if !recorded {
 		f = bl.g.stdlibUnaryOperatorFor(k)
 	} else if f != nil && (f.why != "" || !sameParamKinds(f.params, []kind{k})) {

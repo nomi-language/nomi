@@ -39,7 +39,7 @@ var nameKeyedTables = map[string]bool{
 	"implsByIface": true, "instImpls": true, "ownerImpls": true,
 	"byIface": true, "byType": true, "ifaces": true, "types": true,
 	"genericTemplates": true, "items": true,
-	"operIfaceByOp": true, "operIfaceByName": true, "stdOperatorIfaces": true,
+	"operIfaceByOp": true, "operIfaceByName": true,
 }
 
 // TestOperatorNameTestsOnlyGoDown counts the operator-lowering code's

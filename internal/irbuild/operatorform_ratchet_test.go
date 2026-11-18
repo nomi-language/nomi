@@ -15,14 +15,6 @@ import (
 // programs TestIRGolden_RecordsMatchTheVM runs reach. Each count only
 // goes down, as the stage named removes the class:
 //
-//   - "std impl, structural": std's Equatable for List, Map, Set, Vector,
-//     Bytes, Byte, Unit, Dynamic or Regex, whose body is `a == b`, written
-//     or at an instance, lowered as an ir.Compare by shape. Stage 2: ByImpl
-//     of an impl the machine
-//     implements is lowered from the record's identity.
-//   - "derived impl, structural": a derived Equatable (Maybe, Result, an
-//     enum, a distinct) lowered by shape. Stage 2, from the record's
-//     Derived.
 //   - "written, structural": an `==` the builder writes to reuse compare
 //     (structuralEqualCall, containerEqualCall). Stage 8a: the switch on
 //     the record makes the detour unnecessary.
@@ -32,15 +24,14 @@ import (
 //     stdGenericOperatorCall, and binary's List `+`). Stage 3d: the call
 //     carries the operator's record.
 //
-// Agreed pairs and pairs by design are counted and logged, not held:
-// std's impl for Int, Float, Decimal and String operators and Bool's derived
-// Equatable and Comparable, lowered natively, and the Int arithmetic of
-// tupleHashOf's hash mix.
+// Agreed pairs and pairs by design are counted and logged, not held: an
+// impl called as its record names it, an impl the machine computes
+// itself lowered by the route machineImpls gives it (Int's `+` natively,
+// List's and a derived enum's Equatable by shape), and the Int arithmetic
+// of tupleHashOf's hash mix.
 var maxOperatorFormSites = map[string]int{
-	"std impl, structural":                         115,
-	"derived impl, structural":                     269,
 	"written, structural":                          0,
-	operatorWriterClass("stdEquality"):             95,
+	operatorWriterClass("stdEquality"):             93,
 	operatorWriterClass("stdRankedCompare"):        9,
 	operatorWriterClass("rankedCompare"):           0,
 	operatorWriterClass("comparableRankedCompare"): 8,

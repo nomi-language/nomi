@@ -284,7 +284,11 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 		bl.op = operatorLowering{route: routeDispatched}
 		return bl.equalityCompare(t, op, ir.ValIface, lhs, rhs), kindBool, false, true
 	}
-	if op.Ordering() && lk.tag == tagNamed && !isDecimalKind(lk) {
+	// An operator whose record names an impl the machine computes itself
+	// (machineImpls: Int's compare, List's equal, a derived enum's) takes
+	// none of the routes below that call an impl.
+	machine := bl.g.machineRoute(t)
+	if machine == routeUnset && op.Ordering() && lk.tag == tagNamed && !isDecimalKind(lk) {
 		if bl.g.implsByIface["Comparable"][lk] == nil && bl.g.stdCompareAt(lk, stdEnumKind(stdEnumOrdering)) != nil {
 			// A std type's own `impl Comparable` (Date, Time, a Vector
 			// is below): its compare answers an Ordering.
@@ -311,7 +315,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 		return c.Dst(), kindBool, false, true
 	}
 	list := irEqualityContainerKind(lk)
-	prelude := bl.g.irPreludeEqualityKind(lk)
+	prelude := bl.g.irPreludeEqualityKind(lk, machine)
 	decimal := isDecimalKind(lk)
 	if !op.Ordering() {
 		// See irequality.go: an enum first, since std's derived enum impls
@@ -323,7 +327,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 			}
 			return v, kindBool, false, true
 		}
-		if v, ok := bl.stdEquality(t, lhs, rhs, lk, rmobile); ok {
+		if v, ok := bl.stdEquality(t, lhs, rhs, lk, rmobile, machine); ok {
 			bl.op = operatorLowering{route: routeImpl, writer: "stdEquality"}
 			return bl.equalityNegate(t, op, v), kindBool, false, true
 		}
@@ -334,13 +338,13 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 			return v, kindBool, false, true
 		}
 	}
-	if op.Ordering() && decimal {
+	if machine == routeUnset && op.Ordering() && decimal {
 		return bl.stdRankedCompare(t, op, lhs, rhs, lk, rmobile)
 	}
-	if op.Ordering() && (lk == kindString || lk.tag == tagList) {
+	if machine == routeUnset && op.Ordering() && (lk == kindString || lk.tag == tagList) {
 		return bl.comparableRankedCompare(t, op, lhs, rhs, lk, rmobile)
 	}
-	if _, isVector := vectorElem(lk); op.Ordering() && isVector {
+	if _, isVector := vectorElem(lk); machine == routeUnset && op.Ordering() && isVector {
 		return bl.comparableRankedCompare(t, op, lhs, rhs, lk, rmobile)
 	}
 	structural := bl.structEqualityAt(t, lk)
@@ -393,10 +397,17 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	return c.Dst(), kindBool, false, true
 }
 
-// Only anchored prelude enums with scalar or Decimal payloads use structural comparison
-// here. User nominal types take the program-scoped Equatable selection.
-func (g *gen) irPreludeEqualityKind(k kind) bool {
-	if k.tag != tagNamed || !irRetainedEnumKind(k.def) || k.def.preludeOf == nil || g.handWrittenNominalEquatable(k) {
+// irPreludeEqualityKind reports a prelude enum whose `==` compares by
+// shape here: one whose record says so (machine, from machineRoute), or,
+// for a comparison with no such record, one with no hand-written impl in
+// this file (handWrittenNominalEquatable); and whose payloads are scalars,
+// Decimals and the values rt.Equal compares as the derived impl does.
+// User nominal types take the program-scoped Equatable selection.
+func (g *gen) irPreludeEqualityKind(k kind, machine operatorRoute) bool {
+	if k.tag != tagNamed || !irRetainedEnumKind(k.def) || k.def.preludeOf == nil {
+		return false
+	}
+	if machine == routeUnset && g.handWrittenNominalEquatable(k) {
 		return false
 	}
 	spec := k.def.preludeOf.spec
@@ -677,9 +688,10 @@ func (bl *irScalarBuilder) stdRankedCompare(t *ast.Binary, op ir.CompareOp, lhs,
 
 // stdEquality lowers `a == b` over a std named type through std's own
 // `impl Equatable`: a call to its retained `equal` body or approved host.
-// `!=` does not take this route.
-func (bl *irScalarBuilder) stdEquality(t *ast.Binary, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
-	if k.tag != tagNamed || k.def == nil || bl.g.implsByIface["Equatable"][k] != nil || bl.structEqualityAt(t, k) {
+// `!=` does not take this route, and neither does an operator whose
+// record names an impl the machine computes (machine, from machineRoute).
+func (bl *irScalarBuilder) stdEquality(t *ast.Binary, lhs, rhs ir.Temp, k kind, rmobile bool, machine operatorRoute) (ir.Temp, bool) {
+	if machine != routeUnset || k.tag != tagNamed || k.def == nil || bl.g.implsByIface["Equatable"][k] != nil || bl.structEqualityAt(t, k) {
 		return ir.NoTemp, false
 	}
 	f := bl.g.stdlibImplOf("Equatable.equal", k, k, k)

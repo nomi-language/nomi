@@ -795,53 +795,16 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	if !ok {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	// The impl the checker recorded is called, unless the operands are of a
-	// kind the machine operates on itself; an operator over a type
-	// parameter is resolved at this instance's kinds.
-	spec := operIfaceByOp[t.Op]
-	og, it, f, recorded := bl.recordedOperatorImpl(t, lk)
-	if it != nil {
-		params, result, ok := bl.g.itemKinds(og, it)
-		if !ok {
-			return ir.NoTemp, kindInvalid, false, false
+	// The impl the checker recorded is called, unless it is one the
+	// machine computes itself (machineImpls: Int's, Float's and Decimal's
+	// arithmetic, String's `+`); an operator over a type parameter with no
+	// checker type in its frame is resolved at this instance's kinds.
+	if bl.g.machineRoute(t) != routeUnset {
+		if lk != rk {
+			panic("irbuild: binary: the record names an operator impl machineImpls computes natively, over operands of two kinds")
 		}
-		bl.op = operatorLowering{route: routeImpl}
-		return bl.userOperatorCall(t, spec, og, it, params, result, lhs, rhs, lk, rk)
-	}
-	if !recorded {
-		f = bl.g.stdlibOperatorFor(t.Op, lk, rk)
-	} else if !stdOperatorFits(t.Op, f, lk, rk) {
-		f = nil
-	}
-	if f != nil {
-		bl.op = operatorLowering{route: routeImpl}
-		return bl.stdOperatorCall(t, f, lhs, rhs)
-	}
-	if v, k, mobile, ok, handled := bl.stdGenericOperatorCall(t, lhs, rhs, lk, rk); handled {
-		bl.op = operatorLowering{route: routeImpl, writer: "stdGenericOperatorCall"}
+	} else if v, k, mobile, ok, handled := bl.implOperator(t, lhs, rhs, lk, rk); handled {
 		return v, k, mobile, ok
-	}
-	if lk.def != nil && !isDecimalKind(lk) {
-		bl.op = operatorLowering{route: routeImpl}
-		return bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
-	}
-	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList) {
-		// `xs + ys` is List.concat's own `rt.ListConcat(xs, ys)` host call.
-		call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
-		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
-		if p := bl.listCallPlan(call, args, "concat"); p != nil {
-			bl.op = operatorLowering{route: routeImpl, writer: "binary"}
-			return bl.qualEmit(call, args, p)
-		}
-		return ir.NoTemp, kindInvalid, false, false
-	}
-	if lk != rk {
-		// A std receiver's operator at a right-hand type the program
-		// declares (`d * rate`, `impl Multiply<Rate, Decimal> for
-		// Decimal`) is the program's impl. Any other mixed-type operator
-		// is declined.
-		bl.op = operatorLowering{route: routeImpl}
-		return bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
 	}
 	if lk == kindString {
 		// `"a" + "b"` is concatenation, not arithmetic, and `+` is

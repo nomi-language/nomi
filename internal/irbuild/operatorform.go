@@ -39,7 +39,8 @@ type operatorLowering struct {
 
 // operatorAnswer is the checker's record of an operator as the verifier
 // reads it (operatorUseAt): its OperatorForm, a by-impl record split by
-// whose impl it names, and two kinds of no record.
+// the route machineImpls gives the impl it names and else by whose impl
+// it is, and two kinds of no record.
 type operatorAnswer uint8
 
 const (
@@ -49,6 +50,11 @@ const (
 	// leaves unanswered (a type with several blocks of the interface,
 	// none selected). No pair lists it.
 	answerNone
+	// answerMachineNative and answerMachineStructural: a by-impl record of
+	// an impl the machine computes itself (machineImpls), natively or by
+	// shape.
+	answerMachineNative
+	answerMachineStructural
 	answerStdImpl
 	answerDerivedImpl
 	answerProgramImpl
@@ -61,6 +67,7 @@ const (
 
 var operatorAnswerNames = [...]string{
 	answerWritten: "no record (written by the builder)", answerNone: "no record (unanswered)",
+	answerMachineNative: "by an impl the machine computes natively", answerMachineStructural: "by an impl the machine computes by shape",
 	answerStdImpl: "by std's impl", answerDerivedImpl: "by a derived impl", answerProgramImpl: "by the program's impl",
 	answerStructural: "structural", answerDispatched: "dispatched", answerPerInstance: "per instance, unresolved",
 }
@@ -94,25 +101,19 @@ var operatorPairs = map[operatorPair]operatorClass{
 	{answerProgramImpl, routeImpl}:      {name: "program impl, called", agreed: true},
 	{answerStructural, routeStructural}: {name: "structural, structural", agreed: true},
 	{answerDispatched, routeDispatched}: {name: "dispatched, dispatched", agreed: true},
+	// An impl the machine computes itself, lowered by the route
+	// machineImpls gives it: Int's, Float's, Decimal's and String's
+	// operators and Bool's derived ones natively, List's, Unit's and a
+	// derived enum's Equatable by shape. Lowered by another route, or a
+	// std or derived impl lowered by one of these two without a row, is
+	// no listed pair.
+	{answerMachineNative, routeNative}:         {name: "machine impl, native", agreed: true},
+	{answerMachineStructural, routeStructural}: {name: "machine impl, structural", agreed: true},
 
-	// Int's, Float's, Decimal's and String's operators name std's impl,
-	// which the machine computes itself (stdOperatorNative), written or
-	// at an instance.
-	{answerStdImpl, routeNative}: {name: "std impl, native", byDesign: true},
-	// Bool's Equatable and Comparable are derived, and the machine
-	// compares two Bools itself.
-	{answerDerivedImpl, routeNative}: {name: "derived impl, native", byDesign: true},
 	// Int arithmetic the builder writes over values it already holds
 	// (tupleHashOf's hash mix).
 	{answerWritten, routeNative}: {name: "written, native", byDesign: true},
 
-	// A std impl whose body is `a == b` over a value rt.Equal compares
-	// (List, Map, Set, Vector, Bytes, Byte, Unit, Dynamic, Regex), lowered
-	// by shape, written or at an instance.
-	{answerStdImpl, routeStructural}: {name: "std impl, structural"},
-	// A derived Equatable (Maybe, Result, an enum, a distinct), lowered by
-	// shape (handWrittenEquatable treats derived as structural).
-	{answerDerivedImpl, routeStructural}: {name: "derived impl, structural"},
 	// `==` the builder writes to reuse compare (structuralEqualCall,
 	// containerEqualCall).
 	{answerWritten, routeStructural}: {name: "written, structural"},
@@ -198,6 +199,12 @@ func (g *gen) operatorAnswerOf(t ast.Node) operatorAnswer {
 	}
 	switch use.Form {
 	case analysis.OperatorByImpl:
+		switch g.machineRouteOf(use) {
+		case routeNative:
+			return answerMachineNative
+		case routeStructural:
+			return answerMachineStructural
+		}
 		switch {
 		case use.Impl.Derived():
 			return answerDerivedImpl
