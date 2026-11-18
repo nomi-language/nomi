@@ -294,7 +294,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		case *ast.If, *ast.Case:
 			sig = irFuncSig{result: want}
 		case *ast.ListLit:
-			// `fn -> { io.print("left") [] }`: an untyped literal answers the
+			// `fn -> { io.print("left") [] }`: an empty literal answers the
 			// solved result.
 			if len(b.Items) == 0 && b.TypeName == nil {
 				sig = irFuncSig{result: want}

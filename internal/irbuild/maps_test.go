@@ -32,7 +32,6 @@ func TestMapKeyOpsAgreeOnTheirDomain(t *testing.T) {
 		{"String", kindString},
 		{"Bool", kindBool},
 		{"Unit", kindUnit},
-		{"List<_>", kindEmptyList},
 		{"List<Int>", g.listKind(kindInt)},
 		{"List<List<String>>", g.listKind(g.listKind(kindString))},
 		{"(Int, String)", g.tupleKind([]kind{kindInt, kindString})},

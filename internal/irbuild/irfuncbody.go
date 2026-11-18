@@ -805,9 +805,8 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	if lk.def != nil && !isDecimalKind(lk) {
 		return bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
 	}
-	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList || (lk == kindEmptyList && rk == kindEmptyList)) {
-		// `xs + ys` is List.concat's own `rt.ListConcat(xs, ys)` host call,
-		// with the untyped side coerced to the typed one.
+	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList) {
+		// `xs + ys` is List.concat's own `rt.ListConcat(xs, ys)` host call.
 		call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
 		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
 		if p := bl.listCallPlan(call, args, "concat"); p != nil {
@@ -1637,9 +1636,6 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 		return no()
 	}
 	src, k, _, ok := bl.lower(t.Args[0])
-	if ok {
-		src, k, ok = bl.typeOpenEmpty(t.Args[0], src, k)
-	}
 	debug := key == inspectKey
 	if ok && debug && k.tag == tagNamed {
 		plan := bl.namedDebugPlan(k)
@@ -2392,7 +2388,7 @@ var kindDiverged = kind{tag: tagNamed, def: &typeDef{nomi: "<diverged>"}}
 func (bl *irScalarBuilder) laterArmSig(sig irFuncSig, prior kind) irFuncSig {
 	// kindInvalid: sentinel — an earlier arm that settled no kind gives no expected type.
 	unsettled := prior == kindInvalid
-	if !sig.inferResult || bl.ctl != irCtlNone || prior == kindDiverged || prior == kindEmptyList || prior == kindNever ||
+	if !sig.inferResult || bl.ctl != irCtlNone || prior == kindDiverged || prior == kindNever ||
 		unsettled || !irCallableValueKind(prior) {
 		return sig
 	}
@@ -2769,15 +2765,6 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 			return kindInvalid, false
 		}
 		if k != kindDiverged {
-			if have && sig.inferResult && k != result {
-				// An inferred result whose arms are `[]` and a list: the empty
-				// list is a value of the list's kind.
-				if k == kindEmptyList && result.tag == tagList {
-					k = result
-				} else if result == kindEmptyList && k.tag == tagList {
-					result = k
-				}
-			}
 			if have {
 				joined, agree := irJoinArms(result, k, sig)
 				if !agree {

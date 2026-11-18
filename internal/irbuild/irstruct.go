@@ -375,15 +375,15 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 			// `xs: Iter<Point>`: a lowered sequence, held as the closure.
 			return p.comp.parts[0] == kindUnit || part(p.comp.parts[0])
 		}
-		if elem, vector := vectorElem(p); vector && p != kindEmptyVector {
+		if elem, vector := vectorElem(p); vector {
 			return part(elem)
 		}
-		if elem, set := setElem(p); set && p != kindEmptySet && irKindReaches(p, outer) {
+		if elem, set := setElem(p); set && irKindReaches(p, outer) {
 			// `kids: Set<Tree>` inside Tree: the element is decided with the
 			// walk's stack; any other set keeps irRetainedSetKind's domain.
 			return part(elem)
 		}
-		if p.tag == tagMap && p != kindEmptyMap && p.comp != nil && len(p.comp.parts) == 2 && irKindReaches(p, outer) {
+		if p.tag == tagMap && p.comp != nil && len(p.comp.parts) == 2 && irKindReaches(p, outer) {
 			// `kids: Map<String, Tree>` inside Tree, as a set above.
 			return part(p.comp.parts[0]) && part(p.comp.parts[1])
 		}

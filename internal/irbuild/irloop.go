@@ -265,27 +265,8 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			return ir.NoTemp, kindInvalid, false, false
 		}
 	}
-	switch sk.tag {
-	case tagEmptyList, tagEmptyMap, tagEmptySet:
-		// An untyped empty seed takes the kind the checker solved for the
-		// parameter and is coerced to it.
-		var ok bool
-		var solved kind
-		// The state type the checker solved for the call's `from`.
-		solved = kindInvalid
-		if checked := bl.g.checkedCallSignature(t); checked != nil && len(checked.Params) == 2 {
-			solved = bl.g.project(checked.Params[0])
-		}
-		// kindInvalid: lookup — asks whether the checker solved the seed's kind; a miss declines retention.
-		if solved == kindInvalid {
-			return no("an Iter.loop seed whose element type the checker did not solve")
-		}
-		if seed, sk, ok = bl.coerceEmpty(from, seed, sk, solved); !ok {
-			return no("an Iter.loop seed outside the retained empty-container coercions")
-		}
-	}
 	// A Unit state (`Iter.loop(Unit, fn u -> ...)`) is a loop run for its effects.
-	// The seed is a lowered value, or one coerced to the checker's type.
+	// The seed is a lowered value.
 	irHeldOperand(sk, "an Iter.loop state")
 	if p != nil && p.TypeAnnotation != nil && bl.g.typeOf(p.TypeAnnotation) != sk {
 		return no("an Iter.loop state whose kind is not its parameter's annotation: " + sk.nomi())

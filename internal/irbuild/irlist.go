@@ -10,11 +10,7 @@ import (
 )
 
 // irRetainedListKind admits lists whose leaves have scalar Debug semantics.
-// Empty literals can acquire an element type at a consuming position.
 func irRetainedListKind(k kind) bool {
-	if k == kindEmptyList {
-		return true
-	}
 	if k.tag != tagList || k.comp == nil || len(k.comp.parts) != 1 {
 		return false
 	}
@@ -53,7 +49,7 @@ func irByteElemKind(k kind) bool {
 // irListMapElemKind is a Map over scalar leaves carried as a list element
 // (`List<Map<String, Int>>`).
 func irListMapElemKind(k kind) bool {
-	return k.tag == tagMap && k != kindEmptyMap && irRetainedMapKind(k) && k.comp != nil &&
+	return k.tag == tagMap && irRetainedMapKind(k) && k.comp != nil &&
 		irScalarLeafKind(k.comp.parts[0]) && irScalarLeafKind(k.comp.parts[1])
 }
 
@@ -107,7 +103,7 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 	}
 	// kindInvalid: sentinel — no annotation supplies the element kind.
 	if want == kindInvalid && tail == nil {
-		if parts := bl.literalParts(at, tagList); parts != nil {
+		if parts := bl.literalParts(at, listSpreadJoin); parts != nil {
 			want = parts[0]
 		}
 	}
@@ -177,9 +173,6 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 	}
 	// kindInvalid: sentinel — no typed spread tail supplied an element kind.
 	if elem == kindInvalid {
-		if len(items) == 0 {
-			return rest, kindEmptyList, true, true
-		}
 		typed := kinds
 		if len(deferred) > 0 {
 			typed = nil
@@ -240,7 +233,12 @@ func (bl *irScalarBuilder) emptyLiteral(at ast.Node, shape spreadJoin, want kind
 		k = want
 	}
 	if !shape.typed(k) || !irFullyTyped(k) {
-		return bl.emptySentinel(at, shape)
+		// The checker types every empty literal it accepts, closing an
+		// element nothing determines, and a copy the builder made is
+		// lowered for a position of its collection.
+		line, col := nodePos(at)
+		panic(fmt.Sprintf("irbuild: an empty literal at %s:%d:%d that neither its record (%s) nor its position (%s) types",
+			bl.g.nomiPath, line, col, bl.g.checkedKind(at).nomi(), want.nomi()))
 	}
 	return bl.emptyOf(at, k)
 }
@@ -269,42 +267,6 @@ func emptyLiteralShape(n ast.Node) (spreadJoin, bool) {
 		return mapSpreadJoin, true
 	}
 	return spreadJoin{}, false
-}
-
-// emptySentinel is the untyped empty literal of shape, where neither the
-// checker's record nor the position types it.
-func (bl *irScalarBuilder) emptySentinel(at ast.Node, shape spreadJoin) (ir.Temp, kind, bool, bool) {
-	if substVerify {
-		// Under test and NOMI_SUBST_VERIFY, a literal neither the record
-		// nor the position types stops the build, so a form emptyLiteral
-		// misses is found where it is made.
-		line, col := nodePos(at)
-		panic(fmt.Sprintf("irbuild: an empty literal at %s:%d:%d that neither its record (%s) nor its position types",
-			bl.g.nomiPath, line, col, bl.g.checkedKind(at).nomi()))
-	}
-	pos := bl.g.irNodePos(at)
-	var dst ir.Temp
-	pure := false
-	switch shape.empty {
-	case kindEmptyList:
-		c := ir.NewEmptyList(pos, bl.f.NewTemp(), nil)
-		bl.b.Append(c)
-		dst = c.Dst()
-	case kindEmptyMap:
-		c := ir.NewMakeMap(pos, bl.f.NewTemp(), nil)
-		bl.b.Append(c)
-		dst, pure = c.Dst(), true
-	case kindEmptyVector:
-		c := ir.NewEmptyVector(pos, bl.f.NewTemp(), nil)
-		bl.b.Append(c)
-		dst = c.Dst()
-	default:
-		c := ir.NewEmptySet(pos, bl.f.NewTemp(), nil)
-		bl.b.Append(c)
-		dst = c.Dst()
-	}
-	bl.side(dst, irScalarSide{k: shape.empty, pureMake: pure})
-	return dst, shape.empty, true, true
 }
 
 // irSpreadTailKind is a list whose element has a stored value type: the VM's
@@ -341,10 +303,10 @@ func irHoldsEmbeds(k kind) bool {
 // irNestedEmbeds reports whether k holds an enum with an `embeds` variant
 // below its top: `(Int, Shape)`, `List<Shape>`, `Map<Int, Shape>`.
 func irNestedEmbeds(k kind) bool {
-	if elem, vector := vectorElem(k); vector && k != kindEmptyVector {
+	if elem, vector := vectorElem(k); vector {
 		return irHoldsEmbeds(elem)
 	}
-	if elem, set := setElem(k); set && k != kindEmptySet {
+	if elem, set := setElem(k); set {
 		return irHoldsEmbeds(elem)
 	}
 	switch k.tag {
@@ -375,8 +337,8 @@ func irNestedEmbeds(k kind) bool {
 // A type argument inference left open (`io.inspect([[]])`, where nothing
 // fixes the set's element) is one no value has, and the empty literal in
 // the item is typed at the type the checker closed it as.
-func (bl *irScalarBuilder) literalParts(at ast.Node, of tag) []kind {
-	parts := bl.literalPartsOf(bl.g.checkedExprType(at), of)
+func (bl *irScalarBuilder) literalParts(at ast.Node, shape spreadJoin) []kind {
+	parts := bl.literalPartsOf(bl.g.checkedExprType(at), shape)
 	for _, p := range parts {
 		if irNestedEmbeds(p) || ((irIsCollection(p) || irNestedCollection(p)) && irFullyTyped(p)) || irHoldsExistential(p) {
 			return parts
@@ -414,7 +376,7 @@ func irTypeArgs(k kind) []kind {
 // not: a type whose literal may be written empty.
 func irIsCollection(k kind) bool {
 	switch k.tag {
-	case tagList, tagMap, tagEmptyList, tagEmptyMap, tagEmptySet, tagEmptyVector:
+	case tagList, tagMap:
 		return true
 	}
 	_, set := setElem(k)
@@ -457,10 +419,10 @@ func irArgsHoldEmbeds(k kind) bool {
 	return false
 }
 
-// irFullyTyped reports whether k names a type everywhere: no part of it is
-// an untyped literal's kind or has no representation.
+// irFullyTyped reports whether k names a type everywhere: no part of it has
+// no representation.
 func irFullyTyped(k kind) bool {
-	if k.tag == tagInvalid || untypedLiteral(k) {
+	if k.tag == tagInvalid {
 		return false
 	}
 	for _, p := range irTypeArgs(k) {
@@ -472,44 +434,32 @@ func irFullyTyped(k kind) bool {
 }
 
 // checkedLiteralParts is the checker's type of collection literal at,
-// projected, as its type arguments: the element of a list (of tagList), set
-// (tagEmptySet) or vector (tagEmptyVector), or a map's key and value
-// (tagMap). It answers nil when the checked type is not that collection.
-func (bl *irScalarBuilder) checkedLiteralParts(at ast.Node, of tag) []kind {
-	return bl.literalPartsOf(bl.g.checkedExprType(at), of)
+// projected, as its type arguments (irTypeArgs): the element of a list, set
+// or vector, or a map's key and value. It answers nil when the checked type
+// is not a collection of shape's.
+func (bl *irScalarBuilder) checkedLiteralParts(at ast.Node, shape spreadJoin) []kind {
+	return bl.literalPartsOf(bl.g.checkedExprType(at), shape)
 }
 
 // literalPartsOf is checkedLiteralParts of the checked type ty.
-func (bl *irScalarBuilder) literalPartsOf(ty analysis.Type, of tag) []kind {
+func (bl *irScalarBuilder) literalPartsOf(ty analysis.Type, shape spreadJoin) []kind {
 	k := bl.g.project(ty)
-	switch {
-	case of == tagList && k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1:
-		return k.comp.parts
-	case of == tagMap && k.tag == tagMap && k != kindEmptyMap && k.comp != nil && len(k.comp.parts) == 2:
-		return k.comp.parts
-	case of == tagEmptySet:
-		if elem, set := setElem(k); set && k != kindEmptySet {
-			return []kind{elem}
-		}
-	case of == tagEmptyVector:
-		if elem, vector := vectorElem(k); vector && k != kindEmptyVector {
-			return []kind{elem}
-		}
+	if !shape.typed(k) {
+		return nil
 	}
-	return nil
+	return irTypeArgs(k)
 }
 
 // literalItemsCoerced is part j of collection literal at's checked type
 // (checkedLiteralParts), with each lowered item coerced to it in place
 // (coerceEmpty). It is the element kind of a set or vector literal, or a map
-// literal's key or value kind, whose lowered items do not join because one
-// is still an empty collection (`[[], [1]]`, `{1 => [], 2 => [1]}`), as a
-// list literal's items take theirs. ok is false when the checked type is not
-// that collection, is itself an untyped literal's, or an item does not
-// coerce; values and kinds are then left as they were.
-func (bl *irScalarBuilder) literalItemsCoerced(at ast.Node, of tag, j int, items []ast.Node, values []ir.Temp, kinds []kind) (kind, bool) {
-	parts := bl.checkedLiteralParts(at, of)
-	if j >= len(parts) || untypedLiteral(parts[j]) {
+// literal's key or value kind, whose lowered items do not join to one of
+// their kinds, as a list literal's items take theirs. ok is false when the
+// checked type is not that collection or an item does not coerce; values
+// and kinds are then left as they were.
+func (bl *irScalarBuilder) literalItemsCoerced(at ast.Node, shape spreadJoin, j int, items []ast.Node, values []ir.Temp, kinds []kind) (kind, bool) {
+	parts := bl.checkedLiteralParts(at, shape)
+	if j >= len(parts) {
 		return kindInvalid, false
 	}
 	want := parts[j]
@@ -636,27 +586,12 @@ func (bl *irScalarBuilder) coerceEmpty(at ast.Node, v ir.Temp, have, want kind) 
 		}
 		return v, have, false
 	}
-	if !bl.g.emptyRetypes(have, want) {
-		// `w: Maybe<Shape> = m` for `m: Maybe<Circle>`: a value built at
-		// the narrower type is rebuilt at the wider one
-		// (irembedsrebuild.go).
-		if rebuilt, ok := bl.rebuildWidened(at, v, have, want); ok {
-			return rebuilt, want, true
-		}
-		return v, have, false
+	// `w: Maybe<Shape> = m` for `m: Maybe<Circle>`: a value built at the
+	// narrower type is rebuilt at the wider one (irembedsrebuild.go).
+	if out, rebuilt := bl.rebuildWidened(at, v, have, want); rebuilt {
+		return out, want, true
 	}
-	if substVerify {
-		// Every empty collection is built at its kind (emptyOf), so under
-		// test and NOMI_SUBST_VERIFY one reaching here to be retyped is a
-		// form that still makes a placeholder kind.
-		line, col := nodePos(at)
-		panic(fmt.Sprintf("irbuild: an empty collection retyped from %s to %s at %s:%d:%d",
-			have.nomi(), want.nomi(), bl.g.nomiPath, line, col))
-	}
-	n := ir.NewCopy(bl.g.irNodePos(at), bl.f.NewTemp(), v)
-	bl.b.Append(n)
-	bl.side(n.Dst(), irScalarSide{k: want, copy: irCopyEmptyValue})
-	return n.Dst(), want, true
+	return v, have, false
 }
 
 // erasesUnboxed reports whether a value of kind have is, unchanged, a value
@@ -665,53 +600,6 @@ func (bl *irScalarBuilder) coerceEmpty(at ast.Node, v ir.Temp, have, want kind) 
 // source of want's.
 func (bl *irScalarBuilder) erasesUnboxed(want, have kind) bool {
 	return irExistentialKind(want) && bl.g.irErases(want, have) && bl.g.irBoxPlanFor(want, have, nil) == nil
-}
-
-// emptyRetypes reports whether a value of kind have is a value of kind want
-// once each empty collection in it takes want's type there: have is an
-// untyped empty list, map, set or vector and want that collection, or both
-// are the same tuple, record or collection shape whose parts each retype
-// (`(Int, [])` to `(Int, List<Int>)`, `List<List<?>>` to
-// `List<List<Int>>`). An empty collection's VM value holds no element type,
-// so neither does a structural value around one, and the value is the same.
-// A declared generic instance (`Box<T>`, `Maybe<T>`) is not looked inside:
-// its value is built at its type arguments.
-func (g *gen) emptyRetypes(have, want kind) bool {
-	if have == want {
-		return true
-	}
-	switch have {
-	case kindEmptyList:
-		return want.tag == tagList && irRetainedValueKind(want)
-	case kindEmptyMap:
-		return want.tag == tagMap && want != kindEmptyMap && irRetainedMapKind(want)
-	case kindEmptyVector:
-		return want != kindEmptyVector && (irRetainedVectorKind(want) || g.irVectorValueKind(want))
-	case kindEmptySet:
-		return want != kindEmptySet && irRetainedSetKind(want)
-	}
-	if he, set := setElem(have); set {
-		we, wset := setElem(want)
-		return wset && want != kindEmptySet && g.emptyRetypes(he, we) && irRetainedSetKind(want)
-	}
-	if he, vector := vectorElem(have); vector {
-		we, wvector := vectorElem(want)
-		return wvector && want != kindEmptyVector && g.emptyRetypes(he, we) && (irRetainedVectorKind(want) || g.irVectorValueKind(want))
-	}
-	switch have.tag {
-	case tagTuple, tagAnonStruct, tagList, tagMap:
-	default:
-		return false
-	}
-	if want.tag != have.tag || have.comp == nil || want.comp == nil || len(have.comp.parts) != len(want.comp.parts) || !slices.Equal(have.comp.names, want.comp.names) {
-		return false
-	}
-	for i := range have.comp.parts {
-		if !g.emptyRetypes(have.comp.parts[i], want.comp.parts[i]) {
-			return false
-		}
-	}
-	return true
 }
 
 // lowerWant lowers at as a value of kind want, coercing what it lowers to
@@ -852,18 +740,18 @@ func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, k
 	// `[(1, [])]` where a `Set<(Int, List<Int>)>` is: each empty
 	// collection is typed where it sits.
 	if sl, isSet := at.(*ast.ListLit); isSet && sl.Kind == ast.SeqSet && (sl.TypeName == nil || sl.ShapeHead) && len(sl.Items) != 0 {
-		if elem, set := setElem(want); set && want != kindEmptySet && irTypedWithin(elem) {
+		if elem, set := setElem(want); set && irTypedWithin(elem) {
 			return bl.setMakeOf(sl, elem)
 		}
 	}
 	if vl, isVector := at.(*ast.ListLit); isVector && vl.Kind == ast.SeqVector && (vl.TypeName == nil || vl.ShapeHead) && len(vl.Items) != 0 {
 		// `[[1]]` where a `Vector<Iter<Int>>` is expected: each element
 		// enters the declared `Iter<T>`, as a list literal's does.
-		if elem, vector := vectorElem(want); vector && want != kindEmptyVector && (irTypedWithin(elem) || elem.tag == tagSeq || irHeldKind(elem)) {
+		if elem, vector := vectorElem(want); vector && (irTypedWithin(elem) || elem.tag == tagSeq || irHeldKind(elem)) {
 			return bl.vectorMakeOf(vl, elem)
 		}
 	}
-	if ml, isMap := at.(*ast.MapLit); isMap && ml.TypeName == nil && len(ml.Entries) != 0 && want.tag == tagMap && want != kindEmptyMap && want.comp != nil && len(want.comp.parts) == 2 &&
+	if ml, isMap := at.(*ast.MapLit); isMap && ml.TypeName == nil && len(ml.Entries) != 0 && want.tag == tagMap && want.comp != nil && len(want.comp.parts) == 2 &&
 		(irTypedWithin(want.comp.parts[0]) || irTypedWithin(want.comp.parts[1])) {
 		return bl.mapMakeOf(ml, want.comp.parts)
 	}

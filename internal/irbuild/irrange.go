@@ -7,12 +7,12 @@ import (
 
 // irRetainedRangeKind is a Range over any element the checker can make one
 // of (a `Comparable` type, spec §3): every such type is a value of the
-// callable domain other than an untyped empty collection. A Range value
+// callable domain. A Range value
 // holds its two ends and nothing more; what reads it (contains, a walk,
 // Debug) builds the element's operation itself.
 func irRetainedRangeKind(k kind) bool {
 	elem, ok := rangeElem(k)
-	return ok && elem != kindEmptyList && elem != kindEmptyVector && irCallableValueKind(elem)
+	return ok && irCallableValueKind(elem)
 }
 
 // irRangeDistinctElem is a wrapping distinct element, such as Codepoint, whose
@@ -37,10 +37,9 @@ func (bl *irScalarBuilder) rangeMake(t *ast.RangeLit) (ir.Temp, kind, bool, bool
 	k := bl.g.rangeKindOf(elem)
 	if !irRetainedRangeKind(k) {
 		// elem is a lowered value's kind, in the value domain. The checker
-		// makes a range only of a Comparable type, which no bare `None`,
-		// untyped empty collection or Infallible is ("range endpoint type
-		// List<?1> does not implement Comparable"), so elem is a callable
-		// value's kind.
+		// makes a range only of a Comparable type, which no bare `None`
+		// or Infallible is ("range endpoint type List<?1> does not
+		// implement Comparable"), so elem is a callable value's kind.
 		panic("rangeMake: a Range over " + elem.nomi() + ", which the checker does not make Comparable")
 	}
 	// The Range holds its ends only. Each reader that orders the element

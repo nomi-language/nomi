@@ -76,49 +76,12 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		return no()
 	}
 	src, sk := args.temps[0], args.kinds[0]
-	if method == "to_list" && (sk.tag == tagList || sk.tag == tagEmptyList) {
+	if method == "to_list" && sk.tag == tagList {
 		return src, sk, args.mobile[0], true
 	}
 	if _, ok := vectorElem(sk); method == "to_vector" && ok {
 		// A Vector is immutable, so materializing one answers it as-is.
 		return src, sk, args.mobile[0], true
-	}
-	if method == "is_empty" && sk.tag == tagEmptyList {
-		// `Iter.is_empty([])`: the literal has no elements, so the answer is
-		// the constant std's `first(source) == None` computes.
-		c := ir.NewBool(bl.g.irNodePos(t), bl.f.NewTemp(), method == "is_empty")
-		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: kindBool})
-		return c.Dst(), kindBool, true, true
-	}
-	if method == "count" && sk.tag == tagEmptyList {
-		n := ir.NewInt(bl.g.irNodePos(t), bl.f.NewTemp(), 0)
-		bl.b.Append(n)
-		bl.side(n.Dst(), irScalarSide{k: kindInt})
-		return n.Dst(), kindInt, true, true
-	}
-	if sk == kindEmptyList && len(t.Args) >= 1 {
-		// `Iter.first([])`, `[] |> Iter.chunks(2)`: nothing constrains the
-		// element, so no value of it is built or observed, as listCallPlan
-		// argues for `List.first([])`. The literal is typed at a callback's
-		// parameter when there is one, and otherwise as a List of Int, the
-		// representation of an element the program never holds.
-		elem := kindInt
-		if method == "join" {
-			elem = kindString
-		} else if want == 2 && len(args.kinds) > 1 && args.kinds[1].tag == tagFunc && len(funcParams(args.kinds[1])) >= 1 {
-			elem = funcParams(args.kinds[1])[0]
-			if irSeededIterMethod(method) && len(funcParams(args.kinds[1])) == 2 {
-				// A seeded callback takes the accumulator first.
-				elem = funcParams(args.kinds[1])[1]
-			}
-		}
-		v, k, ok := bl.coerceEmpty(t.Args[0], src, sk, bl.g.listKind(elem))
-		if !ok {
-			return no()
-		}
-		src, sk = v, k
-		args.temps[0], args.kinds[0] = v, k
 	}
 	vs, ok := bl.viewSourceAt(srcAt, sk)
 	if !ok {

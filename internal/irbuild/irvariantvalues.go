@@ -147,7 +147,7 @@ func irRetainedEnumKindIn(d *typeDef, outer []*typeDef) bool {
 				continue
 			}
 			if !userEnum && !irRetainedLeafKind(payload) && !isDecimalKind(payload) && !irHandleFieldKind(payload) &&
-				!(payload != kindEmptyVector && irRetainedVectorKind(payload)) && !(payload != kindEmptySet && irRetainedSetKind(payload)) &&
+				!irRetainedVectorKind(payload) && !irRetainedSetKind(payload) &&
 				!(d.preludeOf != nil && irRetainedPreludePayload(payload)) && !irSelfContainerPayload(d, payload) && !irSelfTuplePayload(d, payload) && !irEnumContainerPayload(d, payload) && !(d.preludeOf == nil && (irLeafTupleKind(payload) || irStructPayload(payload) || irFlatPayload(payload))) {
 				return false
 			}
@@ -459,7 +459,7 @@ func irEnumContainerPayload(d *typeDef, k kind) bool {
 // co-inductively with the walk, so an element that holds the enum back does
 // not recurse. The VM holds the list in the variant's slot.
 func irNominalListPayload(k kind, deciding []*typeDef) bool {
-	return k.tag == tagList && k != kindEmptyList && irComposedFieldKind(k, deciding)
+	return k.tag == tagList && irComposedFieldKind(k, deciding)
 }
 
 // irRetainedEmbed admits an `embeds` variant of a retained struct, or of a
@@ -576,7 +576,7 @@ func irRetainedPreludePayload(k kind) bool {
 		// equality over the payload keep their own checks.
 		return true
 	}
-	if elem, vector := vectorElem(k); vector && k != kindEmptyVector && irCallOperandKind(elem) ||
+	if elem, vector := vectorElem(k); vector && irCallOperandKind(elem) ||
 		k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1 && irCallOperandKind(k.comp.parts[0]) {
 		// A List or Vector of any value the callable domain holds
 		// (`Maybe<Vector<Int>>`, what `Vector.get` answers over a
@@ -584,11 +584,11 @@ func irRetainedPreludePayload(k kind) bool {
 		// containers hold values of every kind.
 		return true
 	}
-	if k.tag == tagMap && k != kindEmptyMap && irRetainedMapKind(k) {
+	if k.tag == tagMap && irRetainedMapKind(k) {
 		// A map (`Result<Map<String, Int>, E>`), held as the map value.
 		return true
 	}
-	if (k != kindEmptySet && irRetainedSetKind(k)) || irRetainedRecordKind(k) {
+	if irRetainedSetKind(k) || irRetainedRecordKind(k) {
 		// A set (`Maybe<Set<Int>>`) or an anonymous record
 		// (`Maybe<{x: Int}>`), held as its record.
 		return true

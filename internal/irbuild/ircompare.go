@@ -225,71 +225,13 @@ func (bl *irScalarBuilder) bareEqualityOperands(t *ast.Binary, op ir.CompareOp) 
 	}, true
 }
 
-// irEmptyCollectionKind is an empty Map, Set or Vector literal's kind, which
-// has no element types until a consuming position supplies them.
-func irEmptyCollectionKind(k kind) bool {
-	return k == kindEmptyMap || k == kindEmptySet || k == kindEmptyVector
-}
-
-// irEmptyListsAtInt is tuple kind k with each untyped empty list in it, at
-// any depth of tuples, a `List<Int>`, and whether k held one. An element
-// nothing reads is unobservable, so any element type compares the same.
-func (g *gen) irEmptyListsAtInt(k kind) (kind, bool) {
-	if k == kindEmptyList {
-		return listKindIn(g, kindInt), true
-	}
-	if k.tag != tagTuple || k.comp == nil {
-		return k, false
-	}
-	parts := make([]kind, len(k.comp.parts))
-	held := false
-	for i, p := range k.comp.parts {
-		var h bool
-		parts[i], h = g.irEmptyListsAtInt(p)
-		held = held || h
-	}
-	if !held {
-		return k, false
-	}
-	return g.tupleKind(parts), true
-}
-
 // compareOperands is `compare` once both operands are lowered.
 func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs ir.Temp, lk kind,
 	rhs ir.Temp, rk kind, rmobile bool) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	ok := true
 	if !op.Ordering() {
-		if lk.tag == tagEmptyList && rk.tag == tagEmptyList {
-			// `[] == []`: no element is read, so the element type is
-			// unobservable; see untypedListPair.
-			want := listKindIn(bl.g, kindInt)
-			if lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, want); ok {
-				rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, want)
-			}
-		} else if want, holds := bl.g.irEmptyListsAtInt(lk); holds && lk == rk {
-			// `(1, []) == (1, [])`: the same, as `[] == []` is, for an
-			// empty list inside a tuple whose element type nothing fixed.
-			if lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, want); ok {
-				rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, want)
-			}
-		} else if lk.tag == tagList && rk.tag == tagEmptyList {
-			rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, lk)
-		} else if rk.tag == tagList && lk.tag == tagEmptyList {
-			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)
-		} else if irEmptyCollectionKind(lk) && lk == rk {
-			// `{} == {}`: as `[] == []`, no element is read, so both
-			// take the fill an open element takes (typeOpenEmpty).
-			if lhs, lk, ok = bl.typeOpenEmpty(t.Left, lhs, lk); ok {
-				rhs, rk, ok = bl.typeOpenEmpty(t.Right, rhs, rk)
-			}
-		} else if irEmptyCollectionKind(rk) && !irEmptyCollectionKind(lk) {
-			// `v == []`: the empty Vector, Set or Map takes the other
-			// operand's element types.
-			rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, lk)
-		} else if irEmptyCollectionKind(lk) && !irEmptyCollectionKind(rk) {
-			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)
-		} else if irEmbeddedIn(rk, lk) {
+		if irEmbeddedIn(rk, lk) {
 			// `circle == shape`: the embedded value widens into its
 			// `embeds` variant, as it does entering a Shape position.
 			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)

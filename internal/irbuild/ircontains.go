@@ -14,16 +14,8 @@ func (bl *irScalarBuilder) seqContainsPlan(t *ast.Call, args irQualArgs, owner s
 	if !args.ok || len(args.kinds) != 2 {
 		return nil
 	}
-	seq, elem := args.kinds[0], args.kinds[1]
+	seq := args.kinds[0]
 	g := bl.g
-	empty, of := kindEmptyList, g.listKind
-	if owner == "Vector" {
-		empty, of = kindEmptyVector, g.vectorKindOf
-	}
-	if seq == empty {
-		// `List.contains([], x)`: the element operand types the sequence.
-		seq = of(elem)
-	}
 	var have kind
 	var ok bool
 	if owner == "Vector" {

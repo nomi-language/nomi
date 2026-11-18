@@ -80,8 +80,8 @@ func irCompositeDistinctIn(d *typeDef, outer []*typeDef) bool {
 		// stack-less predicates below would re-enter this one without end.
 		return irRecursiveFieldKind(in, deciding)
 	}
-	return irRetainedTupleKind(in) || (in.tag == tagMap && in != kindEmptyMap && irRetainedMapKind(in)) ||
-		(in.tag == tagList && in != kindEmptyList && irRetainedValueKind(in)) ||
+	return irRetainedTupleKind(in) || (in.tag == tagMap && irRetainedMapKind(in)) ||
+		(in.tag == tagList && irRetainedValueKind(in)) ||
 		(in.tag == tagFunc && irCallableValueKind(in)) || irNominalInner(in)
 }
 
@@ -133,10 +133,10 @@ func irNominalInner(in kind) bool {
 		return irConcHandleKind(in)
 	}
 	if _, isSet := setElem(in); isSet {
-		return in != kindEmptySet && irRetainedSetKind(in)
+		return irRetainedSetKind(in)
 	}
 	if _, isVector := vectorElem(in); isVector {
-		return in != kindEmptyVector && irRetainedValueKind(in)
+		return irRetainedValueKind(in)
 	}
 	n := in.def
 	return irRetainedStructKind(n) || irRetainedEnumKind(n) || irWrappingDistinct(n) || irCompositeDistinct(n)

@@ -21,8 +21,6 @@ const (
 	// irCopyDrop is a non-final expression statement whose value the block
 	// discards (`dbg n` as a leading statement).
 	irCopyDrop
-	// irCopyEmptyValue retypes an empty collection to its contextual type.
-	irCopyEmptyValue
 	// irCopyProjection holds a sort key projection the comparator reads twice.
 	irCopyProjection
 	// irCopyNever retypes a value of Infallible to its contextual type. It

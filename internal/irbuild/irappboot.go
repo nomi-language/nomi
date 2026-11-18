@@ -192,14 +192,11 @@ func irDispatchEnum(d *typeDef) bool {
 }
 
 // irDisplayErasedContainer reports whether have is a list, vector or map
-// whose every element (and key) is empty or enters Display's existential
-// want itself (irErases), so the erased rendering can answer it
-// structurally.
+// whose every element (and key) enters Display's existential want itself
+// (irErases), so the erased rendering can answer it structurally.
 func (g *gen) irDisplayErasedContainer(want, have kind) bool {
 	var parts []kind
 	switch {
-	case have == kindEmptyList || have == kindEmptyMap:
-		return true
 	case have.tag == tagList && have.comp != nil && len(have.comp.parts) == 1:
 		parts = have.comp.parts
 	case have.tag == tagMap && have.comp != nil && len(have.comp.parts) == 2:
@@ -210,7 +207,7 @@ func (g *gen) irDisplayErasedContainer(want, have kind) bool {
 		parts = have.comp.parts
 	default:
 		elem, vector := vectorElem(have)
-		if !vector || have == kindEmptyVector {
+		if !vector {
 			return false
 		}
 		parts = []kind{elem}
@@ -219,7 +216,7 @@ func (g *gen) irDisplayErasedContainer(want, have kind) bool {
 		// A part that is a Display value already (`(d, 2)` for `d:
 		// Display`) is rendered by the erased rendering as any Display
 		// value is.
-		if p != kindEmptyList && p != kindEmptyMap && p != want && !g.irErases(want, p) {
+		if p != want && !g.irErases(want, p) {
 			return false
 		}
 	}

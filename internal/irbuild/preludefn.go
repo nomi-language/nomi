@@ -99,19 +99,3 @@ func preludeSpecNamed(nomi string) *preludeSpec {
 	}
 	panic("irbuild: preludeSpecs has no " + nomi)
 }
-
-// preludeArgUsable reports whether k can be a prelude type argument read off an
-// argument expression.
-//
-// The four untyped literal kinds are excluded: `[]` and `{}` have no type of
-// their own, so binding one would fix the element type from a literal whose
-// real type the program decides elsewhere. Here that would make
-// `Maybe.to_result(m, [])` produce a `Result<T, List<Unit>>`.
-func preludeArgUsable(k kind) bool {
-	switch k.tag {
-	case tagEmptyList, tagEmptyMap, tagEmptySet, tagEmptyVector:
-		return false
-	}
-	// kindInvalid: lookup — a refused operand; the caller reports it by name.
-	return k != kindInvalid
-}

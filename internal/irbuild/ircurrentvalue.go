@@ -199,7 +199,7 @@ func (bl *irScalarBuilder) holdTemp(at ast.Node, v ir.Temp, k kind) ir.Temp {
 // where it is missing with nothing as its `..`. Both edges write the result
 // slot, which is the entry's value.
 func (bl *irScalarBuilder) updateEntry(value ast.Node, key, base ir.Temp, bk kind) (ir.Temp, kind, bool) {
-	if bk.tag != tagMap || bk == kindEmptyMap || bk.comp == nil || len(bk.comp.parts) != 2 {
+	if bk.tag != tagMap || bk.comp == nil || len(bk.comp.parts) != 2 {
 		bl.g.dc.note("a bare `..` at a key of a map whose kind is open")
 		return ir.NoTemp, kindInvalid, false
 	}
@@ -280,7 +280,7 @@ func (bl *irScalarBuilder) setUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bool)
 		return no()
 	}
 	base, bk = p.v, p.k
-	if len(t.Items) == 0 && bk != kindEmptySet {
+	if len(t.Items) == 0 {
 		// `[..maybe]`: the Iter made a Set is the literal.
 		return base, bk, false, true
 	}
@@ -288,17 +288,12 @@ func (bl *irScalarBuilder) setUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bool)
 	items.Spreads = nil
 	// kindInvalid: sentinel — an open base gives the elements no kind.
 	elem := kindInvalid
-	if e, isSet := setElem(bk); isSet && bk != kindEmptySet {
+	if e, isSet := setElem(bk); isSet {
 		elem = e
 	}
 	lit, lk, _, ok := bl.setMakeOf(&items, elem)
 	if !ok {
 		return no()
-	}
-	if bk == kindEmptySet {
-		if base, bk, ok = bl.coerceEmpty(spread, base, bk, lk); !ok {
-			return no()
-		}
 	}
 	if bk != lk || !irRetainedSetKind(lk) {
 		return no()
@@ -395,15 +390,15 @@ func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bo
 		return no()
 	}
 	base, bk = p.v, p.k
-	if len(t.Items) == 0 && bk != kindEmptyVector {
+	if len(t.Items) == 0 {
 		// `[..maybe]`: the Iter made a Vector is the literal.
 		return base, bk, false, true
 	}
 	// kindInvalid: sentinel — an open base gives the elements no kind.
 	elem := kindInvalid
-	if e, isVector := vectorElem(bk); isVector && bk != kindEmptyVector {
+	if e, isVector := vectorElem(bk); isVector {
 		elem = e
-	} else if bk != kindEmptyVector {
+	} else {
 		return no()
 	}
 	items := *t
@@ -411,11 +406,6 @@ func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bo
 	lit, lk, _, ok := bl.vectorMakeOf(&items, elem)
 	if !ok {
 		return no()
-	}
-	if bk == kindEmptyVector {
-		if base, bk, ok = bl.coerceEmpty(spread, base, bk, lk); !ok {
-			return no()
-		}
 	}
 	if lit, lk, ok = bl.coerceEmpty(t, lit, lk, bk); !ok {
 		return no()
