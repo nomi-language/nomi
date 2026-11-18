@@ -75,7 +75,6 @@ func (c *checker) recordDisplays() {
 	if c.fa == nil || len(c.displayUses) == 0 {
 		return
 	}
-	p := c.fa.Program()
 	for _, use := range c.displayUses {
 		if !use.failure {
 			t, ok := c.fa.ExprTypes[use.at]
@@ -85,19 +84,19 @@ func (c *checker) recordDisplays() {
 			if c.fa.HoleDisplays == nil {
 				c.fa.HoleDisplays = map[ast.Node]*DisplayRender{}
 			}
-			c.fa.HoleDisplays[use.at] = displayRenderOf(p, t, 0)
+			c.fa.HoleDisplays[use.at] = c.fa.displayRenderOf(t, 0)
 			continue
 		}
 		switch at := use.at.(type) {
 		case *ast.TaggedString:
 			if rec := c.fa.TypedLiterals[at]; rec != nil {
-				rec.Failure = displayRenderOf(p, use.t, 0)
+				rec.Failure = c.fa.displayRenderOf(use.t, 0)
 			}
 		case *ast.Unwrap:
 			if c.fa.UnwrapFailures == nil {
 				c.fa.UnwrapFailures = map[*ast.Unwrap]*DisplayRender{}
 			}
-			c.fa.UnwrapFailures[at] = displayRenderOf(p, use.t, 0)
+			c.fa.UnwrapFailures[at] = c.fa.displayRenderOf(use.t, 0)
 		}
 	}
 	c.displayUses = nil
@@ -123,7 +122,7 @@ func (fa *FileAnalysis) DisplayAt(r *DisplayRender, by func(*TypeParam_) (Type, 
 	if ContainsTypeParam(t) {
 		return r, false
 	}
-	return displayRenderOf(fa.Program(), t, 0), true
+	return fa.displayRenderOf(t, 0), true
 }
 
 // perInstance reports whether r, or a part of it, is a type parameter's
@@ -153,7 +152,7 @@ func (fa *FileAnalysis) DisplayCallee(m ast.ImplMethodDecl) Callee {
 }
 
 // displayRenderOf is how a value of type t renders by Display.
-func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
+func (fa *FileAnalysis) displayRenderOf(t Type, depth int) *DisplayRender {
 	t = ResolveClosed(t)
 	if refinementOf(t) != nil {
 		// A refinement renders as its base (refinement.go).
@@ -204,7 +203,7 @@ func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
 		}
 		r.Form = DisplayParts
 		for _, e := range tt.Elems {
-			r.Parts = append(r.Parts, displayRenderOf(p, e, depth+1))
+			r.Parts = append(r.Parts, fa.displayRenderOf(e, depth+1))
 		}
 		return r
 	case *AnonStructType:
@@ -214,7 +213,7 @@ func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
 		}
 		r.Form = DisplayParts
 		for _, f := range tt.Fields {
-			r.Parts = append(r.Parts, displayRenderOf(p, f.Type, depth+1))
+			r.Parts = append(r.Parts, fa.displayRenderOf(f.Type, depth+1))
 		}
 		return r
 	}
@@ -223,11 +222,9 @@ func displayRenderOf(p *Program, t Type, depth int) *DisplayRender {
 		return r
 	}
 	r.Form = DisplayImpl
-	if name := concreteTypeName(resolveTypeVar(t)); name != "" && p != nil {
-		if m := implMethodOf(p, "Display", "to_string", resolveTypeVar(t), name); m != nil {
-			r.Method = m
-			r.File, _ = p.ImplMethodFile(m)
-		}
+	if m := fa.implMethodFor(resolveTypeVar(t), "Display", "to_string"); m != nil {
+		r.Method = m
+		r.File, _ = fa.Program().ImplMethodFile(m)
 	}
 	return r
 }

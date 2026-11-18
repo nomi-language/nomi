@@ -61,9 +61,8 @@ func (c *checker) recordOperatorUses() {
 	if c.fa == nil || len(c.operatorUses) == 0 {
 		return
 	}
-	p := c.fa.Program()
 	for _, n := range c.operatorUses {
-		if use := operatorUseOf(p, c.fa, n); use != nil {
+		if use := operatorUseOf(c.fa, n); use != nil {
 			if c.fa.Operators == nil {
 				c.fa.Operators = map[ast.Node]*OperatorUse{}
 			}
@@ -103,7 +102,7 @@ func operatorSubject(fa *FileAnalysis, n ast.Node) (iface, method string, t Type
 
 // operatorUseOf is what the operator n means, nil for an operator over a
 // primitive.
-func operatorUseOf(p *Program, fa *FileAnalysis, n ast.Node) *OperatorUse {
+func operatorUseOf(fa *FileAnalysis, n ast.Node) *OperatorUse {
 	iface, method, lt, ok := operatorSubject(fa, n)
 	if !ok {
 		return nil
@@ -113,30 +112,30 @@ func operatorUseOf(p *Program, fa *FileAnalysis, n ast.Node) *OperatorUse {
 			return &OperatorUse{Form: OperatorByImpl, Impl: impl}
 		}
 	}
-	return interfaceUseFor(p, iface, method, resolveTypeVar(ResolveClosed(lt)))
+	return fa.interfaceUseFor(iface, method, resolveTypeVar(ResolveClosed(lt)))
 }
 
 // interfaceUseFor is what the operator through iface's function method
 // means when the operand implementing it is of type t: the answer its
-// shape decides (shapeUse), else the impl of a declared type, else the
-// answer of a declared type with no impl of iface (noImplUse).
+// shape decides (shapeUse), else the impl of a declared type, from the
+// block a call of the function reaches (implMethodFor, implBlockFor),
+// else, for a declared type with no block of iface, noImplUse's answer.
+// A declared type with several blocks none of which answers has none.
 // operatorUseOf asks it at the type an operator is checked with and
 // OperatorUseAt at an instance's. A call of the same function asks
-// shapeUse and noImplUse too, with its own block resolver between them
-// (callForm), so `a == b` and `Equatable.equal(a, b)` are answered by one
-// rule.
-func interfaceUseFor(p *Program, iface, method string, t Type) *OperatorUse {
+// shapeUse, implBlockFor and noImplUse too (callForm), so `a == b` and
+// `Equatable.equal(a, b)` are answered by one rule.
+func (fa *FileAnalysis) interfaceUseFor(iface, method string, t Type) *OperatorUse {
 	if use, decided := shapeUse(iface, t); decided {
 		return use
 	}
-	name := concreteTypeName(t)
-	if name == "" || p == nil {
+	if fa == nil || concreteTypeName(t) == "" {
 		return nil
 	}
-	if m := implMethodOf(p, iface, method, t, name); m != nil {
+	if m := fa.implMethodFor(t, iface, method); m != nil {
 		return &OperatorUse{Form: OperatorByImpl, Impl: &OperatorImpl{Interface: iface, Receiver: t, Method: m}}
 	}
-	if !p.writesImpl(iface, method, t, name) {
+	if len(fa.implBlocksOf(t, iface, "")) == 0 {
 		return noImplUse(iface, t)
 	}
 	return nil
@@ -185,30 +184,6 @@ func noImplUse(iface string, t Type) *OperatorUse {
 	return nil
 }
 
-// writesImpl reports whether the program's impl index holds a function
-// method of an impl of iface for concrete, a type named receiver.
-func (p *Program) writesImpl(iface, method string, concrete Type, receiver string) bool {
-	idx := p.ImplIndex
-	if idx == nil {
-		return true
-	}
-	var candidates []*ast.FuncDef
-	for _, fn := range idx.IfaceMethodImpls[iface][method] {
-		if fn != nil && idx.ReceiverOf(fn) == receiver {
-			candidates = append(candidates, fn)
-		}
-	}
-	if len(ownReceiverImpls(idx, candidates, concrete, p.entryOrigin())) > 0 {
-		return true
-	}
-	for _, e := range idx.IfaceMethodImplExterns[iface][method] {
-		if e != nil && idx.ImplBlockReceiverExtern[e] == receiver {
-			return true
-		}
-	}
-	return false
-}
-
 // OperatorUseAt is what the operator n means at an instance of the
 // generic body that holds it, whose types by answers for the body's type
 // parameters (ReplaceTypeParams' form). body is the file whose check
@@ -241,5 +216,5 @@ func (fa *FileAnalysis) OperatorUseAt(body *FileAnalysis, n ast.Node, by func(*T
 	if _, still := t.(*TypeParam_); still {
 		return use, false
 	}
-	return interfaceUseFor(fa.Program(), use.Bound, method, t), true
+	return fa.interfaceUseFor(use.Bound, method, t), true
 }

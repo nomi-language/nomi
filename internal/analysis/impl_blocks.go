@@ -12,7 +12,9 @@ import (
 // (implCandidates), and where recv implements the interface at several
 // type arguments, the one at ifaceArgs, the interface instance the call
 // goes through (nil when the call names none). Nil when recv is no known
-// type or no single block answers.
+// type or no single block answers. The one resolver of which impl of an
+// interface a type has: a call's (interfaceImplAt), an operator's and a
+// rendering's (implMethodFor).
 func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs []Type) *ast.ImplBlock {
 	t, _ := knownReceiver(recv)
 	if t == nil || iface == "" {
@@ -74,11 +76,13 @@ func ImplBlockArgsAt(fa *FileAnalysis, ib *ast.ImplBlock, recv Type) (map[string
 }
 
 // implBlocksOf is every impl block of the interface iface (declared by the
-// file of origin) for t, a known receiver type: those for a type of its
-// name whose receiver is t's declaration (a program's `Error` is not
-// std/json's) and whose interface is the one origin declares, each once.
+// file of origin) for t, a nominal receiver type (nominalReceiver):
+// those for a type of its name whose receiver is t's declaration (a
+// program's `Error` is not std/json's, and a type declared inside a body,
+// which no impl can name, has none of a std type of its name) and whose
+// interface is the one origin declares, each once.
 func (fa *FileAnalysis) implBlocksOf(t Type, iface, origin string) []*ImplTypeArgs {
-	_, name := knownReceiver(t)
+	t, name := nominalReceiver(t)
 	want, nominal := nominalOrigin(t)
 	var out []*ImplTypeArgs
 	seen := map[string]bool{}
@@ -100,6 +104,30 @@ func (fa *FileAnalysis) implBlocksOf(t Type, iface, origin string) []*ImplTypeAr
 		}
 	}
 	return out
+}
+
+// ownImpl reports whether impl, an operator's recorded impl, is one of t's,
+// the operand's type (implOfOwnType). TestElaborationGate holds every
+// operator record to it.
+func (fa *FileAnalysis) ownImpl(impl *OperatorImpl, t Type) bool {
+	return impl != nil && fa.implOfOwnType(impl.Method, impl.Interface, t)
+}
+
+// implOfOwnType reports whether m, an impl's function, is one of t's: the
+// block that declares it is one of the blocks of the interface iface whose
+// receiver is t's declaration (implBlocksOf), so not another module's type
+// of t's name, nor, for a type declared inside a body, any type's.
+func (fa *FileAnalysis) implOfOwnType(m ast.ImplMethodDecl, iface string, t Type) bool {
+	held := fa.implBlockHolding(m)
+	if held == nil {
+		return false
+	}
+	for _, b := range fa.implBlocksOf(t, iface, "") {
+		if b.Block == held || implBlockKey(b.Block) == implBlockKey(held) {
+			return true
+		}
+	}
+	return false
 }
 
 // implBlockHolding is the interface impl block that declares decl, an

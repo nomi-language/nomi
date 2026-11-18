@@ -280,6 +280,17 @@ func (fa *FileAnalysis) declaringOrigin(node ast.Node) string {
 // type at the call: no type parameter, no unsolved variable, no interface
 // value. A refinement is its parent, whose impls it has.
 func knownReceiver(t Type) (Type, string) {
+	t, name := nominalReceiver(t)
+	if t == nil || ContainsTypeParam(t) || containsTypeVar(t) {
+		return nil, ""
+	}
+	return t, name
+}
+
+// nominalReceiver is t, a receiver type, and its name when it names one
+// nominal type, whatever its type arguments hold. A refinement is its
+// parent, whose impls it has.
+func nominalReceiver(t Type) (Type, string) {
 	t = resolveTypeVar(t)
 	for {
 		dt := refinementOf(t)
@@ -288,7 +299,7 @@ func knownReceiver(t Type) (Type, string) {
 		}
 		t = resolveTypeVar(DistinctInner(dt))
 	}
-	if t == nil || ContainsTypeParam(t) || containsTypeVar(t) {
+	if t == nil {
 		return nil, ""
 	}
 	name := concreteTypeName(t)

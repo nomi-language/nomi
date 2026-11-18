@@ -21100,7 +21100,7 @@ func (c *checker) attachDispatchImpl(fa *ast.FieldAccess, ifaceName string, conc
 	} else if ext := resolveConcreteImplExtern(c.fa.Program().ImplIndex, ifaceName, fa.Field.Name, concrete); ext != nil {
 		impl = ext
 	}
-	if impl == nil {
+	if impl == nil || !c.fa.implOfOwnType(impl, ifaceName, concrete) {
 		return
 	}
 	fieldPos := Pos{Line: fa.Field.Line, Col: fa.Field.Col}
@@ -21158,7 +21158,18 @@ func (c *checker) attachBareDispatchImplForInterfaceKey(ident *ast.Ident, ifaceN
 	c.fa.References[pos] = &proxy
 }
 
+// resolveImplForInterfaceKey is the impl function a call of the interface
+// ifaceKey names dispatches to on concrete, when it is one of concrete's
+// own declaration's (implOfOwnType).
 func (c *checker) resolveImplForInterfaceKey(ifaceName, ifaceKey, methodName string, concrete Type) ast.ImplMethodDecl {
+	impl := c.resolveImplForInterfaceKeyByName(ifaceName, ifaceKey, methodName, concrete)
+	if impl == nil || !c.fa.implOfOwnType(impl, ifaceName, concrete) {
+		return nil
+	}
+	return impl
+}
+
+func (c *checker) resolveImplForInterfaceKeyByName(ifaceName, ifaceKey, methodName string, concrete Type) ast.ImplMethodDecl {
 	if c == nil || c.fa == nil {
 		return nil
 	}

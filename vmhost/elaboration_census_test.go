@@ -122,7 +122,8 @@ func TestElaborationGate(t *testing.T) {
 // a call leaving defaulted parameters
 // out (CallDefaults), an interpolation hole (HoleDisplays), the error a
 // failed `!` or a fixed typed literal's failing handler shows
-// (UnwrapFailures, TypedLiteral.Failure), an operator (Operators), a value entering an interface (Coercions), a source
+// (UnwrapFailures, TypedLiteral.Failure), an operator (Operators), whose
+// impl is the operand's own type's, a value entering an interface (Coercions), a source
 // entering an `Iter<T>` (IterViews), a value converting below its top
 // (Conversions), how a call of an interface function is answered
 // on a receiver of a known type (Callee.Impl, Callee.Form), an impl block of a generic
@@ -139,6 +140,7 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabOperatorNominal:          true,
 	analysis.ElabOperatorStructural:       true,
 	analysis.ElabOperatorTypeParam:        true,
+	analysis.ElabOperatorForeignImpl:      true,
 	analysis.ElabBoxingUnrecorded:         true,
 	analysis.ElabIterViewUnrecorded:       true,
 	analysis.ElabConversionUnrecorded:     true,

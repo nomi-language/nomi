@@ -354,10 +354,15 @@
 // type with no impl of its own, a block-local type's Debug, a struct's
 // Struct: noImplUse); OperatorDispatched on an interface value; and
 // OperatorPerInstance through a type parameter. An operator asks the
-// same two rules with its own impl lookup between them
-// (interfaceUseFor), so `a == b` and `Equatable.equal(a, b)` are
-// answered alike. TestElaborationGate holds a call on a receiver of a
-// known type to a block or a Form (ElabImplUnrecorded).
+// same two rules with the call's block resolver between them
+// (interfaceUseFor, implMethodFor, implBlockFor), so `a == b` and
+// `Equatable.equal(a, b)` are answered alike. A block is a type's when
+// its receiver is the type's declaration (implBlocksOf): a type declared
+// inside a body, which no impl can name, has none, whatever a std module
+// declares under its name. TestElaborationGate holds a call on a receiver
+// of a known type to a block or a Form (ElabImplUnrecorded), and an
+// operator's recorded impl to one of its operand's type's blocks
+// (ElabOperatorForeignImpl).
 // A generic body is checked once, so a call in it through a type
 // parameter (`T.area(x)`, `Shape.area(x)` with `x: T`, `T.from_json(j)`)
 // records the interface's function, For the type parameter, and no

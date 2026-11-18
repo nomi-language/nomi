@@ -1053,6 +1053,11 @@ const (
 	ElabOperatorNominal    = "implicit: operator impl not recorded (nominal type)"
 	ElabOperatorStructural = "implicit: operator over a structural type, no record"
 	ElabOperatorTypeParam  = "implicit: operator over a type parameter, no record"
+	// ElabOperatorForeignImpl is an operator whose record names an impl
+	// whose block is not one of the operand's type's own (implBlocksOf):
+	// another declaration's of its name, such as a std type's for a type
+	// declared inside a body.
+	ElabOperatorForeignImpl = "implicit: operator impl recorded is another type's"
 )
 
 func (v *elabVerifier) checkOperator(n ast.Node) {
@@ -1066,7 +1071,10 @@ func (v *elabVerifier) checkOperator(n ast.Node) {
 	if _, prim := resolveTypeVar(lt).(*PrimitiveType); prim {
 		return
 	}
-	if v.fa.Operators[n] != nil {
+	if use := v.fa.Operators[n]; use != nil {
+		if use.Form == OperatorByImpl && !v.fa.ownImpl(use.Impl, resolveTypeVar(ResolveClosed(lt))) {
+			v.report(n, "implicit", ElabOperatorForeignImpl, fmt.Sprintf("%s on %s", operatorToken(n), resolveTypeVar(lt)))
+		}
 		return
 	}
 	cat := ElabOperatorNominal
