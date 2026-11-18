@@ -25,10 +25,9 @@ func writeProject(t *testing.T, files map[string]string) string {
 
 // Each entry of the lists that names nothing a list can allow is a
 // diagnostic at its line in nomi.toml: a name that is no std module, a
-// module in go that is neither the project nor one go.mod requires, a
-// module under [capabilities.modules] go.mod does not require. A valid
-// name nothing reaches is not one, and neither is a module in go that
-// binds no Go.
+// module in go or under [capabilities.modules] that is neither the project
+// nor one go.mod requires. A valid name nothing reaches is not one, and
+// neither is a module in go that binds no Go, or the project's own entry.
 func TestCapabilityLists_EntriesThatNameNothing(t *testing.T) {
 	dir := writeProject(t, map[string]string{
 		"app/go.mod": "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
@@ -42,6 +41,7 @@ go = ["example.com/app", "example.com/pricing"]
 go_in_tests = ["example.com/nothing"]
 
 [capabilities.modules]
+"example.com/app" = ["std::io"]
 "example.com/missing" = []
 "example.com/pricing" = ["std::nope"]
 `,
@@ -62,10 +62,10 @@ go_in_tests = ["example.com/nothing"]
 		`nomi.toml:6: help: did you mean "std::lists"?`,
 		"nomi.toml:8: [capabilities] go_in_tests names example.com/nothing, which is neither this project nor a module go.mod requires",
 		"nomi.toml:8: help: this project is example.com/app, and go.mod requires example.com/pricing",
-		"nomi.toml:11: [capabilities.modules] names example.com/missing, which go.mod does not require",
-		"nomi.toml:11: help: go.mod requires example.com/pricing",
-		`nomi.toml:12: [capabilities] modules "example.com/pricing" names std::nope, which is not a std module`,
-		"nomi.toml:12: help: name a std module as an import writes it, such as std::fs",
+		"nomi.toml:12: [capabilities.modules] names example.com/missing, which is neither this project nor a module go.mod requires",
+		"nomi.toml:12: help: this project is example.com/app, and go.mod requires example.com/pricing",
+		`nomi.toml:13: [capabilities] modules "example.com/pricing" names std::nope, which is not a std module`,
+		"nomi.toml:13: help: name a std module as an import writes it, such as std::fs",
 	}, "\n")
 	if got != want {
 		t.Errorf("problems:\n%s\nwant:\n%s", got, want)

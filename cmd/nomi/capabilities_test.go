@@ -106,6 +106,23 @@ func TestCapabilities_NoTableEnforcesNothing(t *testing.T) {
 	}
 }
 
+// A project's entry for its own module, by its [module].name when it has
+// no go.mod, holds main's calls: check --format json reports the read over
+// it, with the project's name as the module in the args. The test, which
+// reads a file too, is held by std alone, so `nomi test` passes.
+func TestCapabilities_TheProjectsOwnEntry(t *testing.T) {
+	dir, _ := capabilityProject(t, "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\n\n"+
+		"[capabilities.modules]\n\"app\" = [\"std::io\"]\n")
+	json := runNomiIn(t, dir, "off", "check", "--format", "json", "main.nomi")
+	if json.exit != 1 || strings.Count(json.stdout, `"code":"capability-not-allowed"`) != 1 ||
+		!strings.Contains(json.stdout, `"code":"capability-not-allowed","args":["std::fs","app","std::io"],"message":"this project's own code reaches std::fs, and its entry under [capabilities.modules] allows it only std::io"`) {
+		t.Errorf("nomi check --format json: want main's read refused over the project's entry, and nothing else\n%s", json)
+	}
+	if test := runNomiIn(t, dir, "off", "test", "main.nomi"); test.exit != 0 {
+		t.Errorf("nomi test: the entry holds no test, want a pass\n%s", test)
+	}
+}
+
 // A dependency that reaches more than its own nomi.toml declares is
 // refused by check, with code capability-not-declared and args naming the
 // call, the module and its own list, though the project allows the call;

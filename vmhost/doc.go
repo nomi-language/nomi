@@ -78,8 +78,12 @@
 // project's entry for the module (a std list, which says nothing of Go),
 // and the [capabilities] table in the module's own nomi.toml (moduleAt
 // reads it, once per module), whose go declares that the module binds Go
-// by listing its own path and never grants it. A call over several is
-// reported once, over the module's own list first
+// by listing its own path and never grants it. The project's own calls are
+// held to two: the project's, and its entry under [capabilities.modules]
+// by its own module path, which notAllowedBy consults as it does a
+// dependency's and which holds no test case (std and std_in_tests hold
+// those). A call over several is reported once, over the module's own list
+// first
 // (CapabilityNotDeclaredCode, whose help puts the fix in that module),
 // then the project's entry, then the project's lists
 // (OutsideCallsNotAllowed). The dependency's own std names are checked by

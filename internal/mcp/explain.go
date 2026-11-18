@@ -26,7 +26,8 @@ var explanations = map[string]string{
 	"capability-not-allowed": "The project's nomi.toml has a `[capabilities]` table, which lists what the program may reach outside " +
 		"itself: files, the network, processes, output and input, the clock, randomness, the environment, tasks, Go bindings. `std` " +
 		"lists the std modules the whole program may call (`std::fs`, as an import writes it), `std_in_tests` adds names for `nomi test`, " +
-		"and `[capabilities.modules]` holds a required module's own files to a std list of their own. `go` lists the modules whose " +
+		"and `[capabilities.modules]` holds a required module's own files, or by the project's own module path the project's " +
+		"files outside its tests, to a std list of their own. `go` lists the modules whose " +
 		"Nomi code may bind Go, by module path as go.mod writes it, the project's own included, and `go_in_tests` adds modules for " +
 		"`nomi test`; which Go package a binding names does not matter. " +
 		"A dependency whose own nomi.toml has a `[capabilities]` table is held to its `std` too, and must list its own path in its " +
@@ -39,7 +40,7 @@ var explanations = map[string]string{
 		"counts. Fix it one of three ways: add the name, or for a Go binding the module, to the list the message names; remove the call; or change how the program " +
 		"reaches it, following the chain: a call in a `Display` body, an interface implementation or a function value nothing needs " +
 		"counts, so move it out of the code the program reaches. Args are the name, the module over its list (empty for the " +
-		"program's), and the names that list allows. For a Go binding they are its name (`go:` and the Go package, which says which " +
+		"program's, the project's own module path for its own entry), and the names that list allows. For a Go binding they are its name (`go:` and the Go package, which says which " +
 		"binding it is), the module that binds Go, which is what to add to `go`, and the modules the list names. A Go program that " +
 		"embeds Nomi can hold it to lists of its own (`vmhost.WithCapabilities`, and `vmhost.WithGo` for Go bindings); a call over " +
 		"them says the host allows it, and the fix is the host's.",

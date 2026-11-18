@@ -13,7 +13,8 @@ import (
 // CapabilityNotAllowedCode is the Code of the diagnostic for an outside
 // call nomi.toml's [capabilities] lists do not allow. Its Args are the
 // call's name (`std::fs`), the module over its list (its Go module path,
-// or "" for the program's list), and then each name that list allows. For
+// the project's own for its own entry under [capabilities.modules], or ""
+// for the program's list), and then each name that list allows. For
 // a Go binding they are its name (`go:` and the package it binds), the
 // module that binds Go (NotAllowed.Binder), the one to list under `go`,
 // and then each module the list lets bind Go.
@@ -168,6 +169,8 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 		switch {
 		case n.Host && tests:
 			who = "this program's tests reach"
+		case n.Over != "" && n.Over == p.projectModule():
+			who, holder, them = "this project's own code reaches", "its entry under [capabilities.modules]", " it"
 		case n.Over != "":
 			who, them = n.Over+" reaches", " it"
 		case tests:

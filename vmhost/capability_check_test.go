@@ -215,3 +215,64 @@ end
 		"std::fs | program | main.nomi:17:21 | [std::io]",
 	)
 }
+
+// The project's own files are held by its entry under
+// [capabilities.modules], keyed by its own module path, beside std: within
+// it the program passes, over it the call is reported over the project's
+// path, and a dependency's calls are held by its own entry, not the
+// project's.
+func TestOutsideCallsNotAllowed_TheProjectsOwnEntry(t *testing.T) {
+	p := pricingProject(t)
+	all := []string{"std::fs", "std::io"}
+	cases := []struct {
+		name  string
+		lists vmhost.Capabilities
+		want  []string
+	}{
+		{"within its entry", vmhost.Capabilities{Std: all, Modules: map[string][]string{"example.com/app": all}}, nil},
+		{"over its entry", vmhost.Capabilities{Std: all, Modules: map[string][]string{"example.com/app": {"std::io"}}}, []string{
+			"std::fs | example.com/app | main.nomi:8:17 | [std::io]",
+		}},
+		{"over its entry and the program's list", vmhost.Capabilities{Std: []string{"std::io"}, Modules: map[string][]string{"example.com/app": {}}}, []string{
+			"std::fs | example.com/app | main.nomi:8:17 | [] | program denies too",
+			"std::io | example.com/app | main.nomi:12:13 | []",
+			"std::io | example.com/app | main.nomi:13:13 | []",
+			"std::fs | program | rules.nomi:7:17 | [std::io]",
+		}},
+		{"a dependency's entry beside it", vmhost.Capabilities{Std: all, Modules: map[string][]string{"example.com/app": all, "example.com/pricing": {"std::io"}}}, []string{
+			"std::fs | example.com/pricing | rules.nomi:7:17 | [std::io]",
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			checkNotAllowed(t, p, vmhost.Roots{}, &c.lists, c.want...)
+		})
+	}
+}
+
+// The project's entry describes the code it ships: main is held by it, and
+// the test cases by std and std_in_tests alone.
+func TestOutsideCallsNotAllowed_TheProjectsEntryHoldsNoTests(t *testing.T) {
+	p := loadProject(t, "main.nomi", map[string]string{
+		"go.mod":    "module example.com/app\n\ngo 1.27.0\n",
+		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"main.nomi": `import
+    std::fs
+    std::io
+end
+
+fn main()
+    io.print("hi")
+end
+
+test "reads"
+    _ = fs.read_text("x")
+    assert 1 == 1
+end
+`})
+	lists := &vmhost.Capabilities{Std: []string{"std::io"}, StdInTests: []string{"std::fs"}, Modules: map[string][]string{"example.com/app": {}}}
+	checkNotAllowed(t, p, vmhost.Roots{}, lists,
+		"std::io | example.com/app | main.nomi:7:13 | []",
+	)
+	checkNotAllowed(t, p, vmhost.Roots{Tests: &vmhost.TestOptions{}}, lists)
+}

@@ -431,7 +431,7 @@ Every key `nomi.toml` accepts:
 | `[capabilities]` | `go` | The modules whose Nomi code may bind Go. |
 | `[capabilities]` | `go_in_tests` | The modules whose code may bind Go in tests besides. |
 | `[capabilities]` | `require_module_lists` | Whether every module the program's code comes from must have a std list. |
-| `[capabilities.modules]` | a module's path | The std modules a required module's own files may reach. |
+| `[capabilities.modules]` | a module's path | The std modules a required module's own files, or the project's own outside its tests, may reach. |
 
 Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In `[capabilities]`, whose keys differ by a word, it says what each key holds instead. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
 
@@ -1213,11 +1213,13 @@ require_module_lists = true
 
 Here `pricing` is Nomi code that computes and reaches nothing, `reports` is Nomi code that reads and writes files, and `pg` is Nomi code over Go that wraps a database driver, and whose Nomi code also uses files. `go` lists `pg`, so its Go bindings may run; `minio` binds Go only in the tests, which use it to start a storage server. No Nomi code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`. `go` is the one list the compiler cannot check: the check does not see what Go code does, so allowing a module's Go is trusting that Go code, and whatever it imports, with files, sockets and the clock.
 
+The project can hold its own code the same way. In a project whose `go.mod` names it `example.com/app`, adding `"example.com/app" = ["std::io"]` under `[capabilities.modules]` lets `reports` read and write files while the project's own files may only print, and its tests may still reach all of `std` and `std_in_tests`.
+
 - `std` is the std modules the program may reach, from any module's code.
 - `std_in_tests` is added to `std` for test cases.
 - `go` is the modules whose Nomi code may bind Go, each by its path as `go.mod` writes it. The project's own bindings are the project's module: its `go.mod`'s module path, or its `[module].name` when it has no `go.mod`. A binding in a module's files is allowed only when `go` lists that module, whichever Go package it binds: Go's standard library, the module's own wrapper package or a third-party package. A module that `go` lists and that binds no Go is not an error.
 - `go_in_tests` is added to `go` for test cases.
-- `[capabilities.modules]` holds a module the project requires, by its path as `go.mod` writes it, to a std list of its own, for the calls written in that module's files. Such a call must be in both lists. An empty list allows nothing. It says nothing of Go, which `go` alone holds.
+- `[capabilities.modules]` holds a module the project requires, by its path as `go.mod` writes it, to a std list of its own, for the calls written in that module's files. Such a call must be in both lists. An entry keyed by the project's own module path (the one `go` names the project by) holds the calls written in the project's own files the same way, except the calls its tests reach, which `std` and `std_in_tests` alone hold. An empty list allows nothing. It says nothing of Go, which `go` alone holds.
 - `require_module_lists = true` makes every module the program's code comes from have a std list: an entry under `[capabilities.modules]`, or a `[capabilities]` table in the module's own `nomi.toml`. Being in `go` is not a std list. A module with neither is an error at that key, one per module. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. std is not a module here. It is false when left out.
 
 A table with no `std` allows no std call, and a table with no `go` lets no module bind Go. So adding a `[capabilities]` table to a project whose dependencies bind Go refuses their bindings until `go` lists those modules.
@@ -1290,7 +1292,7 @@ error: example.com/pg binds Go through go:github.com/jackc/pgx/v5, and nomi.toml
 
 When only the tests reach it, the help names `go_in_tests`.
 
-`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name, the module over its list (empty for the program's own list), then each name that list allows: `"args":["std::http","","std::io","std::fs"]`. For a Go binding they are its name, the module that binds Go, which is what to add to `go`, then each module the list names: `"args":["go:github.com/jackc/pgx/v5","example.com/pg"]`.
+`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name, the module over its list (empty for the program's own list, and the project's own module path for its entry under `[capabilities.modules]`), then each name that list allows: `"args":["std::http","","std::io","std::fs"]`. For a Go binding they are its name, the module that binds Go, which is what to add to `go`, then each module the list names: `"args":["go:github.com/jackc/pgx/v5","example.com/pg"]`.
 
 **A module over its own list.** A call over the list a dependency declares in its own `nomi.toml` has the code `capability-not-declared`, with the same `args`: the name, the module, then each name its own `std` holds, or for a Go binding each module its own `go` lists. The module declares less than its code reaches, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then the project's lists, and the help names the others it is over.
 

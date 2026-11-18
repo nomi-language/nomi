@@ -62,7 +62,7 @@ func (p *Program) manifestPath() (string, []byte) {
 // nomi.toml declares, that names nothing a list can allow: a std module
 // with no outside functions, and a module, in `go` or under
 // [capabilities.modules], that is neither the project nor one go.mod
-// requires. A name that is valid and never reached is not a problem. With
+// requires (unknownModule). A name that is valid and never reached is not a problem. With
 // require_module_lists, each dependency with no std list
 // (requiredModules) is one too, at that key; being in `go` is not a std
 // list.
@@ -99,7 +99,7 @@ func (p *Program) capabilityListProblems() Diagnostics {
 		modules []string
 	}{{"go", c.Go}, {"go_in_tests", c.GoInTests}} {
 		for _, module := range list.modules {
-			if problem, hint := p.unknownGoModule(module); problem != "" {
+			if problem, hint := p.unknownModule(module); problem != "" {
 				at(path, data, analysis.ManifestEntryLine(data, module, "capabilities", list.key),
 					fmt.Sprintf("[capabilities] %s names %s, %s", list.key, module, problem), hint)
 			}
@@ -110,18 +110,10 @@ func (p *Program) capabilityListProblems() Diagnostics {
 		paths = append(paths, module)
 	}
 	sort.Strings(paths)
-	var required []string
-	if len(paths) > 0 {
-		required = p.requiredPaths()
-	}
 	for _, module := range paths {
-		if !slices.Contains(required, module) {
-			line := analysis.ManifestKeyLine(data, "capabilities", "modules", module)
-			hint := "go.mod requires no module"
-			if len(required) > 0 {
-				hint = "go.mod requires " + strings.Join(required, ", ")
-			}
-			at(path, data, line, fmt.Sprintf("[capabilities.modules] names %s, which go.mod does not require", module), hint)
+		if problem, hint := p.unknownModule(module); problem != "" {
+			at(path, data, analysis.ManifestKeyLine(data, "capabilities", "modules", module),
+				fmt.Sprintf("[capabilities.modules] names %s, %s", module, problem), hint)
 			continue
 		}
 		checkNames(fmt.Sprintf("modules %q", module), c.Modules[module], "capabilities", "modules", module)
@@ -180,11 +172,12 @@ func unknownStdName(name string) (problem, hint string) {
 	return "which is not a std module", hint
 }
 
-// unknownGoModule is what is wrong with module, an entry of a list of the
-// modules that may bind Go (nomi.toml's `go` and `go_in_tests`, WithGo),
-// when it is neither the project (projectModule) nor a module go.mod
-// requires, with a hint naming those; both are "" when it is one.
-func (p *Program) unknownGoModule(module string) (problem, hint string) {
+// unknownModule is what is wrong with module, an entry of a list of the
+// modules that may bind Go (nomi.toml's `go` and `go_in_tests`, WithGo) or
+// a key under [capabilities.modules], when it is neither the project
+// (projectModule) nor a module go.mod requires, with a hint naming those;
+// both are "" when it is one.
+func (p *Program) unknownModule(module string) (problem, hint string) {
 	project := p.projectModule()
 	required := p.requiredPaths()
 	if module == project || slices.Contains(required, module) {
@@ -239,7 +232,7 @@ func (p *Program) hostCapabilityProblem() error {
 		if problem := capability.ModuleProblem(module); problem != "" {
 			return fmt.Errorf("vmhost.WithGo: %q %s", module, problem)
 		}
-		if problem, hint := p.unknownGoModule(module); problem != "" {
+		if problem, hint := p.unknownModule(module); problem != "" {
 			return fmt.Errorf("vmhost.WithGo names %s, %s (%s)", module, problem, hint)
 		}
 	}

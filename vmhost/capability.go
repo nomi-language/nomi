@@ -83,12 +83,15 @@ import (
 // Go binding is allowed when the project's `go` lists the module whose
 // file holds it (the project by its own module path, projectModule), and
 // any other call when the project's `std` holds its name. The calls a
-// dependency's files make are held as well to the project's entry for
-// that module, a std list, and to the module's own table from its own
-// nomi.toml (moduleAt): its `std`, and for a Go binding its `go` listing
-// its own path, which declares that it binds Go and never grants it. A
-// call over more than one list is reported once, over the first of the
-// module's own list, the project's entry for it and the program's list.
+// module's files make are held as well to the project's entry for that
+// module under [capabilities.modules], a std list: a dependency's by its
+// path, and the project's own by its module path (projectModule), except
+// in calls the tests reach. A dependency's are held too to its own table
+// from its own nomi.toml (moduleAt): its `std`, and for a Go binding its
+// `go` listing its own path, which declares that it binds Go and never
+// grants it. A call over more than one list is reported once, over the
+// first of the module's own list, the project's entry for it and the
+// program's list.
 // A host's lists (WithCapabilities, WithGo) are a program's lists with no
 // module lists, held beside nomi.toml's, and each call over them is
 // reported again, as the host's.
@@ -497,7 +500,8 @@ type NotAllowed struct {
 	OutsideCall
 	// Over is whose list does not allow the call: the module, by its Go
 	// module path, whose own list or entry under the project's
-	// [capabilities.modules] does not name it, or "" for the program's
+	// [capabilities.modules] does not name it (the project's own module
+	// path, projectModule, for its own entry), or "" for the program's
 	// list.
 	Over string
 	// Declared reports that the list is the module's own: the [capabilities]
@@ -536,7 +540,11 @@ type NotAllowed struct {
 //     module is in Go, with GoInTests when r names tests; any other call's
 //     name is in Std, with StdInTests when r names tests;
 //   - the project's for a module: a call other than a Go binding, in the
-//     files of a module with an entry under Modules, is in that entry;
+//     files of a module with an entry under Modules, is in that entry. The
+//     project's own files are the module named by its own module path
+//     (projectModule), and only when r names no tests: test cases are
+//     held by Std and StdInTests, since the entry describes the code the
+//     project ships;
 //   - the module's own, for a module whose own nomi.toml has a
 //     [capabilities] table: a call other than a Go binding is in that
 //     table's std, and a Go binding needs its go to list the module
@@ -561,7 +569,7 @@ func (p *Program) OutsideCallsNotAllowed(r Roots, lists *Capabilities) []NotAllo
 // list. declared is each module's own table, by its Go module path
 // (declaredLists); nil holds no module to a table of its own. project is
 // the project's module path, which the program's own Go bindings are
-// charged to.
+// charged to and its own entry under [capabilities.modules] is keyed by.
 func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared map[string]*Capabilities, project string) []NotAllowed {
 	if lists == nil {
 		return nil
@@ -579,9 +587,15 @@ func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared
 		}
 		programDenies := !capability.Allows(std, goModules, c.Name, binder)
 		// An entry under [capabilities.modules] holds std names; Go is
-		// held by `go` alone.
-		entry, hasEntry := lists.Modules[c.Module]
-		entryDenies := c.Module != "" && hasEntry && binder == "" && !capability.Allows(entry, nil, c.Name, binder)
+		// held by `go` alone. The project's own files are held by the
+		// entry keyed by its module path, except in calls the tests
+		// reach, which std and std_in_tests alone hold.
+		module := c.Module
+		if module == "" && !tests {
+			module = project
+		}
+		entry, hasEntry := lists.Modules[module]
+		entryDenies := module != "" && hasEntry && binder == "" && !capability.Allows(entry, nil, c.Name, binder)
 		own, hasOwn := declared[c.Module]
 		program := std
 		if binder != "" {
@@ -595,7 +609,7 @@ func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared
 			}
 			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, Binder: binder, Allowed: allowed, EntryDenies: entryDenies, ProgramDenies: programDenies})
 		case entryDenies:
-			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Allowed: entry, ProgramDenies: programDenies})
+			out = append(out, NotAllowed{OutsideCall: c, Over: module, Allowed: entry, ProgramDenies: programDenies})
 		case programDenies:
 			out = append(out, NotAllowed{OutsideCall: c, Binder: binder, Allowed: program})
 		}
