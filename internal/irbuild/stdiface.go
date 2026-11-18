@@ -311,6 +311,19 @@ func stdIfaceOf(d *ifaceDef) (int, bool) {
 	return -1, false
 }
 
+// stdIfaceType is the std interface d stands for: a std module's interface
+// a program holds values as (ifaceDef.stdOrigin), or one with an rt table
+// (stdIfaceOf). Zero for a program's interface.
+func (g *gen) stdIfaceType(d *ifaceDef) analysis.StdType {
+	if d.stdOrigin != "" {
+		return analysis.StdType{Module: d.stdOrigin, Name: d.decl.Name}
+	}
+	if i, shared := stdIfaceOf(d); shared {
+		return analysis.StdType{Module: stdIfaceSpecs[i].module, Name: stdIfaceSpecs[i].nomi}
+	}
+	return analysis.StdType{}
+}
+
 // --- anchoring -------------------------------------------------------------
 
 // stdIfaceAnchors resolves the specs against one module's analysis: the
@@ -668,10 +681,7 @@ func (g *gen) qualifiedStdIface(te ast.TypeExpr) (def *ifaceDef, key string, ok 
 	if !isIface || !strings.HasPrefix(it.Origin, "std/") {
 		return nil, "", false
 	}
-	key = name
-	if _, shadowed := g.ifaceNamed(name); shadowed {
-		key = stdIfaceKey(it.Origin, name)
-	}
+	key = g.stdIfaceImplKey(analysis.StdType{Module: it.Origin, Name: name})
 	g.loadStdIfaces()
 	if i, anchored := g.stdIfaceByName[name]; anchored {
 		def = stdIfaceDefs()[i]
@@ -683,6 +693,16 @@ func (g *gen) qualifiedStdIface(te ast.TypeExpr) (def *ifaceDef, key string, ok 
 // program interface of the same name holds the bare name: `std/calendar.DateParts`.
 func stdIfaceKey(origin, name string) string {
 	return origin + "." + name
+}
+
+// stdIfaceImplKey is the name g files the impls of std interface iface
+// under in implsByIface, and where a lookup of them reads: the bare name,
+// or where g's file declares an interface of that name, stdIfaceKey.
+func (g *gen) stdIfaceImplKey(iface analysis.StdType) string {
+	if _, shadowed := g.ifaceNamed(iface.Name); shadowed {
+		return stdIfaceKey(iface.Module, iface.Name)
+	}
+	return iface.Name
 }
 
 func (g *gen) stdIfaceNamed(name string) (*ifaceDef, bool) {

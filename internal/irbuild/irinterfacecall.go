@@ -285,11 +285,18 @@ func (bl *irScalarBuilder) callerImplPlan(t *ast.Call, args irQualArgs, iface, m
 	if s.caller.reg != nil {
 		gens = append(gens, s.caller.reg.gens...)
 	}
+	// Each gen files its impls of the std interface the call names under
+	// that gen's key for it (stdIfaceImplKey), which a program interface of
+	// the same name does not take.
+	key := func(*gen) string { return iface }
+	if std, named := bl.g.recordedStdIface(t); named {
+		key = func(g *gen) string { return g.stdIfaceImplKey(std) }
+	}
 	for _, g := range gens {
 		if g == nil {
 			continue
 		}
-		if impl := g.implsByIface[iface][recv]; impl != nil {
+		if impl := g.implsByIface[key(g)][recv]; impl != nil {
 			og, d = g, impl
 			break
 		}

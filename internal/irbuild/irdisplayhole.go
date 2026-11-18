@@ -190,6 +190,7 @@ func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind, rec *an
 			Field:  &ast.Ident{Name: "to_string", Line: line, Col: col},
 			Line:   line, Col: col,
 		}
+		carried = bl.g.stdIfaceCallRecord(stdDisplayType, "to_string", 1, vt)
 	case !isNilNode(want):
 		carried.Callee = bl.g.instanceFA().DisplayCallee(want)
 	}

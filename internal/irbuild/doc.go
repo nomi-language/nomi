@@ -268,16 +268,26 @@
 // A receiver that implements a generic interface at several type
 // arguments is resolved by the call's interface instance
 // (Symbol.CallInterface), which the record carries. A call of a std
-// interface's function the builder writes on a value whose checker type
-// it holds (a tuple slot's `Hashable.hash`, a record field's
-// `ToJson.to_json`, `debugOver`'s `Debug.inspect`) carries what the
-// checker records for that call written at the type
-// (`stdIfaceCallRecord`, analysis.FileAnalysis.InterfaceCallee); one on a
-// value held by its kind alone (a std interface value's dispatch entry,
-// `stdProgThunk`; a main's failure) names the interface's function and no
-// type, and is planned by the routes after. They serve calls with no
-// record (an interpolation hole rendered by kind, `Display.to_string`),
-// and one kind of record-named call the declaration lookup does not
+// interface's function the builder writes (a tuple slot's
+// `Hashable.hash`, a record field's `ToJson.to_json`, `to_json_field` and
+// `F.from_json`, `debugOver`'s `Debug.inspect`, a rendering's
+// `Display.to_string`, a std interface value's dispatch entry,
+// `stdProgThunk`) carries what the checker records for that call written
+// at the value's type (`stdIfaceCallRecord`,
+// analysis.FileAnalysis.InterfaceCallee); one on a value held by its kind
+// alone names the interface's function and no type, and is planned by the
+// routes after. Either way the record names the std interface, and the
+// routes that would read the interface off the call's spelling read it off
+// the record instead (`recordedStdIface`): where this file declares an
+// interface of the same name, the spelling reaches that declaration, which
+// is then not the call's (`stdIfaceBeside`), and the std interface's impls
+// are the ones filed under its key whose headers name its declaration
+// (`stdIfaceImplKey`, which filing, `qualifiedStdIface`, and every lookup
+// of a std interface's impls in a program's tables share: `qualImplPlan`,
+// `callerImplPlan`, an assertion subject's Assertable). The routes after
+// serve calls whose record names no function (an interpolation hole
+// rendered by kind, `Display.to_string`), and one kind of record-named
+// call the declaration lookup does not
 // reach: a function of a program's block over a std container called with
 // no operand of the container (`List.from_sql(value)`), whose instance
 // `stdRecvOwnerPlan` reads from the checked result.

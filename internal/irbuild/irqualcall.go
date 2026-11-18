@@ -207,7 +207,7 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 	if _, local := bl.g.types[iface]; local {
 		return no()
 	}
-	if d, isIface := bl.g.ifaceNamed(iface); isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases {
+	if d, isIface := bl.g.ifaceNamed(iface); isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases && !bl.g.namesStdIfaceBeside(t, d) {
 		// A local interface is dispatched through its own table. A std
 		// instance's module, or the module whose cases these are, may
 		// declare the interface its container impl implements
@@ -921,10 +921,19 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 		// run-time type through the function the record names.
 		return p
 	}
-	if d, isIface := bl.g.ifaceNamed(owner); isIface && d != nil {
+	d, isIface := bl.g.ifaceNamed(owner)
+	std, stdDecl, besideStd := bl.g.stdIfaceBeside(t, d)
+	if isIface && d != nil && !besideStd {
 		return bl.concreteInterfacePlan(t, args, d, method)
 	}
-	if p := bl.foreignIfacePlan(t, args, owner, method, nil); p != nil {
+	// A std interface the record names, where this file's own interface
+	// takes its name, is selected among the impls filed under its key whose
+	// headers name its declaration.
+	implsKey, implsOf := owner, ast.Node(nil)
+	if besideStd {
+		implsKey, implsOf = bl.g.stdIfaceImplKey(std), stdDecl
+	}
+	if p := bl.foreignIfacePlan(t, args, implsKey, method, implsOf); p != nil {
 		return p
 	}
 	k := bl.g.qualifierKind(owner)
@@ -1868,6 +1877,51 @@ func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method st
 		return no()
 	}
 	return bl.qualEmit(t, args, plan)
+}
+
+// stdInterfaceDecl is the declaration of std interface iface, or nil when
+// its module declares no interface of that name.
+func stdInterfaceDecl(fa *analysis.FileAnalysis, iface analysis.StdType) *ast.InterfaceDef {
+	sym := stdDeclaringSymbol(fa, iface.Module, iface.Name)
+	if sym == nil || sym.Kind != analysis.SymbolInterface {
+		return nil
+	}
+	decl, _ := sym.Node.(*ast.InterfaceDef)
+	return decl
+}
+
+// recordedStdIface is the std interface the record of t, a call or a call
+// the builder wrote (stdIfaceCallRecord), says it is qualified with, when
+// it names one.
+func (g *gen) recordedStdIface(t *ast.Call) (analysis.StdType, bool) {
+	q := g.routeCallee(t).RouteOwner()
+	return q.Std, q.Kind == analysis.QualInterface && !q.Std.IsZero()
+}
+
+// stdIfaceBeside is the std interface t's record names, and its
+// declaration, when d, the interface t's spelling reaches in this file
+// (ifaceNamed), is a program's other than it: a call the builder wrote of
+// std's `ToJson.to_json_field` in a file that declares its own `interface
+// ToJson`. The call is then std's, and d is not its interface. A std
+// module's own gen holds its interface (std/json's ToJson) as a declaration
+// of its own, which is the one the record names.
+func (g *gen) stdIfaceBeside(t *ast.Call, d *ifaceDef) (analysis.StdType, *ast.InterfaceDef, bool) {
+	std, named := g.recordedStdIface(t)
+	if !named || d == nil || d.stdShared || d.stdOrigin != "" {
+		return analysis.StdType{}, nil, false
+	}
+	decl := stdInterfaceDecl(g.fa, std)
+	if decl == nil || d.decl == decl {
+		return analysis.StdType{}, nil, false
+	}
+	return std, decl, true
+}
+
+// namesStdIfaceBeside reports whether t's record names a std interface
+// that d, the interface t's spelling reaches, is not (stdIfaceBeside).
+func (g *gen) namesStdIfaceBeside(t *ast.Call, d *ifaceDef) bool {
+	_, _, beside := g.stdIfaceBeside(t, d)
+	return beside
 }
 
 // ifaceImplPlanOf plans the call of a program's impl of the interface
