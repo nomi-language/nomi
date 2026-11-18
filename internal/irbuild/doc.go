@@ -1118,7 +1118,11 @@
 // refusal walk, which names why a type has no kind; the construction sites
 // that find a def by a spelled qualifier (`namedType`, the struct literal's
 // qualified head); and the std signature resolvers (`stdTypeKind`), which
-// read a shared std function's signature in its module's anchors.
+// read a shared std function's signature in its module's anchors. A
+// generic template a construction names (`genericTemplateNamed`) is
+// chosen between a block's and the module's of one name by the type the
+// checker gave the use (`blockLocalTemplate`): an instance of a type a body
+// declares is one of the block's template its type parameters are.
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec

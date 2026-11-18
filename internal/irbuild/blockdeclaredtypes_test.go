@@ -231,3 +231,51 @@ end
 	const want = "(False, 2, 2)\nTrue [Instant(3), Instant(4)]\nLong\n"
 	irRunSource(t, src, want)
 }
+
+// A generic type a block declares beside a module-level one of its name is
+// the block's where the checker typed a use as the block's: a struct
+// literal, a struct's call form and an enum's variant call inside the
+// block build the block's instance, and the module's generic function
+// called there, and every use after the block, the module's.
+func TestIRBlockDeclaredTypes_AGenericBesideTheModulesOfItsName(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const src = `import std::io
+
+struct Box<T>
+    v: T
+end
+
+enum Opt<T>
+    Has T
+    Empty
+end
+
+fn make<T>(x: T) -> Box<T>
+    Box{v: x}
+end
+
+fn main()
+    b = Box{v: 1}
+    if b.v > 0 then
+        struct Box<T>
+            w: T
+        end
+        enum Opt<T>
+            Got T
+            Gone
+        end
+        io.inspect(Box{w: "inner"})
+        io.inspect(Box({w: 4}))
+        io.inspect(Opt.Got(2))
+        io.inspect(make(3))
+    end
+    io.inspect(b)
+    io.inspect(Opt.Has(5))
+    io.inspect(make("outer"))
+end
+`
+	const want = "Box{w: \"inner\"}\nBox{w: 4}\nGot(2)\nBox{v: 3}\nBox{v: 1}\nHas(5)\nBox{v: \"outer\"}\n"
+	irRunSource(t, src, want)
+}

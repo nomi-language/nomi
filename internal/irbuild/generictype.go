@@ -695,7 +695,7 @@ func (g *gen) isBoundTypeParam(name string) bool {
 // locally or through a module. The instance's checker types are the types
 // the checker recorded for the arguments (typeExprTypes).
 func (g *gen) userGenericTypeOf(name string, params []ast.TypeExpr) (kind, bool) {
-	_, instantiate, isTemplate := g.genericTemplateNamed(name)
+	_, instantiate, isTemplate := g.genericTemplateNamed(name, nil)
 	if !isTemplate {
 		return kindInvalid, false
 	}
@@ -789,7 +789,7 @@ func (g *gen) projectGenericInstance(params []*analysis.TypeParam_, origin, name
 	} else {
 		tpl := g.blockLocalTemplateOf(params)
 		if tpl == nil {
-			tpl = g.blockLocalTemplate(name)
+			tpl = g.blockLocalTemplate(name, nil)
 		}
 		if tpl == nil {
 			tpl = g.genericTemplates[name]
