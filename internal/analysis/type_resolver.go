@@ -96,7 +96,18 @@ func ResolveDeclaredType(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 // resolveTypeExpr carries `declared` through the whole recursion, so a nested
 // argument is held to the same standard as its head: `List<Box>` in a
 // parameter type rejects the `Box`.
+//
+// Every resolution, nested ones included, goes through here, and with fa
+// set records its type, or that it has none (FileAnalysis.TypeExprTypes).
 func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*TypeParam_, fa *FileAnalysis, declared bool) (Type, error) {
+	t, err := resolveTypeExprNode(te, reg, typeParams, fa, declared)
+	fa.recordTypeExprType(te, t)
+	return t, err
+}
+
+// resolveTypeExprNode is resolveTypeExpr for one node, which records
+// nothing for te itself.
+func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*TypeParam_, fa *FileAnalysis, declared bool) (Type, error) {
 	switch n := te.(type) {
 	case *ast.SimpleType:
 		// Check type params first (for generic T).
@@ -225,6 +236,8 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 					return nil, *terr
 				}
 			}
+			// The member names the same type as the whole.
+			fa.recordTypeExprType(n.Member, t)
 			return t, nil
 		}
 		// A qualified name carrying type arguments — `Probe.Reading<Int>` —
@@ -240,7 +253,9 @@ func resolveTypeExpr(te ast.TypeExpr, reg *TypeRegistry, typeParams map[string]*
 				Line:   member.Line,
 				Col:    member.Col,
 			}
-			return resolveTypeExpr(base, reg, typeParams, fa, declared)
+			t, err := resolveTypeExprNode(base, reg, typeParams, fa, declared)
+			fa.recordTypeExprType(member, t)
+			return t, err
 		}
 		e := TypeError{Line: n.ModuleLine, Col: n.ModuleCol, Message: fmt.Sprintf("unknown type %q", qualName)}.coded(UnknownTypeCode, qualName)
 		if et, ok := reg.Lookup(n.Module).(*EnumType); ok {

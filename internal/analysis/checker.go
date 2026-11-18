@@ -5976,7 +5976,12 @@ func (c *checker) checkImplReceiverDeclared(n *ast.ImplBlock) {
 		return
 	}
 	blockTP, _ := buildImplBlockTypeParams(c.fa, c.reg, n)
-	_, err := ResolveTypeExpr(n.Receiver, c.reg, blockTP, nil)
+	_, err := ResolveTypeExpr(n.Receiver, c.reg, blockTP, c.fa)
+	if IsSynthesizedLine(n.Line) {
+		// A synthesized block's receiver is its declaration's, checked
+		// there; resolving it here records its type.
+		return
+	}
 	if te, isTypeErr := err.(TypeError); isTypeErr && te.Code == UnknownTypeCode {
 		c.report(te)
 		return
@@ -6024,8 +6029,8 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 			return
 		}
 	}
+	c.checkImplReceiverDeclared(n)
 	if !IsSynthesizedLine(n.Line) {
-		c.checkImplReceiverDeclared(n)
 		if n.Interface != nil {
 			c.checkImplInterfaceArgsResolve(n)
 			c.checkImplInstantiations(n)
@@ -6074,9 +6079,11 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	// below would, but without building that error's did-you-mean hint over
 	// every registered name, which nothing reads. The universal Debug impl
 	// synthesized for a type in a file that does not import Debug is this
-	// shape: 44 of them per stdlib load.
+	// shape: 44 of them per stdlib load. The header is recorded as naming
+	// no type (TypeExprTypes), as the failed resolution would record it.
 	if st, ok := n.Interface.(*ast.SimpleType); ok {
 		if _, isParam := blockTP[st.Name]; !isParam && c.reg.Lookup(st.Name) == nil {
+			c.fa.recordTypeExprType(st, nil)
 			return
 		}
 	}

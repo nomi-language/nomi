@@ -264,6 +264,14 @@ type FileBodies struct {
 	// the first record.
 	ExprTypes     map[ast.Node]Type
 	ExpectedTypes map[ast.Node]Type
+	// TypeExprTypes maps each type expression the checker resolved, a
+	// nested one included (the `Int` of `Box<Int>`), to the type it
+	// resolved to where it is written: inside a generic declaration the
+	// type mentions the declaration's parameters (`List<T>`), never an
+	// instance. One that failed to resolve is recorded with a nil type:
+	// the check reported why, or, on a derive-synthesis line, dropped the
+	// error. Nil until the first record.
+	TypeExprTypes map[ast.TypeExpr]Type
 	// RedundantAscriptions holds each `value as Type` whose value has that
 	// type without it (ascription.go), which the editor marks as
 	// unnecessary. Nil until the first record.

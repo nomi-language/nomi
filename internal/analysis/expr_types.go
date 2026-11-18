@@ -14,6 +14,24 @@ func (fa *FileAnalysis) recordExprType(node ast.Node, t Type) {
 	fa.ExprTypes[node] = t
 }
 
+// recordTypeExprType notes the type te resolved to, nil when it did not
+// resolve (FileAnalysis.TypeExprTypes). A type expression resolved twice
+// keeps the later type, and a failure keeps an earlier type.
+func (fa *FileAnalysis) recordTypeExprType(te ast.TypeExpr, t Type) {
+	if fa == nil {
+		return
+	}
+	if fa.TypeExprTypes == nil {
+		fa.TypeExprTypes = map[ast.TypeExpr]Type{}
+	}
+	if t == nil {
+		if _, done := fa.TypeExprTypes[te]; done {
+			return
+		}
+	}
+	fa.TypeExprTypes[te] = t
+}
+
 // recordExpectedType notes the type node was checked against
 // (FileAnalysis.ExpectedTypes).
 func (fa *FileAnalysis) recordExpectedType(node ast.Node, t Type) {
