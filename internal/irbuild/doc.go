@@ -224,8 +224,8 @@
 // where they run: an interface value's receiver, and a type parameter's
 // the instance's types do not resolve (a parameter whose frame has no
 // checker type, `maxSubstWithoutCheckerTypes`, as a std interface
-// default's instance binds its `self` by kind alone; a type argument that
-// is a tuple, an anonymous
+// default's instance at a std interface value's dispatch entry binds its
+// `self` by kind alone; a type argument that is a tuple, an anonymous
 // struct, an interface type or a type with several blocks). They serve
 // calls with no record (code the builder writes, such
 // as an interpolation hole's `Display.to_string`), and one kind of
@@ -886,17 +886,33 @@
 // call's instance and a std template called by name; `literalTypeArgs`,
 // `projectGenericInstance` and `templateInstanceOf` for a generic type's
 // instance; analysis.ImplBlockTypeArgs for the generic interface an impl
-// block implements (`ifaceInstArgs`). A recorded type that names an
+// block implements (`ifaceInstArgs`), which the std generic interface a
+// program's block binds into (`stdProgInst`) and a generic interface a
+// solved type names (`projectIfaceInst`) carry too; the call's
+// `calleeTypedArgs` for a generic interface's parameter default
+// (`ifaceDefaultFrameAt`, `fnSig.ifaceTypes`). An entry that reads a kind
+// off something the checker typed reads the type at the same place: an
+// operand's type in ExprTypes (`operandCheckerType`) for a std container
+// impl a receiver selects, a std interface default's `self` and the value
+// `io.print` or `dbg` renders; a rendering's Type for a hole; the call's
+// `For` for a default's receiver no operand holds; the enclosing frame's
+// type for `T.method(...)` (`stdKindQualCall`'s `kt`). Which of an impl
+// block's parameters a receiver's type binds is the checker's match of
+// the block's recorded receiver against it (analysis.ImplBlockArgsAt), for
+// a std container's block (`stdRecvTypes`) and a program's block over one
+// (`stdRecvImplAt`). A recorded type that names an
 // enclosing instance's type parameters has that instance's types put in
 // (`checkerTypeArg`, over analysis.ReplaceTypeParams). An instance is
 // interned by its kinds, so it carries the types of the first construction
 // that had them, and a generic type's instance adopts them from a later
-// one. Entries that read their arguments off an annotation (a generic
-// type's instance spelled `Box<Int>`, a generic typealias or refinement), a
-// receiver kind (`stdRecvTypeArgs`, a std container impl at a program type)
-// or an operand's kind (the std instances the builder asks for itself:
-// Debug, boxing, iterator bodies) have none, and the builder never builds
-// one from a kind. A call's and an operator's record is read at these
+// one. What has none: an instance spelled in an annotation (a generic
+// type's instance spelled `Box<Int>`, a generic typealias or refinement,
+// and the impls of such an instance), since the checker keeps no resolved
+// type for a type expression; and an instance asked for at a kind with no
+// expression behind it (a sort's comparator over an element kind, a
+// runtime Debug renderer's nested parts, a box's or a std interface
+// value's dispatch entry, a part of a checked result), with what those
+// reach. The builder never builds a checker type from a kind. A call's and an operator's record is read at these
 // types inside the instance ("Qualified calls from their records",
 // "Operators from their records"). In a test binary, or
 // with NOMI_SUBST_VERIFY=1, each is held to its kind (`verifySubst`: the
