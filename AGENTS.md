@@ -523,7 +523,11 @@ until you do).
    (`vmhost.TargetLacks`, `vmhost.Program.CheckTarget`). A function that
    computes its answer from its operands alone and acts on nothing outside
    the machine gets `Pure`, so a refinement rule or a typed literal's
-   handler may call it; unset, a call to it is an effect.
+   handler may call it; unset, a call to it is an effect. A row that is not
+   `Pure` sets `World: Inside` or `World: Outside`, whether a call to it
+   acts on or reads from anything outside the machine (the
+   `internal/stdlibbindings` package doc, "Outside calls");
+   `TestEveryRowDecidesItsWorld` fails for one that sets neither.
 3. `go generate ./internal/stdlibadapters`.
 4. Add recorded cases for the new row (`internal/stdlibadapters/testdata/*.golden`).
 5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.
