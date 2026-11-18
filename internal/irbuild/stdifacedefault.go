@@ -28,8 +28,10 @@ import (
 // What reaches it is a call the checker resolved to the interface's
 // function (a SymbolInterfaceMethod reference) that no impl writes:
 // `Int.min(3, 4)`, `Comparable.min(3, 4)`, `Version.min(a, b)` on a derived
-// impl, and the same calls inside a generic body once its type argument is
-// known. So do calls the builder writes, which carry no reference: a
+// impl, the interface named through its module in a file that declares an
+// interface of its name (`json.ToJson.to_json_field(s)`, by
+// stdModuleIfaceCall), and the same calls inside a generic body once its
+// type argument is known. So do calls the builder writes, which carry no reference: a
 // record field's `ToJson.to_json_field(f)` and a dispatch entry's
 // (`stdProgThunk`), qualified by the interface, and a derived body's
 // `T.from_missing()` at a kind no impl of which writes it

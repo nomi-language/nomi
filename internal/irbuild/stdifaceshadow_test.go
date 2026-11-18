@@ -103,6 +103,28 @@ end
 `, "{\"n\":1,\"user\":{\"name\":\"a\"}}\n{\"m\":3,\"n\":2,\"user\":{\"name\":\"e\"}}\n{\"name\":\"d\"}\n{\"name\":\"b\"}\n\"local c\"\n\"local 4\"\n")
 }
 
+// A default of std's ToJson written through its module,
+// `json.ToJson.to_json_field(s)`, in a file that declares its own
+// `interface ToJson`, is std's default at the receiver. The route for a std
+// interface named through its module found only impls that write the
+// function, and refused the call.
+func TestIRStdIface_AQualifiedDefaultBesideALocalInterfaceOfItsName(t *testing.T) {
+	verifyLambdaProgram(t, `import
+    std::io
+    std::json
+end
+
+interface ToJson
+    fn to_json(value: self) -> String
+end
+
+fn main()
+    f = json.ToJson.to_json_field("ann")
+    io.print("${f}")
+end
+`, "Some(\"ann\")\n")
+}
+
 // A record decoded in a file that declares its own `interface FromJson`,
 // with an impl of it beside std's for the field's type, reads the field by
 // std's impl, which the builder's `F.from_json` call names by its record.
