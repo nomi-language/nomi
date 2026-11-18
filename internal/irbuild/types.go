@@ -1066,38 +1066,19 @@ func (g *gen) settleLowerable(order []*typeDef) {
 	}
 }
 
-// typeOf is the kind a declared type annotation names, or kindInvalid.
-//
-// Four forms name a lowerable type. *ast.SimpleType names a scalar, a declared
-// struct/enum/distinct, or an interface existential. *ast.FuncType names a
-// function type; the SAME node with a nil Return names a TUPLE type, because
-// `(Int, String)` and `(Int) -> String` differ only in the arrow.
-// *ast.GenericType names `List<T>`. All three of the latter are STRUCTURAL —
-// their identity is interned (see composite.go), not declared.
-//
-// A *ast.QualifiedType names a NAMESPACED declaration — `pub enum Probe.Reading`
-// declared beside its owner `Probe` — and resolves through the same table under
-// its whole dotted name. See namespacedType in sigreason.go for why the lookup
-// cannot be confused with an `Enum.Variant` reading.
-//
-// An *ast.AnonStructType names a RECORD — structural like the tuple form, and
-// canonicalized by field name so `{x: Int, y: Int}` and `{y: Int, x: Int}` are
-// one kind. See anonstruct.go.
-//
-// A SelfType or any other GenericType is by construction outside the subset;
-// sigreason.go names WHICH of those it was, so a signature position reports the
-// type's own gap rather than the position's shape.
+// typeOf is the kind a written type annotation names, or kindInvalid: the
+// projection of the type the checker recorded for te (recordedTypeExpr,
+// project). The builder resolves no written type by name; a type with no
+// representation projects to kindInvalid, and sigreason.go names why.
 func (g *gen) typeOf(te ast.TypeExpr) kind {
-	g.typeOfDepth++
-	defer func() { g.typeOfDepth-- }()
-	k := g.typeOfExpr(te)
-	if substVerify && g.typeOfDepth == 1 {
-		g.verifyTypeOf(te, k)
+	rec, ok := g.recordedTypeExpr(te)
+	if !ok {
+		return kindInvalid
 	}
-	return k
+	return g.project(rec)
 }
 
-// typeOfExpr is typeOf before verifyTypeOf checks it.
+// typeOfExpr is the by-name resolution typeOf no longer calls.
 func (g *gen) typeOfExpr(te ast.TypeExpr) kind {
 	if k, isDefault := g.defaultArgKinds[te]; isDefault {
 		return k

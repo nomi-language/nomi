@@ -72,7 +72,7 @@ func TestGenStructSigAndAnnotationPathsAgree(t *testing.T) {
 		if lib.Primitives.Lookup(s.nomi) != nil {
 			item = ""
 		}
-		te := parseStdTypeExprImporting(t, item, src)
+		te, ty := parseStdTypeImporting(t, item, src)
 		gt, isGeneric := te.(*ast.GenericType)
 		if !isGeneric {
 			t.Fatalf("%s parsed as %T, not a generic type", src, te)
@@ -92,14 +92,12 @@ func TestGenStructSigAndAnnotationPathsAgree(t *testing.T) {
 			continue
 		}
 
-		// The annotation path, in a gen over the SAME module, so `g.genStructs`
-		// and `anchors.genStructs` are resolved against one analysis.
-		// typeOfDepth 1: the helper is asked directly, of a node another
-		// analysis checked, so verifyTypeOf has no record to hold it to.
-		g := &gen{fa: fa, typeOfDepth: 1}
-		annKind, annHandled := g.stdGenStructTypeOf(gt)
+		// The annotation path: typeOf, the projection of the type the
+		// checker recorded for the annotation, in a gen over the SAME module.
+		g := &gen{fa: fa}
+		annKind, annHandled := g.project(ty), ty != nil
 		if !annHandled || annKind == kindInvalid {
-			t.Errorf("stdGenStructTypeOf declined or refused %s (handled=%v) while "+
+			t.Errorf("the annotation's projection declined or refused %s (recorded=%v) while "+
 				"genStructSigKind admitted it. The two paths disagree about which instances "+
 				"exist, which is the drift a shared intern table cannot detect: both would "+
 				"still return a kind, and only one call site would get it", src, annHandled)
@@ -235,7 +233,8 @@ func TestStdRangeConstructorsLower(t *testing.T) {
 // TestGenHostSigAndAnnotationPathsAgree is TestGenStructSigAndAnnotationPathsAgree
 // for the generic std host types (`stdGenHostSpecs`): at every row, in the
 // declaring module, the SIGNATURE path (genHostSigKind, through stdTypeKind)
-// and the ANNOTATION path (stdGenHostTypeOf) give the same interned def. It goes
+// and the ANNOTATION path (typeOf, the projection of the checker's type)
+// give the same interned def. It goes
 // through stdTypeKind rather than calling genHostSigKind directly, so it also
 // guards the wiring: before that arm existed, `Vector<String>` in a shared std
 // signature refused as outside the scalar subset.
@@ -258,7 +257,7 @@ func TestGenHostSigAndAnnotationPathsAgree(t *testing.T) {
 		if lib.Primitives.Lookup(s.nomi) != nil {
 			item = ""
 		}
-		te := parseStdTypeExprImporting(t, item, src)
+		te, ty := parseStdTypeImporting(t, item, src)
 		gt, isGeneric := te.(*ast.GenericType)
 		if !isGeneric {
 			t.Fatalf("%s parsed as %T, not a generic type", src, te)
@@ -269,10 +268,8 @@ func TestGenHostSigAndAnnotationPathsAgree(t *testing.T) {
 				"signature naming it is outside the scalar subset", src)
 			continue
 		}
-		// typeOfDepth 1: the helper is asked directly, of a node another
-		// analysis checked, so verifyTypeOf has no record to hold it to.
-		g := &gen{fa: fa, typeOfDepth: 1}
-		annKind, handled := g.stdGenHostTypeOf(gt)
+		g := &gen{fa: fa}
+		annKind, handled := g.project(ty), ty != nil
 		if !handled || annKind != sigKind {
 			t.Errorf("%s: the annotation path gives %s (handled=%v) and the signature path %s",
 				src, annKind.nomi(), handled, sigKind.nomi())
