@@ -128,7 +128,7 @@ func (bl *irScalarBuilder) tupleHashOf(t *ast.Call, subj ir.Temp, sk kind, st an
 			Args: []ast.Node{&ast.Ident{Name: name, Line: line}},
 			Line: line,
 		}
-		bl.g.carryCall(hash, bl.g.stdIfaceCallRecord(stdHashable, "hash", partCheckerType(st, sk, i)))
+		bl.g.carryCall(hash, bl.g.stdIfaceCallRecord(stdHashable, "hash", 1, partCheckerType(st, sk, i)))
 		if mix == nil {
 			mix = hash
 			continue

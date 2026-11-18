@@ -7140,12 +7140,14 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if ifExpr, ok := ungroupExpr(rhs).(*ast.If); ok && ifExpr.Cond == nil {
 				pipeIf = ifExpr
 				right = c.checkIfWithConditionType(ifExpr, n.Left, left, expected)
+				c.fa.recordExprType(ifExpr, right)
 			}
 		}
 		if pipeTry == nil && pipeAssertion == nil && !pipeDbg && pipeIf == nil {
 			if caseExpr, ok := ungroupExpr(rhs).(*ast.Case); ok && caseExpr.Value == nil {
 				pipeCase = caseExpr
 				right = c.checkCaseWithScrutineeType(caseExpr, left, expected)
+				c.fa.recordExprType(caseExpr, right)
 			}
 		}
 		if pipeTry == nil && pipeAssertion == nil && !pipeDbg && pipeIf == nil && pipeCase == nil {
