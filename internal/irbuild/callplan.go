@@ -238,34 +238,6 @@ func (g *gen) verifyDispatched(t *ast.Call) {
 	}
 }
 
-// compareDispatched fails, under substVerify, when the routes by name
-// plan the call t otherwise than the record's dispatch (dispatchedMethod)
-// would: d's function m dispatched on the operand at, or for a nil m, no
-// dispatch on an interface value. p is the plan the routes by name made.
-func (g *gen) compareDispatched(t *ast.Call, d *ifaceDef, m *ifaceMethod, at int, p *irQualPlan) {
-	if !substVerify || t == nil || g.srcFA() == nil {
-		return
-	}
-	var why string
-	switch {
-	case m == nil && p != nil && p.dispatch:
-		why = fmt.Sprintf("the routes by name dispatch %s, and the record names no dispatch on an interface value", p.name)
-	case m == nil:
-		return
-	case p == nil:
-		why = fmt.Sprintf("the record dispatches %s.%s, and the routes by name plan nothing", d.nomi, m.name)
-	case !p.dispatch:
-		why = fmt.Sprintf("the record dispatches %s.%s, and the routes by name call %s statically", d.nomi, m.name, p.name)
-	case p.token != any(m):
-		why = fmt.Sprintf("the record dispatches %s.%s, and the routes by name dispatch %s", d.nomi, m.name, p.name)
-	case p.dispatchAt != m.shape.recvAt() || at != p.dispatchAt:
-		why = fmt.Sprintf("the record dispatches %s.%s on operand %d, and the routes by name on %d", d.nomi, m.name, at, p.dispatchAt)
-	default:
-		return
-	}
-	g.calleeMismatch(t.Line, t.Col, why)
-}
-
 // shellSource is the declaration n stands for: the Go-bound `host fn` a
 // shell is (hostShellOf), else n.
 func shellSource(n ast.Node) ast.Node {

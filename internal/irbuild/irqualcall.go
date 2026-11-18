@@ -936,22 +936,27 @@ func irQualIsLocal(bl *irScalarBuilder, name string) bool {
 }
 
 // qualImplPlan resolves `Owner.method(args)`: from the function the call's
-// record names (recordedCallPlan), else by the owner's spelling and the
-// operands' kinds, this module's own impl blocks first, then the stdlib
-// index. The later routes serve a call the record leaves to dispatch where
-// it runs, a call with no record, and a recorded function recordedCallPlan
-// does not reach (irbuild package doc, "Qualified calls from their
-// records").
+// record names (recordedCallPlan), else, for a call the record leaves to
+// dispatch where it runs on a receiver held as an interface value, from the
+// interface function it names (dispatchedCallPlan), else by the owner's
+// spelling and the operands' kinds, this module's own impl blocks first,
+// then the stdlib index. The later routes serve a call the record leaves
+// to dispatch whose receiver the builder holds as a value of a known type,
+// a call with no record, and a recorded function recordedCallPlan does not
+// reach (irbuild package doc, "Qualified calls from their records").
 //
 // A local receiver's implementation takes precedence over a stdlib type with
 // the same spelling. The stdlib resolver independently rejects local shadows.
-func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, method string) (plan *irQualPlan) {
+func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	key := owner + "." + method
 	if p := bl.recordedCallPlan(t, args, key); p != nil {
 		return p
 	}
-	d, m, at := bl.dispatchedMethod(t, args)
-	defer func() { bl.g.compareDispatched(t, d, m, at, plan) }()
+	if p := bl.dispatchedCallPlan(t, args); p != nil {
+		// A receiver held as an interface value: dispatched on its
+		// run-time type through the function the record names.
+		return p
+	}
 	if d, isIface := bl.g.ifaceNamed(owner); isIface && d != nil {
 		if pd := bl.g.stdProgOwnIface(d); pd != nil {
 			// `ToJson.to_json(value)` in a std instance over a value its
