@@ -383,6 +383,18 @@
 // TestTypeQualCallNameTestsOnlyGoDown counts the tests of a call's
 // spelling `typeQualCall` still makes.
 //
+// A qualified call of an interface's function is answered by an impl,
+// by dispatch on an interface value, or structurally (a tuple's hash, an
+// anonymous struct's JSON, the equality of a type with no impl of its
+// own), and the checker records which (analysis.Callee.Form, by the rules
+// an operator's OperatorUse.Form follows). Within a route, `typeQualCall`
+// still picks the structural routine by the operand's kind, since the
+// routines also serve calls with no answer recorded: those the builder
+// writes holding a kind alone (a main's failure rendering), a receiver
+// the checker left with an open variable, and a per-instance record a std
+// instance's frame cannot resolve. Under test `verifyCallForm` holds
+// each pick to the record where there is one.
+//
 // Two sites lower code the checker never checked, and mark it so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count): the
 // universal Debug of a type declared inside a body, which
