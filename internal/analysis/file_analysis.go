@@ -317,11 +317,29 @@ type FileBodies struct {
 	// (typed_literal_record.go). The editor's hover reads it. Nil until
 	// the first record.
 	TypedLiterals map[*ast.TaggedString]*TypedLiteral
-	// PatternTypes maps each list, vector, set, map, struct and tuple
-	// pattern, and each `_` pattern, the checker checked to the type of the
-	// value it matches. The editor's hover reads it to say what a pattern
-	// matches and what a `_` discards. Nil until the first record.
+	// PatternTypes maps each pattern the checker checked against a known
+	// type, a nested one included, to the type of the value it matches:
+	// a `case` arm's, a binding's, a parameter's, a lambda parameter's,
+	// an `if` or `is` pattern's, a subtests row's, and a distinct
+	// destructure statement (`JobId(n) = job`). A pattern whose head names a
+	// type (`Point{x, y}`, `JobId(n)`, `self(n)`) names the type it matches:
+	// the checker requires the head to name the value's own type. A
+	// parameter's pattern is typed when the declarations are typed
+	// (keptDecls.patternTypes holds that share), its parts when the body is
+	// checked. Inside a generic declaration the type mentions the
+	// declaration's parameters. The editor's hover reads it to say what a
+	// pattern matches and what a `_` discards, and the IR builder reads it
+	// for the kind of the value each pattern takes apart. Nil until the
+	// first record.
 	PatternTypes map[ast.Node]Type
+	// PatternVariants maps the head of each pattern that names a variant
+	// (the `Some` of `Some(x)`, `Shape.Circle(r)`, `.Rect{w:, h:}`,
+	// `Bag.Items[a, b]`, and of a destructure statement over a one-variant
+	// enum) to the variant's declared name in the enum PatternTypes records
+	// for the pattern: an alias an import gave the variant is followed. A
+	// head is the type expression TypeExprTypes leaves out, and this is
+	// what it means. Nil until the first record.
+	PatternVariants map[ast.TypeExpr]string
 	// OperatorImpls maps each binary operator the checker resolved to an
 	// impl (`+ - * /` through `Add` and the others, `== !=` through
 	// `Equatable`, `< <= > >=` through `Comparable`) to that impl
@@ -566,6 +584,10 @@ type keptDecls struct {
 	// BuildTypes resolves in declarations. The declaration nodes outlive a
 	// rebuild (a recheck grafts new bodies into them), so the records do.
 	typeExprs map[ast.TypeExpr]Type
+	// patternTypes are the declarations' share of PatternTypes: the type
+	// of each parameter's pattern, which BuildTypes works out from its
+	// annotation or its head.
+	patternTypes map[ast.Node]Type
 	// typed are the types BuildTypes gives symbols the bodies walk defines:
 	// a function's parameters and type parameters, which are defined again,
 	// as new symbols, where the body is walked.
@@ -604,6 +626,7 @@ func (fa *FileAnalysis) keepDecls(b *builder) {
 		errors:              slices.Clone(fa.TypeErrors),
 		blockImports:        maps.Clone(fa.BlockImportScopes),
 		typeExprs:           maps.Clone(fa.TypeExprTypes),
+		patternTypes:        maps.Clone(fa.PatternTypes),
 		symbols:             maps.Clone(fa.ModuleScope.Symbols),
 		scopes:              len(fa.ModuleScope.Children),
 		builder:             b,
@@ -628,9 +651,10 @@ func cloneManifest(m map[string]map[string][]Recording) map[string]map[string][]
 }
 
 // typingDecls runs typeDecls, BuildTypes' work on fa's declarations, and
-// when fa is kept records the references and the type expressions' types
-// it writes. They go in maps of their own, which are then laid over
-// fa.References and fa.TypeExprTypes: nothing typeDecls does reads either.
+// when fa is kept records the references, the type expressions' types and
+// the parameter patterns' types it writes. They go in maps of their own,
+// which are then laid over fa.References, fa.TypeExprTypes and
+// fa.PatternTypes: nothing typeDecls does reads any of them.
 func (fa *FileAnalysis) typingDecls(typeDecls func()) {
 	k := fa.keptDecls()
 	if k == nil || k.typing {
@@ -640,8 +664,8 @@ func (fa *FileAnalysis) typingDecls(typeDecls func()) {
 		typeDecls()
 		return
 	}
-	refs, typeExprs := fa.References, fa.TypeExprTypes
-	fa.References, fa.TypeExprTypes = map[Pos]*Symbol{}, nil
+	refs, typeExprs, patternTypes := fa.References, fa.TypeExprTypes, fa.PatternTypes
+	fa.References, fa.TypeExprTypes, fa.PatternTypes = map[Pos]*Symbol{}, nil, nil
 	k.typing = true
 	typeDecls()
 	k.typing = false
@@ -650,19 +674,28 @@ func (fa *FileAnalysis) typingDecls(typeDecls func()) {
 		refs[pos] = sym
 	}
 	fa.References = refs
-	if len(fa.TypeExprTypes) > 0 {
-		if k.typeExprs == nil {
-			k.typeExprs = make(map[ast.TypeExpr]Type, len(fa.TypeExprTypes))
-		}
-		if typeExprs == nil {
-			typeExprs = make(map[ast.TypeExpr]Type, len(fa.TypeExprTypes))
-		}
-		for te, t := range fa.TypeExprTypes {
-			k.typeExprs[te] = t
-			typeExprs[te] = t
-		}
+	fa.TypeExprTypes = keepTyped(&k.typeExprs, typeExprs, fa.TypeExprTypes)
+	fa.PatternTypes = keepTyped(&k.patternTypes, patternTypes, fa.PatternTypes)
+}
+
+// keepTyped lays typed, the records one typingDecls step wrote, over
+// onto, the table as it stood before the step, and adds them to kept, the
+// declarations' share. It answers the table.
+func keepTyped[K comparable](kept *map[K]Type, onto, typed map[K]Type) map[K]Type {
+	if len(typed) == 0 {
+		return onto
 	}
-	fa.TypeExprTypes = typeExprs
+	if *kept == nil {
+		*kept = make(map[K]Type, len(typed))
+	}
+	if onto == nil {
+		onto = make(map[K]Type, len(typed))
+	}
+	for key, t := range typed {
+		(*kept)[key] = t
+		onto[key] = t
+	}
+	return onto
 }
 
 // attachDeclType gives sym, the symbol at pos in fa.Definitions, the type
@@ -732,6 +765,7 @@ func (fa *FileAnalysis) walkBodies(nodes []ast.Node, resetSymbols bool) bool {
 		TypeErrors:        slices.Clone(k.errors),
 		BlockImportScopes: maps.Clone(k.blockImports),
 		TypeExprTypes:     maps.Clone(k.typeExprs),
+		PatternTypes:      maps.Clone(k.patternTypes),
 		generation:        bodyGenerations.Add(1),
 	}
 	if resetSymbols {

@@ -14059,6 +14059,7 @@ func (c *checker) checkDistinctDestructure(n *ast.DistinctDestructure) Type {
 	if !c.patternNamesDistinct(prefix, dt, n.Line, n.Col) {
 		return TypeUnit
 	}
+	c.fa.recordPatternType(n, dt)
 
 	if n.Binding != nil {
 		sym := c.fa.Definitions[Pos{Line: n.Binding.Line, Col: n.Binding.Col}]
@@ -14099,6 +14100,10 @@ func (c *checker) checkSingleVariantDestructure(n *ast.DistinctDestructure, et *
 	if name != v.Name {
 		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("variant %s not found in enum %s", name, et.Name)}.WithHint(didYouMean(name, variantNames(et))))
 		return
+	}
+	c.fa.recordPatternType(n, et)
+	if n.TypeNameExpr != nil {
+		c.fa.recordPatternVariant(n.TypeNameExpr, v.Name)
 	}
 	subs := enumTypeArgSubs(et)
 	var payload Type
@@ -17222,6 +17227,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("variant %s not found in enum %s", variantName, et.Name)}.WithHint(didYouMean(variantName, variantNames(et))))
 			return
 		}
+		c.fa.recordPatternVariant(n.Variant, found.Name)
 		// Bare-prefix variant patterns are accepted only when the bare
 		// name is an actual variant binding in scope: prelude variants or
 		// drill-through selective imports such as
@@ -17399,6 +17405,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 				}
 				return
 			}
+			c.fa.recordPatternVariant(n.TypeName, vd.Name)
 			// Bare-prefix struct-variant pattern (`Rect{w:, h:}` against an
 			// enum scrutinee): the same rule as EnumPattern's above, so a
 			// drill-through import (`import shapes.Holder.{Of}`) is
@@ -17551,6 +17558,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					"variant %s belongs to %s, not scrutinee type %s",
 					vname, pet.Name, et.Name))
 			}
+			c.fa.recordPatternVariant(n.TypeName, vname)
 			payload = substituteScrutineeArgs(payload, et)
 			lt, ok := payload.(*ListType)
 			if !ok {
@@ -17661,6 +17669,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 					"variant %s belongs to %s, not scrutinee type %s",
 					vname, pet.Name, et.Name))
 			}
+			c.fa.recordPatternVariant(n.TypeName, vname)
 			payload = substituteScrutineeArgs(payload, et)
 			mt, ok := payload.(*MapType)
 			if !ok {
