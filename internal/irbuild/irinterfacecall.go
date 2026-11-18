@@ -3,9 +3,108 @@ package irbuild
 import (
 	"slices"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
+
+// dispatchedCallPlan is the plan of the qualified call t the checker left
+// to dispatch where it runs (analysis.CalleeInterface with no Impl; inside
+// an instance, the record at the instance's types, calleeAt) when its
+// receiver is held as an interface value: a dispatch on that value's
+// run-time type through the interface function the record names
+// (dispatchedMethod), built by erasedInterfacePlan. A conjunction's
+// receiver enters as the member that declares the function
+// (conjReceiver). Nil for any other call: one whose record names a
+// function, and one whose receiver is a value of a known type, which a
+// later route calls statically (an interface's default lowered for one
+// implementor, a value written `as` an interface, which stays the value it
+// is).
+func (bl *irScalarBuilder) dispatchedCallPlan(t *ast.Call, args irQualArgs) *irQualPlan {
+	d, m, at := bl.dispatchedMethod(t, args)
+	if m == nil {
+		return nil
+	}
+	if irConjKind(args.kinds[at]) {
+		// `Priced.price(item)` for an `item: Priced and Costed`: the
+		// receiver is a Priced value already (conjunction.go).
+		v, k, ok := bl.conjReceiver(t, args.temps[at], args.kinds[at], d)
+		if !ok {
+			return nil
+		}
+		args.temps = slices.Clone(args.temps)
+		args.kinds = slices.Clone(args.kinds)
+		args.temps[at], args.kinds[at] = v, k
+	}
+	return bl.erasedInterfacePlan(t, args, d, m)
+}
+
+// dispatchedMethod is, for the call t the checker left to dispatch where
+// it runs, the interface its receiver is held as (d), the function of d
+// the record names (m: its Decl, found by its declaration), and the
+// operand at the function's receiver (at, from the placement record). A
+// nil m when the record names something else, and when the receiver is
+// not held as an interface value or the interface it is held as declares
+// no such function.
+func (bl *irScalarBuilder) dispatchedMethod(t *ast.Call, args irQualArgs) (d *ifaceDef, m *ifaceMethod, at int) {
+	if !args.ok {
+		return nil, nil, -1
+	}
+	c := bl.g.calleeAt(t)
+	im, ok := c.Decl.(*ast.InterfaceMethod)
+	if c.Kind != analysis.CalleeInterface || c.Impl != nil || !ok {
+		return nil, nil, -1
+	}
+	at = bl.g.receiverArg(t, im)
+	if at < 0 || at >= len(args.kinds) {
+		return nil, nil, -1
+	}
+	for _, k := range conjMembers(args.kinds[at]) {
+		if m := bl.g.recordedMethod(k.iface, c); m != nil {
+			return k.iface, m, at
+		}
+	}
+	return nil, nil, -1
+}
+
+// receiverArg is the index of the operand of t at the receiver of the
+// interface function im, from the checker's placement of t's arguments
+// (callPlan); -1 when im takes no receiver or no operand fills it.
+func (g *gen) receiverArg(t *ast.Call, im *ast.InterfaceMethod) int {
+	recv := selfShapeOf(im.Params, im.ReturnTypeExpr).recvAt()
+	if recv < 0 || g.resolvedCallOf(t) == nil {
+		return -1
+	}
+	plan, ok := g.callPlan(t, len(im.Params))
+	if !ok {
+		return -1
+	}
+	return slices.Index(plan.slots, recv)
+}
+
+// recordedMethod is d's function the record c names: its Decl, the same
+// std function in another parse of its module (sameDecl), or, for a std
+// interface's def (stdOrigin), the function its module declares at the
+// Decl's position, as sameImplBlock matches a block: the def is resolved
+// from the shared stdlib's parse of the module when it is first built, and
+// a later check of the module's bodies parses it again. Nil when d declares
+// no such function.
+func (g *gen) recordedMethod(d *ifaceDef, c analysis.Callee) *ifaceMethod {
+	im, ok := c.Decl.(*ast.InterfaceMethod)
+	if d == nil || !ok {
+		return nil
+	}
+	for _, m := range d.order {
+		switch {
+		case m.decl == nil:
+		case m.decl == im, sameDecl(c.Decl, m.decl, c.Std, g.stdFuncIn(c.Std, m.decl)):
+			return m
+		case d.stdOrigin != "" && d.stdOrigin == c.Std.Module && m.decl.Line == im.Line && m.decl.Col == im.Col:
+			return m
+		}
+	}
+	return nil
+}
 
 // erasedInterfacePlan dispatches on an erased receiver: the table keyed by
 // the receiver's box, every self-typed operand opened with `.V`, and every

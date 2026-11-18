@@ -945,11 +945,13 @@ func irQualIsLocal(bl *irScalarBuilder, name string) bool {
 //
 // A local receiver's implementation takes precedence over a stdlib type with
 // the same spelling. The stdlib resolver independently rejects local shadows.
-func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
+func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, method string) (plan *irQualPlan) {
 	key := owner + "." + method
 	if p := bl.recordedCallPlan(t, args, key); p != nil {
 		return p
 	}
+	d, m, at := bl.dispatchedMethod(t, args)
+	defer func() { bl.g.compareDispatched(t, d, m, at, plan) }()
 	if d, isIface := bl.g.ifaceNamed(owner); isIface && d != nil {
 		if pd := bl.g.stdProgOwnIface(d); pd != nil {
 			// `ToJson.to_json(value)` in a std instance over a value its
