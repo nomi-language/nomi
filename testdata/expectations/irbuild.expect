@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 382
+records 383
 declared-cases 0
 failing 85
 C assert_subject_test.nomi@295b6bb031afecb5
@@ -8885,6 +8885,46 @@ T 1
 T 0
 T --- stderr ---
 T line 5: `NonZeroInt.try_from(n)` found nothing
+T
+C main.nomi@b2effdd841ce139e
+E 0
+N 0
+H 112f29f08558d075af0d2f7833c164a535d5238b5f0777c30307bdb72c926179
+S -- main.nomi 569 --
+S import std::io
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Point
+S end
+S
+S derive Equatable for Circle
+S
+S derive Equatable for Shape
+S
+S fn same(value: Shape, other: Shape) -> String
+S     case value
+S         .Circle{radius: _} -> "${value == other} ${other != value}"
+S         .Point -> "point"
+S     end
+S end
+S
+S fn main()
+S     c = Circle{radius: 1.0}
+S     s: Shape = Shape.Point
+S     io.print("${c == s} ${s != c} ${c == Circle{radius: 1.0}}")
+S     io.print(same(Circle{radius: 1.0}, Circle{radius: 1.0}))
+S     io.print(same(Circle{radius: 1.0}, Shape.Point))
+S end
+S
+S
+T False True True
+T True False
+T False True
 T
 C main.nomi@b5b4c32cf20badf4
 E 0

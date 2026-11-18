@@ -103,13 +103,20 @@ func operatorSubject(fa *FileAnalysis, n ast.Node) (iface, method string, t Type
 
 // comparedOperand is the operand of the comparison n, whose operands have
 // types left and right, whose type answers it: the left one, except where
-// the right one is an interface value and the left one is not. There the
-// concrete value is held as the interface value it is compared with, and
-// `==` and `!=` compare the two by their run-time types (spec §12
-// *Interface values*), on either side; an ordering is the interface
-// value's, which has none.
+// the right one is the wider. The right one is wider where it is an
+// interface value and the left one is not: the concrete value is held as
+// the interface value it is compared with, and `==` and `!=` compare the
+// two by their run-time types (spec §12 *Interface values*), on either
+// side; an ordering is the interface value's, which has none. It is wider
+// too where the left one enters it by `embeds` alone (differsByEmbeds): in
+// `circle == shape` the Circle is the Shape it widens into, as the
+// operands are checked (checkOperandAgainst), and the two compare as
+// Shapes.
 func comparedOperand(n *ast.Binary, left, right Type) (ast.Node, Type) {
 	if isInterfaceValue(right) && !isInterfaceValue(left) {
+		return n.Right, right
+	}
+	if left != nil && right != nil && !TypesIdentical(resolveTypeVar(left), resolveTypeVar(right)) && differsByEmbeds(right, left) {
 		return n.Right, right
 	}
 	return n.Left, left
