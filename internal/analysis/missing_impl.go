@@ -422,7 +422,7 @@ func missingImplError(iface, typeName string, recs []Recording, typeDecls map[st
 		// instead.
 		return e.WithHint(stdTypeHelp(iface, typeName, primary.TypeOrigin, nil))
 	}
-	return e.WithHint(missingImplHelp(iface, shown, recs))
+	return e.WithHint(missingImplHelp(iface, shown, primary.TypeOrigin, recs))
 }
 
 // builtinPrimitive reports whether a demand for typeName of origin is for
@@ -481,18 +481,22 @@ func stdTypeHelp(iface, typeName, origin string, implementers []string) string {
 	return stdOnlyHelp(typeName, iface, implementers)
 }
 
-// missingImplHelp is the help line for a type that has no impl of iface,
-// from names alone (DetectMissingImpls), for the demands recs: an operator
-// interface's block shape, a derive when iface is derivable, or an impl
-// block. boundHelp is the call-site bound check's, which knows the
-// interface's functions.
+// missingImplHelp is the help line for a type of origin that has no impl
+// of iface, from names alone (DetectMissingImpls), for the demands recs: an
+// operator interface's block shape, a derive when iface is derivable, or an
+// impl block. A type declared inside a body can have neither, so its help
+// is bodyTypeHelp's. boundHelp is the call-site bound check's, which knows
+// the interface's functions.
 //
 // For Equatable or Hashable, a declared type with equality meets either
 // with no impl (structural_bounds.go), so the checker records such a
 // demand only for a type that holds a value with none. A derive's demand
 // says what that is when the derive found it (DeriveCtx.NoEquality); when
 // it did not, the help claims nothing about the type's parts.
-func missingImplHelp(iface, typeName string, recs []Recording) string {
+func missingImplHelp(iface, typeName, origin string, recs []Recording) string {
+	if IsBodyOrigin(origin) {
+		return bodyTypeHelp(iface, typeName)
+	}
 	if opIface, ok := operatorInterfaceByName(iface); ok {
 		return fmt.Sprintf("write an `impl %s<Rhs, Out> for %s` block with `fn %s(lhs: %s, rhs: Rhs) -> Out`",
 			opIface.Interface, typeName, opIface.Method, typeName)
@@ -520,12 +524,21 @@ func missingImplHelp(iface, typeName string, recs []Recording) string {
 	return fmt.Sprintf("write an `impl %s for %s` block", iface, typeName)
 }
 
+// bodyTypeHelp is the help for typeName, a type declared inside a body,
+// that has no impl of iface. An impl and a derive stand only at module
+// level, and no impl can name a body's type (BodyOrigin), so the fix is to
+// declare the type at module level.
+func bodyTypeHelp(iface, typeName string) string {
+	return fmt.Sprintf("`%s` is declared inside a body, where it can have no impl or derive; declare it at module level to give it an impl of `%s`", typeName, iface)
+}
+
 // boundHelp is the help line for concrete, which does not implement bound.
 // The orphan rule allows `impl bound for concrete` only where the program
 // declares one of the two:
 //
 //   - it declares concrete: `derive` when bound is derivable, and an impl
-//     block with bound's own required functions at concrete;
+//     block with bound's own required functions at concrete, unless
+//     concrete is declared inside a body (bodyTypeHelp);
 //   - it declares bound only: the impl block;
 //   - it declares neither (`Unit` where std's `Hashable` is required): that
 //     only std can write the impl, and what the author can do instead
@@ -561,12 +574,12 @@ func (c *checker) boundHelp(concrete Type, bound *InterfaceType) string {
 		return help
 	}
 	ownsType := programDeclares(concrete)
+	origin, _ := nominalOrigin(resolveTypeVar(concrete))
 	if !ownsType && IsStdlibKey(bound.Origin) {
-		origin, _ := nominalOrigin(resolveTypeVar(concrete))
 		return stdTypeHelp(bound.Name, name, origin, c.implementersOf(bound.Name))
 	}
-	if _, ok := operatorInterfaceByName(bound.Name); ok {
-		return missingImplHelp(bound.Name, name, nil)
+	if _, ok := operatorInterfaceByName(bound.Name); ok || IsBodyOrigin(origin) {
+		return missingImplHelp(bound.Name, name, origin, nil)
 	}
 	impl := fmt.Sprintf("write an `impl %s for %s` block", bound, name)
 	if sigs := c.requiredSignatures(bound, concrete); len(sigs) > 0 {

@@ -94,7 +94,7 @@ end
 
 // `==` and `!=` on a type declared in a block compare by its shape, though
 // a std module declares a type of its name with an impl of Equatable of its
-// own: std/calendar's DateTime and std/phrase's Noun write theirs by hand,
+// own: std/calendar's DateTime and OffsetDateTime write theirs by hand,
 // std/xml's Token and std/log's Level derive theirs. No impl can name a
 // block's type, so none of those is its.
 func TestIRBlockDeclaredTypes_EqualityIsTheirOwn(t *testing.T) {
@@ -109,7 +109,7 @@ fn main()
         zone:          String
     end
 
-    struct Noun
+    struct OffsetDateTime
         name:  String
         table: String
     end
@@ -124,8 +124,8 @@ fn main()
     a = DateTime{instant_nanos: 1, zone: "UTC"}
     b = DateTime{instant_nanos: 1, zone: "CET"}
     io.inspect((a == b, a != b, a == a, Equatable.equal(a, b)))
-    n = Noun{name: "book", table: "a"}
-    m = Noun{name: "book", table: "b"}
+    n = OffsetDateTime{name: "book", table: "a"}
+    m = OffsetDateTime{name: "book", table: "b"}
     io.inspect((n == m, n != m, n == n, Equatable.equal(n, m)))
     io.inspect((Token("a") == Token("b"), Token("a") != Token("a")))
     io.inspect((Level.Debug == Level.Info, Level.Info != Level.Info))
@@ -208,8 +208,8 @@ fn dates() -> String
         Hashable.hash(Date.Later(1)) == Hashable.hash(Date.Later(1))
     end
     f = fn x: Int ->
-        type Decimal Int
-        Debug.inspect([Decimal(x), Decimal(x + 1)])
+        type Instant Int
+        Debug.inspect([Instant(x), Instant(x + 1)])
     end
     "${inner()} ${f(3)}"
 end
@@ -228,6 +228,6 @@ fn main()
     io.print(other())
 end
 `
-	const want = "(False, 2, 2)\nTrue [Decimal(3), Decimal(4)]\nLong\n"
+	const want = "(False, 2, 2)\nTrue [Instant(3), Instant(4)]\nLong\n"
 	irRunSource(t, src, want)
 }

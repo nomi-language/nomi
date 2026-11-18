@@ -3858,7 +3858,14 @@ lambda does, and takes no `pub`. A nested type's name is a type in every
 annotation of that block. An `impl` or a `derive` may not stand in a body:
 ``an `impl` block must appear at module top-level, not inside a body``, and
 ``a `derive` declaration must appear at module top-level, not inside a body``.
-Nor may a subtype or a validated type (§4 *Validated types*).
+Nor may a subtype or a validated type (§4 *Validated types*). So a nested
+type has no impl, and a use that needs one (`a + b`, `a < b`, `"${a}"`) is
+an error whose help says to declare the type at module level, even when a
+std type of its name has the impl. A nested type may share a top-level
+type's name and is then its own type, but it may not take a name the
+prelude binds (§14 *Prelude*), as a top-level declaration may not:
+``type name 'String' is reserved by the language and cannot be redeclared
+as a struct; pick a different name (e.g. `struct MyString`)``.
 
 ### Parameters
 

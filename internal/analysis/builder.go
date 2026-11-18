@@ -601,17 +601,22 @@ func findContextType(modules map[string]*Scope) Type {
 }
 
 // checkReservedTypeName errors when `name` shadows a language-provided
-// type the program can see — i.e. a name already defined in a parent
-// (prelude) scope. `kind` is the user-facing description of what's
-// being declared ("struct", "enum", "typealias", "distinct type") —
-// surfaced in the error message. The caller should still register the
+// type the program can see — i.e. a name defined in the scope above the
+// file's module scope (the prelude). The rule is the same for a
+// declaration inside a body: the stub of a module-level declaration and
+// the define of a body's (defineStruct, defineEnum, defineTypeDef,
+// defineTypeAlias, defineInterface) both call it, and it looks above the
+// file scope, so a body type may still share a module-level type's name.
+// `kind` is the user-facing description of what's being declared
+// ("struct", "enum", "typealias", "distinct type") — surfaced in the
+// error message. The caller should still register the
 // symbol so downstream analysis produces fewer cascading errors.
 //
 // Pre-stdlib-as-package: this guarded against a curated `reservedTypeNames`
 // set (Int / Float / String / List / Maybe / Result / Display / …).
-// Post-cutover: the parent scope is the auto-prepended prelude, so the
+// Post-cutover: the file scope's parent is the auto-prepended prelude, so the
 // parent-scope check IS the prelude-shadowing check — no curated list
-// needed. Any name in scope.Parent is, by construction, a prelude
+// needed. Any name above the file scope is, by construction, a prelude
 // re-export. The reserved-name diagnostic is now self-derived from
 // whatever prelude.nomi actually re-exports rather than a hand-
 // maintained Go constant the spec had to track.
@@ -686,14 +691,14 @@ func findContextType(modules map[string]*Scope) Type {
 // prelude re-export occupies every user file's scope unasked and Nomi has
 // no syntax that disambiguates a local declaration from it, whereas a name
 // the user must import is a name the user chose and can stop choosing.
-func (b *builder) checkReservedTypeName(scope *Scope, name, kind string, line, col int) {
+func (b *builder) checkReservedTypeName(name, kind string, line, col int) {
 	if strings.Contains(name, ".") {
 		return
 	}
-	if scope == nil || scope.Parent == nil {
+	if b.fileScope == nil || b.fileScope.Parent == nil {
 		return
 	}
-	if existing := scope.Parent.Lookup(name); existing == nil {
+	if existing := b.fileScope.Parent.Lookup(name); existing == nil {
 		return
 	}
 	if b.file.reservedNames == nil {
@@ -2173,6 +2178,7 @@ func (b *builder) defineInterfaceMethodSymbols(n *ast.InterfaceDef, iface *Symbo
 func (b *builder) defineInterface(n *ast.InterfaceDef, scope *Scope) *Scope {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
+		b.checkReservedTypeName(n.Name, "interface", n.Line, n.Col)
 		sym := &Symbol{
 			Name:    n.Name,
 			Kind:    SymbolInterface,
@@ -2227,6 +2233,7 @@ func (b *builder) defineInterface(n *ast.InterfaceDef, scope *Scope) *Scope {
 func (b *builder) defineTypeDef(n *ast.TypeDef, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
+		b.checkReservedTypeName(n.Name, "distinct type", n.Line, n.Col)
 		sym := &Symbol{
 			Name:   n.Name,
 			Kind:   SymbolType,
@@ -2252,6 +2259,7 @@ func (b *builder) defineTypeDef(n *ast.TypeDef, scope *Scope) {
 func (b *builder) defineTypeAlias(n *ast.TypeAlias, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
+		b.checkReservedTypeName(n.Name, "typealias", n.Line, n.Col)
 		sym := &Symbol{
 			Name:   n.Name,
 			Kind:   SymbolTypeAlias,
@@ -2287,6 +2295,7 @@ func (b *builder) defineEnum(n *ast.EnumDef, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	enumSym := b.file.Definitions[pos]
 	if enumSym == nil {
+		b.checkReservedTypeName(n.Name, "enum", n.Line, n.Col)
 		enumSym = &Symbol{
 			Name:    n.Name,
 			Kind:    SymbolEnum,
@@ -2376,6 +2385,7 @@ func (b *builder) defineEnum(n *ast.EnumDef, scope *Scope) {
 func (b *builder) defineStruct(n *ast.StructDef, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if _, alreadyDefined := b.file.Definitions[pos]; !alreadyDefined {
+		b.checkReservedTypeName(n.Name, "struct", n.Line, n.Col)
 		sym := &Symbol{
 			Name:    n.Name,
 			Kind:    SymbolStruct,
@@ -2748,7 +2758,7 @@ func (b *builder) defineStructStub(n *ast.StructDef, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; alreadyDefined {
 		return
 	}
-	b.checkReservedTypeName(scope, n.Name, "struct", n.Line, n.Col)
+	b.checkReservedTypeName(n.Name, "struct", n.Line, n.Col)
 	sourceFile := ""
 	if n.Opaque {
 		sourceFile = b.file.FilePath
@@ -2845,7 +2855,7 @@ func (b *builder) defineEnumStub(n *ast.EnumDef, scope *Scope) {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	enumSym := b.file.Definitions[pos]
 	if enumSym == nil {
-		b.checkReservedTypeName(scope, n.Name, "enum", n.Line, n.Col)
+		b.checkReservedTypeName(n.Name, "enum", n.Line, n.Col)
 		// Opacity propagation: parallel to defineStructStub, mirror n.Opaque
 		// onto the enum symbol so EnumType.Opaque (set by type_builder from
 		// sym.Opaque) and the destructuring boundary check fire.
@@ -2965,7 +2975,7 @@ func (b *builder) defineTypeDefStub(n *ast.TypeDef, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; alreadyDefined {
 		return
 	}
-	b.checkReservedTypeName(scope, n.Name, "distinct type", n.Line, n.Col)
+	b.checkReservedTypeName(n.Name, "distinct type", n.Line, n.Col)
 	sourceFile := ""
 	if n.Opaque {
 		sourceFile = b.file.FilePath
@@ -2996,7 +3006,7 @@ func (b *builder) defineTypeAliasStub(n *ast.TypeAlias, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; alreadyDefined {
 		return
 	}
-	b.checkReservedTypeName(scope, n.Name, "typealias", n.Line, n.Col)
+	b.checkReservedTypeName(n.Name, "typealias", n.Line, n.Col)
 	sym := &Symbol{
 		Name:   n.Name,
 		Kind:   SymbolTypeAlias,
@@ -3030,7 +3040,7 @@ func (b *builder) defineInterfaceStub(n *ast.InterfaceDef, scope *Scope) {
 	if _, alreadyDefined := b.file.Definitions[pos]; alreadyDefined {
 		return
 	}
-	b.checkReservedTypeName(scope, n.Name, "interface", n.Line, n.Col)
+	b.checkReservedTypeName(n.Name, "interface", n.Line, n.Col)
 	sym := &Symbol{
 		Name:    n.Name,
 		Kind:    SymbolInterface,
