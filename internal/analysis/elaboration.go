@@ -32,8 +32,9 @@ func (v ElabViolation) String() string {
 // fa analyzed, whose top-level declarations are nodes, and returns every
 // place it did not. It reads only what the checker recorded (ExprTypes,
 // ExpectedTypes, References and each reference's CallType and
-// DispatchImpl, Calls, Operators, CallDefaults, HoleDisplays, Coercions,
-// IterViews, Conversions, the `?` markers) and changes nothing.
+// DispatchImpl, Calls, Operators, CallDefaults, HoleDisplays,
+// UnwrapFailures, TypedLiterals, Coercions, IterViews, Conversions, the `?`
+// markers) and changes nothing.
 // vmhost's TestElaborationGate fails on its call and expression categories,
 // in derived bodies too (the analysis package doc, "Elaboration").
 //
@@ -65,7 +66,9 @@ func (v ElabViolation) String() string {
 //     call that leaves defaulted parameters out has the record of what fills
 //     them (CallDefaults; a pipe stage's subject fills a slot), each
 //     interpolation hole has the record of how its value renders
-//     (HoleDisplays), and an expression of a concrete type checked against
+//     (HoleDisplays), as does the error of a `!` over a Result
+//     (UnwrapFailures) and of a fixed typed literal whose handler can fail
+//     (TypedLiteral.Failure), and an expression of a concrete type checked against
 //     an interface type has the record of the interface value it becomes
 //     (Coercions), unless it is the receiver of a call of an interface
 //     function. A source checked against an `Iter<T>` position, which the
@@ -342,6 +345,9 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 		v.checkTryMarker(n, n.Line, n.Col, "`?`")
 	case *ast.Unwrap:
 		v.checkTryMarker(n, n.Line, n.Col, "`!`")
+		v.checkUnwrapFailure(n)
+	case *ast.TaggedString:
+		v.checkLiteralFailure(n)
 	case *ast.StringInterp:
 		// One read as a typed literal (TargetLiterals) passes its holes to
 		// the literal's handler, not through Display.
@@ -914,6 +920,58 @@ func (v *elabVerifier) checkInterpolation(parts []ast.StringPart) {
 // ElabDisplayUnrecorded is the category of an interpolation hole with no
 // record of how its value renders (FileAnalysis.HoleDisplays).
 const ElabDisplayUnrecorded = "implicit: interpolation's Display call not recorded"
+
+// checkUnwrapFailure holds a `!` over a Result, as its marker records it,
+// to a record of how its error renders (FileAnalysis.UnwrapFailures).
+func (v *elabVerifier) checkUnwrapFailure(n *ast.Unwrap) {
+	sym := v.fa.References[Pos{Line: n.Line, Col: n.Col}]
+	if sym == nil || sym.TryOp == nil {
+		return
+	}
+	if et, ok := resolveTypeVar(sym.TryOp.InputTy).(*EnumType); !ok || et.Name != "Result" {
+		return
+	}
+	if v.fa.UnwrapFailures[n] == nil {
+		v.report(n, "implicit", ElabFailureDisplayUnrecorded, "`!` over "+sym.TryOp.InputTy.String())
+	}
+}
+
+// checkLiteralFailure holds a checked literal (CheckedLiterals), whose
+// check can refuse it, and a fixed typed literal whose `Literal` handler
+// returns a Result, the handler the tag's reference names, to a record of
+// how the error renders (TypedLiteral.Failure).
+func (v *elabVerifier) checkLiteralFailure(n *ast.TaggedString) {
+	rec := v.fa.TypedLiterals[n]
+	if rec != nil && v.fa.CheckedLiterals[n] && rec.Failure == nil {
+		v.report(n, "implicit", ElabFailureDisplayUnrecorded, n.Tag+" checked literal")
+		return
+	}
+	if rec == nil || rec.Interface != "Literal" || !n.Fixed() {
+		return
+	}
+	sym := v.fa.References[Pos{Line: n.Line, Col: max(n.Col-len(n.Tag), 1)}]
+	p := v.fa.Program()
+	if sym == nil || sym.DispatchImpl == nil || p == nil || p.ImplIndex == nil {
+		return
+	}
+	impl, isFn := sym.DispatchImpl.(*ast.FuncDef)
+	if !isFn {
+		return
+	}
+	ft, ok := p.ImplIndex.ImplFuncTypes[impl].(*FuncType)
+	if !ok {
+		return
+	}
+	if _, e := FixedLiteralType(true, ft.Return); e != nil && rec.Failure == nil {
+		v.report(n, "implicit", ElabFailureDisplayUnrecorded, n.Tag+" literal")
+	}
+}
+
+// ElabFailureDisplayUnrecorded is the category of a `!` over a Result, a
+// checked literal, or a fixed typed literal whose handler can fail, with
+// no record of how the error it shows renders
+// (FileAnalysis.UnwrapFailures, TypedLiteral.Failure).
+const ElabFailureDisplayUnrecorded = "implicit: failure's Display call not recorded"
 
 func symbolKindName(k SymbolKind) string {
 	switch k {

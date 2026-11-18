@@ -18,10 +18,11 @@ type checker struct {
 	// once to learn its type (widenedForLiteral), so a literal inside it
 	// is not probed again.
 	probingLiteral bool
-	// displayHoles is each interpolation hole checked so far, whose
-	// rendering recordHoleDisplays records once the file's variables are
-	// closed.
-	displayHoles []ast.Node
+	// displayUses is each value rendered by Display checked so far, an
+	// interpolation hole or the error a typed literal's or a `!`'s failure
+	// shows, whose rendering recordDisplays records once the file's
+	// variables are closed.
+	displayUses []displayUse
 	// operatorUses is each operator checked so far that may go through an
 	// interface (a binary operator, a prefix `~~~`), whose meaning
 	// recordOperatorUses records once the file's variables are closed.
@@ -1660,7 +1661,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.settleCallDefaults()
 	c.settleCallees()
 	c.recordCallInterfaces(nodes)
-	c.recordHoleDisplays()
+	c.recordDisplays()
 	c.recordOperatorUses()
 	c.recordCoercions(nodes)
 	// The application-field roots and the file's boot errors are reported
@@ -5237,7 +5238,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		for _, part := range n.Parts {
 			if se, ok := part.(ast.StringExpr); ok {
 				partTy := c.checkNode(se.Expr)
-				c.displayHoles = append(c.displayHoles, se.Expr)
+				c.displayUses = append(c.displayUses, displayUse{at: se.Expr})
 				line, col := slotPosition(se)
 				// The demand recurses into type arguments as `io.print`'s
 				// `where T: Display` does: `"${[q]}"` renders q through Display.
@@ -21591,6 +21592,9 @@ func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, ch
 			c.fa.CheckedLiterals = map[*ast.TaggedString]bool{}
 		}
 		c.fa.CheckedLiterals[n] = true
+		if err := c.checkedLiteralFailure(n); err != nil {
+			c.displayUses = append(c.displayUses, displayUse{at: n, t: err, failure: true})
+		}
 		return c.checkedLiteralTypeArgs(n, ret)
 	}
 	if typed := regexLiteralType(n, ret); typed != nil {
@@ -21598,7 +21602,10 @@ func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, ch
 		// (regex_literal.go).
 		ret = typed
 	}
-	if ok, _ := FixedLiteralType(n.Fixed(), ret); ok != nil {
+	if ok, err := FixedLiteralType(n.Fixed(), ret); ok != nil {
+		if err != nil {
+			c.displayUses = append(c.displayUses, displayUse{at: n, t: err, failure: true})
+		}
 		return ok
 	}
 	return ret

@@ -368,6 +368,11 @@ type FileBodies struct {
 	// value holds, or a type parameter's instance. The IR builder renders
 	// a hole from this record. Nil until the first record.
 	HoleDisplays map[ast.Node]*DisplayRender
+	// UnwrapFailures maps each `!` over a Result to how its error renders
+	// by Display when it traps (hole_display.go): the record a hole of the
+	// error's type holds. The IR builder renders a failed `!`'s error from
+	// this record. Nil until the first record.
+	UnwrapFailures map[*ast.Unwrap]*DisplayRender
 	// Operators maps each operator over a value that is not a primitive,
 	// an *ast.Binary or a prefix `~~~` (*ast.Unary), to what it means
 	// (operator_uses.go): an impl's call, a comparison by shape, a

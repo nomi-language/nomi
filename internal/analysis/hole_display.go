@@ -55,24 +55,52 @@ type DisplayRender struct {
 	Parts []*DisplayRender
 }
 
-// recordHoleDisplays records how each interpolation hole the file's bodies
-// hold renders, once every body is checked and its variables closed.
-func (c *checker) recordHoleDisplays() {
-	if c.fa == nil || len(c.displayHoles) == 0 {
+// displayUse is a value the program renders by Display, whose rendering
+// the checker records once the file's variables are closed: an
+// interpolation hole (at, of the type the checker gave it), or, with
+// failure set, the error of type t a fixed typed literal's handler or a
+// `!` over a Result shows when it fails (at the *ast.TaggedString or the
+// *ast.Unwrap).
+type displayUse struct {
+	at      ast.Node
+	t       Type
+	failure bool
+}
+
+// recordDisplays records how each value the file's bodies render by
+// Display renders (displayRenderOf): a hole's in HoleDisplays, a typed
+// literal's failure in its TypedLiteral's Failure, a `!`'s in
+// UnwrapFailures.
+func (c *checker) recordDisplays() {
+	if c.fa == nil || len(c.displayUses) == 0 {
 		return
 	}
 	p := c.fa.Program()
-	for _, hole := range c.displayHoles {
-		t, ok := c.fa.ExprTypes[hole]
-		if !ok || t == nil {
+	for _, use := range c.displayUses {
+		if !use.failure {
+			t, ok := c.fa.ExprTypes[use.at]
+			if !ok || t == nil {
+				continue
+			}
+			if c.fa.HoleDisplays == nil {
+				c.fa.HoleDisplays = map[ast.Node]*DisplayRender{}
+			}
+			c.fa.HoleDisplays[use.at] = displayRenderOf(p, t, 0)
 			continue
 		}
-		if c.fa.HoleDisplays == nil {
-			c.fa.HoleDisplays = map[ast.Node]*DisplayRender{}
+		switch at := use.at.(type) {
+		case *ast.TaggedString:
+			if rec := c.fa.TypedLiterals[at]; rec != nil {
+				rec.Failure = displayRenderOf(p, use.t, 0)
+			}
+		case *ast.Unwrap:
+			if c.fa.UnwrapFailures == nil {
+				c.fa.UnwrapFailures = map[*ast.Unwrap]*DisplayRender{}
+			}
+			c.fa.UnwrapFailures[at] = displayRenderOf(p, use.t, 0)
 		}
-		c.fa.HoleDisplays[hole] = displayRenderOf(p, t, 0)
 	}
-	c.displayHoles = nil
+	c.displayUses = nil
 }
 
 // DisplayAt is r, a rendering the checker recorded in a generic body, at
