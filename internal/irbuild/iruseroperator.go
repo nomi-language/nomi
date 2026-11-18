@@ -60,6 +60,7 @@ func (bl *irScalarBuilder) instanceOperatorImpl(at *ast.Binary, spec *operIfaceS
 func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if ak, modelled := bl.g.irArithKind(ir.OpNot, k, false); modelled {
+		bl.op = operatorLowering{route: routeNative}
 		a := ir.NewUnaryArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), ir.OpNot, ak, src)
 		bl.b.Append(a)
 		return a.Dst(), k, false, true
@@ -80,6 +81,7 @@ func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Tem
 		}
 		// A lowered body's signature is held.
 		irHeldOperand(f.result, "a BitwiseNot impl's result")
+		bl.op = operatorLowering{route: routeImpl}
 		n := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), f.irBody.Sym(), src)
 		bl.b.Append(n)
 		bl.side(n.Dst(), irScalarSide{k: f.result, deferrable: true})
@@ -110,6 +112,7 @@ func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Tem
 	if it == nil || !it.impl.lowerable || !it.lowerable || len(params) != 1 || params[0] != k || !irCallableValueKind(result) {
 		return no()
 	}
+	bl.op = operatorLowering{route: routeImpl}
 	n := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), og.irCalleeSym(it, spec.nomi+"."+spec.method), src)
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: result, deferrable: true})
