@@ -229,11 +229,19 @@ func mapType(t Type, f func(Type) Type) Type {
 // every one. A type that holds no type parameter is t itself. The IR
 // builder reads an instance's type arguments through it: a call inside a
 // generic body records its callee's arguments in the body's own type
-// parameters, which the enclosing instance's arguments replace.
+// parameters, which the enclosing instance's arguments replace. The
+// `self` of an interface default is one of these parameters in either
+// form the checker records it: the interface's SelfParam (a call's For)
+// and the interface type marked DefaultSelf (the type of a `self` value,
+// so of an expression, a call's type argument or a rendering). Each is
+// asked of by as SelfParam.
 func ReplaceTypeParams(t Type, by func(*TypeParam_) (Type, bool)) (Type, bool) {
 	all := true
 	var replace func(Type, int) Type
 	replace = func(p Type, depth int) Type {
+		if it, ok := p.(*InterfaceType); ok && it.DefaultSelf && it.SelfParam != nil {
+			p = it.SelfParam
+		}
 		if tp, ok := p.(*TypeParam_); ok {
 			r, found := by(tp)
 			if !found {

@@ -368,7 +368,7 @@ func (g *gen) calleeOf(t *ast.Call) analysis.Callee {
 // ones its type arguments have.
 func (g *gen) calleeAt(t *ast.Call) analysis.Callee {
 	c := g.calleeOf(t)
-	if c.Kind != analysis.CalleeInterface || c.For == nil || len(g.genericSubst) == 0 && g.defaultSelf == nil {
+	if c.Kind != analysis.CalleeInterface || c.For == nil || !g.inInstance() {
 		return c
 	}
 	return g.instanceFA().CalleeAt(c, g.genericSubstType_)
@@ -382,6 +382,14 @@ func (g *gen) instanceFA() *analysis.FileAnalysis {
 		return g.stdProgCaller.srcFA()
 	}
 	return g.srcFA()
+}
+
+// inInstance reports whether the body being built is an instance whose
+// type parameters the checker's records name: a generic instance (a
+// frame), or an interface default lowered for one implementor, whose
+// `self` the implementor binds (genericSubstType).
+func (g *gen) inInstance() bool {
+	return len(g.genericSubst) > 0 || g.defaultSelf != nil
 }
 
 // genericSubstType_ is genericSubstType in the form the checker's
@@ -398,7 +406,7 @@ func (g *gen) genericSubstType_(p *analysis.TypeParam_) (analysis.Type, bool) {
 // t's own, outside an instance and where a parameter has no checker type.
 func (g *gen) operatorUseAt(t ast.Node) (use *analysis.OperatorUse, resolved bool) {
 	use = g.operatorRecord(t)
-	if use == nil || use.Form != analysis.OperatorPerInstance || len(g.genericSubst) == 0 {
+	if use == nil || use.Form != analysis.OperatorPerInstance || !g.inInstance() {
 		return use, false
 	}
 	return g.instanceFA().OperatorUseAt(g.srcFA(), t, g.genericSubstType_)
@@ -409,7 +417,7 @@ func (g *gen) operatorUseAt(t ast.Node) (use *analysis.OperatorUse, resolved boo
 // (calleeAt), as a call of another function than the one the record
 // names there, or as a call dispatched where it runs.
 func (g *gen) verifyCalleeAt(t *ast.Call, p *irQualPlan) {
-	if !substVerify || t == nil || g.srcFA() == nil || len(g.genericSubst) == 0 {
+	if !substVerify || t == nil || g.srcFA() == nil || !g.inInstance() {
 		return
 	}
 	if rec := g.resolvedCallOf(t); rec == nil || rec.Callee.Kind != analysis.CalleeInterface {
