@@ -300,13 +300,37 @@ check` passes the table.
 `go` and `go_in_tests` when they hold a name, and under
 `[capabilities.modules]` an entry for the project and for each module it
 requires whose Nomi files the program loads, `[]` for one that reaches
-nothing. It replaces the lines of the two tables, from each header to its
-last key, and keeps `require_module_lists` as the file has it. Every other
-line, comments included, stays as it was; a table the file lacks is added
-at its end. It prints the table, and when the file had one, each name it
-added and removed, so a wider table never goes unnoticed. A second run
-with no change to the code writes nothing and says the table is current.
-A program a dependency's own `nomi.toml` holds to less than its code
+nothing. An entry it writes for a module that binds Go ends with the
+comment `# binds Go`, or `# binds Go in tests` when only the tests reach
+its bindings. In a table the file already has, it changes only
+what differs, and keeps the file's order, comments and blank lines:
+
+- Comment lines directly above a key, with no blank line between, belong
+  to it, and so does a comment on its line. A key that stays keeps them,
+  and a key that goes takes them with it: the entry of a module the
+  program no longer loads, or a list other than `std` that no longer
+  holds a name.
+- When a list changes, the names it keeps stay in their order and the new
+  ones follow. In a list written one name per line, each name keeps its
+  comments the same way, and a new name gets a line of its own at the
+  end. A list written any other way is written again whole, and a comment
+  inside it goes.
+- A comment that belongs to no key stays where it is, and so does a run of
+  blank lines with a line of the table still after it. When removing a key
+  brings two runs of blank lines together, the first stays.
+- A key the table lacks goes after the keys it has, with no comment but
+  the one above for Go, and after a blank line when blank lines separate
+  the table's keys.
+- `require_module_lists` stays as the file has it.
+
+Every line outside the two tables stays as it was, and a table the file
+lacks is added at its end. A file with CRLF line endings gets them on the
+lines it writes. If the edited file would not read back as exactly the
+table, it writes nothing and says to edit the table by hand. It prints the
+tables as written, and when the file had one, each name it added and
+removed, so a wider table never goes unnoticed. A second run with no
+change to the code writes nothing and says the table is current. A
+program a dependency's own `nomi.toml` holds to less than its code
 reaches is still refused, and the report names each such call, since only
 that module's table can allow it.
 

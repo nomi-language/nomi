@@ -616,55 +616,70 @@ func writeTightest(r *vmhost.Reach, tight *vmhost.Capabilities, changes []tableC
 }
 
 // replaceCapabilityTables is data, a nomi.toml, with its [capabilities]
-// and [capabilities.modules] tables written as c, and the text of those
-// two tables. Each table's lines, from its header to its last key, are
-// replaced, keeping a require_module_lists line as it is; every other
-// line, comments included, is kept byte for byte. A table data lacks goes
-// after the other, or at the end of the file. The edited text must parse
-// back to c, or nothing is written.
+// and [capabilities.modules] tables written as c (writeCapabilityTable),
+// and the text of those two tables as written. Every line outside them is
+// kept byte for byte. A table data lacks goes after the other, or at the
+// end of the file. A file with CRLF line endings gets them on each line
+// of the two tables. The edited text must parse back to c, or nothing is
+// written.
 func replaceCapabilityTables(dir string, data []byte, c *vmhost.Capabilities) ([]byte, string, error) {
-	lines := strings.Split(string(data), "\n")
-	capsFirst, capsLast := analysis.ManifestTableSpan(data, "capabilities")
-	modsFirst, modsLast := analysis.ManifestTableSpan(data, "capabilities", "modules")
-	var keep []string
-	if line := analysis.ManifestKeyLine(data, "capabilities", "require_module_lists"); line > 0 && line >= capsFirst && line <= capsLast {
-		keep = append(keep, lines[line-1])
+	was, err := analysis.ParseManifestIn(dir, data)
+	if err != nil {
+		return nil, "", fmt.Errorf("the file does not parse (%v); edit its [capabilities] table by hand", err)
 	}
-	caps, mods := capabilitiesTableText(c, keep), modulesTableText(c)
+	old := was.Capabilities
+	if old == nil {
+		old = &vmhost.Capabilities{}
+	}
+	text := string(data)
+	cr := ""
+	if strings.Contains(text, "\r\n") {
+		cr = "\r"
+	}
+	lines := strings.Split(text, "\n")
+	capsAt := analysis.ManifestTableLayout(data, "capabilities")
+	modsAt := analysis.ManifestTableLayout(data, "capabilities", "modules")
+	caps := writeCapabilityTable(lines, capsAt, "[capabilities]", capabilityKeys(c, old))
+	var mods []string
+	if len(c.Modules) > 0 || modsAt.Header > 0 {
+		mods = writeCapabilityTable(lines, modsAt, "[capabilities.modules]", moduleKeys(c, old))
+	}
 	both := caps
-	if mods != "" {
-		both += "\n" + mods
+	if mods != nil {
+		both = slices.Concat(caps, []string{""}, mods)
 	}
-	replace := func(first, last int, text string) {
-		var with []string
-		if text != "" {
-			with = strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+	ended := func(table []string) []string {
+		out := make([]string, len(table))
+		for i, line := range table {
+			out[i] = line + cr
 		}
-		lines = slices.Concat(lines[:first-1], with, lines[last:])
+		return out
+	}
+	replace := func(at analysis.ManifestTable, table []string) {
+		lines = slices.Concat(lines[:at.Header-1], ended(table), lines[at.Last:])
 	}
 	switch {
-	case capsFirst > 0 && modsFirst > 0:
+	case capsAt.Header > 0 && modsAt.Header > 0:
 		// The later table first, so the earlier one's lines stay put.
-		if modsFirst > capsFirst {
-			replace(modsFirst, modsLast, mods)
-			replace(capsFirst, capsLast, caps)
+		if modsAt.Header > capsAt.Header {
+			replace(modsAt, mods)
+			replace(capsAt, caps)
 		} else {
-			replace(capsFirst, capsLast, caps)
-			replace(modsFirst, modsLast, mods)
+			replace(capsAt, caps)
+			replace(modsAt, mods)
 		}
-	case capsFirst > 0:
-		replace(capsFirst, capsLast, both)
-	case modsFirst > 0:
-		replace(modsFirst, modsLast, both)
+	case capsAt.Header > 0:
+		replace(capsAt, both)
+	case modsAt.Header > 0:
+		replace(modsAt, both)
 	default:
-		text := string(data)
 		if text != "" && !strings.HasSuffix(text, "\n") {
-			text += "\n"
+			text += cr + "\n"
 		}
 		if text != "" {
-			text += "\n"
+			text += cr + "\n"
 		}
-		lines = strings.Split(text+both, "\n")
+		lines = strings.Split(text+strings.Join(ended(both), "\n")+cr+"\n", "\n")
 	}
 	edited := []byte(strings.Join(lines, "\n"))
 	m, err := analysis.ParseManifestIn(dir, edited)
@@ -674,64 +689,224 @@ func replaceCapabilityTables(dir string, data []byte, c *vmhost.Capabilities) ([
 	if m.Capabilities == nil || len(tableChanges(m.Capabilities, c)) > 0 {
 		return nil, "", errors.New("the edited file does not hold the table written; edit its [capabilities] table by hand")
 	}
-	return edited, both, nil
+	return edited, strings.Join(both, "\n") + "\n", nil
 }
 
-// capabilitiesTableText is c's [capabilities] table: std always, the
-// other lists when they hold a name, then keep, lines kept as they were.
-func capabilitiesTableText(c *vmhost.Capabilities, keep []string) string {
-	var b strings.Builder
-	b.WriteString("[capabilities]\n")
-	b.WriteString(tomlList("std", c.Std))
-	for _, list := range []struct {
-		key   string
-		names []string
-	}{{"std_in_tests", c.StdInTests}, {"go", c.Go}, {"go_in_tests", c.GoInTests}} {
+// tableKey is a key --write writes in a table: its path as
+// ManifestLines.Key holds it, its text when it is written new, the names
+// its list holds and held, and the comment a new one ends with.
+type tableKey struct {
+	path, key  string
+	names, was []string
+	comment    string
+	// kept is a key --write never adds and keeps as the file has it:
+	// require_module_lists.
+	kept bool
+}
+
+// capabilityKeys is what [capabilities] holds as c: std, the other lists
+// when they hold a name, and require_module_lists as the file has it.
+func capabilityKeys(c, old *vmhost.Capabilities) []tableKey {
+	keys := []tableKey{{path: "std", names: c.Std, was: old.Std}}
+	for _, list := range []tableKey{
+		{path: "std_in_tests", names: c.StdInTests, was: old.StdInTests},
+		{path: "go", names: c.Go, was: old.Go},
+		{path: "go_in_tests", names: c.GoInTests, was: old.GoInTests},
+	} {
 		if len(list.names) > 0 {
-			b.WriteString(tomlList(list.key, list.names))
+			keys = append(keys, list)
 		}
 	}
-	for _, line := range keep {
-		b.WriteString(line + "\n")
+	for i := range keys {
+		keys[i].key = keys[i].path
 	}
-	return b.String()
+	return append(keys, tableKey{path: "require_module_lists", kept: true})
 }
 
-// modulesTableText is c's [capabilities.modules] table, an entry per
-// module by path, or "" for none.
-func modulesTableText(c *vmhost.Capabilities) string {
-	if len(c.Modules) == 0 {
-		return ""
-	}
+// moduleKeys is what [capabilities.modules] holds as c: an entry per
+// module by path, one for a module that binds Go saying so.
+func moduleKeys(c, old *vmhost.Capabilities) []tableKey {
 	paths := make([]string, 0, len(c.Modules))
 	for p := range c.Modules {
 		paths = append(paths, p)
 	}
 	slices.Sort(paths)
-	var b strings.Builder
-	b.WriteString("[capabilities.modules]\n")
-	for _, p := range paths {
-		b.WriteString(tomlList(fmt.Sprintf("%q", p), c.Modules[p]))
+	keys := make([]tableKey, len(paths))
+	for i, p := range paths {
+		keys[i] = tableKey{path: p, key: fmt.Sprintf("%q", p), names: c.Modules[p], was: old.Modules[p]}
+		switch {
+		case slices.Contains(c.Go, p):
+			keys[i].comment = "# binds Go"
+		case slices.Contains(c.GoInTests, p):
+			keys[i].comment = "# binds Go in tests"
+		}
 	}
-	return b.String()
+	return keys
 }
 
-// tomlList is `key = [...]` for names, on one line when it fits in
-// reportWidth and one name per line when not.
-func tomlList(key string, names []string) string {
+// writeCapabilityTable is the lines of one table, at in lines, as --write
+// writes it with keys: its header as the file has it, then its body in the
+// file's order (keptRuns). A key keys holds keeps the comment lines
+// directly above it and the comment on its line; its lines are as they
+// were when its list holds the same names, and its list is written again
+// when not (writeListValue). A key keys does not hold goes, with its
+// comments. Then each key the file lacks, in keys' order, with no comment
+// but its own; after a blank line when a blank line separates the keys
+// the table has.
+func writeCapabilityTable(lines []string, at analysis.ManifestTable, header string, keys []tableKey) []string {
+	out := []string{header}
+	if at.Header > 0 {
+		out[0] = strings.TrimSuffix(lines[at.Header-1], "\r")
+	}
+	written := map[string]bool{}
+	spaced := false
+	out = append(out, keptRuns(lines, at.Body, func(run analysis.ManifestLines) ([]string, bool) {
+		i := slices.IndexFunc(keys, func(k tableKey) bool { return len(run.Key) == 1 && k.path == run.Key[0] })
+		if i < 0 {
+			return nil, false
+		}
+		k := keys[i]
+		written[k.path] = true
+		if k.kept || sameNames(k.was, k.names) {
+			return runLines(lines, run.First, run.Last), true
+		}
+		return writeListValue(lines, run, k.was, k.names), true
+	})...)
+	for _, run := range at.Body {
+		if run.Key == nil && slices.ContainsFunc(runLines(lines, run.First, run.Last), isBlank) {
+			spaced = true
+		}
+	}
+	var added []string
+	for _, k := range keys {
+		if written[k.path] || k.kept {
+			continue
+		}
+		comment := ""
+		if k.comment != "" {
+			comment = "  " + k.comment
+		}
+		added = append(added, tomlList(k.key+" = ", k.names, comment)...)
+	}
+	if spaced && len(added) > 0 && len(out) > 1 {
+		out = append(out, "")
+	}
+	return append(out, added...)
+}
+
+// keptRuns is runs, a table's body or a list's elements, as written: a key
+// or an element is write's lines, or nothing when write drops it with its
+// comments; a comment no key owns stays where it is; and a run of blank
+// lines stays when a line of runs is written after it. Two runs of blank
+// lines that dropping a key brings together are the first.
+func keptRuns(lines []string, runs []analysis.ManifestLines, write func(analysis.ManifestLines) ([]string, bool)) []string {
+	var out, blank []string
+	blankEnds := 0
+	text := func(more ...string) {
+		out = append(slices.Concat(out, blank), more...)
+		blank = nil
+	}
+	for _, run := range runs {
+		if run.Key != nil {
+			if more, ok := write(run); ok {
+				text(more...)
+			}
+			continue
+		}
+		for line := run.First; line <= run.Last; line++ {
+			l := strings.TrimSuffix(lines[line-1], "\r")
+			switch {
+			case !isBlank(l):
+				text(l)
+			case blank == nil || blankEnds == line-1:
+				blank, blankEnds = append(blank, l), line
+			}
+		}
+	}
+	return out
+}
+
+// writeListValue is a key's lines, run in lines, with its list written as
+// names, which held was: the comment lines above it and the text around
+// the value stay. A list written one element per line keeps each element
+// names holds, with its comments, and gets the others at its end, one per
+// line. Any other list is written again whole, the names it keeps in its
+// order and then the others, on one line when it fits; a comment inside
+// it goes.
+func writeListValue(lines []string, run analysis.ManifestLines, was, names []string) []string {
+	out := runLines(lines, run.First, run.Line-1)
+	var added []string
+	for _, n := range names {
+		if !slices.Contains(was, n) {
+			added = append(added, n)
+		}
+	}
+	first := strings.TrimSuffix(lines[run.Line-1], "\r")
+	last := strings.TrimSuffix(lines[run.Last-1], "\r")
+	if run.Elements != nil {
+		indent := "    "
+		out = append(out, first)
+		out = append(out, keptRuns(lines, run.Elements, func(e analysis.ManifestLines) ([]string, bool) {
+			if !slices.Contains(names, e.Key[0]) {
+				return nil, false
+			}
+			indent = lines[e.Line-1][:e.ValueStart]
+			return runLines(lines, e.First, e.Last), true
+		})...)
+		for _, n := range added {
+			out = append(out, fmt.Sprintf("%s%q,", indent, n))
+		}
+		return append(out, last)
+	}
+	var order []string
+	for _, n := range was {
+		if slices.Contains(names, n) {
+			order = append(order, n)
+		}
+	}
+	return append(out, tomlList(first[:run.ValueStart], append(order, added...), last[run.ValueEnd:])...)
+}
+
+// runLines is lines first..last (1-based, inclusive), each without a
+// carriage return.
+func runLines(lines []string, first, last int) []string {
+	out := make([]string, 0, max(0, last-first+1))
+	for _, l := range lines[first-1 : max(first-1, last)] {
+		out = append(out, strings.TrimSuffix(l, "\r"))
+	}
+	return out
+}
+
+func isBlank(line string) bool { return strings.TrimSpace(line) == "" }
+
+// sameNames reports whether a and b hold the same names.
+func sameNames(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for _, n := range a {
+		if !slices.Contains(b, n) {
+			return false
+		}
+	}
+	return true
+}
+
+// tomlList is a list of names after prefix (`std = `) and before suffix,
+// a comment: on one line when that fits in reportWidth, and with one
+// name per line, the suffix on the first, when not.
+func tomlList(prefix string, names []string, suffix string) []string {
 	quoted := make([]string, len(names))
 	for i, n := range names {
 		quoted[i] = fmt.Sprintf("%q", n)
 	}
-	one := key + " = [" + strings.Join(quoted, ", ") + "]\n"
-	if len(one) <= reportWidth+1 || len(names) < 2 {
-		return one
+	one := prefix + "[" + strings.Join(quoted, ", ") + "]" + suffix
+	if len(one) <= reportWidth || len(names) < 2 {
+		return []string{one}
 	}
-	var b strings.Builder
-	b.WriteString(key + " = [\n")
+	out := []string{prefix + "[" + suffix}
 	for _, q := range quoted {
-		b.WriteString("    " + q + ",\n")
+		out = append(out, "    "+q+",")
 	}
-	b.WriteString("]\n")
-	return b.String()
+	return append(out, "]")
 }

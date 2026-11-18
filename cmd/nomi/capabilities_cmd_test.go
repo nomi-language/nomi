@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/vmhost"
 )
 
 // capabilitiesProject is an app, example.com/app by its go.mod, whose main
@@ -161,9 +163,12 @@ func TestCapabilities_CommandComparesWithTheTable(t *testing.T) {
 	}
 }
 
-// --write replaces only the lines of the two tables, from each header to
+// --write changes only the lines of the two tables, from each header to
 // its last key: comments around them, other tables, a table named for a
-// required module, and require_module_lists stay as they were.
+// required module, and require_module_lists stay as they were. A list
+// that changes keeps the names it still holds in its order, then the new
+// ones, and the comment on its line; a key the file lacks goes after the
+// keys it has.
 func TestCapabilities_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 	before := "# The app.\n[module]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
 		"# What it may reach.\n[capabilities]\nstd = [\"std::io\"]  # too few\nrequire_module_lists = true # every module\n\n" +
@@ -179,14 +184,216 @@ func TestCapabilities_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "# The app.\n[module]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
-		"# What it may reach.\n[capabilities]\nstd = [\"std::fs\", \"std::io\"]\nstd_in_tests = [\"std::instant\"]\nrequire_module_lists = true # every module\n\n" +
+		"# What it may reach.\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]  # too few\nrequire_module_lists = true # every module\nstd_in_tests = [\"std::instant\"]\n\n" +
 		"# The tables of the tools.\n[pricing]\nrates = \"rates.csv\"\n\n" +
-		"[capabilities.modules]\n\"example.com/app\" = [\"std::io\"]\n\"example.com/pricing\" = [\"std::fs\"]\n\"example.com/pure\" = []\n# trailing comment\n"
+		"[capabilities.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n\"example.com/app\" = [\"std::io\"]\n\"example.com/pure\" = []\n# trailing comment\n"
 	if string(data) != want {
 		t.Errorf("nomi.toml:\n%s\nwant:\n%s", data, want)
 	}
 	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 0 {
 		t.Errorf("nomi check after --write:\n%s", check)
+	}
+}
+
+// annotatedManifest is the tooling reference's example of a table with a
+// comment on each key, for annotatedProject.
+const annotatedManifest = `[module]
+name = "app"
+entry_points = ["main"]
+
+[capabilities]
+# std modules the program may call into, from any module's code
+std = ["std::io", "std::fs", "std::http"]
+
+# more that only test cases may reach
+std_in_tests = ["std::process"]
+
+# modules whose code may bind Go. The compiler does not see into Go.
+go = ["example.com/pg"]
+
+# every module the program's code comes from must have a list below
+require_module_lists = true
+
+[capabilities.modules]
+# this project's own code: output and files, not the network
+"example.com/app" = ["std::io", "std::fs"]
+
+# computes, and reaches nothing
+"example.com/pricing" = []
+
+# reads and writes files
+"example.com/reports" = ["std::fs"]
+
+# the one module that may make HTTP requests
+"example.com/fetch" = ["std::http"]
+
+# Nomi code over a Go package; its Nomi code also reads files
+"example.com/pg" = ["std::fs"]
+`
+
+// annotatedProject is the project annotatedManifest describes,
+// example.com/app, with that manifest: its main prints and reads a file,
+// and its test starts a process; pricing computes, reports writes a file,
+// fetch makes an HTTP request, and pg binds Go and reads a file. With
+// reports false, main does not call reports.
+func annotatedProject(t *testing.T, reports bool) string {
+	t.Helper()
+	dir := t.TempDir()
+	app := filepath.Join(dir, "app")
+	deps := []string{"fetch", "pg", "pricing", "reports"}
+	var require, replace strings.Builder
+	for _, d := range deps {
+		fmt.Fprintf(&require, "\texample.com/%s v0.0.0\n", d)
+		fmt.Fprintf(&replace, "\texample.com/%s => ../%s\n", d, d)
+		mustWrite(t, filepath.Join(dir, d, "go.mod"), "module example.com/"+d+"\n\ngo 1.27.0\n")
+		mustWrite(t, filepath.Join(dir, d, "nomi.toml"), "[module]\nname = \""+d+"\"\n")
+	}
+	mustWrite(t, filepath.Join(app, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\nrequire (\n"+require.String()+")\n\nreplace (\n"+replace.String()+")\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), annotatedManifest)
+	save, use := "", ""
+	if reports {
+		save, use = "    reports::summary\n", "    summary.save(\"report.txt\", \"${total}\")\n"
+	}
+	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::fs\n    std::io\n    std::process.{self, Command}\n    fetch::rates\n    pg::db\n    pricing::calc\n"+save+"end\n\n"+
+		"fn main()\n    total = calc.total(3)\n"+use+"    io.print(\"${total} ${rates.today()} ${db.upper(\"hi\")} ${db.config()}\")\n    _ = fs.read_text(\"notes.txt\")\nend\n\n"+
+		"test \"the tool starts\"\n    _ = process.run(Command{program: \"true\"})\n    assert 1 == 1\nend\n")
+	mustWrite(t, filepath.Join(dir, "pricing", "calc.nomi"), "pub fn total(n: Int) -> Int\n    n * 2\nend\n")
+	mustWrite(t, filepath.Join(dir, "reports", "summary.nomi"), "import std::fs\n\npub fn save(path: String, text: String)\n    _ = fs.write_text(path, text)\nend\n")
+	mustWrite(t, filepath.Join(dir, "fetch", "rates.nomi"), "import\n    std::http\n    std::url.Url\nend\n\n"+
+		"pub fn today() -> String\n    case http.get(Url\"https://rates.example.com/today\")\n        Ok(response) -> \"${response.status}\"\n        Err(_)       -> \"offline\"\n    end\nend\n")
+	mustWrite(t, filepath.Join(dir, "pg", "db.nomi"), "import std::fs\n\ngopkg \"strings\" as gostrings\n\npub fn upper(s: String) -> String go gostrings.ToUpper\n\n"+
+		"pub fn config() -> String\n    fs.read_text(\"pg.conf\") |> Result.with_default(\"\")\nend\n")
+	return app
+}
+
+// --write keeps the comments of a table it changes: the annotated example
+// the program needs all of is current and stays byte for byte; an entry
+// the program no longer needs goes with its comment and the blank line
+// before it, leaving the rest as they were; and an entry written new for a
+// module that binds Go says so.
+func TestCapabilities_WriteKeepsComments(t *testing.T) {
+	app := annotatedProject(t, true)
+	if r := runNomiIn(t, app, "off", "capabilities", "--write"); r.exit != 0 || r.stdout != "nomi.toml's [capabilities] table is current\n" {
+		t.Errorf("nomi capabilities --write over the annotated example:\n%s", r)
+	}
+	if data, _ := os.ReadFile(filepath.Join(app, "nomi.toml")); string(data) != annotatedManifest {
+		t.Errorf("a current table changed nomi.toml:\n%s", data)
+	}
+	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 0 {
+		t.Errorf("nomi check of the annotated example:\n%s", check)
+	}
+
+	app = annotatedProject(t, false)
+	if r := runNomiIn(t, app, "off", "capabilities", "--write"); r.exit != 0 || !strings.HasSuffix(r.stdout, "  removed  modules \"example.com/reports\"  std::fs\n") {
+		t.Errorf("nomi capabilities --write with reports unused:\n%s", r)
+	}
+	want := strings.Replace(annotatedManifest, "# reads and writes files\n\"example.com/reports\" = [\"std::fs\"]\n\n", "", 1)
+	if data, _ := os.ReadFile(filepath.Join(app, "nomi.toml")); string(data) != want {
+		t.Errorf("nomi.toml with reports unused:\n%s\nwant:\n%s", data, want)
+	}
+
+	app = annotatedProject(t, true)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), strings.TrimSuffix(annotatedManifest, "\n# Nomi code over a Go package; its Nomi code also reads files\n\"example.com/pg\" = [\"std::fs\"]\n"))
+	if r := runNomiIn(t, app, "off", "capabilities", "--write"); r.exit != 0 {
+		t.Errorf("nomi capabilities --write with no entry for pg:\n%s", r)
+	}
+	want = strings.Replace(annotatedManifest, "# Nomi code over a Go package; its Nomi code also reads files\n\"example.com/pg\" = [\"std::fs\"]\n", "\"example.com/pg\" = [\"std::fs\"]  # binds Go\n", 1)
+	if data, _ := os.ReadFile(filepath.Join(app, "nomi.toml")); string(data) != want {
+		t.Errorf("nomi.toml with pg's entry written:\n%s\nwant:\n%s", data, want)
+	}
+}
+
+// replaceCapabilityTables keeps each comment that belongs to a key it
+// keeps, and drops one that belongs to a key it removes: a comment line
+// directly above a key, one on its line, and in a list written one name
+// per line, one above or on a name's line. A comment no key owns stays,
+// and so does a run of blank lines, unless removing a key leaves two runs
+// together. A key the table lacks is added after the keys it has, with no
+// comment.
+func TestCapabilities_WriteRulesForComments(t *testing.T) {
+	app := capabilitiesProject(t, capabilitiesModule)
+	tight := func() *vmhost.Capabilities {
+		return &vmhost.Capabilities{
+			Std: []string{"std::fs", "std::io"}, StdInTests: []string{"std::instant"},
+			Modules: map[string][]string{"example.com/app": {"std::io"}, "example.com/pricing": {"std::fs"}, "example.com/pure": {}},
+		}
+	}
+	withoutPure := tight()
+	delete(withoutPure.Modules, "example.com/pure")
+	withProcess := tight()
+	withProcess.Std = []string{"std::fs", "std::io", "std::process"}
+	// caps and mods are the two tables as tight writes them.
+	caps := "[capabilities]\nstd = [\"std::fs\", \"std::io\"]\nstd_in_tests = [\"std::instant\"]\n\n"
+	mods := "\n[capabilities.modules]\n\"example.com/app\" = [\"std::io\"]\n\"example.com/pricing\" = [\"std::fs\"]\n\"example.com/pure\" = []\n"
+	cases := []struct {
+		name, before, after string
+		c                   *vmhost.Capabilities
+	}{{
+		name: "a list one name per line",
+		before: "[capabilities]\nstd = [\n    # through pricing\n    \"std::fs\",\n    \"std::io\",  # printing\n\n    # to remove\n    \"std::net\", # gone\n]\n" +
+			"std_in_tests = [\"std::instant\"]  # the clock\n" + mods,
+		after: "[capabilities]\nstd = [\n    # through pricing\n    \"std::fs\",\n    \"std::io\",  # printing\n    \"std::process\",\n]\n" +
+			"std_in_tests = [\"std::instant\"]  # the clock\n" + mods,
+		c: withProcess,
+	}, {
+		name: "a list that no longer holds a name",
+		before: "[capabilities]\nstd = [\"std::fs\", \"std::io\"]\n# the clock\nstd_in_tests = [\"std::instant\"]\n\n# ours\ngo = [\"example.com/app\"]\n" +
+			"require_module_lists = false\n" + mods,
+		after: "[capabilities]\nstd = [\"std::fs\", \"std::io\"]\n# the clock\nstd_in_tests = [\"std::instant\"]\n\nrequire_module_lists = false\n" + mods,
+		c:     tight(),
+	}, {
+		name:   "a comment on a key's line",
+		before: "[capabilities]\nstd = [\"std::io\"]  # what it does\nstd_in_tests = [\"std::instant\", \"std::net\"] # tests\n" + mods,
+		after:  "[capabilities]\nstd = [\"std::io\", \"std::fs\"]  # what it does\nstd_in_tests = [\"std::instant\"] # tests\n" + mods,
+		c:      tight(),
+	}, {
+		name: "a comment no key owns",
+		before: caps + "[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n\n# Dependencies, by path.\n\n" +
+			"# computes\n\"example.com/pricing\" = []\n# reaches nothing\n\"example.com/pure\" = []\n",
+		after: caps + "[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n\n# Dependencies, by path.\n\n" +
+			"# computes\n\"example.com/pricing\" = [\"std::fs\"]\n",
+		c: withoutPure,
+	}, {
+		name:   "blank lines a removed key leaves together",
+		before: caps + "[capabilities.modules]\n\"example.com/app\" = [\"std::io\"]\n\n\"example.com/pure\" = []\n\n\"example.com/pricing\" = [\"std::fs\"]\n",
+		after:  caps + "[capabilities.modules]\n\"example.com/app\" = [\"std::io\"]\n\n\"example.com/pricing\" = [\"std::fs\"]\n",
+		c:      withoutPure,
+	}, {
+		name:   "a key added",
+		before: caps + "[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n\n# computes\n\"example.com/pricing\" = [\"std::fs\"]\n",
+		after:  caps + "[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n\n# computes\n\"example.com/pricing\" = [\"std::fs\"]\n\n\"example.com/pure\" = []\n",
+		c:      tight(),
+	}, {
+		name:   "a list grown past the width",
+		before: "[capabilities]\nstd = [\"std::fs\", \"std::io\"] # all of it\n",
+		after: "[capabilities]\nstd = [ # all of it\n    \"std::fs\",\n    \"std::io\",\n    \"std::http\",\n    \"std::instant\",\n" +
+			"    \"std::process\",\n    \"std::random\",\n]\n",
+		c: &vmhost.Capabilities{Std: []string{"std::fs", "std::http", "std::instant", "std::io", "std::process", "std::random"}},
+	}, {
+		name:   "CRLF line endings",
+		before: "# app\r\n[module]\r\nname = \"app\"\r\n\r\n[capabilities]\r\n# all\r\nstd = [\"std::io\"]\r\n\r\n[capabilities.modules]\r\n\"example.com/pure\" = [] # none\r\n",
+		after: "# app\r\n[module]\r\nname = \"app\"\r\n\r\n[capabilities]\r\n# all\r\nstd = [\"std::io\", \"std::fs\"]\r\nstd_in_tests = [\"std::instant\"]\r\n\r\n" +
+			"[capabilities.modules]\r\n\"example.com/pure\" = [] # none\r\n\"example.com/app\" = [\"std::io\"]\r\n\"example.com/pricing\" = [\"std::fs\"]\r\n",
+		c: tight(),
+	}}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			before := c.before
+			if !strings.HasPrefix(before, "# app") {
+				before = capabilitiesModule + "\n" + before
+			}
+			got, _, err := replaceCapabilityTables(app, []byte(before), c.c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := c.after
+			if !strings.HasPrefix(want, "# app") {
+				want = capabilitiesModule + "\n" + want
+			}
+			if string(got) != want {
+				t.Errorf("written:\n%q\nwant:\n%q", got, want)
+			}
+		})
 	}
 }
 
