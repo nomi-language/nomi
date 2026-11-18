@@ -46,8 +46,8 @@
 // nomi-vm-reactor-nonet) fails the network crossings with an error, so it
 // links no net/http, crypto/tls, crypto/x509 or net. Leaving the packages
 // out is the only way to drop them, since importing net/http keeps its
-// client transport alive through DefaultTransport; the js/wasm and wasip1
-// runners go from 23.5 to 14.6 MB stripped, darwin's from 12.6 to 7.9 MB.
+// client transport alive through DefaultTransport; the wasip1 reactor
+// goes from 27.9 to 17.9 MB stripped.
 //
 // `go generate ./internal/stdlibadapters` writes the split
 // (internal/hostgen/stdtable/netsplit.go): adapters_gen.go holds every
