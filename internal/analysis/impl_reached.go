@@ -169,11 +169,11 @@ func (fa *FileAnalysis) InterfaceCallee(iface StdType, method string, recv Type)
 }
 
 // callForm is out, a classified callee, with how it is answered
-// (Callee.Form): by the block it reaches, else as interfaceUseFor answers
-// iface's function at the receiver's type, the resolver an operator
-// through the interface asks. A block interfaceImplAt did not find and
-// interfaceUseFor names is no answer: the two resolvers disagree, which
-// TestElaborationGate reports (ElabImplUnrecorded).
+// (Callee.Form): by the block it reaches (interfaceImplAt), else by the
+// rules an operator through the interface is answered by
+// (interfaceUseFor): the receiver's shape (shapeUse), or, for a declared
+// type with no block of the interface, noImplUse. Zero where none
+// answers, which TestElaborationGate reports (ElabImplUnrecorded).
 func (fa *FileAnalysis) callForm(out Callee) Callee {
 	out.Form = 0
 	switch out.Kind {
@@ -192,8 +192,18 @@ func (fa *FileAnalysis) callForm(out Callee) Callee {
 		if recv == nil {
 			return out
 		}
-		base := resolveRef(out.Ref)
-		if use := interfaceUseFor(fa.Program(), base.OwningInterface, base.Name, resolveTypeVar(ResolveClosed(recv))); use != nil && use.Form != OperatorByImpl {
+		iface := resolveRef(out.Ref).OwningInterface
+		if use, decided := shapeUse(iface, resolveTypeVar(ResolveClosed(recv))); decided {
+			if use != nil {
+				out.Form = use.Form
+			}
+			return out
+		}
+		t, _ := knownReceiver(recv)
+		if t == nil || len(fa.implBlocksOf(t, iface, fa.declaringOrigin(out.Decl))) > 0 {
+			return out
+		}
+		if use := noImplUse(iface, t); use != nil {
 			out.Form = use.Form
 		}
 	}

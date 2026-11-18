@@ -343,12 +343,21 @@
 // the universal or derived Debug block of a std file that does not import
 // Debug is registered under std's own, compilerKnownSynthTypeOf),
 // chosen among several by the receiver's type arguments, or the one the
-// checker selected (impl_selection.go). Only a call through a type
-// parameter or on an interface value is left to dispatch where it runs,
-// and a receiver whose type conforms with no block at all (Struct, the
-// structural Equatable and Hashable, a block-local type's Debug) names
-// none. TestElaborationGate holds the rest to a block
-// (ElabImplUnrecorded).
+// checker selected (impl_selection.go). Every call of an interface's
+// function also records how it is answered (Callee.Form, callForm), in
+// the terms an operator through the interface records it
+// (OperatorUse.Form) and by the same rules: OperatorByImpl where it
+// reaches a block; OperatorStructural where the receiver's shape answers
+// it (a tuple, an anonymous struct, a collection, a function value:
+// shapeUse) or the receiver is a declared type with no block of the
+// interface that meets it all the same (the Equatable and Hashable of a
+// type with no impl of its own, a block-local type's Debug, a struct's
+// Struct: noImplUse); OperatorDispatched on an interface value; and
+// OperatorPerInstance through a type parameter. An operator asks the
+// same two rules with its own impl lookup between them
+// (interfaceUseFor), so `a == b` and `Equatable.equal(a, b)` are
+// answered alike. TestElaborationGate holds a call on a receiver of a
+// known type to a block or a Form (ElabImplUnrecorded).
 // A generic body is checked once, so a call in it through a type
 // parameter (`T.area(x)`, `Shape.area(x)` with `x: T`, `T.from_json(j)`)
 // records the interface's function, For the type parameter, and no

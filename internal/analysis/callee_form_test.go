@@ -225,3 +225,39 @@ end
 		}
 	}
 }
+
+// A declared type with no block of the interface is answered by the rule
+// an operator through it has (noImplUse): `Struct.update` on any struct,
+// and the Debug of a type declared inside a body, structurally, even
+// where another module declares a type of the same name with its own
+// Debug (std/xml's Token).
+func TestCalleeForm_ADeclaredTypeWithNoBlock(t *testing.T) {
+	fa, errs := checkEntry(t, `struct P
+    x: Int
+end
+
+fn moved(p: P) -> P
+    Struct.update(p, {x: 2})
+end
+
+fn shown() -> String
+    type Token String
+    Debug.inspect(Token("x"))
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	got := map[int]analysis.OperatorForm{}
+	for n, rc := range fa.Calls {
+		if call, ok := n.(*ast.Call); ok && (call.Line == 6 || call.Line == 11) && rc.Callee.Kind == analysis.CalleeInterface {
+			got[call.Line] = rc.Callee.Form
+		}
+	}
+	if got[6] != analysis.OperatorStructural {
+		t.Errorf("Struct.update on a struct: Form %d, want OperatorStructural", got[6])
+	}
+	if got[11] != analysis.OperatorStructural {
+		t.Errorf("Debug.inspect of a block-local type: Form %d, want OperatorStructural", got[11])
+	}
+}

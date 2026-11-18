@@ -116,33 +116,18 @@ func operatorUseOf(p *Program, fa *FileAnalysis, n ast.Node) *OperatorUse {
 	return interfaceUseFor(p, iface, method, resolveTypeVar(ResolveClosed(lt)))
 }
 
-// interfaceUseFor is how a use of iface's function method is answered
-// when the value implementing the interface is of type t: an operator
-// through it (`a == b` is Equatable's `equal`) and a call of it
-// (`Equatable.equal(a, b)`, Callee.Form). It is the one resolver of that
-// answer: operatorUseOf asks it at the type an operator is checked with,
-// OperatorUseAt at an instance's, and a call's record (callForm) at its
-// receiver's. A tuple, an anonymous struct, a collection and a function
-// value are answered structurally; a declared type through its impl,
-// else, for Equatable and Hashable, by its structural equality (spec §5
-// *Equality bounds*, *Hashing and keys*), and for Debug by the structural
-// rendering a type with no Debug block of its own has (a type declared
-// inside a body). Nil where the machine operates on the value itself (a
-// primitive) and where nothing answers.
+// interfaceUseFor is what the operator through iface's function method
+// means when the operand implementing it is of type t: the answer its
+// shape decides (shapeUse), else the impl of a declared type, else the
+// answer of a declared type with no impl of iface (noImplUse).
+// operatorUseOf asks it at the type an operator is checked with and
+// OperatorUseAt at an instance's. A call of the same function asks
+// shapeUse and noImplUse too, with its own block resolver between them
+// (callForm), so `a == b` and `Equatable.equal(a, b)` are answered by one
+// rule.
 func interfaceUseFor(p *Program, iface, method string, t Type) *OperatorUse {
-	switch t.(type) {
-	case nil, *PrimitiveType, *TypeVar:
-		return nil
-	case *TypeParam_:
-		return &OperatorUse{Form: OperatorPerInstance, Bound: iface}
-	case *InterfaceType, *ConjunctionType:
-		return &OperatorUse{Form: OperatorDispatched}
-	case *TupleType, *AnonStructType, *ListType, *MapType, *FuncType:
-		if iface == "BitwiseNot" {
-			// No structural type has a BitwiseNot impl.
-			return nil
-		}
-		return &OperatorUse{Form: OperatorStructural}
+	if use, decided := shapeUse(iface, t); decided {
+		return use
 	}
 	name := concreteTypeName(t)
 	if name == "" || p == nil {
@@ -151,9 +136,49 @@ func interfaceUseFor(p *Program, iface, method string, t Type) *OperatorUse {
 	if m := implMethodOf(p, iface, method, t, name); m != nil {
 		return &OperatorUse{Form: OperatorByImpl, Impl: &OperatorImpl{Interface: iface, Receiver: t, Method: m}}
 	}
+	if !p.writesImpl(iface, method, t, name) {
+		return noImplUse(iface, t)
+	}
+	return nil
+}
+
+// shapeUse is how a use of iface's function on a value of type t is
+// answered when t's shape alone decides it: nil for a primitive, which
+// the machine operates on itself; per instance for a type parameter; by
+// dispatch for an interface value; structurally for a tuple, an
+// anonymous struct, a collection and a function value, except
+// BitwiseNot, which none has. decided is false for a declared type, whose
+// impls decide.
+func shapeUse(iface string, t Type) (use *OperatorUse, decided bool) {
+	switch t.(type) {
+	case nil, *PrimitiveType, *TypeVar:
+		return nil, true
+	case *TypeParam_:
+		return &OperatorUse{Form: OperatorPerInstance, Bound: iface}, true
+	case *InterfaceType, *ConjunctionType:
+		return &OperatorUse{Form: OperatorDispatched}, true
+	case *TupleType, *AnonStructType, *ListType, *MapType, *FuncType:
+		if iface == "BitwiseNot" {
+			return nil, true
+		}
+		return &OperatorUse{Form: OperatorStructural}, true
+	}
+	return nil, false
+}
+
+// noImplUse is how a use of iface's function on t, a declared type with
+// no impl of iface, is answered: structurally for Equatable and
+// Hashable, which it meets by its structural equality (spec §5 *Equality
+// bounds*, *Hashing and keys*), for Debug, whose rendering of a type with
+// no Debug block of its own (one declared inside a body) is structural,
+// and for Struct, the marker every struct meets. Nil for any other
+// interface: nothing answers.
+func noImplUse(iface string, t Type) *OperatorUse {
 	switch iface {
 	case "Equatable", "Hashable", "Debug":
-		if !p.writesImpl(iface, method, t, name) {
+		return &OperatorUse{Form: OperatorStructural}
+	case "Struct":
+		if _, isStruct := t.(*StructType); isStruct {
 			return &OperatorUse{Form: OperatorStructural}
 		}
 	}

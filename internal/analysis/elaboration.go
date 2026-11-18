@@ -914,16 +914,15 @@ func (v *elabVerifier) checkMembership(n *ast.Binary) {
 
 // ElabImplUnrecorded is the category of a call of an interface function
 // on a receiver whose type is known where the call is checked, with no
-// record of the impl block it reaches (Callee.Impl).
+// record of the impl block it reaches (Callee.Impl) or of another answer
+// (Callee.Form).
 const ElabImplUnrecorded = "implicit: call's impl not recorded"
 
 // checkImplReached holds a call of an interface function whose receiver's
-// type the checker knows to a record of the impl block it reaches, and a
-// record that names a block to name the function that runs. A receiver
-// whose type has no impl block of the interface at all reaches none: it
-// conforms with no block to name (a struct's Struct, the Equatable and
-// Hashable of a type with no impl of its own, the Debug of a type declared
-// inside a body, which the IR builder writes).
+// type the checker knows to a record of how it is answered (Callee.Form):
+// the impl block it reaches, naming the function that runs, or the
+// structural answer, or dispatch on an interface value. A call through a
+// type parameter is answered at each instance (CalleeAt).
 func (v *elabVerifier) checkImplReached(n *ast.Call, ce Callee, name string) {
 	switch ce.Kind {
 	case CalleeImpl:
@@ -931,22 +930,18 @@ func (v *elabVerifier) checkImplReached(n *ast.Call, ce Callee, name string) {
 			v.report(n, "implicit", ElabImplUnrecorded, name+": no impl block")
 		}
 	case CalleeInterface:
-		if ce.Qualifier.Kind == QualTypeParam || ce.Ref == nil {
+		if ce.Qualifier.Kind == QualTypeParam || ce.Ref == nil || ce.Form != 0 {
 			return
 		}
 		recv := ce.For
 		if ce.Ref.DispatchReceiver != nil {
 			recv = ce.Ref.DispatchReceiver
 		}
-		t, _ := knownReceiver(recv)
-		if t == nil {
+		recv = resolveTypeVar(ResolveClosed(recv))
+		if recv == nil || ContainsTypeParam(recv) || containsTypeVar(recv) {
 			return
 		}
-		base := resolveRef(ce.Ref)
-		if len(v.fa.implBlocksOf(t, base.OwningInterface, v.fa.declaringOrigin(ce.Decl))) == 0 {
-			return
-		}
-		v.report(n, "implicit", ElabImplUnrecorded, fmt.Sprintf("%s: receiver %s", name, t))
+		v.report(n, "implicit", ElabImplUnrecorded, fmt.Sprintf("%s: receiver %s, neither an impl nor a structural answer", name, recv))
 	}
 }
 

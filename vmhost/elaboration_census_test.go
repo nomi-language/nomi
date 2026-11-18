@@ -124,8 +124,8 @@ func TestElaborationGate(t *testing.T) {
 // failed `!` or a fixed typed literal's failing handler shows
 // (UnwrapFailures, TypedLiteral.Failure), an operator (Operators), a value entering an interface (Coercions), a source
 // entering an `Iter<T>` (IterViews), a value converting below its top
-// (Conversions), the impl block a call of an interface function reaches
-// on a receiver of a known type (Callee.Impl), an impl block of a generic
+// (Conversions), how a call of an interface function is answered
+// on a receiver of a known type (Callee.Impl, Callee.Form), an impl block of a generic
 // interface whose header writes no type arguments (ImplTypeArgSets), a
 // call of an interface function dispatched where it runs
 // (Symbol.CallInterface) and a type expression's type (TypeExprTypes).
