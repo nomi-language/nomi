@@ -9429,6 +9429,7 @@ func (e *stateEncoder) stkeptDecls(x *keptDecls) {
 	e.stMAPast_ImportStmt_bool(x.builderBlockImports)
 	e.w.Bool(x.typing)
 	e.stSkeptRef(x.typeRefs)
+	e.stMAast_TypeExpr_Type(x.typeExprs)
 	e.stSkeptType(x.typed)
 	e.stSTypeError(x.typeErrors)
 	e.stPTypeRegistry(x.types)
@@ -9448,6 +9449,7 @@ func (d *stateDecoder) stkeptDecls(x *keptDecls) {
 	x.builderBlockImports = d.stMAPast_ImportStmt_bool()
 	x.typing = bool(d.w.Bool())
 	x.typeRefs = d.stSkeptRef()
+	x.typeExprs = d.stMAast_TypeExpr_Type()
 	x.typed = d.stSkeptType()
 	x.typeErrors = d.stSTypeError()
 	x.types = d.stPTypeRegistry()
@@ -9741,4 +9743,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "a12e74db47ac215b"
+const stateCodecDigest = "c72c1da7457d0c7d"

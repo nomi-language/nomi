@@ -268,9 +268,11 @@ type FileBodies struct {
 	// nested one included (the `Int` of `Box<Int>`), to the type it
 	// resolved to where it is written: inside a generic declaration the
 	// type mentions the declaration's parameters (`List<T>`), never an
-	// instance. One that failed to resolve is recorded with a nil type:
-	// the check reported why, or, on a derive-synthesis line, dropped the
-	// error. Nil until the first record.
+	// instance. A type expression in a declaration is resolved when the
+	// declarations are typed (keptDecls.typeExprs holds that share), and
+	// one in a body when the body is checked. One that failed to resolve
+	// is recorded with a nil type: the check reported why, or, on a
+	// derive-synthesis line, dropped the error. Nil until the first record.
 	TypeExprTypes map[ast.TypeExpr]Type
 	// RedundantAscriptions holds each `value as Type` whose value has that
 	// type without it (ascription.go), which the editor marks as
@@ -559,6 +561,11 @@ type keptDecls struct {
 	// typeRefs are the references BuildTypes records for the fields of an
 	// anonymous struct type written in a declaration.
 	typeRefs []keptRef
+	// typeExprs are the declarations' share of TypeExprTypes: the type
+	// expressions resolved before the bodies are walked, and those
+	// BuildTypes resolves in declarations. The declaration nodes outlive a
+	// rebuild (a recheck grafts new bodies into them), so the records do.
+	typeExprs map[ast.TypeExpr]Type
 	// typed are the types BuildTypes gives symbols the bodies walk defines:
 	// a function's parameters and type parameters, which are defined again,
 	// as new symbols, where the body is walked.
@@ -596,6 +603,7 @@ func (fa *FileAnalysis) keepDecls(b *builder) {
 		imported:            slices.Clone(fa.ImportedModules),
 		errors:              slices.Clone(fa.TypeErrors),
 		blockImports:        maps.Clone(fa.BlockImportScopes),
+		typeExprs:           maps.Clone(fa.TypeExprTypes),
 		symbols:             maps.Clone(fa.ModuleScope.Symbols),
 		scopes:              len(fa.ModuleScope.Children),
 		builder:             b,
@@ -620,9 +628,9 @@ func cloneManifest(m map[string]map[string][]Recording) map[string]map[string][]
 }
 
 // typingDecls runs typeDecls, BuildTypes' work on fa's declarations, and
-// when fa is kept records the references it writes. They go in a map of
-// their own, which is then laid over fa.References: nothing typeDecls does
-// reads References.
+// when fa is kept records the references and the type expressions' types
+// it writes. They go in maps of their own, which are then laid over
+// fa.References and fa.TypeExprTypes: nothing typeDecls does reads either.
 func (fa *FileAnalysis) typingDecls(typeDecls func()) {
 	k := fa.keptDecls()
 	if k == nil || k.typing {
@@ -632,8 +640,8 @@ func (fa *FileAnalysis) typingDecls(typeDecls func()) {
 		typeDecls()
 		return
 	}
-	refs := fa.References
-	fa.References = map[Pos]*Symbol{}
+	refs, typeExprs := fa.References, fa.TypeExprTypes
+	fa.References, fa.TypeExprTypes = map[Pos]*Symbol{}, nil
 	k.typing = true
 	typeDecls()
 	k.typing = false
@@ -642,6 +650,19 @@ func (fa *FileAnalysis) typingDecls(typeDecls func()) {
 		refs[pos] = sym
 	}
 	fa.References = refs
+	if len(fa.TypeExprTypes) > 0 {
+		if k.typeExprs == nil {
+			k.typeExprs = make(map[ast.TypeExpr]Type, len(fa.TypeExprTypes))
+		}
+		if typeExprs == nil {
+			typeExprs = make(map[ast.TypeExpr]Type, len(fa.TypeExprTypes))
+		}
+		for te, t := range fa.TypeExprTypes {
+			k.typeExprs[te] = t
+			typeExprs[te] = t
+		}
+	}
+	fa.TypeExprTypes = typeExprs
 }
 
 // attachDeclType gives sym, the symbol at pos in fa.Definitions, the type
@@ -710,6 +731,7 @@ func (fa *FileAnalysis) walkBodies(nodes []ast.Node, resetSymbols bool) bool {
 		ImportedModules:   slices.Clone(k.imported),
 		TypeErrors:        slices.Clone(k.errors),
 		BlockImportScopes: maps.Clone(k.blockImports),
+		TypeExprTypes:     maps.Clone(k.typeExprs),
 		generation:        bodyGenerations.Add(1),
 	}
 	if resetSymbols {
