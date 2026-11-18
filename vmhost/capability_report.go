@@ -16,40 +16,94 @@ import (
 const CapabilityNotAllowedCode = "capability-not-allowed"
 
 // capabilityProblems is the program held to its nomi.toml [capabilities]
-// lists from the roots in rs: a diagnostic for each list entry that names
-// nothing (capabilityListProblems), or, when every entry names something,
-// one for each outside call the roots reach that the lists do not allow,
-// each call once, in position order. Nil when the manifest has no
-// [capabilities] table.
-func (p *Program) capabilityProblems(rs ...Roots) Diagnostics {
-	if p.capabilities == nil {
-		return nil
+// lists, and to the host's list when the host gave one
+// (WithCapabilities), from the roots in rs: a diagnostic for each list
+// entry that names nothing (capabilityListProblems), or, when every entry
+// names something, one for each outside call the roots reach that a list
+// does not allow, each call once per list, in position order, with the
+// calls. Nil when there are no lists.
+func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
+	host := p.hostCapabilities()
+	if p.capabilities == nil && host == nil {
+		return nil, nil
 	}
 	if ds := p.capabilityListProblems(); len(ds) > 0 {
-		return ds
+		return ds, nil
 	}
 	var ds Diagnostics
+	var calls []NotAllowed
 	seen := map[string]bool{}
+	add := func(n NotAllowed, tests bool) {
+		key := fmt.Sprint(n.Site, "\x00", n.Name, "\x00", n.Host)
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		calls = append(calls, n)
+		ds = append(ds, p.notAllowedDiagnostic(n, tests))
+	}
 	for _, r := range rs {
-		for _, n := range p.OutsideCallsNotAllowed(r, p.capabilities) {
-			key := n.Site + "\x00" + n.Name
-			if seen[key] {
-				continue
-			}
-			seen[key] = true
-			ds = append(ds, p.notAllowedDiagnostic(n, r.Tests != nil))
+		outside := p.OutsideCalls(r)
+		for _, n := range notAllowedBy(outside, r.Tests != nil, p.capabilities) {
+			add(n, r.Tests != nil)
+		}
+		for _, n := range notAllowedBy(outside, r.Tests != nil, host) {
+			n.Host = true
+			add(n, r.Tests != nil)
 		}
 	}
-	return ds
+	return ds, calls
 }
 
+// CapabilityError is a program refused because it reaches outside calls
+// the lists it is held to do not allow: nomi.toml's [capabilities] lists,
+// or the host's (WithCapabilities). Its text is the diagnostics `nomi
+// check` prints, one per call, at the call.
+type CapabilityError struct {
+	// Calls is each call a list does not allow, with whose list it is
+	// over and the chain from a root that reaches it.
+	Calls []NotAllowed
+	// Diagnostics is the error for each of Calls, in the same order.
+	Diagnostics Diagnostics
+}
+
+func (e *CapabilityError) Error() string { return e.Diagnostics.Error() }
+
+// Unwrap is the diagnostics, which a caller that renders a load's
+// errors finds with errors.As.
+func (e *CapabilityError) Unwrap() error { return e.Diagnostics }
+
 // capabilityError is capabilityProblems as an error, nil when there are
-// none.
+// none: a *CapabilityError for calls the lists do not allow, and the
+// diagnostics alone for list entries that name nothing.
 func (p *Program) capabilityError(rs ...Roots) error {
-	if ds := p.capabilityProblems(rs...); len(ds) > 0 {
+	ds, calls := p.capabilityProblems(rs...)
+	switch {
+	case len(calls) > 0:
+		return &CapabilityError{Calls: calls, Diagnostics: ds}
+	case len(ds) > 0:
 		return ds
 	}
 	return nil
+}
+
+// holdToHost refuses the program when the host holds it to a list
+// (WithCapabilities) and the list has a name that is not one, or the
+// program reaches a call the lists do not allow from anything a host can
+// run: main and the boot, every function the entry declares, which Call
+// may call, and the test cases.
+func (p *Program) holdToHost() error {
+	if !p.cfg.held {
+		return nil
+	}
+	if err := p.hostCapabilityProblem(); err != nil {
+		return err
+	}
+	rs := []Roots{{Exports: true, Callable: true}}
+	if p.prog.HasTests {
+		rs = append(rs, Roots{Tests: &TestOptions{}})
+	}
+	return p.capabilityError(rs...)
 }
 
 // checkedRoots is what `nomi check` holds to the lists, as it lowers: main
@@ -77,14 +131,20 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 	}
 	who, them, list := "this program reaches", "", "allow"
 	switch {
+	case n.Host && tests:
+		who = "this program's tests reach"
 	case n.Over != "":
 		who, them, list = n.Over+" reaches", " it", fmt.Sprintf("%q under [capabilities.modules]", n.Over)
 	case tests:
 		who, them, list = "this program's tests reach", " them", "allow_in_tests"
 	}
-	allows := fmt.Sprintf("nomi.toml allows%s only %s", them, strings.Join(n.Allowed, ", "))
+	holder := "nomi.toml"
+	if n.Host {
+		holder = "the host"
+	}
+	allows := fmt.Sprintf("%s allows%s only %s", holder, them, strings.Join(n.Allowed, ", "))
 	if len(n.Allowed) == 0 {
-		allows = fmt.Sprintf("nomi.toml allows%s nothing outside the program", them)
+		allows = fmt.Sprintf("%s allows%s nothing outside the program", holder, them)
 	}
 	d := frontend.NewDiagnostic(path, p.sources[path], line, col, fmt.Sprintf("%s %s, and %s", who, n.Name, allows))
 	d.Code = CapabilityNotAllowedCode
@@ -94,7 +154,10 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 		d.Hints = append(d.Hints, fmt.Sprintf("the program's own list, allow under [capabilities], does not allow %s either", n.Name))
 	}
 	add := fmt.Sprintf("add %q to %s in nomi.toml", n.Name, list)
-	if n.Over == "" && !tests {
+	switch {
+	case n.Host:
+		add = fmt.Sprintf("add %q to the names the host passes to vmhost.WithCapabilities", n.Name)
+	case n.Over == "" && !tests:
 		add = fmt.Sprintf("add %q to allow under [capabilities] in nomi.toml", n.Name)
 	}
 	if n.ProgramDenies {

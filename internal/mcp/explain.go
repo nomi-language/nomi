@@ -33,7 +33,8 @@ var explanations = map[string]string{
 		"counts. Fix it one of three ways: add the name to the list the message names; remove the call; or change how the program " +
 		"reaches it, following the chain: a call in a `Display` body, an interface implementation or a function value nothing needs " +
 		"counts, so move it out of the code the program reaches. Args are the name, the module over its list (empty for the " +
-		"program's), and the names that list allows.",
+		"program's), and the names that list allows. A Go program that embeds Nomi can hold it to a list of its own " +
+		"(`vmhost.WithCapabilities`); a call over that list says the host allows it, and the fix is the host's.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +

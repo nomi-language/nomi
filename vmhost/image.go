@@ -89,7 +89,7 @@ func (p *Program) image(withExports bool) (im ir.Image, usesCompiler bool, need 
 		return ir.Image{}, false, localeNeed{}, ds
 	}
 	// nomi.toml's [capabilities] lists hold what the image's roots reach.
-	if ds := p.capabilityProblems(Roots{Exports: withExports}); len(ds) > 0 {
+	if ds, _ := p.capabilityProblems(Roots{Exports: withExports}); len(ds) > 0 {
 		return ir.Image{}, false, localeNeed{}, ds
 	}
 	var roots []*ir.Func

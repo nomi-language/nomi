@@ -40,6 +40,29 @@
 // internal/stdio's Backend. [DiskFiles] and [NewMemoryFiles] are the two
 // Nomi builds in.
 //
+// # Holding a program to a list
+//
+// A host that runs code it did not write, such as a pricing rule a user
+// uploads, loads it with [WithCapabilities] and the names of what it may
+// reach outside the machine, the names nomi.toml's [capabilities] lists
+// use (`std::io`, `go:<import path>`) and `host:<key>` for the host's own
+// functions. With no names the program may reach nothing:
+//
+//	p, err := vmhost.LoadSource("rule", src, vmhost.WithCapabilities())
+//	rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
+//
+// The load walks what every function a host can run reaches (main and the
+// boot, every function the entry declares, since Call may call any, and
+// the test cases), as the build's walk does, and refuses the program with
+// a [*CapabilityError] before anything runs: the diagnostics `nomi check`
+// prints, and each call as data (its name, its site, the chain from a
+// root with the kind of each step). Run, Test and Call hold the program
+// again from their own roots, to the host's list and the project's
+// nomi.toml, which both apply. Evaluate refuses every effect already.
+// What the list does not confine is in WithCapabilities' doc: the files
+// WithFileSystem hands the program, the host's own functions, what a Go
+// binding does inside, a nested std::compiler run, and time and memory.
+//
 // # The engine and nomi check
 //
 // `nomi check` lowers the program as `nomi run` does, and a test file's

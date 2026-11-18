@@ -188,10 +188,11 @@ func WithCache(c *Cache) Option {
 
 // cacheable reports whether a program loaded with c is the program its files
 // on disk make, which is all the cache knows of: no host tables, virtual
-// files, manifest or root, and no REPL session.
+// files, manifest or root, no REPL session, and no host's list of
+// capabilities, which a load holds the program to.
 func (c *config) cacheable() bool {
 	return len(c.hosts) == 0 && c.virtualFiles == nil && c.virtualData == nil && c.manifest == nil &&
-		c.projectRoot == "" && c.session == nil && !c.allowUnusedBindings
+		c.projectRoot == "" && c.session == nil && !c.allowUnusedBindings && !c.held
 }
 
 // keep writes p to its load's cache, when it has one and p is clean.

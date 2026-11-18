@@ -296,8 +296,8 @@ func (p *Program) run(ctx context.Context, out io.Writer, args []string, handleS
 	if mainFn == nil {
 		return p.blockedName("main")
 	}
-	// nomi.toml's [capabilities] lists refuse the run before anything in
-	// it does anything.
+	// nomi.toml's [capabilities] lists, and the host's (WithCapabilities),
+	// refuse the run before anything in it does anything.
 	if err := p.capabilityError(Roots{Exports: p.HasExports()}); err != nil {
 		return err
 	}
@@ -338,8 +338,9 @@ func (p *Program) run(ctx context.Context, out io.Writer, args []string, handleS
 // file is the absolute path a JSON report locates each case by, with the
 // case's first and last lines.
 func (p *Program) Test(out io.Writer, rep *TestReport, file string, opts TestOptions, label func(string) string) {
-	// nomi.toml's [capabilities] lists, with allow_in_tests, refuse the
-	// file's cases before any of them runs.
+	// nomi.toml's [capabilities] lists, with allow_in_tests, and the
+	// host's (WithCapabilities) refuse the file's cases before any of them
+	// runs.
 	if err := p.capabilityError(Roots{Tests: &opts}); err != nil {
 		rep.FailFile(file, err)
 		return

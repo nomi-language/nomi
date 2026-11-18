@@ -59,6 +59,9 @@ type config struct {
 	warnings func(Diagnostics)
 	// hints adds the advice marked Hint to what warnings takes (WithHints).
 	hints bool
+	// held says the host holds the program to allowed (WithCapabilities).
+	held    bool
+	allowed []string
 }
 
 func newConfig(opts []Option) config {
@@ -83,6 +86,46 @@ func WithHosts(tables ...HostTable) Option {
 				c.hosts = append(c.hosts, t)
 			}
 		}
+	}
+}
+
+// WithCapabilities holds the program to names: what it may reach outside
+// the machine (Program.OutsideCalls), named as nomi.toml's [capabilities]
+// lists name it, `std::fs` or `go:<import path>`, and `host:<key>` for a
+// function a table passed with WithHosts answers. With no names the program
+// may reach nothing outside itself.
+//
+// The load refuses the program before anything in it runs, with a
+// *CapabilityError, when an outside call is reachable from any function a
+// host can run: main and the boot, every function the entry file declares
+// (Call may call any of them), and the test cases. A name that is not one
+// a list may hold, or names nothing the program could reach, fails the
+// load. Run, Test and Call hold the program again from their own roots, as
+// they hold it to nomi.toml's lists. The project's own [capabilities] table
+// still applies, so the program must satisfy both: neither list widens
+// the other, and a module's own list under [capabilities.modules] still
+// holds that module's calls.
+//
+// It does not confine what it cannot see:
+//
+//   - WithFileSystem decides which files std::fs reaches; the list decides
+//     only whether std::fs is reached at all.
+//   - A host function the host supplies is the host's own Go code, and
+//     acts as that code does once its `host:` name is allowed.
+//   - A `go` binding is Go code the VM cannot look inside: it is named by
+//     its package and refused unless that name is listed.
+//   - Allowing std::compiler lets the program run a nested program, which
+//     no list holds.
+//   - Time and memory are not capabilities: WithStop and Run's context stop
+//     a run, and EvalLimits bounds an Evaluate.
+//
+// The walk over what the program reaches is conservative: a call in a
+// branch that never runs counts, and so does any implementation of an
+// interface function the program calls (OutsideCall.Chain says why).
+func WithCapabilities(names ...string) Option {
+	return func(c *config) {
+		c.held = true
+		c.allowed = append([]string{}, names...)
 	}
 }
 
@@ -402,6 +445,9 @@ func checked(p *Program, err error) (*Program, error) {
 		return nil, err
 	}
 	if err := p.checkLiterals(); err != nil {
+		return nil, err
+	}
+	if err := p.holdToHost(); err != nil {
 		return nil, err
 	}
 	p.writeWarnings()

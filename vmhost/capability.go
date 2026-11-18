@@ -76,7 +76,9 @@ import (
 // OutsideCallsNotAllowed holds those calls to nomi.toml's [capabilities]
 // lists (Capabilities): the program's list holds every call, a module's
 // own list holds the calls its files make, and a call over both is
-// reported once, over the module's.
+// reported once, over the module's. A host's list (WithCapabilities) is a
+// program's list with no module lists, held beside nomi.toml's, and each
+// call over it is reported again, as the host's.
 //
 // CapabilityUses keeps its own report: it lifts each classed crossing to
 // the first call outside std on the path the walk first took, so a std
@@ -185,6 +187,12 @@ type Roots struct {
 	// Tests, when set, starts from the entry's test cases it selects, with
 	// the entry's boot and each case's group boot, instead of main.
 	Tests *TestOptions
+	// Func, when set, starts from the entry's function of that name and
+	// the boot, instead of main: what Call runs.
+	Func string
+	// Callable adds every function the entry file declares, any of which
+	// Call may call.
+	Callable bool
 }
 
 // reachRoots is the functions and boots r names, and the edge kind its
@@ -218,6 +226,12 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 		}
 		return roots, boots, vm.EdgeTest
 	}
+	if r.Func != "" {
+		if f, err := p.callable(r.Func); err == nil {
+			roots = append(roots, f)
+		}
+		return roots, boots, vm.EdgeRoot
+	}
 	if p.HasMain() {
 		if mainFn := p.entryFunc("main"); mainFn != nil {
 			roots = vm.MainRoots(p.entry, mainFn)
@@ -227,6 +241,13 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 		for _, e := range p.res.Exports {
 			if e.Func != nil {
 				roots = append(roots, e.Func)
+			}
+		}
+	}
+	if r.Callable && p.entry != nil {
+		for _, f := range p.entry.Funcs() {
+			if p.declares(f.Name()) {
+				roots = append(roots, f)
 			}
 		}
 	}
@@ -470,6 +491,9 @@ type NotAllowed struct {
 	// ProgramDenies reports, for a call over a module's list, that the
 	// program's list does not allow it either.
 	ProgramDenies bool
+	// Host reports that the list is the one the host holds the program to
+	// (WithCapabilities), not nomi.toml's.
+	Host bool
 }
 
 // OutsideCallsNotAllowed is every outside call the program reaches from the
@@ -488,12 +512,21 @@ func (p *Program) OutsideCallsNotAllowed(r Roots, lists *Capabilities) []NotAllo
 	if lists == nil {
 		return nil
 	}
+	return notAllowedBy(p.OutsideCalls(r), r.Tests != nil, lists)
+}
+
+// notAllowedBy is each of calls, reached from tests when tests is set, that
+// lists does not allow, by OutsideCallsNotAllowed's rules.
+func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities) []NotAllowed {
+	if lists == nil {
+		return nil
+	}
 	program := lists.Allow
-	if r.Tests != nil {
+	if tests {
 		program = append(slices.Clone(lists.Allow), lists.AllowInTests...)
 	}
 	var out []NotAllowed
-	for _, c := range p.OutsideCalls(r) {
+	for _, c := range calls {
 		programDenies := !slices.Contains(program, c.Name)
 		if own, held := lists.Modules[c.Module]; held && c.Module != "" && !slices.Contains(own, c.Name) {
 			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Allowed: own, ProgramDenies: programDenies})
