@@ -454,6 +454,9 @@ func Check(path string, opts ...Option) error {
 	if err := p.Unsupported(); err != nil {
 		return err
 	}
+	if err := p.capabilityError(p.checkedRoots()...); err != nil {
+		return err
+	}
 	writeAdvice(cfg, p.Advice())
 	p.keep(true)
 	return nil
@@ -658,6 +661,9 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 	}
 	m := programManifest(prog.Root, cfg.manifest)
 	p.locales, p.webEmbedded = m.CarriedLocales(), m.WebLocales()
+	if m != nil {
+		p.capabilities = m.Capabilities
+	}
 	if p.locales != nil {
 		p.source = m.Source()
 	}

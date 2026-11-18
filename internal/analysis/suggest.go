@@ -45,6 +45,9 @@ func undefinedVariableError(n *ast.Ident, candidates []string) TypeError {
 	return e.WithHint(didYouMean(n.Name, candidates))
 }
 
+// ClosestName is the one candidate close to name by the rule above, or "".
+func ClosestName(name string, candidates []string) string { return closestName(name, candidates) }
+
 // closestName is the one candidate close to name, or "".
 func closestName(name string, candidates []string) string {
 	if name == "" {

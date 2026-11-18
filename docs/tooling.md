@@ -240,7 +240,9 @@ checked, and a summary last.
   `hint`, under `--hints` only, which fails no file either.
   `code` names a diagnostic's class when it has one (`unused-import`,
   `undefined-variable`, `missing-field`); `nomi mcp`'s `explain` tool
-  lists every code and says what each means.
+  lists every code and says what each means. `args`, when present, are
+  what the message names that a tool acts on, in the order the code's
+  explanation gives: an `undefined-variable`'s name.
 - `hints` are the `help:` lines, and `related` the other places the error
   names, each with its own `file`, span and `message`.
 - `fix`, when present, is the rewrite the error knows: its `edits` replace
@@ -424,6 +426,8 @@ Every key `nomi.toml` accepts:
 | `[i18n]` | `catalogs` | The catalog directory under the module root; `locales` when left out. |
 | `[i18n]` | `web_embedded` | The locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
 | `[money]` | `custom_currencies` | The custom currencies the module's literals may write ([`[money]`](#money)). |
+
+Any other table or key is an error at its line, naming the nearest key when one is close in spelling. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
 
 The two files are siblings; neither subsumes the other. Cross-module
 dependencies are Go's `require` directives: a required module whose root

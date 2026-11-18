@@ -73,6 +73,11 @@ import (
 //     a test case. The walk over-approximates as the target check does, and
 //     the edges say why a call counts.
 //
+// OutsideCallsNotAllowed holds those calls to nomi.toml's [capabilities]
+// lists (Capabilities): the program's list holds every call, a module's
+// own list holds the calls its files make, and a call over both is
+// reported once, over the module's.
+//
 // CapabilityUses keeps its own report: it lifts each classed crossing to
 // the first call outside std on the path the walk first took, so a std
 // function two sites reach is reported once, where OutsideCalls reports
@@ -402,6 +407,9 @@ type OutsideCall struct {
 	// Chain is the functions from a root to the one holding the call, each
 	// with the Edge that reached it, outermost first.
 	Chain []ChainStep
+	// at is the call's position as the program names its file, where a
+	// diagnostic about it goes.
+	at ir.Pos
 }
 
 // OutsideCalls is every outside call the program reaches from the roots r
@@ -442,6 +450,57 @@ func (p *Program) OutsideCalls(r Roots) []OutsideCall {
 			Crossing: hostadapt.DisplayName(c.Crossing),
 			Edge:     c.Edge,
 			Chain:    c.Chain,
+			at:       c.At,
+		}
+	}
+	return out
+}
+
+// NotAllowed is an outside call a program reaches that nomi.toml's
+// [capabilities] lists do not allow.
+type NotAllowed struct {
+	OutsideCall
+	// Over is whose list does not allow the call: the module, by its Go
+	// module path, whose own entry under [capabilities.modules] does not
+	// name it, or "" for the program's list.
+	Over string
+	// Allowed is the list Over is held to: a module's entry, or the
+	// program's allow, with allow_in_tests when the roots are tests.
+	Allowed []string
+	// ProgramDenies reports, for a call over a module's list, that the
+	// program's list does not allow it either.
+	ProgramDenies bool
+}
+
+// OutsideCallsNotAllowed is every outside call the program reaches from the
+// roots r names (OutsideCalls) that lists does not allow, in the order
+// OutsideCalls answers them. Two rules hold each call:
+//
+//   - the program's: its name is in Allow, with AllowInTests when r names
+//     tests, whichever module's file holds the call;
+//   - a module's: a call in the files of a module with an entry under
+//     Modules is in that entry. A module with none is held by the
+//     program's rule alone.
+//
+// A call over both lists is reported once, over the module's, with
+// ProgramDenies set. Nil lists allow everything.
+func (p *Program) OutsideCallsNotAllowed(r Roots, lists *Capabilities) []NotAllowed {
+	if lists == nil {
+		return nil
+	}
+	program := lists.Allow
+	if r.Tests != nil {
+		program = append(slices.Clone(lists.Allow), lists.AllowInTests...)
+	}
+	var out []NotAllowed
+	for _, c := range p.OutsideCalls(r) {
+		programDenies := !slices.Contains(program, c.Name)
+		if own, held := lists.Modules[c.Module]; held && c.Module != "" && !slices.Contains(own, c.Name) {
+			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Allowed: own, ProgramDenies: programDenies})
+			continue
+		}
+		if programDenies {
+			out = append(out, NotAllowed{OutsideCall: c, Allowed: program})
 		}
 	}
 	return out

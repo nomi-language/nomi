@@ -23,6 +23,17 @@ var explanations = map[string]string{
 		"Or take the subtype as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
 		"`NonZeroInt.try_from(...)`, which answers a `Maybe`. A non-zero literal, and a value whose range rules zero out " +
 		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
+	"capability-not-allowed": "The project's nomi.toml has a `[capabilities]` table, which lists what the program may reach outside " +
+		"itself: files, the network, processes, output and input, the clock, randomness, the environment, tasks, Go bindings. `allow` " +
+		"holds the whole program, `allow_in_tests` adds names for `nomi test`, and `[capabilities.modules]` holds a required module's " +
+		"own files to a list of their own. Each name is a std module as an import writes it (`std::fs`) or `go:` and a Go import path. " +
+		"This call reaches a name its list does not hold. A call counts when anything can reach it from `main`, the boot, an exported " +
+		"function or a test, even if it never runs: a branch never taken, a function passed as a value and never called, any " +
+		"implementation of an interface function, any `Display` body when a value is displayed. The help's chain says why this one " +
+		"counts. Fix it one of three ways: add the name to the list the message names; remove the call; or change how the program " +
+		"reaches it, following the chain: a call in a `Display` body, an interface implementation or a function value nothing needs " +
+		"counts, so move it out of the code the program reaches. Args are the name, the module over its list (empty for the " +
+		"program's), and the names that list allows.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +

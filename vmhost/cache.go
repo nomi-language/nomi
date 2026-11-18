@@ -28,7 +28,8 @@ import (
 //
 // Only a program that checks and lowers cleanly is kept: no diagnostic, no
 // warning, no body the builder declined, and nothing its main, boot or test cases reach
-// that a machine could not run. So a hit says the program checks, and a
+// that a machine could not run or its nomi.toml's [capabilities] lists do
+// not allow. So a hit says the program checks, and a
 // program a hit runs reports nothing a fresh load would have reported
 // differently. A program with Go bindings is never kept; its wrapper builds
 // it.
@@ -203,6 +204,12 @@ func (p *Program) keep(checked bool) {
 	// The slowest part of the file record (keepFiles) starts first.
 	p.res.PrepareKeep()
 	if (!checked && p.Unsupported() != nil) || !p.runsClean() {
+		return
+	}
+	// A kept program is one `nomi check` passes, so a hit reads as one:
+	// one its nomi.toml's [capabilities] lists refuse is not kept. The
+	// record holds nomi.toml, so an edit to the lists misses it.
+	if !checked && p.capabilityError(p.checkedRoots()...) != nil {
 		return
 	}
 	// A program with warnings is not kept, so each run reports them, and
