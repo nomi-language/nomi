@@ -58,7 +58,14 @@
 // prints, and each call as data (its name, its site, the chain from a
 // root with the kind of each step). Run, Test and Call hold the program
 // again from their own roots, to the host's list and the project's
-// nomi.toml, which both apply. Evaluate refuses every effect already.
+// nomi.toml, which both apply. A program loaded without the option is
+// held to nomi.toml's lists where it runs: Run, Test, Call and the image a
+// build makes. LoadMarked and ToolMarked, which load a block for the
+// tour's runner, hold it at the load from what `nomi check` holds, so a
+// block over its lists fails as one that does not compile
+// (TestCapabilityLists_EveryEntryPointRefuses). Cases holds nothing: Test
+// holds before it, and a block's program was held when it loaded.
+// Evaluate refuses every effect already.
 // What the list does not confine is in WithCapabilities' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go
 // binding does inside, a nested std::compiler run, and time and memory.

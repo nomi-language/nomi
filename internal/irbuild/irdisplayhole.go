@@ -57,7 +57,7 @@ func (g *gen) displayAt(rec *analysis.DisplayRender, k kind) *analysis.DisplayRe
 	if rec == nil {
 		return nil
 	}
-	if len(g.genericSubst) > 0 {
+	if g.inInstance() {
 		if at, resolved := g.instanceFA().DisplayAt(rec, g.genericSubstType_); resolved {
 			return at
 		}
