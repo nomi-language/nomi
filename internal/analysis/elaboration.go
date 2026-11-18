@@ -717,6 +717,12 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 		// an instance substitutes the type the call is for.
 		v.report(n, "implicit", ElabCalleeUnclassified, name+": the type parameter it is for not recorded")
 	}
+	if _, bare := n.Func.(*ast.Ident); bare && rc.Callee.Kind == CalleeInterface &&
+		rc.Callee.Owner.Kind == QualInterface && rc.Callee.For == nil {
+		// `compare(b, a)` in Comparable's default `min`: for the
+		// default's `self`, which an instance binds.
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": the type it is for not recorded")
+	}
 	v.checkImplReached(n, rc.Callee, name)
 }
 

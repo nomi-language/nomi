@@ -20930,7 +20930,11 @@ func (c *checker) sameInterfaceDefaultBareCallType(ident *ast.Ident) (Type, bool
 		return nil, false
 	}
 	if sym := c.lookupInterfaceMethodSymbol(c.currentInterface, ident.Name); sym != nil {
-		c.fa.References[Pos{Line: ident.Line, Col: ident.Col}] = sym
+		pos := Pos{Line: ident.Line, Col: ident.Col}
+		c.fa.References[pos] = sym
+		// `compare(b, a)` in Comparable's `min` is for the type the default
+		// runs for: the default's `self`, which each instance binds.
+		c.recordCallSelf(pos, it.SelfParam)
 	}
 	return ft, true
 }

@@ -221,9 +221,9 @@
 // or a name-keyed table. They serve calls the record leaves to dispatch
 // where they run: an interface value's receiver, and a type parameter's
 // the instance's types do not resolve (a parameter whose frame has no
-// checker type, `maxSubstWithoutCheckerTypes`; a record with no For, an
-// interface default's own call on `self` or a call on an impl block's
-// implicit type parameter; a type argument that is a tuple, an anonymous
+// checker type, `maxSubstWithoutCheckerTypes`, as a std interface
+// default's instance binds its `self` by kind alone; a type argument that
+// is a tuple, an anonymous
 // struct, an interface type or a type with several blocks). They serve
 // calls with no record (code the builder writes, such
 // as an interpolation hole's `Display.to_string`), and one kind of

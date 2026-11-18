@@ -169,3 +169,89 @@ end
 		}
 	}
 }
+
+// A bare call of an interface's own function inside one of its defaults
+// is for the type the default runs for: the default's `self`. At an
+// instance that binds `self`, the record is the implementing type's
+// function: its written one, or the default it inherits.
+func TestCallee_BareCallInADefaultIsForSelf(t *testing.T) {
+	fa, errs := checkEntry(t, `interface Greet
+    fn name(value: self) -> String
+
+    open fn greet(value: self) -> String
+        "hi " + name(value)
+    end
+
+    open fn twice(value: self) -> String
+        greet(value) + greet(value)
+    end
+end
+
+struct P
+    n: String
+end
+
+impl Greet for P
+    fn name(p: P) -> String
+        p.n
+    end
+end
+
+struct Q
+    n: String
+end
+
+impl Greet for Q
+    fn name(q: Q) -> String
+        q.n
+    end
+
+    fn greet(q: Q) -> String
+        "hello " + q.n
+    end
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	byLine := callsByLine(fa)
+	types := map[string]analysis.Type{}
+	for _, name := range []string{"P", "Q"} {
+		if sym := fa.ModuleScope.Lookup(name); sym != nil {
+			types[name] = sym.Type
+		}
+	}
+	at := func(c analysis.Callee, recv string) analysis.Callee {
+		return fa.CalleeAt(c, func(p *analysis.TypeParam_) (analysis.Type, bool) {
+			return types[recv], p.Name_ == "self" && types[recv] != nil
+		})
+	}
+	name, greet := byLine[5], byLine[9]
+	for what, c := range map[string]analysis.Callee{"name(value) in greet": name, "greet(value) in twice": greet} {
+		if c.Kind != analysis.CalleeInterface || c.Owner.Kind != analysis.QualInterface || c.Qualifier.Kind != analysis.QualNone {
+			t.Fatalf("%s: %+v, want Greet's function, called bare", what, c)
+		}
+		if p, ok := c.For.(*analysis.TypeParam_); !ok || p.Name_ != "self" {
+			t.Errorf("%s: For %v, want the default's self", what, c.For)
+		}
+	}
+	fnNamed := func(c analysis.Callee, what, want string) {
+		t.Helper()
+		if fd, ok := c.Decl.(*ast.FuncDef); !ok || fd.Name != want || !c.InProgram {
+			t.Errorf("%s: Decl %T, want the block's fn %s", what, c.Decl, want)
+		}
+	}
+	fnNamed(wantImplOfAt(t, "name(value) at P", at(name, "P"), "P"), "name(value) at P", "name")
+	fnNamed(wantImplOfAt(t, "greet(value) at Q", at(greet, "Q"), "Q"), "greet(value) at Q, which writes it", "greet")
+	inherited := wantImplOfAt(t, "greet(value) at P", at(greet, "P"), "P")
+	if im, ok := inherited.Decl.(*ast.InterfaceMethod); !ok || im.Name != "greet" {
+		t.Errorf("greet(value) at P, which inherits it: Decl %T, want the interface's default", inherited.Decl)
+	}
+}
+
+// wantImplOfAt is wantImplOf that answers the record.
+func wantImplOfAt(t *testing.T, what string, c analysis.Callee, recv string) analysis.Callee {
+	t.Helper()
+	wantImplOf(t, what, c, recv)
+	return c
+}
