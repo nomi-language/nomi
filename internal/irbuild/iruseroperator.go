@@ -33,7 +33,7 @@ func (bl *irScalarBuilder) implOperator(t *ast.Binary, lhs, rhs ir.Temp, lk, rk 
 		if !ok {
 			return ir.NoTemp, kindInvalid, false, false, true
 		}
-		bl.op = operatorLowering{route: routeImpl}
+		bl.op = routeImpl
 		v, k, mobile, ok := bl.userOperatorCall(t, spec, og, it, params, result, lhs, rhs, lk, rk)
 		return v, k, mobile, ok, true
 	}
@@ -43,36 +43,30 @@ func (bl *irScalarBuilder) implOperator(t *ast.Binary, lhs, rhs ir.Temp, lk, rk 
 		f = nil
 	}
 	if f != nil {
-		bl.op = operatorLowering{route: routeImpl}
+		bl.op = routeImpl
 		v, k, mobile, ok := bl.stdOperatorCall(t, f, lhs, rhs)
 		return v, k, mobile, ok, true
 	}
 	if v, k, mobile, ok, handled := bl.stdGenericOperatorCall(t, lhs, rhs, lk, rk); handled {
-		bl.op = operatorLowering{route: routeImpl, writer: "stdGenericOperatorCall"}
+		bl.op = routeImpl
 		return v, k, mobile, ok, true
 	}
 	if lk.def != nil && !isDecimalKind(lk) {
-		bl.op = operatorLowering{route: routeImpl}
+		bl.op = routeImpl
 		v, k, mobile, ok := bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
 		return v, k, mobile, ok, true
 	}
 	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList) {
-		// `xs + ys` is List.concat's own `rt.ListConcat(xs, ys)` host call.
-		call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
-		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
-		if p := bl.listCallPlan(call, args, "concat"); p != nil {
-			bl.op = operatorLowering{route: routeImpl, writer: "binary"}
-			v, k, mobile, ok := bl.qualEmit(call, args, p)
-			return v, k, mobile, ok, true
-		}
-		return ir.NoTemp, kindInvalid, false, false, true
+		// The kinds select List's `+`, which the machine computes
+		// (machineImpls) and binary lowers.
+		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	if lk != rk {
 		// A std receiver's operator at a right-hand type the program
 		// declares (`d * rate`, `impl Multiply<Rate, Decimal> for
 		// Decimal`) is the program's impl. Any other mixed-type operator
 		// is declined.
-		bl.op = operatorLowering{route: routeImpl}
+		bl.op = routeImpl
 		v, k, mobile, ok := bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
 		return v, k, mobile, ok, true
 	}
@@ -123,7 +117,7 @@ func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Tem
 		if !modelled {
 			panic("irbuild: bitwiseNot: the record names a BitwiseNot impl machineImpls computes natively, over an operand the machine has no `~~~` for")
 		}
-		bl.op = operatorLowering{route: routeNative}
+		bl.op = routeNative
 		a := ir.NewUnaryArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), ir.OpNot, ak, src)
 		bl.b.Append(a)
 		return a.Dst(), k, false, true
@@ -143,7 +137,7 @@ func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Tem
 		}
 		// A lowered body's signature is held.
 		irHeldOperand(f.result, "a BitwiseNot impl's result")
-		bl.op = operatorLowering{route: routeImpl}
+		bl.op = routeImpl
 		n := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), f.irBody.Sym(), src)
 		bl.b.Append(n)
 		bl.side(n.Dst(), irScalarSide{k: f.result, deferrable: true})
@@ -174,7 +168,7 @@ func (bl *irScalarBuilder) bitwiseNot(t *ast.Unary, src ir.Temp, k kind) (ir.Tem
 	if it == nil || !it.impl.lowerable || !it.lowerable || len(params) != 1 || params[0] != k || !irCallableValueKind(result) {
 		return no()
 	}
-	bl.op = operatorLowering{route: routeImpl}
+	bl.op = routeImpl
 	n := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), og.irCalleeSym(it, spec.nomi+"."+spec.method), src)
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: result, deferrable: true})

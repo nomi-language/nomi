@@ -449,9 +449,9 @@
 // and not an interface value), records only that: at an instance whose
 // types are known, DisplayAt answers the record a value of the
 // substituted type has, and the IR builder renders the `self` of a
-// default by the same rule over the instance's kind. DisplayCallee is
+// default by the same rule over the instance's kind. ImplCallee is
 // what a call of a record's impl function reaches, which the builder
-// calls it by. The error a typed literal is refused with, E of a fixed
+// calls it by, a rendering's and an operator's alike. The error a typed literal is refused with, E of a fixed
 // literal's handler's `Result<T, E>` or a checked literal's check's
 // LiteralError (TypedLiteral.Failure), and the error a `!` over a Result
 // shows when it traps (UnwrapFailures) have the record a hole of that

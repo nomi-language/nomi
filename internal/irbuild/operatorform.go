@@ -9,13 +9,15 @@ import (
 )
 
 // operatorRoute is how the builder lowered an operator, whatever its
-// record says. An operator whose lowering declines has none.
+// record says (irScalarBuilder.op). An operator whose lowering declines
+// has none.
 type operatorRoute uint8
 
 const (
 	routeUnset operatorRoute = iota
-	// routeNative is the machine's own operation over scalars: ir.Arith,
-	// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape.
+	// routeNative is the machine's own operation: over scalars, ir.Arith,
+	// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape; over
+	// Lists, the concatenation `List.concat` is the host operation of.
 	routeNative
 	// routeStructural compares by the operands' shape: an ir.Compare of a
 	// container, struct or variant, a tuple part by part, Unit's or a
@@ -28,14 +30,6 @@ const (
 	// types (ir.ValIface).
 	routeDispatched
 )
-
-// operatorLowering is the route an operator's lowering committed to
-// (irScalarBuilder.op), and for a route through a call the builder writes
-// with no record of its own, the builder function that writes it.
-type operatorLowering struct {
-	route  operatorRoute
-	writer string
-}
 
 // operatorAnswer is the checker's record of an operator as the verifier
 // reads it (operatorUseAt): its OperatorForm, a by-impl record split by
@@ -119,35 +113,18 @@ var operatorPairs = map[operatorPair]operatorClass{
 	{answerWritten, routeStructural}: {name: "written, structural"},
 }
 
-// operatorWriters are the builder functions that lower an operator
-// through an `ast.Call` they write with no record of the checker's.
-var operatorWriters = map[string]bool{
-	"stdEquality":             true,
-	"stdRankedCompare":        true,
-	"rankedCompare":           true,
-	"comparableRankedCompare": true,
-	"stdGenericOperatorCall":  true,
-	"binary":                  true,
-}
-
-// operatorWriterClass is the census class of an operator lowered through
-// a call writer writes.
-func operatorWriterClass(writer string) string {
-	return "unrecorded call by " + writer
-}
-
 // beginOperator starts lowering an operator: it answers the lowering an
 // enclosing operator is in, which endOperator puts back.
-func (bl *irScalarBuilder) beginOperator() operatorLowering {
+func (bl *irScalarBuilder) beginOperator() operatorRoute {
 	outer := bl.op
-	bl.op = operatorLowering{}
+	bl.op = routeUnset
 	return outer
 }
 
 // endOperator ends lowering the operator t, which ok says lowered, and
 // holds the route it committed to against its record
 // (verifyOperatorForm).
-func (bl *irScalarBuilder) endOperator(t ast.Node, ok bool, outer operatorLowering) {
+func (bl *irScalarBuilder) endOperator(t ast.Node, ok bool, outer operatorRoute) {
 	if ok {
 		bl.g.verifyOperatorForm(t, bl.op)
 	}
@@ -156,34 +133,25 @@ func (bl *irScalarBuilder) endOperator(t ast.Node, ok bool, outer operatorLoweri
 
 // verifyOperatorForm fails, under substVerify, when the builder lowered
 // the operator t by a route its record (operatorUseAt) does not pair with
-// in operatorPairs, by no route at all, or through a call a function
-// outside operatorWriters wrote; and counts the pair's class, and the
-// writer's, in the operator census when one is open.
-func (g *gen) verifyOperatorForm(t ast.Node, l operatorLowering) {
+// in operatorPairs, or by no route at all; and counts the pair's class
+// in the operator census when one is open.
+func (g *gen) verifyOperatorForm(t ast.Node, route operatorRoute) {
 	if !substVerify || t == nil || g.srcFA() == nil {
 		return
 	}
 	line, col := nodePos(t)
-	if l.route == routeUnset {
+	if route == routeUnset {
 		g.calleeMismatch(line, col, "an operator's lowering commits to no route")
 		return
 	}
 	answer := g.operatorAnswerOf(t)
-	class, listed := operatorPairs[operatorPair{answer, l.route}]
+	class, listed := operatorPairs[operatorPair{answer, route}]
 	if !listed {
 		g.calleeMismatch(line, col, fmt.Sprintf("the builder lowers the operator %s, and the record answers it %s",
-			operatorRouteNames[l.route], operatorAnswerNames[answer]))
+			operatorRouteNames[route], operatorAnswerNames[answer]))
 		return
 	}
 	operatorCensusNote(g, class.name, line, col)
-	if l.writer == "" {
-		return
-	}
-	if !operatorWriters[l.writer] {
-		g.calleeMismatch(line, col, fmt.Sprintf("%s lowers the operator through a call it writes with no record, and is not an operatorWriters entry", l.writer))
-		return
-	}
-	operatorCensusNote(g, operatorWriterClass(l.writer), line, col)
 }
 
 // operatorAnswerOf is the record of the operator t at this instance, as

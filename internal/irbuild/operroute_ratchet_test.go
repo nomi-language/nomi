@@ -24,7 +24,7 @@ import (
 //
 // A recorded operator reaches its function by declaration
 // (recordedImplItem, stdFuncByID), so the count only goes down.
-const maxOperatorNameTests = 21
+const maxOperatorNameTests = 18
 
 // operatorLoweringFiles are the files that lower `a op b`, `a == b`,
 // `a < b` and `~~~a`, and select an operator impl at an instance's kinds.

@@ -49,7 +49,7 @@ type irScalarSide struct {
 type irScalarBuilder struct {
 	// op is the route the operator being lowered committed to, which
 	// endOperator holds to its record (operatorform.go).
-	op operatorLowering
+	op operatorRoute
 	// placed holds the operands a named-argument qualified call already
 	// evaluated, by the synthetic node that stands for each (irnamedarg.go).
 	placed      map[ast.Node]irPlacedArg
@@ -798,14 +798,30 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	}
 	// The impl the checker recorded is called, unless it is one the
 	// machine computes itself (machineImpls: Int's, Float's and Decimal's
-	// arithmetic, String's `+`); an operator over a type parameter with no
-	// checker type in its frame is resolved at this instance's kinds.
-	if bl.g.machineRoute(t) != routeUnset {
-		if lk != rk {
-			panic("irbuild: binary: the record names an operator impl machineImpls computes natively, over operands of two kinds")
+	// arithmetic, String's and List's `+`); an operator over a type
+	// parameter with no checker type in its frame is resolved at this
+	// instance's kinds.
+	machine := bl.g.machineRoute(t)
+	if machine == routeUnset {
+		if v, k, mobile, ok, handled := bl.implOperator(t, lhs, rhs, lk, rk); handled {
+			return v, k, mobile, ok
 		}
-	} else if v, k, mobile, ok, handled := bl.implOperator(t, lhs, rhs, lk, rk); handled {
-		return v, k, mobile, ok
+	}
+	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList) {
+		// `xs + ys` is the machine's List concatenation, the host
+		// operation of `List.concat` that std's impl calls, over operands
+		// made one List kind.
+		bl.op = routeNative
+		call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
+		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
+		p := bl.listCallPlan(call, args, "concat")
+		if p == nil {
+			return ir.NoTemp, kindInvalid, false, false
+		}
+		return bl.qualEmit(call, args, p)
+	}
+	if machine != routeUnset && lk != rk {
+		panic("irbuild: binary: the record names an operator impl machineImpls computes natively, over operands of two kinds")
 	}
 	if lk == kindString {
 		// `"a" + "b"` is concatenation, not arithmetic, and `+` is
@@ -814,7 +830,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		if t.Op != "+" {
 			return ir.NoTemp, kindInvalid, false, false
 		}
-		bl.op = operatorLowering{route: routeNative}
+		bl.op = routeNative
 		c := ir.NewConcat(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), lhs, rhs)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: kindString})
@@ -824,7 +840,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	if !modelled {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	bl.op = operatorLowering{route: routeNative}
+	bl.op = routeNative
 	a := ir.NewArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, ak, lhs, rhs)
 	bl.b.Append(a)
 	// An arithmetic result is not mobile, so one in a left operand position

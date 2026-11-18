@@ -156,6 +156,7 @@ var machineCases = []machineCase{
 	{stdRow("std/bool", "Bool", "Comparable", "compare"), "Bool", "Bool.compare", []string{"False", "True"}},
 	{stdRow("std/unit", "Unit", "Equatable", "equal"), "Unit", "Unit.equal", []string{"Unit"}},
 	{stdRow("std/lists", "List", "Equatable", "equal"), "List<Int>", "List.equal", []string{"[]", "[1]", "[1, 2]"}},
+	{stdRow("std/lists", "List", "Add<List<T>, List<T>>", "add"), "List<Int>", "List.add", []string{"[]", "[1]", "[2, 3]"}},
 	{stdRow("std/maps", "Map", "Equatable", "equal"), "Map<String, Int>", "Map.equal", []string{`{}`, `{"a" => 1}`, `{"a" => 2}`}},
 	{stdRow("std/bytes", "Bytes", "Equatable", "equal"), "Bytes", "Bytes.equal", []string{`String.to_bytes("a")`, `String.to_bytes("b")`}},
 	{machineImpl{derived: derivedImpl{"Equatable", derivedEnum}}, "Tag", "Tag.equal",
@@ -201,29 +202,33 @@ derive Equatable for Meters
 // machineCaseProgram is a program that prints, for each case and each
 // ordered pair of its values, the operators' answers and the same
 // answers from a call of the impl's function: `==` and `!=` beside
-// `equal`, or `<`, `<=`, `>` and `>=` beside `compare`.
+// `equal`, `<`, `<=`, `>` and `>=` beside `compare`, or an arithmetic
+// operator (List's `+`) beside its function.
 func machineCaseProgram() string {
 	var b strings.Builder
 	b.WriteString(machineCaseTypes)
 	var main strings.Builder
+	fns := operatorFunctions()
 	for i, c := range machineCases {
-		ordering := c.row.std.Impl == "Comparable"
-		result := "Bool"
-		if ordering {
+		iface, _, _ := strings.Cut(c.row.std.Impl, "<")
+		var result, operator, called string
+		switch iface {
+		case "Comparable":
 			result = "Ordering"
+			operator = `"${a < b} ${a <= b} ${a > b} ${a >= b}"`
+			called = `"${r == Ordering.Less} ${r != Ordering.Greater} ${r == Ordering.Greater} ${r != Ordering.Less}"`
+		case "Equatable", "":
+			// A derived row names no std function; each is an Equatable.
+			result = "Bool"
+			operator = `"${a == b} ${a != b}"`
+			called = `"${r} ${r == False}"`
+		default:
+			result = c.typ
+			operator = fmt.Sprintf(`"${a %s b}"`, fns[[2]string{iface, c.row.std.Name}])
+			called = `"${r}"`
 		}
-		fmt.Fprintf(&b, "\nfn operator_%d(a: %s, b: %s) -> String\n", i, c.typ, c.typ)
-		if ordering {
-			b.WriteString("    \"${a < b} ${a <= b} ${a > b} ${a >= b}\"\nend\n")
-		} else {
-			b.WriteString("    \"${a == b} ${a != b}\"\nend\n")
-		}
-		fmt.Fprintf(&b, "\nfn called_%d(a: %s, b: %s) -> String\n    f: (%s, %s) -> %s = %s\n    r = f(a, b)\n", i, c.typ, c.typ, c.typ, c.typ, result, c.fn)
-		if ordering {
-			b.WriteString("    \"${r == Ordering.Less} ${r != Ordering.Greater} ${r == Ordering.Greater} ${r != Ordering.Less}\"\nend\n")
-		} else {
-			b.WriteString("    \"${r} ${r == False}\"\nend\n")
-		}
+		fmt.Fprintf(&b, "\nfn operator_%d(a: %s, b: %s) -> String\n    %s\nend\n", i, c.typ, c.typ, operator)
+		fmt.Fprintf(&b, "\nfn called_%d(a: %s, b: %s) -> String\n    f: (%s, %s) -> %s = %s\n    r = f(a, b)\n    %s\nend\n", i, c.typ, c.typ, c.typ, c.typ, result, c.fn, called)
 		for x, l := range c.values {
 			for y, r := range c.values {
 				fmt.Fprintf(&main, "    a: %s = %s\n    b: %s = %s\n", c.typ, l, c.typ, r)
@@ -275,8 +280,8 @@ func machineCaseRows(t *testing.T) []machineImpl {
 // The machine computes what each row of machineImpls's impl computes:
 // over a sample of values, each operator answers as a call of the impl's
 // function does, and every row whose impl has a body of its own (Int's
-// compare, Unit's equal, Bool's and a derived enum's and distinct's
-// impls) is in the sample. The call is made through a function value,
+// compare, Unit's equal, List's `+`, Bool's and a derived enum's and
+// distinct's impls) is in the sample. The call is made through a function value,
 // which lowers to a call of the impl's body, never to the operator.
 //
 // One difference is the language's: `<` and its siblings over Floats

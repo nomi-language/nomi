@@ -306,6 +306,20 @@
 // qualified call reaches its function through the same two lookups
 // (`recordedCallPlan`).
 //
+// An operator `compareOperands` lowers as a call of an impl (std's
+// `equal` for a std type in `stdEquality`, any `compare` in
+// `rankedCompare`) and a Set's, Map's or Vector's `+`
+// (`stdGenericOperatorCall`) is the call its record means: the builder
+// writes `Iface.method(a, b)` over the operands, carrying the record a
+// call of the impl function the operator's record names has
+// (`operatorCall`, analysis.FileAnalysis.ImplCallee, the record
+// `displayImpl` carries for a rendering's impl), and a route that lowers
+// a recorded call plans it: `recordedCallPlan` for a program's impl and
+// std's, `containerCompareAny` for a List's or a Vector's compare, and
+// `ifaceContainerCall` for a std container's generic `+`. The function
+// a plan calls is held to that record as a written call's is
+// (`verifyCalleeIn`).
+//
 // The record names std's `host fn` for `Int + Int` too, and std's `a ==
 // b` for two Lists. Which impls the machine computes itself, and how, is
 // one table keyed by the identity the record carries, `machineImpls`
@@ -313,12 +327,13 @@
 // Float's, Decimal's and String's operators, Bool's derived impls) or by
 // shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
 // collections), and a derived Equatable by its interface and the form of
-// its type (an enum's or a distinct's, by shape). `machineRoute` reads
-// it for an operator's record, and an operator whose record names a row
-// takes the row's route: `binary` and `bitwiseNot` lower the machine's
-// operation, and in `compareOperands` the routes that call an impl
-// (`stdEquality`, the ranked comparisons) are not taken and
-// `equatableVerdict` answers by shape. A by-impl record of any other impl
+// its type (an enum's or a distinct's, by shape). List's `+` is native
+// too: its impl calls `List.concat`, whose host operation `binary`
+// lowers. `machineRoute` reads it for an operator's record, and an
+// operator whose record names a row takes the row's route: `binary` and
+// `bitwiseNot` lower the machine's operation, and in `compareOperands`
+// the routes that call an impl (`stdEquality`, `rankedCompare`) are not
+// taken and `equatableVerdict` answers by shape. A by-impl record of any other impl
 // is a call of it. `TestMachineImplsAreComplete` requires a row for every
 // std operator impl only the machine computes (a `host fn` no host table
 // binds, a body that is its own operator), and
@@ -334,8 +349,8 @@
 // values, one whose type parameter has no checker type in the frame, and
 // one the builder wrote itself name no impl: it is selected at the
 // instance's kinds (`instanceOperatorImpl`, `stdlibOperatorFor`,
-// `instanceEquatable`, `localCompareImpl`), a selection a recorded
-// operator never reaches; there too an impl the kinds select that
+// `instanceEquatable`, `unrecordedEqualImpl`, `unrecordedCompareCall`),
+// a selection a recorded operator never reaches; there too an impl the kinds select that
 // `machineImpls` lists is not called (`machineComputes`).
 // `TestOperatorNameTestsOnlyGoDown` counts the tests of a name left in
 // the operator-lowering files.
@@ -350,10 +365,8 @@
 // gives its impl and else by whose impl it names). Each (record, route)
 // pair is listed in `operatorPairs` as agreed (an impl the machine
 // computes lowered by its row's route, any other impl called), by design
-// (the Int arithmetic of a tuple's hash), or a known disagreement; a
-// route through a call the builder writes with no record names its
-// writer, listed in `operatorWriters`. A pair or writer not listed fails
-// the run as `verifyCallForm` does: a row's impl lowered by another
+// (the Int arithmetic of a tuple's hash), or a known disagreement. A
+// pair not listed fails the run as `verifyCallForm` does: a row's impl lowered by another
 // route, and a std or derived impl lowered natively or by shape with no
 // row. TestIRGolden_RecordsMatchTheVM counts each known class by
 // distinct source site (`maxOperatorFormSites`), a count that only goes

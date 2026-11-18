@@ -35,7 +35,8 @@ const (
 // machineImpls says, for an operator whose record names one of these
 // impls, how the operator is lowered instead of as a call of it:
 // routeNative is the machine's operation over scalars (ir.Arith,
-// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape), and
+// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape) or over
+// Lists (the concatenation `List.concat` is the host operation of), and
 // routeStructural a comparison by the operands' shape (an ir.Compare of a
 // container or a variant, a distinct through its inner value, Unit's and
 // a marker's constant answer), which rt.Equal answers as the impl's body
@@ -48,7 +49,8 @@ const (
 // (`a == b` in List's Equatable), which a call would reach again
 // (TestMachineImplsAreComplete). The others have one because the machine
 // computes what their body does (Int's compare, Unit's equal, Bool's
-// derived impls; TestMachineImplsComputeTheirBodies). Float's compare is
+// derived impls, List's `+`, whose body calls `List.concat`;
+// TestMachineImplsComputeTheirBodies). Float's compare is
 // the one row whose operators differ from its body, as the spec says:
 // `<` over Floats is IEEE 754, and compare puts NaN highest (spec §5 *NaN
 // and the three comparison behaviours*).
@@ -99,6 +101,8 @@ func machineImplTable() map[machineImpl]operatorRoute {
 
 		stdRow("std/strings", "String", "Add<String, String>", "add"): routeNative,
 		stdRow("std/strings", "String", "Equatable", "equal"):         routeNative,
+
+		stdRow("std/lists", "List", "Add<List<T>, List<T>>", "add"): routeNative,
 
 		stdRow("std/bool", "Bool", "Equatable", "equal"):    routeNative,
 		stdRow("std/bool", "Bool", "Comparable", "compare"): routeNative,

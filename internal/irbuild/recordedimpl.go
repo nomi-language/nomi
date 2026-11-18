@@ -483,3 +483,23 @@ func (bl *irScalarBuilder) recordedOperatorImpl(t ast.Node, lk kind) (og *gen, i
 	}
 	return nil, nil, bl.g.stdFuncByID(bl.g.srcFA().StdFuncOf(use.Impl.Method)), true
 }
+
+// operatorCall is the call the binary operator t means, `Iface.method(a,
+// b)` over its two operands, for a route that lowers an operator as a
+// call of an impl: a call the builder writes, carrying the record a call
+// of the impl function the operator's record names has
+// (analysis.FileAnalysis.ImplCallee), so the routes that lower a recorded
+// call (recordedCallPlan, a std container's ifaceContainerCall) plan it
+// from that function. recorded is false, and the call carries no record,
+// for an operator whose record names no impl (recordedOperatorImpl).
+// done drops the record.
+func (bl *irScalarBuilder) operatorCall(t *ast.Binary) (call *ast.Call, recorded bool, done func()) {
+	call = &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
+	use := bl.g.operatorUse(t)
+	if use == nil || use.Form != analysis.OperatorByImpl || use.Impl == nil || isNilNode(use.Impl.Method) {
+		return call, false, func() {}
+	}
+	rec := analysis.PositionalCall(2, 2)
+	rec.Callee = bl.g.instanceFA().ImplCallee(use.Impl.Method)
+	return call, true, bl.g.carryCall(call, rec)
+}
