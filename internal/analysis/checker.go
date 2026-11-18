@@ -7139,7 +7139,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if pipeTry == nil && pipeAssertion == nil && !pipeDbg {
 			if ifExpr, ok := ungroupExpr(rhs).(*ast.If); ok && ifExpr.Cond == nil {
 				pipeIf = ifExpr
-				right = c.checkIfWithConditionType(ifExpr, left, expected)
+				right = c.checkIfWithConditionType(ifExpr, n.Left, left, expected)
 			}
 		}
 		if pipeTry == nil && pipeAssertion == nil && !pipeDbg && pipeIf == nil {
@@ -14102,7 +14102,7 @@ func (c *checker) checkIf(n *ast.If, expected Type) Type {
 		return c.checkIfBranches(n, condTy, expected, true, narrowSym, narrowTy)
 	}
 	c.settleTodo(n.Cond, TypeBool)
-	return c.checkIfWithConditionType(n, condTy, expected)
+	return c.checkIfWithConditionType(n, n.Cond, condTy, expected)
 }
 
 // reportIrrefutableIfPattern rejects `if Pattern = value` whose pattern
@@ -14151,9 +14151,12 @@ func (c *checker) outerValueNamed(n *ast.If, p *ast.IdentPattern) *Symbol {
 	return nil
 }
 
-func (c *checker) checkIfWithConditionType(n *ast.If, condTy Type, expected Type) Type {
+// checkIfWithConditionType checks n with a condition of type condTy, which
+// cond computes: n.Cond, or a pipe's piped value for a bare `if` stage,
+// which has none of its own. A wrong condition type is reported at cond.
+func (c *checker) checkIfWithConditionType(n *ast.If, cond ast.Node, condTy Type, expected Type) Type {
 	if condTy != nil && !TypesEqual(condTy, TypeBool) {
-		c.addErrorAt(n.Cond, fmt.Sprintf(
+		c.addErrorAt(cond, fmt.Sprintf(
 			"if condition must be Bool, got %s", condTy))
 	}
 	return c.checkIfBranches(n, condTy, expected, false, nil, nil)
