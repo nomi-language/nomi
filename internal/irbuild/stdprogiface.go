@@ -731,51 +731,6 @@ func (g *gen) stdProgBoxImpls(d *ifaceDef, have kind, typ *ir.Symbol) ([]irBoxed
 	return impls, true
 }
 
-// stdProgErasedPlan dispatches an interface-qualified call
-// (`Hashable.hash(h)`, `Contains.contains(c, 2)`, `matcher.Matcher.find_in(m,
-// s)`) whose receiver is held as the std interface owner names, or nil. The
-// operand's def is the interface's: owner names it when this file resolves
-// owner to that interface (or its template), or, for a call qualified
-// through the interface's module, when this file names no interface owner
-// at all and the def's declaration is spelled owner.
-func (bl *irScalarBuilder) stdProgErasedPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	if !args.ok {
-		return nil
-	}
-	named := bl.g.stdProgIfaceNamed(owner)
-	if named == nil && bl.g.stdProgBareConflict(owner) {
-		return nil
-	}
-	return bl.stdProgErasedPlanOf(t, args, named, owner, method)
-}
-
-// stdProgErasedPlanOf dispatches a call whose receiver is held as std
-// interface named, the def the call's qualifier resolves to, or nil. A nil
-// named stands for a qualifier this file binds to nothing, which names the
-// held interface whose declaration is spelled owner.
-func (bl *irScalarBuilder) stdProgErasedPlanOf(t *ast.Call, args irQualArgs, named *ifaceDef, owner, method string) *irQualPlan {
-	for _, k := range args.kinds {
-		if k.tag != tagIface || k.iface == nil || k.iface.stdOrigin == "" {
-			continue
-		}
-		held := k.iface
-		switch {
-		case named == nil:
-			if held.decl == nil || held.decl.Name != owner {
-				continue
-			}
-		case held != named && (held.instOf == nil || held.instOf != named.decl):
-			continue
-		}
-		m := held.methods[method]
-		if m == nil {
-			return nil
-		}
-		return bl.erasedInterfacePlan(t, args, held, m)
-	}
-	return nil
-}
-
 // stdProgBareNames reports whether the bare name of std interface d's
 // declaration, as a call's qualifier in this file, names that interface:
 // it resolves to the declaration, or to nothing this file declares or

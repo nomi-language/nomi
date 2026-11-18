@@ -958,18 +958,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 		return p
 	}
 	if d, isIface := bl.g.ifaceNamed(owner); isIface && d != nil {
-		if pd := bl.g.stdProgOwnIface(d); pd != nil {
-			// `ToJson.to_json(value)` in a std instance over a value its
-			// caller holds as ToJson: dispatched through the caller's def.
-			if p := bl.stdProgErasedPlanOf(t, args, pd, owner, method); p != nil {
-				return p
-			}
-		}
 		return bl.concreteInterfacePlan(t, args, d, method)
-	}
-	if p := bl.stdProgErasedPlan(t, args, owner, method); p != nil {
-		// A receiver held as a std interface (stdprogiface.go).
-		return p
 	}
 	if p := bl.foreignIfacePlan(t, args, owner, method, nil); p != nil {
 		return p
@@ -1891,12 +1880,10 @@ func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method st
 		// checker holds a call to the function's arity.
 		panic("irbuild: a call to a std interface's function with no operand: " + mod + "." + iface + "." + method)
 	}
-	if def := bl.g.stdProgQualifiedIface(mod, iface); def != nil {
-		// A receiver held as the std interface the module names
-		// (stdprogiface.go).
-		if plan := bl.stdProgErasedPlanOf(t, args, def, iface, method); plan != nil {
-			return bl.qualEmit(t, args, plan)
-		}
+	if plan := bl.dispatchedCallPlan(t, args); plan != nil {
+		// A receiver held as the std interface the module names:
+		// dispatched through the function the record names.
+		return bl.qualEmit(t, args, plan)
 	}
 	// This file declares an interface named iface, so a program impl of the
 	// std one is filed under its key (qualifiedStdIface).

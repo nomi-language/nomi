@@ -172,3 +172,45 @@ fn main()
 end
 `, "box 2\n30\n5\n")
 }
+
+// A std interface's function named through its module, in a file that
+// declares an interface of the same name, on a value held as the std one
+// (stdModuleIfaceCall).
+func TestDispatchedCall_StdInterfaceThroughItsModuleWhereTheNameIsShadowed(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+import std::json
+import other
+
+interface ToJson
+    fn to_json(value: self) -> String
+end
+
+struct Point
+    x: Int
+end
+
+impl ToJson for Point
+    fn to_json(p: Point) -> String
+        "p${p.x}"
+    end
+end
+
+fn encode(v: json.ToJson) -> String
+    Display.to_string(json.ToJson.to_json(v))
+end
+
+fn mine(v: ToJson) -> String
+    ToJson.to_json(v)
+end
+
+fn main()
+    io.print(encode(other.make()))
+    io.print(mine(Point{x: 1}))
+end
+`, "5\np1\n", map[string]string{"other.nomi": `import std::json.{ToJson}
+
+pub fn make() -> ToJson
+    5
+end
+`})
+}
