@@ -214,6 +214,32 @@ end
 	}
 }
 
+// The project's own code over its entry under [capabilities.modules] is
+// reported at the call, saying the entry is the project's own, with the
+// project's module path as the module in the args, and the help names the
+// entry by that path.
+func TestCapabilityDiagnostic_TheProjectOverItsOwnEntry(t *testing.T) {
+	got, ds := capabilityDiagnostics(t, "main.nomi", map[string]string{
+		"go.mod":    "module example.com/app\n\ngo 1.27.0\n",
+		"nomi.toml": capabilityManifest + "\n[capabilities.modules]\n\"example.com/app\" = []\n",
+		"main.nomi": `import std::io
+
+fn main()
+    io.print("hi")
+end
+`,
+	})
+	want := "main.nomi:4:5: this project's own code reaches std::io, and its entry under [capabilities.modules] allows it nothing outside the program\n" +
+		"main.nomi:4:5: help: reached from `main`\n" +
+		"main.nomi:4:5: help: add \"std::io\" to \"example.com/app\" under [capabilities.modules] in nomi.toml, or remove the call"
+	if got != want {
+		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
+	}
+	if len(ds) != 1 || ds[0].Code != CapabilityNotAllowedCode || !slices.Equal(ds[0].Args, []string{"std::io", "example.com/app"}) {
+		t.Errorf("%d diagnostics, the first coded %q with args %q; want one %s with the name and the project's path", len(ds), ds[0].Code, ds[0].Args, CapabilityNotAllowedCode)
+	}
+}
+
 // Tests are held to std and std_in_tests, and the help names
 // std_in_tests.
 func TestCapabilityDiagnostic_FromATest(t *testing.T) {

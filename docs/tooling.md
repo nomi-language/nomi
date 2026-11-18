@@ -353,8 +353,10 @@ what is kept, so a command with other settings builds again.
 
 `std` holds the standard library's artifacts and `programs` the programs'.
 A program nothing has read for five days is removed by the next command
-that keeps one, which looks at most once an hour. The cache is safe to
-delete. `NOMI_ARTIFACT_CACHE=off` keeps and reads nothing, and
+that keeps one, which looks at most once an hour. A build of `nomi` keeps
+its own standard library artifacts, which go a day after the last command
+of that build read them, when another build writes its own. The cache is
+safe to delete. `NOMI_ARTIFACT_CACHE=off` keeps and reads nothing, and
 `NOMI_DEBUG_ARTIFACT_CACHE=1` says on stderr, for each command, whether it
 read a kept program and why not.
 
@@ -431,7 +433,7 @@ Every key `nomi.toml` accepts:
 | `[capabilities]` | `go` | The modules whose Nomi code may bind Go. |
 | `[capabilities]` | `go_in_tests` | The modules whose code may bind Go in tests besides. |
 | `[capabilities]` | `require_module_lists` | Whether every module the program's code comes from must have a std list. |
-| `[capabilities.modules]` | a module's path | The std modules a required module's own files may reach. |
+| `[capabilities.modules]` | a module's path | The std modules a required module's own files, or the project's own outside its tests, may reach. |
 
 Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In `[capabilities]`, whose keys differ by a word, it says what each key holds instead. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
 
@@ -1213,11 +1215,13 @@ require_module_lists = true
 
 Here `pricing` is Nomi code that computes and reaches nothing, `reports` is Nomi code that reads and writes files, and `pg` is Nomi code over Go that wraps a database driver, and whose Nomi code also uses files. `go` lists `pg`, so its Go bindings may run; `minio` binds Go only in the tests, which use it to start a storage server. No Nomi code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`. `go` is the one list the compiler cannot check: the check does not see what Go code does, so allowing a module's Go is trusting that Go code, and whatever it imports, with files, sockets and the clock.
 
+The project can hold its own code the same way. In a project whose `go.mod` names it `example.com/app`, adding `"example.com/app" = ["std::io"]` under `[capabilities.modules]` lets `reports` read and write files while the project's own files may only print, and its tests may still reach all of `std` and `std_in_tests`.
+
 - `std` is the std modules the program may reach, from any module's code.
 - `std_in_tests` is added to `std` for test cases.
 - `go` is the modules whose Nomi code may bind Go, each by its path as `go.mod` writes it. The project's own bindings are the project's module: its `go.mod`'s module path, or its `[module].name` when it has no `go.mod`. A binding in a module's files is allowed only when `go` lists that module, whichever Go package it binds: Go's standard library, the module's own wrapper package or a third-party package. A module that `go` lists and that binds no Go is not an error.
 - `go_in_tests` is added to `go` for test cases.
-- `[capabilities.modules]` holds a module the project requires, by its path as `go.mod` writes it, to a std list of its own, for the calls written in that module's files. Such a call must be in both lists. An empty list allows nothing. It says nothing of Go, which `go` alone holds.
+- `[capabilities.modules]` holds a module the project requires, by its path as `go.mod` writes it, to a std list of its own, for the calls written in that module's files. Such a call must be in both lists. An entry keyed by the project's own module path (the one `go` names the project by) holds the calls written in the project's own files the same way, except the calls its tests reach, which `std` and `std_in_tests` alone hold. An empty list allows nothing. It says nothing of Go, which `go` alone holds.
 - `require_module_lists = true` makes every module the program's code comes from have a std list: an entry under `[capabilities.modules]`, or a `[capabilities]` table in the module's own `nomi.toml`. Being in `go` is not a std list. A module with neither is an error at that key, one per module. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. std is not a module here. It is false when left out.
 
 A table with no `std` allows no std call, and a table with no `go` lets no module bind Go. So adding a `[capabilities]` table to a project whose dependencies bind Go refuses their bindings until `go` lists those modules.
@@ -1290,7 +1294,7 @@ error: example.com/pg binds Go through go:github.com/jackc/pgx/v5, and nomi.toml
 
 When only the tests reach it, the help names `go_in_tests`.
 
-`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name, the module over its list (empty for the program's own list), then each name that list allows: `"args":["std::http","","std::io","std::fs"]`. For a Go binding they are its name, the module that binds Go, which is what to add to `go`, then each module the list names: `"args":["go:github.com/jackc/pgx/v5","example.com/pg"]`.
+`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name, the module over its list (empty for the program's own list, and the project's own module path for its entry under `[capabilities.modules]`), then each name that list allows: `"args":["std::http","","std::io","std::fs"]`. For a Go binding they are its name, the module that binds Go, which is what to add to `go`, then each module the list names: `"args":["go:github.com/jackc/pgx/v5","example.com/pg"]`.
 
 **A module over its own list.** A call over the list a dependency declares in its own `nomi.toml` has the code `capability-not-declared`, with the same `args`: the name, the module, then each name its own `std` holds, or for a Go binding each module its own `go` lists. The module declares less than its code reaches, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then the project's lists, and the help names the others it is over.
 
@@ -1737,7 +1741,7 @@ once.
 A program with `gopkg` bindings needs a Go toolchain, unless every binding is a first-party `lib/` module's (the SQLite and Postgres drivers, sqlkit, markdown, image, the password hashers) and the `nomi` is a release. Pure-Nomi programs and tests need none.
 
 - A release carries the `lib/` modules' Go side prebuilt, at the commit it was cut at: `nomi-lib`, which `nomi run`, `nomi test` and `nomi check` run such a program in, and `nomi-vm-lib`, which `nomi build` appends it to, for each native platform and `js/wasm`. They ship in a lib archive per platform beside the main one, which `nomi` downloads from its release the first time it needs it unless it is unpacked beside `nomi`, and they must come from the same commit as `nomi`. `nomi add` takes a `lib/` module at that commit, and `nomi update` moves every `lib/` module to it. A project that also has a binding of its own, or a `lib/` module at another commit, builds a wrapper with Go as below; with no Go, the error names the binding or the version, and for a version, that `nomi update` aligns it. `wasip1/wasm` has no prebuilt `lib/` runner, since modernc.org/sqlite does not build for it.
-- `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
+- `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). A wrapper is removed once its project is gone or nothing has used it for 14 days, which a command looks for at most once a day. The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
 - With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that ([The Go toolchain](#the-go-toolchain)).
 - A bound package may be in a module from the Go module cache, a dependency's included.
 - Go bindings build with `CGO_ENABLED=0`, so a `gopkg` naming a package that needs cgo, itself or through a package it imports, is a check error at the path: `` gopkg "example.com/app/wrap": needs cgo: it imports example.com/cdriver/internal/csql (...), whose files import "C", and Go bindings build with CGO_ENABLED=0 ``.
