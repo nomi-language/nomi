@@ -249,8 +249,8 @@
 // each call's callee, where its arguments go and, for a generic callee,
 // the type arguments it is
 // instantiated at. [VerifyElaboration] checks a checked file against that
-// invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
-// References with each reference's CallType and DispatchImpl,
+// invariant, reading only the checker's records (ExprTypes, TypeExprTypes,
+// ExpectedTypes, References with each reference's CallType and DispatchImpl,
 // Calls, Memberships, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
@@ -862,6 +862,36 @@
 // and on the mode they run in. So are variance and exactParams,
 // substitution, which rebuilds a declared type's fields, and the functions
 // that spell a type.
+//
+// # Type expressions' types
+//
+// Every type a program writes (an `ast.TypeExpr`: a parameter's or a
+// binding's annotation, a field's type, a type argument at a call, an impl
+// header, a `where` bound, an alias's target, a subtype's parent, the
+// type of an `as`) is resolved through resolveTypeExpr, which records the
+// type for the node, and for each node nested in it, in
+// FileAnalysis.TypeExprTypes: one map write per node resolved. The type
+// is the one the position gives it, so inside a generic declaration it
+// names the declaration's own parameters (`List<T>`), and an alias's use
+// records its target. A resolution that fails records the node with no
+// type; one that succeeds later replaces it, and a failure never replaces
+// a type. The IR builder reads a generic instance's type arguments here
+// where an annotation spells the instance (internal/irbuild package doc,
+// "Instantiation and dispatch").
+//
+// The table is part of FileBodies and is written only while the file is
+// checked, as ExprTypes is. Type expressions in declarations are resolved
+// before the bodies are walked or while BuildTypes types the declarations
+// (typingDecls); that share is kept (keptDecls.typeExprs) and starts the
+// table again whenever the bodies are rebuilt, since a recheck grafts the
+// new bodies into the old declaration nodes. A body's are recorded again
+// when the body is checked again. The stdlib's state writes the table with
+// the rest of each file's analysis. [VerifyElaboration] holds every type
+// expression of a checked file to a record, apart from the heads of
+// literals and patterns, which name a variant or the type the literal's
+// ExprTypes records, a decorator's arguments, which a derive lowers to the
+// impl block it writes, and an impl item's ImplIface, which is its block's
+// Interface node.
 //
 // # The stdlib's state
 //

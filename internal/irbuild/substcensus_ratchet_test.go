@@ -14,24 +14,15 @@ import (
 // instance's arguments off an annotation or an operand kind has none, and
 // each count only goes down as entries read the checker's record instead.
 var maxSubstWithoutCheckerTypes = map[substEntry]int{
-	// Instances spelled in an annotation (`b: Box<Int>`), whose arguments
-	// the builder reads off the type expression, for which the checker
-	// keeps no resolved type, and the impls of those instances; and a
-	// program's impl over a std container registered at a kind with no
+	// A program's impl over a std container registered at a kind with no
 	// expression behind it (a box's dispatch entry, a result's part).
-	substType: 38,
-	substImpl: 56,
-	// A generic interface instance an impl of an annotated instance
-	// names, whose frame has no checker type (substType).
-	substIfaceImpl: 1,
+	substImpl: 18,
 	// Std instances the builder asks for at a kind no expression has: a
 	// sort's comparator over an element kind (stdCompareInstanceSym), a
 	// runtime Debug renderer's nested parts (stdInstDebugSym), a std
 	// interface value's dispatch entry (stdProgThunk), and the instances
 	// those, and an impl with no checker types, reach.
 	substStd: 9,
-	// Generic refinements spelled in an annotation.
-	substRefinement: 3,
 }
 
 // checkSubstCensus fails when an entry's count rises past its maximum, and
