@@ -18729,7 +18729,6 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 				continue
 			}
 			params[i] = ty
-			recordLambdaPatternType(c.fa, p.Destructure, ty)
 			c.checkParamPatternRefutable(p.Destructure, ty, c.addError)
 			c.checkPattern(p.Destructure, ty)
 			c.checkParamDefault(p, ty, nil)
@@ -19045,7 +19044,6 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 					_ = c.unify(expected.Params[i], resolved, map[*TypeParam_]Type{})
 				}
 				if p.Destructure != nil {
-					recordLambdaPatternType(c.fa, p.Destructure, resolved)
 					c.checkParamPatternRefutable(p.Destructure, resolved, c.addError)
 					c.checkPattern(p.Destructure, resolved)
 				} else {
@@ -19086,7 +19084,6 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 				// so each bound identifier gets the right element type. Without
 				// this, bindings like `k` in `{ (k, _) -> ... }` end up with a
 				// nil Type and the body's Ident lookup defaults to Unit.
-				recordLambdaPatternType(c.fa, p.Destructure, paramTy)
 				c.checkParamPatternRefutable(p.Destructure, paramTy, c.addError)
 				c.checkPattern(p.Destructure, paramTy)
 			} else {
@@ -19109,7 +19106,6 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			if p.Destructure != nil {
 				// `fn a, (b, c) = (1, 2) -> ...`: each name the pattern
 				// binds takes its part of the default's type.
-				recordLambdaPatternType(c.fa, p.Destructure, defTy)
 				c.checkParamPatternRefutable(p.Destructure, defTy, c.addError)
 				c.checkPattern(p.Destructure, defTy)
 			} else {

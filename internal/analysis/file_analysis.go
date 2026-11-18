@@ -230,13 +230,6 @@ type FileBodies struct {
 	// types are built, so CheckTypes gives each its member's type then
 	// (refreshReceiverMembers). Nil until the first record.
 	receiverMembers map[*Symbol]*Symbol
-	// LambdaPatternTypes maps a lambda's destructuring parameter, keyed by
-	// its pattern node (`(_, v)` in `fn (_, v) -> v`), to the type the checker
-	// gave the whole parameter. The parameter has no name and so no symbol
-	// in Definitions, and a wildcard part binds nothing, so the names the
-	// pattern introduces cannot always say what the parameter is. Nil until
-	// a pattern is recorded (recordLambdaPatternType).
-	LambdaPatternTypes map[ast.Node]Type
 	// SubtestsRowTypes maps each `subtests` statement the checker accepted
 	// to the type of its rows: the element type of what it iterates, which
 	// its pattern binds. Nil until the first record.
@@ -256,7 +249,7 @@ type FileBodies struct {
 	// type to that expected type: the declared parameter type at an argument,
 	// the annotation at a binding's value, the enclosing function's return
 	// type at its tail, the subject's type at a case arm. Both are keyed by
-	// node, as LambdaPatternTypes is, and hold the checker's types as it left
+	// node, as PatternTypes is, and hold the checker's types as it left
 	// them, so a type variable inside one resolves through TypeVar.Resolved.
 	// The editor's completion reads them to know what a value is and what a
 	// position wants. Writing them changes nothing the checker decides.

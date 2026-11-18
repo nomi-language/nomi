@@ -426,7 +426,6 @@ func (e *stateEncoder) stFileBodies(x *FileBodies) {
 	e.stMAPos_PSymbol(x.Definitions)
 	e.stMAPast_ImportStmt_PScope(x.BlockImportScopes)
 	e.stMAPSymbol_PSymbol(x.receiverMembers)
-	e.stMAast_Node_Type(x.LambdaPatternTypes)
 	e.stMAPast_Subtests_Type(x.SubtestsRowTypes)
 	e.stMAPast_GroupSubtests_Type(x.GroupRowTypes)
 	e.stMAPast_OrPattern_bool(x.CoveringOrPatterns)
@@ -481,7 +480,6 @@ func (d *stateDecoder) stFileBodies(x *FileBodies) {
 	x.Definitions = d.stMAPos_PSymbol()
 	x.BlockImportScopes = d.stMAPast_ImportStmt_PScope()
 	x.receiverMembers = d.stMAPSymbol_PSymbol()
-	x.LambdaPatternTypes = d.stMAast_Node_Type()
 	x.SubtestsRowTypes = d.stMAPast_Subtests_Type()
 	x.GroupRowTypes = d.stMAPast_GroupSubtests_Type()
 	x.CoveringOrPatterns = d.stMAPast_OrPattern_bool()
@@ -1629,7 +1627,7 @@ func (e *stateEncoder) stMAPast_GroupSubtests_Type(x map[*ast.GroupSubtests]Type
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 153) {
+	if !e.ref(mapPointer(x), 152) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -1953,7 +1951,7 @@ func (e *stateEncoder) stMAPast_OrPattern_bool(x map[*ast.OrPattern]bool) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 154) {
+	if !e.ref(mapPointer(x), 153) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -2061,7 +2059,7 @@ func (e *stateEncoder) stMAPast_Subtests_Type(x map[*ast.Subtests]Type) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 152) {
+	if !e.ref(mapPointer(x), 151) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -3033,7 +3031,7 @@ func (e *stateEncoder) stMAast_Node_Type(x map[ast.Node]Type) {
 		e.w.Uint(0)
 		return
 	}
-	if !e.ref(mapPointer(x), 151) {
+	if !e.ref(mapPointer(x), 154) {
 		return
 	}
 	e.w.Uint(uint64(len(x)))
@@ -9783,4 +9781,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "1b18905fb9a328fd"
+const stateCodecDigest = "e93f559672007122"
