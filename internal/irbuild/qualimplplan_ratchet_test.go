@@ -11,13 +11,15 @@ import (
 // maxQualImplPlanRoutes is how many routes qualImplPlan tries for a
 // qualified call: the calls in its body of a builder method whose name
 // ends in `Plan` (recordedCallPlan, implItemPlan, stdIfacePlan, ...), each
-// of which plans the call or declines it. The first is the plan from the
-// function the call's record names (recordedCallPlan); the others choose a
-// function by the owner's spelling, the receiver's kind or a name-keyed
-// table, and serve calls the record leaves to dispatch where they run, or
-// whose function no gen registered where the call reaches it. A route a
-// record-named call no longer needs is deleted, so the count only goes
-// down.
+// of which plans the call or declines it. The first two plan from the
+// record: the function the call's record names (recordedCallPlan), and
+// the interface function it dispatches on a receiver held as an interface
+// value (dispatchedCallPlan). The others choose a function by the owner's
+// spelling, the receiver's kind or a name-keyed table, and serve calls the
+// record leaves to dispatch on a receiver of a known type, calls with no
+// record, and calls whose function no gen registered where the call
+// reaches it. A route a record-planned call no longer needs is deleted, so
+// the count only goes down.
 const maxQualImplPlanRoutes = 10
 
 // TestQualImplPlanRoutesOnlyGoDown counts qualImplPlan's routes and fails

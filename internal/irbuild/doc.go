@@ -219,20 +219,44 @@
 // answered the same way. Under substVerify, `verifyCalleeAt` holds a call
 // a later route plans to the record at the instance.
 //
+// A call the record leaves to dispatch where it runs (CalleeInterface with
+// no Impl, read through `calleeAt`, so inside an instance whose type
+// argument is an interface type too) whose receiver operand is held as an
+// interface value, one interface's existential or a conjunction, is
+// planned by `dispatchedCallPlan`, `qualImplPlan`'s second route. The
+// function is the record's Decl among the functions of the interface the
+// receiver is held as (`recordedMethod`: by declaration, a std function in
+// another parse by its identity, and a std interface's def, resolved from
+// an earlier parse of its module, by the declaration's position), and the
+// receiver is the operand the placement record puts at the function's
+// `self` (`receiverArg`); a conjunction's receiver enters as the member
+// that declares the function (`conjReceiver`). `erasedInterfacePlan`
+// builds the call, an `ir.NewDispatchCall` on the receiver's run-time
+// type, placing the operands through the record and dispatching an
+// omitted default through the receiver. It is the only route that plans a
+// dispatch, and `stdModuleIfaceCall` (a std interface named through its
+// module where this file declares the name) takes it too.
+// `verifyDispatched` holds a dispatch plan to a record with no Impl.
+//
 // The routes after it choose by the owner's spelling, the receiver's kind
-// or a name-keyed table. They serve calls the record leaves to dispatch
-// where they run: an interface value's receiver, and a type parameter's
-// the instance's types do not resolve (a parameter whose frame has no
-// checker type, `maxSubstWithoutCheckerTypes`, as a std interface
-// default's instance at a std interface value's dispatch entry binds its
-// `self` by kind alone; a type argument that is a tuple, an anonymous
-// struct, an interface type or a type with several blocks). They serve
-// calls with no record (code the builder writes, such
-// as an interpolation hole's `Display.to_string`), and one kind of
-// record-named call the declaration lookup does not reach: a function of
-// a program's block over a std container called with no operand of the
-// container (`List.from_sql(value)`), whose instance `stdRecvOwnerPlan`
-// reads from the checked result.
+// or a name-keyed table, and plan a static call. They serve calls the
+// record leaves to dispatch whose receiver the builder holds as a value of
+// a known type: an interface's default lowered for one implementor
+// (`defaultInstImplPlan`, the impl index in `concreteInterfacePlan`), a
+// value written `as` an interface, which stays the value it is, a call the
+// builder writes with a record whose For is a known type and no Impl (a
+// synthesized `Debug.inspect`: `foreignIfacePlan`, `stdIfacePlan`,
+// `siblingReceiverPlan`), and a type parameter's the instance's types do
+// not resolve (a parameter whose frame has no checker type,
+// `maxSubstWithoutCheckerTypes`, as a std interface default's instance at
+// a std interface value's dispatch entry binds its `self` by kind alone;
+// a type argument with several blocks, as `Box.holds` over a Box that
+// implements Holds twice). They serve calls with no record (code the
+// builder writes, such as an interpolation hole's `Display.to_string`),
+// and one kind of record-named call the declaration lookup does not
+// reach: a function of a program's block over a std container called with
+// no operand of the container (`List.from_sql(value)`), whose instance
+// `stdRecvOwnerPlan` reads from the checked result.
 // `TestQualImplPlanRoutesOnlyGoDown` counts `qualImplPlan`'s routes.
 //
 // # Operators from their records
