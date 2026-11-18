@@ -94,6 +94,22 @@
 // no dependency's table. With WithGo alone the host holds only Go
 // bindings (hostHolds).
 //
+// A *CapabilityError keeps every call in Calls and Diagnostics; its text
+// (Shown, which Unwrap answers too) gives the first call of each name over
+// each list, with a help line counting the rest, unless AllCallsEnv is
+// set (`--all-calls`). `nomi check --format json` and the language server
+// read every call.
+//
+// Reached and Program.Reach answer what a program reaches, from the roots
+// `nomi check` holds (Walk per root set), with the module each call is
+// charged to; `nomi capabilities` prints it. Reach.Tightest is the
+// smallest table the walks pass (tightestLists, beside notAllowedBy and
+// held to it by TestTightestLists_PassAndEveryNameIsNeeded: every call
+// passes, and taking out any one name refuses one), so a table it writes
+// is one the check passes. Reached loads as Check does, a `go` binding
+// taken as provided, so a program with Go bindings is read without its
+// wrapper.
+//
 // What the list does not confine is in WithCapabilities' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go
 // binding does inside, a nested std::compiler run, and time and memory.

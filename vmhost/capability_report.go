@@ -2,6 +2,8 @@ package vmhost
 
 import (
 	"fmt"
+	"os"
+	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -77,8 +79,8 @@ func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
 
 // CapabilityError is a program refused because it reaches outside calls
 // the lists it is held to do not allow: nomi.toml's [capabilities] lists,
-// or the host's (WithCapabilities). Its text is the diagnostics `nomi
-// check` prints, one per call, at the call.
+// or the host's (WithCapabilities). Calls and Diagnostics hold every call;
+// its text gives one per name and list (Shown).
 type CapabilityError struct {
 	// Calls is each call a list does not allow, with whose list it is
 	// over and the chain from a root that reaches it.
@@ -87,11 +89,64 @@ type CapabilityError struct {
 	Diagnostics Diagnostics
 }
 
-func (e *CapabilityError) Error() string { return e.Diagnostics.Error() }
+// AllCallsEnv names the environment variable that makes a
+// *CapabilityError's text give every call; `--all-calls` on `nomi check`,
+// `run`, `test` and `build` sets it. An environment variable rather than a
+// flag alone, as frontend.DiagnosticsFormatEnv is, so an FFI program's
+// wrapper process, which prints its own errors, prints them the same way.
+const AllCallsEnv = "NOMI_ALL_CALLS"
 
-// Unwrap is the diagnostics, which a caller that renders a load's
-// errors finds with errors.As.
-func (e *CapabilityError) Unwrap() error { return e.Diagnostics }
+func (e *CapabilityError) Error() string { return e.Shown().Error() }
+
+// Unwrap is the diagnostics the text gives (Shown), which a caller that
+// renders a load's errors finds with errors.As.
+func (e *CapabilityError) Unwrap() error { return e.Shown() }
+
+// Shown is the diagnostics the error's text gives: for each name and the
+// list it is over, the first of its calls in Diagnostics' order, with a
+// help line counting the others; every diagnostic when AllCallsEnv is
+// set. A Go binding's group is its package and the module that binds it.
+func (e *CapabilityError) Shown() Diagnostics {
+	if os.Getenv(AllCallsEnv) != "" {
+		return e.Diagnostics
+	}
+	key := func(n NotAllowed) string {
+		return fmt.Sprint(n.Name, "\x00", n.Over, "\x00", n.Binder, "\x00", n.Declared, n.Host, n.Tests)
+	}
+	first := map[string]int{}
+	more := map[string]int{}
+	var order []string
+	for i, n := range e.Calls {
+		k := key(n)
+		if _, seen := first[k]; seen {
+			more[k]++
+			continue
+		}
+		first[k] = i
+		order = append(order, k)
+	}
+	if len(order) == len(e.Calls) {
+		return e.Diagnostics
+	}
+	out := make(Diagnostics, len(order))
+	for i, k := range order {
+		d := e.Diagnostics[first[k]]
+		if n := more[k]; n > 0 {
+			d.Hints = append(slices.Clone(d.Hints), moreCalls(n, e.Calls[first[k]].Name))
+		}
+		out[i] = d
+	}
+	return out
+}
+
+// moreCalls is the help line of a grouped refusal that stands for n more
+// calls of name over the same list, and says how to see them.
+func moreCalls(n int, name string) string {
+	if n == 1 {
+		return fmt.Sprintf("and 1 more call reaches %s; --all-calls lists it", name)
+	}
+	return fmt.Sprintf("and %d more calls reach %s; --all-calls lists them", n, name)
+}
 
 // capabilityError is capabilityProblems as an error, nil when there are
 // none: a *CapabilityError for calls the lists do not allow, and the
@@ -142,14 +197,7 @@ func (p *Program) checkedRoots() []Roots {
 // which list to add what to: the call's name, or for a Go binding the
 // module that binds Go.
 func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagnostic {
-	path, line, col := n.at.File(), n.at.Line(), n.at.Col()
-	if call, ok := nodeAt(p.modulePath(path), line, col).(*ast.Call); ok {
-		// A call's own position is its parenthesis; the author reads the
-		// call at its callee.
-		if l, c := leftmost(call.Func); l > 0 {
-			line, col = l, c
-		}
-	}
+	path, line, col := p.shownAt(n.OutsideCall)
 	holder := "nomi.toml"
 	switch {
 	case n.Host:
@@ -189,7 +237,7 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 	d := frontend.NewDiagnostic(path, p.sources[path], line, col, message)
 	d.Code = CapabilityNotAllowedCode
 	d.Args = append([]string{n.Name, args}, n.Allowed...)
-	d.Hints = append(d.Hints, vm.ReachText(n.Chain, n.Edge, n.Callee))
+	d.Hints = append(d.Hints, n.ReachText())
 	if n.Declared {
 		d.Code = CapabilityNotDeclaredCode
 		d.Hints = append(d.Hints, p.notDeclaredHints(n, item, program)...)
@@ -210,6 +258,19 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 	}
 	d.Hints = append(d.Hints, add+", or "+capability.RemoveHint(n.Edge == vm.EdgeBoot))
 	return d
+}
+
+// shownAt is where a report about c points: its file as the program names
+// it, and the line and column of the call's callee, where the author
+// reads the call, rather than the call's own position, its parenthesis.
+func (p *Program) shownAt(c OutsideCall) (path string, line, col int) {
+	path, line, col = c.at.File(), c.at.Line(), c.at.Col()
+	if call, ok := nodeAt(p.modulePath(path), line, col).(*ast.Call); ok {
+		if l, c := leftmost(call.Func); l > 0 {
+			line, col = l, c
+		}
+	}
+	return path, line, col
 }
 
 // notDeclaredHints is the help for n, a call over its module's own list,
