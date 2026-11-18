@@ -116,7 +116,7 @@ func ImplementsInterface(fa *FileAnalysis, t Type, iface *InterfaceType) bool {
 	if p == nil {
 		return true
 	}
-	return p.ImplIndex.suppliesReceiver(t, name, iface.Origin, iface.Name, p.unindexedOrigins)
+	return p.ImplIndex.suppliesReceiver(t, name, iface.Origin, iface.Name, p.unindexed())
 }
 
 // ImplOfInterface reports whether impl, an impl block's `fn` or `host fn`,

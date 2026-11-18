@@ -148,7 +148,7 @@ func (c *checker) hasOwnImpl(t Type, ifaceOrigin, iface string) bool {
 		return false
 	}
 	p := c.fa.Program()
-	return p.ImplIndex.suppliesReceiver(t, name, ifaceOrigin, iface, p.unindexedOrigins)
+	return p.ImplIndex.suppliesReceiver(t, name, ifaceOrigin, iface, p.unindexed())
 }
 
 // hasOwnEqualityImpl is structuralEqualityConformance's hasImpl for the

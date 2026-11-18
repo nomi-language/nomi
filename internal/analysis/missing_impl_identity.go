@@ -69,14 +69,20 @@ package analysis
 // `OriginUnresolved` is the bottom of the identity lattice. A demand whose
 // receiver is a primitive, a type parameter, or a type this build could not
 // resolve carries no origin, and a build that never ran
-// `PopulateImplsByIdentity` has an empty index. A receiver declared in a
-// file the index did not fold (a file checked on its own against an index
-// over the stdlib, a module a body's import loaded after the build;
-// Program.unindexedOrigins) is unknown too: the index holds none of that
-// file's impls. All three answer "supplied", so
+// `PopulateImplsByIdentity` has an empty index. Both answer "supplied", so
 // every path that does not populate this index behaves exactly as it did
 // before the index existed. The check can only ever REJECT when the demand's
 // origin is known, the index covers the name, and no supplier matches.
+//
+// A receiver declared in a file the index did not fold (a file checked on
+// its own against an index over the stdlib, a module a body's import loaded
+// after the build; unindexedFiles) keeps the bare-name answer where one of
+// those files writes an impl of the interface's name for a type of its
+// name: the index holds none of their impls, so it cannot say which
+// declaration that impl is for. Where none of them writes one, the impls
+// of the name are all in the index, which judges the receiver as any
+// other: a file's own `struct Html` checked on its own does not take std's
+// `impl ToHtml for Html`.
 //
 // A struct, enum or distinct type declared inside a body has a known
 // origin, its declaration's (BodyOrigin), and no file of any build is keyed
@@ -316,16 +322,32 @@ func (idx *ProjectImplIndex) implementsInterfaceNamed(origin, typeName, iface st
 		idx.ImplsByIdentity[ImplIdentityKey{Origin: origin, Type: typeName, IfaceOrigin: OriginUnresolved, Iface: iface}]
 }
 
+// unindexedFiles is what a program's impl index does not fold: the origins
+// of the files it holds none of the impls of, and those files' impls by
+// bare name (Program.unindexedOrigins, Program.unindexedImpls).
+type unindexedFiles struct {
+	origins map[string]bool
+	impls   map[string]map[string]bool
+}
+
+// unindexed is the program's unindexedFiles.
+func (p *Program) unindexed() unindexedFiles {
+	if p == nil {
+		return unindexedFiles{}
+	}
+	return unindexedFiles{origins: p.unindexedOrigins, impls: p.unindexedImpls}
+}
+
 // suppliesReceiver reports whether t, whose base name is name and which
 // some type of that name implements iface, implements the interface
 // ifaceOrigin declares by its own declaration. Where the index cannot judge
 // the pair, or t has no origin, the bare-name answer stands. So it stands
-// for a t declared in a file the index did not fold (unindexed, by Origin;
-// Program.unindexedOrigins): the index holds none of that file's impls, so
-// finding no entry for t's origin says nothing. A file checked on its own
-// against an index over the stdlib is such a file, and its `impl Equatable
-// for Level` is not std/log's.
-func (idx *ProjectImplIndex) suppliesReceiver(t Type, name, ifaceOrigin, iface string, unindexed map[string]bool) bool {
+// for a t declared in a file the index did not fold where one of those
+// files writes an impl of iface for a type named name (unindexed): the
+// index holds none of their impls, so finding no entry for t's origin says
+// nothing. A file checked on its own against an index over the stdlib is
+// such a file, and its `impl Equatable for Level` is not std/log's.
+func (idx *ProjectImplIndex) suppliesReceiver(t Type, name, ifaceOrigin, iface string, unindexed unindexedFiles) bool {
 	origin, ok := nominalOrigin(t)
 	if !ok {
 		origin = OriginUnresolved
@@ -335,8 +357,8 @@ func (idx *ProjectImplIndex) suppliesReceiver(t Type, name, ifaceOrigin, iface s
 
 // suppliesOrigin is suppliesReceiver for a receiver known by its base name
 // and its declaring origin, as `Type.method` knows it.
-func (idx *ProjectImplIndex) suppliesOrigin(origin, name, ifaceOrigin, iface string, unindexed map[string]bool) bool {
-	if unindexed[origin] {
+func (idx *ProjectImplIndex) suppliesOrigin(origin, name, ifaceOrigin, iface string, unindexed unindexedFiles) bool {
+	if unindexed.origins[origin] && unindexed.impls[name][iface] {
 		return true
 	}
 	if supplied, known := idx.implSuppliedByIdentity(origin, name, ifaceOrigin, iface); known {
