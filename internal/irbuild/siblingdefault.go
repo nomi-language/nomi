@@ -97,9 +97,11 @@ func (g *gen) irFileSlotDefaults(fd *ast.FuncDef, sig *fnSig) {
 
 // irImplSlotDefaults builds the accessors of a `pub` function of an inherent
 // impl block another file may call, `Fake.new()` against `pub fn new(dialect:
-// Dialect = Dialect.Other("fake"))`, for a call whose file cannot name what
-// the defaults name. A generic receiver's members, an interface's impl
-// functions and a Go-bound function build none.
+// Dialect = Dialect.Other("fake"))`, or of an owner function, `Box.pad("p")`
+// against `impl Box<T> { pub fn pad(label: String, width: NonNegativeInt =
+// 3) }`: the functions whose sites another file fills from accessors
+// (implMemberSite.accessorDefaults). A generic receiver's members, an
+// interface's impl functions and a Go-bound function build none.
 func (g *gen) irImplSlotDefaults(d *implDef, it *implItem) {
 	fd := it.decl
 	if g.irMod == nil || g.files == nil || d.iface != nil || d.ifaceName != "" || it.inherited ||
@@ -113,7 +115,7 @@ func (g *gen) irImplSlotDefaults(d *implDef, it *implItem) {
 	if len(fd.TypeParams) > 0 {
 		return
 	}
-	if def := d.recv.def; d.recv.tag != tagNamed || def == nil || def.instOrigin != nil || def.genericOf != nil {
+	if def := d.recv.def; d.owner == "" && (d.recv.tag != tagNamed || def == nil || def.instOrigin != nil || def.genericOf != nil) {
 		return
 	}
 	if _, host := hostExtOf(fd); host {
@@ -121,8 +123,8 @@ func (g *gen) irImplSlotDefaults(d *implDef, it *implItem) {
 	}
 	// The body's symbol as irImplLower interns it, and the accessors' name as
 	// a call site's defaultHome gives it (implMemberSite.symName).
-	callee := g.irCalleeSym(it, d.ownerName()+"."+it.name)
-	name := d.recv.nomi() + "." + it.name
+	name := d.ownerName() + "." + it.name
+	callee := g.irCalleeSym(it, name)
 	sig := &fnSig{params: it.params, result: it.result, decl: fd, lowerable: true}
 	for slot, p := range fd.Params {
 		if p.Default != nil {
