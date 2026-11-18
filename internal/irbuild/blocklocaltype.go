@@ -199,9 +199,7 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 			// Its impls are the universal Debug the front end gives a
 			// module-level generic: an impl or a derive cannot name a
 			// block-local type.
-			synth := analysis.SynthesizeUniversalDebug([]ast.Node{stmt})
-			g.noteSynthTypeExprs(synth, stmt, name)
-			tpl := g.newGenericTemplate(stmt, name, tps, synth)
+			tpl := g.newGenericTemplate(stmt, name, tps, g.blockLocalDebug(stmt, name))
 			tpl.scope = scope
 			scope.templates[name] = tpl
 		}
@@ -284,16 +282,11 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 				// registerImpl refuses at module level too.
 				continue
 			}
-			synth := analysis.SynthesizeUniversalDebug([]ast.Node{d.decl})
-			g.noteSynthTypeExprs(synth, d.decl, d.nomi)
-			for _, n := range synth {
+			for _, n := range g.blockLocalDebug(d.decl, d.nomi) {
 				ib, ok := n.(*ast.ImplBlock)
 				if !ok {
 					continue
 				}
-				// The checker never checks this impl: an impl cannot name a
-				// type declared inside a body.
-				g.markUnchecked(ib)
 				impl := &implDef{decl: ib, synth: true, items: map[string]*implItem{}, lowerable: true, typeScope: scope}
 				g.implOrder = append(g.implOrder, impl)
 				out = append(out, impl)
@@ -304,6 +297,21 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 		}
 	}
 	return out
+}
+
+// blockLocalDebug writes the universal Debug the front end writes for a
+// module-level declaration (analysis.SynthesizeUniversalDebug) for decl, a
+// block-local declaration of name. The checker never checks it, since an
+// impl cannot name a type declared inside a body, so it is marked so
+// (markUnchecked), and the types of its type expressions are kept
+// (noteSynthTypeExprs).
+func (g *gen) blockLocalDebug(decl ast.Node, name string) []ast.Node {
+	synth := analysis.SynthesizeUniversalDebug([]ast.Node{decl})
+	g.noteSynthTypeExprs(synth, decl, name)
+	for _, n := range synth {
+		g.markUnchecked(n)
+	}
+	return synth
 }
 
 // noteSynthTypeExprs keeps the types of the type expressions of synth, the
