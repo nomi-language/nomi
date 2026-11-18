@@ -344,24 +344,39 @@
 // Debug is registered under std's own, compilerKnownSynthTypeOf),
 // chosen among several by the receiver's type arguments, or the one the
 // checker selected (impl_selection.go). Every call of an interface's
-// function also records how it is answered (Callee.Form, callForm), in
-// the terms an operator through the interface records it
-// (OperatorUse.Form) and by the same rules: OperatorByImpl where it
-// reaches a block; OperatorStructural where the receiver's shape answers
-// it (a tuple, an anonymous struct, a collection, a function value:
-// shapeUse) or the receiver is a declared type with no block of the
-// interface that meets it all the same (the Equatable and Hashable of a
-// type with no impl of its own, a block-local type's Debug, a struct's
-// Struct: noImplUse); OperatorDispatched on an interface value; and
-// OperatorPerInstance through a type parameter. An operator asks the
-// same two rules with the call's block resolver between them
-// (interfaceUseFor, implMethodFor, implBlockFor), so `a == b` and
-// `Equatable.equal(a, b)` are answered alike. A block is a type's when
-// its receiver is the type's declaration (implBlocksOf). A struct, enum or
-// distinct type declared inside a body has its declaration's origin
-// (BodyOrigin, file and position), which no impl can name, so it has no
-// block, and the impl identity index supplies no interface under it, an
-// operator interface included (missing_impl_identity.go): `<`, `+`, a
+// function also records how it is answered (Callee.Form), in the terms
+// an operator through the interface records it (OperatorUse.Form). One
+// rule answers both, wherever it is asked: an operator where it is
+// written (operatorUseOf), an operator at an instance (OperatorUseAt),
+// and a call at the types it is checked with or at an instance's
+// (interfaceImplAt, through reachedImpl, CalleeAt and InterfaceCallee)
+// all ask interfaceUse, so `a == b` and `Equatable.equal(a, b)` agree.
+// In order: OperatorByImpl where the use reaches a block, the one the
+// checker selected at the use or the one block of the interface for the
+// receiver's type, narrowed by the interface's type arguments at the
+// use (implBlockFor), whatever the receiver's shape: an Int, a String, a
+// List and a Map have std's blocks, a derived type its derived one;
+// else OperatorStructural where the receiver's shape answers it (a
+// tuple, an anonymous struct, a collection with no block, a function
+// value: shapeUse) or the receiver is a declared type with no block of
+// the interface that meets it all the same (the Equatable and Hashable
+// of a type with no impl of its own, a block-local type's Debug, a
+// struct's Struct: noImplUse); OperatorDispatched on an interface value;
+// and OperatorPerInstance through a type parameter. A block is a type's when
+// its receiver is the type's declaration (implBlocksOf). Whether a type
+// supplies an interface is the impl identity index's answer
+// (missing_impl_identity.go), which keys every impl by its receiver's
+// declaring origin and name and by the interface's bare name, an impl of
+// a generic interface (`impl Add<Days, Date> for Date`) as any other; the
+// bare-name tables answer alone only where the receiver's origin is
+// unknown (a built-in primitive, a type parameter, a file the index did
+// not fold). So a type takes no operator, conversion, bound,
+// `Type.f` (interfacesImplementedBy) or typed-literal handler
+// (literalTagType) from another file's or std's type of its name. A
+// struct, enum or distinct type declared inside a body has its
+// declaration's origin (BodyOrigin, file and position), which no impl can
+// name, so it has no block, and the index supplies no interface under it
+// (missing_impl_identity.go): `<`, `+`, a
 // Comparable bound, an interpolation or an interface's function on it is
 // the missing-impl error, whatever a std or module-level type of its name
 // implements, and its help says to declare the type at module level
@@ -380,7 +395,10 @@
 // reachedImpl asks (interfaceImplAt), with the receiver's type as an
 // argument. An operator over a type parameter (OperatorPerInstance) is
 // answered at an instance the same way (OperatorUseAt, through
-// interfaceUseFor, the resolver operatorUseOf asks). For is the type
+// interfaceUse), at the interface's type arguments its operands and
+// result have there (operatorTypeArgs): `a + b` over `L: Add<R, O>` at
+// Day, Days and Day reaches Day's `impl Add<Days, Day>` among its Add
+// blocks. For is the type
 // parameter of a function, of an impl block (written `impl<B>`, or named
 // by its receiver alone, `A` in `impl Make for Box<A>`, whose symbol the
 // type builder gives the block's parameter: attachReceiverTypeParams) or of
@@ -439,18 +457,18 @@
 // shows when it traps (UnwrapFailures) have the record a hole of that
 // type has, made with the holes' (recordDisplays).
 //
-// Each binary operator over a value that is not a primitive, and each
-// prefix `~~~` over one, has a record of what it means (operator_uses.go,
-// Operators), made once the file's variables are closed: the impl it calls
-// (a binary operator's OperatorImpls record, or for a derive-synthesized
-// body the same record made for it there; `~~~`'s one BitwiseNot impl of
-// its operand's type), a
-// comparison by shape (a tuple, anonymous struct or collection, or a
-// declared type no file writes or derives an Equatable for), a comparison
-// of two interface values by their run-time types, or, over a type
-// parameter, the interface of its bound, which the IR builder resolves at
-// each instance. A declared type whose impls the index cannot narrow to
-// one is left unrecorded, and the verifier reports it.
+// Each binary operator that goes through an interface, and each prefix
+// `~~~`, has a record of what it means (operator_uses.go, Operators),
+// made once the file's variables are closed, by interfaceUse with the
+// impl the checker selected where it is written (a binary operator's
+// OperatorImpls record, else implMethodFor's block) as the block: the
+// impl it calls (std's for a primitive, whose operation the machine may
+// compute itself), a comparison by shape (a tuple or anonymous struct,
+// or a declared type no file writes or derives an Equatable for), a
+// comparison of two interface values by their run-time types, or, over
+// a type parameter, the interface of its bound, which the IR builder
+// resolves at each instance. A declared type whose impls the index
+// cannot narrow to one is left unrecorded, and the verifier reports it.
 //
 // An expression of a concrete type checked against an interface type
 // becomes an interface value, and has a record of it (coercions.go,

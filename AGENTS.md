@@ -222,6 +222,11 @@ runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`.
   `NOMI_TYPE_OPS=full`, `NOMI_TYPE_OPS_ONLY` (`vmhost/type_ops_test.go`).
 - Load order does not change a program: `TestLoadOrderDoesNotChangeAProgram`,
   `NOMI_ORDER_COUNT` (`vmhost/load_order_test.go`).
+- Every operator's lowered route pairs with its record as `operatorPairs`
+  lists, and each known disagreement's distinct sites only go down:
+  `verifyOperatorForm`, `NOMI_SUBST_VERIFY=1`, `maxOperatorFormSites`,
+  checked by `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/operatorform_ratchet_test.go`).
 - Every place irbuild can decline is listed with a class, and an undecided
   one with its cause. The total, the dead sites and the undecided sites
   only go down: `TestDeclineSitesAreListed`,

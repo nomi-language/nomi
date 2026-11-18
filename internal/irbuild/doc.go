@@ -311,14 +311,32 @@
 // only where `stdOperatorNative` says the machine has no operation. An
 // operator over a type parameter (OperatorPerInstance) is read inside an
 // instance at the instance's types (`operatorUse` over `operatorUseAt`,
-// analysis.FileAnalysis.OperatorUseAt): an impl, a structural comparison,
-// or no record for a primitive, which the machine operates on as outside
-// an instance. One over interface values, one whose type parameter has no
+// analysis.FileAnalysis.OperatorUseAt): the record an operator written
+// at those types has, std's `host fn` for a primitive included, an impl
+// of several of a type's narrowed by the interface's type arguments
+// there, or a structural comparison. One over interface values, one whose type parameter has no
 // checker type in the frame, and one the builder wrote itself name no
 // impl: it is selected at the instance's kinds (`instanceOperatorImpl`,
 // `stdlibOperatorFor`, `instanceEquatable`, `localCompareImpl`), a
 // selection a recorded operator never reaches. `TestOperatorNameTestsOnlyGoDown` counts the
 // tests of a name left in the operator-lowering files.
+//
+// The builder still picks an operator's route by its operands' kinds:
+// natively, structurally, through an impl or dispatched. Each route
+// notes itself (`irScalarBuilder.op`) in `compareOperands`, `binary`
+// and `bitwiseNot`. Every comparison passes through `comparison` once
+// its operands are lowered, and every arithmetic operator and `~~~`
+// through its arm of `lowerNode`; there, under substVerify,
+// `verifyOperatorForm` holds the route to the record (`operatorUseAt`,
+// a by-impl record split by whose impl it names). Each (record, route)
+// pair is listed in `operatorPairs` as agreed, by design (std's `host fn`
+// for `Int + Int`, lowered natively), or a known disagreement; a route
+// through a call the builder writes with no record names its writer,
+// listed in `operatorWriters`. A pair or writer not listed fails the run
+// as `verifyCallForm` does, and TestIRGolden_RecordsMatchTheVM counts
+// each known class by distinct source site (`maxOperatorFormSites`), a
+// count that only goes down.
+//
 // A std function is one declaration in each parse of its module
 // (`sameDecl`: one analysis.StdFunc, wherever it sits; an impl's
 // function is told from a sibling impl's by its impl's interface and type

@@ -83,7 +83,7 @@ func (bl *irScalarBuilder) compare(t *ast.Binary, op ir.CompareOp) (ir.Temp, kin
 		if !ok {
 			return no()
 		}
-		return bl.compareOperands(t, op, lhs, lk, rhs, rk, rmobile)
+		return bl.comparison(t, op, lhs, lk, rhs, rk, rmobile)
 	}
 	wantL, widenL, wantR, widenR := bl.embedsWidenedOperand(t, op)
 	var lhs ir.Temp
@@ -135,7 +135,7 @@ func (bl *irScalarBuilder) compare(t *ast.Binary, op ir.CompareOp) (ir.Temp, kin
 	if !ok {
 		return no()
 	}
-	return bl.compareOperands(t, op, lhs, lk, rhs, rk, rmobile)
+	return bl.comparison(t, op, lhs, lk, rhs, rk, rmobile)
 }
 
 // lowerComparisonOperand lowers a comparison operand. An unnamed bracket
@@ -221,11 +221,23 @@ func (bl *irScalarBuilder) bareEqualityOperands(t *ast.Binary, op ir.CompareOp) 
 		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
 		}
-		return bl.compareOperands(t, op, lhs, lk, rhs, rk, rmobile)
+		return bl.comparison(t, op, lhs, lk, rhs, rk, rmobile)
 	}, true
 }
 
-// compareOperands is `compare` once both operands are lowered.
+// comparison is `compare` once both operands are lowered
+// (compareOperands), with the route it takes held to the operator's
+// record (endOperator).
+func (bl *irScalarBuilder) comparison(t *ast.Binary, op ir.CompareOp, lhs ir.Temp, lk kind,
+	rhs ir.Temp, rk kind, rmobile bool) (ir.Temp, kind, bool, bool) {
+	outer := bl.beginOperator()
+	v, k, mobile, ok := bl.compareOperands(t, op, lhs, lk, rhs, rk, rmobile)
+	bl.endOperator(t, ok, outer)
+	return v, k, mobile, ok
+}
+
+// compareOperands lowers a comparison over its lowered operands, noting
+// the route it takes; comparison calls it.
 func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs ir.Temp, lk kind,
 	rhs ir.Temp, rk kind, rmobile bool) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
@@ -269,6 +281,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	if irHeldKind(lk) && !op.Ordering() {
 		// Two interface values: the machine compares them by their run-time
 		// types, through a hand-written impl when there is one (ir.ValIface).
+		bl.op = operatorLowering{route: routeDispatched}
 		return bl.equalityCompare(t, op, ir.ValIface, lhs, rhs), kindBool, false, true
 	}
 	if op.Ordering() && lk.tag == tagNamed && !isDecimalKind(lk) {
@@ -285,11 +298,13 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	}
 	if op.Ordering() && lk.tag == tagTuple {
 		// A tuple compares lexicographically (irtuplecompare.go).
+		bl.op = operatorLowering{route: routeStructural}
 		return bl.tupleRankedCompare(t, op, lhs, rhs, lk)
 	}
 	if lk == kindUnit && !op.Ordering() {
 		// Unit has one value, so `==` is True and `!=` False once both
 		// operands have run, as rt.Equal answers.
+		bl.op = operatorLowering{route: routeStructural}
 		c := ir.NewBool(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op == ir.OpEq)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: kindBool})
@@ -309,6 +324,7 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 			return v, kindBool, false, true
 		}
 		if v, ok := bl.stdEquality(t, lhs, rhs, lk, rmobile); ok {
+			bl.op = operatorLowering{route: routeImpl, writer: "stdEquality"}
 			return bl.equalityNegate(t, op, v), kindBool, false, true
 		}
 		if v, ok, handled := bl.valueEquality(t, op, lhs, rhs, lk); handled {
@@ -351,6 +367,10 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 		// Other named types need program-scoped method selection. A missed
 		// impl lookup must never silently become structural comparison.
 		return no()
+	}
+	bl.op = operatorLowering{route: routeNative}
+	if list || prelude || structural {
+		bl.op = operatorLowering{route: routeStructural}
 	}
 	shape := irParamShape(lk)
 	if list && !op.Ordering() {
@@ -524,6 +544,7 @@ func (bl *irScalarBuilder) rankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rh
 		pair := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
 		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
 		if p := bl.callerImplPlan(pair, args, "Comparable", "compare", k); p != nil && p.result == ord {
+			bl.op = operatorLowering{route: routeImpl, writer: "rankedCompare"}
 			v, _, _, ok := bl.qualEmit(pair, args, p)
 			if !ok {
 				return no()
@@ -539,6 +560,7 @@ func (bl *irScalarBuilder) rankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rh
 		if sym == nil {
 			return no()
 		}
+		bl.op = operatorLowering{route: routeImpl}
 		call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), sym, lhs, rhs)
 		bl.b.Append(call)
 		bl.side(call.Dst(), irScalarSide{k: ord, deferrable: true})
@@ -553,6 +575,7 @@ func (bl *irScalarBuilder) rankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rh
 	if it == nil || !it.lowerable || len(it.params) != 2 || it.params[0] != k || it.params[1] != k || it.result != ord {
 		return no()
 	}
+	bl.op = operatorLowering{route: routeImpl}
 	call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(it, "Comparable.compare"), lhs, rhs)
 	bl.b.Append(call)
 	bl.side(call.Dst(), irScalarSide{k: ord, deferrable: true})
@@ -589,6 +612,9 @@ func (bl *irScalarBuilder) comparableRankedCompare(t *ast.Binary, op ir.CompareO
 	call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
 	args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
 	var ordered ir.Temp
+	// List.compare and Vector.compare are called through call, which has
+	// no record; a String's or a Bool's compare is called by symbol.
+	bl.op = operatorLowering{route: routeImpl, writer: "comparableRankedCompare"}
 	switch {
 	case k.tag == tagList:
 		v, _, _, ok := bl.containerCompareAny(call, args, "List")
@@ -607,6 +633,7 @@ func (bl *irScalarBuilder) comparableRankedCompare(t *ast.Binary, op ir.CompareO
 		if f == nil || f.irBody == nil {
 			return no()
 		}
+		bl.op = operatorLowering{route: routeImpl}
 		c := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), f.irBody.Sym(), lhs, rhs)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: stdEnumKind(stdEnumOrdering), deferrable: true})
@@ -637,6 +664,7 @@ func (bl *irScalarBuilder) stdRankedCompare(t *ast.Binary, op ir.CompareOp, lhs,
 	if p == nil {
 		return no()
 	}
+	bl.op = operatorLowering{route: routeImpl, writer: "stdRankedCompare"}
 	v, _, _, ok := bl.qualEmit(call, args, p)
 	if !ok {
 		return no()

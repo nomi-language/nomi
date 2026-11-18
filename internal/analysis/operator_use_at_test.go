@@ -10,8 +10,8 @@ import (
 // An operator over a type parameter records OperatorPerInstance and its
 // bound. At an instance's type arguments OperatorUseAt answers the record an
 // operator written at that type has: the impl's function (written or
-// derived), a structural comparison for a type that meets Equatable with no
-// impl, nil for a primitive, and dispatch for an interface value.
+// derived, or std's for a primitive), a structural comparison for a type
+// that meets Equatable with no impl, and dispatch for an interface value.
 func TestOperatorUseAt_AnswersARecordAtAnInstancesTypes(t *testing.T) {
 	fa, errs := checkEntry(t, `interface Named
     fn name(value: self) -> String
@@ -109,8 +109,8 @@ end
 	if fd, ok := byImpl("> at P")(at(biggerLine, 34)).(*ast.FuncDef); !ok || fd.Name != "compare" || analysis.IsSynthesizedLine(fd.Line) {
 		t.Errorf("> at P: the impl's function is %v, want P's written compare", fd)
 	}
-	if use, resolved := at(biggerLine, 38); !resolved || use != nil {
-		t.Errorf("> at Int: %+v (resolved %v), want nil, a primitive's operation", use, resolved)
+	if m := byImpl("> at Int")(at(biggerLine, 38)); fa.StdFuncOf(m).IsZero() {
+		t.Errorf("> at Int: the impl's function is %v, want std's compare for Int", m)
 	}
 	if fd, ok := byImpl("== at W")(at(sameLine, 42)).(*ast.FuncDef); !ok || !analysis.IsSynthesizedLine(fd.Line) {
 		t.Errorf("== at W: the impl's function is %v, want the derived equal", fd)

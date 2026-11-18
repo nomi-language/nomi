@@ -47,6 +47,9 @@ type irScalarSide struct {
 // The builder reads resolved declarations and may intern type and symbol
 // identities.
 type irScalarBuilder struct {
+	// op is the route the operator being lowered committed to, which
+	// endOperator holds to its record (operatorform.go).
+	op operatorLowering
 	// placed holds the operands a named-argument qualified call already
 	// evaluated, by the synthetic node that stands for each (irnamedarg.go).
 	placed      map[ast.Node]irPlacedArg
@@ -526,7 +529,10 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			return bl.not(t, src, k)
 		}
 		if t.Op == "~~~" {
-			return bl.bitwiseNot(t, src, k)
+			outer := bl.beginOperator()
+			v, rk, mobile, ok := bl.bitwiseNot(t, src, k)
+			bl.endOperator(t, ok, outer)
+			return v, rk, mobile, ok
 		}
 		ak, modelled := bl.g.irArithKind(ir.OpNeg, k, false)
 		if !modelled {
@@ -537,6 +543,14 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return a.Dst(), k, false, true
 
 	case *ast.Binary:
+		if _, arithmetic := irArithOps[t.Op]; arithmetic {
+			// A comparison's route is held in `comparison`; see
+			// operatorform.go.
+			outer := bl.beginOperator()
+			v, k, mobile, ok := bl.binary(t)
+			bl.endOperator(t, ok, outer)
+			return v, k, mobile, ok
+		}
 		return bl.binary(t)
 
 	case *ast.CurrentValue:
@@ -792,6 +806,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		if !ok {
 			return ir.NoTemp, kindInvalid, false, false
 		}
+		bl.op = operatorLowering{route: routeImpl}
 		return bl.userOperatorCall(t, spec, og, it, params, result, lhs, rhs, lk, rk)
 	}
 	if !recorded {
@@ -800,12 +815,15 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		f = nil
 	}
 	if f != nil {
+		bl.op = operatorLowering{route: routeImpl}
 		return bl.stdOperatorCall(t, f, lhs, rhs)
 	}
 	if v, k, mobile, ok, handled := bl.stdGenericOperatorCall(t, lhs, rhs, lk, rk); handled {
+		bl.op = operatorLowering{route: routeImpl, writer: "stdGenericOperatorCall"}
 		return v, k, mobile, ok
 	}
 	if lk.def != nil && !isDecimalKind(lk) {
+		bl.op = operatorLowering{route: routeImpl}
 		return bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
 	}
 	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList) {
@@ -813,6 +831,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
 		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
 		if p := bl.listCallPlan(call, args, "concat"); p != nil {
+			bl.op = operatorLowering{route: routeImpl, writer: "binary"}
 			return bl.qualEmit(call, args, p)
 		}
 		return ir.NoTemp, kindInvalid, false, false
@@ -822,6 +841,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		// declares (`d * rate`, `impl Multiply<Rate, Decimal> for
 		// Decimal`) is the program's impl. Any other mixed-type operator
 		// is declined.
+		bl.op = operatorLowering{route: routeImpl}
 		return bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
 	}
 	if lk == kindString {
@@ -831,6 +851,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		if t.Op != "+" {
 			return ir.NoTemp, kindInvalid, false, false
 		}
+		bl.op = operatorLowering{route: routeNative}
 		c := ir.NewConcat(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), lhs, rhs)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: kindString})
@@ -840,6 +861,7 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	if !modelled {
 		return ir.NoTemp, kindInvalid, false, false
 	}
+	bl.op = operatorLowering{route: routeNative}
 	a := ir.NewArith(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), op, ak, lhs, rhs)
 	bl.b.Append(a)
 	// An arithmetic result is not mobile, so one in a left operand position
