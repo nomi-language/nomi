@@ -366,7 +366,9 @@
 // the interface that meets it all the same (the Equatable and Hashable
 // of a type with no impl of its own, a block-local type's Debug, a
 // struct's Struct: noImplUse); OperatorDispatched on an interface value;
-// and OperatorPerInstance through a type parameter. A block is a type's when
+// and OperatorPerInstance through a type parameter or the `self` of an
+// interface default, which is the implementor and no interface value
+// (defaultSelfParam). A block is a type's when
 // its receiver is the type's declaration (implBlocksOf). Whether a type
 // supplies an interface is the impl identity index's answer
 // (missing_impl_identity.go), which keys every impl by its receiver's
