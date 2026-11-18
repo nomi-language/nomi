@@ -1088,6 +1088,13 @@ func (g *gen) settleLowerable(order []*typeDef) {
 // sigreason.go names WHICH of those it was, so a signature position reports the
 // type's own gap rather than the position's shape.
 func (g *gen) typeOf(te ast.TypeExpr) kind {
+	k := g.typeOfExpr(te)
+	g.noteTypeOf(te, k)
+	return k
+}
+
+// typeOfExpr is typeOf before the census notes it (typeExprCensus).
+func (g *gen) typeOfExpr(te ast.TypeExpr) kind {
 	if k, isDefault := g.defaultArgKinds[te]; isDefault {
 		return k
 	}

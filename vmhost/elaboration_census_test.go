@@ -126,9 +126,9 @@ func TestElaborationGate(t *testing.T) {
 // entering an `Iter<T>` (IterViews), a value converting below its top
 // (Conversions), the impl block a call of an interface function reaches
 // on a receiver of a known type (Callee.Impl), an impl block of a generic
-// interface whose header writes no type arguments (ImplTypeArgSets) and a
+// interface whose header writes no type arguments (ImplTypeArgSets), a
 // call of an interface function dispatched where it runs
-// (Symbol.CallInterface).
+// (Symbol.CallInterface) and a type expression's type (TypeExprTypes).
 var gatedImplicit = map[string]bool{
 	analysis.ElabPlacementUnrecorded:      true,
 	analysis.ElabCalleeUnclassified:       true,
@@ -144,6 +144,7 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabConversionUnrecorded:     true,
 	analysis.ElabImplArgsUnrecorded:       true,
 	analysis.ElabCallInterfaceUnrecorded:  true,
+	analysis.ElabTypeExprUnrecorded:       true,
 }
 
 // elabRepositoryGroups is every group of programs this repository holds,

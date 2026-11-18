@@ -123,3 +123,63 @@ fn main()
 end
 `, "some #3\nsome #3\n")
 }
+
+// A generic type's instance spelled in an annotation (`b: Box<Int>`, a
+// field's `Pair<String, Int>`, a parameter's `Box<T>` inside a generic
+// function) reads its arguments' checker types from the types the checker
+// recorded for the annotation's type expressions (typeExprTypes), and the
+// impls of that instance carry them.
+func TestSubstTyped_AnnotatedGenericTypeInstance(t *testing.T) {
+	src := `import std::io
+
+struct Box<T>
+    item: T
+end
+
+struct Pair<A, B>
+    left: A
+    right: B
+end
+
+struct Holder
+    pair: Pair<String, Int>
+end
+
+impl Box<T>
+    fn get(b: Box<T>) -> T
+        b.item
+    end
+end
+
+fn unbox<T>(b: Box<T>) -> T
+    Box.get(b)
+end
+
+fn main()
+    b: Box<Int> = Box{item: 1}
+    h = Holder{pair: Pair{left: "a", right: 2}}
+    io.print(unbox(b))
+    io.print(h.pair.left)
+end
+`
+	verifyTypedInstances(t, substType, src, "1\na\n")
+	verifyTypedInstances(t, substImpl, src, "1\na\n")
+}
+
+// A generic subtype spelled in an annotation (`Many<Int>`) is its base at
+// the checker's types for the annotation's arguments.
+func TestSubstTyped_AnnotatedGenericRefinement(t *testing.T) {
+	verifyTypedInstances(t, substRefinement, `import std::io
+
+subtype Many<T> List<T> when fn xs -> List.length(xs) > 1
+
+fn count(m: Many<Int>) -> Int
+    List.length(m)
+end
+
+fn main()
+    m: Many<Int> = [1, 2]
+    io.print(count(m))
+end
+`, "2\n")
+}

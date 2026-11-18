@@ -31,7 +31,7 @@ func (v ElabViolation) String() string {
 // VerifyElaboration checks that the checker finished elaborating the file
 // fa analyzed, whose top-level declarations are nodes, and returns every
 // place it did not. It reads only what the checker recorded (ExprTypes,
-// ExpectedTypes, References and each reference's CallType and
+// TypeExprTypes, ExpectedTypes, References and each reference's CallType and
 // DispatchImpl, Calls, Operators, CallDefaults, HoleDisplays,
 // UnwrapFailures, TypedLiterals, Coercions, IterViews, Conversions, the `?`
 // markers) and changes nothing.
@@ -82,6 +82,9 @@ func (v ElabViolation) String() string {
 //     interface function the checker selected no impl for, with a
 //     recorded signature, has the record of the interface instance it
 //     goes through (Symbol.CallInterface).
+//   - Every type expression in the file's declarations and bodies has
+//     the record of the type it resolves to, or of none
+//     (TypeExprTypes), apart from the heads checkTypeExprs names.
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -148,8 +151,78 @@ func VerifyElaborationCounting(fa *FileAnalysis, nodes []ast.Node) ([]ElabViolat
 			v.checkImplBlockArgs(ib)
 		}
 	}
+	for _, top := range nodes {
+		v.checkTypeExprs(top)
+	}
 	return v.out, v.counts
 }
+
+// checkTypeExprs reports each type expression at or below n with no
+// recorded type (TypeExprTypes), apart from the positions whose meaning is
+// recorded elsewhere or is no type:
+//
+//   - the head of a literal or a pattern (a TypeName, an EnumPattern's
+//     Variant, a DistinctDestructure's TypeNameExpr) and a DotVariantType
+//     anywhere: it names a variant or the type the literal builds, which
+//     the literal's ExprTypes and the pattern's PatternTypes record;
+//   - a decorator's arguments: a derive is lowered to the impl block it
+//     writes, whose header is checked;
+//   - an impl item's ImplIface, which is its block's Interface node.
+//
+// A type expression that did not resolve is recorded with no type, so
+// it passes.
+func (v *elabVerifier) checkTypeExprs(n ast.Node) {
+	switch d := n.(type) {
+	case *ast.Decorator, *ast.DotVariantType:
+		return
+	case ast.TypeExpr:
+		if _, recorded := v.fa.TypeExprTypes[d]; !recorded {
+			v.report(n, "implicit", ElabTypeExprUnrecorded, fmt.Sprintf("%T %s", d, d.TypeString()))
+		}
+	}
+	head := exemptHead(n)
+	ast.Children(n, func(c ast.Node) {
+		if c != head {
+			v.checkTypeExprs(c)
+		}
+	})
+}
+
+// exemptHead is n's head, when n is a literal or a pattern that names
+// one, or an impl item's interface, its block's node; else nil.
+func exemptHead(n ast.Node) ast.Node {
+	var head ast.TypeExpr
+	switch d := n.(type) {
+	case *ast.StructLit:
+		head = d.TypeName
+	case *ast.ListLit:
+		head = d.TypeName
+	case *ast.MapLit:
+		head = d.TypeName
+	case *ast.StructPattern:
+		head = d.TypeName
+	case *ast.ListPattern:
+		head = d.TypeName
+	case *ast.MapPattern:
+		head = d.TypeName
+	case *ast.EnumPattern:
+		head = d.Variant
+	case *ast.DistinctDestructure:
+		head = d.TypeNameExpr
+	case *ast.FuncDef:
+		head = d.ImplIface
+	case *ast.ExternFunc:
+		head = d.ImplIface
+	}
+	if head == nil {
+		return nil
+	}
+	return head
+}
+
+// ElabTypeExprUnrecorded is the category of a type expression with no
+// record of the type it resolves to (FileAnalysis.TypeExprTypes).
+const ElabTypeExprUnrecorded = "implicit: type expression's type not recorded"
 
 // checkImplBlockArgs reports an impl block of a generic interface whose
 // header writes no type arguments when the file has no record of the ones

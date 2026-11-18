@@ -1166,13 +1166,11 @@ func buildTypeParamsWithFA(tps []ast.TypeParam, reg *TypeRegistry, fa *FileAnaly
 				// expands to multiple interfaces in `Bounds`.
 				entry.AsWritten = append(entry.AsWritten, b.TypeString())
 
-				// Bounds are interface references — no anon struct types
-				// expected here, so pass nil refs. The parser does not
-				// populate ast.TypeParam.Bounds today (there is no
-				// `<T: Iface>` surface form; bounds are `where` clauses, and
-				// resolveWhereBounds is the live path), so this loop is
-				// reached only by a constructed AST.
-				resolved, err := ResolveDeclaredType(b, reg, m, nil)
+				// The parser does not populate ast.TypeParam.Bounds today
+				// (there is no `<T: Iface>` surface form; bounds are `where`
+				// clauses, and resolveWhereBounds is the live path), so this
+				// loop is reached only by a constructed AST: a derive's.
+				resolved, err := ResolveDeclaredType(b, reg, m, fa)
 				if err != nil {
 					continue
 				}
@@ -1847,9 +1845,7 @@ func buildTypeAlias(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeAlias) []Typ
 	if len(n.Bounds) > 0 {
 		ifaces := make([]*InterfaceType, 0, len(n.Bounds))
 		for _, b := range n.Bounds {
-			// Interface-bound alias entries are interfaces — no anon struct
-			// types expected, so pass nil refs.
-			resolved, err := ResolveDeclaredType(b, reg, nil, nil)
+			resolved, err := ResolveDeclaredType(b, reg, nil, fa)
 			if err != nil {
 				if te, ok := err.(TypeError); ok {
 					errs = append(errs, te)
@@ -2229,6 +2225,15 @@ func appendUniqueInterface(items *[]*InterfaceType, value *InterfaceType) {
 // else — the caller then reports the ordinary resolution error, so a
 // synthesizer emitting an unexpected name still fails loudly.
 func compilerKnownSynthType(te ast.TypeExpr, reg *TypeRegistry, tp map[string]*TypeParam_, fa *FileAnalysis) Type {
+	t := compilerKnownSynthTypeOf(te, reg, tp, fa)
+	if t != nil {
+		fa.recordTypeExprType(te, t)
+	}
+	return t
+}
+
+// compilerKnownSynthTypeOf is compilerKnownSynthType before it records.
+func compilerKnownSynthTypeOf(te ast.TypeExpr, reg *TypeRegistry, tp map[string]*TypeParam_, fa *FileAnalysis) Type {
 	switch t := te.(type) {
 	case *ast.SimpleType:
 		switch t.Name {

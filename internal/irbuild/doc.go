@@ -920,7 +920,12 @@
 // impl a receiver selects, a std interface default's `self` and the value
 // `io.print` or `dbg` renders; a rendering's Type for a hole; the call's
 // `For` for a default's receiver no operand holds; the enclosing frame's
-// type for `T.method(...)` (`stdKindQualCall`'s `kt`). Which of an impl
+// type for `T.method(...)` (`stdKindQualCall`'s `kt`). An instance an
+// annotation spells (`b: Box<Int>`, a field's `Pair<String, Int>`, a
+// generic refinement's `Many<Int>`) reads the types the checker recorded
+// for the annotation's argument type expressions
+// (analysis.FileAnalysis.TypeExprTypes, `typeExprTypes`), and the impls
+// of that instance carry them. Which of an impl
 // block's parameters a receiver's type binds is the checker's match of
 // the block's recorded receiver against it (analysis.ImplBlockArgsAt), for
 // a std container's block (`stdRecvTypes`) and a program's block over one
@@ -929,10 +934,9 @@
 // (`checkerTypeArg`, over analysis.ReplaceTypeParams). An instance is
 // interned by its kinds, so it carries the types of the first construction
 // that had them, and a generic type's instance adopts them from a later
-// one. What has none: an instance spelled in an annotation (a generic
-// type's instance spelled `Box<Int>`, a generic typealias or refinement,
-// and the impls of such an instance), since the checker keeps no resolved
-// type for a type expression; and an instance asked for at a kind with no
+// one. What has none: a generic typealias's target at a use's arguments,
+// an argument written as a default in the declaring file, and an instance
+// asked for at a kind with no
 // expression behind it (a sort's comparator over an element kind, a
 // runtime Debug renderer's nested parts, a box's or a std interface
 // value's dispatch entry, a part of a checked result), with what those
@@ -945,6 +949,10 @@
 // through its other def, `sameStdIfaceHeld`), and
 // TestIRGolden_RecordsMatchTheVM counts the parameters entered without one
 // by entry (`maxSubstWithoutCheckerTypes`), a count that only goes down.
+// The same test logs how the kind `typeOf` works out for each type
+// expression a program's lowering resolves compares with the kind of the
+// type the checker recorded for it (`typeExprCensus`): it measures, and
+// decides nothing.
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec
