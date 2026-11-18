@@ -111,6 +111,17 @@ var operatorPairs = map[operatorPair]operatorClass{
 	// `==` the builder writes to reuse compare (structuralEqualCall,
 	// containerEqualCall).
 	{answerWritten, routeStructural}: {name: "written, structural"},
+
+	// An operator over a type parameter in an instance whose frame has no
+	// checker type for it, entered at a kind no expression has (a std
+	// interface value's dispatch entry, stdProgThunk, and the std
+	// instances it reaches; maxSubstWithoutCheckerTypes' substStd): the
+	// record cannot be resolved there, and the route is chosen at the
+	// instance's kinds, whichever of the four that is.
+	{answerPerInstance, routeNative}:     {name: "per instance, unresolved"},
+	{answerPerInstance, routeStructural}: {name: "per instance, unresolved"},
+	{answerPerInstance, routeImpl}:       {name: "per instance, unresolved"},
+	{answerPerInstance, routeDispatched}: {name: "per instance, unresolved"},
 }
 
 // beginOperator starts lowering an operator: it answers the lowering an
