@@ -98,9 +98,10 @@ func WithHosts(tables ...HostTable) Option {
 // The load refuses the program before anything in it runs, with a
 // *CapabilityError, when an outside call is reachable from any function a
 // host can run: main and the boot, every function the entry file declares
-// (Call may call any of them), and the test cases. A name that is not one
-// a list may hold, or names nothing the program could reach, fails the
-// load. Run, Test and Call hold the program again from their own roots, as
+// (Call may call any of them), and the test cases. A name a nomi.toml
+// entry could not be (a misspelled std module, a Go package no binding
+// imports), a `host:` key no table answers, and a name listed twice fail
+// the load; a valid name nothing reaches does not. Run, Test and Call hold the program again from their own roots, as
 // they hold it to nomi.toml's lists. The project's own [capabilities] table
 // still applies, so the program must satisfy both: neither list widens
 // the other, and a module's own list under [capabilities.modules] still

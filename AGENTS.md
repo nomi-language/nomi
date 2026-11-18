@@ -136,8 +136,11 @@ the same in the background. Details:
   Each runner has a variant built with the `nomi_nonet` tag
   (`nomi-vm-nonet`), with no net/http, crypto/tls or net, which a program
   that reaches no network crossing is appended to; `go generate
-  ./internal/stdlibadapters` writes the split. The REPL links each input
-  into one live VM. Details:
+  ./internal/stdlibadapters` writes the split. The same walk holds a
+  program to the outside calls nomi.toml's `[capabilities]` lists and an
+  embedding host's `vmhost.WithCapabilities` allow, in `check`, `run`,
+  `test`, `build` and every `vmhost` load, run and call (vmhost's
+  capability.go). The REPL links each input into one live VM. Details:
   [`nomi build`](vmrunner/doc.go),
   [REPL](cmd/nomi/doc.go).
 
@@ -531,6 +534,10 @@ until you do).
 3. `go generate ./internal/stdlibadapters`.
 4. Add recorded cases for the new row (`internal/stdlibadapters/testdata/*.golden`).
 5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.
+6. A row marked `World: Outside` is a line in the tooling reference's table
+   of outside calls (`docs/tooling.md`, "Capability lists");
+   `TestOutsideCallTableMatchesTheBindings` (`internal/docscheck`) fails
+   until the table holds it, and prints the table to paste.
 
 `TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses
 a row whose Go signature does not match its declaration. A Go parameter or
