@@ -21,9 +21,8 @@ package analysis
 // internal `@derive` marker produces
 // (synthesizeDeriveFor). After lowering, derive entries are consumed, so the
 // impl manifest, dispatch registration, coherence (`detectImplCollisions`),
-// orphan rule, `DetectMissingImpls`, derive/universal-Debug synthesis, and the
-// IR builder all operate on the lowered form unchanged. (`@derive` decorators
-// on the decl remain handled separately by the later SynthesizeDerives pass.)
+// orphan rule, `DetectMissingImpls`, universal-Debug synthesis, and the
+// IR builder all operate on the lowered form unchanged.
 //
 // THE INTERFACE IS NAMED BY IDENTITY. Lowering runs before names resolve,
 // so it reads the interface as written only by its base name, to choose the
@@ -42,13 +41,11 @@ package analysis
 // The synthesized body names what it calls through std's modules
 // (jsonModuleAlias), so a file's own `ToJson` changes nothing in it.
 //
-// PLACEMENT: the pass runs immediately BEFORE SynthesizeDerives at every
-// SynthesizeDerives call site (internal/frontend's Checker.Prepare, analysis
-// buildModule, analysis BuildProjectWithCache, internal/highlight) — lowering must come first because derive and
-// universal-Debug synthesis scan top-level impl blocks to decide what to
-// emit (a hand-written `Debug` implementation must suppress the auto Debug impl,
-// and a hand-written `Display` implementation must collide with `derive Display`,
-// exactly like their hand-written top-level equivalents).
+// PLACEMENT: the pass runs immediately BEFORE SynthesizeUniversalDebug at
+// every call site (internal/frontend's Checker.Prepare, analysis
+// buildModule, analysis BuildProjectWithCache, internal/highlight), which
+// scans top-level impl blocks to decide what to emit: a derived or
+// hand-written `Debug` implementation suppresses the auto Debug impl.
 //
 // CONSUME SEMANTICS: lowering consumes source derive declarations by replacing
 // them with synthesized impl blocks. Two reasons:
@@ -58,7 +55,7 @@ package analysis
 //     analysis reaches BuildProjectWithCache which lowers again; buildModule
 //     lowers slices BuildProject may already have processed). With derived
 //     derive nodes consumed, a second pass finds nothing to lower and returns the
-//     input unchanged — mirroring SynthesizeDerives' idempotency contract.
+//     input unchanged.
 //   - No double-walking. Derived impl blocks are synthesized once; leaving the
 //     source derive declarations reachable would invite a
 //     future pass to synthesize or validate them twice.
@@ -351,9 +348,9 @@ func typeExprPos(t ast.TypeExpr, fallbackLine, fallbackCol int) (int, int) {
 // exact same downstream machinery as a hand-written derive. NOTE: `@derive`
 // is not a SOURCE form (the parser rejects it); this synthetic
 // `ast.Decorator{Name:"derive"}` is the ONLY producer of derive decorators,
-// created here during lowering. The decorator node + its consumers
-// (walkTypeDeclDecoratorArgs, CheckDeriveBounds, processTypeDeclDeriveDecorators,
-// existingDerivedImpls, SynthesizeDerives) are this desugaring's target.
+// created here during lowering, beside the impl block lowering writes. The
+// decorator node's consumers (walkTypeDeclDecoratorArgs, CheckDeriveBounds,
+// the universal Debug's precedence) are this desugaring's target.
 // Recording the derive demands directly here, without the synthetic
 // decorator, would let the internal-only `@derive` handling be deleted.
 //

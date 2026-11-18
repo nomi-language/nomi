@@ -142,7 +142,7 @@ func synthMethodFromNode(n ast.Node, method, iface, typeName string) *ast.FuncDe
 	return nil
 }
 
-// synthMethodForSource parses + runs SynthesizeDerives over src and returns the
+// synthMethodForSource parses + lowers the derives of src and returns the
 // first synthesized impl method matching (method, iface, typeName), in either
 // the block or decorator shape (see synthMethodFromNode).
 func synthMethodForSource(t *testing.T, src, method, iface, typeName string) *ast.FuncDef {
@@ -152,15 +152,10 @@ func synthMethodForSource(t *testing.T, src, method, iface, typeName string) *as
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	// Lower type-body `derive Iface` entries into the synthetic
-	// `@derive` decorators SynthesizeDerives consumes.
+	// Lower `derive Iface for T` into its impl block.
 	nodes, lowerErrs := LowerDerives(nodes)
 	if len(lowerErrs) > 0 {
 		t.Fatalf("unexpected lowering errors: %v", lowerErrs)
-	}
-	nodes, errs := SynthesizeDerives(nodes)
-	if len(errs) > 0 {
-		t.Fatalf("unexpected synth errors: %v", errs)
 	}
 	for _, n := range nodes {
 		if fn := synthMethodFromNode(n, method, iface, typeName); fn != nil {
@@ -459,35 +454,6 @@ derive Equatable for Pair`
 	}
 	if len(innerTup.Patterns) != 2 {
 		t.Errorf("inner Both payload arity: expected 2 bindings, got %d", len(innerTup.Patterns))
-	}
-}
-
-// TestSynthesizeDerivesIsIdempotent — the front end runs SynthesizeDerives
-// twice on overlapping slices (once in internal/frontend's Checker.Prepare,
-// once again inside BuildProject). The second call
-// must NOT add a duplicate FuncDef; otherwise the analyzer's Sweep A
-// emits "already defined" errors.
-func TestSynthesizeDerivesIsIdempotent(t *testing.T) {
-	src := `struct Point
-    x: Int
-    y: Int
-end
-derive Equatable for Point`
-	tokens := lexer.Lex(src)
-	nodes, _ := parser.Parse(tokens)
-	// Lower the `derive Equatable` body line into the synthetic
-	// `@derive` decorator SynthesizeDerives consumes.
-	nodes, _ = LowerDerives(nodes)
-	once, errs := SynthesizeDerives(nodes)
-	if len(errs) > 0 {
-		t.Fatalf("first synth: unexpected errors %v", errs)
-	}
-	twice, errs := SynthesizeDerives(once)
-	if len(errs) > 0 {
-		t.Fatalf("second synth: unexpected errors %v", errs)
-	}
-	if len(twice) != len(once) {
-		t.Errorf("idempotency violated: first synth len=%d, second synth len=%d", len(once), len(twice))
 	}
 }
 

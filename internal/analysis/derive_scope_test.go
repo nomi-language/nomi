@@ -9,7 +9,7 @@ import (
 )
 
 // checkSourceSynth is checkSource with the front end's pre-analysis passes
-// applied first (LowerDerives + SynthesizeDerives + SynthesizeUniversalDebug),
+// applied first (LowerDerives + SynthesizeUniversalDebug),
 // so BuildTypes/CheckTypes see the synthesized impl blocks — signatures and
 // bodies included — exactly like internal/frontend's Checker.Prepare. checkSource alone hands CheckTypes the pre-synthesis slice, which
 // never exercises synthesized code.
@@ -17,13 +17,11 @@ func checkSourceSynth(src string) (*FileAnalysis, []TypeError) {
 	tokens := lexer.Lex(src)
 	nodes, _ := parser.ParseWithRecovery(tokens)
 	nodes, _ = LowerDerives(nodes)
-	nodes, synthErrs := SynthesizeDerives(nodes)
 	nodes = SynthesizeUniversalDebug(nodes)
 	fa := BuildFile(nodes)
 	typeErrs := BuildTypes(fa, nodes)
 	checkErrs := CheckTypes(fa, nodes)
-	all := append([]TypeError{}, synthErrs...)
-	all = append(all, fa.TypeErrors...)
+	all := append([]TypeError{}, fa.TypeErrors...)
 	all = append(all, typeErrs...)
 	all = append(all, checkErrs...)
 	return fa, all
@@ -116,12 +114,10 @@ end
 derive ` + c.iface + " for Color\n"
 		nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
 		nodes, _ = LowerDerives(nodes)
-		nodes, synthErrs := SynthesizeDerives(nodes)
 		nodes = SynthesizeUniversalDebug(nodes)
 		fa := BuildFile(nodes)
 		fa.Origin = c.origin
-		errs := append([]TypeError{}, synthErrs...)
-		errs = append(errs, fa.TypeErrors...)
+		errs := append([]TypeError{}, fa.TypeErrors...)
 		errs = append(errs, BuildTypes(fa, nodes)...)
 		errs = append(errs, CheckTypes(fa, nodes)...)
 		expectNoErrors(t, errs)

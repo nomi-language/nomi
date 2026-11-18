@@ -1278,7 +1278,7 @@ func (g *gen) emitModule(m *Module) ([]Unsupported, []Suppression) {
 		case *ast.InterfaceDef:
 			g.ifaceDecl(t)
 		case *ast.ImplConformance:
-			// `derive Equatable for Dog`. SynthesizeDerives has already turned
+			// `derive Equatable for Dog`. LowerDerives has already turned
 			// it into an ordinary impl block, lowered above through exactly
 			// the path a hand-written impl takes — so the declaration itself
 			// has nothing left to lower and refusing it would report a gap

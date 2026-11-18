@@ -108,7 +108,8 @@ func (fa *FileAnalysis) implBlocksOf(t Type, iface, origin string) []*ImplTypeAr
 
 // ownImpl reports whether impl, an operator's recorded impl, is one of t's,
 // the operand's type (implOfOwnType). TestElaborationGate holds every
-// operator record to it.
+// operator record to it. An operator's interface is a name the prelude
+// reserves, so any interface of the name is it.
 func (fa *FileAnalysis) ownImpl(impl *OperatorImpl, t Type) bool {
 	return impl != nil && fa.implOfOwnType(impl.Method, impl.Interface, OriginUnresolved, t)
 }

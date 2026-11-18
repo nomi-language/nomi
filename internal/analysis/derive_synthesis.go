@@ -400,47 +400,6 @@ func IsSynthesizedLine(line int) bool {
 	return line >= synthLineBase
 }
 
-// SynthesizeDerives walks the file's top-level nodes and returns a node list
-// with an impl block appended for each type decl's `@derive` decorator that
-// has none yet. The original input slice is not mutated.
-//
-// Derive lowering is the only producer of `@derive` decorators, and it
-// validates each derive and writes its block when it stamps the decorator
-// (lowerTopLevelDerive), so this pass reports nothing: the second result is
-// always empty. What it adds is a block for a decorated declaration whose
-// slice lacks it.
-//
-// Idempotent: calling SynthesizeDerives twice on the same slice produces
-// the same extended slice the second time around. The front end
-// (internal/frontend's Checker.Prepare) calls SynthesizeDerives once before
-// analysis; BuildProject also runs it on each discovered file's nodes
-// (because the analyzer's LSP callers reach BuildProject directly without
-// going through the front end). The idempotency comes from
-// existingDerivedImpls, which records the (typeName, ifaceName) pairs
-// already synthesized in the input.
-func SynthesizeDerives(nodes []ast.Node) ([]ast.Node, []TypeError) {
-	prior := existingDerivedImpls(nodes)
-	wrapping := wrappingDistincts(typeDeclsInNodeList(nodes))
-	var synthesized []ast.Node
-	index := sourceIndices(nodes)
-	for i, n := range nodes {
-		site := synthSiteOf(index[i], n)
-		site.wrapping = wrapping
-		synthesized = append(synthesized, processTypeDeclDeriveDecorators(n, site, prior)...)
-	}
-	if len(synthesized) == 0 {
-		return nodes, nil
-	}
-	// APPEND only. SynthesizeUniversalDebug runs on this slice next and
-	// derives its own slots from the same top-level indices, so prepending
-	// here would shift every declaration into a different slot between the
-	// two passes.
-	out := make([]ast.Node, 0, len(nodes)+len(synthesized))
-	out = append(out, nodes...)
-	out = append(out, synthesized...)
-	return out, nil
-}
-
 // sourceIndices answers each node's index among the nodes the file's source
 // wrote. A prelude import a project build prepends to a user file takes no
 // index, so a declaration's synthesized positions are the same whether its
@@ -480,88 +439,6 @@ func declPos(n ast.Node) (int, int) {
 		return d.Line, d.Col
 	}
 	return 0, 0
-}
-
-// existingDerivedImpls answers, by type name and interface base name, the
-// derives of nodes whose impl block nodes already hold: a block in the
-// synthesized band (the disjoint synthLineBase position band stamped by
-// uniquifyPositions, which no source position reaches) for a type whose
-// declaration carries the `@derive`. A hand-written block of the same
-// interface for the type is not one; coherence reports the pair
-// (detectImplCollisions).
-func existingDerivedImpls(nodes []ast.Node) map[string]map[string]bool {
-	derived := map[string]map[string]bool{} // typeName → ifaceName → decorated
-	for _, n := range nodes {
-		name, ok := typeDeclName(n)
-		if !ok || name == "" {
-			continue
-		}
-		for _, dec := range declDecorators(n) {
-			if dec.Name != "derive" {
-				continue
-			}
-			for _, arg := range dec.Args {
-				if iface := deriveArgName(arg); deriveSupported[iface] {
-					if derived[name] == nil {
-						derived[name] = map[string]bool{}
-					}
-					derived[name][iface] = true
-				}
-			}
-		}
-	}
-	out := map[string]map[string]bool{}
-	for _, n := range nodes {
-		block, ok := n.(*ast.ImplBlock)
-		if !ok || block.Interface == nil || !IsSynthesizedLine(block.Line) {
-			continue
-		}
-		recvName := TypeExprBaseName(block.Receiver)
-		ifaceName := TypeExprBaseName(block.Interface)
-		if !derived[recvName][ifaceName] {
-			continue
-		}
-		if out[recvName] == nil {
-			out[recvName] = map[string]bool{}
-		}
-		out[recvName][ifaceName] = true
-	}
-	return out
-}
-
-// builderSynthesizeDerives is the per-builder shim retained for the
-// BuildFileWithStdlib → buildModule path. The free function above is the
-// canonical entrypoint everywhere else.
-func (b *builder) SynthesizeDerives(nodes []ast.Node) []ast.Node {
-	out, errs := SynthesizeDerives(nodes)
-	b.file.TypeErrors = append(b.file.TypeErrors, errs...)
-	return out
-}
-
-// processTypeDeclDeriveDecorators returns the impl blocks for the `@derive`
-// decorators of n, a type declaration, that prior (existingDerivedImpls)
-// does not already hold, each interface once. Nil for any other node.
-func processTypeDeclDeriveDecorators(n ast.Node, site synthSite, prior map[string]map[string]bool) []ast.Node {
-	typeName, ok := typeDeclName(n)
-	if !ok {
-		return nil
-	}
-	var out []ast.Node
-	seen := map[string]bool{}
-	for _, dec := range declDecorators(n) {
-		if dec.Name != "derive" {
-			continue
-		}
-		for _, arg := range dec.Args {
-			ifaceName := deriveArgName(arg)
-			if !deriveSupported[ifaceName] || seen[ifaceName] || prior[typeName][ifaceName] {
-				continue
-			}
-			seen[ifaceName] = true
-			out = append(out, synthesizeDeriveFor(ifaceName, n, dec.Options, site)...)
-		}
-	}
-	return out
 }
 
 // synthesizeDeriveFor dispatches to the per-protocol synthesizer for a
@@ -683,8 +560,8 @@ func synthImplReceiver(fn *ast.FuncDef, ifaceName string) ast.TypeExpr {
 // ---------------------------------------------------------------------------
 
 // SynthesizeUniversalDebug is the eager universal-Debug pass. After
-// SynthesizeDerives has run (so any explicit `@derive Debug` impls are
-// already in `nodes`), this walks every top-level type declaration and
+// LowerDerives has run (so any `derive Debug` impls are already in
+// `nodes`), this walks every top-level type declaration and
 // appends an auto-synthesized `impl Debug` block for each type that lacks ANY
 // explicit Debug — neither a hand-written `impl Debug for T` block nor an explicit
 // `@derive Debug`. The result is that every declared nominal type is
@@ -697,7 +574,7 @@ func synthImplReceiver(fn *ast.FuncDef, ifaceName string) ast.TypeExpr {
 // second impl for an existing (Debug, T) pair, so detectImplCollisions
 // stays quiet.
 //
-// Run per-file (mirroring SynthesizeDerives' call shape in BuildProject):
+// Run per-file, after LowerDerives in BuildProject:
 // each auto-impl lands in the declaring file's node slice, which gives the
 // orphan rule correct home-module attribution automatically (T is always
 // local to the file that declares it). The original input slice is not
@@ -822,9 +699,8 @@ func UniversalDebugTypes(impls []ast.Node, name string, t Type) (types map[ast.T
 	return out, variants
 }
 
-// builderSynthesizeUniversalDebug is the per-builder shim mirroring
-// builderSynthesizeDerives — kept so the BuildProject call site reads
-// uniformly (`nodes = b.SynthesizeUniversalDebug(nodes)`). The pass itself
+// builderSynthesizeUniversalDebug is the per-builder shim for the
+// buildModule call site (`nodes = b.SynthesizeUniversalDebug(nodes)`). The pass itself
 // produces no errors (it only emits well-formed structural / name-only
 // impls), so there is nothing to fold into b.file.TypeErrors.
 func (b *builder) SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
@@ -833,14 +709,9 @@ func (b *builder) SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 
 // typesWithExplicitDebug returns the set of type names that already carry an
 // explicit Debug — either a hand-written `impl Debug for T { fn inspect(value: T) }`
-// block, or an explicit `@derive Debug` decorator on the type decl
-// (whose synthesized impl block SynthesizeDerives produced, also captured here via
-// the impl-block scan). Both forms suppress auto-synthesis for that type.
-//
-// The `@derive Debug` decorator is scanned directly (not only via the
-// produced FuncDef) so the guard is robust even if SynthesizeUniversalDebug
-// is somehow run before SynthesizeDerives — the auto path still defers to
-// the explicit derive.
+// block, or the `@derive Debug` decorator derive lowering stamps on the
+// type decl beside the impl block it writes (also captured here via the
+// impl-block scan). Both forms suppress auto-synthesis for that type.
 func typesWithExplicitDebug(nodes []ast.Node) map[string]bool {
 	out := map[string]bool{}
 	for _, n := range nodes {

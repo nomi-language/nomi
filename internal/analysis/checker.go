@@ -11813,7 +11813,7 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 		return !implements
 	}
 	name := interfaceImplName(concrete)
-	if name == "" || !c.hasOwnImpl(concrete, iface.Name) {
+	if name == "" || !c.hasOwnImpl(concrete, iface.Origin, iface.Name) {
 		return false
 	}
 	infos := lookupImplTypeArgSets(name, iface.Name, c.implTypeArgsContext())
@@ -12073,7 +12073,7 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	}
 	// A declared type with equality and no Equatable or Hashable of its
 	// own meets either bound structurally (structural_bounds.go).
-	if implements, decided := structuralEqualityConformance(concrete, iface, c.hasOwnImpl, func(p Type) bool {
+	if implements, decided := structuralEqualityConformance(concrete, iface, c.hasOwnEqualityImpl, func(p Type) bool {
 		return typeImplementsInterface(c, p, iface, recPos, recKind)
 	}); decided {
 		return implements
@@ -20159,7 +20159,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 	}); decided {
 		return implements
 	}
-	if implements, decided := structuralEqualityConformance(valTy, &InterfaceType{Name: ifaceName}, c.hasOwnImpl, func(p Type) bool {
+	if implements, decided := structuralEqualityConformance(valTy, &InterfaceType{Name: ifaceName}, c.hasOwnEqualityImpl, func(p Type) bool {
 		return c.typeImplementsInterface(p, ifaceName, ifaceOrigin, recPos, recKind)
 	}); decided {
 		return implements
@@ -20177,7 +20177,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin str
 	if origin, ok := nominalOrigin(valTy); ok {
 		recOrigin = origin
 	}
-	if !c.hasOwnImpl(valTy, ifaceName) || !c.implReceiverMatches(valTy, ifaceName) {
+	if !c.hasOwnImpl(valTy, ifaceOrigin, ifaceName) || !c.implReceiverMatches(valTy, ifaceName) {
 		return false
 	}
 	c.fa.RecordManifest(name, ifaceName, Recording{Pos: recPos, Kind: recKind, TypeOrigin: recOrigin, IfaceOrigin: ifaceOrigin})
@@ -20256,7 +20256,7 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 		}
 		// A declared type with equality and no impl of its own meets the
 		// interface structurally: there is no impl to demand.
-		if implements, decided := structuralEqualityConformance(resolved, &InterfaceType{Name: ifaceName}, c.hasOwnImpl, func(Type) bool { return true }); decided && implements {
+		if implements, decided := structuralEqualityConformance(resolved, &InterfaceType{Name: ifaceName}, c.hasOwnEqualityImpl, func(Type) bool { return true }); decided && implements {
 			return
 		}
 	}

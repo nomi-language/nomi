@@ -1394,28 +1394,23 @@ func (b *builder) buildModule(nodes []ast.Node, scope *Scope) {
 	// where to stop walking up the parent chain (prelude/builtins are
 	// above the file scope and may always be shadowed).
 	b.fileScope = scope
-	// Lowering desugars source derive declarations into top-level impl blocks.
-	// It must run BEFORE SynthesizeDerives / SynthesizeUniversalDebug (both
-	// scan top-level impl blocks).
+	// Lowering desugars source derive declarations into top-level impl
+	// blocks, before symbol registration, so defineSymbolStub and
+	// defineImplBlockStub see them like hand-written impls, and before
+	// SynthesizeUniversalDebug, which scans top-level impl blocks.
 	// Idempotent —
 	// BuildProjectWithCache lowers project files before this path sees
 	// them; lowering consumes the decls' Items, so a second pass no-ops.
 	// Errors are internal parser-regression guards only.
 	nodes, lowerErrs := LowerDerives(nodes)
 	b.file.TypeErrors = append(b.file.TypeErrors, lowerErrs...)
-	// `derive` synthesis runs before symbol registration so the synthesized
-	// impl-block nodes are visible to defineSymbolStub /
-	// defineImplBlockStub like hand-written impls. Validation errors
-	// (unknown protocol, duplicate derive Foo) surface here as TypeErrors;
-	// the per-protocol synthesizers emit the impl bodies.
-	nodes = b.SynthesizeDerives(nodes)
-	// Universal default Debug: after derive synthesis, eagerly synthesize an
+	// Universal default Debug: after derive lowering, eagerly synthesize an
 	// `impl Debug` block for every declared type that lacks ANY explicit Debug
 	// (impl or derive). Opaque types get a name-only `<opaque T>` body;
 	// every other type gets the structural derive body. This makes Debug a
 	// universal interface — `io.inspect(x)` works for any value with no
 	// `@derive`/explicit-impl required — and is what lets `where T: Debug` bounds drop.
-	// Runs per-file (same shape as SynthesizeDerives) so the orphan rule
+	// Runs per-file so the orphan rule
 	// attributes each auto-impl to its receiver type's home module. The
 	// "skip if explicit" guard inside the pass enforces precedence and keeps
 	// detectImplCollisions quiet.

@@ -44,7 +44,7 @@ import (
 //
 // # Derives are not special-cased
 //
-// `analysis.SynthesizeDerives` and `SynthesizeUniversalDebug` have already run
+// `analysis.LowerDerives` and `SynthesizeUniversalDebug` have already run
 // by the time this package sees the AST, so `derive Equatable for Dog` arrives
 // as an ordinary `impl Equatable for Dog { ... }` whose body is ordinary Nomi.
 // It lowers through exactly the path a hand-written impl takes, so a derive
