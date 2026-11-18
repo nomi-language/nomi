@@ -42,7 +42,7 @@ func (g *gen) irImplLower(d *implDef, it *implItem, params []kind) (kind, bool) 
 	}
 	if it.inherited {
 		prev := g.defaultSelf
-		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv}
+		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv, typ: d.recvType}
 		defer func() { g.defaultSelf = prev }()
 	}
 	g.irImplPrologue(fd, sh, params)
@@ -166,6 +166,10 @@ func (g *gen) irImplHostLower(d *implDef, ef *ast.ExternFunc, sh *irFuncShell, r
 type irDefaultSelf struct {
 	iface *ifaceDef
 	recv  kind
+	// typ is the implementor's checker type, nil where the block's record
+	// has none: what the default's `self` type parameter (the interface's
+	// analysis.InterfaceType.SelfParam) stands for (genericSubstType).
+	typ analysis.Type
 }
 
 // projectDefaultSelf answers project for a checked type that is the `self` of

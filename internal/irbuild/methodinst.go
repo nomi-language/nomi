@@ -213,7 +213,7 @@ func (g *gen) methodInstance(d *implDef, method string, w withheldMember, own []
 		// A `self` inside a parameter or result type (`(self, U)`) is the
 		// implementor, as in inheritedDefaultSig.
 		prevSelf := g.defaultSelf
-		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv}
+		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv, typ: d.recvType}
 		defer func() { g.defaultSelf = prevSelf }()
 		if d.iface != nil && d.iface.foreign != "" && d.iface.unit >= 0 {
 			// The signature is written in the declaring file, as in

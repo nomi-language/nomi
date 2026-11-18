@@ -91,6 +91,7 @@ func stateGlobalValues() []any {
 		ratZero,
 		readerFormatted,
 		sourceParamNames,
+		stdDebugDecl,
 		stdHandleTypes,
 		stdIndex,
 		stdNonEmptyCollections,
@@ -9781,4 +9782,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "e93f559672007122"
+const stateCodecDigest = "d0925af556211b69"

@@ -210,11 +210,6 @@ func (bl *irScalarBuilder) concreteInterfacePlan(t *ast.Call, args irQualArgs, d
 		// and a call that route declines is planned nowhere here.
 		return nil
 	}
-	if p := bl.defaultInstImplPlan(t, args, d, method, recv); p != nil {
-		// `area(s)` or `Shape.area(s)` in this file's default, lowered for
-		// another file's implementing type: that block's own function.
-		return p
-	}
 	impl := bl.g.implsByIface[bl.g.implsKey(d)][recv]
 	if impl == nil {
 		if p := bl.stdRecvIfacePlan(t, args, d, method, recv); p != nil {

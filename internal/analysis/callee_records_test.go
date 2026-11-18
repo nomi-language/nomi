@@ -288,3 +288,120 @@ end
 		t.Errorf("Hashable.hash at P: InProgram %v Std %+v, want the program's fn with no std identity", at.InProgram, at.Std)
 	}
 }
+
+// A call through a type parameter of an interface a type implements at
+// several type arguments reaches, at an instance, the block of the
+// interface instance the call goes through: `C.holds(c, x)` under
+// `C: Holds<T>`, and `Holds.holds(b, x)` in a default of `Holds<T>`, at
+// T = Int and at T = String.
+func TestCalleeAt_SeveralBlocksAtTheCallsInterfaceInstance(t *testing.T) {
+	fa, errs := checkEntry(t, `interface Holds<T>
+    fn holds(b: self, x: T) -> Bool
+
+    fn holds_none(b: self, xs: List<T>) -> Bool
+        Iter.all_match(xs, fn x -> not Holds.holds(b, x))
+    end
+end
+
+struct Box
+    n: Int
+    s: String
+end
+
+impl Holds<Int> for Box
+    fn holds(b: Box, x: Int) -> Bool
+        b.n == x
+    end
+end
+
+impl Holds<String> for Box
+    fn holds(b: Box, x: String) -> Bool
+        b.s == x
+    end
+end
+
+fn holds_by<C, T>(c: C, x: T) -> Bool where C: Holds<T>
+    C.holds(c, x)
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	holds := map[int]analysis.Callee{}
+	for n, rc := range fa.Calls {
+		if call, ok := n.(*ast.Call); ok && rc.Callee.Method == "holds" {
+			holds[call.Line] = rc.Callee
+		}
+	}
+	box := fa.ModuleScope.Lookup("Box").Type
+	for _, arg := range []struct {
+		name string
+		typ  analysis.Type
+		want string
+	}{{"Int", analysis.TypeInt, "Int"}, {"String", analysis.TypeString, "String"}} {
+		for what, c := range map[string]analysis.Callee{"Holds.holds in the default": holds[5], "C.holds": holds[27]} {
+			if c.Kind != analysis.CalleeInterface {
+				t.Fatalf("%s: %+v, want Holds's function", what, c)
+			}
+			at := fa.CalleeAt(c, func(p *analysis.TypeParam_) (analysis.Type, bool) {
+				switch p.Name_ {
+				case "self", "C":
+					return box, true
+				case "T":
+					return arg.typ, true
+				}
+				return nil, false
+			})
+			b := wantImplOf(t, what+" at T = "+arg.name, at, "Box")
+			if got := b.Interface.TypeString(); got != "Holds<"+arg.want+">" {
+				t.Errorf("%s at T = %s: the block for Holds<%s>, want Holds<%s>", what, arg.name, got, arg.want)
+			}
+		}
+	}
+}
+
+// A qualified call of an interface's function on a default's `self`
+// (`Greet.name(value)` in Greet's `greet`) is for the default's `self` type
+// parameter, the interface's SelfParam, as a bare call there is, not for an
+// interface value: at an instance that binds `self`, the record is the
+// implementing type's function.
+func TestCallee_QualifiedCallOnADefaultsSelfIsForSelf(t *testing.T) {
+	fa, errs := checkEntry(t, `interface Greet
+    fn name(value: self) -> String
+
+    open fn greet(value: self) -> String
+        "hi " + Greet.name(value)
+    end
+
+    open fn twice(value: self) -> List<String>
+        [Greet.greet(value)]
+    end
+end
+
+struct P
+    n: String
+end
+
+impl Greet for P
+    fn name(p: P) -> String
+        p.n
+    end
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	byLine := callsByLine(fa)
+	p := fa.ModuleScope.Lookup("P").Type
+	for _, line := range []int{5, 9} {
+		c := byLine[line]
+		if c.Kind != analysis.CalleeInterface || c.Qualifier.Kind != analysis.QualInterface {
+			t.Fatalf("line %d: %+v, want Greet's function, qualified by Greet", line, c)
+		}
+		if tp, ok := c.For.(*analysis.TypeParam_); !ok || tp.Name_ != "self" {
+			t.Errorf("line %d: For %v (%T), want the default's self", line, c.For, c.For)
+		}
+		at := fa.CalleeAt(c, func(tp *analysis.TypeParam_) (analysis.Type, bool) { return p, tp.Name_ == "self" })
+		wantImplOf(t, "the call at P", at, "P")
+	}
+}

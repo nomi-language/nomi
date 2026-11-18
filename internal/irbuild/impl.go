@@ -200,6 +200,10 @@ type implDef struct {
 	// stands for; it lowers nothing, and each container kind a call needs
 	// registers a def of its own (stdrecvimpl.go).
 	stdRecvTemplate *stdRecvTemplate
+	// recvType is the checker's type of the receiver (the type the checker
+	// recorded for the block's header, at the instance the block is
+	// registered at), nil where the record has none.
+	recvType analysis.Type
 	// ifaceName is the interface as written, "" for an inherent block. It is
 	// recorded even when the interface is NOT declared in this module — an
 	// `impl Debug for Member` still lowers its function, and
@@ -922,6 +926,11 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 		}
 	}
 	d.recv = recv
+	if t, ok := g.recordedTypeExpr(ib.Receiver); ok {
+		// The checker's type of the receiver, at the instance whose frame
+		// is live: what a default lowered for this block binds `self` to.
+		d.recvType = g.checkerTypeArg(t)
+	}
 
 	for _, item := range ib.Items {
 		if _, isOnce := item.(*ast.OnceBinding); isOnce {
@@ -1235,7 +1244,7 @@ var monomorphizedDefaultAnswers = map[string]bool{
 // when a kind is still outside the subset.
 func (g *gen) inheritedDefaultSig(d *implDef, m *ifaceMethod) ([]kind, kind, bool) {
 	prev := g.defaultSelf
-	g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv}
+	g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv, typ: d.recvType}
 	defer func() { g.defaultSelf = prev }()
 	if d.iface.foreign != "" && d.iface.unit >= 0 {
 		// The signature is written in the declaring file, so the checker's

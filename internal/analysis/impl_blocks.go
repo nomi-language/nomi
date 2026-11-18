@@ -9,9 +9,11 @@ import (
 // implBlockFor is the impl block of the interface iface (declared by the
 // file of origin) for recv, the receiver's type: the one block for its
 // type, or among several, the one its type arguments select
-// (implCandidates). Nil when recv is no known type or no single block
-// answers.
-func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string) *ast.ImplBlock {
+// (implCandidates), and where recv implements the interface at several
+// type arguments, the one at ifaceArgs, the interface instance the call
+// goes through (nil when the call names none). Nil when recv is no known
+// type or no single block answers.
+func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs []Type) *ast.ImplBlock {
 	t, _ := knownReceiver(recv)
 	if t == nil || iface == "" {
 		return nil
@@ -25,6 +27,11 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string) *ast.ImplB
 	}
 	var found *ast.ImplBlock
 	for _, cand := range fa.implCandidates(t, iface, origin) {
+		if ifaceArgs != nil && !typesAllEqual(cand.args, ifaceArgs) {
+			// `Holds.holds(b, x)` at a Box that implements Holds<Int>
+			// and Holds<String>: the block of the call's instance.
+			continue
+		}
 		for _, b := range blocks {
 			if cand.info.Block != b.Block {
 				continue

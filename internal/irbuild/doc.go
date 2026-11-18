@@ -214,7 +214,12 @@
 // at the checker's types the frames carry (analysis.FileAnalysis.CalleeAt
 // over `genericSubstType`; in a std instance through the program file
 // that made it, `instanceFA`), and where that names a function the call
-// is planned from it like any other. `T.name(x)` respelled by
+// is planned from it like any other. An interface's default lowered for
+// one implementor is such an instance: a call on the default's `self`,
+// bare or qualified, is for the interface's SelfParam (the type parameter
+// `self`), which a std default's frame binds and a program default binds
+// through `defaultSelf` (`irDefaultSelf.typ`, the implementing block's
+// checker type, `implDef.recvType`). `T.name(x)` respelled by
 // `stdKindQualCall` as the owner's call carries the same record and is
 // answered the same way. Under substVerify, `verifyCalleeAt` holds a call
 // a later route plans to the record at the instance.
@@ -241,18 +246,26 @@
 // The routes after it choose by the owner's spelling, the receiver's kind
 // or a name-keyed table, and plan a static call. They serve calls the
 // record leaves to dispatch whose receiver the builder holds as a value of
-// a known type: an interface's default lowered for one implementor
-// (`defaultInstImplPlan`, the impl index in `concreteInterfacePlan`), a
-// value written `as` an interface, which stays the value it is, a call the
-// builder writes with a record whose For is a known type and no Impl (a
-// synthesized `Debug.inspect`: `foreignIfacePlan`, `stdIfacePlan`,
+// a known type: a call in an interface's default whose implementing
+// block has no checker type (the impl index in `concreteInterfacePlan`), a
+// value written `as` an interface, which the builder holds as the value it
+// is although the checker records the interface (`foreignIfacePlan`,
 // `siblingReceiverPlan`), and a type parameter's the instance's types do
 // not resolve (a parameter whose frame has no checker type,
 // `maxSubstWithoutCheckerTypes`, as a std interface default's instance at
-// a std interface value's dispatch entry binds its `self` by kind alone;
-// a type argument with several blocks, as `Box.holds` over a Box that
-// implements Holds twice). They serve calls with no record (code the
-// builder writes, such as an interpolation hole's `Display.to_string`),
+// a std interface value's dispatch entry binds its `self` by kind alone).
+// A receiver that implements a generic interface at several type
+// arguments is resolved by the call's interface instance
+// (Symbol.CallInterface), which the record carries. A call of a std
+// interface's function the builder writes on a value whose checker type
+// it holds (a tuple slot's `Hashable.hash`, a record field's
+// `ToJson.to_json`, `debugOver`'s `Debug.inspect`) carries what the
+// checker records for that call written at the type
+// (`stdIfaceCallRecord`, analysis.FileAnalysis.InterfaceCallee); one on a
+// value held by its kind alone (a std interface value's dispatch entry,
+// `stdProgThunk`; a main's failure) names the interface's function and no
+// type, and is planned by the routes after. They serve calls with no
+// record (an interpolation hole rendered by kind, `Display.to_string`),
 // and one kind of record-named call the declaration lookup does not
 // reach: a function of a program's block over a std container called with
 // no operand of the container (`List.from_sql(value)`), whose instance
@@ -1081,8 +1094,10 @@
 //
 // In the instance, a call of the interface's own function at the receiver,
 // bare or qualified (`area(s)`, `Shape.describe(s)`), is the implementing
-// block's function (`defaultInstImplPlan`), so an `open` override the block
-// writes is the one called. A `self(n)` pattern matches the checker's `self`,
+// block's function: its record is for the default's `self`, which the
+// instance binds to the block's checker type, and is planned from the
+// record there ("Qualified calls from their records"), so an `open`
+// override the block writes is the one called. A `self(n)` pattern matches the checker's `self`,
 // which `project` answers with the receiver (`gen.defaultSelf`), since the
 // declaring file may have no name for it. The
 // instance is keyed by the default's declaration, the receiver and its type

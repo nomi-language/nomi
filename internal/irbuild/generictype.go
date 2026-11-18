@@ -601,6 +601,12 @@ func (g *gen) genericSubstType(name string) (analysis.Type, bool) {
 			return t, ok
 		}
 	}
+	if ds := g.defaultSelf; name == stdIfaceDefaultSelfParam && ds != nil && ds.typ != nil {
+		// A program interface's default lowered for one implementor binds
+		// its `self` (the interface's SelfParam) through defaultSelf rather
+		// than a frame.
+		return ds.typ, true
+	}
 	return nil, false
 }
 
@@ -613,9 +619,6 @@ func (g *gen) checkerTypeArg(t analysis.Type) analysis.Type {
 		return nil
 	}
 	out, all := analysis.ReplaceTypeParams(t, func(p *analysis.TypeParam_) (analysis.Type, bool) {
-		if len(g.genericSubst) == 0 {
-			return nil, false
-		}
 		return g.genericSubstType(p.Name_)
 	})
 	if !all {

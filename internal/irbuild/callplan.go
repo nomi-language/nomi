@@ -368,7 +368,7 @@ func (g *gen) calleeOf(t *ast.Call) analysis.Callee {
 // ones its type arguments have.
 func (g *gen) calleeAt(t *ast.Call) analysis.Callee {
 	c := g.calleeOf(t)
-	if c.Kind != analysis.CalleeInterface || c.For == nil || len(g.genericSubst) == 0 {
+	if c.Kind != analysis.CalleeInterface || c.For == nil || len(g.genericSubst) == 0 && g.defaultSelf == nil {
 		return c
 	}
 	return g.instanceFA().CalleeAt(c, g.genericSubstType_)

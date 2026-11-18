@@ -658,6 +658,11 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 		return
 	}
 	iface := lookupInterfaceType(fa, reg, ifaceName)
+	if iface == nil && IsSynthesizedLine(n.Line) {
+		// A universal or derived Debug block in a file whose scope does
+		// not bind Debug names std's own (compilerKnownSynthTypeOf).
+		iface, _ = compilerKnownSynthTypeOf(n.Interface, reg, nil, fa).(*InterfaceType)
+	}
 	if iface == nil {
 		return
 	}
@@ -2217,7 +2222,10 @@ func appendUniqueInterface(items *[]*InterfaceType, value *InterfaceType) {
 
 // compilerKnownSynthType resolves a type name that derive SYNTHESIZED code
 // may write in an item signature without the deriving file having it in
-// scope. Only `Ordering` needs an entry: the other signature types
+// scope, and the `Debug` a synthesized block's header names in a std file,
+// which has no prelude and need not import it
+// (recordImplTypeArgsFromBlock). `Ordering` is the one signature type
+// that needs an entry: the other signature types
 // synthesis emits (String, Int, Bool, the receiver itself) are registry
 // builtins or declared in the deriving file, and `Json` and
 // `Json.ShapeError` are named through the hidden `json$` import
@@ -2239,6 +2247,10 @@ func compilerKnownSynthTypeOf(te ast.TypeExpr, reg *TypeRegistry, tp map[string]
 		switch t.Name {
 		case "Ordering":
 			return TypeOrdering
+		case "Debug":
+			if stdDebugDecl != nil {
+				return stdDebugDecl
+			}
 		case "Result":
 			if reg != nil {
 				if ty := reg.Lookup("Result"); ty != nil {

@@ -1,6 +1,10 @@
 package analysis
 
-import "github.com/nomi-language/nomi/internal/ast"
+import (
+	"strings"
+
+	"github.com/nomi-language/nomi/internal/ast"
+)
 
 // reachedImpl is out, a classified callee, with the impl block it reaches
 // (Callee.Impl) when the receiver's type is known at the call: the block
@@ -29,20 +33,21 @@ func (fa *FileAnalysis) reachedImpl(out Callee) Callee {
 		if out.Ref.DispatchReceiver != nil {
 			recv = out.Ref.DispatchReceiver
 		}
-		return fa.interfaceImplAt(out, recv)
+		return fa.interfaceImplAt(out, recv, callInterfaceArgs(out.Ref, nil))
 	}
 	return out
 }
 
 // interfaceImplAt is out, a call of an interface function, at recv, its
 // receiver's type: with a block (out's own, the one the checker selected,
-// else the one block of the interface for recv), CalleeImpl, Impl that
-// block and Decl the function that runs, the block's own or, where the
-// block inherits it, the interface's. out unchanged when recv is no known
-// type (a type parameter, an interface value) or no single block answers.
-// The one resolver of an interface call's impl: reachedImpl asks it at
-// the type the call is checked with, CalleeAt at an instance's.
-func (fa *FileAnalysis) interfaceImplAt(out Callee, recv Type) Callee {
+// else the one block of the interface for recv, at ifaceArgs where recv
+// implements the interface at several type arguments), CalleeImpl, Impl
+// that block and Decl the function that runs, the block's own or, where
+// the block inherits it, the interface's. out unchanged when recv is no
+// known type (a type parameter, an interface value) or no single block
+// answers. The one resolver of an interface call's impl: reachedImpl asks
+// it at the types the call is checked with, CalleeAt at an instance's.
+func (fa *FileAnalysis) interfaceImplAt(out Callee, recv Type, ifaceArgs []Type) Callee {
 	im, ok := out.Decl.(*ast.InterfaceMethod)
 	if !ok {
 		return out
@@ -50,7 +55,7 @@ func (fa *FileAnalysis) interfaceImplAt(out Callee, recv Type) Callee {
 	base := resolveRef(out.Ref)
 	b, _ := out.Impl.(*ast.ImplBlock)
 	if b == nil {
-		b = fa.implBlockFor(recv, base.OwningInterface, fa.declaringOrigin(im))
+		b = fa.implBlockFor(recv, base.OwningInterface, fa.declaringOrigin(im), ifaceArgs)
 	}
 	if b == nil {
 		return out
@@ -122,11 +127,101 @@ func (fa *FileAnalysis) CalleeAt(c Callee, by func(*TypeParam_) (Type, bool)) Ca
 	}
 	at := c
 	at.For = recv
-	at = fa.interfaceImplAt(at, recv)
+	at = fa.interfaceImplAt(at, recv, callInterfaceArgs(c.Ref, by))
 	if at.Impl == nil {
 		return c
 	}
 	return fa.withStd(at)
+}
+
+// InterfaceCallee is the callee of `Iface.method(x)`, a call of a std
+// interface's function on one value of type recv, that the IR builder
+// writes (a tuple slot's `Hashable.hash`, a record field's
+// `ToJson.to_json`, a rendering's `Debug.inspect`): what the checker
+// records for that call written with x of type recv. Kind, Decl, Impl,
+// File, InProgram and Std are as reachedImpl fills them
+// (interfaceImplAt); where recv is nil, a type parameter, an interface
+// type or a type with no single block of the interface, the record names
+// the interface's function, For recv. The zero Callee when the program
+// does not reach iface.
+func (fa *FileAnalysis) InterfaceCallee(iface StdType, method string, recv Type) Callee {
+	q := fa.StdTypeQualifier(iface.Module, iface.Name)
+	if fa == nil || q.Kind != QualInterface {
+		return Callee{}
+	}
+	scope := fa.Program().StdlibModuleScopes[strings.TrimPrefix(iface.Module, "std/")]
+	if scope == nil || scope.LookupLocal(iface.Name) == nil {
+		return Callee{}
+	}
+	sym := resolveRef(scope.LookupLocal(iface.Name)).Members[method]
+	if sym == nil {
+		return Callee{}
+	}
+	out := Callee{
+		Kind: CalleeInterface, Ref: sym, Decl: sym.Node, File: sym.SourceFile,
+		Qualifier: q, Owner: q, Method: method, For: recv,
+	}
+	if recv != nil {
+		out = fa.interfaceImplAt(out, recv, nil)
+	}
+	return fa.withStd(out)
+}
+
+// callInterfaceArgs is the type arguments of the interface instance ref, a
+// call's reference, goes through (Symbol.CallInterface: `Holds<T>` for
+// `Holds.holds(b, x)` with `x: T`), with each type parameter replaced by
+// what by answers for it (by nil: none replaced). Nil when the call names
+// no instance, the interface takes no arguments, or one stays open: no
+// type argument narrows the blocks then.
+func callInterfaceArgs(ref *Symbol, by func(*TypeParam_) (Type, bool)) []Type {
+	if ref == nil || ref.CallInterface == nil || len(ref.CallInterface.TypeArgs) == 0 {
+		return nil
+	}
+	out := make([]Type, len(ref.CallInterface.TypeArgs))
+	for i, a := range ref.CallInterface.TypeArgs {
+		if by != nil {
+			r, all := ReplaceTypeParams(resolveTypeVar(a), by)
+			if !all {
+				return nil
+			}
+			a = r
+		}
+		if a == nil || ContainsTypeParam(a) || containsTypeVar(a) {
+			return nil
+		}
+		out[i] = a
+	}
+	return out
+}
+
+// selfOfDefault is t, the type a call of an interface's function is for,
+// with the type of a `self` value of an interface default (an
+// InterfaceType marked DefaultSelf) replaced at any depth by the
+// interface's SelfParam: the type parameter, named `self`, that each
+// instance of the default binds to its implementor. A call on `self` in a
+// default (`Shape.area(s)`) is then for the parameter an instance
+// substitutes (CalleeAt), as a bare call there is (recordCallSelf).
+func selfOfDefault(t Type) Type {
+	var walk func(Type, int) Type
+	walk = func(t Type, depth int) Type {
+		if it, ok := resolveTypeVar(t).(*InterfaceType); ok && it.DefaultSelf && it.SelfParam != nil {
+			return it.SelfParam
+		}
+		if depth > maxTypeWalkDepth {
+			return t
+		}
+		return mapType(t, func(c Type) Type { return walk(c, depth+1) })
+	}
+	if t == nil {
+		return nil
+	}
+	return walk(t, 0)
+}
+
+// holdsDefaultSelf reports whether t holds the type of a `self` value of
+// an interface default at any depth.
+func holdsDefaultSelf(t Type) bool {
+	return t != nil && selfOfDefault(t) != t
 }
 
 // declaringOrigin is the build key of the file that declares node, a
