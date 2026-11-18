@@ -61,8 +61,10 @@ func (c *checker) recordTypeQualifiedImplDemand(n *ast.Call, fa *ast.FieldAccess
 	// interface contract method, so there is no conformance to demand;
 	// two or more is already reported as an ambiguity at the
 	// type-qualified field-access site (spec 13.3) and picking one here
-	// would demand a conformance the program does not resolve.
-	providers := c.interfacesDeclaringMethod(ownerBase, fa.Field.Name)
+	// would demand a conformance the program does not resolve. The
+	// providers are taken by name: the demand this records is judged by
+	// the receiver's identity when it is checked (unsuppliedRecordings).
+	providers := c.interfacesDeclaringMethod(ownerBase, OriginUnresolved, fa.Field.Name)
 	if len(providers) != 1 {
 		return
 	}

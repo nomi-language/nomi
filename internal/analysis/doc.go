@@ -357,11 +357,20 @@
 // same two rules with the call's block resolver between them
 // (interfaceUseFor, implMethodFor, implBlockFor), so `a == b` and
 // `Equatable.equal(a, b)` are answered alike. A block is a type's when
-// its receiver is the type's declaration (implBlocksOf). A struct, enum or
-// distinct type declared inside a body has its declaration's origin
-// (BodyOrigin, file and position), which no impl can name, so it has no
-// block, and the impl identity index supplies no interface under it, an
-// operator interface included (missing_impl_identity.go): `<`, `+`, a
+// its receiver is the type's declaration (implBlocksOf). Whether a type
+// supplies an interface is the impl identity index's answer
+// (missing_impl_identity.go), which keys every impl by its receiver's
+// declaring origin and name and by the interface's bare name, an impl of
+// a generic interface (`impl Add<Days, Date> for Date`) as any other; the
+// bare-name tables answer alone only where the receiver's origin is
+// unknown (a built-in primitive, a type parameter, a file the index did
+// not fold). So a type takes no operator, conversion, bound,
+// `Type.f` (interfacesDeclaringMethod) or typed-literal handler
+// (literalTagType) from another file's or std's type of its name. A
+// struct, enum or distinct type declared inside a body has its
+// declaration's origin (BodyOrigin, file and position), which no impl can
+// name, so it has no block, and the index supplies no interface under it
+// (missing_impl_identity.go): `<`, `+`, a
 // Comparable bound, an interpolation or an interface's function on it is
 // the missing-impl error, whatever a std or module-level type of its name
 // implements, and its help says to declare the type at module level

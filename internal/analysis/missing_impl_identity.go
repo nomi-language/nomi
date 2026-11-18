@@ -1,7 +1,5 @@
 package analysis
 
-import "github.com/nomi-language/nomi/internal/ast"
-
 // Nominal identity on the missing-impl SUPPLY side.
 //
 // `DetectMissingImpls` asks "is there an impl of Iface for T" by indexing
@@ -34,14 +32,32 @@ import "github.com/nomi-language/nomi/internal/ast"
 // Identity goes where it is needed, keyed the same way the table it qualifies
 // is keyed, and nothing else changes shape. This is the sixth such index.
 //
+// # What it keys
+//
+// Every interface impl, a FuncDef in `IfaceMethodImpls` or a `host fn` in
+// `IfaceMethodImplExterns`, under its receiver's declaring origin and base
+// name and the interface's name as those maps, `Impls` and `ImplManifest`
+// spell it: the bare name, with no type arguments. So `impl Add<Days,
+// Date> for Date` is (std/calendar, Date, Add), the key a `+` on a Date
+// asks by. Which arguments an impl takes is the bare-name match's question
+// (`ImplTypeArgs`), asked before this one; this one asks only whose impl
+// it is. Over the stdlib every pair `Impls` claims is covered
+// (TestImplIdentity_EveryStdConformanceIsJudgedByIdentity).
+//
 // # Where it is read
 //
 // The demand side reads it after the check (`unsuppliedRecordings`), and the
 // conformance questions the checker asks while checking read it too
-// (`suppliesReceiver`): the unifier's `interfaceImplemented`, through
-// `ImplTables.Receivers`, and `hasOwnImpl`. So `d: Display = Name("a")` for a
-// program's `type Name String` is a type mismatch even with std/xml, whose
-// own `Name` has `impl Display`, loaded.
+// (`suppliesReceiver`, `suppliesOrigin`): the unifier's
+// `interfaceImplemented`, through `ImplTables.Receivers`, `hasOwnImpl`, and
+// `interfacesDeclaringMethod`, which lists the interfaces whose functions
+// `Type.f` reaches. So `d: Display = Name("a")` for a program's `type Name
+// String` is a type mismatch even with std/xml, whose own `Name` has `impl
+// Display`, loaded, and a program's `enum Weekday` has no `try_from` when
+// another file writes `impl TryFrom<Int> for Weekday` for its own. A typed
+// literal's handler, which must be one function and not a yes or no, is
+// chosen among the impls by the same identity (`literalTagType`,
+// `ownReceiverImpls`).
 //
 // # Why an unknown origin ACCEPTS
 //
@@ -62,7 +78,12 @@ import "github.com/nomi-language/nomi/internal/ast"
 // by it. No impl can name such a type, so the index never holds an entry
 // under that origin, and a demand on it that matched a std or module-level
 // type of its name by bare name is judged unsupplied, for every interface,
-// the pairs the index does not cover included (implSuppliedByIdentity).
+// a pair the index leaves uncovered included (implSuppliedByIdentity).
+//
+// A pair is left uncovered, and keeps the bare-name answer, when some
+// supplier of it has a receiver whose origin did not resolve, or when
+// `FinalizeCoherence` unions in an impl the index never walked
+// (`UncoverImplIdentity`).
 //
 // A primitive receiver is keyed by the file that declares it, wherever the
 // impl is written: `declaringOriginOfType` reads an imported PrimitiveType's
@@ -111,7 +132,7 @@ func PopulateImplsByIdentity(idx *ProjectImplIndex, filesByKey map[string]*FileA
 // primitives is primitiveOriginIndex over filesByKey.
 func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey map[string]*FileAnalysis, primitives map[string]string) (covered, blocked map[string]map[string]bool) {
 	if idx.ImplsByIdentity == nil {
-		idx.ImplsByIdentity = make(map[ImplIdentityKey]bool, len(idx.ImplBlockReceiver))
+		idx.ImplsByIdentity = make(map[ImplIdentityKey]bool)
 	}
 	// One origin lookup per (home module, receiver head) rather than per
 	// impl: a module's impls share a home file, and declaringOriginOfType
@@ -133,10 +154,7 @@ func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey map[string]*FileAna
 	// BLOCKED for good if any supplier of it did not. Blocked wins: an
 	// unresolved supplier may be the very declaration a demand names, so
 	// answering "that origin has no entry" would reject a conformance that
-	// exists. `ReceiverOf` returns bare names for inherent-block methods
-	// (ImplFiles carries interface-impl FuncDefs only, so filesByKey[""] is
-	// nil and the origin is unresolved), and that is exactly the case this
-	// has to survive rather than assume away.
+	// exists. An impl with no home file (filesByKey[""] is nil) is one.
 	covered = make(map[string]map[string]bool)
 	blocked = make(map[string]map[string]bool)
 	mark := func(into map[string]map[string]bool, recv, iface string) {
@@ -158,20 +176,14 @@ func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey map[string]*FileAna
 		mark(covered, recv, iface)
 	}
 
-	recordFn := func(fn *ast.FuncDef) {
-		home := idx.ImplFiles[fn]
-		record(home, implReceiverModule(filesByKey[home], fn), idx.ReceiverOf(fn), idx.ImplBlockInterfaceKey[fn])
-	}
-	for fn := range idx.ImplBlockReceiver {
-		if fn != nil {
-			recordFn(fn)
-		}
-	}
-	for _, byMethod := range idx.IfaceMethodImpls {
+	// The interface is spelled as the file comment's "What it keys" says:
+	// IfaceMethodImpls' key, the bare name a lookup asks by.
+	for iface, byMethod := range idx.IfaceMethodImpls {
 		for _, fns := range byMethod {
 			for _, fn := range fns {
 				if fn != nil {
-					recordFn(fn)
+					home := idx.ImplFiles[fn]
+					record(home, implReceiverModule(filesByKey[home], fn), idx.ReceiverOf(fn), iface)
 				}
 			}
 		}
@@ -181,9 +193,13 @@ func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey map[string]*FileAna
 	// stay free of. They are real conformances, so a pass that skipped them
 	// would block every pair std supplies that way — `String`'s `impl Iter`
 	// among them — and quietly shrink the check to nothing.
-	for ex, recv := range idx.ImplBlockReceiverExtern {
-		if ex != nil {
-			record(idx.ImplExternFiles[ex], "", recv, idx.ImplBlockInterfaceKeyExtern[ex])
+	for iface, byMethod := range idx.IfaceMethodImplExterns {
+		for _, exs := range byMethod {
+			for _, ex := range exs {
+				if ex != nil {
+					record(idx.ImplExternFiles[ex], "", idx.ImplBlockReceiverExtern[ex], iface)
+				}
+			}
 		}
 	}
 
@@ -226,9 +242,8 @@ func (idx *ProjectImplIndex) UncoverImplIdentity(typeName, iface string) {
 }
 
 // ImplIdentityCovers reports whether the identity index can judge a
-// (T, Iface) pair at all. Exported for the guard that pins the fallback
-// population as an exact closed set: a pair that falls back is a pair the
-// check cannot reject, so silent growth here silently disables it.
+// (T, Iface) pair at all. Exported for the guard that holds every std pair
+// covered: a pair that falls back is a pair the check cannot reject.
 func (idx *ProjectImplIndex) ImplIdentityCovers(typeName, iface string) bool {
 	return idx != nil && idx.implNamesWithIdentity[typeName][iface]
 }
@@ -245,10 +260,7 @@ func (idx *ProjectImplIndex) ImplIdentityCovers(typeName, iface string) bool {
 //
 // A body origin (BodyOrigin) is judged whatever the pair: no impl can name
 // a type declared inside a body, so every bare-name match on one is a
-// borrow, the pairs the index leaves uncovered included. Those are the
-// impls whose headers write type arguments (the operator interfaces among
-// them; implIdentityFallbackPopulation), so without this `a + b` on a body
-// type named Duration matched std/duration's `impl Add` by name.
+// borrow, a pair some supplier of which left uncovered included.
 func (idx *ProjectImplIndex) implSuppliedByIdentity(origin, typeName, iface string) (supplied, known bool) {
 	if idx == nil || len(idx.ImplsByIdentity) == 0 {
 		return false, false
@@ -276,7 +288,16 @@ func (idx *ProjectImplIndex) implSuppliedByIdentity(origin, typeName, iface stri
 // std/log's.
 func (idx *ProjectImplIndex) suppliesReceiver(t Type, name, iface string, unindexed map[string]bool) bool {
 	origin, ok := nominalOrigin(t)
-	if !ok || unindexed[origin] {
+	if !ok {
+		return true
+	}
+	return idx.suppliesOrigin(origin, name, iface, unindexed)
+}
+
+// suppliesOrigin is suppliesReceiver for a receiver known by its base name
+// and its declaring origin, as `Type.method` knows it.
+func (idx *ProjectImplIndex) suppliesOrigin(origin, name, iface string, unindexed map[string]bool) bool {
+	if unindexed[origin] {
 		return true
 	}
 	if supplied, known := idx.implSuppliedByIdentity(origin, name, iface); known {

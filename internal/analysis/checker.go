@@ -8809,8 +8809,8 @@ func (c *checker) typeParamFunctionNotFieldHint(tp *TypeParam_, field string, re
 // field `f`. When the struct's type has a function `f`, inherent or from an
 // impl, it names the qualified call; otherwise it suggests a similar field.
 func (c *checker) structFunctionNotFieldHint(st *StructType, field string, receiver ast.Node) string {
-	providers := c.interfacesWritingMethod(st.Name, field)
 	origin, _ := nominalOrigin(st)
+	providers := c.interfacesWritingMethod(st.Name, origin, field)
 	sym, _ := c.resolveTypeMethodSymbol(st.Name, field, origin)
 	if sym == nil && len(providers) == 0 {
 		return didYouMean(field, fieldNames(st.Fields))
@@ -9671,9 +9671,12 @@ func (c *checker) operatorInterfaceForCall(fn ast.Node) (operatorInterface, bool
 		if recvName == "" {
 			return operatorInterface{}, false
 		}
-		for _, provider := range c.interfacesDeclaringMethod(recvName, opIface.Method) {
+		// A user's `Money` with an inherent `add` is not std/money's
+		// `impl Add for Money`: the providers are the receiver's own.
+		origin := c.receiverOriginForReceiver(f.Object, recvName)
+		for _, provider := range c.interfacesDeclaringMethod(recvName, origin, opIface.Method) {
 			if provider == opIface.Interface {
-				return opIface, c.operatorImplIsThisReceivers(opIface, recvName)
+				return opIface, true
 			}
 		}
 		return operatorInterface{}, false
@@ -9689,7 +9692,7 @@ func (c *checker) operatorInterfaceForCall(fn ast.Node) (operatorInterface, bool
 			return operatorInterface{}, false
 		}
 		if c.selfTypeName != "" {
-			for _, provider := range c.interfacesDeclaringMethod(c.selfTypeName, f.Name) {
+			for _, provider := range c.interfacesDeclaringMethod(c.selfTypeName, OriginUnresolved, f.Name) {
 				if provider == opIface.Interface {
 					return opIface, true
 				}
@@ -9699,36 +9702,6 @@ func (c *checker) operatorInterfaceForCall(fn ast.Node) (operatorInterface, bool
 	default:
 		return operatorInterface{}, false
 	}
-}
-
-// operatorImplIsThisReceivers reports whether `Type.add(a, b)` names an
-// operator impl of the type this file means by recvName. The impl index is
-// keyed by bare type name, so a user's `Money` with an inherent `add` would
-// otherwise read as std/money's `impl Add for Money`. When the index holds
-// impls of the operator for that name and none was written for this file's
-// type, the call is not an operator call.
-func (c *checker) operatorImplIsThisReceivers(opIface operatorInterface, recvName string) bool {
-	idx := c.fa.Program().ImplIndex
-	if idx == nil || declaringOriginOfType(c.fa, recvName, nil) == "" {
-		// No declaration of the name in this scope to tell apart.
-		return true
-	}
-	// The index spells a receiver of the program's entry bare, and the
-	// entry may be a std file (a reference page's example runs in its
-	// module's scope), so both spellings of this file's type count.
-	asEntry := qualifyReceiver(c.fa, recvName, nil, c.fa.Program().entryOrigin())
-	asModule := qualifyReceiver(c.fa, recvName, nil, "")
-	named := false
-	for _, fn := range idx.IfaceMethodImpls[opIface.Interface][opIface.Method] {
-		if fn == nil || idx.ReceiverOf(fn) != recvName {
-			continue
-		}
-		named = true
-		if q := idx.QualifiedReceiver[fn]; q == "" || q == asEntry || q == asModule {
-			return true
-		}
-	}
-	return !named
 }
 
 func operatorInterfaceByMethod(method string) (operatorInterface, bool) {
@@ -14636,7 +14609,11 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		// disambiguated by the type qualifier — interface-qualification is
 		// required. (The type's own impl methods collapse into one TypeMethods
 		// slot, so the count must come from the interface set, not the slot.)
-		providers := c.interfacesWritingMethod(tqBaseName, n.Field.Name)
+		// One origin for both spellings: the qualified form and the base form
+		// name the SAME declaration (`calendar.Error` and, under a selective
+		// import, `Error`), and only the registry resolves both.
+		recvOrigin := c.receiverOriginForReceiver(n.Object, tqTypeName, tqBaseName)
+		providers := c.interfacesWritingMethod(tqBaseName, recvOrigin, n.Field.Name)
 		if len(providers) >= 2 {
 			quoted := make([]string, len(providers))
 			for i, p := range providers {
@@ -14653,10 +14630,6 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			}
 			return nil
 		}
-		// One origin for both spellings: the qualified form and the base form
-		// name the SAME declaration (`calendar.Error` and, under a selective
-		// import, `Error`), and only the registry resolves both.
-		recvOrigin := c.receiverOriginForReceiver(n.Object, tqTypeName, tqBaseName)
 		sym = c.lookupTypeMethodSymbol(tqTypeName, n.Field.Name, recvOrigin)
 		if sym == nil && tqBaseName != tqTypeName {
 			sym = c.lookupTypeMethodSymbol(tqBaseName, n.Field.Name, recvOrigin)
@@ -20427,15 +20400,26 @@ func boundConformanceRecurses(ifaceName string) bool {
 // resolution of inherited defaults (spec §12) and the *Function Name
 // Collisions* ambiguity check
 // when two implemented interfaces declare the same method name.
-func (c *checker) interfacesDeclaringMethod(typeName, method string) []string {
+//
+// origin is the receiver's declaring origin. An interface counts only when
+// the receiver supplies it by its own declaration (suppliesOrigin): a
+// program's `enum Weekday` gets no `try_from` from another file's
+// `impl TryFrom<Int> for Weekday`. OriginUnresolved keeps the bare-name
+// answer.
+func (c *checker) interfacesDeclaringMethod(typeName, origin, method string) []string {
 	if c == nil || c.fa == nil {
 		return nil
 	}
+	p := c.fa.Program()
 	seen := map[string]bool{}
 	var out []string
 	consider := func(ifaces map[string]bool) {
 		for iface := range ifaces {
 			if seen[iface] {
+				continue
+			}
+			if !p.ImplIndex.suppliesOrigin(origin, typeName, iface, p.unindexedOrigins) {
+				seen[iface] = true
 				continue
 			}
 			it, ok := c.reg.Lookup(iface).(*InterfaceType)
@@ -20471,8 +20455,8 @@ func (c *checker) interfacesDeclaringMethod(typeName, method string) []string {
 // the type exactly as a function the impl writes is, with no import of the
 // interface (`Square.describe(sq)` beside `Square.area(sq)`). The interface
 // is then read from its own declaration (FileAnalysis.unimportedInterface).
-func (c *checker) interfacesWritingMethod(typeName, method string) []string {
-	out := c.interfacesDeclaringMethod(typeName, method)
+func (c *checker) interfacesWritingMethod(typeName, origin, method string) []string {
+	out := c.interfacesDeclaringMethod(typeName, origin, method)
 	idx := c.fa.Program().ImplIndex
 	if idx == nil {
 		return out
@@ -20887,7 +20871,7 @@ func (c *checker) sameOwnerBareCallType(ident *ast.Ident) (Type, bool) {
 	if c.selfTypeName == "" {
 		return nil, false
 	}
-	providers := c.interfacesDeclaringMethod(c.selfTypeName, ident.Name)
+	providers := c.interfacesDeclaringMethod(c.selfTypeName, OriginUnresolved, ident.Name)
 	if len(providers) >= 2 {
 		c.addError(ident.Line, ident.Col, fmt.Sprintf(
 			"bare same-owner call '%s(...)' is ambiguous: type '%s' impl %s, which each declare '%s' — qualify by interface, e.g. '%s.%s(...)'",
@@ -21408,13 +21392,26 @@ func (c *checker) handlerImplOf(tag, iface, method string) *ast.FuncDef {
 	return match
 }
 
-// checkedLiteralBuildOf is the `build` of the `impl CheckedLiteral` for the
-// type tag names, or nil.
-func (c *checker) checkedLiteralBuildOf(tag string) *ast.FuncDef {
-	if fd := resolveConcreteImpl(c.fa.Program(), "CheckedLiteral", "build", &DistinctType{Name: tag}); fd != nil {
+// checkedLiteralBuildOf is the `build` of the `impl CheckedLiteral` for
+// tagType, the type a typed literal's tag names (literalTagType), or nil.
+func (c *checker) checkedLiteralBuildOf(tagType Type) *ast.FuncDef {
+	if fd := resolveConcreteImpl(c.fa.Program(), "CheckedLiteral", "build", tagType); fd != nil {
 		return fd
 	}
-	return c.handlerImplOf(tag, "CheckedLiteral", "build")
+	return c.handlerImplOf(concreteTypeName(tagType), "CheckedLiteral", "build")
+}
+
+// literalTagType is the type the tag of the typed literal n names, so the
+// handler lookup compares each impl's receiver with it by identity
+// (ownReceiverImpls): a program's `struct Tag` does not take another
+// file's `impl CheckedLiteral<String, Tag> for Tag`. A tag that resolved
+// to no type of its own name (an alias) is a placeholder of that name,
+// which matches by name.
+func (c *checker) literalTagType(n *ast.TaggedString) Type {
+	if t := c.reg.Lookup(n.Tag); t != nil && concreteTypeName(t) == n.Tag {
+		return t
+	}
+	return &DistinctType{Name: n.Tag}
 }
 
 // checkOneLiteralHandler reports an `impl CheckedLiteral` for a type that
@@ -21515,9 +21512,9 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		// to. Resolve the impl the interface-aware way and read the
 		// receiver-less method's post-BuildTypes signature from the project
 		// ImplFuncTypes index (the TypeMethods table doesn't carry
-		// interface-impl methods cross-module). The receiver type is
-		// matched by name only, so a name-bearing placeholder suffices.
-		tagType := &DistinctType{Name: n.Tag}
+		// interface-impl methods cross-module). The receiver is the type
+		// the tag names, compared with each impl's by identity.
+		tagType := c.literalTagType(n)
 		impl := resolveConcreteImpl(c.fa.Program(), "Literal", "from_fragments", tagType)
 		if impl == nil {
 			impl = c.literalImplOf(n.Tag)
@@ -21527,7 +21524,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 			// A checked literal (spec §18 *Checked literals*): the handler
 			// is CheckedLiteral's build, and the literal is build's result
 			// in every quote style.
-			impl = c.checkedLiteralBuildOf(n.Tag)
+			impl = c.checkedLiteralBuildOf(tagType)
 			if impl != nil {
 				checked = true
 				handlerIface = "CheckedLiteral"
