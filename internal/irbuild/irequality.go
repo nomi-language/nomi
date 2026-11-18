@@ -45,12 +45,14 @@ func (bl *irScalarBuilder) enumEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs
 		// std's own impl: stdEquality's business.
 		return ir.NoTemp, false, false
 	} else if hand {
+		bl.op = operatorLowering{route: routeImpl}
 		v, ok := bl.equatableImplCall(t, op, lhs, rhs, k, og, d)
 		return v, ok, true
 	}
 	// An `embeds` variant is an enum record whose one field is the payload;
 	// rt.Equal unwraps it, so the variant-shaped
 	// comparison answers for it too.
+	bl.op = operatorLowering{route: routeStructural}
 	return bl.equalityCompare(t, op, ir.ValVariant, lhs, rhs), true, true
 }
 
@@ -58,6 +60,8 @@ func (bl *irScalarBuilder) enumEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs
 // tuple. handled is false for any other kind, and the caller tries its
 // next route.
 func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind) (v ir.Temp, ok, handled bool) {
+	// Structural, unless an impl's equal is called below.
+	bl.op = operatorLowering{route: routeStructural}
 	switch {
 	case irRetainedRecordKind(k) || irRetainedTupleKind(k):
 		v, ok := bl.tupleRecordEquality(t, op, lhs, rhs, k)
@@ -75,6 +79,7 @@ func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rh
 		case !known:
 			return ir.NoTemp, false, true
 		case hand:
+			bl.op = operatorLowering{route: routeImpl}
 			v, ok := bl.equatableImplCall(t, op, lhs, rhs, k, og, impl)
 			return v, ok, true
 		}
@@ -92,6 +97,7 @@ func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rh
 		case !known:
 			return ir.NoTemp, false, true
 		case hand:
+			bl.op = operatorLowering{route: routeImpl}
 			v, ok := bl.equatableImplCall(t, op, lhs, rhs, k, og, impl)
 			return v, ok, true
 		}
@@ -118,6 +124,7 @@ func (bl *irScalarBuilder) valueEquality(t *ast.Binary, op ir.CompareOp, lhs, rh
 		// or a decline.
 		return ir.NoTemp, false, false
 	}
+	bl.op = operatorLowering{route: routeImpl}
 	v, ok = bl.equatableImplCall(t, op, lhs, rhs, k, og, impl)
 	return v, ok, true
 }
