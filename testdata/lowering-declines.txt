@@ -184,10 +184,10 @@ b	-	irScalarBuilder.updateBuild | false | unguarded#1	ircurrentvalue.go:181	-	`.
 b	-	irScalarBuilder.updateEntry | note | "a bare `..` at a key of a map whose kind is open"#1	ircurrentvalue.go:203	-	checker rejects an open nested map base: "map spread `..` requires a map, got ?2"
 b	-	irScalarBuilder.updateEntry | false | !ok ¦¦ mk.def == nil#1	ircurrentvalue.go:209	-	maybeOf of a retained value kind always answers (fence)
 b	-	irScalarBuilder.updateEntry | false | some == nil ¦¦ len(some.payloads) != 1 ¦¦ ty == nil#1	ircurrentvalue.go:214	-	Maybe's Some always has one payload and vk is a retained kind (fence)
-b	-	irScalarBuilder.setUpdate | false | bk != lk ¦¦ !irRetainedSetKind(lk)#1	ircurrentvalue.go:299	-	set elements are checked against the base's element type by the checker
-b	-	irScalarBuilder.structUpdateHoles | false | !ok ¦¦ !irRetainedUpdateKind(k)#1	ircurrentvalue.go:338	-	Struct.update's base is a struct per the checker ("Int does not implement Struct"); tried generic, patch-first and recorded forms, all lower
-b	-	irScalarBuilder.structUpdateHoles | false | !irRetainedRecordKind(rk)#1	ircurrentvalue.go:356	-	a record of retained field kinds is a retained record kind (fence)
-b	-	irScalarBuilder.vectorUpdate | false | !(isVector)#1	ircurrentvalue.go:402	-	checker requires a vector base for a vector spread
+b	-	irScalarBuilder.setUpdate | false | bk != lk ¦¦ !irRetainedSetKind(lk)#1	ircurrentvalue.go:297	-	set elements are checked against the base's element type by the checker
+b	-	irScalarBuilder.structUpdateHoles | false | !ok ¦¦ !irRetainedUpdateKind(k)#1	ircurrentvalue.go:336	-	Struct.update's base is a struct per the checker ("Int does not implement Struct"); tried generic, patch-first and recorded forms, all lower
+b	-	irScalarBuilder.structUpdateHoles | false | !irRetainedRecordKind(rk)#1	ircurrentvalue.go:354	-	a record of retained field kinds is a retained record kind (fence)
+b	-	irScalarBuilder.vectorUpdate | false | !(isVector)#1	ircurrentvalue.go:400	-	checker requires a vector base for a vector spread
 b	-	irScalarBuilder.decimalLiteral | false | err != nil#1	irdecimal.go:12	-	the checker rejects what reached it (gapDecimalDoubledUnderscore's reproducer): invalid decimal "1__0.5d"
 a	-	irScalarBuilder.lowerExact | false | bl.g.dc.abandoned()#1	irdecline.go:318	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.lowerExact | computed | return ok#1	irdecline.go:369	expect,irbuild,projectgen,vmhost,grid	
@@ -313,14 +313,14 @@ b	-	irScalarBuilder.iterCall | false | elem != kindString ¦¦ args.kinds[1] != 
 b	-	irScalarBuilder.iterCall | false | bl.ctlSeed == ir.NoTemp#3	iriterbody.go:428	-	iterReduceCall is the only route to a seeded Iter method, and it lowers the starting value into ctlSeed before calling iterCall
 b	-	irScalarBuilder.iterReduceCall | false | !ok ¦¦ from == nil#1	iriterbody.go:502	-	the checker routes the source, `from` and the callback (an arity or missing-argument error otherwise), so the arguments always split with a starting value
 b	-	irScalarBuilder.iterReduceCall | false | len(lam.Params) != 2#1	iriterbody.go:507	-	the checker types a fold's callback against (U, T) -> U, so a lambda takes two parameters
-b	-	irScalarBuilder.iterReduceCall | false | ck.tag != tagFunc ¦¦ len(funcParams(ck)) != 2#1	iriterbody.go:560	-	the checker types a fold's callback against (U, T) -> U
-d	unlowerable	irScalarBuilder.rangeKnownCount | false | !ok ¦¦ !shared#1	iriterbody.go:746	-	a Range's element is Comparable (the checker's bound), so sortComparator finds its comparison unless the impl is unlowerable (domain guard); the shared Maybe<Int> is std's
-b	-	irScalarBuilder.iterGroupBy | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem#1	iriterbody.go:767	-	checker types group_by's key_fn as (T) -> K over the element
-b	-	irScalarBuilder.iterGroupBy | false | !irMapKeyKind(key)#1	iriterbody.go:771	-	checker rejects non-key K: "`(Int) -> Int` cannot be a Map key"
-a	-	irScalarBuilder.sortComparator | false | f == nil ¦¦ (f.irBody == nil && !(f.rtCall != "" && irScalarHost(f)))#1	iriterbody.go:816	irbuild	
-b	-	irScalarBuilder.iterMaybeKind | false | !anchored#1	iriterbody.go:998	-	the prelude always anchors Maybe
-a	-	irScalarBuilder.iterPlainView | false | unguarded#1	iriterbody.go:1067	irbuild	
-d	conversion	irScalarBuilder.coerceSeqElem | false | !ok ¦¦ got != seqKindIn(bl.g, to)#1	iriterbody.go:1115	-	convertTo converts a sequence of an embedded type, a refinement or a container of them to the wider element the checker widened T to (`Iter.concat(circles, shapes)`, vmhost TestRun_StdCallConvertsAnOperandToTheWidenedTypeParameter); no program found whose widened element it cannot convert
+b	-	irScalarBuilder.iterReduceCall | false | ck.tag != tagFunc ¦¦ len(funcParams(ck)) != 2#1	iriterbody.go:557	-	the checker types a fold's callback against (U, T) -> U
+d	unlowerable	irScalarBuilder.rangeKnownCount | false | !ok ¦¦ !shared#1	iriterbody.go:743	-	a Range's element is Comparable (the checker's bound), so sortComparator finds its comparison unless the impl is unlowerable (domain guard); the shared Maybe<Int> is std's
+b	-	irScalarBuilder.iterGroupBy | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem#1	iriterbody.go:764	-	checker types group_by's key_fn as (T) -> K over the element
+b	-	irScalarBuilder.iterGroupBy | false | !irMapKeyKind(key)#1	iriterbody.go:768	-	checker rejects non-key K: "`(Int) -> Int` cannot be a Map key"
+a	-	irScalarBuilder.sortComparator | false | f == nil ¦¦ (f.irBody == nil && !(f.rtCall != "" && irScalarHost(f)))#1	iriterbody.go:813	irbuild	
+b	-	irScalarBuilder.iterMaybeKind | false | !anchored#1	iriterbody.go:995	-	the prelude always anchors Maybe
+a	-	irScalarBuilder.iterPlainView | false | unguarded#1	iriterbody.go:1064	irbuild	
+d	conversion	irScalarBuilder.coerceSeqElem | false | !ok ¦¦ got != seqKindIn(bl.g, to)#1	iriterbody.go:1112	-	convertTo converts a sequence of an embedded type, a refinement or a container of them to the wider element the checker widened T to (`Iter.concat(circles, shapes)`, vmhost TestRun_StdCallConvertsAnOperandToTheWidenedTypeParameter); no program found whose widened element it cannot convert
 b	-	irScalarBuilder.iterPlainCallback | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != param#1	iriterstage.go:45	-	chunk_by only; checker types key_fn as (T) -> K over the element
 b	-	irScalarBuilder.iterPlainCallback | false | bl.iterSignalling(args, i)#1	iriterstage.go:48	-	checker rejects break/continue in a chunk_by callback ("no iter-callback call site")
 b	-	irScalarBuilder.iterSignalledCallback | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != param#1	iriterstage.go:92	-	checker types the callback parameter as the element
@@ -354,10 +354,10 @@ d	destructure	irScalarBuilder.patternParams | note | "a lambda destructuring par
 a	-	irScalarBuilder.listMakeOf | false | !ok ¦¦ (!irRetainedLeafKind(k) && !irRetainedListKind(k) && !irNominalElemKind(k) && !irLe…#1	irlist.go:169	irbuild	
 d	invariant	irScalarBuilder.literalItemsCoerced | false | j >= len(parts)#1	irlist.go:463	-	needs a collection literal whose checked type is not its collection; a literal of a distinct type is built through compositeDistinctMake first, and the callers then decline at their own return
 b	-	irScalarBuilder.widenEmbedded | false | !widens#1	irlist.go:511	-	fence: widenEmbedded runs only after irEmbedsJoin or literalItemsCoerced, which leave every item either the element kind or embedded in it
-a	-	irScalarBuilder.convertTo | false | want.tag == tagFunc && have.tag == tagFunc#1	irlist.go:579	irbuild	
-a	-	irScalarBuilder.convertTo | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:587	irbuild	
-a	-	irScalarBuilder.convertTo | false | !rebuilt#1	irlist.go:594	vmhost	
-a	-	irScalarBuilder.lowerTypedOperand | false | bl.g.dc.abandoned()#1	irlist.go:674	irbuild	
+a	-	irScalarBuilder.convertTo | false | want.tag == tagFunc && have.tag == tagFunc#1	irlist.go:584	irbuild	
+a	-	irScalarBuilder.convertTo | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:592	irbuild	
+a	-	irScalarBuilder.convertTo | false | !rebuilt#1	irlist.go:599	vmhost	
+a	-	irScalarBuilder.lowerTypedOperand | false | bl.g.dc.abandoned()#1	irlist.go:679	irbuild	
 d	domain	irScalarBuilder.listCallPlan | note | "a List function without a retained typed list operand"#1	irlistops.go:39	-	needs a List.first/tail/concat operand with no stored type; lists of functions, existentials and Iters all have one (g5/l_list.nomi)
 d	instantiation	irScalarBuilder.listCallPlan | note | "a List function result outside the retained domain: " + result.nomi()#1	irlistops.go:62	-	listResultKind failing (no prelude Maybe, or Maybe not instantiated at the element) joined with a stored-type test the held result passes; the failure half is undecided. No program found that reaches this one
 d	invariant	irScalarBuilder.listCaseTest | false | !ok ¦¦ pat.TypeName != nil ¦¦ !irCaseListKind(k)#1	irlistpattern.go:15	-	a pattern node other than a list, or a prefix, is held off by every caller (a prefix goes to nominalCaseTest or enumCaseTest). Every caller but one holds k to irCaseListKind: casePatternTest and patternAssert by their switch, a variant payload by retainedEnumPattern (irRetainedListKind or irListTransportKind), patternValueTestNode by passing a lowered List kind, which irCallableValueKind's List arms all satisfy. nominalCaseTest passes a composite distinct's inner List, whose element nothing shown holds to irCallOperandKind; deciding it needs that shown for a lowerable distinct's inner

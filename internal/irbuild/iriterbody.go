@@ -535,11 +535,8 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 	}
 	args.temps[0], args.kinds[0], args.mobile[0] = src, sk, mobile
 	lowerSeed := func(seed ast.Node, accK kind) (ir.Temp, bool) {
-		v, k, _, ok := bl.lowerWant(seed, accK)
-		if !ok {
-			return ir.NoTemp, false
-		}
-		v, _, ok = bl.convertTo(seed, v, k, accK)
+		// lowerWant answers accK when ok.
+		v, _, _, ok := bl.lowerWant(seed, accK)
 		return v, ok
 	}
 	seedTemp := ir.NoTemp

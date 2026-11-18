@@ -235,11 +235,9 @@ func (bl *irScalarBuilder) updateEntry(value ast.Node, key, base ir.Temp, bk kin
 			c.v = bl.variantPayload(value, found, mk.def, some)
 		}
 		bl.setCurrent(value, c)
-		v, k, _, ok := bl.lowerWant(value, vk)
+		// lowerWant answers vk when ok.
+		v, _, _, ok := bl.lowerWant(value, vk)
 		if !ok {
-			return false
-		}
-		if v, k, ok = bl.convertTo(value, v, k, vk); !ok {
 			return false
 		}
 		bl.b.Append(ir.NewCopy(pos, slot, v))
