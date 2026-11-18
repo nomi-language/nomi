@@ -1782,6 +1782,11 @@ func (bl *irScalarBuilder) qualCalleeIsValue(fa *ast.FieldAccess) bool {
 	}
 	switch obj := fa.Object.(type) {
 	case *ast.Ident:
+		// A value the body binds, or a `once` (`tool.run(2)` over `once
+		// tool = Runner{run: f}`): both are values whose field is read.
+		if ref := bl.g.identRef(obj); ref != nil && ref.Kind == analysis.SymbolOnce {
+			return true
+		}
 		return bl.namesLocal(obj)
 	case *ast.TypeIdent:
 		return false
