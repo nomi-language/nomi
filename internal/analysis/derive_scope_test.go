@@ -97,32 +97,38 @@ derive Debug for Point
 }
 
 // TestDeriveArgScope_EnumBodySupportNamesCompilerKnown: an enum derive
-// produces the richest synthesized bodies — Ordering variants as case
-// results, `Ordering.Less` patterns, True/False in equals branches, and
-// interface-qualified recursion. With the protocols declared in-file (in
-// scope) but Ordering/True/False nowhere, the bodies still check clean:
-// every support name resolves through the compiler-known route.
+// produces the richest synthesized bodies — True/False in equals branches
+// and interface-qualified recursion. In the std module that declares the
+// interface (in scope), with True/False nowhere, the bodies still check
+// clean: every support name resolves through the compiler-known route.
+// The file is std's home of the interface, since a derive writes only
+// std's (derive_identity.go).
 func TestDeriveArgScope_EnumBodySupportNamesCompilerKnown(t *testing.T) {
-	fa, errs := checkSourceSynth(`interface Equatable
-  fn equal(a: self, b: self) -> Bool
-end
-
-interface Hashable
-  fn hash(value: self) -> Int
-end
-
-enum Color
+	for _, c := range []struct{ iface, origin, decl string }{
+		{"Equatable", "std/equatable", "fn equal(a: self, b: self) -> Bool"},
+		{"Hashable", "std/hashable", "fn hash(value: self) -> Int"},
+	} {
+		src := "pub interface " + c.iface + "\n  " + c.decl + "\nend\n\n" + `enum Color
   Red
   Green
   Blue
 end
-derive Equatable for Color
-derive Hashable for Color
-`)
-	expectNoErrors(t, errs)
-	for _, iface := range []string{"Equatable", "Hashable", "Debug"} {
-		if !fa.Impls["Color"][iface] {
-			t.Errorf("Color: (%s) impl not recorded in fa.Impls (got %v)", iface, fa.Impls["Color"])
+derive ` + c.iface + " for Color\n"
+		nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+		nodes, _ = LowerDerives(nodes)
+		nodes, synthErrs := SynthesizeDerives(nodes)
+		nodes = SynthesizeUniversalDebug(nodes)
+		fa := BuildFile(nodes)
+		fa.Origin = c.origin
+		errs := append([]TypeError{}, synthErrs...)
+		errs = append(errs, fa.TypeErrors...)
+		errs = append(errs, BuildTypes(fa, nodes)...)
+		errs = append(errs, CheckTypes(fa, nodes)...)
+		expectNoErrors(t, errs)
+		for _, iface := range []string{c.iface, "Debug"} {
+			if !fa.Impls["Color"][iface] {
+				t.Errorf("Color: (%s) impl not recorded in fa.Impls (got %v)", iface, fa.Impls["Color"])
+			}
 		}
 	}
 }

@@ -141,6 +141,20 @@ func TestPartnerTestDerive_TheInterfaceMustBeInScope(t *testing.T) {
 	}
 }
 
+// The partner test may name the interface through its module, as a derive
+// in the declaring file may, and it is std's even where the test file
+// declares an interface of the name.
+func TestPartnerTestDerive_TheInterfaceThroughItsModule(t *testing.T) {
+	test := strings.Replace(derivesFromJson, "import std::json.{FromJson, Json}\n\nderive FromJson for TodoJson",
+		"import std::json\nimport std::json.Json\n\ninterface FromJson\n    fn from_json(text: String) -> self\nend\n\nderive json.FromJson for TodoJson", 1)
+	if test == derivesFromJson {
+		t.Fatal("the test file's derive was not rewritten")
+	}
+	if err := apiProject(t, "api_test.nomi", map[string]string{"api.nomi": withTagFromJson, "api_test.nomi": test}); err != nil {
+		t.Fatalf("the partner test may not derive std's FromJson through its module: %v", err)
+	}
+}
+
 // A field whose type lacks the interface is reported as for a derive in
 // the declaring file, naming the derive and the field.
 func TestPartnerTestDerive_AFieldWithoutTheImplIsAnError(t *testing.T) {

@@ -103,6 +103,67 @@ end
 `, "{\"n\":1,\"user\":{\"name\":\"a\"}}\n{\"m\":3,\"n\":2,\"user\":{\"name\":\"e\"}}\n{\"name\":\"d\"}\n{\"name\":\"b\"}\n\"local c\"\n\"local 4\"\n")
 }
 
+// `derive json.ToJson` and `derive json.FromJson` in a file that declares
+// its own ToJson and FromJson, with impls of them, derive std's: the
+// derived bodies name std's interfaces through the module, never the
+// file's spelling, and the file's own impls stay its own. A generic type
+// derives the same way.
+func TestIRStdIface_DeriveQualifiedBesideALocalToJson(t *testing.T) {
+	verifyLambdaProgram(t, `import
+    std::io
+    std::json
+end
+
+interface ToJson
+    fn to_json(value: self) -> String
+end
+
+interface FromJson
+    fn from_json(text: String) -> self
+end
+
+struct User
+    name: String
+    tag_list: List<String>
+end
+
+impl ToJson for User
+    fn to_json(value: User) -> String
+        "local ${value.name}"
+    end
+end
+
+impl FromJson for User
+    fn from_json(text: String) -> User
+        User{name: "local ${text}", tag_list: []}
+    end
+end
+
+derive json.ToJson for User with json.ToJson.Options{rename_all: json.Json.Case.Camel}
+derive json.FromJson for User
+
+struct Box<T>
+    item: T
+end
+
+derive json.ToJson for Box
+derive json.FromJson for Box
+
+fn main()
+    u = User{name: "ann", tag_list: ["a"]}
+    io.print(ToJson.to_json(u))
+    io.print(json.Json.encode_as(u))
+    io.print(json.Json.encode_as(Box{item: u}))
+    case json.Json.decode_as<Box<Int>>(`+"`"+`{"item":7}`+"`"+`)
+        Ok(b)  -> io.print(b.item)
+        Err(_) -> io.print("error")
+    end
+
+    io.print(FromJson.from_json<User>("cy").name)
+end
+`, "local ann\n{\"name\":\"ann\",\"tagList\":[\"a\"]}\n{\"item\":{\"name\":\"ann\",\"tagList\":[\"a\"]}}\n7\nlocal cy\n")
+}
+
 // A default of std's ToJson written through its module,
 // `json.ToJson.to_json_field(s)`, in a file that declares its own
 // `interface ToJson`, is std's default at the receiver. The route for a std

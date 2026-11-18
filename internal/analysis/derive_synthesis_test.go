@@ -13,9 +13,8 @@ import (
 // validation gate (unknown protocol, duplicate, valid path); the sections
 // below test the emitted impls per protocol.
 
-// TestDeriveUnsupportedInterfaceErrors checks that `@derive Foo` where Foo
-// is not one of the four supported protocols produces an error message
-// naming the offending interface.
+// TestDeriveUnsupportedInterfaceErrors checks that `derive Widget for Foo`,
+// where no derivable interface is named Widget, is an error that names it.
 func TestDeriveUnsupportedInterfaceErrors(t *testing.T) {
 	// The `derive Iface` validation (unknown protocol) now lives in
 	// LowerDerives' second return value, not fa.TypeErrors.
@@ -35,7 +34,7 @@ derive Widget for Foo`
 	}
 	found := false
 	for _, e := range errs {
-		if strings.Contains(e.Message, "Widget") && strings.Contains(e.Message, "unknown derivable protocol") {
+		if strings.Contains(e.Message, "`Widget` is not an interface derive can write") {
 			found = true
 			break
 		}
@@ -45,7 +44,7 @@ derive Widget for Foo`
 		for i, e := range errs {
 			msgs[i] = e.Error()
 		}
-		t.Errorf("expected 'unknown derivable protocol' error mentioning 'iter', got: %s", strings.Join(msgs, "\n  "))
+		t.Errorf("expected an error saying Widget is not derivable, got: %s", strings.Join(msgs, "\n  "))
 	}
 }
 
@@ -1434,91 +1433,6 @@ derive Debug for Pair`
 		if !debugStringPartsContain(si.Parts, want) {
 			t.Errorf("Both StringInterp missing static %q; parts: %v", want, si.Parts)
 		}
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Manual impl block + derive collision detection (spec §12, *Manual +
-// derive collision*)
-// ---------------------------------------------------------------------------
-
-// TestDeriveCollidesWithManualImplErrors pins spec §12 *Derive*: combining
-// `@derive Iface` with a manual `impl Iface for T { fn ... }` block for the
-// same type must surface a compile error rather than silently dropping the
-// synthesized impl in favour of the manual one. The diagnostic must name
-// both `@derive Equatable` and the manual impl so the user can resolve
-// it without further hunting.
-func TestDeriveCollidesWithManualImplErrors(t *testing.T) {
-	src := `struct Point
-    x: Int
-    y: Int
-end
-derive Equatable for Point
-
-impl Equatable for Point
-  fn equal(_a: Point, _b: Point) -> Bool
-    False
-  end
-end`
-
-	_, errs := buildTypesFromSource(src)
-	if len(errs) == 0 {
-		t.Fatal("expected error: derive Equatable for Point + manual impl Equatable for Point")
-	}
-	found := false
-	for _, e := range errs {
-		if strings.Contains(e.Message, "derive Equatable for Point") &&
-			strings.Contains(e.Message, "conflicts") &&
-			strings.Contains(e.Message, "Point") {
-			found = true
-			break
-		}
-	}
-	if !found {
-		msgs := make([]string, len(errs))
-		for i, e := range errs {
-			msgs[i] = e.Error()
-		}
-		t.Errorf("expected collision error naming derive Equatable for Point conflicting with the manual impl Equatable on Point; got:\n  %s", strings.Join(msgs, "\n  "))
-	}
-}
-
-// TestDeriveComparableCollidesWithManualImpl mirrors the Equatable
-// collision test for Comparable: same shape, same expectations. Pins
-// that the collision check is routed through the same code path for
-// every supported derivable protocol, not hard-wired to Equatable.
-func TestDeriveComparableCollidesWithManualImpl(t *testing.T) {
-	src := `struct Point
-    x: Int
-    y: Int
-end
-derive Comparable for Point
-
-impl Comparable for Point
-  fn compare(_a: Point, _b: Point) -> Ordering
-    Equal
-  end
-end`
-
-	_, errs := buildTypesFromSource(src)
-	if len(errs) == 0 {
-		t.Fatal("expected error: derive Comparable for Point + manual impl Comparable for Point")
-	}
-	found := false
-	for _, e := range errs {
-		if strings.Contains(e.Message, "derive Comparable for Point") &&
-			strings.Contains(e.Message, "conflicts") &&
-			strings.Contains(e.Message, "Point") {
-			found = true
-			break
-		}
-	}
-	if !found {
-		msgs := make([]string, len(errs))
-		for i, e := range errs {
-			msgs[i] = e.Error()
-		}
-		t.Errorf("expected collision error naming derive Comparable for Point conflicting with the manual impl Comparable on Point; got:\n  %s", strings.Join(msgs, "\n  "))
 	}
 }
 

@@ -6077,6 +6077,9 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	if !ok {
 		return // not an interface (builder already errored)
 	}
+	if c.checkDerivedInterface(n, iface) {
+		return
+	}
 	recvName := TypeExprBaseName(n.Receiver)
 	if recvName == "" {
 		return

@@ -3299,11 +3299,10 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	b.walkTypeExpr(n.Receiver, inner)
 	if n.Interface != nil {
 		b.walkTypeExpr(n.Interface, inner)
-		if iface := foreignDeriveInterface(n); iface != nil {
-			// A derive for another file's type: no declaration of this
-			// file carries it, so its interface name is held to scope
-			// here, as a derive in the declaring file is.
-			b.walkTypeDeclDecoratorArgs([]ast.Decorator{{Name: "derive", Args: []ast.Node{iface}}}, scope)
+		if iface := derivedInterface(n); iface != nil {
+			// The block a derive lowered to: its header is the
+			// interface as the derive writes it.
+			b.checkDeriveInScope(iface, scope)
 		}
 		// `Struct` is a compiler-managed structural marker: every struct (named
 		// or anonymous) satisfies it automatically by shape — conformance is a
@@ -3465,12 +3464,11 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	//     being imported.
 	//   - Any derivable protocol, on a SYNTHESIZED block (position in the
 	//     synth band): derive synthesis is compiler machinery, so its output
-	//     resolves like compiler output. The `@derive` arg that produced the
-	//     block is the visible text — walkTypeDeclDecoratorArgs enforces
-	//     that IT is in scope — so a missing import surfaces once, at the
-	//     arg, not again here at a fabricated position. Hand-written blocks
-	//     (top-level or nested; both keep real source positions) still
-	//     require the interface in scope.
+	//     resolves like compiler output. Its header is the derive's
+	//     interface as written, which checkDeriveInScope holds to scope
+	//     above, so a missing import surfaces once, with the import to add.
+	//     Hand-written blocks (top-level or nested; both keep real source
+	//     positions) still require the interface in scope.
 	//
 	// All five protocols are `pub interface`s; with no scope symbol to read
 	// visibility from, methods are stamped public directly.
@@ -3645,23 +3643,13 @@ func (b *builder) walkImplBlockBodies(n *ast.ImplBlock, scope *Scope) {
 	}
 }
 
-// walkTypeDeclDecoratorArgs walks `@derive` decorators on a
-// type declaration (struct / enum / type), registers each interface-
-// name argument as a Reference (so editor go-to-def / find-references /
-// hover on the interface name jumps to the interface declaration), and
-// enforces the derive-arg scope rule: a `@derive` arg NAMES its protocol
-// in visible source text, so the protocol must be in scope — an arg
-// whose name isn't errors here, with the exact import to add. Debug is
-// exempt (compiler-known universally; `@derive Debug` works with no
-// import). User files get all five protocols from the prelude, so only
-// prelude-less (stdlib) files ever see this diagnostic.
-// `impl Iface for T` blocks record their own interface-name references
-// during the block walk; this helper covers the type-decl `@derive` side.
-//
-// Other validation (unknown protocol, struct doesn't satisfy the
-// contract, non-interface target) is owned by the synthesizer and
-// checker. Args that aren't TypeExprs are silently skipped — only
-// `@derive` carries interface-name args on a type declaration.
+// walkTypeDeclDecoratorArgs walks `@derive` decorators on a type
+// declaration (struct / enum / type): each interface-name argument, the
+// same node as the derived block's header, is registered as a Reference,
+// and each `with` options literal is walked, so the names in it count as
+// uses. The derive's scope rule is checked once, at the block's header
+// (checkDeriveInScope). Args that aren't TypeExprs are silently skipped:
+// only `@derive` carries interface-name args on a type declaration.
 func (b *builder) walkTypeDeclDecoratorArgs(decorators []ast.Decorator, scope *Scope) {
 	for i := range decorators {
 		d := &decorators[i]
@@ -3669,30 +3657,44 @@ func (b *builder) walkTypeDeclDecoratorArgs(decorators []ast.Decorator, scope *S
 			continue
 		}
 		for _, arg := range d.Args {
-			te, ok := arg.(ast.TypeExpr)
-			if !ok {
-				continue
-			}
-			b.walkTypeExpr(te, scope)
-			name := TypeExprBaseName(te)
-			if !deriveSupported[name] || name == "Debug" {
-				continue // unknown protocols error in the synthesizer; Debug needs no import
-			}
-			if scope.Lookup(name) == nil {
-				line, col := startOf(te)
-				if st, ok := te.(*ast.SimpleType); ok {
-					line, col = st.Line, st.Col
-				}
-				b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
-					Line: line, Col: col,
-					Message: fmt.Sprintf("`%s` is not in scope — import `%s.%s`",
-						name, strings.ReplaceAll(deriveProtocolHomeModule[name], "/", ast.PathSeparator), name),
-				})
+			if te, ok := arg.(ast.TypeExpr); ok {
+				b.walkTypeExpr(te, scope)
 			}
 		}
 		if d.Options != nil {
 			b.walkNode(d.Options, scope)
 		}
+	}
+}
+
+// checkDeriveInScope enforces the derive scope rule (spec §12 *Derive*) on
+// iface, the interface a derive writes as written: it names the interface
+// in visible source text, so the name must be in scope, and one that is not
+// is an error with the import to add. A bare `Debug` is exempt: every type
+// has Debug, and `derive Debug` works with no import. Whether the name means
+// the derivable interface is checkDerivedInterface's question, after types
+// resolve.
+func (b *builder) checkDeriveInScope(iface ast.TypeExpr, scope *Scope) {
+	name := TypeExprBaseName(iface)
+	if !deriveSupported[name] {
+		return // lowering refuses a derive of any other name
+	}
+	module := strings.ReplaceAll(deriveProtocolHomeModule[name], "/", ast.PathSeparator)
+	line, col := typeExprPos(iface, 0, 0)
+	if q, ok := iface.(*ast.QualifiedType); ok {
+		if lookupTypeName(scope, q.TypeString()) == nil {
+			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
+				Line: line, Col: col,
+				Message: fmt.Sprintf("`%s` is not in scope — import `%s`", q.TypeString(), module),
+			})
+		}
+		return
+	}
+	if name != "Debug" && scope.Lookup(name) == nil {
+		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
+			Line: line, Col: col,
+			Message: fmt.Sprintf("`%s` is not in scope — import `%s.%s`", name, module, name),
+		})
 	}
 }
 
