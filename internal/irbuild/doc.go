@@ -140,7 +140,23 @@
 // the reference names that node's symbol, so `identRef` never reads one
 // for it, and only such an identifier is resolved by its spelling: in the
 // module scope (`moduleScopeOf`) or in the builder's bindings
-// (`boundBySpelling`).
+// (`boundBySpelling`). TestSpellingResolutionsOnlyGoDown counts the places
+// that resolve a name by its spelling, these and the qualifiers of types
+// written as strings (`moduleScope`).
+//
+// A read of a local still finds its value by the name (`identRead`: the
+// body's `bound`, a capture, a parameter), and under substVerify
+// `verifyLocalRead` holds the binding it finds to the reference: the
+// binding's declaration, by the builder's own records (its debug variable,
+// its Bind, the parameter, a capture followed into the enclosing body),
+// must be the declaring position of the checker's symbol, not the symbol
+// itself, since the checker records per-site copies. A difference of a
+// class `knownLocalReadClasses` lists (a callee's default lowered at the
+// call site, a refinement rule's literal, a destructured parameter's
+// debug position, a recursive nested fn's read of itself), none of which
+// changes what the program does, is counted by distinct site
+// (`maxLocalReadSites`, a count that only goes down); any other fails the
+// lowering.
 //
 // # Calls
 //

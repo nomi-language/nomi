@@ -3205,52 +3205,68 @@ func (g *gen) lambdaResultWant(lam *ast.Lambda, line, col int) func() {
 	return func() { g.lambdaWantFor, g.lambdaWant = prevFor, prev }
 }
 
-// identRead reads the value t names, at the type its binding holds.
+// identRead reads the value t names, at the type its binding holds. Under
+// substVerify the binding it read is held to the declaration the checker
+// resolved t to (verifyLocalRead).
 func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool) {
+	v, k, mobile, ok, route := bl.identReadBy(t, line, col)
+	if ok {
+		bl.verifyLocalRead(t, v, route)
+	}
+	return v, k, mobile, ok
+}
+
+// identReadBy is identRead, with the route that found the value.
+func (bl *irScalarBuilder) identReadBy(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool, readRoute) {
 	if held, isBound := bl.bound[t.Name]; isBound {
 		// A NAME THIS BODY BOUND. The value is already in the Bind's
 		// destination temporary, so the read is that temporary rather
 		// than a fresh `ir.Ref`. Mobile, which is the answer
 		// `ir.Ref.Stable()` gives for RefLocal.
-		return held, bl.boundK[t.Name], true, true
+		return held, bl.boundK[t.Name], true, true, readBound
 	}
 	if inst, ok, handled := bl.genericNestedRef(t); handled {
 		// A generic nested fn named as a value: the instance the checker
 		// instantiated the reference at.
 		if !ok {
-			return ir.NoTemp, kindInvalid, false, false
+			return ir.NoTemp, kindInvalid, false, false, readRecorded
 		}
-		return bl.lower(inst)
+		v, k, mobile, ok := bl.lower(inst)
+		return v, k, mobile, ok, readRecorded
 	}
 	if bl.defaultScope {
 		if v, k, mobile, ok := bl.onceValue(t); ok {
-			return v, k, mobile, true
+			return v, k, mobile, true, readModule
 		}
-		return bl.funcRef(t)
+		v, k, mobile, ok := bl.funcRef(t)
+		return v, k, mobile, ok, readModule
 	}
 	if v, k, mobile, ok := bl.onceValue(t); ok {
-		return v, k, mobile, true
+		return v, k, mobile, true, readModule
 	}
 	if v, k, mobile, ok := bl.stdFileOnceValue(t, t.Line, t.Col); ok {
-		return v, k, mobile, true
+		return v, k, mobile, true, readModule
 	}
 	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !bl.namesLocal(t) {
 		// An iter-sensitive module function passed as a callback inside a
 		// lambda: a reference of its own, which the enclosing Iter call
 		// drives in the signalling form, not a capture of the parent's.
-		return bl.funcRef(t)
+		v, k, mobile, ok := bl.funcRef(t)
+		return v, k, mobile, ok, readModule
 	}
 	if bl.parent != nil {
-		return bl.capture(t)
+		v, k, mobile, ok := bl.capture(t)
+		return v, k, mobile, ok, readCaptured
 	}
 	l, bound := bl.g.lookup(t.Name)
 	if !bound {
-		return bl.funcRef(t)
+		v, k, mobile, ok := bl.funcRef(t)
+		return v, k, mobile, ok, readModule
 	}
 	if !irCallableValueKind(l.k) && l.k != kindUnit && !(bl.boot && irContextKind(l.k)) {
 		// Bound values need a retained representation, including callable
 		// signatures over the retained value domain.
-		return ir.NoTemp, kindInvalid, false, false
+		return ir.NoTemp, kindInvalid, false, false, readParam
 	}
 	r := ir.NewRefLocal(bl.g.irPos(line, col), bl.f.NewTemp(), bl.sh.localSym(t.Name))
 	bl.b.Append(r)
@@ -3258,5 +3274,5 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 	// `ir.Ref.Stable()` is the mobility answer and for RefLocal it is
 	// true: a local read forces nothing and two reads agree. It is taken
 	// from the node rather than asserted.
-	return r.Dst(), l.k, r.Stable(), true
+	return r.Dst(), l.k, r.Stable(), true, readParam
 }
