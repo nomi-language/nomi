@@ -176,7 +176,7 @@ func (g *gen) operatorAnswerOf(t ast.Node) operatorAnswer {
 		switch {
 		case use.Impl.Derived():
 			return answerDerivedImpl
-		case use.Impl != nil && !fa.StdFuncOf(use.Impl.Method).IsZero():
+		case use.Impl != nil && !g.operatorImplStd(use.Impl).IsZero():
 			return answerStdImpl
 		}
 		return answerProgramImpl
