@@ -891,7 +891,10 @@
 // literals and patterns, which name a variant or the type the literal's
 // ExprTypes records, a decorator's arguments, which a derive lowers to the
 // impl block it writes, and an impl item's ImplIface, which is its block's
-// Interface node.
+// Interface node. The universal Debug the builder writes for a type a
+// block declares is never checked, since no impl can name such a type;
+// [UniversalDebugTypes] gives its type expressions their types from the
+// checker's type for the declaration.
 //
 // # The stdlib's state
 //

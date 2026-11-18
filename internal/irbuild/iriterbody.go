@@ -633,19 +633,25 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 	return bl.iterCall(t, args, method, srcNode)
 }
 
-// irSeqKindOf is the retained kind of a value the checker typed as std's
-// `Iter<T>`: the push sequence over T. `project` answers no kind for a generic
-// interface instance, so this answers `rt.Seq[T]`'s kind here. Identity is the
-// anchor's, not the spelling's. The element is any callable value, a function
-// among them (`Iter<(Int) -> Int>`), as irRetainedSeqKind's is.
-func (g *gen) irSeqKindOf(t analysis.Type) (kind, bool) {
+// seqElemOf is the kind of T when t is std's `Iter<T>`, the push sequence
+// over T, which is how `project` answers it: `seqKindIn` of the element, as
+// structuralTypeOf answers the annotation. Identity is the anchor's, not
+// the spelling's.
+func (g *gen) seqElemOf(t analysis.Type) (kind, bool) {
 	it, ok := t.(*analysis.InterfaceType)
 	if !ok || len(it.TypeArgs) != 1 || !g.iterOwns("Iter") || g.iter.ty == nil ||
 		it.Name != g.iter.ty.Name || it.Origin != g.iter.ty.Origin {
 		return kindInvalid, false
 	}
-	elem := g.project(it.TypeArgs[0])
-	if elem != kindUnit && !irCallableValueKind(elem) {
+	return g.project(it.TypeArgs[0]), true
+}
+
+// irSeqKindOf is the retained kind of a value the checker typed as std's
+// `Iter<T>` (seqElemOf) whose element is any callable value, a function
+// among them (`Iter<(Int) -> Int>`), as irRetainedSeqKind's is.
+func (g *gen) irSeqKindOf(t analysis.Type) (kind, bool) {
+	elem, isSeq := g.seqElemOf(t)
+	if !isSeq || (elem != kindUnit && !irCallableValueKind(elem)) {
 		return kindInvalid, false
 	}
 	return seqKindIn(g, elem), true

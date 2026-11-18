@@ -197,8 +197,12 @@ func (g *gen) refinementRules() []RefinementRuleSite {
 		recv := kindInvalid
 		if td, isType := n.(*ast.TypeDef); isStruct(n) || (isType && !td.Subtype) {
 			// A struct with a rule, or a validated type, is a receiver
-			// kind of its own.
-			recv = g.typeOf(&ast.SimpleType{Name: name})
+			// kind of its own: the kind of the checker's type for the
+			// declaration.
+			dl, dc := nodePos(n)
+			if sym := fa.Definitions[analysis.Pos{Line: dl, Col: dc}]; sym != nil {
+				recv = g.project(sym.Type)
+			}
 		}
 		site := RefinementRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: tryFrom(recv)}
 		if site.TryFrom == "" || plantedMissingCheck(name) {

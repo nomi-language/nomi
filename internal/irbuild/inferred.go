@@ -173,6 +173,16 @@ func (g *gen) project(t analysis.Type) kind {
 		if k, bound := g.genericSubstKind(ty.Name_); bound {
 			return k
 		}
+		// An interface's `self` (the checker's type for the `self` an
+		// interface signature writes) is the implementor while one of its
+		// defaults is lowered for it (irImplLower, emitIfaceDefault), and
+		// has no kind anywhere else.
+		if ty.Name_ == "self" {
+			if ds := g.defaultSelf; ds != nil {
+				return ds.recv
+			}
+			return kindInvalid
+		}
 		if k, isTypeParam := g.dictTypeParamKind(ty.Name_); isTypeParam {
 			return k
 		}
@@ -403,13 +413,23 @@ func (g *gen) project(t analysis.Type) kind {
 		if k, isSelf := g.projectDefaultSelf(ty); isSelf {
 			return k
 		}
+		// A std instance's own module's interface is its caller's def
+		// (stdProgOwnIface), as another module's is.
+		if d, isOwn := g.solvedIface(ty.Origin, ty.Name); isOwn && len(ty.TypeArgs) == 0 && g.stdModule != "" && ty.Origin == "std/"+g.stdModule {
+			if pd := g.stdProgOwnIface(d); pd != nil {
+				return existential(pd)
+			}
+		}
 		if k, isStd := g.projectStdIface(ty); isStd {
 			return k
 		}
-		// std's `Iter<T>` is the lowered sequence, as typeOf answers the
-		// annotation (structuralTypeOf).
-		if k, isSeq := g.irSeqKindOf(ty); isSeq {
-			return k
+		// std's `Iter<T>` is the lowered sequence over T (seqElemOf).
+		if elem, isSeq := g.seqElemOf(ty); isSeq {
+			// kindInvalid: propagates — an element with no kind is a sequence with none.
+			if elem == kindInvalid {
+				return kindInvalid
+			}
+			return seqKindIn(g, elem)
 		}
 		if len(ty.TypeArgs) > 0 {
 			// A GENERIC interface instantiation, `Gets<String>`: the

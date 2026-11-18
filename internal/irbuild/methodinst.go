@@ -215,6 +215,11 @@ func (g *gen) methodInstance(d *implDef, method string, w withheldMember, own []
 		prevSelf := g.defaultSelf
 		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv}
 		defer func() { g.defaultSelf = prevSelf }()
+		if d.iface != nil && d.iface.foreign != "" && d.iface.unit >= 0 {
+			// The signature is written in the declaring file, as in
+			// inheritedDefaultSig.
+			defer g.lowerNamesFrom(d.iface.unit)()
+		}
 		for i, p := range w.params {
 			// kindInvalid: sentinel — no kind read yet for this parameter.
 			k := kindInvalid
