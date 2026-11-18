@@ -573,16 +573,16 @@ std = ["std::io"]
 
 [capabilities.modules]
 "example.com/app" = ["std::io"]
-"example.com/prices" = []
+"lib.example/prices" = []
 
 // FILE: app/go.mod
 module example.com/app
 
 go 1.27.0
 
-require example.com/prices v0.0.0
+require lib.example/prices v0.0.0
 
-replace example.com/prices => ../prices
+replace lib.example/prices => ../prices
 
 // FILE: prices/prices.nomi
 import
@@ -601,15 +601,15 @@ end
 name = "prices"
 
 // FILE: prices/go.mod
-module example.com/prices
+module lib.example/prices
 
 go 1.27.0
 ```
 <!-- expect
-prices/prices.nomi:8:9: example.com/prices reaches std::http, and nomi.toml allows it nothing outside the program
+prices/prices.nomi:8:9: lib.example/prices reaches std::http, and nomi.toml allows it nothing outside the program
 prices/prices.nomi:8:9: help: reached from `main`; `main` calls `total`
 prices/prices.nomi:8:9: help: the program's own list, std under [capabilities], does not allow std::http either
-prices/prices.nomi:8:9: help: add "std::http" to "example.com/prices" under [capabilities.modules] in nomi.toml and to std under [capabilities], or remove the call
+prices/prices.nomi:8:9: help: add "std::http" to "lib.example/prices" under [capabilities.modules] in nomi.toml and to std under [capabilities], or remove the call
 -->
 
 A call counts even in a branch that never runs, and the error says how the

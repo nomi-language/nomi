@@ -209,7 +209,7 @@ std = ["std::io", "std::fs", "std::http"]
 std_in_tests = ["std::process"]
 
 # modules whose code may bind Go. The compiler does not see into Go.
-go = ["example.com/pg"]
+go = ["lib.example/pg"]
 
 # every module the program's code comes from must have a list below
 require_module_lists = true
@@ -222,16 +222,16 @@ require_module_lists = true
 # the four modules it depends on, each held to what its own code reaches:
 
 # computes, and reaches nothing
-"example.com/pricing" = []
+"lib.example/pricing" = []
 
 # reads and writes files
-"example.com/reports" = ["std::fs"]
+"lib.example/reports" = ["std::fs"]
 
 # the one module that may make HTTP requests
-"example.com/fetch" = ["std::http"]
+"lib.example/fetch" = ["std::http"]
 
 # Nomi code over a Go package; its Nomi code also reads files
-"example.com/pg" = ["std::fs"]
+"lib.example/pg" = ["std::fs"]
 `
 
 // annotatedProject is the project annotatedManifest describes,
@@ -246,9 +246,9 @@ func annotatedProject(t *testing.T, reports bool) string {
 	deps := []string{"fetch", "pg", "pricing", "reports"}
 	var require, replace strings.Builder
 	for _, d := range deps {
-		fmt.Fprintf(&require, "\texample.com/%s v0.0.0\n", d)
-		fmt.Fprintf(&replace, "\texample.com/%s => ../%s\n", d, d)
-		mustWrite(t, filepath.Join(dir, d, "go.mod"), "module example.com/"+d+"\n\ngo 1.27.0\n")
+		fmt.Fprintf(&require, "\tlib.example/%s v0.0.0\n", d)
+		fmt.Fprintf(&replace, "\tlib.example/%s => ../%s\n", d, d)
+		mustWrite(t, filepath.Join(dir, d, "go.mod"), "module lib.example/"+d+"\n\ngo 1.27.0\n")
 		mustWrite(t, filepath.Join(dir, d, "nomi.toml"), "[module]\nname = \""+d+"\"\n")
 	}
 	mustWrite(t, filepath.Join(app, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\nrequire (\n"+require.String()+")\n\nreplace (\n"+replace.String()+")\n")
@@ -287,20 +287,20 @@ func TestCapabilities_WriteKeepsComments(t *testing.T) {
 	}
 
 	app = annotatedProject(t, false)
-	if r := runNomiIn(t, app, "off", "capabilities", "--write"); r.exit != 0 || !strings.HasSuffix(r.stdout, "  removed  modules \"example.com/reports\"  std::fs\n") {
+	if r := runNomiIn(t, app, "off", "capabilities", "--write"); r.exit != 0 || !strings.HasSuffix(r.stdout, "  removed  modules \"lib.example/reports\"  std::fs\n") {
 		t.Errorf("nomi capabilities --write with reports unused:\n%s", r)
 	}
-	want := strings.Replace(annotatedManifest, "# reads and writes files\n\"example.com/reports\" = [\"std::fs\"]\n\n", "", 1)
+	want := strings.Replace(annotatedManifest, "# reads and writes files\n\"lib.example/reports\" = [\"std::fs\"]\n\n", "", 1)
 	if data, _ := os.ReadFile(filepath.Join(app, "nomi.toml")); string(data) != want {
 		t.Errorf("nomi.toml with reports unused:\n%s\nwant:\n%s", data, want)
 	}
 
 	app = annotatedProject(t, true)
-	mustWrite(t, filepath.Join(app, "nomi.toml"), strings.TrimSuffix(annotatedManifest, "\n# Nomi code over a Go package; its Nomi code also reads files\n\"example.com/pg\" = [\"std::fs\"]\n"))
+	mustWrite(t, filepath.Join(app, "nomi.toml"), strings.TrimSuffix(annotatedManifest, "\n# Nomi code over a Go package; its Nomi code also reads files\n\"lib.example/pg\" = [\"std::fs\"]\n"))
 	if r := runNomiIn(t, app, "off", "capabilities", "--write"); r.exit != 0 {
 		t.Errorf("nomi capabilities --write with no entry for pg:\n%s", r)
 	}
-	want = strings.Replace(annotatedManifest, "# Nomi code over a Go package; its Nomi code also reads files\n\"example.com/pg\" = [\"std::fs\"]\n", "\"example.com/pg\" = [\"std::fs\"]  # binds Go\n", 1)
+	want = strings.Replace(annotatedManifest, "# Nomi code over a Go package; its Nomi code also reads files\n\"lib.example/pg\" = [\"std::fs\"]\n", "\"lib.example/pg\" = [\"std::fs\"]  # binds Go\n", 1)
 	if data, _ := os.ReadFile(filepath.Join(app, "nomi.toml")); string(data) != want {
 		t.Errorf("nomi.toml with pg's entry written:\n%s\nwant:\n%s", data, want)
 	}
