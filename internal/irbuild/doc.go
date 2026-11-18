@@ -1073,8 +1073,9 @@
 // In the instance, a call of the interface's own function at the receiver,
 // bare or qualified (`area(s)`, `Shape.describe(s)`), is the implementing
 // block's function (`defaultInstImplPlan`), so an `open` override the block
-// writes is the one called. A `self(n)` pattern names the receiver directly
-// (`selfHeadDef`), since the declaring file may have no name for it. The
+// writes is the one called. A `self(n)` pattern matches the checker's `self`,
+// which `project` answers with the receiver (`gen.defaultSelf`), since the
+// declaring file may have no name for it. The
 // instance is keyed by the default's declaration, the receiver and its type
 // arguments (the interface's, and a generic default's own, instantiated per
 // call in the implementing block first, methodinst.go), and links by the

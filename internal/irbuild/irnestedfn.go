@@ -433,7 +433,7 @@ type irRecursiveFn struct {
 func (bl *irScalarBuilder) recursiveNestedFunc(fd *ast.FuncDef, lam *ast.Lambda, name string) bool {
 	params := make([]kind, len(fd.Params))
 	for i, p := range fd.Params {
-		params[i] = bl.g.irParamPatternKind(p)
+		params[i] = bl.g.paramKind(p)
 	}
 	result := kindUnit
 	if fd.ReturnTypeExpr != nil {

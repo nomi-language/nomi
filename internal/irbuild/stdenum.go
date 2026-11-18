@@ -1440,8 +1440,8 @@ func (g *gen) stdEnumNamed(name string) (*typeDef, bool) {
 
 // stdEnumDef reports whether d is one of the shared defs, and which spec.
 //
-// Pointer identity, not a name: it is the same question preludeOwns answers for
-// an interned prelude instance, and a name is not an identity.
+// Pointer identity, not a name: a prelude instance answers it the same way,
+// by its spec pointer (preludeOf), and a name is not an identity.
 func stdEnumDef(d *typeDef) (int, bool) {
 	for i, sd := range stdEnumDefs() {
 		if sd == d {
@@ -1449,27 +1449,6 @@ func stdEnumDef(d *typeDef) (int, bool) {
 		}
 	}
 	return 0, false
-}
-
-// stdEnumOwns reports whether `owner` is the type-name spelling of d, for a
-// pattern head written `Ordering.Less`.
-//
-// Not an identity check and does not need to be: d is already fixed by the
-// SCRUTINEE's kind. This only asks whether the qualifier the programmer wrote
-// agrees with the type being matched, which is what case.go's
-// `g.types[owner] != d` asks for a module-declared enum. See preludeOwns.
-func (g *gen) stdEnumOwns(owner string, d *typeDef) bool {
-	i, isStd := stdEnumDef(d)
-	if !isStd {
-		return false
-	}
-	g.loadStdEnums()
-	if j, anchored := g.stdEnumByName[owner]; anchored {
-		return i == j
-	}
-	// `random.Error.OsEntropy{reason:}`: the enum named through its module's
-	// qualifier, which binds no bare name here.
-	return strings.Contains(owner, ".") && g.qualifiedStdDef(owner) == d
 }
 
 // projectStdEnum is inferred.go's projection for a monomorphic stdlib enum:
@@ -1577,8 +1556,7 @@ func (g *gen) stdEnumVariantAt(variant string, line, col int) (*typeDef, *varian
 //
 // Deliberately NOT written into g.stdEnumByDecl. That table is the module's
 // anchor set and other readers ask it whether a type is NAMEABLE here —
-// stdEnumNamed for a bare type name, stdEnumOwns for a pattern qualifier,
-// projectStdEnum for a solved type. A variant-only import does not make the type
+// stdEnumNamed for a bare type name and projectStdEnum for a solved type. A variant-only import does not make the type
 // nameable, so seeding the table from one would answer yes to a question whose
 // answer is no, and `m: RoundingMode` would lower in a file that never imported
 // the name.

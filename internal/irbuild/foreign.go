@@ -438,11 +438,14 @@ func (g *gen) siblingOwner(origin, name string) *typeOwner {
 		if src == nil || src.fa == nil || src.fa.Origin != origin {
 			continue
 		}
-		d := src.types[name]
-		if d == nil || d.decl == nil {
+		// The declaration the name has in the declaring file's scope, which
+		// the checker resolved: the declaring gen's own table holds it only
+		// once that gen has built its types.
+		sym := resolvedTypeSymbol(src.fa, name)
+		if sym == nil || sym.Node == nil {
 			return nil
 		}
-		o := g.reg.byDecl[d.decl]
+		o := g.reg.byDecl[sym.Node]
 		if o == nil || o.isIface || o.unit != unit {
 			// isIface: a type lookup must never come back holding an
 			// interface, which is the invariant foreignOwner keeps for the
@@ -619,8 +622,9 @@ func (g *gen) mirrorShell(src *typeDef, o *typeOwner) *typeDef {
 		}
 		g.foreignInstDefs[o.instSrc] = d
 		// The TEMPLATE travels with the mirror, because a qualifier at a use
-		// site names the template and `declaredAs` has to be able to say the
-		// name and the value agree. It is the OWNER gen's template pointer,
+		// site names the template, and resolving it (genericTemplateNamed)
+		// must reach the template the value was made from. It is the OWNER
+		// gen's template pointer,
 		// which is what `foreignTemplate` resolves the qualifier to here, so
 		// the two sides compare equal.
 		//

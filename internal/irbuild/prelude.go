@@ -692,24 +692,6 @@ func (s *preludeSpec) variant(name string) (preludeVariantSpec, bool) {
 	return preludeVariantSpec{}, false
 }
 
-// preludeOwns reports whether `owner` is the enum-name spelling of d, for a
-// pattern head written `Maybe.Some(v)`.
-//
-// d is already fixed by the SCRUTINEE's kind, whose identity was established at
-// the annotation or construction site that produced it. This only asks whether
-// the qualifier the programmer wrote agrees with the type being matched, which
-// is what case.go's `g.types[owner] != d` asks for a module-declared enum.
-//
-// It compares the SPEC pointer, which the def already carries. Probing
-// `g.preludeInsts` would miss a neutral instance, which lives in the
-// process-wide table (stdprelude.go), and matching `d.nomi`'s prefix is a
-// name match.
-func (g *gen) preludeOwns(owner string, d *typeDef) bool {
-	g.loadPreludes()
-	a, isPrelude := g.preludeByName[owner]
-	return isPrelude && d != nil && d.preludeOf != nil && d.preludeOf.spec == a.spec
-}
-
 // projectPreludeEnum is inferred.go's projection for an instantiated prelude
 // enum: the type the checker solved for an unannotated position.
 //

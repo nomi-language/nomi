@@ -362,6 +362,8 @@ type gen struct {
 	// checks (noteSynthTypeExprs), which recordedTypeExpr reads beside the
 	// checker's own records.
 	synthTypeExprs map[ast.TypeExpr]analysis.Type
+	// synthPatternVariants is PatternVariants for the same code.
+	synthPatternVariants map[ast.TypeExpr]string
 	nomiPath       string
 	pkg            string
 	// stdUnlowered names, for a stdlib gen, each function whose body the IR

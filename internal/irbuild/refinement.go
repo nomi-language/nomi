@@ -619,18 +619,6 @@ func refinementLiteralValue(n ast.Node) (any, bool) {
 	return nil, false
 }
 
-// namesRefinement reports whether a pattern's type name, written `Port` or
-// `net.Port` (expr then holds the qualified spelling), is a distinct
-// refinement.
-func (g *gen) namesRefinement(name string, expr ast.TypeExpr) bool {
-	if qt, ok := expr.(*ast.QualifiedType); ok {
-		_, isRefinement := g.qualifiedRefinementKind(qt)
-		return isRefinement
-	}
-	_, isRefinement := g.refinementDecl(name)
-	return isRefinement
-}
-
 // refinementCall lowers a distinct refinement's call form, `Port(8080)` or
 // `net.Port(8080)`, which the checker admits only on a literal or a value
 // already of the type: the argument itself. handled is false for any other
