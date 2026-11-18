@@ -24,11 +24,17 @@
 // an error naming it, so more keys can come without an old reactor
 // silently ignoring them.
 //
-//   - "allow" (nomi_load_with): an array of names, held as
-//     vmrunner.WithCapabilities holds a program: the load refuses a program
-//     that reaches an outside call the names do not allow, from main, the
-//     boot or any exported function, before it runs anything. An empty
-//     array allows nothing; no key holds nothing.
+//   - "std" (nomi_load_with): an array of std names (`std::io`,
+//     `std::startup`), held as vmrunner.WithCapabilities holds a program:
+//     the load refuses a program that reaches an outside call other than a
+//     host function that the names do not allow, from main, the boot or
+//     any exported function, before it runs anything. An empty array
+//     allows nothing; without the key such calls are not held.
+//   - "host" (nomi_load_with): an array of the keys of the host functions
+//     linked into the runner that the program may call, each as its table
+//     registers it, without `host:`. It holds host functions as "std"
+//     holds the rest: with "std" given and "host" not, no host function
+//     is allowed; "host" alone holds only host functions.
 //   - "timeout_ms" (both): a whole number of milliseconds above zero. On
 //     nomi_load_with it bounds the boot and is the default bound of every
 //     later nomi_call, nomi_call_with and nomi_main; on nomi_call_with it
@@ -64,19 +70,25 @@ func Use(opts ...vmrunner.Option) {
 
 // The option keys, and the exports that take them.
 const (
-	keyAllow   = "allow"
+	keyStd     = "std"
+	keyHost    = "host"
 	keyTimeout = "timeout_ms"
 )
 
-// allowVia is how a refusal names the list nomi_load_with's "allow" holds.
-const allowVia = `nomi_load_with's "allow"`
+// stdVia and hostVia are how a refusal names the lists nomi_load_with's
+// "std" and "host" hold.
+const (
+	stdVia  = `nomi_load_with's "std"`
+	hostVia = `nomi_load_with's "host"`
+)
 
 // callOptions are the options a host passes nomi_load_with or
 // nomi_call_with.
 type callOptions struct {
-	// held says "allow" was given, and allow is its names.
-	held  bool
-	allow []string
+	// std is "std"'s names and host "host"'s keys, each nil when its key
+	// was not given.
+	std  []string
+	host []string
 	// timeout is "timeout_ms", or 0 when it was not given.
 	timeout time.Duration
 }
@@ -104,12 +116,28 @@ func parseOptions(export string, data []byte, keys ...string) (callOptions, erro
 		switch {
 		case !slices.Contains(keys, k):
 			return opts, fmt.Errorf("%s has no option %q; its options are %s", export, k, quoted(keys))
-		case k == keyAllow:
-			var allow []string
-			if err := json.Unmarshal(v, &allow); err != nil || allow == nil {
-				return opts, fmt.Errorf(`%s: %q must be an array of names, such as ["std::io"]; [] allows nothing`, export, k)
+		case k == keyStd:
+			var names []string
+			if err := json.Unmarshal(v, &names); err != nil || names == nil {
+				return opts, fmt.Errorf(`%s: %q must be an array of std names, such as ["std::io"]; [] allows nothing`, export, k)
 			}
-			opts.held, opts.allow = true, allow
+			for _, name := range names {
+				if key, ok := strings.CutPrefix(name, "host:"); ok {
+					return opts, fmt.Errorf(`%s: %q holds std names, and %s is a host function; list its key, %q, in %q`, export, k, name, key, keyHost)
+				}
+			}
+			opts.std = names
+		case k == keyHost:
+			var keys []string
+			if err := json.Unmarshal(v, &keys); err != nil || keys == nil {
+				return opts, fmt.Errorf(`%s: %q must be an array of host function keys, such as ["lookup"]; [] allows none`, export, k)
+			}
+			for _, key := range keys {
+				if bare, ok := strings.CutPrefix(key, "host:"); ok {
+					return opts, fmt.Errorf(`%s: %q lists keys as a host table registers them: write %q, not %q`, export, k, bare, key)
+				}
+			}
+			opts.host = keys
 		case k == keyTimeout:
 			ms, err := strconv.ParseInt(string(v), 10, 64)
 			if err != nil || ms <= 0 || ms > math.MaxInt64/int64(time.Millisecond) {
@@ -144,8 +172,10 @@ func example(keys []string) string {
 	parts := make([]string, len(keys))
 	for i, k := range keys {
 		switch k {
-		case keyAllow:
-			parts[i] = `"allow": ["std::io"]`
+		case keyStd:
+			parts[i] = `"std": ["std::io"]`
+		case keyHost:
+			parts[i] = `"host": ["lookup"]`
 		case keyTimeout:
 			parts[i] = `"timeout_ms": 500`
 		}

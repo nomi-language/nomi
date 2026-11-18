@@ -66,31 +66,40 @@ type Manifest struct {
 
 // Capabilities is nomi.toml's [capabilities] table: the outside calls a
 // program, and each module it requires, may reach (vmhost's
-// OutsideCallsNotAllowed). Each name is `std::` and a std module
-// (`std::fs`) or `go:` and a Go import path. The parser checks each name's
-// form; whether a std module has outside functions, a Go package is one a
-// binding names and a module is one the project requires is the program's
-// to answer (vmhost).
+// OutsideCallsNotAllowed). A std list's names are `std::` and a std module
+// as an import writes it (`std::fs`), or `std::startup`; a Go list's are
+// module paths as go.mod writes them, the project's own among them. The
+// parser checks each entry's form; whether a std module has outside
+// functions and a module is the project or one it requires is the
+// program's to answer (vmhost).
 //
 // When the project has a [capabilities] table, a dependency's own table
-// holds the dependency too: its Allow is the list it declares for its own
-// files, beside the project's entry for it. Its AllowInTests, Modules and
-// RequireModuleLists are for its own builds and are not read when it is a
-// dependency.
+// holds the dependency too: its Std is the list it declares for its own
+// files, beside the project's entry for it, and its Go says whether it
+// binds Go, by listing its own module path. A dependency's Go never
+// grants: the project's Go must list the module. Its StdInTests,
+// GoInTests, Modules, RequireModuleLists and the rest of its Go are for
+// its own builds and are not read when it is a dependency.
 type Capabilities struct {
-	// Allow is what the program may reach, from any module's code. Empty
-	// when the table leaves it out.
-	Allow []string
-	// AllowInTests is added to Allow when the roots are test cases.
-	AllowInTests []string
+	// Std is what the program may reach, from any module's code, other
+	// than a Go binding. Empty when the table leaves it out.
+	Std []string
+	// StdInTests is added to Std when the roots are test cases.
+	StdInTests []string
+	// Go is the modules whose Nomi code may bind Go, each by its path as
+	// go.mod writes it. Empty when the table leaves it out, which lets no
+	// module bind Go.
+	Go []string
+	// GoInTests is added to Go when the roots are test cases.
+	GoInTests []string
 	// Modules is [capabilities.modules]: for a module the project
-	// requires, by its Go module path as go.mod writes it, what that
-	// module's own files may reach. A module with no entry is held only by
-	// Allow and its own table's allow.
+	// requires, by its Go module path as go.mod writes it, the std names
+	// that module's own files may reach. A module with no entry is held
+	// only by Std and its own table's std.
 	Modules map[string][]string
 	// RequireModuleLists is require_module_lists: every module the
-	// program's code comes from, other than the project, must have a list,
-	// an entry under Modules or a [capabilities] table of its own.
+	// program's code comes from, other than the project, must have a std
+	// list, an entry under Modules or a [capabilities] table of its own.
 	RequireModuleLists bool
 }
 
@@ -221,22 +230,30 @@ type manifestFile struct {
 		CustomCurrencies []string `toml:"custom_currencies"`
 	} `toml:"money"`
 	Capabilities *struct {
-		Allow              []string            `toml:"allow"`
-		AllowInTests       []string            `toml:"allow_in_tests"`
+		Std                []string            `toml:"std"`
+		StdInTests         []string            `toml:"std_in_tests"`
+		Go                 []string            `toml:"go"`
+		GoInTests          []string            `toml:"go_in_tests"`
 		Modules            map[string][]string `toml:"modules"`
 		RequireModuleLists bool                `toml:"require_module_lists"`
-	} `toml:"capabilities"`
+	} "toml:\"capabilities\" keys:\"`std` and `std_in_tests` list std modules, `go` and `go_in_tests` the modules whose code may bind Go, and `modules` and `require_module_lists` are about the modules the project requires\""
 }
 
-// capabilityLists checks [capabilities]: each name `std::<module>` or
-// `go:<import path>`, listed once in its list, and each module path under
-// [capabilities.modules] non-empty. A `host:` name is a function an
-// embedding Go program supplies, which a manifest cannot allow.
+// capabilityLists checks [capabilities]: each std list's names
+// `std::<module>` (capability.NameProblem), each Go list's module paths
+// (capability.ModuleProblem), each listed once in its list, and each
+// module path under [capabilities.modules] non-empty. A `go:` name in a
+// std list is an error that says Go is allowed by module, under `go`, and
+// a `host:` name is a function an embedding Go program supplies, which a
+// manifest cannot allow.
 func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabilities, error) {
 	if raw.Capabilities == nil {
 		return nil, nil
 	}
-	check := func(list string, names []string, path ...string) ([]string, error) {
+	stdName := func(name string) string {
+		return capability.NameProblem(name, "Go is allowed by module, not by package: list the module that binds it under `go`")
+	}
+	check := func(problemOf func(string) string, list string, names []string, path ...string) ([]string, error) {
 		seen := map[string]bool{}
 		out := []string{}
 		for _, name := range names {
@@ -244,7 +261,7 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 			if line := ManifestEntryLine(data, name, path...); line > 0 {
 				at = fmt.Sprintf("%s:%d", sourceLabel, line)
 			}
-			if problem := capability.NameProblem(name); problem != "" {
+			if problem := problemOf(name); problem != "" {
 				return nil, fmt.Errorf("%s: [capabilities] %s: %q %s", at, list, name, problem)
 			}
 			if seen[name] {
@@ -257,10 +274,16 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 	}
 	c := &Capabilities{Modules: map[string][]string{}, RequireModuleLists: raw.Capabilities.RequireModuleLists}
 	var err error
-	if c.Allow, err = check("allow", raw.Capabilities.Allow, "capabilities", "allow"); err != nil {
+	if c.Std, err = check(stdName, "std", raw.Capabilities.Std, "capabilities", "std"); err != nil {
 		return nil, err
 	}
-	if c.AllowInTests, err = check("allow_in_tests", raw.Capabilities.AllowInTests, "capabilities", "allow_in_tests"); err != nil {
+	if c.StdInTests, err = check(stdName, "std_in_tests", raw.Capabilities.StdInTests, "capabilities", "std_in_tests"); err != nil {
+		return nil, err
+	}
+	if c.Go, err = check(capability.ModuleProblem, "go", raw.Capabilities.Go, "capabilities", "go"); err != nil {
+		return nil, err
+	}
+	if c.GoInTests, err = check(capability.ModuleProblem, "go_in_tests", raw.Capabilities.GoInTests, "capabilities", "go_in_tests"); err != nil {
 		return nil, err
 	}
 	paths := make([]string, 0, len(raw.Capabilities.Modules))
@@ -273,7 +296,7 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 		if strings.TrimSpace(path) == "" {
 			return nil, fmt.Errorf("%s: [capabilities.modules] has an empty module path; write a module's path as go.mod requires it", sourceLabel)
 		}
-		if c.Modules[path], err = check("modules \""+path+"\"", names, "capabilities", "modules", path); err != nil {
+		if c.Modules[path], err = check(stdName, "modules \""+path+"\"", names, "capabilities", "modules", path); err != nil {
 			return nil, err
 		}
 	}
