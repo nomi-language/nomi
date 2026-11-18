@@ -320,16 +320,6 @@ func goSelectorName(foreign string) string {
 	return foreign
 }
 
-// hostTypeNamed resolves a type NAME to this module's host handle def.
-//
-// The anchor was established from the module's OWN `gopkg` and `host type`
-// declarations, which is exactly what the checker resolves the bare name
-// through here, so no per-mention re-check is needed — opaqueNamed's reasoning.
-func (g *gen) hostTypeNamed(name string) (*typeDef, bool) {
-	d, ok := g.hostTypes[name]
-	return d, ok
-}
-
 // --- the module graph ------------------------------------------------------
 
 // hostModuleOf says why no Go module provides importPath, or "" when one

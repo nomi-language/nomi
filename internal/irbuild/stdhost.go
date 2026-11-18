@@ -149,7 +149,7 @@ type stdHostSpec struct {
 	// `Regex<C>` is the row: C is the shape the checker gives a match's
 	// capture groups (`String.captures`), and the compiled pattern the handle
 	// holds is the same for every C. Each channel reads `Regex<X>` as the
-	// row's one kind and drops X (phantomHostTypeOf, phantomHostSigKind,
+	// row's one kind and drops X (typeOf, phantomHostSigKind,
 	// projectPhantomHost), a std function whose type parameters stand only
 	// there is not generic to the builder (stdrecvgeneric.go's phantomOnly),
 	// and a generic function of a program's is instantiated at X from the
@@ -633,21 +633,7 @@ func projectPhantomHost(ty *analysis.DistinctType) (kind, bool) {
 	return stdHostKind(i), true
 }
 
-// phantomHostTypeOf is the kind of an annotation `Regex<X>` whose name this
-// module anchors to a phantom-parameter row: the row's one leaf.
-func (g *gen) phantomHostTypeOf(gt *ast.GenericType) (kind, bool) {
-	g.loadStdHosts()
-	i, anchored := g.stdHostByName[gt.Name]
-	if !anchored || len(stdHostSpecs[i].phantom) == 0 {
-		return kindInvalid, false
-	}
-	if len(gt.Params) != len(stdHostSpecs[i].phantom) {
-		return kindInvalid, true
-	}
-	return stdHostKind(i), true
-}
-
-// phantomHostSigKind is phantomHostTypeOf for a stdlib signature, against the
+// phantomHostSigKind is typeOf for a stdlib signature, against the
 // module's anchors.
 func phantomHostSigKind(gt *ast.GenericType, anchors stdAnchors) (kind, bool) {
 	i, anchored := anchors.hosts[gt.Name]

@@ -14,7 +14,7 @@ import (
 //
 // Two functions answer "what kind is `Range<Int>`":
 //
-//	stdGenStructTypeOf   the ANNOTATION path, in a gen, through g.genStructs and g.typeOf
+//	typeOf   the ANNOTATION path, in a gen, through g.genStructs and g.typeOf
 //	genStructSigKind     the SIGNATURE path, no gen, through anchors.genStructs and stdTypeKind
 //
 // If the two disagree, `Range<Int>` is admissible in a user's annotation and
@@ -202,7 +202,7 @@ func TestGenStructSigKindRefusesWhatItCannotShare(t *testing.T) {
 // body builds `Range{start: 0, end: None, inclusive: False}`. That literal
 // lowers by the rule for every anchored generic std struct: a struct LITERAL of
 // a std-anchored generic struct is built AT THE ANCHOR (stdGenStructMake), and
-// the declaring module is exempt from stdGenStructTypeOf's shadowing carve-out,
+// the declaring module is exempt from typeOf's shadowing carve-out,
 // since a module is not shadowing itself. Without that, `Range<Int>` would mean
 // `rt.Range` from an annotation and a freshly minted instance from a literal,
 // and the constructor would be refused for disagreeing with itself.

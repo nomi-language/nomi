@@ -660,7 +660,7 @@ func (g *gen) genStructInstance(spec *stdGenStructSpec, args ...kind) (kind, boo
 // `std/ranges`.
 //
 // Two callers apply the one rule. A generic std struct has to be the same def
-// in the declaring module's signatures (stdGenStructTypeOf) and in its struct
+// in the declaring module's signatures (typeOf) and in its struct
 // literals (irstruct.go). Otherwise the signature path would hide the anchor
 // behind a shadowing check the declaring module trips by definition, and the
 // literal path would build its own instance: one Nomi type with two defs, and
@@ -670,63 +670,6 @@ func (g *gen) stdGenStructDeclaringModule(a *stdGenStructAnchor) bool {
 }
 
 // --- reading a type annotation and reading a kind back ----------------------
-
-// stdGenStructTypeOf reads the annotation `Set<Int>`, reporting whether the
-// generic type named a generic std struct at all — so an ordinary
-// unrepresentable `Foo<Bar>` keeps falling through to its own refusal.
-//
-// The identity check is the ANCHOR, not the name: `g.genStructs` was built from
-// this module's own scope by stdGenStructAnchorsOf, which requires the analyzer's
-// (Origin, Name) rule AND the declaration's validated shape.
-//
-// A type ARGUMENT is resolved by the ordinary g.typeOf, so `Set<List<Int>>` works
-// and `Set<SomeUserStruct>` reaches this module's own instance table rather than
-// the process-wide one. What still refuses is an argument no instance can be
-// built over at all — one whose own kind is invalid, or one for which a field's
-// kind cannot be built.
-func (g *gen) stdGenStructTypeOf(t *ast.GenericType) (kind, bool) {
-	g.loadStdGenStructs()
-	a := g.genStructs[t.Name]
-	if a == nil {
-		return kindInvalid, false
-	}
-	if _, declaredHere := g.types[t.Name]; declaredHere && !g.stdGenStructDeclaringModule(a) {
-		// A module declaring its own `Set` wins, which is the analyzer's own
-		// shadowing rule. Unreachable while std re-exports `Set` through the
-		// prelude — checkReservedTypeName rejects the redeclaration outright —
-		// and honoured rather than asserted, because the reservation is a
-		// front-end property this file does not own.
-		//
-		// THE DECLARING MODULE IS EXEMPT. `std/random` declares `Generator`,
-		// so `declaredHere` is TRUE throughout the module's own gen, and without
-		// the exemption every `Generator<T>` in its own signatures would resolve
-		// to kindInvalid and each member would refuse for naming its OWN type.
-		//
-		// A module is not shadowing itself: its declaration IS the anchor's
-		// subject, validated as such by stdGenStructAnchorsOf against the
-		// analyzer's (Origin, Name) identity. So the exemption is the same
-		// identity rule the anchor was built from, read one step further.
-		return kindInvalid, false
-	}
-	if len(t.Params) != len(a.spec.params) {
-		return kindInvalid, false
-	}
-	args := make([]kind, len(t.Params))
-	for i, p := range t.Params {
-		args[i] = g.typeOf(p)
-	}
-	k, ok := g.genStructInstance(a.spec, args...)
-	if !ok {
-		// Claimed and refused, rather than declined: declining would report
-		// `generic type (Set)`, naming the container — which lowers — instead of
-		// the argument, which does not. That is the mis-naming prelude.go's
-		// preludeSpecFor exists to correct.
-		g.reject("generic std struct at a package-relative type argument",
-			typeText(t), t)
-		return kindInvalid, true
-	}
-	return k, true
-}
 
 // genStructOf reads a kind back to the spec it instantiates and its type
 // arguments, so an operation arm can ask "is this a Set" by SPEC POINTER rather
@@ -745,7 +688,7 @@ func genStructOf(k kind) (*stdGenStructSpec, []kind, bool) {
 // genStructOfType is inferred.go's projection: the instance the checker solved
 // for a position the program never annotated.
 //
-// `stdGenStructTypeOf` is the ANNOTATION door and this is the INFERENCE door.
+// `typeOf` is the ANNOTATION door and this is the INFERENCE door.
 // These rows have a process-wide `*typeDef` each, so without this arm
 // `Set<Int>` would lower as an annotation and refuse under inference, the
 // asymmetry inferred.go's own Map arm says must not happen.

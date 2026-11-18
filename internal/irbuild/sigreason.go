@@ -211,7 +211,7 @@ func (g *gen) genericRefusal(t *ast.GenericType) (string, string, bool) {
 		return g.genericArgRefusal(t)
 	}
 	if (t.Name == "List" || t.Name == "Iter") && len(t.Params) == 1 {
-		// `Iter<T>` is structuralTypeOf's lowered sequence, so it too fails
+		// `Iter<T>` is typeOf's lowered sequence, so it too fails
 		// only through its element.
 		return g.genericArgRefusal(t)
 	}

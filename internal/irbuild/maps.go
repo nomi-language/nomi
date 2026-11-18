@@ -97,16 +97,6 @@ func mapKindIn(g *gen, key, val kind) kind {
 	return kind{tag: tagMap, comp: internComp(g, "Map<"+key.nomi()+", "+val.nomi()+">", key, val)}
 }
 
-// mapTypeOf reads the annotation `Map<K, V>`, reporting whether the generic
-// type named a Map at all so an unrepresentable `Foo<Bar>` keeps its own
-// refusal.
-func (g *gen) mapTypeOf(t *ast.GenericType) (kind, bool) {
-	if t.Name != "Map" || len(t.Params) != 2 {
-		return kindInvalid, false
-	}
-	return g.mapKind(g.typeOf(t.Params[0]), g.typeOf(t.Params[1])), true
-}
-
 // --- literals ---------------------------------------------------------------
 
 // mapKeyOK reports whether key has a structural hash and equality, refusing

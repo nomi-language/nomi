@@ -977,13 +977,9 @@
 // program template is. The signatures are std's source: while they
 // resolve, `srcFA` returns std's file, so a position-keyed lookup
 // (`Maybe<String>` in `Matcher.find_in`) reads what the checker recorded
-// there, and a type expression naming no substituted type parameter
-// resolves in the declaring module's scope (`stdTypeKind`), so `ToJson`'s
-// `Json` needs no import and stays std's in a file that declares its own
-// `Json`. A type expression neither resolves is looked up by name in this
-// file's tables only when its head name means the same declaration here as
-// in std's file (`stdSrcShadowed`); otherwise that function is a signature
-// gap. A file that binds a prelude enum's name to its own type (`struct
+// there, and a type expression's kind is the projection of the type std's
+// checker recorded for it (`typeOf`), so `ToJson`'s `Json` needs no import
+// and stays std's in a file that declares its own `Json`. A file that binds a prelude enum's name to its own type (`struct
 // Fragment`) keeps std's declaration as a by-position anchor
 // (`preludeAnchorsOf`).
 //
@@ -1338,7 +1334,7 @@
 // target's name where the file sees it and otherwise by the declaration
 // the checker resolved the call to (qualOwner, resolvedOwnerPlan). A validated type, or a `type` over a subtype, has a
 // def, and its `try_from` is its TryFrom impl's; a generic one takes the
-// base at its impl's parameters (refinementBaseKind) and is built at the
+// base at its impl's parameters and is built at the
 // type arguments the checker solved for the generated `unchecked` node.
 //
 // `struct Span ... when ... end` is an ordinary struct; only its
@@ -1370,9 +1366,9 @@
 // test holds that.
 //
 // A generic subtype is its base at its type arguments: an annotation
-// `NonEmptyList<Int>` is List<Int>'s kind (genericRefinementKind, which
-// projects the base with the declaration's parameters standing for the
-// arguments), and so is a type the checker solved to one. In a std
+// `NonEmptyList<Int>` is List<Int>'s kind (project's subtype arm, over the
+// checker's type for the annotation), and so is a type the checker solved
+// to one. In a std
 // signature, `BoundedRange<Int>` in `Generator.int`, it is the base's
 // signature kind at the written arguments (stdGenericRefinementKind),
 // which the shared lowering retains as it does a body over the base. A

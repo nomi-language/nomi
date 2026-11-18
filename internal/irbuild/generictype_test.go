@@ -92,7 +92,7 @@ func TestGenericInstanceAtATypeParameterIsRefused(t *testing.T) {
 //
 // "The file refuses" does not discriminate here: a witness field can refuse
 // through a path that fires either way (a `Set<T>` field has
-// `stdGenStructTypeOf` calling `g.reject` directly; a generic enum's own
+// `typeOf` calling `g.reject` directly; a generic enum's own
 // declaration is replayed by typeDecl). The invariant does: an instance's
 // member count equals the template's, or the instance is not lowerable. So the
 // guard reads `g.genericInstOrder` and the template's own declaration, and

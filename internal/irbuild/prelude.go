@@ -603,31 +603,6 @@ func (g *gen) preludeInstanceOf(spec *preludeSpec, args []kind) kind {
 	return named(d)
 }
 
-// preludeTypeOf reads the annotation `Maybe<Int>` / `Result<Int, String>`.
-//
-// Reports whether the generic type named a prelude enum at all, so an ordinary
-// unrepresentable `Foo<Bar>` keeps falling through to its own refusal.
-func (g *gen) preludeTypeOf(t *ast.GenericType) (kind, bool) {
-	a, _, isPrelude := g.preludeAt(t.Line, t.Col)
-	if !isPrelude {
-		return kindInvalid, false
-	}
-	if len(t.Params) != len(a.spec.params) {
-		// The checker would have rejected this; answering kindInvalid rather
-		// than indexing past the spec keeps a malformed tree from panicking.
-		return kindInvalid, true
-	}
-	args := make([]kind, len(t.Params))
-	for i, p := range t.Params {
-		args[i] = g.typeOf(p)
-		// kindInvalid: propagates — type resolution; typeOf`s caller rejects `non-scalar` by position.
-		if args[i] == kindInvalid {
-			return kindInvalid, true
-		}
-	}
-	return g.preludeInstance(a, args), true
-}
-
 // preludeReturn is the enum type a constructor signature returns, or nil.
 func preludeReturn(ty analysis.Type) *analysis.EnumType {
 	ft, isFunc := ty.(*analysis.FuncType)

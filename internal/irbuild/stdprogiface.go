@@ -24,11 +24,9 @@ import (
 //     interface, as ifaceInstAt builds a generic interface's instance: the
 //     same resolveIface over the declaration, so its method kinds are this
 //     gen's. The declaration is std's source, so while it resolves srcFA
-//     answers std's file (withStdSrc) and a type expression naming no
-//     substituted parameter resolves in std's scope (stdSrcTypeOf): std's
-//     `Json` stays std's in a file that declares its own. A type the anchors
-//     miss is not resolved through a name this file binds to another
-//     declaration (stdSrcShadowed). A generic
+//     answers std's file (withStdSrc), and a type expression's kind is the
+//     projection of the type std's checker recorded for it (typeOf): std's
+//     `Json` stays std's in a file that declares its own. A generic
 //     interface's def is its template, instantiated per type arguments by
 //     ifaceInstAt.
 //   - THE METHOD SYMBOLS ARE THE PROGRAM'S, not the gen's: no unit declares
@@ -243,36 +241,10 @@ func (g *gen) stdProgIfaceOf(sym *analysis.Symbol) *ifaceDef {
 	return d
 }
 
-// stdSrcTypeOf is te, written in the std file being resolved (stdSrc),
-// resolved in that module's scope (stdTypeKind), when it names no type
-// parameter this gen substitutes and the module's anchors resolve it.
-func (g *gen) stdSrcTypeOf(te ast.TypeExpr) (kind, bool) {
-	names := map[string]bool{}
-	walkNames(te, names, pickAnyName)
-	for name := range names {
-		if _, subst := g.genericSubstKind(name); subst {
-			return kindInvalid, false
-		}
-	}
-	anchors, cached := g.stdSrcAnchors[g.stdSrc]
-	if !cached {
-		anchors = stdAnchorsOf(g.stdSrc)
-		if g.stdSrcAnchors == nil {
-			g.stdSrcAnchors = map[*analysis.FileAnalysis]stdAnchors{}
-		}
-		g.stdSrcAnchors[g.stdSrc] = anchors
-	}
-	// kindInvalid: lookup — a miss answers false, and the caller resolves the type its usual way, which refuses what nothing resolves.
-	if k := stdTypeKind(te, anchors); k != kindInvalid {
-		return k, true
-	}
-	return kindInvalid, false
-}
-
 // withStdSrc makes std module's file the source srcFA answers, for
 // resolving the signatures of an interface it declares (resolveIface), and
 // returns what restores the previous source. `Maybe<String>` in `Matcher.find_in` is
-// resolved by the position std wrote it at (preludeTypeOf), which only std's
+// resolved by the position std wrote it at (typeOf), which only std's
 // file records; this file's maps hold nothing, or something else, there.
 func (g *gen) withStdSrc(module string) func() {
 	prev := g.stdSrc
@@ -280,39 +252,6 @@ func (g *gen) withStdSrc(module string) func() {
 		g.stdSrc = lib.Files[module]
 	}
 	return func() { g.stdSrc = prev }
-}
-
-// stdSrcShadowed reports whether te, written in the std file being
-// resolved (stdSrc) and missed by its anchors (stdSrcTypeOf), is headed by a
-// name this file binds to a different declaration than std's file does.
-// The arms typeOf falls through to look a head name up in this gen's
-// tables, where this file's own `Json` would stand in for std's; nominal
-// identity is the declaring file, so such a name is refused here and its
-// function is a gap of its own, while the interface still lowers. A name
-// this file does not bind is std's alone (`k: ToJson = xs` needs no import
-// of `Json`), and a type parameter being substituted is this gen's.
-// Components are asked on their own as typeOf recurses into them.
-func (g *gen) stdSrcShadowed(te ast.TypeExpr) bool {
-	var name string
-	switch t := te.(type) {
-	case *ast.SimpleType:
-		name = t.Name
-	case *ast.GenericType:
-		name = t.Name
-	case *ast.QualifiedType:
-		name = t.Module
-	default:
-		return false
-	}
-	if _, subst := g.genericSubstKind(name); subst {
-		return false
-	}
-	here := resolvedTypeSymbol(g.fa, name)
-	if here == nil {
-		return false
-	}
-	there := resolvedTypeSymbol(g.stdSrc, name)
-	return there == nil || there.Node != here.Node
 }
 
 // stdProgTemplate is the declaration of a std generic interface's template

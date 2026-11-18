@@ -352,7 +352,7 @@ func TestChannelDefsArePackageNeutral(t *testing.T) {
 // The two paths are the ANNOTATION door (`typeOf` over a written type
 // expression) and the INFERENCE door (`project` over the type the CHECKER
 // solved). They share no code: one walks an `*ast.TypeExpr` through
-// stdGenHostTypeOf / stdMarkerNamed / stdGenStructTypeOf, the other walks an
+// typeOf / stdMarkerNamed / typeOf, the other walks an
 // `analysis.Type` through genHostOfType / stdMarkerOfType / genStructOfType. An
 // arm present in one and absent in the other is the defect this catches.
 //

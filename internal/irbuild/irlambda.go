@@ -743,7 +743,7 @@ func irCallableValueKind(k kind) bool {
 // irRetainedSeqKind is a lowered `Iter<T>` over a retained element: a value
 // like any other, held as the `rt.Seq` closure, in a binding, a parameter, a
 // result, a field, a payload or an element. A declared `Iter<T>` has this
-// kind too (structuralTypeOf), and a source entering one is viewed (seqView).
+// kind too (typeOf), and a source entering one is viewed (seqView).
 func irRetainedSeqKind(k kind) bool {
 	return k.tag == tagSeq && k.comp != nil && len(k.comp.parts) == 1 && (irCallableValueKind(k.comp.parts[0]) || k.comp.parts[0] == kindUnit)
 }

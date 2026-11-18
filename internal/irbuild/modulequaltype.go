@@ -428,7 +428,7 @@ func (g *gen) qualifiedStdGenericKind(qualifier string, gt *ast.GenericType) (ki
 	case *analysis.EnumType:
 		// `maybe.Maybe<Int>`, `result.Result<Int, String>`: a prelude enum
 		// named through its std file's qualifier is the instance the bare
-		// name gives (preludeTypeOf), found by the declaration it binds.
+		// name gives (typeOf), found by the declaration it binds.
 		return g.qualifiedPreludeKind(sym, gt)
 	default:
 		return kindInvalid, false
@@ -454,7 +454,7 @@ func (g *gen) qualifiedStdGenericKind(qualifier string, gt *ast.GenericType) (ki
 
 // qualifiedPreludeKind is the prelude instance a qualified generic enum names
 // (`maybe.Maybe<Int>`): the declaration the qualifier's scope binds selects
-// the anchor, and the arguments instantiate it as preludeTypeOf's do. A
+// the anchor, and the arguments instantiate it as typeOf's do. A
 // generic enum that is no prelude family is not answered here.
 func (g *gen) qualifiedPreludeKind(sym *analysis.Symbol, gt *ast.GenericType) (kind, bool) {
 	g.loadPreludes()
