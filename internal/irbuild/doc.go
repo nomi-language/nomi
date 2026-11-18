@@ -248,16 +248,18 @@
 // record leaves to dispatch whose receiver the builder holds as a value of
 // a known type: a call in an interface's default whose implementing
 // block has no checker type (the impl index in `concreteInterfacePlan`), a
-// value written `as` an interface, which stays the value it is, a call the
-// builder writes with a record whose For is a known type and no Impl (a
-// synthesized `Debug.inspect`: `foreignIfacePlan`, `stdIfacePlan`,
+// value written `as` an interface, which the builder holds as the value it
+// is although the checker records the interface, a derived Debug body's
+// `Debug.inspect` of a std type whose universal Debug the checker does not
+// register (For a known type, no Impl: `foreignIfacePlan`,
 // `siblingReceiverPlan`), and a type parameter's the instance's types do
 // not resolve (a parameter whose frame has no checker type,
 // `maxSubstWithoutCheckerTypes`, as a std interface default's instance at
-// a std interface value's dispatch entry binds its `self` by kind alone;
-// a type argument with several blocks, as `Box.holds` over a Box that
-// implements Holds twice). They serve calls with no record (code the
-// builder writes, such as an interpolation hole's `Display.to_string`),
+// a std interface value's dispatch entry binds its `self` by kind alone).
+// A receiver that implements a generic interface at several type
+// arguments is resolved by the call's interface instance
+// (Symbol.CallInterface), which the record carries. They serve calls
+// with no record (code the builder writes, such as an interpolation hole's `Display.to_string`),
 // and one kind of record-named call the declaration lookup does not
 // reach: a function of a program's block over a std container called with
 // no operand of the container (`List.from_sql(value)`), whose instance
