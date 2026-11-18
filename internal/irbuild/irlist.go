@@ -1,6 +1,7 @@
 package irbuild
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -273,6 +274,14 @@ func emptyLiteralShape(n ast.Node) (spreadJoin, bool) {
 // emptySentinel is the untyped empty literal of shape, where neither the
 // checker's record nor the position types it.
 func (bl *irScalarBuilder) emptySentinel(at ast.Node, shape spreadJoin) (ir.Temp, kind, bool, bool) {
+	if substVerify {
+		// Under test and NOMI_SUBST_VERIFY, a literal neither the record
+		// nor the position types stops the build, so a form emptyLiteral
+		// misses is found where it is made.
+		line, col := nodePos(at)
+		panic(fmt.Sprintf("irbuild: an empty literal at %s:%d:%d that neither its record (%s) nor its position types",
+			bl.g.nomiPath, line, col, bl.g.checkedKind(at).nomi()))
+	}
 	pos := bl.g.irNodePos(at)
 	var dst ir.Temp
 	pure := false
@@ -635,6 +644,14 @@ func (bl *irScalarBuilder) coerceEmpty(at ast.Node, v ir.Temp, have, want kind) 
 			return rebuilt, want, true
 		}
 		return v, have, false
+	}
+	if substVerify {
+		// Every empty collection is built at its kind (emptyOf), so under
+		// test and NOMI_SUBST_VERIFY one reaching here to be retyped is a
+		// form that still makes a placeholder kind.
+		line, col := nodePos(at)
+		panic(fmt.Sprintf("irbuild: an empty collection retyped from %s to %s at %s:%d:%d",
+			have.nomi(), want.nomi(), bl.g.nomiPath, line, col))
 	}
 	n := ir.NewCopy(bl.g.irNodePos(at), bl.f.NewTemp(), v)
 	bl.b.Append(n)
