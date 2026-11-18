@@ -454,7 +454,14 @@ func LoadManifest(dir string) (*Manifest, error) {
 		}
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	return parseManifestData(data, path, isStdlibManifestDir(dir), func() []string { return toolTables(dir) })
+	return ParseManifestIn(dir, data)
+}
+
+// ParseManifestIn parses data as the nomi.toml of the directory dir, as
+// LoadManifest parses the file there: a table named for a module the
+// project requires is its tools'.
+func ParseManifestIn(dir string, data []byte) (*Manifest, error) {
+	return parseManifestData(data, filepath.Join(dir, "nomi.toml"), isStdlibManifestDir(dir), func() []string { return toolTables(dir) })
 }
 
 // ParseManifestData parses nomi.toml content from a byte slice and

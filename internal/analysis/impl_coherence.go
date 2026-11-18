@@ -1047,10 +1047,12 @@ func PopulateProjectTypeMethodSymbols(idx *ProjectImplIndex, filesByKey map[stri
 // one beside a concrete one, are the overlap checkImplInstantiations
 // reports at the impl.
 //
-// A derive beside a hand-written impl is such a pair, and its error says
-// so (implCollisionError): the spec's `derive ... conflicts with a
-// hand-written impl` message, whichever spelling each names the
-// interface by.
+// A derive beside a hand-written impl in the same module is such a pair,
+// and its error says so (implCollisionError): the spec's `derive ...
+// conflicts with a hand-written impl` message, whichever spelling each
+// names the interface by. A hand-written impl that collides with another
+// module's derived one, as a program's `impl Equatable for Bool` does with
+// std's, is a duplicate that names both modules.
 func detectImplCollisions(
 	index map[string]map[string][]*ast.FuncDef,
 	files map[*ast.FuncDef]string,
@@ -1429,17 +1431,24 @@ func implCollisionError(
 	msg := fmt.Sprintf(
 		"duplicate impl: `%s` is implemented for `%s` by modules %s (function `%s`); a type implements an interface once at each set of type arguments",
 		label, recv, strings.Join(mods, ", "), method)
-	derived, written := false, false
+	// A derive beside a hand-written impl in its own module (spec §12
+	// *Derive*): the derive sits in the type's file, so the two are one
+	// author's. A derived impl in another module, std's derived Equatable
+	// for Bool among them, is the other half of a duplicate like any impl.
+	derivedIn, writtenIn := map[string]bool{}, map[string]bool{}
 	for _, fn := range group {
 		if !IsSynthesizedLine(fn.Line) {
-			written = true
+			writtenIn[files[fn]] = true
 		} else if deriveSupported[iface] && !fn.AutoSynth {
-			derived = true
+			derivedIn[files[fn]] = true
 		}
 	}
-	if derived && written {
-		// A derive beside a hand-written impl (spec §12 *Derive*). The
-		// anchor is the hand-written one.
+	beside := false
+	for m := range derivedIn {
+		beside = beside || writtenIn[m]
+	}
+	if beside {
+		// The anchor is the hand-written one.
 		msg = fmt.Sprintf(
 			"`derive %s for %s` conflicts with a hand-written `impl %s for %s` block — a derived impl is synthesized whole, so it cannot coexist with a manual impl; drop one",
 			iface, recv, iface, recv)

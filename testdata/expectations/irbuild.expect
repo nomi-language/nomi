@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 382
+records 385
 declared-cases 0
 failing 85
 C assert_subject_test.nomi@295b6bb031afecb5
@@ -8542,6 +8542,38 @@ T       n
 T         = 3
 T test result: FAILED. 1 passed, 5 failed
 T
+C main.nomi@013700ea98b7ea66
+E 0
+N 0
+H 4248ac9fb32a7ae546953b3312b6e61fc60896f6711efb67c2f4071160004fe8
+S -- main.nomi 485 --
+S import std::io
+S import std::json.{FromJson, Json, ToJson}
+S
+S typealias Key String
+S
+S typealias Counts Map<Key, Int>
+S
+S struct Tally
+S     counts: Counts
+S     by_name: Map<String, Int>
+S     names: List<String>
+S end
+S
+S derive Equatable for Tally
+S derive ToJson for Tally
+S derive FromJson for Tally
+S
+S fn main()
+S     t = Tally{counts: {"a" => 1}, by_name: {"b" => 2}, names: ["c"]}
+S     io.print(Json.to_string(ToJson.to_json(t)))
+S     io.print("${FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)}")
+S end
+S
+S
+T {"counts":{"a":1},"by_name":{"b":2},"names":["c"]}
+T True
+T
 C main.nomi@01f70f41fbe02ef4
 E 0
 N 0
@@ -8914,6 +8946,105 @@ T 1
 T 0
 T --- stderr ---
 T line 5: `NonZeroInt.try_from(n)` found nothing
+T
+C main.nomi@b2effdd841ce139e
+E 0
+N 0
+H 112f29f08558d075af0d2f7833c164a535d5238b5f0777c30307bdb72c926179
+S -- main.nomi 569 --
+S import std::io
+S
+S struct Circle
+S     radius: Float
+S end
+S
+S enum Shape
+S     embeds Circle
+S     Point
+S end
+S
+S derive Equatable for Circle
+S
+S derive Equatable for Shape
+S
+S fn same(value: Shape, other: Shape) -> String
+S     case value
+S         .Circle{radius: _} -> "${value == other} ${other != value}"
+S         .Point -> "point"
+S     end
+S end
+S
+S fn main()
+S     c = Circle{radius: 1.0}
+S     s: Shape = Shape.Point
+S     io.print("${c == s} ${s != c} ${c == Circle{radius: 1.0}}")
+S     io.print(same(Circle{radius: 1.0}, Circle{radius: 1.0}))
+S     io.print(same(Circle{radius: 1.0}, Shape.Point))
+S end
+S
+S
+T False True True
+T True False
+T False True
+T
+C main.nomi@b5b4c32cf20badf4
+E 0
+N 0
+H 04aef79fb985b0dee16d87ba18014ef9b4c6f18bd7fdac0d62c7f1bb1b7a92d1
+S -- main.nomi 892 --
+S import std::io
+S
+S interface Ranked
+S     fn rank(value: self) -> Int
+S
+S     fn beats(a: self, b: self) -> Bool where self: Comparable and Equatable
+S         a > b and a != b
+S     end
+S end
+S
+S struct Card
+S     n: Int
+S end
+S
+S derive Equatable for Card
+S
+S impl Comparable for Card
+S     fn compare(a: Card, b: Card) -> Ordering
+S         Int.compare(a.n, b.n)
+S     end
+S end
+S
+S impl Ranked for Card
+S     fn rank(c: Card) -> Int
+S         c.n
+S     end
+S end
+S
+S struct Pair
+S     a: Int
+S     b: Int
+S end
+S
+S impl Comparable for Pair
+S     fn compare(x: Pair, y: Pair) -> Ordering
+S         Int.compare(x.a + x.b, y.a + y.b)
+S     end
+S end
+S
+S impl Ranked for Pair
+S     fn rank(p: Pair) -> Int
+S         p.a + p.b
+S     end
+S end
+S
+S fn main()
+S     io.print("${Ranked.beats(Card{n: 2}, Card{n: 1})} ${Card.beats(Card{n: 1}, Card{n: 1})}")
+S     io.print("${Pair.beats(Pair{a: 1, b: 3}, Pair{a: 2, b: 1})} ${Ranked.beats(Pair{a: 1, b: 1}, Pair{a: 2, b: 2})}")
+S end
+S
+S
+T True False
+T True False
 T
 C main.nomi@dfe50c0afca81c9f
 E 1

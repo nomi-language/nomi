@@ -1326,13 +1326,13 @@ func (fa *FileAnalysis) implsContext() []ImplTables {
 	}
 	p := fa.Program()
 	if fa.Impls != nil {
-		tables = append(tables, implTablesFor(fa.Impls, p.ImplIndex, p.unindexedOrigins))
+		tables = append(tables, implTablesFor(fa.Impls, p.ImplIndex, p.unindexed()))
 	}
 	if p.ImplIndex != nil {
-		tables = append(tables, implTablesFor(p.ImplIndex.Impls, p.ImplIndex, p.unindexedOrigins))
+		tables = append(tables, implTablesFor(p.ImplIndex.Impls, p.ImplIndex, p.unindexed()))
 	}
 	if p.unindexedImpls != nil {
-		tables = append(tables, implTablesFor(p.unindexedImpls, p.ImplIndex, p.unindexedOrigins))
+		tables = append(tables, implTablesFor(p.unindexedImpls, p.ImplIndex, p.unindexed()))
 	}
 	return tables
 }
@@ -20593,7 +20593,7 @@ func (c *checker) interfacesImplementedBy(typeName, origin string) []ifaceIdenti
 					continue
 				}
 				seen[id] = true
-				if p.ImplIndex.suppliesOrigin(origin, typeName, ifaceOrigin, iface, p.unindexedOrigins) {
+				if p.ImplIndex.suppliesOrigin(origin, typeName, ifaceOrigin, iface, p.unindexed()) {
 					out = append(out, id)
 				}
 			}

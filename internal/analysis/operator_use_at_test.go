@@ -125,3 +125,38 @@ end
 		t.Errorf("with no type for T: %+v (resolved %v), want the record unchanged", use, resolved)
 	}
 }
+
+// Inside an interface default, `self` is the implementor, which each
+// instance of the default binds: an operator over it records
+// OperatorPerInstance and its bound, as one over a type parameter does,
+// and OperatorUseAt answers it at the implementor. A value annotated with
+// the interface's name is an interface value, which dispatches.
+func TestOperatorUseAt_ADefaultsSelfIsAnsweredAtTheImplementor(t *testing.T) {
+	fa, errs := checkEntry(t, `interface Scale
+    fn bigger(a: self, b: self) -> Bool where self: Comparable and Equatable
+        a > b and a != b
+    end
+end
+
+fn same(a: Scale, b: Scale) -> Bool
+    a == b
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	forms := map[string]*analysis.OperatorUse{}
+	for n, use := range fa.Operators {
+		if b, ok := n.(*ast.Binary); ok {
+			forms[b.Op] = use
+		}
+	}
+	for op, bound := range map[string]string{">": "Comparable", "!=": "Equatable"} {
+		if use := forms[op]; use == nil || use.Form != analysis.OperatorPerInstance || use.Bound != bound {
+			t.Errorf("%s over a default's self: %+v, want OperatorPerInstance through %s", op, use, bound)
+		}
+	}
+	if use := forms["=="]; use == nil || use.Form != analysis.OperatorDispatched {
+		t.Errorf("== over two interface values: %+v, want OperatorDispatched", use)
+	}
+}

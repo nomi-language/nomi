@@ -20,6 +20,7 @@ in the [standard library reference](/reference/). To install `nomi`, see
 | `nomi run --web <file>` | Serve a browser build on localhost and rebuild it on a change ([A program in the browser](#a-program-in-the-browser)). |
 | `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
 | `nomi check <path>` | Check a program without running it, as text or JSON ([Checking](#checking-nomi-check)). |
+| `nomi capabilities [path]` | Print what a program reaches outside itself, and with `--write` write the `[capabilities]` table that allows it ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). |
 | `nomi fmt [-w\|-l\|-d\|-check] <paths>` | Format source ([Formatting](#formatting)). |
 | `nomi` | The REPL ([The REPL](#the-repl)). |
 | `nomi build <file>` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
@@ -254,6 +255,116 @@ checked, and a summary last.
   through an importer that loads it names it as `through`.
 
 The exit status is the same as in text mode.
+
+### What a program reaches: `nomi capabilities`
+
+`nomi capabilities [path]` prints what the programs `nomi check path`
+checks reach outside themselves, whether or not `nomi.toml` has a
+`[capabilities]` table ([Capability lists](#capability-lists)). The path is
+a project directory or a file, the current directory by default. It
+counts what the check counts: `main`, the boot and the exported functions,
+then the test cases.
+
+```
+std            std::io
+std_in_tests   std::fs, std::instant
+go             github.com/nomi-language/nomi/lib/sql/sqlite
+go_in_tests    (none)
+
+modules
+  github.com/nomi-language/nomi/lib/sql/examples/shop (this project)
+    std::instant (tests only), std::io
+  github.com/nomi-language/nomi/lib/sql/migrate
+    nothing
+  github.com/nomi-language/nomi/lib/sql/sqlite
+    binds Go
+  github.com/nomi-language/nomi/lib/sql/sqlkit
+    std::fs (tests only)
+
+nomi.toml has no [capabilities] table; nomi capabilities --write writes this one
+```
+
+The four lists are the tightest table the check passes: `std` holds what
+`main`, the boot and the exported functions reach, `std_in_tests` what
+only the tests reach beyond that, and `go` and `go_in_tests` the same for
+the modules whose files bind Go. Under `modules` is each module the
+program's code comes from, the project first, with the std modules its
+own files reach and whether it binds Go; `(tests only)` marks what only
+the tests reach. When `nomi.toml` has a table, the report ends with how it
+differs, one name per line: `missing` for a name the program reaches that
+the list lacks, and `unused` for a name the list holds that nothing there
+needs. An unused name is not an error. The last line says whether `nomi
+check` passes the table.
+
+`--write` writes that table into `nomi.toml`: `std`, then `std_in_tests`,
+`go` and `go_in_tests` when they hold a name, and under
+`[capabilities.modules]` an entry for the project and for each module it
+requires whose Nomi files the program loads, `[]` for one that reaches
+nothing. It replaces the lines of the two tables, from each header to its
+last key, and keeps `require_module_lists` as the file has it. Every other
+line, comments included, stays as it was; a table the file lacks is added
+at its end. It prints the table, and when the file had one, each name it
+added and removed, so a wider table never goes unnoticed. A second run
+with no change to the code writes nothing and says the table is current.
+A program a dependency's own `nomi.toml` holds to less than its code
+reaches is still refused, and the report names each such call, since only
+that module's table can allow it.
+
+`--why <name>` prints each call that reaches a std module (`--why
+std::fs`) or a `go:` name, or each call a module's files make (`--why
+github.com/nomi-language/nomi/lib/sql/sqlite`), at the call, with the
+chain a refusal's help gives:
+
+```
+1 call reaches std::fs:
+  rules.nomi:4:5 in example.com/pricing
+    reached from `main`; `main` calls `load`
+```
+
+A name the program does not reach is an error that lists what it does.
+
+A program that does not check prints the check's errors and exits 1, as
+`nomi check` does. A program with Go bindings is reported without its Go
+built.
+
+`--format json` prints the same facts as one JSON object:
+
+```json
+{
+  "project": "example.com/app",
+  "std": ["std::fs", "std::io"],
+  "std_in_tests": ["std::instant"],
+  "go": [],
+  "go_in_tests": [],
+  "modules": [
+    {"path": "example.com/app", "project": true, "std": ["std::instant", "std::io"], "std_tests_only": ["std::instant"], "binds_go": false},
+    {"path": "example.com/pricing", "std": ["std::fs"], "std_tests_only": [], "binds_go": false}
+  ],
+  "table": {"changes": [{"change": "add", "list": "std", "name": "std::fs"}], "refused": 1},
+  "written": false,
+  "declared_less": []
+}
+```
+
+- `std`, `std_in_tests`, `go` and `go_in_tests` are the tightest table's
+  lists.
+- Each of `modules` has its `path`, `project` for the project's own,
+  `std` for every std module its files reach and `std_tests_only` for
+  those only the tests reach, `binds_go`, and `go_tests_only` when only
+  the tests reach its bindings.
+- `table` is null when `nomi.toml` has no table. Its `changes` are what
+  `--write` adds to and removes from it: `change` is `add` or `remove`,
+  `list` is `std`, `std_in_tests`, `go`, `go_in_tests` or `modules`, with
+  the entry's `module` for `modules`, and `name` is empty for an entry
+  with no names. `refused` is how many calls `nomi check` refuses under
+  the table.
+- `written` says whether `--write` wrote `nomi.toml`.
+- `declared_less` is each `module` and `name` a dependency's own table
+  does not allow its own code.
+
+With `--why`, the object is the `name` asked about and its `calls`, each
+with its `name`, `module`, `site`, `callee`, `tests` and `reach`, the
+chain in words.
 
 ### Tools: `nomi tool`
 
@@ -1198,6 +1309,8 @@ A project with Go bindings is checked the same way, over the std calls it reache
 
 A project can list what its program may reach outside itself, in a `[capabilities]` table in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more. Capability classes ([above](#capability-classes)) are what a build target lacks; capability lists are what a project allows. A project with no `[capabilities]` table is not held to anything.
 
+**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest table the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the table and the program differ, and `--why <name>` says which calls reach a name.
+
 ```toml
 # nomi.toml
 [capabilities]
@@ -1264,7 +1377,7 @@ These std functions cross into Go and are outside calls, by the module that decl
 
 **What a module is charged for.** A call is charged to the module whose file holds it, and a module's list holds only those calls. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it. A handle the program opens and passes in is the program's call; the dependency's use of it is inside.
 
-**When it is checked.** `nomi check` holds `main`, the boot and the exported functions to `std` and `go`, and the test cases to those with `std_in_tests` and `go_in_tests`. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` is saved.
+**When it is checked.** `nomi check` holds `main`, the boot and the exported functions to `std` and `go`, and the test cases to those with `std_in_tests` and `go_in_tests`. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls reach std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` is saved.
 
 **Why a call counts though it may never run.** The check walks what the program can reach, as `nomi build` does to choose what a build keeps, and counts every call it can reach whether or not a run takes it: a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface; every `Display` or `Debug` body once the program displays or inspects a value; every `Equatable` and `Hashable` body once it compares or hashes values; a `once`'s initializer when the program reads it; and the boot. The diagnostic's help line gives the chain from a root, each step in those words.
 
@@ -1779,6 +1892,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). Programs read it from `startup.env`. |
 | `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colours diagnostics and test reports even into a pipe; `never` (or `0`, `false`, `no`) never colours them. Otherwise `NO_COLOR` or `TERM=dumb` turns colour off, `CLICOLOR_FORCE` turns it on, and colour goes only to a terminal. |
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
+| `NOMI_ALL_CALLS` | Any value prints every call `[capabilities]` lists refuse, not the first of each name, as `--all-calls` does ([Capability lists](#capability-lists)). |
 | `NOMI_DEBUG_LOWERING` | For work on the compiler. Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)). |
 | `NOMI_GO` | The `go` command, or a Go root, that builds Go bindings, ahead of the `go` on `PATH` and the downloaded toolchain ([The Go toolchain](#the-go-toolchain)). |
 | `NOMI_GO_DOWNLOAD_URL` | Where the managed Go toolchain is downloaded from, in place of `https://go.dev/dl/`. |

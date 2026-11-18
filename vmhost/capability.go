@@ -450,6 +450,13 @@ type OutsideCall struct {
 	at ir.Pos
 }
 
+// ReachText says how the walk reached c, in the words a refusal's help
+// line uses (vm.ReachText): from the root its chain starts at, each step
+// with the kind of edge that took it.
+func (c OutsideCall) ReachText() string {
+	return vm.ReachText(c.Chain, c.Edge, c.Callee)
+}
+
 // OutsideCalls is every outside call the program reaches from the roots r
 // names, in position order: each crossing of a std host function or VM
 // intrinsic marked outside (internal/stdlibbindings, "Outside calls"), each
@@ -529,6 +536,9 @@ type NotAllowed struct {
 	// Host reports that the list is the one the host holds the program to
 	// (WithCapabilities, WithGo), not nomi.toml's.
 	Host bool
+	// Tests reports that the call is reached from test cases, so the
+	// program's list holds std_in_tests or go_in_tests too.
+	Tests bool
 }
 
 // OutsideCallsNotAllowed is every outside call the program reaches from the
@@ -607,12 +617,73 @@ func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared
 			if binder != "" {
 				allowed = own.Go
 			}
-			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, Binder: binder, Allowed: allowed, EntryDenies: entryDenies, ProgramDenies: programDenies})
+			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, Binder: binder, Allowed: allowed, EntryDenies: entryDenies, ProgramDenies: programDenies, Tests: tests})
 		case entryDenies:
-			out = append(out, NotAllowed{OutsideCall: c, Over: module, Allowed: entry, ProgramDenies: programDenies})
+			out = append(out, NotAllowed{OutsideCall: c, Over: module, Allowed: entry, ProgramDenies: programDenies, Tests: tests})
 		case programDenies:
-			out = append(out, NotAllowed{OutsideCall: c, Binder: binder, Allowed: program})
+			out = append(out, NotAllowed{OutsideCall: c, Binder: binder, Allowed: program, Tests: tests})
 		}
+	}
+	return out
+}
+
+// Walk is the outside calls one walk over a program reaches
+// (OutsideCalls): from main, the boot and the exported functions, or, with
+// Tests, from the test cases.
+type Walk struct {
+	Tests bool
+	Calls []OutsideCall
+}
+
+// tightestLists is the smallest [capabilities] table under which
+// notAllowedBy allows every call walks reach, beside no module's own
+// table: removing any one name from it refuses a call. Std holds each
+// name a walk from main reaches, and Go each module whose files bind Go
+// there; StdInTests and GoInTests hold what only the tests reach. Modules
+// has an entry for each of modules, the module paths a key may name (the
+// project's own, project, among them), holding the std names that
+// module's files reach: a dependency's from every walk, and the project's
+// from the walks from main, since std and std_in_tests alone hold its
+// tests. A module not among modules gets no entry.
+func tightestLists(walks []Walk, project string, modules []string) *Capabilities {
+	out := &Capabilities{Modules: map[string][]string{}}
+	for _, m := range modules {
+		out.Modules[m] = []string{}
+	}
+	add := func(list *[]string, name string) {
+		if !slices.Contains(*list, name) {
+			*list = append(*list, name)
+		}
+	}
+	for _, w := range walks {
+		for _, c := range w.Calls {
+			module := cmp.Or(c.Module, project)
+			if capability.BindsGo(c.Name) {
+				if w.Tests {
+					add(&out.GoInTests, module)
+				} else {
+					add(&out.Go, module)
+				}
+				continue
+			}
+			if w.Tests {
+				add(&out.StdInTests, c.Name)
+			} else {
+				add(&out.Std, c.Name)
+			}
+			if entry, ok := out.Modules[module]; ok && (c.Module != "" || !w.Tests) {
+				add(&entry, c.Name)
+				out.Modules[module] = entry
+			}
+		}
+	}
+	out.StdInTests = slices.DeleteFunc(out.StdInTests, func(n string) bool { return slices.Contains(out.Std, n) })
+	out.GoInTests = slices.DeleteFunc(out.GoInTests, func(m string) bool { return slices.Contains(out.Go, m) })
+	for _, list := range [][]string{out.Std, out.StdInTests, out.Go, out.GoInTests} {
+		slices.Sort(list)
+	}
+	for _, entry := range out.Modules {
+		slices.Sort(entry)
 	}
 	return out
 }

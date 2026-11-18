@@ -22,7 +22,10 @@ func (bl *irScalarBuilder) inferredRegionValue(value ast.Node, statement bool) (
 	bl.sh.result = result
 	defer func() { bl.sh.result = outer }()
 	sig := irFuncSig{inferResult: true}
-	if ck := bl.g.checkedKind(value); irCallableValueKind(ck) {
+	// Infallible is a leaf the callable domain holds, but a region of it
+	// holds no value: its arms each take the kind their position settled
+	// (a `todo` arm under `not` is Bool), and the join is theirs.
+	if ck := bl.g.checkedKind(value); ck != kindNever && irCallableValueKind(ck) {
 		sig = irFuncSig{result: ck}
 	}
 	var k kind

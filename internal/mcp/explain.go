@@ -43,7 +43,8 @@ var explanations = map[string]string{
 		"program's, the project's own module path for its own entry), and the names that list allows. For a Go binding they are its name (`go:` and the Go package, which says which " +
 		"binding it is), the module that binds Go, which is what to add to `go`, and the modules the list names. A Go program that " +
 		"embeds Nomi can hold it to lists of its own (`vmhost.WithCapabilities`, and `vmhost.WithGo` for Go bindings); a call over " +
-		"them says the host allows it, and the fix is the host's.",
+		"them says the host allows it, and the fix is the host's. `nomi capabilities` prints what each module reaches, `--why <name>` " +
+		"each call that reaches a name, and `--write` writes the tightest table the program passes.",
 	"capability-not-declared": "A module this project requires has a `[capabilities]` table in its own nomi.toml, and its `std` " +
 		"is the list of std calls the module declares for its own files; it declares that it binds Go by listing its own module " +
 		"path in its `go`. The project's nomi.toml has a `[capabilities]` table too, so the module is held to what it declares, as " +

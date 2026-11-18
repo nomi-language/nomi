@@ -103,26 +103,48 @@ func operatorSubject(fa *FileAnalysis, n ast.Node) (iface, method string, t Type
 
 // comparedOperand is the operand of the comparison n, whose operands have
 // types left and right, whose type answers it: the left one, except where
-// the right one is an interface value and the left one is not. There the
-// concrete value is held as the interface value it is compared with, and
-// `==` and `!=` compare the two by their run-time types (spec §12
-// *Interface values*), on either side; an ordering is the interface
-// value's, which has none.
+// the right one is the wider. The right one is wider where it is an
+// interface value and the left one is not: the concrete value is held as
+// the interface value it is compared with, and `==` and `!=` compare the
+// two by their run-time types (spec §12 *Interface values*), on either
+// side; an ordering is the interface value's, which has none. It is wider
+// too where the left one enters it by `embeds` alone (differsByEmbeds): in
+// `circle == shape` the Circle is the Shape it widens into, as the
+// operands are checked (checkOperandAgainst), and the two compare as
+// Shapes.
 func comparedOperand(n *ast.Binary, left, right Type) (ast.Node, Type) {
 	if isInterfaceValue(right) && !isInterfaceValue(left) {
+		return n.Right, right
+	}
+	if left != nil && right != nil && !TypesIdentical(resolveTypeVar(left), resolveTypeVar(right)) && differsByEmbeds(right, left) {
 		return n.Right, right
 	}
 	return n.Left, left
 }
 
 // isInterfaceValue reports whether t is the type of an interface value:
-// an interface or a conjunction of interfaces.
+// an interface or a conjunction of interfaces. The `self` of an interface
+// default is none: it is the implementor (defaultSelfParam).
 func isInterfaceValue(t Type) bool {
-	switch resolveTypeVar(ResolveClosed(t)).(type) {
-	case *InterfaceType, *ConjunctionType:
+	switch t := resolveTypeVar(ResolveClosed(t)).(type) {
+	case *InterfaceType:
+		return defaultSelfParam(t) == nil
+	case *ConjunctionType:
 		return true
 	}
 	return false
+}
+
+// defaultSelfParam is the type parameter t stands for when t is the type
+// of a `self` value of an interface default (an InterfaceType marked
+// DefaultSelf): the interface's SelfParam, which each instance of the
+// default binds to its implementor, as ReplaceTypeParams reads it. Nil for
+// any other type.
+func defaultSelfParam(t Type) *TypeParam_ {
+	if it, ok := t.(*InterfaceType); ok && it.DefaultSelf && it.SelfParam != nil {
+		return it.SelfParam
+	}
+	return nil
 }
 
 // operatorUseOf is what the operator n means where it is written: the
@@ -191,11 +213,15 @@ func (fa *FileAnalysis) interfaceUse(iface, method, origin string, recv Type, ar
 // shapeUse is how a use of iface's function on a value of type t, which
 // has no impl block of iface, is answered when t's shape alone decides
 // it: nil for a primitive and an unsolved variable; per instance for a
-// type parameter; by dispatch for an interface value; structurally for a
-// tuple, an anonymous struct, a collection and a function value, except
-// BitwiseNot, which none has. decided is false for a declared type, whose
-// impls decide (interfaceUse).
+// type parameter, the `self` of an interface default among them; by
+// dispatch for an interface value; structurally for a tuple, an anonymous
+// struct, a collection and a function value, except BitwiseNot, which
+// none has. decided is false for a declared type, whose impls decide
+// (interfaceUse).
 func shapeUse(iface string, t Type) (use *OperatorUse, decided bool) {
+	if p := defaultSelfParam(t); p != nil {
+		t = p
+	}
 	switch t.(type) {
 	case nil, *PrimitiveType, *TypeVar:
 		return nil, true
