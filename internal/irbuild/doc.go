@@ -249,17 +249,23 @@
 // a known type: a call in an interface's default whose implementing
 // block has no checker type (the impl index in `concreteInterfacePlan`), a
 // value written `as` an interface, which the builder holds as the value it
-// is although the checker records the interface, a derived Debug body's
-// `Debug.inspect` of a std type whose universal Debug the checker does not
-// register (For a known type, no Impl: `foreignIfacePlan`,
+// is although the checker records the interface (`foreignIfacePlan`,
 // `siblingReceiverPlan`), and a type parameter's the instance's types do
 // not resolve (a parameter whose frame has no checker type,
 // `maxSubstWithoutCheckerTypes`, as a std interface default's instance at
 // a std interface value's dispatch entry binds its `self` by kind alone).
 // A receiver that implements a generic interface at several type
 // arguments is resolved by the call's interface instance
-// (Symbol.CallInterface), which the record carries. They serve calls
-// with no record (code the builder writes, such as an interpolation hole's `Display.to_string`),
+// (Symbol.CallInterface), which the record carries. A call of a std
+// interface's function the builder writes on a value whose checker type
+// it holds (a tuple slot's `Hashable.hash`, a record field's
+// `ToJson.to_json`, `debugOver`'s `Debug.inspect`) carries what the
+// checker records for that call written at the type
+// (`stdIfaceCallRecord`, analysis.FileAnalysis.InterfaceCallee); one on a
+// value held by its kind alone (a std interface value's dispatch entry,
+// `stdProgThunk`; a main's failure) names the interface's function and no
+// type, and is planned by the routes after. They serve calls with no
+// record (an interpolation hole rendered by kind, `Display.to_string`),
 // and one kind of record-named call the declaration lookup does not
 // reach: a function of a program's block over a std container called with
 // no operand of the container (`List.from_sql(value)`), whose instance
