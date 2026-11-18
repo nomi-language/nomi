@@ -81,6 +81,9 @@ func TestCapabilities_EachCommandRefuses(t *testing.T) {
 	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"capability-not-allowed","args":["std::fs","","std::io"],"message":"this program reaches std::fs, and nomi.toml allows only std::io"`) {
 		t.Errorf("nomi check --format json: want the code and args\n%s", json)
 	}
+	if run.kept() || check.kept() || test.kept() {
+		t.Errorf("a refused program was kept: %v %v %v", run.report, check.report, test.report)
+	}
 
 	// With the name allowed, and allow_in_tests for the test, every
 	// command passes.

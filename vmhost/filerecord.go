@@ -641,6 +641,12 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		why = "the program reaches something a machine cannot run"
 		return nil, false
 	}
+	// An edit to a body can reach what nomi.toml's [capabilities] lists do
+	// not allow; the load that is made instead reports it.
+	if p.capabilityError(p.checkedRoots()...) != nil {
+		why = "nomi.toml's [capabilities] lists do not allow what the program reaches"
+		return nil, false
+	}
 	// Every typed literal the program checks at load, kept or lowered
 	// again, is checked again: an edit elsewhere (its handler, a module's
 	// listed currencies) can change its answer. One that fails is reported
