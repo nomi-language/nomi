@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 383
+records 384
 declared-cases 0
 failing 85
 C assert_subject_test.nomi@295b6bb031afecb5
@@ -8512,6 +8512,38 @@ T     values:
 T       n
 T         = 3
 T test result: FAILED. 1 passed, 5 failed
+T
+C main.nomi@013700ea98b7ea66
+E 0
+N 0
+H 4248ac9fb32a7ae546953b3312b6e61fc60896f6711efb67c2f4071160004fe8
+S -- main.nomi 485 --
+S import std::io
+S import std::json.{FromJson, Json, ToJson}
+S
+S typealias Key String
+S
+S typealias Counts Map<Key, Int>
+S
+S struct Tally
+S     counts: Counts
+S     by_name: Map<String, Int>
+S     names: List<String>
+S end
+S
+S derive Equatable for Tally
+S derive ToJson for Tally
+S derive FromJson for Tally
+S
+S fn main()
+S     t = Tally{counts: {"a" => 1}, by_name: {"b" => 2}, names: ["c"]}
+S     io.print(Json.to_string(ToJson.to_json(t)))
+S     io.print("${FromJson.from_json<Tally>(ToJson.to_json(t)) == Ok(t)}")
+S end
+S
+S
+T {"counts":{"a":1},"by_name":{"b":2},"names":["c"]}
+T True
 T
 C main.nomi@01f70f41fbe02ef4
 E 0
