@@ -168,6 +168,26 @@ func (m *Machine) crossingWorld(key string, other func(key string) (isOutside bo
 	return true, ""
 }
 
+// OutsideCrossings is every crossing a machine binds that is an outside
+// call, by key, with the std module that declares it as an import names it
+// after `std::` (crossingWorld): the VM's intrinsics and the std binding
+// rows marked outside. std/compiler's hosts, which vmhost binds, and a
+// project's or an embedder's tables are not among them.
+func OutsideCrossings() map[string]string {
+	m := NewProgram(nil, nil, io.Discard)
+	keys := stdlibadapters.Names()
+	for key := range m.hosts {
+		keys = append(keys, key)
+	}
+	out := map[string]string{}
+	for _, key := range keys {
+		if isOutside, std := m.crossingWorld(key, nil); isOutside && std != "" {
+			out[key] = std
+		}
+	}
+	return out
+}
+
 // ReachedOutsideCalls is every outside call reached from roots, each of
 // rootKind (EdgeRoot, or EdgeTest for test cases), and boots, made by code
 // outside std, in position order. other answers whether a crossing neither
