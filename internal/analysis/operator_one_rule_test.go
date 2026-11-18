@@ -473,3 +473,52 @@ func TestOperatorForm_InterfaceValueAndConcreteValueDispatch(t *testing.T) {
 		t.Errorf("`b < a`: %v, want %q", errs, want)
 	}
 }
+
+// A comparison between an embedded type's value and the enum that embeds
+// it is answered at the enum, on either side, since the narrower value
+// widens into it: `c == s` and `s != c` both record Shape's derived
+// Equatable, as the builder compares the two as Shapes.
+func TestOperatorForm_AnEmbeddedValueComparesAtItsEnum(t *testing.T) {
+	fa, errs := checkEntry(t, `struct Circle
+    radius: Float
+end
+
+enum Shape
+    embeds Circle
+    Point
+end
+
+derive Equatable for Circle
+
+derive Equatable for Shape
+
+fn left(c: Circle, s: Shape) -> Bool
+    c == s
+end
+
+fn right(c: Circle, s: Shape) -> Bool
+    s != c
+end
+
+fn both(a: Circle, b: Circle) -> Bool
+    a == b
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	at := map[string]string{}
+	for n, use := range fa.Operators {
+		b, ok := n.(*ast.Binary)
+		if !ok || use == nil || use.Form != analysis.OperatorByImpl || use.Impl == nil {
+			t.Fatalf("%v: %+v, want OperatorByImpl", n, use)
+		}
+		at[fmt.Sprintf("line %d %s", b.Line, b.Op)] = use.Impl.Receiver.String()
+	}
+	want := map[string]string{"line 15 ==": "Shape", "line 19 !=": "Shape", "line 23 ==": "Circle"}
+	for op, recv := range want {
+		if at[op] != recv {
+			t.Errorf("%s: the impl is for %q, want %q (all: %v)", op, at[op], recv, at)
+		}
+	}
+}

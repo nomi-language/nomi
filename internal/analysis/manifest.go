@@ -92,10 +92,10 @@ type Capabilities struct {
 	Go []string
 	// GoInTests is added to Go when the roots are test cases.
 	GoInTests []string
-	// Modules is [capabilities.modules]: for a module the project
-	// requires, by its Go module path as go.mod writes it, the std names
-	// that module's own files may reach. A module with no entry is held
-	// only by Std and its own table's std.
+	// Modules is [capabilities.modules]: for the project itself or a
+	// module it requires, by its Go module path as go.mod writes it, the
+	// std names that module's own files may reach. A module with no entry
+	// is held only by Std and its own table's std.
 	Modules map[string][]string
 	// RequireModuleLists is require_module_lists: every module the
 	// program's code comes from, other than the project, must have a std

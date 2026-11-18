@@ -366,7 +366,9 @@
 // the interface that meets it all the same (the Equatable and Hashable
 // of a type with no impl of its own, a block-local type's Debug, a
 // struct's Struct: noImplUse); OperatorDispatched on an interface value;
-// and OperatorPerInstance through a type parameter. A block is a type's when
+// and OperatorPerInstance through a type parameter or the `self` of an
+// interface default, which is the implementor and no interface value
+// (defaultSelfParam). A block is a type's when
 // its receiver is the type's declaration (implBlocksOf). Whether a type
 // supplies an interface is the impl identity index's answer
 // (missing_impl_identity.go), which keys every impl by its receiver's
@@ -503,9 +505,11 @@
 // a type parameter, the interface of its bound, which the IR builder
 // resolves at each instance. A comparison is answered at the type of its
 // compared operand (comparedOperand): the left one, or the right one
-// where only it is an interface value, so `(1, "a") == t` with `t:
-// Equatable` is dispatched as `t == (1, "a")` is, and `1 < t` meets the
-// interface value's missing order as `t < 1` does. A declared type whose impls the index
+// where it is the wider, an interface value beside a concrete value or an
+// enum beside a value it embeds. So `(1, "a") == t` with `t: Equatable`
+// is dispatched as `t == (1, "a")` is, `1 < t` meets the interface
+// value's missing order as `t < 1` does, and `circle == shape` goes
+// through Shape's Equatable as `shape == circle` does. A declared type whose impls the index
 // cannot narrow to one is left unrecorded, and the verifier reports it.
 //
 // An expression of a concrete type checked against an interface type
