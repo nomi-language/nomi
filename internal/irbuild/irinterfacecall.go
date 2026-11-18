@@ -178,7 +178,7 @@ func (bl *irScalarBuilder) erasedInterfacePlan(t *ast.Call, args irQualArgs, d *
 }
 
 // concreteInterfacePlan uses the method's self position and the local
-// implementation index. An erased receiver takes erasedInterfacePlan.
+// implementation index, for a receiver of a known type.
 func (bl *irScalarBuilder) concreteInterfacePlan(t *ast.Call, args irQualArgs, d *ifaceDef, method string) *irQualPlan {
 	m := d.methods[method]
 	if !args.ok || (m == nil && !d.useSiteOnly) {
@@ -204,26 +204,11 @@ func (bl *irScalarBuilder) concreteInterfacePlan(t *ast.Call, args irQualArgs, d
 	default:
 		recv = args.kinds[recvAt]
 	}
-	if irConjKind(recv) && recvAt >= 0 && recvAt < len(args.temps) {
-		// `Priced.price(item)` for an `item: Priced and Costed`: the
-		// receiver is a Priced value already (conjunction.go).
-		v, k, ok := bl.conjReceiver(t, args.temps[recvAt], recv, d)
-		if !ok {
-			return nil
-		}
-		args.temps = slices.Clone(args.temps)
-		args.kinds = slices.Clone(args.kinds)
-		args.temps[recvAt], args.kinds[recvAt], recv = v, k, k
-	}
 	if recv.tag == tagIface {
-		if inst := recv.iface; inst != nil && inst.instOf != nil && inst.instOf == d.decl {
-			// `Gets.got(h)` for an `h: Gets<String>`: the instance's table.
-			d, m = inst, inst.methods[method]
-		}
-		if m == nil {
-			return nil
-		}
-		return bl.erasedInterfacePlan(t, args, d, m)
+		// A receiver held as an interface value, or as a conjunction of
+		// them, is dispatched from the call's record (dispatchedCallPlan),
+		// and a call that route declines is planned nowhere here.
+		return nil
 	}
 	if p := bl.defaultInstImplPlan(t, args, d, method, recv); p != nil {
 		// `area(s)` or `Shape.area(s)` in this file's default, lowered for
