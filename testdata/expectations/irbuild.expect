@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population irbuild
 what one record per program an internal/irbuild test compares the VM against, keyed <entry>@<sha256(its files, .nomi files as tokens)[:16]>, run as the command that owns it would run it. <dir> is the program's directory. A temp program carries its files as source; a repository program's entry is its path from the worktree root.
-records 384
+records 385
 declared-cases 0
 failing 85
 C assert_subject_test.nomi@295b6bb031afecb5
@@ -1154,6 +1154,35 @@ T         = 5
 T       do_thing(n, &Int.max(&1, 70))
 T         = 77
 T test result: FAILED. 1 passed, 1 failed
+T
+C control_test.nomi@84045075b8092c73
+E 0
+N 0
+H ee4a90d2df0f3243cda5f128a9fb25414e73c0dbee8ff2c632043df0061e6380
+S -- control_test.nomi 293 --
+S import std::testing
+S
+S struct Checker
+S     check: (Bool) -> Bool
+S end
+S
+S fn yes(_b: Bool) -> Bool
+S     True
+S end
+S
+S test "a local named testing"
+S     testing = Checker{check: yes}
+S     assert testing.check(False)
+S end
+S
+S test "std's testing once the local is out of scope"
+S     assert testing.check(True)
+S end
+S
+S
+T ok <dir>/control_test.nomi :: a local named testing
+T ok <dir>/control_test.nomi :: std's testing once the local is out of scope
+T test result: ok. 2 passed, 0 failed
 T
 C control_test.nomi@8793e47d54f1510e
 E 1

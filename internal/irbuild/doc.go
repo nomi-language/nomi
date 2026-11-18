@@ -120,6 +120,44 @@
 // its twins (below, "Linkage names"), and a program that reaches a
 // test-only fixture module.
 //
+// # What a name names
+//
+// What an identifier the builder lowers names is the checker's reference
+// at it (analysis.FileAnalysis.References, in the file whose source is
+// lowered, `srcFA`), read in one place, `identRef`. A qualifier names a
+// file when the reference is a module (`qualifierScope`, which
+// `lookupQualifier` and `stdFileQualifier` read), and a qualifier or
+// callee names a value of the body when the reference is a parameter, a
+// binding or a function declared in a body (`namesLocal`). So a binding
+// named like an import is the binding while it is in scope: over a local
+// `io`, `io.print(s)` calls the local's field, and std/io's `print` again
+// once the binding's block ends.
+//
+// An identifier the builder writes itself (a respelled call's qualifier,
+// a hole's name, a partial application's operands) goes through
+// `madeIdent`, which marks it as code the checker never checked
+// (`markUnchecked`). It often stands at a written node's position, where
+// the reference names that node's symbol, so `identRef` never reads one
+// for it, and only such an identifier is resolved by its spelling: in the
+// module scope (`moduleScopeOf`) or in the builder's bindings
+// (`boundBySpelling`). TestSpellingResolutionsOnlyGoDown counts the places
+// that resolve a name by its spelling, these and the qualifiers of types
+// written as strings (`moduleScope`).
+//
+// A read of a local still finds its value by the name (`identRead`: the
+// body's `bound`, a capture, a parameter), and under substVerify
+// `verifyLocalRead` holds the binding it finds to the reference: the
+// binding's declaration, by the builder's own records (its debug variable,
+// its Bind, the parameter, a capture followed into the enclosing body),
+// must be the declaring position of the checker's symbol, not the symbol
+// itself, since the checker records per-site copies. A difference of a
+// class `knownLocalReadClasses` lists (a callee's default lowered at the
+// call site, a refinement rule's literal, a destructured parameter's
+// debug position, a recursive nested fn's read of itself), none of which
+// changes what the program does, is counted by distinct site
+// (`maxLocalReadSites`, a count that only goes down); any other fails the
+// lowering.
+//
 // # Calls
 //
 // The builder decides nothing about where a call's arguments go, the
@@ -496,8 +534,9 @@
 // the answer must not depend on that order. Under test `verifyCallForm`
 // holds each pick to the record where there is one.
 //
-// Two sites lower code the checker never checked, and mark it so
-// (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count): the
+// Two sites lower bodies the checker never checked, and mark them so
+// (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count, with
+// `madeIdent`'s, "What a name names"): the
 // universal Debug of a type declared inside a body, which
 // blocklocaltype.go synthesizes because an impl cannot name such a type,
 // and parse_fields' per-field `F.parse(text)` over an anonymous struct,
@@ -1095,7 +1134,11 @@
 // refusal walk, which names why a type has no kind; the construction sites
 // that find a def by a spelled qualifier (`namedType`, the struct literal's
 // qualified head); and the std signature resolvers (`stdTypeKind`), which
-// read a shared std function's signature in its module's anchors.
+// read a shared std function's signature in its module's anchors. A
+// generic template a construction names (`genericTemplateNamed`) is
+// chosen between a block's and the module's of one name by the type the
+// checker gave the use (`blockLocalTemplate`): an instance of a type a body
+// declares is one of the block's template its type parameters are.
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec

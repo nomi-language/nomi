@@ -484,7 +484,7 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 		bl.qualBare = bl.checkedBareOperands(t)
 	}
 	args := bl.irQualLowerArgs(t)
-	if irQualIsLocal(bl, obj.Name) {
+	if bl.namesLocal(obj) {
 		// Shape C: a bound local's member holding a callable, which is
 		// `CalleeIndirect` and a different resolution.
 		return no()
@@ -823,10 +823,10 @@ func (bl *irScalarBuilder) qualPreResolve(ti *ast.TypeIdent, obj *ast.Ident, isT
 		g.ifaceNamed(ti.Name)
 		return
 	}
-	if g.files == nil || irQualIsLocal(bl, obj.Name) {
+	if g.files == nil || bl.namesLocal(obj) {
 		return
 	}
-	to, isSibling := g.files.lookupQualifier(g.fa, obj)
+	to, isSibling := g.lookupQualifier(obj)
 	if !isSibling {
 		return
 	}
@@ -878,25 +878,6 @@ func (bl *irScalarBuilder) checkedBareOperands(t *ast.Call) []kind {
 		bare[i] = k
 	}
 	return bare
-}
-
-// irQualIsLocal reports whether the qualifier is a name this scope BOUND,
-// which `qualifiedCall` reads the same way: "the owner is a LOCAL, so this is
-// a field read followed by a call on the value it holds, not a qualifier at
-// all".
-func irQualIsLocal(bl *irScalarBuilder, name string) bool {
-	for scope := bl; scope != nil; scope = scope.parent {
-		if _, bound := scope.boundK[name]; bound {
-			return true
-		}
-		if scope.sh != nil {
-			if _, param := scope.sh.params[name]; param {
-				return true
-			}
-		}
-	}
-	_, bound := bl.g.lookup(name)
-	return bound
 }
 
 // qualImplPlan resolves `Owner.method(args)`: from the function the call's
@@ -1342,21 +1323,18 @@ func (g *gen) slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl 
 // SIBLING BEFORE STDLIB, which is `qualifiedCall`'s own order and its own
 // reason — "`io` is a stdlib file and never resolves here".
 func (bl *irScalarBuilder) qualFilePlan(t *ast.Call, args irQualArgs, ownerID *ast.Ident, method string) *irQualPlan {
-	owner := ownerID.Name
-	if bl.g.files != nil {
-		if to, isSibling := bl.g.files.lookupQualifier(bl.g.fa, ownerID); isSibling {
-			return bl.qualSiblingPlan(t, args, to, method)
-		}
+	if to, isSibling := bl.g.lookupQualifier(ownerID); isSibling {
+		return bl.qualSiblingPlan(t, args, to, method)
 	}
 	// Stdlib file APIs have separate generic, testing and host-call routes.
 	// They are outside the concrete type-qualified method path, except the
 	// hosts with VM adapters (RtFuncs rows, with or without the frame).
-	std, isStd := stdFileQualifier(bl.g.fa, ownerID)
+	std, isStd := bl.g.stdFileQualifier(ownerID)
 	if !isStd {
-		std, isStd = bl.stdOwnFileQualifier(owner)
+		std, isStd = bl.stdOwnFileQualifier(ownerID)
 	}
 	if !isStd {
-		return bl.ownSiblingPlan(t, args, owner)
+		return bl.ownSiblingPlan(t, args, ownerID)
 	}
 	return bl.stdFilePlan(t, args, std, method)
 }
@@ -1804,7 +1782,12 @@ func (bl *irScalarBuilder) qualCalleeIsValue(fa *ast.FieldAccess) bool {
 	}
 	switch obj := fa.Object.(type) {
 	case *ast.Ident:
-		return irQualIsLocal(bl, obj.Name)
+		// A value the body binds, or a `once` (`tool.run(2)` over `once
+		// tool = Runner{run: f}`): both are values whose field is read.
+		if ref := bl.g.identRef(obj); ref != nil && ref.Kind == analysis.SymbolOnce {
+			return true
+		}
+		return bl.namesLocal(obj)
 	case *ast.TypeIdent:
 		return false
 	}
@@ -1828,11 +1811,11 @@ func (bl *irScalarBuilder) qualDottedOwner(n ast.Node) (owner, stdModule string,
 	if !isFA || inner.Field == nil {
 		return "", "", false
 	}
-	if name, dotted := bl.g.dottedTypeQualifier(n); dotted {
+	if name, dotted := bl.dottedTypeQualifier(n); dotted {
 		return name, "", true
 	}
 	mod, isIdent := ast.QualifierIdent(inner.Object)
-	if !isIdent || irQualIsLocal(bl, mod.Name) {
+	if !isIdent || bl.namesLocal(mod) {
 		return "", "", false
 	}
 	if _, isIface := bl.g.moduleQualifiedIfaceNamed(mod.Name, inner.Field.Name); isIface {
@@ -1842,7 +1825,7 @@ func (bl *irScalarBuilder) qualDottedOwner(n ast.Node) (owner, stdModule string,
 		// it does the bare imported name.
 		return mod.Name + "." + inner.Field.Name, "", true
 	}
-	std, isStd := stdFileQualifier(bl.g.fa, mod)
+	std, isStd := bl.g.stdFileQualifier(mod)
 	if !isStd {
 		return "", "", false
 	}

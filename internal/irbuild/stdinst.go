@@ -574,7 +574,7 @@ func (s *stdInstances) callsGenericSibling(f *stdFunc, visiting map[*stdFunc]boo
 					return
 				}
 				if id, isIdent := callee.Object.(*ast.Ident); isIdent && callee.Field != nil {
-					if module, isStd := stdFileQualifier(v.fa, id); isStd &&
+					if module, isStd := stdFileOfScope(v.fa, scopeOfRef(v.fa, refAt(v.fa, id), id.Name)); isStd &&
 						s.otherModuleCallee(f.module, s.std.byFile[module+"."+callee.Field.Name], visiting) {
 						found = true
 						return

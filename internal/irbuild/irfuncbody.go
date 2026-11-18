@@ -613,7 +613,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// function as a value (ownerfuncref.go).
 			return bl.ownerFuncRef(t)
 		}
-		if _, dotted := bl.g.dottedTypeQualifier(t.Object); dotted {
+		if _, dotted := bl.dottedTypeQualifier(t.Object); dotted {
 			// `Probe.Reading.Steady`: a variant of a namespaced enum, or of
 			// one named through a whole-file import.
 			if dst, k, mobile, ok := bl.variantBare(t); ok {
@@ -647,17 +647,16 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		}
 		if owner, isIdent := ast.QualifierIdent(t.Object); isIdent {
 			// `fakes.Quiet`: a marker named through its file's qualifier.
-			// A locally bound name is a value, never a qualifier.
-			if _, local := bl.bound[owner.Name]; !local {
-				if name, dotted := bl.g.dottedTypeQualifier(t); dotted {
-					if dst, k, mobile, ok := bl.markerValue(t, name); ok {
-						return dst, k, mobile, true
-					}
+			// A locally bound name is a value, never a qualifier
+			// (dottedTypeQualifier declines it).
+			if name, dotted := bl.dottedTypeQualifier(t); dotted {
+				if dst, k, mobile, ok := bl.markerValue(t, name); ok {
+					return dst, k, mobile, true
 				}
 			}
 			// `ids.UserId`: another file's distinct type named as its
 			// constructor function (ownerfuncref.go).
-			if !irQualIsLocal(bl, owner.Name) && bl.g.distinctCtorRef(t) {
+			if !bl.namesLocal(owner) && bl.g.distinctCtorRef(t) {
 				return bl.callFuncValue(t, owner.Name+"."+t.Field.Name)
 			}
 			// `span.ident`, `io.print`: another file's function as a value.
@@ -703,7 +702,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			qualifier := ""
 			if owner, isType := fa.Object.(*ast.TypeIdent); isType {
 				qualifier = owner.Name
-			} else if owner, isIdent := ast.QualifierIdent(fa.Object); isIdent && !irQualIsLocal(bl, owner.Name) {
+			} else if owner, isIdent := ast.QualifierIdent(fa.Object); isIdent && !bl.namesLocal(owner) {
 				qualifier = owner.Name
 			}
 			if qualifier != "" {
@@ -1018,10 +1017,10 @@ func (bl *irScalarBuilder) stdIntrinsicOwner(fa *ast.FieldAccess) string {
 		sym = resolvedTypeSymbol(bl.g.fa, q.Name)
 	case *ast.FieldAccess:
 		mod, isIdent := ast.QualifierIdent(q.Object)
-		if !isIdent || q.Field == nil || irQualIsLocal(bl, mod.Name) {
+		if !isIdent || q.Field == nil || bl.namesLocal(mod) {
 			return ""
 		}
-		sym = resolvedScopeSymbol(qualifierScope(bl.g.fa, mod), q.Field.Name)
+		sym = resolvedScopeSymbol(bl.g.qualifierScope(mod), q.Field.Name)
 	}
 	if sym == nil || sym.Node == nil {
 		return ""
@@ -1052,10 +1051,10 @@ func (bl *irScalarBuilder) stdShortOwner(fa *ast.FieldAccess) (owner, module str
 		// `base64.encode(data)`: a std file's top-level function, which has
 		// no owner type (stdShortCandidates), named from a program or from
 		// one of the module's own test bodies (qualFilePlan's two routes).
-		if std, isStd := stdFileQualifier(bl.g.fa, q); isStd {
+		if std, isStd := bl.g.stdFileQualifier(q); isStd {
 			return "", std, true
 		}
-		if std, isStd := bl.stdOwnFileQualifier(q.Name); isStd {
+		if std, isStd := bl.stdOwnFileQualifier(q); isStd {
 			return "", std, true
 		}
 	}
@@ -1489,7 +1488,7 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 	if len(t.Args) != 1 {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(ti.Name); isTemplate && tpl.structDecl() != nil {
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(ti.Name, bl.g.checkedExprType(bl.checkedCallNode(t))); isTemplate && tpl.structDecl() != nil {
 		if lit, isLit := anonArgAsLiteral(t.Args[0]); isLit {
 			return bl.genericStructMake(lit, bl.checkedCallNode(t), tpl, instantiate)
 		}
@@ -1547,7 +1546,7 @@ func (bl *irScalarBuilder) structFromRecord(t *ast.Call, of func(rec kind) *type
 	lit := &ast.StructLit{Line: t.Line, Col: t.Col}
 	for _, f := range k.comp.names {
 		lit.Fields = append(lit.Fields, ast.StructFieldVal{Name: f, Line: line, Col: col,
-			Value: &ast.FieldAccess{Object: &ast.Ident{Name: name, Line: line, Col: col},
+			Value: &ast.FieldAccess{Object: bl.g.madeIdent(name, line, col),
 				Field: &ast.Ident{Name: f, Line: line, Col: col}, Line: line, Col: col}})
 	}
 	return bl.structMakeOf(lit, d)
@@ -1577,11 +1576,8 @@ func (bl *irScalarBuilder) hostOutput(t *ast.Call, fa *ast.FieldAccess) (ir.Temp
 	if !isIdent || fa.Field == nil || len(t.Args) != 1 {
 		return no()
 	}
-	if _, shadowed := bl.g.lookup(owner.Name); shadowed {
-		return no()
-	}
-	std, isStd := stdFileQualifier(bl.g.fa, owner)
-	if !isStd && bl.inStdIO() && owner.Name == "io" && moduleScopeOf(bl.g.fa, owner.Name) == bl.g.fa.ModuleScope {
+	std, isStd := bl.g.stdFileQualifier(owner)
+	if !isStd && bl.inStdIO() && owner.Name == "io" && bl.g.qualifierScope(owner) == bl.g.fa.ModuleScope {
 		// std/io naming itself, as its own `//!` tests do.
 		std, isStd = "io", true
 	}
@@ -3209,64 +3205,68 @@ func (g *gen) lambdaResultWant(lam *ast.Lambda, line, col int) func() {
 	return func() { g.lambdaWantFor, g.lambdaWant = prevFor, prev }
 }
 
-// boundInScope reports whether name is bound in this body or a body
-// enclosing it, rather than naming a module declaration.
-func (bl *irScalarBuilder) boundInScope(name string) bool {
-	for b := bl; b != nil; b = b.parent {
-		if _, ok := b.bound[name]; ok {
-			return true
-		}
+// identRead reads the value t names, at the type its binding holds. Under
+// substVerify the binding it read is held to the declaration the checker
+// resolved t to (verifyLocalRead).
+func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool) {
+	v, k, mobile, ok, route := bl.identReadBy(t, line, col)
+	if ok {
+		bl.verifyLocalRead(t, v, route)
 	}
-	_, ok := bl.g.lookup(name)
-	return ok
+	return v, k, mobile, ok
 }
 
-// identRead reads the value t names, at the type its binding holds.
-func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool) {
+// identReadBy is identRead, with the route that found the value.
+func (bl *irScalarBuilder) identReadBy(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool, readRoute) {
 	if held, isBound := bl.bound[t.Name]; isBound {
 		// A NAME THIS BODY BOUND. The value is already in the Bind's
 		// destination temporary, so the read is that temporary rather
 		// than a fresh `ir.Ref`. Mobile, which is the answer
 		// `ir.Ref.Stable()` gives for RefLocal.
-		return held, bl.boundK[t.Name], true, true
+		return held, bl.boundK[t.Name], true, true, readBound
 	}
 	if inst, ok, handled := bl.genericNestedRef(t); handled {
 		// A generic nested fn named as a value: the instance the checker
 		// instantiated the reference at.
 		if !ok {
-			return ir.NoTemp, kindInvalid, false, false
+			return ir.NoTemp, kindInvalid, false, false, readRecorded
 		}
-		return bl.lower(inst)
+		v, k, mobile, ok := bl.lower(inst)
+		return v, k, mobile, ok, readRecorded
 	}
 	if bl.defaultScope {
 		if v, k, mobile, ok := bl.onceValue(t); ok {
-			return v, k, mobile, true
+			return v, k, mobile, true, readModule
 		}
-		return bl.funcRef(t)
+		v, k, mobile, ok := bl.funcRef(t)
+		return v, k, mobile, ok, readModule
 	}
 	if v, k, mobile, ok := bl.onceValue(t); ok {
-		return v, k, mobile, true
+		return v, k, mobile, true, readModule
 	}
 	if v, k, mobile, ok := bl.stdFileOnceValue(t, t.Line, t.Col); ok {
-		return v, k, mobile, true
+		return v, k, mobile, true, readModule
 	}
-	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !bl.boundInScope(t.Name) {
+	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !bl.namesLocal(t) {
 		// An iter-sensitive module function passed as a callback inside a
 		// lambda: a reference of its own, which the enclosing Iter call
 		// drives in the signalling form, not a capture of the parent's.
-		return bl.funcRef(t)
+		v, k, mobile, ok := bl.funcRef(t)
+		return v, k, mobile, ok, readModule
 	}
 	if bl.parent != nil {
-		return bl.capture(t)
+		v, k, mobile, ok := bl.capture(t)
+		return v, k, mobile, ok, readCaptured
 	}
 	l, bound := bl.g.lookup(t.Name)
 	if !bound {
-		return bl.funcRef(t)
+		v, k, mobile, ok := bl.funcRef(t)
+		return v, k, mobile, ok, readModule
 	}
 	if !irCallableValueKind(l.k) && l.k != kindUnit && !(bl.boot && irContextKind(l.k)) {
 		// Bound values need a retained representation, including callable
 		// signatures over the retained value domain.
-		return ir.NoTemp, kindInvalid, false, false
+		return ir.NoTemp, kindInvalid, false, false, readParam
 	}
 	r := ir.NewRefLocal(bl.g.irPos(line, col), bl.f.NewTemp(), bl.sh.localSym(t.Name))
 	bl.b.Append(r)
@@ -3274,5 +3274,5 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 	// `ir.Ref.Stable()` is the mobility answer and for RefLocal it is
 	// true: a local read forces nothing and two reads agree. It is taken
 	// from the node rather than asserted.
-	return r.Dst(), l.k, r.Stable(), true
+	return r.Dst(), l.k, r.Stable(), true, readParam
 }

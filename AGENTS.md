@@ -244,6 +244,11 @@ runs as `go test ./<pkg> -run '^$' -fuzz '^<Name>$' -fuzztime 5m`.
   (`vmhost/lowering_gaps_inventory_test.go`).
 - Every expression has a type after checking: `TestSeedExprsAreTyped`,
   `knownCheckerGaps` (`vmhost/checker_gaps_test.go`).
+- A local irbuild reads by its name is the declaration the checker resolved
+  the read to, in every test binary: `verifyLocalRead`,
+  `knownLocalReadClasses`, `maxLocalReadSites`, and the places that resolve
+  a name by its spelling only go down: `TestSpellingResolutionsOnlyGoDown`
+  (`internal/irbuild/localread_ratchet_test.go`).
 - Modules encoded apart link to the same program, and each file lowered on
   its own matches the whole lowering: `TestObjectsLinkToTheSameProgram`,
   `TestFilesLowerOnTheirOwnAsInTheProgram`, `NOMI_OBJECTS_LINK=full`,

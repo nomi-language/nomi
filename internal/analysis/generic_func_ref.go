@@ -162,6 +162,9 @@ func (c *checker) instantiateFuncRef(node ast.Node, ty, expected Type) Type {
 	want = instantiateUnboundCalleeParams(want, c.fnTypeParams, c).(*FuncType)
 	subs := map[*TypeParam_]Type{}
 	unifyErr := c.unifyInto(want, ft, subs)
+	if unifyErr == nil {
+		c.solveInterfaceArgs(c.calleeInterface(node), subs)
+	}
 	var unsolved []*TypeParam_
 	for _, tp := range own {
 		got, bound := subs[tp]

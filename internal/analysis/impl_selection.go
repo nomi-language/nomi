@@ -590,28 +590,14 @@ func (c *checker) selectCallImpl(n *ast.Call, expected Type, piped ast.Node, pip
 		}
 		return nil, true
 	}
-	var self Type = recv
-	if qualifier == "" && recvAt >= 0 {
-		// `Contains.contains(s, x)`: the receiver flows into the
-		// interface at the chosen arguments, as an interface-qualified
-		// call's receiver always does, so its conformance is recorded.
-		self = &InterfaceType{
-			Origin:        iface.Origin,
-			Name:          iface.Name,
-			Methods:       iface.Methods,
-			TypeParams:    iface.TypeParams,
-			TypeParamDefs: iface.TypeParamDefs,
-			TypeArgs:      choice.chosen.args,
-			SelfParam:     iface.SelfParam,
-		}
-	}
+	sig := candidateSig(iface, m, choice.chosen.args, recv)
 	return &implCallSelection{
 		iface:  iface,
 		method: m.Name,
 		recv:   recv,
 		chosen: choice.chosen,
-		ft:     candidateSig(iface, m, choice.chosen.args, self),
-		impl:   c.solveImplParams(candidateSig(iface, m, choice.chosen.args, recv), argTys),
+		ft:     sig,
+		impl:   c.solveImplParams(sig, argTys),
 		// Read below as the receiver an interface-qualified call's result
 		// names.
 		returnSelf: recvAt < 0 && qualifier == "",
