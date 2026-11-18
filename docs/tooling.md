@@ -555,6 +555,183 @@ holds a `nomi.toml` is importable under its `[module].name` (spec §14). A
 directory the module, as in Go; `nomi add ../shared_kit` writes both lines
 above.
 
+### Capability lists
+
+A project can list what its program may reach outside itself, in a `[capabilities]` table in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more, before it runs. The case it exists for is a dependency that starts reaching something new on an upgrade: that becomes a compile error naming the module and the call. [Capability classes](#capability-classes) are what a build target lacks; capability lists are what a project allows. A project with no `[capabilities]` table is held to nothing.
+
+**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest table the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the table and the program differ, and `--why <name>` says which calls reach a name.
+
+This table is for a project whose `go.mod` names it `example.com/app` and requires four modules:
+
+```toml
+[capabilities]
+# std modules the program may call into, from any module's code
+std = ["std::io", "std::fs", "std::http"]
+
+# more that only test cases may reach
+std_in_tests = ["std::process"]
+
+# modules whose code may bind Go. The compiler does not see into Go.
+go = ["example.com/pg"]
+
+# every module the program's code comes from must have a list below
+require_module_lists = true
+
+[capabilities.modules]
+# this project's own code: output and files, not the network
+"example.com/app" = ["std::io", "std::fs"]
+
+# computes, and reaches nothing
+"example.com/pricing" = []
+
+# reads and writes files
+"example.com/reports" = ["std::fs"]
+
+# the one module that may make HTTP requests
+"example.com/fetch" = ["std::http"]
+
+# Nomi code over a Go package; its Nomi code also reads files
+"example.com/pg" = ["std::fs"]
+```
+
+The program as a whole may print, use files and make HTTP requests, and its test cases may also start processes. `pg` is the one module whose Go may run. Each module then gets a list of its own, which narrows `std` for the code in that module's files. The project's own code may print and use files, and its tests may still reach everything in `std` and `std_in_tests`. `pricing` reaches nothing, `reports` uses files, `fetch` is the only module that may use the network, and `pg`'s Nomi code reads files. No code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`.
+
+Suppose an upgrade of `example.com/reports` starts sending a request each time it saves a report. `nomi run main.nomi` prints this and exits 1 before `main` starts, and `nomi check` and `nomi build` refuse the program in the same words:
+
+```
+error: example.com/reports reaches std::http, and nomi.toml allows it only std::fs
+ --> /work/reports/summary.nomi:9:9
+  |
+9 |     _ = http.get(Url"https://stats.example.com/saved")
+  |         ^^^^
+  = help: reached from `main`; `main` calls `save`
+  = help: add "std::http" to "example.com/reports" under [capabilities.modules] in nomi.toml, or remove the call
+```
+
+**Limits.** A name is a whole std module: `std::fs` allows every path and `std::http` every host, and no list can name a file or a host. Allowing a module's Go is trusting that Go code, and whatever it imports, with files, sockets and the clock, since the check does not see into Go. The check counts every call the program can reach, whether or not a run takes it ([Why a call counts though it may never run](#why-a-call-counts-though-it-may-never-run)). A handle the program opens and passes to a dependency is the program's call, and the dependency's use of it is not counted.
+
+#### The keys
+
+- `std` is the std modules the program may reach, from any module's code.
+- `std_in_tests` is added to `std` for test cases.
+- `go` is the modules whose Nomi code may bind Go, each by its path as `go.mod` writes it. The project's own bindings are the project's module: its `go.mod`'s module path, or its `[module].name` when it has no `go.mod`. A binding in a module's files is allowed only when `go` lists that module, whichever Go package it binds: Go's standard library, the module's own wrapper package or a third-party package. A module that `go` lists and that binds no Go is not an error.
+- `go_in_tests` is added to `go` for test cases.
+- `[capabilities.modules]` holds a module the project requires, by its path as `go.mod` writes it, to a std list of its own, for the calls written in that module's files. Such a call must be in both lists. An entry keyed by the project's own module path (the one `go` names the project by) holds the calls written in the project's own files the same way, except the calls its tests reach, which `std` and `std_in_tests` alone hold. An empty list allows nothing. It says nothing of Go, which `go` alone holds.
+- `require_module_lists = true` makes every module the program's code comes from have a std list: an entry under `[capabilities.modules]`, or a `[capabilities]` table in the module's own `nomi.toml`. Being in `go` is not a std list. A module with neither is an error at that key, one per module. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. std is not a module here. It is false when left out.
+
+A table with no `std` allows no std call, and a table with no `go` lets no module bind Go. So adding a `[capabilities]` table to a project whose dependencies bind Go refuses their bindings until `go` lists those modules.
+
+#### A dependency's own list
+
+A module the project requires can declare its own list, in a `[capabilities]` table in its own `nomi.toml`. When the project has a `[capabilities]` table too, the module's `std` holds the calls written in its files, beside the project's lists: such a call must be in the module's own `std`, in the project's entry for it if there is one, and in the project's `std`. A project entry longer than the module's own list is not an error; the lists intersect. A module that binds Go declares it by listing its own path in its own `go`, which is what it writes to build itself as a project; if it binds Go and does not, it declares less than its code reaches. Its own `go` never allows anything: the project's `go` must list the module too, so the project's `nomi.toml` alone says everything the program may reach. The rest of the module's `go`, its `std_in_tests`, `go_in_tests`, `[capabilities.modules]` and `require_module_lists` are for its own builds and are not read. A table with no `std` declares no std call. A module with no list of either kind is held by the project's `std` alone. A project with no `[capabilities]` table is held to nothing, its dependencies' tables included.
+
+```toml
+# the nomi.toml of example.com/pg
+[module]
+name = "pg"
+
+[capabilities]
+std = ["std::fs"]
+go = ["example.com/pg"]
+```
+
+#### Names
+
+A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `go:` name (Go is allowed by module, under `go`, not by package), a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), and, in `go`, `go_in_tests` or `[capabilities.modules]`, a module that is neither the project nor one `go.mod` requires. A name that is allowed and never reached is not an error, and neither is a std module that has no outside call, which allows nothing. A dependency's own `std` is held to the same rules, and an error in it is reported at its line in the dependency's `nomi.toml`.
+
+#### What counts as outside
+
+An outside call acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and every Go binding. Getting a handle is outside (opening a file, dialing, listening, starting a process, the standard streams) and using one already held is not, so a function handed an open file and writing to it reaches nothing. Formatting a time is inside and reading the clock is outside. Entropy a signature or a seal draws as a nonce is inside, and a seeded generator is inside. An exit status, a trap and a failed assertion are not outside calls. `dbg` writes to standard error and is `std::io`. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
+
+These std functions cross into Go and are outside calls, by the module that declares them:
+
+| Module | Outside functions |
+|---|---|
+| `std::channels` | `after`, `receive_within` |
+| `std::compiler` | `check`, `check_project`, `hover`, `run`, `run_file` |
+| `std::context` | `deadline_remaining`, `with_timeout` |
+| `std::fs` | `copy`, `create`, `create_dir`, `create_symlink`, `current_dir`, `link_metadata`, `list`, `make_temp_dir`, `metadata`, `open`, `open_file`, `read`, `read_link`, `read_text`, `remove`, `remove_all`, `rename`, `set_mode`, `temp_dir`, `within`, `write` |
+| `std::http` | `certificate_load`, `dial_with`, `listen`, `listen_tls`, `lookup`, `net_listen_with`, `send`, `test_certificate`, `tls_config`, `tls_dial`, `tls_listen`, `ws_connect` |
+| `std::instant` | `now` |
+| `std::io` | `dbg`, `eprint`, `ewrite`, `inspect`, `print`, `read_line`, `standard_error`, `standard_input`, `standard_output`, `write` |
+| `std::process` | `start` |
+| `std::random` | `os_state`, `secure_bytes` |
+| `std::signatures` | `generate_ed25519`, `generate_p256`, `generate_rsa` |
+| `std::supervisors` | `flush_bounded`, `spawn`, `spawn_all` |
+| `std::tasks` | `spawn`, `spawn_all` |
+| `std::timer` | `sleep` |
+
+#### How a call is named
+
+A call is named by the std module the code called, not the one that crosses: std::net, std::tls and std::websocket dial and look up names through std::http's functions, so `net.dial(...)` is `std::net` and `http.get(...)` is `std::http`. A Go binding is shown as `go:` and the import path its `gopkg` names, which says which binding it is; `go` holds it by the module whose file holds it.
+
+#### What a module is charged for
+
+A call is charged to the module whose file holds it, and a module's list holds only those calls. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it. A handle the program opens and passes in is the program's call; the dependency's use of it is inside.
+
+#### When it is checked
+
+`nomi check` holds `main`, the boot and the exported functions to `std` and `go`, and the test cases to those with `std_in_tests` and `go_in_tests`. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls reach std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` is saved.
+
+#### Why a call counts though it may never run
+
+The check walks what the program can reach, as `nomi build` does to choose what a build keeps, and counts every call it can reach whether or not a run takes it: a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface; every `Display` or `Debug` body once the program displays or inspects a value; every `Equatable` and `Hashable` body once it compares or hashes values; a `once`'s initializer when the program reads it; and the boot. The diagnostic's help line gives the chain from a root, each step in those words.
+
+```
+error: this program reaches std::http, and nomi.toml allows only std::io, std::fs
+ --> main.nomi:8:10
+  |
+8 |     case http.get(Url"https://rates.example.com/today")
+  |          ^^^^
+  = help: reached from `main`; `main` calls `rates`
+  = help: add "std::http" to std under [capabilities] in nomi.toml, or remove the call
+```
+
+A call that cannot happen still counts. Allow its name, or move the call out of the code the program reaches: out of a `Display` body, an interface implementation or a function value the program does not need.
+
+#### The errors
+
+A refused Go binding is reported at the binding, naming the module and the package:
+
+```
+error: example.com/pg binds Go through go:github.com/jackc/pgx/v5, and nomi.toml lets no module bind Go
+ --> /work/pg/db.nomi:5:8
+  |
+5 | pub fn connect(url: String) -> Conn go pgx.Connect
+  |        ^^^^^^^
+  = help: reached from `main`; `main` calls `connect`
+  = help: add "example.com/pg" to go under [capabilities] in nomi.toml, or remove the call
+```
+
+When only the tests reach it, the help names `go_in_tests`.
+
+`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name, the module over its list (empty for the program's own list, and the project's own module path for its entry under `[capabilities.modules]`), then each name that list allows: `"args":["std::http","","std::io","std::fs"]`. For a Go binding they are its name, the module that binds Go, which is what to add to `go`, then each module the list names: `"args":["go:github.com/jackc/pgx/v5","example.com/pg"]`.
+
+A call over the list a dependency declares in its own `nomi.toml` has the code `capability-not-declared`, with the same `args`: the name, the module, then each name its own `std` holds, or for a Go binding each module its own `go` lists. The module declares less than its code reaches, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then the project's lists, and the help names the others it is over.
+
+```
+error: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io
+ --> /work/pricing/rules.nomi:4:5
+  |
+4 |     fs.read_text(path) |> Result.with_default("")
+  |     ^^
+  = help: reached from `main`; `main` calls `load`
+  = help: example.com/pricing declares less than its code reaches, and the fix is in that module: add "std::fs" to std under [capabilities] in /work/pricing/nomi.toml, or remove the call
+```
+
+#### A host's own list
+
+A Go program that loads Nomi with the `vmhost` package holds it to a list with `vmhost.WithCapabilities`, whose names are those of a std list, plus `host:<key>` for a function the Go program's own host tables answer. With no names the program may reach nothing. With it, a Go binding is refused unless `vmhost.WithGo` lists the module that binds it, as `go` does; the program's own module is its `go.mod`'s module path, else its `[module].name`, else its entry's name, which for `vmhost.LoadSource("rule", src)` is `rule`. `vmhost.WithGo` alone holds only Go bindings. A `go:` name passed to `vmhost.WithCapabilities` is an error that points at `vmhost.WithGo`.
+
+```go
+p, err := vmhost.LoadSource("rule", src, vmhost.WithCapabilities())
+rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
+```
+
+The load refuses a program that reaches more from anything the Go program can run: `main`, the boot, every function the entry file declares (`Call` may call any of them) and the test cases. The error is a `*vmhost.CapabilityError`, whose text is the diagnostics above, in the words `the host allows nothing outside the program` or `the host lets no module bind Go`, and whose `Calls` hold each call's name, site and chain. `Run`, `Test` and `Call` hold the program again, and the project's own `nomi.toml` lists apply too. The list does not confine what it cannot see: the files `vmhost.WithFileSystem` gives the program, the Go program's own host functions once allowed, what a Go binding does inside, a nested program `std::compiler` runs once that is allowed, and time and memory, which `vmhost.WithStop` and the contexts passed to `Run` and `Call` bound.
+
+A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A compiled program records no Go import path, so there a Go binding is named by its key, `host:<key>`, and a `go:` name is an error. Neither knows the std modules, so a misspelled std name allows nothing rather than failing. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
+
 ### Project mode
 
 A Nomi module is a directory containing both `go.mod` and `nomi.toml`, and
@@ -1304,145 +1481,6 @@ The walk counts a call in a branch the program never takes, so `--allow-unsuppor
 A project with Go bindings is checked the same way, over the std calls it reaches. A Go binding itself carries no class: what a bound Go function does is opaque to the compiler, and whether its package builds for the target is for Go to decide (above). A bound function that reads a file in a `js/wasm` module reaches Go's in-memory file system there, as std::fs's calls do.
 
 `nomi build --web` of a program that reaches `files` prints one line, `` nomi build --web: this program uses files; in the browser it sees only the files run's "files" option gives it ``.
-
-### Capability lists
-
-A project can list what its program may reach outside itself, in a `[capabilities]` table in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more. Capability classes ([above](#capability-classes)) are what a build target lacks; capability lists are what a project allows. A project with no `[capabilities]` table is not held to anything.
-
-**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest table the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the table and the program differ, and `--why <name>` says which calls reach a name.
-
-```toml
-# nomi.toml
-[capabilities]
-std = ["std::io", "std::fs"]
-std_in_tests = ["std::process"]
-go = ["example.com/pg"]
-go_in_tests = ["example.com/minio"]
-require_module_lists = true
-
-[capabilities.modules]
-"example.com/pricing" = []
-"example.com/reports" = ["std::fs"]
-"example.com/pg" = ["std::fs"]
-```
-
-Here `pricing` is Nomi code that computes and reaches nothing, `reports` is Nomi code that reads and writes files, and `pg` is Nomi code over Go that wraps a database driver, and whose Nomi code also uses files. `go` lists `pg`, so its Go bindings may run; `minio` binds Go only in the tests, which use it to start a storage server. No Nomi code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`. `go` is the one list the compiler cannot check: the check does not see what Go code does, so allowing a module's Go is trusting that Go code, and whatever it imports, with files, sockets and the clock.
-
-The project can hold its own code the same way. In a project whose `go.mod` names it `example.com/app`, adding `"example.com/app" = ["std::io"]` under `[capabilities.modules]` lets `reports` read and write files while the project's own files may only print, and its tests may still reach all of `std` and `std_in_tests`.
-
-- `std` is the std modules the program may reach, from any module's code.
-- `std_in_tests` is added to `std` for test cases.
-- `go` is the modules whose Nomi code may bind Go, each by its path as `go.mod` writes it. The project's own bindings are the project's module: its `go.mod`'s module path, or its `[module].name` when it has no `go.mod`. A binding in a module's files is allowed only when `go` lists that module, whichever Go package it binds: Go's standard library, the module's own wrapper package or a third-party package. A module that `go` lists and that binds no Go is not an error.
-- `go_in_tests` is added to `go` for test cases.
-- `[capabilities.modules]` holds a module the project requires, by its path as `go.mod` writes it, to a std list of its own, for the calls written in that module's files. Such a call must be in both lists. An entry keyed by the project's own module path (the one `go` names the project by) holds the calls written in the project's own files the same way, except the calls its tests reach, which `std` and `std_in_tests` alone hold. An empty list allows nothing. It says nothing of Go, which `go` alone holds.
-- `require_module_lists = true` makes every module the program's code comes from have a std list: an entry under `[capabilities.modules]`, or a `[capabilities]` table in the module's own `nomi.toml`. Being in `go` is not a std list. A module with neither is an error at that key, one per module. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. std is not a module here. It is false when left out.
-
-A table with no `std` allows no std call, and a table with no `go` lets no module bind Go. So adding a `[capabilities]` table to a project whose dependencies bind Go refuses their bindings until `go` lists those modules.
-
-A module the project requires can declare its own list, in a `[capabilities]` table in its own `nomi.toml`. When the project has a `[capabilities]` table too, the module's `std` holds the calls written in its files, beside the project's lists: such a call must be in the module's own `std`, in the project's entry for it if there is one, and in the project's `std`. A project entry longer than the module's own list is not an error; the lists intersect. A module that binds Go declares it by listing its own path in its own `go`, which is what it writes to build itself as a project; if it binds Go and does not, it declares less than its code reaches. Its own `go` never allows anything: the project's `go` must list the module too, so the project's `nomi.toml` alone says everything the program may reach. The rest of the module's `go`, its `std_in_tests`, `go_in_tests`, `[capabilities.modules]` and `require_module_lists` are for its own builds and are not read. A table with no `std` declares no std call. A module with no list of either kind is held by the project's `std` alone. A project with no `[capabilities]` table is held to nothing, its dependencies' tables included.
-
-```toml
-# the nomi.toml of example.com/pg
-[module]
-name = "pg"
-
-[capabilities]
-std = ["std::fs"]
-go = ["example.com/pg"]
-```
-
-A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `go:` name (Go is allowed by module, under `go`, not by package), a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), and, in `go`, `go_in_tests` or `[capabilities.modules]`, a module that is neither the project nor one `go.mod` requires. A name that is allowed and never reached is not an error, and neither is a std module that has no outside call, which allows nothing. A dependency's own `std` is held to the same rules, and an error in it is reported at its line in the dependency's `nomi.toml`.
-
-**What counts as outside.** An outside call acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and every Go binding. Getting a handle is outside (opening a file, dialing, listening, starting a process, the standard streams) and using one already held is not, so a function handed an open file and writing to it reaches nothing. Formatting a time is inside and reading the clock is outside. Entropy a signature or a seal draws as a nonce is inside, and a seeded generator is inside. An exit status, a trap and a failed assertion are not outside calls. `dbg` writes to standard error and is `std::io`. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
-
-These std functions cross into Go and are outside calls, by the module that declares them:
-
-| Module | Outside functions |
-|---|---|
-| `std::channels` | `after`, `receive_within` |
-| `std::compiler` | `check`, `check_project`, `hover`, `run`, `run_file` |
-| `std::context` | `deadline_remaining`, `with_timeout` |
-| `std::fs` | `copy`, `create`, `create_dir`, `create_symlink`, `current_dir`, `link_metadata`, `list`, `make_temp_dir`, `metadata`, `open`, `open_file`, `read`, `read_link`, `read_text`, `remove`, `remove_all`, `rename`, `set_mode`, `temp_dir`, `within`, `write` |
-| `std::http` | `certificate_load`, `dial_with`, `listen`, `listen_tls`, `lookup`, `net_listen_with`, `send`, `test_certificate`, `tls_config`, `tls_dial`, `tls_listen`, `ws_connect` |
-| `std::instant` | `now` |
-| `std::io` | `dbg`, `eprint`, `ewrite`, `inspect`, `print`, `read_line`, `standard_error`, `standard_input`, `standard_output`, `write` |
-| `std::process` | `start` |
-| `std::random` | `os_state`, `secure_bytes` |
-| `std::signatures` | `generate_ed25519`, `generate_p256`, `generate_rsa` |
-| `std::supervisors` | `flush_bounded`, `spawn`, `spawn_all` |
-| `std::tasks` | `spawn`, `spawn_all` |
-| `std::timer` | `sleep` |
-
-**How a call is named.** A call is named by the std module the code called, not the one that crosses: std::net, std::tls and std::websocket dial and look up names through std::http's functions, so `net.dial(...)` is `std::net` and `http.get(...)` is `std::http`. A Go binding is shown as `go:` and the import path its `gopkg` names, which says which binding it is; `go` holds it by the module whose file holds it.
-
-**What a module is charged for.** A call is charged to the module whose file holds it, and a module's list holds only those calls. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it. A handle the program opens and passes in is the program's call; the dependency's use of it is inside.
-
-**When it is checked.** `nomi check` holds `main`, the boot and the exported functions to `std` and `go`, and the test cases to those with `std_in_tests` and `go_in_tests`. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls reach std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` is saved.
-
-**Why a call counts though it may never run.** The check walks what the program can reach, as `nomi build` does to choose what a build keeps, and counts every call it can reach whether or not a run takes it: a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface; every `Display` or `Debug` body once the program displays or inspects a value; every `Equatable` and `Hashable` body once it compares or hashes values; a `once`'s initializer when the program reads it; and the boot. The diagnostic's help line gives the chain from a root, each step in those words.
-
-```
-error: this program reaches std::http, and nomi.toml allows only std::io, std::fs
- --> main.nomi:8:10
-  |
-8 |     case http.get(Url"https://rates.example.com/today")
-  |          ^^^^
-  = help: reached from `main`; `main` calls `rates`
-  = help: add "std::http" to std under [capabilities] in nomi.toml, or remove the call
-```
-
-A call that cannot happen still counts. Allow its name, or move the call out of the code the program reaches: out of a `Display` body, an interface implementation or a function value the program does not need.
-
-A refused Go binding is reported at the binding, naming the module and the package:
-
-```
-error: example.com/pg binds Go through go:github.com/jackc/pgx/v5, and nomi.toml lets no module bind Go
- --> /work/pg/db.nomi:5:8
-  |
-5 | pub fn connect(url: String) -> Conn go pgx.Connect
-  |        ^^^^^^^
-  = help: reached from `main`; `main` calls `connect`
-  = help: add "example.com/pg" to go under [capabilities] in nomi.toml, or remove the call
-```
-
-When only the tests reach it, the help names `go_in_tests`.
-
-`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name, the module over its list (empty for the program's own list, and the project's own module path for its entry under `[capabilities.modules]`), then each name that list allows: `"args":["std::http","","std::io","std::fs"]`. For a Go binding they are its name, the module that binds Go, which is what to add to `go`, then each module the list names: `"args":["go:github.com/jackc/pgx/v5","example.com/pg"]`.
-
-**A module over its own list.** A call over the list a dependency declares in its own `nomi.toml` has the code `capability-not-declared`, with the same `args`: the name, the module, then each name its own `std` holds, or for a Go binding each module its own `go` lists. The module declares less than its code reaches, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then the project's lists, and the help names the others it is over.
-
-```
-error: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io
- --> /work/pricing/rules.nomi:4:5
-  |
-4 |     fs.read_text(path) |> Result.with_default("")
-  |     ^^
-  = help: reached from `main`; `main` calls `load`
-  = help: example.com/pricing declares less than its code reaches, and the fix is in that module: add "std::fs" to std under [capabilities] in /work/pricing/nomi.toml, or remove the call
-```
-
-**A Go program that embeds Nomi.** A Go program that loads Nomi with the `vmhost` package holds it to a list with `vmhost.WithCapabilities`, whose names are those of a std list, plus `host:<key>` for a function the Go program's own host tables answer. With no names the program may reach nothing. With it, a Go binding is refused unless `vmhost.WithGo` lists the module that binds it, as `go` does; the program's own module is its `go.mod`'s module path, else its `[module].name`, else its entry's name, which for `vmhost.LoadSource("rule", src)` is `rule`. `vmhost.WithGo` alone holds only Go bindings. A `go:` name passed to `vmhost.WithCapabilities` is an error that points at `vmhost.WithGo`.
-
-```go
-p, err := vmhost.LoadSource("rule", src, vmhost.WithCapabilities())
-rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
-```
-
-The load refuses a program that reaches more from anything the Go program can run: `main`, the boot, every function the entry file declares (`Call` may call any of them) and the test cases. The error is a `*vmhost.CapabilityError`, whose text is the diagnostics above, in the words `the host allows nothing outside the program` or `the host lets no module bind Go`, and whose `Calls` hold each call's name, site and chain. `Run`, `Test` and `Call` hold the program again, and the project's own `nomi.toml` lists apply too. The list does not confine what it cannot see: the files `vmhost.WithFileSystem` gives the program, the Go program's own host functions once allowed, what a Go binding does inside, a nested program `std::compiler` runs once that is allowed, and time and memory, which `vmhost.WithStop` and the contexts passed to `Run` and `Call` bound.
-
-**A host that loads compiled programs.** A Go program that runs `.nomic`
-files with the `vmrunner` package, which links no compiler, holds each to a
-list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host
-passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"`
-([Calling exported functions](#calling-exported-functions)). Both hold the
-program from `main`, the boot and every exported function, with the names
-and the walk above, and refuse it at the load in the same words, at the file
-and line the program was built from. A compiled program records no Go
-import path, so there a Go binding is named by its key, `host:<key>`, and a
-`go:` name is an error. Neither knows the std modules, so a misspelled std
-name allows nothing rather than failing. `vmrunner.WithStop` and the context
-passed to `Instance.Call` and `Instance.Main` bound the time a load and a
-call run, and the reactor's `"timeout_ms"` does the same.
 
 ### Compiled programs and `nomi-vm`
 
