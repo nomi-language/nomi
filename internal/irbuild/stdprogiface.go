@@ -324,12 +324,13 @@ func stdProgTemplate(d *ifaceDef) *ast.InterfaceDef {
 	return d.decl
 }
 
-// stdProgInst is the std generic interface tpl's instance at subst.
-func (g *gen) stdProgInst(tpl *ast.InterfaceDef, subst map[string]kind) *ifaceInst {
+// stdProgInst is the std generic interface tpl's instance at subst, with
+// types the checker's types for them or nil (ifaceInstAtTyped).
+func (g *gen) stdProgInst(tpl *ast.InterfaceDef, subst map[string]kind, types map[string]analysis.Type) *ifaceInst {
 	if d := g.stdProgIfaces[tpl]; d == nil || stdProgTemplate(d) == nil {
 		return nil
 	}
-	return g.ifaceInstAt(tpl, subst)
+	return g.ifaceInstAtTyped(tpl, subst, types)
 }
 
 // stdProgIfaceForImpl is the def an impl block of a std interface binds
@@ -353,11 +354,11 @@ func (g *gen) stdProgIfaceForImpl(ib *ast.ImplBlock) *ifaceDef {
 		return nil
 	}
 	if tpl := stdProgTemplate(d); tpl != nil {
-		subst, _, why, _ := g.ifaceInstArgs(tpl, ib)
+		subst, types, why, _ := g.ifaceInstArgs(tpl, ib)
 		if why != "" {
 			return nil
 		}
-		if inst := g.stdProgInst(tpl, subst); inst != nil && inst.def.lowerable {
+		if inst := g.stdProgInst(tpl, subst, types); inst != nil && inst.def.lowerable {
 			return inst.def
 		}
 		return nil

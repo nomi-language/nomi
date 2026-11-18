@@ -19,10 +19,9 @@ var maxSubstWithoutCheckerTypes = map[substEntry]int{
 	// arguments are read off the receiver kind.
 	substType: 38,
 	substImpl: 58,
-	// Generic interface instances named from a frame or a kind
-	// (declaredIface, instimpl.go, stdprogiface.go) rather than from an
-	// impl block's record.
-	substIfaceImpl: 40,
+	// A generic interface instance an impl of an annotated instance
+	// names, whose frame has no checker type (substType).
+	substIfaceImpl: 1,
 	// Parameter defaults of a generic interface's functions.
 	substIfaceDefault: 6,
 	// Std instances the builder asks for at a kind no expression has: a

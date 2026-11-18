@@ -7,10 +7,10 @@ import "testing"
 // checker type beside its kind (substFrame, substCensus). Under test
 // pushSubst holds each checker type to its kind (verifySubst), so a type
 // that disagrees fails the run.
-func verifyTypedInstances(t *testing.T, entry substEntry, src, want string) {
+func verifyTypedInstances(t *testing.T, entry substEntry, src, want string, extraFiles ...map[string]string) {
 	t.Helper()
 	census := openSubstCensus()
-	verifyLambdaProgram(t, src, want)
+	verifyLambdaProgram(t, src, want, extraFiles...)
 	if n := census()[entry]; n != 0 {
 		t.Errorf("%d type parameters of %s instances are entered with no checker type", n, entry)
 	}
@@ -33,4 +33,28 @@ fn main()
     io.print([Some(2)] == [Some(2)])
 end
 `, "[1, 2, 3]\n4\nOk(1)\n[Some(1), None]\nTrue\n")
+}
+
+// A program's impl of a std generic interface (`impl Contains<Int> for
+// Bag`) binds into the interface's instance at the block's recorded type
+// arguments, which carry their checker types (stdProgIfaceForImpl).
+func TestSubstTyped_StdGenericInterfaceOfAnImpl(t *testing.T) {
+	verifyTypedInstances(t, substIfaceImpl, `import std::io
+
+struct Bag
+    items: List<Int>
+end
+
+impl Contains<Int> for Bag
+    fn contains(b: Bag, x: Int) -> Bool
+        List.contains(b.items, x)
+    end
+end
+
+fn main()
+    b = Bag{items: [1, 2]}
+    io.print(Contains.contains(b, 2))
+    io.print(3 in b)
+end
+`, "True\nFalse\n")
 }

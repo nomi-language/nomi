@@ -253,7 +253,7 @@ func (g *gen) ifaceInstTypeOf(name string, params []ast.TypeExpr) (kind, bool) {
 		}
 		subst[tpl.TypeParams[i].Name] = k
 	}
-	inst := g.ifaceInstOf(tpl, subst)
+	inst := g.ifaceInstOf(tpl, subst, nil)
 	if inst == nil || !inst.def.lowerable {
 		return kindInvalid, true
 	}
@@ -274,15 +274,15 @@ func (g *gen) genericTemplateDecl(d *ifaceDef) *ast.InterfaceDef {
 
 // ifaceInstOf is the template's instance at subst: instantiated here when
 // its signatures mean the same here (ifaceTemplate), else mirrored from the
-// declaring file's.
-func (g *gen) ifaceInstOf(tpl *ast.InterfaceDef, subst map[string]kind) *ifaceInst {
-	if inst := g.stdProgInst(tpl, subst); inst != nil {
+// declaring file's. types is subst as the checker's types, or nil.
+func (g *gen) ifaceInstOf(tpl *ast.InterfaceDef, subst map[string]kind, types map[string]analysis.Type) *ifaceInst {
+	if inst := g.stdProgInst(tpl, subst, types); inst != nil {
 		return inst
 	}
 	if g.ifaceTemplate(tpl.Name) == tpl {
-		return g.ifaceInstAt(tpl, subst)
+		return g.ifaceInstAtTyped(tpl, subst, types)
 	}
-	return g.foreignIfaceInst(tpl, subst)
+	return g.foreignIfaceInst(tpl, subst, types)
 }
 
 // templateOwner is the declaring file of a generic interface another file
@@ -304,8 +304,10 @@ func (g *gen) templateOwner(tpl *ast.InterfaceDef) *typeOwner {
 // file cannot instantiate itself: one it names nowhere, or whose signatures
 // mean something else here. The declaring file instantiates it at the
 // arguments as it sees them, and the mirror's method kinds are imported
-// from that instance, as a mirror of an ordinary interface's are.
-func (g *gen) foreignIfaceInst(tpl *ast.InterfaceDef, subst map[string]kind) *ifaceInst {
+// from that instance, as a mirror of an ordinary interface's are. types is
+// subst as the checker's types, or nil: the checker's types are the
+// program's, so the declaring file's instance carries them too.
+func (g *gen) foreignIfaceInst(tpl *ast.InterfaceDef, subst map[string]kind, types map[string]analysis.Type) *ifaceInst {
 	o := g.templateOwner(tpl)
 	if o == nil || !g.reg.ensureIfaces(o.unit) {
 		return nil
@@ -323,7 +325,7 @@ func (g *gen) foreignIfaceInst(tpl *ast.InterfaceDef, subst map[string]kind) *if
 			return nil
 		}
 	}
-	src := owner.ifaceInstAt(tpl, ownerSubst)
+	src := owner.ifaceInstAtTyped(tpl, ownerSubst, types)
 	if src == nil || !src.def.lowerable {
 		return nil
 	}
@@ -367,7 +369,7 @@ func (g *gen) importIfaceInstKind(src *ifaceDef) (kind, bool) {
 	if g.templateOwner(tpl) == nil {
 		inst = g.ifaceInstAt(tpl, subst)
 	} else {
-		inst = g.ifaceInstOf(tpl, subst)
+		inst = g.ifaceInstOf(tpl, subst, nil)
 	}
 	if inst == nil || !inst.def.lowerable {
 		g.importWhy = "existential over a sibling file type"
@@ -392,15 +394,23 @@ func (g *gen) projectIfaceInst(ty *analysis.InterfaceType) kind {
 		return kindInvalid
 	}
 	subst := make(map[string]kind, len(ty.TypeArgs))
+	var types map[string]analysis.Type
 	for i, a := range ty.TypeArgs {
 		k := g.project(a)
 		// kindInvalid: cascade — an argument the builder cannot name.
 		if k == kindInvalid {
 			return kindInvalid
 		}
-		subst[tpl.TypeParams[i].Name] = k
+		name := tpl.TypeParams[i].Name
+		subst[name] = k
+		if ct := g.checkerTypeArg(a); ct != nil {
+			if types == nil {
+				types = make(map[string]analysis.Type, len(ty.TypeArgs))
+			}
+			types[name] = ct
+		}
 	}
-	inst := g.ifaceInstOf(tpl, subst)
+	inst := g.ifaceInstOf(tpl, subst, types)
 	if inst == nil || !inst.def.lowerable {
 		return kindInvalid
 	}
