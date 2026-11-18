@@ -10,6 +10,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdlocale"
@@ -243,7 +244,7 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 			if line := ManifestEntryLine(data, name, path...); line > 0 {
 				at = fmt.Sprintf("%s:%d", sourceLabel, line)
 			}
-			if problem := CapabilityNameProblem(name); problem != "" {
+			if problem := capability.NameProblem(name); problem != "" {
 				return nil, fmt.Errorf("%s: [capabilities] %s: %q %s", at, list, name, problem)
 			}
 			if seen[name] {
@@ -277,27 +278,6 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 		}
 	}
 	return c, nil
-}
-
-// CapabilityNameProblem is what is wrong with the form of name as an entry
-// in a [capabilities] list, or "": `std::` and a module, or `go:` and a Go
-// import path.
-func CapabilityNameProblem(name string) string {
-	switch {
-	case strings.HasPrefix(name, "host:"):
-		return "names a function an embedding Go program supplies, which only that program can allow"
-	case strings.HasPrefix(name, "std::"):
-		if rest := strings.TrimPrefix(name, "std::"); rest == "" || strings.ContainsAny(rest, " /.") {
-			return "is not a std module; write one as an import does, such as \"std::fs\""
-		}
-		return ""
-	case strings.HasPrefix(name, "go:"):
-		if rest := strings.TrimPrefix(name, "go:"); rest == "" || strings.ContainsAny(rest, " \\") {
-			return "is not a Go import path; write one as a `gopkg` declaration does, such as \"go:github.com/jackc/pgx/v5\""
-		}
-		return ""
-	}
-	return "is neither a std module (\"std::fs\") nor a Go package (\"go:<import path>\")"
 }
 
 // customCurrencies checks [money].custom_currencies: each entry a custom

@@ -16,6 +16,18 @@ export interface Options {
   onStdout?: (text: string) => void;
   /** Receives stderr as it is written, in place of capturing it. */
   onStderr?: (text: string) => void;
+  /**
+   * What the program may reach outside itself, such as ["std::io"]. An
+   * empty list allows nothing; without it nothing is held. A program that
+   * reaches more is refused at the load, before it runs.
+   */
+  allow?: string[];
+  /**
+   * Milliseconds the boot, and each later call and run of main, may run
+   * before it is stopped. A stopped call rejects, and the program stays
+   * loaded.
+   */
+  timeoutMs?: number;
 }
 
 export interface RunResult {

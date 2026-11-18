@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/modcache"
@@ -137,7 +138,7 @@ func (p *Program) capabilityListProblems() Diagnostics {
 }
 
 // unknownCapabilityName is what is wrong with name, an entry of the right
-// form (analysis.CapabilityNameProblem), when it names nothing a list can
+// form (capability.NameProblem), when it names nothing a list can
 // allow, as the end of a message that names it, with a hint: a `std::`
 // name that is no std module a program can import, or a `go:` package no
 // `gopkg` declaration in the program or its dependencies imports. Both are
@@ -201,49 +202,15 @@ func (p *Program) hostCapabilities() *Capabilities {
 }
 
 // hostCapabilityProblem is what is wrong with the names the host passed to
-// WithCapabilities, or nil. Each is held to what an entry of nomi.toml's
-// lists is held to, with the same words, except that `host:` and a key a
-// table passed with WithHosts answers is a name too, which only the host
-// can allow.
+// WithCapabilities, or nil (capability.CheckHostList). Each is held to what
+// an entry of nomi.toml's lists is held to, with the same words, except
+// that `host:` and a key a table passed with WithHosts answers is a name
+// too, which only the host can allow.
 func (p *Program) hostCapabilityProblem() error {
-	var keys []string
-	keysRead := false
 	bound := p.boundOnce()
-	seen := map[string]bool{}
-	for _, name := range p.cfg.allowed {
-		if seen[name] {
-			return fmt.Errorf("vmhost.WithCapabilities lists %s twice", name)
-		}
-		seen[name] = true
-		if strings.HasPrefix(name, "host:") {
-			if !keysRead {
-				answered, err := hostKeys(p.cfg.hosts)
-				if err != nil {
-					return err
-				}
-				for k := range answered {
-					keys = append(keys, "host:"+k)
-				}
-				sort.Strings(keys)
-				keysRead = true
-			}
-			if slices.Contains(keys, name) {
-				continue
-			}
-			hint := "no table is passed with vmhost.WithHosts"
-			if len(keys) > 0 {
-				hint = "its tables answer " + strings.Join(keys, ", ")
-			}
-			return fmt.Errorf("vmhost.WithCapabilities names %s, which no table passed with vmhost.WithHosts answers (%s)", name, hint)
-		}
-		if problem := analysis.CapabilityNameProblem(name); problem != "" {
-			return fmt.Errorf("vmhost.WithCapabilities: %q %s", name, problem)
-		}
-		if problem, hint := unknownCapabilityName(name, bound); problem != "" {
-			return fmt.Errorf("vmhost.WithCapabilities names %s, %s (%s)", name, problem, hint)
-		}
-	}
-	return nil
+	return capability.CheckHostList("vmhost.WithCapabilities", "vmhost.WithHosts", p.cfg.allowed,
+		func() (map[string]bool, error) { return hostKeys(p.cfg.hosts) },
+		func(name string) (string, string) { return unknownCapabilityName(name, bound) })
 }
 
 // boundGoPackages is the Go import path of each `gopkg` declaration in the

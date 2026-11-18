@@ -1287,6 +1287,20 @@ rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
 
 The load refuses a program that reaches more from anything the Go program can run: `main`, the boot, every function the entry file declares (`Call` may call any of them) and the test cases. The error is a `*vmhost.CapabilityError`, whose text is the diagnostics above, in the words `the host allows nothing outside the program`, and whose `Calls` hold each call's name, site and chain. `Run`, `Test` and `Call` hold the program again, and the project's own `nomi.toml` lists apply too. The list does not confine what it cannot see: the files `vmhost.WithFileSystem` gives the program, the Go program's own host functions once allowed, what a Go binding does inside, a nested program `std::compiler` runs once that is allowed, and time and memory, which `vmhost.WithStop` and the contexts passed to `Run` and `Call` bound.
 
+**A host that loads compiled programs.** A Go program that runs `.nomic`
+files with the `vmrunner` package, which links no compiler, holds each to a
+list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host
+passes the list to the reactor in `nomi_load_with`'s `"allow"`
+([Calling exported functions](#calling-exported-functions)). Both hold the
+program from `main`, the boot and every exported function, with the names
+and the walk above, and refuse it at the load in the same words, at the file
+and line the program was built from. A compiled program records no Go
+import path, so there a Go binding is named by its key, `host:<key>`, and a
+`go:` name is an error. Neither knows the std modules, so a misspelled std
+name allows nothing rather than failing. `vmrunner.WithStop` and the context
+passed to `Instance.Call` and `Instance.Main` bound the time a load and a
+call run, and the reactor's `"timeout_ms"` does the same.
+
 ### Compiled programs and `nomi-vm`
 
 `nomi build <file> --no-vm [-o <out>]` writes the compiled program alone (`<name>.nomic` in the working directory by default), for a `nomi-vm` that does not carry it, or for a reactor to load ([Calling exported functions](#calling-exported-functions)). It needs no Go toolchain and no `nomi-vm`, and the same file runs on every platform's `nomi-vm`.
@@ -1465,9 +1479,11 @@ system, or any runner that only calls its exports, runs it.
   |---|---|---|
   | `nomi_alloc` | `(len: i32) -> i32` | reserves `len` bytes and returns a pointer the runner writes into |
   | `nomi_call` | `(name_ptr, name_len, args_ptr, args_len: i32) -> i64` | calls the exported function named by the UTF-8 name with the JSON array of arguments; returns the result's pointer in the high 32 bits and its length in the low 32 bits |
-  | `nomi_free` | `(ptr, len: i32)` | releases a buffer from `nomi_alloc` or a result from `nomi_call` or `nomi_load` |
+  | `nomi_call_with` | `(name_ptr, name_len, args_ptr, args_len, opts_ptr, opts_len: i32) -> i64` | `nomi_call` with options, a JSON object ([below](#calling-exported-functions)) |
+  | `nomi_free` | `(ptr, len: i32)` | releases a buffer from `nomi_alloc` or a result another export returned |
   | `nomi_main` | `() -> i32` | runs `main` over WASI stdin, stdout and stderr and returns the exit status `nomi run` would exit with |
   | `nomi_load` | `(ptr, len: i32) -> i64` | boots the compiled program (`.nomic`) at `ptr` in a reactor that has none, or with `len` 0 the program built into the module; returns its result as `nomi_call` does |
+  | `nomi_load_with` | `(ptr, len, opts_ptr, opts_len: i32) -> i64` | `nomi_load` with options, a JSON object ([below](#calling-exported-functions)) |
 
 The result is UTF-8 JSON: `{"ok": value}` on success, with `null` for a
 `Unit` result, and `{"error": "diagnostic"}` on a trap, a `FromJson` failure
@@ -1556,6 +1572,55 @@ with no program it is the error result `` this reactor has no program built
 in: pass it a compiled program (.nomic) ``, and the reactor stays ready for
 a load.
 
+**Options: what a script may reach, and how long it may run.** A runner
+that loads scripts it did not write passes options to `nomi_load_with` and
+`nomi_call_with` as a JSON object in a buffer from `nomi_alloc`, such as
+`{"allow": ["std::io"], "timeout_ms": 500}`. An empty buffer, or `{}`, is no
+options, so `nomi_load_with` with none is `nomi_load`. A key the export does
+not take is an error result naming it: `` nomi_load_with has no option
+"allwo"; its options are "allow" and "timeout_ms" ``.
+
+- `"allow"` (`nomi_load_with`): what the program may reach outside itself,
+  named as a [capability list](#capability-lists) names it (`std::io`,
+  `std::fs`, `std::startup`). An empty array allows nothing; without the
+  key nothing is held. The load refuses, before the program runs anything,
+  a program that reaches an outside call the names do not allow from `main`,
+  the boot or any exported function. The error result names each call at the
+  file and line the program was built from, and says how it is reached, in
+  the words `vmhost` uses:
+
+  ```
+  greeter.nomi:4: this program reaches std::io, and the host allows nothing outside the program
+  greeter.nomi:4: help: reached from `hello`
+  greeter.nomi:4: help: add "std::io" to the names the host passes to nomi_load_with's "allow", or remove the call
+  ```
+
+  A name listed twice, a name of neither form, and a `go:` name are errors:
+  a `.nomic` holds no Go bindings, and a compiled program records no Go
+  import path. A misspelled std module is not caught: the reactor carries no
+  list of std modules, so `std::fss` allows nothing. A refused load leaves
+  no program, so the runner may load again.
+- `"timeout_ms"` (both): a whole number of milliseconds above 0. On
+  `nomi_load_with` it bounds the boot, and it is the bound of every later
+  `nomi_call`, `nomi_call_with` and `nomi_main`. On `nomi_call_with` it
+  bounds that call in place of the load's. A call past its bound stops: a
+  computing program stops at its next call, loop iteration or iteration
+  element, a waiting one wakes, and the tasks the call started stop with
+  it. The call returns `` {"error": "the call to `forever` was stopped after
+  500 ms, its timeout_ms"} ``, and `nomi_main` writes `` main was stopped
+  after 500 ms, its timeout_ms `` to stderr and returns 1. A stopped load is
+  `` the load was stopped after 500 ms, its timeout_ms `` and leaves no
+  program.
+
+After a stopped call the program stays loaded and takes more calls. The
+stop unwinds only that call: what the boot built is untouched, a `once`
+value the call was computing is computed again by the next call that reads
+it, and a `once` value an earlier call computed is kept. The module reads
+the clock as the program runs, so a loop that never waits is stopped too,
+though the module has one thread. Options for a program built into the
+module apply only when the call that boots it is an empty `nomi_load_with`;
+after an earlier call has booted it, they are an error result.
+
 `nomi build-vm --reactor` also writes `nomi-wasi.js` beside the reactor,
 with its TypeScript declarations in `nomi-wasi.d.ts`, and `nomi build
 --target wasip1/wasm` writes both beside a reactor it embeds a program in: the toolchain's
@@ -1569,7 +1634,9 @@ to a program whose `exports` are the load's signatures and whose
 `call(name, ...args)` JSON-encodes the arguments, calls `nomi_call`, and
 resolves with `ok` or rejects with an `Error` carrying `error`; and
 `runtime.run(nomic, {stdin:, args:, env:})`, which loads into a fresh instance,
-calls `nomi_main`, and resolves with its exit status and output. Without
+calls `nomi_main`, and resolves with its exit status and output. Both take
+`allow` and `timeoutMs`, which they pass to `nomi_load_with` as `"allow"` and
+`"timeout_ms"`: `runtime.load(nomic, {allow: [], timeoutMs: 500})`. Without
 `nomic`, `load()` and `run()` call `nomi_load` with length 0, so they use
 the program built into the module, and reject with that error result on a
 reactor that has none; a `.nomic` handed to a reactor with a program built

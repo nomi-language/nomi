@@ -249,20 +249,9 @@ func (c *config) frontendConfig() (frontend.Config, error) {
 	}, nil
 }
 
-// hostKeys binds each table against a plain Env to learn the keys it
-// answers. Binding builds adapters and descriptors and calls nothing.
+// hostKeys is the keys tables answer (hostadapt.TableKeys).
 func hostKeys(tables []HostTable) (map[string]bool, error) {
-	keys := map[string]bool{}
-	for _, t := range tables {
-		funcs, err := t(&hostadapt.Env{})
-		if err != nil {
-			return nil, fmt.Errorf("binding a host table: %w", err)
-		}
-		for k := range funcs {
-			keys[k] = true
-		}
-	}
-	return keys, nil
+	return hostadapt.TableKeys(tables...)
 }
 
 // lowering serializes lower, loadStdlib, a Session's CheckFile, whose
