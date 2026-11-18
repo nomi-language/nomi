@@ -352,9 +352,12 @@ type local struct {
 type gen struct {
 	// dc is the decline census of the lowering this gen builds in, which
 	// every gen of that lowering shares and no other lowering does.
-	dc       *declineCensus
-	nomiPath string
-	pkg      string
+	dc *declineCensus
+	// notingTypeOf is set while typeExprCensus projects a recorded type,
+	// whose own type expressions it does not count.
+	notingTypeOf bool
+	nomiPath     string
+	pkg          string
 	// stdUnlowered names, for a stdlib gen, each function whose body the IR
 	// did not lower, with the reason. See irnative.go.
 	stdUnlowered map[string]string
