@@ -1,6 +1,11 @@
 package irbuild
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 // `impl calendar.DateParts for Q` in a file that declares its own
 // `interface DateParts` implements std's interface, named through its
@@ -193,4 +198,157 @@ fn main()
     io.print(Assertable.failure(Check{ok: True}))
 end
 `, "True\nFalse\nSome(local failure)\n")
+}
+
+// Two files of one module, each declaring an interface named Show. A file
+// that implements both for one type files the two impls under the two
+// interfaces' keys (ifaceKey), so neither is refused as the other's
+// duplicate and each use reaches the impl of the interface it names.
+var twoShows = map[string]string{
+	"a.nomi": `pub interface Show
+    fn show(value: self) -> String
+
+    fn label(value: self) -> String
+        "A:${show(value)}"
+    end
+end
+`,
+	"b.nomi": `pub interface Show
+    fn show(value: self) -> String
+
+    fn label(value: self) -> String
+        "B:${show(value)}"
+    end
+end
+`,
+}
+
+// twoShowsUser is a file that implements both Shows for its User, then
+// body.
+func twoShowsUser(body string) string {
+	return `import
+    a
+    b
+    std::io
+end
+
+struct User
+    name: String
+end
+
+impl a.Show for User
+    fn show(value: User) -> String
+        "a ${value.name}"
+    end
+end
+
+impl b.Show for User
+    fn show(value: User) -> String
+        "b ${value.name}"
+    end
+end
+` + body
+}
+
+func TestIRIfaceIdentity_QualifiedCallsOfTwoInterfacesOfOneName(t *testing.T) {
+	verifyLambdaProgram(t, twoShowsUser(`
+fn main()
+    u = User{name: "ann"}
+    io.print(a.Show.show(u))
+    io.print(b.Show.show(u))
+end
+`), "a ann\nb ann\n", twoShows)
+}
+
+func TestIRIfaceIdentity_ValuesOfTwoInterfacesOfOneName(t *testing.T) {
+	verifyLambdaProgram(t, twoShowsUser(`
+fn ta(s: a.Show) -> String
+    a.Show.show(s)
+end
+
+fn tb(s: b.Show) -> String
+    b.Show.show(s)
+end
+
+fn main()
+    u = User{name: "ann"}
+    sa: a.Show = u
+    sb: b.Show = u
+    io.print(a.Show.show(sa))
+    io.print(b.Show.show(sb))
+    io.print(ta(u as a.Show))
+    io.print(tb(u as b.Show))
+end
+`), "a ann\nb ann\na ann\nb ann\n", twoShows)
+}
+
+func TestIRIfaceIdentity_DefaultsOfTwoInterfacesOfOneName(t *testing.T) {
+	verifyLambdaProgram(t, twoShowsUser(`
+fn main()
+    u = User{name: "ann"}
+    io.print(a.Show.label(u))
+    io.print(b.Show.label(u))
+end
+`), "A:a ann\nB:b ann\n", twoShows)
+}
+
+func TestIRIfaceIdentity_BoundsOfTwoInterfacesOfOneName(t *testing.T) {
+	verifyLambdaProgram(t, twoShowsUser(`
+fn ra<T>(x: T) -> String where T: a.Show
+    a.Show.show(x)
+end
+
+fn rb<T>(x: T) -> String where T: b.Show
+    b.Show.label(x)
+end
+
+fn main()
+    u = User{name: "ann"}
+    io.print(ra(u))
+    io.print(rb(u))
+end
+`), "a ann\nB:b ann\n", twoShows)
+}
+
+// Two impls of one interface declaration for one type are a duplicate,
+// which the checker rejects before the builder sees the program.
+func TestIRIfaceIdentity_TwoImplsOfOneInterfaceAreADuplicate(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{"a.nomi": twoShows["a.nomi"], "main.nomi": `import
+    a
+    std::io
+end
+
+struct User
+    name: String
+end
+
+impl a.Show for User
+    fn show(value: User) -> String
+        "one ${value.name}"
+    end
+end
+
+impl a.Show for User
+    fn show(value: User) -> String
+        "two ${value.name}"
+    end
+end
+
+fn main()
+    io.print(a.Show.show(User{name: "ann"}))
+end
+`}
+	for name, src := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := Analyze(filepath.Join(dir, "main.nomi"))
+	if err == nil {
+		t.Fatal("the front end admits two impls of one interface for one type")
+	}
+	if !strings.Contains(err.Error(), "duplicate impl: `a.Show` is implemented for `User`") {
+		t.Fatalf("the front end rejects the duplicate with another error: %v", err)
+	}
 }

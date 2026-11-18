@@ -1364,7 +1364,7 @@ func (bl *irScalarBuilder) kindImplCall(t *ast.Call, k kind, kt analysis.Type, m
 			// A call the builder wrote of a std interface's function at
 			// k (a record field's `F.from_json`): that interface's impl,
 			// whatever else of k declares the method.
-			plan = bl.callerImplPlan(t, args, std.Name, method, k)
+			plan = bl.callerImplPlan(t, args, stdIfaceImplKey(std), method, k)
 		} else if iface, ok := callerKindIface(s.caller, k, method); ok {
 			plan = bl.callerImplPlan(t, args, iface, method, k)
 		}

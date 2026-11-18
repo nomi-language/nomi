@@ -306,7 +306,7 @@ func irGenUnit(g, og *gen) int {
 // equatableImplOf finds the `impl Equatable` for k's declaration in this gen
 // or, for a type the program declares elsewhere, in the gen that holds it.
 func (g *gen) equatableImplOf(k kind) (*gen, *implDef) {
-	if d := g.implsByIface["Equatable"][k]; d != nil {
+	if d := g.implsByIface[stdIfaceImplKey(stdEquatable)][k]; d != nil {
 		return g, d
 	}
 	if k.def != nil && k.def.decl != nil && g.stdModule != "" && g.stdInsts != nil {
@@ -316,11 +316,11 @@ func (g *gen) equatableImplOf(k kind) (*gen, *implDef) {
 			if og == nil {
 				continue
 			}
-			if d := og.implsByIface["Equatable"][k]; d != nil {
+			if d := og.implsByIface[stdIfaceImplKey(stdEquatable)][k]; d != nil {
 				return og, d
 			}
 			for _, d := range og.implOrder {
-				if d.ifaceName == "Equatable" && d.recv.tag == tagNamed && d.recv.def != nil && d.recv.def.decl == k.def.decl {
+				if d.ifaceKey == stdIfaceImplKey(stdEquatable) && d.recv.tag == tagNamed && d.recv.def != nil && d.recv.def.decl == k.def.decl {
 					return og, d
 				}
 			}
@@ -332,14 +332,14 @@ func (g *gen) equatableImplOf(k kind) (*gen, *implDef) {
 	if k.def.instOrigin != nil {
 		// A mirror of another file's generic instance: its impls are
 		// registered against the owner's instance, never in implOrder.
-		return g.instanceImpl(k.def, "Equatable", "equal")
+		return g.instanceImpl(k.def, stdIfaceImplKey(stdEquatable), "equal")
 	}
 	for _, og := range g.reg.gens {
 		if og == nil || og == g {
 			continue
 		}
 		for _, d := range og.implOrder {
-			if d.ifaceName == "Equatable" && d.recv.tag == tagNamed && d.recv.def != nil && d.recv.def.decl == k.def.decl {
+			if d.ifaceKey == stdIfaceImplKey(stdEquatable) && d.recv.tag == tagNamed && d.recv.def != nil && d.recv.def.decl == k.def.decl {
 				return og, d
 			}
 		}
