@@ -177,6 +177,7 @@ func (e *stateEncoder) stCallee(x *Callee) {
 	e.stQualifier(&x.Owner)
 	e.stType(x.For)
 	e.stast_Node(x.Impl)
+	e.w.Uint(uint64(x.Form))
 }
 
 func (d *stateDecoder) stCallee(x *Callee) {
@@ -192,6 +193,7 @@ func (d *stateDecoder) stCallee(x *Callee) {
 	d.stQualifier(&x.Owner)
 	x.For = d.stType()
 	x.Impl = d.stast_Node()
+	x.Form = OperatorForm(d.w.Uint())
 }
 
 func (e *stateEncoder) stCoercion(x *Coercion) {
@@ -9782,4 +9784,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "d0925af556211b69"
+const stateCodecDigest = "431e9a715e2236f7"

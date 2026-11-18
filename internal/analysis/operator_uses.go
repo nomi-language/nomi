@@ -113,14 +113,23 @@ func operatorUseOf(p *Program, fa *FileAnalysis, n ast.Node) *OperatorUse {
 			return &OperatorUse{Form: OperatorByImpl, Impl: impl}
 		}
 	}
-	return operatorUseFor(p, n, iface, method, resolveTypeVar(ResolveClosed(lt)))
+	return interfaceUseFor(p, iface, method, resolveTypeVar(ResolveClosed(lt)))
 }
 
-// operatorUseFor is what the operator n, through iface's method, means
-// when the operand implementing it is of type t: the one resolver of an
-// operator's impl, which operatorUseOf asks at the type the operator is
-// checked with and OperatorUseAt at an instance's.
-func operatorUseFor(p *Program, n ast.Node, iface, method string, t Type) *OperatorUse {
+// interfaceUseFor is how a use of iface's function method is answered
+// when the value implementing the interface is of type t: an operator
+// through it (`a == b` is Equatable's `equal`) and a call of it
+// (`Equatable.equal(a, b)`, Callee.Form). It is the one resolver of that
+// answer: operatorUseOf asks it at the type an operator is checked with,
+// OperatorUseAt at an instance's, and a call's record (callForm) at its
+// receiver's. A tuple, an anonymous struct, a collection and a function
+// value are answered structurally; a declared type through its impl,
+// else, for Equatable and Hashable, by its structural equality (spec §5
+// *Equality bounds*, *Hashing and keys*), and for Debug by the structural
+// rendering a type with no Debug block of its own has (a type declared
+// inside a body). Nil where the machine operates on the value itself (a
+// primitive) and where nothing answers.
+func interfaceUseFor(p *Program, iface, method string, t Type) *OperatorUse {
 	switch t.(type) {
 	case nil, *PrimitiveType, *TypeVar:
 		return nil
@@ -129,7 +138,7 @@ func operatorUseFor(p *Program, n ast.Node, iface, method string, t Type) *Opera
 	case *InterfaceType, *ConjunctionType:
 		return &OperatorUse{Form: OperatorDispatched}
 	case *TupleType, *AnonStructType, *ListType, *MapType, *FuncType:
-		if _, binary := n.(*ast.Binary); !binary {
+		if iface == "BitwiseNot" {
 			// No structural type has a BitwiseNot impl.
 			return nil
 		}
@@ -142,8 +151,11 @@ func operatorUseFor(p *Program, n ast.Node, iface, method string, t Type) *Opera
 	if m := implMethodOf(p, iface, method, t, name); m != nil {
 		return &OperatorUse{Form: OperatorByImpl, Impl: &OperatorImpl{Interface: iface, Receiver: t, Method: m}}
 	}
-	if iface == "Equatable" && !p.writesImpl(iface, method, t, name) {
-		return &OperatorUse{Form: OperatorStructural}
+	switch iface {
+	case "Equatable", "Hashable", "Debug":
+		if !p.writesImpl(iface, method, t, name) {
+			return &OperatorUse{Form: OperatorStructural}
+		}
 	}
 	return nil
 }
@@ -180,7 +192,7 @@ func (p *Program) writesImpl(iface, method string, concrete Type, receiver strin
 // once, so an operator over a type parameter records only
 // OperatorPerInstance and the bound. At an instance where the operand's
 // type is known the answer is the record an operator written at that type
-// has (operatorUseFor): an impl, a structural comparison, or nil for a
+// has (interfaceUseFor): an impl, a structural comparison, or nil for a
 // primitive, which the machine operates on itself. resolved is false, and
 // the record n's own, for any other operator and where a type parameter
 // has no answer.
@@ -204,5 +216,5 @@ func (fa *FileAnalysis) OperatorUseAt(body *FileAnalysis, n ast.Node, by func(*T
 	if _, still := t.(*TypeParam_); still {
 		return use, false
 	}
-	return operatorUseFor(fa.Program(), n, use.Bound, method, t), true
+	return interfaceUseFor(fa.Program(), use.Bound, method, t), true
 }

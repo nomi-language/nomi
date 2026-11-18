@@ -358,7 +358,7 @@
 // reachedImpl asks (interfaceImplAt), with the receiver's type as an
 // argument. An operator over a type parameter (OperatorPerInstance) is
 // answered at an instance the same way (OperatorUseAt, through
-// operatorUseFor, the resolver operatorUseOf asks). For is the type
+// interfaceUseFor, the resolver operatorUseOf asks). For is the type
 // parameter of a function, of an impl block (written `impl<B>`, or named
 // by its receiver alone, `A` in `impl Make for Box<A>`, whose symbol the
 // type builder gives the block's parameter: attachReceiverTypeParams) or of

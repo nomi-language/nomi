@@ -108,10 +108,11 @@ func (fa *FileAnalysis) withStd(out Callee) Callee {
 // (CalleeInterface, For the type parameter). At an instance where For is
 // a known type, the answer is what a call written at that type records:
 // For substituted, and Kind, Decl, Impl, File, InProgram and Std as
-// reachedImpl fills them (interfaceImplAt). c unchanged for any other
-// callee, and where the receiver stays unknown: a type parameter by does
-// not answer for, an interface type, a type with no single block of the
-// interface.
+// reachedImpl fills them (interfaceImplAt), and Form as callForm does: a
+// receiver with no block that meets the interface by its shape is
+// answered structurally, an interface type by dispatch. c unchanged for
+// any other callee, and where the receiver stays unknown: a type
+// parameter by does not answer for, a type nothing answers for.
 func (fa *FileAnalysis) CalleeAt(c Callee, by func(*TypeParam_) (Type, bool)) Callee {
 	if fa == nil || c.Kind != CalleeInterface || c.Ref == nil || c.Impl != nil || c.For == nil {
 		return c
@@ -127,8 +128,8 @@ func (fa *FileAnalysis) CalleeAt(c Callee, by func(*TypeParam_) (Type, bool)) Ca
 	}
 	at := c
 	at.For = recv
-	at = fa.interfaceImplAt(at, recv, callInterfaceArgs(c.Ref, by))
-	if at.Impl == nil {
+	at = fa.callForm(fa.interfaceImplAt(at, recv, callInterfaceArgs(c.Ref, by)))
+	if at.Impl == nil && (at.Form == 0 || at.Form == OperatorPerInstance) {
 		return c
 	}
 	return fa.withStd(at)
@@ -140,9 +141,9 @@ func (fa *FileAnalysis) CalleeAt(c Callee, by func(*TypeParam_) (Type, bool)) Ca
 // `ToJson.to_json`, a rendering's `Debug.inspect`): what the checker
 // records for that call written with x of type recv. Kind, Decl, Impl,
 // File, InProgram and Std are as reachedImpl fills them
-// (interfaceImplAt); where recv is nil, a type parameter, an interface
-// type or a type with no single block of the interface, the record names
-// the interface's function, For recv. The zero Callee when the program
+// (interfaceImplAt), and Form as callForm answers it; where recv is nil,
+// a type parameter, an interface type or a type with no single block of
+// the interface, the record names the interface's function, For recv. The zero Callee when the program
 // does not reach iface.
 func (fa *FileAnalysis) InterfaceCallee(iface StdType, method string, recv Type) Callee {
 	q := fa.StdTypeQualifier(iface.Module, iface.Name)
@@ -162,9 +163,41 @@ func (fa *FileAnalysis) InterfaceCallee(iface StdType, method string, recv Type)
 		Qualifier: q, Owner: q, Method: method, For: recv,
 	}
 	if recv != nil {
-		out = fa.interfaceImplAt(out, recv, nil)
+		out = fa.callForm(fa.interfaceImplAt(out, recv, nil))
 	}
 	return fa.withStd(out)
+}
+
+// callForm is out, a classified callee, with how it is answered
+// (Callee.Form): by the block it reaches, else as interfaceUseFor answers
+// iface's function at the receiver's type, the resolver an operator
+// through the interface asks. A block interfaceImplAt did not find and
+// interfaceUseFor names is no answer: the two resolvers disagree, which
+// TestElaborationGate reports (ElabImplUnrecorded).
+func (fa *FileAnalysis) callForm(out Callee) Callee {
+	out.Form = 0
+	switch out.Kind {
+	case CalleeImpl:
+		if out.Impl != nil {
+			out.Form = OperatorByImpl
+		}
+	case CalleeInterface:
+		if _, ok := out.Decl.(*ast.InterfaceMethod); !ok || out.Ref == nil {
+			return out
+		}
+		recv := out.For
+		if out.Ref.DispatchReceiver != nil {
+			recv = out.Ref.DispatchReceiver
+		}
+		if recv == nil {
+			return out
+		}
+		base := resolveRef(out.Ref)
+		if use := interfaceUseFor(fa.Program(), base.OwningInterface, base.Name, resolveTypeVar(ResolveClosed(recv))); use != nil && use.Form != OperatorByImpl {
+			out.Form = use.Form
+		}
+	}
+	return out
 }
 
 // callInterfaceArgs is the type arguments of the interface instance ref, a
