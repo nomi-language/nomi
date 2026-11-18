@@ -22,7 +22,7 @@ import (
 // A generic one is lowered once per type-argument tuple its calls reach
 // (genericNestedFunc).
 //
-// DECLINED: a plain parameter without an annotation, a name that is already bound
+// DECLINED: a plain parameter without an annotation or a default, a name that is already bound
 // here, and a lambda whose result is not the declared return type.
 func (bl *irScalarBuilder) nestedFunc(fd *ast.FuncDef) bool {
 	no := func(why string) bool {
@@ -38,8 +38,9 @@ func (bl *irScalarBuilder) nestedFunc(fd *ast.FuncDef) bool {
 	for _, p := range fd.Params {
 		// A destructuring parameter builds as a lambda's does
 		// (irlambdapattern.go), which reads its kind off its head when it
-		// has no annotation.
-		if p.TypeAnnotation == nil && p.Destructure == nil {
+		// has no annotation, and one written `by = 3` has the type the
+		// checker gave it from its default (lambdaParamKind).
+		if p.TypeAnnotation == nil && p.Destructure == nil && p.Default == nil {
 			return no("a parameter without an annotation")
 		}
 	}
