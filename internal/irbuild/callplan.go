@@ -323,8 +323,14 @@ func (g *gen) stdFuncIn(want analysis.StdFunc, decl ast.Node) analysis.StdFunc {
 			parses = append(parses, v.fa)
 		}
 	}
-	if g.files != nil {
-		for _, u := range g.files.units {
+	files := g.files
+	if files == nil && g.stdProgCaller != nil {
+		// A std instance's: the program's own parse of an edited module,
+		// whose functions the instance lowers against.
+		files = g.stdProgCaller.files
+	}
+	if files != nil {
+		for _, u := range files.units {
 			if u.key == want.Module {
 				parses = append(parses, u.fa)
 			}
