@@ -275,3 +275,124 @@ end
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// dependencyFiles is an app whose main prints what a dependency, which
+// reads a file, answers, with app as the project's nomi.toml and table
+// added to the dependency's own.
+func dependencyFiles(app, table string) map[string]string {
+	return map[string]string{
+		"app/go.mod":    "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
+		"app/nomi.toml": app,
+		"app/main.nomi": `import
+    std::io
+    pricing::rules
+end
+
+fn main()
+    io.print(rules.load("prices.txt"))
+end
+`,
+		"pricing/go.mod":    "module example.com/pricing\n\ngo 1.27.0\n",
+		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n" + table,
+		"pricing/rules.nomi": `import std::fs
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+`,
+	}
+}
+
+// A dependency over the list its own nomi.toml declares is reported at the
+// call in its file, coded capability-not-declared: the headline says the
+// list is the module's own, and the help says the fix is in that module,
+// at its nomi.toml, and, when the project's lists allow the call, nothing
+// about them. When they do not allow it either, the help says which.
+func TestCapabilityDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
+	ownTable := "\n[capabilities]\nallow = [\"std::io\"]\n"
+	cases := []struct {
+		name, app, want string
+	}{
+		{"the project allows it", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nallow = [\"std::io\", \"std::fs\"]\n",
+			"pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n" +
+				"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
+				"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to allow under [capabilities] in pricing/nomi.toml, or remove the call"},
+		{"the project's lists deny it too", capabilityManifest + "\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::io\"]\n",
+			"pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n" +
+				"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
+				"pricing/rules.nomi:4:5: help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add \"std::fs\" to \"example.com/pricing\" under [capabilities.modules] and to allow under [capabilities]\n" +
+				"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to allow under [capabilities] in pricing/nomi.toml, or remove the call"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// The sibling directory's nomi.toml is named by its absolute
+			// path, which capabilityDiagnostics cuts to pricing/nomi.toml.
+			got, ds := capabilityDiagnostics(t, "app/main.nomi", dependencyFiles(c.app, ownTable))
+			if got != c.want {
+				t.Errorf("diagnostics:\n%s\nwant:\n%s", got, c.want)
+			}
+			if len(ds) != 1 || ds[0].Code != CapabilityNotDeclaredCode || !slices.Equal(ds[0].Args, []string{"std::fs", "example.com/pricing", "std::io"}) {
+				t.Errorf("%d diagnostics, the first coded %q with args %q; want one %s with the name, the module and std::io", len(ds), ds[0].Code, ds[0].Args, CapabilityNotDeclaredCode)
+			}
+		})
+	}
+}
+
+// listProblems loads app/main.nomi from a project of files and answers its
+// lists' problems, with the project's directory left out of each path.
+func listProblems(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := writeProject(t, files)
+	p, err := Load(filepath.Join(dir, "app", "main.nomi"))
+	if err != nil {
+		t.Fatalf("the program does not load: %v", err)
+	}
+	ds := p.capabilityListProblems()
+	if len(ds) == 0 {
+		return ""
+	}
+	return strings.ReplaceAll(ds.Error(), dir+string(filepath.Separator), "")
+}
+
+// A name in a dependency's own allow that names nothing is reported at its
+// line in the dependency's nomi.toml, as one in the project's is; with no
+// project table the dependency's is not read at all.
+func TestCapabilityLists_ADependencysOwnEntries(t *testing.T) {
+	table := "\n[capabilities]\nallow = [\"std::fss\"]\n"
+	got := listProblems(t, dependencyFiles(capabilityManifest, table))
+	want := "pricing/nomi.toml:5: [capabilities] allow names std::fss, which is not a std module\n" +
+		`pricing/nomi.toml:5: help: did you mean "std::fs"?`
+	if got != want {
+		t.Errorf("problems:\n%s\nwant:\n%s", got, want)
+	}
+	if got := listProblems(t, dependencyFiles("[module]\nname = \"app\"\nentry_points = [\"main\"]\n", table)); got != "" {
+		t.Errorf("with no project table, problems:\n%s\nwant none", got)
+	}
+}
+
+// require_module_lists makes each module the program's code comes from
+// have a list: a module with neither an entry under the project's
+// [capabilities.modules] nor a table of its own is an error at the key,
+// naming both fixes. Either list satisfies it, and the key false or absent
+// requires nothing.
+func TestCapabilityLists_RequireModuleLists(t *testing.T) {
+	app := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nallow = [\"std::io\", \"std::fs\"]\nrequire_module_lists = true\n"
+	got := listProblems(t, dependencyFiles(app, ""))
+	want := "app/nomi.toml:7: [capabilities] require_module_lists: example.com/pricing has no list\n" +
+		"app/nomi.toml:7: help: add \"example.com/pricing\" under [capabilities.modules] in nomi.toml, or give example.com/pricing a [capabilities] table with its own allow in its nomi.toml"
+	if got != want {
+		t.Errorf("problems:\n%s\nwant:\n%s", got, want)
+	}
+	for _, c := range []struct{ name, app, table string }{
+		{"a project entry", app + "\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n", ""},
+		{"its own table", app, "\n[capabilities]\nallow = [\"std::fs\"]\n"},
+		{"the key false", strings.Replace(app, "true", "false", 1), ""},
+		{"the key absent", strings.Replace(app, "require_module_lists = true\n", "", 1), ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := listProblems(t, dependencyFiles(c.app, c.table)); got != "" {
+				t.Errorf("problems:\n%s\nwant none", got)
+			}
+		})
+	}
+}

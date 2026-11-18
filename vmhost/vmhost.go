@@ -87,6 +87,10 @@ type Program struct {
 	// capabilities is the program's nomi.toml [capabilities] table, nil
 	// when it has none (OutsideCallsNotAllowed).
 	capabilities *analysis.Capabilities
+	// modules is each dependency whose files the program holds, by its
+	// root directory, worked out once (moduleAt).
+	modulesMu sync.Mutex
+	modules   map[string]*requiredModule
 	// currencyModules is what each directory's module allows custom
 	// currency literals to name, by directory (currencyModuleOf).
 	currencyModules map[string]currencyModule

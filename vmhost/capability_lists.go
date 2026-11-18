@@ -58,33 +58,39 @@ func (p *Program) manifestPath() (string, []byte) {
 }
 
 // capabilityListProblems is a diagnostic for each entry of the program's
-// [capabilities] lists that names nothing a list can allow: a std module
-// with no outside functions, a Go package no `gopkg` declaration in the
-// program or its dependencies imports, and a module go.mod does not
-// require. A name that is valid and never reached is not a problem.
+// [capabilities] lists, and of the allow each dependency's own nomi.toml
+// declares, that names nothing a list can allow: a std module with no
+// outside functions, a Go package no `gopkg` declaration in the program or
+// its dependencies imports, and a module go.mod does not require. A name
+// that is valid and never reached is not a problem. With
+// require_module_lists, each dependency with no list (requiredModules) is
+// one too, at that key.
 func (p *Program) capabilityListProblems() Diagnostics {
 	c := p.capabilities
 	if c == nil {
 		return nil
 	}
 	path, data := p.manifestPath()
-	src := string(data)
-	if data == nil {
-		src = "\n"
-	}
 	var ds Diagnostics
-	at := func(line int, message string, hints ...string) {
+	at := func(path string, data []byte, line int, message string, hints ...string) {
+		src := string(data)
+		if data == nil {
+			src = "\n"
+		}
 		d := frontend.NewDiagnostic(path, src, line, 0, message)
 		d.Hints = append(d.Hints, hints...)
 		ds = append(ds, d)
 	}
 	bound := p.boundOnce()
-	checkNames := func(list string, names []string, key ...string) {
+	checkNamesIn := func(path string, data []byte, list string, names []string, key ...string) {
 		for _, name := range names {
 			if problem, hint := unknownCapabilityName(name, bound); problem != "" {
-				at(analysis.ManifestEntryLine(data, name, key...), fmt.Sprintf("[capabilities] %s names %s, %s", list, name, problem), hint)
+				at(path, data, analysis.ManifestEntryLine(data, name, key...), fmt.Sprintf("[capabilities] %s names %s, %s", list, name, problem), hint)
 			}
 		}
+	}
+	checkNames := func(list string, names []string, key ...string) {
+		checkNamesIn(path, data, list, names, key...)
 	}
 	checkNames("allow", c.Allow, "capabilities", "allow")
 	checkNames("allow_in_tests", c.AllowInTests, "capabilities", "allow_in_tests")
@@ -109,10 +115,23 @@ func (p *Program) capabilityListProblems() Diagnostics {
 			if len(required) > 0 {
 				hint = "go.mod requires " + strings.Join(required, ", ")
 			}
-			at(line, fmt.Sprintf("[capabilities.modules] names %s, which go.mod does not require", module), hint)
+			at(path, data, line, fmt.Sprintf("[capabilities.modules] names %s, which go.mod does not require", module), hint)
 			continue
 		}
 		checkNames(fmt.Sprintf("modules %q", module), c.Modules[module], "capabilities", "modules", module)
+	}
+	for _, m := range p.requiredModules() {
+		if m.declares() {
+			ownPath := filepath.Join(m.root, "nomi.toml")
+			ownData, _ := os.ReadFile(ownPath)
+			checkNamesIn(ownPath, ownData, "allow", m.manifest.Capabilities.Allow, "capabilities", "allow")
+			continue
+		}
+		if _, listed := c.Modules[m.path]; c.RequireModuleLists && !listed {
+			at(path, data, analysis.ManifestKeyLine(data, "capabilities", "require_module_lists"),
+				fmt.Sprintf("[capabilities] require_module_lists: %s has no list", m.path),
+				fmt.Sprintf("add %q under [capabilities.modules] in nomi.toml, or give %s a [capabilities] table with its own allow in its nomi.toml", m.path, m.path))
+		}
 	}
 	return ds
 }

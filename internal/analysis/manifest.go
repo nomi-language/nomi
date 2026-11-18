@@ -71,19 +71,26 @@ type Manifest struct {
 // binding names and a module is one the project requires is the program's
 // to answer (vmhost).
 //
-// Only the project's own manifest is read for these lists. A dependency's
-// own [capabilities] table is parsed and ignored when it is built as a
-// dependency: the program decides what it lets a dependency reach.
+// When the project has a [capabilities] table, a dependency's own table
+// holds the dependency too: its Allow is the list it declares for its own
+// files, beside the project's entry for it. Its AllowInTests, Modules and
+// RequireModuleLists are for its own builds and are not read when it is a
+// dependency.
 type Capabilities struct {
-	// Allow is what the program may reach, from any module's code.
+	// Allow is what the program may reach, from any module's code. Empty
+	// when the table leaves it out.
 	Allow []string
 	// AllowInTests is added to Allow when the roots are test cases.
 	AllowInTests []string
 	// Modules is [capabilities.modules]: for a module the project
 	// requires, by its Go module path as go.mod writes it, what that
 	// module's own files may reach. A module with no entry is held only by
-	// Allow.
+	// Allow and its own table's allow.
 	Modules map[string][]string
+	// RequireModuleLists is require_module_lists: every module the
+	// program's code comes from, other than the project, must have a list,
+	// an entry under Modules or a [capabilities] table of its own.
+	RequireModuleLists bool
 }
 
 // ToolsDir is the directory under a module's root that holds its tools,
@@ -213,9 +220,10 @@ type manifestFile struct {
 		CustomCurrencies []string `toml:"custom_currencies"`
 	} `toml:"money"`
 	Capabilities *struct {
-		Allow        []string            `toml:"allow"`
-		AllowInTests []string            `toml:"allow_in_tests"`
-		Modules      map[string][]string `toml:"modules"`
+		Allow              []string            `toml:"allow"`
+		AllowInTests       []string            `toml:"allow_in_tests"`
+		Modules            map[string][]string `toml:"modules"`
+		RequireModuleLists bool                `toml:"require_module_lists"`
 	} `toml:"capabilities"`
 }
 
@@ -246,7 +254,7 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 		}
 		return out, nil
 	}
-	c := &Capabilities{Modules: map[string][]string{}}
+	c := &Capabilities{Modules: map[string][]string{}, RequireModuleLists: raw.Capabilities.RequireModuleLists}
 	var err error
 	if c.Allow, err = check("allow", raw.Capabilities.Allow, "capabilities", "allow"); err != nil {
 		return nil, err

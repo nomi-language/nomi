@@ -27,6 +27,9 @@ var explanations = map[string]string{
 		"itself: files, the network, processes, output and input, the clock, randomness, the environment, tasks, Go bindings. `allow` " +
 		"holds the whole program, `allow_in_tests` adds names for `nomi test`, and `[capabilities.modules]` holds a required module's " +
 		"own files to a list of their own. Each name is a std module as an import writes it (`std::fs`) or `go:` and a Go import path. " +
+		"A dependency whose own nomi.toml has a `[capabilities]` table is held to its `allow` too; a call over that list is " +
+		"`capability-not-declared`. `require_module_lists = true` makes every module the program's code comes from have a list, " +
+		"an entry under `[capabilities.modules]` or a table of its own. " +
 		"This call reaches a name its list does not hold. A call counts when anything can reach it from `main`, the boot, an exported " +
 		"function or a test, even if it never runs: a branch never taken, a function passed as a value and never called, any " +
 		"implementation of an interface function, any `Display` body when a value is displayed. The help's chain says why this one " +
@@ -35,6 +38,15 @@ var explanations = map[string]string{
 		"counts, so move it out of the code the program reaches. Args are the name, the module over its list (empty for the " +
 		"program's), and the names that list allows. A Go program that embeds Nomi can hold it to a list of its own " +
 		"(`vmhost.WithCapabilities`); a call over that list says the host allows it, and the fix is the host's.",
+	"capability-not-declared": "A module this project requires has a `[capabilities]` table in its own nomi.toml, and its `allow` " +
+		"is the list of outside calls the module declares for its own files. The project's nomi.toml has a `[capabilities]` table " +
+		"too, so the module is held to what it declares, as well as to the project's `allow` and the project's entry for it under " +
+		"`[capabilities.modules]`. This call, in the module's own files, reaches a name the module's `allow` does not hold: the " +
+		"module declares less than its code reaches. The fix is in that module: add the name to `allow` under `[capabilities]` in " +
+		"its nomi.toml, or remove the call. Nothing in the project's own lists can allow it. When the project's lists do not allow " +
+		"the name either, the help says which. Only the module's `allow` is read; its `allow_in_tests` and its own module lists are " +
+		"for its own builds. The call counts by the same rules as `capability-not-allowed`: anything that can reach it, even if it " +
+		"never runs. Args are the name, the module, and the names its own `allow` holds.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +

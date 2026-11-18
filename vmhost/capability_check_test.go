@@ -9,8 +9,10 @@ import (
 )
 
 // notAllowedLines is each call p reaches from r that lists does not allow:
-// its name, whose list it is over ("program" for the program's), its site,
-// the list, and "program denies too" when a module's call is over both.
+// its name, whose list it is over ("program" for the program's, "own" after
+// a module's own list), its site, the list, and "entry denies too" and
+// "program denies too" when a module's call is over the project's lists
+// as well.
 func notAllowedLines(p *vmhost.Program, r vmhost.Roots, lists *vmhost.Capabilities) []string {
 	var out []string
 	for _, n := range p.OutsideCallsNotAllowed(r, lists) {
@@ -18,7 +20,13 @@ func notAllowedLines(p *vmhost.Program, r vmhost.Roots, lists *vmhost.Capabiliti
 		if over == "" {
 			over = "program"
 		}
+		if n.Declared {
+			over += " own"
+		}
 		line := fmt.Sprintf("%s | %s | %s | [%s]", n.Name, over, n.Site, strings.Join(n.Allowed, " "))
+		if n.EntryDenies {
+			line += " | entry denies too"
+		}
 		if n.ProgramDenies {
 			line += " | program denies too"
 		}
@@ -38,6 +46,12 @@ func checkNotAllowed(t *testing.T, p *vmhost.Program, r vmhost.Roots, lists *vmh
 // pricingProject is an app that calls a dependency that reads a file and
 // prints, hands it a callback that reads a file, and prints itself.
 func pricingProject(t *testing.T) *vmhost.Program {
+	return pricingProjectDeclaring(t, "")
+}
+
+// pricingProjectDeclaring is pricingProject with table added to the
+// dependency's own nomi.toml.
+func pricingProjectDeclaring(t *testing.T, table string) *vmhost.Program {
 	return loadProject(t, "app/main.nomi", map[string]string{
 		"app/go.mod":    "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
 		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
@@ -57,7 +71,7 @@ fn main()
 end
 `,
 		"pricing/go.mod":    "module example.com/pricing\n\ngo 1.27.0\n",
-		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n",
+		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n" + table,
 		"pricing/rules.nomi": `import
     std::fs
     std::io
@@ -118,6 +132,53 @@ func TestOutsideCallsNotAllowed_TheProgramAndModuleRules(t *testing.T) {
 	}
 	if got := p.OutsideCallsNotAllowed(vmhost.Roots{}, nil); got != nil {
 		t.Errorf("no lists: %v, want nothing", got)
+	}
+}
+
+// A dependency whose own nomi.toml has a [capabilities] table is held to
+// its allow, beside the project's lists: within it the program passes,
+// over it the call is reported over the module's own list. With the
+// project's entry too a call must be in both, and a call over both is
+// reported once, over the module's own list, saying the entry denies it
+// too; a longer entry is no error. Its allow_in_tests is not read. With no
+// project lists, nothing is enforced, the dependency's table included.
+func TestOutsideCallsNotAllowed_ADependencysOwnList(t *testing.T) {
+	both := []string{"std::fs", "std::io"}
+	cases := []struct {
+		name, table string
+		lists       vmhost.Capabilities
+		want        []string
+	}{
+		{"within its own list", "\n[capabilities]\nallow = [\"std::fs\", \"std::io\"]\n", vmhost.Capabilities{Allow: both}, nil},
+		{"over its own list", "\n[capabilities]\nallow = [\"std::io\"]\nallow_in_tests = [\"std::fs\"]\n", vmhost.Capabilities{Allow: both}, []string{
+			"std::fs | example.com/pricing own | rules.nomi:7:17 | [std::io]",
+		}},
+		{"a table with no allow allows nothing", "\n[capabilities]\n", vmhost.Capabilities{Allow: both}, []string{
+			"std::fs | example.com/pricing own | rules.nomi:7:17 | []",
+			"std::io | example.com/pricing own | rules.nomi:11:13 | []",
+		}},
+		{"in its own list, not in the project's entry", "\n[capabilities]\nallow = [\"std::fs\", \"std::io\"]\n",
+			vmhost.Capabilities{Allow: both, Modules: map[string][]string{"example.com/pricing": {"std::io"}}}, []string{
+				"std::fs | example.com/pricing | rules.nomi:7:17 | [std::io]",
+			}},
+		{"in the project's entry, not in its own list", "\n[capabilities]\nallow = [\"std::io\"]\n",
+			vmhost.Capabilities{Allow: both, Modules: map[string][]string{"example.com/pricing": both}}, []string{
+				"std::fs | example.com/pricing own | rules.nomi:7:17 | [std::io]",
+			}},
+		{"over every list, once", "\n[capabilities]\nallow = [\"std::io\"]\n",
+			vmhost.Capabilities{Allow: []string{"std::io"}, Modules: map[string][]string{"example.com/pricing": {"std::io"}}}, []string{
+				"std::fs | program | main.nomi:8:17 | [std::io]",
+				"std::fs | example.com/pricing own | rules.nomi:7:17 | [std::io] | entry denies too | program denies too",
+			}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			checkNotAllowed(t, pricingProjectDeclaring(t, c.table), vmhost.Roots{}, &c.lists, c.want...)
+		})
+	}
+	p := pricingProjectDeclaring(t, "\n[capabilities]\nallow = []\n")
+	if got := p.OutsideCallsNotAllowed(vmhost.Roots{}, nil); got != nil {
+		t.Errorf("no project lists: %v, want nothing", got)
 	}
 }
 

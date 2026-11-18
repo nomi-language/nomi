@@ -105,3 +105,29 @@ func TestCapabilities_NoTableEnforcesNothing(t *testing.T) {
 		t.Errorf("nomi run with no table:\n%s", run)
 	}
 }
+
+// A dependency that reaches more than its own nomi.toml declares is
+// refused by check, with code capability-not-declared and args naming the
+// call, the module and its own list, though the project allows the call;
+// with the project's table gone, nothing is held, the dependency's table
+// included.
+func TestCapabilities_ADependencyOverItsOwnList(t *testing.T) {
+	dir := t.TempDir()
+	app := filepath.Join(dir, "app")
+	mustWrite(t, filepath.Join(app, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilityAllowsIO+"\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n")
+	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n")
+	mustWrite(t, filepath.Join(dir, "pricing", "go.mod"), "module example.com/pricing\n\ngo 1.27.0\n")
+	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[module]\nname = \"pricing\"\n\n[capabilities]\nallow = [\"std::io\"]\n")
+	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
+
+	json := runNomiIn(t, app, "off", "check", "--format", "json", "main.nomi")
+	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"capability-not-declared","args":["std::fs","example.com/pricing","std::io"],"message":"example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io"`) {
+		t.Errorf("nomi check --format json: want the dependency's own list refused\n%s", json)
+	}
+
+	mustWrite(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n")
+	if check := runNomiIn(t, app, "off", "check", "main.nomi"); check.exit != 0 {
+		t.Errorf("nomi check with no project table:\n%s", check)
+	}
+}

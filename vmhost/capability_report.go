@@ -15,6 +15,14 @@ import (
 // or "" for the program's list), and then each name that list allows.
 const CapabilityNotAllowedCode = "capability-not-allowed"
 
+// CapabilityNotDeclaredCode is the Code of the diagnostic for an outside
+// call in a dependency's files that the dependency's own nomi.toml does
+// not allow (NotAllowed.Declared): the module declares less than its code
+// reaches, and the fix is in that module. Its Args are
+// CapabilityNotAllowedCode's: the call's name, the module, and each name
+// the module's own allow holds.
+const CapabilityNotDeclaredCode = "capability-not-declared"
+
 // capabilityProblems is the program held to its nomi.toml [capabilities]
 // lists, and to the host's list when the host gave one
 // (WithCapabilities), from the roots in rs: a diagnostic for each list
@@ -44,10 +52,14 @@ func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
 	}
 	for _, r := range rs {
 		outside := p.OutsideCalls(r)
-		for _, n := range notAllowedBy(outside, r.Tests != nil, p.capabilities) {
+		var declared map[string][]string
+		if p.capabilities != nil {
+			declared = p.declaredLists(outside)
+		}
+		for _, n := range notAllowedBy(outside, r.Tests != nil, p.capabilities, declared) {
 			add(n, r.Tests != nil)
 		}
-		for _, n := range notAllowedBy(outside, r.Tests != nil, host) {
+		for _, n := range notAllowedBy(outside, r.Tests != nil, host, nil) {
 			n.Host = true
 			add(n, r.Tests != nil)
 		}
@@ -139,8 +151,11 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 		who, them, list = "this program's tests reach", " them", "allow_in_tests"
 	}
 	holder := "nomi.toml"
-	if n.Host {
+	switch {
+	case n.Host:
 		holder = "the host"
+	case n.Declared:
+		holder = "its own nomi.toml"
 	}
 	allows := fmt.Sprintf("%s allows%s only %s", holder, them, strings.Join(n.Allowed, ", "))
 	if len(n.Allowed) == 0 {
@@ -150,6 +165,11 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 	d.Code = CapabilityNotAllowedCode
 	d.Args = append([]string{n.Name, n.Over}, n.Allowed...)
 	d.Hints = append(d.Hints, reachedThrough(n.OutsideCall))
+	if n.Declared {
+		d.Code = CapabilityNotDeclaredCode
+		d.Hints = append(d.Hints, p.notDeclaredHints(n)...)
+		return d
+	}
 	if n.ProgramDenies {
 		d.Hints = append(d.Hints, fmt.Sprintf("the program's own list, allow under [capabilities], does not allow %s either", n.Name))
 	}
@@ -169,6 +189,31 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 	}
 	d.Hints = append(d.Hints, add+", or "+remove)
 	return d
+}
+
+// notDeclaredHints is the help for n, a call over its module's own list:
+// what the project's lists say of it when they do not allow it either, and
+// that the module declares less than its code reaches, so the fix is in
+// the module's own nomi.toml, named by its path.
+func (p *Program) notDeclaredHints(n NotAllowed) []string {
+	var hints []string
+	if n.EntryDenies || n.ProgramDenies {
+		var lists []string
+		if n.EntryDenies {
+			lists = append(lists, fmt.Sprintf("to %q under [capabilities.modules]", n.Over))
+		}
+		if n.ProgramDenies {
+			lists = append(lists, "to allow under [capabilities]")
+		}
+		hints = append(hints, fmt.Sprintf("the project's nomi.toml does not allow %s to it either; to allow it there, add %q %s",
+			n.Name, n.Name, strings.Join(lists, " and ")))
+	}
+	toml := "its nomi.toml"
+	if m := p.moduleAt(n.at.File()); m != nil {
+		toml = p.tomlName(m.root)
+	}
+	return append(hints, fmt.Sprintf("%s declares less than its code reaches, and the fix is in that module: add %q to allow under [capabilities] in %s, or remove the call",
+		n.Over, n.Name, toml))
 }
 
 // reachedThrough says how the walk reached c: from its root, each step

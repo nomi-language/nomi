@@ -583,7 +583,10 @@ main.nomi:8:10: help: add "std::http" to allow under [capabilities] in nomi.toml
 -->
 
 A call counts even in a branch that never runs, and the error says how the
-program reaches it. [Capability lists](/tooling/building/#capability-lists)
+program reaches it. A dependency can declare its own list in its own
+`nomi.toml`, and a project with a list holds the dependency's code to it too.
+`require_module_lists = true` makes every dependency have one.
+[Capability lists](/tooling/building/#capability-lists)
 in the tooling reference covers lists for tests and for each dependency, and
 what counts as outside.
 

@@ -66,6 +66,21 @@
 // (TestCapabilityLists_EveryEntryPointRefuses). Cases holds nothing: Test
 // holds before it, and a block's program was held when it loaded.
 // Evaluate refuses every effect already.
+//
+// nomi.toml's lists, when the project has a [capabilities] table, hold
+// each dependency's calls to three lists: the project's allow, the
+// project's entry for the module, and the allow under [capabilities] in
+// the module's own nomi.toml (moduleAt reads it, once per module). A call
+// over several is reported once, over the module's own list first
+// (CapabilityNotDeclaredCode, whose help puts the fix in that module),
+// then the project's entry, then the project's allow
+// (OutsideCallsNotAllowed). The dependency's own names are checked by the
+// code that checks the project's, at its own nomi.toml, and
+// require_module_lists is checked there too, over the modules whose files
+// the program holds (requiredModules). A host's list is never a
+// dependency's: a program held only by WithCapabilities reads no
+// dependency's table.
+//
 // What the list does not confine is in WithCapabilities' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go
 // binding does inside, a nested std::compiler run, and time and memory.

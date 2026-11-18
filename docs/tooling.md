@@ -428,6 +428,7 @@ Every key `nomi.toml` accepts:
 | `[money]` | `custom_currencies` | The custom currencies the module's literals may write ([`[money]`](#money)). |
 | `[capabilities]` | `allow` | What the program may reach outside itself ([Capability lists](#capability-lists)). |
 | `[capabilities]` | `allow_in_tests` | What its tests may reach besides. |
+| `[capabilities]` | `require_module_lists` | Whether every module the program's code comes from must have a list. |
 | `[capabilities.modules]` | a module's path | What a required module's own files may reach. |
 
 Any other table or key is an error at its line, naming the nearest key when one is close in spelling. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
@@ -1198,6 +1199,7 @@ A project can list what its program may reach outside itself, in a `[capabilitie
 [capabilities]
 allow = ["std::io", "std::fs"]
 allow_in_tests = ["std::process"]
+require_module_lists = true
 
 [capabilities.modules]
 "example.com/pricing" = []
@@ -1206,9 +1208,21 @@ allow_in_tests = ["std::process"]
 
 - `allow` is what the program may reach, from any module's code.
 - `allow_in_tests` is added to `allow` for test cases.
-- `[capabilities.modules]` holds a module the project requires, by its path as `go.mod` writes it, to a list of its own, for the calls written in that module's files. Such a call must be in both lists. A module with no entry is held by `allow` alone. An empty list allows nothing.
+- `[capabilities.modules]` holds a module the project requires, by its path as `go.mod` writes it, to a list of its own, for the calls written in that module's files. Such a call must be in both lists. An empty list allows nothing.
+- `require_module_lists = true` makes every module the program's code comes from have a list: an entry under `[capabilities.modules]`, or a `[capabilities]` table in the module's own `nomi.toml`. A module with neither is an error at that key, one per module. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. std and `go:` packages are not modules here. It is false when left out.
 
-A name is a std module as an import writes it (`std::fs`, `std::net`), or `go:` and the import path a `gopkg` declaration binds. Each of these is an error at its line in `nomi.toml`: a name of neither form, a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a `go:` package no `gopkg` declaration in the program or its dependencies imports, and a module path `go.mod` does not require. A name that is allowed and never reached is not an error, and neither is a std module that has no outside call, which allows nothing. Only the project's own `nomi.toml` holds lists: a dependency's `[capabilities]` table is read and ignored.
+A module the project requires can declare its own list, in a `[capabilities]` table in its own `nomi.toml`. When the project has a `[capabilities]` table too, the module's `allow` holds the calls written in its files, beside the project's lists: such a call must be in the module's own `allow`, in the project's entry for it if there is one, and in the project's `allow`. A project entry longer than the module's own list is not an error; the lists intersect. The module's `allow_in_tests`, its `[capabilities.modules]` and its `require_module_lists` are for its own builds and are not read. A table with no `allow` declares nothing. A module with no list of either kind is held by `allow` alone. A project with no `[capabilities]` table is held to nothing, its dependencies' tables included.
+
+```toml
+# the nomi.toml of example.com/pricing
+[module]
+name = "pricing"
+
+[capabilities]
+allow = ["std::fs"]
+```
+
+A name is a std module as an import writes it (`std::fs`, `std::net`), or `go:` and the import path a `gopkg` declaration binds. Each of these is an error at its line in `nomi.toml`: a name of neither form, a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a `go:` package no `gopkg` declaration in the program or its dependencies imports, and a module path `go.mod` does not require. A name that is allowed and never reached is not an error, and neither is a std module that has no outside call, which allows nothing. A dependency's own `allow` is held to the same rules, and an error in it is reported at its line in the dependency's `nomi.toml`.
 
 **What counts as outside.** An outside call acts on, or reads from, something outside the program: files, the network, processes, output and input, the clock, entropy, the environment and the arguments, tasks, a nested program, and every Go binding. Getting a handle is outside (opening a file, dialing, listening, starting a process, the standard streams) and using one already held is not, so a function handed an open file and writing to it reaches nothing. Formatting a time is inside and reading the clock is outside. Entropy a signature or a seal draws as a nonce is inside, and a seeded generator is inside. An exit status, a trap and a failed assertion are not outside calls. `dbg` writes to standard error and is `std::io`. A boot that takes a `Startup` reads the environment and the arguments, and is `std::startup`, reported at the boot.
 
@@ -1251,6 +1265,18 @@ error: this program reaches std::http, and nomi.toml allows only std::io, std::f
 A call that cannot happen still counts. Allow its name, or move the call out of the code the program reaches: out of a `Display` body, an interface implementation or a function value the program does not need.
 
 `nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name, the module over its list (empty for the program's own list), then each name that list allows: `"args":["std::http","","std::io","std::fs"]`.
+
+**A module over its own list.** A call over the list a dependency declares in its own `nomi.toml` has the code `capability-not-declared`, with the same `args`: the name, the module, then each name its own `allow` holds. The module declares less than its code reaches, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then the project's `allow`, and the help names the others it is over.
+
+```
+error: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io
+ --> /work/pricing/rules.nomi:4:5
+  |
+4 |     fs.read_text(path) |> Result.with_default("")
+  |     ^^
+  = help: reached from `main`; `main` calls `load`
+  = help: example.com/pricing declares less than its code reaches, and the fix is in that module: add "std::fs" to allow under [capabilities] in /work/pricing/nomi.toml, or remove the call
+```
 
 **A Go program that embeds Nomi.** A Go program that loads Nomi with the `vmhost` package holds it to a list with `vmhost.WithCapabilities`, whose names are the same, plus `host:<key>` for a function the Go program's own host tables answer. With no names the program may reach nothing:
 

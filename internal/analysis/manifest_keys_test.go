@@ -46,6 +46,7 @@ name = "app"
 [capabilities]
 allow = ["std::io", "std::fs"]
 allow_in_tests = ["std::process"]
+require_module_lists = true
 
 [capabilities.modules]
 "example.com/pricing" = []
@@ -64,6 +65,9 @@ allow_in_tests = ["std::process"]
 	if want := []string{"std::process"}; !slices.Equal(c.AllowInTests, want) {
 		t.Errorf("AllowInTests: %v, want %v", c.AllowInTests, want)
 	}
+	if !c.RequireModuleLists {
+		t.Error("RequireModuleLists is false; the table sets it")
+	}
 	if got := c.Modules["example.com/pricing"]; got == nil || len(got) != 0 {
 		t.Errorf("pricing's list: %#v, want an empty list", got)
 	}
@@ -76,7 +80,7 @@ allow_in_tests = ["std::process"]
 		t.Errorf("no table: %+v, %v; want no Capabilities", m.Capabilities, err)
 	}
 	m, err = ParseManifestData([]byte("[module]\nname = \"app\"\n[capabilities]\n"), "m.toml")
-	if err != nil || m.Capabilities == nil || len(m.Capabilities.Allow) != 0 {
+	if err != nil || m.Capabilities == nil || len(m.Capabilities.Allow) != 0 || m.Capabilities.RequireModuleLists {
 		t.Errorf("an empty table: %+v, %v; want lists that allow nothing", m.Capabilities, err)
 	}
 }

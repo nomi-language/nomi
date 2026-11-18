@@ -21,6 +21,36 @@ fn main()
 end
 `
 
+// A dependency that reaches more than its own nomi.toml declares is a
+// lowering diagnostic, coded capability-not-declared, in the entry naming
+// the call in the dependency's file and pointing at it.
+func TestLoweringDiagnostics_CapabilityNotDeclared(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	main := "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n"
+	dir := writeProject(t, map[string]string{
+		"app/go.mod":         "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
+		"app/nomi.toml":      "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nallow = [\"std::io\", \"std::fs\"]\n",
+		"app/main.nomi":      main,
+		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
+		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n\n[capabilities]\nallow = [\"std::io\"]\n",
+		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
+	})
+	diags := loweringDiagnostics(filepath.Join(dir, "app", "main.nomi"), main, nil)
+	if len(diags) != 1 {
+		t.Fatalf("lowering diagnostics %s; want one", renderDiagnostics(diags))
+	}
+	d := diags[0]
+	if !strings.HasPrefix(d.Message, "in rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n") {
+		t.Errorf("message = %q, want the dependency's own list named at its call", d.Message)
+	}
+	if d.Code == nil || d.Code.Value != "capability-not-declared" || len(d.RelatedInformation) != 1 ||
+		d.RelatedInformation[0].Location.URI != protocol.DocumentUri(fileuri.FromPath(filepath.Join(dir, "pricing", "rules.nomi"))) {
+		t.Errorf("code %+v related %+v, want capability-not-declared pointing at rules.nomi", d.Code, d.RelatedInformation)
+	}
+}
+
 // A call nomi.toml's [capabilities] lists do not allow is a lowering
 // diagnostic at the call, coded capability-not-allowed; saving nomi.toml
 // with the name allowed clears it.

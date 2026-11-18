@@ -74,10 +74,13 @@ import (
 //     the edges say why a call counts.
 //
 // OutsideCallsNotAllowed holds those calls to nomi.toml's [capabilities]
-// lists (Capabilities): the program's list holds every call, a module's
-// own list holds the calls its files make, and a call over both is
-// reported once, over the module's. A host's list (WithCapabilities) is a
-// program's list with no module lists, held beside nomi.toml's, and each
+// lists (Capabilities): the program's list holds every call, and the
+// calls a module's files make are held as well to the project's entry for
+// that module and to the module's own allow, from the [capabilities]
+// table of its own nomi.toml (moduleAt). A call over more than one list is
+// reported once, over the first of the module's own list, the project's
+// entry for it and the program's list. A host's list (WithCapabilities) is
+// a program's list with no module lists, held beside nomi.toml's, and each
 // call over it is reported again, as the host's.
 //
 // CapabilityUses keeps its own report: it lifts each classed crossing to
@@ -482,12 +485,21 @@ func (p *Program) OutsideCalls(r Roots) []OutsideCall {
 type NotAllowed struct {
 	OutsideCall
 	// Over is whose list does not allow the call: the module, by its Go
-	// module path, whose own entry under [capabilities.modules] does not
-	// name it, or "" for the program's list.
+	// module path, whose own list or entry under the project's
+	// [capabilities.modules] does not name it, or "" for the program's
+	// list.
 	Over string
-	// Allowed is the list Over is held to: a module's entry, or the
-	// program's allow, with allow_in_tests when the roots are tests.
+	// Declared reports that the list is the module's own: the allow under
+	// [capabilities] in Over's own nomi.toml, which the module declares
+	// for its own code.
+	Declared bool
+	// Allowed is the list Over is held to: the module's own allow, the
+	// project's entry for it, or the program's allow, with allow_in_tests
+	// when the roots are tests.
 	Allowed []string
+	// EntryDenies reports, for a call over a module's own list, that the
+	// project's entry for the module does not allow it either.
+	EntryDenies bool
 	// ProgramDenies reports, for a call over a module's list, that the
 	// program's list does not allow it either.
 	ProgramDenies bool
@@ -497,27 +509,37 @@ type NotAllowed struct {
 }
 
 // OutsideCallsNotAllowed is every outside call the program reaches from the
-// roots r names (OutsideCalls) that lists does not allow, in the order
-// OutsideCalls answers them. Two rules hold each call:
+// roots r names (OutsideCalls) that lists, with the program's dependencies'
+// own lists, does not allow, in the order OutsideCalls answers them. Three
+// rules hold each call:
 //
 //   - the program's: its name is in Allow, with AllowInTests when r names
 //     tests, whichever module's file holds the call;
-//   - a module's: a call in the files of a module with an entry under
-//     Modules is in that entry. A module with none is held by the
-//     program's rule alone.
+//   - the project's for a module: a call in the files of a module with an
+//     entry under Modules is in that entry;
+//   - the module's own: a call in the files of a module whose own
+//     nomi.toml has a [capabilities] table is in that table's allow. Its
+//     allow_in_tests, its module lists and its require_module_lists are
+//     for its own builds.
 //
-// A call over both lists is reported once, over the module's, with
-// ProgramDenies set. Nil lists allow everything.
+// A module with neither list is held by the program's rule alone. A call
+// over more than one list is reported once: over the module's own list
+// first, then over the project's entry for it, with EntryDenies and
+// ProgramDenies saying which others it is over. Nil lists allow
+// everything, the dependencies' own included.
 func (p *Program) OutsideCallsNotAllowed(r Roots, lists *Capabilities) []NotAllowed {
 	if lists == nil {
 		return nil
 	}
-	return notAllowedBy(p.OutsideCalls(r), r.Tests != nil, lists)
+	calls := p.OutsideCalls(r)
+	return notAllowedBy(calls, r.Tests != nil, lists, p.declaredLists(calls))
 }
 
 // notAllowedBy is each of calls, reached from tests when tests is set, that
-// lists does not allow, by OutsideCallsNotAllowed's rules.
-func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities) []NotAllowed {
+// lists and declared do not allow, by OutsideCallsNotAllowed's rules.
+// declared is each module's own allow, by its Go module path
+// (declaredLists); nil holds no module to a list of its own.
+func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared map[string][]string) []NotAllowed {
 	if lists == nil {
 		return nil
 	}
@@ -528,12 +550,32 @@ func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities) []NotAll
 	var out []NotAllowed
 	for _, c := range calls {
 		programDenies := !slices.Contains(program, c.Name)
-		if own, held := lists.Modules[c.Module]; held && c.Module != "" && !slices.Contains(own, c.Name) {
-			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Allowed: own, ProgramDenies: programDenies})
+		entry, hasEntry := lists.Modules[c.Module]
+		entryDenies := c.Module != "" && hasEntry && !slices.Contains(entry, c.Name)
+		own, hasOwn := declared[c.Module]
+		switch {
+		case c.Module != "" && hasOwn && !slices.Contains(own, c.Name):
+			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, Allowed: own, EntryDenies: entryDenies, ProgramDenies: programDenies})
+		case entryDenies:
+			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Allowed: entry, ProgramDenies: programDenies})
+		case programDenies:
+			out = append(out, NotAllowed{OutsideCall: c, Allowed: program})
+		}
+	}
+	return out
+}
+
+// declaredLists is the own allow of each module whose files hold one of
+// calls and whose own nomi.toml has a [capabilities] table, by its Go
+// module path (moduleAt).
+func (p *Program) declaredLists(calls []OutsideCall) map[string][]string {
+	out := map[string][]string{}
+	for _, c := range calls {
+		if _, done := out[c.Module]; done || c.Module == "" {
 			continue
 		}
-		if programDenies {
-			out = append(out, NotAllowed{OutsideCall: c, Allowed: program})
+		if m := p.moduleAt(c.at.File()); m != nil && m.declares() {
+			out[c.Module] = m.manifest.Capabilities.Allow
 		}
 	}
 	return out
@@ -572,28 +614,88 @@ func (p *Program) fileNodes(path string) []ast.Node {
 
 // moduleOf is the module whose file path is: "" for the program's own
 // files (an in-memory one among them) and the standard library's, else the
-// dependency whose nomi.toml is the nearest one above it, by its Go module
-// path from the project's go.mod (modcache), or by its `[module].name` when
-// go.mod does not list its directory.
+// Go module path of the dependency moduleAt finds.
 func (p *Program) moduleOf(path string) string {
+	if m := p.moduleAt(path); m != nil {
+		return m.path
+	}
+	return ""
+}
+
+// requiredModule is a module other than the project whose files a program
+// holds: a dependency.
+type requiredModule struct {
+	// path is its Go module path from the project's go.mod (modcache), or
+	// its `[module].name` when go.mod does not list its directory, or its
+	// directory when it has neither.
+	path string
+	// root is its directory, the one holding its nomi.toml.
+	root string
+	// manifest is its nomi.toml, nil when it cannot be read (the front
+	// end reports that).
+	manifest *analysis.Manifest
+}
+
+// declares reports whether m's own nomi.toml has a [capabilities] table,
+// whose allow is the list m declares for its own code.
+func (m *requiredModule) declares() bool {
+	return m.manifest != nil && m.manifest.Capabilities != nil
+}
+
+// moduleAt is the dependency the file at path is in, the one whose
+// nomi.toml is the nearest above it, or nil for the program's own files (an
+// in-memory one among them) and the standard library's. Each dependency is
+// worked out once.
+func (p *Program) moduleAt(path string) *requiredModule {
 	if _, isStd := std.ImageName(path); isStd || !filepath.IsAbs(path) {
-		return ""
+		return nil
 	}
 	root, ok := manifestDirAbove(filepath.Dir(path))
 	if !ok || p.prog.Root == "" || sameDir(root, p.prog.Root) {
-		return ""
+		return nil
+	}
+	p.modulesMu.Lock()
+	defer p.modulesMu.Unlock()
+	if m, done := p.modules[root]; done {
+		return m
+	}
+	m := &requiredModule{path: root, root: root}
+	m.manifest, _ = analysis.LoadManifest(root)
+	if m.manifest != nil {
+		m.path = m.manifest.Name
 	}
 	if g, err := modcache.Load(p.prog.Root); err == nil && g != nil {
 		for _, d := range g.Deps {
 			if d.Dir != "" && sameDir(d.Dir, root) {
-				return d.Path
+				m.path = d.Path
+				break
 			}
 		}
 	}
-	if m, err := analysis.LoadManifest(root); err == nil {
-		return m.Name
+	if p.modules == nil {
+		p.modules = map[string]*requiredModule{}
 	}
-	return root
+	p.modules[root] = m
+	return m
+}
+
+// requiredModules is each module other than the project whose Nomi files
+// the program holds, by its Go module path: the modules the program's
+// code comes from, whether or not the program reaches their code. A
+// program reopened from the artifact cache holds only its entry, and so
+// none; a program is kept only when its lists pass, and the record names
+// each dependency's tree, its nomi.toml among them.
+func (p *Program) requiredModules() []*requiredModule {
+	seen := map[*requiredModule]bool{}
+	var out []*requiredModule
+	for _, file := range p.prog.Modules {
+		if m := p.moduleAt(file.Path); m != nil && !seen[m] {
+			seen[m] = true
+			out = append(out, m)
+		}
+	}
+	slices.SortFunc(out, func(a, b *requiredModule) int { return strings.Compare(a.path, b.path) })
+	return out
 }
 
 // sameDir reports whether a and b are one directory.
