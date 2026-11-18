@@ -280,18 +280,35 @@
 // routes that would read the interface off the call's spelling read it off
 // the record instead (`recordedStdIface`): where this file declares an
 // interface of the same name, the spelling reaches that declaration, which
-// is then not the call's (`stdIfaceBeside`), and the std interface's impls
-// are the ones filed under its key whose headers name its declaration
-// (`stdIfaceImplKey`, which filing, `qualifiedStdIface`, and every lookup
-// of a std interface's impls in a program's tables share: `qualImplPlan`,
-// `callerImplPlan`, an assertion subject's Assertable). The routes after
-// serve calls whose record names no function (an interpolation hole
-// rendered by kind, `Display.to_string`), and one kind of record-named
-// call the declaration lookup does not
-// reach: a function of a program's block over a std container called with
-// no operand of the container (`List.from_sql(value)`), whose instance
-// `stdRecvOwnerPlan` reads from the checked result.
-// `TestQualImplPlanRoutesOnlyGoDown` counts `qualImplPlan`'s routes.
+// is then not the call's (`namesStdIfaceBeside`). The routes after serve
+// calls whose record names no function (an interpolation hole rendered by
+// kind, `Display.to_string`), and one kind of record-named call the
+// declaration lookup does not reach: a function of a program's block over
+// a std container called with no operand of the container
+// (`List.from_sql(value)`), whose instance `stdRecvOwnerPlan` reads from
+// the checked result. `TestQualImplPlanRoutesOnlyGoDown` counts
+// `qualImplPlan`'s routes.
+//
+// The impl tables (`implsByIface`, `instImpls`, and the sibling sites'
+// `implMemberSite.iface`) are keyed by the interface's identity, its
+// declaring file's analyzer origin and its name (`ifaceKey`), never by its
+// spelling, so impls of two interfaces of one name (two files' `Show`, a
+// file's own `ToJson` and std's) for one type are two entries in one file
+// and never a duplicate. The key is the same in every gen, so a lookup in
+// another gen's tables (`callerImplPlan`, `implForDecl`, `mirroredImpl`,
+// `instanceImplAnywhere`, `siblingImplSiteBy`) uses the key this gen
+// computes. One function family produces it: `implsKey` for a def this
+// gen holds (a local declaration, a sibling's mirror, a std interface's
+// def or an instance of any of them), `stdIfaceImplKey` for a std
+// interface the builder names (`==` reads Equatable's impls, a `for`
+// Iter's), and `implIfaceKey` for an impl block's header, which takes its
+// interface's def and, where the builder holds none (std's generic `Iter`
+// in a std module), the declaration the checker resolved the header to
+// (`headerIface`). A call whose owner this file holds no def of is keyed
+// by the std interface its record names, else by the interface the
+// checker binds the owner's spelling to (`qualOwnerKey`). Two impls of one
+// interface declaration for one type are a duplicate the checker rejects;
+// `resolveImplDef` refuses both if it ever sees them.
 //
 // # Operators from their records
 //

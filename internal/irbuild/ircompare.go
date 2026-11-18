@@ -592,7 +592,7 @@ func (bl *irScalarBuilder) rankedCall(call *ast.Call, args irQualArgs, p *irQual
 // file's retained compare (siblingCompareSym).
 func (bl *irScalarBuilder) unrecordedCompareCall(t *ast.Binary, call *ast.Call, args irQualArgs, k kind) (ir.Temp, bool) {
 	ord := stdEnumKind(stdEnumOrdering)
-	if d := bl.g.implsByIface["Comparable"][k]; d != nil {
+	if d := bl.g.implsByIface[stdIfaceImplKey(stdComparable)][k]; d != nil {
 		it := d.items["compare"]
 		if it == nil {
 			return ir.NoTemp, false
@@ -602,7 +602,7 @@ func (bl *irScalarBuilder) unrecordedCompareCall(t *ast.Binary, call *ast.Call, 
 	if f := bl.g.stdCompareAt(k, ord); f != nil {
 		return bl.rankedCall(call, args, bl.stdFuncPlan(call, args, f))
 	}
-	if p := bl.callerImplPlan(call, args, "Comparable", "compare", k); p != nil {
+	if p := bl.callerImplPlan(call, args, stdIfaceImplKey(stdComparable), "compare", k); p != nil {
 		return bl.rankedCall(call, args, p)
 	}
 	sym := bl.siblingCompareSym(k)
@@ -661,7 +661,7 @@ func (bl *irScalarBuilder) stdEquality(t *ast.Binary, lhs, rhs ir.Temp, k kind, 
 // operator t, whose record names no impl: std's impl at the operands'
 // kind, where the program has none and k does not compare by shape.
 func (bl *irScalarBuilder) unrecordedEqualImpl(t *ast.Binary, k kind) *stdFunc {
-	if bl.g.implsByIface["Equatable"][k] != nil || bl.structEqualityAt(t, k) {
+	if bl.g.implsByIface[stdIfaceImplKey(stdEquatable)][k] != nil || bl.structEqualityAt(t, k) {
 		return nil
 	}
 	f := bl.g.stdlibImplOf("Equatable.equal", k, k, k)

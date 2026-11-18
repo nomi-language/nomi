@@ -69,14 +69,26 @@ func (s *stdInstances) stdTemplateOf(id analysis.StdFunc) *stdFunc {
 }
 
 // The std interfaces whose functions the builder calls in code it writes
-// itself: an anonymous struct's or tuple's hash, ToJson, Debug, and an
-// assertion subject's Assertable.
+// itself (an anonymous struct's or tuple's hash, ToJson, Debug, and an
+// assertion subject's Assertable), or whose impls it looks up for an
+// operation the language defines over them (`==`, `<`, a range, a `for`
+// over a value, a conversion, a typed literal). Each lookup reads the
+// impls filed under stdIfaceImplKey of one of these.
 var (
-	stdHashable   = analysis.StdType{Module: "std/hashable", Name: "Hashable"}
-	stdToJson     = analysis.StdType{Module: "std/json", Name: "ToJson"}
-	stdFromJson   = analysis.StdType{Module: "std/json", Name: "FromJson"}
-	stdDebug      = analysis.StdType{Module: "std/debug", Name: "Debug"}
-	stdAssertable = analysis.StdType{Module: "std/assertions", Name: "Assertable"}
+	stdHashable       = analysis.StdType{Module: "std/hashable", Name: "Hashable"}
+	stdToJson         = analysis.StdType{Module: "std/json", Name: "ToJson"}
+	stdFromJson       = analysis.StdType{Module: "std/json", Name: "FromJson"}
+	stdDebug          = analysis.StdType{Module: "std/debug", Name: "Debug"}
+	stdAssertable     = analysis.StdType{Module: "std/assertions", Name: "Assertable"}
+	stdDisplay        = analysis.StdType{Module: "std/display", Name: "Display"}
+	stdComparable     = analysis.StdType{Module: "std/comparable", Name: "Comparable"}
+	stdEquatable      = analysis.StdType{Module: "std/equatable", Name: "Equatable"}
+	stdIter           = analysis.StdType{Module: "std/iter", Name: "Iter"}
+	stdDiscrete       = analysis.StdType{Module: "std/discrete", Name: "Discrete"}
+	stdSteppable      = analysis.StdType{Module: "std/steppable", Name: "Steppable"}
+	stdFrom           = analysis.StdType{Module: "std/convert", Name: "From"}
+	stdCheckedLiteral = analysis.StdType{Module: "std/literals", Name: "CheckedLiteral"}
+	stdParse          = analysis.StdType{Module: "std/parse", Name: "Parse"}
 )
 
 // stdIfaceCallRecord is the record of a call the builder writes of iface's

@@ -226,7 +226,7 @@ func (bl *irScalarBuilder) stdIfaceDefaultCall(t *ast.Call, args irQualArgs, own
 	if d, local := bl.g.ifaceNamed(iface); local && d != nil && bl.g.stdModule == "" && !bl.g.namesStdIfaceBeside(t, d) {
 		// The program's own interface of the name, which the checker's
 		// reference does not tell from std's by name alone; a record that
-		// names std's tells them apart (stdIfaceBeside).
+		// names std's tells them apart (namesStdIfaceBeside).
 		return no()
 	}
 	f := bl.g.stdInsts.stdIfaceDefaultTemplate(iface, method)

@@ -34,7 +34,7 @@ import (
 // all read. Most of those would merely need a mechanical edit. `noEquatableImpl` is
 // the one that would not, and it decides the shape of this file:
 //
-//	if g.implsByIface["Equatable"][k] != nil { return false }
+//	if g.implsByIface[stdIfaceImplKey(stdEquatable)][k] != nil { return false }
 //
 // It answers "this builder has ESTABLISHED that no impl Equatable exists", and a
 // TRUE answer sends `==` to the STRUCTURAL comparator. Under a widened key that
