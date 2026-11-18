@@ -148,7 +148,8 @@
 // body's `bound`, a capture, a parameter), and under substVerify
 // `verifyLocalRead` holds the binding it finds to the reference: the
 // binding's declaration, by the builder's own records (its debug variable,
-// its Bind, the parameter, a capture followed into the enclosing body),
+// its Bind, the parameter, a capture's: the declaration the read that made
+// it resolved to, which the enclosing body held to its own binding),
 // must be the declaring position of the checker's symbol, not the symbol
 // itself, since the checker records per-site copies. A difference of a
 // class `knownLocalReadClasses` lists (a callee's default lowered at the

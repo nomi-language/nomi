@@ -160,7 +160,9 @@ func (bl *irScalarBuilder) readsOwnClosure(name string) bool {
 
 // bindingDecl is where the binding of name that bl holds in v is declared,
 // by the builder's own records, and whether it is a binding of a body at
-// all: the debug variable naming v, the capture v is (followed into the
+// all: the debug variable naming v, the capture v is (the declaration the
+// read that made it resolved to, which the enclosing body held to its
+// binding; one an identifier the builder wrote made is followed into the
 // enclosing body), the Bind that wrote v, or the parameter v is. Any other
 // value (a function's, a `once`'s, an argument's) is none.
 func (bl *irScalarBuilder) bindingDecl(name string, v ir.Temp) (line, col int, local bool) {
@@ -171,6 +173,14 @@ func (bl *irScalarBuilder) bindingDecl(name string, v ir.Temp) (line, col int, l
 		}
 	}
 	if c, ok := bl.captured[name]; ok && c.temp == v && bl.parent != nil {
+		if c.ref != nil {
+			// The read that made the capture was held to the enclosing
+			// body's binding where the enclosing builder lowered it, and
+			// what it reads there may be no binding's own value: an
+			// arm's narrowing of it, a callee's parameter a default reads
+			// as the caller's argument.
+			return c.ref.Pos.Line, c.ref.Pos.Col, bodyBinding(bl.g.srcFA(), c.ref)
+		}
 		return bl.parent.bindingDecl(name, c.src)
 	}
 	switch d := bl.f.Def(v).(type) {
