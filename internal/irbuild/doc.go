@@ -200,7 +200,9 @@
 // (`stdFuncByID`). The plan is built by the code each kind of function
 // already had: `implItemPlan` for this gen's item, `siblingInstanceItemPlan`
 // for another gen's generic instance, `siblingSitePlan` and
-// `siblingOwnerPlanFor` for another file's, `siblingMethodPlan` for another
+// `siblingOwnerPlanFor` for another file's, `callerItemPlan` for a
+// program's item called from a std instance built for the program (a
+// derived `Maybe<Written>.hash` calling `Written`'s), `siblingMethodPlan` for another
 // gen's withheld function, `stdRecvItemPlan` for another file's impl on a
 // receiver no file declares (`impl Multiply<Shares, Decimal> for
 // Decimal`), `stdFuncPlan` and `stdSiblingShortPlan` for std's.
@@ -221,9 +223,9 @@
 // or a name-keyed table. They serve calls the record leaves to dispatch
 // where they run: an interface value's receiver, and a type parameter's
 // the instance's types do not resolve (a parameter whose frame has no
-// checker type, `maxSubstWithoutCheckerTypes`; a record with no For, an
-// interface default's own call on `self` or a call on an impl block's
-// implicit type parameter; a type argument that is a tuple, an anonymous
+// checker type, `maxSubstWithoutCheckerTypes`, as a std interface
+// default's instance binds its `self` by kind alone; a type argument that
+// is a tuple, an anonymous
 // struct, an interface type or a type with several blocks). They serve
 // calls with no record (code the builder writes, such
 // as an interpolation hole's `Display.to_string`), and one kind of

@@ -8316,11 +8316,14 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 						c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 
 						c.attachDispatchImpl(fa, iface.Name, concrete)
-					} else if recv := genericSelfArg(iface, fa.Field.Name, slotTypes); recv != nil {
+					} else if genericSelf := genericSelfArg(iface, fa.Field.Name, slotTypes); genericSelf != nil {
 						// `m |> Steppable.step_by(4)`: a generic
 						// interface's receiver, as checkGenericCall
 						// finds it.
-						c.attachDispatchImpl(fa, iface.Name, recv)
+						c.recordCallSelf(Pos{Line: fa.Field.Line, Col: fa.Field.Col}, genericSelf)
+						if recv, _ := knownReceiver(genericSelf); recv != nil {
+							c.attachDispatchImpl(fa, iface.Name, recv)
+						}
 					}
 					c.checkExistentialSelfCall(fa, iface, subs, append([]ast.Node{n.Left}, pipeCall.Args...), n.Line, n.Col)
 				}
@@ -11056,13 +11059,15 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			if ok {
 				structConformanceErrored = c.recordInterfaceSelf(n, fa, iface, concrete)
 			} else {
-				if recv := genericSelfArg(iface, fa.Field.Name, slotTypes); recv != nil {
-					// `Steppable.step_by(m, 4)`: a generic interface's
-					// method takes `self` as the interface applied to
-					// its own parameters (interfaceMethodFuncType), so
-					// no argument binds SelfParam. The argument at a
-					// `self` parameter is the receiver, and the impl
-					// the call reaches is that type's.
+				// `Steppable.step_by(m, 4)`: a generic interface's
+				// method takes `self` as the interface applied to its
+				// own parameters (interfaceMethodFuncType), so no
+				// argument binds SelfParam. The argument at a `self`
+				// parameter is the receiver: the impl the call reaches
+				// is a known type's, and the call is for that type.
+				genericSelf := genericSelfArg(iface, fa.Field.Name, slotTypes)
+				c.recordCallSelf(Pos{Line: fa.Field.Line, Col: fa.Field.Col}, genericSelf)
+				if recv, _ := knownReceiver(genericSelf); recv != nil {
 					c.attachDispatchImpl(fa, iface.Name, recv)
 				}
 				returnOnlySelf = iface
@@ -11839,9 +11844,9 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 
 // genericSelfArg is the receiver of an interface-qualified call of a
 // generic interface's method: the type of the argument written at the
-// declared `self` parameter (slotTypes, by slot), when it names one
-// nominal type. Nil for a non-generic interface, whose `self` the
-// arguments bind, and when no argument sits at a `self` parameter.
+// declared `self` parameter (slotTypes, by slot), a type parameter's or
+// any other. Nil for a non-generic interface, whose `self` the arguments
+// bind, and when no argument sits at a `self` parameter.
 func genericSelfArg(iface *InterfaceType, method string, slotTypes map[int]Type) Type {
 	if len(iface.TypeParamDefs) == 0 || iface.SelfParam == nil {
 		return nil
@@ -11854,13 +11859,31 @@ func genericSelfArg(iface *InterfaceType, method string, slotTypes map[int]Type)
 		if tp, ok := p.(*TypeParam_); !ok || tp != iface.SelfParam {
 			continue
 		}
-		if slotTypes[i] == nil {
-			return nil
-		}
-		recv, _ := knownReceiver(slotTypes[i])
-		return recv
+		return slotTypes[i]
 	}
 	return nil
+}
+
+// recordCallSelf records self as the `self` type argument
+// (Symbol.CallTypeArgs) of the call of an interface function whose callee's
+// reference is at pos, where no argument solves it: the type the call is
+// for (Callee.For), which an instance of the body substitutes (CalleeAt).
+// That is the receiver of a generic interface's qualified call
+// (genericSelfArg), a type parameter's included, and in an interface
+// default, the default's own `self` for a bare call of its interface's
+// function (sameInterfaceDefaultBareCallType). attachCallTypeArgs keeps it.
+func (c *checker) recordCallSelf(pos Pos, self Type) {
+	sym := c.fa.References[pos]
+	if self == nil || sym == nil || sym.CallTypeArgs["self"] != nil {
+		return
+	}
+	ref := *sym
+	ref.CallTypeArgs = make(map[string]Type, len(sym.CallTypeArgs)+1)
+	for name, t := range sym.CallTypeArgs {
+		ref.CallTypeArgs[name] = t
+	}
+	ref.CallTypeArgs["self"] = self
+	c.fa.References[pos] = &ref
 }
 
 // paramsMention reports whether p occurs in any of params.
@@ -13131,6 +13154,14 @@ func (c *checker) attachCallTypeArgs(funcNode ast.Node, ct Type, subs map[*TypeP
 					ref.CallTypeArgs[p.Name_] = t
 				}
 			}
+		}
+		// A `self` no argument solves, recorded where the receiver was
+		// found (recordCallSelf).
+		if self := sym.CallTypeArgs["self"]; self != nil && ref.CallTypeArgs["self"] == nil {
+			if ref.CallTypeArgs == nil {
+				ref.CallTypeArgs = map[string]Type{}
+			}
+			ref.CallTypeArgs["self"] = self
 		}
 		if fa, ok := funcNode.(*ast.FieldAccess); ok {
 			if owner, ok := fa.Object.(*ast.TypeIdent); ok {
@@ -20900,7 +20931,11 @@ func (c *checker) sameInterfaceDefaultBareCallType(ident *ast.Ident) (Type, bool
 		return nil, false
 	}
 	if sym := c.lookupInterfaceMethodSymbol(c.currentInterface, ident.Name); sym != nil {
-		c.fa.References[Pos{Line: ident.Line, Col: ident.Col}] = sym
+		pos := Pos{Line: ident.Line, Col: ident.Col}
+		c.fa.References[pos] = sym
+		// `compare(b, a)` in Comparable's `min` is for the type the default
+		// runs for: the default's `self`, which each instance binds.
+		c.recordCallSelf(pos, it.SelfParam)
 	}
 	return ft, true
 }

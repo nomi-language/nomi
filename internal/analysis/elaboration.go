@@ -339,7 +339,12 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 	switch n := n.(type) {
 	case *ast.Call:
 		v.checkCall(n)
-	case *ast.Binary, *ast.Unary:
+	case *ast.Binary:
+		v.checkOperator(n)
+		if n.Op == "in" {
+			v.checkMembership(n)
+		}
+	case *ast.Unary:
 		v.checkOperator(n)
 	case *ast.TryOp:
 		v.checkTryMarker(n, n.Line, n.Col, "`?`")
@@ -708,7 +713,46 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 		rc.Callee.Qualifier.Kind == QualNone && v.fa.qualifierOf(acc.Object).Kind != QualNone {
 		v.report(n, "implicit", ElabCalleeUnclassified, name+": its qualifier not recorded")
 	}
+	switch q := rc.Callee.Qualifier; {
+	case q.Kind == QualType && q.Decl == nil && q.Std.IsZero():
+		// A type parameter whose symbol has no type reads as a type
+		// with no declaration.
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": its qualifier names no declaration")
+	case q.Kind == QualTypeParam && rc.Callee.Kind == CalleeInterface && rc.Callee.For == nil:
+		// A function's, an impl block's or a generic type's parameter:
+		// an instance substitutes the type the call is for.
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": the type parameter it is for not recorded")
+	}
+	if _, bare := n.Func.(*ast.Ident); bare && rc.Callee.Kind == CalleeInterface &&
+		rc.Callee.Owner.Kind == QualInterface && rc.Callee.For == nil {
+		// `compare(b, a)` in Comparable's default `min`: for the
+		// default's `self`, which an instance binds.
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": the type it is for not recorded")
+	}
 	v.checkImplReached(n, rc.Callee, name)
+}
+
+// checkMembership holds a membership test `x in c` to the call it stands
+// for (FileAnalysis.Memberships), which no walk reaches as a child of the
+// test: checked as a written call is, and classified as a call of
+// Contains's function, an impl's where the collection's type is known
+// and the interface's on a type parameter.
+func (v *elabVerifier) checkMembership(n *ast.Binary) {
+	call := v.fa.Memberships[n]
+	if call == nil {
+		v.report(n, "implicit", ElabCalleeUnclassified, "`in`: no call recorded")
+		return
+	}
+	// The call is in the test's scope.
+	v.scopes[call], v.names[call], v.labels[call] = v.scopes[n], v.names[n], v.labels[n]
+	v.checkCall(call)
+	if rc := v.fa.Calls[call]; rc != nil {
+		switch rc.Callee.Kind {
+		case CalleeImpl, CalleeInterface:
+		default:
+			v.report(n, "implicit", ElabCalleeUnclassified, "`in`: not a call of Contains.contains")
+		}
+	}
 }
 
 // ElabImplUnrecorded is the category of a call of an interface function

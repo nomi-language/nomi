@@ -251,7 +251,7 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
 // References with each reference's CallType and DispatchImpl,
-// Calls, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers), and returns each place a record is
+// Calls, Memberships, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
@@ -356,10 +356,19 @@
 // reachedImpl asks (interfaceImplAt), with the receiver's type as an
 // argument. An operator over a type parameter (OperatorPerInstance) is
 // answered at an instance the same way (OperatorUseAt, through
-// operatorUseFor, the resolver operatorUseOf asks). A call on an impl
-// block's receiver type parameter (`A.make()` in `impl Make for Box<A>`)
-// records no type parameter qualifier and no For: the block's implicit
-// parameter's symbol carries no type, so CalleeAt cannot answer it.
+// operatorUseFor, the resolver operatorUseOf asks). For is the type
+// parameter of a function, of an impl block (written `impl<B>`, or named
+// by its receiver alone, `A` in `impl Make for Box<A>`, whose symbol the
+// type builder gives the block's parameter: attachReceiverTypeParams) or of
+// a generic type in its own block. A generic interface's qualified call
+// (`Contains.contains(xs, x)`), whose `self` no argument solves, is for
+// the type of the argument at its `self` parameter, `List<T>` included,
+// and a bare call of an interface's own function in one of its defaults
+// (`compare(b, a)` in Comparable's `min`) is for the default's `self`,
+// which an instance of the default binds: both recorded as the
+// reference's `self` type argument (recordCallSelf). A membership test
+// `x in c` is the call `Contains.contains(c, x)` (in.go,
+// FileAnalysis.Memberships), recorded as that written call is.
 // A check classifies the calls it recorded (settleCallees), so a test
 // checked against a file afterwards (CheckAddedTest), whose copy shares
 // the file's records, leaves them as the file's check made them: a `fn`
