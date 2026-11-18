@@ -215,11 +215,17 @@
 // over `genericSubstType`; in a std instance through the program file
 // that made it, `instanceFA`), and where that names a function the call
 // is planned from it like any other. An interface's default lowered for
-// one implementor is such an instance: a call on the default's `self`,
+// one implementor is such an instance (`inInstance`, which `calleeAt`,
+// `operatorUseAt` and `displayAt` ask): a call on the default's `self`,
 // bare or qualified, is for the interface's SelfParam (the type parameter
 // `self`), which a std default's frame binds and a program default binds
 // through `defaultSelf` (`irDefaultSelf.typ`, the implementing block's
-// checker type, `implDef.recvType`). `T.name(x)` respelled by
+// checker type, `implDef.recvType`). The type of a `self` value, which
+// expressions, call type arguments and renderings record, is the
+// interface marked DefaultSelf; analysis.ReplaceTypeParams answers it as
+// SelfParam, so every record read at an instance (`checkerTypeArg`,
+// CalleeAt, OperatorUseAt, DisplayAt) puts the implementor in for either
+// form. `T.name(x)` respelled by
 // `stdKindQualCall` as the owner's call carries the same record and is
 // answered the same way. Under substVerify, `verifyCalleeAt` holds a call
 // a later route plans to the record at the instance.
