@@ -366,22 +366,35 @@
 // its receiver is the type's declaration (implBlocksOf). Whether a type
 // supplies an interface is the impl identity index's answer
 // (missing_impl_identity.go), which keys every impl by its receiver's
-// declaring origin and name and by the interface's bare name, an impl of
-// a generic interface (`impl Add<Days, Date> for Date`) as any other; the
-// bare-name tables answer alone only where the receiver's origin is
-// unknown (a built-in primitive, a type parameter, a file the index did
-// not fold). So a type takes no operator, conversion, bound,
-// `Type.f` (interfacesImplementedBy) or typed-literal handler
-// (literalTagType) from another file's or std's type of its name. A
-// struct, enum or distinct type declared inside a body has its
+// declaring origin and name and by its interface's declaring origin and
+// bare name, an impl of a generic interface (`impl Add<Days, Date> for
+// Date`) as any other. A demand carries both halves (Recording.TypeOrigin,
+// Recording.IfaceOrigin): a call `I.f(x)`, bare or through its module
+// (`b.Show.show(u)`), a bound and a value each ask for an impl of the
+// interface declaration they name, so `impl a.Show for User` supplies no
+// `b.Show`, and the missing-impl message then names the interface
+// through its file (`b.Show`). The call's dispatch record
+// (attachDispatchImpl) takes only an impl of that declaration. A demand
+// that knows the interface only by a name the prelude reserves (an
+// operator's, an interpolation's Display) asks for any interface of the
+// name. The bare-name tables answer alone only where the receiver's
+// origin is unknown (a built-in primitive, a type parameter, a file the
+// index did not fold) or an impl's interface did not resolve. So a type
+// takes no operator, conversion, bound, `Type.f`
+// (interfacesImplementedBy) or typed-literal handler (literalTagType) from
+// another file's or std's type of its name, and no call of an interface
+// from an impl of another interface of its name. A struct, enum,
+// distinct type or interface declared inside a body has its
 // declaration's origin (BodyOrigin, file and position), which no impl can
-// name, so it has no block, and the index supplies no interface under it
+// name, so it has no block, and the index supplies nothing under it
 // (missing_impl_identity.go): `<`, `+`, a
-// Comparable bound, an interpolation or an interface's function on it is
-// the missing-impl error, whatever a std or module-level type of its name
-// implements, and its help says to declare the type at module level
-// (bodyTypeHelp), since a body holds no impl or derive. Such a type may
-// not take a name the prelude binds, as a module-level one may not
+// Comparable bound, an interpolation or an interface's function on such a
+// type, and any call, bound or value of such an interface, is the
+// missing-impl error, whatever a std or module-level declaration of its
+// name implements, and its help says to declare the type or the
+// interface at module level (bodyTypeHelp, bodyInterfaceHelp), since a
+// body holds no impl or derive. Such a declaration may not take a name
+// the prelude binds, as a module-level one may not
 // (checkReservedTypeName). TestElaborationGate holds a call on a receiver
 // of a known type to a block or a Form (ElabImplUnrecorded), and an
 // operator's recorded impl to one of its operand's type's blocks

@@ -147,7 +147,7 @@ func (c *checker) hasOwnImpl(t Type, iface string) bool {
 		return false
 	}
 	p := c.fa.Program()
-	return p.ImplIndex.suppliesReceiver(t, name, iface, p.unindexedOrigins)
+	return p.ImplIndex.suppliesReceiver(t, name, OriginUnresolved, iface, p.unindexedOrigins)
 }
 
 // isStdInterfaceNamed reports whether iface is std's interface name, declared

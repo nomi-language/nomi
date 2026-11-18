@@ -960,8 +960,8 @@ func blockTypeDeclsBinding(block *ast.Block) map[ast.Node]bool {
 
 // blockTypeShell answers the unbuilt type a block's type declaration n
 // fills in, or nil for an alias, which registers its target when built. A
-// struct, enum or distinct type has the origin of its declaration
-// (BodyOrigin), not the file's.
+// struct, enum, distinct type or interface has the origin of its
+// declaration (BodyOrigin), not the file's.
 func blockTypeShell(fa *FileAnalysis, n ast.Node) Type {
 	switch n := n.(type) {
 	case *ast.StructDef:
@@ -971,7 +971,7 @@ func blockTypeShell(fa *FileAnalysis, n ast.Node) Type {
 	case *ast.TypeDef:
 		return &DistinctType{Origin: BodyOrigin(declaredOrigin(fa), n.Line, n.Col), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.InterfaceDef:
-		return &InterfaceType{Origin: declaredOrigin(fa), Name: n.Name, TypeParams: typeParamNames(n.TypeParams), unbuilt: newUnbuilt(n.TypeParams)}
+		return &InterfaceType{Origin: BodyOrigin(declaredOrigin(fa), n.Line, n.Col), Name: n.Name, TypeParams: typeParamNames(n.TypeParams), unbuilt: newUnbuilt(n.TypeParams)}
 	}
 	return nil
 }
@@ -2242,24 +2242,31 @@ func compilerKnownSynthType(te ast.TypeExpr, reg *TypeRegistry, tp map[string]*T
 	return t
 }
 
+// compilerKnownSynthNamed is compilerKnownSynthTypeOf for a name written
+// bare, or nil.
+func compilerKnownSynthNamed(name string, reg *TypeRegistry) Type {
+	switch name {
+	case "Ordering":
+		return TypeOrdering
+	case "Debug":
+		if stdDebugDecl != nil {
+			return stdDebugDecl
+		}
+	case "Result":
+		if reg != nil {
+			if ty := reg.Lookup("Result"); ty != nil {
+				return ty
+			}
+		}
+	}
+	return nil
+}
+
 // compilerKnownSynthTypeOf is compilerKnownSynthType before it records.
 func compilerKnownSynthTypeOf(te ast.TypeExpr, reg *TypeRegistry, tp map[string]*TypeParam_, fa *FileAnalysis) Type {
 	switch t := te.(type) {
 	case *ast.SimpleType:
-		switch t.Name {
-		case "Ordering":
-			return TypeOrdering
-		case "Debug":
-			if stdDebugDecl != nil {
-				return stdDebugDecl
-			}
-		case "Result":
-			if reg != nil {
-				if ty := reg.Lookup("Result"); ty != nil {
-					return ty
-				}
-			}
-		}
+		return compilerKnownSynthNamed(t.Name, reg)
 	case *ast.GenericType:
 		if t.Name != "Result" {
 			return nil

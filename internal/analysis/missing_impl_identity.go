@@ -36,13 +36,16 @@ package analysis
 //
 // Every interface impl, a FuncDef in `IfaceMethodImpls` or a `host fn` in
 // `IfaceMethodImplExterns`, under its receiver's declaring origin and base
-// name and the interface's name as those maps, `Impls` and `ImplManifest`
-// spell it: the bare name, with no type arguments. So `impl Add<Days,
-// Date> for Date` is (std/calendar, Date, Add), the key a `+` on a Date
-// asks by. Which arguments an impl takes is the bare-name match's question
-// (`ImplTypeArgs`), asked before this one; this one asks only whose impl
-// it is. Over the stdlib every pair `Impls` claims is covered
-// (TestImplIdentity_EveryStdConformanceIsJudgedByIdentity).
+// name, and its interface's declaring origin and name as those maps,
+// `Impls` and `ImplManifest` spell it: the bare name, with no type
+// arguments. So `impl Add<Days, Date> for Date` is (std/calendar, Date,
+// std/add, Add), the key a `+` on a Date asks by, and `impl a.Show for
+// User` supplies no demand of b's Show. Each impl is keyed with an
+// unresolved interface origin too, the bottom a demand that knows only
+// the interface's name asks by. Which arguments an impl takes is the
+// bare-name match's question (`ImplTypeArgs`), asked before this one;
+// this one asks only whose impl it is. Over the stdlib every pair `Impls`
+// claims is covered (TestImplIdentity_EveryStdConformanceIsJudgedByIdentity).
 //
 // # Where it is read
 //
@@ -80,10 +83,13 @@ package analysis
 // by it. No impl can name such a type, so the index never holds an entry
 // under that origin, and a demand on it that matched a std or module-level
 // type of its name by bare name is judged unsupplied, for every interface,
-// a pair the index leaves uncovered included (implSuppliedByIdentity).
+// a pair the index leaves uncovered included (implSuppliedByIdentity). An
+// interface declared inside a body is judged the same way: no impl header
+// can name it, so no type supplies it.
 //
 // A pair is left uncovered, and keeps the bare-name answer, when some
-// supplier of it has a receiver whose origin did not resolve, or when
+// supplier of it has a receiver or an interface whose origin did not
+// resolve, or when
 // `FinalizeCoherence` unions in an impl the index never walked
 // (`UncoverImplIdentity`).
 //
@@ -95,14 +101,21 @@ package analysis
 // non-generic host type is not a built-in: it carries its own Origin, and a
 // demand on it is judged like a demand on a struct.
 
-// ImplIdentityKey is `Impls`' key with the receiver's declaring module
-// attached: the supply side's nominal identity rather than its base name.
+// ImplIdentityKey is `Impls`' key with the receiver's and the interface's
+// declaring modules attached: the supply side's nominal identity rather
+// than its base names.
 type ImplIdentityKey struct {
 	// Origin is the build key of the file that declared the receiver type
 	// ("std/calendar", "std/random", OriginEntry for the project entry).
 	Origin string
 	// Type is the receiver's base name, spelled as `Impls` spells it.
 	Type string
+	// IfaceOrigin is the build key of the file that declared the
+	// interface: ImplIfaceOrigin for a `fn`, the declaration the impl's
+	// home file binds the name to for a `host fn`. Every impl is keyed
+	// with OriginUnresolved here too, the bottom, which a demand that
+	// knows the interface only by its name asks by.
+	IfaceOrigin string
 	// Iface is the interface base name, spelled as `Impls` spells it.
 	Iface string
 }
@@ -165,27 +178,29 @@ func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey map[string]*FileAna
 		}
 		into[recv][iface] = true
 	}
-	record := func(module, qualifier, recv, iface string) {
+	record := func(module, qualifier, recv, ifaceOrigin, iface string) {
 		if recv == "" || iface == "" {
 			return
 		}
 		origin := originOf(module, qualifier, recv)
-		if origin == OriginUnresolved {
+		if origin == OriginUnresolved || ifaceOrigin == OriginUnresolved {
 			mark(blocked, recv, iface)
 			return
 		}
-		idx.ImplsByIdentity[ImplIdentityKey{Origin: origin, Type: recv, Iface: iface}] = true
+		idx.ImplsByIdentity[ImplIdentityKey{Origin: origin, Type: recv, IfaceOrigin: ifaceOrigin, Iface: iface}] = true
+		idx.ImplsByIdentity[ImplIdentityKey{Origin: origin, Type: recv, IfaceOrigin: OriginUnresolved, Iface: iface}] = true
 		mark(covered, recv, iface)
 	}
 
 	// The interface is spelled as the file comment's "What it keys" says:
-	// IfaceMethodImpls' key, the bare name a lookup asks by.
+	// IfaceMethodImpls' key, the bare name a lookup asks by, with the
+	// origin of the declaration the impl's header names.
 	for iface, byMethod := range idx.IfaceMethodImpls {
 		for _, fns := range byMethod {
 			for _, fn := range fns {
 				if fn != nil {
 					home := idx.ImplFiles[fn]
-					record(home, implReceiverModule(filesByKey[home], fn), idx.ReceiverOf(fn), iface)
+					record(home, implReceiverModule(filesByKey[home], fn), idx.ReceiverOf(fn), idx.ImplIfaceOrigin[fn], iface)
 				}
 			}
 		}
@@ -199,13 +214,22 @@ func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey map[string]*FileAna
 		for _, exs := range byMethod {
 			for _, ex := range exs {
 				if ex != nil {
-					record(idx.ImplExternFiles[ex], "", idx.ImplBlockReceiverExtern[ex], iface)
+					home := idx.ImplExternFiles[ex]
+					record(home, "", idx.ImplBlockReceiverExtern[ex], externImplIfaceOrigin(filesByKey[home], iface), iface)
 				}
 			}
 		}
 	}
 
 	return covered, blocked
+}
+
+// externImplIfaceOrigin is the origin of the interface named iface that an
+// impl block of `host fn`s in home implements: the declaration home's scope
+// binds the name to, as declaringOriginOfImplInterface finds a `fn`'s
+// unqualified header (the extern maps keep no header qualifier).
+func externImplIfaceOrigin(home *FileAnalysis, iface string) string {
+	return declaringOriginOfInterface(home, iface)
 }
 
 // coveredNotBlocked answers the pairs of covered that blocked does not hold:
@@ -252,22 +276,26 @@ func (idx *ProjectImplIndex) ImplIdentityCovers(typeName, iface string) bool {
 
 // implSuppliedByIdentity answers DetectMissingImpls' supply question for a
 // demand that already matched by bare name, and reports whether it could
-// answer at all.
+// answer at all. The demand is for typeName of origin, and of the
+// interface iface declared at ifaceOrigin.
 //
 // `known` is false — meaning "keep the bare-name answer" — whenever anything
 // in the chain is missing: an index that was never populated, a demand with no
-// origin, or a (name, iface) pair this index does not cover. Only when the
-// pair IS covered and the demand's own origin has no entry does this say the
-// bare-name match was a borrow.
+// receiver origin, or a (name, iface) pair this index does not cover. Only when
+// the pair IS covered and the demand's own identity has no entry does this say
+// the bare-name match was a borrow. A demand whose interface origin is
+// unresolved asks by the bottom key, so any interface of the name the
+// receiver implements supplies it.
 //
-// A body origin (BodyOrigin) is judged whatever the pair: no impl can name
-// a type declared inside a body, so every bare-name match on one is a
-// borrow, a pair some supplier of which left uncovered included.
-func (idx *ProjectImplIndex) implSuppliedByIdentity(origin, typeName, iface string) (supplied, known bool) {
+// A body origin (BodyOrigin) is judged whatever the pair, on either side: no
+// impl can name a type or an interface declared inside a body, so every
+// bare-name match on one is a borrow, a pair some supplier of which left
+// uncovered included.
+func (idx *ProjectImplIndex) implSuppliedByIdentity(origin, typeName, ifaceOrigin, iface string) (supplied, known bool) {
 	if idx == nil || len(idx.ImplsByIdentity) == 0 {
 		return false, false
 	}
-	if IsBodyOrigin(origin) {
+	if IsBodyOrigin(origin) || IsBodyOrigin(ifaceOrigin) {
 		return false, true
 	}
 	if origin == OriginUnresolved {
@@ -276,33 +304,42 @@ func (idx *ProjectImplIndex) implSuppliedByIdentity(origin, typeName, iface stri
 	if !idx.implNamesWithIdentity[typeName][iface] {
 		return false, false
 	}
-	return idx.ImplsByIdentity[ImplIdentityKey{Origin: origin, Type: typeName, Iface: iface}], true
+	return idx.ImplsByIdentity[ImplIdentityKey{Origin: origin, Type: typeName, IfaceOrigin: ifaceOrigin, Iface: iface}], true
+}
+
+// implementsInterfaceNamed reports whether the receiver of origin and
+// typeName has an impl, by its own declaration, of some interface named
+// iface: the bottom key. A demand of another interface of the name that
+// it does not supply is then the interface's mismatch, not the type's.
+func (idx *ProjectImplIndex) implementsInterfaceNamed(origin, typeName, iface string) bool {
+	return idx != nil && origin != OriginUnresolved &&
+		idx.ImplsByIdentity[ImplIdentityKey{Origin: origin, Type: typeName, IfaceOrigin: OriginUnresolved, Iface: iface}]
 }
 
 // suppliesReceiver reports whether t, whose base name is name and which
-// some type of that name implements iface, implements it by its own
-// declaration. Where the index cannot judge the pair, or t has no origin,
-// the bare-name answer stands. So it stands for a t declared in a file the
-// index did not fold (unindexed, by Origin; Program.unindexedOrigins): the
-// index holds none of that file's impls, so finding no entry for t's
-// origin says nothing. A file checked on its own against an index over the
-// stdlib is such a file, and its `impl Equatable for Level` is not
-// std/log's.
-func (idx *ProjectImplIndex) suppliesReceiver(t Type, name, iface string, unindexed map[string]bool) bool {
+// some type of that name implements iface, implements the interface
+// ifaceOrigin declares by its own declaration. Where the index cannot judge
+// the pair, or t has no origin, the bare-name answer stands. So it stands
+// for a t declared in a file the index did not fold (unindexed, by Origin;
+// Program.unindexedOrigins): the index holds none of that file's impls, so
+// finding no entry for t's origin says nothing. A file checked on its own
+// against an index over the stdlib is such a file, and its `impl Equatable
+// for Level` is not std/log's.
+func (idx *ProjectImplIndex) suppliesReceiver(t Type, name, ifaceOrigin, iface string, unindexed map[string]bool) bool {
 	origin, ok := nominalOrigin(t)
 	if !ok {
-		return true
+		origin = OriginUnresolved
 	}
-	return idx.suppliesOrigin(origin, name, iface, unindexed)
+	return idx.suppliesOrigin(origin, name, ifaceOrigin, iface, unindexed)
 }
 
 // suppliesOrigin is suppliesReceiver for a receiver known by its base name
 // and its declaring origin, as `Type.method` knows it.
-func (idx *ProjectImplIndex) suppliesOrigin(origin, name, iface string, unindexed map[string]bool) bool {
+func (idx *ProjectImplIndex) suppliesOrigin(origin, name, ifaceOrigin, iface string, unindexed map[string]bool) bool {
 	if unindexed[origin] {
 		return true
 	}
-	if supplied, known := idx.implSuppliedByIdentity(origin, name, iface); known {
+	if supplied, known := idx.implSuppliedByIdentity(origin, name, ifaceOrigin, iface); known {
 		return supplied
 	}
 	return true
@@ -328,7 +365,7 @@ func (idx *ProjectImplIndex) suppliesOrigin(origin, name, iface string, unindexe
 func (idx *ProjectImplIndex) unsuppliedRecordings(recs []Recording, typeName, iface string) []Recording {
 	var out []Recording
 	for _, rec := range recs {
-		supplied, known := idx.implSuppliedByIdentity(rec.TypeOrigin, typeName, iface)
+		supplied, known := idx.implSuppliedByIdentity(rec.TypeOrigin, typeName, rec.IfaceOrigin, iface)
 		if known && !supplied {
 			out = append(out, rec)
 		}

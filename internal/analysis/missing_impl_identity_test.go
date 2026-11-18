@@ -522,6 +522,24 @@ end
 // main.nomi beside files, with each coherence error's hints after it.
 func implIdentityProjectErrs(t *testing.T, src string, files map[string]string) []string {
 	t.Helper()
+	fa, entryNodes := implIdentityProject(t, src, files)
+	var msgs []string
+	for _, e := range fa.TypeErrors {
+		msgs = append(msgs, e.Message)
+	}
+	for _, e := range analysis.CheckTypes(fa, entryNodes) {
+		msgs = append(msgs, e.Message)
+	}
+	for _, e := range analysis.FinalizeCoherence(fa) {
+		msgs = append(msgs, e.Message+" | "+strings.Join(e.Hints, " | "))
+	}
+	return msgs
+}
+
+// implIdentityProject builds a project whose entry is main.nomi beside
+// files, and answers the entry's analysis and nodes, unchecked.
+func implIdentityProject(t *testing.T, src string, files map[string]string) (*analysis.FileAnalysis, []ast.Node) {
+	t.Helper()
 	tmp := t.TempDir()
 	for name, text := range files {
 		if err := os.WriteFile(filepath.Join(tmp, name), []byte(text), 0644); err != nil {
@@ -545,17 +563,7 @@ func implIdentityProjectErrs(t *testing.T, src string, files map[string]string) 
 	if fa == nil {
 		t.Fatal("expected non-nil FileAnalysis")
 	}
-	var msgs []string
-	for _, e := range fa.TypeErrors {
-		msgs = append(msgs, e.Message)
-	}
-	for _, e := range analysis.CheckTypes(fa, entryNodes) {
-		msgs = append(msgs, e.Message)
-	}
-	for _, e := range analysis.FinalizeCoherence(fa) {
-		msgs = append(msgs, e.Message+" | "+strings.Join(e.Hints, " | "))
-	}
-	return msgs
+	return fa, entryNodes
 }
 
 // An impl for another file's type, written through its module

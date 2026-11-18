@@ -431,6 +431,15 @@ type Recording struct {
 	// deduplicates by full Recording equality, so two demands for two
 	// same-named types at one position must not collapse into one entry.
 	TypeOrigin string
+	// IfaceOrigin is the declaring origin of the interface the demand is
+	// OF, the other half of the pair's identity: `b.Show.show(u)` demands
+	// b's Show, which `impl a.Show for User` does not supply. It is
+	// OriginUnresolved where the site knows the interface only by a name
+	// the prelude reserves (`Display` for an interpolation, an operator's
+	// interface), which no program can declare again, and where the site
+	// knows nothing more than the name; such a demand keeps the bare-name
+	// answer for the interface (missing_impl_identity.go).
+	IfaceOrigin string
 }
 
 // LookupTypeMethod returns the impl-block method symbol for (typeName,

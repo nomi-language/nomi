@@ -2960,6 +2960,14 @@ each declare a `Point`, and the two are different types. A struct, an enum
 and a distinct type are each distinct from every other type, their
 representation included.
 
+An interface's identity is its declaring file and its name too. Two files
+may each declare a `Show`, and an impl of one is no impl of the other. With
+only `impl a.Show for User`, the call `b.Show.show(u)` is the error
+``no impl of `b.Show` for `User` (required via call site)``, and a bound
+`where T: b.Show` or a value `s: b.Show = u` is rejected the same way. A
+call, a bound and a value find only impls of the interface they name,
+however the program spells it.
+
 A tuple type and an anonymous struct type are structural: two of the same
 shape are one type (§4 *Built-in Types*). A function type is structural. A
 `typealias` is another spelling of its target and adds no type (§4 *Type
@@ -3861,7 +3869,11 @@ annotation of that block. An `impl` or a `derive` may not stand in a body:
 Nor may a subtype or a validated type (§4 *Validated types*). So a nested
 type has no impl, and a use that needs one (`a + b`, `a < b`, `"${a}"`) is
 an error whose help says to declare the type at module level, even when a
-std type of its name has the impl. A nested type may share a top-level
+std type of its name has the impl. In the same way an interface declared
+in a body has no impl, since no impl header can name it: a call of its
+function, a bound of it or a value of it is an error whose help says to
+declare the interface at module level, even when a top-level interface of
+its name has an impl for the type. A nested type may share a top-level
 type's name and is then its own type, but it may not take a name the
 prelude binds (§14 *Prelude*), as a top-level declaration may not:
 ``type name 'String' is reserved by the language and cannot be redeclared

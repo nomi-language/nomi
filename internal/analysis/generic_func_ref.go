@@ -186,7 +186,7 @@ func (c *checker) instantiateFuncRef(node ast.Node, ty, expected Type) Type {
 				c.boundError(line, col, concrete, bound, tp.Name_)
 				continue
 			}
-			c.recordBoundConformance(concrete, bound.Name, c.recPos(line, col), RecordingKindGenericBoundCheck)
+			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(line, col), RecordingKindGenericBoundCheck)
 		}
 	}
 	c.recordWhereBoundDemands(ft, subs, line, col, col)

@@ -949,7 +949,7 @@ func interfaceImplemented(concrete Type, ifaceName, ifaceOrigin string, impls []
 	}
 	for _, table := range impls {
 		if table.Receivers != nil {
-			return table.Receivers.suppliesReceiver(concrete, concreteName, ifaceName, table.Unindexed)
+			return table.Receivers.suppliesReceiver(concrete, concreteName, ifaceOrigin, ifaceName, table.Unindexed)
 		}
 	}
 	return true

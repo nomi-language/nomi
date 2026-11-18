@@ -56,7 +56,7 @@ func (c *checker) checkExistentialDemand(it Type, ifaceName string, rec Recordin
 	}
 	universal := true
 	for _, m := range members {
-		if m.Name == ifaceName {
+		if sameNominalIdentity(m.Origin, m.Name, rec.IfaceOrigin, ifaceName) {
 			return
 		}
 		universal = universal && c.existentialSatisfiesNamed(m, ifaceName)

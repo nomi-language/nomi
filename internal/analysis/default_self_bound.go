@@ -69,7 +69,7 @@ func (c *checker) checkDefaultSelfDemand(t Type, ifaceName string, rec Recording
 	}
 	if sig := interfaceMethodSig(iface, c.defaultSelfFn); sig != nil {
 		for _, b := range sig.SelfBounds {
-			if b != nil && b.Name == ifaceName {
+			if b != nil && sameNominalIdentity(b.Origin, b.Name, rec.IfaceOrigin, ifaceName) {
 				return
 			}
 		}

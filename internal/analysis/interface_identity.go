@@ -144,7 +144,10 @@ func PopulateImplIfaceOrigins(idx *ProjectImplIndex, filesByKey map[string]*File
 // block holding fn names, resolved in fa, the file that writes the block:
 // through the module its header qualifies the interface with (`impl
 // calendar.DateParts for Q` beside fa's own `interface DateParts` names
-// std/calendar's), else by name in fa's scope.
+// std/calendar's), else by name in fa's scope. A synthesized impl whose
+// interface fa's scope does not bind (the universal Debug of a std file
+// that imports none) names the declaration its block's header resolves
+// to, compilerKnownSynthNamed's.
 func declaringOriginOfImplInterface(fa *FileAnalysis, fn *ast.FuncDef, name string) string {
 	if fa == nil {
 		return OriginUnresolved
@@ -155,7 +158,13 @@ func declaringOriginOfImplInterface(fa *FileAnalysis, fn *ast.FuncDef, name stri
 		}
 		return OriginUnresolved
 	}
-	return declaringOriginOfInterface(fa, name)
+	origin := declaringOriginOfInterface(fa, name)
+	if origin == OriginUnresolved && IsSynthesizedLine(fn.Line) {
+		if it, ok := compilerKnownSynthNamed(name, nil).(*InterfaceType); ok {
+			return it.Origin
+		}
+	}
+	return origin
 }
 
 // declaringOriginOfInterface finds the Origin of the interface `name` denotes

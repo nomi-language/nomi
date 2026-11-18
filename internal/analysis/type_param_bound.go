@@ -33,7 +33,7 @@ func (c *checker) checkTypeParamDemand(tp *TypeParam_, ifaceName string, rec Rec
 		return
 	}
 	for _, b := range tp.Bounds {
-		if b != nil && b.Name == ifaceName {
+		if b != nil && sameNominalIdentity(b.Origin, b.Name, rec.IfaceOrigin, ifaceName) {
 			return
 		}
 	}

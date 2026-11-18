@@ -115,7 +115,7 @@ func (c *checker) recordTypeQualifiedImplDemand(n *ast.Call, fa *ast.FieldAccess
 	if declaresInterfaceBound(ft, subs, ifaceName) {
 		return
 	}
-	c.recordBoundConformance(recv, ifaceName, c.recPos(n.Line, n.Col), RecordingKindCallSite)
+	c.recordBoundConformance(recv, ifaceName, OriginUnresolved, c.recPos(n.Line, n.Col), RecordingKindCallSite)
 }
 
 // typeQualifiedOwnerBaseName returns the base name of the TYPE a

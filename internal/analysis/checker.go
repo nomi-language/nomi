@@ -3940,7 +3940,7 @@ func (c *checker) assertionSuccessType(ty Type, refute bool, line, col int) (Typ
 			}
 		}
 	}
-	if c.typeImplementsInterface(ty, "Assertable", c.recPos(line, col), RecordingKindInterfaceTypedParam) {
+	if c.typeImplementsInterface(ty, "Assertable", OriginUnresolved, c.recPos(line, col), RecordingKindInterfaceTypedParam) {
 		return ty, true
 	}
 	return TypeUnit, false
@@ -5225,7 +5225,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 				// The demand recurses into type arguments as `io.print`'s
 				// `where T: Display` does: `"${[q]}"` renders q through Display.
 				restoreSubjects := c.enterSelfDemandSubjects([]ast.Node{se.Expr})
-				c.recordBoundConformance(partTy, "Display", c.recPos(line, col), RecordingKindCallSite)
+				c.recordBoundConformance(partTy, "Display", OriginUnresolved, c.recPos(line, col), RecordingKindCallSite)
 				restoreSubjects()
 			}
 		}
@@ -5721,17 +5721,26 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 // interfaceObjectType returns the interface type referred to by the `Object`
 // of a field access, covering both the case where the checked type is
 // already an *InterfaceType and the case where it's an imported TypeIdent
-// whose proxy sym has Type=nil (requiring a Resolved lookup).
+// whose proxy sym has Type=nil (requiring a Resolved lookup). An interface
+// named through its module (`b.Show` in `b.Show.show(u)`) is the
+// declaration the dotted qualifier names (recordDottedQualifier), so the
+// call is an interface-qualified call of that interface as a bare one is.
 func interfaceObjectType(c *checker, obj ast.Node, objTy Type) (*InterfaceType, bool) {
 	if it, ok := objTy.(*InterfaceType); ok {
 		return it, true
 	}
 	var pos Pos
+	dotted := false
 	switch o := obj.(type) {
 	case *ast.Ident:
 		pos = Pos{Line: o.Line, Col: o.Col}
 	case *ast.TypeIdent:
 		pos = Pos{Line: o.Line, Col: o.Col}
+	case *ast.FieldAccess:
+		if o.Field == nil {
+			return nil, false
+		}
+		pos, dotted = Pos{Line: o.Field.Line, Col: o.Field.Col}, true
 	default:
 		return nil, false
 	}
@@ -5745,6 +5754,10 @@ func interfaceObjectType(c *checker, obj ast.Node, objTy Type) (*InterfaceType, 
 	real := sym
 	if real.Resolved != nil {
 		real = real.Resolved
+	}
+	if dotted && real.Kind != SymbolInterface {
+		// `cfg.handler`: a field, whatever its type.
+		return nil, false
 	}
 	if it, ok := real.Type.(*InterfaceType); ok {
 		return it, true
@@ -6608,7 +6621,7 @@ func (c *checker) recordWhereBoundDemands(ft *FuncType, subs map[*TypeParam_]Typ
 			if c.boundArgsAmbiguous(line, errCol, concrete, bound, subs) {
 				continue
 			}
-			c.recordBoundConformance(concrete, bound.Name, c.recPos(line, col), RecordingKindGenericBoundCheck)
+			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(line, col), RecordingKindGenericBoundCheck)
 		}
 	}
 }
@@ -6922,7 +6935,7 @@ func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
 		if !typeImplementsInterface(c, elemTy, iface, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck) {
 			c.addError(n.Line, n.Col, fmt.Sprintf("range endpoint type %s does not implement Comparable", elemTy))
 		} else {
-			c.recordBoundConformance(elemTy, "Comparable", c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
+			c.recordBoundConformance(elemTy, "Comparable", OriginUnresolved, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
 		}
 	}
 	return c.instantiateRangeType(elemTy)
@@ -8297,7 +8310,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 					if concrete, ok := subs[iface.SelfParam]; ok {
 						structConformanceErrored = c.enforceStructConformance(iface.Name, concrete, fa.Field.Name, n.Line, n.Col)
 						restoreSubjects := c.enterSelfDemandSubjects([]ast.Node{n.Left})
-						c.recordBoundConformance(concrete, iface.Name, c.recPos(n.Line, n.Col), RecordingKindCallSite)
+						c.recordBoundConformance(concrete, iface.Name, iface.Origin, c.recPos(n.Line, n.Col), RecordingKindCallSite)
 						restoreSubjects()
 						// The bound `T` is USED at, which nothing recorded
 						// because a Debug bound can reject nothing. This is the
@@ -8306,14 +8319,14 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 						// over one of them would report success for the other.
 						c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 
-						c.attachDispatchImpl(fa, iface.Name, concrete)
+						c.attachDispatchImpl(fa, iface, concrete)
 					} else if genericSelf := genericSelfArg(iface, fa.Field.Name, slotTypes); genericSelf != nil {
 						// `m |> Steppable.step_by(4)`: a generic
 						// interface's receiver, as checkGenericCall
 						// finds it.
 						c.recordCallSelf(Pos{Line: fa.Field.Line, Col: fa.Field.Col}, genericSelf)
 						if recv, _ := knownReceiver(genericSelf); recv != nil {
-							c.attachDispatchImpl(fa, iface.Name, recv)
+							c.attachDispatchImpl(fa, iface, recv)
 						}
 					}
 					c.checkExistentialSelfCall(fa, iface, subs, append([]ast.Node{n.Left}, pipeCall.Args...), n.Line, n.Col)
@@ -8369,7 +8382,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 					c.callBoundError(c.recPos(n.Line, n.Col), n.Line, pipeBoundCol(n, pipeCall), concrete, bound, tp.Name_)
 					continue
 				}
-				c.recordBoundConformance(concrete, bound.Name, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
+				c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
 			}
 		}
 
@@ -10208,7 +10221,7 @@ func (c *checker) ifaceParamAdmits(argTy Type, iface *InterfaceType, recPos Pos,
 	// Record (concrete, iface) when a concrete arg flows into an
 	// interface param. Existential args (interface, type param, type
 	// var) are skipped — concrete type isn't statically known.
-	c.recordConformanceIfConcrete(argTy, iface.Name, recPos, recKind)
+	c.recordConformanceIfConcrete(argTy, iface.Name, iface.Origin, recPos, recKind)
 	return true
 }
 
@@ -10307,7 +10320,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 		return
 	}
 	if iface, ok := param.(*InterfaceType); ok {
-		if !c.typeImplementsInterface(argTy, iface.Name, c.recPos(line, col), RecordingKindInterfaceTypedParam) {
+		if !c.typeImplementsInterface(argTy, iface.Name, iface.Origin, c.recPos(line, col), RecordingKindInterfaceTypedParam) {
 			if c.implBoundsUnmetByNamedTypes(argTy, iface) {
 				// `List<P>` has Contains only where P is Equatable: the
 				// argument's demand, recorded with the call's, reaches P,
@@ -10973,7 +10986,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			// the report takes the help that error would have carried.
 			if iface, ok := ft.Params[slot].(*InterfaceType); ok {
 				if !argErrored {
-					c.recordConformanceRecording(argTy, iface.Name, Recording{Pos: c.recPos(argLine, argCol), Kind: RecordingKindOperator, Op: "in"})
+					c.recordConformanceRecording(argTy, iface.Name, Recording{Pos: c.recPos(argLine, argCol), Kind: RecordingKindOperator, Op: "in", IfaceOrigin: iface.Origin})
 				} else if lacksImpl {
 					last := &c.errors[len(c.errors)-1]
 					*last = last.WithHint(c.boundHelp(argTy, iface))
@@ -11032,7 +11045,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 				genericSelf := genericSelfArg(iface, fa.Field.Name, slotTypes)
 				c.recordCallSelf(Pos{Line: fa.Field.Line, Col: fa.Field.Col}, genericSelf)
 				if recv, _ := knownReceiver(genericSelf); recv != nil {
-					c.attachDispatchImpl(fa, iface.Name, recv)
+					c.attachDispatchImpl(fa, iface, recv)
 				}
 				returnOnlySelf = iface
 			}
@@ -11172,7 +11185,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 				c.callBoundError(c.recPos(n.Line, n.Col), n.Line, callCol(n), concrete, bound, tp.Name_, n.Func)
 				continue
 			}
-			c.recordBoundConformance(concrete, bound.Name, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
+			c.recordBoundConformance(concrete, bound.Name, bound.Origin, c.recPos(n.Line, n.Col), RecordingKindGenericBoundCheck)
 		}
 	}
 
@@ -11740,10 +11753,10 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 		return true
 	}
 	restoreSubjects := c.enterSelfDemandSubjects(n.Args)
-	c.recordBoundConformance(concrete, iface.Name, c.recPos(n.Line, n.Col), RecordingKindCallSite)
+	c.recordBoundConformance(concrete, iface.Name, iface.Origin, c.recPos(n.Line, n.Col), RecordingKindCallSite)
 	restoreSubjects()
 	c.recordInferredBoundOnTypeParam(concrete, iface.Name)
-	c.attachDispatchImpl(fa, iface.Name, concrete)
+	c.attachDispatchImpl(fa, iface, concrete)
 	return errored
 }
 
@@ -12069,7 +12082,7 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 			return false
 		}
 		if c != nil && c.fa != nil {
-			c.fa.RecordManifest(concreteName, iface.Name, Recording{Pos: recPos, Kind: recKind})
+			c.fa.RecordManifest(concreteName, iface.Name, Recording{Pos: recPos, Kind: recKind, IfaceOrigin: iface.Origin})
 		}
 		return true
 	}
@@ -20077,14 +20090,14 @@ func anonStructLitOf(node ast.Node) *ast.StructLit {
 //     interface in this file's local Impls or the project-wide union
 //     (c.fa.Program().ImplIndex.Impls, built by buildProjectImplIndex over
 //     filesByKey — covers stdlib + every reachable sibling).
-func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos Pos, recKind RecordingKind) bool {
+func (c *checker) typeImplementsInterface(valTy Type, ifaceName, ifaceOrigin string, recPos Pos, recKind RecordingKind) bool {
 	valTy = resolveTypeVar(valTy)
 	if valTy == nil {
 		return true
 	}
 	if dt := refinementOf(valTy); dt != nil && dt.Inner != nil {
 		// A refinement has its parent's impls (refinement.go).
-		return c.typeImplementsInterface(DistinctInner(dt), ifaceName, recPos, recKind)
+		return c.typeImplementsInterface(DistinctInner(dt), ifaceName, ifaceOrigin, recPos, recKind)
 	}
 	// Universal default Debug — satisfied by every type (see the free
 	// function typeImplementsInterface above and the design doc). No
@@ -20094,7 +20107,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 	}
 	if !c.closing && containsTypeVar(valTy) {
 		c.openBounds = append(c.openBounds, openBound{t: valTy, meets: func(closed Type) bool {
-			return c.typeImplementsInterface(closed, ifaceName, recPos, recKind)
+			return c.typeImplementsInterface(closed, ifaceName, ifaceOrigin, recPos, recKind)
 		}})
 	}
 	// Interface-typed values, type parameters, and type variables are
@@ -20125,12 +20138,12 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 	// A tuple, an anonymous struct or a function has no impls of its own
 	// (structural_bounds.go).
 	if implements, decided := structuralConformance(valTy, &InterfaceType{Name: ifaceName}, func(p Type) bool {
-		return c.typeImplementsInterface(p, ifaceName, recPos, recKind)
+		return c.typeImplementsInterface(p, ifaceName, ifaceOrigin, recPos, recKind)
 	}); decided {
 		return implements
 	}
 	if implements, decided := structuralEqualityConformance(valTy, &InterfaceType{Name: ifaceName}, c.hasOwnImpl, func(p Type) bool {
-		return c.typeImplementsInterface(p, ifaceName, recPos, recKind)
+		return c.typeImplementsInterface(p, ifaceName, ifaceOrigin, recPos, recKind)
 	}); decided {
 		return implements
 	}
@@ -20150,7 +20163,7 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 	if !c.hasOwnImpl(valTy, ifaceName) || !c.implReceiverMatches(valTy, ifaceName) {
 		return false
 	}
-	c.fa.RecordManifest(name, ifaceName, Recording{Pos: recPos, Kind: recKind, TypeOrigin: recOrigin})
+	c.fa.RecordManifest(name, ifaceName, Recording{Pos: recPos, Kind: recKind, TypeOrigin: recOrigin, IfaceOrigin: ifaceOrigin})
 	c.recordImplReceiverBoundConformances(valTy, ifaceName, Recording{Pos: recPos, Kind: recKind})
 	return true
 }
@@ -20165,8 +20178,8 @@ func (c *checker) typeImplementsInterface(valTy Type, ifaceName string, recPos P
 // concrete type (i.e. the impl-existence check happens elsewhere). Sites
 // that gate recording on a successful impl-table lookup keep their
 // direct RecordManifest calls.
-func (c *checker) recordConformanceIfConcrete(t Type, ifaceName string, recPos Pos, recKind RecordingKind) {
-	c.recordConformanceRecording(t, ifaceName, Recording{Pos: recPos, Kind: recKind})
+func (c *checker) recordConformanceIfConcrete(t Type, ifaceName, ifaceOrigin string, recPos Pos, recKind RecordingKind) {
+	c.recordConformanceRecording(t, ifaceName, Recording{Pos: recPos, Kind: recKind, IfaceOrigin: ifaceOrigin})
 }
 
 // recordConformanceRecording is recordConformanceIfConcrete with a
@@ -20283,7 +20296,7 @@ func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName s
 	}
 	for tp, boundConcrete := range subs {
 		for _, bound := range tp.Bounds {
-			c.recordBoundConformanceRecording(boundConcrete, bound.Name, Recording{Pos: rec.Pos, Kind: rec.Kind, Op: rec.Op})
+			c.recordBoundConformanceRecording(boundConcrete, bound.Name, Recording{Pos: rec.Pos, Kind: rec.Kind, Op: rec.Op, IfaceOrigin: bound.Origin})
 		}
 	}
 }
@@ -20307,11 +20320,13 @@ func (c *checker) recordInterfaceConformanceFromParam(argTy, paramTy Type, recPo
 		return
 	}
 	if iface, ok := paramTy.(*InterfaceType); ok {
-		c.recordConformanceIfConcrete(argTy, iface.Name, recPos, recKind)
+		c.recordConformanceIfConcrete(argTy, iface.Name, iface.Origin, recPos, recKind)
 	}
 }
 
-// recordBoundConformance records (typeName, ifaceName) for `t` and
+// recordBoundConformance records (typeName, ifaceName) for `t`, a demand
+// for the interface ifaceOrigin declares (Recording.IfaceOrigin;
+// OriginUnresolved where the site knows only the name), and
 // recurses into its TypeArgs (for generic containers like List<E>,
 // Map<K, V>, generic host/opaque types like Vector<E> / Set<E>, and
 // enum types like Result<T, E> / Maybe<T>) so the manifest demands
@@ -20329,8 +20344,8 @@ func (c *checker) recordInterfaceConformanceFromParam(argTy, paramTy Type, recPo
 // not Inner: a newtype's impl delegating to its representation is a
 // different rule, and widening the demand set is how a recorded pair
 // with no impl becomes a false DetectMissingImpls report.
-func (c *checker) recordBoundConformance(t Type, ifaceName string, recPos Pos, recKind RecordingKind) {
-	c.recordBoundConformanceRecording(t, ifaceName, Recording{Pos: recPos, Kind: recKind})
+func (c *checker) recordBoundConformance(t Type, ifaceName, ifaceOrigin string, recPos Pos, recKind RecordingKind) {
+	c.recordBoundConformanceRecording(t, ifaceName, Recording{Pos: recPos, Kind: recKind, IfaceOrigin: ifaceOrigin})
 }
 
 // recordBoundConformanceRecording is recordBoundConformance with a
@@ -20351,7 +20366,7 @@ func (c *checker) recordBoundConformanceRecording(t Type, ifaceName string, rec 
 		// is closed at a type that meets the demand (closed_vars.go): the
 		// impl the demand reaches dispatches on it.
 		c.openBounds = append(c.openBounds, openBound{t: v, meets: func(closed Type) bool {
-			return c.typeImplementsInterface(closed, ifaceName, rec.Pos, rec.Kind)
+			return c.typeImplementsInterface(closed, ifaceName, rec.IfaceOrigin, rec.Pos, rec.Kind)
 		}})
 	}
 	c.recordConformanceRecording(resolved, ifaceName, rec)
@@ -20525,7 +20540,7 @@ func (c *checker) interfacesImplementedBy(typeName, origin string) []string {
 				continue
 			}
 			seen[iface] = true
-			if p.ImplIndex.suppliesOrigin(origin, typeName, iface, p.unindexedOrigins) {
+			if p.ImplIndex.suppliesOrigin(origin, typeName, OriginUnresolved, iface, p.unindexedOrigins) {
 				out = append(out, iface)
 			}
 		}
@@ -21045,18 +21060,19 @@ func (c *checker) recordTypeMethodModuleByIdentity(origin, typeName, method stri
 // target on a per-call-site PROXY copy so the shared interface-method
 // symbol (reused across every call site) never accumulates one site's
 // target. No-op when there is no concrete single impl — go-to-def/hover
-// then fall back to the interface contract.
-func (c *checker) attachDispatchImpl(fa *ast.FieldAccess, ifaceName string, concrete Type) {
-	if c == nil || c.fa == nil || c.fa.Program().ImplIndex == nil || fa.Field == nil {
+// then fall back to the interface contract. The impl is one of iface's
+// declaration, by its origin: `b.Show.show(u)` records no impl of a's Show.
+func (c *checker) attachDispatchImpl(fa *ast.FieldAccess, iface *InterfaceType, concrete Type) {
+	if c == nil || c.fa == nil || c.fa.Program().ImplIndex == nil || fa.Field == nil || iface == nil {
 		return
 	}
 	var impl ast.ImplMethodDecl
-	if fn := resolveConcreteImpl(c.fa.Program(), ifaceName, fa.Field.Name, concrete); fn != nil {
+	if fn := resolveConcreteImpl(c.fa.Program(), iface.Name, iface.Origin, fa.Field.Name, concrete); fn != nil {
 		impl = fn
-	} else if ext := resolveConcreteImplExtern(c.fa.Program().ImplIndex, ifaceName, fa.Field.Name, concrete); ext != nil {
+	} else if ext := resolveConcreteImplExtern(c.fa.Program(), iface.Name, iface.Origin, fa.Field.Name, concrete); ext != nil {
 		impl = ext
 	}
-	if impl == nil || !c.fa.implOfOwnType(impl, ifaceName, concrete) {
+	if impl == nil || !c.fa.implOfOwnType(impl, iface.Name, iface.Origin, concrete) {
 		return
 	}
 	fieldPos := Pos{Line: fa.Field.Line, Col: fa.Field.Col}
@@ -21119,7 +21135,7 @@ func (c *checker) attachBareDispatchImplForInterfaceKey(ident *ast.Ident, ifaceN
 // own declaration's (implOfOwnType).
 func (c *checker) resolveImplForInterfaceKey(ifaceName, ifaceKey, methodName string, concrete Type) ast.ImplMethodDecl {
 	impl := c.resolveImplForInterfaceKeyByName(ifaceName, ifaceKey, methodName, concrete)
-	if impl == nil || !c.fa.implOfOwnType(impl, ifaceName, concrete) {
+	if impl == nil || !c.fa.implOfOwnType(impl, ifaceName, OriginUnresolved, concrete) {
 		return nil
 	}
 	return impl
@@ -21133,7 +21149,7 @@ func (c *checker) resolveImplForInterfaceKeyByName(ifaceName, ifaceKey, methodNa
 		if fn := resolveConcreteImplForInterfaceKey(c.fa.Program(), ifaceName, ifaceKey, methodName, concrete); fn != nil {
 			return fn
 		}
-		if ext := resolveConcreteImplExternForInterfaceKey(c.fa.Program().ImplIndex, ifaceName, ifaceKey, methodName, concrete); ext != nil {
+		if ext := resolveConcreteImplExternForInterfaceKey(c.fa.Program(), ifaceName, ifaceKey, methodName, concrete); ext != nil {
 			return ext
 		}
 	}
@@ -21191,16 +21207,23 @@ func (c *checker) resolveLocalImplForInterfaceKey(ifaceName, ifaceKey, methodNam
 // position to navigate to. Matching is by the impl's first-parameter base
 // type name against the receiver's impl-lookup name — the same name
 // keying the project Impls table and the runtime dispatch — so the
-// resolved target agrees with where the call actually lands.
-func resolveConcreteImpl(p *Program, ifaceName, methodName string, concrete Type) *ast.FuncDef {
-	return resolveConcreteImplMatching(p, ifaceName, "", methodName, concrete)
+// resolved target agrees with where the call actually lands, and by the
+// interface's identity: an impl whose header names another interface of
+// the name than the one ifaceOrigin declares is not a candidate
+// (ImplIfaceOrigin). OriginUnresolved matches an impl of any interface of
+// the name.
+func resolveConcreteImpl(p *Program, ifaceName, ifaceOrigin, methodName string, concrete Type) *ast.FuncDef {
+	return resolveConcreteImplMatching(p, ifaceName, ifaceOrigin, "", methodName, concrete)
 }
 
+// resolveConcreteImplForInterfaceKey is resolveConcreteImpl among the impls
+// whose header is spelled ifaceKey, which names an operator interface's type
+// arguments (`Add<Days, Date>`).
 func resolveConcreteImplForInterfaceKey(p *Program, ifaceName, ifaceKey, methodName string, concrete Type) *ast.FuncDef {
-	return resolveConcreteImplMatching(p, ifaceName, ifaceKey, methodName, concrete)
+	return resolveConcreteImplMatching(p, ifaceName, OriginUnresolved, ifaceKey, methodName, concrete)
 }
 
-func resolveConcreteImplMatching(p *Program, ifaceName, ifaceKey, methodName string, concrete Type) *ast.FuncDef {
+func resolveConcreteImplMatching(p *Program, ifaceName, ifaceOrigin, ifaceKey, methodName string, concrete Type) *ast.FuncDef {
 	idx := p.ImplIndex
 	if idx == nil {
 		return nil
@@ -21220,6 +21243,9 @@ func resolveConcreteImplMatching(p *Program, ifaceName, ifaceKey, methodName str
 		// decorator-form impls). Without this, no block-form interface impl
 		// resolves to its concrete source for go-to-def / hover.
 		if idx.ReceiverOf(fn) != name {
+			continue
+		}
+		if !sameNominalIdentity(ifaceOrigin, ifaceName, idx.ImplIfaceOrigin[fn], ifaceName) {
 			continue
 		}
 		if ifaceKey != "" && idx.ImplBlockInterfaceKey[fn] != ifaceKey {
@@ -21252,19 +21278,21 @@ func resolveConcreteImplMatching(p *Program, ifaceName, ifaceKey, methodName str
 // it resolves an interface-method call to the single EXTERN impl method it
 // dispatches to for a concrete receiver, or nil. Externs are never
 // @derive-synthesized, so there is no synthesized-line skip; matching is by the
-// recorded block-header receiver (ImplBlockReceiverExtern). Callers try this
-// after resolveConcreteImpl returns nil — a given (iface, method, type) is
-// implemented either by a `fn` or an `host fn`, never both (coherence), so
+// recorded block-header receiver (ImplBlockReceiverExtern) and by the
+// interface the impl's home file names (externImplIfaceOrigin). Callers try
+// this after resolveConcreteImpl returns nil — a given (iface, method, type)
+// is implemented either by a `fn` or an `host fn`, never both (coherence), so
 // the order is immaterial to correctness.
-func resolveConcreteImplExtern(idx *ProjectImplIndex, ifaceName, methodName string, concrete Type) *ast.ExternFunc {
-	return resolveConcreteImplExternMatching(idx, ifaceName, "", methodName, concrete)
+func resolveConcreteImplExtern(p *Program, ifaceName, ifaceOrigin, methodName string, concrete Type) *ast.ExternFunc {
+	return resolveConcreteImplExternMatching(p, ifaceName, ifaceOrigin, "", methodName, concrete)
 }
 
-func resolveConcreteImplExternForInterfaceKey(idx *ProjectImplIndex, ifaceName, ifaceKey, methodName string, concrete Type) *ast.ExternFunc {
-	return resolveConcreteImplExternMatching(idx, ifaceName, ifaceKey, methodName, concrete)
+func resolveConcreteImplExternForInterfaceKey(p *Program, ifaceName, ifaceKey, methodName string, concrete Type) *ast.ExternFunc {
+	return resolveConcreteImplExternMatching(p, ifaceName, OriginUnresolved, ifaceKey, methodName, concrete)
 }
 
-func resolveConcreteImplExternMatching(idx *ProjectImplIndex, ifaceName, ifaceKey, methodName string, concrete Type) *ast.ExternFunc {
+func resolveConcreteImplExternMatching(p *Program, ifaceName, ifaceOrigin, ifaceKey, methodName string, concrete Type) *ast.ExternFunc {
+	idx := p.ImplIndex
 	if idx == nil {
 		return nil
 	}
@@ -21278,6 +21306,9 @@ func resolveConcreteImplExternMatching(idx *ProjectImplIndex, ifaceName, ifaceKe
 			continue
 		}
 		if idx.ImplBlockReceiverExtern[ext] != name {
+			continue
+		}
+		if ifaceOrigin != OriginUnresolved && !sameNominalIdentity(ifaceOrigin, ifaceName, externImplIfaceOrigin(p.File(idx.ImplExternFiles[ext]), ifaceName), ifaceName) {
 			continue
 		}
 		if ifaceKey != "" && idx.ImplBlockInterfaceKeyExtern[ext] != ifaceKey {
@@ -21389,7 +21420,7 @@ func (c *checker) handlerImplOf(tag, iface, method string) *ast.FuncDef {
 // checkedLiteralBuildOf is the `build` of the `impl CheckedLiteral` for
 // tagType, the type a typed literal's tag names (literalTagType), or nil.
 func (c *checker) checkedLiteralBuildOf(tagType Type) *ast.FuncDef {
-	if fd := resolveConcreteImpl(c.fa.Program(), "CheckedLiteral", "build", tagType); fd != nil {
+	if fd := resolveConcreteImpl(c.fa.Program(), "CheckedLiteral", OriginUnresolved, "build", tagType); fd != nil {
 		return fd
 	}
 	return c.handlerImplOf(concreteTypeName(tagType), "CheckedLiteral", "build")
@@ -21423,7 +21454,7 @@ func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
 		return
 	}
 	tag := TypeExprBaseName(n.Receiver)
-	if resolveConcreteImpl(c.fa.Program(), "Literal", "from_fragments", c.literalTagType(tag)) == nil && c.literalImplOf(tag) == nil {
+	if resolveConcreteImpl(c.fa.Program(), "Literal", OriginUnresolved, "from_fragments", c.literalTagType(tag)) == nil && c.literalImplOf(tag) == nil {
 		return
 	}
 	c.errors = append(c.errors, TypeError{
@@ -21509,7 +21540,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		// interface-impl methods cross-module). The receiver is the type
 		// the tag names, compared with each impl's by identity.
 		tagType := c.literalTagType(n.Tag)
-		impl := resolveConcreteImpl(c.fa.Program(), "Literal", "from_fragments", tagType)
+		impl := resolveConcreteImpl(c.fa.Program(), "Literal", OriginUnresolved, "from_fragments", tagType)
 		if impl == nil {
 			impl = c.literalImplOf(n.Tag)
 		}
@@ -21789,7 +21820,7 @@ func (c *checker) fromFragmentsRival(tag string, handler *ast.FuncDef) (fromFrag
 	// rather than by name. One rule for every interface, and no name string to
 	// get wrong.
 	for _, iface := range c.interfacesImplementedBy(tag, origin) {
-		fd := resolveConcreteImpl(c.fa.Program(), iface, "from_fragments", c.literalTagType(tag))
+		fd := resolveConcreteImpl(c.fa.Program(), iface, OriginUnresolved, "from_fragments", c.literalTagType(tag))
 		if fd == nil || (fd.Line == handler.Line && fd.Col == handler.Col) {
 			continue
 		}
@@ -21850,7 +21881,7 @@ func (c *checker) checkTaggedStringSlot(n *ast.TaggedString, se ast.StringExpr, 
 			c.checkExistentialDemand(conj, iface.Name, Recording{Pos: c.recPos(slotLine, slotCol), Kind: RecordingKindTypedLiteralSlot})
 			return
 		}
-		if !c.typeImplementsInterface(slotTy, iface.Name, c.recPos(slotLine, slotCol), RecordingKindTypedLiteralSlot) {
+		if !c.typeImplementsInterface(slotTy, iface.Name, iface.Origin, c.recPos(slotLine, slotCol), RecordingKindTypedLiteralSlot) {
 			c.errors = append(c.errors, TypeError{
 				Line:    slotLine,
 				Col:     slotCol,
