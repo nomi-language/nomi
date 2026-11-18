@@ -549,17 +549,17 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, sym *ir.
 		// A tuple or record has no impl to reach: its hash is the derive
 		// mix over its parts, as a direct `Hashable.hash` of it lowers
 		// (irtuplehash.go).
-		v, rk, _, ok = bl.tupleHashOf(at, sh.paramTemps[0], have)
+		v, rk, _, ok = bl.tupleHashOf(at, sh.paramTemps[0], have, nil)
 		handled = true
 	}
 	if irRetainedRecordKind(have) && d.stdOrigin == "std/json" && d.decl.Name == "ToJson" && m.name == "to_json" && len(params) == 1 {
 		// A record's JSON is its fields' (irrecordjson.go).
-		v, rk, ok = bl.recordToJsonOf(at, sh.paramTemps[0], have, m.result, "")
+		v, rk, ok = bl.recordToJsonOf(at, sh.paramTemps[0], have, nil, m.result, "")
 		handled = true
 	}
 	if irRetainedRecordKind(have) && d.stdOrigin == "std/json" && d.decl.Name == "ToJson" && m.name == "to_json_field" && len(params) == 1 {
 		// The default, Some of the record's JSON.
-		v, rk, ok = bl.recordToJsonFieldOf(at, sh.paramTemps[0], have, m.result)
+		v, rk, ok = bl.recordToJsonFieldOf(at, sh.paramTemps[0], have, nil, m.result)
 		handled = true
 	}
 	if !handled && (g.stdProgBareNames(d) || g.stdCases) {

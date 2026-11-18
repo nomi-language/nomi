@@ -77,14 +77,23 @@ var (
 )
 
 // stdIfaceCallRecord is the record of a call the builder writes of iface's
-// function method, passing its one argument: qualified by the interface,
-// as a written `Iface.method(x)` is.
-func stdIfaceCallRecord(iface analysis.StdType, method string) *analysis.ResolvedCall {
+// function method, passing its one argument, a value of the checker type
+// recv: what the checker records for `Iface.method(x)` written with x of
+// that type (analysis.FileAnalysis.InterfaceCallee), the impl block it
+// reaches among it. recv is nil where the builder holds the value by its
+// kind alone (a box's thunk, a main's failure); the record then names the
+// interface's function and no type.
+func (g *gen) stdIfaceCallRecord(iface analysis.StdType, method string, recv analysis.Type) *analysis.ResolvedCall {
 	rc := analysis.PositionalCall(1, 1)
-	rc.Callee = analysis.Callee{
-		Kind:      analysis.CalleeInterface,
-		Qualifier: analysis.Qualifier{Kind: analysis.QualInterface, Std: iface},
-		Method:    method,
+	rc.Callee = g.instanceFA().InterfaceCallee(iface, method, recv)
+	if rc.Callee.Kind == analysis.CalleeUnknown {
+		// A program that does not reach iface's module.
+		rc.Callee = analysis.Callee{
+			Kind:      analysis.CalleeInterface,
+			Qualifier: analysis.Qualifier{Kind: analysis.QualInterface, Std: iface},
+			Method:    method,
+			For:       recv,
+		}
 	}
 	return rc
 }

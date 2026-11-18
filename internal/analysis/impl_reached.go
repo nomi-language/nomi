@@ -1,6 +1,10 @@
 package analysis
 
-import "github.com/nomi-language/nomi/internal/ast"
+import (
+	"strings"
+
+	"github.com/nomi-language/nomi/internal/ast"
+)
 
 // reachedImpl is out, a classified callee, with the impl block it reaches
 // (Callee.Impl) when the receiver's type is known at the call: the block
@@ -128,6 +132,39 @@ func (fa *FileAnalysis) CalleeAt(c Callee, by func(*TypeParam_) (Type, bool)) Ca
 		return c
 	}
 	return fa.withStd(at)
+}
+
+// InterfaceCallee is the callee of `Iface.method(x)`, a call of a std
+// interface's function on one value of type recv, that the IR builder
+// writes (a tuple slot's `Hashable.hash`, a record field's
+// `ToJson.to_json`, a rendering's `Debug.inspect`): what the checker
+// records for that call written with x of type recv. Kind, Decl, Impl,
+// File, InProgram and Std are as reachedImpl fills them
+// (interfaceImplAt); where recv is nil, a type parameter, an interface
+// type or a type with no single block of the interface, the record names
+// the interface's function, For recv. The zero Callee when the program
+// does not reach iface.
+func (fa *FileAnalysis) InterfaceCallee(iface StdType, method string, recv Type) Callee {
+	q := fa.StdTypeQualifier(iface.Module, iface.Name)
+	if fa == nil || q.Kind != QualInterface {
+		return Callee{}
+	}
+	scope := fa.Program().StdlibModuleScopes[strings.TrimPrefix(iface.Module, "std/")]
+	if scope == nil || scope.LookupLocal(iface.Name) == nil {
+		return Callee{}
+	}
+	sym := resolveRef(scope.LookupLocal(iface.Name)).Members[method]
+	if sym == nil {
+		return Callee{}
+	}
+	out := Callee{
+		Kind: CalleeInterface, Ref: sym, Decl: sym.Node, File: sym.SourceFile,
+		Qualifier: q, Owner: q, Method: method, For: recv,
+	}
+	if recv != nil {
+		out = fa.interfaceImplAt(out, recv, nil)
+	}
+	return fa.withStd(out)
 }
 
 // callInterfaceArgs is the type arguments of the interface instance ref, a
