@@ -205,6 +205,8 @@ func loweringProblems(p *Program, src string) (problems, err error) {
 		}
 		found = append(found, ds...)
 	}
+	// What `nomi check` holds to nomi.toml's [capabilities] lists.
+	found = append(found, p.capabilityProblems(p.checkedRoots()...)...)
 	found = append(found, p.currencyCallHints()...)
 	if len(found) == 0 {
 		return nil, nil
