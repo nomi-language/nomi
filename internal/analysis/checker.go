@@ -6783,8 +6783,12 @@ func (c *checker) enforceStructConformance(ifaceName string, concrete Type, meth
 }
 
 // interfaceMethodFuncType constructs a FuncType for `iface.method` from the
-// interface's stored MethodSig. Returns nil when the method isn't declared on
-// the interface or its return type isn't resolvable.
+// interface's stored MethodSig, as declared: `self` is the interface's
+// SelfParam, a type parameter a call solves to the type the call is for
+// (its receiver, or where its result goes), and a generic interface's own
+// parameters are type parameters the call solves from that type's impl
+// (solveInterfaceArgs). Returns nil when the method isn't declared on the
+// interface.
 func interfaceMethodFuncType(iface *InterfaceType, name string) *FuncType {
 	if iface == nil {
 		return nil
@@ -6799,35 +6803,6 @@ func interfaceMethodFuncType(iface *InterfaceType, name string) *FuncType {
 			ret := m.Return
 			if ret == nil {
 				ret = TypeUnit
-			}
-			// Resolve `self` to the interface applied to its own type params
-			// (e.g. `Iter<T>`) so that unifying a concrete receiver at the
-			// call site binds the interface's type params — the same generic
-			// inference the impl-method path gets. Without it, `self` stays a
-			// bare param: unify binds `self` but never `T`, so a default like
-			// `find(s: self, f: (T) -> Bool)` leaves the lambda param as `T`.
-			// Non-generic interfaces keep the bare `self`; interface default
-			// bodies apply the interface-shaped `self` only while checking
-			// those bodies.
-			if iface.SelfParam != nil && len(iface.TypeParamDefs) > 0 {
-				args := make([]Type, len(iface.TypeParamDefs))
-				for i, d := range iface.TypeParamDefs {
-					args[i] = d
-				}
-				selfTy := &InterfaceType{
-					Origin:        iface.Origin,
-					Name:          iface.Name,
-					Methods:       iface.Methods,
-					TypeParams:    iface.TypeParams,
-					TypeParamDefs: iface.TypeParamDefs,
-					TypeArgs:      args,
-					SelfParam:     iface.SelfParam,
-				}
-				subs := map[*TypeParam_]Type{iface.SelfParam: selfTy}
-				for i := range params {
-					params[i] = Substitute(params[i], subs)
-				}
-				ret = Substitute(ret, subs)
 			}
 			return &FuncType{Params: params, Return: ret, DefaultCount: m.DefaultCount, WhereBounds: m.WhereBounds}
 		}
@@ -8208,9 +8183,9 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 		slotTypes := map[int]Type{}
 		var solving *argSolving
 		if pipeCall != nil {
-			solving = c.newArgSolving(ft, pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func))
+			solving = c.newArgSolving(pipeCall.Func, ft, pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func))
 		} else {
-			solving = c.newArgSolving(ft, nil, nil, nil)
+			solving = c.newArgSolving(n.Right, ft, nil, nil, nil)
 		}
 
 		// Unify piped-in arg against each slot it fills.
@@ -8325,14 +8300,6 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 						c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 
 						c.attachDispatchImpl(fa, iface, concrete)
-					} else if genericSelf := genericSelfArg(iface, fa.Field.Name, slotTypes); genericSelf != nil {
-						// `m |> Steppable.step_by(4)`: a generic
-						// interface's receiver, as checkGenericCall
-						// finds it.
-						c.recordCallSelf(Pos{Line: fa.Field.Line, Col: fa.Field.Col}, genericSelf)
-						if recv, _ := knownReceiver(genericSelf); recv != nil {
-							c.attachDispatchImpl(fa, iface, recv)
-						}
 					}
 					c.checkExistentialSelfCall(fa, iface, subs, append([]ast.Node{n.Left}, pipeCall.Args...), n.Line, n.Col)
 				}
@@ -10741,9 +10708,17 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// Turbofish: bind the callee's type params from explicit type args before
 	// solving from arguments. Params are taken in first-appearance order across
 	// the signature (params then return), which equals declaration order for
-	// all but exotic out-of-order signatures (`fn f<B, A>(x: A) -> B`).
+	// all but exotic out-of-order signatures (`fn f<B, A>(x: A) -> B`). A
+	// generic interface's own parameters are not among them: the type its
+	// `self` names determines them (`Parse.parse<Int>(text)`).
 	if n.TypeArgs != nil {
+		iface := c.calleeInterface(n.Func)
 		tps := collectOrderedTypeParams(ft)
+		if iface != nil {
+			tps = slices.DeleteFunc(tps, func(tp *TypeParam_) bool {
+				return slices.Contains(iface.TypeParamDefs, tp)
+			})
+		}
 		if len(n.TypeArgs) != len(tps) {
 			c.report(errAt(n, fmt.Sprintf(
 				"expected %d type argument(s), got %d", len(tps), len(n.TypeArgs))))
@@ -10763,6 +10738,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 				subs[tps[i]] = resolved
 			}
 		}
+		c.solveInterfaceArgs(iface, subs)
 	}
 
 	// Bidirectional seed: when the result type is generic and the call sits in a
@@ -10879,7 +10855,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// instArgs pairs each parameter type with its argument's type, for the
 	// polymorphic-recursion check (recordInstantiation).
 	var instArgs [][2]Type
-	solving := c.newArgSolving(ft, n.Args, posSlots, defParams)
+	solving := c.newArgSolving(n.Func, ft, n.Args, posSlots, defParams)
 	var openSlots []int
 	// openArgs is each open slot's `&1`, for its hover.
 	var openArgs []ast.Node
@@ -11050,17 +11026,6 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			if ok {
 				structConformanceErrored = c.recordInterfaceSelf(n, fa, iface, concrete)
 			} else {
-				// `Steppable.step_by(m, 4)`: a generic interface's
-				// method takes `self` as the interface applied to its
-				// own parameters (interfaceMethodFuncType), so no
-				// argument binds SelfParam. The argument at a `self`
-				// parameter is the receiver: the impl the call reaches
-				// is a known type's, and the call is for that type.
-				genericSelf := genericSelfArg(iface, fa.Field.Name, slotTypes)
-				c.recordCallSelf(Pos{Line: fa.Field.Line, Col: fa.Field.Col}, genericSelf)
-				if recv, _ := knownReceiver(genericSelf); recv != nil {
-					c.attachDispatchImpl(fa, iface, recv)
-				}
 				returnOnlySelf = iface
 			}
 		} else {
@@ -11109,6 +11074,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			trial[k] = v
 		}
 		if c.unifyInto(expected, ft.Return, trial) == nil {
+			c.solveInterfaceArgs(solving.iface, trial)
 			subs = trial
 			retTy = Substitute(ft.Return, subs)
 		}
@@ -11391,12 +11357,15 @@ type argSolving struct {
 	earlier [][2]Type
 	// lambdaResults is each parameter a lambda argument's result names.
 	lambdaResults map[*TypeParam_]bool
+	// iface is the generic interface whose function is called, whose own
+	// parameters each solved `self` solves (solveInterfaceArgs), or nil.
+	iface *InterfaceType
 }
 
 // newArgSolving starts solving ft's parameters from args, routed to their
 // slots by posSlots (-1 for a named argument) and paramNames.
-func (c *checker) newArgSolving(ft *FuncType, args []ast.Node, posSlots []int, paramNames []string) *argSolving {
-	st := &argSolving{c: c, ft: ft, fromArgs: map[*TypeParam_]bool{}, lambdaResults: map[*TypeParam_]bool{}}
+func (c *checker) newArgSolving(callee ast.Node, ft *FuncType, args []ast.Node, posSlots []int, paramNames []string) *argSolving {
+	st := &argSolving{c: c, ft: ft, fromArgs: map[*TypeParam_]bool{}, lambdaResults: map[*TypeParam_]bool{}, iface: c.calleeInterface(callee)}
 	for i, arg := range args {
 		slot := -1
 		if na, ok := arg.(*ast.NamedArg); ok {
@@ -11588,6 +11557,9 @@ func (st *argSolving) solve(param, argTy Type, subs map[*TypeParam_]Type, arg as
 		clear(subs)
 		maps.Copy(subs, bound)
 		err = typeErrorf("cannot unify %s with %s", param, argTy)
+	}
+	if err == nil {
+		c.solveInterfaceArgs(st.iface, subs)
 	}
 	st.earlier = append(st.earlier, [2]Type{param, argTy})
 	for tp, t := range subs {
@@ -11834,36 +11806,13 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 	return true
 }
 
-// genericSelfArg is the receiver of an interface-qualified call of a
-// generic interface's method: the type of the argument written at the
-// declared `self` parameter (slotTypes, by slot), a type parameter's or
-// any other. Nil for a non-generic interface, whose `self` the arguments
-// bind, and when no argument sits at a `self` parameter.
-func genericSelfArg(iface *InterfaceType, method string, slotTypes map[int]Type) Type {
-	if len(iface.TypeParamDefs) == 0 || iface.SelfParam == nil {
-		return nil
-	}
-	sig := interfaceMethodSig(iface, method)
-	if sig == nil {
-		return nil
-	}
-	for i, p := range sig.Params {
-		if tp, ok := p.(*TypeParam_); !ok || tp != iface.SelfParam {
-			continue
-		}
-		return slotTypes[i]
-	}
-	return nil
-}
-
 // recordCallSelf records self as the `self` type argument
 // (Symbol.CallTypeArgs) of the call of an interface function whose callee's
 // reference is at pos, where no argument solves it: the type the call is
 // for (Callee.For), which an instance of the body substitutes (CalleeAt).
-// That is the receiver of a generic interface's qualified call
-// (genericSelfArg), a type parameter's included, and in an interface
-// default, the default's own `self` for a bare call of its interface's
-// function (sameInterfaceDefaultBareCallType). attachCallTypeArgs keeps it.
+// That is, in an interface default, the default's own `self` for a bare
+// call of its interface's function (sameInterfaceDefaultBareCallType).
+// attachCallTypeArgs keeps it.
 func (c *checker) recordCallSelf(pos Pos, self Type) {
 	sym := c.fa.References[pos]
 	if self == nil || sym == nil || sym.CallTypeArgs["self"] != nil {
@@ -20998,32 +20947,31 @@ func interfaceDefaultMethodFuncType(iface *InterfaceType, name string) *FuncType
 		return ft
 	}
 	subs := map[*TypeParam_]Type{iface.SelfParam: interfaceSelfType(iface)}
-	// From the declared signature, where `self` is still the bare
-	// parameter: interfaceMethodFuncType has already replaced it in a
-	// generic interface with the interface applied to its own parameters,
-	// which is not marked as a default's `self` value.
-	declParams, declRet := ft.Params, ft.Return
-	if sig := interfaceMethodSig(iface, name); sig != nil && len(sig.Params) == len(ft.Params) {
-		declParams = sig.Params
-		if sig.Return != nil {
-			declRet = sig.Return
-		}
+	params := make([]Type, len(ft.Params))
+	for i := range ft.Params {
+		params[i] = Substitute(ft.Params[i], subs)
 	}
-	params := make([]Type, len(declParams))
-	for i := range declParams {
-		params[i] = Substitute(declParams[i], subs)
-	}
-	ret := Substitute(declRet, subs)
 	cp := *ft
 	cp.Params = params
-	cp.Return = ret
+	cp.Return = Substitute(ft.Return, subs)
 	return &cp
 }
 
+// interfaceSelfType is the type of a `self` value inside one of iface's
+// default bodies: iface at its own parameters, marked DefaultSelf.
 func interfaceSelfType(iface *InterfaceType) Type {
 	if iface == nil {
 		return nil
 	}
+	self := interfaceAtOwnParams(iface)
+	self.DefaultSelf = true
+	return self
+}
+
+// interfaceAtOwnParams is iface applied to its own type parameters
+// (`Iter<T>` in `interface Iter<T>`): the bound a call of one of its
+// functions holds `self` to (solveInterfaceArgs).
+func interfaceAtOwnParams(iface *InterfaceType) *InterfaceType {
 	args := make([]Type, len(iface.TypeParamDefs))
 	for i, d := range iface.TypeParamDefs {
 		args[i] = d
@@ -21036,7 +20984,6 @@ func interfaceSelfType(iface *InterfaceType) Type {
 		TypeParamDefs: iface.TypeParamDefs,
 		TypeArgs:      args,
 		SelfParam:     iface.SelfParam,
-		DefaultSelf:   true,
 	}
 }
 

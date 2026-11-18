@@ -438,13 +438,18 @@
 // parameter of a function, of an impl block (written `impl<B>`, or named
 // by its receiver alone, `A` in `impl Make for Box<A>`, whose symbol the
 // type builder gives the block's parameter: attachReceiverTypeParams) or of
-// a generic type in its own block. A generic interface's qualified call
-// (`Contains.contains(xs, x)`), whose `self` no argument solves, is for
-// the type of the argument at its `self` parameter, `List<T>` included,
-// and a bare call of an interface's own function in one of its defaults
-// (`compare(b, a)` in Comparable's `min`) is for the default's `self`,
-// which an instance of the default binds: both recorded as the
-// reference's `self` type argument (recordCallSelf). A membership test
+// a generic type in its own block. An interface's function, a generic
+// interface's as any other, is generic in its `self` (interfaceMethodFuncType):
+// a call solves `self` from its arguments, or from where its result goes,
+// to the type the call is for (`List<T>` in `Contains.contains(xs, x)`),
+// which every `self` in the signature then is, and solves a generic
+// interface's own parameters from that type's impl, bound or interface
+// value, as a bound projects them, as soon as `self` is solved
+// (solveInterfaceArgs, from argSolving, the expected result and a function
+// value's expected type). A bare call of an interface's own function in
+// one of its defaults (`compare(b, a)` in Comparable's `min`) is for the
+// default's `self`, which an instance of the default binds, recorded as
+// the reference's `self` type argument (recordCallSelf). A membership test
 // `x in c` is the call `Contains.contains(c, x)` (in.go,
 // FileAnalysis.Memberships), recorded as that written call is.
 // A check classifies the calls it recorded (settleCallees), so a test

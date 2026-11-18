@@ -7297,7 +7297,11 @@ contract. Every item is a function.
 `self` in an item's signature stands for the implementing type. It is a type,
 valid only in an interface's signatures: not a value, not an implicit
 parameter, not a qualifier. Every `self` in one signature denotes the same
-type for a given impl.
+type for a given impl. At a call, every `self` in the signature is the type
+the call is for, in a generic interface as in any other: with `impl
+Scale<Int> for Money` and `m: Money`, `Scale.scale(m, 2)` for `fn
+scale(value: self, by: N) -> self` is a `Money`, and `N` is `Int`, the
+impl's argument (*Generic interfaces*).
 
 ```nomi
 interface Display
