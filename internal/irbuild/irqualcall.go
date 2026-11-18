@@ -633,19 +633,23 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	switch route {
 	case routeContainerEqual:
 		if len(t.Args) == 2 {
+			bl.g.verifyCallForm(t, "containerEqualCall", analysis.OperatorByImpl)
 			return bl.containerEqualCall(t, routeKey.Owner.Name)
 		}
 	case routeHash:
 		if v, rk, mobile, ok, handled := bl.tupleHashCall(t); handled {
+			bl.g.verifyCallForm(t, "tupleHashCall", analysis.OperatorStructural)
 			return v, rk, mobile, ok
 		}
 	case routeToJson:
 		// Only std's ToJson admits a record (irrecordjson.go).
 		if v, rk, mobile, ok, handled := bl.recordToJsonCall(t, method); handled {
+			bl.g.verifyCallForm(t, "recordToJsonCall", analysis.OperatorStructural)
 			return v, rk, mobile, ok
 		}
 	case routeCompare:
 		if v, rk, mobile, ok, handled := bl.tupleCompareCall(t); handled {
+			bl.g.verifyCallForm(t, "tupleCompareCall", analysis.OperatorStructural)
 			return v, rk, mobile, ok
 		}
 	case routeEquatableEqual:
@@ -655,6 +659,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			// no generic instance, and the container's equality is the
 			// structural comparison containerEqualCall lowers.
 			if owner := bl.equatableContainerOwner(t); owner != "" {
+				bl.g.verifyCallForm(t, "containerEqualCall", analysis.OperatorByImpl)
 				return bl.containerEqualCall(t, owner)
 			}
 		}
@@ -681,31 +686,43 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	args := bl.irQualLowerArgs(t)
 	var plan *irQualPlan
 	if v, k, mobile, ok := bl.scalarOperatorCall(t, args, ti.Name, method); ok {
+		bl.g.verifyCallForm(t, "scalarOperatorCall", analysis.OperatorByImpl)
 		return v, k, mobile, true
 	}
 	if v, k, mobile, ok, handled := bl.scalarEqualCall(t, args, ti.Name, method); handled {
+		bl.g.verifyCallForm(t, "scalarEqualCall", analysis.OperatorByImpl)
 		return v, k, mobile, ok
 	}
 	switch route {
 	case routeEquatableEqual:
 		if v, ok, handled := bl.structuralEqualCall(t, args); handled {
+			if args.ok && len(args.kinds) == 2 && irHeldKind(args.kinds[0]) && irHeldKind(args.kinds[1]) {
+				bl.g.verifyCallForm(t, "structuralEqualCall", analysis.OperatorDispatched)
+			} else {
+				bl.g.verifyCallForm(t, "structuralEqualCall", analysis.OperatorStructural)
+			}
 			return v, kindBool, false, ok
 		}
 	case routeHash:
 		if v, owned := bl.existentialHashCall(t, args); owned {
+			bl.g.verifyCallForm(t, "existentialHashCall", analysis.OperatorDispatched)
 			return v, kindInt, false, true
 		}
 		if v, owned := bl.structuralHashCall(t, args); owned {
+			bl.g.verifyCallForm(t, "structuralHashCall", analysis.OperatorStructural, analysis.OperatorDispatched)
 			return v, kindInt, false, true
 		}
 	case routeScalarText:
+		bl.g.verifyCallForm(t, "scalarTextCall", analysis.OperatorByImpl)
 		return bl.scalarTextCall(t, args, routeKey.Owner.Name)
 	case routeDisplay:
 		if args.ok && len(args.kinds) == 1 && args.mobile[0] && irDisplayScalar(args.kinds[0]) && bl.g.stdModule == "" {
+			bl.g.verifyCallForm(t, "scalarTextCall", analysis.OperatorByImpl, analysis.OperatorDispatched)
 			v, k, mobile, ok := bl.scalarTextCall(t, args, args.kinds[0].nomi())
 			return v, k, mobile, ok
 		}
 		if args.ok && len(args.kinds) == 1 && irStdDisplayExistential(args.kinds[0]) {
+			bl.g.verifyCallForm(t, "RenderDisplayErased", analysis.OperatorDispatched)
 			// `Display.to_string(v)` over std Display's existential: the VM
 			// renders the value it holds through that value's own impl.
 			r := ir.NewRenderDisplayErased(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
@@ -749,6 +766,11 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		return v, k, mobile, true
 	}
 	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, ti.Name, method, bl.g.firstOperandType(t)); handled {
+		if route == routeDisplay && args.ok && len(args.kinds) == 1 && (irRetainedRecordKind(args.kinds[0]) || irRetainedTupleKind(args.kinds[0])) {
+			bl.g.verifyCallForm(t, "ifaceContainerCall", analysis.OperatorStructural)
+		} else {
+			bl.g.verifyCallForm(t, "ifaceContainerCall", analysis.OperatorByImpl)
+		}
 		return v, k, mobile, ok
 	}
 	if route == routeDisplay && args.ok && len(args.kinds) == 1 {
@@ -759,6 +781,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			// std's own instances call it on an element
 			// (`List.to_string<Bool>` renders each Bool this way): the text
 			// is structural, which rt.DisplayText is.
+			bl.g.verifyCallForm(t, "RenderDisplay", analysis.OperatorStructural, analysis.OperatorByImpl, analysis.OperatorDispatched)
 			r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
 			bl.b.Append(r)
 			bl.side(r.Dst(), irScalarSide{k: kindString})
@@ -768,6 +791,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			// A tuple or record with a nominal part renders as its
 			// interpolation does.
 			if r, ok := bl.displayValue(t.Args[0], args.temps[0], args.kinds[0], nil); ok {
+				bl.g.verifyCallForm(t, "displayValue", analysis.OperatorStructural)
 				return r, kindString, false, true
 			}
 		}
@@ -1739,6 +1763,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 	if k.tag == tagFunc && bl.g.implsByIface["Debug"][k] == nil {
 		// `Debug.inspect` of any function value is a name-free constant
 		// (rt.FunctionInspectText). The operand was evaluated.
+		bl.g.verifyCallForm(t, "synthDebugRender", analysis.OperatorStructural)
 		c := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), rt.FunctionInspectText())
 		bl.b.Append(c)
 		return c.Dst(), kindString, false, true
@@ -1746,11 +1771,13 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 	if k.tag == tagNamed && (irRetainedStructKind(k.def) || irRetainedEnumKind(k.def) || irRetainedMarker(k.def)) && bl.g.implsByIface["Debug"][k] != nil {
 		plan, structural := bl.distinctDebugPlan(k)
 		if plan != nil {
+			bl.g.verifyCallForm(t, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural, analysis.OperatorDispatched)
 			return bl.qualEmit(t, args, plan)
 		}
 		if !structural {
 			return no()
 		}
+		bl.g.verifyCallForm(t, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural, analysis.OperatorDispatched)
 	} else if irExistentialKind(k) || irConjKind(k) {
 		// A local interface's existential holds its concrete value in the
 		// VM: the renderer is told every implementer's Debug body.
@@ -1758,6 +1785,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 		if !ok {
 			return no()
 		}
+		bl.g.verifyCallForm(t, "synthDebugRender", analysis.OperatorDispatched)
 		r := ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), args.temps[0], impls)
 		bl.b.Append(r)
 		bl.side(r.Dst(), irScalarSide{k: kindString})
@@ -1771,6 +1799,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 		if !ok {
 			return no()
 		}
+		bl.g.verifyCallForm(t, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural, analysis.OperatorDispatched)
 		// An `Iter<T>` whose possible sources name no impl renders
 		// structurally, as the plain render below does.
 		var r *ir.Render
@@ -1783,6 +1812,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 		bl.side(r.Dst(), irScalarSide{k: kindString})
 		return r.Dst(), kindString, false, true
 	}
+	bl.g.verifyCallForm(t, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural, analysis.OperatorDispatched)
 	r := ir.NewRenderDebug(bl.g.irNodePos(t), bl.f.NewTemp(), args.temps[0])
 	bl.b.Append(r)
 	bl.side(r.Dst(), irScalarSide{k: kindString})
