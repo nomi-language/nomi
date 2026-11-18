@@ -457,24 +457,33 @@
 //
 // # Interpolation
 //
-// The checker records how each interpolation hole's value renders by
-// Display (analysis.FileAnalysis.HoleDisplays). `holeDisplay`
-// (irdisplayhole.go) reads that record and `renderDisplay` lowers it: a
-// String is itself, a scalar or a structural value is an `ir.Render`, an
-// interface value is the erased render, a tuple or record with a nominal
-// part renders each part by its own record and lays the texts out
-// structurally, and a declared type or a std container calls its impl
-// (std's instance for a container, `qualImplPlan` for a declared type).
-// The route is the record's; the builder declines a record its lowered
-// kind does not fit. A hole of a type parameter or of an interface
-// default's `self`, and a value no hole holds
-// (`io.print(x)`, `Display.to_string` over a tuple, ParseFields' texts, the
-// error `main` returns, a typed literal's parse error), renders by
-// `kindDisplay`, the checker's rule over the lowered kind; no record
-// describes it, so its impl call is held to none (`displayImpl` takes the
-// record's function, nil there). The universal Debug of a block-local type is
-// synthesized here and never checked, so its holes have no record; they
-// are Strings, each its own text.
+// The checker records how each value the program renders by Display
+// renders: an interpolation hole's (analysis.FileAnalysis.HoleDisplays),
+// the error a typed literal is refused with at compile time, a fixed
+// literal's handler's or a checked literal's check's
+// (analysis.TypedLiteral.Failure), and the error a failed `!` shows
+// (FileAnalysis.UnwrapFailures). `holeDisplay` (irdisplayhole.go) reads a
+// hole's record, `irErrorRenderFunc` a failure's (`literalRender`,
+// `bangRender`), and `renderDisplay` lowers one: a String is itself, a
+// scalar or a structural value is an `ir.Render`, an interface value is
+// the erased render, a tuple or record with a nominal part renders each
+// part by its own record and lays the texts out structurally, a std
+// container calls std's instance, and a declared type calls the impl
+// function the record names, reached from its declaration as a recorded
+// call's function is (`displayImpl`, `recordedCallPlan`). The route is the
+// record's; the builder declines a record its lowered kind does not fit.
+// In an instance, the rendering of a type parameter is the checker's at
+// the instance's types (`displayAt`, analysis.FileAnalysis.DisplayAt).
+// A value no record describes (`io.print(x)`, `Display.to_string` over a
+// tuple, ParseFields' texts, the error `main` returns), an interface
+// default's `self`, and a type parameter where a frame has no checker
+// type render by `kindDisplay`, the checker's rule over the lowered kind.
+// Such a rendering names no impl, so `displayImpl` writes
+// `Display.to_string(x)` and finds the impl by the kind's name: the one
+// place the package writes that call (`TestDisplayToStringCallSitesOnlyGoDown`).
+// The universal Debug of a block-local type is synthesized here and never
+// checked, so its holes have no record; they are Strings, each its own
+// text.
 //
 // # Regex
 //

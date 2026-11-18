@@ -251,7 +251,7 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, ExpectedTypes,
 // References with each reference's CallType and DispatchImpl,
-// Calls, Operators, CallDefaults, HoleDisplays, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers), and returns each place a record is
+// Calls, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
@@ -395,8 +395,16 @@
 // file; an interface value renders through the impl of the value it
 // holds. A hole of a type parameter, or of the `self` of an interface
 // default (an InterfaceType marked DefaultSelf, which is the implementor
-// and not an interface value), records only that: the IR builder renders
-// it at each instance by the same rule over the instance's kind.
+// and not an interface value), records only that: at an instance whose
+// types are known, DisplayAt answers the record a value of the
+// substituted type has, and the IR builder renders the `self` of a
+// default by the same rule over the instance's kind. DisplayCallee is
+// what a call of a record's impl function reaches, which the builder
+// calls it by. The error a typed literal is refused with, E of a fixed
+// literal's handler's `Result<T, E>` or a checked literal's check's
+// LiteralError (TypedLiteral.Failure), and the error a `!` over a Result
+// shows when it traps (UnwrapFailures) have the record a hole of that
+// type has, made with the holes' (recordDisplays).
 //
 // Each binary operator over a value that is not a primitive, and each
 // prefix `~~~` over one, has a record of what it means (operator_uses.go,
