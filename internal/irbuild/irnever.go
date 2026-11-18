@@ -61,7 +61,7 @@ func (bl *irScalarBuilder) neverOperand(n ast.Node) (ir.Temp, kind, bool, bool, 
 			lead, operand = []ast.Node{t.Left}, t.Right
 		}
 	case *ast.Case:
-		operand = t.Value
+		operand = bl.subjectOf(t)
 	}
 	if operand == nil || !bl.isNeverOperand(operand) {
 		return ir.NoTemp, kindInvalid, false, false, false
@@ -102,7 +102,7 @@ func (bl *irScalarBuilder) neverCaseRegion(t *ast.Case, sig irFuncSig) (kind, bo
 		bl.g.dc.note("a `case` on Infallible whose result has no kind")
 		return kindInvalid, false
 	}
-	v, k, _, ok := bl.lowerNever(t.Value)
+	v, k, _, ok := bl.lowerNever(bl.subjectOf(t))
 	if !ok || k != kindNever {
 		return kindInvalid, false
 	}

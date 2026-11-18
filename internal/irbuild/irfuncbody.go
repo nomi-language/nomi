@@ -218,9 +218,10 @@ type irScalarBuilder struct {
 	// made from, which carries the checker's type (see attachedVariant).
 	attachedCall *ast.Call
 	attachedFrom ast.Node
-	// pipedCase is the spliced `case` a `x |> case { ... }` stage lowered
-	// to, whose scrutinee records no row. See irpipe.go.
-	pipedCase *ast.Case
+	// pipedRegion is the `if` or `case` stage of a pipe being lowered and
+	// the piped value standing for its condition or scrutinee (irpipe.go,
+	// subjectOf).
+	pipedRegion irPipedRegion
 	// testDefs is each ordinary binding a body introduced, by the Bind's
 	// destination: the initializer a later bare-name subject's "defined as:"
 	// block renders. Keyed by the binding rather than its name, a name's
@@ -2337,11 +2338,12 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	// An `if` with no `else` is Unit whichever way it goes, so a
 	// Unit-valued region may omit it: the else edge writes Unit.
 	unitElse := t.Else == nil && !sig.testArms && (sig.inferResult || sig.result == kindUnit)
-	if isNilNode(t.Cond) || (t.Else == nil && !sig.testArms && !unitElse) {
+	condition := bl.subjectOf(t)
+	if isNilNode(condition) || (t.Else == nil && !sig.testArms && !unitElse) {
 		bl.g.dc.note("a tail `if` without a condition or `else`")
 		return kindInvalid, false
 	}
-	cond, ck, _, ok := bl.lower(t.Cond)
+	cond, ck, _, ok := bl.lower(condition)
 	if !ok || ck != kindBool {
 		if ok {
 			bl.g.dc.note("a tail `if` condition that is not Bool: " + ck.nomi())
@@ -2686,7 +2688,8 @@ func (bl *irScalarBuilder) tailCase(t *ast.Case, sig irFuncSig) (kind, bool) {
 
 // caseRegion leaves its join open for the caller's continuation.
 func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
-	adHoc := isNilNode(t.Value)
+	scrutinee := bl.subjectOf(t)
+	adHoc := isNilNode(scrutinee)
 	if len(t.Branches) < 1 {
 		// `case e {}` over a type with no values (`Infallible`): the checker
 		// admits it only where no value reaches it, so it diverges as a
@@ -2695,7 +2698,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 			// "non-exhaustive case: add a `_` arm" is the checker's error.
 			panic("irbuild: an ad hoc `case` with no branches")
 		}
-		if _, _, _, ok := bl.lower(t.Value); !ok {
+		if _, _, _, ok := bl.lower(scrutinee); !ok {
 			return kindInvalid, false
 		}
 		pos := bl.g.irNodePos(t)
@@ -2705,7 +2708,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 		bl.b = exit
 		return irJoinArms(kindDiverged, kindDiverged, sig)
 	}
-	if !adHoc && bl.isNeverOperand(t.Value) {
+	if !adHoc && bl.isNeverOperand(scrutinee) {
 		return bl.neverCaseRegion(t, sig)
 	}
 	var subj ir.Temp
@@ -2716,22 +2719,22 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 		// name or `_` matches it whatever it is (a function, an Iter, an
 		// interface value, a marker), and a refutable pattern declines in
 		// casePatternTest when its test does not lower.
-		subj, sk, _, ok = bl.lower(t.Value)
+		subj, sk, _, ok = bl.lower(scrutinee)
 		if !ok {
 			return kindInvalid, false
 		}
 		if !irHeldValue(bl.f, subj, bl.sides) {
 			// Every non-identifier subject is held in a name once, so repeated
 			// arm comparisons read the same value.
-			c := ir.NewCopy(bl.g.irNodePos(t.Value), bl.f.NewTemp(), subj)
+			c := ir.NewCopy(bl.g.irNodePos(scrutinee), bl.f.NewTemp(), subj)
 			bl.b.Append(c)
 			bl.side(c.Dst(), irScalarSide{k: sk, copy: irCopyHold})
 			subj = c.Dst()
 		}
-		// Inside an assertion subject the scrutinee is a `values:` row,
-		// recorded before any arm runs.
-		if t != bl.pipedCase {
-			bl.record(t.Value, subj, sk, true)
+		// Inside an assertion subject a written scrutinee is a `values:`
+		// row, recorded before any arm runs; a piped one is the pipe's.
+		if t != bl.pipedRegion.stage {
+			bl.record(scrutinee, subj, sk, true)
 		}
 	}
 	if bl.casePrefix == nil {

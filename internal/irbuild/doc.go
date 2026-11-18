@@ -132,7 +132,12 @@
 // std short call, a call through a function value, a partial application,
 // `Task.spawn_all`, a supervisor's functions and `Struct.update`. A pipe
 // stage is lowered as its call with the head spliced in first, and reads
-// the stage's record, in which the head fills a slot.
+// the stage's record, in which the head fills a slot. A bare `if` or
+// `case` stage is lowered as the stage itself, the head standing for its
+// condition or scrutinee (irpipe.go, `subjectOf`), so it reads every
+// record the checker keyed by the stage: its type, which the checker
+// records for the stage as for a written region, and whether it always
+// exits.
 //
 // A copy of a written call (the spliced stage, a call requalified through
 // its module's alias) finds the record by the written call's position,
