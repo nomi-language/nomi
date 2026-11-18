@@ -949,10 +949,14 @@
 // through its other def, `sameStdIfaceHeld`), and
 // TestIRGolden_RecordsMatchTheVM counts the parameters entered without one
 // by entry (`maxSubstWithoutCheckerTypes`), a count that only goes down.
-// The same test logs how the kind `typeOf` works out for each type
-// expression a program's lowering resolves compares with the kind of the
-// type the checker recorded for it (`typeExprCensus`): it measures, and
-// decides nothing.
+// The kind `typeOf` works out for a written type, by resolving its names
+// in the builder's tables, is held the same way to the kind of the type
+// the checker recorded for that type expression (`verifyTypeOf`, over
+// `recordedTypeExpr`, which reads srcFA's TypeExprTypes, or the types of
+// the universal Debug the builder writes for a block-local declaration,
+// `synthTypeExprs`): the outermost call panics when the two differ or no
+// record exists. A sibling's signature is lowered under its file's names
+// (`lowerNamesFrom`) so its records are found.
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec
