@@ -213,6 +213,34 @@ func ManifestKeyLine(data []byte, path ...string) int {
 	return tableLine
 }
 
+// ManifestTableSpan is the lines (1-based, inclusive) of nomi.toml's text
+// data that write the table at path: from its `[header]` line to its last
+// line that holds more than a comment before the next header, so a comment
+// and the blank lines above the next table are not the table's. Both are
+// 0 when no header names the table.
+func ManifestTableSpan(data []byte, path ...string) (first, last int) {
+	want := strings.Join(path, "\x00")
+	for i, line := range strings.Split(string(data), "\n") {
+		text := strings.TrimSpace(stripTomlComment(line))
+		if text == "" {
+			continue
+		}
+		if strings.HasPrefix(text, "[") {
+			if first > 0 {
+				break
+			}
+			if strings.Join(splitTomlKey(strings.Trim(text, "[]")), "\x00") == want {
+				first, last = i+1, i+1
+			}
+			continue
+		}
+		if first > 0 {
+			last = i + 1
+		}
+	}
+	return first, last
+}
+
 // splitTomlKey is a dotted TOML key's parts, each unquoted.
 func splitTomlKey(key string) []string {
 	var parts []string

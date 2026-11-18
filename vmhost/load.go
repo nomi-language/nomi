@@ -505,15 +505,8 @@ func Check(path string, opts ...Option) error {
 		}
 		return p.Unsupported()
 	}
-	fc.SourceBoundProvided = true
-	// The program is lowered as `nomi run` and `nomi test` lower it, and
-	// nothing runs: a body the compiler accepts and cannot lower is reported
-	// at its source, as the error `nomi run` would stop with.
-	p, err := checked(lower(cfg, func() (*irbuild.Program, error) { return irbuild.AnalyzeFile(abs, fc) }))
+	p, err := checkedProgram(cfg, abs)
 	if err != nil {
-		return err
-	}
-	if err := p.Unsupported(); err != nil {
 		return err
 	}
 	if err := p.capabilityError(p.checkedRoots()...); err != nil {
@@ -522,6 +515,28 @@ func Check(path string, opts ...Option) error {
 	writeAdvice(cfg, p.Advice())
 	p.keep(true)
 	return nil
+}
+
+// checkedProgram is the program at abs as Check checks it, before Check
+// holds it to its lists: the front end, with every `go` binding taken as
+// provided, so a program with Go bindings checks without its wrapper, then
+// the lowering, as `nomi run` and `nomi test` lower it, with nothing run.
+// A body the compiler accepts and cannot lower is reported at its source,
+// as the error `nomi run` would stop with.
+func checkedProgram(cfg config, abs string) (*Program, error) {
+	fc, err := cfg.frontendConfig()
+	if err != nil {
+		return nil, err
+	}
+	fc.SourceBoundProvided = true
+	p, err := checked(lower(cfg, func() (*irbuild.Program, error) { return irbuild.AnalyzeFile(abs, fc) }))
+	if err != nil {
+		return nil, err
+	}
+	if err := p.Unsupported(); err != nil {
+		return nil, err
+	}
+	return p, nil
 }
 
 // LoadStdlib lowers the test cases of the stdlib module at path, `nomi test

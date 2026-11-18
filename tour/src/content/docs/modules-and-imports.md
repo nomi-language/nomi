@@ -583,7 +583,8 @@ main.nomi:8:10: help: add "std::http" to std under [capabilities] in nomi.toml, 
 -->
 
 A call counts even in a branch that never runs, and the error says how the
-program reaches it. A dependency can declare its own list in its own
+program reaches it. To start a list, run `nomi capabilities --write`: it
+writes the tightest table the program passes into `nomi.toml`. A dependency can declare its own list in its own
 `nomi.toml`, and a project with a list holds the dependency's code to it too.
 `require_module_lists = true` makes every dependency have one. A module
 whose code binds Go runs it only when the project's `go` list names that
