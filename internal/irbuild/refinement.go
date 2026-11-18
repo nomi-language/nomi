@@ -735,19 +735,25 @@ func (g *gen) genericRefinementKind(sym *analysis.Symbol, params []ast.TypeExpr)
 			return kindInvalid, true
 		}
 	}
-	return g.refinementBaseAt(dt, args), true
+	return g.refinementBaseAt(dt, args, g.typeExprTypes(params)), true
 }
 
 // refinementBaseAt is the kind of the generic refinement dt's base with its
-// type parameters standing for args.
-func (g *gen) refinementBaseAt(dt *analysis.DistinctType, args []kind) kind {
-	frame := make(map[string]kind, len(args))
-	for i, def := range dt.TypeParamDefs {
-		frame[def.Name_] = args[i]
-	}
-	g.pushSubst(substRefinement, dt, substFrame{kinds: frame})
+// type parameters standing for args, and for types, the checker's types
+// for them or nil.
+func (g *gen) refinementBaseAt(dt *analysis.DistinctType, args []kind, types []analysis.Type) kind {
+	g.pushSubst(substRefinement, dt, newSubstFrame(paramDefNames(dt.TypeParamDefs), args, types))
 	defer g.popSubst()
 	return g.project(analysis.RefinementBase(dt))
+}
+
+// paramDefNames is the names of defs, in order.
+func paramDefNames(defs []*analysis.TypeParam_) []string {
+	out := make([]string, len(defs))
+	for i, d := range defs {
+		out[i] = d.Name_
+	}
+	return out
 }
 
 // refinementKind is the kind an annotation naming a distinct refinement
@@ -802,14 +808,14 @@ func (g *gen) refinementBaseKind(t *ast.RefinementBaseType) kind {
 		if len(t.Params) != len(dt.TypeParamDefs) {
 			return kindInvalid
 		}
-		frame := make(map[string]kind, len(t.Params))
-		for i, def := range dt.TypeParamDefs {
+		args := make([]kind, len(t.Params))
+		for i, p := range t.Params {
 			// kindInvalid: propagates — typeOf reports the argument it refuses.
-			if frame[def.Name_] = g.typeOf(t.Params[i]); frame[def.Name_] == kindInvalid {
+			if args[i] = g.typeOf(p); args[i] == kindInvalid {
 				return kindInvalid
 			}
 		}
-		g.pushSubst(substRefinement, dt, substFrame{kinds: frame})
+		g.pushSubst(substRefinement, dt, newSubstFrame(paramDefNames(dt.TypeParamDefs), args, g.typeExprTypes(t.Params)))
 		defer g.popSubst()
 		return g.project(analysis.RefinementBase(analysis.DistinctInner(dt)))
 	}

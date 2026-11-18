@@ -684,7 +684,8 @@ func (g *gen) isBoundTypeParam(name string) bool {
 // *ast.GenericType, and `shapes.Holder<Int>` is an *ast.QualifiedType whose
 // MEMBER is one. Passing the joined name is what lets both reach
 // genericTemplateNamed, which is the single resolver for a template named
-// locally or through a module.
+// locally or through a module. The instance's checker types are the types
+// the checker recorded for the arguments (typeExprTypes).
 func (g *gen) userGenericTypeOf(name string, params []ast.TypeExpr) (kind, bool) {
 	_, instantiate, isTemplate := g.genericTemplateNamed(name)
 	if !isTemplate {
@@ -694,7 +695,26 @@ func (g *gen) userGenericTypeOf(name string, params []ast.TypeExpr) (kind, bool)
 	for i, p := range params {
 		args[i] = g.typeOf(p)
 	}
-	return instantiate(args, nil)
+	return instantiate(args, g.typeExprTypes(params))
+}
+
+// typeExprTypes is the checker's types for tes, the type arguments an
+// annotation writes: the type the checker recorded for each
+// (analysis.FileAnalysis.TypeExprTypes), with each enclosing instance's
+// type parameters it names put as that instance's types (checkerTypeArg).
+// Nil when one has none: a default argument written in the declaring
+// file, or a parameter an enclosing frame binds with no checker type.
+func (g *gen) typeExprTypes(tes []ast.TypeExpr) []analysis.Type {
+	if g.fa == nil || len(tes) == 0 {
+		return nil
+	}
+	out := make([]analysis.Type, len(tes))
+	for i, te := range tes {
+		if out[i] = g.checkerTypeArg(g.fa.TypeExprTypes[te]); out[i] == nil {
+			return nil
+		}
+	}
+	return out
 }
 
 // kindParts is a composite kind's component kinds, positionally, or nil.
