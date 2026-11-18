@@ -50,14 +50,16 @@ package analysis
 // conformance questions the checker asks while checking read it too
 // (`suppliesReceiver`, `suppliesOrigin`): the unifier's
 // `interfaceImplemented`, through `ImplTables.Receivers`, `hasOwnImpl`, and
-// `interfacesDeclaringMethod`, which lists the interfaces whose functions
+// `interfacesImplementedBy`, which lists the interfaces a type implements
+// and under which `interfacesDeclaringMethod` lists those whose functions
 // `Type.f` reaches. So `d: Display = Name("a")` for a program's `type Name
 // String` is a type mismatch even with std/xml, whose own `Name` has `impl
 // Display`, loaded, and a program's `enum Weekday` has no `try_from` when
 // another file writes `impl TryFrom<Int> for Weekday` for its own. A typed
 // literal's handler, which must be one function and not a yes or no, is
 // chosen among the impls by the same identity (`literalTagType`,
-// `ownReceiverImpls`).
+// `ownReceiverImpls`), and so are the checks that a tag has one handler
+// (`checkOneLiteralHandler`, `fromFragmentsRival`).
 //
 // # Why an unknown origin ACCEPTS
 //

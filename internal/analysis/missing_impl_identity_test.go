@@ -416,6 +416,108 @@ end
 	}
 }
 
+// A typed literal's one-handler checks ask about the tag's own type. Another
+// file's `Shout`, with an `impl Literal` or an interface whose function is
+// named `from_fragments`, gives this file's `Shout` neither: its
+// `CheckedLiteral` is not a second handler, and its `Literal` has no rival.
+// Asked by name, the first was "implements both `Literal` and
+// `CheckedLiteral`" and the second "is ambiguous", naming the other file's
+// line. A rival this `Shout` writes is still reported, at its own line,
+// where by name the two files' `Build` impls hid each other and the builder
+// declined the literal.
+func TestImplIdentity_ALiteralHandlerIsJudgedOnItsOwnTag(t *testing.T) {
+	const loud = `import std::literals.{Fragment, Literal}
+
+pub type Shout
+
+impl Literal<Int, String> for Shout
+    fn from_fragments(fragments: List<Fragment<Int>>) -> String
+        "${Iter.count(fragments)}"
+    end
+end
+
+pub interface Build
+    fn from_fragments(fragments: List<Fragment<String>>) -> Int
+end
+
+pub type Quiet
+
+impl Build for Quiet
+    fn from_fragments(fragments: List<Fragment<String>>) -> Int
+        Iter.count(fragments)
+    end
+end
+`
+	const checked = `import
+    std::literals.{CheckedLiteral, Fragment, LiteralError}
+    lib
+end
+
+type Shout
+
+impl CheckedLiteral<Int, String> for Shout
+    fn check(statics: List<String>) -> Result<Unit, LiteralError>
+        _ = statics
+        Ok(Unit)
+    end
+
+    fn build(fragments: List<Fragment<Int>>) -> String
+        "${Iter.count(fragments)}"
+    end
+end
+
+fn main()
+    _ = Shout"a ${1} b"
+    _ = lib.Shout
+end
+`
+	const literal = `import
+    std::literals.{Fragment, Literal}
+    lib
+end
+
+type Quiet
+
+impl Literal<Int, String> for Quiet
+    fn from_fragments(fragments: List<Fragment<Int>>) -> String
+        "${Iter.count(fragments)}"
+    end
+end
+RIVAL
+fn main()
+    _ = Quiet"a ${1} b"
+    _ = lib.Quiet
+end
+`
+	const rival = `
+impl lib.Build for Quiet
+    fn from_fragments(fragments: List<Fragment<String>>) -> Int
+        Iter.count(fragments)
+    end
+end
+`
+	files := map[string]string{"lib.nomi": loud}
+	for name, src := range map[string]string{
+		"a CheckedLiteral beside another file's Literal": checked,
+		"a Literal beside another file's from_fragments": strings.Replace(literal, "RIVAL", "", 1),
+	} {
+		if msgs := implIdentityProjectErrs(t, src, files); len(msgs) != 0 {
+			t.Errorf("%s: the program should check, got %q", name, msgs)
+		}
+	}
+	msgs := implIdentityProjectErrs(t, strings.Replace(literal, "RIVAL", rival, 1), files)
+	want := "typed literal 'Quiet\"...\"' is ambiguous: `impl Build for Quiet` also declares `from_fragments`, at line 15,"
+	found := false
+	for _, m := range msgs {
+		if strings.HasPrefix(m, want) {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("the rival this file writes is not reported; want %q in %q", want, msgs)
+	}
+}
+
 // implIdentityProjectErrs is implIdentityErrs over a project whose entry is
 // main.nomi beside files, with each coherence error's hints after it.
 func implIdentityProjectErrs(t *testing.T, src string, files map[string]string) []string {
