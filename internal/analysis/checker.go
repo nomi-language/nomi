@@ -7307,9 +7307,10 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		// type without an `impl Equatable` (e.g. `pub type Id Int`)
 		// doesn't trigger a missing-impl diagnostic; equality
 		// falls back to structural `rt.Equal`.
-		c.recordConformanceRecording(left, "Equatable",
+		_, compared := comparedOperand(n, left, right)
+		c.recordConformanceRecording(compared, "Equatable",
 			Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindEqualityOperator, Op: n.Op})
-		c.recordComparisonImpl(n, left, "Equatable", "equal")
+		c.recordComparisonImpl(n, compared, "Equatable", "equal")
 		return TypeBool
 
 	case "<", ">", "<=", ">=":
@@ -7348,11 +7349,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			// recorded only the container and faulted at dispatch —
 			// the same shape as the type-qualified call site in
 			// impl_call_demand.go, reached by a different route.
-			restoreSubjects := c.enterSelfDemandSubjects([]ast.Node{n.Left})
-			c.recordBoundConformanceRecording(left, "Comparable",
+			subject, compared := comparedOperand(n, left, right)
+			restoreSubjects := c.enterSelfDemandSubjects([]ast.Node{subject})
+			c.recordBoundConformanceRecording(compared, "Comparable",
 				Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOrderingOperator, Op: n.Op})
 			restoreSubjects()
-			c.recordComparisonImpl(n, left, "Comparable", "compare")
+			c.recordComparisonImpl(n, compared, "Comparable", "compare")
 		}
 		return TypeBool
 

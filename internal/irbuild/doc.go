@@ -346,7 +346,10 @@
 // collections), and a derived Equatable by its interface and the form of
 // its type (an enum's or a distinct's, by shape). List's `+` is native
 // too: its impl calls `List.concat`, whose host operation `binary`
-// lowers. `machineRoute` reads it for an operator's record, and an
+// lowers. `machineRoute` reads it for an operator's record, by the
+// identity of the impl in the parse of std the record was answered in
+// (`operatorImplStd`: a std body's own, or at an instance the program's
+// parse the instance's types are from), and an
 // operator whose record names a row takes the row's route: `binary` and
 // `bitwiseNot` lower the machine's operation, and in `compareOperands`
 // the routes that call an impl (`stdEquality`, `rankedCompare`) are not

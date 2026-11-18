@@ -137,7 +137,7 @@ func (g *gen) machineRouteOf(use *analysis.OperatorUse) operatorRoute {
 		return routeUnset
 	}
 	route, listed := routeUnset, false
-	if s := g.srcFA().StdFuncOf(use.Impl.Method); !s.IsZero() {
+	if s := g.operatorImplStd(use.Impl); !s.IsZero() {
 		route, listed = machineImpls[machineImpl{std: s}]
 	}
 	if !listed && use.Impl.Derived() {
@@ -154,6 +154,24 @@ func (g *gen) machineRouteOf(use *analysis.OperatorUse) operatorRoute {
 		return routeUnset
 	}
 	return route
+}
+
+// operatorImplStd is std's identity of the impl function an operator's
+// record names, or the zero StdFunc for one that is not std's: looked up
+// in the file whose check recorded the operator, and for a record
+// answered at an instance in the file whose program the instance's types
+// are (instanceFA). A std body lowered for a program's std module (a
+// std instance's gen) is checked in the shared std, and its instance's
+// record names the impl in the program's parse of std.
+func (g *gen) operatorImplStd(impl *analysis.OperatorImpl) analysis.StdFunc {
+	src := g.srcFA()
+	if s := src.StdFuncOf(impl.Method); !s.IsZero() {
+		return s
+	}
+	if fa := g.instanceFA(); fa != src {
+		return fa.StdFuncOf(impl.Method)
+	}
+	return analysis.StdFunc{}
 }
 
 // machineRoute is machineRouteOf for the operator t's record at this
