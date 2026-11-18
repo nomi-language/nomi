@@ -296,9 +296,10 @@
 // only where `stdOperatorNative` says the machine has no operation. An
 // operator over a type parameter (OperatorPerInstance) is read inside an
 // instance at the instance's types (`operatorUse` over `operatorUseAt`,
-// analysis.FileAnalysis.OperatorUseAt): an impl, a structural comparison,
-// or no record for a primitive, which the machine operates on as outside
-// an instance. One over interface values, one whose type parameter has no
+// analysis.FileAnalysis.OperatorUseAt): the record an operator written
+// at those types has, std's `host fn` for a primitive included, an impl
+// of several of a type's narrowed by the interface's type arguments
+// there, or a structural comparison. One over interface values, one whose type parameter has no
 // checker type in the frame, and one the builder wrote itself name no
 // impl: it is selected at the instance's kinds (`instanceOperatorImpl`,
 // `stdlibOperatorFor`, `instanceEquatable`, `localCompareImpl`), a

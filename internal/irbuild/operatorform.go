@@ -45,9 +45,10 @@ type operatorAnswer uint8
 const (
 	// answerWritten: no record and no type, an operator the builder wrote.
 	answerWritten operatorAnswer = iota
-	// answerMachine: an operator over a primitive, which the checker
-	// leaves unrecorded, written or at an instance.
-	answerMachine
+	// answerNone: no record and a type, an operator the checker's rule
+	// leaves unanswered (a type with several blocks of the interface,
+	// none selected). No pair lists it.
+	answerNone
 	answerStdImpl
 	answerDerivedImpl
 	answerProgramImpl
@@ -59,7 +60,7 @@ const (
 )
 
 var operatorAnswerNames = [...]string{
-	answerWritten: "no record (written by the builder)", answerMachine: "no record (a primitive)",
+	answerWritten: "no record (written by the builder)", answerNone: "no record (unanswered)",
 	answerStdImpl: "by std's impl", answerDerivedImpl: "by a derived impl", answerProgramImpl: "by the program's impl",
 	answerStructural: "structural", answerDispatched: "dispatched", answerPerInstance: "per instance, unresolved",
 }
@@ -88,15 +89,15 @@ type operatorPair struct {
 // operatorPairs is every (record, route) pair an operator lowering may
 // make. A pair not listed fails the run.
 var operatorPairs = map[operatorPair]operatorClass{
-	{answerMachine, routeNative}:        {name: "primitive, native", agreed: true},
 	{answerStdImpl, routeImpl}:          {name: "std impl, called", agreed: true},
 	{answerDerivedImpl, routeImpl}:      {name: "derived impl, called", agreed: true},
 	{answerProgramImpl, routeImpl}:      {name: "program impl, called", agreed: true},
 	{answerStructural, routeStructural}: {name: "structural, structural", agreed: true},
 	{answerDispatched, routeDispatched}: {name: "dispatched, dispatched", agreed: true},
 
-	// Int's, Float's, String's and Bool's operators name std's host fn,
-	// which the machine computes itself (stdOperatorNative).
+	// Int's, Float's, Decimal's and String's operators name std's impl,
+	// which the machine computes itself (stdOperatorNative), written or
+	// at an instance.
 	{answerStdImpl, routeNative}: {name: "std impl, native", byDesign: true},
 	// Bool's Equatable and Comparable are derived, and the machine
 	// compares two Bools itself.
@@ -107,22 +108,11 @@ var operatorPairs = map[operatorPair]operatorClass{
 
 	// A std impl whose body is `a == b` over a value rt.Equal compares
 	// (List, Map, Set, Vector, Bytes, Byte, Unit, Dynamic, Regex), lowered
-	// by shape.
+	// by shape, written or at an instance.
 	{answerStdImpl, routeStructural}: {name: "std impl, structural"},
 	// A derived Equatable (Maybe, Result, an enum, a distinct), lowered by
 	// shape (handWrittenEquatable treats derived as structural).
 	{answerDerivedImpl, routeStructural}: {name: "derived impl, structural"},
-	// A primitive at an instance (no record) whose kind the builder
-	// lowers through an impl: Decimal and String ordering, Bytes `==`,
-	// Byte `~~~`; and an Add over a declared type whose blocks the
-	// checker does not narrow by the interface's arguments.
-	{answerMachine, routeImpl}: {name: "primitive, impl"},
-	// Unit at an instance (no record), whose `==` the builder lowers by
-	// shape.
-	{answerMachine, routeStructural}: {name: "primitive, structural"},
-	// A collection at an instance, which shapeUse answers structural for
-	// any interface, whose `+` the builder calls std's impl for.
-	{answerStructural, routeImpl}: {name: "structural, impl"},
 	// `==` the builder writes to reuse compare (structuralEqualCall,
 	// containerEqualCall).
 	{answerWritten, routeStructural}: {name: "written, structural"},
@@ -202,7 +192,7 @@ func (g *gen) operatorAnswerOf(t ast.Node) operatorAnswer {
 	use, resolved := g.operatorUseAt(t)
 	if use == nil {
 		if _, typed := fa.ExprTypes[t]; resolved || typed {
-			return answerMachine
+			return answerNone
 		}
 		return answerWritten
 	}

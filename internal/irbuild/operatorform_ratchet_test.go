@@ -16,25 +16,13 @@ import (
 // goes down, as the stage named removes the class:
 //
 //   - "std impl, structural": std's Equatable for List, Map, Set, Vector,
-//     Bytes, Byte, Unit, Dynamic or Regex, whose body is `a == b`, lowered
-//     as an ir.Compare by shape. Stage 2: ByImpl of an impl the machine
+//     Bytes, Byte, Unit, Dynamic or Regex, whose body is `a == b`, written
+//     or at an instance, lowered as an ir.Compare by shape. Stage 2: ByImpl
+//     of an impl the machine
 //     implements is lowered from the record's identity.
 //   - "derived impl, structural": a derived Equatable (Maybe, Result, an
 //     enum, a distinct) lowered by shape. Stage 2, from the record's
 //     Derived.
-//   - "primitive, impl": an operator over a type parameter whose instance
-//     the checker answers with no record (a primitive: Decimal or String
-//     ordering, Bytes `==`, Byte `~~~`), or with none where several Add
-//     blocks fit (`Day + Days`), which the builder lowers through an impl
-//     chosen by kind. Stage 1: the checker answers an operator at an
-//     instance block first, narrowed by the interface's arguments.
-//   - "primitive, structural": `==` over a type parameter whose instance
-//     is Unit, which the checker answers with no record and the builder
-//     lowers by shape (the type operation grid's "unit × generic
-//     equatable" reaches it; no golden program does). Stage 1.
-//   - "structural, impl": a collection's `+` at an instance, which the
-//     checker answers structurally and the builder lowers through std's
-//     Add impl. Stage 1.
 //   - "written, structural": an `==` the builder writes to reuse compare
 //     (structuralEqualCall, containerEqualCall). Stage 8a: the switch on
 //     the record makes the detour unnecessary.
@@ -45,15 +33,12 @@ import (
 //     carries the operator's record.
 //
 // Agreed pairs and pairs by design are counted and logged, not held:
-// std's host fn for Int, Float and String operators and Bool's derived
+// std's impl for Int, Float, Decimal and String operators and Bool's derived
 // Equatable and Comparable, lowered natively, and the Int arithmetic of
 // tupleHashOf's hash mix.
 var maxOperatorFormSites = map[string]int{
-	"std impl, structural":                         114,
+	"std impl, structural":                         115,
 	"derived impl, structural":                     269,
-	"primitive, impl":                              2,
-	"primitive, structural":                        0,
-	"structural, impl":                             0,
 	"written, structural":                          0,
 	operatorWriterClass("stdEquality"):             95,
 	operatorWriterClass("stdRankedCompare"):        9,

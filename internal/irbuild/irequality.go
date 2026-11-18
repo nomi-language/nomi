@@ -838,7 +838,7 @@ func resolvedEnumType(ty analysis.Type) (*analysis.EnumType, bool) {
 }
 
 // operatorUse is the checker's record of what the operator t means, nil
-// for an operator over a primitive and for one the builder synthesized:
+// for one the builder synthesized and one nothing answers:
 // inside an instance, the record at the instance's types where the
 // checker resolves it there (operatorUseAt), so an operator over a type
 // parameter reaches the impl a written one at that type does.
