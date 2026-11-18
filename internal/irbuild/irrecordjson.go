@@ -630,7 +630,7 @@ func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part k
 	}
 	call := bl.g.synthIfaceCall(line, owner, "from_json", &ast.Ident{Name: name, Line: line}, analysis.PositionalCall(1, 1))
 	if irKindDeclared(part) {
-		v, rk, _, ok := bl.kindImplCall(call, part, "from_json")
+		v, rk, _, ok := bl.kindImplCall(call, part, nil, "from_json")
 		return v, rk, ok
 	}
 	if bl.g.std != nil {
@@ -654,7 +654,7 @@ func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part k
 			return v, rk, ok
 		}
 	}
-	if v, rk, _, ok, handled := bl.stdKindQualCall(call, part, "from_json"); handled {
+	if v, rk, _, ok, handled := bl.stdKindQualCall(call, part, nil, "from_json"); handled {
 		return v, rk, ok
 	}
 	v, rk, _, ok := bl.lower(call)

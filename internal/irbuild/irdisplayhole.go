@@ -99,15 +99,17 @@ func byKind(r *analysis.DisplayRender) bool {
 }
 
 // displayValue renders an already-lowered value of kind k as its
-// interpolation would (kindDisplay).
-func (bl *irScalarBuilder) displayValue(at ast.Node, src ir.Temp, k kind) (ir.Temp, bool) {
-	return bl.renderDisplay(at, src, k, kindDisplay(k))
+// interpolation would (kindDisplay). vt is the value's checker type at
+// this instance, or nil.
+func (bl *irScalarBuilder) displayValue(at ast.Node, src ir.Temp, k kind, vt analysis.Type) (ir.Temp, bool) {
+	return bl.renderDisplay(at, src, k, kindDisplay(k), vt)
 }
 
 // renderDisplay lowers rec, the rendering of src, a value of kind k, into
 // its String. The operand is already lowered, so each route is built over
-// it rather than lowering the expression again.
-func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *analysis.DisplayRender) (ir.Temp, bool) {
+// it rather than lowering the expression again. vt is the value's checker
+// type at this instance where rec, made from k, carries none, or nil.
+func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *analysis.DisplayRender, vt analysis.Type) (ir.Temp, bool) {
 	if rec == nil {
 		panic("irbuild: an interpolation hole with no HoleDisplays record; the checker records one for every hole (analysis package doc, \"Elaboration\")")
 	}
@@ -135,7 +137,7 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 			// holds the same value (conjunction.go).
 			for _, m := range k.comp.parts {
 				if irStdDisplayExistential(m) {
-					return bl.renderDisplay(at, bl.relabel(at, src, m), m, rec)
+					return bl.renderDisplay(at, bl.relabel(at, src, m), m, rec, nil)
 				}
 			}
 			return ir.NoTemp, false
@@ -144,7 +146,7 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 			// `(7 as Display)`: a value std's Display holds unboxed lowers
 			// as itself (irErases), so the value it holds is the operand,
 			// and it renders as that value's own type does.
-			return bl.renderDisplay(at, src, k, kindDisplay(k))
+			return bl.renderDisplay(at, src, k, kindDisplay(k), nil)
 		}
 		if !irStdDisplayExistential(k) {
 			return ir.NoTemp, false
@@ -155,7 +157,7 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 	case analysis.DisplayParts:
 		return bl.displayParts(at, src, k, rec.Parts)
 	case analysis.DisplayImpl:
-		return bl.displayImpl(at, src, k, rec.Method, byKind(rec))
+		return bl.displayImpl(at, src, k, rec, vt)
 	}
 	// holeDisplay and displayParts resolve DisplayTypeParam to the
 	// instance's rendering before it reaches here.
@@ -173,14 +175,20 @@ func irEmptyDisplayKind(k kind) bool {
 // function the rendering names (DisplayRender.Method), reached from its
 // declaration as a recorded call reaches its function (recordedCallPlan).
 // A rendering made from k alone (byName, kindDisplay) names none: its impl
-// is the one k's name selects (qualImplPlan).
-func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind, want ast.ImplMethodDecl, byName bool) (ir.Temp, bool) {
+// is the one k's name selects (qualImplPlan). The value's checker type,
+// the rendering's Type or else vt, is what a std container's instance
+// carries.
+func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind, rec *analysis.DisplayRender, vt analysis.Type) (ir.Temp, bool) {
+	want, byName := rec.Method, byKind(rec)
+	if !byName {
+		vt = bl.g.checkerTypeArg(rec.Type)
+	}
 	line, col := nodePos(at)
 	// The call of the impl's function on the value, its one operand: for a
 	// recorded rendering, of the function the checker answers a call of
 	// want reaches (analysis.FileAnalysis.DisplayCallee).
 	call := &ast.Call{Args: []ast.Node{at}, Line: line, Col: col}
-	rec := analysis.PositionalCall(1, 1)
+	carried := analysis.PositionalCall(1, 1)
 	switch {
 	case byName:
 		call.Func = &ast.FieldAccess{
@@ -189,11 +197,11 @@ func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind, want as
 			Line:   line, Col: col,
 		}
 	case !isNilNode(want):
-		rec.Callee = bl.g.instanceFA().DisplayCallee(want)
+		carried.Callee = bl.g.instanceFA().DisplayCallee(want)
 	}
-	defer bl.g.carryCall(call, rec)()
+	defer bl.g.carryCall(call, carried)()
 	args := irQualArgs{temps: []ir.Temp{src}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
-	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Display", "to_string"); handled {
+	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Display", "to_string", vt); handled {
 		return v, ok && rk == kindString
 	}
 	if k.tag != tagNamed || k.def == nil {
@@ -254,7 +262,7 @@ func (bl *irScalarBuilder) displayParts(at ast.Node, src ir.Temp, k kind, parts 
 		if rec != nil && rec.Form == analysis.DisplayTypeParam {
 			rec = kindDisplay(part)
 		}
-		text, ok := bl.renderDisplay(at, p.Dst(), part, rec)
+		text, ok := bl.renderDisplay(at, p.Dst(), part, rec, nil)
 		if !ok {
 			return ir.NoTemp, false
 		}

@@ -155,10 +155,14 @@ type irScalarBuilder struct {
 	// operand is one, since an owner function takes no receiver.
 	instCall *ast.Call
 	instKind kind
+	// instType is the checker's type instKind was read from, or nil.
+	instType analysis.Type
 	// defaultRecv is the receiver of a std interface default with no
 	// `self` operand that stdIfaceDefaultAtKind is lowering
-	// (`T.from_missing()` at T's binding), else kindInvalid.
-	defaultRecv kind
+	// (`T.from_missing()` at T's binding), else kindInvalid, and
+	// defaultRecvType the checker's type it was read from, or nil.
+	defaultRecv     kind
+	defaultRecvType analysis.Type
 	// foldCallbacks are the callback lambdas of the `Iter.reduce`,
 	// `Iter.scan` and `Iter.map_reduce` calls being lowered. The value says
 	// whether the callback answers its accumulator, as a reduce's and a
@@ -894,7 +898,7 @@ func (bl *irScalarBuilder) interp(t *ast.StringInterp) (ir.Temp, kind, bool, boo
 			// The hole renders as the checker recorded (irdisplayhole.go).
 			// On a String that is the IDENTITY, so no Render is built for
 			// it.
-			r, ok := bl.renderDisplay(part.Expr, src, k, bl.holeDisplay(part.Expr, k))
+			r, ok := bl.renderDisplay(part.Expr, src, k, bl.holeDisplay(part.Expr, k), nil)
 			if !ok {
 				// A hole the record does not render declines here, naming
 				// the operand and its kind, rather than rendering it
@@ -1337,7 +1341,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if f := bl.g.stdInsts.stdInstFuncOf(target.Std); f != nil && target.Std.Owner == "" {
 			// `import std::io.capture` then `capture(...)`: the generic
 			// stdlib function, instantiated as `io.capture(...)` is.
-			if v, k, mobile, ok, handled := bl.stdInstCallAt(t, f, kindInvalid); handled {
+			if v, k, mobile, ok, handled := bl.stdInstCallAt(t, f, kindInvalid, nil); handled {
 				return v, k, mobile, ok
 			}
 		}
@@ -1667,7 +1671,7 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 	if ok && !debug && !irScalarLeafKind(k) && !isDecimalKind(k) {
 		// `io.print(xs)` over a container, a record or a tuple renders as
 		// its interpolation `"${xs}"` does.
-		if r, rendered := bl.displayValue(t.Args[0], src, k); rendered {
+		if r, rendered := bl.displayValue(t.Args[0], src, k, bl.g.operandCheckerType(t.Args[0])); rendered {
 			c := ir.NewHostCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(key, key), r)
 			bl.b.Append(c)
 			bl.side(c.Dst(), irScalarSide{k: kindUnit, deferrable: true})
@@ -1687,9 +1691,9 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 		var text ir.Temp
 		var rendered bool
 		if debug {
-			text, rendered = bl.debugOver(t.Args[0], src, k)
+			text, rendered = bl.debugOver(t.Args[0], src, k, bl.g.operandCheckerType(t.Args[0]))
 		} else {
-			text, rendered = bl.displayValue(t.Args[0], src, k)
+			text, rendered = bl.displayValue(t.Args[0], src, k, bl.g.operandCheckerType(t.Args[0]))
 		}
 		if !rendered {
 			return no()
@@ -1726,8 +1730,9 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 
 // debugOver renders an already-lowered value as `Debug.inspect(at)` does:
 // the synthesized structural render, std's instance for a container, or the
-// value's own impl.
-func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind) (ir.Temp, bool) {
+// value's own impl. vt is the value's checker type at this instance, or
+// nil.
+func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind, vt analysis.Type) (ir.Temp, bool) {
 	line, col := nodePos(at)
 	call := &ast.Call{
 		Func: &ast.FieldAccess{
@@ -1744,7 +1749,7 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind) (ir.Temp,
 	if v, rk, _, ok := bl.synthDebugRender(call, args, "Debug", "inspect"); ok {
 		return v, rk == kindString
 	}
-	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Debug", "inspect"); handled {
+	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Debug", "inspect", vt); handled {
 		return v, ok && rk == kindString
 	}
 	plan := bl.qualImplPlan(call, args, "Debug", "inspect")

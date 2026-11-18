@@ -619,6 +619,27 @@ func (g *gen) checkerTypeArg(t analysis.Type) analysis.Type {
 	return out
 }
 
+// operandCheckerType is the checker's type of n, an operand of the body
+// being lowered (ExprTypes), at this instance (checkerTypeArg), or nil
+// when the checker recorded none or it names a parameter with no checker
+// type here. An entry that reads an instance's arguments off an operand's
+// kind reads their checker types off this.
+func (g *gen) operandCheckerType(n ast.Node) analysis.Type {
+	if n == nil {
+		return nil
+	}
+	return g.checkerTypeArg(g.checkedExprType(n))
+}
+
+// firstOperandType is operandCheckerType of t's first operand, nil when it
+// has none.
+func (g *gen) firstOperandType(t *ast.Call) analysis.Type {
+	if len(t.Args) == 0 {
+		return nil
+	}
+	return g.operandCheckerType(t.Args[0])
+}
+
 // checkerTypeArgs is checkerTypeArg over the type arguments of a type the
 // checker solved, nil when none has a checker type.
 func (g *gen) checkerTypeArgs(typeArgs []analysis.Type) []analysis.Type {

@@ -261,7 +261,7 @@ func (bl *irScalarBuilder) dbgWant(t *ast.Dbg, operand ast.Node, want kind) (ir.
 	bl.b.Append(txt)
 	var rendered ir.Temp
 	if viaInspect {
-		r, ok := bl.debugOver(operand, src, k)
+		r, ok := bl.debugOver(operand, src, k, bl.g.operandCheckerType(operand))
 		if !ok {
 			return no()
 		}

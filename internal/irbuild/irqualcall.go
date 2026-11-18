@@ -257,7 +257,7 @@ func (bl *irScalarBuilder) stdInstRangeReceiver(args irQualArgs) bool {
 	return irContainerBaseName(args.kinds[0]) != ""
 }
 
-func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, iface, method string) (ir.Temp, kind, bool, bool, bool) {
+func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, iface, method string, selfType analysis.Type) (ir.Temp, kind, bool, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool, bool) { return ir.NoTemp, kindInvalid, false, false, false }
 	// Inside a std module only an instance body or a test body instantiates,
 	// as an owner-qualified `Set.f(...)` call in a test body does.
@@ -320,7 +320,7 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 	prevCall, prevArgs := bl.stdInstPreCall, bl.stdInstPreArgs
 	bl.stdInstPreCall, bl.stdInstPreArgs = t, args
 	defer func() { bl.stdInstPreCall, bl.stdInstPreArgs = prevCall, prevArgs }()
-	return bl.stdInstCallAt(t, f, self)
+	return bl.stdInstCallAt(t, f, self, selfType)
 }
 
 // qualCheckedBareWant is the checked parameter kind for operand i when that
@@ -666,7 +666,8 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if k, bound := bl.g.genericSubstKind(ti.Name); bound {
 		// `T.from_json(item)` inside an instance: T is the instance's
 		// concrete argument, and the call is that type's.
-		if v, rk, mobile, ok, handled := bl.stdKindQualCall(t, k, method); handled {
+		kt, _ := bl.g.genericSubstType(ti.Name)
+		if v, rk, mobile, ok, handled := bl.stdKindQualCall(t, k, kt, method); handled {
 			return v, rk, mobile, ok
 		}
 		return no()
@@ -747,7 +748,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if v, k, mobile, ok := bl.synthDebugRender(t, args, ti.Name, method); ok {
 		return v, k, mobile, true
 	}
-	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, ti.Name, method); handled {
+	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, ti.Name, method, bl.g.firstOperandType(t)); handled {
 		return v, k, mobile, ok
 	}
 	if route == routeDisplay && args.ok && len(args.kinds) == 1 {
@@ -766,7 +767,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		if irRetainedRecordKind(args.kinds[0]) || irRetainedTupleKind(args.kinds[0]) {
 			// A tuple or record with a nominal part renders as its
 			// interpolation does.
-			if r, ok := bl.displayValue(t.Args[0], args.temps[0], args.kinds[0]); ok {
+			if r, ok := bl.displayValue(t.Args[0], args.temps[0], args.kinds[0], nil); ok {
 				return r, kindString, false, true
 			}
 		}
@@ -819,22 +820,23 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		// instantiated at the call's types like any generic std member.
 		// kindInvalid: sentinel — no receiver kind selects the member.
 		self := kindInvalid
+		var selfType analysis.Type
 		if args.ok && len(args.kinds) > 0 && irContainerBaseName(args.kinds[0]) == routeKey.Owner.Name {
 			// An impl member (`impl Display for Vector<T>`) is solved
 			// from its receiver, which the first operand is.
-			self = args.kinds[0]
+			self, selfType = args.kinds[0], bl.g.operandCheckerType(t.Args[0])
 			// kindInvalid: sentinel — solvedParamKind's nothing-recorded answer; the receiver keeps the operand's kind.
 			if want := bl.g.solvedParamKind(t, method, 0); want != kindInvalid && irContainerBaseName(want) == routeKey.Owner.Name {
 				// The receiver at the checker's instantiation, which a
 				// later operand may have widened past the first one's
 				// (`Set.union(circles, shapes)` is a Set<Shape>); the
 				// instance converts the operand as its parameter.
-				self = want
+				self, selfType = want, bl.g.solvedParamType(t, method, 0)
 			}
 		}
 		prevCall, prevArgs := bl.stdInstPreCall, bl.stdInstPreArgs
 		bl.stdInstPreCall, bl.stdInstPreArgs = t, args
-		v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdGenericTemplate(routeKey.Owner.Name, method), self)
+		v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdGenericTemplate(routeKey.Owner.Name, method), self, selfType)
 		bl.stdInstPreCall, bl.stdInstPreArgs = prevCall, prevArgs
 		if handled {
 			return v, rk, mobile, ok
@@ -1990,7 +1992,7 @@ func (bl *irScalarBuilder) stdModuleOwnerCall(t *ast.Call, mod, owner, method st
 		// instantiated per program as the two-segment
 		// `Generator.bool()` is (stdGenericQualCall), from the
 		// named module's declaration only.
-		if v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdModuleTypeTemplate(mod, owner, method), kindInvalid); handled {
+		if v, rk, mobile, ok, handled := bl.stdInstCallAt(t, bl.g.stdModuleTypeTemplate(mod, owner, method), kindInvalid, nil); handled {
 			return v, rk, mobile, ok, true
 		}
 	} else if bareReaches {

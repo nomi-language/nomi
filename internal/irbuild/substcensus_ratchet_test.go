@@ -25,10 +25,12 @@ var maxSubstWithoutCheckerTypes = map[substEntry]int{
 	substIfaceImpl: 40,
 	// Parameter defaults of a generic interface's functions.
 	substIfaceDefault: 6,
-	// Std impl members a receiver kind selects (stdRecvTypeArgs) and the
-	// std instances the builder asks for at operand kinds: equality,
-	// Display, hashing, iteration.
-	substStd: 92,
+	// Std instances the builder asks for at a kind no expression has: a
+	// sort's comparator over an element kind (stdCompareInstanceSym), a
+	// runtime Debug renderer's nested parts (stdInstDebugSym), a std
+	// interface value's dispatch entry (stdProgThunk), and the instances
+	// those, and an impl with no checker types, reach.
+	substStd: 11,
 	// Generic refinements spelled in an annotation.
 	substRefinement: 3,
 }

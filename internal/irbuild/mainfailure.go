@@ -172,7 +172,7 @@ func (g *gen) irErrorRenderFunc(node ast.Node, name string, sym *ir.Symbol, errK
 		text = r.Dst()
 	case debug:
 		var rendered bool
-		if text, rendered = bl.debugOver(at, src, errK); !rendered {
+		if text, rendered = bl.debugOver(at, src, errK, nil); !rendered {
 			return nil, false
 		}
 	case errK == kindString:
@@ -189,7 +189,7 @@ func (g *gen) irErrorRenderFunc(node ast.Node, name string, sym *ir.Symbol, errK
 			rec = g.displayAt(shown, errK)
 		}
 		var rendered bool
-		if text, rendered = bl.renderDisplay(at, src, errK, rec); !rendered {
+		if text, rendered = bl.renderDisplay(at, src, errK, rec, nil); !rendered {
 			return nil, false
 		}
 	}

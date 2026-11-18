@@ -104,7 +104,7 @@ func (bl *irScalarBuilder) rangeCall(t *ast.Call, args irQualArgs, method string
 		if len(args.kinds) != 1 {
 			return no()
 		}
-		v, ok := bl.debugOver(t.Args[0], args.temps[0], args.kinds[0])
+		v, ok := bl.debugOver(t.Args[0], args.temps[0], args.kinds[0], bl.g.operandCheckerType(t.Args[0]))
 		if !ok {
 			return no()
 		}

@@ -133,6 +133,20 @@ func (g *gen) solvedParamKind(t *ast.Call, method string, i int) kind {
 	return g.valueKindOf(ft.Params[i])
 }
 
+// solvedParamType is the checker's type solvedParamKind reads its kind
+// off, at this instance (checkerTypeArg), or nil.
+func (g *gen) solvedParamType(t *ast.Call, method string, i int) analysis.Type {
+	sym := g.calleeRecord(t, method)
+	if sym == nil {
+		return nil
+	}
+	ft, _ := sym.CallType.(*analysis.FuncType)
+	if ft == nil || i >= len(ft.Params) {
+		return nil
+	}
+	return g.checkerTypeArg(ft.Params[i])
+}
+
 // calleeRecord is the checker's reference record at t's callee when t
 // calls `Owner.method`, or method by a bare imported name, or nil.
 func (g *gen) calleeRecord(t *ast.Call, method string) *analysis.Symbol {

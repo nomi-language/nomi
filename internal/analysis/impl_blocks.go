@@ -38,6 +38,34 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string) *ast.ImplB
 	return found
 }
 
+// ImplBlockArgsAt is the type each of impl block ib's type parameters
+// stands for where ib serves recv, a receiver's type: ib's receiver as the
+// type builder resolved it (ImplBlockTypeArgs), matched against recv, by
+// the parameter's name. A subtype is its parent, whose impls it has
+// (knownReceiver). fa is the analysis of the file that writes ib. ok is
+// false when fa records no receiver for ib or recv does not match it.
+// The IR builder reads which instance of a block a receiver reaches from
+// it, and matches nothing by kinds itself.
+func ImplBlockArgsAt(fa *FileAnalysis, ib *ast.ImplBlock, recv Type) (map[string]Type, bool) {
+	info := ImplBlockTypeArgs(fa, ib)
+	if info == nil || info.Receiver == nil || recv == nil {
+		return nil, false
+	}
+	recv = resolveTypeVar(recv)
+	for dt := refinementOf(recv); dt != nil && dt.Inner != nil; dt = refinementOf(recv) {
+		recv = resolveTypeVar(DistinctInner(dt))
+	}
+	subs := map[*TypeParam_]Type{}
+	if unifyFull(info.Receiver, recv, subs, fa.implsContext(), fa.implTypeArgsContext()) != nil {
+		return nil, false
+	}
+	out := make(map[string]Type, len(subs))
+	for p, t := range subs {
+		out[p.Name_] = Substitute(t, subs)
+	}
+	return out, true
+}
+
 // implBlocksOf is every impl block of the interface iface (declared by the
 // file of origin) for t, a known receiver type: those for a type of its
 // name whose receiver is t's declaration (a program's `Error` is not

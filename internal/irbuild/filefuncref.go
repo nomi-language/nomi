@@ -151,7 +151,7 @@ func (bl *irScalarBuilder) stdFileFuncRef(ref ast.Node, module, name string) (ir
 		// `io.capture`: the instance a call at the checker's instantiation
 		// of the reference builds.
 		v, k, mobile, ok := bl.wrapperRef(ref, generic.key, params, result, func(child *irScalarBuilder, call *ast.Call) (ir.Temp, kind, bool) {
-			dst, k, _, ok, _ := child.stdInstCallAt(call, generic, kindInvalid)
+			dst, k, _, ok, _ := child.stdInstCallAt(call, generic, kindInvalid, nil)
 			return dst, k, ok
 		})
 		return v, k, mobile, ok, true
