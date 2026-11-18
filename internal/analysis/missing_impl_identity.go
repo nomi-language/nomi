@@ -61,7 +61,8 @@ import "github.com/nomi-language/nomi/internal/ast"
 // origin, its declaration's (BodyOrigin), and no file of any build is keyed
 // by it. No impl can name such a type, so the index never holds an entry
 // under that origin, and a demand on it that matched a std or module-level
-// type of its name by bare name is judged unsupplied.
+// type of its name by bare name is judged unsupplied, for every interface,
+// the pairs the index does not cover included (implSuppliedByIdentity).
 //
 // A primitive receiver is keyed by the file that declares it, wherever the
 // impl is written: `declaringOriginOfType` reads an imported PrimitiveType's
@@ -241,9 +242,19 @@ func (idx *ProjectImplIndex) ImplIdentityCovers(typeName, iface string) bool {
 // origin, or a (name, iface) pair this index does not cover. Only when the
 // pair IS covered and the demand's own origin has no entry does this say the
 // bare-name match was a borrow.
+//
+// A body origin (BodyOrigin) is judged whatever the pair: no impl can name
+// a type declared inside a body, so every bare-name match on one is a
+// borrow, the pairs the index leaves uncovered included. Those are the
+// impls whose headers write type arguments (the operator interfaces among
+// them; implIdentityFallbackPopulation), so without this `a + b` on a body
+// type named Duration matched std/duration's `impl Add` by name.
 func (idx *ProjectImplIndex) implSuppliedByIdentity(origin, typeName, iface string) (supplied, known bool) {
 	if idx == nil || len(idx.ImplsByIdentity) == 0 {
 		return false, false
+	}
+	if IsBodyOrigin(origin) {
+		return false, true
 	}
 	if origin == OriginUnresolved {
 		return false, false

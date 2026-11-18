@@ -360,10 +360,14 @@
 // its receiver is the type's declaration (implBlocksOf). A struct, enum or
 // distinct type declared inside a body has its declaration's origin
 // (BodyOrigin, file and position), which no impl can name, so it has no
-// block, and the impl identity index supplies no interface under it
-// (missing_impl_identity.go): `<`, a Comparable bound, an interpolation or
-// an interface's function on it is the missing-impl error, whatever a std
-// or module-level type of its name implements. TestElaborationGate holds a call on a receiver
+// block, and the impl identity index supplies no interface under it, an
+// operator interface included (missing_impl_identity.go): `<`, `+`, a
+// Comparable bound, an interpolation or an interface's function on it is
+// the missing-impl error, whatever a std or module-level type of its name
+// implements, and its help says to declare the type at module level
+// (bodyTypeHelp), since a body holds no impl or derive. Such a type may
+// not take a name the prelude binds, as a module-level one may not
+// (checkReservedTypeName). TestElaborationGate holds a call on a receiver
 // of a known type to a block or a Form (ElabImplUnrecorded), and an
 // operator's recorded impl to one of its operand's type's blocks
 // (ElabOperatorForeignImpl).
