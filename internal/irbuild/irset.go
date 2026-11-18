@@ -60,9 +60,7 @@ func (bl *irScalarBuilder) setMakeOf(t *ast.ListLit, elem kind) (ir.Temp, kind, 
 		return bl.setSpreadLit(t)
 	}
 	if len(t.Items) == 0 {
-		n := ir.NewEmptySet(bl.g.irNodePos(t), bl.f.NewTemp(), nil)
-		bl.b.Append(n)
-		return n.Dst(), kindEmptySet, true, true
+		return bl.emptyLiteral(t, setSpreadJoin, kindInvalid)
 	}
 	want := elem
 	// kindInvalid: sentinel — the items give the element kind.

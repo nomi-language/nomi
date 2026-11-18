@@ -39,9 +39,7 @@ func (bl *irScalarBuilder) vectorMakeOf(t *ast.ListLit, elem kind) (ir.Temp, kin
 		return bl.vectorSpreadLit(t)
 	}
 	if len(t.Items) == 0 {
-		n := ir.NewEmptyVector(bl.g.irNodePos(t), bl.f.NewTemp(), nil)
-		bl.b.Append(n)
-		return n.Dst(), kindEmptyVector, true, true
+		return bl.emptyLiteral(t, vectorSpreadJoin, kindInvalid)
 	}
 	// Native vector construction forces every impure element.
 	want := elem

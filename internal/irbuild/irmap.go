@@ -230,26 +230,15 @@ func (bl *irScalarBuilder) mapMakeOf(t *ast.MapLit, wants []kind) (ir.Temp, kind
 	return bl.mapEntries(t, wants)
 }
 
-// emptyMapLit builds `{}`, the empty map. Like `[]`, it is the map its
-// position makes it when the checker solved the key and value types there,
-// and otherwise the empty map of no type yet.
+// emptyMapLit builds `{}`, the empty map (emptyLiteral). wants, when not
+// nil, is the key and value kinds of the position it is lowered for.
 func (bl *irScalarBuilder) emptyMapLit(t ast.Node, wants []kind) (ir.Temp, kind, bool, bool) {
-	n := ir.NewMakeMap(bl.g.irNodePos(t), bl.f.NewTemp(), nil)
-	bl.b.Append(n)
-	bl.side(n.Dst(), irScalarSide{k: kindEmptyMap, pureMake: true})
-	parts := wants
-	if len(parts) != 2 {
-		parts = bl.checkedLiteralParts(t, tagMap)
+	// kindInvalid: sentinel — no position's kind is given.
+	want := kindInvalid
+	if len(wants) == 2 {
+		want = bl.g.mapKind(wants[0], wants[1])
 	}
-	if len(parts) == 2 && irFullyTyped(parts[0]) && irFullyTyped(parts[1]) {
-		want := bl.g.mapKind(parts[0], parts[1])
-		if irRetainedMapKind(want) {
-			if v, k, ok := bl.coerceEmpty(t, n.Dst(), kindEmptyMap, want); ok && k == want {
-				return v, k, true, true
-			}
-		}
-	}
-	return n.Dst(), kindEmptyMap, true, true
+	return bl.emptyLiteral(t, mapSpreadJoin, want)
 }
 
 // mapUpdate builds `{..base, key => value}`, a map literal with one spread

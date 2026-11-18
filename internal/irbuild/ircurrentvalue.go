@@ -122,45 +122,39 @@ func (bl *irScalarBuilder) captureCurrent(t *ast.CurrentValue) (ir.Temp, kind, b
 	return dst, k, true, true
 }
 
-// emptyOf builds the empty collection of kind k: a list, set, map or vector.
+// emptyOf builds the empty collection of kind k: a list, set, map or
+// vector. It is the one constructor of an empty collection: a literal (`[]`,
+// `Set[]`, `{}`) is built at the kind the checker gave it (emptyLiteral), and
+// a value the builder makes for a position (a bare `..` at a missing key, a
+// std field's `[]` default) at the position's kind. The value has its kind
+// from the start; nothing retypes it later.
 func (bl *irScalarBuilder) emptyOf(at ast.Node, k kind) (ir.Temp, kind, bool, bool) {
 	pos := bl.g.irNodePos(at)
-	var v ir.Temp
-	var have kind
+	var dst ir.Temp
+	pure := false
 	switch {
-	case k.tag == tagList:
+	case k.tag == tagList && irRetainedValueKind(k):
 		c := ir.NewEmptyList(pos, bl.f.NewTemp(), nil)
 		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: kindEmptyList})
-		v, have = c.Dst(), kindEmptyList
-	case k.tag == tagMap:
+		dst = c.Dst()
+	case k.tag == tagMap && irRetainedMapKind(k):
 		c := ir.NewMakeMap(pos, bl.f.NewTemp(), nil)
 		bl.b.Append(c)
-		bl.side(c.Dst(), irScalarSide{k: kindEmptyMap, pureMake: true})
-		v, have = c.Dst(), kindEmptyMap
+		dst, pure = c.Dst(), true
+	case irRetainedVectorKind(k) || bl.g.irVectorValueKind(k):
+		c := ir.NewEmptyVector(pos, bl.f.NewTemp(), nil)
+		bl.b.Append(c)
+		dst = c.Dst()
+	case irRetainedSetKind(k):
+		c := ir.NewEmptySet(pos, bl.f.NewTemp(), nil)
+		bl.b.Append(c)
+		dst = c.Dst()
 	default:
-		if _, isVector := vectorElem(k); isVector {
-			c := ir.NewEmptyVector(pos, bl.f.NewTemp(), nil)
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: kindEmptyVector})
-			v, have = c.Dst(), kindEmptyVector
-			break
-		}
-		if _, isSet := setElem(k); isSet {
-			c := ir.NewEmptySet(pos, bl.f.NewTemp(), nil)
-			bl.b.Append(c)
-			bl.side(c.Dst(), irScalarSide{k: kindEmptySet})
-			v, have = c.Dst(), kindEmptySet
-			break
-		}
-		bl.g.dc.note("a bare `..` at a missing key of kind " + k.nomi())
+		bl.g.dc.note("an empty collection of kind " + k.nomi())
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	v, _, ok := bl.coerceEmpty(at, v, have, k)
-	if !ok {
-		return ir.NoTemp, kindInvalid, false, false
-	}
-	return v, k, false, true
+	bl.side(dst, irScalarSide{k: k, pureMake: pure})
+	return dst, k, true, true
 }
 
 // updateBuild lowers the struct update `{.., f: v}` at a position that holds

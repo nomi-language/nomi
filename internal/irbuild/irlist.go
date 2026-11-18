@@ -102,20 +102,7 @@ func irAnnotatedNominalList(t *ast.ListLit, want kind) bool {
 func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.Node, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if len(items) == 0 && tail == nil {
-		c := ir.NewEmptyList(bl.g.irNodePos(at), bl.f.NewTemp(), nil)
-		bl.b.Append(c)
-		// The checker types `[]` from where it sits (`return []` after a
-		// `return [x]`, `break []` against a loop's `List<Int>` state, the
-		// `[]` in `(1, []) == (1, [2])`). When it solved the element type,
-		// the literal is that list, so every position compares it as one.
-		if parts := bl.checkedLiteralParts(at, tagList); len(parts) == 1 && irFullyTyped(parts[0]) {
-			want := bl.g.listKind(parts[0])
-			bl.side(c.Dst(), irScalarSide{k: kindEmptyList})
-			if v, k, ok := bl.coerceEmpty(at, c.Dst(), kindEmptyList, want); ok && k == want {
-				return v, k, true, true
-			}
-		}
-		return c.Dst(), kindEmptyList, true, true
+		return bl.emptyLiteral(at, listSpreadJoin, kindInvalid)
 	}
 	// kindInvalid: sentinel — no annotation supplies the element kind.
 	if want == kindInvalid && tail == nil {
@@ -230,6 +217,85 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: k})
 	return n.Dst(), k, false, true
+}
+
+// emptyLiteral builds the empty literal at (`[]`, `Set[]`, `Vector[]`, `{}`)
+// of shape's collection, at the kind the checker gave it (emptyOf). The
+// checker types an empty literal from where it sits (`return []` after a
+// `return [x]`, `break []` against a loop's `List<Int>` state, the `[]` in
+// `(1, []) == (1, [2])`), and closes an element type nothing determines
+// (internal/analysis's closed_vars.go), so the record says what the literal
+// holds.
+//
+// want, when it is a typed collection of shape's, is the kind of the
+// position the literal is lowered for. It types a literal the checker's
+// record does not: a copy the builder made of a literal (`Query[]` over its
+// list, `Json.Obj{}`'s anonymous map), which has no record, and a generic
+// struct's field default (`items: List<T> = []`), recorded in terms of the
+// struct's `T` and built for an instance.
+func (bl *irScalarBuilder) emptyLiteral(at ast.Node, shape spreadJoin, want kind) (ir.Temp, kind, bool, bool) {
+	k := bl.g.checkedKind(at)
+	if !shape.typed(k) || !irFullyTyped(k) {
+		k = want
+	}
+	if !shape.typed(k) || !irFullyTyped(k) {
+		return bl.emptySentinel(at, shape)
+	}
+	return bl.emptyOf(at, k)
+}
+
+// emptyLiteralShape reports whether n is an empty collection literal
+// emptyLiteral builds, and of which collection: `[]`, `Set[]`, `Vector[]`
+// or `{}`, with no name or a shape head, as the checker decided the
+// bracket's collection (ast.ListLit.Kind).
+func emptyLiteralShape(n ast.Node) (spreadJoin, bool) {
+	switch t := n.(type) {
+	case *ast.ListLit:
+		if len(t.Items) != 0 || len(t.Spreads) != 0 || (t.TypeName != nil && !t.ShapeHead) {
+			return spreadJoin{}, false
+		}
+		switch t.Kind {
+		case ast.SeqVector:
+			return vectorSpreadJoin, true
+		case ast.SeqSet:
+			return setSpreadJoin, true
+		}
+		return listSpreadJoin, true
+	case *ast.MapLit:
+		if len(t.Entries) != 0 || len(t.Spreads) != 0 || t.TypeName != nil {
+			return spreadJoin{}, false
+		}
+		return mapSpreadJoin, true
+	}
+	return spreadJoin{}, false
+}
+
+// emptySentinel is the untyped empty literal of shape, where neither the
+// checker's record nor the position types it.
+func (bl *irScalarBuilder) emptySentinel(at ast.Node, shape spreadJoin) (ir.Temp, kind, bool, bool) {
+	pos := bl.g.irNodePos(at)
+	var dst ir.Temp
+	pure := false
+	switch shape.empty {
+	case kindEmptyList:
+		c := ir.NewEmptyList(pos, bl.f.NewTemp(), nil)
+		bl.b.Append(c)
+		dst = c.Dst()
+	case kindEmptyMap:
+		c := ir.NewMakeMap(pos, bl.f.NewTemp(), nil)
+		bl.b.Append(c)
+		dst, pure = c.Dst(), true
+	case kindEmptyVector:
+		c := ir.NewEmptyVector(pos, bl.f.NewTemp(), nil)
+		bl.b.Append(c)
+		dst = c.Dst()
+	default:
+		c := ir.NewEmptySet(pos, bl.f.NewTemp(), nil)
+		bl.b.Append(c)
+		dst = c.Dst()
+	}
+	bl.side(dst, irScalarSide{k: shape.empty, pureMake: pure})
+	return dst, shape.empty, true, true
 }
 
 // irSpreadTailKind is a list whose element has a stored value type: the VM's
@@ -746,6 +812,11 @@ func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, k
 		// `{a: []}` where a `{a: List<Int>}` is expected: each field's value
 		// is lowered against its field type, as a tuple's items are.
 		return bl.recordMakeOf(sl, want)
+	}
+	if shape, empty := emptyLiteralShape(at); empty && shape.typed(want) {
+		// An empty literal is built at its recorded kind, or at want where
+		// it has no record of its own (emptyLiteral).
+		return bl.emptyLiteral(at, shape, want)
 	}
 	if ll, isList := at.(*ast.ListLit); isList && ll.Kind == ast.SeqList && len(ll.Spreads) == 0 && want.tag == tagList && want.comp != nil && len(want.comp.parts) == 1 &&
 		(want.comp.parts[0].tag == tagSeq || want.comp.parts[0].tag == tagFunc || irHeldKind(want.comp.parts[0]) || irTypedWithin(want.comp.parts[0])) && (ll.TypeName == nil || ll.ShapeHead) && len(ll.Items) != 0 {
