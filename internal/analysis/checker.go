@@ -7139,7 +7139,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		if pipeTry == nil && pipeAssertion == nil && !pipeDbg {
 			if ifExpr, ok := ungroupExpr(rhs).(*ast.If); ok && ifExpr.Cond == nil {
 				pipeIf = ifExpr
-				right = c.checkIfWithConditionType(ifExpr, left, expected)
+				right = c.checkIfWithConditionType(ifExpr, n.Left, left, expected)
 			}
 		}
 		if pipeTry == nil && pipeAssertion == nil && !pipeDbg && pipeIf == nil {
@@ -14102,7 +14102,7 @@ func (c *checker) checkIf(n *ast.If, expected Type) Type {
 		return c.checkIfBranches(n, condTy, expected, true, narrowSym, narrowTy)
 	}
 	c.settleTodo(n.Cond, TypeBool)
-	return c.checkIfWithConditionType(n, condTy, expected)
+	return c.checkIfWithConditionType(n, n.Cond, condTy, expected)
 }
 
 // reportIrrefutableIfPattern rejects `if Pattern = value` whose pattern
@@ -14151,9 +14151,12 @@ func (c *checker) outerValueNamed(n *ast.If, p *ast.IdentPattern) *Symbol {
 	return nil
 }
 
-func (c *checker) checkIfWithConditionType(n *ast.If, condTy Type, expected Type) Type {
+// checkIfWithConditionType checks n with a condition of type condTy, which
+// cond computes: n.Cond, or a pipe's piped value for a bare `if` stage,
+// which has none of its own. A wrong condition type is reported at cond.
+func (c *checker) checkIfWithConditionType(n *ast.If, cond ast.Node, condTy Type, expected Type) Type {
 	if condTy != nil && !TypesEqual(condTy, TypeBool) {
-		c.addErrorAt(n.Cond, fmt.Sprintf(
+		c.addErrorAt(cond, fmt.Sprintf(
 			"if condition must be Bool, got %s", condTy))
 	}
 	return c.checkIfBranches(n, condTy, expected, false, nil, nil)
@@ -20407,38 +20410,19 @@ func boundConformanceRecurses(ifaceName string) bool {
 // `impl TryFrom<Int> for Weekday`. OriginUnresolved keeps the bare-name
 // answer.
 func (c *checker) interfacesDeclaringMethod(typeName, origin, method string) []string {
-	if c == nil || c.fa == nil {
-		return nil
-	}
-	p := c.fa.Program()
-	seen := map[string]bool{}
 	var out []string
-	consider := func(ifaces map[string]bool) {
-		for iface := range ifaces {
-			if seen[iface] {
-				continue
-			}
-			if !p.ImplIndex.suppliesOrigin(origin, typeName, iface, p.unindexedOrigins) {
-				seen[iface] = true
-				continue
-			}
-			it, ok := c.reg.Lookup(iface).(*InterfaceType)
-			if !ok || it == nil {
-				continue
-			}
-			for _, m := range it.Methods {
-				if m.Name == method {
-					seen[iface] = true
-					out = append(out, iface)
-					break
-				}
+	for _, iface := range c.interfacesImplementedBy(typeName, origin) {
+		it, ok := c.reg.Lookup(iface).(*InterfaceType)
+		if !ok || it == nil {
+			continue
+		}
+		for _, m := range it.Methods {
+			if m.Name == method {
+				out = append(out, iface)
+				break
 			}
 		}
 	}
-	for _, ifaces := range c.fa.implsOf(typeName) {
-		consider(ifaces)
-	}
-	sort.Strings(out)
 	return out
 }
 
@@ -20466,7 +20450,7 @@ func (c *checker) interfacesWritingMethod(typeName, origin, method string) []str
 		seen[iface] = true
 	}
 	qualified := qualifyReceiver(c.fa, typeName, nil, c.fa.Program().entryOrigin())
-	for _, iface := range c.interfacesImplementedBy(typeName) {
+	for _, iface := range c.interfacesImplementedBy(typeName, origin) {
 		if seen[iface] {
 			continue
 		}
@@ -20513,18 +20497,24 @@ func (c *checker) providerInterface(typeName, iface string) (it *InterfaceType, 
 // `typeName` impl, per-file union project-wide, with NO requirement that the
 // checking file's type registry can resolve the interface.
 //
-// That is the whole difference from interfacesDeclaringMethod above, and it
-// exists because the registry requirement is a false negative rather than a
-// filter: an interface declared in a sibling file the current file never
-// imported is absent from `c.reg` while its impl IS in the project index, so
-// `interfacesDeclaringMethod` answers "no such interface" for an impl that
-// demonstrably exists. Callers that need the interface's own contract must
-// still resolve it; fromFragmentsRival needs only the (interface, receiver,
-// method) triple, which resolveConcreteImpl answers off the same index.
-func (c *checker) interfacesImplementedBy(typeName string) []string {
+// That is the whole difference from interfacesDeclaringMethod above, which
+// filters this list, and it exists because the registry requirement is a
+// false negative rather than a filter: an interface declared in a sibling
+// file the current file never imported is absent from `c.reg` while its impl
+// IS in the project index. Callers that need the interface's own contract
+// must still resolve it; fromFragmentsRival needs only the (interface,
+// receiver, method) triple, which resolveConcreteImpl answers off the same
+// index.
+//
+// origin is the receiver's declaring origin. An interface counts only when
+// the receiver supplies it by its own declaration (suppliesOrigin), so a
+// program's `type Shout` does not implement what another file's `Shout`
+// does. OriginUnresolved keeps the bare-name answer.
+func (c *checker) interfacesImplementedBy(typeName, origin string) []string {
 	if c == nil || c.fa == nil {
 		return nil
 	}
+	p := c.fa.Program()
 	seen := map[string]bool{}
 	var out []string
 	consider := func(ifaces map[string]bool) {
@@ -20533,7 +20523,9 @@ func (c *checker) interfacesImplementedBy(typeName string) []string {
 				continue
 			}
 			seen[iface] = true
-			out = append(out, iface)
+			if p.ImplIndex.suppliesOrigin(origin, typeName, iface, p.unindexedOrigins) {
+				out = append(out, iface)
+			}
 		}
 	}
 	for _, ifaces := range c.fa.implsOf(typeName) {
@@ -21401,17 +21393,17 @@ func (c *checker) checkedLiteralBuildOf(tagType Type) *ast.FuncDef {
 	return c.handlerImplOf(concreteTypeName(tagType), "CheckedLiteral", "build")
 }
 
-// literalTagType is the type the tag of the typed literal n names, so the
-// handler lookup compares each impl's receiver with it by identity
-// (ownReceiverImpls): a program's `struct Tag` does not take another
-// file's `impl CheckedLiteral<String, Tag> for Tag`. A tag that resolved
-// to no type of its own name (an alias) is a placeholder of that name,
-// which matches by name.
-func (c *checker) literalTagType(n *ast.TaggedString) Type {
-	if t := c.reg.Lookup(n.Tag); t != nil && concreteTypeName(t) == n.Tag {
+// literalTagType is the type tag, a typed literal's tag or the receiver of
+// a handler impl, names in this file, so the handler lookup compares each
+// impl's receiver with it by identity (ownReceiverImpls): a program's
+// `struct Tag` does not take another file's `impl CheckedLiteral<String,
+// Tag> for Tag`. A tag that resolved to no type of its own name (an alias)
+// is a placeholder of that name, which matches by name.
+func (c *checker) literalTagType(tag string) Type {
+	if t := c.reg.Lookup(tag); t != nil && concreteTypeName(t) == tag {
 		return t
 	}
-	return &DistinctType{Name: n.Tag}
+	return &DistinctType{Name: tag}
 }
 
 // checkOneLiteralHandler reports an `impl CheckedLiteral` for a type that
@@ -21429,7 +21421,7 @@ func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
 		return
 	}
 	tag := TypeExprBaseName(n.Receiver)
-	if resolveConcreteImpl(c.fa.Program(), "Literal", "from_fragments", &DistinctType{Name: tag}) == nil && c.literalImplOf(tag) == nil {
+	if resolveConcreteImpl(c.fa.Program(), "Literal", "from_fragments", c.literalTagType(tag)) == nil && c.literalImplOf(tag) == nil {
 		return
 	}
 	c.errors = append(c.errors, TypeError{
@@ -21514,7 +21506,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		// ImplFuncTypes index (the TypeMethods table doesn't carry
 		// interface-impl methods cross-module). The receiver is the type
 		// the tag names, compared with each impl's by identity.
-		tagType := c.literalTagType(n)
+		tagType := c.literalTagType(n.Tag)
 		impl := resolveConcreteImpl(c.fa.Program(), "Literal", "from_fragments", tagType)
 		if impl == nil {
 			impl = c.literalImplOf(n.Tag)
@@ -21794,8 +21786,8 @@ func (c *checker) fromFragmentsRival(tag string, handler *ast.FuncDef) (fromFrag
 	// `handler`, and the comparison excludes it by identity of declaration
 	// rather than by name. One rule for every interface, and no name string to
 	// get wrong.
-	for _, iface := range c.interfacesImplementedBy(tag) {
-		fd := resolveConcreteImpl(c.fa.Program(), iface, "from_fragments", &DistinctType{Name: tag})
+	for _, iface := range c.interfacesImplementedBy(tag, origin) {
+		fd := resolveConcreteImpl(c.fa.Program(), iface, "from_fragments", c.literalTagType(tag))
 		if fd == nil || (fd.Line == handler.Line && fd.Col == handler.Col) {
 			continue
 		}

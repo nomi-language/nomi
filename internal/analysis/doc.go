@@ -371,7 +371,7 @@
 // bare-name tables answer alone only where the receiver's origin is
 // unknown (a built-in primitive, a type parameter, a file the index did
 // not fold). So a type takes no operator, conversion, bound,
-// `Type.f` (interfacesDeclaringMethod) or typed-literal handler
+// `Type.f` (interfacesImplementedBy) or typed-literal handler
 // (literalTagType) from another file's or std's type of its name. A
 // struct, enum or distinct type declared inside a body has its
 // declaration's origin (BodyOrigin, file and position), which no impl can

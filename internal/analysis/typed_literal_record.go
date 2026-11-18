@@ -87,7 +87,7 @@ func (c *checker) checkedLiteralFailure(n *ast.TaggedString) Type {
 	}
 	build := c.fa.TargetLiteralBuilds[n]
 	if build == nil {
-		build = c.checkedLiteralBuildOf(c.literalTagType(n))
+		build = c.checkedLiteralBuildOf(c.literalTagType(n.Tag))
 	}
 	if build == nil {
 		return nil
