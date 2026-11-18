@@ -353,8 +353,10 @@ what is kept, so a command with other settings builds again.
 
 `std` holds the standard library's artifacts and `programs` the programs'.
 A program nothing has read for five days is removed by the next command
-that keeps one, which looks at most once an hour. The cache is safe to
-delete. `NOMI_ARTIFACT_CACHE=off` keeps and reads nothing, and
+that keeps one, which looks at most once an hour. A build of `nomi` keeps
+its own standard library artifacts, which go a day after the last command
+of that build read them, when another build writes its own. The cache is
+safe to delete. `NOMI_ARTIFACT_CACHE=off` keeps and reads nothing, and
 `NOMI_DEBUG_ARTIFACT_CACHE=1` says on stderr, for each command, whether it
 read a kept program and why not.
 
@@ -1739,7 +1741,7 @@ once.
 A program with `gopkg` bindings needs a Go toolchain, unless every binding is a first-party `lib/` module's (the SQLite and Postgres drivers, sqlkit, markdown, image, the password hashers) and the `nomi` is a release. Pure-Nomi programs and tests need none.
 
 - A release carries the `lib/` modules' Go side prebuilt, at the commit it was cut at: `nomi-lib`, which `nomi run`, `nomi test` and `nomi check` run such a program in, and `nomi-vm-lib`, which `nomi build` appends it to, for each native platform and `js/wasm`. They ship in a lib archive per platform beside the main one, which `nomi` downloads from its release the first time it needs it unless it is unpacked beside `nomi`, and they must come from the same commit as `nomi`. `nomi add` takes a `lib/` module at that commit, and `nomi update` moves every `lib/` module to it. A project that also has a binding of its own, or a `lib/` module at another commit, builds a wrapper with Go as below; with no Go, the error names the binding or the version, and for a version, that `nomi update` aligns it. `wasip1/wasm` has no prebuilt `lib/` runner, since modernc.org/sqlite does not build for it.
-- `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
+- `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). A wrapper is removed once its project is gone or nothing has used it for 14 days, which a command looks for at most once a day. The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
 - With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that ([The Go toolchain](#the-go-toolchain)).
 - A bound package may be in a module from the Go module cache, a dependency's included.
 - Go bindings build with `CGO_ENABLED=0`, so a `gopkg` naming a package that needs cgo, itself or through a package it imports, is a check error at the path: `` gopkg "example.com/app/wrap": needs cgo: it imports example.com/cdriver/internal/csql (...), whose files import "C", and Go bindings build with CGO_ENABLED=0 ``.
