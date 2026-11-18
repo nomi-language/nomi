@@ -707,6 +707,16 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 		rc.Callee.Qualifier.Kind == QualNone && v.fa.qualifierOf(acc.Object).Kind != QualNone {
 		v.report(n, "implicit", ElabCalleeUnclassified, name+": its qualifier not recorded")
 	}
+	switch q := rc.Callee.Qualifier; {
+	case q.Kind == QualType && q.Decl == nil && q.Std.IsZero():
+		// A type parameter whose symbol has no type reads as a type
+		// with no declaration.
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": its qualifier names no declaration")
+	case q.Kind == QualTypeParam && rc.Callee.Kind == CalleeInterface && rc.Callee.For == nil:
+		// A function's, an impl block's or a generic type's parameter:
+		// an instance substitutes the type the call is for.
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": the type parameter it is for not recorded")
+	}
 	v.checkImplReached(n, rc.Callee, name)
 }
 

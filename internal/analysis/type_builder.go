@@ -2030,8 +2030,31 @@ func buildImplBlockTypeParams(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBl
 		blockTP = map[string]*TypeParam_{}
 	}
 	mergeReceiverTypeParams(reg, n.Receiver, blockTP)
+	attachReceiverTypeParams(fa, n.Receiver, blockTP)
 	errs := applyWhereBoundsToTypeParams(fa, reg, blockTP, n.WhereClauses, "impl block")
 	return blockTP, errs
+}
+
+// attachReceiverTypeParams gives each type parameter a generic receiver
+// names without a `<T>` clause (`impl FromJson for List<T>`), whose symbol
+// the receiver's argument declares (inferReceiverTypeParams), its type: the
+// block's parameter, as buildTypeParamsWithFA gives a written one's. A name
+// that qualifies a call (`T.from_json(j)`) then resolves to the type
+// parameter (QualifierOfSymbol), as a function's own does.
+func attachReceiverTypeParams(fa *FileAnalysis, receiver ast.TypeExpr, blockTP map[string]*TypeParam_) {
+	if fa == nil {
+		return
+	}
+	for _, arg := range receiverGenericArgs(receiver) {
+		st, ok := arg.(*ast.SimpleType)
+		if !ok || blockTP[st.Name] == nil {
+			continue
+		}
+		pos := Pos{Line: st.Line, Col: st.Col}
+		if sym := fa.Definitions[pos]; sym != nil && sym.Kind == SymbolType && sym.Node == nil && sym.Name == st.Name {
+			fa.attachDeclType(pos, sym, blockTP[st.Name])
+		}
+	}
 }
 
 func mergeReceiverTypeParams(reg *TypeRegistry, receiver ast.TypeExpr, out map[string]*TypeParam_) {

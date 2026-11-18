@@ -93,3 +93,79 @@ end
 		t.Errorf("`x in xs` at T = Int reaches another block than `3 in xs`")
 	}
 }
+
+// A type parameter a generic receiver names without a `<T>` clause is a
+// type parameter to the record of a call it qualifies, as a function's own
+// and a block's written one are: in an interface's impl block (`impl Make
+// for Box<A>`) and in the type's own (`impl Box<A>`), the qualifier is the
+// parameter and the call is for it, so an instance resolves it.
+func TestCallee_ImplBlockTypeParamQualifies(t *testing.T) {
+	fa, errs := checkEntry(t, `interface Make
+    fn make() -> self
+end
+
+impl Make for Int
+    fn make() -> Int
+        1
+    end
+end
+
+struct Box<A>
+    v: A
+end
+
+impl Make for Box<A> where A: Make
+    fn make() -> Box<A>
+        Box{v: A.make()}
+    end
+end
+
+impl Box<A>
+    fn fresh() -> A where A: Make
+        A.make()
+    end
+end
+
+impl<B> Make for List<B> where B: Make
+    fn make() -> List<B>
+        [B.make()]
+    end
+end
+
+fn made<T>() -> T where T: Make
+    T.make()
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	byLine := callsByLine(fa)
+	atInt := func(p *analysis.TypeParam_) (analysis.Type, bool) {
+		return analysis.TypeInt, true
+	}
+	for _, c := range []struct {
+		what  string
+		line  int
+		param string
+	}{
+		{"A.make() in impl Make for Box<A>", 17, "A"},
+		{"A.make() in impl Box<A>", 23, "A"},
+		{"B.make() in impl<B> Make for List<B>", 29, "B"},
+		{"T.make() in fn made<T>", 34, "T"},
+	} {
+		rec := byLine[c.line]
+		if rec.Qualifier.Kind != analysis.QualTypeParam || rec.Qualifier.Param == nil || rec.Qualifier.Param.Name != c.param {
+			t.Errorf("%s: qualifier %+v, want the type parameter %s", c.what, rec.Qualifier, c.param)
+			continue
+		}
+		if rec.Kind != analysis.CalleeInterface || rec.For == nil || rec.For.String() != c.param {
+			t.Errorf("%s: kind %d For %v, want Make's function for %s", c.what, rec.Kind, rec.For, c.param)
+			continue
+		}
+		at := fa.CalleeAt(rec, atInt)
+		wantImplOf(t, c.what+" at Int", at, "Int")
+		if fd, ok := at.Decl.(*ast.FuncDef); !ok || fd.Name != "make" || !at.InProgram {
+			t.Errorf("%s at Int: Decl %T, want the program's fn make", c.what, at.Decl)
+		}
+	}
+}
