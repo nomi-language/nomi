@@ -137,7 +137,7 @@ func (bl *irScalarBuilder) structuralEqualCall(t *ast.Call, args irQualArgs) (ir
 		bl.side(c.Dst(), irScalarSide{k: kindBool})
 		return c.Dst(), true, true
 	}
-	if k != args.kinds[1] {
+	if k != args.kinds[1] || bl.g.recordNamesImpl(t) {
 		return ir.NoTemp, false, false
 	}
 	at := &ast.Binary{Op: "==", Left: t.Args[0], Right: t.Args[1], Line: t.Line, Col: t.Col}
@@ -181,7 +181,7 @@ func (g *gen) meetsByEquality(iface string, k kind) bool {
 // the irHashValueHost call: the hash a Map key of the type takes, so it
 // agrees with `==`. owned is false for any other operand.
 func (bl *irScalarBuilder) structuralHashCall(t *ast.Call, args irQualArgs) (ir.Temp, bool) {
-	if len(t.Args) != 1 || !args.ok || len(args.kinds) != 1 {
+	if len(t.Args) != 1 || !args.ok || len(args.kinds) != 1 || bl.g.recordNamesImpl(t) {
 		return ir.NoTemp, false
 	}
 	if !irScalarRangeKind(args.kinds[0]) && !irStdHandleKind(args.kinds[0]) && !irTypeWitnessKind(args.kinds[0]) && !bl.g.meetsByEquality("Hashable", args.kinds[0]) {

@@ -60,3 +60,13 @@ func formName(f analysis.OperatorForm) string {
 	}
 	return "none"
 }
+
+// recordNamesImpl reports whether the checker answered t, a qualified
+// interface call, by an impl of its operand's type (analysis.Callee.Form,
+// at the instance's types). Such a call is not structural, whether or not
+// the impl's function is in scope yet: in an import cycle's first pass a
+// std module is lowered before the members whose impls it calls
+// (lowerStdUnit), so the scope cannot say whether an impl exists.
+func (g *gen) recordNamesImpl(t *ast.Call) bool {
+	return g.calleeAt(t).Form == analysis.OperatorByImpl
+}

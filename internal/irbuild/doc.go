@@ -398,8 +398,12 @@
 // routines also serve calls with no answer recorded: those the builder
 // writes holding a kind alone (a main's failure rendering), a receiver
 // the checker left with an open variable, and a per-instance record a std
-// instance's frame cannot resolve. Under test `verifyCallForm` holds
-// each pick to the record where there is one.
+// instance's frame cannot resolve. A call whose record names an impl is
+// never answered structurally (`recordNamesImpl`), even where the impl's
+// function is not in scope yet: an import cycle's first pass lowers a std
+// module before the members whose impls it calls (`lowerStdUnit`), and
+// the answer must not depend on that order. Under test `verifyCallForm`
+// holds each pick to the record where there is one.
 //
 // Two sites lower code the checker never checked, and mark it so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count): the
