@@ -338,7 +338,7 @@ func LoadManifest(dir string) (*Manifest, error) {
 		}
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	return parseManifestData(data, path, isStdlibManifestDir(dir))
+	return parseManifestData(data, path, isStdlibManifestDir(dir), func() []string { return toolTables(dir) })
 }
 
 // ParseManifestData parses nomi.toml content from a byte slice and
@@ -353,14 +353,25 @@ func LoadManifest(dir string) (*Manifest, error) {
 //   - [module].name must not be "std" (reserved for the standard library).
 //   - [module].entry_points entries must be non-empty strings.
 //   - [module].entry_points must not contain duplicates.
+//   - Every table and key is one manifestFile declares (unknownManifestKey),
+//     except a top-level table named for a module the project requires,
+//     which belongs to that module's tools; a manifest given as bytes has
+//     no project, so none.
 func ParseManifestData(data []byte, sourceLabel string) (*Manifest, error) {
-	return parseManifestData(data, sourceLabel, false)
+	return parseManifestData(data, sourceLabel, false, nil)
 }
 
-func parseManifestData(data []byte, sourceLabel string, allowStdName bool) (*Manifest, error) {
+// parseManifestData is ParseManifestData. tools answers the names of the
+// tables that belong to other modules' tools (toolTables), asked only when
+// the manifest has a table it does not know.
+func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools func() []string) (*Manifest, error) {
 	var raw manifestFile
-	if err := toml.Unmarshal(data, &raw); err != nil {
+	md, err := toml.Decode(string(data), &raw)
+	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", sourceLabel, err)
+	}
+	if err := unknownManifestKey(data, md.Undecoded(), md, sourceLabel, tools); err != nil {
+		return nil, err
 	}
 	if strings.TrimSpace(raw.Module.Name) == "" {
 		return nil, fmt.Errorf("%s: [module] name is required (non-empty, non-whitespace)", sourceLabel)

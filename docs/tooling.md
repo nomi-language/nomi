@@ -425,6 +425,8 @@ Every key `nomi.toml` accepts:
 | `[i18n]` | `web_embedded` | The locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
 | `[money]` | `custom_currencies` | The custom currencies the module's literals may write ([`[money]`](#money)). |
 
+Any other table or key is an error at its line, naming the nearest key when one is close in spelling. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
+
 The two files are siblings; neither subsumes the other. Cross-module
 dependencies are Go's `require` directives: a required module whose root
 holds a `nomi.toml` is importable under its `[module].name` (spec §14). A
