@@ -2300,6 +2300,14 @@ func buildImplBlockTypes(fa *FileAnalysis, reg *TypeRegistry, n *ast.ImplBlock) 
 	blockTP, blockErrs := buildImplBlockTypeParams(fa, reg, n)
 	errs = append(errs, blockErrs...)
 
+	// The receiver's type, recorded with the declarations
+	// (TypeExprTypes), so a file built from its interface and never
+	// checked holds it as a checked one does. Its error is the checker's
+	// to report (checkImplReceiverDeclared).
+	if n.Receiver != nil {
+		_, _ = ResolveTypeExpr(n.Receiver, reg, blockTP, fa)
+	}
+
 	for _, item := range n.Items {
 		if once, ok := item.(*ast.OnceBinding); ok {
 			errs = append(errs, buildOnceTypeWithBase(fa, reg, once, blockTP)...)

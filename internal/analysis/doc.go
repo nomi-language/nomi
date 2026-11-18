@@ -901,7 +901,12 @@
 // (typingDecls); that share is kept (keptDecls.typeExprs) and starts the
 // table again whenever the bodies are rebuilt, since a recheck grafts the
 // new bodies into the old declaration nodes. A body's are recorded again
-// when the body is checked again. The stdlib's state writes the table with
+// when the body is checked again. A file built from its interface and never
+// checked (another file of a check against interfaces, which irbuild
+// declares to lower one file alone or a REPL input) holds that share
+// alone, so every type expression the lowering of a declaration reads is
+// resolved there, an impl block's receiver included (buildImplBlockTypes).
+// The stdlib's state writes the table with
 // the rest of each file's analysis. [VerifyElaboration] holds every type
 // expression of a checked file to a record, apart from the heads of
 // literals and patterns, which name a variant or the type the literal's
