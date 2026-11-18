@@ -6,9 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/nomi-language/nomi/hostadapt"
-	"github.com/nomi-language/nomi/rt"
 )
 
 // capabilityDiagnostics loads entry from a project of files and answers
@@ -32,7 +29,7 @@ func capabilityDiagnostics(t *testing.T, entry string, files map[string]string, 
 	return strings.ReplaceAll(ds.Error(), dir+string(filepath.Separator), ""), ds
 }
 
-const capabilityManifest = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nallow = [\"std::io\"]\n"
+const capabilityManifest = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\"]\n"
 
 // Each kind of edge that makes a call count is one exact diagnostic: at
 // the call, the headline naming who reaches what and what the list
@@ -51,7 +48,7 @@ fn main()
 end
 `, `main.nomi:7:14: this program reaches std::fs, and nomi.toml allows only std::io
 main.nomi:7:14: help: reached from ` + "`main`" + `
-main.nomi:7:14: help: add "std::fs" to allow under [capabilities] in nomi.toml, or remove the call`},
+main.nomi:7:14: help: add "std::fs" to std under [capabilities] in nomi.toml, or remove the call`},
 		{"a function passed as a value", `import
     std::io
     std::process.{self, Command}
@@ -70,7 +67,7 @@ fn main()
 end
 `, "main.nomi:7:8: this program reaches std::process, and nomi.toml allows only std::io\n" +
 			"main.nomi:7:8: help: reached from `main`; `main` uses `ls` as a value, which counts whether or not it is called\n" +
-			"main.nomi:7:8: help: add \"std::process\" to allow under [capabilities] in nomi.toml, or remove the call"},
+			"main.nomi:7:8: help: add \"std::process\" to std under [capabilities] in nomi.toml, or remove the call"},
 		{"an interface dispatch", `import
     std::io
     std::process.{self, Command}
@@ -109,7 +106,7 @@ fn main()
 end
 `, "main.nomi:26:12: this program reaches std::process, and nomi.toml allows only std::io\n" +
 			"main.nomi:26:12: help: reached from `main`; `main` calls `use`; `use` calls `go` through an interface, and any implementation of it counts, including `Shell.go`\n" +
-			"main.nomi:26:12: help: add \"std::process\" to allow under [capabilities] in nomi.toml, or remove the call"},
+			"main.nomi:26:12: help: add \"std::process\" to std under [capabilities] in nomi.toml, or remove the call"},
 		{"a Display body", `import
     std::io
     std::process.{self, Command}
@@ -130,7 +127,7 @@ fn main()
 end
 `, "main.nomi:12:12: this program reaches std::process, and nomi.toml allows only std::io\n" +
 			"main.nomi:12:12: help: reached from `main`; `main` displays a value, and any value may be displayed, so `impl Display for Job` counts\n" +
-			"main.nomi:12:12: help: add \"std::process\" to allow under [capabilities] in nomi.toml, or remove the call"},
+			"main.nomi:12:12: help: add \"std::process\" to std under [capabilities] in nomi.toml, or remove the call"},
 		{"a once", `import
     std::fs
     std::io
@@ -147,7 +144,7 @@ fn main()
 end
 `, "main.nomi:7:5: this program reaches std::fs, and nomi.toml allows only std::io\n" +
 			"main.nomi:7:5: help: reached from `main`; `main` reads `once config`, so its initializer counts; `once config` calls `load`\n" +
-			"main.nomi:7:5: help: add \"std::fs\" to allow under [capabilities] in nomi.toml, or remove the call"},
+			"main.nomi:7:5: help: add \"std::fs\" to std under [capabilities] in nomi.toml, or remove the call"},
 		{"a boot that takes a Startup", `import std::io
 
 struct App
@@ -163,7 +160,7 @@ fn main()
 end
 `, "main.nomi:7:4: this program reaches std::startup, and nomi.toml allows only std::io\n" +
 			"main.nomi:7:4: help: reached from the boot `boot`\n" +
-			"main.nomi:7:4: help: add \"std::startup\" to allow under [capabilities] in nomi.toml, or have the boot take no Startup"},
+			"main.nomi:7:4: help: add \"std::startup\" to std under [capabilities] in nomi.toml, or have the boot take no Startup"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -207,8 +204,8 @@ end
 	})
 	want := "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and nomi.toml allows it nothing outside the program\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
-		"pricing/rules.nomi:4:5: help: the program's own list, allow under [capabilities], does not allow std::fs either\n" +
-		"pricing/rules.nomi:4:5: help: add \"std::fs\" to \"example.com/pricing\" under [capabilities.modules] in nomi.toml and to allow under [capabilities], or remove the call"
+		"pricing/rules.nomi:4:5: help: the program's own list, std under [capabilities], does not allow std::fs either\n" +
+		"pricing/rules.nomi:4:5: help: add \"std::fs\" to \"example.com/pricing\" under [capabilities.modules] in nomi.toml and to std under [capabilities], or remove the call"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
@@ -217,42 +214,11 @@ end
 	}
 }
 
-// A Go binding is named by the package its gopkg imports. The table stands
-// in for the FFI wrapper's, so no Go is built.
-func TestCapabilityDiagnostic_AGoBinding(t *testing.T) {
-	table := HostTable(func(*hostadapt.Env) (map[string]hostadapt.Func, error) {
-		return map[string]hostadapt.Func{"upper": func(_ *rt.Frame, args []rt.Value) (rt.Value, error) { return args[0], nil }}, nil
-	})
-	got, ds := capabilityDiagnostics(t, "main.nomi", map[string]string{
-		"go.mod":    "module app\n\ngo 1.27.0\n",
-		"nomi.toml": capabilityManifest,
-		"main.nomi": `import std::io
-
-gopkg "app/ffi" as ffi
-
-fn upper(s: String) -> String go ffi.Upper
-
-fn main()
-    io.print(upper("hi"))
-end
-`,
-	}, WithHosts(table))
-	want := "main.nomi:5:4: this program reaches go:app/ffi, and nomi.toml allows only std::io\n" +
-		"main.nomi:5:4: help: reached from `main`; `main` calls `upper`\n" +
-		"main.nomi:5:4: help: add \"go:app/ffi\" to allow under [capabilities] in nomi.toml, or remove the call"
-	if got != want {
-		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
-	}
-	if len(ds) != 1 || ds[0].Args[0] != "go:app/ffi" {
-		t.Errorf("args %q, want go:app/ffi first", ds[0].Args)
-	}
-}
-
-// Tests are held to allow and allow_in_tests, and the help names
-// allow_in_tests.
+// Tests are held to std and std_in_tests, and the help names
+// std_in_tests.
 func TestCapabilityDiagnostic_FromATest(t *testing.T) {
 	got, _ := capabilityDiagnostics(t, "main.nomi", map[string]string{
-		"nomi.toml": capabilityManifest + "allow_in_tests = [\"std::fs\"]\n",
+		"nomi.toml": capabilityManifest + "std_in_tests = [\"std::fs\"]\n",
 		"main.nomi": `import
     std::io
     std::process.{self, Command}
@@ -270,7 +236,7 @@ end
 	})
 	want := "main.nomi:11:9: this program's tests reach std::process, and nomi.toml allows them only std::io, std::fs\n" +
 		"main.nomi:11:9: help: reached from test \"runs\"\n" +
-		"main.nomi:11:9: help: add \"std::process\" to allow_in_tests in nomi.toml, or remove the call"
+		"main.nomi:11:9: help: add \"std::process\" to std_in_tests under [capabilities] in nomi.toml, or remove the call"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
@@ -309,19 +275,19 @@ end
 // at its nomi.toml, and, when the project's lists allow the call, nothing
 // about them. When they do not allow it either, the help says which.
 func TestCapabilityDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
-	ownTable := "\n[capabilities]\nallow = [\"std::io\"]\n"
+	ownTable := "\n[capabilities]\nstd = [\"std::io\"]\n"
 	cases := []struct {
 		name, app, want string
 	}{
-		{"the project allows it", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nallow = [\"std::io\", \"std::fs\"]\n",
+		{"the project allows it", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\n",
 			"pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n" +
 				"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
-				"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to allow under [capabilities] in pricing/nomi.toml, or remove the call"},
+				"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to std under [capabilities] in pricing/nomi.toml, or remove the call"},
 		{"the project's lists deny it too", capabilityManifest + "\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::io\"]\n",
 			"pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n" +
 				"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
-				"pricing/rules.nomi:4:5: help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add \"std::fs\" to \"example.com/pricing\" under [capabilities.modules] and to allow under [capabilities]\n" +
-				"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to allow under [capabilities] in pricing/nomi.toml, or remove the call"},
+				"pricing/rules.nomi:4:5: help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add \"std::fs\" to \"example.com/pricing\" under [capabilities.modules] and to std under [capabilities]\n" +
+				"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to std under [capabilities] in pricing/nomi.toml, or remove the call"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -354,13 +320,13 @@ func listProblems(t *testing.T, files map[string]string) string {
 	return strings.ReplaceAll(ds.Error(), dir+string(filepath.Separator), "")
 }
 
-// A name in a dependency's own allow that names nothing is reported at its
+// A name in a dependency's own std that names nothing is reported at its
 // line in the dependency's nomi.toml, as one in the project's is; with no
 // project table the dependency's is not read at all.
 func TestCapabilityLists_ADependencysOwnEntries(t *testing.T) {
-	table := "\n[capabilities]\nallow = [\"std::fss\"]\n"
+	table := "\n[capabilities]\nstd = [\"std::fss\"]\n"
 	got := listProblems(t, dependencyFiles(capabilityManifest, table))
-	want := "pricing/nomi.toml:5: [capabilities] allow names std::fss, which is not a std module\n" +
+	want := "pricing/nomi.toml:5: [capabilities] std names std::fss, which is not a std module\n" +
 		`pricing/nomi.toml:5: help: did you mean "std::fs"?`
 	if got != want {
 		t.Errorf("problems:\n%s\nwant:\n%s", got, want)
@@ -376,16 +342,16 @@ func TestCapabilityLists_ADependencysOwnEntries(t *testing.T) {
 // naming both fixes. Either list satisfies it, and the key false or absent
 // requires nothing.
 func TestCapabilityLists_RequireModuleLists(t *testing.T) {
-	app := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nallow = [\"std::io\", \"std::fs\"]\nrequire_module_lists = true\n"
+	app := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\nrequire_module_lists = true\n"
 	got := listProblems(t, dependencyFiles(app, ""))
 	want := "app/nomi.toml:7: [capabilities] require_module_lists: example.com/pricing has no list\n" +
-		"app/nomi.toml:7: help: add \"example.com/pricing\" under [capabilities.modules] in nomi.toml, or give example.com/pricing a [capabilities] table with its own allow in its nomi.toml"
+		"app/nomi.toml:7: help: add \"example.com/pricing\" under [capabilities.modules] in nomi.toml, or give example.com/pricing a [capabilities] table with its own std in its nomi.toml"
 	if got != want {
 		t.Errorf("problems:\n%s\nwant:\n%s", got, want)
 	}
 	for _, c := range []struct{ name, app, table string }{
 		{"a project entry", app + "\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n", ""},
-		{"its own table", app, "\n[capabilities]\nallow = [\"std::fs\"]\n"},
+		{"its own table", app, "\n[capabilities]\nstd = [\"std::fs\"]\n"},
 		{"the key false", strings.Replace(app, "true", "false", 1), ""},
 		{"the key absent", strings.Replace(app, "require_module_lists = true\n", "", 1), ""},
 	} {

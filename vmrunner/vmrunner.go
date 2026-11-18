@@ -126,11 +126,9 @@ type config struct {
 	hosts    []HostTable
 	forEntry []func(entry string) HostTable
 	compiler func(root string) HostTable
-	// held says the host holds the program to allowed, passed as via names
-	// (WithCapabilities).
-	held    bool
-	allowed []string
-	via     string
+	// lists are the lists the host holds the program to
+	// (WithCapabilities, WithCapabilitiesFrom).
+	lists []heldList
 	// stop is WithStop's context, or nil.
 	stop context.Context
 }

@@ -203,8 +203,9 @@ func nomiLoad(ptr unsafe.Pointer, size int32) uint64 {
 	return nomiLoadWith(ptr, size, nil, 0)
 }
 
-// nomiLoadWith is nomiLoad with options, a JSON object: "allow" holds the
-// program to a list of names (vmrunner.WithCapabilities), and "timeout_ms"
+// nomiLoadWith is nomiLoad with options, a JSON object: "std" holds the
+// program to a list of std names and "host" its host functions to a list
+// of keys (vmrunner.WithCapabilitiesFrom), and "timeout_ms"
 // bounds the boot and is every later call's bound. Options for an embedded
 // program that an earlier call already booted are refused.
 //
@@ -218,7 +219,7 @@ func load(ptr unsafe.Pointer, size int32, optsPtr unsafe.Pointer, optsLen int32)
 	if size < 0 || size > 0 && ptr == nil || !okOpts {
 		return vmrunner.ErrorResult(errors.New("nomi_load was handed a negative length or a null pointer"))
 	}
-	opts, err := parseOptions("nomi_load_with", optsData, keyAllow, keyTimeout)
+	opts, err := parseOptions("nomi_load_with", optsData, keyStd, keyHost, keyTimeout)
 	if err != nil {
 		return vmrunner.ErrorResult(err)
 	}
@@ -233,13 +234,13 @@ func load(ptr unsafe.Pointer, size int32, optsPtr unsafe.Pointer, optsLen int32)
 	case size > 0 && embedded:
 		return vmrunner.ErrorResult(errors.New("this reactor carries the program `nomi build` embedded in it, " +
 			"so it loads no other. Load programs into a reactor `nomi build-vm --reactor` writes, which carries none"))
-	case size == 0 && (instance != nil || bootErr != nil) && (opts.held || opts.timeout > 0):
+	case size == 0 && (instance != nil || bootErr != nil) && (opts.std != nil || opts.host != nil || opts.timeout > 0):
 		return vmrunner.ErrorResult(errors.New("this reactor's program was booted by an earlier call, " +
 			"so nomi_load_with's options cannot hold it: pass them in the first call, an empty nomi_load_with"))
 	}
 	var with []vmrunner.Option
-	if opts.held {
-		with = append(with, vmrunner.WithCapabilitiesFrom(allowVia, opts.allow...))
+	if opts.std != nil || opts.host != nil {
+		with = append(with, vmrunner.WithCapabilitiesFrom(stdVia, opts.std, hostVia, opts.host))
 	}
 	ctx, cancel := bound(opts.timeout)
 	defer cancel()

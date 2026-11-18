@@ -13,8 +13,8 @@ import (
 
 // WithCapabilities holds the program to names: what it may reach outside
 // the machine, named as vmhost.WithCapabilities and nomi.toml's
-// [capabilities] lists name it (`std::fs`, `std::io`, `std::startup`), and
-// `host:<key>` for a crossing into a table passed with WithHosts. A
+// [capabilities] std lists name it (`std::fs`, `std::io`, `std::startup`),
+// and `host:<key>` for a crossing into a table passed with WithHosts. A
 // compiled image records no Go import path, so a `go` binding is named by
 // its key, `host:<key>`, and a `go:` name is refused. With no names the
 // program may reach nothing outside itself. Without this option nothing is
@@ -32,18 +32,53 @@ import (
 // its form only: the runner links no list of std modules, so a misspelled
 // module allows nothing rather than failing the load.
 func WithCapabilities(names ...string) Option {
-	return WithCapabilitiesFrom("vmrunner.WithCapabilities", names...)
+	return func(c *config) {
+		c.lists = append(c.lists, heldList{via: "vmrunner.WithCapabilities", names: append([]string{}, names...), std: true, host: true})
+	}
 }
 
-// WithCapabilitiesFrom is WithCapabilities for a host whose list reaches the
-// runner another way, which from names in errors: the wasip1 reactor passes
-// `nomi_load_with's "allow"`.
-func WithCapabilitiesFrom(from string, names ...string) Option {
-	return func(c *config) {
-		c.held = true
-		c.via = from
-		c.allowed = append([]string{}, names...)
+// WithCapabilitiesFrom is WithCapabilities for a host whose lists reach
+// the runner another way, as the wasip1 reactor's nomi_load_with options
+// do: std, when not nil, holds every call but a host function's to std
+// names, and stdVia names that list in errors; host, when not nil, holds
+// the host functions to the keys it lists, written without `host:`, and
+// hostVia names that list. With std given, a nil host allows no host
+// function, as WithCapabilities' list naming none does; with std nil, the
+// calls other than host functions are not held.
+func WithCapabilitiesFrom(stdVia string, std []string, hostVia string, host []string) Option {
+	if std != nil && host == nil {
+		host = []string{}
 	}
+	return func(c *config) {
+		if std != nil {
+			c.lists = append(c.lists, heldList{via: stdVia, names: append([]string{}, std...), std: true})
+		}
+		if host != nil {
+			names := make([]string, len(host))
+			for i, key := range host {
+				names[i] = "host:" + key
+			}
+			c.lists = append(c.lists, heldList{via: hostVia, names: names, host: true, keys: true})
+		}
+	}
+}
+
+// heldList is one list a host holds the program to: names, passed as via,
+// holding the host functions when host is set and every other call when
+// std is set. keys says the host wrote its host names as bare keys.
+type heldList struct {
+	via       string
+	names     []string
+	std, host bool
+	keys      bool
+}
+
+// holds reports whether l holds a call named name.
+func (l heldList) holds(name string) bool {
+	if strings.HasPrefix(name, "host:") {
+		return l.host
+	}
+	return l.std
 }
 
 // Edge is how the reach walk got from one function to the next
@@ -54,8 +89,8 @@ type Edge = vm.EdgeKind
 // the Edge that reached it.
 type ChainStep = vm.ChainStep
 
-// OutsideCall is one outside call a held program reaches that its list
-// does not allow.
+// OutsideCall is one outside call a held program reaches that a list does
+// not allow.
 type OutsideCall struct {
 	// Name is the call's name (internal/capability's rule): `std::` and the
 	// std module the code called, or `host:` and a crossing's key.
@@ -73,19 +108,19 @@ type OutsideCall struct {
 	// Chain is the functions from a root to the one holding the call,
 	// each with the Edge that reached it, outermost first.
 	Chain []ChainStep
+	// Allowed is the host's list that does not allow the call.
+	Allowed []string
+	// list is that list, for the help.
+	list heldList
 }
 
 // CapabilityError is a program refused because it reaches outside calls
-// the host's list (WithCapabilities) does not allow. Its text is one
+// the host's lists (WithCapabilities) do not allow. Its text is one
 // refusal per call, in vmhost's words, at the file and line the image
 // records.
 type CapabilityError struct {
-	// Calls is each call the list does not allow, in position order.
+	// Calls is each call a list does not allow, in position order.
 	Calls []OutsideCall
-	// Allowed is the host's list.
-	Allowed []string
-	// via is how the host passed the list, for the help.
-	via string
 }
 
 func (e *CapabilityError) Error() string {
@@ -94,32 +129,32 @@ func (e *CapabilityError) Error() string {
 		if i > 0 {
 			b.WriteString("\n")
 		}
-		b.WriteString(c.Site + ": " + capability.Message("this program reaches", c.Name, "the host", "", e.Allowed))
+		add := c.Name
+		if c.list.keys {
+			add = strings.TrimPrefix(add, "host:")
+		}
+		b.WriteString(c.Site + ": " + capability.Message("this program reaches", c.Name, "the host", "", c.Allowed))
 		b.WriteString("\n" + c.Site + ": help: " + vm.ReachText(c.Chain, c.Edge, c.Callee))
-		b.WriteString("\n" + c.Site + ": help: " + capability.HostAddHint(c.Name, e.via) + ", or " + capability.RemoveHint(c.Edge == vm.EdgeBoot))
+		b.WriteString("\n" + c.Site + ": help: " + capability.HostAddHint(add, c.list.via) + ", or " + capability.RemoveHint(c.Edge == vm.EdgeBoot))
 	}
 	return b.String()
 }
 
-// hold refuses the program in im when cfg holds it to a list
-// (WithCapabilities) and the list is wrong, or the program reaches an
-// outside call the list does not allow from roots and boots. hosts are the
-// tables the runner binds; compiler is std/compiler's, or nil.
+// hold refuses the program in im when cfg holds it to lists
+// (WithCapabilities) and a list is wrong, or the program reaches an
+// outside call a list that holds it does not allow from roots and boots.
+// hosts are the tables the runner binds; compiler is std/compiler's, or
+// nil.
 func (cfg *config) hold(im ir.Image, entry *ir.Module, roots []*ir.Func, boots []*ir.Symbol, hosts []HostTable, compiler HostTable) error {
-	if !cfg.held {
+	if len(cfg.lists) == 0 {
 		return nil
 	}
-	err := capability.CheckHostList(cfg.via, "vmrunner.WithHosts", cfg.allowed,
-		func() (map[string]bool, error) { return hostadapt.TableKeys(hosts...) },
-		func(name string) (string, string) {
-			if strings.HasPrefix(name, "go:") {
-				return "which a compiled program cannot name: it records no Go import path, so a runner names a Go binding by its key",
-					"allow it as host:<key>"
-			}
-			return "", ""
-		})
-	if err != nil {
-		return err
+	for _, l := range cfg.lists {
+		err := capability.CheckHostList(l.via, "vmrunner.WithHosts", "a compiled program records no Go import path and names a Go binding by its key, as host:<key>", l.names,
+			func() (map[string]bool, error) { return hostadapt.TableKeys(hosts...) }, nil)
+		if err != nil {
+			return err
+		}
 	}
 	if len(roots) == 0 && len(boots) == 0 {
 		return nil
@@ -143,20 +178,25 @@ func (cfg *config) hold(im ir.Image, entry *ir.Module, roots []*ir.Func, boots [
 	var refused []OutsideCall
 	for _, c := range vm.ReachedOutsideCalls(entry, im.Modules, roots, vm.EdgeRoot, boots, other) {
 		name := capability.Name(c.Std, "", hostadapt.DisplayName(c.Crossing))
-		if capability.Allows(cfg.allowed, name) {
-			continue
+		for _, l := range cfg.lists {
+			if !l.holds(name) || capability.Allows(l.names, nil, name, "") {
+				continue
+			}
+			refused = append(refused, OutsideCall{
+				Name:     name,
+				Site:     rt.DisplayPath(c.At.File()) + ":" + strconv.Itoa(c.At.Line()),
+				Callee:   hostadapt.DisplayName(c.Callee),
+				Crossing: hostadapt.DisplayName(c.Crossing),
+				Edge:     c.Edge,
+				Chain:    c.Chain,
+				Allowed:  l.names,
+				list:     l,
+			})
+			break
 		}
-		refused = append(refused, OutsideCall{
-			Name:     name,
-			Site:     rt.DisplayPath(c.At.File()) + ":" + strconv.Itoa(c.At.Line()),
-			Callee:   hostadapt.DisplayName(c.Callee),
-			Crossing: hostadapt.DisplayName(c.Crossing),
-			Edge:     c.Edge,
-			Chain:    c.Chain,
-		})
 	}
 	if len(refused) == 0 {
 		return nil
 	}
-	return &CapabilityError{Calls: refused, Allowed: cfg.allowed, via: cfg.via}
+	return &CapabilityError{Calls: refused}
 }

@@ -13,7 +13,10 @@ import (
 // CapabilityNotAllowedCode is the Code of the diagnostic for an outside
 // call nomi.toml's [capabilities] lists do not allow. Its Args are the
 // call's name (`std::fs`), the module over its list (its Go module path,
-// or "" for the program's list), and then each name that list allows.
+// or "" for the program's list), and then each name that list allows. For
+// a Go binding they are its name (`go:` and the package it binds), the
+// module that binds Go (NotAllowed.Binder), the one to list under `go`,
+// and then each module the list lets bind Go.
 const CapabilityNotAllowedCode = "capability-not-allowed"
 
 // CapabilityNotDeclaredCode is the Code of the diagnostic for an outside
@@ -53,14 +56,17 @@ func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
 	}
 	for _, r := range rs {
 		outside := p.OutsideCalls(r)
-		var declared map[string][]string
+		var declared map[string]*Capabilities
 		if p.capabilities != nil {
 			declared = p.declaredLists(outside)
 		}
-		for _, n := range notAllowedBy(outside, r.Tests != nil, p.capabilities, declared) {
+		for _, n := range notAllowedBy(outside, r.Tests != nil, p.capabilities, declared, p.projectModule()) {
 			add(n, r.Tests != nil)
 		}
-		for _, n := range notAllowedBy(outside, r.Tests != nil, host, nil) {
+		for _, n := range notAllowedBy(outside, r.Tests != nil, host, nil, p.projectModule()) {
+			if !p.hostHolds(n) {
+				continue
+			}
 			n.Host = true
 			add(n, r.Tests != nil)
 		}
@@ -101,12 +107,12 @@ func (p *Program) capabilityError(rs ...Roots) error {
 }
 
 // holdToHost refuses the program when the host holds it to a list
-// (WithCapabilities) and the list has a name that is not one, or the
+// (WithCapabilities, WithGo) and the list has a name that is not one, or the
 // program reaches a call the lists do not allow from anything a host can
 // run: main and the boot, every function the entry declares, which Call
 // may call, and the test cases.
 func (p *Program) holdToHost() error {
-	if !p.cfg.held {
+	if !p.cfg.held && !p.cfg.goHeld {
 		return nil
 	}
 	if err := p.hostCapabilityProblem(); err != nil {
@@ -132,7 +138,8 @@ func (p *Program) checkedRoots() []Roots {
 // notAllowedDiagnostic is the error for n, reached from tests when tests is
 // set: at the call, in the program's or a dependency's file, saying who
 // reaches what and what the list allows, how the call is reached, and
-// which list to add the name to.
+// which list to add what to: the call's name, or for a Go binding the
+// module that binds Go.
 func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagnostic {
 	path, line, col := n.at.File(), n.at.Line(), n.at.Col()
 	if call, ok := nodeAt(p.modulePath(path), line, col).(*ast.Call); ok {
@@ -142,15 +149,6 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 			line, col = l, c
 		}
 	}
-	who, them, list := "this program reaches", "", "allow"
-	switch {
-	case n.Host && tests:
-		who = "this program's tests reach"
-	case n.Over != "":
-		who, them, list = n.Over+" reaches", " it", fmt.Sprintf("%q under [capabilities.modules]", n.Over)
-	case tests:
-		who, them, list = "this program's tests reach", " them", "allow_in_tests"
-	}
 	holder := "nomi.toml"
 	switch {
 	case n.Host:
@@ -158,37 +156,66 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 	case n.Declared:
 		holder = "its own nomi.toml"
 	}
-	d := frontend.NewDiagnostic(path, p.sources[path], line, col, capability.Message(who, n.Name, holder, them, n.Allowed))
+	// item is what a list gains to allow the call, and program the
+	// program's list that holds it.
+	item, program, hostOption := n.Name, "std", "vmhost.WithCapabilities"
+	var message string
+	if n.Binder != "" {
+		item, program, hostOption = n.Binder, "go", "vmhost.WithGo"
+		message = capability.GoMessage(n.Binder, n.Name, holder, n.Allowed)
+	} else {
+		who, them := "this program reaches", ""
+		switch {
+		case n.Host && tests:
+			who = "this program's tests reach"
+		case n.Over != "":
+			who, them = n.Over+" reaches", " it"
+		case tests:
+			who, them = "this program's tests reach", " them"
+		}
+		message = capability.Message(who, n.Name, holder, them, n.Allowed)
+	}
+	if tests {
+		program += "_in_tests"
+	}
+	program += " under [capabilities]"
+	args := n.Over
+	if n.Binder != "" {
+		args = n.Binder
+	}
+	d := frontend.NewDiagnostic(path, p.sources[path], line, col, message)
 	d.Code = CapabilityNotAllowedCode
-	d.Args = append([]string{n.Name, n.Over}, n.Allowed...)
+	d.Args = append([]string{n.Name, args}, n.Allowed...)
 	d.Hints = append(d.Hints, vm.ReachText(n.Chain, n.Edge, n.Callee))
 	if n.Declared {
 		d.Code = CapabilityNotDeclaredCode
-		d.Hints = append(d.Hints, p.notDeclaredHints(n)...)
+		d.Hints = append(d.Hints, p.notDeclaredHints(n, item, program)...)
 		return d
 	}
 	if n.ProgramDenies {
-		d.Hints = append(d.Hints, fmt.Sprintf("the program's own list, allow under [capabilities], does not allow %s either", n.Name))
+		d.Hints = append(d.Hints, fmt.Sprintf("the program's own list, %s, does not allow %s either", program, n.Name))
 	}
-	add := fmt.Sprintf("add %q to %s in nomi.toml", n.Name, list)
+	add := fmt.Sprintf("add %q to %s in nomi.toml", item, program)
 	switch {
 	case n.Host:
-		add = capability.HostAddHint(n.Name, "vmhost.WithCapabilities")
-	case n.Over == "" && !tests:
-		add = fmt.Sprintf("add %q to allow under [capabilities] in nomi.toml", n.Name)
+		add = capability.HostAddHint(item, hostOption)
+	case n.Over != "":
+		add = fmt.Sprintf("add %q to %q under [capabilities.modules] in nomi.toml", item, n.Over)
 	}
 	if n.ProgramDenies {
-		add += " and to allow under [capabilities]"
+		add += " and to " + program
 	}
 	d.Hints = append(d.Hints, add+", or "+capability.RemoveHint(n.Edge == vm.EdgeBoot))
 	return d
 }
 
-// notDeclaredHints is the help for n, a call over its module's own list:
-// what the project's lists say of it when they do not allow it either, and
-// that the module declares less than its code reaches, so the fix is in
-// the module's own nomi.toml, named by its path.
-func (p *Program) notDeclaredHints(n NotAllowed) []string {
+// notDeclaredHints is the help for n, a call over its module's own list,
+// whose fix adds item to a list: what the project's lists say of it when
+// they do not allow it either, program being the project's list, and that
+// the module declares less than its code reaches, so the fix is in the
+// module's own nomi.toml, named by its path: item in its `std`, or for a Go
+// binding its own path in its `go`.
+func (p *Program) notDeclaredHints(n NotAllowed, item, program string) []string {
 	var hints []string
 	if n.EntryDenies || n.ProgramDenies {
 		var lists []string
@@ -196,15 +223,19 @@ func (p *Program) notDeclaredHints(n NotAllowed) []string {
 			lists = append(lists, fmt.Sprintf("to %q under [capabilities.modules]", n.Over))
 		}
 		if n.ProgramDenies {
-			lists = append(lists, "to allow under [capabilities]")
+			lists = append(lists, "to "+program)
 		}
 		hints = append(hints, fmt.Sprintf("the project's nomi.toml does not allow %s to it either; to allow it there, add %q %s",
-			n.Name, n.Name, strings.Join(lists, " and ")))
+			n.Name, item, strings.Join(lists, " and ")))
 	}
 	toml := "its nomi.toml"
 	if m := p.moduleAt(n.at.File()); m != nil {
 		toml = p.tomlName(m.root)
 	}
-	return append(hints, fmt.Sprintf("%s declares less than its code reaches, and the fix is in that module: add %q to allow under [capabilities] in %s, or remove the call",
-		n.Over, n.Name, toml))
+	own := "std"
+	if n.Binder != "" {
+		own = "go"
+	}
+	return append(hints, fmt.Sprintf("%s declares less than its code reaches, and the fix is in that module: add %q to %s under [capabilities] in %s, or remove the call",
+		n.Over, item, own, toml))
 }

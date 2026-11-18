@@ -149,9 +149,9 @@ func TestWithCapabilities_BadNames(t *testing.T) {
 		names []string
 		want  string
 	}{
-		{[]string{"files"}, `vmrunner.WithCapabilities: "files" is neither a std module ("std::fs") nor a Go package ("go:<import path>")`},
+		{[]string{"files"}, `vmrunner.WithCapabilities: "files" is not a std module; write one as an import does, such as "std::fs"`},
 		{[]string{"std::io", "std::io"}, "vmrunner.WithCapabilities lists std::io twice"},
-		{[]string{"go:example.com/pkg"}, "vmrunner.WithCapabilities names go:example.com/pkg, which a compiled program cannot name: it records no Go import path, so a runner names a Go binding by its key (allow it as host:<key>)"},
+		{[]string{"go:example.com/pkg"}, `vmrunner.WithCapabilities: "go:example.com/pkg" names a Go package; a compiled program records no Go import path and names a Go binding by its key, as host:<key>`},
 		{[]string{"host:lookup"}, "vmrunner.WithCapabilities names host:lookup, which no table passed with vmrunner.WithHosts answers (no table is passed with vmrunner.WithHosts)"},
 	}
 	for _, c := range cases {

@@ -17,7 +17,11 @@ import (
 // a `toml` tag, and each key a field of that table's struct (a map's keys
 // are free, as `[capabilities.modules]`'s module paths are). A table or key
 // the manifest holds and manifestFile does not is an error at its line, so
-// a misspelled key is never read as nothing.
+// a misspelled key is never read as nothing. The error names the nearest
+// key when one is close in spelling, except in a table whose field carries
+// a `keys` tag: there it says what each key holds instead, since keys of
+// one table that differ in a word are close in spelling and far in
+// meaning (`std_in_tests` and `go_in_tests`).
 //
 // A top-level table named for a module the project requires, or for the
 // project's own module, belongs to that module's tools (`nomi tool`), which
@@ -89,12 +93,27 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 			// A table nested in a known one that declares none.
 			return fmt.Errorf("%s: [%s] has no key `%s`; its keys are %s", at, k[0], k[1], keyList(keys))
 		}
+		if about := tableKeysText(k[0]); about != "" {
+			return fmt.Errorf("%s: [%s] has no key `%s`; %s", at, table, key, about)
+		}
 		if near := ClosestName(key, keys); near != "" {
 			return fmt.Errorf("%s: [%s] has no key `%s`; did you mean `%s`?", at, table, key, near)
 		}
 		return fmt.Errorf("%s: [%s] has no key `%s`; its keys are %s", at, table, key, keyList(keys))
 	}
 	return nil
+}
+
+// tableKeysText is the `keys` tag of table's field in manifestFile: what
+// each of its keys holds, or "".
+func tableKeysText(table string) string {
+	t := reflect.TypeOf(manifestFile{})
+	for i := 0; i < t.NumField(); i++ {
+		if f := t.Field(i); f.Tag.Get("toml") == table {
+			return f.Tag.Get("keys")
+		}
+	}
+	return ""
 }
 
 func tableList(tables map[string][]string) string {

@@ -1,6 +1,6 @@
 package main
 
-// The reactor's options: nomi_load_with's "allow" and "timeout_ms", and
+// The reactor's options: nomi_load_with's "std", "host" and "timeout_ms", and
 // nomi_call_with's "timeout_ms", driven under node:wasi and through
 // nomi-wasi.js.
 
@@ -60,13 +60,14 @@ end
 
 // TestBuildCommand_ReactorLoadsAndCallsWithOptions builds the reactor with
 // no program and two programs as .nomic files and drives the reactor's
-// option exports under node:wasi: a load held by "allow" that admits the
-// program and one that refuses it, naming the call; bad options, each an
+// option exports under node:wasi: a load held by "std" that admits the
+// program and one that refuses it, naming the call; "host" alone, which
+// holds only host functions; bad options, each an
 // error naming what is wrong; a call that never ends stopped by
 // nomi_call_with's timeout_ms, and by nomi_load_with's as every later
 // call's default, each followed by a call that runs, which shows the
 // program stays loaded; and main stopped the same way. Then nomi-wasi.js
-// passes allow and timeoutMs through its load options. Each stop is
+// passes std and timeoutMs through its load options. Each stop is
 // asserted by its answer, not its timing.
 func TestBuildCommand_ReactorLoadsAndCallsWithOptions(t *testing.T) {
 	if testing.Short() {
@@ -101,16 +102,19 @@ func TestBuildCommand_ReactorLoadsAndCallsWithOptions(t *testing.T) {
 		`allowed hello: {"ok":"Ada"}`,
 		"refused: error:greeter.nomi:4: this program reaches std::io, and the host allows nothing outside the program\n" +
 			"greeter.nomi:4: help: reached from `hello`\n" +
-			"greeter.nomi:4: help: add \"std::io\" to the names the host passes to nomi_load_with's \"allow\", or remove the call",
+			"greeter.nomi:4: help: add \"std::io\" to the names the host passes to nomi_load_with's \"std\", or remove the call",
 		`refused, then allowed: {"ok":["hello(name: String) -> String"]}`,
-		`unknown key: error:nomi_load_with has no option "allwo"; its options are "allow" and "timeout_ms"`,
-		`not an object: error:nomi_load_with: the options must be one JSON object, such as {"allow": ["std::io"], "timeout_ms": 500}`,
-		`allow not an array: error:nomi_load_with: "allow" must be an array of names, such as ["std::io"]; [] allows nothing`,
-		`a go name: error:nomi_load_with's "allow" names go:example.com/pkg, which a compiled program cannot name`,
-		`a misformed name: error:nomi_load_with's "allow": "files" is neither a std module`,
+		`host alone: {"ok":["hello(name: String) -> String"]}`,
+		`allow: error:nomi_load_with has no option "allow"; its options are "std", "host" and "timeout_ms"`,
+		`not an object: error:nomi_load_with: the options must be one JSON object, such as {"std": ["std::io"], "host": ["lookup"], "timeout_ms": 500}`,
+		`std not an array: error:nomi_load_with: "std" must be an array of std names, such as ["std::io"]; [] allows nothing`,
+		`a go name: error:nomi_load_with's "std": "go:example.com/pkg" names a Go package; a compiled program records no Go import path`,
+		`a misformed name: error:nomi_load_with's "std": "files" is not a std module`,
+		`a host name in std: error:nomi_load_with: "std" holds std names, and host:lookup is a host function; list its key, "lookup", in "host"`,
+		`a host key no table answers: error:nomi_load_with's "host" names host:lookup, which no table passed with vmrunner.WithHosts answers`,
 		`timeout zero: error:nomi_load_with: "timeout_ms" must be a whole number of milliseconds above 0, such as 500, not 0`,
 		`load endless: {"ok":["forever() -> Int","sleepy() -> Int","busy() -> Int","add(a: Int, b: Int) -> Int"]}`,
-		`a call's allow: error:nomi_call_with has no option "allow"; its options are "timeout_ms"`,
+		`a call's std: error:nomi_call_with has no option "std"; its options are "timeout_ms"`,
 		`a call's timeout not a number: error:nomi_call_with: "timeout_ms" must be a whole number of milliseconds above 0, such as 500, not "soon"`,
 		"forever with timeout_ms: error:the call to `forever` was stopped after 200 ms, its timeout_ms",
 		`add after the stop: {"ok":5}`,
@@ -122,8 +126,8 @@ func TestBuildCommand_ReactorLoadsAndCallsWithOptions(t *testing.T) {
 		`add under the load's timeout_ms: {"ok":3}`,
 		"main under the load's timeout_ms: 1",
 		`add after main: {"ok":9}`,
-		`nomi-wasi allow refused: greeter.nomi:4: this program reaches std::io, and the host allows only std::fs`,
-		`nomi-wasi allow admitted: "Bo"`,
+		`nomi-wasi std refused: greeter.nomi:4: this program reaches std::io, and the host allows only std::fs`,
+		`nomi-wasi std admitted: "Bo"`,
 		// nomi-wasi.js hands timeoutMs on as the reactor's timeout_ms.
 		"nomi-wasi timeoutMs: the call to `forever` was stopped after 200 ms, its timeout_ms",
 	}
@@ -219,22 +223,27 @@ const greeter = await readFile(greeterPath);
 const endless = await readFile(endlessPath);
 
 const a = await start();
-say("allowed", loadWith(a, greeter, JSON.stringify({ allow: ["std::io"] })));
+say("allowed", loadWith(a, greeter, JSON.stringify({ std: ["std::io"] })));
 say("allowed hello", callWith(a, "hello", ["Ada"]));
 
 const b = await start();
-say("refused", loadWith(b, greeter, JSON.stringify({ allow: [] })));
-say("refused, then allowed", loadWith(b, greeter, JSON.stringify({ allow: ["std::io"] })));
+say("refused", loadWith(b, greeter, JSON.stringify({ std: [] })));
+say("refused, then allowed", loadWith(b, greeter, JSON.stringify({ std: ["std::io"] })));
+
+const h = await start();
+say("host alone", loadWith(h, greeter, JSON.stringify({ host: [] })));
 
 const c = await start();
-say("unknown key", loadWith(c, greeter, JSON.stringify({ allwo: [] })));
+say("allow", loadWith(c, greeter, JSON.stringify({ allow: [] })));
 say("not an object", loadWith(c, greeter, "[]"));
-say("allow not an array", loadWith(c, greeter, JSON.stringify({ allow: "std::io" })));
-say("a go name", loadWith(c, greeter, JSON.stringify({ allow: ["go:example.com/pkg"] })));
-say("a misformed name", loadWith(c, greeter, JSON.stringify({ allow: ["files"] })));
+say("std not an array", loadWith(c, greeter, JSON.stringify({ std: "std::io" })));
+say("a go name", loadWith(c, greeter, JSON.stringify({ std: ["go:example.com/pkg"] })));
+say("a misformed name", loadWith(c, greeter, JSON.stringify({ std: ["files"] })));
+say("a host name in std", loadWith(c, greeter, JSON.stringify({ std: ["host:lookup"] })));
+say("a host key no table answers", loadWith(c, greeter, JSON.stringify({ std: ["std::io"], host: ["lookup"] })));
 say("timeout zero", loadWith(c, greeter, JSON.stringify({ timeout_ms: 0 })));
 say("load endless", loadWith(c, endless, "{}"));
-say("a call's allow", callWith(c, "add", [1, 1], JSON.stringify({ allow: [] })));
+say("a call's std", callWith(c, "add", [1, 1], JSON.stringify({ std: [] })));
 say("a call's timeout not a number", callWith(c, "add", [1, 1], JSON.stringify({ timeout_ms: "soon" })));
 say("forever with timeout_ms", callWith(c, "forever", [], JSON.stringify({ timeout_ms: 200 })));
 say("add after the stop", callWith(c, "add", [2, 3]));
@@ -249,18 +258,18 @@ say("add under the load's timeout_ms", callWith(d, "add", [1, 2]));
 say("main under the load's timeout_ms", String(d.nomi_main()));
 say("add after main", callWith(d, "add", [4, 5]));
 
-// nomi-wasi.js, beside the reactor, passes allow and timeoutMs on.
+// nomi-wasi.js, beside the reactor, passes std and timeoutMs on.
 const { loadRuntime } = await import(pathToFileURL(resolve(reactorPath, "..", "nomi-wasi.js")).href);
 const vm = await loadRuntime(reactorPath);
 const quiet = { onStdout: () => {}, onStderr: () => {} };
 try {
-  await vm.load(greeterPath, { ...quiet, allow: ["std::fs"] });
-  say("nomi-wasi allow refused", "resolved");
+  await vm.load(greeterPath, { ...quiet, std: ["std::fs"] });
+  say("nomi-wasi std refused", "resolved");
 } catch (e) {
-  say("nomi-wasi allow refused", e.message.split("\n")[0]);
+  say("nomi-wasi std refused", e.message.split("\n")[0]);
 }
-const admitted = await vm.load(greeterPath, { ...quiet, allow: ["std::io"] });
-say("nomi-wasi allow admitted", JSON.stringify(await admitted.call("hello", "Bo")));
+const admitted = await vm.load(greeterPath, { ...quiet, std: ["std::io"] });
+say("nomi-wasi std admitted", JSON.stringify(await admitted.call("hello", "Bo")));
 const bounded = await vm.load(endlessPath, { ...quiet, timeoutMs: 200 });
 try {
   await bounded.call("forever");

@@ -1,6 +1,7 @@
 package vmhost
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"os"
@@ -21,6 +22,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/std"
+	"golang.org/x/mod/modfile"
 )
 
 // Capability classes and the targets that lack them.
@@ -57,7 +59,9 @@ import (
 //     (`io.print`, `Task.spawn`, a std host function used as a value) by
 //     the module that declares it. A `go` binding is `go:` and the import
 //     path of the `gopkg` its declaration names, read from the declaring
-//     file's syntax (ffirun.BindingImportPath), so no `go` command runs. An
+//     file's syntax (ffirun.BindingImportPath), so no `go` command runs;
+//     the name tells a reader which binding it is, and a list holds it by
+//     its module, never by its package. An
 //     embedder's own `host fn` is `host:` and its key. The entry boot that
 //     takes a Startup reads the environment and the arguments: `std::startup`
 //     at the boot.
@@ -75,14 +79,19 @@ import (
 //     the edges say why a call counts.
 //
 // OutsideCallsNotAllowed holds those calls to nomi.toml's [capabilities]
-// lists (Capabilities): the program's list holds every call, and the
-// calls a module's files make are held as well to the project's entry for
-// that module and to the module's own allow, from the [capabilities]
-// table of its own nomi.toml (moduleAt). A call over more than one list is
-// reported once, over the first of the module's own list, the project's
-// entry for it and the program's list. A host's list (WithCapabilities) is
-// a program's list with no module lists, held beside nomi.toml's, and each
-// call over it is reported again, as the host's.
+// lists (Capabilities), one rule over every call (capability.Allows): a
+// Go binding is allowed when the project's `go` lists the module whose
+// file holds it (the project by its own module path, projectModule), and
+// any other call when the project's `std` holds its name. The calls a
+// dependency's files make are held as well to the project's entry for
+// that module, a std list, and to the module's own table from its own
+// nomi.toml (moduleAt): its `std`, and for a Go binding its `go` listing
+// its own path, which declares that it binds Go and never grants it. A
+// call over more than one list is reported once, over the first of the
+// module's own list, the project's entry for it and the program's list.
+// A host's lists (WithCapabilities, WithGo) are a program's lists with no
+// module lists, held beside nomi.toml's, and each call over them is
+// reported again, as the host's.
 //
 // CapabilityUses keeps its own report: it lifts each classed crossing to
 // the first call outside std on the path the walk first took, so a std
@@ -412,8 +421,9 @@ type OutsideCall struct {
 	// Name is what the call is named by: the std module the code called,
 	// as an import names it (`std::fs`, `std::net` for `net.dial` though it
 	// crosses through http's host functions), or `go:` and the Go import
-	// path for a `go` binding. An embedder's own `host fn` is `host:` and
-	// its key.
+	// path for a `go` binding, which says which binding it is; a list
+	// holds a binding by its Module. An embedder's own `host fn` is `host:`
+	// and its key.
 	Name string
 	// Module is the module charged for the call, the one whose file holds
 	// it: a dependency's Go module path, or "" for the program's own files.
@@ -490,12 +500,20 @@ type NotAllowed struct {
 	// [capabilities.modules] does not name it, or "" for the program's
 	// list.
 	Over string
-	// Declared reports that the list is the module's own: the allow under
-	// [capabilities] in Over's own nomi.toml, which the module declares
-	// for its own code.
+	// Declared reports that the list is the module's own: the [capabilities]
+	// table in Over's own nomi.toml, which the module declares for its own
+	// code: its `std`, or for a Go binding its `go`, which does not list
+	// the module itself.
 	Declared bool
-	// Allowed is the list Over is held to: the module's own allow, the
-	// project's entry for it, or the program's allow, with allow_in_tests
+	// Binder is, for a Go binding, the module whose code binds Go, by its
+	// path: the project's own module path for its own files
+	// (projectModule). It is "" for any other call.
+	Binder string
+	// Allowed is the list the call is held to. For a Go binding, the
+	// modules that list lets bind Go: the program's `go`, with
+	// `go_in_tests` when the roots are tests, or the module's own `go`.
+	// Otherwise the std names it holds: the module's own `std`, the
+	// project's entry for it, or the program's `std`, with `std_in_tests`
 	// when the roots are tests.
 	Allowed []string
 	// EntryDenies reports, for a call over a module's own list, that the
@@ -505,7 +523,7 @@ type NotAllowed struct {
 	// program's list does not allow it either.
 	ProgramDenies bool
 	// Host reports that the list is the one the host holds the program to
-	// (WithCapabilities), not nomi.toml's.
+	// (WithCapabilities, WithGo), not nomi.toml's.
 	Host bool
 }
 
@@ -514,14 +532,15 @@ type NotAllowed struct {
 // own lists, does not allow, in the order OutsideCalls answers them. Three
 // rules hold each call:
 //
-//   - the program's: its name is in Allow, with AllowInTests when r names
-//     tests, whichever module's file holds the call;
-//   - the project's for a module: a call in the files of a module with an
-//     entry under Modules is in that entry;
-//   - the module's own: a call in the files of a module whose own
-//     nomi.toml has a [capabilities] table is in that table's allow. Its
-//     allow_in_tests, its module lists and its require_module_lists are
-//     for its own builds.
+//   - the program's, whichever module's file holds the call: a Go binding's
+//     module is in Go, with GoInTests when r names tests; any other call's
+//     name is in Std, with StdInTests when r names tests;
+//   - the project's for a module: a call other than a Go binding, in the
+//     files of a module with an entry under Modules, is in that entry;
+//   - the module's own, for a module whose own nomi.toml has a
+//     [capabilities] table: a call other than a Go binding is in that
+//     table's std, and a Go binding needs its go to list the module
+//     itself. The rest of the table is for its own builds.
 //
 // A module with neither list is held by the program's rule alone. A call
 // over more than one list is reported once: over the module's own list
@@ -533,50 +552,68 @@ func (p *Program) OutsideCallsNotAllowed(r Roots, lists *Capabilities) []NotAllo
 		return nil
 	}
 	calls := p.OutsideCalls(r)
-	return notAllowedBy(calls, r.Tests != nil, lists, p.declaredLists(calls))
+	return notAllowedBy(calls, r.Tests != nil, lists, p.declaredLists(calls), p.projectModule())
 }
 
 // notAllowedBy is each of calls, reached from tests when tests is set, that
-// lists and declared do not allow, by OutsideCallsNotAllowed's rules.
-// declared is each module's own allow, by its Go module path
-// (declaredLists); nil holds no module to a list of its own.
-func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared map[string][]string) []NotAllowed {
+// lists and declared do not allow, by OutsideCallsNotAllowed's rules: the
+// one rule that holds a call to a list (capability.Allows), for every
+// list. declared is each module's own table, by its Go module path
+// (declaredLists); nil holds no module to a table of its own. project is
+// the project's module path, which the program's own Go bindings are
+// charged to.
+func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared map[string]*Capabilities, project string) []NotAllowed {
 	if lists == nil {
 		return nil
 	}
-	program := lists.Allow
+	std, goModules := lists.Std, lists.Go
 	if tests {
-		program = append(slices.Clone(lists.Allow), lists.AllowInTests...)
+		std = append(slices.Clone(lists.Std), lists.StdInTests...)
+		goModules = append(slices.Clone(lists.Go), lists.GoInTests...)
 	}
 	var out []NotAllowed
 	for _, c := range calls {
-		programDenies := !capability.Allows(program, c.Name)
+		binder := ""
+		if capability.BindsGo(c.Name) {
+			binder = cmp.Or(c.Module, project)
+		}
+		programDenies := !capability.Allows(std, goModules, c.Name, binder)
+		// An entry under [capabilities.modules] holds std names; Go is
+		// held by `go` alone.
 		entry, hasEntry := lists.Modules[c.Module]
-		entryDenies := c.Module != "" && hasEntry && !capability.Allows(entry, c.Name)
+		entryDenies := c.Module != "" && hasEntry && binder == "" && !capability.Allows(entry, nil, c.Name, binder)
 		own, hasOwn := declared[c.Module]
+		program := std
+		if binder != "" {
+			program = goModules
+		}
 		switch {
-		case c.Module != "" && hasOwn && !capability.Allows(own, c.Name):
-			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, Allowed: own, EntryDenies: entryDenies, ProgramDenies: programDenies})
+		case c.Module != "" && hasOwn && !capability.Allows(own.Std, own.Go, c.Name, binder):
+			allowed := own.Std
+			if binder != "" {
+				allowed = own.Go
+			}
+			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, Binder: binder, Allowed: allowed, EntryDenies: entryDenies, ProgramDenies: programDenies})
 		case entryDenies:
 			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Allowed: entry, ProgramDenies: programDenies})
 		case programDenies:
-			out = append(out, NotAllowed{OutsideCall: c, Allowed: program})
+			out = append(out, NotAllowed{OutsideCall: c, Binder: binder, Allowed: program})
 		}
 	}
 	return out
 }
 
-// declaredLists is the own allow of each module whose files hold one of
-// calls and whose own nomi.toml has a [capabilities] table, by its Go
-// module path (moduleAt).
-func (p *Program) declaredLists(calls []OutsideCall) map[string][]string {
-	out := map[string][]string{}
+// declaredLists is the own [capabilities] table of each module whose files
+// hold one of calls and whose own nomi.toml has one, by its Go module path
+// (moduleAt).
+func (p *Program) declaredLists(calls []OutsideCall) map[string]*Capabilities {
+	out := map[string]*Capabilities{}
 	for _, c := range calls {
 		if _, done := out[c.Module]; done || c.Module == "" {
 			continue
 		}
 		if m := p.moduleAt(c.at.File()); m != nil && m.declares() {
-			out[c.Module] = m.manifest.Capabilities.Allow
+			out[c.Module] = m.manifest.Capabilities
 		}
 	}
 	return out
@@ -621,6 +658,31 @@ func (p *Program) moduleOf(path string) string {
 	return ""
 }
 
+// projectModule is the module path the project's own files are charged to
+// for a Go binding, the name the project's `go` and WithGo list it by: its
+// go.mod's module path; without one, its nomi.toml's `[module].name`; with
+// neither, its entry's module name, which is the name LoadSource is given
+// (`LoadSource("rule", ...)` is `rule`) and a lone file's name without
+// `.nomi`.
+func (p *Program) projectModule() string {
+	p.projectOnce.Do(func() {
+		if p.prog.Root != "" {
+			if data, err := os.ReadFile(filepath.Join(p.prog.Root, "go.mod")); err == nil {
+				if path := modfile.ModulePath(data); path != "" {
+					p.project = path
+					return
+				}
+			}
+		}
+		if m := programManifest(p.prog.Root, p.cfg.manifest); m != nil && m.Name != "" {
+			p.project = m.Name
+			return
+		}
+		p.project = p.prog.Entry().Name
+	})
+	return p.project
+}
+
 // requiredModule is a module other than the project whose files a program
 // holds: a dependency.
 type requiredModule struct {
@@ -636,7 +698,8 @@ type requiredModule struct {
 }
 
 // declares reports whether m's own nomi.toml has a [capabilities] table,
-// whose allow is the list m declares for its own code.
+// whose std is the list m declares for its own code, and whose go lists m
+// when m binds Go.
 func (m *requiredModule) declares() bool {
 	return m.manifest != nil && m.manifest.Capabilities != nil
 }

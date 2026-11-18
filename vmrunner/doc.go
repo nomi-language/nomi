@@ -120,8 +120,9 @@
 // `nomi build-vm --reactor` copies out nomi-vm-reactor with nothing embedded
 // (image area length zero), so a host compiles it once, instantiates it per
 // script and hands each instance one .nomic through nomi_load, or
-// nomi_load_with, whose JSON options hold the script to a list of names
-// ("allow", WithCapabilities) and bound its boot and calls ("timeout_ms",
+// nomi_load_with, whose JSON options hold the script to a list of std
+// names and a list of host function keys ("std" and "host",
+// WithCapabilitiesFrom) and bound its boot and calls ("timeout_ms",
 // WithStop and the context Instance.Call takes); nomi_call_with bounds one
 // call. The reactor's package doc lists the options. A reactor with an
 // embedded program refuses nomi_load of another. Releases ship the
@@ -139,11 +140,14 @@
 // # Holding and bounding a program
 //
 // A host that loads programs it did not write holds each to a list of what
-// it may reach outside the machine (WithCapabilities, capability.go). The
+// it may reach outside the machine (WithCapabilities, capability.go), or
+// to a list of std names and one of host function keys, each holding only
+// its own kind of call (WithCapabilitiesFrom, the reactor's options). The
 // load runs the VM's reach walk (vm.ReachedOutsideCalls) over the decoded
 // image from everything a host can run (hostRoots: main, the boot, each
 // exported function with its converters) and refuses, before the boot, any
-// outside call the list does not allow. The rule that names a call and the
+// outside call a list that holds it does not allow. The rule that names a
+// call and the
 // check against the list are internal/capability's, which vmhost calls for
 // nomi.toml's lists and its own host list, and the refusal reads in
 // vmhost's words, at the file and line the image records, since a runner

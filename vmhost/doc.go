@@ -44,9 +44,11 @@
 //
 // A host that runs code it did not write, such as a pricing rule a user
 // uploads, loads it with [WithCapabilities] and the names of what it may
-// reach outside the machine, the names nomi.toml's [capabilities] lists
-// use (`std::io`, `go:<import path>`) and `host:<key>` for the host's own
-// functions. With no names the program may reach nothing:
+// reach outside the machine, the names nomi.toml's std lists use
+// (`std::io`, `std::startup`) and `host:<key>` for the host's own
+// functions, and with [WithGo] and the modules whose code may bind Go, as
+// nomi.toml's `go` names them. With no names the program may reach
+// nothing:
 //
 //	p, err := vmhost.LoadSource("rule", src, vmhost.WithCapabilities())
 //	rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
@@ -67,19 +69,26 @@
 // holds before it, and a block's program was held when it loaded.
 // Evaluate refuses every effect already.
 //
-// nomi.toml's lists, when the project has a [capabilities] table, hold
-// each dependency's calls to three lists: the project's allow, the
-// project's entry for the module, and the allow under [capabilities] in
-// the module's own nomi.toml (moduleAt reads it, once per module). A call
-// over several is reported once, over the module's own list first
+// One rule holds a call to a table of lists (capability.Allows, through
+// notAllowedBy): a `go` binding by the module whose files hold it, which
+// the table's go must list (the project by its own module path,
+// projectModule), and any other call by its name, which the table's std
+// must hold. nomi.toml's lists, when the project has a [capabilities]
+// table, hold each dependency's calls to three tables: the project's, the
+// project's entry for the module (a std list, which says nothing of Go),
+// and the [capabilities] table in the module's own nomi.toml (moduleAt
+// reads it, once per module), whose go declares that the module binds Go
+// by listing its own path and never grants it. A call over several is
+// reported once, over the module's own list first
 // (CapabilityNotDeclaredCode, whose help puts the fix in that module),
-// then the project's entry, then the project's allow
-// (OutsideCallsNotAllowed). The dependency's own names are checked by the
-// code that checks the project's, at its own nomi.toml, and
+// then the project's entry, then the project's lists
+// (OutsideCallsNotAllowed). The dependency's own std names are checked by
+// the code that checks the project's, at its own nomi.toml, and
 // require_module_lists is checked there too, over the modules whose files
-// the program holds (requiredModules). A host's list is never a
-// dependency's: a program held only by WithCapabilities reads no
-// dependency's table.
+// the program holds (requiredModules). A host's lists are never a
+// dependency's: a program held only by WithCapabilities and WithGo reads
+// no dependency's table. With WithGo alone the host holds only Go
+// bindings (hostHolds).
 //
 // What the list does not confine is in WithCapabilities' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go
@@ -90,8 +99,8 @@
 // loads compiled programs (vmrunner.WithCapabilities, the wasip1 reactor's
 // nomi_load_with) holds them with the same names, walk and words, over the
 // decoded image. vmhost adds what only it can read: a `go` binding's
-// package from source, the std modules a name may be, and nomi.toml's
-// lists.
+// package from source, which names the call for a reader, the module its
+// file is in, the std modules a name may be, and nomi.toml's lists.
 //
 // # The engine and nomi check
 //

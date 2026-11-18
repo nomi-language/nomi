@@ -519,7 +519,7 @@ A Nomi module is built on a Go module, which is why both use the word
 ## What a project may reach
 
 A project can list what its program may reach outside itself, such as
-files, the network, output and the clock. The list is `allow` in a
+files, the network, output and the clock. The list is `std` in a
 `[capabilities]` table in `nomi.toml`, and each entry is a std module as an
 import names it. `nomi check`, `run`, `test` and `build` refuse a program
 that reaches anything else, before it runs. This program only prints, so
@@ -540,7 +540,7 @@ name = "shop"
 entry_points = ["main"]
 
 [capabilities]
-allow = ["std::io"]
+std = ["std::io"]
 ```
 <!-- expect
 Total: 59.97
@@ -574,18 +574,20 @@ name = "shop"
 entry_points = ["main"]
 
 [capabilities]
-allow = ["std::io"]
+std = ["std::io"]
 ```
 <!-- expect
 main.nomi:8:10: this program reaches std::http, and nomi.toml allows only std::io
 main.nomi:8:10: help: reached from `main`; `main` calls `rate`
-main.nomi:8:10: help: add "std::http" to allow under [capabilities] in nomi.toml, or remove the call
+main.nomi:8:10: help: add "std::http" to std under [capabilities] in nomi.toml, or remove the call
 -->
 
 A call counts even in a branch that never runs, and the error says how the
 program reaches it. A dependency can declare its own list in its own
 `nomi.toml`, and a project with a list holds the dependency's code to it too.
-`require_module_lists = true` makes every dependency have one.
+`require_module_lists = true` makes every dependency have one. A module
+whose code binds Go runs it only when the project's `go` list names that
+module.
 [Capability lists](/tooling/building/#capability-lists)
 in the tooling reference covers lists for tests and for each dependency, and
 what counts as outside.
