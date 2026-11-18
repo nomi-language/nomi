@@ -200,7 +200,9 @@
 // (`stdFuncByID`). The plan is built by the code each kind of function
 // already had: `implItemPlan` for this gen's item, `siblingInstanceItemPlan`
 // for another gen's generic instance, `siblingSitePlan` and
-// `siblingOwnerPlanFor` for another file's, `siblingMethodPlan` for another
+// `siblingOwnerPlanFor` for another file's, `callerItemPlan` for a
+// program's item called from a std instance built for the program (a
+// derived `Maybe<Written>.hash` calling `Written`'s), `siblingMethodPlan` for another
 // gen's withheld function, `stdRecvItemPlan` for another file's impl on a
 // receiver no file declares (`impl Multiply<Shares, Decimal> for
 // Decimal`), `stdFuncPlan` and `stdSiblingShortPlan` for std's.

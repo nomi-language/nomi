@@ -255,3 +255,36 @@ func wantImplOfAt(t *testing.T, what string, c analysis.Callee, recv string) ana
 	wantImplOf(t, what, c, recv)
 	return c
 }
+
+// A record CalleeAt answers at an instance is the record of the function
+// that runs there, its std identity included: a std interface's function,
+// answered at a program's type, reaches the program's `fn`, which has none.
+func TestCalleeAt_AProgramsImplHasNoStdIdentity(t *testing.T) {
+	fa, errs := checkEntry(t, `struct P
+    n: Int
+end
+
+impl Hashable for P
+    fn hash(p: P) -> Int
+        p.n
+    end
+end
+
+fn hashed<T>(x: T) -> Int where T: Hashable
+    Hashable.hash(x)
+end
+`)
+	if len(errs) > 0 {
+		t.Fatalf("the checker rejects this source: %v", errs)
+	}
+	rec := callsByLine(fa)[12]
+	if rec.Kind != analysis.CalleeInterface || rec.Std.IsZero() {
+		t.Fatalf("Hashable.hash(x) on T: %+v, want std's interface function", rec)
+	}
+	p := fa.ModuleScope.Lookup("P").Type
+	at := fa.CalleeAt(rec, func(tp *analysis.TypeParam_) (analysis.Type, bool) { return p, tp.Name_ == "T" })
+	wantImplOf(t, "Hashable.hash at P", at, "P")
+	if !at.InProgram || !at.Std.IsZero() {
+		t.Errorf("Hashable.hash at P: InProgram %v Std %+v, want the program's fn with no std identity", at.InProgram, at.Std)
+	}
+}

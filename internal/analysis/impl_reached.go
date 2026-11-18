@@ -80,10 +80,13 @@ func (fa *FileAnalysis) withDeclaringFile(out Callee) Callee {
 }
 
 // withStd is out with its std identity (Callee.Std) when it reaches a
-// function no program file declares.
+// function no program file declares, and none when a program file does:
+// a record CalleeAt answers at an instance names another function than
+// the record it starts from.
 func (fa *FileAnalysis) withStd(out Callee) Callee {
 	switch out.Kind {
 	case CalleeFunction, CalleeHost, CalleeImpl, CalleeInterface:
+		out.Std = StdFunc{}
 		if !out.InProgram {
 			out.Std = fa.StdFuncOf(out.Decl)
 		}

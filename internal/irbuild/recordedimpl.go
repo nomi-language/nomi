@@ -381,14 +381,20 @@ func (g *gen) instanceIn(og *gen, k kind) (kind, bool) {
 }
 
 // recordedItemPlan is the call t of it, a function og registered: this
-// gen's own item (implItemPlan), another gen's item of a generic
-// receiver's instance (siblingInstanceItemPlan), else the site another
-// file's index holds for it, an impl's function (siblingSitePlan) or an
-// owner function (siblingOwnerPlanFor).
+// gen's own item (implItemPlan), inside a std instance built for a
+// program, the program's item (callerItemPlan), another gen's item of a
+// generic receiver's instance (siblingInstanceItemPlan), else the site
+// another file's index holds for it, an impl's function (siblingSitePlan)
+// or an owner function (siblingOwnerPlanFor).
 func (bl *irScalarBuilder) recordedItemPlan(t *ast.Call, args irQualArgs, og *gen, it *implItem, key string) *irQualPlan {
 	g := bl.g
 	if og == g {
 		return bl.implItemPlan(t, args, it, key)
+	}
+	if g.stdModule != "" && g.stdInsts != nil && g.stdInsts.caller != nil && og.stdModule == "" {
+		// `Hashable.hash(w)` in `Maybe<Written>`'s derived hash: the
+		// program's impl, called from the instance.
+		return bl.callerItemPlan(t, args, og, it, key)
 	}
 	if g.files == nil || g.fileUnit < 0 || g.reg == nil || it.impl == nil {
 		return nil

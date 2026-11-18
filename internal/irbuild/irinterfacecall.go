@@ -237,8 +237,20 @@ func (bl *irScalarBuilder) callerImplPlan(t *ast.Call, args irQualArgs, iface, m
 	if d == nil || !d.lowerable {
 		return nil
 	}
-	it := d.items[method]
-	if it == nil || !it.lowerable || irImplSource(it) == nil || len(it.params) != len(args.kinds) {
+	return bl.callerItemPlan(t, args, og, d.items[method], iface+"."+method)
+}
+
+// callerItemPlan is the call t, inside a std generic instance built for a
+// program, of it, an impl function og, one of the program's gens,
+// registered: named by the symbol og interned for it, over the kinds the
+// calling gen names its parameters and result by, which are the kinds the
+// instance's operands carry. name names the call.
+func (bl *irScalarBuilder) callerItemPlan(t *ast.Call, args irQualArgs, og *gen, it *implItem, name string) *irQualPlan {
+	s := bl.g.stdInsts
+	if s == nil || s.caller == nil || s.caller == bl.g || bl.g.stdModule == "" {
+		return nil
+	}
+	if it == nil || it.impl == nil || !it.impl.lowerable || !it.lowerable || irImplSource(it) == nil || len(it.params) != len(args.kinds) {
 		return nil
 	}
 	params, result := it.params, it.result
@@ -262,7 +274,7 @@ func (bl *irScalarBuilder) callerImplPlan(t *ast.Call, args irQualArgs, iface, m
 	if !bl.qualSignature(t, args, params, result) {
 		return nil
 	}
-	return &irQualPlan{token: it, name: iface + "." + method, result: result, sym: og.irCalleeSym(it, d.recv.nomi()+"."+it.name)}
+	return &irQualPlan{token: it, name: name, result: result, sym: og.irCalleeSym(it, it.impl.recv.nomi()+"."+it.name)}
 }
 
 // implForDecl is the one impl of iface any of gens registers for a
