@@ -193,7 +193,7 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 	}
 	for i := range values {
 		var ok bool
-		values[i], _, ok = bl.coerceEmpty(items[i], values[i], kinds[i], elem)
+		values[i], _, ok = bl.convertTo(items[i], values[i], kinds[i], elem)
 		if !ok {
 			bl.g.dc.note("a list element of kind " + kinds[i].nomi() + " where " + elem.nomi() + " is expected")
 			return no()
@@ -202,7 +202,7 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 	k := bl.g.listKind(elem)
 	if tail != nil {
 		var ok bool
-		rest, _, ok = bl.coerceEmpty(tail, rest, restKind, k)
+		rest, _, ok = bl.convertTo(tail, rest, restKind, k)
 		if !ok {
 			return no()
 		}
@@ -452,7 +452,7 @@ func (bl *irScalarBuilder) literalPartsOf(ty analysis.Type, shape spreadJoin) []
 
 // literalItemsCoerced is part j of collection literal at's checked type
 // (checkedLiteralParts), with each lowered item coerced to it in place
-// (coerceEmpty). It is the element kind of a set or vector literal, or a map
+// (convertTo). It is the element kind of a set or vector literal, or a map
 // literal's key or value kind, whose lowered items do not join to one of
 // their kinds, as a list literal's items take theirs. ok is false when the
 // checked type is not that collection or an item does not coerce; values
@@ -465,7 +465,7 @@ func (bl *irScalarBuilder) literalItemsCoerced(at ast.Node, shape spreadJoin, j 
 	want := parts[j]
 	coerced := make([]ir.Temp, len(values))
 	for i := range values {
-		v, _, ok := bl.coerceEmpty(items[i], values[i], kinds[i], want)
+		v, _, ok := bl.convertTo(items[i], values[i], kinds[i], want)
 		if !ok {
 			return kindInvalid, false
 		}
@@ -519,12 +519,17 @@ func (bl *irScalarBuilder) widenEmbedded(items []ast.Node, values []ir.Temp, kin
 	return true
 }
 
-// coerceEmpty preserves an empty collection's VM value while Go discharges
-// its element types through the native coercion routine. A value of an
-// embedded type widens into its retained `embeds` variant, as coerce does.
+// convertTo converts v, a value of kind have, to the representation a
+// position of kind want holds, where the two differ: a value of Infallible
+// retyped (neverAs), an embedded value widened into its `embeds` variant, a
+// value boxed into an interface or a conjunction, a record whose fields
+// enter by erasure, a collection or function relabelled to wider type
+// arguments, a function adapted to wider parameters, a source viewed as an
+// `Iter`, and a value rebuilt at wider type arguments. Where have is want it
+// answers v unchanged.
 //
 // When it answers ok, the kind it answers is want: a caller tests ok alone.
-func (bl *irScalarBuilder) coerceEmpty(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, kind, bool) {
+func (bl *irScalarBuilder) convertTo(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, kind, bool) {
 	if have == want {
 		return v, have, true
 	}
@@ -603,8 +608,8 @@ func (bl *irScalarBuilder) erasesUnboxed(want, have kind) bool {
 }
 
 // lowerWant lowers at as a value of kind want, coercing what it lowers to
-// (coerceEmpty) when that differs. When ok, the kind is want: every route
-// returns either a lowering of kind want or one coerceEmpty turned into it,
+// (convertTo) when that differs. When ok, the kind is want: every route
+// returns either a lowering of kind want or one convertTo turned into it,
 // so a caller compares nothing.
 func (bl *irScalarBuilder) lowerWant(at ast.Node, want kind) (ir.Temp, kind, bool, bool) {
 	v, k, mobile, ok := bl.lowerTypedOperand(at, want)
@@ -612,7 +617,7 @@ func (bl *irScalarBuilder) lowerWant(at ast.Node, want kind) (ir.Temp, kind, boo
 		return v, k, mobile, ok
 	}
 	have := k
-	v, k, ok = bl.coerceEmpty(at, v, k, want)
+	v, k, ok = bl.convertTo(at, v, k, want)
 	if !ok {
 		bl.g.dc.note("a value of kind " + have.nomi() + " where " + want.nomi() + " is expected")
 	}

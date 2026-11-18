@@ -539,7 +539,7 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 		if !ok {
 			return ir.NoTemp, false
 		}
-		v, _, ok = bl.coerceEmpty(seed, v, k, accK)
+		v, _, ok = bl.convertTo(seed, v, k, accK)
 		return v, ok
 	}
 	seedTemp := ir.NoTemp
@@ -1104,13 +1104,13 @@ func irMustHold(held bool, stage string, k kind) {
 }
 
 // coerceSeqElem is seq, a sequence of from, as a sequence of to, by the
-// covariant conversion coerceEmpty does (irbuild package doc, "Covariant
+// covariant conversion convertTo does (irbuild package doc, "Covariant
 // conversion"); seq itself where from is to.
 func (bl *irScalarBuilder) coerceSeqElem(at ast.Node, seq ir.Temp, from, to kind) (ir.Temp, bool) {
 	if from == to {
 		return seq, true
 	}
-	v, got, ok := bl.coerceEmpty(at, seq, seqKindIn(bl.g, from), seqKindIn(bl.g, to))
+	v, got, ok := bl.convertTo(at, seq, seqKindIn(bl.g, from), seqKindIn(bl.g, to))
 	if !ok || got != seqKindIn(bl.g, to) {
 		return ir.NoTemp, false
 	}

@@ -663,7 +663,7 @@ func (bl *irScalarBuilder) indirectCall(t *ast.Call) (ir.Temp, kind, bool, bool)
 		// Only the final operand may stay unforced. An assertion subject
 		// also forces it, because it names the final operand twice, in its
 		// row and in the call.
-		v, k, ok = bl.coerceEmpty(a, v, k, params[slot])
+		v, k, ok = bl.convertTo(a, v, k, params[slot])
 		if !ok {
 			return no()
 		}

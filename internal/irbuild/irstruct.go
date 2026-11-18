@@ -846,7 +846,7 @@ func (bl *irScalarBuilder) structMakeOf(t *ast.StructLit, d *typeDef) (ir.Temp, 
 			// An empty literal takes the field's kind, and a value of an
 			// embedded type widens into its `embeds` variant (embedWiden
 			// forces an impure one into a temporary first).
-			src, k, ok = bl.coerceEmpty(f.Value, src, k, fd.k)
+			src, k, ok = bl.convertTo(f.Value, src, k, fd.k)
 			mobile = mobile || ok
 		}
 		if !ok || (k != fd.k && !erased) {
@@ -954,7 +954,7 @@ func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool
 			return v, true
 		}
 	}
-	v, k, ok = bl.coerceEmpty(deflt, v, k, want)
+	v, k, ok = bl.convertTo(deflt, v, k, want)
 	if !ok {
 		return ir.NoTemp, false
 	}

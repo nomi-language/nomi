@@ -1440,7 +1440,7 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 		}
 		// Only the final operand may stay unforced; inside an assertion
 		// subject it is named twice, in its row and in the call.
-		if src, k, ok = bl.coerceEmpty(a, src, k, params[slot]); !ok {
+		if src, k, ok = bl.convertTo(a, src, k, params[slot]); !ok {
 			return no()
 		}
 		temps[slot], mobile[slot] = src, held
@@ -2042,7 +2042,7 @@ func (g *gen) stdOwnerUnshadowed(owner string) bool {
 // qualWidenEmbeds widens each operand of an embedded type whose parameter is
 // the enum that embeds it into its `embeds` variant, and views each source
 // whose parameter is an `Iter<T>` as that sequence (`Statement.join(parts,
-// sep)` over a list), as a direct call's operand is (coerceEmpty). changed
+// sep)` over a list), as a direct call's operand is (convertTo). changed
 // is false when no operand needed it, and args is then unchanged.
 // qualEraseSlotted is args with each operand whose slot is interface-typed,
 // and whose own kind is a concrete one that erases into it, entered at the
@@ -2062,7 +2062,7 @@ func (bl *irScalarBuilder) qualEraseSlotted(t *ast.Call, args irQualArgs, params
 		if slot < 0 || args.kinds[i] == params[slot] || !irHeldKind(params[slot]) {
 			continue
 		}
-		v, got, ok := bl.coerceEmpty(argExpr(t.Args[i]), args.temps[i], args.kinds[i], params[slot])
+		v, got, ok := bl.convertTo(argExpr(t.Args[i]), args.temps[i], args.kinds[i], params[slot])
 		if !ok {
 			return args, false
 		}
@@ -2098,7 +2098,7 @@ func (bl *irScalarBuilder) qualWidenEmbeds(t *ast.Call, args irQualArgs, params 
 		if i < len(t.Args) && !isNilNode(t.Args[i]) {
 			at = t.Args[i]
 		}
-		v, got, ok := bl.coerceEmpty(at, args.temps[i], k, params[i])
+		v, got, ok := bl.convertTo(at, args.temps[i], k, params[i])
 		if !ok {
 			return args, false
 		}

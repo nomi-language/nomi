@@ -1216,12 +1216,12 @@
 //   - an embedded type into its enum: a record around it.
 //   - a function that needs its argument or result converted another way:
 //     an adapter closure (`funcWiden`), which converts each argument and
-//     the result as `coerceEmpty` does.
+//     the result as `convertTo` does.
 //   - a collection into an `Iter`: a view.
 //
 // A value whose every element converts with no work is relabelled: the
 // builder returns it with one `ir.Copy` typed at the wider kind
-// (`relabels`, `irCopyRelabel`, irrelabel.go), in `coerceEmpty` before any
+// (`relabels`, `irCopyRelabel`, irrelabel.go), in `convertTo` before any
 // rebuild is tried and in `qualSignature`, so a std or sibling function's
 // argument passes as it is. Where the checker recorded the conversion, its
 // record decides (analysis.Conversion.Cost, `relabelsAt`): relabelled where

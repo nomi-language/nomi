@@ -950,7 +950,7 @@ func (bl *irScalarBuilder) variantCallOf(call *ast.Call, d *typeDef, v *variantD
 	if ok && k != v.payloads[0].k {
 		// An empty literal or a concrete implementer takes the payload's
 		// declared type (`Token.Render(Person{...})`).
-		arg, k, ok = bl.coerceEmpty(argNode, arg, k, v.payloads[0].k)
+		arg, k, ok = bl.convertTo(argNode, arg, k, v.payloads[0].k)
 	}
 	if !ok || k != v.payloads[0].k {
 		return ir.NoTemp, kindInvalid, false, false
@@ -1068,7 +1068,7 @@ func (bl *irScalarBuilder) variantFields(at ast.Node, t *ast.StructLit, d *typeD
 			bl.side(cp.Dst(), irScalarSide{k: k, copy: irCopyForce})
 			src = cp.Dst()
 		}
-		src, k, ok = bl.coerceEmpty(f.Value, src, k, target.k)
+		src, k, ok = bl.convertTo(f.Value, src, k, target.k)
 		if !ok {
 			return no()
 		}

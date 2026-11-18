@@ -46,7 +46,7 @@ func (bl *irScalarBuilder) listCallPlan(t *ast.Call, args irQualArgs, method str
 			}
 			continue
 		}
-		v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], k, lk)
+		v, got, ok := bl.convertTo(t.Args[i], args.temps[i], k, lk)
 		if !ok {
 			return nil
 		}

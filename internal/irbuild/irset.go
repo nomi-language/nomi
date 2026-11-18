@@ -113,7 +113,7 @@ func (bl *irScalarBuilder) setCallPlan(t *ast.Call, args irQualArgs, method stri
 		if i < fn.sets {
 			want = k
 		}
-		v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], have, want)
+		v, got, ok := bl.convertTo(t.Args[i], args.temps[i], have, want)
 		if !ok {
 			return nil
 		}

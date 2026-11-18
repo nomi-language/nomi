@@ -93,7 +93,7 @@ func (bl *irScalarBuilder) taggedLiteral(t *ast.TaggedString) (ir.Temp, kind, bo
 			if i != last && !mobile {
 				mobile = true
 			}
-			v, k, ok = bl.coerceEmpty(p.Expr, v, k, want)
+			v, k, ok = bl.convertTo(p.Expr, v, k, want)
 			if !ok {
 				return no()
 			}

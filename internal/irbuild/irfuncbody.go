@@ -1420,7 +1420,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// Only the final operand may stay unforced. Inside an assertion
 		// subject it is also forced, because it is named twice, in its row
 		// and in the call.
-		src, k, ok = bl.coerceEmpty(a, src, k, sig.params[slot])
+		src, k, ok = bl.convertTo(a, src, k, sig.params[slot])
 		if !ok {
 			return no()
 		}
@@ -3135,7 +3135,7 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 		// `v: Display = (7 as Display)`: the checker recorded the
 		// coercion at the `as` operand, so the value enters the interface
 		// here as any value entering a position of it does.
-		v, _, ok = bl.coerceEmpty(value, v, k, want)
+		v, _, ok = bl.convertTo(value, v, k, want)
 		if !ok {
 			return ir.NoTemp, kindInvalid, false
 		}

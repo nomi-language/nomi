@@ -239,7 +239,7 @@ func (bl *irScalarBuilder) updateEntry(value ast.Node, key, base ir.Temp, bk kin
 		if !ok {
 			return false
 		}
-		if v, k, ok = bl.coerceEmpty(value, v, k, vk); !ok {
+		if v, k, ok = bl.convertTo(value, v, k, vk); !ok {
 			return false
 		}
 		bl.b.Append(ir.NewCopy(pos, slot, v))
@@ -407,7 +407,7 @@ func (bl *irScalarBuilder) vectorUpdate(t *ast.ListLit) (ir.Temp, kind, bool, bo
 	if !ok {
 		return no()
 	}
-	if lit, lk, ok = bl.coerceEmpty(t, lit, lk, bk); !ok {
+	if lit, lk, ok = bl.convertTo(t, lit, lk, bk); !ok {
 		return no()
 	}
 	first, second := base, lit

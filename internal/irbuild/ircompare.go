@@ -234,17 +234,17 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 		if irEmbeddedIn(rk, lk) {
 			// `circle == shape`: the embedded value widens into its
 			// `embeds` variant, as it does entering a Shape position.
-			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)
+			lhs, lk, ok = bl.convertTo(t.Left, lhs, lk, rk)
 		} else if irEmbeddedIn(lk, rk) {
-			rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, lk)
+			rhs, rk, ok = bl.convertTo(t.Right, rhs, rk, lk)
 		} else if irHeldKind(lk) && !irHeldKind(rk) {
 			// `t == (1, "a")` with `t: Equatable`: the concrete value is
 			// boxed as the interface value it is compared with, and the two
 			// compare by their run-time types below (spec §12 *Interface
 			// values*).
-			rhs, rk, ok = bl.coerceEmpty(t.Right, rhs, rk, lk)
+			rhs, rk, ok = bl.convertTo(t.Right, rhs, rk, lk)
 		} else if irHeldKind(rk) && !irHeldKind(lk) {
-			lhs, lk, ok = bl.coerceEmpty(t.Left, lhs, lk, rk)
+			lhs, lk, ok = bl.convertTo(t.Left, lhs, lk, rk)
 		}
 	}
 	if !ok || lk != rk {

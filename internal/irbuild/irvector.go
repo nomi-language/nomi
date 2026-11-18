@@ -100,7 +100,7 @@ func (bl *irScalarBuilder) vectorCallPlan(t *ast.Call, args irQualArgs, method s
 				want = kindInt
 			}
 		}
-		v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], have, want)
+		v, got, ok := bl.convertTo(t.Args[i], args.temps[i], have, want)
 		if !ok {
 			return nil
 		}

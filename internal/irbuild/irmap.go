@@ -407,7 +407,7 @@ func (bl *irScalarBuilder) mapCallPlan(t *ast.Call, args irQualArgs, method stri
 		}
 		// A key entering an interface-valued key position (`Map.get(m, p)`
 		// for a `Map<Show, Int>`): erased or boxed as an argument is.
-		v, got, ok := bl.coerceEmpty(t.Args[1], args.temps[1], args.kinds[1], key)
+		v, got, ok := bl.convertTo(t.Args[1], args.temps[1], args.kinds[1], key)
 		if !ok {
 			return nil
 		}
@@ -420,7 +420,7 @@ func (bl *irScalarBuilder) mapCallPlan(t *ast.Call, args irQualArgs, method stri
 		if !irHoldsExistential(val) {
 			return nil
 		}
-		v, got, ok := bl.coerceEmpty(t.Args[2], args.temps[2], args.kinds[2], val)
+		v, got, ok := bl.convertTo(t.Args[2], args.temps[2], args.kinds[2], val)
 		if !ok {
 			return nil
 		}
@@ -474,7 +474,7 @@ func (bl *irScalarBuilder) mapAtSolvedExistential(t *ast.Call, v ir.Temp, have k
 // (recordedTypeArg), in place in args, where a later operand widened them
 // past it: `Map.put(m, "b", shape)` for m a `Map<String, Circle>` is a
 // `Map<String, Shape>`, and m converts to it as a user function's argument
-// would. False when a conversion the checker admitted is one coerceEmpty
+// would. False when a conversion the checker admitted is one convertTo
 // cannot do.
 func (bl *irScalarBuilder) mapOperandsAtSolved(t *ast.Call, args irQualArgs, method string) bool {
 	key, val := bl.g.recordedTypeArg(t, method, "K"), bl.g.recordedTypeArg(t, method, "V")
@@ -492,7 +492,7 @@ func (bl *irScalarBuilder) mapOperandsAtSolved(t *ast.Call, args irQualArgs, met
 		if have == want || have.tag != tagMap || !irRetainedMapKind(have) {
 			continue
 		}
-		v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], have, want)
+		v, got, ok := bl.convertTo(t.Args[i], args.temps[i], have, want)
 		if !ok {
 			return false
 		}

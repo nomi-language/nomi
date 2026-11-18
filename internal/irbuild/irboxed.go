@@ -38,7 +38,7 @@ import (
 // record (analysis.FileAnalysis.Coercions): the interface, the value's type
 // and the impl block. coerceRecorded makes the value from it, at an
 // annotated binding, a struct or record literal's field, a struct field's
-// default and a qualified call's operand; coerceEmpty, which every other
+// default and a qualified call's operand; convertTo, which every other
 // position converts through, names the record's impl when the expression
 // has one. A value enters an interface inside a conversion the checker
 // records as a whole, with no record of its own: a function's result

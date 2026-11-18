@@ -37,7 +37,7 @@ func (bl *irScalarBuilder) seqContainsPlan(t *ast.Call, args irQualArgs, owner s
 		return nil
 	}
 	for i, want := range []kind{seq, have} {
-		v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], args.kinds[i], want)
+		v, got, ok := bl.convertTo(t.Args[i], args.temps[i], args.kinds[i], want)
 		if !ok {
 			return nil
 		}

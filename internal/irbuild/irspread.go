@@ -137,7 +137,7 @@ func (bl *irScalarBuilder) collectSpread(at ast.Node, p spreadPart, join spreadJ
 		p = spreadPart{at: p.at, v: v, k: k}
 	}
 	if k, closed := bl.checkedSpreadKind(at, join); closed && join.typed(p.k) && p.k != k {
-		v, _, ok := bl.coerceEmpty(p.at, p.v, p.k, k)
+		v, _, ok := bl.convertTo(p.at, p.v, p.k, k)
 		if !ok {
 			bl.g.dc.note("a spread of kind " + p.k.nomi() + " in a literal of kind " + k.nomi())
 			return spreadPart{}, false
@@ -184,10 +184,10 @@ func (bl *irScalarBuilder) spreadKind(at ast.Node, heads []spreadPart, join spre
 // coerced to k first (an empty spread, `{}`, takes the literal's kind).
 func (bl *irScalarBuilder) joinSpreadParts(at ast.Node, a, b spreadPart, k kind, join spreadJoin) (spreadPart, bool) {
 	var ok bool
-	if a.v, a.k, ok = bl.coerceEmpty(a.at, a.v, a.k, k); !ok {
+	if a.v, a.k, ok = bl.convertTo(a.at, a.v, a.k, k); !ok {
 		return spreadPart{}, false
 	}
-	if b.v, b.k, ok = bl.coerceEmpty(b.at, b.v, b.k, k); !ok {
+	if b.v, b.k, ok = bl.convertTo(b.at, b.v, b.k, k); !ok {
 		return spreadPart{}, false
 	}
 	line, col := nodePos(at)
@@ -239,7 +239,7 @@ func (bl *irScalarBuilder) joinAll(at ast.Node, parts []spreadPart, k kind, join
 			}
 		}
 	}
-	if acc.v, acc.k, ok = bl.coerceEmpty(at, acc.v, acc.k, k); !ok {
+	if acc.v, acc.k, ok = bl.convertTo(at, acc.v, acc.k, k); !ok {
 		return no()
 	}
 	return acc.v, acc.k, false, true
@@ -363,7 +363,7 @@ func (bl *irScalarBuilder) mapSpreadLit(t *ast.MapLit) (ir.Temp, kind, bool, boo
 		next = end
 		if have && mapHasHole(&run) {
 			var ok bool
-			if acc.v, acc.k, ok = bl.coerceEmpty(acc.at, acc.v, acc.k, k); !ok {
+			if acc.v, acc.k, ok = bl.convertTo(acc.at, acc.v, acc.k, k); !ok {
 				return false
 			}
 			acc.v = bl.holdTemp(acc.at, acc.v, acc.k)

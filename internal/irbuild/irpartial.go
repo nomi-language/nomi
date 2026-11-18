@@ -388,7 +388,7 @@ func partialWrittenArg(held []ast.Node, slot int, k kind) (func(*irScalarBuilder
 	return func(child *irScalarBuilder) (ir.Temp, bool) {
 		v, vk, _, ok := child.lowerTypedOperand(arg, k)
 		if ok && vk != k {
-			v, vk, ok = child.coerceEmpty(arg, v, vk, k)
+			v, vk, ok = child.convertTo(arg, v, vk, k)
 		}
 		return v, ok && vk == k
 	}, true

@@ -18,12 +18,12 @@ import (
 // a Circle is the enum's record around the Circle record
 // (ir.NewMakeVariantEmbed), a List<Int> held as a Display is boxed, and a
 // Box<Int>'s descriptor names its type argument. So the value is rebuilt at
-// the wider type, not relabelled, each part converted by coerceEmpty (which
+// the wider type, not relabelled, each part converted by convertTo (which
 // boxes it, widens it into its enum, wraps a function or comes back here for
 // a nested value):
 //
 //   - a tuple, an anonymous record or a user generic struct is made again
-//     from its parts, each converted to the wider part (coerceEmpty, which
+//     from its parts, each converted to the wider part (convertTo, which
 //     widens an embedded value and comes back here for a nested one);
 //   - a generic enum instance (`Maybe`, `Result`, a user `Box<T>`) goes
 //     through an adapter function that matches each variant and makes it
@@ -43,7 +43,7 @@ import (
 // rebuildWidened answers v, a value of kind have, as a value of kind want,
 // where the two are the same tuple, record, generic struct, generic enum or
 // collection shape and each part converts. rebuilt is false when the shapes
-// differ or a part does not convert, and coerceEmpty then declines; the
+// differ or a part does not convert, and convertTo then declines; the
 // parts read before the failure stay in the block, as effect-free reads of v
 // whose results nothing uses.
 func (bl *irScalarBuilder) rebuildWidened(at ast.Node, v ir.Temp, have, want kind) (out ir.Temp, rebuilt bool) {
@@ -110,7 +110,7 @@ func irSameGeneric(a, b *typeDef) bool {
 // rebuildPart converts one part read off the value being rebuilt into the
 // wider part, as an argument enters its parameter.
 func (bl *irScalarBuilder) rebuildPart(at ast.Node, v ir.Temp, have, want kind) (ir.Temp, bool) {
-	out, k, ok := bl.coerceEmpty(at, v, have, want)
+	out, k, ok := bl.convertTo(at, v, have, want)
 	return out, ok && k == want
 }
 

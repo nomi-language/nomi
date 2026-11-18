@@ -789,7 +789,7 @@ func (bl *irScalarBuilder) appFieldStore(w *ast.With) bool {
 		// field's type, an embedded value widens and a concrete value
 		// enters its interface, as an argument enters its parameter.
 		have := vk
-		if val, vk, ok = bl.coerceEmpty(w.Value, val, vk, k); !ok {
+		if val, vk, ok = bl.convertTo(w.Value, val, vk, k); !ok {
 			bl.g.dc.note("an app-field write of kind " + have.nomi() + " where " + k.nomi() + " is the field's")
 			return false
 		}

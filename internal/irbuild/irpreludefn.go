@@ -21,7 +21,7 @@ func (bl *irScalarBuilder) preludeWithDefaultPlan(t *ast.Call, args irQualArgs, 
 		// `Maybe.with_default(Some(circle), shape)`: the checker solved T
 		// at the default's Shape, past the Maybe<Circle>, which converts
 		// to the Maybe<Shape> as a user function's argument would.
-		v, got, ok := bl.coerceEmpty(t.Args[0], args.temps[0], args.kinds[0], want)
+		v, got, ok := bl.convertTo(t.Args[0], args.temps[0], args.kinds[0], want)
 		if !ok || got != want {
 			return nil
 		}
@@ -41,7 +41,7 @@ func (bl *irScalarBuilder) preludeWithDefaultPlan(t *ast.Call, args irQualArgs, 
 		// (`(8 as Display)`, which lowers as the Int it holds) is boxed as
 		// that interface value. The operand slots are the caller's, so the
 		// converted temporary is what qualEmit passes.
-		if v, k, ok := bl.coerceEmpty(t.Args[1], args.temps[1], args.kinds[1], payload); ok && k == payload {
+		if v, k, ok := bl.convertTo(t.Args[1], args.temps[1], args.kinds[1], payload); ok && k == payload {
 			args.temps[1], args.kinds[1] = v, k
 		}
 	}

@@ -259,7 +259,7 @@ func (bl *irScalarBuilder) iterConstructor(t *ast.Call, args irQualArgs, method 
 		// `Iter.iterate((7 as Display), fn x -> x)`: the seed enters the
 		// step's parameter, an interface it implements, as an argument
 		// enters a parameter.
-		v, k, ok := bl.coerceEmpty(t.Args[0], args.temps[0], elem, funcParams(fk)[0])
+		v, k, ok := bl.convertTo(t.Args[0], args.temps[0], elem, funcParams(fk)[0])
 		if !ok {
 			return no()
 		}
