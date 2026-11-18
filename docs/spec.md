@@ -7698,7 +7698,10 @@ end
   impls are, a third file included, and for defaults the type inherits as for
   functions its impls write: two interfaces that each give `Dog` a default
   `speak` make `Dog.speak(rex)` ambiguous, whether or not the calling file
-  imports either.
+  imports either. Two interfaces of one name declared by two files are two
+  interfaces, and the error names each through its file: `type 'User' impl
+  'a.Show' and 'b.Show', which each declare 'show'`, qualified by interface as
+  `a.Show.show(u)`.
 - A type's own function may not share a name with a function its interface
   impls write, in any file or order, since Nomi does not overload. Beside `impl
   Multiply<Int, Box> for Box`, an inherent `fn multiply` is the error ``

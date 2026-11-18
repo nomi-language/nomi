@@ -8839,7 +8839,7 @@ func (c *checker) structFunctionNotFieldHint(st *StructType, field string, recei
 	if len(providers) < 2 {
 		owners = append(owners, st.Name)
 	}
-	owners = append(owners, providers...)
+	owners = append(owners, shownInterfaces(providers)...)
 	return fmt.Sprintf("`%s` is a function of `%s`, not a field; call it as %s",
 		field, st.Name, qualifiedCallSpellings(owners, field, receiver))
 }
@@ -9694,8 +9694,10 @@ func (c *checker) operatorInterfaceForCall(fn ast.Node) (operatorInterface, bool
 		// A user's `Money` with an inherent `add` is not std/money's
 		// `impl Add for Money`: the providers are the receiver's own.
 		origin := c.receiverOriginForReceiver(f.Object, recvName)
+		// An operator's interface is a name the prelude reserves, which no
+		// program declares twice, so its name is its identity.
 		for _, provider := range c.interfacesDeclaringMethod(recvName, origin, opIface.Method) {
-			if provider == opIface.Interface {
+			if provider.Name == opIface.Interface {
 				return opIface, true
 			}
 		}
@@ -9713,7 +9715,7 @@ func (c *checker) operatorInterfaceForCall(fn ast.Node) (operatorInterface, bool
 		}
 		if c.selfTypeName != "" {
 			for _, provider := range c.interfacesDeclaringMethod(c.selfTypeName, OriginUnresolved, f.Name) {
-				if provider == opIface.Interface {
+				if provider.Name == opIface.Interface {
 					return opIface, true
 				}
 			}
@@ -14635,18 +14637,18 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		// One origin for both spellings: the qualified form and the base form
 		// name the SAME declaration (`calendar.Error` and, under a selective
 		// import, `Error`), and only the registry resolves both.
+		// Each provider is an interface's identity, so impls of two
+		// interfaces of one name from two files (`a.Show`, `b.Show`) are
+		// two providers, named through their files.
 		recvOrigin := c.receiverOriginForReceiver(n.Object, tqTypeName, tqBaseName)
 		providers := c.interfacesWritingMethod(tqBaseName, recvOrigin, n.Field.Name)
 		if len(providers) >= 2 {
-			quoted := make([]string, len(providers))
-			for i, p := range providers {
-				quoted[i] = "'" + p + "'"
-			}
+			shown := shownInterfaces(providers)
 			c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
 				"type '%s' impl %s, which each declare '%s' — type-qualified '%s.%s(...)' is ambiguous; qualify by interface, e.g. '%s.%s(...)'",
-				tqTypeName, strings.Join(quoted, " and "), n.Field.Name,
-				tqTypeName, n.Field.Name, providers[0], n.Field.Name))
-			if it, _ := c.providerInterface(tqBaseName, providers[0]); it != nil {
+				tqTypeName, quoteNames(shown), n.Field.Name,
+				tqTypeName, n.Field.Name, shown[0], n.Field.Name))
+			if it := c.implementedInterface(tqBaseName, providers[0]); it != nil {
 				if ft := interfaceMethodFuncType(it, n.Field.Name); ft != nil {
 					return ft
 				}
@@ -14672,14 +14674,10 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		// the type's member as a function the impl writes is, so it is read
 		// from the interface's own declaration when this file names none.
 		if len(providers) == 1 {
-			if it, home := c.providerInterface(tqBaseName, providers[0]); it != nil {
+			if it := c.implementedInterface(tqBaseName, providers[0]); it != nil {
 				if ft := interfaceMethodFuncType(it, n.Field.Name); ft != nil {
 					if _, recorded := c.fa.References[fieldPos]; !recorded {
-						msym := c.lookupInterfaceMethodSymbol(providers[0], n.Field.Name)
-						if home != nil {
-							msym = interfaceMemberIn(home, providers[0], n.Field.Name)
-						}
-						if msym != nil {
+						if msym := c.fa.interfaceMemberAt(it, n.Field.Name); msym != nil {
 							c.fa.References[fieldPos] = msym
 						}
 					}
@@ -20418,143 +20416,190 @@ func boundConformanceRecurses(ifaceName string) bool {
 	}
 }
 
-// interfacesDeclaringMethod returns the sorted names of interfaces `typeName`
-// impl whose contract declares a method `method` — required methods and
-// defaults (open or final) count; inherent ops do not (they aren't contract
-// methods, so they're absent from InterfaceType.Methods). Backs type-qualified
-// resolution of inherited defaults (spec §12) and the *Function Name
-// Collisions* ambiguity check
+// interfacesDeclaringMethod returns the interfaces `typeName` impl, this
+// file's registry binds and whose contract declares a method `method`:
+// required methods and defaults (open or final) count; inherent ops do not
+// (they aren't contract methods, so they're absent from
+// InterfaceType.Methods). Backs type-qualified resolution of inherited
+// defaults (spec §12) and the *Function Name Collisions* ambiguity check
 // when two implemented interfaces declare the same method name.
+//
+// Each interface is its identity (interfacesImplementedBy), and it counts
+// here only where this file's binding of its name is that declaration
+// (visibleInterface): a file's own `Show` is not `a.Show`, which
+// interfacesWritingMethod reads from its own file.
 //
 // origin is the receiver's declaring origin. An interface counts only when
 // the receiver supplies it by its own declaration (suppliesOrigin): a
 // program's `enum Weekday` gets no `try_from` from another file's
 // `impl TryFrom<Int> for Weekday`. OriginUnresolved keeps the bare-name
 // answer.
-func (c *checker) interfacesDeclaringMethod(typeName, origin, method string) []string {
-	var out []string
-	for _, iface := range c.interfacesImplementedBy(typeName, origin) {
-		it, ok := c.reg.Lookup(iface).(*InterfaceType)
-		if !ok || it == nil {
-			continue
-		}
-		for _, m := range it.Methods {
-			if m.Name == method {
-				out = append(out, iface)
-				break
-			}
+func (c *checker) interfacesDeclaringMethod(typeName, origin, method string) []ifaceIdentity {
+	var out []ifaceIdentity
+	for _, id := range c.interfacesImplementedBy(typeName, origin) {
+		if it := c.visibleInterface(id); it != nil && interfaceMethodFuncType(it, method) != nil {
+			out = append(out, id)
 		}
 	}
 	return out
 }
 
+// visibleInterface is the declaration this file's registry binds id's name
+// to, where that is id's declaration, else nil. An id of no recorded origin
+// takes the binding whatever it is.
+func (c *checker) visibleInterface(id ifaceIdentity) *InterfaceType {
+	it, ok := c.reg.Lookup(id.Name).(*InterfaceType)
+	if !ok || it == nil || !sameNominalIdentity(it.Origin, it.Name, id.Origin, id.Name) {
+		return nil
+	}
+	return it
+}
+
 // interfacesWritingMethod is interfacesDeclaringMethod widened to the
-// interfaces this file cannot name: an impl in a third file, of an
-// interface this file never imported, still gives `Type.method` a second
-// meaning. Such an interface counts when an impl of it for this receiver
-// writes the method, the receiver compared by its declaring module
-// (QualifiedReceiver) so another file's same-named type does not.
+// interfaces this file does not name: an impl in a third file, of an
+// interface this file never imported or binds its name to another
+// declaration of, still gives `Type.method` a second meaning. Such an
+// interface counts when its declaration declares the method, read in its
+// own file (implementedInterface), or, where that cannot be read, when an
+// impl of it for this receiver writes the method, the receiver compared by
+// its declaring module (QualifiedReceiver) so another file's same-named
+// type does not.
 //
-// It counts too when the interface declares the method with a body that the
-// impl leaves unwritten: the receiver inherits that default, and spec §12
-// *Item kinds* makes an inherited default reachable through
-// the type exactly as a function the impl writes is, with no import of the
-// interface (`Square.describe(sq)` beside `Square.area(sq)`). The interface
-// is then read from its own declaration (FileAnalysis.unimportedInterface).
-func (c *checker) interfacesWritingMethod(typeName, origin, method string) []string {
+// A declared method counts with a body the impl leaves unwritten: the
+// receiver inherits that default, and spec §12 *Item kinds* makes an
+// inherited default reachable through the type exactly as a function the
+// impl writes is, with no import of the interface (`Square.describe(sq)`
+// beside `Square.area(sq)`).
+func (c *checker) interfacesWritingMethod(typeName, origin, method string) []ifaceIdentity {
 	out := c.interfacesDeclaringMethod(typeName, origin, method)
 	idx := c.fa.Program().ImplIndex
 	if idx == nil {
 		return out
 	}
-	seen := map[string]bool{}
-	for _, iface := range out {
-		seen[iface] = true
+	seen := map[ifaceIdentity]bool{}
+	for _, id := range out {
+		seen[id] = true
 	}
 	qualified := qualifyReceiver(c.fa, typeName, nil, c.fa.Program().entryOrigin())
-	for _, iface := range c.interfacesImplementedBy(typeName, origin) {
-		if seen[iface] {
-			continue
-		}
-		if _, visible := c.reg.Lookup(iface).(*InterfaceType); visible {
+	for _, id := range c.interfacesImplementedBy(typeName, origin) {
+		if seen[id] || c.visibleInterface(id) != nil {
 			// interfacesDeclaringMethod asked this one's own declaration.
 			continue
 		}
 		writes := false
-		for _, fn := range idx.IfaceMethodImpls[iface][method] {
-			if fn == nil || idx.ReceiverOf(fn) != typeName {
-				continue
+		if it := c.implementedInterface(typeName, id); it != nil {
+			writes = interfaceMethodFuncType(it, method) != nil
+		} else {
+			for _, fn := range idx.IfaceMethodImpls[id.Name][method] {
+				if fn == nil || idx.ReceiverOf(fn) != typeName {
+					continue
+				}
+				if !c.fa.sameReceiver(typeName, qualified, idx.QualifiedReceiver[fn]) {
+					continue
+				}
+				writes = true
+				break
 			}
-			if !c.fa.sameReceiver(typeName, qualified, idx.QualifiedReceiver[fn]) {
-				continue
-			}
-			writes = true
-			break
-		}
-		if !writes {
-			it, _ := c.fa.unimportedInterface(typeName, iface, method)
-			writes = it != nil
 		}
 		if writes {
-			seen[iface] = true
-			out = append(out, iface)
+			seen[id] = true
+			out = append(out, id)
 		}
 	}
-	sort.Strings(out)
+	sortIfaceIdentities(out)
 	return out
 }
 
-// providerInterface is the declaration of iface, an interface typeName
-// implements, that interfacesWritingMethod counted: the one this file names,
-// else the one the impl's own file names (FileAnalysis.unimportedInterface). home is the
-// file whose scope holds the interface's name, nil for this file.
-func (c *checker) providerInterface(typeName, iface string) (it *InterfaceType, home *FileAnalysis) {
-	if visible, ok := c.reg.Lookup(iface).(*InterfaceType); ok && visible != nil {
-		return visible, nil
+// implementedInterface is the declaration of id, an interface typeName
+// implements: read in id's declaring file, or, where no impl recorded which
+// declaration id is, the one this file names, else the one the impl's own
+// file names (FileAnalysis.unimportedInterface), else std's, which
+// `String.contains` reaches in a std file that binds no `Contains` and
+// whose impl writes only `host fn`s.
+func (c *checker) implementedInterface(typeName string, id ifaceIdentity) *InterfaceType {
+	if id.Origin != OriginUnresolved {
+		it, _ := c.fa.interfaceDeclaredAt(id.Origin, id.Name)
+		return it
 	}
-	return c.fa.unimportedInterface(typeName, iface, "")
+	if visible, ok := c.reg.Lookup(id.Name).(*InterfaceType); ok && visible != nil {
+		return visible
+	}
+	if it, _ := c.fa.unimportedInterface(typeName, id.Name, ""); it != nil {
+		return it
+	}
+	for _, info := range lookupImplTypeArgSets(typeName, id.Name, c.implTypeArgSetsContext()) {
+		if info == nil {
+			continue
+		}
+		if mod, isStd := strings.CutPrefix(info.Origin, "std/"); isStd {
+			if scope := c.fa.Program().StdlibModuleScopes[mod]; scope != nil {
+				if sym := scope.Lookup(id.Name); sym != nil {
+					if it, ok := sym.Type.(*InterfaceType); ok {
+						return it
+					}
+				}
+			}
+		}
+	}
+	return nil
 }
 
-// interfacesImplementedBy returns the sorted names of every interface
-// `typeName` impl, per-file union project-wide, with NO requirement that the
-// checking file's type registry can resolve the interface.
+// interfacesImplementedBy returns every interface `typeName` impl,
+// per-file union project-wide, each by its identity: the impls of a name
+// for a receiver name the declarations IfaceOriginByPair records, so a
+// type with `impl a.Show` and `impl b.Show` implements two interfaces.
+// There is NO requirement that the checking file's type registry can
+// resolve the interface.
 //
 // That is the whole difference from interfacesDeclaringMethod above, which
 // filters this list, and it exists because the registry requirement is a
 // false negative rather than a filter: an interface declared in a sibling
 // file the current file never imported is absent from `c.reg` while its impl
 // IS in the project index. Callers that need the interface's own contract
-// must still resolve it; fromFragmentsRival needs only the (interface,
-// receiver, method) triple, which resolveConcreteImpl answers off the same
-// index.
+// read it by its identity (implementedInterface); fromFragmentsRival needs
+// only the (interface, receiver, method) triple, which resolveConcreteImpl
+// answers off the same index.
 //
 // origin is the receiver's declaring origin. An interface counts only when
 // the receiver supplies it by its own declaration (suppliesOrigin), so a
 // program's `type Shout` does not implement what another file's `Shout`
 // does. OriginUnresolved keeps the bare-name answer.
-func (c *checker) interfacesImplementedBy(typeName, origin string) []string {
+func (c *checker) interfacesImplementedBy(typeName, origin string) []ifaceIdentity {
 	if c == nil || c.fa == nil {
 		return nil
 	}
 	p := c.fa.Program()
-	seen := map[string]bool{}
-	var out []string
+	seen := map[ifaceIdentity]bool{}
+	var out []ifaceIdentity
 	consider := func(ifaces map[string]bool) {
 		for iface := range ifaces {
-			if seen[iface] {
-				continue
-			}
-			seen[iface] = true
-			if p.ImplIndex.suppliesOrigin(origin, typeName, OriginUnresolved, iface, p.unindexedOrigins) {
-				out = append(out, iface)
+			for _, ifaceOrigin := range p.ImplIndex.implIfaceOrigins(typeName, iface) {
+				id := ifaceIdentity{Origin: ifaceOrigin, Name: iface}
+				if seen[id] {
+					continue
+				}
+				seen[id] = true
+				if p.ImplIndex.suppliesOrigin(origin, typeName, ifaceOrigin, iface, p.unindexedOrigins) {
+					out = append(out, id)
+				}
 			}
 		}
 	}
 	for _, ifaces := range c.fa.implsOf(typeName) {
 		consider(ifaces)
 	}
-	sort.Strings(out)
+	sortIfaceIdentities(out)
 	return out
+}
+
+// sortIfaceIdentities orders ids by name, then by declaring origin.
+func sortIfaceIdentities(ids []ifaceIdentity) {
+	sort.Slice(ids, func(i, j int) bool {
+		if ids[i].Name != ids[j].Name {
+			return ids[i].Name < ids[j].Name
+		}
+		return ids[i].Origin < ids[j].Origin
+	})
 }
 
 // lookupTypeMethodSymbol resolves an impl-block method symbol for
@@ -20885,15 +20930,16 @@ func (c *checker) sameOwnerBareCallType(ident *ast.Ident) (Type, bool) {
 	if c.selfTypeName == "" {
 		return nil, false
 	}
-	providers := c.interfacesDeclaringMethod(c.selfTypeName, OriginUnresolved, ident.Name)
+	selfOrigin := c.receiverOriginForReceiver(nil, c.selfTypeName)
+	providers := c.interfacesDeclaringMethod(c.selfTypeName, selfOrigin, ident.Name)
 	if len(providers) >= 2 {
+		shown := shownInterfaces(providers)
 		c.addError(ident.Line, ident.Col, fmt.Sprintf(
 			"bare same-owner call '%s(...)' is ambiguous: type '%s' impl %s, which each declare '%s' — qualify by interface, e.g. '%s.%s(...)'",
-			ident.Name, c.selfTypeName, quoteNames(providers), ident.Name, providers[0], ident.Name))
+			ident.Name, c.selfTypeName, quoteNames(shown), ident.Name, shown[0], ident.Name))
 		return nil, true
 	}
 	pos := Pos{Line: ident.Line, Col: ident.Col}
-	selfOrigin := c.receiverOriginForReceiver(nil, c.selfTypeName)
 	if sym := c.lookupTypeMethodSymbol(c.selfTypeName, ident.Name, selfOrigin); sym != nil {
 		c.fa.References[pos] = sym
 		if sym.Type != nil {
@@ -20901,7 +20947,7 @@ func (c *checker) sameOwnerBareCallType(ident *ast.Ident) (Type, bool) {
 		}
 	}
 	if len(providers) == 1 {
-		if it, ok := c.reg.Lookup(providers[0]).(*InterfaceType); ok {
+		if it := c.visibleInterface(providers[0]); it != nil {
 			if ft := interfaceMethodFuncType(it, ident.Name); ft != nil {
 				return ft, true
 			}
@@ -21825,11 +21871,11 @@ func (c *checker) fromFragmentsRival(tag string, handler *ast.FuncDef) (fromFrag
 	// rather than by name. One rule for every interface, and no name string to
 	// get wrong.
 	for _, iface := range c.interfacesImplementedBy(tag, origin) {
-		fd := resolveConcreteImpl(c.fa.Program(), iface, OriginUnresolved, "from_fragments", c.literalTagType(tag))
+		fd := resolveConcreteImpl(c.fa.Program(), iface.Name, iface.Origin, "from_fragments", c.literalTagType(tag))
 		if fd == nil || (fd.Line == handler.Line && fd.Col == handler.Col) {
 			continue
 		}
-		return fromFragmentsRivalInfo{Line: fd.Line, Interface: iface}, true
+		return fromFragmentsRivalInfo{Line: fd.Line, Interface: iface.Name}, true
 	}
 	return fromFragmentsRivalInfo{}, false
 }

@@ -371,8 +371,8 @@ func (c *checker) multiImplCallee(fn ast.Node) (iface *InterfaceType, m *MethodS
 	}
 	var found *InterfaceType
 	var foundSig *MethodSig
-	for _, name := range c.interfacesImplementedBy(recvName, c.receiverOriginForReceiver(fa.Object, recvName)) {
-		it := c.implementedInterface(recvName, name)
+	for _, id := range c.interfacesImplementedBy(recvName, c.receiverOriginForReceiver(fa.Object, recvName)) {
+		it := c.implementedInterface(recvName, id)
 		if pi, pm, picked := pick(it); picked {
 			if found != nil {
 				// Two interfaces declare the method: the type-qualified path
@@ -419,32 +419,6 @@ func typeMentionsParam(t Type, p *TypeParam_) bool {
 	}
 	// Unit where p stood: equal to t only when p stood nowhere.
 	return !TypesEqual(Substitute(t, map[*TypeParam_]Type{p: TypeUnit}), t)
-}
-
-// implementedInterface is the declaration of an interface recvName
-// implements: the one this file names, else std's, which `String.contains`
-// reaches in a std file that never imports `Contains`.
-func (c *checker) implementedInterface(recvName, name string) *InterfaceType {
-	if it, ok := c.reg.Lookup(name).(*InterfaceType); ok && it != nil {
-		return it
-	}
-	for _, info := range lookupImplTypeArgSets(recvName, name, c.implTypeArgSetsContext()) {
-		if info == nil {
-			continue
-		}
-		mod, isStd := strings.CutPrefix(info.Origin, "std/")
-		if !isStd {
-			continue
-		}
-		if scope := c.fa.Program().StdlibModuleScopes[mod]; scope != nil {
-			if sym := scope.Lookup(name); sym != nil {
-				if it, ok := sym.Type.(*InterfaceType); ok {
-					return it
-				}
-			}
-		}
-	}
-	return nil
 }
 
 // isArgUndetermined reports whether an argument's type is decided by the

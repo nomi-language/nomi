@@ -193,6 +193,85 @@ func declaringOriginOfInterface(fa *FileAnalysis, name string) string {
 	return OriginUnresolved
 }
 
+// ifaceIdentity is an interface's identity, the build key of the file that
+// declares it and its name, as the impl identity index keys an impl's
+// interface (ImplIdentityKey.IfaceOrigin and Iface). Origin is
+// OriginUnresolved where no impl of the name for the receiver recorded the
+// declaration its header names.
+type ifaceIdentity struct{ Origin, Name string }
+
+// implIfaceOrigins is the declaring origins of the interfaces named iface
+// that impls for a receiver named recv implement (IfaceOriginByPair), or
+// the bottom alone where none is recorded.
+func (idx *ProjectImplIndex) implIfaceOrigins(recv, iface string) []string {
+	if idx != nil {
+		if origins := idx.IfaceOriginByPair[recv][iface]; len(origins) > 0 {
+			return origins
+		}
+	}
+	return []string{OriginUnresolved}
+}
+
+// interfaceDeclaredAt is the declaration of the interface named name that
+// the file of origin declares, and that file: a program's file, the
+// entry's, or a std module's. Nil where no file of origin declares an
+// interface of the name.
+func (fa *FileAnalysis) interfaceDeclaredAt(origin, name string) (*InterfaceType, *FileAnalysis) {
+	if fa == nil || origin == OriginUnresolved || IsBodyOrigin(origin) {
+		return nil, nil
+	}
+	p := fa.Program()
+	if p == nil {
+		return nil, nil
+	}
+	home := p.File(origin)
+	if home == nil && origin == p.entryOrigin() {
+		home = p.File("")
+	}
+	if home == nil && fa.Origin == origin {
+		home = fa
+	}
+	if it := lookupInterfaceType(home, nil, name); it != nil && it.Origin == origin {
+		return it, home
+	}
+	return nil, nil
+}
+
+// interfaceMemberAt is the symbol of the function method that the
+// interface it declares, read in its declaring file (interfaceDeclaredAt),
+// else in fa's scope where it is of no recorded origin. Nil where neither
+// names it.
+func (fa *FileAnalysis) interfaceMemberAt(it *InterfaceType, method string) *Symbol {
+	if it == nil {
+		return nil
+	}
+	if it.Origin == OriginUnresolved {
+		return interfaceMemberIn(fa, it.Name, method)
+	}
+	if _, home := fa.interfaceDeclaredAt(it.Origin, it.Name); home != nil {
+		return interfaceMemberIn(home, it.Name, method)
+	}
+	return nil
+}
+
+// shownInterfaces names each interface of ids as a diagnostic names it:
+// by its name, or through its file (throughFile) where another of ids has
+// the same name, so `a.Show` and `b.Show` but `Show` and `Speaker`.
+func shownInterfaces(ids []ifaceIdentity) []string {
+	count := map[string]int{}
+	for _, id := range ids {
+		count[id.Name]++
+	}
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = id.Name
+		if count[id.Name] > 1 {
+			out[i] = throughFile(id.Origin, id.Name)
+		}
+	}
+	return out
+}
+
 // namesInterface reports whether an impl of the interface spelled
 // ifaceName for the receiver spelled concreteName names the interface
 // declared at ifaceOrigin: one of the pair's recorded origins is that

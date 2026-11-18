@@ -336,3 +336,85 @@ end
 		t.Fatalf("no diagnostic says %q; diagnostics: %q", want, got)
 	})
 }
+
+// Spec §12 *Function Name Collisions*: a type-qualified call is ambiguous
+// when the type implements two interfaces that each declare the function,
+// and two interfaces of one name from two files are two. The message names
+// each through its file only where both share the name; two interfaces of
+// different names keep their bare names.
+func TestCollision_TwoInterfacesOfOneNameAreTwo(t *testing.T) {
+	both := `
+impl b.Show for User
+    fn show(value: User) -> String
+        "b ${value.name}"
+    end
+end
+`
+	for _, c := range []struct {
+		name, src, want string
+	}{
+		{"a.Show and b.Show", showUser("    a\n    b\n", both, `    io.print(User.show(u))`),
+			"type 'User' impl 'a.Show' and 'b.Show', which each declare 'show' — type-qualified 'User.show(...)' is ambiguous; qualify by interface, e.g. 'a.Show.show(...)'"},
+		{"the file's own ToJson and std's", `import
+    std::io
+    std::json
+end
+
+interface ToJson
+    fn to_json(value: self) -> String
+end
+
+struct User
+    name: String
+end
+
+impl ToJson for User
+    fn to_json(value: User) -> String
+        "user ${value.name}"
+    end
+end
+
+impl json.ToJson for User
+    fn to_json(value: User) -> json.Json
+        json.Json.String(value.name)
+    end
+end
+
+fn main()
+    io.print(User.to_json(User{name: "ann"}))
+end
+`, "type 'User' impl 'ToJson' and 'json.ToJson', which each declare 'to_json' — type-qualified 'User.to_json(...)' is ambiguous; qualify by interface, e.g. 'ToJson.to_json(...)'"},
+		{"two interfaces of different names", showUser("    a\n", `
+interface Speaker
+    fn show(value: self) -> String
+end
+
+impl Speaker for User
+    fn show(value: User) -> String
+        "speaker ${value.name}"
+    end
+end
+`, `    io.print(User.show(u))`),
+			"type 'User' impl 'Show' and 'Speaker', which each declare 'show' — type-qualified 'User.show(...)' is ambiguous; qualify by interface, e.g. 'Show.show(...)'"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := identityDiagTexts(identityDiags(t, c.src, twoShowFiles))
+			if len(got) == 0 {
+				t.Fatal("the program is admitted")
+			}
+			for _, m := range got {
+				if strings.Contains(m, c.want) {
+					return
+				}
+			}
+			t.Fatalf("no diagnostic says %q; diagnostics: %q", c.want, got)
+		})
+	}
+	t.Run("each interface-qualified call is not ambiguous", func(t *testing.T) {
+		src := showUser("    a\n    b\n", both, `    io.print(a.Show.show(u))
+    io.print(b.Show.show(u))`)
+		if got := identityDiagTexts(identityDiags(t, src, twoShowFiles)); len(got) != 0 {
+			t.Fatalf("the program is rejected: %q", got)
+		}
+	})
+}
