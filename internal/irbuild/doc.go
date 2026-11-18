@@ -949,14 +949,27 @@
 // through its other def, `sameStdIfaceHeld`), and
 // TestIRGolden_RecordsMatchTheVM counts the parameters entered without one
 // by entry (`maxSubstWithoutCheckerTypes`), a count that only goes down.
-// The kind `typeOf` works out for a written type, by resolving its names
-// in the builder's tables, is held the same way to the kind of the type
-// the checker recorded for that type expression (`verifyTypeOf`, over
-// `recordedTypeExpr`, which reads srcFA's TypeExprTypes, or the types of
-// the universal Debug the builder writes for a block-local declaration,
-// `synthTypeExprs`): the outermost call panics when the two differ or no
-// record exists. A sibling's signature is lowered under its file's names
-// (`lowerNamesFrom`) so its records are found.
+// The kind of a written type is the projection of the type the checker
+// recorded for that type expression (`typeOf`, over `recordedTypeExpr`,
+// which reads srcFA's TypeExprTypes, or the types of the universal Debug
+// the builder writes for a block-local declaration, `synthTypeExprs`), and
+// `project` is the builder's one conversion of a checker type to a kind
+// (TestProjectNamesEveryTypeKind holds it to every kind of
+// analysis.Type). A pattern's kind is the projection of its record in
+// PatternTypes (`patternKind`), and the variant a pattern's head names is
+// its record in PatternVariants (`patternVariant`, or `synthPatternVariants`
+// for the block-local universal Debug): a destructuring parameter, a `case`
+// arm, a binding's `else` and a distinct sub-pattern look no head up by
+// name. A sibling's or std module's type the projection reaches is found by
+// its declaration node (`siblingOwner`, `siblingIfaceOwner`, resolving the
+// name in the declaring file's scope), never from that file's tables,
+// which hold it only once its gen has built its types. A sibling's
+// signature is lowered under its file's names (`lowerNamesFrom`) so its
+// records are found. What still resolves a written name: sigreason.go's
+// refusal walk, which names why a type has no kind; the construction sites
+// that find a def by a spelled qualifier (`namedType`, the struct literal's
+// qualified head); and the std signature resolvers (`stdTypeKind`), which
+// read a shared std function's signature in its module's anchors.
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec
