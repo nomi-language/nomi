@@ -1030,9 +1030,6 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 			return bl.implItemPlan(t, args, only, key)
 		}
 	}
-	if p := bl.qualSiblingImplPlan(t, args, owner, method); p != nil {
-		return p
-	}
 	if args.ok && len(args.kinds) > 0 {
 		if p := bl.callerImplPlan(t, args, owner, method, args.kinds[0]); p != nil {
 			return p
@@ -1107,25 +1104,11 @@ func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, own
 	return bl.qualSiblingImplPlanFor(t, args, args.kinds[0].def, method)
 }
 
-// qualSiblingImplPlan resolves `Owner.method(args)` to an impl function a
-// SIBLING FILE declares for Owner, tried after the local impl route: the one
-// written site outside this unit, with the declaring file's kinds translated
-// into this one's before the signature is compared. Anything
+// qualSiblingImplPlanFor resolves a call on a value of d, a type a SIBLING
+// FILE declares, to the impl function that file writes for it: the one
+// written site outside this unit, with the declaring file's kinds
+// translated into this one's before the signature is compared. Anything
 // that would need a refusal or a coercion declines.
-func (bl *irScalarBuilder) qualSiblingImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	g := bl.g
-	if g.files == nil || g.fileUnit < 0 || g.reg == nil {
-		return nil
-	}
-	d, found := g.namedType(owner)
-	if !found {
-		return nil
-	}
-	return bl.qualSiblingImplPlanFor(t, args, d, method)
-}
-
-// qualSiblingImplPlanFor is qualSiblingImplPlan for a type already resolved,
-// which a kind names even where no import brings its name into scope.
 func (bl *irScalarBuilder) qualSiblingImplPlanFor(t *ast.Call, args irQualArgs, d *typeDef, method string) *irQualPlan {
 	return bl.qualSiblingIfaceImplPlan(t, args, d, method, "")
 }
