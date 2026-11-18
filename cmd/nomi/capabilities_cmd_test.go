@@ -215,8 +215,11 @@ go = ["example.com/pg"]
 require_module_lists = true
 
 [capabilities.modules]
-# this project's own code: output and files, not the network
+# the project being built, example.com/app: its own code may print and
+# use files, but not the network
 "example.com/app" = ["std::io", "std::fs"]
+
+# the four modules it depends on, each held to what its own code reaches:
 
 # computes, and reaches nothing
 "example.com/pricing" = []
