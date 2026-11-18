@@ -263,10 +263,14 @@
 // [IsSynthesizedLine]) so that no position of theirs aliases source, and
 // the checker records them in the same maps as written code: ExprTypes,
 // ExpectedTypes, PatternTypes, References and CallType. Their synthesized
-// code names the protocol interfaces, `Ordering` and the prelude variants
-// whatever the file binds; where the file binds none of them (a std
-// module), the checker records the std declaration as the file's own
-// reference would be (synthSupportType, synthPreludeVariant). The
+// code names the protocol interfaces, `Ordering` and the prelude variants,
+// which a file cannot redeclare, and std/json's names through a hidden
+// import of the module (jsonModuleAlias), so a file's own `ToJson` does
+// not capture them; where the file binds none of them (a std module), the
+// checker records the std declaration as the file's own reference would be
+// (synthSupportType, synthPreludeVariant). A derive's impl block names its
+// interface as the derive writes it, and the checker holds it to the std
+// interface of its name (derive_identity.go). The
 // language server never shows a band record: a request's position is
 // never in the band, and each reader that walks a whole map (references,
 // rename, highlights, the completion index, a served file's stored

@@ -170,6 +170,6 @@ derive Widget for Tok`
 	// decorator is stamped — so the diagnostic surfaces in its error return.
 	_, errs := LowerDerives(nodes)
 	if len(errs) == 0 {
-		t.Fatal("expected 'unknown derivable protocol' error for derive Widget on host type")
+		t.Fatal("expected an error for derive Widget on host type")
 	}
 }

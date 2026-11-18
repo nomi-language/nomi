@@ -1891,6 +1891,12 @@ func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method st
 		plan = bl.stdModuleIfacePlan(t, args, mod, iface, method)
 	}
 	if plan == nil {
+		// A default no impl of the receiver writes
+		// (`json.ToJson.to_json_field(s)`): the interface's own, which the
+		// call's record names whatever this file binds the name to.
+		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args, iface, method); handled {
+			return v, rk, mobile, ok
+		}
 		return no()
 	}
 	return bl.qualEmit(t, args, plan)
