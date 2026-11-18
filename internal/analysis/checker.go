@@ -2056,8 +2056,7 @@ func (c *checker) checkPublicTypeOf(t Type, subject string, line, col int) {
 				return
 			}
 			c.addError(line, col, fmt.Sprintf("%s exposes private type %s", subject, name))
-		case origin == "" && c.bodyTypeNames()[name]:
-			// A type declared inside a body has no origin of its own.
+		case IsBodyOrigin(origin):
 			c.addError(line, col, fmt.Sprintf("%s exposes private type %s, which is declared inside a body", subject, name))
 		default:
 			return
@@ -2088,27 +2087,6 @@ func (c *checker) checkPublicTypeOf(t Type, subject string, line, col int) {
 		}
 	}
 	walk(t)
-}
-
-// bodyTypeNames are the names of the types the file declares inside a
-// body: a type declaration the file defines that its module scope does not
-// hold.
-func (c *checker) bodyTypeNames() map[string]bool {
-	names := map[string]bool{}
-	for _, sym := range c.fa.Definitions {
-		if sym == nil || !isTypeSymbolKind(sym.Kind) {
-			continue
-		}
-		switch sym.Node.(type) {
-		case *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.InterfaceDef:
-		default:
-			continue
-		}
-		if c.fa.ModuleScope.LookupLocal(sym.Name) != sym {
-			names[sym.Name] = true
-		}
-	}
-	return names
 }
 
 // isTypeSymbolKind reports whether k is the kind of a symbol that

@@ -357,9 +357,13 @@
 // same two rules with the call's block resolver between them
 // (interfaceUseFor, implMethodFor, implBlockFor), so `a == b` and
 // `Equatable.equal(a, b)` are answered alike. A block is a type's when
-// its receiver is the type's declaration (implBlocksOf): a type declared
-// inside a body, which no impl can name, has none, whatever a std module
-// declares under its name. TestElaborationGate holds a call on a receiver
+// its receiver is the type's declaration (implBlocksOf). A struct, enum or
+// distinct type declared inside a body has its declaration's origin
+// (BodyOrigin, file and position), which no impl can name, so it has no
+// block, and the impl identity index supplies no interface under it
+// (missing_impl_identity.go): `<`, a Comparable bound, an interpolation or
+// an interface's function on it is the missing-impl error, whatever a std
+// or module-level type of its name implements. TestElaborationGate holds a call on a receiver
 // of a known type to a block or a Form (ElabImplUnrecorded), and an
 // operator's recorded impl to one of its operand's type's blocks
 // (ElabOperatorForeignImpl).

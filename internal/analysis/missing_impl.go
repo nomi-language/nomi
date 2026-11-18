@@ -378,8 +378,10 @@ func missingImplError(iface, typeName string, recs []Recording, typeDecls map[st
 	}
 	primary := recs[primaryIdx]
 	shown := typeName
-	if qualify && primary.TypeOrigin != OriginUnresolved && primary.TypeOrigin != OriginEntry {
-		shown = lastSegment(primary.TypeOrigin) + "." + typeName
+	// A type declared inside a body is named through its file, as a
+	// module-level type of that file is.
+	if origin, _ := bodyOriginFile(primary.TypeOrigin); qualify && origin != OriginUnresolved && origin != OriginEntry {
+		shown = lastSegment(origin) + "." + typeName
 	}
 
 	var b strings.Builder

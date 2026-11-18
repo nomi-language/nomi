@@ -57,6 +57,12 @@ import "github.com/nomi-language/nomi/internal/ast"
 // before the index existed. The check can only ever REJECT when the demand's
 // origin is known, the index covers the name, and no supplier matches.
 //
+// A struct, enum or distinct type declared inside a body has a known
+// origin, its declaration's (BodyOrigin), and no file of any build is keyed
+// by it. No impl can name such a type, so the index never holds an entry
+// under that origin, and a demand on it that matched a std or module-level
+// type of its name by bare name is judged unsupplied.
+//
 // A primitive receiver is keyed by the file that declares it, wherever the
 // impl is written: `declaringOriginOfType` reads an imported PrimitiveType's
 // origin from `primitiveOriginIndex`, so `impl ToJson for Int` in std/json

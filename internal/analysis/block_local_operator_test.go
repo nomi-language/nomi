@@ -92,3 +92,80 @@ end
 		})
 	}
 }
+
+// A type declared inside a body has no impl of Comparable or Display
+// however a std type of its name has one: std/duration's Duration,
+// std/calendar's Date, Decimal and String all implement both. Ordering it,
+// comparing it, a Comparable bound and an interpolation are each the
+// missing-impl error a body type named Pt gets, never std's impl, for a
+// struct, an enum and a distinct type alike. The file's own module-level
+// Duration, whose impl Comparable is written, lends none to the body's.
+func TestMissingImpls_ABlockLocalTypeHasNoStdTypesImpl(t *testing.T) {
+	decls := []struct{ kind, decl, a, b string }{
+		{"struct", "struct N\n        n: Int\n    end", "N{n: 1}", "N{n: 2}"},
+		{"enum", "enum N\n        A\n        B\n    end", "N.A", "N.B"},
+		{"distinct", "type N Int", "N(1)", "N(2)"},
+	}
+	ops := []struct{ op, iface string }{
+		{"a < b", "Comparable"},
+		{"Comparable.compare(a, b)", "Comparable"},
+		{"Iter.max([a, b])", "Comparable"},
+		{"Iter.sort([a, b])", "Comparable"},
+		{`"${a}"`, "Display"},
+	}
+	for _, d := range decls {
+		for _, name := range []string{"Duration", "Date", "Decimal", "String", "Pt"} {
+			for _, o := range ops {
+				t.Run(d.kind+" "+name+" "+o.op, func(t *testing.T) {
+					src := "fn main()\n    " + strings.ReplaceAll(d.decl, "N", name) +
+						"\n    a = " + strings.ReplaceAll(d.a, "N", name) +
+						"\n    b = " + strings.ReplaceAll(d.b, "N", name) +
+						"\n    _ = (a, b)\n    _ = " + o.op + "\nend\n"
+					fa, errs := checkEntry(t, src)
+					errs = append(errs, analysis.FinalizeCoherence(fa)...)
+					if len(errs) == 0 {
+						t.Fatalf("the checker accepts this source:\n%s", src)
+					}
+					// A bound a type of no impl's name misses says so first
+					// (`Pt does not implement Comparable`).
+					missing := "no impl of `" + o.iface + "` for `"
+					unmet := name + " does not implement " + o.iface
+					for _, e := range errs {
+						if strings.Contains(e.Message, missing) && strings.Contains(e.Message, name+"`") || strings.HasPrefix(e.Message, unmet) {
+							return
+						}
+					}
+					t.Errorf("errors %v, want one containing %q for %s", errs, missing, name)
+				})
+			}
+		}
+	}
+	t.Run("the file's own Duration", func(t *testing.T) {
+		const src = `struct Duration
+    n: Int
+end
+
+impl Comparable for Duration
+    fn compare(a: Duration, b: Duration) -> Ordering
+        Comparable.compare(a.n, b.n)
+    end
+end
+
+fn local() -> Bool
+    struct Duration
+        n: Int
+    end
+    Duration{n: 1} < Duration{n: 2}
+end
+
+fn main()
+    _ = (local(), Duration{n: 1} < Duration{n: 2})
+end
+`
+		fa, errs := checkEntry(t, src)
+		errs = append(errs, analysis.FinalizeCoherence(fa)...)
+		if len(errs) != 1 || !strings.Contains(errs[0].Message, "no impl of `Comparable` for `") || errs[0].Line != 15 {
+			t.Fatalf("errors %v, want one missing Comparable at line 15, the body's `<`", errs)
+		}
+	})
+}

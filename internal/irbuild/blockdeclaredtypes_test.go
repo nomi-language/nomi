@@ -177,3 +177,57 @@ end
 `
 	irTestBodyVM(t, src, 1)
 }
+
+// A type declared in a body under a std type's name has that type's
+// structural operations and nothing of the std type's: equality, a hash, a
+// Map key, a Set element and Debug, in a function, a nested fn and a
+// lambda, and under one name in two functions, each its own type.
+func TestIRBlockDeclaredTypes_StdNamesAreTheirOwn(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration; -short")
+	}
+	const src = `import std::io
+
+fn durations() -> (Bool, Int, Int)
+    struct Duration
+        n: Int
+    end
+    a = Duration{n: 1}
+    b = Duration{n: 2}
+    m = {a => 1, b => 2}
+    s = Set[a, b, a]
+    (a == b, Map.get(m, b)!, Set.size(s))
+end
+
+fn dates() -> String
+    fn inner() -> Bool
+        enum Date
+            Today
+            Later Int
+        end
+        Hashable.hash(Date.Later(1)) == Hashable.hash(Date.Later(1))
+    end
+    f = fn x: Int ->
+        type Decimal Int
+        Debug.inspect([Decimal(x), Decimal(x + 1)])
+    end
+    "${inner()} ${f(3)}"
+end
+
+fn other() -> String
+    enum Duration
+        Short
+        Long
+    end
+    Debug.inspect(Duration.Long)
+end
+
+fn main()
+    io.inspect(durations())
+    io.print(dates())
+    io.print(other())
+end
+`
+	const want = "(False, 2, 2)\nTrue [Decimal(3), Decimal(4)]\nLong\n"
+	irRunSource(t, src, want)
+}

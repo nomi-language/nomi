@@ -959,15 +959,17 @@ func blockTypeDeclsBinding(block *ast.Block) map[ast.Node]bool {
 }
 
 // blockTypeShell answers the unbuilt type a block's type declaration n
-// fills in, or nil for an alias, which registers its target when built.
+// fills in, or nil for an alias, which registers its target when built. A
+// struct, enum or distinct type has the origin of its declaration
+// (BodyOrigin), not the file's.
 func blockTypeShell(fa *FileAnalysis, n ast.Node) Type {
 	switch n := n.(type) {
 	case *ast.StructDef:
-		return &StructType{Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
+		return &StructType{Origin: BodyOrigin(declaredOrigin(fa), n.Line, n.Col), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.EnumDef:
-		return &EnumType{Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
+		return &EnumType{Origin: BodyOrigin(declaredOrigin(fa), n.Line, n.Col), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.TypeDef:
-		return &DistinctType{Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
+		return &DistinctType{Origin: BodyOrigin(declaredOrigin(fa), n.Line, n.Col), Name: n.Name, unbuilt: newUnbuilt(n.TypeParams)}
 	case *ast.InterfaceDef:
 		return &InterfaceType{Origin: declaredOrigin(fa), Name: n.Name, TypeParams: typeParamNames(n.TypeParams), unbuilt: newUnbuilt(n.TypeParams)}
 	}
