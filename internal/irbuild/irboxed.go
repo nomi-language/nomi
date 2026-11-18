@@ -200,7 +200,7 @@ func (g *gen) irBoxPlan(d *ifaceDef, have kind, impl *ast.ImplBlock) *irBoxPlan 
 	}
 	for _, m := range d.order {
 		var found *stdRecvCand
-		for _, c := range g.stdRecvCandidates(have, m.name, d.nomi, nil) {
+		for _, c := range g.stdRecvCandidates(have, nil, m.name, d.nomi, nil) {
 			if c.d.iface == nil || !sameIfaceInstance(c.d.iface, d) || (impl != nil && c.d.decl != impl) {
 				continue
 			}

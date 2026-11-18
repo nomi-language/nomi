@@ -1160,7 +1160,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 		// `T.from_sql(v)` at a `Date`: a program's impl for a std type,
 		// which no operand may name. A call std's own impl answers has
 		// no candidate here and is spelled by the owner below.
-		if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, method); handled {
+		if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, kt, method); handled {
 			return v, rk, mobile, ok, true
 		}
 	}
@@ -1221,7 +1221,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 		}
 		return no()
 	}
-	if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, method); handled {
+	if v, rk, mobile, ok, handled := bl.stdRecvKindCall(t, k, kt, method); handled {
 		// `T.zero(n)` at a `List<Int>`, `Zero.zero<Maybe<Int>>(1)`: the
 		// program's impl over the container. See stdrecvimpl.go.
 		return v, rk, mobile, ok, true

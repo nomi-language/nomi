@@ -425,14 +425,16 @@ type genericImplInst struct {
 	// parameters, and there is no genericTemplate whose params they are. Mutually
 	// exclusive with tpl/args, and pushed through pushIfaceSubst, which writes
 	// the SAME g.genericSubst stack — there is deliberately no fourth stack.
-	subst map[string]kind
+	// substTypes is subst as the checker's types, nil where it has none.
+	subst      map[string]kind
+	substTypes map[string]analysis.Type
 }
 
 // pushGenericImplInst enters e's frame: the receiver instance's, or the
 // solved frame of a std container's impl at a program type.
 func (g *gen) pushGenericImplInst(e *genericImplInst) {
 	if e.subst != nil {
-		g.pushSubst(substImpl, e.impl, substFrame{kinds: e.subst})
+		g.pushSubst(substImpl, e.impl, substFrame{kinds: e.subst, checked: e.substTypes})
 		return
 	}
 	var types []analysis.Type

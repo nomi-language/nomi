@@ -89,3 +89,37 @@ end
 end
 `})
 }
+
+// A program's impl over a std container, registered at the receiver an
+// operand of the call is (stdRecvImplAt), binds the block's parameters at
+// the operand's checker type, matched against the block's receiver
+// (analysis.ImplBlockArgsAt).
+func TestSubstTyped_ProgramImplOverAStdContainer(t *testing.T) {
+	verifyTypedInstances(t, substImpl, `import std::io
+
+interface Show
+    fn show(s: self) -> String
+end
+
+impl Show for Int
+    fn show(n: Int) -> String
+        "#${n}"
+    end
+end
+
+impl Show for Maybe<T> where T: Show
+    fn show(m: Maybe<T>) -> String
+        case m
+            Some(x) -> "some " + T.show(x)
+            None -> "none"
+        end
+    end
+end
+
+fn main()
+    m: Maybe<Int> = Some(3)
+    io.print(Maybe.show(m))
+    io.print(Show.show(m))
+end
+`, "some #3\nsome #3\n")
+}

@@ -1100,7 +1100,7 @@ func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, own
 		// rule admits through a type argument the program declares
 		// (`impl Contains<Rate> for String`), in whichever file writes it.
 		_, item := bl.stdRecvCallee(t)
-		return bl.stdRecvPick(t, args, bl.g.stdRecvCandidates(args.kinds[0], method, owner, item), method)
+		return bl.stdRecvPick(t, args, bl.g.stdRecvCandidates(args.kinds[0], bl.g.firstOperandType(t), method, owner, item), method)
 	}
 	if args.kinds[0].tag != tagNamed || args.kinds[0].def == nil {
 		return nil

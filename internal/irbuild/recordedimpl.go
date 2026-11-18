@@ -232,8 +232,14 @@ func (bl *irScalarBuilder) recordedImplPlan(t *ast.Call, args irQualArgs, key st
 		recvs = append(slices.Clip(recvs), bl.instKind)
 	}
 	if ib, ok := c.Impl.(*ast.ImplBlock); ok {
-		for _, k := range recvs {
-			bl.g.stdRecvRecordedAt(ib, k)
+		for i, k := range recvs {
+			// The checker's type of the operand, or of the instance
+			// beside the call.
+			kt := bl.instType
+			if i < len(args.kinds) && i < len(t.Args) {
+				kt = bl.g.operandCheckerType(t.Args[i])
+			}
+			bl.g.stdRecvRecordedAt(ib, k, kt)
 		}
 	}
 	for _, k := range recvs {
