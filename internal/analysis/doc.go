@@ -376,8 +376,16 @@
 // Recording.IfaceOrigin): a call `I.f(x)`, bare or through its module
 // (`b.Show.show(u)`), a bound and a value each ask for an impl of the
 // interface declaration they name, so `impl a.Show for User` supplies no
-// `b.Show`, and the missing-impl message then names the interface
-// through its file (`b.Show`). The call's dispatch record
+// `b.Show`. An impl header names its interface through its qualifier
+// (`impl a.Show`, `impl scale_a.Scale<Int>`) in the module it qualifies
+// it with, and the block is recorded under that declaration
+// (recordImplTypeArgsFromBlock, interfaceThrough). One rule names an
+// interface in a diagnostic about whether a type implements it
+// (ProjectImplIndex.shownInterface): through its file (throughFile,
+// `b.Show`) where the type implements another interface of the name, else
+// by its name. The missing-impl, bound and conversion messages and the
+// checker's typef all use it, and a derive is offered only for the std
+// interface derive writes (derivableInterface). The call's dispatch record
 // (attachDispatchImpl) takes only an impl of that declaration. A demand
 // that knows the interface only by a name the prelude reserves (an
 // operator's, an interpolation's Display) asks for any interface of the
@@ -387,7 +395,12 @@
 // takes no operator, conversion, bound, `Type.f`
 // (interfacesImplementedBy) or typed-literal handler (literalTagType) from
 // another file's or std's type of its name, and no call of an interface
-// from an impl of another interface of its name. A struct, enum,
+// from an impl of another interface of its name. interfacesImplementedBy
+// answers each interface a type implements by its identity (ifaceIdentity),
+// read in its declaring file (interfaceDeclaredAt), so impls of `a.Show`
+// and `b.Show` are two interfaces and `User.show(u)` is ambiguous (spec
+// §12 *Function Name Collisions*), each named through its file
+// (shownInterfaces). A struct, enum,
 // distinct type or interface declared inside a body has its
 // declaration's origin (BodyOrigin, file and position), which no impl can
 // name, so it has no block, and the index supplies nothing under it
@@ -406,7 +419,11 @@
 // A generic body is checked once, so a call in it through a type
 // parameter (`T.area(x)`, `Shape.area(x)` with `x: T`, `T.from_json(j)`)
 // records the interface's function, For the type parameter, and no
-// block. FileAnalysis.CalleeAt answers that record at an instance's type
+// block. `T.f` records its bound's function, read in the bound's own file
+// (interfaceMemberAt), so under `where T: b.Show` the callee's Owner is
+// b's Show however this file binds the name; TestElaborationGate fails a
+// call qualified by a type parameter whose callee is not an interface's
+// function. FileAnalysis.CalleeAt answers that record at an instance's type
 // arguments: For substituted and, where it is a known type, the block and
 // function a call written at that type records. It asks the resolver
 // reachedImpl asks (interfaceImplAt), with the receiver's type as an

@@ -280,7 +280,10 @@
 // routes that would read the interface off the call's spelling read it off
 // the record instead (`recordedStdIface`): where this file declares an
 // interface of the same name, the spelling reaches that declaration, which
-// is then not the call's (`namesStdIfaceBeside`). The routes after serve
+// is then not the call's (`namesStdIfaceBeside`). A call qualified by a
+// type parameter (`T.from_json(json)` in a std instance) goes through the
+// interface its record names as the function's owner, its bound's, so a
+// type with impls of std's FromJson and a program's reaches std's. The routes after serve
 // calls whose record names no function (an interpolation hole rendered by
 // kind, `Display.to_string`), and one kind of record-named call the
 // declaration lookup does not reach: a function of a program's block over
