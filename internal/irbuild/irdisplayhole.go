@@ -81,7 +81,7 @@ func kindDisplay(k kind) *analysis.DisplayRender {
 		r.Form = analysis.DisplayScalar
 	case irHeldKind(k):
 		r.Form = analysis.DisplayInterface
-	case irStructuralDisplayKind(k) || irEmptyDisplayKind(k):
+	case irStructuralDisplayKind(k):
 		r.Form = analysis.DisplayStructural
 	case irRetainedRecordKind(k) || irRetainedTupleKind(k):
 		r.Form = analysis.DisplayParts
@@ -127,7 +127,7 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 		}
 		return render(ir.NewRenderDisplay(bl.g.irNodePos(at), bl.f.NewTemp(), src))
 	case analysis.DisplayStructural:
-		if !irStructuralDisplayKind(k) && !irEmptyDisplayKind(k) {
+		if !irStructuralDisplayKind(k) {
 			return ir.NoTemp, false
 		}
 		return render(ir.NewRenderDisplay(bl.g.irNodePos(at), bl.f.NewTemp(), src))
@@ -162,12 +162,6 @@ func (bl *irScalarBuilder) renderDisplay(at ast.Node, src ir.Temp, k kind, rec *
 	// holeDisplay and displayParts resolve DisplayTypeParam to the
 	// instance's rendering before it reaches here.
 	panic("irbuild: a hole rendering of an unresolved form")
-}
-
-// irEmptyDisplayKind is an empty collection literal's kind, `[]`, `{}`,
-// `[]` or `[]`: no element is rendered, so its text is structural.
-func irEmptyDisplayKind(k kind) bool {
-	return k == kindEmptyList || k == kindEmptyMap || k == kindEmptySet || k == kindEmptyVector
 }
 
 // displayImpl calls the impl of Display for a value of kind k: std's
@@ -287,14 +281,12 @@ func (bl *irScalarBuilder) displayParts(at ast.Node, src ir.Temp, k kind, parts 
 
 // irStructuralDisplayKind reports a kind whose Display text is structural all
 // the way down: the four unnamed scalars, and records, tuples, lists and maps
-// composed only of them, including the untyped `[]` and empty Map. No
+// composed only of them. No
 // nominal type is reachable inside one, so no impl can answer for any part
 // and rt.DisplayText is the text for the whole.
 func irStructuralDisplayKind(k kind) bool {
 	switch {
 	case k == kindInt || k == kindFloat || k == kindString || k == kindBool:
-		return true
-	case k == kindEmptyList || k == kindEmptyMap:
 		return true
 	case irRetainedRecordKind(k) || irRetainedTupleKind(k):
 		if k.comp == nil {
@@ -310,7 +302,7 @@ func irStructuralDisplayKind(k kind) bool {
 		return irStructuralDisplayKind(k.comp.parts[0])
 	case k.tag == tagNamed:
 		elem, vector := vectorElem(k)
-		return vector && k != kindEmptyVector && irStructuralDisplayKind(elem)
+		return vector && irStructuralDisplayKind(elem)
 	case k.tag == tagMap && k.comp != nil && len(k.comp.parts) == 2:
 		return irStructuralDisplayKind(k.comp.parts[0]) && irStructuralDisplayKind(k.comp.parts[1])
 	}

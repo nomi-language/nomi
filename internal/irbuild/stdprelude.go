@@ -252,12 +252,6 @@ func (k kind) packageNeutral() bool {
 		}
 		return true
 	}
-	// tagEmptyList and tagEmptyMap answer false here, though neither reaches a
-	// program's declaration. They are untyped literals whose type the
-	// checker solves from context and coerce discharges; a signature position is
-	// exactly where a type is declared rather than solved, so admitting one
-	// would let a stdlib signature name `List<Unit>` where the source said
-	// nothing of the kind.
 	return false
 }
 

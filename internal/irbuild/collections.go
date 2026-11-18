@@ -31,17 +31,6 @@ import (
 // record as one `ir.Compare` (structuralEqual and tupleRecordEquality,
 // irequality.go).
 
-// kindEmptyList is `[]`: a list literal with no elements, and therefore no
-// element type.
-//
-// It is a separate tag and not a `List<Unit>`: the checker types the literal
-// as a fresh type variable, which downstream usage resolves. This builder has
-// no inference, so it carries the ambiguity in the kind and discharges it
-// where a wanted type is known: coerceEmpty (irlist.go) turns it into any
-// `List<T>`. An annotated binding, an argument, a `return` and a spread tail
-// all reach coerceEmpty.
-var kindEmptyList = kind{tag: tagEmptyList}
-
 // listKind is the kind of `List<elem>`.
 //
 // The intern routing lives in sharedcomp.go, because a `List<T>` over a
@@ -123,27 +112,28 @@ func appendInlineDefs(out []*typeDef, k kind) []*typeDef {
 // --- literals ---------------------------------------------------------------
 
 // elementCandidate picks a list literal's element kind from its items' kinds:
-// the first typed item's kind that every other item already is or widens
-// into, or kindEmptyList when there is none. It appends no IR; the caller
-// then converts every item to the chosen kind (coerceEmpty).
+// the first item's kind that every other item already is or widens into,
+// or kindInvalid when there is none. It appends no IR; the caller
+// then converts every item to the chosen kind (convertTo).
 func (g *gen) elementCandidate(items []kind) kind {
 	for _, cand := range items {
-		if !untypedLiteral(cand) && g.widensAll(items, cand) {
+		if g.widensAll(items, cand) {
 			return cand
 		}
 	}
-	return kindEmptyList
+	// kindInvalid: sentinel — no item kind takes the others; the caller declines.
+	return kindInvalid
 }
 
-// widensAll reports whether every element is already `want`, is an untyped
-// literal, or widens into `want`.
+// widensAll reports whether every element is already `want` or widens into
+// `want`.
 //
-// It asks embedsVariant and not coerceEmpty, because coerceEmpty appends IR
-// and this question is asked once per candidate. An untyped literal passes
-// here; the caller's coerceEmpty loop converts it to the chosen kind.
+// It asks embedsVariant and not convertTo, because convertTo appends IR
+// and this question is asked once per candidate. The caller's convertTo
+// loop converts each element to the chosen kind.
 func (g *gen) widensAll(items []kind, want kind) bool {
 	for _, k := range items {
-		if k == want || untypedLiteral(k) {
+		if k == want {
 			continue
 		}
 		if _, _, widens := embedsVariant(want, k); !widens {

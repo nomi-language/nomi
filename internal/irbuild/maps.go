@@ -159,7 +159,7 @@ func (g *gen) valueHashes(k kind) bool {
 		return true
 	}
 	switch k.tag {
-	case tagInt, tagFloat, tagString, tagBool, tagUnit, tagNever, tagEmptyList, tagEmptyVector, tagEmptySet:
+	case tagInt, tagFloat, tagString, tagBool, tagUnit, tagNever:
 		return true
 	case tagIface:
 		// An interface value hashes by its run-time type (vm/keys.go).
@@ -250,7 +250,7 @@ func (g *gen) valueEquates(k kind) bool {
 		return true
 	}
 	switch k.tag {
-	case tagInt, tagFloat, tagString, tagBool, tagUnit, tagNever, tagEmptyList, tagEmptyVector, tagEmptySet:
+	case tagInt, tagFloat, tagString, tagBool, tagUnit, tagNever:
 		return true
 	case tagIface:
 		// Two interface values compare by their run-time types (ir.ValIface).

@@ -501,13 +501,15 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.isTest(t)
 
 	case *ast.Ascription:
-		if want := bl.g.typeOf(t.Type); irHeldKind(want) {
-			// `Post{...} as Named`: the VM's existential is the concrete
-			// value, and the position that reads it erases it as it would
-			// the bare value (an argument, an annotated binding).
-			return bl.lower(t.Value)
-		}
+		// `Post{...} as Named` is the value `named: Named = Post{...}`
+		// binds (spec §5 *Type ascription*). A value entering an interface
+		// unboxed is the operand's own temp, which its instruction writes
+		// at the operand's type; as a binding's Bind holds it in a temp of
+		// the annotation's, the ascription holds it in one of its type.
 		v, k, ok := bl.annotatedValue(t.Value, t.Type)
+		if held := bl.f.TempType(v); ok && held != nil && held != bl.g.irValType(k) {
+			v = bl.relabel(t, v, k)
+		}
 		return v, k, false, ok
 
 	case *ast.Unary:
@@ -805,9 +807,8 @@ func (bl *irScalarBuilder) binary(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	if lk.def != nil && !isDecimalKind(lk) {
 		return bl.instanceOperatorCall(t, spec, recorded, lhs, rhs, lk, rk)
 	}
-	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList || (lk == kindEmptyList && rk == kindEmptyList)) {
-		// `xs + ys` is List.concat's own `rt.ListConcat(xs, ys)` host call,
-		// with the untyped side coerced to the typed one.
+	if t.Op == "+" && (lk.tag == tagList || rk.tag == tagList) {
+		// `xs + ys` is List.concat's own `rt.ListConcat(xs, ys)` host call.
 		call := &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
 		args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
 		if p := bl.listCallPlan(call, args, "concat"); p != nil {
@@ -1421,7 +1422,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// Only the final operand may stay unforced. Inside an assertion
 		// subject it is also forced, because it is named twice, in its row
 		// and in the call.
-		src, k, ok = bl.coerceEmpty(a, src, k, sig.params[slot])
+		src, k, ok = bl.convertTo(a, src, k, sig.params[slot])
 		if !ok {
 			return no()
 		}
@@ -1637,9 +1638,6 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 		return no()
 	}
 	src, k, _, ok := bl.lower(t.Args[0])
-	if ok {
-		src, k, ok = bl.typeOpenEmpty(t.Args[0], src, k)
-	}
 	debug := key == inspectKey
 	if ok && debug && k.tag == tagNamed {
 		plan := bl.namedDebugPlan(k)
@@ -2392,7 +2390,7 @@ var kindDiverged = kind{tag: tagNamed, def: &typeDef{nomi: "<diverged>"}}
 func (bl *irScalarBuilder) laterArmSig(sig irFuncSig, prior kind) irFuncSig {
 	// kindInvalid: sentinel — an earlier arm that settled no kind gives no expected type.
 	unsettled := prior == kindInvalid
-	if !sig.inferResult || bl.ctl != irCtlNone || prior == kindDiverged || prior == kindEmptyList || prior == kindNever ||
+	if !sig.inferResult || bl.ctl != irCtlNone || prior == kindDiverged || prior == kindNever ||
 		unsettled || !irCallableValueKind(prior) {
 		return sig
 	}
@@ -2769,15 +2767,6 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 			return kindInvalid, false
 		}
 		if k != kindDiverged {
-			if have && sig.inferResult && k != result {
-				// An inferred result whose arms are `[]` and a list: the empty
-				// list is a value of the list's kind.
-				if k == kindEmptyList && result.tag == tagList {
-					k = result
-				} else if result == kindEmptyList && k.tag == tagList {
-					result = k
-				}
-			}
 			if have {
 				joined, agree := irJoinArms(result, k, sig)
 				if !agree {
@@ -3145,10 +3134,10 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 		if v, _, how := bl.coerceRecorded(value, v, k, want); how != irNotCoerced {
 			return v, want, true
 		}
-		// `v: Display = (7 as Display)`: the checker recorded the
-		// coercion at the `as` operand, so the value enters the interface
-		// here as any value entering a position of it does.
-		v, _, ok = bl.coerceEmpty(value, v, k, want)
+		// A value whose coercion the checker recorded at a part of it,
+		// not at value itself, enters the interface here as any value
+		// entering a position of it does.
+		v, _, ok = bl.convertTo(value, v, k, want)
 		if !ok {
 			return ir.NoTemp, kindInvalid, false
 		}

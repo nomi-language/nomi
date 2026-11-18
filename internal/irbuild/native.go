@@ -107,42 +107,9 @@ const (
 	// by name, so the names are part of what the interned entry has to answer.
 	// See anonstruct.go.
 	tagAnonStruct
-	// tagEmptyList is the untyped `[]` — a list literal with no elements and
-	// therefore no element type. Its own tag rather than a `List<Unit>` in
-	// disguise, so nothing can mistake it for a real list of anything; coerce
-	// widens it wherever a `List<T>` is wanted. See collections.go.
-	tagEmptyList
 	// tagMap is `Map<K, V>`. Structural, like tagList: the identity is the
 	// interned *compKind. See maps.go.
 	tagMap
-	// tagEmptyMap is `{}` before its type arguments are known — the
-	// second untyped literal, alongside tagEmptyList, and it exists for the
-	// same reason: the checker solves the type from context and
-	// coerce discharges it at the one place that context is known.
-	tagEmptyMap
-	// tagEmptySet is the untyped `[]` — the FOURTH untyped literal, alongside
-	// tagEmptyList and tagEmptyMap, and it exists for exactly
-	// their reason: a set literal with no elements has no element type, the
-	// checker solves it from context, and coerce discharges it at the one place
-	// that context is known.
-	//
-	// It is NOT `Set<Unit>`: `Set<Int>` is a NAMED kind (a generic std struct
-	// instance, tagNamed), so an untyped `[]` cannot be an instance of it with
-	// a placeholder argument the way `[]` cannot be a `List<Unit>`. See
-	// stdgenstruct.go and sets.go.
-	tagEmptySet
-	// tagEmptyVector is the untyped `[]` — the FIFTH untyped literal, alongside
-	// tagEmptyList, tagEmptyMap and tagEmptySet, and it exists for
-	// exactly their reason: a vector literal with no elements has no element
-	// type, the checker solves it from context, and coerce discharges it at the
-	// one place that context is known. `06-collections/vectors_test.nomi` writes
-	// `empty: Vector<Int> = []`, so the annotation IS that context.
-	//
-	// It is NOT `Vector<Unit>`: `Vector<Int>` is a NAMED kind (a generic std HOST
-	// type instance, tagNamed), so an untyped `[]` cannot be an instance of it
-	// with a placeholder argument the way `[]` cannot be a `List<Unit>`. See
-	// stdgenhost.go and vectors.go.
-	tagEmptyVector
 	// tagSeq is a lowered `Iter<T>`: the push protocol's `Seq<T>`. Structural,
 	// like tagList: the identity is the interned *compKind.
 	//
@@ -177,13 +144,6 @@ var (
 	// wherever any value goes: no execution ever reads one. irnever.go has
 	// the rules.
 	kindNever = kind{tag: tagNever}
-	// kindEmptyMap is `{}` before its type arguments are known. See maps.go.
-	kindEmptyMap = kind{tag: tagEmptyMap}
-	// kindEmptySet is `[]` before its element type is known — the sentinel
-	// kindEmptyMap is one level up. See sets.go.
-	kindEmptySet = kind{tag: tagEmptySet}
-	// kindEmptyVector is `[]` before its element type is known. See vectors.go.
-	kindEmptyVector = kind{tag: tagEmptyVector}
 )
 
 // named is the kind of values of a declared struct or enum.
@@ -220,13 +180,9 @@ func (k kind) zeroSizedOn(path typePath) bool {
 		return k.def.zeroSizedOn(path)
 	case tagFunc:
 		return false
-	case tagList, tagEmptyList:
+	case tagList:
 		return false
-	case tagMap, tagEmptyMap:
-		return false
-	case tagEmptySet:
-		return false
-	case tagEmptyVector:
+	case tagMap:
 		return false
 	case tagSeq:
 		return false
@@ -268,14 +224,6 @@ func (k kind) nomi() string {
 		return k.iface.nomi
 	case tagTypeParam:
 		return k.tp.nomi
-	case tagEmptyList:
-		return "List<_>"
-	case tagEmptyMap:
-		return "Map<_, _>"
-	case tagEmptySet:
-		return "Set<_>"
-	case tagEmptyVector:
-		return "Vector<_>"
 	}
 	return "an unsupported type"
 }

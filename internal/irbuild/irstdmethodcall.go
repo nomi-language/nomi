@@ -92,7 +92,6 @@ func (bl *irScalarBuilder) stdFuncPlan(t *ast.Call, args irQualArgs, f *stdFunc)
 	if f.canon != nil {
 		f = f.canon
 	}
-	bl.coerceEmptyListArgs(t, args, f.params)
 	if !bl.qualSignature(t, args, f.params, f.result) {
 		return nil
 	}
@@ -286,37 +285,4 @@ func (g *gen) stdFullArityTarget(owner, member string, n int) *stdFunc {
 		return nil
 	}
 	return only
-}
-
-// coerceEmptyListArgs types each empty list operand (`String.join([], ", ")`)
-// as the list parameter it is passed to, when every other operand already has
-// its parameter's kind. The operands share args' slices, so the plan and any
-// recorded row read the coerced temporaries.
-func (bl *irScalarBuilder) coerceEmptyListArgs(t *ast.Call, args irQualArgs, params []kind) {
-	if !args.ok || len(args.kinds) != len(params) || len(t.Args) != len(params) {
-		return
-	}
-	empty := false
-	for i, k := range args.kinds {
-		switch {
-		case k == params[i]:
-		case k == kindEmptyList && params[i].tag == tagList:
-			empty = true
-		default:
-			return
-		}
-	}
-	if !empty {
-		return
-	}
-	for i, k := range args.kinds {
-		if k != kindEmptyList {
-			continue
-		}
-		v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], k, params[i])
-		if !ok {
-			return
-		}
-		args.temps[i], args.kinds[i] = v, got
-	}
 }

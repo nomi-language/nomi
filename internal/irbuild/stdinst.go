@@ -989,7 +989,7 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 			return no()
 		}
 		for i, a := range t.Args {
-			src, _, ok := bl.coerceEmpty(a, pre.temps[i], pre.kinds[i], params[i])
+			src, _, ok := bl.convertTo(a, pre.temps[i], pre.kinds[i], params[i])
 			if !ok {
 				return no()
 			}
@@ -1008,7 +1008,7 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 		if !ok {
 			return no()
 		}
-		src, k, ok = bl.coerceEmpty(a, src, k, params[i])
+		src, k, ok = bl.convertTo(a, src, k, params[i])
 		if !ok {
 			return no()
 		}

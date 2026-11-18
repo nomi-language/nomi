@@ -151,9 +151,6 @@ func (bl *irScalarBuilder) pipe(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 func (bl *irScalarBuilder) pipeTap(t *ast.Binary, r *ast.Tap) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	src, k, mobile, ok := bl.lower(t.Left)
-	if ok {
-		src, k, ok = bl.typeOpenEmpty(t.Left, src, k)
-	}
 	if !ok {
 		return no()
 	}

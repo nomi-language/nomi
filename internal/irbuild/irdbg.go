@@ -75,7 +75,7 @@ const dbgKey = "dbg"
 // or declaration metadata. Tuples supply positional order; records sort names.
 // Anchored prelude enums use structural Debug with independently checked payloads.
 func irDebugValueKind(k kind) bool {
-	if k == kindUnit || k == kindNever || irByteValueKind(k) || isDecimalKind(k) || irScalarLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) || k == kindEmptySet || k == kindEmptyMap {
+	if k == kindUnit || k == kindNever || irByteValueKind(k) || isDecimalKind(k) || irScalarLeafKind(k) || irRetainedListKind(k) || irRetainedVectorKind(k) {
 		return true
 	}
 	if k.tag == tagSeq {
@@ -144,7 +144,7 @@ func irStructuralDebugKind(k kind) bool {
 	if irDebugValueKind(k) {
 		return true
 	}
-	if elem, vector := vectorElem(k); vector && k != kindEmptyVector {
+	if elem, vector := vectorElem(k); vector {
 		return irStructuralDebugKind(elem)
 	}
 	switch k.tag {
@@ -207,9 +207,6 @@ func (bl *irScalarBuilder) dbgWant(t *ast.Dbg, operand ast.Node, want kind) (ir.
 		src, k, mobile, ok = bl.lowerTypedOperand(operand, want)
 	} else {
 		src, k, mobile, ok = bl.lower(operand)
-		if ok {
-			src, k, ok = bl.typeOpenEmpty(operand, src, k)
-		}
 	}
 	if !ok {
 		return no()
@@ -470,7 +467,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			}
 			return true
 		}
-		if member, isSet := setElem(k); isSet && k != kindEmptySet {
+		if member, isSet := setElem(k); isSet {
 			// rt's structural Set Debug renders each member through the
 			// same hook.
 			return walk(member)
@@ -534,13 +531,13 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind) ([]ir.DebugImpl, bool) {
 			}
 			return true
 		}
-		if elem, vector := vectorElem(k); vector && k != kindEmptyVector {
+		if elem, vector := vectorElem(k); vector {
 			return walk(elem)
 		}
 		switch {
 		case k.tag == tagList && k.comp != nil && len(k.comp.parts) == 1:
 			return walk(k.comp.parts[0])
-		case irMapTransportKind(k), k.tag == tagMap && k != kindEmptyMap && irRetainedMapKind(k):
+		case irMapTransportKind(k), k.tag == tagMap && irRetainedMapKind(k):
 			return walk(k.comp.parts[0]) && walk(k.comp.parts[1])
 		case irRetainedTupleKind(k) || irRetainedRecordKind(k):
 			for _, part := range k.comp.parts {

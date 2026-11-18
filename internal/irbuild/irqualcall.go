@@ -175,70 +175,10 @@ func (bl *irScalarBuilder) irQualLowerArgs(t *ast.Call) irQualArgs {
 		a.temps[i], a.kinds[i] = src, k
 		a.mobile[i] = mobile
 	}
-	bl.qualTypeEmptyArgs(t, &a)
 	if bl.qualRecord == t {
 		bl.qualRecordArgs, bl.qualRecordSeen = a, true
 	}
 	return a
-}
-
-// qualTypeEmptyArgs gives an empty collection literal operand (`[]`, `{}`)
-// the element types the checker solved for its parameter, so
-// `String.join([], "-")` selects `join(List<String>, String)` like a
-// non-empty list does. An operand whose checked parameter is not a concrete
-// collection kind keeps its empty kind.
-func (bl *irScalarBuilder) qualTypeEmptyArgs(t *ast.Call, a *irQualArgs) {
-	var ft *analysis.FuncType
-	for i, k := range a.kinds {
-		if k != kindEmptyList && k != kindEmptyMap && k != kindEmptySet && k != kindEmptyVector {
-			continue
-		}
-		if ft == nil {
-			if ft = bl.g.checkedCallSignature(t); ft == nil {
-				ft = bl.g.declaredCallSignature(t)
-			}
-			if ft == nil {
-				return
-			}
-		}
-		if i >= len(ft.Params) {
-			continue
-		}
-		want := bl.g.project(ft.Params[i])
-		// kindInvalid: lookup — a parameter with no kind tries the operand's checked type next.
-		if want == kindInvalid {
-			// `Iter.count({})`: a parameter typed by an interface or a
-			// bound (`Iter<T>`, `I` where `I: Iter<T>`) names no
-			// collection, and the operand's own checked type is the one.
-			want = bl.g.checkedKind(t.Args[i])
-		}
-		// kindInvalid: lookup — a parameter with no representation types nothing; the operand keeps its empty kind.
-		if want == kindInvalid || want == k {
-			continue
-		}
-		if v, got, ok := bl.coerceEmpty(t.Args[i], a.temps[i], k, want); ok {
-			a.temps[i], a.kinds[i] = v, got
-		}
-	}
-}
-
-// typeOpenEmpty gives an empty collection literal that no position types
-// (`io.inspect({})`, `dbg []`) the collection the checker typed it as,
-// its element the type the checker closed it as (analysis.TypeVar.Closed);
-// nothing reads an element, so the value shows as the literal does. Any
-// other value is answered unchanged.
-func (bl *irScalarBuilder) typeOpenEmpty(n ast.Node, src ir.Temp, k kind) (ir.Temp, kind, bool) {
-	switch k {
-	case kindEmptyMap, kindEmptySet, kindEmptyVector:
-	default:
-		return src, k, true
-	}
-	want := bl.g.checkedKind(n)
-	// kindInvalid: lookup — a literal the checker typed nothing declines.
-	if want == kindInvalid {
-		return src, k, false
-	}
-	return bl.coerceEmpty(n, src, k, want)
 }
 
 // ifaceContainerCall lowers `Iface.method(x, ...)` whose receiver x is a std
@@ -1524,7 +1464,7 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 		}
 		// Only the final operand may stay unforced; inside an assertion
 		// subject it is named twice, in its row and in the call.
-		if src, k, ok = bl.coerceEmpty(a, src, k, params[slot]); !ok {
+		if src, k, ok = bl.convertTo(a, src, k, params[slot]); !ok {
 			return no()
 		}
 		temps[slot], mobile[slot] = src, held
@@ -2132,7 +2072,7 @@ func (g *gen) stdOwnerUnshadowed(owner string) bool {
 // qualWidenEmbeds widens each operand of an embedded type whose parameter is
 // the enum that embeds it into its `embeds` variant, and views each source
 // whose parameter is an `Iter<T>` as that sequence (`Statement.join(parts,
-// sep)` over a list), as a direct call's operand is (coerceEmpty). changed
+// sep)` over a list), as a direct call's operand is (convertTo). changed
 // is false when no operand needed it, and args is then unchanged.
 // qualEraseSlotted is args with each operand whose slot is interface-typed,
 // and whose own kind is a concrete one that erases into it, entered at the
@@ -2152,7 +2092,7 @@ func (bl *irScalarBuilder) qualEraseSlotted(t *ast.Call, args irQualArgs, params
 		if slot < 0 || args.kinds[i] == params[slot] || !irHeldKind(params[slot]) {
 			continue
 		}
-		v, got, ok := bl.coerceEmpty(argExpr(t.Args[i]), args.temps[i], args.kinds[i], params[slot])
+		v, got, ok := bl.convertTo(argExpr(t.Args[i]), args.temps[i], args.kinds[i], params[slot])
 		if !ok {
 			return args, false
 		}
@@ -2188,7 +2128,7 @@ func (bl *irScalarBuilder) qualWidenEmbeds(t *ast.Call, args irQualArgs, params 
 		if i < len(t.Args) && !isNilNode(t.Args[i]) {
 			at = t.Args[i]
 		}
-		v, got, ok := bl.coerceEmpty(at, args.temps[i], k, params[i])
+		v, got, ok := bl.convertTo(at, args.temps[i], k, params[i])
 		if !ok {
 			return args, false
 		}

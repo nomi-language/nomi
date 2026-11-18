@@ -186,7 +186,7 @@ func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Te
 			// A value entering the solved parameter: an empty literal takes
 			// its type, a concrete value its interface (`Sender.send(tx, 7
 			// as Display)` over a `Sender<Display>`).
-			v, got, ok := bl.coerceEmpty(t.Args[i], args.temps[i], k, want)
+			v, got, ok := bl.convertTo(t.Args[i], args.temps[i], k, want)
 			if !ok {
 				return no()
 			}

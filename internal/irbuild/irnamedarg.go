@@ -174,7 +174,7 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 				switch {
 				case tmp == ir.NoTemp || kinds[i] == params[i]:
 				case irHeldKind(params[i]):
-					v, got, erased := bl.coerceEmpty(t, tmp, kinds[i], params[i])
+					v, got, erased := bl.convertTo(t, tmp, kinds[i], params[i])
 					if !erased {
 						return no()
 					}

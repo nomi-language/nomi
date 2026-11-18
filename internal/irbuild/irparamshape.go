@@ -100,7 +100,7 @@ func irParamShape(k kind) ir.ValShape {
 		// `ProjField`'s, so the two are one shape here for the same reason
 		// they are one arm there.
 		return ir.ValStruct
-	case tagList, tagMap, tagEmptyList, tagEmptyMap, tagEmptySet, tagEmptyVector:
+	case tagList, tagMap:
 		return ir.ValContainer
 	case tagNamed:
 		return irNamedParamShape(k)

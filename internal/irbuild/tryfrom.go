@@ -26,7 +26,7 @@ import (
 // A `?` whose operand's error type inhabits the boundary's without being it
 // (spec §11 *Propagating with `?`*) lowers the same way, its Err edge
 // widening the error (wideningTry) as any position of the wider type takes a
-// value (coerceEmpty): into an interface the error implements, boxed where
+// value (convertTo): into an interface the error implements, boxed where
 // the value's runtime type does not name its impl (eraseBoxed); into the
 // variant of an enum that `embeds` the error's type (embedWiden); or a
 // structure rebuilt at wider type arguments (rebuildWidened).
@@ -76,7 +76,7 @@ func irTryWidens(boundary kind, d *typeDef, carried []kind) bool {
 // (irTryWidens), the operand, a Result of kind k, already in src.
 func (bl *irScalarBuilder) wideningTry(t *ast.TryOp, operand, whole ast.Node, src ir.Temp, k kind, pure bool) (ir.Temp, kind, bool, bool) {
 	edge := func(e ir.Temp, ek, fk kind) (ir.Temp, bool) {
-		v, _, ok := bl.coerceEmpty(t, e, ek, fk)
+		v, _, ok := bl.convertTo(t, e, ek, fk)
 		if !ok {
 			bl.g.dc.note("a `?` whose error does not widen to the boundary's: " + ek.nomi() + " as " + fk.nomi())
 			return ir.NoTemp, false

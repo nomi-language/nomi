@@ -105,12 +105,10 @@ func (bl *irScalarBuilder) viewSourceIn(dom analysis.IterViewDomain, impl *ast.I
 		vs.elem, ok = irIterRangeElem(sk)
 	case analysis.IterViewVector:
 		vs.elem, ok = vectorElem(sk)
-		ok = ok && sk != kindEmptyVector
 	case analysis.IterViewSet:
 		vs.elem, ok = setElem(sk)
-		ok = ok && sk != kindEmptySet
 	case analysis.IterViewMap:
-		if sk.tag == tagMap && sk != kindEmptyMap && sk.comp != nil && len(sk.comp.parts) == 2 {
+		if sk.tag == tagMap && sk.comp != nil && len(sk.comp.parts) == 2 {
 			vs.elem, ok = bl.g.tupleKind([]kind{sk.comp.parts[0], sk.comp.parts[1]}), true
 		}
 	case analysis.IterViewMaybe:
@@ -180,20 +178,6 @@ func (bl *irScalarBuilder) seqView(at ast.Node, src ir.Temp, sk, elem kind) (ir.
 	}
 	if sk == seqKindIn(bl.g, elem) {
 		return src, true
-	}
-	if sk == kindEmptyList || sk == kindEmptySet || sk == kindEmptyVector {
-		// `[]`, `[]` or `[]` entering an `Iter<T>` is built at T.
-		target := bl.g.listKind(elem)
-		if sk == kindEmptySet {
-			target = bl.g.setKindOf(elem)
-		} else if sk == kindEmptyVector {
-			target = bl.g.vectorKindOf(elem)
-		}
-		v, k, ok := bl.coerceEmpty(at, src, sk, target)
-		if !ok {
-			return ir.NoTemp, false
-		}
-		src, sk = v, k
 	}
 	vs, ok := bl.viewSourceAt(at, sk)
 	if !ok {

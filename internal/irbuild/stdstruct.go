@@ -252,10 +252,9 @@ var stdHostOriginRows = sync.OnceValue(func() map[[2]string]int {
 //
 // # Why an empty List or Map default states no element kind
 //
-// The builder makes `[]` as kindEmptyList, the same sentinel a user writing
-// `[]` produces, and coerces it to the field's kind (irstdfielddefault.go).
-// The default states no kind of its own, so it cannot disagree with the field
-// it fills.
+// The builder makes the empty collection at the field's kind (emptyOf,
+// irstdfielddefault.go). The default states no kind of its own, so it cannot
+// disagree with the field it fills.
 type stdFieldDefault struct {
 	// shape reports whether std's declared default is the expression `lit`
 	// states. Structural rather than textual: this package has no
@@ -305,10 +304,9 @@ func stdEmptyListDefault() *stdFieldDefault {
 
 // stdEmptyMapDefault is `= {}` on a Map field.
 //
-// The value is the untyped `kindEmptyMap` sentinel, the same one `{}`
-// produces at a user site (irmap.go), and the builder coerces it to the
-// field's key and value kinds (irstdfielddefault.go). The default states no
-// kinds of its own, so it cannot disagree with the field it fills.
+// The builder makes the empty map at the field's key and value kinds
+// (emptyOf, irstdfielddefault.go). The default states no kinds of its own,
+// so it cannot disagree with the field it fills.
 func stdEmptyMapDefault() *stdFieldDefault {
 	return &stdFieldDefault{shape: func(n ast.Node) bool {
 		m, isMap := n.(*ast.MapLit)

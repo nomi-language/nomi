@@ -530,9 +530,7 @@ func (bl *irScalarBuilder) containerEqualCall(t *ast.Call, owner string) (ir.Tem
 	var shape ir.ValShape
 	switch owner {
 	case "List":
-		ok := bl.untypedListPair(t, args)
-		lk, rk = args.kinds[0], args.kinds[1]
-		if !ok || lk != rk || !irEqualityListKind(lk) {
+		if lk != rk || !irEqualityListKind(lk) {
 			return no()
 		}
 		shape = ir.ValContainer
@@ -618,16 +616,16 @@ func irEqualityListKind(k kind) bool {
 // `impl Equatable` for Vector and Map is `a == b` itself), and the VM's
 // `ir.Compare` over a container runs rt.Equal.
 func irEqualityContainerKind(k kind) bool {
-	if _, vector := vectorElem(k); vector && k != kindEmptyVector {
+	if _, vector := vectorElem(k); vector {
 		// Any element: std's `impl Equatable for Vector<T>` is `a == b`,
 		// and rt.Equal on a vector never dispatches.
 		return true
 	}
-	return irEqualityListKind(k) || (k != kindEmptyVector && irRetainedVectorKind(k)) ||
-		(k != kindEmptyMap && (irRetainedMapKind(k) || irMapTransportKind(k))) ||
+	return irEqualityListKind(k) || irRetainedVectorKind(k) ||
+		irRetainedMapKind(k) || irMapTransportKind(k) ||
 		// std's Set Equatable is `a.items == b.items`, the membership maps'
 		// structural equality, which rt.Equal over the Set record answers.
-		(k != kindEmptySet && irRetainedSetKind(k))
+		irRetainedSetKind(k)
 }
 
 // existentialDebugImpls names the Debug body of every type implementing k's
