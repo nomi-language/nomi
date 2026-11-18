@@ -451,7 +451,10 @@
 // default's `self`, which an instance of the default binds, recorded as
 // the reference's `self` type argument (recordCallSelf). A membership test
 // `x in c` is the call `Contains.contains(c, x)` (in.go,
-// FileAnalysis.Memberships), recorded as that written call is.
+// FileAnalysis.Memberships), recorded as that written call is, except
+// that the test checks its collection as an operand: one with no impl of
+// Contains is the test's error at the collection, and the demand of one
+// with an impl names the `in` there (recordInterfaceSelf).
 // A check classifies the calls it recorded (settleCallees), so a test
 // checked against a file afterwards (CheckAddedTest), whose copy shares
 // the file's records, leaves them as the file's check made them: a `fn`

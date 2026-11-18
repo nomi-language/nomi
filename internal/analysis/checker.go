@@ -10954,11 +10954,8 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// Unify argument type against the (original) parameter type to solve more params.
 		// When the parameter shape constrains the argument (e.g. Iter<(K, V)>
 		// vs a List of non-tuple values), surface the mismatch as a type error.
-		argErrored, lacksImpl := false, false
 		if err := solving.solve(ft.Params[slot], argTy, subs, arg); err != nil {
-			before := len(c.errors)
-			lacksImpl = c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
-			argErrored = len(c.errors) > before
+			c.reportGenericArgMismatch(n.Func, ft.Params[slot], argTy, subs, arg, label, errLine, errCol, nil)
 		}
 
 		// Conformance recording for concrete-arg-into-interface-param. The
@@ -10969,21 +10966,6 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		// first param is `Iter<T>` leave (Iter, String) out of the
 		// manifest, and DetectMissingImpls never checks the pair.
 		argLine, argCol := nodeLineCol(arg)
-		if _, member := c.memberships[n]; member {
-			// A membership test's collection: the demand names the `in`.
-			// A collection already reported as lacking the impl is not
-			// demanded again, or the missing impl would be a second error;
-			// the report takes the help that error would have carried.
-			if iface, ok := ft.Params[slot].(*InterfaceType); ok {
-				if !argErrored {
-					c.recordConformanceRecording(argTy, iface.Name, Recording{Pos: c.recPos(argLine, argCol), Kind: RecordingKindOperator, Op: "in", IfaceOrigin: iface.Origin})
-				} else if lacksImpl {
-					last := &c.errors[len(c.errors)-1]
-					*last = last.WithHint(c.boundHelp(argTy, iface))
-				}
-			}
-			continue
-		}
 		c.recordInterfaceConformanceFromParam(argTy, ft.Params[slot], c.recPos(argLine, argCol), RecordingKindInterfaceTypedParam)
 	}
 
@@ -11728,11 +11710,25 @@ func isPlaceholderArg(arg ast.Node) bool {
 // implies: the struct-conformance check, the (concrete, interface)
 // conformance demand, the bound it places on a type parameter, and the impl
 // the call dispatches to. It reports whether struct conformance errored.
+//
+// The demand is the call's, at the call. A membership test's `self` is its
+// collection, which the test checks as an operand: a collection with no
+// impl of Contains is the test's error at the collection
+// (reportCollectionWithoutImpl), and the demand of one with an impl names
+// the `in` there, so a bound its impl places on the element (`impl
+// Contains for List<T> where T: Equatable`) is reported as the test's.
 func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *InterfaceType, concrete Type) bool {
 	errored := c.enforceStructConformance(iface.Name, concrete, fa.Field.Name, n.Line, 1)
-	// A derived body's calls are the derive's: CheckDeriveBounds reports
-	// such a component at its field (jsonFieldGap).
-	if !IsSynthesizedLine(n.Line) && c.interfaceSelfUnmet(concrete, iface) {
+	rec := Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindCallSite, IfaceOrigin: iface.Origin}
+	if _, member := c.memberships[n]; member {
+		if c.reportCollectionWithoutImpl(n, iface, concrete) {
+			return true
+		}
+		line, col := nodeLineCol(n.Args[0])
+		rec = Recording{Pos: c.recPos(line, col), Kind: RecordingKindOperator, Op: "in", IfaceOrigin: iface.Origin}
+	} else if !IsSynthesizedLine(n.Line) && c.interfaceSelfUnmet(concrete, iface) {
+		// A derived body's calls are the derive's: CheckDeriveBounds
+		// reports such a component at its field (jsonFieldGap).
 		shown := c.shownInterfaceFor(concrete, iface, false)
 		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
 			"%s does not implement %s (required by `%s.%s`)", concrete, shown, shown, fa.Field.Name)}.WithHint(
@@ -11740,7 +11736,7 @@ func (c *checker) recordInterfaceSelf(n *ast.Call, fa *ast.FieldAccess, iface *I
 		return true
 	}
 	restoreSubjects := c.enterSelfDemandSubjects(n.Args)
-	c.recordBoundConformance(concrete, iface.Name, iface.Origin, c.recPos(n.Line, n.Col), RecordingKindCallSite)
+	c.recordBoundConformanceRecording(concrete, iface.Name, rec)
 	restoreSubjects()
 	c.recordInferredBoundOnTypeParam(concrete, iface.Name)
 	c.attachDispatchImpl(fa, iface, concrete)
