@@ -264,6 +264,11 @@ corpus by default and every input under the variable
   `knownLocalReadClasses`, `maxLocalReadSites`, and the places that resolve
   a name by its spelling only go down: `TestSpellingResolutionsOnlyGoDown`
   (`internal/irbuild/localread_ratchet_test.go`).
+- The kind irbuild lowers each expression at is the type the checker
+  recorded for it, or the type a Conversion, Coercion or settled
+  Infallible gives it there, in every test binary: `verifyExprKind`,
+  `knownExprKindClasses`, and each class's distinct sites only go down:
+  `maxExprKindSites` (`internal/irbuild/exprkind_ratchet_test.go`).
 - Modules encoded apart link to the same program, and each file lowered on
   its own matches the whole lowering: `TestObjectsLinkToTheSameProgram`,
   `TestFilesLowerOnTheirOwnAsInTheProgram`, `NOMI_OBJECTS_LINK=full`,
