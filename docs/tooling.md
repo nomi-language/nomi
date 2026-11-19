@@ -749,7 +749,7 @@ These std functions cross into Go and are outside calls, by the module that decl
 
 #### How a call is named
 
-A call is named by the std module the code called, not the one that crosses: std::net, std::tls and std::websocket dial and look up names through std::http's functions, so `net.dial(...)` is `std::net` and `http.get(...)` is `std::http`. A Go binding is shown as `go:` and the import path its `gopkg` names, which says which binding it is; a table holds it by the module whose file holds it.
+A call is named by the std module the code called, not the one that crosses: std::net, std::tls and std::websocket dial and look up names through std::http's functions, so `net.dial(...)` is `std::net` and `http.get(...)` is `std::http`. The standard library reference puts that name under the signature of each function a call to which is an outside call, by the same walk. A Go binding is shown as `go:` and the import path its `gopkg` names, which says which binding it is; a table holds it by the module whose file holds it.
 
 #### What a module is charged for
 
