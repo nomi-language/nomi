@@ -46,7 +46,6 @@ const (
 	exprKindBoundFuncValue    exprKindClass = "a function value's record keeps its where bound"
 	exprKindCaptureView       exprKindClass = "a partial lowered at its callee's Iter parameter"
 	exprKindLiteralAtPosition exprKindClass = "a literal recorded at wider element types than its items'"
-	exprKindCallOfValue       exprKindClass = "a call recorded at another type than the function value it calls"
 )
 
 // knownExprKindClasses is every exprKindClass verifyExprKind lets pass,
@@ -91,12 +90,6 @@ var knownExprKindClasses = map[exprKindClass]string{
 	// Ring1, which Fig1 embeds) at List<Fig1>; the builder holds each
 	// literal at its items' own kinds and converts it where it is used.
 	exprKindLiteralAtPosition: "the checker records a literal at the element types its position takes",
-	// `testing = Checker{check: yes}` then `testing.check(False)`: the
-	// reference and the call's record are the local's field, `(Bool) ->
-	// Bool`, which the builder calls, and the checker types the call itself
-	// as std/testing's `check`, so `b: Bool = testing.check(False)` is
-	// rejected.
-	exprKindCallOfValue: "the checker types a call of a local's field by the module the local shadows",
 }
 
 // exprKindNoRecord is why an expression the builder lowers has no type in
@@ -211,9 +204,6 @@ func (bl *irScalarBuilder) exprKindClassOf(n ast.Node, k kind, rec analysis.Type
 	if g.outsideWhereBound() {
 		return exprKindOutsideBound, true
 	}
-	if g.callsValueOfAnotherType(n, k) {
-		return exprKindCallOfValue, true
-	}
 	if own.tag == tagIface && k.tag != tagIface {
 		if bl.defaultScope {
 			return exprKindCallSiteDefault, true
@@ -282,19 +272,6 @@ func (g *gen) outsideWhereBound() bool {
 		}
 	}
 	return false
-}
-
-// callsValueOfAnotherType reports whether n is a call whose callee is a
-// function value the checker recorded, of a result type k is, while the
-// call's own record is another type: `testing.check(False)` over a local
-// `testing` whose field `check` is `(Bool) -> Bool`.
-func (g *gen) callsValueOfAnotherType(n ast.Node, k kind) bool {
-	call, isCall := n.(*ast.Call)
-	if !isCall {
-		return false
-	}
-	callee, isFunc := g.srcFA().ExprTypes[call.Func].(*analysis.FuncType)
-	return isFunc && g.project(callee.Return) == k
 }
 
 // noRecordOf is why n, which has no type in the checker's record, has

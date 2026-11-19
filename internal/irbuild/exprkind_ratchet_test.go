@@ -52,7 +52,6 @@ var maxExprKindSites = map[exprKindClass]int{
 	exprKindBoundFuncValue:    0,
 	exprKindCaptureView:       0,
 	exprKindLiteralAtPosition: 0,
-	exprKindCallOfValue:       1,
 }
 
 // exprKindRatchet holds the expression kind census to maxExprKindSites:

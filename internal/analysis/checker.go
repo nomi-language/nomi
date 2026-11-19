@@ -9768,9 +9768,13 @@ func (c *checker) typeQualifierName(n ast.Node) string {
 	}
 }
 
+// isTestingCheckCall reports whether n is `testing.check(e)` with
+// `testing` a module: a local, parameter or pattern binding of that name
+// shadows the import (isModuleObject), and `testing.check(e)` over it calls
+// the value's field.
 func (c *checker) isTestingCheckCall(n *ast.Call) bool {
 	fa, ok := n.Func.(*ast.FieldAccess)
-	if !ok || fa.Field == nil || fa.Field.Name != "check" {
+	if !ok || fa.Field == nil || fa.Field.Name != "check" || !c.isModuleObject(fa.Object) {
 		return false
 	}
 	switch obj := fa.Object.(type) {
