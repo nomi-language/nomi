@@ -33,7 +33,11 @@ import (
 //   - a constructor's payload converted to an interface where the checker
 //     records the conversion at the constructor (`m: Maybe<Show> =
 //     Some(Vector["v"])`), whose box the payload's lowering builds
-//     without it, and what that box's entries reach.
+//     without it, and what that box's entries reach;
+//   - a named argument's stand-in (namedPlacedCall), an identifier at the
+//     written argument's position whose node type finds no coercion, so a
+//     std value it boxes has no type (`ToJson.to_json_field` at Json in
+//     std/http's cases).
 func checkSubstCensus(t *testing.T, missing map[substEntry][]string) {
 	t.Helper()
 	var lines []string
