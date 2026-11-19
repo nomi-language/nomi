@@ -106,7 +106,7 @@ func runCapabilities(w io.Writer, args []string) error {
 	if err != nil {
 		return err
 	}
-	r, err := reachOf(parsed.path)
+	r, err := reachOf(parsed.path, os.Stderr)
 	if err != nil {
 		return err
 	}
@@ -138,9 +138,11 @@ func runCapabilities(w io.Writer, args []string) error {
 }
 
 // reachOf is what the programs `nomi check path` checks reach, together.
-// A program that does not check is reported as `nomi check` reports it,
-// and the answer is errCheckFailed.
-func reachOf(path string) (*vmhost.Reach, error) {
+// A program that does not check is reported to report as `nomi check`
+// reports it, with the warnings, and the answer is errCheckFailed. With
+// report nil nothing is printed, and the answer is the first program's
+// error, naming its file.
+func reachOf(path string, report io.Writer) (*vmhost.Reach, error) {
 	files, _, singleFile, err := discoverCheckFiles(path)
 	if err != nil {
 		return nil, fmt.Errorf("nomi capabilities: %w", pathError(path, err))
@@ -151,14 +153,21 @@ func reachOf(path string) (*vmhost.Reach, error) {
 	var r *vmhost.Reach
 	failed := false
 	reported := map[string]bool{}
+	warnings := report
+	if report == nil {
+		warnings = io.Discard
+	}
 	for _, file := range files {
-		one, err := vmhost.Reached(file, vmhost.WithWarnings(os.Stderr))
+		one, err := vmhost.Reached(file, vmhost.WithWarnings(warnings))
 		if err != nil {
+			if report == nil {
+				return nil, fmt.Errorf("%s does not check: %w", vmhost.DisplayPath(file), err)
+			}
 			failed = true
 			if singleFile && ownLines(err) {
-				vmhost.WriteFailure(os.Stderr, err)
+				vmhost.WriteFailure(report, err)
 			} else {
-				writeCheckFailure(os.Stderr, file, err, reported)
+				writeCheckFailure(report, file, err, reported)
 			}
 			continue
 		}

@@ -80,9 +80,12 @@ const usage = `usage:
                                         nomi.toml and go.mod it lacks (the path is go.mod's
                                         when there is one), listing each file with a fn main
                                         as an entry point
-  nomi add <module>[@version]           add a dependency: its latest release when no
+  nomi add [--allow-go] <module>[@version]
+                                        add a dependency: its latest release when no
                                         version is given, downloaded, with its checksums
-                                        recorded in go.sum
+                                        recorded in go.sum; prints what its code reaches,
+                                        and --allow-go lists it in nomi.toml's go when it
+                                        binds Go
   nomi add <directory>                  add the Nomi module in a directory, such as
                                         nomi add ../shared
   nomi remove <module>                  remove a dependency no file imports any more

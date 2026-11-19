@@ -961,6 +961,40 @@ which the project commits; nobody edits `go.mod` by hand.
   download nothing; a module or toolchain the caches lack is an error that
   names it. `GOPROXY=off` refuses module downloads the same way.
 
+`nomi add` and `nomi update` then print what each Nomi module they added
+or moved reaches outside the program, from its own files, as `nomi
+capabilities` prints it under `modules`
+([What a program reaches](#what-a-program-reaches-nomi-capabilities)):
+its std modules, `binds Go`, or `nothing`. A module no file imports yet
+reaches nothing in this program and is `not imported yet`. `nomi update`
+adds what changed from the old version, one line each: `now also reaches
+std::http`, `no longer reaches std::fs`, `now binds Go`, `no longer binds
+Go`, or `no change`.
+
+```
+added example.com/fetch v1.2.0 (module fetch; import fetch)
+
+modules
+  example.com/fetch
+    std::fs
+
+wrote "example.com/fetch" = ["std::fs"] under [capabilities.modules] in nomi.toml
+nomi.toml's [capabilities] table allows every call the program reaches
+```
+
+When `nomi.toml` has a `[capabilities]` table
+([Capability lists](#capability-lists)), the last line says whether the
+table allows every call the program reaches, or how many calls `nomi
+check` refuses. With `require_module_lists = true`, `nomi add` writes the
+added module's entry under `[capabilities.modules]`, the tightest one, and
+says so; a module no file imports yet gets its entry from `nomi
+capabilities --write` once one does. A module that binds Go is not added
+to `go`, since letting its Go run is your decision: `nomi add` says that
+it binds Go and what to add, and `nomi add --allow-go` adds it to `go`, or
+to `go_in_tests` when only the tests reach its bindings. With no table
+the reach is all they print. If the program does not check, they print
+one line saying so in place of the reach, and the add or update stands.
+
 ### Dependencies
 
 A required module comes from the Go module proxy, as the `go` command
