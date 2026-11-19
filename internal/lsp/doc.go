@@ -121,6 +121,17 @@
 // winning, and cleared when the file closes. A project with a program
 // that does not check has none.
 //
+// A hover on a dependency's path, in [capabilities.deps]' go and
+// go_in_tests and as a key under [capabilities.deps.modules], shows what
+// the module's own files reach as `nomi add` prints it
+// (vmhost.Reach.ModuleReaches, vmhost.WriteModuleReach), or that no program
+// imports it yet. The error entries_required reports for a dependency with
+// no entry carries its fix from where vmhost builds it (entryFix): the
+// entry with what the module reaches in the lowered program, written as
+// `nomi add` writes it. The lowering keeps the fixes of its errors in a
+// nomi.toml beside them (manifestDiagnostics, loweringChecks.manifestFixes),
+// and the code actions in the file offer them with the hints' fixes.
+//
 // # What a call reaches
 //
 // A lowering run keeps, beside the document's diagnostics and fixes and

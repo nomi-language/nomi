@@ -327,6 +327,95 @@ func hasEntry(lists *Capabilities, module string) bool {
 	return has
 }
 
+// ModuleReach is what one dependency's own files reach, as `nomi
+// capabilities` prints it under deps' modules (WriteModuleReach).
+type ModuleReach struct {
+	Path string `json:"path"`
+	// Std is each std name the module's files reach; StdTestsOnly those
+	// of them only the tests reach.
+	Std          []string `json:"std"`
+	StdTestsOnly []string `json:"std_tests_only"`
+	// BindsGo reports that the module's files bind Go in calls the walks
+	// reach, and GoTestsOnly that only the tests reach them.
+	BindsGo     bool `json:"binds_go"`
+	GoTestsOnly bool `json:"go_tests_only,omitempty"`
+}
+
+// ModuleReaches is what each dependency the programs' code comes from
+// reaches, sorted by path.
+func (r *Reach) ModuleReaches() []ModuleReach {
+	byPath := map[string]*ModuleReach{}
+	use := func(path string) *ModuleReach {
+		if u, ok := byPath[path]; ok {
+			return u
+		}
+		u := &ModuleReach{Path: path, Std: []string{}, StdTestsOnly: []string{}}
+		byPath[path] = u
+		return u
+	}
+	for _, m := range r.Modules {
+		use(m)
+	}
+	// fromMain is each module and std name, or "go" for a Go binding,
+	// that a walk from main reaches.
+	type key struct{ module, name string }
+	fromMain := map[key]bool{}
+	for _, w := range r.Walks {
+		for _, c := range w.Calls {
+			if c.Module == "" {
+				continue
+			}
+			u := use(c.Module)
+			name := c.Name
+			if capability.BindsGo(c.Name) {
+				u.BindsGo, name = true, "go"
+			} else if !slices.Contains(u.Std, c.Name) {
+				u.Std = append(u.Std, c.Name)
+			}
+			if !w.Tests {
+				fromMain[key{u.Path, name}] = true
+			}
+		}
+	}
+	out := []ModuleReach{}
+	for _, u := range byPath {
+		slices.Sort(u.Std)
+		for _, n := range u.Std {
+			if !fromMain[key{u.Path, n}] {
+				u.StdTestsOnly = append(u.StdTestsOnly, n)
+			}
+		}
+		u.GoTestsOnly = u.BindsGo && !fromMain[key{u.Path, "go"}]
+		out = append(out, *u)
+	}
+	slices.SortFunc(out, func(a, b ModuleReach) int { return strings.Compare(a.Path, b.Path) })
+	return out
+}
+
+// WriteModuleReach prints, under a module's path, indented by indent, what
+// its own files reach: its std names, with (tests only) on those only the
+// tests reach, and whether it binds Go, or nothing.
+func WriteModuleReach(w io.Writer, indent string, u ModuleReach) {
+	var names []string
+	for _, n := range u.Std {
+		if slices.Contains(u.StdTestsOnly, n) {
+			n += " (tests only)"
+		}
+		names = append(names, n)
+	}
+	if len(names) > 0 {
+		fmt.Fprintln(w, capability.Wrapped(indent, names))
+	}
+	switch {
+	case u.BindsGo && u.GoTestsOnly:
+		fmt.Fprintln(w, indent+"binds Go (tests only)")
+	case u.BindsGo:
+		fmt.Fprintln(w, indent+"binds Go")
+	case len(names) == 0:
+		fmt.Fprintln(w, indent+"nothing")
+	}
+}
+
 // callCount is "1 call" or "n calls".
 func callCount(n int) string {
 	if n == 1 {

@@ -692,7 +692,7 @@ error: lib.example/reports reaches std::http, and its entry under [capabilities.
 - `std_in_tests` is added to `std` for the calls the test cases reach. It is set only beside `std`.
 - `go` is the dependencies whose Nomi code may bind Go, each by its path as `go.mod` writes it. Left out, no dependency may bind Go. A dependency that `go` lists and that binds no Go is not an error.
 - `go_in_tests` is added to `go` for bindings only the test cases reach.
-- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[capabilities.deps.modules]`, or a `[capabilities.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. The key is false when left out.
+- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[capabilities.deps.modules]`, or a `[capabilities.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with what the module reaches. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. The key is false when left out.
 
 `[capabilities.deps.modules]` gives a dependency an entry, keyed by its path as `go.mod` writes it, for the calls written in that module's files: a call there must be in its entry, and in `[capabilities.deps]`' `std` when it is set. An empty entry allows nothing. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. The project's own path is not a key here, since `[capabilities.self]` holds its code.
 
@@ -2122,8 +2122,12 @@ std name that `nomi capabilities --check` reports unused is a hint at the
 name, saying why: nothing the list is for reaches it, only the tests
 reach it, or `std` already allows it to the tests. Its quick fix takes the
 name out, or moves it to `std_in_tests` when only the tests reach it.
-These come from every program `nomi check` checks in the project, as the
-Nomi files are saved, and wait for each of them to check. On a call
+Hover on a dependency's path, in `go` and `go_in_tests` or as a key under
+`[capabilities.deps.modules]`, shows what its own files reach, as `nomi
+add` prints it. These come from every program `nomi check` checks in the
+project, as the Nomi files are saved, and wait for each of them to check.
+A dependency `entries_required` finds with no entry has a quick fix that
+writes its entry with what it reaches, as `nomi add` writes it. On a call
 `nomi.toml`'s tables do not allow ([Capability lists](#capability-lists)),
 the quick fix edits the key its help names: "Allow std::http for this
 module in nomi.toml" adds to `[capabilities.self]`' `std`, "Allow std::http

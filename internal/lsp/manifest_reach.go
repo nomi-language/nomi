@@ -87,9 +87,10 @@ func (u *unusedNames) fixesIn(uri string) []parser.ParseError {
 }
 
 // manifestFixes are the fixes the code actions in the nomi.toml at uri
-// offer: those of its hints (unusedHints).
+// offer: those of its hints (unusedHints), and those of the errors the
+// open documents' lowerings found in it (manifestDiagnostics).
 func (s *Server) manifestFixes(uri string) []parser.ParseError {
-	return s.unused.fixesIn(uri)
+	return append(s.unused.fixesIn(uri), s.lowering.manifestFixesIn(uri)...)
 }
 
 // unusedSource is the source key the hints in the nomi.toml at uri are
@@ -301,6 +302,8 @@ func (s *Server) manifestHover(uri string, pos protocol.Position) *protocol.Hove
 	switch list := at.list(); {
 	case isStdList(list) && strings.HasPrefix(name, "std::"):
 		md = nameHover(s.reaches.of(root), list, at.key, name)
+	case list == analysis.ListDepsGo || list == analysis.ListDepsGoInTests || at.onModuleKey():
+		md = moduleHover(s.reaches.of(root), name)
 	default:
 		return nil
 	}
@@ -366,6 +369,25 @@ func nameHover(r *vmhost.Reach, list, module, name string) string {
 	}
 	var b strings.Builder
 	r.WriteWhy(&b, name, calls, maxHoverCalls)
+	return "```text\n" + b.String() + "```"
+}
+
+// moduleHover is what a hover on a dependency's path says, r being what
+// the project's programs reach: what the module's own files reach, as
+// `nomi add` prints it (vmhost.WriteModuleReach), or that no program
+// imports it yet; for no r, that what it reaches is not known.
+func moduleHover(r *vmhost.Reach, module string) string {
+	if r == nil {
+		return fmt.Sprintf("What `%s` reaches is known once every program of this project checks.", module)
+	}
+	var b strings.Builder
+	b.WriteString(module + "\n")
+	modules := r.ModuleReaches()
+	if i := slices.IndexFunc(modules, func(u vmhost.ModuleReach) bool { return u.Path == module }); i >= 0 {
+		vmhost.WriteModuleReach(&b, "  ", modules[i])
+	} else {
+		b.WriteString("  not imported yet\n")
+	}
 	return "```text\n" + b.String() + "```"
 }
 

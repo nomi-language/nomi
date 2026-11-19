@@ -181,71 +181,6 @@ func reachOf(path string, report io.Writer) (*vmhost.Reach, error) {
 	return r, nil
 }
 
-// moduleReach is what one dependency's own files reach, as the report
-// prints it.
-type moduleReach struct {
-	Path string `json:"path"`
-	// Std is each std name the module's files reach; StdTestsOnly those
-	// of them only the tests reach.
-	Std          []string `json:"std"`
-	StdTestsOnly []string `json:"std_tests_only"`
-	// BindsGo reports that the module's files bind Go in calls the walks
-	// reach, and GoTestsOnly that only the tests reach them.
-	BindsGo     bool `json:"binds_go"`
-	GoTestsOnly bool `json:"go_tests_only,omitempty"`
-}
-
-// moduleReaches is what each dependency the programs' code comes from
-// reaches, by path.
-func moduleReaches(r *vmhost.Reach) []moduleReach {
-	byPath := map[string]*moduleReach{}
-	use := func(path string) *moduleReach {
-		if u, ok := byPath[path]; ok {
-			return u
-		}
-		u := &moduleReach{Path: path, Std: []string{}, StdTestsOnly: []string{}}
-		byPath[path] = u
-		return u
-	}
-	for _, m := range r.Modules {
-		use(m)
-	}
-	// fromMain is each module and std name, or "go" for a Go binding,
-	// that a walk from main reaches.
-	type key struct{ module, name string }
-	fromMain := map[key]bool{}
-	for _, w := range r.Walks {
-		for _, c := range w.Calls {
-			if c.Module == "" {
-				continue
-			}
-			u := use(c.Module)
-			name := c.Name
-			if capability.BindsGo(c.Name) {
-				u.BindsGo, name = true, "go"
-			} else if !slices.Contains(u.Std, c.Name) {
-				u.Std = append(u.Std, c.Name)
-			}
-			if !w.Tests {
-				fromMain[key{u.Path, name}] = true
-			}
-		}
-	}
-	out := []moduleReach{}
-	for _, u := range byPath {
-		slices.Sort(u.Std)
-		for _, n := range u.Std {
-			if !fromMain[key{u.Path, n}] {
-				u.StdTestsOnly = append(u.StdTestsOnly, n)
-			}
-		}
-		u.GoTestsOnly = u.BindsGo && !fromMain[key{u.Path, "go"}]
-		out = append(out, *u)
-	}
-	slices.SortFunc(out, func(a, b moduleReach) int { return strings.Compare(a.Path, b.Path) })
-	return out
-}
-
 // capabilitiesReport is one run's report.
 type capabilitiesReport struct {
 	r       *vmhost.Reach
@@ -256,38 +191,6 @@ type capabilitiesReport struct {
 	written string
 }
 
-// reportWidth is the width the text report wraps its lists at.
-const reportWidth = 80
-
-// wrapped is names after a first line's prefix, joined with ", " and
-// wrapped at reportWidth, each later line indented to the prefix's width;
-// "(none)" for no names.
-func wrapped(prefix string, names []string) string {
-	if len(names) == 0 {
-		return prefix + "(none)"
-	}
-	indent := strings.Repeat(" ", len(prefix))
-	var b strings.Builder
-	line := prefix
-	for i, n := range names {
-		item := n
-		if i < len(names)-1 {
-			item += ","
-		}
-		switch {
-		case line == prefix:
-			line += item
-		case len(line)+1+len(item) > reportWidth:
-			b.WriteString(line + "\n")
-			line = indent + item
-		default:
-			line += " " + item
-		}
-	}
-	b.WriteString(line)
-	return b.String()
-}
-
 // writeText prints what the programs reach: the tightest tables, self's
 // lists for the project's own files and deps' lists with what each
 // dependency's own files reach, then how nomi.toml's tables differ from
@@ -296,17 +199,17 @@ func (rep capabilitiesReport) writeText(w io.Writer) {
 	t := rep.tight
 	flag := func(on bool) []string { return []string{fmt.Sprint(on)} }
 	fmt.Fprintln(w, "self: "+rep.r.Project)
-	fmt.Fprintln(w, wrapped("  std            ", t.Self.Std))
-	fmt.Fprintln(w, wrapped("  std_in_tests   ", t.Self.StdInTests))
-	fmt.Fprintln(w, wrapped("  go             ", flag(t.Self.Go)))
-	fmt.Fprintln(w, wrapped("  go_in_tests    ", flag(t.Self.GoInTests)))
+	fmt.Fprintln(w, capability.Wrapped("  std            ", t.Self.Std))
+	fmt.Fprintln(w, capability.Wrapped("  std_in_tests   ", t.Self.StdInTests))
+	fmt.Fprintln(w, capability.Wrapped("  go             ", flag(t.Self.Go)))
+	fmt.Fprintln(w, capability.Wrapped("  go_in_tests    ", flag(t.Self.GoInTests)))
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "deps")
-	fmt.Fprintln(w, wrapped("  std            ", t.Deps.Std))
-	fmt.Fprintln(w, wrapped("  std_in_tests   ", t.Deps.StdInTests))
-	fmt.Fprintln(w, wrapped("  go             ", t.Deps.Go))
-	fmt.Fprintln(w, wrapped("  go_in_tests    ", t.Deps.GoInTests))
-	modules := moduleReaches(rep.r)
+	fmt.Fprintln(w, capability.Wrapped("  std            ", t.Deps.Std))
+	fmt.Fprintln(w, capability.Wrapped("  std_in_tests   ", t.Deps.StdInTests))
+	fmt.Fprintln(w, capability.Wrapped("  go             ", t.Deps.Go))
+	fmt.Fprintln(w, capability.Wrapped("  go_in_tests    ", t.Deps.GoInTests))
+	modules := rep.r.ModuleReaches()
 	if len(modules) == 0 {
 		fmt.Fprintln(w, "  modules        (none)")
 	} else {
@@ -314,34 +217,10 @@ func (rep capabilitiesReport) writeText(w io.Writer) {
 	}
 	for _, u := range modules {
 		fmt.Fprintln(w, "    "+u.Path)
-		writeModuleReach(w, "      ", u)
+		vmhost.WriteModuleReach(w, "      ", u)
 	}
 	fmt.Fprintln(w)
 	rep.writeTable(w, false)
-}
-
-// writeModuleReach prints, under a module's path, indented by indent, what
-// its own files reach: its std names, with (tests only) on those only the
-// tests reach, and whether it binds Go, or nothing.
-func writeModuleReach(w io.Writer, indent string, u moduleReach) {
-	var names []string
-	for _, n := range u.Std {
-		if slices.Contains(u.StdTestsOnly, n) {
-			n += " (tests only)"
-		}
-		names = append(names, n)
-	}
-	if len(names) > 0 {
-		fmt.Fprintln(w, wrapped(indent, names))
-	}
-	switch {
-	case u.BindsGo && u.GoTestsOnly:
-		fmt.Fprintln(w, indent+"binds Go (tests only)")
-	case u.BindsGo:
-		fmt.Fprintln(w, indent+"binds Go")
-	case len(names) == 0:
-		fmt.Fprintln(w, indent+"nothing")
-	}
 }
 
 // writeTable prints how nomi.toml's tables differ from the tightest ones:
@@ -488,11 +367,11 @@ type selfJSON struct {
 // reaches, from which its entry under [capabilities.deps.modules] is
 // written.
 type depsJSON struct {
-	Std        []string      `json:"std"`
-	StdInTests []string      `json:"std_in_tests"`
-	Go         []string      `json:"go"`
-	GoInTests  []string      `json:"go_in_tests"`
-	Modules    []moduleReach `json:"modules"`
+	Std        []string             `json:"std"`
+	StdInTests []string             `json:"std_in_tests"`
+	Go         []string             `json:"go"`
+	GoInTests  []string             `json:"go_in_tests"`
+	Modules    []vmhost.ModuleReach `json:"modules"`
 }
 
 type capabilitiesTableJSON struct {
@@ -521,7 +400,7 @@ func (rep capabilitiesReport) writeJSON(w io.Writer) error {
 		Project: rep.r.Project,
 		Self:    selfJSON{Std: orEmpty(t.Self.Std), StdInTests: orEmpty(t.Self.StdInTests), Go: t.Self.Go, GoInTests: t.Self.GoInTests},
 		Deps: depsJSON{Std: orEmpty(t.Deps.Std), StdInTests: orEmpty(t.Deps.StdInTests), Go: orEmpty(t.Deps.Go), GoInTests: orEmpty(t.Deps.GoInTests),
-			Modules: moduleReaches(rep.r)},
+			Modules: rep.r.ModuleReaches()},
 		Written: rep.written != "", DeclaredLess: []declaredLessJSON{},
 	}
 	if rep.r.Lists != nil {

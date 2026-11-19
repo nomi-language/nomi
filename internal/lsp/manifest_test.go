@@ -314,3 +314,93 @@ func TestManifestDocument_NoUnusedNamesWhileAProgramDoesNotCheck(t *testing.T) {
 		t.Fatalf("once the program checks, nomi.toml holds %s; want the hint at std::net", renderDiagnostics(got))
 	}
 }
+
+// A hover on a dependency's path in nomi.toml, in [capabilities.deps]' go
+// and as a key under [capabilities.deps.modules], shows what its own files
+// reach, as `nomi add` prints it.
+func TestManifestDocument_ModuleHover(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.deps]\ngo = [\"example.com/pricing\"]\n\n" +
+		"[capabilities.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n"
+	app := manifestProject(t, manifest)
+	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
+	s := NewServer()
+	want := "```text\nexample.com/pricing\n  std::fs\n```"
+	for _, line := range []int{6, 9} {
+		if got := manifestHoverText(t, s, uri, manifestAt(t, manifest, line, `"example.com/pricing"`)); got != want {
+			t.Errorf("hover on the module's path at line %d says\n%s\nwant\n%s", line, got, want)
+		}
+	}
+	if got := manifestHoverText(t, s, uri, manifestAt(t, manifest, 3, `"main"`)); got != "" {
+		t.Errorf("hover on an entry point says %q; want nothing", got)
+	}
+}
+
+// With entries_required, a dependency with no entry is an error at the key,
+// whose quick fix writes the entry with what the dependency's own files
+// reach, as `nomi add` writes it; with the edited text the error is gone.
+func TestManifestDocument_MissingEntryFix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = [\"std::io\"]\n\n" +
+		"[capabilities.deps]\n# every dependency is listed\nentries_required = true\nstd = [\"std::fs\"]\n"
+	app := manifestProject(t, manifest)
+	uri := fileuri.FromPath(filepath.Join(app, "main.nomi"))
+	manifestURI := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
+	main, err := os.ReadFile(filepath.Join(app, "main.nomi"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewServer()
+	s.lowering.delay = 50 * time.Millisecond
+	c := startRPC(t, s, app)
+	c.open(uri, string(main))
+	c.notify("textDocument/didOpen", protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{
+		URI: protocol.DocumentUri(manifestURI), LanguageID: "toml", Version: 1, Text: manifest,
+	}})
+	const message = "[capabilities.deps] entries_required: example.com/pricing has no entry"
+	errorsIn := func() []protocol.Diagnostic {
+		return slices.DeleteFunc(manifestDiags(s, manifestURI), func(d protocol.Diagnostic) bool {
+			return *d.Severity != protocol.DiagnosticSeverityError
+		})
+	}
+	var missing protocol.Diagnostic
+	deadline := time.Now().Add(60 * time.Second)
+	for {
+		if ds := errorsIn(); len(ds) == 1 && strings.HasPrefix(ds[0].Message, message) && ds[0].Range.Start.Line == 9 {
+			missing = ds[0]
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("nomi.toml holds %s; want %q at line 10", renderDiagnostics(errorsIn()), message)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	actions := c.codeActions(manifestURI, missing)
+	if len(actions) != 1 || actions[0].Edit == nil || len(actions[0].Edit.Changes[protocol.DocumentUri(manifestURI)]) != 1 {
+		t.Fatalf("the missing entry has actions %+v; want one edit of nomi.toml", actions)
+	}
+	if want := `Write "example.com/pricing" = ["std::fs"] under [capabilities.deps.modules]`; actions[0].Title != want {
+		t.Errorf("the fix is titled %q; want %q", actions[0].Title, want)
+	}
+	e := actions[0].Edit.Changes[protocol.DocumentUri(manifestURI)][0]
+	edited := applyFixEdit(t, manifest, parser.Edit{
+		Start: parser.Pos{Line: int(e.Range.Start.Line) + 1, Col: int(e.Range.Start.Character) + 1},
+		End:   parser.Pos{Line: int(e.Range.End.Line) + 1, Col: int(e.Range.End.Character) + 1},
+		Text:  e.NewText,
+	})
+	if want := manifest + "\n[capabilities.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n"; edited != want {
+		t.Fatalf("nomi.toml after the fix:\n%s\nwant:\n%s", edited, want)
+	}
+	c.change(manifestURI, 2, edited)
+	deadline = time.Now().Add(60 * time.Second)
+	for len(errorsIn()) > 0 {
+		if time.Now().After(deadline) {
+			t.Fatalf("with the entry written, nomi.toml holds %s; want no error", renderDiagnostics(errorsIn()))
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}

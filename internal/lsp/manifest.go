@@ -14,6 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -124,13 +125,17 @@ func manifestDiagnostic(text string, line int, message string) protocol.Diagnost
 // manifestDiagnostics are the problems of a lowering that are in a
 // nomi.toml, by its URI: the errors in the [capabilities] lists
 // (vmhost's capabilityListProblems), each at its line of the text the
-// lowering read.
-func (s *Server) manifestDiagnostics(problems, err error) map[string][]protocol.Diagnostic {
+// lowering read, and those that carry a fix as parse errors at the
+// diagnostic's start, which a code action in the file offers
+// (manifestFixes): the entry of a dependency entries_required finds with
+// none.
+func (s *Server) manifestDiagnostics(problems, err error) (map[string][]protocol.Diagnostic, map[string][]parser.ParseError) {
 	var ds frontend.Diagnostics
 	if err != nil || !errors.As(problems, &ds) {
-		return nil
+		return nil, nil
 	}
 	var out map[string][]protocol.Diagnostic
+	var fixes map[string][]parser.ParseError
 	for _, d := range ds {
 		if !filepath.IsAbs(d.Path) || filepath.Base(d.Path) != "nomi.toml" {
 			continue
@@ -149,8 +154,18 @@ func (s *Server) manifestDiagnostics(problems, err error) map[string][]protocol.
 			out = map[string][]protocol.Diagnostic{}
 		}
 		out[uri] = append(out[uri], diag)
+		if d.Fix != nil {
+			if fixes == nil {
+				fixes = map[string][]parser.ParseError{}
+			}
+			start := diag.Range.Start
+			fixes[uri] = append(fixes[uri], parser.ParseError{
+				Line: int(start.Line) + 1, Col: newLineIndex(text).byteCol(start.Line, start.Character),
+				Message: d.Message, Fix: d.Fix,
+			})
+		}
 	}
-	return out
+	return out, fixes
 }
 
 // manifestCompletion is what completes at pos in text, the nomi.toml at
