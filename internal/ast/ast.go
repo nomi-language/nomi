@@ -1782,6 +1782,13 @@ type StructDestructure struct {
 func (*StructDestructure) NodeType() string { return "StructDestructure" }
 func (n *StructDestructure) LineNum() int   { return n.Line }
 
+// Pattern is the anonymous struct pattern n's binding side is: n's fields,
+// at n's position. It is a new node on each call, so nothing records a
+// fact under it; the checker records the statement's under n.
+func (n *StructDestructure) Pattern() *StructPattern {
+	return &StructPattern{SpanCarrier: n.SpanCarrier, Fields: n.Fields, Line: n.Line, Col: n.Col}
+}
+
 // PatternDestructure binds a general pattern using assertion semantics:
 //
 //	assert pattern = expr
