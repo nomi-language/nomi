@@ -1462,7 +1462,7 @@ func TestCheckPatternTupleNilExpectedTy(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// checkTupleDestructure
+// Tuple destructuring statements
 // ---------------------------------------------------------------------------
 
 func TestCheckTupleDestructureValid(t *testing.T) {
@@ -2216,7 +2216,7 @@ func TestCheckPatternMapNilExpectedTy(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// checkStructDestructure
+// Struct destructuring statements
 // ---------------------------------------------------------------------------
 
 func TestCheckStructDestructureValid(t *testing.T) {

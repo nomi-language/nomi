@@ -49,15 +49,17 @@ test "a test body"
 end
 `
 
-// destructureStatements is every TupleDestructure and StructDestructure in
-// nodes.
-func destructureStatements(nodes []ast.Node) []ast.Node {
+// destructurePatterns is the pattern of every destructuring statement in
+// nodes: the tuple or struct pattern a PatternBinding with no `else` binds.
+func destructurePatterns(nodes []ast.Node) []ast.Node {
 	var out []ast.Node
 	for _, top := range nodes {
 		ast.Inspect(top, func(n ast.Node) bool {
-			switch n.(type) {
-			case *ast.TupleDestructure, *ast.StructDestructure:
-				out = append(out, n)
+			if pb, ok := n.(*ast.PatternBinding); ok && pb.Else == nil {
+				switch pb.Pattern.(type) {
+				case *ast.TuplePattern, *ast.StructPattern:
+					out = append(out, pb.Pattern)
+				}
 			}
 			return true
 		})
@@ -67,11 +69,11 @@ func destructureStatements(nodes []ast.Node) []ast.Node {
 
 // TestDestructurePattern_RecordsTheStatementAndItsParts holds each
 // destructuring statement, in every place one stands, to the records a
-// pattern gets: the statement's type under the statement, each name's and
-// each discard's under its own node, and each name's symbol typed.
+// pattern gets: the pattern's type under the pattern, each name's and each
+// discard's under its own node, and each name's symbol typed.
 func TestDestructurePattern_RecordsTheStatementAndItsParts(t *testing.T) {
 	fa, nodes := checkNodes(t, destructureSrc)
-	stmts := destructureStatements(nodes)
+	stmts := destructurePatterns(nodes)
 	if len(stmts) != 9 {
 		t.Fatalf("want 9 destructuring statements in the source, found %d", len(stmts))
 	}
@@ -96,18 +98,12 @@ func TestDestructurePattern_RecordsTheStatementAndItsParts(t *testing.T) {
 				t.Errorf("%s at %v is %s, want %s", site.name, site.pos, got, want[site.name])
 			}
 		}
-		if td, isTuple := s.(*ast.TupleDestructure); isTuple {
+		if tp, isTuple := s.(*ast.TuplePattern); isTuple {
 			tt, _ := ty.(*TupleType)
-			discard := 0
-			for i, b := range td.Bindings {
-				var part ast.Node = b
-				if b == nil {
-					part = td.Discards[discard]
-					discard++
-				}
+			for i, part := range tp.Patterns {
 				got, ok := fa.PatternTypes[part]
 				if !ok || tt == nil || !TypesEqual(got, tt.Elems[i]) {
-					t.Errorf("part %d of the tuple at line %d records %v, want %v", i, td.Line, got, tt)
+					t.Errorf("part %d of the tuple at line %d records %v, want %v", i, tp.Line, got, tt)
 				}
 			}
 		}
@@ -118,22 +114,25 @@ func TestDestructurePattern_RecordsTheStatementAndItsParts(t *testing.T) {
 }
 
 // TestDestructurePattern_TheGateHoldsTheRecords removes the record of each
-// statement, and of a tuple's name, and holds VerifyElaboration to
-// reporting it.
+// destructuring statement's pattern, and of a tuple's name, and holds
+// VerifyElaboration to reporting it.
 func TestDestructurePattern_TheGateHoldsTheRecords(t *testing.T) {
 	fa, nodes := checkNodes(t, destructureSrc)
-	for _, s := range destructureStatements(nodes) {
+	for _, s := range destructurePatterns(nodes) {
 		ty := fa.PatternTypes[s]
 		delete(fa.PatternTypes, s)
 		if !hasElabCategory(VerifyElaboration(fa, nodes), s, ElabPatternUnrecorded) {
 			t.Errorf("a %T at line %d with no record is not reported", s, s.LineNum())
 		}
 		fa.PatternTypes[s] = ty
-		td, isTuple := s.(*ast.TupleDestructure)
-		if !isTuple || td.Bindings[0] == nil {
+		tp, isTuple := s.(*ast.TuplePattern)
+		if !isTuple {
 			continue
 		}
-		name := td.Bindings[0]
+		name, isName := tp.Patterns[0].(*ast.IdentPattern)
+		if !isName {
+			continue
+		}
 		ty = fa.PatternTypes[name]
 		delete(fa.PatternTypes, name)
 		if !hasElabCategory(VerifyElaboration(fa, nodes), name, ElabPatternUnrecorded) {
@@ -156,6 +155,8 @@ func TestDestructurePattern_StatementsGiveThePatternsMessages(t *testing.T) {
 		{"a struct over an enum", "enum Shape\n    Rect {w: Int}\nend\nfn f(s: Shape)\n    {w:} = s\nend\n", "struct pattern requires a struct type, got Shape"},
 		{"an unknown field", "struct P\n    x: Int\nend\nfn f(p: P)\n    {y:} = p\nend\n", "field y not found in type P"},
 		{"a name not in snake_case", "struct P\n    x: Int\nend\nfn f(p: P)\n    {x: bigX} = p\nend\n", "binding name \"bigX\""},
+		{"a tuple binding a name twice", "fn f() -> Int\n    (a, a) = (1, 2)\n    a\nend\n", "`a` is bound twice in one pattern"},
+		{"a struct binding a name twice", "struct P\n    x: Int\n    y: Int\nend\nfn f(p: P) -> Int\n    {x: a, y: a} = p\n    a\nend\n", "`a` is bound twice in one pattern"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

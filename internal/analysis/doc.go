@@ -1057,13 +1057,11 @@
 // a subtests row, and each pattern nested in one), records in
 // FileAnalysis.PatternTypes the type of the value the pattern matches,
 // and a distinct destructure statement (`JobId(n) = job`) records its
-// value's. A destructuring statement whose binding side is a flat tuple or
-// struct pattern (`(a, _) = v`, a TupleDestructure; `{x:, y: b} = v`, a
-// StructDestructure) is checked by checkPattern as that pattern, so it is
-// held to the same rules and gives the same messages as `case v { (a, _)
-// -> ... }`; its record is under the statement, and a tuple's names'
-// under their Idents. A pattern whose head names a type (`Point{x, y}`, `JobId(n)`,
-// `self(n)`) needs no record of the declaration beside it: the checker
+// value's. A tuple or struct destructuring statement (`(a, _) = v`,
+// `{x:, y: b} = v`) is a PatternBinding of that pattern, held to the same
+// rules and given the same messages as `case v { (a, _) -> ... }`. A
+// pattern whose head names a type (`Point{x, y}`, `JobId(n)`, `self(n)`)
+// needs no record of the declaration beside it: the checker
 // requires the head to name the value's own type, so the type is the
 // declaration. A head that names a variant (`Some`, `Shape.Circle`,
 // `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in

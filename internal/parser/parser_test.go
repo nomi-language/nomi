@@ -2987,15 +2987,27 @@ func TestTryIsAName(t *testing.T) {
 	}
 }
 
+// structDestructure is the struct pattern of n, a struct destructuring
+// statement: a PatternBinding with no else whose pattern names no type.
+func structDestructure(t *testing.T, n ast.Node) *ast.StructPattern {
+	t.Helper()
+	pb, ok := n.(*ast.PatternBinding)
+	if !ok || pb.Else != nil {
+		t.Fatalf("expected a PatternBinding with no else, got %#v", n)
+	}
+	sp, ok := pb.Pattern.(*ast.StructPattern)
+	if !ok || sp.TypeName != nil {
+		t.Fatalf("expected an anonymous StructPattern, got %#v", pb.Pattern)
+	}
+	return sp
+}
+
 func TestStructDestructurePunning(t *testing.T) {
 	nodes := parse(t, "{x:, y:} = point")
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))
 	}
-	sd, ok := nodes[0].(*ast.StructDestructure)
-	if !ok {
-		t.Fatalf("expected StructDestructure, got %T", nodes[0])
-	}
+	sd := structDestructure(t, nodes[0])
 	if len(sd.Fields) != 2 {
 		t.Fatalf("expected 2 fields, got %d", len(sd.Fields))
 	}
@@ -3012,10 +3024,7 @@ func TestStructDestructureRename(t *testing.T) {
 	if len(nodes) != 1 {
 		t.Fatalf("expected 1 node, got %d", len(nodes))
 	}
-	sd, ok := nodes[0].(*ast.StructDestructure)
-	if !ok {
-		t.Fatalf("expected StructDestructure, got %T", nodes[0])
-	}
+	sd := structDestructure(t, nodes[0])
 	if sd.Fields[0].Name != "x" || sd.Fields[0].Binding != "a" {
 		t.Errorf("field 0: expected x/a, got %s/%s", sd.Fields[0].Name, sd.Fields[0].Binding)
 	}
