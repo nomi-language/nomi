@@ -78,9 +78,14 @@
 // (manifestDiagnostics). The lists' errors therefore follow the programs
 // of the open documents, as `nomi check` of those files reports them.
 // Completion in nomi.toml offers std module names inside a list of std
-// names, and the dependencies' module paths inside [capabilities.deps]'
-// `go` and `go_in_tests` and as keys under [capabilities.deps.modules]
-// (manifestCompletion, capability.StdNames, vmhost.DependencyModules).
+// names (capability.StdNames). Inside [capabilities.deps]' `go` and
+// `go_in_tests` it offers the dependencies whose code binds Go, and as a
+// key under [capabilities.deps.modules] each dependency with its whole
+// entry, what its own files reach, in the text the fix of a missing entry
+// writes (analysis.ModuleEntryText over vmhost.Reach.Tightest), from what
+// the project's programs reach (projectReaches, below): the modules they
+// load Nomi files from (vmhost.Reach's Modules), less those the list or
+// table already names (manifestCompletion).
 // Completion, hover and references find what the cursor is on the same way
 // (manifestPlaceAt): the table, the key whose value holds it, and the
 // string under it.

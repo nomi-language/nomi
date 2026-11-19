@@ -2110,9 +2110,15 @@ require or the project's own path among the dependencies, and
 the program, such as a dependency with no entry, come from the programs of
 the Nomi files you have open. Inside every std list (`std` and
 `std_in_tests` in either table, and an entry under
-`[capabilities.deps.modules]`), completion offers the std modules; inside
-`[capabilities.deps]`' `go` and `go_in_tests`, and as a key under
-`[capabilities.deps.modules]`, the modules `go.mod` requires. Hover on a
+`[capabilities.deps.modules]`), completion offers the std modules. Inside
+`[capabilities.deps]`' `go` and `go_in_tests` it offers the dependencies
+whose code binds Go, and as a key under `[capabilities.deps.modules]` each
+dependency with its whole entry, what its own files reach, written as the
+fix for a missing entry writes it: `"lib.example/pg" = ["std::fs"]`. A
+dependency is a module the programs load Nomi files from, as
+`entries_required` counts them, and one the list or table already names is
+not offered. These come from what the project's programs reach, so they
+wait for every program to check. Hover on a
 std name in a list shows the calls that list holds it for, as `nomi
 capabilities --why` prints them, up to ten and a count of the rest: the
 project's own calls under `[capabilities.self]`, the dependencies' under
