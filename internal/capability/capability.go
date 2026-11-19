@@ -228,3 +228,35 @@ func RemoveHint(boot bool) string {
 	}
 	return "remove the call"
 }
+
+// ReportWidth is the width `nomi capabilities` wraps a list of names at.
+const ReportWidth = 80
+
+// Wrapped is names after a first line's prefix, joined with ", " and
+// wrapped at ReportWidth, each later line indented to the prefix's width;
+// "(none)" for no names.
+func Wrapped(prefix string, names []string) string {
+	if len(names) == 0 {
+		return prefix + "(none)"
+	}
+	indent := strings.Repeat(" ", len(prefix))
+	var b strings.Builder
+	line := prefix
+	for i, n := range names {
+		item := n
+		if i < len(names)-1 {
+			item += ","
+		}
+		switch {
+		case line == prefix:
+			line += item
+		case len(line)+1+len(item) > ReportWidth:
+			b.WriteString(line + "\n")
+			line = indent + item
+		default:
+			line += " " + item
+		}
+	}
+	b.WriteString(line)
+	return b.String()
+}

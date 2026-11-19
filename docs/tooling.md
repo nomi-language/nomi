@@ -629,7 +629,7 @@ above.
 
 A project can list what its program may reach outside itself, in two tables in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more, before it runs. `[capabilities.self]` holds the calls written in the project's own files. `[capabilities.deps]` holds the calls written in the files of the modules it depends on, directly or through other modules. Code in the project that reaches something it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that starts reaching something new on an upgrade, with the module named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Capability classes](#capability-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
 
-**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest tables the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the tables and the program differ, and `--why <name>` says which calls reach a name. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments.
+**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest tables the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the tables and the program differ, and `--why <name>` says which calls reach a name. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out ([The language server](#the-language-server)).
 
 These tables are for a project whose `go.mod` names it `example.com/app` and requires four modules:
 
@@ -692,7 +692,7 @@ error: lib.example/reports reaches std::http, and its entry under [capabilities.
 - `std_in_tests` is added to `std` for the calls the test cases reach. It is set only beside `std`.
 - `go` is the dependencies whose Nomi code may bind Go, each by its path as `go.mod` writes it. Left out, no dependency may bind Go. A dependency that `go` lists and that binds no Go is not an error.
 - `go_in_tests` is added to `go` for bindings only the test cases reach.
-- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[capabilities.deps.modules]`, or a `[capabilities.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. The key is false when left out.
+- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[capabilities.deps.modules]`, or a `[capabilities.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with what the module reaches. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. The key is false when left out.
 
 `[capabilities.deps.modules]` gives a dependency an entry, keyed by its path as `go.mod` writes it, for the calls written in that module's files: a call there must be in its entry, and in `[capabilities.deps]`' `std` when it is set. An empty entry allows nothing. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. The project's own path is not a key here, since `[capabilities.self]` holds its code.
 
@@ -2112,7 +2112,22 @@ the Nomi files you have open. Inside every std list (`std` and
 `std_in_tests` in either table, and an entry under
 `[capabilities.deps.modules]`), completion offers the std modules; inside
 `[capabilities.deps]`' `go` and `go_in_tests`, and as a key under
-`[capabilities.deps.modules]`, the modules `go.mod` requires. On a call
+`[capabilities.deps.modules]`, the modules `go.mod` requires. Hover on a
+std name in a list shows the calls that list holds it for, as `nomi
+capabilities --why` prints them, up to ten and a count of the rest: the
+project's own calls under `[capabilities.self]`, the dependencies' under
+`[capabilities.deps]`, and the module's own under its entry. A name none
+of them reaches says so, and find references lists the same calls. A
+std name that `nomi capabilities --check` reports unused is a hint at the
+name, saying why: nothing the list is for reaches it, only the tests
+reach it, or `std` already allows it to the tests. Its quick fix takes the
+name out, or moves it to `std_in_tests` when only the tests reach it.
+Hover on a dependency's path, in `go` and `go_in_tests` or as a key under
+`[capabilities.deps.modules]`, shows what its own files reach, as `nomi
+add` prints it. These come from every program `nomi check` checks in the
+project, as the Nomi files are saved, and wait for each of them to check.
+A dependency `entries_required` finds with no entry has a quick fix that
+writes its entry with what it reaches, as `nomi add` writes it. On a call
 `nomi.toml`'s tables do not allow ([Capability lists](#capability-lists)),
 the quick fix edits the key its help names: "Allow std::http for this
 module in nomi.toml" adds to `[capabilities.self]`' `std`, "Allow std::http
@@ -2156,7 +2171,9 @@ implicit:
   `go:lib.example/pg/goside`". The line comes from the last lowering of an
   open file whose program reaches the call, so it shows in every file of
   the program and in a dependency's file too, once the lowering the server
-  runs in the background after an open or an edit has finished.
+  runs in the background after an open or an edit has finished. The
+  editors on nomi-lang.org show the same line, from a lowering of the
+  block's program.
 
 **Quick fixes.** They include:
 
