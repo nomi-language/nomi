@@ -8,34 +8,44 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// recordedDebugSym is the Debug body the checker's record of
-// `Debug.inspect(x)` at kt, a nested part's checker type, names for a part
-// of kind k (recordedIfaceFnAt): a program's impl function, the instance
-// at k of std's generic impl, or std's own function. Nil where the record
-// names none the renderer can call. structural says the record answers
+// debugBody is a Debug body a renderer names for a nested part: its
+// symbol, nil for none, and whether the front end synthesized it (a derive
+// or the universal Debug). structural says the checker's record answers
 // structurally, as it does for a type declared in a body, which no impl
 // can name: the builder writes that type's universal Debug itself
 // (blocklocaltype.go), so no record names it.
-func (bl *irScalarBuilder) recordedDebugSym(k kind, kt analysis.Type) (sym *ir.Symbol, structural bool) {
+type debugBody struct {
+	sym        *ir.Symbol
+	synth      bool
+	structural bool
+}
+
+// recordedDebugBody is the Debug body the checker's record of
+// `Debug.inspect(x)` at kt, a nested part's checker type, names for a part
+// of kind k (recordedIfaceFnAt): a program's impl function, the instance
+// at k of std's generic impl, or std's own function. No symbol where the
+// record names none the renderer can call.
+func (bl *irScalarBuilder) recordedDebugBody(k kind, kt analysis.Type) debugBody {
 	r := bl.recordedIfaceFnAt(stdDebug, "inspect", k, kt, []kind{k}, kindString)
 	switch {
 	case r.structural:
-		return nil, true
+		return debugBody{structural: true}
 	case r.local != nil:
 		it := r.local
-		if it.impl != nil && it.impl.lowerable && it.lowerable && len(it.params) == 1 && it.params[0] == k && it.result == kindString {
-			return bl.g.irCalleeSym(it, k.nomi()+".inspect"), false
+		if it.impl != nil && it.impl.lowerable && it.lowerable && irImplSource(it) != nil &&
+			len(it.params) == 1 && it.params[0] == k && it.result == kindString {
+			return debugBody{sym: bl.g.irCalleeSym(it, k.nomi()+".inspect"), synth: r.synth}
 		}
 	case r.sym != nil:
-		return r.sym, false
+		return debugBody{sym: r.sym, synth: r.synth}
 	case r.template != nil:
-		return bl.stdInstDebugSymOf(r.template, k, kt), false
+		return debugBody{sym: bl.stdInstDebugSymOf(r.template, k, kt)}
 	case r.std != nil:
 		if p := bl.stdDebugPlanOf(r.std, k); p != nil {
-			return p.sym, false
+			return debugBody{sym: p.sym}
 		}
 	}
-	return nil, false
+	return debugBody{}
 }
 
 // debugImplClass is how the Debug body a renderer names for a nested part
@@ -44,7 +54,7 @@ type debugImplClass string
 
 const (
 	// debugImplFromRecord: the part has a checker type and the record of
-	// `Debug.inspect` at it names the body (recordedDebugSym).
+	// `Debug.inspect` at it names the body (recordedDebugBody).
 	debugImplFromRecord debugImplClass = "from the record"
 	// debugImplNoType: by the part's kind, which has no checker type
 	// where the renderer names its body.
@@ -76,53 +86,26 @@ var debugImplClasses = map[debugImplClass]bool{
 
 // noteDebugImpl counts, under substVerify, the site at (the `dbg`,
 // `Debug.inspect` or `io.debug` whose renderer names the body) of a
-// nested part's Debug body in the Debug body census, by class: within, the
-// arm the part was reached through (debugImplExistential,
-// debugImplIterSources), else by whether the part has a checker type kt.
-// Where it has one, the body kind chose (sym) must be the one the record
-// names (recordedDebugSym), or the lowering fails, unless the record
-// answers structurally (debugImplBodyLocal). at is nil for a part an
-// interface's implementors are walked for, which is counted at the site
-// whose walk reached the interface value. A class debugImplClasses does
-// not list fails the lowering.
-func (bl *irScalarBuilder) noteDebugImpl(at ast.Node, within debugImplClass, k kind, kt analysis.Type, sym *ir.Symbol) {
+// nested part's Debug body in the Debug body census, by how it was chosen
+// (class; "" for by whether the part has a checker type kt). at is nil for
+// a part an interface's implementors are walked for, which is counted at
+// the site whose walk reached the interface value. A class
+// debugImplClasses does not list fails the lowering.
+func (bl *irScalarBuilder) noteDebugImpl(at ast.Node, class debugImplClass, kt analysis.Type) {
 	g := bl.g
-	if !substVerify || g.srcFA() == nil {
+	if !substVerify || at == nil || g.srcFA() == nil {
 		return
 	}
-	var line, col int
-	if at != nil {
-		line, col = nodePos(at)
-	}
-	class := within
+	line, col := nodePos(at)
 	if class == "" {
 		class = debugImplNoType
 		if kt != nil {
 			class = debugImplFromRecord
 		}
 	}
-	if kt != nil && within == "" {
-		if rec, structural := bl.recordedDebugSym(k, kt); structural {
-			class = debugImplBodyLocal
-		} else if rec != sym {
-			g.calleeMismatch(line, col, fmt.Sprintf("the renderer names %s for %s by its kind, and the record of Debug.inspect at it names %s",
-				debugSymName(sym), k.nomi(), debugSymName(rec)))
-			return
-		}
-	}
 	if _, listed := debugImplClasses[class]; !listed {
 		g.calleeMismatch(line, col, fmt.Sprintf("a nested Debug body is chosen %q, which no class lists", class))
 		return
 	}
-	if at != nil {
-		debugImplCensus.note(g, string(class), line, col)
-	}
-}
-
-// debugSymName is sym's name for a message, "none" for nil.
-func debugSymName(sym *ir.Symbol) string {
-	if sym == nil {
-		return "none"
-	}
-	return sym.Name()
+	debugImplCensus.note(g, string(class), line, col)
 }

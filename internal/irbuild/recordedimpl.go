@@ -14,11 +14,14 @@ import (
 // function this gen registered (local), the callee symbol of one another
 // unit registered (sym, planned as a call of it is: recordedItemPlan), a
 // std generic container's template (template), or std's own function by
-// its identity (std). The zero value when the record names none of these.
+// its identity (std). synth says the program's impl function is one the
+// front end synthesized (a derive or the universal Debug). The zero value
+// when the record names none of these.
 type recordedIfaceFn struct {
 	structural bool
 	local      *implItem
 	sym        *ir.Symbol
+	synth      bool
 	template   *stdFunc
 	std        *stdFunc
 }
@@ -37,8 +40,9 @@ func (bl *irScalarBuilder) recordedIfaceFnAt(iface analysis.StdType, method stri
 		return recordedIfaceFn{}
 	}
 	if og, it := g.recordedImplItem(c.Decl, nil, k); it != nil {
+		synth := it.impl != nil && it.impl.synth
 		if og == g {
-			return recordedIfaceFn{local: it}
+			return recordedIfaceFn{local: it, synth: synth}
 		}
 		call := &ast.Call{Args: make([]ast.Node, len(params))}
 		args := irQualArgs{temps: make([]ir.Temp, len(params)), kinds: params, mobile: make([]bool, len(params)), ok: true}
@@ -46,7 +50,7 @@ func (bl *irScalarBuilder) recordedIfaceFnAt(iface analysis.StdType, method stri
 			args.temps[i], args.mobile[i] = ir.NoTemp, true
 		}
 		if p := bl.recordedItemPlan(call, args, og, it, iface.Name+"."+method); p != nil && p.result == result {
-			return recordedIfaceFn{sym: p.sym}
+			return recordedIfaceFn{sym: p.sym, synth: synth}
 		}
 		return recordedIfaceFn{}
 	}

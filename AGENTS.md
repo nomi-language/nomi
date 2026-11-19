@@ -246,10 +246,11 @@ corpus by default and every input under the variable
   `noteComparator`, `NOMI_SUBST_VERIFY=1`, `maxComparatorSites`, checked
   by `TestIRGolden_RecordsMatchTheVM`
   (`internal/irbuild/comparatorform_ratchet_test.go`).
-- Every Debug body a rendering names for a nested part is the one the
-  checker's record of `Debug.inspect` at the part's type names, and the
+- Every Debug body a rendering names for a nested part is chosen from the
+  checker's record of `Debug.inspect` at the part's type, and the
   distinct sites of a part with no checker type, of a type declared in a
-  body, held as an interface value or under an Iter only go down:
+  body, held as an interface value or under an Iter, chosen by kind, only
+  go down:
   `noteDebugImpl`,
   `NOMI_SUBST_VERIFY=1`, `maxDebugImplSites`, checked by
   `TestIRGolden_RecordsMatchTheVM`

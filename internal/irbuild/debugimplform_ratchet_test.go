@@ -12,7 +12,10 @@ import (
 // nested Debug body not chosen from the checker's record (noteDebugImpl,
 // debugImplClasses) the programs TestIRGolden_RecordsMatchTheVM runs
 // reach. Each count only goes down. The counts were the same with the
-// artifact cache empty, warm and off.
+// artifact cache empty, warm and off. Over `nomi test tests` and `nomi
+// test std` the held classes had 45, 0, 11 and 8 sites: the 45 are std's
+// own `//!` lines whose typed literal's failure renders an error another
+// std module declares (literalRender).
 //
 //   - "no checker type": a part whose checker type the renderer does not
 //     have where it names the part's body, chosen by its kind.

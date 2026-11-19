@@ -397,18 +397,46 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 	// within is the arm a part is reached through that names a set of
 	// bodies no single record answers (noteDebugImpl).
 	var within debugImplClass
-	// pick names sym as the Debug body of the part k, of checker type kt.
-	pick := func(k kind, kt analysis.Type, sym *ir.Symbol) {
-		bl.noteDebugImpl(at, within, k, kt, sym)
-		add(k, sym)
+	// pick names b as the Debug body of the part k, of checker type kt.
+	pick := func(k kind, kt analysis.Type, b debugBody) {
+		class := within
+		if class == "" && b.structural {
+			class = debugImplBodyLocal
+		}
+		bl.noteDebugImpl(at, class, kt)
+		add(k, b.sym)
 	}
-	register := func(k kind, kt analysis.Type) (bool, bool) {
-		sym, synth, ok := bl.debugImplSym(k)
-		if !ok {
+	// body is the Debug body of the named part k: the one the checker's
+	// record of `Debug.inspect` at kt names (recordedDebugBody), and for a
+	// part with no checker type, byKind's. Where the record answers
+	// structurally, k is a type declared in a body, whose universal Debug
+	// the builder writes and its kind names.
+	body := func(k kind, kt analysis.Type, byKind func() debugBody) debugBody {
+		if kt == nil {
+			return byKind()
+		}
+		b := bl.recordedDebugBody(k, kt)
+		if b.structural {
+			b = byKind()
+			b.structural = true
+		}
+		return b
+	}
+	// register names the body of k, a declared type, and says whether the
+	// front end synthesized it.
+	register := func(k kind, kt analysis.Type) (synth, ok bool) {
+		b := body(k, kt, func() debugBody {
+			sym, synth, ok := bl.debugImplSym(k)
+			if !ok {
+				return debugBody{}
+			}
+			return debugBody{sym: sym, synth: synth}
+		})
+		if b.sym == nil {
 			return false, false
 		}
-		pick(k, kt, sym)
-		return synth, true
+		pick(k, kt, b)
+		return b.synth, true
 	}
 	// walk walks k, and kt, the checker's type k was read from where one
 	// is known (partCheckerType), which a std instance it names is
@@ -435,7 +463,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			if !ok {
 				return false
 			}
-			bl.noteDebugImpl(at, debugImplExistential, k, nil, nil)
+			bl.noteDebugImpl(at, debugImplExistential, nil)
 			for _, im := range got {
 				key := implKey{im.Type, im.Inst}
 				if !seen[key] {
@@ -465,7 +493,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			outer := within
 			within = debugImplIterSources
 			defer func() { within = outer }()
-			bl.noteDebugImpl(at, within, k, nil, nil)
+			bl.noteDebugImpl(at, within, nil)
 			attempt(elem)
 			// A Range renders through std's generic `impl Debug for
 			// Range<T>`, instantiated at this element. rangeKindOf's
@@ -475,7 +503,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 				// The Range is no value the checker typed: its element's
 				// source is.
 				if sym := bl.stdInstDebugSym(rk, nil); sym != nil {
-					pick(rk, nil, sym)
+					pick(rk, nil, debugBody{sym: sym})
 				}
 			}
 			for _, d := range bl.g.implOrder {
@@ -493,16 +521,24 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			// same hook.
 			return walk(member, partCheckerType(kt, k, 0))
 		}
-		if p := bl.stdDebugPlan(k); p != nil {
+		if f := bl.stdDebugAt(k); f != nil {
 			// A std named type renders through std's own retained impl.
-			pick(k, kt, p.sym)
-			return true
+			b := body(k, kt, func() debugBody {
+				if p := bl.stdDebugPlanOf(f, k); p != nil {
+					return debugBody{sym: p.sym}
+				}
+				return debugBody{}
+			})
+			if b.sym != nil {
+				pick(k, kt, b)
+				return true
+			}
 		}
 		if _, _, isGen := genStructOf(k); isGen {
 			// An instance of a generic std struct (`Captured<Int>`) renders
 			// through std's Debug template instantiated at it.
-			if sym := bl.stdInstDebugSym(k, kt); sym != nil {
-				pick(k, kt, sym)
+			if b := body(k, kt, func() debugBody { return debugBody{sym: bl.stdInstDebugSym(k, nil)} }); b.sym != nil {
+				pick(k, kt, b)
 				return true
 			}
 		}
@@ -521,17 +557,27 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			// carries its type: its synthesized non-opaque Debug is rt's
 			// structural `Meters(1)`, and any other Debug is its impl,
 			// named for the renderer.
-			plan, structural := bl.distinctDebugPlan(k)
-			if plan == nil {
+			b := body(k, kt, func() debugBody {
+				plan, structural := bl.distinctDebugPlan(k)
+				if plan == nil {
+					// Structural only where the impl is synthesized
+					// (distinctDebugStructural).
+					return debugBody{synth: structural}
+				}
+				if plan.sym != nil {
+					return debugBody{sym: plan.sym}
+				}
+				return debugBody{sym: bl.g.irCalleeSym(plan.token, plan.name)}
+			})
+			if b.synth && distinctDebugStructural(k) {
+				return true
+			}
+			if b.sym == nil {
 				// std's own markers (`ChannelClosed`) have no impl here and
 				// render as their name, structurally.
-				return structural || irStdMarkerKind(k)
+				return irStdMarkerKind(k)
 			}
-			sym := plan.sym
-			if sym == nil {
-				sym = bl.g.irCalleeSym(plan.token, plan.name)
-			}
-			pick(k, kt, sym)
+			pick(k, kt, b)
 			return true
 		}
 		if irNominalElemKind(k) {
