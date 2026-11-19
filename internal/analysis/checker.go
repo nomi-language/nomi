@@ -11047,6 +11047,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			// resolves through the type-method symbol, where there is
 			// no SelfParam to read, and recorded nothing at all. See
 			// impl_call_demand.go.
+			c.solveSelfFromTypeQualifier(fa, ft, subs)
 			c.recordTypeQualifiedImplDemand(n, fa, ft, subs)
 		}
 	}
@@ -11831,6 +11832,20 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 		}
 	}
 	return true
+}
+
+// solveSelfFromTypeQualifier solves the `self` of an interface function a
+// type's qualifier reaches (an inherited default, `Pot.zero()` with `fn
+// zero() -> self`) at that type, where no argument solved it: the function
+// called through a type is the function at that type.
+func (c *checker) solveSelfFromTypeQualifier(fa *ast.FieldAccess, ft *FuncType, subs map[*TypeParam_]Type) {
+	self := collectTypeParamsByName(ft)["self"]
+	if self == nil || subs[self] != nil {
+		return
+	}
+	if q := c.fa.qualifierType(fa); q != nil {
+		subs[self] = q
+	}
 }
 
 // recordCallSelf records self as the `self` type argument
@@ -18257,22 +18272,36 @@ func (c *checker) settleTodo(body ast.Node, ty Type) {
 			c.fa.recordExpectedType(n, ty)
 		}
 	case *ast.GroupedExpr:
+		c.settleRegion(n, ty)
 		c.settleTodo(n.Expr, ty)
 	case *ast.ExprStmt:
 		c.settleTodo(n.Expr, ty)
 	case *ast.Block:
+		c.settleRegion(n, ty)
 		if len(n.Stmts) > 0 {
 			c.settleTodo(n.Stmts[len(n.Stmts)-1], ty)
 		}
 	case *ast.If:
+		c.settleRegion(n, ty)
 		c.settleTodo(n.Then, ty)
 		if n.Else != nil {
 			c.settleTodo(n.Else, ty)
 		}
 	case *ast.Case:
+		c.settleRegion(n, ty)
 		for _, branch := range n.Branches {
 			c.settleTodo(branch.Body, ty)
 		}
+	}
+}
+
+// settleRegion records ty as the type expected of n, a block, group, `if`
+// or `case` whose value settleTodo settles, when n is of type Infallible
+// (every branch leaves) and nothing recorded an expected type for it: the
+// region's value is used at ty, as its branches' are.
+func (c *checker) settleRegion(n ast.Node, ty Type) {
+	if _, known := c.fa.ExpectedTypes[n]; !known && isInfallibleLike(c.fa.ExprTypes[n]) {
+		c.fa.recordExpectedType(n, ty)
 	}
 }
 
