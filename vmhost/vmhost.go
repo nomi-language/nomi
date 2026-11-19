@@ -42,6 +42,10 @@ type Program struct {
 	// sources are the texts of the program's in-memory files by module path,
 	// which a diagnostic quotes its source line from (a file on disk is read).
 	sources map[string]string
+	// parsed is the syntax of each file whose module holds none, parsed
+	// from its text when a report first needs it (syntaxOf).
+	parsedMu sync.Mutex
+	parsed   map[string][]ast.Node
 	// advice is Advice once computed.
 	advice *Diagnostics
 	// hosts are the host tables every machine binds beside its own stdlib
