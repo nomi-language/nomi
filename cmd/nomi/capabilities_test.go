@@ -147,3 +147,44 @@ func TestCapabilities_ADependencyOverItsOwnList(t *testing.T) {
 		}
 	}
 }
+
+// A Display body counts toward a list only where a value of its type may be
+// rendered: a function that renders a Point in a tuple and a list reaches
+// Point's Display alone, so Job's, which prints, does not make the project
+// reach std::io. Rendering a Job in the same tuple does, and check refuses
+// it at the print.
+func TestCapabilities_ADisplayBodyCountsWhereItsTypeIsRendered(t *testing.T) {
+	const decls = `import std::io
+
+struct Job
+    name: String
+end
+
+impl Display for Job
+    fn to_string(j: Job) -> String
+        io.print("shown")
+        j.name
+    end
+end
+
+struct Point
+    x: Int
+    y: Int
+end
+
+derive Display for Point
+
+`
+	dir := t.TempDir()
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = []\n")
+	mustWrite(t, filepath.Join(dir, "main.nomi"), decls+"fn pair(p: Point) -> String\n    \"${(p, [p])}\"\nend\n\nfn main()\n    _ = pair(Point{x: 1, y: 2})\nend\n")
+	if check := runNomiIn(t, dir, "off", "check", "main.nomi"); check.exit != 0 {
+		t.Errorf("nomi check with Job never rendered: want exit 0\n%s", check)
+	}
+
+	mustWrite(t, filepath.Join(dir, "main.nomi"), decls+"fn pair(p: Point) -> String\n    \"${(p, [Job{name: \"a\"}])}\"\nend\n\nfn main()\n    _ = pair(Point{x: 1, y: 2})\nend\n")
+	check := runNomiIn(t, dir, "off", "check", "main.nomi")
+	if check.exit != 1 || !strings.Contains(check.stderr, "this module's own code reaches std::io, and [capabilities.self] allows it nothing outside the program\n --> main.nomi:9:9\n") {
+		t.Errorf("nomi check with Job rendered: want exit 1 and the refusal at its print\n%s", check)
+	}
+}

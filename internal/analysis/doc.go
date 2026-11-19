@@ -988,8 +988,10 @@
 // A declared type's own structure is not among the parts: a struct's
 // fields, an enum's variants, an interface's functions, a distinct type's
 // Inner and MoreParents. A recursive declaration reaches itself through
-// them, so a walk that needs one reads it by name (containsTypeVar and a
-// distinct type's Inner, distinctCycle).
+// them, so a walk that needs one reads it by name (containsTypeVar, and
+// the two cycle checks, distinctCycle over a distinct type's Inner and
+// valueCycle over what a value must hold, which run the one walk
+// typeCycle).
 //
 // Two types are walked in step through pairedTypeChildren, which answers
 // the parts of each, position by position, when the two have the same
@@ -1055,7 +1057,12 @@
 // a subtests row, and each pattern nested in one), records in
 // FileAnalysis.PatternTypes the type of the value the pattern matches,
 // and a distinct destructure statement (`JobId(n) = job`) records its
-// value's. A pattern whose head names a type (`Point{x, y}`, `JobId(n)`,
+// value's. A destructuring statement whose binding side is a flat tuple or
+// struct pattern (`(a, _) = v`, a TupleDestructure; `{x:, y: b} = v`, a
+// StructDestructure) is checked by checkPattern as that pattern, so it is
+// held to the same rules and gives the same messages as `case v { (a, _)
+// -> ... }`; its record is under the statement, and a tuple's names'
+// under their Idents. A pattern whose head names a type (`Point{x, y}`, `JobId(n)`,
 // `self(n)`) needs no record of the declaration beside it: the checker
 // requires the head to name the value's own type, so the type is the
 // declaration. A head that names a variant (`Some`, `Shape.Circle`,

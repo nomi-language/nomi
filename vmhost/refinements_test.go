@@ -747,3 +747,37 @@ func TestRefinement_ARuleOverIntsReachesNoEquatableOfTheProgram(t *testing.T) {
 		}
 	}
 }
+
+// A rule reaches a program's Display only through a value of its type: a
+// rule that interpolates a Point in a tuple renders Point's Display, so a
+// Display of another type that prints does not make the rule effectful. A
+// rule that renders a value of the printing type reaches it, and the error
+// names it.
+func TestRefinement_ARuleReachesOnlyTheDisplayOfTypesItRenders(t *testing.T) {
+	const decls = "import std::io\n\n" +
+		"struct Loud\n    n: Int\nend\n\n" +
+		"impl Display for Loud\n    fn to_string(l: Loud) -> String\n        io.print(\"shown\")\n        \"loud ${l.n}\"\n    end\nend\n\n" +
+		"struct Point\n    x: Int\nend\n\n" +
+		"derive Display for Point\n\n"
+	p, err := LoadSource("main", decls+
+		"subtype Shown Point when fn p -> \"${(p, 1)}\" != \"\"\n\n"+
+		"fn main()\n    io.inspect(Shown.try_from(Point{x: 1}))\nend\n")
+	if err != nil {
+		t.Fatalf("the program does not load: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if got, want := out.String(), "Some(Point{x: 1})\n"; got != want {
+		t.Errorf("output = %q, want %q", got, want)
+	}
+
+	ds := literalDiagnostics(t, decls+
+		"subtype Shown Point when fn p -> \"${(p, Loud{n: p.x})}\" != \"\"\n\n"+
+		"fn main()\n    io.inspect(Shown.try_from(Point{x: 1}))\nend\n")
+	const want = "the rule of Shown has effects (Display.to_string calls io.print): a rule is a pure function of the value it checks"
+	if len(ds) != 1 || ds[0].Message != want || ds[0].Code != InvalidRefinementCode {
+		t.Errorf("a rule that renders a Loud: diagnostics = %v, want one reading %q", ds, want)
+	}
+}

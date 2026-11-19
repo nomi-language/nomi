@@ -1782,6 +1782,32 @@ type StructDestructure struct {
 func (*StructDestructure) NodeType() string { return "StructDestructure" }
 func (n *StructDestructure) LineNum() int   { return n.Line }
 
+// Pattern is the anonymous struct pattern n's binding side is: n's fields,
+// at n's position. It is a new node on each call, so nothing records a
+// fact under it; the checker records the statement's under n.
+func (n *StructDestructure) Pattern() *StructPattern {
+	return &StructPattern{SpanCarrier: n.SpanCarrier, Fields: n.Fields, Line: n.Line, Col: n.Col}
+}
+
+// Pattern is the tuple pattern n's binding side is: an IdentPattern for each
+// name, at the name's position, and the WildcardPattern of each `_`. Its
+// nodes other than the discards are new on each call, so nothing records a
+// fact under them; the checker records the statement's under n and each
+// name's under its Ident.
+func (n *TupleDestructure) Pattern() *TuplePattern {
+	parts := make([]Node, len(n.Bindings))
+	discard := 0
+	for i, b := range n.Bindings {
+		if b == nil {
+			parts[i] = n.Discards[discard]
+			discard++
+			continue
+		}
+		parts[i] = &IdentPattern{SpanCarrier: b.SpanCarrier, Name: b.Name, Line: b.Line, Col: b.Col}
+	}
+	return &TuplePattern{SpanCarrier: n.SpanCarrier, Patterns: parts, Line: n.Line, Col: n.Col}
+}
+
 // PatternDestructure binds a general pattern using assertion semantics:
 //
 //	assert pattern = expr

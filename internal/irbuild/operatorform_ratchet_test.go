@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 )
@@ -43,42 +42,10 @@ func heldOperatorClasses() map[string]bool {
 	return held
 }
 
-// checkOperatorCensus fails when a held class's sites rise past its
-// maximum, naming them, and logs one that fell. A fall is logged, not
-// failed, as checkSubstCensus does, so the check never depends on what
-// else the process lowered or read from the artifact cache. The counts
-// were the same with an empty artifact cache, with a warm one, and after
-// the package's other ratchet tests ran first; lower a maximum from a run
-// with NOMI_ARTIFACT_CACHE set to an empty directory.
-func checkOperatorCensus(t *testing.T, sites map[string][]string) {
-	t.Helper()
-	held := heldOperatorClasses()
-	for class := range maxOperatorFormSites {
-		if !held[class] {
-			t.Errorf("maxOperatorFormSites holds %q, which is no known disagreement of operatorPairs: remove it", class)
-		}
-	}
-	var lines []string
-	for class := range sites {
-		lines = append(lines, fmt.Sprintf("%s: %d", class, len(sites[class])))
-	}
-	for class := range held {
-		n := len(sites[class])
-		max, listed := maxOperatorFormSites[class]
-		switch {
-		case !listed:
-			t.Errorf("%q is a known disagreement with no maxOperatorFormSites entry: add it at %d", class, n)
-		case n > max:
-			list := append([]string(nil), sites[class]...)
-			sort.Strings(list)
-			t.Errorf("%d operator sites are lowered as %q, and at most %d may: lower the operator as its record says:\n  %s",
-				n, class, max, strings.Join(list, "\n  "))
-		case n < max:
-			t.Logf("%d operator sites are lowered as %q: lower its maxOperatorFormSites entry to %d", n, class, n)
-		}
-	}
-	sort.Strings(lines)
-	t.Logf("operator sites by class: %s", strings.Join(lines, ", "))
+// operatorRatchet holds the operator census to maxOperatorFormSites.
+func operatorRatchet() censusRatchet {
+	return censusRatchet{what: "operator sites", held: heldOperatorClasses(), max: maxOperatorFormSites,
+		fix: "lower the operator as its record says"}
 }
 
 // An operator lowered by a route its record is not listed with fails the
