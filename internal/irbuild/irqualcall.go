@@ -1546,7 +1546,7 @@ func (bl *irScalarBuilder) qualSignature(t *ast.Call, args irQualArgs, params []
 		}
 		// A value at wider type arguments it already has passes as it is
 		// (irrelabel.go), as an erased one does.
-		if k != params[i] && !bl.g.irErases(params[i], k) && (irHeldKind(params[i]) || !bl.passesRelabelled(t.Args[i], k, params[i])) {
+		if k != params[i] && !bl.g.irErases(params[i], k, nil) && (irHeldKind(params[i]) || !bl.passesRelabelled(t.Args[i], k, params[i])) {
 			return false
 		}
 	}
@@ -1742,7 +1742,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 	} else if !irStructuralDebugKind(k) {
 		// A container of nominal values, such as a std struct's list of
 		// rows: the renderer names each nested type's Debug body.
-		impls, ok := bl.nestedDebugImpls(k)
+		impls, ok := bl.nestedDebugImpls(k, bl.g.checkerTypeArg(bl.g.calleeOf(t).For))
 		if !ok {
 			return no()
 		}

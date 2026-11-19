@@ -379,6 +379,18 @@ func tomlList(prefix string, names []string, suffix string) []string {
 	return append(out, "]")
 }
 
+// Clone is a copy of c that shares no list with it, with a Modules map.
+func (c *Capabilities) Clone() *Capabilities {
+	out := *c
+	out.Std, out.StdInTests = slices.Clone(c.Std), slices.Clone(c.StdInTests)
+	out.Go, out.GoInTests = slices.Clone(c.Go), slices.Clone(c.GoInTests)
+	out.Modules = make(map[string][]string, len(c.Modules))
+	for m, names := range c.Modules {
+		out.Modules[m] = slices.Clone(names)
+	}
+	return &out
+}
+
 // CapabilityAdd is one name a fix adds to one list of [capabilities]: List
 // is std, std_in_tests, go, go_in_tests or modules, and Module the entry
 // under [capabilities.modules] for modules.
@@ -396,14 +408,7 @@ func AllowCapabilities(path string, data []byte, c *Capabilities, title string, 
 	if c == nil {
 		return nil, errors.New("the file has no [capabilities] table")
 	}
-	to := &Capabilities{
-		Std: slices.Clone(c.Std), StdInTests: slices.Clone(c.StdInTests),
-		Go: slices.Clone(c.Go), GoInTests: slices.Clone(c.GoInTests),
-		Modules: map[string][]string{}, RequireModuleLists: c.RequireModuleLists,
-	}
-	for m, names := range c.Modules {
-		to.Modules[m] = slices.Clone(names)
-	}
+	to := c.Clone()
 	added := false
 	add := func(list []string, name string) []string {
 		if slices.Contains(list, name) {

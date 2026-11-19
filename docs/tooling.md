@@ -334,6 +334,24 @@ program a dependency's own `nomi.toml` holds to less than its code
 reaches is still refused, and the report names each such call, since only
 that module's table can allow it.
 
+`--check` holds `nomi.toml`'s table to the tightest one, for CI. It prints
+only how the table differs, the same `missing` and `unused` lines and the
+line about `nomi check`, and exits 1 when there is any. A table with a
+name the program needs and lacks fails, as `nomi check` does, and so does
+a table with a name nothing reaches, so a table cannot grow without the
+change that needs it. A module the table gives no entry is held by `std`
+alone, which is a choice and not a difference, unless
+`require_module_lists` is set. An exact table prints one line and exits 0. A
+project with no `[capabilities]` table has nothing to hold, which
+`--check` says, and exits 0. With `--format json` it prints the object
+below and exits the same way.
+
+```
+nomi.toml's [capabilities] table differs:
+  unused   std  std::net
+nomi check passes; an unused name allows what nothing here reaches
+```
+
 `--why <name>` prints each call that reaches a std module (`--why
 std::fs`) or a `go:` name, or each call a module's files make (`--why
 github.com/nomi-language/nomi/lib/sql/sqlite`), at the call, with the
@@ -770,7 +788,7 @@ rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
 
 The load refuses a program that reaches more from anything the Go program can run: `main`, the boot, every function the entry file declares (`Call` may call any of them) and the test cases. The error is a `*vmhost.CapabilityError`, whose text is the diagnostics above, in the words `the host allows nothing outside the program` or `the host lets no module bind Go`, and whose `Calls` hold each call's name, site and chain. `Run`, `Test` and `Call` hold the program again, and the project's own `nomi.toml` lists apply too. The list does not confine what it cannot see: the files `vmhost.WithFileSystem` gives the program, the Go program's own host functions once allowed, what a Go binding does inside, a nested program `std::compiler` runs once that is allowed, and time and memory, which `vmhost.WithStop` and the contexts passed to `Run` and `Call` bound.
 
-A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A compiled program records no Go import path, so there a Go binding is named by its key, `host:<key>`, and a `go:` name is an error. Neither knows the std modules, so a misspelled std name allows nothing rather than failing. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
+A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A compiled program records no Go import path, so there a Go binding is named by its key, `host:<key>`, and a `go:` name is an error. A std name that is no std module is an error that names the nearest, as in `nomi.toml`. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
 
 ### Project mode
 
@@ -946,6 +964,40 @@ which the project commits; nobody edits `go.mod` by hand.
 - `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add`:
   download nothing; a module or toolchain the caches lack is an error that
   names it. `GOPROXY=off` refuses module downloads the same way.
+
+`nomi add` and `nomi update` then print what each Nomi module they added
+or moved reaches outside the program, from its own files, as `nomi
+capabilities` prints it under `modules`
+([What a program reaches](#what-a-program-reaches-nomi-capabilities)):
+its std modules, `binds Go`, or `nothing`. A module no file imports yet
+reaches nothing in this program and is `not imported yet`. `nomi update`
+adds what changed from the old version, one line each: `now also reaches
+std::http`, `no longer reaches std::fs`, `now binds Go`, `no longer binds
+Go`, or `no change`.
+
+```
+added example.com/fetch v1.2.0 (module fetch; import fetch)
+
+modules
+  example.com/fetch
+    std::fs
+
+wrote "example.com/fetch" = ["std::fs"] under [capabilities.modules] in nomi.toml
+nomi.toml's [capabilities] table allows every call the program reaches
+```
+
+When `nomi.toml` has a `[capabilities]` table
+([Capability lists](#capability-lists)), the last line says whether the
+table allows every call the program reaches, or how many calls `nomi
+check` refuses. With `require_module_lists = true`, `nomi add` writes the
+added module's entry under `[capabilities.modules]`, the tightest one, and
+says so; a module no file imports yet gets its entry from `nomi
+capabilities --write` once one does. A module that binds Go is not added
+to `go`, since letting its Go run is your decision: `nomi add` says that
+it binds Go and what to add, and `nomi add --allow-go` adds it to `go`, or
+to `go_in_tests` when only the tests reach its bindings. With no table
+the reach is all they print. If the program does not check, they print
+one line saying so in place of the reach, and the add or update stands.
 
 ### Dependencies
 
@@ -1819,9 +1871,10 @@ not take is an error result naming it: `` nomi_load_with has no option
 
   A name listed twice, a name of another form, a `go:` name and a `host:`
   name are errors: a compiled program records no Go import path, and a
-  host function's key goes in `"host"`. A misspelled std module is not
-  caught: the reactor carries no list of std modules, so `std::fss` allows
-  nothing. A refused load leaves no program, so the runner may load again.
+  host function's key goes in `"host"`. So is a name that is no std
+  module, in the words `nomi.toml`'s lists use: `` nomi_load_with's "std"
+  names std::fss, which is not a std module (did you mean "std::fs"?) ``.
+  A refused load leaves no program, so the runner may load again.
 - `"host"` (`nomi_load_with`): the keys of the host functions linked into
   the runner that the program may call, each as its table registers it,
   without `host:` (`["lookup"]`). A runner `nomi build --target wasip1/wasm`

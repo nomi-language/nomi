@@ -5,6 +5,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/nomi-language/nomi/internal/suggest"
 )
 
 // Name is the name of an outside call whose code called the std module std
@@ -45,6 +47,37 @@ func NameProblem(name, goFix string) string {
 	return "is not a std module; write one as an import does, such as \"std::fs\""
 }
 
+// UnknownStdName is what is wrong with name, an entry of a list of std
+// names of the right form (NameProblem), when it names no std module a
+// program can import, as the end of a message that names it, with a hint
+// naming the nearest module; both are "" when it names one. The modules
+// are stdNames, which `go generate ./internal/stdlibadapters` writes from
+// std, so a runner that links no front end checks a name as nomi.toml's
+// lists are checked. A module none of whose functions reaches outside is
+// a name: allowing it allows nothing.
+func UnknownStdName(name string) (problem, hint string) {
+	if _, found := slices.BinarySearch(stdNames, name); found {
+		return "", ""
+	}
+	// The nearest module by its own name, so the shared `std::` does not
+	// make a far one look close.
+	modules := make([]string, len(stdNames))
+	for i, v := range stdNames {
+		modules[i] = strings.TrimPrefix(v, "std::")
+	}
+	hint = "name a std module as an import writes it, such as std::fs"
+	if near := suggest.Closest(strings.TrimPrefix(name, "std::"), modules); near != "" {
+		hint = fmt.Sprintf("did you mean %q?", "std::"+near)
+	}
+	return "which is not a std module", hint
+}
+
+// StdNames is every std name a list may hold, sorted: the names
+// UnknownStdName accepts, which the language server completes in a list.
+func StdNames() []string {
+	return slices.Clone(stdNames)
+}
+
 // ModuleProblem is what is wrong with the form of path as an entry in a
 // list of modules whose code may bind Go, or "": a module's path as go.mod
 // writes it.
@@ -78,11 +111,9 @@ func Allows(std, goModules []string, name, module string) bool {
 // `host:` name is right when a host table the host passes with tables
 // (`vmhost.WithHosts`) answers its key, and keys answers those keys; any
 // other name is held to what an entry of nomi.toml's std lists is held to:
-// NameProblem's form, with goFix for a `go:` name, and then unknown, when
-// it is not nil, which answers what is wrong with a name of the right form
-// that names nothing a list can allow ("" when it names something), with
-// a hint.
-func CheckHostList(api, tables, goFix string, names []string, keys func() (map[string]bool, error), unknown func(name string) (problem, hint string)) error {
+// NameProblem's form, with goFix for a `go:` name, and then
+// UnknownStdName.
+func CheckHostList(api, tables, goFix string, names []string, keys func() (map[string]bool, error)) error {
 	var answered []string
 	keysRead := false
 	seen := map[string]bool{}
@@ -115,10 +146,7 @@ func CheckHostList(api, tables, goFix string, names []string, keys func() (map[s
 		if problem := NameProblem(name, goFix); problem != "" {
 			return fmt.Errorf("%s: %q %s", api, name, problem)
 		}
-		if unknown == nil {
-			continue
-		}
-		if problem, hint := unknown(name); problem != "" {
+		if problem, hint := UnknownStdName(name); problem != "" {
 			return fmt.Errorf("%s names %s, %s (%s)", api, name, problem, hint)
 		}
 	}

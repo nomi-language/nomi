@@ -11,6 +11,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/vmhost"
@@ -175,14 +176,14 @@ func manifestCompletion(uri, text string, pos protocol.Position) []protocol.Comp
 	case "capabilities":
 		switch key {
 		case "std", "std_in_tests":
-			names = vmhost.StdCapabilityNames()
+			names = capability.StdNames()
 		case "go", "go_in_tests":
 			names, kind = vmhost.CapabilityModules(root), protocol.CompletionItemKindFolder
 		}
 	case "capabilities.modules":
 		switch {
 		case key != "":
-			names = vmhost.StdCapabilityNames()
+			names = capability.StdNames()
 		case !strings.Contains(lineText[:col], "="):
 			names, kind = vmhost.CapabilityModules(root), protocol.CompletionItemKindFolder
 		}

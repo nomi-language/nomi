@@ -338,6 +338,76 @@ func TestCapabilities_CommandJSON(t *testing.T) {
 	}
 }
 
+// --check holds nomi.toml's table to the tightest one in both directions:
+// it exits 0 with one line for an exact table, and for no table, which
+// holds nothing; it exits 1 for a narrower table, which nomi check
+// refuses, and for a wider one, which it passes, printing the missing and
+// unused lines the plain report prints. --format json gives the report's
+// object and the same exit status.
+func TestCapabilities_Check(t *testing.T) {
+	app := capabilitiesProject(t, capabilitiesModule)
+	none := runNomiIn(t, app, "off", "capabilities", "--check")
+	if want := "nomi.toml has no [capabilities] table, so there is nothing to hold; nomi capabilities --write writes one\n"; none.exit != 0 || none.stdout != want {
+		t.Errorf("--check with no table:\n%s\nwant stdout:\n%s", none, want)
+	}
+	if r := runNomiIn(t, app, "off", "capabilities", "--check", "--format", "json"); r.exit != 0 || !strings.Contains(r.stdout, `"table": null`) {
+		t.Errorf("--check --format json with no table:\n%s", r)
+	}
+
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+capabilitiesTable)
+	exact := runNomiIn(t, app, "off", "capabilities", "--check")
+	if want := "nomi.toml's [capabilities] table allows exactly what the program reaches\n"; exact.exit != 0 || exact.stdout != want {
+		t.Errorf("--check with the tightest table:\n%s\nwant stdout:\n%s", exact, want)
+	}
+
+	// A table with no entry for a module holds that module by std alone,
+	// which --check does not count as a difference.
+	listsOnly, _, _ := strings.Cut(capabilitiesTable, "[capabilities.modules]")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+listsOnly)
+	if r := runNomiIn(t, app, "off", "capabilities", "--check"); r.exit != 0 || r.stdout != "nomi.toml's [capabilities] table allows exactly what the program reaches\n" {
+		t.Errorf("--check with the tightest lists and no module entries:\n%s", r)
+	}
+
+	wider := strings.Replace(capabilitiesTable, `std = ["std::fs", "std::io"]`, `std = ["std::fs", "std::io", "std::net"]`, 1)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+wider)
+	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 0 {
+		t.Fatalf("nomi check refuses a wider table:\n%s", check)
+	}
+	r := runNomiIn(t, app, "off", "capabilities", "--check")
+	want := "nomi.toml's [capabilities] table differs:\n" +
+		"  unused   std  std::net\n" +
+		"nomi check passes; an unused name allows what nothing here reaches\n"
+	if r.exit != 1 || r.stdout != want || r.stderr != "" {
+		t.Errorf("--check with a wider table:\n%s\nwant stdout:\n%s", r, want)
+	}
+
+	narrower := strings.Replace(capabilitiesTable, `std = ["std::fs", "std::io"]`, `std = ["std::io"]`, 1)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+narrower)
+	r = runNomiIn(t, app, "off", "capabilities", "--check")
+	want = "nomi.toml's [capabilities] table differs:\n" +
+		"  missing  std  std::fs\n" +
+		"nomi check refuses 1 call; nomi capabilities --write writes the tightest table\n"
+	if r.exit != 1 || r.stdout != want {
+		t.Errorf("--check with a narrower table:\n%s\nwant stdout:\n%s", r, want)
+	}
+	r = runNomiIn(t, app, "off", "capabilities", "--check", "--format", "json")
+	var got capabilitiesJSON
+	if err := json.Unmarshal([]byte(r.stdout), &got); err != nil {
+		t.Fatalf("--check --format json is not JSON: %v\n%s", err, r.stdout)
+	}
+	if r.exit != 1 || got.Table == nil || got.Table.Refused != 1 || len(got.Table.Changes) != 1 ||
+		got.Table.Changes[0] != (analysis.CapabilityChange{Change: "add", List: "std", Name: "std::fs"}) {
+		t.Errorf("--check --format json with a narrower table:\n%s", r)
+	}
+
+	for _, args := range [][]string{{"--check", "--write"}, {"--why", "std::fs", "--check"}} {
+		r := runNomiIn(t, app, "off", append([]string{"capabilities"}, args...)...)
+		if r.exit != 1 || !strings.Contains(r.stderr, "do not go together") {
+			t.Errorf("nomi capabilities %s:\n%s", strings.Join(args, " "), r)
+		}
+	}
+}
+
 // --why prints each call that reaches a std name, or that a module's files
 // make, at its site with the chain a refusal's help gives; a name nothing
 // reaches is an error that says what the program reaches.

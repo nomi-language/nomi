@@ -127,6 +127,9 @@ func (fa *FileAnalysis) CalleeAt(c Callee, by func(*TypeParam_) (Type, bool)) Ca
 	if !all || !replaced {
 		return c
 	}
+	// A type argument the checker closed (`E` of an `Ok(x)` nothing else
+	// constrains) is its closed type.
+	recv = Elaborate(recv)
 	at := c
 	at.For = recv
 	at = fa.interfaceImplAt(at, recv, callInterfaceArgs(c.Ref, by))

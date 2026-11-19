@@ -79,7 +79,7 @@
 // of the open documents, as `nomi check` of those files reports them.
 // Completion in nomi.toml offers std module names inside a list of std
 // names and module paths inside `go` and `go_in_tests` and as keys under
-// [capabilities.modules] (manifestCompletion, vmhost.StdCapabilityNames,
+// [capabilities.modules] (manifestCompletion, capability.StdNames,
 // vmhost.CapabilityModules).
 //
 // # Annotations a default decides
