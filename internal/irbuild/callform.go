@@ -19,10 +19,10 @@ import (
 //
 // A record with no answer is not compared: a call the builder writes
 // holding a kind alone (a main's failure rendering, a std interface
-// value's dispatch entry), and one whose receiver's type the checker left
-// with an open variable (`Result<Int, ?1>`). Nor is a per-instance record
-// the instance does not resolve (a std instance's frame has no checker
-// type for its parameter).
+// value's dispatch entry). Every call the checker checked has one
+// (TestElaborationGate). Nor is a per-instance record the instance does
+// not resolve (an instance entered with no checker type for its
+// parameter, the few checkSubstCensus names).
 func (g *gen) verifyCallForm(t *ast.Call, routine string, want ...analysis.OperatorForm) {
 	if !substVerify || t == nil || g.srcFA() == nil {
 		return

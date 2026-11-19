@@ -57,7 +57,6 @@ func stateGlobalValues() []any {
 		durationCounts,
 		durationFamily,
 		durationUnits,
-		elabOperatorOps,
 		embedPathFuncs,
 		floatFamily,
 		foldCallbackArg,
@@ -9790,4 +9789,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "23e09e32e6b92aec"
+const stateCodecDigest = "2685fb67d8881acf"

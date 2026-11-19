@@ -355,7 +355,13 @@
 // and a call at the types it is checked with or at an instance's
 // (interfaceImplAt, through reachedImpl, CalleeAt and InterfaceCallee)
 // all ask interfaceUse, so `a == b` and `Equatable.equal(a, b)` agree.
-// In order: OperatorByImpl where the use reaches a block, the one the
+// A receiver variable the checker closed is its closed type there, at any
+// depth (`Maybe<?1>` of `Debug.inspect(None)` is Maybe's block). In
+// order: OperatorPerInstance where the receiver is a declared type or a
+// collection whose type arguments hold a type parameter (`List<T>`,
+// `Box<T>` in a generic body), whose impl each instance answers at its
+// types as it answers a type parameter's; OperatorByImpl where the use
+// reaches a block, the one the
 // checker selected at the use or the one block of the interface for the
 // receiver's type, narrowed by the interface's type arguments at the
 // use (implBlockFor), whatever the receiver's shape: an Int, a String, a
@@ -420,10 +426,23 @@
 // interface at module level (bodyTypeHelp, bodyInterfaceHelp), since a
 // body holds no impl or derive. Such a declaration may not take a name
 // the prelude binds, as a module-level one may not
-// (checkReservedTypeName). TestElaborationGate holds a call on a receiver
-// of a known type to a block or a Form (ElabImplUnrecorded), and an
-// operator's recorded impl to one of its operand's type's blocks
-// (ElabOperatorForeignImpl).
+// (checkReservedTypeName). Every call of an interface's function, one an
+// interface declares or an impl's that a block of it declares, records the
+// type it is for (Callee.For): its solved `self`; for an operator
+// interface's function called by name (`Add.add(a, b)`, which its
+// operands type, finishOperatorInterfaceCall) its left operand's type,
+// recorded as its `self` (recordCallSelf); for an impl's function named
+// by its type (`Int.to_string(n)`, `List.equal(xs, ys)`) or a block the
+// checker selected, the block's receiver at the call's type arguments
+// (implReceiverAt); for a call no argument is the receiver of
+// (`Int.from_missing()`) the type that qualifies it (qualifierType). An
+// impl the checker chose at a receiver that holds the body's type
+// parameters (DispatchImpl at `List<T>`) is left to each instance, as an
+// operator over it is. TestElaborationGate holds every such call to a For
+// and a Form (ElabImplUnrecorded), every operator that goes through an
+// interface, a primitive's included, to a record (the ElabOperator
+// categories), and an operator's recorded impl to one of its operand's
+// type's blocks (ElabOperatorForeignImpl).
 // A generic body is checked once, so a call in it through a type
 // parameter (`T.area(x)`, `Shape.area(x)` with `x: T`, `T.from_json(j)`)
 // records the interface's function, For the type parameter, and no

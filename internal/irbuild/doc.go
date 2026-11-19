@@ -524,9 +524,10 @@
 // an operator's OperatorUse.Form follows). Within a route, `typeQualCall`
 // still picks the structural routine by the operand's kind, since the
 // routines also serve calls with no answer recorded: those the builder
-// writes holding a kind alone (a main's failure rendering), a receiver
-// the checker left with an open variable, and a per-instance record a std
-// instance's frame cannot resolve. A call whose record names an impl is
+// writes holding a kind alone (a main's failure rendering) and a
+// per-instance record an instance entered with no checker type cannot
+// resolve. Every call the checker checked records its receiver and its
+// answer (analysis.Callee.For, Form; TestElaborationGate). A call whose record names an impl is
 // never answered structurally (`recordNamesImpl`), even where the impl's
 // function is not in scope yet: an import cycle's first pass lowers a std
 // module before the members whose impls it calls (`lowerStdUnit`), and
