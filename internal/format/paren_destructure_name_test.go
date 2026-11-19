@@ -41,12 +41,12 @@ func TestFormat_ParenthesizedDestructureNameIsTheName(t *testing.T) {
 		{
 			"fn main()\n    {x: (a), y:} = p\nend\n",
 			"fn main()\n    {x: a, y:} = p\nend\n",
-			&ast.StructDestructure{},
+			&ast.PatternBinding{},
 		},
 		{
 			"fn main()\n    ((a), _) = t\nend\n",
 			"fn main()\n    (a, _) = t\nend\n",
-			&ast.TupleDestructure{},
+			&ast.PatternBinding{},
 		},
 		{
 			"fn main()\n    Day((n)) = d\nend\n",

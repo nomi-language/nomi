@@ -10,7 +10,7 @@ func TestTriviaCarrier_Interface(t *testing.T) {
 		&MapLit{}, &TupleLit{}, &Ident{}, &SelfExpr{}, &TypeIdent{},
 		&Unary{}, &Is{}, &Binary{}, &GroupedExpr{}, &If{}, &Block{}, &Call{}, &FieldAccess{},
 		&StructDef{}, &StructLit{}, &EnumDef{}, &TypeDef{}, &TypeAlias{},
-		&OnceBinding{}, &Binding{}, &TupleDestructure{}, &StructDestructure{},
+		&OnceBinding{}, &Binding{},
 		&PatternDestructure{}, &PatternBinding{}, &BindingElse{}, &DistinctDestructure{}, &ExprStmt{},
 		&InterfaceMethod{}, &InterfaceDef{},
 		&ImportStmt{}, &FuncDef{}, &ExternFunc{}, &ExternType{}, &Lambda{},

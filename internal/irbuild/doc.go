@@ -850,7 +850,12 @@
 // test builds over the subject's held kind (a variant's head names the
 // subject's enum, a payload or field sub-pattern is one irFieldSubPattern
 // tests, a tuple pattern's components are ones tupleCaseComponents tests, a
-// list pattern over a named type is over a distinct of a list).
+// list pattern over a named type is over a distinct of a list). One
+// function, patternBindingStmt, lowers a PatternBinding, `Pattern = value`
+// with or without an `else` (`(a, _) = v`, `{x:, y: b} = v`,
+// `Ok(n) = r else return`). Its pattern is tested by
+// patternValueTest as a `case` arm's pattern is, and binds its names as the
+// arm does.
 //
 // The domain guards that remain ask what the entry did not hold: a kind
 // joined from operands that differ (a map literal's entries), an instance
@@ -1473,6 +1478,24 @@
 // converts a value; where they are the same, `convertTo` answers the value
 // unchanged. A caller passes the position's kind and the value's own; it
 // needs none when the two are equal by construction.
+//
+// Under substVerify `verifyExprKind` holds the kind `lowerExact` answers
+// for each expression to what the checker's records say the value is there:
+// the expression's ExprTypes entry through `project` under the current
+// frame (a read the checker narrowed is recorded at the narrowed type), or
+// for an expression of Infallible the type its position settled
+// (ExpectedTypes), or the type its Conversion or Coercion converts it to
+// when the builder lowers it at that type directly (a lambda written where
+// a wider function type is expected). It reads ExprTypes and not
+// `checkedKind`, whose answer for a name is its declaration's type, before
+// narrowing and before defaults are filled. A node with no record (one
+// markUnchecked marks, a pattern's literal, a stand-in for a placed
+// argument, a copy, a node the builder writes) is not compared. A
+// disagreement of a class `knownExprKindClasses` lists, each with its
+// cause, is counted by distinct site in a program's own lowering
+// (`exprKindCensus`, a siteCensus; `maxExprKindSites`, counts that only
+// go down); any other fails the lowering, naming the expression, both
+// kinds and its position.
 //
 // # Covariant conversion
 //

@@ -22,7 +22,8 @@ package irbuild
 //
 // A binding with no else has a pattern that always matches (the checker
 // requires it): the success edge alone, its failure edge a NoMatch no value
-// reaches.
+// reaches. A destructuring statement of names, `(a, _) = v` or
+// `{x:, y: b} = v`, is such a binding.
 //
 // Inside an inline `Iter.loop` body (lp non-nil) an else path's `break v`,
 // `return v` and `continue` are the loop's, as a loop guard's are

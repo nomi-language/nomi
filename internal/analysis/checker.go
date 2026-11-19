@@ -1622,8 +1622,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.checkTestDecl(n)
 		case *ast.With:
 			c.addError(n.Line, n.Col, "a `with` statement belongs in a block, such as a function body: it replaces the field until that block ends")
-		case *ast.Binding, *ast.TupleDestructure, *ast.StructDestructure,
-			*ast.PatternDestructure, *ast.DistinctDestructure, *ast.PatternBinding,
+		case *ast.Binding, *ast.PatternDestructure, *ast.DistinctDestructure, *ast.PatternBinding,
 			*ast.ExprStmt, *ast.Assertion, *ast.Defer, *ast.Return:
 			c.fileLevelStatement(n)
 		case *ast.StructDef:
@@ -5304,12 +5303,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.Binding:
 		return c.checkBinding(n)
-
-	case *ast.TupleDestructure:
-		return c.checkTupleDestructure(n)
-
-	case *ast.StructDestructure:
-		return c.checkStructDestructure(n)
 
 	case *ast.PatternDestructure:
 		return c.checkPatternDestructure(n)
@@ -13527,160 +13520,47 @@ func (c *checker) partialAppParamNames(call *ast.Call) []string {
 	return names
 }
 
-func (c *checker) checkTupleDestructure(n *ast.TupleDestructure) Type {
-	for _, b := range n.Bindings {
-		if b == nil {
-			continue
-		}
-		c.validateBindingLikeName(b.Name, b.Line, b.Col, "binding name")
-	}
-	valTy := c.checkNode(n.Value)
-
-	if valTy == nil {
-		return TypeUnit
-	}
-
-	tt, ok := valTy.(*TupleType)
-	if !ok {
-		c.addError(n.Line, n.Col, c.typef("tuple destructure requires a tuple type, got %s", valTy))
-		return TypeUnit
-	}
-
-	if len(n.Bindings) != len(tt.Elems) {
-		c.addError(n.Line, n.Col, fmt.Sprintf("tuple destructure has %d bindings but tuple has %d elements", len(n.Bindings), len(tt.Elems)))
-		return TypeUnit
-	}
-
-	discard := 0
-	for i, binding := range n.Bindings {
-		if binding == nil {
-			// wildcard _
-			if discard < len(n.Discards) {
-				c.fa.recordPatternType(n.Discards[discard], tt.Elems[i])
+// checkTuplePattern checks a tuple pattern of n parts written at (line,
+// col) against expectedTy, each part by part: against the tuple's element
+// type, or nil when the value is no tuple of n elements.
+func (c *checker) checkTuplePattern(line, col, n int, expectedTy Type, part func(i int, ty Type)) {
+	each := func(elems []Type) {
+		for i := 0; i < n; i++ {
+			var ty Type
+			if elems != nil {
+				ty = elems[i]
 			}
-			discard++
-			continue
-		}
-		sym := c.fa.Definitions[Pos{Line: binding.Line, Col: binding.Col}]
-		if sym != nil {
-			sym.Type = tt.Elems[i]
+			part(i, ty)
 		}
 	}
-	var sites []patternSite
-	for _, b := range n.Bindings {
-		if b != nil {
-			sites = append(sites, patternSite{b.Name, Pos{Line: b.Line, Col: b.Col}})
-		}
+	if expectedTy == nil {
+		each(nil)
+		return
 	}
-	c.noteDestructureBindings(sites, n.Value)
-
-	return TypeUnit
+	tt, ok := expectedTy.(*TupleType)
+	if !ok {
+		c.addError(line, col, c.typef("tuple pattern requires a tuple type, got %s", expectedTy))
+		each(nil)
+		return
+	}
+	if n != len(tt.Elems) {
+		c.addError(line, col, fmt.Sprintf("tuple pattern has %d elements but expected %d", n, len(tt.Elems)))
+		each(nil)
+		return
+	}
+	each(tt.Elems)
 }
 
-func (c *checker) checkStructDestructure(n *ast.StructDestructure) Type {
-	for _, f := range n.Fields {
-		if f.Binding == "" {
-			continue
-		}
-		line := structPatternFieldBindingLine(f, n.Line)
-		c.validateBindingLikeName(f.Binding, line, f.BindingCol, "binding name")
+// checkPatternName checks the name a pattern binds at (line, col) to a value
+// of type ty.
+func (c *checker) checkPatternName(name string, line, col int, ty Type) {
+	c.validateBindingLikeName(name, line, col, "binding name")
+	if ty == nil {
+		return
 	}
-	valTy := c.checkNode(n.Value)
-
-	if valTy == nil {
-		return TypeUnit
+	if sym := c.fa.Definitions[Pos{Line: line, Col: col}]; sym != nil {
+		sym.Type = ty
 	}
-
-	var fields []FieldDef
-	var structName string
-	var subs map[*TypeParam_]Type
-
-	switch st := valTy.(type) {
-	case *StructType:
-		fields = st.Fields
-		structName = st.Name
-		if len(st.TypeParamDefs) > 0 && len(st.TypeArgs) == len(st.TypeParamDefs) {
-			subs = make(map[*TypeParam_]Type, len(st.TypeParamDefs))
-			for i, def := range st.TypeParamDefs {
-				subs[def] = st.TypeArgs[i]
-			}
-		}
-	case *AnonStructType:
-		fields = st.Fields
-		structName = st.String()
-	default:
-		c.addError(n.Line, n.Col, c.typef("struct destructure requires a struct type, got %s", valTy))
-		return TypeUnit
-	}
-
-	_, anon := valTy.(*AnonStructType)
-	for _, f := range n.Fields {
-		var fieldType Type
-		var field FieldDef
-		found := false
-		for _, sf := range fields {
-			if sf.Name == f.Name {
-				fieldType = sf.Type
-				field = sf
-				found = true
-				break
-			}
-		}
-		if !found {
-			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("field %s not found in type %s", f.Name, structName)}.WithHint(didYouMean(f.Name, fieldNames(fields))))
-			continue
-		}
-		if fieldType != nil && subs != nil {
-			fieldType = Substitute(fieldType, subs)
-		}
-		if f.Binding != "" {
-			line := structPatternFieldBindingLine(f, n.Line)
-			sym := c.fa.Definitions[Pos{Line: line, Col: f.BindingCol}]
-			if sym != nil {
-				sym.Type = fieldType
-			}
-		}
-		// Hover on the field-name key (`x` in `{x: a} = expr`) shows the
-		// field's type from the struct definition. Skip when the field is
-		// a punning binding (`{x:} = expr`, `Name == Binding` at the same
-		// position) — the SymbolBinding registered by the builder already
-		// occupies that position, and registering a second symbol at the
-		// same position fights the binding for semantic-token coloring.
-		bindingLine := structPatternFieldBindingLine(f, n.Line)
-		punning := f.Binding == f.Name && f.NameLine == bindingLine && f.NameCol == f.BindingCol
-		// An anonymous struct's field read here is a reference to where
-		// its literal or type declares it (anonFieldDeclared): the key, or
-		// for a punned field the label PunnedFieldLabels keeps beside the
-		// binding, as a punned literal label is kept.
-		if anon && f.NameLine > 0 && fieldType != nil && !IsSynthesizedLine(f.NameLine) {
-			if decl := c.anonFieldDeclared(field); decl != nil {
-				pos := Pos{Line: f.NameLine, Col: f.NameCol}
-				if punning {
-					c.fa.setPunnedFieldLabel(pos, decl)
-				} else {
-					c.fa.References[pos] = decl
-				}
-				continue
-			}
-		}
-		if f.NameLine > 0 && fieldType != nil && !punning {
-			c.fa.References[Pos{Line: f.NameLine, Col: f.NameCol}] = &Symbol{
-				Name: f.Name,
-				Kind: SymbolField,
-				Pos:  Pos{Line: f.NameLine, Col: f.NameCol},
-				Type: fieldType,
-			}
-		}
-	}
-	var sites []patternSite
-	for _, f := range n.Fields {
-		if f.Binding != "" {
-			sites = append(sites, patternSite{f.Binding, Pos{Line: structPatternFieldBindingLine(f, n.Line), Col: f.BindingCol}})
-		}
-	}
-	c.noteDestructureBindings(sites, n.Value)
-
-	return TypeUnit
 }
 
 // checkMapPatternEntries type-checks one map pattern's entries: the KEY as an
@@ -16969,8 +16849,10 @@ func (c *checker) checkAsPattern(n *ast.AsPattern, expectedTy Type) {
 	}
 }
 
-// checkPattern assigns expectedTy to the symbols introduced by a pattern.
-// It handles Wildcard, Ident, Tuple, Enum, Struct, List, and Map patterns.
+// checkPattern checks a pattern against expectedTy, the type of the value it
+// matches, records that type for it (PatternTypes) and types the names it
+// binds. It handles Wildcard, Ident, Tuple, Enum, Struct, List, and Map
+// patterns.
 func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	// A payload type reached through a generic call can be a TypeVar bound
 	// to the concrete type (`pick<T>(...)` returning `Opt<T>`, T bound to a
@@ -16998,13 +16880,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			}
 		}
 	case *ast.IdentPattern:
-		c.validateBindingLikeName(n.Name, n.Line, n.Col, "binding name")
-		if expectedTy != nil {
-			sym := c.fa.Definitions[Pos{Line: n.Line, Col: n.Col}]
-			if sym != nil {
-				sym.Type = expectedTy
-			}
-		}
+		c.checkPatternName(n.Name, n.Line, n.Col, expectedTy)
 	case *ast.AsPattern:
 		c.checkAsPattern(n, expectedTy)
 	case *ast.OrPattern:
@@ -17043,30 +16919,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		c.checkPattern(binding, TypeString)
 	case *ast.TuplePattern:
-		if expectedTy == nil {
-			for _, sub := range n.Patterns {
-				c.checkPattern(sub, nil)
-			}
-			return
-		}
-		tt, ok := expectedTy.(*TupleType)
-		if !ok {
-			c.addError(n.Line, n.Col, c.typef("tuple pattern requires a tuple type, got %s", expectedTy))
-			for _, sub := range n.Patterns {
-				c.checkPattern(sub, nil)
-			}
-			return
-		}
-		if len(n.Patterns) != len(tt.Elems) {
-			c.addError(n.Line, n.Col, fmt.Sprintf("tuple pattern has %d elements but expected %d", len(n.Patterns), len(tt.Elems)))
-			for _, sub := range n.Patterns {
-				c.checkPattern(sub, nil)
-			}
-			return
-		}
-		for i, sub := range n.Patterns {
-			c.checkPattern(sub, tt.Elems[i])
-		}
+		c.checkTuplePattern(n.Line, n.Col, len(n.Patterns), expectedTy, func(i int, ty Type) {
+			c.checkPattern(n.Patterns[i], ty)
+		})
 
 	case *ast.EnumPattern:
 		if _, isSelf := n.Variant.(*ast.SelfType); isSelf {
@@ -17270,213 +17125,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 
 	case *ast.StructPattern:
-		if expectedTy == nil {
-			for _, f := range n.Fields {
-				if f.Pattern != nil {
-					c.checkPattern(f.Pattern, nil)
-				}
-			}
-			return
-		}
-		var fields []FieldDef
-		var structName string
-		var subs map[*TypeParam_]Type
-		// declared is the struct whose declaration names the fields, for a
-		// key's reference to its field.
-		var declared *StructType
-		switch st := expectedTy.(type) {
-		case *StructType:
-			// Opaque-types: destructuring an opaque struct (inline-body
-			// opaque) from outside its owning module exposes the field
-			// representation. Block it; same-module destructuring is the
-			// owner's right.
-			if st.Opaque && (c.fa == nil || !c.fa.inside(st.OwningSourceFile)) {
-				c.addError(n.Line, n.Col, fmt.Sprintf(
-					"cannot destructure opaque type '%s' outside its defining module", st.Name))
-				return
-			}
-			if !c.structPatternNames(n, st) {
-				c.checkPatternFieldsUntyped(n)
-				return
-			}
-			fields = st.Fields
-			structName = st.Name
-			declared = st
-			if len(st.TypeParamDefs) > 0 && len(st.TypeArgs) == len(st.TypeParamDefs) {
-				subs = make(map[*TypeParam_]Type, len(st.TypeParamDefs))
-				for i, def := range st.TypeParamDefs {
-					subs[def] = st.TypeArgs[i]
-				}
-			}
-		case *AnonStructType:
-			if n.TypeName != nil {
-				// `Person{name:} = {name: "Ada"}`: an anonymous struct is no
-				// declared struct's value (no width or nominal subtyping),
-				// so the named pattern never describes it.
-				if c.structPatternTypeKnown(n) {
-					c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-						"struct pattern names %s, but the value is the anonymous struct %s",
-						n.TypeName.TypeString(), st)}.WithHint(
-						"drop the type name to destructure an anonymous struct"))
-				}
-				c.checkPatternFieldsUntyped(n)
-				return
-			}
-			fields = st.Fields
-			structName = st.String()
-		case *EnumType:
-			// Struct variant pattern: Error.HttpError{status, message}
-			// Look up the variant from the pattern's TypeName.
-			variantName := ""
-			if n.TypeName != nil {
-				switch v := n.TypeName.(type) {
-				case *ast.QualifiedType:
-					if !c.checkPatternQualifier(v, st) {
-						for _, f := range n.Fields {
-							if f.Pattern != nil {
-								c.checkPattern(f.Pattern, nil)
-							}
-						}
-						return
-					}
-					variantName = v.Member.TypeString()
-				case *ast.SimpleType:
-					variantName = v.Name
-					// An aliased drill-through import (`Of as O`) names
-					// the variant by its alias; follow it to the real name,
-					// as the EnumPattern path does.
-					if sym, ok := c.fa.References[Pos{Line: v.Line, Col: v.Col}]; ok && sym.Resolved != nil && sym.Resolved.Name != "" {
-						variantName = sym.Resolved.Name
-					}
-				case *ast.DotVariantType:
-					// Dot-leading struct-variant pattern (`.Rect{w:, h:}`).
-					// The scrutinee's type pins the enum; record a hover/
-					// go-to-def reference at the identifier position so the
-					// LSP can resolve the variant the way it does for the
-					// qualified form.
-					variantName = v.Name
-					v.ResolvedEnum = st.Name
-					c.recordDotVariantReference(v.Name, v.Line, v.Col, st)
-				}
-			}
-			vd := findVariant(st, variantName)
-			if vd == nil {
-				c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("variant %s not found in enum %s", variantName, st.Name)}.WithHint(didYouMean(variantName, variantNames(st))))
-				for _, f := range n.Fields {
-					if f.Pattern != nil {
-						c.checkPattern(f.Pattern, nil)
-					}
-				}
-				return
-			}
-			c.fa.recordPatternVariant(n.TypeName, vd.Name)
-			// Bare-prefix struct-variant pattern (`Rect{w:, h:}` against an
-			// enum scrutinee): the same rule as EnumPattern's above, so a
-			// drill-through import (`import shapes.Holder.{Of}`) is
-			// accepted and a same-file variant is not.
-			if sst, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(sst.Name, Pos{Line: sst.Line, Col: sst.Col}) {
-				c.addError(sst.Line, sst.Col, bareVariantPatternMessage(sst.Name, st.Name))
-			}
-			fields = vd.Fields
-			structName = vd.Name
-			// Embed variants carry their fields on the underlying struct's
-			// DataType, not on `vd.Fields` (which is empty). Mirror what
-			// `fieldTypeFromObject` does for `*EnumType` field access so
-			// `case s { Shape.Rectangle{width:, height:} -> ... }` can
-			// destructure through to the embedded struct.
-			if len(fields) == 0 && vd.DataType != nil {
-				if est, ok := vd.DataType.(*StructType); ok {
-					fields = est.Fields
-					if structName == "" {
-						structName = est.Name
-					}
-				}
-			}
-			if len(st.TypeParamDefs) > 0 && len(st.TypeArgs) == len(st.TypeParamDefs) {
-				subs = make(map[*TypeParam_]Type, len(st.TypeParamDefs))
-				for i, def := range st.TypeParamDefs {
-					subs[def] = st.TypeArgs[i]
-				}
-			}
-		default:
-			c.addError(n.Line, n.Col, c.typef("struct pattern requires a struct type, got %s", expectedTy))
-			for _, f := range n.Fields {
-				if f.Pattern != nil {
-					c.checkPattern(f.Pattern, nil)
-				}
-			}
-			return
-		}
-		for _, f := range n.Fields {
-			var fieldType Type
-			found := false
-			for _, sf := range fields {
-				if sf.Name == f.Name {
-					fieldType = sf.Type
-					found = true
-					break
-				}
-			}
-			if !found {
-				c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("field %s not found in type %s", f.Name, structName)}.WithHint(didYouMean(f.Name, fieldNames(fields))))
-				if f.Pattern != nil {
-					c.checkPattern(f.Pattern, nil)
-				}
-				continue
-			}
-			if fieldType != nil && subs != nil {
-				fieldType = Substitute(fieldType, subs)
-			}
-			if f.Pattern != nil {
-				c.checkPattern(f.Pattern, fieldType)
-			} else if f.Binding != "" {
-				line := structPatternFieldBindingLine(f, n.Line)
-				sym := c.fa.Definitions[Pos{Line: line, Col: f.BindingCol}]
-				if sym != nil {
-					sym.Type = fieldType
-				}
-			}
-			// The field-name key (`x` in `case p { {x: a} -> ...}`) refers
-			// to the field: its declaration when the struct's is known, so
-			// hover, references and rename reach it, else a symbol at the
-			// key for hover. A punned key (`{x:}`, `Name == Binding` at the
-			// same position) is the binding's definition too: its field
-			// goes beside it in PunnedFieldLabels, as a punned literal
-			// label's does.
-			bindingLine := structPatternFieldBindingLine(f, n.Line)
-			punning := f.Binding == f.Name && f.NameLine == bindingLine && f.NameCol == f.BindingCol
-			if f.NameLine > 0 && fieldType != nil && !IsSynthesizedLine(f.NameLine) {
-				keyPos := Pos{Line: f.NameLine, Col: f.NameCol}
-				var ref *Symbol
-				if declared != nil {
-					if structSym := c.structDeclSymbol(declared); structSym != nil {
-						real := structSym
-						if real.Resolved != nil {
-							real = real.Resolved
-						}
-						if fieldSym, ok := real.Members[f.Name]; ok && fieldSym.Kind == SymbolField {
-							proxy := *fieldSym
-							proxy.Type = fieldType
-							ref = &proxy
-						}
-					}
-				}
-				switch {
-				case punning && ref != nil:
-					c.fa.setPunnedFieldLabel(keyPos, ref)
-				case punning:
-				case ref != nil:
-					c.fa.References[keyPos] = ref
-				default:
-					c.fa.References[keyPos] = &Symbol{
-						Name: f.Name,
-						Kind: SymbolField,
-						Pos:  keyPos,
-						Type: fieldType,
-					}
-				}
-			}
-		}
+		c.checkStructPattern(n, expectedTy)
 
 	case *ast.ListPattern:
 		// A bracket pattern takes apart the collection its subject is.
@@ -17669,6 +17318,224 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 			return
 		}
 		c.checkMapPatternEntries(n.Entries, mt.Val)
+	}
+}
+
+// checkStructPattern checks the struct pattern n against expectedTy: a
+// struct, an anonymous struct, or an enum whose struct variant n names.
+// checkPattern, its one caller, records n itself.
+func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
+	// A field with no pattern (`{x:}`, `{x: a}`) binds a name, as an
+	// IdentPattern does.
+	for _, f := range n.Fields {
+		if f.Pattern == nil {
+			c.validateBindingLikeName(f.Binding, structPatternFieldBindingLine(f, n.Line), f.BindingCol, "binding name")
+		}
+	}
+	if expectedTy == nil {
+		c.checkPatternFieldsUntyped(n)
+		return
+	}
+	if _, isEnum := expectedTy.(*EnumType); isEnum && n.TypeName == nil {
+		// `{w:}` names no variant, so no value of an enum is one it takes
+		// apart.
+		c.addError(n.Line, n.Col, c.typef("struct pattern requires a struct type, got %s", expectedTy))
+		c.checkPatternFieldsUntyped(n)
+		return
+	}
+	var fields []FieldDef
+	var structName string
+	var subs map[*TypeParam_]Type
+	// declared is the struct whose declaration names the fields, for a
+	// key's reference to its field.
+	var declared *StructType
+	switch st := expectedTy.(type) {
+	case *StructType:
+		// Opaque-types: destructuring an opaque struct (inline-body
+		// opaque) from outside its owning module exposes the field
+		// representation. Block it; same-module destructuring is the
+		// owner's right.
+		if st.Opaque && (c.fa == nil || !c.fa.inside(st.OwningSourceFile)) {
+			c.addError(n.Line, n.Col, fmt.Sprintf(
+				"cannot destructure opaque type '%s' outside its defining module", st.Name))
+			return
+		}
+		if !c.structPatternNames(n, st) {
+			c.checkPatternFieldsUntyped(n)
+			return
+		}
+		fields = st.Fields
+		structName = st.Name
+		declared = st
+		if len(st.TypeParamDefs) > 0 && len(st.TypeArgs) == len(st.TypeParamDefs) {
+			subs = make(map[*TypeParam_]Type, len(st.TypeParamDefs))
+			for i, def := range st.TypeParamDefs {
+				subs[def] = st.TypeArgs[i]
+			}
+		}
+	case *AnonStructType:
+		if n.TypeName != nil {
+			// `Person{name:} = {name: "Ada"}`: an anonymous struct is no
+			// declared struct's value (no width or nominal subtyping),
+			// so the named pattern never describes it.
+			if c.structPatternTypeKnown(n) {
+				c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
+					"struct pattern names %s, but the value is the anonymous struct %s",
+					n.TypeName.TypeString(), st)}.WithHint(
+					"drop the type name to destructure an anonymous struct"))
+			}
+			c.checkPatternFieldsUntyped(n)
+			return
+		}
+		fields = st.Fields
+		structName = st.String()
+	case *EnumType:
+		// Struct variant pattern: Error.HttpError{status, message}
+		// Look up the variant from the pattern's TypeName.
+		variantName := ""
+		if n.TypeName != nil {
+			switch v := n.TypeName.(type) {
+			case *ast.QualifiedType:
+				if !c.checkPatternQualifier(v, st) {
+					c.checkPatternFieldsUntyped(n)
+					return
+				}
+				variantName = v.Member.TypeString()
+			case *ast.SimpleType:
+				variantName = v.Name
+				// An aliased drill-through import (`Of as O`) names
+				// the variant by its alias; follow it to the real name,
+				// as the EnumPattern path does.
+				if sym, ok := c.fa.References[Pos{Line: v.Line, Col: v.Col}]; ok && sym.Resolved != nil && sym.Resolved.Name != "" {
+					variantName = sym.Resolved.Name
+				}
+			case *ast.DotVariantType:
+				// Dot-leading struct-variant pattern (`.Rect{w:, h:}`).
+				// The scrutinee's type pins the enum; record a hover/
+				// go-to-def reference at the identifier position so the
+				// LSP can resolve the variant the way it does for the
+				// qualified form.
+				variantName = v.Name
+				v.ResolvedEnum = st.Name
+				c.recordDotVariantReference(v.Name, v.Line, v.Col, st)
+			}
+		}
+		vd := findVariant(st, variantName)
+		if vd == nil {
+			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("variant %s not found in enum %s", variantName, st.Name)}.WithHint(didYouMean(variantName, variantNames(st))))
+			c.checkPatternFieldsUntyped(n)
+			return
+		}
+		c.fa.recordPatternVariant(n.TypeName, vd.Name)
+		// Bare-prefix struct-variant pattern (`Rect{w:, h:}` against an
+		// enum scrutinee): the same rule as EnumPattern's above, so a
+		// drill-through import (`import shapes.Holder.{Of}`) is
+		// accepted and a same-file variant is not.
+		if sst, ok := n.TypeName.(*ast.SimpleType); ok && !c.allowsBareVariantPattern(sst.Name, Pos{Line: sst.Line, Col: sst.Col}) {
+			c.addError(sst.Line, sst.Col, bareVariantPatternMessage(sst.Name, st.Name))
+		}
+		fields = vd.Fields
+		structName = vd.Name
+		// Embed variants carry their fields on the underlying struct's
+		// DataType, not on `vd.Fields` (which is empty). Mirror what
+		// `fieldTypeFromObject` does for `*EnumType` field access so
+		// `case s { Shape.Rectangle{width:, height:} -> ... }` can
+		// destructure through to the embedded struct.
+		if len(fields) == 0 && vd.DataType != nil {
+			if est, ok := vd.DataType.(*StructType); ok {
+				fields = est.Fields
+				if structName == "" {
+					structName = est.Name
+				}
+			}
+		}
+		if len(st.TypeParamDefs) > 0 && len(st.TypeArgs) == len(st.TypeParamDefs) {
+			subs = make(map[*TypeParam_]Type, len(st.TypeParamDefs))
+			for i, def := range st.TypeParamDefs {
+				subs[def] = st.TypeArgs[i]
+			}
+		}
+	default:
+		c.addError(n.Line, n.Col, c.typef("struct pattern requires a struct type, got %s", expectedTy))
+		c.checkPatternFieldsUntyped(n)
+		return
+	}
+	_, anon := expectedTy.(*AnonStructType)
+	for _, f := range n.Fields {
+		var fieldType Type
+		var field FieldDef
+		found := false
+		for _, sf := range fields {
+			if sf.Name == f.Name {
+				fieldType = sf.Type
+				field = sf
+				found = true
+				break
+			}
+		}
+		if !found {
+			c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("field %s not found in type %s", f.Name, structName)}.WithHint(didYouMean(f.Name, fieldNames(fields))))
+			if f.Pattern != nil {
+				c.checkPattern(f.Pattern, nil)
+			}
+			continue
+		}
+		if fieldType != nil && subs != nil {
+			fieldType = Substitute(fieldType, subs)
+		}
+		if f.Pattern != nil {
+			c.checkPattern(f.Pattern, fieldType)
+		} else if f.Binding != "" {
+			line := structPatternFieldBindingLine(f, n.Line)
+			sym := c.fa.Definitions[Pos{Line: line, Col: f.BindingCol}]
+			if sym != nil {
+				sym.Type = fieldType
+			}
+		}
+		// The field-name key (`x` in `case p { {x: a} -> ...}`) refers
+		// to the field: its declaration when the struct's is known, or
+		// for an anonymous struct the label or field that declares it
+		// (anonFieldDeclared), so hover, references and rename reach it,
+		// else a symbol at the key for hover. A punned key (`{x:}`, `Name == Binding` at the
+		// same position) is the binding's definition too: its field
+		// goes beside it in PunnedFieldLabels, as a punned literal
+		// label's does.
+		bindingLine := structPatternFieldBindingLine(f, n.Line)
+		punning := f.Binding == f.Name && f.NameLine == bindingLine && f.NameCol == f.BindingCol
+		if f.NameLine > 0 && fieldType != nil && !IsSynthesizedLine(f.NameLine) {
+			keyPos := Pos{Line: f.NameLine, Col: f.NameCol}
+			var ref *Symbol
+			if declared != nil {
+				if structSym := c.structDeclSymbol(declared); structSym != nil {
+					real := structSym
+					if real.Resolved != nil {
+						real = real.Resolved
+					}
+					if fieldSym, ok := real.Members[f.Name]; ok && fieldSym.Kind == SymbolField {
+						proxy := *fieldSym
+						proxy.Type = fieldType
+						ref = &proxy
+					}
+				}
+			}
+			if anon {
+				ref = c.anonFieldDeclared(field)
+			}
+			switch {
+			case punning && ref != nil:
+				c.fa.setPunnedFieldLabel(keyPos, ref)
+			case punning:
+			case ref != nil:
+				c.fa.References[keyPos] = ref
+			default:
+				c.fa.References[keyPos] = &Symbol{
+					Name: f.Name,
+					Kind: SymbolField,
+					Pos:  keyPos,
+					Type: fieldType,
+				}
+			}
+		}
 	}
 }
 
