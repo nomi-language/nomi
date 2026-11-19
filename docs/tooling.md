@@ -299,7 +299,8 @@ the tests reach. When `nomi.toml` has a table, the report ends with how it
 differs, one name per line: `missing` for a name the program reaches that
 the list lacks, and `unused` for a name the list holds that nothing there
 needs. An unused name is not an error. The last line says whether `nomi
-check` passes the table.
+check` passes the table, after any problem it finds in the lists
+themselves.
 
 `--write` writes that table into `nomi.toml`: `std`, then `std_in_tests`,
 `go` and `go_in_tests` when they hold a name, and under
@@ -336,8 +337,12 @@ that module's table can allow it.
 
 `--check` holds `nomi.toml`'s table to the tightest one, for CI. It prints
 only how the table differs, the same `missing` and `unused` lines and the
-line about `nomi check`, and exits 1 when there is any. A table with a
-name the program needs and lacks fails, as `nomi check` does, and so does
+line about `nomi check`, and exits 1 when there is any. A problem `nomi
+check` finds in the lists themselves, such as a name that is no std module
+or a dependency `require_module_lists` finds with no list, is printed as
+`nomi check` prints it, the last line says `nomi check fails on the
+problem above` instead of whether it passes, and `--check` exits 1. A
+table with a name the program needs and lacks fails, as `nomi check` does, and so does
 a table with a name nothing reaches, so a table cannot grow without the
 change that needs it. A module the table gives no entry is held by `std`
 alone, which is a choice and not a difference, unless
@@ -382,7 +387,7 @@ built.
     {"path": "example.com/app", "project": true, "std": ["std::instant", "std::io"], "std_tests_only": ["std::instant"], "binds_go": false},
     {"path": "lib.example/pricing", "std": ["std::fs"], "std_tests_only": [], "binds_go": false}
   ],
-  "table": {"changes": [{"change": "add", "list": "std", "name": "std::fs"}], "refused": 1},
+  "table": {"changes": [{"change": "add", "list": "std", "name": "std::fs"}], "refused": 1, "problems": []},
   "written": false,
   "declared_less": []
 }
@@ -399,7 +404,8 @@ built.
   `list` is `std`, `std_in_tests`, `go`, `go_in_tests` or `modules`, with
   the entry's `module` for `modules`, and `name` is empty for an entry
   with no names. `refused` is how many calls `nomi check` refuses under
-  the table.
+  the table, and `problems` each problem it finds in the lists themselves,
+  as it prints it, on which it fails whatever the calls.
 - `written` says whether `--write` wrote `nomi.toml`.
 - `declared_less` is each `module` and `name` a dependency's own table
   does not allow its own code.

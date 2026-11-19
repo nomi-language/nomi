@@ -408,6 +408,53 @@ func TestCapabilities_Check(t *testing.T) {
 	}
 }
 
+// A problem nomi check finds in the lists themselves (a misspelled name, a
+// dependency require_module_lists finds with no list) is printed as nomi
+// check prints it, and the report says nomi check fails on it rather than
+// that it passes; --check fails on it too.
+func TestCapabilities_ListProblems(t *testing.T) {
+	app := capabilitiesProject(t, capabilitiesModule)
+	misspelled := strings.Replace(capabilitiesTable, `std = ["std::fs", "std::io"]`, `std = ["std::fs", "std::io", "std::fss"]`, 1)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+misspelled)
+	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 1 || !strings.Contains(check.stdout+check.stderr, "std::fss, which is not a std module") {
+		t.Fatalf("nomi check with a misspelled name:\n%s", check)
+	}
+	problem := "nomi.toml:6: [capabilities] std names std::fss, which is not a std module\n" +
+		"nomi.toml:6: help: did you mean \"std::fs\"?\n"
+	want := "nomi.toml's [capabilities] table differs:\n" +
+		"  unused   std  std::fss\n" +
+		problem +
+		"nomi check fails on the problem above\n"
+	if r := runNomiIn(t, app, "off", "capabilities"); r.exit != 0 || !strings.HasSuffix(r.stdout, "\n"+want) {
+		t.Errorf("the report with a misspelled name:\n%s\nwant it to end:\n%s", r, want)
+	}
+	if r := runNomiIn(t, app, "off", "capabilities", "--check"); r.exit != 1 || r.stdout != want {
+		t.Errorf("--check with a misspelled name:\n%s\nwant stdout:\n%s", r, want)
+	}
+	r := runNomiIn(t, app, "off", "capabilities", "--check", "--format", "json")
+	var got capabilitiesJSON
+	if err := json.Unmarshal([]byte(r.stdout), &got); err != nil {
+		t.Fatalf("--check --format json is not JSON: %v\n%s", err, r.stdout)
+	}
+	if r.exit != 1 || got.Table == nil || len(got.Table.Problems) != 1 || got.Table.Problems[0]+"\n" != problem {
+		t.Errorf("--check --format json with a misspelled name:\n%s", r)
+	}
+
+	// The tightest lists, with no module entries, which require_module_lists
+	// asks of each dependency.
+	listsOnly, _, _ := strings.Cut(capabilitiesTable, "[capabilities.modules]")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+strings.Replace(listsOnly, "[capabilities]\n", "[capabilities]\nrequire_module_lists = true\n", 1))
+	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 1 || !strings.Contains(check.stdout+check.stderr, "require_module_lists: example.com/pricing has no list") {
+		t.Fatalf("nomi check with require_module_lists:\n%s", check)
+	}
+	r = runNomiIn(t, app, "off", "capabilities")
+	if r.exit != 0 || strings.Contains(r.stdout, "nomi check passes") ||
+		!strings.Contains(r.stdout, "require_module_lists: example.com/pricing has no list\n") ||
+		!strings.HasSuffix(r.stdout, "nomi check fails on the 2 problems above\n") {
+		t.Errorf("the report with require_module_lists and no module entries:\n%s", r)
+	}
+}
+
 // --why prints each call that reaches a std name, or that a module's files
 // make, at its site with the chain a refusal's help gives; a name nothing
 // reaches is an error that says what the program reaches.

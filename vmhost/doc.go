@@ -111,7 +111,9 @@
 //
 // Reached and Program.Reach answer what a program reaches, from the roots
 // `nomi check` holds (Walk per root set), with the module each call is
-// charged to; `nomi capabilities` prints it. Reach.Tightest is the
+// charged to, and the problems `nomi check` finds in the lists
+// themselves (ListProblems, capabilityListProblems); `nomi capabilities`
+// prints it. Reach.Tightest is the
 // smallest table the walks pass (tightestLists, beside notAllowedBy and
 // held to it by TestTightestLists_PassAndEveryNameIsNeeded: every call
 // passes, and taking out any one name refuses one), so a table it writes

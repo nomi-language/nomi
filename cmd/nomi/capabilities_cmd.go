@@ -133,8 +133,9 @@ func runCapabilities(w io.Writer, args []string) error {
 	default:
 		report.writeText(w)
 	}
-	if err == nil && parsed.check && r.Lists != nil && len(report.changes) > 0 {
-		// --check holds the table to the tightest one, in both directions.
+	if err == nil && parsed.check && r.Lists != nil && (len(report.changes) > 0 || len(r.ListProblems) > 0) {
+		// --check holds the table to the tightest one, in both directions,
+		// and fails where nomi check would on the lists themselves.
 		return errCheckFailed
 	}
 	return err
@@ -367,8 +368,10 @@ func writeModuleReach(w io.Writer, u moduleReach) {
 // writeTable prints how nomi.toml's table differs from the tightest one:
 // one line for no table or an exact one, else each name the table lacks
 // (missing) and each it holds that nothing reaches (unused), and whether
-// nomi check passes it. check is --check's report, which prints no table
-// above it.
+// nomi check passes it. The problems nomi check finds in the lists
+// themselves come after (writeListProblems), and then the check fails on
+// them whatever the calls. check is --check's report, which prints no
+// table above it.
 func (rep capabilitiesReport) writeTable(w io.Writer, check bool) {
 	switch {
 	case rep.r.Lists == nil && check:
@@ -386,13 +389,34 @@ func (rep capabilitiesReport) writeTable(w io.Writer, check bool) {
 		if check {
 			written = "the tightest table"
 		}
-		if refused := len(rep.r.NotAllowed(rep.r.Lists)); refused > 0 {
+		switch refused := len(rep.r.NotAllowed(rep.r.Lists)); {
+		case len(rep.r.ListProblems) > 0:
+		case refused > 0:
 			fmt.Fprintf(w, "nomi check refuses %s; nomi capabilities --write writes %s\n", calls(refused), written)
-		} else {
+		default:
 			fmt.Fprintln(w, "nomi check passes; an unused name allows what nothing here reaches")
 		}
 	}
+	rep.writeListProblems(w)
 	rep.writeDeclaredLess(w)
+}
+
+// writeListProblems prints each problem nomi check finds in the lists
+// themselves (Reach.ListProblems) as nomi check prints it, and that the
+// check fails on them; nothing when there are none.
+func (rep capabilitiesReport) writeListProblems(w io.Writer) {
+	ps := rep.r.ListProblems
+	if len(ps) == 0 {
+		return
+	}
+	for _, d := range ps {
+		fmt.Fprintln(w, d.String())
+	}
+	if len(ps) == 1 {
+		fmt.Fprintln(w, "nomi check fails on the problem above")
+	} else {
+		fmt.Fprintf(w, "nomi check fails on the %d problems above\n", len(ps))
+	}
 }
 
 // calls is "1 call" or "n calls".
@@ -474,6 +498,9 @@ type capabilitiesTableJSON struct {
 	Changes []analysis.CapabilityChange `json:"changes"`
 	// Refused is how many calls `nomi check` refuses under the table.
 	Refused int `json:"refused"`
+	// Problems is each problem `nomi check` finds in the lists themselves,
+	// in the short form it prints, on which it fails whatever the calls.
+	Problems []string `json:"problems"`
 }
 
 type declaredLessJSON struct {
@@ -494,7 +521,10 @@ func (rep capabilitiesReport) writeJSON(w io.Writer) error {
 		Modules: moduleReaches(rep.r), Written: rep.written != "", DeclaredLess: []declaredLessJSON{},
 	}
 	if rep.r.Lists != nil {
-		out.Table = &capabilitiesTableJSON{Changes: rep.changes, Refused: len(rep.r.NotAllowed(rep.r.Lists))}
+		out.Table = &capabilitiesTableJSON{Changes: rep.changes, Refused: len(rep.r.NotAllowed(rep.r.Lists)), Problems: []string{}}
+		for _, d := range rep.r.ListProblems {
+			out.Table.Problems = append(out.Table.Problems, d.String())
+		}
 		if out.Table.Changes == nil {
 			out.Table.Changes = []analysis.CapabilityChange{}
 		}

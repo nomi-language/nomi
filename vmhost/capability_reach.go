@@ -33,6 +33,12 @@ type Reach struct {
 	// Walks is each walk's calls, the walks from main before the walks
 	// from the tests for each program.
 	Walks []Walk
+	// ListProblems is what `nomi check` reports about the lists themselves
+	// before it holds any call to them (capabilityListProblems): a name
+	// that is no std module, a module that is neither the project nor
+	// required, a dependency require_module_lists finds with no list. Each
+	// is given once.
+	ListProblems Diagnostics
 	// declared is each dependency's own table (declaredLists).
 	declared map[string]*Capabilities
 	// sites is where a report shows each call (shownAt), by its position.
@@ -62,7 +68,8 @@ func Reached(path string, opts ...Option) (*Reach, error) {
 // `nomi check` holds to the lists: main, the boot and the exported
 // functions, and the test cases.
 func (p *Program) Reach() *Reach {
-	r := &Reach{Root: p.prog.Root, Project: p.projectModule(), Lists: p.capabilities, declared: map[string]*Capabilities{}, sites: map[ir.Pos]string{}}
+	r := &Reach{Root: p.prog.Root, Project: p.projectModule(), Lists: p.capabilities, ListProblems: p.capabilityListProblems(),
+		declared: map[string]*Capabilities{}, sites: map[ir.Pos]string{}}
 	r.Modules = []string{r.Project}
 	for _, m := range p.requiredModules() {
 		if problem, _ := p.unknownModule(m.path); problem == "" && !slices.Contains(r.Modules, m.path) {
@@ -86,6 +93,11 @@ func (p *Program) Reach() *Reach {
 // Add adds o, the Reach of another program of the same project, to r.
 func (r *Reach) Add(o *Reach) {
 	r.Walks = append(r.Walks, o.Walks...)
+	for _, d := range o.ListProblems {
+		if !slices.ContainsFunc(r.ListProblems, func(e Diagnostic) bool { return e.String() == d.String() }) {
+			r.ListProblems = append(r.ListProblems, d)
+		}
+	}
 	for _, m := range o.Modules {
 		if !slices.Contains(r.Modules, m) {
 			r.Modules = append(r.Modules, m)
