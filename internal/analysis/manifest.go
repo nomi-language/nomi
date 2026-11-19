@@ -258,15 +258,12 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 		seen := map[string]bool{}
 		out := []string{}
 		for _, name := range names {
-			at := sourceLabel
-			if line := ManifestEntryLine(data, name, path...); line > 0 {
-				at = fmt.Sprintf("%s:%d", sourceLabel, line)
-			}
+			at := &ManifestError{Path: sourceLabel, Line: ManifestEntryLine(data, name, path...)}
 			if problem := problemOf(name); problem != "" {
-				return nil, fmt.Errorf("%s: [capabilities] %s: %q %s", at, list, name, problem)
+				return nil, at.with("[capabilities] %s: %q %s", list, name, problem)
 			}
 			if seen[name] {
-				return nil, fmt.Errorf("%s: [capabilities] %s lists %s twice", at, list, name)
+				return nil, at.with("[capabilities] %s lists %s twice", list, name)
 			}
 			seen[name] = true
 			out = append(out, name)
@@ -441,14 +438,14 @@ func localeHint(a stdlocale.LocaleAttempt) string {
 	return ""
 }
 
-// LoadManifest reads nomi.toml from the given directory and returns
-// the parsed manifest. Returns ErrManifestMissing if the file doesn't
+// LoadManifest reads nomi.toml from the given directory, as an editor
+// holds it when one does (ReadManifest), and returns the parsed manifest. Returns ErrManifestMissing if the file doesn't
 // exist. Returns a descriptive error if the file is malformed or
 // fails the basic schema invariants. See ParseManifestData for the
 // validation rules.
 func LoadManifest(dir string) (*Manifest, error) {
 	path := filepath.Join(dir, "nomi.toml")
-	data, err := os.ReadFile(path)
+	data, err := ReadManifest(dir)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, ErrManifestMissing
@@ -540,7 +537,7 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 // other than this binary's: its nomi.toml names the module "std", and it is
 // not StdlibPath(). Another Nomi checkout's std is one.
 func IsForeignStdlibDir(dir string) bool {
-	data, err := os.ReadFile(filepath.Join(dir, "nomi.toml"))
+	data, err := ReadManifest(dir)
 	if err != nil {
 		return false
 	}

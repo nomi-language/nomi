@@ -3,12 +3,15 @@ package vmhost
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/vm"
 )
 
@@ -19,7 +22,9 @@ import (
 // for the program's list), and then each name that list allows. For
 // a Go binding they are its name (`go:` and the package it binds), the
 // module that binds Go (NotAllowed.Binder), the one to list under `go`,
-// and then each module the list lets bind Go.
+// and then each module the list lets bind Go. Over nomi.toml's lists (not
+// a host's), it carries the fix that adds what its help says to add, an
+// edit to nomi.toml (parser.Fix's Path).
 const CapabilityNotAllowedCode = "capability-not-allowed"
 
 // CapabilityNotDeclaredCode is the Code of the diagnostic for an outside
@@ -48,6 +53,7 @@ func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
 	var ds Diagnostics
 	var calls []NotAllowed
 	seen := map[string]bool{}
+	fixes := map[string]*parser.Fix{}
 	add := func(n NotAllowed, tests bool) {
 		key := fmt.Sprint(n.Site, "\x00", n.Name, "\x00", n.Host)
 		if seen[key] {
@@ -55,7 +61,7 @@ func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
 		}
 		seen[key] = true
 		calls = append(calls, n)
-		ds = append(ds, p.notAllowedDiagnostic(n, tests))
+		ds = append(ds, p.notAllowedDiagnostic(n, tests, fixes))
 	}
 	for _, r := range rs {
 		outside := p.OutsideCalls(r)
@@ -195,8 +201,9 @@ func (p *Program) checkedRoots() []Roots {
 // set: at the call, in the program's or a dependency's file, saying who
 // reaches what and what the list allows, how the call is reached, and
 // which list to add what to: the call's name, or for a Go binding the
-// module that binds Go.
-func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagnostic {
+// module that binds Go. A call over nomi.toml's lists carries the fix that
+// adds it (allowFix), kept in fixes for the calls after it.
+func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[string]*parser.Fix) frontend.Diagnostic {
 	path, line, col := p.shownAt(n.OutsideCall)
 	holder := "nomi.toml"
 	switch {
@@ -257,7 +264,50 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool) frontend.Diagno
 		add += " and to " + program
 	}
 	d.Hints = append(d.Hints, add+", or "+capability.RemoveHint(n.Edge == vm.EdgeBoot))
+	if !n.Host {
+		d.Fix = p.allowFix(n, tests, fixes)
+	}
 	return d
+}
+
+// allowFix is the fix of n, a call over nomi.toml's lists reached from
+// tests when tests is set: the edit to nomi.toml that adds what the help
+// says to add to each list the call is over (analysis.AllowCapabilities),
+// titled by what it allows. It is nil when the program's nomi.toml is
+// staged in memory, or the edit cannot be written. fixes keeps each fix by
+// what it adds.
+func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fix) *parser.Fix {
+	path, data := p.manifestPath()
+	if data == nil || !filepath.IsAbs(path) {
+		return nil
+	}
+	std, goList, inTests := "std", "go", ""
+	if tests {
+		std, goList, inTests = "std_in_tests", "go_in_tests", " in tests"
+	}
+	var adds []analysis.CapabilityAdd
+	var title string
+	switch {
+	case n.Binder != "":
+		adds = []analysis.CapabilityAdd{{List: goList, Name: n.Binder}}
+		title = fmt.Sprintf("Allow %s to bind Go%s in nomi.toml", n.Binder, inTests)
+	case n.Over != "":
+		adds = []analysis.CapabilityAdd{{List: "modules", Module: n.Over, Name: n.Name}}
+		if n.ProgramDenies {
+			adds = append(adds, analysis.CapabilityAdd{List: std, Name: n.Name})
+		}
+		title = fmt.Sprintf("Allow %s for %s in nomi.toml", n.Name, n.Over)
+	default:
+		adds = []analysis.CapabilityAdd{{List: std, Name: n.Name}}
+		title = fmt.Sprintf("Allow %s%s in nomi.toml", n.Name, inTests)
+	}
+	key := fmt.Sprint(adds)
+	if fix, done := fixes[key]; done {
+		return fix
+	}
+	fix, _ := analysis.AllowCapabilities(path, data, p.capabilities, title, adds)
+	fixes[key] = fix
+	return fix
 }
 
 // shownAt is where a report about c points: its file as the program names

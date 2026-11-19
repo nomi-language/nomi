@@ -69,8 +69,12 @@ type checkJSONRelated struct {
 	Message string `json:"message"`
 }
 
+// checkJSONFix is a diagnostic's fix: its edits, in File when that is not
+// the diagnostic's own file (a capability-not-allowed error's fix edits
+// nomi.toml).
 type checkJSONFix struct {
 	Title string          `json:"title"`
+	File  string          `json:"file,omitempty"`
 	Edits []checkJSONEdit `json:"edits"`
 }
 
@@ -260,9 +264,13 @@ func (cj *CheckJSON) diagnostic(entry string, d Diagnostic) checkJSONRecord {
 			checkJSONSpan: cj.span(rf, rel.Line, rel.Col, rel.EndLine, rel.EndCol)})
 	}
 	if d.Fix != nil && len(d.Fix.Edits) > 0 {
-		fix := &checkJSONFix{Title: d.Fix.Title}
+		fix := &checkJSONFix{Title: d.Fix.Title, File: d.Fix.Path}
+		in := file
+		if d.Fix.Path != "" {
+			in = d.Fix.Path
+		}
 		for _, e := range d.Fix.Edits {
-			fix.Edits = append(fix.Edits, cj.edit(file, e))
+			fix.Edits = append(fix.Edits, cj.edit(in, e))
 		}
 		r.Fix = fix
 	}

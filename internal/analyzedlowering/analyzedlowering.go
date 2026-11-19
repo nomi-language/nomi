@@ -60,9 +60,10 @@ func SetCheck(f CheckFunc, o OfferedFunc) { check, offered = f, o }
 // ok is false, and nothing ran, when a is not the program
 // vmhost.CheckLowering would build: it has errors, which stop the front end
 // before lowering; its root, test mode or host declarations are not the
-// front end's; or a file it read (another project file, nomi.toml, or the
-// entry itself when the program imports it back) does not hold on disk the
-// text the build read, which vmhost.CheckLowering would read now. The
+// front end's; or a file it read (another project file, nomi.toml as
+// analysis.ReadManifest reads it, or the entry itself when the program
+// imports it back) does not hold the text the build read, which
+// vmhost.CheckLowering would read now. The
 // caller then runs vmhost.CheckLowering. When ctx is done the lowering
 // stops at its next step and answers ctx's error as err, as
 // vmhost.CheckLowering does.

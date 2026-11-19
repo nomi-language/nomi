@@ -93,6 +93,28 @@
 // program. What a derive synthesizes is left out of a served file, since a
 // build alone checks less of it and no request reads it.
 //
+// # nomi.toml
+//
+// The language server tells this package the text of each nomi.toml an
+// editor has open (SetEditedManifest), and every reader of a module's
+// nomi.toml reads it through ReadManifest: LoadManifest, so the front end
+// and the document manager, and vmhost's checks of the [capabilities]
+// lists. A program the editor shows is checked and lowered as `nomi check`
+// checks it once the file is saved. Nothing else sets one, so the command
+// line reads the disk.
+//
+// ParseManifestIn answers a problem it can place as a *ManifestError, with
+// its line; ManifestErrorAt places any of its errors, the TOML decoder's
+// among them, as the language server shows them in the file.
+//
+// One writer edits the [capabilities] and [capabilities.modules] tables
+// of a nomi.toml's text (WriteCapabilityTables, over
+// ManifestTableLayout): `nomi capabilities --write`, which writes the
+// tightest table, and the fix of a capability-not-allowed error
+// (AllowCapabilities), which adds one name. Both keep every line outside
+// the two tables, and the comments and layout inside them, by the same
+// rules.
+//
 // # Opening from a record
 //
 // Opening a document checks its program whole. When this server or an

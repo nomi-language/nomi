@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nomi-language/nomi/vmhost"
+	"github.com/nomi-language/nomi/internal/analysis"
 )
 
 // capabilitiesProject is an app, example.com/app by its go.mod, whose main
@@ -306,100 +306,6 @@ func TestCapabilities_WriteKeepsComments(t *testing.T) {
 	}
 }
 
-// replaceCapabilityTables keeps each comment that belongs to a key it
-// keeps, and drops one that belongs to a key it removes: a comment line
-// directly above a key, one on its line, and in a list written one name
-// per line, one above or on a name's line. A comment no key owns stays,
-// and so does a run of blank lines, unless removing a key leaves two runs
-// together. A key the table lacks is added after the keys it has, with no
-// comment.
-func TestCapabilities_WriteRulesForComments(t *testing.T) {
-	app := capabilitiesProject(t, capabilitiesModule)
-	tight := func() *vmhost.Capabilities {
-		return &vmhost.Capabilities{
-			Std: []string{"std::fs", "std::io"}, StdInTests: []string{"std::instant"},
-			Modules: map[string][]string{"example.com/app": {"std::io"}, "example.com/pricing": {"std::fs"}, "example.com/pure": {}},
-		}
-	}
-	withoutPure := tight()
-	delete(withoutPure.Modules, "example.com/pure")
-	withProcess := tight()
-	withProcess.Std = []string{"std::fs", "std::io", "std::process"}
-	// caps and mods are the two tables as tight writes them.
-	caps := "[capabilities]\nstd = [\"std::fs\", \"std::io\"]\nstd_in_tests = [\"std::instant\"]\n\n"
-	mods := "\n[capabilities.modules]\n\"example.com/app\" = [\"std::io\"]\n\"example.com/pricing\" = [\"std::fs\"]\n\"example.com/pure\" = []\n"
-	cases := []struct {
-		name, before, after string
-		c                   *vmhost.Capabilities
-	}{{
-		name: "a list one name per line",
-		before: "[capabilities]\nstd = [\n    # through pricing\n    \"std::fs\",\n    \"std::io\",  # printing\n\n    # to remove\n    \"std::net\", # gone\n]\n" +
-			"std_in_tests = [\"std::instant\"]  # the clock\n" + mods,
-		after: "[capabilities]\nstd = [\n    # through pricing\n    \"std::fs\",\n    \"std::io\",  # printing\n    \"std::process\",\n]\n" +
-			"std_in_tests = [\"std::instant\"]  # the clock\n" + mods,
-		c: withProcess,
-	}, {
-		name: "a list that no longer holds a name",
-		before: "[capabilities]\nstd = [\"std::fs\", \"std::io\"]\n# the clock\nstd_in_tests = [\"std::instant\"]\n\n# ours\ngo = [\"example.com/app\"]\n" +
-			"require_module_lists = false\n" + mods,
-		after: "[capabilities]\nstd = [\"std::fs\", \"std::io\"]\n# the clock\nstd_in_tests = [\"std::instant\"]\n\nrequire_module_lists = false\n" + mods,
-		c:     tight(),
-	}, {
-		name:   "a comment on a key's line",
-		before: "[capabilities]\nstd = [\"std::io\"]  # what it does\nstd_in_tests = [\"std::instant\", \"std::net\"] # tests\n" + mods,
-		after:  "[capabilities]\nstd = [\"std::io\", \"std::fs\"]  # what it does\nstd_in_tests = [\"std::instant\"] # tests\n" + mods,
-		c:      tight(),
-	}, {
-		name: "a comment no key owns",
-		before: caps + "[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n\n# Dependencies, by path.\n\n" +
-			"# computes\n\"example.com/pricing\" = []\n# reaches nothing\n\"example.com/pure\" = []\n",
-		after: caps + "[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n\n# Dependencies, by path.\n\n" +
-			"# computes\n\"example.com/pricing\" = [\"std::fs\"]\n",
-		c: withoutPure,
-	}, {
-		name:   "blank lines a removed key leaves together",
-		before: caps + "[capabilities.modules]\n\"example.com/app\" = [\"std::io\"]\n\n\"example.com/pure\" = []\n\n\"example.com/pricing\" = [\"std::fs\"]\n",
-		after:  caps + "[capabilities.modules]\n\"example.com/app\" = [\"std::io\"]\n\n\"example.com/pricing\" = [\"std::fs\"]\n",
-		c:      withoutPure,
-	}, {
-		name:   "a key added",
-		before: caps + "[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n\n# computes\n\"example.com/pricing\" = [\"std::fs\"]\n",
-		after:  caps + "[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n\n# computes\n\"example.com/pricing\" = [\"std::fs\"]\n\n\"example.com/pure\" = []\n",
-		c:      tight(),
-	}, {
-		name:   "a list grown past the width",
-		before: "[capabilities]\nstd = [\"std::fs\", \"std::io\"] # all of it\n",
-		after: "[capabilities]\nstd = [ # all of it\n    \"std::fs\",\n    \"std::io\",\n    \"std::http\",\n    \"std::instant\",\n" +
-			"    \"std::process\",\n    \"std::random\",\n]\n",
-		c: &vmhost.Capabilities{Std: []string{"std::fs", "std::http", "std::instant", "std::io", "std::process", "std::random"}},
-	}, {
-		name:   "CRLF line endings",
-		before: "# app\r\n[module]\r\nname = \"app\"\r\n\r\n[capabilities]\r\n# all\r\nstd = [\"std::io\"]\r\n\r\n[capabilities.modules]\r\n\"example.com/pure\" = [] # none\r\n",
-		after: "# app\r\n[module]\r\nname = \"app\"\r\n\r\n[capabilities]\r\n# all\r\nstd = [\"std::io\", \"std::fs\"]\r\nstd_in_tests = [\"std::instant\"]\r\n\r\n" +
-			"[capabilities.modules]\r\n\"example.com/pure\" = [] # none\r\n\"example.com/app\" = [\"std::io\"]\r\n\"example.com/pricing\" = [\"std::fs\"]\r\n",
-		c: tight(),
-	}}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			before := c.before
-			if !strings.HasPrefix(before, "# app") {
-				before = capabilitiesModule + "\n" + before
-			}
-			got, _, err := replaceCapabilityTables(app, []byte(before), c.c)
-			if err != nil {
-				t.Fatal(err)
-			}
-			want := c.after
-			if !strings.HasPrefix(want, "# app") {
-				want = capabilitiesModule + "\n" + want
-			}
-			if string(got) != want {
-				t.Errorf("written:\n%q\nwant:\n%q", got, want)
-			}
-		})
-	}
-}
-
 // --format json gives the same facts as data: the four lists, each
 // module's std names with those only tests reach, whether it binds Go, and
 // how nomi.toml's table differs.
@@ -422,12 +328,82 @@ func TestCapabilities_CommandJSON(t *testing.T) {
 		t.Errorf("modules: %+v", got.Modules)
 	}
 	if got.Table == nil || got.Table.Refused != 2 || len(got.Table.Changes) != 5 ||
-		got.Table.Changes[0] != (tableChange{Change: "add", List: "std", Name: "std::fs"}) {
+		got.Table.Changes[0] != (analysis.CapabilityChange{Change: "add", List: "std", Name: "std::fs"}) {
 		t.Errorf("table: %+v", got.Table)
 	}
 	for _, field := range []string{`"std_tests_only"`, `"binds_go"`, `"declared_less": []`} {
 		if !strings.Contains(r.stdout, field) {
 			t.Errorf("the output has no %s:\n%s", field, r.stdout)
+		}
+	}
+}
+
+// --check holds nomi.toml's table to the tightest one in both directions:
+// it exits 0 with one line for an exact table, and for no table, which
+// holds nothing; it exits 1 for a narrower table, which nomi check
+// refuses, and for a wider one, which it passes, printing the missing and
+// unused lines the plain report prints. --format json gives the report's
+// object and the same exit status.
+func TestCapabilities_Check(t *testing.T) {
+	app := capabilitiesProject(t, capabilitiesModule)
+	none := runNomiIn(t, app, "off", "capabilities", "--check")
+	if want := "nomi.toml has no [capabilities] table, so there is nothing to hold; nomi capabilities --write writes one\n"; none.exit != 0 || none.stdout != want {
+		t.Errorf("--check with no table:\n%s\nwant stdout:\n%s", none, want)
+	}
+	if r := runNomiIn(t, app, "off", "capabilities", "--check", "--format", "json"); r.exit != 0 || !strings.Contains(r.stdout, `"table": null`) {
+		t.Errorf("--check --format json with no table:\n%s", r)
+	}
+
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+capabilitiesTable)
+	exact := runNomiIn(t, app, "off", "capabilities", "--check")
+	if want := "nomi.toml's [capabilities] table allows exactly what the program reaches\n"; exact.exit != 0 || exact.stdout != want {
+		t.Errorf("--check with the tightest table:\n%s\nwant stdout:\n%s", exact, want)
+	}
+
+	// A table with no entry for a module holds that module by std alone,
+	// which --check does not count as a difference.
+	listsOnly, _, _ := strings.Cut(capabilitiesTable, "[capabilities.modules]")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+listsOnly)
+	if r := runNomiIn(t, app, "off", "capabilities", "--check"); r.exit != 0 || r.stdout != "nomi.toml's [capabilities] table allows exactly what the program reaches\n" {
+		t.Errorf("--check with the tightest lists and no module entries:\n%s", r)
+	}
+
+	wider := strings.Replace(capabilitiesTable, `std = ["std::fs", "std::io"]`, `std = ["std::fs", "std::io", "std::net"]`, 1)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+wider)
+	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 0 {
+		t.Fatalf("nomi check refuses a wider table:\n%s", check)
+	}
+	r := runNomiIn(t, app, "off", "capabilities", "--check")
+	want := "nomi.toml's [capabilities] table differs:\n" +
+		"  unused   std  std::net\n" +
+		"nomi check passes; an unused name allows what nothing here reaches\n"
+	if r.exit != 1 || r.stdout != want || r.stderr != "" {
+		t.Errorf("--check with a wider table:\n%s\nwant stdout:\n%s", r, want)
+	}
+
+	narrower := strings.Replace(capabilitiesTable, `std = ["std::fs", "std::io"]`, `std = ["std::io"]`, 1)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+narrower)
+	r = runNomiIn(t, app, "off", "capabilities", "--check")
+	want = "nomi.toml's [capabilities] table differs:\n" +
+		"  missing  std  std::fs\n" +
+		"nomi check refuses 1 call; nomi capabilities --write writes the tightest table\n"
+	if r.exit != 1 || r.stdout != want {
+		t.Errorf("--check with a narrower table:\n%s\nwant stdout:\n%s", r, want)
+	}
+	r = runNomiIn(t, app, "off", "capabilities", "--check", "--format", "json")
+	var got capabilitiesJSON
+	if err := json.Unmarshal([]byte(r.stdout), &got); err != nil {
+		t.Fatalf("--check --format json is not JSON: %v\n%s", err, r.stdout)
+	}
+	if r.exit != 1 || got.Table == nil || got.Table.Refused != 1 || len(got.Table.Changes) != 1 ||
+		got.Table.Changes[0] != (analysis.CapabilityChange{Change: "add", List: "std", Name: "std::fs"}) {
+		t.Errorf("--check --format json with a narrower table:\n%s", r)
+	}
+
+	for _, args := range [][]string{{"--check", "--write"}, {"--why", "std::fs", "--check"}} {
+		r := runNomiIn(t, app, "off", append([]string{"capabilities"}, args...)...)
+		if r.exit != 1 || !strings.Contains(r.stderr, "do not go together") {
+			t.Errorf("nomi capabilities %s:\n%s", strings.Join(args, " "), r)
 		}
 	}
 }

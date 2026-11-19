@@ -58,16 +58,17 @@
 // the test cases), as the build's walk does, and refuses the program with
 // a [*CapabilityError] before anything runs: the diagnostics `nomi check`
 // prints, and each call as data (its name, its site, the chain from a
-// root with the kind of each step). Run, Test and Call hold the program
-// again from their own roots, to the host's list and the project's
-// nomi.toml, which both apply. A program loaded without the option is
-// held to nomi.toml's lists where it runs: Run, Test, Call and the image a
-// build makes. LoadMarked and ToolMarked, which load a block for the
-// tour's runner, hold it at the load from what `nomi check` holds, so a
-// block over its lists fails as one that does not compile
-// (TestCapabilityLists_EveryEntryPointRefuses). Cases holds nothing: Test
-// holds before it, and a block's program was held when it loaded.
-// Evaluate refuses every effect already.
+// root with the kind of each step). Run, Test, Cases and Call hold the
+// program again from their own roots, to the host's list and the
+// project's nomi.toml, which both apply. A program loaded without the
+// option is held to nomi.toml's lists where it runs: Run, Test, Cases,
+// Call and the image a build makes. Test reports a refusal as the file
+// failing; Cases, which answers data, answers each selected case failed
+// with the error and runs none. LoadMarked and ToolMarked, which load a
+// block for the tour's runner, hold it at the load from what `nomi check`
+// holds, so a block over its lists fails as one that does not compile
+// (TestCapabilityLists_EveryEntryPointRefuses). Evaluate refuses every
+// effect already.
 //
 // One rule holds a call to a table of lists (capability.Allows, through
 // notAllowedBy): a `go` binding by the module whose files hold it, which

@@ -84,6 +84,17 @@ func TestCapabilityLists_EveryEntryPointRefuses(t *testing.T) {
 			}
 			return errors.New(report.String())
 		}},
+		{"Cases", func(t *testing.T) error {
+			cases := load(t).Cases(&out, vmhost.TestOptions{})
+			if len(cases) != 1 || cases[0].Name != "notes" || cases[0].Err == nil || cases[0].FailedCases != 1 || cases[0].Output != "" {
+				t.Fatalf("Cases answers %+v, not the one case failed by the lists", cases)
+			}
+			var ce *vmhost.CapabilityError
+			if !errors.As(cases[0].Err, &ce) {
+				t.Fatalf("the case fails with %T, not a *CapabilityError: %v", cases[0].Err, cases[0].Err)
+			}
+			return cases[0].Err
+		}},
 		{"BuildImage", func(t *testing.T) error {
 			_, _, err := load(t).BuildImage()
 			return err

@@ -9653,12 +9653,14 @@ func (e *stateEncoder) stparser_Fix(x *parser.Fix) {
 	e.stSparser_Pos(x.Markers)
 	e.stSparser_Edit(x.Edits)
 	e.str(string(x.Title))
+	e.str(string(x.Path))
 }
 
 func (d *stateDecoder) stparser_Fix(x *parser.Fix) {
 	x.Markers = d.stSparser_Pos()
 	x.Edits = d.stSparser_Edit()
 	x.Title = string(d.str())
+	x.Path = string(d.str())
 }
 
 func (e *stateEncoder) stparser_Pos(x *parser.Pos) {
@@ -9789,4 +9791,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "2685fb67d8881acf"
+const stateCodecDigest = "97110929476023ad"

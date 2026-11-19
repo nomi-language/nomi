@@ -18,7 +18,12 @@
 // but a Go binding, by its name, and a list of modules holds a Go binding
 // by the module whose files hold it. Go is allowed by module, never by
 // package, so a `go:` name is never an entry of a list (NameProblem); a
-// module list's entries are module paths (ModuleProblem).
+// module list's entries are module paths (ModuleProblem). A std name must
+// be a std module a program can import (UnknownStdName), named in
+// std_names_gen.go, which `go generate ./internal/stdlibadapters` writes
+// from std and TestGeneratedFileIsCurrent holds current; a misspelled one
+// is an error naming the nearest (internal/suggest), for nomi.toml's lists
+// and for every host's alike.
 //
 // How a refusal reads is shared too: Message and GoMessage are its
 // headline, HostAddHint and RemoveHint its help, and vm.ReachText says how
