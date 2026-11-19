@@ -73,6 +73,7 @@ func emitFile(nodes []ast.Node, fileEndTrivia []ast.Trivia) string {
 // the first trivia entry. With no preceding node (a trivia-only file), the
 // first comment lands on line 1 directly.
 func emitFileEndTrivia(trivia []ast.Trivia, hasPrecedingNode bool) Doc {
+	trivia = withoutBlankAfterComment(trivia)
 	parts := make([]Doc, 0, len(trivia)*2)
 	emittedComment := false
 	for _, t := range trivia {
@@ -444,11 +445,12 @@ func emitWithTriviaParts(body Doc, leading []ast.Trivia, trailing []ast.Trivia) 
 	if len(leading) == 0 && len(trailing) == 0 {
 		return body
 	}
+	leading = withoutBlankAfterComment(leading)
 	parts := make([]Doc, 0, len(leading)*2+2+len(trailing)*2)
 	// A `//#` module comment does not belong to what follows it, so a blank
 	// line always separates a run of them from the next comment or the node.
 	inModuleComment := false
-	for i, t := range leading {
+	for _, t := range leading {
 		switch t.Kind {
 		case ast.TriviaComment:
 			if inModuleComment && !isModuleComment(t.Text) {
@@ -460,14 +462,6 @@ func emitWithTriviaParts(body Doc, leading []ast.Trivia, trailing []ast.Trivia) 
 			// next line.
 			parts = append(parts, Text(t.Text), HardLine())
 		case ast.TriviaBlankLine:
-			// A blank line right after a comment goes. The comment is
-			// written on a line of its own, and the lexer keeps no blank
-			// line after a comment line, so a second pass would drop it.
-			// Only a comment left on a header's line (`impl P for T //
-			// note`) carries one here, and the comment moves below.
-			if i > 0 && leading[i-1].Kind == ast.TriviaComment && !inModuleComment {
-				continue
-			}
 			// A blank line before the node becomes an extra HardLine in
 			// addition to whatever separator the outer emit already has.
 			inModuleComment = false
@@ -492,6 +486,33 @@ func emitWithTriviaParts(body Doc, leading []ast.Trivia, trailing []ast.Trivia) 
 	return Concat(parts...)
 }
 
+// withoutBlankAfterComment is trivia without each blank line that directly
+// follows a comment. Every emitter that writes a comment on a line of its
+// own reads its trivia through it: a statement's leading comments
+// (emitWithTriviaParts), a member's (emitLeadingComments), the comments
+// before a closing `end` (emitEndTrivia) and those at the end of the file
+// (emitFileEndTrivia). The lexer keeps no blank line after a comment line,
+// so a blank line kept there would be dropped by a second pass. Only a
+// comment left on a line that ends in code (a header, `impl P for T //
+// note` or `fn f() // note`) carries one here, and that comment moves to a
+// line of its own.
+func withoutBlankAfterComment(trivia []ast.Trivia) []ast.Trivia {
+	for i := 1; i < len(trivia); i++ {
+		if trivia[i].Kind != ast.TriviaBlankLine || trivia[i-1].Kind != ast.TriviaComment {
+			continue
+		}
+		out := append([]ast.Trivia(nil), trivia[:i]...)
+		for _, t := range trivia[i+1:] {
+			if t.Kind == ast.TriviaBlankLine && out[len(out)-1].Kind == ast.TriviaComment {
+				continue
+			}
+			out = append(out, t)
+		}
+		return out
+	}
+	return trivia
+}
+
 // isModuleComment reports whether a comment is a `//#` module comment.
 func isModuleComment(text string) bool {
 	return strings.HasPrefix(text, "//#")
@@ -513,6 +534,7 @@ func emitEndTrivia(trivia []ast.Trivia) Doc {
 	if len(trivia) == 0 {
 		return Text("")
 	}
+	trivia = withoutBlankAfterComment(trivia)
 	parts := make([]Doc, 0, len(trivia)*2)
 	for _, t := range trivia {
 		switch t.Kind {
@@ -4899,6 +4921,7 @@ func emitLeadingComments(trivia []ast.Trivia) []Doc {
 	if len(trivia) == 0 {
 		return nil
 	}
+	trivia = withoutBlankAfterComment(trivia)
 	parts := make([]Doc, 0, len(trivia)*2)
 	for _, t := range trivia {
 		switch t.Kind {
