@@ -2,6 +2,7 @@ package irbuild
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,8 +20,13 @@ import (
 // binary, and in any binary under NOMI_SUBST_VERIFY=1 (substVerify): the
 // corpus, std's cases, the tour, the spec's programs, the type grid, the
 // feature matrix and the lowering fuzzer's seeds all lower through it, and
-// an unlisted disagreement fails there at once. Only this test's
-// population is counted and held, with
+// an unlisted disagreement fails there at once. So does every program any
+// test of this package or of vmhost lowers: a change to the verifier, to
+// a class or to what the checker records is reported only after the whole
+// of both packages passes (`go test ./internal/irbuild -count=1 -timeout
+// 30m` and the same for ./vmhost), since a narrow run met none of the
+// disagreements those found. Only this test's population is counted and
+// held, with
 //
 //	go test ./internal/irbuild -run '^TestIRGolden_RecordsMatchTheVM$' -count=1 -v
 //
@@ -37,22 +43,13 @@ import (
 // The classes the other populations reach and this one does not are held
 // at 0 here, and pass wherever they are met: a generic call instantiated
 // at its arguments' kinds (the type grid's `d: Display = Iter.loop(...)`),
-// an impl lowered outside its where bound (std/presence's FromJson for a
-// Presence of a type without one, in the feature matrix), Bool's variants
-// at their host types (std/bool's prompts), a function value keeping its
-// where bound (tests/exercism's custom-set and binary-search-tree), a
-// partial's Iter parameter and a literal recorded at its position's
-// element types (tests/, the lowering fuzzer's seeds).
+// a partial's Iter parameter and a literal recorded at its position's
+// element types (tests/, the lowering fuzzer's seeds, an embedded value
+// in a Vector literal in TestIREmbeddedSourceAsIterOfItsEnum_Runs).
 var maxExprKindSites = map[exprKindClass]int{
 	exprKindHeldConcrete:      0,
-	exprKindCallSiteDefault:   3,
-	exprKindOutsideBound:      0,
-	exprKindVariantAtEnum:     0,
-	exprKindUnprojected:       5,
-	exprKindBoundFuncValue:    0,
 	exprKindCaptureView:       0,
 	exprKindLiteralAtPosition: 0,
-	exprKindCallOfValue:       1,
 }
 
 // exprKindRatchet holds the expression kind census to maxExprKindSites:
@@ -99,12 +96,67 @@ func exprKindAgreedShare(sites map[string][]string) string {
 	return fmt.Sprintf("%d of %d sites with a record agree (%.3f%%)", agreed, recorded, 100*float64(agreed)/float64(recorded))
 }
 
+// lowerForVerifier analyzes src as main.nomi and answers a function that
+// lowers it and returns the lowering's failure, the verifier's panic
+// included, or "".
+func lowerForVerifier(t *testing.T, src string) func() string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "main.nomi")
+	if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Analyze(path)
+	if err != nil {
+		t.Fatalf("the front end rejects this, so the test checks nothing: %v", err)
+	}
+	return func() (failure string) {
+		defer func() {
+			if r := recover(); r != nil {
+				failure = fmt.Sprint(r)
+			}
+		}()
+		if _, _, err := GenerateIR(p); err != nil {
+			return err.Error()
+		}
+		return ""
+	}
+}
+
+// withoutExprKindClasses runs f with every class unlisted, so that any
+// disagreement fails the lowering.
+func withoutExprKindClasses(f func()) {
+	saved := maps.Clone(knownExprKindClasses)
+	clear(knownExprKindClasses)
+	defer maps.Copy(knownExprKindClasses, saved)
+	f()
+}
+
 // An expression lowered at a kind its record disagrees with in a way no
 // listed class covers fails the lowering, naming the expression's position
 // and both answers. With the class listed, the same program lowers.
 func TestVerifyExprKind_AnUnlistedDisagreementFails(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "main.nomi")
-	src := `pub opaque struct Bag<T>
+	lower := lowerForVerifier(t, `fn main()
+    d: Display = Iter.loop(Set[1, 2], fn s -> if True then break s else s)
+    dbg Display.to_string(d)
+end
+`)
+	if failure := lower(); failure != "" {
+		t.Fatalf("the program does not lower with every class listed: %s", failure)
+	}
+	var failure string
+	withoutExprKindClasses(func() { failure = lower() })
+	want := "the checker records it as Display (Display)"
+	if !strings.Contains(failure, "main.nomi:2:") || !strings.Contains(failure, want) {
+		t.Fatalf("lowering with the class unlisted failed with %q, want it to name line 2 and %q", failure, want)
+	}
+}
+
+// A function value of an impl function whose `where` bound the instance it
+// is taken in meets (`Bag.add` inside `Bag<Int>`'s `from`) is the plain
+// function its record names, and `True` and a name a `Bool.False(x)` pattern
+// binds are Bools: every expression agrees with its record, no class listed.
+func TestVerifyExprKind_BoundFunctionValuesAndBoolVariantsAgree(t *testing.T) {
+	lower := lowerForVerifier(t, `pub opaque struct Bag<T>
     items: List<T>
 end
 
@@ -122,36 +174,22 @@ impl Bag<T>
     end
 end
 
+fn flip(b: Bool) -> Bool
+    case b
+        Bool.False(x) -> x
+        Bool.True(_) -> False
+    end
+end
+
 fn main()
     dbg Bag.from([1, 2]) |> Bag.items()
+    t = True
+    dbg flip(t)
 end
-`
-	if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	p, err := Analyze(path)
-	if err != nil {
-		t.Fatalf("the front end rejects this, so the test checks nothing: %v", err)
-	}
-	lower := func() (failure string) {
-		defer func() {
-			if r := recover(); r != nil {
-				failure = fmt.Sprint(r)
-			}
-		}()
-		if _, _, err := GenerateIR(p); err != nil {
-			return err.Error()
-		}
-		return ""
-	}
-	if failure := lower(); failure != "" {
-		t.Fatalf("the program does not lower with every class listed: %s", failure)
-	}
-	cause := knownExprKindClasses[exprKindBoundFuncValue]
-	delete(knownExprKindClasses, exprKindBoundFuncValue)
-	defer func() { knownExprKindClasses[exprKindBoundFuncValue] = cause }()
-	want := "main.nomi:7:48: the builder lowers this FieldAccess at (Bag, Int) -> Bag, and the checker records it as (Bag<T>, T) -> Bag<T> (an unsupported type)"
-	if failure := lower(); !strings.Contains(failure, want) {
-		t.Fatalf("lowering with the class unlisted failed with %q, want it to name %q", failure, want)
+`)
+	var failure string
+	withoutExprKindClasses(func() { failure = lower() })
+	if failure != "" {
+		t.Fatalf("the program does not lower with no class listed: %s", failure)
 	}
 }

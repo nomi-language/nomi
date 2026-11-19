@@ -283,13 +283,20 @@ type fnSig struct {
 	// instance identifies the concrete function produced from a mono template.
 	// Its source declaration is shared by every specialization.
 	instance *monoInst
-	// ifaceFrame binds, for a call filling an interface function's
-	// parameter defaults, the interface's and the function's type
-	// parameters at the type arguments the checker instantiated the call
-	// at (ifaceDefaultFrameAt); nil when the call fills none. ifaceTypes
-	// is the same binding as the checker's types, nil where it has none.
-	ifaceFrame map[string]kind
-	ifaceTypes map[string]analysis.Type
+	// defaultFrame binds, for a call filling a generic callee's parameter
+	// defaults, the callee's type parameters (an interface function's and
+	// its interface's) at the type arguments the checker instantiated the
+	// call at (ifaceDefaultFrameAt, callFrameAt); nil when the call fills
+	// none or an instance of the callee binds them (instance).
+	// defaultTypes is the same binding as the checker's types, nil where
+	// it has none.
+	defaultFrame map[string]kind
+	defaultTypes map[string]analysis.Type
+	// defaultSelfType is, for a call filling an interface function's
+	// defaults, the checker's type of the implementor its `self` is (the
+	// call's type argument for the interface's SelfParam), nil where the
+	// call has no record of it (an accessor a dispatch reaches).
+	defaultSelfType analysis.Type
 }
 
 // local is a Nomi name in scope, with its kind.
