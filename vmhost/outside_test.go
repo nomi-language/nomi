@@ -265,7 +265,7 @@ end
 // The walk is conservative, and each chain says why a call counts: a call
 // in a branch never taken, a function passed as a value and never called,
 // an implementation whose type is never built, and a Display body reached
-// because main renders a list. A module imported and never called reaches
+// because main renders a value held as a Display. A module imported and never called reaches
 // nothing.
 func TestOutsideCalls_EdgeKindsSayWhyACallCounts(t *testing.T) {
 	cases := []struct {
@@ -376,10 +376,14 @@ impl Display for Shell
 end
 
 fn main()
-    io.print([1, 2])
+    io.print(show(Shell{program: "ls"}))
+end
+
+fn show(d: Display) -> String
+    "${d}"
 end
 `, []string{
-			"std::process | program | main.nomi:12:23 | call process.run | main(root) > Shell.to_string(display)",
+			"std::process | program | main.nomi:12:23 | call process.run | main(root) > show(call) > Shell.to_string(display)",
 			"std::io | program | main.nomi:17:13 | call io.print | main(root)",
 		}},
 	}
@@ -453,6 +457,10 @@ fn helper()
     io.print("call")
 end
 
+fn show(d: Display) -> String
+    "${d}"
+end
+
 fn greet_all(g: Greeter) -> String
     Greeter.greet(g)
 end
@@ -462,9 +470,9 @@ fn main()
     run = fn -> io.print("value")
     run()
     _ = greet_all(Loud{n: limit})
-    io.print([1, 2])
+    io.print(show(Loud{n: 3}))
     io.inspect(Loud{n: 2})
-    _ = Loud{n: 1} == Loud{n: 2}
+    _ = [Loud{n: 1}] == [Loud{n: 2}]
 end
 
 test "a case"
