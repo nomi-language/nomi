@@ -12,9 +12,10 @@ import (
 )
 
 // The reach walk's table edges are typed (reach.go, heldTypes): an
-// instruction that renders, compares or hashes a value reaches the Display,
-// Equatable and Hashable bodies of the declared types the value's type is
-// or holds, at any depth, and every one only where the type does not bound
+// instruction that renders, compares or hashes a value, or reports it in an
+// assertion's `values:` row, reaches the Display, Equatable, Hashable and
+// hand-written Debug bodies of the declared types the value's type is or
+// holds, at any depth, and every one only where the type does not bound
 // them. Each program here runs on a counting machine and is held to the walk
 // as TestReach_EveryEnteredFunctionIsReached holds the corpus (soundness):
 // every body the run entered was reached. And each names the bodies the run
@@ -97,6 +98,27 @@ impl Hashable for Other
     end
 end
 
+struct Shown
+    n: Int
+end
+
+impl Debug for Shown
+    fn inspect(s: Shown) -> String
+        "shown ${s.n}"
+    end
+end
+
+struct Quiet
+    n: Int
+end
+
+impl Debug for Quiet
+    fn inspect(q: Quiet) -> String
+        io.print("inspected")
+        "quiet ${q.n}"
+    end
+end
+
 fn show(d: Display) -> String
     "${d}"
 end
@@ -134,10 +156,23 @@ end
 		{"a key held as an interface",
 			"fn main()\n    xs: List<Equatable> = [Key{n: 1}, Key{n: 1}]\n    io.inspect(xs == [Key{n: 1}])\nend\n",
 			nil, nil, []string{"equal(main.Other)"}},
+		{"an assertion's row of a type with a hand-written Debug",
+			"fn main() -> Result<Unit, AssertionFailure>\n    assert Shown{n: 1} == Shown{n: 2}\n    Ok(Unit)\nend\n",
+			[]string{"inspect(main.Shown)"}, []string{"inspect(main.Quiet)"}, nil},
+		{"an assertion's row of a value held as an interface",
+			"fn main() -> Result<Unit, AssertionFailure>\n    xs: List<Equatable> = [Key{n: 1}]\n    assert xs == [Key{n: 2}]\n    Ok(Unit)\nend\n",
+			nil, nil, []string{"inspect(main.Quiet)"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "main.nomi")
-			if err := os.WriteFile(path, []byte(decls+tc.main), 0o644); err != nil {
+			src := decls + tc.main
+			if strings.Contains(tc.main, "AssertionFailure") {
+				// A main that asserts returns its failure, whose type is
+				// imported only where it is named.
+				src = strings.Replace(src, "import std::io\n",
+					"import\n    std::io\n    std::assertions.AssertionFailure\nend\n", 1)
+			}
+			if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			s := &soundness{t: t}

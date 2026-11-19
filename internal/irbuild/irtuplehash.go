@@ -87,6 +87,9 @@ func partCheckerType(st analysis.Type, sk kind, i int) analysis.Type {
 		return containerArg(t.TypeArgs)
 	case *analysis.StructType:
 		return containerArg(t.TypeArgs)
+	case *analysis.DistinctType:
+		// A generic host type: a Vector's element.
+		return containerArg(t.TypeArgs)
 	case *analysis.ListType:
 		return containerArg([]analysis.Type{t.Elem})
 	case *analysis.MapType:
@@ -102,6 +105,40 @@ func partCheckerType(st analysis.Type, sk kind, i int) analysis.Type {
 					return f.Type
 				}
 			}
+		}
+	}
+	return nil
+}
+
+// preludePayloadType is the checker type of a payload of kind pk of a
+// value of sk, a prelude enum instance whose checker type is st: the type
+// argument the payload is (`Some`'s T, `Err`'s E), by partCheckerType. Nil
+// when st is nil or the payload is no type argument of sk.
+func preludePayloadType(st analysis.Type, sk, pk kind) analysis.Type {
+	_, args, ok := stdRecvParts(sk)
+	if !ok {
+		return nil
+	}
+	for i, a := range args {
+		if a == pk {
+			return partCheckerType(st, sk, i)
+		}
+	}
+	return nil
+}
+
+// embeddedVariantType is the declared type of the `embeds` variant named
+// name of st, a non-generic enum's checker type: the struct or distinct
+// itself, where variantPayloadType answers a wrapping distinct's inner
+// type. Nil when st is nil, generic or has no such variant.
+func embeddedVariantType(st analysis.Type, name string) analysis.Type {
+	et, ok := analysis.ResolveTypeVar(st).(*analysis.EnumType)
+	if !ok || len(et.TypeParams) > 0 {
+		return nil
+	}
+	for _, v := range et.Variants {
+		if v.Name == name && v.Kind == analysis.VariantEmbedded {
+			return v.Embedded
 		}
 	}
 	return nil

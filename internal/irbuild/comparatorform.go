@@ -30,36 +30,24 @@ type comparatorPick struct {
 // container's impl at k, or std's own function. The zero pick where the
 // record names none the builder can make a value of.
 func (bl *irScalarBuilder) recordedComparator(k kind, kt analysis.Type) comparatorPick {
-	g := bl.g
-	c := g.stdIfaceCallRecord(stdComparable, "compare", 2, kt).Callee
-	if c.Form == analysis.OperatorStructural {
+	r := bl.recordedIfaceFnAt(stdComparable, "compare", k, kt, []kind{k, k}, stdEnumKind(stdEnumOrdering))
+	switch {
+	case r.structural:
 		if k.tag == tagTuple && bl.tupleComparable(k, kt) {
 			return comparatorPick{tuple: true}
 		}
-		return comparatorPick{}
-	}
-	if c.Kind != analysis.CalleeImpl || isNilNode(c.Decl) {
-		return comparatorPick{}
-	}
-	if og, it := g.recordedImplItem(c.Decl, nil, k); it != nil {
-		if og == g {
-			if comparesAt(it, k) {
-				return comparatorPick{local: it}
-			}
-			return comparatorPick{}
+	case r.local != nil:
+		if comparesAt(r.local, k) {
+			return comparatorPick{local: r.local}
 		}
-		call := &ast.Call{Args: []ast.Node{nil, nil}}
-		args := irQualArgs{temps: []ir.Temp{ir.NoTemp, ir.NoTemp}, kinds: []kind{k, k}, mobile: []bool{true, true}, ok: true}
-		if p := bl.recordedItemPlan(call, args, og, it, "Comparable.compare"); p != nil && p.result == stdEnumKind(stdEnumOrdering) {
-			return comparatorPick{sibling: p.sym}
+	case r.sym != nil:
+		return comparatorPick{sibling: r.sym}
+	case r.template != nil:
+		return comparatorPick{sibling: bl.g.comparatorInstance(r.template, k, kt)}
+	case r.std != nil:
+		if compareSignature(r.std, k) && comparatorBody(r.std) {
+			return comparatorPick{std: r.std}
 		}
-		return comparatorPick{}
-	}
-	if f := g.stdInsts.stdTemplateOf(c.Std); f != nil {
-		return comparatorPick{sibling: g.comparatorInstance(f, k, kt)}
-	}
-	if f := g.stdFuncByID(c.Std); f != nil && compareSignature(f, k) && comparatorBody(f) {
-		return comparatorPick{std: f}
 	}
 	return comparatorPick{}
 }

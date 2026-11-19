@@ -450,6 +450,32 @@
 // distinct site, and TestIRGolden_RecordsMatchTheVM holds the count to
 // `maxComparatorSites`, a count that only goes down.
 //
+// A rendering of a container, a tuple or a record (`dbg`, `Debug.inspect`,
+// `io.debug`) names the Debug body of each nested declared part for rt's
+// renderer (`nestedDebugImpls`, ir.Render's DebugImpls): std's own impl of
+// a std type, the instance of std's generic impl, a distinct's or a
+// declared type's impl, and an `embeds` variant's value's. Each part has
+// its checker type within the whole (`partCheckerType`, a prelude enum's
+// payload by `preludePayloadType`, an `embeds` variant's by
+// `embeddedVariantType`), and its body is the one the checker's record of
+// `Debug.inspect` at that type names (`recordedDebugBody`, through
+// `recordedIfaceFnAt`, the resolution the comparator reads too). The
+// part's kind decides only how it renders: a container, a tuple and a
+// prelude enum through their parts, and a distinct or marker whose Debug
+// is synthesized and not opaque as rt's structural `Meters(1)`
+// (`distinctDebugStructural`). The record of a type declared in a body,
+// which no impl can name, answers structurally: the builder writes that
+// type's universal Debug itself, and its kind names it, as it names the
+// body of a part with no checker type. Two arms name a set of bodies no
+// single record answers: a part held as an interface value, which renders
+// through every implementor's body (`existentialDebugImpls`, an index
+// query over the program's impls and boxes), and an `Iter<T>` part, which
+// renders as any source it may view. Under substVerify `noteDebugImpl`
+// counts each choice by distinct site, and TestIRGolden_RecordsMatchTheVM
+// holds those two arms, the parts of a type declared in a body and the
+// parts with no checker type to `maxDebugImplSites`, counts that only go
+// down.
+//
 // A std function is one declaration in each parse of its module
 // (`sameDecl`: one analysis.StdFunc, wherever it sits; an impl's
 // function is told from a sibling impl's by its impl's interface and type
