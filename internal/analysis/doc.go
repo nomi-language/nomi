@@ -387,7 +387,13 @@
 // `b.Show`) where the type implements another interface of the name, else
 // by its name. The missing-impl, bound and conversion messages and the
 // checker's typef all use it, and a derive is offered only for the std
-// interface derive writes (derivableInterface). The call's dispatch record
+// interface derive writes (derivableInterface). Every help that offers an
+// impl block writes it through implBlockHelp: a bound's with the bound's
+// arguments (`impl Scale<Int> for Other`), and a missing-impl report's
+// with the type parameters the interface's declaration lists, which the
+// demand carries (Recording.IfaceTypeParams, filled by RecordManifest),
+// so the report over stored facts says `impl Scale<N> for Other` with no
+// declaration at hand. The call's dispatch record
 // (attachDispatchImpl) takes only an impl of that declaration. A demand
 // that knows the interface only by a name the prelude reserves (an
 // operator's, an interpolation's Display) asks for any interface of the

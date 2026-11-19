@@ -6701,6 +6701,7 @@ func (e *stateEncoder) stRecording(x *Recording) {
 	e.str(string(x.Op))
 	e.str(string(x.TypeOrigin))
 	e.str(string(x.IfaceOrigin))
+	e.str(string(x.IfaceTypeParams))
 }
 
 func (d *stateDecoder) stRecording(x *Recording) {
@@ -6710,6 +6711,7 @@ func (d *stateDecoder) stRecording(x *Recording) {
 	x.Op = string(d.str())
 	x.TypeOrigin = string(d.str())
 	x.IfaceOrigin = string(d.str())
+	x.IfaceTypeParams = string(d.str())
 }
 
 func (e *stateEncoder) stRefinedLiteral(x *RefinedLiteral) {
@@ -9788,4 +9790,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "7d44b7e69002c5f3"
+const stateCodecDigest = "23e09e32e6b92aec"
