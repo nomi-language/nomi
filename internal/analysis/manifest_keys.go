@@ -12,6 +12,7 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/suggest"
 )
 
 // The keys nomi.toml accepts are manifestFile's: each table is a field with
@@ -83,7 +84,7 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 			for name := range tables {
 				names = append(names, name)
 			}
-			if near := ClosestName(k[0], names); near != "" {
+			if near := suggest.Closest(k[0], names); near != "" {
 				return fmt.Errorf("%s: nomi.toml has no [%s] table; did you mean [%s]?", at, k[0], near)
 			}
 			return fmt.Errorf("%s: nomi.toml has no [%s] table; its tables are %s", at, k[0], tableList(tables))
@@ -97,7 +98,7 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 		if about := tableKeysText(k[0]); about != "" {
 			return fmt.Errorf("%s: [%s] has no key `%s`; %s", at, table, key, about)
 		}
-		if near := ClosestName(key, keys); near != "" {
+		if near := suggest.Closest(key, keys); near != "" {
 			return fmt.Errorf("%s: [%s] has no key `%s`; did you mean `%s`?", at, table, key, near)
 		}
 		return fmt.Errorf("%s: [%s] has no key `%s`; its keys are %s", at, table, key, keyList(keys))

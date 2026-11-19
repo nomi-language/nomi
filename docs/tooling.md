@@ -784,7 +784,7 @@ rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
 
 The load refuses a program that reaches more from anything the Go program can run: `main`, the boot, every function the entry file declares (`Call` may call any of them) and the test cases. The error is a `*vmhost.CapabilityError`, whose text is the diagnostics above, in the words `the host allows nothing outside the program` or `the host lets no module bind Go`, and whose `Calls` hold each call's name, site and chain. `Run`, `Test` and `Call` hold the program again, and the project's own `nomi.toml` lists apply too. The list does not confine what it cannot see: the files `vmhost.WithFileSystem` gives the program, the Go program's own host functions once allowed, what a Go binding does inside, a nested program `std::compiler` runs once that is allowed, and time and memory, which `vmhost.WithStop` and the contexts passed to `Run` and `Call` bound.
 
-A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A compiled program records no Go import path, so there a Go binding is named by its key, `host:<key>`, and a `go:` name is an error. Neither knows the std modules, so a misspelled std name allows nothing rather than failing. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
+A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A compiled program records no Go import path, so there a Go binding is named by its key, `host:<key>`, and a `go:` name is an error. A std name that is no std module is an error that names the nearest, as in `nomi.toml`. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
 
 ### Project mode
 
@@ -1867,9 +1867,10 @@ not take is an error result naming it: `` nomi_load_with has no option
 
   A name listed twice, a name of another form, a `go:` name and a `host:`
   name are errors: a compiled program records no Go import path, and a
-  host function's key goes in `"host"`. A misspelled std module is not
-  caught: the reactor carries no list of std modules, so `std::fss` allows
-  nothing. A refused load leaves no program, so the runner may load again.
+  host function's key goes in `"host"`. So is a name that is no std
+  module, in the words `nomi.toml`'s lists use: `` nomi_load_with's "std"
+  names std::fss, which is not a std module (did you mean "std::fs"?) ``.
+  A refused load leaves no program, so the runner may load again.
 - `"host"` (`nomi_load_with`): the keys of the host functions linked into
   the runner that the program may call, each as its table registers it,
   without `host:` (`["lookup"]`). A runner `nomi build --target wasip1/wasm`

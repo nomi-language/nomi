@@ -7,44 +7,17 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/modcache"
-	"github.com/nomi-language/nomi/std"
 )
 
 // Capabilities is nomi.toml's [capabilities] table: what a program, and
 // each module it requires, may reach outside the machine
 // (OutsideCallsNotAllowed).
 type Capabilities = analysis.Capabilities
-
-// stdNames is StdCapabilityNames, worked out once.
-var stdNames struct {
-	once  sync.Once
-	names []string
-}
-
-// StdCapabilityNames is every std name a [capabilities] list may hold,
-// sorted: `std::` and each std module a program can import, as the import
-// writes it, which is what an outside call into std is named by
-// (OutsideCall.Name). A module none of whose functions reaches outside is
-// among them: telling those apart needs the whole stdlib lowered, which a
-// check does not do, and allowing one allows nothing.
-func StdCapabilityNames() []string {
-	stdNames.once.Do(func() {
-		for _, m := range std.Shared().ModuleNames() {
-			if _, internal := analysis.InternalStdModule(m); internal || m == "prelude" {
-				continue
-			}
-			stdNames.names = append(stdNames.names, "std::"+strings.ReplaceAll(m, "/", "::"))
-		}
-		sort.Strings(stdNames.names)
-	})
-	return stdNames.names
-}
 
 // manifestPath is the program's nomi.toml, where a diagnostic about its
 // lists goes, and its text, nil for a manifest staged in memory.
@@ -84,7 +57,7 @@ func (p *Program) capabilityListProblems() Diagnostics {
 	}
 	checkNamesIn := func(path string, data []byte, list string, names []string, key ...string) {
 		for _, name := range names {
-			if problem, hint := unknownStdName(name); problem != "" {
+			if problem, hint := capability.UnknownStdName(name); problem != "" {
 				at(path, data, analysis.ManifestEntryLine(data, name, key...), fmt.Sprintf("[capabilities] %s names %s, %s", list, name, problem), hint)
 			}
 		}
@@ -153,28 +126,6 @@ func (p *Program) requiredPaths() []string {
 	return required
 }
 
-// unknownStdName is what is wrong with name, an entry of the right form
-// (capability.NameProblem), when it names no std module a program can
-// import, as the end of a message that names it, with a hint; both are ""
-// when name names one.
-func unknownStdName(name string) (problem, hint string) {
-	valid := StdCapabilityNames()
-	if slices.Contains(valid, name) {
-		return "", ""
-	}
-	// The nearest module by its own name, so the shared `std::` does not
-	// make a far one look close.
-	modules := make([]string, len(valid))
-	for i, v := range valid {
-		modules[i] = strings.TrimPrefix(v, "std::")
-	}
-	hint = "name a std module as an import writes it, such as std::fs"
-	if near := analysis.ClosestName(strings.TrimPrefix(name, "std::"), modules); near != "" {
-		hint = fmt.Sprintf("did you mean %q?", "std::"+near)
-	}
-	return "which is not a std module", hint
-}
-
 // unknownModule is what is wrong with module, an entry of a list of the
 // modules that may bind Go (nomi.toml's `go` and `go_in_tests`, WithGo) or
 // a key under [capabilities.modules], when it is neither the project
@@ -220,8 +171,7 @@ func (p *Program) hostHolds(n NotAllowed) bool {
 func (p *Program) hostCapabilityProblem() error {
 	if p.cfg.held {
 		err := capability.CheckHostList("vmhost.WithCapabilities", "vmhost.WithHosts", "Go is allowed by module, not by package: pass the module that binds it to vmhost.WithGo", p.cfg.allowed,
-			func() (map[string]bool, error) { return hostKeys(p.cfg.hosts) },
-			unknownStdName)
+			func() (map[string]bool, error) { return hostKeys(p.cfg.hosts) })
 		if err != nil {
 			return err
 		}
