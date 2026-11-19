@@ -106,6 +106,21 @@
 // module's own under its entry (neededBy). A name none of them reaches says
 // so (nothingReaches). References answer the same calls, at their callees.
 //
+// Each open nomi.toml has a hint, tagged unnecessary, at each std name its
+// lists hold that `nomi capabilities --check` reports unused: the changes
+// from its tables to the tightest ones (analysis.CapabilityChanges) that
+// --check holds them to (vmhost.HeldChanges), each a removal of a name
+// from a list of std names (unusedHints). The message says why: nothing
+// the list holds reaches it, only the tests reach a name std holds, or std
+// already allows a name std_in_tests holds. Its fix, offered from the
+// code actions in nomi.toml (manifestFixes), writes the tables without the
+// name with the writer `nomi capabilities --write` uses
+// (analysis.CapabilitiesFix), moving a name only the tests reach to
+// std_in_tests. The hints are published under their own source
+// (unusedSource) after each change (reachChanged), the newest refresh
+// winning, and cleared when the file closes. A project with a program
+// that does not check has none.
+//
 // # What a call reaches
 //
 // A lowering run keeps, beside the document's diagnostics and fixes and

@@ -117,7 +117,7 @@ func runCapabilities(w io.Writer, args []string) error {
 	tight := r.Tightest()
 	report := capabilitiesReport{r: r, tight: tight, changes: analysis.CapabilityChanges(r.Lists, tight)}
 	if parsed.check {
-		report.changes = heldChanges(report.changes, r.Lists)
+		report.changes = vmhost.HeldChanges(report.changes, r.Lists)
 	}
 	if parsed.write {
 		if report.written, err = writeTightest(r, tight, report.changes); err != nil {
@@ -179,41 +179,6 @@ func reachOf(path string, report io.Writer) (*vmhost.Reach, error) {
 		return nil, errCheckFailed
 	}
 	return r, nil
-}
-
-// heldChanges is changes without the ones --check does not hold the
-// tables to, since leaving them out is a choice and not a difference: a
-// table the file leaves out, [capabilities.deps]' ceiling when the table
-// leaves out its std, and the entry of a dependency the table gives none,
-// which only the ceiling and the dependency's own table hold, unless
-// entries_required asks every dependency for one. A dependency the table
-// does give an entry is held to the tightest one, like every list.
-func heldChanges(changes []analysis.CapabilityChange, lists *vmhost.Capabilities) []analysis.CapabilityChange {
-	if lists == nil {
-		return changes
-	}
-	var out []analysis.CapabilityChange
-	for _, c := range changes {
-		self := c.List == analysis.ListSelf || strings.HasPrefix(c.List, analysis.ListSelf+".")
-		switch {
-		case self && lists.Self == nil:
-		case !self && lists.Deps == nil:
-		case self:
-			out = append(out, c)
-		case (c.List == analysis.ListDepsStd || c.List == analysis.ListDepsStdInTests) && lists.Deps.Std == nil:
-		case c.List == analysis.ListDepsModules && c.Change == "add" && !lists.Deps.EntriesRequired && !hasEntry(lists, c.Module):
-		default:
-			out = append(out, c)
-		}
-	}
-	return out
-}
-
-// hasEntry reports whether lists give module an entry under
-// [capabilities.deps.modules].
-func hasEntry(lists *vmhost.Capabilities, module string) bool {
-	_, has := lists.Deps.Modules[module]
-	return has
 }
 
 // moduleReach is what one dependency's own files reach, as the report

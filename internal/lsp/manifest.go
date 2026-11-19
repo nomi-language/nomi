@@ -31,6 +31,7 @@ type manifestEdits struct {
 // its own diagnostics, and rechecks what reads it once the edits pause.
 func (s *Server) setManifest(uri, text string) {
 	analysis.SetEditedManifest(uriToPath(uri), text)
+	s.unused.opened(uri)
 	s.publishManifestText(uri, text)
 	e := &s.manifestEdits
 	e.mu.Lock()
@@ -48,6 +49,7 @@ func (s *Server) setManifest(uri, text string) {
 // what the disk's text says, and rechecks what reads it.
 func (s *Server) closeManifest(uri string) {
 	analysis.ClearEditedManifest(uriToPath(uri))
+	s.closeUnused(uri)
 	e := &s.manifestEdits
 	e.mu.Lock()
 	if t := e.timers[uri]; t != nil {

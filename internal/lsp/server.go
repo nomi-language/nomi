@@ -42,7 +42,10 @@ type Server struct {
 	manifestEdits manifestEdits
 	// reaches holds what each project's programs reach, which a nomi.toml's
 	// hover, references and hints read (manifest_reach.go).
-	reaches         projectReaches
+	reaches projectReaches
+	// unused holds the open nomi.toml files and their hints' fixes
+	// (manifest_reach.go).
+	unused          unusedNames
 	notify          glsp.NotifyFunc // captured for background notifications
 	cancelPropagate context.CancelFunc
 	propagateMu     sync.Mutex
@@ -337,7 +340,7 @@ func (s *Server) textDocumentDidSave(ctx *glsp.Context, params *protocol.DidSave
 		return nil
 	}
 	// What the project's programs reach is read from disk (manifest_reach.go).
-	s.reaches.changed()
+	s.reachChanged()
 	text := ""
 	if params.Text != nil {
 		text = *params.Text
@@ -537,7 +540,7 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 		if !isNomiURI(uri) {
 			continue
 		}
-		s.reaches.changed()
+		s.reachChanged()
 
 		switch event.Type {
 		case protocol.FileChangeTypeCreated:

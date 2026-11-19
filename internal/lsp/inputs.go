@@ -188,7 +188,7 @@ func isManifestURI(uri string) bool {
 // (analyzedlowering.Memo). What the projects' programs reach is worked out
 // again when next asked (projectReaches).
 func (s *Server) manifestChanged(uri string) {
-	s.reaches.changed()
+	s.reachChanged()
 	if s.notify == nil {
 		return
 	}

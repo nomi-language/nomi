@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -23,9 +25,188 @@ import (
 // from the Nomi files as they are on disk, with the editor's text of
 // nomi.toml. Hover on a std name shows the calls that need it, as `nomi
 // capabilities --why` prints them, and references answer those calls.
-// The answer is worked out once per project and kept until a nomi.toml or
-// a Nomi file changes (projectReaches.changed). A project with a program
-// that does not check has no answer, since what it reaches is unknown.
+// A std name that nothing a list holds reaches, the name `nomi
+// capabilities --check` reports unused (vmhost.HeldChanges), is a hint at
+// the name in each open nomi.toml, with a fix that takes it out
+// (unusedHints). The answer is worked out once per project and kept until
+// a nomi.toml or a Nomi file changes (projectReaches.changed), which
+// publishes the hints again (reachChanged). A project with a program that
+// does not check has no answer, since what it reaches is unknown, and no
+// hints.
+
+// reachChanged drops what the projects' programs reach (projectReaches)
+// and publishes each open nomi.toml's hints again: a nomi.toml or a Nomi
+// file changed.
+func (s *Server) reachChanged() {
+	s.reaches.changed()
+	u := &s.unused
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	for uri := range u.open {
+		u.open[uri]++
+		go s.publishUnused(uri, u.open[uri])
+	}
+}
+
+// unusedNames holds the open nomi.toml files, each with the count of its
+// hints' refreshes, and the fixes of the hints published in each.
+type unusedNames struct {
+	mu    sync.Mutex
+	open  map[string]int
+	fixes map[string][]parser.ParseError
+}
+
+// opened notes that the nomi.toml at uri is open in an editor; its hints
+// follow on the next change (reachChanged), which an open's recheck is.
+func (u *unusedNames) opened(uri string) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.open == nil {
+		u.open, u.fixes = map[string]int{}, map[string][]parser.ParseError{}
+	}
+	if _, ok := u.open[uri]; !ok {
+		u.open[uri] = 0
+	}
+}
+
+// closeUnused forgets the closed nomi.toml at uri and clears its hints.
+func (s *Server) closeUnused(uri string) {
+	u := &s.unused
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	delete(u.open, uri)
+	delete(u.fixes, uri)
+	s.publishInputDiagnostics(unusedSource(uri), nil)
+}
+
+// fixesIn are the fixes of the hints published in the nomi.toml at uri.
+func (u *unusedNames) fixesIn(uri string) []parser.ParseError {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.fixes[uri]
+}
+
+// manifestFixes are the fixes the code actions in the nomi.toml at uri
+// offer: those of its hints (unusedHints).
+func (s *Server) manifestFixes(uri string) []parser.ParseError {
+	return s.unused.fixesIn(uri)
+}
+
+// unusedSource is the source key the hints in the nomi.toml at uri are
+// kept under (inputDiagnostics.bySource).
+func unusedSource(uri string) string { return "unused " + uri }
+
+// publishUnused publishes the hints in the open nomi.toml at uri
+// (unusedHints), unless a later refresh, seq being this one's, or a close
+// came first.
+func (s *Server) publishUnused(uri string, seq int) {
+	defer recoverPanic("publishing what nothing reaches in "+uri, nil)
+	r := s.reaches.of(filepath.Dir(uriToPath(uri)))
+	text, _ := s.contentForURI(protocol.DocumentUri(uri))
+	diags, fixes := unusedHints(r, uriToPath(uri), text)
+	u := &s.unused
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if at, open := u.open[uri]; !open || at != seq {
+		return
+	}
+	u.fixes[uri] = fixes
+	s.publishInputDiagnostics(unusedSource(uri), map[string][]protocol.Diagnostic{uri: diags})
+}
+
+// unusedHints are the hints in text, the nomi.toml at path, r being what
+// its project's programs reach: one at each std name a list holds that
+// `nomi capabilities --check` reports unused (vmhost.HeldChanges), saying
+// why (unusedName), and the fix of each, which writes the tables without
+// it; none for no r or a text that does not parse.
+func unusedHints(r *vmhost.Reach, path, text string) ([]protocol.Diagnostic, []parser.ParseError) {
+	if r == nil {
+		return nil, nil
+	}
+	data := []byte(text)
+	m, err := analysis.ParseManifestIn(filepath.Dir(path), data)
+	if err != nil || m.Capabilities == nil {
+		return nil, nil
+	}
+	lists, tight := m.Capabilities, r.Tightest()
+	lines := newLineIndex(text)
+	severity := protocol.DiagnosticSeverityHint
+	source := "nomi"
+	var diags []protocol.Diagnostic
+	var fixes []parser.ParseError
+	for _, c := range vmhost.HeldChanges(analysis.CapabilityChanges(lists, tight), lists) {
+		if c.Change != "remove" || c.Name == "" || !isStdList(c.List) {
+			continue
+		}
+		key := append([]string{"capabilities"}, strings.Split(c.List, ".")...)
+		if c.List == analysis.ListDepsModules {
+			key = append(key, c.Module)
+		}
+		line := analysis.ManifestEntryLine(data, c.Name, key...)
+		if line == 0 {
+			continue
+		}
+		lineText, _ := lines.line(uint32(line - 1))
+		start, end := 0, len(lineText)
+		if i := strings.Index(lineText, fmt.Sprintf("%q", c.Name)); i >= 0 {
+			start, end = i, i+len(c.Name)+2
+		}
+		message, title, to := unusedName(lists, tight, c)
+		diags = append(diags, protocol.Diagnostic{
+			Range: lines.utf16Range(posRange(line, start+1, line, end+1)), Severity: &severity, Source: &source,
+			Message: message, Tags: []protocol.DiagnosticTag{protocol.DiagnosticTagUnnecessary},
+		})
+		if fix, err := analysis.CapabilitiesFix(path, data, title, to); err == nil {
+			fixes = append(fixes, parser.ParseError{Line: line, Col: start + 1, Message: message, Fix: fix})
+		}
+	}
+	return diags, fixes
+}
+
+// unusedName is what a hint says of c, a name lists holds that the
+// tightest tables tight do not, the title of its fix and the tables the
+// fix writes: lists without the name. A name std holds that only the tests
+// reach moves to std_in_tests, and a name std_in_tests holds that std
+// allows already is said to be.
+func unusedName(lists, tight *vmhost.Capabilities, c analysis.CapabilityChange) (message, title string, to *vmhost.Capabilities) {
+	to = lists.Clone()
+	without := func(names []string) []string {
+		return slices.DeleteFunc(slices.Clone(names), func(n string) bool { return n == c.Name })
+	}
+	message = nothingReaches(c.List, c.Module, c.Name)
+	_, key, _ := strings.Cut(c.List, ".")
+	title = fmt.Sprintf("Remove %s from %s", c.Name, key)
+	// std and std_in_tests of the table c is in, as lists has and tight
+	// would have them.
+	var std, inTests *[]string
+	var tightStd, tightInTests []string
+	switch c.List {
+	case analysis.ListSelfStd, analysis.ListSelfStdInTests:
+		std, inTests, tightStd, tightInTests = &to.Self.Std, &to.Self.StdInTests, tight.Self.Std, tight.Self.StdInTests
+	case analysis.ListDepsStd, analysis.ListDepsStdInTests:
+		std, inTests, tightStd, tightInTests = &to.Deps.Std, &to.Deps.StdInTests, tight.Deps.Std, tight.Deps.StdInTests
+	default:
+		to.Deps.Modules[c.Module] = without(to.Deps.Modules[c.Module])
+		return message, fmt.Sprintf("Remove %s from the entry for %s", c.Name, c.Module), to
+	}
+	switch {
+	case strings.HasSuffix(c.List, "_in_tests"):
+		*inTests = without(*inTests)
+		if slices.Contains(tightStd, c.Name) {
+			message = fmt.Sprintf("std already allows %s to the tests", c.Name)
+		}
+	case slices.Contains(tightInTests, c.Name):
+		*std = without(*std)
+		if !slices.Contains(*inTests, c.Name) {
+			*inTests = append(*inTests, c.Name)
+			title = fmt.Sprintf("Move %s to std_in_tests", c.Name)
+		}
+		message = fmt.Sprintf("only the tests reach %s, which std_in_tests is for", c.Name)
+	default:
+		*std = without(*std)
+	}
+	return message, title, to
+}
 
 // projectReaches holds what each project's programs reach, by the
 // project's root.

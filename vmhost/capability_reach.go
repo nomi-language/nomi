@@ -290,6 +290,43 @@ func (r *Reach) WriteWhy(w io.Writer, name string, calls []WhyCall, limit int) {
 	}
 }
 
+// HeldChanges is changes, from lists to the tightest tables
+// (analysis.CapabilityChanges), without those `nomi capabilities --check`
+// does not hold the tables to, since leaving them out is a choice and not
+// a difference: a table the file leaves out, [capabilities.deps]' ceiling
+// when the table leaves out its std, and the entry of a dependency the
+// table gives none, which only the ceiling and the dependency's own table
+// hold, unless entries_required asks every dependency for one. A dependency
+// the table does give an entry is held to the tightest one, like every
+// list. Nil lists hold nothing back.
+func HeldChanges(changes []analysis.CapabilityChange, lists *Capabilities) []analysis.CapabilityChange {
+	if lists == nil {
+		return changes
+	}
+	var out []analysis.CapabilityChange
+	for _, c := range changes {
+		self := c.List == analysis.ListSelf || strings.HasPrefix(c.List, analysis.ListSelf+".")
+		switch {
+		case self && lists.Self == nil:
+		case !self && lists.Deps == nil:
+		case self:
+			out = append(out, c)
+		case (c.List == analysis.ListDepsStd || c.List == analysis.ListDepsStdInTests) && lists.Deps.Std == nil:
+		case c.List == analysis.ListDepsModules && c.Change == "add" && !lists.Deps.EntriesRequired && !hasEntry(lists, c.Module):
+		default:
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// hasEntry reports whether lists give module an entry under
+// [capabilities.deps.modules].
+func hasEntry(lists *Capabilities, module string) bool {
+	_, has := lists.Deps.Modules[module]
+	return has
+}
+
 // callCount is "1 call" or "n calls".
 func callCount(n int) string {
 	if n == 1 {
