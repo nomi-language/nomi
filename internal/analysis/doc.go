@@ -988,8 +988,10 @@
 // A declared type's own structure is not among the parts: a struct's
 // fields, an enum's variants, an interface's functions, a distinct type's
 // Inner and MoreParents. A recursive declaration reaches itself through
-// them, so a walk that needs one reads it by name (containsTypeVar and a
-// distinct type's Inner, distinctCycle).
+// them, so a walk that needs one reads it by name (containsTypeVar, and
+// the two cycle checks, distinctCycle over a distinct type's Inner and
+// valueCycle over what a value must hold, which run the one walk
+// typeCycle).
 //
 // Two types are walked in step through pairedTypeChildren, which answers
 // the parts of each, position by position, when the two have the same
