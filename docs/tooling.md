@@ -305,23 +305,18 @@ comment `# binds Go`, or `# binds Go in tests` when only the tests reach
 its bindings. In a table the file already has, it changes only
 what differs, and keeps the file's order, comments and blank lines:
 
-- Comment lines directly above a key, with no blank line between, belong
-  to it, and so does a comment on its line. A key that stays keeps them,
-  and a key that goes takes them with it: the entry of a module the
-  program no longer loads, or a list other than `std` that no longer
-  holds a name.
-- When a list changes, the names it keeps stay in their order and the new
-  ones follow. In a list written one name per line, each name keeps its
-  comments the same way, and a new name gets a line of its own at the
-  end. A list written any other way is written again whole, and a comment
-  inside it goes.
-- A comment that belongs to no key stays where it is, and so does a run of
-  blank lines with a line of the table still after it. When removing a key
-  brings two runs of blank lines together, the first stays.
-- A key the table lacks goes after the keys it has, with no comment but
-  the one above for Go, and after a blank line when blank lines separate
-  the table's keys.
-- `require_module_lists` stays as the file has it.
+- A comment on a key's line, or directly above it with no blank line
+  between, belongs to that key. It stays while the key stays and goes when
+  the key goes: the entry of a module the program no longer loads, or a
+  list other than `std` that no longer holds a name.
+- A list keeps the names it had, in their order, and new names follow. In a
+  list written one name per line, each name keeps its own comments. A list
+  laid out any other way is written again whole, and a comment inside it
+  goes.
+- A comment that belongs to no key stays where it is, and blank lines
+  between keys that both stay are kept.
+- A key the table lacks goes after the keys it has, with no comment but the
+  one above for Go. `require_module_lists` stays as the file has it.
 
 Every line outside the two tables stays as it was, and a table the file
 lacks is added at its end. A file with CRLF line endings gets them on the
@@ -341,7 +336,7 @@ chain a refusal's help gives:
 
 ```
 1 call reaches std::fs:
-  rules.nomi:4:5 in example.com/pricing
+  rules.nomi:4:5 in lib.example/pricing
     reached from `main`; `main` calls `load`
 ```
 
@@ -362,7 +357,7 @@ built.
   "go_in_tests": [],
   "modules": [
     {"path": "example.com/app", "project": true, "std": ["std::instant", "std::io"], "std_tests_only": ["std::instant"], "binds_go": false},
-    {"path": "example.com/pricing", "std": ["std::fs"], "std_tests_only": [], "binds_go": false}
+    {"path": "lib.example/pricing", "std": ["std::fs"], "std_tests_only": [], "binds_go": false}
   ],
   "table": {"changes": [{"change": "add", "list": "std", "name": "std::fs"}], "refused": 1},
   "written": false,
@@ -563,12 +558,12 @@ Every key `nomi.toml` accepts:
 | `[i18n]` | `catalogs` | The catalog directory under the module root; `locales` when left out. |
 | `[i18n]` | `web_embedded` | The locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
 | `[money]` | `custom_currencies` | The custom currencies the module's literals may write ([`[money]`](#money)). |
-| `[capabilities]` | `std` | The std modules the program may reach outside itself through ([Capability lists](#capability-lists)). |
-| `[capabilities]` | `std_in_tests` | The std modules its tests may reach besides. |
+| `[capabilities]` | `std` | The std modules the program may reach ([Capability lists](#capability-lists)). |
+| `[capabilities]` | `std_in_tests` | More std modules that only its tests may reach. |
 | `[capabilities]` | `go` | The modules whose Nomi code may bind Go. |
-| `[capabilities]` | `go_in_tests` | The modules whose code may bind Go in tests besides. |
+| `[capabilities]` | `go_in_tests` | More modules whose code may bind Go, in tests only. |
 | `[capabilities]` | `require_module_lists` | Whether every module the program's code comes from must have a std list. |
-| `[capabilities.modules]` | a module's path | The std modules a required module's own files, or the project's own outside its tests, may reach. |
+| `[capabilities.modules]` | a module's path | The std modules that module's own files may reach: a module the project requires, or the project itself. |
 
 Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In `[capabilities]`, whose keys differ by a word, it says what each key holds instead. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
 
@@ -1520,6 +1515,8 @@ The walk counts a call in a branch the program never takes, so `--allow-unsuppor
 
 A project with Go bindings is checked the same way, over the std calls it reaches. A Go binding itself carries no class: what a bound Go function does is opaque to the compiler, and whether its package builds for the target is for Go to decide (above). A bound function that reads a file in a `js/wasm` module reaches Go's in-memory file system there, as std::fs's calls do.
 
+A class is about what a target can do. What a project lets its program reach, on any target, is a [capability list](#capability-lists).
+
 `nomi build --web` of a program that reaches `files` prints one line, `` nomi build --web: this program uses files; in the browser it sees only the files run's "files" option gives it ``.
 
 ### Compiled programs and `nomi-vm`
@@ -1801,9 +1798,8 @@ options, so `nomi_load_with` with none is `nomi_load`. A key the export does
 not take is an error result naming it: `` nomi_load_with has no option
 "allow"; its options are "std", "host" and "timeout_ms" ``.
 
-- `"std"` (`nomi_load_with`): the std modules the program may reach outside
-  itself through, named as a [capability list](#capability-lists)'s `std`
-  names them (`std::io`, `std::fs`, `std::startup`). An empty array allows
+- `"std"` (`nomi_load_with`): the std modules the program may reach, named
+  as a [capability list](#capability-lists)'s `std` names them (`std::io`, `std::fs`, `std::startup`). An empty array allows
   nothing; without the key these calls are not held. The load refuses,
   before the program runs anything, a program that reaches an outside call
   the names do not allow from `main`, the boot or any exported function.

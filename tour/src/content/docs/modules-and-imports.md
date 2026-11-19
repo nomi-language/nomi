@@ -547,10 +547,10 @@ std = ["std::io"]
 Total: 59.97
 -->
 
-A list can also hold each dependency on its own, under
-`[capabilities.modules]`. Here `app` holds its dependency `prices` to
-nothing, since it only computes. A new version of `prices` also reports
-each use to a server, so the program does not run:
+Under `[capabilities.modules]` a module gets a list of its own, for the
+calls its own files make. Here `app` holds its own code to output and its
+dependency `prices` to nothing, since `prices` only computes. A new version
+of `prices` also reports each use to a server, so the program does not run:
 
 ```nomi-run error
 // FILE: app/main.nomi
