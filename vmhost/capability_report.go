@@ -14,8 +14,10 @@ import (
 	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/vm"
+	"github.com/nomi-language/nomi/std"
 )
 
 // CapabilityNotAllowedCode is the Code of the diagnostic for an outside
@@ -458,11 +460,12 @@ func (p *Program) shownAt(c OutsideCall) (path string, line, col int) {
 }
 
 // shownSpan is shownAt with the end of the call's callee, one past its last
-// byte; the end is the start when the program holds no syntax for the call.
+// byte; the end is the start when there is no syntax for the call
+// (syntaxOf).
 func (p *Program) shownSpan(c OutsideCall) (path string, line, col, endLine, endCol int) {
 	path, line, col = c.at.File(), c.at.Line(), c.at.Col()
 	endLine, endCol = line, col
-	if call, ok := nodeAt(p.modulePath(path), line, col).(*ast.Call); ok {
+	if call, ok := nodeAtIn(p.syntaxOf(path), line, col).(*ast.Call); ok {
 		if l, c := leftmost(call.Func); l > 0 {
 			line, col = l, c
 			endLine, endCol = l, c
@@ -472,4 +475,33 @@ func (p *Program) shownSpan(c OutsideCall) (path string, line, col, endLine, end
 		}
 	}
 	return path, line, col, endLine, endCol
+}
+
+// syntaxOf is the syntax of the program's file at path: its module's, or,
+// for a file whose syntax the program does not hold (a program relinked
+// from kept objects holds at most its entry's), its text (sourceOf)
+// parsed, once. Nil for a std file and for a text that does not parse.
+func (p *Program) syntaxOf(path string) []ast.Node {
+	if m := p.modulePath(path); m != nil && m.Nodes != nil {
+		return m.Nodes
+	}
+	if path == "" || std.IsSourcePath(path) {
+		return nil
+	}
+	p.parsedMu.Lock()
+	defer p.parsedMu.Unlock()
+	if nodes, done := p.parsed[path]; done {
+		return nodes
+	}
+	var nodes []ast.Node
+	if text, err := p.sourceOf(path); err == nil {
+		if parsed, err := parser.Parse(lexer.Lex(text)); err == nil {
+			nodes = parsed
+		}
+	}
+	if p.parsed == nil {
+		p.parsed = map[string][]ast.Node{}
+	}
+	p.parsed[path] = nodes
+	return nodes
 }

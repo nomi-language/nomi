@@ -773,11 +773,15 @@
 // Two hand-written switches are held to the AST's node types, so a node
 // type added later cannot fall out of one: nodeForms (nodeforms.go) gives
 // every node type its forms, TestEveryNodeTypeHasAForm holds lowerNode's
-// arms to the types classed a value and irScalarBlock's to those classed a
+// arms to the types classed a value and leadStatement's to those classed a
 // statement, and what falls out of either panics. importKind's switch over
 // a kind's tag is held to the tags the same way
 // (TestImportKindHasAnArmForEveryTag). irScalarBlock answers a tail for
-// every block, so no caller asks whether it did.
+// every block, so no caller asks whether it did. A block's last statement
+// that the table classes a statement and not a value (a binding, a
+// destructure, a `defer`, `subtests`, a declaration) is lowered by
+// leadStatement as any earlier statement is, and the block's tail is Unit,
+// the type the checker gives a body ending in a statement.
 //
 // The value domain (irValueDomainKind) is the kinds a lowered value may
 // have: a call operand (irCallOperandKind), or the diverged marker of a

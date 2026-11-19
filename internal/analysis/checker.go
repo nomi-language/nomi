@@ -5429,14 +5429,18 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		// Without this arm `fn f() { struct Cfg { port: Int = "x" } ... }` is
 		// the bypass for the whole check.
 		c.checkStructDefFieldDefaults(n)
-		// nil, not TypeUnit: these arms previously fell to the switch's
-		// `default: return nil`, and a block whose final statement is a type
-		// declaration would otherwise change its inferred result type.
-		return nil
+		return TypeUnit
 
 	case *ast.EnumDef:
 		c.checkEnumDefFieldDefaults(n)
-		return nil
+		return TypeUnit
+
+	case *ast.TypeDef, *ast.TypeAlias, *ast.InterfaceDef, *ast.ImportStmt:
+		// A declaration in a body is a statement, and a statement's value
+		// is Unit: a body that ends in one returns Unit, as one ending in
+		// a binding or a `defer` does (spec §9 *Statements and the Unit
+		// rule*).
+		return TypeUnit
 
 	case *ast.StructLit:
 		return c.checkStructLit(n)
@@ -5965,7 +5969,9 @@ const NoTypeMemberCode = "no-type-member"
 // checkImplReceiverDeclared reports an impl block whose receiver names no
 // type, at the name: `impl Greeter for Peon` with no `Peon` declared. Its
 // functions were otherwise registered for a type nothing can hold, and a
-// same-owner call into them reached the IR builder.
+// same-owner call into them reached the IR builder. A receiver that writes
+// type arguments the type does not take (`impl S<Int>` for `struct S`) is
+// reported the same way.
 func (c *checker) checkImplReceiverDeclared(n *ast.ImplBlock) {
 	if n.Receiver == nil {
 		return
@@ -5977,7 +5983,7 @@ func (c *checker) checkImplReceiverDeclared(n *ast.ImplBlock) {
 		// there; resolving it here records its type.
 		return
 	}
-	if te, isTypeErr := err.(TypeError); isTypeErr && te.Code == UnknownTypeCode {
+	if te, isTypeErr := err.(TypeError); isTypeErr && (te.Code == UnknownTypeCode || te.Code == TypeArgCountCode) {
 		c.report(te)
 		return
 	}
@@ -5990,7 +5996,9 @@ func (c *checker) checkImplReceiverDeclared(n *ast.ImplBlock) {
 // and, when that fails, skips every conformance check, and the builder
 // reports only an interface name that is not declared. So the block was
 // accepted and its functions registered under an interface instantiation no
-// one could name, which a `+` on the receiver then reached.
+// one could name, which a `+` on the receiver then reached. When every
+// argument resolves, a header that writes more or fewer than the interface
+// takes is reported at the interface's name (checkArity).
 func (c *checker) checkImplInterfaceArgsResolve(n *ast.ImplBlock) {
 	te := n.Interface
 	if q, ok := te.(*ast.QualifiedType); ok {
@@ -6001,11 +6009,22 @@ func (c *checker) checkImplInterfaceArgsResolve(n *ast.ImplBlock) {
 		return
 	}
 	blockTP, _ := buildImplBlockTypeParams(c.fa, c.reg, n)
+	argsResolve := true
 	for _, arg := range g.Params {
 		if _, err := ResolveTypeExpr(arg, c.reg, blockTP, nil); err != nil {
+			argsResolve = false
 			if typeErr, isTypeErr := err.(TypeError); isTypeErr {
 				c.report(typeErr)
 			}
+		}
+	}
+	if !argsResolve {
+		return
+	}
+	// The interface takes as many type arguments as the header writes.
+	if _, err := ResolveTypeExpr(n.Interface, c.reg, blockTP, nil); err != nil {
+		if typeErr, isTypeErr := err.(TypeError); isTypeErr && typeErr.Code == TypeArgCountCode {
+			c.report(typeErr)
 		}
 	}
 }
