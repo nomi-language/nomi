@@ -337,7 +337,9 @@ only how the table differs, the same `missing` and `unused` lines and the
 line about `nomi check`, and exits 1 when there is any. A table with a
 name the program needs and lacks fails, as `nomi check` does, and so does
 a table with a name nothing reaches, so a table cannot grow without the
-change that needs it. An exact table prints one line and exits 0. A
+change that needs it. A module the table gives no entry is held by `std`
+alone, which is a choice and not a difference, unless
+`require_module_lists` is set. An exact table prints one line and exits 0. A
 project with no `[capabilities]` table has nothing to hold, which
 `--check` says, and exits 0. With `--format json` it prints the object
 below and exits the same way.

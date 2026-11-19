@@ -454,6 +454,14 @@ func TestCapabilities_Check(t *testing.T) {
 		t.Errorf("--check with the tightest table:\n%s\nwant stdout:\n%s", exact, want)
 	}
 
+	// A table with no entry for a module holds that module by std alone,
+	// which --check does not count as a difference.
+	listsOnly, _, _ := strings.Cut(capabilitiesTable, "[capabilities.modules]")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+listsOnly)
+	if r := runNomiIn(t, app, "off", "capabilities", "--check"); r.exit != 0 || r.stdout != "nomi.toml's [capabilities] table allows exactly what the program reaches\n" {
+		t.Errorf("--check with the tightest lists and no module entries:\n%s", r)
+	}
+
 	wider := strings.Replace(capabilitiesTable, `std = ["std::fs", "std::io"]`, `std = ["std::fs", "std::io", "std::net"]`, 1)
 	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+wider)
 	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 0 {

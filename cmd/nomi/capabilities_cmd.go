@@ -115,6 +115,9 @@ func runCapabilities(w io.Writer, args []string) error {
 	}
 	tight := r.Tightest()
 	report := capabilitiesReport{r: r, tight: tight, changes: tableChanges(r.Lists, tight)}
+	if parsed.check {
+		report.changes = heldChanges(report.changes, r.Lists)
+	}
 	if parsed.write {
 		if report.written, err = writeTightest(r, tight, report.changes); err != nil {
 			return err
@@ -249,6 +252,25 @@ func tableChanges(old, to *vmhost.Capabilities) []tableChange {
 		}
 	}
 	return append(adds, removes...)
+}
+
+// heldChanges is changes without the entries --check does not hold a table
+// to: a module the table gives no entry is held by `std` alone, which is a
+// choice and not a difference, unless the table's require_module_lists
+// asks every module for one. A module the table does give an entry is held
+// to the tightest one, like every list.
+func heldChanges(changes []tableChange, lists *vmhost.Capabilities) []tableChange {
+	if lists == nil || lists.RequireModuleLists {
+		return changes
+	}
+	var out []tableChange
+	for _, c := range changes {
+		if _, has := lists.Modules[c.Module]; c.List == "modules" && c.Change == "add" && !has {
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
 }
 
 // moduleReach is what one module's own files reach, as the report prints it.
