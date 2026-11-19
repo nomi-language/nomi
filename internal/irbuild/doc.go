@@ -1117,8 +1117,8 @@
 // block implements (`ifaceInstArgs`), which the std generic interface a
 // program's block binds into (`stdProgInst`) and a generic interface a
 // solved type names (`projectIfaceInst`) carry too; the call's
-// `calleeTypedArgs` for a generic interface's parameter default
-// (`ifaceDefaultFrameAt`, `fnSig.ifaceTypes`). An entry that reads a kind
+// `calleeTypedArgs` for a generic callee's parameter default
+// (`ifaceDefaultFrameAt`, `callFrameAt`, `fnSig.defaultTypes`). An entry that reads a kind
 // off something the checker typed reads the type at the same place: an
 // operand's type in ExprTypes (`operandCheckerType`) for a std container
 // impl a receiver selects, a std interface default's `self` and the value
@@ -1371,7 +1371,14 @@
 // and the function's type parameters at the type arguments the checker
 // instantiated the call at (`ifaceDefaultFrameAt`, through
 // `calleeTypeArgs`), which the call's signature carries to the accessor
-// (`fnSig.ifaceFrame`). A call whose record lacks one declines.
+// (`fnSig.defaultFrame`). A call whose record lacks one declines. The
+// defaults of any generic callee no instance of which is lowered at the
+// call (an impl function of a generic type's instance) are lowered in the
+// same kind of frame, binding every type parameter the call's record
+// instantiates (`callFrameAt`, `defaultInFrame`), and an interface
+// function's defaults lowered in its own file are lowered for the call's
+// implementor as the interface's default bodies are (`paramDefaultSelf`,
+// `gen.defaultSelf`), so a read of `self` in one is the implementor's.
 //
 // # Std interface defaults
 //

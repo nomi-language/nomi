@@ -1475,6 +1475,14 @@ func (g *gen) projectStdEnum(ty *analysis.EnumType) (kind, bool) {
 			return stdEnumKind(i), true
 		}
 	}
+	// A named payload (`std/tasks.Failure`) is the same kind of shared def,
+	// reached by the checker's type of `Outcome.Failed`'s payload whether or
+	// not the program names it.
+	for _, s := range namedPayloadSpecs {
+		if s.origin == ty.Origin && s.nomi == ty.Name {
+			return named(s.def()), true
+		}
+	}
 	return kindInvalid, false
 }
 
