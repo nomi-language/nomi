@@ -143,14 +143,11 @@ b	-	irScalarBuilder.codepointLiteral | false | k == kindInvalid#1	ircodepoint.go
 b	-	irScalarBuilder.codepointCaseTest | false | sk != codepointKind()#1	ircodepoint.go:32	-	checker rejects a codepoint literal pattern over a non-Codepoint subject; nested codepoint patterns lower (g5/m_pat.nomi)
 a	-	irScalarBuilder.compare | computed | return bare()#1	ircompare.go:68	expect,irbuild	
 a	-	irScalarBuilder.compare | false | bl.b != at ¦¦ len(bl.b.Instrs()) != n#1	ircompare.go:127	irbuild	
-d	conversion	irScalarBuilder.compareOperands | false | !ok ¦¦ lk != rk#1	ircompare.go:267	-	gapTupleEmptyListEquality's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
-a	-	irScalarBuilder.compareOperands | false | lk != kindInt && lk != kindFloat && lk != kindBool#1	ircompare.go:311	expect	
+d	conversion	irScalarBuilder.compareOperands | false | !ok ¦¦ lk != rk#1	ircompare.go:252	-	gapTupleEmptyListEquality's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
+a	-	irScalarBuilder.ordering | false | unguarded#1	ircompare.go:317	expect	
 a	-	irScalarBuilder.shortCircuit | false | !ok ¦¦ lk != kindBool#1	ircompare.go:387	irbuild	
 b	-	irScalarBuilder.shortCircuit | false | !ok ¦¦ (rk != kindBool && rk != kindDiverged)#1	ircompare.go:421	-	the checker types both operands of `and` and `or` as Bool; !ok passes on the right operand's own decline
 a	-	irScalarBuilder.shortCircuit | false | !ok ¦¦ rk != kindBool#1	ircompare.go:430	irbuild	
-d	plan	irScalarBuilder.rankedCall | false | p == nil ¦¦ p.result != stdEnumKind(stdEnumOrdering)#1	ircompare.go:498	-	the plan of the compare an ordering operator's record names (recordedCallPlan), or the one its kind selects with no record; every recorded ordering operator over the golden programs, the stdlib and the corpus planned
-b	-	irScalarBuilder.unrecordedCompareCall | false | it == nil#1	ircompare.go:514	-	an impl Comparable block supplies compare, which has no default, so the checker rejects a block without one
-d	route	irScalarBuilder.unrecordedCompareCall | false | sym == nil#1	ircompare.go:526	-	an ordering operator with no record (a frame with no checker type) over a kind no impl was found for; no program found
 d	conversion	irScalarBuilder.concurrent | false | !agree ¦¦ !child.settleConcurrentTries(tries, k)#1	irconc.go:103	-	could not find a concurrent body whose `try`/`return` kinds disagree after checking
 a	-	irScalarBuilder.taskCall | false | !args.ok ¦¦ fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0#1	irconc.go:135	irbuild	
 b	-	irScalarBuilder.taskCall | false | handle.tag != tagList ¦¦ handle.comp == nil#1	irconc.go:153	-	checker types await_all's argument as List<Task<U>>

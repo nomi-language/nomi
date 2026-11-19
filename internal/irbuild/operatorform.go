@@ -2,15 +2,18 @@ package irbuild
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// operatorRoute is how the builder lowered an ordering, an arithmetic
-// operator or a `~~~`, whatever its record says (irScalarBuilder.op). An
-// operator whose lowering declines has none. `==` and `!=` are lowered by
-// a switch on their record (equality), which nothing holds to it.
+// operatorRoute is how the builder lowered an arithmetic operator or a
+// `~~~`, whatever its record says (irScalarBuilder.op), and how an impl
+// machineImpls lists is lowered instead of called. An operator whose
+// lowering declines has none. `==`, `!=` and the orderings are lowered by
+// a switch on their record (equality, ordering), which nothing holds to
+// it.
 type operatorRoute uint8
 
 const (
@@ -19,8 +22,7 @@ const (
 	// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape; over
 	// Lists, the concatenation `List.concat` is the host operation of.
 	routeNative
-	// routeStructural compares by the operands' shape: a tuple part by
-	// part.
+	// routeStructural compares by the operands' shape (machineImpls).
 	routeStructural
 	// routeImpl calls an impl's function: the program's, std's, or one
 	// chosen by kind.
@@ -85,16 +87,14 @@ type operatorPair struct {
 	route  operatorRoute
 }
 
-// operatorPairs is every (record, route) pair an ordering, an arithmetic
-// operator or a `~~~` may make. A pair not listed fails the run: an
-// ordering over interface values (answerDispatched) has no route, and no
-// impl of those operators' interfaces is one machineImpls computes by
-// shape (answerMachineStructural).
+// operatorPairs is every (record, route) pair an arithmetic operator or
+// a `~~~` may make. A pair not listed fails the run: no impl of those
+// operators' interfaces is one machineImpls computes by shape
+// (answerMachineStructural).
 var operatorPairs = map[operatorPair]operatorClass{
-	{answerStdImpl, routeImpl}:          {name: "std impl, called", agreed: true},
-	{answerDerivedImpl, routeImpl}:      {name: "derived impl, called", agreed: true},
-	{answerProgramImpl, routeImpl}:      {name: "program impl, called", agreed: true},
-	{answerStructural, routeStructural}: {name: "structural, structural", agreed: true},
+	{answerStdImpl, routeImpl}:     {name: "std impl, called", agreed: true},
+	{answerDerivedImpl, routeImpl}: {name: "derived impl, called", agreed: true},
+	{answerProgramImpl, routeImpl}: {name: "program impl, called", agreed: true},
 	// An impl the machine computes itself, lowered by the route
 	// machineImpls gives it: Int's, Float's, Decimal's and String's
 	// operators and Bool's derived ones natively. Lowered by another
@@ -107,18 +107,45 @@ var operatorPairs = map[operatorPair]operatorClass{
 	{answerWritten, routeNative}: {name: "written, native", byDesign: true},
 }
 
-// unrecordedEqualities are the answers of an `==` or `!=` with no record
-// equality can read, which declines it: one the builder wrote with none
-// carried onto it (carryOperator), one nothing answers, and one over a
-// type parameter its instance does not resolve. Each is a class of the
-// operator census (noteUnrecordedEquality), held to a maximum that only
-// goes down (maxOperatorFormSites).
-var unrecordedEqualities = []operatorAnswer{answerWritten, answerNone, answerPerInstance}
+// operatorFamily is a family of operators one switch on the operator's
+// record lowers: `==` and `!=` (equality), the orderings (ordering).
+type operatorFamily string
 
-// unrecordedEqualityClass is the operator census's class of an `==` or
-// `!=` whose record has the answer a.
-func unrecordedEqualityClass(a operatorAnswer) string {
-	return "equality, " + operatorAnswerNames[a]
+const (
+	familyEquality operatorFamily = "equality"
+	familyOrdering operatorFamily = "ordering"
+)
+
+// unreadAnswers are, for each family, the answers of an operator whose
+// switch has no arm that reads them, which declines it: one the builder
+// wrote with no record carried onto it (carryOperator), one nothing
+// answers, one over a type parameter its instance does not resolve, and
+// an ordering over interface values. Each is a class of the operator
+// census (noteUnreadOperator), held to a maximum that only goes down
+// (maxOperatorFormSites).
+var unreadAnswers = map[operatorFamily][]operatorAnswer{
+	familyEquality: {answerWritten, answerNone, answerPerInstance},
+	familyOrdering: {answerWritten, answerNone, answerPerInstance, answerDispatched},
+}
+
+// unreadClass is the operator census's class of an operator of the
+// family f whose record has the answer a.
+func unreadClass(f operatorFamily, a operatorAnswer) string {
+	return string(f) + ", " + operatorAnswerNames[a]
+}
+
+// noteUnreadOperator counts, under substVerify, the declined operator t
+// of the family f in the operator census when its record is one f's
+// switch has no arm for (unreadAnswers), under that answer's class
+// (unreadClass).
+func (g *gen) noteUnreadOperator(t ast.Node, f operatorFamily) {
+	if !substVerify || t == nil || g.srcFA() == nil {
+		return
+	}
+	if a := g.operatorAnswerOf(t); slices.Contains(unreadAnswers[f], a) {
+		line, col := nodePos(t)
+		operatorCensus.note(g, unreadClass(f, a), line, col)
+	}
 }
 
 // beginOperator starts lowering an operator: it answers the lowering an

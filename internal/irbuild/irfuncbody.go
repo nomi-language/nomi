@@ -544,8 +544,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 
 	case *ast.Binary:
 		if _, arithmetic := irArithOps[t.Op]; arithmetic {
-			// A comparison's route is held in `comparison`; see
-			// operatorform.go.
+			// A comparison is lowered by its record (equality,
+			// ordering); see operatorform.go.
 			outer := bl.beginOperator()
 			v, k, mobile, ok := bl.binary(t)
 			bl.endOperator(t, ok, outer)

@@ -17,7 +17,7 @@ package irbuild
 //     (recordedCallPlan).
 //
 // An operator with no record the switch can read declines and is counted
-// (noteUnrecordedEquality): one the builder writes with none carried
+// (noteUnreadOperator): one the builder writes with none carried
 // onto it (carryOperator), one nothing answers, and one over a type
 // parameter its instance does not resolve. `!=` is `ir.Not` over `==`'s
 // answer, or the comparison's own OpNe.
@@ -62,7 +62,7 @@ func (bl *irScalarBuilder) equality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 			return v, true
 		}
 	}
-	bl.g.noteUnrecordedEquality(t)
+	bl.g.noteUnreadOperator(t, familyEquality)
 	return ir.NoTemp, false
 }
 
@@ -822,7 +822,7 @@ func (g *gen) operatorRecord(t ast.Node) *analysis.OperatorUse {
 // the record of at, the `a == b` the builder writes for it, until done is
 // called: by the impl t reaches, for t's first operand's type, or by
 // shape or by dispatch as t is. A record of another form carries nothing,
-// and at then has none (noteUnrecordedEquality).
+// and at then has none (noteUnreadOperator).
 func (g *gen) carryOperator(at *ast.Binary, t *ast.Call) (done func()) {
 	c := g.calleeAt(t)
 	var use *analysis.OperatorUse
@@ -843,19 +843,4 @@ func (g *gen) carryOperator(at *ast.Binary, t *ast.Call) (done func()) {
 	}
 	g.carriedOperators[at] = use
 	return func() { delete(g.carriedOperators, at) }
-}
-
-// noteUnrecordedEquality counts, under substVerify, the declined `==` or
-// `!=` t in the operator census when it has no record equality can read,
-// under why (unrecordedEqualityClass): one the builder wrote with no
-// record carried onto it, one nothing answers, and one over a type
-// parameter its instance does not resolve.
-func (g *gen) noteUnrecordedEquality(t ast.Node) {
-	if !substVerify || t == nil || g.srcFA() == nil {
-		return
-	}
-	if a := g.operatorAnswerOf(t); slices.Contains(unrecordedEqualities, a) {
-		line, col := nodePos(t)
-		operatorCensus.note(g, unrecordedEqualityClass(a), line, col)
-	}
 }

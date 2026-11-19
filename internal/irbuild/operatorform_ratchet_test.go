@@ -9,13 +9,14 @@ import (
 )
 
 // maxOperatorFormSites is how many distinct source sites of each known
-// disagreement between an operator's record and the route the builder
-// lowers it by (verifyOperatorForm, operatorPairs), and of each `==` or
-// `!=` with no record its switch can read (unrecordedEqualities), the
-// programs TestIRGolden_RecordsMatchTheVM runs reach. Each count only
-// goes down. An `==` the builder writes for a call carries the call's
-// record (carryOperator), and an operator over a type parameter resolves
-// at its instance's checker types (checkSubstCensus).
+// disagreement between an arithmetic operator's or a `~~~`'s record and
+// the route the builder lowers it by (verifyOperatorForm,
+// operatorPairs), and of each `==`, `!=` or ordering with no record its
+// switch reads (unreadAnswers), the programs
+// TestIRGolden_RecordsMatchTheVM runs reach. Each count only goes down.
+// An `==` the builder writes for a call carries the call's record
+// (carryOperator), and an operator over a type parameter resolves at its
+// instance's checker types (checkSubstCensus).
 // Agreed pairs and pairs by design are counted and logged, not held: an
 // impl called as its record names it, an impl the machine computes
 // itself lowered natively (Int's `+`, List's `+` as its concatenation),
@@ -24,11 +25,15 @@ var maxOperatorFormSites = map[string]int{
 	"equality, no record (written by the builder)": 0,
 	"equality, no record (unanswered)":             0,
 	"equality, per instance, unresolved":           0,
+	"ordering, no record (written by the builder)": 0,
+	"ordering, no record (unanswered)":             0,
+	"ordering, per instance, unresolved":           0,
+	"ordering, dispatched":                         0,
 }
 
 // heldOperatorClasses are the classes maxOperatorFormSites holds: every
 // pair of operatorPairs neither agreed nor by design, and every class of
-// an unrecorded equality.
+// an operator a switch has no arm for.
 func heldOperatorClasses() map[string]bool {
 	held := map[string]bool{}
 	for _, c := range operatorPairs {
@@ -36,8 +41,10 @@ func heldOperatorClasses() map[string]bool {
 			held[c.name] = true
 		}
 	}
-	for _, a := range unrecordedEqualities {
-		held[unrecordedEqualityClass(a)] = true
+	for f, answers := range unreadAnswers {
+		for _, a := range answers {
+			held[unreadClass(f, a)] = true
+		}
 	}
 	return held
 }

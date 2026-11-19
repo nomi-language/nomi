@@ -392,9 +392,9 @@
 // (`operatorImplStd`: a std body's own, or at an instance the program's
 // parse the instance's types are from), and an
 // operator whose record names a row takes the row's route: `binary` and
-// `bitwiseNot` lower the machine's operation, and an ordering's route
-// that calls an impl (`rankedCompare`) is not taken. A by-impl record of
-// any other impl is a call of it. `TestMachineImplsAreComplete` requires
+// `bitwiseNot` lower the machine's operation, and `equality` and
+// `ordering` compare natively or by shape. A by-impl record of any other
+// impl is a call of it. `TestMachineImplsAreComplete` requires
 // a row for every std operator impl only the machine computes (a `host
 // fn` no host table binds, a body that is its own operator, which a call
 // of the impl from its own body would reach again), and
@@ -412,33 +412,42 @@
 // else std's function planned as the operator's call). The kind chooses
 // only the IR shape of a comparison by shape. An `==` the builder writes
 // for a call (`Maybe.equal(a, b)`, `Equatable.equal(a, b)` over a type
-// with no impl) carries the call's record (`carryOperator`). An `==` with
-// no record the switch can read declines: under substVerify
-// `noteUnrecordedEquality` counts it by why it has none
-// (`unrecordedEqualities`), and TestIRGolden_RecordsMatchTheVM holds
-// each class to `maxOperatorFormSites`, a count that only goes down.
+// with no impl) carries the call's record (`carryOperator`).
+//
+// `<`, `<=`, `>` and `>=` are one switch on the record too (`ordering`,
+// ircompare.go): by an impl the machine computes natively (Int's,
+// Float's and Bool's compare), an ir.Compare of the scalar; by shape, a
+// tuple's lexicographic chain (`tupleRankedCompare`); by any other impl,
+// a call of the compare the record names (`rankedCompare`) and a test of
+// the rank of the Ordering it answers. An ordering by dispatch, over two
+// interface values, has no arm.
+//
+// An operator with no record its switch reads declines: under
+// substVerify `noteUnreadOperator` counts it by its family and by why
+// (`unreadAnswers`: written by the builder with no record carried onto
+// it, unanswered, per instance and unresolved, and an ordering by
+// dispatch), and TestIRGolden_RecordsMatchTheVM holds each class to
+// `maxOperatorFormSites`, a count that only goes down.
 //
 // An operator over a type parameter (OperatorPerInstance) is read inside
 // an instance at the instance's types (`operatorUse` over
 // `operatorUseAt`, analysis.FileAnalysis.OperatorUseAt): the record an
 // operator written at those types has, std's `host fn` for a primitive
 // included, an impl of several of a type's narrowed by the interface's
-// type arguments there, or a structural comparison. An ordering or an
-// arithmetic operator over interface values, or one the builder wrote
-// itself, names no impl: it is selected at the instance's kinds
-// (`instanceOperatorImpl`, `stdlibOperatorFor`, `unrecordedCompareCall`),
-// a selection a recorded operator never reaches; there too an impl the
-// kinds select that `machineImpls` lists is not called
-// (`machineComputes`). `TestOperatorNameTestsOnlyGoDown` counts the
-// tests of a name left in the operator-lowering files.
+// type arguments there, or a structural comparison. An arithmetic
+// operator over interface values, or one the builder wrote itself, names
+// no impl: it is selected at the instance's kinds
+// (`instanceOperatorImpl`, `stdlibOperatorFor`), a selection a recorded
+// operator never reaches; there too an impl the kinds select that
+// `machineImpls` lists is not called (`machineComputes`).
+// `TestOperatorNameTestsOnlyGoDown` counts the tests of a name left in
+// the operator-lowering files.
 //
-// Each route an ordering, an arithmetic operator or a `~~~` takes notes
-// itself (`irScalarBuilder.op`) in `compareOperands`, `binary` and
-// `bitwiseNot`: natively, structurally or through an impl. Every
-// ordering passes through `comparison` once its operands are lowered,
-// and every arithmetic operator and `~~~` through its arm of
-// `lowerNode`; there, under substVerify, `verifyOperatorForm` holds the
-// route to the record (`operatorUseAt`, a by-impl record split by the
+// Each route an arithmetic operator or a `~~~` takes notes itself
+// (`irScalarBuilder.op`) in `binary` and `bitwiseNot`: natively or
+// through an impl. Every arithmetic operator and `~~~` passes through its
+// arm of `lowerNode`; there, under substVerify, `verifyOperatorForm`
+// holds the route to the record (`operatorUseAt`, a by-impl record split by the
 // route `machineImpls` gives its impl and else by whose impl it names).
 // Each (record, route) pair is listed in `operatorPairs` as agreed (an
 // impl the machine computes lowered natively, any other impl called), by
@@ -602,9 +611,9 @@
 // (`stdProgHeldType`), answered by the routine that kind takes, since
 // the kind names what is held. A value held no way an interface value is
 // fails. An ordering over two interface values has no dispatching route:
-// the checker rejects one written (spec §12 *Interface values*), and
-// `compareOperands` declines one in an instance whose type argument is an
-// interface type.
+// the checker rejects one over an interface that does not require
+// Comparable (spec §12 *Interface values*), and `ordering` declines one
+// over values held as `Comparable`, which the checker accepts.
 //
 // Two sites lower bodies the checker never checked, and mark them so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count, with
