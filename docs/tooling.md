@@ -253,6 +253,9 @@ checked, and a summary last.
   edits as a quick fix.
 - A `"type":"file"` record's `status` is `ok` or `failed`; a file checked
   through an importer that loads it names it as `through`.
+- A program with Go bindings gives the same records. When the Go it binds
+  does not compile, the error is one record with code `go-build-failed`,
+  whose message is the Go compiler's report.
 
 The exit status is the same as in text mode.
 
