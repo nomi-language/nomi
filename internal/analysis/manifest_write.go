@@ -3,8 +3,11 @@ package analysis
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/nomi-language/nomi/internal/parser"
 )
 
 // Writing nomi.toml's [capabilities] tables: the package doc, "nomi.toml".
@@ -374,4 +377,86 @@ func tomlList(prefix string, names []string, suffix string) []string {
 		out = append(out, "    "+q+",")
 	}
 	return append(out, "]")
+}
+
+// CapabilityAdd is one name a fix adds to one list of [capabilities]: List
+// is std, std_in_tests, go, go_in_tests or modules, and Module the entry
+// under [capabilities.modules] for modules.
+type CapabilityAdd struct {
+	List, Module, Name string
+}
+
+// AllowCapabilities is the fix titled title that adds each of adds to its
+// list in data, the nomi.toml at path whose [capabilities] table is c:
+// the tables as WriteCapabilityTables writes them with the names added,
+// as one edit over the lines that change, applied to path (parser.Fix's
+// Path). A name its list already holds adds nothing; nil when nothing is
+// added.
+func AllowCapabilities(path string, data []byte, c *Capabilities, title string, adds []CapabilityAdd) (*parser.Fix, error) {
+	if c == nil {
+		return nil, errors.New("the file has no [capabilities] table")
+	}
+	to := &Capabilities{
+		Std: slices.Clone(c.Std), StdInTests: slices.Clone(c.StdInTests),
+		Go: slices.Clone(c.Go), GoInTests: slices.Clone(c.GoInTests),
+		Modules: map[string][]string{}, RequireModuleLists: c.RequireModuleLists,
+	}
+	for m, names := range c.Modules {
+		to.Modules[m] = slices.Clone(names)
+	}
+	added := false
+	add := func(list []string, name string) []string {
+		if slices.Contains(list, name) {
+			return list
+		}
+		added = true
+		return append(list, name)
+	}
+	for _, a := range adds {
+		switch a.List {
+		case "std":
+			to.Std = add(to.Std, a.Name)
+		case "std_in_tests":
+			to.StdInTests = add(to.StdInTests, a.Name)
+		case "go":
+			to.Go = add(to.Go, a.Name)
+		case "go_in_tests":
+			to.GoInTests = add(to.GoInTests, a.Name)
+		case "modules":
+			to.Modules[a.Module] = add(to.Modules[a.Module], a.Name)
+		default:
+			return nil, fmt.Errorf("[capabilities] has no list %q", a.List)
+		}
+	}
+	if !added {
+		return nil, nil
+	}
+	edited, _, err := WriteCapabilityTables(filepath.Dir(path), data, to)
+	if err != nil {
+		return nil, err
+	}
+	return &parser.Fix{Title: title, Path: path, Edits: []parser.Edit{lineEdit(data, edited)}}, nil
+}
+
+// lineEdit is the one edit that turns old into new, over whole lines: the
+// lines from the first that differs to the last that differs, counted
+// from each end.
+func lineEdit(old, new []byte) parser.Edit {
+	a, b := strings.SplitAfter(string(old), "\n"), strings.SplitAfter(string(new), "\n")
+	first := 0
+	for first < len(a) && first < len(b) && a[first] == b[first] {
+		first++
+	}
+	lastA, lastB := len(a), len(b)
+	for lastA > first && lastB > first && a[lastA-1] == b[lastB-1] {
+		lastA, lastB = lastA-1, lastB-1
+	}
+	start := parser.Pos{Line: first + 1, Col: 1}
+	end := parser.Pos{Line: lastA + 1, Col: 1}
+	if lastA == len(a) && lastA > 0 && !strings.HasSuffix(a[lastA-1], "\n") {
+		// The change reaches the old text's last line, which has no line
+		// break: the edit ends at that line's end.
+		end = parser.Pos{Line: lastA, Col: len(a[lastA-1]) + 1}
+	}
+	return parser.Edit{Start: start, End: end, Text: strings.Join(b[first:lastB], "")}
 }

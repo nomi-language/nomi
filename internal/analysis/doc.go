@@ -95,11 +95,21 @@
 //
 // # nomi.toml
 //
+// The language server tells this package the text of each nomi.toml an
+// editor has open (SetEditedManifest), and every reader of a module's
+// nomi.toml reads it through ReadManifest: LoadManifest, so the front end
+// and the document manager, and vmhost's checks of the [capabilities]
+// lists. A program the editor shows is checked and lowered as `nomi check`
+// checks it once the file is saved. Nothing else sets one, so the command
+// line reads the disk.
+//
 // One writer edits the [capabilities] and [capabilities.modules] tables
 // of a nomi.toml's text (WriteCapabilityTables, over
 // ManifestTableLayout): `nomi capabilities --write`, which writes the
-// tightest table. It keeps every line outside the two tables, and the
-// comments and layout inside them.
+// tightest table, and the fix of a capability-not-allowed error
+// (AllowCapabilities), which adds one name. Both keep every line outside
+// the two tables, and the comments and layout inside them, by the same
+// rules.
 //
 // # Opening from a record
 //

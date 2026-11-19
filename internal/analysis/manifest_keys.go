@@ -2,8 +2,6 @@ package analysis
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
@@ -159,7 +157,7 @@ func toolTables(dir string) []string {
 // manifestName is `[module].name` of the manifest at dir, read without
 // checking the rest, or "".
 func manifestName(dir string) string {
-	data, err := os.ReadFile(filepath.Join(dir, "nomi.toml"))
+	data, err := ReadManifest(dir)
 	if err != nil {
 		return ""
 	}

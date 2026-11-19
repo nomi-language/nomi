@@ -2,7 +2,6 @@ package vmhost
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -52,9 +51,8 @@ func (p *Program) manifestPath() (string, []byte) {
 	if p.cfg.manifest != nil || p.prog.Root == "" {
 		return "nomi.toml", nil
 	}
-	path := filepath.Join(p.prog.Root, "nomi.toml")
-	data, _ := os.ReadFile(path)
-	return path, data
+	data, _ := analysis.ReadManifest(p.prog.Root)
+	return filepath.Join(p.prog.Root, "nomi.toml"), data
 }
 
 // capabilityListProblems is a diagnostic for each entry of the program's
@@ -121,7 +119,7 @@ func (p *Program) capabilityListProblems() Diagnostics {
 	for _, m := range p.requiredModules() {
 		if m.declares() {
 			ownPath := filepath.Join(m.root, "nomi.toml")
-			ownData, _ := os.ReadFile(ownPath)
+			ownData, _ := analysis.ReadManifest(m.root)
 			checkNamesIn(ownPath, ownData, "std", m.manifest.Capabilities.Std, "capabilities", "std")
 			if entry, ok := m.manifest.Capabilities.Modules[m.path]; ok {
 				checkNamesIn(ownPath, ownData, fmt.Sprintf("modules %q", m.path), entry, "capabilities", "modules", m.path)
