@@ -9,19 +9,36 @@ import (
 
 // distinctCycle reports whether inner, about to become dt's inner type or
 // one of a refinement's parents, contains dt itself, directly or through
-// the inner types and parents of other distinct types. It returns the names along the way, starting and ending with dt's,
-// or nil when there is no cycle.
+// the inner types and parents of other distinct types. It returns the
+// names along the way, starting and ending with dt's, or nil when there is
+// no cycle.
 //
 // A distinct type's inner type is its representation, held by pointer
 // (DistinctType.Inner). `type L List<L>` would make that a cyclic graph, and
 // every walk over types that follows Inner would recurse until the stack
 // overflows. A struct's fields and an enum's variants are looked up through
 // the declaration instead, which is why `struct T { kids: List<T> }` is the
-// way to write a recursive type. Inner is assigned only in buildTypeDef, so
-// rejecting the cycle there keeps every type graph finite.
+// way to write a recursive type.
+//
+// dt is found by its declaration (sameNominalIdentity), not by pointer:
+// a use with type arguments (`A<Int>`, `A<T>`, `B<A<T>>`) is a copy of
+// the declaration's type (instantiateNominal), and distinctBuilt gives the
+// copy dt's inner type once dt is built, so a copy inside inner closes the
+// same cycle dt itself would.
+//
+// Why no cycle through Inner or MoreParents survives: buildTypeDef is the
+// only place a declaration's Inner and MoreParents are chosen, and it keeps
+// none this reports. Every other assignment copies a declaration's
+// (instantiateNominal, distinctBuilt) or rebuilds an instance's from it,
+// which adds no edge back to a declaration. A cycle runs through some
+// declarations; the last of them to be built finds every other's inner
+// type and parents already set, or set on the copies it reaches, so the
+// walk from it reaches a use of itself and the edge is not kept. A walk
+// that follows Inner, as collectTypeParamsByName does with no bound of its
+// own, therefore ends.
 //
 // The walk follows every position a Type holds by pointer except struct
-// fields and enum variants, and visits each distinct type once.
+// fields and enum variants, and visits each distinct type value once.
 func distinctCycle(dt *DistinctType, inner Type) []string {
 	seen := map[*DistinctType]bool{}
 	var walk func(t Type, path []string) []string
@@ -35,7 +52,7 @@ func distinctCycle(dt *DistinctType, inner Type) []string {
 			if !ok {
 				return true
 			}
-			if tt == dt {
+			if sameNominalIdentity(tt.Origin, tt.Name, dt.Origin, dt.Name) {
 				found = append(append([]string(nil), path...), dt.Name)
 				return false
 			}
