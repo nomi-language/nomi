@@ -524,14 +524,26 @@
 // an operator's OperatorUse.Form follows). Within a route, `typeQualCall`
 // still picks the structural routine by the operand's kind, since the
 // routines also serve calls with no answer recorded: those the builder
-// writes holding a kind alone (a main's failure rendering), a receiver
-// the checker left with an open variable, and a per-instance record a std
-// instance's frame cannot resolve. A call whose record names an impl is
+// writes holding a kind alone (a main's failure rendering) and a
+// per-instance record an instance entered with no checker type cannot
+// resolve. Every call the checker checked records its receiver and its
+// answer (analysis.Callee.For, Form; TestElaborationGate). A call whose record names an impl is
 // never answered structurally (`recordNamesImpl`), even where the impl's
 // function is not in scope yet: an import cycle's first pass lowers a std
 // module before the members whose impls it calls (`lowerStdUnit`), and
 // the answer must not depend on that order. Under test `verifyCallForm`
-// holds each pick to the record where there is one.
+// holds each pick to the record where there is one. A dispatched record
+// is answered according to how the builder holds the value the checker
+// types as an interface value, which one predicate says (`heldAs`): boxed
+// (an existential or a conjunction), answered only by a routine that
+// dispatches on the held value's run-time type; as an `Iter`'s view of its
+// source, or as a std value held unboxed by its own kind
+// (`stdProgHeldType`), answered by the routine that kind takes, since
+// the kind names what is held. A value held no way an interface value is
+// fails. An ordering over two interface values has no dispatching route:
+// the checker rejects one written (spec §12 *Interface values*), and
+// `compareOperands` declines one in an instance whose type argument is an
+// interface type.
 //
 // Two sites lower bodies the checker never checked, and mark them so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count, with

@@ -219,5 +219,52 @@ func (bl *irScalarBuilder) conjReceiver(at ast.Node, v ir.Temp, recv kind, d *if
 // concrete value in the VM, so a position that holds, compares, hashes or
 // renders one holds the other the same way.
 func irHeldKind(k kind) bool {
-	return irExistentialKind(k) || irConjKind(k)
+	return heldAs(k) == heldBoxed
+}
+
+// irHolding is how the builder holds a value the checker types as an
+// interface value, which a dispatched record (analysis.OperatorDispatched)
+// answers through the impl of the value it holds.
+type irHolding uint8
+
+const (
+	// heldNot: k is no interface value's kind; a dispatched record over it
+	// names a holding the builder lacks.
+	heldNot irHolding = iota
+	// heldBoxed: one interface's existential or a conjunction. The value
+	// is the concrete one, whose type the machine selects the impl by
+	// where the call runs.
+	heldBoxed
+	// heldIterView: an `Iter<T>`, which the builder holds as the view of
+	// its source (analysis.FileAnalysis.IterViews), rendered through the
+	// source's Debug.
+	heldIterView
+	// heldUnboxed: a std type's value held as a std interface by its own
+	// kind (stdProgHeldType), whose impl the kind names.
+	heldUnboxed
+)
+
+// heldAs is how a value of kind k is held where the checker types it as an
+// interface value: the one predicate every lowering of a dispatched record
+// reads (verifyCallForm).
+func heldAs(k kind) irHolding {
+	switch {
+	case irExistentialKind(k) || irConjKind(k):
+		return heldBoxed
+	case k.tag == tagSeq:
+		return heldIterView
+	}
+	return heldNot
+}
+
+// heldAs is heldAs with a std value held unboxed, which only a gen's std
+// index can say (stdProgHeldType).
+func (g *gen) heldAs(k kind) irHolding {
+	if h := heldAs(k); h != heldNot {
+		return h
+	}
+	if g.stdProgHeldType(k) != nil {
+		return heldUnboxed
+	}
+	return heldNot
 }

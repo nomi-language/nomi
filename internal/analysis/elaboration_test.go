@@ -26,7 +26,7 @@ end
 fn run() -> Int
     b = wrap(3)
     n = id(b.item)
-    twice(fn k -> k + n, 1)
+    twice(fn k -> id(k), n)
 end
 `
 
