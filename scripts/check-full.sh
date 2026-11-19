@@ -285,6 +285,11 @@ pstep objects-irbuild env NOMI_LINK_OBJECTS=1 go -C "$ROOT" test ./internal/irbu
 for s in Corpus Stdlib Tour Failure; do
   pstep "interfaces-$(tr '[:upper:]' '[:lower:]' <<<"$s")" interfaces "$s"
 done
+pwait
+
+# The corpus walks run whole in a phase of their own. Started beside the
+# steps above they took their share of a machine those steps already
+# saturate, and several test binaries then ran past TEST_TIMEOUT.
 while read -r name pkg test; do
   pstep "$name" walk "$pkg" "$test"
 done <<<"$WALKS"
