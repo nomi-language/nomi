@@ -3,6 +3,7 @@ package lsp
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/vmhost"
+	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
@@ -305,4 +307,97 @@ func TestCapabilityHover_FollowsAnUnsavedManifest(t *testing.T) {
 	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` allows in `[capabilities.self]`.")
 	c.notify("textDocument/didClose", protocol.DidCloseTextDocumentParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(manifestURI)}})
 	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`.")
+}
+
+// manifestAt is the position just inside needle's first character on line
+// (1-based) of text, a nomi.toml.
+func manifestAt(t *testing.T, text string, line int, needle string) protocol.Position {
+	t.Helper()
+	l := strings.Split(text, "\n")[line-1]
+	i := strings.Index(l, needle)
+	if i < 0 {
+		t.Fatalf("line %d %q has no %q", line, l, needle)
+	}
+	return protocol.Position{Line: uint32(line - 1), Character: uint32(i + 1)}
+}
+
+// manifestHoverText is the hover at pos in the nomi.toml at uri, "" for
+// none.
+func manifestHoverText(t *testing.T, s *Server, uri string, pos protocol.Position) string {
+	t.Helper()
+	h, err := s.textDocumentHover(&glsp.Context{}, &protocol.HoverParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+		TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: pos}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h == nil {
+		return ""
+	}
+	return h.Contents.(protocol.MarkupContent).Value
+}
+
+// A hover on a std name in nomi.toml's lists shows the calls that need it
+// in that list, as `nomi capabilities --why` prints them: the project's own
+// calls under [capabilities.self], the dependencies' under
+// [capabilities.deps], and a module's own under its entry. References
+// answer the same calls, at their callees. A name nothing there reaches
+// says so, and has none.
+func TestCapabilityHover_ANameInNomiToml(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n" +
+		"[capabilities.self]\nstd = [\"std::io\", \"std::net\"]\n\n" +
+		"[capabilities.deps]\nstd = [\"std::fs\", \"std::io\"]\n\n" +
+		"[capabilities.deps.modules]\n\"example.com/pricing\" = [\"std::fs\", \"std::instant\"]\n"
+	app := manifestProject(t, manifest)
+	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
+	s := NewServer()
+	cases := []struct {
+		name   string
+		line   int
+		needle string
+		want   string
+	}{
+		{"a call the project's own code makes", 6, `"std::io"`, "```text\n1 call reaches std::io:\n  main.nomi:7:5\n    reached from `main`\n```"},
+		{"nothing in the project's own code", 6, `"std::net"`, "Nothing in this module's own code reaches std::net."},
+		{"a dependency's call", 9, `"std::fs"`, "```text\n1 call reaches std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n```"},
+		{"no dependency's call", 9, `"std::io"`, "No dependency reaches std::io."},
+		{"in the module's entry", 12, `"std::fs"`, "```text\n1 call reaches std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n```"},
+		{"nothing in the module", 12, `"std::instant"`, "Nothing in example.com/pricing reaches std::instant."},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := manifestHoverText(t, s, uri, manifestAt(t, manifest, tc.line, tc.needle)); got != tc.want {
+				t.Errorf("hover on %s at line %d says\n%s\nwant\n%s", tc.needle, tc.line, got, tc.want)
+			}
+		})
+	}
+	if computed := s.reaches.computed.Load(); computed != 1 {
+		t.Errorf("the project's reach was worked out %d times for %d hovers; want once", computed, len(cases))
+	}
+	refs := func(line int, needle string) []protocol.Location {
+		got, err := s.textDocumentReferences(&glsp.Context{}, &protocol.ReferenceParams{TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+			TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(uri)}, Position: manifestAt(t, manifest, line, needle)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	rules := protocol.DocumentUri(fileuri.FromPath(filepath.Join(filepath.Dir(app), "pricing", "rules.nomi")))
+	want := []protocol.Location{{URI: rules, Range: protocol.Range{Start: protocol.Position{Line: 3, Character: 4}, End: protocol.Position{Line: 3, Character: 16}}}}
+	if got := refs(12, `"std::fs"`); !slices.Equal(got, want) {
+		t.Errorf("references of std::fs in the entry are %+v; want %+v", got, want)
+	}
+	if got := refs(6, `"std::net"`); len(got) != 0 {
+		t.Errorf("references of std::net, which nothing reaches, are %+v; want none", got)
+	}
+	// An edit of a Nomi file on disk is seen once the server hears of it.
+	if err := os.WriteFile(filepath.Join(app, "main.nomi"), []byte("import std::net\n\nfn main()\n    _ = net.lookup_host(\"example.com\")\nend\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.reaches.changed()
+	if got, want := manifestHoverText(t, s, uri, manifestAt(t, manifest, 6, `"std::io"`)), "Nothing in this module's own code reaches std::io."; got != want {
+		t.Errorf("after main stops printing, hover on std::io says %q; want %q", got, want)
+	}
 }

@@ -81,6 +81,30 @@
 // names, and the dependencies' module paths inside [capabilities.deps]'
 // `go` and `go_in_tests` and as keys under [capabilities.deps.modules]
 // (manifestCompletion, capability.StdNames, vmhost.DependencyModules).
+// Completion, hover and references find what the cursor is on the same way
+// (manifestPlaceAt): the table, the key whose value holds it, and the
+// string under it.
+//
+// # What a project reaches, in nomi.toml
+//
+// Hover and references on a std name in a capability list answer from
+// what the project's programs reach, worked out as `nomi capabilities`
+// works it out: the programs `nomi check` checks in the module's root
+// (frontend.CheckedFiles), each reached and added (vmhost.ReachedAll), from
+// the Nomi files on disk and the editor's text of nomi.toml
+// (manifest_reach.go). It is the whole project, not the open documents'
+// programs, since a list holds every program and each one's tests. It is
+// worked out on the first request after a change and kept
+// (projectReaches): a nomi.toml's change (manifestChanged), a saved Nomi
+// document and a watched Nomi file's change drop it. A project with a
+// program that does not check has no answer.
+//
+// A hover on a std name shows the calls that list holds it for, as `nomi
+// capabilities --why` prints them (vmhost.Reach.Why and WriteWhy), at most
+// maxHoverCalls with a count of the rest: the project's own calls under
+// [capabilities.self], the dependencies' under [capabilities.deps], and the
+// module's own under its entry (neededBy). A name none of them reaches says
+// so (nothingReaches). References answer the same calls, at their callees.
 //
 // # What a call reaches
 //

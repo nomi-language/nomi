@@ -19,6 +19,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/capability"
+	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -147,41 +148,34 @@ func runCapabilities(w io.Writer, args []string) error {
 // report nil nothing is printed, and the answer is the first program's
 // error, naming its file.
 func reachOf(path string, report io.Writer) (*vmhost.Reach, error) {
-	files, _, singleFile, err := discoverCheckFiles(path)
+	files, _, singleFile, err := frontend.CheckedFiles(path)
 	if err != nil {
 		return nil, fmt.Errorf("nomi capabilities: %w", pathError(path, err))
 	}
 	if len(files) == 0 {
 		return nil, fmt.Errorf("nomi capabilities: no Nomi files found in %s", path)
 	}
-	var r *vmhost.Reach
-	failed := false
+	var first error
 	reported := map[string]bool{}
 	warnings := report
 	if report == nil {
 		warnings = io.Discard
 	}
-	for _, file := range files {
-		one, err := vmhost.Reached(file, vmhost.WithWarnings(warnings))
-		if err != nil {
-			if report == nil {
-				return nil, fmt.Errorf("%s does not check: %w", vmhost.DisplayPath(file), err)
-			}
-			failed = true
-			if singleFile && ownLines(err) {
-				vmhost.WriteFailure(report, err)
-			} else {
-				writeCheckFailure(report, file, err, reported)
-			}
-			continue
+	r := vmhost.ReachedAll(files, func(file string, err error) {
+		switch {
+		case report == nil && first == nil:
+			first = fmt.Errorf("%s does not check: %w", vmhost.DisplayPath(file), err)
+		case report == nil:
+		case singleFile && ownLines(err):
+			vmhost.WriteFailure(report, err)
+		default:
+			writeCheckFailure(report, file, err, reported)
 		}
-		if r == nil {
-			r = one
-		} else {
-			r.Add(one)
-		}
-	}
-	if failed {
+	}, vmhost.WithWarnings(warnings))
+	switch {
+	case first != nil:
+		return nil, first
+	case r == nil:
 		return nil, errCheckFailed
 	}
 	return r, nil
@@ -588,82 +582,26 @@ func (rep capabilitiesReport) writeJSON(w io.Writer) error {
 	return enc.Encode(out)
 }
 
-// whyCall is one call `--why` prints.
-type whyCall struct {
-	Name   string `json:"name"`
-	Module string `json:"module"`
-	Site   string `json:"site"`
-	Callee string `json:"callee"`
-	Tests  bool   `json:"tests"`
-	Reach  string `json:"reach"`
-}
-
 // writeWhy prints each call that reaches name, a std name (`std::fs`) or a
 // `go:` name, or that a module's files make, for a module path, with its
-// site and how it is reached, in the words a refusal uses. A name nothing
-// reaches is an error that lists what the programs reach.
+// site and how it is reached, in the words a refusal uses (Reach.Why,
+// Reach.WriteWhy). A name nothing reaches is an error that lists what the
+// programs reach.
 func writeWhy(w io.Writer, r *vmhost.Reach, name string, asJSON bool) error {
-	byName := strings.HasPrefix(name, "std::") || capability.BindsGo(name)
-	var found []whyCall
-	seen := map[string]bool{}
-	var names []string
-	for _, wk := range r.Walks {
-		for _, c := range wk.Calls {
-			if !slices.Contains(names, c.Name) {
-				names = append(names, c.Name)
-			}
-			module := r.ModuleOf(c)
-			if byName && c.Name != name || !byName && module != name {
-				continue
-			}
-			key := c.Site + "\x00" + c.Name
-			if seen[key] {
-				continue
-			}
-			seen[key] = true
-			found = append(found, whyCall{Name: c.Name, Module: module, Site: r.SiteOf(c), Callee: c.Callee, Tests: wk.Tests, Reach: c.ReachText()})
-		}
-	}
-	if len(found) == 0 {
-		slices.Sort(names)
-		reaches := "nothing outside the machine"
-		if len(names) > 0 {
-			reaches = strings.Join(names, ", ")
-		}
-		return fmt.Errorf("nomi capabilities: nothing this program reaches is %s; it reaches %s, and its code comes from %s",
-			name, reaches, strings.Join(append([]string{r.Project}, r.Modules...), ", "))
+	found, err := r.Why(name)
+	if err != nil {
+		return fmt.Errorf("nomi capabilities: %w", err)
 	}
 	if asJSON {
 		enc := json.NewEncoder(w)
 		enc.SetEscapeHTML(false)
 		enc.SetIndent("", "  ")
 		return enc.Encode(struct {
-			Name  string    `json:"name"`
-			Calls []whyCall `json:"calls"`
+			Name  string           `json:"name"`
+			Calls []vmhost.WhyCall `json:"calls"`
 		}{name, found})
 	}
-	verb := "reach"
-	if len(found) == 1 {
-		verb = "reaches"
-	}
-	switch {
-	case byName:
-		fmt.Fprintf(w, "%s %s %s:\n", calls(len(found)), verb, name)
-	case name == r.Project:
-		fmt.Fprintf(w, "%s in this project's own files %s outside the machine:\n", calls(len(found)), verb)
-	default:
-		fmt.Fprintf(w, "%s in %s %s outside the machine:\n", calls(len(found)), name, verb)
-	}
-	for _, c := range found {
-		where := c.Site
-		switch {
-		case !byName:
-			where += ": " + c.Name
-		case c.Module != r.Project:
-			where += " in " + c.Module
-		}
-		fmt.Fprintf(w, "  %s\n    %s\n", where, c.Reach)
-	}
+	r.WriteWhy(w, name, found, 0)
 	return nil
 }
 

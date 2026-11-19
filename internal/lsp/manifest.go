@@ -157,39 +157,18 @@ func (s *Server) manifestDiagnostics(problems, err error) map[string][]protocol.
 // key under [capabilities.deps.modules].
 // A name is quoted unless the cursor is inside a string.
 func manifestCompletion(uri, text string, pos protocol.Position) []protocol.CompletionItem {
-	data := []byte(text)
-	line := int(pos.Line) + 1
-	lines := newLineIndex(text)
-	lineText, _ := lines.line(pos.Line)
-	col := min(max(lines.byteCol(pos.Line, pos.Character)-1, 0), len(lineText))
-	table := analysis.ManifestTableAt(data, line)
-	// key is the key whose value holds the cursor, "" for none.
-	key := ""
-	for _, run := range analysis.ManifestTableLayout(data, table...).Body {
-		if len(run.Key) == 1 && run.Line <= line && line <= run.Last && (line > run.Line || col > run.ValueStart) {
-			key = run.Key[0]
-		}
-	}
+	at := manifestPlaceAt(text, pos)
+	line, lineText, col, lines := at.line, at.lineText, at.col, at.lines
 	root := filepath.Dir(uriToPath(uri))
 	var names []string
 	kind := protocol.CompletionItemKindModule
-	switch strings.Join(table, ".") {
-	case "capabilities.self":
-		if key == "std" || key == "std_in_tests" {
-			names = capability.StdNames()
-		}
-	case "capabilities.deps":
-		switch key {
-		case "std", "std_in_tests":
-			names = capability.StdNames()
-		case "go", "go_in_tests":
-			names, kind = vmhost.DependencyModules(root), protocol.CompletionItemKindFolder
-		}
-	case "capabilities.deps.modules":
-		switch {
-		case key != "":
-			names = capability.StdNames()
-		case !strings.Contains(lineText[:col], "="):
+	switch at.list() {
+	case analysis.ListSelfStd, analysis.ListSelfStdInTests, analysis.ListDepsStd, analysis.ListDepsStdInTests, analysis.ListDepsModules:
+		names = capability.StdNames()
+	case analysis.ListDepsGo, analysis.ListDepsGoInTests:
+		names, kind = vmhost.DependencyModules(root), protocol.CompletionItemKindFolder
+	case "":
+		if at.onModuleKey() {
 			names, kind = vmhost.DependencyModules(root), protocol.CompletionItemKindFolder
 		}
 	}
@@ -212,4 +191,102 @@ func manifestCompletion(uri, text string, pos protocol.Position) []protocol.Comp
 		items[i] = protocol.CompletionItem{Label: name, Kind: &k, TextEdit: protocol.TextEdit{Range: replace, NewText: insert}}
 	}
 	return items
+}
+
+// manifestPlace is where a position stands in a nomi.toml's text: its
+// 1-based line, that line's text and the position's byte offset in it,
+// the table the line is in, and the key whose value holds the position,
+// "" for none (the position is on a key, or between keys).
+type manifestPlace struct {
+	line     int
+	lineText string
+	col      int
+	table    []string
+	key      string
+	lines    *lineIndex
+}
+
+// manifestPlaceAt is where pos stands in text, a nomi.toml.
+func manifestPlaceAt(text string, pos protocol.Position) manifestPlace {
+	data := []byte(text)
+	at := manifestPlace{line: int(pos.Line) + 1, lines: newLineIndex(text)}
+	at.lineText, _ = at.lines.line(pos.Line)
+	at.col = min(max(at.lines.byteCol(pos.Line, pos.Character)-1, 0), len(at.lineText))
+	at.table = analysis.ManifestTableAt(data, at.line)
+	for _, run := range analysis.ManifestTableLayout(data, at.table...).Body {
+		if len(run.Key) == 1 && run.Line <= at.line && at.line <= run.Last && (at.line > run.Line || at.col > run.ValueStart) {
+			at.key = run.Key[0]
+		}
+	}
+	return at
+}
+
+// list is the capability list whose value holds the place, as a change
+// names it (analysis.ListSelfStd): a list of std names or of modules, or
+// ListDepsModules for a module's entry, whose module is the key. It is ""
+// anywhere else.
+func (at manifestPlace) list() string {
+	switch strings.Join(at.table, ".") {
+	case "capabilities.self":
+		switch at.key {
+		case "std":
+			return analysis.ListSelfStd
+		case "std_in_tests":
+			return analysis.ListSelfStdInTests
+		}
+	case "capabilities.deps":
+		switch at.key {
+		case "std":
+			return analysis.ListDepsStd
+		case "std_in_tests":
+			return analysis.ListDepsStdInTests
+		case "go":
+			return analysis.ListDepsGo
+		case "go_in_tests":
+			return analysis.ListDepsGoInTests
+		}
+	case "capabilities.deps.modules":
+		if at.key != "" {
+			return analysis.ListDepsModules
+		}
+	}
+	return ""
+}
+
+// onModuleKey reports whether the place is a key under
+// [capabilities.deps.modules], left of its `=`, where a dependency's path
+// is written.
+func (at manifestPlace) onModuleKey() bool {
+	return strings.Join(at.table, ".") == "capabilities.deps.modules" && at.key == "" && !strings.Contains(at.lineText[:at.col], "=")
+}
+
+// quoted is the string on the place's line that holds it, without its
+// quotes, and the byte offsets of its opening and closing quote; ok is
+// false when no string does.
+func (at manifestPlace) quoted() (value string, start, end int, ok bool) {
+	text := at.lineText
+	for i := 0; i < len(text); i++ {
+		if text[i] == '#' {
+			return "", 0, 0, false
+		}
+		if text[i] != '"' && text[i] != '\'' {
+			continue
+		}
+		j := strings.IndexByte(text[i+1:], text[i])
+		if j < 0 {
+			return "", 0, 0, false
+		}
+		j += i + 1
+		if i <= at.col && at.col <= j {
+			return text[i+1 : j], i, j, true
+		}
+		i = j
+	}
+	return "", 0, 0, false
+}
+
+// quotedRange is the protocol range of a string quoted answers, from its
+// opening quote at start to its closing quote at end.
+func (at manifestPlace) quotedRange(start, end int) protocol.Range {
+	return at.lines.utf16Range(posRange(at.line, start+1, at.line, end+2))
 }

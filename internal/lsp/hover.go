@@ -17,6 +17,9 @@ import (
 // reusable by non-LSP callers (the tour wasm, the reference generator).
 func (s *Server) textDocumentHover(ctx *glsp.Context, params *protocol.HoverParams) (*protocol.Hover, error) {
 	uri := string(params.TextDocument.URI)
+	if isManifestURI(uri) {
+		return s.manifestHover(uri, params.Position), nil
+	}
 	if isInputURI(uri) {
 		if d := s.catalogAt(uri); d != nil {
 			return s.catalogHover(d, params.Position), nil

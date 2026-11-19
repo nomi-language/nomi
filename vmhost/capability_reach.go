@@ -3,11 +3,14 @@ package vmhost
 import (
 	"cmp"
 	"fmt"
+	"io"
 	"maps"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -42,8 +45,17 @@ type Reach struct {
 	// declared is each dependency's own [capabilities.self]
 	// (declaredLists).
 	declared map[string]*analysis.SelfCapabilities
-	// sites is where a report shows each call (shownAt), by its position.
-	sites map[ir.Pos]string
+	// sites is where a report shows each call (shownSpan), by its position.
+	sites map[ir.Pos]shownSite
+}
+
+// shownSite is where a report shows a call: text, `file:line:col` with the
+// file named as Site names it, and the file as the program names it, with
+// the span of the call's callee (shownSpan).
+type shownSite struct {
+	text                       string
+	path                       string
+	line, col, endLine, endCol int
 }
 
 // Reached loads the program at path as Check does, a program with Go
@@ -70,7 +82,7 @@ func Reached(path string, opts ...Option) (*Reach, error) {
 // functions, and the test cases.
 func (p *Program) Reach() *Reach {
 	r := &Reach{Root: p.prog.Root, Project: p.projectModule(), Lists: p.capabilities, ListProblems: p.capabilityListProblems(),
-		declared: map[string]*analysis.SelfCapabilities{}, sites: map[ir.Pos]string{}}
+		declared: map[string]*analysis.SelfCapabilities{}, sites: map[ir.Pos]shownSite{}}
 	for _, m := range p.requiredModules() {
 		if problem, _ := p.dependencyProblem(m.path); problem == "" && !slices.Contains(r.Modules, m.path) {
 			r.Modules = append(r.Modules, m.path)
@@ -82,8 +94,9 @@ func (p *Program) Reach() *Reach {
 		maps.Copy(r.declared, p.declaredLists(w.Calls))
 		for _, c := range w.Calls {
 			if _, done := r.sites[c.at]; !done {
-				_, line, col := p.shownAt(c)
-				r.sites[c.at] = fmt.Sprintf("%s:%d:%d", p.imageName(c.at.File()), line, col)
+				path, line, col, endLine, endCol := p.shownSpan(c)
+				r.sites[c.at] = shownSite{text: fmt.Sprintf("%s:%d:%d", p.imageName(c.at.File()), line, col),
+					path: path, line: line, col: col, endLine: endLine, endCol: endCol}
 			}
 		}
 	}
@@ -109,7 +122,7 @@ func (r *Reach) Add(o *Reach) {
 	}
 	maps.Copy(r.declared, o.declared)
 	if r.sites == nil {
-		r.sites = map[ir.Pos]string{}
+		r.sites = map[ir.Pos]shownSite{}
 	}
 	maps.Copy(r.sites, o.sites)
 }
@@ -117,7 +130,7 @@ func (r *Reach) Add(o *Reach) {
 // SiteOf is where a report shows c, `file:line:col` with the file named
 // as Site names it: the call's callee, where a diagnostic about it points.
 func (r *Reach) SiteOf(c OutsideCall) string {
-	return cmp.Or(r.sites[c.at], c.Site)
+	return cmp.Or(r.sites[c.at].text, c.Site)
 }
 
 // ModuleOf is the module c is charged to, by its path: the dependency
@@ -149,4 +162,138 @@ func (r *Reach) NotAllowed(lists *Capabilities) []NotAllowed {
 		}
 	}
 	return out
+}
+
+// ReachedAll is what the programs at files reach together: each one's
+// Reached, added (Add), as `nomi capabilities` reports a project whose
+// programs frontend.CheckedFiles names. failed is given each program that
+// does not check, with its error, and the answer is then nil; nil for no
+// files too.
+func ReachedAll(files []string, failed func(file string, err error), opts ...Option) *Reach {
+	var r *Reach
+	ok := len(files) > 0
+	for _, file := range files {
+		one, err := Reached(file, opts...)
+		if err != nil {
+			ok = false
+			if failed != nil {
+				failed(file, err)
+			}
+			continue
+		}
+		if r == nil {
+			r = one
+		} else {
+			r.Add(one)
+		}
+	}
+	if !ok {
+		return nil
+	}
+	return r
+}
+
+// WhyCall is one call that reaches a name, or that a module's files make
+// (Reach.Why): the name it reaches, the module charged for it, where a
+// report shows it (SiteOf), its callee, whether a test case reaches it, and
+// how it is reached in the words a refusal's help uses (ReachText). Path
+// is its file as the program names it, and Line, Col, EndLine and EndCol
+// the span of its callee, 1-based with byte columns, the end one past the
+// last byte.
+type WhyCall struct {
+	Name    string `json:"name"`
+	Module  string `json:"module"`
+	Site    string `json:"site"`
+	Callee  string `json:"callee"`
+	Tests   bool   `json:"tests"`
+	Reach   string `json:"reach"`
+	Path    string `json:"-"`
+	Line    int    `json:"-"`
+	Col     int    `json:"-"`
+	EndLine int    `json:"-"`
+	EndCol  int    `json:"-"`
+}
+
+// Why is each call the walks reach that reaches name, a std name
+// (`std::fs`) or a `go:` name, or, for a module path, that the module's
+// files make, once per site and name, in the walks' order: what `nomi
+// capabilities --why name` prints. A name nothing reaches is an error that
+// says what the walks reach and which modules their code comes from.
+func (r *Reach) Why(name string) ([]WhyCall, error) {
+	byName := strings.HasPrefix(name, "std::") || capability.BindsGo(name)
+	var found []WhyCall
+	seen := map[string]bool{}
+	var names []string
+	for _, wk := range r.Walks {
+		for _, c := range wk.Calls {
+			if !slices.Contains(names, c.Name) {
+				names = append(names, c.Name)
+			}
+			module := r.ModuleOf(c)
+			if byName && c.Name != name || !byName && module != name {
+				continue
+			}
+			key := c.Site + "\x00" + c.Name
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			site := r.sites[c.at]
+			found = append(found, WhyCall{Name: c.Name, Module: module, Site: r.SiteOf(c), Callee: c.Callee, Tests: wk.Tests, Reach: c.ReachText(),
+				Path: site.path, Line: site.line, Col: site.col, EndLine: site.endLine, EndCol: site.endCol})
+		}
+	}
+	if len(found) == 0 {
+		slices.Sort(names)
+		reaches := "nothing outside the machine"
+		if len(names) > 0 {
+			reaches = strings.Join(names, ", ")
+		}
+		return nil, fmt.Errorf("nothing this program reaches is %s; it reaches %s, and its code comes from %s",
+			name, reaches, strings.Join(append([]string{r.Project}, r.Modules...), ", "))
+	}
+	return found, nil
+}
+
+// WriteWhy prints calls, what Why answered for name, as `nomi capabilities
+// --why` prints them: a line counting them, then each call's site, with the
+// module when it is a dependency's (or, for a module path, the name the
+// call reaches), and how it is reached. With limit above 0 it prints at
+// most limit calls and a line counting the rest.
+func (r *Reach) WriteWhy(w io.Writer, name string, calls []WhyCall, limit int) {
+	byName := strings.HasPrefix(name, "std::") || capability.BindsGo(name)
+	verb := "reach"
+	if len(calls) == 1 {
+		verb = "reaches"
+	}
+	switch {
+	case byName:
+		fmt.Fprintf(w, "%s %s %s:\n", callCount(len(calls)), verb, name)
+	case name == r.Project:
+		fmt.Fprintf(w, "%s in this project's own files %s outside the machine:\n", callCount(len(calls)), verb)
+	default:
+		fmt.Fprintf(w, "%s in %s %s outside the machine:\n", callCount(len(calls)), name, verb)
+	}
+	for i, c := range calls {
+		if limit > 0 && i == limit {
+			fmt.Fprintf(w, "  and %s more\n", callCount(len(calls)-limit))
+			break
+		}
+		where := c.Site
+		switch {
+		case !byName:
+			where += ": " + c.Name
+		case c.Module != r.Project:
+			where += " in " + c.Module
+		}
+		fmt.Fprintf(w, "  %s\n    %s\n", where, c.Reach)
+	}
+}
+
+// callCount is "1 call" or "n calls".
+func callCount(n int) string {
+	if n == 1 {
+		return "1 call"
+	}
+	return fmt.Sprintf("%d calls", n)
 }
