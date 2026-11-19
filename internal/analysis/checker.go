@@ -5429,14 +5429,18 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		// Without this arm `fn f() { struct Cfg { port: Int = "x" } ... }` is
 		// the bypass for the whole check.
 		c.checkStructDefFieldDefaults(n)
-		// nil, not TypeUnit: these arms previously fell to the switch's
-		// `default: return nil`, and a block whose final statement is a type
-		// declaration would otherwise change its inferred result type.
-		return nil
+		return TypeUnit
 
 	case *ast.EnumDef:
 		c.checkEnumDefFieldDefaults(n)
-		return nil
+		return TypeUnit
+
+	case *ast.TypeDef, *ast.TypeAlias, *ast.InterfaceDef, *ast.ImportStmt:
+		// A declaration in a body is a statement, and a statement's value
+		// is Unit: a body that ends in one returns Unit, as one ending in
+		// a binding or a `defer` does (spec §9 *Statements and the Unit
+		// rule*).
+		return TypeUnit
 
 	case *ast.StructLit:
 		return c.checkStructLit(n)
