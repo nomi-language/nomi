@@ -88,6 +88,14 @@ func (bl *irScalarBuilder) iterCall(t *ast.Call, args irQualArgs, method string,
 		return no()
 	}
 	elem := vs.elem
+	if vs.elemType == nil && (method == "sort" || method == "known_count") {
+		// A source with no view record (a sequence, which is itself, or
+		// one whose own function the call reaches: `Iter.known_count(1..5)`
+		// is the Range's): the element's checker type, which its
+		// comparator is chosen at, is the call's type argument T, as
+		// `sort_by` reads its key's K.
+		_, vs.elemType = bl.g.recordedTypeArg(t, method, "T")
+	}
 	switch vs.dom {
 	case analysis.IterViewRange:
 		if method == "known_count" && !bl.inheritsStepsBetween(elem) {
@@ -824,6 +832,7 @@ func (bl *irScalarBuilder) sortComparator(k kind, kt analysis.Type) (*implItem, 
 // declaring file's) or to std's retained body, or a forwarding body around
 // std's host.
 func (bl *irScalarBuilder) comparatorOperand(at ast.Node, elem kind, elemType analysis.Type, local *implItem, sibling *ir.Symbol, std *stdFunc) ir.Temp {
+	bl.verifyComparator(at, elem, elemType, comparatorPick{local: local, sibling: sibling, std: std})
 	if elem.tag == tagTuple && local == nil && sibling == nil && std == nil {
 		return bl.tupleComparator(at, elem, elemType)
 	}

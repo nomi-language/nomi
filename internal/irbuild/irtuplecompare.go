@@ -156,6 +156,7 @@ func (bl *irScalarBuilder) elemOrdering(at ast.Node, a, b ir.Temp, k kind, kt an
 	if !ok {
 		return ir.NoTemp, false
 	}
+	bl.verifyComparator(at, k, kt, comparatorPick{local: local, sibling: sibling, std: std})
 	pos := bl.g.irNodePos(at)
 	var call *ir.Call
 	switch {
