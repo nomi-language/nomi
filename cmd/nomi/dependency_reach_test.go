@@ -60,7 +60,8 @@ func TestModules_AddSaysWhatTheModuleReaches(t *testing.T) {
 		add     string
 		want    string
 	}{
-		{nil, "pure", "added example.com/pure from ../pure (module pure; import pure)\n\nmodules\n  example.com/pure\n    not imported yet"},
+		{nil, "pg2", "added example.com/pg2 from ../pg2 (module pg2; import pg2)\n\nmodules\n  example.com/pg2\n    not imported yet"},
+		{[]string{"pure"}, "pure", "added example.com/pure from ../pure (module pure; import pure)\n\nmodules\n  example.com/pure\n    nothing"},
 		{[]string{"pure", "fetch"}, "fetch", "added example.com/fetch from ../fetch (module fetch; import fetch)\n\nmodules\n  example.com/fetch\n    std::fs"},
 		{[]string{"pure", "fetch", "pg"}, "pg", "added example.com/pg from ../pg (module pg; import pg)\n\nmodules\n  example.com/pg\n    binds Go"},
 	}
