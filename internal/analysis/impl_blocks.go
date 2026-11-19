@@ -96,6 +96,29 @@ func ImplBlockArgsAt(fa *FileAnalysis, ib *ast.ImplBlock, recv Type) (map[string
 	return out, true
 }
 
+// ImplBlockServesAt reports whether impl block ib applies at the receiver
+// its type parameters stand for at args (by name): whether those types meet
+// the bounds its `where` puts on them, decided as the checker decides
+// whether an impl applies at a receiver (implReceiverMatches). body is the
+// analysis of the file that writes ib, and fa that of a file whose
+// program's impls args' types have (a program file, for a std block at a
+// program's types), as CalleeAt asks. decided is false when body records
+// no receiver for ib or args leave one of its parameters open.
+func ImplBlockServesAt(fa, body *FileAnalysis, ib *ast.ImplBlock, args map[string]Type) (serves, decided bool) {
+	info := ImplBlockTypeArgs(body, ib)
+	if info == nil || info.Receiver == nil {
+		return false, false
+	}
+	recv, all := ReplaceTypeParams(info.Receiver, func(p *TypeParam_) (Type, bool) {
+		t := args[p.Name_]
+		return t, t != nil
+	})
+	if !all || ContainsTypeParam(recv) || containsTypeVar(recv) {
+		return false, false
+	}
+	return implReceiverMatches(info, recv, fa.implsContext(), fa.implTypeArgsContext()), true
+}
+
 // implBlocksOf is every impl block of the interface iface (declared by the
 // file of origin) for t, a nominal receiver type (nominalReceiver):
 // those for a type of its name whose receiver is t's declaration (a
