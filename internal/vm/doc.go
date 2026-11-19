@@ -312,7 +312,10 @@
 // test cases or exports, with their boots. It follows calls, every
 // retained impl of a dispatched method, function values, once
 // initializers and the bodies the machine's tables run (keys, Display,
-// row Debug). A built image keeps only what it reaches (PruneImage), the
+// row Debug). It queues a table's bodies, a method's impls included, in
+// the order of their type names, so the chain it reports for a function
+// is the same on every walk (TestReach_TheWalkIsTheSameEveryTime). A
+// built image keeps only what it reaches (PruneImage), the
 // pre-run check names a missing body within it (Machine.Unretained), and
 // capability lists and target checks read the calls in it.
 // TestReach_EveryEnteredFunctionIsReached holds it to the machine: every
