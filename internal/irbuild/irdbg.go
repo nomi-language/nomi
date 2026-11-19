@@ -417,7 +417,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(k kind, kt analysis.Type) ([]ir.Debu
 		impls = impls[:n]
 	}
 	walk = func(k kind, kt analysis.Type) bool {
-		if irExistentialKind(k) || irConjKind(k) {
+		if heldAs(k) == heldBoxed {
 			// An interface value inside a tuple, record or list renders as
 			// the value it holds, through every implementer's Debug, as a
 			// top-level one does (existentialDebugImpls).
