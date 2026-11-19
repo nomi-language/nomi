@@ -59,10 +59,12 @@ const usage = `usage:
                                         path:line:col: lines, not source snippets
                                         (NOMI_DIAGNOSTICS=short does so for every command);
                                         --hints also reports the editor's hints
-  nomi capabilities [--write] [--why <name>] [--format text|json] [path]
+  nomi capabilities [--write | --check | --why <name>] [--format text|json] [path]
                                         print what the program reaches outside itself,
                                         module by module; --write writes the tightest
                                         [capabilities] table that passes into nomi.toml;
+                                        --check exits 1 when nomi.toml's table is not
+                                        that table, wider or narrower;
                                         --why lists the calls that reach a std module,
                                         or that a module's files make
   nomi types <paths> [-o <file>]        write TypeScript declarations of the JSON that

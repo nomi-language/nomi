@@ -22,12 +22,15 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-const capabilitiesUsage = "usage: nomi capabilities [--write] [--why <name>] [--format text|json] [path]"
+const capabilitiesUsage = "usage: nomi capabilities [--write | --check | --why <name>] [--format text|json] [path]"
 
 // capabilitiesArgs is `nomi capabilities`' parsed command line.
 type capabilitiesArgs struct {
 	path  string
 	write bool
+	// check fails the command when nomi.toml's table differs from the
+	// tightest one.
+	check bool
 	json  bool
 	why   string
 }
@@ -52,6 +55,10 @@ func parseCapabilitiesArgs(args []string) (capabilitiesArgs, error) {
 		arg := args[i]
 		if arg == "--write" {
 			parsed.write = true
+			continue
+		}
+		if arg == "--check" {
+			parsed.check = true
 			continue
 		}
 		if v, ok, err := value(&i, arg, "--format"); err != nil {
@@ -80,8 +87,15 @@ func parseCapabilitiesArgs(args []string) (capabilitiesArgs, error) {
 		}
 		parsed.path, pathSet = arg, true
 	}
-	if parsed.write && parsed.why != "" {
-		return parsed, fmt.Errorf("nomi capabilities: --write and --why do not go together\n%s", capabilitiesUsage)
+	var modes []string
+	for flag, on := range map[string]bool{"--check": parsed.check, "--why": parsed.why != "", "--write": parsed.write} {
+		if on {
+			modes = append(modes, flag)
+		}
+	}
+	if len(modes) > 1 {
+		slices.Sort(modes)
+		return parsed, fmt.Errorf("nomi capabilities: %s do not go together\n%s", strings.Join(modes, " and "), capabilitiesUsage)
 	}
 	return parsed, nil
 }
@@ -106,15 +120,21 @@ func runCapabilities(w io.Writer, args []string) error {
 			return err
 		}
 	}
-	if parsed.json {
-		return report.writeJSON(w)
-	}
-	if parsed.write {
+	switch {
+	case parsed.json:
+		err = report.writeJSON(w)
+	case parsed.write:
 		report.writeWritten(w)
-		return nil
+	case parsed.check:
+		report.writeTable(w, true)
+	default:
+		report.writeText(w)
 	}
-	report.writeText(w)
-	return nil
+	if err == nil && parsed.check && r.Lists != nil && len(report.changes) > 0 {
+		// --check holds the table to the tightest one, in both directions.
+		return errCheckFailed
+	}
+	return err
 }
 
 // reachOf is what the programs `nomi check path` checks reach, together.
@@ -351,36 +371,60 @@ func (rep capabilitiesReport) writeText(w io.Writer) {
 			name += " (this project)"
 		}
 		fmt.Fprintln(w, name)
-		var names []string
-		for _, n := range u.Std {
-			if slices.Contains(u.StdTestsOnly, n) {
-				n += " (tests only)"
-			}
-			names = append(names, n)
-		}
-		if len(names) > 0 {
-			fmt.Fprintln(w, wrapped("    ", names))
-		}
-		switch {
-		case u.BindsGo && u.GoTestsOnly:
-			fmt.Fprintln(w, "    binds Go (tests only)")
-		case u.BindsGo:
-			fmt.Fprintln(w, "    binds Go")
-		case len(names) == 0:
-			fmt.Fprintln(w, "    nothing")
-		}
+		writeModuleReach(w, u)
 	}
 	fmt.Fprintln(w)
+	rep.writeTable(w, false)
+}
+
+// writeModuleReach prints, under a module's path, what its own files
+// reach: its std names, with (tests only) on those only the tests reach,
+// and whether it binds Go, or nothing.
+func writeModuleReach(w io.Writer, u moduleReach) {
+	var names []string
+	for _, n := range u.Std {
+		if slices.Contains(u.StdTestsOnly, n) {
+			n += " (tests only)"
+		}
+		names = append(names, n)
+	}
+	if len(names) > 0 {
+		fmt.Fprintln(w, wrapped("    ", names))
+	}
 	switch {
+	case u.BindsGo && u.GoTestsOnly:
+		fmt.Fprintln(w, "    binds Go (tests only)")
+	case u.BindsGo:
+		fmt.Fprintln(w, "    binds Go")
+	case len(names) == 0:
+		fmt.Fprintln(w, "    nothing")
+	}
+}
+
+// writeTable prints how nomi.toml's table differs from the tightest one:
+// one line for no table or an exact one, else each name the table lacks
+// (missing) and each it holds that nothing reaches (unused), and whether
+// nomi check passes it. check is --check's report, which prints no table
+// above it.
+func (rep capabilitiesReport) writeTable(w io.Writer, check bool) {
+	switch {
+	case rep.r.Lists == nil && check:
+		fmt.Fprintln(w, "nomi.toml has no [capabilities] table, so there is nothing to hold; nomi capabilities --write writes one")
 	case rep.r.Lists == nil:
 		fmt.Fprintln(w, "nomi.toml has no [capabilities] table; nomi capabilities --write writes this one")
+	case len(rep.changes) == 0 && check:
+		fmt.Fprintln(w, "nomi.toml's [capabilities] table allows exactly what the program reaches")
 	case len(rep.changes) == 0:
 		fmt.Fprintln(w, "nomi.toml's [capabilities] table allows exactly this")
 	default:
 		fmt.Fprintln(w, "nomi.toml's [capabilities] table differs:")
 		rep.writeChanges(w, "missing", "unused")
+		written := "the table above"
+		if check {
+			written = "the tightest table"
+		}
 		if refused := len(rep.r.NotAllowed(rep.r.Lists)); refused > 0 {
-			fmt.Fprintf(w, "nomi check refuses %s; nomi capabilities --write writes the table above\n", calls(refused))
+			fmt.Fprintf(w, "nomi check refuses %s; nomi capabilities --write writes %s\n", calls(refused), written)
 		} else {
 			fmt.Fprintln(w, "nomi check passes; an unused name allows what nothing here reaches")
 		}
