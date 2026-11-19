@@ -315,6 +315,49 @@ func FuzzStoredReductionsMatchTheProgram(f *testing.F) {
 	})
 }
 
+// The missing-impl help read from stored facts names a generic interface's
+// type parameters as the program's check does: the demand carries them
+// (Recording.IfaceTypeParams), since the reduction over facts has no
+// declaration of the interface at hand.
+func TestStoredReductions_AGenericInterfaceHelpNamesItsParameters(t *testing.T) {
+	p := incrementalProject{name: "generic-help", entry: "main", texts: map[string]string{
+		"scale": genericInterfaces,
+		"main": `import
+    scale
+end
+
+struct Other
+    x: Int
+end
+
+fn main()
+    dbg scale.Scale.scale(Other{x: 1}, 2)
+    dbg scale.Pair.pair(Other{x: 1}, 2)
+end
+`,
+	}}
+	if diff := storedDiff(p, p.texts); diff != "" {
+		t.Fatal(diff)
+	}
+	dm := newManager()
+	_, _, _, stored := dm.StoredFactsForTest(dm.CheckProgram(p.root(), p.entry, p.texts))
+	if stored == nil {
+		t.Fatal("the program is not reduced over stored facts")
+	}
+	var got []string
+	for _, e := range stored.Coherence {
+		got = append(got, e.Message+" | "+strings.Join(e.Hints, " | "))
+	}
+	sort.Strings(got)
+	want := []string{
+		"no impl of `Pair` for `Other` (required via call site) | write an `impl Pair<A, B> for Other` block",
+		"no impl of `Scale` for `Other` (required via call site) | write an `impl Scale<N> for Other` block",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("the reduction over stored facts reports:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
 // reductionsProject draws a diagnostic from each reduction over bodies: a
 // chain of calls to Supervisor.new across two files that main and a
 // private function nothing calls reach, a function value naming one, and

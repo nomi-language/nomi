@@ -250,9 +250,14 @@ checked, and a summary last.
   each span's text with `text` (an empty span inserts), applied together.
   Source written as another language writes it (`let x = 1`, `xs.len()`,
   `match`, `Point{x: 1}`, `nil`) carries one; the editor offers the same
-  edits as a quick fix.
+  edits as a quick fix. A fix whose edits are in another file names it as
+  its `file`: a call `nomi.toml`'s lists do not allow
+  ([The errors](#the-errors)) is fixed in `nomi.toml`.
 - A `"type":"file"` record's `status` is `ok` or `failed`; a file checked
   through an importer that loads it names it as `through`.
+- A program with Go bindings gives the same records. When the Go it binds
+  does not compile, the error is one record with code `go-build-failed`,
+  whose message is the Go compiler's report.
 
 The exit status is the same as in text mode.
 
@@ -328,6 +333,24 @@ change to the code writes nothing and says the table is current. A
 program a dependency's own `nomi.toml` holds to less than its code
 reaches is still refused, and the report names each such call, since only
 that module's table can allow it.
+
+`--check` holds `nomi.toml`'s table to the tightest one, for CI. It prints
+only how the table differs, the same `missing` and `unused` lines and the
+line about `nomi check`, and exits 1 when there is any. A table with a
+name the program needs and lacks fails, as `nomi check` does, and so does
+a table with a name nothing reaches, so a table cannot grow without the
+change that needs it. A module the table gives no entry is held by `std`
+alone, which is a choice and not a difference, unless
+`require_module_lists` is set. An exact table prints one line and exits 0. A
+project with no `[capabilities]` table has nothing to hold, which
+`--check` says, and exits 0. With `--format json` it prints the object
+below and exits the same way.
+
+```
+nomi.toml's [capabilities] table differs:
+  unused   std  std::net
+nomi check passes; an unused name allows what nothing here reaches
+```
 
 `--why <name>` prints each call that reaches a std module (`--why
 std::fs`) or a `go:` name, or each call a module's files make (`--why
@@ -578,7 +601,7 @@ above.
 
 A project can list what its program may reach outside itself, in a `[capabilities]` table in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more, before it runs. The lists hold the project's own code and every module it depends on. Code in the project that reaches something it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that starts reaching something new on an upgrade, with the module named. A project with no `[capabilities]` table is held to nothing. [Capability classes](#capability-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
 
-**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest table the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the table and the program differ, and `--why <name>` says which calls reach a name.
+**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest table the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the table and the program differ, and `--why <name>` says which calls reach a name. In the editor, a call the table does not allow has a quick fix that adds its name to the list the help names, in `nomi.toml`, keeping the file's comments.
 
 This table is for a project whose `go.mod` names it `example.com/app` and requires four modules:
 
@@ -706,7 +729,7 @@ A call is charged to the module whose file holds it, and a module's list holds o
 
 #### When it is checked
 
-`nomi check` holds `main`, the boot and the exported functions to `std` and `go`, and the test cases to those with `std_in_tests` and `go_in_tests`. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls reach std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` is saved.
+`nomi check` holds `main`, the boot and the exported functions to `std` and `go`, and the test cases to those with `std_in_tests` and `go_in_tests`. `nomi run` holds `main`, the boot and the exported functions, `nomi test` the cases it runs, and `nomi build` what the build keeps. Each refuses before the program does anything, prints the diagnostics and exits 1. They print one diagnostic per name and list: the first call in source order, with its chain and fix, and a help line `and 14 more calls reach std::io; --all-calls lists them` for the rest. `--all-calls` on those four commands prints every call, and `--format json` and the editor always give every call. The artifact cache keeps no program its lists refuse, and an edit to `nomi.toml` is a change like any other. The editor shows each diagnostic at its call and rechecks when `nomi.toml` changes, as you type in it or when it is saved.
 
 #### Why a call counts though it may never run
 
@@ -740,7 +763,7 @@ error: lib.example/pg binds Go through go:lib.example/pg/goside, and nomi.toml l
 
 When only the tests reach it, the help names `go_in_tests`.
 
-`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name, the module over its list (empty for the program's own list, and the project's own module path for its entry under `[capabilities.modules]`), then each name that list allows: `"args":["std::http","","std::io","std::fs"]`. For a Go binding they are its name, the module that binds Go, which is what to add to `go`, then each module the list names: `"args":["go:lib.example/pg/goside","lib.example/pg"]`.
+`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name, the module over its list (empty for the program's own list, and the project's own module path for its entry under `[capabilities.modules]`), then each name that list allows: `"args":["std::http","","std::io","std::fs"]`. For a Go binding they are its name, the module that binds Go, which is what to add to `go`, then each module the list names: `"args":["go:lib.example/pg/goside","lib.example/pg"]`. Its `fix` adds what the help says to add to each list the call is over, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
 
 A call over the list a dependency declares in its own `nomi.toml` has the code `capability-not-declared`, with the same `args`: the name, the module, then each name its own list holds (its entry for itself, or its `std` when it has none), or for a Go binding each module its own `go` lists. The module declares less than its code reaches, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then the project's lists, and the help names the others it is over.
 
@@ -765,7 +788,7 @@ rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
 
 The load refuses a program that reaches more from anything the Go program can run: `main`, the boot, every function the entry file declares (`Call` may call any of them) and the test cases. The error is a `*vmhost.CapabilityError`, whose text is the diagnostics above, in the words `the host allows nothing outside the program` or `the host lets no module bind Go`, and whose `Calls` hold each call's name, site and chain. `Run`, `Test` and `Call` hold the program again, and the project's own `nomi.toml` lists apply too. The list does not confine what it cannot see: the files `vmhost.WithFileSystem` gives the program, the Go program's own host functions once allowed, what a Go binding does inside, a nested program `std::compiler` runs once that is allowed, and time and memory, which `vmhost.WithStop` and the contexts passed to `Run` and `Call` bound.
 
-A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A compiled program records no Go import path, so there a Go binding is named by its key, `host:<key>`, and a `go:` name is an error. Neither knows the std modules, so a misspelled std name allows nothing rather than failing. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
+A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A compiled program records no Go import path, so there a Go binding is named by its key, `host:<key>`, and a `go:` name is an error. A std name that is no std module is an error that names the nearest, as in `nomi.toml`. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
 
 ### Project mode
 
@@ -941,6 +964,40 @@ which the project commits; nobody edits `go.mod` by hand.
 - `--offline` on `run`, `test`, `check`, `build`, `fetch` and `add`:
   download nothing; a module or toolchain the caches lack is an error that
   names it. `GOPROXY=off` refuses module downloads the same way.
+
+`nomi add` and `nomi update` then print what each Nomi module they added
+or moved reaches outside the program, from its own files, as `nomi
+capabilities` prints it under `modules`
+([What a program reaches](#what-a-program-reaches-nomi-capabilities)):
+its std modules, `binds Go`, or `nothing`. A module no file imports yet
+reaches nothing in this program and is `not imported yet`. `nomi update`
+adds what changed from the old version, one line each: `now also reaches
+std::http`, `no longer reaches std::fs`, `now binds Go`, `no longer binds
+Go`, or `no change`.
+
+```
+added example.com/fetch v1.2.0 (module fetch; import fetch)
+
+modules
+  example.com/fetch
+    std::fs
+
+wrote "example.com/fetch" = ["std::fs"] under [capabilities.modules] in nomi.toml
+nomi.toml's [capabilities] table allows every call the program reaches
+```
+
+When `nomi.toml` has a `[capabilities]` table
+([Capability lists](#capability-lists)), the last line says whether the
+table allows every call the program reaches, or how many calls `nomi
+check` refuses. With `require_module_lists = true`, `nomi add` writes the
+added module's entry under `[capabilities.modules]`, the tightest one, and
+says so; a module no file imports yet gets its entry from `nomi
+capabilities --write` once one does. A module that binds Go is not added
+to `go`, since letting its Go run is your decision: `nomi add` says that
+it binds Go and what to add, and `nomi add --allow-go` adds it to `go`, or
+to `go_in_tests` when only the tests reach its bindings. With no table
+the reach is all they print. If the program does not check, they print
+one line saying so in place of the reach, and the add or update stands.
 
 ### Dependencies
 
@@ -1814,9 +1871,10 @@ not take is an error result naming it: `` nomi_load_with has no option
 
   A name listed twice, a name of another form, a `go:` name and a `host:`
   name are errors: a compiled program records no Go import path, and a
-  host function's key goes in `"host"`. A misspelled std module is not
-  caught: the reactor carries no list of std modules, so `std::fss` allows
-  nothing. A refused load leaves no program, so the runner may load again.
+  host function's key goes in `"host"`. So is a name that is no std
+  module, in the words `nomi.toml`'s lists use: `` nomi_load_with's "std"
+  names std::fss, which is not a std module (did you mean "std::fs"?) ``.
+  A refused load leaves no program, so the runner may load again.
 - `"host"` (`nomi_load_with`): the keys of the host functions linked into
   the runner that the program may call, each as its table registers it,
   without `host:` (`["lookup"]`). A runner `nomi build --target wasip1/wasm`
@@ -2003,6 +2061,27 @@ program reaches that type-checks but cannot be compiled to run yet, and it
 reports each `todo` and `dbg` as a warning, and each string that writes
 `$name` where a `name` is in scope, with a quick fix that writes `${name}`.
 
+**`nomi.toml`.** Each editor sends a module's `nomi.toml` to the server,
+which keeps the editor's TOML highlighting for it. The server checks the
+program against the text as you type it, saved or not, and reports in the
+file the errors `nomi check` reports there, each at its line: an unknown
+table or key, a list name of the wrong form or listed twice, a std name
+that is no std module with the nearest one, a module `go.mod` does not
+require, and `require_module_lists` naming a module with no list. The
+errors that need the program, such as a module with no list, come from the
+programs of the Nomi files you have open. Inside a std list, `std`,
+`std_in_tests` or an entry under `[capabilities.modules]`, completion
+offers the std modules; inside `go` and `go_in_tests`, and as a key under
+`[capabilities.modules]`, the project's module and those `go.mod` requires.
+On a call `nomi.toml`'s lists do not allow
+([Capability lists](#capability-lists)), the quick fix "Allow std::fs in
+nomi.toml" adds the name to the list its help names, and to each list when
+the call is over more than one ("Allow std::http for lib.example/fetch in
+nomi.toml"), keeping the file's comments as `nomi capabilities --write`
+does. The diagnostic clears once the edit is in the editor, before it is
+saved. A call over a dependency's own list has no such fix, since the edit
+is in that module.
+
 **Hover.** On a keyword, hover shows the construct it starts, what it does
 there and a link to the page that teaches it, following the place it
 stands in: `as` in an import or a pattern, `case` as an expression or a
@@ -2145,7 +2224,7 @@ Hover on an `embed` declaration's name, or on a use of it, shows its patterns, h
 
 ### Phrase catalogs in the editor
 
-The language server reports a catalog's errors in the catalog file, open or not, and rechecks when a catalog changes. Go to definition on a call of a phrase lands on its declaration, and go to implementations lists its catalog entries. Hover on a phrase shows its signature, its doc comment and its text in the source locale and in each listed and partial locale, naming the locale whose text a locale with no current translation shows. In a catalog it completes the file's phrase names in a table's header, the phrase's parameters after `$`, and a variant's keys: the plural categories the locale's rules select for the selector, the enum's variants, or the genders the module's nouns have; in a noun's entry, its `gender` and cases, the language's genders as its `gender`, and the cases after `case=`. Hover on a noun shows its gender and forms in each locale, and go to implementations lists its catalog entries. Its quick fixes add a listed locale's missing translation (the source text as `source`, and as `text` with every arm the locale needs), mark a stale translation current as `nomi phrases accept` does, add the plural, enum or gender arms a translation lacks, and add each form a noun lacks that the locale's phrases ask for, a copy of its nominative. An editor attaches the server to the TOML files under `[i18n].catalogs`; the server serves no other TOML file.
+The language server reports a catalog's errors in the catalog file, open or not, and rechecks when a catalog changes. Go to definition on a call of a phrase lands on its declaration, and go to implementations lists its catalog entries. Hover on a phrase shows its signature, its doc comment and its text in the source locale and in each listed and partial locale, naming the locale whose text a locale with no current translation shows. In a catalog it completes the file's phrase names in a table's header, the phrase's parameters after `$`, and a variant's keys: the plural categories the locale's rules select for the selector, the enum's variants, or the genders the module's nouns have; in a noun's entry, its `gender` and cases, the language's genders as its `gender`, and the cases after `case=`. Hover on a noun shows its gender and forms in each locale, and go to implementations lists its catalog entries. Its quick fixes add a listed locale's missing translation (the source text as `source`, and as `text` with every arm the locale needs), mark a stale translation current as `nomi phrases accept` does, add the plural, enum or gender arms a translation lacks, and add each form a noun lacks that the locale's phrases ask for, a copy of its nominative. An editor attaches the server to the TOML files under `[i18n].catalogs` and to `nomi.toml`; the server serves no other TOML file.
 
 The server colors the MessageFormat 2 in a `phrase` or `noun` body and in a catalog's `source`, `text` and form strings with semantic tokens, since no editor ships an MF2 grammar: `.input`, `.local` and `.match` as keywords, `$count` as a parameter (a `.local` as a variable), `:integer` and the whole of `:nomi:noun` as functions, `count=` and `case=` as properties, keys such as `one` and `*` and name literals such as `genitive` as enum members, and the braces `{{`, `}}`, `{` and `}` as operators. The text between them keeps the string color. A body with a syntax error is colored up to the error. VS Code and Neovim show the tokens with no setting. Zed shows them only with semantic tokens on, `"languages": { "Nomi": { "semantic_tokens": "combined" } }` in its settings, and for catalogs the same under `"TOML"`. Helix does not read semantic tokens, so a body there stays one string.
 

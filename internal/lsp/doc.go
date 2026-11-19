@@ -50,6 +50,38 @@
 // (code_action_useless_return.go), the import fixes, and a missing
 // translation's catalog entry (catalogs.go).
 //
+// A lowering's error carries its fix the same way (frontend.Diagnostic's
+// Fix): a run keeps the errors of the document that have one
+// (loweringChecks.fixesOf), and the code action offers them. A call
+// nomi.toml's [capabilities] lists do not allow carries the edit to
+// nomi.toml that adds what its help says to add (vmhost's allowFix,
+// analysis.AllowCapabilities), so its edits are in another file
+// (parser.Fix's Path): the action is a WorkspaceEdit of nomi.toml, read as
+// the server reads it (contentForURI), and it is never the preferred fix,
+// since it widens what the program may reach.
+//
+// # nomi.toml as a document
+//
+// An editor that opens a module's nomi.toml sends it to the server, which
+// keeps its text as the module's manifest (analysis.SetEditedManifest):
+// every analysis and lowering reads it as `nomi check` reads the file once
+// it is saved. An edit rechecks and lowers every open document again
+// (manifestChanged) once the edits pause for manifestDelay; closing the
+// document returns the module to the disk's text.
+//
+// The diagnostics in nomi.toml are the errors `nomi check` reports there,
+// published as an input's are (inputs.go) under two kinds of source: the
+// file's own text, parsed as the front end parses it
+// (analysis.ParseManifestIn), with its error at its line
+// (analysis.ManifestErrorAt); and each open document's last lowering,
+// whose errors about the [capabilities] lists are in the file
+// (manifestDiagnostics). The lists' errors therefore follow the programs
+// of the open documents, as `nomi check` of those files reports them.
+// Completion in nomi.toml offers std module names inside a list of std
+// names and module paths inside `go` and `go_in_tests` and as keys under
+// [capabilities.modules] (manifestCompletion, capability.StdNames,
+// vmhost.CapabilityModules).
+//
 // # Annotations a default decides
 //
 // The "Remove type annotation" and "Add type annotation" actions

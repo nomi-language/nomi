@@ -93,6 +93,28 @@
 // program. What a derive synthesizes is left out of a served file, since a
 // build alone checks less of it and no request reads it.
 //
+// # nomi.toml
+//
+// The language server tells this package the text of each nomi.toml an
+// editor has open (SetEditedManifest), and every reader of a module's
+// nomi.toml reads it through ReadManifest: LoadManifest, so the front end
+// and the document manager, and vmhost's checks of the [capabilities]
+// lists. A program the editor shows is checked and lowered as `nomi check`
+// checks it once the file is saved. Nothing else sets one, so the command
+// line reads the disk.
+//
+// ParseManifestIn answers a problem it can place as a *ManifestError, with
+// its line; ManifestErrorAt places any of its errors, the TOML decoder's
+// among them, as the language server shows them in the file.
+//
+// One writer edits the [capabilities] and [capabilities.modules] tables
+// of a nomi.toml's text (WriteCapabilityTables, over
+// ManifestTableLayout): `nomi capabilities --write`, which writes the
+// tightest table, and the fix of a capability-not-allowed error
+// (AllowCapabilities), which adds one name. Both keep every line outside
+// the two tables, and the comments and layout inside them, by the same
+// rules.
+//
 // # Opening from a record
 //
 // Opening a document checks its program whole. When this server or an
@@ -387,7 +409,13 @@
 // `b.Show`) where the type implements another interface of the name, else
 // by its name. The missing-impl, bound and conversion messages and the
 // checker's typef all use it, and a derive is offered only for the std
-// interface derive writes (derivableInterface). The call's dispatch record
+// interface derive writes (derivableInterface). Every help that offers an
+// impl block writes it through implBlockHelp: a bound's with the bound's
+// arguments (`impl Scale<Int> for Other`), and a missing-impl report's
+// with the type parameters the interface's declaration lists, which the
+// demand carries (Recording.IfaceTypeParams, filled by RecordManifest),
+// so the report over stored facts says `impl Scale<N> for Other` with no
+// declaration at hand. The call's dispatch record
 // (attachDispatchImpl) takes only an impl of that declaration. A demand
 // that knows the interface only by a name the prelude reserves (an
 // operator's, an interpolation's Display) asks for any interface of the
@@ -426,8 +454,9 @@
 // b's Show however this file binds the name; TestElaborationGate fails a
 // call qualified by a type parameter whose callee is not an interface's
 // function. FileAnalysis.CalleeAt answers that record at an instance's type
-// arguments: For substituted and, where it is a known type, the block and
-// function a call written at that type records. It asks the resolver
+// arguments: For substituted, a variable the checker closed in them read
+// as its closed type (Elaborate), and, where it is a known type, the block
+// and function a call written at that type records. It asks the resolver
 // reachedImpl asks (interfaceImplAt), with the receiver's type as an
 // argument. An operator over a type parameter (OperatorPerInstance) is
 // answered at an instance the same way (OperatorUseAt, through
@@ -520,8 +549,9 @@
 // through Shape's Equatable as `shape == circle` does. A declared type whose impls the index
 // cannot narrow to one is left unrecorded, and the verifier reports it.
 //
-// An expression of a concrete type checked against an interface type
-// becomes an interface value, and has a record of it (coercions.go,
+// An expression of a concrete type checked against an interface type (an
+// argument, a binding, a typed literal's slot against its `Fragment<I>`'s
+// I) becomes an interface value, and has a record of it (coercions.go,
 // Coercions): the interface with its type arguments, the value's type and
 // the impl block the checker selects for the pair (implCandidates). A value
 // entering an interface conjunction (`Priced and Costed`, a

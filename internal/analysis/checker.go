@@ -6426,7 +6426,7 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 		// Common slip: the type has an inherent method of the same name. Point
 		// at it instead of reporting the method as absent.
 		if c.hasUntaggedMethod(recvName, m.Name) {
-			c.addError(n.Line, n.Col, fmt.Sprintf("`fn %s` on '%s' is a type function, not an implementation function; move it into an `impl %s for %s` block to satisfy the interface", m.Name, recvName, iface.Name, recvName))
+			c.addError(n.Line, n.Col, fmt.Sprintf("`fn %s` on '%s' is a type function, not an implementation function; move it into an `impl %s for %s` block to satisfy the interface", m.Name, recvName, withTypeParams(iface.Name, strings.Join(iface.TypeParams, ", ")), recvName))
 			continue
 		}
 		e := implHeaderError(n, fmt.Sprintf("impl '%s' for '%s': missing function '%s' required by interface '%s'", iface.Name, recvName, m.Name, iface.Name)).
@@ -21875,6 +21875,10 @@ func (c *checker) checkTaggedStringSlot(n *ast.TaggedString, se ast.StringExpr, 
 		// own error. Skip the conformance check rather than piling on.
 		return
 	}
+	// The slot is checked against I, so a concrete value entering an
+	// interface I has its coercion recorded as an argument's is
+	// (recordCoercions).
+	c.fa.recordExpectedType(se.Expr, interfaceTy)
 	slotLine, slotCol := slotPosition(se)
 	if iface, ok := interfaceTy.(*InterfaceType); ok {
 		// A value of another interface type may hold anything, so it must be

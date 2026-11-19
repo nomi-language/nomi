@@ -220,6 +220,12 @@ corpus by default and every input under the variable
 - A program that lowers runs, the same twice (the second with every update
   copying) and as its built image:
   `FuzzLoweredProgramsRun`, `knownRunGaps` (`vmhost/run_fuzz_test.go`).
+- Every function a run enters is one the reach walk reaches from that run's
+  roots, which is what a built image keeps and a capability list reads:
+  the corpus's and the tour's programs, and each test case of the corpus,
+  the failure fixtures, the tour and std run on its own:
+  `TestReach_EveryEnteredFunctionIsReached`
+  (`internal/vm/reachsound_test.go`).
 - Every feature in every context, a std module's own tests among them, is
   rejected as expected or runs: `TestFeatureContextMatrix`,
   `NOMI_MATRIX=full`, `NOMI_MATRIX_ONLY` (`vmhost/feature_matrix_test.go`).

@@ -13,6 +13,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/analyzedlowering"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/vmhost"
 
 	protocol "github.com/tliron/glsp/protocol_3_16"
@@ -97,8 +98,11 @@ const loweringDelay = 400 * time.Millisecond
 // runs in progress.
 type loweringChecks struct {
 	mu sync.Mutex
-	// docs holds each document's latest finished run of its latest text.
-	docs map[string][]protocol.Diagnostic
+	// docs holds each document's latest finished run of its latest text,
+	// and fixes the errors of that run that carry a fix
+	// (problemDiagnosticsAndFixes).
+	docs  map[string][]protocol.Diagnostic
+	fixes map[string][]parser.ParseError
 	// running holds the run in progress of each document that has one;
 	// queued is the text an open, save or edit during it asked for next.
 	running map[string]*loweringRun
@@ -189,6 +193,7 @@ func (c *loweringChecks) editDelay() time.Duration {
 func (c *loweringChecks) init() {
 	if c.running == nil {
 		c.running, c.queued, c.docs = map[string]*loweringRun{}, map[string]string{}, map[string][]protocol.Diagnostic{}
+		c.fixes = map[string][]parser.ParseError{}
 		c.timers = map[string]*loweringWait{}
 		if c.gen == nil {
 			c.gen = map[string]int{}
@@ -201,6 +206,14 @@ func (c *loweringChecks) diagnostics(uri string) []protocol.Diagnostic {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.docs[uri]
+}
+
+// fixesOf are the errors of uri's latest lowering diagnostics that carry a
+// fix, which a code action offers (buildParseFixActions).
+func (c *loweringChecks) fixesOf(uri string) []parser.ParseError {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.fixes[uri]
 }
 
 // stopTimer drops uri's debounced run, if one is waiting. c.mu is held.
@@ -226,6 +239,7 @@ func (c *loweringChecks) forget(uri string) {
 	defer c.mu.Unlock()
 	c.init()
 	delete(c.docs, uri)
+	delete(c.fixes, uri)
 	delete(c.queued, uri)
 	c.stopTimer(uri)
 	if r := c.running[uri]; r != nil {
@@ -335,7 +349,7 @@ func (s *Server) runLoweringChecks(ctx context.Context, uri string, run *lowerin
 	for {
 		start := time.Now()
 		content := run.content
-		var diags []protocol.Diagnostic
+		var found loweringFound
 		lowered := false
 		if _, latest := s.waitLoweringAnalysis(ctx, uri, content); latest && ctx.Err() == nil {
 			if s.docs.StoredLoweredClean(uri, content) {
@@ -353,7 +367,7 @@ func (s *Server) runLoweringChecks(ctx context.Context, uri string, run *lowerin
 					if a == nil && stored != nil {
 						a = &analyzedlowering.Analyzed{Stored: stored}
 					}
-					diags = s.safeLoweringDiagnostics(ctx, uri, content, a)
+					found = s.lowerDocument(ctx, uri, content, a)
 					lowered = true
 				}
 				release()
@@ -362,8 +376,8 @@ func (s *Server) runLoweringChecks(ctx context.Context, uri string, run *lowerin
 		if ctx.Err() != nil {
 			c.stopped.Add(1)
 		} else {
-			s.finishLowering(uri, content, gen, diags, time.Since(start))
-			if lowered && len(diags) == 0 {
+			s.finishLowering(uri, content, gen, found, time.Since(start))
+			if lowered && len(found.diags) == 0 {
 				// A record of the program, which a later server opens
 				// from, is written now if it can be.
 				s.docs.NoteLoweredClean(uri, content, analyzedlowering.Kept)
@@ -454,11 +468,12 @@ func analyzedOf(snap *analysis.DocSnapshot) *analyzedlowering.Analyzed {
 }
 
 // finishLowering stores a run's diagnostics and publishes the document's
-// diagnostics with them, when content is still the open document's latest
-// text and the document has not been closed since the run started.
+// diagnostics with them, and what it found in a nomi.toml in that file
+// (publishLoweringManifests), when content is still the open document's
+// latest text and the document has not been closed since the run started.
 // Otherwise it drops them. Holding publishMu across the check, the store
 // and the publish keeps an edit's publish from slipping between them.
-func (s *Server) finishLowering(uri, content string, gen int, diags []protocol.Diagnostic, elapsed time.Duration) {
+func (s *Server) finishLowering(uri, content string, gen int, found loweringFound, elapsed time.Duration) {
 	c := &s.lowering
 	sch := &s.sched
 	sch.publishMu.Lock()
@@ -470,9 +485,13 @@ func (s *Server) finishLowering(uri, content string, gen int, diags []protocol.D
 	c.last = elapsed
 	fresh := c.gen[uri] == gen && snap != nil && snap.Open && snap.Text == content
 	if fresh {
-		c.docs[uri] = diags
+		c.docs[uri] = found.diags
+		c.fixes[uri] = found.fixes
 	}
 	c.mu.Unlock()
+	if fresh {
+		s.publishLoweringManifests(uri, found.manifests)
+	}
 	// When the installed analysis is not of the latest text, the analysis
 	// in progress publishes the new diagnostics when it finishes.
 	if !fresh || s.notify == nil || snap.Analysis == nil || !snap.Current() {
@@ -481,18 +500,36 @@ func (s *Server) finishLowering(uri, content string, gen int, diags []protocol.D
 	s.publishViewed(s.notify, snap)
 }
 
-// safeLoweringDiagnostics is the server's loweringDiagnostics, through
-// its memo (loweringChecks.lower), with a panic in the server around the
+// loweringFound is what a run found: the document's diagnostics, those of
+// its errors that carry a fix, and the diagnostics in each nomi.toml, by
+// its URI.
+type loweringFound struct {
+	diags     []protocol.Diagnostic
+	fixes     []parser.ParseError
+	manifests map[string][]protocol.Diagnostic
+}
+
+// safeLoweringDiagnostics is the document's diagnostics lowerDocument
+// finds.
+func (s *Server) safeLoweringDiagnostics(ctx context.Context, uri, content string, a *analyzedlowering.Analyzed) []protocol.Diagnostic {
+	return s.lowerDocument(ctx, uri, content, a).diags
+}
+
+// lowerDocument is what the server's loweringDiagnostics finds, through
+// its memo (loweringChecks.lower), with the errors that carry a fix
+// (problemDiagnosticsAndFixes) and the diagnostics in a nomi.toml
+// (s.manifestDiagnostics), and with a panic in the server around the
 // lowering (one vmhost does not already answer as an InternalError)
 // answered as one diagnostic at the top of the file (recover.go).
-func (s *Server) safeLoweringDiagnostics(ctx context.Context, uri, content string, a *analyzedlowering.Analyzed) (diags []protocol.Diagnostic) {
+func (s *Server) lowerDocument(ctx context.Context, uri, content string, a *analyzedlowering.Analyzed) (found loweringFound) {
 	defer recoverPanic("lowering "+uri, func(p *serverPanic) {
-		diags = []protocol.Diagnostic{p.diagnostic()}
+		found = loweringFound{diags: []protocol.Diagnostic{p.diagnostic()}}
 	})
 	fault("lowering")
 	path := uriToPath(uri)
 	problems, err := s.lowering.lower(ctx, path, content, a)
-	return problemDiagnostics(path, content, problems, err)
+	diags, fixes := problemDiagnosticsAndFixes(path, content, problems, err)
+	return loweringFound{diags: diags, fixes: fixes, manifests: s.manifestDiagnostics(problems, err)}
 }
 
 // loweringDiagnostics lowers the file at path whose text is content, from
@@ -509,14 +546,24 @@ func loweringDiagnostics(path, content string, a *analyzedlowering.Analyzed) []p
 // columns. A blocker in another file of the program is reported at the top
 // of this one, naming where it is.
 func problemDiagnostics(path, content string, problems, err error) []protocol.Diagnostic {
+	diags, _ := problemDiagnosticsAndFixes(path, content, problems, err)
+	return diags
+}
+
+// problemDiagnosticsAndFixes is problemDiagnostics, with the diagnostics
+// whose error carries a fix (frontend.Diagnostic's Fix) as parse errors at
+// the diagnostic's start with its headline, which buildParseFixActions
+// offers: the edit to nomi.toml that allows a call its lists do not.
+func problemDiagnosticsAndFixes(path, content string, problems, err error) ([]protocol.Diagnostic, []parser.ParseError) {
 	var internal *vmhost.InternalError
 	if errors.As(err, &internal) {
-		return []protocol.Diagnostic{internalErrorDiagnostic(internal)}
+		return []protocol.Diagnostic{internalErrorDiagnostic(internal)}, nil
 	}
 	var ds frontend.Diagnostics
 	if err != nil || !errors.As(problems, &ds) {
-		return nil
+		return nil, nil
 	}
+	var fixes []parser.ParseError
 	severity := protocol.DiagnosticSeverityError
 	source := "nomi"
 	lines := newLineIndex(content)
@@ -556,8 +603,14 @@ func problemDiagnostics(path, content string, problems, err error) []protocol.Di
 			diag.Message = msg
 		}
 		out = append(out, diag)
+		if d.Fix != nil {
+			fixes = append(fixes, parser.ParseError{
+				Line: int(diag.Range.Start.Line) + 1, Col: lines.byteCol(diag.Range.Start.Line, diag.Range.Start.Character),
+				Message: diagnosticHeadline(diag.Message), Fix: d.Fix,
+			})
+		}
 	}
-	return out
+	return out, fixes
 }
 
 // samePath reports whether two paths name the same file.
