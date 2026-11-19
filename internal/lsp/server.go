@@ -389,6 +389,7 @@ func (s *Server) textDocumentDidClose(ctx *glsp.Context, params *protocol.DidClo
 	s.cancelAnalysis(uri)
 	s.literals.forget(uri)
 	s.lowering.forget(uri)
+	s.publishLoweringManifests(uri, nil)
 	s.pipeTokens.forget(uri)
 	s.lines.forget(uri)
 	s.occurrences.forget(uri)

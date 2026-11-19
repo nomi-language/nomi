@@ -103,6 +103,10 @@
 // checks it once the file is saved. Nothing else sets one, so the command
 // line reads the disk.
 //
+// ParseManifestIn answers a problem it can place as a *ManifestError, with
+// its line; ManifestErrorAt places any of its errors, the TOML decoder's
+// among them, as the language server shows them in the file.
+//
 // One writer edits the [capabilities] and [capabilities.modules] tables
 // of a nomi.toml's text (WriteCapabilityTables, over
 // ManifestTableLayout): `nomi capabilities --write`, which writes the

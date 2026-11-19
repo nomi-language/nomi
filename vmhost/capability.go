@@ -769,13 +769,9 @@ func (p *Program) moduleOf(path string) string {
 // `.nomi`.
 func (p *Program) projectModule() string {
 	p.projectOnce.Do(func() {
-		if p.prog.Root != "" {
-			if data, err := os.ReadFile(filepath.Join(p.prog.Root, "go.mod")); err == nil {
-				if path := modfile.ModulePath(data); path != "" {
-					p.project = path
-					return
-				}
-			}
+		if path := goModulePath(p.prog.Root); path != "" {
+			p.project = path
+			return
 		}
 		if m := programManifest(p.prog.Root, p.cfg.manifest); m != nil && m.Name != "" {
 			p.project = m.Name
@@ -784,6 +780,19 @@ func (p *Program) projectModule() string {
 		p.project = p.prog.Entry().Name
 	})
 	return p.project
+}
+
+// goModulePath is the module path the go.mod in root declares, or "" when
+// it has none.
+func goModulePath(root string) string {
+	if root == "" {
+		return ""
+	}
+	data, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if err != nil {
+		return ""
+	}
+	return modfile.ModulePath(data)
 }
 
 // requiredModule is a module other than the project whose files a program

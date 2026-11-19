@@ -69,6 +69,19 @@
 // (manifestChanged) once the edits pause for manifestDelay; closing the
 // document returns the module to the disk's text.
 //
+// The diagnostics in nomi.toml are the errors `nomi check` reports there,
+// published as an input's are (inputs.go) under two kinds of source: the
+// file's own text, parsed as the front end parses it
+// (analysis.ParseManifestIn), with its error at its line
+// (analysis.ManifestErrorAt); and each open document's last lowering,
+// whose errors about the [capabilities] lists are in the file
+// (manifestDiagnostics). The lists' errors therefore follow the programs
+// of the open documents, as `nomi check` of those files reports them.
+// Completion in nomi.toml offers std module names inside a list of std
+// names and module paths inside `go` and `go_in_tests` and as keys under
+// [capabilities.modules] (manifestCompletion, vmhost.StdCapabilityNames,
+// vmhost.CapabilityModules).
+//
 // # Annotations a default decides
 //
 // The "Remove type annotation" and "Add type annotation" actions

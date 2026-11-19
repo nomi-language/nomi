@@ -258,15 +258,12 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 		seen := map[string]bool{}
 		out := []string{}
 		for _, name := range names {
-			at := sourceLabel
-			if line := ManifestEntryLine(data, name, path...); line > 0 {
-				at = fmt.Sprintf("%s:%d", sourceLabel, line)
-			}
+			at := &ManifestError{Path: sourceLabel, Line: ManifestEntryLine(data, name, path...)}
 			if problem := problemOf(name); problem != "" {
-				return nil, fmt.Errorf("%s: [capabilities] %s: %q %s", at, list, name, problem)
+				return nil, at.with("[capabilities] %s: %q %s", list, name, problem)
 			}
 			if seen[name] {
-				return nil, fmt.Errorf("%s: [capabilities] %s lists %s twice", at, list, name)
+				return nil, at.with("[capabilities] %s lists %s twice", list, name)
 			}
 			seen[name] = true
 			out = append(out, name)

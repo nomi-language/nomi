@@ -468,8 +468,9 @@ func analyzedOf(snap *analysis.DocSnapshot) *analyzedlowering.Analyzed {
 }
 
 // finishLowering stores a run's diagnostics and publishes the document's
-// diagnostics with them, when content is still the open document's latest
-// text and the document has not been closed since the run started.
+// diagnostics with them, and what it found in a nomi.toml in that file
+// (publishLoweringManifests), when content is still the open document's
+// latest text and the document has not been closed since the run started.
 // Otherwise it drops them. Holding publishMu across the check, the store
 // and the publish keeps an edit's publish from slipping between them.
 func (s *Server) finishLowering(uri, content string, gen int, found loweringFound, elapsed time.Duration) {
@@ -488,6 +489,9 @@ func (s *Server) finishLowering(uri, content string, gen int, found loweringFoun
 		c.fixes[uri] = found.fixes
 	}
 	c.mu.Unlock()
+	if fresh {
+		s.publishLoweringManifests(uri, found.manifests)
+	}
 	// When the installed analysis is not of the latest text, the analysis
 	// in progress publishes the new diagnostics when it finishes.
 	if !fresh || s.notify == nil || snap.Analysis == nil || !snap.Current() {
@@ -496,11 +500,13 @@ func (s *Server) finishLowering(uri, content string, gen int, found loweringFoun
 	s.publishViewed(s.notify, snap)
 }
 
-// loweringFound is what a run found: the document's diagnostics, and those
-// of its errors that carry a fix.
+// loweringFound is what a run found: the document's diagnostics, those of
+// its errors that carry a fix, and the diagnostics in each nomi.toml, by
+// its URI.
 type loweringFound struct {
-	diags []protocol.Diagnostic
-	fixes []parser.ParseError
+	diags     []protocol.Diagnostic
+	fixes     []parser.ParseError
+	manifests map[string][]protocol.Diagnostic
 }
 
 // safeLoweringDiagnostics is the document's diagnostics lowerDocument
@@ -511,7 +517,8 @@ func (s *Server) safeLoweringDiagnostics(ctx context.Context, uri, content strin
 
 // lowerDocument is what the server's loweringDiagnostics finds, through
 // its memo (loweringChecks.lower), with the errors that carry a fix
-// (problemDiagnosticsAndFixes), and with a panic in the server around the
+// (problemDiagnosticsAndFixes) and the diagnostics in a nomi.toml
+// (s.manifestDiagnostics), and with a panic in the server around the
 // lowering (one vmhost does not already answer as an InternalError)
 // answered as one diagnostic at the top of the file (recover.go).
 func (s *Server) lowerDocument(ctx context.Context, uri, content string, a *analyzedlowering.Analyzed) (found loweringFound) {
@@ -522,7 +529,7 @@ func (s *Server) lowerDocument(ctx context.Context, uri, content string, a *anal
 	path := uriToPath(uri)
 	problems, err := s.lowering.lower(ctx, path, content, a)
 	diags, fixes := problemDiagnosticsAndFixes(path, content, problems, err)
-	return loweringFound{diags: diags, fixes: fixes}
+	return loweringFound{diags: diags, fixes: fixes, manifests: s.manifestDiagnostics(problems, err)}
 }
 
 // loweringDiagnostics lowers the file at path whose text is content, from

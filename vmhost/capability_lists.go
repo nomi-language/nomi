@@ -138,17 +138,42 @@ func (p *Program) capabilityListProblems() Diagnostics {
 // requiredPaths is the path of each module the project's go.mod requires,
 // sorted.
 func (p *Program) requiredPaths() []string {
-	if p.prog.Root == "" {
+	return requiredPathsAt(p.prog.Root)
+}
+
+// requiredPathsAt is the path of each module the go.mod in root requires,
+// sorted; nil for no root.
+func requiredPathsAt(root string) []string {
+	if root == "" {
 		return nil
 	}
 	var required []string
-	if g, err := modcache.Load(p.prog.Root); err == nil && g != nil {
+	if g, err := modcache.Load(root); err == nil && g != nil {
 		for _, d := range g.Deps {
 			required = append(required, d.Path)
 		}
 	}
 	sort.Strings(required)
 	return required
+}
+
+// CapabilityModules is each module path a list of modules in the
+// nomi.toml in root may name (unknownModule), sorted: the project's own
+// (projectModule) and each module its go.mod requires. The language
+// server completes `go` and the keys under [capabilities.modules] from it.
+func CapabilityModules(root string) []string {
+	out := requiredPathsAt(root)
+	project := goModulePath(root)
+	if project == "" {
+		if m, err := analysis.LoadManifest(root); err == nil {
+			project = m.Name
+		}
+	}
+	if project != "" && !slices.Contains(out, project) {
+		out = append(out, project)
+		sort.Strings(out)
+	}
+	return out
 }
 
 // unknownStdName is what is wrong with name, an entry of the right form

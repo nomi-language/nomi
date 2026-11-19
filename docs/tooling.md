@@ -2008,15 +2008,26 @@ program reaches that type-checks but cannot be compiled to run yet, and it
 reports each `todo` and `dbg` as a warning, and each string that writes
 `$name` where a `name` is in scope, with a quick fix that writes `${name}`.
 
-**Capability lists.** On a call `nomi.toml`'s lists do not allow
+**`nomi.toml`.** Each editor sends a module's `nomi.toml` to the server,
+which keeps the editor's TOML highlighting for it. The server checks the
+program against the text as you type it, saved or not, and reports in the
+file the errors `nomi check` reports there, each at its line: an unknown
+table or key, a list name of the wrong form or listed twice, a std name
+that is no std module with the nearest one, a module `go.mod` does not
+require, and `require_module_lists` naming a module with no list. The
+errors that need the program, such as a module with no list, come from the
+programs of the Nomi files you have open. Inside a std list, `std`,
+`std_in_tests` or an entry under `[capabilities.modules]`, completion
+offers the std modules; inside `go` and `go_in_tests`, and as a key under
+`[capabilities.modules]`, the project's module and those `go.mod` requires.
+On a call `nomi.toml`'s lists do not allow
 ([Capability lists](#capability-lists)), the quick fix "Allow std::fs in
 nomi.toml" adds the name to the list its help names, and to each list when
 the call is over more than one ("Allow std::http for lib.example/fetch in
 nomi.toml"), keeping the file's comments as `nomi capabilities --write`
-does. The server reads `nomi.toml` as an editor holds it, so the
-diagnostic clears once the edit is in the editor, before it is saved. A
-call over a dependency's own list has no such fix, since the edit is in
-that module.
+does. The diagnostic clears once the edit is in the editor, before it is
+saved. A call over a dependency's own list has no such fix, since the edit
+is in that module.
 
 **Hover.** On a keyword, hover shows the construct it starts, what it does
 there and a link to the page that teaches it, following the place it

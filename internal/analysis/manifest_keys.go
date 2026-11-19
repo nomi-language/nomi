@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -69,36 +70,33 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 				continue
 			}
 		}
-		at := sourceLabel
-		if line := ManifestKeyLine(data, k...); line > 0 {
-			at = fmt.Sprintf("%s:%d", sourceLabel, line)
-		}
+		at := &ManifestError{Path: sourceLabel, Line: ManifestKeyLine(data, k...)}
 		if _, known := tables[k[0]]; !known {
 			if len(k) == 1 && md.Type(k...) != "Hash" {
-				return fmt.Errorf("%s: nomi.toml has no top-level key `%s`; every key is in a table (%s)", at, k[0], tableList(tables))
+				return at.with("nomi.toml has no top-level key `%s`; every key is in a table (%s)", k[0], tableList(tables))
 			}
 			names := make([]string, 0, len(tables))
 			for name := range tables {
 				names = append(names, name)
 			}
 			if near := ClosestName(k[0], names); near != "" {
-				return fmt.Errorf("%s: nomi.toml has no [%s] table; did you mean [%s]?", at, k[0], near)
+				return at.with("nomi.toml has no [%s] table; did you mean [%s]?", k[0], near)
 			}
-			return fmt.Errorf("%s: nomi.toml has no [%s] table; its tables are %s", at, k[0], tableList(tables))
+			return at.with("nomi.toml has no [%s] table; its tables are %s", k[0], tableList(tables))
 		}
 		table, key := strings.Join(k[:len(k)-1], "."), k[len(k)-1]
 		keys := tables[k[0]]
 		if len(k) > 2 {
 			// A table nested in a known one that declares none.
-			return fmt.Errorf("%s: [%s] has no key `%s`; its keys are %s", at, k[0], k[1], keyList(keys))
+			return at.with("[%s] has no key `%s`; its keys are %s", k[0], k[1], keyList(keys))
 		}
 		if about := tableKeysText(k[0]); about != "" {
-			return fmt.Errorf("%s: [%s] has no key `%s`; %s", at, table, key, about)
+			return at.with("[%s] has no key `%s`; %s", table, key, about)
 		}
 		if near := ClosestName(key, keys); near != "" {
-			return fmt.Errorf("%s: [%s] has no key `%s`; did you mean `%s`?", at, table, key, near)
+			return at.with("[%s] has no key `%s`; did you mean `%s`?", table, key, near)
 		}
-		return fmt.Errorf("%s: [%s] has no key `%s`; its keys are %s", at, table, key, keyList(keys))
+		return at.with("[%s] has no key `%s`; its keys are %s", table, key, keyList(keys))
 	}
 	return nil
 }
@@ -210,6 +208,22 @@ func ManifestKeyLine(data []byte, path ...string) int {
 		}
 	}
 	return tableLine
+}
+
+// ManifestTableAt is the path of the table line (1-based) of nomi.toml's
+// text data is in: the last header above it, read as ManifestKeyLine reads
+// one; nil above the first.
+func ManifestTableAt(data []byte, line int) []string {
+	var header []string
+	for i, l := range strings.Split(string(data), "\n") {
+		if i+1 >= line {
+			break
+		}
+		if text := strings.TrimSpace(stripTomlComment(l)); strings.HasPrefix(text, "[") {
+			header = splitTomlKey(strings.Trim(text, "[]"))
+		}
+	}
+	return header
 }
 
 // ManifestTable is how nomi.toml's text writes one table: its header's
@@ -465,4 +479,42 @@ func ManifestEntryLine(data []byte, value string, path ...string) int {
 		}
 	}
 	return start
+}
+
+// ManifestError is a problem in the nomi.toml at Path that the parser
+// places at a line: Line is 1-based, 0 when no line writes what it is
+// about.
+type ManifestError struct {
+	Path    string
+	Line    int
+	Message string
+}
+
+func (e *ManifestError) Error() string {
+	if e.Line > 0 {
+		return fmt.Sprintf("%s:%d: %s", e.Path, e.Line, e.Message)
+	}
+	return e.Path + ": " + e.Message
+}
+
+// with is e with its message formatted from format and args.
+func (e *ManifestError) with(format string, args ...any) error {
+	e.Message = fmt.Sprintf(format, args...)
+	return e
+}
+
+// ManifestErrorAt is where in nomi.toml err, an error ParseManifestIn
+// answers, is: its line, 1-based, or 0 when it has none, and its message
+// without the file's name. A ManifestError's line, or the TOML decoder's
+// for text that is not TOML.
+func ManifestErrorAt(err error) (line int, message string) {
+	var me *ManifestError
+	if errors.As(err, &me) {
+		return me.Line, me.Message
+	}
+	var pe toml.ParseError
+	if errors.As(err, &pe) {
+		return pe.Position.Line, pe.Error()
+	}
+	return 0, err.Error()
 }
