@@ -581,7 +581,7 @@ above.
 
 ### Capability lists
 
-A project can list what its program may reach outside itself, in a `[capabilities]` table in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more, before it runs. The case it exists for is a dependency that starts reaching something new on an upgrade: that becomes a compile error naming the module and the call. [Capability classes](#capability-classes) are what a build target lacks; capability lists are what a project allows. A project with no `[capabilities]` table is held to nothing.
+A project can list what its program may reach outside itself, in a `[capabilities]` table in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more, before it runs. The lists hold the project's own code and every module it depends on. Code in the project that reaches something it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that starts reaching something new on an upgrade, with the module named. [Capability classes](#capability-classes) are what a build target lacks; capability lists are what a project allows. A project with no `[capabilities]` table is held to nothing.
 
 **Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest table the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the table and the program differ, and `--why <name>` says which calls reach a name.
 
