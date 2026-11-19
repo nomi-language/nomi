@@ -2,7 +2,6 @@ package irbuild
 
 import (
 	"fmt"
-	"sync"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -153,7 +152,7 @@ func (g *gen) verifyOperatorForm(t ast.Node, route operatorRoute) {
 			operatorRouteNames[route], operatorAnswerNames[answer]))
 		return
 	}
-	operatorCensusNote(g, class.name, line, col)
+	operatorCensus.note(g, class.name, line, col)
 }
 
 // operatorAnswerOf is the record of the operator t at this instance, as
@@ -188,56 +187,4 @@ func (g *gen) operatorAnswerOf(t ast.Node) operatorAnswer {
 		return answerDispatched
 	}
 	return answerPerInstance
-}
-
-// operatorCensus counts, while a test has it open, the distinct source
-// sites of each class verifyOperatorForm finds. Only a program's
-// lowering is counted (a gen with a std instance table), as substCensus
-// counts: the shared std lowering runs once a process, or not at all
-// when its bundle is read back.
-var operatorCensus struct {
-	sync.Mutex
-	open  bool
-	seen  map[string]bool
-	sites map[string][]string
-}
-
-func operatorCensusNote(g *gen, class string, line, col int) {
-	if g.stdInsts == nil || g.stdInsts.stdOwn {
-		return
-	}
-	c := &operatorCensus
-	c.Lock()
-	defer c.Unlock()
-	if !c.open {
-		return
-	}
-	fa := g.srcFA()
-	path := fa.FilePath
-	if path == "" {
-		path = fa.Origin
-	}
-	site := fmt.Sprintf("%s:%d:%d", path, line, col)
-	key := class + "\x00" + site
-	if c.seen[key] {
-		return
-	}
-	c.seen[key] = true
-	c.sites[class] = append(c.sites[class], site)
-}
-
-// openOperatorCensus starts counting and answers a function that stops
-// and returns the distinct sites by class.
-func openOperatorCensus() func() map[string][]string {
-	c := &operatorCensus
-	c.Lock()
-	c.open, c.seen, c.sites = true, map[string]bool{}, map[string][]string{}
-	c.Unlock()
-	return func() map[string][]string {
-		c.Lock()
-		defer c.Unlock()
-		out := c.sites
-		c.open, c.seen, c.sites = false, nil, nil
-		return out
-	}
 }

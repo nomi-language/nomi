@@ -3,7 +3,6 @@ package irbuild
 import (
 	"fmt"
 	"slices"
-	"sync"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -129,26 +128,37 @@ func (bl *irScalarBuilder) verifyExprKind(n ast.Node, k kind) {
 	if fa == nil {
 		return
 	}
+	line, col := nodePos(n)
+	note := func(class string) {
+		exprKindCensus.note(g, class, line, col)
+		stdExprKindCensus.note(g, class, line, col)
+	}
 	rec := fa.ExprTypes[n]
 	if g.unchecked[n] || rec == nil {
-		if exprKindCensusOpen() {
-			exprKindCensusNoRecord(g, n, bl.noRecordOf(n, fa))
+		if exprKindCensus.counting() || stdExprKindCensus.counting() {
+			note(exprKindNoRecordPrefix + string(bl.noRecordOf(n, fa)))
 		}
 		return
 	}
 	if agreement, agrees := g.exprKindAgreementOf(n, k, rec); agrees {
-		exprKindCensusAgree(g, n, agreement)
+		note(exprKindAgreePrefix + string(agreement))
 		return
 	}
-	line, col := nodePos(n)
 	class, identified := bl.exprKindClassOf(n, k, rec)
 	if _, listed := knownExprKindClasses[class]; !identified || !listed {
 		g.calleeMismatch(line, col, fmt.Sprintf("the builder lowers this %s at %s, and the checker records it as %s (%s)",
 			n.NodeType(), k.nomi(), rec, g.project(rec).nomi()))
 		return
 	}
-	exprKindCensusClass(g, n, class)
+	note(string(class))
 }
+
+// The census counts an agreement and a site with no record as classes of
+// their own, named with these prefixes, beside the classes it holds.
+const (
+	exprKindAgreePrefix    = "agrees: "
+	exprKindNoRecordPrefix = "no record: "
+)
 
 // exprKindAgreementOf is the record k equals, and false for none.
 func (g *gen) exprKindAgreementOf(n ast.Node, k kind, rec analysis.Type) (exprKindAgreement, bool) {
@@ -324,125 +334,4 @@ func (g *gen) recordedAt(n ast.Node) bool {
 	}
 	line, col := nodePos(n)
 	return g.exprTypesAt[irCoercionPos{line, col, n.NodeType()}]
-}
-
-// exprKindCensus counts, while a test has it open, the distinct source
-// sites verifyExprKind finds of each agreement, each class of
-// disagreement and each reason for no record. A site in a program's own
-// files, lowered in a program's lowering (a gen with a std instance table,
-// not std's own: stdInstances.stdOwn), is counted as the program's. A site
-// in a std file is counted apart, to be reported and never held, whoever
-// lowers it: std's own lowerings run once a process, or not at all when
-// its bundle is read back, and a std instance or a listed std module a
-// program asks for is lowered with the program only when the artifact
-// cache holds no lowering of it.
-var exprKindCensus struct {
-	sync.Mutex
-	open bool
-	seen map[string]bool
-	tally
-	std tally
-}
-
-// tally is one population's distinct sites by what verifyExprKind found.
-type tally struct {
-	agree    map[exprKindAgreement]int
-	classes  map[exprKindClass][]string
-	noRecord map[exprKindNoRecord]int
-}
-
-func newTally() tally {
-	return tally{agree: map[exprKindAgreement]int{}, classes: map[exprKindClass][]string{}, noRecord: map[exprKindNoRecord]int{}}
-}
-
-// exprKindCensusSite is n's site, with whether it is std's own lowering's,
-// and false when no census is open or the site was counted under the same
-// answer already. The caller holds the census lock.
-func exprKindCensusSite(g *gen, n ast.Node, answer string) (site string, std bool, count bool) {
-	c := &exprKindCensus
-	if !c.open {
-		return "", false, false
-	}
-	fa := g.srcFA()
-	path := fa.FilePath
-	if path == "" {
-		path = fa.Origin
-	}
-	line, col := nodePos(n)
-	std = g.stdInsts == nil || g.stdInsts.stdOwn || analysis.IsStdlibKey(fa.Origin)
-	site = fmt.Sprintf("%s:%d:%d", path, line, col)
-	key := fmt.Sprintf("%v\x00%s\x00%s\x00%s", std, answer, site, n.NodeType())
-	if c.seen[key] {
-		return site, std, false
-	}
-	c.seen[key] = true
-	return site, std, true
-}
-
-// exprKindCensusOpen reports whether a census is counting, so a site's
-// reason for having no record is worked out only then.
-func exprKindCensusOpen() bool {
-	c := &exprKindCensus
-	c.Lock()
-	defer c.Unlock()
-	return c.open
-}
-
-func exprKindCensusAgree(g *gen, n ast.Node, a exprKindAgreement) {
-	c := &exprKindCensus
-	c.Lock()
-	defer c.Unlock()
-	if _, std, count := exprKindCensusSite(g, n, string(a)); count {
-		population(std).agree[a]++
-	}
-}
-
-func exprKindCensusNoRecord(g *gen, n ast.Node, why exprKindNoRecord) {
-	c := &exprKindCensus
-	c.Lock()
-	defer c.Unlock()
-	if _, std, count := exprKindCensusSite(g, n, string(why)); count {
-		population(std).noRecord[why]++
-	}
-}
-
-func exprKindCensusClass(g *gen, n ast.Node, class exprKindClass) {
-	c := &exprKindCensus
-	c.Lock()
-	defer c.Unlock()
-	if site, std, count := exprKindCensusSite(g, n, string(class)); count {
-		t := population(std)
-		t.classes[class] = append(t.classes[class], site)
-	}
-}
-
-// population is the census's tally of std's own lowerings or of the
-// program's.
-func population(std bool) *tally {
-	if std {
-		return &exprKindCensus.std
-	}
-	return &exprKindCensus.tally
-}
-
-// exprKindTallies is a closed census: the programs' own lowerings' tally
-// and std's.
-type exprKindTallies struct {
-	program, std tally
-}
-
-// openExprKindCensus starts counting and answers a function that stops and
-// returns the tallies.
-func openExprKindCensus() func() exprKindTallies {
-	c := &exprKindCensus
-	c.Lock()
-	c.open, c.seen, c.tally, c.std = true, map[string]bool{}, newTally(), newTally()
-	c.Unlock()
-	return func() exprKindTallies {
-		c.Lock()
-		defer c.Unlock()
-		out := exprKindTallies{program: c.tally, std: c.std}
-		c.open, c.seen, c.tally, c.std = false, nil, tally{}, tally{}
-		return out
-	}
 }

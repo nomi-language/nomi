@@ -240,6 +240,12 @@ corpus by default and every input under the variable
   `verifyOperatorForm`, `NOMI_SUBST_VERIFY=1`, `maxOperatorFormSites`,
   checked by `TestIRGolden_RecordsMatchTheVM`
   (`internal/irbuild/operatorform_ratchet_test.go`).
+- Every comparator a sort, a Range or a tuple orders by is chosen from
+  the checker's record of `Comparable.compare`, and the distinct sites
+  of an element with no checker type, chosen by kind, only go down:
+  `noteComparator`, `NOMI_SUBST_VERIFY=1`, `maxComparatorSites`, checked
+  by `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/comparatorform_ratchet_test.go`).
 - Every std operator impl only the machine computes has a row in
   `machineImpls`, and each row's operators answer as a call of its body:
   `TestMachineImplsAreComplete`, `TestMachineImplsComputeTheirBodies`

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analyzedlowering"
 	"github.com/nomi-language/nomi/internal/artifactcache"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/lexer"
@@ -25,9 +26,11 @@ import (
 // (analysis/stored_program.go). A server whose document manager wrote the
 // program's record (NoteLoweredClean, after a full check) leaves it in the
 // artifact cache; a second server opens the same documents from it, and a
-// third checks them as a server with no record does. Every request a
-// reader makes of the open documents must answer alike in the two: the
-// published diagnostics, and hover, definition, type definition,
+// third checks them as a server with no record does. Each server lowers
+// its open documents as it does in the background (lowerOpen). Every
+// request a reader makes of the open documents must answer alike in the
+// two: the published diagnostics, the lowering's among them, and hover,
+// with what a call reaches outside the machine, definition, type definition,
 // implementation, document highlights, references, prepare-rename and
 // rename, completion and signature help at every identifier, and the
 // document's symbols, semantic tokens, inlay hints, code lenses, links
@@ -144,12 +147,14 @@ func openServer(p storedProject, keys []string) *Server {
 }
 
 // writeRecord writes p's record as a server does after the entry's
-// lowering finds nothing, and reports whether it was written.
+// lowering finds nothing, with the entry's kept lowering, and reports
+// whether it was written.
 func writeRecord(p storedProject) bool {
 	s := openServer(p, p.keys[:1])
 	text, _ := os.ReadFile(fileuri.ToPath(p.uri(p.keys[0])))
 	_, before := s.docs.StoredPrograms()
-	s.docs.NoteLoweredClean(p.uri(p.keys[0]), string(text), nil)
+	lowerOpen(s, p, p.keys[:1])
+	s.docs.NoteLoweredClean(p.uri(p.keys[0]), string(text), analyzedlowering.Kept)
 	_, after := s.docs.StoredPrograms()
 	return after > before
 }
@@ -323,7 +328,7 @@ func tokenUTF16Col(text string, line, col int) int {
 func compareStored(t *testing.T, p storedProject, every int) (opened, refs bool) {
 	t.Helper()
 	full := openServerWithout(t, p, p.keys)
-	stored := openServer(p, p.keys)
+	stored := openServerFromRecord(p, p.keys)
 	n, _ := stored.docs.StoredPrograms()
 	for _, key := range p.keys {
 		want, got := answers(t, full, p, key, every), answers(t, stored, p, key, every)
@@ -344,7 +349,8 @@ func compareStored(t *testing.T, p storedProject, every int) (opened, refs bool)
 }
 
 // openServerWithout is openServer with the artifact cache off, so nothing
-// is opened from a record.
+// is opened from a record, and its documents lowered with the cache off
+// too, so nothing writes one.
 func openServerWithout(t *testing.T, p storedProject, keys []string) *Server {
 	t.Helper()
 	was := os.Getenv(artifactcache.RootEnv)
@@ -354,7 +360,36 @@ func openServerWithout(t *testing.T, p storedProject, keys []string) *Server {
 	if opened, _ := s.docs.StoredPrograms(); opened > 0 {
 		t.Fatal("a server with the cache off opened a record")
 	}
+	lowerOpen(s, p, keys)
 	return s
+}
+
+// openServerFromRecord is openServer, with its documents lowered.
+func openServerFromRecord(p storedProject, keys []string) *Server {
+	s := openServer(p, keys)
+	lowerOpen(s, p, keys)
+	return s
+}
+
+// lowerOpen runs the lowering of each open document with keys in s, one
+// after another, as the server runs it in the background after an open or
+// an edit (runLoweringChecks), so that the answers read what the runs
+// found: the lowering's diagnostics, and on hover what a call reaches.
+func lowerOpen(s *Server, p storedProject, keys []string) {
+	for _, key := range keys {
+		uri := p.uri(key)
+		snap := s.docs.Snapshot(uri)
+		if snap == nil {
+			continue
+		}
+		c := &s.lowering
+		c.mu.Lock()
+		c.init()
+		ctx, run := c.start(uri, snap.Text)
+		gen := c.gen[uri]
+		c.mu.Unlock()
+		s.runLoweringChecks(ctx, uri, run, gen)
+	}
 }
 
 // storedGenerated is how much of a generated project the stored-record

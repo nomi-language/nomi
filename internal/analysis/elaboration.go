@@ -206,12 +206,13 @@ func (v *elabVerifier) checkTypeRecords(n ast.Node) {
 	})
 }
 
-// checkPattern reports n, when it is a pattern (or a distinct destructure
-// statement, which is one), that has no record of the type it matches
-// (PatternTypes), or that names a variant of the enum it matches and has
-// no record of which (PatternVariants). A literal pattern is a value of
-// its own type and is not held here; `Unit` and `self(n)`, which name no
-// variant, need only their type.
+// checkPattern reports n, when it is a pattern (or a tuple, struct or
+// distinct destructure statement, which is one), that has no record of the
+// type it matches (PatternTypes), or that names a variant of the enum it
+// matches and has no record of which (PatternVariants). A tuple
+// destructure's names are its parts, held as an IdentPattern is. A literal
+// pattern is a value of its own type and is not held here; `Unit` and
+// `self(n)`, which name no variant, need only their type.
 func (v *elabVerifier) checkPattern(n ast.Node) {
 	var head ast.TypeExpr
 	switch p := n.(type) {
@@ -219,7 +220,13 @@ func (v *elabVerifier) checkPattern(n ast.Node) {
 		if v.otherwise[p] {
 			return
 		}
-	case *ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.TuplePattern:
+	case *ast.TupleDestructure:
+		for _, b := range p.Bindings {
+			if _, typed := v.fa.PatternTypes[b]; b != nil && !typed {
+				v.report(b, "implicit", ElabPatternUnrecorded, fmt.Sprintf("%T", b))
+			}
+		}
+	case *ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.TuplePattern, *ast.StructDestructure:
 	case *ast.EnumPattern:
 		if _, isSelf := p.Variant.(*ast.SelfType); !isSelf && !IsUnitPattern(p) {
 			head = p.Variant

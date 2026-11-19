@@ -497,14 +497,10 @@ func (bl *irScalarBuilder) testStmt(s ast.Node) bool {
 		return bl.patternAssert(st)
 	case *ast.Subtests:
 		return bl.subtests(st)
-	case *ast.PatternBinding:
+	case *ast.PatternBinding, *ast.TupleDestructure, *ast.StructDestructure:
 		return bl.patternBindingStmt(st, nil)
 	case *ast.Binding:
 		return bl.testBinding(st)
-	case *ast.TupleDestructure:
-		return bl.tupleBinding(st)
-	case *ast.StructDestructure:
-		return bl.structBinding(st)
 	case *ast.With:
 		return bl.withStmt(st, bl.testWithScope)
 	case *ast.DistinctDestructure:

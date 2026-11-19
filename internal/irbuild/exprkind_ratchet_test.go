@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 )
@@ -12,35 +11,38 @@ import (
 // maxExprKindSites is how many distinct source sites of each known way the
 // kind the builder lowers an expression at and the type the checker
 // recorded for it differ (verifyExprKind, knownExprKindClasses) the
-// programs TestIRGolden_RecordsMatchTheVM runs reach, in their own files
-// (a site in a std file is counted apart). Each count only goes down. Every class's cause is in
-// knownExprKindClasses.
+// programs TestIRGolden_RecordsMatchTheVM runs reach, in their own
+// lowerings (exprKindCensus). Each count only goes down. Every class's
+// cause is in knownExprKindClasses.
 //
 // The verifier runs on every expression lowerExact answers, in every test
 // binary, and in any binary under NOMI_SUBST_VERIFY=1 (substVerify): the
-// corpus, std's cases, the tour, the spec's programs, the type grid and the
-// feature matrix all lower through it, and an unlisted disagreement fails
-// there at once. Only this test's population is counted and held, with
+// corpus, std's cases, the tour, the spec's programs, the type grid, the
+// feature matrix and the lowering fuzzer's seeds all lower through it, and
+// an unlisted disagreement fails there at once. Only this test's
+// population is counted and held, with
 //
 //	go test ./internal/irbuild -run '^TestIRGolden_RecordsMatchTheVM$' -count=1 -v
 //
-// whose log gives each tally: the sites that agree, by the record they
-// agree with; the classes; the sites with no record, by why; and the
-// sites in std files apart, which are reported and never held.
+// whose log gives the sites by class: the held classes, the sites that
+// agree by the record they agree with (`agrees: ...`), the sites with no
+// record by why (`no record: ...`), and the same for std's own lowerings
+// (stdExprKindCensus), which are reported and never held.
 // NOMI_CALLEE_LOG=<file> writes an unlisted disagreement to the file
-// instead of failing, to list them all in one run. The program's counts,
-// agreements and sites with no record included, are the same with
-// NOMI_ARTIFACT_CACHE set to an empty directory, to the same directory
-// warm, and to off.
+// instead of failing, to list them all in one run. The held counts are
+// the same with NOMI_ARTIFACT_CACHE set to an empty directory, to the same
+// directory warm, and to off; with it off a program also lowers std
+// instances the cache would supply, which add agreeing sites.
 //
 // The classes the other populations reach and this one does not are held
 // at 0 here, and pass wherever they are met: a generic call instantiated
 // at its arguments' kinds (the type grid's `d: Display = Iter.loop(...)`),
 // an impl lowered outside its where bound (std/presence's FromJson for a
 // Presence of a type without one, in the feature matrix), Bool's variants
-// at their host types (std/bool), a function value keeping its where bound
-// (tests/exercism's custom-set and binary-search-tree), a partial's Iter
-// parameter and a literal recorded at its position's Iter type (tests/).
+// at their host types (std/bool's prompts), a function value keeping its
+// where bound (tests/exercism's custom-set and binary-search-tree), a
+// partial's Iter parameter and a literal recorded at its position's
+// element types (tests/, the lowering fuzzer's seeds).
 var maxExprKindSites = map[exprKindClass]int{
 	exprKindHeldConcrete:      0,
 	exprKindCallSiteDefault:   3,
@@ -53,65 +55,48 @@ var maxExprKindSites = map[exprKindClass]int{
 	exprKindCallOfValue:       1,
 }
 
-// checkExprKindCensus fails when a class's sites in the programs' own
-// files rise past its maximum, naming them, and logs one that fell, as
-// checkOperatorCensus does, so the check never depends on what else the
-// process lowered or read from the artifact cache. It logs the agreements
-// and the sites with no record by kind, and the counts in std files
-// apart.
-func checkExprKindCensus(t *testing.T, counts exprKindTallies) {
-	t.Helper()
-	program, std := counts.program, counts.std
-	for class := range maxExprKindSites {
-		if _, known := knownExprKindClasses[class]; !known {
-			t.Errorf("maxExprKindSites holds %q, which knownExprKindClasses does not list: remove it", class)
-		}
-	}
+// exprKindRatchet holds the expression kind census to maxExprKindSites:
+// every class knownExprKindClasses lists.
+func exprKindRatchet() censusRatchet {
+	r := censusRatchet{what: "expressions", held: map[string]bool{}, max: map[string]int{},
+		fix: "lower them at the kind the checker records"}
 	for class := range knownExprKindClasses {
-		n := len(program.classes[class])
-		max, listed := maxExprKindSites[class]
-		switch {
-		case !listed:
-			t.Errorf("%q is a known class with no maxExprKindSites entry: add it at %d", class, n)
-		case n > max:
-			list := append([]string(nil), program.classes[class]...)
-			sort.Strings(list)
-			t.Errorf("%d expressions are lowered %q, and at most %d may be: lower them at the kind the checker records:\n  %s",
-				n, class, max, strings.Join(list, "\n  "))
-		case n < max:
-			t.Logf("%d expressions are lowered %q: lower its maxExprKindSites entry to %d", n, class, n)
-		}
+		r.held[string(class)] = true
 	}
-	t.Logf("expression kinds in the programs' files: %s", program.summary())
-	t.Logf("expression kinds in std files: %s", std.summary())
+	for class, n := range maxExprKindSites {
+		r.max[string(class)] = n
+	}
+	return r
 }
 
-// summary spells a tally: its agreements, its classes and its sites with
-// no record, each by name with its count, and the share of the recorded
-// sites that agree.
-func (t tally) summary() string {
-	var agree, classes, noRecord []string
-	agreed, disagreed := 0, 0
-	for a, n := range t.agree {
-		agree = append(agree, fmt.Sprintf("%s: %d", a, n))
-		agreed += n
+// checkExprKindCensus holds the programs' census to exprKindRatchet and
+// logs, for it and for std's own lowerings, the share of the sites with a
+// record that agree.
+func checkExprKindCensus(t *testing.T, program, std map[string][]string) {
+	t.Helper()
+	checkSiteCensus(t, exprKindRatchet(), program)
+	t.Logf("expressions in the programs' own lowerings: %s", exprKindAgreedShare(program))
+	checkSiteCensus(t, censusRatchet{what: "expressions in std's own lowerings"}, std)
+	t.Logf("expressions in std's own lowerings: %s", exprKindAgreedShare(std))
+}
+
+// exprKindAgreedShare is the share of a census's sites with a record that
+// agree.
+func exprKindAgreedShare(sites map[string][]string) string {
+	agreed, recorded := 0, 0
+	for class, list := range sites {
+		switch {
+		case strings.HasPrefix(class, exprKindAgreePrefix):
+			agreed += len(list)
+			recorded += len(list)
+		case !strings.HasPrefix(class, exprKindNoRecordPrefix):
+			recorded += len(list)
+		}
 	}
-	for c, sites := range t.classes {
-		classes = append(classes, fmt.Sprintf("%s: %d", c, len(sites)))
-		disagreed += len(sites)
+	if recorded == 0 {
+		return "no site with a record"
 	}
-	for r, n := range t.noRecord {
-		noRecord = append(noRecord, fmt.Sprintf("%s: %d", r, n))
-	}
-	sort.Strings(agree)
-	sort.Strings(classes)
-	sort.Strings(noRecord)
-	rate := 0.0
-	if agreed+disagreed > 0 {
-		rate = 100 * float64(agreed) / float64(agreed+disagreed)
-	}
-	return fmt.Sprintf("agree (%.3f%% of recorded sites) {%s}; disagree {%s}; no record {%s}",
-		rate, strings.Join(agree, ", "), strings.Join(classes, ", "), strings.Join(noRecord, ", "))
+	return fmt.Sprintf("%d of %d sites with a record agree (%.3f%%)", agreed, recorded, 100*float64(agreed)/float64(recorded))
 }
 
 // An expression lowered at a kind its record disagrees with in a way no
