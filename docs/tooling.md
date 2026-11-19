@@ -2102,7 +2102,15 @@ implicit:
   function. A conversion that leaves the value as it is says nothing;
 - a typed literal (`Html"<p>${name}</p>"`) says what type it is, that it
   is not a `String`, what builds it and what each `${}` takes, and a hover
-  on a slot's expression ends with what that slot takes.
+  on a slot's expression ends with what that slot takes;
+- a call that reaches outside the machine
+  ([Capability lists](#capability-lists)) ends with what it reaches and
+  whether `nomi.toml` allows it: "Reaches `std::http`, which `nomi.toml`
+  allows", or on a Go binding's declaration "Binds Go:
+  `go:lib.example/pg/goside`". The line comes from the last lowering of an
+  open file whose program reaches the call, so it shows in a dependency's
+  file too; a program the server opened from its record shows it once the
+  file is edited.
 
 **Quick fixes.** They include:
 

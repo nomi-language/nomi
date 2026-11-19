@@ -52,3 +52,27 @@ func TestEntryForms(t *testing.T) {
 		}
 	}
 }
+
+// A hover's line names what the call reaches, or the Go it binds, and with
+// lists whether they allow it, naming a module's entry that allows it too or
+// the dependency whose own nomi.toml refuses it.
+func TestReachedLine(t *testing.T) {
+	for _, c := range []struct {
+		name            string
+		listed, allowed bool
+		entry, own      string
+		want            string
+	}{
+		{"std::http", false, false, "", "", "Reaches `std::http`."},
+		{"go:example.com/pg/goside", false, false, "", "", "Binds Go: `go:example.com/pg/goside`."},
+		{"std::http", true, true, "", "", "Reaches `std::http`, which `nomi.toml` allows."},
+		{"std::http", true, true, "lib.example/fetch", "", "Reaches `std::http`, which `nomi.toml` allows, and so does the entry for `lib.example/fetch`."},
+		{"go:example.com/pg/goside", true, true, "", "", "Binds Go: `go:example.com/pg/goside`, which `nomi.toml` allows."},
+		{"std::http", true, false, "", "", "Reaches `std::http`, which `nomi.toml` does not allow."},
+		{"std::fs", true, false, "", "example.com/pricing", "Reaches `std::fs`, which the `nomi.toml` of `example.com/pricing` does not allow."},
+	} {
+		if got := ReachedLine(c.name, c.listed, c.allowed, c.entry, c.own); got != c.want {
+			t.Errorf("ReachedLine(%s, listed %v, allowed %v, %q, %q) = %q, want %q", c.name, c.listed, c.allowed, c.entry, c.own, got, c.want)
+		}
+	}
+}

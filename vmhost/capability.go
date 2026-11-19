@@ -588,6 +588,28 @@ func (p *Program) OutsideCallsNotAllowed(r Roots, lists *Capabilities) []NotAllo
 // the project's module path, which the program's own Go bindings are
 // charged to and its own entry under [capabilities.modules] is keyed by.
 func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared map[string]*Capabilities, project string) []NotAllowed {
+	var out []NotAllowed
+	for _, s := range standingsOf(calls, tests, lists, declared, project) {
+		if s.refused {
+			out = append(out, s.NotAllowed)
+		}
+	}
+	return out
+}
+
+// standing is how the lists stand on one outside call (standingsOf):
+// refused, with the NotAllowed that reports it, or allowed, with entry the
+// module whose entry under [capabilities.modules] allows it too, "" for
+// none.
+type standing struct {
+	NotAllowed
+	refused bool
+	entry   string
+}
+
+// standingsOf is how lists and declared stand on each of calls, in order,
+// by notAllowedBy's rules, which decide here; nil for nil lists.
+func standingsOf(calls []OutsideCall, tests bool, lists *Capabilities, declared map[string]*Capabilities, project string) []standing {
 	if lists == nil {
 		return nil
 	}
@@ -596,7 +618,7 @@ func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared
 		std = append(slices.Clone(lists.Std), lists.StdInTests...)
 		goModules = append(slices.Clone(lists.Go), lists.GoInTests...)
 	}
-	var out []NotAllowed
+	out := make([]standing, 0, len(calls))
 	for _, c := range calls {
 		binder := ""
 		if capability.BindsGo(c.Name) {
@@ -635,11 +657,17 @@ func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared
 			if binder != "" {
 				allowed = own.Go
 			}
-			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, DeclaredEntry: ownEntry && binder == "", Binder: binder, Allowed: allowed, EntryDenies: entryDenies, ProgramDenies: programDenies, Tests: tests})
+			out = append(out, standing{refused: true, NotAllowed: NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, DeclaredEntry: ownEntry && binder == "", Binder: binder, Allowed: allowed, EntryDenies: entryDenies, ProgramDenies: programDenies, Tests: tests}})
 		case entryDenies:
-			out = append(out, NotAllowed{OutsideCall: c, Over: module, Allowed: entry, ProgramDenies: programDenies, Tests: tests})
+			out = append(out, standing{refused: true, NotAllowed: NotAllowed{OutsideCall: c, Over: module, Allowed: entry, ProgramDenies: programDenies, Tests: tests}})
 		case programDenies:
-			out = append(out, NotAllowed{OutsideCall: c, Binder: binder, Allowed: program, Tests: tests})
+			out = append(out, standing{refused: true, NotAllowed: NotAllowed{OutsideCall: c, Binder: binder, Allowed: program, Tests: tests}})
+		default:
+			s := standing{NotAllowed: NotAllowed{OutsideCall: c, Binder: binder, Tests: tests}}
+			if module != "" && hasEntry && binder == "" {
+				s.entry = module
+			}
+			out = append(out, s)
 		}
 	}
 	return out

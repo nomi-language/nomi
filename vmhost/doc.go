@@ -71,10 +71,10 @@
 // effect already.
 //
 // One rule holds a call to a table of lists (capability.Allows, through
-// notAllowedBy): a `go` binding by the module whose files hold it, which
-// the table's go must list (the project by its own module path,
-// projectModule), and any other call by its name, which the table's std
-// must hold. nomi.toml's lists, when the project has a [capabilities]
+// standingsOf, which notAllowedBy filters to the refusals): a `go` binding
+// by the module whose files hold it, which the table's go must list (the
+// project by its own module path, projectModule), and any other call by
+// its name, which the table's std must hold. nomi.toml's lists, when the project has a [capabilities]
 // table, hold each dependency's calls to three tables: the project's, the
 // project's entry for the module (a std list, which says nothing of Go),
 // and the [capabilities] table in the module's own nomi.toml (moduleAt
@@ -101,10 +101,13 @@
 // (Shown, which Unwrap answers too) gives the first call of each name over
 // each list, with a help line counting the rest, unless AllCallsEnv is
 // set (`--all-calls`). `nomi check --format json` and the language server
-// read every call. CheckJSON writes `nomi check --format json`'s records,
-// for `nomi check` and for an FFI program's wrapper (ReportCheck), whose
-// records `nomi check` passes through, so a program with Go bindings is
-// reported as any other is.
+// read every call. CheckLowering, the language server's lowering, walks
+// from the roots `nomi check` holds once, lists or not, and answers each
+// call it reaches beside the problems (reachedCalls), with the line a
+// hover on it shows (capability.ReachedLine). CheckJSON writes `nomi
+// check --format json`'s records, for `nomi check` and for an FFI
+// program's wrapper (ReportCheck), whose records `nomi check` passes
+// through, so a program with Go bindings is reported as any other is.
 //
 // Reached and Program.Reach answer what a program reaches, from the roots
 // `nomi check` holds (Walk per root set), with the module each call is

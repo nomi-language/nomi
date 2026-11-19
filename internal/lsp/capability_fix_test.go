@@ -38,7 +38,8 @@ func applyFixEdit(t *testing.T, text string, e parser.Edit) string {
 // the project's nomi.toml.
 func capabilityFixOf(t *testing.T, path, src string) parser.ParseError {
 	t.Helper()
-	problems, err := vmhost.CheckLowering(context.Background(), path, src)
+	found, err := vmhost.CheckLowering(context.Background(), path, src)
+	problems := found.Problems
 	_, fixes := problemDiagnosticsAndFixes(path, src, problems, err)
 	if len(fixes) != 1 {
 		t.Fatalf("the lowering's fixes are %+v (problems %v, err %v); want one", fixes, problems, err)
@@ -144,7 +145,8 @@ func TestCapabilityFix_NoneForADependencysOwnList(t *testing.T) {
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	})
 	path := filepath.Join(dir, "app", "main.nomi")
-	problems, err := vmhost.CheckLowering(context.Background(), path, main)
+	found, err := vmhost.CheckLowering(context.Background(), path, main)
+	problems := found.Problems
 	diags := problemDiagnostics(path, main, problems, err)
 	if len(diags) != 1 || diags[0].Code == nil || diags[0].Code.Value != "capability-not-declared" {
 		t.Fatalf("lowering diagnostics %s; want one capability-not-declared", renderDiagnostics(diags))

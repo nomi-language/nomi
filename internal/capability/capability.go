@@ -177,6 +177,32 @@ func GoMessage(module, name, holder string, allowed []string) string {
 	return fmt.Sprintf("%s binds Go through %s, and %s", module, name, lets)
 }
 
+// ReachedLine is the one line of Markdown an editor's hover shows on an
+// outside call named name: what it reaches, or for a Go binding that it
+// binds Go, and, when the program has [capabilities] lists (listed),
+// whether they allow it. entry is the module whose entry under
+// [capabilities.modules] allows the call too, "" for none. own is the
+// module whose own nomi.toml refuses it, "" when the refusal is the
+// project's nomi.toml's; the refusal's diagnostic at the call says the rest.
+func ReachedLine(name string, listed, allowed bool, entry, own string) string {
+	line := fmt.Sprintf("Reaches `%s`", name)
+	if BindsGo(name) {
+		line = fmt.Sprintf("Binds Go: `%s`", name)
+	}
+	switch {
+	case !listed:
+	case allowed && entry != "":
+		line += fmt.Sprintf(", which `nomi.toml` allows, and so does the entry for `%s`", entry)
+	case allowed:
+		line += ", which `nomi.toml` allows"
+	case own != "":
+		line += fmt.Sprintf(", which the `nomi.toml` of `%s` does not allow", own)
+	default:
+		line += ", which `nomi.toml` does not allow"
+	}
+	return line + "."
+}
+
 // HostAddHint is the help for a call over a host's list: add name to the
 // names the host passes to api.
 func HostAddHint(name, api string) string {

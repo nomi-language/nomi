@@ -70,11 +70,10 @@ func (p *Program) Reach() *Reach {
 		}
 	}
 	slices.Sort(r.Modules)
-	for _, roots := range p.checkedRoots() {
-		calls := p.OutsideCalls(roots)
-		r.Walks = append(r.Walks, Walk{Tests: roots.Tests != nil, Calls: calls})
-		maps.Copy(r.declared, p.declaredLists(calls))
-		for _, c := range calls {
+	r.Walks = p.walks(p.checkedRoots())
+	for _, w := range r.Walks {
+		maps.Copy(r.declared, p.declaredLists(w.Calls))
+		for _, c := range w.Calls {
 			if _, done := r.sites[c.at]; !done {
 				_, line, col := p.shownAt(c)
 				r.sites[c.at] = fmt.Sprintf("%s:%d:%d", p.imageName(c.at.File()), line, col)

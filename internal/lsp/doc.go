@@ -82,6 +82,29 @@
 // [capabilities.modules] (manifestCompletion, capability.StdNames,
 // vmhost.CapabilityModules).
 //
+// # What a call reaches
+//
+// A lowering run keeps, beside the document's diagnostics and fixes and
+// under the same key, the outside calls its program reaches
+// (analyzedlowering.Found's Reached) with the text it lowered. They come
+// from the walk `nomi check` holds to nomi.toml's [capabilities] lists,
+// from main, the boot, the exported functions and the tests, which every
+// lowering runs once, lists or not (vmhost's loweringProblems): each call
+// at its callee, where the diagnostics point (shownSpan), with the line
+// hover shows (capability.ReachedLine), refused or allowed as the lists'
+// one rule decides (standingsOf); a site that is no call, a `go`
+// binding's declaration, is a point, which the token starting there
+// shows. The memo keeps them with the problems,
+// and the lowering a program opened from its record keeps after an edit
+// keeps them too. Hover on a callee adds its line (loweringChecks.reachedAt):
+// from the document's own run when it lowered the text shown, else from
+// another open document's run whose program reaches the file, when the
+// file is as on disk, which that lowering read. A run the record answers
+// without lowering (DocumentManager.StoredLoweredClean) keeps none, so a
+// program opened from its record shows no line until an edit lowers it;
+// in such a program a call in a file other than the entry has no line,
+// since the record's lowering holds the syntax of the entry alone.
+//
 // # Annotations a default decides
 //
 // The "Remove type annotation" and "Add type annotation" actions

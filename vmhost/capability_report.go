@@ -8,9 +8,11 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/analyzedlowering"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/vm"
 )
@@ -41,8 +43,26 @@ const CapabilityNotDeclaredCode = "capability-not-declared"
 // entry that names nothing (capabilityListProblems), or, when every entry
 // names something, one for each outside call the roots reach that a list
 // does not allow, each call once per list, in position order, with the
-// calls. Nil when there are no lists.
+// calls. Nil when there are no lists, and then nothing is walked.
 func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
+	if p.capabilities == nil && p.hostCapabilities() == nil {
+		return nil, nil
+	}
+	return p.walkedProblems(p.walks(rs))
+}
+
+// walks is the outside calls each of rs reaches, one walk each
+// (OutsideCalls).
+func (p *Program) walks(rs []Roots) []Walk {
+	out := make([]Walk, len(rs))
+	for i, r := range rs {
+		out[i] = Walk{Tests: r.Tests != nil, Calls: p.OutsideCalls(r)}
+	}
+	return out
+}
+
+// walkedProblems is capabilityProblems over walks already walked.
+func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 	host := p.hostCapabilities()
 	if p.capabilities == nil && host == nil {
 		return nil, nil
@@ -63,24 +83,67 @@ func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
 		calls = append(calls, n)
 		ds = append(ds, p.notAllowedDiagnostic(n, tests, fixes))
 	}
-	for _, r := range rs {
-		outside := p.OutsideCalls(r)
+	for _, w := range walks {
 		var declared map[string]*Capabilities
 		if p.capabilities != nil {
-			declared = p.declaredLists(outside)
+			declared = p.declaredLists(w.Calls)
 		}
-		for _, n := range notAllowedBy(outside, r.Tests != nil, p.capabilities, declared, p.projectModule()) {
-			add(n, r.Tests != nil)
+		for _, n := range notAllowedBy(w.Calls, w.Tests, p.capabilities, declared, p.projectModule()) {
+			add(n, w.Tests)
 		}
-		for _, n := range notAllowedBy(outside, r.Tests != nil, host, nil, p.projectModule()) {
+		for _, n := range notAllowedBy(w.Calls, w.Tests, host, nil, p.projectModule()) {
 			if !p.hostHolds(n) {
 				continue
 			}
 			n.Host = true
-			add(n, r.Tests != nil)
+			add(n, w.Tests)
 		}
 	}
 	return ds, calls
+}
+
+// reachedCalls is each outside call walks reach, once per call and name,
+// in the walks' order, as an editor's hover shows it
+// (analyzedlowering.Reached): where a diagnostic about it points and its
+// callee's span (shownSpan), and the line saying what it reaches and
+// whether nomi.toml's lists allow it (capability.ReachedLine), as
+// standingsOf decides. A call a walk's lists refuse reads as refused,
+// whatever the other walks decide.
+func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
+	type key struct {
+		at   ir.Pos
+		name string
+	}
+	index := map[key]int{}
+	var out []analyzedlowering.Reached
+	for _, w := range walks {
+		var standings []standing
+		if p.capabilities != nil {
+			standings = standingsOf(w.Calls, w.Tests, p.capabilities, p.declaredLists(w.Calls), p.projectModule())
+		}
+		for i, c := range w.Calls {
+			allowed, entry, own := true, "", ""
+			if standings != nil {
+				s := standings[i]
+				allowed, entry = !s.refused, s.entry
+				if s.Declared {
+					own = s.Over
+				}
+			}
+			text := capability.ReachedLine(c.Name, standings != nil, allowed, entry, own)
+			k := key{c.at, c.Name}
+			if j, seen := index[k]; seen {
+				if !allowed {
+					out[j].Text = text
+				}
+				continue
+			}
+			index[k] = len(out)
+			path, line, col, endLine, endCol := p.shownSpan(c)
+			out = append(out, analyzedlowering.Reached{Path: path, Line: line, Col: col, EndLine: endLine, EndCol: endCol, Text: text})
+		}
+	}
+	return out
 }
 
 // CapabilityError is a program refused because it reaches outside calls
@@ -314,13 +377,25 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 // it, and the line and column of the call's callee, where the author
 // reads the call, rather than the call's own position, its parenthesis.
 func (p *Program) shownAt(c OutsideCall) (path string, line, col int) {
+	path, line, col, _, _ = p.shownSpan(c)
+	return path, line, col
+}
+
+// shownSpan is shownAt with the end of the call's callee, one past its last
+// byte; the end is the start when the program holds no syntax for the call.
+func (p *Program) shownSpan(c OutsideCall) (path string, line, col, endLine, endCol int) {
 	path, line, col = c.at.File(), c.at.Line(), c.at.Col()
+	endLine, endCol = line, col
 	if call, ok := nodeAt(p.modulePath(path), line, col).(*ast.Call); ok {
 		if l, c := leftmost(call.Func); l > 0 {
 			line, col = l, c
+			endLine, endCol = l, c
+			if s, ok := call.Func.(ast.HasSpan); ok && !s.GetSpan().IsZero() {
+				endLine, endCol = s.GetSpan().EndLine, s.GetSpan().EndCol
+			}
 		}
 	}
-	return path, line, col
+	return path, line, col, endLine, endCol
 }
 
 // notDeclaredHints is the help for n, a call over its module's own list,
