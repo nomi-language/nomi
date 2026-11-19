@@ -229,11 +229,14 @@
 //
 // A document opened from a record offers no EntryProgram, and lowering the
 // entry's text lowers the whole program (stored_lowering.go, and vmhost's
-// checklowering_stored.go). So it takes its result from the record when the
-// record lists the document ([DocumentManager.StoredLoweredClean]), and
-// otherwise lowers from a kept lowering: the one this process made last for
-// the state, else the record's (the server's whole lowering when it wrote
-// the record, analyzedlowering.Kept).
+// checklowering_stored.go). So the entry lowers from a kept lowering: the
+// one this process made last for the state, else the record's (the
+// server's whole lowering when it wrote the record,
+// analyzedlowering.Kept). It does so with the record's texts too, lowering
+// the entry alone, since the program that links is what the walk for the
+// outside calls an editor's hover names reads. Another document takes its
+// result from the record when the record lists it
+// ([DocumentManager.StoredLoweredClean]).
 //
 // Each changed file is lowered alone from its check (irbuild.LowerFileAmong
 // through vmhost's relowerOne, shared with the relink from file records),
