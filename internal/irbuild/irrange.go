@@ -246,8 +246,8 @@ func (bl *irScalarBuilder) rangeStepBy(t *ast.Call, args irQualArgs) (ir.Temp, k
 // elemStepper is elem's `Steppable.step_by` at step kind by: the callee
 // symbol of its retained body, with its parameter and result kinds. The
 // program's impl comes first, this file's or the file declaring elem, as
-// sortComparator chooses a comparator; std's impl (Int, Decimal, Codepoint)
-// otherwise.
+// sortComparator chooses a comparator by kind; std's impl (Int, Decimal,
+// Codepoint) otherwise.
 func (bl *irScalarBuilder) elemStepper(elem, by kind) (*ir.Symbol, []kind, kind, bool) {
 	g := bl.g
 	if irNominalElemKind(elem) || irRangeDistinctElem(elem) {
@@ -287,7 +287,7 @@ func (g *gen) stepperSignature(params []kind, result, elem, by kind) bool {
 }
 
 // discreteRef is elem's `Discrete.<name>` as a function value, chosen as
-// `Iter.sort` chooses a comparator (sortComparator): this file's impl, the
+// sortComparator chooses a comparator by kind: this file's impl, the
 // declaring file's, or std's retained body at stdResult. A user distinct
 // (`type Id Int` with `impl Discrete for Id`) walks and counts by its own
 // impl.
