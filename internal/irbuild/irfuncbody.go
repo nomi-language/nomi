@@ -1677,7 +1677,7 @@ func (bl *irScalarBuilder) hostOutputKey(t *ast.Call, key string) (ir.Temp, kind
 	var impls []ir.DebugImpl
 	nested := false
 	if ok && debug && !irDebugValueKind(k) {
-		impls, nested = bl.nestedDebugImpls(k, bl.g.operandCheckerType(t.Args[0]))
+		impls, nested = bl.nestedDebugImpls(t, k, bl.g.operandCheckerType(t.Args[0]))
 	}
 	if ok && !irScalarLeafKind(k) && !isDecimalKind(k) && !(debug && irDebugValueKind(k)) && !nested {
 		// Any other value renders as `Debug.inspect(x)` or `"${x}"` would:

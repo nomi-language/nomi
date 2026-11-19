@@ -84,7 +84,12 @@ func (bl *irScalarBuilder) stdDebugPlan(k kind) *irQualPlan {
 	if k.tag != tagNamed || k.def == nil || bl.g.std == nil || bl.g.implsByIface[stdIfaceImplKey(stdDebug)][k] != nil {
 		return nil
 	}
-	f := stdPick(bl.g.std.byIface["Debug.inspect"][k], []kind{k})
+	return bl.stdDebugPlanOf(stdPick(bl.g.std.byIface["Debug.inspect"][k], []kind{k}), k)
+}
+
+// stdDebugPlanOf calls f, std's own `Debug.inspect` at k, or nil when f
+// is nil or has no body the builder can call.
+func (bl *irScalarBuilder) stdDebugPlanOf(f *stdFunc, k kind) *irQualPlan {
 	if f == nil || f.why != "" {
 		return nil
 	}

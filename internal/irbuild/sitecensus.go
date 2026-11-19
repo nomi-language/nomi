@@ -7,7 +7,7 @@ import (
 
 // siteCensus counts, while a test has it open, the distinct source sites
 // of each class a verifier finds (verifyOperatorForm, verifyLocalRead,
-// noteComparator). Only a program's lowering is counted (a gen with a
+// noteComparator, noteDebugImpl). Only a program's lowering is counted (a gen with a
 // std instance table, not std's own: stdInstances.stdOwn): std's
 // lowerings run once a process, or not at all when its bundle is read
 // back, so counting them would make a count depend on what the artifact
@@ -24,6 +24,7 @@ var (
 	operatorCensus   siteCensus
 	localReadCensus  siteCensus
 	comparatorCensus siteCensus
+	debugImplCensus  siteCensus
 )
 
 // note counts the site (line, col) of the file g lowers under class.
