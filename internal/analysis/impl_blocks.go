@@ -20,7 +20,7 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs 
 	if t == nil || iface == "" {
 		return nil
 	}
-	blocks := fa.implBlocksOf(t, iface, origin)
+	blocks := writtenOverSynthesized(fa.implBlocksOf(t, iface, origin))
 	if len(blocks) == 1 {
 		return blocks[0].Block
 	}
@@ -45,6 +45,27 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs 
 		}
 	}
 	return found
+}
+
+// writtenOverSynthesized is blocks with the synthesized ones left out when
+// a written one is among them. A hand-written `impl Debug` ranks above a
+// derived or synthesized one (spec §12): the declaring file's universal
+// `impl Debug for Box` yields to the `impl Debug for Box` another file of
+// the program writes.
+func writtenOverSynthesized(blocks []*ImplTypeArgs) []*ImplTypeArgs {
+	if len(blocks) < 2 {
+		return blocks
+	}
+	var written []*ImplTypeArgs
+	for _, b := range blocks {
+		if !IsSynthesizedLine(b.Block.Line) {
+			written = append(written, b)
+		}
+	}
+	if len(written) == 0 {
+		return blocks
+	}
+	return written
 }
 
 // ImplBlockArgsAt is the type each of impl block ib's type parameters
