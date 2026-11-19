@@ -81,6 +81,56 @@
 // names, and the dependencies' module paths inside [capabilities.deps]'
 // `go` and `go_in_tests` and as keys under [capabilities.deps.modules]
 // (manifestCompletion, capability.StdNames, vmhost.DependencyModules).
+// Completion, hover and references find what the cursor is on the same way
+// (manifestPlaceAt): the table, the key whose value holds it, and the
+// string under it.
+//
+// # What a project reaches, in nomi.toml
+//
+// Hover and references on a std name in a capability list answer from
+// what the project's programs reach, worked out as `nomi capabilities`
+// works it out: the programs `nomi check` checks in the module's root
+// (frontend.CheckedFiles), each reached and added (vmhost.ReachedAll), from
+// the Nomi files on disk and the editor's text of nomi.toml
+// (manifest_reach.go). It is the whole project, not the open documents'
+// programs, since a list holds every program and each one's tests. It is
+// worked out on the first request after a change and kept
+// (projectReaches): a nomi.toml's change (manifestChanged), a saved Nomi
+// document and a watched Nomi file's change drop it. A project with a
+// program that does not check has no answer.
+//
+// A hover on a std name shows the calls that list holds it for, as `nomi
+// capabilities --why` prints them (vmhost.Reach.Why and WriteWhy), at most
+// maxHoverCalls with a count of the rest: the project's own calls under
+// [capabilities.self], the dependencies' under [capabilities.deps], and the
+// module's own under its entry (neededBy). A name none of them reaches says
+// so (nothingReaches). References answer the same calls, at their callees.
+//
+// Each open nomi.toml has a hint, tagged unnecessary, at each std name its
+// lists hold that `nomi capabilities --check` reports unused: the changes
+// from its tables to the tightest ones (analysis.CapabilityChanges) that
+// --check holds them to (vmhost.HeldChanges), each a removal of a name
+// from a list of std names (unusedHints). The message says why: nothing
+// the list holds reaches it, only the tests reach a name std holds, or std
+// already allows a name std_in_tests holds. Its fix, offered from the
+// code actions in nomi.toml (manifestFixes), writes the tables without the
+// name with the writer `nomi capabilities --write` uses
+// (analysis.CapabilitiesFix), moving a name only the tests reach to
+// std_in_tests. The hints are published under their own source
+// (unusedSource) after each change (reachChanged), the newest refresh
+// winning, and cleared when the file closes. A project with a program
+// that does not check has none.
+//
+// A hover on a dependency's path, in [capabilities.deps]' go and
+// go_in_tests and as a key under [capabilities.deps.modules], shows what
+// the module's own files reach as `nomi add` prints it
+// (vmhost.Reach.ModuleReaches, vmhost.WriteModuleReach), or that no program
+// imports it yet. The error entries_required reports for a dependency with
+// no entry carries its fix from where vmhost builds it (entryFix): the
+// entry with what the module reaches in the lowered program, written as
+// `nomi add` writes it. The lowering keeps the fixes of its errors in a
+// nomi.toml beside them (manifestDiagnostics, loweringChecks.manifestFixes),
+// and the code actions in the file offer them with the hints' fixes.
 //
 // # What a call reaches
 //
@@ -102,9 +152,11 @@
 // of a program opened from its record, which lowers from the record's kept
 // lowering as soon as the program opens, and again after each edit
 // (vmhost's checklowering_stored.go). Hover on a callee adds its line
-// (loweringChecks.reachedAt): from the document's own run when it lowered
-// the text shown, else from another open document's run whose program
-// reaches the file, when the file is as on disk, which that lowering read.
+// through hoverdoc.AppendReach, which the tour's editors use too, from the
+// calls loweringChecks.reachedIn gives: the document's own run's when it
+// lowered the text shown, then another open document's run's in the file,
+// whose program reaches it, when the file is as on disk, which that
+// lowering read.
 // Hover does not wait for a run, as the published diagnostics do not: a
 // hover before the run of the text shown has finished has no line, and
 // the first hover after it has one. Another document of a program opened

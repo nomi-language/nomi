@@ -120,7 +120,13 @@
 // every call passes, and taking out any one name, or turning a flag false,
 // refuses one), so the tables it writes are ones the check passes. Reached loads as Check does, a `go` binding
 // taken as provided, so a program with Go bindings is read without its
-// wrapper.
+// wrapper. What `nomi capabilities` and the language server's nomi.toml
+// say is one set of answers on Reach: ReachedAll adds the reach of each
+// program frontend.CheckedFiles names, Why and WriteWhy are `--why`,
+// HeldChanges the differences `--check` holds a table to, and
+// ModuleReaches and WriteModuleReach what each dependency reaches, as
+// `nomi add` prints it. ReachedMarked is reachedCalls for a tour block,
+// whose hover in the browser ends with the same line as the editor's.
 //
 // What the list does not confine is in WithCapabilities' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go

@@ -613,6 +613,13 @@ func AllowCapabilities(path string, data []byte, c *Capabilities, title string, 
 	if !added {
 		return nil, nil
 	}
+	return CapabilitiesFix(path, data, title, to)
+}
+
+// CapabilitiesFix is the fix titled title that writes to as the capability
+// tables of data, the nomi.toml at path (WriteCapabilityTables), as one
+// edit over the lines that change, applied to path (parser.Fix's Path).
+func CapabilitiesFix(path string, data []byte, title string, to *Capabilities) (*parser.Fix, error) {
 	edited, _, err := WriteCapabilityTables(filepath.Dir(path), data, to)
 	if err != nil {
 		return nil, err
