@@ -432,8 +432,9 @@
 // b's Show however this file binds the name; TestElaborationGate fails a
 // call qualified by a type parameter whose callee is not an interface's
 // function. FileAnalysis.CalleeAt answers that record at an instance's type
-// arguments: For substituted and, where it is a known type, the block and
-// function a call written at that type records. It asks the resolver
+// arguments: For substituted, a variable the checker closed in them read
+// as its closed type (Elaborate), and, where it is a known type, the block
+// and function a call written at that type records. It asks the resolver
 // reachedImpl asks (interfaceImplAt), with the receiver's type as an
 // argument. An operator over a type parameter (OperatorPerInstance) is
 // answered at an instance the same way (OperatorUseAt, through
@@ -526,8 +527,9 @@
 // through Shape's Equatable as `shape == circle` does. A declared type whose impls the index
 // cannot narrow to one is left unrecorded, and the verifier reports it.
 //
-// An expression of a concrete type checked against an interface type
-// becomes an interface value, and has a record of it (coercions.go,
+// An expression of a concrete type checked against an interface type (an
+// argument, a binding, a typed literal's slot against its `Fragment<I>`'s
+// I) becomes an interface value, and has a record of it (coercions.go,
 // Coercions): the interface with its type arguments, the value's type and
 // the impl block the checker selects for the pair (implCandidates). A value
 // entering an interface conjunction (`Priced and Costed`, a
