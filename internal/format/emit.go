@@ -994,19 +994,8 @@ func pipeAfterEquals(chain Doc) Doc {
 func emitPatternBinding(v *ast.PatternBinding) Doc {
 	target := emitPattern(v.Pattern)
 	if v.Else == nil {
-		switch {
-		case bareStartsDestructure(v.Pattern) && writtenInParens(v):
+		if bareStartsDestructure(v.Pattern) {
 			target = Concat(Text("("), target, Text(")"))
-		case bareStartsDestructure(v.Pattern) && isStructPattern(v.Pattern):
-			// A struct destructuring statement written bare is laid out
-			// by width alone: a line break after its `{` is not kept, as
-			// it is in every other struct pattern. The statement form
-			// keeps this layout by decision;
-			// TestFormat_StructDestructure_FlattensABreakAfterTheBrace
-			// pins it.
-			flat := *v.Pattern.(*ast.StructPattern)
-			flat.Line = 0
-			target = emitPattern(&flat)
 		}
 		return emitBindingValue(target, v.Value)
 	}
@@ -1066,13 +1055,13 @@ func patternBindingHead(v *ast.PatternBinding, target Doc) Doc {
 }
 
 // bareStartsDestructure reports whether pattern, written bare at the start
-// of a statement `pattern = value` with no `else`, is read by one of the
-// destructuring statement forms: a tuple of two or more names, a struct
-// pattern without a type whose fields each bind a name, or a variant named
-// by a type, `T(n)`, `m.T(n)` or `T(_)` (DistinctDestructure). The
-// formatter keeps one pair of parentheses around such a pattern when the
-// author wrote them (writtenInParens). A name or `_` alone needs none:
-// `(a) = v` is the binding `a = v`. A map pattern needs none either.
+// of a statement `pattern = value` with no `else`, is read as a distinct
+// destructure rather than as a pattern binding: a variant named by a type,
+// `T(n)`, `m.T(n)` or `T(_)` (DistinctDestructure). The author
+// parenthesized such a pattern to get the pattern binding, so the
+// formatter keeps one pair of parentheses around it. Any other pattern
+// needs none: `(a) = v` is the binding `a = v`, and `((a, b)) = t` and
+// `({x:}) = p` are the pattern bindings `(a, b) = t` and `{x:} = p`.
 func bareStartsDestructure(pattern ast.Node) bool {
 	isName := func(n ast.Node) bool {
 		switch n.(type) {
@@ -1082,28 +1071,6 @@ func bareStartsDestructure(pattern ast.Node) bool {
 		return false
 	}
 	switch p := pattern.(type) {
-	case *ast.TuplePattern:
-		if len(p.Patterns) < 2 {
-			return false
-		}
-		for _, e := range p.Patterns {
-			if !isName(e) {
-				return false
-			}
-		}
-		return true
-	case *ast.StructPattern:
-		if p.TypeName != nil || len(p.Fields) == 0 {
-			return false
-		}
-		for _, f := range p.Fields {
-			if f.Pattern != nil {
-				if _, ok := f.Pattern.(*ast.IdentPattern); !ok {
-					return false
-				}
-			}
-		}
-		return true
 	case *ast.EnumPattern:
 		if p.Binding == "" && (p.Payload == nil || !isName(p.Payload)) {
 			return false
@@ -1119,25 +1086,6 @@ func bareStartsDestructure(pattern ast.Node) bool {
 		}
 	}
 	return false
-}
-
-// writtenInParens reports whether v's pattern was written in parentheses,
-// `((a, b)) = t`: the pattern starts after the statement does. A
-// variant named by a type always was, since written bare it is a
-// DistinctDestructure.
-func writtenInParens(v *ast.PatternBinding) bool {
-	if _, ok := v.Pattern.(*ast.EnumPattern); ok {
-		return true
-	}
-	line, col := ast.Position(v.Pattern)
-	return line != v.Line || col != v.Col
-}
-
-// isStructPattern reports whether pattern is a struct pattern that names
-// no type.
-func isStructPattern(pattern ast.Node) bool {
-	sp, ok := pattern.(*ast.StructPattern)
-	return ok && sp.TypeName == nil
 }
 
 // emitStringInterp renders an interpolated string. The lexer decoded escape
