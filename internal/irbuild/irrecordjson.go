@@ -426,10 +426,14 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	mk := objV.payloads[0].k
 
 	// The object's fields, or the error a JSON value that is no object
-	// gets: `Map<String, Json>.from_json`'s own.
-	// No expression has the object's map, so its from_json is reached by
-	// its kind alone.
-	fields, fk, ok := bl.fromJsonAt(t, json, jk, mk, nil, path+".obj")
+	// gets: `Map<String, Json>.from_json`'s own, at the type of Json's
+	// `Obj` payload. The call's operand is a Json, as every JSON value the
+	// fields are read from is.
+	var objType analysis.Type
+	if len(t.Args) == 1 {
+		objType = variantPayloadType(bl.g.operandCheckerType(t.Args[0]), "Obj")
+	}
+	fields, fk, ok := bl.fromJsonAt(t, json, jk, mk, objType, path+".obj")
 	if !ok {
 		return no("no Map<String, Json>.from_json")
 	}

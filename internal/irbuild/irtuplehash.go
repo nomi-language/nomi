@@ -107,6 +107,23 @@ func partCheckerType(st analysis.Type, sk kind, i int) analysis.Type {
 	return nil
 }
 
+// variantPayloadType is the checker type of the payload of the variant
+// named name of st, a non-generic enum's checker type (Json's `Obj` is
+// `Map<String, Json>`). Nil when st is nil, generic or has no such
+// variant with a payload.
+func variantPayloadType(st analysis.Type, name string) analysis.Type {
+	et, ok := analysis.ResolveTypeVar(st).(*analysis.EnumType)
+	if !ok || len(et.TypeParams) > 0 {
+		return nil
+	}
+	for _, v := range et.Variants {
+		if v.Name == name {
+			return v.DataType
+		}
+	}
+	return nil
+}
+
 // tupleHashOf is the derive mix over subj, a lowered tuple or record of kind
 // sk and checker type st (nil where the builder holds it by kind alone),
 // for the call t. Each slot's call carries the record of `Hashable.hash`
