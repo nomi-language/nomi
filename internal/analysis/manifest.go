@@ -74,8 +74,9 @@ type Manifest struct {
 // program's to answer (vmhost).
 //
 // When the project has a [capabilities] table, a dependency's own table
-// holds the dependency too: its Std is the list it declares for its own
-// files, beside the project's entry for it, and its Go says whether it
+// holds the dependency too: its entry for itself under Modules, or its
+// Std when it has none, is the list it declares for its own files, beside
+// the project's entry for it, and its Go says whether it
 // binds Go, by listing its own module path. A dependency's Go never
 // grants: the project's Go must list the module. Its StdInTests,
 // GoInTests, Modules, RequireModuleLists and the rest of its Go are for
@@ -95,7 +96,7 @@ type Capabilities struct {
 	// Modules is [capabilities.modules]: for the project itself or a
 	// module it requires, by its Go module path as go.mod writes it, the
 	// std names that module's own files may reach. A module with no entry
-	// is held only by Std and its own table's std.
+	// is held only by Std and its own table.
 	Modules map[string][]string
 	// RequireModuleLists is require_module_lists: every module the
 	// program's code comes from, other than the project, must have a std

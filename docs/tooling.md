@@ -650,7 +650,7 @@ A table with no `std` allows no std call, and a table with no `go` lets no modul
 
 #### A dependency's own list
 
-A module the project requires can declare its own list, in a `[capabilities]` table in its own `nomi.toml`. When the project has a `[capabilities]` table too, the module's `std` holds the calls written in its files, beside the project's lists: such a call must be in the module's own `std`, in the project's entry for it if there is one, and in the project's `std`. A project entry longer than the module's own list is not an error; the lists intersect. A module that binds Go declares it by listing its own path in its own `go`, which is what it writes to build itself as a project; if it binds Go and does not, it declares less than its code reaches. Its own `go` never allows anything: the project's `go` must list the module too, so the project's `nomi.toml` alone says everything the program may reach. The rest of the module's `go`, its `std_in_tests`, `go_in_tests`, `[capabilities.modules]` and `require_module_lists` are for its own builds and are not read. A table with no `std` declares no std call. A module with no list of either kind is held by the project's `std` alone. A project with no `[capabilities]` table is held to nothing, its dependencies' tables included.
+A module the project requires can declare its own list, in a `[capabilities]` table in its own `nomi.toml`, the way the project does: `std` is the ceiling when the module is built as a project itself, and the entry keyed by its own path under `[capabilities.modules]` is what its own code reaches. When the project has a `[capabilities]` table too, that entry holds the calls written in the module's files, beside the project's lists: such a call must be in the module's entry for itself, in the project's entry for it if there is one, and in the project's `std`. A module whose table has no entry for itself is held to its `std`, which is no narrower than its own code. A project entry longer than the module's own list is not an error; the lists intersect. A module that binds Go declares it by listing its own path in its own `go`, which is what it writes to build itself as a project; if it binds Go and does not, it declares less than its code reaches. Its own `go` never allows anything: the project's `go` must list the module too, so the project's `nomi.toml` alone says everything the program may reach. The rest of the module's table is for its own builds and is not read: the rest of its `go`, its `std_in_tests` and `go_in_tests`, its entries for other modules, and `require_module_lists`. A table with no `std` and no entry for the module declares no std call. A module with no list of either kind is held by the project's `std` alone. A project with no `[capabilities]` table is held to nothing, its dependencies' tables included. `nomi capabilities --write`, run in the module, writes its entry for itself.
 
 ```toml
 # the nomi.toml of lib.example/pg
@@ -660,6 +660,9 @@ name = "pg"
 [capabilities]
 std = ["std::fs"]
 go = ["lib.example/pg"]
+
+[capabilities.modules]
+"lib.example/pg" = ["std::fs"]
 ```
 
 #### Names

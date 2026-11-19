@@ -30,7 +30,7 @@ var explanations = map[string]string{
 		"files outside its tests, to a std list of their own. `go` lists the modules whose " +
 		"Nomi code may bind Go, by module path as go.mod writes it, the project's own included, and `go_in_tests` adds modules for " +
 		"`nomi test`; which Go package a binding names does not matter. " +
-		"A dependency whose own nomi.toml has a `[capabilities]` table is held to its `std` too, and must list its own path in its " +
+		"A dependency whose own nomi.toml has a `[capabilities]` table is held to its entry for itself under `[capabilities.modules]` too, or to its `std` when it has none, and must list its own path in its " +
 		"`go` when it binds Go; a call over that table is " +
 		"`capability-not-declared`. `require_module_lists = true` makes every module the program's code comes from have a list, " +
 		"an entry under `[capabilities.modules]` or a table of its own; being in `go` is not one. " +
@@ -45,8 +45,8 @@ var explanations = map[string]string{
 		"embeds Nomi can hold it to lists of its own (`vmhost.WithCapabilities`, and `vmhost.WithGo` for Go bindings); a call over " +
 		"them says the host allows it, and the fix is the host's. `nomi capabilities` prints what each module reaches, `--why <name>` " +
 		"each call that reaches a name, and `--write` writes the tightest table the program passes.",
-	"capability-not-declared": "A module this project requires has a `[capabilities]` table in its own nomi.toml, and its `std` " +
-		"is the list of std calls the module declares for its own files; it declares that it binds Go by listing its own module " +
+	"capability-not-declared": "A module this project requires has a `[capabilities]` table in its own nomi.toml, and its entry for itself " +
+		"under `[capabilities.modules]`, or its `std` when it has none, is the list of std calls the module declares for its own files; it declares that it binds Go by listing its own module " +
 		"path in its `go`. The project's nomi.toml has a `[capabilities]` table too, so the module is held to what it declares, as " +
 		"well as to the project's `std` and `go` and the project's entry for it under `[capabilities.modules]`. This call, in the " +
 		"module's own files, reaches a name the module's `std` does not hold, or binds Go while its `go` does not list the module: " +

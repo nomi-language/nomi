@@ -77,7 +77,9 @@
 // table, hold each dependency's calls to three tables: the project's, the
 // project's entry for the module (a std list, which says nothing of Go),
 // and the [capabilities] table in the module's own nomi.toml (moduleAt
-// reads it, once per module), whose go declares that the module binds Go
+// reads it, once per module), whose entry for the module itself, or std
+// when it has none, declares its own code, and whose go declares that the
+// module binds Go
 // by listing its own path and never grants it. The project's own calls are
 // held to two: the project's, and its entry under [capabilities.modules]
 // by its own module path, which notAllowedBy consults as it does a

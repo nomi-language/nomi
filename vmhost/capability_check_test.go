@@ -165,6 +165,12 @@ func TestOutsideCallsNotAllowed_ADependencysOwnList(t *testing.T) {
 			vmhost.Capabilities{Std: both, Modules: map[string][]string{"example.com/pricing": both}}, []string{
 				"std::fs | example.com/pricing own | rules.nomi:7:17 | [std::io]",
 			}},
+		{"its entry for itself is its list, not its std", "\n[capabilities]\nstd = [\"std::fs\", \"std::io\"]\n\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::io\"]\n",
+			vmhost.Capabilities{Std: both}, []string{
+				"std::fs | example.com/pricing own | rules.nomi:7:17 | [std::io]",
+			}},
+		{"within its entry for itself", "\n[capabilities]\nstd = [\"std::fs\", \"std::io\", \"std::http\"]\n\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::fs\", \"std::io\"]\n",
+			vmhost.Capabilities{Std: both}, nil},
 		{"over every list, once", "\n[capabilities]\nstd = [\"std::io\"]\n",
 			vmhost.Capabilities{Std: []string{"std::io"}, Modules: map[string][]string{"example.com/pricing": {"std::io"}}}, []string{
 				"std::fs | program | main.nomi:8:17 | [std::io]",

@@ -1,6 +1,7 @@
 package vmhost
 
 import (
+	"cmp"
 	"errors"
 	"path/filepath"
 	"slices"
@@ -304,13 +305,19 @@ func TestCapabilityDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
 	ownTable := "\n[capabilities]\nstd = [\"std::io\"]\n"
 	cases := []struct {
 		name, app, want string
+		own             string
 	}{
-		{"the project allows it", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\n",
-			"pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n" +
+		{name: "its entry for itself is the list", app: "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\n",
+			own: "\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\n\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::io\"]\n",
+			want: "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n" +
+				"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
+				"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to \"example.com/pricing\" under [capabilities.modules] in pricing/nomi.toml, or remove the call"},
+		{name: "the project allows it", app: "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\n",
+			want: "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n" +
 				"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
 				"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to std under [capabilities] in pricing/nomi.toml, or remove the call"},
-		{"the project's lists deny it too", capabilityManifest + "\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::io\"]\n",
-			"pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n" +
+		{name: "the project's lists deny it too", app: capabilityManifest + "\n[capabilities.modules]\n\"example.com/pricing\" = [\"std::io\"]\n",
+			want: "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own nomi.toml allows it only std::io\n" +
 				"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
 				"pricing/rules.nomi:4:5: help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add \"std::fs\" to \"example.com/pricing\" under [capabilities.modules] and to std under [capabilities]\n" +
 				"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to std under [capabilities] in pricing/nomi.toml, or remove the call"},
@@ -319,7 +326,7 @@ func TestCapabilityDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// The sibling directory's nomi.toml is named by its absolute
 			// path, which capabilityDiagnostics cuts to pricing/nomi.toml.
-			got, ds := capabilityDiagnostics(t, "app/main.nomi", dependencyFiles(c.app, ownTable))
+			got, ds := capabilityDiagnostics(t, "app/main.nomi", dependencyFiles(c.app, cmp.Or(c.own, ownTable)))
 			if got != c.want {
 				t.Errorf("diagnostics:\n%s\nwant:\n%s", got, c.want)
 			}

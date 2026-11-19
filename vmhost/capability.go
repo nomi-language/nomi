@@ -87,7 +87,9 @@ import (
 // module under [capabilities.modules], a std list: a dependency's by its
 // path, and the project's own by its module path (projectModule), except
 // in calls the tests reach. A dependency's are held too to its own table
-// from its own nomi.toml (moduleAt): its `std`, and for a Go binding its
+// from its own nomi.toml (moduleAt): its entry for itself under
+// [capabilities.modules], or its `std` when it has none, and for a Go
+// binding its
 // `go` listing its own path, which declares that it binds Go and never
 // grants it. A call over more than one list is reported once, over the
 // first of the module's own list, the project's entry for it and the
@@ -513,9 +515,13 @@ type NotAllowed struct {
 	Over string
 	// Declared reports that the list is the module's own: the [capabilities]
 	// table in Over's own nomi.toml, which the module declares for its own
-	// code: its `std`, or for a Go binding its `go`, which does not list
-	// the module itself.
+	// code: the entry keyed by its own path under its
+	// [capabilities.modules], or its `std` when it has no such entry, or
+	// for a Go binding its `go`, which does not list the module itself.
 	Declared bool
+	// DeclaredEntry reports that the list Declared names is the module's
+	// entry for itself, not its `std`.
+	DeclaredEntry bool
 	// Binder is, for a Go binding, the module whose code binds Go, by its
 	// path: the project's own module path for its own files
 	// (projectModule). It is "" for any other call.
@@ -557,7 +563,8 @@ type NotAllowed struct {
 //     project ships;
 //   - the module's own, for a module whose own nomi.toml has a
 //     [capabilities] table: a call other than a Go binding is in that
-//     table's std, and a Go binding needs its go to list the module
+//     table's entry for the module itself, or in its std when it has no
+//     such entry, and a Go binding needs its go to list the module
 //     itself. The rest of the table is for its own builds.
 //
 // A module with neither list is held by the program's rule alone. A call
@@ -611,13 +618,24 @@ func notAllowedBy(calls []OutsideCall, tests bool, lists *Capabilities, declared
 		if binder != "" {
 			program = goModules
 		}
+		// A module's own table declares its own code by the entry keyed
+		// by its own path, as the project's does; with no such entry its
+		// std stands for it, which is the ceiling of its own builds and
+		// so no narrower than its own code.
+		var ownStd []string
+		ownEntry := false
+		if hasOwn {
+			if ownStd, ownEntry = own.Modules[c.Module]; !ownEntry {
+				ownStd = own.Std
+			}
+		}
 		switch {
-		case c.Module != "" && hasOwn && !capability.Allows(own.Std, own.Go, c.Name, binder):
-			allowed := own.Std
+		case c.Module != "" && hasOwn && !capability.Allows(ownStd, own.Go, c.Name, binder):
+			allowed := ownStd
 			if binder != "" {
 				allowed = own.Go
 			}
-			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, Binder: binder, Allowed: allowed, EntryDenies: entryDenies, ProgramDenies: programDenies, Tests: tests})
+			out = append(out, NotAllowed{OutsideCall: c, Over: c.Module, Declared: true, DeclaredEntry: ownEntry && binder == "", Binder: binder, Allowed: allowed, EntryDenies: entryDenies, ProgramDenies: programDenies, Tests: tests})
 		case entryDenies:
 			out = append(out, NotAllowed{OutsideCall: c, Over: module, Allowed: entry, ProgramDenies: programDenies, Tests: tests})
 		case programDenies:
@@ -783,8 +801,9 @@ type requiredModule struct {
 }
 
 // declares reports whether m's own nomi.toml has a [capabilities] table,
-// whose std is the list m declares for its own code, and whose go lists m
-// when m binds Go.
+// which declares m's own code: by the entry keyed by m's path under its
+// [capabilities.modules], or by its std when it has none, and by its go,
+// which lists m when m binds Go.
 func (m *requiredModule) declares() bool {
 	return m.manifest != nil && m.manifest.Capabilities != nil
 }

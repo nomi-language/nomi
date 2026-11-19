@@ -123,6 +123,9 @@ func (p *Program) capabilityListProblems() Diagnostics {
 			ownPath := filepath.Join(m.root, "nomi.toml")
 			ownData, _ := os.ReadFile(ownPath)
 			checkNamesIn(ownPath, ownData, "std", m.manifest.Capabilities.Std, "capabilities", "std")
+			if entry, ok := m.manifest.Capabilities.Modules[m.path]; ok {
+				checkNamesIn(ownPath, ownData, fmt.Sprintf("modules %q", m.path), entry, "capabilities", "modules", m.path)
+			}
 			continue
 		}
 		if _, listed := c.Modules[m.path]; c.RequireModuleLists && !listed {

@@ -300,6 +300,10 @@ func (p *Program) notDeclaredHints(n NotAllowed, item, program string) []string 
 	if n.Binder != "" {
 		own = "go"
 	}
-	return append(hints, fmt.Sprintf("%s declares less than its code reaches, and the fix is in that module: add %q to %s under [capabilities] in %s, or remove the call",
-		n.Over, item, own, toml))
+	list := own + " under [capabilities]"
+	if n.DeclaredEntry {
+		list = fmt.Sprintf("%q under [capabilities.modules]", n.Over)
+	}
+	return append(hints, fmt.Sprintf("%s declares less than its code reaches, and the fix is in that module: add %q to %s in %s, or remove the call",
+		n.Over, item, list, toml))
 }
