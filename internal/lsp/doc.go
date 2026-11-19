@@ -145,9 +145,16 @@
 // one rule decides (standingsOf), naming the table of nomi.toml that
 // allows or refuses it, or saying that no table holds it; a site that is
 // no call, a `go` binding's declaration, is a point, which the token
-// starting there shows. A call in a file whose syntax the lowered program
-// does not hold, as in a lowering relinked from kept objects, is placed at
-// its callee in that file's text (vmhost's Program.syntaxOf). The memo
+// starting there shows. The same walk says what each function of the
+// program and its dependencies can reach (vm.OutsideWalk.Reaches, vmhost's
+// reachedFuncs): its name, and each call of it outside std, has one line
+// per name it can reach, through the functions on the way, the refused
+// first and four at most (capability.FunctionReach); a generic function's
+// name holds what any of its instances can reach, and a function that
+// reaches nothing, or that the walk never reaches, has none. A call in a
+// file whose syntax the lowered program does not hold, as in a lowering
+// relinked from kept objects, is placed at its callee in that file's text
+// (vmhost's Program.syntaxOf). The memo
 // keeps the calls with the problems, and so does the lowering of the entry
 // of a program opened from its record, which lowers from the record's kept
 // lowering as soon as the program opens, and again after each edit

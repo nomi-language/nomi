@@ -41,6 +41,13 @@ import (
 // The environment and the arguments cross no call: the machine hands them
 // to the entry's boot as a Startup (boot.go). An entry boot that takes one
 // is the outside call that reads them, named `startup`, at the boot.
+//
+// The walk records every edge out of each function it visits, so the
+// functions a walk from one function alone reaches are those its edges
+// lead to, and the walk answers, for each function outside std, the
+// outside calls it can reach (OutsideWalk.Reaches) without walking again:
+// one pass back along the edges from the functions holding each kind of
+// call.
 
 // world says whether a crossing is an outside call; the zero value is no
 // decision.
@@ -188,14 +195,127 @@ func OutsideCrossings() map[string]string {
 	return out
 }
 
+// OutsideWalk is what one walk over a program reaches outside the machine
+// (ReachedOutsideCalls): Calls, every outside call, in position order, and
+// the edges the walk took, from which Reaches answers what each function
+// outside std can reach.
+type OutsideWalk struct {
+	Calls []OutsideCall
+	// order is the functions the walk reached (inOrder), edges every edge
+	// it took out of each, and holders the function whose body holds each
+	// of Calls.
+	order   []*ir.Func
+	edges   map[*ir.Func][]reachEdge
+	holders []*ir.Func
+}
+
+// FuncReach is what one function outside std that a walk reached can reach
+// outside the machine (OutsideWalk.Reaches).
+type FuncReach struct {
+	Func *ir.Func
+	// Reached is, for each key of the calls Func can reach, the one the
+	// fewest edges from it.
+	Reached []FuncReached
+	// Sites is where code outside std calls Func, or uses it as a value.
+	Sites []ir.Pos
+}
+
+// FuncReached is one call a function can reach: Call indexes
+// OutsideWalk.Calls, and Through is the functions on the way after the
+// function, the one whose body holds the call last; none when the
+// function's own body holds it.
+type FuncReached struct {
+	Call    int
+	Through []string
+}
+
+// Reaches is each function outside std the walk reached that can reach one
+// of Calls, in position order, with the calls it can reach and the places
+// code outside std calls it. A function can reach a call when the walk's
+// edges lead from it to the function holding the call, so its calls are
+// those a walk from it alone finds, as the walk over-approximates them.
+// key sorts the calls into kinds, and a function's Reached holds one call
+// of each kind it can reach, the nearest: for each kind, one pass
+// backward along the edges from the functions holding its calls.
+func (o *OutsideWalk) Reaches(key func(call int) string) []FuncReach {
+	callers := map[*ir.Func][]*ir.Func{}
+	sites := map[*ir.Func][]ir.Pos{}
+	for _, f := range o.order {
+		for _, e := range o.edges[f] {
+			if cs := callers[e.to]; len(cs) == 0 || cs[len(cs)-1] != f {
+				callers[e.to] = append(cs, f)
+			}
+			if (e.kind == EdgeCall || e.kind == EdgeValue) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
+				sites[e.to] = append(sites[e.to], e.at.Pos())
+			}
+		}
+	}
+	var keys []string
+	byKey := map[string][]int{}
+	for i := range o.Calls {
+		k := key(i)
+		if _, seen := byKey[k]; !seen {
+			keys = append(keys, k)
+		}
+		byKey[k] = append(byKey[k], i)
+	}
+	reached := map[*ir.Func][]FuncReached{}
+	for _, k := range keys {
+		// next leads each function that can reach a call of k one edge
+		// nearer the nearest one; a holder's is nil, and held is the call
+		// of k it holds first.
+		next := map[*ir.Func]*ir.Func{}
+		held := map[*ir.Func]int{}
+		var queue []*ir.Func
+		for _, i := range byKey[k] {
+			if h := o.holders[i]; h != nil {
+				if _, seen := next[h]; !seen {
+					next[h], held[h] = nil, i
+					queue = append(queue, h)
+				}
+			}
+		}
+		for len(queue) > 0 {
+			g := queue[0]
+			queue = queue[1:]
+			for _, f := range callers[g] {
+				if _, seen := next[f]; !seen {
+					next[f] = g
+					queue = append(queue, f)
+				}
+			}
+		}
+		for f := range next {
+			if f.Pos().Stdlib() {
+				continue
+			}
+			var through []string
+			h := f
+			for g := next[f]; g != nil; g = next[g] {
+				through = append(through, g.Name())
+				h = g
+			}
+			reached[f] = append(reached[f], FuncReached{Call: held[h], Through: through})
+		}
+	}
+	var out []FuncReach
+	for _, f := range o.order {
+		if r := reached[f]; len(r) > 0 {
+			slices.SortFunc(r, func(a, b FuncReached) int { return a.Call - b.Call })
+			out = append(out, FuncReach{Func: f, Reached: r, Sites: sites[f]})
+		}
+	}
+	return out
+}
+
 // ReachedOutsideCalls is every outside call reached from roots, each of
 // rootKind (EdgeRoot, or EdgeTest for test cases), and boots, made by code
-// outside std, in position order. other answers whether a crossing neither
-// an intrinsic nor a std row answers is outside (crossingWorld). Like the
-// walk, it over-approximates: a call in a branch the program never takes
-// counts, and each Chain is the path by which the walk first reached the
-// function holding the call.
-func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (isOutside bool, std string)) []OutsideCall {
+// outside std, in position order, as an OutsideWalk. other answers whether
+// a crossing neither an intrinsic nor a std row answers is outside
+// (crossingWorld). Like the walk, it over-approximates: a call in a branch
+// the program never takes counts, and each Chain is the path by which the
+// walk first reached the function holding the call.
+func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (isOutside bool, std string)) *OutsideWalk {
 	m := NewProgram(entry, mods, io.Discard)
 	w := reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, rootKind: rootKind,
 		parent: map[*ir.Func]*ir.Func{}, kinds: map[*ir.Func]EdgeKind{}, edges: map[*ir.Func][]reachEdge{}}
@@ -272,13 +392,18 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 		return steps
 	}
 
-	var out []OutsideCall
+	// out is each call with the function whose body holds it.
+	type heldCall struct {
+		OutsideCall
+		holder *ir.Func
+	}
+	var out []heldCall
 	// The entry's boot reads the environment and the arguments when it
 	// takes the Startup the machine builds from them. A test's boot takes
 	// the Startup the test builds, which crosses nothing.
 	if rootKind != EdgeTest && m.boot != nil && slices.Contains(boots, m.boot) {
 		if f, err := m.resolveFunc(m.boot, "boot"); err == nil && len(f.Params()) == 1 && !f.Pos().Stdlib() {
-			out = append(out, OutsideCall{Std: "startup", At: f.Pos(), Callee: f.Name(), Edge: EdgeBoot, Chain: chain(f)})
+			out = append(out, heldCall{OutsideCall{Std: "startup", At: f.Pos(), Callee: f.Name(), Edge: EdgeBoot, Chain: chain(f)}, f})
 		}
 	}
 	for _, f := range order {
@@ -290,8 +415,8 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 			if steps == nil {
 				steps = chain(f)
 			}
-			out = append(out, OutsideCall{Std: c.std, Crossing: c.call.Callee().Name(), At: c.call.Pos(),
-				Callee: c.call.Callee().Name(), Edge: EdgeCall, Chain: steps})
+			out = append(out, heldCall{OutsideCall{Std: c.std, Crossing: c.call.Callee().Name(), At: c.call.Pos(),
+				Callee: c.call.Callee().Name(), Edge: EdgeCall, Chain: steps}, f})
 		}
 		type site struct {
 			at  ir.Instr
@@ -311,8 +436,8 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 			if steps == nil {
 				steps = chain(f)
 			}
-			out = append(out, OutsideCall{Std: s.std, Crossing: key, At: e.at.Pos(),
-				Callee: reachingName(e.at, e.to), Edge: e.kind, Chain: steps})
+			out = append(out, heldCall{OutsideCall{Std: s.std, Crossing: key, At: e.at.Pos(),
+				Callee: reachingName(e.at, e.to), Edge: e.kind, Chain: steps}, f})
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -325,7 +450,12 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 		}
 		return a.Crossing < b.Crossing
 	})
-	return out
+	walk := &OutsideWalk{order: order, edges: w.edges}
+	for _, c := range out {
+		walk.Calls = append(walk.Calls, c.OutsideCall)
+		walk.holders = append(walk.holders, c.holder)
+	}
+	return walk
 }
 
 // funcBefore orders functions by position, then name.

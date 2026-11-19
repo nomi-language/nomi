@@ -151,7 +151,9 @@ func TestCapabilityHover_GoBinding(t *testing.T) {
 
 // A call in a dependency's file, opened beside the entry that reaches it,
 // has the line the entry's lowering found, naming [capabilities.deps] and
-// the project's entry for the dependency. The dependency's file has no roots of its own.
+// the project's entry for the dependency, and so do the dependency's
+// function that makes it and the entry's call of that function. The
+// dependency's file has no roots of its own.
 func TestCapabilityHover_InADependencysFile(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
@@ -172,9 +174,13 @@ func TestCapabilityHover_InADependencysFile(t *testing.T) {
 	rulesURI := fileuri.FromPath(filepath.Join(dir, "pricing", "rules.nomi"))
 	c.open(mainURI, main)
 	c.open(rulesURI, rules)
-	waitReachAt(t, s, c, mainURI, main, "rules.load")
-	waitReachAt(t, s, c, rulesURI, rules, "fs.read_text",
-		"Reaches `std::fs`, which `nomi.toml` allows in `[capabilities.deps]` and in the entry for `example.com/pricing`.")
+	const line = "Reaches `std::fs`, which `nomi.toml` allows in `[capabilities.deps]` and in the entry for `example.com/pricing`."
+	waitReachAt(t, s, c, rulesURI, rules, "fs.read_text", line)
+	// The dependency's function, and the entry's call of it, say what the
+	// function can reach.
+	waitReachAt(t, s, c, rulesURI, rules, "load(path", line)
+	waitReachAt(t, s, c, mainURI, main, "rules.load", line)
+	waitReachAt(t, s, c, mainURI, main, "\"prices.txt\"")
 }
 
 // The line follows the latest lowering: an edit that removes the call
@@ -197,9 +203,9 @@ func TestCapabilityHover_FollowsEdits(t *testing.T) {
 
 // In a program opened from its record, an edit is lowered from the
 // record's kept lowering (vmhost's checklowering_stored.go), and that
-// lowering finds the outside calls at their callees as a whole lowering
-// does; a second run of the same text answers them from the lowering it
-// kept.
+// lowering finds the outside calls at their callees, and what main can
+// reach at its name, as a whole lowering does; a second run of the same
+// text answers them from the lowering it kept.
 func TestCapabilityHover_AProgramOpenedFromItsRecord(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
@@ -225,8 +231,11 @@ func TestCapabilityHover_AProgramOpenedFromItsRecord(t *testing.T) {
 	edited := strings.Replace(text, "Circle(2)", "Circle(3)", 1)
 	s.docs.Update(uri, edited)
 	at := positionOf(t, edited, "io.print", false)
+	mainAt := positionOf(t, edited, "main()", false)
 	want := []analyzedlowering.Reached{{Path: fileuri.ToPath(uri), Line: int(at.Line) + 1, Col: int(at.Character) + 1,
-		EndLine: int(at.Line) + 1, EndCol: int(at.Character) + 1 + len("io.print"), Text: "Reaches `std::io`."}}
+		EndLine: int(at.Line) + 1, EndCol: int(at.Character) + 1 + len("io.print"), Text: "Reaches `std::io`."},
+		{Path: fileuri.ToPath(uri), Line: int(mainAt.Line) + 1, Col: int(mainAt.Character) + 1,
+			EndLine: int(mainAt.Line) + 1, EndCol: int(mainAt.Character) + 1 + len("main"), Text: "Reaches `std::io`."}}
 	for _, run := range []string{"the edit", "the edit again"} {
 		was := vmhost.StoredRelowersForTest()
 		stored := s.docs.StoredLowering(uri, edited)
@@ -250,14 +259,15 @@ func TestCapabilityHover_AProgramOpenedFromItsRecord(t *testing.T) {
 // checked whole does, in every file: once it opens, before any edit, the
 // entry's lowering links the record's kept lowering (vmhost's
 // checklowering_stored.go), and a call in another file than the entry has
-// the line at its callee, before and after an edit of the entry.
+// the line at its callee, before and after an edit of the entry, as do
+// each function's name and its calls.
 func TestCapabilityHover_EveryFileOfAProgramOpenedFromItsRecord(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
 	t.Setenv(artifactcache.RootEnv, t.TempDir())
 	main := "import\n    std::io\n    files\nend\n\nfn main()\n    io.print(files.load(\"notes.txt\"))\nend\n"
-	files := "import std::fs\n\n/// The text at path, or \"\" when it cannot be read.\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n"
+	files := "import std::fs\n\n/// The text at path, or \"\" when it cannot be read.\npub fn load(path: String) -> String\n    read(path) |> String.trim()\nend\n\nfn read(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n"
 	dir := writeProject(t, map[string]string{
 		"main.nomi": main, "files.nomi": files,
 		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
@@ -274,8 +284,19 @@ func TestCapabilityHover_EveryFileOfAProgramOpenedFromItsRecord(t *testing.T) {
 	s, c := startCapabilityServer(t, dir, nil)
 	c.open(mainURI, main)
 	c.open(filesURI, files)
+	// What each function can reach, at its name and at its calls.
+	functions := func(main string) {
+		t.Helper()
+		const load = "Reaches `std::fs` through `read`."
+		waitReachAt(t, s, c, mainURI, main, "files.load", load)
+		waitReachAt(t, s, c, mainURI, main, "main()", "Reaches `std::fs` through `load`, `read`.", "Reaches `std::io`.")
+		waitReachAt(t, s, c, filesURI, files, "load(path", load)
+		waitReachAt(t, s, c, filesURI, files, "read(path) |>", "Reaches `std::fs`.")
+		waitReachAt(t, s, c, filesURI, files, "read(path: String", "Reaches `std::fs`.")
+	}
 	waitReachAt(t, s, c, mainURI, main, "io.print", "Reaches `std::io`.")
 	waitReachAt(t, s, c, filesURI, files, "fs.read_text", "Reaches `std::fs`.")
+	functions(main)
 	if opened, _ := s.docs.StoredPrograms(); opened != 1 {
 		t.Fatalf("the server opened %d programs from records, want 1", opened)
 	}
@@ -283,6 +304,7 @@ func TestCapabilityHover_EveryFileOfAProgramOpenedFromItsRecord(t *testing.T) {
 	c.change(mainURI, 2, edited)
 	waitReachAt(t, s, c, mainURI, edited, "io.print", "Reaches `std::io`.")
 	waitReachAt(t, s, c, filesURI, files, "fs.read_text", "Reaches `std::fs`.")
+	functions(edited)
 	if s.docs.StoredEdits() == 0 {
 		t.Fatalf("the edit was not taken in the program opened from its record: %v", s.docs.FullCheckReasons())
 	}
