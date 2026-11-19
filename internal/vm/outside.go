@@ -125,6 +125,9 @@ func (k EdgeKind) String() string {
 type ChainStep struct {
 	Func string
 	Edge EdgeKind
+	// Impl is the impl block Func is declared in, the zero ImplFunc for a
+	// function of none (ir.Symbol.Impl).
+	Impl ir.ImplFunc
 }
 
 // OutsideCall is one outside call a program's reachable code outside std
@@ -209,7 +212,8 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 	chain := func(f *ir.Func) []ChainStep {
 		var steps []ChainStep
 		for g := f; g != nil && len(steps) <= len(reached); g = w.parent[g] {
-			steps = append(steps, ChainStep{Func: g.Name(), Edge: w.kinds[g]})
+			impl, _ := g.Sym().Impl()
+			steps = append(steps, ChainStep{Func: g.Name(), Edge: w.kinds[g], Impl: impl})
 		}
 		for i, j := 0, len(steps)-1; i < j; i, j = i+1, j-1 {
 			steps[i], steps[j] = steps[j], steps[i]

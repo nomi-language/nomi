@@ -129,7 +129,7 @@ end
 fn main()
     _ = Seed.from_os()
 end
-`, []string{"std::random | program | main.nomi:4:21 | call random.from_os | main(root)"}},
+`, []string{"std::random | program | main.nomi:4:21 | call Seed.from_os | main(root)"}},
 		{"environment and arguments", `struct App
     greeting: String
 end
@@ -347,7 +347,7 @@ fn main()
     io.print(use(Harmless{x: 1}))
 end
 `, []string{
-			"std::process | program | main.nomi:26:23 | call process.run | main(root) > use(call) > Shell.go(dispatch)",
+			"std::process | program | main.nomi:26:23 | call process.run | main(root) > use(call) > Runner.go for Shell(dispatch)",
 			"std::io | program | main.nomi:35:13 | call io.print | main(root)",
 		}},
 		{"a module never called", `import
@@ -383,7 +383,7 @@ fn show(d: Display) -> String
     "${d}"
 end
 `, []string{
-			"std::process | program | main.nomi:12:23 | call process.run | main(root) > show(call) > Shell.to_string(display)",
+			"std::process | program | main.nomi:12:23 | call process.run | main(root) > show(call) > Display.to_string for Shell(display)",
 			"std::io | program | main.nomi:17:13 | call io.print | main(root)",
 		}},
 	}

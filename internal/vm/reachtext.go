@@ -40,8 +40,8 @@ func chainRoot(s ChainStep) string {
 // counts as reached.
 func chainEdge(from string, s ChainStep) string {
 	typ, method := s.Func, s.Func
-	if i := strings.LastIndex(s.Func, "."); i > 0 {
-		typ, method = s.Func[:i], s.Func[i+1:]
+	if s.Impl.Func != "" {
+		typ, method = s.Impl.Type, s.Impl.Func
 	}
 	switch s.Edge {
 	case EdgeCall:

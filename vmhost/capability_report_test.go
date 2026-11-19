@@ -106,7 +106,7 @@ fn main()
     io.print(use(Harmless{x: 1}))
 end
 `, "main.nomi:26:12: this module's own code reaches std::process, and [capabilities.self] allows it only std::io\n" +
-			"main.nomi:26:12: help: reached from `main`; `main` calls `use`; `use` calls `go` through an interface, and any implementation of it counts, including `Shell.go`\n" +
+			"main.nomi:26:12: help: reached from `main`; `main` calls `use`; `use` calls `go` through an interface, and any implementation of it counts, including `Runner.go for Shell`\n" +
 			"main.nomi:26:12: help: add \"std::process\" to std under [capabilities.self] in nomi.toml, or remove the call"},
 		{"a Display body", `import
     std::io

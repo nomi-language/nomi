@@ -2253,8 +2253,12 @@ test `--line` would select, as `nomi run` and `nomi test` run them.
   on the next statement), each with an optional condition, hit count (`5`,
   `>= 5`, `% 10`) or log message with `{expression}` parts. Function
   breakpoints take a name as the call stack shows it (`transact`,
-  `Account.deposit`, `Display.to_string` for every impl, or file-qualified),
+  `Account.deposit`, `Display.to_string for Card`), as code calls it
+  (`Card.to_string`), `Display.to_string` for every impl, or file-qualified,
   and stop at its first statement in every instance of a generic function.
+  The call stack, profiles, effect messages and capability reports name an
+  impl's function by its interface and the type it is for,
+  `Display.to_string for Card`, and an inherent one as `Card.total`.
 - **Exception stops.** A trap, a failed assertion and an `Err` returned from
   `main` stop by default; an uncaught task failure, where it reaches the
   `Task.await` that awaits it, can be turned on.
