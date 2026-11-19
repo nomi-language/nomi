@@ -13,10 +13,18 @@ import (
 	"github.com/nomi-language/nomi/internal/modcache"
 )
 
-// Capabilities is nomi.toml's [capabilities] table: what a program, and
-// each module it requires, may reach outside the machine
-// (OutsideCallsNotAllowed).
+// Capabilities is nomi.toml's capability tables: what a project's own
+// code, and the code of the modules it depends on, may reach outside the
+// machine (OutsideCallsNotAllowed).
 type Capabilities = analysis.Capabilities
+
+// SelfCapabilities is [capabilities.self]: what the project's own files may
+// reach.
+type SelfCapabilities = analysis.SelfCapabilities
+
+// DepsCapabilities is [capabilities.deps] with [capabilities.deps.modules]:
+// what the files of the modules the project depends on may reach.
+type DepsCapabilities = analysis.DepsCapabilities
 
 // manifestPath is the program's nomi.toml, where a diagnostic about its
 // lists goes, and its text, nil for a manifest staged in memory.
@@ -29,14 +37,15 @@ func (p *Program) manifestPath() (string, []byte) {
 }
 
 // capabilityListProblems is a diagnostic for each entry of the program's
-// [capabilities] lists, and of the std list each dependency's own
-// nomi.toml declares, that names nothing a list can allow: a std module
-// with no outside functions, and a module, in `go` or under
-// [capabilities.modules], that is neither the project nor one go.mod
-// requires (unknownModule). A name that is valid and never reached is not a problem. With
-// require_module_lists, each dependency with no std list
-// (requiredModules) is one too, at that key; being in `go` is not a std
-// list.
+// capability tables, and of the std list each dependency's own
+// [capabilities.self] declares, that names nothing a list can allow: a std
+// module with no outside functions, and a module, in [capabilities.deps]'
+// go or go_in_tests or under [capabilities.deps.modules], that is not one
+// go.mod requires (dependencyProblem). A name that is valid and never
+// reached is not a problem. With entries_required, each dependency with
+// neither an entry nor a [capabilities.self] of its own (requiredModules)
+// is one too, at that key. A dependency's own table is read only when the
+// project has a [capabilities.deps] table.
 func (p *Program) capabilityListProblems() Diagnostics {
 	c := p.capabilities
 	if c == nil {
@@ -53,56 +62,61 @@ func (p *Program) capabilityListProblems() Diagnostics {
 		d.Hints = append(d.Hints, hints...)
 		ds = append(ds, d)
 	}
-	checkNamesIn := func(path string, data []byte, list string, names []string, key ...string) {
+	checkNamesIn := func(path string, data []byte, table, list string, names []string, key ...string) {
 		for _, name := range names {
 			if problem, hint := capability.UnknownStdName(name); problem != "" {
-				at(path, data, analysis.ManifestEntryLine(data, name, key...), fmt.Sprintf("[capabilities] %s names %s, %s", list, name, problem), hint)
+				at(path, data, analysis.ManifestEntryLine(data, name, key...), fmt.Sprintf("[%s] %s names %s, %s", table, list, name, problem), hint)
 			}
 		}
 	}
-	checkNames := func(list string, names []string, key ...string) {
-		checkNamesIn(path, data, list, names, key...)
+	checkNames := func(table, list string, names []string, key ...string) {
+		checkNamesIn(path, data, table, list, names, key...)
 	}
-	checkNames("std", c.Std, "capabilities", "std")
-	checkNames("std_in_tests", c.StdInTests, "capabilities", "std_in_tests")
+	if s := c.Self; s != nil {
+		checkNames("capabilities.self", "std", s.Std, "capabilities", "self", "std")
+		checkNames("capabilities.self", "std_in_tests", s.StdInTests, "capabilities", "self", "std_in_tests")
+	}
+	d := c.Deps
+	if d == nil {
+		return ds
+	}
+	checkNames("capabilities.deps", "std", d.Std, "capabilities", "deps", "std")
+	checkNames("capabilities.deps", "std_in_tests", d.StdInTests, "capabilities", "deps", "std_in_tests")
 	for _, list := range []struct {
 		key     string
 		modules []string
-	}{{"go", c.Go}, {"go_in_tests", c.GoInTests}} {
+	}{{"go", d.Go}, {"go_in_tests", d.GoInTests}} {
 		for _, module := range list.modules {
-			if problem, hint := p.unknownModule(module); problem != "" {
-				at(path, data, analysis.ManifestEntryLine(data, module, "capabilities", list.key),
-					fmt.Sprintf("[capabilities] %s names %s, %s", list.key, module, problem), hint)
+			if problem, hint := p.dependencyProblem(module); problem != "" {
+				at(path, data, analysis.ManifestEntryLine(data, module, "capabilities", "deps", list.key),
+					fmt.Sprintf("[capabilities.deps] %s names %s, %s", list.key, module, problem), hint)
 			}
 		}
 	}
-	paths := make([]string, 0, len(c.Modules))
-	for module := range c.Modules {
+	paths := make([]string, 0, len(d.Modules))
+	for module := range d.Modules {
 		paths = append(paths, module)
 	}
 	sort.Strings(paths)
 	for _, module := range paths {
-		if problem, hint := p.unknownModule(module); problem != "" {
-			at(path, data, analysis.ManifestKeyLine(data, "capabilities", "modules", module),
-				fmt.Sprintf("[capabilities.modules] names %s, %s", module, problem), hint)
+		if problem, hint := p.dependencyProblem(module); problem != "" {
+			at(path, data, analysis.ManifestKeyLine(data, "capabilities", "deps", "modules", module),
+				fmt.Sprintf("[capabilities.deps.modules] names %s, %s", module, problem), hint)
 			continue
 		}
-		checkNames(fmt.Sprintf("modules %q", module), c.Modules[module], "capabilities", "modules", module)
+		checkNames("capabilities.deps.modules", fmt.Sprintf("%q", module), d.Modules[module], "capabilities", "deps", "modules", module)
 	}
 	for _, m := range p.requiredModules() {
 		if m.declares() {
 			ownPath := filepath.Join(m.root, "nomi.toml")
 			ownData, _ := analysis.ReadManifest(m.root)
-			checkNamesIn(ownPath, ownData, "std", m.manifest.Capabilities.Std, "capabilities", "std")
-			if entry, ok := m.manifest.Capabilities.Modules[m.path]; ok {
-				checkNamesIn(ownPath, ownData, fmt.Sprintf("modules %q", m.path), entry, "capabilities", "modules", m.path)
-			}
+			checkNamesIn(ownPath, ownData, "capabilities.self", "std", m.manifest.Capabilities.Self.Std, "capabilities", "self", "std")
 			continue
 		}
-		if _, listed := c.Modules[m.path]; c.RequireModuleLists && !listed {
-			at(path, data, analysis.ManifestKeyLine(data, "capabilities", "require_module_lists"),
-				fmt.Sprintf("[capabilities] require_module_lists: %s has no list", m.path),
-				fmt.Sprintf("add %q under [capabilities.modules] in nomi.toml, or give %s a [capabilities] table with its own std in its nomi.toml", m.path, m.path))
+		if _, listed := d.Modules[m.path]; d.EntriesRequired && !listed {
+			at(path, data, analysis.ManifestKeyLine(data, "capabilities", "deps", "entries_required"),
+				fmt.Sprintf("[capabilities.deps] entries_required: %s has no entry", m.path),
+				fmt.Sprintf("add %q under [capabilities.deps.modules] in nomi.toml, or give %s a [capabilities.self] table in its own nomi.toml", m.path, m.path))
 		}
 	}
 	return ds
@@ -130,28 +144,16 @@ func requiredPathsAt(root string) []string {
 	return required
 }
 
-// CapabilityModules is each module path a list of modules in the
-// nomi.toml in root may name (unknownModule), sorted: the project's own
-// (projectModule) and each module its go.mod requires. The language
-// server completes `go` and the keys under [capabilities.modules] from it.
-func CapabilityModules(root string) []string {
-	out := requiredPathsAt(root)
-	project := goModulePath(root)
-	if project == "" {
-		if m, err := analysis.LoadManifest(root); err == nil {
-			project = m.Name
-		}
-	}
-	if project != "" && !slices.Contains(out, project) {
-		out = append(out, project)
-		sort.Strings(out)
-	}
-	return out
+// DependencyModules is each module path a list of dependencies in the
+// nomi.toml in root may name (dependencyProblem), sorted: each module its
+// go.mod requires. The language server completes [capabilities.deps]' go
+// and go_in_tests and the keys under [capabilities.deps.modules] from it.
+func DependencyModules(root string) []string {
+	return requiredPathsAt(root)
 }
 
-// unknownModule is what is wrong with module, an entry of a list of the
-// modules that may bind Go (nomi.toml's `go` and `go_in_tests`, WithGo) or
-// a key under [capabilities.modules], when it is neither the project
+// unknownModule is what is wrong with module, an entry of WithGo's list of
+// the modules that may bind Go, when it is neither the project
 // (projectModule) nor a module go.mod requires, with a hint naming those;
 // both are "" when it is one.
 func (p *Program) unknownModule(module string) (problem, hint string) {
@@ -167,15 +169,38 @@ func (p *Program) unknownModule(module string) (problem, hint string) {
 	return "which is neither this project nor a module go.mod requires", hint
 }
 
+// dependencyProblem is what is wrong with module, an entry of
+// [capabilities.deps]' go or go_in_tests or a key under
+// [capabilities.deps.modules], when it is not a module go.mod requires,
+// with a hint; both are "" when it is one. The project's own path is not
+// one: its own code is [capabilities.self]'s.
+func (p *Program) dependencyProblem(module string) (problem, hint string) {
+	required := p.requiredPaths()
+	switch {
+	case slices.Contains(required, module):
+		return "", ""
+	case module == p.projectModule():
+		return "which is this project", "[capabilities.deps] holds the modules it depends on; its own code is held by [capabilities.self]"
+	case len(required) == 0:
+		return "which go.mod does not require", "go.mod requires no module"
+	}
+	return "which go.mod does not require", "go.mod requires " + strings.Join(required, ", ")
+}
+
 // hostCapabilities is the lists the host holds the program to
-// (WithCapabilities, WithGo), as a [capabilities] table with no module
-// lists, or nil when the host gave neither. With WithGo alone the table's
-// std holds nothing (hostHolds).
+// (WithCapabilities, WithGo), as capability tables that hold the whole
+// program, or nil when the host gave neither: Self and Deps' ceiling are
+// WithCapabilities' names, and the modules WithGo lists may bind Go, the
+// project among them when it is listed. With WithGo alone the names are
+// none (hostHolds).
 func (p *Program) hostCapabilities() *Capabilities {
 	if !p.cfg.held && !p.cfg.goHeld {
 		return nil
 	}
-	return &Capabilities{Std: p.cfg.allowed, Go: p.cfg.goModules}
+	return &Capabilities{
+		Self: &analysis.SelfCapabilities{Std: p.cfg.allowed, Go: slices.Contains(p.cfg.goModules, p.projectModule())},
+		Deps: &analysis.DepsCapabilities{Std: append([]string{}, p.cfg.allowed...), Go: p.cfg.goModules},
+	}
 }
 
 // hostHolds reports whether the host's lists hold n, a call over them: a

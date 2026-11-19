@@ -86,8 +86,8 @@ func startCapabilityServer(t *testing.T, dir string, files map[string]string) (*
 }
 
 // Hovering a call that reaches outside the machine adds one line: what it
-// reaches, and whether nomi.toml's lists allow it, naming the project's own
-// entry under [capabilities.modules] when that allows it too. The line is
+// reaches, and whether nomi.toml's tables allow it, naming the table that
+// does or does not, or saying that no table holds it. The line is
 // on the callee's owner and its name alike; a call that reaches nothing
 // outside has none.
 func TestCapabilityHover_StdCall(t *testing.T) {
@@ -100,10 +100,9 @@ func TestCapabilityHover_StdCall(t *testing.T) {
 		name, manifest, want string
 	}{
 		{"no table", module, "Reaches `std::fs`."},
-		{"allowed", module + "\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\n", "Reaches `std::fs`, which `nomi.toml` allows."},
-		{"allowed by the project's entry too", module + "\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\n\n[capabilities.modules]\n\"example.com/app\" = [\"std::io\", \"std::fs\"]\n",
-			"Reaches `std::fs`, which `nomi.toml` allows, and so does the entry for `example.com/app`."},
-		{"refused", module + "\n[capabilities]\nstd = [\"std::io\"]\n", "Reaches `std::fs`, which `nomi.toml` does not allow."},
+		{"allowed", module + "\n[capabilities.self]\nstd = [\"std::io\", \"std::fs\"]\n", "Reaches `std::fs`, which `nomi.toml` allows in `[capabilities.self]`."},
+		{"held by no table", module + "\n[capabilities.deps]\nstd = []\n", "Reaches `std::fs`, which no table in `nomi.toml` holds."},
+		{"refused", module + "\n[capabilities.self]\nstd = [\"std::io\"]\n", "Reaches `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`."},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -131,8 +130,8 @@ func TestCapabilityHover_GoBinding(t *testing.T) {
 	const module = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"
 	for _, tc := range []struct{ name, manifest, want string }{
 		{"no table", module, "Binds Go: `go:strings`."},
-		{"allowed", module + "\n[capabilities]\nstd = [\"std::io\"]\ngo = [\"example.com/app\"]\n", "Binds Go: `go:strings`, which `nomi.toml` allows."},
-		{"refused", module + "\n[capabilities]\nstd = [\"std::io\"]\n", "Binds Go: `go:strings`, which `nomi.toml` does not allow."},
+		{"allowed", module + "\n[capabilities.self]\nstd = [\"std::io\"]\ngo = true\n", "Binds Go: `go:strings`, which `nomi.toml` allows in `[capabilities.self]`."},
+		{"refused", module + "\n[capabilities.self]\nstd = [\"std::io\"]\n", "Binds Go: `go:strings`, which `nomi.toml` does not allow in `[capabilities.self]`."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := writeProject(t, map[string]string{
@@ -149,8 +148,8 @@ func TestCapabilityHover_GoBinding(t *testing.T) {
 }
 
 // A call in a dependency's file, opened beside the entry that reaches it,
-// has the line the entry's lowering found, with the project's entry for
-// the dependency. The dependency's file has no roots of its own.
+// has the line the entry's lowering found, naming [capabilities.deps] and
+// the project's entry for the dependency. The dependency's file has no roots of its own.
 func TestCapabilityHover_InADependencysFile(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
@@ -159,8 +158,8 @@ func TestCapabilityHover_InADependencysFile(t *testing.T) {
 	rules := "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n"
 	dir := writeProject(t, map[string]string{
 		"app/go.mod": "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\", \"std::fs\"]\n\n" +
-			"[capabilities.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n",
+		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n" +
+			"[capabilities.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n",
 		"app/main.nomi":      main,
 		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
@@ -173,7 +172,7 @@ func TestCapabilityHover_InADependencysFile(t *testing.T) {
 	c.open(rulesURI, rules)
 	waitReachAt(t, s, c, mainURI, main, "rules.load")
 	waitReachAt(t, s, c, rulesURI, rules, "fs.read_text",
-		"Reaches `std::fs`, which `nomi.toml` allows, and so does the entry for `example.com/pricing`.")
+		"Reaches `std::fs`, which `nomi.toml` allows in `[capabilities.deps]` and in the entry for `example.com/pricing`.")
 }
 
 // The line follows the latest lowering: an edit that removes the call
@@ -251,17 +250,17 @@ func TestCapabilityHover_FollowsAnUnsavedManifest(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\"]\n"
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = [\"std::io\"]\n"
 	dir := writeProject(t, map[string]string{"main.nomi": capabilityMain, "nomi.toml": manifest})
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	manifestURI := fileuri.FromPath(filepath.Join(dir, "nomi.toml"))
 	s, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": capabilityMain})
-	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` does not allow.")
+	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`.")
 	c.notify("textDocument/didOpen", protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{
 		URI: protocol.DocumentUri(manifestURI), LanguageID: "toml", Version: 1,
 		Text: strings.Replace(manifest, `["std::io"]`, `["std::io", "std::fs"]`, 1),
 	}})
-	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` allows.")
+	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` allows in `[capabilities.self]`.")
 	c.notify("textDocument/didClose", protocol.DidCloseTextDocumentParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(manifestURI)}})
-	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` does not allow.")
+	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`.")
 }

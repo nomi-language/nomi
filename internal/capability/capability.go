@@ -165,38 +165,49 @@ func Message(who, name, holder, them string, allowed []string) string {
 	return fmt.Sprintf("%s %s, and %s", who, name, allows)
 }
 
-// GoMessage is the headline of a refused Go binding: module binds Go
-// through name (`go:` and the package), and holder's list ("nomi.toml",
-// "its own nomi.toml", "the host") lets only the modules in allowed bind
-// Go, or none.
-func GoMessage(module, name, holder string, allowed []string) string {
+// GoMessage is the headline of a refused Go binding: who ("lib.example/pg")
+// binds Go through name (`go:` and the package), and holder's list
+// ("[capabilities.deps]", "the host") lets only the modules in allowed bind
+// Go, or no whom ("dependency", "module").
+func GoMessage(who, name, holder, whom string, allowed []string) string {
 	lets := fmt.Sprintf("%s lets only %s bind Go", holder, strings.Join(allowed, ", "))
 	if len(allowed) == 0 {
-		lets = fmt.Sprintf("%s lets no module bind Go", holder)
+		lets = fmt.Sprintf("%s lets no %s bind Go", holder, whom)
 	}
-	return fmt.Sprintf("%s binds Go through %s, and %s", module, name, lets)
+	return fmt.Sprintf("%s binds Go through %s, and %s", who, name, lets)
+}
+
+// GoFlagMessage is the headline of a Go binding refused by a table whose go
+// is a flag for the code it holds, which is false: who binds Go through
+// name, and holder ("[capabilities.self]") does not let it.
+func GoFlagMessage(who, name, holder string) string {
+	return fmt.Sprintf("%s binds Go through %s, and %s does not let it bind Go", who, name, holder)
 }
 
 // ReachedLine is the one line of Markdown an editor's hover shows on an
 // outside call named name: what it reaches, or for a Go binding that it
-// binds Go, and, when the program has [capabilities] lists (listed),
-// whether they allow it. entry is the module whose entry under
-// [capabilities.modules] allows the call too, "" for none. own is the
-// module whose own nomi.toml refuses it, "" when the refusal is the
-// project's nomi.toml's; the refusal's diagnostic at the call says the rest.
-func ReachedLine(name string, listed, allowed bool, entry, own string) string {
+// binds Go, and, when the program has capability tables (listed), whether
+// they allow it. in is where nomi.toml says so, each as a phrase that
+// follows "in", a table's name in backticks or "the entry for `M`": every
+// place that allows the call, none when no table holds it, or the one
+// list that refuses it. own is the module whose own nomi.toml refuses the
+// call, "" when the refusal is the project's nomi.toml's; the refusal's
+// diagnostic at the call says the rest.
+func ReachedLine(name string, listed, allowed bool, in []string, own string) string {
 	line := fmt.Sprintf("Reaches `%s`", name)
 	if BindsGo(name) {
 		line = fmt.Sprintf("Binds Go: `%s`", name)
 	}
 	switch {
 	case !listed:
-	case allowed && entry != "":
-		line += fmt.Sprintf(", which `nomi.toml` allows, and so does the entry for `%s`", entry)
+	case allowed && len(in) == 0:
+		line += ", which no table in `nomi.toml` holds"
 	case allowed:
-		line += ", which `nomi.toml` allows"
+		line += ", which `nomi.toml` allows in " + strings.Join(in, " and in ")
 	case own != "":
 		line += fmt.Sprintf(", which the `nomi.toml` of `%s` does not allow", own)
+	case len(in) > 0:
+		line += ", which `nomi.toml` does not allow in " + in[0]
 	default:
 		line += ", which `nomi.toml` does not allow"
 	}

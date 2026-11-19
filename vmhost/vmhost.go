@@ -84,8 +84,9 @@ type Program struct {
 	// webEmbedded are the locales a browser build of the program embeds
 	// (analysis.Manifest.WebLocales), nil when it lists no locales.
 	webEmbedded []string
-	// capabilities is the program's nomi.toml [capabilities] table, nil
-	// when it has none (OutsideCallsNotAllowed).
+	// capabilities is the program's nomi.toml [capabilities.self] and
+	// [capabilities.deps] tables, nil when it has neither
+	// (OutsideCallsNotAllowed).
 	capabilities *analysis.Capabilities
 	// modules is each dependency whose files the program holds, by its
 	// root directory, worked out once (moduleAt).
@@ -346,7 +347,7 @@ func (p *Program) run(ctx context.Context, out io.Writer, args []string, handleS
 // file is the absolute path a JSON report locates each case by, with the
 // case's first and last lines.
 func (p *Program) Test(out io.Writer, rep *TestReport, file string, opts TestOptions, label func(string) string) {
-	// nomi.toml's [capabilities] lists, with std_in_tests and
+	// nomi.toml's [capabilities] tables, with their std_in_tests and
 	// go_in_tests, and the host's (WithCapabilities, WithGo) refuse the
 	// file's cases before any of them runs.
 	if err := p.capabilityError(Roots{Tests: &opts}); err != nil {

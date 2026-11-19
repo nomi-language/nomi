@@ -57,22 +57,26 @@ func TestEntryForms(t *testing.T) {
 // lists whether they allow it, naming a module's entry that allows it too or
 // the dependency whose own nomi.toml refuses it.
 func TestReachedLine(t *testing.T) {
+	self, deps, entry := []string{"`[capabilities.self]`"}, "`[capabilities.deps]`", "the entry for `lib.example/fetch`"
 	for _, c := range []struct {
 		name            string
 		listed, allowed bool
-		entry, own      string
+		in              []string
+		own             string
 		want            string
 	}{
-		{"std::http", false, false, "", "", "Reaches `std::http`."},
-		{"go:example.com/pg/goside", false, false, "", "", "Binds Go: `go:example.com/pg/goside`."},
-		{"std::http", true, true, "", "", "Reaches `std::http`, which `nomi.toml` allows."},
-		{"std::http", true, true, "lib.example/fetch", "", "Reaches `std::http`, which `nomi.toml` allows, and so does the entry for `lib.example/fetch`."},
-		{"go:example.com/pg/goside", true, true, "", "", "Binds Go: `go:example.com/pg/goside`, which `nomi.toml` allows."},
-		{"std::http", true, false, "", "", "Reaches `std::http`, which `nomi.toml` does not allow."},
-		{"std::fs", true, false, "", "example.com/pricing", "Reaches `std::fs`, which the `nomi.toml` of `example.com/pricing` does not allow."},
+		{"std::http", false, false, nil, "", "Reaches `std::http`."},
+		{"go:example.com/pg/goside", false, false, nil, "", "Binds Go: `go:example.com/pg/goside`."},
+		{"std::http", true, true, self, "", "Reaches `std::http`, which `nomi.toml` allows in `[capabilities.self]`."},
+		{"std::http", true, true, []string{deps, entry}, "", "Reaches `std::http`, which `nomi.toml` allows in `[capabilities.deps]` and in the entry for `lib.example/fetch`."},
+		{"std::http", true, true, nil, "", "Reaches `std::http`, which no table in `nomi.toml` holds."},
+		{"go:example.com/pg/goside", true, true, []string{deps}, "", "Binds Go: `go:example.com/pg/goside`, which `nomi.toml` allows in `[capabilities.deps]`."},
+		{"std::http", true, false, self, "", "Reaches `std::http`, which `nomi.toml` does not allow in `[capabilities.self]`."},
+		{"std::http", true, false, []string{entry}, "", "Reaches `std::http`, which `nomi.toml` does not allow in the entry for `lib.example/fetch`."},
+		{"std::fs", true, false, nil, "example.com/pricing", "Reaches `std::fs`, which the `nomi.toml` of `example.com/pricing` does not allow."},
 	} {
-		if got := ReachedLine(c.name, c.listed, c.allowed, c.entry, c.own); got != c.want {
-			t.Errorf("ReachedLine(%s, listed %v, allowed %v, %q, %q) = %q, want %q", c.name, c.listed, c.allowed, c.entry, c.own, got, c.want)
+		if got := ReachedLine(c.name, c.listed, c.allowed, c.in, c.own); got != c.want {
+			t.Errorf("ReachedLine(%s, listed %v, allowed %v, %q, %q) = %q, want %q", c.name, c.listed, c.allowed, c.in, c.own, got, c.want)
 		}
 	}
 }

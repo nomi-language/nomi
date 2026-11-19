@@ -47,12 +47,14 @@ func capabilityFixOf(t *testing.T, path, src string) parser.ParseError {
 	return fixes[0]
 }
 
-// The fix of a call nomi.toml's lists do not allow edits nomi.toml: it adds
-// the call's name to std, or to std_in_tests when only a test reaches it;
-// to the module's entry under [capabilities.modules], and to std too when
-// that does not allow it either, in one action; or the module that binds
-// Go to go. Every other line, comments included, stays, and with the edited
-// file the call is allowed.
+// The fix of a call nomi.toml's tables do not allow edits nomi.toml, at the
+// key of the table the help names: self's std, or std_in_tests when only a
+// test reaches the call, and its go or go_in_tests for the project's own
+// binding; a dependency's entry under [capabilities.deps.modules], with
+// deps' std too when that does not allow it either, in one action; deps'
+// std or std_in_tests alone; and deps' go or go_in_tests for a dependency
+// that binds Go. Every other line, comments included, stays, and with the
+// edited file the call is allowed.
 func TestCapabilityFix_EditsEachList(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
@@ -61,7 +63,26 @@ func TestCapabilityFix_EditsEachList(t *testing.T) {
 	const testsMain = "import\n    std::fs\n    std::io\nend\n\nfn main()\n    io.print(\"hi\")\nend\n\n" +
 		"test \"reads\"\n    assert fs.read_text(\"notes.txt\") is Err(_)\nend\n"
 	const pricingMain = "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n"
+	const pricingTestMain = "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(\"hi\")\nend\n\n" +
+		"test \"loads\"\n    assert rules.load(\"x\") == \"\"\nend\n"
 	const goMain = "import std::io\n\ngopkg \"strings\" as gostrings\n\nfn upper(s: String) -> String go gostrings.ToUpper\n\nfn main()\n    io.print(upper(\"hi\"))\nend\n"
+	const goTestMain = "gopkg \"strings\" as gostrings\n\nfn upper(s: String) -> String go gostrings.ToUpper\n\nfn main()\n    _ = 1\nend\n\n" +
+		"test \"upper\"\n    assert upper(\"a\") == \"A\"\nend\n"
+	const pgMain = "import\n    std::io\n    pg::db\nend\n\nfn main()\n    io.print(db.upper(\"hi\"))\nend\n"
+	const pgTestMain = "import pg::db\n\nfn main()\n    _ = 1\nend\n\ntest \"upper\"\n    assert db.upper(\"a\") == \"A\"\nend\n"
+	pricing := map[string]string{
+		"app/go.mod":         "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
+		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
+		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
+		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
+	}
+	pg := map[string]string{
+		"app/go.mod":   "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pg v0.0.0\n\nreplace example.com/pg => ../pg\n",
+		"pg/go.mod":    "module example.com/pg\n\ngo 1.27.0\n",
+		"pg/nomi.toml": "[module]\nname = \"pg\"\n",
+		"pg/db.nomi":   "gopkg \"strings\" as gostrings\n\npub fn upper(s: String) -> String go gostrings.ToUpper\n",
+	}
+	ownGo := map[string]string{"go.mod": "module example.com/app\n\ngo 1.27.0\n"}
 	cases := []struct {
 		name, main, manifest, title, want string
 		// app is the project's directory under the test's, files the
@@ -69,39 +90,73 @@ func TestCapabilityFix_EditsEachList(t *testing.T) {
 		app   string
 		files map[string]string
 	}{{
-		name:     "std",
+		name:     "self's std",
 		main:     capabilityMain,
-		manifest: module + "[capabilities]\n# what main prints\nstd = [\"std::io\"]  # output\n",
-		title:    "Allow std::fs in nomi.toml",
-		want:     module + "[capabilities]\n# what main prints\nstd = [\"std::io\", \"std::fs\"]  # output\n",
+		manifest: module + "[capabilities.self]\n# what main prints\nstd = [\"std::io\"]  # output\n",
+		title:    "Allow std::fs for this module in nomi.toml",
+		want:     module + "[capabilities.self]\n# what main prints\nstd = [\"std::io\", \"std::fs\"]  # output\n",
 	}, {
-		name:     "std_in_tests",
+		name:     "self's std_in_tests",
 		main:     testsMain,
-		manifest: module + "[capabilities]\nstd = [\"std::io\"]\n\n# tests\nstd_in_tests = []\n",
-		title:    "Allow std::fs in tests in nomi.toml",
-		want:     module + "[capabilities]\nstd = [\"std::io\"]\n\n# tests\nstd_in_tests = [\"std::fs\"]\n",
+		manifest: module + "[capabilities.self]\nstd = [\"std::io\"]\n\n# tests\nstd_in_tests = []\n",
+		title:    "Allow std::fs for this module's tests in nomi.toml",
+		want:     module + "[capabilities.self]\nstd = [\"std::io\"]\n\n# tests\nstd_in_tests = [\"std::fs\"]\n",
 	}, {
-		name: "a module's entry and std",
+		name:     "self's go",
+		main:     goMain,
+		manifest: module + "[capabilities.self]\n# printing only\nstd = [\"std::io\"]\n",
+		title:    "Allow this module to bind Go in nomi.toml",
+		want:     module + "[capabilities.self]\n# printing only\nstd = [\"std::io\"]\ngo = true\n",
+		files:    ownGo,
+	}, {
+		name:     "self's go_in_tests",
+		main:     goTestMain,
+		manifest: module + "[capabilities.self]\nstd = []\ngo_in_tests = false # not yet\n",
+		title:    "Allow this module's tests to bind Go in nomi.toml",
+		want:     module + "[capabilities.self]\nstd = []\ngo_in_tests = true # not yet\n",
+		files:    ownGo,
+	}, {
+		name: "a dependency's entry and deps' std",
 		main: pricingMain,
-		manifest: module + "[capabilities]\nstd = [\"std::io\"] # all\n\n[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n" +
+		manifest: module + "[capabilities.deps]\nstd = [] # all\n\n[capabilities.deps.modules]\n" +
 			"# prices\n\"example.com/pricing\" = []\n",
 		title: "Allow std::fs for example.com/pricing in nomi.toml",
-		want: module + "[capabilities]\nstd = [\"std::io\", \"std::fs\"] # all\n\n[capabilities.modules]\n# the project\n\"example.com/app\" = [\"std::io\"]\n" +
+		want: module + "[capabilities.deps]\nstd = [\"std::fs\"] # all\n\n[capabilities.deps.modules]\n" +
 			"# prices\n\"example.com/pricing\" = [\"std::fs\"]\n",
-		app: "app",
-		files: map[string]string{
-			"app/go.mod":         "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-			"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
-			"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
-			"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
-		},
+		app:   "app",
+		files: pricing,
 	}, {
-		name:     "go",
-		main:     goMain,
-		manifest: module + "[capabilities]\n# printing only\nstd = [\"std::io\"]\n",
-		title:    "Allow example.com/app to bind Go in nomi.toml",
-		want:     module + "[capabilities]\n# printing only\nstd = [\"std::io\"]\ngo = [\"example.com/app\"]\n",
-		files:    map[string]string{"go.mod": "module example.com/app\n\ngo 1.27.0\n"},
+		name:     "deps' std",
+		main:     pricingMain,
+		manifest: module + "[capabilities.deps]\n# the most any dependency reaches\nstd = []\n",
+		title:    "Allow std::fs for dependencies in nomi.toml",
+		want:     module + "[capabilities.deps]\n# the most any dependency reaches\nstd = [\"std::fs\"]\n",
+		app:      "app",
+		files:    pricing,
+	}, {
+		name:     "deps' std_in_tests",
+		main:     pricingTestMain,
+		manifest: module + "[capabilities.deps]\nstd = []\n",
+		title:    "Allow std::fs for dependencies in tests in nomi.toml",
+		want:     module + "[capabilities.deps]\nstd = []\nstd_in_tests = [\"std::fs\"]\n",
+		app:      "app",
+		files:    pricing,
+	}, {
+		name:     "deps' go",
+		main:     pgMain,
+		manifest: module + "[capabilities.deps]\n",
+		title:    "Allow example.com/pg to bind Go in nomi.toml",
+		want:     module + "[capabilities.deps]\ngo = [\"example.com/pg\"]\n",
+		app:      "app",
+		files:    pg,
+	}, {
+		name:     "deps' go_in_tests",
+		main:     pgTestMain,
+		manifest: module + "[capabilities.deps]\n",
+		title:    "Allow example.com/pg to bind Go in tests in nomi.toml",
+		want:     module + "[capabilities.deps]\ngo_in_tests = [\"example.com/pg\"]\n",
+		app:      "app",
+		files:    pg,
 	}}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -138,10 +193,10 @@ func TestCapabilityFix_NoneForADependencysOwnList(t *testing.T) {
 	main := "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n"
 	dir := writeProject(t, map[string]string{
 		"app/go.mod":         "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"app/nomi.toml":      "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\nstd = [\"std::io\"]\n",
+		"app/nomi.toml":      "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = [\"std::io\"]\n\n[capabilities.deps]\nstd = [\"std::io\"]\n",
 		"app/main.nomi":      main,
 		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
-		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n\n[capabilities]\nstd = [\"std::io\"]\n",
+		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n\n[capabilities.self]\nstd = [\"std::io\"]\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	})
 	path := filepath.Join(dir, "app", "main.nomi")
@@ -199,7 +254,7 @@ func TestCapabilityFix_CodeActionClearsTheDiagnostic(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\n# printing\nstd = [\"std::io\"]\n"
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\n# printing\nstd = [\"std::io\"]\n"
 	dir := writeProject(t, map[string]string{"main.nomi": capabilityMain, "nomi.toml": manifest})
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	manifestPath := filepath.Join(dir, "nomi.toml")
@@ -217,7 +272,7 @@ func TestCapabilityFix_CodeActionClearsTheDiagnostic(t *testing.T) {
 	actions := c.codeActions(uri, diag)
 	var fix *protocol.CodeAction
 	for i, a := range actions {
-		if a.Title == "Allow std::fs in nomi.toml" {
+		if a.Title == "Allow std::fs for this module in nomi.toml" {
 			fix = &actions[i]
 		}
 	}

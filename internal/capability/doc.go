@@ -1,9 +1,10 @@
 // Package capability is the one rule that names an outside call and the one
 // check that holds outside calls to lists, shared by everything that holds
-// a program to them: nomi.toml's [capabilities] lists and an embedding
-// host's lists in vmhost, and a host's list in vmrunner, which links no
-// front end. It imports nothing of the compiler's, so the checker (which
-// validates nomi.toml's lists), vmhost and vmrunner all call it.
+// a program to them: the lists of nomi.toml's [capabilities.self] and
+// [capabilities.deps] tables and an embedding host's lists in vmhost, and
+// a host's list in vmrunner, which links no front end. It imports nothing
+// of the compiler's, so the checker (which validates nomi.toml's lists),
+// vmhost and vmrunner all call it.
 //
 // An outside call is what internal/vm's reach walk reports
 // (vm.ReachedOutsideCalls): a call that acts on or reads from anything
@@ -25,8 +26,9 @@
 // is an error naming the nearest (internal/suggest), for nomi.toml's lists
 // and for every host's alike.
 //
-// How a refusal reads is shared too: Message and GoMessage are its
-// headline, HostAddHint and RemoveHint its help, and vm.ReachText says how
+// How a refusal reads is shared too: Message, GoMessage and GoFlagMessage
+// are its headline, HostAddHint and RemoveHint its help, ReachedLine the
+// line an editor's hover shows on a call, and vm.ReachText says how
 // the walk reached the call. vmhost renders them as diagnostics at the
 // call's source; vmrunner, which has no source, renders them at the file
 // and line the image records.

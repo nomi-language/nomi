@@ -152,8 +152,9 @@ func (s *Server) manifestDiagnostics(problems, err error) map[string][]protocol.
 }
 
 // manifestCompletion is what completes at pos in text, the nomi.toml at
-// uri: a std module's name inside a list of std names, and a module path
-// inside `go` or `go_in_tests` or as a key under [capabilities.modules].
+// uri: a std module's name inside a list of std names, and a dependency's
+// module path inside [capabilities.deps]' `go` or `go_in_tests` or as a
+// key under [capabilities.deps.modules].
 // A name is quoted unless the cursor is inside a string.
 func manifestCompletion(uri, text string, pos protocol.Position) []protocol.CompletionItem {
 	data := []byte(text)
@@ -173,19 +174,23 @@ func manifestCompletion(uri, text string, pos protocol.Position) []protocol.Comp
 	var names []string
 	kind := protocol.CompletionItemKindModule
 	switch strings.Join(table, ".") {
-	case "capabilities":
+	case "capabilities.self":
+		if key == "std" || key == "std_in_tests" {
+			names = capability.StdNames()
+		}
+	case "capabilities.deps":
 		switch key {
 		case "std", "std_in_tests":
 			names = capability.StdNames()
 		case "go", "go_in_tests":
-			names, kind = vmhost.CapabilityModules(root), protocol.CompletionItemKindFolder
+			names, kind = vmhost.DependencyModules(root), protocol.CompletionItemKindFolder
 		}
-	case "capabilities.modules":
+	case "capabilities.deps.modules":
 		switch {
 		case key != "":
 			names = capability.StdNames()
 		case !strings.Contains(lineText[:col], "="):
-			names, kind = vmhost.CapabilityModules(root), protocol.CompletionItemKindFolder
+			names, kind = vmhost.DependencyModules(root), protocol.CompletionItemKindFolder
 		}
 	}
 	if names == nil {

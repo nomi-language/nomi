@@ -78,9 +78,9 @@
 // (manifestDiagnostics). The lists' errors therefore follow the programs
 // of the open documents, as `nomi check` of those files reports them.
 // Completion in nomi.toml offers std module names inside a list of std
-// names and module paths inside `go` and `go_in_tests` and as keys under
-// [capabilities.modules] (manifestCompletion, capability.StdNames,
-// vmhost.CapabilityModules).
+// names, and the dependencies' module paths inside [capabilities.deps]'
+// `go` and `go_in_tests` and as keys under [capabilities.deps.modules]
+// (manifestCompletion, capability.StdNames, vmhost.DependencyModules).
 //
 // # What a call reaches
 //
@@ -92,7 +92,8 @@
 // lowering runs once, lists or not (vmhost's loweringProblems): each call
 // at its callee, where the diagnostics point (shownSpan), with the line
 // hover shows (capability.ReachedLine), refused or allowed as the lists'
-// one rule decides (standingsOf); a site that is no call, a `go`
+// one rule decides (standingsOf), naming the table of nomi.toml that
+// allows or refuses it, or saying that no table holds it; a site that is no call, a `go`
 // binding's declaration, is a point, which the token starting there
 // shows. The memo keeps them with the problems,
 // and the lowering a program opened from its record keeps after an edit

@@ -2,10 +2,10 @@ package main
 
 // `nomi capabilities` reports what a project's programs reach outside the
 // machine, from the roots `nomi check` holds to nomi.toml's
-// [capabilities] lists, and with --write writes the tightest table that
-// passes. The facts are vmhost's (vmhost.Reached, Reach.Tightest, which
-// the same rule as the check derives), so a table it writes is one the
-// check passes; this file only prints them and edits nomi.toml.
+// [capabilities.self] and [capabilities.deps] tables, and with --write
+// writes the tightest tables that pass. The facts are vmhost's (vmhost.Reached, Reach.Tightest, which
+// the same rule as the check derives), so the tables it writes are ones
+// the check passes; this file only prints them and edits nomi.toml.
 
 import (
 	"encoding/json"
@@ -28,8 +28,8 @@ const capabilitiesUsage = "usage: nomi capabilities [--write | --check | --why <
 type capabilitiesArgs struct {
 	path  string
 	write bool
-	// check fails the command when nomi.toml's table differs from the
-	// tightest one.
+	// check fails the command when nomi.toml's tables differ from the
+	// tightest ones.
 	check bool
 	json  bool
 	why   string
@@ -187,29 +187,45 @@ func reachOf(path string, report io.Writer) (*vmhost.Reach, error) {
 	return r, nil
 }
 
-// heldChanges is changes without the entries --check does not hold a table
-// to: a module the table gives no entry is held by `std` alone, which is a
-// choice and not a difference, unless the table's require_module_lists
-// asks every module for one. A module the table does give an entry is held
-// to the tightest one, like every list.
+// heldChanges is changes without the ones --check does not hold the
+// tables to, since leaving them out is a choice and not a difference: a
+// table the file leaves out, [capabilities.deps]' ceiling when the table
+// leaves out its std, and the entry of a dependency the table gives none,
+// which only the ceiling and the dependency's own table hold, unless
+// entries_required asks every dependency for one. A dependency the table
+// does give an entry is held to the tightest one, like every list.
 func heldChanges(changes []analysis.CapabilityChange, lists *vmhost.Capabilities) []analysis.CapabilityChange {
-	if lists == nil || lists.RequireModuleLists {
+	if lists == nil {
 		return changes
 	}
 	var out []analysis.CapabilityChange
 	for _, c := range changes {
-		if _, has := lists.Modules[c.Module]; c.List == "modules" && c.Change == "add" && !has {
-			continue
+		self := c.List == analysis.ListSelf || strings.HasPrefix(c.List, analysis.ListSelf+".")
+		switch {
+		case self && lists.Self == nil:
+		case !self && lists.Deps == nil:
+		case self:
+			out = append(out, c)
+		case (c.List == analysis.ListDepsStd || c.List == analysis.ListDepsStdInTests) && lists.Deps.Std == nil:
+		case c.List == analysis.ListDepsModules && c.Change == "add" && !lists.Deps.EntriesRequired && !hasEntry(lists, c.Module):
+		default:
+			out = append(out, c)
 		}
-		out = append(out, c)
 	}
 	return out
 }
 
-// moduleReach is what one module's own files reach, as the report prints it.
+// hasEntry reports whether lists give module an entry under
+// [capabilities.deps.modules].
+func hasEntry(lists *vmhost.Capabilities, module string) bool {
+	_, has := lists.Deps.Modules[module]
+	return has
+}
+
+// moduleReach is what one dependency's own files reach, as the report
+// prints it.
 type moduleReach struct {
-	Path    string `json:"path"`
-	Project bool   `json:"project,omitempty"`
+	Path string `json:"path"`
 	// Std is each std name the module's files reach; StdTestsOnly those
 	// of them only the tests reach.
 	Std          []string `json:"std"`
@@ -220,15 +236,15 @@ type moduleReach struct {
 	GoTestsOnly bool `json:"go_tests_only,omitempty"`
 }
 
-// moduleReaches is what each module the programs' code comes from reaches,
-// the project first, then the rest by path.
+// moduleReaches is what each dependency the programs' code comes from
+// reaches, by path.
 func moduleReaches(r *vmhost.Reach) []moduleReach {
 	byPath := map[string]*moduleReach{}
 	use := func(path string) *moduleReach {
 		if u, ok := byPath[path]; ok {
 			return u
 		}
-		u := &moduleReach{Path: path, Project: path == r.Project, Std: []string{}, StdTestsOnly: []string{}}
+		u := &moduleReach{Path: path, Std: []string{}, StdTestsOnly: []string{}}
 		byPath[path] = u
 		return u
 	}
@@ -241,7 +257,10 @@ func moduleReaches(r *vmhost.Reach) []moduleReach {
 	fromMain := map[key]bool{}
 	for _, w := range r.Walks {
 		for _, c := range w.Calls {
-			u := use(r.ModuleOf(c))
+			if c.Module == "" {
+				continue
+			}
+			u := use(c.Module)
 			name := c.Name
 			if capability.BindsGo(c.Name) {
 				u.BindsGo, name = true, "go"
@@ -253,7 +272,7 @@ func moduleReaches(r *vmhost.Reach) []moduleReach {
 			}
 		}
 	}
-	var out []moduleReach
+	out := []moduleReach{}
 	for _, u := range byPath {
 		slices.Sort(u.Std)
 		for _, n := range u.Std {
@@ -264,15 +283,7 @@ func moduleReaches(r *vmhost.Reach) []moduleReach {
 		u.GoTestsOnly = u.BindsGo && !fromMain[key{u.Path, "go"}]
 		out = append(out, *u)
 	}
-	slices.SortFunc(out, func(a, b moduleReach) int {
-		if a.Project != b.Project {
-			if a.Project {
-				return -1
-			}
-			return 1
-		}
-		return strings.Compare(a.Path, b.Path)
-	})
+	slices.SortFunc(out, func(a, b moduleReach) int { return strings.Compare(a.Path, b.Path) })
 	return out
 }
 
@@ -282,7 +293,7 @@ type capabilitiesReport struct {
 	tight   *vmhost.Capabilities
 	changes []analysis.CapabilityChange
 	// written is the text of the tables --write wrote, "" when it wrote
-	// nothing, the table being current.
+	// nothing, the tables being current.
 	written string
 }
 
@@ -318,33 +329,42 @@ func wrapped(prefix string, names []string) string {
 	return b.String()
 }
 
-// writeText prints what the programs reach: the four lists of the tightest
-// table, what each module's own files reach, and how nomi.toml's table
-// differs from it.
+// writeText prints what the programs reach: the tightest tables, self's
+// lists for the project's own files and deps' lists with what each
+// dependency's own files reach, then how nomi.toml's tables differ from
+// them.
 func (rep capabilitiesReport) writeText(w io.Writer) {
 	t := rep.tight
-	fmt.Fprintln(w, wrapped("std            ", t.Std))
-	fmt.Fprintln(w, wrapped("std_in_tests   ", t.StdInTests))
-	fmt.Fprintln(w, wrapped("go             ", t.Go))
-	fmt.Fprintln(w, wrapped("go_in_tests    ", t.GoInTests))
+	flag := func(on bool) []string { return []string{fmt.Sprint(on)} }
+	fmt.Fprintln(w, "self: "+rep.r.Project)
+	fmt.Fprintln(w, wrapped("  std            ", t.Self.Std))
+	fmt.Fprintln(w, wrapped("  std_in_tests   ", t.Self.StdInTests))
+	fmt.Fprintln(w, wrapped("  go             ", flag(t.Self.Go)))
+	fmt.Fprintln(w, wrapped("  go_in_tests    ", flag(t.Self.GoInTests)))
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "modules")
-	for _, u := range moduleReaches(rep.r) {
-		name := "  " + u.Path
-		if u.Project {
-			name += " (this project)"
-		}
-		fmt.Fprintln(w, name)
-		writeModuleReach(w, u)
+	fmt.Fprintln(w, "deps")
+	fmt.Fprintln(w, wrapped("  std            ", t.Deps.Std))
+	fmt.Fprintln(w, wrapped("  std_in_tests   ", t.Deps.StdInTests))
+	fmt.Fprintln(w, wrapped("  go             ", t.Deps.Go))
+	fmt.Fprintln(w, wrapped("  go_in_tests    ", t.Deps.GoInTests))
+	modules := moduleReaches(rep.r)
+	if len(modules) == 0 {
+		fmt.Fprintln(w, "  modules        (none)")
+	} else {
+		fmt.Fprintln(w, "  modules")
+	}
+	for _, u := range modules {
+		fmt.Fprintln(w, "    "+u.Path)
+		writeModuleReach(w, "      ", u)
 	}
 	fmt.Fprintln(w)
 	rep.writeTable(w, false)
 }
 
-// writeModuleReach prints, under a module's path, what its own files
-// reach: its std names, with (tests only) on those only the tests reach,
-// and whether it binds Go, or nothing.
-func writeModuleReach(w io.Writer, u moduleReach) {
+// writeModuleReach prints, under a module's path, indented by indent, what
+// its own files reach: its std names, with (tests only) on those only the
+// tests reach, and whether it binds Go, or nothing.
+func writeModuleReach(w io.Writer, indent string, u moduleReach) {
 	var names []string
 	for _, n := range u.Std {
 		if slices.Contains(u.StdTestsOnly, n) {
@@ -353,20 +373,20 @@ func writeModuleReach(w io.Writer, u moduleReach) {
 		names = append(names, n)
 	}
 	if len(names) > 0 {
-		fmt.Fprintln(w, wrapped("    ", names))
+		fmt.Fprintln(w, wrapped(indent, names))
 	}
 	switch {
 	case u.BindsGo && u.GoTestsOnly:
-		fmt.Fprintln(w, "    binds Go (tests only)")
+		fmt.Fprintln(w, indent+"binds Go (tests only)")
 	case u.BindsGo:
-		fmt.Fprintln(w, "    binds Go")
+		fmt.Fprintln(w, indent+"binds Go")
 	case len(names) == 0:
-		fmt.Fprintln(w, "    nothing")
+		fmt.Fprintln(w, indent+"nothing")
 	}
 }
 
-// writeTable prints how nomi.toml's table differs from the tightest one:
-// one line for no table or an exact one, else each name the table lacks
+// writeTable prints how nomi.toml's tables differ from the tightest ones:
+// one line for no tables or exact ones, else each name the table lacks
 // (missing) and each it holds that nothing reaches (unused), and whether
 // nomi check passes it. The problems nomi check finds in the lists
 // themselves come after (writeListProblems), and then the check fails on
@@ -375,19 +395,19 @@ func writeModuleReach(w io.Writer, u moduleReach) {
 func (rep capabilitiesReport) writeTable(w io.Writer, check bool) {
 	switch {
 	case rep.r.Lists == nil && check:
-		fmt.Fprintln(w, "nomi.toml has no [capabilities] table, so there is nothing to hold; nomi capabilities --write writes one")
+		fmt.Fprintln(w, "nomi.toml has no [capabilities.self] or [capabilities.deps] table, so there is nothing to hold; nomi capabilities --write writes them")
 	case rep.r.Lists == nil:
-		fmt.Fprintln(w, "nomi.toml has no [capabilities] table; nomi capabilities --write writes this one")
+		fmt.Fprintln(w, "nomi.toml has no [capabilities.self] or [capabilities.deps] table; nomi capabilities --write writes these")
 	case len(rep.changes) == 0 && check:
-		fmt.Fprintln(w, "nomi.toml's [capabilities] table allows exactly what the program reaches")
+		fmt.Fprintln(w, "nomi.toml's [capabilities] tables allow exactly what the program reaches")
 	case len(rep.changes) == 0:
-		fmt.Fprintln(w, "nomi.toml's [capabilities] table allows exactly this")
+		fmt.Fprintln(w, "nomi.toml's [capabilities] tables allow exactly this")
 	default:
-		fmt.Fprintln(w, "nomi.toml's [capabilities] table differs:")
+		fmt.Fprintln(w, "nomi.toml's [capabilities] tables differ:")
 		rep.writeChanges(w, "missing", "unused")
-		written := "the table above"
+		written := "the tables above"
 		if check {
-			written = "the tightest table"
+			written = "the tightest tables"
 		}
 		switch refused := len(rep.r.NotAllowed(rep.r.Lists)); {
 		case len(rep.r.ListProblems) > 0:
@@ -440,25 +460,31 @@ func (rep capabilitiesReport) writeChanges(w io.Writer, add, remove string) {
 			word = remove
 		}
 		name := c.Name
-		if name == "" {
+		switch {
+		case name != "":
+		case c.List == analysis.ListDepsModules:
 			name = "(an empty entry)"
+		case c.List == analysis.ListSelf || c.List == analysis.ListDeps:
+			name = "(the table)"
+		default:
+			name = "(an empty list)"
 		}
 		fmt.Fprintf(w, "  %-8s %-*s  %s\n", word, width, c.Label(), name)
 	}
 }
 
-// writeDeclaredLess prints each call a dependency's own nomi.toml does not
-// allow, which no project table can: `nomi check` refuses it until that
-// module's own table does.
+// writeDeclaredLess prints each call the [capabilities.self] in a
+// dependency's own nomi.toml does not allow, which no project table can:
+// `nomi check` refuses it until that module's own table does.
 func (rep capabilitiesReport) writeDeclaredLess(w io.Writer) {
 	seen := map[string]bool{}
 	for _, n := range rep.r.NotAllowed(rep.tight) {
-		key := n.Over + "\x00" + n.Name
-		if !n.Declared || seen[key] {
+		key := n.Module + "\x00" + n.Name
+		if n.List != vmhost.OverDeclared || seen[key] {
 			continue
 		}
 		seen[key] = true
-		fmt.Fprintf(w, "%s declares less than its code reaches: its own nomi.toml does not allow %s, and nomi check refuses it until it does\n", n.Over, n.Name)
+		fmt.Fprintf(w, "%s declares less than its code reaches: its own [capabilities.self] does not allow %s, and nomi check refuses it until it does\n", n.Module, n.Name)
 	}
 }
 
@@ -466,10 +492,10 @@ func (rep capabilitiesReport) writeDeclaredLess(w io.Writer) {
 // nomi.toml had a table, each name it added and removed.
 func (rep capabilitiesReport) writeWritten(w io.Writer) {
 	if rep.written == "" {
-		fmt.Fprintln(w, "nomi.toml's [capabilities] table is current")
+		fmt.Fprintln(w, "nomi.toml's [capabilities] tables are current")
 		return
 	}
-	fmt.Fprintf(w, "wrote nomi.toml's [capabilities] table:\n\n%s", rep.written)
+	fmt.Fprintf(w, "wrote nomi.toml's [capabilities] tables:\n\n%s", rep.written)
 	if rep.r.Lists != nil {
 		fmt.Fprintln(w)
 		rep.writeChanges(w, "added", "removed")
@@ -479,19 +505,35 @@ func (rep capabilitiesReport) writeWritten(w io.Writer) {
 
 // capabilitiesJSON is `nomi capabilities --format json`.
 type capabilitiesJSON struct {
-	Project    string        `json:"project"`
+	Project string   `json:"project"`
+	Self    selfJSON `json:"self"`
+	Deps    depsJSON `json:"deps"`
+	// Table is how nomi.toml's tables differ, nil when it has neither.
+	Table *capabilitiesTableJSON `json:"table"`
+	// Written reports that --write wrote nomi.toml.
+	Written bool `json:"written"`
+	// DeclaredLess is each name a dependency's own [capabilities.self]
+	// does not allow its own code.
+	DeclaredLess []declaredLessJSON `json:"declared_less"`
+}
+
+// selfJSON is the tightest [capabilities.self].
+type selfJSON struct {
+	Std        []string `json:"std"`
+	StdInTests []string `json:"std_in_tests"`
+	Go         bool     `json:"go"`
+	GoInTests  bool     `json:"go_in_tests"`
+}
+
+// depsJSON is the tightest [capabilities.deps], with what each dependency
+// reaches, from which its entry under [capabilities.deps.modules] is
+// written.
+type depsJSON struct {
 	Std        []string      `json:"std"`
 	StdInTests []string      `json:"std_in_tests"`
 	Go         []string      `json:"go"`
 	GoInTests  []string      `json:"go_in_tests"`
 	Modules    []moduleReach `json:"modules"`
-	// Table is how nomi.toml's table differs, nil when it has none.
-	Table *capabilitiesTableJSON `json:"table"`
-	// Written reports that --write wrote nomi.toml.
-	Written bool `json:"written"`
-	// DeclaredLess is each name a dependency's own nomi.toml does not
-	// allow its own code.
-	DeclaredLess []declaredLessJSON `json:"declared_less"`
 }
 
 type capabilitiesTableJSON struct {
@@ -515,10 +557,13 @@ func (rep capabilitiesReport) writeJSON(w io.Writer) error {
 		}
 		return s
 	}
+	t := rep.tight
 	out := capabilitiesJSON{
-		Project: rep.r.Project, Std: orEmpty(rep.tight.Std), StdInTests: orEmpty(rep.tight.StdInTests),
-		Go: orEmpty(rep.tight.Go), GoInTests: orEmpty(rep.tight.GoInTests),
-		Modules: moduleReaches(rep.r), Written: rep.written != "", DeclaredLess: []declaredLessJSON{},
+		Project: rep.r.Project,
+		Self:    selfJSON{Std: orEmpty(t.Self.Std), StdInTests: orEmpty(t.Self.StdInTests), Go: t.Self.Go, GoInTests: t.Self.GoInTests},
+		Deps: depsJSON{Std: orEmpty(t.Deps.Std), StdInTests: orEmpty(t.Deps.StdInTests), Go: orEmpty(t.Deps.Go), GoInTests: orEmpty(t.Deps.GoInTests),
+			Modules: moduleReaches(rep.r)},
+		Written: rep.written != "", DeclaredLess: []declaredLessJSON{},
 	}
 	if rep.r.Lists != nil {
 		out.Table = &capabilitiesTableJSON{Changes: rep.changes, Refused: len(rep.r.NotAllowed(rep.r.Lists)), Problems: []string{}}
@@ -531,8 +576,8 @@ func (rep capabilitiesReport) writeJSON(w io.Writer) error {
 	}
 	seen := map[declaredLessJSON]bool{}
 	for _, n := range rep.r.NotAllowed(rep.tight) {
-		d := declaredLessJSON{Module: n.Over, Name: n.Name}
-		if n.Declared && !seen[d] {
+		d := declaredLessJSON{Module: n.Module, Name: n.Name}
+		if n.List == vmhost.OverDeclared && !seen[d] {
 			seen[d] = true
 			out.DeclaredLess = append(out.DeclaredLess, d)
 		}
@@ -586,7 +631,7 @@ func writeWhy(w io.Writer, r *vmhost.Reach, name string, asJSON bool) error {
 			reaches = strings.Join(names, ", ")
 		}
 		return fmt.Errorf("nomi capabilities: nothing this program reaches is %s; it reaches %s, and its code comes from %s",
-			name, reaches, strings.Join(r.Modules, ", "))
+			name, reaches, strings.Join(append([]string{r.Project}, r.Modules...), ", "))
 	}
 	if asJSON {
 		enc := json.NewEncoder(w)
@@ -623,8 +668,9 @@ func writeWhy(w io.Writer, r *vmhost.Reach, name string, asJSON bool) error {
 }
 
 // writeTightest writes tight into the project's nomi.toml as its
-// [capabilities] and [capabilities.modules] tables (analysis.WriteCapabilityTables),
-// unless nomi.toml's table already allows exactly what tight does, and
+// [capabilities.self], [capabilities.deps] and [capabilities.deps.modules]
+// tables (analysis.WriteCapabilityTables), unless nomi.toml's tables
+// already allow exactly what tight does, and
 // answers the tables' text, or "" when it wrote nothing.
 func writeTightest(r *vmhost.Reach, tight *vmhost.Capabilities, changes []analysis.CapabilityChange) (string, error) {
 	if r.Lists != nil && len(changes) == 0 {

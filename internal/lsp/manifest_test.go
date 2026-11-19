@@ -13,7 +13,7 @@ import (
 
 // manifestProject is an app, example.com/app by its go.mod, whose main
 // calls into a dependency it requires, example.com/pricing, which has no
-// [capabilities] table. It answers the app's directory.
+// [capabilities] tables. It answers the app's directory.
 func manifestProject(t *testing.T, manifest string) string {
 	t.Helper()
 	dir := writeProject(t, map[string]string{
@@ -37,14 +37,16 @@ func manifestDiags(s *Server, uri string) []protocol.Diagnostic {
 // nomi.toml open in the editor is a document: the errors `nomi check`
 // reports about it are published in it at their lines, from its unsaved
 // text. Those the parser finds come from the text itself; those about
-// the [capabilities] lists that need the program come from the lowering
+// the [capabilities] tables that need the program come from the lowering
 // of the open Nomi document. Each edit replaces them.
 func TestManifestDocument_Diagnostics(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	const head = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities]\n"
-	app := manifestProject(t, head+"std = [\"std::io\", \"std::fs\"]\n")
+	const module = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n"
+	const head = module + "[capabilities.self]\n"
+	const clean = head + "std = [\"std::io\", \"std::fs\"]\n"
+	app := manifestProject(t, clean)
 	uri := fileuri.FromPath(filepath.Join(app, "main.nomi"))
 	manifestURI := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
 	main := "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n"
@@ -53,23 +55,26 @@ func TestManifestDocument_Diagnostics(t *testing.T) {
 	c := startRPC(t, s, app)
 	c.open(uri, main)
 	c.notify("textDocument/didOpen", protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{
-		URI: protocol.DocumentUri(manifestURI), LanguageID: "toml", Version: 1, Text: head + "std = [\"std::io\", \"std::fs\"]\n",
+		URI: protocol.DocumentUri(manifestURI), LanguageID: "toml", Version: 1, Text: clean,
 	}})
 	cases := []struct {
 		name, text string
 		line       int
 		want       string
 	}{
-		{"an unknown key", head + "std = [\"std::io\", \"std::fs\"]\nstdd = []\n", 7, "[capabilities] has no key `stdd`"},
-		{"an unknown table", head + "std = [\"std::io\", \"std::fs\"]\n\n[capabilitys]\n", 8, "nomi.toml has no [capabilitys] table; did you mean [capabilities]?"},
-		{"a name of the wrong form", head + "std = [\n    \"std::io\",\n    \"fs\",\n]\n", 8, "[capabilities] std: \"fs\" is not a std module"},
-		{"a name listed twice", head + "std = [\"std::io\", \"std::fs\", \"std::io\"]\n", 6, "[capabilities] std lists std::io twice"},
+		{"an unknown key", clean + "stdd = []\n", 7, "[capabilities.self] has no key `stdd`"},
+		{"a key [capabilities] held directly", module + "[capabilities]\nstd = []\n", 6, "[capabilities] has no key `std`; it holds two tables"},
+		{"an unknown table", clean + "\n[capabilitys]\n", 8, "nomi.toml has no [capabilitys] table; did you mean [capabilities]?"},
+		{"a name of the wrong form", head + "std = [\n    \"std::io\",\n    \"fs\",\n]\n", 8, "[capabilities.self] std: \"fs\" is not a std module"},
+		{"a name listed twice", head + "std = [\"std::io\", \"std::fs\", \"std::io\"]\n", 6, "[capabilities.self] std lists std::io twice"},
 		{"a misspelled std name", head + "std = [\n    \"std::io\",\n    \"std::fz\",\n]\n", 8,
-			"[capabilities] std names std::fz, which is not a std module\nhelp: did you mean \"std::fs\"?"},
-		{"a module go.mod does not require", head + "std = [\"std::io\", \"std::fs\"]\ngo = [\"example.com/nope\"]\n", 7,
-			"[capabilities] go names example.com/nope, which is neither this project nor a module go.mod requires"},
-		{"a module with no list", head + "std = [\"std::io\", \"std::fs\"]\nrequire_module_lists = true\n", 7,
-			"[capabilities] require_module_lists: example.com/pricing has no list"},
+			"[capabilities.self] std names std::fz, which is not a std module\nhelp: did you mean \"std::fs\"?"},
+		{"a module go.mod does not require", clean + "\n[capabilities.deps]\ngo = [\"example.com/nope\"]\n", 9,
+			"[capabilities.deps] go names example.com/nope, which go.mod does not require"},
+		{"the project's own path", clean + "\n[capabilities.deps.modules]\n\"example.com/app\" = []\n", 9,
+			"[capabilities.deps.modules] names example.com/app, which is this project"},
+		{"a dependency with no entry", clean + "\n[capabilities.deps]\nentries_required = true\n", 9,
+			"[capabilities.deps] entries_required: example.com/pricing has no entry"},
 	}
 	for i, tc := range cases {
 		c.change(manifestURI, i+2, tc.text)
@@ -88,7 +93,7 @@ func TestManifestDocument_Diagnostics(t *testing.T) {
 		}
 	}
 	// A text with no error clears them.
-	c.change(manifestURI, len(cases)+2, head+"std = [\"std::io\", \"std::fs\"]\n")
+	c.change(manifestURI, len(cases)+2, clean)
 	deadline := time.Now().Add(60 * time.Second)
 	for len(manifestDiags(s, manifestURI)) > 0 {
 		if time.Now().After(deadline) {
@@ -98,12 +103,13 @@ func TestManifestDocument_Diagnostics(t *testing.T) {
 	}
 }
 
-// Completion in nomi.toml offers std modules in a list of std names and
-// module paths in go and as keys under [capabilities.modules], quoted
-// unless the cursor is inside a string.
+// Completion in nomi.toml offers std modules in every list of std names,
+// and the dependencies' paths in [capabilities.deps]' go and as keys under
+// [capabilities.deps.modules], never the project's own; quoted unless the
+// cursor is inside a string.
 func TestManifestCompletion(t *testing.T) {
-	text := "[module]\nname = \"app\"\n\n[capabilities]\nstd = [\"std::io\", ]\nstd_in_tests = [\"std::f\"]\ngo = []\n\n" +
-		"[capabilities.modules]\n\"example.com/app\" = []\n\n"
+	text := "[module]\nname = \"app\"\n\n[capabilities.self]\nstd = [\"std::io\", ]\nstd_in_tests = [\"std::f\"]\n\n" +
+		"[capabilities.deps]\nstd = []\ngo = []\n\n[capabilities.deps.modules]\n\"example.com/pricing\" = []\n\n"
 	app := manifestProject(t, text)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
 	at := func(line int, after string) protocol.Position {
@@ -121,11 +127,12 @@ func TestManifestCompletion(t *testing.T) {
 		insert   string
 		excluded string
 	}{
-		{"in std", at(5, `"std::io", `), "std::fs", `"std::fs"`, "example.com/pricing"},
+		{"in self's std", at(5, `"std::io", `), "std::fs", `"std::fs"`, "example.com/pricing"},
 		{"in a string in std_in_tests", at(6, `"std::f`), "std::fs", "std::fs", ""},
-		{"in go", at(7, "["), "example.com/pricing", `"example.com/pricing"`, "std::fs"},
-		{"in a module's entry", at(10, "= ["), "std::fs", `"std::fs"`, "example.com/app"},
-		{"a key under [capabilities.modules]", protocol.Position{Line: 10, Character: 0}, "example.com/pricing", `"example.com/pricing"`, "std::fs"},
+		{"in deps' std", at(9, "["), "std::fs", `"std::fs"`, "example.com/pricing"},
+		{"in deps' go", at(10, "["), "example.com/pricing", `"example.com/pricing"`, "example.com/app"},
+		{"in a dependency's entry", at(13, "= ["), "std::fs", `"std::fs"`, "example.com/pricing"},
+		{"a key under [capabilities.deps.modules]", protocol.Position{Line: 13, Character: 0}, "example.com/pricing", `"example.com/pricing"`, "example.com/app"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -146,7 +153,7 @@ func TestManifestCompletion(t *testing.T) {
 			}
 		})
 	}
-	for _, pos := range []protocol.Position{at(2, `"app`), at(4, "[capab"), {Line: 7, Character: 0}} {
+	for _, pos := range []protocol.Position{at(2, `"app`), at(4, "[capab"), {Line: 10, Character: 0}} {
 		if items := manifestCompletion(uri, text, pos); len(items) != 0 {
 			t.Errorf("at %+v completion offers %d items; want none", pos, len(items))
 		}
