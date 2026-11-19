@@ -13549,20 +13549,15 @@ func (c *checker) checkDestructure(n, value ast.Node) Type {
 	return TypeUnit
 }
 
-// checkTupleDestructurePart checks the i-th element of n against ty: a `_`
-// as the WildcardPattern it is, and a name, which the parser writes as an
-// Ident where a tuple pattern has an IdentPattern, as checkPattern checks
-// an IdentPattern, with its record under the Ident.
-func (c *checker) checkTupleDestructurePart(n *ast.TupleDestructure, i int, ty Type) {
+// checkTupleDestructurePart checks the i-th element of n, whose pattern is
+// part (TupleDestructure.Pattern), against ty: a `_` as the WildcardPattern
+// it is, and a name, which the parser writes as an Ident where the pattern
+// has an IdentPattern, as checkPattern checks that IdentPattern, with its
+// record under the Ident.
+func (c *checker) checkTupleDestructurePart(n *ast.TupleDestructure, i int, part ast.Node, ty Type) {
 	b := n.Bindings[i]
 	if b == nil {
-		discard := 0
-		for _, earlier := range n.Bindings[:i] {
-			if earlier == nil {
-				discard++
-			}
-		}
-		c.checkPattern(n.Discards[discard], ty)
+		c.checkPattern(part, ty)
 		return
 	}
 	ty = resolveTypeVar(ty)
@@ -16935,8 +16930,9 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	case *ast.IdentPattern:
 		c.checkPatternName(n.Name, n.Line, n.Col, expectedTy)
 	case *ast.TupleDestructure:
-		c.checkTuplePattern(n.Line, n.Col, len(n.Bindings), expectedTy, func(i int, ty Type) {
-			c.checkTupleDestructurePart(n, i, ty)
+		parts := n.Pattern().Patterns
+		c.checkTuplePattern(n.Line, n.Col, len(parts), expectedTy, func(i int, ty Type) {
+			c.checkTupleDestructurePart(n, i, parts[i], ty)
 		})
 	case *ast.StructDestructure:
 		// The statement's fields are an anonymous struct pattern's: the

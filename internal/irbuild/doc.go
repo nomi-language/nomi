@@ -806,7 +806,13 @@
 // test builds over the subject's held kind (a variant's head names the
 // subject's enum, a payload or field sub-pattern is one irFieldSubPattern
 // tests, a tuple pattern's components are ones tupleCaseComponents tests, a
-// list pattern over a named type is over a distinct of a list).
+// list pattern over a named type is over a distinct of a list). One
+// function, patternBindingStmt, lowers every binding statement whose names a
+// pattern binds: a PatternBinding, and a TupleDestructure or
+// StructDestructure as the pattern its binding side writes
+// (TupleDestructure.Pattern, StructDestructure.Pattern). Each is tested by
+// patternValueTest as a `case` arm's pattern is, and binds its names as the
+// arm does.
 //
 // The domain guards that remain ask what the entry did not hold: a kind
 // joined from operands that differ (a map literal's entries), an instance

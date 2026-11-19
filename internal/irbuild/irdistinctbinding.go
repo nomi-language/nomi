@@ -73,3 +73,30 @@ func irSingleVariantPayload(k kind) bool {
 	v := &k.def.variants[0]
 	return v.kind == "struct" || len(v.payloads) == 1
 }
+
+// destructureBind binds the name a distinct destructure (`Id(n) = v`)
+// introduces to the value read produces, under the plain binding's rebind rule: a fresh
+// identity of any kind, a function value included. A test body may rebind
+// only a name it bound itself, under the test-body binding's rule
+// (testBinding).
+// The subject is read before any component binds.
+// The name is written at (line, col).
+func (bl *irScalarBuilder) destructureBind(t ast.Node, name string, line, col int, part kind, read func() ir.Temp) bool {
+	sym := bl.sh.localSym(name)
+	_, shadows := bl.g.lookup(name)
+	_, bound := bl.bound[name]
+	if shadows || bound {
+		if bl.inTest && (shadows || !bound) {
+			bl.g.dc.note("a rebind: " + name)
+			return false
+		}
+		sym = ir.NewSymbol(name)
+		bl.sh.syms[name] = sym
+	}
+	bind := ir.NewBind(bl.g.irNodePos(t), bl.f.NewTemp(), read(), sym)
+	bl.b.Append(bind)
+	bl.side(bind.Dst(), irScalarSide{k: part})
+	bl.bound[name], bl.boundK[name] = bind.Dst(), part
+	bl.declareBindAt(bind, part, line, col)
+	return true
+}
