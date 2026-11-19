@@ -93,18 +93,24 @@
 // at its callee, where the diagnostics point (shownSpan), with the line
 // hover shows (capability.ReachedLine), refused or allowed as the lists'
 // one rule decides (standingsOf), naming the table of nomi.toml that
-// allows or refuses it, or saying that no table holds it; a site that is no call, a `go`
-// binding's declaration, is a point, which the token starting there
-// shows. The memo keeps them with the problems,
-// and the lowering a program opened from its record keeps after an edit
-// keeps them too. Hover on a callee adds its line (loweringChecks.reachedAt):
-// from the document's own run when it lowered the text shown, else from
-// another open document's run whose program reaches the file, when the
-// file is as on disk, which that lowering read. A run the record answers
-// without lowering (DocumentManager.StoredLoweredClean) keeps none, so a
-// program opened from its record shows no line until an edit lowers it;
-// in such a program a call in a file other than the entry has no line,
-// since the record's lowering holds the syntax of the entry alone.
+// allows or refuses it, or saying that no table holds it; a site that is
+// no call, a `go` binding's declaration, is a point, which the token
+// starting there shows. A call in a file whose syntax the lowered program
+// does not hold, as in a lowering relinked from kept objects, is placed at
+// its callee in that file's text (vmhost's Program.syntaxOf). The memo
+// keeps the calls with the problems, and so does the lowering of the entry
+// of a program opened from its record, which lowers from the record's kept
+// lowering as soon as the program opens, and again after each edit
+// (vmhost's checklowering_stored.go). Hover on a callee adds its line
+// (loweringChecks.reachedAt): from the document's own run when it lowered
+// the text shown, else from another open document's run whose program
+// reaches the file, when the file is as on disk, which that lowering read.
+// Hover does not wait for a run, as the published diagnostics do not: a
+// hover before the run of the text shown has finished has no line, and
+// the first hover after it has one. Another document of a program opened
+// from its record, whose run the record answers without lowering
+// (DocumentManager.StoredLoweredClean), keeps no calls of its own, and its
+// calls have the lines of the entry's run.
 //
 // # Annotations a default decides
 //

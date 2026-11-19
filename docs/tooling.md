@@ -2154,9 +2154,9 @@ implicit:
   `lib.example/pricing`", "Reaches `std::fs`, which no table in
   `nomi.toml` holds", or on a Go binding's declaration "Binds Go:
   `go:lib.example/pg/goside`". The line comes from the last lowering of an
-  open file whose program reaches the call, so it shows in a dependency's
-  file too; a program the server opened from its record shows it once the
-  file is edited.
+  open file whose program reaches the call, so it shows in every file of
+  the program and in a dependency's file too, once the lowering the server
+  runs in the background after an open or an edit has finished.
 
 **Quick fixes.** They include:
 
