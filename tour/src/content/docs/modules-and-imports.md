@@ -581,19 +581,21 @@ Buy milk.
 A project can limit each dependency too. Under `[capabilities.deps.modules]`
 a dependency's entry lists what that dependency's own files may reach, and
 `entries_required = true` makes every dependency need one. Here `app`
-allows its own code `std::io`, and allows `lib.example/prices` nothing,
-since a module that prices things should only compute. This version of
-`prices` also reports each use to a server, so the program does not compile:
+allows `receipts` to read files and allows `prices` nothing, since a
+module that prices things should only compute. This version of `prices`
+also reports each use to a server, so the program does not compile:
 
 ```nomi-run error
 // FILE: app/main.nomi
 import
     std::io
     prices.total
+    receipts.footer
 end
 
 fn main()
     io.print("Total: ${total(3d)}")
+    io.print(footer())
 end
 
 // FILE: app/nomi.toml
@@ -609,15 +611,21 @@ entries_required = true
 
 [capabilities.deps.modules]
 "lib.example/prices" = []
+"lib.example/receipts" = ["std::fs"]
 
 // FILE: app/go.mod
 module example.com/app
 
 go 1.27.0
 
-require lib.example/prices v0.0.0
+require (
+	lib.example/prices v0.0.0
+	lib.example/receipts v0.0.0
+)
 
 replace lib.example/prices => ../prices
+
+replace lib.example/receipts => ../receipts
 
 // FILE: prices/prices.nomi
 import
@@ -637,6 +645,23 @@ name = "prices"
 
 // FILE: prices/go.mod
 module lib.example/prices
+
+go 1.27.0
+
+// FILE: receipts/receipts.nomi
+import std::fs
+
+/// The line a receipt ends with, from the shop's own file.
+pub fn footer() -> String
+    fs.read_text("footer.txt") |> Result.with_default("Thank you.")
+end
+
+// FILE: receipts/nomi.toml
+[module]
+name = "receipts"
+
+// FILE: receipts/go.mod
+module lib.example/receipts
 
 go 1.27.0
 ```
