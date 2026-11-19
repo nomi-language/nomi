@@ -579,11 +579,11 @@ Buy milk.
 -->
 
 A project can limit each dependency too. Under `[capabilities.deps.modules]`
-a dependency's entry lists what that dependency's own files may reach. Here
-`app` allows its own code `std::io`, and allows `lib.example/prices`
-nothing, since a module that prices things should only compute. This
-version of `prices` also reports each use to a server, so the program does
-not compile:
+a dependency's entry lists what that dependency's own files may reach, and
+`entries_required = true` makes every dependency need one. Here `app`
+allows its own code `std::io`, and allows `lib.example/prices` nothing,
+since a module that prices things should only compute. This version of
+`prices` also reports each use to a server, so the program does not compile:
 
 ```nomi-run error
 // FILE: app/main.nomi
@@ -603,6 +603,9 @@ entry_points = ["main"]
 
 [capabilities.self]
 std = ["std::io"]
+
+[capabilities.deps]
+entries_required = true
 
 [capabilities.deps.modules]
 "lib.example/prices" = []
@@ -646,9 +649,9 @@ prices/prices.nomi:8:9: help: add "std::http" to "lib.example/prices" under [cap
 A call counts even in a branch that never runs, and the error says how the
 program reaches it. A dependency can declare its own list in its own
 `[capabilities.self]`, and a project that limits its dependencies checks
-the dependency against that list too. Under `[capabilities.deps]`,
-`entries_required = true` makes every dependency need a list, `std` is
-the most any one of them may reach, and `go` names the ones whose Go runs.
+the dependency against that list too. Also under `[capabilities.deps]`,
+`std` is the most any one dependency may reach, whatever its entry says,
+and `go` names the dependencies whose Go runs.
 [Capability lists](/tooling/projects/#capability-lists)
 in the tooling reference covers lists for tests and for each dependency, and
 what counts as outside.
