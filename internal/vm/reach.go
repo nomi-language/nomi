@@ -27,7 +27,8 @@ import (
 // Hashable) is reached from an instruction that renders, compares or hashes
 // a value of a type that is or holds that type (heldTypes), and from every
 // such instruction whose operand's type does not bound it: an interface
-// value, an erased position, an Iter rendered.
+// value, an erased position, an Iter rendered. An assertion's `values:`
+// row reaches the hand-written Debug bodies the same way.
 //
 // The report is the FRONTIER. A function that was not retained has no IR, so
 // nothing it would call is visible; fixing one blocker can reveal the next.
@@ -429,9 +430,12 @@ func (w *reachWalk) visit(f *ir.Func) {
 					w.push(cell.body, EdgeOnce)
 				}
 			case *ir.Assert, *ir.Record, *ir.Subtests:
-				// A `values:` row renders a value of a type with a
-				// hand-written Debug through it (rowText); each is reachable.
-				for _, sym := range byTypeName(w.m.rowDebugs, nil) {
+				// A `values:` row renders each value the instruction
+				// reports, and every value of a type with a hand-written
+				// Debug it holds through that impl (rowText), as Debug
+				// renders an Iter: as its source.
+				held := w.heldBy(f, in.AppendUses(nil), true)
+				for _, sym := range byTypeName(w.m.rowDebugs, &held) {
 					w.symbol(sym, f.Name(), NotRetained, EdgeDebug)
 				}
 			case *ir.Render:

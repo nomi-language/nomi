@@ -1751,7 +1751,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 	} else if !irStructuralDebugKind(k) {
 		// A container of nominal values, such as a std struct's list of
 		// rows: the renderer names each nested type's Debug body.
-		impls, ok := bl.nestedDebugImpls(k, bl.g.checkerTypeArg(bl.g.calleeOf(t).For))
+		impls, ok := bl.nestedDebugImpls(t, k, bl.g.checkerTypeArg(bl.g.calleeOf(t).For))
 		if !ok {
 			return no()
 		}

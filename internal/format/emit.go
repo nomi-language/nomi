@@ -928,38 +928,6 @@ func emitNode(n ast.Node) Doc {
 		return emitImportBlock(v)
 	case *ast.OnceBinding:
 		return emitOnceBinding(v)
-	case *ast.TupleDestructure:
-		// (a, b, _) = expr — bindings are *Ident or nil (wildcard).
-		parts := make([]Doc, 0, len(v.Bindings)*2+3)
-		parts = append(parts, Text("("))
-		for i, b := range v.Bindings {
-			if i > 0 {
-				parts = append(parts, Text(", "))
-			}
-			if b == nil {
-				parts = append(parts, Text("_"))
-			} else {
-				parts = append(parts, Text(b.Name))
-			}
-		}
-		parts = append(parts, Text(")"))
-		if cs := tupleDestructureComments(v); anyComments(cs) {
-			// The bindings have no trailing comma.
-			docs := make([]Doc, len(v.Bindings))
-			for i, b := range v.Bindings {
-				docs[i] = Text("_")
-				if b != nil {
-					docs[i] = Text(b.Name)
-				}
-			}
-			return emitBindingValue(emitCommentedListNoLastComma("(", ")", docs, cs), v.Value)
-		}
-		return emitBindingValue(Concat(parts...), v.Value)
-	case *ast.StructDestructure:
-		// {x:, y:} = expr  or  {x: a, y: b} = expr — anonymous only.
-		// Reuse emitPattern by wrapping in a StructPattern with no TypeName.
-		pat := &ast.StructPattern{Fields: v.Fields}
-		return emitBindingValue(emitPattern(pat), v.Value)
 	case *ast.PatternBinding:
 		return emitPatternBinding(v)
 	case *ast.PatternDestructure:
@@ -1087,15 +1055,13 @@ func patternBindingHead(v *ast.PatternBinding, target Doc) Doc {
 }
 
 // bareStartsDestructure reports whether pattern, written bare at the start
-// of a statement `pattern = value` with no `else`, is read as one of the
-// destructuring statements rather than as a pattern binding: a tuple of
-// two or more names (TupleDestructure), a struct pattern without a type
-// whose fields each bind a name (StructDestructure), or a variant named
-// by a type, `T(n)`, `m.T(n)` or `T(_)` (DistinctDestructure). The author
+// of a statement `pattern = value` with no `else`, is read as a distinct
+// destructure rather than as a pattern binding: a variant named by a type,
+// `T(n)`, `m.T(n)` or `T(_)` (DistinctDestructure). The author
 // parenthesized such a pattern to get the pattern binding, so the
-// formatter keeps one pair of parentheses around it. A name or `_` alone
-// needs none: `(a) = v` is the binding `a = v`. A map pattern needs none
-// either: it is always read as a pattern binding.
+// formatter keeps one pair of parentheses around it. Any other pattern
+// needs none: `(a) = v` is the binding `a = v`, and `((a, b)) = t` and
+// `({x:}) = p` are the pattern bindings `(a, b) = t` and `{x:} = p`.
 func bareStartsDestructure(pattern ast.Node) bool {
 	isName := func(n ast.Node) bool {
 		switch n.(type) {
@@ -1105,29 +1071,6 @@ func bareStartsDestructure(pattern ast.Node) bool {
 		return false
 	}
 	switch p := pattern.(type) {
-	case *ast.TuplePattern:
-		if len(p.Patterns) < 2 {
-			return false
-		}
-
-		for _, e := range p.Patterns {
-			if !isName(e) {
-				return false
-			}
-		}
-		return true
-	case *ast.StructPattern:
-		if p.TypeName != nil || len(p.Fields) == 0 {
-			return false
-		}
-		for _, f := range p.Fields {
-			if f.Pattern != nil {
-				if _, ok := f.Pattern.(*ast.IdentPattern); !ok {
-					return false
-				}
-			}
-		}
-		return true
 	case *ast.EnumPattern:
 		if p.Binding == "" && (p.Payload == nil || !isName(p.Payload)) {
 			return false
@@ -1990,7 +1933,7 @@ func isInlineBranch(stmt ast.Node) bool {
 		stmt = es.Expr
 	}
 	switch stmt.(type) {
-	case *ast.If, *ast.Binding, *ast.TupleDestructure, *ast.StructDestructure, *ast.PatternDestructure,
+	case *ast.If, *ast.Binding, *ast.PatternDestructure,
 		*ast.PatternBinding, *ast.DistinctDestructure, *ast.With, *ast.Defer, *ast.Assertion,
 		*ast.FuncDef, *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.TypeAlias,
 		*ast.InterfaceDef, *ast.ImplBlock, *ast.ImportStmt, *ast.ImportBlock, *ast.Subtests, *ast.Block:

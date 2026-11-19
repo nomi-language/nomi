@@ -246,6 +246,15 @@ corpus by default and every input under the variable
   `noteComparator`, `NOMI_SUBST_VERIFY=1`, `maxComparatorSites`, checked
   by `TestIRGolden_RecordsMatchTheVM`
   (`internal/irbuild/comparatorform_ratchet_test.go`).
+- Every Debug body a rendering names for a nested part is chosen from the
+  checker's record of `Debug.inspect` at the part's type, and the
+  distinct sites of a part with no checker type, of a type declared in a
+  body, held as an interface value or under an Iter, chosen by kind, only
+  go down:
+  `noteDebugImpl`,
+  `NOMI_SUBST_VERIFY=1`, `maxDebugImplSites`, checked by
+  `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/debugimplform_ratchet_test.go`).
 - Every std operator impl only the machine computes has a row in
   `machineImpls`, and each row's operators answer as a call of its body:
   `TestMachineImplsAreComplete`, `TestMachineImplsComputeTheirBodies`

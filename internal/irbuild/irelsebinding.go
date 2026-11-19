@@ -22,11 +22,8 @@ package irbuild
 //
 // A binding with no else has a pattern that always matches (the checker
 // requires it): the success edge alone, its failure edge a NoMatch no value
-// reaches. The two destructuring statements whose binding side is a flat
-// pattern of names, ast.TupleDestructure (`(a, _) = v`) and
-// ast.StructDestructure (`{x:, y: b} = v`), are such bindings: each lowers
-// as the pattern it writes (TupleDestructure.Pattern,
-// StructDestructure.Pattern), and binds its names as a `case` arm does.
+// reaches. A destructuring statement of names, `(a, _) = v` or
+// `{x:, y: b} = v`, is such a binding.
 //
 // Inside an inline `Iter.loop` body (lp non-nil) an else path's `break v`,
 // `return v` and `continue` are the loop's, as a loop guard's are
@@ -39,43 +36,30 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// patternBindingStmt lowers one binding statement whose names a pattern
-// binds, a PatternBinding, a TupleDestructure or a StructDestructure,
-// leaving bl.b where the statements after it continue.
-func (bl *irScalarBuilder) patternBindingStmt(s ast.Node, lp *irLoopBuild) bool {
-	var pattern, value ast.Node
-	t, _ := s.(*ast.PatternBinding)
-	switch st := s.(type) {
-	case *ast.PatternBinding:
-		pattern, value = st.Pattern, st.Value
-	case *ast.TupleDestructure:
-		pattern, value = st.Pattern(), st.Value
-	case *ast.StructDestructure:
-		pattern, value = st.Pattern(), st.Value
-	default:
-		panic("irbuild: patternBindingStmt: " + s.NodeType() + " is no binding statement of a pattern")
+// patternBindingStmt lowers one PatternBinding statement, leaving bl.b where
+// the statements after it continue.
+func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopBuild) bool {
+	if isNilNode(t.Value) || isNilNode(t.Pattern) {
+		panic("irbuild: patternBindingStmt: the parser always sets a PatternBinding's Value and Pattern")
 	}
-	if isNilNode(value) || isNilNode(pattern) {
-		panic("irbuild: patternBindingStmt: the parser always sets a binding statement's value and pattern")
-	}
-	subj, sk, _, ok := bl.lower(value)
+	subj, sk, _, ok := bl.lower(t.Value)
 	if !ok {
 		return false
 	}
 	if !irHeldValue(bl.f, subj, bl.sides) {
-		c := ir.NewCopy(bl.g.irNodePos(value), bl.f.NewTemp(), subj)
+		c := ir.NewCopy(bl.g.irNodePos(t.Value), bl.f.NewTemp(), subj)
 		bl.b.Append(c)
 		bl.side(c.Dst(), irScalarSide{k: sk, copy: irCopyHold})
 		subj = c.Dst()
 	}
-	pos := bl.g.irNodePos(s)
-	cont := bl.f.NewBlock(bl.g.irNodePos(pattern), "pattern matched")
-	if t == nil || t.Else == nil {
+	pos := bl.g.irNodePos(t)
+	cont := bl.f.NewBlock(bl.g.irNodePos(t.Pattern), "pattern matched")
+	if t.Else == nil {
 		nomatch := bl.f.NewBlock(pos, "pattern mismatch")
 		nomatch.Append(ir.NewNoMatch(pos))
 		nomatch.SetTerm(ir.NewJump(pos, cont.ID()))
-		if !bl.patternValueTest(pattern, subj, sk, cont, nomatch) {
-			bl.g.dc.patternFailed(pattern)
+		if !bl.patternValueTest(t.Pattern, subj, sk, cont, nomatch) {
+			bl.g.dc.patternFailed(t.Pattern)
 			return false
 		}
 		bl.b = cont

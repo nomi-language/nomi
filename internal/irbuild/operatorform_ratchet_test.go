@@ -10,34 +10,34 @@ import (
 
 // maxOperatorFormSites is how many distinct source sites of each known
 // disagreement between an operator's record and the route the builder
-// lowers it by (verifyOperatorForm, operatorPairs) the programs
-// TestIRGolden_RecordsMatchTheVM runs reach. Each count only goes down,
-// as the stage named removes the class:
-//
-//   - "written, structural": an `==` the builder writes to reuse compare
-//     (structuralEqualCall, containerEqualCall). Stage 8a: the switch on
-//     the record makes the detour unnecessary.
-//
-// An operator over a type parameter resolves at its instance's checker
-// types (checkSubstCensus), so a per-instance record left unresolved is
-// no listed pair and fails the run.
+// lowers it by (verifyOperatorForm, operatorPairs), and of each `==` or
+// `!=` with no record its switch can read (unrecordedEqualities), the
+// programs TestIRGolden_RecordsMatchTheVM runs reach. Each count only
+// goes down. An `==` the builder writes for a call carries the call's
+// record (carryOperator), and an operator over a type parameter resolves
+// at its instance's checker types (checkSubstCensus).
 // Agreed pairs and pairs by design are counted and logged, not held: an
 // impl called as its record names it, an impl the machine computes
-// itself lowered by the route machineImpls gives it (Int's `+` natively,
-// List's `+` as its concatenation, List's and a derived enum's Equatable
-// by shape), and the Int arithmetic of tupleHashOf's hash mix.
+// itself lowered natively (Int's `+`, List's `+` as its concatenation),
+// and the Int arithmetic of tupleHashOf's hash mix.
 var maxOperatorFormSites = map[string]int{
-	"written, structural": 0,
+	"equality, no record (written by the builder)": 0,
+	"equality, no record (unanswered)":             0,
+	"equality, per instance, unresolved":           0,
 }
 
 // heldOperatorClasses are the classes maxOperatorFormSites holds: every
-// pair of operatorPairs neither agreed nor by design.
+// pair of operatorPairs neither agreed nor by design, and every class of
+// an unrecorded equality.
 func heldOperatorClasses() map[string]bool {
 	held := map[string]bool{}
 	for _, c := range operatorPairs {
 		if !c.agreed && !c.byDesign {
 			held[c.name] = true
 		}
+	}
+	for _, a := range unrecordedEqualities {
+		held[unrecordedEqualityClass(a)] = true
 	}
 	return held
 }

@@ -56,7 +56,7 @@ func chainEdge(from string, s ChainStep) string {
 	case EdgeDisplay:
 		return fmt.Sprintf("`%s` displays a value that may be or hold a `%s`, so `impl Display for %s` counts", from, typ, typ)
 	case EdgeDebug:
-		return fmt.Sprintf("`%s` inspects a value, and any value may be inspected, so `impl Debug for %s` counts", from, typ)
+		return fmt.Sprintf("`%s` inspects a value that may be or hold a `%s`, so `impl Debug for %s` counts", from, typ, typ)
 	case EdgeKeys:
 		return fmt.Sprintf("`%s` compares or hashes a value that may be or hold the type `%s` is for, so it counts", from, s.Func)
 	case EdgeOnce:

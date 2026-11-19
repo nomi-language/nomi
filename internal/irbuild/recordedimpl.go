@@ -5,7 +5,60 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/ir"
 )
+
+// recordedIfaceFn is the function the checker's record of a call the
+// builder writes of a std interface's function names (stdIfaceCallRecord),
+// as the builder reaches it: answered structurally, a program's impl
+// function this gen registered (local), the callee symbol of one another
+// unit registered (sym, planned as a call of it is: recordedItemPlan), a
+// std generic container's template (template), or std's own function by
+// its identity (std). synth says the program's impl function is one the
+// front end synthesized (a derive or the universal Debug). The zero value
+// when the record names none of these.
+type recordedIfaceFn struct {
+	structural bool
+	local      *implItem
+	sym        *ir.Symbol
+	synth      bool
+	template   *stdFunc
+	std        *stdFunc
+}
+
+// recordedIfaceFnAt is the recordedIfaceFn of `Iface.method(x, ...)` for
+// x of kind k and checker type kt, the function taking params and
+// answering result. A sort's comparator (recordedComparator) and a
+// renderer's nested Debug body (recordedDebugSym) read it.
+func (bl *irScalarBuilder) recordedIfaceFnAt(iface analysis.StdType, method string, k kind, kt analysis.Type, params []kind, result kind) recordedIfaceFn {
+	g := bl.g
+	c := g.stdIfaceCallRecord(iface, method, len(params), kt).Callee
+	if c.Form == analysis.OperatorStructural {
+		return recordedIfaceFn{structural: true}
+	}
+	if c.Kind != analysis.CalleeImpl || isNilNode(c.Decl) {
+		return recordedIfaceFn{}
+	}
+	if og, it := g.recordedImplItem(c.Decl, nil, k); it != nil {
+		synth := it.impl != nil && it.impl.synth
+		if og == g {
+			return recordedIfaceFn{local: it, synth: synth}
+		}
+		call := &ast.Call{Args: make([]ast.Node, len(params))}
+		args := irQualArgs{temps: make([]ir.Temp, len(params)), kinds: params, mobile: make([]bool, len(params)), ok: true}
+		for i := range params {
+			args.temps[i], args.mobile[i] = ir.NoTemp, true
+		}
+		if p := bl.recordedItemPlan(call, args, og, it, iface.Name+"."+method); p != nil && p.result == result {
+			return recordedIfaceFn{sym: p.sym, synth: synth}
+		}
+		return recordedIfaceFn{}
+	}
+	if f := g.stdInsts.stdTemplateOf(c.Std); f != nil {
+		return recordedIfaceFn{template: f}
+	}
+	return recordedIfaceFn{std: g.stdFuncByID(c.Std)}
+}
 
 // An impl function the checker recorded (an operator's
 // analysis.OperatorUse.Impl.Method; a call's analysis.Callee.Decl) is

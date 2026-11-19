@@ -1622,8 +1622,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.checkTestDecl(n)
 		case *ast.With:
 			c.addError(n.Line, n.Col, "a `with` statement belongs in a block, such as a function body: it replaces the field until that block ends")
-		case *ast.Binding, *ast.TupleDestructure, *ast.StructDestructure,
-			*ast.PatternDestructure, *ast.DistinctDestructure, *ast.PatternBinding,
+		case *ast.Binding, *ast.PatternDestructure, *ast.DistinctDestructure, *ast.PatternBinding,
 			*ast.ExprStmt, *ast.Assertion, *ast.Defer, *ast.Return:
 			c.fileLevelStatement(n)
 		case *ast.StructDef:
@@ -5304,12 +5303,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.Binding:
 		return c.checkBinding(n)
-
-	case *ast.TupleDestructure:
-		return c.checkDestructure(n, n.Value)
-
-	case *ast.StructDestructure:
-		return c.checkDestructure(n, n.Value)
 
 	case *ast.PatternDestructure:
 		return c.checkPatternDestructure(n)
@@ -13198,8 +13191,7 @@ type patternSite struct {
 }
 
 // patternSites is every name pattern binds, in source order, mirroring
-// builder.definePatternOwned. A TupleDestructure or StructDestructure is the
-// pattern its binding side writes (checkPattern).
+// builder.definePatternOwned.
 func patternSites(pattern ast.Node) []patternSite {
 	var out []patternSite
 	var walk func(ast.Node)
@@ -13207,14 +13199,6 @@ func patternSites(pattern ast.Node) []patternSite {
 		switch n := node.(type) {
 		case *ast.IdentPattern:
 			out = append(out, patternSite{n.Name, Pos{Line: n.Line, Col: n.Col}})
-		case *ast.TupleDestructure:
-			for _, b := range n.Bindings {
-				if b != nil {
-					out = append(out, patternSite{b.Name, Pos{Line: b.Line, Col: b.Col}})
-				}
-			}
-		case *ast.StructDestructure:
-			walk(n.Pattern())
 		case *ast.AsPattern:
 			walk(n.Pattern)
 			out = append(out, patternSite{n.Name, Pos{Line: n.NameLine, Col: n.NameCol}})
@@ -13553,35 +13537,6 @@ func (c *checker) partialAppParamNames(call *ast.Call) []string {
 		return nil
 	}
 	return names
-}
-
-// checkDestructure checks a destructuring statement whose binding side is
-// a flat tuple or struct pattern (`(a, _) = v`, `{x:, y: b} = v`): the
-// statement is that pattern, checked against the value's type by
-// checkPattern, which records it and its parts as it records any
-// pattern's. The names are always bound: a pattern of names and discards
-// matches every value of the type it checks against.
-func (c *checker) checkDestructure(n, value ast.Node) Type {
-	valTy := c.checkNode(value)
-	c.checkPattern(n, valTy)
-	c.noteDestructureBindings(patternSites(n), value)
-	return TypeUnit
-}
-
-// checkTupleDestructurePart checks the i-th element of n, whose pattern is
-// part (TupleDestructure.Pattern), against ty: a `_` as the WildcardPattern
-// it is, and a name, which the parser writes as an Ident where the pattern
-// has an IdentPattern, as checkPattern checks that IdentPattern, with its
-// record under the Ident.
-func (c *checker) checkTupleDestructurePart(n *ast.TupleDestructure, i int, part ast.Node, ty Type) {
-	b := n.Bindings[i]
-	if b == nil {
-		c.checkPattern(part, ty)
-		return
-	}
-	ty = resolveTypeVar(ty)
-	c.fa.recordPatternType(b, ty)
-	c.checkPatternName(b.Name, b.Line, b.Col, ty)
 }
 
 // checkTuplePattern checks a tuple pattern of n parts written at (line,
@@ -16916,10 +16871,7 @@ func (c *checker) checkAsPattern(n *ast.AsPattern, expectedTy Type) {
 // checkPattern checks a pattern against expectedTy, the type of the value it
 // matches, records that type for it (PatternTypes) and types the names it
 // binds. It handles Wildcard, Ident, Tuple, Enum, Struct, List, and Map
-// patterns, and the two destructuring statements whose binding side is a
-// flat pattern of names: a TupleDestructure is checked as the tuple pattern
-// it writes, and a StructDestructure as its anonymous struct pattern
-// (StructDestructure.Pattern), each recorded under the statement.
+// patterns.
 func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	// A payload type reached through a generic call can be a TypeVar bound
 	// to the concrete type (`pick<T>(...)` returning `Opt<T>`, T bound to a
@@ -16948,16 +16900,6 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 	case *ast.IdentPattern:
 		c.checkPatternName(n.Name, n.Line, n.Col, expectedTy)
-	case *ast.TupleDestructure:
-		parts := n.Pattern().Patterns
-		c.checkTuplePattern(n.Line, n.Col, len(parts), expectedTy, func(i int, ty Type) {
-			c.checkTupleDestructurePart(n, i, parts[i], ty)
-		})
-	case *ast.StructDestructure:
-		// The statement's fields are an anonymous struct pattern's: the
-		// arm reads them through a pattern that holds them, and records
-		// nothing under it.
-		c.checkStructPattern(n.Pattern(), expectedTy)
 	case *ast.AsPattern:
 		c.checkAsPattern(n, expectedTy)
 	case *ast.OrPattern:
@@ -17399,12 +17341,11 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 }
 
 // checkStructPattern checks the struct pattern n against expectedTy: a
-// struct, an anonymous struct, or an enum whose struct variant n names. It
-// records nothing under n itself, so a destructuring statement checks its
-// fields through a pattern that holds them (checkPattern).
+// struct, an anonymous struct, or an enum whose struct variant n names.
+// checkPattern, its one caller, records n itself.
 func (c *checker) checkStructPattern(n *ast.StructPattern, expectedTy Type) {
-	// A field with no pattern (`{x:}`, `{x: a}` in a destructuring
-	// statement) binds a name, as an IdentPattern does.
+	// A field with no pattern (`{x:}`, `{x: a}`) binds a name, as an
+	// IdentPattern does.
 	for _, f := range n.Fields {
 		if f.Pattern == nil {
 			c.validateBindingLikeName(f.Binding, structPatternFieldBindingLine(f, n.Line), f.BindingCol, "binding name")

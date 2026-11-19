@@ -7,9 +7,10 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// operatorRoute is how the builder lowered an operator, whatever its
-// record says (irScalarBuilder.op). An operator whose lowering declines
-// has none.
+// operatorRoute is how the builder lowered an ordering, an arithmetic
+// operator or a `~~~`, whatever its record says (irScalarBuilder.op). An
+// operator whose lowering declines has none. `==` and `!=` are lowered by
+// a switch on their record (equality), which nothing holds to it.
 type operatorRoute uint8
 
 const (
@@ -18,16 +19,12 @@ const (
 	// ir.UnaryArith, ir.Concat, an ir.Compare of a scalar shape; over
 	// Lists, the concatenation `List.concat` is the host operation of.
 	routeNative
-	// routeStructural compares by the operands' shape: an ir.Compare of a
-	// container, struct or variant, a tuple part by part, Unit's or a
-	// marker's constant answer.
+	// routeStructural compares by the operands' shape: a tuple part by
+	// part.
 	routeStructural
 	// routeImpl calls an impl's function: the program's, std's, or one
 	// chosen by kind.
 	routeImpl
-	// routeDispatched compares two interface values by their run-time
-	// types (ir.ValIface).
-	routeDispatched
 )
 
 // operatorAnswer is the checker's record of an operator as the verifier
@@ -69,7 +66,7 @@ var operatorAnswerNames = [...]string{
 
 var operatorRouteNames = [...]string{
 	routeUnset: "no route", routeNative: "natively", routeStructural: "structurally",
-	routeImpl: "through an impl", routeDispatched: "dispatched",
+	routeImpl: "through an impl",
 }
 
 // operatorClass is one entry of the table verifyOperatorForm holds each
@@ -88,30 +85,40 @@ type operatorPair struct {
 	route  operatorRoute
 }
 
-// operatorPairs is every (record, route) pair an operator lowering may
-// make. A pair not listed fails the run.
+// operatorPairs is every (record, route) pair an ordering, an arithmetic
+// operator or a `~~~` may make. A pair not listed fails the run: an
+// ordering over interface values (answerDispatched) has no route, and no
+// impl of those operators' interfaces is one machineImpls computes by
+// shape (answerMachineStructural).
 var operatorPairs = map[operatorPair]operatorClass{
 	{answerStdImpl, routeImpl}:          {name: "std impl, called", agreed: true},
 	{answerDerivedImpl, routeImpl}:      {name: "derived impl, called", agreed: true},
 	{answerProgramImpl, routeImpl}:      {name: "program impl, called", agreed: true},
 	{answerStructural, routeStructural}: {name: "structural, structural", agreed: true},
-	{answerDispatched, routeDispatched}: {name: "dispatched, dispatched", agreed: true},
 	// An impl the machine computes itself, lowered by the route
 	// machineImpls gives it: Int's, Float's, Decimal's and String's
-	// operators and Bool's derived ones natively, List's, Unit's and a
-	// derived enum's Equatable by shape. Lowered by another route, or a
-	// std or derived impl lowered by one of these two without a row, is
+	// operators and Bool's derived ones natively. Lowered by another
+	// route, or a std or derived impl lowered natively without a row, is
 	// no listed pair.
-	{answerMachineNative, routeNative}:         {name: "machine impl, native", agreed: true},
-	{answerMachineStructural, routeStructural}: {name: "machine impl, structural", agreed: true},
+	{answerMachineNative, routeNative}: {name: "machine impl, native", agreed: true},
 
 	// Int arithmetic the builder writes over values it already holds
 	// (tupleHashOf's hash mix).
 	{answerWritten, routeNative}: {name: "written, native", byDesign: true},
+}
 
-	// `==` the builder writes to reuse compare (structuralEqualCall,
-	// containerEqualCall).
-	{answerWritten, routeStructural}: {name: "written, structural"},
+// unrecordedEqualities are the answers of an `==` or `!=` with no record
+// equality can read, which declines it: one the builder wrote with none
+// carried onto it (carryOperator), one nothing answers, and one over a
+// type parameter its instance does not resolve. Each is a class of the
+// operator census (noteUnrecordedEquality), held to a maximum that only
+// goes down (maxOperatorFormSites).
+var unrecordedEqualities = []operatorAnswer{answerWritten, answerNone, answerPerInstance}
+
+// unrecordedEqualityClass is the operator census's class of an `==` or
+// `!=` whose record has the answer a.
+func unrecordedEqualityClass(a operatorAnswer) string {
+	return "equality, " + operatorAnswerNames[a]
 }
 
 // beginOperator starts lowering an operator: it answers the lowering an

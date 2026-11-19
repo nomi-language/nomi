@@ -434,6 +434,7 @@ func TestIRGolden_RecordsMatchTheVM(t *testing.T) {
 	operators := operatorCensus.start()
 	localReads := localReadCensus.start()
 	comparators := comparatorCensus.start()
+	debugImpls := debugImplCensus.start()
 	exprKinds := exprKindCensus.start()
 	stdExprKinds := stdExprKindCensus.start()
 	set := goldenSet(t, irbuildGoldenPopulation)
@@ -517,6 +518,7 @@ func TestIRGolden_RecordsMatchTheVM(t *testing.T) {
 	checkSiteCensus(t, operatorRatchet(), operators())
 	checkSiteCensus(t, localReadRatchet(), localReads())
 	checkSiteCensus(t, comparatorRatchet(), comparators())
+	checkSiteCensus(t, debugImplRatchet(), debugImpls())
 	checkExprKindCensus(t, exprKinds(), stdExprKinds())
 }
 

@@ -477,7 +477,7 @@ end
 
 test "a case"
     io.print("test")
-    assert limit == 3
+    assert [Loud{n: limit}] == [Loud{n: 3}]
 end
 `})
 	seen := map[vmhost.Edge]bool{}

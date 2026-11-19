@@ -1652,13 +1652,10 @@ func (g *gen) compareResolves(at ast.Node, k, ord kind) bool {
 // the signature the call site assumes.
 //
 // Deliberately NOT stdlibImplOf, and the difference is one line: stdlibImplOf
-// returns nil for a receiver whose `def` is nil, i.e. every scalar. That guard
-// is load-bearing where it is — `stdEquality` shares it, and admitting a
-// scalar there would change which function `==` on a String resolves to, which
-// is a decision about a different operator — but the element of a `List<Int>`
-// IS a scalar and its ordering has to come from somewhere. So the ordering
-// operators get their own lookup, with the same signature verification, and the
-// equality path keeps its guard untouched.
+// returns nil for a receiver whose `def` is nil, i.e. every scalar, but the
+// element of a `List<Int>` IS a scalar and its ordering has to come from
+// somewhere. So the ordering operators get their own lookup, with the same
+// signature verification.
 //
 // One place decides "which function is `Comparable.compare` at kind k" for
 // everything in this file: the `<` operator, `List.compare` and the element

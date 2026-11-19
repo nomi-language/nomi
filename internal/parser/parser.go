@@ -1139,10 +1139,6 @@ func firstNestedAssertion(n ast.Node) (line, col int, ok bool) {
 		return v.Line, v.Col, true
 	case *ast.Defer:
 		return firstNestedAssertion(v.Call)
-	case *ast.TupleDestructure:
-		return firstNestedAssertion(v.Value)
-	case *ast.StructDestructure:
-		return firstNestedAssertion(v.Value)
 	case *ast.DistinctDestructure:
 		return firstNestedAssertion(v.Value)
 	case *ast.PatternBinding:
@@ -1631,7 +1627,8 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		return node, err
 	}
 
-	// Struct destructuring: .{ident, ident} = expr  or  .{ident: ident, ...} = expr
+	// Struct destructuring: {ident:, ident: ident} = expr, the PatternBinding
+	// of an anonymous struct pattern of names.
 	if p.braceOpensStruct(0) {
 		savedPos := p.pos
 		line := p.peek().Line
@@ -1713,7 +1710,8 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				if err != nil {
 					return nil, err
 				}
-				return p.withBindingElse(savedPos, &ast.StructDestructure{Fields: fields, Value: val, Line: line, Col: col}, val, line, col, false)
+				pattern := &ast.StructPattern{Fields: fields, Line: line, Col: col}
+				return p.withBindingElse(savedPos, &ast.PatternBinding{Pattern: pattern, Value: val, Line: line, Col: col}, val, line, col, false)
 			}
 		}
 
@@ -1721,15 +1719,15 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		p.pos = savedPos
 	}
 
-	// Tuple destructuring: (ident, ident, ...) = expr
+	// Tuple destructuring: (ident, ident, ...) = expr, the PatternBinding of
+	// a tuple pattern of names and `_`.
 	if p.peek().Type == token.LPAREN {
 		savedPos := p.pos
 		line := p.peek().Line
 		col := p.peek().Col
 		p.advance() // consume LPAREN
 
-		var bindings []*ast.Ident
-		var discards []*ast.WildcardPattern
+		var parts []ast.Node
 		var lc listComments
 		lc.open(p)
 		valid := true
@@ -1744,18 +1742,17 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 				break
 			}
 			if t.Type == token.IDENT {
-				id := &ast.Ident{Name: t.Lexeme, Line: t.Line, Col: t.Col}
+				id := &ast.IdentPattern{Name: t.Lexeme, Line: t.Line, Col: t.Col}
 				if len(inner) > 0 {
 					nodeComments(id)().Before = inner
 				}
 				lc.item(nodeComments(id))
-				bindings = append(bindings, id)
+				parts = append(parts, id)
 			} else {
-				// A wildcard has no node to keep comments (listComments.item).
+				// A `_` keeps no comments of its own (listComments.item).
 				lc.pending = append(lc.pending, inner...)
 				lc.item(nil)
-				bindings = append(bindings, nil) // nil = wildcard
-				discards = append(discards, &ast.WildcardPattern{Line: t.Line, Col: t.Col})
+				parts = append(parts, &ast.WildcardPattern{Line: t.Line, Col: t.Col})
 			}
 			p.listAfter(&lc)
 
@@ -1776,13 +1773,14 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 			p.listAfter(&lc)
 		}
 
-		if valid && len(bindings) >= 2 && !p.atEnd() && p.peek().Type == token.EQ {
+		if valid && len(parts) >= 2 && !p.atEnd() && p.peek().Type == token.EQ {
 			p.advance() // consume EQ
 			val, err := p.parseExpr(1)
 			if err != nil {
 				return nil, err
 			}
-			return p.withBindingElse(savedPos, &ast.TupleDestructure{Bindings: bindings, Discards: discards, Value: val, Line: line, Col: col}, val, line, col, false)
+			pattern := &ast.TuplePattern{Patterns: parts, Line: line, Col: col}
+			return p.withBindingElse(savedPos, &ast.PatternBinding{Pattern: pattern, Value: val, Line: line, Col: col}, val, line, col, false)
 		}
 
 		// Not a tuple destructure — restore position
