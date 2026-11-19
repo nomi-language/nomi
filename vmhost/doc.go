@@ -100,7 +100,10 @@
 // (Shown, which Unwrap answers too) gives the first call of each name over
 // each list, with a help line counting the rest, unless AllCallsEnv is
 // set (`--all-calls`). `nomi check --format json` and the language server
-// read every call.
+// read every call. CheckJSON writes `nomi check --format json`'s records,
+// for `nomi check` and for an FFI program's wrapper (ReportCheck), whose
+// records `nomi check` passes through, so a program with Go bindings is
+// reported as any other is.
 //
 // Reached and Program.Reach answer what a program reaches, from the roots
 // `nomi check` holds (Walk per root set), with the module each call is

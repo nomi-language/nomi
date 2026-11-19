@@ -65,6 +65,10 @@ var explanations = map[string]string{
 	"embed-missing": "An `embed` pattern names a folder or path that does not exist yet, such as a frontend's " +
 		"`web/dist` before its first build. `nomi run`, `check` and `test` embed it as an empty folder and warn; " +
 		"`nomi build` refuses. Create it (run the frontend's build), or fix the pattern if the path is wrong.",
+	"go-build-failed": "The program has Go bindings (`gopkg` and `go` declarations), and the Go toolchain could not build " +
+		"the wrapper that holds them: the Go the program binds, or the adapters generated for its bindings, does not " +
+		"compile. This is no Nomi error, and the record has no Nomi position: its message is the Go compiler's report, " +
+		"whose own positions name the Go files. Fix the Go, or the binding whose Go signature the adapter cannot call.",
 	"interface-value-parameter": "Advice, not an error: a function's type parameter is used only as one parameter's type, " +
 		"under one interface bound, so the parameter can take the interface as its type (`fn label(value: Named)` for " +
 		"`fn label<T>(value: T) where T: Named`). `nomi check` warns and passes the file; the fix writes the interface value " +

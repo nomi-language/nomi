@@ -6426,7 +6426,7 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 		// Common slip: the type has an inherent method of the same name. Point
 		// at it instead of reporting the method as absent.
 		if c.hasUntaggedMethod(recvName, m.Name) {
-			c.addError(n.Line, n.Col, fmt.Sprintf("`fn %s` on '%s' is a type function, not an implementation function; move it into an `impl %s for %s` block to satisfy the interface", m.Name, recvName, iface.Name, recvName))
+			c.addError(n.Line, n.Col, fmt.Sprintf("`fn %s` on '%s' is a type function, not an implementation function; move it into an `impl %s for %s` block to satisfy the interface", m.Name, recvName, withTypeParams(iface.Name, strings.Join(iface.TypeParams, ", ")), recvName))
 			continue
 		}
 		e := implHeaderError(n, fmt.Sprintf("impl '%s' for '%s': missing function '%s' required by interface '%s'", iface.Name, recvName, m.Name, iface.Name)).

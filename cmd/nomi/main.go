@@ -349,8 +349,9 @@ var checkHints bool
 
 // parseCheckArgs reads `nomi check [--format full|short|json] [--hints] <path>`:
 // exactly one path, and the diagnostics format, which it selects for the
-// process (and any FFI wrapper it starts) through NOMI_DIAGNOSTICS, or
-// json, which runCheck writes itself.
+// process (and any FFI wrapper it starts) through NOMI_DIAGNOSTICS. With
+// json, runCheck writes the records, and an FFI wrapper writes its own
+// diagnostics' records for runCheck to pass through.
 func parseCheckArgs(args []string) (string, error) {
 	const checkUsage = "usage: nomi check [--format full|short|json] [--hints] <path>"
 	var paths []string
@@ -370,7 +371,7 @@ func parseCheckArgs(args []string) (string, error) {
 				_ = os.Setenv(frontend.DiagnosticsFormatEnv, value)
 			case "json":
 				checkJSONFormat = true
-				_ = os.Setenv(frontend.DiagnosticsFormatEnv, "short")
+				_ = os.Setenv(frontend.DiagnosticsFormatEnv, "json")
 			default:
 				return "", fmt.Errorf("nomi check: unknown format %q; use full, short or json\n%s", value, checkUsage)
 			}
@@ -403,7 +404,7 @@ func runCheck(path string) error {
 		return fmt.Errorf("nomi check: %w", pathError(path, err))
 	}
 	if singleFile {
-		if err := checkFile(files[0], vmhost.WithWarnings(os.Stderr)); err != nil {
+		if err := checkFile(files[0], vmhost.WithWarnings(os.Stderr), nil); err != nil {
 			if ownLines(err) {
 				// Diagnostics name their own file.
 				vmhost.WriteFailure(os.Stderr, err)
@@ -422,7 +423,7 @@ func runCheck(path string) error {
 	failed := map[string]bool{}
 	reported := map[string]bool{}
 	for _, file := range files {
-		if err := checkFile(file, vmhost.WithWarnings(os.Stderr)); err != nil {
+		if err := checkFile(file, vmhost.WithWarnings(os.Stderr), nil); err != nil {
 			failed[file] = true
 			writeCheckFailure(os.Stderr, file, err, reported)
 			continue
@@ -548,8 +549,10 @@ func ownLines(err error) bool {
 // they were then, so it is not checked again (vmhost.Cache); its advice,
 // kept with it, is written as a fresh check writes it.
 //
-// warn takes the program's warnings (vmhost.WithWarnings).
-func checkFile(absPath string, warn vmhost.Option) error {
+// warn takes the program's warnings (vmhost.WithWarnings). records, under
+// `nomi check --format json`, takes the records an FFI program's wrapper
+// writes of its warnings and errors (ffirun.Check).
+func checkFile(absPath string, warn vmhost.Option, records io.Writer) error {
 	opts := []vmhost.Option{warn}
 	if checkHints {
 		opts = append(opts, vmhost.WithHints())
@@ -563,7 +566,7 @@ func checkFile(absPath string, warn vmhost.Option) error {
 		return err
 	}
 	if !res.FastPath {
-		return ffirun.Check(res, absPath)
+		return ffirun.Check(res, absPath, records)
 	}
 	return vmhost.Check(absPath, append(opts, vmhost.WithCache(cache))...)
 }
