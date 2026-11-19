@@ -4292,6 +4292,19 @@ end
 	}
 }
 
+// A struct destructuring statement written bare is laid out by width
+// alone: a line break after its `{` is not kept, as it is in other struct
+// patterns (emitPatternBinding). Written in parentheses, it is a pattern
+// binding and keeps the break.
+func TestFormat_StructDestructure_FlattensABreakAfterTheBrace(t *testing.T) {
+	formatsKeepingMeaning(t,
+		"fn main()\n    {\n        x:,\n        y: b\n    } = point\nend\n",
+		"fn main()\n    {x:, y: b} = point\nend\n")
+	formatsKeepingMeaning(t,
+		"fn main()\n    ({\n        x:,\n        y: b\n    }) = point\nend\n",
+		"fn main()\n    ({\n        x:,\n        y: b,\n    }) = point\nend\n")
+}
+
 func TestFormat_DistinctDestructure(t *testing.T) {
 	// Distinct type unwrap: TypeName(binding) = expr.
 	src := `fn main()

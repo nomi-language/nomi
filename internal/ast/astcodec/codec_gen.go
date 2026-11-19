@@ -608,169 +608,155 @@ func (e *Encoder) value(v any) {
 		} else if e.ptr(v) {
 			e.structStructDef(v)
 		}
-	case *ast.StructDestructure:
-		e.uint(87)
-		if v == nil {
-			e.uint(0)
-		} else if e.ptr(v) {
-			e.structStructDestructure(v)
-		}
 	case *ast.StructField:
-		e.uint(88)
+		e.uint(87)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStructField(v)
 		}
 	case *ast.StructLit:
-		e.uint(89)
+		e.uint(88)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStructLit(v)
 		}
 	case *ast.StructPattern:
-		e.uint(90)
+		e.uint(89)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structStructPattern(v)
 		}
 	case *ast.Subtests:
-		e.uint(91)
+		e.uint(90)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structSubtests(v)
 		}
 	case *ast.TaggedString:
-		e.uint(92)
+		e.uint(91)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTaggedString(v)
 		}
 	case *ast.Tap:
-		e.uint(93)
+		e.uint(92)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTap(v)
 		}
 	case *ast.TestDecl:
-		e.uint(94)
+		e.uint(93)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTestDecl(v)
 		}
 	case *ast.Then:
-		e.uint(95)
+		e.uint(94)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structThen(v)
 		}
 	case *ast.Todo:
-		e.uint(96)
+		e.uint(95)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTodo(v)
 		}
 	case *ast.TriviaCarrier:
-		e.uint(97)
+		e.uint(96)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTriviaCarrier(v)
 		}
 	case *ast.TryOp:
-		e.uint(98)
+		e.uint(97)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTryOp(v)
 		}
-	case *ast.TupleDestructure:
-		e.uint(99)
-		if v == nil {
-			e.uint(0)
-		} else if e.ptr(v) {
-			e.structTupleDestructure(v)
-		}
 	case *ast.TupleLit:
-		e.uint(100)
+		e.uint(98)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTupleLit(v)
 		}
 	case *ast.TuplePattern:
-		e.uint(101)
+		e.uint(99)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTuplePattern(v)
 		}
 	case *ast.TypeAlias:
-		e.uint(102)
+		e.uint(100)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTypeAlias(v)
 		}
 	case *ast.TypeDef:
-		e.uint(103)
+		e.uint(101)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTypeDef(v)
 		}
 	case *ast.TypeIdent:
-		e.uint(104)
+		e.uint(102)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structTypeIdent(v)
 		}
 	case *ast.Unary:
-		e.uint(105)
+		e.uint(103)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structUnary(v)
 		}
 	case *ast.UncheckedRefinement:
-		e.uint(106)
+		e.uint(104)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structUncheckedRefinement(v)
 		}
 	case *ast.Unreachable:
-		e.uint(107)
+		e.uint(105)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structUnreachable(v)
 		}
 	case *ast.Unwrap:
-		e.uint(108)
+		e.uint(106)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structUnwrap(v)
 		}
 	case *ast.WildcardPattern:
-		e.uint(109)
+		e.uint(107)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
 			e.structWildcardPattern(v)
 		}
 	case *ast.With:
-		e.uint(110)
+		e.uint(108)
 		if v == nil {
 			e.uint(0)
 		} else if e.ptr(v) {
@@ -1804,18 +1790,6 @@ func (d *Decoder) value() any {
 	case 87:
 		p, fresh := d.ptr()
 		if p != nil {
-			return p.(*ast.StructDestructure)
-		}
-		if !fresh {
-			return (*ast.StructDestructure)(nil)
-		}
-		x := new(ast.StructDestructure)
-		d.refs = append(d.refs, x)
-		d.structStructDestructure(x)
-		return x
-	case 88:
-		p, fresh := d.ptr()
-		if p != nil {
 			return p.(*ast.StructField)
 		}
 		if !fresh {
@@ -1825,7 +1799,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStructField(x)
 		return x
-	case 89:
+	case 88:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StructLit)
@@ -1837,7 +1811,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStructLit(x)
 		return x
-	case 90:
+	case 89:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.StructPattern)
@@ -1849,7 +1823,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structStructPattern(x)
 		return x
-	case 91:
+	case 90:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Subtests)
@@ -1861,7 +1835,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structSubtests(x)
 		return x
-	case 92:
+	case 91:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TaggedString)
@@ -1873,7 +1847,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTaggedString(x)
 		return x
-	case 93:
+	case 92:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Tap)
@@ -1885,7 +1859,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTap(x)
 		return x
-	case 94:
+	case 93:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TestDecl)
@@ -1897,7 +1871,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTestDecl(x)
 		return x
-	case 95:
+	case 94:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Then)
@@ -1909,7 +1883,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structThen(x)
 		return x
-	case 96:
+	case 95:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Todo)
@@ -1921,7 +1895,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTodo(x)
 		return x
-	case 97:
+	case 96:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TriviaCarrier)
@@ -1933,7 +1907,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTriviaCarrier(x)
 		return x
-	case 98:
+	case 97:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TryOp)
@@ -1945,19 +1919,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTryOp(x)
 		return x
-	case 99:
-		p, fresh := d.ptr()
-		if p != nil {
-			return p.(*ast.TupleDestructure)
-		}
-		if !fresh {
-			return (*ast.TupleDestructure)(nil)
-		}
-		x := new(ast.TupleDestructure)
-		d.refs = append(d.refs, x)
-		d.structTupleDestructure(x)
-		return x
-	case 100:
+	case 98:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TupleLit)
@@ -1969,7 +1931,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTupleLit(x)
 		return x
-	case 101:
+	case 99:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TuplePattern)
@@ -1981,7 +1943,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTuplePattern(x)
 		return x
-	case 102:
+	case 100:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TypeAlias)
@@ -1993,7 +1955,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTypeAlias(x)
 		return x
-	case 103:
+	case 101:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TypeDef)
@@ -2005,7 +1967,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTypeDef(x)
 		return x
-	case 104:
+	case 102:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.TypeIdent)
@@ -2017,7 +1979,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structTypeIdent(x)
 		return x
-	case 105:
+	case 103:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Unary)
@@ -2029,7 +1991,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structUnary(x)
 		return x
-	case 106:
+	case 104:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.UncheckedRefinement)
@@ -2041,7 +2003,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structUncheckedRefinement(x)
 		return x
-	case 107:
+	case 105:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Unreachable)
@@ -2053,7 +2015,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structUnreachable(x)
 		return x
-	case 108:
+	case 106:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.Unwrap)
@@ -2065,7 +2027,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structUnwrap(x)
 		return x
-	case 109:
+	case 107:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.WildcardPattern)
@@ -2077,7 +2039,7 @@ func (d *Decoder) value() any {
 		d.refs = append(d.refs, x)
 		d.structWildcardPattern(x)
 		return x
-	case 110:
+	case 108:
 		p, fresh := d.ptr()
 		if p != nil {
 			return p.(*ast.With)
@@ -6653,51 +6615,6 @@ func (e *Encoder) StructStructDef(x *ast.StructDef) { e.structStructDef(x) }
 // StructStructDef reads into *x what Encoder.StructStructDef wrote.
 func (d *Decoder) StructStructDef(x *ast.StructDef) { d.structStructDef(x) }
 
-func (e *Encoder) structStructDestructure(x *ast.StructDestructure) {
-	e.structTriviaCarrier(&x.TriviaCarrier)
-	e.structSpanCarrier(&x.SpanCarrier)
-	e.len(x.Fields == nil, len(x.Fields))
-	if len(x.Fields) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Fields)), len(x.Fields), "[]ast.StructPatternField") {
-		for i1 := range x.Fields {
-			e.structStructPatternField(&x.Fields[i1])
-		}
-	}
-	e.value(x.Value)
-	e.int(int64(x.Line))
-	e.int(int64(x.Col))
-}
-
-func (d *Decoder) structStructDestructure(x *ast.StructDestructure) {
-	d.structTriviaCarrier(&x.TriviaCarrier)
-	d.structSpanCarrier(&x.SpanCarrier)
-	if n2 := d.sharedLen(); n2 == 0 {
-		x.Fields = []ast.StructPatternField{}
-	} else if n2 > 0 {
-		if r4, fresh5 := d.ptr(); !fresh5 {
-			x.Fields = d.sharedSliceSast_StructPatternField(r4, n2)
-		} else {
-			d.fits(n2)
-			x6 := make([]ast.StructPatternField, n2)
-			d.refs = append(d.refs, x6)
-			for i3 := range x6 {
-				d.structStructPatternField(&x6[i3])
-			}
-			x.Fields = x6
-		}
-	}
-	if v7 := d.value(); v7 != nil {
-		x.Value = v7.(ast.Node)
-	}
-	x.Line = int(d.int())
-	x.Col = int(d.int())
-}
-
-// StructStructDestructure writes *x in place.
-func (e *Encoder) StructStructDestructure(x *ast.StructDestructure) { e.structStructDestructure(x) }
-
-// StructStructDestructure reads into *x what Encoder.StructStructDestructure wrote.
-func (d *Decoder) StructStructDestructure(x *ast.StructDestructure) { d.structStructDestructure(x) }
-
 func (e *Encoder) structStructField(x *ast.StructField) {
 	e.structSpanCarrier(&x.SpanCarrier)
 	e.string(string(x.Name))
@@ -7416,94 +7333,6 @@ func (e *Encoder) StructTryOp(x *ast.TryOp) { e.structTryOp(x) }
 
 // StructTryOp reads into *x what Encoder.StructTryOp wrote.
 func (d *Decoder) StructTryOp(x *ast.TryOp) { d.structTryOp(x) }
-
-func (e *Encoder) structTupleDestructure(x *ast.TupleDestructure) {
-	e.structTriviaCarrier(&x.TriviaCarrier)
-	e.structSpanCarrier(&x.SpanCarrier)
-	e.len(x.Bindings == nil, len(x.Bindings))
-	if len(x.Bindings) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Bindings)), len(x.Bindings), "[]*ast.Ident") {
-		for i1 := range x.Bindings {
-			if x.Bindings[i1] == nil {
-				e.uint(0)
-			} else if e.ptr(x.Bindings[i1]) {
-				e.structIdent(x.Bindings[i1])
-			}
-		}
-	}
-	e.len(x.Discards == nil, len(x.Discards))
-	if len(x.Discards) > 0 && e.slice(unsafe.Pointer(unsafe.SliceData(x.Discards)), len(x.Discards), "[]*ast.WildcardPattern") {
-		for i10 := range x.Discards {
-			if x.Discards[i10] == nil {
-				e.uint(0)
-			} else if e.ptr(x.Discards[i10]) {
-				e.structWildcardPattern(x.Discards[i10])
-			}
-		}
-	}
-	e.value(x.Value)
-	e.int(int64(x.Line))
-	e.int(int64(x.Col))
-}
-
-func (d *Decoder) structTupleDestructure(x *ast.TupleDestructure) {
-	d.structTriviaCarrier(&x.TriviaCarrier)
-	d.structSpanCarrier(&x.SpanCarrier)
-	if n2 := d.sharedLen(); n2 == 0 {
-		x.Bindings = []*ast.Ident{}
-	} else if n2 > 0 {
-		if r4, fresh5 := d.ptr(); !fresh5 {
-			x.Bindings = d.sharedSliceSPast_Ident(r4, n2)
-		} else {
-			d.fits(n2)
-			x6 := make([]*ast.Ident, n2)
-			d.refs = append(d.refs, x6)
-			for i3 := range x6 {
-				if p7, fresh8 := d.ptr(); p7 != nil {
-					x6[i3] = p7.(*ast.Ident)
-				} else if fresh8 {
-					x9 := new(ast.Ident)
-					d.refs = append(d.refs, x9)
-					d.structIdent(x9)
-					x6[i3] = x9
-				}
-			}
-			x.Bindings = x6
-		}
-	}
-	if n11 := d.sharedLen(); n11 == 0 {
-		x.Discards = []*ast.WildcardPattern{}
-	} else if n11 > 0 {
-		if r13, fresh14 := d.ptr(); !fresh14 {
-			x.Discards = d.sharedSliceSPast_WildcardPattern(r13, n11)
-		} else {
-			d.fits(n11)
-			x15 := make([]*ast.WildcardPattern, n11)
-			d.refs = append(d.refs, x15)
-			for i12 := range x15 {
-				if p16, fresh17 := d.ptr(); p16 != nil {
-					x15[i12] = p16.(*ast.WildcardPattern)
-				} else if fresh17 {
-					x18 := new(ast.WildcardPattern)
-					d.refs = append(d.refs, x18)
-					d.structWildcardPattern(x18)
-					x15[i12] = x18
-				}
-			}
-			x.Discards = x15
-		}
-	}
-	if v19 := d.value(); v19 != nil {
-		x.Value = v19.(ast.Node)
-	}
-	x.Line = int(d.int())
-	x.Col = int(d.int())
-}
-
-// StructTupleDestructure writes *x in place.
-func (e *Encoder) StructTupleDestructure(x *ast.TupleDestructure) { e.structTupleDestructure(x) }
-
-// StructTupleDestructure reads into *x what Encoder.StructTupleDestructure wrote.
-func (d *Decoder) StructTupleDestructure(x *ast.TupleDestructure) { d.structTupleDestructure(x) }
 
 func (e *Encoder) structTupleLit(x *ast.TupleLit) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
@@ -8555,14 +8384,6 @@ func (d *Decoder) sharedSliceSPast_ImportStmt(r any, n int) []*ast.ImportStmt {
 	return v
 }
 
-func (d *Decoder) sharedSliceSPast_WildcardPattern(r any, n int) []*ast.WildcardPattern {
-	v, ok := r.([]*ast.WildcardPattern)
-	if !ok || len(v) != n {
-		d.fail("a shared slice of another type or length")
-	}
-	return v
-}
-
 func (d *Decoder) sharedSliceSast_AttachedTest(r any, n int) []ast.AttachedTest {
 	v, ok := r.([]ast.AttachedTest)
 	if !ok || len(v) != n {
@@ -8844,7 +8665,6 @@ var forms = []any{
 	ast.StringText{},
 	(*ast.StringText)(nil),
 	(*ast.StructDef)(nil),
-	(*ast.StructDestructure)(nil),
 	(*ast.StructField)(nil),
 	(*ast.StructLit)(nil),
 	(*ast.StructPattern)(nil),
@@ -8856,7 +8676,6 @@ var forms = []any{
 	(*ast.Todo)(nil),
 	(*ast.TriviaCarrier)(nil),
 	(*ast.TryOp)(nil),
-	(*ast.TupleDestructure)(nil),
 	(*ast.TupleLit)(nil),
 	(*ast.TuplePattern)(nil),
 	(*ast.TypeAlias)(nil),
@@ -8872,4 +8691,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "544204886eda1017"
+const CodecDigest = "92c818b7712ea31a"

@@ -26,7 +26,7 @@ func TestEveryNodeTypeHasAForm(t *testing.T) {
 			missing = append(missing, node)
 		}
 	})
-	if len(inAST) < 100 {
+	if len(inAST) < 90 {
 		t.Fatalf("ast.NodeTypes lists only %d node types", len(inAST))
 	}
 	if len(missing) > 0 {

@@ -140,8 +140,6 @@ var operandFields = map[string]map[string]operandRule{
 	"PatternBinding":      {"Pattern": evalNames, "Value": evalNow, "Else": evalLater},
 	"PatternDestructure":  {"Pattern": evalNames, "Value": evalNow},
 	"Return":              {"Value": evalNow},
-	"StructDestructure":   {"Fields": evalNames, "Value": evalNow},
-	"TupleDestructure":    {"Bindings": evalNames, "Discards": evalNames, "Value": evalNow},
 	"With":                {"Target": evalNames, "Value": evalNow},
 	// `subtests` runs its name and body once per row.
 	"Subtests":      {"Rows": evalLater, "Pattern": evalNames, "Name": evalLater, "Body": evalLater},

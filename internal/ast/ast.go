@@ -1754,60 +1754,6 @@ type Binding struct {
 func (*Binding) NodeType() string { return "Binding" }
 func (n *Binding) LineNum() int   { return n.Line }
 
-// TupleDestructure binds tuple elements to names: (x, y) = expr
-type TupleDestructure struct {
-	TriviaCarrier
-	SpanCarrier
-	Bindings []*Ident // binding identifiers, nil for wildcard "_"
-	// Discards holds the `_` of each nil entry of Bindings, in order.
-	Discards []*WildcardPattern
-	Value    Node
-	Line     int
-	Col      int
-}
-
-func (*TupleDestructure) NodeType() string { return "TupleDestructure" }
-func (n *TupleDestructure) LineNum() int   { return n.Line }
-
-// StructDestructure binds struct fields to names: .{x, y} = expr or .{x: a, y: b} = expr
-type StructDestructure struct {
-	TriviaCarrier
-	SpanCarrier
-	Fields []StructPatternField // reuse existing type: Name, Binding, Pattern
-	Value  Node
-	Line   int
-	Col    int
-}
-
-func (*StructDestructure) NodeType() string { return "StructDestructure" }
-func (n *StructDestructure) LineNum() int   { return n.Line }
-
-// Pattern is the anonymous struct pattern n's binding side is: n's fields,
-// at n's position. It is a new node on each call, so nothing records a
-// fact under it; the checker records the statement's under n.
-func (n *StructDestructure) Pattern() *StructPattern {
-	return &StructPattern{SpanCarrier: n.SpanCarrier, Fields: n.Fields, Line: n.Line, Col: n.Col}
-}
-
-// Pattern is the tuple pattern n's binding side is: an IdentPattern for each
-// name, at the name's position, and the WildcardPattern of each `_`. Its
-// nodes other than the discards are new on each call, so nothing records a
-// fact under them; the checker records the statement's under n and each
-// name's under its Ident.
-func (n *TupleDestructure) Pattern() *TuplePattern {
-	parts := make([]Node, len(n.Bindings))
-	discard := 0
-	for i, b := range n.Bindings {
-		if b == nil {
-			parts[i] = n.Discards[discard]
-			discard++
-			continue
-		}
-		parts[i] = &IdentPattern{SpanCarrier: b.SpanCarrier, Name: b.Name, Line: b.Line, Col: b.Col}
-	}
-	return &TuplePattern{SpanCarrier: n.SpanCarrier, Patterns: parts, Line: n.Line, Col: n.Col}
-}
-
 // PatternDestructure binds a general pattern using assertion semantics:
 //
 //	assert pattern = expr
@@ -1829,18 +1775,20 @@ type PatternDestructure struct {
 func (*PatternDestructure) NodeType() string { return "PatternDestructure" }
 func (n *PatternDestructure) LineNum() int   { return n.Line }
 
-// PatternBinding binds a pattern none of the destructure shapes above
-// spells, optionally followed by an `else` branch that runs when the value
-// does not match:
+// PatternBinding binds a pattern, optionally followed by an `else` branch
+// that runs when the value does not match:
 //
+//	(a, _) = pair
+//	{x:, y: b} = point
 //	Some(email) = user.email else { return Err("no email") }
 //	Ok(user) = load(id) else {
 //	    Err(e) -> return Err("loading: ${e}")
 //	}
 //
 // The names the pattern binds are in scope for the rest of the enclosing
-// block. A destructure shape followed by `else` (`Some(x) = v else { ... }`,
-// which without `else` is a DistinctDestructure) is a PatternBinding too.
+// block. A distinct destructure's shape followed by `else` (`Some(x) = v
+// else { ... }`, which without `else` is a DistinctDestructure) is a
+// PatternBinding too.
 type PatternBinding struct {
 	TriviaCarrier
 	SpanCarrier
