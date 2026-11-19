@@ -124,10 +124,14 @@ impl Display for Job
 end
 
 fn main()
-    io.print([1, 2])
+    io.print(show(Job{program: "ls"}))
+end
+
+fn show(d: Display) -> String
+    "${d}"
 end
 `, "main.nomi:12:12: this module's own code reaches std::process, and [capabilities.self] allows it only std::io\n" +
-			"main.nomi:12:12: help: reached from `main`; `main` displays a value, and any value may be displayed, so `impl Display for Job` counts\n" +
+			"main.nomi:12:12: help: reached from `main`; `main` calls `show`; `show` displays a value that may be or hold a `Job`, so `impl Display for Job` counts\n" +
 			"main.nomi:12:12: help: add \"std::process\" to std under [capabilities.self] in nomi.toml, or remove the call"},
 		{"a once", `import
     std::fs
