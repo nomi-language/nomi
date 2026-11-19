@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/stdlibadapters"
@@ -37,6 +38,11 @@ import (
 // function used as a value, a project's binding) is named by the std module
 // that declares it, which is its key's module path (`fs/host.read`) or the
 // intrinsic's `std` when its key does not start with one.
+//
+// StdOutsideCrossings walks the same way from std functions, and answers
+// which of them a call from outside std would be an outside call to, and
+// OutsideHostOf which std `host fn` is an outside crossing itself: the
+// stdlib reference marks those functions (cmd/nomi-docgen, "Outside calls").
 //
 // The environment and the arguments cross no call: the machine hands them
 // to the entry's boot as a Startup (boot.go). An entry boot that takes one
@@ -316,70 +322,9 @@ func (o *OutsideWalk) Reaches(key func(call int) string) []FuncReach {
 // the program never takes counts, and each Chain is the path by which the
 // walk first reached the function holding the call.
 func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (isOutside bool, std string)) *OutsideWalk {
-	m := NewProgram(entry, mods, io.Discard)
-	w := reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, rootKind: rootKind,
-		parent: map[*ir.Func]*ir.Func{}, kinds: map[*ir.Func]EdgeKind{}, edges: map[*ir.Func][]reachEdge{}}
-	reached, _ := w.run(roots, boots)
-	order := inOrder(reached)
-
-	type crossing struct {
-		call *ir.Call
-		std  string
-	}
-	crossings := func(f *ir.Func) []crossing {
-		var out []crossing
-		note := func(c *ir.Call) {
-			if c == nil || c.Form() != ir.CalleeDirect || !c.Crosses() {
-				return
-			}
-			if isOutside, std := m.crossingWorld(c.Callee().Name(), other); isOutside {
-				out = append(out, crossing{c, std})
-			}
-		}
-		for _, b := range f.Blocks() {
-			for _, in := range b.Instrs() {
-				switch n := in.(type) {
-				case *ir.Call:
-					note(n)
-				case *ir.Defer:
-					note(n.Call())
-				}
-			}
-		}
-		return out
-	}
-
-	// Each std function's outside crossing reached without leaving std:
-	// the first the function itself makes, or else one a std function it
-	// reaches makes, spread back along the edges between std functions in
-	// position order.
-	beneath := map[*ir.Func]string{}
-	callers := map[*ir.Func][]*ir.Func{}
-	var spread []*ir.Func
-	for _, f := range order {
-		if !f.Pos().Stdlib() {
-			continue
-		}
-		for _, e := range w.edges[f] {
-			if e.to.Pos().Stdlib() {
-				callers[e.to] = append(callers[e.to], f)
-			}
-		}
-		if cs := crossings(f); len(cs) > 0 {
-			beneath[f] = cs[0].call.Callee().Name()
-			spread = append(spread, f)
-		}
-	}
-	for len(spread) > 0 {
-		g := spread[0]
-		spread = spread[1:]
-		for _, f := range callers[g] {
-			if _, done := beneath[f]; !done {
-				beneath[f] = beneath[g]
-				spread = append(spread, f)
-			}
-		}
-	}
+	o := walkOutside(entry, mods, roots, rootKind, boots, other)
+	m, w, reached, order, beneath := o.m, o.w, o.reached, o.order, o.beneath
+	crossings := o.crossings
 
 	chain := func(f *ir.Func) []ChainStep {
 		var steps []ChainStep
@@ -457,6 +402,140 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 	}
 	return walk
 }
+
+// outsideWalk is one reach walk with the outside crossings it found:
+// ReachedOutsideCalls reads it from a program's roots, StdOutsideCrossings
+// from std functions.
+type outsideWalk struct {
+	m       *Machine
+	w       *reachWalk
+	other   func(key string) (isOutside bool, std string)
+	reached map[*ir.Func]bool
+	order   []*ir.Func
+	// beneath is each reached std function's outside crossing reached
+	// without leaving std: the first the function itself makes, or else
+	// one a std function it reaches makes, spread back along the edges
+	// between std functions in position order.
+	beneath map[*ir.Func]string
+}
+
+// crossing is a call that crosses into Go and is an outside call, with the
+// std module that declares it (crossingWorld).
+type crossing struct {
+	call *ir.Call
+	std  string
+}
+
+// walkOutside walks from roots, each of rootKind, and boots, and finds the
+// outside crossing each std function it reaches makes or reaches.
+func walkOutside(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (isOutside bool, std string)) *outsideWalk {
+	m := NewProgram(entry, mods, io.Discard)
+	w := &reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, rootKind: rootKind,
+		parent: map[*ir.Func]*ir.Func{}, kinds: map[*ir.Func]EdgeKind{}, edges: map[*ir.Func][]reachEdge{}}
+	reached, _ := w.run(roots, boots)
+	o := &outsideWalk{m: m, w: w, other: other, reached: reached, order: inOrder(reached), beneath: map[*ir.Func]string{}}
+	callers := map[*ir.Func][]*ir.Func{}
+	var spread []*ir.Func
+	for _, f := range o.order {
+		if !f.Pos().Stdlib() {
+			continue
+		}
+		for _, e := range w.edges[f] {
+			if e.to.Pos().Stdlib() {
+				callers[e.to] = append(callers[e.to], f)
+			}
+		}
+		if cs := o.crossings(f); len(cs) > 0 {
+			o.beneath[f] = cs[0].call.Callee().Name()
+			spread = append(spread, f)
+		}
+	}
+	for len(spread) > 0 {
+		g := spread[0]
+		spread = spread[1:]
+		for _, f := range callers[g] {
+			if _, done := o.beneath[f]; !done {
+				o.beneath[f] = o.beneath[g]
+				spread = append(spread, f)
+			}
+		}
+	}
+	return o
+}
+
+// crossings is each outside crossing f makes itself, in instruction order.
+func (o *outsideWalk) crossings(f *ir.Func) []crossing {
+	var out []crossing
+	note := func(c *ir.Call) {
+		if c == nil || c.Form() != ir.CalleeDirect || !c.Crosses() {
+			return
+		}
+		if isOutside, std := o.m.crossingWorld(c.Callee().Name(), o.other); isOutside {
+			out = append(out, crossing{c, std})
+		}
+	}
+	for _, b := range f.Blocks() {
+		for _, in := range b.Instrs() {
+			switch n := in.(type) {
+			case *ir.Call:
+				note(n)
+			case *ir.Defer:
+				note(n.Call())
+			}
+		}
+	}
+	return out
+}
+
+// StdOutside is what makes a call to a std function, from code outside std,
+// an outside call (ReachedOutsideCalls).
+type StdOutside struct {
+	// Std names the call: the std module that declares the function, as
+	// an import names it after `std::` (`fs`, `fs::testing`).
+	Std string
+	// Crossing is the first outside crossing the function reaches without
+	// leaving std (`fs/host.read_text`).
+	Crossing string
+}
+
+// StdOutsideCrossings is each of roots, std functions, that reaches an
+// outside crossing without leaving std, as ReachedOutsideCalls names a
+// call to it from code outside std. It is ReachedOutsideCalls' walk from
+// roots alone, so it over-approximates as that does. other answers a
+// crossing neither an intrinsic nor a std row answers (crossingWorld).
+func StdOutsideCrossings(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, other func(key string) (isOutside bool, std string)) map[*ir.Func]StdOutside {
+	o := walkOutside(entry, mods, roots, EdgeRoot, nil, other)
+	out := map[*ir.Func]StdOutside{}
+	for _, f := range roots {
+		if key, ok := o.beneath[f]; ok {
+			out[f] = StdOutside{Std: stdModuleOf(f.Pos().File()), Crossing: key}
+		}
+	}
+	return out
+}
+
+// OutsideHostOf is the outside crossing that the std module std's own
+// `host fn` qualified is (`io` and `print`, `instant` and `Instant.now`), or
+// "" when a call to it is no outside call. std is the module as an import
+// names it after `std::`, and qualified is the function's name, after its
+// owner type's for a type's function. A std binding row is keyed by the
+// module's path and the qualified name (`instant.Instant.now`), and an
+// intrinsic by the key its table gives it, with its std naming the module
+// (`Task.spawn` in std::tasks). other answers a key neither an intrinsic
+// nor a std row does, as for crossingWorld.
+func OutsideHostOf(std, qualified string, other func(key string) (isOutside bool, std string)) string {
+	m := hostsMachine()
+	for _, key := range []string{strings.ReplaceAll(std, "::", "/") + "." + qualified, qualified} {
+		if isOutside, declaredIn := m.crossingWorld(key, other); isOutside && declaredIn == std {
+			return key
+		}
+	}
+	return ""
+}
+
+// hostsMachine is a machine with no program, built once, whose table of
+// intrinsics crossingWorld reads.
+var hostsMachine = sync.OnceValue(func() *Machine { return NewProgram(nil, nil, io.Discard) })
 
 // funcBefore orders functions by position, then name.
 func funcBefore(a, b *ir.Func) bool {

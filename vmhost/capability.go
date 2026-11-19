@@ -13,7 +13,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/capability"
-	"github.com/nomi-language/nomi/internal/compilerhosts"
 	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -479,12 +478,7 @@ func (p *Program) walk(r Roots) Walk {
 	if len(roots) == 0 && len(boots) == 0 {
 		return w
 	}
-	w.reach = vm.ReachedOutsideCalls(p.entry, p.res.IRModules(), roots, kind, boots, func(key string) (bool, string) {
-		if isOutside, known := compilerhosts.Outside(key); known {
-			return isOutside, "compiler"
-		}
-		return true, ""
-	})
+	w.reach = vm.ReachedOutsideCalls(p.entry, p.res.IRModules(), roots, kind, boots, compilerCrossing)
 	calls := w.reach.Calls
 	out := make([]OutsideCall, len(calls))
 	modules := map[string]string{}
