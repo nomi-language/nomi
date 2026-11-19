@@ -163,7 +163,7 @@ func (bl *irScalarBuilder) elemOrdering(at ast.Node, a, b ir.Temp, k kind, kt an
 	case p.sibling != nil:
 		call = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, p.sibling, a, b)
 	case p.local != nil:
-		call = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym(p.local, k.nomi()+"."+p.local.name), a, b)
+		call = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irImplSym(p.local), a, b)
 	case p.std.irBody == nil:
 		call = ir.NewHostCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym(p.std, p.std.key), a, b)
 	default:
