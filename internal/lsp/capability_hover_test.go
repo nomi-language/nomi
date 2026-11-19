@@ -19,7 +19,7 @@ import (
 )
 
 // reachLines are the lines of a hover that say what a call reaches
-// outside the machine (loweringChecks.reachedAt).
+// outside the machine (loweringChecks.reachedIn, hoverdoc.AppendReach).
 func reachLines(hover string) []string {
 	var out []string
 	for _, line := range strings.Split(hover, "\n") {

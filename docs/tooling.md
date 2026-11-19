@@ -2171,7 +2171,9 @@ implicit:
   `go:lib.example/pg/goside`". The line comes from the last lowering of an
   open file whose program reaches the call, so it shows in every file of
   the program and in a dependency's file too, once the lowering the server
-  runs in the background after an open or an edit has finished.
+  runs in the background after an open or an edit has finished. The
+  editors on nomi-lang.org show the same line, from a lowering of the
+  block's program.
 
 **Quick fixes.** They include:
 

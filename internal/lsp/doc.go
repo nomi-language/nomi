@@ -152,9 +152,11 @@
 // of a program opened from its record, which lowers from the record's kept
 // lowering as soon as the program opens, and again after each edit
 // (vmhost's checklowering_stored.go). Hover on a callee adds its line
-// (loweringChecks.reachedAt): from the document's own run when it lowered
-// the text shown, else from another open document's run whose program
-// reaches the file, when the file is as on disk, which that lowering read.
+// through hoverdoc.AppendReach, which the tour's editors use too, from the
+// calls loweringChecks.reachedIn gives: the document's own run's when it
+// lowered the text shown, then another open document's run's in the file,
+// whose program reaches it, when the file is as on disk, which that
+// lowering read.
 // Hover does not wait for a run, as the published diagnostics do not: a
 // hover before the run of the text shown has finished has no line, and
 // the first hover after it has one. Another document of a program opened

@@ -547,6 +547,37 @@ std = ["std::io"]
 Total: 59.97
 -->
 
+Hovering a call that reaches outside the program, here and in your
+editor, says what it reaches and whether `nomi.toml` allows it. Hover over
+`read_text`:
+
+```nomi-run
+// FILE: main.nomi
+import
+    std::fs
+    std::io
+end
+
+fn main()
+    notes = fs.read_text("notes.txt") |> Result.with_default("") |> String.trim()
+    io.print(notes)
+end
+
+// FILE: notes.txt
+Buy milk.
+
+// FILE: nomi.toml
+[module]
+name = "notes"
+entry_points = ["main"]
+
+[capabilities.self]
+std = ["std::io", "std::fs"]
+```
+<!-- expect
+Buy milk.
+-->
+
 A `[capabilities.deps]` table holds the code of the modules the project
 depends on, and under `[capabilities.deps.modules]` each dependency gets a
 list of its own, for the calls its own files make. Here `app` holds its

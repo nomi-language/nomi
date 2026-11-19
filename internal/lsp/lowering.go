@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -107,7 +106,7 @@ type loweringChecks struct {
 	// (problemDiagnosticsAndFixes), manifestFixes the errors it found in
 	// each nomi.toml that carry a fix, by the nomi.toml's URI
 	// (manifestFixesIn), and reached the outside calls its program
-	// reaches, which hover shows (reachedAt).
+	// reaches, which hover shows (reachedIn).
 	docs          map[string][]protocol.Diagnostic
 	fixes         map[string][]parser.ParseError
 	manifestFixes map[string]map[string][]parser.ParseError
@@ -247,35 +246,24 @@ func (c *loweringChecks) manifestFixesIn(uri string) []parser.ParseError {
 	return out
 }
 
-// reachedAt is the hover line of each outside call at pos, a 1-based line
-// and byte column in uri, whose text is content, on the token that starts
-// at tok: a call whose callee holds pos, or one with no callee in source
-// (a `go` binding's declaration) that starts where the token does. The
-// lines are from uri's own last run when it lowered content, then from
-// each other document's last run that reached the file, which that
-// lowering read from disk, when content is the file on disk. Each line is
-// given once.
-func (c *loweringChecks) reachedAt(uri, content string, pos, tok analysis.Pos) []string {
+// reachedIn is the outside calls a hover in uri, whose text is content,
+// may show (hoverdoc.AppendReach): those uri's own last run found when it
+// lowered content, then those each other document's last run found in the
+// file, which that lowering read from disk, when content is the file on
+// disk.
+func (c *loweringChecks) reachedIn(uri, content string) []analyzedlowering.Reached {
 	path := uriToPath(uri)
-	holds := func(r analyzedlowering.Reached) bool {
-		before := func(l1, c1, l2, c2 int) bool { return l1 < l2 || l1 == l2 && c1 < c2 }
-		at := !before(pos.Line, pos.Col, r.Line, r.Col) && before(pos.Line, pos.Col, r.EndLine, r.EndCol) ||
-			r.EndLine == r.Line && r.EndCol == r.Col && tok.Line == r.Line && tok.Col == r.Col
-		return at && (r.Path == path || filepath.Base(r.Path) == filepath.Base(path) && samePath(r.Path, path))
-	}
 	c.mu.Lock()
-	var own, others []string
+	var own, others []analyzedlowering.Reached
 	for u, run := range c.reached {
-		if u == uri && run.content != content {
-			continue
-		}
-		for _, r := range run.calls {
-			switch {
-			case !holds(r):
-			case u == uri:
-				own = append(own, r.Text)
-			default:
-				others = append(others, r.Text)
+		switch {
+		case u == uri && run.content == content:
+			own = append(own, run.calls...)
+		case u != uri:
+			for _, r := range run.calls {
+				if inFile(r.Path, path) {
+					others = append(others, r)
+				}
 			}
 		}
 	}
@@ -285,13 +273,13 @@ func (c *loweringChecks) reachedAt(uri, content string, pos, tok analysis.Pos) [
 			others = nil
 		}
 	}
-	var out []string
-	for _, text := range append(own, others...) {
-		if !slices.Contains(out, text) {
-			out = append(out, text)
-		}
-	}
-	return out
+	return append(own, others...)
+}
+
+// inFile reports whether a call's path, as a lowering names its file, is
+// the file at path.
+func inFile(callPath, path string) bool {
+	return callPath == path || filepath.Base(callPath) == filepath.Base(path) && samePath(callPath, path)
 }
 
 // stopTimer drops uri's debounced run, if one is waiting. c.mu is held.
