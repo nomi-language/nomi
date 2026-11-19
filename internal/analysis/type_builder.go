@@ -1268,6 +1268,9 @@ func buildStructType(fa *FileAnalysis, reg *TypeRegistry, n *ast.StructDef) []Ty
 	st.TypeParams = typeParamNames(n.TypeParams)
 	st.TypeParamDefs = typeParamDefsFromMap(n.TypeParams, tp)
 	structBuilt(st)
+	if path := valueCycle(st); path != nil {
+		errs = append(errs, valueCycleError("struct", n.Name, n.Line, n.Col, path))
+	}
 	sym.Type = st
 	return errs
 }
@@ -1392,6 +1395,9 @@ func buildEnumType(fa *FileAnalysis, reg *TypeRegistry, n *ast.EnumDef) []TypeEr
 	et.TypeParams = typeParamNames(n.TypeParams)
 	et.TypeParamDefs = typeParamDefsFromMap(n.TypeParams, tp)
 	enumBuilt(et)
+	if path := valueCycle(et); path != nil {
+		errs = append(errs, valueCycleError("enum", n.Name, n.Line, n.Col, path))
+	}
 	sym.Type = et
 
 	// Build the enum's own type expression for variant return types.
@@ -1532,6 +1538,9 @@ func buildTypeDef(fa *FileAnalysis, reg *TypeRegistry, n *ast.TypeDef) []TypeErr
 			errs = append(errs, distinctCycleError(n, path))
 		} else {
 			dt.Inner = resolved
+			if path := valueCycle(dt); path != nil {
+				errs = append(errs, valueCycleError("type", n.Name, n.Line, n.Col, path))
+			}
 		}
 	}
 	// A refinement's parents after the first. One that names a type, or

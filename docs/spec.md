@@ -1209,6 +1209,14 @@ fn main()
 end
 ```
 
+A struct must have values: a field without a default may not hold the
+struct itself, directly or through other structs, distinct types, tuples
+and anonymous structs, unless something on the way can be built without
+one (a `Maybe`, a list, vector, set or map, a function, or an enum variant
+that does not hold it), so `struct S` with a field `s: S` is
+`` struct 'S' is defined in terms of itself (S.s → S) ``, and an enum every
+variant of which holds itself is the same error.
+
 Two fields on one line with no `;` between them, `x: Int y: Int`, are the
 error `struct fields are newline- or semicolon-separated`, and a comma
 between fields is an error too. The newline rule is for

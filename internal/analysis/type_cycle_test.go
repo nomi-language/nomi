@@ -53,6 +53,21 @@ func TestTypeCycle_RejectedAtTheDeclaration(t *testing.T) {
 		{"bound typealias of itself", "typealias S S and Display\n", 1, "typealias 'S' refers to itself"},
 		{"distinct inside a function body", "fn main()\n    type E E\nend\n", 2, "type 'E' is defined in terms of itself"},
 		{"typealias inside a function body", "fn main()\n    typealias X List<X>\nend\n", 2, "typealias 'X' refers to itself"},
+		// No value of these can be built without one already (valueCycle).
+		{"struct holding itself", "struct S\n    s: S\nend\n", 1, "struct 'S' is defined in terms of itself (S.s → S)"},
+		{"struct holding a distinct type over it", "struct W\n    b: B\nend\n\ntype B W\n", 5, "type 'B' is defined in terms of itself (B → W.b → B)"},
+		{"distinct type over a struct holding it", "type B W\n\nstruct W\n    b: B\nend\n", 3, "struct 'W' is defined in terms of itself (W.b → B → W)"},
+		{"two structs", "struct A\n    b: B\nend\n\nstruct B\n    a: A\nend\n", 5, "struct 'B' is defined in terms of itself (B.a → A.b → B)"},
+		{"struct holding itself in a tuple", "struct T\n    t: (Int, T)\nend\n", 1, "struct 'T' is defined in terms of itself (T.t → T)"},
+		{"struct holding itself in an anonymous struct", "struct T\n    t: {x: T}\nend\n", 1, "struct 'T' is defined in terms of itself (T.t → T)"},
+		{"generic struct holding itself", "struct S<T>\n    s: S<T>\nend\n", 1, "struct 'S' is defined in terms of itself (S.s → S)"},
+		{"generic struct holding another instance of itself", "struct S<T>\n    v: T\n    s: S<Int>\nend\n", 1, "struct 'S' is defined in terms of itself (S.s → S)"},
+		{"struct holding itself through a type parameter", "struct Box<T>\n    v: T\nend\n\nstruct S\n    b: Box<S>\nend\n", 5, "struct 'S' is defined in terms of itself (S.b → Box.v → S)"},
+		{"struct holding itself in both variants of a result", "struct S\n    r: Result<S, S>\nend\n", 1, "struct 'S' is defined in terms of itself (S.r → Result.Ok → S)"},
+		{"enum every variant of which holds itself", "enum E\n    A(E)\n    B(E, Int)\nend\n", 1, "enum 'E' is defined in terms of itself (E.A → E)"},
+		{"enum whose struct variant holds itself", "enum E\n    A {e: E}\nend\n", 1, "enum 'E' is defined in terms of itself (E.A → E)"},
+		{"struct embedded in an enum it holds", "enum E\n    embeds S\nend\n\nstruct S\n    e: E\nend\n", 5, "struct 'S' is defined in terms of itself (S.e → E.S → S)"},
+		{"struct inside a function body", "fn main()\n    struct L\n        l: L\n    end\nend\n", 2, "struct 'L' is defined in terms of itself (L.l → L)"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -115,6 +130,38 @@ type Ids<T> List<T>
 
 type Nested<T> Maybe<Ids<T>>
 
+struct Holds
+    vec: Vector<Holds>
+    set: Set<Int>
+    map: Map<String, Holds>
+    make: (Int) -> Holds
+    result: Result<Holds, String>
+    tree: Tree
+    pair: (Int, Maybe<Holds>)
+end
+
+enum LeafLast
+    Branch(LeafLast, LeafLast)
+    Leaf
+end
+
+struct Defaulted
+    again: Maybe<Defaulted> = None
+end
+
+struct Param<T>
+    v: T
+end
+
+struct Uses
+    p: Param<Int>
+end
+
+enum Rec
+    Cons {head: Int, tail: Rec}
+    Nil {head: Int = 0}
+end
+
 type A Later
 
 typealias Later Earlier
@@ -133,6 +180,15 @@ fn main()
     _i = Nested(Some(Ids([1, 2])))
     A(n) = A(3)
     _m: Later = n + 1
+    _h = Holds{vec: [], set: [], map: {}, make: fn _ -> todo, result: Err("none"), tree: Tree.Leaf, pair: (1, None)}
+    _l = LeafLast.Branch(LeafLast.Leaf, LeafLast.Leaf)
+    _d = Defaulted{}
+    _u = Uses{p: Param{v: 1}}
+    _r = Rec.Cons{head: 1, tail: Rec.Nil{}}
+    struct Local
+        next: Maybe<Local>
+    end
+    _lo = Local{next: None}
 end
 `
 	if errs := diagnosticsFor(t, src); len(errs) > 0 {
