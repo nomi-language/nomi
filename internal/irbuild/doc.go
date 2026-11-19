@@ -383,7 +383,7 @@
 // one table keyed by the identity the record carries, `machineImpls`
 // (machineimpl.go): std's function (analysis.StdFunc) natively (Int's,
 // Float's, Decimal's and String's operators, Bool's derived impls) or by
-// shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
+// shape (the Equatable of Unit, True, False, Byte, Bytes, Dynamic and the
 // collections), and a derived Equatable by its interface and the form of
 // its type (an enum's or a distinct's, by shape). List's `+` is native
 // too: its impl calls `List.concat`, whose host operation `binary`
