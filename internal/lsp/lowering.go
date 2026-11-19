@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -104,11 +103,14 @@ type loweringChecks struct {
 	mu sync.Mutex
 	// docs holds each document's latest finished run of its latest text,
 	// fixes the errors of that run that carry a fix
-	// (problemDiagnosticsAndFixes), and reached the outside calls its
-	// program reaches, which hover shows (reachedAt).
-	docs    map[string][]protocol.Diagnostic
-	fixes   map[string][]parser.ParseError
-	reached map[string]loweringReach
+	// (problemDiagnosticsAndFixes), manifestFixes the errors it found in
+	// each nomi.toml that carry a fix, by the nomi.toml's URI
+	// (manifestFixesIn), and reached the outside calls its program
+	// reaches, which hover shows (reachedIn).
+	docs          map[string][]protocol.Diagnostic
+	fixes         map[string][]parser.ParseError
+	manifestFixes map[string]map[string][]parser.ParseError
+	reached       map[string]loweringReach
 	// running holds the run in progress of each document that has one;
 	// queued is the text an open, save or edit during it asked for next.
 	running map[string]*loweringRun
@@ -208,6 +210,7 @@ func (c *loweringChecks) init() {
 	if c.running == nil {
 		c.running, c.queued, c.docs = map[string]*loweringRun{}, map[string]string{}, map[string][]protocol.Diagnostic{}
 		c.fixes = map[string][]parser.ParseError{}
+		c.manifestFixes = map[string]map[string][]parser.ParseError{}
 		c.reached = map[string]loweringReach{}
 		c.timers = map[string]*loweringWait{}
 		if c.gen == nil {
@@ -231,35 +234,36 @@ func (c *loweringChecks) fixesOf(uri string) []parser.ParseError {
 	return c.fixes[uri]
 }
 
-// reachedAt is the hover line of each outside call at pos, a 1-based line
-// and byte column in uri, whose text is content, on the token that starts
-// at tok: a call whose callee holds pos, or one with no callee in source
-// (a `go` binding's declaration) that starts where the token does. The
-// lines are from uri's own last run when it lowered content, then from
-// each other document's last run that reached the file, which that
-// lowering read from disk, when content is the file on disk. Each line is
-// given once.
-func (c *loweringChecks) reachedAt(uri, content string, pos, tok analysis.Pos) []string {
-	path := uriToPath(uri)
-	holds := func(r analyzedlowering.Reached) bool {
-		before := func(l1, c1, l2, c2 int) bool { return l1 < l2 || l1 == l2 && c1 < c2 }
-		at := !before(pos.Line, pos.Col, r.Line, r.Col) && before(pos.Line, pos.Col, r.EndLine, r.EndCol) ||
-			r.EndLine == r.Line && r.EndCol == r.Col && tok.Line == r.Line && tok.Col == r.Col
-		return at && (r.Path == path || filepath.Base(r.Path) == filepath.Base(path) && samePath(r.Path, path))
-	}
+// manifestFixesIn are the errors every document's latest run found in the
+// nomi.toml at uri that carry a fix (manifestDiagnostics).
+func (c *loweringChecks) manifestFixesIn(uri string) []parser.ParseError {
 	c.mu.Lock()
-	var own, others []string
+	defer c.mu.Unlock()
+	var out []parser.ParseError
+	for _, byManifest := range c.manifestFixes {
+		out = append(out, byManifest[uri]...)
+	}
+	return out
+}
+
+// reachedIn is the outside calls a hover in uri, whose text is content,
+// may show (hoverdoc.AppendReach): those uri's own last run found when it
+// lowered content, then those each other document's last run found in the
+// file, which that lowering read from disk, when content is the file on
+// disk.
+func (c *loweringChecks) reachedIn(uri, content string) []analyzedlowering.Reached {
+	path := uriToPath(uri)
+	c.mu.Lock()
+	var own, others []analyzedlowering.Reached
 	for u, run := range c.reached {
-		if u == uri && run.content != content {
-			continue
-		}
-		for _, r := range run.calls {
-			switch {
-			case !holds(r):
-			case u == uri:
-				own = append(own, r.Text)
-			default:
-				others = append(others, r.Text)
+		switch {
+		case u == uri && run.content == content:
+			own = append(own, run.calls...)
+		case u != uri:
+			for _, r := range run.calls {
+				if inFile(r.Path, path) {
+					others = append(others, r)
+				}
 			}
 		}
 	}
@@ -269,13 +273,13 @@ func (c *loweringChecks) reachedAt(uri, content string, pos, tok analysis.Pos) [
 			others = nil
 		}
 	}
-	var out []string
-	for _, text := range append(own, others...) {
-		if !slices.Contains(out, text) {
-			out = append(out, text)
-		}
-	}
-	return out
+	return append(own, others...)
+}
+
+// inFile reports whether a call's path, as a lowering names its file, is
+// the file at path.
+func inFile(callPath, path string) bool {
+	return callPath == path || filepath.Base(callPath) == filepath.Base(path) && samePath(callPath, path)
 }
 
 // stopTimer drops uri's debounced run, if one is waiting. c.mu is held.
@@ -302,6 +306,7 @@ func (c *loweringChecks) forget(uri string) {
 	c.init()
 	delete(c.docs, uri)
 	delete(c.fixes, uri)
+	delete(c.manifestFixes, uri)
 	delete(c.reached, uri)
 	delete(c.queued, uri)
 	c.stopTimer(uri)
@@ -551,6 +556,7 @@ func (s *Server) finishLowering(uri, content string, gen int, found loweringFoun
 	if fresh {
 		c.docs[uri] = found.diags
 		c.fixes[uri] = found.fixes
+		c.manifestFixes[uri] = found.manifestFixes
 		c.reached[uri] = loweringReach{content: content, calls: found.reached}
 	}
 	c.mu.Unlock()
@@ -566,13 +572,15 @@ func (s *Server) finishLowering(uri, content string, gen int, found loweringFoun
 }
 
 // loweringFound is what a run found: the document's diagnostics, those of
-// its errors that carry a fix, the diagnostics in each nomi.toml, by its
-// URI, and the outside calls the program reaches.
+// its errors that carry a fix, the diagnostics in each nomi.toml and those
+// of them that carry a fix, by its URI, and the outside calls the program
+// reaches.
 type loweringFound struct {
-	diags     []protocol.Diagnostic
-	fixes     []parser.ParseError
-	manifests map[string][]protocol.Diagnostic
-	reached   []analyzedlowering.Reached
+	diags         []protocol.Diagnostic
+	fixes         []parser.ParseError
+	manifests     map[string][]protocol.Diagnostic
+	manifestFixes map[string][]parser.ParseError
+	reached       []analyzedlowering.Reached
 }
 
 // safeLoweringDiagnostics is the document's diagnostics lowerDocument
@@ -596,7 +604,8 @@ func (s *Server) lowerDocument(ctx context.Context, uri, content string, a *anal
 	path := uriToPath(uri)
 	got, err := s.lowering.lower(ctx, path, content, a)
 	diags, fixes := problemDiagnosticsAndFixes(path, content, got.Problems, err)
-	return loweringFound{diags: diags, fixes: fixes, manifests: s.manifestDiagnostics(got.Problems, err), reached: got.Reached}
+	manifests, manifestFixes := s.manifestDiagnostics(got.Problems, err)
+	return loweringFound{diags: diags, fixes: fixes, manifests: manifests, manifestFixes: manifestFixes, reached: got.Reached}
 }
 
 // loweringDiagnostics lowers the file at path whose text is content, from
