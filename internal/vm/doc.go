@@ -319,7 +319,8 @@
 // every body only where the type does not bound what it holds (an
 // interface value, an erased position, a layout not stated, an Iter
 // rendered). A rendering's Debug bodies are the list the builder attached
-// to it, and an assertion's row reaches every hand-written row Debug.
+// to it, and an assertion's row reaches the hand-written Debug bodies of
+// the declared types its values are or hold, as a Display rendering does.
 // It queues a table's bodies, a method's impls included, in
 // the order of their type names, so the chain it reports for a function
 // is the same on every walk (TestReach_TheWalkIsTheSameEveryTime). A
