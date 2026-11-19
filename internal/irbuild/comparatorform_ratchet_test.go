@@ -9,13 +9,13 @@ import (
 )
 
 // maxComparatorSites is how many distinct source sites of each class of
-// comparator that is not the record's (verifyComparator,
+// comparator not chosen from the checker's record (noteComparator,
 // comparatorClasses) the programs TestIRGolden_RecordsMatchTheVM runs
 // reach. Each count only goes down. The counts were the same with the
 // artifact cache empty, warm and off.
 //
 //   - "no checker type": an element whose checker type the builder does
-//     not have where it asks for the comparator, so no record is read.
+//     not have where it asks for the comparator, chosen by its kind.
 var maxComparatorSites = map[string]int{
 	string(comparatorNoType): 0,
 }
@@ -33,10 +33,10 @@ func comparatorRatchet() censusRatchet {
 	return r
 }
 
-// A comparator of a class comparatorClasses does not list fails the
+// A comparator chosen in a way comparatorClasses does not list fails the
 // lowering, naming the site and the class. With every class listed, the
 // same program lowers.
-func TestVerifyComparator_AnUnlistedClassFails(t *testing.T) {
+func TestNoteComparator_AnUnlistedClassFails(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `struct Widget
     weight: Int
@@ -73,10 +73,10 @@ end
 	if failure := lower(); failure != "" {
 		t.Fatalf("the program does not lower with every class listed: %s", failure)
 	}
-	agreed := comparatorClasses[comparatorAgrees]
-	delete(comparatorClasses, comparatorAgrees)
-	defer func() { comparatorClasses[comparatorAgrees] = agreed }()
-	want := `main.nomi:12:18: the comparator of Widget is "the record's", which no class lists`
+	agreed := comparatorClasses[comparatorFromRecord]
+	delete(comparatorClasses, comparatorFromRecord)
+	defer func() { comparatorClasses[comparatorFromRecord] = agreed }()
+	want := `main.nomi:12:18: a comparator is chosen "from the record", which no class lists`
 	if failure := lower(); !strings.Contains(failure, want) {
 		t.Fatalf("lowering with the class unlisted failed with %q, want it to name %q", failure, want)
 	}

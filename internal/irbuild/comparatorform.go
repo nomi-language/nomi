@@ -13,124 +13,124 @@ import (
 // key, a Range's walk and `contains`, a tuple's element): a program's impl
 // function in this file (local), the callee symbol of a function another
 // unit lowers (sibling: another file's impl, or the instance of a std
-// generic container's impl), or std's own function (std). All three nil
-// is a tuple, whose lexicographic compare the builder writes
-// (irtuplecompare.go).
+// generic container's impl), std's own function (std), or a tuple's
+// lexicographic compare, which the builder writes (tuple,
+// irtuplecompare.go). The zero pick is none.
 type comparatorPick struct {
 	local   *implItem
 	sibling *ir.Symbol
 	std     *stdFunc
-}
-
-// comparatorClass is how the comparator the builder chose for an element
-// by its kind (sortComparator) stands to the checker's record of
-// `Comparable.compare` at the element's type (recordedComparator).
-type comparatorClass string
-
-const (
-	// comparatorAgrees: the record names the very function the kind
-	// chose.
-	comparatorAgrees comparatorClass = "the record's"
-	// comparatorNoType: the element has no checker type where the builder
-	// asks (kt nil), so there is no record to read.
-	comparatorNoType comparatorClass = "no checker type"
-)
-
-// comparatorClasses is every class verifyComparator lets pass. Any other
-// fails the lowering; TestIRGolden_RecordsMatchTheVM counts the distinct
-// sites of each class that is not agreed, and maxComparatorSites holds
-// each count to a maximum that only goes down.
-var comparatorClasses = map[comparatorClass]bool{
-	comparatorAgrees: true,
-	comparatorNoType: false,
+	tuple   bool
 }
 
 // recordedComparator is the comparator the checker's record of
 // `Comparable.compare(a, b)` at kt, the element's checker type, names
-// (stdIfaceCallRecord): a tuple's structural compare, a program's impl
-// function, the instance of a std generic container's impl at k, or std's
-// own function. why says what is missing where the record names none.
-func (bl *irScalarBuilder) recordedComparator(k kind, kt analysis.Type) (p comparatorPick, ok bool, why string) {
+// (stdIfaceCallRecord), for elements of kind k: a tuple's structural
+// compare, a program's impl function, the instance of a std generic
+// container's impl at k, or std's own function. The zero pick where the
+// record names none the builder can make a value of.
+func (bl *irScalarBuilder) recordedComparator(k kind, kt analysis.Type) comparatorPick {
 	g := bl.g
 	c := g.stdIfaceCallRecord(stdComparable, "compare", 2, kt).Callee
 	if c.Form == analysis.OperatorStructural {
-		if k.tag != tagTuple {
-			return p, false, "the record answers structurally, and the element is no tuple"
+		if k.tag == tagTuple && bl.tupleComparable(k, kt) {
+			return comparatorPick{tuple: true}
 		}
-		return p, true, ""
+		return comparatorPick{}
 	}
 	if c.Kind != analysis.CalleeImpl || isNilNode(c.Decl) {
-		return p, false, fmt.Sprintf("the record names no impl (callee kind %d, form %d)", c.Kind, c.Form)
+		return comparatorPick{}
 	}
 	if og, it := g.recordedImplItem(c.Decl, nil, k); it != nil {
 		if og == g {
-			return comparatorPick{local: it}, true, ""
+			if comparesAt(it, k) {
+				return comparatorPick{local: it}
+			}
+			return comparatorPick{}
 		}
 		call := &ast.Call{Args: []ast.Node{nil, nil}}
 		args := irQualArgs{temps: []ir.Temp{ir.NoTemp, ir.NoTemp}, kinds: []kind{k, k}, mobile: []bool{true, true}, ok: true}
-		plan := bl.recordedItemPlan(call, args, og, it, "Comparable.compare")
-		if plan == nil || plan.sym == nil {
-			return p, false, "another unit's impl the record names has no plan"
+		if p := bl.recordedItemPlan(call, args, og, it, "Comparable.compare"); p != nil && p.result == stdEnumKind(stdEnumOrdering) {
+			return comparatorPick{sibling: p.sym}
 		}
-		return comparatorPick{sibling: plan.sym}, true, ""
-	}
-	if c.Std.IsZero() {
-		return p, false, "the record names a program's impl no gen registered at the element"
+		return comparatorPick{}
 	}
 	if f := g.stdInsts.stdTemplateOf(c.Std); f != nil {
-		inst := g.stdRecvInstance(f, "", k, kt, false)
-		if inst == nil {
-			return p, false, "std's generic impl the record names does not instantiate at the element"
-		}
-		return comparatorPick{sibling: inst.sym}, true, ""
+		return comparatorPick{sibling: g.comparatorInstance(f, k, kt)}
 	}
-	if f := g.stdFuncByID(c.Std); f != nil {
-		return comparatorPick{std: f}, true, ""
+	if f := g.stdFuncByID(c.Std); f != nil && compareSignature(f, k) && comparatorBody(f) {
+		return comparatorPick{std: f}
 	}
-	return p, false, "std's function the record names is in no index"
+	return comparatorPick{}
 }
 
-// verifyComparator holds, under substVerify, the comparator chosen for
-// the element k by its kind (chosen) to the one the checker's record at
-// kt names (recordedComparator), and counts the class of the pair at the
-// site at in the comparator census. A pair of no listed class fails.
-func (bl *irScalarBuilder) verifyComparator(at ast.Node, k kind, kt analysis.Type, chosen comparatorPick) {
+// comparesAt reports whether it is a `compare` of elements of kind k with
+// a body the builder can retain.
+func comparesAt(it *implItem, k kind) bool {
+	return it != nil && it.impl != nil && it.impl.lowerable && it.lowerable && irImplSource(it) != nil &&
+		len(it.params) == 2 && it.params[0] == k && it.params[1] == k && it.result == stdEnumKind(stdEnumOrdering)
+}
+
+// comparatorInstance is the callee symbol of the instance at k of f, a
+// std generic container's `Comparable.compare` (`impl Comparable for
+// List<T>` at `List<Int>`), entered with kt's types, or nil.
+func (g *gen) comparatorInstance(f *stdFunc, k kind, kt analysis.Type) *ir.Symbol {
+	if f == nil || !stdGenericTemplateUsable(f) {
+		return nil
+	}
+	ord := stdEnumKind(stdEnumOrdering)
+	inst := g.stdRecvInstance(f, "", k, kt, false)
+	if inst == nil || len(inst.view.params) != 2 || inst.view.params[0] != k || inst.view.params[1] != k || inst.view.result != ord {
+		return nil
+	}
+	return inst.sym
+}
+
+// comparatorBody reports whether f, std's `Comparable.compare` at an
+// element, is one a comparator can be made of: a retained body, or a host
+// a forwarding body calls (irHostForward).
+func comparatorBody(f *stdFunc) bool {
+	return f != nil && (f.irBody != nil || f.rtCall != "" && irScalarHost(f))
+}
+
+// comparatorClass is how the comparator of a site was chosen.
+type comparatorClass string
+
+const (
+	// comparatorFromRecord: from the checker's record at the element's
+	// type (recordedComparator).
+	comparatorFromRecord comparatorClass = "from the record"
+	// comparatorNoType: by the element's kind, which has no checker type
+	// where the builder asks for its comparator.
+	comparatorNoType comparatorClass = "no checker type"
+)
+
+// comparatorClasses is every comparatorClass, with whether it is the
+// record's. TestIRGolden_RecordsMatchTheVM counts the distinct sites of
+// each class that is not, and maxComparatorSites holds each count to a
+// maximum that only goes down.
+var comparatorClasses = map[comparatorClass]bool{
+	comparatorFromRecord: true,
+	comparatorNoType:     false,
+}
+
+// noteComparator counts, under substVerify, the site at of a comparator
+// chosen for an element whose checker type is kt in the comparator
+// census, by how it was chosen. A class comparatorClasses does not list
+// fails the lowering.
+func (bl *irScalarBuilder) noteComparator(at ast.Node, kt analysis.Type) {
 	g := bl.g
 	if !substVerify || at == nil || g.srcFA() == nil {
 		return
 	}
 	line, col := nodePos(at)
-	class := comparatorAgrees
+	class := comparatorFromRecord
 	if kt == nil {
 		class = comparatorNoType
-	} else {
-		rec, ok, why := bl.recordedComparator(k, kt)
-		switch {
-		case !ok:
-			g.calleeMismatch(line, col, fmt.Sprintf("the comparator of %s at %s: %s", k.nomi(), kt, why))
-			return
-		case rec != chosen:
-			g.calleeMismatch(line, col, fmt.Sprintf("the comparator of %s at %s: the kind picks %s, and the record names %s",
-				k.nomi(), kt, chosen.describe(), rec.describe()))
-			return
-		}
 	}
 	if _, listed := comparatorClasses[class]; !listed {
-		g.calleeMismatch(line, col, fmt.Sprintf("the comparator of %s is %q, which no class lists", k.nomi(), class))
+		g.calleeMismatch(line, col, fmt.Sprintf("a comparator is chosen %q, which no class lists", class))
 		return
 	}
 	comparatorCensus.note(g, string(class), line, col)
-}
-
-// describe names p in a verifyComparator failure.
-func (p comparatorPick) describe() string {
-	switch {
-	case p.local != nil:
-		return "this file's impl of " + p.local.name
-	case p.sibling != nil:
-		return "the symbol " + p.sibling.String()
-	case p.std != nil:
-		return "std's " + p.std.key
-	}
-	return "a tuple's compare"
 }
