@@ -1660,11 +1660,15 @@ func (g *gen) stdCompareAt(k, ord kind) *stdFunc {
 		return nil
 	}
 	f := stdPick(g.std.byIface["Comparable.compare"][k], []kind{k, k})
-	if f == nil || f.why != "" || len(f.params) != 2 {
-		return nil
-	}
-	if f.params[0] != k || f.params[1] != k || f.result != ord {
+	if f == nil || f.result != ord || !compareSignature(f, k) {
 		return nil
 	}
 	return f
+}
+
+// compareSignature reports whether f, a std `Comparable.compare`, is
+// selected and compares two values of kind k to an Ordering.
+func compareSignature(f *stdFunc, k kind) bool {
+	return f.why == "" && len(f.params) == 2 && f.params[0] == k && f.params[1] == k &&
+		f.result == stdEnumKind(stdEnumOrdering)
 }

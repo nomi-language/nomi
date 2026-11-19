@@ -92,7 +92,7 @@ func (bl *irScalarBuilder) tupleComparable(k kind, kt analysis.Type) bool {
 			}
 			continue
 		}
-		if _, _, _, ok := bl.sortComparator(part, partCheckerType(kt, k, i)); !ok {
+		if _, ok := bl.sortComparator(part, partCheckerType(kt, k, i)); !ok {
 			return false
 		}
 	}
@@ -152,21 +152,22 @@ func (bl *irScalarBuilder) elemOrdering(at ast.Node, a, b ir.Temp, k kind, kt an
 	if k.tag == tagTuple {
 		return bl.tupleOrdering(at, a, b, k, kt)
 	}
-	local, sibling, std, ok := bl.sortComparator(k, kt)
+	p, ok := bl.sortComparator(k, kt)
 	if !ok {
 		return ir.NoTemp, false
 	}
+	bl.noteComparator(at, kt)
 	pos := bl.g.irNodePos(at)
 	var call *ir.Call
 	switch {
-	case sibling != nil:
-		call = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, sibling, a, b)
-	case local != nil:
-		call = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym(local, k.nomi()+"."+local.name), a, b)
-	case std.irBody == nil:
-		call = ir.NewHostCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym(std, std.key), a, b)
+	case p.sibling != nil:
+		call = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, p.sibling, a, b)
+	case p.local != nil:
+		call = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym(p.local, k.nomi()+"."+p.local.name), a, b)
+	case p.std.irBody == nil:
+		call = ir.NewHostCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym(p.std, p.std.key), a, b)
 	default:
-		call = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, std.irBody.Sym(), a, b)
+		call = ir.NewCall(pos, bl.f.NewTemp(), ir.OrdinaryCall, p.std.irBody.Sym(), a, b)
 	}
 	bl.b.Append(call)
 	bl.side(call.Dst(), irScalarSide{k: stdEnumKind(stdEnumOrdering), deferrable: true})

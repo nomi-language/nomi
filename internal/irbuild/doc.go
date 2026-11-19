@@ -432,6 +432,24 @@
 // distinct source site (`maxOperatorFormSites`), a count that only goes
 // down.
 //
+// An operation that orders values with no operator written (`Iter.sort`,
+// `Iter.sort_by`'s key, a Range's walk, `contains` and `known_count`, a
+// tuple's element) takes the element's `Comparable.compare` as a function
+// value (`comparatorOperand`) or calls it (`elemOrdering`).
+// `sortComparator` chooses it from the checker's record of
+// `Comparable.compare` at the element's checker type
+// (`recordedComparator`, over `stdIfaceCallRecord`): this file's impl,
+// another unit's (a sibling file's impl, through `recordedItemPlan`; the
+// instance of a std container's impl, `comparatorInstance`), std's own
+// function by its identity (`stdFuncByID`), or for a tuple, answered
+// structurally, the builder's lexicographic compare. A std `host fn`
+// compare (Decimal's) becomes a value through a forwarding body
+// (`irHostForward`). An element with no checker type where the
+// comparator is asked for has no record to read, and its comparator is
+// chosen by its kind; under substVerify `noteComparator` counts those by
+// distinct site, and TestIRGolden_RecordsMatchTheVM holds the count to
+// `maxComparatorSites`, a count that only goes down.
+//
 // A std function is one declaration in each parse of its module
 // (`sameDecl`: one analysis.StdFunc, wherever it sits; an impl's
 // function is told from a sibling impl's by its impl's interface and type

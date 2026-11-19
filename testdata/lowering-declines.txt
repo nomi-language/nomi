@@ -290,34 +290,34 @@ b	-	irScalarBuilder.iterCall | false | len(args.temps) != 1 ¦¦ args.kinds[0] !
 a	-	irScalarBuilder.iterCall | false | !own#1	iriterbody.go:57	irbuild	
 b	-	irScalarBuilder.iterCall | false | dk.tag != tagNamed ¦¦ dk.def != stdEnumDefs()[stdEnumDirection]#1	iriterbody.go:65	-	checker types sort/sort_by's extra operand as std Direction (a local Direction is a type error)
 b	-	irScalarBuilder.iterCall | false | len(args.temps) != want#1	iriterbody.go:76	-	arity fixed by the checker (defaults filled for sort/sort_by/String.join before this point)
-b	-	irScalarBuilder.iterCall | false | args.kinds[1] != kindInt#1	iriterbody.go:116	-	checker types Iter.take(n: NonNegativeInt)
-b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem#1	iriterbody.go:136	-	checker types sort_by's key as (T) -> K over the source element
-b	-	irScalarBuilder.iterCall | false | cb.tag != tagFunc ¦¦ len(funcParams(cb)) != 2 ¦¦ funcParams(cb)[0] != elem ¦¦ funcParams(c…#1	iriterbody.go:149	-	checker types sort_with's compare as (T, T) -> Ordering
-b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem ¦¦ !(irCallable…#1	iriterbody.go:155	-	checker fixes the callback shape; results that are functions or Maybe<fn> lower (Iter.map(xs, |x| Some(|y: Int| y + x)) lowers)
-b	-	irScalarBuilder.iterCall | false | funcResult(fk) != kindBool#1	iriterbody.go:160	-	checker types filter's predicate as (T) -> Bool
-b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem ¦¦ funcResult(f…#1	iriterbody.go:169	-	checker types any_match/all_match/each_while/find/partition predicates as (T) -> Bool
-b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 2 ¦¦ funcParams(fk)[1] != elem ¦¦ funcParams(f…#1	iriterbody.go:183	-	checker fixes (U, T) -> U; function-valued and Maybe<fn> accumulators lower
-b	-	irScalarBuilder.iterCall | false | bl.ctlSeed == ir.NoTemp#1	iriterbody.go:188	-	iterReduceCall is the only route to a seeded Iter method, and it lowers the starting value into ctlSeed before calling iterCall
-b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 2 ¦¦ funcParams(fk)[1] != elem ¦¦ funcParams(f…#2	iriterbody.go:196	-	checker fixes scan's (U, T) -> U; function-valued and Maybe accumulators lower
-b	-	irScalarBuilder.iterCall | false | bl.ctlSeed == ir.NoTemp#2	iriterbody.go:202	-	iterReduceCall is the only route to a seeded Iter method, and it lowers the starting value into ctlSeed before calling iterCall
-b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 2 ¦¦ funcParams(fk)[1] != elem#1	iriterbody.go:209	-	checker types map_reduce's callback as (A, T) over the source element
-b	-	irScalarBuilder.iterCall | false | r.tag != tagTuple ¦¦ r.comp == nil ¦¦ len(r.comp.parts) != 2 ¦¦ r.comp.parts[0] != accK ¦¦…#1	iriterbody.go:215	-	checker fixes map_reduce's callback result as (A, U); function, existential, Maybe and Unit outputs lower
-b	-	irScalarBuilder.iterCall | false | !irRetainedTupleKind(result) ¦¦ bl.ctlSeed == ir.NoTemp#1	iriterbody.go:219	-	iterReduceCall is the only route to a seeded Iter method, and it lowers the starting value into ctlSeed before calling iterCall
-b	-	irScalarBuilder.iterCall | false | !ok ¦¦ args.kinds[1] != kindInt#1	iriterbody.go:327	-	checker types the index as Int; Maybe<elem> answers for fn, Unit and existential elements (Iter.at over List<fn> lowers)
-b	-	irScalarBuilder.iterCall | false | !irRetainedTupleKind(pair)#1	iriterbody.go:334	-	(List<T>, List<T>) is a retained tuple for every element that passes line 152 (fn, Unit, existential lists all partition)
-b	-	irScalarBuilder.iterCall | false | to == kindInvalid#1	iriterbody.go:369	-	only `Iter.concat` written as a call of that name reaches the concat arm with two element kinds (qualCall's Iter arm), and the checker records its callee's instantiation (the elaboration gate) at a T both sources convert to, in the value domain since both sources lowered
-b	-	irScalarBuilder.iterCall | false | elem != kindString ¦¦ args.kinds[1] != kindString#1	iriterbody.go:402	-	checker types String.join over Iter<String> with a String separator
-b	-	irScalarBuilder.iterCall | false | bl.ctlSeed == ir.NoTemp#3	iriterbody.go:430	-	iterReduceCall is the only route to a seeded Iter method, and it lowers the starting value into ctlSeed before calling iterCall
-b	-	irScalarBuilder.iterReduceCall | false | !ok ¦¦ from == nil#1	iriterbody.go:504	-	the checker routes the source, `from` and the callback (an arity or missing-argument error otherwise), so the arguments always split with a starting value
-b	-	irScalarBuilder.iterReduceCall | false | len(lam.Params) != 2#1	iriterbody.go:509	-	the checker types a fold's callback against (U, T) -> U, so a lambda takes two parameters
-b	-	irScalarBuilder.iterReduceCall | false | ck.tag != tagFunc ¦¦ len(funcParams(ck)) != 2#1	iriterbody.go:559	-	the checker types a fold's callback against (U, T) -> U
-d	unlowerable	irScalarBuilder.rangeKnownCount | false | !ok ¦¦ !shared#1	iriterbody.go:745	-	a Range's element is Comparable (the checker's bound), so sortComparator finds its comparison unless the impl is unlowerable (domain guard); the shared Maybe<Int> is std's
-b	-	irScalarBuilder.iterGroupBy | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem#1	iriterbody.go:766	-	checker types group_by's key_fn as (T) -> K over the element
-b	-	irScalarBuilder.iterGroupBy | false | !irMapKeyKind(key)#1	iriterbody.go:770	-	checker rejects non-key K: "`(Int) -> Int` cannot be a Map key"
-a	-	irScalarBuilder.sortComparator | false | f == nil ¦¦ (f.irBody == nil && !(f.rtCall != "" && irScalarHost(f)))#1	iriterbody.go:817	irbuild	
-b	-	irScalarBuilder.iterMaybeKind | false | !anchored#1	iriterbody.go:993	-	the prelude always anchors Maybe
-a	-	irScalarBuilder.iterPlainView | false | unguarded#1	iriterbody.go:1062	irbuild	
-d	conversion	irScalarBuilder.coerceSeqElem | false | !ok ¦¦ got != seqKindIn(bl.g, to)#1	iriterbody.go:1110	-	convertTo converts a sequence of an embedded type, a refinement or a container of them to the wider element the checker widened T to (`Iter.concat(circles, shapes)`, vmhost TestRun_StdCallConvertsAnOperandToTheWidenedTypeParameter); no program found whose widened element it cannot convert
+b	-	irScalarBuilder.iterCall | false | args.kinds[1] != kindInt#1	iriterbody.go:123	-	checker types Iter.take(n: NonNegativeInt)
+b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem#1	iriterbody.go:140	-	checker types sort_by's key as (T) -> K over the source element
+b	-	irScalarBuilder.iterCall | false | cb.tag != tagFunc ¦¦ len(funcParams(cb)) != 2 ¦¦ funcParams(cb)[0] != elem ¦¦ funcParams(c…#1	iriterbody.go:153	-	checker types sort_with's compare as (T, T) -> Ordering
+b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem ¦¦ !(irCallable…#1	iriterbody.go:159	-	checker fixes the callback shape; results that are functions or Maybe<fn> lower (Iter.map(xs, |x| Some(|y: Int| y + x)) lowers)
+b	-	irScalarBuilder.iterCall | false | funcResult(fk) != kindBool#1	iriterbody.go:164	-	checker types filter's predicate as (T) -> Bool
+b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem ¦¦ funcResult(f…#1	iriterbody.go:173	-	checker types any_match/all_match/each_while/find/partition predicates as (T) -> Bool
+b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 2 ¦¦ funcParams(fk)[1] != elem ¦¦ funcParams(f…#1	iriterbody.go:187	-	checker fixes (U, T) -> U; function-valued and Maybe<fn> accumulators lower
+b	-	irScalarBuilder.iterCall | false | bl.ctlSeed == ir.NoTemp#1	iriterbody.go:192	-	iterReduceCall is the only route to a seeded Iter method, and it lowers the starting value into ctlSeed before calling iterCall
+b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 2 ¦¦ funcParams(fk)[1] != elem ¦¦ funcParams(f…#2	iriterbody.go:200	-	checker fixes scan's (U, T) -> U; function-valued and Maybe accumulators lower
+b	-	irScalarBuilder.iterCall | false | bl.ctlSeed == ir.NoTemp#2	iriterbody.go:206	-	iterReduceCall is the only route to a seeded Iter method, and it lowers the starting value into ctlSeed before calling iterCall
+b	-	irScalarBuilder.iterCall | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 2 ¦¦ funcParams(fk)[1] != elem#1	iriterbody.go:213	-	checker types map_reduce's callback as (A, T) over the source element
+b	-	irScalarBuilder.iterCall | false | r.tag != tagTuple ¦¦ r.comp == nil ¦¦ len(r.comp.parts) != 2 ¦¦ r.comp.parts[0] != accK ¦¦…#1	iriterbody.go:219	-	checker fixes map_reduce's callback result as (A, U); function, existential, Maybe and Unit outputs lower
+b	-	irScalarBuilder.iterCall | false | !irRetainedTupleKind(result) ¦¦ bl.ctlSeed == ir.NoTemp#1	iriterbody.go:223	-	iterReduceCall is the only route to a seeded Iter method, and it lowers the starting value into ctlSeed before calling iterCall
+b	-	irScalarBuilder.iterCall | false | !ok ¦¦ args.kinds[1] != kindInt#1	iriterbody.go:331	-	checker types the index as Int; Maybe<elem> answers for fn, Unit and existential elements (Iter.at over List<fn> lowers)
+b	-	irScalarBuilder.iterCall | false | !irRetainedTupleKind(pair)#1	iriterbody.go:338	-	(List<T>, List<T>) is a retained tuple for every element that passes line 152 (fn, Unit, existential lists all partition)
+b	-	irScalarBuilder.iterCall | false | to == kindInvalid#1	iriterbody.go:373	-	only `Iter.concat` written as a call of that name reaches the concat arm with two element kinds (qualCall's Iter arm), and the checker records its callee's instantiation (the elaboration gate) at a T both sources convert to, in the value domain since both sources lowered
+b	-	irScalarBuilder.iterCall | false | elem != kindString ¦¦ args.kinds[1] != kindString#1	iriterbody.go:406	-	checker types String.join over Iter<String> with a String separator
+b	-	irScalarBuilder.iterCall | false | bl.ctlSeed == ir.NoTemp#3	iriterbody.go:434	-	iterReduceCall is the only route to a seeded Iter method, and it lowers the starting value into ctlSeed before calling iterCall
+b	-	irScalarBuilder.iterReduceCall | false | !ok ¦¦ from == nil#1	iriterbody.go:508	-	the checker routes the source, `from` and the callback (an arity or missing-argument error otherwise), so the arguments always split with a starting value
+b	-	irScalarBuilder.iterReduceCall | false | len(lam.Params) != 2#1	iriterbody.go:513	-	the checker types a fold's callback against (U, T) -> U, so a lambda takes two parameters
+b	-	irScalarBuilder.iterReduceCall | false | ck.tag != tagFunc ¦¦ len(funcParams(ck)) != 2#1	iriterbody.go:563	-	the checker types a fold's callback against (U, T) -> U
+d	unlowerable	irScalarBuilder.rangeKnownCount | false | !ok ¦¦ !shared#1	iriterbody.go:749	-	a Range's element is Comparable (the checker's bound), so sortComparator finds its comparison unless the impl is unlowerable (domain guard); the shared Maybe<Int> is std's
+b	-	irScalarBuilder.iterGroupBy | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != elem#1	iriterbody.go:770	-	checker types group_by's key_fn as (T) -> K over the element
+b	-	irScalarBuilder.iterGroupBy | false | !irMapKeyKind(key)#1	iriterbody.go:774	-	checker rejects non-key K: "`(Int) -> Int` cannot be a Map key"
+a	-	irScalarBuilder.sortComparator | computed | return p != (comparatorPick{})#1	iriterbody.go:805	irbuild	
+b	-	irScalarBuilder.iterMaybeKind | false | !anchored#1	iriterbody.go:986	-	the prelude always anchors Maybe
+a	-	irScalarBuilder.iterPlainView | false | unguarded#1	iriterbody.go:1055	irbuild	
+d	conversion	irScalarBuilder.coerceSeqElem | false | !ok ¦¦ got != seqKindIn(bl.g, to)#1	iriterbody.go:1103	-	convertTo converts a sequence of an embedded type, a refinement or a container of them to the wider element the checker widened T to (`Iter.concat(circles, shapes)`, vmhost TestRun_StdCallConvertsAnOperandToTheWidenedTypeParameter); no program found whose widened element it cannot convert
 b	-	irScalarBuilder.iterPlainCallback | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != param#1	iriterstage.go:45	-	chunk_by only; checker types key_fn as (T) -> K over the element
 b	-	irScalarBuilder.iterPlainCallback | false | bl.iterSignalling(args, i)#1	iriterstage.go:48	-	checker rejects break/continue in a chunk_by callback ("no iter-callback call site")
 b	-	irScalarBuilder.iterSignalledCallback | false | fk.tag != tagFunc ¦¦ len(funcParams(fk)) != 1 ¦¦ funcParams(fk)[0] != param#1	iriterstage.go:92	-	checker types the callback parameter as the element
@@ -445,24 +445,24 @@ b	-	irScalarBuilder.preludeBareValue | false | !found ¦¦ vs.carries()#1	irprel
 a	-	irScalarBuilder.preludeBareValue | false | !ok#1	irpreludevalues.go:129	expect,irbuild,projectgen,vmhost,grid	
 b	-	irScalarBuilder.preludeBareValue | false | !ok ¦¦ resolved.carries() ¦¦ a.spec != want.def.preludeOf.spec#1	irpreludevalues.go:133	-	same as :123
 b	-	irScalarBuilder.preludeBareValue | false | v == nil#1	irpreludevalues.go:139	-	same as :123; the resolved prelude variant exists
-a	-	irScalarBuilder.ifaceContainerCall | false | (bl.g.stdModule != "" && !bl.stdInstRangeReceiver(args) && !bl.stdTestOwnType()) ¦¦ !args.…#1	irqualcall.go:205	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.ifaceContainerCall | false | local#1	irqualcall.go:208	expect,irbuild,projectgen,vmhost	
-a	-	irScalarBuilder.ifaceContainerCall | false | isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases && !bl.g.namesStdIfaceBesi…#1	irqualcall.go:216	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.ifaceContainerCall | false | base == ""#1	irqualcall.go:230	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.ifaceContainerCall | false | f == nil ¦¦ bl.g.stdInsts == nil#1	irqualcall.go:254	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.ifaceContainerCall | false | ib == nil ¦¦ ib.Interface == nil ¦¦ typeText(ib.Interface) != iface && !strings.HasPrefix(…#1	irqualcall.go:258	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.qualCallLowered | false | !(plan != nil)#1	irqualcall.go:437	-	defensive fence: the checker resolved the owner to a program's declaration this file does not reach by its name, a subtype whose generated `try_from` every such declaration has, and resolvedOwnerPlan plans the call to it (vmhost TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope reaches the block)
-b	-	irScalarBuilder.qualCallLowered | false | bl.namesLocal(obj)#1	irqualcall.go:490	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
-a	-	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:500	expect,irbuild	
-a	-	irScalarBuilder.typeQualCall | false | bound#1	irqualcall.go:618	irbuild	
-a	-	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:810	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1430	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
-d	unlowerable	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1442	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one
-d	ffi	irScalarBuilder.siblingCall | note | "a `go`-bound sibling declaration with no VM body"#1	irqualcall.go:1450	-	needs a Go-bound sibling host fn taking/returning a function; Go FFI not exercised here
-b	-	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1583	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
-d	invariant	irScalarBuilder.stdModuleIfaceCall | false | plan == nil#1	irqualcall.go:1883	-	the gap it held (a std interface's impl beside a local interface of its name) lowers (TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName); std and program receivers, a function value and a local struct of the name all find a plan; a generic or existential receiver beside a local interface of the name is refused by the checker first, which resolves `calendar.DateParts` in a type to the local interface
-b	-	irScalarBuilder.stdModuleOwnerCall | false | bareReaches#1	irqualcall.go:1980	-	not a decline: handled false lets the module-qualified caller in qualCallLowered take the two-segment route, and the head passes bareReaches false
-a	-	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:1985	irbuild	
+a	-	irScalarBuilder.ifaceContainerCall | false | (bl.g.stdModule != "" && !bl.stdInstRangeReceiver(args) && !bl.stdTestOwnType()) ¦¦ !args.…#1	irqualcall.go:214	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.ifaceContainerCall | false | local#1	irqualcall.go:217	expect,irbuild,projectgen,vmhost	
+a	-	irScalarBuilder.ifaceContainerCall | false | isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases && !bl.g.namesStdIfaceBesi…#1	irqualcall.go:225	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.ifaceContainerCall | false | base == ""#1	irqualcall.go:239	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.ifaceContainerCall | false | f == nil ¦¦ bl.g.stdInsts == nil#1	irqualcall.go:263	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.ifaceContainerCall | false | ib == nil ¦¦ ib.Interface == nil ¦¦ typeText(ib.Interface) != iface && !strings.HasPrefix(…#1	irqualcall.go:267	expect,irbuild,projectgen,vmhost,grid	
+b	-	irScalarBuilder.qualCallLowered | false | !(plan != nil)#1	irqualcall.go:446	-	defensive fence: the checker resolved the owner to a program's declaration this file does not reach by its name, a subtype whose generated `try_from` every such declaration has, and resolvedOwnerPlan plans the call to it (vmhost TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope reaches the block)
+b	-	irScalarBuilder.qualCallLowered | false | bl.namesLocal(obj)#1	irqualcall.go:499	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
+a	-	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:509	expect,irbuild	
+a	-	irScalarBuilder.typeQualCall | false | bound#1	irqualcall.go:627	irbuild	
+a	-	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:819	expect,irbuild,projectgen,vmhost,grid	
+b	-	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1439	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
+d	unlowerable	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1451	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one
+d	ffi	irScalarBuilder.siblingCall | note | "a `go`-bound sibling declaration with no VM body"#1	irqualcall.go:1459	-	needs a Go-bound sibling host fn taking/returning a function; Go FFI not exercised here
+b	-	irScalarBuilder.qualEmit | note | "a host or dispatched call to a function that uses break or continue: " + p.name#1	irqualcall.go:1592	-	defensive fence: an iter-sensitive function is a user `fn` with a body, which no plan calls as a host or dispatched call
+d	invariant	irScalarBuilder.stdModuleIfaceCall | false | plan == nil#1	irqualcall.go:1892	-	the gap it held (a std interface's impl beside a local interface of its name) lowers (TestIRStdIface_AQualifiedImplBesideALocalInterfaceOfItsName); std and program receivers, a function value and a local struct of the name all find a plan; a generic or existential receiver beside a local interface of the name is refused by the checker first, which resolves `calendar.DateParts` in a type to the local interface
+b	-	irScalarBuilder.stdModuleOwnerCall | false | bareReaches#1	irqualcall.go:1989	-	not a decline: handled false lets the module-qualified caller in qualCallLowered take the two-segment route, and the head passes bareReaches false
+a	-	irScalarBuilder.stdModuleOwnerCall | false | plan == nil#1	irqualcall.go:1994	irbuild	
 a	-	irScalarBuilder.rangeMake | false | !ok ¦¦ ek != elem#1	irrange.go:35	irbuild	
 a	-	irScalarBuilder.rangeCall | false | !args.ok ¦¦ len(args.kinds) == 0 ¦¦ !irRetainedRangeKind(args.kinds[0])#1	irrange.go:60	irbuild	
 b	-	irScalarBuilder.rangeCall | false | len(args.kinds) != 1#1	irrange.go:66	-	checker types Range.bounded?(r) with one argument
@@ -583,7 +583,7 @@ b	-	irScalarBuilder.structBinding | false | !found#1	irtuple.go:194	-	checker re
 b	-	irScalarBuilder.structBinding | false | f == nil#1	irtuple.go:200	-	checker rejects an unknown struct field
 b	-	irScalarBuilder.tupleBinding | note | "a tuple destructure outside the retained tuple domain"#1	irtuple.go:242	-	arity mismatch is a checker error; a non-retained tuple cannot be built or passed (see irtuple.go:79)
 a	-	irScalarBuilder.tupleBinding | false | !ok ¦¦ !irRetainedTupleKind(k) ¦¦ len(k.comp.parts) != len(t.Bindings)#1	irtuple.go:244	irbuild	
-b	-	irScalarBuilder.tupleHashOf | false | ok && k != kindInt#1	irtuplehash.go:162	-	Hashable.hash returns Int; std's hash mixing is checked as Int
+b	-	irScalarBuilder.tupleHashOf | false | ok && k != kindInt#1	irtuplehash.go:179	-	Hashable.hash returns Int; std's hash mixing is checked as Int
 d	invariant	irScalarBuilder.turbofishDispatch | false | len(t.TypeArgs) != 1#1	irturbofish.go:42	-	gapTurbofishTwoTypeArgs's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
 a	-	irScalarBuilder.turbofishDispatch | false | !simple#1	irturbofish.go:57	irbuild	
 a	-	irScalarBuilder.userOperatorCall | false | spec == nil ¦¦ it == nil ¦¦ it.impl == nil ¦¦ !it.impl.lowerable ¦¦ !it.lowerable ¦¦ len(p…#1	iruseroperator.go:16	irbuild	
