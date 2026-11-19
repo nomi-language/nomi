@@ -2907,18 +2907,6 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 			}
 			continue
 		}
-		if tuple, ok := s.(*ast.TupleDestructure); ok {
-			if !bl.tupleBinding(tuple) {
-				return false
-			}
-			continue
-		}
-		if destructure, ok := s.(*ast.StructDestructure); ok {
-			if !bl.structBinding(destructure) {
-				return false
-			}
-			continue
-		}
 		if fd, ok := s.(*ast.FuncDef); ok {
 			if !bl.nestedFunc(fd) {
 				return false
@@ -2943,8 +2931,9 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 			}
 			continue
 		}
-		if pb, ok := s.(*ast.PatternBinding); ok {
-			if !bl.patternBindingStmt(pb, bl.loop) {
+		switch s.(type) {
+		case *ast.PatternBinding, *ast.TupleDestructure, *ast.StructDestructure:
+			if !bl.patternBindingStmt(s, bl.loop) {
 				return false
 			}
 			continue
