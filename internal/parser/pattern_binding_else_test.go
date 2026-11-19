@@ -119,11 +119,10 @@ func TestPatternBindingElse_ElseOnNextLine(t *testing.T) {
 	}
 }
 
-// Without else, a distinct destructure keeps its own node, and a tuple or
-// struct destructure is a PatternBinding.
+// Without else, a destructure is a PatternBinding.
 func TestPatternBindingElse_DestructuresWithoutElseUnchanged(t *testing.T) {
 	for src, want := range map[string]string{
-		"Some(x) = m":           "*ast.DistinctDestructure",
+		"Some(x) = m":           "*ast.PatternBinding",
 		"(a, b) = p":            "*ast.PatternBinding",
 		"{a:, b:} = p":          "*ast.PatternBinding",
 		"x = 5":                 "*ast.Binding",
@@ -140,8 +139,6 @@ func TestPatternBindingElse_DestructuresWithoutElseUnchanged(t *testing.T) {
 		}
 		got := ""
 		switch nodes[0].(type) {
-		case *ast.DistinctDestructure:
-			got = "*ast.DistinctDestructure"
 		case *ast.Binding:
 			got = "*ast.Binding"
 		case *ast.ExprStmt:

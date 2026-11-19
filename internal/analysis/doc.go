@@ -1055,11 +1055,10 @@
 // checkPattern, which every pattern goes through in every position (a
 // `case` arm, a binding, a parameter, a lambda parameter, `if P = e`, `is`,
 // a subtests row, and each pattern nested in one), records in
-// FileAnalysis.PatternTypes the type of the value the pattern matches,
-// and a distinct destructure statement (`JobId(n) = job`) records its
-// value's. A tuple or struct destructuring statement (`(a, _) = v`,
-// `{x:, y: b} = v`) is a PatternBinding of that pattern, held to the same
-// rules and given the same messages as `case v { (a, _) -> ... }`. A
+// FileAnalysis.PatternTypes the type of the value the pattern matches. A
+// destructuring statement (`(a, _) = v`, `{x:, y: b} = v`, `JobId(n) =
+// job`) is a PatternBinding of that pattern, held to the same rules and
+// given the same messages as `case v { (a, _) -> ... }`. A
 // pattern whose head names a type (`Point{x, y}`, `JobId(n)`, `self(n)`)
 // needs no record of the declaration beside it: the checker
 // requires the head to name the value's own type, so the type is the

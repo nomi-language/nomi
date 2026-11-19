@@ -88,10 +88,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfDefer(n, fn)
 		}
-	case *DistinctDestructure:
-		if n != nil {
-			childrenOfDistinctDestructure(n, fn)
-		}
 	case *DotVariant:
 	case *DotVariantType:
 	case *EmbedDecl:
@@ -397,8 +393,6 @@ func absent(n Node) bool {
 	case *Decorator:
 		return n == nil
 	case *Defer:
-		return n == nil
-	case *DistinctDestructure:
 		return n == nil
 	case *DotVariant:
 		return n == nil
@@ -841,18 +835,6 @@ func childrenOfDecorator(x *Decorator, fn func(Node)) {
 func childrenOfDefer(x *Defer, fn func(Node)) {
 	if !absent(x.Call) {
 		fn(x.Call)
-	}
-}
-
-func childrenOfDistinctDestructure(x *DistinctDestructure, fn func(Node)) {
-	if !absent(x.TypeNameExpr) {
-		fn(x.TypeNameExpr)
-	}
-	if x.Binding != nil {
-		fn(x.Binding)
-	}
-	if !absent(x.Value) {
-		fn(x.Value)
 	}
 }
 
@@ -1754,7 +1736,6 @@ var generatedTypes = []any{
 	(*DecimalLit)(nil),
 	(*Decorator)(nil),
 	(*Defer)(nil),
-	(*DistinctDestructure)(nil),
 	(*DotVariant)(nil),
 	(*DotVariantType)(nil),
 	(*EmbedDecl)(nil),

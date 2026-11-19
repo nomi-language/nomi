@@ -1622,7 +1622,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 			c.checkTestDecl(n)
 		case *ast.With:
 			c.addError(n.Line, n.Col, "a `with` statement belongs in a block, such as a function body: it replaces the field until that block ends")
-		case *ast.Binding, *ast.PatternDestructure, *ast.DistinctDestructure, *ast.PatternBinding,
+		case *ast.Binding, *ast.PatternDestructure, *ast.PatternBinding,
 			*ast.ExprStmt, *ast.Assertion, *ast.Defer, *ast.Return:
 			c.fileLevelStatement(n)
 		case *ast.StructDef:
@@ -5309,9 +5309,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.PatternBinding:
 		return c.checkPatternBinding(n)
-
-	case *ast.DistinctDestructure:
-		return c.checkDistinctDestructure(n)
 
 	case *ast.Block:
 		return c.checkBlock(n)
@@ -13703,15 +13700,6 @@ func tryUnwrapHint(et *EnumType, variant, binding string, value ast.Node) string
 		variant, binding, missed, et.Name, other, fix)
 }
 
-// variantNameOfDotted is the last segment of a written name:
-// `Maybe.Some` is "Some".
-func variantNameOfDotted(name string) string {
-	if i := strings.LastIndex(name, "."); i >= 0 {
-		return name[i+1:]
-	}
-	return name
-}
-
 // noFallbackPayloadMessage is the error for an `else` path that produces a
 // value when the binding's pattern has no payload the value could stand in for.
 const noFallbackPayloadMessage = "this pattern has no single payload a fallback could stand in for; " +
@@ -13875,118 +13863,6 @@ func (c *checker) bindingFallbackPayload(pattern ast.Node, t Type) (Type, string
 		return nil, "", false
 	}
 	return payload, name, true
-}
-
-func (c *checker) checkDistinctDestructure(n *ast.DistinctDestructure) Type {
-	if n.Binding != nil {
-		c.validateBindingLikeName(n.Binding.Name, n.Binding.Line, n.Binding.Col, "binding name")
-	}
-	valTy := c.checkNode(n.Value)
-
-	if valTy == nil {
-		return TypeUnit
-	}
-
-	dt, ok := valTy.(*DistinctType)
-	if !ok {
-		if et, isEnum := valTy.(*EnumType); isEnum && len(et.Variants) > 1 {
-			// `Some(x) = maybe`: a variant pattern, which can fail.
-			binding := "_"
-			if n.Binding != nil {
-				binding = n.Binding.Name
-			}
-			e := TypeError{Line: n.Line, Col: n.Col, Message: refutableBindingMessage(valTy)}
-			if hint := tryUnwrapHint(et, variantNameOfDotted(n.TypeName), binding, n.Value); hint != "" {
-				e.Hints = []string{hint}
-			}
-			c.report(e)
-			return TypeUnit
-		}
-		if et, isEnum := valTy.(*EnumType); isEnum && len(et.Variants) == 1 {
-			c.checkSingleVariantDestructure(n, et)
-			return TypeUnit
-		}
-		c.addError(n.Line, n.Col, c.typef("distinct type destructure requires a distinct type, got %s", valTy))
-		return TypeUnit
-	}
-
-	prefix := n.TypeNameExpr
-	if prefix == nil {
-		prefix = &ast.SimpleType{Name: n.TypeName, Line: n.Line, Col: n.Col}
-	}
-	if !c.patternNamesDistinct(prefix, dt, n.Line, n.Col) {
-		return TypeUnit
-	}
-	c.fa.recordPatternType(n, dt)
-
-	if n.Binding != nil {
-		sym := c.fa.Definitions[Pos{Line: n.Binding.Line, Col: n.Binding.Col}]
-		if inner := distinctInnerOf(dt); sym != nil && inner != nil {
-			sym.Type = inner
-		}
-		c.noteDestructureBindings([]patternSite{{n.Binding.Name, Pos{Line: n.Binding.Line, Col: n.Binding.Col}}}, n.Value)
-	}
-
-	return TypeUnit
-}
-
-// checkSingleVariantDestructure checks `E.V(x) = value` over an enum with one
-// variant. The pattern is irrefutable, as it is as a parameter (§7), and x
-// binds the variant's payload as a `case` arm's `E.V(x)` would: the payload
-// value, or the record of a struct-shaped variant's fields.
-func (c *checker) checkSingleVariantDestructure(n *ast.DistinctDestructure, et *EnumType) {
-	if qt, ok := n.TypeNameExpr.(*ast.QualifiedType); ok && !c.checkPatternQualifier(qt, et) {
-		return
-	}
-	if et.Opaque && (c.fa == nil || !c.fa.inside(et.OwningSourceFile)) {
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"cannot destructure opaque type '%s' outside its defining module", et.Name))
-		return
-	}
-	v := &et.Variants[0]
-	name := variantNameOfDotted(n.TypeName)
-	if st, ok := n.TypeNameExpr.(*ast.SimpleType); ok {
-		pos := Pos{Line: st.Line, Col: st.Col}
-		if sym := c.fa.References[pos]; sym != nil && sym.Resolved != nil && sym.Resolved.Name != "" {
-			name = sym.Resolved.Name
-		}
-		if name == v.Name && !c.allowsBareVariantPattern(st.Name, pos) {
-			c.addError(st.Line, st.Col, bareVariantPatternMessage(st.Name, et.Name))
-			return
-		}
-	}
-	if name != v.Name {
-		c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("variant %s not found in enum %s", name, et.Name)}.WithHint(didYouMean(name, variantNames(et))))
-		return
-	}
-	c.fa.recordPatternType(n, et)
-	if n.TypeNameExpr != nil {
-		c.fa.recordPatternVariant(n.TypeNameExpr, v.Name)
-	}
-	subs := enumTypeArgSubs(et)
-	var payload Type
-	switch {
-	case v.DataType != nil:
-		payload = v.DataType
-		if subs != nil {
-			payload = Substitute(payload, subs)
-		}
-	case v.Kind == VariantStruct && len(v.Fields) > 0:
-		payload = variantFieldsRecord(v, subs)
-	case v.Kind == VariantEmbedded && v.Embedded != nil:
-		// A zero-sized embed's payload is the marker itself.
-		payload = v.Embedded
-	default:
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"variant %s carries no data; use the bare pattern %s", v.Name, v.Name))
-		return
-	}
-	if n.Binding != nil {
-		if sym := c.fa.Definitions[Pos{Line: n.Binding.Line, Col: n.Binding.Col}]; sym != nil {
-			sym.Type = payload
-		}
-		c.noteDestructureBindings([]patternSite{{n.Binding.Name, Pos{Line: n.Binding.Line, Col: n.Binding.Col}}}, n.Value)
-	}
 }
 
 func (c *checker) checkIf(n *ast.If, expected Type) Type {
@@ -16943,6 +16819,8 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		})
 
 	case *ast.EnumPattern:
+		// The name of `V(name)` is a binding, as an IdentPattern payload is.
+		c.validateBindingLikeName(n.Binding, n.Line, n.BindingCol, "binding name")
 		if _, isSelf := n.Variant.(*ast.SelfType); isSelf {
 			c.checkSelfPattern(n, expectedTy)
 			return
@@ -17037,6 +16915,14 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 		}
 		et, ok := expectedTy.(*EnumType)
 		if !ok {
+			if named, err := c.patternPrefixType(n.Variant); err == nil {
+				if _, isDistinct := resolveTypeVar(named).(*DistinctType); isDistinct {
+					// `Meters(n)` over an Int: the head names a distinct
+					// type, which the value is not.
+					c.addError(n.Line, n.Col, c.typef("pattern names %s, but the value is %s", named, withArticle(c.typef("%s", expectedTy))))
+					return
+				}
+			}
 			e := TypeError{Line: n.Line, Col: n.Col, Message: c.typef("enum pattern requires an enum type, got %s", expectedTy)}
 			if lit := c.caseLiteral; lit != nil {
 				e.Hints = []string{fmt.Sprintf("a `%s` literal is a %s, not a Result: it is checked when the program is checked", lit.Tag, expectedTy)}
