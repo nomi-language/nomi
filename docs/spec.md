@@ -2826,7 +2826,10 @@ A struct, enum, distinct type, interface or function may take type
 parameters, in angle brackets after its name: `struct Pair<A, B>`,
 `fn first<A>(list: List<A>) -> Maybe<A>`. A use writes type arguments the
 same way (`List<String>`, `Result<User, String>`); a call usually infers
-them (§5). A `where` clause bounds a type parameter by interfaces (§12
+them (§5). A use writes as many type arguments as the type takes, so a type
+declared without type parameters, a primitive or a type parameter takes
+none: `S<Int>` for `struct S` is
+`` `S` expects 0 type arguments, got 1 ``. A `where` clause bounds a type parameter by interfaces (§12
 *Bounds and dispatch in generic code*).
 
 #### Default type arguments

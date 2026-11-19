@@ -32,7 +32,7 @@ func TestTypeCycle_RejectedAtTheDeclaration(t *testing.T) {
 		{"distinct through a typealias", "type A B\n\ntypealias B List<A>\n", 1, "type 'A' is defined in terms of itself"},
 		// A use with type arguments is a copy of the declaration's type, so
 		// the cycle is found by the declaration, not the pointer.
-		{"distinct over itself with type arguments", "type A A<Int>\n", 1, "type 'A' is defined in terms of itself"},
+		{"generic distinct over another instance of itself", "type A<T> A<Int>\n", 1, "type 'A' is defined in terms of itself"},
 		{"generic distinct over itself", "type A<T> A<T>\n", 1, "type 'A' is defined in terms of itself"},
 		{"generic distinct over an instance of an instance of itself", "type A<T> A<A<T>>\n", 1, "type 'A' is defined in terms of itself"},
 		{"generic distinct over a maybe of another instance of itself", "type A<T> Maybe<A<Int>>\n", 1, "type 'A' is defined in terms of itself"},
@@ -40,10 +40,10 @@ func TestTypeCycle_RejectedAtTheDeclaration(t *testing.T) {
 		{"two distinct types through type arguments", "type A B<Int>\ntype B<T> A\n", 2, "type 'B' is defined in terms of itself (B → A → B)"},
 		{"two distinct types through type arguments, the other order", "type B<T> A\ntype A B<Int>\n", 2, "type 'A' is defined in terms of itself (A → B → A)"},
 		{"two generic distinct types", "type A<T> B<T>\ntype B<T> A<T>\n", 2, "type 'B' is defined in terms of itself (B → A → B)"},
-		{"validated type over itself with type arguments", "type V V<Int> when fn n -> n > 0\n", 1, "type 'V' is defined in terms of itself"},
+		{"generic validated type over another instance of itself", "type V<T> V<Int> when fn _n -> True\n", 1, "type 'V' is defined in terms of itself"},
 		{"generic subtype over itself", "subtype P<T> P<T> when fn _n -> True\n", 1, "type 'P' is defined in terms of itself"},
 		{"generic subtype whose further parent is itself", "subtype NonNeg Int when fn n -> n >= 0\nsubtype P<T> NonNeg and P<T> when fn n -> n > 0\n", 2, "type 'P' is defined in terms of itself"},
-		{"distinct inside a function body with type arguments", "fn main()\n    type A A<Int>\nend\n", 2, "type 'A' is defined in terms of itself"},
+		{"distinct inside a function body with type arguments", "fn main()\n    type A<T> A<Int>\nend\n", 2, "type 'A' is defined in terms of itself"},
 		{"two distinct types inside a function body through type arguments", "fn main()\n    type A B<Int>\n    type B<T> A\nend\n", 3, "type 'B' is defined in terms of itself (B → A → B)"},
 		{"typealias over itself with type arguments", "typealias A A<Int>\n", 1, "typealias 'A' refers to itself"},
 		{"generic typealias over itself", "typealias A<T> A<T>\n", 1, "typealias 'A' refers to itself"},
