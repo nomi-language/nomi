@@ -93,6 +93,14 @@
 // program. What a derive synthesizes is left out of a served file, since a
 // build alone checks less of it and no request reads it.
 //
+// # nomi.toml
+//
+// One writer edits the [capabilities] and [capabilities.modules] tables
+// of a nomi.toml's text (WriteCapabilityTables, over
+// ManifestTableLayout): `nomi capabilities --write`, which writes the
+// tightest table. It keeps every line outside the two tables, and the
+// comments and layout inside them.
+//
 // # Opening from a record
 //
 // Opening a document checks its program whole. When this server or an
