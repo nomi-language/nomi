@@ -286,7 +286,7 @@ func (fa *FileAnalysis) OperatorUseAt(body *FileAnalysis, n ast.Node, by func(*T
 	if !all {
 		return use, false
 	}
-	t = resolveTypeVar(t)
+	t = resolveTypeVar(Elaborate(t))
 	if _, still := t.(*TypeParam_); still {
 		return use, false
 	}

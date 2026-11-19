@@ -131,9 +131,9 @@ type irConjTypeToken struct{ c *compKind }
 // want by erasure, as irErases answers for one interface: a value whose
 // run-time type names an impl of each member. Such a value may still enter
 // boxed (conjBoxPlan). An interface value enters by conjHolds instead.
-func (g *gen) conjErases(want, have kind) bool {
+func (g *gen) conjErases(want, have kind, haveType analysis.Type) bool {
 	for _, m := range want.comp.parts {
-		if !g.irErases(m, have) {
+		if !g.irErases(m, have, haveType) {
 			return false
 		}
 	}
@@ -145,14 +145,14 @@ func (g *gen) conjErases(want, have kind) bool {
 // one box, named by the first member plan that boxes it, carrying every
 // member's dispatch entries under that name. It is nil when no member boxes
 // the value.
-func (g *gen) conjBoxPlan(want, have kind, impls []*ast.ImplBlock) *irBoxPlan {
+func (g *gen) conjBoxPlan(want, have kind, haveType analysis.Type, impls []*ast.ImplBlock) *irBoxPlan {
 	var plans []*irBoxPlan
 	for i, m := range want.comp.parts {
 		var impl *ast.ImplBlock
 		if i < len(impls) {
 			impl = impls[i]
 		}
-		plans = append(plans, g.irBoxPlanFor(m, have, impl))
+		plans = append(plans, g.irBoxPlanFor(m, have, haveType, impl))
 	}
 	// A member that takes the value unboxed takes the box too: dispatch,
 	// equality and rendering see through it (rt.Unbox). Each member that
@@ -184,15 +184,16 @@ func (bl *irScalarBuilder) intoConjunction(at ast.Node, v ir.Temp, want, have ki
 		return v, irNotCoerced
 	}
 	var impls []*ast.ImplBlock
+	var haveType analysis.Type
 	if rec != nil && rec.Conj != nil && bl.g.project(rec.Conj) == want {
 		// The record's members project to want's parts in their order:
 		// both are sorted by name.
-		impls = rec.Impls
+		impls, haveType = rec.Impls, bl.g.checkerTypeArg(rec.Value)
 	}
-	if p := bl.g.conjBoxPlan(want, have, impls); p != nil {
+	if p := bl.g.conjBoxPlan(want, have, haveType, impls); p != nil {
 		return bl.eraseBoxed(at, v, want, p), irCoercedBoxed
 	}
-	if bl.g.conjErases(want, have) {
+	if bl.g.conjErases(want, have, haveType) {
 		return v, irCoercedUnboxed
 	}
 	return v, irNotCoerced
@@ -211,23 +212,6 @@ func (bl *irScalarBuilder) conjReceiver(at ast.Node, v ir.Temp, recv kind, d *if
 		}
 	}
 	return v, recv, false
-}
-
-// recordedConj is the checker's record of a value of kind have entering
-// the conjunction want at the expression at: the coercion of the expression
-// itself, or a part of its conversion. Nil when it recorded none there.
-func (g *gen) recordedConj(at ast.Node, want, have kind) *analysis.Coercion {
-	if rec := g.coercionAt(at); rec != nil && rec.Conj != nil && g.project(rec.Conj) == want {
-		return rec
-	}
-	if rec := g.conversionAt(at); rec != nil {
-		for _, b := range rec.Boxes {
-			if b.Conj != nil && g.project(b.Conj) == want && g.project(b.Value) == have {
-				return b
-			}
-		}
-	}
-	return nil
 }
 
 // irHeldKind reports whether k is the kind of a value held as an interface

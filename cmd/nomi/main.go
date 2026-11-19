@@ -59,10 +59,12 @@ const usage = `usage:
                                         path:line:col: lines, not source snippets
                                         (NOMI_DIAGNOSTICS=short does so for every command);
                                         --hints also reports the editor's hints
-  nomi capabilities [--write] [--why <name>] [--format text|json] [path]
+  nomi capabilities [--write | --check | --why <name>] [--format text|json] [path]
                                         print what the program reaches outside itself,
                                         module by module; --write writes the tightest
                                         [capabilities] table that passes into nomi.toml;
+                                        --check exits 1 when nomi.toml's table is not
+                                        that table, wider or narrower;
                                         --why lists the calls that reach a std module,
                                         or that a module's files make
   nomi types <paths> [-o <file>]        write TypeScript declarations of the JSON that
@@ -78,9 +80,12 @@ const usage = `usage:
                                         nomi.toml and go.mod it lacks (the path is go.mod's
                                         when there is one), listing each file with a fn main
                                         as an entry point
-  nomi add <module>[@version]           add a dependency: its latest release when no
+  nomi add [--allow-go] <module>[@version]
+                                        add a dependency: its latest release when no
                                         version is given, downloaded, with its checksums
-                                        recorded in go.sum
+                                        recorded in go.sum; prints what its code reaches,
+                                        and --allow-go lists it in nomi.toml's go when it
+                                        binds Go
   nomi add <directory>                  add the Nomi module in a directory, such as
                                         nomi add ../shared
   nomi remove <module>                  remove a dependency no file imports any more
