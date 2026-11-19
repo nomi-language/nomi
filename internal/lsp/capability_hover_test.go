@@ -244,6 +244,48 @@ func TestCapabilityHover_AProgramOpenedFromItsRecord(t *testing.T) {
 	}
 }
 
+// A program opened from its record says what its calls reach as one
+// checked whole does, in every file: once it opens, before any edit, the
+// entry's lowering links the record's kept lowering (vmhost's
+// checklowering_stored.go), and a call in another file than the entry has
+// the line at its callee, before and after an edit of the entry.
+func TestCapabilityHover_EveryFileOfAProgramOpenedFromItsRecord(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	t.Setenv(artifactcache.RootEnv, t.TempDir())
+	main := "import\n    std::io\n    files\nend\n\nfn main()\n    io.print(files.load(\"notes.txt\"))\nend\n"
+	files := "import std::fs\n\n/// The text at path, or \"\" when it cannot be read.\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n"
+	dir := writeProject(t, map[string]string{
+		"main.nomi": main, "files.nomi": files,
+		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+	})
+	mainURI := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
+	filesURI := fileuri.FromPath(filepath.Join(dir, "files.nomi"))
+
+	first := NewServer()
+	first.lowering.delay = 10 * time.Millisecond
+	c1 := startRPC(t, first, dir)
+	c1.open(mainURI, main)
+	waitStored(t, first, 1)
+
+	s, c := startCapabilityServer(t, dir, nil)
+	c.open(mainURI, main)
+	c.open(filesURI, files)
+	waitReachAt(t, s, c, mainURI, main, "io.print", "Reaches `std::io`.")
+	waitReachAt(t, s, c, filesURI, files, "fs.read_text", "Reaches `std::fs`.")
+	if opened, _ := s.docs.StoredPrograms(); opened != 1 {
+		t.Fatalf("the server opened %d programs from records, want 1", opened)
+	}
+	edited := strings.Replace(main, "notes.txt", "other.txt", 1)
+	c.change(mainURI, 2, edited)
+	waitReachAt(t, s, c, mainURI, edited, "io.print", "Reaches `std::io`.")
+	waitReachAt(t, s, c, filesURI, files, "fs.read_text", "Reaches `std::fs`.")
+	if s.docs.StoredEdits() == 0 {
+		t.Fatalf("the edit was not taken in the program opened from its record: %v", s.docs.FullCheckReasons())
+	}
+}
+
 // An unsaved edit of nomi.toml that allows the call turns the line from
 // refused to allowed; closing the buffer turns it back.
 func TestCapabilityHover_FollowsAnUnsavedManifest(t *testing.T) {

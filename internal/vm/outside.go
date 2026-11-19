@@ -71,13 +71,13 @@ const (
 	// EdgeDispatch is any implementation of the interface function a
 	// dispatched call names, whether or not a value of its type is made.
 	EdgeDispatch
-	// EdgeDisplay is any Display body, because a value whose Display
-	// selects one by its type is rendered.
+	// EdgeDisplay is the Display body of a type a rendered value may be or
+	// hold, which the rendering selects by the value's type.
 	EdgeDisplay
 	// EdgeDebug is a Debug body a rendering or a test's row names.
 	EdgeDebug
-	// EdgeKeys is any Equatable or Hashable body, because a value of a
-	// declared type is compared or hashed.
+	// EdgeKeys is the Equatable or Hashable body of a type a compared or
+	// hashed value may be or hold.
 	EdgeKeys
 	// EdgeOnce is a `once`'s initializer.
 	EdgeOnce

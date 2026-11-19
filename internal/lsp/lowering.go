@@ -53,10 +53,13 @@ import (
 // stdlib, about 120 ms. Hence a longer quiet period than analysisDelay.
 //
 // A document whose program was opened from its record
-// (analysis/stored_program.go) offers no program to lower from. When the
-// record lists the document as one whose lowering found nothing with every
-// file as it is now, the run takes that answer without lowering
-// (DocumentManager.StoredLoweredClean); otherwise it lowers from the text.
+// (analysis/stored_program.go) offers no program to lower from. The entry
+// lowers from the record's kept lowering (DocumentManager.StoredLowering),
+// with the record's texts too, since that lowering also finds the outside
+// calls hover shows. Another document the record lists as one whose
+// lowering found nothing with every file as it is now takes that answer
+// without lowering (DocumentManager.StoredLoweredClean). Any other run, and
+// one the kept lowering cannot answer, lowers from the text.
 // A run that lowers and finds nothing tells the manager
 // (NoteLoweredClean), which writes the program's record when the program
 // is kept with nothing to report and every text on disk.
@@ -412,14 +415,15 @@ func (s *Server) runLoweringChecks(ctx context.Context, uri string, run *lowerin
 		var found loweringFound
 		lowered := false
 		if _, latest := s.waitLoweringAnalysis(ctx, uri, content); latest && ctx.Err() == nil {
-			if s.docs.StoredLoweredClean(uri, content) {
-				// The program was opened from its record, which says this
-				// text's lowering finds nothing.
+			// The entry of a program opened from its record lowers from the
+			// record's kept lowering (analysis.StoredLowering), the record's
+			// texts too, since its walk finds the calls hover shows.
+			stored := s.docs.StoredLowering(uri, content)
+			if stored == nil && s.docs.StoredLoweredClean(uri, content) {
+				// Another document of a program opened from its record,
+				// which says this text's lowering finds nothing.
 				c.recorded.Add(1)
 			} else {
-				// The entry of a program opened from its record lowers from
-				// the record's kept lowering (analysis.StoredLowering).
-				stored := s.docs.StoredLowering(uri, content)
 				// The analysis is taken again under the view lock, which
 				// keeps a recheck from rewriting it while it is lowered.
 				release := s.docs.View()
