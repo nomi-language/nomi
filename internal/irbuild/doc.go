@@ -1426,6 +1426,23 @@
 // unchanged. A caller passes the position's kind and the value's own; it
 // needs none when the two are equal by construction.
 //
+// Under substVerify `verifyExprKind` holds the kind `lowerExact` answers
+// for each expression to what the checker's records say the value is there:
+// the expression's ExprTypes entry through `project` under the current
+// frame (a read the checker narrowed is recorded at the narrowed type), or
+// for an expression of Infallible the type its position settled
+// (ExpectedTypes), or the type its Conversion or Coercion converts it to
+// when the builder lowers it at that type directly (a lambda written where
+// a wider function type is expected). It reads ExprTypes and not
+// `checkedKind`, whose answer for a name is its declaration's type, before
+// narrowing and before defaults are filled. A node with no record (one
+// markUnchecked marks, a pattern's literal, a stand-in for a placed
+// argument, a copy, a node the builder writes) is not compared. A
+// disagreement of a class `knownExprKindClasses` lists, each with its
+// cause, is counted by distinct site in a program's own files
+// (`maxExprKindSites`, counts that only go down); any other fails the
+// lowering, naming the expression, both kinds and its position.
+//
 // # Covariant conversion
 //
 // A value converts to the same type at other type arguments by each

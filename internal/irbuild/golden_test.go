@@ -433,6 +433,7 @@ func TestIRGolden_RecordsMatchTheVM(t *testing.T) {
 	census := openSubstCensus()
 	operators := openOperatorCensus()
 	localReads := openLocalReadCensus()
+	exprKinds := openExprKindCensus()
 	set := goldenSet(t, irbuildGoldenPopulation)
 	if len(set.Cases) == 0 {
 		t.Fatal("irbuild.expect holds no records, so this package's comparisons have no answers")
@@ -513,6 +514,7 @@ func TestIRGolden_RecordsMatchTheVM(t *testing.T) {
 	checkSubstCensus(t, census())
 	checkOperatorCensus(t, operators())
 	checkLocalReadCensus(t, localReads())
+	checkExprKindCensus(t, exprKinds())
 }
 
 // corpusGoldenRoot is the worktree root, for putting `<root>` back into a

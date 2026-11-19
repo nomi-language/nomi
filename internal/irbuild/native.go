@@ -620,6 +620,11 @@ type gen struct {
 	// copy of a written expression (conversionAt).
 	conversionsFA *analysis.FileAnalysis
 	conversionsAt map[irCoercionPos]*analysis.Conversion
+	// exprTypesAt indexes the positions of exprTypesFA's ExprTypes, for
+	// the expression kind census to tell a copy of a checked expression
+	// from a node the builder writes (recordedAt).
+	exprTypesFA *analysis.FileAnalysis
+	exprTypesAt map[irCoercionPos]bool
 	// debugImplsVisiting holds the existential kinds whose implementers'
 	// Debug bodies existentialDebugImpls is naming, so a box holding the
 	// existential itself does not walk it again.
