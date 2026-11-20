@@ -743,6 +743,16 @@ func AnswerContent(method, target string, headers *rt.List[string], name string,
 	if modified >= 0 {
 		mod = time.Unix(0, modified)
 	}
+	// ServeContent reads these with Go's ParseTime: each date goes to it
+	// as the IMF-fixdate httpDate reads, which Go reads the same in every
+	// zone.
+	for _, name := range []string{"If-Modified-Since", "If-Unmodified-Since", "If-Range"} {
+		for i, v := range req.Header[name] {
+			if t, err := httpDate(v); err == nil {
+				req.Header[name][i] = t.Format(http.TimeFormat)
+			}
+		}
+	}
 	rec := &matchRecorder{header: http.Header{}, status: http.StatusOK}
 	for l := set; l != nil && l.Tail != nil; l = l.Tail.Tail {
 		rec.header.Add(l.Head, l.Tail.Head)
@@ -767,15 +777,37 @@ func AnswerRedirect(method, target string, headers *rt.List[string], to string, 
 // FormatTime is `std::http::host.format_time`: Go's TimeFormat in UTC.
 func FormatTime(nanos rt.Int) string { return rt.InstantTimeOf(nanos).Format(http.TimeFormat) }
 
-// ParseTime is `std::http::host.parse_time`: Go's ParseTime, in nanoseconds
-// of any size, so the `Fri, 31 Dec 9999 23:59:59 GMT` servers send as
-// "never" is that moment (rt.InstantFromTime).
+// ParseTime is `std::http::host.parse_time`: an HTTP-date in any of its
+// three forms (httpDate), in nanoseconds of any size, so the `Fri, 31 Dec
+// 9999 23:59:59 GMT` servers send as "never" is that moment
+// (rt.InstantFromTime).
 func ParseTime(text string) rt.Result[rt.Int, string] {
-	t, err := http.ParseTime(text)
+	t, err := httpDate(text)
 	if err != nil {
 		return rt.Err[rt.Int](err.Error())
 	}
 	return rt.Ok[rt.Int, string](rt.InstantFromTime(t))
+}
+
+// httpDate is Go's ParseTime read as RFC 9110 section 5.6.7 says: every form of
+// an HTTP-date is GMT, and an obsolete one naming another zone is read as
+// GMT too. Go's ParseTime reads a zone abbreviation such as EST against
+// the process's zone, so its answer would depend on the machine.
+func httpDate(text string) (time.Time, error) {
+	return gmtDate(text, http.TimeFormat, time.RFC850, time.ANSIC)
+}
+
+// gmtDate parses text with the first of layouts that takes it, as Go's
+// ParseTime tries them, and reads its clock as GMT whatever zone it names.
+// Parsing in UTC keeps time.Local out; the clock fields then drop the zero
+// or fixed offset the parse gave a named zone.
+func gmtDate(text string, layouts ...string) (t time.Time, err error) {
+	for _, layout := range layouts {
+		if t, err = time.ParseInLocation(layout, text, time.UTC); err == nil {
+			return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC), nil
+		}
+	}
+	return t, err
 }
 
 // LimitBody is `std::http::host.limit_body`: a reader over r that fails once more

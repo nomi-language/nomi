@@ -112,6 +112,13 @@
 // is a digest of its parts, so the separately computed `Content-Type` and
 // bytes agree.
 //
+// A date is GMT whatever zone it names (RFC 9110 section 5.6.7, RFC
+// 6265 section 5.1.1). Go's time.Parse reads an abbreviation such as EST
+// against the process's zone, so no date here goes through it with
+// time.Local: `parse_time` and a cookie's Expires are read in UTC by
+// `gmtDate`, and `answer_content` rewrites the `If-*` dates of its
+// request as IMF-fixdates before `ServeContent` reads them.
+//
 // # Body limits
 //
 // Form readers read through `read_capped` (Nomi, std/http.nomi), which

@@ -285,7 +285,7 @@ pub host fn answer_redirect(
 /// Go's `TimeFormat` of an instant in nanoseconds.
 pub host fn format_time(nanos: Int) -> String
 
-/// Go's `ParseTime`, in nanoseconds.
+/// An HTTP-date in any of its three forms, read as GMT, in nanoseconds.
 pub host fn parse_time(text: String) -> Result<Int, String>
 
 /// A reader over `r` that fails past `max` bytes.
