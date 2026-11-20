@@ -1986,7 +1986,7 @@
 // and FuzzLoweredProgramsRun (vmhost), TestDeclineSitesAreListed
 // (internal/declinesites), TestObjectsLinkToTheSameProgram and
 // TestFilesLowerOnTheirOwnAsInTheProgram (internal/expectation), and
-// TestStdBundle_DecodesToTheLowering (here).
+// TestStdBundle_DecodesToTheLowering and TestStdObjects_* (here).
 //
 // # Subtypes and validated types
 //
