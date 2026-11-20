@@ -31,6 +31,7 @@ import (
 	"sync"
 
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/rt"
 )
 
 // ScopeVar is one variable visible in a frame, with its value.
@@ -58,6 +59,9 @@ type Scope struct {
 	Replaying bool
 	m         *Machine
 	d         *Debugger
+	// app is the stopped frame's rt frame, whose lineage holds the app
+	// fields in force there, which an expression reads.
+	app *rt.Frame
 }
 
 // Var is the visible variable named name.
@@ -83,7 +87,7 @@ func (d *Debugger) Scope(frameID int) (*Scope, error) {
 	if ref.via || ref.fr == nil || ref.fr.c == nil || ref.fr.c.dbg == nil {
 		return nil, errors.New("this frame is a call into Go, which has no variables to evaluate in")
 	}
-	s := &Scope{Pos: ref.pos, Func: frameName(ref.fr.fn), Vars: visibleVars(ref.fr, ref.pos, ref.point), m: ref.m, d: d}
+	s := &Scope{Pos: ref.pos, Func: frameName(ref.fr.fn), Vars: visibleVars(ref.fr, ref.pos, ref.point), m: ref.m, d: d, app: ref.fr.runtime}
 	if ref.th != nil && ref.th.pass != nil {
 		s.Pass, s.Replaying = ref.th.pass.id, ref.th.pass.replaying.Load()
 	}
@@ -128,11 +132,13 @@ func (e *UnretainedError) Error() string {
 
 // Run calls f, the expression's function in the lowering entry and rest,
 // with args, on a view of the scope's machine (the file comment) and under
-// lim. Unless allowEffects, an f that can reach an effect is refused with an
-// *EffectsError before anything runs, and one that can call a function
-// whose cost grows with an argument's value with an *UnboundedError. It
-// answers f's result, ErrLimit when lim ran out, or the expression's own
-// failure.
+// lim, reading the app fields in force in the stopped frame: reading one is
+// reading an input, and a `with` in the expression lasts for the
+// expression. Unless allowEffects, an f that can reach an effect is refused
+// with an *EffectsError before anything runs, and one that can call a
+// function whose cost grows with an argument's value with an
+// *UnboundedError. It answers f's result, ErrLimit when lim ran out, or the
+// expression's own failure.
 func (s *Scope) Run(entry *ir.Module, rest []*ir.Module, f *ir.Func, args []any, lim Limits, allowEffects bool) (any, error) {
 	if s.m == nil {
 		return nil, errors.New("vm: the frame's machine is gone")
@@ -150,7 +156,7 @@ func (s *Scope) Run(entry *ir.Module, rest []*ir.Module, f *ir.Func, args []any,
 			return nil, &UnboundedError{Calls: found.Unbounded}
 		}
 	}
-	return view.Evaluate(context.Background(), f, args, lim)
+	return view.evaluate(context.Background(), f, args, lim, s.app)
 }
 
 // evalViewKey names a view evalView built: the machine by its code table,

@@ -41,6 +41,9 @@ const UncheckedRefinementCode = "unchecked-literal"
 // compiler lost.
 const internalCheckHint = "this is a bug in Nomi, not in your program; please report it at https://github.com/nomi-language/nomi/issues"
 
+// ruleWithoutApp says why a rule that reads an app field is refused.
+const ruleWithoutApp = "a rule is checked with the value alone, and an app field exists only while the program runs"
+
 // ruleHint closes the diagnostic of a rule that cannot run when the program
 // is compiled.
 const ruleHint = "a rule runs when the program is compiled, on each literal checked as the type; it may call pure functions whose cost its value's size bounds and read an effect-free `once`, and nothing else"
@@ -131,6 +134,8 @@ func (p *Program) checkRefinements(m *vm.Machine) (frontend.Diagnostics, error) 
 		switch {
 		case len(found.Effects) > 0:
 			msg = fmt.Sprintf("the rule of %s has effects (%s): a rule is a pure function of the value it checks", rule.Type, strings.Join(found.Effects, "; "))
+		case len(found.AppFields) > 0:
+			msg = fmt.Sprintf("the rule of %s reads %s: %s", rule.Type, quotedNames(p.appFieldNames(found.AppFields)), ruleWithoutApp)
 		case len(found.Unbounded) > 0:
 			msg = fmt.Sprintf("the rule of %s calls a function whose cost grows with its argument (%s): a rule must be bounded", rule.Type, strings.Join(found.Unbounded, "; "))
 		default:
@@ -242,6 +247,10 @@ func (p *Program) checkRefinement(m *vm.Machine, funcs map[string]*ir.Func, site
 			return fail(fmt.Sprintf("%s cannot be checked as %s %s when the program is compiled: its rule `%s` has effects (%s)",
 				site.Text, analysis.ArticleFor(step.Type), step.Type, step.Rule, strings.Join(found.Effects, "; ")),
 				"a rule must be a pure function of its value")
+		}
+		if len(found.AppFields) > 0 {
+			return fail(fmt.Sprintf("%s cannot be checked as %s %s when the program is compiled: its rule `%s` reads %s: %s",
+				site.Text, analysis.ArticleFor(step.Type), step.Type, step.Rule, quotedNames(p.appFieldNames(found.AppFields)), ruleWithoutApp))
 		}
 		if len(found.Unbounded) > 0 {
 			return fail(fmt.Sprintf("%s cannot be checked as %s %s when the program is compiled: its rule `%s` calls a function whose cost grows with its argument (%s)",
