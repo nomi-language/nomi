@@ -9,8 +9,10 @@ import (
 //
 // A hover on a call that reaches outside the machine ends with one line
 // saying what it reaches and whether nomi.toml's lists allow it
-// (capability.ReachedLine), from the outside calls a lowering of the
-// program found (analyzedlowering.Reached). The language server passes the
+// (capability.ReachedLine), and a hover on a function of the program, or a
+// call of one, with a line for each name the function can reach
+// (capability.FunctionReach), from what a lowering of the program found
+// (analyzedlowering.Reached). The language server passes the
 // calls its last lowering runs found; the tour's editors pass those of a
 // lowering of the block's program (vmhost.ReachedMarked). AppendReach is
 // the one place that picks the calls a hover shows and appends their

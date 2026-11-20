@@ -34,7 +34,7 @@ func (bl *irScalarBuilder) recordedDebugBody(k kind, kt analysis.Type) debugBody
 		it := r.local
 		if it.impl != nil && it.impl.lowerable && it.lowerable && irImplSource(it) != nil &&
 			len(it.params) == 1 && it.params[0] == k && it.result == kindString {
-			return debugBody{sym: bl.g.irCalleeSym(it, k.nomi()+".inspect"), synth: r.synth}
+			return debugBody{sym: bl.g.irImplSym(it), synth: r.synth}
 		}
 	case r.sym != nil:
 		return debugBody{sym: r.sym, synth: r.synth}

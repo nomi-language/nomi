@@ -161,14 +161,9 @@ func (p *Program) entryFix(module string, entries *map[string][]string) *parser.
 }
 
 // requiredPaths is the path of each module the project's go.mod requires,
-// sorted.
+// sorted; nil for a program with no project root.
 func (p *Program) requiredPaths() []string {
-	return requiredPathsAt(p.prog.Root)
-}
-
-// requiredPathsAt is the path of each module the go.mod in root requires,
-// sorted; nil for no root.
-func requiredPathsAt(root string) []string {
+	root := p.prog.Root
 	if root == "" {
 		return nil
 	}
@@ -180,14 +175,6 @@ func requiredPathsAt(root string) []string {
 	}
 	sort.Strings(required)
 	return required
-}
-
-// DependencyModules is each module path a list of dependencies in the
-// nomi.toml in root may name (dependencyProblem), sorted: each module its
-// go.mod requires. The language server completes [capabilities.deps]' go
-// and go_in_tests and the keys under [capabilities.deps.modules] from it.
-func DependencyModules(root string) []string {
-	return requiredPathsAt(root)
 }
 
 // unknownModule is what is wrong with module, an entry of WithGo's list of

@@ -850,7 +850,7 @@ func (bl *irScalarBuilder) comparatorOperand(at ast.Node, elem kind, elemType an
 		bl.side(ref.Dst(), irScalarSide{k: funcKindIn(bl.g, []kind{elem, elem}, stdEnumKind(stdEnumOrdering))})
 		return ref.Dst()
 	case p.local != nil:
-		ref := ir.NewRefFunc(pos, bl.f.NewTemp(), bl.g.irCalleeSym(p.local, elem.nomi()+"."+p.local.name))
+		ref := ir.NewRefFunc(pos, bl.f.NewTemp(), bl.g.irImplSym(p.local))
 		bl.b.Append(ref)
 		bl.side(ref.Dst(), irScalarSide{k: funcKindIn(bl.g, p.local.params, p.local.result)})
 		return ref.Dst()

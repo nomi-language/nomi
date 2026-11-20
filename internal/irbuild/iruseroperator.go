@@ -103,7 +103,7 @@ func (bl *irScalarBuilder) userOperatorCall(at *ast.Binary, spec *operIfaceSpec,
 	if spec == nil || it == nil || it.impl == nil || !it.impl.lowerable || !it.lowerable || len(params) != 2 || len(it.params0) != 2 || params[0] != lk || params[1] != rk || !irCallableValueKind(result) {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	n := ir.NewCall(bl.g.irNodePos(at), bl.f.NewTemp(), irCallSite(at), og.irCalleeSym(it, spec.nomi+"."+spec.method), left, right)
+	n := ir.NewCall(bl.g.irNodePos(at), bl.f.NewTemp(), irCallSite(at), og.irImplSym(it), left, right)
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: result, deferrable: true})
 	return n.Dst(), result, false, true
@@ -161,8 +161,7 @@ func (bl *irScalarBuilder) bitwiseNotImpl(t *ast.Unary, src ir.Temp, k kind) (ir
 	if !ok || !it.impl.lowerable || !it.lowerable || len(params) != 1 || params[0] != k || !irCallableValueKind(result) {
 		return ir.NoTemp, kindInvalid, false
 	}
-	spec := operIfaceByName["BitwiseNot"]
-	n := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), og.irCalleeSym(it, spec.nomi+"."+spec.method), src)
+	n := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), og.irImplSym(it), src)
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: result, deferrable: true})
 	return n.Dst(), result, true
