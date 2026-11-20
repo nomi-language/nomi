@@ -441,14 +441,17 @@
 // `Comparable.compare(a, b)`) is one switch on the call's record too
 // (`interfaceCall`, ifacecall.go, which `typeQualCall` asks first), by the
 // interface the function is declared for (analysis.FileAnalysis.
-// CalleeInterface) and the form the record answers it with
+// CalleeInterfaceFunc) and the form the record answers it with
 // (analysis.Callee.Form, at the instance's types: `calleeAt`): by an impl
 // the machine computes, as the operator it is, with the call's record
 // carried onto the operator (`operatorUseOfCall`, `carryUse`), so `a == b`
-// and `Equatable.equal(a, b)` end in one arm of `equality`, and `Int.add(a,
-// b)` in `arithmetic`'s; by any other impl, the call of it the record
-// names, which the routes after the switch plan (`recordedCallPlan`); by
-// shape, Equatable's as `==` by shape, Hashable's as a tuple's or a
+// and `Equatable.equal(a, b)` end in one arm of `equality` (the call is
+// lowered as the written `==` is, operands and all, by `compare`, so
+// `Maybe.equal(Some(circle), Some(shape))` widens its Circle into Shape
+// as `==` does), and `Int.add(a, b)` in `arithmetic`'s; by any other
+// impl, the call of it the record names, which the routes after the
+// switch plan (`recordedCallPlan`); by shape, Equatable's as `==` by
+// shape, Hashable's as a tuple's or a
 // record's mix (`tupleHashCall`) or the hash a Map key of the type takes
 // (`hashValue`), Comparable's as a tuple's lexicographic compare
 // (`tupleCompareCall`); by dispatch, Equatable's as `==` over interface

@@ -156,11 +156,21 @@ func heldAsStd(t analysis.Type, iface analysis.StdType) bool {
 
 // asOperator lowers t, a call of oi's function, as the operator the
 // function is, carrying use, the call's record as the operator's
-// (operatorUseOfCall), onto the operator it writes over the call's
-// lowered operands: `==` to equality, `~~~` to bitwiseNot, any other to
-// arithmetic. An operand that does not lower declines, and so do two
-// operands of an Equatable function lowered as two kinds.
+// (operatorUseOfCall), onto the operator it writes: `==` as the written
+// operator is lowered (compare), its operands with it, so the two
+// operands are made one kind as `==`'s are (`Maybe.equal(Some(circle),
+// Some(shape))` widens the Circle into Shape); `~~~` to bitwiseNot and
+// any other to arithmetic, over the call's lowered operands. An operand
+// that does not lower declines.
 func (bl *irScalarBuilder) asOperator(t *ast.Call, oi operatorIface, use *analysis.OperatorUse) (ir.Temp, kind, bool, bool) {
+	if oi.family == familyEquality {
+		if len(t.Args) != 2 {
+			panic(fmt.Sprintf("irbuild: line %d: a call of Equatable's equal with %d operands, where it takes 2", t.Line, len(t.Args)))
+		}
+		at := &ast.Binary{Op: oi.op, Left: argExpr(t.Args[0]), Right: argExpr(t.Args[1]), Line: t.Line, Col: t.Col}
+		defer bl.g.carryUse(at, use)()
+		return bl.compare(at, ir.OpEq)
+	}
 	args := bl.qualCallArgs(t)
 	if !args.ok {
 		return ir.NoTemp, kindInvalid, false, false
@@ -172,17 +182,9 @@ func (bl *irScalarBuilder) asOperator(t *ast.Call, oi operatorIface, use *analys
 		return bl.bitwiseNot(at, args.temps[0], args.kinds[0])
 	}
 	operatorArity(t, args, 2)
-	lk, rk := args.kinds[0], args.kinds[1]
 	at := &ast.Binary{Op: oi.op, Left: argExpr(t.Args[0]), Right: argExpr(t.Args[1]), Line: t.Line, Col: t.Col}
 	defer bl.g.carryUse(at, use)()
-	if oi.family == familyArithmetic {
-		return bl.arithmetic(at, irArithOps[oi.op], args.temps[0], args.temps[1], lk, rk)
-	}
-	if lk != rk {
-		return ir.NoTemp, kindInvalid, false, false
-	}
-	eq, ok := bl.equality(at, ir.OpEq, args.temps[0], args.temps[1], lk, args.mobile[1])
-	return eq, kindBool, false, ok
+	return bl.arithmetic(at, irArithOps[oi.op], args.temps[0], args.temps[1], args.kinds[0], args.kinds[1])
 }
 
 // operatorArity panics unless args, the lowered operands of t, a call of an
