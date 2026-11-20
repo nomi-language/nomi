@@ -14,7 +14,7 @@ import (
 // those records where it would leave a test out: an arm whose pattern
 // always matches ends the arms after it and binds its names with no test
 // (caseArmTest), a pattern that always matches and binds nothing lowers
-// as `_` (patternValueTest, retainedEnumPattern), `assert P = v` adds no
+// as `_` (patternTest, retainedEnumPattern), `assert P = v` adds no
 // assertion and an `or` tests no alternative after one that always
 // matches. It answers none of it from a pattern's node or its subject's
 // kind.

@@ -102,7 +102,7 @@ const (
 	// The position is a constant because the only thing in Nomi that reads a
 	// list element at a fixed position is a LIST PATTERN, whose heads are
 	// counted by the pattern itself. An element read at a computed position is
-	// `List.at`, a call. Owners: listCaseTest, listCaseTestNested.
+	// `List.at`, a call. Owner: listCaseTest.
 	ProjElem
 	// ProjSuffix reads the List of everything from a CONSTANT position on —
 	// the `..rest` of `[a, b, ..rest]`, with `Index` the number of heads
@@ -115,7 +115,7 @@ const (
 	// list, so `[h, ..t]` allocates nothing. That is a property of the
 	// operation rather than of one representation, and it is why this is a
 	// projection and not `MakeList` over a drop.
-	// Owners: listCaseTest, listCaseTestNested.
+	// Owner: listCaseTest.
 	ProjSuffix
 	// ProjStrSuffix reads the String of a String's bytes from a CONSTANT byte
 	// offset on: the `rest` of a string prefix pattern `"/users/" + rest`,

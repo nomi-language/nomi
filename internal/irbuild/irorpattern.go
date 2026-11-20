@@ -35,10 +35,10 @@ type irOrJoin struct {
 	mismatch string
 }
 
-// orPatternTest tests p's alternatives in order against value, branching to
-// arm with p's names bound when one matches and to next when none does.
-// bl.b is left at arm.
-func (bl *irScalarBuilder) orPatternTest(p *ast.OrPattern, value ir.Temp, k kind, arm, next *ir.Block) bool {
+// orPatternTest tests p's alternatives in order against value, going on in
+// the block they join at with p's names bound when one matches, and
+// branching to next when none does.
+func (bl *irScalarBuilder) orPatternTest(p *ast.OrPattern, value ir.Temp, k kind, next *ir.Block) bool {
 	outer := bl.orJoin
 	join := &irOrJoin{temps: map[string]ir.Temp{}, kinds: map[string]kind{}}
 	scope := bl.saveScope()
@@ -46,18 +46,18 @@ func (bl *irScalarBuilder) orPatternTest(p *ast.OrPattern, value ir.Temp, k kind
 		bl.orJoin = outer
 		bl.restoreScope(scope)
 	}()
+	arm := bl.f.NewBlock(bl.g.irNodePos(p), "or matched")
 	for i, alt := range p.Alternatives {
 		// Each alternative sees the names in scope before the pattern, as a
 		// map key in it must, and never an earlier alternative's.
 		bl.restoreScope(scope)
 		bl.cloneScope()
-		matched := bl.f.NewBlock(bl.g.irNodePos(alt), "or alternative matched")
 		failed := next
 		if i+1 < len(p.Alternatives) {
 			failed = bl.f.NewBlock(bl.g.irNodePos(p.Alternatives[i+1]), "or alternative")
 		}
 		bl.orJoin = join
-		if !bl.patternValueTest(alt, value, k, matched, failed) {
+		if !bl.patternTest(alt, value, k, failed) {
 			return false
 		}
 		bl.orJoin = outer
@@ -120,16 +120,10 @@ type irOrParam struct {
 // mismatch block is never reached; it ends in NoMatch as a binding's does.
 func (bl *irScalarBuilder) orParamTests() bool {
 	for _, op := range bl.sh.orParams {
-		at := bl.g.irNodePos(op.pat)
 		bl.side(op.t, irScalarSide{k: op.k})
-		cont := bl.f.NewBlock(at, "parameter pattern matched")
-		nomatch := bl.f.NewBlock(at, "parameter pattern mismatch")
-		nomatch.Append(ir.NewNoMatch(at))
-		nomatch.SetTerm(ir.NewJump(at, cont.ID()))
-		if !bl.orPatternTest(op.pat, op.t, op.k, cont, nomatch) {
+		if !bl.bindPattern(op.pat, op.pat, op.t, op.k) {
 			return false
 		}
-		bl.b = cont
 	}
 	return true
 }

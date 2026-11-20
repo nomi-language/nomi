@@ -43,7 +43,7 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 			}
 		case *ast.AsPattern:
 			// `.One({w: 1, h:} as r)`: the record matched by the inner
-			// pattern, and r bound to it (patternValueTest).
+			// pattern, and r bound to it (patternTest).
 			if pat.Binding == "" {
 				return pat, v, true
 			}
@@ -100,7 +100,7 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 		// value.
 		if sub, isEnum := pat.Payload.(*ast.EnumPattern); isEnum && pat.Binding == "" && (g.distinctSubPattern(sub, pk) || g.patternRefines(sub)) {
 			// `Some(Port(n))` matches the payload itself, as
-			// patternValueTest matches a subtype's pattern.
+			// patternTest matches a subtype's pattern.
 			break
 		}
 		if pat.Binding != "" || !(irNestedPatternKind(pk) || irNominalCaseKind(pk)) {
@@ -245,7 +245,10 @@ func irNestedPatternKind(k kind) bool {
 	return k == kindBool || (k.tag == tagNamed && irRetainedEnumKind(k.def))
 }
 
-func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, arm, next *ir.Block) bool {
+// enumCaseTest tests a variant pattern over subj, a Bool or an enum: the
+// tag, then on its success edge the payload read and matched, leaving the
+// builder where the payload's test passed with the names bound.
+func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, next *ir.Block) bool {
 	if k == kindBool {
 		pat, ok := pattern.(*ast.EnumPattern)
 		if !ok {
@@ -277,8 +280,7 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 			bl.g.irTypes().Symbol(irBoolEnumToken, "Bool"), member)
 		bl.b.Append(match)
 		bl.side(match.Dst(), irScalarSide{k: kindBool})
-		bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), arm.ID(), next.ID()))
-		bl.b = arm
+		bl.passOrFail(pat, match.Dst(), next)
 		if binding != "" {
 			c := ir.NewMarker(bl.g.irNodePos(pat), bl.f.NewTemp(), bl.g.irTypeSym(singleton.def))
 			bl.b.Append(c)
@@ -288,7 +290,7 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 		return true
 	}
 	if sp, isStruct := pattern.(*ast.StructPattern); isStruct {
-		return bl.structVariantCaseTest(sp, subj, k, arm, next)
+		return bl.structVariantCaseTest(sp, subj, k, next)
 	}
 	pattern = bl.g.irAttachedVariantPattern(pattern)
 	pat, v, ok := bl.g.retainedEnumPattern(pattern, k)
@@ -299,114 +301,32 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 	match := bl.variantTest(pat, subj, k.def, v)
 	bl.b.Append(match)
 	bl.side(match.Dst(), irScalarSide{k: kindBool})
+	bl.passOrFail(pat, match.Dst(), next)
 	if v.kind == "struct" {
-		if rp, isRecord := pat.Payload.(*ast.StructPattern); isRecord {
-			// `.Rec({w:, h:})`: the record of the variant's fields, matched
-			// as a record pattern.
-			fields := bl.f.NewBlock(bl.g.irNodePos(rp), "payload test")
-			bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), fields.ID(), next.ID()))
-			bl.b = fields
+		switch pat.Payload.(type) {
+		case *ast.StructPattern, *ast.OrPattern, *ast.AsPattern:
+			// `.Rec({w:, h:})`, `.Rec({w: 0, h:} or {w:, h: 0})`, `.Rec({w:
+			// 1, h:} as r)`: the record of the variant's fields, matched by
+			// the payload's pattern.
 			rec, rk, ok := bl.variantRecord(pat, subj, k.def, v)
-			return ok && bl.nominalCaseTest(rp, rec, rk, arm, next)
+			return ok && bl.patternTest(pat.Payload, rec, rk, next)
 		}
-		if op, isOr := pat.Payload.(*ast.OrPattern); isOr {
-			// `.Rec({w: 0, h:} or {w:, h: 0})`: the record, matched by each
-			// alternative in turn.
-			fields := bl.f.NewBlock(bl.g.irNodePos(op), "payload test")
-			bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), fields.ID(), next.ID()))
-			bl.b = fields
-			rec, rk, ok := bl.variantRecord(pat, subj, k.def, v)
-			return ok && bl.orPatternTest(op, rec, rk, arm, next)
-		}
-		if ap, isAs := pat.Payload.(*ast.AsPattern); isAs {
-			// `.Rec({w: 1, h:} as r)`: the record, matched by the inner
-			// pattern, with r bound to it.
-			fields := bl.f.NewBlock(bl.g.irNodePos(ap), "payload test")
-			bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), fields.ID(), next.ID()))
-			bl.b = fields
-			rec, rk, ok := bl.variantRecord(pat, subj, k.def, v)
-			return ok && bl.patternValueTest(ap, rec, rk, arm, next)
-		}
-		bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), arm.ID(), next.ID()))
-		bl.b = arm
 		return bl.variantRecordBinding(pat, subj, k.def, v)
 	}
-	_, intTest := pat.Payload.(*ast.IntLit)
-	_, stringTest := pat.Payload.(*ast.StringLit)
-	_, floatTest := pat.Payload.(*ast.FloatLit)
-	_, decimalTest := pat.Payload.(*ast.DecimalLit)
-	_, codepointTest := pat.Payload.(*ast.CodepointLit)
-	literal := intTest || stringTest || floatTest || decimalTest || codepointTest
-	subEnum, nestedEnum := pat.Payload.(*ast.EnumPattern)
-	distinctSub := nestedEnum && bl.g.distinctSubPattern(subEnum, payloadPatternKind(v))
-	nestedEnum = nestedEnum && !distinctSub
-	_, nestedStruct := pat.Payload.(*ast.StructPattern)
-	nested := nestedEnum || nestedStruct
-	_, nestedTuple := pat.Payload.(*ast.TuplePattern)
-	tupleTests := nestedTuple && !irTupleOfNames(pat.Payload)
-	_, nestedMap := pat.Payload.(*ast.MapPattern)
-	lp, nestedList := pat.Payload.(*ast.ListPattern)
-	_, nestedAs := pat.Payload.(*ast.AsPattern)
-	if nestedList && lp.Kind != ast.SeqList {
-		// `Some([x, ..])` over a vector, `.Tags(["a", ..])` over a set:
-		// tested as a nested pattern.
-		nestedList, nestedAs = false, true
-	}
-	if _, nestedOr := pat.Payload.(*ast.OrPattern); nestedOr {
-		// `Some(.A or .B)` tests the projected payload as an `as` payload
-		// does.
-		nestedAs = true
-	}
-
-	if _, _, prefix := strPrefixPattern(pat.Payload); prefix {
-		// A string prefix payload tests the projected payload as an `as`
-		// payload does.
-		nestedAs = true
-	}
-	success := arm
-	if literal || nested || tupleTests || nestedMap || nestedList || nestedAs {
-		success = bl.f.NewBlock(bl.g.irNodePos(pat.Payload), "payload test")
-	}
-	bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), success.ID(), next.ID()))
-	bl.b = success
 	if pat.Binding == "" && pat.Payload == nil {
 		return true
 	}
 	value, payloadKind := bl.enumPatternPayload(pat, subj, k.def, v)
-	if distinctSub {
-		bl.distinctSubBinding(subEnum, value, payloadKind)
+	switch pl := pat.Payload.(type) {
+	case nil, *ast.IdentPattern, *ast.WildcardPattern:
 		return true
-	}
-	if nestedTuple {
-		if tupleTests {
-			return bl.tupleCaseTest(pat.Payload, value, payloadKind, arm, next)
+	case *ast.EnumPattern:
+		if bl.g.distinctSubPattern(pl, payloadPatternKind(v)) {
+			bl.distinctSubBinding(pl, value, payloadKind)
+			return true
 		}
-		bl.tupleCaseBindings(pat.Payload, value, payloadKind)
-		return true
 	}
-	if nestedMap {
-		return bl.mapCaseTest(pat.Payload, value, payloadKind, arm, next)
-	}
-	if nestedList {
-		return bl.listCaseTest(pat.Payload, value, payloadKind, arm, next)
-	}
-	if nested || nestedAs {
-		// The inner test reads the payload inline and branches to the same
-		// arm and the same next arm, so a failed inner test abandons the
-		// whole arm.
-		return bl.patternValueTest(pat.Payload, value, payloadKind, arm, next)
-	}
-	if literal {
-		lit, _, _, ok := bl.litFor(pat.Payload, payloadKind)
-		if !ok {
-			return false
-		}
-		match := ir.NewMatchLitInto(bl.g.irNodePos(pat.Payload), bl.f.NewTemp(), value, lit)
-		bl.b.Append(match)
-		bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(pat.Payload), match.Dst(), arm.ID(), next.ID()))
-		bl.b = arm
-	}
-	return true
+	return bl.patternTest(pat.Payload, value, payloadKind, next)
 }
 
 // variantTest asks whether subj is variant v of d. An `embeds` variant's test
@@ -527,10 +447,9 @@ func (bl *irScalarBuilder) variantRecord(at ast.Node, subj ir.Temp, d *typeDef, 
 }
 
 // structVariantCaseTest matches a struct-shaped variant and binds its
-// fields: the tag test, then each field in the pattern's order, projected
-// only in the success arm. A field's literal sub-pattern tests the projected
-// field and opens the next field's block.
-func (bl *irScalarBuilder) structVariantCaseTest(pat *ast.StructPattern, subj ir.Temp, k kind, arm, next *ir.Block) bool {
+// fields: the tag test, then each field in the pattern's order, read only on
+// its success edge (structFieldsTest).
+func (bl *irScalarBuilder) structVariantCaseTest(pat *ast.StructPattern, subj ir.Temp, k kind, next *ir.Block) bool {
 	if pat.TypeName == nil || k.tag != tagNamed || !irRetainedEnumKind(k.def) {
 		return false
 	}
@@ -543,52 +462,34 @@ func (bl *irScalarBuilder) structVariantCaseTest(pat *ast.StructPattern, subj ir
 	d := k.def
 	v := d.variant(member)
 	if v != nil && v.kind == "embedded" && irRetainedStructKind(v.embeds) {
-		return bl.embeddedStructCaseTest(pat, subj, d, v, arm, next)
+		return bl.embeddedStructCaseTest(pat, subj, d, v, next)
 	}
 	if v == nil || v.kind != "struct" {
 		return false
 	}
-	idx := make([]int, len(pat.Fields))
-	for i, f := range pat.Fields {
-		idx[i] = -1
-		for j := range v.payloads {
-			if v.payloads[j].nomi == f.Name {
-				idx[i] = j
-			}
-		}
-		if idx[i] < 0 || !irFieldSubPattern(f.Pattern, v.payloads[idx[i]].k) {
-			// The checker resolves each field of the pattern on the variant
-			// and types its sub-pattern against the field's type.
-			panic("irbuild: a struct variant pattern's field " + f.Name + " that irFieldSubPattern does not test")
-		}
-	}
 	match := ir.NewMatchVariantInto(bl.g.irNodePos(pat), bl.f.NewTemp(), subj, bl.g.irTypeSym(d), v.nomi)
 	bl.b.Append(match)
 	bl.side(match.Dst(), irScalarSide{k: kindBool})
-	tests := irFieldTests(pat)
-	tagged := bl.b
-	target := irFieldTestTarget(bl, pat, tests, arm)
-	tagged.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), target.ID(), next.ID()))
-	for i, f := range pat.Fields {
-		if _, wild := f.Pattern.(*ast.WildcardPattern); wild {
-			// A `_` binds and tests nothing, so nothing is read.
-			continue
+	bl.passOrFail(pat, match.Dst(), next)
+	return bl.structFieldsTest(pat, next, func(f ast.StructPatternField) (ir.Temp, kind) {
+		for i, part := range v.payloads {
+			if part.nomi != f.Name {
+				continue
+			}
+			projection := ir.NewProjPayloadField(bl.g.irNodePos(pat), bl.f.NewTemp(), subj,
+				bl.g.irTypeSym(d), v.nomi, part.nomi, i, irParamShape(part.k))
+			bl.b.Append(projection)
+			bl.side(projection.Dst(), irScalarSide{k: part.k})
+			return projection.Dst(), part.k
 		}
-		part := v.payloads[idx[i]]
-		projection := ir.NewProjPayloadField(bl.g.irNodePos(pat), bl.f.NewTemp(), subj,
-			bl.g.irTypeSym(d), v.nomi, part.nomi, idx[i], irParamShape(part.k))
-		bl.b.Append(projection)
-		bl.side(projection.Dst(), irScalarSide{k: part.k})
-		if !bl.fieldSubTest(pat, f, projection.Dst(), part.k, &tests, arm, next) {
-			return false
-		}
-	}
-	return true
+		// The checker resolves each field of the pattern on the variant.
+		panic("irbuild: a struct variant pattern's field " + f.Name + " the variant does not have")
+	})
 }
 
 // irFieldSubPattern reports whether a struct-pattern field's sub-pattern is
 // one the retained tests carry: none, a name, a wildcard, a literal of the
-// field's kind, or a nested pattern patternValueTest builds over that kind.
+// field's kind, or a nested pattern patternTest builds over that kind.
 // It also decides `Some(P as name)`'s P, so a struct pattern takes every kind
 // a payload's own struct pattern does (irNominalCaseKind: a retained struct,
 // an anonymous record, a distinct over a value) or a struct-shaped variant.
@@ -608,9 +509,9 @@ func irFieldSubPattern(p ast.Node, k kind) bool {
 		return k == codepointKind()
 	case *ast.EnumPattern:
 		// `retryable: True`, `kind: .Some(n)`: a variant test on the field,
-		// which patternValueTest builds; `Id(n)` or `Pair(a, _)` over a
+		// which patternTest builds; `Id(n)` or `Pair(a, _)` over a
 		// distinct unwraps it. `Unit` over a Unit, and a marker's name over
-		// the marker, always match, and patternValueTest matches them as
+		// the marker, always match, and patternTest matches them as
 		// `_`.
 		return k == kindUnit || k == kindBool || (k.tag == tagNamed && (irRetainedMarker(k.def) || irRetainedEnumKind(k.def) || irDistinctOverValue(k.def)))
 	case *ast.StructPattern:
@@ -645,99 +546,25 @@ func irFieldSubPattern(p ast.Node, k kind) bool {
 	return false
 }
 
-// irFieldTests counts the fields whose sub-pattern is a test.
-func irFieldTests(pat *ast.StructPattern) int {
-	n := 0
-	for _, f := range pat.Fields {
-		switch f.Pattern.(type) {
-		case nil, *ast.IdentPattern, *ast.WildcardPattern:
-		default:
-			n++
-		}
-	}
-	return n
-}
-
-// irFieldTestTarget is where a passed test continues: a fresh block while a
-// field test remains, and the arm after the last one. So each field test
-// opens one block in field order, and a later field is projected only
-// inside the tests before it.
-func irFieldTestTarget(bl *irScalarBuilder, at ast.Node, remaining int, arm *ir.Block) *ir.Block {
-	if remaining == 0 {
-		bl.b = arm
-		return arm
-	}
-	b := bl.f.NewBlock(bl.g.irNodePos(at), "payload test")
-	bl.b = b
-	return b
-}
-
-// fieldSubTest binds or tests one projected field. A literal test branches
-// to the next field's block, or to the arm after the last test, and to next
-// on failure.
-func (bl *irScalarBuilder) fieldSubTest(pat *ast.StructPattern, f ast.StructPatternField, val ir.Temp, k kind, remaining *int, arm, next *ir.Block) bool {
-	switch p := f.Pattern.(type) {
-	case nil:
-		bl.patternBinding(pat, f.Binding, val, k)
-		return true
-	case *ast.IdentPattern:
-		bl.patternBinding(p, p.Name, val, k)
-		return true
-	}
-	*remaining--
-	cur := bl.b
-	target := irFieldTestTarget(bl, f.Pattern, *remaining, arm)
-	bl.b = cur
-	p := f.Pattern
-	switch p.(type) {
-	case *ast.IntLit, *ast.StringLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit:
-	default:
-		return bl.patternValueTest(p, val, k, target, next)
-	}
-	lit, _, _, ok := bl.litFor(p, k)
-	if !ok {
-		return false
-	}
-	match := ir.NewMatchLitInto(bl.g.irNodePos(p), bl.f.NewTemp(), val, lit)
-	bl.b.Append(match)
-	bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(p), match.Dst(), target.ID(), next.ID()))
-	bl.b = target
-	return true
-}
-
 // embeddedStructCaseTest matches an `embeds` variant of a struct and binds
-// the embedded struct's fields:
-// the tag test, then each field in the pattern's order read off the payload,
-// only in the success arm.
-func (bl *irScalarBuilder) embeddedStructCaseTest(pat *ast.StructPattern, subj ir.Temp, d *typeDef, v *variantDef, arm, next *ir.Block) bool {
-	fields := make([]*fieldDef, len(pat.Fields))
-	for i, f := range pat.Fields {
-		fields[i] = v.embeds.field(f.Name)
-		if fields[i] == nil || !irFieldSubPattern(f.Pattern, fields[i].k) {
-			// As for a struct-shaped variant's field (structVariantCaseTest).
-			panic("irbuild: an embedded struct pattern's field " + f.Name + " that irFieldSubPattern does not test")
-		}
-	}
+// the embedded struct's fields: the tag test, then each field in the
+// pattern's order read off the payload, only on its success edge.
+func (bl *irScalarBuilder) embeddedStructCaseTest(pat *ast.StructPattern, subj ir.Temp, d *typeDef, v *variantDef, next *ir.Block) bool {
 	match := bl.variantTest(pat, subj, d, v)
 	bl.b.Append(match)
 	bl.side(match.Dst(), irScalarSide{k: kindBool})
-	tests := irFieldTests(pat)
-	tagged := bl.b
-	target := irFieldTestTarget(bl, pat, tests, arm)
-	tagged.SetTerm(ir.NewBranch(bl.g.irNodePos(pat), match.Dst(), target.ID(), next.ID()))
+	bl.passOrFail(pat, match.Dst(), next)
 	payload := bl.variantPayload(pat, subj, d, v)
-	for i, f := range pat.Fields {
-		if _, wild := f.Pattern.(*ast.WildcardPattern); wild {
-			continue
+	return bl.structFieldsTest(pat, next, func(f ast.StructPatternField) (ir.Temp, kind) {
+		fd := v.embeds.field(f.Name)
+		if fd == nil {
+			// As for a struct-shaped variant's field (structVariantCaseTest).
+			panic("irbuild: an embedded struct pattern's field " + f.Name + " the struct does not have")
 		}
-		fd := fields[i]
 		projection := ir.NewProjField(bl.g.irNodePos(pat), bl.f.NewTemp(), payload,
 			bl.g.irTypes().Symbol(fd, f.Name), f.Name, irParamShape(fd.k))
 		bl.b.Append(projection)
 		bl.side(projection.Dst(), irScalarSide{k: fd.k})
-		if !bl.fieldSubTest(pat, f, projection.Dst(), fd.k, &tests, arm, next) {
-			return false
-		}
-	}
-	return true
+		return projection.Dst(), fd.k
+	})
 }

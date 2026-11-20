@@ -908,7 +908,7 @@
 // list pattern over a named type is over a distinct of a list). One
 // function, patternBindingStmt, lowers a PatternBinding, `Pattern = value`
 // with or without an `else` (`(a, _) = v`, `{x:, y: b} = v`, `Meters(n) =
-// d`, `Ok(n) = r else return`). Its pattern is tested by patternValueTest
+// d`, `Ok(n) = r else return`). Its pattern is tested by patternTest
 // as a `case` arm's pattern is, and binds its names as the arm does;
 // patternAssert tests `assert P = v`'s pattern the same way, with an
 // assertion failure where the binding has a NoMatch. A head that names a
@@ -920,7 +920,7 @@
 // (FileAnalysis.IrrefutablePatterns), read by patternAlwaysMatches
 // wherever a test could be left out: an arm whose pattern always matches
 // ends the arms after it (caseArmTest), a pattern that always matches and
-// binds nothing is `_` (patternValueTest, retainedEnumPattern), `assert P
+// binds nothing is `_` (patternTest, retainedEnumPattern), `assert P
 // = v` adds no assertion, and an `or` tests no alternative after one that
 // always matches. A binding's `else` falls back to its pattern's payload
 // where the checker recorded a payload to fall back to (BindingFallbacks,

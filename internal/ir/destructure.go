@@ -8,7 +8,7 @@ package ir
 // The evidence is the producer's own. `internal/irbuild` lowers a `case`
 // arm's pattern and a destructuring statement with the same nodes: a pattern
 // assertion (`patternAssert`) and a destructuring statement
-// (`patternBindingStmt`) test their pattern with `patternValueTest`, which
+// (`patternBindingStmt`) test their pattern with `patternTest`, which
 // builds the `ir.Match` a `case` arm's test builds and reads a struct's
 // fields with the `ir.Proj` the arm reads them with. They differ in WHERE
 // THE MISS GOES.

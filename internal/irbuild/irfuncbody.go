@@ -2607,7 +2607,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 		// The scrutinee is a lowered value, of any kind in the domain: a
 		// name or `_` matches it whatever it is (a function, an Iter, an
 		// interface value, a marker), and a refutable pattern declines in
-		// casePatternTest when its test does not lower.
+		// patternTest when its test does not lower.
 		subj, sk, _, ok = bl.lower(scrutinee)
 		if !ok {
 			return kindInvalid, false
