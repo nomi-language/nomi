@@ -335,7 +335,9 @@ func (c *checker) recordRefinementRuleCheck(n *ast.TypeDef) {
 		c.fa.References[Pos{Line: line, Col: at - 1}] = typeSym
 		c.fa.References[Pos{Line: line, Col: at - 3}] = &Symbol{Name: RefinementLiteralName, Kind: SymbolBinding, Type: arg, Pos: Pos{Line: line, Col: at - 3}}
 		mark, undeterminedMark := len(c.errors), len(c.undetermined)
+		c.ruleWitness = i == 0
 		got := c.checkNode(call)
+		c.ruleWitness = false
 		failed := len(c.errors) > mark
 		c.errors, c.undetermined = c.errors[:mark], c.undetermined[:undeterminedMark]
 		if failed || got == nil {

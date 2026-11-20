@@ -389,9 +389,9 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	bl.g.irRequireLint(f, "a lambda graph")
 	var n *ir.FuncValue
 	if self {
-		n = ir.NewRecursiveFuncValue(at, bl.f.NewTemp(), f, child.captures...)
+		n = ir.NewRecursiveFuncValue(at, bl.f.NewTemp(), f, child.captures...).KeepFields()
 	} else {
-		n = ir.NewFuncValue(at, bl.f.NewTemp(), f, child.captures...)
+		n = ir.NewFuncValue(at, bl.f.NewTemp(), f, child.captures...).KeepFields()
 	}
 	bl.b.Append(n)
 	fk := funcKindIn(bl.g, params, k)
@@ -764,7 +764,7 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 		bl.g.dc.note("an iter-sensitive function passed where its break or continue cannot be caught: " + t.Name)
 		return no()
 	}
-	ref := ir.NewRefFunc(bl.g.irNodePos(t), bl.f.NewTemp(), bl.g.irFunctionCallee(sig))
+	ref := ir.NewRefFunc(bl.g.irNodePos(t), bl.f.NewTemp(), bl.g.irFunctionCallee(sig)).KeepFields()
 	bl.b.Append(ref)
 	bl.side(ref.Dst(), irScalarSide{k: fk, ctl: ctl})
 	return ref.Dst(), fk, true, true

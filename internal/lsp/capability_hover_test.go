@@ -19,11 +19,12 @@ import (
 )
 
 // reachLines are the lines of a hover that say what a call reaches
-// outside the machine (loweringChecks.reachedIn, hoverdoc.AppendReach).
+// outside the machine, and which app fields it uses
+// (loweringChecks.reachedIn, hoverdoc.AppendReach).
 func reachLines(hover string) []string {
 	var out []string
 	for _, line := range strings.Split(hover, "\n") {
-		if strings.HasPrefix(line, "Reaches `") || strings.HasPrefix(line, "Binds Go: `") {
+		if strings.HasPrefix(line, "Reaches `") || strings.HasPrefix(line, "Binds Go: `") || strings.HasPrefix(line, "Uses `") {
 			out = append(out, line)
 		}
 	}

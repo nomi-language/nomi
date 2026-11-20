@@ -78,6 +78,32 @@ func TestSession_AnUnboundedExpressionIsRefusedAsUnbounded(t *testing.T) {
 	}
 }
 
+// An expression reads the app fields in force in the frame, with no
+// `// allow effects`, since reading one is no effect: boot's value before
+// the `with`, the replacement after it, read directly and through a
+// function of the program.
+func TestSession_AnExpressionReadsTheAppFieldsInForce(t *testing.T) {
+	h := newHarness(t)
+	h.start(false, runConfig("app_eval.nomi"))
+	h.breakWith("app_eval.nomi", map[string]any{"line": 18}, map[string]any{"line": 20})
+	h.configure()
+	var got []any
+	for range 2 {
+		thread := h.stopped()
+		top := h.stack(thread)[0]
+		got = append(got, h.eval(top, "watch", "App.limit + n")["result"], h.eval(top, "hover", "over(n)")["result"])
+		h.do("continue", thread)
+	}
+	h.wait("terminated")
+	h.disconnect()
+	want := []any{"8", "True", "15", "False"}
+	for i := range want {
+		if i >= len(got) || got[i] != want[i] {
+			t.Fatalf("results = %v, want %v; transcript:\n%s", got, want, h.log.String())
+		}
+	}
+}
+
 // A tuple's children are named by the ordinals that read them, a named
 // tuple's too, and an item past the twentieth by its index. A watch of an
 // ordinal path is read from the frame with nothing compiled: its type is the

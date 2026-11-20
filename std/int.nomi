@@ -155,8 +155,14 @@ impl Int
     /// scalar value: one from `0` through `0x10FFFF` that is not in the
     /// UTF-16 surrogate block, `0xD800` through `0xDFFF`.
     //! assert Int.to_codepoint(65) == Some('A')
-    //! assert Int.to_codepoint(55_296) == None
-    //! assert Int.to_codepoint(1_114_112) == None
+    //! assert Maybe.map(Int.to_codepoint(0), Codepoint.to_int) == Some(0)
+    //! assert Maybe.map(Int.to_codepoint(0xD7FF), Codepoint.to_int) == Some(0xD7FF)
+    //! assert Maybe.map(Int.to_codepoint(0xE000), Codepoint.to_int) == Some(0xE000)
+    //! assert Maybe.map(Int.to_codepoint(0x10FFFF), Codepoint.to_int) == Some(0x10FFFF)
+    //! assert Int.to_codepoint(-1) == None
+    //! assert Int.to_codepoint(0xD800) == None
+    //! assert Int.to_codepoint(0xDFFF) == None
+    //! assert Int.to_codepoint(0x110000) == None
     //
     pub host fn to_codepoint(n: Int) -> Maybe<Codepoint>
 

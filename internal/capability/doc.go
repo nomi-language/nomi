@@ -7,8 +7,9 @@
 // vmhost and vmrunner all call it.
 //
 // An outside call is what internal/vm's reach walk reports
-// (vm.ReachedOutsideCalls): a call that acts on or reads from anything
-// outside the machine. Its name is the std module the code outside std
+// (vm.ReachedOutsideCalls): an effect, a call neither pure nor held (one
+// that acts only through a value its operand already holds), whether it
+// acts on something outside the machine or makes state inside it. Its name is the std module the code outside std
 // called, as an import writes it (`std::fs`); for a crossing no std module
 // declares, `go:` and the Go import path of the `gopkg` its declaration
 // names, when the caller can read that from source, and otherwise `host:`
@@ -29,7 +30,8 @@
 // How a refusal reads is shared too: Message, GoMessage and GoFlagMessage
 // are its headline, HostAddHint and RemoveHint its help, ReachedLine the
 // line an editor's hover shows on a call, FunctionReach the lines it shows
-// on a function and its calls, and vm.ReachText says how
+// on a function and its calls, UsesLine the line it adds there for the app
+// fields the function uses, which no list holds, and vm.ReachText says how
 // the walk reached the call. vmhost renders them as diagnostics at the
 // call's source; vmrunner, which has no source, renders them at the file
 // and line the image records.

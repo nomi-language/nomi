@@ -17,10 +17,12 @@ end
 //# values that make up a string. An ASCII codepoint is written as a literal,
 //# `'a'` or `'\n'`; every other scalar value comes from `Int.to_codepoint`.
 
-/// A Unicode code point / scalar value: `0..=0x10FFFF`, excluding UTF-16
-/// surrogate code points. Backed by an `Int64`, but validated at construction.
-/// The 128 ASCII codepoints have a literal: `'a'`, `'\''`, `'\u{7F}'`.
-pub opaque type Codepoint Int64
+/// A Unicode scalar value: an Int from `0` through `0x10FFFF` that is not a
+/// UTF-16 surrogate, `0xD800` through `0xDFFF`, as its rule says. One comes
+/// from a literal, from `Int.to_codepoint`, which answers `None` for an Int
+/// the rule refuses, or from `String.to_codepoints`. The 128 ASCII
+/// codepoints have a literal: `'a'`, `'\''`, `'\u{7F}'`.
+pub opaque type Codepoint Int64 when fn n -> n >= 0 and n <= 0x10FFFF and (n < 0xD800 or n > 0xDFFF)
 
 impl Codepoint
     /// Returns the numeric Unicode scalar value.
@@ -132,12 +134,15 @@ impl Discrete for Codepoint
     fn next(cp: Codepoint) -> Maybe<Codepoint>
         n = Codepoint.to_int(cp)
 
+        // `cp` is a scalar value, so the next one is too: past the last
+        // one there is none, and past the last before the surrogates
+        // comes the first after them.
         if n == 1_114_111 then
             None
         else if n == 55_295 then
-            Int.to_codepoint(57_344)
+            Some(Codepoint.unchecked(57_344))
         else
-            Int.to_codepoint(n + 1)
+            Some(Codepoint.unchecked(n + 1))
         end
     end
 

@@ -223,6 +223,16 @@
 // each declaration has an `ir.Symbol` of its own, a parameter's held with
 // its local (`irLocal.sym`) for the reads that name it.
 //
+// A function value the program writes also keeps the app fields in force
+// where it is made (spec §15 *Closures and tasks*), and its `ir.FuncValue`
+// or `ir.RefFunc` says so (`KeepFields`): a lambda, a capture, a partial or
+// a nested fn (lambdaFunction), and a named function, an owner's function,
+// a std function or a field accessor read as a value. A function value the
+// builder makes to call the program's impl functions on a caller's behalf
+// (an Iter view's `each_while` and `known_count`, a comparator, a Range's
+// `compare` and `next`, a source view, an adapter) keeps none, since those
+// calls are the caller's.
+//
 // # Calls
 //
 // The builder decides nothing about where a call's arguments go, the
@@ -507,9 +517,11 @@
 // tuple's lexicographic chain (`tupleRankedCompare`); by any other impl,
 // a call of the compare the record names (`rankedCompare`) and a test of
 // the rank of the Ordering it answers. An ordering by dispatch, over
-// interface values, has no arm: one written over them is a checker error
-// (spec §12 *Interface values*), and one reaches the switch only in a
-// generic body instantiated at an interface value, which declines.
+// interface values, has no arm: one written over them, and a generic call
+// that would instantiate one at an interface type, are checker errors
+// (spec §12 *Interface values*). Only the instance a generic refinement's
+// declaration check types at its bounds' interfaces reaches the switch,
+// for the rule's effect walk, and declines.
 //
 // The arithmetic, bitwise and shift operators are one switch on the
 // record (`arithmetic`, iruseroperator.go), and so is a prefix `~~~`

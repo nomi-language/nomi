@@ -140,6 +140,11 @@ type reachWalk struct {
 	// effects and unbounded collect what Effects reports; nil for
 	// Unretained's walk.
 	effects, unbounded map[string]bool
+	// uses, when set, records the app fields each function's own body
+	// reads or replaces (appFieldOf), in instruction order, each once:
+	// what Effects reports as AppFields and OutsideWalk.Uses spreads back
+	// along the edges.
+	uses map[*ir.Func][]string
 	// parent, when set, records for each function the function whose visit
 	// first reached it; a root and a boot have none. cur is the function
 	// being visited.
@@ -412,6 +417,11 @@ func (w *reachWalk) visit(f *ir.Func) {
 					w.unbounded[e] = true
 				} else if e != "" {
 					w.effects[e] = true
+				}
+			}
+			if w.uses != nil {
+				if field := appFieldOf(in); field != "" && !slices.Contains(w.uses[f], field) {
+					w.uses[f] = append(w.uses[f], field)
 				}
 			}
 			if uses := keyOperands(in); len(uses) > 0 {

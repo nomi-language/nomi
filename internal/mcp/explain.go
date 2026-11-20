@@ -23,8 +23,8 @@ var explanations = map[string]string{
 		"Or take the subtype as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
 		"`NonZeroInt.try_from(...)`, which answers a `Maybe`. A non-zero literal, and a value whose range rules zero out " +
 		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
-	"capability-not-allowed": "The project's nomi.toml lists what its program may reach outside itself (files, the network, " +
-		"processes, output and input, the clock, randomness, the environment, tasks, Go bindings) in two tables. " +
+	"capability-not-allowed": "The project's nomi.toml lists what its program may reach (files, the network, " +
+		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes, Go bindings) in two tables. " +
 		"`[capabilities.self]` holds the calls written in the project's own files: `std` lists the std modules they may call " +
 		"(`std::fs`, as an import writes it), `std_in_tests` adds names for the calls the tests reach, and `go` and `go_in_tests` " +
 		"are true or false, whether its own code, or its tests, may bind Go. Under `[capabilities.self.modules]` an entry for one " +
@@ -145,10 +145,14 @@ var explanations = map[string]string{
 	"interface-value-self": "A function of an interface is used on an interface value, by a call (`Comparable.compare(a, b)`) " +
 		"or by an operator that goes through it (`a < b` uses `Comparable.compare`), and the function needs the implementor's " +
 		"own type beyond its receiver: a second `self` argument, a `self` result, or a parameter holding `self` values. " +
+		"A generic call, an ordering of Lists or `Iter.sort` at an interface type is such a use too, when the type parameter's " +
+		"bound has such a function: an interface type meets no `Comparable` bound. " +
 		"An interface value does not say which type it holds, and two of them may hold different types, which have no order. " +
 		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less<T>(a: T, b: T) -> Bool where T: Comparable`.",
 	"opaque-construction": "Code outside an opaque type's defining file builds a value of the type: its call form, its literal, " +
-		"a variant, or a function the compiler provides for it, `try_from` or `unchecked`. An opaque type's construction is private " +
+		"a variant, or a function the compiler provides for it, `try_from` or `unchecked`, or it relies on the `TryFrom` impl " +
+		"the compiler provides for it: a generic call bounded by `TryFrom` at the type, an impl whose `where` needs it, a " +
+		"conversion to a `TryFrom` value, or `TryFrom.try_from` where the type is expected. An opaque type's construction is private " +
 		"to its file and that file's partner test. Call a public function that returns one instead, such as " +
 		"`Int.to_codepoint` for a `Codepoint`.",
 	"no-type-member": "`Type.member` names a member the type does not have: no function in its `impl` blocks, no variant and no " +

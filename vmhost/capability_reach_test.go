@@ -256,9 +256,9 @@ end
 		got = append(got, fmt.Sprintf("%d:%d %s | %s", d.Line, d.Col, d.Message, d.Hints[len(d.Hints)-1]))
 	}
 	want := []string{
-		"7:5 this module's own code reaches std::io, and [capabilities.self] allows it nothing outside the program | and 3 more calls reach std::io; --all-calls lists them",
-		"10:14 this module's own code reaches std::fs, and [capabilities.self] allows it nothing outside the program | add \"std::fs\" to std under [capabilities.self] in nomi.toml, or remove the call",
-		"14:5 this module's tests reach std::io, and [capabilities.self] allows them nothing outside the program | and 1 more call reaches std::io; --all-calls lists it",
+		"7:5 this module's own code reaches std::io, and [capabilities.self] allows it nothing | and 3 more calls reach std::io; --all-calls lists them",
+		"10:14 this module's own code reaches std::fs, and [capabilities.self] allows it nothing | add \"std::fs\" to std under [capabilities.self] in nomi.toml, or remove the call",
+		"14:5 this module's tests reach std::io, and [capabilities.self] allows them nothing | and 1 more call reaches std::io; --all-calls lists it",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("shown:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

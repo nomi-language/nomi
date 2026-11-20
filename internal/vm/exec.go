@@ -196,9 +196,13 @@ func putStack(s *regStack) {
 type fnSlot struct {
 	f    *ir.Func
 	code atomic.Pointer[code]
-	// value is the function as a value with no captures, built on the
-	// first reference and shared by every later one.
+	// value is the function as a value with no captures and no kept app
+	// fields, built on the first reference and shared by every later one.
 	value atomic.Pointer[functionValue]
+	// bound is the last value made keeping app fields, reused while those
+	// fields are the ones in force: in a program that replaces no field,
+	// every reference after the first.
+	bound atomic.Pointer[functionValue]
 }
 
 // named is the slot's function as a value.
@@ -210,6 +214,20 @@ func (s *fnSlot) named() *functionValue {
 	if !s.value.CompareAndSwap(nil, v) {
 		return s.value.Load()
 	}
+	return v
+}
+
+// keeping is the slot's function as a value with no captures that keeps
+// kept, the app fields in force where it is made (rt.KeptFields).
+func (s *fnSlot) keeping(kept *rt.AppFields) *functionValue {
+	if kept == nil {
+		return s.named()
+	}
+	if v := s.bound.Load(); v != nil && v.kept == kept {
+		return v
+	}
+	v := &functionValue{body: s.f, slot: s, arity: len(s.f.Params()), kept: kept}
+	s.bound.Store(v)
 	return v
 }
 
@@ -887,6 +905,13 @@ func (m *Machine) transfer(fr *frame, next *tailTransfer) error {
 			next.fn.Name(), len(next.fn.Params()), len(next.args))
 	}
 	fr.enterCode(m.codeOf(m.slotFor(next.fn)))
+	if next.kept != nil {
+		runtime, release := rt.EnterKeptFields(fr.runtime, next.kept)
+		fr.runtime = runtime
+		if release != nil {
+			fr.releases = append(fr.releases, release)
+		}
+	}
 	if fr.c.boot {
 		// A tail call into boot runs it on a boot frame, as a call does.
 		fr.runtime = rt.EnterBoot(fr.runtime)
@@ -1728,7 +1753,7 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 				code = c.code
 				w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
 				pc = 0
-				if c.guard && !fr.guarded {
+				if (c.guard || fr.releases != nil) && !fr.guarded {
 					return errNeedsGuard
 				}
 				continue

@@ -100,7 +100,7 @@ func TestBuildCommand_ReactorLoadsAndCallsWithOptions(t *testing.T) {
 	want := []string{
 		`allowed: {"ok":["hello(name: String) -> String"]}`,
 		`allowed hello: {"ok":"Ada"}`,
-		"refused: error:greeter.nomi:4: this program reaches std::io, and the host allows nothing outside the program\n" +
+		"refused: error:greeter.nomi:4: this program reaches std::io, and the host allows nothing\n" +
 			"greeter.nomi:4: help: reached from `hello`\n" +
 			"greeter.nomi:4: help: add \"std::io\" to the names the host passes to nomi_load_with's \"std\", or remove the call",
 		`refused, then allowed: {"ok":["hello(name: String) -> String"]}`,

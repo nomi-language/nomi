@@ -7,57 +7,50 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/nomi-language/nomi/internal/stdlibbindings"
 )
 
-func stdlibbindingsWorlds() map[string]bool { return stdlibbindings.Worlds() }
-
-// Every intrinsic decides whether a call to it is an outside call: a pure
-// one is inside by being pure, and every other one says inside or outside.
-// There is no default, so a new intrinsic that says neither fails here. An
-// outside one names the std module that declares it.
+// Every intrinsic is exactly one of pure, held, or an effect a capability
+// list names, and decides whether a call to it is an outside call: a pure
+// one is inside by being pure, a held one is inside, and every other one
+// says inside or outside. There is no default, so a new intrinsic that says
+// neither fails here. One a list names names the std module that declares
+// it, and no other does.
 func TestEveryIntrinsicDecidesItsWorld(t *testing.T) {
 	m := NewProgram(nil, nil, io.Discard)
 	if len(m.hosts) == 0 {
 		t.Fatal("a machine binds no intrinsics")
 	}
 	for name, in := range m.hosts {
+		listed := !in.pure && !in.held
 		switch {
+		case in.pure && in.held:
+			t.Errorf("%s is pure and held; a held intrinsic acts through a value it is given, which is an effect", name)
 		case in.pure && in.world != 0:
 			t.Errorf("%s is pure and sets world; a pure intrinsic is inside by being pure", name)
+		case in.held && in.world != inside:
+			t.Errorf("%s is held and not inside; using a value the code holds is inside", name)
 		case !in.pure && in.world != inside && in.world != outside:
 			t.Errorf("%s is not pure and says neither inside nor outside", name)
-		case in.world == outside && in.std == "":
-			t.Errorf("%s is outside and names no std module", name)
-		case in.world != outside && in.std != "":
-			t.Errorf("%s is not outside and names std module %q", name, in.std)
+		case listed && in.std == "":
+			t.Errorf("%s is neither pure nor held and names no std module", name)
+		case !listed && in.std != "":
+			t.Errorf("%s is pure or held and names std module %q", name, in.std)
 		}
 	}
 }
 
-// The std module an outside crossing is named by when code outside std
+// The std module a crossing a list names is named by when code outside std
 // makes it is the module that declares it: its file declares a `host fn` of
 // the crossing's name. `dbg` is a form of the language, not a function any
 // module declares; it writes to standard error, so it is named io, as
 // io.eprint is.
 func TestOutsideCrossingsNameTheirDeclaringModule(t *testing.T) {
-	m := NewProgram(nil, nil, io.Discard)
-	keys := []string{}
-	for name, in := range m.hosts {
-		if in.world == outside && name != dbgKey {
-			keys = append(keys, name)
-		}
+	crossings := OutsideCrossings()
+	if len(crossings) == 0 {
+		t.Fatal("no crossing is one a list names")
 	}
-	for name, out := range stdlibbindingsWorlds() {
-		if out {
-			keys = append(keys, name)
-		}
-	}
-	for _, key := range keys {
-		isOutside, std := m.crossingWorld(key, nil)
-		if !isOutside || std == "" {
-			t.Errorf("%s: outside %v, std %q", key, isOutside, std)
+	for key, std := range crossings {
+		if key == dbgKey {
 			continue
 		}
 		file := filepath.Join("..", "..", "std", filepath.FromSlash(strings.ReplaceAll(std, "::", "/"))+".nomi")
@@ -71,7 +64,7 @@ func TestOutsideCrossingsNameTheirDeclaringModule(t *testing.T) {
 			t.Errorf("%s is named std::%s, whose file declares no host fn %s", key, std, fn)
 		}
 	}
-	if _, std := m.crossingWorld(dbgKey, nil); std != "io" {
+	if std := crossings[dbgKey]; std != "io" {
 		t.Errorf("dbg is named std::%s, want std::io", std)
 	}
 }

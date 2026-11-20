@@ -117,3 +117,21 @@ func TestFunctionReach(t *testing.T) {
 		t.Errorf("FunctionReach with no list = %q, want %q", got, want)
 	}
 }
+
+// UsesLine names the app fields a function uses, five at most, then
+// counts the rest.
+func TestUsesLine(t *testing.T) {
+	for _, tc := range []struct {
+		fields []string
+		want   string
+	}{
+		{[]string{"App.limit"}, "Uses `App.limit`."},
+		{[]string{"App.label", "App.limit"}, "Uses `App.label`, `App.limit`."},
+		{[]string{"App.a", "App.b", "App.c", "App.d", "App.e", "App.f", "App.g"},
+			"Uses `App.a`, `App.b`, `App.c`, `App.d`, `App.e` and 2 more."},
+	} {
+		if got := UsesLine(tc.fields); got != tc.want {
+			t.Errorf("UsesLine(%q) = %q, want %q", tc.fields, got, tc.want)
+		}
+	}
+}

@@ -249,8 +249,9 @@ func (c *checker) refuseProvidedConversion(pos Pos, fn ast.Node, recv, fnType Ty
 // this check recorded, of the function its callee reaches once the call's
 // impl is chosen (settleCallees): `Kelvin.try_from(1.0)` reaches the
 // provided `TryFrom<Float>` impl where Kelvin's file writes `impl
-// TryFrom<Celsius>` too, and `TryFrom.try_from(7)` reaches Pct's where a
-// `Maybe<Pct>` is expected.
+// TryFrom<Celsius>` too. A call through the interface,
+// `TryFrom.try_from(7)` where a `Maybe<Pct>` is expected, demands Pct's
+// impl, which outside Pct's file it does not have (opaque_bounds.go).
 func (c *checker) refuseProvidedConversionCalls() {
 	for _, n := range c.recordedCalls {
 		call, ok := n.(*ast.Call)
@@ -265,6 +266,11 @@ func (c *checker) refuseProvidedConversionCalls() {
 		if rc.Callee.Copy != nil {
 			// A call through a local copy, `f(3)` after `f =
 			// Pct.try_from`: the copy was refused where it was made.
+			continue
+		}
+		if acc, ok := call.Func.(*ast.FieldAccess); ok && c.fa.qualifierOf(acc.Object).Kind == QualInterface {
+			// `TryFrom.try_from(7)` demands Pct's TryFrom impl, which
+			// does not count outside Pct's file (opaque_bounds.go).
 			continue
 		}
 		recv := rc.Callee.For

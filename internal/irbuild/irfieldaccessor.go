@@ -56,7 +56,7 @@ func (bl *irScalarBuilder) fieldAccessor(t *ast.FieldAccessor) (ir.Temp, kind, b
 	}
 	child.b.SetTerm(ir.NewReturn(bl.g.irNodePos(t), cur))
 	bl.g.irRequireLint(f, "a field accessor graph")
-	n := ir.NewFuncValue(at, bl.f.NewTemp(), f)
+	n := ir.NewFuncValue(at, bl.f.NewTemp(), f).KeepFields()
 	bl.b.Append(n)
 	fk := funcKindIn(bl.g, []kind{pk}, k)
 	bl.side(n.Dst(), irScalarSide{k: fk})

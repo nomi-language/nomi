@@ -1425,9 +1425,12 @@
 // form is: one rule, refuseOpaqueConstruction, answers every construction
 // form of an opaque type. A function value of either is refused where the
 // checker resolves `T.try_from`, and a call once its impl is chosen
-// (refuseProvidedConversionCalls), so `TryFrom.try_from(v)` and a
-// `T.try_from` chosen among T's `TryFrom` impls are refused too. A
-// `try_from` T's file writes in an impl of its own is its public function.
-// A call through a type parameter bounded by `TryFrom` reaches no impl the
-// checker chooses and is not refused.
+// (refuseProvidedConversionCalls), so a `T.try_from` chosen among T's
+// `TryFrom` impls is refused too. The provided `TryFrom` impl counts toward
+// no bound outside T's file either (opaque_bounds.go): the checker asks
+// implementsOnlyByConstruction wherever it decides that T implements an
+// interface at a site, so a generic call bounded by `TryFrom`, an impl's
+// `where`, a conversion to a `TryFrom` value and `TryFrom.try_from(v)`
+// are each the missing impl, coded as opaque construction. A `try_from`
+// T's file writes in an impl of its own is its public function.
 package analysis

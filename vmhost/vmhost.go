@@ -39,6 +39,11 @@ type Program struct {
 	// stdDeclines are the declines of each stdlib module's bodies, by
 	// module, lowered when a blocker first needs them (stdDecline).
 	stdDeclines map[string][]*irbuild.Decline
+	// appTypes are the program's application types as the checks of the
+	// files it was relowered from recorded them, for a program whose entry
+	// has no check at hand (one relinked from a record's kept lowering,
+	// checklowering_stored.go); appFieldNames reads them.
+	appTypes []*analysis.StructType
 	// sources are the texts of the program's in-memory files by module path,
 	// which a diagnostic quotes its source line from (a file on disk is read).
 	sources map[string]string

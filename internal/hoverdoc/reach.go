@@ -12,13 +12,15 @@ import (
 // saying what it reaches and whether nomi.toml's lists allow it
 // (capability.ReachedLine), and a hover on a function of the program, or a
 // call of one, with a line for each name the function can reach
-// (capability.FunctionReach), from what a lowering of the program found
-// (analyzedlowering.Reached). The language server passes the
-// calls its last lowering runs found; the tour's editors pass those of a
-// lowering of the block's program (vmhost.ReachedMarked). AppendReach is
-// the one place that picks the calls a hover shows and appends their
-// lines, so both show the same thing. MarkReaching marks the semantic
-// token at each of the same places, which both editors draw underlined.
+// (capability.FunctionReach), and then, for a function that reads or
+// replaces app fields, a line naming them (capability.UsesLine), from what
+// a lowering of the program found (analyzedlowering.Reached). The language
+// server passes the calls its last lowering runs found; the tour's editors
+// pass those of a lowering of the block's program (vmhost.ReachedMarked).
+// AppendReach is the one place that picks the calls a hover shows and
+// appends their lines, so both show the same thing. MarkReaching marks the
+// semantic token at each of the same places but the app field lines, which
+// both editors draw underlined.
 
 // AppendReach is content, a hover's markdown at pos, with the line of
 // each call in reached that the hover is on appended after a blank line:
@@ -43,7 +45,8 @@ func AppendReach(content string, reached []analyzedlowering.Reached, inFile func
 
 // MarkReaching sets Outside on each of toks, the semantic tokens of the
 // file inFile names, with byte columns (semtokens.Collect), that names the
-// code at a place in reached that AppendReach shows a line for: the last
+// code at a place in reached that AppendReach shows a line for, other than
+// a line of the app fields a function uses (Reached.Uses): the last
 // token of a call's callee, the one that ends where its span ends (the
 // `read_text` of `fs.read_text`, a function's name in its declaration),
 // or, for a place that is a point, the token that starts there. So a token
@@ -57,7 +60,7 @@ func MarkReaching(toks []semtokens.Token, reached []analyzedlowering.Reached, in
 	ends := map[at]at{}
 	points := map[at]bool{}
 	for _, r := range reached {
-		if !inFile(r.Path) {
+		if r.Uses || !inFile(r.Path) {
 			continue
 		}
 		if r.EndLine == r.Line && r.EndCol == r.Col {

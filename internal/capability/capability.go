@@ -156,11 +156,11 @@ func CheckHostList(api, tables, goFix string, names []string, keys func() (map[s
 // Message is the headline of a refusal: who reaches name ("this program
 // reaches"), and what holder's list ("the host", "nomi.toml") allows,
 // them naming who it allows it to (" it", " them", or ""): only the names
-// in allowed, or nothing outside the program.
+// in allowed, or nothing.
 func Message(who, name, holder, them string, allowed []string) string {
 	allows := fmt.Sprintf("%s allows%s only %s", holder, them, strings.Join(allowed, ", "))
 	if len(allowed) == 0 {
-		allows = fmt.Sprintf("%s allows%s nothing outside the program", holder, them)
+		allows = fmt.Sprintf("%s allows%s nothing", holder, them)
 	}
 	return fmt.Sprintf("%s %s, and %s", who, name, allows)
 }
@@ -271,6 +271,24 @@ func FunctionReach(reached []Reached, listed bool) string {
 		lines = append(lines, lead+strings.Join(allowed, ", ")+".")
 	}
 	return strings.Join(lines, "\n\n")
+}
+
+// usesShown is how many app fields UsesLine names before it counts the
+// rest.
+const usesShown = 5
+
+// UsesLine is the line of Markdown a hover on a function, or on a call of
+// one, shows for the app fields it reads or replaces, fields, each as the
+// program writes it (`App.limit`), sorted: the first five by name, then a
+// count of the rest. It informs: an app field is an input, not an outside
+// call, and no capability list names one.
+func UsesLine(fields []string) string {
+	shown := fields[:min(len(fields), usesShown)]
+	line := "Uses `" + strings.Join(shown, "`, `") + "`"
+	if rest := len(fields) - len(shown); rest > 0 {
+		line += fmt.Sprintf(" and %d more", rest)
+	}
+	return line + "."
 }
 
 // HostAddHint is the help for a call over a host's list: add name to the

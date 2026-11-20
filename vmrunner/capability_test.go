@@ -84,7 +84,7 @@ func TestWithCapabilities_ARefusalNamesEachCall(t *testing.T) {
 // says so; a program that reaches nothing outside loads and answers.
 func TestWithCapabilities_NoNames(t *testing.T) {
 	ce := refused(t, stampSource, vmrunner.WithCapabilities())
-	if got, _, _ := strings.Cut(ce.Error(), "\n"); got != "main.nomi:4: this program reaches std::instant, and the host allows nothing outside the program" {
+	if got, _, _ := strings.Cut(ce.Error(), "\n"); got != "main.nomi:4: this program reaches std::instant, and the host allows nothing" {
 		t.Errorf("the refusal's first line is %q", got)
 	}
 
@@ -193,7 +193,7 @@ func TestWithCapabilities_RunIsHeld(t *testing.T) {
 	}
 	out.Reset()
 	if code := vmrunner.Run(image, &out, &errOut, nil, nil, false, vmrunner.WithCapabilities()); code != 1 || out.Len() > 0 ||
-		!strings.Contains(errOut.String(), "this program reaches std::io, and the host allows nothing outside the program") {
+		!strings.Contains(errOut.String(), "this program reaches std::io, and the host allows nothing") {
 		t.Fatalf("held run: exit %d, %q %q", code, out.String(), errOut.String())
 	}
 }

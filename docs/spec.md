@@ -999,8 +999,12 @@ such as `where T: Hashable` accepts a `Result<Int, Infallible>`. It is what
 a lambda's result leaves open against an interface (§7 *Lambdas*).
 
 **`Codepoint`** is a Unicode scalar value, with a literal for ASCII (§3
-*Codepoint literals*). There is no character type: one character of text is
-a `String` of length 1.
+*Codepoint literals*). std declares it as an opaque validated type,
+`pub opaque type Codepoint Int64 when ...` (*Validated types*), whose rule
+admits `0` through `0x10FFFF` except the surrogates `0xD800` through
+`0xDFFF`, so every Codepoint is one: `Int.to_codepoint(n)` answers `None`
+for an Int the rule refuses. There is no character type: one character of text is a
+`String` of length 1.
 
 **`Byte`** is a value from 0 to 255, and `Bytes` an immutable byte sequence,
 the boundary type for Go's `[]byte`. `Byte` is not a number: it has no
@@ -2073,6 +2077,15 @@ end
 Opacity restricts these operations and nothing else. An opaque type
 satisfies every interface a transparent one would, at bounds and as an
 interface value: `Struct`, `Distinct<T>`, `Debug`, `Display`, `Equatable`.
+The one exception is the `TryFrom` the compiler provides for it, which
+builds a value and so is construction: outside the file it counts toward
+no bound, so a generic call bounded by `TryFrom<Int>` at the type, an
+impl whose `where` needs it, a conversion to a `TryFrom<Int>` value and
+`TryFrom.try_from(n)` where the type is expected are each an error that
+the type lacks the impl, at a bound
+``Percent does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``,
+with the help ``'Percent' is opaque, and its construction is private to its defining module: the `try_from` its rule provides builds a value, so its `TryFrom` impl counts only there; use an exported constructor function``.
+A `TryFrom` impl the file writes itself counts everywhere.
 Its automatic `Debug` renders `<opaque T>`, inside and outside its file. An
 interface default that takes `self` apart or builds one does not apply to an
 opaque type implemented outside its file; that impl writes the function
@@ -2136,9 +2149,11 @@ validated struct's rule takes the struct. A `when` after the struct's
 ``a struct's `when` rule goes inside its body, after its fields``, and one
 above a field is ``a struct's `when` rule comes after every field``.
 The rule is a pure function of
-its value: it may call pure functions and read a `once` with no effects,
+its value alone: it may call pure functions and read a `once` with no effects,
 and a rule that reaches an effect (§19 *Effects*) is an error at the declaration,
 ``the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``.
+So is a rule that reads an app field, since the compiler checks it with the value alone:
+``the rule of Bounded reads `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs``.
 So is a rule that reaches a pure function whose cost grows with its argument, such as `String.repeat`, which §19 *Effects* calls unbounded.
 A subtype is declared at the top of a file. It cannot be `opaque`, since its point is that its base is visible:
 ``a subtype cannot be opaque: `Secret`'s values are values of its parent, which every file sees; drop `opaque`, or declare a new type, `opaque type Secret ...`, and check values in its constructor``.
@@ -8138,6 +8153,22 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   whose hint writes a type parameter instead: `fn less<T>(a: T, b: T) -> Bool
   where T: Comparable`. `==` and `!=` are no such use, since every interface
   value has equality (above).
+- An interface type meets a bound `T: I` when a generic body could call
+  every function of `I` on its values: the language defines `I` across
+  implementors, as it does `Debug`, and `Equatable` and `Hashable` by
+  comparing and hashing the held values (above), or the type holds `I` and
+  no function of `I` needs the implementor's own type by the rule above.
+  `Display` is met by a `Display` value. `Comparable` is met by no interface
+  type, since `compare` takes two `self` arguments: with `fn lt<T>(a: T, b:
+  T) -> Bool where T: Comparable`, `lt(x, y)` over two `Comparable` values,
+  `[x] < [y]` (List's ordering is bounded by its elements') and `Iter.sort`
+  over a `List<Comparable>` are each an error at the instantiation: ``
+  `Comparable` does not meet the bound `Comparable`, since
+  `Comparable.compare` cannot be called on a `Comparable` value: its 2
+  `self` arguments must be one implementing type, and `Comparable` values
+  may hold different ones ``, whose help orders values of one type or by a
+  key of one type (`Iter.sort_by`). An interface of the program's with a
+  function of two `self` arguments is met by no interface type the same way.
 - A generic function that instantiates itself at an ever-growing type (`fn
   grow<T>(x: T)` calling `grow(Box{inner: x})`) is a compile error at that call
   (§4 *Generics*).
@@ -8274,6 +8305,10 @@ end
 A `type` with no rule anywhere, `type Plain Int`, has no `TryFrom`:
 `load` at a `Plain` is
 ``Plain does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
+For an opaque type the impl the compiler supplies is construction, so it
+counts only in the type's file and its partner test (§4 *Opaque distinct
+types*); outside them, `load` at a `Codepoint` is
+``Codepoint does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
 
 ### Display and Debug
 
@@ -9318,7 +9353,13 @@ end
 | A target that is not an application field | `` `with` replaces an application field, such as `MyApp.logger`; `Point.x` is not one `` |
 | A value of the wrong type | `` `App.port` replacement expects Int, got String `` |
 
-An override changes the fields in force; it does not change values already computed. A closure reads the fields in force when it is called, not when it was created. A task started with `Task.spawn` takes a snapshot of the fields in force when it starts.
+An override changes the fields in force; it does not change values already computed.
+
+#### Closures and tasks
+
+Code runs with the app fields in force where it was written. A call passes them on, and a closure and a task keep them. An app field is an argument the program does not write: a call passes it to the callee, and a closure captures it as it captures any other value in scope (§7 *Closures*).
+
+A lambda, a capture, a nested `fn` and a named function used as a value each keep every field in force where the function value is made, replaced or not. The body runs under those fields wherever and whenever the value is called, and the caller's fields are back in force when it returns, however it leaves. A `with` in the body replaces a field for the rest of its block, as anywhere else. A task's body is a closure, so a task started with `Task.spawn` runs under the fields its body kept.
 
 ```nomi
 import std::io
@@ -9343,9 +9384,15 @@ end
 
 fn main()
     later = quiet_greeter()
-    io.print(later()) // hello, world
+    io.print(later()) // psst, world: the closure keeps the field it was made under
 end
 ```
+
+Anything lazy that holds closures follows from this: an `Iter` pipeline built in a block with a `with` and consumed after it runs its callbacks under the fields where they were written. A type's own `impl Iter` is not a closure. The code that consumes the value calls its `each_while` and passes on its own fields.
+
+A closure made where no application exists yet keeps nothing, and its body runs with the fields in force where it is called. That is a closure made while boot runs, and one made while a `once` initializer runs. Written out, such a closure would take the application from its caller as a parameter, since nothing in force where it was written could supply one.
+
+The `Context` field is an app field like the others: a closure keeps the context in force where it was made, its values and its deadline. Calling the closure puts its fields in force as `with` lines would, so a deadline in force at the call still bounds the body, as one does when a program replaces its context field (*Context* below). A supervised task keeps its body's fields and drops their deadline, since the task outlives the work that started it.
 
 #### Which boot code runs under
 
@@ -10073,7 +10120,7 @@ A typed literal with no `${...}` slot, written with double quotes, triple quotes
 - `Ok(v)`: the literal is that `T`. `Date"2026-05-04"` is a `Date` and ``Regex`\d+` `` is a `Regex<Unit>`; neither needs a `?`, and ``once letters = Regex`[A-Za-z]+` `` works at the top level of a file.
 - `Err(e)`: the literal is a compile error carrying the handler's message (`e`'s `Display`, or its `Debug` when it has none): ``typed literal Regex`[` is invalid: error parsing regexp: missing closing ]: `[` ``.
 
-A handler that returns `T` itself gives the type `T`, and it runs at compile time too. Any handler that reaches an effect (§19 *Effects*), traps, or does not finish within the compiler's step limit cannot be run at compile time, and the literal is an error that says so: ``typed literal Loud"x" cannot be checked at compile time: its handler has effects (Literal.from_fragments for Loud calls io.print)``, with the help ``a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Loud`'s functions instead, such as its `parse`, and handle its result``. A text known only when the program runs goes through such a function, `Date.parse(text)`, or into a slot.
+A handler that returns `T` itself gives the type `T`, and it runs at compile time too. Any handler that reaches an effect (§19 *Effects*), reads an app field, traps, or does not finish within the compiler's step limit cannot be run at compile time, and the literal is an error that says so: ``typed literal Loud"x" cannot be checked at compile time: its handler has effects (Literal.from_fragments for Loud calls io.print)``, with the help ``a typed literal without `${...}` slots is checked at compile time; to build the value when the program runs, call one of `Loud`'s functions instead, such as its `parse`, and handle its result``. A text known only when the program runs goes through such a function, `Date.parse(text)`, or into a slot.
 
 A `?` on a literal without slots is the ordinary error `` `?` requires a Result or Maybe, got Regex<Unit> ``, whose hint says to remove the `?`.
 
@@ -10114,7 +10161,7 @@ end
 
 Its literals are checked literals. A checked literal's type is `T` in every quote style, with or without slots; it is never a `Result`:
 
-- `check` runs while the program is checked, once per literal, on the literal's static text: the `n + 1` pieces around its `n` slots, in order, empty ones included. It follows the rules of a handler run at compile time: a `check` that reaches an effect (§19 *Effects*) is one error at the check, ``Url.check has effects (...); a checked literal's check runs when the program is checked``, and one that does not finish within the step limit is an error at the literal.
+- `check` runs while the program is checked, once per literal, on the literal's static text: the `n + 1` pieces around its `n` slots, in order, empty ones included. It follows the rules of a handler run at compile time: a `check` that reaches an effect (§19 *Effects*) is one error at the check, ``Url.check has effects (...); a checked literal's check runs when the program is checked``, so is one that reads an app field, and one that does not finish within the step limit is an error at the literal.
 - What the compiler runs is `check_type`, whose default is `check`. It gets the statics and a description of the literal's type: each of its type arguments as Nomi spells it, in order, after the expected type solved them (§18 *Literals typed by their position*). A `Route<{id: Uuid}>` literal gets `["{id: Uuid}"]`, a `Url` literal `[]`. The description is text, not the types; nothing in it is a value of the type. A type whose text must agree with its type arguments, as a route's wildcards agree with its parameters, writes `check_type`; it follows `check`'s rules, and an effect in it is reported as `Route.check_type has effects (...)`.
 - A generic type's impl, `impl CheckedLiteral<String, Route<P>> for Route<P>`, gives each literal fresh type arguments, which the expected type solves as it solves a generic call's.
 - std::http's `Route<P>` is the one checked literal whose type follows from its text when nothing else gives it, as a `Regex` literal's captures do: with no expected type, or one that leaves `P` open once the arguments that solve it on their own are checked (§18 *Literals typed by their position*), `Route"GET /users/{id}"` is a `Route<{id: String}>`, a `String` field per wildcard (`{rest...}` included), and a route with none is a `Route<Unit>`. Its `check_type` holds the wildcards to `P`'s fields, ``the pattern has `{id}`, but `{post_id: Uuid}` has no field `id` `` at the wildcard, and the checker holds each field's type to `Parse` and `Display`: ``a route's parameters are read from its path and written into links as text: each field's type implements `Parse` and `Display`, and `Bool`, the type of `id`, does not implement `Parse` ``.
@@ -10528,12 +10575,13 @@ A Go program that embeds Nomi implements the `host fn`s its Nomi program declare
 
 ### Effects
 
-Some code runs where nothing may act on the world: a subtype's or validated type's rule (§4 *Subtypes*, §4 *Validated types*), a typed literal's handler run at compile time and a checked literal's `check` (§18 *Typed literals*), and an expression a debugger evaluates. Such code may not reach an effect. An effect is one of:
+A function is pure when its result depends only on its inputs and nothing else happens. Its inputs are its arguments and the app fields it reads (§15 *Scoped application fields*). An effect is a call into Go whose declaration does not mark it pure: output, files, the network, the clock, the system's entropy, tasks and channels. Reading an app field is not an effect, and neither is replacing one with `with`, which rebinds an input for the rest of a block as a local binding shadows another. An effect reached through a field's value still counts: a function that calls `App.logger` and so reaches std::io has std::io's effect.
 
-- a call into Go whose declaration does not mark it pure: output, files, the network, the clock, the system's entropy, tasks and channels;
-- a read or write of the running app's fields, its `Context` or its scope.
+Some code must be pure: a subtype's or validated type's rule (§4 *Subtypes*, §4 *Validated types*), a typed literal's handler run at compile time and a checked literal's `check` (§18 *Typed literals*), and an expression a debugger evaluates. The compiler runs the first three with no app: it calls a rule with the value it checks and a handler with the literal's parts, and has no other value to pass. So they may read no app field, as they may use no other value that exists only while the program runs: ``the rule of Bounded reads `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs``. A debugger's expression runs in a running program and reads the app fields in force where it stopped.
 
-A std `host fn` is marked pure where the standard library binds it to Go, when it computes its answer from its operands alone and acts on nothing outside the program. `String.uppercase`, `Map.get` and `Date.to_string` are pure. A function whose one call costs more as an operand's value grows, rather than its size, is pure and also marked unbounded, and code that runs here may not reach it either, since a call into Go cannot be stopped partway: `String.repeat` and `Decimal.divide` are unbounded. A user's `go` binding (*Binding Go packages* below), and a function an embedder's host table implements, is always an effect. Code reaches an effect when its body, or any function it may call, has one; a call through an interface counts every implementation of the method.
+A std `host fn` is marked pure where the standard library binds it to Go, when it computes its answer from its operands alone and acts on nothing outside the program. `String.uppercase`, `Map.get` and `Date.to_string` are pure. A function whose one call costs more as an operand's value grows, rather than its size, is pure and also marked unbounded, and is refused where evaluation must be bounded, as in all four places above, since a call into Go cannot be stopped partway: `String.repeat` and `Decimal.divide` are unbounded. A user's `go` binding (*Binding Go packages* below), and a function an embedder's host table implements, is always an effect. Code reaches an effect when its body, or any function it may call, has one; a call through an interface counts every implementation of the method.
+
+A capability list in `nomi.toml` names a program's effects, by the std module the program's code called (`std::fs`), and an empty list allows none. Using a value already made, such as reading from a reader, sending on a channel end or awaiting a task, is named where the value was made: opening the file, making the channel, starting the task. What a call costs is not an effect, and neither is failing.
 
 ### Binding Go packages: `gopkg` and `go`
 
