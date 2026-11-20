@@ -777,15 +777,12 @@ func Names() []string {
 		"csv/host.encode",
 		"xml/host.open",
 		"xml/host.next",
-		"xml/host.name",
-		"xml/host.attributes",
-		"xml/host.namespaces",
-		"xml/host.text",
-		"xml/host.target",
+		"xml/host.current",
 		"xml/host.position",
 		"xml/host.stopped",
 		"xml/host.message",
 		"xml/host.failure",
+		"xml/host.decode",
 		"xml/host.escape_text",
 		"xml/host.escape_attribute",
 		"xml/host.is_name",
@@ -1621,15 +1618,12 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"csv/host.encode":                           b.fn850,
 		"xml/host.open":                             b.fn851,
 		"xml/host.next":                             b.fn853,
-		"xml/host.name":                             b.fn855,
-		"xml/host.attributes":                       b.fn856,
-		"xml/host.namespaces":                       b.fn857,
-		"xml/host.text":                             b.fn858,
-		"xml/host.target":                           b.fn859,
-		"xml/host.position":                         b.fn860,
-		"xml/host.stopped":                          b.fn861,
-		"xml/host.message":                          b.fn862,
-		"xml/host.failure":                          b.fn863,
+		"xml/host.current":                          b.fn855,
+		"xml/host.position":                         b.fn856,
+		"xml/host.stopped":                          b.fn857,
+		"xml/host.message":                          b.fn858,
+		"xml/host.failure":                          b.fn859,
+		"xml/host.decode":                           b.fn860,
 		"xml/host.escape_text":                      b.fn864,
 		"xml/host.escape_attribute":                 b.fn865,
 		"xml/host.is_name":                          b.fn866,
@@ -15689,93 +15683,25 @@ func (b *bound) fn853(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn855 adapts xml/host.name: name(tokens: Tokens) -> List<String>
+// fn855 adapts xml/host.current: current(tokens: Tokens) -> List<List<String>>
 func (b *bound) fn855(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
-		return nil, hostadapt.Arity("xml/host.name", 1, len(args))
+		return nil, hostadapt.Arity("xml/host.current", 1, len(args))
 	}
 	a0, err := b.in854(fr, args[0])
 	if err != nil {
-		return nil, hostadapt.Param("xml/host.name", 0, "xml/host.name", "tokens", err)
+		return nil, hostadapt.Param("xml/host.current", 0, "xml/host.current", "tokens", err)
 	}
-	r0 := stdxml.Name(a0)
-	v0, err := b.out194(r0)
+	r0 := stdxml.Current(a0)
+	v0, err := b.out642(r0)
 	if err != nil {
-		return nil, hostadapt.Returned("xml/host.name", err)
+		return nil, hostadapt.Returned("xml/host.current", err)
 	}
 	return v0, nil
 }
 
-// fn856 adapts xml/host.attributes: attributes(tokens: Tokens) -> List<String>
+// fn856 adapts xml/host.position: position(tokens: Tokens) -> List<Int>
 func (b *bound) fn856(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("xml/host.attributes", 1, len(args))
-	}
-	a0, err := b.in854(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("xml/host.attributes", 0, "xml/host.attributes", "tokens", err)
-	}
-	r0 := stdxml.Attributes(a0)
-	v0, err := b.out194(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("xml/host.attributes", err)
-	}
-	return v0, nil
-}
-
-// fn857 adapts xml/host.namespaces: namespaces(tokens: Tokens) -> List<String>
-func (b *bound) fn857(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("xml/host.namespaces", 1, len(args))
-	}
-	a0, err := b.in854(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("xml/host.namespaces", 0, "xml/host.namespaces", "tokens", err)
-	}
-	r0 := stdxml.Namespaces(a0)
-	v0, err := b.out194(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("xml/host.namespaces", err)
-	}
-	return v0, nil
-}
-
-// fn858 adapts xml/host.text: text(tokens: Tokens) -> String
-func (b *bound) fn858(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("xml/host.text", 1, len(args))
-	}
-	a0, err := b.in854(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("xml/host.text", 0, "xml/host.text", "tokens", err)
-	}
-	r0 := stdxml.Text(a0)
-	v0, err := b.out5(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("xml/host.text", err)
-	}
-	return v0, nil
-}
-
-// fn859 adapts xml/host.target: target(tokens: Tokens) -> String
-func (b *bound) fn859(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("xml/host.target", 1, len(args))
-	}
-	a0, err := b.in854(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("xml/host.target", 0, "xml/host.target", "tokens", err)
-	}
-	r0 := stdxml.Target(a0)
-	v0, err := b.out5(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("xml/host.target", err)
-	}
-	return v0, nil
-}
-
-// fn860 adapts xml/host.position: position(tokens: Tokens) -> List<Int>
-func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.position", 1, len(args))
 	}
@@ -15791,8 +15717,8 @@ func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn861 adapts xml/host.stopped: stopped(tokens: Tokens) -> List<Int>
-func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn857 adapts xml/host.stopped: stopped(tokens: Tokens) -> List<Int>
+func (b *bound) fn857(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.stopped", 1, len(args))
 	}
@@ -15808,8 +15734,8 @@ func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn862 adapts xml/host.message: message(tokens: Tokens) -> String
-func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn858 adapts xml/host.message: message(tokens: Tokens) -> String
+func (b *bound) fn858(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.message", 1, len(args))
 	}
@@ -15825,8 +15751,8 @@ func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn863 adapts xml/host.failure: failure(tokens: Tokens) -> Error
-func (b *bound) fn863(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn859 adapts xml/host.failure: failure(tokens: Tokens) -> Error
+func (b *bound) fn859(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.failure", 1, len(args))
 	}
@@ -15840,6 +15766,40 @@ func (b *bound) fn863(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Returned("xml/host.failure", err)
 	}
 	return v0, nil
+}
+
+// fn860 adapts xml/host.decode: decode(data: Bytes, allow_doctype: Bool) -> (List<Int>, List<List<List<String>>>, List<Int>, String)
+func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	if len(args) != 2 {
+		return nil, hostadapt.Arity("xml/host.decode", 2, len(args))
+	}
+	a0, err := b.in217(fr, args[0])
+	if err != nil {
+		return nil, hostadapt.Param("xml/host.decode", 0, "xml/host.decode", "data", err)
+	}
+	a1, err := b.in54(fr, args[1])
+	if err != nil {
+		return nil, hostadapt.Param("xml/host.decode", 1, "xml/host.decode", "allow_doctype", err)
+	}
+	r0, r1, r2, r3 := stdxml.Decode(a0, a1)
+	tup := b.d49.New()
+	w861, err := b.out600(r0)
+	if err != nil {
+		return nil, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 0: %w", "xml/host.decode", err))
+	}
+	tup.R[0] = w861
+	w862, err := b.out697(r1)
+	if err != nil {
+		return nil, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 1: %w", "xml/host.decode", err))
+	}
+	tup.R[1] = w862
+	w863, err := b.out600(r2)
+	if err != nil {
+		return nil, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 2: %w", "xml/host.decode", err))
+	}
+	tup.R[2] = w863
+	tup.S[0] = string(r3)
+	return tup, nil
 }
 
 // fn864 adapts xml/host.escape_text: escape_text(text: String) -> String
@@ -16418,6 +16378,7 @@ var pure = map[string]bool{
 	"url/host.resolve_parts":                    true,
 	"url/host.unescape_path_segment":            true,
 	"url/host.unescape_query":                   true,
+	"xml/host.decode":                           true,
 	"xml/host.escape_attribute":                 true,
 	"xml/host.escape_text":                      true,
 	"xml/host.is_name":                          true,
@@ -16586,17 +16547,13 @@ var held = map[string]bool{
 	"process/host.fake_refuse":        true,
 	"process/host.kill":               true,
 	"process/host.wait":               true,
-	"xml/host.attributes":             true,
+	"xml/host.current":                true,
 	"xml/host.failure":                true,
 	"xml/host.message":                true,
-	"xml/host.name":                   true,
-	"xml/host.namespaces":             true,
 	"xml/host.next":                   true,
 	"xml/host.open":                   true,
 	"xml/host.position":               true,
 	"xml/host.stopped":                true,
-	"xml/host.target":                 true,
-	"xml/host.text":                   true,
 }
 
 // Held reports whether the crossing name lands on an adapter whose row
@@ -16815,17 +16772,13 @@ var outside = map[string]bool{
 	"supervisors.Supervisor.flush_bounded": true,
 	"supervisors.Supervisor.new_exact":     false,
 	"timer.sleep":                          true,
-	"xml/host.attributes":                  false,
+	"xml/host.current":                     false,
 	"xml/host.failure":                     false,
 	"xml/host.message":                     false,
-	"xml/host.name":                        false,
-	"xml/host.namespaces":                  false,
 	"xml/host.next":                        false,
 	"xml/host.open":                        false,
 	"xml/host.position":                    false,
 	"xml/host.stopped":                     false,
-	"xml/host.target":                      false,
-	"xml/host.text":                        false,
 }
 
 // World reports whether the crossing name lands on an adapter whose row

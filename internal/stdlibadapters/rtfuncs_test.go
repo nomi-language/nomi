@@ -802,8 +802,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// std/csv's and std/xml's attached tests run them through Nomi programs.
 	for _, k := range []string{"csv/host.open", "csv/host.next", "csv/host.line", "csv/host.stopped",
 		"csv/host.message", "csv/host.failure", "csv/host.decode", "csv/host.encode", "xml/host.open", "xml/host.next",
-		"xml/host.name", "xml/host.attributes", "xml/host.namespaces", "xml/host.text", "xml/host.target",
-		"xml/host.position", "xml/host.stopped", "xml/host.message", "xml/host.failure",
+		"xml/host.current", "xml/host.decode", "xml/host.position", "xml/host.stopped", "xml/host.message", "xml/host.failure",
 		"xml/host.escape_text", "xml/host.escape_attribute", "xml/host.is_name"} {
 		elsewhere[k] = true
 	}
