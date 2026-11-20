@@ -278,6 +278,10 @@ corpus by default and every input under the variable
   (`vmhost/lowering_gaps_inventory_test.go`).
 - Every expression has a type after checking: `TestSeedExprsAreTyped`,
   `knownCheckerGaps` (`vmhost/checker_gaps_test.go`).
+- At every std signature position, the kind the written type has by name
+  is the projection of the checker's type for it, except in named classes
+  whose counts only go down: `TestStdSignatureKindsMatchTheProjection`,
+  `maxSigKindDifferences` (`internal/irbuild/stdsigkinds_test.go`).
 - A local irbuild reads by its name is the declaration the checker resolved
   the read to, and the local the body holds at that declaration's position,
   in every test binary: `verifyLocalRead`, `verifyLocalKey`,

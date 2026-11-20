@@ -1397,7 +1397,11 @@
 // function's written signature in its module's anchors. A std subtype in a
 // signature is the projection of its base (`stdRefinementKind`,
 // projectShared); the rest resolve the written type, not its
-// TypeExprTypes record. A
+// TypeExprTypes record. TestStdSignatureKindsMatchTheProjection compares
+// the two answers at every std signature position: where they differ the
+// by-name resolver refuses and the projection answers (a module-qualified
+// spelling, a refinement's base, an anonymous record, a marker or named
+// payload no anchor holds), in classes whose counts only go down. A
 // generic template a construction names (`genericTemplateNamed`) is
 // chosen between a block's and the module's of one name by the type the
 // checker gave the use (`blockLocalTemplate`): an instance of a type a body

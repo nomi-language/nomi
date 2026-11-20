@@ -712,4 +712,45 @@ func (g *gen) projectStdIface(ty *analysis.InterfaceType) (kind, bool) {
 	return existential(d), true
 }
 
+// projectSharedStdIface is projectStdIface with no gen (projectShared): the
+// existential of the row whose (module, name) is the solved type's
+// (Origin, Name), when std declares it in the row's shape. The Origin is the
+// identity, as projectStdOpaque's is, so no module's scope is asked and a
+// program's own `Display` (another Origin) never answers.
+func projectSharedStdIface(ty *analysis.InterfaceType) kind {
+	if len(ty.TypeArgs) > 0 || len(ty.TypeParams) > 0 {
+		return kindInvalid
+	}
+	declared := stdIfaceDeclaredInStd()
+	for i := range stdIfaceSpecs {
+		if stdIfaceSpecs[i].module == ty.Origin && stdIfaceSpecs[i].nomi == ty.Name && declared[i] {
+			return stdIfaceKind(i)
+		}
+	}
+	return kindInvalid
+}
+
+// stdIfaceDeclaredInStd is, per spec, whether the spec's declaring std module
+// declares it in the spec's shape, asked of std's own analysis once per std
+// snapshot, as opaqueDeclaredInStd asks it for opaque rows.
+var stdIfaceDeclaredInStd = perStd(func() []bool {
+	lib := stdAnchorLib()
+	ok := make([]bool, len(stdIfaceSpecs))
+	for i := range stdIfaceSpecs {
+		s := &stdIfaceSpecs[i]
+		fa := lib.Files[strings.TrimPrefix(s.module, "std/")]
+		if fa == nil || fa.ModuleScope == nil {
+			continue
+		}
+		sym := resolveSymbol(fa.ModuleScope.Lookup(s.nomi))
+		if sym == nil {
+			continue
+		}
+		it, isIface := sym.Type.(*analysis.InterfaceType)
+		decl, isDecl := sym.Node.(*ast.InterfaceDef)
+		ok[i] = isIface && it.Origin == s.module && isDecl && s.matches(decl)
+	}
+	return ok
+})
+
 // --- the erased-receiver call ------------------------------------------------
