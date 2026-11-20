@@ -548,9 +548,13 @@
 // declaration (`fileIndex.byDecl`), and a std function a selective import
 // brought in by the symbol the checker resolved the name to. A function
 // named as a value (`funcRef`) and a partial's callee are found the same
-// way. No local, `once`, function or sibling table is read by the name's
-// spelling there. A call the builder writes over a function the source
-// names carries that function's classification
+// way, and so is another file's function named through its file
+// (`file.name`, by the reference at the member: `siblingFuncAt`). A read of
+// a `once`, bare or qualified, finds the binding the reference resolves to
+// (`declaredOnceValue`: `oncesByDecl`, or the declaring file's through
+// `fileIndex.byDecl`). No local, `once`, function or sibling table is read
+// by the name's spelling there. A call the builder writes over a function
+// the source names carries that function's classification
 // (analysis.FileAnalysis.CalleeOf; `positionalCallOf`, `rewrittenCallOf`).
 //
 // The record also says which std function a call reaches

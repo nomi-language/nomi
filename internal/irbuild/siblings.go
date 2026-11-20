@@ -160,8 +160,7 @@ type fileUnit struct {
 	scope *analysis.Scope
 	// fa is the file's analysis, which the partner-test rule reads its path
 	// from. Nil when scope is.
-	fa    *analysis.FileAnalysis
-	funcs map[string]*fileFunc
+	fa *analysis.FileAnalysis
 }
 
 // fileSite is one sibling declaration located by its DECLARATION NODE: which
@@ -192,9 +191,10 @@ type fileIndex struct {
 	units   []*fileUnit
 	byScope map[*analysis.Scope]int
 	// byDecl locates a top-level `fn` or `once` by the node that declares it,
-	// which is how a BARE mention — a selective import, aliased or not —
-	// finds its declaring unit. A qualified mention resolves through byScope
-	// instead, because it names the file rather than the declaration.
+	// which is how a mention finds its declaring unit and what it may do with
+	// the declaration: a bare one (a selective import, aliased or not) and a
+	// qualified one (`file.name`, whose member the checker resolves to the
+	// declaration; siblingFuncAt) alike.
 	byDecl map[ast.Node]fileSite
 	// implMembers locates every impl function in the PROGRAM by the
 	// declaration of the type it is for. A type-qualified call in one file
@@ -219,7 +219,7 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 	}
 	for i := range p.Modules {
 		m := &p.Modules[i]
-		u := &fileUnit{key: m.Name, funcs: map[string]*fileFunc{}}
+		u := &fileUnit{key: m.Name}
 		if m.FA != nil {
 			u.scope = m.FA.ModuleScope
 			u.fa = m.FA
@@ -230,13 +230,9 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 			}
 			switch d := n.(type) {
 			case *ast.FuncDef:
-				shell := fileFuncShell(reg, d, strings.HasPrefix(m.Name, "std/"))
-				u.funcs[d.Name] = shell
-				// One declaration, one entry. A duplicate `fn` name in one
-				// file is an analyzer error, so the name-keyed table above
-				// cannot lose an entry either — but this map is keyed on the
-				// node and so cannot collide at all.
-				x.byDecl[d] = fileSite{unit: i, fn: shell}
+				// One declaration, one entry: keyed on the node, so two
+				// declarations cannot collide.
+				x.byDecl[d] = fileSite{unit: i, fn: fileFuncShell(reg, d, strings.HasPrefix(m.Name, "std/"))}
 			case *ast.OnceBinding:
 				// No shell: a `once`'s kind is settled in declareOnces, which
 				// runs after this index exists, and the declaring gen's own
@@ -262,9 +258,7 @@ func buildFileIndex(p *Program, reg *typeRegistry) *fileIndex {
 				if !hostCallable(d) {
 					continue
 				}
-				shell := fileFuncShell(reg, hostShellOf(d), false)
-				u.funcs[d.Name] = shell
-				x.byDecl[d] = fileSite{unit: i, fn: shell, host: true}
+				x.byDecl[d] = fileSite{unit: i, fn: fileFuncShell(reg, hostShellOf(d), false), host: true}
 			}
 		}
 		x.units[i] = u
@@ -319,7 +313,7 @@ func (x *fileIndex) indexEditedStdTwins(p *Program) {
 // The kinds produced belong to the DECLARING gen and
 // are translated at the call site through importKind.
 func (x *fileIndex) resolveSignatures(gens []*gen) {
-	for i, u := range x.units {
+	for i := range x.units {
 		g := gens[i]
 		for _, n := range g.nodes {
 			if isSynthesized(n) {
@@ -342,7 +336,7 @@ func (x *fileIndex) resolveSignatures(gens []*gen) {
 			default:
 				continue
 			}
-			f := u.funcs[fd.Name]
+			f := x.byDecl[n].fn
 			if f == nil || f.why != "" {
 				continue
 			}
@@ -497,6 +491,25 @@ func (x *fileIndex) lookupBare(fa *analysis.FileAnalysis, id *ast.Ident) (fileSi
 	}
 	site, ok := x.byDecl[sym.Node]
 	return site, ok
+}
+
+// siblingFuncAt is unit to's function that field, the member of a call or
+// reference `file.name`, names: the declaration the checker resolved it to
+// (its reference at field, fileIndex.byDecl). Nil when that is no function
+// of that unit.
+func (g *gen) siblingFuncAt(to int, field *ast.Ident) *fileFunc {
+	if g.files == nil || field == nil {
+		return nil
+	}
+	sym := resolveSymbol(g.identRef(field))
+	if sym == nil {
+		return nil
+	}
+	site, ok := g.files.byDecl[sym.Node]
+	if !ok || site.unit != to {
+		return nil
+	}
+	return site.fn
 }
 
 // moduleScopeOf follows a name to the member scope of the file API object it

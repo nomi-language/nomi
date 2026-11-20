@@ -40,7 +40,7 @@ func (bl *irScalarBuilder) fileFuncRef(t *ast.FieldAccess, owner *ast.Ident) (ir
 	}
 	if g.files != nil {
 		if to, isSibling := g.lookupQualifier(owner); isSibling {
-			f := g.files.units[to].funcs[t.Field.Name]
+			f := g.siblingFuncAt(to, t.Field)
 			if f == nil {
 				return ir.NoTemp, kindInvalid, false, false, false
 			}
