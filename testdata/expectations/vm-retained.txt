@@ -102,6 +102,7 @@
 03-tooling-and-diagnostics/formatting_test.nomi:Debug.inspect for UserId	ran
 03-tooling-and-diagnostics/formatting_test.nomi:Drawable2.draw for Point	ran
 03-tooling-and-diagnostics/formatting_test.nomi:add	ran
+03-tooling-and-diagnostics/formatting_test.nomi:binding_forms	ran
 03-tooling-and-diagnostics/formatting_test.nomi:control_flow	ran
 03-tooling-and-diagnostics/formatting_test.nomi:greet	ran
 03-tooling-and-diagnostics/formatting_test.nomi:greet default 2	ran
