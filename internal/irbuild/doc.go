@@ -81,6 +81,18 @@
 // program that reaches it builds it as an instance with no arguments,
 // against every module (`stdUnretainedMonoBody`, `otherModuleCallee`).
 //
+// The std index (`stdlibIndex`) files each std function under its
+// identity, the analysis.StdFunc a call's record carries (`byID`): a
+// module-level function and an impl's, of every module. A record reaches
+// std's function there and nowhere else (`stdFuncByID`). The index also
+// files functions by spelling, for the routes that have no record: under
+// `Owner.name` (`byType`), under `Iface.name` and the receiver's kind
+// (`byIface`) and under `module.name` (`byFile`). A std module's own gen
+// reads an index of its own functions laid over the earlier modules'
+// (`bindStdSiblings`, `underlay`). Under one spelling its own entries hide
+// an earlier module's (std/calendar's `Error.inspect` hides std/locale's);
+// an identity carries its module, so in `byID` nothing hides.
+//
 // A std module in `programStdModules` is the exception. It is not lowered
 // with the shared stdlib: it is declared with each program that imports
 // it, as one more module (programstd.go), so its types and interfaces are
@@ -377,8 +389,8 @@
 // std module lowered with the program is the item the gens registered for
 // that `fn` (`recordedImplItem`, over each gen's `implItemsByDecl`, which
 // `resolveImplDef` fills for every impl block, a generic receiver's once
-// per instance); std's own is the function of the recorded identity among
-// the std index's functions of its owner and name (`stdFuncByID`). A
+// per instance); std's own is the std index's function of the recorded
+// identity (`stdFuncByID`). A
 // qualified call reaches its function through the same two lookups
 // (`recordedCallPlan`).
 //
