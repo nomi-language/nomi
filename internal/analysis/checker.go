@@ -13832,14 +13832,14 @@ func (c *checker) bindingFallbackPayload(pattern ast.Node, t Type) (Type, string
 		if p.Payload == nil && p.Binding == "" {
 			return nil, "", false
 		}
-		name, inner = c.variantNameOfPattern(p), payloadOfVariantPattern(p)
+		name, inner = c.patternHeadVariant(p.Variant), payloadOfVariantPattern(p)
 	case *ast.StructPattern:
 		if p.TypeName == nil {
 			return nil, "", false
 		}
 		fields := *p
 		fields.TypeName = nil
-		name, inner = variantNameOf(p.TypeName), &fields
+		name, inner = c.patternHeadVariant(p.TypeName), &fields
 	default:
 		return nil, "", false
 	}
@@ -16755,7 +16755,10 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	// tuple). Every arm below type-switches on the expected type, so follow
 	// the binding once here rather than in each arm.
 	expectedTy = resolveTypeVar(expectedTy)
-	c.recordPattern(pattern, expectedTy)
+	c.fa.recordPatternType(pattern, expectedTy)
+	// Once the pattern and its parts are checked: their heads' variants
+	// are recorded then (PatternVariants).
+	defer c.recordPatternIrrefutable(pattern, expectedTy)
 	if c.patternBound == nil {
 		c.patternBound = map[Pos]bool{}
 	}
@@ -17672,14 +17675,20 @@ func (c *checker) patternAlwaysMatches(pattern ast.Node, t Type) bool {
 }
 
 // recordPattern records what the checker knows of pattern, checked against
-// t: the type of the value it matches (PatternTypes) and whether it
-// matches every value of t (IrrefutablePatterns). Nothing is recorded
-// against an unknown type.
+// t, where checkPattern does not check it: the type of the value it
+// matches (PatternTypes) and whether it matches every value of t
+// (IrrefutablePatterns). Nothing is recorded against an unknown type.
 func (c *checker) recordPattern(pattern ast.Node, t Type) {
+	c.fa.recordPatternType(pattern, t)
+	c.recordPatternIrrefutable(pattern, t)
+}
+
+// recordPatternIrrefutable records whether pattern, checked, matches every
+// value of t (patternAlwaysMatches, IrrefutablePatterns).
+func (c *checker) recordPatternIrrefutable(pattern ast.Node, t Type) {
 	if t == nil {
 		return
 	}
-	c.fa.recordPatternType(pattern, t)
 	c.fa.recordPatternIrrefutable(pattern, c.patternAlwaysMatches(pattern, t))
 }
 
@@ -17834,12 +17843,12 @@ func (c *checker) checkPatternFieldsUntyped(n *ast.StructPattern) {
 func (c *checker) variantPatternPayload(p ast.Node, variant string) (ast.Node, bool) {
 	switch v := ast.WithoutAs(p).(type) {
 	case *ast.EnumPattern:
-		if c.variantNameOfPattern(v) != variant {
+		if c.patternHeadVariant(v.Variant) != variant {
 			return nil, false
 		}
 		return payloadOfVariantPattern(v), true
 	case *ast.StructPattern:
-		if v.TypeName == nil || variantNameOf(v.TypeName) != variant {
+		if v.TypeName == nil || c.patternHeadVariant(v.TypeName) != variant {
 			return nil, false
 		}
 		fields := *v
@@ -17847,14 +17856,14 @@ func (c *checker) variantPatternPayload(p ast.Node, variant string) (ast.Node, b
 		return &fields, true
 	case *ast.ListPattern:
 		// `.Items[h, ..t]` matches a list-payload variant's list.
-		if v.TypeName == nil || variantNameOf(v.TypeName) != variant {
+		if v.TypeName == nil || c.patternHeadVariant(v.TypeName) != variant {
 			return nil, false
 		}
 		list := *v
 		list.TypeName = nil
 		return &list, true
 	case *ast.MapPattern:
-		if v.TypeName == nil || variantNameOf(v.TypeName) != variant {
+		if v.TypeName == nil || c.patternHeadVariant(v.TypeName) != variant {
 			return nil, false
 		}
 		entries := *v
@@ -17864,14 +17873,33 @@ func (c *checker) variantPatternPayload(p ast.Node, variant string) (ast.Node, b
 	return nil, false
 }
 
+// patternHeadVariant is the declared name of the variant a pattern's head
+// names, following an alias an import gave the variant (`import
+// shapes.Holder.{Of as O}` makes `O{value:}` name Of): the record
+// checkPattern wrote for the head (PatternVariants), and before the
+// pattern is checked, as a `case`'s coverage is, the head's reference
+// (variantNameOfHead).
+func (c *checker) patternHeadVariant(head ast.TypeExpr) string {
+	if v, ok := c.fa.PatternVariants[head]; ok {
+		return v
+	}
+	return c.variantNameOfHead(head)
+}
+
 // variantNameOfPattern returns the canonical (post-alias) variant name for
 // an EnumPattern. Resolves through the file's References map and walks the
 // `Resolved` chain so that a `Some as Just` import still classifies a `Just(n)`
 // pattern as covering the `Some` variant on `Maybe`. Falls back to the bare
 // AST name when no resolution is recorded.
 func (c *checker) variantNameOfPattern(p *ast.EnumPattern) string {
+	return c.variantNameOfHead(p.Variant)
+}
+
+// variantNameOfHead is variantNameOfPattern for any pattern's head: a
+// variant pattern's, or a struct, list or map pattern's type name.
+func (c *checker) variantNameOfHead(head ast.TypeExpr) string {
 	var pos Pos
-	switch v := p.Variant.(type) {
+	switch v := head.(type) {
 	case *ast.SimpleType:
 		pos = Pos{Line: v.Line, Col: v.Col}
 	case *ast.QualifiedType:
@@ -17889,7 +17917,7 @@ func (c *checker) variantNameOfPattern(p *ast.EnumPattern) string {
 			}
 		}
 	}
-	return variantNameOf(p.Variant)
+	return variantNameOf(head)
 }
 
 // payloadOfVariantPattern returns the pattern matched against the variant's

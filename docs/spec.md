@@ -6461,6 +6461,9 @@ end
 - A list pattern is refutable. Coverage is by length (*Exhaustiveness
   checking*): `[1, .., 3]` can fail, so as a binding it takes an `else`, and
   alone in a `case` it is ``non-exhaustive case on List<Int>: missing []``.
+  A rest that is a list pattern covers the elements it names, so `[a,
+  ..[b]]` covers the lists of two elements, as `[a, b]` does; a rest any
+  other pattern constrains covers no length.
 - Over a value that is no list, vector or set it is the error `list pattern
   requires a list, vector or set, got Int`.
 - `+` patterns are for strings only (*String Prefix Patterns*).
