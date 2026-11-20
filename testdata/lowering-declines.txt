@@ -144,10 +144,10 @@ b	-	irScalarBuilder.codepointCaseTest | false | sk != codepointKind()#1	ircodepo
 a	-	irScalarBuilder.compare | computed | return bare()#1	ircompare.go:68	expect,irbuild	
 a	-	irScalarBuilder.compare | false | bl.b != at ¦¦ len(bl.b.Instrs()) != n#1	ircompare.go:127	irbuild	
 d	conversion	irScalarBuilder.compareOperands | false | !ok ¦¦ lk != rk#1	ircompare.go:252	-	gapTupleEmptyListEquality's reproducer, ported to today's syntax, lowers without reaching it (vmhost's declineReproducers); no other program reaching it found
-a	-	irScalarBuilder.ordering | false | unguarded#1	ircompare.go:317	expect	
-a	-	irScalarBuilder.shortCircuit | false | !ok ¦¦ lk != kindBool#1	ircompare.go:387	irbuild	
-b	-	irScalarBuilder.shortCircuit | false | !ok ¦¦ (rk != kindBool && rk != kindDiverged)#1	ircompare.go:421	-	the checker types both operands of `and` and `or` as Bool; !ok passes on the right operand's own decline
-a	-	irScalarBuilder.shortCircuit | false | !ok ¦¦ rk != kindBool#1	ircompare.go:430	irbuild	
+a	-	irScalarBuilder.ordering | false | unguarded#1	ircompare.go:320	expect	
+a	-	irScalarBuilder.shortCircuit | false | !ok ¦¦ lk != kindBool#1	ircompare.go:390	irbuild	
+b	-	irScalarBuilder.shortCircuit | false | !ok ¦¦ (rk != kindBool && rk != kindDiverged)#1	ircompare.go:424	-	the checker types both operands of `and` and `or` as Bool; !ok passes on the right operand's own decline
+a	-	irScalarBuilder.shortCircuit | false | !ok ¦¦ rk != kindBool#1	ircompare.go:433	irbuild	
 d	conversion	irScalarBuilder.concurrent | false | !agree ¦¦ !child.settleConcurrentTries(tries, k)#1	irconc.go:103	-	could not find a concurrent body whose `try`/`return` kinds disagree after checking
 a	-	irScalarBuilder.taskCall | false | !args.ok ¦¦ fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0#1	irconc.go:135	irbuild	
 b	-	irScalarBuilder.taskCall | false | handle.tag != tagList ¦¦ handle.comp == nil#1	irconc.go:153	-	checker types await_all's argument as List<Task<U>>
