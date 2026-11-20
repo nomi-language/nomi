@@ -177,7 +177,7 @@ type stdIfaceParamSpec struct {
 // `dictBoundIface`.
 //
 // If an arm ABOVE the erased one in that chain ever routes a
-// statically-known receiver through `rt.MDebugInspect`, this row stops being
+// statically-known receiver through the erased arm's table, this row stops being
 // additive. Nothing asserts that a concrete receiver lowers to a direct call:
 // the rendered output is identical either way, so no differential fixture can
 // see it.

@@ -780,7 +780,6 @@ func Names() []string {
 		"xml/host.open",
 		"xml/host.next",
 		"xml/host.current",
-		"xml/host.position",
 		"xml/host.stopped",
 		"xml/host.message",
 		"xml/host.failure",
@@ -1623,15 +1622,14 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"xml/host.open":                             b.fn855,
 		"xml/host.next":                             b.fn857,
 		"xml/host.current":                          b.fn859,
-		"xml/host.position":                         b.fn860,
-		"xml/host.stopped":                          b.fn861,
-		"xml/host.message":                          b.fn862,
-		"xml/host.failure":                          b.fn863,
-		"xml/host.decode":                           b.fn864,
-		"xml/host.escape_text":                      b.fn868,
-		"xml/host.escape_attribute":                 b.fn869,
-		"xml/host.is_name":                          b.fn870,
-		"iter.as_count":                             b.fn871,
+		"xml/host.stopped":                          b.fn860,
+		"xml/host.message":                          b.fn861,
+		"xml/host.failure":                          b.fn862,
+		"xml/host.decode":                           b.fn863,
+		"xml/host.escape_text":                      b.fn867,
+		"xml/host.escape_attribute":                 b.fn868,
+		"xml/host.is_name":                          b.fn869,
+		"iter.as_count":                             b.fn870,
 	}, nil
 }
 
@@ -15721,25 +15719,8 @@ func (b *bound) fn859(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn860 adapts xml/host.position: position(tokens: Tokens) -> List<Int>
+// fn860 adapts xml/host.stopped: stopped(tokens: Tokens) -> List<Int>
 func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("xml/host.position", 1, len(args))
-	}
-	a0, err := b.in858(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("xml/host.position", 0, "xml/host.position", "tokens", err)
-	}
-	r0 := stdxml.Position(a0)
-	v0, err := b.out600(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("xml/host.position", err)
-	}
-	return v0, nil
-}
-
-// fn861 adapts xml/host.stopped: stopped(tokens: Tokens) -> List<Int>
-func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.stopped", 1, len(args))
 	}
@@ -15755,8 +15736,8 @@ func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn862 adapts xml/host.message: message(tokens: Tokens) -> String
-func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn861 adapts xml/host.message: message(tokens: Tokens) -> String
+func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.message", 1, len(args))
 	}
@@ -15772,8 +15753,8 @@ func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn863 adapts xml/host.failure: failure(tokens: Tokens) -> Error
-func (b *bound) fn863(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn862 adapts xml/host.failure: failure(tokens: Tokens) -> Error
+func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.failure", 1, len(args))
 	}
@@ -15789,8 +15770,8 @@ func (b *bound) fn863(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn864 adapts xml/host.decode: decode(data: Bytes, allow_doctype: Bool) -> (List<Int>, List<List<List<String>>>, List<Int>, String)
-func (b *bound) fn864(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn863 adapts xml/host.decode: decode(data: Bytes, allow_doctype: Bool) -> (List<Int>, List<List<List<String>>>, List<Int>, String)
+func (b *bound) fn863(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("xml/host.decode", 2, len(args))
 	}
@@ -15804,27 +15785,27 @@ func (b *bound) fn864(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	r0, r1, r2, r3 := stdxml.Decode(a0, a1)
 	tup := b.d50.New()
-	w865, err := b.out600(r0)
+	w864, err := b.out600(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 0: %w", "xml/host.decode", err))
 	}
-	tup.R[0] = w865
-	w866, err := b.out697(r1)
+	tup.R[0] = w864
+	w865, err := b.out697(r1)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 1: %w", "xml/host.decode", err))
 	}
-	tup.R[1] = w866
-	w867, err := b.out600(r2)
+	tup.R[1] = w865
+	w866, err := b.out600(r2)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 2: %w", "xml/host.decode", err))
 	}
-	tup.R[2] = w867
+	tup.R[2] = w866
 	tup.S[0] = string(r3)
 	return tup, nil
 }
 
-// fn868 adapts xml/host.escape_text: escape_text(text: String) -> String
-func (b *bound) fn868(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn867 adapts xml/host.escape_text: escape_text(text: String) -> String
+func (b *bound) fn867(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.escape_text", 1, len(args))
 	}
@@ -15840,8 +15821,8 @@ func (b *bound) fn868(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn869 adapts xml/host.escape_attribute: escape_attribute(text: String) -> String
-func (b *bound) fn869(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn868 adapts xml/host.escape_attribute: escape_attribute(text: String) -> String
+func (b *bound) fn868(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.escape_attribute", 1, len(args))
 	}
@@ -15857,8 +15838,8 @@ func (b *bound) fn869(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn870 adapts xml/host.is_name: is_name(text: String) -> Bool
-func (b *bound) fn870(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn869 adapts xml/host.is_name: is_name(text: String) -> Bool
+func (b *bound) fn869(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.is_name", 1, len(args))
 	}
@@ -15874,8 +15855,8 @@ func (b *bound) fn870(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn871 adapts iter.as_count: as_count(n: Int) -> Int
-func (b *bound) fn871(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn870 adapts iter.as_count: as_count(n: Int) -> Int
+func (b *bound) fn870(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("iter.as_count", 1, len(args))
 	}
@@ -16575,7 +16556,6 @@ var held = map[string]bool{
 	"xml/host.message":                true,
 	"xml/host.next":                   true,
 	"xml/host.open":                   true,
-	"xml/host.position":               true,
 	"xml/host.stopped":                true,
 }
 
@@ -16585,233 +16565,15 @@ var held = map[string]bool{
 // (stdlibbindings.Binding.Held).
 func Held(name string) bool { return held[name] }
 
-// outside is whether each crossing whose row in internal/stdlibbindings
-// is not Pure is an outside call, sorted.
-var outside = map[string]bool{
-	"context.Context.deadline_remaining":   true,
-	"context.Context.with_timeout":         true,
-	"csv/host.failure":                     false,
-	"csv/host.line":                        false,
-	"csv/host.message":                     false,
-	"csv/host.next":                        false,
-	"csv/host.open":                        false,
-	"csv/host.stopped":                     false,
-	"embed/host.read":                      false,
-	"embed/host.sum":                       false,
-	"fs/host.copy":                         true,
-	"fs/host.create":                       true,
-	"fs/host.create_dir":                   true,
-	"fs/host.create_symlink":               true,
-	"fs/host.current_dir":                  true,
-	"fs/host.link_metadata":                true,
-	"fs/host.list":                         true,
-	"fs/host.make_temp_dir":                true,
-	"fs/host.metadata":                     true,
-	"fs/host.new_sandbox":                  false,
-	"fs/host.open":                         true,
-	"fs/host.open_file":                    true,
-	"fs/host.read":                         true,
-	"fs/host.read_link":                    true,
-	"fs/host.read_text":                    true,
-	"fs/host.release":                      false,
-	"fs/host.remove":                       true,
-	"fs/host.remove_all":                   true,
-	"fs/host.rename":                       true,
-	"fs/host.sandbox_fail":                 false,
-	"fs/host.sandbox_files":                false,
-	"fs/host.sandbox_log":                  false,
-	"fs/host.sandbox_open":                 false,
-	"fs/host.set_mode":                     true,
-	"fs/host.temp_dir":                     true,
-	"fs/host.within":                       true,
-	"fs/host.write":                        true,
-	"http/host.address":                    false,
-	"http/host.answer_content":             false,
-	"http/host.answered_already":           false,
-	"http/host.body_bytes":                 false,
-	"http/host.body_reader":                false,
-	"http/host.certificate_load":           true,
-	"http/host.chunked_reader":             false,
-	"http/host.chunked_writer":             false,
-	"http/host.close_body":                 false,
-	"http/host.close_connections":          false,
-	"http/host.close_idle":                 false,
-	"http/host.closes":                     false,
-	"http/host.conn_close":                 false,
-	"http/host.conn_close_read":            false,
-	"http/host.conn_close_write":           false,
-	"http/host.conn_deadline":              false,
-	"http/host.conn_keep_alive":            false,
-	"http/host.conn_linger":                false,
-	"http/host.conn_local":                 false,
-	"http/host.conn_multipath":             false,
-	"http/host.conn_no_delay":              false,
-	"http/host.conn_reader":                false,
-	"http/host.conn_remote":                false,
-	"http/host.conn_writer":                false,
-	"http/host.content_length":             false,
-	"http/host.default_client":             false,
-	"http/host.dial_with":                  true,
-	"http/host.exchange_tls":               false,
-	"http/host.extend_read_deadline":       false,
-	"http/host.final_url":                  false,
-	"http/host.finish":                     false,
-	"http/host.gzip_reader":                false,
-	"http/host.gzip_writer":                false,
-	"http/host.headers":                    false,
-	"http/host.hello_parts":                false,
-	"http/host.hello_supports":             false,
-	"http/host.in_body":                    false,
-	"http/host.in_close":                   false,
-	"http/host.in_content_length":          false,
-	"http/host.in_headers":                 false,
-	"http/host.in_host":                    false,
-	"http/host.in_local":                   false,
-	"http/host.in_method":                  false,
-	"http/host.in_protocol":                false,
-	"http/host.in_remote":                  false,
-	"http/host.in_target":                  false,
-	"http/host.in_tls":                     false,
-	"http/host.in_trailers":                false,
-	"http/host.in_transfer_encoding":       false,
-	"http/host.jar_cookies":                false,
-	"http/host.jar_set":                    false,
-	"http/host.limit_body":                 false,
-	"http/host.listen":                     true,
-	"http/host.listen_tls":                 true,
-	"http/host.lookup":                     true,
-	"http/host.multipart_reader":           false,
-	"http/host.multipart_write":            false,
-	"http/host.net_accept":                 false,
-	"http/host.net_listen_with":            true,
-	"http/host.net_listener_address":       false,
-	"http/host.net_listener_close":         false,
-	"http/host.net_listener_deadline":      false,
-	"http/host.new_client":                 false,
-	"http/host.new_jar":                    false,
-	"http/host.new_tracer":                 false,
-	"http/host.next":                       false,
-	"http/host.next_part":                  false,
-	"http/host.part_file_name":             false,
-	"http/host.part_form_name":             false,
-	"http/host.part_headers":               false,
-	"http/host.part_reader":                false,
-	"http/host.pipe":                       false,
-	"http/host.produce":                    false,
-	"http/host.protocol":                   false,
-	"http/host.read_at_most":               false,
-	"http/host.respond":                    false,
-	"http/host.seal":                       false,
-	"http/host.send":                       true,
-	"http/host.shutdown":                   false,
-	"http/host.status":                     false,
-	"http/host.test_certificate":           true,
-	"http/host.tls_client":                 false,
-	"http/host.tls_config":                 true,
-	"http/host.tls_dial":                   true,
-	"http/host.tls_listen":                 true,
-	"http/host.tls_server":                 false,
-	"http/host.tls_state_parts":            false,
-	"http/host.tls_verify_hostname":        false,
-	"http/host.tls_with_certificate":       false,
-	"http/host.tls_wrap_listener":          false,
-	"http/host.tracer_events":              false,
-	"http/host.trailers":                   false,
-	"http/host.transfer_encoding":          false,
-	"http/host.uncompressed":               false,
-	"http/host.upgrade":                    false,
-	"http/host.wire_body":                  false,
-	"http/host.wire_parts":                 false,
-	"http/host.wire_read_request":          false,
-	"http/host.wire_read_response":         false,
-	"http/host.wire_request":               false,
-	"http/host.wire_response":              false,
-	"http/host.with_jar":                   false,
-	"http/host.with_tls":                   false,
-	"http/host.ws_close":                   false,
-	"http/host.ws_connect":                 true,
-	"http/host.ws_id":                      false,
-	"http/host.ws_open":                    false,
-	"http/host.ws_ping":                    false,
-	"http/host.ws_pipe":                    false,
-	"http/host.ws_protocol":                false,
-	"http/host.ws_receive":                 false,
-	"http/host.ws_send":                    false,
-	"instant.Instant.now":                  true,
-	"io.File.close":                        false,
-	"io.File.position":                     false,
-	"io.File.read_at":                      false,
-	"io.File.seek":                         false,
-	"io.File.size":                         false,
-	"io.File.truncate":                     false,
-	"io.File.write":                        false,
-	"io.File.write_at":                     false,
-	"io.Reader.close":                      false,
-	"io.Reader.copy_to":                    false,
-	"io.Reader.from_bytes":                 false,
-	"io.Reader.from_fn":                    false,
-	"io.Reader.from_text":                  false,
-	"io.Reader.read_all":                   false,
-	"io.Reader.read_all_text":              false,
-	"io.Reader.read_line":                  false,
-	"io.Writer.close":                      false,
-	"io.Writer.discard":                    false,
-	"io.Writer.flush":                      false,
-	"io.Writer.write":                      false,
-	"io.Writer.write_text":                 false,
-	"io.collected":                         false,
-	"io.file_read":                         false,
-	"io.memory_writer":                     false,
-	"io.read_line":                         true,
-	"io.read_up_to":                        false,
-	"io.standard_error":                    true,
-	"io.standard_input":                    true,
-	"io.standard_output":                   true,
-	"io.writer_from_fn":                    false,
-	"locale.locale_load_raw":               true,
-	"locale.locale_loaded_raw":             false,
-	"phrase/format.load_raw":               false,
-	"phrase/format.noun_raw":               false,
-	"process/host.captured":                false,
-	"process/host.child_stderr":            false,
-	"process/host.child_stdin":             false,
-	"process/host.child_stdout":            false,
-	"process/host.fake_answer":             false,
-	"process/host.fake_calls":              false,
-	"process/host.fake_command":            false,
-	"process/host.fake_dir":                false,
-	"process/host.fake_env":                false,
-	"process/host.fake_input":              false,
-	"process/host.fake_refuse":             false,
-	"process/host.kill":                    false,
-	"process/host.new_fake":                false,
-	"process/host.start":                   true,
-	"process/host.wait":                    false,
-	"random.os_state":                      true,
-	"random.secure_bytes":                  true,
-	"signatures/host.generate_ed25519":     true,
-	"signatures/host.generate_p256":        true,
-	"signatures/host.generate_rsa":         true,
-	"signatures/host.sign":                 false,
-	"supervisors.Supervisor.flush_bounded": true,
-	"supervisors.Supervisor.new_exact":     false,
-	"timer.sleep":                          true,
-	"xml/host.current":                     false,
-	"xml/host.failure":                     false,
-	"xml/host.message":                     false,
-	"xml/host.next":                        false,
-	"xml/host.open":                        false,
-	"xml/host.position":                    false,
-	"xml/host.stopped":                     false,
-}
-
-// World reports whether the crossing name lands on an adapter whose row
-// is an outside call (stdlibbindings.Binding.World), and whether any row
-// answers the name at all; a Pure row is inside.
-func World(name string) (isOutside, known bool) {
-	if pure[name] {
-		return false, true
+// known is every crossing Names lists, as a set.
+var known = func() map[string]bool {
+	m := map[string]bool{}
+	for _, n := range Names() {
+		m[n] = true
 	}
-	isOutside, known = outside[name]
-	return isOutside, known
-}
+	return m
+}()
+
+// Known reports whether the crossing name lands on an adapter: whether a
+// row in internal/stdlibbindings answers it.
+func Known(name string) bool { return known[name] }

@@ -154,20 +154,6 @@ func marked(has func(Binding) bool) map[string]bool {
 	return out
 }
 
-// Worlds is whether each host function that is not Pure is an outside
-// call, by its key: true for Outside. A Pure row is inside and absent.
-func Worlds() map[string]bool {
-	out := map[string]bool{}
-	for _, rows := range [][]Binding{Funcs(), RtFuncs()} {
-		for _, b := range rows {
-			if !b.Pure {
-				out[b.Name] = b.World == Outside
-			}
-		}
-	}
-	return out
-}
-
 // TypeBinding pairs a Nomi `host type` name with a typed nil of the Go
 // type it opaquely wraps. Only the prototype's reflect.Type is read, never the
 // (nil) value itself.
@@ -803,7 +789,6 @@ func RtFuncs() []Binding {
 		{Name: "xml/host.open", Fn: stdxml.Open, World: Inside, Held: true},
 		{Name: "xml/host.next", Fn: stdxml.Next, World: Inside, Held: true},
 		{Name: "xml/host.current", Fn: stdxml.Current, World: Inside, Held: true},
-		{Name: "xml/host.position", Fn: stdxml.Position, World: Inside, Held: true},
 		{Name: "xml/host.stopped", Fn: stdxml.Stopped, World: Inside, Held: true},
 		{Name: "xml/host.message", Fn: stdxml.Message, World: Inside, Held: true},
 		{Name: "xml/host.failure", Fn: stdxml.Failure, World: Inside, Held: true},

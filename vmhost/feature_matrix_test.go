@@ -77,7 +77,7 @@ import (
 // type its position must supply is tagged (tagUntyped, tagExpects,
 // tagPartial), and each wrapping context says what it gives that type
 // (mxTyping). mxCheckerRules lists the rejections outside that walk, each
-// with its reason, and the checker holes the matrix pins as accepted.
+// with its reason.
 //
 // A failure a known gap explains is excused: a decline whose reasons a
 // knownLoweringGaps entry names, a panic, an untyped expression or a crash
@@ -1541,12 +1541,8 @@ type mxCheckerRule struct {
 	before bool
 	// match, when set, decides instead of feature, context and before.
 	match func(c mxCell) bool
-	// hole marks a program the checker accepts though the spec rejects
-	// it: the cell must be accepted and run, and a fix that rejects it
-	// removes the rule.
-	hole bool
-	want string
-	why  string
+	want  string
+	why   string
 }
 
 func (r mxCheckerRule) applies(c mxCell) bool {

@@ -77,7 +77,6 @@ var (
 	stdSteppable      = analysis.StdType{Module: "std/steppable", Name: "Steppable"}
 	stdFrom           = analysis.StdType{Module: "std/convert", Name: "From"}
 	stdCheckedLiteral = analysis.StdType{Module: "std/literals", Name: "CheckedLiteral"}
-	stdParse          = analysis.StdType{Module: "std/parse", Name: "Parse"}
 	stdAdd            = analysis.StdType{Module: "std/add", Name: "Add"}
 	stdMultiply       = analysis.StdType{Module: "std/multiply", Name: "Multiply"}
 )
@@ -207,24 +206,22 @@ type stdQualKey struct {
 
 // The std types and interfaces stdQualRoutes names.
 var (
-	stdIterType       = analysis.StdType{Module: "std/iter", Name: "Iter"}
-	stdStructType     = analysis.StdType{Module: "std/structs", Name: "Struct"}
-	stdContextType    = analysis.StdType{Module: "std/context", Name: "Context"}
-	stdComparableType = analysis.StdType{Module: "std/comparable", Name: "Comparable"}
-	stdEquatableType  = analysis.StdType{Module: "std/equatable", Name: "Equatable"}
-	stdDisplayType    = analysis.StdType{Module: "std/display", Name: "Display"}
-	stdIntType        = analysis.StdType{Module: "std/int", Name: "Int"}
-	stdFloatType      = analysis.StdType{Module: "std/float", Name: "Float"}
-	stdBoolType       = analysis.StdType{Module: "std/bool", Name: "Bool"}
-	stdStringType     = analysis.StdType{Module: "std/strings", Name: "String"}
-	stdBytesType      = analysis.StdType{Module: "std/bytes", Name: "Bytes"}
-	stdMaybeType      = analysis.StdType{Module: "std/maybe", Name: "Maybe"}
-	stdResultType     = analysis.StdType{Module: "std/results", Name: "Result"}
-	stdListType       = analysis.StdType{Module: "std/lists", Name: "List"}
-	stdVectorType     = analysis.StdType{Module: "std/vectors", Name: "Vector"}
-	stdMapType        = analysis.StdType{Module: "std/maps", Name: "Map"}
-	stdRangeType      = analysis.StdType{Module: "std/ranges", Name: "Range"}
-	stdSetType        = analysis.StdType{Module: "std/sets", Name: "Set"}
+	stdIterType    = analysis.StdType{Module: "std/iter", Name: "Iter"}
+	stdStructType  = analysis.StdType{Module: "std/structs", Name: "Struct"}
+	stdContextType = analysis.StdType{Module: "std/context", Name: "Context"}
+	stdDisplayType = analysis.StdType{Module: "std/display", Name: "Display"}
+	stdIntType     = analysis.StdType{Module: "std/int", Name: "Int"}
+	stdFloatType   = analysis.StdType{Module: "std/float", Name: "Float"}
+	stdBoolType    = analysis.StdType{Module: "std/bool", Name: "Bool"}
+	stdStringType  = analysis.StdType{Module: "std/strings", Name: "String"}
+	stdBytesType   = analysis.StdType{Module: "std/bytes", Name: "Bytes"}
+	stdMaybeType   = analysis.StdType{Module: "std/maybe", Name: "Maybe"}
+	stdResultType  = analysis.StdType{Module: "std/results", Name: "Result"}
+	stdListType    = analysis.StdType{Module: "std/lists", Name: "List"}
+	stdVectorType  = analysis.StdType{Module: "std/vectors", Name: "Vector"}
+	stdMapType     = analysis.StdType{Module: "std/maps", Name: "Map"}
+	stdRangeType   = analysis.StdType{Module: "std/ranges", Name: "Range"}
+	stdSetType     = analysis.StdType{Module: "std/sets", Name: "Set"}
 )
 
 // stdQualRoutes are the std functions typeQualCall lowers by a route of

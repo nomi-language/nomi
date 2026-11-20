@@ -58,17 +58,13 @@ func (gap loweringGap) check(dir string) lowerOutcome {
 var knownLoweringGaps = []loweringGap{}
 
 // knownGapFor is the known gap every one of reasons matches, or nil. A gap
-// of a std module's own tests excuses nothing here: knownStdGapFor.
+// of a std module's own tests excuses nothing here: knownGapIn.
 func knownGapFor(reasons []string) *loweringGap {
 	return knownGapIn("", reasons)
 }
 
-// knownStdGapFor is knownGapFor for a std module's own tests: the gaps of
-// that module (loweringGap.std) and those of any program.
-func knownStdGapFor(module string, reasons []string) *loweringGap {
-	return knownGapIn(module, reasons)
-}
-
+// knownGapIn is knownGapFor for a std module's own tests when module is
+// set: the gaps of that module (loweringGap.std) and those of any program.
 func knownGapIn(module string, reasons []string) *loweringGap {
 	var found *loweringGap
 	for _, r := range reasons {

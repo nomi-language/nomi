@@ -116,7 +116,7 @@ func ifaceDefaultGeneric(o ifaceParamDefault) bool {
 
 // ifaceDefaultFrameAt binds the type parameters of the interface and the
 // function declaring parameter default o at the type arguments the checker
-// instantiated call t at (calleeTypedArgs), in this gen's kinds and as the
+// instantiated call t at (calleeTypeArgs), in this gen's kinds and as the
 // checker's types. ok is false when the record lacks one.
 func (g *gen) ifaceDefaultFrameAt(t *ast.Call, o ifaceParamDefault) (map[string]kind, map[string]analysis.Type, bool) {
 	var names []string
@@ -130,11 +130,11 @@ func (g *gen) ifaceDefaultFrameAt(t *ast.Call, o ifaceParamDefault) (map[string]
 }
 
 // callTypeArgFrame binds names, type parameters of call t's callee, at the
-// type arguments the checker instantiated t at (calleeTypedArgs), in this
+// type arguments the checker instantiated t at (calleeTypeArgs), in this
 // gen's kinds and as the checker's types. ok is false when the record lacks
 // one.
 func (g *gen) callTypeArgFrame(t *ast.Call, names []string) (map[string]kind, map[string]analysis.Type, bool) {
-	ks, ts, ok := g.calleeTypedArgs(t.Func, names)
+	ks, ts, ok := g.calleeTypeArgs(t.Func, names)
 	if !ok {
 		return nil, nil, false
 	}

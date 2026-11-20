@@ -745,10 +745,6 @@ type gen struct {
 	// per-gen fallback, so there is no per-gen order to keep either. See
 	// stdgenstruct.go.
 	genStructs map[string]*stdGenStructAnchor
-	// The GENERIC stdlib HOST types (`Sender<T>`, `Receiver<T>`), resolved
-	// against this module's analysis. ONE map by Nomi name, and no `loaded`
-	// flag, for genStructs' reason exactly. See stdgenhost.go.
-	genHosts map[string]*stdGenHostAnchor
 	// The stdlib nil-inner MARKERS (`ChannelClosed`). Two maps and the same
 	// process-wide-def reasoning as the opaque anchors above, keyed on
 	// *ast.TypeDef — the SAME declaration kind, distinguished by having no

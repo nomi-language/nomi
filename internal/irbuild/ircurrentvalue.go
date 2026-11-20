@@ -10,7 +10,7 @@ package irbuild
 // The update that owns the position reads the old value there and records it
 // for the `..` (bl.current) before it lowers the literal, which then lowers as
 // the update it is: a struct spread (structSpread), a map spread (mapUpdate),
-// a set spread (setUpdate) or a list spread (listMake), each with the old
+// a set spread (setUpdate) or a list spread (listMakeOf), each with the old
 // value as its base. There is no second lowering of any of them. A `..`
 // operand in the value (`visits: .. + 1`, `street: rename(..)`) reads the
 // same record, so the base is evaluated once however many `..`s there are;
