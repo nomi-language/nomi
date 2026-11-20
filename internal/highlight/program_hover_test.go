@@ -214,6 +214,61 @@ func TestProgramHoverEndsWithWhatACallReaches(t *testing.T) {
 	}
 }
 
+// functionReachSrc is a block whose entry calls a function of another tab
+// that reaches std::fs through a function of its own.
+const functionReachSrc = `// FILE: main.nomi
+import
+    std::io
+    store
+end
+
+fn main()
+    io.print(store.load("notes.txt"))
+end
+
+// FILE: store.nomi
+import std::fs
+
+pub fn load(path: String) -> String
+    read(path) |> String.trim()
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+// FILE: notes.txt
+Buy milk.
+
+// FILE: nomi.toml
+[module]
+name = "notes"
+entry_points = ["main"]
+
+[capabilities.self]
+std = ["std::io", "std::fs"]
+`
+
+// The tour's editors end a hover on a function of the program, and on a
+// call of one, with what it can reach, as the language server does.
+func TestProgramHoverEndsWithWhatAFunctionReaches(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	reached, err := vmhost.ReachedMarked(functionReachSrc, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	prog := highlight.AnalyzeProgram(functionReachSrc, t.TempDir(), std.Shared())
+	const line = "\n\nReaches `std::fs` through `read`, which `nomi.toml` allows in `[capabilities.self]`."
+	if got := prog.HoverIn("main.nomi", 7, colOf(t, prog, "main.nomi", 7, "load"), reached); !strings.HasSuffix(got, line) {
+		t.Errorf("hover on store.load = %q; want it to end with %q", got, line)
+	}
+	if got := prog.HoverIn("store.nomi", 3, colOf(t, prog, "store.nomi", 3, "load"), reached); !strings.HasSuffix(got, line) {
+		t.Errorf("hover on fn load = %q; want it to end with %q", got, line)
+	}
+}
+
 // What a call reaches is worked out once per source and costs what loading
 // the block costs; this logs it for a block the size of the tour's.
 func TestProgramHoverReachCost(t *testing.T) {

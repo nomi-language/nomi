@@ -1009,6 +1009,22 @@
 // declaring file, so a std instance's gen spells fs's `Entry` as
 // `fs.Entry`.
 //
+// A symbol's name is display only: effect messages, reach chains, traces,
+// profiles and the debugger print it. A function of an impl block is named
+// by its block, `Display.to_string for Loud` for an impl of an interface
+// and `Loud.twice` for an inherent function, with a generic block's
+// instance's receiver at its type arguments (`Display.to_string for
+// Box<Int>`). implFuncOf decides it from the token alone (a program's
+// implItem, an interface default lowered for another file's implementor, a
+// std function by the block its declaration names, an instance's at its
+// receiver), and irCalleeSym
+// interns such a token through [ir.Table.ImplSymbol], which carries the
+// block on the symbol ([ir.ImplFunc]) and reads no name a call site
+// offers, so the name does not depend on which use lowers first. A reader
+// that needs the type or the function's own name reads the ImplFunc. A
+// default accessor is named after its function (`… default 2`). Every
+// other symbol keeps the name its producer gives it.
+//
 // The image codec writes each symbol's linkage name, so a module encoded
 // alone ([ir.EncodeObject]) is an object that an [ir.Linker] links by name
 // (internal/ir package doc, "Objects"). NOMI_LINK_OBJECTS=1, or
@@ -1732,8 +1748,8 @@
 // effects; each lowers its instance into the unit's module. The site also
 // names the prefix of every instance's linkage name and the interfaces of
 // the bounds, so vmhost checks every instance and every impl of them the
-// linked program has (ImplLinkInterface reads an impl function's interface
-// from its linkage name), which the kept lowering keeps.
+// linked program has (an impl function's symbol carries its interface,
+// ir.Symbol.Impl), which the kept lowering keeps.
 //
 // A std signature that names a subtype, `Int.pow(n: Int, exp:
 // NonNegativeInt)`, has its base's kind (stdRefinementKind), a scalar, a

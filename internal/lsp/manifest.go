@@ -169,43 +169,83 @@ func (s *Server) manifestDiagnostics(problems, err error) (map[string][]protocol
 }
 
 // manifestCompletion is what completes at pos in text, the nomi.toml at
-// uri: a std module's name inside a list of std names, and a dependency's
-// module path inside [capabilities.deps]' `go` or `go_in_tests` or as a
-// key under [capabilities.deps.modules].
-// A name is quoted unless the cursor is inside a string.
-func manifestCompletion(uri, text string, pos protocol.Position) []protocol.CompletionItem {
+// uri: a std module's name inside a list of std names; inside
+// [capabilities.deps]' `go` or `go_in_tests`, each dependency whose code
+// binds Go; and as a key under [capabilities.deps.modules], each
+// dependency with its whole entry, what its own files reach, as the fix of
+// a missing entry writes it (Reach.Tightest, analysis.ModuleEntryText). A
+// dependency is a module the project's programs load Nomi files from
+// (vmhost.Reach's Modules), from what they reach (projectReaches), so none
+// is offered while a program does not check, and none the list or table
+// already names. A name is quoted unless the cursor is inside a string; a
+// key's entry replaces its quotes.
+func (s *Server) manifestCompletion(uri, text string, pos protocol.Position) []protocol.CompletionItem {
 	at := manifestPlaceAt(text, pos)
 	line, lineText, col, lines := at.line, at.lineText, at.col, at.lines
-	root := filepath.Dir(uriToPath(uri))
+	data := []byte(text)
+	reach := func() *vmhost.Reach { return s.reaches.of(filepath.Dir(uriToPath(uri))) }
 	var names []string
+	var entries map[string][]string
 	kind := protocol.CompletionItemKindModule
-	switch at.list() {
-	case analysis.ListSelfStd, analysis.ListSelfStdInTests, analysis.ListDepsStd, analysis.ListDepsStdInTests, analysis.ListDepsModules:
+	switch list := at.list(); {
+	case isStdList(list):
 		names = capability.StdNames()
-	case analysis.ListDepsGo, analysis.ListDepsGoInTests:
-		names, kind = vmhost.DependencyModules(root), protocol.CompletionItemKindFolder
-	case "":
-		if at.onModuleKey() {
-			names, kind = vmhost.DependencyModules(root), protocol.CompletionItemKindFolder
+	case list == analysis.ListDepsGo || list == analysis.ListDepsGoInTests:
+		kind = protocol.CompletionItemKindFolder
+		if r := reach(); r != nil {
+			for _, m := range r.ModuleReaches() {
+				if m.BindsGo && !analysis.ManifestListHolds(data, m.Path, at.table[0], at.table[1], at.key) {
+					names = append(names, m.Path)
+				}
+			}
+		}
+	case at.onModuleKey():
+		kind = protocol.CompletionItemKindFolder
+		if r := reach(); r != nil {
+			entries = r.Tightest().Deps.Modules
+			for _, m := range r.Modules {
+				if analysis.ManifestKeyLine(data, "capabilities", "deps", "modules", m) == 0 {
+					names = append(names, m)
+				}
+			}
 		}
 	}
-	if names == nil {
+	if len(names) == 0 {
 		return nil
 	}
-	start := col
+	start, end := col, col
 	for start > 0 && !strings.ContainsRune("\"[, \t", rune(lineText[start-1])) {
 		start--
 	}
 	quoted := start > 0 && lineText[start-1] == '"'
-	replace := lines.utf16Range(posRange(line, start+1, line, col+1))
+	// A key's entry is written whole, its quotes too, when nothing follows
+	// the key yet.
+	entry := entries != nil && !strings.Contains(lineText[col:], "=")
+	if entry && quoted {
+		start--
+		if end < len(lineText) && lineText[end] == '"' {
+			end++
+		}
+	}
+	replace := lines.utf16Range(posRange(line, start+1, line, end+1))
 	items := make([]protocol.CompletionItem, len(names))
 	for i, name := range names {
 		k := kind
+		item := protocol.CompletionItem{Label: name, Kind: &k}
 		insert := name
-		if !quoted {
+		switch {
+		case entry:
+			insert = analysis.ModuleEntryText(name, entries[name])
+			filter := name
+			if quoted {
+				filter = `"` + name
+			}
+			item.FilterText = &filter
+		case !quoted:
 			insert = fmt.Sprintf("%q", name)
 		}
-		items[i] = protocol.CompletionItem{Label: name, Kind: &k, TextEdit: protocol.TextEdit{Range: replace, NewText: insert}}
+		item.TextEdit = protocol.TextEdit{Range: replace, NewText: insert}
+		items[i] = item
 	}
 	return items
 }
@@ -231,7 +271,8 @@ func manifestPlaceAt(text string, pos protocol.Position) manifestPlace {
 	at.col = min(max(at.lines.byteCol(pos.Line, pos.Character)-1, 0), len(at.lineText))
 	at.table = analysis.ManifestTableAt(data, at.line)
 	for _, run := range analysis.ManifestTableLayout(data, at.table...).Body {
-		if len(run.Key) == 1 && run.Line <= at.line && at.line <= run.Last && (at.line > run.Line || at.col > run.ValueStart) {
+		// A key with no `=` yet, being typed, has no value.
+		if len(run.Key) == 1 && run.Line <= at.line && at.line <= run.Last && (at.line > run.Line || run.ValueStart > 0 && at.col > run.ValueStart) {
 			at.key = run.Key[0]
 		}
 	}

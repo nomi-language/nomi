@@ -338,7 +338,7 @@ func (bl *irScalarBuilder) debugImplSym(k kind) (sym *ir.Symbol, synth, ok bool)
 		if site == nil || len(params) != 1 || params[0] != k || result != kindString {
 			return nil, false, false
 		}
-		return owning.irCalleeSym(site.item, site.symName), site.synth, true
+		return owning.irImplSym(site.item), site.synth, true
 	}
 	if d == nil || !d.lowerable {
 		return nil, false, false
@@ -347,7 +347,7 @@ func (bl *irScalarBuilder) debugImplSym(k kind) (sym *ir.Symbol, synth, ok bool)
 	if it == nil || !it.lowerable || irImplSource(it) == nil || len(it.params) != 1 || it.params[0] != self || it.result != kindString {
 		return nil, false, false
 	}
-	return og.irCalleeSym(it, self.nomi()+".inspect"), d.synth, true
+	return og.irImplSym(it), d.synth, true
 }
 
 // boxedEnumDebugImpls names the Debug body of k, an `embeds` enum with a

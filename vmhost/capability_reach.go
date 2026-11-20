@@ -94,7 +94,7 @@ func (p *Program) Reach() *Reach {
 		maps.Copy(r.declared, p.declaredLists(w.Calls))
 		for _, c := range w.Calls {
 			if _, done := r.sites[c.at]; !done {
-				path, line, col, endLine, endCol := p.shownSpan(c)
+				path, line, col, endLine, endCol := p.shownSpan(c.at)
 				r.sites[c.at] = shownSite{text: fmt.Sprintf("%s:%d:%d", p.imageName(c.at.File()), line, col),
 					path: path, line: line, col: col, endLine: endLine, endCol: endCol}
 			}
