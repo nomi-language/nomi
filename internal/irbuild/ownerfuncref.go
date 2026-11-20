@@ -191,7 +191,7 @@ func (bl *irScalarBuilder) callFuncValueOf(ref ast.Node, name string, params []k
 	}
 	child.b.SetTerm(ir.NewReturn(at, dst))
 	bl.g.irRequireLint(f, "an owner function value")
-	n := ir.NewFuncValue(at, bl.f.NewTemp(), f)
+	n := ir.NewFuncValue(at, bl.f.NewTemp(), f).KeepFields()
 	bl.b.Append(n)
 	fk := funcKindIn(g, params, result)
 	bl.side(n.Dst(), irScalarSide{k: fk})

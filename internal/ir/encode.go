@@ -46,7 +46,7 @@ import (
 
 // FormatVersion is the version the encoder writes and the only one the
 // decoder reads. Bump it with any change to what is written.
-const FormatVersion = 51
+const FormatVersion = 52
 
 // formatMagic opens every encoded image.
 const formatMagic = "NOMIIR\x00"
@@ -908,6 +908,7 @@ func (e *encoder) instr(w *wbuf, in Instr) {
 		w.temp(n.dst)
 		w.uv(e.fn(n.body))
 		w.bool1(n.self)
+		w.bool1(n.keeps)
 		e.temps(w, n.captures)
 	case *Assert:
 		w.byte1(tagAssert)
@@ -1085,6 +1086,7 @@ func (e *encoder) instr(w *wbuf, in Instr) {
 		w.temp(n.dst)
 		w.byte1(byte(n.kind))
 		w.uv(e.sym(n.sym))
+		w.bool1(n.keeps)
 	case *Copy:
 		w.byte1(tagCopy)
 		e.pos(w, n.pos)
