@@ -125,9 +125,11 @@
 //
 // # Body limits
 //
-// Form readers read through `read_capped` (Nomi, std/http.nomi), which
-// copies at most one byte past the limit into `Writer.collect` and leaves
-// the rest unread. The limit is the request's `body_limit`
+// Form readers read through `read_capped` (Nomi, std/http.nomi). A
+// streamed body is read by ReadAtMost (`read_at_most`), at most one byte
+// past the limit, into a Bytes value with no Writer, leaving the rest
+// unread; a held stream is read with no effect of its own, so a form
+// reader has none. A body of bytes is measured. The limit is the request's `body_limit`
 // (`Request.limit_body`, which also applies MaxBytesReader semantics;
 // `Server.max_body` sets it on every request in `answer`), else 10 MB for
 // URL-encoded and 32 MB for multipart. A read cut off exactly at

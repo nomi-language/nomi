@@ -205,9 +205,10 @@
 // `alsoImplements` (internal/hostgen/stdtable) when the Go package is named
 // for the public module (internal/stdcsv is std/csv/host's). The `host`
 // module goes in `internalStdModules` (internal/analysis/internal_std.go),
-// so programs cannot import it and the reference leaves it out. An
-// rt-shaped host function returns one value, so a crossing with several to
-// give returns a `List<Int>` or splits into one call per value.
+// so programs cannot import it and the reference leaves it out. A
+// crossing with several values to give returns them as several Go results,
+// which a declaration's tuple result receives in order (std/csv/host's
+// `decode`).
 //
 // A module written only in Nomi (no `host fn`, no `host type`) that no
 // shared std module imports needs none of that: add its name to

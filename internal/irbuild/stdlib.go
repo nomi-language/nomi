@@ -183,8 +183,8 @@ func hostFnFor(fn any) (hostFn, string) {
 	if ft.IsVariadic() {
 		return hostFn{}, "variadic"
 	}
-	if ft.NumOut() != 1 {
-		return hostFn{}, fmt.Sprintf("returns %d values, want 1", ft.NumOut())
+	if ft.NumOut() == 0 {
+		return hostFn{}, "returns no value"
 	}
 	h := hostFn{}
 	h.call, h.pkg = hostCallName(rv)
@@ -207,10 +207,23 @@ func hostFnFor(fn any) (hostFn, string) {
 		}
 		h.params = append(h.params, k)
 	}
-	h.result = kindOfGoType(ft.Out(0))
-	// kindInvalid: no-position — reads a Go reflect type for the extern registry; no Nomi position.
-	if h.result == kindInvalid {
-		return hostFn{}, fmt.Sprintf("result is %s, which is outside the representable set", ft.Out(0))
+	// Several Go results are one Nomi tuple, in order, as the generated
+	// adapter builds them (internal/hostgen's results).
+	outs := make([]kind, ft.NumOut())
+	for i := range outs {
+		outs[i] = kindOfGoType(ft.Out(i))
+		// kindInvalid: no-position — reads a Go reflect type for the extern registry; no Nomi position.
+		if outs[i] == kindInvalid {
+			return hostFn{}, fmt.Sprintf("result is %s, which is outside the representable set", ft.Out(i))
+		}
+	}
+	h.result = outs[0]
+	if len(outs) > 1 {
+		k, ok := sharedTupleKind(outs)
+		if !ok {
+			return hostFn{}, "its results are not a tuple every module can share"
+		}
+		h.result = k
 	}
 	return h, ""
 }
@@ -484,9 +497,8 @@ func kindOfGoType(t reflect.Type) kind {
 	// `struct { F0 int64; F1 int64 }`. The kind is the interned tagTuple a
 	// std signature's tuple projects to (projectShared).
 	//
-	// The FFI projects a Go multiple return element by element onto a tuple.
-	// `hostFnFor` requires exactly one result, so a host function with two
-	// values returns them as one such struct. See nomi/stdrandom.
+	// A Go multiple return is a tuple too: the generated adapter projects it
+	// element by element, and so does hostFnFor.
 	//
 	// kindInvalid: lookup — "not a tuple-shaped anonymous struct", so fall through.
 	if k := tupleKindOfGoType(t); k != kindInvalid {

@@ -8,8 +8,7 @@ import
     bytes.Bytes
     context.Context
     int.{Int, NonNegativeInt}
-    io.Reader
-    io.Writer
+    io.{Error, Reader, Writer}
     lists.List
     maybe.Maybe.{self, None, Some}
     results.Result
@@ -291,6 +290,11 @@ pub host fn parse_time(text: String) -> Result<Int, String>
 
 /// A reader over `r` that fails past `max` bytes.
 pub host fn limit_body(r: Reader, max: NonNegativeInt) -> Reader
+
+/// What `r` holds, read until its end or until `max` bytes are read, and
+/// the error a read failed with before either, beside the bytes read until
+/// then.
+pub host fn read_at_most(r: Reader, max: Int) -> (Bytes, Maybe<Error>)
 
 /// A cookie jar: Go's net/http/cookiejar.
 pub host type Jar

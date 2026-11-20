@@ -742,7 +742,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"in_remote", "in_target", "in_protocol", "in_headers", "in_trailers", "in_content_length",
 		"in_transfer_encoding", "in_close", "in_body", "respond", "produce", "finish", "answered_already",
 		"detect_content_type", "new_mux", "route", "answer_content", "answer_redirect", "format_time",
-		"parse_time", "limit_body", "cookie_text", "cookie_valid", "parse_cookie", "parse_set_cookie",
+		"parse_time", "limit_body", "read_at_most", "cookie_text", "cookie_valid", "parse_cookie", "parse_set_cookie",
 		"new_jar", "jar_cookies", "jar_set", "with_jar"} {
 		elsewhere["http/host."+k] = true
 	}
@@ -797,12 +797,12 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	elsewhere["embed/host.read"] = true
 	elsewhere["embed/host.sum"] = true
 	// std/csv/host's and std/xml/host's readers hold a Go reader over a
-	// Reader in a handle; TestRtFuncs_CsvAndXmlReaders runs each row, and
+	// Reader in a handle, or read text whole; TestRtFuncs_CsvAndXmlReaders
+	// runs each row, and
 	// std/csv's and std/xml's attached tests run them through Nomi programs.
 	for _, k := range []string{"csv/host.open", "csv/host.next", "csv/host.line", "csv/host.stopped",
-		"csv/host.message", "csv/host.failure", "csv/host.encode", "xml/host.open", "xml/host.next",
-		"xml/host.name", "xml/host.attributes", "xml/host.namespaces", "xml/host.text", "xml/host.target",
-		"xml/host.position", "xml/host.stopped", "xml/host.message", "xml/host.failure",
+		"csv/host.message", "csv/host.failure", "csv/host.decode", "csv/host.encode", "xml/host.open", "xml/host.next",
+		"xml/host.current", "xml/host.decode", "xml/host.position", "xml/host.stopped", "xml/host.message", "xml/host.failure",
 		"xml/host.escape_text", "xml/host.escape_attribute", "xml/host.is_name"} {
 		elsewhere[k] = true
 	}
