@@ -778,49 +778,73 @@ func kindParts(k kind) []kind {
 // question. inferred.go's Map, Distinct and AnonStruct arms exist for the same
 // reason.
 //
-// Identity is the analyzer's own `(Origin, Name)` rule and not a name match, so
-// a sibling module's same-named `Box` answers only for its own origin: this
-// file's templates for this file's origin, and the declaring file's for
-// another's (foreignTemplateAt). A block-local template is found first by
-// params, the declaration's own type parameters, which every instance of it
-// shares, so an instance that escapes the block declaring it is still
-// found where its name does not resolve (blockLocalTemplateOf).
+// The template is the one the checker's type names (templateAt).
 func (g *gen) projectGenericInstance(params []*analysis.TypeParam_, origin, name string, typeArgs []analysis.Type) (kind, bool) {
-	// An empty Origin is the checker's on a type argument inside a variant
-	// constructor's instantiated result (`Wrapper<Wrapper<Int>>`); the name
-	// resolves among this module's own templates, as a type a body of this
-	// file declares (analysis.BodyOrigin) does. With no gen
-	// (projectShared) there are no templates.
+	// With no gen (projectShared) there are no templates.
 	if g == nil || g.fa == nil {
 		return kindInvalid, false
 	}
-	var instantiate typeInstantiator
-	if origin != "" && !analysis.IsBodyOrigin(origin) && origin != g.fa.Origin {
-		// Another file's template: the instance is built there and
-		// mirrored here, as a spelled `span.Span<Int>` is.
-		ref, found := g.foreignTemplateAt(origin, name)
-		if !found {
-			return kindInvalid, false
-		}
-		instantiate = func(args []kind, types []analysis.Type) (kind, bool) { return g.instantiateForeignAt(ref, args, types) }
-	} else {
-		tpl := g.blockLocalTemplateOf(params)
-		if tpl == nil {
-			tpl = g.blockLocalTemplate(name, nil)
-		}
-		if tpl == nil {
-			tpl = g.ownTemplate(origin, name)
-		}
-		if tpl == nil {
-			return kindInvalid, false
-		}
-		instantiate = func(args []kind, types []analysis.Type) (kind, bool) { return g.genericInstance(tpl, args, types) }
+	_, instantiate, ok := g.templateAt(params, origin, name)
+	if !ok {
+		return kindInvalid, false
 	}
 	args := make([]kind, len(typeArgs))
 	for i, a := range typeArgs {
 		args[i] = g.project(a)
 	}
 	return instantiate(args, g.checkerTypeArgs(typeArgs))
+}
+
+// genericTemplateOf is the template of the generic declaration the
+// checker's nominal type t names, an instance's or the declaration's own
+// type, with the function that instantiates it (templateAt). ok is false
+// for a type of no program file's generic declaration.
+func (g *gen) genericTemplateOf(t analysis.Type) (*genericTemplate, typeInstantiator, bool) {
+	if g == nil || g.fa == nil {
+		return nil, nil, false
+	}
+	switch ty := analysis.ResolveClosed(t).(type) {
+	case *analysis.StructType:
+		return g.templateAt(ty.TypeParamDefs, ty.Origin, ty.Name)
+	case *analysis.EnumType:
+		return g.templateAt(ty.TypeParamDefs, ty.Origin, ty.Name)
+	case *analysis.DistinctType:
+		return g.templateAt(ty.TypeParamDefs, ty.Origin, ty.Name)
+	}
+	return nil, nil, false
+}
+
+// templateAt is the template of the generic declaration the checker names
+// (origin, name), whose type parameters are params, with the function that
+// instantiates it. Identity is the analyzer's own `(Origin, Name)` rule and
+// not a name match, so a sibling module's same-named `Box` answers only for
+// its own origin. A block-local template is found by params, which every
+// instance of it shares, so an instance that escapes the block declaring it
+// is found where its name does not resolve (blockLocalTemplateOf). Then
+// this module's (ownTemplate), whose instance is built in this gen; an
+// empty origin is this module's, the checker's on a type argument inside a
+// variant constructor's instantiated result (`Wrapper<Wrapper<Int>>`).
+// Another program file's is instantiated in the declaring gen and mirrored
+// here (foreignTemplateAt), as a spelled `span.Span<Int>` is.
+func (g *gen) templateAt(params []*analysis.TypeParam_, origin, name string) (*genericTemplate, typeInstantiator, bool) {
+	if len(params) == 0 {
+		return nil, nil, false
+	}
+	if origin != "" && !analysis.IsBodyOrigin(origin) && origin != g.fa.Origin {
+		ref, found := g.foreignTemplateAt(origin, name)
+		if !found {
+			return nil, nil, false
+		}
+		return ref.tpl, func(args []kind, types []analysis.Type) (kind, bool) { return g.instantiateForeignAt(ref, args, types) }, true
+	}
+	tpl := g.blockLocalTemplateOf(params)
+	if tpl == nil {
+		tpl = g.ownTemplate(origin, name)
+	}
+	if tpl == nil {
+		return nil, nil, false
+	}
+	return tpl, func(args []kind, types []analysis.Type) (kind, bool) { return g.genericInstance(tpl, args, types) }, true
 }
 
 // ownTemplate is the template of the declaration (origin, name) names in

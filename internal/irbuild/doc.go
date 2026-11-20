@@ -1484,11 +1484,15 @@
 // walk, which names why a type has no kind; the owner the builder writes
 // for a generic enum's `.Variant` shorthand (`dotEnumName`), whose
 // template genericVariant finds by that name; and the owner of a type-qualified call (`qualifierKind`). A
-// generic template a construction names (`genericTemplateNamed`) is found
-// by its spelling and chosen between a block's and the module's of one
-// name by the type the checker gave the use (`blockLocalTemplate`): an
-// instance of a type a body
-// declares is one of the block's template its type parameters are.
+// generic struct literal's, a struct call form's and a struct-shaped
+// variant literal's template is the one the type the checker gave the
+// construction names (`genericTemplateOf`, `templateAt`), as an inferred
+// instance's is (`projectGenericInstance`): a block's by its type
+// parameters, this module's by its declaration, another file's from the
+// declaring gen. The template a written generic variant
+// (`genericVariant`), an annotation's refusal (`userGenericTypeOf`) and an
+// impl item's expansion check (`expansiveImplItem`) name is found by its
+// spelling (`genericTemplateNamed`).
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec
