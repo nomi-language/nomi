@@ -15,7 +15,7 @@ import (
 // pattern matches. With no else the `if` is Unit, and a miss answers Unit, as
 // ifRegion's Boolean form does.
 func (bl *irScalarBuilder) patternIfRegion(t *ast.If, sig irFuncSig) (kind, bool) {
-	unitElse := t.Else == nil && !sig.testArms && (sig.inferResult || sig.result == kindUnit)
+	unitElse := t.Else == nil && !sig.testArms && sig.result == kindUnit
 	switch {
 	case t.Else == nil && !sig.testArms && !unitElse:
 		// An `if` without `else` is a statement: the checker types it Unit
@@ -62,7 +62,7 @@ func (bl *irScalarBuilder) patternIfRegion(t *ast.If, sig irFuncSig) (kind, bool
 		return kindInvalid, false
 	}
 	bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms
-	ek, ok := bl.testElse(els, exit, t, tk, bl.laterArmSig(sig, tk))
+	ek, ok := bl.testElse(els, exit, t, tk, sig)
 	if !ok {
 		return kindInvalid, false
 	}

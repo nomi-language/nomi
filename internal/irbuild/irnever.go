@@ -94,9 +94,6 @@ func (bl *irScalarBuilder) neverOperand(n ast.Node) (ir.Temp, kind, bool, bool, 
 // caseRegion does.
 func (bl *irScalarBuilder) neverCaseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 	want := sig.result
-	if sig.inferResult {
-		want, _ = bl.g.recordedKind(t)
-	}
 	// kindInvalid: reports — the decline note names the missing kind.
 	if want == kindInvalid {
 		bl.g.dc.note("a `case` on Infallible whose result has no kind")

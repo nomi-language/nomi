@@ -49,9 +49,13 @@ type irScalarSide struct {
 type irScalarBuilder struct {
 	// placed holds the operands a named-argument qualified call already
 	// evaluated, by the synthetic node that stands for each (irnamedarg.go).
-	placed      map[ast.Node]irPlacedArg
-	inferReturn *resultInference
-	returnKind  kind
+	placed map[ast.Node]irPlacedArg
+	// returnKind is the result of the activation this builder lowers, which
+	// every `return` in it answers: a `fn`'s declared one, a lambda's or a
+	// `concurrent` body's the checker's (lambdaResultKind, valueKind), and
+	// kindInvalid for one no `return` leaves (a lambda's default supplier,
+	// a test body).
+	returnKind kind
 	// stalledStmt is the innermost statement a `leading` run of this builder
 	// failed at, which a lambda's decline names when no site named a reason.
 	stalledStmt ast.Node
@@ -2268,7 +2272,7 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	}
 	// An `if` with no `else` is Unit whichever way it goes, so a
 	// Unit-valued region may omit it: the else edge writes Unit.
-	unitElse := t.Else == nil && !sig.testArms && (sig.inferResult || sig.result == kindUnit)
+	unitElse := t.Else == nil && !sig.testArms && sig.result == kindUnit
 	condition := bl.subjectOf(t)
 	if isNilNode(condition) || (t.Else == nil && !sig.testArms && !unitElse) {
 		bl.g.dc.note("a tail `if` without a condition or `else`")
@@ -2295,7 +2299,7 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 	if !ok {
 		return kindInvalid, false
 	}
-	ek, ok := bl.testElse(els, exit, t, tk, bl.laterArmSig(sig, tk))
+	ek, ok := bl.testElse(els, exit, t, tk, sig)
 	if !ok {
 		return kindInvalid, false
 	}
@@ -2311,42 +2315,16 @@ func (bl *irScalarBuilder) ifRegion(t *ast.If, sig irFuncSig) (kind, bool) {
 // kindDiverged is the kind armInto answers for an arm that leaves the
 // activation (`return v`), or whose nested region's arms all do, and so
 // writes no value to its region. irJoinArms resolves it against the other
-// arms. It escapes a region only when every arm diverged and the region has
-// no declared result: the region's own caller then decides what that means
-// (a lambda or `concurrent` body takes the kind its returns settled).
+// arms.
 var kindDiverged = kind{tag: tagNamed, def: &typeDef{nomi: "<diverged>"}}
 
-// laterArmSig is the signature an inferred region's later arm is lowered
-// with once an earlier arm settled the region's kind as prior: that kind is
-// the arm's expected type, as the checker gives `None` in `if c { Some(1) }
-// else { None }` the then-arm's `Maybe<Int>`.
-func (bl *irScalarBuilder) laterArmSig(sig irFuncSig, prior kind) irFuncSig {
-	// kindInvalid: sentinel — an earlier arm that settled no kind gives no expected type.
-	unsettled := prior == kindInvalid
-	if !sig.inferResult || bl.ctl != irCtlNone || prior == kindDiverged || prior == kindNever ||
-		unsettled || !irCallableValueKind(prior) {
-		return sig
-	}
-	sig.inferResult, sig.result = false, prior
-	return sig
-}
-
-// irJoinArms is the kind of a region with arms of kinds a and b, where an
-// arm that diverged takes the other's. When every arm diverged the region's
-// exit is unreachable and it answers the declared result, or kindDiverged
-// when the result is inferred. In an inferred region an Infallible arm (a
-// `todo`) takes the other's kind too: it writes a value no run produces,
-// which every slot accepts, as the checker lets `todo` fit any arm type.
+// irJoinArms is the kind of a region with arms of kinds a and b, each
+// lowered at the region's result, where an arm that diverged takes the
+// other's. When every arm diverged the region's exit is unreachable and it
+// answers its result.
 func irJoinArms(a, b kind, sig irFuncSig) (kind, bool) {
 	switch {
-	case sig.inferResult && a == kindNever:
-		return b, true
-	case sig.inferResult && b == kindNever:
-		return a, true
 	case a == kindDiverged && b == kindDiverged:
-		if sig.inferResult {
-			return kindDiverged, true
-		}
 		return sig.result, true
 	case a == kindDiverged:
 		return b, true
@@ -2405,7 +2383,7 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
 	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	if block, ok := body.(*ast.Block); ok && len(block.Stmts) == 0 && bl.g.blockTypes[block] == nil &&
-		(sig.inferResult || sig.result == kindUnit) {
+		sig.result == kindUnit {
 		// An empty arm, `if False {}`: the block's value is Unit.
 		u := ir.NewUnit(bl.g.irNodePos(block), bl.f.NewTemp())
 		bl.b.Append(u)
@@ -2484,9 +2462,8 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		}
 		return kindDiverged, true
 	}
-	// kindInvalid: sentinel — only ordinary lambdas may infer an unset result.
-	returnKnown := bl.returnKind != kindInvalid || bl.inferReturn != nil
-	if ret, isReturn := body.(*ast.Return); isReturn && !isNilNode(ret.Value) && !bl.inTest && returnKnown {
+	// kindInvalid: sentinel — an activation with no result (a lambda's default supplier) has no `return`.
+	if ret, isReturn := body.(*ast.Return); isReturn && !isNilNode(ret.Value) && !bl.inTest && bl.returnKind != kindInvalid {
 		// `return v` ending an arm leaves the activation (the enclosing
 		// lambda or function, the innermost one) with v. The arm writes nothing and never reaches
 		// the region's exit, so its kind is the other arms'.
@@ -2495,25 +2472,12 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		}
 		return kindDiverged, true
 	}
-	if ret, isReturn := body.(*ast.Return); isReturn && isNilNode(ret.Value) && bl.inferReturn != nil && !bl.inTest {
-		// A bare `return` ending an arm of a lambda leaves the lambda with
-		// Unit. The arm's region need not be Unit: the else of
-		// `Some(d) = m else { return }` is a region of the payload's kind, and
-		// the arm reaches no exit, so its kind is the other arms'.
-		// The checker holds Unit to the lambda's other returns
-		// (settleReturn).
-		if _, ok := bl.explicitReturn(ret); !ok {
-			return kindInvalid, false
-		}
-		if sig.inferResult || sig.result == kindUnit {
-			return kindUnit, true
-		}
-		return kindDiverged, true
-	}
-	if ret, isReturn := body.(*ast.Return); isReturn && isNilNode(ret.Value) && bl.inferReturn == nil &&
-		bl.returnKind == kindUnit && !bl.inTest {
-		// A bare `return` ending an arm of a Unit function leaves it, as a
-		// guard's does; the arm reaches no exit.
+	if ret, isReturn := body.(*ast.Return); isReturn && isNilNode(ret.Value) && bl.returnKind == kindUnit && !bl.inTest {
+		// A bare `return` ending an arm of a Unit function, lambda or
+		// `concurrent` body leaves it with Unit, as a guard's does. The arm's
+		// region need not be Unit: the else of `Some(d) = m else { return }`
+		// is a region of the payload's kind, and the arm reaches no exit, so
+		// its kind is the other arms'.
 		if _, ok := bl.explicitReturn(ret); !ok {
 			return kindInvalid, false
 		}
@@ -2522,13 +2486,9 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	if _, isBreak := body.(*ast.Break); (isBreak || isContinueNode(body)) && bl.ctl != irCtlNone {
 		// A signalling callback's `break v` or `continue` ending an arm
 		// leaves the callback, as one ending a guard arm does (ctlReturn).
-		// It writes nothing to the region, so where the region's kind is
-		// inferred the other arms settle it, as with a `return v` arm.
+		// It writes nothing to the region, and answers the region's kind.
 		if !bl.ctlReturn(body) {
 			return kindInvalid, false
-		}
-		if sig.inferResult {
-			return kindDiverged, true
 		}
 		return sig.result, true
 	}
@@ -2580,12 +2540,10 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 		u := ir.NewUnit(bl.g.irNodePos(body), bl.f.NewTemp())
 		bl.b.Append(u)
 		val, k = u.Dst(), kindUnit
-	} else if sig.inferResult {
-		val, k, _, ok = bl.lower(body)
 	} else {
 		val, k, _, ok = bl.lowerWant(body, sig.result)
 	}
-	if !ok || (!sig.inferResult && k != sig.result) {
+	if !ok || k != sig.result {
 		if ok {
 			bl.g.dc.note("an arm's kind is not the declared result: " +
 				k.nomi() + " vs " + sig.result.nomi())
@@ -2692,11 +2650,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 		if !ok {
 			return kindInvalid, false
 		}
-		armSig := sig
-		if have {
-			armSig = bl.laterArmSig(sig, result)
-		}
-		k, aok := bl.armInto(arm, exit, br.Body, armSig)
+		k, aok := bl.armInto(arm, exit, br.Body, sig)
 		if !aok {
 			return kindInvalid, false
 		}

@@ -1501,17 +1501,20 @@
 // one reader of it (`recordedType`, `recordedKind`, and `settledKind` for
 // the type a value of Infallible takes from its position), and lower their
 // parts at that kind: an `if` or `case` used for its value (`regionSig`),
-// a block used as an operand (`blockKind`), both through `valueKind`, a
-// lambda's result (`lambdaResultKind`), and a `todo` or `unreachable`
-// (`trapKind`). A node the builder writes in place of source carries the
+// a block used as an operand (`blockKind`) and a `concurrent` body, through
+// `valueKind`, a lambda's result (`lambdaResultKind`), and a `todo` or
+// `unreachable` (`trapKind`). A lambda's or a `concurrent` body's result is
+// the result every `return` in it is lowered at (`returnKind`), as a
+// declared one is a `fn`'s, and every arm of a region is lowered at the
+// region's kind. A node the builder writes in place of source carries the
 // checker's type of the source node it stands for (`carryType`, which
 // `recordedType` reads): the lambda a capture or a partial stands for
 // takes the capture's type, a partial's entry the capture's too, and the
-// closure of a nested `fn` its symbol's. A node with no record and none
-// carried still has its kind computed from the parts (a region's arms
-// joined by `irJoinArms`, a block's tail, a lambda's exits), and
-// `noteComputedKind` counts each such site by family and by why it has no
-// record, held by `maxComputedKindSites`. Every other expression's kind is
+// closure of a nested `fn` its symbol's. Where such a node has no record
+// and carries none, a block takes its tail's kind and a region, a lambda
+// and a `concurrent` body decline; `noteUnrecordedKind` counts each such
+// site by family and by why it has no record, held by
+// `maxUnrecordedKindSites`. Every other expression's kind is
 // computed bottom-up as it is lowered, from its operands, its callee's
 // signature and its declarations. An empty
 // collection literal (`[]`, `Set[]`, `Vector[]`, `{}`) has nothing below it

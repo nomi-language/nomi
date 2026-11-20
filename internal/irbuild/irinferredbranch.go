@@ -20,9 +20,12 @@ func (bl *irScalarBuilder) inferredRegionValue(value ast.Node, statement bool) (
 	outer := bl.sh.result
 	bl.sh.result = result
 	defer func() { bl.sh.result = outer }()
-	sig := bl.regionSig(value)
+	sig, ok := bl.regionSig(value)
+	if !ok {
+		bl.g.dc.note("an `if` or `case` used for its value with no type in the checker's records")
+		return no()
+	}
 	var k kind
-	var ok bool
 	switch v := value.(type) {
 	case *ast.If:
 		k, ok = bl.ifRegion(v, sig)
@@ -65,13 +68,11 @@ func (bl *irScalarBuilder) inferredRegionValue(value ast.Node, statement bool) (
 // lowers its arms with: the kind the checker's records give it
 // (valueKind). A region of Infallible holds no value, each arm a trap or a
 // leave: it takes the type its position settled, as a `todo` does, or
-// stays Infallible. A region with no record that names a kind takes its
-// arms' join.
-func (bl *irScalarBuilder) regionSig(value ast.Node) irFuncSig {
-	if k, ok := bl.valueKind("region", value); ok {
-		return irFuncSig{result: k}
-	}
-	return irFuncSig{inferResult: true}
+// stays Infallible. ok is false for a region with no record that names a
+// kind, which declines.
+func (bl *irScalarBuilder) regionSig(value ast.Node) (irFuncSig, bool) {
+	k, ok := bl.valueKind("region", value)
+	return irFuncSig{result: k}, ok
 }
 
 // abandonRegion leaves the builder on an open block after a region declined

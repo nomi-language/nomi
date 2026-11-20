@@ -33,32 +33,14 @@ import (
 // A `return` inside a Nomi lambda returns from the lambda, not from the
 // enclosing `fn`. The lambda's body is its own `ir.Func`, so a return in it
 // ends that function's activation at any nesting depth. The work is on the
-// type side: a lambda declares no return type, so the builder discovers one
-// (resultInference below) and checks every `return` in the body against the
-// lambda's answer instead of the enclosing function's declared one.
+// type side: a lambda declares no return type, so the builder takes the
+// result the checker's records give it (lambdaResultKind) and lowers every
+// `return` in the body at that result (returnKind) instead of the enclosing
+// function's declared one.
 //
 // Getting this wrong produces a plausible answer: lowering the lambda body
 // into the enclosing function would make `return "positive"` return from
 // `scoped`, which is a well-typed program that prints the wrong thing.
-
-// resultInference is a lambda's result type, discovered rather than declared.
-//
-// A `fn` states its result and every `return` is checked against it. A lambda
-// states nothing, so the first thing that produces a value — a `return`, or the
-// body's final expression — decides, and everything after it is checked against
-// that. Which one comes first is not fixed: `fn x -> if p { return a } else { b }`
-// settles on the `return`, and `fn x -> b` settles on the tail.
-type resultInference struct {
-	k   kind
-	set bool
-}
-
-func (r *resultInference) settle(k kind) (kind, bool) {
-	if !r.set {
-		r.set, r.k = true, k
-	}
-	return r.k, k == r.k
-}
 
 // funcKind is the kind of a Nomi function type.
 //
