@@ -438,8 +438,9 @@ func TestOrderingIsNotDeclaredInAStdlibPackage(t *testing.T) {
 
 // TestIntCompareIsLowered checks that the shared Ordering def admits the
 // `compare` bodies. `Int.compare` is Nomi-bodied in std/int.nomi, and it lowers
-// only because stdTypeKind admits `Ordering` as a return type; without the
-// enum row it would refuse as `stdlib function outside the scalar subset`.
+// only because `Ordering` projects to the shared enum def as a return type;
+// without the enum row it would refuse as `stdlib function outside the scalar
+// subset`.
 func TestIntCompareIsLowered(t *testing.T) {
 	idx := stdlibLowering()
 	for _, key := range []string{"int.Int.compare", "strings.String.compare", "float.Float.compare"} {

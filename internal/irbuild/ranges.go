@@ -180,8 +180,8 @@ func (g *gen) rangeDiscrete(elem kind, at ast.Node) bool {
 //
 // The shared table rather than preludeInstanceOf, and that is the correct
 // direction here rather than a shortcut: these kinds are compared against a std
-// function's declared `result`, which stdTypeKind resolved through
-// preludeSigKind — the shared table. A per-gen instance would compare unequal to
+// function's declared `result`, which projectShared interned in the shared
+// table. A per-gen instance would compare unequal to
 // every std signature and every lookup below would report a mismatch that is not
 // one.
 func (g *gen) sharedMaybe(of kind) (kind, bool) {

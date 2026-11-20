@@ -521,41 +521,28 @@ func (s *stdInstances) unretainedMono(f *stdFunc, visiting map[*stdFunc]bool) bo
 const stdProgSigWhy = "stdlib function whose signature has a kind only in a program"
 
 // stdProgSigType reports a parameter or result type of a Nomi-bodied std
-// function that has a kind only inside a program (stdProgSigWhy).
-func stdProgSigType(t ast.TypeExpr, anchors stdAnchors) bool {
-	return isIterType(t) || stdIfaceValueType(t, anchors)
-}
-
-// isIterType reports a type written `Iter<T>`.
-func isIterType(t ast.TypeExpr) bool {
-	g, ok := t.(*ast.GenericType)
-	return ok && g.Name == "Iter"
-}
-
-// stdIfaceValueType reports a type written as the bare name of a std
-// interface a program holds as a value through its own def
-// (stdProgIfaceOf): not generic, not one with an rt table, std's `Struct`
-// or `Iter`, nor one of a std module lowered with the program, whose
+// function that has a kind only inside a program (stdProgSigWhy), from the
+// type the checker recorded for it: std's `Iter<T>`, or a std interface
+// written by its bare name that a program holds as a value through its own
+// def (stdProgIfaceOf): not generic, not one with an rt table, std's
+// `Struct`, nor one of a std module lowered with the program, whose
 // interfaces are the program's own.
-func stdIfaceValueType(t ast.TypeExpr, anchors stdAnchors) bool {
-	st, ok := t.(*ast.SimpleType)
-	if !ok || anchors.fa == nil {
+func stdProgSigType(fa *analysis.FileAnalysis, t ast.TypeExpr) bool {
+	it, ok := stdTypeExprType(fa, t).(*analysis.InterfaceType)
+	if !ok || !strings.HasPrefix(it.Origin, "std/") {
 		return false
 	}
-	sym := resolvedTypeSymbol(anchors.fa, st.Name)
-	if sym == nil {
+	if it.Name == "Iter" && it.Origin == "std/iter" {
+		return true
+	}
+	if _, bare := t.(*ast.SimpleType); !bare {
 		return false
 	}
-	decl, isDecl := sym.Node.(*ast.InterfaceDef)
-	it, isIface := sym.Type.(*analysis.InterfaceType)
-	if !isDecl || !isIface || !strings.HasPrefix(it.Origin, "std/") || isProgramStd(strings.TrimPrefix(it.Origin, "std/")) {
-		return false
-	}
-	if decl.Name == structIfaceName || decl.Name == "Iter" || len(decl.TypeParams) > 0 || len(decl.WhereClauses) > 0 {
+	if isProgramStd(strings.TrimPrefix(it.Origin, "std/")) || it.Name == structIfaceName || len(it.TypeParams) > 0 {
 		return false
 	}
 	for _, s := range stdIfaceSpecs {
-		if s.nomi == decl.Name && s.module == it.Origin {
+		if s.nomi == it.Name && s.module == it.Origin {
 			return false
 		}
 	}
@@ -779,7 +766,7 @@ func (s *stdInstances) stdTemplateParams(f *stdFunc) ([]string, *ast.ImplBlock) 
 	if ib == nil {
 		return names, nil
 	}
-	declared := stdAnchorsOf(v.fa).declared
+	declared := stdDeclared(v.fa)
 	for _, n := range analysis.ReceiverTypeParamNames(ib.Receiver, declared) {
 		add(n)
 	}

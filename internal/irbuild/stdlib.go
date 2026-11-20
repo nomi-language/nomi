@@ -482,8 +482,7 @@ func kindOfGoType(t reflect.Type) kind {
 	// A Nomi tuple, which a host function's signature spells as a flat
 	// anonymous struct over `F0`, `F1`, …: `(Int, Int)` is
 	// `struct { F0 int64; F1 int64 }`. The kind is the interned tagTuple a
-	// std signature's tuple annotation resolves to (sharedcomp.go's
-	// `tupleSigKind`).
+	// std signature's tuple projects to (projectShared).
 	//
 	// The FFI projects a Go multiple return element by element onto a tuple.
 	// `hostFnFor` requires exactly one result, so a host function with two
@@ -803,9 +802,9 @@ var (
 // package asks: "does std declare this name, in this shape". Those questions
 // are fixed per compiler binary, so one analysis answers them for the process.
 //
-// A std.Load per question would be reached from stdAnchorsOf for every
-// module and every interface-anchor pass, which would dominate the cost of
-// lowering hello world.
+// A std.Load per question would be reached from every gen's anchor loaders
+// and every interface-anchor pass, which would dominate the cost of lowering
+// hello world.
 //
 // It is std.Shared, the same analysis the front end resolved the program
 // against and buildStdlibIndex lowers from, so a `nomi run` analyzes the
@@ -1986,20 +1985,21 @@ func lowerStdlibModuleIn(v *stdModuleView, earlier *stdlibIndex, dc *declineCens
 // The resulting key is `lists.List.first`, the documented host-key convention
 // (`int.Int.to_string`, `iter.MapIter.next`). A generic receiver's methods are
 // generic, so they refuse under their own name at their own call site.
-func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) []*stdCandidate {
+func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnalysis) []*stdCandidate {
 	var out []*stdCandidate
+	declared := stdDeclared(fa)
 	for _, n := range nodes {
 		switch t := n.(type) {
 		case *ast.FuncDef:
 			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr,
-				len(t.TypeParams) > 0 || len(t.WhereClauses) > 0, len(t.Decorators) > 0, t, anchors))
+				len(t.TypeParams) > 0 || len(t.WhereClauses) > 0, len(t.Decorators) > 0, t, fa))
 		case *ast.ExternFunc:
 			generic := len(t.TypeParams) > 0 || len(t.WhereClauses) > 0
-			if generic && phantomOnly(typeParamNames(t.TypeParams), anchors, nil, stdSig{t.Params, t.ReturnTypeExpr, t.WhereClauses}) {
+			if generic && phantomOnly(typeParamNames(t.TypeParams), fa, nil, stdSig{t.Params, t.ReturnTypeExpr, t.WhereClauses}) {
 				generic = false
 			}
 			out = append(out, stdCandidateFor(module, "", "", "", t.Name, t.Params, t.ReturnTypeExpr,
-				generic, false, t, anchors))
+				generic, false, t, fa))
 		case *ast.ImplBlock:
 			recv := analysis.TypeExprBaseName(t.Receiver)
 			iface := analysis.TypeExprBaseName(t.Interface)
@@ -2015,8 +2015,8 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 			// `analysis.ReceiverTypeParamNames` is the front end's own rule,
 			// shared rather than reimplemented; see its header.
 			recvTP := map[string]bool{}
-			if anchors.declared != nil {
-				for _, n := range analysis.ReceiverTypeParamNames(t.Receiver, anchors.declared) {
+			if declared != nil {
+				for _, n := range analysis.ReceiverTypeParamNames(t.Receiver, declared) {
 					if n != "" {
 						recvTP[n] = true
 					}
@@ -2041,21 +2041,12 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 						sigs = append(sigs, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
 					}
 				}
-				if phantomOnly(blockTP, anchors, []ast.TypeExpr{t.Receiver, t.Interface}, sigs...) {
+				if phantomOnly(blockTP, fa, []ast.TypeExpr{t.Receiver, t.Interface}, sigs...) {
 					implGeneric = false
 					recvTP = map[string]bool{}
 				}
 			}
 			blocked := recv == ""
-			// A DERIVE-SYNTHESIZED block's signatures resolve their type names
-			// through the COMPILER-KNOWN route rather than through this file's
-			// imports, so they see a wider anchor set. `SynthOriginLine` is the
-			// AST's own marker — "Zero on every hand-written block" — rather
-			// than an inference from the shape. See stdEnumSynthAnchors.
-			at := anchors
-			if t.SynthOriginLine != 0 {
-				at = anchors.forSynthesized()
-			}
 			for _, item := range t.Items {
 				switch it := item.(type) {
 				case *ast.FuncDef:
@@ -2063,16 +2054,16 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 					// gen applies too (ownerimpl.go): `Iter.from(start:
 					// Int)` names no block parameter and is monomorphic.
 					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
-						!phantomOnly(typeParamNames(it.TypeParams), anchors, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
+						!phantomOnly(typeParamNames(it.TypeParams), fa, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
 					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr,
 						implGeneric || own || namesBlockParam(it, recvTP),
-						blocked || len(it.Decorators) > 0, it, at))
+						blocked || len(it.Decorators) > 0, it, fa))
 				case *ast.ExternFunc:
 					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
-						!phantomOnly(typeParamNames(it.TypeParams), anchors, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
+						!phantomOnly(typeParamNames(it.TypeParams), fa, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
 					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr,
 						implGeneric || own ||
-							sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP), blocked, it, at))
+							sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP), blocked, it, fa))
 				}
 			}
 		case *ast.InterfaceDef:
@@ -2104,7 +2095,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 				}
 				out = append(out, stdCandidateFor(module, t.Name, "", "", m.Name, m.Params, m.ReturnTypeExpr,
 					len(t.TypeParams) > 0 || len(t.WhereClauses) > 0 ||
-						len(m.TypeParams) > 0 || len(m.WhereClauses) > 0, false, m, anchors))
+						len(m.TypeParams) > 0 || len(m.WhereClauses) > 0, false, m, fa))
 			}
 		}
 	}
@@ -2113,7 +2104,7 @@ func collectStdCandidates(module string, nodes []ast.Node, anchors stdAnchors) [
 
 // decl is the function's declaration: an *ast.FuncDef for a Nomi body, an
 // *ast.ExternFunc or an interface's *ast.InterfaceMethod for a `host fn`.
-func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, generic, blocked bool, decl ast.Node, anchors stdAnchors) *stdCandidate {
+func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Param, ret ast.TypeExpr, generic, blocked bool, decl ast.Node, fa *analysis.FileAnalysis) *stdCandidate {
 	fd, _ := decl.(*ast.FuncDef)
 	progSig := false
 	f := &stdFunc{
@@ -2129,14 +2120,14 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 	}
 	defaulted := false
 	for i, p := range params {
-		k := projectShared(stdParamType(anchors.fa, p))
+		k := projectShared(stdParamType(fa, p))
 		f.params = append(f.params, k)
 		if recv != "" && f.selfIdx < 0 && stdParamHeadName(p) == recv {
 			f.selfIdx = i
 		}
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if k == kindInvalid {
-			if fd != nil && fd.Body != nil && stdProgSigType(p.TypeAnnotation, anchors) {
+			if fd != nil && fd.Body != nil && stdProgSigType(fa, p.TypeAnnotation) {
 				progSig = true
 			} else {
 				blocked = true
@@ -2152,10 +2143,10 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		}
 	}
 	if ret != nil {
-		f.result = projectShared(stdTypeExprType(anchors.fa, ret))
+		f.result = projectShared(stdTypeExprType(fa, ret))
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if f.result == kindInvalid {
-			if fd != nil && fd.Body != nil && stdProgSigType(ret, anchors) {
+			if fd != nil && fd.Body != nil && stdProgSigType(fa, ret) {
 				progSig = true
 			} else {
 				blocked = true
@@ -2344,6 +2335,20 @@ func stdTypeExprType(fa *analysis.FileAnalysis, te ast.TypeExpr) analysis.Type {
 	return fa.TypeExprTypes[te]
 }
 
+// stdDeclared answers whether a name is a type in a std module's scope, the
+// resolver half of analysis.ReceiverTypeParamNames, which tells a receiver's
+// type parameter (`Map<K, V>`) from a concrete type argument (`Map<String,
+// V>`). It is nil when the module has no scope, and the receiver-derived
+// rule is then skipped rather than answering "everything is a type
+// parameter".
+func stdDeclared(fa *analysis.FileAnalysis) func(string) bool {
+	if fa == nil || fa.ModuleScope == nil {
+		return nil
+	}
+	scope := fa.ModuleScope
+	return func(n string) bool { return scope.Lookup(n) != nil }
+}
+
 // stdParamHeadName is the type name a stdlib parameter is written with, for
 // the receiver test: its annotation's (stdHeadTypeName), or the head of its
 // pattern when it destructures (`Duration(ns)`, `Instant{nanos:}`).
@@ -2360,342 +2365,6 @@ func stdParamHeadName(p ast.Param) string {
 	return ""
 }
 
-// stdParamKind is a stdlib parameter's kind and the type name its pattern head
-// names, for the receiver test.
-//
-// A parameter is written one of two ways in std, and both have to answer here.
-// An ANNOTATED one (`rhs: Duration`) reads its annotation. A DESTRUCTURING one
-// (`Duration.as_nanos(Duration(ns))`, and every operator impl in std/duration
-// and std/instant) carries no annotation at all: the pattern's head IS the
-// annotation, which is sugar.go's self-typing rule read without a gen.
-//
-// Only a head that names a type directly is served, because that is the only
-// shape std uses for a receiver — a tuple or anonymous-struct pattern has no
-// head to read and answers kindInvalid, so the function is refused rather than
-// guessed at.
-func stdParamKind(p ast.Param, anchors stdAnchors) (kind, string) {
-	if p.TypeAnnotation != nil {
-		return stdTypeKind(p.TypeAnnotation, anchors), stdHeadTypeName(p.TypeAnnotation)
-	}
-	if p.Destructure == nil {
-		if p.Default != nil {
-			// A parameter whose type comes from its default (`parents =
-			// False`, `mode = WriteMode.Replace`): the type the checker
-			// gave it, projected with no gen.
-			return projectShared(paramSymbolType(anchors.fa, p)), ""
-		}
-		return kindInvalid, ""
-	}
-	var head ast.TypeExpr
-	switch pat := p.Destructure.(type) {
-	case *ast.StructPattern:
-		head = pat.TypeName
-	case *ast.EnumPattern:
-		head = pat.Variant
-	}
-	name := simpleTypeName(head)
-	if name == "" {
-		return kindInvalid, ""
-	}
-	// A destructuring parameter's kind is the head's type, and the head is
-	// resolved through the same anchored table an annotation is: nothing else
-	// is admitted, so `Point{x:, y:}` in a hypothetical std module refuses rather
-	// than resolving against a declaration this pass cannot see.
-	//
-	// Opaques only, and deliberately not every stdAnchors family: a MONOMORPHIC
-	// stdlib enum has none but bare variants, so `Ordering(x)` is not a pattern
-	// the front end accepts and admitting one here would be a phantom.
-	if i, anchored := anchors.opaques[name]; anchored {
-		return named(opaqueDefs()[i]), name
-	}
-	return kindInvalid, name
-}
-
-// stdTypeKind is the kind a stdlib type annotation names: a scalar, one of the
-// non-scalar types this module's analysis anchored (stdAnchors), or a STRUCTURAL
-// type over those.
-//
-// Deliberately NOT gen.typeOf. typeOf resolves a module's declared types too,
-// and admitting one here would produce a kind whose identity is a *typeDef
-// belonging to one gen, which no call site in another gen could match. The
-// admitted non-scalar types have one identity in every gen: an anchored
-// type's *typeDef is process-wide, and a structural type over package-neutral
-// components has a process-wide *compKind. See opaque.go, stdenum.go and
-// sharedcomp.go.
-func stdTypeKind(te ast.TypeExpr, anchors stdAnchors) kind {
-	// kindInvalid: lookup — scalarKind's "not one of the five", so fall through.
-	if k := scalarKind(te); k != kindInvalid {
-		return k
-	}
-	// Infallible's own impls (`impl Display for Infallible` in results.nomi)
-	// take it as their receiver. It is reserved like Unit, so the name can
-	// mean nothing else, and its kind belongs to no gen.
-	if simpleTypeName(te) == "Infallible" {
-		return kindNever
-	}
-	// A NESTED std type name — `Json.DecodeError`, `Json.ShapeError`, `Json.Case`
-	// — which the parser gives as an *ast.QualifiedType and not as a SimpleType,
-	// so `simpleTypeName` below answers "" for it and every lookup would miss.
-	// Without this arm `Json.decode`'s `Result<Json, Json.DecodeError>` would
-	// refuse with both types anchored, because nothing would ask for the anchor
-	// under the spelling std wrote.
-	//
-	// A NAME lookup, exactly as the bare arms below are, and it inherits their
-	// identity argument rather than weakening it: each anchor was established by
-	// the (origin, name) rule against a validated declaration, so the map holds
-	// only names std really declares. A MODULE-qualified spelling (`io.Reader`)
-	// has the same syntax and simply misses, which is the right answer.
-	if nested := stdNestedTypeName(te); nested != "" {
-		if i, anchored := anchors.structs[nested]; anchored {
-			return named(stdStructDefs()[i])
-		}
-		if i, anchored := anchors.enums[nested]; anchored {
-			return named(stdEnumDefs()[i])
-		}
-		// Nothing else, deliberately. An opaque newtype, a `host type` and a
-		// generic std struct are all declared with UNDOTTED names in std,
-		// so an arm for one would be a path with no member — and the two above
-		// are the two families that really do carry a dotted row.
-		return kindInvalid
-	}
-	if k, isRefinement := stdRefinementKind(te, anchors); isRefinement {
-		return k
-	}
-	name := simpleTypeName(te)
-	if i, anchored := anchors.opaques[name]; anchored {
-		return named(opaqueDefs()[i])
-	}
-	if i, anchored := anchors.enums[name]; anchored {
-		// A monomorphic stdlib enum: `Int.compare(a: Int, b: Int) -> Ordering`.
-		// Admitted on the same terms as an opaque newtype and for the same
-		// reason: its *typeDef is process-wide, so a call site in any gen
-		// holds the same kind. See stdenum.go.
-		return named(stdEnumDefs()[i])
-	}
-	if i, anchored := anchors.structs[name]; anchored {
-		// A stdlib opaque STRUCT: `DateTime.with_zone(d: DateTime, zone:
-		// String): Result<DateTime, Error>`. The same terms once more: a
-		// process-wide *typeDef over a Go struct rt declares. See
-		// stdstruct.go.
-		return named(stdStructDefs()[i])
-	}
-	if i, anchored := anchors.hosts[name]; anchored {
-		// A stdlib `pub host type`: `Bytes.length(data: Bytes) -> Int`. The same
-		// terms a fourth time: a process-wide *typeDef over a Go type rt
-		// declares, and a leaf, with no components. See stdhost.go.
-		return stdHostKind(i)
-	}
-	if i, anchored := anchors.ifaces[name]; anchored {
-		// A stdlib INTERFACE in a type position: `Doc.from_fragments(
-		// fragments: List<Fragment<Display>>): Doc`. Admitted on the same
-		// terms as the families above: the *ifaceDef is process-wide. See
-		// stdiface.go.
-		//
-		// A structural kind over an interface carries the interface in its
-		// components, so `List<Display>` and `List<Comparable>` are two
-		// kinds.
-		return stdIfaceKind(i)
-	}
-	// A TUPLE — `random.between_state(...) -> (Int, Int)`. Placed before the
-	// GenericType block because a tuple is spelled neither nominally nor
-	// generically: the parser gives it as an *ast.FuncType with a nil Return.
-	// Admitted on the List and Map arms' terms; see tupleSigKind.
-	if k, isTuple := tupleSigKind(te, anchors); isTuple {
-		return k
-	}
-	if ft, isFunc := te.(*ast.FuncType); isFunc && ft.Return != nil {
-		// A FUNCTION type — `http.serve`'s `handler: (Request) -> ToResponse`.
-		// Its parts resolve through this same function, and the kind interns
-		// process-wide when every part is package-neutral (funcKindIn with no
-		// gen); a part that is not declines rather than interning nowhere.
-		parts := make([]kind, 0, len(ft.Params)+1)
-		for _, p := range ft.Params {
-			parts = append(parts, stdTypeKind(p, anchors))
-		}
-		result := stdTypeKind(ft.Return, anchors)
-		for _, p := range append(parts, result) {
-			// kindInvalid: propagates — the part's own refusal is the answer.
-			if p == kindInvalid || !p.packageNeutral() {
-				return kindInvalid
-			}
-		}
-		return funcKindIn(nil, parts, result)
-	}
-	if gt, generic := te.(*ast.GenericType); generic {
-		// A PRELUDE instance over the types above: `Float.to_int(x: Float):
-		// Maybe<Int>`. The same terms one level up: admitted only when every
-		// type argument is itself package-neutral, which is what
-		// stdprelude.go interns on.
-		//
-		// Reported as handled even when it refuses, so an unrepresentable type
-		// argument is the answer rather than falling through to a lookup that
-		// would answer the same kindInvalid for a different reason.
-		if k, isPrelude := preludeSigKind(gt, anchors); isPrelude {
-			return k
-		}
-		if k, isList := listSigKind(gt, anchors); isList {
-			return k
-		}
-		if k, isMap := mapSigKind(gt, anchors); isMap {
-			return k
-		}
-		if k, isGenStruct := genStructSigKind(gt, anchors); isGenStruct {
-			return k
-		}
-		if k, isGenHost := genHostSigKind(gt, anchors); isGenHost {
-			return k
-		}
-		if k, isPhantom := phantomHostSigKind(gt, anchors); isPhantom {
-			return k
-		}
-	}
-	return kindInvalid
-}
-
-// stdAnchors is every NON-SCALAR type a stdlib signature may name and this
-// builder has a representation for, resolved against one module's analysis.
-//
-// A struct rather than a parameter per family, because there are several
-// families and the reason each is admissible is identical: a process-wide
-// def, which belongs to no gen. A threaded map per family would make each
-// addition a five-signature edit.
-type stdAnchors struct {
-	// fa is the module's analysis, which records the type a parameter
-	// written `mode = WriteMode.Replace` takes from its default.
-	fa *analysis.FileAnalysis
-	// opaques indexes opaqueSpecs by Nomi name.
-	opaques map[string]int
-	// enums indexes stdEnumSpecs by Nomi name.
-	enums map[string]int
-	// structs indexes stdStructSpecs by Nomi name.
-	structs map[string]int
-	// hosts indexes stdHostSpecs by Nomi name. See stdhost.go.
-	hosts map[string]int
-	// preludes maps `Maybe`/`Result` to THIS module's anchor. An anchor rather
-	// than an index because the prelude family is parameterized: the spec alone
-	// does not name a type, so the type ARGUMENTS have to be resolved at the
-	// annotation and the instance interned per instantiation. See stdprelude.go.
-	preludes map[string]*preludeAnchor
-	// ifaces indexes stdIfaceSpecs by Nomi name. See stdiface.go.
-	ifaces map[string]int
-	// synthEnums indexes stdEnumSpecs by Nomi name for the names a
-	// DERIVE-SYNTHESIZED signature in this module resolves through the
-	// COMPILER-KNOWN route rather than through the module's imports. Disjoint
-	// from `enums` by construction — see stdEnumSynthAnchors — and consulted
-	// only through forSynthesized.
-	synthEnums map[string]int
-	// genStructs indexes stdGenStructSpecs by Nomi name, through the same
-	// (origin, name) + validated-shape anchor a gen uses.
-	//
-	// It lets std's own signatures name a generic std struct as a user's
-	// annotation can: `ranges.Range.from(n: Int) -> Range<Int>` and
-	// `Range.naturals() -> Range<Int>` resolve here. See stdgensig.go.
-	genStructs map[string]*stdGenStructAnchor
-	// genHosts indexes stdGenHostSpecs by Nomi name, through the anchor a
-	// gen uses (stdGenHostAnchorsOf), so std's own signatures name a
-	// generic std host type as a user's annotation can: a private
-	// `fn f(marks: Vector<String>)` in a shared module resolves here. See
-	// stdgensig.go.
-	genHosts map[string]*stdGenHostAnchor
-	// declared answers "is this name a TYPE in the declaring module" — the
-	// resolver half of analysis.ReceiverTypeParamNames, which needs it to tell a
-	// receiver's type PARAMETER (`Map<K, V>`) from a concrete type argument
-	// (`Map<String, V>`). nil when the module was analyzed without a library,
-	// in which case the receiver-derived rule is skipped entirely rather than
-	// answering "everything is a type parameter".
-	declared func(string) bool
-}
-
-// forSynthesized is these anchors as a DERIVE-SYNTHESIZED declaration in the
-// same module sees them: the ordinary enum anchors plus the compiler-known ones.
-//
-// A union rather than a fallback chain because the two maps cannot collide:
-// stdEnumSynthAnchors admits a name only when the module scope binds it to
-// nothing, and `enums` holds only names the module scope binds to std's own
-// declaration. So there is no precedence to get wrong, and a local `Ordering`
-// is absent from BOTH and still refuses.
-//
-// Returns the receiver unchanged when there is nothing to add, which is the case
-// for every std module that imports what it names — three of the four that
-// derive Comparable are the exception, not the rule.
-func (a stdAnchors) forSynthesized() stdAnchors {
-	if len(a.synthEnums) == 0 {
-		return a
-	}
-	merged := make(map[string]int, len(a.enums)+len(a.synthEnums))
-	for n, i := range a.enums {
-		merged[n] = i
-	}
-	for n, i := range a.synthEnums {
-		merged[n] = i
-	}
-	a.enums = merged
-	return a
-}
-
-// stdAnchorsOf resolves every family against one module's analysis. A module
-// analyzed without an analysis library gets empty maps, and every non-scalar
-// signature position then refuses.
-//
-// Each family's anchor is (Origin, Name) against a row validated by the
-// spellings of std's declaration, so no family's anchors read another's and
-// the order here is free.
-//
-// synthEnums is resolved here beside `enums` because it is the same question
-// asked of a different scope, and asking it once keeps the two maps' disjointness
-// a property of one function rather than of two call sites.
-//
-// `declared` closes over fa rather than being derived later, so every consumer
-// asks the SAME module's scope the receiver question. It is nil exactly when the
-// module has no scope, which is the case the receiver-derived generic rule must
-// decline rather than guess at.
-func stdAnchorsOf(fa *analysis.FileAnalysis) stdAnchors {
-	_, opaques := opaqueAnchors(fa)
-	_, enums := stdEnumAnchors(fa)
-	_, preludes := preludeAnchorsOf(fa)
-	_, structs := stdStructAnchors(fa)
-	_, ifaces := stdIfaceAnchors(fa)
-	var declared func(string) bool
-	if fa != nil && fa.ModuleScope != nil {
-		scope := fa.ModuleScope
-		declared = func(n string) bool { return scope.Lookup(n) != nil }
-	}
-	return stdAnchors{
-		fa:         fa,
-		opaques:    opaques,
-		enums:      enums,
-		structs:    structs,
-		hosts:      stdHostAnchors(fa),
-		preludes:   preludes,
-		ifaces:     ifaces,
-		synthEnums: stdEnumSynthAnchors(fa),
-		genStructs: stdGenStructAnchorsOf(fa),
-		genHosts:   stdGenHostAnchorsOf(fa),
-		declared:   declared,
-	}
-}
-
-// scalarKind is the kind a type annotation names, restricted to the scalars.
-func scalarKind(te ast.TypeExpr) kind {
-	st, ok := te.(*ast.SimpleType)
-	if !ok {
-		return kindInvalid
-	}
-	switch st.Name {
-	case "Int":
-		return kindInt
-	case "Float":
-		return kindFloat
-	case "String":
-		return kindString
-	case "Bool":
-		return kindBool
-	case "Unit":
-		return kindUnit
-	}
-	return kindInvalid
-}
-
 // simpleTypeName is a type expression's name when it is written UNDECORATED,
 // and "" for every other spelling.
 //
@@ -2703,9 +2372,8 @@ func scalarKind(te ast.TypeExpr) kind {
 // "is this annotation literally `Bool`/`Int`/`Duration`/the type parameter
 // `S`?" — shape probes over a `host fn`'s declared signature (iter.go's
 // each_while and known_count checks, ctrlflow.go's Iter.loop check) and the
-// anchored-opaque lookup below. For those a GENERIC spelling must NOT match:
-// `S<X>` is not the type parameter `S`, and no anchored opaque newtype is
-// generic.
+// receiver test's head names (stdParamHeadName). For those a GENERIC
+// spelling must NOT match: `S<X>` is not the type parameter `S`.
 //
 // It is NOT the reading for the impl-block RECEIVER, which is the other
 // question entirely; see the receiver read in collectStdCandidates.
@@ -2717,34 +2385,9 @@ func simpleTypeName(te ast.TypeExpr) string {
 	return st.Name
 }
 
-// stdNestedTypeName is a NESTED type name's whole dotted spelling —
-// `Json.DecodeError` — and "" for every other shape.
-//
-// simpleTypeName's sibling one level up, and deliberately just as narrow. The
-// MEMBER must be undecorated: `Json.Wrapper<Int>` is a generic nested type, a
-// family with no rows and its own identity question, and admitting it here would
-// project it onto whatever `Json.Wrapper` happened to be keyed under.
-//
-// The Module segment is NOT checked for being a type rather than a module alias,
-// because the lookup that follows is what decides: an anchor map holds only names
-// std declares, established through the (origin, name) rule, so `io.Reader`
-// simply misses. Checking here as well would be a second, weaker copy of the
-// identity rule.
-func stdNestedTypeName(te ast.TypeExpr) string {
-	qt, qualified := te.(*ast.QualifiedType)
-	if !qualified || qt.Module == "" {
-		return ""
-	}
-	member, undecorated := qt.Member.(*ast.SimpleType)
-	if !undecorated {
-		return ""
-	}
-	return qt.Module + "." + member.Name
-}
-
 // stdHeadTypeName is the type name a stdlib parameter's annotation names, for
 // the RECEIVER TEST — the undotted spelling, or a nested type's whole dotted
-// one.
+// one (`Json.DecodeError`, a member written undecorated).
 //
 // The receiver test compares this against `analysis.TypeExprBaseName(impl
 // receiver)`, which answers `Json.DecodeError` for `impl Display for
@@ -2768,7 +2411,12 @@ func stdHeadTypeName(te ast.TypeExpr) string {
 	if gt, isGeneric := te.(*ast.GenericType); isGeneric && phantomHostSpec("", gt.Name) >= 0 {
 		return gt.Name
 	}
-	return stdNestedTypeName(te)
+	if qt, qualified := te.(*ast.QualifiedType); qualified && qt.Module != "" {
+		if member, undecorated := qt.Member.(*ast.SimpleType); undecorated {
+			return qt.Module + "." + member.Name
+		}
+	}
+	return ""
 }
 
 // tupleKindOfGoType answers a tuple kind for the flat anonymous struct a host

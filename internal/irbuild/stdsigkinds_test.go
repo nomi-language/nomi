@@ -63,8 +63,7 @@ func TestStdSignaturePositionsProject(t *testing.T) {
 				byClass[class] = append(byClass[class], fmt.Sprintf("%s %s `%s` (%s)", key, where, written, rec))
 			}
 		}
-		anchors := stdAnchorsOf(fa)
-		for _, c := range collectStdCandidates(module, lib.Nodes[module], anchors) {
+		for _, c := range collectStdCandidates(module, lib.Nodes[module], fa) {
 			params, ret := stdSigOf(c.f.node)
 			for i, p := range params {
 				written := "(unannotated)"
@@ -77,7 +76,7 @@ func TestStdSignaturePositionsProject(t *testing.T) {
 				check(c.f.key, "result", typeText(ret), stdTypeExprType(fa, ret))
 			}
 		}
-		for _, o := range collectStdOnces(module, lib.Nodes[module], fa, anchors) {
+		for _, o := range collectStdOnces(module, lib.Nodes[module], fa) {
 			if o.decl.Value == nil {
 				continue
 			}

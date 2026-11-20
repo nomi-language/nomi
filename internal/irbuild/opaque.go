@@ -248,15 +248,8 @@ func opaqueKindOfGoType(t reflect.Type) kind {
 // declaration NODE it reached each spec through, and the spec index under the
 // Nomi name.
 //
-// A free function rather than a gen method because two callers need it and only
-// one is a gen: the STDLIB SIGNATURE pass (collectStdCandidates) runs before any
-// gen exists and has to know whether `Duration` in `Duration.seconds(n: Int):
-// Duration` is a representable type. Two implementations of "is this the std
-// type" is exactly the drift this file's identity rules exist to prevent, so
-// there is one.
-//
 // A module analyzed without an analysis library gets no anchors and every
-// mention refuses, which is what happened before this file existed.
+// mention refuses.
 func opaqueAnchors(fa *analysis.FileAnalysis) (map[*ast.TypeDef]int, map[string]int) {
 	byDecl := map[*ast.TypeDef]int{}
 	byName := map[string]int{}

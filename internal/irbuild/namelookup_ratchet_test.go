@@ -21,7 +21,7 @@ const (
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 64
+	maxNameTableReads = 63
 	// maxNameLookupCalls is how many calls reach a function in
 	// nameLookups, which find a declaration from a name though their own
 	// names do not say so.

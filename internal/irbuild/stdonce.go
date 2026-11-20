@@ -93,7 +93,7 @@ func (o *stdOnce) nomiName() string {
 // hold only `fn` / `host fn` implementation items", asserted by
 // once_bindings_test.nomi), so the qualification would change nothing on checked
 // input and adding it would be a second place for that rule to live.
-func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis, anchors stdAnchors) []*stdOnce {
+func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis) []*stdOnce {
 	var out []*stdOnce
 	add := func(recv string, ob *ast.OnceBinding) {
 		o := &stdOnce{

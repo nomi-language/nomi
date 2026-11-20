@@ -1040,13 +1040,6 @@ func stdStructIndex(d *typeDef) (int, bool) {
 // declaration NODE each spec was reached through, and the spec index under the
 // Nomi name.
 //
-// A free function rather than a gen method for opaqueAnchors' reason: the STDLIB
-// SIGNATURE pass (collectStdCandidates, via stdTypeKind) runs before any gen
-// exists and has to know whether the `DateTime` in
-// `DateTime.with_zone(d: DateTime, zone: String) -> Result<DateTime, Error>` is a
-// representable type. Two implementations of "is this the std type" is the drift
-// the identity rules exist to prevent, so there is one.
-//
 // IDENTITY ONLY. The shape check is stdStructValidated's, asked once against the
 // DECLARING module — see there for why an importer must not ask it, and note
 // that this is strictly stronger rather than a relaxation: a row that fails the

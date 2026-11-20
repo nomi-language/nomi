@@ -1969,9 +1969,9 @@
 // `NonEmptyList<Int>` is List<Int>'s kind (project's subtype arm, over the
 // checker's type for the annotation), and so is a type the checker solved
 // to one. In a std
-// signature, `BoundedRange<Int>` in `Generator.int`, it is the base's
-// signature kind at the written arguments (stdGenericRefinementKind),
-// which the shared lowering retains as it does a body over the base. A
+// signature, `BoundedRange<Int>` in `Generator.int`, it is the same
+// projection of the checker's type (projectShared), which the shared
+// lowering retains as it does a body over the base. A
 // literal of one
 // is checked by a function of no arguments that builds the literal and
 // calls the subtype's `try_from` instance at the literal's type
@@ -1991,7 +1991,7 @@
 // ir.Symbol.Impl), which the kept lowering keeps.
 //
 // A std signature that names a subtype, `Int.pow(n: Int, exp:
-// NonNegativeInt)`, has its base's kind (stdRefinementKind), a scalar, a
+// NonNegativeInt)`, has its base's kind (projectShared), a scalar, a
 // Decimal or a type std declares, and its host adapter takes the base's
 // value (internal/hostgen's shape of a subtype is its parent's). A
 // subtype of any other base, a collection or range at fixed arguments

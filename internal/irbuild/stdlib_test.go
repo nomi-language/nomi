@@ -121,9 +121,9 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		"int.Int.ShiftRight<NonNegativeInt, Int>.shift_right": "operator impl; see int.Int.ShiftLeft<NonNegativeInt, Int>.shift_left",
 
 		// A VM intrinsic the builder lowers by name (irsupervisor.go's
-		// supervisorSpawn). Its signature counts as scalar since shared std
-		// signatures admit a generic std host type at a concrete argument
-		// (its result, `Task<Unit>`; see stdgensig.go's genHostSigKind).
+		// supervisorSpawn). Its signature counts as scalar since a generic
+		// std host type at a concrete argument (its result, `Task<Unit>`)
+		// projects to a shared instance.
 		"supervisors.Supervisor.spawn": "a VM intrinsic lowered by name; the crossing needs the machine's supervisor, not an rt function",
 
 		// The Decimal operator impls, unbound for the reason the Int ones
@@ -225,8 +225,7 @@ func stdKeyClaimants(lib *std.StdLib) map[string]int {
 	sort.Strings(modules)
 	out := map[string]int{}
 	for _, module := range modules {
-		anchors := stdAnchorsOf(lib.Files[module])
-		for _, c := range collectStdCandidates(module, lib.Nodes[module], anchors) {
+		for _, c := range collectStdCandidates(module, lib.Nodes[module], lib.Files[module]) {
 			out[c.f.key]++
 		}
 	}
@@ -290,8 +289,7 @@ func stdKeyClaimantList(lib *std.StdLib) map[string][]*stdFunc {
 	sort.Strings(modules)
 	out := map[string][]*stdFunc{}
 	for _, module := range modules {
-		anchors := stdAnchorsOf(lib.Files[module])
-		for _, c := range collectStdCandidates(module, lib.Nodes[module], anchors) {
+		for _, c := range collectStdCandidates(module, lib.Nodes[module], lib.Files[module]) {
 			out[c.f.key] = append(out[c.f.key], c.f)
 		}
 	}
@@ -445,8 +443,7 @@ func TestStdlibIndexKeysCarryTheirReceiver(t *testing.T) {
 			// of it (programstd.go).
 			continue
 		}
-		anchors := stdAnchorsOf(lib.Files[module])
-		for _, c := range collectStdCandidates(module, lib.Nodes[module], anchors) {
+		for _, c := range collectStdCandidates(module, lib.Nodes[module], lib.Files[module]) {
 			f := c.f
 			// One: the entry this declaration's key resolves to must BE a
 			// declaration on this receiver. That is the overwrite check, and it
