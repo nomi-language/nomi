@@ -1653,13 +1653,26 @@ function leaveEditor(ta) {
 
 function tabHint(main) {
   // A span: the page's rule that spaces apart adjacent blocks in the
-  // content leaves spans alone.
+  // content leaves spans alone. It sits in the editor's header before the
+  // controls, and shows its sentence where the header has room for it and
+  // a "?" with the sentence as its tooltip where it has not (tour.css).
   const hint = document.createElement("span");
   hint.className = "nomi-tab-hint";
   hint.id = `nomi-tab-hint-${++tabHintCount}`;
   hint.setAttribute("aria-live", "polite");
-  hint.textContent = TAB_HINT;
-  main.append(hint);
+  const text = document.createElement("span");
+  text.className = "nomi-tab-hint-text";
+  text.textContent = TAB_HINT;
+  const mark = document.createElement("span");
+  mark.className = "nomi-tab-hint-mark";
+  mark.title = TAB_HINT;
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = "?";
+  hint.append(text, mark);
+  const bar = main.querySelector(".nomi-bar");
+  const controls = bar && bar.querySelector(":scope > .nomi-live-controls");
+  if (controls) controls.before(hint);
+  else (bar || main).append(hint);
   return hint;
 }
 

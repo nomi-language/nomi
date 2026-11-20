@@ -777,15 +777,21 @@ pre.nomi-tour {
   min-width: 0;
   background: var(--tour-bg);
 }
-/* How to leave an editor by keyboard (tabKeys in tour-client.mjs): a line
-   of its own under the code, shown while an editable editor has focus. It
-   keeps its line when hidden, so the code never sits under it, the block
-   does not change height on focus, and a screen reader hears it change. */
+/* How to leave an editor by keyboard (tabKeys in tour-client.mjs): in the
+   editor's header, in the free space before its controls, shown while an
+   editable editor has focus. Where that space holds the sentence it shows
+   the sentence; where it does not, a "?" whose tooltip is the sentence. It
+   never sits over the code and adds no line. It stays rendered when hidden,
+   so a screen reader hears it change. */
 .nomi-tab-hint {
-  display: block;
-  flex: 0 0 auto;
-  padding: 0.15em 0.75em 0.3em;
+  flex: 999 1 0;
+  align-self: center;
+  min-width: 1.6em;
+  container-type: inline-size;
+  overflow: hidden;
+  padding: 0 0.6em;
   text-align: right;
+  white-space: nowrap;
   color: color-mix(in srgb, var(--tour-fg) 72%, transparent);
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
   font-size: 0.7em;
@@ -794,8 +800,44 @@ pre.nomi-tour {
   pointer-events: none;
   transition: opacity 120ms ease-out;
 }
+/* The header's other parts are appended as the block is built, in any
+   order: the hint comes after them and the controls last. */
+.nomi-bar > .nomi-tab-hint {
+  order: 1;
+}
+.nomi-bar > .nomi-live-controls {
+  order: 2;
+}
+/* Clipped, not removed, so the editor's description still reads it. */
+.nomi-tab-hint-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.nomi-tab-hint-mark {
+  display: inline-block;
+  width: 1.5em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  text-align: center;
+  cursor: help;
+}
+@container (min-width: 37em) {
+  .nomi-tab-hint-text {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .nomi-tab-hint-mark {
+    display: none;
+  }
+}
 .nomi-main:has(textarea.nomi-src:focus:not([readonly])) .nomi-tab-hint {
   opacity: 1;
+  pointer-events: auto;
 }
 /* The frame Esc moves focus to (leaveEditor in tour-client.mjs). */
 .nomi-main:focus-visible {
