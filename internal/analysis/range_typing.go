@@ -214,7 +214,7 @@ func (c *checker) callRange(call *ast.Call, piped ast.Node, fam *numericFamily, 
 	case name == "clamp" && len(args) == 2 && ofam == fam:
 		// `Comparable.clamp` takes a ClosedRange, whose start is at most
 		// its end, so the result is min(max(v, start), end).
-		start, end, ok := closedRangeEnds(args[1])
+		start, end, ok := c.closedRangeEnds(args[1])
 		if !ok {
 			return numRange{}, false
 		}
@@ -325,14 +325,14 @@ var rangeOwners = map[string]*numericFamily{
 // closedRangeEnds is the start and end of n, a ClosedRange written as
 // `a..=b`, or as `Range.from(a)`, which has no end. ok is false for a
 // range of any other form, a binding among them.
-func closedRangeEnds(n ast.Node) (start, end ast.Node, ok bool) {
+func (c *checker) closedRangeEnds(n ast.Node) (start, end ast.Node, ok bool) {
 	switch v := ungroupExpr(n).(type) {
 	case *ast.RangeLit:
 		if v.Start != nil && v.End != nil && v.Inclusive {
 			return v.Start, v.End, true
 		}
 	case *ast.Call:
-		if owner, name := stdCallee(v); owner == "Range" && name == "from" && len(v.Args) == 1 {
+		if owner, name := c.stdCallee(v); owner == "Range" && name == "from" && len(v.Args) == 1 {
 			if a := valueOfArg(v.Args[0]); a != nil {
 				return a, nil, true
 			}

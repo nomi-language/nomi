@@ -132,21 +132,10 @@ func (c *checker) bindingType(sym *Symbol) Type {
 	return sym.Type
 }
 
-// isIterIsEmpty reports whether callee names std's `Iter.is_empty`. A
-// program cannot declare its own `Iter`.
+// isIterIsEmpty reports whether callee names std's `Iter.is_empty`, by the
+// declaration it reaches (stdFuncNamed).
 func (c *checker) isIterIsEmpty(callee ast.Node) bool {
-	switch f := ungroupExpr(callee).(type) {
-	case *ast.FieldAccess:
-		if f.Field == nil || f.Field.Name != "is_empty" {
-			return false
-		}
-		owner, ok := f.Object.(*ast.TypeIdent)
-		return ok && owner != nil && owner.Name == "Iter"
-	case *ast.Ident:
-		sym := resolvedSymbol(c.fa.References[Pos{Line: f.Line, Col: f.Col}])
-		return sym != nil && sym.Kind == SymbolFunction && sym.OwningType == "Iter" && sym.Name == "is_empty"
-	}
-	return false
+	return c.fa.stdFuncNamed(callee) == iterOwnerFunc("is_empty")
 }
 
 // emptinessFact is what `x == empty` or `x != empty` proves, with empty

@@ -380,7 +380,16 @@
 // arguments do not share one. A module checked from its text reaches the
 // shared parse of itself too (an attached test's `import std::hex` in
 // std/hex), which its program keeps beside the edited one for this
-// (Program.reachedFiles).
+// (Program.reachedFiles). A check that treats a std function specially
+// reads this identity, never the name a call is written with, so an
+// alias of the owner (`import std::iter.{Iter as Seq}`) reaches the rule
+// and another type imported under the owner's name (`import
+// std::random.{Generator as Iter}`) does not: which callbacks may `break`
+// and `continue` (iterCallbackSlots, read from the record), and, while the
+// call is still being checked, a stateless `Iter.loop`, `Iter.is_empty`'s
+// narrowing and the element ranges a callback takes (stdFuncNamed, the
+// declaration behind the reference at the callee's name, which needs the
+// program's std files: Program.reachedFiles).
 // A call of an interface's function whose receiver's type is known where
 // it is checked names the impl block it reaches (Callee.Impl,
 // impl_reached.go) and the function that runs there: the block's `fn`, a

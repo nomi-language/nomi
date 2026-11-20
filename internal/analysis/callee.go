@@ -418,6 +418,34 @@ func (fa *FileAnalysis) CalleeOf(funcNode ast.Node) Callee {
 	return fa.complete(funcNode, fa.calleeAt(funcNode))
 }
 
+// stdFuncNamed is the std function funcNode, a call's callee, names: the
+// declaration behind the reference the checker recorded at its name, by
+// its identity (StdFuncOf), as the call's record will carry it
+// (Callee.Std) for a function no impl the checker chose replaces. A check
+// asks it of a call it is still checking, before the record is made; what
+// decides is the declaration, never the name the call is written with, so
+// `Seq.map` under `import std::iter.{Iter as Seq}` is `Iter.map` and
+// `Iter.map` under `import std::random.{Generator as Iter}` is not. The
+// zero StdFunc for a callee that names no std function, and for any callee
+// of a file with no program yet, whose std files it cannot read
+// (StdFuncOf): a check during the build is one.
+func (fa *FileAnalysis) stdFuncNamed(funcNode ast.Node) StdFunc {
+	pos, named := calleeKey(ungroupExpr(funcNode))
+	if !named {
+		return StdFunc{}
+	}
+	ref := fa.References[pos]
+	if ref == nil {
+		return StdFunc{}
+	}
+	base := resolveRef(ref)
+	if base.Kind != SymbolFunction || base.SourceFile != "" {
+		// A program's own function, whose file has a path.
+		return StdFunc{}
+	}
+	return fa.StdFuncOf(base.Node)
+}
+
 // calleeAt is CalleeOf before the std identity is read.
 func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	if _, self := funcNode.(*ast.SelfExpr); self {
