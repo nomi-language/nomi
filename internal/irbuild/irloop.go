@@ -268,6 +268,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// state of a type parameter, which names no kind there; it takes
 		// the starting state's, and noteUnrecordedKind counts it.
 		var ok bool
+		// kindInvalid: lookup — a record project maps to no kind is counted as no record.
 		if sk, ok = bl.g.recordedKind(t); !ok || sk == kindInvalid {
 			bl.noteUnrecordedKind("Iter.loop state", t)
 			if seed, sk, _, ok = bl.lower(from); !ok {
