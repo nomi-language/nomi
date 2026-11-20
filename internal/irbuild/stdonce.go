@@ -152,18 +152,15 @@ func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis,
 // One slot rather than byType's overload set: a `once` takes no arguments, so
 // there is nothing for a reference to select on.
 //
-// A collision KEEPS THE FIRST rather than refusing both, which is the opposite
-// of addOverload and deliberately so. addOverload refuses because two functions
-// with the same parameter kinds are genuinely indistinguishable at a call site,
-// so picking one would answer by map arrival order. Here a collision is not
-// reachable at all: two `once`s of one name in one impl block is an analyzer
-// error, and two modules cannot share a spelling because the spelling carries
-// the receiver TYPE and a type is declared in one module. So an `ambiguous
-// stdlib once binding` key would be a refusal with a structurally empty
-// population — a name in the report that nothing can ever produce — and this
-// repo has already paid for one guard that could not fire. Keeping the first is
-// declareOnces' own answer for the same unreachable case, and it leaves one
-// binding per spelling.
+// A collision KEEPS THE FIRST, in lowering order. Within one module there is
+// none: two `once`s of one name in one impl block is an analyzer error. Two
+// modules can collide, because the spelling carries the receiver type's NAME
+// and several modules declare a type of one name (18 declare an `Error`;
+// std/http and std/process each declare a `Status`). No two std modules
+// declare a `once` of one spelling today, and nothing holds that: if two did,
+// a reference to the later module's binding would read the earlier one's.
+// Functions are found by identity (stdlibIndex.byID), which carries the
+// module; a type-qualified `once` is still found by spelling.
 func (x *stdlibIndex) addOnce(o *stdOnce) {
 	if x.byOnce == nil {
 		return
