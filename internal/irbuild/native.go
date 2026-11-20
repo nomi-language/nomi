@@ -1003,17 +1003,12 @@ type gen struct {
 	// nodes is the module's checked AST, held so the type table can be built
 	// on demand from another file's resolution rather than only in order.
 	nodes []ast.Node
-	// typeParamNames is every TYPE VARIABLE any declaration in this module
-	// introduces, gathered lazily and only when a refusal has to decide
-	// whether an unresolvable name is a type parameter or a typo. Nil until
-	// then, because most modules never ask. See sigreason.go.
-	typeParamNames map[string]bool
 	// nestedTypeKeys maps a type name this module declares in a NESTED position
 	// — inside a `test` body, a function body, any block — onto the tally key
 	// that declaration's OWN refusal carries, and "" when two nested
-	// declarations of one name disagree on it. Gathered lazily beside
-	// typeParamNames and only when an unresolvable type name has to be told
-	// apart from a name nothing declares at all. See sigreason.go.
+	// declarations of one name disagree on it. Gathered lazily, and only
+	// when an unresolvable type name has to be told apart from a name
+	// nothing declares at all. See sigreason.go.
 	nestedTypeKeys map[string]string
 	// implEmitting is the impl block whose item `implFunc` is currently
 	// lowering, or nil outside one.

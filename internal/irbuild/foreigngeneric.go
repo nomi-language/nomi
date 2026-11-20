@@ -1,10 +1,6 @@
 package irbuild
 
-import (
-	"strings"
-
-	"github.com/nomi-language/nomi/internal/analysis"
-)
+import "github.com/nomi-language/nomi/internal/analysis"
 
 // A monomorphized instance of another file's generic template: `Holder<Int>`
 // where `pub enum Holder<T>` is declared in a sibling file.
@@ -121,27 +117,6 @@ type foreignTemplateRef struct {
 	tpl *genericTemplate
 }
 
-// foreignTemplate resolves `<qualifier>.<Name>` to the template the qualified
-// module declares under that name, and a bare `Name` to the template a
-// selective import (`import span.Span`) binds it to.
-//
-// Through `moduleQualifiedOwner` and `foreignOwner`, the same doors a
-// non-generic type goes through, so an ALIASED import and a re-export facade
-// reach the template by the declaration the analyzer resolved rather than by
-// the spelling — modulequaltype.go's rule, applied to a generic declaration.
-func (g *gen) foreignTemplate(name string) (foreignTemplateRef, bool) {
-	if g.reg == nil {
-		return foreignTemplateRef{}, false
-	}
-	var o *typeOwner
-	if dot := strings.LastIndex(name, "."); dot < 0 {
-		o = g.foreignOwner(name)
-	} else if dot > 0 && dot < len(name)-1 {
-		o = g.moduleQualifiedOwner(name[:dot], name[dot+1:])
-	}
-	return g.foreignTemplateOf(o)
-}
-
 // foreignTemplateAt resolves the template another user file declares as
 // `name`, where that file is the one whose analyzer origin is `origin`: the
 // template of an instance the CHECKER solved at a position the program never
@@ -176,20 +151,15 @@ func (g *gen) foreignTemplateOf(o *typeOwner) (foreignTemplateRef, bool) {
 	return foreignTemplateRef{src: src, tpl: tpl}, true
 }
 
-// instantiateForeign builds `tpl<args>` in the OWNER's gen and mirrors the
-// result here.
+// instantiateForeignAt builds `tpl<args>` in the OWNER's gen and mirrors the
+// result here, with types, the checker's types for args or nil, which the
+// owner's instance carries.
 //
 // The arguments are this gen's kinds, so each is handed to the owner through
 // importKind, as a cross-file generic function's arguments are
 // (siblinggeneric.go): a scalar is itself there, and `Box<Inner>` over this
 // file's own `Inner` is the owner's mirror of `Inner`, which importKind
 // resolves back to this file's def when the instance's fields come home.
-func (g *gen) instantiateForeign(ref foreignTemplateRef, args []kind) (kind, bool) {
-	return g.instantiateForeignAt(ref, args, nil)
-}
-
-// instantiateForeignAt is instantiateForeign with types, the checker's types
-// for args or nil, which the owner's instance carries.
 func (g *gen) instantiateForeignAt(ref foreignTemplateRef, args []kind, types []analysis.Type) (kind, bool) {
 	there := make([]kind, len(args))
 	for i, a := range args {
@@ -203,7 +173,13 @@ func (g *gen) instantiateForeignAt(ref foreignTemplateRef, args []kind, types []
 		}
 		there[i] = k
 	}
-	k, built := ref.src.genericInstance(ref.tpl, there, types)
+	return g.instantiateThere(ref, there, types)
+}
+
+// instantiateThere is instantiateForeignAt for args that are already the
+// owner's kinds.
+func (g *gen) instantiateThere(ref foreignTemplateRef, args []kind, types []analysis.Type) (kind, bool) {
+	k, built := ref.src.genericInstance(ref.tpl, args, types)
 	if !built || k.def == nil {
 		return kindInvalid, false
 	}

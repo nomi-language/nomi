@@ -64,9 +64,9 @@ import (
 // A qualified interface (`store.Store` where `Store` is an `interface`) is not
 // a type mirror: `foreignOwner`'s rule is that a type lookup never comes back
 // holding an interface, since a type mirror's layout and tags mean nothing
-// for one. It resolves instead through moduleQualifiedIface, to the interface
-// mirror the bare imported name reaches (foreignIface), so `db: sql.Conn` and
-// `db: Conn` are one existential.
+// for one. It resolves instead, by the interface the checker recorded, to
+// the interface mirror the bare imported name reaches (foreignIface), so
+// `db: sql.Conn` and `db: Conn` are one existential.
 
 // moduleQualifiedType resolves `<qualifier>.<Name>` to this gen's mirror of
 // the declaration the qualifier's module exports under that name.
@@ -98,7 +98,6 @@ func (g *gen) moduleQualifiedType(qualifier, name string) (*typeDef, bool) {
 
 // moduleQualifiedOwner is the registry entry `<qualifier>.<name>` names,
 // WITHOUT minting a mirror or registering one.
-//
 func (g *gen) moduleQualifiedOwner(qualifier, name string) *typeOwner {
 	if g.reg == nil || g.fa == nil || g.fileUnit < 0 {
 		return nil
@@ -119,53 +118,45 @@ func (g *gen) typeOwnerIn(scope *analysis.Scope, name string) *typeOwner {
 	return o
 }
 
-// moduleQualifiedIface resolves `<qualifier>.<Name>` to this gen's def for
-// the interface the qualifier's module exports under that name, by
-// declaration node, as moduleQualifiedType does for a type. It answers for a
-// program's own modules and for the std modules lowered with the program
-// (programStdModules), which the registry holds; other std interfaces are
-// stdProgQualifiedIface's.
-func (g *gen) moduleQualifiedIface(t *ast.QualifiedType) (*ifaceDef, bool) {
-	qualifier, name, ok := qualifiedTypeParts(t)
-	if !ok {
-		return nil, false
-	}
-	return g.moduleQualifiedIfaceNamed(qualifier, name)
-}
-
 // qualifiedModuleIface is qualifiedStdIface for a program module's
 // interface an impl header names through its qualifier (`impl other.Shape
-// for Sq`), read through the qualifier's scope so a file's own interface
-// of the same name does not shadow it.
+// for Sq`): this gen's def of the interface the checker recorded for the
+// header (solvedIface), so a file's own interface of the same name does not
+// shadow it. It answers for a program's own modules and for the std modules
+// lowered with the program (programStdModules), which the registry holds.
+// A generic header (`impl other.Scale<Int> for Sq`) is the interface
+// template's to instantiate.
 func (g *gen) qualifiedModuleIface(te ast.TypeExpr) (*ifaceDef, bool) {
 	qt, isQualified := te.(*ast.QualifiedType)
-	if !isQualified {
+	if !isQualified || ast.IsPublic(qt.Module) {
 		return nil, false
 	}
-	qualifier, name, named := qualifiedTypeParts(qt)
-	if !named || ast.IsPublic(qualifier) {
+	if _, simple := qt.Member.(*ast.SimpleType); !simple {
 		return nil, false
 	}
-	return g.moduleQualifiedIfaceNamed(qualifier, name)
+	rec, _ := g.recordedTypeExpr(te)
+	it, isIface := analysis.ResolveClosed(rec).(*analysis.InterfaceType)
+	if !isIface {
+		return nil, false
+	}
+	return g.solvedIface(it.Origin, it.Name)
 }
 
 // moduleQualifiedIfaceOwner reports whether n, the owner of a reference
-// `<qualifier>.<Name>.member`, names an interface a program module exports
-// through a qualifier this body does not bind as a value.
+// `<qualifier>.<Name>.member`, names an interface a program module exports,
+// through a qualifier this body does not bind as a value: by the
+// declaration the checker resolved `Name` to.
 func (bl *irScalarBuilder) moduleQualifiedIfaceOwner(n ast.Node) bool {
 	fa, isFA := n.(*ast.FieldAccess)
 	if !isFA || fa.Field == nil {
 		return false
 	}
 	q, isIdent := ast.QualifierIdent(fa.Object)
-	if !isIdent {
+	if !isIdent || bl.namesLocal(q) {
 		return false
 	}
-	if bl.namesLocal(q) {
-		return false
-	}
-	_, ok := bl.g.moduleQualifiedIfaceNamed(q.Name, fa.Field.Name)
-	return ok
+	o := bl.g.ownerOfSymbol(bl.g.checkedRef(fa.Field.Line, fa.Field.Col))
+	return o != nil && o.isIface
 }
 
 // ifaceKey is the key the impls of the interface the file whose analyzer
@@ -268,9 +259,10 @@ func (g *gen) headerIface(te ast.TypeExpr) *analysis.InterfaceType {
 	return it
 }
 
-// moduleQualifiedIfaceNamed is moduleQualifiedIface reached from the two
-// segments of a call's owner (`storage.Store`, of `storage.Store.exists(s,
-// "x")`). The def is registered in g.ifaces under the dotted spelling, so the
+// moduleQualifiedIfaceNamed is this gen's def of the interface a program
+// module (or a std module lowered with the program) exports as
+// `<qualifier>.<Name>`, reached from the two segments of a call's owner
+// (`storage.Store`, of `storage.Store.exists(s, "x")`). The def is registered in g.ifaces under the dotted spelling, so the
 // type-qualified route (ifaceNamed) reaches the one mirror the bare imported
 // name reaches, defaults and all.
 func (g *gen) moduleQualifiedIfaceNamed(qualifier, name string) (*ifaceDef, bool) {
@@ -330,25 +322,6 @@ func (g *gen) moduleQualifiedDotted(name string) (*typeDef, bool) {
 	return g.moduleQualifiedType(name[:dot], name[dot+1:])
 }
 
-// qualifiedStdDef is the def of a std type named through a whole-module
-// import's qualifier (`random.Error`, the owner of `random.Error.OsEntropy{...}`),
-// identified by the analyzer's symbol in the qualifier's scope
-// (qualifiedStdKind), or nil. Not an arm of namedType, whose dotted answers
-// are this program's own declarations: dottedTypeQualifier reads a dotted
-// name found there as a namespaced owner, and a std module's qualifier is not
-// one.
-func (g *gen) qualifiedStdDef(name string) *typeDef {
-	dot := strings.LastIndex(name, ".")
-	if dot <= 0 || dot == len(name)-1 {
-		return nil
-	}
-	k, isStd := g.qualifiedStdKind(&ast.QualifiedType{Module: name[:dot], Member: &ast.SimpleType{Name: name[dot+1:]}})
-	if !isStd || k.tag != tagNamed || k.def == nil {
-		return nil
-	}
-	return k.def
-}
-
 // qualifiedTypeParts splits an *ast.QualifiedType into a qualifier and a plain
 // member name, declining anything else.
 //
@@ -371,146 +344,4 @@ func qualifiedTypeParts(t *ast.QualifiedType) (qualifier, name string, ok bool) 
 		return mod, rest + "." + st.Name, true
 	}
 	return t.Module, st.Name, true
-}
-
-// qualifiedStdKind is the kind `random.Error` names after `import std::random`: a
-// monomorphic std type reached through a whole-module import's qualifier,
-// reporting whether the name was one.
-//
-// The registry namespacedType consults holds the program's own declarations
-// only, and the std families' name lookups (stdEnumNamed, opaqueNamed, ...)
-// are anchored on names this file's scope binds, which a whole-module import
-// does not. The qualifier's scope does bind it, and the checker resolved the
-// symbol there to a type with a std origin, so the answer is that type's
-// projection: the same answer an inferred position over it gets.
-func (g *gen) qualifiedStdKind(t *ast.QualifiedType) (kind, bool) {
-	if gt, isGeneric := t.Member.(*ast.GenericType); isGeneric {
-		return g.qualifiedStdGenericKind(t.Module, gt)
-	}
-	qualifier, name, ok := qualifiedTypeParts(t)
-	if !ok {
-		return kindInvalid, false
-	}
-	sym := resolvedScopeSymbol(g.moduleScope(qualifier), name)
-	if sym == nil {
-		return kindInvalid, false
-	}
-	var origin string
-	switch ty := sym.Type.(type) {
-	case *analysis.StructType:
-		origin = ty.Origin
-	case *analysis.EnumType:
-		origin = ty.Origin
-	case *analysis.DistinctType:
-		origin = ty.Origin
-	case *analysis.InterfaceType:
-		// `sql.Conn`, `display.Display`: an existential over the std
-		// interface, as the bare name is.
-		origin = ty.Origin
-	case *analysis.PrimitiveType:
-		return g.qualifiedStdHostKind(sym)
-	default:
-		return kindInvalid, false
-	}
-	if !strings.HasPrefix(origin, "std/") {
-		return kindInvalid, false
-	}
-	k := g.project(sym.Type)
-	// kindInvalid: propagates — a std type with no representation is still the
-	// type the qualifier names, and typeOf's caller reports it.
-	return k, true
-}
-
-// qualifiedStdGenericKind is qualifiedStdKind for an instantiation,
-// `tasks.Task<Int>` or `channels.Channel<String>`: the qualifier's scope binds
-// the generic declaration, whose (Origin, Name) selects the std generic host
-// type or generic std struct the arguments instantiate, as an inferred
-// position over the same type does (genHostOfType, genStructOfType).
-func (g *gen) qualifiedStdGenericKind(qualifier string, gt *ast.GenericType) (kind, bool) {
-	sym := resolvedScopeSymbol(g.moduleScope(qualifier), gt.Name)
-	if sym == nil {
-		return kindInvalid, false
-	}
-	var origin string
-	switch ty := sym.Type.(type) {
-	case *analysis.StructType:
-		origin = ty.Origin
-	case *analysis.DistinctType:
-		origin = ty.Origin
-	case *analysis.EnumType:
-		// `maybe.Maybe<Int>`, `result.Result<Int, String>`: a prelude enum
-		// named through its std file's qualifier is the instance the bare
-		// name gives (typeOf), found by the declaration it binds.
-		return g.qualifiedPreludeKind(sym, gt)
-	default:
-		return kindInvalid, false
-	}
-	if !strings.HasPrefix(origin, "std/") {
-		return kindInvalid, false
-	}
-	args := make([]kind, len(gt.Params))
-	for i, p := range gt.Params {
-		args[i] = g.typeOf(p)
-	}
-	if k, ok := g.genHostOfType(origin, gt.Name, args); ok {
-		return k, true
-	}
-	if k, ok := g.genStructOfType(origin, gt.Name, args); ok {
-		return k, true
-	}
-	// kindInvalid: propagates — a std generic type this builder has no
-	// instance for is still the type the qualifier names, and typeOf's caller
-	// reports it.
-	return kindInvalid, true
-}
-
-// qualifiedPreludeKind is the prelude instance a qualified generic enum names
-// (`maybe.Maybe<Int>`): the declaration the qualifier's scope binds selects
-// the anchor, and the arguments instantiate it as typeOf's do. A
-// generic enum that is no prelude family is not answered here.
-func (g *gen) qualifiedPreludeKind(sym *analysis.Symbol, gt *ast.GenericType) (kind, bool) {
-	g.loadPreludes()
-	decl, isDecl := sym.Node.(*ast.EnumDef)
-	if !isDecl {
-		return kindInvalid, false
-	}
-	a, isPrelude := g.preludeByDecl[decl]
-	if !isPrelude {
-		return kindInvalid, false
-	}
-	if len(gt.Params) != len(a.spec.params) {
-		return kindInvalid, true
-	}
-	args := make([]kind, len(gt.Params))
-	for i, p := range gt.Params {
-		args[i] = g.typeOf(p)
-		// kindInvalid: propagates — typeOf's caller reports the annotation.
-		if args[i] == kindInvalid {
-			return kindInvalid, true
-		}
-	}
-	return g.preludeInstance(a, args), true
-}
-
-// qualifiedStdHostKind is qualifiedStdKind for a monomorphic std `host type`
-// (`supervisors.Supervisor`), whose solved type is a *PrimitiveType: an
-// analyzer singleton by pointer, as stdHostAnchors identifies one, and an
-// origin row by the type's own (Origin, Name), which a user's own host type of
-// the same name does not share.
-func (g *gen) qualifiedStdHostKind(sym *analysis.Symbol) (kind, bool) {
-	p, _ := sym.Type.(*analysis.PrimitiveType)
-	for i := range stdHostSpecs {
-		s := &stdHostSpecs[i]
-		switch {
-		case s.prim != nil:
-			if sym.Type == analysis.Type(s.prim) {
-				return stdHostKind(i), true
-			}
-		case s.origin != "":
-			if p != nil && p.Origin == s.origin && p.Name_ == s.nomi {
-				return stdHostKind(i), true
-			}
-		}
-	}
-	return kindInvalid, false
 }

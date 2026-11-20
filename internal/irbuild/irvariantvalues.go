@@ -2,6 +2,7 @@ package irbuild
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -676,7 +677,9 @@ func (g *gen) variantOwnerDef(owner ast.Node) *typeDef {
 }
 
 // stdQualifiedOwnerDef is the std type a `mod.Type` qualifier names through a
-// whole-module import (qualifiedStdDef), or nil.
+// whole-module import (`random.Error`, the owner of
+// `random.Error.OsEntropy`), by the declaration the checker resolved `Type`
+// to (typeDeclDef), or nil.
 func (bl *irScalarBuilder) stdQualifiedOwnerDef(n ast.Node) *typeDef {
 	q, isFA := n.(*ast.FieldAccess)
 	if !isFA || q.Field == nil {
@@ -686,7 +689,11 @@ func (bl *irScalarBuilder) stdQualifiedOwnerDef(n ast.Node) *typeDef {
 	if !isIdent || bl.namesLocal(mod) {
 		return nil
 	}
-	return bl.g.qualifiedStdDef(mod.Name + "." + q.Field.Name)
+	sym := bl.g.checkedRef(q.Field.Line, q.Field.Col)
+	if sym == nil || !strings.HasPrefix(originOfType(sym.Type), "std/") {
+		return nil
+	}
+	return bl.g.typeDeclDef(sym)
 }
 
 func (bl *irScalarBuilder) variantValue(at ast.Node, d *typeDef, v *variantDef, args []ir.Temp, pure bool) (ir.Temp, kind, bool, bool) {

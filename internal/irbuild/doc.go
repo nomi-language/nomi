@@ -1477,9 +1477,14 @@
 // where `Hours` is a function of `Day` beside a namespaced `Day.Hours`, is
 // the function's call.
 //
-// What still resolves a written name (`namedType`): sigreason.go's refusal
-// walk, which names why a type has no kind, and the owner of a
-// type-qualified call (`qualifierKind`). Whether a dotted chain in
+// What still resolves a written name: the owner a respelled copy of a
+// call is written with (`irKindOwnerName`, through `namedType`), and the
+// owner of a type-qualified call (`qualifierKind`). Why a written type has
+// no kind is named from the type the checker recorded for it, the record
+// typeOf reads (sigreason.go's refusal walk). An impl block's receiver is
+// the type the checker recorded for it: the template it names
+// (`receiverTemplate`) and which of its arguments are the block's type
+// parameters (`receiverTypeParamNames`). Whether a dotted chain in
 // expression position (`Probe.Reading.Steady`, `shapes.Colour.Red`) names
 // a type is the checker's reference at its last name
 // (`dottedTypeQualifier`, `dottedTypeRef`). A generic struct literal's,

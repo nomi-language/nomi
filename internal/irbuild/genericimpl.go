@@ -328,8 +328,8 @@ func (g *gen) instanceMeetsWhere(ib *ast.ImplBlock, tpl *genericTemplate, d *typ
 //
 // # Why this arm has to exist
 //
-// genericRefusal already has an arm for a WALLED template (`tpl.why != ""`) and
-// one for a failing type ARGUMENT (genericArgRefusal). Per-instance impl
+// recordedTypeRefusal already has an arm for a WALLED template (`tpl.why !=
+// ""`) and one for a failing type ARGUMENT (partRefusal). Per-instance impl
 // registration creates a third case neither answers: every argument resolves,
 // the template is admitted, and the INSTANCE still declined -- because one of its
 // impl blocks did.
@@ -366,16 +366,17 @@ func (g *gen) genericInstRefusal(t *ast.GenericType, tpl *genericTemplate) (stri
 }
 
 // isGenericImplTemplate reports whether ib is an impl block this file owns --
-// one whose receiver names a generic template that admitted it.
+// one whose receiver names, by the type the checker recorded for it
+// (receiverTemplate), this file's generic template, which admitted it.
 //
 // Asked by implDecl, which must lower and refuse nothing for such a block. The
 // membership test is the template's own `impls` list and not a re-derivation
-// from the receiver spelling, because the two could disagree: a template walled
+// from the receiver, because the two could disagree: a template walled
 // by collectGenericImpls keeps its blocks out of the list, and those blocks must
-// keep reporting at their own position. A spelling test would silence them.
+// keep reporting at their own position. A receiver test would silence them.
 func (g *gen) isGenericImplTemplate(ib *ast.ImplBlock) bool {
-	tpl := g.genericTemplates[implReceiverBaseName(ib.Receiver)]
-	if tpl == nil || tpl.why != "" {
+	tpl, foreign, ok := g.receiverTemplate(ib)
+	if !ok || foreign || tpl.why != "" {
 		return false
 	}
 	for _, it := range tpl.impls {
@@ -524,7 +525,7 @@ func (g *gen) implRecvTypedArgs(og *gen, ref ast.Node, ib *ast.ImplBlock, n int)
 	if !ok || len(gt.Params) != n {
 		return nil, nil, false
 	}
-	names := analysis.ReceiverTypeParamNames(ib.Receiver, og.declaresTypeName)
+	names := og.receiverTypeParamNames(ib)
 	out := make([]kind, n)
 	var types []analysis.Type
 	for i, p := range gt.Params {

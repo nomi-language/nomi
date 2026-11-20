@@ -97,8 +97,11 @@ func (bl *irScalarBuilder) namedQualCall(t *ast.Call, fa *ast.FieldAccess) (ir.T
 	// is_big)`) is widened to its signalling form as typeQualCall widens a
 	// positional one, before it is lowered here.
 	ti, typeOwner := fa.Object.(*ast.TypeIdent)
-	signalOwner := typeOwner && len(names) == 2 && bl.signallingOwner(ti.Name, fa.Field.Name) &&
-		(ti.Name != "Iter" || !irSeededIterMethod(fa.Field.Name))
+	signalOwner := false
+	if typeOwner && len(names) == 2 {
+		_, key := bl.qualRoute(t, ti, fa.Field.Name)
+		signalOwner = irSignallingCallback(key) && !irSeededIterMethod(key.Method)
+	}
 	for _, i := range plan.order {
 		a := argExpr(t.Args[i])
 		if signalOwner && plan.slots[i] == 1 {
