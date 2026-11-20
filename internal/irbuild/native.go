@@ -298,16 +298,9 @@ type local struct {
 type gen struct {
 	// dc is the decline census of the lowering this gen builds in, which
 	// every gen of that lowering shares and no other lowering does.
-	dc *declineCensus
-	// synthTypeExprs holds the types of the type expressions of code the
-	// builder writes for a block-local declaration and the checker never
-	// checks (noteSynthTypeExprs), which recordedTypeExpr reads beside the
-	// checker's own records.
-	synthTypeExprs map[ast.TypeExpr]analysis.Type
-	// synthPatternVariants is PatternVariants for the same code.
-	synthPatternVariants map[ast.TypeExpr]string
-	nomiPath             string
-	pkg                  string
+	dc       *declineCensus
+	nomiPath string
+	pkg      string
 	// stdUnlowered names, for a stdlib gen, each function whose body the IR
 	// did not lower, with the reason. See irnative.go.
 	stdUnlowered map[string]string

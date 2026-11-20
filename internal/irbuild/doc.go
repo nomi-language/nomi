@@ -666,17 +666,17 @@
 // *Interface values*), and `ordering` declines one a generic body reaches
 // at an interface value.
 //
-// Two sites lower bodies the checker never checked, and mark them so
-// (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count, with
-// `madeIdent`'s, "What a name names"): the
-// universal Debug of a type declared inside a body, which
-// blocklocaltype.go synthesizes because an impl cannot name such a type,
-// and parse_fields' per-field `F.parse(text)` over an anonymous struct,
-// whose F irparsefields.go chooses from the field's kind because the
-// checker checks `P.parse_fields` once, generically. A call in marked code
-// has no record and is reached by its spelled owner. Removing the first
-// needs the checker to check a block-local type's synthesized impl in its
-// block's scope; the second, records the checker makes per instance.
+// One site lowers a body the checker never checked, and marks it so
+// (`markUnchecked`; TestNameLookupsOnlyGoDown holds the count, with
+// `madeIdent`'s, "What a name names"): parse_fields' per-field
+// `F.parse(text)` over an anonymous struct, whose F irparsefields.go
+// chooses from the field's kind because the checker checks
+// `P.parse_fields` once, generically. A call in marked code has no record
+// and is reached by its spelled owner. Removing it needs records the
+// checker makes per instance. The universal Debug of a type declared
+// inside a body is written and checked by the front end, as a
+// module-level type's is: the checker checks it in the declaring block
+// (analysis.FileBodies.BlockDebug), and blocklocaltype.go registers it.
 // TestNameLookupsOnlyGoDown counts the functions and table reads that go
 // by name, and the counts only go
 // down. TestASTConstructionSitesOnlyGoDown counts the AST nodes the
@@ -1330,8 +1330,7 @@
 // holds, since std's own lowerings are not counted.
 // The kind of a written type is the projection of the type the checker
 // recorded for that type expression (`typeOf`, over `recordedTypeExpr`,
-// which reads srcFA's TypeExprTypes, or the types of the universal Debug
-// the builder writes for a block-local declaration, `synthTypeExprs`), and
+// which reads srcFA's TypeExprTypes), and
 // `project` is the builder's one conversion of a checker type to a kind
 // (TestProjectNamesEveryTypeKind holds it to every kind of
 // analysis.Type). With no gen (`projectShared`) it answers the types every
@@ -1343,8 +1342,7 @@
 // symbol's type (`paramKind`, for a declared function's and a lambda's
 // alike). A pattern's kind is the projection of its record in
 // PatternTypes (`patternKind`), and the variant a pattern's head names is
-// its record in PatternVariants (`patternVariant`, or `synthPatternVariants`
-// for the block-local universal Debug): a destructuring parameter, a `case`
+// its record in PatternVariants (`patternVariant`): a destructuring parameter, a `case`
 // arm, a binding's `else` and a distinct sub-pattern look no head up by
 // name. A sibling's or std module's type the projection reaches is found by
 // its declaration node (`siblingOwner`, `siblingIfaceOwner`, resolving the

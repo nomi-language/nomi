@@ -42,8 +42,8 @@ var maxCallRouteSites = map[string]int{
 	string(viaStdIfaceDefault) + callMade:    2,
 	// `Debug.inspect(x)`, most of them in derived Debug bodies.
 	string(viaSynthDebugRender) + callWritten: 156,
-	string(viaSynthDebugRender) + callDerived: 685,
-	string(viaSynthDebugRender) + callMade:    5,
+	string(viaSynthDebugRender) + callDerived: 696,
+	string(viaSynthDebugRender) + callMade:    0,
 	// std's intrinsic owners.
 	string(viaChannelArm) + callWritten:    57,
 	string(viaChannelArm) + callMade:       1,

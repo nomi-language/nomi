@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -302,7 +301,19 @@ const (
 	// with some file's own synthesized impl.
 	synthOriginPrelude
 	synthOriginEnd
+	// synthOriginBlock is the universal Debug of a type declared in a body
+	// (synthesizeBlockDebug), indexed by the declaration's place among the
+	// file's block-local types in the order its bodies are walked. It has
+	// the one slot the three regions leave over (synthSlotCount is not a
+	// multiple of synthOriginEnd), synthBlockLines lines per declaration.
+	synthOriginBlock = synthOriginEnd
 )
+
+// synthBlockLines is how many lines of the leftover slot one block-local
+// type's Debug takes: one line holds 16383 nodes. synthLineStride /
+// synthBlockLines declarations fit, and the modulo in synthSlot keeps a
+// file with more inside the band.
+const synthBlockLines = 16
 
 // synthKind names which impl is being synthesized for one site. One slot per
 // kind, so a type that derives four protocols gets four disjoint ranges and no
@@ -332,6 +343,10 @@ const synthKindCount = int(synthKindEnd)
 // synthSlot is the whole scheme: a base line that is a pure function of what
 // is being synthesized and nothing else.
 func synthSlot(origin synthOrigin, index int, k synthKind) int {
+	if origin == synthOriginBlock {
+		last := synthLineBase + (synthSlotCount-1)*synthLineStride
+		return last + (index%(synthLineStride/synthBlockLines))*synthBlockLines
+	}
 	slot := int(origin)*synthRegionSize + (index%synthIndexCap)*synthKindCount + int(k)
 	return synthLineBase + slot*synthLineStride
 }
@@ -630,73 +645,46 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 	return out
 }
 
-// UniversalDebugTypes is the type each type expression of impls resolves
-// to, where impls is what SynthesizeUniversalDebug writes for the
-// declaration named name and t is the checker's type for that
-// declaration: name is t (at the arguments written, for a generic one),
-// a type parameter of t is its TypeParam_, and a primitive's name is the
-// primitive. variants holds what PatternVariants would for its patterns:
-// each head `name.V` names t's variant V. The builder lowers that impl for
-// a type a block declares, which no impl the checker checks can name, and
-// reads these as it reads TypeExprTypes and PatternVariants.
-func UniversalDebugTypes(impls []ast.Node, name string, t Type) (types map[ast.TypeExpr]Type, variants map[ast.TypeExpr]string) {
-	params := map[string]*TypeParam_{}
-	var defs []*TypeParam_
-	switch d := t.(type) {
-	case *StructType:
-		defs = d.TypeParamDefs
-	case *EnumType:
-		defs = d.TypeParamDefs
-	case *DistinctType:
-		defs = d.TypeParamDefs
+// synthesizeBlockDebug is the universal Debug SynthesizeUniversalDebug
+// writes for a module-level declaration, written for decl, a struct, enum
+// or distinct type declared in a body, which no impl can name. index is
+// decl's place among the block-local types of its file, which gives its
+// positions (synthOriginBlock). The builder resolves it in decl's block
+// and the checker checks it there (FileBodies.BlockDebug). It answers nil
+// for a distinct refinement, whose Debug is its base's.
+func synthesizeBlockDebug(decl ast.Node, index int) *ast.ImplBlock {
+	if _, ok := typeDeclName(decl); !ok || isDistinctRefinementDecl(decl) {
+		return nil
 	}
-	for _, p := range defs {
-		params[p.Name_] = p
-	}
-	out := map[ast.TypeExpr]Type{}
-	variants = map[ast.TypeExpr]string{}
-	var resolve func(te ast.TypeExpr) Type
-	resolve = func(te ast.TypeExpr) Type {
-		var r Type
-		switch n := te.(type) {
-		case *ast.QualifiedType:
-			if member, isSimple := n.Member.(*ast.SimpleType); isSimple && n.Module == name {
-				if et, isEnum := t.(*EnumType); isEnum && findVariant(et, member.Name) != nil {
-					variants[te] = member.Name
-				}
-			}
-		case *ast.SimpleType:
-			if p, isParam := params[n.Name]; isParam {
-				r = p
-			} else if n.Name == name && len(defs) == 0 {
-				r = t
-			} else if p, isPrim := primitiveTypes[n.Name]; isPrim {
-				r = p
-			}
-		case *ast.GenericType:
-			args := make([]Type, len(n.Params))
-			for i, a := range n.Params {
-				args[i] = resolve(a)
-			}
-			if n.Name == name && len(args) == len(defs) && !slices.Contains(args, nil) {
-				r = instantiateNominal(t, args)
-			}
+	site := synthSite{origin: synthOriginBlock, index: index}
+	site.line, site.col = declPos(decl)
+	site.wrapping = wrappingDistincts(typeDeclsInNodeList([]ast.Node{decl}))
+	for _, n := range synthesizeAutoDebug(decl, site) {
+		if ib, ok := n.(*ast.ImplBlock); ok {
+			return ib
 		}
-		if r != nil {
-			out[te] = r
-		}
-		return r
 	}
-	for _, n := range impls {
-		ast.Inspect(n, func(m ast.Node) bool {
-			if te, ok := m.(ast.TypeExpr); ok {
-				resolve(te)
-				return false
+	return nil
+}
+
+// blockDebugImpls is the universal Debug of each type a body among nodes
+// declares (FileBodies.BlockDebug), in source order: derived bodies that
+// the checker's passes over a file's calls and VerifyElaboration cover as
+// they cover a module-level type's.
+func blockDebugImpls(fa *FileAnalysis, nodes []ast.Node) []ast.Node {
+	var out []ast.Node
+	if len(fa.BlockDebug) == 0 {
+		return nil
+	}
+	for _, top := range nodes {
+		ast.Inspect(top, func(n ast.Node) bool {
+			if impl := fa.BlockDebug[n]; impl != nil {
+				out = append(out, impl)
 			}
 			return true
 		})
 	}
-	return out, variants
+	return out
 }
 
 // builderSynthesizeUniversalDebug is the per-builder shim for the

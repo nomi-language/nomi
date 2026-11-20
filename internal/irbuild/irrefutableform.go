@@ -35,10 +35,6 @@ const (
 	// irrefutableCarried: the record of the checked pattern a pattern the
 	// builder made stands for (carryPattern).
 	irrefutableCarried irrefutableClass = "carried from the checked pattern"
-	// irrefutableUnchecked: a pattern in code markUnchecked marks, the
-	// Debug the builder writes for a type a body declares, which the
-	// checker never checks. Only `_` and a name always match there.
-	irrefutableUnchecked irrefutableClass = "no record: code markUnchecked marks"
 	// irrefutableUnrecorded: any other pattern with no record, which no
 	// checked program reaches. Only `_` and a name always match there.
 	irrefutableUnrecorded irrefutableClass = "no record: a pattern the builder made"
@@ -50,7 +46,6 @@ const (
 var irrefutableClasses = map[irrefutableClass]bool{
 	irrefutableFromRecord: false,
 	irrefutableCarried:    false,
-	irrefutableUnchecked:  true,
 	irrefutableUnrecorded: true,
 }
 
@@ -68,11 +63,7 @@ func (g *gen) patternAlwaysMatches(p ast.Node) bool {
 		g.noteIrrefutable(p, irrefutableCarried)
 		return always
 	}
-	class := irrefutableUnrecorded
-	if g.unchecked[p] {
-		class = irrefutableUnchecked
-	}
-	g.noteIrrefutable(p, class)
+	g.noteIrrefutable(p, irrefutableUnrecorded)
 	switch p.(type) {
 	case *ast.WildcardPattern, *ast.IdentPattern:
 		return true
