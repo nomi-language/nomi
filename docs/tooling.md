@@ -664,7 +664,7 @@ Every key `nomi.toml` accepts:
 | `[capabilities.deps]` | `std_in_tests` | More effects dependencies may have in tests only. |
 | `[capabilities.deps]` | `go` | The dependencies whose Nomi code may bind Go. |
 | `[capabilities.deps]` | `go_in_tests` | More dependencies whose code may bind Go, in tests only. |
-| `[capabilities.deps]` | `entries_required` | Whether every dependency must have an entry. |
+| `[capabilities.deps]` | `entries_required` | Whether this file must hold an entry for every dependency. A dependency's own nomi.toml needs none. |
 | `[capabilities.deps.modules]` | a dependency's path | The effects that dependency's own files may have. |
 
 Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[capabilities]` tables, whose keys differ by a word, it says what each key holds instead, and a key directly under `[capabilities]` is an error that names the two tables. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
