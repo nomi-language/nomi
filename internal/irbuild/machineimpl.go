@@ -49,7 +49,7 @@ const (
 // (`a == b` in List's Equatable), which a call would reach again
 // (TestMachineImplsAreComplete). The others have one because the machine
 // computes what their body does (Int's compare, Unit's equal, Bool's
-// and its markers' derived impls, List's `+`, whose body calls `List.concat`;
+// derived impls, List's `+`, whose body calls `List.concat`;
 // TestMachineImplsComputeTheirBodies). Float's compare is
 // the one row whose operators differ from its body, as the spec says:
 // `<` over Floats is IEEE 754, and compare puts NaN highest (spec §5 *NaN
@@ -106,10 +106,8 @@ func machineImplTable() map[machineImpl]operatorRoute {
 
 		stdRow("std/bool", "Bool", "Equatable", "equal"):    routeNative,
 		stdRow("std/bool", "Bool", "Comparable", "compare"): routeNative,
-		// True and False are markers of one value each (the payloads
-		// `Bool.False(x)` binds), equal by their shape.
-		stdRow("std/bool", "True", "Equatable", "equal"):  routeStructural,
-		stdRow("std/bool", "False", "Equatable", "equal"): routeStructural,
+		stdRow("std/bool", "True", "Equatable", "equal"):    routeNative,
+		stdRow("std/bool", "False", "Equatable", "equal"):   routeNative,
 
 		stdRow("std/unit", "Unit", "Equatable", "equal"):       routeStructural,
 		stdRow("std/bytes", "Byte", "Equatable", "equal"):      routeStructural,

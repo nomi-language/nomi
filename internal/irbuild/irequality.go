@@ -53,7 +53,10 @@ func (bl *irScalarBuilder) equality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 		return bl.equalityCompare(t, op, ir.ValIface, lhs, rhs), true
 	case machine == routeNative && irScalarLeafKind(k):
 		return bl.equalityCompare(t, op, irParamShape(k), lhs, rhs), true
-	case form == analysis.OperatorStructural || machine == routeStructural:
+	case form == analysis.OperatorStructural || machine != routeUnset:
+		// By shape, and an impl the machine computes natively over a value
+		// it holds as no scalar: std/bool's True or False bound by
+		// `Bool.False(x)`, a marker of one value.
 		if v, ok := bl.shapeEquality(t, op, lhs, rhs, k); ok {
 			return v, true
 		}

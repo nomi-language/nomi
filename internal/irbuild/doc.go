@@ -383,7 +383,7 @@
 // one table keyed by the identity the record carries, `machineImpls`
 // (machineimpl.go): std's function (analysis.StdFunc) natively (Int's,
 // Float's, Decimal's and String's operators, Bool's derived impls) or by
-// shape (the Equatable of Unit, True, False, Byte, Bytes, Dynamic and the
+// shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
 // collections), and a derived Equatable by its interface and the form of
 // its type (an enum's or a distinct's, by shape). List's `+` is native
 // too: its impl calls `List.concat`, whose host operation `binary`
@@ -407,7 +407,8 @@
 // and a by-impl record of an impl `machineImpls` computes by shape), an
 // ir.Compare of the operands' shape or a comparison through their parts
 // (`shapeEquality`); by an impl the machine computes natively, an
-// ir.Compare of the scalar; by any other impl, a call of the one the
+// ir.Compare of the scalar, or by shape over a value held as no scalar
+// (True's or False's marker that `Bool.False(x)` binds); by any other impl, a call of the one the
 // record names (`implEquality`: the program's item, derived or written,
 // else std's function planned as the operator's call). The kind chooses
 // only the IR shape of a comparison by shape. An `==` the builder writes
