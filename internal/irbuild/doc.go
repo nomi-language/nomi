@@ -1625,10 +1625,11 @@
 // for a value held by its kind alone; a thunk for a value of a checker type
 // carries the interface function's result at it, analysis's
 // InterfaceResult), a tuple or record
-// literal with no position its parts' kinds, an `Iter.loop` whose state is
-// a type parameter of a body lowered for every type argument its starting
-// state's kind, and a region, a lambda, a
-// `concurrent` body and a collection literal with no position decline;
+// literal with no position its parts' kinds, and a region, a lambda, a
+// `concurrent` body, an `Iter.loop` and a collection literal with no
+// position decline (an `Iter.loop` in a generic declaration's own body,
+// whose state is the declaration's type parameter, has a kind only in an
+// instance);
 // `noteUnrecordedKind` counts each such site by family and by why it has no
 // record, held by `maxUnrecordedKindSites`. Every other expression's kind is
 // computed bottom-up as it is lowered, from its operands, its callee's
