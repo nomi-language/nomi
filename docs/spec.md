@@ -999,8 +999,12 @@ such as `where T: Hashable` accepts a `Result<Int, Infallible>`. It is what
 a lambda's result leaves open against an interface (§7 *Lambdas*).
 
 **`Codepoint`** is a Unicode scalar value, with a literal for ASCII (§3
-*Codepoint literals*). There is no character type: one character of text is
-a `String` of length 1.
+*Codepoint literals*). std declares it as an opaque validated type,
+`pub opaque type Codepoint Int64 when ...` (*Validated types*), whose rule
+admits `0` through `0x10FFFF` except the surrogates `0xD800` through
+`0xDFFF`, so every Codepoint is one: `Int.to_codepoint(n)` answers `None`
+for an Int the rule refuses. There is no character type: one character of text is a
+`String` of length 1.
 
 **`Byte`** is a value from 0 to 255, and `Bytes` an immutable byte sequence,
 the boundary type for Go's `[]byte`. `Byte` is not a number: it has no
