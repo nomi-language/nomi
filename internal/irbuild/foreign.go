@@ -903,11 +903,6 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 
 // --- what a mirror cannot see for itself ------------------------------------
 
-// declaresEquatable is declaresImpl for Equatable.
-func (r *typeRegistry) declaresEquatable(decl ast.Node) bool {
-	return r.declaresImpl(stdEquatable, decl)
-}
-
 // foreignNoImpl establishes, for a MIRROR, that no file in the program writes
 // an `impl iface` for the type — the question noEquatableImpl asks of a local
 // declaration by reading its own table.

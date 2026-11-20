@@ -57,7 +57,6 @@ const (
 var anchorTables = map[string]bool{
 	"stdIfaceByName": true,
 	"genStructs":     true,
-	"genHosts":       true,
 	"operAnchors":    true,
 	"hostTypes":      true,
 	"hostPkgs":       true,
