@@ -30,17 +30,21 @@ const (
 	viaConcreteIface callRoute = "qualImplPlan 3, concreteInterfacePlan: the owner's spelling as an interface, the receiver's kind"
 	viaForeignIface  callRoute = "qualImplPlan 4, foreignIfacePlan: the impls filed under the owner's key, the operands' kinds"
 	viaImplItem      callRoute = "qualImplPlan 5, implItemPlan: the owner's spelling as a type, its impls"
-	viaStdIface      callRoute = "qualImplPlan 6, stdIfacePlan: std's index by spelling and receiver kind"
-	// No program the census runs reaches routes 7 and 8, and other tests'
-	// programs do. An `export fn` whose parameters are std types
+	// No program the census runs reaches routes 6, 8 and 9, and other
+	// tests' programs do. A REPL input that derives Debug for an earlier
+	// input's type reaches route 6 from a std instance that renders it
+	// (`List.inspect<R>`, TestReplVM_ALaterDeriveReplacesTheTypesImpl). An
+	// `export fn` whose parameters are std types
 	// (TestExports_ListEachExportedFunctionWithItsBodyAndTypes) reaches
-	// route 7: std/json's `decode_as` instance respells `T.from_json(json)`
+	// route 8: std/json's `decode_as` instance respells `T.from_json(json)`
 	// with the std type as its owner (stdKindQualCall). A `fn main` whose
 	// failure is a std type (`-> Result<Unit, CurrencyMismatch>`, the
-	// tour's money page) reaches route 8 through the failure's rendering
+	// tour's money page) reaches route 9 through the failure's rendering
 	// (displayImpl).
-	viaStdMethod       callRoute = "qualImplPlan 7, stdMethodCallPlan: std's index by spelling"
-	viaSiblingReceiver callRoute = "qualImplPlan 8, siblingReceiverPlan: the receiver's file's impl, by spelling"
+	viaCallerImpl      callRoute = "qualImplPlan 6, callerImplPlan: the calling program's impl for the receiver's kind"
+	viaStdIface        callRoute = "qualImplPlan 7, stdIfacePlan: std's index by spelling and receiver kind"
+	viaStdMethod       callRoute = "qualImplPlan 8, stdMethodCallPlan: std's index by spelling"
+	viaSiblingReceiver callRoute = "qualImplPlan 9, siblingReceiverPlan: the receiver's file's impl, by spelling"
 
 	// typeQualCall's helpers that take the owner's spelling (ti.Name), at
 	// the sites where one answers the call.
@@ -66,6 +70,7 @@ var callRoutes = map[callRoute]bool{
 	viaConcreteIface:      true,
 	viaForeignIface:       true,
 	viaImplItem:           true,
+	viaCallerImpl:         true,
 	viaStdIface:           true,
 	viaStdMethod:          true,
 	viaSiblingReceiver:    true,

@@ -952,6 +952,11 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 			return bl.planned(t, viaImplItem, bl.implItemPlan(t, args, only, key))
 		}
 	}
+	if args.ok && len(args.kinds) > 0 {
+		if p := bl.callerImplPlan(t, args, ifaceKey, method, args.kinds[0]); p != nil {
+			return bl.planned(t, viaCallerImpl, p)
+		}
+	}
 	if p := bl.stdIfacePlan(t, args, owner, method); p != nil {
 		return bl.planned(t, viaStdIface, p)
 	}
