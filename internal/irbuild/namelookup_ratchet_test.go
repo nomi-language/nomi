@@ -22,6 +22,14 @@ const (
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
 	maxNameTableReads = 86
+	// maxNameLookupCalls is how many calls reach a function in
+	// nameLookups, which find a declaration from a name though their own
+	// names do not say so.
+	maxNameLookupCalls = 41
+	// maxLookupTableReads is how many places read one of lookupTables by a
+	// name: the generic templates, owner blocks, prelude anchors and block
+	// imports, and the maps of a body's type scope.
+	maxLookupTableReads = 46
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): the universal Debug
 	// of a type declared inside a body, parse_fields' per-field parse over
@@ -30,16 +38,46 @@ const (
 	maxUncheckedSynthesizedBodies = 3
 )
 
+// nameLookups are the functions that take a spelled name and answer the
+// declaration it names in the builder's own tables, whose names the
+// `...Named` rule misses.
+var nameLookups = map[string]bool{
+	"namedType":          true,
+	"qualifierKind":      true,
+	"aliasNamedDef":      true,
+	"ownerDecl":          true,
+	"stdNameTaken":       true,
+	"stdOwnerUnshadowed": true,
+	"blockLocalTemplate": true,
+	"blockLocalAlias":    true,
+}
+
+// lookupTables are the name-keyed tables beside the four declaration
+// tables: generic templates, inherent blocks by owner, prelude anchors,
+// block imports, and a body's type scope (the `defs`, `imported`,
+// `importedIfaces`, `templates` and `aliases` of a blockTypeDecls).
+var lookupTables = map[string]bool{
+	"genericTemplates": true,
+	"ownerImpls":       true,
+	"preludeByName":    true,
+	"blockImports":     true,
+	"defs":             true,
+	"imported":         true,
+	"importedIfaces":   true,
+	"templates":        true,
+	"aliases":          true,
+}
+
 // TestNameLookupsOnlyGoDown counts the builder's lookups of a declaration
-// by a spelled name and fails when either count rises, or falls without
-// its maximum following it.
+// by a spelled name and fails when a count rises, or falls without its
+// maximum following it.
 func TestNameLookupsOnlyGoDown(t *testing.T) {
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
 	}
 	fset := token.NewFileSet()
-	var named, reads, unchecked []string
+	var named, reads, calls, lookupReads, unchecked []string
 	tables := map[string]bool{"funcs": true, "types": true, "ifaces": true, "onces": true}
 	for _, e := range entries {
 		name := e.Name()
@@ -57,12 +95,22 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 					named = append(named, name+": "+n.Name.Name)
 				}
 			case *ast.CallExpr:
-				if sel, ok := n.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "markUnchecked" {
-					unchecked = append(unchecked, fset.Position(n.Pos()).String())
+				if sel, ok := n.Fun.(*ast.SelectorExpr); ok {
+					switch {
+					case sel.Sel.Name == "markUnchecked":
+						unchecked = append(unchecked, fset.Position(n.Pos()).String())
+					case nameLookups[sel.Sel.Name]:
+						calls = append(calls, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
+					}
 				}
 			case *ast.IndexExpr:
-				if sel, ok := n.X.(*ast.SelectorExpr); ok && tables[sel.Sel.Name] {
-					reads = append(reads, fset.Position(n.Pos()).String())
+				if sel, ok := n.X.(*ast.SelectorExpr); ok {
+					switch {
+					case tables[sel.Sel.Name]:
+						reads = append(reads, fset.Position(n.Pos()).String())
+					case lookupTables[sel.Sel.Name]:
+						lookupReads = append(lookupReads, fset.Position(n.Pos()).String()+" "+sel.Sel.Name)
+					}
 				}
 			}
 			return true
@@ -79,6 +127,8 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	}
 	check("functions find a declaration from a name", named, maxNamedLookups, "maxNamedLookups")
 	check("reads of a name-keyed declaration table", reads, maxNameTableReads, "maxNameTableReads")
+	check("calls of a lookup by name (nameLookups)", calls, maxNameLookupCalls, "maxNameLookupCalls")
+	check("reads of a name-keyed lookup table (lookupTables)", lookupReads, maxLookupTableReads, "maxLookupTableReads")
 	check("sites lower code the checker never checked (markUnchecked)", unchecked, maxUncheckedSynthesizedBodies, "maxUncheckedSynthesizedBodies")
 }
 
