@@ -40,6 +40,14 @@ import (
 // directory warm, and to off; with it off a program also lowers std
 // instances the cache would supply, which add agreeing sites.
 //
+// An `if` or `case` used for its value, a block used as an operand and a
+// `todo` or `unreachable` read their kind, and a lambda its result kind,
+// from the record the verifier compares with (recordedKind, settledKind),
+// so for them the comparison holds by construction (a lambda's parameter
+// kinds are still computed and compared); where such a node has no record the
+// builder computes its kind and maxComputedKindSites counts the site. The
+// verifier still holds every other node type.
+//
 // The classes the other populations reach and this one does not are held
 // at 0 here, and pass wherever they are met: a generic call instantiated
 // at its arguments' kinds (the type grid's `d: Display = Iter.loop(...)`),
@@ -59,7 +67,12 @@ var maxExprKindSites = map[exprKindClass]int{
 // programs TestIRGolden_RecordsMatchTheVM runs. Each count only goes down:
 // a site leaves it when the node the builder writes takes the record of
 // the source it stands for.
-var maxComputedKindSites = map[string]int{}
+var maxComputedKindSites = map[string]int{
+	// A lambda the builder writes for a capture (`&Iter.map(&1, f)`), a
+	// partial, a loop's callback or a nested `fn` has no record of its own:
+	// its result is what its body's exits join to.
+	exprKindComputedPrefix + "lambda result: " + string(noRecordBuilt): 133,
+}
 
 // exprKindRatchet holds the expression kind census to maxExprKindSites,
 // for every class knownExprKindClasses lists, and to maxComputedKindSites,
@@ -102,6 +115,9 @@ func exprKindAgreedShare(sites map[string][]string) string {
 	agreed, recorded := 0, 0
 	for class, list := range sites {
 		switch {
+		case strings.HasPrefix(class, exprKindComputedPrefix):
+			// A site the verifier also counts, under the record it agrees
+			// with or as one with none.
 		case strings.HasPrefix(class, exprKindAgreePrefix):
 			agreed += len(list)
 			recorded += len(list)
