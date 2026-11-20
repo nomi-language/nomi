@@ -522,6 +522,10 @@ type gen struct {
 	// instance's field kinds are this gen's defs, so an instance cannot be
 	// shared across gens. See generictype.go.
 	genericTemplates map[string]*genericTemplate
+	// templatesByDecl is, by its declaration node, each template
+	// genericTemplates holds. Another gen finds a declaration's template
+	// here (foreignTemplateOf).
+	templatesByDecl  map[ast.Node]*genericTemplate
 	genericInsts     map[string][]*typeDef
 	genericInstOrder []*typeDef
 	// genericImplQueue is one implDef per (impl block, instance) pair, drained

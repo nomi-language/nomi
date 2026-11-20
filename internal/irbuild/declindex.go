@@ -3,6 +3,7 @@ package irbuild
 import (
 	"fmt"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
@@ -71,6 +72,104 @@ func (g *gen) declNode(origin, name string) ast.Node {
 		return nil
 	}
 	return sym.Node
+}
+
+// typeDeclDef is this gen's def of the struct, enum or distinct type the
+// checker's symbol sym declares, lowerable or not: its own def or a block's
+// (defsByDecl), its mirror of another program file's (mirrorOf), or the def
+// a std type's checker type projects to. A `typealias` names its target's.
+// A generic declaration's def is its shell. Nil for any other symbol.
+func (g *gen) typeDeclDef(sym *analysis.Symbol) *typeDef {
+	sym = resolveSymbol(sym)
+	if sym == nil {
+		return nil
+	}
+	switch sym.Kind {
+	case analysis.SymbolStruct, analysis.SymbolEnum, analysis.SymbolType:
+	case analysis.SymbolTypeAlias:
+		return g.nominalDef(sym.Type)
+	default:
+		return nil
+	}
+	if d := g.defsByDecl[sym.Node]; d != nil {
+		return d
+	}
+	if o := g.ownerOfSymbol(sym); o != nil {
+		if o.isIface {
+			return nil
+		}
+		return g.mirrorOf(o)
+	}
+	return g.nominalDef(sym.Type)
+}
+
+// writtenTypeDef is this gen's def of the declaration the written type te
+// names, by the type the checker recorded for it (recordedTypeExpr,
+// nominalDef), or nil.
+func (g *gen) writtenTypeDef(te ast.TypeExpr) *typeDef {
+	rec, _ := g.recordedTypeExpr(te)
+	return g.nominalDef(rec)
+}
+
+// nominalDef is this gen's def of the declaration the checker's nominal type
+// t names, lowerable or not, an instance's template's shell for a generic
+// one: a program file's declaration (programTypeDef), or the def a std
+// type projects to. Nil for any other type.
+func (g *gen) nominalDef(t analysis.Type) *typeDef {
+	if d, program := g.programTypeDef(t); program || d != nil {
+		return d
+	}
+	if k := g.project(t); k.tag == tagNamed {
+		return k.def
+	}
+	return nil
+}
+
+// programTypeDef is this gen's def of the declaration a program file makes
+// that the checker's nominal type t names, lowerable or not, an instance's
+// template's shell for a generic one: a type a block of this file declares
+// (blockLocalOfType, blockLocalTemplateOf), one this file declares
+// (declNode, defsByDecl), or another program file's mirror (siblingOwner,
+// mirrorOf). program is false when t names no program file's declaration:
+// a std type, or no nominal type.
+func (g *gen) programTypeDef(t analysis.Type) (d *typeDef, program bool) {
+	if g == nil || g.fa == nil {
+		return nil, false
+	}
+	t = analysis.ResolveClosed(t)
+	var origin, name string
+	var params []*analysis.TypeParam_
+	switch ty := t.(type) {
+	case *analysis.StructType:
+		origin, name, params = ty.Origin, ty.Name, ty.TypeParamDefs
+	case *analysis.EnumType:
+		origin, name, params = ty.Origin, ty.Name, ty.TypeParamDefs
+	case *analysis.DistinctType:
+		if ty.Subtype {
+			// A refinement is its base (refinement.go) and declares no
+			// type of its own.
+			return nil, true
+		}
+		origin, name, params = ty.Origin, ty.Name, ty.TypeParamDefs
+	default:
+		return nil, false
+	}
+	if bd := g.blockLocalOfType(t); bd != nil {
+		return bd, true
+	}
+	if tpl := g.blockLocalTemplateOf(params); tpl != nil {
+		return g.defsByDecl[tpl.decl], true
+	}
+	switch {
+	case origin == "" || analysis.IsBodyOrigin(origin) || g.fa.Origin == "":
+		return nil, true
+	case origin == g.fa.Origin:
+		return g.defsByDecl[g.declNode(origin, name)], true
+	}
+	if o := g.siblingOwner(origin, name); o != nil {
+		return g.mirrorOf(o), true
+	}
+	return nil, false
 }
 
 // siblingDecl is the registry's record of the declaration (origin, name)

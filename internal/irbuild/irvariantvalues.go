@@ -1001,7 +1001,7 @@ func (bl *irScalarBuilder) variantFromLit(at ast.Node, lit *ast.StructLit, d *ty
 // written fields in source order, each forced when impure, then omitted fields' declared defaults in declaration order.
 func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, enum, variant string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	d, found := bl.g.namedType(enum)
+	var d *typeDef
 	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(enum, bl.g.checkedExprType(t)); isTemplate {
 		// A generic enum's struct variant: the instance its field values
 		// solve (`shapes.Holder.Of{value: 5}` is a `Holder<Int>`).
@@ -1013,15 +1013,14 @@ func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, enum, variant stri
 		if !ok || k.tag != tagNamed || k.def == nil {
 			return no()
 		}
-		d, found = k.def, true
+		d = k.def
+	} else {
+		// The enum the checker typed the literal as, however it is
+		// spelled: `Shape.Ring{...}`, `shapes.Shape.Ring{...}`,
+		// `random.Error.OsEntropy{...}`, `.Ring{...}`.
+		d = bl.g.nominalDef(bl.g.checkedExprType(t))
 	}
-	if !found {
-		// `random.Error.OsEntropy{...}`: a std enum named through its
-		// module's qualifier.
-		d = bl.g.qualifiedStdDef(enum)
-		found = d != nil
-	}
-	if !found {
+	if d == nil {
 		return no()
 	}
 	return bl.variantStructLitOf(t, d, d.variant(variant))

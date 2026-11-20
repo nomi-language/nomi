@@ -1423,26 +1423,52 @@
 // name. A nominal type the projection reaches, which the checker names by
 // its origin and name, is found by its declaration: the node the name
 // resolves to in the module scope of the file with that origin (`declNode`;
-// the registry's `fileOf` gives the program file of each origin). For this
-// file's own type (`localNamed`, `solvedIface`) the gen's def of that node
-// is the answer; a sibling's or listed std module's (`siblingOwner`,
-// `siblingIfaceOwner`) is mirrored from the declaring gen's def. A gen's
-// def of a declaration is filed by its node where its shell is made
-// (`defsByDecl`, `ifacesByDecl`: every type and interface the gen declares,
-// block-local ones included, and no mirror) and another gen reads it there
-// (`typeRegistry.defOf`, `ifaceDefOf`). Neither reads a gen's tables by
-// name (`types`, `ifaces`), which hold a sibling's declaration only once
-// its gen has built its types, and the mirrors a gen reached by a name;
-// under substVerify defOf and ifaceDefOf hold the declaring gen's table
-// by name to the same def for the declaration's name. A sibling's
+// the registry's `fileOf` gives the program file of each origin).
+// `programTypeDef` answers a program file's declaration: a block's, by the
+// checker's type for it (`blockLocalOfType`, `blockLocalTemplateOf`), this
+// file's, the gen's def of that node, or a sibling's or listed std module's,
+// mirrored from the declaring gen's def (`siblingOwner`, and
+// `siblingIfaceOwner` for an interface). `nominalDef` adds a std type's def
+// from its projection, and `typeDeclDef` answers the declaration a
+// checker's symbol names. project's arms for a program's types read them
+// (`localNamed`, `solvedIface`). A gen's def of a declaration is filed by
+// its node where its shell is made (`defsByDecl`, `ifacesByDecl`: every type
+// and interface the gen declares, block-local ones included, and no mirror;
+// `templatesByDecl`: each module-level generic declaration's template) and
+// another gen reads it there (`typeRegistry.defOf`, `ifaceDefOf`,
+// `foreignTemplateOf`). None reads a gen's tables by name (`types`,
+// `ifaces`, `genericTemplates`), which hold a sibling's declaration only
+// once its gen has built its types, and the mirrors a gen reached by a
+// name; under substVerify defOf and ifaceDefOf hold the declaring gen's
+// table by name to the same def for the declaration's name. A sibling's
 // signature is lowered under its file's names (`lowerNamesFrom`) so its
-// records are found. What still resolves a written name: sigreason.go's
-// refusal walk, which names why a type has no kind; and the construction
-// sites that find a def by a spelled qualifier (`namedType`, the struct
-// literal's qualified head). A
-// generic template a construction names (`genericTemplateNamed`) is
-// chosen between a block's and the module's of one name by the type the
-// checker gave the use (`blockLocalTemplate`): an instance of a type a body
+// records are found.
+//
+// A written type a declaration or a construction names is the checker's
+// too: an embedded variant's type and the named types of a refused
+// annotation by the type recorded for the type expression
+// (`writtenTypeDef`); a namespaced or module-qualified type by the same
+// record (`namespacedType`, which answers a namespaced declaration of this
+// file or another program file's type); a struct literal's and a
+// struct-shaped variant literal's type, and a marker value's, by the type
+// the checker gave the expression; and the distinct of a qualified
+// constructor (`Day.Hours(48)`, `ids.UserId(3)`), the prefix of an attached
+// literal and the `Context` of `Context.value` by the checker's reference
+// at the written name. So `Day.Hours(Day(3))`, where `Hours` is a function
+// of `Day` beside a namespaced `Day.Hours`, is the function's call.
+//
+// What still resolves a written name (`namedType`): sigreason.go's refusal
+// walk, which names why a type has no kind; a bare distinct's constructor
+// and a struct's call form (`Meters(5)`, `Span({...})`), which the bodies
+// the front end writes for a validated type reach with no reference at the
+// name, since all their nodes share one position; a variant's owner
+// (`retainedVariant`), which the builder writes for a `.Variant`
+// shorthand; a typed literal's tag, whose untagged twins carry no
+// receiver; and the owner of a type-qualified call (`qualifierKind`). A
+// generic template a construction names (`genericTemplateNamed`) is found
+// by its spelling and chosen between a block's and the module's of one
+// name by the type the checker gave the use (`blockLocalTemplate`): an
+// instance of a type a body
 // declares is one of the block's template its type parameters are.
 //
 // Interface calls on existentials dispatch at run time. An interface-typed

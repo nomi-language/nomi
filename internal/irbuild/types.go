@@ -619,7 +619,7 @@ func (g *gen) resolveStruct(d *typeDef, t *ast.StructDef) {
 		// PlantTypeDeclineForTest.
 		d.refusals = append(d.refusals, refusal{construct: planted, detail: d.nomi})
 	}
-	if tpl := g.genericTemplates[t.Name]; tpl != nil && tpl.decl == t && tpl.why == "" {
+	if tpl := g.templatesByDecl[t]; tpl != nil && tpl.why == "" {
 		// An admitted generic template. Its fields are resolved per
 		// instantiation, under a substitution, and no value has this def's
 		// kind (typeDecl returns early for it), so walking the fields here
@@ -722,7 +722,7 @@ func namesTypeParam(te ast.TypeExpr, tps map[string]bool) bool {
 
 func (g *gen) resolveEnum(d *typeDef, t *ast.EnumDef) {
 	g.declModifiers(d, t.Decorators, t.TypeParams, t.WhereClauses, "enum")
-	if tpl := g.genericTemplates[t.Name]; tpl != nil && tpl.decl == t && tpl.why == "" {
+	if tpl := g.templatesByDecl[t]; tpl != nil && tpl.why == "" {
 		// An admitted generic template. Its variants are resolved per
 		// instantiation, under a substitution, and no value has this def's
 		// kind (typeDecl returns early for it), so walking the variants here
@@ -861,8 +861,8 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 				})
 				continue
 			}
-			inner, found := g.namedType(st.Name)
-			if !found || !inner.lowerable {
+			inner := g.writtenTypeDef(st)
+			if inner == nil || !inner.lowerable {
 				d.refusals = append(d.refusals, refusal{
 					construct: "enum embeds variant",
 					detail:    d.nomi + "." + v.Name + " embeds " + st.Name + ", which is not a lowerable type",
@@ -1100,14 +1100,15 @@ func (g *gen) typeDecl(n ast.Node) {
 	case *ast.TypeDef:
 		name = t.Name
 	}
-	if d := g.types[name]; d != nil && d.rtDeclared {
+	d := g.defsByDecl[n]
+	if d != nil && d.rtDeclared {
 		// A stdlib opaque newtype: the process-wide def records no refusal to
 		// replay. Ahead of the identity check below because the shared def
 		// carries no declaration node; it outlives the AST that anchored it.
 		// See opaque.go.
 		return
 	}
-	if tpl := g.genericTemplates[name]; tpl != nil && tpl.why == "" {
+	if tpl := g.templatesByDecl[n]; tpl != nil && tpl.why == "" {
 		// A generic struct declaration whose instantiations lower. There is
 		// nothing to replay: the def's `generic type` refusal is the gap
 		// generictype.go closes, and reporting it here would refuse every
@@ -1121,8 +1122,7 @@ func (g *gen) typeDecl(n ast.Node) {
 		// cascadereason_test.go exists to prevent. See generictype.go.
 		return
 	}
-	d := g.types[name]
-	if d == nil || d.decl != n {
+	if d == nil {
 		// A duplicate declaration: the table kept the first one and recorded
 		// the refusal there.
 		g.reject("duplicate type declaration", name, n)

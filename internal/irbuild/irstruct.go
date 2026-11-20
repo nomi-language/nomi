@@ -779,8 +779,8 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Name, bl.g.checkedExprType(t)); isTemplate {
 		return bl.genericStructMake(t, t, tpl, instantiate)
 	}
-	d, found := bl.g.namedType(tn.Name)
-	if !found {
+	d := bl.g.nominalDef(bl.g.checkedExprType(t))
+	if d == nil {
 		// Another file's source lowered here under its names
 		// (namesFrom) names a struct this file does not: the type the
 		// checker gave the literal there is the struct.

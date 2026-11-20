@@ -73,15 +73,13 @@ import (
 func (g *gen) namespacedType(t *ast.QualifiedType) (*typeDef, bool) {
 	qualifier, name, ok := qualifiedTypeParts(t)
 	if !ok {
-		// A nil member, or `Probe.Reading<T>` — a generic instantiation of a
-		// namespaced type. Its own gap, refused under `generic type` by
-		// typeRefusal below.
 		return nil, false
 	}
-	if d, found := g.namedType(qualifier + "." + name); found {
-		return d, true
+	d := g.writtenTypeDef(t)
+	if d == nil || d.foreign == "" && d.nomi != qualifier+"."+name {
+		return nil, false
 	}
-	return g.moduleQualifiedType(qualifier, name)
+	return d, true
 }
 
 // rejectTypeAnnotation reports the narrowest reason te is outside the subset,

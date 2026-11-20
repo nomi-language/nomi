@@ -269,7 +269,7 @@ func (g *gen) project(t analysis.Type) kind {
 		if d, isStdStruct := stdStructOfType(ty.Origin, ty.Name); isStdStruct {
 			return named(d)
 		}
-		return g.localNamed(ty, ty.Origin, ty.Name, func(d *typeDef) bool {
+		return g.localNamed(ty, func(d *typeDef) bool {
 			return !d.isEnum && !d.isDistinct
 		})
 
@@ -298,7 +298,7 @@ func (g *gen) project(t analysis.Type) kind {
 			}
 			return kindInvalid
 		}
-		return g.localNamed(ty, ty.Origin, ty.Name, func(d *typeDef) bool { return d.isEnum })
+		return g.localNamed(ty, func(d *typeDef) bool { return d.isEnum })
 
 	case *analysis.DistinctType:
 		if ty.Subtype {
@@ -348,7 +348,7 @@ func (g *gen) project(t analysis.Type) kind {
 		if k, isStd := g.projectStdOpaque(ty); isStd {
 			return k
 		}
-		return g.localNamed(ty, ty.Origin, ty.Name, func(d *typeDef) bool { return d.isDistinct })
+		return g.localNamed(ty, func(d *typeDef) bool { return d.isDistinct })
 
 	case *analysis.ListType:
 		return g.listKind(g.project(ty.Elem))
@@ -484,76 +484,30 @@ func (g *gen) project(t analysis.Type) kind {
 	return kindInvalid
 }
 
-// localNamed resolves a nominal type the analyzer solved — declared in THIS
-// module, or mirrored from a sibling FILE — or kindInvalid.
+// localNamed is the kind of a nominal type the analyzer solved that a
+// program file declares: a block of this file, this file, or a sibling FILE,
+// whose def is a mirror (programTypeDef). kindInvalid for any other, and
+// for a def the builder refuses: a refused mirror records its OWN reason,
+// which declRefusal reports, and answering kindInvalid is what routes it
+// there.
+//
+// The sibling's def keeps its type reachable by INFERENCE as it is by
+// ANNOTATION. Without it project would answer kindInvalid, and the
+// reason-walk behind it would name `unlowered type` for a mirror that is
+// lowerable.
 //
 // shape cross-checks the declaration against what the analyzer says the type
 // is. It cannot fail while `(Origin, Name)` is a real identity — which is the
 // reason to check it: if it ever fails, the identity rule has broken somewhere
 // upstream, and a refusal is the only answer that does not lower against a
 // layout the analyzer disagrees with.
-//
-// The SIBLING branch keeps a sibling's type reachable by INFERENCE as it is by
-// ANNOTATION (namedType consults foreignType). Without it project would answer
-// kindInvalid, and the reason-walk behind it would name `unlowered type` for a
-// mirror that is lowerable.
-func (g *gen) localNamed(t analysis.Type, origin, name string, shape func(*typeDef) bool) kind {
+func (g *gen) localNamed(t analysis.Type, shape func(*typeDef) bool) kind {
 	if g == nil {
 		// No gen (projectShared): no module's declarations to find it in.
 		return kindInvalid
 	}
-	if bd := g.blockLocalOfType(t); bd != nil {
-		// A type a block of this file declares, found by the checker's
-		// type for its declaration rather than by name, so a value of it
-		// that escapes its block (`w = { struct Loc {…}  Loc{n: 1} }`) is
-		// still that type where the name no longer resolves.
-		if !bd.lowerable || !shape(bd) {
-			return kindInvalid
-		}
-		return named(bd)
-	}
-	body := analysis.IsBodyOrigin(origin)
-	if bd, isBlockLocal := g.blockLocalNamed(name); isBlockLocal && (origin == "" || body || origin == g.fa.Origin) {
-		// A type the enclosing block declares, which the checker stamps with
-		// its declaration's body origin, or a type this file declares. Its
-		// identity here is the name, so a module-level type of the same
-		// name would be the same answer to it: that case declines rather
-		// than guess.
-		if _, found := g.types[name]; found || !bd.lowerable || !shape(bd) {
-			return kindInvalid
-		}
-		return named(bd)
-	}
-	if origin == "" || body || g.fa.Origin == "" {
-		return kindInvalid
-	}
-	if origin != g.fa.Origin {
-		return g.siblingNamed(origin, name, shape)
-	}
-	// The def of the declaration the name has in this file's module scope.
-	d := g.defsByDecl[g.declNode(origin, name)]
+	d, _ := g.programTypeDef(t)
 	if d == nil || !d.lowerable || !shape(d) {
-		return kindInvalid
-	}
-	return named(d)
-}
-
-// siblingNamed is localNamed for a type another USER FILE declares.
-//
-// Resolved by ORIGIN rather than by this file's imports, because the positions
-// that reach here are exactly the ones where the program never writes the name
-// — `fn w -> w.name` over a list a sibling's function returned. There is no import
-// binding to consult.
-func (g *gen) siblingNamed(origin, name string, shape func(*typeDef) bool) kind {
-	o := g.siblingOwner(origin, name)
-	if o == nil {
-		return kindInvalid
-	}
-	d := g.mirrorOf(o)
-	if !d.lowerable || !shape(d) {
-		// A mirror the declaring file or the import graph refuses.
-		// It records its OWN reason, which declRefusal reports; answering
-		// kindInvalid here is what routes it there.
 		return kindInvalid
 	}
 	return named(d)
