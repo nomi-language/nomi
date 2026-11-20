@@ -96,7 +96,7 @@ func (g *gen) mirrorIface(o *typeOwner) *ifaceDef {
 		// the same cycle, reported under the same key.
 		d = g.blockedIface(o, "sibling file type cycle", o.fileKey+"."+o.nomi)
 	default:
-		src := g.reg.gens[o.unit].ifaces[o.nomi]
+		src := g.reg.ifaceDefOf(o)
 		switch {
 		case src == nil:
 			// The declaring file registered no shell, which happens only for
@@ -142,23 +142,16 @@ func (g *gen) mirrorIface(o *typeOwner) *ifaceDef {
 // and the miss is silent: impl lookups key on the interface's declaration, so
 // the wrong one finds a disjoint set of impls.
 //
-// A LOCAL answer must be a local DECLARATION: `g.ifaces` also holds mirrors,
-// registered under the name they were reached by, and one of those belongs to
-// another origin however this file spells it.
-//
-// The `d.foreign != ""` guard is UNREACHABLE BY CONSTRUCTION: `ifaceNamed`
-// asks `g.ifaces` before `foreignIface`, so a file that declares `Renderer`
-// never gets a mirror registered under that name, and only a file that
-// declares it owns this origin. It is a fail-safe: without it a mirror would
-// answer for a declaration it is not, and every impl lookup keys on the
-// declaration.
+// A LOCAL answer is a local DECLARATION: the def this file's gen holds for
+// the declaration the name has in its module scope (declNode,
+// ifacesByDecl), never a mirror `g.ifaces` holds under a name.
 func (g *gen) solvedIface(origin, name string) (*ifaceDef, bool) {
 	if origin == "" || g.fa == nil || g.fa.Origin == "" {
 		return nil, false
 	}
 	if origin == g.fa.Origin {
-		d, found := g.ifaces[name]
-		if !found || d.foreign != "" {
+		d := g.ifacesByDecl[g.declNode(origin, name)]
+		if d == nil {
 			return nil, false
 		}
 		return d, true
@@ -180,27 +173,11 @@ func (g *gen) solvedIface(origin, name string) (*ifaceDef, bool) {
 // type. Either direction would hand `existential()` or `named()` a def of the
 // wrong shape, and neither constructor can tell.
 func (g *gen) siblingIfaceOwner(origin, name string) *typeOwner {
-	if g.reg == nil || origin == "" {
+	o := g.siblingDecl(origin, name)
+	if o == nil || !o.isIface {
 		return nil
 	}
-	for unit, src := range g.reg.gens {
-		if src == nil || src.fa == nil || src.fa.Origin != origin {
-			continue
-		}
-		// The declaration the name has in the declaring file's scope, as
-		// siblingOwner finds it: that gen's own table holds it only once
-		// the gen has built its interfaces.
-		sym := resolvedTypeSymbol(src.fa, name)
-		if sym == nil || sym.Node == nil {
-			return nil
-		}
-		o := g.reg.byDecl[sym.Node]
-		if o == nil || !o.isIface || o.unit != unit {
-			return nil
-		}
-		return o
-	}
-	return nil
+	return o
 }
 
 // importIfaceKind re-derives an existential kind in this gen: the owner's

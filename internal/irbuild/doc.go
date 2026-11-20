@@ -28,9 +28,14 @@
 // Each module's gen carries a unit package name (`nomimod<i>`,
 // `unitPackage`), shared by every file of one strongly connected component
 // of the Nomi import graph (component.go, `componentOwners`). The name is a
-// namespace key, not a compiled artifact: a gen compares it to tell a
-// declaration of its own unit from another file's (irstdmethodcall.go). Nomi permits cyclic file imports, and the analyzer
-// resolves names whole-program, so import order never matters.
+// namespace key, not a compiled artifact. A gen compares it with a std
+// function's `pkg` to tell a function of its own std module from another
+// module's (irstdmethodcall.go, irsupervisor.go, recordedimpl.go), which
+// only a std module's gen can match: a user file's name never equals a std
+// function's. For user files the partition serves the type groups of
+// typecycle.go (below). Nomi permits cyclic file
+// imports, and the analyzer resolves names whole-program, so import order
+// never matters.
 //
 // The partition reads the import graph. Every reference between files is
 // an import edge, since a qualified `owner.member`, a bare name
@@ -1415,10 +1420,21 @@
 // PatternTypes (`patternKind`), and the variant a pattern's head names is
 // its record in PatternVariants (`patternVariant`): a destructuring parameter, a `case`
 // arm, a binding's `else` and a distinct sub-pattern look no head up by
-// name. A sibling's or std module's type the projection reaches is found by
-// its declaration node (`siblingOwner`, `siblingIfaceOwner`, resolving the
-// name in the declaring file's scope), never from that file's tables,
-// which hold it only once its gen has built its types. A sibling's
+// name. A nominal type the projection reaches, which the checker names by
+// its origin and name, is found by its declaration: the node the name
+// resolves to in the module scope of the file with that origin (`declNode`;
+// the registry's `fileOf` gives the program file of each origin). For this
+// file's own type (`localNamed`, `solvedIface`) the gen's def of that node
+// is the answer; a sibling's or listed std module's (`siblingOwner`,
+// `siblingIfaceOwner`) is mirrored from the declaring gen's def. A gen's
+// def of a declaration is filed by its node where its shell is made
+// (`defsByDecl`, `ifacesByDecl`: every type and interface the gen declares,
+// block-local ones included, and no mirror) and another gen reads it there
+// (`typeRegistry.defOf`, `ifaceDefOf`). Neither reads a gen's tables by
+// name (`types`, `ifaces`), which hold a sibling's declaration only once
+// its gen has built its types, and the mirrors a gen reached by a name;
+// under substVerify defOf and ifaceDefOf hold the declaring gen's table
+// by name to the same def for the declaration's name. A sibling's
 // signature is lowered under its file's names (`lowerNamesFrom`) so its
 // records are found. What still resolves a written name: sigreason.go's
 // refusal walk, which names why a type has no kind; and the construction
