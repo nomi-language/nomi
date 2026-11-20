@@ -690,13 +690,7 @@ func Route(m rt.HTTPMux, method, host, target string) *rt.List[string] {
 		out := []string{"match", strconv.Itoa(rec.match.index), x.patterns[rec.match.index]}
 		return listOf(append(out, rec.match.values...))
 	}
-	out := []string{"answer", strconv.Itoa(rec.status), rec.body.String()}
-	for name, values := range rec.header {
-		for _, v := range values {
-			out = append(out, name, v)
-		}
-	}
-	return listOf(out)
+	return answered(rec)
 }
 
 // synthetic is a request Go's helpers can answer: the method, target and
@@ -714,15 +708,10 @@ func synthetic(method, target string, headers *rt.List[string]) (*http.Request, 
 	return req, true
 }
 
-// answered is what a Go helper wrote: ["answer", status, body, name, value, ...].
+// answered is what the mux or a Go helper wrote: ["answer", status, body,
+// name, value, ...], the headers by name (flatHeader).
 func answered(rec *matchRecorder) *rt.List[string] {
-	out := []string{"answer", strconv.Itoa(rec.status), rec.body.String()}
-	for name, values := range rec.header {
-		for _, v := range values {
-			out = append(out, name, v)
-		}
-	}
-	return listOf(out)
+	return listOf(append([]string{"answer", strconv.Itoa(rec.status), rec.body.String()}, flatHeader(rec.header)...))
 }
 
 func badTarget() *rt.List[string] { return listOf([]string{"answer", "400", "invalid request URL\n"}) }

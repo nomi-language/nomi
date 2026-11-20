@@ -103,7 +103,11 @@
 //
 // `Response.redirect` and `Response.content` run Go's `Redirect` and
 // `ServeContent` on a recorder; `http.serve_file` reads through std/fs and
-// hands the bytes to `ServeContent`. Cookies cross as field lists; a
+// hands the bytes to `ServeContent`. Go's Header is a map, so every header
+// list that crosses to Nomi (a response, a request, a recorder's, a
+// multipart part's) is sorted by name, each name's values in order
+// (`flatHeader`), and the same header always crosses as the same list,
+// in the order Header.Write sends. Cookies cross as field lists; a
 // `CookieJar` is Go's cookiejar (rt.HTTPJar). `Headers.write_to`
 // (`Header.WriteSubset`), `Protocol.parse` (`ParseHTTPVersion`),
 // `Request.basic_auth` and `Request.add_cookie` cross as plain strings. A
