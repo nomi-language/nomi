@@ -1559,7 +1559,11 @@
 // takes the capture's type, a partial's entry the capture's too, and the
 // closure of a nested `fn` its symbol's; the call a piped stage is lowered
 // as takes the pipe's type, a literal's join of its spreads the literal's,
-// the `List.concat` a List `+` is lowered as the operator's, and the call
+// the `Iter.to_list` that collects a spread the collection of the elements
+// the checker records the spread walks (analysis's SpreadCollected), a std
+// interface's thunk for a held type the interface function's result at it
+// (InterfaceResult), the `List.concat` a List `+` is lowered as the
+// operator's, and the call
 // a function value's body makes the result of the reference's function
 // type (`carryRefResult`). A List, Map or Vector function's call takes its
 // result from its record (listCallPlan, mapCallPlan, vectorCallPlan).
@@ -1591,7 +1595,9 @@
 // Where such a node has no record and carries none, a block takes its
 // tail's kind, a List, Map or Vector function's call its row's result
 // (listResultKind, mapResultKind, vectorResultKind: a std interface's thunk
-// for a held type, which stands for no source node), a tuple or record
+// for a value held by its kind alone; a thunk for a value of a checker type
+// carries the interface function's result at it, analysis's
+// InterfaceResult), a tuple or record
 // literal with no position its parts' kinds, an `Iter.loop` whose state is
 // a type parameter of a body lowered for every type argument its starting
 // state's kind, and a region, a lambda, a

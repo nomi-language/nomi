@@ -543,6 +543,10 @@ func (g *gen) buildStdProgThunk(d *ifaceDef, m *ifaceMethod, have kind, haveType
 	// is for the held value's type, so the instances it reaches are
 	// entered with their checker types.
 	defer g.carryCall(at, g.stdIfaceCallRecord(g.stdIfaceType(d), m.name, len(operands), haveType))()
+	// The call answers what the checker types `Iface.method(x)` as for an
+	// x of the held type (InterfaceResult), which a container's operation
+	// it reaches reads as its result.
+	defer g.carryType(at, g.instanceFA().InterfaceResult(g.stdIfaceType(d), m.name, haveType))()
 	sh := g.irFuncShellAt(at, declared, irFuncSig{result: m.result}, params, sym)
 	if sh == nil {
 		return false

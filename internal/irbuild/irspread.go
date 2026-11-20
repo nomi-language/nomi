@@ -42,6 +42,9 @@ type spreadJoin struct {
 	// of the shape: `to_list`. It is empty for a map, whose spreads are
 	// maps.
 	collect string
+	// seq is the shape as the checker names a bracket literal's collection
+	// (ast.ListLit.Kind), for a shape with collect.
+	seq ast.SeqKind
 }
 
 var (
@@ -52,6 +55,7 @@ var (
 		// A List is cons cells: `List.concat(a, b)` copies a and shares b.
 		fromRight: true,
 		collect:   "to_list",
+		seq:       ast.SeqList,
 	}
 	vectorSpreadJoin = spreadJoin{
 		owner:  "Vector",
@@ -61,6 +65,7 @@ var (
 			return ok
 		},
 		collect: "to_vector",
+		seq:     ast.SeqVector,
 	}
 	setSpreadJoin = spreadJoin{
 		owner:  "Set",
@@ -70,6 +75,7 @@ var (
 			return ok
 		},
 		collect: "to_set",
+		seq:     ast.SeqSet,
 	}
 	mapSpreadJoin = spreadJoin{
 		owner:  "Map",
@@ -121,6 +127,9 @@ func (bl *irScalarBuilder) collectSpread(at ast.Node, p spreadPart, join spreadJ
 	default:
 		line, col := nodePos(p.at)
 		call := &ast.Call{Line: line, Col: col, Args: []ast.Node{p.at}}
+		// The call stands for the spread collected: the collection of the
+		// elements the checker recorded the spread walks.
+		defer bl.g.carryType(call, bl.g.srcFA().SpreadCollected(join.seq, p.at))()
 		args := irQualArgs{temps: []ir.Temp{p.v}, kinds: []kind{p.k}, mobile: []bool{true}, ok: true}
 		v, k, _, ok := bl.iterCall(call, args, join.collect, nil)
 		if !ok || !join.typed(k) {

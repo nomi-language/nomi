@@ -420,11 +420,12 @@ type FileBodies struct {
 	// interface value from this record. Nil until the first record.
 	Coercions map[ast.Node]*Coercion
 	// IterViews maps each expression checked against an `Iter<T>` position
-	// whose type is not an interface to the view the callee receives over
-	// it (iter_views.go): the source's type, the element it pushes, which
-	// built-in walk it is, or the type's own `impl Iter`, or a type
-	// parameter each instance resolves. The IR builder builds each view
-	// from this record. Nil until the first record.
+	// whose type is not an interface, and each spread in a list, vector or
+	// set literal, to the view the callee or the literal receives over it
+	// (iter_views.go, SpreadCollected): the source's type, the element it
+	// pushes, which built-in walk it is, or the type's own `impl Iter`, or
+	// a type parameter each instance resolves. The IR builder builds each
+	// view from this record. Nil until the first record.
 	IterViews map[ast.Node]*IterView
 	// Conversions maps each expression checked against a type that is no
 	// interface, whose own type converts to it below the top (a

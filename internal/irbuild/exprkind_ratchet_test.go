@@ -65,12 +65,6 @@ import (
 // for (carryType), as a lambda a capture, a partial or a nested `fn`
 // stands for does. A class with no entry is held at 0.
 var maxUnrecordedKindSites = map[string]int{
-	// A std interface's thunk for a held type (stdProgThunk) calls the
-	// interface's function, `Contains.contains(%0, %1)` for a Map, from no
-	// source node; the checker records no type for it, so the Map
-	// function's result is its row's (mapResultKind). Recording it needs
-	// the checker's signature of the interface's function at the held type.
-	exprKindUnrecordedPrefix + "Map result: " + string(noRecordBuilt): 1,
 	// A generic function's body is lowered once for every type argument
 	// (generic_loop_break.nomi's `loop(x, fn state -> break state)` in
 	// `echo_state<T>`): the loop's state is its type parameter, which
