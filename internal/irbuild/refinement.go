@@ -408,10 +408,9 @@ func (g *gen) refinementBuild(lit, value ast.Node) *ir.Func {
 	line, col := nodePos(lit)
 	name := fmt.Sprintf("refinement literal at %d:%d", line, col)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
-	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry}
 	cb.openWithScope(true)
 	var val ir.Temp
 	var k kind
@@ -438,17 +437,15 @@ func (g *gen) refinementCheckBuild(lit, check ast.Node) *ir.Func {
 	line, col := nodePos(lit)
 	name := fmt.Sprintf("refinement check at %d:%d", line, col)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
-	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry}
 	cb.openWithScope(true)
 	val, k, _, ok := cb.lower(lit)
 	if !ok || g.irTypeOf(k) == nil {
 		return nil
 	}
-	cb.bound[analysis.RefinementLiteralName] = val
-	cb.boundK[analysis.RefinementLiteralName] = k
+	cb.declareKey(refinementLiteralKey(check), val, k)
 	res, rk, _, ok := cb.lower(check)
 	if !ok || g.irTypeOf(rk) == nil {
 		return nil
@@ -466,17 +463,15 @@ func (g *gen) refinementRuleCheckBuild(td *ast.TypeDef, rc analysis.RefinementRu
 	at := g.irNodePos(td)
 	name := fmt.Sprintf("refinement rule of %s", td.Name)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
-	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry}
 	cb.openWithScope(true)
 	k := g.project(rc.Arg)
 	if g.irTypeOf(k) == nil {
 		return nil
 	}
-	cb.bound[analysis.RefinementLiteralName] = g.irAddParam(f, ir.NewSymbol("value"), k)
-	cb.boundK[analysis.RefinementLiteralName] = k
+	cb.declareKey(refinementLiteralKey(rc.Check), g.irAddParam(f, ir.NewSymbol("value"), k), k)
 	res, rk, _, ok := cb.lower(rc.Check)
 	if !ok || g.irTypeOf(rk) == nil {
 		return nil
@@ -484,6 +479,18 @@ func (g *gen) refinementRuleCheckBuild(td *ast.TypeDef, rc analysis.RefinementRu
 	cb.returnKind = rk
 	cb.b.SetTerm(ir.NewReturn(at, res))
 	return f
+}
+
+// refinementLiteralKey is the key of the value a refinement's check reads
+// (analysis.RefinementLiteralName): the checker's symbol for it stands at
+// the check call's argument, the read itself.
+func refinementLiteralKey(check ast.Node) analysis.Pos {
+	call, isCall := check.(*ast.Call)
+	if !isCall || len(call.Args) != 1 {
+		panic("irbuild: a refinement's check that is not a call of one argument")
+	}
+	line, col := nodePos(call.Args[0])
+	return analysis.Pos{Line: line, Col: col}
 }
 
 // implFuncLink is the linkage name of fd, a function of an inherent block

@@ -223,6 +223,14 @@ type FileBodies struct {
 	// for the rest of that block, as it registers a file-level import's for
 	// the whole file. Nil until a block import is walked.
 	BlockImportScopes map[*ast.ImportStmt]*Scope
+	// BlockDebug maps each struct, enum and distinct type a body declares
+	// to the universal Debug the front end writes for it
+	// (synthesizeBlockDebug), since no impl can name such a type. The
+	// builder resolves it in the declaration's block as it walks the block,
+	// the type builder types its function there and the checker checks it
+	// there, so its body carries records as a module-level type's
+	// synthesized Debug does. Nil until the first.
+	BlockDebug map[ast.Node]*ast.ImplBlock
 	// receiverMembers maps each reference the builder recorded for a member
 	// named through an imported type (`Settings.tag`, `Color.Red`) to the
 	// member it copies (symbolWithCallReceiver). The copy is made when the

@@ -205,13 +205,12 @@ func (g *gen) literalCell(t *ast.TaggedString, k kind) (*ir.Symbol, bool) {
 	name := fmt.Sprintf("literal %s at %d:%d", shown, t.Line, tagCol)
 	at := g.irNodePos(t)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	sh.result = f.NewTemp()
 	sh.slot = ir.NewSlot(at, sh.result, ty)
 	sh.entry.Append(sh.slot)
-	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, returnKind: k,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}, literalCell: t}
+	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, returnKind: k, literalCell: t}
 	cb.openWithScope(true)
 	val, got, _, ok := cb.taggedLiteral(t)
 	if !ok {

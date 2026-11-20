@@ -31,8 +31,6 @@ package irbuild
 // (loopElsePath).
 
 import (
-	"maps"
-
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -61,14 +59,10 @@ func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopB
 	}
 	pos := bl.g.irNodePos(t)
 	failed := bl.f.NewBlock(bl.g.irNodePos(t.Else), "pattern mismatch")
-	outer := bl.saveScope()
-	bl.cloneScope()
 	if !bl.patternTest(t.Pattern, subj, sk, failed) {
 		return false
 	}
 	cont := bl.b
-	matched := bl.saveScope()
-	bl.restoreScope(outer)
 	// Every path of the else leaves, so none reaches its exit; the exit
 	// joins the continuation only to terminate.
 	exit := bl.f.NewBlock(pos, "else exit")
@@ -80,7 +74,6 @@ func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopB
 		return false
 	}
 	exit.SetTerm(ir.NewJump(pos, cont.ID()))
-	bl.restoreScope(matched)
 	bl.b = cont
 	return true
 }
@@ -194,11 +187,7 @@ func (bl *irScalarBuilder) bindingElse(t *ast.PatternBinding, subj ir.Temp, sk k
 	nomatch := bl.f.NewBlock(bl.g.irNodePos(t.Else), "nomatch")
 	nomatch.Append(ir.NewNoMatch(bl.g.irNodePos(t.Else)))
 	nomatch.SetTerm(ir.NewJump(bl.g.irNodePos(t.Else), exit.ID()))
-	scope := bl.saveScope()
-	defer bl.restoreScope(scope)
 	for i := range t.Else.Arms {
-		bl.restoreScope(scope)
-		bl.cloneScope()
 		br := &t.Else.Arms[i]
 		last := i == len(t.Else.Arms)-1
 		arm, next, ok := bl.caseArmTest(t.Else, br, false, subj, sk, last, nomatch)
@@ -230,9 +219,6 @@ func (bl *irScalarBuilder) elsePath(arm, exit *ir.Block, body ast.Node, sig irFu
 func (bl *irScalarBuilder) loopElsePath(arm, exit *ir.Block, body ast.Node, sig irFuncSig, lp *irLoopBuild) bool {
 	prev := bl.b
 	defer func() { bl.b = prev }()
-	scope := bl.saveScope()
-	defer bl.restoreScope(scope)
-	bl.cloneScope()
 	bl.b = arm
 	lead, tail := []ast.Node(nil), body
 	if block, ok := body.(*ast.Block); ok {
@@ -381,26 +367,4 @@ func elseOnlyLeaves(t *ast.PatternBinding) bool {
 		}
 	}
 	return true
-}
-
-// irLexicalScope is the builder's name environment, saved around a region
-// whose names do not escape.
-type irLexicalScope struct {
-	bound  map[string]ir.Temp
-	boundK map[string]kind
-	syms   map[string]*ir.Symbol
-}
-
-func (bl *irScalarBuilder) saveScope() irLexicalScope {
-	return irLexicalScope{bl.bound, bl.boundK, bl.sh.syms}
-}
-
-func (bl *irScalarBuilder) restoreScope(s irLexicalScope) {
-	bl.bound, bl.boundK, bl.sh.syms = s.bound, s.boundK, s.syms
-}
-
-// cloneScope gives the builder copies of its name tables, so the names bound
-// from here are dropped when the saved tables are restored.
-func (bl *irScalarBuilder) cloneScope() {
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bl.bound), maps.Clone(bl.boundK), maps.Clone(bl.sh.syms)
 }

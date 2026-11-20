@@ -32,7 +32,7 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 	lead, body := bl.g.irScalarBlock(t.Body)
 	at := bl.g.irNodePos(t)
 	f := ir.NewFunc(at, "concurrent")
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	// The body's result is the checker's type for the block (valueKind),
 	// which every `return` in it answers too.
@@ -42,8 +42,8 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 		return no()
 	}
 	var tries []irPendingTry
-	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{},
-		boundK: map[string]kind{}, returnKind: result, concTries: &tries, tryBoundary: "concurrent"}
+	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl,
+		returnKind: result, concTries: &tries, tryBoundary: "concurrent"}
 	child.root = t
 	// A `defer` in the body runs when the body's activation ends, at each of
 	// its exits, as one in a lambda's body does. The checker holds every task
@@ -109,9 +109,9 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 	return call.Dst(), k, true, true
 }
 
-// taskCall lowers the `std/tasks` calls this producer retains. Its owner
-// resolved to std's `Task` declaration (stdIntrinsicOwner), so a user `Task`
-// never reaches here.
+// taskCall lowers the `std/tasks` calls this producer retains: its record
+// names std's function Task.method (intrinsicArm), so a user `Task` never
+// reaches here.
 func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if method == "spawn_all" {

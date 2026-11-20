@@ -129,7 +129,7 @@ type implMemberSite struct {
 //
 // Every gen, including the caller's own: the rival check below is only correct
 // program-wide, and a call site excludes its own unit itself (see
-// qualSiblingImplPlan), which runs after the local impl route.
+// siblingSitePlan).
 //
 // A NON-lowerable impl block is indexed too, and deliberately. A call site that
 // cannot find it reports "no such member", which is a different gap from "the
@@ -286,7 +286,7 @@ func autoSynthImpl(ib *ast.ImplBlock) bool {
 // may do with it.
 //
 // A *fileFunc and not a new shape, because the cross-file call path already
-// reads one: qualSiblingImplPlan translates the declaring unit's kinds into
+// reads one: siblingSitePlan translates the declaring unit's kinds into
 // the caller's before it compares the signature. An impl function's receiver
 // is an ordinary parameter in whatever position the signature put it
 // (implFunc), so nothing is added for it.

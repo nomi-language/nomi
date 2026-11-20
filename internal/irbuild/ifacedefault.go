@@ -90,8 +90,7 @@ func (g *gen) irImplForwardDefault(d *implDef, it *implItem, fd *ast.FuncDef, pa
 		g.dc.note(why)
 		return kindInvalid, false
 	}
-	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: it.result,
-		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: it.result}
 	pos := g.irNodePos(at)
 	call := ir.NewCall(pos, sh.fn.NewTemp(), ir.TailCall, callee, sh.paramTemps...)
 	bl.b.Append(call)
@@ -321,13 +320,6 @@ func (g *gen) emitIfaceDefault(inst *ifaceDefaultInst) {
 	if inst.frame != nil {
 		g.pushIfaceSubst(substIfaceDefault, inst.m.decl, inst.frame, inst.types)
 		defer g.popIfaceSubst()
-	}
-	g.pushScope()
-	defer g.popScope()
-	for i, p := range inst.fd.Params {
-		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
-			g.bind(p.Name, local{k: inst.params[i]})
-		}
 	}
 	g.irBodyObserve(irBodyImplFn, true)
 	g.dc.take()

@@ -44,18 +44,17 @@ func (bl *irScalarBuilder) nestedFunc(fd *ast.FuncDef) bool {
 			return no("a parameter without an annotation")
 		}
 	}
-	if _, shadows := bl.g.lookup(fd.Name); shadows || bl.bound[fd.Name] != ir.NoTemp {
-		return no("a name already bound: " + fd.Name)
-	}
 	if len(fd.TypeParams) != 0 {
 		return bl.genericNestedFunc(fd)
 	}
-	return bl.nestedInstance(fd, fd.Name)
+	return bl.nestedInstance(fd, madeName{fd.Name, analysis.Pos{Line: fd.Line, Col: fd.Col}})
 }
 
-// nestedInstance lowers fd's body as a closure bound to name: fd's own name,
-// or an instance's name under its substitution frame.
-func (bl *irScalarBuilder) nestedInstance(fd *ast.FuncDef, name string) bool {
+// nestedInstance lowers fd's body as a closure bound to local: fd's own
+// name at fd's position, or an instance's name under its substitution
+// frame, at a key of its own.
+func (bl *irScalarBuilder) nestedInstance(fd *ast.FuncDef, local madeName) bool {
+	name := local.name
 	no := func(why string) bool {
 		bl.g.dc.note("a nested fn: " + why)
 		return false
@@ -89,7 +88,7 @@ func (bl *irScalarBuilder) nestedInstance(fd *ast.FuncDef, name string) bool {
 		}
 	}
 	if astNamesIdent(fd.Body, fd.Name) {
-		return bl.recursiveNestedFunc(fd, lam, name)
+		return bl.recursiveNestedFunc(fd, lam, local)
 	}
 	val, fk, _, ok := bl.lambda(lam)
 	if !ok {
@@ -102,13 +101,10 @@ func (bl *irScalarBuilder) nestedInstance(fd *ast.FuncDef, name string) bool {
 	} else if funcResult(fk) != kindUnit {
 		return no("an unannotated result that is not Unit")
 	}
-	bind := ir.NewBind(bl.g.irPos(fd.Line, fd.Col), bl.f.NewTemp(), val, bl.sh.localSym(name))
+	bind := ir.NewBind(bl.g.irPos(fd.Line, fd.Col), bl.f.NewTemp(), val, ir.NewSymbol(name))
 	bl.b.Append(bind)
 	bl.side(bind.Dst(), irScalarSide{k: fk})
-	bl.bound[name], bl.boundK[name] = bind.Dst(), fk
-	if name == fd.Name {
-		bl.declareLocal(fd.Line, fd.Col, bind.Dst(), fk)
-	}
+	bl.declareKey(local.key, bind.Dst(), fk)
 	bl.declareBind(bind, fk)
 	return true
 }
@@ -145,20 +141,20 @@ func (g *gen) funcDefSymbol(fd *ast.FuncDef) *analysis.Symbol {
 // (recursiveNestedFunc); a call at another tuple declines, as no other
 // instance is in scope while one is built.
 func (bl *irScalarBuilder) genericNestedFunc(fd *ast.FuncDef) bool {
-	gn := &irGenericNested{fd: fd, names: map[string]string{}}
+	gn := &irGenericNested{fd: fd, names: map[string]madeName{}}
 	insts := bl.g.nestedInstanceSet(fd, map[*ast.FuncDef]bool{})
 	for i, inst := range insts {
 		// The instance's name, which no program can spell, so it shadows
 		// nothing. Numbered, because two instances of a generic struct
 		// render alike (`Box`).
-		gn.names[kindsKey(inst.args)] = fmt.Sprintf("%s<%s>#%d", fd.Name, kindsNomi(inst.args), i)
+		gn.names[kindsKey(inst.args)] = madeName{fmt.Sprintf("%s<%s>#%d", fd.Name, kindsNomi(inst.args), i), bl.g.madeLocal()}
 	}
 	// Registered before the instances are built, so a body's call to
 	// itself resolves to the instance being built.
 	if bl.genericNested == nil {
-		bl.genericNested = map[string]*irGenericNested{}
+		bl.genericNested = map[*ast.FuncDef]*irGenericNested{}
 	}
-	bl.genericNested[fd.Name] = gn
+	bl.genericNested[fd] = gn
 	for _, inst := range insts {
 		bl.g.pushNestedFrame(fd, inst)
 		ok := bl.nestedInstance(fd, gn.names[kindsKey(inst.args)])
@@ -174,7 +170,7 @@ func (bl *irScalarBuilder) genericNestedFunc(fd *ast.FuncDef) bool {
 // instances is bound under, by kindsKey of its type arguments.
 type irGenericNested struct {
 	fd    *ast.FuncDef
-	names map[string]string
+	names map[string]madeName
 }
 
 // kindsKey is a type argument tuple's identity: each kind's key.
@@ -337,15 +333,21 @@ func nestedGenericBodies(nodes []ast.Node) map[analysis.Pos]*ast.FuncDef {
 }
 
 // genericNestedFn is the generic nested fn a bare callee names in this
-// scope, or nil: the nearest enclosing builder that binds the name decides,
-// so a binding of the same name nearer the call is what it calls.
+// scope, or nil: the declaration the checker resolved the callee to, among
+// those this builder or an enclosing one declared.
 func (bl *irScalarBuilder) genericNestedFn(id *ast.Ident) *irGenericNested {
+	sym := bl.g.identRef(id)
+	if sym == nil || sym.Kind != analysis.SymbolFunction {
+		// A parameter's symbol's Node is its function's too.
+		return nil
+	}
+	fd, isFn := sym.Node.(*ast.FuncDef)
+	if !isFn {
+		return nil
+	}
 	for scope := bl; scope != nil; scope = scope.parent {
-		if gn := scope.genericNested[id.Name]; gn != nil {
+		if gn := scope.genericNested[fd]; gn != nil {
 			return gn
-		}
-		if _, bound := scope.bound[id.Name]; bound {
-			return nil
 		}
 	}
 	return nil
@@ -405,12 +407,12 @@ func (bl *irScalarBuilder) genericNestedRef(id *ast.Ident) (inst *ast.Ident, ok,
 		bl.g.dc.note("a generic nested fn whose type arguments are unsolved here: " + id.Name)
 		return nil, false, true
 	}
-	name, built := gn.names[kindsKey(args)]
-	if !built || !bl.reaches(name) {
+	local, built := gn.names[kindsKey(args)]
+	if !built || !bl.reaches(local.key) {
 		bl.g.dc.note("a generic nested fn at a type its declaration did not build: " + fd.Name + "<" + kindsNomi(args) + ">")
 		return nil, false, true
 	}
-	return bl.g.madeIdent(name, id.Line, id.Col), true, true
+	return bl.g.madeRead(local.name, local.key, id.Line, id.Col), true, true
 }
 
 // nestedOwnArgs is fd's own type parameters in the frame of the instance of
@@ -428,9 +430,9 @@ func (g *gen) nestedOwnArgs(fd *ast.FuncDef) ([]kind, bool) {
 }
 
 // reaches reports whether name is bound in this builder or one enclosing it.
-func (bl *irScalarBuilder) reaches(name string) (bound bool) {
+func (bl *irScalarBuilder) reaches(key analysis.Pos) (bound bool) {
 	for scope := bl; scope != nil; scope = scope.parent {
-		if _, has := scope.bound[name]; has {
+		if _, has := scope.locals[key]; has {
 			return true
 		}
 	}
@@ -443,7 +445,10 @@ func (bl *irScalarBuilder) reaches(name string) (bound bool) {
 type irRecursiveFn struct {
 	lam  *ast.Lambda
 	name string
-	k    kind
+	// key is the key of the closure's own local: fd's position, or an
+	// instance's key.
+	key analysis.Pos
+	k   kind
 	// fd is the nested fn, whose declaration the body's reads of its name
 	// resolve to.
 	fd *ast.FuncDef
@@ -455,7 +460,8 @@ type irRecursiveFn struct {
 // other name it reads is captured by value as any closure's is. The front end
 // rejects a nested fn calling one declared after it, so there are no mutually
 // recursive nested fns to group.
-func (bl *irScalarBuilder) recursiveNestedFunc(fd *ast.FuncDef, lam *ast.Lambda, name string) bool {
+func (bl *irScalarBuilder) recursiveNestedFunc(fd *ast.FuncDef, lam *ast.Lambda, local madeName) bool {
+	name := local.name
 	params := make([]kind, len(fd.Params))
 	for i, p := range fd.Params {
 		params[i] = bl.g.paramKind(p)
@@ -472,20 +478,17 @@ func (bl *irScalarBuilder) recursiveNestedFunc(fd *ast.FuncDef, lam *ast.Lambda,
 	irHeldOperand(result, "a recursive nested fn's result")
 	fk := funcKindIn(bl.g, params, result)
 	saved := bl.recursive
-	bl.recursive = &irRecursiveFn{lam: lam, name: name, k: fk, fd: fd}
+	bl.recursive = &irRecursiveFn{lam: lam, name: name, key: local.key, k: fk, fd: fd}
 	val, got, _, ok := bl.lambda(lam)
 	bl.recursive = saved
 	if !ok || got != fk {
 		bl.g.dc.note("a recursive nested fn: its body is outside the lambda shape: " + fd.Name)
 		return false
 	}
-	bind := ir.NewBind(bl.g.irPos(fd.Line, fd.Col), bl.f.NewTemp(), val, bl.sh.localSym(name))
+	bind := ir.NewBind(bl.g.irPos(fd.Line, fd.Col), bl.f.NewTemp(), val, ir.NewSymbol(name))
 	bl.b.Append(bind)
 	bl.side(bind.Dst(), irScalarSide{k: fk})
-	bl.bound[name], bl.boundK[name] = bind.Dst(), fk
-	if name == fd.Name {
-		bl.declareLocal(fd.Line, fd.Col, bind.Dst(), fk)
-	}
+	bl.declareKey(local.key, bind.Dst(), fk)
 	bl.declareBind(bind, fk)
 	return true
 }

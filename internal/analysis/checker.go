@@ -1662,11 +1662,14 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.settleCallDefaults()
 	// Before the callees settle: a callee's Ref is the reference that
 	// carries the interface instance (Symbol.CallInterface).
-	c.recordCallInterfaces(nodes)
+	// The universal Debug of each type a body declares, checked where its
+	// block is (checkBlockDebug), has its calls recorded with the file's.
+	bodies := append(slices.Clone(nodes), blockDebugImpls(c.fa, nodes)...)
+	c.recordCallInterfaces(bodies)
 	c.settleCallees()
 	c.recordDisplays()
 	c.recordOperatorUses()
-	c.recordCoercions(nodes)
+	c.recordCoercions(bodies)
 	// The application-field roots and the file's boot errors are reported
 	// by CheckAppRoots, once the program's files are checked.
 
@@ -3281,7 +3284,7 @@ func (c *checker) checkBlockStmts(block *ast.Block) Type {
 	if block == nil {
 		return TypeUnit
 	}
-	defer c.enterBlockImports(block)()
+	defer c.enterBlock(block)()
 	var undo []func()
 	defer func() { undoNarrowings(undo) }()
 	var last Type = TypeUnit
@@ -3295,6 +3298,17 @@ func (c *checker) checkBlockStmts(block *ast.Block) Type {
 		c.checkNonFinalExprStmt(stmt, last, i == len(block.Stmts)-1)
 	}
 	return c.blockResult(block, last)
+}
+
+// checkBlockDebug checks the universal Debug of each type block declares
+// (FileBodies.BlockDebug), under the block's registry, as checkImplBlock
+// checks a module-level type's synthesized Debug.
+func (c *checker) checkBlockDebug(block *ast.Block) {
+	for _, stmt := range block.Stmts {
+		if impl := c.fa.BlockDebug[stmt]; impl != nil {
+			c.checkImplBlock(impl)
+		}
+	}
 }
 
 // checkStmtUnexpected checks a statement before a block's tail. The type
@@ -3313,9 +3327,12 @@ func (c *checker) checkStmtUnexpected(stmt ast.Node) Type {
 	return c.checkNode(stmt)
 }
 
-// enterBlockImports checks the rest of block under blockImportRegistry's
-// registry, when it answers one, and returns what restores the enclosing one.
-func (c *checker) enterBlockImports(block *ast.Block) func() {
+// enterBlock checks the rest of block under the registry of the types its
+// imports bind and it declares (blockImportRegistry, blockTypeRegistry),
+// when it has one, and returns what leaves the block: it checks the
+// universal Debug of each type the block declares there (checkBlockDebug),
+// then restores the enclosing registry.
+func (c *checker) enterBlock(block *ast.Block) func() {
 	prev := c.reg
 	if reg := c.blockImportRegistry(block); reg != nil {
 		c.reg = reg
@@ -3323,7 +3340,10 @@ func (c *checker) enterBlockImports(block *ast.Block) func() {
 	if reg := c.blockTypeRegistry(block); reg != nil {
 		c.reg = reg
 	}
-	return func() { c.reg = prev }
+	return func() {
+		c.checkBlockDebug(block)
+		c.reg = prev
+	}
 }
 
 // blockTypeRegistry answers the registry a block that declares types is
@@ -4387,7 +4407,7 @@ func (c *checker) checkBlockExpectingReturn(block *ast.Block) Type {
 	if c.returnTy == nil || len(block.Stmts) == 0 {
 		return c.checkBlock(block)
 	}
-	defer c.enterBlockImports(block)()
+	defer c.enterBlock(block)()
 	var undo []func()
 	defer func() { undoNarrowings(undo) }()
 	var last Type = TypeUnit
@@ -4462,7 +4482,7 @@ func (c *checker) checkBlockExpecting(block *ast.Block, expected Type) Type {
 	if expected == nil || len(block.Stmts) == 0 {
 		return c.checkBlock(block)
 	}
-	defer c.enterBlockImports(block)()
+	defer c.enterBlock(block)()
 	var undo []func()
 	defer func() { undoNarrowings(undo) }()
 	var last Type = TypeUnit

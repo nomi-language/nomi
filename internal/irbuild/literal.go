@@ -190,7 +190,7 @@ type literalTarget struct {
 	// a sibling handler whose sym is nil.
 	unit int
 	// sym is a sibling handler's retained body, interned in the declaring
-	// unit's table as qualSiblingImplPlan interns it; nil when unknown.
+	// unit's table as siblingSitePlan interns it; nil when unknown.
 	sym *ir.Symbol
 	// item is the instance's impl item for a handler of a generic type
 	// this file declares, and inst the std instance for a std one

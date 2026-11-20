@@ -290,24 +290,12 @@ type fnSig struct {
 	defaultSelfType analysis.Type
 }
 
-// local is a Nomi name in scope, with its kind.
-type local struct {
-	k kind
-}
-
 type gen struct {
 	// dc is the decline census of the lowering this gen builds in, which
 	// every gen of that lowering shares and no other lowering does.
-	dc *declineCensus
-	// synthTypeExprs holds the types of the type expressions of code the
-	// builder writes for a block-local declaration and the checker never
-	// checks (noteSynthTypeExprs), which recordedTypeExpr reads beside the
-	// checker's own records.
-	synthTypeExprs map[ast.TypeExpr]analysis.Type
-	// synthPatternVariants is PatternVariants for the same code.
-	synthPatternVariants map[ast.TypeExpr]string
-	nomiPath             string
-	pkg                  string
+	dc       *declineCensus
+	nomiPath string
+	pkg      string
 	// stdUnlowered names, for a stdlib gen, each function whose body the IR
 	// did not lower, with the reason. See irnative.go.
 	stdUnlowered map[string]string
@@ -382,9 +370,8 @@ type gen struct {
 	// nomiLine is the Nomi line the next lowered statement is attributed to.
 	nomiLine int
 
-	tmp    int
-	scopes []map[string]local
-	funcs  map[string]*fnSig
+	tmp   int
+	funcs map[string]*fnSig
 	// sigByDecl is the same signatures under the declaration each is of
 	// (declareFunc): what a call the checker resolved to a declaration
 	// looks its callee up by.
@@ -898,7 +885,7 @@ type gen struct {
 	lambdaWant    kind
 	// holeSubst names, while a capture's body lowers, the parameter each
 	// of its `&N`s is read as (capture.go).
-	holeSubst map[ast.Node]string
+	holeSubst map[ast.Node]madeName
 	// unitFnLambda is the lambda a nested Unit `fn` is lowering as: its
 	// body may end in a `dbg` observation, whose value is discarded.
 	unitFnLambda *ast.Lambda
@@ -942,7 +929,17 @@ type gen struct {
 	// unchecked holds the nodes of code the builder writes and lowers
 	// without the checker having checked it (markUnchecked).
 	unchecked map[ast.Node]bool
-	implSelf  string
+	// madeRefs is the key of the local each identifier the builder wrote
+	// reads (madeRead), and madeKeys how many keys madeLocal has handed
+	// out: a local the builder declares has no source declaration, so its
+	// key is a position no source holds (irlocals.go).
+	madeRefs map[*ast.Ident]analysis.Pos
+	madeKeys int
+	// madeParams is the key of each parameter of a lambda the builder
+	// makes (a capture's, a partial application's, a wrapper's), whose
+	// parameters stand at one written node's position (madeLambda).
+	madeParams map[*ast.Lambda][]analysis.Pos
+	implSelf   string
 	// defaultSelf is set while an interface default is lowered for one
 	// implementor: the interface, and the implementor's kind every `self`
 	// position takes. See inheritDefaults.
@@ -1082,7 +1079,6 @@ func newGen(m *Module, pkg string, std *stdlibIndex, files *fileIndex, unit int,
 	// depends on whether an earlier expression happened to load them
 	// (TestPreludeAnchorsDoNotDependOnOrder).
 	g.loadPreludes()
-	g.pushScope()
 	return g
 }
 
@@ -1372,21 +1368,6 @@ func (g *gen) rejectWhole(construct, detail string, n ast.Node) {
 
 // --- scopes ----------------------------------------------------------------
 
-func (g *gen) pushScope()            { g.scopes = append(g.scopes, map[string]local{}) }
-func (g *gen) popScope()             { g.scopes = g.scopes[:len(g.scopes)-1] }
-func (g *gen) top() map[string]local { return g.scopes[len(g.scopes)-1] }
-
-func (g *gen) bind(name string, l local) { g.top()[name] = l }
-
-func (g *gen) lookup(name string) (local, bool) {
-	for i := len(g.scopes) - 1; i >= 0; i-- {
-		if l, ok := g.scopes[i][name]; ok {
-			return l, true
-		}
-	}
-	return local{}, false
-}
-
 // --- declarations ----------------------------------------------------------
 
 // declareFunc registers sig as the signature of the module function decl
@@ -1619,16 +1600,6 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 		return
 	}
 
-	g.pushScope()
-	// A plain parameter's name is bound here. A destructuring parameter's
-	// synthesized `__destr_<line>_<col>` name is not spellable in Nomi, so
-	// only its pattern's names reach the body, which irScalarBuild binds.
-	for i, p := range fd.Params {
-		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
-			g.bind(p.Name, local{k: sig.params[i]})
-		}
-	}
-
 	prev := g.result
 	g.result = sig.result
 	// The function's result slot and its parameters belong to the retained
@@ -1658,7 +1629,6 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 		}
 	}
 	g.result = prev
-	g.popScope()
 	// Another file's call that omits a defaulted parameter calls this file's
 	// accessor for it (siblingdefault.go).
 	g.irFileSlotDefaults(fd, sig)

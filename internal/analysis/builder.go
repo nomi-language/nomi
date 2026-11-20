@@ -5251,7 +5251,67 @@ func (b *builder) walkBlockWithEnd(block *ast.Block, scope *Scope, endLine, endC
 			b.walkNode(stmt, scope)
 		}
 	}
+	b.walkBlockDebug(block, scope)
 	return scope
+}
+
+// walkBlockDebug writes the universal Debug of each struct, enum and
+// distinct type block declares (synthesizeBlockDebug, FileBodies.BlockDebug)
+// and resolves it in the block's scope, where the type's name and its
+// siblings' resolve, after the statements, so a declaration later in the
+// block is seen: its function's symbol, as defineImplBlockStub defines a
+// module-level impl's, then its parameter and body (walkImplBlockBodies).
+// A block walked again keeps the impl it was given.
+func (b *builder) walkBlockDebug(block *ast.Block, scope *Scope) {
+	binds := blockTypeDeclsBinding(block)
+	var debugScope *Scope
+	for _, stmt := range block.Stmts {
+		if _, done := b.file.BlockDebug[stmt]; done || !binds[stmt] {
+			continue
+		}
+		impl := synthesizeBlockDebug(stmt, len(b.file.BlockDebug))
+		if impl == nil {
+			continue
+		}
+		if b.file.BlockDebug == nil {
+			b.file.BlockDebug = map[ast.Node]*ast.ImplBlock{}
+		}
+		b.file.BlockDebug[stmt] = impl
+		from := len(b.file.TypeErrors)
+		recv := TypeExprBaseName(impl.Receiver)
+		for _, fn := range implBlockFuncDefs(impl) {
+			setImplItemInterface(fn, impl.Interface)
+			pos := Pos{Line: fn.Line, Col: fn.Col}
+			b.define(pos, &Symbol{Name: fn.Name, Kind: SymbolFunction, Pos: pos, Node: fn, OwningType: recv})
+		}
+		if debugScope == nil {
+			debugScope = b.blockDebugScope(scope)
+		}
+		b.walkImplBlockBodies(impl, debugScope)
+		repointSynthErrors(impl, b.file.TypeErrors[from:])
+	}
+}
+
+// blockDebugScope is the scope the universal Debug of a type a block
+// declares is resolved in: the block's, where the type and its siblings
+// resolve, except that a name a block binds to an enum variant it declares
+// (`enum Level { Debug }` binds `Debug` for the rest of its block) names
+// what the file binds it to. The synthesized body names the protocol
+// interfaces and never a variant bare, as at module level, where a
+// variant never takes a name the prelude binds (variantMayTakeScopeSlot).
+func (b *builder) blockDebugScope(scope *Scope) *Scope {
+	out := NewScope(scope)
+	for s := scope; s != nil && s != b.fileScope; s = s.Parent {
+		for name, sym := range s.Symbols {
+			if !isLocalVariant(sym) || out.LookupLocal(name) != nil {
+				continue
+			}
+			if outer := b.fileScope.Lookup(name); outer != nil {
+				out.Define(outer)
+			}
+		}
+	}
+	return out
 }
 
 // defineAssertedPattern binds the names of `assert Pattern = value`, a

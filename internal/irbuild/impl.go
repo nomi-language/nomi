@@ -1536,16 +1536,6 @@ func (g *gen) implFunc(d *implDef, it *implItem) {
 	// dispatches to this function's accessor for it (ifaceslotdispatch.go).
 	defer g.irImplSlotDispatch(d, it)
 
-	g.pushScope()
-	defer g.popScope()
-	for i, p := range it.params0 {
-		// A destructuring parameter's names come out of its value in the
-		// prologue irImplLower opens; its synthesized name is not bound.
-		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
-			g.bind(p.Name, local{k: it.params[i]})
-		}
-	}
-
 	prev := g.result
 	g.result = it.result
 	g.irBodyObserve(irBodyImplFn, irImplSource(it) != nil)

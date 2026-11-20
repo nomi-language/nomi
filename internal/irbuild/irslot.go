@@ -42,10 +42,6 @@ type irFuncShell struct {
 	result ir.Temp
 	// slot is the result slot's declaration node.
 	slot *ir.Slot
-	// syms maps visible local names to declaration identities. Lexical arms
-	// clone this table. A pattern binding installs a fresh symbol even when
-	// it shadows an outer name; reads and closure captures keep that identity.
-	syms map[string]*ir.Symbol
 	// params is the temporary each declared parameter's value arrives in,
 	// keyed on the Nomi name a body can read. A DESTRUCTURING parameter's
 	// synthesized `__destr_<line>_<col>` name is in here too and no body can
@@ -65,16 +61,6 @@ type irFuncShell struct {
 	// at is the node the function is positioned at: its declaration, or the
 	// expression a default's accessor lowers.
 	at ast.Node
-}
-
-// localSym returns the visible identity, interning a new declaration if absent.
-func (s *irFuncShell) localSym(name string) *ir.Symbol {
-	if sym := s.syms[name]; sym != nil {
-		return sym
-	}
-	sym := ir.NewSymbol(name)
-	s.syms[name] = sym
-	return sym
 }
 
 // irFuncShellFor opens a shell for fd, or answers nil. `params[i]` is the kind
@@ -116,7 +102,7 @@ func (g *gen) irFuncShellAt(node ast.Node, declared []ast.Param, sig irFuncSig, 
 	}
 	at := g.irNodePos(node)
 	fn := ir.NewFuncFor(at, callee)
-	sh := &irFuncShell{fn: fn, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{},
+	sh := &irFuncShell{fn: fn, params: map[string]ir.Temp{},
 		declared: map[analysis.Pos]irLocal{}, at: node}
 	for i, p := range declared {
 		// The SHAPE of the value this parameter receives, read off the kind
@@ -152,17 +138,9 @@ func (g *gen) irFuncShellAt(node ast.Node, declared []ast.Param, sig irFuncSig, 
 	return sh
 }
 
-// paramSym is the declaration identity of one parameter.
-//
-// A DISCARDED parameter gets a MINTED symbol rather than an interned one,
-// because `syms` is keyed on the NAME and `_` is not a name: two discarded
-// parameters are two declarations that happen to be spelled alike, and
-// interning them would give one function two `Param`s sharing one identity.
-// Nothing can read either — `_` is not spellable as an expression — so the
-// identity's only job is to be distinct.
+// paramSym is the declaration identity of one parameter: a symbol of its
+// own, which a read of it names (irLocal.sym), as each discarded parameter
+// has one too, so no two parameters share an identity.
 func (s *irFuncShell) paramSym(p ast.Param) *ir.Symbol {
-	if ast.IsDiscardName(p.Name) {
-		return ir.NewSymbol(p.Name)
-	}
-	return s.localSym(p.Name)
+	return ir.NewSymbol(p.Name)
 }

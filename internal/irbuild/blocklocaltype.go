@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"maps"
 	"slices"
 	"strings"
 
@@ -200,7 +199,7 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 			// Its impls are the universal Debug the front end gives a
 			// module-level generic: an impl or a derive cannot name a
 			// block-local type.
-			tpl := g.newGenericTemplate(stmt, name, tps, g.blockLocalDebug(stmt, name))
+			tpl := g.newGenericTemplate(stmt, name, tps, g.blockLocalDebug(stmt))
 			tpl.scope = scope
 			scope.templates[name] = tpl
 		}
@@ -264,15 +263,14 @@ func (g *gen) declareCaseBlockTypes(bodies []*ast.Block) {
 // registerBlockLocalDebug gives every block-local struct, enum and distinct
 // the universal Debug a module-level one gets.
 //
-// The front end's SynthesizeUniversalDebug walks module-level declarations
-// only, and an `impl` is a module-level declaration that cannot name a
-// block-local type, so no impl reaches this builder for one. The checker
-// still treats the type as Debug, as it treats every type, so
-// `Debug.inspect`, `dbg` and `io.inspect` over it are legal programs. The
-// impl is the one SynthesizeUniversalDebug would write for the same
-// declaration at module level, registered with the declaring block's
-// overlay active (implDef.typeScope), where its receiver's name resolves.
-// It answers the impls it registered, in order.
+// An `impl` is a module-level declaration that cannot name a block-local
+// type, so no module-level impl reaches this builder for one. The checker
+// treats the type as Debug, as it treats every type, so `Debug.inspect`,
+// `dbg` and `io.inspect` over it are legal programs, and the front end
+// writes and checks its universal Debug in the declaring block
+// (blockLocalDebug). The impl is registered with that block's overlay
+// active (implDef.typeScope), where its receiver's name resolves. It
+// answers the impls it registered, in order.
 func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 	var out []*implDef
 	for _, b := range blocks {
@@ -283,7 +281,7 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 				// registerImpl refuses at module level too.
 				continue
 			}
-			for _, n := range g.blockLocalDebug(d.decl, d.nomi) {
+			for _, n := range g.blockLocalDebug(d.decl) {
 				ib, ok := n.(*ast.ImplBlock)
 				if !ok {
 					continue
@@ -300,44 +298,15 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 	return out
 }
 
-// blockLocalDebug writes the universal Debug the front end writes for a
-// module-level declaration (analysis.SynthesizeUniversalDebug) for decl, a
-// block-local declaration of name. The checker never checks it, since an
-// impl cannot name a type declared inside a body, so it is marked so
-// (markUnchecked), and the types of its type expressions are kept
-// (noteSynthTypeExprs). A node it shares with decl (a field's default) is
-// decl's, which the checker checked, and keeps its records.
-func (g *gen) blockLocalDebug(decl ast.Node, name string) []ast.Node {
-	synth := analysis.SynthesizeUniversalDebug([]ast.Node{decl})
-	g.noteSynthTypeExprs(synth, decl, name)
-	for _, n := range synth {
-		g.markUnchecked(n)
+// blockLocalDebug is the universal Debug the front end writes for decl, a
+// block-local declaration, as it writes one for a module-level declaration:
+// the impl the checker checked in decl's block
+// (analysis.FileBodies.BlockDebug), or none.
+func (g *gen) blockLocalDebug(decl ast.Node) []ast.Node {
+	if impl := g.srcFA().BlockDebug[decl]; impl != nil {
+		return []ast.Node{impl}
 	}
-	ast.Inspect(decl, func(m ast.Node) bool {
-		delete(g.unchecked, m)
-		return true
-	})
-	return synth
-}
-
-// noteSynthTypeExprs keeps the types of the type expressions of synth, the
-// universal Debug written for decl, a block-local declaration of name, and
-// the variants its patterns' heads name (analysis.UniversalDebugTypes),
-// from the checker's type for decl, for recordedTypeExpr and
-// patternVariant to answer.
-func (g *gen) noteSynthTypeExprs(synth []ast.Node, decl ast.Node, name string) {
-	line, col := nodePos(decl)
-	sym := g.fa.Definitions[analysis.Pos{Line: line, Col: col}]
-	if sym == nil || sym.Type == nil {
-		return
-	}
-	if g.synthTypeExprs == nil {
-		g.synthTypeExprs = map[ast.TypeExpr]analysis.Type{}
-		g.synthPatternVariants = map[ast.TypeExpr]string{}
-	}
-	types, variants := analysis.UniversalDebugTypes(synth, name, sym.Type)
-	maps.Copy(g.synthTypeExprs, types)
-	maps.Copy(g.synthPatternVariants, variants)
+	return nil
 }
 
 // typeDeclTypeParams is a struct's, enum's or distinct's declared type
