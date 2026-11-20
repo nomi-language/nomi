@@ -27,14 +27,14 @@ N 0
 H 333179f3c55fb5bf5224cda7f4a76639ad3a798a5254aea2b7f5596736939f64
 T listening on :8080
 T
-C app-fields.md:L174
+C app-fields.md:L175
 E 0
 N 0
-H b75b2f17a115c5f167ad8816a1c4f05344d994e1ae0724efce759c370f0de264
+H 645503c9bfaa9618856eb8a7d46fe1ca102c991c9a25ea4215ee60b51dc09d6d
 T psst, world
-T hello, world
+T psst, world
 T
-C app-fields.md:L230
+C app-fields.md:L235
 E 0
 N 0
 H 51274f8b06dd6180de571bf759b8e1b0bb7c092e7b9cf0096c09c85440ae84f4
@@ -45,13 +45,13 @@ T close log
 T close notes
 T after the block
 T
-C app-fields.md:L370
+C app-fields.md:L375
 E 0
 N 0
 H 8feac82b1491d389c0360dd65a6689b7a47a6eb9d016618d4dc79bba6c824f09
 T dev: postgres://localhost/myapp_dev, 5 connections
 T
-C app-fields.md:L450
+C app-fields.md:L455
 E 0
 N 1
 H 6f7cc69cd602b57272358318906f7cbbca164ac2f14b83912bd321c886fd9426
@@ -60,7 +60,7 @@ T ok app-backed behavior / reads the booted field
 T ok app-backed behavior / a with line replaces a field for the rest of the body
 T test result: ok. 2 passed, 0 failed
 T
-C app-fields.md:L494
+C app-fields.md:L499
 E 0
 N 1
 H 5e5a6007494211f6690adb2b128d0333f87e2c428ddeb5a37b336cbbc10b226e
@@ -69,7 +69,7 @@ T ok quiet by default / takes no arguments
 T ok verbose / reads -v
 T test result: ok. 2 passed, 0 failed
 T
-C app-fields.md:L602
+C app-fields.md:L607
 E 0
 N 1
 H f8dddb7c5f81249e771f276065062524732366ab8b5b544869ff605ca7ad662f

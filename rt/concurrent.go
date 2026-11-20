@@ -147,7 +147,7 @@ func (s *Scope) noteFailure(f Failure) {
 func EnterScope(parent *Frame) *Frame {
 	ctx, cancel := context.WithCancel(parent.ctx)
 	s := &Scope{ctx: ctx, cancel: cancel, failed: make(chan struct{})}
-	return &Frame{ctx: ctx, forcing: parent.forcing, scopedFields: parent.scopedFields, scopedContext: parent.scopedContext,
+	return &Frame{ctx: ctx, forcing: parent.forcing, app: parent.app,
 		booted: parent.booted, scope: s, inTask: parent.inTask, underDeadline: parent.underDeadline, stop: parent.stop, park: parent.park, capture: parent.capture,
 		files: parent.files, processes: parent.processes, network: parent.network, debug: parent.debug}
 }
@@ -448,7 +448,7 @@ func spawnScopeTask[T any](fr *Frame, s *Scope, sem chan struct{}, body func(*Fr
 		// Such a task is the block's like any other: its context is the
 		// block's, so cancelling the task that spawned it does not reach it,
 		// and the block cancels and waits for it on exit.
-		t.value = body(&Frame{ctx: ctx, forcing: fr.forcing, scopedFields: fr.scopedFields, scopedContext: fr.scopedContext, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), park: fr.park, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network})
+		t.value = body(&Frame{ctx: ctx, forcing: fr.forcing, app: fr.app, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), park: fr.park, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network})
 		t.tag = TagCompleted
 	}()
 	return Task[T]{t: t}

@@ -196,7 +196,7 @@ func (bl *irScalarBuilder) stdNamedFuncRef(ref ast.Node, f *stdFunc, params []ki
 	if sym == nil {
 		return no()
 	}
-	n := ir.NewRefFunc(g.irNodePos(ref), bl.f.NewTemp(), sym)
+	n := ir.NewRefFunc(g.irNodePos(ref), bl.f.NewTemp(), sym).KeepFields()
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: fk, ctl: ctl})
 	return n.Dst(), fk, true, true
@@ -247,7 +247,7 @@ func (bl *irScalarBuilder) wrapperRef(ref ast.Node, name string, params []kind, 
 	}
 	child.b.SetTerm(ir.NewReturn(at, dst))
 	bl.g.irRequireLint(f, "a function value over "+name)
-	n := ir.NewFuncValue(at, bl.f.NewTemp(), f)
+	n := ir.NewFuncValue(at, bl.f.NewTemp(), f).KeepFields()
 	bl.b.Append(n)
 	fk := funcKindIn(g, params, result)
 	bl.side(n.Dst(), irScalarSide{k: fk})
@@ -325,7 +325,7 @@ func (bl *irScalarBuilder) siblingFuncRef(ref ast.Node, to int, f *fileFunc, hos
 		bl.g.dc.note("an iter-sensitive function passed where its break or continue cannot be caught: " + f.name)
 		return no()
 	}
-	n := ir.NewRefFunc(g.irNodePos(ref), bl.f.NewTemp(), sym)
+	n := ir.NewRefFunc(g.irNodePos(ref), bl.f.NewTemp(), sym).KeepFields()
 	bl.b.Append(n)
 	bl.side(n.Dst(), irScalarSide{k: fk, ctl: ctl})
 	return n.Dst(), fk, true, true

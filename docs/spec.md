@@ -9318,7 +9318,13 @@ end
 | A target that is not an application field | `` `with` replaces an application field, such as `MyApp.logger`; `Point.x` is not one `` |
 | A value of the wrong type | `` `App.port` replacement expects Int, got String `` |
 
-An override changes the fields in force; it does not change values already computed. A closure reads the fields in force when it is called, not when it was created. A task started with `Task.spawn` takes a snapshot of the fields in force when it starts.
+An override changes the fields in force; it does not change values already computed.
+
+#### Closures and tasks
+
+Code runs with the app fields in force where it was written. A call passes them on, and a closure and a task keep them. An app field is an argument the program does not write: a call passes it to the callee, and a closure captures it as it captures any other value in scope (§7 *Closures*).
+
+A lambda, a capture, a nested `fn` and a named function used as a value each keep every field in force where the function value is made, replaced or not. The body runs under those fields wherever and whenever the value is called, and the caller's fields are back in force when it returns, however it leaves. A `with` in the body replaces a field for the rest of its block, as anywhere else. A task's body is a closure, so a task started with `Task.spawn` runs under the fields its body kept.
 
 ```nomi
 import std::io
@@ -9343,9 +9349,15 @@ end
 
 fn main()
     later = quiet_greeter()
-    io.print(later()) // hello, world
+    io.print(later()) // psst, world: the closure keeps the field it was made under
 end
 ```
+
+Anything lazy that holds closures follows from this: an `Iter` pipeline built in a block with a `with` and consumed after it runs its callbacks under the fields where they were written. A type's own `impl Iter` is not a closure. The code that consumes the value calls its `each_while` and passes on its own fields.
+
+A closure made where no application exists yet keeps nothing, and its body runs with the fields in force where it is called. That is a closure made while boot runs, and one made while a `once` initializer runs. Written out, such a closure would take the application from its caller as a parameter, since nothing in force where it was written could supply one.
+
+The `Context` field is an app field like the others: a closure keeps the context in force where it was made, its values and its deadline. Calling the closure puts its fields in force as `with` lines would, so a deadline in force at the call still bounds the body, as one does when a program replaces its context field (*Context* below). A supervised task keeps its body's fields and drops their deadline, since the task outlives the work that started it.
 
 #### Which boot code runs under
 
