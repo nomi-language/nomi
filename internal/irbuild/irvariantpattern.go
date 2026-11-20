@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -57,20 +56,20 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 	if len(v.payloads) != 1 {
 		return nil, nil, false
 	}
-	if attached := irAttachedVariantPattern(pat.Payload); attached != pat.Payload {
+	if attached := g.irAttachedVariantPattern(pat.Payload); attached != pat.Payload {
 		// `Some(.Obj{"k" => v})`: the payload is a literal-attach pattern,
 		// which is the nested variant pattern `.Obj({"k" => v})`.
 		copied := *pat
 		copied.Payload = attached
-		pat = &copied
+		pat = g.carryPattern(&copied, pat).(*ast.EnumPattern)
 	}
 	pk := payloadPatternKind(v)
-	if irSingletonPattern(pat.Payload, pk) {
+	if bare, isBare := pat.Payload.(*ast.EnumPattern); isBare && bare.Payload == nil && bare.Binding == "" && g.patternAlwaysMatches(bare) {
 		// `Ok(Unit)` matches every payload of a Unit variant: it is
 		// `Ok(_)`, as `Err(ChannelClosed)` is `Err(_)`.
 		copied := *pat
-		copied.Payload = irSingletonAsWildcard(pat.Payload)
-		return &copied, v, true
+		copied.Payload = g.carryPattern(&ast.WildcardPattern{SpanCarrier: bare.SpanCarrier, Line: bare.Line, Col: bare.Col}, bare)
+		return g.carryPattern(&copied, pat).(*ast.EnumPattern), v, true
 	}
 	switch pat.Payload.(type) {
 	case nil, *ast.WildcardPattern, *ast.IdentPattern:
@@ -99,7 +98,9 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 		// the outer test's success arm. A distinct's
 		// destructure (`Some(TraceId(id))`) cannot fail and binds its inner
 		// value.
-		if sub, isEnum := pat.Payload.(*ast.EnumPattern); isEnum && pat.Binding == "" && g.distinctSubPattern(sub, pk) {
+		if sub, isEnum := pat.Payload.(*ast.EnumPattern); isEnum && pat.Binding == "" && (g.distinctSubPattern(sub, pk) || g.patternRefines(sub)) {
+			// `Some(Port(n))` matches the payload itself, as
+			// patternValueTest matches a subtype's pattern.
 			break
 		}
 		if pat.Binding != "" || !(irNestedPatternKind(pk) || irNominalCaseKind(pk)) {
@@ -211,46 +212,31 @@ func (bl *irScalarBuilder) distinctSubBinding(p *ast.EnumPattern, payload ir.Tem
 // irAttachedVariantPattern reads a literal-attach pattern over an enum
 // (`.Obj{"k" => v}`, `.Arr[a, b]`) as the variant pattern it means,
 // `.Obj({"k" => v})`: a typed map or list pattern's prefix is the variant's
-// name, and the payload is matched against the anonymous pattern. A tuple
-// pattern that names a distinct type is that type's pattern. Any other
-// pattern is returned unchanged.
-func irAttachedVariantPattern(pattern ast.Node) ast.Node {
+// name, and the payload is matched against the anonymous pattern. The
+// variant pattern carries the typed pattern's record (carryPattern); the
+// anonymous payload stands for no pattern the checker checked, and is
+// tested by its own shape. Any other pattern is returned unchanged.
+func (g *gen) irAttachedVariantPattern(pattern ast.Node) ast.Node {
+	var variant *ast.EnumPattern
 	switch p := pattern.(type) {
-	case *ast.TuplePattern:
-		return p
 	case *ast.MapPattern:
 		if p.TypeName == nil {
 			return pattern
 		}
-		inner := *p
-		inner.TypeName = nil
-		return &ast.EnumPattern{Variant: p.TypeName, Payload: &inner, Line: p.Line, Col: p.Col}
+		anon := *p
+		anon.TypeName = nil
+		variant = &ast.EnumPattern{Variant: p.TypeName, Payload: &anon, Line: p.Line, Col: p.Col}
 	case *ast.ListPattern:
-		switch p.Kind {
-		case ast.SeqVector:
-			if p.TypeName == nil {
-				return pattern
-			}
-			inner := *p
-			inner.TypeName = nil
-			return &ast.EnumPattern{Variant: p.TypeName, Payload: &inner, Line: p.Line, Col: p.Col}
-		case ast.SeqSet:
-			if p.TypeName == nil {
-				return pattern
-			}
-			inner := *p
-			inner.TypeName = nil
-			return &ast.EnumPattern{Variant: p.TypeName, Payload: &inner, Line: p.Line, Col: p.Col}
-		default:
-			if p.TypeName == nil {
-				return pattern
-			}
-			inner := *p
-			inner.TypeName = nil
-			return &ast.EnumPattern{Variant: p.TypeName, Payload: &inner, Line: p.Line, Col: p.Col}
+		if p.TypeName == nil {
+			return pattern
 		}
+		anon := *p
+		anon.TypeName = nil
+		variant = &ast.EnumPattern{Variant: p.TypeName, Payload: &anon, Line: p.Line, Col: p.Col}
+	default:
+		return pattern
 	}
-	return pattern
+	return g.carryPattern(variant, pattern)
 }
 
 // irNestedPatternKind is a payload a nested variant pattern may test: a
@@ -304,7 +290,7 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 	if sp, isStruct := pattern.(*ast.StructPattern); isStruct {
 		return bl.structVariantCaseTest(sp, subj, k, arm, next)
 	}
-	pattern = irAttachedVariantPattern(pattern)
+	pattern = bl.g.irAttachedVariantPattern(pattern)
 	pat, v, ok := bl.g.retainedEnumPattern(pattern, k)
 	if !ok {
 		bl.g.dc.note("a `case` enum pattern outside retained bare/positional payload tests")
@@ -357,7 +343,7 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 	_, nestedStruct := pat.Payload.(*ast.StructPattern)
 	nested := nestedEnum || nestedStruct
 	_, nestedTuple := pat.Payload.(*ast.TuplePattern)
-	tupleTests := nestedTuple && !tupleCaseIrrefutable(pat.Payload, payloadPatternKind(v))
+	tupleTests := nestedTuple && !irTupleOfNames(pat.Payload)
 	_, nestedMap := pat.Payload.(*ast.MapPattern)
 	lp, nestedList := pat.Payload.(*ast.ListPattern)
 	_, nestedAs := pat.Payload.(*ast.AsPattern)
@@ -624,8 +610,9 @@ func irFieldSubPattern(p ast.Node, k kind) bool {
 		// `retryable: True`, `kind: .Some(n)`: a variant test on the field,
 		// which patternValueTest builds; `Id(n)` or `Pair(a, _)` over a
 		// distinct unwraps it. `Unit` over a Unit, and a marker's name over
-		// the marker, match as `_` does.
-		return irSingletonPattern(p, k) || k == kindBool || (k.tag == tagNamed && (irRetainedEnumKind(k.def) || irDistinctOverValue(k.def)))
+		// the marker, always match, and patternValueTest matches them as
+		// `_`.
+		return k == kindUnit || k == kindBool || (k.tag == tagNamed && (irRetainedMarker(k.def) || irRetainedEnumKind(k.def) || irDistinctOverValue(k.def)))
 	case *ast.StructPattern:
 		return irNominalCaseKind(k) || (k.tag == tagNamed && irRetainedEnumKind(k.def))
 	case *ast.TuplePattern:
@@ -753,27 +740,4 @@ func (bl *irScalarBuilder) embeddedStructCaseTest(pat *ast.StructPattern, subj i
 		}
 	}
 	return true
-}
-
-// irSingletonPattern reports whether p names the one value of a type with
-// one value, which it matches as `_` does: the constant pattern `Unit` over
-// a Unit, or a marker's name over that marker (`Err(ChannelClosed)`,
-// `Err(Quiet)` for `type Quiet`). A marker's only pattern with no payload
-// and no binding is its own name, so the checker's acceptance of p against
-// k is the test.
-func irSingletonPattern(p ast.Node, k kind) bool {
-	if k == kindUnit {
-		return analysis.IsUnitPattern(p)
-	}
-	if k.tag != tagNamed || !irRetainedMarker(k.def) {
-		return false
-	}
-	ep, ok := p.(*ast.EnumPattern)
-	return ok && ep.Payload == nil && ep.Binding == ""
-}
-
-// irSingletonAsWildcard is the `_` a matched singleton pattern lowers as.
-func irSingletonAsWildcard(p ast.Node) *ast.WildcardPattern {
-	ep := p.(*ast.EnumPattern)
-	return &ast.WildcardPattern{SpanCarrier: ep.SpanCarrier, Line: ep.Line, Col: ep.Col}
 }

@@ -254,7 +254,7 @@ func (c *checker) checkVectorPattern(n *ast.ListPattern, expectedTy Type) {
 			c.checkPattern(rest, vec)
 		} else if n.BareRest {
 			// A bare `..` matches the elements between, and binds nothing.
-			c.fa.recordPatternType(n.TailSpread, vec)
+			c.recordPattern(n.TailSpread, vec)
 		}
 		for _, t := range n.Tails {
 			c.checkPattern(t, elem)
@@ -329,6 +329,6 @@ func (c *checker) checkSetPattern(n *ast.ListPattern, expectedTy Type) {
 		c.checkPattern(rest, set)
 	} else if n.BareRest {
 		// A bare `..` matches the other elements, and binds nothing.
-		c.fa.recordPatternType(n.TailSpread, set)
+		c.recordPattern(n.TailSpread, set)
 	}
 }

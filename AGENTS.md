@@ -263,6 +263,12 @@ corpus by default and every input under the variable
   `machineImpls`, and each row's operators answer as a call of its body:
   `TestMachineImplsAreComplete`, `TestMachineImplsComputeTheirBodies`
   (`internal/irbuild/machineimpl_test.go`).
+- Whether a pattern can fail is the checker's record, which irbuild reads,
+  and each pattern it answers for with no record is a listed class whose
+  distinct sites only go down: `patternAlwaysMatches`,
+  `irrefutableClasses`, `maxIrrefutableSites`, checked by
+  `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/irrefutableform_ratchet_test.go`).
 - Every place irbuild can decline is listed with a class, and an undecided
   one with its cause. The total, the dead sites and the undecided sites
   only go down: `TestDeclineSitesAreListed`,

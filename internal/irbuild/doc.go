@@ -910,8 +910,20 @@
 // patternAssert tests `assert P = v`'s pattern the same way, with an
 // assertion failure where the binding has a NoMatch. A head that names a
 // subtype (`Port(n)`, spec §4 *Subtypes*), which the checker records as
-// the type the pattern matches, binds the value itself: a subtype's value
-// is its base's.
+// the type the pattern matches, binds the value itself in every position:
+// a subtype's value is its base's.
+//
+// Whether a pattern can fail is the checker's record
+// (FileAnalysis.IrrefutablePatterns), read by patternAlwaysMatches
+// wherever a test could be left out: an arm whose pattern always matches
+// ends the arms after it (caseArmTest), a pattern that always matches and
+// binds nothing is `_` (patternValueTest, retainedEnumPattern), `assert P
+// = v` adds no assertion, and an `or` tests no alternative after one that
+// always matches. A binding's `else` falls back to its pattern's payload
+// where the checker recorded a payload to fall back to (BindingFallbacks,
+// elseFallback). A pattern the builder makes in place of a checked one
+// carries that pattern's record (carryPattern); the census of answers
+// given with no record is irrefutableform.go's.
 //
 // The domain guards that remain ask what the entry did not hold: a kind
 // joined from operands that differ (a map literal's entries), an instance

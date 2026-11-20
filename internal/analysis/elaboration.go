@@ -85,9 +85,11 @@ func (v ElabViolation) String() string {
 //   - Every type expression in the file's declarations and bodies has
 //     the record of the type it resolves to, or of none
 //     (TypeExprTypes), apart from the heads checkTypeRecords names.
-//   - Every pattern has the record of the type it matches (PatternTypes),
-//     and every pattern that names a variant has the variant's
-//     (PatternVariants).
+//   - Every pattern has the record of the type it matches (PatternTypes)
+//     and of whether it matches every value of that type
+//     (IrrefutablePatterns), every pattern that names a variant has the
+//     variant's (PatternVariants), and every binding with an `else` has
+//     the record of what its `else` may fall back to (BindingFallbacks).
 //
 // Closed means: no unsolved inference variable anywhere in the type, at
 // any depth, and no type parameter other than the enclosing declaration's
@@ -198,6 +200,11 @@ func (v *elabVerifier) checkTypeRecords(n ast.Node) {
 		}
 	}
 	v.checkPattern(n)
+	if pb, isBinding := n.(*ast.PatternBinding); isBinding && pb.Else != nil {
+		if _, recorded := v.fa.BindingFallback(pb); !recorded {
+			v.report(n, "implicit", ElabBindingFallbackUnrecorded, "PatternBinding")
+		}
+	}
 	head := exemptHead(n)
 	ast.Children(n, func(c ast.Node) {
 		if c != head {
@@ -207,7 +214,8 @@ func (v *elabVerifier) checkTypeRecords(n ast.Node) {
 }
 
 // checkPattern reports n, when it is a pattern, that has no record of the
-// type it matches (PatternTypes), or that names a variant of the enum it matches and has
+// type it matches (PatternTypes) or of whether it always matches
+// (IrrefutablePatterns), or that names a variant of the enum it matches and has
 // no record of which (PatternVariants). A literal pattern is a value of
 // its own type and is not held here; `Unit` and `self(n)`, which name no
 // variant, need only their type.
@@ -236,6 +244,9 @@ func (v *elabVerifier) checkPattern(n ast.Node) {
 	if !typed {
 		v.report(n, "implicit", ElabPatternUnrecorded, fmt.Sprintf("%T", n))
 		return
+	}
+	if _, recorded := v.fa.PatternIrrefutable(n); !recorded {
+		v.report(n, "implicit", ElabPatternIrrefutableUnrecorded, fmt.Sprintf("%T", n))
 	}
 	if _, isEnum := resolveTypeVar(t).(*EnumType); isEnum && head != nil {
 		if _, named := v.fa.PatternVariants[head]; !named {
@@ -285,6 +296,14 @@ const ElabTypeExprUnrecorded = "implicit: type expression's type not recorded"
 const (
 	ElabPatternUnrecorded        = "implicit: pattern's type not recorded"
 	ElabPatternVariantUnrecorded = "implicit: pattern's variant not recorded"
+	// ElabPatternIrrefutableUnrecorded is the category of a pattern with a
+	// type and no record of whether it always matches
+	// (FileAnalysis.IrrefutablePatterns), and
+	// ElabBindingFallbackUnrecorded of a binding with an `else` and no
+	// record of what its `else` may fall back to
+	// (FileAnalysis.BindingFallbacks).
+	ElabPatternIrrefutableUnrecorded = "implicit: whether a pattern always matches not recorded"
+	ElabBindingFallbackUnrecorded    = "implicit: binding's fallback not recorded"
 )
 
 // checkImplBlockArgs reports an impl block of a generic interface whose

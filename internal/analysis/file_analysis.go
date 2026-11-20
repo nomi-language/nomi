@@ -237,13 +237,6 @@ type FileBodies struct {
 	// GroupRowTypes maps each group's `subtests` block to the type of its
 	// rows, which its pattern binds. Nil until the first record.
 	GroupRowTypes map[*ast.GroupSubtests]Type
-	// CoveringOrPatterns holds each `or` pattern whose alternatives together
-	// match every value of the type at its position (`.L(n) or .R(n)` over a
-	// two-variant enum), by the coverage rules a `case` applies. The IR
-	// builder reads it where it needs to know a pattern cannot fail: a
-	// binding's `else` fallback stands in for a payload whose pattern always
-	// matches. Nil until the first record.
-	CoveringOrPatterns map[*ast.OrPattern]bool
 	// ExprTypes maps every node the checker checked to the type it gave the
 	// node, and ExpectedTypes maps every node checked against an expected
 	// type to that expected type: the declared parameter type at an argument,
@@ -333,6 +326,20 @@ type FileBodies struct {
 	// head is the type expression TypeExprTypes leaves out, and this is
 	// what it means. Nil until the first record.
 	PatternVariants map[ast.TypeExpr]string
+	// IrrefutablePatterns maps each pattern PatternTypes records to whether
+	// it matches every value of the type recorded there
+	// (patternAlwaysMatches): `(a, _)`, `Point{x:, y:}`, `Unit`, a marker's
+	// name, `Port(n)` over a Port, `.L(n) or .R(n)` over a two-variant
+	// enum. A binding with no `else` needs true, and an `if` pattern, an
+	// `is` pattern and a binding with an `else` need false. The IR builder
+	// reads it wherever it would leave a pattern's test out. Nil until the
+	// first record.
+	IrrefutablePatterns map[ast.Node]bool
+	// BindingFallbacks maps each binding with an `else` (`Some(n) = m else
+	// ...`) to the type of the payload a path of its `else` may fall back
+	// to (bindingFallbackPayload), or to nil when every path must leave.
+	// Nil until the first record.
+	BindingFallbacks map[*ast.PatternBinding]Type
 	// OperatorImpls maps each binary operator the checker resolved to an
 	// impl (`+ - * /` through `Add` and the others, `== !=` through
 	// `Equatable`, `< <= > >=` through `Comparable`) to that impl

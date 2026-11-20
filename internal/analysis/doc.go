@@ -1072,9 +1072,30 @@
 // its head keeps the record. A parameter's pattern is typed with the
 // declarations (paramPatternType), so that share is kept
 // (keptDecls.patternTypes) and survives a rebuild of the bodies, as
-// type expressions' records do. [VerifyElaboration] holds every pattern
-// node to a PatternTypes record and every variant-naming head to a
-// PatternVariants record, apart from the `_` arm of a `case` with no
+// type expressions' records do.
+//
+// Whether a pattern can fail is decided once. patternAlwaysMatches asks
+// the coverage matrix a `case` is checked with (uncoveredValue, Maranget's
+// usefulness check) about the one pattern, and checkPattern records the
+// answer for every pattern it checks against a known type in
+// FileAnalysis.IrrefutablePatterns: `(a, _)`, `Point{x:, y:}`, `Unit`, a
+// marker's name, `Port(n)` over a Port and `.L(n) or .R(n)` over a
+// two-variant enum always match; `80` over a Port does not, since a
+// literal over a subtype is the test it is over the base. The rules read
+// that record: a binding with no `else` must always match, and a binding
+// with one, an `if` pattern and an `is` pattern must be able to fail. A
+// parameter's pattern is held to checkParamPatternRefutable, the
+// parameter rule, which is stricter: a list pattern is refused there
+// whatever it matches. What a binding's `else` may fall back to, the
+// payload of the one variant its pattern names when the payload's own
+// pattern always matches (bindingFallbackPayload), is recorded in
+// FileAnalysis.BindingFallbacks for every binding with an `else`, nil
+// when every path must leave.
+//
+// [VerifyElaboration] holds every pattern node to a PatternTypes record
+// and an IrrefutablePatterns record, every variant-naming head to a
+// PatternVariants record, and every binding with an `else` to a
+// BindingFallbacks record, apart from the `_` arm of a `case` with no
 // subject, which matches no value; a literal pattern is a value of its own
 // type and is not held. Nothing is recorded about how a pattern is
 // lowered.

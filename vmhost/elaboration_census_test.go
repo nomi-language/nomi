@@ -130,26 +130,31 @@ func TestElaborationGate(t *testing.T) {
 // and how it is answered (Callee.For, Callee.Form, Callee.Impl), an impl block of a generic
 // interface whose header writes no type arguments (ImplTypeArgSets), a
 // call of an interface function dispatched where it runs
-// (Symbol.CallInterface) and a type expression's type (TypeExprTypes).
+// (Symbol.CallInterface), a type expression's type (TypeExprTypes), a
+// pattern's type, variant and whether it always matches (PatternTypes,
+// PatternVariants, IrrefutablePatterns) and what a binding's `else` may
+// fall back to (BindingFallbacks).
 var gatedImplicit = map[string]bool{
-	analysis.ElabPlacementUnrecorded:      true,
-	analysis.ElabCalleeUnclassified:       true,
-	analysis.ElabImplUnrecorded:           true,
-	analysis.ElabDefaultsUnrecorded:       true,
-	analysis.ElabDisplayUnrecorded:        true,
-	analysis.ElabFailureDisplayUnrecorded: true,
-	analysis.ElabOperatorNominal:          true,
-	analysis.ElabOperatorStructural:       true,
-	analysis.ElabOperatorTypeParam:        true,
-	analysis.ElabOperatorForeignImpl:      true,
-	analysis.ElabBoxingUnrecorded:         true,
-	analysis.ElabIterViewUnrecorded:       true,
-	analysis.ElabConversionUnrecorded:     true,
-	analysis.ElabImplArgsUnrecorded:       true,
-	analysis.ElabCallInterfaceUnrecorded:  true,
-	analysis.ElabTypeExprUnrecorded:       true,
-	analysis.ElabPatternUnrecorded:        true,
-	analysis.ElabPatternVariantUnrecorded: true,
+	analysis.ElabPlacementUnrecorded:          true,
+	analysis.ElabCalleeUnclassified:           true,
+	analysis.ElabImplUnrecorded:               true,
+	analysis.ElabDefaultsUnrecorded:           true,
+	analysis.ElabDisplayUnrecorded:            true,
+	analysis.ElabFailureDisplayUnrecorded:     true,
+	analysis.ElabOperatorNominal:              true,
+	analysis.ElabOperatorStructural:           true,
+	analysis.ElabOperatorTypeParam:            true,
+	analysis.ElabOperatorForeignImpl:          true,
+	analysis.ElabBoxingUnrecorded:             true,
+	analysis.ElabIterViewUnrecorded:           true,
+	analysis.ElabConversionUnrecorded:         true,
+	analysis.ElabImplArgsUnrecorded:           true,
+	analysis.ElabCallInterfaceUnrecorded:      true,
+	analysis.ElabTypeExprUnrecorded:           true,
+	analysis.ElabPatternUnrecorded:            true,
+	analysis.ElabPatternVariantUnrecorded:     true,
+	analysis.ElabPatternIrrefutableUnrecorded: true,
+	analysis.ElabBindingFallbackUnrecorded:    true,
 }
 
 // elabRepositoryGroups is every group of programs this repository holds,

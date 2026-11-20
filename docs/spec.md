@@ -2227,7 +2227,9 @@ or `ShiftRight` may take a subtype there, which states the operands the
 operator takes, as std's `impl Divide<NonZeroInt, Int> for Int` does
 (§8 *Integer division and remainder*). An operand of a subtype is its
 base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, and a
-literal pattern matches a narrowed value. The std numeric subtypes are
+literal pattern matches a narrowed value as it matches the base's, one
+value of it, so a `case` over a `Port` whose arms are literals needs a
+`_` or `Port(n)` arm. The std numeric subtypes are
 the one exception: an operation on them is the subtype its value's range proves (*Value ranges*). An enum cannot embed a
 subtype. A validated struct is a struct: it converts to nothing, and
 its rule only constrains how values are built.
@@ -6461,6 +6463,9 @@ end
 - A list pattern is refutable. Coverage is by length (*Exhaustiveness
   checking*): `[1, .., 3]` can fail, so as a binding it takes an `else`, and
   alone in a `case` it is ``non-exhaustive case on List<Int>: missing []``.
+  A rest that is a list pattern covers the elements it names, so `[a,
+  ..[b]]` covers the lists of two elements, as `[a, b]` does; a rest any
+  other pattern constrains covers no length.
 - Over a value that is no list, vector or set it is the error `list pattern
   requires a list, vector or set, got Int`.
 - `+` patterns are for strings only (*String Prefix Patterns*).
