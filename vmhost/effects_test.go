@@ -19,7 +19,7 @@ import (
 // function holding it, each step with the edge that reached it.
 func outsideLines(p *vmhost.Program, r vmhost.Roots) []string {
 	var out []string
-	for _, c := range p.OutsideCalls(r) {
+	for _, c := range p.EffectCalls(r) {
 		module := c.Module
 		if module == "" {
 			module = "program"
@@ -53,7 +53,7 @@ func loadProject(t *testing.T, entry string, files map[string]string, opts ...vm
 	return p
 }
 
-func checkOutside(t *testing.T, p *vmhost.Program, r vmhost.Roots, want ...string) {
+func checkEffects(t *testing.T, p *vmhost.Program, r vmhost.Roots, want ...string) {
 	t.Helper()
 	got := outsideLines(p, r)
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
@@ -63,7 +63,7 @@ func checkOutside(t *testing.T, p *vmhost.Program, r vmhost.Roots, want ...strin
 
 // One program per kind of outside call, each reaching exactly it, named by
 // the std module the program called and charged to the program.
-func TestOutsideCalls_EachKindOfOutsideCall(t *testing.T) {
+func TestEffectCalls_EachKindOfOutsideCall(t *testing.T) {
 	cases := []struct {
 		name string
 		src  string
@@ -161,14 +161,14 @@ end
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			p := loadProject(t, "main.nomi", map[string]string{"main.nomi": c.src})
-			checkOutside(t, p, vmhost.Roots{}, c.want...)
+			checkEffects(t, p, vmhost.Roots{}, c.want...)
 		})
 	}
 }
 
 // std::net and std::tls cross through http's host functions; each call is
 // named by the module the program called.
-func TestOutsideCalls_NamedByTheModuleTheProgramCalled(t *testing.T) {
+func TestEffectCalls_NamedByTheModuleTheProgramCalled(t *testing.T) {
 	p := loadProject(t, "main.nomi", map[string]string{"main.nomi": `import
     std::net
     std::tls
@@ -179,7 +179,7 @@ fn main()
     _ = tls.dial("example.com:443")
 end
 `})
-	checkOutside(t, p, vmhost.Roots{},
+	checkEffects(t, p, vmhost.Roots{},
 		"std::net | program | main.nomi:7:17 | call net.dial | main(root)",
 		"std::tls | program | main.nomi:8:17 | call tls.dial | main(root)",
 	)
@@ -187,7 +187,7 @@ end
 
 // A seeded random generator and a date formatter reach nothing outside, and
 // neither does a program that only computes.
-func TestOutsideCalls_InsideCallsReachNothing(t *testing.T) {
+func TestEffectCalls_InsideCallsReachNothing(t *testing.T) {
 	for name, src := range map[string]string{
 		"seeded generator and formatter": `import
     std::random.{Generator, Seed}
@@ -206,7 +206,7 @@ end
 `,
 	} {
 		t.Run(name, func(t *testing.T) {
-			checkOutside(t, loadProject(t, "main.nomi", map[string]string{"main.nomi": src}), vmhost.Roots{})
+			checkEffects(t, loadProject(t, "main.nomi", map[string]string{"main.nomi": src}), vmhost.Roots{})
 		})
 	}
 }
@@ -215,7 +215,7 @@ end
 // own read to the dependency, a callback the program passes the dependency
 // to the program, and the instance of a dependency's generic function the
 // program asks for to the dependency.
-func TestOutsideCalls_ChargedToTheModuleWhoseFileHoldsTheCall(t *testing.T) {
+func TestEffectCalls_ChargedToTheModuleWhoseFileHoldsTheCall(t *testing.T) {
 	p := loadProject(t, "app/main.nomi", map[string]string{
 		"app/main.nomi": `import
     std::fs
@@ -255,7 +255,7 @@ end
 		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n",
 		"pricing/go.mod":    "module example.com/pricing\n\ngo 1.27.0\n",
 	})
-	checkOutside(t, p, vmhost.Roots{},
+	checkEffects(t, p, vmhost.Roots{},
 		"std::fs | program | main.nomi:7:17 | call fs.read_text | main(root) > read(value)",
 		"std::fs | example.com/pricing | rules.nomi:7:17 | call fs.read_text | main(root) > load(call)",
 		"std::io | example.com/pricing | rules.nomi:15:13 | call io.print | main(root) > twice(call)",
@@ -267,7 +267,7 @@ end
 // an implementation whose type is never built, and a Display body reached
 // because main renders a value held as a Display. A module imported and never called reaches
 // nothing.
-func TestOutsideCalls_EdgeKindsSayWhyACallCounts(t *testing.T) {
+func TestEffectCalls_EdgeKindsSayWhyACallCounts(t *testing.T) {
 	cases := []struct {
 		name string
 		src  string
@@ -389,7 +389,7 @@ end
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			checkOutside(t, loadProject(t, "main.nomi", map[string]string{"main.nomi": c.src}), vmhost.Roots{}, c.want...)
+			checkEffects(t, loadProject(t, "main.nomi", map[string]string{"main.nomi": c.src}), vmhost.Roots{}, c.want...)
 		})
 	}
 }
@@ -398,7 +398,7 @@ end
 // shows on a chain: one program reaches an outside call through each kind,
 // with its tests for EdgeTest. A kind no chain shows, or a step with no
 // kind, fails here.
-func TestOutsideCalls_EveryEdgeKindIsReported(t *testing.T) {
+func TestEffectCalls_EveryEdgeKindIsReported(t *testing.T) {
 	p := loadProject(t, "main.nomi", map[string]string{"main.nomi": `import std::io
 
 struct App
@@ -482,7 +482,7 @@ end
 `})
 	seen := map[vmhost.Edge]bool{}
 	for _, r := range []vmhost.Roots{{}, {Tests: &vmhost.TestOptions{}}} {
-		for _, c := range p.OutsideCalls(r) {
+		for _, c := range p.EffectCalls(r) {
 			seen[c.Edge] = true
 			for _, s := range c.Chain {
 				seen[s.Edge] = true
@@ -504,7 +504,7 @@ end
 // imports, read from the declaring file; an embedder's own `host fn`, which
 // binds no Go package, is named by its key. The tables here stand in for
 // the FFI wrapper's and the embedder's, so no Go is built.
-func TestOutsideCalls_GoBindingsAreNamedByTheirPackage(t *testing.T) {
+func TestEffectCalls_GoBindingsAreNamedByTheirPackage(t *testing.T) {
 	answer := func(key string) vmhost.HostTable {
 		return func(*hostadapt.Env) (map[string]hostadapt.Func, error) {
 			return map[string]hostadapt.Func{key: func(_ *rt.Frame, args []rt.Value) (rt.Value, error) { return args[0], nil }}, nil
@@ -521,7 +521,7 @@ fn main()
 end
 `,
 	}, vmhost.WithHosts(answer("upper")))
-	checkOutside(t, p, vmhost.Roots{},
+	checkEffects(t, p, vmhost.Roots{},
 		"go:app/ffi | program | main.nomi:3:4 | call upper | main(root) > upper(call)",
 	)
 
@@ -530,14 +530,14 @@ end
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkOutside(t, embedded, vmhost.Roots{},
+	checkEffects(t, embedded, vmhost.Roots{},
 		"host:shout | program | main.nomi:1:9 | call shout | main(root) > shout(call)",
 	)
 }
 
 // Test cases are roots of their own kind, and a group's boot is reached as
 // a boot; a Startup a test builds crosses nothing.
-func TestOutsideCalls_FromTests(t *testing.T) {
+func TestEffectCalls_FromTests(t *testing.T) {
 	p := loadProject(t, "main.nomi", map[string]string{"main.nomi": `import std::io
 
 struct App
@@ -562,7 +562,7 @@ group "greetings"
     end
 end
 `})
-	checkOutside(t, p, vmhost.Roots{Tests: &vmhost.TestOptions{}},
+	checkEffects(t, p, vmhost.Roots{Tests: &vmhost.TestOptions{}},
 		"std::io | program | main.nomi:8:13 | call io.print | boot(boot)",
 		"std::io | program | main.nomi:20:17 | call io.print | greetings / greets(test)",
 	)

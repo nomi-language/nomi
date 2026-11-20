@@ -139,13 +139,13 @@ func (r *Reach) Add(o *Reach) {
 
 // SiteOf is where a report shows c, `file:line:col` with the file named
 // as Site names it: the call's callee, where a diagnostic about it points.
-func (r *Reach) SiteOf(c OutsideCall) string {
+func (r *Reach) SiteOf(c EffectCall) string {
 	return cmp.Or(r.sites[c.at].text, c.Site)
 }
 
 // ModuleOf is the module c is charged to, by its path: the dependency
 // whose files hold it, or the project.
-func (r *Reach) ModuleOf(c OutsideCall) string {
+func (r *Reach) ModuleOf(c EffectCall) string {
 	return cmp.Or(c.Module, r.Project)
 }
 
@@ -232,7 +232,7 @@ func ReachedAll(files []string, failed func(file string, err error), opts ...Opt
 // (Reach.Why): the name it reaches, the module charged for it, where a
 // report shows it (SiteOf), its callee, whether a test case reaches it, and
 // how it is reached in the words a refusal's help uses (ReachText). Import
-// is its file as its own module's code imports it (OutsideCall.Import).
+// is its file as its own module's code imports it (EffectCall.Import).
 // Path is its file as the program names it, and Line, Col, EndLine and
 // EndCol the span of its callee, 1-based with byte columns, the end one
 // past the last byte.
@@ -414,7 +414,7 @@ func (r *Reach) EntryReaches(list string) []ModuleReach {
 	}
 	// keyOf is the key of list c is charged to, false when list holds
 	// none of its module's code.
-	keyOf := func(c OutsideCall) (string, bool) {
+	keyOf := func(c EffectCall) (string, bool) {
 		if list == analysis.ListSelfModules {
 			return c.Import, c.Module == ""
 		}

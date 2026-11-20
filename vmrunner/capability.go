@@ -90,9 +90,9 @@ type Edge = vm.EdgeKind
 // the Edge that reached it.
 type ChainStep = vm.ChainStep
 
-// OutsideCall is one outside call a held program reaches that a list does
+// EffectCall is one outside call a held program reaches that a list does
 // not allow.
-type OutsideCall struct {
+type EffectCall struct {
 	// Name is the call's name (internal/capability's rule): `std::` and the
 	// std module the code called, or `host:` and a crossing's key.
 	Name string
@@ -121,7 +121,7 @@ type OutsideCall struct {
 // records.
 type CapabilityError struct {
 	// Calls is each call a list does not allow, in position order.
-	Calls []OutsideCall
+	Calls []EffectCall
 }
 
 func (e *CapabilityError) Error() string {
@@ -176,14 +176,14 @@ func (cfg *config) hold(im ir.Image, entry *ir.Module, roots []*ir.Func, boots [
 			return true, ""
 		}
 	}
-	var refused []OutsideCall
-	for _, c := range vm.ReachedOutsideCalls(entry, im.Modules, roots, vm.EdgeRoot, boots, other).Calls {
+	var refused []EffectCall
+	for _, c := range vm.ReachedEffects(entry, im.Modules, roots, vm.EdgeRoot, boots, other).Calls {
 		name := capability.Name(c.Std, "", hostadapt.DisplayName(c.Crossing))
 		for _, l := range cfg.lists {
 			if !l.holds(name) || capability.Allows(l.names, nil, name, "") {
 				continue
 			}
-			refused = append(refused, OutsideCall{
+			refused = append(refused, EffectCall{
 				Name:     name,
 				Site:     rt.DisplayPath(c.At.File()) + ":" + strconv.Itoa(c.At.Line()),
 				Callee:   hostadapt.DisplayName(c.Callee),

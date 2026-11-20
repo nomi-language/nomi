@@ -18,7 +18,7 @@ import (
 
 // Capabilities is nomi.toml's capability tables: what a project's own
 // code, and the code of the modules it depends on, may reach outside the
-// machine (OutsideCallsNotAllowed).
+// machine (EffectCallsNotAllowed).
 type Capabilities = analysis.Capabilities
 
 // SelfCapabilities is [capabilities.self]: what the project's own files may

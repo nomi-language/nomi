@@ -632,7 +632,7 @@ until you do).
 5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.
 6. A row marked `World: Outside` is a line in the tooling reference's table
    of outside calls (`docs/tooling.md`, "Capability lists");
-   `TestOutsideCallTableMatchesTheBindings` (`internal/docscheck`) fails
+   `TestEffectTableMatchesTheBindings` (`internal/docscheck`) fails
    until the table holds it, and prints the table to paste.
 
 `TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses

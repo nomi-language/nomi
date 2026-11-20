@@ -44,8 +44,8 @@ func TestEveryIntrinsicDecidesItsWorld(t *testing.T) {
 // the crossing's name. `dbg` is a form of the language, not a function any
 // module declares; it writes to standard error, so it is named io, as
 // io.eprint is.
-func TestOutsideCrossingsNameTheirDeclaringModule(t *testing.T) {
-	crossings := OutsideCrossings()
+func TestEffectCrossingsNameTheirDeclaringModule(t *testing.T) {
+	crossings := EffectCrossings()
 	if len(crossings) == 0 {
 		t.Fatal("no crossing is one a list names")
 	}

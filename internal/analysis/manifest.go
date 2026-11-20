@@ -67,7 +67,7 @@ type Manifest struct {
 
 // Capabilities is nomi.toml's capability tables: the outside calls the
 // module's own files, and the files of the modules it depends on, may make
-// (vmhost's OutsideCallsNotAllowed). A std list's names are `std::` and a
+// (vmhost's EffectCallsNotAllowed). A std list's names are `std::` and a
 // std module as an import writes it (`std::fs`), or `std::startup`; a list
 // of dependencies holds module paths as go.mod writes them. The parser
 // checks each entry's form; whether a std module has outside functions and

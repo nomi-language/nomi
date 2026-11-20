@@ -72,7 +72,7 @@
 //
 // A list names every effect but a pure call and a held one, which acts
 // only through a value its operand already holds and is named where that
-// value was made (internal/vm's outside.go): making a channel is
+// value was made (internal/vm's effects.go): making a channel is
 // `std::channels`, and sending on one is nothing.
 //
 // One rule holds a call to a list (capability.Allows, through
@@ -100,7 +100,7 @@
 // leaves out holds nothing. A call over several lists is reported once,
 // over the module's own list first (CapabilityNotDeclaredCode, whose help
 // puts the fix in that module), then the entry, then the table the entry
-// is under (OutsideCallsNotAllowed). The dependency's own std names are
+// is under (EffectCallsNotAllowed). The dependency's own std names are
 // checked by the code that checks the project's, at its own nomi.toml. A
 // key under [capabilities.self.modules] must name a module of the project
 // (projectModules), and entries_required is checked in each table over the
@@ -114,7 +114,7 @@
 // diagnostic's Related holds each place the project's own code leads
 // there (leadsTo): each edge out of a function in the project's files into
 // one that can reach the call, found by the walk's own backward pass
-// (vm.OutsideWalk.Leads, the pass that answers Reaches), at the callee or
+// (vm.EffectWalk.Leads, the pass that answers Reaches), at the callee or
 // value it names, worded from the project's side with the edge's kind as
 // a chain step is ("your code reaches std::http in lib.example/prices
 // here: `main` calls `total`"). A call in the project's files has none.
@@ -145,22 +145,22 @@
 // say is one set of answers on Reach: ReachedAll adds the reach of each
 // program frontend.CheckedFiles names, Why and WriteWhy are `--why`,
 // Trees is `--tree`, each root's calls down to each outside call read from
-// the edges the same walk recorded (vm.OutsideWalk.Tree), each call
+// the edges the same walk recorded (vm.EffectWalk.Tree), each call
 // standing as the check holds it, HeldChanges the differences `--check`
 // holds a table to, and
 // ModuleReaches and WriteModuleReach what each dependency reaches, as
 // `nomi add` prints it. reachedCalls is what an editor's hover says code
 // reaches: each outside call's line, and, from the same walks, the lines of
 // each function that can reach one, at its name and its calls
-// (reachedFuncs, over vm.OutsideWalk.Reaches), then the line of the app
-// fields each function uses, which no list holds (vm.OutsideWalk.Uses,
+// (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
+// fields each function uses, which no list holds (vm.EffectWalk.Uses,
 // capability.UsesLine). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
-// Program.StdOutsideCalls answers, for a std module LoadEmbeddedStdlib
+// Program.StdEffectCalls answers, for a std module LoadEmbeddedStdlib
 // loaded, which of its functions a call to is an outside call and by what
 // name, by the same walk started from each function
-// (vm.StdOutsideCrossings): the stdlib reference marks them.
+// (vm.StdEffectCrossings): the stdlib reference marks them.
 //
 // What the list does not confine is in WithCapabilities' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go

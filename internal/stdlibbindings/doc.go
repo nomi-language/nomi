@@ -72,7 +72,7 @@
 //
 // # Outside calls
 //
-// A capability list names a program's effects (internal/vm's outside.go).
+// A capability list names a program's effects (internal/vm's effects.go).
 // Each row is exactly one of three, which TestEveryRowDecidesItsWorld
 // holds:
 //
@@ -150,10 +150,10 @@
 //
 // The environment and the arguments are not a row: the machine hands them
 // to the entry's boot as a Startup, and a boot that takes one is the outside
-// call that reads them (internal/vm's outside.go). An exit status, a trap
+// call that reads them (internal/vm's effects.go). An exit status, a trap
 // and a failed assertion end the program and are not outside calls.
 //
-// What a program reaches is answered by vmhost.Program.OutsideCalls: each
+// What a program reaches is answered by vmhost.Program.EffectCalls: each
 // call a list names, outside or not, is named by the std module the program's or a dependency's
 // own code called (`std::net` for `net.dial`, which crosses through
 // http's host functions), or `go:` and the Go import path of a `go`

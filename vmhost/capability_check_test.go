@@ -15,7 +15,7 @@ import (
 // too" and "own std denies too" when the call is over other lists as well.
 func notAllowedLines(p *vmhost.Program, r vmhost.Roots, lists *vmhost.Capabilities) []string {
 	var out []string
-	for _, n := range p.OutsideCallsNotAllowed(r, lists) {
+	for _, n := range p.EffectCallsNotAllowed(r, lists) {
 		over := map[vmhost.CapabilityList]string{vmhost.OverSelf: "self", vmhost.OverSelfEntry: "self entry", vmhost.OverDeps: "deps", vmhost.OverEntry: "entry", vmhost.OverDeclared: "own"}[n.List]
 		if n.Module != "" {
 			over += " " + n.Module
@@ -120,7 +120,7 @@ end
 // over both is reported once, over the entry. With no ceiling and no
 // entry a dependency's calls are not held. A callback the program hands a
 // module is the program's.
-func TestOutsideCallsNotAllowed_TheSelfAndDepsTables(t *testing.T) {
+func TestEffectCallsNotAllowed_TheSelfAndDepsTables(t *testing.T) {
 	p := pricingProject(t)
 	both := []string{"std::fs", "std::io"}
 	io := []string{"std::io"}
@@ -164,7 +164,7 @@ func TestOutsideCallsNotAllowed_TheSelfAndDepsTables(t *testing.T) {
 			checkNotAllowed(t, p, vmhost.Roots{}, &c.lists, c.want...)
 		})
 	}
-	if got := p.OutsideCallsNotAllowed(vmhost.Roots{}, nil); got != nil {
+	if got := p.EffectCallsNotAllowed(vmhost.Roots{}, nil); got != nil {
 		t.Errorf("no lists: %v, want nothing", got)
 	}
 }
@@ -178,7 +178,7 @@ func TestOutsideCallsNotAllowed_TheSelfAndDepsTables(t *testing.T) {
 // [capabilities.deps] are not read, and a dependency with no
 // [capabilities.self] declares nothing. A project with no
 // [capabilities.deps] reads no dependency's table.
-func TestOutsideCallsNotAllowed_ADependencysOwnSelf(t *testing.T) {
+func TestEffectCallsNotAllowed_ADependencysOwnSelf(t *testing.T) {
 	both := []string{"std::fs", "std::io"}
 	io := []string{"std::io"}
 	cases := []struct {
@@ -217,7 +217,7 @@ func TestOutsideCallsNotAllowed_ADependencysOwnSelf(t *testing.T) {
 		})
 	}
 	p := pricingProjectDeclaring(t, "\n[capabilities.self]\nstd = []\n")
-	if got := p.OutsideCallsNotAllowed(vmhost.Roots{}, nil); got != nil {
+	if got := p.EffectCallsNotAllowed(vmhost.Roots{}, nil); got != nil {
 		t.Errorf("no project lists: %v, want nothing", got)
 	}
 }
@@ -225,7 +225,7 @@ func TestOutsideCallsNotAllowed_ADependencysOwnSelf(t *testing.T) {
 // A test case's calls in the project's own files are held to self's std
 // and std_in_tests together, and main's to std alone. Exported functions
 // are roots when asked for.
-func TestOutsideCallsNotAllowed_TestsAndExports(t *testing.T) {
+func TestEffectCallsNotAllowed_TestsAndExports(t *testing.T) {
 	p := loadProject(t, "main.nomi", map[string]string{"main.nomi": `import
     std::fs
     std::io
@@ -304,7 +304,7 @@ end
 // held by self's std alone, a call over both is reported once, over the
 // entry, and the callback a module is handed is the module's that wrote
 // it. The entry holds its module's calls from every root, tests included.
-func TestOutsideCallsNotAllowed_TheSelfModulesTable(t *testing.T) {
+func TestEffectCallsNotAllowed_TheSelfModulesTable(t *testing.T) {
 	p := storeProject(t)
 	both := []string{"std::fs", "std::io"}
 	self := func(std []string, entries map[string][]string) *vmhost.Capabilities {
@@ -356,7 +356,7 @@ func TestOutsideCallsNotAllowed_TheSelfModulesTable(t *testing.T) {
 // over the module's own list, naming the entry, and saying when its own
 // std denies it too. A module it gives no entry is held by its own std
 // alone, and its own entries_required is for its own builds.
-func TestOutsideCallsNotAllowed_ADependencysOwnModules(t *testing.T) {
+func TestEffectCallsNotAllowed_ADependencysOwnModules(t *testing.T) {
 	both := []string{"std::fs", "std::io"}
 	lists := vmhost.Capabilities{Deps: depsCeiling(both, nil)}
 	cases := []struct {
@@ -383,7 +383,7 @@ func TestOutsideCallsNotAllowed_ADependencysOwnModules(t *testing.T) {
 // A test case's calls in a dependency's files are held to deps' std and
 // std_in_tests together, and main's to std alone; the dependency's entry
 // holds its calls from every root.
-func TestOutsideCallsNotAllowed_DepsInTests(t *testing.T) {
+func TestEffectCallsNotAllowed_DepsInTests(t *testing.T) {
 	p := loadProject(t, "app/main.nomi", pricingFiles("", "\ntest \"loads\"\n    assert rules.load(\"prices.txt\") == \"\"\nend\n"))
 	tests := vmhost.Roots{Tests: &vmhost.TestOptions{}}
 	inTests := &vmhost.Capabilities{Deps: &vmhost.DepsCapabilities{Std: []string{"std::io"}, StdInTests: []string{"std::fs"}}}

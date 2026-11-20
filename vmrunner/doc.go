@@ -143,7 +143,7 @@
 // it may reach outside the machine (WithCapabilities, capability.go), or
 // to a list of std names and one of host function keys, each holding only
 // its own kind of call (WithCapabilitiesFrom, the reactor's options). The
-// load runs the VM's reach walk (vm.ReachedOutsideCalls) over the decoded
+// load runs the VM's reach walk (vm.ReachedEffects) over the decoded
 // image from everything a host can run (hostRoots: main, the boot, each
 // exported function with its converters) and refuses, before the boot, any
 // outside call a list that holds it does not allow. The rule that names a

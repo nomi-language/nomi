@@ -42,7 +42,7 @@ func firstLine(err error) string {
 // With no names the host allows nothing: a load that
 // prints, reads a file, reads the clock or takes a Startup is refused,
 // naming the call, before anything runs.
-func TestWithCapabilities_NoNamesRefusesEachOutsideCall(t *testing.T) {
+func TestWithCapabilities_NoNamesRefusesEachEffect(t *testing.T) {
 	cases := []struct{ name, src, want string }{
 		{"output", `import std::io
 

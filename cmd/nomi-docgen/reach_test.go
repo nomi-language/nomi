@@ -47,7 +47,7 @@ func referenceEntries(page string) []referenceEntry {
 // outside is one; so is a function written in Nomi whose walk reaches one
 // (`fs.exists` calls fs's host `metadata`, `Seed.from_os` random's
 // `os_state`); a function whose walk reaches none carries no line.
-func TestReferenceMarksFunctionsThatReachOutside(t *testing.T) {
+func TestReferenceMarksFunctionsWithEffects(t *testing.T) {
 	lib := std.Load()
 	for _, tc := range []struct {
 		module, owner, name, outside string
@@ -92,13 +92,13 @@ func TestReferenceMarksFunctionsThatReachOutside(t *testing.T) {
 // the page's overview says its functions reach outside. The table is
 // written from the crossings the VM's intrinsics, the std binding rows and
 // std/compiler's hosts mark outside (internal/docscheck
-// TestOutsideCallTableMatchesTheBindings), with a crossing a `host` module
+// TestEffectTableMatchesTheBindings), with a crossing a `host` module
 // declares listed under its parent module. This reads those, which name
 // each function's owner type that the table leaves out (`Task.spawn`).
-func TestReferenceMarksEveryOutsideFunctionOfTheToolingTable(t *testing.T) {
-	keys := vm.OutsideCrossings()
+func TestReferenceMarksEveryFunctionOfTheToolingEffectTable(t *testing.T) {
+	keys := vm.EffectCrossings()
 	for _, key := range compilerhosts.Names() {
-		if outside, _ := compilerhosts.Outside(key); outside {
+		if outside, _ := compilerhosts.Effect(key); outside {
 			keys[key] = "compiler"
 		}
 	}

@@ -162,7 +162,7 @@
 // allows or refuses it, or saying that no table holds it; a site that is
 // no call, a `go` binding's declaration, is a point, which the token
 // starting there shows. The same walk says what each function of the
-// program and its dependencies can reach (vm.OutsideWalk.Reaches, vmhost's
+// program and its dependencies can reach (vm.EffectWalk.Reaches, vmhost's
 // reachedFuncs): its name, and each call of it outside std, says the one
 // name it can reach in full, through the functions on the way, or of
 // several each refused one in full, four at most, and the rest in one
@@ -170,7 +170,7 @@
 // name holds what any of its instances can reach, and a function that
 // reaches nothing, or that the walk never reaches, has none. At the same
 // places, a function that reads or replaces app fields, itself or through
-// what it can reach, has a line naming them (vm.OutsideWalk.Uses,
+// what it can reach, has a line naming them (vm.EffectWalk.Uses,
 // capability.UsesLine), which no list holds and no token marks. A call in a
 // file whose syntax the lowered program does not hold, as in a lowering
 // relinked from kept objects, is placed at its callee in that file's text

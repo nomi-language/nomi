@@ -57,7 +57,7 @@ type TreeStep struct {
 // TreeCall is an outside call on a CallTree.
 type TreeCall struct {
 	// Name is what a capability list names it by (`std::fs`), as
-	// OutsideCall.Name.
+	// EffectCall.Name.
 	Name string
 	// Callee is what the code calls (`fs.read_text`), and Edge how.
 	Callee string
@@ -70,7 +70,7 @@ type TreeCall struct {
 
 // Trees is each root of each walk, in the walks' order and each walk's
 // roots in position order, with the functions below it that lead outside
-// the machine, read from the edges the walk recorded (vm.OutsideWalk.Tree),
+// the machine, read from the edges the walk recorded (vm.EffectWalk.Tree),
 // and each outside call standing as `nomi check` holds it to nomi.toml's
 // lists (standingsOf).
 func (r *Reach) Trees() []CallTree {

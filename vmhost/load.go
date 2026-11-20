@@ -94,7 +94,7 @@ func WithHosts(tables ...HostTable) Option {
 }
 
 // WithCapabilities holds the program to names: what it may reach outside
-// the machine (Program.OutsideCalls), named as nomi.toml's [capabilities]
+// the machine (Program.EffectCalls), named as nomi.toml's [capabilities]
 // std lists name it, `std::fs` or `std::startup`, and `host:<key>` for a
 // function a table passed with WithHosts answers. With no names the program
 // may reach nothing outside itself, and with it set no `go` binding runs
@@ -128,7 +128,7 @@ func WithHosts(tables ...HostTable) Option {
 //
 // The walk over what the program reaches is conservative: a call in a
 // branch that never runs counts, and so does any implementation of an
-// interface function the program calls (OutsideCall.Chain says why).
+// interface function the program calls (EffectCall.Chain says why).
 func WithCapabilities(names ...string) Option {
 	return func(c *config) {
 		c.held = true

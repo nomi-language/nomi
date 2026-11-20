@@ -7,7 +7,7 @@
 // vmhost and vmrunner all call it.
 //
 // An outside call is what internal/vm's reach walk reports
-// (vm.ReachedOutsideCalls): an effect, a call neither pure nor held (one
+// (vm.ReachedEffects): an effect, a call neither pure nor held (one
 // that acts only through a value its operand already holds), whether it
 // acts on something outside the machine or makes state inside it. Its name is the std module the code outside std
 // called, as an import writes it (`std::fs`); for a crossing no std module

@@ -381,7 +381,7 @@ func outsideTokens(src string, toks []semtokens.Token) map[[2]int]string {
 // among them), and in a single-file block the same. A qualifier, a pure
 // call and a function that reaches nothing are not marked, and with
 // nothing reached nothing is.
-func TestProgramTokensMarkWhatReachesOutside(t *testing.T) {
+func TestProgramTokensMarkWhatHasEffects(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}

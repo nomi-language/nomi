@@ -62,7 +62,7 @@ func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
 }
 
 // walks is the outside calls each of rs reaches, one walk each
-// (OutsideCalls).
+// (EffectCalls).
 func (p *Program) walks(rs []Roots) []Walk {
 	out := make([]Walk, len(rs))
 	for i, r := range rs {
@@ -157,7 +157,7 @@ func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 
 // reachedOf is how standings, the standings of a walk's calls, nil when
 // the program has no lists, stand on c, its call at i, as a hover says it.
-func reachedOf(c OutsideCall, standings []standing, i int) capability.Reached {
+func reachedOf(c EffectCall, standings []standing, i int) capability.Reached {
 	r := capability.Reached{Name: c.Name, Allowed: true}
 	if standings != nil {
 		s := standings[i]
@@ -171,7 +171,7 @@ func reachedOf(c OutsideCall, standings []standing, i int) capability.Reached {
 
 // reachedFuncs is the hover lines of the functions of the program and its
 // dependencies that can reach outside the machine: for each function a
-// walk reached whose edges lead to an outside call (vm.OutsideWalk.Reaches),
+// walk reached whose edges lead to an outside call (vm.EffectWalk.Reaches),
 // the line saying what it can reach, through which functions, and whether
 // nomi.toml's lists allow it (capability.FunctionReach), on its
 // declaration's name and on each call of it, or use of it as a value, in
@@ -185,7 +185,7 @@ func reachedOf(c OutsideCall, standings []standing, i int) capability.Reached {
 // no declaration in source (a lambda, a synthesized body) has none. After
 // them, at the same places, the line of the app fields each function reads
 // or replaces, itself or through a function it can reach
-// (vm.OutsideWalk.Uses, capability.UsesLine), marked Uses: information a
+// (vm.EffectWalk.Uses, capability.UsesLine), marked Uses: information a
 // hover shows, which no list holds and no token marks. standings are each
 // walk's standings (reachedCalls).
 func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedlowering.Reached {
@@ -434,7 +434,7 @@ func (p *Program) checkedRoots() []Roots {
 // nomi.toml's tables carries the fix that adds it (allowFix), kept in
 // fixes for the calls after it.
 func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[string]*parser.Fix) frontend.Diagnostic {
-	path, line, col := p.shownAt(n.OutsideCall)
+	path, line, col := p.shownAt(n.EffectCall)
 	module := cmp.Or(n.Module, p.projectModule())
 	var message string
 	list, allowed := string(n.List), n.Allowed
@@ -490,7 +490,7 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 // leadsTo is where the project's own code leads to n, a refused call in a
 // dependency's files, by w, the walk that found it: each place a function
 // in the project's files last steps out of them toward the call
-// (vm.OutsideWalk.Leads), at the callee it calls or the value it uses
+// (vm.EffectWalk.Leads), at the callee it calls or the value it uses
 // (shownSpan), saying what the project's code reaches there and how. None
 // for a call in the project's own files. own keeps, by file, whether a file
 // is the project's.
@@ -674,7 +674,7 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 // shownAt is where a report about c points: its file as the program names
 // it, and the line and column of the call's callee, where the author
 // reads the call, rather than the call's own position, its parenthesis.
-func (p *Program) shownAt(c OutsideCall) (path string, line, col int) {
+func (p *Program) shownAt(c EffectCall) (path string, line, col int) {
 	path, line, col, _, _ = p.shownSpan(c.at)
 	return path, line, col
 }

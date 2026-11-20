@@ -46,7 +46,7 @@ func (p *stdProgram) load() {
 			panic(fmt.Sprintf("nomi-docgen: loading std/%s: %v", p.module, err))
 		}
 		p.prog = prog
-		p.outside = prog.StdOutsideCalls()
+		p.outside = prog.StdEffectCalls()
 	})
 }
 
@@ -58,7 +58,7 @@ func (p *stdProgram) program() *vmhost.Program {
 
 // outsideCall is the name a call to the function s, which the module
 // declares, is an outside call by, as a capability list holds it
-// (`std::fs`), or "" when a call to it is none (Program.StdOutsideCalls):
+// (`std::fs`), or "" when a call to it is none (Program.StdEffectCalls):
 // the one decision a page's line under the signature and the module's
 // overview read.
 func (p *stdProgram) outsideCall(s *analysis.Symbol) string {

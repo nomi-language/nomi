@@ -19,14 +19,14 @@ import (
 const outsideTableHeader = "| Module | Outside functions |"
 
 // outsideRows is that table as the code has it: each std module that
-// declares an outside crossing (vm.OutsideCrossings, and std/compiler's
+// declares an outside crossing (vm.EffectCrossings, and std/compiler's
 // hosts), with the functions it declares, sorted. A crossing a `host`
 // module declares is its parent module's, which a program imports: the
 // `std::fs::host` functions are std::fs's.
 func outsideRows() map[string][]string {
-	keys := vm.OutsideCrossings()
+	keys := vm.EffectCrossings()
 	for _, name := range compilerhosts.Names() {
-		if outside, _ := compilerhosts.Outside(name); outside {
+		if outside, _ := compilerhosts.Effect(name); outside {
 			keys[name] = "compiler"
 		}
 	}
@@ -66,7 +66,7 @@ func renderOutsideTable(rows map[string][]string) string {
 // The tooling reference's table of outside calls is the one the binding
 // rows, the VM's intrinsics and std/compiler's hosts give, so a function
 // marked outside, or no longer outside, shows there.
-func TestOutsideCallTableMatchesTheBindings(t *testing.T) {
+func TestEffectTableMatchesTheBindings(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "docs", "tooling.md"))
 	if err != nil {
 		t.Fatal(err)

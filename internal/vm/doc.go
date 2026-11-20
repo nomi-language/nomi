@@ -327,7 +327,7 @@
 // built image keeps only what it reaches (PruneImage), the
 // pre-run check names a missing body within it (Machine.Unretained), and
 // capability lists and target checks read the calls in it. A capability
-// list names every crossing that is neither pure nor held (outside.go,
+// list names every crossing that is neither pure nor held (effects.go,
 // listedCrossing): a held crossing (`intrinsic.held`, `Binding.Held`) acts
 // only through a value its operand already holds, a Reader, a channel end
 // or a task, and the list names the effect where that value was made.
@@ -359,7 +359,7 @@
 // its own message; no intrinsic is unbounded. Reading an app field, or
 // replacing one with `with`, is no effect: the field is an input the
 // caller did not write. The walk reports each field read or replaced apart
-// (`Effects.AppFields`, appFieldOf, which OutsideWalk.Uses spreads back
+// (`Effects.AppFields`, appFieldOf, which EffectWalk.Uses spreads back
 // along the capability walk's edges for an editor's hover),
 // since code run with no app (a rule, a literal, an editor's evaluation)
 // has none to read; a debugger's evaluation reads the app of the frame it

@@ -37,7 +37,7 @@
 //
 // # Outside calls
 //
-// A function a call to which is an outside call (vmhost.OutsideCalls) has a
+// A function a call to which is an outside call (vmhost.EffectCalls) has a
 // line under its signature naming what a capability list must allow for
 // it, `Reaches outside the program: std::fs`, and a module with any such
 // function says so in its overview, linking the tooling reference's
@@ -46,7 +46,7 @@
 // function, since a call is named by the std module the program called
 // (`net.dial` is `std::net` though it crosses through std::http's host
 // functions). The decision is
-// vmhost.Program.StdOutsideCalls over the module's lowered tests, which
+// vmhost.Program.StdEffectCalls over the module's lowered tests, which
 // docgen loads once per module for its prompts too (stdProgram, reach.go):
 // a `host fn` that is an outside crossing, and a function written in Nomi
 // whose reach walk, started from it, reaches one without leaving std. The

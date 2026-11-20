@@ -176,11 +176,12 @@ type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
 // held marks one that acts only through a value its operand already holds
 // (a task, a channel end, a task scope, a fake run on the frame), whose
 // effect a capability list names where the value was made: a list names no
-// call to it (outside.go). It is still an effect.
+// call to it (effects.go). It is still an effect.
 //
-// world says whether a call to it is an outside call (outside.go): a pure
-// intrinsic is inside and leaves it unset, and every other one sets it, a
-// held one inside, which TestEveryIntrinsicDecidesItsWorld holds. One a
+// world says whether a call to it acts outside the machine, the build fact
+// a target is checked by (effects.go): a pure intrinsic is inside and
+// leaves it unset, and every other one sets it, a held one inside, which
+// TestEveryIntrinsicDecidesItsWorld holds. One a
 // list names (neither pure nor held) names std, the std module that
 // declares it, as an import names it after `std::` (`tasks` for
 // `Task.spawn`), since its key does not always start with it.
