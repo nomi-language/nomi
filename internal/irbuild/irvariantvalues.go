@@ -641,7 +641,7 @@ func (bl *irScalarBuilder) retainedVariant(field *ast.FieldAccess) (*typeDef, *v
 	if field.Field == nil {
 		return nil, nil, false
 	}
-	if d := bl.g.dotOwners[field]; d != nil {
+	if d := bl.g.dotEnumDef(bl.g.dotOwners[field], field.Field.Name); d != nil {
 		// A `.Variant` shorthand, whose enum the checked type names. See
 		// dotEnumDef.
 		if !irRetainedEnumKind(d) {
@@ -769,24 +769,13 @@ func (bl *irScalarBuilder) embedMarker(at ast.Node, d *typeDef, v *variantDef) (
 
 // genericVariant resolves `Wrapper.Wrapped` of a user generic enum to the
 // instance the checker solved at `at`: the result of the constructor call, or
-// the expected kind a payload-free variant is built at.
+// the expected kind a payload-free variant is built at. The template is the
+// one the enum of the variant names (variantEnumType, genericTemplateOf).
 func (bl *irScalarBuilder) genericVariant(field *ast.FieldAccess, call *ast.Call, want kind) (*typeDef, *variantDef, bool) {
 	if field.Field == nil {
 		panic("irbuild: genericVariant: the parser always sets a FieldAccess's Field")
 	}
-	var name string
-	if owner, ok := field.Object.(*ast.TypeIdent); ok {
-		name = owner.Name
-	} else if dotted, ok := bl.dottedTypeQualifier(field.Object); ok {
-		name = dotted
-	} else {
-		return nil, nil, false
-	}
-	var typed analysis.Type
-	if call != nil {
-		typed = bl.g.checkedExprType(bl.checkedCallNode(call))
-	}
-	tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(name, typed)
+	tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.variantEnumType(field))
 	if !isTemplate || tpl.enumDecl() == nil {
 		return nil, nil, false
 	}
@@ -822,6 +811,27 @@ func (bl *irScalarBuilder) genericVariant(field *ast.FieldAccess, call *ast.Call
 	}
 	v := k.def.variant(field.Field.Name)
 	return k.def, v, v != nil
+}
+
+// variantEnumType is the enum whose variant field names: for the
+// `Enum.Variant` the builder writes for a `.Variant` shorthand or a
+// literal-attach form, the one the checker typed the written node at
+// (dotOwners); for a written one, the enum of the variant the checker
+// resolved field's name to, whose type is the enum's own or, for a
+// variant with a payload, its constructor's. Nil when the name is no
+// variant's.
+func (bl *irScalarBuilder) variantEnumType(field *ast.FieldAccess) analysis.Type {
+	if et := bl.g.dotOwners[field]; et != nil {
+		return et
+	}
+	sym := bl.g.checkedRef(field.Field.Line, field.Field.Col)
+	if sym == nil || sym.Kind != analysis.SymbolEnumVariant {
+		return nil
+	}
+	if ft, isFunc := irResolvedType(sym.Type).(*analysis.FuncType); isFunc {
+		return ft.Return
+	}
+	return sym.Type
 }
 
 // checkedCallNode is the node the checker typed for call: the pipe a
@@ -883,7 +893,7 @@ func (bl *irScalarBuilder) genericLitWant(t *ast.StructLit, want kind) (ir.Temp,
 	}
 	switch tn := t.TypeName.(type) {
 	case *ast.SimpleType:
-		tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Name, bl.g.checkedExprType(t))
+		tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t))
 		if !isTemplate || tpl.structDecl() == nil || want.def.genericOf != tpl {
 			return no()
 		}
@@ -897,7 +907,7 @@ func (bl *irScalarBuilder) genericLitWant(t *ast.StructLit, want kind) (ir.Temp,
 		if tn.Member == nil {
 			return no()
 		}
-		tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Module, bl.g.checkedExprType(t))
+		tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t))
 		if !isTemplate || tpl.enumDecl() == nil || want.def.genericOf != tpl {
 			return no()
 		}
@@ -993,10 +1003,10 @@ func (bl *irScalarBuilder) variantFromLit(at ast.Node, lit *ast.StructLit, d *ty
 
 // variantStructLit builds a struct-shaped variant from a brace literal:
 // written fields in source order, each forced when impure, then omitted fields' declared defaults in declaration order.
-func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, enum, variant string) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) variantStructLit(t *ast.StructLit, variant string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	var d *typeDef
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(enum, bl.g.checkedExprType(t)); isTemplate {
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.enumDecl() != nil {
 		// A generic enum's struct variant: the instance its field values
 		// solve (`shapes.Holder.Of{value: 5}` is a `Holder<Int>`).
 		args, types, ok := bl.g.literalTypeArgs(t, len(tpl.params))

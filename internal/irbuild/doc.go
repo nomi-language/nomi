@@ -1371,9 +1371,8 @@
 // type for `T.method(...)` (`stdKindQualCall`'s `kt`). An instance an
 // annotation spells (`b: Box<Int>`, a field's `Pair<String, Int>`, a
 // generic refinement's `Many<Int>`) reads the types the checker recorded
-// for the annotation's argument type expressions
-// (analysis.FileAnalysis.TypeExprTypes, `typeExprTypes`), and the impls
-// of that instance carry them. Which of an impl
+// for the annotation (analysis.FileAnalysis.TypeExprTypes, which `typeOf`
+// projects), and the impls of that instance carry them. Which of an impl
 // block's parameters a receiver's type binds is the checker's match of
 // the block's recorded receiver against it (analysis.ImplBlockArgsAt), for
 // a std container's block (`stdRecvTypes`) and a program's block over one
@@ -1481,14 +1480,22 @@
 // the function's call.
 //
 // What still resolves a written name (`namedType`): sigreason.go's refusal
-// walk, which names why a type has no kind; the owner the builder writes
-// for a generic enum's `.Variant` shorthand (`dotEnumName`), whose
-// template genericVariant finds by that name; and the owner of a type-qualified call (`qualifierKind`). A
-// generic template a construction names (`genericTemplateNamed`) is found
-// by its spelling and chosen between a block's and the module's of one
-// name by the type the checker gave the use (`blockLocalTemplate`): an
-// instance of a type a body
-// declares is one of the block's template its type parameters are.
+// walk, which names why a type has no kind, and the owner of a
+// type-qualified call (`qualifierKind`). Whether a dotted chain in
+// expression position (`Probe.Reading.Steady`, `shapes.Colour.Red`) names
+// a type is the checker's reference at its last name
+// (`dottedTypeQualifier`, `dottedTypeRef`). A generic struct literal's,
+// a struct call form's and a struct-shaped variant literal's template is
+// the one the type the checker gave the construction names
+// (`genericTemplateOf`, `templateAt`), as an inferred instance's is
+// (`projectGenericInstance`): a block's by its type parameters, this
+// module's by its declaration, another file's from the declaring gen. A
+// generic variant's template is the one its enum names: the enum of the
+// variant the checker resolved a written `Enum.Variant`'s name to, or the
+// enum the checker typed a shorthand or a literal-attach form at
+// (`variantEnumType`, `dotOwners`). The template an impl item's signature
+// names (`expansiveImplItem`) is the one the type the checker recorded for
+// the type expression names.
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec

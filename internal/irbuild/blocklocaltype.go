@@ -623,23 +623,10 @@ func (g *gen) blockImportedNamed(name string) (*typeDef, bool) {
 	return nil, false
 }
 
-// blockLocalTemplate answers the block-local generic template a use of the
-// type spelled name means, or nil. The checker's type for the use decides
-// (typed): an instance of a type a body declares (analysis.BodyOrigin) is
-// one of the template its type parameters are (blockLocalTemplateOf), and
-// an instance of any other declaration is none. So inside a block that
-// declares `Box<T>` beside a module-level `Box<T>`, `Box{w: "inner"}` is the
-// block's, as the checker typed it, and the module's `Box{v: 1}` is the
-// module's even while that block is being lowered. A use with no checked
-// type (typed nil) is answered from the innermost enclosing block that
-// declares the name, unless the module declares it too.
-func (g *gen) blockLocalTemplate(name string, typed analysis.Type) *genericTemplate {
-	if origin, params, generic := genericDeclOf(typed); generic {
-		if !analysis.IsBodyOrigin(origin) {
-			return nil
-		}
-		return g.blockLocalTemplateOf(params)
-	}
+// blockLocalTemplate answers the generic template the innermost enclosing
+// block that declares name declares under it, unless the module declares
+// the name too, or nil.
+func (g *gen) blockLocalTemplate(name string) *genericTemplate {
 	if _, module := g.types[name]; module {
 		return nil
 	}
@@ -649,19 +636,6 @@ func (g *gen) blockLocalTemplate(name string, typed analysis.Type) *genericTempl
 		}
 	}
 	return nil
-}
-
-// genericDeclOf is the declaring origin and type parameters of t, an
-// instance of a generic struct or enum the checker solved, and false for
-// any other type.
-func genericDeclOf(t analysis.Type) (origin string, params []*analysis.TypeParam_, generic bool) {
-	switch ty := analysis.ResolveClosed(t).(type) {
-	case *analysis.StructType:
-		origin, params = ty.Origin, ty.TypeParamDefs
-	case *analysis.EnumType:
-		origin, params = ty.Origin, ty.TypeParamDefs
-	}
-	return origin, params, len(params) > 0
 }
 
 // blockLocalAlias answers a `typealias` name from the innermost enclosing block

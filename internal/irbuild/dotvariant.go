@@ -25,15 +25,14 @@ import (
 //
 // # IDENTITY: the enum the checker typed the shorthand as
 //
-// The written node's checked type names the enum by its declaration, which
-// `project` resolves to this gen's def whatever the file imports
-// (dotEnumDef), and noteVariantOwner files that def as the owner of the
-// node qualifiedDot writes (`dotOwners`), so the shorthand works for an
-// imported enum — `policy.{Backoff}` in tests/07-structs-and-enums — and
-// for one the file never names. A generic enum's shorthand is the one left
-// to a name: `ResolvedEnum`, the checker's bare `EnumType.Name`, is what the
-// written owner spells (dotEnumName), and genericVariant finds its template
-// by it.
+// The written node's checked type names the enum by its declaration, and
+// noteVariantOwner files it as the owner of the node qualifiedDot writes
+// (`dotOwners`). A monomorphic enum's def is the one `project` resolves
+// that type to whatever the file imports (dotEnumDef), so the shorthand
+// works for an imported enum — `policy.{Backoff}` in
+// tests/07-structs-and-enums — and for one the file never names. A generic
+// enum's template is the one the type names (genericVariant,
+// genericTemplateOf).
 //
 // An empty `ResolvedEnum` means analysis did not fire or the resolution FAILED,
 // in which case the analyzer already reported a diagnostic and the program does
@@ -86,7 +85,7 @@ import (
 // wrote it rather than at a node nobody typed.
 func (g *gen) qualifiedDot(t *ast.DotVariant) *ast.FieldAccess {
 	fa := &ast.FieldAccess{
-		Object: &ast.TypeIdent{Name: g.dotEnumName(t.ResolvedEnum), Line: t.Line, Col: t.Col},
+		Object: &ast.TypeIdent{Name: t.ResolvedEnum, Line: t.Line, Col: t.Col},
 		Field:  &ast.Ident{Name: t.Name, Line: t.Line, Col: t.Col},
 		Line:   t.Line,
 		Col:    t.Col,
@@ -97,22 +96,36 @@ func (g *gen) qualifiedDot(t *ast.DotVariant) *ast.FieldAccess {
 
 // noteVariantOwner files the enum the checker typed at, a `.Variant`
 // shorthand or a literal-attach form, as the owner of fa, the
-// `Enum.Variant` the builder writes for it (dotOwners), when it is a
-// monomorphic enum declaring fa's variant (dotEnumDef).
+// `Enum.Variant` the builder writes for it (dotOwners).
 func (g *gen) noteVariantOwner(fa *ast.FieldAccess, at ast.Node) {
-	d := g.dotEnumDef(at, fa.Field.Name)
-	if d == nil {
+	et := g.dotEnumType(at)
+	if et == nil {
 		return
 	}
 	if g.dotOwners == nil {
-		g.dotOwners = map[*ast.FieldAccess]*typeDef{}
+		g.dotOwners = map[*ast.FieldAccess]*analysis.EnumType{}
 	}
-	g.dotOwners[fa] = d
+	g.dotOwners[fa] = et
 }
 
-// dotEnumDef is the declaration of the monomorphic enum the checker resolved a
-// `.Variant` (or `.Variant{...}`, whose node `at` is the struct literal) to,
-// found from the checked type at `at`, or nil.
+// dotEnumType is the enum the checker resolved a `.Variant` (or
+// `.Variant{...}`, whose node `at` is the struct literal) to: the checked
+// type at `at`, or for a payload variant, whose checked type is the
+// constructor's function type, its result. Nil when it is no enum.
+func (g *gen) dotEnumType(at ast.Node) *analysis.EnumType {
+	ty := g.checkedExprType(at)
+	if ft, isFunc := irResolvedType(ty).(*analysis.FuncType); isFunc {
+		ty = ft.Return
+	}
+	et, isEnum := resolvedEnumType(ty)
+	if !isEnum {
+		return nil
+	}
+	return et
+}
+
+// dotEnumDef is the def of et, the monomorphic enum the checker resolved a
+// `.Variant` to (dotEnumType), when it declares variant, or nil.
 //
 // # THE NAME IS NOT IN THIS FILE'S SCOPE WHEN THE EXPECTED TYPE COMES FROM A CALLEE
 //
@@ -123,18 +136,12 @@ func (g *gen) noteVariantOwner(fa *ast.FieldAccess, at ast.Node) {
 // declares one: a wrong answer if that enum also has a `Descending`. The checked
 // type carries the declaration's (Origin, Name), which `project` resolves to
 // the right def whatever the file imports, as it does for any inferred
-// position. A payload variant's checked type is the constructor's function
-// type, whose result is the enum.
+// position.
 //
-// Generic enums keep the name route (genericVariant and the prelude anchors):
-// their instance comes from the call's checked signature or the expected kind.
-func (g *gen) dotEnumDef(at ast.Node, variant string) *typeDef {
-	ty := g.checkedExprType(at)
-	if ft, isFunc := irResolvedType(ty).(*analysis.FuncType); isFunc {
-		ty = ft.Return
-	}
-	et, isEnum := resolvedEnumType(ty)
-	if !isEnum || len(et.TypeParamDefs) > 0 {
+// A generic enum's instance comes from the call's checked signature or the
+// expected kind, and its template from et (genericVariant).
+func (g *gen) dotEnumDef(et *analysis.EnumType, variant string) *typeDef {
+	if et == nil || len(et.TypeParamDefs) > 0 {
 		return nil
 	}
 	k := g.project(et)
@@ -142,27 +149,4 @@ func (g *gen) dotEnumDef(at ast.Node, variant string) *typeDef {
 		return nil
 	}
 	return k.def
-}
-
-// dotEnumName is the spelling `namedType` can resolve the shorthand's enum by.
-//
-// `ResolvedEnum` is a BARE declared name and the file's own tables bind only
-// what the file names. A SELECTIVE import (`import shapes.{Shape}`) puts
-// `Shape` there and the bare name resolves; a WHOLE-FILE import (`import
-// shapes`) binds only the qualifier, so for `b: shapes.Shape = .Ring{r: 7}`
-// the bare `Shape` does not resolve and the module-qualified spelling does.
-//
-// Returns the input unchanged when nothing better is found, so a refusal keeps
-// its operand and its position.
-func (g *gen) dotEnumName(resolved string) string {
-	if resolved == "" {
-		return resolved
-	}
-	if _, known := g.namedType(resolved); known {
-		return resolved
-	}
-	if spelling, qualified := g.moduleQualifiedBare(resolved); qualified {
-		return spelling
-	}
-	return resolved
 }

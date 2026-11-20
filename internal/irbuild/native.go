@@ -722,10 +722,10 @@ type gen struct {
 	stdEnumsLoaded bool
 	stdEnumByDecl  map[*ast.EnumDef]int
 	stdEnumByName  map[string]int
-	// dotOwners is the enum each `Enum.Variant` that qualifiedDot synthesized
-	// for a `.Variant` shorthand names, from the checked type rather than the
-	// name. See dotvariant.go.
-	dotOwners map[*ast.FieldAccess]*typeDef
+	// dotOwners is the enum each `Enum.Variant` the builder writes for a
+	// `.Variant` shorthand or a literal-attach form names: the type the
+	// checker gave the written node. See dotvariant.go.
+	dotOwners map[*ast.FieldAccess]*analysis.EnumType
 	// funcValueRefs holds each reference callFuncValue is building the
 	// function value of. Its body is the call of the same reference, so a
 	// call the builder cannot lower would otherwise lower the callee as a
