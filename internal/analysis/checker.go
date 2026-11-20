@@ -1652,6 +1652,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		}
 	}
 
+	c.checkUnreachableCode(nodes)
 	c.checkFileCatalogs(nodes)
 	c.rejectValueAssertions(nodes)
 	c.checkRepeatedKeys(nodes)

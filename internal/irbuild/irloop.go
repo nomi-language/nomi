@@ -39,7 +39,7 @@ package irbuild
 // A bare `break` stops with the current state: it writes the state into the
 // answer and jumps to the exit, as `break <state>` would.
 //
-// A loop with no `break` (analysis.LoopNeverBreaks) never reaches its exit.
+// A loop with no `break` (analysis.NeverReturns) never reaches its exit.
 // irScalarBlock makes it the tail of its block, dropping the statements after
 // it, and endlessLoop lowers it there, ending the exit in a jump to itself.
 //

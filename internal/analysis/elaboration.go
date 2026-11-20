@@ -870,6 +870,11 @@ func (v *elabVerifier) checkPlacement(n *ast.Call, name string) {
 	if len(rc.Order) != len(n.Args) {
 		v.report(n, "implicit", ElabPlacementUnrecorded, fmt.Sprintf("%s: %d arguments ordered of %d", name, len(rc.Order), len(n.Args)))
 	}
+	if rc.NeverReturns && rc.Callee.Std != iterOwnerFunc("loop") {
+		// Decided as the call is checked (loopNeverBreaks), and held here
+		// to the callee the record settled on.
+		v.report(n, "implicit", ElabCalleeUnclassified, name+": never returns, and its callee is not std's Iter.loop")
+	}
 	switch rc.Callee.Kind {
 	case CalleeUnknown:
 		v.report(n, "implicit", ElabCalleeUnclassified, name)
