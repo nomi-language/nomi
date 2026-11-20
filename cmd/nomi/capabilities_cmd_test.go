@@ -226,6 +226,14 @@ std_in_tests = ["std::process"]
 # its own code binds no Go
 go = false
 
+[capabilities.self.modules]
+# prints and reads files
+"main" = ["std::io", "std::fs"]
+# computes, and reaches nothing
+"totals" = []
+# the test file, which starts a process
+"main_test" = ["std::process"]
+
 [capabilities.deps]
 # every dependency must have an entry below
 entries_required = true
@@ -247,9 +255,9 @@ go = ["lib.example/pg"]
 
 // annotatedProject is the project annotatedManifest describes,
 // example.com/app, with that manifest: its main prints and reads a file,
-// and its test starts a process; pricing computes, reports writes a file,
-// fetch makes an HTTP request, and pg binds Go and reads a file. With
-// reports false, main does not call reports.
+// totals computes, and its test file starts a process; pricing computes,
+// reports writes a file, fetch makes an HTTP request, and pg binds Go and
+// reads a file. With reports false, main does not call reports.
 func annotatedProject(t *testing.T, reports bool) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -268,8 +276,10 @@ func annotatedProject(t *testing.T, reports bool) string {
 	if reports {
 		save, use = "    reports::summary\n", "    summary.save(\"report.txt\", \"${total}\")\n"
 	}
-	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::fs\n    std::io\n    std::process.{self, Command}\n    fetch::rates\n    pg::db\n    pricing::calc\n"+save+"end\n\n"+
-		"fn main()\n    total = calc.total(3)\n"+use+"    io.print(\"${total} ${rates.today()} ${db.upper(\"hi\")} ${db.config()}\")\n    _ = fs.read_text(\"notes.txt\")\nend\n\n"+
+	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::fs\n    std::io\n    fetch::rates\n    pg::db\n    pricing::calc\n    totals\n"+save+"end\n\n"+
+		"fn main()\n    total = totals.twice(calc.total(3))\n"+use+"    io.print(\"${total} ${rates.today()} ${db.upper(\"hi\")} ${db.config()}\")\n    _ = fs.read_text(\"notes.txt\")\nend\n")
+	mustWrite(t, filepath.Join(app, "totals.nomi"), "pub fn twice(n: Int) -> Int\n    n * 2\nend\n")
+	mustWrite(t, filepath.Join(app, "main_test.nomi"), "import std::process.{self, Command}\n\n"+
 		"test \"the tool starts\"\n    _ = process.run(Command{program: \"true\"})\n    assert 1 == 1\nend\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "calc.nomi"), "pub fn total(n: Int) -> Int\n    n * 2\nend\n")
 	mustWrite(t, filepath.Join(dir, "reports", "summary.nomi"), "import std::fs\n\npub fn save(path: String, text: String)\n    _ = fs.write_text(path, text)\nend\n")

@@ -76,13 +76,15 @@ type Manifest struct {
 //
 // When the project has a [capabilities.deps] table, a dependency's own
 // [capabilities.self] holds the dependency too: its Std is the list it
-// declares for its own files, and its Go says whether it binds Go. A
-// dependency's Go never grants: the project's Deps.Go must list the
-// module. Its StdInTests, GoInTests and Deps are for its own builds and
-// are not read when it is a dependency.
+// declares for its own files, its Modules the entries it declares for its
+// own modules, and its Go says whether it binds Go. A dependency's Go
+// never grants: the project's Deps.Go must list the module. Its
+// StdInTests, GoInTests, EntriesRequired and Deps are for its own builds
+// and are not read when it is a dependency.
 type Capabilities struct {
-	// Self is [capabilities.self], nil when the manifest leaves it out,
-	// which holds the module's own code to nothing.
+	// Self is [capabilities.self] with [capabilities.self.modules], nil
+	// when the manifest leaves both out, which holds the module's own code
+	// to nothing.
 	Self *SelfCapabilities
 	// Deps is [capabilities.deps] with [capabilities.deps.modules], nil
 	// when the manifest leaves both out, which holds the dependencies to
@@ -90,8 +92,33 @@ type Capabilities struct {
 	Deps *DepsCapabilities
 }
 
-// SelfCapabilities is [capabilities.self]: what the calls written in the
-// module's own files may reach.
+// EntryLists is the lists that hold entries, each a table under
+// [capabilities] keyed by the code an entry is for:
+// [capabilities.self.modules] by a module of the project as its own code
+// imports it, and [capabilities.deps.modules] by a dependency's path as
+// go.mod writes it.
+var EntryLists = []string{ListSelfModules, ListDepsModules}
+
+// Entries is the table of entries list names, one of EntryLists: each
+// entry's key and its std names, nil when c leaves the table out.
+func (c *Capabilities) Entries(list string) map[string][]string {
+	switch {
+	case list == ListSelfModules && c.Self != nil:
+		return c.Self.Modules
+	case list == ListDepsModules && c.Deps != nil:
+		return c.Deps.Modules
+	}
+	return nil
+}
+
+// EntryKeyPath is the path of the key of list's entry for key, as
+// ManifestKeyLine reads it: `capabilities`, the list's table, and the key.
+func EntryKeyPath(list, key string) []string {
+	return append(append([]string{"capabilities"}, strings.Split(list, ".")...), key)
+}
+
+// SelfCapabilities is [capabilities.self] and [capabilities.self.modules]:
+// what the calls written in the module's own files may reach.
 type SelfCapabilities struct {
 	// Std is the std names its own files may reach. Empty when the table
 	// leaves it out, which allows no std call.
@@ -102,6 +129,15 @@ type SelfCapabilities struct {
 	// they may when the roots are test cases. Both are false when left
 	// out.
 	Go, GoInTests bool
+	// EntriesRequired is entries_required: every module of the project
+	// whose files the program loads must have an entry under Modules.
+	EntriesRequired bool
+	// Modules is [capabilities.self.modules]: for a module of the project,
+	// by its import path as the project's own code writes it (`pricing`,
+	// `reports::daily`, `pricing_test`), the std names that module's files
+	// may reach, within Std. A module with no entry is held by Std alone.
+	// Nil when the manifest has no such table.
+	Modules map[string][]string
 }
 
 // DepsCapabilities is [capabilities.deps] and [capabilities.deps.modules]:
@@ -293,11 +329,13 @@ type manifestFile struct {
 	} `toml:"money"`
 	Capabilities *struct {
 		Self *struct {
-			Std        []string `toml:"std"`
-			StdInTests []string `toml:"std_in_tests"`
-			Go         any      `toml:"go"`
-			GoInTests  any      `toml:"go_in_tests"`
-		} "toml:\"self\" keys:\"`std` lists the std modules this module's own code may reach and `std_in_tests` those its tests may also reach, and `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go\""
+			EntriesRequired bool                `toml:"entries_required"`
+			Std             []string            `toml:"std"`
+			StdInTests      []string            `toml:"std_in_tests"`
+			Go              any                 `toml:"go"`
+			GoInTests       any                 `toml:"go_in_tests"`
+			Modules         map[string][]string `toml:"modules"`
+		} "toml:\"self\" keys:\"`std` lists the std modules this module's own code may reach and `std_in_tests` those its tests may also reach, `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go, `entries_required` makes every module of the project have an entry, and [capabilities.self.modules] holds an entry for each of its modules\""
 		Deps *struct {
 			EntriesRequired bool                `toml:"entries_required"`
 			Std             []string            `toml:"std"`
@@ -342,11 +380,38 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 	stdName := func(goFix string) func(string) string {
 		return func(name string) string { return capability.NameProblem(name, goFix) }
 	}
+	// entries is the table of entries list holds, raw as decoded: each key
+	// non-empty, and each entry a list of std names. writeKey says how a
+	// key is written, for the error at an empty one.
+	entries := func(list string, raw map[string][]string, std func(string) string, writeKey string) (map[string][]string, error) {
+		table := "capabilities." + list
+		out := make(map[string][]string, len(raw))
+		keys := make([]string, 0, len(raw))
+		for key := range raw {
+			keys = append(keys, key)
+		}
+		slices.Sort(keys)
+		for _, key := range keys {
+			if strings.TrimSpace(key) == "" {
+				return nil, at(ManifestKeyLine(data, EntryKeyPath(list, key)...)).with("[%s] has an empty key; %s", table, writeKey)
+			}
+			var err error
+			if out[key], err = check(std, table, fmt.Sprintf("%q", key), raw[key], EntryKeyPath(list, key)...); err != nil {
+				return nil, err
+			}
+		}
+		return out, nil
+	}
 	c := &Capabilities{}
 	var err error
 	if s := raw.Capabilities.Self; s != nil {
-		c.Self = &SelfCapabilities{}
+		c.Self = &SelfCapabilities{EntriesRequired: s.EntriesRequired}
 		std := stdName("Go is allowed by module, not by package: set go = true under [capabilities.self] to let this module's own code bind Go")
+		if s.Modules != nil {
+			if c.Self.Modules, err = entries(ListSelfModules, s.Modules, std, "write a module as the project's own code imports it, such as \"pricing\""); err != nil {
+				return nil, err
+			}
+		}
 		if c.Self.Std, err = check(std, "capabilities.self", "std", s.Std, "capabilities", "self", "std"); err != nil {
 			return nil, err
 		}
@@ -370,7 +435,7 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 		}
 	}
 	if d := raw.Capabilities.Deps; d != nil {
-		c.Deps = &DepsCapabilities{EntriesRequired: d.EntriesRequired, Modules: map[string][]string{}}
+		c.Deps = &DepsCapabilities{EntriesRequired: d.EntriesRequired}
 		std := stdName("Go is allowed by module, not by package: list the dependency that binds it in go under [capabilities.deps]")
 		if d.Std != nil {
 			if c.Deps.Std, err = check(std, "capabilities.deps", "std", d.Std, "capabilities", "deps", "std"); err != nil {
@@ -398,19 +463,8 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 				return nil, err
 			}
 		}
-		paths := make([]string, 0, len(d.Modules))
-		for path := range d.Modules {
-			paths = append(paths, path)
-		}
-		slices.Sort(paths)
-		for _, path := range paths {
-			if strings.TrimSpace(path) == "" {
-				return nil, at(ManifestKeyLine(data, "capabilities", "deps", "modules", path)).with(
-					"[capabilities.deps.modules] has an empty module path; write a module's path as go.mod requires it")
-			}
-			if c.Deps.Modules[path], err = check(std, "capabilities.deps.modules", fmt.Sprintf("%q", path), d.Modules[path], "capabilities", "deps", "modules", path); err != nil {
-				return nil, err
-			}
+		if c.Deps.Modules, err = entries(ListDepsModules, d.Modules, std, "write a module's path as go.mod requires it"); err != nil {
+			return nil, err
 		}
 	}
 	return c, nil

@@ -24,14 +24,16 @@ import (
 // call nomi.toml's capability tables, or a host's lists, do not allow. Its
 // Args are the call's name (`std::fs`, or for a Go binding `go:` and the
 // package it binds); the list it is over: `self` for [capabilities.self],
-// `deps` for [capabilities.deps], `deps.modules` for the module's entry
-// under [capabilities.deps.modules], or `host` for the host's lists; the
-// module whose files hold the call, by its path, the project's own for its
-// own files; and then what that list allows: each std name, or for a Go
-// binding each dependency [capabilities.deps] lets bind Go, and nothing
-// for [capabilities.self], whose go is false. Over nomi.toml's tables
-// (not a host's), it carries the fix that adds what its help says to add,
-// an edit to nomi.toml (parser.Fix's Path).
+// `self.modules` for the entry of the project's module under
+// [capabilities.self.modules], `deps` for [capabilities.deps],
+// `deps.modules` for the module's entry under [capabilities.deps.modules],
+// or `host` for the host's lists; the module whose files hold the call, by
+// its path, the project's own for its own files, and for `self.modules`
+// the entry's key; and then what that list allows: each std name, or for
+// a Go binding each dependency [capabilities.deps] lets bind Go, and
+// nothing for [capabilities.self], whose go is false. Over nomi.toml's
+// tables (not a host's), it carries the fix that adds what its help says
+// to add, an edit to nomi.toml (parser.Fix's Path).
 const CapabilityNotAllowedCode = "capability-not-allowed"
 
 // CapabilityNotDeclaredCode is the Code of the diagnostic for an outside
@@ -40,7 +42,9 @@ const CapabilityNotAllowedCode = "capability-not-allowed"
 // declares less than its code reaches, and the fix is in that module. Its
 // Args are CapabilityNotAllowedCode's, with the list `self`: the call's
 // name, `self`, the module, and each std name its own std holds, none for
-// a Go binding.
+// a Go binding; or, over its entry for the file's module under its own
+// [capabilities.self.modules], the list `self.modules` and each name that
+// entry holds.
 const CapabilityNotDeclaredCode = "capability-not-declared"
 
 // capabilityProblems is the program held to its nomi.toml capability
@@ -303,7 +307,7 @@ func (e *CapabilityError) Shown() Diagnostics {
 		if n.Host {
 			return fmt.Sprint(n.Name, "\x00", n.Binder, "\x00", n.Host, n.Tests)
 		}
-		return fmt.Sprint(n.Name, "\x00", n.List, "\x00", n.Module, "\x00", n.Binder, "\x00", n.Tests)
+		return fmt.Sprint(n.Name, "\x00", n.List, "\x00", n.Module, "\x00", n.Entry, "\x00", n.Binder, "\x00", n.Tests)
 	}
 	first := map[string]int{}
 	more := map[string]int{}
@@ -422,12 +426,18 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 		message = capability.Message("this module's tests reach", n.Name, "[capabilities.self]", " them", n.Allowed)
 	case n.List == OverSelf:
 		message = capability.Message("this module's own code reaches", n.Name, "[capabilities.self]", " it", n.Allowed)
+	case n.List == OverSelfEntry:
+		module = n.Entry
+		message = capability.Message(fmt.Sprintf("`%s` reaches", n.Entry), n.Name, "its entry under [capabilities.self.modules]", " it", n.Allowed)
 	case n.List == OverDeps && n.Binder != "":
 		message = capability.GoMessage(n.Module, n.Name, "[capabilities.deps]", "dependency", n.Allowed)
 	case n.List == OverDeps:
 		message = capability.Message(n.Module+" reaches", n.Name, "[capabilities.deps]", " dependencies", n.Allowed)
 	case n.List == OverEntry:
 		message = capability.Message(n.Module+" reaches", n.Name, "its entry under [capabilities.deps.modules]", " it", n.Allowed)
+	case n.Entry != "":
+		list = string(OverSelfEntry)
+		message = capability.Message(fmt.Sprintf("%s's `%s` reaches", n.Module, n.Entry), n.Name, "its entry under the module's own [capabilities.self.modules]", " it", n.Allowed)
 	case n.Binder != "":
 		list = string(OverSelf)
 		message = capability.GoFlagMessage(n.Module, n.Name, "its own [capabilities.self]")
@@ -495,8 +505,9 @@ func keys(tests bool) (std, goKey string) {
 
 // addition is how a help line says to allow n in the project's tables:
 // what to add (`add "std::fs"`) and the lists to add it to (`to std under
-// [capabilities.deps]`), the list n names first, then [capabilities.deps]
-// when it denies the call too; or for a flag, a key to set, with no list.
+// [capabilities.deps]`), the list n names first, then the table its entry
+// is under when that denies the call too; or for a flag, a key to set,
+// with no list.
 func addition(n NotAllowed, tests bool) (item string, lists []string) {
 	std, goKey := keys(tests)
 	item, key := n.Name, std
@@ -508,10 +519,16 @@ func addition(n NotAllowed, tests bool) (item string, lists []string) {
 		return fmt.Sprintf("set %s = true under [capabilities.self]", goKey), nil
 	case n.List == OverSelf:
 		return fmt.Sprintf("add %q", item), []string{fmt.Sprintf("to %s under [capabilities.self]", key)}
+	case n.List == OverSelfEntry:
+		lists = append(lists, fmt.Sprintf("to %q under [capabilities.self.modules]", n.Entry))
+		if n.CeilingDenies {
+			lists = append(lists, fmt.Sprintf("to %s under [capabilities.self]", key))
+		}
+		return fmt.Sprintf("add %q", item), lists
 	case n.List == OverEntry || n.List == OverDeclared && n.EntryDenies:
 		lists = append(lists, fmt.Sprintf("to %q under [capabilities.deps.modules]", n.Module))
 	}
-	if n.List == OverDeps || n.DepsDenies {
+	if n.List == OverDeps || n.CeilingDenies {
 		lists = append(lists, fmt.Sprintf("to %s under [capabilities.deps]", key))
 	}
 	return fmt.Sprintf("add %q", item), lists
@@ -540,16 +557,25 @@ func (p *Program) notAllowedHelp(n NotAllowed, tests bool) []string {
 			toml = p.tomlName(m.root)
 		}
 		own := fmt.Sprintf("add %q to std under [capabilities.self]", n.Name)
-		if n.Binder != "" {
+		switch {
+		case n.Binder != "":
 			own = "set go = true under [capabilities.self]"
+		case n.Entry != "" && n.OwnStdDenies:
+			own = fmt.Sprintf("add %q to %q under [capabilities.self.modules] and to std under [capabilities.self]", n.Name, n.Entry)
+		case n.Entry != "":
+			own = fmt.Sprintf("add %q to %q under [capabilities.self.modules]", n.Name, n.Entry)
 		}
 		return append(hints, fmt.Sprintf("%s declares less than its code reaches, and the fix is in that module: %s in %s%s",
 			n.Module, own, toml, remove))
 	}
 	var hints []string
-	if n.List == OverEntry && n.DepsDenies {
+	if n.CeilingDenies {
 		std, _ := keys(tests)
-		hints = append(hints, fmt.Sprintf("%s under [capabilities.deps] does not allow %s either", std, n.Name))
+		table := "[capabilities.deps]"
+		if n.List == OverSelfEntry {
+			table = "[capabilities.self]"
+		}
+		hints = append(hints, fmt.Sprintf("%s under %s does not allow %s either", std, table, n.Name))
 	}
 	item, lists := addition(n, tests)
 	if len(lists) > 0 {
@@ -588,12 +614,18 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 		if tests {
 			title = fmt.Sprintf("Allow %s for this module's tests in nomi.toml", n.Name)
 		}
+	case n.List == OverSelfEntry:
+		adds = []analysis.CapabilityAdd{{List: analysis.ListSelfModules, Module: n.Entry, Name: n.Name}}
+		if n.CeilingDenies {
+			adds = append(adds, analysis.CapabilityAdd{List: selfStd, Name: n.Name})
+		}
+		title = fmt.Sprintf("Allow %s for %s in nomi.toml", n.Name, n.Entry)
 	case n.Binder != "":
 		adds = []analysis.CapabilityAdd{{List: depsGo, Name: n.Binder}}
 		title = fmt.Sprintf("Allow %s to bind Go%s in nomi.toml", n.Binder, inTests)
 	case n.List == OverEntry:
 		adds = []analysis.CapabilityAdd{{List: analysis.ListDepsModules, Module: n.Module, Name: n.Name}}
-		if n.DepsDenies {
+		if n.CeilingDenies {
 			adds = append(adds, analysis.CapabilityAdd{List: depsStd, Name: n.Name})
 		}
 		title = fmt.Sprintf("Allow %s for %s in nomi.toml", n.Name, n.Module)
