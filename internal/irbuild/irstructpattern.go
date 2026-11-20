@@ -90,7 +90,7 @@ func (bl *irScalarBuilder) nominalCaseTest(pattern ast.Node, subj ir.Temp, k kin
 		inner := bl.distinctProjection(p, subj, k, true, "irstructpattern.go nominalCaseTest")
 		anon := *p
 		anon.TypeName = nil
-		return bl.mapCaseTest(&anon, inner, k.def.inner, arm, next)
+		return bl.mapCaseTest(bl.g.carryPattern(&anon, p), inner, k.def.inner, arm, next)
 	case *ast.ListPattern:
 		switch p.Kind {
 		case ast.SeqVector:
@@ -102,7 +102,7 @@ func (bl *irScalarBuilder) nominalCaseTest(pattern ast.Node, subj ir.Temp, k kin
 			inner := bl.distinctProjection(p, subj, k, true, "irstructpattern.go nominalCaseTest")
 			anon := *p
 			anon.TypeName = nil
-			return bl.vectorCaseTest(&anon, inner, k.def.inner, arm, next)
+			return bl.vectorCaseTest(bl.g.carryPattern(&anon, p), inner, k.def.inner, arm, next)
 		case ast.SeqSet:
 			if !irDistinctOverSet(k) {
 				return false
@@ -110,7 +110,7 @@ func (bl *irScalarBuilder) nominalCaseTest(pattern ast.Node, subj ir.Temp, k kin
 			inner := bl.distinctProjection(p, subj, k, true, "irstructpattern.go nominalCaseTest")
 			anon := *p
 			anon.TypeName = nil
-			return bl.setCaseTest(&anon, inner, k.def.inner, arm, next)
+			return bl.setCaseTest(bl.g.carryPattern(&anon, p), inner, k.def.inner, arm, next)
 		default:
 			// `Items[a, b]` over a distinct of a list, or the bare `[a, b]`
 			// that matches against the inner list: the inner list's pattern.
@@ -122,7 +122,7 @@ func (bl *irScalarBuilder) nominalCaseTest(pattern ast.Node, subj ir.Temp, k kin
 			inner := bl.distinctProjection(p, subj, k, true, "irstructpattern.go nominalCaseTest")
 			anon := *p
 			anon.TypeName = nil
-			return bl.listCaseTest(&anon, inner, k.def.inner, arm, next)
+			return bl.listCaseTest(bl.g.carryPattern(&anon, p), inner, k.def.inner, arm, next)
 		}
 	case *ast.EnumPattern:
 		if !irDistinctOverValue(k.def) || (p.Binding != "" && p.Payload != nil) {

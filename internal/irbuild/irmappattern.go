@@ -186,18 +186,15 @@ func (bl *irScalarBuilder) patternValueTestNode(pat ast.Node, value ir.Temp, k k
 		}
 		return bl.mapCaseTest(p, value, k, arm, next)
 	case *ast.TuplePattern:
-		// tupleCaseComponents holds k to irRetainedTupleKind for both.
-		always := tupleCaseIrrefutable(p, k)
-		bl.g.noteIrrefutable(irrefutableAtTuple, p, always)
-		if always {
+		if irTupleOfNames(p) {
 			bl.tupleCaseBindings(p, value, k)
 			return jump()
 		}
 		return bl.tupleCaseTest(p, value, k, arm, next)
 	case *ast.EnumPattern, *ast.StructPattern:
-		always := irSingletonPattern(p, k)
-		if always {
-			bl.g.noteIrrefutable(irrefutableAtSingleton, p, always)
+		if bl.g.patternAlwaysMatches(p) && len(patternBinders(p)) == 0 {
+			// `Unit`, a marker's name, `Point{x: _}`: it matches every value
+			// and binds nothing, so it is `_`.
 			return jump()
 		}
 		if ep, isEnum := p.(*ast.EnumPattern); isEnum && bl.g.patternRefines(ep) {

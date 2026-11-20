@@ -11,8 +11,13 @@ import (
 // and the block the next arm's test starts in. On a failed pattern or guard
 // control reaches that block; after the last arm it is the case's NoMatch.
 //
-// next is nil for an unguarded irrefutable pattern (`_`, a name, a tuple of
-// names): it matches every value, so no later arm can run.
+// next is nil for an unguarded pattern the checker records as matching
+// every value (patternAlwaysMatches: `_`, a name, `Point{x:, y:}`, `Unit`,
+// `Port(n)`): no later arm can run. Such a pattern is not tested: `_` and a
+// pattern that binds nothing jump to the arm, a name or a tuple of names
+// binds in it, and any other binds through its test, whose failure edge
+// the record says no value takes. An ad-hoc arm's condition is an
+// expression, and only its `_` matches every value.
 //
 // bl.b is left at next.
 func (bl *irScalarBuilder) caseArmTest(t ast.Node, br *ast.CaseBranch, adHoc bool, subj ir.Temp, sk kind, last bool, nomatch *ir.Block) (arm, next *ir.Block, ok bool) {
@@ -26,16 +31,15 @@ func (bl *irScalarBuilder) caseArmTest(t ast.Node, br *ast.CaseBranch, adHoc boo
 	}
 	guarded := br.Guard != nil
 	_, wildcard := br.Pattern.(*ast.WildcardPattern)
-	wildcard = wildcard || (!adHoc && irSingletonPattern(br.Pattern, sk))
 	ident, _ := br.Pattern.(*ast.IdentPattern)
+	irrefutable := wildcard
 	if adHoc {
 		ident = nil
+	} else {
+		irrefutable = bl.g.patternAlwaysMatches(br.Pattern)
 	}
-	tupleFallback := !adHoc && tupleCaseIrrefutable(br.Pattern, sk)
-	irrefutable := wildcard || ident != nil || tupleFallback
-	if !adHoc {
-		bl.g.noteIrrefutable(irrefutableAtArm, br.Pattern, irrefutable)
-	}
+	names := irrefutable && irTupleOfNames(br.Pattern)
+	bindsInArm := irrefutable && (wildcard || ident != nil || names || len(patternBinders(br.Pattern)) == 0)
 	arm = bl.f.NewBlock(bl.g.irNodePos(br.Body), "arm")
 	target := arm
 	if guarded {
@@ -47,15 +51,26 @@ func (bl *irScalarBuilder) caseArmTest(t ast.Node, br *ast.CaseBranch, adHoc boo
 			next = bl.f.NewBlock(bl.g.irNodePos(t), "next")
 		}
 	}
-	if irrefutable {
+	switch {
+	case bindsInArm:
 		bl.b.SetTerm(ir.NewJump(bl.g.irNodePos(br.Pattern), target.ID()))
 		bl.b = target
-		if tupleFallback {
+		if names {
 			bl.tupleCaseBindings(br.Pattern, subj, sk)
 		} else if ident != nil {
 			bl.patternBinding(ident, ident.Name, subj, sk)
 		}
-	} else if !bl.casePatternTest(br, adHoc, subj, sk, target, next) {
+	case irrefutable:
+		// The test's failure edge is one no value takes.
+		failed := next
+		if failed == nil {
+			failed = nomatch
+		}
+		if !bl.casePatternTest(br, adHoc, subj, sk, target, failed) {
+			bl.g.dc.patternFailed(br.Pattern)
+			return nil, nil, false
+		}
+	case !bl.casePatternTest(br, adHoc, subj, sk, target, next):
 		// The arm's pattern is where the decline is reported, unless a
 		// pattern or expression inside it already placed it. An ad-hoc arm's
 		// condition is an expression.

@@ -38,9 +38,21 @@ func tupleCaseComponents(pattern ast.Node, k kind) ([]int, bool) {
 	return tested, true
 }
 
-func tupleCaseIrrefutable(pattern ast.Node, k kind) bool {
-	tested, ok := tupleCaseComponents(pattern, k)
-	return ok && len(tested) == 0
+// irTupleOfNames reports whether pattern is a tuple pattern whose
+// components are names and `_`, which tupleCaseBindings binds with no test.
+func irTupleOfNames(pattern ast.Node) bool {
+	pat, ok := pattern.(*ast.TuplePattern)
+	if !ok {
+		return false
+	}
+	for _, component := range pat.Patterns {
+		switch component.(type) {
+		case *ast.WildcardPattern, *ast.IdentPattern:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func (bl *irScalarBuilder) tupleCaseTest(pattern ast.Node, subj ir.Temp, k kind, arm, next *ir.Block) bool {
@@ -48,7 +60,7 @@ func (bl *irScalarBuilder) tupleCaseTest(pattern ast.Node, subj ir.Temp, k kind,
 	if !ok || len(tested) == 0 {
 		// The checker types the pattern against the tuple's type, each
 		// component a pattern irFieldSubPattern tests, and every caller
-		// binds an irrefutable tuple pattern instead of testing it.
+		// binds a tuple of names (irTupleOfNames) instead of testing it.
 		panic("irbuild: a tuple pattern over " + k.nomi() + " with nothing to test, or a component tupleCaseComponents does not test")
 	}
 	pat := pattern.(*ast.TuplePattern)
