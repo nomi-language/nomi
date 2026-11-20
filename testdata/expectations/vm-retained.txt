@@ -4229,6 +4229,8 @@ std/csv.nomi:each_record	ran
 std/csv.nomi:each_row	ran
 std/csv.nomi:encode	ran
 std/csv.nomi:encode default 2	ran
+std/csv.nomi:failure	ran
+std/csv.nomi:field_count	ran
 std/csv.nomi:guard	ran
 std/csv.nomi:line	ran
 std/csv.nomi:open	ran
@@ -4236,7 +4238,9 @@ std/csv.nomi:records	ran
 std/csv.nomi:records default 2	ran
 std/csv.nomi:rows	ran
 std/csv.nomi:rows default 2	ran
+std/csv.nomi:rows_of	ran
 std/csv.nomi:stopped	ran
+std/csv.nomi:whole	ran
 std/csv.nomi:write	ran
 std/csv.nomi:write default 3	ran
 std/embed.nomi:Debug.inspect for Contents	ran
@@ -4807,7 +4811,6 @@ std/http.nomi:compress default 2	NETWORK: declared in std/http, std/net or std/t
 std/http.nomi:compressed	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:compressible	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:conn_state	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:copy_capped	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:cors	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:cors_origin	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:cross_origin_protection	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -6133,6 +6136,7 @@ std/xml.nomi:attribute_text	ran
 std/xml.nomi:attributes_of	ran
 std/xml.nomi:bind	ran
 std/xml.nomi:check_name	ran
+std/xml.nomi:children_of	ran
 std/xml.nomi:decode	ran
 std/xml.nomi:decode default 2	ran
 std/xml.nomi:decode_bytes	ran
@@ -6141,6 +6145,7 @@ std/xml.nomi:each_token	ran
 std/xml.nomi:element_text	ran
 std/xml.nomi:encode	ran
 std/xml.nomi:encode default 2	ran
+std/xml.nomi:failure	ran
 std/xml.nomi:fresh_prefix	ran
 std/xml.nomi:indentation	ran
 std/xml.nomi:invalid	ran
@@ -6151,11 +6156,11 @@ std/xml.nomi:next_token	ran
 std/xml.nomi:node_text	ran
 std/xml.nomi:read	ran
 std/xml.nomi:read default 2	ran
-std/xml.nomi:read_children	ran
-std/xml.nomi:read_root	ran
-std/xml.nomi:rest	ran
+std/xml.nomi:root_of	ran
+std/xml.nomi:token_of	ran
 std/xml.nomi:tokens	ran
 std/xml.nomi:tokens default 2	ran
+std/xml.nomi:tokens_of	ran
 std/xml.nomi:write	ran
 std/xml.nomi:write default 3	ran
 std/xml.nomi:xml_namespace	ran
