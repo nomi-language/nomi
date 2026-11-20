@@ -304,13 +304,18 @@ func (g *gen) registerBlockLocalDebug(blocks []*ast.Block) []*implDef {
 // block-local declaration of name. The checker never checks it, since an
 // impl cannot name a type declared inside a body, so it is marked so
 // (markUnchecked), and the types of its type expressions are kept
-// (noteSynthTypeExprs).
+// (noteSynthTypeExprs). A node it shares with decl (a field's default) is
+// decl's, which the checker checked, and keeps its records.
 func (g *gen) blockLocalDebug(decl ast.Node, name string) []ast.Node {
 	synth := analysis.SynthesizeUniversalDebug([]ast.Node{decl})
 	g.noteSynthTypeExprs(synth, decl, name)
 	for _, n := range synth {
 		g.markUnchecked(n)
 	}
+	ast.Inspect(decl, func(m ast.Node) bool {
+		delete(g.unchecked, m)
+		return true
+	})
 	return synth
 }
 

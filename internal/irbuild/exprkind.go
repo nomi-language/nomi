@@ -42,9 +42,8 @@ const (
 type exprKindClass string
 
 const (
-	exprKindHeldConcrete      exprKindClass = "held at a concrete kind where the record is an interface"
-	exprKindCaptureView       exprKindClass = "a partial lowered at its callee's Iter parameter"
-	exprKindLiteralAtPosition exprKindClass = "a literal recorded at wider element types than its items'"
+	exprKindHeldConcrete exprKindClass = "held at a concrete kind where the record is an interface"
+	exprKindCaptureView  exprKindClass = "a partial lowered at its callee's Iter parameter"
 )
 
 // knownExprKindClasses is every exprKindClass verifyExprKind lets pass,
@@ -62,11 +61,6 @@ var knownExprKindClasses = map[exprKindClass]string{
 	// partial's open slot at its callee's parameter (Iter<Int>), and the
 	// checker types it at the List it is given and records no view of it.
 	exprKindCaptureView: "the builder types a partial's open slot from its callee's parameter",
-	// `{"a" => [1]}` checked against `Map<String, Iter<Int>>` is recorded at
-	// that type, and `[fc1]` in `Vector[[fc1], [Fig1.Pt1, fc1]]` (fc1 a
-	// Ring1, which Fig1 embeds) at List<Fig1>; the builder holds each
-	// literal at its items' own kinds and converts it where it is used.
-	exprKindLiteralAtPosition: "the checker records a literal at the element types its position takes",
 }
 
 // exprKindNoRecord is why an expression the builder lowers has no type in
@@ -138,6 +132,21 @@ func (g *gen) recordedKind(n ast.Node) (kind, bool) {
 		return kind{}, false
 	}
 	return g.project(rec), true
+}
+
+// convertedKind is the kind the checker's records give n's value where it
+// is used: the type its Conversion converts it to (a literal written where
+// a wider type is expected, `(1, Pt{x: 5})` returned as an `(Int, Named)`),
+// or else its own type (recordedKind), under the current instance's frame,
+// and false where n has no record.
+func (g *gen) convertedKind(n ast.Node) (kind, bool) {
+	if g.recordedType(n) == nil {
+		return kind{}, false
+	}
+	if c := g.srcFA().Conversions[n]; c != nil {
+		return g.project(c.To), true
+	}
+	return g.recordedKind(n)
 }
 
 // settledKind is the kind of the type the checker settled for n, an
@@ -314,9 +323,6 @@ func (bl *irScalarBuilder) exprKindClassOf(n ast.Node, k kind, rec analysis.Type
 	if partialAtIterSlots(n, k, own) {
 		return exprKindCaptureView, true
 	}
-	if isLiteral(n) && sameCollection(k, own) {
-		return exprKindLiteralAtPosition, true
-	}
 	return "", false
 }
 
@@ -343,27 +349,6 @@ func partialAtIterSlots(n ast.Node, k, own kind) bool {
 		}
 	}
 	return true
-}
-
-// sameCollection reports whether k and own are one shape at other element
-// kinds: two tuples, records, Lists or Maps of as many parts, or two
-// instances of one std container (stdRecvParts: a Vector, a Set).
-func sameCollection(k, own kind) bool {
-	if k.tag == own.tag && k.comp != nil && own.comp != nil && len(k.comp.parts) == len(own.comp.parts) {
-		return true
-	}
-	kh, kargs, kok := stdRecvParts(k)
-	oh, oargs, ook := stdRecvParts(own)
-	return kok && ook && kh == oh && len(kargs) == len(oargs)
-}
-
-// isLiteral reports whether n is a collection, tuple or record literal.
-func isLiteral(n ast.Node) bool {
-	switch n.(type) {
-	case *ast.ListLit, *ast.MapLit, *ast.TupleLit, *ast.StructLit:
-		return true
-	}
-	return false
 }
 
 // noRecordOf is why n, which has no type in the checker's record, has

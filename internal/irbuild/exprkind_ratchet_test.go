@@ -47,22 +47,21 @@ import (
 // construction (a lambda's parameter kinds are still computed and
 // compared). A node the builder writes carries the type of the source it
 // stands for (carryType). A List, Map or Vector function's call reads its
-// result, and a literal with spreads its kind, from the record too. Where
-// such a node has no record, a block computes its kind from its tail, a
-// List, Map or Vector call takes its row's result, and the others decline,
-// and maxUnrecordedKindSites counts the site. The verifier still holds every
-// other node type.
+// result, and a collection, tuple or record literal its kind (literalKind,
+// convertedKind), from the record too. Where such a node has no record, a
+// block computes its kind from its tail, a List, Map or Vector call takes
+// its row's result, a literal the builder made takes its position's kind, a
+// tuple or record with no position its parts' kinds, and the others
+// decline, and maxUnrecordedKindSites counts the site. The verifier still
+// holds every other node type.
 //
 // The classes the other populations reach and this one does not are held
 // at 0 here, and pass wherever they are met: a generic call instantiated
-// at its arguments' kinds (the type grid's `d: Display = Iter.loop(...)`),
-// a partial's Iter parameter and a literal recorded at its position's
-// element types (tests/, the lowering fuzzer's seeds, an embedded value
-// in a Vector literal in TestIREmbeddedSourceAsIterOfItsEnum_Runs).
+// at its arguments' kinds (the type grid's `d: Display = Iter.loop(...)`)
+// and a partial's Iter parameter (tests/, the lowering fuzzer's seeds).
 var maxExprKindSites = map[exprKindClass]int{
-	exprKindHeldConcrete:      0,
-	exprKindCaptureView:       0,
-	exprKindLiteralAtPosition: 0,
+	exprKindHeldConcrete: 0,
+	exprKindCaptureView:  0,
 }
 
 // maxUnrecordedKindSites is how many distinct source sites of a construct
