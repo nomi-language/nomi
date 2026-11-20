@@ -62,7 +62,7 @@ func TestWithCapabilities_ARefusalNamesEachCall(t *testing.T) {
 	if len(c.Chain) != 2 || c.Chain[0].Func != "stamp" || c.Chain[0].Edge != vm.EdgeRoot || c.Chain[1].Func != "helper" || c.Chain[1].Edge != vm.EdgeCall {
 		t.Errorf("the chain is %+v, want stamp then helper", c.Chain)
 	}
-	want := "main.nomi:4: this program reaches std::instant, and the host allows only std::io\n" +
+	want := "main.nomi:4: this program has the effect std::instant, and the host allows only std::io\n" +
 		"main.nomi:4: help: reached from `stamp`; `stamp` calls `helper`\n" +
 		"main.nomi:4: help: add \"std::instant\" to the names the host passes to vmrunner.WithCapabilities, or remove the call"
 	if ce.Error() != want {
@@ -84,7 +84,7 @@ func TestWithCapabilities_ARefusalNamesEachCall(t *testing.T) {
 // says so; a program that reaches nothing outside loads and answers.
 func TestWithCapabilities_NoNames(t *testing.T) {
 	ce := refused(t, stampSource, vmrunner.WithCapabilities())
-	if got, _, _ := strings.Cut(ce.Error(), "\n"); got != "main.nomi:4: this program reaches std::instant, and the host allows nothing" {
+	if got, _, _ := strings.Cut(ce.Error(), "\n"); got != "main.nomi:4: this program has the effect std::instant, and the host allows no effects" {
 		t.Errorf("the refusal's first line is %q", got)
 	}
 
@@ -193,7 +193,7 @@ func TestWithCapabilities_RunIsHeld(t *testing.T) {
 	}
 	out.Reset()
 	if code := vmrunner.Run(image, &out, &errOut, nil, nil, false, vmrunner.WithCapabilities()); code != 1 || out.Len() > 0 ||
-		!strings.Contains(errOut.String(), "this program reaches std::io, and the host allows nothing") {
+		!strings.Contains(errOut.String(), "this program has the effect std::io, and the host allows no effects") {
 		t.Fatalf("held run: exit %d, %q %q", code, out.String(), errOut.String())
 	}
 }

@@ -20,8 +20,8 @@ import (
 	"github.com/nomi-language/nomi/std"
 )
 
-// CapabilityNotAllowedCode is the Code of the diagnostic for an outside
-// call nomi.toml's capability tables, or a host's lists, do not allow. Its
+// CapabilityNotAllowedCode is the Code of the diagnostic for an effect
+// nomi.toml's capability tables, or a host's lists, do not allow. Its
 // Args are the call's name (`std::fs`, or for a Go binding `go:` and the
 // package it binds); the list it is over: `self` for [capabilities.self],
 // `self.modules` for the entry of the project's module under
@@ -36,10 +36,10 @@ import (
 // to add, an edit to nomi.toml (parser.Fix's Path).
 const CapabilityNotAllowedCode = "capability-not-allowed"
 
-// CapabilityNotDeclaredCode is the Code of the diagnostic for an outside
-// call in a dependency's files that the [capabilities.self] in the
+// CapabilityNotDeclaredCode is the Code of the diagnostic for an effect
+// in a dependency's files that the [capabilities.self] in the
 // dependency's own nomi.toml does not allow (OverDeclared): the module
-// declares less than its code reaches, and the fix is in that module. Its
+// declares fewer effects than its code has, and the fix is in that module. Its
 // Args are CapabilityNotAllowedCode's, with the list `self`: the call's
 // name, `self`, the module, and each std name its own std holds, none for
 // a Go binding; or, over its entry for the file's module under its own
@@ -51,7 +51,7 @@ const CapabilityNotDeclaredCode = "capability-not-declared"
 // tables, and to the host's list when the host gave one
 // (WithCapabilities), from the roots in rs: a diagnostic for each list
 // entry that names nothing (capabilityListProblems), or, when every entry
-// names something, one for each outside call the roots reach that a list
+// names something, one for each effect call the roots reach that a list
 // does not allow, each call once per list, in position order, with the
 // calls. Nil when there are no lists, and then nothing is walked.
 func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
@@ -61,8 +61,8 @@ func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
 	return p.walkedProblems(p.walks(rs))
 }
 
-// walks is the outside calls each of rs reaches, one walk each
-// (OutsideCalls).
+// walks is the effect calls each of rs reaches, one walk each
+// (EffectCalls).
 func (p *Program) walks(rs []Roots) []Walk {
 	out := make([]Walk, len(rs))
 	for i, r := range rs {
@@ -115,11 +115,11 @@ func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 	return ds, calls
 }
 
-// reachedCalls is what an editor's hover says code reaches outside the
-// machine (analyzedlowering.Reached), from walks. First each outside call
+// reachedCalls is what an editor's hover says of the effects code has
+// (analyzedlowering.Reached), from walks. First each effect call
 // walks reach, once per call and name, in the walks' order: where a
 // diagnostic about it points and its callee's span (shownSpan), and the
-// line saying what it reaches and whether nomi.toml's lists allow it
+// line saying the effect it has and whether nomi.toml's lists allow it
 // (capability.ReachedLine), as standingsOf decides. Then the lines of the
 // functions the calls are in, and of those that call them
 // (reachedFuncs). A call a walk's lists refuse reads as refused, whatever
@@ -157,7 +157,7 @@ func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 
 // reachedOf is how standings, the standings of a walk's calls, nil when
 // the program has no lists, stand on c, its call at i, as a hover says it.
-func reachedOf(c OutsideCall, standings []standing, i int) capability.Reached {
+func reachedOf(c EffectCall, standings []standing, i int) capability.Reached {
 	r := capability.Reached{Name: c.Name, Allowed: true}
 	if standings != nil {
 		s := standings[i]
@@ -170,9 +170,9 @@ func reachedOf(c OutsideCall, standings []standing, i int) capability.Reached {
 }
 
 // reachedFuncs is the hover lines of the functions of the program and its
-// dependencies that can reach outside the machine: for each function a
-// walk reached whose edges lead to an outside call (vm.OutsideWalk.Reaches),
-// the line saying what it can reach, through which functions, and whether
+// dependencies that can have effects: for each function a
+// walk reached whose edges lead to an effect call (vm.EffectWalk.Reaches),
+// the line saying the effects it can have, through which functions, and whether
 // nomi.toml's lists allow it (capability.FunctionReach), on its
 // declaration's name and on each call of it, or use of it as a value, in
 // code outside std. Each name counts once a function: the call of it the
@@ -185,7 +185,7 @@ func reachedOf(c OutsideCall, standings []standing, i int) capability.Reached {
 // no declaration in source (a lambda, a synthesized body) has none. After
 // them, at the same places, the line of the app fields each function reads
 // or replaces, itself or through a function it can reach
-// (vm.OutsideWalk.Uses, capability.UsesLine), marked Uses: information a
+// (vm.EffectWalk.Uses, capability.UsesLine), marked Uses: information a
 // hover shows, which no list holds and no token marks. standings are each
 // walk's standings (reachedCalls).
 func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedlowering.Reached {
@@ -296,8 +296,8 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 	return out
 }
 
-// CapabilityError is a program refused because it reaches outside calls
-// the lists it is held to do not allow: nomi.toml's [capabilities] lists,
+// CapabilityError is a program refused because it has effects the lists
+// it is held to do not allow: nomi.toml's [capabilities] lists,
 // or the host's (WithCapabilities). Calls and Diagnostics hold every call;
 // its text gives one per name and list (Shown).
 type CapabilityError struct {
@@ -379,9 +379,9 @@ func morePlaces(n int) string {
 // calls of name over the same list, and says how to see them.
 func moreCalls(n int, name string) string {
 	if n == 1 {
-		return fmt.Sprintf("and 1 more call reaches %s; --all-calls lists it", name)
+		return fmt.Sprintf("and 1 more call has the effect %s; --all-calls lists it", name)
 	}
-	return fmt.Sprintf("and %d more calls reach %s; --all-calls lists them", n, name)
+	return fmt.Sprintf("and %d more calls have the effect %s; --all-calls lists them", n, name)
 }
 
 // capabilityError is capabilityProblems as an error, nil when there are
@@ -429,12 +429,12 @@ func (p *Program) checkedRoots() []Roots {
 
 // notAllowedDiagnostic is the error for n, reached from tests when tests is
 // set: at the call, in the program's or a dependency's file, saying who
-// reaches what and what the list allows, how the call is reached, and
+// has which effect and what the list allows, how the call is reached, and
 // which key of which table to add what to (notAllowedHelp). A call over
 // nomi.toml's tables carries the fix that adds it (allowFix), kept in
 // fixes for the calls after it.
 func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[string]*parser.Fix) frontend.Diagnostic {
-	path, line, col := p.shownAt(n.OutsideCall)
+	path, line, col := p.shownAt(n.EffectCall)
 	module := cmp.Or(n.Module, p.projectModule())
 	var message string
 	list, allowed := string(n.List), n.Allowed
@@ -445,34 +445,34 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 		message = capability.GoMessage(n.Binder, n.Name, "the host", "module", allowed)
 	case n.Host && tests:
 		list = "host"
-		message = capability.Message("this program's tests reach", n.Name, "the host", " them", n.Allowed)
+		message = capability.Message("this program's tests have", n.Name, "the host", " them", n.Allowed)
 	case n.Host:
 		list = "host"
-		message = capability.Message("this program reaches", n.Name, "the host", "", n.Allowed)
+		message = capability.Message("this program has", n.Name, "the host", "", n.Allowed)
 	case n.List == OverSelf && n.Binder != "":
 		message = capability.GoFlagMessage("this module's own code", n.Name, "[capabilities.self]")
 	case n.List == OverSelf && tests:
-		message = capability.Message("this module's tests reach", n.Name, "[capabilities.self]", " them", n.Allowed)
+		message = capability.Message("this module's tests have", n.Name, "[capabilities.self]", " them", n.Allowed)
 	case n.List == OverSelf:
-		message = capability.Message("this module's own code reaches", n.Name, "[capabilities.self]", " it", n.Allowed)
+		message = capability.Message("this module's own code has", n.Name, "[capabilities.self]", " it", n.Allowed)
 	case n.List == OverSelfEntry:
 		module = n.Entry
-		message = capability.Message(fmt.Sprintf("`%s` reaches", n.Entry), n.Name, "its entry under [capabilities.self.modules]", " it", n.Allowed)
+		message = capability.Message(fmt.Sprintf("`%s` has", n.Entry), n.Name, "its entry under [capabilities.self.modules]", " it", n.Allowed)
 	case n.List == OverDeps && n.Binder != "":
 		message = capability.GoMessage(n.Module, n.Name, "[capabilities.deps]", "dependency", n.Allowed)
 	case n.List == OverDeps:
-		message = capability.Message(n.Module+" reaches", n.Name, "[capabilities.deps]", " dependencies", n.Allowed)
+		message = capability.Message(n.Module+" has", n.Name, "[capabilities.deps]", " dependencies", n.Allowed)
 	case n.List == OverEntry:
-		message = capability.Message(n.Module+" reaches", n.Name, "its entry under [capabilities.deps.modules]", " it", n.Allowed)
+		message = capability.Message(n.Module+" has", n.Name, "its entry under [capabilities.deps.modules]", " it", n.Allowed)
 	case n.Entry != "":
 		list = string(OverSelfEntry)
-		message = capability.Message(fmt.Sprintf("%s's `%s` reaches", n.Module, n.Entry), n.Name, "its entry under the module's own [capabilities.self.modules]", " it", n.Allowed)
+		message = capability.Message(fmt.Sprintf("%s's `%s` has", n.Module, n.Entry), n.Name, "its entry under the module's own [capabilities.self.modules]", " it", n.Allowed)
 	case n.Binder != "":
 		list = string(OverSelf)
 		message = capability.GoFlagMessage(n.Module, n.Name, "its own [capabilities.self]")
 	default:
 		list = string(OverSelf)
-		message = capability.Message(n.Module+" reaches", n.Name, "its own [capabilities.self]", " it", n.Allowed)
+		message = capability.Message(n.Module+" has", n.Name, "its own [capabilities.self]", " it", n.Allowed)
 	}
 	d := frontend.NewDiagnostic(path, p.sources[path], line, col, message)
 	d.Code = CapabilityNotAllowedCode
@@ -490,8 +490,8 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 // leadsTo is where the project's own code leads to n, a refused call in a
 // dependency's files, by w, the walk that found it: each place a function
 // in the project's files last steps out of them toward the call
-// (vm.OutsideWalk.Leads), at the callee it calls or the value it uses
-// (shownSpan), saying what the project's code reaches there and how. None
+// (vm.EffectWalk.Leads), at the callee it calls or the value it uses
+// (shownSpan), saying the effect the project's code has there and how. None
 // for a call in the project's own files. own keeps, by file, whether a file
 // is the project's.
 func (p *Program) leadsTo(n NotAllowed, w Walk, own map[string]bool) []frontend.Related {
@@ -510,15 +510,15 @@ func (p *Program) leadsTo(n NotAllowed, w Walk, own map[string]bool) []frontend.
 		}
 		return is
 	}
-	reached := fmt.Sprintf("%s in %s", n.Name, n.Module)
+	has := fmt.Sprintf("has the effect %s in %s", n.Name, n.Module)
 	if n.Binder != "" {
-		reached = fmt.Sprintf("%s's Go binding %s", n.Module, n.Name)
+		has = fmt.Sprintf("reaches %s's Go binding %s", n.Module, n.Name)
 	}
 	var out []frontend.Related
 	for _, l := range w.reach.Leads(n.index, within) {
 		path, line, col, endLine, endCol := p.shownSpan(l.At)
 		out = append(out, frontend.Related{Path: path, Line: line, Col: col, EndLine: endLine, EndCol: endCol,
-			Message: fmt.Sprintf("your code reaches %s here: %s", reached, l.Text)})
+			Message: fmt.Sprintf("your code %s here: %s", has, l.Text)})
 	}
 	return out
 }
@@ -594,7 +594,7 @@ func (p *Program) notAllowedHelp(n NotAllowed, tests bool) []string {
 		case n.Entry != "":
 			own = fmt.Sprintf("add %q to %q under [capabilities.self.modules]", n.Name, n.Entry)
 		}
-		return append(hints, fmt.Sprintf("%s declares less than its code reaches, and the fix is in that module: %s in %s%s",
+		return append(hints, fmt.Sprintf("%s declares fewer effects than its code has, and the fix is in that module: %s in %s%s",
 			n.Module, own, toml, remove))
 	}
 	var hints []string
@@ -674,7 +674,7 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 // shownAt is where a report about c points: its file as the program names
 // it, and the line and column of the call's callee, where the author
 // reads the call, rather than the call's own position, its parenthesis.
-func (p *Program) shownAt(c OutsideCall) (path string, line, col int) {
+func (p *Program) shownAt(c EffectCall) (path string, line, col int) {
 	path, line, col, _, _ = p.shownSpan(c.at)
 	return path, line, col
 }

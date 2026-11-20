@@ -242,11 +242,11 @@ func TestManifestDocument_UnusedNames(t *testing.T) {
 		name, message string
 	}
 	want := []hint{
-		{7, "std::net", "nothing in this module's own code reaches std::net"},
-		{7, "std::instant", "only the tests reach std::instant, which std_in_tests is for"},
+		{7, "std::net", "nothing in this module's own code has the effect std::net"},
+		{7, "std::instant", "only the tests have the effect std::instant, which std_in_tests is for"},
 		{8, "std::io", "std already allows std::io to the tests"},
-		{11, "std::http", "no dependency reaches std::http"},
-		{14, "std::instant", "nothing in example.com/pricing reaches std::instant"},
+		{11, "std::http", "no dependency has the effect std::http"},
+		{14, "std::instant", "nothing in example.com/pricing has the effect std::instant"},
 	}
 	hintsOf := func(text string, ds []protocol.Diagnostic) []hint {
 		var out []hint
@@ -356,7 +356,7 @@ func TestManifestDocument_NoUnusedNamesWhileAProgramDoesNotCheck(t *testing.T) {
 	s.reaches.changed()
 	s.publishUnused(uri, 0)
 	got := manifestDiags(s, uri)
-	if len(got) != 1 || got[0].Message != "nothing in this module's own code reaches std::net" {
+	if len(got) != 1 || got[0].Message != "nothing in this module's own code has the effect std::net" {
 		t.Fatalf("once the program checks, nomi.toml holds %s; want the hint at std::net", renderDiagnostics(got))
 	}
 }

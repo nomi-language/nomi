@@ -142,7 +142,7 @@ type reachWalk struct {
 	effects, unbounded map[string]bool
 	// uses, when set, records the app fields each function's own body
 	// reads or replaces (appFieldOf), in instruction order, each once:
-	// what Effects reports as AppFields and OutsideWalk.Uses spreads back
+	// what Effects reports as AppFields and EffectWalk.Uses spreads back
 	// along the edges.
 	uses map[*ir.Func][]string
 	// parent, when set, records for each function the function whose visit
@@ -161,8 +161,8 @@ type reachWalk struct {
 	// each function.
 	kinds map[*ir.Func]EdgeKind
 	// edges, when set, records every edge the walk takes out of each
-	// function, a function already seen included: what OutsideCalls
-	// follows to name an outside call (outside.go).
+	// function, a function already seen included: what EffectCalls
+	// follows to name an effect call (effects.go).
 	edges map[*ir.Func][]reachEdge
 }
 

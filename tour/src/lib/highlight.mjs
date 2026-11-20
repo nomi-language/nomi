@@ -153,13 +153,13 @@ function applyRegexLiteralOverlay(code, cls) {
 
 // render produces highlighted HTML by layering, exactly as an editor does:
 // tree-sitter `captures` form the base (keywords/strings/numbers/punctuation),
-// then the analyzer's `semTokens` (each {line, col, len, type, outside},
+// then the analyzer's `semTokens` (each {line, col, len, type, effect},
 // 1-based, col and len in UTF-16 code units, which is how `code` indexes)
 // override identifiers (so a module reads as a module, a parameter as a
 // parameter, etc.) — the same syntax-plus-semantic-tokens model Zed uses.
-// A token marked `outside`, where the code reaches outside the machine as
-// its hover says, also gets the class tok-outside, which the page
-// underlines, as the language server's `outside` modifier is in an editor.
+// A token marked `effect`, where the code has effects as its hover says,
+// also gets the class tok-effect, which the page draws bold, as the
+// language server's `effect` modifier is in an editor.
 export function render(captures, semTokens, code, options = {}) {
   const n = code.length;
   const cls = new Array(n).fill("");
@@ -191,7 +191,7 @@ export function render(captures, semTokens, code, options = {}) {
       const base = starts[t.line];
       if (base === undefined) continue;
       const s = base + t.col - 1;
-      const k = t.outside ? c + " tok-outside" : c;
+      const k = t.effect ? c + " tok-effect" : c;
       for (let i = s; i < s + t.len && i < n; i++) cls[i] = k;
     }
   }

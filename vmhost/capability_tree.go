@@ -8,7 +8,7 @@ import (
 )
 
 // CallTree is one root of a walk the Reach holds, with the functions below
-// it that lead outside the machine (Reach.Trees): what `nomi capabilities
+// it that lead to an effect (Reach.Trees): what `nomi capabilities
 // --tree` prints.
 type CallTree struct {
 	// Name is the root function's name, a test case's its test's, and
@@ -37,13 +37,13 @@ type TreeFunc struct {
 	// Module is the dependency whose files declare it, by its path, or ""
 	// for the project's own.
 	Module string
-	// Calls is each outside call its own body makes, once per name, callee,
+	// Calls is each effect call its own body makes, once per name, callee,
 	// kind and standing.
 	Calls []TreeCall
-	// Next is each function it reaches that can reach an outside call
+	// Next is each function it reaches that can reach an effect call
 	// (vm.CallNode.Next).
 	Next []TreeStep
-	// Pure counts the functions it reaches that reach nothing outside.
+	// Pure counts the functions it reaches that have no effects.
 	Pure int
 }
 
@@ -54,10 +54,10 @@ type TreeStep struct {
 	Edge Edge
 }
 
-// TreeCall is an outside call on a CallTree.
+// TreeCall is an effect call on a CallTree.
 type TreeCall struct {
 	// Name is what a capability list names it by (`std::fs`), as
-	// OutsideCall.Name.
+	// EffectCall.Name.
 	Name string
 	// Callee is what the code calls (`fs.read_text`), and Edge how.
 	Callee string
@@ -70,8 +70,8 @@ type TreeCall struct {
 
 // Trees is each root of each walk, in the walks' order and each walk's
 // roots in position order, with the functions below it that lead outside
-// the machine, read from the edges the walk recorded (vm.OutsideWalk.Tree),
-// and each outside call standing as `nomi check` holds it to nomi.toml's
+// the machine, read from the edges the walk recorded (vm.EffectWalk.Tree),
+// and each effect call standing as `nomi check` holds it to nomi.toml's
 // lists (standingsOf).
 func (r *Reach) Trees() []CallTree {
 	var out []CallTree

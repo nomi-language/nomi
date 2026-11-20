@@ -120,8 +120,8 @@ func renderModuleWithLinks(lib *std.StdLib, name string, globalLinks referenceLi
 	}
 	fmt.Fprintf(&b, "Import with `import std::%s`.\n\n", stdImportPath(name))
 	program := stdProgramOf(name)
-	if names := program.outsideNames(entries); len(names) > 0 {
-		b.WriteString(outsideOverview(names) + "\n\n")
+	if names := program.effectNames(entries); len(names) > 0 {
+		b.WriteString(effectOverview(names) + "\n\n")
 	}
 	if summary := renderExportsSummary(name, entries); summary != "" {
 		b.WriteString(summary)
@@ -519,8 +519,8 @@ func renderAPIEntry(b *strings.Builder, moduleName string, fa *analysis.FileAnal
 		return
 	}
 	body = linkImplReference(body, s, implLinks)
-	if name := prompts.std.outsideCall(s); name != "" {
-		body = withOutsideLine(body, outsideHTML(name))
+	if name := prompts.std.effectName(s); name != "" {
+		body = withEffectLine(body, effectHTML(name))
 	}
 	// Reference code is highlighted but not runnable (it's signatures, not
 	// programs) — plain nomi fences, which tour-client.mjs highlights statically.

@@ -26,7 +26,7 @@
 //
 //   - "std" (nomi_load_with): an array of std names (`std::io`,
 //     `std::startup`), held as vmrunner.WithCapabilities holds a program:
-//     the load refuses a program that reaches an outside call other than a
+//     the load refuses a program that reaches an effect call other than a
 //     host function that the names do not allow, from main, the boot or
 //     any exported function, before it runs anything. An empty array
 //     allows nothing; without the key such calls are not held.

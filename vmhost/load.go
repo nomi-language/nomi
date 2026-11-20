@@ -93,20 +93,20 @@ func WithHosts(tables ...HostTable) Option {
 	}
 }
 
-// WithCapabilities holds the program to names: what it may reach outside
-// the machine (Program.OutsideCalls), named as nomi.toml's [capabilities]
-// std lists name it, `std::fs` or `std::startup`, and `host:<key>` for a
+// WithCapabilities holds the program to names: the effects it may have
+// (Program.EffectCalls), named as nomi.toml's [capabilities] std lists
+// name them, `std::fs` or `std::startup`, and `host:<key>` for a
 // function a table passed with WithHosts answers. With no names the program
-// may reach nothing outside itself, and with it set no `go` binding runs
+// may have no effects, and with it set no `go` binding runs
 // unless WithGo lists the module that binds it.
 //
 // The load refuses the program before anything in it runs, with a
-// *CapabilityError, when an outside call is reachable from any function a
+// *CapabilityError, when a call with an effect is reachable from any function a
 // host can run: main and the boot, every function the entry file declares
 // (Call may call any of them), and the test cases. A name a nomi.toml
 // entry could not be (a misspelled std module, a `go:` name, since Go is
 // allowed by module with WithGo), a `host:` key no table answers, and a
-// name listed twice fail the load; a valid name nothing reaches does not.
+// name listed twice fail the load; a valid name nothing has does not.
 // Run, Test and Call hold the program again from their own roots, as they
 // hold it to nomi.toml's lists. The project's own [capabilities] tables
 // still apply, so the program must satisfy both: neither list widens the
@@ -116,7 +116,7 @@ func WithHosts(tables ...HostTable) Option {
 // It does not confine what it cannot see:
 //
 //   - WithFileSystem decides which files std::fs reaches; the list decides
-//     only whether std::fs is reached at all.
+//     only whether the program may have the effect std::fs at all.
 //   - A host function the host supplies is the host's own Go code, and
 //     acts as that code does once its `host:` name is allowed.
 //   - A `go` binding is Go code the VM cannot look inside: WithGo allows a
@@ -128,7 +128,7 @@ func WithHosts(tables ...HostTable) Option {
 //
 // The walk over what the program reaches is conservative: a call in a
 // branch that never runs counts, and so does any implementation of an
-// interface function the program calls (OutsideCall.Chain says why).
+// interface function the program calls (EffectCall.Chain says why).
 func WithCapabilities(names ...string) Option {
 	return func(c *config) {
 		c.held = true

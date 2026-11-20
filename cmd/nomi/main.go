@@ -59,16 +59,16 @@ const usage = `usage:
                                         (NOMI_DIAGNOSTICS=short does so for every command);
                                         --hints also reports the editor's hints
   nomi capabilities [--write | --check | --why <name> | --tree [--tests]] [--format text|json|mermaid] [path]
-                                        print what the program reaches,
+                                        print the effects the program has,
                                         its own code and its dependencies; --write writes
                                         the tightest [capabilities.self] and
                                         [capabilities.deps] tables that pass into
                                         nomi.toml; --check exits 1 when nomi.toml's
                                         tables are not those, wider or narrower;
-                                        --why lists the calls that reach a std module,
+                                        --why lists the calls that have an effect,
                                         or that a module's files make; --tree prints
                                         the calls from main and the tests down to
-                                        each outside call, as text or mermaid
+                                        each effect, as text or mermaid
   nomi types <paths> [-o <file>]        write TypeScript declarations of the JSON that
                                         the pub types of the named files and directories
                                         cross as, for a frontend; stdout by default
@@ -85,7 +85,7 @@ const usage = `usage:
   nomi add [--allow-go] <module>[@version]
                                         add a dependency: its latest release when no
                                         version is given, downloaded, with its checksums
-                                        recorded in go.sum; prints what its code reaches,
+                                        recorded in go.sum; prints the effects its code has,
                                         and --allow-go lists it in go under
                                         [capabilities.deps] in nomi.toml when it binds Go
   nomi add <directory>                  add the Nomi module in a directory, such as

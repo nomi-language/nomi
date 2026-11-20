@@ -30,7 +30,7 @@ type LoweringFound = analyzedlowering.Found
 // nomi.toml's [capabilities] lists refuse, then the entry's hints that `nomi
 // check` does not print, each literal `Currency.custom` call that is no error
 // (CustomCurrencyCallCode); nil when there is none. found.Reached is each
-// outside call the roots `nomi check` holds to the lists reach, whether or
+// effect call the roots `nomi check` holds to the lists reach, whether or
 // not nomi.toml has lists (reachedCalls). err is the load's own failure: the
 // front end's errors, which an editor reports from its own analysis, or an
 // *InternalError when the compiler panicked. A stdlib file is not a program

@@ -47,8 +47,8 @@
 // it may have, the names nomi.toml's std lists use
 // (`std::io`, `std::startup`) and `host:<key>` for the host's own
 // functions, and with [WithGo] and the modules whose code may bind Go, as
-// nomi.toml's `go` names them. With no names the program may reach
-// nothing:
+// nomi.toml's `go` names them. With no names the program may have no
+// effects:
 //
 //	p, err := vmhost.LoadSource("rule", src, vmhost.WithCapabilities())
 //	rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
@@ -72,7 +72,7 @@
 //
 // A list names every effect but a pure call and a held one, which acts
 // only through a value its operand already holds and is named where that
-// value was made (internal/vm's outside.go): making a channel is
+// value was made (internal/vm's effects.go): making a channel is
 // `std::channels`, and sending on one is nothing.
 //
 // One rule holds a call to a list (capability.Allows, through
@@ -100,7 +100,7 @@
 // leaves out holds nothing. A call over several lists is reported once,
 // over the module's own list first (CapabilityNotDeclaredCode, whose help
 // puts the fix in that module), then the entry, then the table the entry
-// is under (OutsideCallsNotAllowed). The dependency's own std names are
+// is under (EffectCallsNotAllowed). The dependency's own std names are
 // checked by the code that checks the project's, at its own nomi.toml. A
 // key under [capabilities.self.modules] must name a module of the project
 // (projectModules), and entries_required is checked in each table over the
@@ -114,10 +114,10 @@
 // diagnostic's Related holds each place the project's own code leads
 // there (leadsTo): each edge out of a function in the project's files into
 // one that can reach the call, found by the walk's own backward pass
-// (vm.OutsideWalk.Leads, the pass that answers Reaches), at the callee or
+// (vm.EffectWalk.Leads, the pass that answers Reaches), at the callee or
 // value it names, worded from the project's side with the edge's kind as
-// a chain step is ("your code reaches std::http in lib.example/prices
-// here: `main` calls `total`"). A call in the project's files has none.
+// a chain step is ("your code has the effect std::http in
+// lib.example/prices here: `main` calls `total`"). A call in the project's files has none.
 // A *CapabilityError keeps every call in Calls and Diagnostics; its text
 // (Shown, which Unwrap answers too) gives the first call of each name over
 // each list, with a help line counting the rest, and of each call's
@@ -131,7 +131,7 @@
 // program's wrapper (ReportCheck), whose records `nomi check` passes
 // through, so a program with Go bindings is reported as any other is.
 //
-// Reached and Program.Reach answer what a program reaches, from the roots
+// Reached and Program.Reach answer the effects a program has, from the roots
 // `nomi check` holds (Walk per root set), with the module each call is
 // charged to, and the problems `nomi check` finds in the lists
 // themselves (ListProblems, capabilityListProblems); `nomi capabilities`
@@ -144,29 +144,29 @@
 // wrapper. What `nomi capabilities` and the language server's nomi.toml
 // say is one set of answers on Reach: ReachedAll adds the reach of each
 // program frontend.CheckedFiles names, Why and WriteWhy are `--why`,
-// Trees is `--tree`, each root's calls down to each outside call read from
-// the edges the same walk recorded (vm.OutsideWalk.Tree), each call
+// Trees is `--tree`, each root's calls down to each effect, read from
+// the edges the same walk recorded (vm.EffectWalk.Tree), each call
 // standing as the check holds it, HeldChanges the differences `--check`
 // holds a table to, and
-// ModuleReaches and WriteModuleReach what each dependency reaches, as
-// `nomi add` prints it. reachedCalls is what an editor's hover says code
-// reaches: each outside call's line, and, from the same walks, the lines of
+// ModuleReaches and WriteModuleReach the effects each dependency has, as
+// `nomi add` prints them. reachedCalls is what an editor's hover says of
+// the effects code has: each effect call's line ("Has effects: `std::fs`."), and, from the same walks, the lines of
 // each function that can reach one, at its name and its calls
-// (reachedFuncs, over vm.OutsideWalk.Reaches), then the line of the app
-// fields each function uses, which no list holds (vm.OutsideWalk.Uses,
+// (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
+// fields each function uses, which no list holds (vm.EffectWalk.Uses,
 // capability.UsesLine). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
-// Program.StdOutsideCalls answers, for a std module LoadEmbeddedStdlib
-// loaded, which of its functions a call to is an outside call and by what
+// Program.StdEffectCalls answers, for a std module LoadEmbeddedStdlib
+// loaded, which of its functions a call to has an effect and by what
 // name, by the same walk started from each function
-// (vm.StdOutsideCrossings): the stdlib reference marks them.
+// (vm.StdEffectCrossings): the stdlib reference marks them.
 //
 // What the list does not confine is in WithCapabilities' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go
 // binding does inside, a nested std::compiler run, and time and memory.
 //
-// The rule that names an outside call and the check of a call against a
+// The rule that names an effect and the check of a call against a
 // list are internal/capability's, which vmrunner calls too: a host that
 // loads compiled programs (vmrunner.WithCapabilities, the wasip1 reactor's
 // nomi_load_with) holds them with the same names, walk and words, over the

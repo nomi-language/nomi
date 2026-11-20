@@ -3,8 +3,8 @@ package stdlibbindings
 import "testing"
 
 // Every row is exactly one of Pure, Held, or an effect a capability list
-// names, and every row that is not Pure decides whether a call to it is an
-// outside call: a Pure row is inside by being Pure, a Held row is Inside,
+// names, and every row that is not Pure decides whether a call to it acts
+// outside the machine (World): a Pure row is inside by being Pure, a Held row is Inside,
 // and every other row says Inside or Outside. There is no default, so a new
 // row that says neither fails here.
 func TestEveryRowDecidesItsWorld(t *testing.T) {
@@ -18,7 +18,7 @@ func TestEveryRowDecidesItsWorld(t *testing.T) {
 			case b.Pure && b.World != 0:
 				t.Errorf("%s is Pure and sets World; a Pure row is inside by being Pure", b.Name)
 			case b.Held && b.World != Inside:
-				t.Errorf("%s is Held and not Inside (World %d); obtaining a value outside is the outside call, using one is inside", b.Name, b.World)
+				t.Errorf("%s is Held and not Inside (World %d); obtaining a value outside is Outside, using one is Inside", b.Name, b.World)
 			case !b.Pure && b.World != Inside && b.World != Outside:
 				t.Errorf("%s is not Pure and says neither Inside nor Outside (World %d)", b.Name, b.World)
 			}
@@ -46,7 +46,7 @@ func TestEveryUnboundedRowIsPure(t *testing.T) {
 }
 
 // A function a target can lack acts outside the machine, so every row with
-// a capability class is an outside call. Outside is its own fact, set on
+// a capability class is Outside. Outside is its own fact, set on
 // the row: not derived from the class, and not from Pure.
 func TestEveryClassedRowIsOutside(t *testing.T) {
 	worlds := Worlds()

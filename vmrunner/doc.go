@@ -139,16 +139,15 @@
 //
 // # Holding and bounding a program
 //
-// A host that loads programs it did not write holds each to a list of what
-// it may reach outside the machine (WithCapabilities, capability.go), or
+// A host that loads programs it did not write holds each to a list of the
+// effects it may have (WithCapabilities, capability.go), or
 // to a list of std names and one of host function keys, each holding only
 // its own kind of call (WithCapabilitiesFrom, the reactor's options). The
-// load runs the VM's reach walk (vm.ReachedOutsideCalls) over the decoded
+// load runs the VM's reach walk (vm.ReachedEffects) over the decoded
 // image from everything a host can run (hostRoots: main, the boot, each
 // exported function with its converters) and refuses, before the boot, any
-// outside call a list that holds it does not allow. The rule that names a
-// call and the
-// check against the list are internal/capability's, which vmhost calls for
+// effect a list that holds it does not allow. The rule that names an
+// effect and the check against the list are internal/capability's, which vmhost calls for
 // nomi.toml's lists and its own host list, and the refusal reads in
 // vmhost's words, at the file and line the image records, since a runner
 // has no source. What a runner cannot know it does not guess: an image
@@ -156,8 +155,9 @@
 // name is checked against the std modules as nomi.toml's lists are, by
 // capability.UnknownStdName over the list `go generate
 // ./internal/stdlibadapters` writes into internal/capability, so the
-// runner needs no front end to know them. Every std/compiler crossing counts as an outside call named
-// std::compiler, since the runner cannot read which of them are inside.
+// runner needs no front end to know them. Every std/compiler crossing
+// counts as an effect named std::compiler, since the runner cannot read
+// which of them are pure.
 //
 // A load or run is bounded by WithStop's context, and each later call or
 // Main by its own (internal/vm's within.go, the mechanism a test case's

@@ -145,9 +145,9 @@ go_in_tests = ["example.com/minio"]
 // capsAbout is what the unknown-key error says each key of a capability
 // table holds.
 const (
-	capsAbout = "it holds two tables: [capabilities.self] is what this module's own code may reach, and [capabilities.deps] what the code of the modules it depends on may reach"
-	selfAbout = "`std` lists the std modules this module's own code may reach and `std_in_tests` those its tests may also reach, `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go, `entries_required` makes every module of the project have an entry, and [capabilities.self.modules] holds an entry for each of its modules"
-	depsAbout = "`std` and `std_in_tests` list the most std modules any dependency may reach, `go` and `go_in_tests` the dependencies whose Go may run, `entries_required` makes every dependency have an entry, and [capabilities.deps.modules] holds an entry for each dependency"
+	capsAbout = "it holds two tables: [capabilities.self] is the effects this module's own code may have, and [capabilities.deps] the effects the code of the modules it depends on may have"
+	selfAbout = "`std` lists the effects this module's own code may have, by std module, and `std_in_tests` those its tests may also have, `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go, `entries_required` makes every module of the project have an entry, and [capabilities.self.modules] holds an entry for each of its modules"
+	depsAbout = "`std` and `std_in_tests` list the most effects any dependency may have, `go` and `go_in_tests` the dependencies whose Go may run, `entries_required` makes every dependency have an entry, and [capabilities.deps.modules] holds an entry for each dependency"
 )
 
 // An entry of a std list that is not a std module's name in form, a Go

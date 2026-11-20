@@ -11,7 +11,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdlibadapters"
 )
 
-// OUTSIDE CALLS: the effects a program reaches, by the std module its own
+// EFFECTS: the effects a program has, each named by the std module its own
 // code called, which a capability list names.
 //
 // A capability list names every effect but two kinds of crossing. A pure
@@ -31,14 +31,14 @@ import (
 // project's own `go` binding or an embedder's host function, is one).
 // Whether a crossing acts outside the machine (a row's World) decides what
 // a target can run, not what a list names. Here and in the exported names,
-// an outside call is a call a list names.
+// an effect call is a call that has an effect a list names.
 //
-// An outside call is named by the std module the code outside std called,
+// An effect call is named by the std module the code outside std called,
 // not by the module that declares the crossing: `net.dial(...)` is `net`
 // though the crossing is http's host function. So the walk records every
 // edge it takes (reachWalk.edges), each std function gets the outside
 // crossings it reaches without leaving std, and each edge from a function
-// outside std into a std function that reaches one is an outside call
+// outside std into a std function that reaches one is an effect call
 // named by that std function's module, at the instruction that took the
 // edge. A function outside std that std reaches back into (an impl std
 // dispatches to, a Display body) names its own calls: a callback that reads
@@ -48,29 +48,29 @@ import (
 // that declares it, which is its key's module path (`fs/host.read`) or the
 // intrinsic's `std` when its key does not start with one.
 //
-// StdOutsideCrossings walks the same way from std functions, and answers
-// which of them a call from outside std would be an outside call to, and
-// OutsideHostOf which std `host fn` is an outside crossing itself: the
-// stdlib reference marks those functions (cmd/nomi-docgen, "Outside calls").
+// StdEffectCrossings walks the same way from std functions, and answers
+// which of them a call from outside std would be an effect call to, and
+// EffectHostOf which std `host fn` is an effect crossing itself: the
+// stdlib reference marks those functions (cmd/nomi-docgen, "Effects").
 //
 // The environment and the arguments cross no call: the machine hands them
 // to the entry's boot as a Startup (boot.go). An entry boot that takes one
-// is the outside call that reads them, named `startup`, at the boot.
+// is the effect call that reads them, named `startup`, at the boot.
 //
 // The walk records every edge out of each function it visits, so the
 // functions a walk from one function alone reaches are those its edges
 // lead to, and the walk answers, for each function outside std, the
-// outside calls it can reach (OutsideWalk.Reaches) without walking again:
+// effect calls it can reach (EffectWalk.Reaches) without walking again:
 // one pass back along the edges from the functions holding each kind of
 // call. The same pass from one call's holder answers where a set of files,
 // a project's own, last steps out of itself toward that call
-// (OutsideWalk.Leads), which a refusal of a call in a dependency's file
+// (EffectWalk.Leads), which a refusal of a call in a dependency's file
 // names in the project's code, and the same pass from every holder turns
 // the edges from the walk's roots into the call tree `nomi capabilities
-// --tree` prints (OutsideWalk.Tree).
+// --tree` prints (EffectWalk.Tree).
 
-// world says whether a crossing is an outside call; the zero value is no
-// decision.
+// world says whether a crossing acts outside the machine, the build fact a
+// target is checked by (a row's World); the zero value is no decision.
 type world uint8
 
 const (
@@ -141,7 +141,7 @@ func (k EdgeKind) String() string {
 	return "unknown"
 }
 
-// ChainStep is one function on the way from a root to an outside call, and
+// ChainStep is one function on the way from a root to an effect call, and
 // how the walk reached it.
 type ChainStep struct {
 	Func string
@@ -151,9 +151,9 @@ type ChainStep struct {
 	Impl ir.ImplFunc
 }
 
-// OutsideCall is one outside call a program's reachable code outside std
+// EffectCall is one effect call a program's reachable code outside std
 // makes.
-type OutsideCall struct {
+type EffectCall struct {
 	// Std names the call: the std module the code called, as an import
 	// names it after `std::` (`fs`, `fs::host`), or "" for a crossing no std
 	// module declares (a project's binding; Crossing says which).
@@ -199,12 +199,12 @@ func (m *Machine) listedCrossing(key string, other func(key string) (listed bool
 	return true, ""
 }
 
-// OutsideCrossings is every crossing a machine binds that a capability
+// EffectCrossings is every crossing a machine binds that a capability
 // list names, by key, with the std module that declares it as an import
 // names it after `std::` (listedCrossing): the VM's intrinsics and the std
 // binding rows neither pure nor held. std/compiler's hosts, which vmhost
 // binds, and a project's or an embedder's tables are not among them.
-func OutsideCrossings() map[string]string {
+func EffectCrossings() map[string]string {
 	m := NewProgram(nil, nil, io.Discard)
 	keys := stdlibadapters.Names()
 	for key := range m.hosts {
@@ -219,12 +219,12 @@ func OutsideCrossings() map[string]string {
 	return out
 }
 
-// OutsideWalk is what one walk over a program reaches outside the machine
-// (ReachedOutsideCalls): Calls, every outside call, in position order, and
+// EffectWalk is the effects one walk over a program finds
+// (ReachedEffects): Calls, every effect call, in position order, and
 // the edges the walk took, from which Reaches answers what each function
 // outside std can reach.
-type OutsideWalk struct {
-	Calls []OutsideCall
+type EffectWalk struct {
+	Calls []EffectCall
 	// order is the functions the walk reached (inOrder), edges every edge
 	// it took out of each, and holders the function whose body holds each
 	// of Calls.
@@ -243,8 +243,8 @@ type OutsideWalk struct {
 	callersOf   map[*ir.Func][]*ir.Func
 }
 
-// FuncReach is what one function outside std that a walk reached can reach
-// outside the machine (OutsideWalk.Reaches).
+// FuncReach is the effect calls one function outside std that a walk
+// reached can reach (EffectWalk.Reaches).
 type FuncReach struct {
 	Func *ir.Func
 	// Reached is, for each key of the calls Func can reach, the one the
@@ -255,7 +255,7 @@ type FuncReach struct {
 }
 
 // FuncReached is one call a function can reach: Call indexes
-// OutsideWalk.Calls, and Through is the functions on the way after the
+// EffectWalk.Calls, and Through is the functions on the way after the
 // function, the one whose body holds the call last; none when the
 // function's own body holds it.
 type FuncReached struct {
@@ -271,7 +271,7 @@ type FuncReached struct {
 // key sorts the calls into kinds, and a function's Reached holds one call
 // of each kind it can reach, the nearest: for each kind, one pass
 // backward along the edges from the functions holding its calls.
-func (o *OutsideWalk) Reaches(key func(call int) string) []FuncReach {
+func (o *EffectWalk) Reaches(key func(call int) string) []FuncReach {
 	callers := o.callers()
 	sites := o.sites()
 	var keys []string
@@ -320,7 +320,7 @@ func (o *OutsideWalk) Reaches(key func(call int) string) []FuncReach {
 
 // sites is, for each function outside std the walk reached, where code
 // outside std calls it or uses it as a value, in the walk's order.
-func (o *OutsideWalk) sites() map[*ir.Func][]ir.Pos {
+func (o *EffectWalk) sites() map[*ir.Func][]ir.Pos {
 	sites := map[*ir.Func][]ir.Pos{}
 	for _, f := range o.order {
 		for _, e := range o.edges[f] {
@@ -333,7 +333,7 @@ func (o *OutsideWalk) sites() map[*ir.Func][]ir.Pos {
 }
 
 // FuncUses is the app fields one function outside std that a walk
-// reached uses (OutsideWalk.Uses).
+// reached uses (EffectWalk.Uses).
 type FuncUses struct {
 	Func *ir.Func
 	// Fields is each app field Func reads or replaces, its own body or a
@@ -348,8 +348,8 @@ type FuncUses struct {
 // with the fields and the places code outside std calls it. As Reaches
 // decides what a function can reach, from one pass backward along the
 // edges from the functions whose bodies use each field. A field is an
-// input, not an outside call: Uses informs, and no list holds it.
-func (o *OutsideWalk) Uses() []FuncUses {
+// input, not an effect call: Uses informs, and no list holds it.
+func (o *EffectWalk) Uses() []FuncUses {
 	byField := map[string][]*ir.Func{}
 	var fields []string
 	for _, f := range o.order {
@@ -384,7 +384,7 @@ func (o *OutsideWalk) Uses() []FuncUses {
 }
 
 // Lead is a place code in a set of files steps out of them on the way to
-// an outside call (OutsideWalk.Leads): At is the instruction that takes the
+// an effect call (EffectWalk.Leads): At is the instruction that takes the
 // edge, and Text says how, in the words a chain step uses (ReachText): "`main`
 // calls `total`".
 type Lead struct {
@@ -399,7 +399,7 @@ type Lead struct {
 // walk's edges lead from it to the function holding the call, as Reaches
 // decides, from the same backward pass. Nil when the call is within, or no
 // edge of a function within leads to it.
-func (o *OutsideWalk) Leads(call int, within func(*ir.Func) bool) []Lead {
+func (o *EffectWalk) Leads(call int, within func(*ir.Func) bool) []Lead {
 	h := o.holders[call]
 	if h == nil || within(h) {
 		return nil
@@ -425,11 +425,11 @@ func (o *OutsideWalk) Leads(call int, within func(*ir.Func) bool) []Lead {
 }
 
 // CallNode is one function outside std on a walk's call tree
-// (OutsideWalk.Tree).
+// (EffectWalk.Tree).
 type CallNode struct {
 	Func *ir.Func
-	// Calls indexes the outside calls Func's own body holds
-	// (OutsideWalk.Calls).
+	// Calls indexes the effect calls Func's own body holds
+	// (EffectWalk.Calls).
 	Calls []int
 	// Next is each function outside std that Func reaches by one edge, or
 	// by edges through std functions alone (a callback std calls), that
@@ -450,12 +450,12 @@ type CallStep struct {
 
 // Tree is the functions the walk started from, each with the kind it was
 // reached by, as the root of the calls below it: from each function, the
-// functions outside std it reaches that can reach an outside call, as
+// functions outside std it reaches that can reach an effect call, as
 // Reaches decides, from the same backward pass along the edges. A
 // function has one node however many functions reach it, so the nodes
 // form a graph, cycles included, which a caller prints as a tree by
 // expanding each node once.
-func (o *OutsideWalk) Tree() []CallStep {
+func (o *EffectWalk) Tree() []CallStep {
 	all := make([]int, len(o.Calls))
 	for i := range all {
 		all[i] = i
@@ -517,7 +517,7 @@ func (o *OutsideWalk) Tree() []CallStep {
 
 // callers is, for each function the walk reached, the functions with an
 // edge to it, each once, in the walk's order; built once.
-func (o *OutsideWalk) callers() map[*ir.Func][]*ir.Func {
+func (o *EffectWalk) callers() map[*ir.Func][]*ir.Func {
 	o.callersOnce.Do(func() {
 		o.callersOf = map[*ir.Func][]*ir.Func{}
 		for _, f := range o.order {
@@ -533,7 +533,7 @@ func (o *OutsideWalk) callers() map[*ir.Func][]*ir.Func {
 
 // holdersOf is the functions whose bodies hold calls, each once, in the
 // calls' order.
-func (o *OutsideWalk) holdersOf(calls []int) []*ir.Func {
+func (o *EffectWalk) holdersOf(calls []int) []*ir.Func {
 	var out []*ir.Func
 	for _, i := range calls {
 		if h := o.holders[i]; h != nil && !slices.Contains(out, h) {
@@ -565,15 +565,15 @@ func toward(callers map[*ir.Func][]*ir.Func, starts []*ir.Func) map[*ir.Func]*ir
 	return next
 }
 
-// ReachedOutsideCalls is every outside call reached from roots, each of
+// ReachedEffects is every effect call reached from roots, each of
 // rootKind (EdgeRoot, or EdgeTest for test cases), and boots, made by code
-// outside std, in position order, as an OutsideWalk. other answers whether
-// a crossing neither an intrinsic nor a std row answers is an outside call
+// outside std, in position order, as an EffectWalk. other answers whether
+// a crossing neither an intrinsic nor a std row answers is an effect call
 // (listedCrossing). Like the walk, it over-approximates: a call in a branch
 // the program never takes counts, and each Chain is the path by which the
 // walk first reached the function holding the call.
-func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *OutsideWalk {
-	o := walkOutside(entry, mods, roots, rootKind, boots, other)
+func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *EffectWalk {
+	o := walkEffects(entry, mods, roots, rootKind, boots, other)
 	m, w, reached, order, beneath := o.m, o.w, o.reached, o.order, o.beneath
 	crossings := o.crossings
 
@@ -591,7 +591,7 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 
 	// out is each call with the function whose body holds it.
 	type heldCall struct {
-		OutsideCall
+		EffectCall
 		holder *ir.Func
 	}
 	var out []heldCall
@@ -600,7 +600,7 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 	// the Startup the test builds, which crosses nothing.
 	if rootKind != EdgeTest && m.boot != nil && slices.Contains(boots, m.boot) {
 		if f, err := m.resolveFunc(m.boot, "boot"); err == nil && len(f.Params()) == 1 && !f.Pos().Stdlib() {
-			out = append(out, heldCall{OutsideCall{Std: "startup", At: f.Pos(), Callee: f.Name(), Edge: EdgeBoot, Chain: chain(f)}, f})
+			out = append(out, heldCall{EffectCall{Std: "startup", At: f.Pos(), Callee: f.Name(), Edge: EdgeBoot, Chain: chain(f)}, f})
 		}
 	}
 	for _, f := range order {
@@ -612,7 +612,7 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 			if steps == nil {
 				steps = chain(f)
 			}
-			out = append(out, heldCall{OutsideCall{Std: c.std, Crossing: c.call.Callee().Name(), At: c.call.Pos(),
+			out = append(out, heldCall{EffectCall{Std: c.std, Crossing: c.call.Callee().Name(), At: c.call.Pos(),
 				Callee: c.call.Callee().Name(), Edge: EdgeCall, Chain: steps}, f})
 		}
 		type site struct {
@@ -633,7 +633,7 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 			if steps == nil {
 				steps = chain(f)
 			}
-			out = append(out, heldCall{OutsideCall{Std: s.std, Crossing: key, At: e.at.Pos(),
+			out = append(out, heldCall{EffectCall{Std: s.std, Crossing: key, At: e.at.Pos(),
 				Callee: reachingName(e.at, e.to), Edge: e.kind, Chain: steps}, f})
 		}
 	}
@@ -647,51 +647,51 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 		}
 		return a.Crossing < b.Crossing
 	})
-	walk := &OutsideWalk{order: order, edges: w.edges, uses: w.uses}
+	walk := &EffectWalk{order: order, edges: w.edges, uses: w.uses}
 	for _, f := range order {
 		if _, reachedBy := w.parent[f]; !reachedBy {
 			walk.roots = append(walk.roots, reachEdge{to: f, kind: w.kinds[f]})
 		}
 	}
 	for _, c := range out {
-		walk.Calls = append(walk.Calls, c.OutsideCall)
+		walk.Calls = append(walk.Calls, c.EffectCall)
 		walk.holders = append(walk.holders, c.holder)
 	}
 	return walk
 }
 
-// outsideWalk is one reach walk with the outside crossings it found:
-// ReachedOutsideCalls reads it from a program's roots, StdOutsideCrossings
+// effectWalk is one reach walk with the effect crossings it found:
+// ReachedEffects reads it from a program's roots, StdEffectCrossings
 // from std functions.
-type outsideWalk struct {
+type effectWalk struct {
 	m       *Machine
 	w       *reachWalk
 	other   func(key string) (listed bool, std string)
 	reached map[*ir.Func]bool
 	order   []*ir.Func
-	// beneath is each reached std function's outside crossing reached
+	// beneath is each reached std function's effect crossing reached
 	// without leaving std: the first the function itself makes, or else
 	// one a std function it reaches makes, spread back along the edges
 	// between std functions in position order.
 	beneath map[*ir.Func]string
 }
 
-// crossing is a call that crosses into Go and is an outside call, with the
+// crossing is a call that crosses into Go and is an effect call, with the
 // std module that declares it (listedCrossing).
 type crossing struct {
 	call *ir.Call
 	std  string
 }
 
-// walkOutside walks from roots, each of rootKind, and boots, and finds the
-// outside crossing each std function it reaches makes or reaches.
-func walkOutside(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *outsideWalk {
+// walkEffects walks from roots, each of rootKind, and boots, and finds the
+// effect crossing each std function it reaches makes or reaches.
+func walkEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (listed bool, std string)) *effectWalk {
 	m := NewProgram(entry, mods, io.Discard)
 	w := &reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, rootKind: rootKind,
 		parent: map[*ir.Func]*ir.Func{}, kinds: map[*ir.Func]EdgeKind{}, edges: map[*ir.Func][]reachEdge{},
 		uses: map[*ir.Func][]string{}}
 	reached, _ := w.run(roots, boots)
-	o := &outsideWalk{m: m, w: w, other: other, reached: reached, order: inOrder(reached), beneath: map[*ir.Func]string{}}
+	o := &effectWalk{m: m, w: w, other: other, reached: reached, order: inOrder(reached), beneath: map[*ir.Func]string{}}
 	callers := map[*ir.Func][]*ir.Func{}
 	var spread []*ir.Func
 	for _, f := range o.order {
@@ -721,8 +721,8 @@ func walkOutside(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind
 	return o
 }
 
-// crossings is each outside crossing f makes itself, in instruction order.
-func (o *outsideWalk) crossings(f *ir.Func) []crossing {
+// crossings is each effect crossing f makes itself, in instruction order.
+func (o *effectWalk) crossings(f *ir.Func) []crossing {
 	var out []crossing
 	note := func(c *ir.Call) {
 		if c == nil || c.Form() != ir.CalleeDirect || !c.Crosses() {
@@ -745,43 +745,43 @@ func (o *outsideWalk) crossings(f *ir.Func) []crossing {
 	return out
 }
 
-// StdOutside is what makes a call to a std function, from code outside std,
-// an outside call (ReachedOutsideCalls).
-type StdOutside struct {
+// StdEffect is what makes a call to a std function, from code outside std,
+// an effect call (ReachedEffects).
+type StdEffect struct {
 	// Std names the call: the std module that declares the function, as
 	// an import names it after `std::` (`fs`, `fs::testing`).
 	Std string
-	// Crossing is the first outside crossing the function reaches without
+	// Crossing is the first effect crossing the function reaches without
 	// leaving std (`fs/host.read_text`).
 	Crossing string
 }
 
-// StdOutsideCrossings is each of roots, std functions, that reaches an
-// outside crossing without leaving std, as ReachedOutsideCalls names a
-// call to it from code outside std. It is ReachedOutsideCalls' walk from
+// StdEffectCrossings is each of roots, std functions, that reaches an
+// effect crossing without leaving std, as ReachedEffects names a
+// call to it from code outside std. It is ReachedEffects' walk from
 // roots alone, so it over-approximates as that does. other answers a
 // crossing neither an intrinsic nor a std row answers (listedCrossing).
-func StdOutsideCrossings(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, other func(key string) (listed bool, std string)) map[*ir.Func]StdOutside {
-	o := walkOutside(entry, mods, roots, EdgeRoot, nil, other)
-	out := map[*ir.Func]StdOutside{}
+func StdEffectCrossings(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, other func(key string) (listed bool, std string)) map[*ir.Func]StdEffect {
+	o := walkEffects(entry, mods, roots, EdgeRoot, nil, other)
+	out := map[*ir.Func]StdEffect{}
 	for _, f := range roots {
 		if key, ok := o.beneath[f]; ok {
-			out[f] = StdOutside{Std: stdModuleOf(f.Pos().File()), Crossing: key}
+			out[f] = StdEffect{Std: stdModuleOf(f.Pos().File()), Crossing: key}
 		}
 	}
 	return out
 }
 
-// OutsideHostOf is the outside crossing that the std module std's own
+// EffectHostOf is the effect crossing that the std module std's own
 // `host fn` qualified is (`io` and `print`, `instant` and `Instant.now`), or
-// "" when a call to it is no outside call. std is the module as an import
+// "" when a call to it is no effect call. std is the module as an import
 // names it after `std::`, and qualified is the function's name, after its
 // owner type's for a type's function. A std binding row is keyed by the
 // module's path and the qualified name (`instant.Instant.now`), and an
 // intrinsic by the key its table gives it, with its std naming the module
 // (`Task.spawn` in std::tasks). other answers a key neither an intrinsic
 // nor a std row does, as for listedCrossing.
-func OutsideHostOf(std, qualified string, other func(key string) (listed bool, std string)) string {
+func EffectHostOf(std, qualified string, other func(key string) (listed bool, std string)) string {
 	m := hostsMachine()
 	for _, key := range []string{strings.ReplaceAll(std, "::", "/") + "." + qualified, qualified} {
 		if listed, declaredIn := m.listedCrossing(key, other); listed && declaredIn == std {

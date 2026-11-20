@@ -111,11 +111,11 @@ func loadMarkedProject(project virtualproject.Project, dir, root string, opts []
 	return p, root, nil
 }
 
-// ReachedCall is one outside call a program reaches, as an editor's hover
+// ReachedCall is one effect call a program reaches, as an editor's hover
 // shows it (analyzedlowering.Reached).
 type ReachedCall = analyzedlowering.Reached
 
-// ReachedMarked is each outside call the entry of a tour-style source
+// ReachedMarked is each effect call the entry of a tour-style source
 // reaches from the roots `nomi check` holds to its nomi.toml's lists, as an
 // editor's hover shows it (reachedCalls, hoverdoc.AppendReach), each with
 // its file named as the block's tabs name it. The block is loaded as

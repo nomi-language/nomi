@@ -40,7 +40,7 @@ type Analyzed struct {
 
 // Found is what a lowering of a file finds for an editor: Problems, what
 // `nomi check` reports beyond the front end (vmhost.CheckLowering), and
-// Reached, each outside call the program reaches from the roots `nomi
+// Reached, each effect call the program reaches from the roots `nomi
 // check` holds to nomi.toml's [capabilities] lists, and each function
 // that can reach one, which a hover on the call or the function shows.
 type Found struct {
@@ -49,8 +49,8 @@ type Found struct {
 }
 
 // Reached is one place a lowering found that reaches outside the machine:
-// an outside call, or a function of the program and each call of it. Path
-// and the span are where a hover shows it: an outside call's callee as the
+// an effect call, or a function of the program and each call of it. Path
+// and the span are where a hover shows it: an effect call's callee as the
 // author wrote it, where a diagnostic about it points, a function's name,
 // or a call's callee (1-based lines and byte columns, the end one past the
 // last byte). A site that is no call in source, such as a `go` binding's
