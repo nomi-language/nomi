@@ -302,7 +302,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		held := ir.NewBind(at, bl.f.NewTemp(), state.Dst(), ir.NewSymbol("$state"))
 		bl.b.Append(held)
 		bl.side(held.Dst(), irScalarSide{k: sk})
-		if !bl.bindPattern(p.Destructure, p.Destructure, held.Dst(), sk) {
+		if !bl.bindPattern(p.Destructure, held.Dst(), sk) {
 			return no("an Iter.loop state pattern outside the retained pattern tests: " + sk.nomi())
 		}
 	} else if p != nil && !ast.IsDiscardName(p.Name) {
@@ -327,7 +327,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if extra.Destructure != nil {
 			// `(b, c) = (1, 2)`: the pattern's names, read off the
 			// default, as the state's pattern is read off the state.
-			if !bl.bindPattern(extra.Destructure, extra.Destructure, v, k) {
+			if !bl.bindPattern(extra.Destructure, v, k) {
 				return ir.NoTemp, kindInvalid, false, false
 			}
 			continue

@@ -105,25 +105,3 @@ func (bl *irScalarBuilder) orJoinCopy(at ast.Node, name string, part ir.Temp, k 
 	bl.b.Append(ir.NewCopy(bl.g.irNodePos(at), t, part))
 	bl.bound[name], bl.boundK[name] = t, k
 }
-
-// irOrParam is an `or` pattern inside a destructuring parameter: the pattern
-// and the temporary the prologue held the value it matches in, of kind k.
-type irOrParam struct {
-	pat *ast.OrPattern
-	t   ir.Temp
-	k   kind
-}
-
-// orParamTests tests each `or` pattern the prologue held a value for
-// (g.destructure), binding its names before the body. The checker admitted
-// each only when its alternatives together match every value, so the
-// mismatch block is never reached; it ends in NoMatch as a binding's does.
-func (bl *irScalarBuilder) orParamTests() bool {
-	for _, op := range bl.sh.orParams {
-		bl.side(op.t, irScalarSide{k: op.k})
-		if !bl.bindPattern(op.pat, op.pat, op.t, op.k) {
-			return false
-		}
-	}
-	return true
-}

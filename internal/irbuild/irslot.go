@@ -48,34 +48,18 @@ type irFuncShell struct {
 	// params is the temporary each declared parameter's value arrives in,
 	// keyed on the Nomi name a body can read. A DESTRUCTURING parameter's
 	// synthesized `__destr_<line>_<col>` name is in here too and no body can
-	// spell it, which is exactly what the parameter is: see irparam.go.
+	// spell it: the body reads the names its pattern binds (irScalarBuild).
 	params map[string]ir.Temp
-	// paramTemps is the temporary of each declared parameter, in order.
+	// paramTemps is the temporary of each declared parameter, in order, and
+	// paramKinds the kind of each, kindInvalid past the kinds the caller
+	// gave.
 	paramTemps []ir.Temp
-	// frame is the kind of each temporary the destructuring prologue names.
-	frame *irFuncFrame
-	// prologue is how many of the entry block's leading instructions come
-	// before the body: the result `ir.Slot`, and then the `ir.Proj`s and
-	// `ir.Bind`s a destructuring parameter's names come out of.
-	prologue int
-	// patternOK is false when a destructuring parameter did not lower. The
-	// prologue is then partial — some names are bound at an invalid kind and
-	// some projections were never built — so the retained shape declines
-	// rather than retaining a graph with a hole in it.
-	patternOK bool
-	// orParams are the `or` patterns inside destructuring parameters, which
-	// the straight-line prologue holds the value of and the body's builder
-	// tests first (irorpattern.go).
-	orParams []irOrParam
-	// sides is what the PROLOGUE recorded per temporary: each `ir.Proj`'s
-	// kind. `irScalarBuilder` starts its own list from this one, so the
-	// body's facts and the prologue's are one list with one indexing.
-	sides []irScalarSide
-	// at is the declaration node every PROLOGUE instruction takes its
-	// position from — `g.irNodePos(fd)`, which is what `g.destructure`'s
-	// nodes already carry. Held on the shell because `gen.hold` has no
-	// `ast.Node` parameter and has to record a Copy while the prologue is
-	// open; see case.go.
+	paramKinds []kind
+	// unmatched is the function's NoMatch block for a pattern test whose
+	// failure edge no value takes (passOrFail), nil until one needs it.
+	unmatched *ir.Block
+	// at is the node the function is positioned at: its declaration, or the
+	// expression a default's accessor lowers.
 	at ast.Node
 }
 
@@ -96,7 +80,7 @@ func (s *irFuncShell) localSym(name string) *ir.Symbol {
 // builder cannot place has no slot to size, and `ir.NewSlot` rejects one.
 //
 // EVERY DECLARED PARAMETER IS DECLARED HERE, a destructuring or a discarded
-// one included: the call site has exactly one operand for each. See irparam.go.
+// one included: the call site has exactly one operand for each.
 func (g *gen) irFuncShellFor(fd *ast.FuncDef, sig irFuncSig, params []kind) *irFuncShell {
 	if sig.decl == nil {
 		return nil
@@ -129,8 +113,7 @@ func (g *gen) irFuncShellAt(node ast.Node, declared []ast.Param, sig irFuncSig, 
 	at := g.irNodePos(node)
 	fn := ir.NewFuncFor(at, callee)
 	sh := &irFuncShell{fn: fn, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{},
-		patternOK: true, at: node}
-	sh.frame = newIRFuncFrame(fn)
+		at: node}
 	for i, p := range declared {
 		// The SHAPE of the value this parameter receives, read off the kind
 		// the caller holds. A parameter's temporary is written by nothing, so
@@ -141,12 +124,14 @@ func (g *gen) irFuncShellAt(node ast.Node, declared []ast.Param, sig irFuncSig, 
 			shape = irParamShape(params[i])
 		}
 		t := fn.AddParam(sh.paramSym(p), shape)
+		k := kindInvalid
 		if i < len(params) {
-			g.irTypeTemp(fn, t, params[i])
-			sh.frame.setKind(t, params[i])
+			k = params[i]
+			g.irTypeTemp(fn, t, k)
 		}
 		sh.params[p.Name] = t
 		sh.paramTemps = append(sh.paramTemps, t)
+		sh.paramKinds = append(sh.paramKinds, k)
 		if i < len(params) {
 			g.irAddVar(fn, node, p.Name, t, params[i], p.Line, p.Col, g.irNameSite(p.Name, p.Line, p.Col))
 		}
@@ -156,13 +141,7 @@ func (g *gen) irFuncShellAt(node ast.Node, declared []ast.Param, sig irFuncSig, 
 	g.irTypeTemp(fn, sh.result, sig.result)
 	sh.slot = ir.NewSlot(at, sh.result, ty)
 	sh.entry.Append(sh.slot)
-	sh.prologue = len(sh.entry.Instrs())
 	return sh
-}
-
-// paramValue is declared parameter i as a value the prologue can destructure.
-func (sh *irFuncShell) paramValue(i int, k kind) expr {
-	return expr{t: sh.paramTemps[i], k: k}
 }
 
 // paramSym is the declaration identity of one parameter.

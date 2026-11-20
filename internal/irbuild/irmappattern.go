@@ -93,9 +93,7 @@ func (bl *irScalarBuilder) mapSomeTest(at ast.Node, got ir.Temp, maybe kind, som
 	match := bl.variantTest(at, got, maybe.def, some)
 	bl.b.Append(match)
 	bl.side(match.Dst(), irScalarSide{k: kindBool})
-	found := bl.f.NewBlock(bl.g.irNodePos(at), "map value")
-	bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(at), match.Dst(), found.ID(), miss.ID()))
-	bl.b = found
+	bl.passOrFail(at, match.Dst(), miss)
 	return bl.variantPayload(at, got, maybe.def, some), some.payloads[0].k
 }
 

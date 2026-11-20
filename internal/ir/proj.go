@@ -63,20 +63,20 @@ const (
 	// ProjField reads a declared field of a struct. `Sym` is the FIELD's
 	// declaration identity, not the struct's: two same-named fields of two
 	// structs are two declarations, and this class exists to read one of them.
-	// Owners: irProjField, fieldProject.
+	// Owners: nominalCaseTest, fieldProject.
 	ProjField = ProjKind(iota + 1)
 	// ProjRecordField reads a field of an anonymous struct BY NAME. A record
 	// has no declaration to carry an identity, so the name is the identity —
 	// which is the same fact MakeRecord records from the construction side.
-	// Owners: irProjRecordField, recordRead.
+	// Owners: nominalCaseTest, recordRead.
 	ProjRecordField
-	// ProjSlot reads one component of a tuple by INDEX. Owners: irProjSlot,
+	// ProjSlot reads one component of a tuple by INDEX. Owner:
 	// tupleProjection.
 	ProjSlot
 	// ProjPayload reads one payload of a known enum variant by index. `Sym` is
 	// the enum and `Text` the variant: the subject's tag is already known,
 	// because a pattern match or a `?` has established it. Owner:
-	// payloadValue.
+	// variantPayload.
 	ProjPayload
 	// ProjEnumField reads a field NAME off an enum value WITHOUT knowing the
 	// tag. `Sym` is the enum and `Text` the field name.

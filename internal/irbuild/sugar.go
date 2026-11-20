@@ -44,12 +44,11 @@ import (
 //
 // # A destructuring parameter
 //
-// One value, several names. The value arrives in one parameter and each name
-// the pattern introduces is read out of it in the function's prologue
-// (funcDecl, through destructure()). The pattern is irrefutable: the checker
-// rejects a refutable one with a "use a `case` in the body" diagnostic, so
-// there is no mismatch branch, and destructureEnum's single-variant guard is
-// the enforceable half of that claim.
+// One value, several names. The value arrives in one parameter and the
+// names its pattern introduces are bound from it before the body, by the
+// pattern test every position uses (irScalarBuild, bindPattern). The
+// checker rejects a refutable pattern with a "use a `case` in the body"
+// diagnostic, so the test's failure edge is a NoMatch no value reaches.
 
 // paramKind is a parameter's kind, resolved without reporting a refusal.
 //

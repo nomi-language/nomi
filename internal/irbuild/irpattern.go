@@ -10,7 +10,8 @@ import (
 // `case` arm, a binding with or without `else`, a pattern `if`, `is`,
 // `assert P = v`, and each sub-pattern of another pattern.
 //
-// A failed test branches to next. On success the builder is left on the
+// A failed test branches to next, which is nil where the checker records
+// the pattern as matching every value (bindPattern). On success the builder is left on the
 // block the last test passed into, still open, with the names bound
 // there, so the position goes on from it with no jump: an arm's guard and
 // body, the next field, the statements after a binding. A pattern with
@@ -120,9 +121,19 @@ func (bl *irScalarBuilder) patternTestNode(pat ast.Node, value ir.Temp, k kind, 
 }
 
 // passOrFail ends the current block in a branch on cond: true goes on in a
-// fresh block, which the builder is left at, and false to next.
+// fresh block, which the builder is left at, and false to next. A nil next
+// is an edge no value takes (bindPattern): it goes to the function's one
+// NoMatch block, made the first time a test needs it.
 func (bl *irScalarBuilder) passOrFail(at ast.Node, cond ir.Temp, next *ir.Block) {
 	pos := bl.g.irNodePos(at)
+	if next == nil {
+		if bl.sh.unmatched == nil {
+			bl.sh.unmatched = bl.f.NewBlock(pos, "pattern mismatch")
+			bl.sh.unmatched.Append(ir.NewNoMatch(pos))
+			bl.sh.unmatched.SetTerm(ir.NewJump(pos, bl.sh.unmatched.ID()))
+		}
+		next = bl.sh.unmatched
+	}
 	passed := bl.f.NewBlock(pos, "pattern passed")
 	bl.b.SetTerm(ir.NewBranch(pos, cond, passed.ID(), next.ID()))
 	bl.b = passed
@@ -148,12 +159,9 @@ func (bl *irScalarBuilder) literalTest(p ast.Node, value ir.Temp, k kind, next *
 
 // bindPattern binds the names of pat, a pattern the checker records as
 // matching every value of its subject (a parameter's, a binding's with no
-// `else`, an Iter.loop state's), from value. Its failure edge is a NoMatch
-// no value reaches, which ends its block where it stands.
-func (bl *irScalarBuilder) bindPattern(at, pat ast.Node, value ir.Temp, k kind) bool {
-	pos := bl.g.irNodePos(at)
-	nomatch := bl.f.NewBlock(pos, "pattern mismatch")
-	nomatch.Append(ir.NewNoMatch(pos))
-	nomatch.SetTerm(ir.NewJump(pos, nomatch.ID()))
-	return bl.patternTest(pat, value, k, nomatch)
+// `else`, an Iter.loop state's), from value. A test it still builds (a
+// field's literal under an `or` whose alternatives together match every
+// value) fails to the function's NoMatch, which no value reaches.
+func (bl *irScalarBuilder) bindPattern(pat ast.Node, value ir.Temp, k kind) bool {
+	return bl.patternTest(pat, value, k, nil)
 }

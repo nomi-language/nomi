@@ -90,8 +90,7 @@ func (bl *irScalarBuilder) subtestsNameFunc(t *ast.Subtests, rowK kind) (ir.Temp
 	at := bl.g.irNodePos(t.Name)
 	f := ir.NewFunc(at, "row_name")
 	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{},
-		patternOK: true, at: t.Name}
-	sh.frame = newIRFuncFrame(f)
+		at: t.Name}
 	sh.entry = f.NewBlock(at, "entry")
 	child := &irScalarBuilder{
 		g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl,
@@ -131,8 +130,7 @@ func (bl *irScalarBuilder) subtestsRowFunc(t *ast.Subtests, rowK kind) (ir.Temp,
 	at := bl.g.irNodePos(body)
 	f := ir.NewFunc(at, "row")
 	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{},
-		patternOK: true, at: body}
-	sh.frame = newIRFuncFrame(f)
+		at: body}
 	sh.entry = f.NewBlock(at, "entry")
 	child := &irScalarBuilder{
 		g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl,

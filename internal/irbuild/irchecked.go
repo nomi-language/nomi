@@ -124,13 +124,11 @@ func (g *gen) declareCheckSite(t *ast.TaggedString) bool {
 	name := fmt.Sprintf("check %s literal at %d:%d", t.Tag, t.Line, tagCol)
 	at := g.irNodePos(t)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	sh.result = f.NewTemp()
 	sh.slot = ir.NewSlot(at, sh.result, ty)
 	sh.entry.Append(sh.slot)
-	sh.prologue = 1
 	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, returnKind: k,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}, literalCell: t}
 	cb.openWithScope(true)

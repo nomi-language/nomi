@@ -3,7 +3,7 @@ package irbuild
 // A wrapping distinct is a value the retained grammar admits, in both
 // directions: built with `ir.Make` and read with `ir.Proj`'s `ProjInner`.
 //
-// No new instruction class is needed. `irProjExpr`'s `ProjInner` arm is how a
+// No new instruction class is needed. `ProjInner` is how a
 // destructuring parameter's names are read, and `internal/vm`'s `projValue`
 // answers `ProjInner` off a distinct's record; `ir.Make` builds one.
 //
@@ -308,7 +308,7 @@ func (bl *irScalarBuilder) distinctProjection(at ast.Node, src ir.Temp, k kind, 
 // so the FIRST call for a declaration decides the name every later caller
 // sees: two sites passing two spellings would make the name depend on which
 // node the lowering built first (for `duration.Duration.as_hours`,
-// `irProjInner`'s prologue interns before the body does).
+// a distinct's pattern interns before its literal does).
 //
 // CALLED FROM THE BUILDER TOO, which is the one thing `irScalarBuilder` does
 // to the gen that is not read-only. Interning is idempotent, so a DISCARDED

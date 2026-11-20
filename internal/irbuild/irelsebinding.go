@@ -54,7 +54,7 @@ func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopB
 		subj = c.Dst()
 	}
 	if t.Else == nil {
-		return bl.bindPattern(t, t.Pattern, subj, sk)
+		return bl.bindPattern(t.Pattern, subj, sk)
 	}
 	if fb, fallsBack := bl.elseFallback(t, sk); fallsBack && !(bl.inTest && elseOnlyLeaves(t)) {
 		return bl.fallbackBinding(t, subj, sk, fb, lp)
@@ -176,7 +176,7 @@ func (bl *irScalarBuilder) fallbackBinding(t *ast.PatternBinding, subj ir.Temp, 
 	case fb.binding != "":
 		bl.patternBinding(t.Pattern, fb.binding, slot, pk)
 	case fb.inner != nil:
-		return bl.bindPattern(t, fb.inner, slot, pk)
+		return bl.bindPattern(fb.inner, slot, pk)
 	}
 	return true
 }

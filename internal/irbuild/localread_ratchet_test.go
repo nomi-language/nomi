@@ -23,7 +23,7 @@ import (
 var maxLocalReadSites = map[localReadClass]int{
 	localReadCallSiteDefault:       6,
 	localReadRefinementLiteral:     0,
-	localReadDestructuredParameter: 1,
+	localReadDestructuredParameter: 0,
 	localReadNestedSelf:            1,
 }
 

@@ -164,7 +164,7 @@ func (g *gen) irErrorRenderFunc(node ast.Node, name string, sym *ir.Symbol, errK
 	if sh == nil {
 		return nil, false
 	}
-	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: kindString, sides: sh.sides,
+	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: kindString,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	src := sh.paramTemps[0]
 	pos := g.irNodePos(at)

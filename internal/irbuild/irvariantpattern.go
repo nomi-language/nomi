@@ -162,7 +162,7 @@ func (bl *irScalarBuilder) irSlotlessValue(at ast.Node, k kind) ir.Temp {
 	return c.Dst()
 }
 
-// variantPayload reads v's single payload off subj, as payloadValue does. A
+// variantPayload reads v's single payload off subj. A
 // zero-sized embedded marker has no slot and is reconstructed from its type.
 func (bl *irScalarBuilder) variantPayload(at ast.Node, subj ir.Temp, d *typeDef, v *variantDef) ir.Temp {
 	part := v.payloads[0]

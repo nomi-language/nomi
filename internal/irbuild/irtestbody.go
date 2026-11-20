@@ -313,8 +313,7 @@ func (g *gen) irTestBodyAttempt(c testCaseDecl, name string, group ir.TestGroup)
 	at := g.irNodePos(c.body)
 	fn := ir.NewFunc(at, name)
 	sh := &irFuncShell{fn: fn, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{},
-		patternOK: true, at: c.body}
-	sh.frame = newIRFuncFrame(fn)
+		at: c.body}
 	sh.entry = fn.NewBlock(at, "entry")
 	// NO RESULT SLOT AND NO RESULT TEMPORARY, which is the one structural
 	// difference from `irFuncShellFor`. A test body answers nothing: a

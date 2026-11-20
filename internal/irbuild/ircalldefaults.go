@@ -115,5 +115,5 @@ func (bl *irScalarBuilder) bindParamPattern(pat ast.Node, arg ir.Temp, k kind) b
 		bl.side(c.Dst(), irScalarSide{k: k, copy: irCopyHold})
 		arg = c.Dst()
 	}
-	return bl.bindPattern(pat, pat, arg, k)
+	return bl.bindPattern(pat, arg, k)
 }
