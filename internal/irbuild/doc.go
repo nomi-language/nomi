@@ -1322,7 +1322,14 @@
 // the builder writes for a block-local declaration, `synthTypeExprs`), and
 // `project` is the builder's one conversion of a checker type to a kind
 // (TestProjectNamesEveryTypeKind holds it to every kind of
-// analysis.Type). A pattern's kind is the projection of its record in
+// analysis.Type). With no gen (`projectShared`) it answers the types every
+// gen shares, for the std signature pass, which runs before any gen: a
+// std parameter whose type comes from its default and an unannotated std
+// `once` read their symbols' types (`paramSymbolType`, `onceSymbolType`,
+// the readers `paramKind` and a program's `once` use) through it. A
+// parameter's kind is its annotation's, its pattern's record, or its
+// symbol's type (`paramKind`, for a declared function's and a lambda's
+// alike). A pattern's kind is the projection of its record in
 // PatternTypes (`patternKind`), and the variant a pattern's head names is
 // its record in PatternVariants (`patternVariant`, or `synthPatternVariants`
 // for the block-local universal Debug): a destructuring parameter, a `case`
@@ -1335,8 +1342,14 @@
 // records are found. What still resolves a written name: sigreason.go's
 // refusal walk, which names why a type has no kind; the construction sites
 // that find a def by a spelled qualifier (`namedType`, the struct literal's
-// qualified head); and the std signature resolvers (`stdTypeKind`), which
-// read a shared std function's signature in its module's anchors. A
+// qualified head); and the std signature resolvers (`stdTypeKind`, its
+// per-family arms such as `listSigKind`, and `stdRefinementKind`), which read a shared std
+// function's written signature in its module's anchors. They resolve the
+// written type, not its TypeExprTypes record, because the std tables
+// `project` reads (`stdStructValidated`, `opaqueDeclaredInStd`) are built
+// by validating std's declarations through them, a cycle Go rejects; for
+// the same reason a std refinement's base and an opaque spec's subtype
+// inner map a scalar checker type by hand (`scalarKindOfType`). A
 // generic template a construction names (`genericTemplateNamed`) is
 // chosen between a block's and the module's of one name by the type the
 // checker gave the use (`blockLocalTemplate`): an instance of a type a body
@@ -1583,12 +1596,15 @@
 // one reader of it (`recordedType`, `recordedKind`, and `settledKind` for
 // the type a value of Infallible takes from its position), and lower their
 // parts at that kind: an `if` or `case` used for its value (`regionSig`),
-// a block used as an operand (`blockKind`) and a `concurrent` body, through
-// `valueKind`, a lambda's result (`lambdaResultKind`), a `todo` or
-// `unreachable` (`trapKind`), and an `Iter.loop`'s state, the type the
-// checker instantiated its S at, which the starting state enters as an
-// argument enters its parameter (`iterLoop`; `d: Display = Iter.loop(Set[1,
-// 2], ...)` loops over a Display), and a channel constructor whose
+// a block used as an operand (`blockKind`), a `concurrent` body, a bare
+// payload-free prelude variant with no expected type (`bareVariantOwnKind`:
+// `None == None`) and an `Iter.loop`'s state, the type the checker
+// instantiated its S at, which the starting state enters as an argument
+// enters its parameter (`iterLoop`; `d: Display = Iter.loop(Set[1, 2],
+// ...)` loops over a Display), through `valueKind`, a lambda's result
+// (`lambdaResultKind`), a `todo` or `unreachable` (`trapKind`), a type name
+// used as a value, the X of the `Type<X>` the checker records for it
+// (`witnessTypeKind`), and a channel constructor whose
 // callee's instantiation is not recorded, the call's type
 // (`channelCtorFromTarget`). A lambda's or a `concurrent` body's result is
 // the result every `return` in it is lowered at (`returnKind`), as a
@@ -1638,14 +1654,26 @@
 // for a value held by its kind alone; a thunk for a value of a checker type
 // carries the interface function's result at it, analysis's
 // InterfaceResult), a tuple or record
-// literal with no position its parts' kinds, an `Iter.loop` whose state is
-// a type parameter of a body lowered for every type argument its starting
-// state's kind, and a region, a lambda, a
-// `concurrent` body and a collection literal with no position decline;
+// literal with no position its parts' kinds, and a region, a lambda, a
+// `concurrent` body, a bare prelude variant, an `Iter.loop` and a
+// collection literal with no position decline (an `Iter.loop` in a generic
+// declaration's own body, whose state is the declaration's type parameter,
+// has a kind only in an instance);
 // `noteUnrecordedKind` counts each such site by family and by why it has no
-// record, held by `maxUnrecordedKindSites`. Every other expression's kind is
-// computed bottom-up as it is lowered, from its operands, its callee's
-// signature and its declarations.
+// record, held by `maxUnrecordedKindSites`.
+//
+// Every other expression's kind is the kind its lowering produces: a
+// name's is its binding's, a call's its callee's result at the recorded
+// instance, an operator's its record's, a field's its declaration's. None
+// is chosen by the builder: `verifyExprKind` holds each one with a record
+// to that record, with no exception, and the census counts the ones with
+// none. Three places still give an operand a kind from another operand
+// rather than its own record: an equality's bare prelude variant beside a
+// typed operand takes that operand's (`x == None`, `None == x`,
+// `bareEqualityOperands`), so does a prelude constructor call there
+// (`x == Maybe.Some(v)`, `preludeCallWant`), and a type-qualified call's
+// owner takes the kind its spelling names (`qualifierKind`: `Int.parse`,
+// `T.method` in an instance).
 //
 // `convertTo` converts a value of one kind to the representation a
 // position of another kind holds: a value of Infallible retyped

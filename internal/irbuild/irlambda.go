@@ -98,20 +98,6 @@ func argsAt(args []ir.Temp, slots []int) []ir.Temp {
 	return out
 }
 
-// lambdaParamKind is the kind a lambda parameter takes: its annotation, the
-// type a pattern names or the checker recorded for it, or the inferred type.
-// kindInvalid is a miss, which the caller declines.
-func (g *gen) lambdaParamKind(p ast.Param) kind {
-	if p.TypeAnnotation != nil || p.Destructure != nil {
-		// `fn Dur(n) ->` takes a Dur, `fn Point{x, y} ->` a Point and
-		// `fn (k, v) ->` the tuple its position gives it: the type the
-		// checker recorded for the pattern (paramKind).
-		return g.paramKind(p)
-	}
-	_, k := g.inferredParamKind(p)
-	return k
-}
-
 func (bl *irScalarBuilder) lambda(t *ast.Lambda) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	params := make([]kind, len(t.Params))
@@ -119,7 +105,7 @@ func (bl *irScalarBuilder) lambda(t *ast.Lambda) (ir.Temp, kind, bool, bool) {
 		if po, partial := bl.partialOpen[t]; partial {
 			params[i] = po.kinds[i]
 		} else {
-			params[i] = bl.g.lambdaParamKind(p)
+			params[i] = bl.g.paramKind(p)
 		}
 		if !irCallableValueKind(params[i]) && params[i] != kindUnit {
 			bl.g.dc.note("a lambda parameter outside the domain: " + params[i].nomi())
@@ -233,7 +219,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		// its default, evaluated on every call in parameter order, as a
 		// call that leaves it out evaluates it.
 		for _, p := range t.Params[len(params):] {
-			k := bl.g.lambdaParamKind(p)
+			k := bl.g.paramKind(p)
 			v, vk, _, ok := child.lowerWant(p.Default, k)
 			if !ok || vk != k {
 				bl.g.dc.note("a lambda parameter default outside the parameter's kind: " + k.nomi())

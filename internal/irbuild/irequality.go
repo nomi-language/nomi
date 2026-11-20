@@ -327,41 +327,22 @@ func irGenUnit(g, og *gen) int {
 	return -1
 }
 
-// bareVariantOwnKind types a payload-free prelude variant written with no
-// expected type, `None == None` or `Maybe.equal(None, None)`: the checker's
-// solution for it when there is one, and otherwise the instance over Unit.
-// A payload-free variant's value is the same whatever the type arguments are,
-// so the choice decides the temporary's stated type and nothing the program
-// can observe.
+// bareVariantOwnKind is the kind of a payload-free prelude variant written
+// with no expected type, `None == None` or `Maybe.equal(None, None)`: the
+// type the checker records for it (valueKind), whose type arguments
+// inference solved (`if c { None } else { Some(2.5) }` makes this None a
+// Maybe<Float>) or closed (analysis's closed_vars.go). ok is false where n
+// is no such variant; one whose record names no kind answers kindInvalid,
+// which its caller declines.
 func (bl *irScalarBuilder) bareVariantOwnKind(n ast.Node) (kind, bool) {
 	name, line, col, ok := preludeValueName(n)
 	if !ok {
 		return kindInvalid, false
 	}
-	a, sym, vs, ok := bl.g.resolvedPreludeVariant(name, line, col)
-	if !ok || vs.carries() {
+	if _, _, vs, ok := bl.g.resolvedPreludeVariant(name, line, col); !ok || vs.carries() {
 		return kindInvalid, false
 	}
-	args, ok := bl.g.checkedPreludeArgs(a, sym)
-	if !ok {
-		// The type the checker gave this value, once inference solved it
-		// (`if c { None } else { Some(2.5) }` makes this None a
-		// Maybe<Float>).
-		if k, solved := bl.g.recordedPreludeKind(n, a); solved {
-			return k, true
-		}
-		args = make([]kind, len(a.spec.params))
-		for i := range args {
-			args[i] = kindUnit
-		}
-	}
-	k := bl.g.preludeInstance(a, args)
-	if k.tag != tagNamed || !irRetainedEnumKind(k.def) {
-		// args are checkedPreludeArgs', each a retained prelude payload
-		// (irRetainedPreludePayload), or Unit, and a prelude instance over
-		// such payloads is retained, as Task.outcome's is (taskCall).
-		panic("bareVariantOwnKind: " + name + " at " + k.nomi() + ", outside the retained domain")
-	}
+	k, _ := bl.valueKind("bare prelude variant", n)
 	return k, true
 }
 
@@ -582,30 +563,6 @@ func (bl *irScalarBuilder) unitExistentialDebugImpls(k kind, same bool) (impls [
 		}
 	}
 	return impls, len(impls) != 0 || boxed, true
-}
-
-// recordedPreludeKind is the instance of a's prelude enum the checker
-// recorded as n's type, or false.
-func (g *gen) recordedPreludeKind(n ast.Node, a *preludeAnchor) (kind, bool) {
-	if g.fa == nil {
-		return kindInvalid, false
-	}
-	et, ok := resolvedEnumType(g.srcFA().ExprTypes[n])
-	if !ok || len(et.TypeArgs) != len(a.spec.params) {
-		return kindInvalid, false
-	}
-	args := make([]kind, len(et.TypeArgs))
-	for i, ty := range et.TypeArgs {
-		args[i] = g.project(ty)
-		if !irRetainedPreludePayload(args[i]) {
-			return kindInvalid, false
-		}
-	}
-	k := g.preludeInstance(a, args)
-	if k.tag != tagNamed || k.def == nil || k.def.preludeOf == nil || k.def.preludeOf.spec != a.spec || !irRetainedEnumKind(k.def) {
-		return kindInvalid, false
-	}
-	return k, true
 }
 
 // resolvedEnumType is ty, through solved inference variables, as an enum.

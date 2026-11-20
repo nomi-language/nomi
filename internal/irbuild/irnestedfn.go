@@ -39,7 +39,7 @@ func (bl *irScalarBuilder) nestedFunc(fd *ast.FuncDef) bool {
 		// A destructuring parameter builds as a lambda's does
 		// (bindPattern), which reads its kind off its head when it has no
 		// annotation, and one written `by = 3` has the type the
-		// checker gave it from its default (lambdaParamKind).
+		// checker gave it from its default (paramKind).
 		if p.TypeAnnotation == nil && p.Destructure == nil && p.Default == nil {
 			return no("a parameter without an annotation")
 		}
