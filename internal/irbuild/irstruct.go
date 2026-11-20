@@ -752,7 +752,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		if tn.ResolvedEnum == "" {
 			return no()
 		}
-		if d := bl.g.dotEnumDef(t, tn.ResolvedEnum, tn.Name); d != nil {
+		if d := bl.g.dotEnumDef(t, tn.Name); d != nil {
 			// The enum the checked type names, whatever this file imports.
 			return bl.variantStructLitOf(t, d, d.variant(tn.Name))
 		}

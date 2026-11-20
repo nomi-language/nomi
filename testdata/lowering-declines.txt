@@ -553,29 +553,29 @@ b	-	irScalarBuilder.enumCaseTest | note | "a variant pattern over " + k.nomi() +
 b	-	irScalarBuilder.variantRecord | note | "a struct-shaped variant's payload outside the retained records: " + k.nomi()#1	irvariantpattern.go:224	-	the fields of a retained enum's struct-shaped variant form a retained record
 b	-	irScalarBuilder.structVariantCaseTest | false | pat.TypeName == nil ¦¦ k.tag != tagNamed ¦¦ !irRetainedEnumKind(k.def)#1	irvariantpattern.go:242	-	enumCaseTest calls it for a StructPattern only over a retained enum, and the checker requires the head
 b	-	irScalarBuilder.structVariantCaseTest | false | v == nil ¦¦ v.kind != "struct"#1	irvariantpattern.go:256	-	checker rejects a brace pattern naming a non-struct variant
-a	-	irScalarBuilder.variantBare | false | v.kind != "bare"#1	irvariantvalues.go:724	expect,irbuild,vmhost	
-a	-	irScalarBuilder.genericVariantBare | false | !ok ¦¦ v.kind != "bare"#1	irvariantvalues.go:738	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.genericVariant | false | !isTemplate ¦¦ tpl.enumDecl() == nil#1	irvariantvalues.go:797	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.genericVariant | false | !(ty != nil)#1	irvariantvalues.go:810	expect,irbuild	
-a	-	irScalarBuilder.genericVariant | false | sym == nil ¦¦ sym.VariantType == nil#1	irvariantvalues.go:822	expect,irbuild	
-a	-	irScalarBuilder.genericVariant | false | k.tag != tagNamed ¦¦ k.def == nil ¦¦ k.def.genericOf != tpl ¦¦ !irRetainedEnumKind(k.def)#1	irvariantvalues.go:827	expect,irbuild,vmhost	
-a	-	irScalarBuilder.genericVariant | computed | return v != nil#1	irvariantvalues.go:830	expect,irbuild,vmhost,grid	
-b	-	irScalarBuilder.variantCallOf | false | !vok ¦¦ k != v.embeds.inner#1	irvariantvalues.go:932	-	the checker types an embedded distinct's argument as its inner value; tried E.W(circle) widening, lowers
-b	-	irScalarBuilder.variantCallOf | false | v.kind != "positional" ¦¦ len(call.Args) == 0#1	irvariantvalues.go:942	-	checker: bare variants take no call, positional ones take arguments
-b	-	irScalarBuilder.variantCallOf | false | pk.tag != tagTuple ¦¦ pk.comp == nil ¦¦ len(pk.comp.parts) != len(call.Args)#1	irvariantvalues.go:949	-	checker arity for a flat tuple payload
-a	-	irScalarBuilder.variantCallOf | false | !ok ¦¦ k != v.payloads[0].k#1	irvariantvalues.go:960	irbuild	
-b	-	irScalarBuilder.variantCallForm | false | len(call.Args) != 1#1	irvariantvalues.go:976	-	checker arity for the record call form
-b	-	irScalarBuilder.variantFromLit | false | !ok ¦¦ k != named(v.embeds)#1	irvariantvalues.go:992	-	the embedded struct literal is typed by the checker; tried literal and record forms
-d	invariant	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:1014	-	generic struct variant whose args the checker did not record; `Box.Named(.{value: 5})` is rejected by the checker (expected T, got Int), so not reached
-a	-	irScalarBuilder.variantStructLit | false | d == nil#1	irvariantvalues.go:1024	irbuild	
-c	-	irScalarBuilder.variantStructLitOf | false | v == nil ¦¦ !irStructShapedVariant(v)#1	irvariantvalues.go:1038	-	gapBareVariantWithBraces (vmhost's inventoryLoweringGaps): `Shape.Dot{}` for a bare variant Dot
-b	-	irScalarBuilder.variantFields | false | target == nil#1	irvariantvalues.go:1057	-	checker rejects an unknown field
-b	-	irScalarBuilder.variantFields | false | dup#1	irvariantvalues.go:1060	-	checker rejects a repeated field
-b	-	irScalarBuilder.variantFromRecord | false | len(call.Args) != 1 ¦¦ namedArgNode(call.Args) != nil#1	irvariantvalues.go:1092	-	the checker gives the record call form one positional argument
-b	-	irScalarBuilder.variantFromRecord | false | !ok ¦¦ !irRetainedRecordKind(k)#1	irvariantvalues.go:1096	-	checker rejects a non-record argument (`Shape.Circle(c)`: already a Circle, use it where a Shape is expected)
-b	-	irScalarBuilder.variantFinish | false | args[i] == ir.NoTemp#1	irvariantvalues.go:1124	-	std-only: goDefault for a Go-declared default
-b	-	irScalarBuilder.variantFinish | false | p.deflt == nil ¦¦ d.foreign != ""#1	irvariantvalues.go:1137	-	std-only fence: goDeflt/foreign defaults are handled above
-a	-	irScalarBuilder.importedVariantCall | false | !ok ¦¦ !irRetainedEnumKind(d) ¦¦ v.kind != "positional" ¦¦ hasNamedArg(call.Args)#1	irvariantvalues.go:1155	irbuild	
+a	-	irScalarBuilder.variantBare | false | v.kind != "bare"#1	irvariantvalues.go:718	expect,irbuild,vmhost	
+a	-	irScalarBuilder.genericVariantBare | false | !ok ¦¦ v.kind != "bare"#1	irvariantvalues.go:732	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.genericVariant | false | !isTemplate ¦¦ tpl.enumDecl() == nil#1	irvariantvalues.go:791	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.genericVariant | false | !(ty != nil)#1	irvariantvalues.go:804	expect,irbuild	
+a	-	irScalarBuilder.genericVariant | false | sym == nil ¦¦ sym.VariantType == nil#1	irvariantvalues.go:816	expect,irbuild	
+a	-	irScalarBuilder.genericVariant | false | k.tag != tagNamed ¦¦ k.def == nil ¦¦ k.def.genericOf != tpl ¦¦ !irRetainedEnumKind(k.def)#1	irvariantvalues.go:821	expect,irbuild,vmhost	
+a	-	irScalarBuilder.genericVariant | computed | return v != nil#1	irvariantvalues.go:824	expect,irbuild,vmhost,grid	
+b	-	irScalarBuilder.variantCallOf | false | !vok ¦¦ k != v.embeds.inner#1	irvariantvalues.go:926	-	the checker types an embedded distinct's argument as its inner value; tried E.W(circle) widening, lowers
+b	-	irScalarBuilder.variantCallOf | false | v.kind != "positional" ¦¦ len(call.Args) == 0#1	irvariantvalues.go:936	-	checker: bare variants take no call, positional ones take arguments
+b	-	irScalarBuilder.variantCallOf | false | pk.tag != tagTuple ¦¦ pk.comp == nil ¦¦ len(pk.comp.parts) != len(call.Args)#1	irvariantvalues.go:943	-	checker arity for a flat tuple payload
+a	-	irScalarBuilder.variantCallOf | false | !ok ¦¦ k != v.payloads[0].k#1	irvariantvalues.go:954	irbuild	
+b	-	irScalarBuilder.variantCallForm | false | len(call.Args) != 1#1	irvariantvalues.go:970	-	checker arity for the record call form
+b	-	irScalarBuilder.variantFromLit | false | !ok ¦¦ k != named(v.embeds)#1	irvariantvalues.go:986	-	the embedded struct literal is typed by the checker; tried literal and record forms
+d	invariant	irScalarBuilder.variantStructLit | false | !ok ¦¦ k.tag != tagNamed ¦¦ k.def == nil#1	irvariantvalues.go:1008	-	generic struct variant whose args the checker did not record; `Box.Named(.{value: 5})` is rejected by the checker (expected T, got Int), so not reached
+a	-	irScalarBuilder.variantStructLit | false | d == nil#1	irvariantvalues.go:1018	irbuild	
+c	-	irScalarBuilder.variantStructLitOf | false | v == nil ¦¦ !irStructShapedVariant(v)#1	irvariantvalues.go:1032	-	gapBareVariantWithBraces (vmhost's inventoryLoweringGaps): `Shape.Dot{}` for a bare variant Dot
+b	-	irScalarBuilder.variantFields | false | target == nil#1	irvariantvalues.go:1051	-	checker rejects an unknown field
+b	-	irScalarBuilder.variantFields | false | dup#1	irvariantvalues.go:1054	-	checker rejects a repeated field
+b	-	irScalarBuilder.variantFromRecord | false | len(call.Args) != 1 ¦¦ namedArgNode(call.Args) != nil#1	irvariantvalues.go:1086	-	the checker gives the record call form one positional argument
+b	-	irScalarBuilder.variantFromRecord | false | !ok ¦¦ !irRetainedRecordKind(k)#1	irvariantvalues.go:1090	-	checker rejects a non-record argument (`Shape.Circle(c)`: already a Circle, use it where a Shape is expected)
+b	-	irScalarBuilder.variantFinish | false | args[i] == ir.NoTemp#1	irvariantvalues.go:1118	-	std-only: goDefault for a Go-declared default
+b	-	irScalarBuilder.variantFinish | false | p.deflt == nil ¦¦ d.foreign != ""#1	irvariantvalues.go:1131	-	std-only fence: goDeflt/foreign defaults are handled above
+a	-	irScalarBuilder.importedVariantCall | false | !ok ¦¦ !irRetainedEnumKind(d) ¦¦ v.kind != "positional" ¦¦ hasNamedArg(call.Args)#1	irvariantvalues.go:1149	irbuild	
 d	domain	irScalarBuilder.vectorMakeOf | note | "a vector literal whose element is outside the domain: " + elem.nomi()#1	irvector.go:44	-	a vector literal whose recorded element is outside the domain; none found
 b	-	irScalarBuilder.vectorCaseTest | false | !isVector#1	irvectorpattern.go:52	-	the checker types a vector pattern only against a vector
 b	-	irScalarBuilder.setCaseTest | false | !isSet#1	irvectorpattern.go:102	-	the checker types a set pattern only against a set

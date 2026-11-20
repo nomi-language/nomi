@@ -23,15 +23,17 @@ import (
 // construction path is where the zero-sized-payload rule and the
 // `embeds`-unwrap rule would drift, and both of those are wrong-answer bugs.
 //
-// # IDENTITY: this resolves a NAME
+// # IDENTITY: the enum the checker typed the shorthand as
 //
-// `ResolvedEnum` is the checker's `EnumType.Name` — a bare declared name, never
-// a qualified path (analysis/checker.go, six assignment sites, all
-// `= et.Name`) — resolved in the scope of the site, so a name lookup is the
-// specification here rather than a shortcut around one. `g.namedType` does
-// that lookup and reaches a sibling file's declaration through a
-// mirror, which is what makes the shorthand work for an imported enum —
-// `policy.{Backoff}` in tests/07-structs-and-enums.
+// The written node's checked type names the enum by its declaration, which
+// `project` resolves to this gen's def whatever the file imports
+// (dotEnumDef), and noteVariantOwner files that def as the owner of the
+// node qualifiedDot writes (`dotOwners`), so the shorthand works for an
+// imported enum — `policy.{Backoff}` in tests/07-structs-and-enums — and
+// for one the file never names. A generic enum's shorthand is the one left
+// to a name: `ResolvedEnum`, the checker's bare `EnumType.Name`, is what the
+// written owner spells (dotEnumName), and genericVariant finds its template
+// by it.
 //
 // An empty `ResolvedEnum` means analysis did not fire or the resolution FAILED,
 // in which case the analyzer already reported a diagnostic and the program does
@@ -89,13 +91,23 @@ func (g *gen) qualifiedDot(t *ast.DotVariant) *ast.FieldAccess {
 		Line:   t.Line,
 		Col:    t.Col,
 	}
-	if d := g.dotEnumDef(t, t.ResolvedEnum, t.Name); d != nil {
-		if g.dotOwners == nil {
-			g.dotOwners = map[*ast.FieldAccess]*typeDef{}
-		}
-		g.dotOwners[fa] = d
-	}
+	g.noteVariantOwner(fa, t)
 	return fa
+}
+
+// noteVariantOwner files the enum the checker typed at, a `.Variant`
+// shorthand or a literal-attach form, as the owner of fa, the
+// `Enum.Variant` the builder writes for it (dotOwners), when it is a
+// monomorphic enum declaring fa's variant (dotEnumDef).
+func (g *gen) noteVariantOwner(fa *ast.FieldAccess, at ast.Node) {
+	d := g.dotEnumDef(at, fa.Field.Name)
+	if d == nil {
+		return
+	}
+	if g.dotOwners == nil {
+		g.dotOwners = map[*ast.FieldAccess]*typeDef{}
+	}
+	g.dotOwners[fa] = d
 }
 
 // dotEnumDef is the declaration of the monomorphic enum the checker resolved a
@@ -116,13 +128,13 @@ func (g *gen) qualifiedDot(t *ast.DotVariant) *ast.FieldAccess {
 //
 // Generic enums keep the name route (genericVariant and the prelude anchors):
 // their instance comes from the call's checked signature or the expected kind.
-func (g *gen) dotEnumDef(at ast.Node, resolved, variant string) *typeDef {
+func (g *gen) dotEnumDef(at ast.Node, variant string) *typeDef {
 	ty := g.checkedExprType(at)
 	if ft, isFunc := irResolvedType(ty).(*analysis.FuncType); isFunc {
 		ty = ft.Return
 	}
 	et, isEnum := resolvedEnumType(ty)
-	if !isEnum || len(et.TypeParamDefs) > 0 || et.Name != resolved {
+	if !isEnum || len(et.TypeParamDefs) > 0 {
 		return nil
 	}
 	k := g.project(et)

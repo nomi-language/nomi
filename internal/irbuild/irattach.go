@@ -50,6 +50,7 @@ func (bl *irScalarBuilder) attachedVariant(at ast.Node, prefix ast.TypeExpr, ano
 			Field:  &ast.Ident{Name: member.Name, Line: line, Col: col},
 			Line:   line, Col: col,
 		}
+		bl.g.noteVariantOwner(fa, at)
 	case *ast.DotVariantType:
 		if tn.ResolvedEnum == "" {
 			panic("irbuild: attachedVariant: a `.X[...]` or `.X{...}` the checker resolved against no enum, which it reports as an error")
@@ -59,6 +60,7 @@ func (bl *irScalarBuilder) attachedVariant(at ast.Node, prefix ast.TypeExpr, ano
 			Field:  &ast.Ident{Name: tn.Name, Line: line, Col: col},
 			Line:   line, Col: col,
 		}
+		bl.g.noteVariantOwner(fa, at)
 	case *ast.SimpleType:
 		// A bare std variant, bound by a selective or aliased import. The
 		// analyzer records its reference at the prefix's own position.

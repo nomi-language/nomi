@@ -650,35 +650,29 @@ func (bl *irScalarBuilder) retainedVariant(field *ast.FieldAccess) (*typeDef, *v
 		v := d.variant(field.Field.Name)
 		return d, v, v != nil
 	}
-	var name string
-	if owner, ok := field.Object.(*ast.TypeIdent); ok {
-		name = owner.Name
-	} else if dotted, ok := bl.dottedTypeQualifier(field.Object); ok {
-		// A namespaced enum (`Probe.Reading.Spike`) or one named through a
-		// whole-file import (`shapes.Shape.Circle`).
-		name = dotted
-	} else if d := bl.stdQualifiedOwnerDef(field.Object); d != nil && irRetainedEnumKind(d) {
-		// A std enum named through its module's qualifier
-		// (`json.Json.Int(3)`).
-		v := d.variant(field.Field.Name)
-		return d, v, v != nil
-	} else {
+	nd := bl.g.variantOwnerDef(field.Object)
+	if nd == nil || !irRetainedEnumKind(nd) {
 		return nil, nil, false
 	}
-	d, found := bl.g.namedType(name)
-	if owner, ok := field.Object.(*ast.TypeIdent); ok && !found && name == "Ordering" {
-		// A derived `compare` names `Ordering.Less` in a file that binds
-		// no `Ordering` (std/bool's `derive Comparable for True`): the
-		// checker recorded std/comparable's declaration at the qualifier.
-		if mod, std := stdTypeModule(bl.g.checkedRef(owner.Line, owner.Col)); std && mod == "comparable" {
-			d, found = stdEnumDefs()[stdEnumOrdering], true
+	v := nd.variant(field.Field.Name)
+	return nd, v, v != nil
+}
+
+// variantOwnerDef is this gen's def of the type the owner of a written
+// `Owner.Variant` names, by the declaration the checker resolved the
+// owner's last name to: `Shape` in `Shape.Circle`, `shapes.Shape.Circle`
+// and `json.Json.Int`, `Reading` in the namespaced `Probe.Reading.Spike`.
+// Nil when that name is no type's.
+func (g *gen) variantOwnerDef(owner ast.Node) *typeDef {
+	switch o := owner.(type) {
+	case *ast.TypeIdent:
+		return g.typeDeclDef(g.checkedRef(o.Line, o.Col))
+	case *ast.FieldAccess:
+		if o.Field != nil {
+			return g.typeDeclDef(g.checkedRef(o.Field.Line, o.Field.Col))
 		}
 	}
-	if !found || !irRetainedEnumKind(d) {
-		return nil, nil, false
-	}
-	v := d.variant(field.Field.Name)
-	return d, v, v != nil
+	return nil
 }
 
 // stdQualifiedOwnerDef is the std type a `mod.Type` qualifier names through a

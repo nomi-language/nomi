@@ -84,6 +84,11 @@ func (g *gen) typeDeclDef(sym *analysis.Symbol) *typeDef {
 	if sym == nil {
 		return nil
 	}
+	if _, isParam := sym.Type.(*analysis.TypeParam_); isParam {
+		// A type parameter declares no type; what it stands for in an
+		// instance is project's to say.
+		return nil
+	}
 	switch sym.Kind {
 	case analysis.SymbolStruct, analysis.SymbolEnum, analysis.SymbolType:
 	case analysis.SymbolTypeAlias:
