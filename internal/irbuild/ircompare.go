@@ -291,8 +291,11 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 // (tupleRankedCompare); any other impl, a call of the compare the record
 // names and a test of the rank of the Ordering it answers
 // (rankedCompare). An ordering over interface values, by dispatch, has
-// no arm. An arm that cannot lower its operands, and an operator with no
-// record an arm reads, decline here.
+// no arm: the checker rejects one written over them, and one reaches here
+// only in a generic body instantiated at an interface value (`fn lt<T>(a:
+// T, b: T)` with `where T: Comparable`, called with two `Comparable`
+// values), which declines. An arm that cannot lower its operands, and an
+// operator with no record an arm reads, decline here.
 func (bl *irScalarBuilder) ordering(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
 	use := bl.g.operatorUse(t)
 	var form analysis.OperatorForm

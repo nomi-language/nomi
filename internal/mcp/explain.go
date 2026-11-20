@@ -136,6 +136,11 @@ var explanations = map[string]string{
 	"type-argument-count": "A use of a type writes more or fewer type arguments than the type takes. A type declared without " +
 		"type parameters (a primitive, a type parameter, or a struct, enum, distinct type or interface declared without them) takes none: " +
 		"write `S`, not `S<Int>`. A generic type takes as many as its declaration lists, less any with a default.",
+	"interface-value-self": "A function of an interface is used on an interface value, by a call (`Comparable.compare(a, b)`) " +
+		"or by an operator that goes through it (`a < b` uses `Comparable.compare`), and the function needs the implementor's " +
+		"own type beyond its receiver: a second `self` argument, a `self` result, or a parameter holding `self` values. " +
+		"An interface value does not say which type it holds, and two of them may hold different types, which have no order. " +
+		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less<T>(a: T, b: T) -> Bool where T: Comparable`.",
 	"no-type-member": "`Type.member` names a member the type does not have: no function in its `impl` blocks, no variant and no " +
 		"constant by that name. Check the spelling against the help's suggestion, or declare the function in an `impl Type` block.",
 	"argument-type-mismatch": "A call passes an argument whose type its parameter does not take. The message names the argument, " +

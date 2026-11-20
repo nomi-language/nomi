@@ -420,8 +420,10 @@
 // Float's and Bool's compare), an ir.Compare of the scalar; by shape, a
 // tuple's lexicographic chain (`tupleRankedCompare`); by any other impl,
 // a call of the compare the record names (`rankedCompare`) and a test of
-// the rank of the Ordering it answers. An ordering by dispatch, over two
-// interface values, has no arm.
+// the rank of the Ordering it answers. An ordering by dispatch, over
+// interface values, has no arm: one written over them is a checker error
+// (spec §12 *Interface values*), and one reaches the switch only in a
+// generic body instantiated at an interface value, which declines.
 //
 // The arithmetic, bitwise and shift operators are one switch on the
 // record (`arithmetic`, iruseroperator.go), and so is a prefix `~~~`
@@ -603,10 +605,11 @@
 // source, or as a std value held unboxed by its own kind
 // (`stdProgHeldType`), answered by the routine that kind takes, since
 // the kind names what is held. A value held no way an interface value is
-// fails. An ordering over two interface values has no dispatching route:
-// the checker rejects one over an interface that does not require
-// Comparable (spec §12 *Interface values*), and `ordering` declines one
-// over values held as `Comparable`, which the checker accepts.
+// fails. An ordering over interface values has no dispatching route: the
+// checker rejects one written over an interface that does not require
+// Comparable and over values held as `Comparable`, whose `compare` takes
+// two `self` arguments (spec §12 *Interface values*), and `ordering`
+// declines one a generic body reaches at an interface value.
 //
 // Two sites lower bodies the checker never checked, and mark them so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count, with
