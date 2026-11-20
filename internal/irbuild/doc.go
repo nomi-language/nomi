@@ -663,7 +663,10 @@
 // block's scope; the second, records the checker makes per instance.
 // TestNameLookupsOnlyGoDown counts the functions and table reads that go
 // by name, and the counts only go
-// down. `callPlan` answers false
+// down. TestASTConstructionSitesOnlyGoDown counts the AST nodes the
+// builder constructs, per node type, and the `ast.Call` literals in a
+// function that gives them no record (`carryCall`, `carryType`,
+// `carryPattern`, `markUnchecked`); those counts only go down too. `callPlan` answers false
 // when the record places an argument past the parameters of the callee a
 // route chose, so the route declines.
 //

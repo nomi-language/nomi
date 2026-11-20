@@ -295,6 +295,11 @@ corpus by default and every input under the variable
   `noteCallRoute`, `callRoutes`, `maxCallRouteSites`, checked by
   `TestIRGolden_RecordsMatchTheVM`
   (`internal/irbuild/callroute_ratchet_test.go`).
+- The AST nodes irbuild constructs, per node type, and the `ast.Call`
+  literals that carry no record only go down:
+  `TestASTConstructionSitesOnlyGoDown`, `maxASTConstructionSites`,
+  `maxUncarriedCallLiterals`
+  (`internal/irbuild/astconstruction_ratchet_test.go`).
 - Modules encoded apart link to the same program, and each file lowered on
   its own matches the whole lowering: `TestObjectsLinkToTheSameProgram`,
   `TestFilesLowerOnTheirOwnAsInTheProgram`, `NOMI_OBJECTS_LINK=full`,
