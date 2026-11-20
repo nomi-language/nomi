@@ -222,7 +222,6 @@ func (g *gen) emitStdOnce(o *stdOnce) {
 	g.result = o.k
 	defer func() { g.result = prevResult }()
 
-	g.pushScope()
 	sym := g.irTypes().Symbol(o, o.nomiName())
 	produced, retained := g.irOnceCellLower(o.decl, o.k, sym, o.nomiName())
 	if !retained {
@@ -244,7 +243,6 @@ func (g *gen) emitStdOnce(o *stdOnce) {
 		g.reject("once binding type mismatch",
 			o.key+" is "+o.k.nomi()+" but its value is "+produced.nomi(), o.decl)
 	}
-	g.popScope()
 }
 
 // stdOnceValue reads a stdlib `once` whose initializer the declaring module

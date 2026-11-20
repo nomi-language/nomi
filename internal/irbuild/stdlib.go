@@ -2825,7 +2825,6 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 	}
 	// Eager for newGen's reason.
 	g.loadPreludes()
-	g.pushScope()
 	// Interface shells and type declarations so typeOf can answer inside a body.
 	g.declareIfaces(nodes)
 	g.buildTypes(nodes)
@@ -2927,17 +2926,6 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 // collectStdCandidates, so the body is the only thing left to try.
 func (g *gen) emitStdFunc(f *stdFunc, fd *ast.FuncDef) {
 	g.at(fd.Line)
-	g.pushScope()
-	// A plain parameter's name is bound here; a destructuring parameter's
-	// names are its pattern's, which irScalarBuild binds. std relies on
-	// them heavily: every operator impl in std/duration and std/instant is
-	// `fn add(Duration(a), Duration(b))`.
-	for i, p := range fd.Params {
-		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
-			g.bind(p.Name, local{k: f.params[i]})
-		}
-	}
-
 	prevResult, prevSelf := g.result, g.implSelf
 	g.result, g.implSelf = f.result, f.recv
 	// `g.stdInstName` when a per-program INSTANCE of a generic declaration is
@@ -2967,7 +2955,6 @@ func (g *gen) emitStdFunc(f *stdFunc, fd *ast.FuncDef) {
 		g.reject("stdlib return type mismatch", f.key, fd)
 	}
 	g.result, g.implSelf = prevResult, prevSelf
-	g.popScope()
 }
 
 // emitStdBody lowers one stdlib function plus an accessor per defaulted

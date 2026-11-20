@@ -1105,8 +1105,9 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 	return c.Dst(), inst.view.result, false, true
 }
 
-// stdGenericQualCall lowers `Owner.method(args)` where Owner.method is a
-// generic stdlib declaration.
+// stdGenericQualCall lowers `Owner.method(args)` whose record names a
+// stdlib function a program instantiates for itself (recordedStdTemplate),
+// instantiated at the call's types.
 func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, owner, method string) (ir.Temp, kind, bool, bool, bool) {
 	if bl.g.stdModule == "" && bl.g.ownOwner(t) {
 		return ir.NoTemp, kindInvalid, false, false, false
@@ -1115,7 +1116,34 @@ func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, owner, method string)
 		// The builder lowers these families' operations itself.
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	return bl.stdInstCallAt(t, bl.g.stdGenericTemplate(owner, method), kindInvalid, nil)
+	return bl.stdInstCallAt(t, bl.recordedStdTemplate(t), kindInvalid, nil)
+}
+
+// recordedStdTemplate is the std function the call t's record names (at
+// the instance being built, calleeAt) when a program instantiates it for
+// itself (stdInstCallAt): a generic template (stdTemplateOf), or a
+// monomorphic function whose body the std lowering does not retain
+// (stdUnretainedMonoBody). Nil for any other record, and for a call that
+// names an interface's function and reaches an impl's (`Debug.inspect(xs)`
+// over a List), which the routes after it render or call through the
+// container's impl (synthDebugRender, ifaceContainerCall).
+func (bl *irScalarBuilder) recordedStdTemplate(t *ast.Call) *stdFunc {
+	c := bl.g.calleeAt(t)
+	switch c.Kind {
+	case analysis.CalleeFunction, analysis.CalleeHost, analysis.CalleeImpl:
+	default:
+		return nil
+	}
+	if c.Std.Impl != "" && c.RouteOwner().Kind != analysis.QualType {
+		return nil
+	}
+	if f := bl.g.stdInsts.stdTemplateOf(c.Std); f != nil {
+		return f
+	}
+	if f := bl.g.stdFuncByID(c.Std); f != nil && bl.g.stdInsts != nil && bl.g.stdInsts.stdUnretainedMonoBody(f) {
+		return f
+	}
+	return nil
 }
 
 // stdGenericFileCall lowers `module.fn(args)` where fn is a generic top-level

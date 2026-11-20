@@ -10,7 +10,7 @@ package irbuild
 
 import (
 	"fmt"
-	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -91,7 +91,7 @@ type irScalarBuilder struct {
 	// call itself (irliteralcell.go).
 	literalCell *ast.TaggedString
 	captures    []ir.Temp
-	captured    map[string]irLambdaCapture
+	captured    map[captureKey]irLambdaCapture
 	// capturedCurrent are the `..`s of an enclosing update this closure
 	// captured (captureCurrent).
 	capturedCurrent map[*ast.CurrentValue]irLambdaCapture
@@ -113,15 +113,11 @@ type irScalarBuilder struct {
 	f         *ir.Func
 	b         *ir.Block
 	sides     []irScalarSide
-	// bound is the temporary each name this body BINDS already lives in, and
-	// boundK its kind. A read of a bound name is not a fresh `ir.Ref`: after
+	// locals is the value of each local this body declares, by its key
+	// (declareKey, localAt). A read of one is not a fresh `ir.Ref`: after
 	// `y := v` the value IS the temporary the Bind wrote. So the read reuses
 	// the Bind's destination and the def-use chain crosses the statement
 	// boundary.
-	bound  map[string]ir.Temp
-	boundK map[string]kind
-	// locals is the value of each local this body declares, by the
-	// position its name is written at (declareLocal, localAt).
 	locals map[analysis.Pos]irLocal
 	// orJoin is set while an alternative of an `or` pattern is tested: the
 	// names it binds are written to the pattern's join temporaries rather
@@ -232,8 +228,8 @@ type irScalarBuilder struct {
 	// testDefs is each ordinary binding a body introduced, by the Bind's
 	// destination: the initializer a later bare-name subject's "defined as:"
 	// block renders. Keyed by the binding rather than its name, a name's
-	// entry is the one bl.bound holds in the scope that reads it, whatever
-	// a nested block or a rebind bound under the same spelling.
+	// entry is the local the read's key finds (boundHere), whatever a
+	// nested block or a rebind bound under the same spelling.
 	testDefs map[ir.Temp]*ast.Binding
 	// testStages is the `pipeline values:` block of a pipe-valued test
 	// binding a later assertion names bare, by the Bind's destination;
@@ -270,9 +266,9 @@ type irScalarBuilder struct {
 	// which the checker spells "fn <name>".
 	nestedFn string
 	// genericNested are the generic fns declared in this body so far, by
-	// name, each with the names its instances are bound under; a call
+	// declaration, each with the locals its instances are bound under; a call
 	// reaches one through genericNestedCall.
-	genericNested map[string]*irGenericNested
+	genericNested map[*ast.FuncDef]*irGenericNested
 	// testDeferScope is the scope a test-body `defer` registers in: the
 	// body's, or the enclosing block's or arm's.
 	testDeferScope *irDeferScope
@@ -931,38 +927,61 @@ func irMentionsTypeParam(k kind) bool {
 	return false
 }
 
-// stdIntrinsicOwner names the stdlib type whose calls an intrinsic arm of
-// call lowers (`Task`, `Channel`, `Sender`, `Receiver`, `Supervisor`) when
-// the callee's owner resolves to that type's std declaration: bare, as an
-// imported name, or through a whole-module import's qualifier
-// (`tasks.Task.spawn`). Identity is the declaration the analyzer resolved the
-// owner to, so a user file's own `Task` (nominal identity is declaring file
-// and name) takes the ordinary qualified-call route, and that file still
-// reaches std's through the qualifier. Anything else answers "".
-func (bl *irScalarBuilder) stdIntrinsicOwner(fa *ast.FieldAccess) string {
-	var sym *analysis.Symbol
-	switch q := fa.Object.(type) {
-	case *ast.TypeIdent:
-		if bl.g.userTypeNamed(q.Name) {
-			return ""
-		}
-		sym = resolvedTypeSymbol(bl.g.fa, q.Name)
-	case *ast.FieldAccess:
-		mod, isIdent := ast.QualifierIdent(q.Object)
-		if !isIdent || q.Field == nil || bl.namesLocal(mod) {
-			return ""
-		}
-		sym = resolvedScopeSymbol(bl.g.qualifierScope(mod), q.Field.Name)
+// intrinsicArm is an arm of call that lowers calls of std functions the
+// VM implements itself.
+type intrinsicArm int
+
+const (
+	armNone intrinsicArm = iota
+	// armChannel is channelCall: every function of Channel, Sender,
+	// Receiver and Arm.
+	armChannel
+	// armTask is taskCall: every function of Task.
+	armTask
+	// armSupervisor is supervisorSpawn and supervisorSpawnAll.
+	armSupervisor
+	// armReader is readerFromChunks.
+	armReader
+)
+
+// stdIntrinsicOwners are the std types whose own functions (an inherent
+// block's, not an impl's) an intrinsic arm of call lowers: every one, or
+// those members names.
+var stdIntrinsicOwners = []struct {
+	owner   analysis.StdType
+	arm     intrinsicArm
+	members []string
+}{
+	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Channel"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
+	// `Supervisor.new` and `flush` are Nomi-bodied with defaults, and take
+	// the ordinary qualified-call route.
+	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armSupervisor, []string{"spawn", "spawn_all"}},
+	// Every other Reader function takes the ordinary route.
+	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
+}
+
+// intrinsicArm is the arm of call that lowers t, and the std function t
+// calls, whose owner and name the arm lowers by: read from the function
+// t's record names (analysis.Callee.Std), never from the owner's
+// spelling. A program's own type of an intrinsic owner's name reaches no
+// arm, an owner imported under another name (`Channel as C`) reaches its
+// own, and an impl's function on an intrinsic owner (`Debug.inspect(ch)`)
+// takes the ordinary route. armNone for any other call.
+func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
+	id := g.calleeOf(t).Std
+	if id.IsZero() || id.Impl != "" {
+		return armNone, analysis.StdFunc{}
 	}
-	if sym == nil || sym.Node == nil {
-		return ""
-	}
-	for _, s := range stdIntrinsicTypes {
-		if d := stdDeclaringSymbol(bl.g.fa, s.origin, s.nomi); d != nil && d.Node == sym.Node {
-			return s.nomi
+	for _, o := range stdIntrinsicOwners {
+		if o.owner.Module == id.Module && o.owner.Name == id.Owner && (o.members == nil || slices.Contains(o.members, id.Name)) {
+			return o.arm, id
 		}
 	}
-	return ""
+	return armNone, analysis.StdFunc{}
 }
 
 // stdShortOwner is the owner a defaulted std call may name: a bare type name
@@ -991,20 +1010,6 @@ func (bl *irScalarBuilder) stdShortOwner(fa *ast.FieldAccess) (owner, module str
 		}
 	}
 	return "", "", false
-}
-
-// stdIntrinsicTypes are the std types stdIntrinsicOwner answers, by declaring
-// module.
-var stdIntrinsicTypes = []struct{ origin, nomi string }{
-	{"std/tasks", "Task"},
-	{"std/channels", "Channel"},
-	{"std/channels", "Sender"},
-	{"std/channels", "Receiver"},
-	{"std/channels", "Arm"},
-	{"std/supervisors", "Supervisor"},
-	// Only `Reader.from_chunks` and `Reader.from_text_chunks` are
-	// intrinsics; every other Reader call takes the ordinary route.
-	{"std/io", "Reader"},
 }
 
 // stdDeclaringSymbol is the symbol a std module declares under name, read from
@@ -1064,20 +1069,17 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// (irintrinsicnamed.go).
 		return bl.namedIntrinsicCall(t, fa)
 	}
-	if fa, qualified := t.Func.(*ast.FieldAccess); qualified && fa.Field != nil {
-		if owner := bl.stdIntrinsicOwner(fa); owner == "Channel" || owner == "Sender" || owner == "Receiver" || owner == "Arm" {
-			bl.g.noteCallRoute(t, viaChannelArm)
-			// Channel calls take the checker's solved signature, including a
-			// constructor's explicit type argument. Inside a grouped case's
-			// assertion subject its rows are recorded after it, as for any
-			// other qualified call.
-			if bl.recording > 0 {
-				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					return bl.channelCall(t, owner, fa.Field.Name)
-				})
-			}
-			return bl.channelCall(t, owner, fa.Field.Name)
+	if arm, id := bl.g.intrinsicArm(t); arm == armChannel {
+		// Channel calls take the checker's solved signature, including a
+		// constructor's explicit type argument. Inside a grouped case's
+		// assertion subject its rows are recorded after it, as for any
+		// other qualified call.
+		if bl.recording > 0 {
+			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+				return bl.channelCall(t, id.Owner, id.Name)
+			})
 		}
+		return bl.channelCall(t, id.Owner, id.Name)
 	}
 	if v, k, mobile, ok, handled := bl.returnSelfDispatch(t); handled {
 		return v, k, mobile, ok
@@ -1105,42 +1107,36 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if bare, own := bl.ownModuleCall(t, fa); own {
 			return bl.call(bare)
 		}
-		if fa.Field != nil {
-			switch owner := bl.stdIntrinsicOwner(fa); {
-			case owner == "Task" && bl.recording == 0:
-				bl.g.noteCallRoute(t, viaTaskArm)
-				// Task calls place their own named arguments.
-				return bl.taskCall(t, fa.Field.Name)
-			case owner == "Task":
-				bl.g.noteCallRoute(t, viaTaskArm)
-				// Inside a grouped case's assertion subject, recorded after the
-				// call as any other qualified call is.
-				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					return bl.taskCall(t, fa.Field.Name)
-				})
-			case owner == "Supervisor" && (fa.Field.Name == "spawn" || fa.Field.Name == "spawn_all"):
-				bl.g.noteCallRoute(t, viaSupervisorArm)
-				spawn := func() (ir.Temp, kind, bool, bool) {
-					if fa.Field.Name == "spawn" {
-						return bl.supervisorSpawn(t)
-					}
-					return bl.supervisorSpawnAll(t)
+		switch arm, id := bl.g.intrinsicArm(t); {
+		case arm == armTask && bl.recording == 0:
+			// Task calls place their own named arguments.
+			return bl.taskCall(t, id.Name)
+		case arm == armTask:
+			// Inside a grouped case's assertion subject, recorded after the
+			// call as any other qualified call is.
+			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+				return bl.taskCall(t, id.Name)
+			})
+		case arm == armSupervisor:
+			spawn := func() (ir.Temp, kind, bool, bool) {
+				if id.Name == "spawn" {
+					return bl.supervisorSpawn(t)
 				}
-				if bl.recording > 0 {
-					// Inside a grouped case's assertion subject, recorded
-					// after the call as any other qualified call is.
-					return bl.recordedQualCall(t, spawn)
-				}
-				return spawn()
-			case owner == "Reader" && (fa.Field.Name == "from_chunks" || fa.Field.Name == "from_text_chunks"):
-				bl.g.noteCallRoute(t, viaReaderArm)
-				if bl.recording > 0 {
-					return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-						return bl.readerFromChunks(t, fa.Field.Name)
-					})
-				}
-				return bl.readerFromChunks(t, fa.Field.Name)
+				return bl.supervisorSpawnAll(t)
 			}
+			if bl.recording > 0 {
+				// Inside a grouped case's assertion subject, recorded
+				// after the call as any other qualified call is.
+				return bl.recordedQualCall(t, spawn)
+			}
+			return spawn()
+		case arm == armReader:
+			if bl.recording > 0 {
+				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+					return bl.readerFromChunks(t, id.Name)
+				})
+			}
+			return bl.readerFromChunks(t, id.Name)
 		}
 		if owner, module, isStdOwner := bl.stdShortOwner(fa); isStdOwner {
 			if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t, owner, fa.Field.Name, module) {
@@ -1479,11 +1475,11 @@ func (bl *irScalarBuilder) structFromRecord(t *ast.Call, of func(rec kind) *type
 	}
 	line, col := nodePos(t.Args[0])
 	name := "%record" + strconv.Itoa(line) + "." + strconv.Itoa(col)
-	bl.patternBinding(t.Args[0], name, src, k)
+	key := bl.patternBinding(t.Args[0], name, src, k)
 	lit := &ast.StructLit{Line: t.Line, Col: t.Col}
 	for _, f := range k.comp.names {
 		lit.Fields = append(lit.Fields, ast.StructFieldVal{Name: f, Line: line, Col: col,
-			Value: &ast.FieldAccess{Object: bl.g.madeIdent(name, line, col),
+			Value: &ast.FieldAccess{Object: bl.g.madeRead(name, key, line, col),
 				Field: &ast.Ident{Name: f, Line: line, Col: col}, Line: line, Col: col}})
 	}
 	return bl.structMakeOf(lit, d)
@@ -1855,11 +1851,8 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 		}
 		undo = append(undo, bl.g.enterBlockTypes(block))
 		lead, inner := bl.g.irScalarBlock(block)
-		bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-		bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
 		deferScope, withScope, openDefers := bl.deferScope, bl.withScope, bl.openDefers
 		undo = append(undo, func() {
-			bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms
 			bl.deferScope, bl.withScope, bl.openDefers = deferScope, withScope, openDefers
 		})
 		bl.openDeferScope(block)
@@ -2061,7 +2054,6 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell) (*i
 	bl := &irScalarBuilder{
 		g: g, sh: sh, f: sh.fn, b: sh.entry,
 		returnKind: sig.result,
-		bound:      map[string]ir.Temp{}, boundK: map[string]kind{},
 		// A function a keyword declaration expanded into keeps its name's
 		// position and has the body it was given in the synthesized band.
 		synthesized: analysis.IsSynthesizedLine(declLine) || fd.Expansion != nil,
@@ -2361,9 +2353,6 @@ func (bl *irScalarBuilder) armInto(arm, exit *ir.Block, body ast.Node, sig irFun
 	}
 	// Arms are distinct lexical scopes. Copies of the symbol table preserve
 	// outer identities while giving same-spelled sibling bindings new symbols.
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	if block, ok := body.(*ast.Block); ok && len(block.Stmts) == 0 && bl.g.blockTypes[block] == nil &&
 		sig.result == kindUnit {
 		// An empty arm, `if False {}`: the block's value is Unit.
@@ -2622,10 +2611,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 	nomatch.SetTerm(ir.NewJump(bl.g.irNodePos(t), exit.ID()))
 	var result kind
 	have := false
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	for i := range t.Branches {
-		bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
 		br := &t.Branches[i]
 		last := i == len(t.Branches)-1
 		arm, next, ok := bl.caseArmTest(t, br, adHoc, subj, sk, last, nomatch)
@@ -2833,16 +2819,10 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 			bl.irDiscardStmtUnit(b)
 			continue
 		}
-		_, shadows := bl.g.lookup(b.Name)
-		_, bound := bl.bound[b.Name]
 		// A rebinding is a fresh identity, and reads in its initializer see
 		// the previous one. A closure made before it captured the previous
 		// value, which it keeps (spec §7 *Closures*), so nothing here depends on
 		// whether one did.
-		if shadows && !bound && bl.inTest {
-			bl.g.dc.note("a test-body binding that shadows a module-level name: " + b.Name)
-			return false
-		}
 		src, k, ok := bl.bindingValue(b)
 		if !ok {
 			return false
@@ -2850,11 +2830,9 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 		// Reads in the initializer retain the previous identity. Only later
 		// reads see the new value.
 		sym := ir.NewSymbol(b.Name)
-		bl.sh.syms[b.Name] = sym
 		bind := ir.NewBind(bl.g.irPos(line, colOf(b)), bl.f.NewTemp(), src, sym)
 		bl.b.Append(bind)
 		bl.side(bind.Dst(), irScalarSide{k: k})
-		bl.bound[b.Name], bl.boundK[b.Name] = bind.Dst(), k
 		bl.declareLocal(b.Line, b.Col, bind.Dst(), k)
 		bl.declareBind(bind, k)
 		// An assertion in this body that names the binding bare prints its
@@ -3047,75 +3025,94 @@ func (g *gen) lambdaResultWant(lam *ast.Lambda, line, col int) func() {
 	return func() { g.lambdaWantFor, g.lambdaWant = prevFor, prev }
 }
 
-// identRead reads the value t names, at the type its binding holds. Under
-// substVerify the binding it read is held to the declaration the checker
-// resolved t to (verifyLocalRead).
+// identRead reads the value t names, at the type its binding holds: the
+// local this body holds under t's key (readKey), else what no body binds.
 func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool) {
-	v, k, mobile, ok, route := bl.identReadBy(t, line, col)
-	if ok {
-		bl.verifyLocalRead(t, v, route)
-		bl.verifyLocalKey(t, v, k, route)
+	key, local, known := bl.readKey(t)
+	if !known {
+		bl.g.readWithoutKey(t)
+		return ir.NoTemp, kindInvalid, false, false
 	}
-	return v, k, mobile, ok
-}
-
-// identReadBy is identRead, with the route that found the value.
-func (bl *irScalarBuilder) identReadBy(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool, readRoute) {
-	if held, isBound := bl.bound[t.Name]; isBound {
-		// A NAME THIS BODY BOUND. The value is already in the Bind's
-		// destination temporary, so the read is that temporary rather
-		// than a fresh `ir.Ref`. Mobile, which is the answer
-		// `ir.Ref.Stable()` gives for RefLocal.
-		return held, bl.boundK[t.Name], true, true, readBound
+	if local {
+		if l, held := bl.localAt(key); held {
+			if l.temp != ir.NoTemp {
+				// A LOCAL THIS BODY HOLDS. The value is already in its
+				// temporary, so the read is that temporary rather than a
+				// fresh `ir.Ref`. Mobile, which is the answer
+				// `ir.Ref.Stable()` gives for RefLocal.
+				return l.temp, l.k, true, true
+			}
+			return bl.paramRead(l, line, col)
+		}
+	} else if held, captured := bl.captured[bl.captureKeyOf(t, key, local)]; captured {
+		// What no body binds, which this closure captured already.
+		return held.temp, held.k, true, true
 	}
 	if inst, ok, handled := bl.genericNestedRef(t); handled {
 		// A generic nested fn named as a value: the instance the checker
 		// instantiated the reference at.
 		if !ok {
-			return ir.NoTemp, kindInvalid, false, false, readRecorded
+			return ir.NoTemp, kindInvalid, false, false
 		}
 		v, k, mobile, ok := bl.lower(inst)
-		return v, k, mobile, ok, readRecorded
+		return v, k, mobile, ok
 	}
 	if bl.defaultScope {
 		if v, k, mobile, ok := bl.onceValue(t); ok {
-			return v, k, mobile, true, readModule
+			return v, k, mobile, true
 		}
 		v, k, mobile, ok := bl.funcRef(t)
-		return v, k, mobile, ok, readModule
+		return v, k, mobile, ok
 	}
 	if v, k, mobile, ok := bl.onceValue(t); ok {
-		return v, k, mobile, true, readModule
+		return v, k, mobile, true
 	}
 	if v, k, mobile, ok := bl.stdFileOnceValue(t, t.Line, t.Col); ok {
-		return v, k, mobile, true, readModule
+		return v, k, mobile, true
 	}
-	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !bl.namesLocal(t) {
+	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !local {
 		// An iter-sensitive module function passed as a callback inside a
 		// lambda: a reference of its own, which the enclosing Iter call
 		// drives in the signalling form, not a capture of the parent's.
 		v, k, mobile, ok := bl.funcRef(t)
-		return v, k, mobile, ok, readModule
+		return v, k, mobile, ok
 	}
 	if bl.parent != nil {
-		v, k, mobile, ok := bl.capture(t)
-		return v, k, mobile, ok, readCaptured
+		v, k, mobile, ok := bl.capture(t, key, local)
+		return v, k, mobile, ok
 	}
-	l, bound := bl.g.lookup(t.Name)
-	if !bound {
-		v, k, mobile, ok := bl.funcRef(t)
-		return v, k, mobile, ok, readModule
+	if local {
+		// A local no body of this function holds where it is read.
+		bl.g.readWithoutKey(t)
+		return ir.NoTemp, kindInvalid, false, false
 	}
+	v, k, mobile, ok := bl.funcRef(t)
+	return v, k, mobile, ok
+}
+
+// paramRead reads l, a parameter of the function being lowered, by its
+// declaration identity.
+func (bl *irScalarBuilder) paramRead(l irLocal, line, col int) (ir.Temp, kind, bool, bool) {
 	if !irCallableValueKind(l.k) && l.k != kindUnit && !(bl.boot && irContextKind(l.k)) {
 		// Bound values need a retained representation, including callable
 		// signatures over the retained value domain.
-		return ir.NoTemp, kindInvalid, false, false, readParam
+		return ir.NoTemp, kindInvalid, false, false
 	}
-	r := ir.NewRefLocal(bl.g.irPos(line, col), bl.f.NewTemp(), bl.sh.localSym(t.Name))
+	r := ir.NewRefLocal(bl.g.irPos(line, col), bl.f.NewTemp(), l.sym)
 	bl.b.Append(r)
 	bl.side(r.Dst(), irScalarSide{k: l.k})
 	// `ir.Ref.Stable()` is the mobility answer and for RefLocal it is
 	// true: a local read forces nothing and two reads agree. It is taken
 	// from the node rather than asserted.
-	return r.Dst(), l.k, r.Stable(), true, readParam
+	return r.Dst(), l.k, r.Stable(), true
+}
+
+// readWithoutKey fails the lowering of a read of t that has no key to find
+// its value by: a written identifier the checker recorded no reference at,
+// or a local no body holds where it is read. The checker records a
+// reference at every identifier it checks and every local is declared
+// where its body holds it (declareKey), so reaching it is a defect of the
+// builder, which is no program's to decline.
+func (g *gen) readWithoutKey(t *ast.Ident) {
+	panic(fmt.Sprintf("irbuild: %s: the read of `%s` has no local to find its value by", g.sitePos(t.Line, t.Col), t.Name))
 }

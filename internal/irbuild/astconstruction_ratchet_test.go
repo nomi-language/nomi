@@ -36,7 +36,7 @@ var (
 		"FieldAccess":        20,
 		"FuncDef":            9,
 		"GenericType":        1,
-		"Ident":              27,
+		"Ident":              26,
 		"If":                 2,
 		"IntLit":             1,
 		"Lambda":             5,

@@ -158,9 +158,9 @@ func irStdMarkerKind(k kind) bool {
 	return false
 }
 
-// channelCall lowers one `std/channels` call. Its owner resolved to std's
-// declaration (stdIntrinsicOwner), so a local type of the same name never
-// reaches here.
+// channelCall lowers one `std/channels` call: its record names std's
+// function owner.method (intrinsicArm), so a local type of the same name
+// never reaches here.
 func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if bl.rowsUnrecorded(t) || namedArgNode(t.Args) != nil {

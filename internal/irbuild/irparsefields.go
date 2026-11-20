@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"maps"
 	"strconv"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -146,10 +145,6 @@ func (bl *irScalarBuilder) parseFieldsOf(t *ast.Call, k kind) (ir.Temp, kind, bo
 	cont := bl.f.NewBlock(pos, "fields read")
 	failed := bl.f.NewBlock(pos, "a field does not parse")
 
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
-
 	vals := make([]ir.Temp, len(k.comp.parts))
 	for i, part := range k.comp.parts {
 		p := ir.NewProjElem(pos, bl.f.NewTemp(), texts, i, irParamShape(kindString))
@@ -198,7 +193,7 @@ func (bl *irScalarBuilder) parseFieldsOf(t *ast.Call, k kind) (ir.Temp, kind, bo
 // impl, or std's for a std type or a scalar.
 func (bl *irScalarBuilder) parseCall(t *ast.Call, i int, text ir.Temp, part kind) (ir.Temp, kind, bool) {
 	name := "%parse" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + strconv.Itoa(i)
-	bl.patternBinding(t, name, text, kindString)
+	key := bl.patternBinding(t, name, text, kindString)
 	line := t.Line
 	call := &ast.Call{
 		Func: &ast.FieldAccess{
@@ -206,7 +201,7 @@ func (bl *irScalarBuilder) parseCall(t *ast.Call, i int, text ir.Temp, part kind
 			Field:  &ast.Ident{Name: "parse", Line: line},
 			Line:   line,
 		},
-		Args: []ast.Node{&ast.Ident{Name: name, Line: line}},
+		Args: []ast.Node{bl.g.madeRead(name, key, line, 0)},
 		Line: line,
 	}
 	defer bl.g.carryCall(call, analysis.PositionalCall(1, 1))()

@@ -306,6 +306,21 @@
 // rename, highlights, the completion index, a served file's stored
 // references) skips the band.
 //
+// A struct, enum or distinct type declared in a body gets the universal
+// Debug a module-level one gets, though no impl can name it. The builder
+// writes it (synthesizeBlockDebug) as it walks the declaring block, in the
+// band's leftover slot (synthOriginBlock), keeps it by the declaration
+// (FileBodies.BlockDebug) and resolves it in the block's scope, where a
+// variant the block declares does not take a name the synthesized body
+// calls through (blockDebugScope); the type
+// builder types its function under the block's registry
+// (buildNestedFuncTypes) and the checker checks it there as it leaves the
+// block (enterBlock, checkBlockDebug). So its body carries the records a
+// module-level type's synthesized Debug carries, and the passes over a
+// file's calls and VerifyElaboration cover it (blockDebugImpls). The
+// checker still answers a block-local type's Debug at a use as noImplUse:
+// the impl is no block of the impl index.
+//
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements
 // (ImplTypeArgs, read through [ImplBlockTypeArgs]), solved by the type
@@ -1047,11 +1062,7 @@
 // literals and patterns, which name a variant or the type the literal's
 // ExprTypes records, a decorator's arguments, which a derive lowers to the
 // impl block it writes, and an impl item's ImplIface, which is its block's
-// Interface node. The universal Debug the builder writes for a type a
-// block declares is never checked, since no impl can name such a type;
-// [UniversalDebugTypes] gives its type expressions their types from the
-// checker's type for the declaration, and its patterns' heads their
-// variants.
+// Interface node.
 //
 // # Patterns' types
 //

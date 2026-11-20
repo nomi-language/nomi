@@ -282,11 +282,12 @@ corpus by default and every input under the variable
   is the projection of the checker's type for it, except in named classes
   whose counts only go down: `TestStdSignatureKindsMatchTheProjection`,
   `maxSigKindDifferences` (`internal/irbuild/stdsigkinds_test.go`).
-- A local irbuild reads by its name is the declaration the checker resolved
-  the read to, and the local the body holds at that declaration's position,
-  in every test binary: `verifyLocalRead`, `verifyLocalKey`,
-  `knownLocalReadClasses`, `maxLocalReadSites`, and the places that resolve
-  a name by its spelling only go down: `TestSpellingResolutionsOnlyGoDown`
+- A local irbuild reads is the declaration the checker resolved the read
+  to: the builder keeps its locals only by that declaration's key
+  (`readKey`, `localAt`), so the checker's References are the one source
+  of what a read names, and a read with no key fails the lowering
+  (`readWithoutKey`). The places that resolve a name by its spelling only
+  go down: `TestSpellingResolutionsOnlyGoDown`
   (`internal/irbuild/localread_ratchet_test.go`).
 - The kind irbuild lowers each expression at is the type the checker
   recorded for it, or the type a Conversion, Coercion or settled

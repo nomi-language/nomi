@@ -22,14 +22,10 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 	if len(sig.decl.Params) != len(args) || n > len(args) {
 		panic("irbuild: callDefaultsThrough: every caller builds args at the declaration's parameter count, and a partial's slot is one of them")
 	}
-	bound, kinds, parent, defaults, locals := bl.bound, bl.boundK, bl.parent, bl.defaultScope, bl.locals
-	scopes := bl.g.scopes
-	bl.bound, bl.boundK, bl.locals = map[string]ir.Temp{}, map[string]kind{}, nil
-	bl.parent, bl.defaultScope = nil, true
-	bl.g.scopes = []map[string]local{scopes[0], {}}
+	parent, defaults, locals := bl.parent, bl.defaultScope, bl.locals
+	bl.parent, bl.defaultScope, bl.locals = nil, true, nil
 	defer func() {
-		bl.bound, bl.boundK, bl.parent, bl.defaultScope, bl.locals = bound, kinds, parent, defaults, locals
-		bl.g.scopes = scopes
+		bl.parent, bl.defaultScope, bl.locals = parent, defaults, locals
 	}()
 	if inst := sig.instance; inst != nil {
 		// A generic callee's default is lowered at the instance's type
@@ -77,7 +73,6 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
 			// The default's reads of the parameter resolve to its
 			// declaration, which at this call holds the placed argument.
-			bl.bound[p.Name], bl.boundK[p.Name] = args[i], sig.params[i]
 			bl.declareLocal(p.Line, p.Col, args[i], sig.params[i])
 		}
 		if p.Destructure != nil && slices.Contains(args[i+1:n], ir.NoTemp) {

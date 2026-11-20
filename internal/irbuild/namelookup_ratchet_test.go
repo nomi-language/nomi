@@ -25,17 +25,16 @@ const (
 	// maxNameLookupCalls is how many calls reach a function in
 	// nameLookups, which find a declaration from a name though their own
 	// names do not say so.
-	maxNameLookupCalls = 39
+	maxNameLookupCalls = 38
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
 	maxLookupTableReads = 46
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
-	// checker never checked (calls of markUnchecked): the universal Debug
-	// of a type declared inside a body, parse_fields' per-field parse over
-	// an anonymous struct, and madeIdent, which every identifier the
-	// builder writes goes through.
-	maxUncheckedSynthesizedBodies = 3
+	// checker never checked (calls of markUnchecked): parse_fields'
+	// per-field parse over an anonymous struct, and madeIdent, which every
+	// identifier the builder writes goes through.
+	maxUncheckedSynthesizedBodies = 2
 )
 
 // nameLookups are the functions that take a spelled name and answer the

@@ -65,7 +65,8 @@ func (bl *irScalarBuilder) assertDefinedAs(at ast.Node, val ir.Temp) (*ir.Assert
 	if !bare {
 		return nil, true
 	}
-	held, isBound := bl.bound[id.Name]
+	l, isBound := bl.boundHere(id)
+	held := l.temp
 	b := bl.testDefs[held]
 	if !isBound || b == nil {
 		// A name a pattern or a context pattern bound: debug information

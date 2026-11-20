@@ -25,7 +25,6 @@ func (bl *irScalarBuilder) testSetupChain(c testCaseDecl) bool {
 		if s.body == nil {
 			continue
 		}
-		bound, boundK, syms := bl.testScopeSave()
 		var v ir.Temp
 		var k kind
 		var ok bool
@@ -34,7 +33,6 @@ func (bl *irScalarBuilder) testSetupChain(c testCaseDecl) bool {
 		} else {
 			v, k, ok = bl.testSetupBody(s.body)
 		}
-		bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms
 		if !ok {
 			return false
 		}
@@ -63,24 +61,6 @@ func (bl *irScalarBuilder) testBindRow(r *testRow) bool {
 		return false
 	}
 	return bl.testDestructure(r.rows.Pattern, v, k)
-}
-
-// testScopeSave copies the builder's name tables, so a setup's names can be
-// dropped when it ends.
-func (bl *irScalarBuilder) testScopeSave() (map[string]ir.Temp, map[string]kind, map[string]*ir.Symbol) {
-	bound := make(map[string]ir.Temp, len(bl.bound))
-	for n, v := range bl.bound {
-		bound[n] = v
-	}
-	boundK := make(map[string]kind, len(bl.boundK))
-	for n, k := range bl.boundK {
-		boundK[n] = k
-	}
-	syms := make(map[string]*ir.Symbol, len(bl.sh.syms))
-	for n, s := range bl.sh.syms {
-		syms[n] = s
-	}
-	return bound, boundK, syms
 }
 
 // testSetupBody lowers a group's `setup` body: its leading statements as a
