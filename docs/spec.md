@@ -2077,6 +2077,15 @@ end
 Opacity restricts these operations and nothing else. An opaque type
 satisfies every interface a transparent one would, at bounds and as an
 interface value: `Struct`, `Distinct<T>`, `Debug`, `Display`, `Equatable`.
+The one exception is the `TryFrom` the compiler provides for it, which
+builds a value and so is construction: outside the file it counts toward
+no bound, so a generic call bounded by `TryFrom<Int>` at the type, an
+impl whose `where` needs it, a conversion to a `TryFrom<Int>` value and
+`TryFrom.try_from(n)` where the type is expected are each an error that
+the type lacks the impl, at a bound
+``Percent does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``,
+with the help ``'Percent' is opaque, and its construction is private to its defining module: the `try_from` its rule provides builds a value, so its `TryFrom` impl counts only there; use an exported constructor function``.
+A `TryFrom` impl the file writes itself counts everywhere.
 Its automatic `Debug` renders `<opaque T>`, inside and outside its file. An
 interface default that takes `self` apart or builds one does not apply to an
 opaque type implemented outside its file; that impl writes the function
@@ -8278,6 +8287,10 @@ end
 A `type` with no rule anywhere, `type Plain Int`, has no `TryFrom`:
 `load` at a `Plain` is
 ``Plain does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
+For an opaque type the impl the compiler supplies is construction, so it
+counts only in the type's file and its partner test (§4 *Opaque distinct
+types*); outside them, `load` at a `Codepoint` is
+``Codepoint does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
 
 ### Display and Debug
 

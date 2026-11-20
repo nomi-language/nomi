@@ -12131,6 +12131,11 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	if concreteName == "" {
 		return true
 	}
+	if c.implementsOnlyByConstruction(concrete, iface.Name, iface.Origin) {
+		// An opaque type's provided `TryFrom` outside its file
+		// (opaque_bounds.go).
+		return false
+	}
 	for _, table := range c.implsContext() {
 		names, ok := table.Impls[concreteName]
 		if !ok || !names[iface.Name] {
@@ -20169,6 +20174,13 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 		return
 	}
 	if name := concreteTypeName(resolved); name != "" {
+		if c.implementsOnlyByConstruction(resolved, ifaceName, rec.IfaceOrigin) {
+			// Only an opaque type's provided `TryFrom` would meet the
+			// demand, and it counts only in the type's file
+			// (opaque_bounds.go).
+			c.constructionDemandError(resolved, ifaceName, rec)
+			return
+		}
 		// The demand's nominal identity. ImplManifest is keyed by bare name,
 		// so without this a demand for calendar.Error is indistinguishable
 		// from one for random.Error and DetectMissingImpls lets the first
