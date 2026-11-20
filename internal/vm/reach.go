@@ -137,8 +137,9 @@ type reachWalk struct {
 	// held memoizes heldTypes by type and by whether the value is
 	// rendered.
 	held map[heldKey]heldTypes
-	// effects collects what Effects reports; nil for Unretained's walk.
-	effects map[string]bool
+	// effects and unbounded collect what Effects reports; nil for
+	// Unretained's walk.
+	effects, unbounded map[string]bool
 	// parent, when set, records for each function the function whose visit
 	// first reached it; a root and a boot have none. cur is the function
 	// being visited.
@@ -407,7 +408,9 @@ func (w *reachWalk) visit(f *ir.Func) {
 		for _, in := range b.Instrs() {
 			w.at = in
 			if w.effects != nil {
-				if e := w.m.effectOf(in, f.Name()); e != "" {
+				if e, unbounded := w.m.effectOf(in, f.Name()); unbounded {
+					w.unbounded[e] = true
+				} else if e != "" {
 					w.effects[e] = true
 				}
 			}
