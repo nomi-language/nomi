@@ -53,12 +53,9 @@ const (
 	viaStdRecvOwner       callRoute = "typeQualCall, stdRecvOwnerPlan: the program's impl over a std container by the owner's spelling"
 	viaStdIfaceDefault    callRoute = "typeQualCall, stdIfaceDefaultCall: a std interface's default by the owner's spelling"
 
-	// stdPick choosing among several std overloads by the operands' kinds,
-	// by the route that asks it.
-	viaPickStdIface       callRoute = "stdPick among overloads by operand kinds, in stdIfacePlan"
-	viaPickStdMethod      callRoute = "stdPick among overloads by operand kinds, in stdMethodCallPlan"
-	viaPickStdModuleIface callRoute = "stdPick among overloads by operand kinds, in stdModuleIfacePlan"
-	viaPickStdModuleType  callRoute = "stdPick among overloads by operand kinds, in stdModuleTypePlan"
+	// stdPick choosing among several std overloads by the operands' kinds
+	// in stdIfacePlan, the one call route that still picks.
+	viaPickStdIface callRoute = "stdPick among overloads by operand kinds, in stdIfacePlan"
 )
 
 // callRoutes is every callRoute, with whether it is held to a maximum
@@ -82,9 +79,6 @@ var callRoutes = map[callRoute]bool{
 	viaStdRecvOwner:       true,
 	viaStdIfaceDefault:    true,
 	viaPickStdIface:       true,
-	viaPickStdMethod:      true,
-	viaPickStdModuleIface: true,
-	viaPickStdModuleType:  true,
 }
 
 // A call route census class is its route and where the call comes from:

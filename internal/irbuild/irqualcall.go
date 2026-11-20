@@ -41,8 +41,8 @@ import (
 // how qualEmit appends the call.
 //
 // A PLAN RATHER THAN AN IMMEDIATE BUILD, because the operands are lowered
-// BEFORE the callee is selected — `stdPick` chooses on the operand kinds — and
-// a plan keeps "what did we resolve" separate from "what do we append".
+// BEFORE the callee is selected (irQualArgs), and a plan keeps "what did we
+// resolve" separate from "what do we append".
 type irQualPlan struct {
 	// token is the declaration this package identifies the callee by, in
 	// `irCalleeSym`'s sense: a `*stdFunc`, a `*fileFunc` or an `*implItem`,
@@ -82,8 +82,10 @@ type irQualPlan struct {
 // irQualArgs is the call's operands, lowered once.
 //
 // LOWERED BEFORE THE CALLEE IS SELECTED, which is forced rather than chosen:
-// `stdPick` resolves an overload set on the operand kinds, and `byIface`
-// needs the RECEIVER's kind to find the implementation at all. So this
+// the routes after the record's choose by the operands' kinds (`byIface`
+// needs the RECEIVER's kind to find the implementation at all, and
+// stdIfacePlan picks among its overloads by them), and every route checks
+// the operands against the callee's signature (qualSignature). So this
 // producer cannot ask "is the callee resolvable" before asking "what do the
 // operands lower to", which is the reverse of `bl.call`'s bare-callee order.
 type irQualArgs struct {
@@ -1811,7 +1813,7 @@ func (bl *irScalarBuilder) stdModuleIfaceCall(t *ast.Call, mod, iface, method st
 	// this file declares under the name.
 	plan := bl.ifaceImplPlanOf(t, args, stdIfaceImplKey(analysis.StdType{Module: "std/" + mod, Name: iface}), method)
 	if plan == nil {
-		plan = bl.stdModuleIfacePlan(t, args, mod, iface, method)
+		plan = bl.stdModuleIfacePlan(t, args)
 	}
 	if plan == nil {
 		// A default no impl of the receiver writes
@@ -1880,19 +1882,15 @@ func (bl *irScalarBuilder) ifaceImplPlanOf(t *ast.Call, args irQualArgs, key, me
 	return bl.qualSiblingIfaceImplPlan(t, args, recv.def, method, key)
 }
 
-// stdModuleIfacePlan plans the call of std module mod's own impl of its
-// interface iface for a std receiver, from that module's functions only.
-func (bl *irScalarBuilder) stdModuleIfacePlan(t *ast.Call, args irQualArgs, mod, iface, method string) *irQualPlan {
+// stdModuleIfacePlan plans the call of a std impl of a std module's
+// interface for a std receiver (`json.ToJson.to_json(5)`): the function
+// the call's record names (recordedStdFunc), whatever this file binds the
+// interface's name to.
+func (bl *irScalarBuilder) stdModuleIfacePlan(t *ast.Call, args irQualArgs) *irQualPlan {
 	if bl.g.std == nil {
 		return nil
 	}
-	var fs []*stdFunc
-	for _, f := range bl.g.std.byIface[iface+"."+method][args.kinds[0]] {
-		if f.module == mod {
-			fs = append(fs, f)
-		}
-	}
-	f := bl.pickedByKinds(t, viaPickStdModuleIface, fs, args.kinds)
+	f := bl.recordedStdFunc(t)
 	p := bl.stdFuncPlan(t, args, f)
 	if p == nil {
 		p = bl.shadowedIfacePlan(t, args, f)
@@ -1920,7 +1918,7 @@ func (bl *irScalarBuilder) stdModuleOwnerCall(t *ast.Call, mod, owner, method st
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	args := bl.irQualLowerArgs(t)
-	plan := bl.stdModuleTypePlan(t, args, mod, owner, method)
+	plan := bl.stdModuleTypePlan(t, args)
 	if plan == nil {
 		return ir.NoTemp, kindInvalid, false, false, true
 	}
@@ -1929,22 +1927,14 @@ func (bl *irScalarBuilder) stdModuleOwnerCall(t *ast.Call, mod, owner, method st
 }
 
 // stdModuleTypePlan resolves `mod.Type.method(args)` for a stdlib module
-// `mod`: the overloads of `Type.method` that module declares, picked by the
-// operand kinds (stdPick).
-func (bl *irScalarBuilder) stdModuleTypePlan(t *ast.Call, args irQualArgs, module, owner, method string) *irQualPlan {
+// `mod`: the function of that module's the call's record names
+// (recordedStdFunc), so a declaration of the same spelling elsewhere
+// cannot capture it.
+func (bl *irScalarBuilder) stdModuleTypePlan(t *ast.Call, args irQualArgs) *irQualPlan {
 	if bl.g.std == nil || !args.ok {
 		return nil
 	}
-	var fs []*stdFunc
-	for _, f := range bl.g.std.byType[owner+"."+method] {
-		if f.module == module {
-			fs = append(fs, f)
-		}
-	}
-	if len(fs) == 0 {
-		return nil
-	}
-	return bl.stdFuncPlan(t, args, bl.pickedByKinds(t, viaPickStdModuleType, fs, args.kinds))
+	return bl.stdFuncPlan(t, args, bl.recordedStdFunc(t))
 }
 
 // resolvedOwnerPlan calls the function the checker resolved fa to (its

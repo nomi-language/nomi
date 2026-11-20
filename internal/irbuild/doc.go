@@ -245,8 +245,12 @@
 // (`stdRecvRecordedAt`, the on-demand registration `stdRecvImplAt`), and
 // `stdRecvOwnerPlan`, which `typeQualCall` tries before the container
 // routes, plans from the record first (`recordedImplPlan`). A std
-// function is the one of its identity
-// (`stdFuncByID`). The plan is built by the code each kind of function
+// function is the one of its identity (`stdFuncByID`), and so is the one
+// a call qualified through a std module reaches (`mod.Type.method`,
+// `mod.Iface.method`: `stdModuleTypePlan`, `stdModuleIfacePlan`) and an
+// overloaded std spelling's (`stdMethodCallPlan`), each read through
+// `recordedStdFunc`; only `stdIfacePlan` still picks among std's
+// overloads by the operands' kinds (`stdPick`). The plan is built by the code each kind of function
 // already had: `implItemPlan` for this gen's item, `siblingInstanceItemPlan`
 // for another gen's generic instance, `siblingSitePlan` and
 // `siblingOwnerPlanFor` for another file's, `callerItemPlan` for a

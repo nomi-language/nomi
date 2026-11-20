@@ -80,6 +80,24 @@ fn main()
 end`, "3\nP4\nP5\n6\n1,2\n")
 }
 
+// A std interface named through its module, beside the file's own
+// interface of its name, over a std receiver whose impl that module
+// declares: the call is the impl its record names (stdModuleIfacePlan),
+// not the file's interface.
+func TestStdModuleQualified_AStdImplBesideALocalInterfaceOfItsName(t *testing.T) {
+	verifyLambdaProgram(t, `import
+  std::io
+  std::json
+end
+interface ToJson
+  fn to_json(value: self) -> String
+end
+fn main()
+  io.print(json.ToJson.to_json(5))
+  io.print(json.ToJson.to_json("x"))
+end`, "5\n\"x\"\n")
+}
+
 // A std interface named through its module in a file that declares its own
 // type of the interface's name is still the module's interface: the local
 // `struct DateParts` (or `ToJson`, `FromJson`) takes the bare name, and its
