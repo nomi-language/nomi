@@ -517,9 +517,11 @@
 // tuple's lexicographic chain (`tupleRankedCompare`); by any other impl,
 // a call of the compare the record names (`rankedCompare`) and a test of
 // the rank of the Ordering it answers. An ordering by dispatch, over
-// interface values, has no arm: one written over them is a checker error
-// (spec §12 *Interface values*), and one reaches the switch only in a
-// generic body instantiated at an interface value, which declines.
+// interface values, has no arm: one written over them, and a generic call
+// that would instantiate one at an interface type, are checker errors
+// (spec §12 *Interface values*). Only the instance a generic refinement's
+// declaration check types at its bounds' interfaces reaches the switch,
+// for the rule's effect walk, and declines.
 //
 // The arithmetic, bitwise and shift operators are one switch on the
 // record (`arithmetic`, iruseroperator.go), and so is a prefix `~~~`

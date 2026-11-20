@@ -208,9 +208,14 @@ type checker struct {
 	// openBounds each interface bound checked against a type that still
 	// held one; closeOpenVariables closes the variables left unsolved
 	// against them (closed_vars.go). closing is set while it does.
-	vars              []*TypeVar
-	openBounds        []openBound
-	closing           bool
+	vars       []*TypeVar
+	openBounds []openBound
+	closing    bool
+	// ruleWitness is set while recordRefinementRuleCheck types a generic
+	// refinement's `try_from` at its bounds' interfaces, a witness that
+	// stands for every implementor and is never run, so the rule for an
+	// interface type at a bound (checkExistentialBound) does not hold it.
+	ruleWitness       bool
 	fileTypeSymbols   map[string]*Symbol   // file-local type definitions (struct/enum/type/typealias/interface) by name; populated by checkVisibilityConsistency for the visibility check, bypassing the variant-shadowed scope
 	fileEnumDecls     map[string][]*Symbol // every enum this file declares, block-local ones included, by name; built on first use by enumDeclSymbol
 	fileStructDecls   map[string][]*Symbol // every struct this file declares, block-local ones included, by name; built on first use by structDeclSymbol
@@ -12131,6 +12136,11 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	if concreteName == "" {
 		return true
 	}
+	if c.implementsOnlyByConstruction(concrete, iface.Name, iface.Origin) {
+		// An opaque type's provided `TryFrom` outside its file
+		// (opaque_bounds.go).
+		return false
+	}
 	for _, table := range c.implsContext() {
 		names, ok := table.Impls[concreteName]
 		if !ok || !names[iface.Name] {
@@ -20169,6 +20179,13 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 		return
 	}
 	if name := concreteTypeName(resolved); name != "" {
+		if c.implementsOnlyByConstruction(resolved, ifaceName, rec.IfaceOrigin) {
+			// Only an opaque type's provided `TryFrom` would meet the
+			// demand, and it counts only in the type's file
+			// (opaque_bounds.go).
+			c.constructionDemandError(resolved, ifaceName, rec)
+			return
+		}
 		// The demand's nominal identity. ImplManifest is keyed by bare name,
 		// so without this a demand for calendar.Error is indistinguishable
 		// from one for random.Error and DetectMissingImpls lets the first
@@ -20202,6 +20219,7 @@ func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName s
 	}
 	for tp, boundConcrete := range subs {
 		for _, bound := range tp.Bounds {
+			c.checkExistentialBound(boundConcrete, bound, rec)
 			c.recordBoundConformanceRecording(boundConcrete, bound.Name, Recording{Pos: rec.Pos, Kind: rec.Kind, Op: rec.Op, IfaceOrigin: bound.Origin})
 		}
 	}

@@ -850,10 +850,13 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 		return false
 	}
 	if concreteIface, ok := concrete.(*InterfaceType); ok {
-		// An interface value satisfies its own interface, and Equatable and
-		// Hashable whatever it holds (existentialSatisfies).
-		return sameNominalIdentity(concreteIface.Origin, concreteIface.Name, iface.Origin, iface.Name) ||
-			!concreteIface.DefaultSelf && iface.Name != "Debug" && existentialSatisfies(concreteIface, iface.Name, iface.Origin)
+		// A default's `self` meets its own interface. An interface value
+		// meets a bound by the one rule for an interface type at a bound
+		// (existentialMeets).
+		if concreteIface.DefaultSelf || iface.Name == "Debug" {
+			return sameNominalIdentity(concreteIface.Origin, concreteIface.Name, iface.Origin, iface.Name)
+		}
+		return existentialMeets(concreteIface, iface)
 	}
 	if iface.Name == "Struct" {
 		return isStructShaped(concrete)

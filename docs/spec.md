@@ -999,8 +999,12 @@ such as `where T: Hashable` accepts a `Result<Int, Infallible>`. It is what
 a lambda's result leaves open against an interface (§7 *Lambdas*).
 
 **`Codepoint`** is a Unicode scalar value, with a literal for ASCII (§3
-*Codepoint literals*). There is no character type: one character of text is
-a `String` of length 1.
+*Codepoint literals*). std declares it as an opaque validated type,
+`pub opaque type Codepoint Int64 when ...` (*Validated types*), whose rule
+admits `0` through `0x10FFFF` except the surrogates `0xD800` through
+`0xDFFF`, so every Codepoint is one: `Int.to_codepoint(n)` answers `None`
+for an Int the rule refuses. There is no character type: one character of text is a
+`String` of length 1.
 
 **`Byte`** is a value from 0 to 255, and `Bytes` an immutable byte sequence,
 the boundary type for Go's `[]byte`. `Byte` is not a number: it has no
@@ -2073,6 +2077,15 @@ end
 Opacity restricts these operations and nothing else. An opaque type
 satisfies every interface a transparent one would, at bounds and as an
 interface value: `Struct`, `Distinct<T>`, `Debug`, `Display`, `Equatable`.
+The one exception is the `TryFrom` the compiler provides for it, which
+builds a value and so is construction: outside the file it counts toward
+no bound, so a generic call bounded by `TryFrom<Int>` at the type, an
+impl whose `where` needs it, a conversion to a `TryFrom<Int>` value and
+`TryFrom.try_from(n)` where the type is expected are each an error that
+the type lacks the impl, at a bound
+``Percent does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``,
+with the help ``'Percent' is opaque, and its construction is private to its defining module: the `try_from` its rule provides builds a value, so its `TryFrom` impl counts only there; use an exported constructor function``.
+A `TryFrom` impl the file writes itself counts everywhere.
 Its automatic `Debug` renders `<opaque T>`, inside and outside its file. An
 interface default that takes `self` apart or builds one does not apply to an
 opaque type implemented outside its file; that impl writes the function
@@ -8140,6 +8153,22 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   whose hint writes a type parameter instead: `fn less<T>(a: T, b: T) -> Bool
   where T: Comparable`. `==` and `!=` are no such use, since every interface
   value has equality (above).
+- An interface type meets a bound `T: I` when a generic body could call
+  every function of `I` on its values: the language defines `I` across
+  implementors, as it does `Debug`, and `Equatable` and `Hashable` by
+  comparing and hashing the held values (above), or the type holds `I` and
+  no function of `I` needs the implementor's own type by the rule above.
+  `Display` is met by a `Display` value. `Comparable` is met by no interface
+  type, since `compare` takes two `self` arguments: with `fn lt<T>(a: T, b:
+  T) -> Bool where T: Comparable`, `lt(x, y)` over two `Comparable` values,
+  `[x] < [y]` (List's ordering is bounded by its elements') and `Iter.sort`
+  over a `List<Comparable>` are each an error at the instantiation: ``
+  `Comparable` does not meet the bound `Comparable`, since
+  `Comparable.compare` cannot be called on a `Comparable` value: its 2
+  `self` arguments must be one implementing type, and `Comparable` values
+  may hold different ones ``, whose help orders values of one type or by a
+  key of one type (`Iter.sort_by`). An interface of the program's with a
+  function of two `self` arguments is met by no interface type the same way.
 - A generic function that instantiates itself at an ever-growing type (`fn
   grow<T>(x: T)` calling `grow(Box{inner: x})`) is a compile error at that call
   (§4 *Generics*).
@@ -8276,6 +8305,10 @@ end
 A `type` with no rule anywhere, `type Plain Int`, has no `TryFrom`:
 `load` at a `Plain` is
 ``Plain does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
+For an opaque type the impl the compiler supplies is construction, so it
+counts only in the type's file and its partner test (§4 *Opaque distinct
+types*); outside them, `load` at a `Codepoint` is
+``Codepoint does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
 
 ### Display and Debug
 

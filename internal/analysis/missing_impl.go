@@ -854,9 +854,14 @@ func (c *checker) boundError(line, col int, concrete Type, bound *InterfaceType,
 			"annotate the binding this value comes from with its whole type, as in `r: Result<Int, String> = Ok(1)`, or a lambda's parameters and result, as in `f: (Int) -> Result<Int, String> = fn x -> Ok(x)`"))
 		return true
 	}
-	c.report(TypeError{Line: line, Col: col, EndLine: end.EndLine, EndCol: end.EndCol, Message: fmt.Sprintf(
+	e := TypeError{Line: line, Col: col, EndLine: end.EndLine, EndCol: end.EndCol, Message: fmt.Sprintf(
 		"%s does not implement %s (required by `where %s: %s`)",
-		concrete, c.shownInterfaceFor(concrete, boundAt(bound, param, concrete), true), param, c.shownInterfaceFor(concrete, bound, true))}.WithHint(c.boundHelp(concrete, bound)))
+		concrete, c.shownInterfaceFor(concrete, boundAt(bound, param, concrete), true), param, c.shownInterfaceFor(concrete, bound, true))}
+	if why, ok := c.withConstructionReason(e, concrete, bound); ok {
+		c.report(why)
+		return true
+	}
+	c.report(e.WithHint(c.boundHelp(concrete, bound)))
 	return true
 }
 
