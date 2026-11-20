@@ -51,6 +51,33 @@ func TestSession_EvaluatesInTheStoppedFrame(t *testing.T) {
 	h.check("eval")
 }
 
+// An expression that calls a function whose cost grows with its argument
+// is refused before it runs, as unbounded and not as an effect, and the
+// override runs it.
+func TestSession_AnUnboundedExpressionIsRefusedAsUnbounded(t *testing.T) {
+	h := newHarness(t)
+	h.start(false, runConfig("eval.nomi"))
+	h.breakAt("eval.nomi", 33)
+	h.configure()
+	thread := h.stopped()
+	top := h.stack(thread)[0]
+	if body := h.eval(top, "watch", "String.repeat(label, 3)"); body["result"] != nil {
+		t.Errorf("the watch ran: %v", body)
+	}
+	refused := h.log.String()
+	ran := h.eval(top, "watch", "String.repeat(label, 3) // allow effects")
+	h.do("continue", thread)
+	h.wait("terminated")
+	h.disconnect()
+	want := "not run, because the expression calls strings.String.repeat, whose cost grows with its argument, so it may not finish."
+	if !strings.Contains(refused, want) || strings.Contains(refused, "which is an effect") {
+		t.Errorf("the refusal does not read %q:\n%s", want, refused)
+	}
+	if ran["result"] != `"ptptpt"` {
+		t.Errorf("with the override, the watch = %v, want \"ptptpt\"", ran)
+	}
+}
+
 // A tuple's children are named by the ordinals that read them, a named
 // tuple's too, and an item past the twentieth by its index. A watch of an
 // ordinal path is read from the frame with nothing compiled: its type is the

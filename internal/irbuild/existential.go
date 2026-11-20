@@ -575,7 +575,7 @@ func (g *gen) bindsImpl(d *ifaceDef, k kind, kt analysis.Type) bool {
 	// module, so neither index below holds it, and without this every boxing
 	// site would answer that no impl of Display is lowered for Int, on a
 	// program the checker accepted. See debugerased.go.
-	if g.bindsStdScalarImpl(d, k) {
+	if g.bindsStdSharedImpl(d, k) {
 		return true
 	}
 	if d.stdOrigin != "" {

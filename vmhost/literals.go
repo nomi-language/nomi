@@ -144,8 +144,12 @@ func (p *Program) checkLiteral(m *vm.Machine, site irbuild.LiteralSite) (d front
 		return d, true, nil
 	}
 	label := literalLabel(site.Text)
-	if effects := m.Effects(f); len(effects) > 0 {
-		return fail(fmt.Sprintf("%s cannot be checked at compile time: its handler has effects (%s)", label, strings.Join(effects, "; ")), literalHint(site.Text))
+	found := m.Effects(f)
+	if len(found.Effects) > 0 {
+		return fail(fmt.Sprintf("%s cannot be checked at compile time: its handler has effects (%s)", label, strings.Join(found.Effects, "; ")), literalHint(site.Text))
+	}
+	if len(found.Unbounded) > 0 {
+		return fail(fmt.Sprintf("%s cannot be checked at compile time: its handler calls a function whose cost grows with its argument (%s)", label, strings.Join(found.Unbounded, "; ")), literalHint(site.Text))
 	}
 	lim := vm.Limits{Steps: literalSteps, Deadline: time.Now().Add(literalTime)}
 	v, err := m.Evaluate(context.Background(), f, nil, lim)

@@ -98,24 +98,37 @@ func (g *gen) erasedImplResolves(d *ifaceDef, m *ifaceMethod, recv kind) bool {
 	return true
 }
 
-// bindsStdScalarImpl reports whether the stdlib index names an implementation
-// of every method of d at the scalar kind k.
+// bindsStdSharedImpl reports whether std implements d, one of the shared
+// std defs (stdIfaceDefs: Display, Debug, Comparable), at k, so that a value
+// of k held as d answers every call on it.
 //
 // bindsImpl asks it first: a stdlib impl of a stdlib interface is not an
 // `impl` block in any module, so the impl indexes hold none, and without this
-// a scalar boxed into a std interface would be answered as having no impl.
+// a std value held as a std interface would be answered as having no impl.
 //
-// Every method, not any: a value with one of two methods resolved would trap
-// on the other, and the checker accepted the program.
-func (g *gen) bindsStdScalarImpl(d *ifaceDef, k kind) bool {
-	if d == nil || !d.stdShared || !isScalarKind(k) || len(d.order) == 0 {
+// A function an erased receiver can dispatch needs the implementation the
+// stdlib index names at k, which only a scalar has (erasedImplResolves).
+// Every one, not any: a value with one of two methods resolved would trap
+// on the other, and the checker accepted the program. A function no erased
+// receiver can dispatch (`Comparable.compare`'s second `self`,
+// gapMultiSelf) is refused at its call, as stdProgBinds refuses it for a
+// declared type, so it asks only that std implements it at k: a std type
+// held as Comparable (`x: Comparable = 1.5d`) asks nothing of the value.
+func (g *gen) bindsStdSharedImpl(d *ifaceDef, k kind) bool {
+	if d == nil || !d.stdShared || len(d.order) == 0 || g.std == nil {
 		return false
 	}
 	for _, m := range d.order {
 		if !m.table {
 			return false
 		}
-		if !g.erasedImplResolves(d, m, k) {
+		if !m.dispatchable() {
+			if len(g.std.byIface[d.nomi+"."+m.name][k]) == 0 {
+				return false
+			}
+			continue
+		}
+		if !isScalarKind(k) || !g.erasedImplResolves(d, m, k) {
 			return false
 		}
 	}

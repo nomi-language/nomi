@@ -847,7 +847,7 @@ func (bl *irScalarBuilder) testAssertionBinding(b *ast.Binding, a *ast.Assertion
 // `pipeline values:` block.
 func (bl *irScalarBuilder) testStagesRead(name string) bool {
 	for _, s := range bl.testAfter {
-		if assertsBareName(s, name) {
+		if bl.assertsBareName(s, name) {
 			return true
 		}
 	}
