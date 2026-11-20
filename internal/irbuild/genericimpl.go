@@ -328,8 +328,8 @@ func (g *gen) instanceMeetsWhere(ib *ast.ImplBlock, tpl *genericTemplate, d *typ
 //
 // # Why this arm has to exist
 //
-// genericRefusal already has an arm for a WALLED template (`tpl.why != ""`) and
-// one for a failing type ARGUMENT (genericArgRefusal). Per-instance impl
+// recordedTypeRefusal already has an arm for a WALLED template (`tpl.why !=
+// ""`) and one for a failing type ARGUMENT (partRefusal). Per-instance impl
 // registration creates a third case neither answers: every argument resolves,
 // the template is admitted, and the INSTANCE still declined -- because one of its
 // impl blocks did.

@@ -15,10 +15,10 @@ import (
 // that need five different things:
 //
 //	A  a generic DECLARATION             types.go declModifiers
-//	B  an instantiation at CONCRETE args  sigreason.go genericRefusal
-//	C  an instantiation at a TYPE PARAM   sigreason.go genericRefusal
+//	B  an instantiation at CONCRETE args  sigreason.go recordedTypeRefusal
+//	C  an instantiation at a TYPE PARAM   sigreason.go recordedTypeRefusal
 //	D  a BARE type parameter              sigreason.go
-//	E  a STDLIB generic named type        sigreason.go genericRefusal
+//	E  a STDLIB generic named type        sigreason.go recordedTypeRefusal
 //
 // This file is A and B. D is a generic FUNCTION's type parameter and belongs to
 // the dictionary seam dict.go implements. E is `Channel<Int>` and
@@ -303,7 +303,7 @@ func (g *gen) genericInstance(tpl *genericTemplate, args []kind, types []analysi
 		if a.tag == tagTypeParam {
 			// Population C. `Box<T>` inside a generic FUNCTION has no concrete
 			// argument, so there is nothing to monomorphize at. Declining
-			// leaves genericRefusal's `generic type` to name it.
+			// leaves recordedTypeRefusal's `generic type` to name it.
 			return kindInvalid, false
 		}
 	}
