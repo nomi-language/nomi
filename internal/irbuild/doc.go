@@ -880,9 +880,9 @@
 // construct's own panic on a kind built from held parts that its predicate
 // refuses (a Set or Maybe over a held element, a List of a spread's held
 // elements, a map update's entries). Held are a lowered value's kind; a
-// lowered body's result once the diverged marker is replaced by the kind
-// its returns settled (a lambda, a `concurrent` body, an `if` or `case`
-// used for its value); a name a pattern binds from a held value; a held
+// lowered body's result, the kind the checker's records give it (a
+// lambda, a `concurrent` body, an `if` or `case` used for its value); a
+// name a pattern binds from a held value; a held
 // signature's parameters and result (a sibling's, a std body's, a callee's
 // defaulted parameter); and the checker's type of a value the program
 // holds, projected (project, typeOf): a capture's or a function
@@ -927,7 +927,7 @@
 //
 // The domain guards that remain ask what the entry did not hold: a kind
 // joined from operands that differ (a map literal's entries), an instance
-// that may fail to form (genStructInstance, listResultKind), a probe that
+// that may fail to form (genStructInstance, a List function's Maybe), a probe that
 // takes another route, and the gen-level destructure's own refusals. A
 // marker, std's own (`ChannelClosed`) among them, is a retained leaf
 // (irRetainedMarker), so it passes each narrower predicate as any leaf
@@ -1549,10 +1549,19 @@
 // checker's type of the source node it stands for (`carryType`, which
 // `recordedType` reads): the lambda a capture or a partial stands for
 // takes the capture's type, a partial's entry the capture's too, and the
-// closure of a nested `fn` its symbol's. Where such a node has no record
-// and carries none, a block takes its tail's kind and a region, a lambda
-// and a `concurrent` body decline; `noteUnrecordedKind` counts each such
-// site by family and by why it has no record, held by
+// closure of a nested `fn` its symbol's; the call a piped stage is lowered
+// as takes the pipe's type, a literal's join of its spreads the literal's,
+// the `List.concat` a List `+` is lowered as the operator's, and the call
+// a function value's body makes the result of the reference's function
+// type (`carryRefResult`). A List, Map or Vector function's call takes its
+// result from its record (listCallPlan, mapCallPlan, vectorCallPlan), and
+// a literal with spreads its kind (`literalKind`). Where such a node has no
+// record and carries none, a block takes its tail's kind, a List, Map or
+// Vector function's call its row's result (listResultKind, mapResultKind,
+// vectorResultKind: a std interface's thunk for a held type, which stands
+// for no source node), and a region, a lambda, a `concurrent` body and a
+// literal with spreads decline; `noteUnrecordedKind` counts each such site
+// by family and by why it has no record, held by
 // `maxUnrecordedKindSites`. Every other expression's kind is
 // computed bottom-up as it is lowered, from its operands, its callee's
 // signature and its declarations. An empty

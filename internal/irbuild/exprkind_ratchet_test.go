@@ -46,9 +46,11 @@ import (
 // (recordedKind, settledKind), so for them the comparison holds by
 // construction (a lambda's parameter kinds are still computed and
 // compared). A node the builder writes carries the type of the source it
-// stands for (carryType). Where such a node has no record, a block
-// computes its kind from its tail and the others decline, and
-// maxUnrecordedKindSites counts the site. The verifier still holds every
+// stands for (carryType). A List, Map or Vector function's call reads its
+// result, and a literal with spreads its kind, from the record too. Where
+// such a node has no record, a block computes its kind from its tail, a
+// List, Map or Vector call takes its row's result, and the others decline,
+// and maxUnrecordedKindSites counts the site. The verifier still holds every
 // other node type.
 //
 // The classes the other populations reach and this one does not are held
@@ -70,7 +72,14 @@ var maxExprKindSites = map[exprKindClass]int{
 // a node the builder writes carries the record of the source it stands
 // for (carryType), as a lambda a capture, a partial or a nested `fn`
 // stands for does. A class with no entry is held at 0.
-var maxUnrecordedKindSites = map[string]int{}
+var maxUnrecordedKindSites = map[string]int{
+	// A std interface's thunk for a held type (stdProgThunk) calls the
+	// interface's function, `Contains.contains(%0, %1)` for a Map, from no
+	// source node; the checker records no type for it, so the Map
+	// function's result is its row's (mapResultKind). Recording it needs
+	// the checker's signature of the interface's function at the held type.
+	exprKindUnrecordedPrefix + "Map result: " + string(noRecordBuilt): 1,
+}
 
 // exprKindRatchet holds the expression kind census to maxExprKindSites,
 // for every class knownExprKindClasses lists, and to maxUnrecordedKindSites,

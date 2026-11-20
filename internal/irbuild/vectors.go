@@ -167,7 +167,8 @@ func vectorElem(k kind) (kind, bool) {
 
 // --- the call arm ------------------------------------------------------------
 
-// vectorResultKind is the kind a row's result string names.
+// vectorResultKind is the kind a row's result string names, for a Vector
+// function's call with no record (vectorCallPlan).
 func (g *gen) vectorResultKind(tag string, vk, elem kind, at ast.Node) (kind, bool) {
 	switch tag {
 	case "vector":

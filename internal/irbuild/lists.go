@@ -118,7 +118,8 @@ func (g *gen) elemOrders(k kind, at ast.Node) bool {
 	return (k == kindInt || k == kindFloat) && g.compareResolves(at, k, stdEnumKind(stdEnumOrdering))
 }
 
-// listResultKind turns a listFn's result tag into a kind.
+// listResultKind turns a listFn's result tag into a kind, for a List
+// function's call with no record (listCallPlan).
 func (g *gen) listResultKind(tag string, elem, recv kind, at ast.Node) (kind, bool) {
 	switch tag {
 	case "list":
