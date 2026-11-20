@@ -13,9 +13,9 @@ import (
 // debugImplClasses) the programs TestIRGolden_RecordsMatchTheVM runs
 // reach. Each count only goes down. The counts were the same with the
 // artifact cache empty, warm and off. Over `nomi test tests` and `nomi
-// test std` the held classes had 45, 0, 11 and 8 sites: the 45 are std's
-// own `//!` lines whose typed literal's failure renders an error another
-// std module declares (literalRender).
+// test std` the held classes had 0, 0, 11 and 8 sites
+// (TestLiteralRender_StdCalendarCasesReadTheRecord holds the first for
+// std/calendar's `//!` lines).
 //
 //   - "no checker type": a part whose checker type the renderer does not
 //     have where it names the part's body, chosen by its kind.
