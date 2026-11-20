@@ -336,10 +336,9 @@
 // [Machine.Effects] answers what stops a function being run where nothing
 // may act on the world and the run must end: a refinement rule, a typed
 // literal's handler, a checked literal's `check`, an editor's evaluation
-// and a debugger's (evaluate.go, debugeval.go). An effect is a read or
-// write of the running app's fields, Context or scope, or a crossing into
-// Go that its declaration does not mark pure. Purity is declared beside
-// each crossing:
+// and a debugger's (evaluate.go, debugeval.go). An effect is a crossing
+// into Go that its declaration does not mark pure. Purity is declared
+// beside each crossing:
 // an intrinsic's entry in the intrinsic table (`intrinsic.pure`, vm.go),
 // and a stdlib adapter's row in internal/stdlibbindings (`Binding.Pure`),
 // which `go generate ./internal/stdlibadapters` carries into the
@@ -352,7 +351,14 @@
 // interrupted and the evaluation's steps bound only the size of what it
 // builds, so the same walk reports each call into one apart from the
 // effects (`Effects.Unbounded`), and each of those callers refuses it with
-// its own message; no intrinsic is unbounded. A debug machine reads the
+// its own message; no intrinsic is unbounded. Reading an app field, or
+// replacing one with `with`, is no effect: the field is an input the
+// caller did not write. The walk reports each field read or replaced apart
+// (`Effects.AppFields`, appFieldOf, which OutsideWalk.Uses spreads back
+// along the capability walk's edges for an editor's hover),
+// since code run with no app (a rule, a literal, an editor's evaluation)
+// has none to read; a debugger's evaluation reads the app of the frame it
+// stopped in (rt.WithAppOf). A debug machine reads the
 // pure mark to run a pure crossing again in a replay instead of recording
 // it (debugtravel.go). TestPureCrossing_ReadsTheDeclarations and
 // TestUnboundedCrossing_ReadsTheDeclarations hold the lookups to the

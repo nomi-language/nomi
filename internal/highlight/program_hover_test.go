@@ -271,6 +271,77 @@ func TestProgramHoverEndsWithWhatAFunctionReaches(t *testing.T) {
 	}
 }
 
+// appFieldSrc is a block whose entry calls a function of another tab that
+// reads an app field through a function of its own, and reaches std::fs.
+const appFieldSrc = `// FILE: main.nomi
+import
+    std::io
+    app.App
+    store
+end
+
+pub fn boot() -> Result<App, String>
+    Ok(App{dir: "notes", limit: 3})
+end
+
+fn main()
+    io.print(store.load("notes.txt"))
+end
+
+// FILE: app.nomi
+pub struct App
+    dir: String
+    limit: Int
+end
+
+// FILE: store.nomi
+import
+    std::fs
+    app.App
+end
+
+pub fn load(path: String) -> String
+    read(path) |> String.trim()
+end
+
+fn read(path: String) -> String
+    fs.read_text("${App.dir}/${path}") |> Result.with_default("")
+end
+
+// FILE: notes/notes.txt
+Buy milk.
+`
+
+// The tour's editors end a hover on a function that reads an app field,
+// and on a call of one, with the fields it uses, after what it reaches, as
+// the language server does, and mark no token for it: the call that
+// reaches std::fs is marked for that, and nothing else is.
+func TestProgramHoverSaysWhichAppFieldsAFunctionUses(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	reached, err := vmhost.ReachedMarked(appFieldSrc, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	prog := highlight.AnalyzeProgram(appFieldSrc, t.TempDir(), std.Shared())
+	const lines = "\n\nReaches `std::fs` through `read`.\n\nUses `App.dir`."
+	if got := prog.HoverIn("main.nomi", 12, colOf(t, prog, "main.nomi", 12, "load"), reached); !strings.HasSuffix(got, lines) {
+		t.Errorf("hover on store.load = %q; want it to end with %q", got, lines)
+	}
+	if got := prog.HoverIn("store.nomi", 6, colOf(t, prog, "store.nomi", 6, "load"), reached); !strings.HasSuffix(got, lines) {
+		t.Errorf("hover on fn load = %q; want it to end with %q", got, lines)
+	}
+	if got := prog.HoverIn("main.nomi", 7, colOf(t, prog, "main.nomi", 7, "boot"), reached); strings.Contains(got, "Uses") {
+		t.Errorf("hover on fn boot = %q; want no line of app fields", got)
+	}
+	f, _ := prog.File("store.nomi")
+	got := outsideTokens(f.Source, prog.SemanticTokensIn("store.nomi", reached))
+	if want := map[[2]int]string{{6, 8}: "load", {7, 5}: "read", {10, 4}: "read", {11, 8}: "read_text"}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("store.nomi marks %v as reaching outside; want %v", got, want)
+	}
+}
+
 // What a call reaches is worked out once per source and costs what loading
 // the block costs; this logs it for a block the size of the tour's.
 func TestProgramHoverReachCost(t *testing.T) {

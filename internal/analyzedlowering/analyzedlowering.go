@@ -56,12 +56,16 @@ type Found struct {
 // last byte). A site that is no call in source, such as a `go` binding's
 // declaration, is a point: its End is its start. Text is the Markdown a
 // hover on it shows: what it reaches and whether nomi.toml's lists allow
-// it (capability.ReachedLine, capability.FunctionReach).
+// it (capability.ReachedLine, capability.FunctionReach). Uses marks a
+// function's, or its call's, line of the app fields it uses
+// (capability.UsesLine) instead: a hover shows it, and no token is marked
+// for it, since an app field is an input and reaches nothing.
 type Reached struct {
 	Path            string
 	Line, Col       int
 	EndLine, EndCol int
 	Text            string
+	Uses            bool
 }
 
 // CheckFunc is the lowering Check runs.

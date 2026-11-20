@@ -221,6 +221,9 @@ type OutsideWalk struct {
 	order   []*ir.Func
 	edges   map[*ir.Func][]reachEdge
 	holders []*ir.Func
+	// uses is the app fields each function's own body reads or replaces
+	// (appFieldOf), which Uses spreads back along the edges.
+	uses map[*ir.Func][]string
 	// roots is each function the walk started from, a boot among them, in
 	// position order, as an edge from nowhere of the kind that reached it
 	// (Tree).
@@ -260,14 +263,7 @@ type FuncReached struct {
 // backward along the edges from the functions holding its calls.
 func (o *OutsideWalk) Reaches(key func(call int) string) []FuncReach {
 	callers := o.callers()
-	sites := map[*ir.Func][]ir.Pos{}
-	for _, f := range o.order {
-		for _, e := range o.edges[f] {
-			if (e.kind == EdgeCall || e.kind == EdgeValue) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
-				sites[e.to] = append(sites[e.to], e.at.Pos())
-			}
-		}
-	}
+	sites := o.sites()
 	var keys []string
 	byKey := map[string][]int{}
 	for i := range o.Calls {
@@ -307,6 +303,71 @@ func (o *OutsideWalk) Reaches(key func(call int) string) []FuncReach {
 		if r := reached[f]; len(r) > 0 {
 			slices.SortFunc(r, func(a, b FuncReached) int { return a.Call - b.Call })
 			out = append(out, FuncReach{Func: f, Reached: r, Sites: sites[f]})
+		}
+	}
+	return out
+}
+
+// sites is, for each function outside std the walk reached, where code
+// outside std calls it or uses it as a value, in the walk's order.
+func (o *OutsideWalk) sites() map[*ir.Func][]ir.Pos {
+	sites := map[*ir.Func][]ir.Pos{}
+	for _, f := range o.order {
+		for _, e := range o.edges[f] {
+			if (e.kind == EdgeCall || e.kind == EdgeValue) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
+				sites[e.to] = append(sites[e.to], e.at.Pos())
+			}
+		}
+	}
+	return sites
+}
+
+// FuncUses is the app fields one function outside std that a walk
+// reached uses (OutsideWalk.Uses).
+type FuncUses struct {
+	Func *ir.Func
+	// Fields is each app field Func reads or replaces, its own body or a
+	// function it can reach, by its name in the app type, sorted.
+	Fields []string
+	// Sites is where code outside std calls Func, or uses it as a value.
+	Sites []ir.Pos
+}
+
+// Uses is each function outside std the walk reached that reads or
+// replaces an app field, or can reach one that does, in position order,
+// with the fields and the places code outside std calls it. As Reaches
+// decides what a function can reach, from one pass backward along the
+// edges from the functions whose bodies use each field. A field is an
+// input, not an outside call: Uses informs, and no list holds it.
+func (o *OutsideWalk) Uses() []FuncUses {
+	byField := map[string][]*ir.Func{}
+	var fields []string
+	for _, f := range o.order {
+		for _, field := range o.uses[f] {
+			if _, seen := byField[field]; !seen {
+				fields = append(fields, field)
+			}
+			byField[field] = append(byField[field], f)
+		}
+	}
+	if len(fields) == 0 {
+		return nil
+	}
+	callers := o.callers()
+	used := map[*ir.Func][]string{}
+	for _, field := range fields {
+		for f := range toward(callers, byField[field]) {
+			if !f.Pos().Stdlib() {
+				used[f] = append(used[f], field)
+			}
+		}
+	}
+	sites := o.sites()
+	var out []FuncUses
+	for _, f := range o.order {
+		if u := used[f]; len(u) > 0 {
+			slices.Sort(u)
+			out = append(out, FuncUses{Func: f, Fields: u, Sites: sites[f]})
 		}
 	}
 	return out
@@ -576,7 +637,7 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 		}
 		return a.Crossing < b.Crossing
 	})
-	walk := &OutsideWalk{order: order, edges: w.edges}
+	walk := &OutsideWalk{order: order, edges: w.edges, uses: w.uses}
 	for _, f := range order {
 		if _, reachedBy := w.parent[f]; !reachedBy {
 			walk.roots = append(walk.roots, reachEdge{to: f, kind: w.kinds[f]})
@@ -617,7 +678,8 @@ type crossing struct {
 func walkOutside(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind EdgeKind, boots []*ir.Symbol, other func(key string) (isOutside bool, std string)) *outsideWalk {
 	m := NewProgram(entry, mods, io.Discard)
 	w := &reachWalk{m: m, seen: map[*ir.Func]bool{}, found: map[string]Unretained{}, rootKind: rootKind,
-		parent: map[*ir.Func]*ir.Func{}, kinds: map[*ir.Func]EdgeKind{}, edges: map[*ir.Func][]reachEdge{}}
+		parent: map[*ir.Func]*ir.Func{}, kinds: map[*ir.Func]EdgeKind{}, edges: map[*ir.Func][]reachEdge{},
+		uses: map[*ir.Func][]string{}}
 	reached, _ := w.run(roots, boots)
 	o := &outsideWalk{m: m, w: w, other: other, reached: reached, order: inOrder(reached), beneath: map[*ir.Func]string{}}
 	callers := map[*ir.Func][]*ir.Func{}
