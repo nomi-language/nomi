@@ -57,9 +57,10 @@ type listFn struct {
 
 // listFuncs is the lowered surface of `impl List<T>`, minus equality.
 //
-// `equal` is absent on purpose and handled separately: its lowering is
-// containerEqualCall (irequality.go), the comparison `==` makes, because
-// std/lists.nomi:125 defines the method AS `a == b`. Giving it a row here would
+// `equal` is absent on purpose and handled separately: it is a call of an
+// Equatable impl the machine computes by shape (machineImpls), which
+// interfaceCall (ifacecall.go) lowers as the comparison `==` makes, because
+// std/lists.nomi defines the method AS `a == b`. Giving it a row here would
 // make it a second encoding of one semantics.
 //
 // Use across tests/: equal? 39 sites, first 4, tail 2,

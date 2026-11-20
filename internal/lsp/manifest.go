@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -171,14 +172,15 @@ func (s *Server) manifestDiagnostics(problems, err error) (map[string][]protocol
 // manifestCompletion is what completes at pos in text, the nomi.toml at
 // uri: a std module's name inside a list of std names; inside
 // [capabilities.deps]' `go` or `go_in_tests`, each dependency whose code
-// binds Go; and as a key under [capabilities.deps.modules], each
-// dependency with its whole entry, what its own files reach, as the fix of
-// a missing entry writes it (Reach.Tightest, analysis.ModuleEntryText). A
-// dependency is a module the project's programs load Nomi files from
-// (vmhost.Reach's Modules), from what they reach (projectReaches), so none
-// is offered while a program does not check, and none the list or table
-// already names. A name is quoted unless the cursor is inside a string; a
-// key's entry replaces its quotes.
+// binds Go; and as a key under [capabilities.self.modules] or
+// [capabilities.deps.modules], each module of the project or dependency
+// with its whole entry, what its own files reach, as the fix of a missing
+// entry writes it (Reach.Entries, analysis.ModuleEntryText). The keys are
+// those the project's programs load files from (Reach.EntryKeys), from
+// what they reach (projectReaches), so none is offered while a program
+// does not check, and none the list or table already names. A name is
+// quoted unless the cursor is inside a string; a key's entry replaces its
+// quotes.
 func (s *Server) manifestCompletion(uri, text string, pos protocol.Position) []protocol.CompletionItem {
 	at := manifestPlaceAt(text, pos)
 	line, lineText, col, lines := at.line, at.lineText, at.col, at.lines
@@ -199,12 +201,13 @@ func (s *Server) manifestCompletion(uri, text string, pos protocol.Position) []p
 				}
 			}
 		}
-	case at.onModuleKey():
+	case at.entryList() != "":
 		kind = protocol.CompletionItemKindFolder
 		if r := reach(); r != nil {
-			entries = r.Tightest().Deps.Modules
-			for _, m := range r.Modules {
-				if analysis.ManifestKeyLine(data, "capabilities", "deps", "modules", m) == 0 {
+			list := at.entryList()
+			entries = r.Entries(list)
+			for _, m := range r.EntryKeys(list) {
+				if analysis.ManifestKeyLine(data, analysis.EntryKeyPath(list, m)...) == 0 {
 					names = append(names, m)
 				}
 			}
@@ -281,8 +284,8 @@ func manifestPlaceAt(text string, pos protocol.Position) manifestPlace {
 
 // list is the capability list whose value holds the place, as a change
 // names it (analysis.ListSelfStd): a list of std names or of modules, or
-// ListDepsModules for a module's entry, whose module is the key. It is ""
-// anywhere else.
+// one of analysis.EntryLists for an entry, whose module is the key. It is
+// "" anywhere else.
 func (at manifestPlace) list() string {
 	switch strings.Join(at.table, ".") {
 	case "capabilities.self":
@@ -303,19 +306,31 @@ func (at manifestPlace) list() string {
 		case "go_in_tests":
 			return analysis.ListDepsGoInTests
 		}
-	case "capabilities.deps.modules":
-		if at.key != "" {
-			return analysis.ListDepsModules
-		}
+	}
+	if list := at.entries(); list != "" && at.key != "" {
+		return list
 	}
 	return ""
 }
 
-// onModuleKey reports whether the place is a key under
-// [capabilities.deps.modules], left of its `=`, where a dependency's path
-// is written.
-func (at manifestPlace) onModuleKey() bool {
-	return strings.Join(at.table, ".") == "capabilities.deps.modules" && at.key == "" && !strings.Contains(at.lineText[:at.col], "=")
+// entries is the list of the table of entries the place is in, one of
+// analysis.EntryLists, or "".
+func (at manifestPlace) entries() string {
+	list, ok := strings.CutPrefix(strings.Join(at.table, "."), "capabilities.")
+	if !ok || !slices.Contains(analysis.EntryLists, list) {
+		return ""
+	}
+	return list
+}
+
+// entryList is the list of the table of entries whose key the place is
+// on, left of its `=`, where a module of the project or a dependency's path
+// is written; "" anywhere else.
+func (at manifestPlace) entryList() string {
+	if at.key != "" || strings.Contains(at.lineText[:at.col], "=") {
+		return ""
+	}
+	return at.entries()
 }
 
 // quoted is the string on the place's line that holds it, without its

@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -122,13 +123,30 @@ go_in_tests = ["example.com/minio"]
 	if err != nil || m.Capabilities == nil || m.Capabilities.Deps == nil || m.Capabilities.Deps.Modules["example.com/pg"] == nil {
 		t.Errorf("deps.modules alone: %+v, %v; want a deps table with the entry", m.Capabilities, err)
 	}
+	// [capabilities.self.modules] is under [capabilities.self]: alone it
+	// gives a self with no std, and its entries; an empty one is a table
+	// with no entries, and self without it has none at all.
+	m, err = ParseManifestData([]byte("[module]\nname = \"app\"\n[capabilities.self.modules]\n\"pricing\" = []\n\"reports::daily\" = [\"std::fs\"]\n"), "m.toml")
+	if err != nil || m.Capabilities == nil || m.Capabilities.Self == nil || m.Capabilities.Deps != nil || len(m.Capabilities.Self.Std) != 0 ||
+		m.Capabilities.Self.Modules["pricing"] == nil || len(m.Capabilities.Self.Modules["pricing"]) != 0 ||
+		fmt.Sprint(m.Capabilities.Self.Modules["reports::daily"]) != "[std::fs]" {
+		t.Errorf("self.modules alone: %+v, %v; want a self table with the two entries", m.Capabilities, err)
+	}
+	m, err = ParseManifestData([]byte("[module]\nname = \"app\"\n[capabilities.self]\nentries_required = true\n\n[capabilities.self.modules]\n"), "m.toml")
+	if err != nil || m.Capabilities.Self.Modules == nil || len(m.Capabilities.Self.Modules) != 0 || !m.Capabilities.Self.EntriesRequired {
+		t.Errorf("an empty self.modules with entries_required: %+v, %v; want the table with no entries, and entries_required", m.Capabilities.Self, err)
+	}
+	m, err = ParseManifestData([]byte("[module]\nname = \"app\"\n[capabilities.self]\nstd = []\n"), "m.toml")
+	if err != nil || m.Capabilities.Self.Modules != nil || m.Capabilities.Self.EntriesRequired {
+		t.Errorf("self with no table of entries: %+v, %v; want no entries and no entries_required", m.Capabilities.Self, err)
+	}
 }
 
 // capsAbout is what the unknown-key error says each key of a capability
 // table holds.
 const (
 	capsAbout = "it holds two tables: [capabilities.self] is what this module's own code may reach, and [capabilities.deps] what the code of the modules it depends on may reach"
-	selfAbout = "`std` lists the std modules this module's own code may reach and `std_in_tests` those its tests may also reach, and `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go"
+	selfAbout = "`std` lists the std modules this module's own code may reach and `std_in_tests` those its tests may also reach, `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go, `entries_required` makes every module of the project have an entry, and [capabilities.self.modules] holds an entry for each of its modules"
 	depsAbout = "`std` and `std_in_tests` list the most std modules any dependency may reach, `go` and `go_in_tests` the dependencies whose Go may run, `entries_required` makes every dependency have an entry, and [capabilities.deps.modules] holds an entry for each dependency"
 )
 
@@ -153,6 +171,14 @@ func TestManifest_CapabilityEntryForms(t *testing.T) {
 			"m.toml:5: [capabilities.deps] std: \"go:strings\" names a Go package; Go is allowed by module, not by package: list the dependency that binds it in go under [capabilities.deps]"},
 		{"a Go package in a module's entry", "[capabilities.deps.modules]\n\"example.com/a\" = [\"go:strings\"]\n",
 			"m.toml:5: [capabilities.deps.modules] \"example.com/a\": \"go:strings\" names a Go package; Go is allowed by module, not by package: list the dependency that binds it in go under [capabilities.deps]"},
+		{"a Go package in an entry of the project's own", "[capabilities.self.modules]\n\"pricing\" = [\"go:strings\"]\n",
+			"m.toml:5: [capabilities.self.modules] \"pricing\": \"go:strings\" names a Go package; Go is allowed by module, not by package: set go = true under [capabilities.self] to let this module's own code bind Go"},
+		{"a name twice in an entry of the project's own", "[capabilities.self.modules]\n\"pricing\" = [\"std::fs\", \"std::fs\"]\n",
+			"m.toml:5: [capabilities.self.modules] \"pricing\" lists std::fs twice"},
+		{"an empty key in the project's entries", "[capabilities.self.modules]\n\"\" = []\n",
+			"m.toml:5: [capabilities.self.modules] has an empty key; write a module as the project's own code imports it, such as \"pricing\""},
+		{"an empty key in the dependencies' entries", "[capabilities.deps.modules]\n\"\" = []\n",
+			"m.toml:5: [capabilities.deps.modules] has an empty key; write a module's path as go.mod requires it"},
 		{"a Go package in go", "[capabilities.deps]\ngo = [\"go:example.com/pg\"]\n",
 			"m.toml:5: [capabilities.deps] go: \"go:example.com/pg\" names a Go package; name the module that binds it, as go.mod writes it, such as \"example.com/pg\""},
 		{"a std module in go_in_tests", "[capabilities.deps]\ngo_in_tests = [\"std::fs\"]\n",
@@ -173,12 +199,12 @@ func TestManifest_CapabilityEntryForms(t *testing.T) {
 			"m.toml:5: [capabilities.self] has no key `stds`; " + selfAbout},
 		{"allow_in_tests in self", "[capabilities.self]\nallow_in_tests = [\"std::io\"]\n",
 			"m.toml:5: [capabilities.self] has no key `allow_in_tests`; " + selfAbout},
-		{"entries_required in self", "[capabilities.self]\nentries_required = true\n",
-			"m.toml:5: [capabilities.self] has no key `entries_required`; " + selfAbout},
+		{"entries in self", "[capabilities.self]\nentries = true\n",
+			"m.toml:5: [capabilities.self] has no key `entries`; " + selfAbout},
 		{"an unknown key in deps", "[capabilities.deps]\nrequire = true\n",
 			"m.toml:5: [capabilities.deps] has no key `require`; " + depsAbout},
-		{"a table nested in self", "[capabilities.self.modules]\n\"example.com/a\" = []\n",
-			"m.toml:4: [capabilities.self] has no key `modules`; " + selfAbout},
+		{"another table nested in self", "[capabilities.self.mods]\n\"pricing\" = []\n",
+			"m.toml:4: [capabilities.self] has no key `mods`; " + selfAbout},
 		{"a third table", "[capabilities.all]\nstd = []\n",
 			"m.toml:4: [capabilities] has no key `all`; " + capsAbout},
 	}

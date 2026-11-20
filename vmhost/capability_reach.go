@@ -32,6 +32,10 @@ type Reach struct {
 	// requires whose Nomi files the programs hold (requiredModules),
 	// sorted.
 	Modules []string
+	// OwnModules is each module of the project whose files the programs
+	// hold, by its import path (ownModules), sorted: the keys an entry
+	// under [capabilities.self.modules] is written for.
+	OwnModules []string
 	// Lists is nomi.toml's capability tables, nil when it has neither.
 	Lists *Capabilities
 	// Walks is each walk's calls, the walks from main before the walks
@@ -89,6 +93,7 @@ func (p *Program) Reach() *Reach {
 		}
 	}
 	slices.Sort(r.Modules)
+	r.OwnModules = p.ownModules()
 	r.Walks = p.walks(p.checkedRoots())
 	for _, w := range r.Walks {
 		maps.Copy(r.declared, p.declaredLists(w.Calls))
@@ -111,12 +116,17 @@ func (r *Reach) Add(o *Reach) {
 			r.ListProblems = append(r.ListProblems, d)
 		}
 	}
-	for _, m := range o.Modules {
-		if !slices.Contains(r.Modules, m) {
-			r.Modules = append(r.Modules, m)
+	for _, into := range []struct {
+		list *[]string
+		from []string
+	}{{&r.Modules, o.Modules}, {&r.OwnModules, o.OwnModules}} {
+		for _, m := range into.from {
+			if !slices.Contains(*into.list, m) {
+				*into.list = append(*into.list, m)
+			}
 		}
+		slices.Sort(*into.list)
 	}
-	slices.Sort(r.Modules)
 	if r.declared == nil {
 		r.declared = map[string]*analysis.SelfCapabilities{}
 	}
@@ -141,9 +151,34 @@ func (r *Reach) ModuleOf(c OutsideCall) string {
 
 // Tightest is the smallest pair of capability tables the walks pass
 // (tightestLists): with it as nomi.toml's, NotAllowed answers only the
-// calls a dependency's own table refuses.
+// calls a dependency's own table refuses. Its [capabilities.deps.modules]
+// has an entry for each dependency, and its [capabilities.self.modules] one
+// for each module of the project when nomi.toml has that table or
+// entries_required under [capabilities.self], and is left out otherwise:
+// an entry for a module of the project is a choice the file makes.
 func (r *Reach) Tightest() *Capabilities {
-	return tightestLists(r.Walks, r.Modules)
+	var own []string
+	if s := r.Lists; s != nil && s.Self != nil && (s.Self.Modules != nil || s.Self.EntriesRequired) {
+		own = r.OwnModules
+	}
+	return tightestLists(r.Walks, r.Modules, own)
+}
+
+// EntryKeys is the keys an entry of list, one of analysis.EntryLists, may
+// have for the programs' code: OwnModules for [capabilities.self.modules],
+// Modules for [capabilities.deps.modules].
+func (r *Reach) EntryKeys(list string) []string {
+	if list == analysis.ListSelfModules {
+		return r.OwnModules
+	}
+	return r.Modules
+}
+
+// Entries is the tightest entry of each of list's keys (EntryKeys): the std
+// names the code of that key reaches from every walk, whether or not
+// nomi.toml has the table.
+func (r *Reach) Entries(list string) map[string][]string {
+	return tightestLists(r.Walks, r.Modules, r.OwnModules).Entries(list)
 }
 
 // NotAllowed is each call the walks reach that lists, with each
@@ -196,10 +231,11 @@ func ReachedAll(files []string, failed func(file string, err error), opts ...Opt
 // WhyCall is one call that reaches a name, or that a module's files make
 // (Reach.Why): the name it reaches, the module charged for it, where a
 // report shows it (SiteOf), its callee, whether a test case reaches it, and
-// how it is reached in the words a refusal's help uses (ReachText). Path
-// is its file as the program names it, and Line, Col, EndLine and EndCol
-// the span of its callee, 1-based with byte columns, the end one past the
-// last byte.
+// how it is reached in the words a refusal's help uses (ReachText). Import
+// is its file as its own module's code imports it (OutsideCall.Import).
+// Path is its file as the program names it, and Line, Col, EndLine and
+// EndCol the span of its callee, 1-based with byte columns, the end one
+// past the last byte.
 type WhyCall struct {
 	Name    string `json:"name"`
 	Module  string `json:"module"`
@@ -207,6 +243,7 @@ type WhyCall struct {
 	Callee  string `json:"callee"`
 	Tests   bool   `json:"tests"`
 	Reach   string `json:"reach"`
+	Import  string `json:"-"`
 	Path    string `json:"-"`
 	Line    int    `json:"-"`
 	Col     int    `json:"-"`
@@ -216,9 +253,11 @@ type WhyCall struct {
 
 // Why is each call the walks reach that reaches name, a std name
 // (`std::fs`) or a `go:` name, or, for a module path, that the module's
-// files make, once per site and name, in the walks' order: what `nomi
-// capabilities --why name` prints. A name nothing reaches is an error that
-// says what the walks reach and which modules their code comes from.
+// files make, or, for a module of the project by its import path
+// (`pricing`), that its files make, once per site and name, in the walks'
+// order: what `nomi capabilities --why name` prints. A name nothing
+// reaches is an error that says what the walks reach and which modules
+// their code comes from.
 func (r *Reach) Why(name string) ([]WhyCall, error) {
 	byName := strings.HasPrefix(name, "std::") || capability.BindsGo(name)
 	var found []WhyCall
@@ -230,7 +269,7 @@ func (r *Reach) Why(name string) ([]WhyCall, error) {
 				names = append(names, c.Name)
 			}
 			module := r.ModuleOf(c)
-			if byName && c.Name != name || !byName && module != name {
+			if byName && c.Name != name || !byName && module != name && (c.Module != "" || c.Import != name) {
 				continue
 			}
 			key := c.Site + "\x00" + c.Name
@@ -240,7 +279,7 @@ func (r *Reach) Why(name string) ([]WhyCall, error) {
 			seen[key] = true
 			site := r.sites[c.at]
 			found = append(found, WhyCall{Name: c.Name, Module: module, Site: r.SiteOf(c), Callee: c.Callee, Tests: wk.Tests, Reach: c.ReachText(),
-				Path: site.path, Line: site.line, Col: site.col, EndLine: site.endLine, EndCol: site.endCol})
+				Import: c.Import, Path: site.path, Line: site.line, Col: site.col, EndLine: site.endLine, EndCol: site.endCol})
 		}
 	}
 	if len(found) == 0 {
@@ -294,11 +333,12 @@ func (r *Reach) WriteWhy(w io.Writer, name string, calls []WhyCall, limit int) {
 // (analysis.CapabilityChanges), without those `nomi capabilities --check`
 // does not hold the tables to, since leaving them out is a choice and not
 // a difference: a table the file leaves out, [capabilities.deps]' ceiling
-// when the table leaves out its std, and the entry of a dependency the
-// table gives none, which only the ceiling and the dependency's own table
-// hold, unless entries_required asks every dependency for one. A dependency
-// the table does give an entry is held to the tightest one, like every
-// list. Nil lists hold nothing back.
+// when the table leaves out its std, and the entry of a module of the
+// project or a dependency the table of entries gives none, which only the
+// table above it (and a dependency's own table) holds, unless
+// entries_required there asks every one for an entry. A module the table
+// does give an entry is held to the tightest one, like every list. Nil
+// lists hold nothing back.
 func HeldChanges(changes []analysis.CapabilityChange, lists *Capabilities) []analysis.CapabilityChange {
 	if lists == nil {
 		return changes
@@ -309,10 +349,8 @@ func HeldChanges(changes []analysis.CapabilityChange, lists *Capabilities) []ana
 		switch {
 		case self && lists.Self == nil:
 		case !self && lists.Deps == nil:
-		case self:
-			out = append(out, c)
 		case (c.List == analysis.ListDepsStd || c.List == analysis.ListDepsStdInTests) && lists.Deps.Std == nil:
-		case c.List == analysis.ListDepsModules && c.Change == "add" && !lists.Deps.EntriesRequired && !hasEntry(lists, c.Module):
+		case slices.Contains(analysis.EntryLists, c.List) && c.Change == "add" && !entriesRequired(lists, c.List) && !hasEntry(lists, c.List, c.Module):
 		default:
 			out = append(out, c)
 		}
@@ -320,10 +358,19 @@ func HeldChanges(changes []analysis.CapabilityChange, lists *Capabilities) []ana
 	return out
 }
 
-// hasEntry reports whether lists give module an entry under
-// [capabilities.deps.modules].
-func hasEntry(lists *Capabilities, module string) bool {
-	_, has := lists.Deps.Modules[module]
+// entriesRequired reports whether lists set entries_required in the table
+// list, one of analysis.EntryLists, is under.
+func entriesRequired(lists *Capabilities, list string) bool {
+	if list == analysis.ListSelfModules {
+		return lists.Self.EntriesRequired
+	}
+	return lists.Deps.EntriesRequired
+}
+
+// hasEntry reports whether lists give key an entry in list, one of
+// analysis.EntryLists.
+func hasEntry(lists *Capabilities, list, key string) bool {
+	_, has := lists.Entries(list)[key]
 	return has
 }
 
@@ -344,6 +391,15 @@ type ModuleReach struct {
 // ModuleReaches is what each dependency the programs' code comes from
 // reaches, sorted by path.
 func (r *Reach) ModuleReaches() []ModuleReach {
+	return r.EntryReaches(analysis.ListDepsModules)
+}
+
+// EntryReaches is what the code of each key of list, one of
+// analysis.EntryLists, reaches, sorted by key: each module of the project,
+// by its import path, for [capabilities.self.modules], and each dependency
+// the programs' code comes from, by its path, for
+// [capabilities.deps.modules].
+func (r *Reach) EntryReaches(list string) []ModuleReach {
 	byPath := map[string]*ModuleReach{}
 	use := func(path string) *ModuleReach {
 		if u, ok := byPath[path]; ok {
@@ -353,8 +409,16 @@ func (r *Reach) ModuleReaches() []ModuleReach {
 		byPath[path] = u
 		return u
 	}
-	for _, m := range r.Modules {
+	for _, m := range r.EntryKeys(list) {
 		use(m)
+	}
+	// keyOf is the key of list c is charged to, false when list holds
+	// none of its module's code.
+	keyOf := func(c OutsideCall) (string, bool) {
+		if list == analysis.ListSelfModules {
+			return c.Import, c.Module == ""
+		}
+		return c.Module, c.Module != ""
 	}
 	// fromMain is each module and std name, or "go" for a Go binding,
 	// that a walk from main reaches.
@@ -362,10 +426,11 @@ func (r *Reach) ModuleReaches() []ModuleReach {
 	fromMain := map[key]bool{}
 	for _, w := range r.Walks {
 		for _, c := range w.Calls {
-			if c.Module == "" {
+			k, ok := keyOf(c)
+			if !ok {
 				continue
 			}
-			u := use(c.Module)
+			u := use(k)
 			name := c.Name
 			if capability.BindsGo(c.Name) {
 				u.BindsGo, name = true, "go"

@@ -596,8 +596,9 @@ type gen struct {
 	// a checked one always matches (carryPattern).
 	carriedPatterns map[ast.Node]bool
 	// carriedOperators is the record of each operator the builder wrote
-	// for a call the checker recorded (carryOperator).
-	carriedOperators map[*ast.Binary]*analysis.OperatorUse
+	// for a call the checker recorded, or with a record of its own
+	// (carryOperatorUse).
+	carriedOperators map[ast.Node]*analysis.OperatorUse
 	// respelledRecords are the records respelledCallOf wrote, each the
 	// record of a copy the builder respelled with a concrete owner.
 	respelledRecords map[*analysis.ResolvedCall]bool

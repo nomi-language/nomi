@@ -152,24 +152,12 @@ const (
 	// routeContextValue is `Context.with_value` and `Context.value`
 	// (contextValueCall).
 	routeContextValue
-	// routeContainerEqual is a container's or prelude enum's `equal`
-	// (containerEqualCall); routeContainerCompare a List's or Vector's
-	// `compare` (containerCompareAny).
-	routeContainerEqual
+	// routeContainerCompare is a List's or Vector's `compare`
+	// (containerCompareAny).
 	routeContainerCompare
-	// routeHash is `Hashable.hash`: a tuple's (tupleHashCall), an
-	// interface value's (existentialHashCall), or that of a type that
-	// meets Hashable by its equality (structuralHashCall).
-	routeHash
 	// routeToJson is `ToJson.to_json` and `to_json_field` over a record
 	// (recordToJsonCall).
 	routeToJson
-	// routeCompare is `Comparable.compare` over tuples (tupleCompareCall).
-	routeCompare
-	// routeEquatableEqual is `Equatable.equal`: a container's in a std
-	// body (containerEqualCall), and over interface values, tuples,
-	// records and types equal by `==` (structuralEqualCall).
-	routeEquatableEqual
 	// routePreludePredicate is a prelude enum's variant test
 	// (preludePredicates, preludePredicateCall).
 	routePreludePredicate
@@ -263,18 +251,10 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 		{stdStructType, "update"}:       routeStructUpdate,
 		{stdContextType, "with_value"}:  routeContextValue,
 		{stdContextType, "value"}:       routeContextValue,
-		{stdListType, "equal"}:          routeContainerEqual,
-		{stdMaybeType, "equal"}:         routeContainerEqual,
-		{stdResultType, "equal"}:        routeContainerEqual,
-		{stdVectorType, "equal"}:        routeContainerEqual,
-		{stdMapType, "equal"}:           routeContainerEqual,
 		{stdListType, "compare"}:        routeContainerCompare,
 		{stdVectorType, "compare"}:      routeContainerCompare,
-		{stdHashable, "hash"}:           routeHash,
 		{stdToJson, "to_json"}:          routeToJson,
 		{stdToJson, "to_json_field"}:    routeToJson,
-		{stdComparableType, "compare"}:  routeCompare,
-		{stdEquatableType, "equal"}:     routeEquatableEqual,
 		{stdIntType, "to_string"}:       routeScalarText,
 		{stdFloatType, "to_string"}:     routeScalarText,
 		{stdBoolType, "to_string"}:      routeScalarText,

@@ -9,23 +9,29 @@ import (
 )
 
 // notAllowedLines is each call p reaches from r that lists does not allow:
-// its name, the list it is over ("self"; "deps", "entry" or "own" and the
-// module), its site, what the list allows, and "entry denies too" and
-// "deps denies too" when a module's call is over the project's other lists
-// as well.
+// its name, the list it is over ("self" or "self entry" and the key;
+// "deps", "entry" or "own" and the module, with the key of its own entry),
+// its site, what the list allows, and "entry denies too", "ceiling denies
+// too" and "own std denies too" when the call is over other lists as well.
 func notAllowedLines(p *vmhost.Program, r vmhost.Roots, lists *vmhost.Capabilities) []string {
 	var out []string
 	for _, n := range p.OutsideCallsNotAllowed(r, lists) {
-		over := map[vmhost.CapabilityList]string{vmhost.OverSelf: "self", vmhost.OverDeps: "deps", vmhost.OverEntry: "entry", vmhost.OverDeclared: "own"}[n.List]
+		over := map[vmhost.CapabilityList]string{vmhost.OverSelf: "self", vmhost.OverSelfEntry: "self entry", vmhost.OverDeps: "deps", vmhost.OverEntry: "entry", vmhost.OverDeclared: "own"}[n.List]
 		if n.Module != "" {
 			over += " " + n.Module
+		}
+		if n.Entry != "" {
+			over += " " + n.Entry
 		}
 		line := fmt.Sprintf("%s | %s | %s | [%s]", n.Name, over, n.Site, strings.Join(n.Allowed, " "))
 		if n.EntryDenies {
 			line += " | entry denies too"
 		}
-		if n.DepsDenies {
-			line += " | deps denies too"
+		if n.CeilingDenies {
+			line += " | ceiling denies too"
+		}
+		if n.OwnStdDenies {
+			line += " | own std denies too"
 		}
 		out = append(out, line)
 	}
@@ -150,7 +156,7 @@ func TestOutsideCallsNotAllowed_TheSelfAndDepsTables(t *testing.T) {
 			"std::fs | entry example.com/pricing | rules.nomi:7:17 | [std::io]",
 		}},
 		{"over both, once", vmhost.Capabilities{Deps: depsCeiling(io, map[string][]string{"example.com/pricing": io})}, []string{
-			"std::fs | entry example.com/pricing | rules.nomi:7:17 | [std::io] | deps denies too",
+			"std::fs | entry example.com/pricing | rules.nomi:7:17 | [std::io] | ceiling denies too",
 		}},
 	}
 	for _, c := range cases {
@@ -201,7 +207,7 @@ func TestOutsideCallsNotAllowed_ADependencysOwnSelf(t *testing.T) {
 		{"a table of deps alone declares nothing", "\n[capabilities.deps]\nstd = []\n", vmhost.Capabilities{Deps: depsCeiling(both, nil)}, nil},
 		{"over every list, once", "\n[capabilities.self]\nstd = [\"std::io\"]\n",
 			vmhost.Capabilities{Deps: depsCeiling(io, map[string][]string{"example.com/pricing": io})}, []string{
-				"std::fs | own example.com/pricing | rules.nomi:7:17 | [std::io] | entry denies too | deps denies too",
+				"std::fs | own example.com/pricing | rules.nomi:7:17 | [std::io] | entry denies too | ceiling denies too",
 			}},
 		{"a project with self alone", "\n[capabilities.self]\nstd = []\n", vmhost.Capabilities{Self: selfAllows(both...)}, nil},
 	}
@@ -249,6 +255,129 @@ end
 	checkNotAllowed(t, p, vmhost.Roots{Tests: &vmhost.TestOptions{}}, &vmhost.Capabilities{Self: selfAllows("std::io")},
 		"std::fs | self | main.nomi:17:21 | [std::io]",
 	)
+}
+
+// storeProject is a project of two modules: main reads a file and prints
+// what store loads, and hands store a callback that reads a file; store
+// reads a file and prints. A test loads too.
+func storeProject(t *testing.T) *vmhost.Program {
+	return loadProject(t, "main.nomi", map[string]string{
+		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+		"main.nomi": `import
+    std::fs
+    std::io
+    store
+end
+
+fn read(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn main()
+    io.print(store.load("prices.txt"))
+    io.print(store.twice("x", read))
+end
+
+test "loads"
+    assert store.load("prices.txt") == ""
+end
+`,
+		"store.nomi": `import
+    std::fs
+    std::io
+end
+
+pub fn load(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+pub fn twice<T>(x: T, f: (T) -> T) -> T
+    io.print("twice")
+    f(f(x))
+end
+`,
+	})
+}
+
+// An entry under [capabilities.self.modules] holds the calls in its
+// module's files within [capabilities.self]: a module with no entry is
+// held by self's std alone, a call over both is reported once, over the
+// entry, and the callback a module is handed is the module's that wrote
+// it. The entry holds its module's calls from every root, tests included.
+func TestOutsideCallsNotAllowed_TheSelfModulesTable(t *testing.T) {
+	p := storeProject(t)
+	both := []string{"std::fs", "std::io"}
+	self := func(std []string, entries map[string][]string) *vmhost.Capabilities {
+		return &vmhost.Capabilities{Self: &vmhost.SelfCapabilities{Std: std, Modules: entries}}
+	}
+	cases := []struct {
+		name  string
+		lists *vmhost.Capabilities
+		want  []string
+	}{
+		{"no entries, self alone", self([]string{"std::io"}, nil), []string{
+			"std::fs | self | main.nomi:8:17 | [std::io]",
+			"std::fs | self | store.nomi:7:17 | [std::io]",
+		}},
+		{"a module with no entry is held by self alone", self(both, map[string][]string{"main": both}), nil},
+		{"an entry within self", self(both, map[string][]string{"store": {"std::fs"}}), []string{
+			"std::io | self entry store | store.nomi:11:13 | [std::fs]",
+		}},
+		{"an empty entry, the callback it is handed main's", self(both, map[string][]string{"store": {}}), []string{
+			"std::fs | self entry store | store.nomi:7:17 | []",
+			"std::io | self entry store | store.nomi:11:13 | []",
+		}},
+		{"within the entry, over self", self([]string{"std::io"}, map[string][]string{"store": both}), []string{
+			"std::fs | self | main.nomi:8:17 | [std::io]",
+			"std::fs | self | store.nomi:7:17 | [std::io]",
+		}},
+		{"over both, once", self([]string{"std::io"}, map[string][]string{"store": {"std::io"}}), []string{
+			"std::fs | self | main.nomi:8:17 | [std::io]",
+			"std::fs | self entry store | store.nomi:7:17 | [std::io] | ceiling denies too",
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			checkNotAllowed(t, p, vmhost.Roots{}, c.lists, c.want...)
+		})
+	}
+	tests := vmhost.Roots{Tests: &vmhost.TestOptions{}}
+	inTests := &vmhost.Capabilities{Self: &vmhost.SelfCapabilities{Std: []string{"std::io"}, StdInTests: []string{"std::fs"}}}
+	checkNotAllowed(t, p, tests, inTests)
+	inTests.Self.Modules = map[string][]string{"store": {"std::io"}}
+	checkNotAllowed(t, p, tests, inTests,
+		"std::fs | self entry store | store.nomi:7:17 | [std::io]",
+	)
+}
+
+// A dependency whose own nomi.toml declares [capabilities.self.modules] is
+// held to the entry for each file's module within its own std, when the
+// project has a [capabilities.deps]: over the entry the call is reported
+// over the module's own list, naming the entry, and saying when its own
+// std denies it too. A module it gives no entry is held by its own std
+// alone, and its own entries_required is for its own builds.
+func TestOutsideCallsNotAllowed_ADependencysOwnModules(t *testing.T) {
+	both := []string{"std::fs", "std::io"}
+	lists := vmhost.Capabilities{Deps: depsCeiling(both, nil)}
+	cases := []struct {
+		name, table string
+		want        []string
+	}{
+		{"within its own entry", "\n[capabilities.self]\nstd = [\"std::fs\", \"std::io\"]\n\n[capabilities.self.modules]\n\"rules\" = [\"std::fs\", \"std::io\"]\n", nil},
+		{"over its own entry", "\n[capabilities.self]\nstd = [\"std::fs\", \"std::io\"]\n\n[capabilities.self.modules]\n\"rules\" = [\"std::io\"]\n", []string{
+			"std::fs | own example.com/pricing rules | rules.nomi:7:17 | [std::io]",
+		}},
+		{"over its own entry and its own std", "\n[capabilities.self]\nstd = [\"std::io\"]\n\n[capabilities.self.modules]\n\"rules\" = [\"std::io\"]\n", []string{
+			"std::fs | own example.com/pricing rules | rules.nomi:7:17 | [std::io] | own std denies too",
+		}},
+		{"a module it gives no entry", "\n[capabilities.self]\nstd = [\"std::fs\", \"std::io\"]\n\n[capabilities.self.modules]\n\"other\" = []\n", nil},
+		{"its own entries_required is not read", "\n[capabilities.self]\nentries_required = true\nstd = [\"std::fs\", \"std::io\"]\n", nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			checkNotAllowed(t, pricingProjectDeclaring(t, c.table), vmhost.Roots{}, &lists, c.want...)
+		})
+	}
 }
 
 // A test case's calls in a dependency's files are held to deps' std and

@@ -107,12 +107,15 @@
 // its line; ManifestErrorAt places any of its errors, the TOML decoder's
 // among them, as the language server shows them in the file.
 //
-// One writer edits the [capabilities.self], [capabilities.deps] and
-// [capabilities.deps.modules] tables of a nomi.toml's text
-// (WriteCapabilityTables, over ManifestTableLayout): `nomi capabilities
-// --write`, which writes the tightest tables, and the fix of a
-// capability-not-allowed error (AllowCapabilities), which adds one name or
-// sets one flag. Both keep every line outside the three tables, and the
+// One writer edits the [capabilities.self], [capabilities.self.modules],
+// [capabilities.deps] and [capabilities.deps.modules] tables of a
+// nomi.toml's text (WriteCapabilityTables, over ManifestTableLayout):
+// `nomi capabilities --write`, which writes the tightest tables, and the
+// fix of a capability-not-allowed error (AllowCapabilities), which adds
+// one name or sets one flag. The two tables of entries (EntryLists) are
+// read, compared and written by the same code, given which table
+// (Capabilities.Entries, SetEntry). Both keep every line outside the four
+// tables, and the
 // comments and layout inside them, by the same rules. Which keys a table
 // holds is manifestFile's, nested tables included, and an unknown key is
 // an error that says what the table's keys hold (unknownManifestKey).

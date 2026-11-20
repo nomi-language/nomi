@@ -43,14 +43,11 @@ import "strconv"
 // symbol and two same-named declarations in two modules name two. That is
 // `Table.Symbol`'s contract, which `once` cells use too.
 //
-// A `*Symbol` AND NOT A `*Decl`, deliberately. `Decl` adds a signature, and
-// `ir.go` states the boundary: a Symbol is "exactly enough for an operand that
-// only has to be named", and a signature is needed "wherever a rule has to
-// choose between two declarations". SELECTION HAS ALREADY HAPPENED at a call
-// — by the front end's resolution, by `Table.SelectOverload` on the operator
-// path, or by the builder's own candidate filter — so the call only has to
-// NAME its callee. `table.go`'s Declare comment names what a program-wide
-// callee index would need and does not have; this node needs neither.
+// A `*Symbol`, deliberately: a Symbol is "exactly enough for an operand that
+// only has to be named" (ir.go). SELECTION HAS ALREADY HAPPENED at a call —
+// the checker recorded the function the call or the operator reaches, and
+// the builder lowers that record — so the call only has to NAME its
+// callee.
 //
 // # THREE FORMS, ONE COLLAPSED AND ONE REFUSED
 //
