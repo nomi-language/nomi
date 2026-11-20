@@ -150,38 +150,47 @@
 // `madeIdent`, which marks it as code the checker never checked
 // (`markUnchecked`). It often stands at a written node's position, where
 // the reference names that node's symbol, so `identRef` never reads one
-// for it, and only such an identifier is resolved by its spelling: in the
-// module scope (`moduleScopeOf`) or in the builder's bindings
-// (`boundBySpelling`). TestSpellingResolutionsOnlyGoDown counts the places
-// that resolve a name by its spelling, these and the qualifiers of types
-// written as strings (`moduleScope`).
+// for it. One that reads a local the builder declares carries that
+// local's key (`madeRead`); any other names no local, and only a qualifier
+// among them is resolved by its spelling, in the module scope
+// (`moduleScopeOf`). TestSpellingResolutionsOnlyGoDown counts the places
+// that resolve a name by its spelling, that one and the qualifiers of
+// types written as strings (`moduleScope`).
 //
-// Each body holds its locals by the position the checker's symbol stands
-// at, the declaration a read resolves to: `declareLocal` where a binding,
-// a pattern's name, a lambda's parameter, a capture or a nested fn is
-// declared, and the shell's `declared` for the function's own parameters
-// (`localAt`). A callee's default lowered at a call site declares the
-// callee's parameters there, each holding the placed argument, and a
-// recursive nested fn's body declares the fn as the closure's own capture
-// parameter. The table is never restored at a scope's end, since two
-// declarations never share a position, and is swapped for an empty one
-// where a callee's or a field's default is lowered inside the caller.
+// Each body holds its locals by key, and a read finds its value by its
+// key (`readKey`, `identRead`). A written read's key is the position of
+// the declaration the checker resolved it to, when that declaration is a
+// body's (`bodyBinding`): `declareLocal` declares a binding, a pattern's
+// name, a lambda's parameter, a capture or a nested fn there, and the
+// shell's `declared` holds the function's own parameters, each with its
+// declaration identity (`localAt`). A callee's default lowered at a call
+// site declares the callee's parameters there, each holding the placed
+// argument, and a recursive nested fn's body declares the fn as the
+// closure's own capture parameter. A local the builder declares, which no
+// source declares, takes a fresh key below every source line
+// (`madeLocal`): a pipe's held value, a test stage's, an `in` test's
+// operand, a named Iter.loop step and its state, a partial's entry, a
+// wrapper's parameters, a generic nested fn's instance, a pattern binding
+// the builder names (`patternBinding` answers the key it declared under),
+// and the parameters of a lambda the builder makes (`madeLambda`,
+// `paramKey`), whose parameters stand at one written node's position. A
+// refinement's literal is declared at its check's argument, where the
+// checker's symbol stands. The table is never restored at a scope's end,
+// since two declarations never share a key, and is swapped for an empty
+// one where a callee's or a field's default is lowered inside the caller.
 //
-// A read of a local still finds its value by the name (`identRead`: the
-// body's `bound`, a capture, a parameter). Under substVerify
-// `verifyLocalKey` holds that answer to the local held at the reference's
-// declaration: the same temporary, or for a parameter the same
-// declaration identity, at the same kind. `verifyLocalRead` holds it to
-// the reference too, and where the body holds no such local it finds the
-// binding's declaration by the builder's own records (its debug variable,
-// its Bind, the parameter, a capture's: the declaration the read that made
-// it resolved to, which the enclosing body held to its own binding). That
-// must be the declaring position of the checker's symbol, not the symbol
-// itself, since the checker records per-site copies. A difference of a
-// class `knownLocalReadClasses` lists (a refinement rule's literal, a
-// destructured parameter's debug position), neither of which changes what
-// the program does, is counted by distinct site (`maxLocalReadSites`, a
-// count that only goes down); any other fails the lowering.
+// A read the body holds no local for inside a closure is captured from the
+// enclosing body (`capture`), once per closure for each local key, or, for
+// what no body binds (a function read as a value), per declaration
+// (`captureKey`). Nothing else finds a local: the builder keeps no table of
+// names, and a scope's end restores nothing, since a read can only find the
+// declaration the checker resolved it to. So the checker's References are
+// the one source of what a read names, and a written read with no
+// reference, or of a local no body holds, fails the lowering
+// (`readWithoutKey`), in every binary. A local's name is data: its debug
+// variable carries it (`declareVar`, `declareBind`, `declareCapture`), and
+// each declaration has an `ir.Symbol` of its own, a parameter's held with
+// its local (`irLocal.sym`) for the reads that name it.
 //
 // # Calls
 //
@@ -694,17 +703,17 @@
 // *Interface values*), and `ordering` declines one a generic body reaches
 // at an interface value.
 //
-// Two sites lower bodies the checker never checked, and mark them so
-// (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count, with
-// `madeIdent`'s, "What a name names"): the
-// universal Debug of a type declared inside a body, which
-// blocklocaltype.go synthesizes because an impl cannot name such a type,
-// and parse_fields' per-field `F.parse(text)` over an anonymous struct,
-// whose F irparsefields.go chooses from the field's kind because the
-// checker checks `P.parse_fields` once, generically. A call in marked code
-// has no record and is reached by its spelled owner. Removing the first
-// needs the checker to check a block-local type's synthesized impl in its
-// block's scope; the second, records the checker makes per instance.
+// One site lowers a body the checker never checked, and marks it so
+// (`markUnchecked`; TestNameLookupsOnlyGoDown holds the count, with
+// `madeIdent`'s, "What a name names"): parse_fields' per-field
+// `F.parse(text)` over an anonymous struct, whose F irparsefields.go
+// chooses from the field's kind because the checker checks
+// `P.parse_fields` once, generically. A call in marked code has no record
+// and is reached by its spelled owner. Removing it needs records the
+// checker makes per instance. The universal Debug of a type declared
+// inside a body is written and checked by the front end, as a
+// module-level type's is: the checker checks it in the declaring block
+// (analysis.FileBodies.BlockDebug), and blocklocaltype.go registers it.
 // TestNameLookupsOnlyGoDown counts the functions and table reads that go
 // by name, and the counts only go
 // down. TestASTConstructionSitesOnlyGoDown counts the AST nodes the
@@ -1358,8 +1367,7 @@
 // holds, since std's own lowerings are not counted.
 // The kind of a written type is the projection of the type the checker
 // recorded for that type expression (`typeOf`, over `recordedTypeExpr`,
-// which reads srcFA's TypeExprTypes, or the types of the universal Debug
-// the builder writes for a block-local declaration, `synthTypeExprs`), and
+// which reads srcFA's TypeExprTypes), and
 // `project` is the builder's one conversion of a checker type to a kind
 // (TestProjectNamesEveryTypeKind holds it to every kind of
 // analysis.Type). With no gen (`projectShared`) it answers the types every
@@ -1371,8 +1379,7 @@
 // symbol's type (`paramKind`, for a declared function's and a lambda's
 // alike). A pattern's kind is the projection of its record in
 // PatternTypes (`patternKind`), and the variant a pattern's head names is
-// its record in PatternVariants (`patternVariant`, or `synthPatternVariants`
-// for the block-local universal Debug): a destructuring parameter, a `case`
+// its record in PatternVariants (`patternVariant`): a destructuring parameter, a `case`
 // arm, a binding's `else` and a distinct sub-pattern look no head up by
 // name. A sibling's or std module's type the projection reaches is found by
 // its declaration node (`siblingOwner`, `siblingIfaceOwner`, resolving the

@@ -1098,11 +1098,11 @@ func (bl *irScalarBuilder) variantFromRecord(call *ast.Call, d *typeDef, v *vari
 	}
 	line, col := nodePos(call.Args[0])
 	name := "%record" + strconv.Itoa(line) + "." + strconv.Itoa(col)
-	bl.patternBinding(call.Args[0], name, src, k)
+	key := bl.patternBinding(call.Args[0], name, src, k)
 	lit := &ast.StructLit{Line: call.Line, Col: call.Col}
 	for _, f := range k.comp.names {
 		lit.Fields = append(lit.Fields, ast.StructFieldVal{Name: f, Line: line, Col: col,
-			Value: &ast.FieldAccess{Object: bl.g.madeIdent(name, line, col),
+			Value: &ast.FieldAccess{Object: bl.g.madeRead(name, key, line, col),
 				Field: &ast.Ident{Name: f, Line: line, Col: col}, Line: line, Col: col}})
 	}
 	return bl.variantFromLit(call, lit, d, v)

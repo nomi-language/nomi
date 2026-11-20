@@ -38,8 +38,8 @@ var maxCallRouteSites = map[string]int{
 	string(viaStdIfaceDefault) + callMade:    2,
 	// `Debug.inspect(x)`, most of them in derived Debug bodies.
 	string(viaSynthDebugRender) + callWritten: 156,
-	string(viaSynthDebugRender) + callDerived: 685,
-	string(viaSynthDebugRender) + callMade:    5,
+	string(viaSynthDebugRender) + callDerived: 696,
+	string(viaSynthDebugRender) + callMade:    0,
 }
 
 // callRouteRatchet holds the call route census to maxCallRouteSites: every

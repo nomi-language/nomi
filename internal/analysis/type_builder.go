@@ -999,7 +999,7 @@ func buildNestedFuncTypes(fa *FileAnalysis, reg *TypeRegistry, node ast.Node) []
 		// Build a child registry containing this block's nested type defs,
 		// then process the block's statements with that registry visible.
 		// Both see the types the block's own imports bind, as the checker's
-		// walk of the block does (enterBlockImports).
+		// walk of the block does (enterBlock).
 		if imported := blockImportTypes(fa, reg, n); imported != nil {
 			reg = imported
 		}
@@ -1007,6 +1007,13 @@ func buildNestedFuncTypes(fa *FileAnalysis, reg *TypeRegistry, node ast.Node) []
 		errs = append(errs, typeErrs...)
 		for _, stmt := range n.Stmts {
 			errs = append(errs, buildNestedFuncTypes(fa, childReg, stmt)...)
+		}
+		// The universal Debug of each type the block declares, which the
+		// builder wrote and resolved in the block (FileBodies.BlockDebug).
+		for _, stmt := range n.Stmts {
+			if impl := fa.BlockDebug[stmt]; impl != nil {
+				errs = append(errs, buildImplBlockTypes(fa, childReg, impl)...)
+			}
 		}
 	default:
 		ast.Children(n, func(child ast.Node) {

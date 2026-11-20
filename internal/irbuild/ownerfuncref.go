@@ -151,10 +151,10 @@ func (bl *irScalarBuilder) callFuncValueOf(ref ast.Node, name string, params []k
 	line, col := calleeRefPos(ref)
 	at := g.irNodePos(ref)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
-	child := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{},
-		boundK: map[string]kind{}, placed: map[ast.Node]irPlacedArg{}, unwritten: true}
+	child := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, parent: bl,
+		placed: map[ast.Node]irPlacedArg{}, unwritten: true}
 	args := make([]ast.Node, len(params))
 	for i, k := range params {
 		// Each operand is a stand-in the call lowers to the parameter's

@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"maps"
 	"strconv"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -63,8 +62,8 @@ func (bl *irScalarBuilder) recordJsonCallArg(t *ast.Call) bool {
 	if !isIdent {
 		return false
 	}
-	k, bound := bl.boundK[id.Name]
-	return bound && irRetainedRecordKind(k)
+	l, bound := bl.boundHere(id)
+	return bound && irRetainedRecordKind(l.k)
 }
 
 // recordToJsonCall lowers `ToJson.to_json(x)`, or `ToJson.to_json_field(x)`
@@ -191,9 +190,6 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, st
 	recording, qualRecord := bl.recording, bl.qualRecord
 	bl.recording, bl.qualRecord = 0, nil
 	defer func() { bl.recording, bl.qualRecord = recording, qualRecord }()
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 
 	pos := bl.g.irNodePos(t)
 	// Each field's JSON in the record's order: a Json, or for an optional
@@ -390,8 +386,8 @@ func (g *gen) synthIfaceCall(line int, owner, method string, arg ast.Node, rec *
 // program can spell and lowers the call call builds over that name.
 func (bl *irScalarBuilder) lowerJsonFieldCall(t *ast.Call, v ir.Temp, part kind, path string, call func(ast.Node) *ast.Call) (ir.Temp, kind, bool) {
 	name := "%json" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + path
-	bl.patternBinding(t, name, v, part)
-	r, rk, _, ok := bl.lower(call(bl.g.madeIdent(name, t.Line, 0)))
+	key := bl.patternBinding(t, name, v, part)
+	r, rk, _, ok := bl.lower(call(bl.g.madeRead(name, key, t.Line, 0)))
 	return r, rk, ok
 }
 
@@ -411,9 +407,6 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	recording, qualRecord := bl.recording, bl.qualRecord
 	bl.recording, bl.qualRecord = 0, nil
 	defer func() { bl.recording, bl.qualRecord = recording, qualRecord }()
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 
 	pos := bl.g.irNodePos(t)
 	if jk.tag != tagNamed || jk.def == nil {
@@ -638,13 +631,13 @@ func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part k
 		return bl.recordFromJsonOf(t, json, jk, part, pt, kindInvalid, path)
 	}
 	name := "%json" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + path
-	bl.patternBinding(t, name, json, jk)
+	key := bl.patternBinding(t, name, json, jk)
 	line := t.Line
 	owner := part.nomi()
 	if part.tag == tagNamed && part.def != nil {
 		owner = part.def.nomi
 	}
-	call := bl.g.synthIfaceCall(line, owner, "from_json", bl.g.madeIdent(name, line, 0), bl.g.stdIfaceCallRecord(stdFromJson, "from_json", 1, pt))
+	call := bl.g.synthIfaceCall(line, owner, "from_json", bl.g.madeRead(name, key, line, 0), bl.g.stdIfaceCallRecord(stdFromJson, "from_json", 1, pt))
 	if irKindDeclared(part) {
 		v, rk, _, ok := bl.kindImplCall(call, part, pt, "from_json")
 		return v, rk, ok

@@ -73,6 +73,7 @@ func (fb FileBodies) clone() FileBodies {
 	out.GroupRowTypes = maps.Clone(fb.GroupRowTypes)
 	out.Definitions = maps.Clone(fb.Definitions)
 	out.BlockImportScopes = maps.Clone(fb.BlockImportScopes)
+	out.BlockDebug = maps.Clone(fb.BlockDebug)
 	out.receiverMembers = maps.Clone(fb.receiverMembers)
 	out.SubtestsRowTypes = maps.Clone(fb.SubtestsRowTypes)
 	out.ExprTypes = maps.Clone(fb.ExprTypes)

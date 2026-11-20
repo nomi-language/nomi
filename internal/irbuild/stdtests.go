@@ -439,16 +439,13 @@ func (bl *irScalarBuilder) ownModuleCall(t *ast.Call, fa *ast.FieldAccess) (*ast
 	if scope := g.qualifierScope(obj); scope == nil || scope != g.srcFA().ModuleScope {
 		return nil, false
 	}
-	method := fa.Field.Name
 	if decl := g.funcDeclAt(fa.Field.Line, fa.Field.Col); g.sigByDecl[decl] == nil || g.stdSiblingDecls[decl] != nil {
 		return nil, false
 	}
-	if bl.boundBySpelling(method) {
-		// The bare spelling would name the local: the call stays qualified.
-		return nil, false
-	}
+	// The bare callee stands at the field, whose reference is the
+	// function, so it reads no local of the name.
 	bare := *t
-	bare.Func = &ast.Ident{Name: method, Line: fa.Field.Line, Col: fa.Field.Col}
+	bare.Func = &ast.Ident{Name: fa.Field.Name, Line: fa.Field.Line, Col: fa.Field.Col}
 	if bl.pipedCall == t {
 		bl.pipedCall = &bare
 	}

@@ -14,14 +14,9 @@ import (
 // TestIRGolden_RecordsMatchTheVM runs reach. Each count only goes down.
 // The counts were the same with the artifact cache empty, warm and off.
 //
-//   - "no record: code markUnchecked marks": the patterns of the Debug the
-//     builder writes for a type a body declares, which the checker never
-//     checks (blockLocalDebug): a `case` arm's variant patterns and the
-//     patterns nested in them.
 //   - "no record: a pattern the builder made": none; each pattern the
 //     builder makes carries the record of the one it stands for.
 var maxIrrefutableSites = map[string]int{
-	string(irrefutableUnchecked):  5,
 	string(irrefutableUnrecorded): 0,
 }
 

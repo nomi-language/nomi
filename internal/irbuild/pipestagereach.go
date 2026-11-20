@@ -20,7 +20,8 @@ import "github.com/nomi-language/nomi/internal/ast"
 //
 // The stages have exactly one reader: assertDefinedAs, for an assertion
 // whose subject is the binding's BARE NAME. It reaches the binding through
-// bl.bound, so the reader must be somewhere the binding is still in scope —
+// the read's key (boundHere), so the reader must be somewhere the binding is
+// still in scope —
 // which is the remainder of the block that introduced it, nested blocks and
 // lambda bodies included. An assertion outside that extent cannot name this
 // binding at all: the name would answer with a different local or with nothing.

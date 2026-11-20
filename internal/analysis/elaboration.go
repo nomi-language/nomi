@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -136,6 +137,7 @@ type ElabCounts struct {
 // VerifyElaborationCounting is VerifyElaboration that also counts the
 // value expressions, calls and generic calls it checked.
 func VerifyElaborationCounting(fa *FileAnalysis, nodes []ast.Node) ([]ElabViolation, ElabCounts) {
+	nodes = append(slices.Clone(nodes), blockDebugImpls(fa, nodes)...)
 	v := &elabVerifier{fa: fa, scopes: map[ast.Node]map[*TypeParam_]bool{}, names: map[ast.Node]map[string]bool{}, callees: map[ast.Node]bool{}, labels: map[ast.Node]string{}}
 	v.receivers = coercionReceivers(fa, nodes)
 	for _, top := range nodes {

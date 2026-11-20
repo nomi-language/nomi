@@ -180,9 +180,9 @@ func (bl *irScalarBuilder) tupleComparator(at ast.Node, k kind, kt analysis.Type
 	pos := bl.g.irNodePos(at)
 	ord := stdEnumKind(stdEnumOrdering)
 	f := ir.NewFunc(pos, "tuple compare")
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(pos, "entry")
-	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl}
 	a := bl.g.irAddParam(f, ir.NewSymbol("a"), k)
 	b := bl.g.irAddParam(f, ir.NewSymbol("b"), k)
 	c, ok := child.tupleOrdering(at, a, b, k, kt)

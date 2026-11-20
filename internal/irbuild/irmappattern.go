@@ -1,8 +1,6 @@
 package irbuild
 
 import (
-	"maps"
-
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -21,8 +19,8 @@ import (
 // itself binds, because the checker resolves it there (analysis/builder.go
 // walks every key of a map pattern before it defines the pattern's names).
 // In `{"mode" => a, a => b}` the second key is the `a` bound before the
-// pattern. Each key is lowered in a copy of the scope the pattern started in
-// (mapKeyScope), so a name an earlier entry bound is not visible to it.
+// pattern. A key reads the declaration the checker resolved it to, so a
+// name an earlier entry bound is not what it reads (readKey).
 //
 // A pattern is partial: it names the keys it cares about and says nothing
 // about the rest, so `{}` matches every map.
@@ -32,7 +30,7 @@ import (
 
 // mapEntryGet lowers one entry's key and looks it up in subj: the Maybe the
 // lookup answers, its kind and its Some variant.
-func (bl *irScalarBuilder) mapEntryGet(at ast.Node, subj ir.Temp, mk kind, keyNode ast.Node, keys *irLexicalScope) (got ir.Temp, maybe kind, some *variantDef, ok bool) {
+func (bl *irScalarBuilder) mapEntryGet(at ast.Node, subj ir.Temp, mk kind, keyNode ast.Node) (got ir.Temp, maybe kind, some *variantDef, ok bool) {
 	if mk.tag != tagMap || !irRetainedMapKind(mk) {
 		return ir.NoTemp, kindInvalid, nil, false
 	}
@@ -41,17 +39,7 @@ func (bl *irScalarBuilder) mapEntryGet(at ast.Node, subj ir.Temp, mk kind, keyNo
 	// checker admits it (`{Color.Blue => v}` over a Map<Bool, String>): the
 	// lookup is made anyway and misses, so the key
 	// expression still runs.
-	var key ir.Temp
-	var kk kind
-	if keys != nil {
-		cur := bl.saveScope()
-		bl.restoreScope(*keys)
-		bl.cloneScope()
-		key, kk, _, ok = bl.lower(keyNode)
-		bl.restoreScope(cur)
-	} else {
-		key, kk, _, ok = bl.lower(keyNode)
-	}
+	key, kk, _, ok := bl.lower(keyNode)
 	if !ok || (kk != keyK && !irMapKeyKind(kk)) {
 		if ok {
 			bl.g.dc.note("a map pattern key of kind " + kk.nomi() + " over " + mk.nomi())
@@ -77,16 +65,6 @@ func (bl *irScalarBuilder) mapEntryGet(at ast.Node, subj ir.Temp, mk kind, keyNo
 	return c.Dst(), maybe, some, true
 }
 
-// mapKeyScope copies the scope a map pattern of n entries starts in, for its
-// keys to be lowered in. A pattern with one entry needs none: its only key is
-// lowered before the pattern binds anything.
-func (bl *irScalarBuilder) mapKeyScope(n int) *irLexicalScope {
-	if n < 2 {
-		return nil
-	}
-	return &irLexicalScope{maps.Clone(bl.bound), maps.Clone(bl.boundK), maps.Clone(bl.sh.syms)}
-}
-
 // mapSomeTest branches on whether got is Some, to found or miss, and leaves
 // the builder in found with the payload read.
 func (bl *irScalarBuilder) mapSomeTest(at ast.Node, got ir.Temp, maybe kind, some *variantDef, miss *ir.Block) (ir.Temp, kind) {
@@ -101,9 +79,8 @@ func (bl *irScalarBuilder) mapSomeTest(at ast.Node, got ir.Temp, maybe kind, som
 // and its value matching, in entry order, with the entries' names bound.
 // Any failure branches to next.
 func (bl *irScalarBuilder) mapCaseTest(pat *ast.MapPattern, subj ir.Temp, mk kind, next *ir.Block) bool {
-	keys := bl.mapKeyScope(len(pat.Entries))
 	for _, e := range pat.Entries {
-		got, maybe, some, ok := bl.mapEntryGet(pat, subj, mk, e.Key, keys)
+		got, maybe, some, ok := bl.mapEntryGet(pat, subj, mk, e.Key)
 		if !ok {
 			return false
 		}

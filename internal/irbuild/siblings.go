@@ -614,8 +614,9 @@ func symbolModuleScope(sym *analysis.Symbol) *analysis.Scope {
 // It answers nil for an identifier the builder wrote itself (madeIdent):
 // such an identifier often stands at a written node's position, where
 // References names that node's symbol and not the name the builder wrote,
-// so its record is never read. A nil answer leaves the caller to the
-// name's spelling (moduleScopeOf, boundBySpelling), and nothing else does.
+// so its record is never read. Such an identifier that reads a local
+// carries its key (madeRead); a qualifier of one that names no local is
+// resolved by its spelling (moduleScopeOf), and nothing else is.
 func (g *gen) identRef(id *ast.Ident) *analysis.Symbol {
 	if g.unchecked[id] {
 		return nil
@@ -662,15 +663,14 @@ func scopeOfRef(fa *analysis.FileAnalysis, ref *analysis.Symbol, name string) *a
 	return moduleScopeOf(fa, name)
 }
 
-// namesLocal reports whether id names a value a body binds (bodyBinding):
-// a qualifier that does is a value whose field a call reads, never a file,
-// and a callee that does is called through the value. An identifier the
-// builder wrote goes by the bindings of its spelling (boundBySpelling).
+// namesLocal reports whether id names a value a body binds: a qualifier
+// that does is a value whose field a call reads, never a file, and a
+// callee that does is called through the value. It is whether id has a
+// local's key (readKey): the checker resolved it to a body's binding
+// (bodyBinding), or the builder wrote it to read one of its own.
 func (bl *irScalarBuilder) namesLocal(id *ast.Ident) bool {
-	if ref := bl.g.identRef(id); ref != nil {
-		return bodyBinding(bl.g.srcFA(), ref)
-	}
-	return bl.boundBySpelling(id.Name)
+	_, local, _ := bl.readKey(id)
+	return local
 }
 
 // bodyBinding reports whether sym, a reference the checker recorded in fa,
@@ -690,24 +690,6 @@ func bodyBinding(fa *analysis.FileAnalysis, sym *analysis.Symbol) bool {
 		return top == nil || top.Node != fd
 	}
 	return false
-}
-
-// boundBySpelling reports whether name is bound in this body or one
-// enclosing it, or is a parameter: the answer for an identifier the
-// builder wrote, which has no reference to read (identRef).
-func (bl *irScalarBuilder) boundBySpelling(name string) bool {
-	for scope := bl; scope != nil; scope = scope.parent {
-		if _, bound := scope.boundK[name]; bound {
-			return true
-		}
-		if scope.sh != nil {
-			if _, param := scope.sh.params[name]; param {
-				return true
-			}
-		}
-	}
-	_, bound := bl.g.lookup(name)
-	return bound
 }
 
 // lookupQualifier resolves a file qualifier to a unit index: the file
