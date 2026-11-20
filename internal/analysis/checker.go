@@ -9759,23 +9759,19 @@ func (c *checker) typeQualifierName(n ast.Node) string {
 	}
 }
 
-// isTestingCheckCall reports whether n is `testing.check(e)` with
-// `testing` a module: a local, parameter or pattern binding of that name
-// shadows the import (isModuleObject), and `testing.check(e)` over it calls
-// the value's field.
+// isTestingCheckCall reports whether n is `q.check(e)` with q the module
+// std/testing, by the declaration the checker bound q to (qualifierOf),
+// whatever q is spelled: `import std::testing as t` makes `t.check(e)` it.
+// A project's own module named `testing` is not std's, and a local,
+// parameter or pattern binding of that name shadows the import, so
+// `testing.check(e)` over either calls that module's function or the
+// value's field.
 func (c *checker) isTestingCheckCall(n *ast.Call) bool {
 	fa, ok := n.Func.(*ast.FieldAccess)
-	if !ok || fa.Field == nil || fa.Field.Name != "check" || !c.isModuleObject(fa.Object) {
+	if !ok || fa.Field == nil || fa.Field.Name != "check" {
 		return false
 	}
-	switch obj := fa.Object.(type) {
-	case *ast.Ident:
-		return obj.Name == "testing"
-	case *ast.TypeIdent:
-		return obj.Name == "testing"
-	default:
-		return false
-	}
+	return c.fa.qualifierOf(fa.Object) == Qualifier{Kind: QualModule, Std: StdType{Module: "std/testing"}}
 }
 
 func (c *checker) checkTestingCheckCall(n *ast.Call) Type {

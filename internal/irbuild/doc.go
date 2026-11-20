@@ -328,7 +328,13 @@
 // a std container called with no operand of the container
 // (`List.from_sql(value)`), whose instance `stdRecvOwnerPlan` reads from
 // the checked result. `TestQualImplPlanRoutesOnlyGoDown` counts
-// `qualImplPlan`'s routes.
+// `qualImplPlan`'s routes. The call route census (`noteCallRoute`,
+// callroutecensus.go) counts the distinct sites each route after the
+// record's answers, and the sites `typeQualCall`'s helpers that take the
+// owner's spelling, `call`'s intrinsic owner arms and `stdPick`'s choice
+// among overloads answer, split into calls written in the source, written
+// for a derive, and made by the builder; `maxCallRouteSites` holds each to
+// a maximum that only goes down.
 //
 // The impl tables (`implsByIface`, `instImpls`, and the sibling sites'
 // `implMemberSite.iface`) are keyed by the interface's identity, its
@@ -661,7 +667,10 @@
 // block's scope; the second, records the checker makes per instance.
 // TestNameLookupsOnlyGoDown counts the functions and table reads that go
 // by name, and the counts only go
-// down. `callPlan` answers false
+// down. TestASTConstructionSitesOnlyGoDown counts the AST nodes the
+// builder constructs, per node type, and the `ast.Call` literals in a
+// function that gives them no record (`carryCall`, `carryType`,
+// `carryPattern`, `markUnchecked`); those counts only go down too. `callPlan` answers false
 // when the record places an argument past the parameters of the callee a
 // route chose, so the route declines.
 //

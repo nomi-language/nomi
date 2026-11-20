@@ -18,7 +18,7 @@ func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner
 		if !args.ok {
 			return nil
 		}
-		f := stdPick(bl.g.std.byType[owner+"."+method], args.kinds)
+		f := bl.pickedByKinds(t, viaPickStdMethod, bl.g.std.byType[owner+"."+method], args.kinds)
 		if f != nil && bl.g.leavesDefaults(t, len(f.params)) {
 			return bl.stdSiblingShortPlan(t, args, f)
 		}
@@ -37,7 +37,7 @@ func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner
 		// A gen built without the stdlib's index (std nil) has no
 		// overloads to pick from.
 		if !bl.g.ownOwner(t) && args.ok && bl.g.std != nil && len(bl.g.std.byType[owner+"."+method]) > 1 {
-			if pick := stdPick(bl.g.std.byType[owner+"."+method], args.kinds); pick != nil {
+			if pick := bl.pickedByKinds(t, viaPickStdMethod, bl.g.std.byType[owner+"."+method], args.kinds); pick != nil {
 				return bl.stdFuncPlan(t, args, pick)
 			}
 		}
