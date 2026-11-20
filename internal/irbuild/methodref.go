@@ -1,5 +1,7 @@
 package irbuild
 
+import "github.com/nomi-language/nomi/internal/ast"
+
 // A stdlib METHOD named without being called — the `Codepoint.to_int` in
 // `Iter.map(Codepoint.to_int)`.
 //
@@ -49,9 +51,9 @@ package irbuild
 // `impl Add<X, NaiveDateTime>` blocks), which selects one by argument kinds at
 // a call and selects nothing at a reference.
 
-// stdMethodRefTarget selects the function a reference names and builds
-// nothing.
-func (g *gen) stdMethodRefTarget(owner, member string) (*stdFunc, string, string, bool) {
+// stdMethodRefTarget selects the function at, the reference or call
+// `owner.member`, names and builds nothing.
+func (g *gen) stdMethodRefTarget(at ast.Node, owner, member string) (*stdFunc, string, string, bool) {
 	if g.std == nil {
 		return nil, "", "", false
 	}
@@ -59,14 +61,11 @@ func (g *gen) stdMethodRefTarget(owner, member string) (*stdFunc, string, string
 	if len(fs) == 0 {
 		return nil, "", "", false
 	}
-	// A local declaration of the same NAME owns the qualifier and resolves
-	// against this module's tables. Declining rather than refusing
-	// keeps that site's answer the one the local declaration deserves: a type
+	// An owner the checker resolved to this module's own declaration
+	// resolves against this module's tables. Declining rather than refusing
+	// keeps that site's answer the one its declaration deserves: a type
 	// identity matched by name is a silent wrong answer.
-	if _, localType := g.types[owner]; localType {
-		return nil, "", "", false
-	}
-	if _, localIface := g.ifaces[owner]; localIface {
+	if g.ownOwner(at) {
 		return nil, "", "", false
 	}
 	// A reference selects nothing, so an overload set cannot be narrowed here.
