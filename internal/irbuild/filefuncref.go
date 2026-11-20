@@ -241,6 +241,7 @@ func (bl *irScalarBuilder) wrapperRef(ref ast.Node, name string, params []kind, 
 	}
 	// The function value passes its parameters in order.
 	defer g.carryCall(call, g.positionalCallOf(ref, len(params), len(params)))()
+	defer g.carryRefResult(call, ref)()
 	dst, k, ok := body(child, call)
 	if !ok || k != result || len(child.captures) != 0 {
 		return no()

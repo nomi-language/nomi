@@ -119,6 +119,17 @@ func (g *gen) carryType(n ast.Node, ty analysis.Type) (done func()) {
 	return func() { delete(g.carriedTypes, n) }
 }
 
+// carryRefResult makes the result of the function type the checker gave
+// ref, a function used as a value (checkedRefFuncType), the type of call,
+// the call of ref the body of that value's function makes, until done is
+// called.
+func (g *gen) carryRefResult(call *ast.Call, ref ast.Node) (done func()) {
+	if ft := checkedRefFuncType(g.srcFA(), ref); ft != nil {
+		return g.carryType(call, ft.Return)
+	}
+	return func() {}
+}
+
 // recordedKind is the kind of recordedType under the current instance's
 // frame, and false where n has no record.
 func (g *gen) recordedKind(n ast.Node) (kind, bool) {
