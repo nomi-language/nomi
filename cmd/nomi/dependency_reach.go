@@ -1,9 +1,9 @@
 package main
 
 // What `nomi add` and `nomi update` say about a dependency they change:
-// the effects its own files have, in the words `nomi capabilities` prints
+// the effects its own files have, in the words `nomi effects` prints
 // under deps' modules (vmhost.WriteModuleReach), and, when nomi.toml has
-// [capabilities] tables, whether nomi check passes them. The effects are
+// [effects] tables, whether nomi check passes them. The effects are
 // the check's (reachOf, vmhost.Reached), worked out over the project
 // before and after the change, so a module is charged for the effects it
 // has in this program and nothing else.
@@ -141,23 +141,23 @@ func writeReachChange(w io.Writer, old, u vmhost.ModuleReach) {
 // effect r has, or how many calls nomi check refuses. A list entry the check
 // refuses on its own, such as a dependency entries_required finds with no
 // entry, is the check's to report.
-func writeTableNote(w io.Writer, r *vmhost.Reach, lists *vmhost.Capabilities) {
+func writeTableNote(w io.Writer, r *vmhost.Reach, lists *vmhost.Effects) {
 	if refused := len(r.NotAllowed(lists)); refused > 0 {
-		fmt.Fprintf(w, "nomi check refuses %s under nomi.toml's [capabilities] tables; nomi capabilities says how they differ\n", calls(refused))
+		fmt.Fprintf(w, "nomi check refuses %s under nomi.toml's [effects] tables; nomi effects says how they differ\n", calls(refused))
 		return
 	}
-	fmt.Fprintln(w, "nomi.toml's [capabilities] tables allow every effect the program has")
+	fmt.Fprintln(w, "nomi.toml's [effects] tables allow every effect the program has")
 }
 
-// addToTable is what nomi add writes into nomi.toml's [capabilities.deps]
+// addToTable is what nomi add writes into nomi.toml's [effects.deps]
 // table for module, which r reaches, and the lines that say what it did or
 // the user must do: with entries_required, the module's tightest entry
-// under [capabilities.deps.modules] when the program loads it and the
+// under [effects.deps.modules] when the program loads it and the
 // table has none; and when it binds Go and the table's go (or go_in_tests,
 // when only the tests reach its bindings) does not list it, the module in
 // that list when allowGo is set, else a line saying it binds Go and what
 // to add. It writes nothing when the table needs nothing, or when
-// nomi.toml has no [capabilities.deps], which holds no dependency. r.Lists
+// nomi.toml has no [effects.deps], which holds no dependency. r.Lists
 // is the tables it writes to, and is replaced by the tables written.
 func addToTable(r *vmhost.Reach, module string, allowGo bool) []string {
 	lists := r.Lists
@@ -177,9 +177,9 @@ func addToTable(r *vmhost.Reach, module string, allowGo bool) []string {
 			for i, n := range entry {
 				quoted[i] = fmt.Sprintf("%q", n)
 			}
-			lines = append(lines, fmt.Sprintf("wrote %q = [%s] under [capabilities.deps.modules] in nomi.toml", module, strings.Join(quoted, ", ")))
+			lines = append(lines, fmt.Sprintf("wrote %q = [%s] under [effects.deps.modules] in nomi.toml", module, strings.Join(quoted, ", ")))
 		} else {
-			lines = append(lines, "once a file imports it, entries_required needs its entry under [capabilities.deps.modules]; nomi capabilities --write writes it")
+			lines = append(lines, "once a file imports it, entries_required needs its entry under [effects.deps.modules]; nomi effects --write writes it")
 		}
 	}
 	goList, goKey := &deps.Go, "go"
@@ -190,30 +190,30 @@ func addToTable(r *vmhost.Reach, module string, allowGo bool) []string {
 	if bindsGo && !slices.Contains(*goList, module) && !slices.Contains(lists.Deps.Go, module) {
 		if allowGo {
 			*goList = append(*goList, module)
-			lines = append(lines, fmt.Sprintf("added %q to %s under [capabilities.deps] in nomi.toml, so its Go may run", module, goKey))
+			lines = append(lines, fmt.Sprintf("added %q to %s under [effects.deps] in nomi.toml, so its Go may run", module, goKey))
 		} else {
-			lines = append(lines, fmt.Sprintf("%s binds Go, which nomi.toml's [capabilities.deps] does not allow; add %q to %s under [capabilities.deps] in nomi.toml, or pass --allow-go to nomi add", module, module, goKey))
+			lines = append(lines, fmt.Sprintf("%s binds Go, which nomi.toml's [effects.deps] does not allow; add %q to %s under [effects.deps] in nomi.toml, or pass --allow-go to nomi add", module, module, goKey))
 		}
 	}
-	if len(analysis.CapabilityChanges(lists, edited)) == 0 {
+	if len(analysis.EffectChanges(lists, edited)) == 0 {
 		return lines
 	}
 	if err := writeTable(r.Root, edited); err != nil {
-		return []string{fmt.Sprintf("could not write nomi.toml's [capabilities] tables: %v", err)}
+		return []string{fmt.Sprintf("could not write nomi.toml's [effects] tables: %v", err)}
 	}
 	r.Lists = edited
 	return lines
 }
 
-// writeTable writes c as the [capabilities] tables of the nomi.toml in
-// root, with the writer --write uses (analysis.WriteCapabilityTables).
-func writeTable(root string, c *vmhost.Capabilities) error {
+// writeTable writes c as the [effects] tables of the nomi.toml in
+// root, with the writer --write uses (analysis.WriteEffectTables).
+func writeTable(root string, c *vmhost.Effects) error {
 	path := filepath.Join(root, "nomi.toml")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return err
 	}
-	edited, _, err := analysis.WriteCapabilityTables(root, data, c)
+	edited, _, err := analysis.WriteEffectTables(root, data, c)
 	if err != nil {
 		return err
 	}

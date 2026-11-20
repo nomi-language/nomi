@@ -199,7 +199,7 @@ func runProgramVM(entryPath string, args []string) {
 // as sources (vmhost.Program.EncodedEmbeddedSources), and, for a browser
 // build (args[1] is web),
 // the image a page loads (BuildWebImage), with nomi.d.ts and the locale
-// files beside it. A program that reaches a capability class the target
+// files beside it. A program that reaches an effect class the target
 // args[3]/args[4] lacks, and args[5:] does not allow, is refused as the
 // command args[2] names (CheckTarget). Otherwise it reports what nomi run
 // would report and writes nothing.

@@ -58,11 +58,11 @@ const usage = `usage:
                                         path:line:col: lines, not source snippets
                                         (NOMI_DIAGNOSTICS=short does so for every command);
                                         --hints also reports the editor's hints
-  nomi capabilities [--write | --check | --why <name> | --tree [--tests]] [--format text|json|mermaid] [path]
+  nomi effects [--write | --check | --why <name> | --tree [--tests]] [--format text|json|mermaid] [path]
                                         print the effects the program has,
                                         its own code and its dependencies; --write writes
-                                        the tightest [capabilities.self] and
-                                        [capabilities.deps] tables that pass into
+                                        the tightest [effects.self] and
+                                        [effects.deps] tables that pass into
                                         nomi.toml; --check exits 1 when nomi.toml's
                                         tables are not those, wider or narrower;
                                         --why lists the calls that have an effect,
@@ -87,7 +87,7 @@ const usage = `usage:
                                         version is given, downloaded, with its checksums
                                         recorded in go.sum; prints the effects its code has,
                                         and --allow-go lists it in go under
-                                        [capabilities.deps] in nomi.toml when it binds Go
+                                        [effects.deps] in nomi.toml when it binds Go
   nomi add <directory>                  add the Nomi module in a directory, such as
                                         nomi add ../shared
   nomi remove <module>                  remove a dependency no file imports any more
@@ -99,10 +99,10 @@ const usage = `usage:
                                         Go itself when there is no go on PATH and each
                                         --target's runner, so --offline works later
   --offline                             on run, test, check, build, fetch, add and
-                                        capabilities: download nothing, and name what
+                                        effects: download nothing, and name what
                                         is missing
   --all-calls                           on run, test, check and build: print every call
-                                        nomi.toml's [capabilities] lists refuse, not
+                                        nomi.toml's [effects] lists refuse, not
                                         the first of each name
   nomi build <file> [-o <out>] [--target <goos>/<goarch>] [--allow-unsupported <class>]
                                         build a single executable: nomi-vm with the
@@ -147,7 +147,7 @@ func main() {
 	}
 	offline := false
 	switch command {
-	case "run", "test", "check", "build", "fetch", "add", "types", "capabilities":
+	case "run", "test", "check", "build", "fetch", "add", "types", "effects":
 		var rest []string
 		rest, offline = takeFlag(command, offlineFlag, os.Args[2:])
 		os.Args = append([]string{os.Args[0], command}, rest...)
@@ -216,8 +216,8 @@ func main() {
 			}
 			os.Exit(1)
 		}
-	} else if command == "capabilities" {
-		if err := runCapabilities(os.Stdout, os.Args[2:]); err != nil {
+	} else if command == "effects" {
+		if err := runEffects(os.Stdout, os.Args[2:]); err != nil {
 			if !errors.Is(err, errCheckFailed) {
 				fmt.Fprintln(os.Stderr, err)
 			}

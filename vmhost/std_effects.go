@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/capability"
+	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/compilerhosts"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/vm"
@@ -16,13 +16,13 @@ type DeclAt struct{ Line, Col int }
 
 // StdEffectCalls is, for a std module LoadEmbeddedStdlib loaded, the name
 // a call to each function the module declares is an effect call by, as
-// EffectCalls names a program's call to it and a capability list holds it
+// EffectCalls names a program's call to it and an effects list holds it
 // (`std::fs`), keyed by the function's position. A function a call to which
 // is no effect call is not in it.
 //
 // A `host fn` that is an outside crossing (internal/stdlibbindings,
 // "Effects and World") is one. A function written in Nomi is one when the
-// capability check's walk, started from that function, reaches an outside
+// effect check's walk, started from that function, reaches an outside
 // crossing without leaving std (vm.StdEffectCrossings), so it
 // over-approximates as the check does. A generic function is walked from
 // each instance the module's lowering holds, which are those its own tests
@@ -45,7 +45,7 @@ func (p *Program) StdEffectCalls() map[DeclAt]string {
 		}
 	}
 	for f, o := range vm.StdEffectCrossings(entry, p.res.IRModules(), roots, compilerCrossing) {
-		out[DeclAt{f.Pos().Line(), f.Pos().Col()}] = capability.Name(o.Std, "", o.Crossing)
+		out[DeclAt{f.Pos().Line(), f.Pos().Col()}] = effects.Name(o.Std, "", o.Crossing)
 	}
 	std := strings.ReplaceAll(p.stdModule, "/", "::")
 	fa := p.prog.Entry().FA
@@ -64,7 +64,7 @@ func (p *Program) StdEffectCalls() map[DeclAt]string {
 				qualified = id.Owner + "." + id.Name
 			}
 			if key := vm.EffectHostOf(std, qualified, compilerCrossing); key != "" {
-				out[DeclAt{ef.Line, ef.Col}] = capability.Name(std, "", key)
+				out[DeclAt{ef.Line, ef.Col}] = effects.Name(std, "", key)
 			}
 			return false
 		})
@@ -73,7 +73,7 @@ func (p *Program) StdEffectCalls() map[DeclAt]string {
 }
 
 // compilerCrossing answers whether a crossing neither an intrinsic nor a
-// std row answers is one a capability list names (vm.ReachedEffects'
+// std row answers is one an effects list names (vm.ReachedEffects'
 // other): std/compiler's hosts answer for themselves, and any other key is
 // a project's or an embedder's, which a list names and no std module
 // declares.

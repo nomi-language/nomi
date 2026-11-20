@@ -1,10 +1,10 @@
-// Command nomi is the Nomi CLI: run, check, test, build, fmt, capabilities,
+// Command nomi is the Nomi CLI: run, check, test, build, fmt, effects,
 // the module commands, `nomi tool`, `nomi types`, the debug adapter, the
 // MCP server and, with no arguments, the REPL. docs/tooling.md documents
 // its commands and flags for users. This comment says how `nomi build` and
 // the REPL are put together; build.go, build_web.go, run_web.go,
 // build_vm.go and repl_vm.go open with what each command does, and
-// capabilities_cmd.go with what `nomi capabilities` prints and writes.
+// effects_cmd.go with what `nomi effects` prints and writes.
 //
 // # nomi build
 //
@@ -30,7 +30,7 @@
 // WebAssembly target too; `--web`'s image, nomi.d.ts and locale files come
 // from the wrapper. A bound package that does not build for the target is
 // reported at its `gopkg` with the import chain. A Go binding carries no
-// capability class: Go's build decides.
+// effect class: Go's build decides.
 //
 // `nomi run --web` (run_web.go) serves the generated files from a
 // temporary directory and the static files in place, on localhost. It polls

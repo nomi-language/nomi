@@ -57,7 +57,7 @@ func (p *stdProgram) program() *vmhost.Program {
 }
 
 // effectName is the name of the effect a call to the function s, which
-// the module declares, has, as a capability list holds it (`std::fs`), or
+// the module declares, has, as an effects list holds it (`std::fs`), or
 // "" when a call to it has none (Program.StdEffectCalls): the one decision
 // a page's line under the signature and the module's overview read.
 func (p *stdProgram) effectName(s *analysis.Symbol) string {
@@ -80,9 +80,9 @@ func (p *stdProgram) effectNames(entries []apiEntry) []string {
 	return names
 }
 
-// capabilityListsLink is the tooling page's section on the lists a project
+// effectListsLink is the tooling page's section on the lists a project
 // holds its effects to.
-const capabilityListsLink = "/tooling/projects/#capability-lists"
+const effectListsLink = "/tooling/projects/#effects-lists"
 
 // effectText is the line under the signature of a function a call to
 // which has the effect name, as Markdown.
@@ -98,8 +98,8 @@ func effectOverview(names []string) string {
 		quoted[i] = "`" + n + "`"
 	}
 	return fmt.Sprintf(
-		"Functions marked \"Has effects\" have effects, and a project with [capability lists](%s) must allow %s to call one.",
-		capabilityListsLink, strings.Join(quoted, " and "),
+		"Functions marked \"Has effects\" have effects, and a project with [effects lists](%s) must allow %s to call one.",
+		effectListsLink, strings.Join(quoted, " and "),
 	)
 }
 

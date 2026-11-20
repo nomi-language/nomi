@@ -96,10 +96,10 @@ type Program struct {
 	// webEmbedded are the locales a browser build of the program embeds
 	// (analysis.Manifest.WebLocales), nil when it lists no locales.
 	webEmbedded []string
-	// capabilities is the program's nomi.toml [capabilities.self] and
-	// [capabilities.deps] tables, nil when it has neither
+	// effects is the program's nomi.toml [effects.self] and
+	// [effects.deps] tables, nil when it has neither
 	// (EffectCallsNotAllowed).
-	capabilities *analysis.Capabilities
+	effects *analysis.Effects
 	// modules is each dependency whose files the program holds, by its
 	// root directory, worked out once (moduleAt).
 	modulesMu sync.Mutex
@@ -317,9 +317,9 @@ func (p *Program) run(ctx context.Context, out io.Writer, args []string, handleS
 	if mainFn == nil {
 		return p.blockedName("main")
 	}
-	// nomi.toml's [capabilities] lists, and the host's (WithCapabilities),
+	// nomi.toml's [effects] lists, and the host's (WithEffects),
 	// refuse the run before anything in it does anything.
-	if err := p.capabilityError(Roots{Exports: p.HasExports()}); err != nil {
+	if err := p.effectError(Roots{Exports: p.HasExports()}); err != nil {
 		return err
 	}
 	m := p.machine(out).WithHostEnv(hostEnv)
@@ -359,10 +359,10 @@ func (p *Program) run(ctx context.Context, out io.Writer, args []string, handleS
 // file is the absolute path a JSON report locates each case by, with the
 // case's first and last lines.
 func (p *Program) Test(out io.Writer, rep *TestReport, file string, opts TestOptions, label func(string) string) {
-	// nomi.toml's [capabilities] tables, with their std_in_tests and
-	// go_in_tests, and the host's (WithCapabilities, WithGo) refuse the
+	// nomi.toml's [effects] tables, with their std_in_tests and
+	// go_in_tests, and the host's (WithEffects, WithGo) refuse the
 	// file's cases before any of them runs.
-	if err := p.capabilityError(Roots{Tests: &opts}); err != nil {
+	if err := p.effectError(Roots{Tests: &opts}); err != nil {
 		rep.FailFile(file, err)
 		return
 	}
@@ -453,13 +453,13 @@ func (r *CaseResult) blockedBy(b *Blocked) {
 // answers the entry's cases and then each other test file's, in block
 // order, as `nomi test` runs every test file of a project.
 //
-// The cases are held as Test holds them: when nomi.toml's [capabilities]
+// The cases are held as Test holds them: when nomi.toml's [effects]
 // lists, with std_in_tests and go_in_tests, or the host's
-// (WithCapabilities, WithGo) do not allow what the selected cases reach,
+// (WithEffects, WithGo) do not allow what the selected cases reach,
 // Cases runs nothing and answers each selected case failed with the
-// *CapabilityError.
+// *EffectError.
 func (p *Program) Cases(out io.Writer, opts TestOptions) []CaseResult {
-	if err := p.capabilityError(Roots{Tests: &opts}); err != nil {
+	if err := p.effectError(Roots{Tests: &opts}); err != nil {
 		plan, _ := frontend.SelectTests(p.prog.Entry().Nodes, opts)
 		results := make([]CaseResult, len(plan))
 		for i, tc := range plan {

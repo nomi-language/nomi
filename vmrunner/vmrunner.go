@@ -127,7 +127,7 @@ type config struct {
 	forEntry []func(entry string) HostTable
 	compiler func(root string) HostTable
 	// lists are the lists the host holds the program to
-	// (WithCapabilities, WithCapabilitiesFrom).
+	// (WithEffects, WithEffectsFrom).
 	lists []heldList
 	// stop is WithStop's context, or nil.
 	stop context.Context
@@ -412,7 +412,7 @@ func projectHosts(hosts []HostTable, withCompiler bool) []HostTable {
 // std/compiler's (WithCompiler), the host's (WithHosts) and the ones built
 // for the entry (WithEntryHosts). It refuses an image whose Go-bound keys
 // no table answers, and holds the program to the host's list
-// (WithCapabilities) from everything a host can run (hostRoots).
+// (WithEffects) from everything a host can run (hostRoots).
 func (cfg *config) bind(im ir.Image, entry *ir.Module) ([]HostTable, error) {
 	var compiler HostTable
 	var hosts []HostTable

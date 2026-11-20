@@ -151,7 +151,7 @@ pub enum Error
     /// The operation passed its deadline.
     TimedOut
     /// The target the program runs on cannot do `operation`, as
-    /// starting a process in a js/wasm module ([capability
+    /// starting a process in a js/wasm module ([effect
     /// classes](/tooling/building/)).
     Unsupported {operation: String, target: String}
     /// Any other failure: the operation, the path and the operating system's

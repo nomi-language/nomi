@@ -124,15 +124,15 @@ func TestFunctionReach_OwnFunctions(t *testing.T) {
 	const module = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"
 	dir := writeProject(t, map[string]string{
 		"main.nomi": functionReachMain,
-		"nomi.toml": module + "\n[capabilities.self]\nstd = [\"std::io\"]\n",
+		"nomi.toml": module + "\n[effects.self]\nstd = [\"std::io\"]\n",
 		"go.mod":    "module example.com/app\n\ngo 1.27.0\n",
 	})
 	p, err := Load(filepath.Join(dir, "main.nomi"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	refusedFs := "`nomi.toml` does not allow in `[capabilities.self]`."
-	allowedIo := "Has effects: `std::io`, which `nomi.toml` allows in `[capabilities.self]`."
+	refusedFs := "`nomi.toml` does not allow in `[effects.self]`."
+	allowedIo := "Has effects: `std::io`, which `nomi.toml` allows in `[effects.self]`."
 	alsoIo := "Also has effects: `std::io`."
 	for _, tc := range []struct {
 		name, needle string
@@ -167,10 +167,10 @@ func TestFunctionReach_ADependencysFunction(t *testing.T) {
 		name, app, want string
 	}{
 		{"no tables", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n", "Has effects: `std::fs`."},
-		{"held by deps and its entry", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.deps]\nstd = [\"std::fs\"]\n\n" +
-			"[capabilities.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n",
-			"Has effects: `std::fs`, which `nomi.toml` allows in `[capabilities.deps]` and in the entry for `example.com/pricing`."},
-		{"refused by its entry", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.deps.modules]\n\"example.com/pricing\" = []\n",
+		{"held by deps and its entry", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::fs\"]\n\n" +
+			"[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n",
+			"Has effects: `std::fs`, which `nomi.toml` allows in `[effects.deps]` and in the entry for `example.com/pricing`."},
+		{"refused by its entry", "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps.modules]\n\"example.com/pricing\" = []\n",
 			"Has effects: `std::fs`, which `nomi.toml` does not allow in the entry for `example.com/pricing`."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

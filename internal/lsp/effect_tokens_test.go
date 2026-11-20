@@ -95,7 +95,7 @@ func TestSemanticTokens_EffectModifier(t *testing.T) {
 		"store.nomi": effectTokensStore,
 		"nomi.toml":  "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	})
-	s, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": effectTokensMain, "store.nomi": effectTokensStore})
+	s, c := startEffectServer(t, dir, map[string]string{"main.nomi": effectTokensMain, "store.nomi": effectTokensStore})
 	mainURI := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	storeURI := fileuri.FromPath(filepath.Join(dir, "store.nomi"))
 	waitReachAt(t, s, c, mainURI, effectTokensMain, "print(load_config", "Has effects: `std::io`.")
@@ -146,7 +146,7 @@ func TestSemanticTokens_NoEffectModifierWithoutALowering(t *testing.T) {
 		"store.nomi": effectTokensStore,
 		"nomi.toml":  "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	})
-	_, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": effectTokensMain})
+	_, c := startEffectServer(t, dir, map[string]string{"main.nomi": effectTokensMain})
 	mainURI := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	c.waitDiagnostics(mainURI)
 	toks := semanticTokensOf(t, c, mainURI)

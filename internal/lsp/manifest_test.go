@@ -15,7 +15,7 @@ import (
 
 // manifestProject is an app, example.com/app by its go.mod, whose main
 // calls into a dependency it requires, example.com/pricing, which has no
-// [capabilities] tables. It answers the app's directory.
+// [effects] tables. It answers the app's directory.
 func manifestProject(t *testing.T, manifest string) string {
 	t.Helper()
 	dir := writeProject(t, map[string]string{
@@ -39,14 +39,14 @@ func manifestDiags(s *Server, uri string) []protocol.Diagnostic {
 // nomi.toml open in the editor is a document: the errors `nomi check`
 // reports about it are published in it at their lines, from its unsaved
 // text. Those the parser finds come from the text itself; those about
-// the [capabilities] tables that need the program come from the lowering
+// the [effects] tables that need the program come from the lowering
 // of the open Nomi document. Each edit replaces them.
 func TestManifestDocument_Diagnostics(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
 	const module = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n"
-	const head = module + "[capabilities.self]\n"
+	const head = module + "[effects.self]\n"
 	const clean = head + "std = [\"std::io\", \"std::fs\"]\n"
 	app := manifestProject(t, clean)
 	uri := fileuri.FromPath(filepath.Join(app, "main.nomi"))
@@ -64,19 +64,19 @@ func TestManifestDocument_Diagnostics(t *testing.T) {
 		line       int
 		want       string
 	}{
-		{"an unknown key", clean + "stdd = []\n", 7, "[capabilities.self] has no key `stdd`"},
-		{"a key [capabilities] held directly", module + "[capabilities]\nstd = []\n", 6, "[capabilities] has no key `std`; it holds two tables"},
-		{"an unknown table", clean + "\n[capabilitys]\n", 8, "nomi.toml has no [capabilitys] table; did you mean [capabilities]?"},
-		{"a name of the wrong form", head + "std = [\n    \"std::io\",\n    \"fs\",\n]\n", 8, "[capabilities.self] std: \"fs\" is not a std module"},
-		{"a name listed twice", head + "std = [\"std::io\", \"std::fs\", \"std::io\"]\n", 6, "[capabilities.self] std lists std::io twice"},
+		{"an unknown key", clean + "stdd = []\n", 7, "[effects.self] has no key `stdd`"},
+		{"a key [effects] held directly", module + "[effects]\nstd = []\n", 6, "[effects] has no key `std`; it holds two tables"},
+		{"an unknown table", clean + "\n[effect]\n", 8, "nomi.toml has no [effect] table; did you mean [effects]?"},
+		{"a name of the wrong form", head + "std = [\n    \"std::io\",\n    \"fs\",\n]\n", 8, "[effects.self] std: \"fs\" is not a std module"},
+		{"a name listed twice", head + "std = [\"std::io\", \"std::fs\", \"std::io\"]\n", 6, "[effects.self] std lists std::io twice"},
 		{"a misspelled std name", head + "std = [\n    \"std::io\",\n    \"std::fz\",\n]\n", 8,
-			"[capabilities.self] std names std::fz, which is not a std module\nhelp: did you mean \"std::fs\"?"},
-		{"a module go.mod does not require", clean + "\n[capabilities.deps]\ngo = [\"example.com/nope\"]\n", 9,
-			"[capabilities.deps] go names example.com/nope, which go.mod does not require"},
-		{"the project's own path", clean + "\n[capabilities.deps.modules]\n\"example.com/app\" = []\n", 9,
-			"[capabilities.deps.modules] names example.com/app, which is this project"},
-		{"a dependency with no entry", clean + "\n[capabilities.deps]\nentries_required = true\n", 9,
-			"[capabilities.deps] entries_required: example.com/pricing has no entry"},
+			"[effects.self] std names std::fz, which is not a std module\nhelp: did you mean \"std::fs\"?"},
+		{"a module go.mod does not require", clean + "\n[effects.deps]\ngo = [\"example.com/nope\"]\n", 9,
+			"[effects.deps] go names example.com/nope, which go.mod does not require"},
+		{"the project's own path", clean + "\n[effects.deps.modules]\n\"example.com/app\" = []\n", 9,
+			"[effects.deps.modules] names example.com/app, which is this project"},
+		{"a dependency with no entry", clean + "\n[effects.deps]\nentries_required = true\n", 9,
+			"[effects.deps] entries_required: example.com/pricing has no entry"},
 	}
 	for i, tc := range cases {
 		c.change(manifestURI, i+2, tc.text)
@@ -134,8 +134,8 @@ func completionProject(t *testing.T, manifest string) string {
 }
 
 // Completion in nomi.toml offers std modules in every list of std names;
-// in [capabilities.deps]' go, the dependencies whose code binds Go; and as
-// a key under [capabilities.deps.modules], each dependency with its whole
+// in [effects.deps]' go, the dependencies whose code binds Go; and as
+// a key under [effects.deps.modules], each dependency with its whole
 // entry, what its own files reach, as the missing entry's fix writes it.
 // A dependency is a module the programs load, never the project's own nor
 // one go.mod requires and no program loads, and one the list or table
@@ -145,8 +145,8 @@ func TestManifestCompletion(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	text := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n[capabilities.self]\nstd = [\"std::io\", ]\nstd_in_tests = [\"std::f\"]\n\n" +
-		"[capabilities.deps]\nstd = []\ngo = []\ngo_in_tests = [\"example.com/textkit\", ]\n\n[capabilities.deps.modules]\n\"example.com/pricing\" = []\n\n"
+	text := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n[effects.self]\nstd = [\"std::io\", ]\nstd_in_tests = [\"std::f\"]\n\n" +
+		"[effects.deps]\nstd = []\ngo = []\ngo_in_tests = [\"example.com/textkit\", ]\n\n[effects.deps.modules]\n\"example.com/pricing\" = []\n\n"
 	app := completionProject(t, text)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
 	s := NewServer()
@@ -176,7 +176,7 @@ func TestManifestCompletion(t *testing.T) {
 		{"in deps' go, the dependency that binds Go", text, at(text, 10, "["), "example.com/textkit", `"example.com/textkit"`, "",
 			[]string{"example.com/pricing", "example.com/app", "example.com/other"}},
 		{"in a dependency's entry", text, at(text, 14, "= ["), "std::fs", `"std::fs"`, "", []string{"example.com/pricing"}},
-		{"a key under [capabilities.deps.modules]", text, protocol.Position{Line: 14, Character: 0}, "example.com/textkit", `"example.com/textkit" = []`, "",
+		{"a key under [effects.deps.modules]", text, protocol.Position{Line: 14, Character: 0}, "example.com/textkit", `"example.com/textkit" = []`, "",
 			[]string{"example.com/pricing", "example.com/app", "example.com/other"}},
 		{"a key the table lacks", unlisted, protocol.Position{Line: 13, Character: 0}, "example.com/pricing", pricingEntry, "", nil},
 		{"a key being typed", unlisted, at(unlisted, 15, `"example.com/pr`), "example.com/pricing", pricingEntry, `"example.com/pr"`, nil},
@@ -207,7 +207,7 @@ func TestManifestCompletion(t *testing.T) {
 			}
 		})
 	}
-	for _, pos := range []protocol.Position{at(text, 2, `"app`), at(text, 4, "[capab"), {Line: 10, Character: 0}, at(text, 11, `"example.com/textkit", `)} {
+	for _, pos := range []protocol.Position{at(text, 2, `"app`), at(text, 4, "[effec"), {Line: 10, Character: 0}, at(text, 11, `"example.com/textkit", `)} {
 		if items := s.manifestCompletion(uri, text, pos); len(items) != 0 {
 			t.Errorf("at %+v completion offers %d items; want none", pos, len(items))
 		}
@@ -215,7 +215,7 @@ func TestManifestCompletion(t *testing.T) {
 }
 
 // A std name nomi.toml's lists hold that nothing the list is for reaches,
-// as `nomi capabilities --check` finds it unused, is a hint at the name in
+// as `nomi effects --check` finds it unused, is a hint at the name in
 // the open nomi.toml, saying why. Its quick fix writes the tables without
 // the name, moving one only the tests reach to std_in_tests, and with the
 // edited text the hint is gone while the others stay.
@@ -224,9 +224,9 @@ func TestManifestDocument_UnusedNames(t *testing.T) {
 		t.Skip("lowers the stdlib; -short")
 	}
 	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n" +
-		"[capabilities.self]\n# what the app does\nstd = [\"std::io\", \"std::net\", \"std::instant\"]\nstd_in_tests = [\"std::io\"]\n\n" +
-		"[capabilities.deps]\nstd = [\"std::fs\", \"std::http\"]\n\n" +
-		"[capabilities.deps.modules]\n\"example.com/pricing\" = [\"std::fs\", \"std::instant\"]\n"
+		"[effects.self]\n# what the app does\nstd = [\"std::io\", \"std::net\", \"std::instant\"]\nstd_in_tests = [\"std::io\"]\n\n" +
+		"[effects.deps]\nstd = [\"std::fs\", \"std::http\"]\n\n" +
+		"[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\", \"std::instant\"]\n"
 	app := manifestProject(t, manifest)
 	if err := os.WriteFile(filepath.Join(app, "main_test.nomi"), []byte("import std::instant.{Instant}\n\ntest \"the clock has started\"\n    assert Instant.to_seconds(Instant.now()) > 0\nend\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -333,7 +333,7 @@ func TestManifestDocument_NoUnusedNamesWhileAProgramDoesNotCheck(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = [\"std::io\", \"std::net\"]\n"
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\", \"std::net\"]\n"
 	app := manifestProject(t, manifest)
 	main := filepath.Join(app, "main.nomi")
 	good, err := os.ReadFile(main)
@@ -361,15 +361,15 @@ func TestManifestDocument_NoUnusedNamesWhileAProgramDoesNotCheck(t *testing.T) {
 	}
 }
 
-// A hover on a dependency's path in nomi.toml, in [capabilities.deps]' go
-// and as a key under [capabilities.deps.modules], shows what its own files
+// A hover on a dependency's path in nomi.toml, in [effects.deps]' go
+// and as a key under [effects.deps.modules], shows what its own files
 // reach, as `nomi add` prints it.
 func TestManifestDocument_ModuleHover(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.deps]\ngo = [\"example.com/pricing\"]\n\n" +
-		"[capabilities.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n"
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\ngo = [\"example.com/pricing\"]\n\n" +
+		"[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n"
 	app := manifestProject(t, manifest)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
 	s := NewServer()
@@ -391,8 +391,8 @@ func TestManifestDocument_MissingEntryFix(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
-	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = [\"std::io\"]\n\n" +
-		"[capabilities.deps]\n# every dependency is listed\nentries_required = true\nstd = [\"std::fs\"]\n"
+	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n\n" +
+		"[effects.deps]\n# every dependency is listed\nentries_required = true\nstd = [\"std::fs\"]\n"
 	app := manifestProject(t, manifest)
 	uri := fileuri.FromPath(filepath.Join(app, "main.nomi"))
 	manifestURI := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
@@ -407,7 +407,7 @@ func TestManifestDocument_MissingEntryFix(t *testing.T) {
 	c.notify("textDocument/didOpen", protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{
 		URI: protocol.DocumentUri(manifestURI), LanguageID: "toml", Version: 1, Text: manifest,
 	}})
-	const message = "[capabilities.deps] entries_required: example.com/pricing has no entry"
+	const message = "[effects.deps] entries_required: example.com/pricing has no entry"
 	errorsIn := func() []protocol.Diagnostic {
 		return slices.DeleteFunc(manifestDiags(s, manifestURI), func(d protocol.Diagnostic) bool {
 			return *d.Severity != protocol.DiagnosticSeverityError
@@ -429,7 +429,7 @@ func TestManifestDocument_MissingEntryFix(t *testing.T) {
 	if len(actions) != 1 || actions[0].Edit == nil || len(actions[0].Edit.Changes[protocol.DocumentUri(manifestURI)]) != 1 {
 		t.Fatalf("the missing entry has actions %+v; want one edit of nomi.toml", actions)
 	}
-	if want := `Write "example.com/pricing" = ["std::fs"] under [capabilities.deps.modules]`; actions[0].Title != want {
+	if want := `Write "example.com/pricing" = ["std::fs"] under [effects.deps.modules]`; actions[0].Title != want {
 		t.Errorf("the fix is titled %q; want %q", actions[0].Title, want)
 	}
 	e := actions[0].Edit.Changes[protocol.DocumentUri(manifestURI)][0]
@@ -438,18 +438,18 @@ func TestManifestDocument_MissingEntryFix(t *testing.T) {
 		End:   parser.Pos{Line: int(e.Range.End.Line) + 1, Col: int(e.Range.End.Character) + 1},
 		Text:  e.NewText,
 	})
-	if want := manifest + "\n[capabilities.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n"; edited != want {
+	if want := manifest + "\n[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n"; edited != want {
 		t.Fatalf("nomi.toml after the fix:\n%s\nwant:\n%s", edited, want)
 	}
 	// Completing the key writes the entry the fix wrote.
-	keyed := manifest + "\n[capabilities.deps.modules]\n\n"
-	written := strings.TrimPrefix(edited, manifest+"\n[capabilities.deps.modules]\n")
+	keyed := manifest + "\n[effects.deps.modules]\n\n"
+	written := strings.TrimPrefix(edited, manifest+"\n[effects.deps.modules]\n")
 	var offered []string
 	for _, it := range s.manifestCompletion(manifestURI, keyed, protocol.Position{Line: uint32(strings.Count(keyed, "\n") - 1)}) {
 		offered = append(offered, it.TextEdit.(protocol.TextEdit).NewText+"\n")
 	}
 	if !slices.Equal(offered, []string{written}) {
-		t.Errorf("completing a key under [capabilities.deps.modules] offers %q; want the fix's %q", offered, written)
+		t.Errorf("completing a key under [effects.deps.modules] offers %q; want the fix's %q", offered, written)
 	}
 	c.change(manifestURI, 2, edited)
 	deadline = time.Now().Add(60 * time.Second)
