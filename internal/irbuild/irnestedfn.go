@@ -444,6 +444,9 @@ type irRecursiveFn struct {
 	lam  *ast.Lambda
 	name string
 	k    kind
+	// fd is the nested fn, whose declaration the body's reads of its name
+	// resolve to.
+	fd *ast.FuncDef
 }
 
 // recursiveNestedFunc lowers a nested fn whose body names itself. The name is
@@ -469,7 +472,7 @@ func (bl *irScalarBuilder) recursiveNestedFunc(fd *ast.FuncDef, lam *ast.Lambda,
 	irHeldOperand(result, "a recursive nested fn's result")
 	fk := funcKindIn(bl.g, params, result)
 	saved := bl.recursive
-	bl.recursive = &irRecursiveFn{lam: lam, name: name, k: fk}
+	bl.recursive = &irRecursiveFn{lam: lam, name: name, k: fk, fd: fd}
 	val, got, _, ok := bl.lambda(lam)
 	bl.recursive = saved
 	if !ok || got != fk {

@@ -75,7 +75,10 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 			args[i] = src
 		}
 		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
+			// The default's reads of the parameter resolve to its
+			// declaration, which at this call holds the placed argument.
 			bl.bound[p.Name], bl.boundK[p.Name] = args[i], sig.params[i]
+			bl.declareLocal(p.Line, p.Col, args[i], sig.params[i])
 		}
 		if p.Destructure != nil && slices.Contains(args[i+1:n], ir.NoTemp) {
 			if !bl.bindParamPattern(p.Destructure, args[i], sig.params[i]) {

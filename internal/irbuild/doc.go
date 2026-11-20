@@ -144,33 +144,32 @@
 // that resolve a name by its spelling, these and the qualifiers of types
 // written as strings (`moduleScope`).
 //
+// Each body holds its locals by the position the checker's symbol stands
+// at, the declaration a read resolves to: `declareLocal` where a binding,
+// a pattern's name, a lambda's parameter, a capture or a nested fn is
+// declared, and the shell's `declared` for the function's own parameters
+// (`localAt`). A callee's default lowered at a call site declares the
+// callee's parameters there, each holding the placed argument, and a
+// recursive nested fn's body declares the fn as the closure's own capture
+// parameter. The table is never restored at a scope's end, since two
+// declarations never share a position, and is swapped for an empty one
+// where a callee's or a field's default is lowered inside the caller.
+//
 // A read of a local still finds its value by the name (`identRead`: the
-// body's `bound`, a capture, a parameter), and under substVerify
-// `verifyLocalRead` holds the binding it finds to the reference: the
-// binding's declaration, by the builder's own records (its debug variable,
+// body's `bound`, a capture, a parameter). Under substVerify
+// `verifyLocalKey` holds that answer to the local held at the reference's
+// declaration: the same temporary, or for a parameter the same
+// declaration identity, at the same kind. `verifyLocalRead` holds it to
+// the reference too, and where the body holds no such local it finds the
+// binding's declaration by the builder's own records (its debug variable,
 // its Bind, the parameter, a capture's: the declaration the read that made
-// it resolved to, which the enclosing body held to its own binding),
+// it resolved to, which the enclosing body held to its own binding). That
 // must be the declaring position of the checker's symbol, not the symbol
 // itself, since the checker records per-site copies. A difference of a
-// class `knownLocalReadClasses` lists (a callee's default lowered at the
-// call site, a refinement rule's literal, a destructured parameter's
-// debug position, a recursive nested fn's read of itself), none of which
-// changes what the program does, is counted by distinct site
-// (`maxLocalReadSites`, a count that only goes down); any other fails the
-// lowering.
-//
-// Each body also holds its locals by the position the checker's symbol
-// stands at, the declaration a read resolves to: `declareLocal` where a
-// binding, a pattern's name, a lambda's parameter, a capture or a nested
-// fn is declared, and the shell's `declared` for the function's own
-// parameters (`localAt`). The table is never restored at a scope's end,
-// since two declarations never share a position, and is swapped for an
-// empty one where a callee's or a field's default is lowered inside the
-// caller. Under substVerify `verifyLocalKey` holds every read's name
-// answer to it: the same temporary, or for a parameter the same
-// declaration identity, at the same kind. A callee's default lowered at
-// the call site and a recursive nested fn's read of itself are not held
-// to it: neither declares its local by position.
+// class `knownLocalReadClasses` lists (a refinement rule's literal, a
+// destructured parameter's debug position), neither of which changes what
+// the program does, is counted by distinct site (`maxLocalReadSites`, a
+// count that only goes down); any other fails the lowering.
 //
 // # Calls
 //

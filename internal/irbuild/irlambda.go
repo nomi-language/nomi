@@ -257,6 +257,11 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		if _, shadowed := child.bound[r.name]; !shadowed {
 			child.bound[r.name], child.boundK[r.name] = temp, r.k
 		}
+		if r.name == r.fd.Name {
+			// The body's reads of the fn's name resolve to its
+			// declaration, which in the body is this parameter.
+			child.declareLocal(r.fd.Line, r.fd.Col, temp, r.k)
+		}
 	}
 	// The lambda's result: a supplier's is its slot's parameter, a
 	// reduction callback's its accumulator (through every branch, payload-free

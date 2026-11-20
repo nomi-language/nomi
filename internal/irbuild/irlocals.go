@@ -59,10 +59,8 @@ func (bl *irScalarBuilder) verifyLocalKey(t *ast.Ident, v ir.Temp, k kind, route
 	if sym == nil || route == readRecorded {
 		return
 	}
-	if bl.defaultScope || t.Name == analysis.RefinementLiteralName || bl.readsOwnClosure(t.Name) {
-		// A callee's default and a recursive nested fn's read of itself
-		// bind no declaration of their own yet, and a refinement rule's
-		// literal has none.
+	if t.Name == analysis.RefinementLiteralName {
+		// A refinement rule's literal has no declaration.
 		return
 	}
 	l, found := bl.localAt(sym.Pos)
