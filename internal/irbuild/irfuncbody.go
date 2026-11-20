@@ -2954,18 +2954,6 @@ func (bl *irScalarBuilder) annotatedValue(value ast.Node, te ast.TypeExpr) (ir.T
 		bl.g.dc.note("a binding annotation outside the retained value domain: " + want.nomi())
 		return ir.NoTemp, kindInvalid, false
 	}
-	if list, isList := value.(*ast.ListLit); isList && irAnnotatedNominalList(list, want) {
-		// `[.Red, ..rest]`: the elements consed onto a trailing spread, as
-		// bracketLit builds it. A spread elsewhere takes the route below.
-		switch {
-		case len(list.Spreads) == 0:
-			v, k, _, ok := bl.listMakeOf(list, list.Items, nil, want.comp.parts[0])
-			return v, k, ok
-		case len(list.Spreads) == 1 && list.Spreads[0].At == len(list.Items):
-			v, k, _, ok := bl.listMakeOf(list, list.Items, list.Spreads[0].Head, want.comp.parts[0])
-			return v, k, ok
-		}
-	}
 	if existential {
 		// The binding holds the interface value the checker recorded the
 		// initializer as (irboxed.go): the concrete value itself at the

@@ -241,9 +241,9 @@ func TestDeclineSitesAreListed(t *testing.T) {
 // impossible state an assertion.
 const (
 	maxSites             = 595
-	maxDeadSites         = 308
+	maxDeadSites         = 305
 	maxUnclassifiedSites = 0
-	maxUndecidedSites    = 141
+	maxUndecidedSites    = 137
 )
 
 // promote runs only the suites named and marks the sites they execute a,

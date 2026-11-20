@@ -5,8 +5,8 @@ package irbuild
 // Channel.buffered, Channel.unbuffered, Sender.send, Sender.close and
 // Receiver.receive are host crossings named `Owner.method`, spelled with an
 // `rt` target and the checker's solved signature; a constructor whose
-// signature the checker did not solve takes it from the coercion target (see
-// channelCtorFromTarget). A `Channel<T>`'s `sender` and `receiver` are field
+// signature the checker did not solve takes it from the type the checker
+// recorded for the call (see channelCtorFromTarget). A `Channel<T>`'s `sender` and `receiver` are field
 // projections spelled `(ch).Sender`. The VM runs an `rt` channel and holds a
 // Channel as std's `channels.Channel` struct of its two halves.
 
@@ -206,19 +206,19 @@ func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Te
 	return bl.concHostEmit(t, owner+"."+method, result, args.temps...)
 }
 
-// channelCtorFromTarget lowers a channel constructor whose instantiation the
-// checker did not record. It takes the instantiation from the coercion target
-// published for the call, and its capacity is std's declared Int.
+// channelCtorFromTarget lowers a channel constructor whose callee's
+// instantiation the checker did not record. It is the `Channel<T>` the
+// checker recorded as the call's type (recordedKind), and its capacity is
+// std's declared Int.
 func (bl *irScalarBuilder) channelCtorFromTarget(t *ast.Call, fn channelFn, owner, method string) (ir.Temp, kind, bool, bool) {
-	want, wanted := bl.g.channelWantedInstance(t)
-	if fn.owner != "Channel" || !wanted {
+	want, recorded := bl.g.recordedKind(t)
+	if fn.owner != "Channel" || !recorded {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	// The kind a typed position wants, which the position's type held.
-	irHeldOperand(want, "a channel constructor's target")
-	_, got, isChannel := channelElem(want)
-	if !isChannel || got != "Channel" {
-		panic("irbuild: channelCtorFromTarget: channelWantedInstance answers a Channel instance for a Channel constructor")
+	if _, got, isChannel := channelElem(want); !isChannel || got != "Channel" || !irConcHandleKind(want) {
+		// The checker types a Channel constructor's call as the Channel<T>
+		// std declares it to answer.
+		panic("irbuild: channelCtorFromTarget: a Channel constructor recorded as " + want.nomi())
 	}
 	args := bl.irQualLowerArgs(t)
 	if !args.ok || len(args.kinds) != fn.args {

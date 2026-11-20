@@ -13,7 +13,8 @@ import (
 // body is the capture's body with each `&N` read as parameter N. Nothing
 // is evaluated when the function is made; a call of it evaluates the
 // whole body, as the equivalent `fn` does. A partial capture
-// (`&add(1, &1)`) takes the callee's parameters at its open slots
+// (`&add(1, &1)`) calls the callee with its open slots filled by its
+// parameters, which are the ones the checker gave the capture
 // (partialApplication).
 //
 // The body is the capture's own expression, so it lowers as the same
