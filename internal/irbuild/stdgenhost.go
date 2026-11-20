@@ -66,7 +66,7 @@ import (
 // agree. For these two families:
 //
 //	channel                       arm                          covered
-//	an ANNOTATION                 typeOf / namedType           yes
+//	an ANNOTATION                 typeOf                       yes
 //	an INFERRED type              inferred.go's project        yes
 //	a CROSS-FILE component        foreign.go's importNamed     yes (rtDeclared)
 //	a stdlib SIGNATURE            projectShared                yes
@@ -573,13 +573,12 @@ func stdMarkerOfType(origin, name string) (kind, bool) {
 }
 
 // stdMarkerAnchors resolves the marker specs against one module's analysis: the
-// declaration NODE it reached each spec through, and the spec index under the
-// Nomi name. opaqueAnchors' body over the marker table.
-func stdMarkerAnchors(fa *analysis.FileAnalysis) (map[*ast.TypeDef]int, map[string]int) {
+// declaration NODE it reached each spec through. opaqueAnchors' body over the
+// marker table.
+func stdMarkerAnchors(fa *analysis.FileAnalysis) map[*ast.TypeDef]int {
 	byDecl := map[*ast.TypeDef]int{}
-	byName := map[string]int{}
 	if fa == nil || fa.ModuleScope == nil {
-		return byDecl, byName
+		return byDecl
 	}
 	for i := range stdMarkerSpecs {
 		s := &stdMarkerSpecs[i]
@@ -599,9 +598,8 @@ func stdMarkerAnchors(fa *analysis.FileAnalysis) (map[*ast.TypeDef]int, map[stri
 			continue
 		}
 		byDecl[decl] = i
-		byName[s.nomi] = i
 	}
-	return byDecl, byName
+	return byDecl
 }
 
 // matches reports whether decl is the declaration this spec describes.
@@ -637,7 +635,7 @@ func (g *gen) loadStdMarkers() {
 		return
 	}
 	g.stdMarkersLoaded = true
-	g.stdMarkerByDecl, g.stdMarkerByName = stdMarkerAnchors(g.fa)
+	g.stdMarkerByDecl = stdMarkerAnchors(g.fa)
 }
 
 // stdMarkerDeclared reports the spec index for a marker declaration this module
@@ -653,32 +651,16 @@ func (g *gen) stdMarkerDeclared(decl *ast.TypeDef) int {
 	return -1
 }
 
-// stdMarkerNamed resolves a type NAME to the shared def, for a module that
-// MENTIONS a marker without declaring it. opaqueNamed's reasoning exactly.
-func (g *gen) stdMarkerNamed(name string) (*typeDef, bool) {
-	g.loadStdMarkers()
-	i, anchored := g.stdMarkerByName[name]
-	if !anchored {
-		return nil, false
-	}
-	return stdMarkerDefs()[i], true
-}
-
 // projectStdMarker is inferred.go's projection for a marker: the DistinctType
 // the checker solved for a position the program never annotated.
 //
-// The two DOORS — this one and stdMarkerNamed — are deliberately NOT symmetric,
-// and the asymmetry is the opposite direction to the one projectStdOpaque warns
-// about. That warning is about an ANNOTATION door that works while inference
-// refuses, which is two answers to one question. Here inference is WIDER: it
-// resolves through stdMarkerOfType, which needs no module anchor, because a
+// It resolves through stdMarkerOfType, which needs no module anchor, because a
 // marker reached as a std function's error type is never spelled by the program
-// that reaches it. The annotation door keeps the anchor, because `c:
-// ChannelClosed` IS a spelling and the module's scope is what says which
-// declaration it names.
+// that reaches it, and an annotation (`c: ChannelClosed`) reaches it the same
+// way, through the type the checker recorded for it.
 //
-// The two cannot disagree on anything reachable: writing the name without
-// importing it is a front-end error, so every position where the annotation door
+// Writing the name without importing it is a front-end error, so every
+// position where an annotation
 // is reachable is a position where the anchor exists.
 func (g *gen) projectStdMarker(ty *analysis.DistinctType) (kind, bool) {
 	if len(ty.TypeArgs) > 0 {

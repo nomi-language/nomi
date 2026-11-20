@@ -499,7 +499,7 @@ func (g *gen) respelledCallOf(t *ast.Call, q analysis.Qualifier) *analysis.Resol
 // isRespelled reports whether t is a copy the builder respelled with a
 // concrete owner and carries the record respelledCallOf wrote for it. Its
 // owner is the name the builder wrote, which the builder chose as one
-// its own tables bind (irKindOwnerName, a container's base, a bound
+// its own tables bind (a scalar's name, a container's base, a bound
 // interface, a type argument): a std module that imports no Float still
 // reaches `Float.empty_sum` by that name.
 func (g *gen) isRespelled(t *ast.Call) bool {

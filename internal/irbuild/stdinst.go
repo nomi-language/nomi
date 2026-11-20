@@ -1218,11 +1218,13 @@ func stdModuleInherentHost(v *stdModuleView, recv, name string) bool {
 }
 
 // stdKindQualCall lowers `method` on the concrete kind a type parameter or a
-// turbofish names: a scalar or local declared type's impl as the
-// type-qualified call it spells, and a generic std container's impl
-// (`List<Int>`, `Maybe<String>`, `Map<String, Int>`) as an instance selected
-// by the receiver. kt is the checker's type k was read from, nil when the
-// caller has none. handled is false when k names neither.
+// turbofish names: a declared type's impl as the function the call's record
+// names at the instance (kindImplCall), a scalar's as the type-qualified
+// call the machine lowers (`Int.to_string(x)` renders the Int itself), and
+// a generic std container's impl (`List<Int>`, `Maybe<String>`,
+// `Map<String, Int>`) as an instance selected by the receiver. kt is the
+// checker's type k was read from, nil when the caller has none. handled is
+// false when k names none of these.
 func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type, method string) (ir.Temp, kind, bool, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool, bool) { return ir.NoTemp, kindInvalid, false, false, false }
 	fa, qualified := t.Func.(*ast.FieldAccess)
@@ -1245,26 +1247,32 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 			return v, rk, mobile, ok, true
 		}
 	}
-	if owner := irKindOwnerName(bl.g, k); owner != "" {
+	if owner, scalar := irDispatchScalarName(k); scalar {
 		call := *t
 		call.TypeArgs = nil
 		call.Func = &ast.FieldAccess{Object: &ast.TypeIdent{Name: owner, Line: fa.Line, Col: fa.Col},
 			Field: fa.Field, Line: fa.Line, Col: fa.Col}
-		if k.def != nil && k.def.genericOf != nil {
-			// The template's name does not say which instance an owner
-			// function's call is (`Field.from_json(json)` has no Field
-			// operand), so the instance travels beside the call.
-			prevCall, prevKind, prevType := bl.instCall, bl.instKind, bl.instType
-			bl.instCall, bl.instKind, bl.instType = &call, k, kt
-			defer func() { bl.instCall, bl.instKind, bl.instType = prevCall, prevKind, prevType }()
-		}
-		// The copy is the same call, qualified with k's type.
+		// The copy is the same call, qualified with the scalar's std
+		// type, which typeQualCall's machine routes key on (scalarTextCall).
 		defer bl.g.carryCall(&call, bl.g.respelledCallOf(t, bl.g.kindQualifier(k)))()
 		v, rk, mobile, ok := bl.lower(&call)
 		return v, rk, mobile, ok, true
 	}
 	if irKindDeclared(k) {
-		v, rk, mobile, ok := bl.kindImplCall(t, k, kt, method)
+		if k.def.genericOf != nil {
+			// No operand need be of the instance (`Field.from_json(json)`
+			// has no Field operand), so the instance travels beside the
+			// call.
+			prevCall, prevKind, prevType := bl.instCall, bl.instKind, bl.instType
+			bl.instCall, bl.instKind, bl.instType = t, k, kt
+			defer func() { bl.instCall, bl.instKind, bl.instType = prevCall, prevKind, prevType }()
+		}
+		lower := func() (ir.Temp, kind, bool, bool) { return bl.kindImplCall(t, k, kt, method, true) }
+		if bl.recording > 0 {
+			v, rk, mobile, ok := bl.recordedQualCall(t, lower)
+			return v, rk, mobile, ok, true
+		}
+		v, rk, mobile, ok := lower()
 		return v, rk, mobile, ok, true
 	}
 	base := irContainerBaseName(k)
@@ -1394,32 +1402,6 @@ func (bl *irScalarBuilder) stdBoundIfaceAt(tp string, k kind, method string) str
 	return found
 }
 
-// irKindOwnerName is the owner a type-qualified call spells for k in this
-// unit: a scalar's name, or a declared type this unit names by the same
-// declaration. Anything else answers "".
-func irKindOwnerName(g *gen, k kind) string {
-	switch k {
-	case kindInt, kindFloat, kindString, kindBool:
-		return k.nomi()
-	}
-	if k.tag == tagNamed && k.def != nil && k.def.genericOf != nil {
-		// An instance of this unit's own generic template is spelled by the
-		// template's name; qualImplPlan selects the instance by its receiver.
-		if g.genericTemplates[k.def.nomi] == k.def.genericOf {
-			return k.def.nomi
-		}
-		return ""
-	}
-	if k.tag != tagNamed || k.def == nil || k.def.preludeOf != nil || k.def.genStructOf != nil ||
-		k.def.genHostOf != nil {
-		return ""
-	}
-	if d, found := g.namedType(k.def.nomi); found && d == k.def {
-		return k.def.nomi
-	}
-	return ""
-}
-
 // irKindDeclared reports a kind a program file declares: a struct, enum or
 // generic instance with its own declaration, which no std container base
 // names.
@@ -1428,39 +1410,27 @@ func irKindDeclared(k kind) bool {
 		k.def.genStructOf == nil && k.def.genHostOf == nil
 }
 
-// kindImplCall lowers `T.method(args)` where T is bound to a declared type
-// whose name this unit does not bind: a std instance's body calling back into
-// the program (`T.from_json(item)` in `List.from_json<Note>`), or a user
-// generic instantiated at another file's type. The impl is found by the
-// kind's declaration, as a receiver operand would find it, so no operand
-// need be of the type. kt is the checker's type k was read from, or nil.
-func (bl *irScalarBuilder) kindImplCall(t *ast.Call, k kind, kt analysis.Type, method string) (ir.Temp, kind, bool, bool) {
+// kindImplCall lowers `T.method(args)` where T is bound to k, a declared
+// type: the function the call's record names at the instance (calleeAt,
+// read by recordedCallPlan) when byRecord is set, else the impl found by
+// k's declaration, as a receiver operand would find it, so no operand need
+// be of the type: in a std instance's body calling back into the program
+// (`T.from_json(item)` in `List.from_json<Note>`) the calling program's
+// impl, and in a program the impl beside k's declaration or the bound
+// interface's. A call the builder makes with an interface's record alone
+// (a record field's `F.from_json`) passes byRecord false. kt is the
+// checker's type k was read from, or nil.
+func (bl *irScalarBuilder) kindImplCall(t *ast.Call, k kind, kt analysis.Type, method string, byRecord bool) (ir.Temp, kind, bool, bool) {
 	if bl.qualBare == nil {
 		bl.qualBare = bl.checkedBareOperands(t)
 	}
 	args := bl.irQualLowerArgs(t)
 	var plan *irQualPlan
-	if s := bl.g.stdInsts; bl.g.stdModule != "" && s != nil && s.caller != nil {
-		if std, named := bl.g.recordedStdIface(t); named {
-			// A call the builder wrote of a std interface's function at
-			// k (a record field's `F.from_json`): that interface's impl,
-			// whatever else of k declares the method.
-			plan = bl.callerImplPlan(t, args, stdIfaceImplKey(std), method, k)
-		} else if iface, ok := callerKindIface(s.caller, k, method); ok {
-			plan = bl.callerImplPlan(t, args, iface, method, k)
-		}
-	} else {
-		plan = bl.qualSiblingImplPlanFor(t, args, k.def, method)
-		if plan == nil {
-			// The impl is not beside the type: `impl Display for
-			// lib.Dog` in the file that calls `T.to_string`. The bound
-			// interface's call finds it, as `Display.to_string(d)` does.
-			if fa, qualified := t.Func.(*ast.FieldAccess); qualified {
-				if iface := bl.boundCallIface(fa); iface != "" {
-					plan = bl.qualImplPlan(t, args, iface, method)
-				}
-			}
-		}
+	if byRecord {
+		plan = bl.recordedCallPlan(t, args, k.def.nomi+"."+method)
+	}
+	if plan == nil {
+		plan = bl.kindImplPlan(t, args, k, method)
 	}
 	if plan == nil {
 		// No impl of k writes method: a std interface's default
@@ -1471,6 +1441,35 @@ func (bl *irScalarBuilder) kindImplCall(t *ast.Call, k kind, kt analysis.Type, m
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	return bl.qualEmit(t, args, plan)
+}
+
+// kindImplPlan is the plan of kindImplCall's call t found by k's
+// declaration, or nil.
+func (bl *irScalarBuilder) kindImplPlan(t *ast.Call, args irQualArgs, k kind, method string) *irQualPlan {
+	if s := bl.g.stdInsts; bl.g.stdModule != "" && s != nil && s.caller != nil {
+		if std, named := bl.g.recordedStdIface(t); named {
+			// A call the builder wrote of a std interface's function at
+			// k (a record field's `F.from_json`): that interface's impl,
+			// whatever else of k declares the method.
+			return bl.callerImplPlan(t, args, stdIfaceImplKey(std), method, k)
+		}
+		if iface, ok := callerKindIface(s.caller, k, method); ok {
+			return bl.callerImplPlan(t, args, iface, method, k)
+		}
+		return nil
+	}
+	if plan := bl.qualSiblingImplPlanFor(t, args, k.def, method); plan != nil {
+		return plan
+	}
+	// The impl is not beside the type: `impl Display for lib.Dog` in the
+	// file that calls `T.to_string`. The bound interface's call finds it,
+	// as `Display.to_string(d)` does.
+	if fa, qualified := t.Func.(*ast.FieldAccess); qualified {
+		if iface := bl.boundCallIface(fa); iface != "" {
+			return bl.qualImplPlan(t, args, iface, method)
+		}
+	}
+	return nil
 }
 
 // boundCallIface is the interface the checker resolved a bounded

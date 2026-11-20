@@ -7,116 +7,18 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// A type named through a WHOLE-FILE import's qualifier — `sqlite.Conn`,
-// `store.SqliteStore` — resolved to the same mirror the bare imported name
-// already resolves to.
+// An interface named through a WHOLE-FILE import's qualifier
+// (`store.Store`, `impl other.Shape for Sq`), and the keys the impls of an
+// interface are filed under.
 //
-// # Why a qualified name needs its own path
-//
-// Two sibling files, with no go.mod, no `gopkg`, no host type and no opaque
-// wrapper:
-//
-//	lib.nomi   pub struct Plain { v: Int }
-//
-//	main.nomi  import { lib }
-//	           fn f() -> Result<lib.Plain, String>
-//
-//	main.nomi  import { lib.{Plain} }
-//	           fn f() -> Result<Plain, String>
-//
-// Same type, same declaring file, same signature position, one difference in
-// spelling. `foreignDecl` resolves a bare name through `g.fa.ModuleScope`,
-// where a SELECTIVE import binds the type itself; a whole-file import binds
-// only the QUALIFIER, as a `SymbolModule` carrying the declaring file's own
-// scope, and this file is what reads that scope for a type.
-//
-// The analyzer does the same: `registerModuleQualifiedTypes`
-// (analysis/type_builder.go) registers every type member of an imported
-// module's scope under `<alias>.<Name>` so its own `ResolveTypeExpr` answers
-// for the QualifiedType branch. So this follows a resolution the front end
-// already performs; it is not a new language rule.
-//
-// Corpus fixtures mostly write `import x.{T}` and then `T`. Realistic
-// multi-module projects write `import sqlite::sqlite` and then `sqlite.Conn`,
-// which is the spelling this file serves.
-//
-// # A user's FFI handle needs nothing more
-//
-// A USER's `opaque type RawConn go sqlite.Conn` does not need the pair the
-// stdlib co-located adapters have, a handle type in `rt` plus a compiler-side
-// host package row; `rt` must not name a user's Go type
-// (TestRuntimeImportsOnlyItsAllowlist) and a user cannot extend the
-// compiler's list. A user handle reaches every gen by its own route:
-// hostpkg.go's `hostTypeDefs` interns one `*typeDef` per (import path, Go type)
-// process-wide, with `rtDeclared: true`, so `importNamed`'s `src.rtDeclared`
-// arm hands the same def back to a referencing gen with nothing re-derived.
-// The only thing this file adds is the spelling that names the struct holding
-// it. A user handle gets no `Debug`, no `==` and no hash, because hostTypeDef
-// declines all three deliberately (its header says why).
-//
-// # WHAT IS DELIBERATELY NOT REACHED
-//
-// A qualified GENERIC instantiation (`sqlite.Pool<Conn>`) declines here and
-// keeps refusing under `generic type`, exactly as `Probe.Reading<T>` does one
-// function over: the member must be an `*ast.SimpleType`, because a generic
-// declaration is refused in its own file too and a mirror inherits that.
-//
-// A qualified interface (`store.Store` where `Store` is an `interface`) is not
+// A type named through a qualifier needs nothing here: an annotation that
+// spells `lib.Plain` has the type the checker recorded for it, which typeOf
+// projects to the def the bare imported `Plain` reaches. An interface is not
 // a type mirror: `foreignOwner`'s rule is that a type lookup never comes back
 // holding an interface, since a type mirror's layout and tags mean nothing
-// for one. It resolves instead, by the interface the checker recorded, to
-// the interface mirror the bare imported name reaches (foreignIface), so
+// for one. It resolves instead, by the interface the checker recorded, to the
+// interface mirror the bare imported name reaches (foreignIface), so
 // `db: sql.Conn` and `db: Conn` are one existential.
-
-// moduleQualifiedType resolves `<qualifier>.<Name>` to this gen's mirror of
-// the declaration the qualifier's module exports under that name.
-//
-// Resolution is by DECLARATION NODE, through the analyzer's own scope for the
-// qualifier, so an aliased import (`import sqlite::sqlite as db`) and a renamed
-// re-export reach the same `*typeDef` — which is the type's identity here, and
-// the reason foreign.go's header gives for never keying on a name.
-//
-// The mirror is registered in `g.types` under the DOTTED spelling it was
-// reached by, so every later mention of `sqlite.Conn` in this file reaches one
-// def rather than minting a second. That cannot collide with a namespaced
-// DECLARATION of the same spelling (`pub enum sqlite.Conn`): namedType checks
-// `g.types` before it gets here, so a local declaration wins, which is the
-// precedence namedType's own comment states.
-func (g *gen) moduleQualifiedType(qualifier, name string) (*typeDef, bool) {
-	o := g.moduleQualifiedOwner(qualifier, name)
-	if o == nil {
-		return nil, false
-	}
-	d := g.mirrorOf(o)
-	if g.visibleBlockModule(qualifier) == nil {
-		// Only the file's binding is cached under the spelling: a block's
-		// import of the qualifier holds for that block alone.
-		g.types[qualifier+"."+name] = d
-	}
-	return d, true
-}
-
-// moduleQualifiedOwner is the registry entry `<qualifier>.<name>` names,
-// WITHOUT minting a mirror or registering one.
-func (g *gen) moduleQualifiedOwner(qualifier, name string) *typeOwner {
-	if g.reg == nil || g.fa == nil || g.fileUnit < 0 {
-		return nil
-	}
-	return g.typeOwnerIn(g.moduleScope(qualifier), name)
-}
-
-// typeOwnerIn is the registry entry a file's member scope exports as name,
-// or nil for an interface or no type.
-func (g *gen) typeOwnerIn(scope *analysis.Scope, name string) *typeOwner {
-	if scope == nil || g.reg == nil || g.fileUnit < 0 {
-		return nil
-	}
-	o := g.ownerOfSymbol(resolvedScopeSymbol(scope, name))
-	if o == nil || o.isIface {
-		return nil
-	}
-	return o
-}
 
 // qualifiedModuleIface is qualifiedStdIface for a program module's
 // interface an impl header names through its qualifier (`impl other.Shape
@@ -282,44 +184,6 @@ func (g *gen) moduleQualifiedIfaceNamed(qualifier, name string) (*ifaceDef, bool
 		g.ifaces[qualifier+"."+name] = d
 	}
 	return d, true
-}
-
-// moduleQualifiedDotted is moduleQualifiedType reached from a NAME rather than
-// from an *ast.QualifiedType — `shapes.Shape`, the owner half of
-// `shapes.Shape.Ring`.
-//
-// # THE SPLIT WAS BY SEGMENT COUNT, AND THAT IS WHAT THIS CLOSES
-//
-// A module-qualified reference to a DECLARATION already lowered:
-// `shapes.Circle{r: 1}` arrives as an *ast.QualifiedType and namespacedType
-// answers it. A module-qualified reference to a VARIANT of one did not, and
-// every spelling of it failed at the same place — `g.namedType("shapes.Shape")`
-// — because the owner is handed around this package as a dotted STRING:
-//
-//	shapes.Shape.Ring{r: 2}   a variant's brace literal
-//	shapes.Shape.Square(4)    variantCall
-//	shapes.Bag.Items[1, 2]    a variant's attached literal, through a TypeIdent
-//	                          synthesized with the dotted owner as its Name
-//
-// So one arm in namedType serves all four, and the alternative — a
-// module-qualified branch at each of those sites — is the resolver-family
-// defect this package has recorded six instances of.
-//
-// SPLIT AT THE LAST DOT, which is exact rather than a search, for
-// dottedqual.go's reason one level up: every segment but the last belongs to
-// the owner, because Nomi has no nested-module member access and a type
-// member's name is one segment. A three-segment spelling never reaches here
-// whole — `shapes.Shape.Ring` is split by the caller into owner and member
-// before the owner is looked up — so `shapes.Shape` is what arrives.
-//
-// A miss is a plain decline and the caller's existing refusal stands, which is
-// what keeps `non-local type` and `file member` meaning what they meant.
-func (g *gen) moduleQualifiedDotted(name string) (*typeDef, bool) {
-	dot := strings.LastIndex(name, ".")
-	if dot <= 0 || dot == len(name)-1 {
-		return nil, false
-	}
-	return g.moduleQualifiedType(name[:dot], name[dot+1:])
 }
 
 // qualifiedTypeParts splits an *ast.QualifiedType into a qualifier and a plain

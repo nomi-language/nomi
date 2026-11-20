@@ -210,7 +210,7 @@ func (bl *irScalarBuilder) parseCall(t *ast.Call, i int, text ir.Temp, part kind
 	// sees the record P stands for in this instance.
 	bl.g.markUnchecked(call)
 	if irKindDeclared(part) {
-		v, rk, _, ok := bl.kindImplCall(call, part, nil, "parse")
+		v, rk, _, ok := bl.kindImplCall(call, part, nil, "parse", false)
 		return v, rk, ok
 	}
 	owner := part.nomi()

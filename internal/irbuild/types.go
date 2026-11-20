@@ -1116,7 +1116,8 @@ func (g *gen) typeDecl(n ast.Node) {
 		//
 		// The refusal is left ON the def rather than removed, because a bare
 		// `Box` mention (a generic name with no arguments, which is not a type)
-		// resolves through namedType to this def and needs a reason to report.
+		// resolves through this file's type table to this def and needs a
+		// reason to report.
 		// unloweredReason reads the LIST; removing the entry there would make
 		// it synthesize a placeholder instead, which is the cascade
 		// cascadereason_test.go exists to prevent. See generictype.go.

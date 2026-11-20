@@ -2,7 +2,6 @@ package irbuild
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -14,9 +13,9 @@ import (
 // # An alias lowers to nothing
 //
 // An alias introduces no type. `Count` is `Int`, so a parameter annotated
-// `Count` wants `Int`'s kind and there is no def and no mirror. blocklocaltype.go does the same for a BLOCK-local alias
-// (`typeOf`'s `blockLocalAlias` arm); this file is one lookup one table over,
-// not a representation.
+// `Count` wants `Int`'s kind and there is no def and no mirror: an annotation
+// that spells the alias has the target's type in the checker's record, which
+// typeOf projects, and blocklocaltype.go's BLOCK-local alias is the same.
 //
 // # Cycles
 //
@@ -42,7 +41,8 @@ import (
 //
 // `typealias Named Display and Debug` populates `Bounds` and leaves
 // `TargetTypeExpr` nil. As a value type it names the interface conjunction
-// the checker resolved, which `moduleAliasKind` projects (conjunction.go).
+// the checker resolved, which typeOf projects from the checker's record
+// (conjunction.go).
 //
 // In a `where` clause it names a conjunction of bounds. dict.go already carries a conjunction there —
 // `dictTypeParam.bounds` is a LIST because `where T: Display and Greet` is one
@@ -60,66 +60,6 @@ import (
 // turned down identically whether it was spelled directly or through an alias.
 // So this cannot admit a bound the direct spelling refuses, which is the
 // property that keeps it out of the generic-interface work.
-
-// moduleAliasKind is the kind a MODULE-LEVEL `typealias` names, reporting
-// whether the name was one.
-//
-// Asked from typeOf beside the module type table, because an alias and a type
-// declaration cannot share a name — the checker refuses the collision — so the
-// two lookups are disjoint and their order carries no meaning. It must stay
-// ABOVE the stdlib lookups for the reason every other declaration lookup does:
-// a program's own `Duration` alias wins over std's opaque type, which is the
-// analyzer's "project wins" rule.
-func (g *gen) moduleAliasKind(name string) (kind, bool) {
-	sym := resolvedTypeSymbol(g.fa, name)
-	if sym == nil {
-		return kindInvalid, false
-	}
-	alias, isAlias := sym.Node.(*ast.TypeAlias)
-	if isAlias && alias.TargetTypeExpr == nil && len(alias.Bounds) > 0 {
-		// The BOUND form as a value type: the conjunction the checker
-		// resolved (conjunction.go).
-		return g.project(sym.Type), true
-	}
-	if !isAlias || alias.TargetTypeExpr == nil {
-		return kindInvalid, false
-	}
-	if local := g.fa.ModuleScope.Lookup(name); local == nil || local.Resolved != nil {
-		// IMPORTED. The target was spelled in the declaring file, so its
-		// names resolve in THAT file's scope: `typealias Board Set<Cell>`
-		// names a `Cell` this file may never import. The checker resolved
-		// the target there and recorded it on the declaration's symbol.
-		return g.importedAliasKind(sym), true
-	}
-	for _, open := range g.aliasResolving {
-		if open == name {
-			// Unreachable while the front end rejects a cyclic alias; see the
-			// file comment. Reported rather than recursed so the failure is a
-			// refusal instead of a stack overflow.
-			return kindInvalid, true
-		}
-	}
-	g.aliasResolving = append(g.aliasResolving, name)
-	k := g.typeOf(alias.TargetTypeExpr)
-	g.aliasResolving = g.aliasResolving[:len(g.aliasResolving)-1]
-	// kindInvalid: propagates — an alias over an unrepresentable target is
-	// still an ALIAS, and the declaration is where that gets named. Answering
-	// true keeps the refusal on the alias rather than letting the annotation
-	// fall through to `non-local type`, which would be a claim that nothing
-	// declares the name.
-	return k, true
-}
-
-// importedAliasKind is the kind an alias declared in ANOTHER file names: the
-// projection of the target type the checker resolved in the declaring file's
-// scope. Walking the target's spelling here instead would resolve its names in
-// the using file's scope, which binds neither the declaring file's private
-// types nor the aliases it did not import.
-func (g *gen) importedAliasKind(sym *analysis.Symbol) kind {
-	// kindInvalid: propagates — an imported alias over an unrepresentable
-	// target is refused where its declaring file's moduleAliasDecl names it.
-	return g.project(sym.Type)
-}
 
 // moduleAliasDecl reports a module-level alias whose target the builder cannot
 // represent, and is silent for one it can.
@@ -237,9 +177,9 @@ func (g *gen) expandBoundAliases(names []string) []string {
 // boundAliasConjuncts is the base names a BOUND alias spells, reporting whether
 // the name was one.
 //
-// `resolvedTypeSymbol` rather than a table of this file's own declarations, for
-// the reason moduleAliasKind uses it: an alias reachable through an import is
-// the same declaration and must expand the same way.
+// `resolvedTypeSymbol` rather than a table of this file's own declarations: an
+// alias reachable through an import is the same declaration and must expand
+// the same way.
 func (g *gen) boundAliasConjuncts(name string) ([]string, bool) {
 	sym := resolvedTypeSymbol(g.fa, name)
 	if sym == nil {
@@ -250,67 +190,4 @@ func (g *gen) boundAliasConjuncts(name string) ([]string, bool) {
 		return nil, false
 	}
 	return boundBaseNames(alias.Bounds), true
-}
-
-// aliasNamedDef is the declared type a `typealias` name stands for, when the
-// name is an alias of a named type: `typealias S Shape` makes `S.Num(2)`,
-// `S.Rec{w} -> w` and `S.Dot` name Shape's variants, and `typealias M
-// Maybe<Int>` names that instance. found reports that the name is an alias
-// at all, in the order typeOf resolves one: a block-local alias, then a
-// block-local or module declaration, which shadows a module alias, then a
-// module alias. An alias of a type with no declaration (`typealias Count
-// Int`) answers a nil def.
-func (g *gen) aliasNamedDef(name string) (d *typeDef, found bool) {
-	k, isAlias := g.blockLocalAlias(name)
-	if !isAlias {
-		if _, isBlockLocal := g.blockLocalNamed(name); isBlockLocal {
-			return nil, false
-		}
-		if _, isImported := g.blockImportedNamed(name); isImported {
-			return nil, false
-		}
-		if _, isModule := g.types[name]; isModule {
-			return nil, false
-		}
-		if k, isAlias = g.moduleAliasKind(name); !isAlias {
-			return nil, false
-		}
-	}
-	if k.tag != tagNamed || k.def == nil || !k.def.lowerable {
-		return nil, true
-	}
-	return k.def, true
-}
-
-// qualifiedAliasDef is the declared type `shapes.P` names when P is a
-// typealias the file bound to `shapes` declares over a struct, enum or
-// distinct type, reporting whether name was such an alias, so `shapes.P{...}`
-// builds that type. The target is the type the checker resolved in the
-// alias's own file, found by its declaration: it may live in a third file or
-// module (`pub typealias P g.Pt`, `pub typealias Migration
-// runner.Migration`), where no spelling through `shapes` names it. A target
-// with no representation answers a nil def.
-func (g *gen) qualifiedAliasDef(name string) (*typeDef, bool) {
-	dot := strings.LastIndex(name, ".")
-	if dot <= 0 {
-		return nil, false
-	}
-	scope := g.moduleScope(name[:dot])
-	if scope == nil {
-		return nil, false
-	}
-	sym := resolvedScopeSymbol(scope, name[dot+1:])
-	if sym == nil || sym.Kind != analysis.SymbolTypeAlias {
-		return nil, false
-	}
-	switch sym.Type.(type) {
-	case *analysis.StructType, *analysis.EnumType, *analysis.DistinctType:
-	default:
-		return nil, false
-	}
-	k := g.project(sym.Type)
-	if k.tag != tagNamed || k.def == nil || !k.def.lowerable {
-		return nil, true
-	}
-	return k.def, true
 }

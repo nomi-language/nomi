@@ -245,16 +245,14 @@ func opaqueKindOfGoType(t reflect.Type) kind {
 // --- anchoring -------------------------------------------------------------
 
 // opaqueAnchors resolves the opaque specs against one module's analysis: the
-// declaration NODE it reached each spec through, and the spec index under the
-// Nomi name.
+// declaration NODE it reached each spec through.
 //
 // A module analyzed without an analysis library gets no anchors and every
 // mention refuses.
-func opaqueAnchors(fa *analysis.FileAnalysis) (map[*ast.TypeDef]int, map[string]int) {
+func opaqueAnchors(fa *analysis.FileAnalysis) map[*ast.TypeDef]int {
 	byDecl := map[*ast.TypeDef]int{}
-	byName := map[string]int{}
 	if fa == nil || fa.ModuleScope == nil {
-		return byDecl, byName
+		return byDecl
 	}
 	for i := range opaqueSpecs {
 		s := &opaqueSpecs[i]
@@ -263,9 +261,8 @@ func opaqueAnchors(fa *analysis.FileAnalysis) (map[*ast.TypeDef]int, map[string]
 			continue
 		}
 		byDecl[decl] = i
-		byName[s.nomi] = i
 	}
-	return byDecl, byName
+	return byDecl
 }
 
 // opaqueDeclIn is the declaration a spec's name resolves to in fa, validated
@@ -303,7 +300,7 @@ func (g *gen) loadOpaques() {
 		return
 	}
 	g.opaquesLoaded = true
-	g.opaqueByDecl, g.opaqueByName = opaqueAnchors(g.fa)
+	g.opaqueByDecl = opaqueAnchors(g.fa)
 }
 
 // matches reports whether decl is the declaration this spec describes.
@@ -352,24 +349,6 @@ func (g *gen) opaqueDeclared(decl *ast.TypeDef) int {
 		return i
 	}
 	return -1
-}
-
-// opaqueNamed resolves a type NAME to the shared def, for a module that MENTIONS
-// one of these types without declaring it.
-//
-// The anchor was established through the module's own scope, which is what the
-// checker resolves a bare type name through, so no per-mention re-check is
-// needed here — unlike prelude.go, whose subjects are VARIANT names that two
-// enums may share. A module declaring its own `Duration` never reaches this:
-// namedType consults g.types first, and buildTypes put the local declaration
-// there.
-func (g *gen) opaqueNamed(name string) (*typeDef, bool) {
-	g.loadOpaques()
-	i, anchored := g.opaqueByName[name]
-	if !anchored {
-		return nil, false
-	}
-	return opaqueDefs()[i], true
 }
 
 // projectStdOpaque is inferred.go's projection for one of these types: the

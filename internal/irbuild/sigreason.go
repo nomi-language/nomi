@@ -52,16 +52,14 @@ import (
 // *ast.QualifiedType, which this reads.
 //
 // SECOND, a MODULE QUALIFIER and a member — `sqlite.Conn`, where `sqlite` is a
-// whole-file import and `Conn` is a type the imported file declares. See
-// modulequaltype.go for why that spelling needs its own path beside `import
-// sqlite/sqlite.{Conn}` plus a bare `Conn`.
+// whole-file import and `Conn` is a type the imported file declares.
 //
 // The declaration-name reading is asked FIRST: the second arm runs only where
 // the first found nothing. The two cannot both answer for one spelling anyway —
 // a qualifier is bound to a `SymbolModule` and a namespaced declaration is not
-// — but the order is fixed rather than left to that, because it is the same
-// local-wins precedence namedType states for a name a file both declares and
-// imports.
+// — but the order is fixed rather than left to that, because a name a file
+// both declares and imports is the local declaration, as the checker resolves
+// it.
 //
 // Neither reading can be confused with the `Enum.Variant` reading the same
 // syntax has in value position, and the reason is positional rather

@@ -158,8 +158,7 @@ func TestOpaqueSpecsMatchStdSource(t *testing.T) {
 		if fa == nil {
 			t.Fatalf("%s: std has no module %q", s.nomi, module)
 		}
-		_, byName := opaqueAnchors(fa)
-		if _, anchored := byName[s.nomi]; !anchored {
+		if !specAnchored(opaqueAnchors(fa), i) {
 			t.Fatalf("%s: no anchor built from %s — the declaration's shape does not match the spec",
 				s.nomi, s.origin)
 		}
@@ -321,4 +320,15 @@ var goBuiltinFor = map[tag]reflect.Type{
 	tagFloat:  reflect.TypeFor[float64](),
 	tagString: reflect.TypeFor[string](),
 	tagBool:   reflect.TypeFor[bool](),
+}
+
+// specAnchored reports whether anchors, a family's anchors by declaration,
+// holds spec index i.
+func specAnchored[D comparable](anchors map[D]int, i int) bool {
+	for _, idx := range anchors {
+		if idx == i {
+			return true
+		}
+	}
+	return false
 }

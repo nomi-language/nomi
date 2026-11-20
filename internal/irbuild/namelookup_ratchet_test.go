@@ -17,19 +17,19 @@ import (
 const (
 	// maxNamedLookups is how many functions of this package find a
 	// declaration from a name: those named `...Named` that take a string.
-	maxNamedLookups = 19
+	maxNamedLookups = 13
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 46
+	maxNameTableReads = 43
 	// maxNameLookupCalls is how many calls reach a function in
 	// nameLookups, which find a declaration from a name though their own
 	// names do not say so.
-	maxNameLookupCalls = 15
+	maxNameLookupCalls = 12
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
-	maxLookupTableReads = 33
+	maxLookupTableReads = 31
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): parse_fields'
 	// per-field parse over an anonymous struct, and madeIdent, which every
@@ -37,7 +37,7 @@ const (
 	maxUncheckedSynthesizedBodies = 2
 	// maxAnchorTableReads is how many places read one of anchorTables by a
 	// name: a std declaration's representation found by its spelling.
-	maxAnchorTableReads = 20
+	maxAnchorTableReads = 14
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`).
@@ -51,21 +51,16 @@ const (
 )
 
 // anchorTables are the name-keyed tables that bind a std or host
-// declaration to its representation: a gen's std anchors (`opaqueByName`
-// and its siblings, the generic struct and host anchors, the operator
-// interfaces), and a file's `host type`s and Go packages.
+// declaration to its representation: a gen's std interface, generic struct
+// and operator interface anchors, and a file's `host type`s and Go
+// packages.
 var anchorTables = map[string]bool{
-	"opaqueByName":    true,
-	"stdEnumByName":   true,
-	"stdStructByName": true,
-	"stdMarkerByName": true,
-	"stdHostByName":   true,
-	"stdIfaceByName":  true,
-	"genStructs":      true,
-	"genHosts":        true,
-	"operAnchors":     true,
-	"hostTypes":       true,
-	"hostPkgs":        true,
+	"stdIfaceByName": true,
+	"genStructs":     true,
+	"genHosts":       true,
+	"operAnchors":    true,
+	"hostTypes":      true,
+	"hostPkgs":       true,
 }
 
 // stdIndexTables are the std index's tables by spelling (`Owner.name`,
@@ -101,14 +96,11 @@ var mirrorCaches = map[string]bool{
 // declaration it names in the builder's own tables, whose names the
 // `...Named` rule misses.
 var nameLookups = map[string]bool{
-	"namedType":          true,
 	"qualifierKind":      true,
-	"aliasNamedDef":      true,
 	"ownerDecl":          true,
 	"stdNameTaken":       true,
 	"stdOwnerUnshadowed": true,
 	"blockLocalTemplate": true,
-	"blockLocalAlias":    true,
 }
 
 // lookupTables are the name-keyed tables beside the four declaration

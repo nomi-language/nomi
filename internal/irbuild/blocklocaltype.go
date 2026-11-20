@@ -34,9 +34,9 @@ import (
 // set, and one map keyed on `"Point"` can hold one of them.
 //
 // So a block-local declaration goes into a scoped overlay, pushed and popped
-// with the block it was written in, and gen.namedType, the single lookup
-// seam, consults the innermost overlay first. Scoping comes out right because
-// it is the analyzer's own scoping, replayed and not reimplemented.
+// with the block it was written in, and blockLocalNamed consults the innermost
+// overlay first. Scoping comes out right because it is the analyzer's own
+// scoping, replayed and not reimplemented.
 //
 // # A block-local type does not shadow a module-level one
 //
@@ -52,8 +52,8 @@ import (
 //
 // `typealias Count Int` introduces no type: `Count` IS `Int`, in both
 // directions, with no conversion. So an alias is recorded as a name-to-KIND
-// binding rather than a `*typeDef`, and `blockLocalAlias` is consulted where a
-// type name is projected. A `type UserId Int` — a distinct — is the opposite and
+// binding rather than a `*typeDef`, and an annotation that spells it has the
+// target's type in the checker's record. A `type UserId Int` — a distinct — is the opposite and
 // takes an ordinary def: it converts each way, which is exactly what separates
 // the two in the fixture.
 
@@ -528,7 +528,7 @@ func (g *gen) enterTypeScope(scope *blockTypeDecls) func() {
 	}
 }
 
-// pushTypeScope makes one block's declarations visible to namedType.
+// pushTypeScope makes one block's declarations visible to blockLocalNamed.
 func (g *gen) pushTypeScope(scope *blockTypeDecls) {
 	g.typeScopes = append(g.typeScopes, scope)
 }
@@ -636,15 +636,4 @@ func (g *gen) blockLocalTemplate(name string) *genericTemplate {
 		}
 	}
 	return nil
-}
-
-// blockLocalAlias answers a `typealias` name from the innermost enclosing block
-// that declares it.
-func (g *gen) blockLocalAlias(name string) (kind, bool) {
-	for i := len(g.typeScopes) - 1; i >= 0; i-- {
-		if k, found := g.typeScopes[i].aliases[name]; found {
-			return k, true
-		}
-	}
-	return kindInvalid, false
 }

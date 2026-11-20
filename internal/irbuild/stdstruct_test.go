@@ -32,8 +32,7 @@ func TestStdStructSpecsMatchStdSource(t *testing.T) {
 		if fa == nil {
 			t.Fatalf("%s: std declares no module %q", s.nomi, module)
 		}
-		_, byName := stdStructAnchors(fa)
-		if _, anchored := byName[s.nomi]; !anchored {
+		if !specAnchored(stdStructAnchors(fa), i) {
 			why := "std/" + module + ".nomi declares no struct of that name"
 			if decl := stdStructDeclIn(fa, s); decl != nil {
 				why = s.mismatch(decl)

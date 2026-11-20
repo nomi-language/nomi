@@ -337,9 +337,8 @@ func (g *gen) project(t analysis.Type) kind {
 		}
 		// A std DISTINCT with an rt Go type — `Duration`, `Days` —
 		// answered here for the reason the StructType and EnumType arms above
-		// give for theirs: every `opaqueSpecs` row is reachable by ANNOTATION
-		// (namedType consults opaqueNamed), so it must be reachable by
-		// INFERENCE too.
+		// give for theirs: every `opaqueSpecs` row is reachable by ANNOTATION,
+		// so it must be reachable by INFERENCE too.
 		//
 		// A miss here does not name this file or the type: `Some(Days(3))`
 		// would refuse as `non-scalar type argument (Maybe<Days>)` through

@@ -395,8 +395,9 @@ func (g *gen) importIfaceMethods(d, src *ifaceDef) {
 // declaration, or a mirror of a sibling file's.
 //
 // The one place an interface name is looked up, since g.ifaces is not the
-// whole answer, on exactly the footing namedType stands on for types. Local
-// wins, for the same reason.
+// whole answer. Local wins: a file that declares an interface and imports
+// another of the name is a front-end error, and if it ever stops being one the
+// local declaration is the one the checker resolves.
 func (g *gen) ifaceNamed(name string) (*ifaceDef, bool) {
 	if d, imported := g.blockImportedIface(name); imported {
 		// A sibling file's interface a block's import binds
