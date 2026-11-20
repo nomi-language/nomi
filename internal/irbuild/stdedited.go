@@ -73,6 +73,7 @@ func GenerateEditedStdlibTestIR(module string, nodes []ast.Node, fa *analysis.Fi
 // entries themselves are shared.
 func (x *stdlibIndex) filtered(keep func(module string) bool) *stdlibIndex {
 	out := &stdlibIndex{
+		byID:        map[analysis.StdFunc]*stdFunc{},
 		byType:      map[string][]*stdFunc{},
 		byFile:      map[string]*stdFunc{},
 		byIface:     map[string]map[kind][]*stdFunc{},
@@ -92,6 +93,11 @@ func (x *stdlibIndex) filtered(keep func(module string) bool) *stdlibIndex {
 			}
 		}
 		return kept
+	}
+	for id, f := range x.byID {
+		if keep(f.module) {
+			out.byID[id] = f
+		}
 	}
 	for key, fs := range x.byType {
 		if kept := keepFuncs(fs); len(kept) > 0 {

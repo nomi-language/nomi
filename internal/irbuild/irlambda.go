@@ -210,6 +210,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		}
 		if !ast.IsDiscardName(p.Name) {
 			child.bound[p.Name], child.boundK[p.Name] = temp, params[i]
+			child.declareLocal(p.Line, p.Col, temp, params[i])
 			child.declareVar(p.Name, temp, params[i], p.Line, p.Col)
 		}
 	}
@@ -227,6 +228,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			}
 			if !ast.IsDiscardName(p.Name) {
 				child.bound[p.Name], child.boundK[p.Name] = v, k
+				child.declareLocal(p.Line, p.Col, v, k)
 				child.declareVar(p.Name, v, k, p.Line, p.Col)
 			}
 		}
@@ -240,6 +242,11 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		temp := bl.g.irAddParam(f, sh.localSym(r.name), r.k)
 		if _, shadowed := child.bound[r.name]; !shadowed {
 			child.bound[r.name], child.boundK[r.name] = temp, r.k
+		}
+		if r.name == r.fd.Name {
+			// The body's reads of the fn's name resolve to its
+			// declaration, which in the body is this parameter.
+			child.declareLocal(r.fd.Line, r.fd.Col, temp, r.k)
 		}
 	}
 	// The lambda's result: a supplier's is its slot's parameter, a
@@ -433,6 +440,9 @@ type irLambdaCapture struct {
 func (bl *irScalarBuilder) capture(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	if held, ok := bl.captured[t.Name]; ok {
 		bl.bound[t.Name], bl.boundK[t.Name] = held.temp, held.k
+		if held.ref != nil {
+			bl.declareLocal(held.ref.Pos.Line, held.ref.Pos.Col, held.temp, held.k)
+		}
 		return held.temp, held.k, true, true
 	}
 	src, k, _, ok := bl.parent.lower(t)
@@ -451,8 +461,12 @@ func (bl *irScalarBuilder) capture(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	if bl.captured == nil {
 		bl.captured = map[string]irLambdaCapture{}
 	}
-	bl.captured[t.Name] = irLambdaCapture{temp: dst, k: k, src: src, ref: bl.g.identRef(t)}
+	ref := bl.g.identRef(t)
+	bl.captured[t.Name] = irLambdaCapture{temp: dst, k: k, src: src, ref: ref}
 	bl.bound[t.Name], bl.boundK[t.Name] = dst, k
+	if ref != nil {
+		bl.declareLocal(ref.Pos.Line, ref.Pos.Col, dst, k)
+	}
 	bl.declareCapture(t.Name, dst, k, bl.capturedDecl(t.Name, src))
 	return dst, k, true, true
 }

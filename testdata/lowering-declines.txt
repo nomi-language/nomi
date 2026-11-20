@@ -420,7 +420,7 @@ b	-	irScalarBuilder.preludeBareValue | false | !ok ¦¦ resolved.carries() ¦¦ 
 b	-	irScalarBuilder.preludeBareValue | false | v == nil#1	irpreludevalues.go:139	-	same as :123; the resolved prelude variant exists
 a	-	irScalarBuilder.ifaceContainerCall | false | (bl.g.stdModule != "" && !bl.stdInstRangeReceiver(args) && !bl.stdTestOwnType()) ¦¦ !args.…#1	irqualcall.go:214	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.ifaceContainerCall | false | local#1	irqualcall.go:217	expect,irbuild,projectgen,vmhost	
-a	-	irScalarBuilder.ifaceContainerCall | false | isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases && !bl.g.namesStdIfaceBesi…#1	irqualcall.go:225	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.ifaceContainerCall | false | isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases#1	irqualcall.go:235	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.ifaceContainerCall | false | base == ""#1	irqualcall.go:239	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.ifaceContainerCall | false | f == nil ¦¦ bl.g.stdInsts == nil#1	irqualcall.go:263	expect,irbuild,projectgen,vmhost,grid	
 a	-	irScalarBuilder.ifaceContainerCall | false | ib == nil ¦¦ ib.Interface == nil ¦¦ typeText(ib.Interface) != iface && !strings.HasPrefix(…#1	irqualcall.go:267	expect,irbuild,projectgen,vmhost,grid	

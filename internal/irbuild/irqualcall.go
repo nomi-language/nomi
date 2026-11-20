@@ -218,8 +218,18 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 	if _, local := bl.g.types[iface]; local {
 		return no()
 	}
-	if d, isIface := bl.g.ifaceNamed(iface); isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases && !bl.g.namesStdIfaceBeside(t, d) {
-		// A local interface is dispatched through its own table. A std
+	var d *ifaceDef
+	isIface := false
+	if std, named := bl.g.recordedStdIface(t); named {
+		// The std interface the record names, by its identity: the def of
+		// it a unit of the program declares (a std module lowered with the
+		// program), whatever this file binds the spelling to.
+		d, isIface = bl.g.solvedIface(std.Module, std.Name)
+	} else {
+		d, isIface = bl.g.ifaceNamed(iface)
+	}
+	if isIface && d != nil && bl.g.stdInstCur == nil && !bl.g.stdCases {
+		// A program's interface is dispatched through its own table. A std
 		// instance's module, or the module whose cases these are, may
 		// declare the interface its container impl implements
 		// (`ToJson.to_json(item)` in `List.to_json<List<Note>>`), and that

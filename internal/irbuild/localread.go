@@ -33,10 +33,8 @@ const (
 type localReadClass string
 
 const (
-	localReadCallSiteDefault       localReadClass = "a callee's default lowered at the call site"
 	localReadRefinementLiteral     localReadClass = "a refinement rule's literal"
 	localReadDestructuredParameter localReadClass = "a destructured parameter's position"
-	localReadNestedSelf            localReadClass = "a nested function's own name"
 )
 
 // knownLocalReadClasses is every localReadClass verifyLocalRead lets pass,
@@ -44,11 +42,6 @@ const (
 // TestIRGolden_RecordsMatchTheVM counts each class's distinct sites, and
 // maxLocalReadSites holds each count to a maximum that only goes down.
 var knownLocalReadClasses = map[localReadClass]string{
-	// callDefaultsThrough binds the callee's parameter names to the
-	// caller's argument temporaries, which the caller made or declared,
-	// and the checker resolves the default's reads to the callee's
-	// parameters.
-	localReadCallSiteDefault: "the callee's parameters are bound to the caller's arguments",
 	// refinement.go binds the value a refinement rule tests
 	// (analysis.RefinementLiteralName) to the literal it checks, at a
 	// synthesized line, with no Bind and no debug variable.
@@ -56,10 +49,6 @@ var knownLocalReadClasses = map[localReadClass]string{
 	// A lambda's destructured parameter's debug variable stands at the
 	// destructuring pattern, and the checker's symbol at the name in it.
 	localReadDestructuredParameter: "the debug variable stands at the pattern, not the name",
-	// A recursive nested fn reads itself through the closure's own capture
-	// parameter (irRecursiveFn), which declares nothing; the checker
-	// resolves the read to the `fn`.
-	localReadNestedSelf: "the closure's own capture declares nothing",
 }
 
 // verifyLocalRead fails, under substVerify, when the binding identRead
@@ -68,8 +57,13 @@ var knownLocalReadClasses = map[localReadClass]string{
 // file being lowered, and the difference is no known localReadClass. A
 // pointer would not do: the checker records per-site copies of a symbol
 // (a generic call's instantiation, an interface call's instance), whose
-// declaring position is the declaration's. An identifier the builder wrote
-// has no record to compare (identRef) and is not checked.
+// declaring position is the declaration's. The builder's binding is
+// declared there when the body holds v under that position (localAt): a
+// callee's parameter its default reads at a call site holds the placed
+// argument, and a recursive nested fn's name in its body is the closure's
+// own capture parameter. Otherwise it is found from the builder's own
+// records (bindingDecl). An identifier the builder wrote has no record to
+// compare (identRef) and is not checked.
 func (bl *irScalarBuilder) verifyLocalRead(t *ast.Ident, v ir.Temp, route readRoute) {
 	g := bl.g
 	if !substVerify || route == readRecorded || g.unchecked[t] || g.srcFA() == nil {
@@ -78,6 +72,9 @@ func (bl *irScalarBuilder) verifyLocalRead(t *ast.Ident, v ir.Temp, route readRo
 	sym := g.identRef(t)
 	if sym == nil {
 		g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("the read of `%s` has no reference: an identifier the builder writes goes through madeIdent", t.Name))
+		return
+	}
+	if l, held := bl.localAt(sym.Pos); held && (l.temp == v || route == readParam && l.temp == ir.NoTemp) {
 		return
 	}
 	checkerLocal := bodyBinding(g.srcFA(), sym)
@@ -132,29 +129,13 @@ func declaredAt(sym *analysis.Symbol, line, col int) bool {
 // localReadClassOf is the class of a read whose binding and reference
 // differ, identified by what the builder is lowering, and false for none.
 func (bl *irScalarBuilder) localReadClassOf(t *ast.Ident, sym *analysis.Symbol, builderLocal, checkerLocal bool) (localReadClass, bool) {
-	fd, isFunc := sym.Node.(*ast.FuncDef)
 	switch {
-	case bl.defaultScope && checkerLocal:
-		return localReadCallSiteDefault, true
 	case t.Name == analysis.RefinementLiteralName && checkerLocal:
 		return localReadRefinementLiteral, true
 	case builderLocal && checkerLocal && sym.ParamOf != nil:
 		return localReadDestructuredParameter, true
-	case builderLocal && checkerLocal && isFunc && fd.Name == t.Name && bl.readsOwnClosure(t.Name):
-		return localReadNestedSelf, true
 	}
 	return "", false
-}
-
-// readsOwnClosure reports whether name is the nested function this body, or
-// one enclosing it, is the body of, read through the closure's own capture.
-func (bl *irScalarBuilder) readsOwnClosure(name string) bool {
-	for b := bl; b != nil; b = b.parent {
-		if b.nestedFn == name || b.recursive != nil && b.recursive.name == name {
-			return true
-		}
-	}
-	return false
 }
 
 // bindingDecl is where the binding of name that bl holds in v is declared,

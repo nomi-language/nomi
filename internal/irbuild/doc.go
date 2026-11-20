@@ -81,6 +81,18 @@
 // program that reaches it builds it as an instance with no arguments,
 // against every module (`stdUnretainedMonoBody`, `otherModuleCallee`).
 //
+// The std index (`stdlibIndex`) files each std function under its
+// identity, the analysis.StdFunc a call's record carries (`byID`): a
+// module-level function and an impl's, of every module. A record reaches
+// std's function there and nowhere else (`stdFuncByID`). The index also
+// files functions by spelling, for the routes that have no record: under
+// `Owner.name` (`byType`), under `Iface.name` and the receiver's kind
+// (`byIface`) and under `module.name` (`byFile`). A std module's own gen
+// reads an index of its own functions laid over the earlier modules'
+// (`bindStdSiblings`, `underlay`). Under one spelling its own entries hide
+// an earlier module's (std/calendar's `Error.inspect` hides std/locale's);
+// an identity carries its module, so in `byID` nothing hides.
+//
 // A std module in `programStdModules` is the exception. It is not lowered
 // with the shared stdlib: it is declared with each program that imports
 // it, as one more module (programstd.go), so its types and interfaces are
@@ -144,20 +156,32 @@
 // that resolve a name by its spelling, these and the qualifiers of types
 // written as strings (`moduleScope`).
 //
+// Each body holds its locals by the position the checker's symbol stands
+// at, the declaration a read resolves to: `declareLocal` where a binding,
+// a pattern's name, a lambda's parameter, a capture or a nested fn is
+// declared, and the shell's `declared` for the function's own parameters
+// (`localAt`). A callee's default lowered at a call site declares the
+// callee's parameters there, each holding the placed argument, and a
+// recursive nested fn's body declares the fn as the closure's own capture
+// parameter. The table is never restored at a scope's end, since two
+// declarations never share a position, and is swapped for an empty one
+// where a callee's or a field's default is lowered inside the caller.
+//
 // A read of a local still finds its value by the name (`identRead`: the
-// body's `bound`, a capture, a parameter), and under substVerify
-// `verifyLocalRead` holds the binding it finds to the reference: the
-// binding's declaration, by the builder's own records (its debug variable,
+// body's `bound`, a capture, a parameter). Under substVerify
+// `verifyLocalKey` holds that answer to the local held at the reference's
+// declaration: the same temporary, or for a parameter the same
+// declaration identity, at the same kind. `verifyLocalRead` holds it to
+// the reference too, and where the body holds no such local it finds the
+// binding's declaration by the builder's own records (its debug variable,
 // its Bind, the parameter, a capture's: the declaration the read that made
-// it resolved to, which the enclosing body held to its own binding),
+// it resolved to, which the enclosing body held to its own binding). That
 // must be the declaring position of the checker's symbol, not the symbol
 // itself, since the checker records per-site copies. A difference of a
-// class `knownLocalReadClasses` lists (a callee's default lowered at the
-// call site, a refinement rule's literal, a destructured parameter's
-// debug position, a recursive nested fn's read of itself), none of which
-// changes what the program does, is counted by distinct site
-// (`maxLocalReadSites`, a count that only goes down); any other fails the
-// lowering.
+// class `knownLocalReadClasses` lists (a refinement rule's literal, a
+// destructured parameter's debug position), neither of which changes what
+// the program does, is counted by distinct site (`maxLocalReadSites`, a
+// count that only goes down); any other fails the lowering.
 //
 // # Calls
 //
@@ -381,8 +405,8 @@
 // std module lowered with the program is the item the gens registered for
 // that `fn` (`recordedImplItem`, over each gen's `implItemsByDecl`, which
 // `resolveImplDef` fills for every impl block, a generic receiver's once
-// per instance); std's own is the function of the recorded identity among
-// the std index's functions of its owner and name (`stdFuncByID`). A
+// per instance); std's own is the std index's function of the recorded
+// identity (`stdFuncByID`). A
 // qualified call reaches its function through the same two lookups
 // (`recordedCallPlan`).
 //
