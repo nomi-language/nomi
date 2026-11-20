@@ -24,8 +24,8 @@
 //
 // # Rechecks
 //
-// [DocumentManager.Recheck] takes a checked program and an edit and returns
-// what a full check builds from the edited texts.
+// [DocumentManager.RecheckEdits] takes a checked program and edits to its
+// files and returns what a full check builds from the edited texts.
 //
 // An edit that leaves each edited file's interface fingerprint unchanged
 // rebuilds only those files' bodies, in place. A `once`'s value counts as a

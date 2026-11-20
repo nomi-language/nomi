@@ -31,13 +31,13 @@ type ProgramEdit struct {
 // type-checked, has its application-field roots checked, and has its
 // whole-file imports settled, and the entry then gets the coherence, iteration
 // and concurrency checks. It is the state an incremental check starts from
-// (DocumentManager.Recheck).
+// (DocumentManager.RecheckEdits).
 //
-// Recheck consumes the program it is given: when it rebuilds only an edited
-// file's bodies, its answer is made of the given program's analyses, nodes
-// and symbols, rewritten in place, so the given program is no longer the
-// program before the edit and must not be read or rechecked again. A
-// program is written only by the Recheck that consumes it, and by the
+// A recheck consumes the program it is given: when it rebuilds only an
+// edited file's bodies, its answer is made of the given program's analyses,
+// nodes and symbols, rewritten in place, so the given program is no longer
+// the program before the edit and must not be read or rechecked again. A
+// program is written only by the recheck that consumes it, and by the
 // test-only RebuildBodiesForTest, which rebuilds one file in place.
 type CheckedProgram struct {
 	// Root is the project root imports resolve against, and Entry the entry
@@ -85,7 +85,7 @@ type CheckedProgram struct {
 	// entryOwn is how many of the entry's nodes are its declarations, as
 	// lowered, before the impls synthesis appends.
 	entryOwn int
-	// consumed is set once a Recheck has taken the program's analyses for
+	// consumed is set once a recheck has taken the program's analyses for
 	// its answer.
 	consumed bool
 	// factsFrom, set on a program whose files were checked against
@@ -108,24 +108,19 @@ func (p *CheckedProgram) Keys() []string {
 	return append([]string{p.Entry}, keys...)
 }
 
-// Recheck answers the program prev becomes when edit replaces the text of
-// one of its files. Its answer is the program CheckProgram builds from the
-// edited texts, fact for fact (TestIncrementalMatchesFull). An edit that
-// leaves the file's interface as it was (interfaceFingerprint), and the type
-// of each of its unannotated `once` bindings, rebuilds that file's bodies
-// alone (rebuildEditedBodies). Any other checks the file and the files that
+// RecheckWithOutcome answers the program prev becomes when edit replaces the
+// text of one of its files, and which way it went (RecheckOutcome). Its
+// answer is the program CheckProgram builds from the edited texts, fact for
+// fact (TestIncrementalMatchesFull). An edit that leaves the file's
+// interface as it was (interfaceFingerprint), and the type of each of its
+// unannotated `once` bindings, rebuilds that file's bodies alone
+// (rebuildEditedBodies). Any other checks the file and the files that
 // import it afresh (recheckDependents), or, when that would not be sound,
 // the whole program.
 //
-// Recheck consumes prev (see CheckedProgram): the caller must not read prev
-// or recheck it again afterwards. The caller serializes Rechecks of one
+// A recheck consumes prev (see CheckedProgram): the caller must not read
+// prev or recheck it again afterwards. The caller serializes rechecks of one
 // program, and keeps readers of prev's analyses away while one runs.
-func (dm *DocumentManager) Recheck(prev *CheckedProgram, edit ProgramEdit) *CheckedProgram {
-	next, _ := dm.RecheckWithOutcome(prev, edit)
-	return next
-}
-
-// RecheckWithOutcome is Recheck, also answering which way it went.
 func (dm *DocumentManager) RecheckWithOutcome(prev *CheckedProgram, edit ProgramEdit) (*CheckedProgram, RecheckOutcome) {
 	return dm.RecheckEdits(prev, []ProgramEdit{edit})
 }
@@ -142,7 +137,7 @@ func (dm *DocumentManager) RecheckEdits(prev *CheckedProgram, edits []ProgramEdi
 // recheckLocked is RecheckEdits for a caller that holds analyzeMu.
 func (dm *DocumentManager) recheckLocked(prev *CheckedProgram, edits []ProgramEdit) (*CheckedProgram, RecheckOutcome) {
 	if prev.consumed {
-		panic("analysis: Recheck of a program an earlier Recheck consumed")
+		panic("analysis: a recheck of a program an earlier recheck consumed")
 	}
 	var changed []ProgramEdit
 	inputs := map[string]bool{}
