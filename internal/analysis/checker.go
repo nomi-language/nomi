@@ -1667,6 +1667,7 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	bodies := append(slices.Clone(nodes), blockDebugImpls(c.fa, nodes)...)
 	c.recordCallInterfaces(bodies)
 	c.settleCallees()
+	c.refuseProvidedConversionCalls()
 	c.recordDisplays()
 	c.recordOperatorUses()
 	c.recordCoercions(bodies)
@@ -5666,11 +5667,8 @@ func (c *checker) checkTypeIdent(n *ast.TypeIdent) Type {
 		// handles the bare-variant value case where the expression
 		// itself produces the enum value.
 		if real.Kind == SymbolEnumVariant {
-			if et, ok := real.Type.(*EnumType); ok && et != nil && et.Opaque {
-				if c.fa == nil || !c.fa.inside(et.OwningSourceFile) {
-					c.addError(n.Line, n.Col, fmt.Sprintf(
-						"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", et.Name))
-				}
+			if et, ok := real.Type.(*EnumType); ok {
+				c.refuseOpaqueConstruction(n.Line, n.Col, et, "")
 			}
 		}
 		ty = real.Type
@@ -8588,11 +8586,7 @@ func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
 		return
 	}
 	et, ok := ft.Return.(*EnumType)
-	if !ok || et == nil || !et.Opaque {
-		return
-	}
-	// Same-module construction is the owner's right.
-	if c.fa != nil && c.fa.inside(et.OwningSourceFile) {
+	if !ok || c.opaqueOutside(et) == "" {
 		return
 	}
 	// Confirm the callee is a variant constructor (not a top-level
@@ -8623,29 +8617,75 @@ func (c *checker) checkOpaqueEnumVariantCall(n *ast.Call, fnTy Type) {
 	if real.Kind != SymbolEnumVariant {
 		return
 	}
-	c.addError(pos.Line, pos.Col, fmt.Sprintf(
-		"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", et.Name))
+	c.refuseOpaqueConstruction(pos.Line, pos.Col, et, "")
 }
 
-// checkOpaqueConstructor reports an error if `dt` is an opaque distinct
-// type whose owning module differs from the current file. The
-// construction surface (the type name as a callable) is private to the
-// defining module (spec §4, *Opaque distinct types*).
-//
-// Both unqualified (`PositiveInt(5)` — *ast.TypeIdent) and
-// module-qualified (`positive_int.PositiveInt(5)` — *ast.FieldAccess
-// whose Field carries the type name) forms are handled; the callee node
-// is used only to position the error.
-func (c *checker) checkOpaqueConstructor(callee ast.Node, dt *DistinctType) {
-	if dt == nil || !dt.Opaque {
-		return
+// opaqueOutside answers the name of t when t is an opaque struct, enum or
+// distinct type this file may not build: one declared in a file this one is
+// not inside (FileAnalysis.inside, which counts the declaring file's
+// partner test). It answers "" for every other type. Every construction
+// form of an opaque type is refused by this answer (refuseOpaqueConstruction).
+func (c *checker) opaqueOutside(t Type) string {
+	var name, file string
+	switch t := resolveTypeVar(t).(type) {
+	case *DistinctType:
+		if t == nil || !t.Opaque {
+			return ""
+		}
+		name, file = t.Name, t.OwningSourceFile
+	case *StructType:
+		if t == nil || !t.Opaque {
+			return ""
+		}
+		name, file = t.Name, t.OwningSourceFile
+	case *EnumType:
+		if t == nil || !t.Opaque {
+			return ""
+		}
+		name, file = t.Name, t.OwningSourceFile
+	default:
+		return ""
 	}
-	// Same-module access is allowed. The current file's path on the
-	// FileAnalysis matches the type's OwningSourceFile inside the
-	// owning module; outside callers see different paths (or, for the
-	// project entry's own opaque types, both paths are empty).
-	if c.fa != nil && c.fa.inside(dt.OwningSourceFile) {
-		return
+	if c.fa != nil && c.fa.inside(file) {
+		return ""
+	}
+	return name
+}
+
+// OpaqueConstructionCode tags the error for building a value of an opaque
+// type outside its defining file: its call form, its literal, a variant,
+// or a function the compiler provides for it (`try_from`, `unchecked`).
+// Its one argument is the type's name.
+const OpaqueConstructionCode = "opaque-construction"
+
+// refuseOpaqueConstruction reports, at line and col, a construction of t
+// when t is an opaque type this file may not build (opaqueOutside), and
+// answers whether it did. member is the function the compiler provides
+// for t that the construction calls (`try_from`, `unchecked`), "" for the
+// type's own forms: its call form, its literal, a variant (spec §4
+// *Opaque distinct types*).
+func (c *checker) refuseOpaqueConstruction(line, col int, t Type, member string) bool {
+	name := c.opaqueOutside(t)
+	if name == "" {
+		return false
+	}
+	msg := fmt.Sprintf("constructor of opaque type '%s' is private to its defining module — use an exported constructor function", name)
+	if member != "" {
+		msg = fmt.Sprintf("`%s.%s` constructs the opaque type '%s', whose construction is private to its defining module — use an exported constructor function", name, member, name)
+	}
+	c.report(TypeError{Line: line, Col: col, Message: msg}.coded(OpaqueConstructionCode, name))
+	return true
+}
+
+// checkOpaqueConstructor reports the call form of an opaque distinct type
+// outside its defining file (refuseOpaqueConstruction). Both unqualified
+// (`PositiveInt(5)`, a *ast.TypeIdent) and module-qualified
+// (`positive_int.PositiveInt(5)`, a *ast.FieldAccess whose Field carries
+// the type name) forms are handled; the callee node only positions the
+// error. It answers whether it reported.
+func (c *checker) checkOpaqueConstructor(callee ast.Node, dt *DistinctType) bool {
+	if dt == nil {
+		return false
 	}
 	var line, col int
 	switch fn := callee.(type) {
@@ -8658,10 +8698,9 @@ func (c *checker) checkOpaqueConstructor(callee ast.Node, dt *DistinctType) {
 			line, col = fn.Line, fn.Col
 		}
 	default:
-		return
+		return false
 	}
-	c.addError(line, col, fmt.Sprintf(
-		"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", dt.Name))
+	return c.refuseOpaqueConstruction(line, col, dt, "")
 }
 
 // checkTypeParamQualifiedCall resolves a call whose qualifier is a generic
@@ -12404,15 +12443,11 @@ func (c *checker) checkStructCallForm(n *ast.Call, st *StructType) Type {
 // a constructor function instead. Mirrors the StructLit branch in
 // checkStructLit and checkOpaqueConstructor for distinct types.
 func (c *checker) checkOpaqueStructCall(n *ast.Call, st *StructType) {
-	if !st.Opaque || (c.fa != nil && c.fa.inside(st.OwningSourceFile)) {
-		return
-	}
 	line, col := n.Line, 1
 	if ti, ok := n.Func.(*ast.TypeIdent); ok {
 		line, col = ti.Line, ti.Col
 	}
-	c.addError(line, col, fmt.Sprintf(
-		"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", st.Name))
+	c.refuseOpaqueConstruction(line, col, st, "")
 }
 
 // checkPipedStructCallForm is checkStructCallForm for a pipe stage,
@@ -12761,10 +12796,7 @@ func (c *checker) checkTargetTypedStructLit(lit *ast.StructLit, want *StructType
 	if canon == nil || len(canon.Fields) == 0 {
 		return c.checkNode(lit)
 	}
-	if canon.Opaque && (c.fa == nil || !c.fa.inside(canon.OwningSourceFile)) {
-		c.addError(lit.Line, lit.Col, fmt.Sprintf(
-			"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", canon.Name))
-	}
+	c.refuseOpaqueConstruction(lit.Line, lit.Col, canon, "")
 	var result Type
 	if len(canon.TypeArgs) == 0 {
 		result = c.checkStructLitAgainstStruct(lit, canon, false)
@@ -14446,6 +14478,12 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		}
 		if sym != nil {
 			c.fa.References[fieldPos] = sym
+			if c.calleeNode != ast.Node(n) {
+				// `f = Codepoint.try_from`: a function value. A call's
+				// function is known once its impl is chosen
+				// (refuseProvidedConversionCalls).
+				c.refuseProvidedConversion(fieldPos, resolveRef(sym).Node, nil, sym.Type)
+			}
 			if sym.Type != nil {
 				return sym.Type
 			}
@@ -14566,11 +14604,8 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			// outside the owning module exposes the variant. Block it.
 			// Mirrors the bare-name TypeIdent path in checkTypeIdent and
 			// the call-site path in checkOpaqueEnumVariantCall.
-			if et, ok := sym.Type.(*EnumType); ok && et != nil && et.Opaque {
-				if c.fa == nil || !c.fa.inside(et.OwningSourceFile) {
-					c.addError(fieldPos.Line, fieldPos.Col, fmt.Sprintf(
-						"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", et.Name))
-				}
+			if et, ok := sym.Type.(*EnumType); ok {
+				c.refuseOpaqueConstruction(fieldPos.Line, fieldPos.Col, et, "")
 			}
 			if _, isEnum := sym.Type.(*EnumType); isEnum {
 				inst := instantiateUnboundCalleeParams(sym.Type, c.fnTypeParams, c)
@@ -14663,7 +14698,12 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 			}
 			if t := c.reg.Lookup(tqTypeName); IsRefinement(t) && n.Field.Name == "unchecked" {
 				// The generated `unchecked` is private to the declaring
-				// file (refinement_synthesis.go).
+				// file (refinement_synthesis.go). Of an opaque type it is
+				// construction, refused as such, since its `try_from` is
+				// private too.
+				if c.refuseOpaqueConstruction(fieldPos.Line, fieldPos.Col, t, n.Field.Name) {
+					return nil
+				}
 				c.report(TypeError{Line: fieldPos.Line, Col: fieldPos.Col, Message: fmt.Sprintf(
 					"`%s.unchecked` builds a %s without checking its rule, and only the file that declares %s may call it", tqTypeName, tqTypeName, tqTypeName)}.WithHint(fmt.Sprintf(
 					"check the value with `%s.try_from(...)`, a `Maybe<%s>`", tqTypeName, tqTypeName)))
@@ -19294,15 +19334,11 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 		return resolved
 	}
 
-	// Opaque-types: constructing an opaque struct via struct literal
-	// from outside its owning module exposes the field representation.
-	// Block it; the owner module exports a smart-constructor function
-	// for outside callers. Mirrors checkOpaqueConstructor for distinct
-	// types. It stays here rather than moving into the shared validator
-	// because it is about the literal's HEAD, which the constructor-call
-	// form spells differently and guards at its own call site
-	// (checkStructCallForm).
-	if st.Opaque && (c.fa == nil || !c.fa.inside(st.OwningSourceFile)) {
+	// An opaque struct's literal outside its defining file
+	// (refuseOpaqueConstruction), at the literal's head, which the
+	// constructor-call form spells differently and guards at its own call
+	// site (checkStructCallForm).
+	{
 		line, col := n.Line, n.Col
 		if simp, ok := n.TypeName.(*ast.SimpleType); ok {
 			line, col = simp.Line, simp.Col
@@ -19311,8 +19347,7 @@ func (c *checker) checkStructLitExpecting(n *ast.StructLit, expected *AnonStruct
 				line, col = sm.Line, sm.Col
 			}
 		}
-		c.addError(line, col, fmt.Sprintf(
-			"constructor of opaque type '%s' is private to its defining module — use an exported constructor function", st.Name))
+		c.refuseOpaqueConstruction(line, col, st, "")
 	}
 
 	return c.checkStructLitAgainstStruct(n, st, false)

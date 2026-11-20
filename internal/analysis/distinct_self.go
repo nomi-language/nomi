@@ -261,10 +261,7 @@ func selfPatternParam(p ast.Param) bool {
 // construction surface this file cannot see.
 func (c *checker) opaqueHere(recvTy Type) (*DistinctType, bool) {
 	dt, ok := resolveTypeVar(recvTy).(*DistinctType)
-	if !ok || !dt.Opaque {
-		return nil, false
-	}
-	if c.fa != nil && c.fa.inside(dt.OwningSourceFile) {
+	if !ok || c.opaqueOutside(dt) == "" {
 		return nil, false
 	}
 	return dt, true
