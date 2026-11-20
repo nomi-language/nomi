@@ -17,7 +17,7 @@ import (
 const (
 	// maxNamedLookups is how many functions of this package find a
 	// declaration from a name: those named `...Named` that take a string.
-	maxNamedLookups = 20
+	maxNamedLookups = 19
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
@@ -25,11 +25,11 @@ const (
 	// maxNameLookupCalls is how many calls reach a function in
 	// nameLookups, which find a declaration from a name though their own
 	// names do not say so.
-	maxNameLookupCalls = 22
+	maxNameLookupCalls = 21
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
-	maxLookupTableReads = 40
+	maxLookupTableReads = 39
 	// maxUncheckedSynthesizedBodies is how many sites lower code the
 	// checker never checked (calls of markUnchecked): parse_fields'
 	// per-field parse over an anonymous struct, and madeIdent, which every

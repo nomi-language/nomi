@@ -114,36 +114,6 @@ func (g *gen) instanceOwner(src *typeDef) *typeOwner {
 	}
 }
 
-// genericTemplateNamed resolves a generic template by the name a use site
-// spells, local or module-qualified, together with the function that
-// instantiates it. typed is the type the checker gave the use, nil where
-// the caller has none: it decides between a block's template and the
-// module's of one name (blockLocalTemplate).
-//
-// One resolver and one instantiator handed back together, in place of a
-// local/foreign branch at each of the four use sites (a type annotation, a
-// struct literal, a variant call, a variant literal). Those four already
-// shared one body per construction shape, and a second copy of each for the
-// qualified spelling would drift from the first.
-//
-// The instantiator differs because the gen that builds the instance differs:
-// a local template's instance is built in this gen, and an imported one's in
-// the owner's gen and mirrored here (instantiateForeign).
-func (g *gen) genericTemplateNamed(name string, typed analysis.Type) (*genericTemplate, typeInstantiator, bool) {
-	tpl := g.blockLocalTemplate(name, typed)
-	if tpl == nil {
-		tpl = g.genericTemplates[name]
-	}
-	if tpl != nil {
-		return tpl, func(args []kind, types []analysis.Type) (kind, bool) { return g.genericInstance(tpl, args, types) }, true
-	}
-	ref, found := g.foreignTemplate(name)
-	if !found {
-		return nil, nil, false
-	}
-	return ref.tpl, func(args []kind, types []analysis.Type) (kind, bool) { return g.instantiateForeignAt(ref, args, types) }, true
-}
-
 // foreignTemplateRef is one imported module's generic template plus everything
 // needed to build an instance of it there and name it here.
 type foreignTemplateRef struct {

@@ -680,7 +680,7 @@ func (g *gen) checkerTypeArgs(typeArgs []analysis.Type) []analysis.Type {
 }
 
 // typeInstantiator builds the instance of a generic type template at args,
-// with types the checker's types for them or nil (genericTemplateNamed).
+// with types the checker's types for them or nil (genericTemplateOf).
 type typeInstantiator func(args []kind, types []analysis.Type) (kind, bool)
 
 // isBoundTypeParam reports whether name is a type parameter of the instance
@@ -693,53 +693,6 @@ func (g *gen) isBoundTypeParam(name string) bool {
 }
 
 // --- reading an annotation, an inferred type and a literal -------------------
-
-// userGenericTypeOf reads the annotation `Box<Inner>`, declining when the name
-// is not a user generic declaration so `Foo<Bar>` keeps falling through to its
-// own refusal.
-//
-// A type ARGUMENT is resolved by the ordinary g.typeOf, so `Box<List<Int>>`
-// works and `Box<SomeUnrepresentableType>` declines on the kindInvalid gate in
-// genericInstance rather than admitting a def with a field this package cannot
-// represent.
-//
-// It takes the NAME and the arguments rather than the node, because the two
-// spellings put the qualifier in different places: `Box<Inner>` is one
-// *ast.GenericType, and `shapes.Holder<Int>` is an *ast.QualifiedType whose
-// MEMBER is one. Passing the joined name is what lets both reach
-// genericTemplateNamed, which is the single resolver for a template named
-// locally or through a module. The instance's checker types are the types
-// the checker recorded for the arguments (typeExprTypes).
-func (g *gen) userGenericTypeOf(name string, params []ast.TypeExpr) (kind, bool) {
-	_, instantiate, isTemplate := g.genericTemplateNamed(name, nil)
-	if !isTemplate {
-		return kindInvalid, false
-	}
-	args := make([]kind, len(params))
-	for i, p := range params {
-		args[i] = g.typeOf(p)
-	}
-	return instantiate(args, g.typeExprTypes(params))
-}
-
-// typeExprTypes is the checker's types for tes, the type arguments an
-// annotation writes: the type the checker recorded for each
-// (analysis.FileAnalysis.TypeExprTypes), with each enclosing instance's
-// type parameters it names put as that instance's types (checkerTypeArg).
-// Nil when one has none: a default argument written in the declaring
-// file, or a parameter an enclosing frame binds with no checker type.
-func (g *gen) typeExprTypes(tes []ast.TypeExpr) []analysis.Type {
-	if g.fa == nil || len(tes) == 0 {
-		return nil
-	}
-	out := make([]analysis.Type, len(tes))
-	for i, te := range tes {
-		if out[i] = g.checkerTypeArg(g.fa.TypeExprTypes[te]); out[i] == nil {
-			return nil
-		}
-	}
-	return out
-}
 
 // kindParts is a composite kind's component kinds, positionally, or nil.
 //
@@ -770,13 +723,10 @@ func kindParts(k kind) []kind {
 	return k.def.genStructArgs
 }
 
-// projectGenericInstance is userGenericTypeOf for a type the CHECKER solved
-// rather than the program wrote — an unannotated lambda parameter, a binding.
-//
-// An annotated `b: Box<Inner>` lowering while an inferred `fn b ->` over the same
-// value refuses would not be a smaller subset, it would be two answers to one
-// question. inferred.go's Map, Distinct and AnonStruct arms exist for the same
-// reason.
+// projectGenericInstance is the instance of a generic type the checker
+// solved, written (`b: Box<Inner>`, whose type expression's record is
+// projected) or not (an unannotated lambda parameter, a binding), so an
+// annotation and an inference over one value are one answer.
 //
 // The template is the one the checker's type names (templateAt).
 func (g *gen) projectGenericInstance(params []*analysis.TypeParam_, origin, name string, typeArgs []analysis.Type) (kind, bool) {
@@ -865,11 +815,11 @@ func (g *gen) ownTemplate(origin, name string) *genericTemplate {
 	return g.templatesByDecl[n]
 }
 
-// templateInstanceOf is the instance of a template already resolved by name
-// (instantiate, from genericTemplateNamed) at the type arguments of t, a type
-// the checker solved for a construction of it. The template is the caller's
-// resolution, so t's Origin is not consulted: the checker leaves it unset on
-// a variant constructor's instantiated result.
+// templateInstanceOf is the instance of a template the caller already has
+// (instantiate, from genericTemplateOf) at the type arguments of t, a type
+// the checker solved for a construction of it. The template is the caller's,
+// so t's Origin is not consulted: the checker leaves it unset on a variant
+// constructor's instantiated result.
 func (g *gen) templateInstanceOf(instantiate typeInstantiator, t analysis.Type) kind {
 	if tv, isVar := t.(*analysis.TypeVar); isVar {
 		if tv.Resolved == nil {

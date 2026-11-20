@@ -621,12 +621,11 @@ func (g *gen) mirrorShell(src *typeDef, o *typeOwner) *typeDef {
 			g.foreignInstDefs = map[*typeDef]*typeDef{}
 		}
 		g.foreignInstDefs[o.instSrc] = d
-		// The TEMPLATE travels with the mirror, because a qualifier at a use
-		// site names the template, and resolving it (genericTemplateNamed)
-		// must reach the template the value was made from. It is the OWNER
-		// gen's template pointer,
-		// which is what `foreignTemplate` resolves the qualifier to here, so
-		// the two sides compare equal.
+		// The TEMPLATE travels with the mirror, because a use site's
+		// template (genericTemplateOf) must be the one the value was made
+		// from. It is the OWNER gen's template pointer, which is what
+		// `foreignTemplateAt` resolves the declaration to here, so the two
+		// sides compare equal.
 		//
 		// `genericArgs` deliberately does NOT travel: they are the owner's
 		// kinds, and re-deriving them here would be a second import of
