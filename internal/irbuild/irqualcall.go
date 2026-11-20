@@ -732,9 +732,6 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		plan = bl.qualImplPlan(t, args, ti.Name, method)
 	}
 	if plan == nil {
-		plan = bl.planned(t, viaSiblingReceiverLate, bl.siblingReceiverPlan(t, args, ti.Name, bl.g.qualOwnerKey(t, ti.Name), method))
-	}
-	if plan == nil {
 		// `Int.min(3, 4)`, `Comparable.min(v, w)`: a std interface's
 		// default that no impl of the receiver writes, instantiated in its
 		// declaring module (stdifacedefault.go).
@@ -944,14 +941,6 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 			return bl.planned(t, viaImplItem, bl.implItemPlan(t, args, only, key))
 		}
 	}
-	if p := bl.qualSiblingImplPlan(t, args, owner, method); p != nil {
-		return bl.planned(t, viaSiblingImpl, p)
-	}
-	if args.ok && len(args.kinds) > 0 {
-		if p := bl.callerImplPlan(t, args, ifaceKey, method, args.kinds[0]); p != nil {
-			return bl.planned(t, viaCallerImpl, p)
-		}
-	}
 	if p := bl.stdIfacePlan(t, args, owner, method); p != nil {
 		return bl.planned(t, viaStdIface, p)
 	}
@@ -1042,25 +1031,12 @@ func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, own
 	return bl.qualSiblingImplPlanFor(t, args, args.kinds[0].def, method)
 }
 
-// qualSiblingImplPlan resolves `Owner.method(args)` to an impl function a
-// SIBLING FILE declares for Owner, tried after the local impl route: the one
-// written site outside this unit, with the declaring file's kinds translated
-// into this one's before the signature is compared. Anything
-// that would need a refusal or a coercion declines.
-func (bl *irScalarBuilder) qualSiblingImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	g := bl.g
-	if g.files == nil || g.fileUnit < 0 || g.reg == nil {
-		return nil
-	}
-	d, found := g.namedType(owner)
-	if !found {
-		return nil
-	}
-	return bl.qualSiblingImplPlanFor(t, args, d, method)
-}
-
-// qualSiblingImplPlanFor is qualSiblingImplPlan for a type already resolved,
-// which a kind names even where no import brings its name into scope.
+// qualSiblingImplPlanFor resolves `Owner.method(args)` to an impl function
+// another file declares for d, the owner's def, which a kind names even
+// where no import brings its name into scope: the one written site outside
+// this unit, with the declaring file's kinds translated into this one's
+// before the signature is compared. Anything that would need a refusal or
+// a coercion declines.
 func (bl *irScalarBuilder) qualSiblingImplPlanFor(t *ast.Call, args irQualArgs, d *typeDef, method string) *irQualPlan {
 	return bl.qualSiblingIfaceImplPlan(t, args, d, method, "")
 }

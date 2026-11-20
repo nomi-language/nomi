@@ -11,9 +11,8 @@ import (
 // made. Each count only goes down: a call the record plans
 // (recordedCallPlan, dispatchedCallPlan) needs none of them, and a route
 // no call reaches is deleted. A class with no entry is held at 0, as
-// qualImplPlan's routes 4 to 7, 9 and 10, typeQualCall's late
-// siblingReceiverPlan and stdRecvOwnerPlan's routes by spelling, the
-// Reader arm and every stdPick choice are. The counts leave out sites in
+// qualImplPlan's routes 4, 5, 7 and 8, stdRecvOwnerPlan's routes by
+// spelling, the Reader arm and every stdPick choice are. The counts leave out sites in
 // std's files (noteCallRoute), and were the same with the artifact cache
 // empty, warm and off.
 var maxCallRouteSites = map[string]int{

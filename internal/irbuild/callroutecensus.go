@@ -24,28 +24,33 @@ type callRoute string
 
 const (
 	// qualImplPlan's routes, in the order it tries them.
-	viaByRecord        callRoute = "qualImplPlan 1, recordedCallPlan: the function the record names"
-	viaByDispatch      callRoute = "qualImplPlan 2, dispatchedCallPlan: the interface function the record names"
-	viaConcreteIface   callRoute = "qualImplPlan 3, concreteInterfacePlan: the owner's spelling as an interface, the receiver's kind"
-	viaForeignIface    callRoute = "qualImplPlan 4, foreignIfacePlan: the impls filed under the owner's key, the operands' kinds"
-	viaImplItem        callRoute = "qualImplPlan 5, implItemPlan: the owner's spelling as a type, its impls"
-	viaSiblingImpl     callRoute = "qualImplPlan 6, qualSiblingImplPlan: the owner's spelling as a sibling file's type"
-	viaCallerImpl      callRoute = "qualImplPlan 7, callerImplPlan: the calling program's impl for the receiver's kind"
-	viaStdIface        callRoute = "qualImplPlan 8, stdIfacePlan: std's index by spelling and receiver kind"
-	viaStdMethod       callRoute = "qualImplPlan 9, stdMethodCallPlan: std's index by spelling"
-	viaSiblingReceiver callRoute = "qualImplPlan 10, siblingReceiverPlan: the receiver's file's impl, by spelling"
+	viaByRecord      callRoute = "qualImplPlan 1, recordedCallPlan: the function the record names"
+	viaByDispatch    callRoute = "qualImplPlan 2, dispatchedCallPlan: the interface function the record names"
+	viaConcreteIface callRoute = "qualImplPlan 3, concreteInterfacePlan: the owner's spelling as an interface, the receiver's kind"
+	viaForeignIface  callRoute = "qualImplPlan 4, foreignIfacePlan: the impls filed under the owner's key, the operands' kinds"
+	viaImplItem      callRoute = "qualImplPlan 5, implItemPlan: the owner's spelling as a type, its impls"
+	viaStdIface      callRoute = "qualImplPlan 6, stdIfacePlan: std's index by spelling and receiver kind"
+	// No program the census runs reaches routes 7 and 8, and other tests'
+	// programs do. An `export fn` whose parameters are std types
+	// (TestExports_ListEachExportedFunctionWithItsBodyAndTypes) reaches
+	// route 7: std/json's `decode_as` instance respells `T.from_json(json)`
+	// with the std type as its owner (stdKindQualCall). A `fn main` whose
+	// failure is a std type (`-> Result<Unit, CurrencyMismatch>`, the
+	// tour's money page) reaches route 8 through the failure's rendering
+	// (displayImpl).
+	viaStdMethod       callRoute = "qualImplPlan 7, stdMethodCallPlan: std's index by spelling"
+	viaSiblingReceiver callRoute = "qualImplPlan 8, siblingReceiverPlan: the receiver's file's impl, by spelling"
 
 	// typeQualCall's helpers that take the owner's spelling (ti.Name), at
 	// the sites where one answers the call.
-	viaSignallingOwner     callRoute = "typeQualCall, signallingOwner: a signalling callback by the owner's spelling"
-	viaGenericSubst        callRoute = "typeQualCall, genericSubstKind: the owner's spelling as a type parameter"
-	viaStdGenericQual      callRoute = "typeQualCall, stdGenericQualCall: a generic std member by the owner's spelling"
-	viaSynthDebugRender    callRoute = "typeQualCall, synthDebugRender: a synthesized Debug by the owner's spelling"
-	viaIfaceContainer      callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
-	viaStdRecvOwnerRecord  callRoute = "typeQualCall, stdRecvOwnerPlan: the program's function the record names"
-	viaStdRecvOwner        callRoute = "typeQualCall, stdRecvOwnerPlan: the program's impl over a std container by the owner's spelling"
-	viaSiblingReceiverLate callRoute = "typeQualCall, siblingReceiverPlan: the receiver's file's impl by the owner's spelling"
-	viaStdIfaceDefault     callRoute = "typeQualCall, stdIfaceDefaultCall: a std interface's default by the owner's spelling"
+	viaSignallingOwner    callRoute = "typeQualCall, signallingOwner: a signalling callback by the owner's spelling"
+	viaGenericSubst       callRoute = "typeQualCall, genericSubstKind: the owner's spelling as a type parameter"
+	viaStdGenericQual     callRoute = "typeQualCall, stdGenericQualCall: a generic std member by the owner's spelling"
+	viaSynthDebugRender   callRoute = "typeQualCall, synthDebugRender: a synthesized Debug by the owner's spelling"
+	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
+	viaStdRecvOwnerRecord callRoute = "typeQualCall, stdRecvOwnerPlan: the program's function the record names"
+	viaStdRecvOwner       callRoute = "typeQualCall, stdRecvOwnerPlan: the program's impl over a std container by the owner's spelling"
+	viaStdIfaceDefault    callRoute = "typeQualCall, stdIfaceDefaultCall: a std interface's default by the owner's spelling"
 
 	// call's arms for std's intrinsic owners, which switch on the owner's
 	// name and the method's.
@@ -66,33 +71,30 @@ const (
 // (maxCallRouteSites): every route but those that read the record. A
 // route it does not list fails the lowering.
 var callRoutes = map[callRoute]bool{
-	viaByRecord:            false,
-	viaByDispatch:          false,
-	viaConcreteIface:       true,
-	viaForeignIface:        true,
-	viaImplItem:            true,
-	viaSiblingImpl:         true,
-	viaCallerImpl:          true,
-	viaStdIface:            true,
-	viaStdMethod:           true,
-	viaSiblingReceiver:     true,
-	viaSignallingOwner:     true,
-	viaGenericSubst:        true,
-	viaStdGenericQual:      true,
-	viaSynthDebugRender:    true,
-	viaIfaceContainer:      true,
-	viaStdRecvOwnerRecord:  false,
-	viaStdRecvOwner:        true,
-	viaSiblingReceiverLate: true,
-	viaStdIfaceDefault:     true,
-	viaChannelArm:          true,
-	viaTaskArm:             true,
-	viaSupervisorArm:       true,
-	viaReaderArm:           true,
-	viaPickStdIface:        true,
-	viaPickStdMethod:       true,
-	viaPickStdModuleIface:  true,
-	viaPickStdModuleType:   true,
+	viaByRecord:           false,
+	viaByDispatch:         false,
+	viaConcreteIface:      true,
+	viaForeignIface:       true,
+	viaImplItem:           true,
+	viaStdIface:           true,
+	viaStdMethod:          true,
+	viaSiblingReceiver:    true,
+	viaSignallingOwner:    true,
+	viaGenericSubst:       true,
+	viaStdGenericQual:     true,
+	viaSynthDebugRender:   true,
+	viaIfaceContainer:     true,
+	viaStdRecvOwnerRecord: false,
+	viaStdRecvOwner:       true,
+	viaStdIfaceDefault:    true,
+	viaChannelArm:         true,
+	viaTaskArm:            true,
+	viaSupervisorArm:      true,
+	viaReaderArm:          true,
+	viaPickStdIface:       true,
+	viaPickStdMethod:      true,
+	viaPickStdModuleIface: true,
+	viaPickStdModuleType:  true,
 }
 
 // A call route census class is its route and where the call comes from:
