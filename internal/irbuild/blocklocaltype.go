@@ -192,6 +192,7 @@ func (g *gen) declareBlockTypes(b *ast.Block, order *[]*typeDef) {
 			// and settleLowerable retracts this for whatever turns out refused.
 			lowerable: true}
 		scope.defs[name] = d
+		g.fileDef(stmt, d)
 		scope.defOrder = append(scope.defOrder, d)
 		*order = append(*order, d)
 		if tps := typeDeclTypeParams(stmt); len(tps) > 0 {

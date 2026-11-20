@@ -97,6 +97,10 @@ type typeOwner struct {
 // that declared it.
 type typeRegistry struct {
 	byDecl map[ast.Node]*typeOwner
+	// fileOf is, by analyzer origin, the first program file with that
+	// origin, whose module scope holds the declarations the checker names
+	// by that origin (declNode).
+	fileOf map[string]originFile
 	// ifaceParamDefaults is where each parameter default of an interface
 	// function the program's files declare is declared, gathered on first
 	// ask (ifaceslotdefault.go).
@@ -150,17 +154,30 @@ type typeRegistry struct {
 	groupsFound bool
 }
 
+// originFile is the program file with one analyzer origin: its unit and
+// its analysis.
+type originFile struct {
+	unit int
+	fa   *analysis.FileAnalysis
+}
+
 // buildTypeRegistry indexes a program's type declarations by the node that
 // declared them.
 func buildTypeRegistry(p *Program) *typeRegistry {
 	owner := componentOwners(p)
 	r := &typeRegistry{
 		byDecl: make(map[ast.Node]*typeOwner),
+		fileOf: make(map[string]originFile),
 		pkgOf:  unitPackagesFrom(owner),
 		owner:  owner,
 	}
 	for i := range p.Modules {
 		m := &p.Modules[i]
+		if m.FA != nil && m.FA.Origin != "" {
+			if _, seen := r.fileOf[m.FA.Origin]; !seen {
+				r.fileOf[m.FA.Origin] = originFile{unit: i, fa: m.FA}
+			}
+		}
 		for _, n := range m.Nodes {
 			switch n.(type) {
 			case *ast.FuncDef, *ast.ExternFunc, *ast.OnceBinding:
@@ -399,7 +416,7 @@ func (g *gen) mirrorOf(o *typeOwner) *typeDef {
 	case deferred == nil && !g.reg.ensureLayout(o.unit):
 		d = g.blockedMirror(o, "sibling file type cycle", o.fileKey+"."+o.nomi)
 	default:
-		src := g.reg.gens[o.unit].types[o.nomi]
+		src := g.reg.defOf(o)
 		switch {
 		case src == nil:
 			// The declaring file registered no shell for it, which happens
@@ -426,35 +443,18 @@ func (g *gen) mirrorOf(o *typeOwner) *typeDef {
 // traps. Two sibling files may each declare `Widget`, and only the origin the
 // analyzer solved says which one a given inferred position meant.
 //
-// A linear scan over the program's modules rather than an index: it runs only
-// for a nominal type whose origin is NOT this file's, which is a path taken
-// once per distinct inferred sibling type, and `gens` is one entry per source
-// FILE. An index would also have to live on typeRegistry, which is shared.
+// The declaration is the one the name has in the declaring file's module
+// scope (siblingDecl), which the checker resolved: the declaring gen's own
+// table holds it only once that gen has built its types.
 func (g *gen) siblingOwner(origin, name string) *typeOwner {
-	if g.reg == nil || origin == "" {
+	o := g.siblingDecl(origin, name)
+	if o == nil || o.isIface {
+		// isIface: a type lookup must never come back holding an
+		// interface, which is the invariant foreignOwner keeps for the
+		// by-name path.
 		return nil
 	}
-	for unit, src := range g.reg.gens {
-		if src == nil || src.fa == nil || src.fa.Origin != origin {
-			continue
-		}
-		// The declaration the name has in the declaring file's scope, which
-		// the checker resolved: the declaring gen's own table holds it only
-		// once that gen has built its types.
-		sym := resolvedTypeSymbol(src.fa, name)
-		if sym == nil || sym.Node == nil {
-			return nil
-		}
-		o := g.reg.byDecl[sym.Node]
-		if o == nil || o.isIface || o.unit != unit {
-			// isIface: a type lookup must never come back holding an
-			// interface, which is the invariant foreignOwner keeps for the
-			// by-name path.
-			return nil
-		}
-		return o
-	}
-	return nil
+	return o
 }
 
 // namedType resolves a type name to this gen's def for it: its own
@@ -958,7 +958,7 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 		// The owner's component is declared in THIS file — the reference
 		// crosses back. Its own def is the identity; the mirror must not be a
 		// second one.
-		if local := g.types[src.nomi]; local != nil && local.decl == src.decl {
+		if local := g.reg.defOf(o); local != nil && local.decl == src.decl {
 			return named(local), local.lowerable
 		}
 		g.importWhy = "non-local type"
@@ -978,7 +978,7 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 		g.importWhy = "sibling file type cycle"
 		return kindInvalid, false
 	}
-	inner := g.reg.gens[o.unit].types[o.nomi]
+	inner := g.reg.defOf(o)
 	if inner == nil {
 		g.importWhy = "unlowered type"
 		return kindInvalid, false
@@ -1042,11 +1042,7 @@ func (g *gen) foreignNoImpl(iface analysis.StdType, d *typeDef) bool {
 	// the mirror: `src.decl != d.decl` means the owner's table no longer holds
 	// the declaration this mirror was built from, and a mirror whose original
 	// cannot be found establishes nothing.
-	owner := g.reg.gens[o.unit]
-	if owner == nil {
-		return false
-	}
-	if src := owner.types[o.nomi]; src == nil || src.decl != d.decl {
+	if src := g.reg.defOf(o); src == nil || src.decl != d.decl {
 		return false
 	}
 	return !g.reg.declaresImpl(iface, d.decl)
