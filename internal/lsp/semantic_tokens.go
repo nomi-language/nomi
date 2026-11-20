@@ -53,7 +53,7 @@ const (
 	// that has one, or of a call of a function that can, a function used as
 	// a value that can, and such a function's name in its declaration
 	// (hoverdoc.MarkReaching), the places a hover says "Has effects". Each
-	// editor extension draws it underlined.
+	// editor extension draws it bold.
 	modEffect = 1 << 2
 )
 

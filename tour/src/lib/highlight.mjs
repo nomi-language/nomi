@@ -158,7 +158,7 @@ function applyRegexLiteralOverlay(code, cls) {
 // override identifiers (so a module reads as a module, a parameter as a
 // parameter, etc.) — the same syntax-plus-semantic-tokens model Zed uses.
 // A token marked `effect`, where the code has effects as its hover says,
-// also gets the class tok-effect, which the page underlines, as the
+// also gets the class tok-effect, which the page draws bold, as the
 // language server's `effect` modifier is in an editor.
 export function render(captures, semTokens, code, options = {}) {
   const n = code.length;

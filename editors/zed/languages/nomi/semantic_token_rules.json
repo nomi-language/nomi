@@ -7,10 +7,10 @@
     "token_type": "function",
     "token_modifiers": ["effect"],
     "style": ["function"],
-    "underline": true
+    "font_weight": "bold"
   },
   {
     "token_modifiers": ["effect"],
-    "underline": true
+    "font_weight": "bold"
   }
 ]

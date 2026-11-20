@@ -57,7 +57,7 @@
         "language": "nomi",
         "scopes": {
           "*.effect": [
-            "markup.underline"
+            "markup.bold"
           ]
         }
       }

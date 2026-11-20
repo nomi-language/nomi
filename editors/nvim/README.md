@@ -333,13 +333,19 @@ Run `:redraw!` after changing one at runtime.
 `nomi-lsp` marks a call that has effects (it reads a file, prints, uses
 the network), a function that can, and that function's name where it is
 declared, with the `effect` modifier, once its background
-check of the program finishes. The plugin underlines them through
+check of the program finishes. The plugin makes them bold through
 `@lsp.mod.effect.nomi`, defined with `default = true` and again on every
-`ColorScheme` event, so your own definition wins:
+`ColorScheme` event, so your own definition wins. To underline them
+instead:
 
 ```lua
-vim.api.nvim_set_hl(0, '@lsp.mod.effect.nomi', { undercurl = true, sp = '#7f848e' })
+vim.api.nvim_set_hl(0, '@lsp.mod.effect.nomi', { underline = true })
 ```
+
+or `{ fg = '#e0af68' }` to give them a colour.
+
+A colorscheme that already makes every function name bold shows no mark
+at a declaration; the hover there still says `Has effects`.
 
 ### Optional: nvim-treesitter
 

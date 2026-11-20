@@ -8,11 +8,11 @@ require('nomi.filetype').register()
 vim.treesitter.language.register('nomi', 'nomi')
 
 -- nomi-lsp's `effect` modifier marks code that has effects (a call that
--- reads a file, a function that can): underlined, on top of the
--- token's own colour. `default` leaves a user's own definition alone, and a
+-- reads a file, a function that can): bold, on top of the token's own
+-- colour. `default` leaves a user's own definition alone, and a
 -- colorscheme that clears highlights gets it again.
 local function define_effect()
-  vim.api.nvim_set_hl(0, '@lsp.mod.effect.nomi', { underline = true, default = true })
+  vim.api.nvim_set_hl(0, '@lsp.mod.effect.nomi', { bold = true, default = true })
 end
 define_effect()
 vim.api.nvim_create_autocmd('ColorScheme', { callback = define_effect })

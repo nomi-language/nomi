@@ -2291,16 +2291,19 @@ a function used as a value, and a function's name where it is declared.
 A qualifier such as `fs` is not marked, and neither is anything that
 has no effects. The marks arrive with the hover lines, when the
 background lowering finishes, and the server then asks the editor for the
-tokens again. Each editor extension underlines them: Neovim with no
-setting, VS Code in any theme that underlines `markup.underline`, as the
+tokens again. Each editor extension draws them bold: Neovim with no
+setting, VS Code in any theme that makes `markup.bold` bold, as the
 default themes do, and Zed once semantic tokens are on, as for phrase
-bodies below. Helix does not read semantic tokens. To style the mark
-yourself, use the modifier's name: in VS Code,
+bodies below. Helix does not read semantic tokens. A theme that already
+makes every function name bold shows no mark at a declaration; the hover
+there still says `Has effects`. To style the mark yourself, use the
+modifier's name: in VS Code,
 `"editor.semanticTokenColorCustomizations": { "rules": { "*.effect:nomi":
 { "underline": true } } }`; in Zed, a rule under `semantic_token_rules`
-with `"token_modifiers": ["effect"]`; in Neovim, the highlight group
+with `"token_modifiers": ["effect"]` and `"underline": true` or
+`"font_weight": "bold"`; in Neovim, the highlight group
 `@lsp.mod.effect.nomi`. The editors on nomi-lang.org draw the same marks
-with a dotted underline.
+bold.
 
 **Quick fixes.** They include:
 

@@ -20,7 +20,7 @@ import (
 // AppendReach is the one place that picks the calls a hover shows and
 // appends their lines, so both show the same thing. MarkReaching marks the
 // semantic token at each of the same places but the app field lines, which
-// both editors draw underlined.
+// both editors draw bold.
 
 // AppendReach is content, a hover's markdown at pos, with the line of
 // each call in reached that the hover is on appended after a blank line:

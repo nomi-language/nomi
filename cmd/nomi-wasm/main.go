@@ -247,7 +247,7 @@ func formatRunError(err error) string { return vmhost.FormatFailure(err) }
 // overlay layer. Line and Col are 1-based; Col and Len count UTF-16 code
 // units, as the browser indexes the source string. Effect marks a token
 // where the code has effects, as a hover there says
-// (hoverdoc.MarkReaching), which the page underlines.
+// (hoverdoc.MarkReaching), which the page draws bold.
 type semToken struct {
 	Line   int    `json:"line"`
 	Col    int    `json:"col"`
