@@ -1463,20 +1463,27 @@
 // record (`namespacedType`, which answers a namespaced declaration of this
 // file or another program file's type); a struct literal's and a
 // struct-shaped variant literal's type, and a marker value's, by the type
-// the checker gave the expression; and the distinct of a qualified
-// constructor (`Day.Hours(48)`, `ids.UserId(3)`), the prefix of an attached
-// literal and the `Context` of `Context.value` by the checker's reference
-// at the written name. So `Day.Hours(Day(3))`, where `Hours` is a function
-// of `Day` beside a namespaced `Day.Hours`, is the function's call.
+// the checker gave the expression; the distinct of a constructor, bare or
+// qualified (`Meters(5)`, `Day.Hours(48)`, `ids.UserId(3)`), a struct's
+// call form (`Span({...})`), the prefix of an attached literal and the
+// `Context` of `Context.value` by the checker's reference at the written
+// name; the value a refinement's `unchecked` builds by the type the
+// checker gave its body (`uncheckedRefinement`); the enum of a written
+// `Owner.Variant` by the checker's reference at the owner's last name
+// (`variantOwnerDef`: `Shape` in `shapes.Shape.Circle`, `Reading` in
+// `Probe.Reading.Spike`); and the enum of the `Enum.Variant` the builder
+// writes for a `.Variant` shorthand or a literal-attach form
+// (`.Items[1, 2]`, `Json.Obj{...}`) by the type the checker gave the
+// shorthand or the literal (`noteVariantOwner`, `dotOwners`); and the
+// type whose handler builds a typed literal, tagged or untagged, by the
+// checker's record of it (`TypedLiteral.Tag`, `literalTagDef`). So `Day.Hours(Day(3))`,
+// where `Hours` is a function of `Day` beside a namespaced `Day.Hours`, is
+// the function's call.
 //
 // What still resolves a written name (`namedType`): sigreason.go's refusal
-// walk, which names why a type has no kind; a bare distinct's constructor
-// and a struct's call form (`Meters(5)`, `Span({...})`), which the bodies
-// the front end writes for a validated type reach with no reference at the
-// name, since all their nodes share one position; a variant's owner
-// (`retainedVariant`), which the builder writes for a `.Variant`
-// shorthand; a typed literal's tag, whose untagged twins carry no
-// receiver; and the owner of a type-qualified call (`qualifierKind`). A
+// walk, which names why a type has no kind; the owner the builder writes
+// for a generic enum's `.Variant` shorthand (`dotEnumName`), whose
+// template genericVariant finds by that name; and the owner of a type-qualified call (`qualifierKind`). A
 // generic template a construction names (`genericTemplateNamed`) is found
 // by its spelling and chosen between a block's and the module's of one
 // name by the type the checker gave the use (`blockLocalTemplate`): an

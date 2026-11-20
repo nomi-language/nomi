@@ -613,18 +613,9 @@ func (c *checker) checkUncheckedRefinement(n *ast.UncheckedRefinement) Type {
 		line, col := startOf(n.Value)
 		c.addError(line, col, fmt.Sprintf("type mismatch: expected %s, got %s", formatTypeForError(base), formatTypeForError(have)))
 	}
-	solved := resolveSolvedVars(t)
-	if dt, ok := solved.(*DistinctType); ok && !dt.Subtype && len(dt.TypeArgs) > 0 && c.fa != nil {
-		// A generic validated type is built by its call form at the
-		// arguments solved here, which the IR builder reads at the
-		// node's position as it reads a written call's callee.
-		if sym := c.fa.ModuleScope.Lookup(n.Refinement); sym != nil {
-			site := *sym
-			site.CallType = &FuncType{Params: []Type{resolveSolvedVars(base)}, Return: solved}
-			c.fa.References[Pos{Line: n.Line, Col: n.Col}] = &site
-		}
-	}
-	return solved
+	// The IR builder builds the value by this type: a generic validated
+	// type at the arguments solved here.
+	return resolveSolvedVars(t)
 }
 
 // checkRefinementRule types a generated `try_from`'s call of its rule: the

@@ -5257,7 +5257,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return TypeString
 
 	case *ast.TaggedString:
-		return c.checkTaggedString(n)
+		return c.checkTaggedString(n, nil)
 
 	case *ast.FilePath:
 		// A path at a use qualifies a member; the builder resolved it
@@ -21453,7 +21453,7 @@ func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
 // and returns nil, leaving downstream uses to fall back to permissive
 // checking. builder.go's resolveTaggedStringTag handles the "tag not in scope" /
 // "module has no interpolate" cases before this method runs.
-func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
+func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
 	if x, ok := n.Template(); ok {
 		return c.checkHtmlLiteral(n, x)
 	}
@@ -21477,6 +21477,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 	tagCol := max(n.Col-len(n.Tag), 1)
 	tagPos := Pos{Line: n.Line, Col: tagCol}
 	var ft *FuncType
+	var tagType Type
 	checked := false
 	if build := c.fa.TargetLiteralBuilds[n]; build != nil {
 		// An untagged literal its position reads as this type's checked
@@ -21487,7 +21488,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 			return nil
 		}
 		c.fa.RecordManifest(n.Tag, "CheckedLiteral", Recording{Pos: tagPos, Kind: RecordingKindCallSite})
-		return c.checkTaggedStringHandler(n, f, true, tagCol, slotTypes)
+		return c.checkTaggedStringHandler(n, f, target, true, tagCol, slotTypes)
 	}
 	interpSym, ok := c.fa.References[tagPos]
 	if !ok {
@@ -21509,7 +21510,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		// ImplFuncTypes index (the TypeMethods table doesn't carry
 		// interface-impl methods cross-module). The receiver is the type
 		// the tag names, compared with each impl's by identity.
-		tagType := c.literalTagType(n.Tag)
+		tagType = c.literalTagType(n.Tag)
 		impl := resolveConcreteImpl(c.fa.Program(), "Literal", OriginUnresolved, "from_fragments", tagType)
 		if impl == nil {
 			impl = c.literalImplOf(n.Tag)
@@ -21567,12 +21568,13 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		})
 		return nil
 	}
-	return c.checkTaggedStringHandler(n, ft, checked, tagCol, slotTypes)
+	return c.checkTaggedStringHandler(n, ft, tagType, checked, tagCol, slotTypes)
 }
 
 // checkTaggedStringHandler is checkTaggedString once the handler is known:
-// ft is its signature, and checked marks a CheckedLiteral's build.
-func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, checked bool, tagCol int, slotTypes []Type) Type {
+// ft is its signature, tag the type whose impl it is, and checked marks a
+// CheckedLiteral's build.
+func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, tag Type, checked bool, tagCol int, slotTypes []Type) Type {
 	ft = c.freshHandlerSignature(ft)
 	// Step 3: signature shape — exactly one parameter of type
 	// List<Fragment<I>>, any return type R.
@@ -21603,7 +21605,7 @@ func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, ch
 		return ft.Return
 	}
 	interfaceTy := fragmentTy.TypeArgs[0]
-	c.recordTypedLiteral(n, checked, interfaceTy)
+	c.recordTypedLiteral(n, tag, checked, interfaceTy)
 
 	// Step 4: type-check each Dynamic slot against I. The signature-
 	// shape check above already returned for malformed tags, so we
