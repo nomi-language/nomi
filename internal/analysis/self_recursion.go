@@ -539,8 +539,6 @@ func (r *selfRecursion) mustRecurse(n ast.Node, tail, clean bool) bool {
 		return false
 	case *ast.Binding:
 		return r.mustRecurse(x.Value, false, clean)
-	case *ast.DistinctDestructure:
-		return r.mustRecurse(x.Value, false, clean)
 	case *ast.PatternBinding:
 		return r.mustRecurse(x.Value, false, clean)
 	case *ast.With:

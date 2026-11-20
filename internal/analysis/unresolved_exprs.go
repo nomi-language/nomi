@@ -187,10 +187,6 @@ func (w *unresolvedWalk) visit(n ast.Node) bool {
 		w.skip[n.Pattern] = true
 	case *ast.PatternBinding:
 		w.skip[n.Pattern] = true
-	case *ast.DistinctDestructure:
-		if n.Binding != nil {
-			w.skip[n.Binding] = true
-		}
 	case *ast.With:
 		w.skip[n.Target] = true
 	case *ast.Lambda:

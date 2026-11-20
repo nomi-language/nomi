@@ -2176,11 +2176,13 @@ implicit:
   `nomi.toml` holds", or on a Go binding's declaration "Binds Go:
   `go:lib.example/pg/goside`";
 - a function of the program or of a dependency, at its name and at each
-  call of it, ends with what it can reach outside the machine, one line
-  per std module and through the functions on the way: "Reaches `std::fs`
-  through `read_settings`, which `nomi.toml` allows in
-  `[capabilities.self]`". Refused names come first, and past four a line
-  names the rest. A call through an interface counts every
+  call of it, ends with what it can reach outside the machine. One std
+  module is said in full, through the functions on the way: "Reaches
+  `std::fs` through `read_settings`, which `nomi.toml` allows in
+  `[capabilities.self]`". Several are kept short: each one the lists
+  refuse is said in full, four at most, and the rest follow in one line
+  by name, "Also reaches `std::fs`, `std::io`"; `nomi capabilities --why`
+  has the way to each. A call through an interface counts every
   implementation, as the check does. A generic function's name holds what
   any of its instances reaches, and a call of it what that call's
   instance reaches. A function that reaches nothing outside has no line.

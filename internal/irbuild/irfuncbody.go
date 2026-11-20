@@ -1986,8 +1986,7 @@ func (g *gen) leadStatement(lead []ast.Node, s ast.Node) (_ []ast.Node, region a
 		return lead, nil
 	case *ast.Block, *ast.FuncDef, *ast.ImportStmt, *ast.Subtests:
 		return append(lead, st), nil
-	case *ast.Binding, *ast.Assertion, *ast.DistinctDestructure,
-		*ast.PatternDestructure, *ast.Defer, *ast.With,
+	case *ast.Binding, *ast.Assertion, *ast.PatternDestructure, *ast.Defer, *ast.With,
 		// A pattern binding, whose else branches off the block.
 		*ast.PatternBinding:
 		// A statement with a value: a binding (a discard name binds
@@ -2835,12 +2834,6 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 		}
 		if block, ok := s.(*ast.Block); ok {
 			if !bl.scopedBlock(block) {
-				return false
-			}
-			continue
-		}
-		if distinct, ok := s.(*ast.DistinctDestructure); ok {
-			if !bl.distinctBinding(distinct) {
 				return false
 			}
 			continue

@@ -289,7 +289,7 @@ func TestCapabilityHover_EveryFileOfAProgramOpenedFromItsRecord(t *testing.T) {
 		t.Helper()
 		const load = "Reaches `std::fs` through `read`."
 		waitReachAt(t, s, c, mainURI, main, "files.load", load)
-		waitReachAt(t, s, c, mainURI, main, "main()", "Reaches `std::fs` through `load`, `read`.", "Reaches `std::io`.")
+		waitReachAt(t, s, c, mainURI, main, "main()", "Reaches `std::fs`, `std::io`.")
 		waitReachAt(t, s, c, filesURI, files, "load(path", load)
 		waitReachAt(t, s, c, filesURI, files, "read(path) |>", "Reaches `std::fs`.")
 		waitReachAt(t, s, c, filesURI, files, "read(path: String", "Reaches `std::fs`.")

@@ -11,7 +11,7 @@ func TestTriviaCarrier_Interface(t *testing.T) {
 		&Unary{}, &Is{}, &Binary{}, &GroupedExpr{}, &If{}, &Block{}, &Call{}, &FieldAccess{},
 		&StructDef{}, &StructLit{}, &EnumDef{}, &TypeDef{}, &TypeAlias{},
 		&OnceBinding{}, &Binding{},
-		&PatternDestructure{}, &PatternBinding{}, &BindingElse{}, &DistinctDestructure{}, &ExprStmt{},
+		&PatternDestructure{}, &PatternBinding{}, &BindingElse{}, &ExprStmt{},
 		&InterfaceMethod{}, &InterfaceDef{},
 		&ImportStmt{}, &FuncDef{}, &ExternFunc{}, &ExternType{}, &Lambda{},
 		&Return{}, &Break{}, &Continue{}, &TryOp{}, &Placeholder{},
