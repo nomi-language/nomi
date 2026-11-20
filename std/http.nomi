@@ -2583,9 +2583,9 @@ end
 /// once. Returns when the calling task is stopped, as at shutdown, after
 /// shutting the listener down.
 ///
-/// A handler runs under the request's context: the context in force here,
-/// with the server's `request_timeout` as a deadline. The app's `Context`
-/// field reads it while the handler runs, and `request.context` holds it.
+/// `request.context` is the context in force here with `request_timeout`
+/// as a deadline. A handler keeps the app's `Context` field it was made
+/// under, as any closure does, held to that deadline while it runs.
 /// The handler's task is stopped when the client goes away. A handler that
 /// traps sends a 500. Use a supervisor that does not restart its tasks
 /// (`Restart.Temporary`, the default); a restarted handler sends nothing.
