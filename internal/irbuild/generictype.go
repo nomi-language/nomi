@@ -191,8 +191,11 @@ func (g *gen) collectGenericTemplates(nodes []ast.Node) {
 		}
 		if g.genericTemplates == nil {
 			g.genericTemplates = map[string]*genericTemplate{}
+			g.templatesByDecl = map[ast.Node]*genericTemplate{}
 		}
-		g.genericTemplates[name] = g.newGenericTemplate(n, name, tps, nodes)
+		tpl := g.newGenericTemplate(n, name, tps, nodes)
+		g.genericTemplates[name] = tpl
+		g.templatesByDecl[n] = tpl
 	}
 }
 
@@ -806,7 +809,7 @@ func (g *gen) projectGenericInstance(params []*analysis.TypeParam_, origin, name
 			tpl = g.blockLocalTemplate(name, nil)
 		}
 		if tpl == nil {
-			tpl = g.genericTemplates[name]
+			tpl = g.ownTemplate(origin, name)
 		}
 		if tpl == nil {
 			return kindInvalid, false
@@ -818,6 +821,24 @@ func (g *gen) projectGenericInstance(params []*analysis.TypeParam_, origin, name
 		args[i] = g.project(a)
 	}
 	return instantiate(args, g.checkerTypeArgs(typeArgs))
+}
+
+// ownTemplate is the template of the declaration (origin, name) names in
+// this module, or nil. An empty origin is this module's (the checker's on a
+// variant constructor's instantiated result), and a body's origin names no
+// module-level declaration.
+func (g *gen) ownTemplate(origin, name string) *genericTemplate {
+	if origin == "" {
+		origin = g.fa.Origin
+	}
+	if analysis.IsBodyOrigin(origin) {
+		return nil
+	}
+	n := g.declNode(origin, name)
+	if isNilNode(n) {
+		return nil
+	}
+	return g.templatesByDecl[n]
 }
 
 // templateInstanceOf is the instance of a template already resolved by name

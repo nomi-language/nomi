@@ -182,28 +182,12 @@ func (g *gen) foreignTemplateAt(origin, name string) (foreignTemplateRef, bool) 
 	if g.reg == nil || origin == "" {
 		return foreignTemplateRef{}, false
 	}
-	for unit, src := range g.reg.gens {
-		if src == nil || src.fa == nil || src.fa.Origin != origin {
-			continue
-		}
-		if !g.reg.ensureTypes(unit) {
-			return foreignTemplateRef{}, false
-		}
-		tpl := src.genericTemplates[name]
-		if tpl == nil || tpl.decl == nil {
-			return foreignTemplateRef{}, false
-		}
-		o := g.reg.byDecl[tpl.decl]
-		if o == nil || o.unit != unit {
-			return foreignTemplateRef{}, false
-		}
-		return g.foreignTemplateOf(o)
-	}
-	return foreignTemplateRef{}, false
+	return g.foreignTemplateOf(g.siblingDecl(origin, name))
 }
 
 // foreignTemplateOf is the template the owner o names, when o is another
-// file's declaration, a co-tenant's included (instanceOwner).
+// file's declaration, a co-tenant's included (instanceOwner), found in the
+// declaring gen by the declaration (templatesByDecl).
 func (g *gen) foreignTemplateOf(o *typeOwner) (foreignTemplateRef, bool) {
 	if o == nil || o.unit == g.fileUnit {
 		return foreignTemplateRef{}, false
@@ -215,7 +199,7 @@ func (g *gen) foreignTemplateOf(o *typeOwner) (foreignTemplateRef, bool) {
 	if src == nil {
 		panic("irbuild: foreignTemplateOf: every unit has a gen in the registry after ensureTypes succeeds")
 	}
-	tpl := src.genericTemplates[o.nomi]
+	tpl := src.templatesByDecl[o.decl]
 	if tpl == nil {
 		return foreignTemplateRef{}, false
 	}
