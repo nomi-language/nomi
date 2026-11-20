@@ -191,7 +191,6 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	why = "a lambda parameter pattern"
 	var tries []irPendingTry
 	if supplier < 0 {
-		child.inferReturn = &resultInference{}
 		// A try in the body leaves the lambda's own activation, the
 		// innermost one.
 		child.concTries, child.tryBoundary = &tries, "lambda"
@@ -282,31 +281,37 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			return no()
 		}
 	}
-	sig := irFuncSig{inferResult: true}
-	// A reduction callback returns its accumulator type. Keep that context
-	// through every branch, including payload-free variants such as None.
-	if supplier < 0 && bl.foldCallbacks[t] {
-		sig = irFuncSig{result: params[0]}
-		child.returnKind = params[0]
+	// The lambda's result: a supplier's is its slot's parameter, a
+	// reduction callback's its accumulator (through every branch, payload-free
+	// variants such as None included), the solved one where the position
+	// expects a wider or open result (lambdaWant), and otherwise the
+	// checker's (lambdaResultKind). Every `return` in the body answers it.
+	var sig irFuncSig
+	resolved := supplier >= 0
+	switch {
+	case supplier >= 0:
+		sig.result = group.params[supplier]
+	case bl.foldCallbacks[t]:
+		sig.result, resolved = params[0], true
 	}
-	if want, known := bl.g.lambdaWant, bl.g.lambdaWantFor == t; known && supplier < 0 && sig.inferResult && child.ctl == irCtlNone {
+	if want, known := bl.g.lambdaWant, bl.g.lambdaWantFor == t; known && !resolved && child.ctl == irCtlNone {
 		switch b := body.(type) {
 		case *ast.If, *ast.Case:
-			sig = irFuncSig{result: want}
+			sig.result, resolved = want, true
 		case *ast.ListLit:
 			// `fn -> { io.print("left") [] }`: an empty literal answers the
 			// solved result.
 			if len(b.Items) == 0 && b.TypeName == nil {
-				sig = irFuncSig{result: want}
+				sig.result, resolved = want, true
 			}
 		case *ast.MapLit:
 			if len(b.Entries) == 0 && b.TypeName == nil {
-				sig = irFuncSig{result: want}
+				sig.result, resolved = want, true
 			}
 		default:
 			// `fn -> { io.print("empty") None }`.
 			if _, _, _, bare := preludeValueName(body); bare {
-				sig = irFuncSig{result: want}
+				sig.result, resolved = want, true
 			}
 		}
 		if want.tag == tagSeq || irHeldKind(want) || bl.g.declaredFnLambda == t {
@@ -316,25 +321,22 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			// `(Int) -> Display` is expected, or a nested fn declared to
 			// return `Display`: the body's value and every `return`'s
 			// enter the existential.
-			sig = irFuncSig{result: want}
-			child.returnKind = want
+			sig.result, resolved = want, true
 		}
 	}
-	if supplier < 0 && sig.inferResult {
-		// The lambda's result is the checker's (lambdaResultKind); only a
-		// lambda with no record that names one joins its body's exits.
-		if k, recorded := bl.lambdaResultKind(t); recorded {
-			sig = irFuncSig{result: k}
+	if !resolved {
+		k, recorded := bl.lambdaResultKind(t)
+		if !recorded {
+			why = "a lambda the checker's records give no result"
+			return no()
 		}
+		sig.result = k
+	}
+	if supplier < 0 {
+		child.returnKind = sig.result
 	}
 	if supplier < 0 && child.ctl != irCtlNone {
 		lead, body = bl.g.irCtlTailGuard(lead, body)
-		if cond, isIf := body.(*ast.If); isIf && cond.Else == nil && sig.inferResult {
-			// `fn s -> if s == "STOP" { break }`: an `if` with no `else` is Unit
-			// either way, so a signalling arm has a known result to leave
-			// with.
-			sig = irFuncSig{result: kindUnit}
-		}
 	}
 	if block := t.Body; block != nil && supplier < 0 {
 		// The lambda's own statements: a `with` there holds for the rest of
@@ -378,14 +380,6 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		}
 		ok = child.ctlReturn(body)
 		k = sig.result
-		if ok && sig.inferResult {
-			// A lambda with no record: a `break v` or `return v` settled the
-			// result's kind.
-			// kindInvalid: lookup — no `break v` or `return v` settled it.
-			if k = child.returnKind; k == kindInvalid {
-				return no()
-			}
-		}
 	case *ast.If:
 		sh.result = child.lambdaResultSlot(sig)
 		k, ok = child.tailIf(t, sig)
@@ -395,17 +389,11 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	default:
 		if supplier < 0 && bl.g.neverFinishes(body) {
 			// An `Iter.loop` with no `break` never answers: the lambda's
-			// result is what its returns settled, or the checker's.
+			// result is the one it has, which its returns answer.
 			if _, ok = child.endlessLoop(body); !ok {
 				return no()
 			}
-			if k = sig.result; sig.inferResult {
-				// A lambda with no record: what its returns settled.
-				// kindInvalid: lookup — no `return v` settled it.
-				if k = child.returnKind; k == kindInvalid {
-					return no()
-				}
-			}
+			k = sig.result
 			break
 		}
 		if fill := bl.partialOpen[lam].defaults; supplier >= 0 && fill != nil && fill[supplier] != nil {
@@ -413,31 +401,23 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			// the callee's default, evaluated in the callee's scope.
 			answer, ok = fill[supplier](child)
 			k = group.params[supplier]
-		} else if supplier >= 0 {
-			answer, k, _, ok = child.lowerWant(body, group.params[supplier])
-		} else if !sig.inferResult {
-			answer, k, _, ok = child.lowerWant(body, sig.result)
 		} else {
-			answer, k, _, ok = child.lower(body)
+			answer, k, _, ok = child.lowerWant(body, sig.result)
 		}
 		if ok {
 			child.b.SetTerm(ir.NewReturn(bl.g.irNodePos(body), answer))
 		}
 	}
 	if ok && k == kindDiverged {
-		// Every arm of the tail region of a lambda with no record returned:
-		// the lambda's result is what those returns settled.
-		k = child.returnKind
+		// `return todo` as the whole body traps and returns nothing: the
+		// lambda's result is the one it has.
+		k = sig.result
 	}
 	if !ok {
 		return no()
 	}
 	irHeldOperand(k, "a lambda's result")
-	if child.inferReturn != nil {
-		if _, agree := child.inferReturn.settle(k); !agree {
-			bl.g.dc.note("a lambda whose returns disagree")
-			return no()
-		}
+	if supplier < 0 {
 		if !child.settleConcurrentTries(tries, k) {
 			bl.g.dc.note("a try whose operand does not exit to the lambda's result: " + k.nomi())
 			return no()
@@ -462,15 +442,13 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 }
 
 // lambdaResultSlot is the temporary a lambda's tail `if` or `case` writes.
-// A declared result types it, so an arm whose value enters the result by
-// erasure (a Pt where a Named is declared) is copied into the declared
+// The lambda's result types it, so an arm whose value enters the result by
+// erasure (a Pt where a Named is declared) is copied into the result
 // type's storage, as a module function's result slot is, and an arm that
-// produces the declared type itself (a `todo`) agrees with it.
+// produces the result type itself (a `todo`) agrees with it.
 func (bl *irScalarBuilder) lambdaResultSlot(sig irFuncSig) ir.Temp {
 	t := bl.f.NewTemp()
-	if !sig.inferResult {
-		bl.g.irTypeTemp(bl.f, t, sig.result)
-	}
+	bl.g.irTypeTemp(bl.f, t, sig.result)
 	return t
 }
 
@@ -849,9 +827,10 @@ func irFlatTupleParam(tp *ast.TuplePattern, k kind) bool {
 // records give lam: its own (recordedKind), or where its own result is
 // Infallible (a body that only leaves, `fn x -> { break Some(x) }`) the
 // result of the function type its position settled (settledKind:
-// `(T) -> Bool` for Iter.filter's callback). ok is false where lam has no
-// record that names a result (a lambda the builder writes), and the
-// builder joins the body's exits (noteComputedKind).
+// `(T) -> Bool` for Iter.filter's callback). A lambda the builder writes
+// carries the type of the source it stands for (carryType). ok is false
+// where lam has no record that names a result, and the lambda declines
+// (noteUnrecordedKind counts it).
 func (bl *irScalarBuilder) lambdaResultKind(lam *ast.Lambda) (kind, bool) {
 	result := func(k kind) kind {
 		if k.tag != tagFunc || k.comp == nil || len(k.comp.parts) == 0 {
@@ -868,7 +847,7 @@ func (bl *irScalarBuilder) lambdaResultKind(lam *ast.Lambda) (kind, bool) {
 	}
 	// kindInvalid: lookup — a record no result kind represents is counted as no record.
 	if k == kindInvalid || k == kindNever {
-		bl.noteComputedKind("lambda result", lam)
+		bl.noteUnrecordedKind("lambda result", lam)
 		return kind{}, false
 	}
 	return k, true

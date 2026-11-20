@@ -157,7 +157,7 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	if !ok {
 		return no()
 	}
-	entry, ek, _, ok := bl.partialEntry(entryLam, t, entryArgs, entryPlaced, entrySlots)
+	entry, ek, _, ok := bl.partialEntry(capture, entryLam, t, entryArgs, entryPlaced, entrySlots)
 	if !ok {
 		return no()
 	}
@@ -504,10 +504,12 @@ func writtenAtSlots(argSlots []int, params int) *analysis.ResolvedCall {
 	return rc
 }
 
-// partialEntry lowers lam, whose body is the call t with args, as a
-// partial's entry: a plain function value a call of the partial that leaves
-// an argument out goes through (irLambdaPlan.entry).
-func (bl *irScalarBuilder) partialEntry(lam *ast.Lambda, t *ast.Call, args []ast.Node, placed *analysis.ResolvedCall, slots partialSlots) (ir.Temp, kind, bool, bool) {
+// partialEntry lowers lam, whose body is the call t with args, as the
+// entry of the partial capture: a plain function value a call of the
+// partial that leaves an argument out goes through (irLambdaPlan.entry).
+// It takes more parameters than the capture and answers what the capture
+// answers, so lam carries the capture's type (carryType) for its result.
+func (bl *irScalarBuilder) partialEntry(capture *ast.Capture, lam *ast.Lambda, t *ast.Call, args []ast.Node, placed *analysis.ResolvedCall, slots partialSlots) (ir.Temp, kind, bool, bool) {
 	call := &ast.Call{Func: t.Func, Args: args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
 	placed.Callee = bl.g.calleeOf(t)
 	defer bl.g.carryCall(call, placed)()
@@ -517,6 +519,7 @@ func (bl *irScalarBuilder) partialEntry(lam *ast.Lambda, t *ast.Call, args []ast
 	}
 	bl.partialOpen[lam] = slots
 	defer delete(bl.partialOpen, lam)
+	defer bl.g.carryType(lam, bl.g.recordedType(capture))()
 	return bl.lambda(lam)
 }
 

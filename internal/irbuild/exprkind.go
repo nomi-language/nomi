@@ -83,19 +83,51 @@ const (
 )
 
 // recordedType is the type the checker recorded for n's value
-// (FileAnalysis.ExprTypes), or nil where it recorded none: a node the
-// builder wrote or copied, or code markUnchecked marks. The builder reads
-// an expression's kind through it (recordedKind) and verifyExprKind holds
-// every other expression's lowered kind to it.
+// (FileAnalysis.ExprTypes), or for a node the builder made, the type it
+// carries (carryType), and nil where there is none: a node the builder
+// wrote or copied that carries none, or code markUnchecked marks. The
+// builder reads an expression's kind through it (recordedKind) and
+// verifyExprKind holds every other expression's lowered kind to it.
 func (g *gen) recordedType(n ast.Node) analysis.Type {
 	if g.fa == nil || g.unchecked[n] {
 		return nil
+	}
+	if ty := g.carriedTypes[n]; ty != nil {
+		return ty
 	}
 	fa := g.srcFA()
 	if fa == nil {
 		return nil
 	}
 	return fa.ExprTypes[n]
+}
+
+// carryType makes ty the type recordedType answers for n, a node the
+// builder made, until done is called: the checker's type of the source
+// node n stands for (a lambda a capture stands for takes the capture's,
+// recordedType(capture)), which is projected under the instance frame n is
+// lowered in, as that node's own record would be. A node that lives as
+// long as the body it is in never calls done. A nil ty carries nothing.
+func (g *gen) carryType(n ast.Node, ty analysis.Type) (done func()) {
+	if ty == nil {
+		return func() {}
+	}
+	if g.carriedTypes == nil {
+		g.carriedTypes = map[ast.Node]analysis.Type{}
+	}
+	g.carriedTypes[n] = ty
+	return func() { delete(g.carriedTypes, n) }
+}
+
+// carryRefResult makes the result of the function type the checker gave
+// ref, a function used as a value (checkedRefFuncType), the type of call,
+// the call of ref the body of that value's function makes, until done is
+// called.
+func (g *gen) carryRefResult(call *ast.Call, ref ast.Node) (done func()) {
+	if ft := checkedRefFuncType(g.srcFA(), ref); ft != nil {
+		return g.carryType(call, ft.Return)
+	}
+	return func() {}
 }
 
 // recordedKind is the kind of recordedType under the current instance's
@@ -129,11 +161,12 @@ func (g *gen) settledKind(n ast.Node) (kind, bool) {
 }
 
 // valueKind is the kind the checker's records give n's value, for a
-// construct whose kind is its parts' (a region, a block): its own type
-// (recordedKind), or for a value of Infallible the type its position
-// settled (settledKind) where one was. ok is false where n has no record
-// that names a kind, and the builder computes the kind from the parts
-// (noteComputedKind counts it under family).
+// construct whose kind is its parts' (a region, a block, a `concurrent`
+// body): its own type (recordedKind), or for a value of Infallible the type
+// its position settled (settledKind) where one was. ok is false where n has
+// no record that names a kind (noteUnrecordedKind counts it under family):
+// a block then takes its tail's kind, and a region or a `concurrent` body
+// declines.
 func (bl *irScalarBuilder) valueKind(family string, n ast.Node) (kind, bool) {
 	k, recorded := bl.g.recordedKind(n)
 	if settled, isSettled := bl.g.settledKind(n); recorded && k == kindNever && isSettled && irCallableValueKind(settled) {
@@ -141,7 +174,7 @@ func (bl *irScalarBuilder) valueKind(family string, n ast.Node) (kind, bool) {
 	}
 	// kindInvalid: lookup — a record no kind represents is counted as no record.
 	if !recorded || k == kindInvalid {
-		bl.noteComputedKind(family, n)
+		bl.noteUnrecordedKind(family, n)
 		return kind{}, false
 	}
 	return k, true
@@ -193,19 +226,20 @@ func (bl *irScalarBuilder) verifyExprKind(n ast.Node, k kind) {
 const (
 	exprKindAgreePrefix    = "agrees: "
 	exprKindNoRecordPrefix = "no record: "
-	// exprKindComputedPrefix names a site of a construct whose kind the
-	// builder reads from the checker's record (noteComputedKind) that has
-	// no record, so the builder computes its kind from its parts. Each
-	// such class is held, to a maximum that only goes down.
-	exprKindComputedPrefix = "computed, "
+	// exprKindUnrecordedPrefix names a site of a construct whose kind the
+	// builder reads from the checker's record (noteUnrecordedKind) that has
+	// none: a block computes its kind from its tail, and a region, a
+	// lambda and a `concurrent` body decline. Each such class is held, to a
+	// maximum that only goes down.
+	exprKindUnrecordedPrefix = "no kind record, "
 )
 
-// noteComputedKind counts n, a construct of family (a region) whose kind
+// noteUnrecordedKind counts n, a construct of family (a region) whose kind
 // the builder reads from the checker's record (recordedKind), where n has
-// no record that names a kind and the builder computes its kind from its
-// parts instead: by family and by why it has none (noRecordOf, or a record
-// project maps to no kind).
-func (bl *irScalarBuilder) noteComputedKind(family string, n ast.Node) {
+// no record that names a kind (a node the builder wrote that carries none,
+// code markUnchecked marks): by family and by why it has none (noRecordOf,
+// or a record project maps to no kind).
+func (bl *irScalarBuilder) noteUnrecordedKind(family string, n ast.Node) {
 	g := bl.g
 	if g.fa == nil || !(exprKindCensus.counting() || stdExprKindCensus.counting()) {
 		return
@@ -218,7 +252,7 @@ func (bl *irScalarBuilder) noteComputedKind(family string, n ast.Node) {
 	if g.recordedType(n) == nil {
 		why = string(bl.noRecordOf(n, fa))
 	}
-	class := exprKindComputedPrefix + family + ": " + why
+	class := exprKindUnrecordedPrefix + family + ": " + why
 	line, col := nodePos(n)
 	exprKindCensus.note(g, class, line, col)
 	stdExprKindCensus.note(g, class, line, col)

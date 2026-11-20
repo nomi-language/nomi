@@ -72,6 +72,9 @@ func (bl *irScalarBuilder) pipe(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		prevFrom := bl.pipedFrom
 		bl.pipedFrom = t
 		defer func() { bl.pipedFrom = prevFrom }()
+		// The splice is the stage's call: it answers the pipe's value, and
+		// carries the pipe's type.
+		defer bl.g.carryType(&spliced, bl.g.recordedType(t))()
 		return bl.pipedInto(&spliced)
 
 	case *ast.Then:
@@ -82,6 +85,7 @@ func (bl *irScalarBuilder) pipe(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		line, col := nodePos(r.Fn())
 		call := &ast.Call{Func: r.Fn(), Args: []ast.Node{t.Left}, Line: line, Col: col}
 		defer bl.g.carryCall(call, bl.g.srcFA().Calls[r])()
+		defer bl.g.carryType(call, bl.g.recordedType(t))()
 		return bl.pipedInto(call)
 
 	case *ast.Tap:

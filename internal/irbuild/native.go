@@ -599,6 +599,9 @@ type gen struct {
 	// for a call the checker recorded, or with a record of its own
 	// (carryOperatorUse).
 	carriedOperators map[ast.Node]*analysis.OperatorUse
+	// carriedTypes is the checker's type of the source node each node the
+	// builder made stands for (carryType), which recordedType reads.
+	carriedTypes map[ast.Node]analysis.Type
 	// respelledRecords are the records respelledCallOf wrote, each the
 	// record of a copy the builder respelled with a concrete owner.
 	respelledRecords map[*analysis.ResolvedCall]bool
@@ -886,16 +889,8 @@ type gen struct {
 	// existential dispatch.
 	tids map[kind]bool
 
-	// result is the result kind of the function being lowered: the declared
-	// one for a `fn`, and for a lambda the one inferred so far (see lambda.go
-	// — a lambda declares no return type, so its `return`s and its final
-	// expression establish it between them).
+	// result is the declared result kind of the function being lowered.
 	result kind
-	// inferResult is non-nil while a lambda body is being lowered, and is
-	// what makes `return` lambda-scoped rather than function-scoped: it
-	// carries the innermost lambda's result inference, so a `return` checks
-	// against the lambda's answer and not the enclosing `fn`'s.
-	inferResult *resultInference
 	// wantOf is the coercion target an expression will be CHECKED AGAINST at its
 	// own position, keyed by that expression's NODE.
 	//

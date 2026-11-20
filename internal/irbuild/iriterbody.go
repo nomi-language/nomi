@@ -939,10 +939,13 @@ func (bl *irScalarBuilder) markCtlCapture(c *ast.Capture) func() {
 
 // lambdaOfCapture lowers lam, the lambda capture c stands for, widened to
 // the signalling form when c is a signalling callback (markCtlCapture).
+// lam carries c's type (carryType), so its result is the one the checker
+// gave c.
 func (bl *irScalarBuilder) lambdaOfCapture(c *ast.Capture, lam *ast.Lambda) (ir.Temp, kind, bool, bool) {
 	if bl.ctlCaptures[c] {
 		defer bl.markCtl(lam, irCtlAdapter)()
 	}
+	defer bl.g.carryType(lam, bl.g.recordedType(c))()
 	return bl.lambda(lam)
 }
 

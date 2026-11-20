@@ -40,13 +40,18 @@ import (
 // directory warm, and to off; with it off a program also lowers std
 // instances the cache would supply, which add agreeing sites.
 //
-// An `if` or `case` used for its value, a block used as an operand and a
-// `todo` or `unreachable` read their kind, and a lambda its result kind,
-// from the record the verifier compares with (recordedKind, settledKind),
-// so for them the comparison holds by construction (a lambda's parameter
-// kinds are still computed and compared); where such a node has no record the
-// builder computes its kind and maxComputedKindSites counts the site. The
-// verifier still holds every other node type.
+// An `if` or `case` used for its value, a block used as an operand, a
+// `concurrent` body and a `todo` or `unreachable` read their kind, and a
+// lambda its result kind, from the record the verifier compares with
+// (recordedKind, settledKind), so for them the comparison holds by
+// construction (a lambda's parameter kinds are still computed and
+// compared). A node the builder writes carries the type of the source it
+// stands for (carryType). A List, Map or Vector function's call reads its
+// result, and a literal with spreads its kind, from the record too. Where
+// such a node has no record, a block computes its kind from its tail, a
+// List, Map or Vector call takes its row's result, and the others decline,
+// and maxUnrecordedKindSites counts the site. The verifier still holds every
+// other node type.
 //
 // The classes the other populations reach and this one does not are held
 // at 0 here, and pass wherever they are met: a generic call instantiated
@@ -60,23 +65,25 @@ var maxExprKindSites = map[exprKindClass]int{
 	exprKindLiteralAtPosition: 0,
 }
 
-// maxComputedKindSites is how many distinct source sites of a construct
+// maxUnrecordedKindSites is how many distinct source sites of a construct
 // whose kind the builder reads from the checker's record have none it can
-// read, so that the builder computes the kind from the construct's parts
-// (noteComputedKind), by family and by why there is no record, in the
-// programs TestIRGolden_RecordsMatchTheVM runs. Each count only goes down:
-// a site leaves it when the node the builder writes takes the record of
-// the source it stands for.
-var maxComputedKindSites = map[string]int{
-	// A lambda the builder writes for a capture (`&Iter.map(&1, f)`), a
-	// partial, a loop's callback or a nested `fn` has no record of its own:
-	// its result is what its body's exits join to.
-	exprKindComputedPrefix + "lambda result: " + string(noRecordBuilt): 133,
+// read (noteUnrecordedKind), by family and by why there is no record, in
+// the programs TestIRGolden_RecordsMatchTheVM runs. Each count only goes down:
+// a node the builder writes carries the record of the source it stands
+// for (carryType), as a lambda a capture, a partial or a nested `fn`
+// stands for does. A class with no entry is held at 0.
+var maxUnrecordedKindSites = map[string]int{
+	// A std interface's thunk for a held type (stdProgThunk) calls the
+	// interface's function, `Contains.contains(%0, %1)` for a Map, from no
+	// source node; the checker records no type for it, so the Map
+	// function's result is its row's (mapResultKind). Recording it needs
+	// the checker's signature of the interface's function at the held type.
+	exprKindUnrecordedPrefix + "Map result: " + string(noRecordBuilt): 1,
 }
 
 // exprKindRatchet holds the expression kind census to maxExprKindSites,
-// for every class knownExprKindClasses lists, and to maxComputedKindSites,
-// for every site whose kind is computed where the record is read.
+// for every class knownExprKindClasses lists, and to maxUnrecordedKindSites,
+// for every site with no record where the record is read.
 func exprKindRatchet(program map[string][]string) censusRatchet {
 	r := censusRatchet{what: "expressions", held: map[string]bool{}, max: map[string]int{},
 		fix: "lower them at the kind the checker records"}
@@ -87,11 +94,11 @@ func exprKindRatchet(program map[string][]string) censusRatchet {
 		r.max[string(class)] = n
 	}
 	for class := range program {
-		if strings.HasPrefix(class, exprKindComputedPrefix) {
+		if strings.HasPrefix(class, exprKindUnrecordedPrefix) {
 			r.held[class] = true
 		}
 	}
-	for class, n := range maxComputedKindSites {
+	for class, n := range maxUnrecordedKindSites {
 		r.held[class] = true
 		r.max[class] = n
 	}
@@ -115,7 +122,7 @@ func exprKindAgreedShare(sites map[string][]string) string {
 	agreed, recorded := 0, 0
 	for class, list := range sites {
 		switch {
-		case strings.HasPrefix(class, exprKindComputedPrefix):
+		case strings.HasPrefix(class, exprKindUnrecordedPrefix):
 			// A site the verifier also counts, under the record it agrees
 			// with or as one with none.
 		case strings.HasPrefix(class, exprKindAgreePrefix):

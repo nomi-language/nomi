@@ -371,7 +371,8 @@ var mapFuncs = map[string]mapFn{
 	"map_next": {args: 1, result: "next"},
 }
 
-// mapResultKind turns a mapFn's result tag into a kind.
+// mapResultKind turns a mapFn's result tag into a kind, for a Map
+// function's call with no record (mapCallPlan) and a map pattern's lookup.
 func (g *gen) mapResultKind(tag string, key, val kind, at ast.Node) (kind, bool) {
 	switch tag {
 	case "int":

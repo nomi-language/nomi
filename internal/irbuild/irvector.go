@@ -111,7 +111,15 @@ func (bl *irScalarBuilder) vectorCallPlan(t *ast.Call, args irQualArgs, method s
 			return nil
 		}
 	}
-	result, ok := bl.g.vectorResultKind(fn.result, k, elem, t)
+	// The result is the call's record. A call the builder writes for no
+	// source node carries none (a std interface's thunk for a held type,
+	// stdProgThunk): its result is the row's, and noteUnrecordedKind
+	// counts it.
+	result, ok := bl.g.recordedKind(t)
+	if !ok {
+		bl.noteUnrecordedKind("Vector result", t)
+		result, ok = bl.g.vectorResultKind(fn.result, k, elem, t)
+	}
 	if !ok || !(irRetainedValueKind(result) || bl.g.irValType(result) != nil) {
 		return nil
 	}
