@@ -63,11 +63,10 @@ import (
 // admit and this builder cannot serve — a user type implementing Discrete, whose
 // impl is a Nomi body in the user's own module rather than in the std index.
 //
-// The Codepoint row is why stdenum.go has stdEnumSynthAnchors. `derive
-// Comparable for Codepoint` synthesises `compare(a: Codepoint, b: Codepoint):
-// Ordering` into a file that never imports `Ordering`, so resolving the anchor
-// through that file's imports would refuse this whole element type under a key
-// claiming a missing representation.
+// `derive Comparable for Codepoint` synthesises `compare(a: Codepoint, b:
+// Codepoint): Ordering` into a file that never imports `Ordering`, so its
+// `Ordering` is the type the checker recorded for the result, which
+// projectStdEnum reads by (origin, name), never a name in that file's scope.
 //
 // # What is NOT here, and each absence is std's rather than the builder's
 //

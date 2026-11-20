@@ -639,7 +639,7 @@ func (bl *irScalarBuilder) fromJsonAt(t *ast.Call, json ir.Temp, jk kind, part k
 	}
 	call := bl.g.synthIfaceCall(line, owner, "from_json", bl.g.madeRead(name, key, line, 0), bl.g.stdIfaceCallRecord(stdFromJson, "from_json", 1, pt))
 	if irKindDeclared(part) {
-		v, rk, _, ok := bl.kindImplCall(call, part, pt, "from_json")
+		v, rk, _, ok := bl.kindImplCall(call, part, pt, "from_json", false)
 		return v, rk, ok
 	}
 	if bl.g.std != nil {

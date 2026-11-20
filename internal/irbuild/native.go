@@ -469,8 +469,7 @@ type gen struct {
 	// types is, by the name it was reached by, each struct, enum and
 	// distinct type the module declares (or the process-wide def of a std
 	// declaration it adopts), and each mirror of another program file's
-	// declaration this file has reached by a name: a plain one (foreignType)
-	// or a module-qualified one (`fs.WriteMode`, modulequaltype.go). A
+	// declaration this file has reached by a name (foreignType). A
 	// module std lists in programStdModules is one of the program's files,
 	// so a user file's mirrors include its types. The *typeDef IS the type's
 	// identity everywhere downstream (see types.go).
@@ -490,8 +489,8 @@ type gen struct {
 	//
 	// Kept OUT of `types` above, which is keyed on the bare name and therefore
 	// cannot hold two bodies' `Point`. typeScopes is the active overlay stack,
-	// pushed and popped with the block being lowered; namedType and typeOf
-	// consult it ahead of `types`. See blocklocaltype.go.
+	// pushed and popped with the block being lowered; blockLocalNamed
+	// consults it ahead of `types`. See blocklocaltype.go.
 	blockTypes      map[*ast.Block]*blockTypeDecls
 	blockTypeOrder  []*ast.Block
 	blockLocalOrder []*typeDef
@@ -708,20 +707,17 @@ type gen struct {
 	genHostOrder   []*typeDef
 	// The stdlib opaque newtypes, resolved against this module's analysis. See
 	// opaque.go: opaqueByDecl is keyed by the *ast.TypeDef the analyzer
-	// resolved to, which IS the identity, and opaqueByName is the same anchors
-	// under their Nomi spelling for a module that MENTIONS one without
-	// declaring it. Both values are an index into opaqueSpecs; the *typeDef
-	// itself is process-wide rather than per-gen, because a stdFunc's kinds are
-	// built once and compared by pointer from a different gen.
+	// resolved to, which IS the identity, and its value is an index into
+	// opaqueSpecs; the *typeDef itself is process-wide rather than per-gen,
+	// because a stdFunc's kinds are built once and compared by pointer from a
+	// different gen.
 	opaquesLoaded bool
 	opaqueByDecl  map[*ast.TypeDef]int
-	opaqueByName  map[string]int
 	// The monomorphic stdlib enums, resolved against this module's analysis.
-	// Same two maps and the same process-wide-def reasoning as the opaque
+	// The same map and the same process-wide-def reasoning as the opaque
 	// anchors above, keyed on *ast.EnumDef instead. See stdenum.go.
 	stdEnumsLoaded bool
 	stdEnumByDecl  map[*ast.EnumDef]int
-	stdEnumByName  map[string]int
 	// dotOwners is the enum each `Enum.Variant` the builder writes for a
 	// `.Variant` shorthand or a literal-attach form names: the type the
 	// checker gave the written node. See dotvariant.go.
@@ -737,7 +733,6 @@ type gen struct {
 	// scalar, so the shape check has to pin the field set. See stdstruct.go.
 	stdStructsLoaded bool
 	stdStructByDecl  map[*ast.StructDef]int
-	stdStructByName  map[string]int
 	// The GENERIC stdlib structs (`Set<T>`), resolved against this module's
 	// analysis. ONE map, by Nomi name, and no `loaded` flag beside it: a nil map
 	// IS the unloaded state, because stdGenStructAnchorsOf never returns nil.
@@ -745,22 +740,14 @@ type gen struct {
 	// per-gen fallback, so there is no per-gen order to keep either. See
 	// stdgenstruct.go.
 	genStructs map[string]*stdGenStructAnchor
-	// The stdlib nil-inner MARKERS (`ChannelClosed`). Two maps and the same
+	// The stdlib nil-inner MARKERS (`ChannelClosed`). The same map and the same
 	// process-wide-def reasoning as the opaque anchors above, keyed on
 	// *ast.TypeDef — the SAME declaration kind, distinguished by having no
 	// inner type at all rather than a scalar one. See stdgenhost.go.
 	stdMarkersLoaded bool
 	stdMarkerByDecl  map[*ast.TypeDef]int
-	stdMarkerByName  map[string]int
-	// The BLESSED stdlib primitives (`Byte`, `Bytes`), resolved against this
-	// module's analysis. ONE map where the three families above have two,
-	// because there is no declaration node to key on: the type is an analyzer
-	// singleton and the builder has no path for the `pub host type` surface
-	// declaration at all. See stdhost.go.
-	stdHostsLoaded bool
-	stdHostByName  map[string]int
-	// The stdlib INTERFACE anchors. ONE map, where the four families above
-	// have two, and deliberately: this family's anchor is gated on an IMPORT of
+	// The stdlib INTERFACE anchors, by name, and deliberately: this family's
+	// anchor is gated on an IMPORT of
 	// the declaring std module, so a declaration-keyed index could only ever hold
 	// a node some OTHER module carries. The declaration-node question its four
 	// siblings answer ("is the declaration in front of buildTypes one of these")

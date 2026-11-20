@@ -457,98 +457,6 @@ func (g *gen) siblingOwner(origin, name string) *typeOwner {
 	return o
 }
 
-// namedType resolves a type name to this gen's def for it: its own
-// declaration, or a mirror of another file's.
-//
-// The one place a type name is looked up, which is what gen.types' comment
-// claims for that map; the map alone is not the whole answer. Local wins: a file that declares `Point` and imports another
-// `Point` is a front-end error, and if it ever stops being one the local
-// declaration is the one the checker resolves.
-func (g *gen) namedType(name string) (*typeDef, bool) {
-	// A `typealias` names its target's declaration (`typealias S Shape`).
-	// See typealias.go.
-	if d, isAlias := g.aliasNamedDef(name); isAlias {
-		return d, d != nil
-	}
-	// `shapes.P` under shapes' `typealias P Pt` names Pt's declaration.
-	if d, isAlias := g.qualifiedAliasDef(name); isAlias {
-		return d, d != nil
-	}
-	// A type declared in an enclosing BLOCK, which the name-keyed table below
-	// cannot hold: two bodies may each declare `Point`. Innermost-first, which
-	// is the analyzer's own resolution order. See blocklocaltype.go.
-	if d, isBlockLocal := g.blockLocalNamed(name); isBlockLocal {
-		return d, true
-	}
-	// A type an `import` at the top of an enclosing block binds, which
-	// shadows the module scope's binding of the name there, as it does for
-	// the checker. See bindBlockImports.
-	if d, isImported := g.blockImportedNamed(name); isImported {
-		return d, true
-	}
-	// `fmt.WriteOptions` where a visible block's `import std::xml as fmt`
-	// shadows the file's `import std::csv as fmt`: the block's file answers,
-	// never the dotted names g.types caches for the file's binding nor the
-	// std arms below, which read the file's. A qualifier only blocks bind
-	// reaches those arms, as before.
-	if sym, shadows := g.blockModuleSymbol(name); shadows {
-		d := g.importedTypeDef(sym)
-		return d, d != nil
-	}
-	if d, local := g.types[name]; local {
-		return d, true
-	}
-	// A stdlib opaque newtype, whose Go type rt declares. Ahead of the mirror
-	// route because it is not a user file's type at all, and mutually exclusive
-	// with one: the anchor requires the analyzer to have resolved the name to a
-	// std origin. See opaque.go.
-	if d, isOpaque := g.opaqueNamed(name); isOpaque {
-		return d, true
-	}
-	// A monomorphic stdlib enum, same story: `Ordering` is rt.Ordering, and the
-	// anchor requires the analyzer to have resolved the name to a std origin.
-	// See stdenum.go.
-	if d, isStdEnum := g.stdEnumNamed(name); isStdEnum {
-		return d, true
-	}
-	// A stdlib opaque STRUCT, same story once more: `DateTime` is rt.DateTime.
-	// See stdstruct.go.
-	if d, isStdStruct := g.stdStructNamed(name); isStdStruct {
-		return d, true
-	}
-	// A stdlib `pub host type`, same story a fourth time: `Bytes` is rt.Bytes.
-	// See stdhost.go.
-	if d, isStdHost := g.stdHostNamed(name); isStdHost {
-		return d, true
-	}
-	// A stdlib nil-inner MARKER, same story a fifth time: `ChannelClosed` is
-	// rt.ChannelClosed. See stdgenhost.go.
-	if d, isMarker := g.stdMarkerNamed(name); isMarker {
-		return d, true
-	}
-	// A named PAYLOAD of a generic std enum: `Failure` is rt.Failure. Same
-	// story a sixth time — the anchor requires the analyzer to have resolved
-	// the name to a std origin. It is not an stdEnumSpecs row; see
-	// taskoutcome.go.
-	if d, isPayload := g.namedPayloadNamed(name); isPayload {
-		return d, true
-	}
-	if d, isForeign := g.foreignType(name); isForeign {
-		return d, true
-	}
-	// A std type imported under another name: `Error as CurrencyError`. See
-	// importalias.go.
-	if k, isAliased := g.aliasedTypeKind(name, nil); isAliased && k.tag == tagNamed && k.def != nil {
-		return k.def, true
-	}
-	// `shapes.Shape` — a declaration named through a WHOLE-FILE import's
-	// qualifier. LAST, so every arm above keeps the answer it had: a local
-	// declaration, a namespaced one registered under its own dotted name, and
-	// a stdlib anchor are all asked first, and this runs only where the name
-	// resolved to nothing. See modulequaltype.go.
-	return g.moduleQualifiedDotted(name)
-}
-
 // userTypeNamed reports that a type NAME, in a user unit, resolves to a type a
 // user file declares: this file's own declaration, one in an enclosing block,
 // or another file's reached through an import. Nominal identity is (declaring
@@ -994,11 +902,6 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 }
 
 // --- what a mirror cannot see for itself ------------------------------------
-
-// declaresEquatable is declaresImpl for Equatable.
-func (r *typeRegistry) declaresEquatable(decl ast.Node) bool {
-	return r.declaresImpl(stdEquatable, decl)
-}
 
 // foreignNoImpl establishes, for a MIRROR, that no file in the program writes
 // an `impl iface` for the type — the question noEquatableImpl asks of a local

@@ -357,10 +357,14 @@
 // interface marked DefaultSelf; analysis.ReplaceTypeParams answers it as
 // SelfParam, so every record read at an instance (`checkerTypeArg`,
 // CalleeAt, OperatorUseAt, DisplayAt) puts the implementor in for either
-// form. `T.name(x)` respelled by
-// `stdKindQualCall` as the owner's call carries the same record and is
-// answered the same way. Under substVerify, `verifyCalleeAt` holds a call
-// a later route plans to the record at the instance.
+// form. `T.name(x)` with T bound to a declared type is planned from that
+// record (`stdKindQualCall`, `kindImplCall`), with the instance carried
+// beside the call when no operand is of it (`instCall`); with T bound to a
+// scalar, it is respelled as the scalar's call, which carries the same
+// record and is answered the same way except where a machine route
+// renders the scalar itself (`scalarTextCall`). Under substVerify,
+// `verifyCalleeAt` holds a call a later route plans to the record at the
+// instance.
 //
 // A call the record leaves to dispatch where it runs (CalleeInterface with
 // no Impl, read through `calleeAt`, so inside an instance whose type
@@ -701,9 +705,10 @@
 // kept. A
 // program's type or interface of a std name has no std identity, so no
 // route tests that the name is not shadowed. A copy the builder respells
-// with a concrete owner (`stdKindQualCall`'s `Map.contains` for
-// `C.contains`, `Display.to_string` for `T.to_string` at a tuple, a
-// turbofish's type argument) carries the written call's record qualified
+// with a concrete owner (`stdKindQualCall`'s `Int.to_string` for
+// `T.to_string` at an Int and `Map.contains` for `C.contains`,
+// `Display.to_string` for `T.to_string` at a tuple, a turbofish's type
+// argument) carries the written call's record qualified
 // with that owner (`respelledCallOf`): for a kind, the std type it is an
 // instance of (`kindQualifier`, by the checker's index of std
 // declarations, whatever this file's scope binds), so a std module that
@@ -1477,9 +1482,10 @@
 // where `Hours` is a function of `Day` beside a namespaced `Day.Hours`, is
 // the function's call.
 //
-// What still resolves a written name: the owner a respelled copy of a
-// call is written with (`irKindOwnerName`, through `namedType`), and the
-// owner of a type-qualified call (`qualifierKind`). Why a written type has
+// What still resolves a written name: the owner of a type-qualified call
+// (`qualifierKind`), and the owner a respelled copy of a call is written
+// with, which is a scalar's name, a container's base or an interface's
+// name, never a declared type's. Why a written type has
 // no kind is named from the type the checker recorded for it, the record
 // typeOf reads (sigreason.go's refusal walk). An impl block's receiver is
 // the type the checker recorded for it: the template it names

@@ -90,8 +90,7 @@ import (
 //
 // The def in `g.types` keeps declModifiers' `generic type` refusal, so a BARE
 // `Box` mention (a generic name used without arguments, which is not a type)
-// reports it. Only an INSTANTIATION is routed here, so `namedType` has no arm
-// for a template.
+// reports it. Only an INSTANTIATION is routed here.
 //
 // # ONE `decl` FIELD FOR TWO DECLARATION KINDS, NOT TWO FIELDS
 //

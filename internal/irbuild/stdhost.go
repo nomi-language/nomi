@@ -42,12 +42,11 @@ import (
 // analyzer has already collapsed the question, and a pointer comparison against
 // a package-level singleton cannot be satisfied by anything else in the process.
 //
-// The NAME channel still goes through module scope (see stdHostAnchors) rather
-// than matching the string directly. Not defensive theatre: `namedType` is
-// handed an `*ast.SimpleType`, which is a spelling, and the question it needs
-// answered is what that spelling RESOLVED to here. Confirming
-// through scope is how the two are kept from being one, and it fails toward no
-// anchor, which is the direction every identity check in this package fails in.
+// An annotation reaches the def through the type the checker recorded for it,
+// which is that singleton. stdHostAnchors confirms each row's name against a
+// module's scope, the check this family's tests hold each row to, and it fails
+// toward no anchor, which is the direction every identity check in this
+// package fails in.
 //
 // # The *typeDef is a LEAF, and process-wide
 //
@@ -514,43 +513,10 @@ func stdHostOriginAnchored(fa *analysis.FileAnalysis, sym, resolved *analysis.Sy
 	return imported && module == s.origin
 }
 
-// loadStdHosts resolves the specs against this gen's module, once.
-func (g *gen) loadStdHosts() {
-	if g.stdHostsLoaded {
-		return
-	}
-	g.stdHostsLoaded = true
-	g.stdHostByName = stdHostAnchors(g.fa)
-}
-
-// stdHostNamed resolves a type NAME to the shared def, for any module that
-// mentions one of these types.
-//
-// The anchor was established through the module's own scope, which is what the
-// checker resolves a bare type name through, so no per-mention re-check is
-// needed — opaqueNamed's reasoning exactly.
-func (g *gen) stdHostNamed(name string) (*typeDef, bool) {
-	g.loadStdHosts()
-	i, anchored := g.stdHostByName[name]
-	if !anchored {
-		return nil, false
-	}
-	return stdHostDefs()[i], true
-}
-
 // decimalKind is the kind a `1.50d` literal has, WITHOUT going through module
-// scope.
-//
-// Every other entry point into this family confirms the Nomi NAME against the
-// module's scope, because it is handed an `*ast.SimpleType` — a spelling — and
-// has to know what that spelling resolved to here. A LITERAL has no spelling to
-// confirm: `1.50d` names no type and requires no import, and the checker types
-// it as `analysis.TypeDecimal` unconditionally. So asking `stdHostNamed` would
-// refuse a decimal literal in any module that does not happen to mention
-// `Decimal` by name, which is nearly all of them.
-//
-// Resolved against the spec table by singleton pointer, which is the same
-// identity the anchors use minus the step that has nothing to confirm.
+// scope: `1.50d` names no type and requires no import, and the checker types
+// it as `analysis.TypeDecimal` unconditionally. Resolved against the spec
+// table by singleton pointer, which is the same identity the anchors use.
 func decimalKind() kind {
 	for i := range stdHostSpecs {
 		if stdHostSpecs[i].prim == analysis.TypeDecimal {

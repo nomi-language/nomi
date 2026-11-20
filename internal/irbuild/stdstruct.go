@@ -644,8 +644,7 @@ var stdStructSpecs = []stdStructSpec{{
 	// That is not a new mechanism: `fa.ModuleScope.Lookup` binds
 	// `Json.DecodeError` to the declaration with `Origin: "std/json"` and
 	// `Name: "Json.DecodeError"`, so the (origin, name) anchor works on the whole
-	// spelling exactly as it does on a bare one. The dotted name is what
-	// `dottedqual.go`'s namedType lookup needs for `Json.DecodeError.to_string`.
+	// spelling exactly as it does on a bare one.
 	//
 	// Four scalar fields and no default; it relies on the `Json` enum, whose
 	// `Result<Json, Json.DecodeError>` is what makes `Json.decode` nameable at
@@ -1045,11 +1044,10 @@ func stdStructIndex(d *typeDef) (int, bool) {
 // that this is strictly stronger rather than a relaxation: a row that fails the
 // shape check anchors for nobody, where before it could in principle have
 // anchored in the module that declared it and not in one that imported it.
-func stdStructAnchors(fa *analysis.FileAnalysis) (map[*ast.StructDef]int, map[string]int) {
+func stdStructAnchors(fa *analysis.FileAnalysis) map[*ast.StructDef]int {
 	byDecl := map[*ast.StructDef]int{}
-	byName := map[string]int{}
 	if fa == nil || fa.ModuleScope == nil {
-		return byDecl, byName
+		return byDecl
 	}
 	validated := stdStructValidated()
 	for i := range stdStructSpecs {
@@ -1061,9 +1059,8 @@ func stdStructAnchors(fa *analysis.FileAnalysis) (map[*ast.StructDef]int, map[st
 			continue
 		}
 		byDecl[decl] = i
-		byName[stdStructSpecs[i].nomi] = i
 	}
-	return byDecl, byName
+	return byDecl
 }
 
 // mismatch is how decl differs from the declaration this spec describes, and
@@ -1176,7 +1173,7 @@ func (g *gen) loadStdStructs() {
 		return
 	}
 	g.stdStructsLoaded = true
-	g.stdStructByDecl, g.stdStructByName = stdStructAnchors(g.fa)
+	g.stdStructByDecl = stdStructAnchors(g.fa)
 }
 
 // stdStructDeclared reports the spec index for a struct declaration this module
@@ -1189,21 +1186,4 @@ func (g *gen) stdStructDeclared(decl *ast.StructDef) int {
 		return i
 	}
 	return -1
-}
-
-// stdStructNamed resolves a type NAME to the shared def, for a module that
-// MENTIONS one of these types without declaring it.
-//
-// The anchor was established through the module's own scope, which is what the
-// checker resolves a bare type name through, so no per-mention re-check is
-// needed — opaqueNamed's reasoning exactly. A module declaring its own
-// `DateTime` never reaches this: namedType and typeOf consult g.types first, and
-// buildTypes put the local declaration there.
-func (g *gen) stdStructNamed(name string) (*typeDef, bool) {
-	g.loadStdStructs()
-	i, anchored := g.stdStructByName[name]
-	if !anchored {
-		return nil, false
-	}
-	return stdStructDefs()[i], true
 }

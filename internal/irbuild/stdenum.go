@@ -1152,11 +1152,10 @@ func stdEnumKindOfGoType(t reflect.Type) kind {
 //
 // A module analyzed without an analysis library gets no anchors and every
 // mention refuses.
-func stdEnumAnchors(fa *analysis.FileAnalysis) (map[*ast.EnumDef]int, map[string]int) {
+func stdEnumAnchors(fa *analysis.FileAnalysis) map[*ast.EnumDef]int {
 	byDecl := map[*ast.EnumDef]int{}
-	byName := map[string]int{}
 	if fa == nil || fa.ModuleScope == nil {
-		return byDecl, byName
+		return byDecl
 	}
 	for i := range stdEnumSpecs {
 		s := &stdEnumSpecs[i]
@@ -1168,71 +1167,8 @@ func stdEnumAnchors(fa *analysis.FileAnalysis) (map[*ast.EnumDef]int, map[string
 			continue
 		}
 		byDecl[decl] = i
-		byName[s.nomi] = i
 	}
-	return byDecl, byName
-}
-
-// stdEnumSynthAnchors is the enum specs a DERIVE-SYNTHESIZED signature in fa may
-// name, indexed under the Nomi name — the COMPILER-KNOWN route, resolved against
-// each spec's OWN declaring module rather than against fa.
-//
-// # Why a synthesized declaration needs its own route
-//
-// stdEnumAnchors above resolves through `fa.ModuleScope`, i.e. through the
-// deriving file's IMPORTS, and for a hand-written declaration that is exactly
-// right: `Int.compare(a: Int, b: Int) -> Ordering` is written in std/int.nomi,
-// which imports `std/comparable.Ordering`, and a file that did not import it
-// could not write that signature at all.
-//
-// A DERIVE-SYNTHESIZED declaration is not written in the file and does not
-// resolve like one. analysis/derive_synthesis.go says so in as many words about
-// this exact name: "the `Ordering` enum (Comparable signatures + the qualifier
-// of `Ordering.Less` value/pattern refs) ... Synthesized code is compiler output
-// — these names resolve through the compiler-known route, never through the
-// deriving file's imports". So `derive Comparable for Codepoint` yields
-// `compare(a: Codepoint, b: Codepoint) -> Ordering` in a file that never mentions
-// `Ordering`, and the module-scope lookup answers nil.
-//
-// A std module lowered with the program (`derive Comparable for Coin` in
-// std/presence) is such a file: its gen reads the derived code's `Ordering`
-// through this route (loadStdEnums).
-//
-// # Why this cannot be a blanket relaxation, and what keeps it narrow
-//
-// The module-scope rule is the identity rule: a file declaring its OWN
-// `Ordering` must not have std's substituted for it, and that failure is a wrong
-// ANSWER rather than a compile error. So this admits a spec only when
-// `fa.ModuleScope.Lookup` binds the name to NOTHING AT ALL. When it binds to
-// anything — std's own `Ordering` or a local one — stdEnumAnchors has already
-// decided, correctly, and this map is silent on that name. The two are therefore
-// disjoint by construction, which is what lets loadStdEnums union them
-// without either overriding the other.
-//
-// Applied ONLY to a synthesized declaration, which is a property of the AST node
-// (ast.ImplBlock.SynthOriginLine, "Zero on every hand-written block") rather
-// than an inference from the name. A hand-written std signature naming an
-// unimported type keeps refusing, because that program does not exist: the front
-// end rejects it.
-func stdEnumSynthAnchors(fa *analysis.FileAnalysis) map[string]int {
-	byName := map[string]int{}
-	if fa == nil || fa.ModuleScope == nil {
-		return byName
-	}
-	declared := stdEnumDeclaredInStd()
-	for i := range stdEnumSpecs {
-		s := &stdEnumSpecs[i]
-		if fa.ModuleScope.Lookup(s.nomi) != nil {
-			// The ordinary path has an answer for this name — yes or no — and
-			// it is the authoritative one. See the header.
-			continue
-		}
-		if !declared[i] {
-			continue
-		}
-		byName[s.nomi] = i
-	}
-	return byName
+	return byDecl
 }
 
 // stdEnumDeclaredInStd is, per spec, whether the spec's declaring std module
@@ -1242,7 +1178,7 @@ func stdEnumSynthAnchors(fa *analysis.FileAnalysis) map[string]int {
 // Once is sound because the answer is a function of the embedded stdlib and the
 // spec table, both fixed per binary, and only a bool leaves: no declaration
 // pointer from this analysis reaches the caller. A std.Load per call would
-// make stdEnumSynthAnchors nearly every load that lowering hello world runs.
+// make this nearly every load that lowering hello world runs.
 var stdEnumDeclaredInStd = perStd(func() []bool {
 	lib := stdAnchorLib()
 	ok := make([]bool, len(stdEnumSpecs))
@@ -1358,17 +1294,7 @@ func (g *gen) loadStdEnums() {
 		return
 	}
 	g.stdEnumsLoaded = true
-	g.stdEnumByDecl, g.stdEnumByName = stdEnumAnchors(g.fa)
-	if g.programStd {
-		// A std module lowered with the program (`derive Comparable for
-		// Coin` in std/presence, which never names `Ordering`): its derived
-		// code names the enums the compiler knows, as a shared module's does
-		// (stdEnumSynthAnchors). The file binds none of these names, so
-		// nothing it writes can name one, and every mention is synthesized.
-		for name, i := range stdEnumSynthAnchors(g.fa) {
-			g.stdEnumByName[name] = i
-		}
-	}
+	g.stdEnumByDecl = stdEnumAnchors(g.fa)
 }
 
 // stdEnumDeclared reports the spec index for an enum declaration this module
@@ -1381,23 +1307,6 @@ func (g *gen) stdEnumDeclared(decl *ast.EnumDef) int {
 		return i
 	}
 	return -1
-}
-
-// stdEnumNamed resolves a type NAME to the shared def, for a module that
-// MENTIONS one of these types without declaring it.
-//
-// The anchor was established through the module's own scope, which is what the
-// checker resolves a bare type name through, so no per-mention re-check is
-// needed — opaqueNamed's reasoning exactly. A module declaring its own
-// `Ordering` never reaches this: namedType and typeOf consult g.types first,
-// and buildTypes put the local declaration there.
-func (g *gen) stdEnumNamed(name string) (*typeDef, bool) {
-	g.loadStdEnums()
-	i, anchored := g.stdEnumByName[name]
-	if !anchored {
-		return nil, false
-	}
-	return stdEnumDefs()[i], true
 }
 
 // stdEnumDef reports whether d is one of the shared defs, and which spec.
@@ -1525,8 +1434,8 @@ func (g *gen) stdEnumVariantAt(variant string, line, col int) (*typeDef, *varian
 // gets nothing; TestStdEnumSpecOfSymbolChecksBothHalves holds that.
 //
 // Deliberately NOT written into g.stdEnumByDecl. That table is the module's
-// anchor set and other readers ask it whether a type is NAMEABLE here —
-// stdEnumNamed for a bare type name and projectStdEnum for a solved type. A variant-only import does not make the type
+// anchor set and other readers ask it whether a type is NAMEABLE here, as
+// projectStdEnum does for a solved type. A variant-only import does not make the type
 // nameable, so seeding the table from one would answer yes to a question whose
 // answer is no, and `m: RoundingMode` would lower in a file that never imported
 // the name.
