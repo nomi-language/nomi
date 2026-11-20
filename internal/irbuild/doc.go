@@ -159,6 +159,19 @@
 // (`maxLocalReadSites`, a count that only goes down); any other fails the
 // lowering.
 //
+// Each body also holds its locals by the position the checker's symbol
+// stands at, the declaration a read resolves to: `declareLocal` where a
+// binding, a pattern's name, a lambda's parameter, a capture or a nested
+// fn is declared, and the shell's `declared` for the function's own
+// parameters (`localAt`). The table is never restored at a scope's end,
+// since two declarations never share a position, and is swapped for an
+// empty one where a callee's or a field's default is lowered inside the
+// caller. Under substVerify `verifyLocalKey` holds every read's name
+// answer to it: the same temporary, or for a parameter the same
+// declaration identity, at the same kind. A callee's default lowered at
+// the call site and a recursive nested fn's read of itself are not held
+// to it: neither declares its local by position.
+//
 // # Calls
 //
 // The builder decides nothing about where a call's arguments go, the

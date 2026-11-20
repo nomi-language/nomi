@@ -279,7 +279,8 @@ corpus by default and every input under the variable
 - Every expression has a type after checking: `TestSeedExprsAreTyped`,
   `knownCheckerGaps` (`vmhost/checker_gaps_test.go`).
 - A local irbuild reads by its name is the declaration the checker resolved
-  the read to, in every test binary: `verifyLocalRead`,
+  the read to, and the local the body holds at that declaration's position,
+  in every test binary: `verifyLocalRead`, `verifyLocalKey`,
   `knownLocalReadClasses`, `maxLocalReadSites`, and the places that resolve
   a name by its spelling only go down: `TestSpellingResolutionsOnlyGoDown`
   (`internal/irbuild/localread_ratchet_test.go`).

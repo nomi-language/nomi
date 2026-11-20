@@ -106,6 +106,9 @@ func (bl *irScalarBuilder) nestedInstance(fd *ast.FuncDef, name string) bool {
 	bl.b.Append(bind)
 	bl.side(bind.Dst(), irScalarSide{k: fk})
 	bl.bound[name], bl.boundK[name] = bind.Dst(), fk
+	if name == fd.Name {
+		bl.declareLocal(fd.Line, fd.Col, bind.Dst(), fk)
+	}
 	bl.declareBind(bind, fk)
 	return true
 }
@@ -477,6 +480,9 @@ func (bl *irScalarBuilder) recursiveNestedFunc(fd *ast.FuncDef, lam *ast.Lambda,
 	bl.b.Append(bind)
 	bl.side(bind.Dst(), irScalarSide{k: fk})
 	bl.bound[name], bl.boundK[name] = bind.Dst(), fk
+	if name == fd.Name {
+		bl.declareLocal(fd.Line, fd.Col, bind.Dst(), fk)
+	}
 	bl.declareBind(bind, fk)
 	return true
 }

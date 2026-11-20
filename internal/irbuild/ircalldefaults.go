@@ -22,13 +22,13 @@ func (bl *irScalarBuilder) callDefaultsThrough(sig *fnSig, args []ir.Temp, n int
 	if len(sig.decl.Params) != len(args) || n > len(args) {
 		panic("irbuild: callDefaultsThrough: every caller builds args at the declaration's parameter count, and a partial's slot is one of them")
 	}
-	bound, kinds, parent, defaults := bl.bound, bl.boundK, bl.parent, bl.defaultScope
+	bound, kinds, parent, defaults, locals := bl.bound, bl.boundK, bl.parent, bl.defaultScope, bl.locals
 	scopes := bl.g.scopes
-	bl.bound, bl.boundK = map[string]ir.Temp{}, map[string]kind{}
+	bl.bound, bl.boundK, bl.locals = map[string]ir.Temp{}, map[string]kind{}, nil
 	bl.parent, bl.defaultScope = nil, true
 	bl.g.scopes = []map[string]local{scopes[0], {}}
 	defer func() {
-		bl.bound, bl.boundK, bl.parent, bl.defaultScope = bound, kinds, parent, defaults
+		bl.bound, bl.boundK, bl.parent, bl.defaultScope, bl.locals = bound, kinds, parent, defaults, locals
 		bl.g.scopes = scopes
 	}()
 	if inst := sig.instance; inst != nil {

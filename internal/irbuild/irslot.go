@@ -15,6 +15,7 @@ package irbuild
 // value, and it stays on the builder's side (see irarith.go).
 
 import (
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -50,6 +51,9 @@ type irFuncShell struct {
 	// synthesized `__destr_<line>_<col>` name is in here too and no body can
 	// spell it: the body reads the names its pattern binds (irScalarBuild).
 	params map[string]ir.Temp
+	// declared is each plain parameter a body can read, by the position its
+	// name is written at, with its kind and its declaration identity.
+	declared map[analysis.Pos]irLocal
 	// paramTemps is the temporary of each declared parameter, in order, and
 	// paramKinds the kind of each, kindInvalid past the kinds the caller
 	// gave.
@@ -113,7 +117,7 @@ func (g *gen) irFuncShellAt(node ast.Node, declared []ast.Param, sig irFuncSig, 
 	at := g.irNodePos(node)
 	fn := ir.NewFuncFor(at, callee)
 	sh := &irFuncShell{fn: fn, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{},
-		at: node}
+		declared: map[analysis.Pos]irLocal{}, at: node}
 	for i, p := range declared {
 		// The SHAPE of the value this parameter receives, read off the kind
 		// the caller holds. A parameter's temporary is written by nothing, so
@@ -123,13 +127,17 @@ func (g *gen) irFuncShellAt(node ast.Node, declared []ast.Param, sig irFuncSig, 
 		if i < len(params) {
 			shape = irParamShape(params[i])
 		}
-		t := fn.AddParam(sh.paramSym(p), shape)
+		psym := sh.paramSym(p)
+		t := fn.AddParam(psym, shape)
 		k := kindInvalid
 		if i < len(params) {
 			k = params[i]
 			g.irTypeTemp(fn, t, k)
 		}
 		sh.params[p.Name] = t
+		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
+			sh.declared[analysis.Pos{Line: p.Line, Col: p.Col}] = irLocal{temp: ir.NoTemp, k: k, sym: psym}
+		}
 		sh.paramTemps = append(sh.paramTemps, t)
 		sh.paramKinds = append(sh.paramKinds, k)
 		if i < len(params) {

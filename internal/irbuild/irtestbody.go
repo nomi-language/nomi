@@ -796,6 +796,7 @@ func (bl *irScalarBuilder) testBinding(b *ast.Binding) bool {
 	bl.b.Append(bind)
 	bl.side(bind.Dst(), irScalarSide{k: k})
 	bl.bound[b.Name], bl.boundK[b.Name] = bind.Dst(), k
+	bl.declareLocal(b.Line, b.Col, bind.Dst(), k)
 	bl.declareBind(bind, k)
 	if bl.testDefs == nil {
 		bl.testDefs = map[ir.Temp]*ast.Binding{}
@@ -833,6 +834,7 @@ func (bl *irScalarBuilder) testAssertionBinding(b *ast.Binding, a *ast.Assertion
 	bl.b.Append(bind)
 	bl.side(bind.Dst(), irScalarSide{k: k})
 	bl.bound[b.Name], bl.boundK[b.Name] = bind.Dst(), k
+	bl.declareLocal(b.Line, b.Col, bind.Dst(), k)
 	bl.declareBind(bind, k)
 	if bl.testDefs == nil {
 		bl.testDefs = map[ir.Temp]*ast.Binding{}
