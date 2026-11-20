@@ -13722,7 +13722,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 	// Checked once the else is: a fallback (`Some(z) = None else { 0 }`)
 	// is part of the binding and determines the payload's type.
 	defer c.noteDestructureBindings(patternSites(n.Pattern), n.Value)
-	irrefutable := valTy == nil || c.patternsExhaustiveOver(valTy, []ast.Node{n.Pattern})
+	irrefutable := valTy == nil || c.patternIrrefutable(n.Pattern)
 	if n.Else == nil {
 		if !irrefutable {
 			e := TypeError{Line: n.Line, Col: n.Col, Message: refutableBindingMessage(valTy)}
@@ -13749,6 +13749,7 @@ func (c *checker) checkPatternBinding(n *ast.PatternBinding) Type {
 		c.addError(n.Else.Line, n.Else.Col, "this pattern always matches; remove the else")
 	}
 	payloadTy, variant, canFallback := c.bindingFallbackPayload(n.Pattern, valTy)
+	c.fa.recordBindingFallback(n, payloadTy)
 	var expected Type
 	if canFallback {
 		expected = payloadTy
@@ -13859,7 +13860,7 @@ func (c *checker) bindingFallbackPayload(pattern ast.Node, t Type) (Type, string
 	default:
 		return nil, "", false
 	}
-	if !c.patternsExhaustiveOver(payload, []ast.Node{inner}) {
+	if !c.patternAlwaysMatches(inner, payload) {
 		return nil, "", false
 	}
 	return payload, name, true
@@ -13874,7 +13875,7 @@ func (c *checker) checkIf(n *ast.If, expected Type) Type {
 	if n.CondPattern != nil {
 		c.checkPattern(n.CondPattern, condTy)
 		c.notePatternBindings(patternSites(n.CondPattern), n.Cond)
-		if condTy != nil && c.patternsExhaustiveOver(condTy, []ast.Node{n.CondPattern}) {
+		if condTy != nil && c.patternIrrefutable(n.CondPattern) {
 			c.reportIrrefutableIfPattern(n, condTy)
 		}
 		narrowSym, narrowTy := c.narrowingFor(n.Cond, condTy, n.CondPattern)
@@ -16754,7 +16755,7 @@ func (c *checker) checkPattern(pattern ast.Node, expectedTy Type) {
 	// tuple). Every arm below type-switches on the expected type, so follow
 	// the binding once here rather than in each arm.
 	expectedTy = resolveTypeVar(expectedTy)
-	c.fa.recordPatternType(pattern, expectedTy)
+	c.recordPattern(pattern, expectedTy)
 	if c.patternBound == nil {
 		c.patternBound = map[Pos]bool{}
 	}
@@ -17655,6 +17656,39 @@ func isScalarPrimitive(t Type) bool {
 func (c *checker) patternsExhaustiveOver(t Type, patterns []ast.Node) bool {
 	_, missing := c.uncoveredValue([]Type{t}, patternRows(patterns))
 	return !missing
+}
+
+// patternAlwaysMatches reports whether pattern matches every value of type
+// t: the coverage rules a `case` applies (uncoveredValue), over the one
+// arm. It is the checker's one answer to whether a pattern can fail.
+// checkPattern records it for every pattern it checks against a known
+// type (FileAnalysis.IrrefutablePatterns), and the rules that ask read
+// that record: a binding with no `else` must always match, and one with
+// an `else`, an `if` pattern and an `is` pattern must be able to fail.
+// bindingFallbackPayload asks it of a payload pattern it takes out of the
+// pattern written.
+func (c *checker) patternAlwaysMatches(pattern ast.Node, t Type) bool {
+	return c.patternsExhaustiveOver(t, []ast.Node{pattern})
+}
+
+// recordPattern records what the checker knows of pattern, checked against
+// t: the type of the value it matches (PatternTypes) and whether it
+// matches every value of t (IrrefutablePatterns). Nothing is recorded
+// against an unknown type.
+func (c *checker) recordPattern(pattern ast.Node, t Type) {
+	if t == nil {
+		return
+	}
+	c.fa.recordPatternType(pattern, t)
+	c.fa.recordPatternIrrefutable(pattern, c.patternAlwaysMatches(pattern, t))
+}
+
+// patternIrrefutable reads the record checkPattern wrote for pattern
+// (patternAlwaysMatches); false for a pattern checked against no known
+// type.
+func (c *checker) patternIrrefutable(pattern ast.Node) bool {
+	always, _ := c.fa.PatternIrrefutable(pattern)
+	return always
 }
 
 // enumTypeArgSubs builds a TypeParam_ → TypeArg substitution for the enum so

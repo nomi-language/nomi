@@ -44,7 +44,9 @@ func (bl *irScalarBuilder) patternAssert(t *ast.PatternDestructure) bool {
 	if !bl.patternValueTest(t.Pattern, subj, sk, matched, failed) {
 		return false
 	}
-	if irBlockTargeted(bl.f, failed.ID()) {
+	targeted := irBlockTargeted(bl.f, failed.ID())
+	bl.g.noteIrrefutable(irrefutableAtAssert, t.Pattern, !targeted)
+	if targeted {
 		text := renderNode(&ast.PatternDestructure{Pattern: t.Pattern, Value: t.Value, Line: t.Line, Col: t.Col})
 		a := ir.NewAssertMismatch(pos, subj, text)
 		if def != nil {

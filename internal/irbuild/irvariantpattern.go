@@ -66,6 +66,7 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 	}
 	pk := payloadPatternKind(v)
 	if irSingletonPattern(pat.Payload, pk) {
+		g.noteIrrefutable(irrefutableAtSingleton, pat.Payload, true)
 		// `Ok(Unit)` matches every payload of a Unit variant: it is
 		// `Ok(_)`, as `Err(ChannelClosed)` is `Err(_)`.
 		copied := *pat
@@ -358,6 +359,9 @@ func (bl *irScalarBuilder) enumCaseTest(pattern ast.Node, subj ir.Temp, k kind, 
 	nested := nestedEnum || nestedStruct
 	_, nestedTuple := pat.Payload.(*ast.TuplePattern)
 	tupleTests := nestedTuple && !tupleCaseIrrefutable(pat.Payload, payloadPatternKind(v))
+	if nestedTuple {
+		bl.g.noteIrrefutable(irrefutableAtTuple, pat.Payload, !tupleTests)
+	}
 	_, nestedMap := pat.Payload.(*ast.MapPattern)
 	lp, nestedList := pat.Payload.(*ast.ListPattern)
 	_, nestedAs := pat.Payload.(*ast.AsPattern)

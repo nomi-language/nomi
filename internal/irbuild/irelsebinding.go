@@ -66,7 +66,9 @@ func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopB
 		bl.b = cont
 		return true
 	}
-	if fb, ok := bl.elseFallback(t.Pattern, sk); ok && !(bl.inTest && elseOnlyLeaves(t)) {
+	fb, fallsBack := bl.elseFallback(t.Pattern, sk)
+	bl.g.noteBindingFallback(t, fallsBack)
+	if fallsBack && !(bl.inTest && elseOnlyLeaves(t)) {
 		return bl.fallbackBinding(t, subj, sk, fb, cont, lp)
 	}
 	failed := bl.f.NewBlock(bl.g.irNodePos(t.Else), "pattern mismatch")
@@ -156,6 +158,7 @@ func (bl *irScalarBuilder) elseFallback(pattern ast.Node, k kind) (irElseFallbac
 			for _, part := range fb.v.payloads {
 				if part.nomi == f.Name {
 					matches = bl.g.irPatternAlwaysMatches(f.Pattern, part.k)
+					bl.g.noteIrrefutable(irrefutableAtAlways, f.Pattern, matches)
 				}
 			}
 			if !matches {
@@ -164,7 +167,7 @@ func (bl *irScalarBuilder) elseFallback(pattern ast.Node, k kind) (irElseFallbac
 		}
 	case len(fb.v.payloads) != 1:
 		return irElseFallback{}, false
-	case !bl.g.irPatternAlwaysMatches(fb.inner, payloadPatternKind(fb.v)):
+	case !bl.g.notedAlwaysMatches(fb.inner, payloadPatternKind(fb.v)):
 		// `Ok(Some(x))`: no single payload to stand in for, so every path
 		// of the else leaves and the pattern is tested whole.
 		return irElseFallback{}, false
@@ -183,7 +186,8 @@ func (g *gen) irPatternAlwaysMatches(p ast.Node, k kind) bool {
 	case *ast.OrPattern:
 		// `.L(n) or .R(n)` over a two-variant enum: the checker records an
 		// `or` whose alternatives together cover their position.
-		return g.srcFA().OrPatternCovers(v)
+		always, _ := g.srcFA().PatternIrrefutable(v)
+		return always
 	case *ast.TuplePattern:
 		if !irRetainedTupleKind(k) || len(v.Patterns) != len(k.comp.parts) {
 			return false
@@ -225,6 +229,14 @@ func (g *gen) irPatternAlwaysMatches(p ast.Node, k kind) bool {
 		return g.irPatternAlwaysMatches(v.Payload, k.def.inner)
 	}
 	return false
+}
+
+// notedAlwaysMatches is irPatternAlwaysMatches, counted against the
+// record (noteIrrefutable).
+func (g *gen) notedAlwaysMatches(p ast.Node, k kind) bool {
+	always := g.irPatternAlwaysMatches(p, k)
+	g.noteIrrefutable(irrefutableAtAlways, p, always)
+	return always
 }
 
 // structFields is a struct pattern's fields, none for a nil pattern.

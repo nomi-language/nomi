@@ -187,13 +187,17 @@ func (bl *irScalarBuilder) patternValueTestNode(pat ast.Node, value ir.Temp, k k
 		return bl.mapCaseTest(p, value, k, arm, next)
 	case *ast.TuplePattern:
 		// tupleCaseComponents holds k to irRetainedTupleKind for both.
-		if tupleCaseIrrefutable(p, k) {
+		always := tupleCaseIrrefutable(p, k)
+		bl.g.noteIrrefutable(irrefutableAtTuple, p, always)
+		if always {
 			bl.tupleCaseBindings(p, value, k)
 			return jump()
 		}
 		return bl.tupleCaseTest(p, value, k, arm, next)
 	case *ast.EnumPattern, *ast.StructPattern:
-		if irSingletonPattern(p, k) {
+		always := irSingletonPattern(p, k)
+		if always {
+			bl.g.noteIrrefutable(irrefutableAtSingleton, p, always)
 			return jump()
 		}
 		if ep, isEnum := p.(*ast.EnumPattern); isEnum && bl.g.patternRefines(ep) {

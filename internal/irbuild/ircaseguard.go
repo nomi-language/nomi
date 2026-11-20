@@ -33,6 +33,9 @@ func (bl *irScalarBuilder) caseArmTest(t ast.Node, br *ast.CaseBranch, adHoc boo
 	}
 	tupleFallback := !adHoc && tupleCaseIrrefutable(br.Pattern, sk)
 	irrefutable := wildcard || ident != nil || tupleFallback
+	if !adHoc {
+		bl.g.noteIrrefutable(irrefutableAtArm, br.Pattern, irrefutable)
+	}
 	arm = bl.f.NewBlock(bl.g.irNodePos(br.Body), "arm")
 	target := arm
 	if guarded {

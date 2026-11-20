@@ -62,7 +62,11 @@ func (bl *irScalarBuilder) orPatternTest(p *ast.OrPattern, value ir.Temp, k kind
 		}
 		bl.orJoin = outer
 		bl.b.SetTerm(ir.NewJump(bl.g.irNodePos(alt), arm.ID()))
-		if failed != next && !irBlockTargeted(bl.f, failed.ID()) {
+		always := failed != next && !irBlockTargeted(bl.f, failed.ID())
+		if failed != next {
+			bl.g.noteIrrefutable(irrefutableAtOr, alt, always)
+		}
+		if always {
 			// This alternative matches every value (`n or n`, `_ or .A`),
 			// so no later one is tested. Its failure block is unreachable,
 			// reads nothing, and ends as a mismatch does.
