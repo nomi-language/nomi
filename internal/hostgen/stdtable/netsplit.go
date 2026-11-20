@@ -102,6 +102,7 @@ func splitNetwork(src []byte) (Files, error) {
 	main = append(main, networkNamesFunc(names)...)
 	main = append(main, pureFunc(stdlibbindings.Pure())...)
 	main = append(main, unboundedFunc(stdlibbindings.Unbounded())...)
+	main = append(main, heldFunc(stdlibbindings.Held())...)
 	main = append(main, worldFunc(stdlibbindings.Worlds())...)
 	if main, err = format.Source(main); err != nil {
 		return nil, fmt.Errorf("stdtable: formatting adapters_gen.go: %w", err)
@@ -199,6 +200,16 @@ func unboundedFunc(unbounded map[string]bool) []byte {
 		"// Unbounded reports whether the crossing name lands on an adapter whose\n"+
 			"// row is marked Unbounded: a pure function whose one call's cost grows\n"+
 			"// with an operand's value (stdlibbindings.Binding.Unbounded).\n")
+}
+
+// heldFunc is Held, which answers the rows marked Held as pureFunc answers
+// Pure.
+func heldFunc(held map[string]bool) []byte {
+	return markFunc(held, "held", "Held",
+		"// Held reports whether the crossing name lands on an adapter whose row\n"+
+			"// is marked Held: one that acts only through a value its operand already\n"+
+			"// holds, which a capability list names where the value was made\n"+
+			"// (stdlibbindings.Binding.Held).\n")
 }
 
 // markFunc is the function fn, documented by doc, answering whether a

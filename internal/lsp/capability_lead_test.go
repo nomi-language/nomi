@@ -39,7 +39,7 @@ func TestCapabilityLead_MarksTheProjectsCalls(t *testing.T) {
 		t.Fatalf("lowering diagnostics %s; want one at each call of load", renderDiagnostics(diags))
 	}
 	head := "your code reaches std::fs in example.com/pricing here: `main` calls `load`\n" +
-		"example.com/pricing reaches std::fs, and its entry under [capabilities.deps.modules] allows it nothing outside the program\n"
+		"example.com/pricing reaches std::fs, and its entry under [capabilities.deps.modules] allows it nothing\n"
 	rules := fileuri.FromPath(filepath.Join(dir, "pricing", "rules.nomi"))
 	for i, d := range diags {
 		line := uint32(6 + i)

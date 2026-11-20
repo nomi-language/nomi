@@ -43,8 +43,8 @@
 // # Holding a program to a list
 //
 // A host that runs code it did not write, such as a pricing rule a user
-// uploads, loads it with [WithCapabilities] and the names of what it may
-// reach outside the machine, the names nomi.toml's std lists use
+// uploads, loads it with [WithCapabilities] and the names of the effects
+// it may have, the names nomi.toml's std lists use
 // (`std::io`, `std::startup`) and `host:<key>` for the host's own
 // functions, and with [WithGo] and the modules whose code may bind Go, as
 // nomi.toml's `go` names them. With no names the program may reach
@@ -69,6 +69,11 @@
 // holds, so a block over its lists fails as one that does not compile
 // (TestCapabilityLists_EveryEntryPointRefuses). Evaluate refuses every
 // effect already.
+//
+// A list names every effect but a pure call and a held one, which acts
+// only through a value its operand already holds and is named where that
+// value was made (internal/vm's outside.go): making a channel is
+// `std::channels`, and sending on one is nothing.
 //
 // One rule holds a call to a list (capability.Allows, through
 // standingsOf, which notAllowedBy filters to the refusals): a `go` binding

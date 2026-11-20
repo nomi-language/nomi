@@ -349,7 +349,11 @@
 // is the same on every walk (TestReach_TheWalkIsTheSameEveryTime). A
 // built image keeps only what it reaches (PruneImage), the
 // pre-run check names a missing body within it (Machine.Unretained), and
-// capability lists and target checks read the calls in it.
+// capability lists and target checks read the calls in it. A capability
+// list names every crossing that is neither pure nor held (outside.go,
+// listedCrossing): a held crossing (`intrinsic.held`, `Binding.Held`) acts
+// only through a value its operand already holds, a Reader, a channel end
+// or a task, and the list names the effect where that value was made.
 // TestReach_EveryEnteredFunctionIsReached holds it to the machine: every
 // function a run of a corpus, tour, failure or std program or test case
 // enters is in the walk from that run's roots.
@@ -367,7 +371,8 @@
 // which `go generate ./internal/stdlibadapters` carries into the
 // generated `stdlibadapters.Pure`. Every other crossing is an effect: the
 // tables WithHosts adds (std/compiler's hosts, a project's `go` bindings)
-// and what WithHostLookup answers. Cost is not purity: a pure crossing
+// and what WithHostLookup answers. A held crossing, which a capability
+// list does not name, is an effect here. Cost is not purity: a pure crossing
 // whose one call costs more as an operand's value grows, rather than its
 // size, is also marked `Binding.Unbounded` (`stdlibadapters.Unbounded`;
 // `strings.String.repeat`, the Decimal roundings). A call into Go is not

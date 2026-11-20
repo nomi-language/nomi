@@ -59,7 +59,7 @@ const usage = `usage:
                                         (NOMI_DIAGNOSTICS=short does so for every command);
                                         --hints also reports the editor's hints
   nomi capabilities [--write | --check | --why <name> | --tree [--tests]] [--format text|json|mermaid] [path]
-                                        print what the program reaches outside itself,
+                                        print what the program reaches,
                                         its own code and its dependencies; --write writes
                                         the tightest [capabilities.self] and
                                         [capabilities.deps] tables that pass into
