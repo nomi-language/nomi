@@ -1481,18 +1481,21 @@
 // the function's call.
 //
 // What still resolves a written name (`namedType`): sigreason.go's refusal
-// walk, which names why a type has no kind; the owner the builder writes
-// for a generic enum's `.Variant` shorthand (`dotEnumName`), whose
-// template genericVariant finds by that name; and the owner of a type-qualified call (`qualifierKind`). A
-// generic struct literal's, a struct call form's and a struct-shaped
-// variant literal's template is the one the type the checker gave the
-// construction names (`genericTemplateOf`, `templateAt`), as an inferred
-// instance's is (`projectGenericInstance`): a block's by its type
-// parameters, this module's by its declaration, another file's from the
-// declaring gen. The template a written generic variant
-// (`genericVariant`), an annotation's refusal (`userGenericTypeOf`) and an
-// impl item's expansion check (`expansiveImplItem`) name is found by its
-// spelling (`genericTemplateNamed`).
+// walk, which names why a type has no kind; the spelling of the owner the
+// builder writes for a `.Variant` shorthand (`dotEnumName`); and the owner
+// of a type-qualified call (`qualifierKind`). A generic struct literal's,
+// a struct call form's and a struct-shaped variant literal's template is
+// the one the type the checker gave the construction names
+// (`genericTemplateOf`, `templateAt`), as an inferred instance's is
+// (`projectGenericInstance`): a block's by its type parameters, this
+// module's by its declaration, another file's from the declaring gen. A
+// generic variant's template is the one its enum names: the enum of the
+// variant the checker resolved a written `Enum.Variant`'s name to, or the
+// enum the checker typed a shorthand or a literal-attach form at
+// (`variantEnumType`, `dotOwners`). The template an annotation's refusal
+// (`userGenericTypeOf`) and an impl item's expansion check
+// (`expansiveImplItem`) name is found by its spelling
+// (`genericTemplateNamed`).
 //
 // Interface calls on existentials dispatch at run time. An interface-typed
 // parameter, field or collection element erases its concrete type (spec
