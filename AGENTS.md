@@ -137,10 +137,10 @@ the same in the background. Details:
   (`nomi-vm-nonet`), with no net/http, crypto/tls or net, which a program
   that reaches no network crossing is appended to; `go generate
   ./internal/stdlibadapters` writes the split. The same walk holds a
-  program to the effects nomi.toml's `[capabilities]` lists and an
-  embedding host's `vmhost.WithCapabilities` allow, in `check`, `run`,
+  program to the effects nomi.toml's `[effects]` lists and an
+  embedding host's `vmhost.WithEffects` allow, in `check`, `run`,
   `test`, `build` and every `vmhost` load, run and call (vmhost's
-  capability.go). The REPL links each input into one live VM. Details:
+  effects.go). The REPL links each input into one live VM. Details:
   [`nomi build`](vmrunner/doc.go),
   [REPL](cmd/nomi/doc.go).
 
@@ -221,7 +221,7 @@ corpus by default and every input under the variable
   copying) and as its built image:
   `FuzzLoweredProgramsRun`, `knownRunGaps` (`vmhost/run_fuzz_test.go`).
 - Every function a run enters is one the reach walk reaches from that run's
-  roots, which is what a built image keeps and a capability list reads:
+  roots, which is what a built image keeps and an effects list reads:
   the corpus's and the tour's programs, and each test case of the corpus,
   the failure fixtures, the tour and std run on its own:
   `TestReach_EveryEnteredFunctionIsReached`
@@ -632,7 +632,7 @@ until you do).
 5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.
 6. A row that is neither `Pure` nor `Held` has an effect, and is a line in
    the tooling reference's table of functions with effects
-   (`docs/tooling.md`, "Capability lists");
+   (`docs/tooling.md`, "Effects lists");
    `TestEffectTableMatchesTheBindings` (`internal/docscheck`) fails
    until the table holds it, and prints the table to paste.
 
