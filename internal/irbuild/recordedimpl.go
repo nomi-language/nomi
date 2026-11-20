@@ -521,20 +521,17 @@ func (g *gen) itemKinds(og *gen, it *implItem) (params []kind, result kind, ok b
 // recordedOperatorImpl is the function the checker recorded for the
 // operator t (analysis.OperatorUse.Impl.Method), a binary operator or a
 // prefix `~~~`, whose operand implementing it (the left one of two) is of
-// kind lk: a program's impl item and its gen, or a std function. recorded
-// is false when the record names no impl: an operator over a type
-// parameter with no checker type in the frame (resolved at each
-// instance's kind), one over interface values or by shape, and one the
-// builder wrote itself.
-func (bl *irScalarBuilder) recordedOperatorImpl(t ast.Node, lk kind) (og *gen, it *implItem, f *stdFunc, recorded bool) {
+// kind lk: a program's impl item and its gen, or a std function. All are
+// nil when the record names no impl.
+func (bl *irScalarBuilder) recordedOperatorImpl(t ast.Node, lk kind) (og *gen, it *implItem, f *stdFunc) {
 	use := bl.g.operatorUse(t)
 	if use == nil || use.Form != analysis.OperatorByImpl || use.Impl == nil || isNilNode(use.Impl.Method) {
-		return nil, nil, nil, false
+		return nil, nil, nil
 	}
 	if og, it := bl.g.recordedImplItem(use.Impl.Method, nil, lk); it != nil {
-		return og, it, nil, true
+		return og, it, nil
 	}
-	return nil, nil, bl.g.stdFuncByID(bl.g.srcFA().StdFuncOf(use.Impl.Method)), true
+	return nil, nil, bl.g.stdFuncByID(bl.g.srcFA().StdFuncOf(use.Impl.Method))
 }
 
 // operatorCall is the call the binary operator t means, `Iface.method(a,
@@ -543,16 +540,27 @@ func (bl *irScalarBuilder) recordedOperatorImpl(t ast.Node, lk kind) (og *gen, i
 // of the impl function the operator's record names has
 // (analysis.FileAnalysis.ImplCallee), so the routes that lower a recorded
 // call (recordedCallPlan, a std container's ifaceContainerCall) plan it
-// from that function. recorded is false, and the call carries no record,
-// for an operator whose record names no impl (recordedOperatorImpl).
-// done drops the record.
-func (bl *irScalarBuilder) operatorCall(t *ast.Binary) (call *ast.Call, recorded bool, done func()) {
+// from that function. The call carries no record for an operator whose
+// record names no impl (recordedOperatorImpl). done drops the record.
+func (bl *irScalarBuilder) operatorCall(t *ast.Binary) (call *ast.Call, done func()) {
 	call = &ast.Call{Line: t.Line, Col: t.Col, Args: []ast.Node{t.Left, t.Right}}
 	use := bl.g.operatorUse(t)
 	if use == nil || use.Form != analysis.OperatorByImpl || use.Impl == nil || isNilNode(use.Impl.Method) {
-		return call, false, func() {}
+		return call, func() {}
 	}
 	rec := analysis.PositionalCall(2, 2)
 	rec.Callee = bl.g.instanceFA().ImplCallee(use.Impl.Method)
-	return call, true, bl.g.carryCall(call, rec)
+	return call, bl.g.carryCall(call, rec)
+}
+
+// sameOperReceiver reports whether an operator impl's receiver, in its own
+// gen's tables, is lk: the one declaration for a type a file declares, the
+// one kind for a scalar or a std host type such as Decimal, whose kinds are
+// process-wide (`impl Multiply<Rate, Decimal> for Decimal` in another
+// module, which the orphan rule admits through `Rate`).
+func sameOperReceiver(recv, lk kind, named bool) bool {
+	if recv == lk {
+		return true
+	}
+	return named && recv.tag == tagNamed && recv.def != nil && recv.def.decl == lk.def.decl
 }

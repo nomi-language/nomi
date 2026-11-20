@@ -17,7 +17,7 @@ package irbuild
 //     (recordedCallPlan).
 //
 // An operator with no record the switch can read declines and is counted
-// (noteUnrecordedEquality): one the builder writes with none carried
+// (noteUnreadOperator): one the builder writes with none carried
 // onto it (carryOperator), one nothing answers, and one over a type
 // parameter its instance does not resolve. `!=` is `ir.Not` over `==`'s
 // answer, or the comparison's own OpNe.
@@ -53,7 +53,10 @@ func (bl *irScalarBuilder) equality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 		return bl.equalityCompare(t, op, ir.ValIface, lhs, rhs), true
 	case machine == routeNative && irScalarLeafKind(k):
 		return bl.equalityCompare(t, op, irParamShape(k), lhs, rhs), true
-	case form == analysis.OperatorStructural || machine == routeStructural:
+	case form == analysis.OperatorStructural || machine != routeUnset:
+		// By shape, and an impl the machine computes natively over a value
+		// it holds as no scalar: std/bool's True or False bound by
+		// `Bool.False(x)`, a marker of one value.
 		if v, ok := bl.shapeEquality(t, op, lhs, rhs, k); ok {
 			return v, true
 		}
@@ -62,7 +65,7 @@ func (bl *irScalarBuilder) equality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 			return v, true
 		}
 	}
-	bl.g.noteUnrecordedEquality(t)
+	bl.g.noteUnreadOperator(t, familyEquality)
 	return ir.NoTemp, false
 }
 
@@ -124,7 +127,7 @@ func (bl *irScalarBuilder) implEquality(t *ast.Binary, op ir.CompareOp, use *ana
 	if og, it := bl.g.recordedImplItem(use.Impl.Method, nil, k); it != nil {
 		return bl.equatableImplCall(t, op, lhs, rhs, k, og, it.impl)
 	}
-	call, _, done := bl.operatorCall(t)
+	call, done := bl.operatorCall(t)
 	defer done()
 	args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
 	if p := bl.recordedCallPlan(call, args, "Equatable.equal"); p != nil && p.result == kindBool {
@@ -803,7 +806,7 @@ func (g *gen) operatorUse(t ast.Node) *analysis.OperatorUse {
 
 // operatorRecord is the record the checker made for the operator t
 // (analysis.FileAnalysis.Operators), as the body was checked, or for an
-// `==` the builder wrote for a call, the call's (carryOperator).
+// operator the builder wrote, the record it carries (carryOperatorUse).
 func (g *gen) operatorRecord(t ast.Node) *analysis.OperatorUse {
 	fa := g.srcFA()
 	if fa == nil || t == nil {
@@ -820,11 +823,17 @@ func (g *gen) operatorRecord(t ast.Node) *analysis.OperatorUse {
 // carryOperator makes the record of the call t, of `Equatable.equal` or
 // a std type's `equal` (`Maybe.equal(a, b)`), at this instance (calleeAt)
 // the record of at, the `a == b` the builder writes for it, until done is
-// called: by the impl t reaches, for t's first operand's type, or by
-// shape or by dispatch as t is. A record of another form carries nothing,
-// and at then has none (noteUnrecordedEquality).
+// called (carryOperatorUse), for t's first operand's type.
 func (g *gen) carryOperator(at *ast.Binary, t *ast.Call) (done func()) {
-	c := g.calleeAt(t)
+	return g.carryOperatorUse(at, stdEquatable, g.calleeAt(t), g.firstOperandType(t))
+}
+
+// carryOperatorUse makes c, the record of a call of iface's function for
+// a receiver of type recv, the record of at, an operator the builder
+// writes, until done is called: by the impl c reaches, or by shape or by
+// dispatch as c is. A record of another form carries nothing, and at
+// then has none (noteUnreadOperator).
+func (g *gen) carryOperatorUse(at *ast.Binary, iface analysis.StdType, c analysis.Callee, recv analysis.Type) (done func()) {
 	var use *analysis.OperatorUse
 	switch c.Form {
 	case analysis.OperatorStructural, analysis.OperatorDispatched:
@@ -832,7 +841,7 @@ func (g *gen) carryOperator(at *ast.Binary, t *ast.Call) (done func()) {
 	case analysis.OperatorByImpl:
 		if m, ok := c.Decl.(ast.ImplMethodDecl); ok && !isNilNode(m) {
 			use = &analysis.OperatorUse{Form: c.Form, Impl: &analysis.OperatorImpl{
-				Interface: stdEquatable.Name, Receiver: g.firstOperandType(t), Method: m}}
+				Interface: iface.Name, Receiver: recv, Method: m}}
 		}
 	}
 	if use == nil {
@@ -843,19 +852,4 @@ func (g *gen) carryOperator(at *ast.Binary, t *ast.Call) (done func()) {
 	}
 	g.carriedOperators[at] = use
 	return func() { delete(g.carriedOperators, at) }
-}
-
-// noteUnrecordedEquality counts, under substVerify, the declined `==` or
-// `!=` t in the operator census when it has no record equality can read,
-// under why (unrecordedEqualityClass): one the builder wrote with no
-// record carried onto it, one nothing answers, and one over a type
-// parameter its instance does not resolve.
-func (g *gen) noteUnrecordedEquality(t ast.Node) {
-	if !substVerify || t == nil || g.srcFA() == nil {
-		return
-	}
-	if a := g.operatorAnswerOf(t); slices.Contains(unrecordedEqualities, a) {
-		line, col := nodePos(t)
-		operatorCensus.note(g, unrecordedEqualityClass(a), line, col)
-	}
 }

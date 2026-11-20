@@ -6,7 +6,7 @@ import (
 )
 
 // siteCensus counts, while a test has it open, the distinct source sites
-// of each class a verifier finds (verifyOperatorForm, verifyLocalRead,
+// of each class a verifier finds (noteUnreadOperator, verifyLocalRead,
 // noteComparator, verifyExprKind, noteDebugImpl). Only a program's
 // lowering is counted (a gen with a std instance table, not std's own:
 // stdInstances.stdOwn): std's lowerings run once a process, or not at all
