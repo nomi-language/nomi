@@ -33,10 +33,6 @@ pub host fn next(tokens: Tokens) -> Int
 /// the namespace.
 pub host fn current(tokens: Tokens) -> List<List<String>>
 
-/// The line and column where the current token starts, as `[line,
-/// column]`.
-pub host fn position(tokens: Tokens) -> List<Int>
-
 /// Why reading stopped, as `[kind, line, column]`: kind 0 at the end (or
 /// not yet), 1 a syntax error at the line and column, 2 the reader failed
 /// (`failure`).

@@ -362,13 +362,6 @@ func (t *tokens) parts() *rt.List[*rt.List[string]] {
 	return rt.ListFromGo(parts, func(p []string) *rt.List[string] { return rt.ListFromGo(p, same[string]) })
 }
 
-// Position is the line and column, in code points, where the current
-// token starts.
-func Position(h rt.XmlTokens) *rt.List[int64] {
-	t := of(h)
-	return rt.ListFromGo([]int64{t.line, t.column}, same[int64])
-}
-
 // Stopped is why reading stopped, as [kind, line, column]: kind 0 at the end of the document or
 // while it has not, 1 a syntax error at line and column, 2 the Reader
 // failed (Failure has its error).

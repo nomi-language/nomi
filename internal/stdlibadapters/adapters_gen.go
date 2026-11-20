@@ -780,7 +780,6 @@ func Names() []string {
 		"xml/host.open",
 		"xml/host.next",
 		"xml/host.current",
-		"xml/host.position",
 		"xml/host.stopped",
 		"xml/host.message",
 		"xml/host.failure",
@@ -1623,15 +1622,14 @@ func Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"xml/host.open":                             b.fn855,
 		"xml/host.next":                             b.fn857,
 		"xml/host.current":                          b.fn859,
-		"xml/host.position":                         b.fn860,
-		"xml/host.stopped":                          b.fn861,
-		"xml/host.message":                          b.fn862,
-		"xml/host.failure":                          b.fn863,
-		"xml/host.decode":                           b.fn864,
-		"xml/host.escape_text":                      b.fn868,
-		"xml/host.escape_attribute":                 b.fn869,
-		"xml/host.is_name":                          b.fn870,
-		"iter.as_count":                             b.fn871,
+		"xml/host.stopped":                          b.fn860,
+		"xml/host.message":                          b.fn861,
+		"xml/host.failure":                          b.fn862,
+		"xml/host.decode":                           b.fn863,
+		"xml/host.escape_text":                      b.fn867,
+		"xml/host.escape_attribute":                 b.fn868,
+		"xml/host.is_name":                          b.fn869,
+		"iter.as_count":                             b.fn870,
 	}, nil
 }
 
@@ -15721,25 +15719,8 @@ func (b *bound) fn859(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn860 adapts xml/host.position: position(tokens: Tokens) -> List<Int>
+// fn860 adapts xml/host.stopped: stopped(tokens: Tokens) -> List<Int>
 func (b *bound) fn860(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("xml/host.position", 1, len(args))
-	}
-	a0, err := b.in858(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("xml/host.position", 0, "xml/host.position", "tokens", err)
-	}
-	r0 := stdxml.Position(a0)
-	v0, err := b.out600(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("xml/host.position", err)
-	}
-	return v0, nil
-}
-
-// fn861 adapts xml/host.stopped: stopped(tokens: Tokens) -> List<Int>
-func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.stopped", 1, len(args))
 	}
@@ -15755,8 +15736,8 @@ func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn862 adapts xml/host.message: message(tokens: Tokens) -> String
-func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn861 adapts xml/host.message: message(tokens: Tokens) -> String
+func (b *bound) fn861(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.message", 1, len(args))
 	}
@@ -15772,8 +15753,8 @@ func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn863 adapts xml/host.failure: failure(tokens: Tokens) -> Error
-func (b *bound) fn863(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn862 adapts xml/host.failure: failure(tokens: Tokens) -> Error
+func (b *bound) fn862(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.failure", 1, len(args))
 	}
@@ -15789,8 +15770,8 @@ func (b *bound) fn863(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn864 adapts xml/host.decode: decode(data: Bytes, allow_doctype: Bool) -> (List<Int>, List<List<List<String>>>, List<Int>, String)
-func (b *bound) fn864(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn863 adapts xml/host.decode: decode(data: Bytes, allow_doctype: Bool) -> (List<Int>, List<List<List<String>>>, List<Int>, String)
+func (b *bound) fn863(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 2 {
 		return nil, hostadapt.Arity("xml/host.decode", 2, len(args))
 	}
@@ -15804,27 +15785,27 @@ func (b *bound) fn864(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	}
 	r0, r1, r2, r3 := stdxml.Decode(a0, a1)
 	tup := b.d50.New()
-	w865, err := b.out600(r0)
+	w864, err := b.out600(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 0: %w", "xml/host.decode", err))
 	}
-	tup.R[0] = w865
-	w866, err := b.out697(r1)
+	tup.R[0] = w864
+	w865, err := b.out697(r1)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 1: %w", "xml/host.decode", err))
 	}
-	tup.R[1] = w866
-	w867, err := b.out600(r2)
+	tup.R[1] = w865
+	w866, err := b.out600(r2)
 	if err != nil {
 		return nil, hostadapt.Returned("xml/host.decode", fmt.Errorf("%s: marshaling return 2: %w", "xml/host.decode", err))
 	}
-	tup.R[2] = w867
+	tup.R[2] = w866
 	tup.S[0] = string(r3)
 	return tup, nil
 }
 
-// fn868 adapts xml/host.escape_text: escape_text(text: String) -> String
-func (b *bound) fn868(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn867 adapts xml/host.escape_text: escape_text(text: String) -> String
+func (b *bound) fn867(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.escape_text", 1, len(args))
 	}
@@ -15840,8 +15821,8 @@ func (b *bound) fn868(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn869 adapts xml/host.escape_attribute: escape_attribute(text: String) -> String
-func (b *bound) fn869(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn868 adapts xml/host.escape_attribute: escape_attribute(text: String) -> String
+func (b *bound) fn868(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.escape_attribute", 1, len(args))
 	}
@@ -15857,8 +15838,8 @@ func (b *bound) fn869(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn870 adapts xml/host.is_name: is_name(text: String) -> Bool
-func (b *bound) fn870(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn869 adapts xml/host.is_name: is_name(text: String) -> Bool
+func (b *bound) fn869(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("xml/host.is_name", 1, len(args))
 	}
@@ -15874,8 +15855,8 @@ func (b *bound) fn870(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return v0, nil
 }
 
-// fn871 adapts iter.as_count: as_count(n: Int) -> Int
-func (b *bound) fn871(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn870 adapts iter.as_count: as_count(n: Int) -> Int
+func (b *bound) fn870(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("iter.as_count", 1, len(args))
 	}
@@ -16575,7 +16556,6 @@ var held = map[string]bool{
 	"xml/host.message":                true,
 	"xml/host.next":                   true,
 	"xml/host.open":                   true,
-	"xml/host.position":               true,
 	"xml/host.stopped":                true,
 }
 

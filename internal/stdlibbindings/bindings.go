@@ -789,7 +789,6 @@ func RtFuncs() []Binding {
 		{Name: "xml/host.open", Fn: stdxml.Open, World: Inside, Held: true},
 		{Name: "xml/host.next", Fn: stdxml.Next, World: Inside, Held: true},
 		{Name: "xml/host.current", Fn: stdxml.Current, World: Inside, Held: true},
-		{Name: "xml/host.position", Fn: stdxml.Position, World: Inside, Held: true},
 		{Name: "xml/host.stopped", Fn: stdxml.Stopped, World: Inside, Held: true},
 		{Name: "xml/host.message", Fn: stdxml.Message, World: Inside, Held: true},
 		{Name: "xml/host.failure", Fn: stdxml.Failure, World: Inside, Held: true},
