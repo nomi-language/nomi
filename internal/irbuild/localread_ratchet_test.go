@@ -15,16 +15,13 @@ import (
 // read's binding, found by its name, and the declaration the checker
 // resolved the read to differ (verifyLocalRead, knownLocalReadClasses) the
 // programs TestIRGolden_RecordsMatchTheVM runs reach. Each count only goes
-// down. Every class's cause is in knownLocalReadClasses; a binding keyed by
-// its declaration, as the checker keys it, removes all four. A refinement
+// down. Every class's cause is in knownLocalReadClasses. A refinement
 // rule's literal is read so only in std's own lowerings, which the census
 // does not count, so the count is the same with the artifact cache empty,
 // warm or off.
 var maxLocalReadSites = map[localReadClass]int{
-	localReadCallSiteDefault:       6,
 	localReadRefinementLiteral:     0,
 	localReadDestructuredParameter: 0,
-	localReadNestedSelf:            1,
 }
 
 // localReadRatchet holds the local read census to maxLocalReadSites:
@@ -41,17 +38,22 @@ func localReadRatchet() censusRatchet {
 	return r
 }
 
-// A read whose binding and reference differ in a way no listed class
-// covers fails the lowering, naming the read's position and both answers.
-// With the class listed, the same program lowers.
-func TestVerifyLocalRead_AnUnlistedDifferenceFails(t *testing.T) {
+// A callee's default lowered at a call site reads the callee's earlier
+// parameter, and a recursive nested fn reads its own name in its body.
+// Each read's binding is the declaration the checker resolved it to, so
+// the program lowers with no class of difference listed.
+func TestVerifyLocalRead_ADefaultAndANestedFnReadTheirDeclarations(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `fn add(a: Int, b: Int = a + 1) -> Int
   a + b
 end
 
 fn main()
+  fn count(n: Int) -> Int
+    if n == 0 then 0 else count(n - 1) + 1
+  end
   dbg add(2)
+  dbg count(3)
 end
 `
 	if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
@@ -61,7 +63,10 @@ end
 	if err != nil {
 		t.Fatalf("the front end rejects this, so the test checks nothing: %v", err)
 	}
-	lower := func() (failure string) {
+	saved := knownLocalReadClasses
+	knownLocalReadClasses = map[localReadClass]string{}
+	defer func() { knownLocalReadClasses = saved }()
+	failure := func() (failure string) {
 		defer func() {
 			if r := recover(); r != nil {
 				failure = fmt.Sprint(r)
@@ -71,16 +76,9 @@ end
 			return err.Error()
 		}
 		return ""
-	}
-	if failure := lower(); failure != "" {
-		t.Fatalf("the program does not lower with every class listed: %s", failure)
-	}
-	cause := knownLocalReadClasses[localReadCallSiteDefault]
-	delete(knownLocalReadClasses, localReadCallSiteDefault)
-	defer func() { knownLocalReadClasses[localReadCallSiteDefault] = cause }()
-	want := "main.nomi:1:25: the builder reads `a` from no binding of a body, and the checker resolves it to the binding declared at 1:8"
-	if failure := lower(); !strings.Contains(failure, want) {
-		t.Fatalf("lowering with the class unlisted failed with %q, want it to name %q", failure, want)
+	}()
+	if failure != "" {
+		t.Fatalf("the program does not lower with no class of difference listed: %s", failure)
 	}
 }
 

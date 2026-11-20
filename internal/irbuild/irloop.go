@@ -328,6 +328,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if !synthetic {
 			// A named step's or a capture's state is no variable of the
 			// program's.
+			bl.declareLocal(p.Line, p.Col, param.Dst(), sk)
 			bl.declareBindAt(param, sk, p.Line, p.Col)
 		}
 	}
@@ -353,6 +354,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		bl.b.Append(param)
 		bl.side(param.Dst(), irScalarSide{k: k})
 		bl.bound[extra.Name], bl.boundK[extra.Name] = param.Dst(), k
+		bl.declareLocal(extra.Line, extra.Col, param.Dst(), k)
 		bl.declareBindAt(param, k, extra.Line, extra.Col)
 	}
 	tail := bl.f.NewTemp()

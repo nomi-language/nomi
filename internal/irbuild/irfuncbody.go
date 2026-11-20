@@ -120,6 +120,9 @@ type irScalarBuilder struct {
 	// boundary.
 	bound  map[string]ir.Temp
 	boundK map[string]kind
+	// locals is the value of each local this body declares, by the
+	// position its name is written at (declareLocal, localAt).
+	locals map[analysis.Pos]irLocal
 	// orJoin is set while an alternative of an `or` pattern is tested: the
 	// names it binds are written to the pattern's join temporaries rather
 	// than declared (irorpattern.go).
@@ -2852,6 +2855,7 @@ func (bl *irScalarBuilder) leading(lead []ast.Node) (ok bool) {
 		bl.b.Append(bind)
 		bl.side(bind.Dst(), irScalarSide{k: k})
 		bl.bound[b.Name], bl.boundK[b.Name] = bind.Dst(), k
+		bl.declareLocal(b.Line, b.Col, bind.Dst(), k)
 		bl.declareBind(bind, k)
 		// An assertion in this body that names the binding bare prints its
 		// "defined as:" block.
@@ -3050,6 +3054,7 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 	v, k, mobile, ok, route := bl.identReadBy(t, line, col)
 	if ok {
 		bl.verifyLocalRead(t, v, route)
+		bl.verifyLocalKey(t, v, k, route)
 	}
 	return v, k, mobile, ok
 }
