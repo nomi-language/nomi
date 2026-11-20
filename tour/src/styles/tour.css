@@ -777,19 +777,15 @@ pre.nomi-tour {
   min-width: 0;
   background: var(--tour-bg);
 }
-/* How to leave an editor by keyboard (tabKeys in tour-client.mjs): shown
-   in the editor's bottom right corner while an editable one has focus. It
-   stays rendered when hidden, so a screen reader hears it change. */
+/* How to leave an editor by keyboard (tabKeys in tour-client.mjs): a line
+   of its own under the code, shown while an editable editor has focus. It
+   keeps its line when hidden, so the code never sits under it, the block
+   does not change height on focus, and a screen reader hears it change. */
 .nomi-tab-hint {
   display: block;
-  position: absolute;
-  right: 0.5em;
-  bottom: 0.35em;
-  z-index: 2;
-  max-width: calc(100% - 1em);
-  padding: 0.1em 0.5em;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--tour-out-bg) 92%, transparent);
+  flex: 0 0 auto;
+  padding: 0.15em 0.75em 0.3em;
+  text-align: right;
   color: color-mix(in srgb, var(--tour-fg) 72%, transparent);
   font-family: "JetBrains Mono", var(--sl-font-mono, ui-monospace), monospace;
   font-size: 0.7em;
