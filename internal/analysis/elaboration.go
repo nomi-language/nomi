@@ -1062,7 +1062,8 @@ func (v *elabVerifier) checkInterfaceCall(n *ast.Call, name string, sym *Symbol)
 	// in the type that qualifies it, or the enclosing default's own self.
 	recv := interfaceSelfIndex(v.fa, sym)
 	if recv < 0 || recv >= len(n.Args) {
-		if sym.CallReceiver != "" && !v.names[n][sym.CallReceiver] {
+		acc, qualified := n.Func.(*ast.FieldAccess)
+		if qualified && sym.CallReceiver != "" && v.fa.qualifierOf(acc.Object).Kind != QualTypeParam {
 			v.report(n, "call", "call: interface method on a concrete type, no impl recorded", name)
 		}
 		return
