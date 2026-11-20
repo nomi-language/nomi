@@ -56,7 +56,9 @@ import (
 // call. The same pass from one call's holder answers where a set of files,
 // a project's own, last steps out of itself toward that call
 // (OutsideWalk.Leads), which a refusal of a call in a dependency's file
-// names in the project's code.
+// names in the project's code, and the same pass from every holder turns
+// the edges from the walk's roots into the call tree `nomi capabilities
+// --tree` prints (OutsideWalk.Tree).
 
 // world says whether a crossing is an outside call; the zero value is no
 // decision.
@@ -219,6 +221,10 @@ type OutsideWalk struct {
 	order   []*ir.Func
 	edges   map[*ir.Func][]reachEdge
 	holders []*ir.Func
+	// roots is each function the walk started from, a boot among them, in
+	// position order, as an edge from nowhere of the kind that reached it
+	// (Tree).
+	roots []reachEdge
 	// callersOf is the edges turned around (callers), built once.
 	callersOnce sync.Once
 	callersOf   map[*ir.Func][]*ir.Func
@@ -344,6 +350,97 @@ func (o *OutsideWalk) Leads(call int, within func(*ir.Func) bool) []Lead {
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return posBefore(out[i].At, out[j].At) })
+	return out
+}
+
+// CallNode is one function outside std on a walk's call tree
+// (OutsideWalk.Tree).
+type CallNode struct {
+	Func *ir.Func
+	// Calls indexes the outside calls Func's own body holds
+	// (OutsideWalk.Calls).
+	Calls []int
+	// Next is each function outside std that Func reaches by one edge, or
+	// by edges through std functions alone (a callback std calls), that
+	// can reach one of Calls, each once, in the order the walk took the
+	// edges, with the kind of the edge into it.
+	Next []CallStep
+	// Pure counts the functions outside std Func reaches so that can
+	// reach none.
+	Pure int
+}
+
+// CallStep is a function on a call tree and the kind of edge that
+// reached it.
+type CallStep struct {
+	Node *CallNode
+	Edge EdgeKind
+}
+
+// Tree is the functions the walk started from, each with the kind it was
+// reached by, as the root of the calls below it: from each function, the
+// functions outside std it reaches that can reach an outside call, as
+// Reaches decides, from the same backward pass along the edges. A
+// function has one node however many functions reach it, so the nodes
+// form a graph, cycles included, which a caller prints as a tree by
+// expanding each node once.
+func (o *OutsideWalk) Tree() []CallStep {
+	all := make([]int, len(o.Calls))
+	for i := range all {
+		all[i] = i
+	}
+	reaching := toward(o.callers(), o.holdersOf(all))
+	held := map[*ir.Func][]int{}
+	for i, h := range o.holders {
+		if h != nil {
+			held[h] = append(held[h], i)
+		}
+	}
+	nodes := map[*ir.Func]*CallNode{}
+	var node func(f *ir.Func) *CallNode
+	node = func(f *ir.Func) *CallNode {
+		if n := nodes[f]; n != nil {
+			return n
+		}
+		n := &CallNode{Func: f, Calls: held[f]}
+		nodes[f] = n
+		// The functions outside std f reaches, by one edge or through std
+		// functions that lead back out of std.
+		type next struct {
+			f    *ir.Func
+			kind EdgeKind
+		}
+		var found []next
+		seen := map[*ir.Func]bool{f: true}
+		var follow func(edges []reachEdge)
+		follow = func(edges []reachEdge) {
+			for _, e := range edges {
+				if seen[e.to] {
+					continue
+				}
+				seen[e.to] = true
+				_, reaches := reaching[e.to]
+				switch {
+				case e.to.Pos().Stdlib() && reaches:
+					follow(o.edges[e.to])
+				case e.to.Pos().Stdlib():
+				case reaches:
+					found = append(found, next{e.to, e.kind})
+				default:
+					n.Pure++
+				}
+			}
+		}
+		follow(o.edges[f])
+		for _, x := range found {
+			n.Next = append(n.Next, CallStep{Node: node(x.f), Edge: x.kind})
+		}
+		return n
+	}
+	out := make([]CallStep, 0, len(o.roots))
+	for _, r := range o.roots {
+		out = append(out, CallStep{Node: node(r.to), Edge: r.kind})
+	}
 	return out
 }
 
@@ -480,6 +577,11 @@ func ReachedOutsideCalls(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, 
 		return a.Crossing < b.Crossing
 	})
 	walk := &OutsideWalk{order: order, edges: w.edges}
+	for _, f := range order {
+		if _, reachedBy := w.parent[f]; !reachedBy {
+			walk.roots = append(walk.roots, reachEdge{to: f, kind: w.kinds[f]})
+		}
+	}
 	for _, c := range out {
 		walk.Calls = append(walk.Calls, c.OutsideCall)
 		walk.holders = append(walk.holders, c.holder)

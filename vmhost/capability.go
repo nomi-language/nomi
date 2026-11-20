@@ -475,7 +475,7 @@ func (p *Program) OutsideCalls(r Roots) []OutsideCall {
 // walk is the walk OutsideCalls answers the calls of, with what each
 // function outside std can reach (Walk.reach).
 func (p *Program) walk(r Roots) Walk {
-	w := Walk{Tests: r.Tests != nil}
+	w := Walk{Tests: r.Tests != nil, p: p}
 	roots, boots, kind := p.reachRoots(r)
 	if len(roots) == 0 && len(boots) == 0 {
 		return w
@@ -712,6 +712,9 @@ type Walk struct {
 	// what each function outside std can reach (reachedFuncs); nil when the
 	// walk had no roots.
 	reach *vm.OutsideWalk
+	// p is the program walked, which names a function's module and file
+	// (Reach.Trees).
+	p *Program
 }
 
 // tightestLists is the smallest pair of capability tables under which
