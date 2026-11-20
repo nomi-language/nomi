@@ -147,7 +147,9 @@
 // `nomi add` prints it. reachedCalls is what an editor's hover says code
 // reaches: each outside call's line, and, from the same walks, the lines of
 // each function that can reach one, at its name and its calls
-// (reachedFuncs, over vm.OutsideWalk.Reaches). ReachedMarked is
+// (reachedFuncs, over vm.OutsideWalk.Reaches), then the line of the app
+// fields each function uses, which no list holds (vm.OutsideWalk.Uses,
+// capability.UsesLine). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
 // Program.StdOutsideCalls answers, for a std module LoadEmbeddedStdlib

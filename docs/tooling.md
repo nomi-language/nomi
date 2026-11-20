@@ -2263,7 +2263,13 @@ implicit:
   has the way to each. A call through an interface counts every
   implementation, as the check does. A generic function's name holds what
   any of its instances reaches, and a call of it what that call's
-  instance reaches. A function that reaches nothing outside has no line.
+  instance reaches. A function that reaches nothing outside has no line;
+- the same places then say which app fields the function reads or
+  replaces, itself or through what it calls: "Uses `App.limit`,
+  `App.logger`", the first five by name and a count of the rest. An app
+  field is an input, not an effect, so this line is information: no
+  table holds it and no mark shows it. A function that uses none has no
+  line.
 
 These lines come from the last lowering of an open file whose program
 reaches the code, so they show in every file of the program and in a
@@ -2400,8 +2406,9 @@ test `--line` would select, as `nomi run` and `nomi test` run them.
   selected frame. An expression with an effect (printing, files, the clock),
   or one that calls a function whose cost grows with its argument
   (`String.repeat`), is refused unless it ends with `// allow effects`, and
-  a hover never runs one. Each evaluation stops after 1,000,000 steps or 2
-  seconds.
+  a hover never runs one. An expression reads the app fields in force in the
+  frame, which is no effect. Each evaluation stops after 1,000,000 steps or
+  2 seconds.
 - **Input and output.** With `console` set to `"integratedTerminal"` (the
   default for a program) the program reads and writes in the editor's
   terminal; with `"internalConsole"` (the default for tests) its output goes

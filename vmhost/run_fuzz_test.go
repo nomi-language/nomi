@@ -138,7 +138,7 @@ func (o runOutcome) describe(src string) string {
 // randomness, tasks, channels, supervisors, a Context's deadlines. Any other
 // callee (files, `std/compiler`, a Go binding, a callee added later that
 // nobody has sorted) reaches outside the machine, and the program is not
-// run. A read or write of the running app is inside the machine.
+// run.
 var deterministicCrossings = map[string]bool{
 	"io.print": true, "io.write": true, "io.inspect": true, "io.read_line": true, "dbg": true,
 	// `io.capture` runs its function inside the machine and reads and writes
@@ -159,9 +159,6 @@ func effectClass(effects []string) (outside string, nondeterministic bool) {
 	for _, e := range effects {
 		_, callee, crosses := strings.Cut(e, " calls ")
 		if !crosses {
-			if strings.Contains(e, "the running app") {
-				continue
-			}
 			return e, false
 		}
 		if deterministicCrossings[callee] {

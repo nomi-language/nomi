@@ -11,6 +11,17 @@ func EnterScopedField[T any](parent *Frame, name string, value T) *Frame {
 	return &child
 }
 
+// WithAppOf is fr reading the app from's lineage reads: its fields as the
+// `with` replacements in force there leave them, its Context, and what
+// boot published. An expression a debugger evaluates in a stopped frame
+// runs on a frame of its own built this way, so it reads the app the
+// stopped code reads at that point.
+func WithAppOf(fr, from *Frame) *Frame {
+	child := *fr
+	child.scopedFields, child.scopedContext, child.booted = from.scopedFields, from.scopedContext, from.booted
+	return &child
+}
+
 // PublishScoped installs a complete boot schema. The caller relinquishes fields.
 func PublishScoped(fr *Frame, fields map[string]any) {
 	fr.scopedFields = fields

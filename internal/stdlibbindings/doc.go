@@ -36,7 +36,9 @@
 //     its operands, and which acts on nothing, gets the row's Pure, so a
 //     refinement rule, a typed literal's handler, a `check` and a
 //     debugger's evaluation may call it (internal/vm package doc,
-//     "Effects"); unset, every call to it is an effect. Failing or not
+//     "Effects"); unset, every call to it is an effect. Reading an app
+//     field is none, though code the compiler runs has no app to read.
+//     Failing or not
 //     returning is not an effect, and cost is not either: a Pure function
 //     whose one call costs more as an operand's value grows, rather than
 //     its size, also gets Unbounded, and those evaluations refuse a call
