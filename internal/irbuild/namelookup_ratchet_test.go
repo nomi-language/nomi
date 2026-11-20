@@ -25,7 +25,7 @@ const (
 	// maxNameLookupCalls is how many calls reach a function in
 	// nameLookups, which find a declaration from a name though their own
 	// names do not say so.
-	maxNameLookupCalls = 19
+	maxNameLookupCalls = 18
 	// maxLookupTableReads is how many places read one of lookupTables by a
 	// name: the generic templates, owner blocks, prelude anchors and block
 	// imports, and the maps of a body's type scope.
