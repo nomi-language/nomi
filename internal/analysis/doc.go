@@ -1419,4 +1419,15 @@
 //     that declares T;
 //   - an impl or function that returns T, whose body built it one of the
 //     ways above.
+//
+// For an opaque T the generated `try_from` and `unchecked` are
+// construction, refused outside T's file and its partner test as T's call
+// form is: one rule, refuseOpaqueConstruction, answers every construction
+// form of an opaque type. A function value of either is refused where the
+// checker resolves `T.try_from`, and a call once its impl is chosen
+// (refuseProvidedConversionCalls), so `TryFrom.try_from(v)` and a
+// `T.try_from` chosen among T's `TryFrom` impls are refused too. A
+// `try_from` T's file writes in an impl of its own is its public function.
+// A call through a type parameter bounded by `TryFrom` reaches no impl the
+// checker chooses and is not refused.
 package analysis

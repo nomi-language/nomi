@@ -2043,12 +2043,20 @@ functions. These are rejected:
 | Outside the defining file | |
 |---|---|
 | `PositiveInt(5)`, `Date{...}`, `Status.Active` (construction) | rejected |
+| `Percent.try_from(n)`, `Percent.unchecked(n)` (construction through a provided function) | rejected |
 | `PositiveInt(n) = p`, a `case` on its variants (destructuring) | rejected |
 | `d.year`, a named tuple's `p.first` (field and item access) | rejected |
 | `Struct.update(d, {year: 1})`, `{..d, year: 1}` (a patch naming a field) | rejected |
 
 Inside the defining file every form works. An opaque enum's variants are
 unreachable outside it for construction, matching and payload access alike.
+The `try_from` and `unchecked` the compiler provides for a type with a rule
+in its chain (*Validated types*) build a value of it, so for an opaque type
+they are construction too: outside its file a call of either, or either
+named as a value, is
+``` `Percent.try_from` constructs the opaque type 'Percent', whose construction is private to its defining module — use an exported constructor function ```.
+A `try_from` the file writes in an `impl TryFrom<E>` of its own is a
+public function like any other.
 
 ```nomi
 // positive.nomi
@@ -2746,7 +2754,9 @@ checked when the program is compiled as a subtype's literal is
 (``"nope" is not an Email: `is_email` is false``, ``0 is not a UserId:
 UserId wraps PositiveInt, which is a subtype of NonZeroInt, and
 NonZeroInt's rule `fn n -> n != 0` is false``); through `T.try_from(x)`
-on a value of the base; through `T.unchecked(x)` in the declaring file;
+on a value of the base, which for an opaque type is private to its file
+as its call form is (*Opaque distinct types*); through `T.unchecked(x)`
+in the declaring file;
 and, for a `type` over a subtype with no rule of its own, from a value
 already of that subtype, `UserId(p)` with `p` a `PositiveInt`. Any other
 argument of the call form is an error that names `try_from` on it:
