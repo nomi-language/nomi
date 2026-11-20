@@ -11,6 +11,9 @@ package dap
 //     (`String.repeat`), which the step budget cannot stop, is refused
 //     before it runs, unless it ends with the marker `// allow effects`, a
 //     Nomi comment, so the line stays valid Nomi. A hover never runs one.
+//   - An expression reads the app fields in force in the frame, as the
+//     code stopped there does; reading one is no effect, and a `with` in
+//     the expression lasts for the expression.
 //   - Every evaluation runs under a step budget and a deadline, so one that
 //     loops forever is stopped and reported.
 //   - A variable, or a field path on one (`p.x`, `pair.first`,
