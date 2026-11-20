@@ -395,25 +395,6 @@ func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, k
 	if bl.g.dc.abandoned() {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	if c, isCall := at.(*ast.Call); isCall {
-		if _, owner, isChannel := channelElem(want); isChannel && owner == "Channel" {
-			// `ch: Channel<Int> = Channel.unbuffered()`: the annotation is the
-			// constructor's instantiation (channelCtorFromTarget), published
-			// as ironce.go publishes a `once` initializer's.
-			if bl.g.wantOf == nil {
-				bl.g.wantOf = map[ast.Node]kind{}
-			}
-			prev, held := bl.g.wantOf[c]
-			bl.g.wantOf[c] = want
-			defer func() {
-				if held {
-					bl.g.wantOf[c] = prev
-				} else {
-					delete(bl.g.wantOf, c)
-				}
-			}()
-		}
-	}
 	// kindInvalid: sentinel — no wanted kind passed; the block's tail then has its own.
 	if block, isBlock := at.(*ast.Block); isBlock && want != kindInvalid {
 		return bl.blockValue(block, want)

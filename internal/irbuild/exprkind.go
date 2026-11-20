@@ -42,8 +42,7 @@ const (
 type exprKindClass string
 
 const (
-	exprKindHeldConcrete exprKindClass = "held at a concrete kind where the record is an interface"
-	exprKindCaptureView  exprKindClass = "a partial lowered at its callee's Iter parameter"
+	exprKindCaptureView exprKindClass = "a partial lowered at its callee's Iter parameter"
 )
 
 // knownExprKindClasses is every exprKindClass verifyExprKind lets pass,
@@ -52,11 +51,6 @@ const (
 // sites, and maxExprKindSites holds each count to a maximum that only goes
 // down.
 var knownExprKindClasses = map[exprKindClass]string{
-	// The checker solved a generic call's type parameter at the interface
-	// its position expects (`d: Display = Iter.loop(Set[1, 2], ...)` solves
-	// the state at Display), and the builder instantiates the callee at its
-	// arguments' kinds and converts the result where it is used.
-	exprKindHeldConcrete: "the builder instantiates a generic call at its arguments' kinds",
 	// `&Iter.sum(&1)` mapped over a List of Lists: the builder types the
 	// partial's open slot at its callee's parameter (Iter<Int>), and the
 	// checker types it at the List it is given and records no view of it.
@@ -316,9 +310,6 @@ func (bl *irScalarBuilder) exprKindClassOf(n ast.Node, k kind, rec analysis.Type
 	// kindInvalid: lookup — a record project maps to no kind is of no class.
 	if own == kindInvalid {
 		return "", false
-	}
-	if own.tag == tagIface && k.tag != tagIface {
-		return exprKindHeldConcrete, true
 	}
 	if partialAtIterSlots(n, k, own) {
 		return exprKindCaptureView, true

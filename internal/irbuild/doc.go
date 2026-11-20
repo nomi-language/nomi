@@ -1544,8 +1544,13 @@
 // the type a value of Infallible takes from its position), and lower their
 // parts at that kind: an `if` or `case` used for its value (`regionSig`),
 // a block used as an operand (`blockKind`) and a `concurrent` body, through
-// `valueKind`, a lambda's result (`lambdaResultKind`), and a `todo` or
-// `unreachable` (`trapKind`). A lambda's or a `concurrent` body's result is
+// `valueKind`, a lambda's result (`lambdaResultKind`), a `todo` or
+// `unreachable` (`trapKind`), and an `Iter.loop`'s state, the type the
+// checker instantiated its S at, which the starting state enters as an
+// argument enters its parameter (`iterLoop`; `d: Display = Iter.loop(Set[1,
+// 2], ...)` loops over a Display), and a channel constructor whose
+// callee's instantiation is not recorded, the call's type
+// (`channelCtorFromTarget`). A lambda's or a `concurrent` body's result is
 // the result every `return` in it is lowered at (`returnKind`), as a
 // declared one is a `fn`'s, and every arm of a region is lowered at the
 // region's kind. A node the builder writes in place of source carries the
@@ -1587,7 +1592,9 @@
 // tail's kind, a List, Map or Vector function's call its row's result
 // (listResultKind, mapResultKind, vectorResultKind: a std interface's thunk
 // for a held type, which stands for no source node), a tuple or record
-// literal with no position its parts' kinds, and a region, a lambda, a
+// literal with no position its parts' kinds, an `Iter.loop` whose state is
+// a type parameter of a body lowered for every type argument its starting
+// state's kind, and a region, a lambda, a
 // `concurrent` body and a collection literal with no position decline;
 // `noteUnrecordedKind` counts each such site by family and by why it has no
 // record, held by `maxUnrecordedKindSites`. Every other expression's kind is

@@ -56,12 +56,10 @@ import (
 // holds every other node type.
 //
 // The classes the other populations reach and this one does not are held
-// at 0 here, and pass wherever they are met: a generic call instantiated
-// at its arguments' kinds (the type grid's `d: Display = Iter.loop(...)`)
-// and a partial's Iter parameter (tests/, the lowering fuzzer's seeds).
+// at 0 here, and pass wherever they are met: a partial's Iter parameter
+// (tests/, the lowering fuzzer's seeds).
 var maxExprKindSites = map[exprKindClass]int{
-	exprKindHeldConcrete: 0,
-	exprKindCaptureView:  0,
+	exprKindCaptureView: 0,
 }
 
 // maxUnrecordedKindSites is how many distinct source sites of a construct
@@ -78,6 +76,12 @@ var maxUnrecordedKindSites = map[string]int{
 	// function's result is its row's (mapResultKind). Recording it needs
 	// the checker's signature of the interface's function at the held type.
 	exprKindUnrecordedPrefix + "Map result: " + string(noRecordBuilt): 1,
+	// A generic function's body is lowered once for every type argument
+	// (generic_loop_break.nomi's `loop(x, fn state -> break state)` in
+	// `echo_state<T>`): the loop's state is its type parameter, which
+	// project maps to no kind outside an instance, so the state takes the
+	// starting state's kind.
+	exprKindUnrecordedPrefix + "Iter.loop state: a record that names no kind": 2,
 }
 
 // exprKindRatchet holds the expression kind census to maxExprKindSites,
@@ -177,8 +181,8 @@ func withoutExprKindClasses(f func()) {
 // and both answers. With the class listed, the same program lowers.
 func TestVerifyExprKind_AnUnlistedDisagreementFails(t *testing.T) {
 	lower := lowerForVerifier(t, `fn main()
-    d: Display = Iter.loop(Set[1, 2], fn s -> if True then break s else s)
-    dbg Display.to_string(d)
+    xss = [[1, 2], [3]]
+    dbg xss |> Iter.map(&Iter.sum(&1)) |> Iter.to_list()
 end
 `)
 	if failure := lower(); failure != "" {
@@ -186,9 +190,9 @@ end
 	}
 	var failure string
 	withoutExprKindClasses(func() { failure = lower() })
-	want := "the checker records it as Display (Display)"
-	if !strings.Contains(failure, "main.nomi:2:") || !strings.Contains(failure, want) {
-		t.Fatalf("lowering with the class unlisted failed with %q, want it to name line 2 and %q", failure, want)
+	want := "the checker records it as (List<Int>) -> Int"
+	if !strings.Contains(failure, "main.nomi:3:") || !strings.Contains(failure, want) {
+		t.Fatalf("lowering with the class unlisted failed with %q, want it to name line 3 and %q", failure, want)
 	}
 }
 

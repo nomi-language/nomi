@@ -891,34 +891,6 @@ type gen struct {
 
 	// result is the declared result kind of the function being lowered.
 	result kind
-	// wantOf is the coercion target an expression will be CHECKED AGAINST at its
-	// own position, keyed by that expression's NODE.
-	//
-	// It is not a general expected-type channel and must not become one. What
-	// keeps it from being one is the two properties below, and the ENUMERATION —
-	// which is the safety argument, so adding a writer or a reader is an edit to
-	// this comment. A stale enumeration reads as a completed audit.
-	//
-	//	WRITERS  irOnceCellLower          — a `once` initializer's tail, at the
-	//	                                    binding's kind (ironce.go)
-	//	         lowerTypedOperand        — a call lowered against a wanted
-	//	                                    `Channel<T>` (irlist.go)
-	//	READERS  channelWantedInstance    — `Channel.unbuffered()`, which records
-	//	                                    no instantiation (concurrent.go)
-	//
-	// PROPERTY 1, NODE-KEYED. Identity on the node rather than a current
-	// expectation, which is pipedCall's and pipedCase's discipline: no scope to
-	// push, no boundary to clear, and no way for a nested lowering to resolve
-	// against an outer expectation by accident.
-	//
-	// PROPERTY 2, A READER MAY ONLY CLOSE WHAT THE BUILDER WOULD HAVE GUESSED.
-	// Every reader uses it to type a value the builder cannot type on its own —
-	// an unbound channel instantiation — and never to overrule something it
-	// CAN. That is what makes the two writers interchangeable: each publishes
-	// exactly the kind its value is about to be coerced to and compared
-	// against. So a wrong want costs a refusal at the same position and never a
-	// silently different lowering.
-	wantOf map[ast.Node]kind
 	// lambdaWantFor is the lambda a binding is lowering and lambdaWant the
 	// result type the checker solved for it (lambdaResultWant). One slot:
 	// the binding lowers its own lambda before anything else can ask.
