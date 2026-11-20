@@ -58,7 +58,14 @@
 // analysis.AllowCapabilities), so its edits are in another file
 // (parser.Fix's Path): the action is a WorkspaceEdit of nomi.toml, read as
 // the server reads it (contentForURI), and it is never the preferred fix,
-// since it widens what the program may reach.
+// since it widens what the program may reach. A refused call in a
+// dependency's file is shown in the document at each place the project's
+// code leads there (the diagnostic's Related, vmhost's leadsTo), headed
+// by what the place says, with the dependency's call as its
+// relatedInformation, the refusal's code and args, and its fix
+// (problemDiagnosticsAndFixes): one refusal, so its marks come and go
+// together. An error in another file with no such place stays at the top
+// of the document.
 //
 // # nomi.toml as a document
 //

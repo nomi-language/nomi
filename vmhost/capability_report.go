@@ -80,14 +80,17 @@ func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 	var calls []NotAllowed
 	seen := map[string]bool{}
 	fixes := map[string]*parser.Fix{}
-	add := func(n NotAllowed, tests bool) {
+	own := map[string]bool{}
+	add := func(n NotAllowed, w Walk) {
 		key := fmt.Sprint(n.Site, "\x00", n.Name, "\x00", n.Host)
 		if seen[key] {
 			return
 		}
 		seen[key] = true
 		calls = append(calls, n)
-		ds = append(ds, p.notAllowedDiagnostic(n, tests, fixes))
+		d := p.notAllowedDiagnostic(n, w.Tests, fixes)
+		d.Related = p.leadsTo(n, w, own)
+		ds = append(ds, d)
 	}
 	for _, w := range walks {
 		var declared map[string]*analysis.SelfCapabilities
@@ -95,14 +98,14 @@ func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 			declared = p.declaredLists(w.Calls)
 		}
 		for _, n := range notAllowedBy(w.Calls, w.Tests, p.capabilities, declared, p.projectModule()) {
-			add(n, w.Tests)
+			add(n, w)
 		}
 		for _, n := range notAllowedBy(w.Calls, w.Tests, host, nil, p.projectModule()) {
 			if !p.hostHolds(n) {
 				continue
 			}
 			n.Host = true
-			add(n, w.Tests)
+			add(n, w)
 		}
 	}
 	return ds, calls
@@ -287,9 +290,11 @@ func (e *CapabilityError) Unwrap() error { return e.Shown() }
 
 // Shown is the diagnostics the error's text gives: for each name and the
 // list it is over, the first of its calls in Diagnostics' order, with a
-// help line counting the others; every diagnostic when AllCallsEnv is
-// set. A Go binding's group is its package and the module that binds it,
-// and a host's list is one list over the whole program.
+// help line counting the others, and of the places the project's code
+// leads to it (leadsTo) the first, counting the others; every diagnostic,
+// with every place, when AllCallsEnv is set. A Go binding's group is its
+// package and the module that binds it, and a host's list is one list over
+// the whole program.
 func (e *CapabilityError) Shown() Diagnostics {
 	if os.Getenv(AllCallsEnv) != "" {
 		return e.Diagnostics
@@ -312,18 +317,29 @@ func (e *CapabilityError) Shown() Diagnostics {
 		first[k] = i
 		order = append(order, k)
 	}
-	if len(order) == len(e.Calls) {
-		return e.Diagnostics
-	}
 	out := make(Diagnostics, len(order))
 	for i, k := range order {
 		d := e.Diagnostics[first[k]]
 		if n := more[k]; n > 0 {
 			d.Hints = append(slices.Clone(d.Hints), moreCalls(n, e.Calls[first[k]].Name))
 		}
+		if n := len(d.Related) - 1; n > 0 {
+			r := d.Related[0]
+			r.Message += "; " + morePlaces(n)
+			d.Related = []frontend.Related{r}
+		}
 		out[i] = d
 	}
 	return out
+}
+
+// morePlaces is what a refusal's text adds to the first place the
+// project's code leads to the call (leadsTo) when n more do.
+func morePlaces(n int) string {
+	if n == 1 {
+		return "and 1 more place in your code; --all-calls lists it"
+	}
+	return fmt.Sprintf("and %d more places in your code; --all-calls lists them", n)
 }
 
 // moreCalls is the help line of a grouped refusal that stands for n more
@@ -430,6 +446,42 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 		d.Fix = p.allowFix(n, tests, fixes)
 	}
 	return d
+}
+
+// leadsTo is where the project's own code leads to n, a refused call in a
+// dependency's files, by w, the walk that found it: each place a function
+// in the project's files last steps out of them toward the call
+// (vm.OutsideWalk.Leads), at the callee it calls or the value it uses
+// (shownSpan), saying what the project's code reaches there and how. None
+// for a call in the project's own files. own keeps, by file, whether a file
+// is the project's.
+func (p *Program) leadsTo(n NotAllowed, w Walk, own map[string]bool) []frontend.Related {
+	if n.Module == "" || w.reach == nil {
+		return nil
+	}
+	within := func(f *ir.Func) bool {
+		file := f.Pos().File()
+		if file == "" || f.Pos().Stdlib() {
+			return false
+		}
+		is, done := own[file]
+		if !done {
+			is = p.moduleOf(file) == ""
+			own[file] = is
+		}
+		return is
+	}
+	reached := fmt.Sprintf("%s in %s", n.Name, n.Module)
+	if n.Binder != "" {
+		reached = fmt.Sprintf("%s's Go binding %s", n.Module, n.Name)
+	}
+	var out []frontend.Related
+	for _, l := range w.reach.Leads(n.index, within) {
+		path, line, col, endLine, endCol := p.shownSpan(l.At)
+		out = append(out, frontend.Related{Path: path, Line: line, Col: col, EndLine: endLine, EndCol: endCol,
+			Message: fmt.Sprintf("your code reaches %s here: %s", reached, l.Text)})
+	}
+	return out
 }
 
 // keys is the keys of a table that hold a call reached from tests when

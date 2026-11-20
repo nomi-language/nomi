@@ -98,11 +98,20 @@
 // WithCapabilities and WithGo reads no dependency's table. With WithGo
 // alone the host holds only Go bindings (hostHolds).
 //
+// A refused call in a dependency's files is reported at the call, and its
+// diagnostic's Related holds each place the project's own code leads
+// there (leadsTo): each edge out of a function in the project's files into
+// one that can reach the call, found by the walk's own backward pass
+// (vm.OutsideWalk.Leads, the pass that answers Reaches), at the callee or
+// value it names, worded from the project's side with the edge's kind as
+// a chain step is ("your code reaches std::http in lib.example/prices
+// here: `main` calls `total`"). A call in the project's files has none.
 // A *CapabilityError keeps every call in Calls and Diagnostics; its text
 // (Shown, which Unwrap answers too) gives the first call of each name over
-// each list, with a help line counting the rest, unless AllCallsEnv is
-// set (`--all-calls`). `nomi check --format json` and the language server
-// read every call. CheckLowering, the language server's lowering, walks
+// each list, with a help line counting the rest, and of each call's
+// related places the first, counting the rest, unless AllCallsEnv is set
+// (`--all-calls`). `nomi check --format json` and the language server
+// read every call and every place. CheckLowering, the language server's lowering, walks
 // from the roots `nomi check` holds once, lists or not, and answers each
 // call it reaches beside the problems (reachedCalls), with the line a
 // hover on it shows (capability.ReachedLine). CheckJSON writes `nomi
