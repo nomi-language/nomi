@@ -563,9 +563,6 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		if v, k, mobile, ok := bl.qualifiedOnceValue(t); ok {
 			return v, k, mobile, true
 		}
-		if v, k, mobile, ok := bl.ownerOnceValue(t); ok {
-			return v, k, mobile, true
-		}
 		if t.Field != nil {
 			if v, k, mobile, ok := bl.stdFileOnceValue(t, t.Field.Line, t.Field.Col); ok {
 				return v, k, mobile, true

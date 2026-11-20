@@ -60,11 +60,10 @@ func (bl *irScalarBuilder) calleeSignatureDecline(n ast.Node, reason string) *Si
 	if !isCall || !strings.HasPrefix(reason, calleeNotLowerable) {
 		return nil
 	}
-	callee, direct := call.Func.(*ast.Ident)
-	if !direct {
+	if _, direct := call.Func.(*ast.Ident); !direct {
 		return nil
 	}
-	sig := bl.g.funcs[callee.Name]
+	sig := bl.g.sigByDecl[bl.g.calleeOf(call).Decl]
 	if sig == nil || sig.lowerable || sig.decl == nil {
 		return nil
 	}
