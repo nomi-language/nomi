@@ -37,8 +37,8 @@ func (bl *irScalarBuilder) namedIntrinsic(t *ast.Call, fa *ast.FieldAccess) bool
 	if !isType || ti.Name != "Context" || (fa.Field.Name != "value" && fa.Field.Name != "with_value") {
 		return false
 	}
-	d, found := bl.g.namedType(ti.Name)
-	return found && irContextKind(named(d))
+	d := bl.g.typeDeclDef(bl.g.checkedRef(ti.Line, ti.Col))
+	return d != nil && irContextKind(named(d))
 }
 
 // mustBePlacedIntrinsic panics unless t, a call of the intrinsic what with

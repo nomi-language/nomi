@@ -65,9 +65,9 @@ func (bl *irScalarBuilder) attachedVariant(at ast.Node, prefix ast.TypeExpr, ano
 		// analyzer records its reference at the prefix's own position.
 		ti := &ast.TypeIdent{Name: tn.Name, Line: tn.Line, Col: tn.Col}
 		call.Func = ti
-		if d, found := bl.g.namedType(tn.Name); found {
+		if d := bl.g.typeDeclDef(bl.g.checkedRef(tn.Line, tn.Col)); d != nil {
 			// `Kvs{"a" => 1}`: the distinct's constructor over the literal.
-			if d = bl.g.distinctInstanceAt(d, tn.Name, at); d != nil && irCompositeDistinct(d) {
+			if d = bl.g.distinctInstanceAt(d, at); d != nil && irCompositeDistinct(d) {
 				return bl.compositeDistinctMake(call, d)
 			}
 		}

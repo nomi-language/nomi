@@ -861,8 +861,8 @@ func (g *gen) resolveEnumVariants(d *typeDef, t *ast.EnumDef, tps map[string]boo
 				})
 				continue
 			}
-			inner, found := g.namedType(st.Name)
-			if !found || !inner.lowerable {
+			inner := g.writtenTypeDef(st)
+			if inner == nil || !inner.lowerable {
 				d.refusals = append(d.refusals, refusal{
 					construct: "enum embeds variant",
 					detail:    d.nomi + "." + v.Name + " embeds " + st.Name + ", which is not a lowerable type",

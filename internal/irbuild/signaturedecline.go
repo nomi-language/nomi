@@ -144,7 +144,7 @@ func (g *gen) refusedDefs(te ast.TypeExpr) []*typeDef {
 	walk = func(te ast.TypeExpr) {
 		switch t := te.(type) {
 		case *ast.SimpleType:
-			if d, ok := g.namedType(t.Name); ok && d != nil && !d.lowerable {
+			if d := g.writtenTypeDef(t); d != nil && !d.lowerable {
 				out = append(out, d)
 			}
 		case *ast.QualifiedType:

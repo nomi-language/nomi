@@ -447,7 +447,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 					return v, wk, true, true
 				}
 			}
-			if dst, k, mobile, ok := bl.markerValue(t, t.Name); ok {
+			if dst, k, mobile, ok := bl.markerValue(t); ok {
 				return dst, k, mobile, true
 			}
 			if d, variant, ok := bl.g.importedVariantAt(t, t.Name, t.Line, t.Col); ok && variant.kind == "bare" && irRetainedEnumKind(d) {
@@ -625,8 +625,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// `fakes.Quiet`: a marker named through its file's qualifier.
 			// A locally bound name is a value, never a qualifier
 			// (dottedTypeQualifier declines it).
-			if name, dotted := bl.dottedTypeQualifier(t); dotted {
-				if dst, k, mobile, ok := bl.markerValue(t, name); ok {
+			if _, dotted := bl.dottedTypeQualifier(t); dotted {
+				if dst, k, mobile, ok := bl.markerValue(t); ok {
 					return dst, k, mobile, true
 				}
 			}
@@ -671,23 +671,13 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		// irdistinct.go. Each declines silently, so a callee that is not one
 		// of them falls through to the call arm unchanged.
 		if fa, ok := t.Func.(*ast.FieldAccess); ok && fa.Field != nil {
-			// `Day.Hours(48)`: the constructor of a namespaced distinct, whose
-			// whole dotted name is the type's.
+			// `Day.Hours(48)`: the constructor of a namespaced distinct.
 			// `ids.UserId(3)`: a distinct named through its file's
-			// qualifier, which modulequaltype.go resolves by that spelling.
-			qualifier := ""
-			if owner, isType := fa.Object.(*ast.TypeIdent); isType {
-				qualifier = owner.Name
-			} else if owner, isIdent := ast.QualifierIdent(fa.Object); isIdent && !bl.namesLocal(owner) {
-				qualifier = owner.Name
-			}
-			if qualifier != "" {
-				name := qualifier + "." + fa.Field.Name
-				if d, found := bl.g.namedType(name); found && d.isDistinct {
-					ti := &ast.TypeIdent{Name: name, Line: fa.Line, Col: fa.Col}
-					if dst, k, mobile, ok := bl.distinctMake(t, ti); ok {
-						return dst, k, mobile, true
-					}
+			// qualifier. The member is the distinct the checker resolved
+			// it to, and a PascalCase function of an owner is not one.
+			if d := bl.g.typeDeclDef(bl.g.checkedRef(fa.Field.Line, fa.Field.Col)); d != nil && d.isDistinct {
+				if dst, k, mobile, ok := bl.distinctMakeAt(t, d); ok {
+					return dst, k, mobile, true
 				}
 			}
 		}
