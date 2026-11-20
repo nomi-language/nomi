@@ -327,15 +327,10 @@ func (g *gen) irBootRetain(fd *ast.FuncDef) {
 		g.dc.note("a boot result whose fields are not all retained values: " + app.nomi())
 		return
 	}
-	g.pushScope()
-	defer g.popScope()
 	params := make([]kind, len(fd.Params))
 	for i, p := range fd.Params {
 		k := g.typeOf(p.TypeAnnotation)
 		params[i] = k
-		if !ast.IsDiscardName(p.Name) {
-			g.bind(p.Name, local{k: k})
-		}
 	}
 	sig := irFuncSig{result: result, decl: fd, name: fd.Name, origin: irFromModule}
 	sh := g.irFuncShellWithCallee(fd, sig, params, g.irCalleeSym(fd, fd.Name))

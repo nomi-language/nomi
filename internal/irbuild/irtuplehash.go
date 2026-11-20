@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"maps"
 	"strconv"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -43,8 +42,8 @@ func (bl *irScalarBuilder) tupleHashCall(t *ast.Call) (v ir.Temp, k kind, mobile
 		if !isIdent {
 			return ir.NoTemp, kindInvalid, false, false, false
 		}
-		k, bound := bl.boundK[id.Name]
-		if !bound || !irStructuralBoxes(k) {
+		l, bound := bl.boundHere(id)
+		if !bound || !irStructuralBoxes(l.k) {
 			return ir.NoTemp, kindInvalid, false, false, false
 		}
 		st = bl.g.calleeOf(t).For
@@ -175,9 +174,6 @@ func (bl *irScalarBuilder) tupleHashOf(t *ast.Call, subj ir.Temp, sk kind, st an
 	recording, qualRecord := bl.recording, bl.qualRecord
 	bl.recording, bl.qualRecord = 0, nil
 	defer func() { bl.recording, bl.qualRecord = recording, qualRecord }()
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	line := t.Line
 	intOp := func(iface analysis.StdType, method string) analysis.Callee {
 		return bl.g.instanceFA().InterfaceCallee(iface, method, analysis.TypeInt)

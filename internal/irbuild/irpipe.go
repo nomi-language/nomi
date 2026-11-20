@@ -197,10 +197,7 @@ func (bl *irScalarBuilder) pipeTap(t *ast.Binary, r *ast.Tap) (ir.Temp, kind, bo
 	line, col := nodePos(t.Left)
 	key := bl.g.madeLocal()
 	held := bl.g.madeRead(fmt.Sprintf("|tap %d", src), key, line, col)
-	bl.bound[held.Name], bl.boundK[held.Name] = src, k
 	bl.declareKey(key, src, k)
-	defer delete(bl.bound, held.Name)
-	defer delete(bl.boundK, held.Name)
 	fnLine, fnCol := nodePos(r.Fn())
 	call := &ast.Call{Func: r.Fn(), Args: []ast.Node{held}, Line: fnLine, Col: fnCol}
 	defer bl.g.carryCall(call, bl.g.srcFA().Calls[r])()

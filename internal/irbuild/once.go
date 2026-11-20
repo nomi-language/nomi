@@ -168,7 +168,6 @@ func (g *gen) onceDecl(ob *ast.OnceBinding) {
 	g.result = d.k
 	defer func() { g.result = prevResult }()
 
-	g.pushScope()
 	produced, retained := g.irOnceLower(d)
 	if !retained {
 		g.unloweredBody(irDeclined{})
@@ -183,7 +182,6 @@ func (g *gen) onceDecl(ob *ast.OnceBinding) {
 		g.reject("once binding type mismatch",
 			d.nomi+" is "+d.k.nomi()+" but its value is "+produced.nomi(), ob)
 	}
-	g.popScope()
 }
 
 // refSiblingOnce lowers a resolved cross-file `once` read. Shared by the

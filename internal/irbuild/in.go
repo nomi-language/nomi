@@ -36,11 +36,8 @@ func (bl *irScalarBuilder) membership(t *ast.Binary) (ir.Temp, kind, bool, bool)
 	}
 	name := membershipValueName(t)
 	key := bl.g.madeLocal()
-	bl.bound[name], bl.boundK[name] = x, xk
 	bl.declareKey(key, x, xk)
 	defer func() {
-		delete(bl.bound, name)
-		delete(bl.boundK, name)
 	}()
 	// x may itself be a capture's `&1`, which holeSubst already reads as
 	// the capture's parameter; that reading comes back after the call.

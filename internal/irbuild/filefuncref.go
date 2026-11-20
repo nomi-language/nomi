@@ -224,9 +224,9 @@ func (bl *irScalarBuilder) wrapperRef(ref ast.Node, name string, params []kind, 
 	g := bl.g
 	at := g.irNodePos(ref)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
-	child := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	child := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, parent: bl}
 	line, col := calleeRefPos(ref)
 	call := &ast.Call{Func: ref, Line: line, Col: col}
 	for i, pk := range params {
@@ -235,9 +235,7 @@ func (bl *irScalarBuilder) wrapperRef(ref ast.Node, name string, params []kind, 
 			p += strconv.Itoa(i)
 		}
 		key := g.madeLocal()
-		child.bound[p] = g.irAddParam(f, ir.NewSymbol(p), pk)
-		child.boundK[p] = pk
-		child.declareKey(key, child.bound[p], pk)
+		child.declareKey(key, g.irAddParam(f, ir.NewSymbol(p), pk), pk)
 		call.Args = append(call.Args, g.madeRead(p, key, line, col))
 	}
 	// The function value passes its parameters in order.

@@ -50,7 +50,6 @@ package irbuild
 
 import (
 	"fmt"
-	"maps"
 	"strconv"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -220,7 +219,6 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			}
 			name := "$step" + strconv.Itoa(line) + "." + strconv.Itoa(col)
 			stepKey := bl.g.madeLocal()
-			bl.bound[name], bl.boundK[name] = v, k
 			bl.declareKey(stepKey, v, k)
 			callee = bl.g.madeRead(name, stepKey, line, col)
 		}
@@ -302,9 +300,6 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	bl.b.SetTerm(ir.NewJump(pos, lp.head.ID()))
 
 	// The callback body is its own lexical scope.
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	bl.b = lp.head
 	bl.markStmt(lam, ir.StmtIteration)
 	if irBodyWrites(lam.Body) {
@@ -325,11 +320,9 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	} else if p != nil && !ast.IsDiscardName(p.Name) {
 		// A discard name (`fn _u ->`) binds nothing in the body.
 		sym := ir.NewSymbol(p.Name)
-		bl.sh.syms[p.Name] = sym
 		param := ir.NewBind(bl.g.irNodePos(lam), bl.f.NewTemp(), state.Dst(), sym)
 		bl.b.Append(param)
 		bl.side(param.Dst(), irScalarSide{k: sk})
-		bl.bound[p.Name], bl.boundK[p.Name] = param.Dst(), sk
 		bl.declareKey(bl.g.paramKey(lam, 0), param.Dst(), sk)
 		if !synthetic {
 			// A named step's or a capture's state is no variable of the
@@ -354,11 +347,9 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			continue
 		}
 		sym := ir.NewSymbol(extra.Name)
-		bl.sh.syms[extra.Name] = sym
 		param := ir.NewBind(bl.g.irNodePos(extra.Default), bl.f.NewTemp(), v, sym)
 		bl.b.Append(param)
 		bl.side(param.Dst(), irScalarSide{k: k})
-		bl.bound[extra.Name], bl.boundK[extra.Name] = param.Dst(), k
 		bl.declareLocal(extra.Line, extra.Col, param.Dst(), k)
 		bl.declareBindAt(param, k, extra.Line, extra.Col)
 	}
@@ -597,9 +588,6 @@ func (bl *irScalarBuilder) loopGuard(t *ast.If, lp *irLoopBuild) bool {
 		return false
 	}
 	next := bl.f.NewBlock(bl.g.irNodePos(t), "next")
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	if t.CondPattern != nil {
 		// `if Some(v) = e { break v }`: the pattern's test, binding its
 		// names on the arm's path, as a pattern `if` region does.

@@ -225,7 +225,7 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 // leaves the hidden slots after g's own out. t otherwise.
 func (bl *irScalarBuilder) partialOverEntry(t *ast.Call) *ast.Call {
 	id, direct := t.Func.(*ast.Ident)
-	if !direct || !bl.isLocalCallable(id.Name) {
+	if !direct || !bl.isLocalCallable(id) {
 		return t
 	}
 	v, _, _, ok := bl.lower(id)
@@ -238,7 +238,6 @@ func (bl *irScalarBuilder) partialOverEntry(t *ast.Call) *ast.Call {
 	}
 	name := "%entry" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + id.Name
 	key := bl.g.madeLocal()
-	bl.bound[name], bl.boundK[name] = plan.entry, plan.entryKind
 	bl.declareKey(key, plan.entry, plan.entryKind)
 	return &ast.Call{Func: bl.g.madeRead(name, key, id.Line, id.Col), Args: t.Args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
 }
@@ -609,7 +608,7 @@ type partialSlots struct {
 // partialCalleeOrder is the order a call of the partial's callee fills the
 // slots it omits: a function value's group order, or the slots' own.
 func (bl *irScalarBuilder) partialCalleeOrder(t *ast.Call, n int) []int {
-	if callee, direct := t.Func.(*ast.Ident); direct && bl.isLocalCallable(callee.Name) {
+	if callee, direct := t.Func.(*ast.Ident); direct && bl.isLocalCallable(callee) {
 		if v, _, _, ok := bl.lower(callee); ok {
 			if plan := bl.callablePlan(v); plan != nil && plan.group != nil && len(plan.group.params) == n {
 				return plan.group.fillOrder()
@@ -684,7 +683,7 @@ func slotsBefore(order []int, slot int) []int {
 // supplier reads as it reads an open one.
 func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param, sig *fnSig, slot int, kinds []kind, filled []bool, openName []string, openKey []analysis.Pos, calleeOrder []int) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
 	callee, direct := t.Func.(*ast.Ident)
-	value := direct && bl.isLocalCallable(callee.Name)
+	value := direct && bl.isLocalCallable(callee)
 	if sig == nil && !value {
 		sig = bl.partialMonoSig(t)
 	}
@@ -780,7 +779,7 @@ func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param,
 // this file, whose defaults callDefaults evaluates in its own scope.
 func (bl *irScalarBuilder) partialCallee(t *ast.Call) ([]ast.Param, []kind, *fnSig, bool) {
 	callee, direct := t.Func.(*ast.Ident)
-	if direct && bl.isLocalCallable(callee.Name) {
+	if direct && bl.isLocalCallable(callee) {
 		v, fk, _, ok := bl.lower(callee)
 		if !ok {
 			return nil, nil, nil, false
@@ -834,7 +833,7 @@ func (bl *irScalarBuilder) partialCalleeRecorded(t *ast.Call, kinds []kind) ([]a
 		// the same position and over the same arguments, so it has the
 		// same record.
 		over := &ast.Call{Func: rec.Callee.Copy, Args: t.Args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
-		if id, stillLocal := over.Func.(*ast.Ident); !stillLocal || !bl.isLocalCallable(id.Name) {
+		if id, stillLocal := over.Func.(*ast.Ident); !stillLocal || !bl.isLocalCallable(id) {
 			return bl.partialCallee(over)
 		}
 	}
@@ -1090,15 +1089,13 @@ func (g *gen) calleeDecl(callee ast.Node) ast.Node {
 	return sym.Node
 }
 
-// isLocalCallable reports whether name is a function value this body or an
-// enclosing one binds, which a call reaches through the value.
-func (bl *irScalarBuilder) isLocalCallable(name string) bool {
-	for scope := bl; scope != nil; scope = scope.parent {
-		if k, bound := scope.boundK[name]; bound {
-			return k.tag == tagFunc
-		}
-	}
-	return false
+// isLocalCallable reports whether id reads a function value this body or
+// an enclosing one binds in a temporary, which a call reaches through the
+// value: not a parameter of the function, whose callee the checker's
+// record names.
+func (bl *irScalarBuilder) isLocalCallable(id *ast.Ident) bool {
+	l, held := bl.heldLocal(id)
+	return held && l.temp != ir.NoTemp && l.k.tag == tagFunc
 }
 
 // irClosedLiteral is a default that names nothing: a scalar literal, or its

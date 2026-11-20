@@ -933,17 +933,11 @@ func (bl *irScalarBuilder) fieldDefault(at ast.Node, d *typeDef, f *fieldDef) (i
 // declDefault lowers a declared default expression with the local scopes
 // hidden, forced when impure, and coerced to the field's kind.
 func (bl *irScalarBuilder) declDefault(deflt ast.Node, want kind) (ir.Temp, bool) {
-	bound, boundK, parent, syms := bl.bound, bl.boundK, bl.parent, bl.sh.syms
-	locals, declared := bl.locals, bl.sh.declared
-	bl.bound, bl.boundK, bl.parent, bl.sh.syms = map[string]ir.Temp{}, map[string]kind{}, nil, map[string]*ir.Symbol{}
-	bl.locals, bl.sh.declared = nil, nil
-	saved := bl.g.scopes
-	bl.g.scopes = []map[string]local{{}}
+	parent, locals, declared := bl.parent, bl.locals, bl.sh.declared
+	bl.parent, bl.locals, bl.sh.declared = nil, nil, nil
 	// Typed by the field, so `Maybe.None` or `None` is the field's Maybe.
 	v, k, mobile, ok := bl.lowerTypedOperand(deflt, want)
-	bl.g.scopes = saved
-	bl.bound, bl.boundK, bl.parent, bl.sh.syms = bound, boundK, parent, syms
-	bl.locals, bl.sh.declared = locals, declared
+	bl.parent, bl.locals, bl.sh.declared = parent, locals, declared
 	if !ok {
 		return ir.NoTemp, false
 	}

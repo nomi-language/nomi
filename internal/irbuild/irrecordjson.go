@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"maps"
 	"strconv"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -63,8 +62,8 @@ func (bl *irScalarBuilder) recordJsonCallArg(t *ast.Call) bool {
 	if !isIdent {
 		return false
 	}
-	k, bound := bl.boundK[id.Name]
-	return bound && irRetainedRecordKind(k)
+	l, bound := bl.boundHere(id)
+	return bound && irRetainedRecordKind(l.k)
 }
 
 // recordToJsonCall lowers `ToJson.to_json(x)`, or `ToJson.to_json_field(x)`
@@ -191,9 +190,6 @@ func (bl *irScalarBuilder) recordToJsonOf(t *ast.Call, subj ir.Temp, sk kind, st
 	recording, qualRecord := bl.recording, bl.qualRecord
 	bl.recording, bl.qualRecord = 0, nil
 	defer func() { bl.recording, bl.qualRecord = recording, qualRecord }()
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 
 	pos := bl.g.irNodePos(t)
 	// Each field's JSON in the record's order: a Json, or for an optional
@@ -411,9 +407,6 @@ func (bl *irScalarBuilder) recordFromJsonOf(t *ast.Call, json ir.Temp, jk kind, 
 	recording, qualRecord := bl.recording, bl.qualRecord
 	bl.recording, bl.qualRecord = 0, nil
 	defer func() { bl.recording, bl.qualRecord = recording, qualRecord }()
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 
 	pos := bl.g.irNodePos(t)
 	if jk.tag != tagNamed || jk.def == nil {

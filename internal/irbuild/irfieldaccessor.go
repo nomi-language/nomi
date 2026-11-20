@@ -28,9 +28,9 @@ func (bl *irScalarBuilder) fieldAccessor(t *ast.FieldAccessor) (ir.Temp, kind, b
 	irHeldOperand(pk, "a field accessor's subject")
 	at := bl.g.irNodePos(t)
 	f := ir.NewFunc(at, t.Spelling())
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
-	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl}
 	// The parameter has no name in the source, and no Nomi code names it.
 	cur := bl.g.irAddParam(f, ir.NewSymbol("arg0"), pk)
 	k := pk

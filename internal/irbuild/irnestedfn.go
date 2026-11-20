@@ -44,9 +44,6 @@ func (bl *irScalarBuilder) nestedFunc(fd *ast.FuncDef) bool {
 			return no("a parameter without an annotation")
 		}
 	}
-	if _, shadows := bl.g.lookup(fd.Name); shadows || bl.bound[fd.Name] != ir.NoTemp {
-		return no("a name already bound: " + fd.Name)
-	}
 	if len(fd.TypeParams) != 0 {
 		return bl.genericNestedFunc(fd)
 	}
@@ -104,10 +101,9 @@ func (bl *irScalarBuilder) nestedInstance(fd *ast.FuncDef, local madeName) bool 
 	} else if funcResult(fk) != kindUnit {
 		return no("an unannotated result that is not Unit")
 	}
-	bind := ir.NewBind(bl.g.irPos(fd.Line, fd.Col), bl.f.NewTemp(), val, bl.sh.localSym(name))
+	bind := ir.NewBind(bl.g.irPos(fd.Line, fd.Col), bl.f.NewTemp(), val, ir.NewSymbol(name))
 	bl.b.Append(bind)
 	bl.side(bind.Dst(), irScalarSide{k: fk})
-	bl.bound[name], bl.boundK[name] = bind.Dst(), fk
 	bl.declareKey(local.key, bind.Dst(), fk)
 	bl.declareBind(bind, fk)
 	return true
@@ -489,10 +485,9 @@ func (bl *irScalarBuilder) recursiveNestedFunc(fd *ast.FuncDef, lam *ast.Lambda,
 		bl.g.dc.note("a recursive nested fn: its body is outside the lambda shape: " + fd.Name)
 		return false
 	}
-	bind := ir.NewBind(bl.g.irPos(fd.Line, fd.Col), bl.f.NewTemp(), val, bl.sh.localSym(name))
+	bind := ir.NewBind(bl.g.irPos(fd.Line, fd.Col), bl.f.NewTemp(), val, ir.NewSymbol(name))
 	bl.b.Append(bind)
 	bl.side(bind.Dst(), irScalarSide{k: fk})
-	bl.bound[name], bl.boundK[name] = bind.Dst(), fk
 	bl.declareKey(local.key, bind.Dst(), fk)
 	bl.declareBind(bind, fk)
 	return true

@@ -122,7 +122,8 @@ func (bl *irScalarBuilder) isNeverOperand(n ast.Node) bool {
 	case *ast.Todo, *ast.Unreachable:
 		return true
 	case *ast.Ident:
-		return bl.localKindOf(t.Name) == kindNever
+		l, held := bl.heldLocal(t)
+		return held && l.k == kindNever
 	case *ast.Call:
 		if k, recorded := bl.g.recordedKind(n); recorded && k == kindNever {
 			return true
@@ -139,20 +140,6 @@ func (bl *irScalarBuilder) isNeverOperand(n ast.Node) bool {
 // too, whatever type the checker gave the call.
 func (bl *irScalarBuilder) isNeverLedCall(call *ast.Call) bool {
 	return len(call.Args) > 0 && bl.neverCalleeIsName(call.Func) && bl.isNeverOperand(call.Args[0])
-}
-
-// localKindOf is the kind of the local name reads, or kindInvalid when name
-// is not a local: bound in this body or an enclosing one, or a parameter.
-func (bl *irScalarBuilder) localKindOf(name string) kind {
-	for scope := bl; scope != nil; scope = scope.parent {
-		if k, bound := scope.boundK[name]; bound {
-			return k
-		}
-	}
-	if l, bound := bl.g.lookup(name); bound {
-		return l.k
-	}
-	return kindInvalid
 }
 
 // lowerNever lowers an operand isNeverOperand accepted at kindNever.

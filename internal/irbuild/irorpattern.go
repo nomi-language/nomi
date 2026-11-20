@@ -41,17 +41,9 @@ type irOrJoin struct {
 func (bl *irScalarBuilder) orPatternTest(p *ast.OrPattern, value ir.Temp, k kind, next *ir.Block) bool {
 	outer := bl.orJoin
 	join := &irOrJoin{temps: map[string]ir.Temp{}, kinds: map[string]kind{}}
-	scope := bl.saveScope()
-	defer func() {
-		bl.orJoin = outer
-		bl.restoreScope(scope)
-	}()
+	defer func() { bl.orJoin = outer }()
 	arm := bl.f.NewBlock(bl.g.irNodePos(p), "or matched")
 	for i, alt := range p.Alternatives {
-		// Each alternative sees the names in scope before the pattern, as a
-		// map key in it must, and never an earlier alternative's.
-		bl.restoreScope(scope)
-		bl.cloneScope()
 		failed := next
 		if i+1 < len(p.Alternatives) {
 			failed = bl.f.NewBlock(bl.g.irNodePos(p.Alternatives[i+1]), "or alternative")
@@ -74,7 +66,6 @@ func (bl *irScalarBuilder) orPatternTest(p *ast.OrPattern, value ir.Temp, k kind
 		bl.b = failed
 	}
 	bl.orJoin = outer
-	bl.restoreScope(scope)
 	bl.b = arm
 	if join.mismatch != "" {
 		bl.g.dc.note("an `or` pattern whose alternatives bind " + join.mismatch + " at two kinds")
@@ -103,5 +94,4 @@ func (bl *irScalarBuilder) orJoinCopy(at ast.Node, name string, part ir.Temp, k 
 		j.mismatch = name
 	}
 	bl.b.Append(ir.NewCopy(bl.g.irNodePos(at), t, part))
-	bl.bound[name], bl.boundK[name] = t, k
 }

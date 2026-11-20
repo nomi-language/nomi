@@ -465,11 +465,11 @@ func (bl *irScalarBuilder) declineReason(n ast.Node) string {
 		}
 		return "an arithmetic operand or its kind"
 	case *ast.Ident:
-		if _, held := bl.bound[t.Name]; held {
+		l, held := bl.heldLocal(t)
+		switch {
+		case held && l.temp != ir.NoTemp:
 			return "a bound name (unreachable)"
-		}
-		l, bound := bl.g.lookup(t.Name)
-		if !bound {
+		case !held:
 			return "an ident bound nowhere this builder can see"
 		}
 		return "an ident kind outside the domain: " + l.k.nomi()
@@ -497,7 +497,7 @@ func (bl *irScalarBuilder) declineReason(n ast.Node) string {
 		}
 		switch o := t.Object.(type) {
 		case *ast.Ident:
-			if l, bound := bl.g.lookup(o.Name); bound {
+			if l, held := bl.heldLocal(o); held {
 				return "a field access on a local of kind " + l.k.nomi() + ": ." + name
 			}
 			return "a field access on an unbound name " + o.Name + ": ." + name

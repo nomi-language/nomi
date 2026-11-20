@@ -45,11 +45,9 @@ func (bl *irScalarBuilder) patternBinding(at ast.Node, name string, part ir.Temp
 	// Pattern declarations belong to this arm, including when they shadow an
 	// enclosing declaration. Its caller owns the cloned lexical symbol tables.
 	sym := ir.NewSymbol(name)
-	bl.sh.syms[name] = sym
 	bind := ir.NewBind(bl.g.irNodePos(at), bl.f.NewTemp(), part, sym)
 	bl.b.Append(bind)
 	bl.side(bind.Dst(), irScalarSide{k: k})
-	bl.bound[name], bl.boundK[name] = bind.Dst(), k
 	line, col, written := irBindingSite(at, name)
 	key := analysis.Pos{Line: line, Col: col}
 	if !written {

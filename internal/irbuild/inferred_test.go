@@ -111,7 +111,6 @@ end
 		t.Fatalf("analyze: %v", err)
 	}
 	g := &gen{nomiPath: "main.nomi", fa: p.Modules[0].FA, funcs: map[string]*fnSig{}, types: map[string]*typeDef{}, ifaces: map[string]*ifaceDef{}}
-	g.pushScope()
 	g.buildTypes(p.Modules[0].Nodes)
 
 	// The annotation path and the projection path, run over the same

@@ -173,14 +173,14 @@ func (g *gen) irOnceCellLower(decl *ast.OnceBinding, k kind, sym *ir.Symbol, nam
 	}
 	at := g.irNodePos(decl)
 	f := ir.NewFunc(at, "once "+name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	sh.result = f.NewTemp()
 	sh.slot = ir.NewSlot(at, sh.result, g.irTypeOf(k))
 	sh.entry.Append(sh.slot)
 	// The value a `noun` declaration expanded into keeps its name's position
 	// and has the value it was given in the synthesized band.
-	bl := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, returnKind: k, bound: map[string]ir.Temp{}, boundK: map[string]kind{},
+	bl := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry, returnKind: k,
 		synthesized: decl.Expansion != nil}
 	bl.openWithScope(true)
 	if !bl.leading(lead) {

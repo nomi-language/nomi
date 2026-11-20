@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
-	"maps"
 )
 
 // guardReturn retains a function's conditional exit. The false edge
@@ -40,9 +39,6 @@ func (bl *irScalarBuilder) guardReturn(t *ast.If) bool {
 	next := bl.f.NewBlock(bl.g.irNodePos(t), "next")
 	br := ir.NewBranch(bl.g.irNodePos(t.Cond), cond, arm.ID(), next.ID())
 	bl.b.SetTerm(br)
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	bl.b = arm
 	// Every path through the arm leaves the activation, which restores
 	// what a `with` in it replaced.

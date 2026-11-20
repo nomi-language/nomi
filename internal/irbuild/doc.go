@@ -170,12 +170,15 @@
 // A read the body holds no local for inside a closure is captured from the
 // enclosing body (`capture`), once per closure for each local key, or, for
 // what no body binds (a function read as a value), per declaration
-// (`captureKey`). A written read with no reference, or of a local no body
-// holds, fails the lowering (`readWithoutKey`). Under substVerify
-// `verifyLocalKey` holds each read's answer to the builder's bindings of
-// its name (`bound`, a capture, `g.lookup`): the same temporary, or a
-// parameter of the name at the same kind, and no binding for a read of a
-// `once` or a function.
+// (`captureKey`). Nothing else finds a local: the builder keeps no table of
+// names, and a scope's end restores nothing, since a read can only find the
+// declaration the checker resolved it to. So the checker's References are
+// the one source of what a read names, and a written read with no
+// reference, or of a local no body holds, fails the lowering
+// (`readWithoutKey`), in every binary. A local's name is data: its debug
+// variable carries it (`declareVar`, `declareBind`, `declareCapture`), and
+// each declaration has an `ir.Symbol` of its own, a parameter's held with
+// its local (`irLocal.sym`) for the reads that name it.
 //
 // # Calls
 //

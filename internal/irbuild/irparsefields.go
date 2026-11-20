@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"maps"
 	"strconv"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -145,10 +144,6 @@ func (bl *irScalarBuilder) parseFieldsOf(t *ast.Call, k kind) (ir.Temp, kind, bo
 	bl.side(slot, irScalarSide{k: mk})
 	cont := bl.f.NewBlock(pos, "fields read")
 	failed := bl.f.NewBlock(pos, "a field does not parse")
-
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 
 	vals := make([]ir.Temp, len(k.comp.parts))
 	for i, part := range k.comp.parts {

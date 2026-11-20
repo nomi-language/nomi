@@ -3,7 +3,6 @@ package irbuild
 import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
-	"maps"
 )
 
 // blockValue lowers a block used as an operand (`pick({ 5 })`): its leading
@@ -20,9 +19,6 @@ func (bl *irScalarBuilder) blockValue(block *ast.Block, want kind) (ir.Temp, kin
 	defer bl.keepOpenDefers()()
 	defer bl.g.enterBlockTypes(block)()
 	lead, tail := bl.g.irScalarBlock(block)
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	scope := bl.openDeferScope(block)
 	ws := bl.openWithScope(false)
 	if !bl.leading(lead) {
@@ -67,9 +63,6 @@ func (bl *irScalarBuilder) blockBinding(block *ast.Block, want kind) bool {
 	defer bl.keepOpenDefers()()
 	defer bl.g.enterBlockTypes(block)()
 	lead, tail := bl.g.irScalarBlock(block)
-	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
-	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
-	defer func() { bl.bound, bl.boundK, bl.sh.syms = bound, boundK, syms }()
 	scope := bl.openDeferScope(block)
 	ws := bl.openWithScope(false)
 	if !bl.leading(lead) {

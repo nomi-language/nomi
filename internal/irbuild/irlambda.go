@@ -169,9 +169,9 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	}
 	at := bl.g.irNodePos(t)
 	f := ir.NewFunc(at, "lambda")
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
+	sh := &irFuncShell{fn: f, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
-	child = &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
+	child = &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl}
 	child.root = t
 	why = "a lambda parameter pattern"
 	var tries []irPendingTry
@@ -210,7 +210,6 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			continue
 		}
 		if !ast.IsDiscardName(p.Name) {
-			child.bound[p.Name], child.boundK[p.Name] = temp, params[i]
 			child.declareKey(bl.g.paramKey(t, s), temp, params[i])
 			child.declareVar(p.Name, temp, params[i], p.Line, p.Col)
 		}
@@ -228,7 +227,6 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 				return no()
 			}
 			if !ast.IsDiscardName(p.Name) {
-				child.bound[p.Name], child.boundK[p.Name] = v, k
 				child.declareKey(bl.g.paramKey(t, len(params)+j), v, k)
 				child.declareVar(p.Name, v, k, p.Line, p.Col)
 			}
@@ -240,10 +238,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	self := supplier < 0 && bl.recursive != nil && bl.recursive.lam == t
 	if self {
 		r := bl.recursive
-		temp := bl.g.irAddParam(f, sh.localSym(r.name), r.k)
-		if _, shadowed := child.bound[r.name]; !shadowed {
-			child.bound[r.name], child.boundK[r.name] = temp, r.k
-		}
+		temp := bl.g.irAddParam(f, ir.NewSymbol(r.name), r.k)
 		// The body's reads of the fn's name resolve to its declaration,
 		// or an instance's, which in the body is this parameter.
 		child.declareKey(r.key, temp, r.k)
@@ -458,7 +453,6 @@ func (bl *irScalarBuilder) captureKeyOf(t *ast.Ident, key analysis.Pos, local bo
 func (bl *irScalarBuilder) capture(t *ast.Ident, key analysis.Pos, local bool) (ir.Temp, kind, bool, bool) {
 	ck := bl.captureKeyOf(t, key, local)
 	if held, ok := bl.captured[ck]; ok {
-		bl.bound[t.Name], bl.boundK[t.Name] = held.temp, held.k
 		if local {
 			bl.declareKey(key, held.temp, held.k)
 		}
@@ -475,13 +469,12 @@ func (bl *irScalarBuilder) capture(t *ast.Ident, key analysis.Pos, local bool) (
 	if !ok || !irCallableValueKind(k) {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	dst := bl.g.irAddParam(bl.f, bl.sh.localSym(t.Name), k)
+	dst := bl.g.irAddParam(bl.f, ir.NewSymbol(t.Name), k)
 	bl.captures = append(bl.captures, src)
 	if bl.captured == nil {
 		bl.captured = map[captureKey]irLambdaCapture{}
 	}
 	bl.captured[ck] = irLambdaCapture{temp: dst, k: k, src: src, name: t.Name}
-	bl.bound[t.Name], bl.boundK[t.Name] = dst, k
 	if local {
 		bl.declareKey(key, dst, k)
 	}
@@ -541,7 +534,7 @@ func (bl *irScalarBuilder) capturedPlan(temp ir.Temp) *irLambdaPlan {
 		if outer.entryGroup != nil {
 			// A partial's entry and its suppliers are closures of the
 			// parent's graph too.
-			plan.entry = bl.g.irAddParam(bl.f, bl.sh.localSym(name+"\x00entry"), outer.entryKind)
+			plan.entry = bl.g.irAddParam(bl.f, ir.NewSymbol(name+"\x00entry"), outer.entryKind)
 			bl.captures = append(bl.captures, outer.entry)
 			plan.entryGroup = bl.captureGroup(outer.entryGroup, name+"\x00entrydefault")
 			// Held by a name no program spells, so a partial over the
@@ -571,7 +564,7 @@ func (bl *irScalarBuilder) captureGroup(outer *irLambdaGroup, prefix string) *ir
 		// A supplier takes the parameters before its slot in the group's
 		// fill order and answers the slot's value.
 		sk := outer.supplierKind(bl.g, i)
-		dst := bl.g.irAddParam(bl.f, bl.sh.localSym(prefix+strconv.Itoa(i)), sk)
+		dst := bl.g.irAddParam(bl.f, ir.NewSymbol(prefix+strconv.Itoa(i)), sk)
 		bl.captures = append(bl.captures, s)
 		group.suppliers[i] = dst
 	}

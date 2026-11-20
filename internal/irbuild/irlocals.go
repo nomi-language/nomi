@@ -1,8 +1,6 @@
 package irbuild
 
 import (
-	"fmt"
-
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
@@ -35,6 +33,33 @@ func (bl *irScalarBuilder) declareKey(key analysis.Pos, t ir.Temp, k kind) {
 		bl.locals = map[analysis.Pos]irLocal{}
 	}
 	bl.locals[key] = irLocal{temp: t, k: k}
+}
+
+// heldLocal is the local id reads, as this body or an enclosing one holds
+// it (readKey, localAt), and whether id reads one.
+func (bl *irScalarBuilder) heldLocal(id *ast.Ident) (irLocal, bool) {
+	key, local, _ := bl.readKey(id)
+	if !local {
+		return irLocal{}, false
+	}
+	for scope := bl; scope != nil; scope = scope.parent {
+		if l, held := scope.localAt(key); held {
+			return l, true
+		}
+	}
+	return irLocal{}, false
+}
+
+// boundHere is the local id reads when this body holds it in a temporary:
+// a binding, a pattern's name, a capture, and not a parameter of the
+// function.
+func (bl *irScalarBuilder) boundHere(id *ast.Ident) (irLocal, bool) {
+	key, local, _ := bl.readKey(id)
+	if !local {
+		return irLocal{}, false
+	}
+	l, held := bl.localAt(key)
+	return l, held && l.temp != ir.NoTemp
 }
 
 // madeLocal is a fresh key for a local the builder declares, which no
@@ -122,58 +147,4 @@ func (bl *irScalarBuilder) localAt(pos analysis.Pos) (irLocal, bool) {
 	}
 	l, param := bl.sh.declared[pos]
 	return l, param
-}
-
-// readRoute is how identRead found the value a name holds.
-type readRoute int
-
-const (
-	// readBound: a local this body holds (localAt), or what no body binds
-	// that this closure captured already.
-	readBound readRoute = iota
-	// readCaptured: a capture this read made, of the enclosing body's
-	// value.
-	readCaptured
-	// readParam: a parameter of the function being lowered.
-	readParam
-	// readModule: a `once` or a function, nothing a body binds.
-	readModule
-	// readRecorded: the instance of a generic nested fn the checker's
-	// record names.
-	readRecorded
-)
-
-// verifyLocalKey fails, under substVerify, when the value identRead found
-// for t by its key (route, v at kind k) is not what the builder's bindings
-// of t's name hold: the temporary this body bound the name to, or for a
-// parameter the parameter of that name at the same kind, and no binding of
-// the name at all for a read of a `once` or a function.
-func (bl *irScalarBuilder) verifyLocalKey(t *ast.Ident, v ir.Temp, k kind, route readRoute) {
-	g := bl.g
-	if !substVerify || g.srcFA() == nil || route == readRecorded {
-		return
-	}
-	held, bound := bl.bound[t.Name]
-	var agree bool
-	switch route {
-	case readBound, readCaptured:
-		agree = bound && held == v && bl.boundK[t.Name] == k || route == readCaptured && k == kindUnit
-		for _, c := range bl.captured {
-			// A capture an arm's scope dropped the name of: the name
-			// captures it again, as the same parameter.
-			agree = agree || c.name == t.Name && c.temp == v && c.k == k
-		}
-	case readParam:
-		l, param := g.lookup(t.Name)
-		agree = !bound && param && l.k == k
-	default:
-		_, param := g.lookup(t.Name)
-		agree = !bound && !(bl.parent == nil && !bl.defaultScope && param)
-	}
-	if agree {
-		return
-	}
-	key, local, _ := bl.readKey(t)
-	g.calleeMismatch(t.Line, t.Col, fmt.Sprintf("the builder reads `%s` by its key %d:%d (local %v, made %v, route %d) as %d at %s, and its bindings of the name hold %d (bound %v)",
-		t.Name, key.Line, key.Col, local, g.unchecked[t], route, v, k.nomi(), held, bound))
 }
