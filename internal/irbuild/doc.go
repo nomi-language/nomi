@@ -871,10 +871,12 @@
 // function, patternBindingStmt, lowers a PatternBinding, `Pattern = value`
 // with or without an `else` (`(a, _) = v`, `{x:, y: b} = v`, `Meters(n) =
 // d`, `Ok(n) = r else return`). Its pattern is tested by patternValueTest
-// as a `case` arm's pattern is, and binds its names as the arm does. A head
-// that names a subtype (`Port(n)`, spec §4 *Subtypes*), which the checker
-// records as the type the pattern matches, binds the value itself: a
-// subtype's value is its base's.
+// as a `case` arm's pattern is, and binds its names as the arm does;
+// patternAssert tests `assert P = v`'s pattern the same way, with an
+// assertion failure where the binding has a NoMatch. A head that names a
+// subtype (`Port(n)`, spec §4 *Subtypes*), which the checker records as
+// the type the pattern matches, binds the value itself: a subtype's value
+// is its base's.
 //
 // The domain guards that remain ask what the entry did not hold: a kind
 // joined from operands that differ (a map literal's entries), an instance
