@@ -30,7 +30,7 @@
 // WebAssembly target too; `--web`'s image, nomi.d.ts and locale files come
 // from the wrapper. A bound package that does not build for the target is
 // reported at its `gopkg` with the import chain. A Go binding carries no
-// capability class: Go's build decides.
+// effect class: Go's build decides.
 //
 // `nomi run --web` (run_web.go) serves the generated files from a
 // temporary directory and the static files in place, on localhost. It polls

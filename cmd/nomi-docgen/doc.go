@@ -63,7 +63,7 @@
 // Each `//!` prompt on a public entry is written as a live editor,
 // `<pre data-nomi-stdlib-module><code class="language-nomi-test">`, which
 // the tour's worker runs through nomiRunStdlibTest (vmhost.StdlibReference)
-// when it scrolls into view. A prompt that reaches a capability class the
+// when it scrolls into view. A prompt that reaches an effect class the
 // browser lacks (promptClassifier, browser.go) is written instead as a
 // plain `language-nomi` block carrying data-nomi-browser-lacks, with a line
 // under it saying why and that `nomi test` runs it; the client only
@@ -73,7 +73,7 @@
 // browser build sends it through fetch.
 //
 // Docgen loads each module's lowered tests once (vmhost.LoadEmbeddedStdlib)
-// and walks from the prompt's own case (Program.TestCapabilityUses), the
+// and walks from the prompt's own case (Program.TestClassUses), the
 // walk `nomi build --target js/wasm` refuses a program by. The walk counts
 // what a prompt could reach, which is wider than what it does: a call
 // through an interface reaches every impl, and a crossing a fake answers on

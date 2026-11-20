@@ -94,30 +94,30 @@ const (
 	Outside
 )
 
-// ClassFiles is the capability class of a function that reads or writes the
+// ClassFiles is the effect class of a function that reads or writes the
 // file system. A js/wasm module lacks it.
 const ClassFiles = "files"
 
-// ClassProcesses is the capability class of a function that starts a
+// ClassProcesses is the effect class of a function that starts a
 // program. A js/wasm or wasip1 module lacks it.
 const ClassProcesses = "processes"
 
-// ClassNetwork is the capability class of a function that reaches the
+// ClassNetwork is the effect class of a function that reaches the
 // network as an HTTP client: a browser has it through fetch, and wasip1
 // does not.
 const ClassNetwork = "network"
 
-// ClassConnect is the capability class of a function that opens a
+// ClassConnect is the effect class of a function that opens a
 // connection or asks a name resolver itself, below HTTP: std/net's dial
 // and lookups, std/tls's dial. A js/wasm or wasip1 module lacks it, since
 // a browser offers a program only fetch.
 const ClassConnect = "connect"
 
-// ClassListen is the capability class of a function that accepts network
+// ClassListen is the effect class of a function that accepts network
 // connections, as a server does. A js/wasm or wasip1 module lacks it.
 const ClassListen = "listen"
 
-// Classes is the capability class of every host function that has one, by
+// Classes is the effect class of every host function that has one, by
 // its key.
 func Classes() map[string]string {
 	out := map[string]string{}

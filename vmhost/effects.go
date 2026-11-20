@@ -24,7 +24,7 @@ import (
 	"golang.org/x/mod/modfile"
 )
 
-// Capability classes and the targets that lack them.
+// Effect classes and the targets that lack them.
 //
 // Every std host function that acts outside the machine in a way some
 // target cannot carries a class on its binding row (stdlibbindings.Classes):
@@ -32,7 +32,7 @@ import (
 // walks what the program reaches, as it does to prune the image, and
 // refuses a target that lacks a class a reached call needs, naming each
 // call. The tour's stdlib reference pages walk each `//!` prompt the same
-// way (TestCapabilityUses) and show one that reaches a class the browser
+// way (TestClassUses) and show one that reaches a class the browser
 // lacks as code it does not run. The walk
 // over-approximates (a call in a branch the program never takes counts), so
 // `--allow-unsupported <class>` builds anyway; such a call then answers
@@ -100,7 +100,7 @@ import (
 // self and deps hold the same names, held beside nomi.toml's, and each
 // call over them is reported again, as the host's.
 //
-// CapabilityUses keeps its own report: it lifts each classed crossing to
+// ClassUses keeps its own report: it lifts each classed crossing to
 // the first call outside std on the path the walk first took, so a std
 // function two sites reach is reported once, where EffectCalls reports
 // each site. Building one on the other would change the target check's
@@ -123,7 +123,7 @@ const ClassConnect = stdlibbindings.ClassConnect
 // ClassListen is the class of a function that accepts network connections.
 const ClassListen = stdlibbindings.ClassListen
 
-// TargetLacks is the capability classes a build for goos/goarch cannot
+// TargetLacks is the effect classes a build for goos/goarch cannot
 // provide, sorted: a WebAssembly module, for the browser or for WASI,
 // cannot start a process.
 func TargetLacks(goos, goarch string) []string {
@@ -151,15 +151,15 @@ const WebFilesNote = `nomi build --web: this program uses files; in the browser 
 // Uses reports whether the program's reachable code calls a host function
 // of class, counting the exported functions when withExports is set.
 func (p *Program) Uses(class string, withExports bool) bool {
-	return slices.ContainsFunc(p.CapabilityUses(withExports), func(u CapabilityUse) bool { return u.Class == class })
+	return slices.ContainsFunc(p.ClassUses(withExports), func(u ClassUse) bool { return u.Class == class })
 }
 
-// CapabilityUse is one call a program's reachable code makes to a host
-// function of a capability class, reported at the program's own call that
+// ClassUse is one call a program's reachable code makes to a host
+// function of an effect class, reported at the program's own call that
 // reaches it: a crossing inside the standard library is reported at the
 // call of the std function that leads to it (`fs.read_text(path)` in
 // `main`), not inside std.
-type CapabilityUse struct {
+type ClassUse struct {
 	// Class is the function's class (ClassFiles).
 	Class string
 	// Crossing is the host function's key (`std::fs::host.read_text`, the
@@ -177,25 +177,25 @@ type CapabilityUse struct {
 	Chain []string
 }
 
-// CapabilityUses is every call to a host function with a capability class
+// ClassUses is every call to a host function with an effect class
 // that the program reaches from main, the boot and, when withExports is
 // set, each exported function: what BuildImage or BuildExportsImage would
 // keep. Call it on a program that builds.
-func (p *Program) CapabilityUses(withExports bool) []CapabilityUse {
+func (p *Program) ClassUses(withExports bool) []ClassUse {
 	roots, boots, _ := p.reachRoots(Roots{Exports: withExports})
-	return p.capabilityUsesFrom(roots, boots)
+	return p.classUsesFrom(roots, boots)
 }
 
-// TestCapabilityUses is CapabilityUses for the entry's test cases opts
-// selects: every call to a host function with a capability class that
+// TestClassUses is ClassUses for the entry's test cases opts
+// selects: every call to a host function with an effect class that
 // those tests, with their group's boot, reach. Call it on a program that
 // loads.
-func (p *Program) TestCapabilityUses(opts TestOptions) []CapabilityUse {
+func (p *Program) TestClassUses(opts TestOptions) []ClassUse {
 	roots, boots, _ := p.reachRoots(Roots{Tests: &opts})
 	if len(roots) == 0 {
 		return nil
 	}
-	return p.capabilityUsesFrom(roots, boots)
+	return p.classUsesFrom(roots, boots)
 }
 
 // Roots says which functions a walk over what a program reaches starts
@@ -274,15 +274,15 @@ func (p *Program) reachRoots(r Roots) ([]*ir.Func, []*ir.Symbol, vm.EdgeKind) {
 	return roots, boots, vm.EdgeRoot
 }
 
-// capabilityUsesFrom is the classed calls reached from roots and boots.
-func (p *Program) capabilityUsesFrom(roots []*ir.Func, boots []*ir.Symbol) []CapabilityUse {
+// classUsesFrom is the classed calls reached from roots and boots.
+func (p *Program) classUsesFrom(roots []*ir.Func, boots []*ir.Symbol) []ClassUse {
 	classes := stdlibbindings.Classes()
 	sites := vm.ReachedCrossingSites(p.entry, p.res.IRModules(), roots, boots, func(name string) bool {
 		return classes[name] != ""
 	})
-	out := make([]CapabilityUse, len(sites))
+	out := make([]ClassUse, len(sites))
 	for i, s := range sites {
-		out[i] = CapabilityUse{
+		out[i] = ClassUse{
 			Class:    classes[s.Name],
 			Crossing: s.Name,
 			Callee:   s.Via,
@@ -317,7 +317,7 @@ type Unsupported struct {
 	Command string
 	Target  string
 	Lacking []string
-	Uses    []CapabilityUse
+	Uses    []ClassUse
 }
 
 // CheckTarget is the refusal of a build for goos/goarch whose program
@@ -339,8 +339,8 @@ func (p *Program) Refuse(command, target string, lacking []string, withExports b
 	if len(lacking) == 0 {
 		return nil
 	}
-	var uses []CapabilityUse
-	for _, u := range p.CapabilityUses(withExports) {
+	var uses []ClassUse
+	for _, u := range p.ClassUses(withExports) {
 		if slices.Contains(lacking, u.Class) {
 			uses = append(uses, u)
 		}
@@ -355,7 +355,7 @@ func (p *Program) Refuse(command, target string, lacking []string, withExports b
 func (u *Unsupported) Error() string {
 	var what []string
 	for _, class := range u.Lacking {
-		if slices.ContainsFunc(u.Uses, func(c CapabilityUse) bool { return c.Class == class }) {
+		if slices.ContainsFunc(u.Uses, func(c ClassUse) bool { return c.Class == class }) {
 			what = append(what, ClassDoing(class))
 		}
 	}

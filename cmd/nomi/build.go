@@ -58,13 +58,13 @@ type buildArgs struct {
 	// noVM writes the program alone as a .nomic file, for a nomi-vm that
 	// does not embed it (vmrunner/imagefile.go).
 	noVM bool
-	// allowUnsupported are the capability classes (`files`) the build may
+	// allowUnsupported are the effect classes (`files`) the build may
 	// reach although its target lacks them (vmhost.CheckTarget).
 	allowUnsupported []string
 }
 
-// capabilityClasses are the classes --allow-unsupported names.
-var capabilityClasses = []string{vmhost.ClassFiles, vmhost.ClassProcesses, vmhost.ClassNetwork, vmhost.ClassConnect, vmhost.ClassListen}
+// effectClasses are the classes --allow-unsupported names.
+var effectClasses = []string{vmhost.ClassFiles, vmhost.ClassProcesses, vmhost.ClassNetwork, vmhost.ClassConnect, vmhost.ClassListen}
 
 func parseBuildArgs(args []string) (buildArgs, error) {
 	var b buildArgs
@@ -106,9 +106,9 @@ func parseBuildArgs(args []string) (buildArgs, error) {
 					return b, err
 				}
 			}
-			if !slices.Contains(capabilityClasses, v) {
-				return b, fmt.Errorf("nomi build: --allow-unsupported takes a capability class (%s); got %q",
-					strings.Join(capabilityClasses, ", "), v)
+			if !slices.Contains(effectClasses, v) {
+				return b, fmt.Errorf("nomi build: --allow-unsupported takes an effect class (%s); got %q",
+					strings.Join(effectClasses, ", "), v)
 			}
 			b.allowUnsupported = append(b.allowUnsupported, v)
 		case arg == "--no-vm":

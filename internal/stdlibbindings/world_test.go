@@ -46,7 +46,7 @@ func TestEveryUnboundedRowIsPure(t *testing.T) {
 }
 
 // A function a target can lack acts outside the machine, so every row with
-// a capability class is Outside. Outside is its own fact, set on
+// an effect class is Outside. Outside is its own fact, set on
 // the row: not derived from the class, and not from Pure.
 func TestEveryClassedRowIsOutside(t *testing.T) {
 	for _, rows := range [][]Binding{Funcs(), RtFuncs()} {

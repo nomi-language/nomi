@@ -482,8 +482,8 @@ func projectRunner(r *Result, target Target, v Variant) (string, error) {
 }
 
 // ImageBuild is the image BuildImageVM builds: one for a build for Target,
-// refused as Command (`nomi build --web`) when the program reaches a
-// capability class the target lacks and Allowed does not name
+// refused as Command (`nomi build --web`) when the program reaches an
+// effect class the target lacks and Allowed does not name
 // (vmhost.Program.CheckTarget). Web builds the image a browser folder
 // carries (vmhost.Program.BuildWebImage), with its exported functions, its
 // TypeScript declarations and its locale files.
