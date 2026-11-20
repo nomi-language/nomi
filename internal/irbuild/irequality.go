@@ -272,7 +272,7 @@ func (bl *irScalarBuilder) equatableImplCall(t *ast.Binary, op ir.CompareOp, lhs
 	// of the type (a tree's children) it ends with the data, and the
 	// checker rejects comparing the impl's own arguments
 	// (internal/analysis/self_recursion.go, protocolErrors).
-	sym := og.irCalleeSym(it, d.recv.nomi()+"."+it.name)
+	sym := og.irImplSym(it)
 	call := ir.NewCall(bl.g.irNodePos(t), bl.f.NewTemp(), irCallSite(t), sym, lhs, rhs)
 	bl.b.Append(call)
 	bl.side(call.Dst(), irScalarSide{k: kindBool})

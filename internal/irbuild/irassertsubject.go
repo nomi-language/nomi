@@ -140,7 +140,7 @@ func (bl *irScalarBuilder) assertableAnswer(at ast.Node, a *assertableImpl, subj
 		return v
 	}
 	c := ir.NewCall(bl.g.irNodePos(at), bl.f.NewTemp(), ir.OrdinaryCall,
-		bl.g.irCalleeSym(a.it, "Assertable.failure"), subj)
+		bl.g.irImplSym(a.it), subj)
 	bl.b.Append(c)
 	bl.side(c.Dst(), irScalarSide{k: a.it.result, deferrable: true})
 	return c.Dst()

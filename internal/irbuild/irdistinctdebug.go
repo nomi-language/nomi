@@ -30,7 +30,8 @@ func (bl *irScalarBuilder) distinctDebugPlan(k kind) (*irQualPlan, bool) {
 		if site.synth && distinctDebugStructural(k) {
 			return nil, true
 		}
-		return &irQualPlan{token: site.item, name: site.symName, result: kindString, sym: owning.irCalleeSym(site.item, site.symName)}, true
+		sym := owning.irImplSym(site.item)
+		return &irQualPlan{token: site.item, name: sym.Name(), result: kindString, sym: sym}, true
 	}
 	if d == nil || !d.lowerable {
 		return nil, false

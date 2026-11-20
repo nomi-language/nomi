@@ -209,13 +209,13 @@ end
 	}
 }
 
-// bodyName names f by its own name, without the qualifier an impl body's
-// name may carry, and its first parameter's type, which tells one type's
+// bodyName names f by its own name, an impl body's from its block
+// (ir.Symbol.Impl), and its first parameter's type, which tells one type's
 // impl body from another's: `equal(main.Key)`.
 func bodyName(f *ir.Func) string {
 	name := f.Name()
-	if i := strings.LastIndexByte(name, '.'); i >= 0 {
-		name = name[i+1:]
+	if impl, ok := f.Sym().Impl(); ok {
+		name = impl.Func
 	}
 	if len(f.Params()) == 0 {
 		return name
