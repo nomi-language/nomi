@@ -32,15 +32,19 @@
 //     function over rt values. A function that acts outside the machine in
 //     a way some target cannot gets the row's Class, which `nomi build`
 //     checks against the target (vmhost.TargetLacks,
-//     vmhost.Program.CheckTarget). A function that computes its answer
-//     from its operands alone, acts on nothing outside the machine, and
-//     costs no more than its operands' size gets the row's Pure, so a
+//     vmhost.Program.CheckTarget). A function whose result depends only on
+//     its operands, and which acts on nothing, gets the row's Pure, so a
 //     refinement rule, a typed literal's handler, a `check` and a
 //     debugger's evaluation may call it (internal/vm package doc,
-//     "Effects"); unset, every call to it is an effect. A row that is not
-//     Pure says whether it is an outside call, World: Inside or Outside
-//     ("Outside calls" below); TestEveryRowDecidesItsWorld fails for one
-//     that says neither.
+//     "Effects"); unset, every call to it is an effect. Failing or not
+//     returning is not an effect, and cost is not either: a Pure function
+//     whose one call costs more as an operand's value grows, rather than
+//     its size, also gets Unbounded, and those evaluations refuse a call
+//     to it as unbounded, since nothing interrupts a call into Go. A row
+//     that is not Pure says whether it is an outside call, World: Inside or
+//     Outside ("Outside calls" below); TestEveryRowDecidesItsWorld fails
+//     for one that says neither, and TestEveryUnboundedRowIsPure for an
+//     Unbounded row that is not Pure.
 //  3. Run `go generate ./internal/stdlibadapters`.
 //  4. Add recorded cases for the new row
 //     (internal/stdlibadapters/testdata/*.golden).
@@ -125,9 +129,10 @@
 // A module whose host functions live in a new Go package also needs:
 //
 //   - its package in `hostPackages` (internal/irbuild/stdlib.go);
-//   - `Pure` on each of its rows that acts on nothing outside the machine,
-//     since a refinement rule or a typed literal's handler may only reach
-//     those, and World on each of the others (step 2);
+//   - `Pure` on each of its rows whose result depends only on its
+//     operands, since a refinement rule or a typed literal's handler may
+//     only reach those, `Unbounded` beside it where one call's cost grows
+//     with an operand's value, and World on each of the others (step 2);
 //   - a row in `stdlibInventory` (internal/irbuild/inventory_test.go).
 //
 // # Std types in public signatures

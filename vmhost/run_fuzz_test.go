@@ -144,13 +144,6 @@ var deterministicCrossings = map[string]bool{
 	// `io.capture` runs its function inside the machine and reads and writes
 	// only its own strings.
 	"io.run_captured": true, "io.run_replayed": true,
-	// A Context's values are what the program put there.
-	"Context.value": true, "Context.with_value": true,
-	// Pure functions vm.Effects reports because one Go call's cost follows
-	// an operand rather than the operands' size, so their rows are not
-	// marked Pure and an editor's evaluation does not make them. A run here
-	// has no such limit: `String.pad_start` reaches `String.repeat`.
-	"strings.String.repeat": true, "decimal.Decimal.divide": true, "decimal.Decimal.round": true,
 }
 
 var nondeterministicCrossingPrefixes = []string{
@@ -419,9 +412,12 @@ func runPlanFor(p *Program) runPlan {
 	default:
 		return runPlan{skip: "nothing to run"}
 	}
+	// A call whose cost grows with an argument's value (vm.Effects'
+	// Unbounded) is no bar to a run, which is not an editor's evaluation:
+	// `String.pad_start` reaches `String.repeat`.
 	var effects []string
 	for _, f := range roots {
-		effects = append(effects, m.Effects(f)...)
+		effects = append(effects, m.Effects(f).Effects...)
 	}
 	outside, nondet := effectClass(effects)
 	if outside != "" {
