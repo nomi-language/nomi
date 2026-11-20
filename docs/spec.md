@@ -2053,8 +2053,7 @@ unreachable outside it for construction, matching and payload access alike.
 The `try_from` and `unchecked` the compiler provides for a type with a rule
 in its chain (*Validated types*) build a value of it, so for an opaque type
 they are construction too: outside its file a call of either, or either
-named as a value, is
-``` `Percent.try_from` constructs the opaque type 'Percent', whose construction is private to its defining module — use an exported constructor function ```.
+named as a value, is ``` `Percent.try_from` constructs the opaque type 'Percent', whose construction is private to its defining module — use an exported constructor function ```.
 A `try_from` the file writes in an `impl TryFrom<E>` of its own is a
 public function like any other.
 
@@ -2269,10 +2268,8 @@ end
 The order of the members does not matter, and a member that is an
 ancestor of another adds nothing: `NonNegativeInt and NonZeroInt` and `NonZeroInt and NonNegativeInt`
 are one type, and `PositiveInt and NonZeroInt` is `PositiveInt`. Members
-of different bases are an error,
-``` `and` intersects subtypes of one type, and NonEmptyString is a String where NonNegativeInt is an Int ```,
-and so is a member that is neither an interface nor a subtype,
-``` `and` joins interfaces or subtypes, and Int is neither ```. An
+of different bases are an error, ``` `and` intersects subtypes of one type, and NonEmptyString is a String where NonNegativeInt is an Int ```,
+and so is a member that is neither an interface nor a subtype, ``` `and` joins interfaces or subtypes, and Int is neither ```. An
 interface beside subtypes is one their base must implement:
 `NonNegativeInt and Display` is a `NonNegativeInt`, and with `interface
 Named` that Int lacks, `NonNegativeInt and Named` is
@@ -4906,8 +4903,7 @@ sign of the dividend, so `(a / b) * b + (a % b) == a`: `-7 / 3 == -2` and `-7
   `NonZeroInt` or below it, or when its range proves it off zero (§4 *Value
   ranges*): a binding checked first (§4 *Narrowing*), `n + 1` with `n` a
   `NonNegativeInt`, `Duration.minutes(15)`. Any other divisor is an error at
-  the divisor that says how to make it one:
-  ``` `/` divides by a NonZeroInt; `elapsed` is an Int ``` with the help
+  the divisor that says how to make it one: ``` `/` divides by a NonZeroInt; `elapsed` is an Int ``` with the help
   ``check it first (`if elapsed == 0 then ...`) or take a NonZeroInt``.
   A divisor that is always zero is
   `division by zero: the divisor is the literal 0`, or with `zero = 0`,
@@ -4924,9 +4920,9 @@ fn average(total: Int, n: PositiveInt) -> Int
 end
 
 fn main()
-    dbg per_hour(120, 4)                             // 30
-    dbg average(10, 4)                               // 2
-    dbg 7 % 3                                        // 1
+    dbg per_hour(120, 4) // 30
+    dbg average(10, 4)   // 2
+    dbg 7 % 3            // 1
     dbg Int.divide(9, NonZeroInt.try_from(3 - 1)!) // 4
 end
 ```
@@ -5120,8 +5116,7 @@ end
   one.
 - The count is a `NonNegativeInt` (`impl ShiftLeft<NonNegativeInt, Int> for
   Int`), held to it as a divisor is to `NonZeroInt` (§8 *Integer division
-  and remainder*): with `n` an `Int`, `1 <<< n` is
-  ``` `<<<` shifts by a NonNegativeInt; `n` is an Int ``` with the help
+  and remainder*): with `n` an `Int`, `1 <<< n` is ``` `<<<` shifts by a NonNegativeInt; `n` is an Int ``` with the help
   ``check it first (`if n < 0 then ...`) or take a NonNegativeInt``. A left
   shift whose result would not fit in memory traps.
 - `Byte` has `&&&`, `|||`, `^^^` and `~~~`, whose results stay within 8 bits
