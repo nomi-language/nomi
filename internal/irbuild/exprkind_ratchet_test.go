@@ -52,9 +52,19 @@ var maxExprKindSites = map[exprKindClass]int{
 	exprKindLiteralAtPosition: 0,
 }
 
-// exprKindRatchet holds the expression kind census to maxExprKindSites:
-// every class knownExprKindClasses lists.
-func exprKindRatchet() censusRatchet {
+// maxComputedKindSites is how many distinct source sites of a construct
+// whose kind the builder reads from the checker's record have none it can
+// read, so that the builder computes the kind from the construct's parts
+// (noteComputedKind), by family and by why there is no record, in the
+// programs TestIRGolden_RecordsMatchTheVM runs. Each count only goes down:
+// a site leaves it when the node the builder writes takes the record of
+// the source it stands for.
+var maxComputedKindSites = map[string]int{}
+
+// exprKindRatchet holds the expression kind census to maxExprKindSites,
+// for every class knownExprKindClasses lists, and to maxComputedKindSites,
+// for every site whose kind is computed where the record is read.
+func exprKindRatchet(program map[string][]string) censusRatchet {
 	r := censusRatchet{what: "expressions", held: map[string]bool{}, max: map[string]int{},
 		fix: "lower them at the kind the checker records"}
 	for class := range knownExprKindClasses {
@@ -62,6 +72,15 @@ func exprKindRatchet() censusRatchet {
 	}
 	for class, n := range maxExprKindSites {
 		r.max[string(class)] = n
+	}
+	for class := range program {
+		if strings.HasPrefix(class, exprKindComputedPrefix) {
+			r.held[class] = true
+		}
+	}
+	for class, n := range maxComputedKindSites {
+		r.held[class] = true
+		r.max[class] = n
 	}
 	return r
 }
@@ -71,7 +90,7 @@ func exprKindRatchet() censusRatchet {
 // record that agree.
 func checkExprKindCensus(t *testing.T, program, std map[string][]string) {
 	t.Helper()
-	checkSiteCensus(t, exprKindRatchet(), program)
+	checkSiteCensus(t, exprKindRatchet(program), program)
 	t.Logf("expressions in the programs' own lowerings: %s", exprKindAgreedShare(program))
 	checkSiteCensus(t, censusRatchet{what: "expressions in std's own lowerings"}, std)
 	t.Logf("expressions in std's own lowerings: %s", exprKindAgreedShare(std))
