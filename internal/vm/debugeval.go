@@ -7,9 +7,9 @@ package vm
 // whose parameters are the frame's variables. Scope is what it is evaluated
 // against: the frame's variables and the machine the frame runs on. Run
 // links the expression's lowering into a view of that machine and calls the
-// function there, refusing first when it can reach an effect (Effects) and
-// running under Limits, so an evaluation can neither change what the program
-// does next nor hang.
+// function there, refusing first when it can reach an effect or a call
+// whose cost no step bounds (Effects) and running under Limits, so an
+// evaluation can neither change what the program does next nor hang.
 //
 // THE VIEW LEAVES THE MACHINE AS IT IS. Machine.Extend makes another
 // lowering's module the machine's entry, which the REPL can do between
@@ -100,6 +100,18 @@ func (e *EffectsError) Error() string {
 	return "the expression has effects:\n  " + strings.Join(e.Effects, "\n  ")
 }
 
+// UnboundedError is Run's refusal of an expression that can call a pure
+// function whose cost grows with an argument's value, which its limits
+// cannot stop.
+type UnboundedError struct {
+	// Calls names each such call reached, sorted.
+	Calls []string
+}
+
+func (e *UnboundedError) Error() string {
+	return "the expression calls functions whose cost grows with their arguments:\n  " + strings.Join(e.Calls, "\n  ")
+}
+
 // UnretainedError is Run's refusal of an expression that reaches code the
 // VM cannot run.
 type UnretainedError struct {
@@ -117,8 +129,10 @@ func (e *UnretainedError) Error() string {
 // Run calls f, the expression's function in the lowering entry and rest,
 // with args, on a view of the scope's machine (the file comment) and under
 // lim. Unless allowEffects, an f that can reach an effect is refused with an
-// *EffectsError before anything runs. It answers f's result, ErrLimit when
-// lim ran out, or the expression's own failure.
+// *EffectsError before anything runs, and one that can call a function
+// whose cost grows with an argument's value with an *UnboundedError. It
+// answers f's result, ErrLimit when lim ran out, or the expression's own
+// failure.
 func (s *Scope) Run(entry *ir.Module, rest []*ir.Module, f *ir.Func, args []any, lim Limits, allowEffects bool) (any, error) {
 	if s.m == nil {
 		return nil, errors.New("vm: the frame's machine is gone")
@@ -128,8 +142,12 @@ func (s *Scope) Run(entry *ir.Module, rest []*ir.Module, f *ir.Func, args []any,
 		return nil, &UnretainedError{Found: found}
 	}
 	if !allowEffects {
-		if effects := view.Effects(f); len(effects) > 0 {
-			return nil, &EffectsError{Effects: effects}
+		found := view.Effects(f)
+		if len(found.Effects) > 0 {
+			return nil, &EffectsError{Effects: found.Effects}
+		}
+		if len(found.Unbounded) > 0 {
+			return nil, &UnboundedError{Calls: found.Unbounded}
 		}
 	}
 	return view.Evaluate(context.Background(), f, args, lim)

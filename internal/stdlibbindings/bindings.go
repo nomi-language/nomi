@@ -45,16 +45,24 @@ type Binding struct {
 	// network, clock, the system's entropy, tasks or channels. A crossing
 	// into it may run where an effect may not (a refinement rule, a typed
 	// literal's handler, a `check`, a debugger's evaluation; the vm package
-	// doc, "Effects"). Unset, the crossing is an effect. A function whose
-	// cost follows one operand's value rather than the operands' size is
-	// not marked either, since a call into Go is not interrupted and an
-	// editor's evaluation is bounded by steps: `strings.String.repeat` (its
-	// count), `decimal.Decimal.divide`, `round`, `round_exact`, `sqrt` and
-	// `sqrt_exact` (their scale) and
-	// `decimal.Decimal.pow` (its exponent). Reading the program's own CLDR
+	// doc, "Effects"). Unset, the crossing is an effect. What a call costs
+	// does not decide it: a function whose cost grows with an operand's
+	// value is Pure and also Unbounded. Reading the program's own CLDR
 	// data, as locale-aware formatting does, is not acting outside the
 	// machine.
 	Pure bool
+	// Unbounded marks a Pure function whose one call costs more as an
+	// operand's value grows, rather than its size: `strings.String.repeat`
+	// (its count), `decimal.Decimal.divide`, `round`, `round_exact`, `sqrt`
+	// and `sqrt_exact` (their scale), `decimal.Decimal.pow` (its exponent),
+	// `hash.pbkdf2_sha256` (its iterations) and `http/host.gunzip` (what the
+	// data expands to). A call into Go is not interrupted, and an
+	// evaluation's steps bound only the size of what it builds, so an
+	// evaluation that must end (a refinement rule, a typed literal's
+	// handler, a `check`, an editor's or a debugger's evaluation) refuses a
+	// call into one, as unbounded and not as an effect. Only a Pure row sets
+	// it (TestEveryUnboundedRowIsPure).
+	Unbounded bool
 	// World says whether a call to the function is an outside call
 	// (package doc, "Outside calls"). A Pure row is Inside and leaves it
 	// unset; every other row sets it, and TestEveryRowDecidesItsWorld
@@ -114,11 +122,18 @@ func Classes() map[string]string {
 }
 
 // Pure is the key of every host function whose row is marked Pure.
-func Pure() map[string]bool {
+func Pure() map[string]bool { return marked(func(b Binding) bool { return b.Pure }) }
+
+// Unbounded is the key of every host function whose row is marked
+// Unbounded.
+func Unbounded() map[string]bool { return marked(func(b Binding) bool { return b.Unbounded }) }
+
+// marked is the key of every host function whose row has the mark has.
+func marked(has func(Binding) bool) map[string]bool {
 	out := map[string]bool{}
 	for _, rows := range [][]Binding{Funcs(), RtFuncs()} {
 		for _, b := range rows {
-			if b.Pure {
+			if has(b) {
 				out[b.Name] = true
 			}
 		}
@@ -391,7 +406,7 @@ func RtFuncs() []Binding {
 		{Name: "hash.hmac_sha256", Fn: rt.HMACSHA256, Pure: true},
 		{Name: "hash.hmac_sha512", Fn: rt.HMACSHA512, Pure: true},
 		{Name: "hash.equal_in_constant_time", Fn: rt.EqualInConstantTime, Pure: true},
-		{Name: "hash.pbkdf2_sha256", Fn: rt.PBKDF2SHA256, World: Inside},
+		{Name: "hash.pbkdf2_sha256", Fn: rt.PBKDF2SHA256, Pure: true, Unbounded: true},
 		{Name: "signatures/host.generate_ed25519", Fn: stdhttp.SigGenerateEd25519, World: Outside},
 		{Name: "signatures/host.generate_p256", Fn: stdhttp.SigGenerateP256, World: Outside},
 		{Name: "signatures/host.generate_rsa", Fn: stdhttp.SigGenerateRSA, World: Outside},
@@ -515,16 +530,16 @@ func RtFuncs() []Binding {
 		{Name: "decimal.Decimal.to_int", Fn: rt.DecimalToInt, Pure: true},
 		{Name: "decimal.Decimal.to_float", Fn: rt.DecimalToFloat, Pure: true},
 		{Name: "float.Float.to_decimal", Fn: rt.FloatToDecimal, Pure: true},
-		{Name: "decimal.Decimal.divide", Fn: rt.DecimalDivide, World: Inside},
+		{Name: "decimal.Decimal.divide", Fn: rt.DecimalDivide, Pure: true, Unbounded: true},
 		{Name: "decimal.Decimal.divide_exact", Fn: rt.DecimalDivideExact, Pure: true},
-		{Name: "decimal.Decimal.round", Fn: rt.DecimalRound, World: Inside},
-		{Name: "decimal.Decimal.round_exact", Fn: rt.DecimalRoundExact, World: Inside},
-		{Name: "decimal.Decimal.pow", Fn: rt.DecimalPow, World: Inside},
-		{Name: "decimal.Decimal.sqrt", Fn: rt.DecimalSqrt, World: Inside},
-		{Name: "decimal.Decimal.sqrt_exact", Fn: rt.DecimalSqrtExact, World: Inside},
+		{Name: "decimal.Decimal.round", Fn: rt.DecimalRound, Pure: true, Unbounded: true},
+		{Name: "decimal.Decimal.round_exact", Fn: rt.DecimalRoundExact, Pure: true, Unbounded: true},
+		{Name: "decimal.Decimal.pow", Fn: rt.DecimalPow, Pure: true, Unbounded: true},
+		{Name: "decimal.Decimal.sqrt", Fn: rt.DecimalSqrt, Pure: true, Unbounded: true},
+		{Name: "decimal.Decimal.sqrt_exact", Fn: rt.DecimalSqrtExact, Pure: true, Unbounded: true},
 		{Name: "decimal.Decimal.normalize", Fn: rt.DecimalNormalize, Pure: true},
 		{Name: "decimal.Decimal.scale", Fn: rt.DecimalScale, Pure: true},
-		{Name: "strings.String.repeat", Fn: rt.StringRepeat, World: Inside},
+		{Name: "strings.String.repeat", Fn: rt.StringRepeat, Pure: true, Unbounded: true},
 		{Name: "context.Context.deadline", Fn: rt.ContextDeadline, Pure: true},
 		{Name: "context.Context.deadline_remaining", Fn: rt.ContextDeadlineRemaining, World: Outside},
 		{Name: "context.Context.with_deadline", Fn: rt.ContextWithDeadline, Pure: true},
@@ -681,7 +696,7 @@ func RtFuncs() []Binding {
 		{Name: "http/host.chunked_reader", Fn: stdhttp.ChunkedReader, World: Inside},
 		{Name: "http/host.chunked_writer", Fn: stdhttp.ChunkedWriter, World: Inside},
 		{Name: "http/host.gzip_bytes", Fn: stdhttp.GzipBytes, Pure: true},
-		{Name: "http/host.gunzip", Fn: stdhttp.Gunzip, World: Inside},
+		{Name: "http/host.gunzip", Fn: stdhttp.Gunzip, Pure: true, Unbounded: true},
 		{Name: "http/host.gzip_writer", Fn: stdhttp.GzipWriter, World: Inside},
 		{Name: "http/host.gzip_reader", Fn: stdhttp.GzipReader, World: Inside},
 		{Name: "http/host.multipart_reader", Fn: stdhttp.MultipartReader, World: Inside},

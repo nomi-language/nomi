@@ -16149,11 +16149,17 @@ var pure = map[string]bool{
 	"currency.currency_code_of":                 true,
 	"currency.currency_digits_of":               true,
 	"decimal.Decimal.compare":                   true,
+	"decimal.Decimal.divide":                    true,
 	"decimal.Decimal.divide_exact":              true,
 	"decimal.Decimal.equal":                     true,
 	"decimal.Decimal.hash":                      true,
 	"decimal.Decimal.normalize":                 true,
+	"decimal.Decimal.pow":                       true,
+	"decimal.Decimal.round":                     true,
+	"decimal.Decimal.round_exact":               true,
 	"decimal.Decimal.scale":                     true,
+	"decimal.Decimal.sqrt":                      true,
+	"decimal.Decimal.sqrt_exact":                true,
 	"decimal.Decimal.to_float":                  true,
 	"decimal.Decimal.to_int":                    true,
 	"decimal.Decimal.to_string":                 true,
@@ -16206,6 +16212,7 @@ var pure = map[string]bool{
 	"hash.hmac_sha256":                          true,
 	"hash.hmac_sha512":                          true,
 	"hash.md5":                                  true,
+	"hash.pbkdf2_sha256":                        true,
 	"hash.sha1":                                 true,
 	"hash.sha256":                               true,
 	"hash.sha512":                               true,
@@ -16229,6 +16236,7 @@ var pure = map[string]bool{
 	"http/host.encode_multipart":                true,
 	"http/host.file_content_disposition":        true,
 	"http/host.format_time":                     true,
+	"http/host.gunzip":                          true,
 	"http/host.gzip_bytes":                      true,
 	"http/host.headers_wire":                    true,
 	"http/host.join_host_port":                  true,
@@ -16311,6 +16319,7 @@ var pure = map[string]bool{
 	"strings.String.lines":                      true,
 	"strings.String.lowercase":                  true,
 	"strings.String.normalize":                  true,
+	"strings.String.repeat":                     true,
 	"strings.String.replace_in":                 true,
 	"strings.String.reverse":                    true,
 	"strings.String.slice":                      true,
@@ -16360,6 +16369,25 @@ var pure = map[string]bool{
 // acts on nothing outside the machine (stdlibbindings.Binding.Pure).
 func Pure(name string) bool { return pure[name] }
 
+// unbounded is every crossing whose row in internal/stdlibbindings is marked
+// Unbounded, sorted.
+var unbounded = map[string]bool{
+	"decimal.Decimal.divide":      true,
+	"decimal.Decimal.pow":         true,
+	"decimal.Decimal.round":       true,
+	"decimal.Decimal.round_exact": true,
+	"decimal.Decimal.sqrt":        true,
+	"decimal.Decimal.sqrt_exact":  true,
+	"hash.pbkdf2_sha256":          true,
+	"http/host.gunzip":            true,
+	"strings.String.repeat":       true,
+}
+
+// Unbounded reports whether the crossing name lands on an adapter whose
+// row is marked Unbounded: a pure function whose one call's cost grows
+// with an operand's value (stdlibbindings.Binding.Unbounded).
+func Unbounded(name string) bool { return unbounded[name] }
+
 // outside is whether each crossing whose row in internal/stdlibbindings
 // is not Pure is an outside call, sorted.
 var outside = map[string]bool{
@@ -16371,12 +16399,6 @@ var outside = map[string]bool{
 	"csv/host.next":                        false,
 	"csv/host.open":                        false,
 	"csv/host.stopped":                     false,
-	"decimal.Decimal.divide":               false,
-	"decimal.Decimal.pow":                  false,
-	"decimal.Decimal.round":                false,
-	"decimal.Decimal.round_exact":          false,
-	"decimal.Decimal.sqrt":                 false,
-	"decimal.Decimal.sqrt_exact":           false,
 	"embed/host.read":                      false,
 	"embed/host.sum":                       false,
 	"fs/host.copy":                         true,
@@ -16406,7 +16428,6 @@ var outside = map[string]bool{
 	"fs/host.temp_dir":                     true,
 	"fs/host.within":                       true,
 	"fs/host.write":                        true,
-	"hash.pbkdf2_sha256":                   false,
 	"http/host.address":                    false,
 	"http/host.answer_content":             false,
 	"http/host.answer_redirect":            false,
@@ -16439,7 +16460,6 @@ var outside = map[string]bool{
 	"http/host.extend_read_deadline":       false,
 	"http/host.final_url":                  false,
 	"http/host.finish":                     false,
-	"http/host.gunzip":                     false,
 	"http/host.gzip_reader":                false,
 	"http/host.gzip_writer":                false,
 	"http/host.headers":                    false,
@@ -16579,7 +16599,6 @@ var outside = map[string]bool{
 	"signatures/host.generate_p256":        true,
 	"signatures/host.generate_rsa":         true,
 	"signatures/host.sign":                 false,
-	"strings.String.repeat":                false,
 	"supervisors.Supervisor.flush_bounded": true,
 	"supervisors.Supervisor.new_exact":     false,
 	"timer.sleep":                          true,

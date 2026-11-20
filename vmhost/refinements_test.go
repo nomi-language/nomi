@@ -365,10 +365,13 @@ func TestRefinement_ARuleThatCannotBeEvaluated(t *testing.T) {
 		"fn spin(n: Int) -> Bool\n    if n > 100000000 then True else spin(n + 1)\nend\n\n" +
 		"subtype Noisy Int when loud\n" +
 		"subtype Slow Int when spin\n" +
-		"subtype Trapping Int when fn n -> 10 / NonZeroInt.try_from(n)! > 1\n\n"
+		"subtype Trapping Int when fn n -> 10 / NonZeroInt.try_from(n)! > 1\n" +
+		"subtype Padded String when fn s -> String.length(String.repeat(s, 2)) < 10\n\n"
 	for _, tc := range []struct{ body, want string }{
 		{"    io.inspect(Noisy.try_from(1))\n",
 			"the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks"},
+		{"    p: Padded = \"ab\"\n    io.inspect(p)\n",
+			"the rule of Padded calls a function whose cost grows with its argument (lambda calls strings.String.repeat): a rule must be bounded"},
 		{"    s: Slow = 1\n    io.inspect(s)\n",
 			"1 cannot be checked as a Slow when the program is compiled: its rule `spin` did not finish within 1000000 steps"},
 		{"    t: Trapping = 0\n    io.inspect(t)\n",

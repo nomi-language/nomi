@@ -2132,6 +2132,7 @@ The rule is a pure function of
 its value: it may call pure functions and read a `once` with no effects,
 and a rule that reaches an effect (§19 *Effects*) is an error at the declaration,
 ``the rule of Noisy has effects (loud calls io.print): a rule is a pure function of the value it checks``.
+So is a rule that reaches a pure function whose cost grows with its argument, such as `String.repeat`, which §19 *Effects* calls unbounded.
 A subtype is declared at the top of a file. It cannot be `opaque`, since its point is that its base is visible:
 ``a subtype cannot be opaque: `Secret`'s values are values of its parent, which every file sees; drop `opaque`, or declare a new type, `opaque type Secret ...`, and check values in its constructor``.
 
@@ -10527,7 +10528,7 @@ Some code runs where nothing may act on the world: a subtype's or validated type
 - a call into Go whose declaration does not mark it pure: output, files, the network, the clock, the system's entropy, tasks and channels;
 - a read or write of the running app's fields, its `Context` or its scope.
 
-A std `host fn` is marked pure where the standard library binds it to Go, when it computes its answer from its operands alone and acts on nothing outside the program. `String.uppercase`, `Map.get` and `Date.to_string` are pure. A function whose one call costs more as an operand's value grows, rather than its size, is not marked, so a bounded evaluation never makes it: `String.repeat` and `Decimal.divide` are effects here. A user's `go` binding (*Binding Go packages* below), and a function an embedder's host table implements, is always an effect. Code reaches an effect when its body, or any function it may call, has one; a call through an interface counts every implementation of the method.
+A std `host fn` is marked pure where the standard library binds it to Go, when it computes its answer from its operands alone and acts on nothing outside the program. `String.uppercase`, `Map.get` and `Date.to_string` are pure. A function whose one call costs more as an operand's value grows, rather than its size, is pure and also marked unbounded, and code that runs here may not reach it either, since a call into Go cannot be stopped partway: `String.repeat` and `Decimal.divide` are unbounded. A user's `go` binding (*Binding Go packages* below), and a function an embedder's host table implements, is always an effect. Code reaches an effect when its body, or any function it may call, has one; a call through an interface counts every implementation of the method.
 
 ### Binding Go packages: `gopkg` and `go`
 
