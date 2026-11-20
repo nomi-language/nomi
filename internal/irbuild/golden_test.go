@@ -407,6 +407,29 @@ func unpackGoldenArchive(archive, dir, root string) (map[string]string, error) {
 	return out, nil
 }
 
+// goldenCaseEntry is the entry file of c's program: a repository program's
+// file in place, or a temp program unpacked from its stored archive into a
+// fresh directory.
+func goldenCaseEntry(t *testing.T, c expectation.Case, root string) (string, error) {
+	t.Helper()
+	entryName, _, _ := strings.Cut(c.ID, "@")
+	if c.Source == "" {
+		path := filepath.Join(root, filepath.FromSlash(entryName))
+		if _, err := os.Stat(path); err != nil {
+			return "", fmt.Errorf("its program is gone from the repository; regenerate with\n  %s", irbuildGoldenCommand)
+		}
+		return path, nil
+	}
+	files, err := unpackGoldenArchive(c.Source, t.TempDir(), root)
+	if err != nil {
+		return "", err
+	}
+	if files[entryName] == "" {
+		return "", fmt.Errorf("the stored archive has no entry %s", entryName)
+	}
+	return files[entryName], nil
+}
+
 // TestIRGolden_RecordsMatchTheVM runs every irbuild record's program on the VM
 // as its command would (vmReference) and requires the result to be the
 // record. A temp program is unpacked from its stored archive into a fresh
@@ -437,28 +460,15 @@ func TestIRGolden_RecordsMatchTheVM(t *testing.T) {
 	}
 	inRepo, temp := 0, 0
 	for _, c := range set.Cases {
-		entryName, _, _ := strings.Cut(c.ID, "@")
-		var path string
 		if c.Source == "" {
 			inRepo++
-			path = filepath.Join(root, filepath.FromSlash(entryName))
-			if _, err := os.Stat(path); err != nil {
-				t.Errorf("%s: its program is gone from the repository; regenerate with\n  %s",
-					c.ID, irbuildGoldenCommand)
-				continue
-			}
 		} else {
 			temp++
-			files, err := unpackGoldenArchive(c.Source, t.TempDir(), root)
-			if err != nil {
-				t.Errorf("%s: %v", c.ID, err)
-				continue
-			}
-			path = files[entryName]
-			if path == "" {
-				t.Errorf("%s: the stored archive has no entry %s", c.ID, entryName)
-				continue
-			}
+		}
+		path, err := goldenCaseEntry(t, c, root)
+		if err != nil {
+			t.Errorf("%s: %v", c.ID, err)
+			continue
 		}
 		g := goldenProgramOf(t, path)
 		if g.id != c.ID && regenerate && c.Source == "" {
