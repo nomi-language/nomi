@@ -436,10 +436,11 @@ func (g *gen) project(t analysis.Type) kind {
 		// themselves do. A value annotated with the interface's name is not
 		// DefaultSelf and stays an existential.
 		//
-		// With no gen (projectShared) an interface has no kind: each gen
-		// holds its own defs of the interfaces it reaches.
+		// With no gen (projectShared) only an interface with a process-wide
+		// def has a kind, a stdIfaceSpecs row found by its identity; each gen
+		// holds its own defs of the other interfaces it reaches.
 		if g == nil {
-			return kindInvalid
+			return projectSharedStdIface(ty)
 		}
 		if k, isSelf := g.projectDefaultSelf(ty); isSelf {
 			return k
@@ -601,12 +602,20 @@ func (g *gen) fieldTypeText(f ast.StructField) string {
 // before any gen exists and keeps only kinds every gen shares. It answers a
 // scalar, a type std declares with a process-wide def (a std host, opaque,
 // enum, struct, marker or generic struct or host instance), and a prelude
-// or structural type over those. A type parameter, an interface, a
+// or structural type over those, a std interface with an rt table
+// (`Display`), and `Infallible`. A type parameter, any other interface, a
 // conjunction, and a type a program or a generic template declares, have a
 // kind only in a gen, and answer kindInvalid.
 func projectShared(t analysis.Type) kind {
 	var g *gen
 	k := g.project(t)
+	if k == kindNever {
+		// Infallible: a leaf with no def, which no gen owns. packageNeutral
+		// does not list it, so it is not admitted INSIDE a shared kind
+		// (`Result<String, Infallible>` refuses); at the top it is the kind
+		// stdTypeKind gives the name.
+		return k
+	}
 	// kindInvalid: propagates — project's answer for a type with no shared kind.
 	if k == kindInvalid || !k.packageNeutral() {
 		return kindInvalid

@@ -974,7 +974,7 @@ func (g *gen) declModifiers(d *typeDef, decs []ast.Decorator, tps []ast.TypePara
 	}
 	// An attached `//!` test is deliberately NOT refused here. It is the
 	// `derive` argument above applied to the other kind of metadata, and it is
-	// stdStructSpec.matches' argument verbatim: the prompt is a test case of its
+	// stdStructSpec.mismatch' argument verbatim: the prompt is a test case of its
 	// own (tests.go's attachedTestCases), retained or declined as its body
 	// allows. Charging the TYPE for it would double-charge it, and the second
 	// charge cascades: the def would stop being lowerable and every mention of

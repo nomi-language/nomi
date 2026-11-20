@@ -169,7 +169,7 @@ type stdHostSpec struct {
 // buildExternTypeShell's other branch): a row here must not redirect one whose
 // parameters a value stores. An attached `//!` test is not checked: it cannot
 // affect the representation and it refuses at its own position — see
-// stdStructSpec.matches.
+// stdStructSpec.mismatch.
 func (s *stdHostSpec) declaredHostType(decl *ast.ExternType) bool {
 	if decl.Name != s.nomi || !decl.Public || len(decl.TypeParams) != len(s.phantom) || len(decl.WhereClauses) > 0 {
 		return false

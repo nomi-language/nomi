@@ -24,12 +24,12 @@ import (
 // unrepresentable argument must be the ANSWER rather than falling through to a
 // lookup that would return the same kindInvalid for a different reason.
 //
-// This is the third of three layers a non-scalar stdlib field needs, and all
-// three must agree or the anchor silently fails to build: `stdMapField` states
-// the kind, `mapKindOfGoType` projects rt's Go type onto it, and this resolves
-// std's ANNOTATION onto it. `stdStructSpec.matches` compares the first and the
-// third; TestStdStructGoWidthMatchesTheDeclaredField compares the first and the
-// second.
+// A stdlib struct field of Map type states its kind in `stdMapField`, and
+// `mapKindOfGoType` projects rt's Go type onto it;
+// TestStdStructGoWidthMatchesTheDeclaredField compares the two. The field's
+// annotation in std is held to the row by its spelling (stdStructSpec.mismatch)
+// and to the kind by TestStdSpecSpellingsAreTheirKinds; this function serves
+// signatures only.
 func mapSigKind(gt *ast.GenericType, anchors stdAnchors) (kind, bool) {
 	if gt.Name != "Map" {
 		return kindInvalid, false

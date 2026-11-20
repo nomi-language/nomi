@@ -238,7 +238,7 @@ func (s *operIfaceSpec) matchesDecl(decl *ast.InterfaceDef) bool {
 	case len(decl.TypeParams) != typeParams, len(decl.WhereClauses) > 0:
 		return false
 	// An attached `//!` test is deliberately NOT a disqualifier — see
-	// stdStructSpec.matches for why.
+	// stdStructSpec.mismatch for why.
 	case len(decl.Methods) != 1:
 		return false
 	}
