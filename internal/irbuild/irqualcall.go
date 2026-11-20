@@ -610,7 +610,6 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		return no()
 	}
 	if v, rk, mobile, ok, handled := bl.stdGenericQualCall(t, ti.Name, method); handled {
-		bl.g.noteCallRoute(t, viaStdGenericQual)
 		return v, rk, mobile, ok
 	}
 	args := bl.qualCallArgs(t)

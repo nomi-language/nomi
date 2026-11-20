@@ -46,7 +46,6 @@ const (
 	// the sites where one answers the call.
 	viaSignallingOwner    callRoute = "typeQualCall, signallingOwner: a signalling callback by the owner's spelling"
 	viaGenericSubst       callRoute = "typeQualCall, genericSubstKind: the owner's spelling as a type parameter"
-	viaStdGenericQual     callRoute = "typeQualCall, stdGenericQualCall: a generic std member by the owner's spelling"
 	viaSynthDebugRender   callRoute = "typeQualCall, synthDebugRender: a synthesized Debug by the owner's spelling"
 	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
 	viaStdRecvOwnerRecord callRoute = "typeQualCall, stdRecvOwnerPlan: the program's function the record names"
@@ -72,7 +71,6 @@ var callRoutes = map[callRoute]bool{
 	viaSiblingReceiver:    true,
 	viaSignallingOwner:    true,
 	viaGenericSubst:       true,
-	viaStdGenericQual:     true,
 	viaSynthDebugRender:   true,
 	viaIfaceContainer:     true,
 	viaStdRecvOwnerRecord: false,

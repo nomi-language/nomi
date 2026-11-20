@@ -32,9 +32,6 @@ var maxCallRouteSites = map[string]int{
 	// that can signal.
 	string(viaSignallingOwner) + callWritten: 46,
 	string(viaSignallingOwner) + callMade:    139,
-	// `Generator.bool()`, `Maybe.hash(x)`: a generic std member.
-	string(viaStdGenericQual) + callWritten: 60,
-	string(viaStdGenericQual) + callMade:    10,
 	// `Decimal.min(a, b)`, a derive's `ToJson.to_json_field(f)`.
 	string(viaStdIfaceDefault) + callWritten: 4,
 	string(viaStdIfaceDefault) + callDerived: 5,
