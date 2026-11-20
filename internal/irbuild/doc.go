@@ -216,9 +216,14 @@
 //
 // The record also classifies the callee (analysis.Callee): the
 // declaration the call reaches, by the checker's symbol and node, and
-// whether one of the program's files declares it. Four routes read it: a
+// whether one of the program's files declares it. Five routes read it: a
 // qualified call is planned from the recorded declaration (below,
-// "Qualified calls from their records"), a partial application over a
+// "Qualified calls from their records"), a call of a std function the VM
+// implements itself reaches `call`'s arm for it from the std function the
+// record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's, Channel's,
+// Sender's, Receiver's and Arm's functions, `Supervisor.spawn` and
+// `Reader.from_chunks`), so a program's own `Task` and an owner imported
+// under another name are told apart by identity, a partial application over a
 // local function value takes its parameters from the recorded callee
 // (`partialCalleeRecorded`), a call the record gives to a program's own
 // `fn` stays out of the route for std's Range functions
@@ -264,9 +269,20 @@
 // (`stdRecvRecordedAt`, the on-demand registration `stdRecvImplAt`), and
 // `stdRecvOwnerPlan`, which `typeQualCall` tries before the container
 // routes, plans from the record first (`recordedImplPlan`). A std
-// function is the one of its identity
-// (`stdFuncByID`). The plan is built by the code each kind of function
-// already had: `implItemPlan` for this gen's item, `siblingInstanceItemPlan`
+// function is the one of its identity (`stdFuncByID`), and so is the one
+// a call qualified through a std module reaches (`mod.Type.method`,
+// `mod.Iface.method`: `stdModuleTypePlan`, `stdModuleIfacePlan`) and an
+// overloaded std spelling's (`stdMethodCallPlan`), each read through
+// `recordedStdFunc`; only `stdIfacePlan` still picks among std's
+// overloads by the operands' kinds (`stdPick`). A std function a program
+// instantiates for itself (a generic one, or one whose body std does not
+// retain: `Generator.bool()`, `Maybe.hash(x)`) is instantiated from the
+// function the record names (`stdGenericQualCall` over
+// `recordedStdTemplate`), as a module's function is (`stdGenericFileCall`);
+// a call that names an interface's function and reaches an impl's
+// (`Debug.inspect(xs)` over a List) is left to the renderers after it.
+// The plan is built by the code each kind of function already had:
+// `implItemPlan` for this gen's item, `siblingInstanceItemPlan`
 // for another gen's generic instance, `siblingSitePlan` and
 // `siblingOwnerPlanFor` for another file's, `callerItemPlan` for a
 // program's item called from a std instance built for the program (a
@@ -355,8 +371,8 @@
 // `qualImplPlan`'s routes. The call route census (`noteCallRoute`,
 // callroutecensus.go) counts the distinct sites each route after the
 // record's answers, and the sites `typeQualCall`'s helpers that take the
-// owner's spelling, `call`'s intrinsic owner arms and `stdPick`'s choice
-// among overloads answer, split into calls written in the source, written
+// owner's spelling and `stdPick`'s choice among overloads answer, split
+// into calls written in the source, written
 // for a derive, and made by the builder; `maxCallRouteSites` holds each to
 // a maximum that only goes down.
 //

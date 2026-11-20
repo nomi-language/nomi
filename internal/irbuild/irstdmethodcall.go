@@ -10,15 +10,19 @@ import (
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 )
 
+// stdMethodCallPlan plans `Owner.method(args)` of a std type: inside the
+// std module that declares Owner, and for an overloaded spelling the
+// method reference resolver does not answer, the function the call's
+// record names (recordedStdFunc); else the one the method reference
+// resolver finds for the spelling.
 func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	if bl.g.stdModule != "" && bl.g.ownOwner(t) {
 		// Inside a stdlib module its own types are its own, which the method
-		// reference resolver reads as a user shadow. So the call picks from
-		// this module's sibling index by operand kinds.
+		// reference resolver reads as a user shadow.
 		if !args.ok {
 			return nil
 		}
-		f := bl.pickedByKinds(t, viaPickStdMethod, bl.g.std.byType[owner+"."+method], args.kinds)
+		f := bl.recordedStdFunc(t)
 		if f != nil && bl.g.leavesDefaults(t, len(f.params)) {
 			return bl.stdSiblingShortPlan(t, args, f)
 		}
@@ -32,18 +36,24 @@ func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner
 	}
 	if !handled || why != "" || f == nil {
 		// An overloaded spelling (`NaiveDateTime.add` over eleven operand
-		// types) names no single function to reference, and a call selects
-		// the one its operand kinds fit, as the operator route does.
-		// A gen built without the stdlib's index (std nil) has no
-		// overloads to pick from.
+		// types) names no single function to reference; the call's record
+		// names the one it reaches. A gen built without the stdlib's index
+		// (std nil) has no overloads.
 		if !bl.g.ownOwner(t) && args.ok && bl.g.std != nil && len(bl.g.std.byType[owner+"."+method]) > 1 {
-			if pick := bl.pickedByKinds(t, viaPickStdMethod, bl.g.std.byType[owner+"."+method], args.kinds); pick != nil {
-				return bl.stdFuncPlan(t, args, pick)
+			if f := bl.recordedStdFunc(t); f != nil {
+				return bl.stdFuncPlan(t, args, f)
 			}
 		}
 		return nil
 	}
 	return bl.stdFuncPlan(t, args, f)
+}
+
+// recordedStdFunc is the std function the call t's record names
+// (analysis.Callee.Std), read at the instance being built (calleeAt), or
+// nil when it names none the std index holds (stdFuncByID).
+func (bl *irScalarBuilder) recordedStdFunc(t *ast.Call) *stdFunc {
+	return bl.g.stdFuncByID(bl.g.calleeAt(t).Std)
 }
 
 // stdSiblingShortPlan plans `Type.method(args)` written inside the std

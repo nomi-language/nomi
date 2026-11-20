@@ -11,9 +11,8 @@ import (
 // made. Each count only goes down: a call the record plans
 // (recordedCallPlan, dispatchedCallPlan) needs none of them, and a route
 // no call reaches is deleted. A class with no entry is held at 0, as
-// qualImplPlan's routes 4 to 7, 9 and 10, typeQualCall's late
-// siblingReceiverPlan and stdRecvOwnerPlan's routes by spelling, the
-// Reader arm and every stdPick choice are. The counts leave out sites in
+// qualImplPlan's routes 4, 5, 6, 8 and 9, stdRecvOwnerPlan's routes by
+// spelling and every stdPick choice are. The counts leave out sites in
 // std's files (noteCallRoute), and were the same with the artifact cache
 // empty, warm and off.
 var maxCallRouteSites = map[string]int{
@@ -33,9 +32,6 @@ var maxCallRouteSites = map[string]int{
 	// that can signal.
 	string(viaSignallingOwner) + callWritten: 46,
 	string(viaSignallingOwner) + callMade:    139,
-	// `Generator.bool()`, `Maybe.hash(x)`: a generic std member.
-	string(viaStdGenericQual) + callWritten: 60,
-	string(viaStdGenericQual) + callMade:    10,
 	// `Decimal.min(a, b)`, a derive's `ToJson.to_json_field(f)`.
 	string(viaStdIfaceDefault) + callWritten: 4,
 	string(viaStdIfaceDefault) + callDerived: 5,
@@ -44,12 +40,6 @@ var maxCallRouteSites = map[string]int{
 	string(viaSynthDebugRender) + callWritten: 156,
 	string(viaSynthDebugRender) + callDerived: 685,
 	string(viaSynthDebugRender) + callMade:    5,
-	// std's intrinsic owners.
-	string(viaChannelArm) + callWritten:    57,
-	string(viaChannelArm) + callMade:       1,
-	string(viaTaskArm) + callWritten:       30,
-	string(viaSupervisorArm) + callWritten: 19,
-	string(viaSupervisorArm) + callMade:    2,
 }
 
 // callRouteRatchet holds the call route census to maxCallRouteSites: every

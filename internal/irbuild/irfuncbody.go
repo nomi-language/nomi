@@ -11,6 +11,7 @@ package irbuild
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -931,38 +932,61 @@ func irMentionsTypeParam(k kind) bool {
 	return false
 }
 
-// stdIntrinsicOwner names the stdlib type whose calls an intrinsic arm of
-// call lowers (`Task`, `Channel`, `Sender`, `Receiver`, `Supervisor`) when
-// the callee's owner resolves to that type's std declaration: bare, as an
-// imported name, or through a whole-module import's qualifier
-// (`tasks.Task.spawn`). Identity is the declaration the analyzer resolved the
-// owner to, so a user file's own `Task` (nominal identity is declaring file
-// and name) takes the ordinary qualified-call route, and that file still
-// reaches std's through the qualifier. Anything else answers "".
-func (bl *irScalarBuilder) stdIntrinsicOwner(fa *ast.FieldAccess) string {
-	var sym *analysis.Symbol
-	switch q := fa.Object.(type) {
-	case *ast.TypeIdent:
-		if bl.g.userTypeNamed(q.Name) {
-			return ""
-		}
-		sym = resolvedTypeSymbol(bl.g.fa, q.Name)
-	case *ast.FieldAccess:
-		mod, isIdent := ast.QualifierIdent(q.Object)
-		if !isIdent || q.Field == nil || bl.namesLocal(mod) {
-			return ""
-		}
-		sym = resolvedScopeSymbol(bl.g.qualifierScope(mod), q.Field.Name)
+// intrinsicArm is an arm of call that lowers calls of std functions the
+// VM implements itself.
+type intrinsicArm int
+
+const (
+	armNone intrinsicArm = iota
+	// armChannel is channelCall: every function of Channel, Sender,
+	// Receiver and Arm.
+	armChannel
+	// armTask is taskCall: every function of Task.
+	armTask
+	// armSupervisor is supervisorSpawn and supervisorSpawnAll.
+	armSupervisor
+	// armReader is readerFromChunks.
+	armReader
+)
+
+// stdIntrinsicOwners are the std types whose own functions (an inherent
+// block's, not an impl's) an intrinsic arm of call lowers: every one, or
+// those members names.
+var stdIntrinsicOwners = []struct {
+	owner   analysis.StdType
+	arm     intrinsicArm
+	members []string
+}{
+	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Channel"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
+	// `Supervisor.new` and `flush` are Nomi-bodied with defaults, and take
+	// the ordinary qualified-call route.
+	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armSupervisor, []string{"spawn", "spawn_all"}},
+	// Every other Reader function takes the ordinary route.
+	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
+}
+
+// intrinsicArm is the arm of call that lowers t, and the std function t
+// calls, whose owner and name the arm lowers by: read from the function
+// t's record names (analysis.Callee.Std), never from the owner's
+// spelling. A program's own type of an intrinsic owner's name reaches no
+// arm, an owner imported under another name (`Channel as C`) reaches its
+// own, and an impl's function on an intrinsic owner (`Debug.inspect(ch)`)
+// takes the ordinary route. armNone for any other call.
+func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
+	id := g.calleeOf(t).Std
+	if id.IsZero() || id.Impl != "" {
+		return armNone, analysis.StdFunc{}
 	}
-	if sym == nil || sym.Node == nil {
-		return ""
-	}
-	for _, s := range stdIntrinsicTypes {
-		if d := stdDeclaringSymbol(bl.g.fa, s.origin, s.nomi); d != nil && d.Node == sym.Node {
-			return s.nomi
+	for _, o := range stdIntrinsicOwners {
+		if o.owner.Module == id.Module && o.owner.Name == id.Owner && (o.members == nil || slices.Contains(o.members, id.Name)) {
+			return o.arm, id
 		}
 	}
-	return ""
+	return armNone, analysis.StdFunc{}
 }
 
 // stdShortOwner is the owner a defaulted std call may name: a bare type name
@@ -991,20 +1015,6 @@ func (bl *irScalarBuilder) stdShortOwner(fa *ast.FieldAccess) (owner, module str
 		}
 	}
 	return "", "", false
-}
-
-// stdIntrinsicTypes are the std types stdIntrinsicOwner answers, by declaring
-// module.
-var stdIntrinsicTypes = []struct{ origin, nomi string }{
-	{"std/tasks", "Task"},
-	{"std/channels", "Channel"},
-	{"std/channels", "Sender"},
-	{"std/channels", "Receiver"},
-	{"std/channels", "Arm"},
-	{"std/supervisors", "Supervisor"},
-	// Only `Reader.from_chunks` and `Reader.from_text_chunks` are
-	// intrinsics; every other Reader call takes the ordinary route.
-	{"std/io", "Reader"},
 }
 
 // stdDeclaringSymbol is the symbol a std module declares under name, read from
@@ -1064,20 +1074,17 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// (irintrinsicnamed.go).
 		return bl.namedIntrinsicCall(t, fa)
 	}
-	if fa, qualified := t.Func.(*ast.FieldAccess); qualified && fa.Field != nil {
-		if owner := bl.stdIntrinsicOwner(fa); owner == "Channel" || owner == "Sender" || owner == "Receiver" || owner == "Arm" {
-			bl.g.noteCallRoute(t, viaChannelArm)
-			// Channel calls take the checker's solved signature, including a
-			// constructor's explicit type argument. Inside a grouped case's
-			// assertion subject its rows are recorded after it, as for any
-			// other qualified call.
-			if bl.recording > 0 {
-				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					return bl.channelCall(t, owner, fa.Field.Name)
-				})
-			}
-			return bl.channelCall(t, owner, fa.Field.Name)
+	if arm, id := bl.g.intrinsicArm(t); arm == armChannel {
+		// Channel calls take the checker's solved signature, including a
+		// constructor's explicit type argument. Inside a grouped case's
+		// assertion subject its rows are recorded after it, as for any
+		// other qualified call.
+		if bl.recording > 0 {
+			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+				return bl.channelCall(t, id.Owner, id.Name)
+			})
 		}
+		return bl.channelCall(t, id.Owner, id.Name)
 	}
 	if v, k, mobile, ok, handled := bl.returnSelfDispatch(t); handled {
 		return v, k, mobile, ok
@@ -1105,42 +1112,36 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if bare, own := bl.ownModuleCall(t, fa); own {
 			return bl.call(bare)
 		}
-		if fa.Field != nil {
-			switch owner := bl.stdIntrinsicOwner(fa); {
-			case owner == "Task" && bl.recording == 0:
-				bl.g.noteCallRoute(t, viaTaskArm)
-				// Task calls place their own named arguments.
-				return bl.taskCall(t, fa.Field.Name)
-			case owner == "Task":
-				bl.g.noteCallRoute(t, viaTaskArm)
-				// Inside a grouped case's assertion subject, recorded after the
-				// call as any other qualified call is.
-				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-					return bl.taskCall(t, fa.Field.Name)
-				})
-			case owner == "Supervisor" && (fa.Field.Name == "spawn" || fa.Field.Name == "spawn_all"):
-				bl.g.noteCallRoute(t, viaSupervisorArm)
-				spawn := func() (ir.Temp, kind, bool, bool) {
-					if fa.Field.Name == "spawn" {
-						return bl.supervisorSpawn(t)
-					}
-					return bl.supervisorSpawnAll(t)
+		switch arm, id := bl.g.intrinsicArm(t); {
+		case arm == armTask && bl.recording == 0:
+			// Task calls place their own named arguments.
+			return bl.taskCall(t, id.Name)
+		case arm == armTask:
+			// Inside a grouped case's assertion subject, recorded after the
+			// call as any other qualified call is.
+			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+				return bl.taskCall(t, id.Name)
+			})
+		case arm == armSupervisor:
+			spawn := func() (ir.Temp, kind, bool, bool) {
+				if id.Name == "spawn" {
+					return bl.supervisorSpawn(t)
 				}
-				if bl.recording > 0 {
-					// Inside a grouped case's assertion subject, recorded
-					// after the call as any other qualified call is.
-					return bl.recordedQualCall(t, spawn)
-				}
-				return spawn()
-			case owner == "Reader" && (fa.Field.Name == "from_chunks" || fa.Field.Name == "from_text_chunks"):
-				bl.g.noteCallRoute(t, viaReaderArm)
-				if bl.recording > 0 {
-					return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-						return bl.readerFromChunks(t, fa.Field.Name)
-					})
-				}
-				return bl.readerFromChunks(t, fa.Field.Name)
+				return bl.supervisorSpawnAll(t)
 			}
+			if bl.recording > 0 {
+				// Inside a grouped case's assertion subject, recorded
+				// after the call as any other qualified call is.
+				return bl.recordedQualCall(t, spawn)
+			}
+			return spawn()
+		case arm == armReader:
+			if bl.recording > 0 {
+				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
+					return bl.readerFromChunks(t, id.Name)
+				})
+			}
+			return bl.readerFromChunks(t, id.Name)
 		}
 		if owner, module, isStdOwner := bl.stdShortOwner(fa); isStdOwner {
 			if bl.recording > 0 && namedArgNode(t.Args) == nil && bl.stdShortCallShape(t, owner, fa.Field.Name, module) {
