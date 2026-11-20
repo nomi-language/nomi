@@ -748,11 +748,9 @@ func (g *gen) projectGenericInstance(params []*analysis.TypeParam_, origin, name
 // genericTemplateOf is the template of the generic declaration the
 // checker's nominal type t names, an instance's or the declaration's own
 // type, with the function that instantiates it (templateAt). ok is false
-// for a type of no program file's generic declaration.
+// for a type of no program file's generic declaration. Every caller lowers
+// a checked body, so the gen has its file's analysis.
 func (g *gen) genericTemplateOf(t analysis.Type) (*genericTemplate, typeInstantiator, bool) {
-	if g == nil || g.fa == nil {
-		return nil, nil, false
-	}
 	switch ty := analysis.ResolveClosed(t).(type) {
 	case *analysis.StructType:
 		return g.templateAt(ty.TypeParamDefs, ty.Origin, ty.Name)
