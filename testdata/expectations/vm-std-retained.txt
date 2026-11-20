@@ -336,6 +336,9 @@ calendar.nomi:calendar.TimeUnit.format_relative default 4	ran
 calendar.nomi:component	ran
 calendar.nomi:day_nanos	ran
 calendar.nomi:offset_in_range	ran
+channels.nomi:ChannelClosed.inspect	ran
+channels.nomi:TimedOut.inspect	ran
+code_points.nomi:Codepoint.TryFrom<base(Codepoint)>.try_from	ran
 code_points.nomi:Codepoint.compare	ran
 code_points.nomi:Codepoint.equal	ran
 code_points.nomi:Codepoint.hash	ran
@@ -346,6 +349,7 @@ code_points.nomi:Codepoint.step_by	ran
 code_points.nomi:Codepoint.steps_between	ran
 code_points.nomi:Codepoint.to_digit	ran
 code_points.nomi:Codepoint.to_int	ran
+code_points.nomi:Codepoint.unchecked	ran
 collation.nomi:CaseFirst.equal	ran
 collation.nomi:CaseFirst.inspect	ran
 collation.nomi:Collator.compare	ran
@@ -734,6 +738,7 @@ supervisors.nomi:supervisors.Supervisor.new default 2	ran
 supervisors.nomi:supervisors.Supervisor.new default 3	ran
 supervisors.nomi:supervisors.Supervisor.new default 4	ran
 supervisors.nomi:supervisors.Supervisor.new default 5	ran
+tasks.nomi:Failure.inspect	ran
 unit.nomi:Unit.equal	ran
 unit.nomi:Unit.hash	ran
 unit.nomi:Unit.inspect	ran

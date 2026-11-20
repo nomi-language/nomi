@@ -627,7 +627,7 @@ func (g *gen) genStructInstance(spec *stdGenStructSpec, args ...kind) (kind, boo
 	if g == nil {
 		// No module to intern into: the stdlib signature boundary, where a
 		// per-gen def would be a kind no call site in any gen could match by
-		// pointer. Refusing is the honest answer and stdgensig.go names it.
+		// pointer. Refusing is the honest answer.
 		return kindInvalid, false
 	}
 	nomi := genStructNomi(spec, args)

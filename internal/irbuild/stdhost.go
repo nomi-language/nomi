@@ -43,9 +43,9 @@ import (
 // a package-level singleton cannot be satisfied by anything else in the process.
 //
 // The NAME channel still goes through module scope (see stdHostAnchors) rather
-// than matching the string directly. Not defensive theatre: `stdTypeKind` and
-// `namedType` are handed an `*ast.SimpleType`, which is a spelling, and the
-// question they need answered is what that spelling RESOLVED to here. Confirming
+// than matching the string directly. Not defensive theatre: `namedType` is
+// handed an `*ast.SimpleType`, which is a spelling, and the question it needs
+// answered is what that spelling RESOLVED to here. Confirming
 // through scope is how the two are kept from being one, and it fails toward no
 // anchor, which is the direction every identity check in this package fails in.
 //
@@ -149,8 +149,7 @@ type stdHostSpec struct {
 	// `Regex<C>` is the row: C is the shape the checker gives a match's
 	// capture groups (`String.captures`), and the compiled pattern the handle
 	// holds is the same for every C. Each channel reads `Regex<X>` as the
-	// row's one kind and drops X (typeOf, phantomHostSigKind,
-	// projectPhantomHost), a std function whose type parameters stand only
+	// row's one kind and drops X (typeOf, projectPhantomHost), a std function whose type parameters stand only
 	// there is not generic to the builder (stdrecvgeneric.go's phantomOnly),
 	// and a generic function of a program's is instantiated at X from the
 	// checker's record of the call (calleeTypeArgs).
@@ -434,10 +433,6 @@ func stdHostKindOfGoType(t reflect.Type) kind {
 // anchor to displace. An ORIGIN row reads the node anyway — not to key on, but
 // to CHECK the shape, because the singleton pointer that made that unnecessary
 // for the first three rows does not exist for it.
-//
-// A free function rather than a gen method for opaqueAnchors' reason: the
-// STDLIB SIGNATURE pass runs before any gen exists and has to know whether
-// `Bytes` in `Bytes.length(data: Bytes) -> Int` is a representable type.
 func stdHostAnchors(fa *analysis.FileAnalysis) map[string]int {
 	byName := map[string]int{}
 	if fa == nil || fa.ModuleScope == nil {
@@ -633,19 +628,6 @@ func projectPhantomHost(ty *analysis.DistinctType) (kind, bool) {
 	// (`Context.value(c, Regex)`) names.
 	if i < 0 || (len(ty.TypeArgs) != 0 && len(ty.TypeArgs) != len(stdHostSpecs[i].phantom)) {
 		return kindInvalid, false
-	}
-	return stdHostKind(i), true
-}
-
-// phantomHostSigKind is typeOf for a stdlib signature, against the
-// module's anchors.
-func phantomHostSigKind(gt *ast.GenericType, anchors stdAnchors) (kind, bool) {
-	i, anchored := anchors.hosts[gt.Name]
-	if !anchored || len(stdHostSpecs[i].phantom) == 0 {
-		return kindInvalid, false
-	}
-	if len(gt.Params) != len(stdHostSpecs[i].phantom) {
-		return kindInvalid, true
 	}
 	return stdHostKind(i), true
 }
