@@ -1363,16 +1363,21 @@
 // its record in PatternVariants (`patternVariant`, or `synthPatternVariants`
 // for the block-local universal Debug): a destructuring parameter, a `case`
 // arm, a binding's `else` and a distinct sub-pattern look no head up by
-// name. A sibling's or std module's type the projection reaches is found by
-// its declaration node (`siblingOwner`, `siblingIfaceOwner`, resolving the
-// name in the declaring file's scope), never from that file's tables,
-// which hold it only once its gen has built its types. The declaring
-// gen's def of a declaration is found by the node too (`typeRegistry.defOf`,
-// `ifaceDefOf`), in the gen's `defsByDecl` and `ifacesByDecl`, which hold
-// every type and interface the gen declares, block-local ones included,
-// and no mirror; its tables by name (`types`, `ifaces`) also hold the
-// mirrors it reached by a name. Under substVerify the table by name must
-// answer the same def for the declaration's name. A sibling's
+// name. A nominal type the projection reaches, which the checker names by
+// its origin and name, is found by its declaration: the node the name
+// resolves to in the module scope of the file with that origin (`declNode`;
+// the registry's `fileOf` gives the program file of each origin). For this
+// file's own type (`localNamed`, `solvedIface`) the gen's def of that node
+// is the answer; a sibling's or listed std module's (`siblingOwner`,
+// `siblingIfaceOwner`) is mirrored from the declaring gen's def. A gen's
+// def of a declaration is filed by its node where its shell is made
+// (`defsByDecl`, `ifacesByDecl`: every type and interface the gen declares,
+// block-local ones included, and no mirror) and another gen reads it there
+// (`typeRegistry.defOf`, `ifaceDefOf`). Neither reads a gen's tables by
+// name (`types`, `ifaces`), which hold a sibling's declaration only once
+// its gen has built its types, and the mirrors a gen reached by a name;
+// under substVerify defOf and ifaceDefOf hold the declaring gen's table
+// by name to the same def for the declaration's name. A sibling's
 // signature is lowered under its file's names (`lowerNamesFrom`) so its
 // records are found. What still resolves a written name: sigreason.go's
 // refusal walk, which names why a type has no kind; the construction sites

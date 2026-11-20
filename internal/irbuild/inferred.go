@@ -529,8 +529,9 @@ func (g *gen) localNamed(t analysis.Type, origin, name string, shape func(*typeD
 	if origin != g.fa.Origin {
 		return g.siblingNamed(origin, name, shape)
 	}
-	d, found := g.types[name]
-	if !found || !d.lowerable || !shape(d) {
+	// The def of the declaration the name has in this file's module scope.
+	d := g.defsByDecl[g.declNode(origin, name)]
+	if d == nil || !d.lowerable || !shape(d) {
 		return kindInvalid
 	}
 	return named(d)

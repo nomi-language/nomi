@@ -45,6 +45,51 @@ func (r *typeRegistry) ifaceDefOf(o *typeOwner) *ifaceDef {
 	return d
 }
 
+// declNode is the declaration the checker's nominal type (origin, name)
+// names: the node name resolves to in the module scope of the file whose
+// analyzer origin is origin, this gen's own file or, through the registry
+// (typeRegistry.fileOf), another program file. Nil when no such file
+// binds the name; a name the file imports resolves to the declaration in
+// the file it is imported from.
+func (g *gen) declNode(origin, name string) ast.Node {
+	if origin == "" {
+		return nil
+	}
+	fa := g.fa
+	if fa == nil || fa.Origin != origin {
+		if g.reg == nil {
+			return nil
+		}
+		f, ok := g.reg.fileOf[origin]
+		if !ok {
+			return nil
+		}
+		fa = f.fa
+	}
+	sym := resolvedTypeSymbol(fa, name)
+	if sym == nil {
+		return nil
+	}
+	return sym.Node
+}
+
+// siblingDecl is the registry's record of the declaration (origin, name)
+// names when the program file with that origin declares it itself, or nil.
+func (g *gen) siblingDecl(origin, name string) *typeOwner {
+	if g.reg == nil {
+		return nil
+	}
+	f, ok := g.reg.fileOf[origin]
+	if !ok {
+		return nil
+	}
+	o := g.reg.byDecl[g.declNode(origin, name)]
+	if o == nil || o.unit != f.unit {
+		return nil
+	}
+	return o
+}
+
 // defLabel names a def for a verifier's message: its name and the line of
 // its declaration, and whether it mirrors another file's.
 func defLabel(d *typeDef) string {

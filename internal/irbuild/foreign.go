@@ -97,6 +97,10 @@ type typeOwner struct {
 // that declared it.
 type typeRegistry struct {
 	byDecl map[ast.Node]*typeOwner
+	// fileOf is, by analyzer origin, the first program file with that
+	// origin, whose module scope holds the declarations the checker names
+	// by that origin (declNode).
+	fileOf map[string]originFile
 	// ifaceParamDefaults is where each parameter default of an interface
 	// function the program's files declare is declared, gathered on first
 	// ask (ifaceslotdefault.go).
@@ -150,17 +154,30 @@ type typeRegistry struct {
 	groupsFound bool
 }
 
+// originFile is the program file with one analyzer origin: its unit and
+// its analysis.
+type originFile struct {
+	unit int
+	fa   *analysis.FileAnalysis
+}
+
 // buildTypeRegistry indexes a program's type declarations by the node that
 // declared them.
 func buildTypeRegistry(p *Program) *typeRegistry {
 	owner := componentOwners(p)
 	r := &typeRegistry{
 		byDecl: make(map[ast.Node]*typeOwner),
+		fileOf: make(map[string]originFile),
 		pkgOf:  unitPackagesFrom(owner),
 		owner:  owner,
 	}
 	for i := range p.Modules {
 		m := &p.Modules[i]
+		if m.FA != nil && m.FA.Origin != "" {
+			if _, seen := r.fileOf[m.FA.Origin]; !seen {
+				r.fileOf[m.FA.Origin] = originFile{unit: i, fa: m.FA}
+			}
+		}
 		for _, n := range m.Nodes {
 			switch n.(type) {
 			case *ast.FuncDef, *ast.ExternFunc, *ast.OnceBinding:
@@ -426,35 +443,18 @@ func (g *gen) mirrorOf(o *typeOwner) *typeDef {
 // traps. Two sibling files may each declare `Widget`, and only the origin the
 // analyzer solved says which one a given inferred position meant.
 //
-// A linear scan over the program's modules rather than an index: it runs only
-// for a nominal type whose origin is NOT this file's, which is a path taken
-// once per distinct inferred sibling type, and `gens` is one entry per source
-// FILE. An index would also have to live on typeRegistry, which is shared.
+// The declaration is the one the name has in the declaring file's module
+// scope (siblingDecl), which the checker resolved: the declaring gen's own
+// table holds it only once that gen has built its types.
 func (g *gen) siblingOwner(origin, name string) *typeOwner {
-	if g.reg == nil || origin == "" {
+	o := g.siblingDecl(origin, name)
+	if o == nil || o.isIface {
+		// isIface: a type lookup must never come back holding an
+		// interface, which is the invariant foreignOwner keeps for the
+		// by-name path.
 		return nil
 	}
-	for unit, src := range g.reg.gens {
-		if src == nil || src.fa == nil || src.fa.Origin != origin {
-			continue
-		}
-		// The declaration the name has in the declaring file's scope, which
-		// the checker resolved: the declaring gen's own table holds it only
-		// once that gen has built its types.
-		sym := resolvedTypeSymbol(src.fa, name)
-		if sym == nil || sym.Node == nil {
-			return nil
-		}
-		o := g.reg.byDecl[sym.Node]
-		if o == nil || o.isIface || o.unit != unit {
-			// isIface: a type lookup must never come back holding an
-			// interface, which is the invariant foreignOwner keeps for the
-			// by-name path.
-			return nil
-		}
-		return o
-	}
-	return nil
+	return o
 }
 
 // namedType resolves a type name to this gen's def for it: its own

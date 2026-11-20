@@ -24,8 +24,15 @@ func TestProjectionChecksNominalIdentity(t *testing.T) {
 	meters := &typeDef{nomi: "Meters", isDistinct: true, lowerable: true}
 	broken := &typeDef{nomi: "Broken"} // refused: lowerable is false
 	g := &gen{
-		fa:    &analysis.FileAnalysis{Origin: analysis.OriginEntry},
+		fa:    &analysis.FileAnalysis{Origin: analysis.OriginEntry, ModuleScope: analysis.NewScope(nil)},
 		types: map[string]*typeDef{"Point": point, "Shape": shape, "Meters": meters, "Broken": broken},
+	}
+	// Each declaration in the module's scope, as the checker binds it, and
+	// its def by the declaration, as declareTypeShells files it.
+	for _, d := range []*typeDef{point, shape, meters, broken} {
+		d.decl = &ast.StructDef{Name: d.nomi}
+		g.fa.ModuleScope.Define(&analysis.Symbol{Name: d.nomi, Node: d.decl})
+		g.fileDef(d.decl, d)
 	}
 
 	cases := []struct {
