@@ -297,11 +297,14 @@ func evaluateLiterals(ctx context.Context, path, content string, lits []staticLi
 		}
 		v, err := p.Evaluate(ctx, fmt.Sprintf("nomi_literal_probe_%d", i), vmhost.EvalLimits{Steps: literalSteps, Deadline: limit})
 		var effectful *vmhost.Effectful
+		var unbounded *vmhost.Unbounded
 		switch {
 		case errors.Is(err, vmhost.ErrEvalLimit):
 			results[key] = literalResult{skipped: true, why: "limit"}
 		case errors.As(err, &effectful):
 			results[key] = literalResult{skipped: true, why: "effects: " + strings.Join(effectful.Effects, "; ")}
+		case errors.As(err, &unbounded):
+			results[key] = literalResult{skipped: true, why: "unbounded: " + strings.Join(unbounded.Calls, "; ")}
 		case err != nil:
 			results[key] = literalResult{skipped: true, why: err.Error()}
 		default:

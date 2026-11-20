@@ -30,9 +30,9 @@ const NetworkTag = "nomi_nonet"
 type Files map[string][]byte
 
 // GenerateFiles is Generate's source split three ways: adapters_gen.go,
-// every adapter that does not call NetworkPackage plus NetworkNames and
-// Pure (the rows internal/stdlibbindings marks Pure) and World (whether
-// each row is an outside call);
+// every adapter that does not call NetworkPackage plus NetworkNames,
+// Pure and Unbounded (the rows internal/stdlibbindings marks so) and World
+// (whether each row is an outside call);
 // adapters_net_gen.go, the ones that do, built without NetworkTag; and
 // adapters_nonet_gen.go, an error-answering stub for each of those, built
 // with it. Bind names every adapter in both builds, so the two runners
@@ -101,6 +101,7 @@ func splitNetwork(src []byte) (Files, error) {
 	}
 	main = append(main, networkNamesFunc(names)...)
 	main = append(main, pureFunc(stdlibbindings.Pure())...)
+	main = append(main, unboundedFunc(stdlibbindings.Unbounded())...)
 	main = append(main, worldFunc(stdlibbindings.Worlds())...)
 	if main, err = format.Source(main); err != nil {
 		return nil, fmt.Errorf("stdtable: formatting adapters_gen.go: %w", err)
@@ -185,21 +186,37 @@ func networkNamesFunc(names []string) []byte {
 // into the binary rather than from internal/stdlibbindings, which the
 // runners do not link.
 func pureFunc(pure map[string]bool) []byte {
-	names := make([]string, 0, len(pure))
-	for n := range pure {
+	return markFunc(pure, "pure", "Pure",
+		"// Pure reports whether the crossing name lands on an adapter whose row is\n"+
+			"// marked Pure: one that computes its answer from its operands alone and\n"+
+			"// acts on nothing outside the machine (stdlibbindings.Binding.Pure).\n")
+}
+
+// unboundedFunc is Unbounded, which answers the rows marked Unbounded as
+// pureFunc answers Pure.
+func unboundedFunc(unbounded map[string]bool) []byte {
+	return markFunc(unbounded, "unbounded", "Unbounded",
+		"// Unbounded reports whether the crossing name lands on an adapter whose\n"+
+			"// row is marked Unbounded: a pure function whose one call's cost grows\n"+
+			"// with an operand's value (stdlibbindings.Binding.Unbounded).\n")
+}
+
+// markFunc is the function fn, documented by doc, answering whether a
+// crossing's row carries a mark, from the table named table of the rows
+// in marked.
+func markFunc(marked map[string]bool, table, fn, doc string) []byte {
+	names := make([]string, 0, len(marked))
+	for n := range marked {
 		names = append(names, n)
 	}
 	sort.Strings(names)
 	var b bytes.Buffer
-	b.WriteString("\n// pure is every crossing whose row in internal/stdlibbindings is marked\n" +
-		"// Pure, sorted.\nvar pure = map[string]bool{\n")
+	fmt.Fprintf(&b, "\n// %s is every crossing whose row in internal/stdlibbindings is marked\n"+
+		"// %s, sorted.\nvar %s = map[string]bool{\n", table, fn, table)
 	for _, n := range names {
 		fmt.Fprintf(&b, "\t%q: true,\n", n)
 	}
-	b.WriteString("}\n\n// Pure reports whether the crossing name lands on an adapter whose row is\n" +
-		"// marked Pure: one that computes its answer from its operands alone and\n" +
-		"// acts on nothing outside the machine (stdlibbindings.Binding.Pure).\n" +
-		"func Pure(name string) bool { return pure[name] }\n")
+	fmt.Fprintf(&b, "}\n\n%sfunc %s(name string) bool { return %s[name] }\n", doc, fn, table)
 	return b.Bytes()
 }
 

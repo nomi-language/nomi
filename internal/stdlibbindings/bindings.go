@@ -42,19 +42,27 @@ type Binding struct {
 	Class string
 	// Pure marks a function that computes its answer from its operands
 	// alone and acts on nothing outside the machine: no output, files,
-	// network, clock, randomness, tasks, channels or Context. A crossing
+	// network, clock, the system's entropy, tasks or channels. A crossing
 	// into it may run where an effect may not (a refinement rule, a typed
 	// literal's handler, a `check`, a debugger's evaluation; the vm package
-	// doc, "Effects"). Unset, the crossing is an effect. A function whose
-	// cost follows one operand's value rather than the operands' size is
-	// not marked either, since a call into Go is not interrupted and an
-	// editor's evaluation is bounded by steps: `strings.String.repeat` (its
-	// count), `decimal.Decimal.divide`, `round`, `round_exact`, `sqrt` and
-	// `sqrt_exact` (their scale) and
-	// `decimal.Decimal.pow` (its exponent). Reading the program's own CLDR
+	// doc, "Effects"). Unset, the crossing is an effect. What a call costs
+	// does not decide it: a function whose cost grows with an operand's
+	// value is Pure and also Unbounded. Reading the program's own CLDR
 	// data, as locale-aware formatting does, is not acting outside the
 	// machine.
 	Pure bool
+	// Unbounded marks a Pure function whose one call costs more as an
+	// operand's value grows, rather than its size: `strings.String.repeat`
+	// (its count), `decimal.Decimal.divide`, `round`, `round_exact`, `sqrt`
+	// and `sqrt_exact` (their scale), `decimal.Decimal.pow` (its exponent),
+	// `hash.pbkdf2_sha256` (its iterations) and `http/host.gunzip` (what the
+	// data expands to). A call into Go is not interrupted, and an
+	// evaluation's steps bound only the size of what it builds, so an
+	// evaluation that must end (a refinement rule, a typed literal's
+	// handler, a `check`, an editor's or a debugger's evaluation) refuses a
+	// call into one, as unbounded and not as an effect. Only a Pure row sets
+	// it (TestEveryUnboundedRowIsPure).
+	Unbounded bool
 	// World says whether a call to the function is an outside call
 	// (package doc, "Outside calls"). A Pure row is Inside and leaves it
 	// unset; every other row sets it, and TestEveryRowDecidesItsWorld
@@ -114,11 +122,18 @@ func Classes() map[string]string {
 }
 
 // Pure is the key of every host function whose row is marked Pure.
-func Pure() map[string]bool {
+func Pure() map[string]bool { return marked(func(b Binding) bool { return b.Pure }) }
+
+// Unbounded is the key of every host function whose row is marked
+// Unbounded.
+func Unbounded() map[string]bool { return marked(func(b Binding) bool { return b.Unbounded }) }
+
+// marked is the key of every host function whose row has the mark has.
+func marked(has func(Binding) bool) map[string]bool {
 	out := map[string]bool{}
 	for _, rows := range [][]Binding{Funcs(), RtFuncs()} {
 		for _, b := range rows {
-			if b.Pure {
+			if has(b) {
 				out[b.Name] = true
 			}
 		}
@@ -274,10 +289,10 @@ func Funcs() []Binding {
 		{Name: "plural.plural_cardinal_tags", Fn: stdplural.FFICardinalTags, Pure: true},
 		{Name: "plural.plural_ordinal_tag", Fn: stdplural.FFIOrdinalTag, Pure: true},
 		{Name: "plural.plural_ordinal_tags", Fn: stdplural.FFIOrdinalTags, Pure: true},
-		{Name: "random.between_state", Fn: stdrandom.FFIBetween, World: Inside},
+		{Name: "random.between_state", Fn: stdrandom.FFIBetween, Pure: true},
 		{Name: "random.os_state", Fn: stdrandom.FFIFromOS, World: Outside},
 		{Name: "random.secure_bytes", Fn: stdrandom.FFISecureBytes, PanicsPropagate: true, World: Outside},
-		{Name: "random.unit_float_state", Fn: stdrandom.FFIUnitFloat, World: Inside},
+		{Name: "random.unit_float_state", Fn: stdrandom.FFIUnitFloat, Pure: true},
 		{Name: "Regex.compile", Fn: stdregex.FFICompile, Pure: true},
 		{Name: "Regex.is_contained_in", Fn: stdregex.FFIMatch, Pure: true},
 		{Name: "Regex.find_in", Fn: stdregex.FFIFind, Pure: true},
@@ -368,8 +383,8 @@ func RtFuncs() []Binding {
 		{Name: "strings.String.find_all_in", Fn: rt.StringFindAllIn, Pure: true},
 		{Name: "strings.String.uppercase", Fn: rt.StringUppercase, Pure: true},
 		{Name: "strings.String.lowercase", Fn: rt.StringLowercase, Pure: true},
-		{Name: "strings.String.is_upper", Fn: rt.StringIsUpper, World: Inside},
-		{Name: "strings.String.is_lower", Fn: rt.StringIsLower, World: Inside},
+		{Name: "strings.String.is_upper", Fn: rt.StringIsUpper, Pure: true},
+		{Name: "strings.String.is_lower", Fn: rt.StringIsLower, Pure: true},
 		{Name: "strings.String.replace_in", Fn: rt.StringReplaceIn, Pure: true},
 		{Name: "strings.String.trim", Fn: rt.StringTrim, Pure: true},
 		{Name: "strings.String.hash", Fn: rt.StringHash, Pure: true},
@@ -386,41 +401,41 @@ func RtFuncs() []Binding {
 		{Name: "bytes.Bytes.length", Fn: rt.BytesLength, Pure: true},
 		{Name: "hash.sha256", Fn: rt.SHA256, Pure: true},
 		{Name: "hash.sha512", Fn: rt.SHA512, Pure: true},
-		{Name: "hash.md5", Fn: rt.MD5, World: Inside},
-		{Name: "hash.sha1", Fn: rt.SHA1, World: Inside},
+		{Name: "hash.md5", Fn: rt.MD5, Pure: true},
+		{Name: "hash.sha1", Fn: rt.SHA1, Pure: true},
 		{Name: "hash.hmac_sha256", Fn: rt.HMACSHA256, Pure: true},
 		{Name: "hash.hmac_sha512", Fn: rt.HMACSHA512, Pure: true},
 		{Name: "hash.equal_in_constant_time", Fn: rt.EqualInConstantTime, Pure: true},
-		{Name: "hash.pbkdf2_sha256", Fn: rt.PBKDF2SHA256, World: Inside},
+		{Name: "hash.pbkdf2_sha256", Fn: rt.PBKDF2SHA256, Pure: true, Unbounded: true},
 		{Name: "signatures/host.generate_ed25519", Fn: stdhttp.SigGenerateEd25519, World: Outside},
 		{Name: "signatures/host.generate_p256", Fn: stdhttp.SigGenerateP256, World: Outside},
 		{Name: "signatures/host.generate_rsa", Fn: stdhttp.SigGenerateRSA, World: Outside},
-		{Name: "signatures/host.private_from_der", Fn: stdhttp.SigPrivateFromDER, World: Inside},
-		{Name: "signatures/host.private_from_pem", Fn: stdhttp.SigPrivateFromPEM, World: Inside},
-		{Name: "signatures/host.private_to_pem", Fn: stdhttp.SigPrivateToPEM, World: Inside},
-		{Name: "signatures/host.private_kind", Fn: stdhttp.SigPrivateKind, World: Inside},
-		{Name: "signatures/host.public_of", Fn: stdhttp.SigPublicOf, World: Inside},
-		{Name: "signatures/host.public_from_der", Fn: stdhttp.SigPublicFromDER, World: Inside},
-		{Name: "signatures/host.public_from_pem", Fn: stdhttp.SigPublicFromPEM, World: Inside},
-		{Name: "signatures/host.public_to_pem", Fn: stdhttp.SigPublicToPEM, World: Inside},
-		{Name: "signatures/host.public_kind", Fn: stdhttp.SigPublicKind, World: Inside},
-		{Name: "signatures/host.ed25519_from_seed", Fn: stdhttp.SigEd25519FromSeed, World: Inside},
-		{Name: "signatures/host.ed25519_seed", Fn: stdhttp.SigEd25519Seed, World: Inside},
-		{Name: "signatures/host.ed25519_public_from_bytes", Fn: stdhttp.SigEd25519PublicFromBytes, World: Inside},
-		{Name: "signatures/host.ed25519_public_bytes", Fn: stdhttp.SigEd25519PublicBytes, World: Inside},
+		{Name: "signatures/host.private_from_der", Fn: stdhttp.SigPrivateFromDER, Pure: true},
+		{Name: "signatures/host.private_from_pem", Fn: stdhttp.SigPrivateFromPEM, Pure: true},
+		{Name: "signatures/host.private_to_pem", Fn: stdhttp.SigPrivateToPEM, Pure: true},
+		{Name: "signatures/host.private_kind", Fn: stdhttp.SigPrivateKind, Pure: true},
+		{Name: "signatures/host.public_of", Fn: stdhttp.SigPublicOf, Pure: true},
+		{Name: "signatures/host.public_from_der", Fn: stdhttp.SigPublicFromDER, Pure: true},
+		{Name: "signatures/host.public_from_pem", Fn: stdhttp.SigPublicFromPEM, Pure: true},
+		{Name: "signatures/host.public_to_pem", Fn: stdhttp.SigPublicToPEM, Pure: true},
+		{Name: "signatures/host.public_kind", Fn: stdhttp.SigPublicKind, Pure: true},
+		{Name: "signatures/host.ed25519_from_seed", Fn: stdhttp.SigEd25519FromSeed, Pure: true},
+		{Name: "signatures/host.ed25519_seed", Fn: stdhttp.SigEd25519Seed, Pure: true},
+		{Name: "signatures/host.ed25519_public_from_bytes", Fn: stdhttp.SigEd25519PublicFromBytes, Pure: true},
+		{Name: "signatures/host.ed25519_public_bytes", Fn: stdhttp.SigEd25519PublicBytes, Pure: true},
 		{Name: "signatures/host.sign", Fn: stdhttp.SigSign, World: Inside},
-		{Name: "signatures/host.is_valid", Fn: stdhttp.SigIsValid, World: Inside},
+		{Name: "signatures/host.is_valid", Fn: stdhttp.SigIsValid, Pure: true},
 		{Name: "http/host.seal", Fn: rt.Seal, World: Inside},
-		{Name: "http/host.open_sealed", Fn: rt.Open, World: Inside},
+		{Name: "http/host.open_sealed", Fn: rt.Open, Pure: true},
 		{Name: "base64.standard", Fn: rt.Base64Encode, Pure: true},
 		{Name: "base64.decode", Fn: rt.Base64Decode, Pure: true},
 		{Name: "base64.url_safe", Fn: rt.Base64URLEncode, Pure: true},
 		{Name: "base64.decode_url", Fn: rt.Base64URLDecode, Pure: true},
 		{Name: "hex.encode", Fn: rt.HexEncode, Pure: true},
 		{Name: "hex.decode", Fn: rt.HexDecode, Pure: true},
-		{Name: "html/host.escape", Fn: rt.HTMLEscape, World: Inside},
-		{Name: "html/host.filter_url", Fn: rt.HTMLFilterURL, World: Inside},
-		{Name: "html/host.escape_url_path", Fn: rt.HTMLEscapeURLPath, World: Inside},
+		{Name: "html/host.escape", Fn: rt.HTMLEscape, Pure: true},
+		{Name: "html/host.filter_url", Fn: rt.HTMLFilterURL, Pure: true},
+		{Name: "html/host.escape_url_path", Fn: rt.HTMLEscapeURLPath, Pure: true},
 		{Name: "url/host.escape_query", Fn: rt.URLEscapeQuery, Pure: true},
 		{Name: "url/host.unescape_query", Fn: rt.URLUnescapeQuery, Pure: true},
 		{Name: "url/host.escape_path_segment", Fn: rt.URLEscapePathSegment, Pure: true},
@@ -455,7 +470,7 @@ func RtFuncs() []Binding {
 		{Name: "strings.String.to_bytes", Fn: rt.StringToBytes, Pure: true},
 		{Name: "int.Int.to_string", Fn: rt.IntToString, Pure: true},
 		{Name: "int.Int.to_float", Fn: rt.IntToFloat, Pure: true},
-		{Name: "averageable.int_ratio_to_float", Fn: rt.IntRatioToFloat, World: Inside},
+		{Name: "averageable.int_ratio_to_float", Fn: rt.IntRatioToFloat, Pure: true},
 		{Name: "int.Int.wrapping_add", Fn: rt.IntWrapAdd, Pure: true},
 		{Name: "int.Int.wrapping_sub", Fn: rt.IntWrapSub, Pure: true},
 		{Name: "int.Int.wrapping_mul", Fn: rt.IntWrapMul, Pure: true},
@@ -502,7 +517,7 @@ func RtFuncs() []Binding {
 		{Name: "code_points.Codepoint.is_lower", Fn: rt.CodepointIsLower, Pure: true},
 		{Name: "strings.String.to_codepoints", Fn: rt.StringToCodepoints, Pure: true},
 		{Name: "context.Context.with_timeout", Fn: rt.ContextWithTimeout, World: Outside},
-		{Name: "context.Context.root", Fn: rt.ContextRoot, World: Inside},
+		{Name: "context.Context.root", Fn: rt.ContextRoot, Pure: true},
 		{Name: "json.Json.decode", Fn: rt.JsonDecode, Pure: true},
 		{Name: "json.Json.encode", Fn: rt.JsonEncode, Pure: true},
 		{Name: "timer.sleep", Fn: rt.TimerSleep, World: Outside},
@@ -515,19 +530,19 @@ func RtFuncs() []Binding {
 		{Name: "decimal.Decimal.to_int", Fn: rt.DecimalToInt, Pure: true},
 		{Name: "decimal.Decimal.to_float", Fn: rt.DecimalToFloat, Pure: true},
 		{Name: "float.Float.to_decimal", Fn: rt.FloatToDecimal, Pure: true},
-		{Name: "decimal.Decimal.divide", Fn: rt.DecimalDivide, World: Inside},
+		{Name: "decimal.Decimal.divide", Fn: rt.DecimalDivide, Pure: true, Unbounded: true},
 		{Name: "decimal.Decimal.divide_exact", Fn: rt.DecimalDivideExact, Pure: true},
-		{Name: "decimal.Decimal.round", Fn: rt.DecimalRound, World: Inside},
-		{Name: "decimal.Decimal.round_exact", Fn: rt.DecimalRoundExact, World: Inside},
-		{Name: "decimal.Decimal.pow", Fn: rt.DecimalPow, World: Inside},
-		{Name: "decimal.Decimal.sqrt", Fn: rt.DecimalSqrt, World: Inside},
-		{Name: "decimal.Decimal.sqrt_exact", Fn: rt.DecimalSqrtExact, World: Inside},
+		{Name: "decimal.Decimal.round", Fn: rt.DecimalRound, Pure: true, Unbounded: true},
+		{Name: "decimal.Decimal.round_exact", Fn: rt.DecimalRoundExact, Pure: true, Unbounded: true},
+		{Name: "decimal.Decimal.pow", Fn: rt.DecimalPow, Pure: true, Unbounded: true},
+		{Name: "decimal.Decimal.sqrt", Fn: rt.DecimalSqrt, Pure: true, Unbounded: true},
+		{Name: "decimal.Decimal.sqrt_exact", Fn: rt.DecimalSqrtExact, Pure: true, Unbounded: true},
 		{Name: "decimal.Decimal.normalize", Fn: rt.DecimalNormalize, Pure: true},
 		{Name: "decimal.Decimal.scale", Fn: rt.DecimalScale, Pure: true},
-		{Name: "strings.String.repeat", Fn: rt.StringRepeat, World: Inside},
-		{Name: "context.Context.deadline", Fn: rt.ContextDeadline, World: Inside},
+		{Name: "strings.String.repeat", Fn: rt.StringRepeat, Pure: true, Unbounded: true},
+		{Name: "context.Context.deadline", Fn: rt.ContextDeadline, Pure: true},
 		{Name: "context.Context.deadline_remaining", Fn: rt.ContextDeadlineRemaining, World: Outside},
-		{Name: "context.Context.with_deadline", Fn: rt.ContextWithDeadline, World: Inside},
+		{Name: "context.Context.with_deadline", Fn: rt.ContextWithDeadline, Pure: true},
 		{Name: "bytes.Bytes.to_list", Fn: rt.BytesToList, Pure: true},
 		{Name: "bytes.Bytes.from_list", Fn: rt.BytesFromList, Pure: true},
 		{Name: "strings.String.normalize", Fn: stdstrings.Normalize, Pure: true},
@@ -542,7 +557,7 @@ func RtFuncs() []Binding {
 		{Name: "dynamic.Dynamic.as_list", Fn: rt.DynamicAsList, Pure: true},
 		{Name: "dynamic.Dynamic.as_dict", Fn: rt.DynamicAsDict, Pure: true},
 		{Name: "dynamic.Dynamic.is_null", Fn: rt.DynamicIsNull, Pure: true},
-		{Name: "dynamic.Dynamic.hash", Fn: rt.DynamicHashInt, World: Inside},
+		{Name: "dynamic.Dynamic.hash", Fn: rt.DynamicHashInt, Pure: true},
 		{Name: "dynamic.Dynamic.has", Fn: rt.DynamicHas, Pure: true},
 		{Name: "dynamic.Dynamic.inspect", Fn: rt.DynamicInspect, Pure: true},
 		{Name: "json.Json.to_dynamic", Fn: rt.JsonToDynamic, Pure: true},
@@ -623,29 +638,29 @@ func RtFuncs() []Binding {
 		{Name: "http/host.closes", Fn: stdhttp.Closes, World: Inside},
 		{Name: "http/host.uncompressed", Fn: stdhttp.Uncompressed, World: Inside},
 		{Name: "http/host.final_url", Fn: stdhttp.FinalURL, World: Inside},
-		{Name: "http/host.canonical_key", Fn: stdhttp.CanonicalKey, World: Inside},
-		{Name: "http/host.status_text", Fn: stdhttp.StatusText, World: Inside},
-		{Name: "http/host.headers_wire", Fn: stdhttp.HeadersWire, World: Inside},
-		{Name: "http/host.parse_http_version", Fn: stdhttp.ParseHTTPVersion, World: Inside},
-		{Name: "http/host.basic_auth", Fn: stdhttp.BasicAuth, World: Inside},
-		{Name: "http/host.add_cookie", Fn: stdhttp.AddCookie, World: Inside},
-		{Name: "http/host.cross_origin_check", Fn: stdhttp.CrossOriginCheck, World: Inside},
+		{Name: "http/host.canonical_key", Fn: stdhttp.CanonicalKey, Pure: true},
+		{Name: "http/host.status_text", Fn: stdhttp.StatusText, Pure: true},
+		{Name: "http/host.headers_wire", Fn: stdhttp.HeadersWire, Pure: true},
+		{Name: "http/host.parse_http_version", Fn: stdhttp.ParseHTTPVersion, Pure: true},
+		{Name: "http/host.basic_auth", Fn: stdhttp.BasicAuth, Pure: true},
+		{Name: "http/host.add_cookie", Fn: stdhttp.AddCookie, Pure: true},
+		{Name: "http/host.cross_origin_check", Fn: stdhttp.CrossOriginCheck, Pure: true},
 		{Name: "http/host.listen", Fn: stdhttp.Listen, Class: ClassListen, World: Outside},
 		{Name: "http/host.listen_tls", Fn: stdhttp.ListenTLS, Class: ClassListen, World: Outside},
 		{Name: "http/host.with_tls", Fn: stdhttp.WithTLS, World: Inside},
 		{Name: "http/host.test_certificate", Fn: stdhttp.TestCertificate, World: Outside},
-		{Name: "http/host.certificate_from_pem", Fn: stdhttp.CertificateFromPEM, World: Inside},
+		{Name: "http/host.certificate_from_pem", Fn: stdhttp.CertificateFromPEM, Pure: true},
 		{Name: "http/host.certificate_load", Fn: stdhttp.CertificateLoad, Class: ClassFiles, World: Outside},
-		{Name: "http/host.certificate_info", Fn: stdhttp.CertificateInfo, World: Inside},
+		{Name: "http/host.certificate_info", Fn: stdhttp.CertificateInfo, Pure: true},
 		{Name: "http/host.tls_config", Fn: stdhttp.TLSConfig, PanicsPropagate: true, World: Outside},
 		{Name: "http/host.tls_with_certificate", Fn: stdhttp.TLSWithCertificate, World: Inside},
-		{Name: "http/host.cipher_suites", Fn: stdhttp.CipherSuites, World: Inside},
-		{Name: "http/host.cipher_suite_name", Fn: stdhttp.CipherSuiteName, World: Inside},
+		{Name: "http/host.cipher_suites", Fn: stdhttp.CipherSuites, Pure: true},
+		{Name: "http/host.cipher_suite_name", Fn: stdhttp.CipherSuiteName, Pure: true},
 		{Name: "http/host.dial_with", Fn: stdhttp.DialWith, Class: ClassConnect, World: Outside},
 		{Name: "http/host.lookup", Fn: stdhttp.Lookup, Class: ClassConnect, World: Outside},
 		{Name: "http/host.pipe", Fn: stdhttp.Pipe, World: Inside},
-		{Name: "http/host.split_host_port", Fn: stdhttp.SplitHostPort, World: Inside},
-		{Name: "http/host.join_host_port", Fn: stdhttp.JoinHostPort, World: Inside},
+		{Name: "http/host.split_host_port", Fn: stdhttp.SplitHostPort, Pure: true},
+		{Name: "http/host.join_host_port", Fn: stdhttp.JoinHostPort, Pure: true},
 		{Name: "http/host.conn_close_read", Fn: stdhttp.ConnCloseRead, World: Inside},
 		{Name: "http/host.conn_no_delay", Fn: stdhttp.ConnNoDelay, World: Inside},
 		{Name: "http/host.conn_linger", Fn: stdhttp.ConnLinger, World: Inside},
@@ -680,8 +695,8 @@ func RtFuncs() []Binding {
 		{Name: "http/host.wire_response", Fn: stdhttp.WireResponse, World: Inside},
 		{Name: "http/host.chunked_reader", Fn: stdhttp.ChunkedReader, World: Inside},
 		{Name: "http/host.chunked_writer", Fn: stdhttp.ChunkedWriter, World: Inside},
-		{Name: "http/host.gzip_bytes", Fn: stdhttp.GzipBytes, World: Inside},
-		{Name: "http/host.gunzip", Fn: stdhttp.Gunzip, World: Inside},
+		{Name: "http/host.gzip_bytes", Fn: stdhttp.GzipBytes, Pure: true},
+		{Name: "http/host.gunzip", Fn: stdhttp.Gunzip, Pure: true, Unbounded: true},
 		{Name: "http/host.gzip_writer", Fn: stdhttp.GzipWriter, World: Inside},
 		{Name: "http/host.gzip_reader", Fn: stdhttp.GzipReader, World: Inside},
 		{Name: "http/host.multipart_reader", Fn: stdhttp.MultipartReader, World: Inside},
@@ -692,8 +707,8 @@ func RtFuncs() []Binding {
 		{Name: "http/host.part_file_name", Fn: stdhttp.PartFileName, World: Inside},
 		{Name: "http/host.multipart_write", Fn: stdhttp.MultipartWrite, World: Inside},
 		{Name: "http/host.close_connections", Fn: stdhttp.CloseConnections, World: Inside},
-		{Name: "http/host.ws_accept_key", Fn: stdhttp.WsAcceptKey, World: Inside},
-		{Name: "http/host.ws_valid_key", Fn: stdhttp.WsValidKey, World: Inside},
+		{Name: "http/host.ws_accept_key", Fn: stdhttp.WsAcceptKey, Pure: true},
+		{Name: "http/host.ws_valid_key", Fn: stdhttp.WsValidKey, Pure: true},
 		{Name: "http/host.ws_open", Fn: stdhttp.WsOpen, World: Inside},
 		{Name: "http/host.ws_connect", Fn: stdhttp.WsConnect, World: Outside},
 		{Name: "http/host.ws_protocol", Fn: stdhttp.WsProtocol, World: Inside},
@@ -724,25 +739,25 @@ func RtFuncs() []Binding {
 		{Name: "http/host.in_transfer_encoding", Fn: stdhttp.InTransferEncoding, World: Inside},
 		{Name: "http/host.in_close", Fn: stdhttp.InClose, World: Inside},
 		{Name: "http/host.in_body", Fn: stdhttp.InBody, World: Inside},
-		{Name: "http/host.parse_multipart", Fn: stdhttp.ParseMultipart, World: Inside},
-		{Name: "http/host.encode_multipart", Fn: stdhttp.EncodeMultipart, World: Inside},
-		{Name: "http/host.file_content_disposition", Fn: stdhttp.FileContentDisposition, World: Inside},
+		{Name: "http/host.parse_multipart", Fn: stdhttp.ParseMultipart, Pure: true},
+		{Name: "http/host.encode_multipart", Fn: stdhttp.EncodeMultipart, Pure: true},
+		{Name: "http/host.file_content_disposition", Fn: stdhttp.FileContentDisposition, Pure: true},
 		{Name: "http/host.respond", Fn: stdhttp.Respond, World: Inside},
 		{Name: "http/host.produce", Fn: stdhttp.Produce, World: Inside},
 		{Name: "http/host.finish", Fn: stdhttp.Finish, World: Inside},
 		{Name: "http/host.answered_already", Fn: stdhttp.Answered, World: Inside},
-		{Name: "http/host.detect_content_type", Fn: stdhttp.DetectContentType, World: Inside},
-		{Name: "http/host.new_mux", Fn: stdhttp.NewMux, World: Inside},
+		{Name: "http/host.detect_content_type", Fn: stdhttp.DetectContentType, Pure: true},
+		{Name: "http/host.new_mux", Fn: stdhttp.NewMux, Pure: true},
 		{Name: "http/host.check_pattern", Fn: stdhttp.CheckPattern, Pure: true},
 		{Name: "http/host.route", Fn: stdhttp.Route, World: Inside},
 		{Name: "http/host.answer_content", Fn: stdhttp.AnswerContent, World: Inside},
 		{Name: "http/host.answer_redirect", Fn: stdhttp.AnswerRedirect, World: Inside},
-		{Name: "http/host.format_time", Fn: stdhttp.FormatTime, World: Inside},
+		{Name: "http/host.format_time", Fn: stdhttp.FormatTime, Pure: true},
 		{Name: "http/host.parse_time", Fn: stdhttp.ParseTime, World: Inside},
 		{Name: "http/host.limit_body", Fn: stdhttp.LimitBody, World: Inside},
-		{Name: "http/host.cookie_text", Fn: stdhttp.CookieText, World: Inside},
-		{Name: "http/host.cookie_valid", Fn: stdhttp.CookieValid, World: Inside},
-		{Name: "http/host.parse_cookie", Fn: stdhttp.ParseCookie, World: Inside},
+		{Name: "http/host.cookie_text", Fn: stdhttp.CookieText, Pure: true},
+		{Name: "http/host.cookie_valid", Fn: stdhttp.CookieValid, Pure: true},
+		{Name: "http/host.parse_cookie", Fn: stdhttp.ParseCookie, Pure: true},
 		{Name: "http/host.parse_set_cookie", Fn: stdhttp.ParseSetCookie, World: Inside},
 		{Name: "http/host.new_jar", Fn: stdhttp.NewJar, World: Inside},
 		{Name: "http/host.jar_cookies", Fn: stdhttp.JarCookies, World: Inside},
@@ -784,7 +799,7 @@ func RtFuncs() []Binding {
 		{Name: "xml/host.escape_text", Fn: stdxml.EscapeText, Pure: true},
 		{Name: "xml/host.escape_attribute", Fn: stdxml.EscapeAttribute, Pure: true},
 		{Name: "xml/host.is_name", Fn: stdxml.IsName, Pure: true},
-		{Name: "iter.as_count", Fn: rt.IntAsCount, World: Inside},
+		{Name: "iter.as_count", Fn: rt.IntAsCount, Pure: true},
 	}
 	for i := range rows {
 		rows[i].PanicsPropagate = true

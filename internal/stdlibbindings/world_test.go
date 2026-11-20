@@ -20,6 +20,25 @@ func TestEveryRowDecidesItsWorld(t *testing.T) {
 	}
 }
 
+// Unbounded says what a pure function's one call costs, so only a Pure row
+// carries it: a function with an effect is refused for that already.
+func TestEveryUnboundedRowIsPure(t *testing.T) {
+	n := 0
+	for _, rows := range [][]Binding{Funcs(), RtFuncs()} {
+		for _, b := range rows {
+			if b.Unbounded {
+				n++
+				if !b.Pure {
+					t.Errorf("%s is Unbounded and not Pure", b.Name)
+				}
+			}
+		}
+	}
+	if n == 0 {
+		t.Fatal("no row is marked Unbounded")
+	}
+}
+
 // A function a target can lack acts outside the machine, so every row with
 // a capability class is an outside call. Outside is its own fact, set on
 // the row: not derived from the class, and not from Pure.

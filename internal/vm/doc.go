@@ -334,23 +334,29 @@
 // # Effects
 //
 // [Machine.Effects] answers what stops a function being run where nothing
-// may act on the world: a refinement rule, a typed literal's handler, a
-// checked literal's `check`, an editor's evaluation and a debugger's
-// (evaluate.go, debugeval.go). An effect is a read or write of the running
-// app's fields, Context or scope, or a crossing into Go that its
-// declaration does not mark pure. Purity is declared beside each crossing:
+// may act on the world and the run must end: a refinement rule, a typed
+// literal's handler, a checked literal's `check`, an editor's evaluation
+// and a debugger's (evaluate.go, debugeval.go). An effect is a read or
+// write of the running app's fields, Context or scope, or a crossing into
+// Go that its declaration does not mark pure. Purity is declared beside
+// each crossing:
 // an intrinsic's entry in the intrinsic table (`intrinsic.pure`, vm.go),
 // and a stdlib adapter's row in internal/stdlibbindings (`Binding.Pure`),
 // which `go generate ./internal/stdlibadapters` carries into the
 // generated `stdlibadapters.Pure`. Every other crossing is an effect: the
 // tables WithHosts adds (std/compiler's hosts, a project's `go` bindings)
-// and what WithHostLookup answers. A crossing is marked pure only when one
-// call's cost follows its operands' size, which the evaluation's steps
-// bound, since a call into Go is not interrupted: `strings.String.repeat`
-// is unmarked for that reason. A debug machine reads the same mark to run
-// a pure crossing again in a replay instead of recording it
-// (debugtravel.go). TestPureCrossing_ReadsTheDeclarations holds the
-// lookup to the declarations.
+// and what WithHostLookup answers. Cost is not purity: a pure crossing
+// whose one call costs more as an operand's value grows, rather than its
+// size, is also marked `Binding.Unbounded` (`stdlibadapters.Unbounded`;
+// `strings.String.repeat`, the Decimal roundings). A call into Go is not
+// interrupted and the evaluation's steps bound only the size of what it
+// builds, so the same walk reports each call into one apart from the
+// effects (`Effects.Unbounded`), and each of those callers refuses it with
+// its own message; no intrinsic is unbounded. A debug machine reads the
+// pure mark to run a pure crossing again in a replay instead of recording
+// it (debugtravel.go). TestPureCrossing_ReadsTheDeclarations and
+// TestUnboundedCrossing_ReadsTheDeclarations hold the lookups to the
+// declarations.
 //
 // # The fault edge
 //
