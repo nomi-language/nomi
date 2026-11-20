@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/vm"
 )
@@ -58,10 +57,10 @@ func (e *ReadsApp) Error() string {
 
 // appFieldNames is fields, app fields as vm.Effects names them, as the
 // program writes them, sorted: each after the application type that
-// declares it (`App.limit`), or alone when the program's check is not at
-// hand.
+// declares it (`App.limit`), as the checker recorded the program's
+// application types, or alone when no check recorded them.
 func (p *Program) appFieldNames(fields []string) []string {
-	var apps []*analysis.StructType
+	apps := p.appTypes
 	if fa := p.prog.Entry().FA; fa != nil {
 		apps = fa.Program().AppTypes
 	}

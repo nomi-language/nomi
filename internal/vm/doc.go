@@ -354,7 +354,8 @@
 // its own message; no intrinsic is unbounded. Reading an app field, or
 // replacing one with `with`, is no effect: the field is an input the
 // caller did not write. The walk reports each field read or replaced apart
-// (`Effects.AppFields`, appFieldOf),
+// (`Effects.AppFields`, appFieldOf, which OutsideWalk.Uses spreads back
+// along the capability walk's edges for an editor's hover),
 // since code run with no app (a rule, a literal, an editor's evaluation)
 // has none to read; a debugger's evaluation reads the app of the frame it
 // stopped in (rt.WithAppOf). A debug machine reads the

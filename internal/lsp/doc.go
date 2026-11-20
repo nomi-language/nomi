@@ -168,7 +168,10 @@
 // several each refused one in full, four at most, and the rest in one
 // line by name (capability.FunctionReach); a generic function's
 // name holds what any of its instances can reach, and a function that
-// reaches nothing, or that the walk never reaches, has none. A call in a
+// reaches nothing, or that the walk never reaches, has none. At the same
+// places, a function that reads or replaces app fields, itself or through
+// what it can reach, has a line naming them (vm.OutsideWalk.Uses,
+// capability.UsesLine), which no list holds and no token marks. A call in a
 // file whose syntax the lowered program does not hold, as in a lowering
 // relinked from kept objects, is placed at its callee in that file's text
 // (vmhost's Program.syntaxOf). The memo

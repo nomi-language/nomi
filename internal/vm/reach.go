@@ -142,7 +142,8 @@ type reachWalk struct {
 	effects, unbounded map[string]bool
 	// uses, when set, records the app fields each function's own body
 	// reads or replaces (appFieldOf), in instruction order, each once:
-	// what Effects reports as AppFields.
+	// what Effects reports as AppFields and OutsideWalk.Uses spreads back
+	// along the edges.
 	uses map[*ir.Func][]string
 	// parent, when set, records for each function the function whose visit
 	// first reached it; a root and a boot have none. cur is the function

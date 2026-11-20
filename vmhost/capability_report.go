@@ -182,8 +182,12 @@ func reachedOf(c OutsideCall, standings []standing, i int) capability.Reached {
 // together. A generic function's instances share a declaration, whose line
 // holds what any of them can reach, and a call of several functions (a
 // call through an interface) holds what any of them can. A function with
-// no declaration in source (a lambda, a synthesized body) has none.
-// standings are each walk's standings (reachedCalls).
+// no declaration in source (a lambda, a synthesized body) has none. After
+// them, at the same places, the line of the app fields each function reads
+// or replaces, itself or through a function it can reach
+// (vm.OutsideWalk.Uses, capability.UsesLine), marked Uses: information a
+// hover shows, which no list holds and no token marks. standings are each
+// walk's standings (reachedCalls).
 func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedlowering.Reached {
 	// reach is what one declaration, or one call, can reach: each name's
 	// line, in the order the names were first found.
@@ -223,38 +227,59 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 		order = append(order, s)
 		return r
 	}
+	// spansOf is where a hover shows f's lines: its declaration's name and
+	// each of sites; nil for a function with no declaration in source.
+	spansOf := func(f *ir.Func, sites []ir.Pos) []span {
+		path := f.Pos().File()
+		def := p.funcDefAt(path, f.Pos().Line(), f.Pos().Col())
+		if def == nil {
+			return nil
+		}
+		spans := []span{{path, def.Line, def.Col, def.Line, def.Col + len(def.Name)}}
+		for _, site := range sites {
+			sp, line, col, endLine, endCol := p.shownSpan(site)
+			spans = append(spans, span{sp, line, col, endLine, endCol})
+		}
+		return spans
+	}
+	// fields is the app fields each span's function uses, in the order
+	// the spans were first found (capability.UsesLine).
+	var fieldOrder []span
+	fields := map[span][]string{}
 	for wi, w := range walks {
 		if w.reach == nil {
 			continue
 		}
 		key := func(i int) string { return w.Calls[i].Name + "\x00" + w.Calls[i].Module }
 		for _, f := range w.reach.Reaches(key) {
-			path := f.Func.Pos().File()
-			def := p.funcDefAt(path, f.Func.Pos().Line(), f.Func.Pos().Col())
-			if def == nil {
-				continue
-			}
 			var lines []capability.Reached
 			for _, rc := range f.Reached {
 				r := reachedOf(w.Calls[rc.Call], standings[wi], rc.Call)
 				r.Through = rc.Through
 				lines = append(lines, r)
 			}
-			spans := []span{{path, def.Line, def.Col, def.Line, def.Col + len(def.Name)}}
-			for _, site := range f.Sites {
-				sp, line, col, endLine, endCol := p.shownSpan(site)
-				spans = append(spans, span{sp, line, col, endLine, endCol})
-			}
-			for _, s := range spans {
+			for _, s := range spansOf(f.Func, f.Sites) {
 				to := use(s)
 				for _, r := range lines {
 					add(to, r)
 				}
 			}
 		}
+		for _, f := range w.reach.Uses() {
+			for _, s := range spansOf(f.Func, f.Sites) {
+				if _, seen := fields[s]; !seen {
+					fieldOrder = append(fieldOrder, s)
+				}
+				for _, field := range f.Fields {
+					if !slices.Contains(fields[s], field) {
+						fields[s] = append(fields[s], field)
+					}
+				}
+			}
+		}
 	}
 	listed := p.capabilities != nil
-	out := make([]analyzedlowering.Reached, 0, len(order))
+	out := make([]analyzedlowering.Reached, 0, len(order)+len(fieldOrder))
 	for _, s := range order {
 		r := at[s]
 		lines := make([]capability.Reached, len(r.names))
@@ -263,6 +288,10 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 		}
 		out = append(out, analyzedlowering.Reached{Path: s.path, Line: s.line, Col: s.col, EndLine: s.endLine, EndCol: s.endCol,
 			Text: capability.FunctionReach(lines, listed)})
+	}
+	for _, s := range fieldOrder {
+		out = append(out, analyzedlowering.Reached{Path: s.path, Line: s.line, Col: s.col, EndLine: s.endLine, EndCol: s.endCol,
+			Text: capability.UsesLine(p.appFieldNames(fields[s])), Uses: true})
 	}
 	return out
 }
