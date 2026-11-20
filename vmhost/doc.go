@@ -132,7 +132,10 @@
 // wrapper. What `nomi capabilities` and the language server's nomi.toml
 // say is one set of answers on Reach: ReachedAll adds the reach of each
 // program frontend.CheckedFiles names, Why and WriteWhy are `--why`,
-// HeldChanges the differences `--check` holds a table to, and
+// Trees is `--tree`, each root's calls down to each outside call read from
+// the edges the same walk recorded (vm.OutsideWalk.Tree), each call
+// standing as the check holds it, HeldChanges the differences `--check`
+// holds a table to, and
 // ModuleReaches and WriteModuleReach what each dependency reaches, as
 // `nomi add` prints it. reachedCalls is what an editor's hover says code
 // reaches: each outside call's line, and, from the same walks, the lines of

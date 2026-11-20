@@ -40,7 +40,6 @@ import (
 	"github.com/nomi-language/nomi/internal/hoverdoc"
 	"github.com/nomi-language/nomi/internal/semtokens"
 	"github.com/nomi-language/nomi/internal/tourgo"
-	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
 )
@@ -246,16 +245,30 @@ func formatRunError(err error) string { return vmhost.FormatFailure(err) }
 
 // semToken is the JSON shape the browser highlighter consumes for the semantic
 // overlay layer. Line and Col are 1-based; Col and Len count UTF-16 code
-// units, as the browser indexes the source string.
+// units, as the browser indexes the source string. Outside marks a token
+// where the code reaches outside the machine, as a hover there says
+// (hoverdoc.MarkReaching), which the page underlines.
 type semToken struct {
-	Line int    `json:"line"`
-	Col  int    `json:"col"`
-	Len  int    `json:"len"`
-	Type string `json:"type"`
+	Line    int    `json:"line"`
+	Col     int    `json:"col"`
+	Len     int    `json:"len"`
+	Type    string `json:"type"`
+	Outside bool   `json:"outside,omitempty"`
+}
+
+// semTokensOf is toks in the JSON shape the browser reads.
+func semTokensOf(toks []semtokens.Token) []semToken {
+	out := make([]semToken, 0, len(toks))
+	for _, t := range toks {
+		out = append(out, semToken{Line: t.Line, Col: t.Col, Len: t.Length, Type: t.Type, Outside: t.Outside})
+	}
+	return out
 }
 
 // semTokensSrc returns the analyzer's semantic tokens for args[0] as a JSON
-// array, for the browser to overlay on tree-sitter's syntactic highlighting.
+// array, for the browser to overlay on tree-sitter's syntactic highlighting,
+// with the tokens that reach outside the machine marked from what a hover
+// there reads (reachedOf).
 func semTokensSrc(this js.Value, args []js.Value) (res any) {
 	defer func() {
 		if recover() != nil {
@@ -270,15 +283,11 @@ func semTokensSrc(this js.Value, args []js.Value) (res any) {
 	if tourgo.Source(src) != src {
 		// A block that imports a module the tour links is analyzed as the
 		// project nomiRun loads, so the module's names resolve.
-		toks = programOf(src).SemanticTokensIn(attachedEntry)
+		toks = programOf(src).SemanticTokensIn(attachedEntry, reachedOf(src))
 	} else {
-		toks = highlight.SemanticTokens(src, std.Shared())
+		toks = highlight.SemanticTokens(src, std.Shared(), reachedOf(src), highlight.InFile(attachedEntry))
 	}
-	out := make([]semToken, 0, len(toks))
-	for _, t := range toks {
-		out = append(out, semToken{Line: t.Line, Col: t.Col, Len: t.Length, Type: t.Type})
-	}
-	data, err := json.Marshal(out)
+	data, err := json.Marshal(semTokensOf(toks))
 	if err != nil {
 		return "[]"
 	}
@@ -313,37 +322,38 @@ func hoverSrc(this js.Value, args []js.Value) (res any) {
 		return ""
 	}
 	line := args[1].Int()
-	inEntry := func(path string) bool {
-		return virtualproject.NormalizeModuleName(path) == virtualproject.NormalizeModuleName(attachedEntry)
-	}
-	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), inEntry)
+	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(attachedEntry))
 }
 
-// lastReach is what the program of the last source a hover asked about
-// reaches outside the machine (reachedOf). Every hover after a run asks
-// about the same source, so the source's program is loaded once for them
-// all until the visitor edits a tab.
-var lastReach struct {
-	source string
-	done   bool
-	calls  []vmhost.ReachedCall
-}
+// reaches is what the programs of the sources the page last asked about
+// reach outside the machine (reachedOf), by source. A block's tokens are
+// asked for when it scrolls into view, and its hovers after, so each
+// block's program is loaded once for its tokens and every hover until the
+// visitor edits a tab. It keeps maxReaches sources, and starts again when
+// it holds more.
+var reaches = map[string][]vmhost.ReachedCall{}
+
+// maxReaches is how many sources reaches keeps: more than a page's blocks.
+const maxReaches = 64
 
 // reachedOf is each outside call the program of src, a block, reaches,
-// with the line a hover on the call ends with (vmhost.ReachedMarked,
-// hoverdoc.AppendReach), as the language server shows it; nil when the
-// block does not load.
+// and each function that can reach one, with the line a hover there ends
+// with and the token the page marks (vmhost.ReachedMarked,
+// hoverdoc.AppendReach, hoverdoc.MarkReaching), as the language server
+// shows them; nil when the block does not load.
 func reachedOf(src string) []vmhost.ReachedCall {
-	if lastReach.done && lastReach.source == src {
-		return lastReach.calls
+	if calls, done := reaches[src]; done {
+		return calls
 	}
-	lastReach.source, lastReach.done, lastReach.calls = src, true, nil
-	hosts, err := tourgo.MarkedHosts(src)
-	if err != nil {
-		return nil
+	if len(reaches) >= maxReaches {
+		clear(reaches)
 	}
-	lastReach.calls, _ = vmhost.ReachedMarked(src, projectDir, vmhost.WithHosts(hosts))
-	return lastReach.calls
+	var calls []vmhost.ReachedCall
+	if hosts, err := tourgo.MarkedHosts(src); err == nil {
+		calls, _ = vmhost.ReachedMarked(src, projectDir, vmhost.WithHosts(hosts))
+	}
+	reaches[src] = calls
+	return calls
 }
 
 // lastProgram is the analysis of the last multi-file source nomiHoverIn or
@@ -409,7 +419,8 @@ func hoverInSrc(this js.Value, args []js.Value) (res any) {
 
 // semTokensInSrc answers the semantic tokens of every Nomi tab of a
 // multi-file source (args[0]) as a JSON object from the tab's file name
-// (args[1..], `cart.nomi`) to its tokens, positions in the tab's own text.
+// (args[1..], `cart.nomi`) to its tokens, positions in the tab's own text,
+// marked as semTokensSrc marks them.
 func semTokensInSrc(this js.Value, args []js.Value) (res any) {
 	defer func() {
 		if recover() != nil {
@@ -420,14 +431,10 @@ func semTokensInSrc(this js.Value, args []js.Value) (res any) {
 		return "{}"
 	}
 	prog := programOf(args[0].String())
+	reached := reachedOf(args[0].String())
 	out := map[string][]semToken{}
 	for _, name := range args[1:] {
-		toks := prog.SemanticTokensIn(name.String())
-		list := make([]semToken, 0, len(toks))
-		for _, t := range toks {
-			list = append(list, semToken{Line: t.Line, Col: t.Col, Len: t.Length, Type: t.Type})
-		}
-		out[name.String()] = list
+		out[name.String()] = semTokensOf(prog.SemanticTokensIn(name.String(), reached))
 	}
 	data, err := json.Marshal(out)
 	if err != nil {
@@ -439,7 +446,8 @@ func semTokensInSrc(this js.Value, args []js.Value) (res any) {
 // warmOnce lowers the whole standard library, which every run's lowering
 // reads (vmhost.Warm). The page shows a block's recorded output and asks only
 // for its semantic tokens and hovers until the reader edits it, and those
-// need the analysis alone, so the lowering waits for the first run: the
+// need the block's own analysis and lowering (reachedOf), not the whole
+// standard library's, so its lowering waits for the first run: the
 // worker calls nomiWarm before it posts that run's start, inside the load
 // allowance (LOAD_BUDGET_MS) and outside the run's own budget.
 var warmOnce sync.Once

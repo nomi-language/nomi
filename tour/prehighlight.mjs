@@ -24,6 +24,10 @@ const asset = (f) => fileURLToPath(new URL(`./public/nomi/${f}`, import.meta.url
 
 // Semantic tokens (interpreter wasm).
 await import(new URL("./public/nomi/wasm_exec.js", import.meta.url).href);
+// The in-memory file system the page's worker gives Go, where a block that
+// names modules is written to be analyzed and lowered, so its tokens, and
+// the marks on what it reaches outside, are the ones its editor shows.
+await import(new URL("./public/nomi/go-memfs.js", import.meta.url).href);
 const go = new globalThis.Go();
 const { instance } = await WebAssembly.instantiate(
   gunzipSync(readFileSync(asset("nomi.wasm.gz"))), // staged gzipped; see scripts/build-tour-wasm.sh

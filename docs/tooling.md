@@ -382,6 +382,44 @@ lib.example/pg`), at the call, with the chain a refusal's help gives:
 
 A name the program does not reach is an error that lists what it does.
 
+`--tree` prints, for `main` and each other root the report counts, the
+calls from the root down to each outside call. Only the branches that
+lead outside are shown:
+
+```
+main
+├─ io.print                                     std::io
+├─ load_config → read_settings → fs.read_text   std::fs
+├─ reload → read_settings (above)
+├─ read_settings (as a value) (above)
+├─ load (example.com/pricing) → fs.read_text    std::fs  refused: the entry for example.com/pricing
+└─ 2 functions that reach nothing outside
+main.nomi: 2 tests, 1 of which reaches std::fs
+--tests prints the tree of each test
+```
+
+A function reached by several paths is expanded once and named with
+`(above)` after that. A chain of functions that each lead on to one thing
+is one line, joined with arrows. Each outside call ends with the std
+module a capability list names it by, and, when `nomi.toml` has tables,
+the list that refuses it. A dependency's function names its module, and
+a step that is not a plain call says how it is reached: `as a value`,
+`through an interface`, `displays a value`, `inspects a value`, `compares
+or hashes a value`, `a once's initializer`. The functions a function
+reaches that reach nothing outside are counted on one line under it. The
+tests are one line a test file, with how many there are and what those
+that reach outside reach. `--tests` prints the tree of each test that
+reaches outside instead and counts the rest, and so does a path that
+names a file.
+
+`--tree --format mermaid` writes the same graph as a Mermaid flowchart, to
+paste into documentation: each function once as a node, an edge to each
+function and outside call it reaches, labelled when it is not a plain
+call, the outside calls in one box per std module with a refused one
+outlined in red, and one node for the functions under each function that
+reach nothing outside. Without `--tests`, a test file is one node with an
+edge to each std module its tests reach.
+
 A program that does not check prints the check's errors and exits 1, as
 `nomi check` does. A program with Go bindings is reported without its Go
 built.
@@ -2204,6 +2242,25 @@ dependency's file too, once the lowering the server runs in the
 background after an open or an edit has finished. A function that
 lowering never reaches has none. The editors on nomi-lang.org show the
 same lines, from a lowering of the block's program.
+
+**Marks.** The same places are marked in the text, so you can see what
+reaches outside the program without hovering. The server gives the token
+there the semantic token modifier `outside`: the name a call calls
+(`read_text` in `fs.read_text(path)`, `load_config` in `load_config()`),
+a function used as a value, and a function's name where it is declared.
+A qualifier such as `fs` is not marked, and neither is anything that
+reaches nothing outside. The marks arrive with the hover lines, when the
+background lowering finishes, and the server then asks the editor for the
+tokens again. Each editor extension underlines them: Neovim with no
+setting, VS Code in any theme that underlines `markup.underline`, as the
+default themes do, and Zed once semantic tokens are on, as for phrase
+bodies below. Helix does not read semantic tokens. To style the mark
+yourself, use the modifier's name: in VS Code,
+`"editor.semanticTokenColorCustomizations": { "rules": { "*.outside:nomi":
+{ "underline": true } } }`; in Zed, a rule under `semantic_token_rules`
+with `"token_modifiers": ["outside"]`; in Neovim, the highlight group
+`@lsp.mod.outside.nomi`. The editors on nomi-lang.org draw the same marks
+with a dotted underline.
 
 **Quick fixes.** They include:
 

@@ -58,7 +58,7 @@ const usage = `usage:
                                         path:line:col: lines, not source snippets
                                         (NOMI_DIAGNOSTICS=short does so for every command);
                                         --hints also reports the editor's hints
-  nomi capabilities [--write | --check | --why <name>] [--format text|json] [path]
+  nomi capabilities [--write | --check | --why <name> | --tree [--tests]] [--format text|json|mermaid] [path]
                                         print what the program reaches outside itself,
                                         its own code and its dependencies; --write writes
                                         the tightest [capabilities.self] and
@@ -66,7 +66,9 @@ const usage = `usage:
                                         nomi.toml; --check exits 1 when nomi.toml's
                                         tables are not those, wider or narrower;
                                         --why lists the calls that reach a std module,
-                                        or that a module's files make
+                                        or that a module's files make; --tree prints
+                                        the calls from main and the tests down to
+                                        each outside call, as text or mermaid
   nomi types <paths> [-o <file>]        write TypeScript declarations of the JSON that
                                         the pub types of the named files and directories
                                         cross as, for a frontend; stdout by default

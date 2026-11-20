@@ -328,6 +328,19 @@ Two settings, read whenever a window is drawn:
 
 Run `:redraw!` after changing one at runtime.
 
+### Code that reaches outside the program
+
+`nomi-lsp` marks a call that reaches outside the program (it reads a file,
+prints, uses the network), a function that can, and that function's name
+where it is declared, with the `outside` modifier, once its background
+check of the program finishes. The plugin underlines them through
+`@lsp.mod.outside.nomi`, defined with `default = true` and again on every
+`ColorScheme` event, so your own definition wins:
+
+```lua
+vim.api.nvim_set_hl(0, '@lsp.mod.outside.nomi', { undercurl = true, sp = '#7f848e' })
+```
+
 ### Optional: nvim-treesitter
 
 Nothing extra is needed for indents and textobjects beyond installing the two
