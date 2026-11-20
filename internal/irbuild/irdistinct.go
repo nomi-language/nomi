@@ -21,7 +21,7 @@ package irbuild
 // `ir.Make.Typ()` is a `*ir.Symbol` interned on the `*typeDef` POINTER, which
 // is this package's identity for one declared type and is module-distinct by
 // construction. The NAME on that symbol is display-only by `ir.Type`'s and
-// `ir.Decl`'s own rule — but a VM that builds a distinct has to put SOMETHING
+// `ir.Symbol`'s own rule — but a VM that builds a distinct has to put SOMETHING
 // in its type name, and impl dispatch keys on it. A bare name is a silent
 // wrong answer rather than a cosmetic one: every impl lookup misses. See
 // irdistinct_identity_test.go.
@@ -326,7 +326,7 @@ func (g *gen) irTypeSym(d *typeDef) *ir.Symbol {
 // MODULE-QUALIFIED Nomi spelling, which is the one runtime values key on.
 //
 // A SYMBOL'S IDENTITY IS ITS TOKEN AND ITS NAME IS FOR READING — `ir.Type`
-// and `ir.Decl` both say so — and that stays true. But the VM has to WRITE
+// and `ir.Symbol` both say so — and that stays true. But the VM has to WRITE
 // that name into a value: a record carries its type name, impl dispatch,
 // `Hash` and `Equal` key on it, and a std distinct is stamped
 // `duration.Duration` rather than `Duration`. So the name is also the

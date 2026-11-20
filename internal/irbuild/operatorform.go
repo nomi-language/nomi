@@ -23,8 +23,8 @@ const (
 )
 
 // operatorAnswer is the checker's record of an operator or a call as the
-// operator census reads it (operatorUseAt, calleeAt): its OperatorForm,
-// and two kinds of no record.
+// operator census reads it (operatorUseAt, calleeAt): two kinds of no
+// record, and one answer for each OperatorForm (formAnswer).
 type operatorAnswer uint8
 
 const (
@@ -35,15 +35,21 @@ const (
 	// leaves unanswered (a type with several blocks of the interface,
 	// none selected).
 	answerNone
-	answerByImpl
-	answerStructural
-	answerDispatched
-	// answerPerInstance: a per-instance record this instance does not
-	// resolve: every instance is entered with the checker's types for its
-	// type parameters (substFrame), and an operator over one resolves at
-	// them.
-	answerPerInstance
 )
+
+// The answers of a record of each form (formAnswer). answerPerInstance
+// is a per-instance record this instance does not resolve: every
+// instance is entered with the checker's types for its type parameters
+// (substFrame), and an operator over one resolves at them.
+const (
+	answerByImpl      = answerNone + operatorAnswer(analysis.OperatorByImpl)
+	answerStructural  = answerNone + operatorAnswer(analysis.OperatorStructural)
+	answerDispatched  = answerNone + operatorAnswer(analysis.OperatorDispatched)
+	answerPerInstance = answerNone + operatorAnswer(analysis.OperatorPerInstance)
+)
+
+// formAnswer is the answer of a record of the form f.
+func formAnswer(f analysis.OperatorForm) operatorAnswer { return answerNone + operatorAnswer(f) }
 
 var operatorAnswerNames = [...]string{
 	answerWritten: "no record (written by the builder)", answerNone: "no record (unanswered)",
@@ -51,21 +57,85 @@ var operatorAnswerNames = [...]string{
 	answerPerInstance: "per instance, unresolved",
 }
 
+// formArm is what a family's switch does with a record of one form: the
+// arm that lowers the use (arm), or why the switch has none (none), in
+// which case a use with that record declines and is counted
+// (unreadAnswers).
+type formArm struct {
+	arm, none string
+}
+
+// familySwitches is the function whose switch over the record's form
+// lowers each family. TestEveryOperatorFormHasAnArm holds each switch to
+// formArms: it reads every form formArms gives it an arm for, and no
+// other.
+var familySwitches = map[operatorFamily]string{
+	familyEquality:      "equality",
+	familyOrdering:      "ordering",
+	familyArithmetic:    "arithmetic",
+	familyBitwiseNot:    "bitwiseNot",
+	familyInterfaceCall: "interfaceCall",
+}
+
+// perInstanceNone is why no switch has an arm for a per-instance record:
+// it is read at the instance's types before the switch.
+const perInstanceNone = "an instance reads a per-instance record at its own types (operatorUseAt, calleeAt); one it leaves unresolved names no impl"
+
+// formArms gives, for each family, every OperatorForm
+// (analysis.OperatorForms) an arm or the reason it has none
+// (TestEveryOperatorFormHasAnArm).
+var formArms = map[operatorFamily]map[analysis.OperatorForm]formArm{
+	familyEquality: {
+		analysis.OperatorByImpl:      {arm: "an impl the machine computes, natively or by shape; any other, a call of it (implEquality)"},
+		analysis.OperatorStructural:  {arm: "a comparison by shape (shapeEquality)"},
+		analysis.OperatorDispatched:  {arm: "two interface values compared by their run-time types (ir.ValIface)"},
+		analysis.OperatorPerInstance: {none: perInstanceNone},
+	},
+	familyOrdering: {
+		analysis.OperatorByImpl:      {arm: "an Int's, a Float's or a Bool's compare natively; any other, a call of the compare and a test of its rank (rankedCompare)"},
+		analysis.OperatorStructural:  {arm: "a tuple's lexicographic chain (tupleRankedCompare)"},
+		analysis.OperatorDispatched:  {none: "an ordering over two values held as `Comparable` has no dispatching route"},
+		analysis.OperatorPerInstance: {none: perInstanceNone},
+	},
+	familyArithmetic: {
+		analysis.OperatorByImpl:      {arm: "the machine's operation (nativeArithmetic); any other impl, a call of it (implArithmetic)"},
+		analysis.OperatorStructural:  {none: "no arithmetic interface is met by shape"},
+		analysis.OperatorDispatched:  {none: "no arithmetic interface's function takes its operands as interface values"},
+		analysis.OperatorPerInstance: {none: perInstanceNone},
+	},
+	familyBitwiseNot: {
+		analysis.OperatorByImpl:      {arm: "Int's `~~~` natively; any other impl, a call of it (bitwiseNotImpl)"},
+		analysis.OperatorStructural:  {none: "BitwiseNot is met by no shape"},
+		analysis.OperatorDispatched:  {none: "BitwiseNot's function takes no interface value"},
+		analysis.OperatorPerInstance: {none: perInstanceNone},
+	},
+	familyInterfaceCall: {
+		analysis.OperatorByImpl:      {arm: "an impl the machine computes, as its operator (asOperator); any other, the recorded call"},
+		analysis.OperatorStructural:  {arm: "Equatable's as `==` by shape, Hashable's as a mix or the Map key hash, Comparable's as a tuple's compare"},
+		analysis.OperatorDispatched:  {arm: "Equatable's as `==` over interface values, Hashable's as the Map key hash or the dispatched call"},
+		analysis.OperatorPerInstance: {none: perInstanceNone},
+	},
+}
+
 // unreadAnswers are, for each family, the answers of an operator or a
 // call whose switch has no arm that reads them, which declines it: one the
 // builder wrote with no record carried onto it (carryOperatorUse), one
-// nothing answers, one over a type parameter its instance does not
-// resolve, an ordering over interface values, and an arithmetic operator
-// or a `~~~` answered by shape or by dispatch. Each is a class of the
-// operator census (noteUnreadOperator, noteUnreadCall), held to a maximum
-// that only goes down (maxOperatorFormSites).
-var unreadAnswers = map[operatorFamily][]operatorAnswer{
-	familyEquality:      {answerWritten, answerNone, answerPerInstance},
-	familyOrdering:      {answerWritten, answerNone, answerPerInstance, answerDispatched},
-	familyArithmetic:    {answerWritten, answerNone, answerPerInstance, answerStructural, answerDispatched},
-	familyBitwiseNot:    {answerWritten, answerNone, answerPerInstance, answerStructural, answerDispatched},
-	familyInterfaceCall: {answerWritten, answerNone, answerPerInstance},
-}
+// nothing answers, and each form formArms gives no arm. Each is a class
+// of the operator census (noteUnreadOperator, noteUnreadCall), held to a
+// maximum that only goes down (maxOperatorFormSites).
+var unreadAnswers = func() map[operatorFamily][]operatorAnswer {
+	out := map[operatorFamily][]operatorAnswer{}
+	for f, arms := range formArms {
+		unread := []operatorAnswer{answerWritten, answerNone}
+		for _, form := range analysis.OperatorForms() {
+			if arms[form].none != "" {
+				unread = append(unread, formAnswer(form))
+			}
+		}
+		out[f] = unread
+	}
+	return out
+}()
 
 // unreadClass is the operator census's class of an operator of the
 // family f whose record has the answer a.
@@ -112,18 +182,11 @@ func (g *gen) noteUnread(t ast.Node, f operatorFamily, a operatorAnswer) {
 // as the operator census classes it; resolved says an instance's types
 // were asked for a record they left unanswered.
 func (g *gen) answerOf(t ast.Node, form analysis.OperatorForm, resolved bool) operatorAnswer {
-	switch form {
-	case 0:
-		if _, typed := g.srcFA().ExprTypes[t]; resolved || typed {
-			return answerNone
-		}
-		return answerWritten
-	case analysis.OperatorByImpl:
-		return answerByImpl
-	case analysis.OperatorStructural:
-		return answerStructural
-	case analysis.OperatorDispatched:
-		return answerDispatched
+	if form != 0 {
+		return formAnswer(form)
 	}
-	return answerPerInstance
+	if _, typed := g.srcFA().ExprTypes[t]; resolved || typed {
+		return answerNone
+	}
+	return answerWritten
 }

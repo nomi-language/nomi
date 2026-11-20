@@ -455,14 +455,21 @@
 // (`dispatchedCallPlan`). The calls of any other interface's function
 // (Display, Debug, ToJson, a program's interface) take the routes after.
 //
-// An operator or such a call with no record its switch reads declines:
-// under substVerify `noteUnreadOperator` and `noteUnreadCall` count it by
-// its family and by why (`unreadAnswers`: written by the builder with no
-// record carried onto it, unanswered, per instance and unresolved, and a
-// form the family has no arm for), and TestIRGolden_RecordsMatchTheVM
-// holds each class to `maxOperatorFormSites`, a count that only goes
-// down. No operator, and no call of an operator interface's function, is
-// lowered by an impl its operands' kinds select.
+// Each family's switch (`familySwitches`: `equality`, `ordering`,
+// `arithmetic`, `bitwiseNot`, `interfaceCall`) has, for every form the
+// checker records (analysis.OperatorForms), an arm or the reason it has
+// none, one table (`formArms`, operatorform.go), and
+// TestEveryOperatorFormHasAnArm holds each switch to it: a form added to
+// the checker fails there for every family until each says what it does
+// with it. An operator or such a call with no record its switch reads
+// declines: under substVerify `noteUnreadOperator` and `noteUnreadCall`
+// count it by its family and by why (`unreadAnswers`, from `formArms`:
+// written by the builder with no record carried onto it, unanswered, and
+// each form the family has no arm for, a per-instance record its instance
+// leaves unresolved among them), and TestIRGolden_RecordsMatchTheVM holds
+// each class to `maxOperatorFormSites`, a count that only goes down. No
+// operator, and no call of an operator interface's function, is lowered by
+// an impl its operands' kinds select.
 //
 // An operator over a type parameter (OperatorPerInstance) is read inside
 // an instance at the instance's types (`operatorUse` over
