@@ -920,7 +920,7 @@
 // (FileAnalysis.IrrefutablePatterns), read by patternAlwaysMatches
 // wherever a test could be left out: an arm whose pattern always matches
 // ends the arms after it (caseArmTest), a pattern that always matches and
-// binds nothing is `_` (patternTest, retainedEnumPattern), `assert P
+// binds nothing is `_` (patternTest), `assert P
 // = v` adds no assertion, and an `or` tests no alternative after one that
 // always matches. A binding's `else` falls back to its pattern's payload
 // where the checker recorded a payload to fall back to (BindingFallbacks,

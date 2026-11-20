@@ -12,19 +12,18 @@ import (
 // (FileAnalysis.IrrefutablePatterns), and for every binding with an `else`
 // what the `else` may fall back to (BindingFallbacks). The builder reads
 // those records where it would leave a test out: an arm whose pattern
-// always matches ends the arms after it and binds its names with no test
-// (caseArmTest), a pattern that always matches and binds nothing lowers
-// as `_` (patternTest, retainedEnumPattern), `assert P = v` adds no
-// assertion and an `or` tests no alternative after one that always
-// matches. It answers none of it from a pattern's node or its subject's
-// kind.
+// always matches ends the arms after it (caseArmTest), a pattern that
+// always matches and binds nothing lowers as `_` (patternTest), a variant
+// pattern that always matches, a one-variant enum's, tests no tag
+// (variantTagTest), `assert P = v` adds no assertion and an `or` tests no
+// alternative after one that always matches. It answers none of it from a
+// pattern's node or its subject's kind.
 //
 // A pattern the builder makes in place of a checked one carries that
 // pattern's record (carryPattern), as carryCall carries a call's: a
 // literal-attach pattern read as its variant pattern
-// (irAttachedVariantPattern), a payload rewritten as `_`, a typed list or
-// map pattern without its head, a binding's struct-variant fields read as
-// the record they match.
+// (irAttachedVariantPattern), a typed list or map pattern without its
+// head, a binding's struct-variant fields read as the record they match.
 
 // irrefutableClass is where the answer to whether a pattern always
 // matches came from.

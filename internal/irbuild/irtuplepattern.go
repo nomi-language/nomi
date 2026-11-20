@@ -7,39 +7,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// tupleCaseComponents validates the complete pattern before changing the graph.
-func tupleCaseComponents(pattern ast.Node, k kind) ([]int, bool) {
-	pat, ok := pattern.(*ast.TuplePattern)
-	if !ok || !irRetainedTupleKind(k) || len(pat.Patterns) != len(k.comp.parts) {
-		return nil, false
-	}
-	var tested []int
-	for i, component := range pat.Patterns {
-		switch component.(type) {
-		case *ast.WildcardPattern:
-		case *ast.IdentPattern:
-		case *ast.IntLit:
-			if !irIntLiteralKind(k.comp.parts[i]) {
-				return nil, false
-			}
-			tested = append(tested, i)
-		case *ast.StringLit:
-			if k.comp.parts[i] != kindString {
-				return nil, false
-			}
-			tested = append(tested, i)
-		default:
-			// A nested pattern (`(Some(id), _)`) is a component test that
-			// patternTest builds.
-			if !irFieldSubPattern(component, k.comp.parts[i]) {
-				return nil, false
-			}
-			tested = append(tested, i)
-		}
-	}
-	return tested, true
-}
-
 // tupleCaseTest tests a tuple pattern: each component but a `_` read off
 // subj and matched in order, so a later component is read only once the
 // tests before it passed. A tuple of names tests nothing.
