@@ -320,6 +320,13 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			child.returnKind = want
 		}
 	}
+	if supplier < 0 && sig.inferResult {
+		// The lambda's result is the checker's (lambdaResultKind); only a
+		// lambda with no record that names one joins its body's exits.
+		if k, recorded := bl.lambdaResultKind(t); recorded {
+			sig = irFuncSig{result: k}
+		}
+	}
 	if supplier < 0 && child.ctl != irCtlNone {
 		lead, body = bl.g.irCtlTailGuard(lead, body)
 		if cond, isIf := body.(*ast.If); isIf && cond.Else == nil && sig.inferResult {
@@ -372,14 +379,10 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		ok = child.ctlReturn(body)
 		k = sig.result
 		if ok && sig.inferResult {
-			// A `break v` or `return v` settled the result's kind; with
-			// neither, the callee's parameter type gives it.
-			// kindInvalid: sentinel — no `break v` or `return v` settled it.
+			// A lambda with no record: a `break v` or `return v` settled the
+			// result's kind.
+			// kindInvalid: lookup — no `break v` or `return v` settled it.
 			if k = child.returnKind; k == kindInvalid {
-				k = bl.g.lambdaCheckedResult(lam)
-			}
-			// kindInvalid: lookup — the checker recorded no function type at the argument.
-			if k == kindInvalid {
 				return no()
 			}
 		}
@@ -397,12 +400,9 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 				return no()
 			}
 			if k = sig.result; sig.inferResult {
-				// kindInvalid: sentinel — no `return v` settled it.
+				// A lambda with no record: what its returns settled.
+				// kindInvalid: lookup — no `return v` settled it.
 				if k = child.returnKind; k == kindInvalid {
-					k = bl.g.lambdaTypedResult(lam)
-				}
-				// kindInvalid: lookup — the checker recorded no function type for the lambda.
-				if k == kindInvalid {
 					return no()
 				}
 			}
@@ -425,16 +425,9 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		}
 	}
 	if ok && k == kindDiverged {
-		// Every arm of the tail region returned: the lambda's result is
-		// what those returns settled.
+		// Every arm of the tail region of a lambda with no record returned:
+		// the lambda's result is what those returns settled.
 		k = child.returnKind
-		// In a signalling callback every arm may leave by `break` or
-		// `continue` (`fn x -> case x { 1 -> continue  _ -> break 9 }`), and the
-		// result is the checker's.
-		// kindInvalid: sentinel — no `return` settled it.
-		if k == kindInvalid && child.ctl != irCtlNone {
-			k = bl.g.lambdaCheckedResult(t)
-		}
 	}
 	if !ok {
 		return no()
@@ -852,44 +845,33 @@ func irFlatTupleParam(tp *ast.TuplePattern, k kind) bool {
 	return true
 }
 
-// lambdaCheckedResult is the result kind of the function type the checker
-// expected lam to be at its argument (`(T) -> Bool` for Iter.filter's
-// callback), or kindInvalid where it recorded none or left it unsolved. The
-// lambda's own type is not asked: a body that only leaves gives it
-// Infallible, which the callee does not take.
-func (g *gen) lambdaCheckedResult(lam *ast.Lambda) kind {
-	if g.fa == nil {
-		return kindInvalid
-	}
-	ty := g.srcFA().ExpectedTypes[lam]
-	for {
-		tv, isVar := ty.(*analysis.TypeVar)
-		if !isVar || tv.Resolved == nil {
-			break
+// lambdaResultKind is the result kind of the function type the checker's
+// records give lam: its own (recordedKind), or where its own result is
+// Infallible (a body that only leaves, `fn x -> { break Some(x) }`) the
+// result of the function type its position settled (settledKind:
+// `(T) -> Bool` for Iter.filter's callback). ok is false where lam has no
+// record that names a result (a lambda the builder writes), and the
+// builder joins the body's exits (noteComputedKind).
+func (bl *irScalarBuilder) lambdaResultKind(lam *ast.Lambda) (kind, bool) {
+	result := func(k kind) kind {
+		if k.tag != tagFunc || k.comp == nil || len(k.comp.parts) == 0 {
+			return kindInvalid
 		}
-		ty = tv.Resolved
+		return funcResult(k)
 	}
-	ft, isFunc := ty.(*analysis.FuncType)
-	if !isFunc || ft.Return == nil {
-		return kindInvalid
+	k := kindInvalid
+	if own, recorded := bl.g.recordedKind(lam); recorded {
+		k = result(own)
 	}
-	return g.project(ft.Return)
-}
-
-// lambdaTypedResult is lambdaCheckedResult, or where no function type was
-// expected at lam (`f = fn -> …`), the result of the type the checker gave lam
-// itself. A lambda ending in an `Iter.loop` with no `break` asks it: the loop
-// has its state type there, not Infallible.
-func (g *gen) lambdaTypedResult(lam *ast.Lambda) kind {
-	// kindInvalid: sentinel — no type was expected at the lambda; its own type answers.
-	if k := g.lambdaCheckedResult(lam); k != kindInvalid || g.fa == nil {
-		return k
+	if settled, isSettled := bl.g.settledKind(lam); k == kindNever && isSettled {
+		k = result(settled)
 	}
-	ft, isFunc := g.srcFA().ExprTypes[lam].(*analysis.FuncType)
-	if !isFunc || ft.Return == nil {
-		return kindInvalid
+	// kindInvalid: lookup — a record no result kind represents is counted as no record.
+	if k == kindInvalid || k == kindNever {
+		bl.noteComputedKind("lambda result", lam)
+		return kind{}, false
 	}
-	return g.project(ft.Return)
+	return k, true
 }
 
 // lambdaArity is the number of parameters lambda t takes as a value: all of
