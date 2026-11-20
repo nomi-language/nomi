@@ -61,7 +61,7 @@ end
 // (scopeOfRef), and the rest resolve a type's qualifier written as a
 // string (`json.Json` in a type, a dotted name). The count only goes
 // down.
-const maxSpellingResolutions = 13
+const maxSpellingResolutions = 10
 
 // TestSpellingResolutionsOnlyGoDown counts the places that resolve a name
 // by its spelling and fails when the count rises, or falls without its

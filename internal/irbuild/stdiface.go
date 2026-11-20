@@ -625,10 +625,9 @@ func (g *gen) loadStdIfaces() {
 // which would be a wrong answer rather than a refusal.
 // qualifiedStdIface reports whether a module-qualified name such as
 // `calendar.DateParts` names a std interface, read through the qualifier's
-// scope as qualifiedStdKind reads a type, so a file's own interface of the
-// same name does not shadow it as it shadows the bare name in
-// stdIfaceNamed. def is the interface's dispatch table, nil for one with
-// none.
+// scope, so a file's own interface of the same name does not shadow it as
+// it shadows the bare name in stdIfaceNamed. def is the interface's
+// dispatch table, nil for one with none.
 func (g *gen) qualifiedStdIface(te ast.TypeExpr) (def *ifaceDef, ok bool) {
 	qt, isQualified := te.(*ast.QualifiedType)
 	if !isQualified {
