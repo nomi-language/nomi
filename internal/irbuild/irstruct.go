@@ -403,7 +403,11 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 			}
 			return true
 		}
-		if (p.tag == tagTuple || p.tag == tagList) && p.comp != nil && len(p.comp.parts) > 0 {
+		// `pair: (Int, Maybe<Tree>)`, and `wrap: {inner: Maybe<Tree>, depth:
+		// Int}` inside Tree: a tuple's, a list's or a record's parts decided
+		// with the walk's stack. A record that reaches no type the walk is
+		// deciding is held as irRetainedRecordKind holds it, below.
+		if (p.tag == tagTuple || p.tag == tagList || p.tag == tagAnonStruct && irKindReaches(p, outer)) && p.comp != nil && len(p.comp.parts) > 0 {
 			for _, c := range p.comp.parts {
 				if !part(c) {
 					return false
@@ -437,7 +441,7 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 		// did when boot returned the struct bare.
 		return true
 	}
-	if k.tag != tagTuple && k.tag != tagList && k.tag != tagSeq && k.tag != tagMap {
+	if k.tag != tagTuple && k.tag != tagList && k.tag != tagSeq && k.tag != tagMap && k.tag != tagAnonStruct {
 		_, vector := vectorElem(k)
 		_, set := setElem(k)
 		if !vector && !set {
