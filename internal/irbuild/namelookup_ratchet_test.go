@@ -21,7 +21,7 @@ const (
 	// maxNameTableReads is how many places read a name-keyed declaration
 	// table by a name: `funcs[name]`, `types[name]`, `ifaces[name]`,
 	// `onces[name]`.
-	maxNameTableReads = 51
+	maxNameTableReads = 50
 	// maxNameLookupCalls is how many calls reach a function in
 	// nameLookups, which find a declaration from a name though their own
 	// names do not say so.
@@ -37,7 +37,7 @@ const (
 	maxUncheckedSynthesizedBodies = 2
 	// maxAnchorTableReads is how many places read one of anchorTables by a
 	// name: a std declaration's representation found by its spelling.
-	maxAnchorTableReads = 32
+	maxAnchorTableReads = 20
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`).
@@ -53,9 +53,7 @@ const (
 // anchorTables are the name-keyed tables that bind a std or host
 // declaration to its representation: a gen's std anchors (`opaqueByName`
 // and its siblings, the generic struct and host anchors, the operator
-// interfaces), a file's `host type`s and Go packages, and a std module's
-// anchors (stdAnchors), read as `anchors.<field>` (anchorFields; its
-// `ifaces` is counted with the declaration tables).
+// interfaces), and a file's `host type`s and Go packages.
 var anchorTables = map[string]bool{
 	"opaqueByName":    true,
 	"stdEnumByName":   true,
@@ -68,15 +66,6 @@ var anchorTables = map[string]bool{
 	"operAnchors":     true,
 	"hostTypes":       true,
 	"hostPkgs":        true,
-}
-
-var anchorFields = map[string]bool{
-	"opaques":    true,
-	"enums":      true,
-	"structs":    true,
-	"hosts":      true,
-	"preludes":   true,
-	"synthEnums": true,
 }
 
 // stdIndexTables are the std index's tables by spelling (`Owner.name`,
@@ -192,7 +181,7 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 						reads = append(reads, fset.Position(n.Pos()).String())
 					case lookupTables[sel.Sel.Name]:
 						lookupReads = append(lookupReads, at)
-					case anchorTables[sel.Sel.Name], anchorFields[sel.Sel.Name] && isIdent(sel.X, "anchors"):
+					case anchorTables[sel.Sel.Name]:
 						anchorReads = append(anchorReads, at)
 					case stdIndexTables[sel.Sel.Name]:
 						stdIndexReads = append(stdIndexReads, at)
@@ -220,11 +209,6 @@ func TestNameLookupsOnlyGoDown(t *testing.T) {
 	check("reads of the std index by spelling (stdIndexTables)", stdIndexReads, maxStdIndexReads, "maxStdIndexReads")
 	check("calls that import another gen's kind (kindImports)", imports, maxKindImports, "maxKindImports")
 	check("writes of a mirror cache (mirrorCaches)", mirrorWrites, maxMirrorCacheWrites, "maxMirrorCacheWrites")
-}
-
-func isIdent(e ast.Expr, name string) bool {
-	id, ok := e.(*ast.Ident)
-	return ok && id.Name == name
 }
 
 func takesString(ft *ast.FuncType) bool {

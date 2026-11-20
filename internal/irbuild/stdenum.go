@@ -1150,14 +1150,8 @@ func stdEnumKindOfGoType(t reflect.Type) kind {
 // declaration NODE each spec was reached through, and the spec index under the
 // Nomi name.
 //
-// A free function rather than a gen method for opaqueAnchors' reason: the
-// STDLIB SIGNATURE pass (collectStdCandidates, via stdTypeKind) runs before any
-// gen exists and has to know whether the `Ordering` in `Int.compare(a: Int, b:
-// Int): Ordering` is a representable type. Two implementations of "is this the
-// std type" is the drift the identity rules exist to prevent, so there is one.
-//
 // A module analyzed without an analysis library gets no anchors and every
-// mention refuses, which is what happened before this file existed.
+// mention refuses.
 func stdEnumAnchors(fa *analysis.FileAnalysis) (map[*ast.EnumDef]int, map[string]int) {
 	byDecl := map[*ast.EnumDef]int{}
 	byName := map[string]int{}
@@ -1200,11 +1194,9 @@ func stdEnumAnchors(fa *analysis.FileAnalysis) (map[*ast.EnumDef]int, map[string
 // `compare(a: Codepoint, b: Codepoint) -> Ordering` in a file that never mentions
 // `Ordering`, and the module-scope lookup answers nil.
 //
-// Four std files derive Comparable, and three of them (std/bool,
-// std/code_points, std/duration) never mention `Ordering` in their own source.
-// Without this route each would refuse as `stdlib function outside the scalar
-// subset` for a signature every element of which has a representation, a key
-// naming a missing representation where the cause is a missing IMPORT.
+// A std module lowered with the program (`derive Comparable for Coin` in
+// std/presence) is such a file: its gen reads the derived code's `Ordering`
+// through this route (loadStdEnums).
 //
 // # Why this cannot be a blanket relaxation, and what keeps it narrow
 //
@@ -1214,8 +1206,8 @@ func stdEnumAnchors(fa *analysis.FileAnalysis) (map[*ast.EnumDef]int, map[string
 // `fa.ModuleScope.Lookup` binds the name to NOTHING AT ALL. When it binds to
 // anything — std's own `Ordering` or a local one — stdEnumAnchors has already
 // decided, correctly, and this map is silent on that name. The two are therefore
-// disjoint by construction, which is what lets stdAnchors.forSynthesized union
-// them without either overriding the other.
+// disjoint by construction, which is what lets loadStdEnums union them
+// without either overriding the other.
 //
 // Applied ONLY to a synthesized declaration, which is a property of the AST node
 // (ast.ImplBlock.SynthOriginLine, "Zero on every hand-written block") rather

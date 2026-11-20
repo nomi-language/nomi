@@ -268,13 +268,6 @@ func (g *gen) loadPreludes() {
 // the declaration NODE each spec was reached through, and the anchor under the
 // Nomi name.
 //
-// A free function rather than only a gen method for the reason opaqueAnchors is
-// one: the STDLIB SIGNATURE pass (collectStdCandidates) runs before any gen
-// exists and has to know whether `Maybe<Int>` in `Float.to_int(x: Float):
-// Maybe<Int>` is a representable type. Two implementations of "is this the
-// prelude type" is exactly the drift this file's identity rules exist to
-// prevent, so there is one.
-//
 // Never returns nil maps: every caller indexes them.
 func preludeAnchorsOf(fa *analysis.FileAnalysis) (map[*ast.EnumDef]*preludeAnchor, map[string]*preludeAnchor) {
 	byDecl := map[*ast.EnumDef]*preludeAnchor{}
@@ -564,9 +557,9 @@ func (g *gen) preludeInstance(a *preludeAnchor, args []kind) kind {
 //
 // The anchor exists to establish, for one module, that a name really is the
 // prelude type; once that is settled the instantiation depends on nothing but
-// the spec and the arguments. Split out because the stdlib signature pass and
-// the extern registry both reach an instantiation with a spec in hand and no
-// anchor to offer — see stdprelude.go.
+// the spec and the arguments. Split out because the projection of a solved
+// prelude type and the extern registry both reach an instantiation with a
+// spec in hand and no anchor to offer — see stdprelude.go.
 func (g *gen) preludeInstanceOf(spec *preludeSpec, args []kind) kind {
 	for _, arg := range args {
 		// kindInvalid: propagates — a kind CONSTRUCTOR; preludeArgs rejected the type argument.

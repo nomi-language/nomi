@@ -69,20 +69,14 @@ import (
 //	an ANNOTATION                 typeOf / namedType           yes
 //	an INFERRED type              inferred.go's project        yes
 //	a CROSS-FILE component        foreign.go's importNamed     yes (rtDeclared)
-//	a stdlib SIGNATURE            stdlib.go's stdTypeKind      n/a — see below
+//	a stdlib SIGNATURE            projectShared                yes
 //	a REFUSAL REASON              sigreason.go                 yes
 //
-// The stdlib-SIGNATURE arm is absent DELIBERATELY and it costs nothing here:
-// every declaration in std/channels.nomi is `pub host fn …<T>`, so
-// `stdCandidateFor` short-circuits at `case generic:` before any signature
-// question is asked, and no channel function can reach `stdTypeKind` at all.
-// (`genStructSigKind` in `stdgensig.go` is the generic-struct family's
-// signature arm. It changes nothing here: all five channel host fns are
-// generic over `T`, so `sigNamesTypeParam` claims each one before
-// `genStructSigKind` is reached.)
-// TestStdGenHostChannelsAreAllGeneric evaluates the precondition
-// rather than stating it, so if std ever declares a non-generic channel
-// function this comment fails instead of rotting.
+// Every declaration in std/channels.nomi is `pub host fn …<T>`, so
+// `stdCandidateFor` files each one as `stdlib generic function` whatever its
+// signature projects to. TestStdGenHostChannelsAreAllGeneric evaluates the
+// precondition rather than stating it, so if std ever declares a non-generic
+// channel function this comment fails instead of rotting.
 
 // --- a GENERIC stdlib `pub host type` ---------------------------------------
 
@@ -254,27 +248,6 @@ func (s *stdGenHostSpec) matches(decl *ast.ExternType) bool {
 		}
 	}
 	return true
-}
-
-// stdGenHostAnchorsOf resolves the specs against one module's analysis, by Nomi
-// name. IDENTITY ONLY; the shape is stdGenHostValidated's question.
-func stdGenHostAnchorsOf(fa *analysis.FileAnalysis) map[string]*stdGenHostAnchor {
-	out := map[string]*stdGenHostAnchor{}
-	if fa == nil || fa.ModuleScope == nil {
-		return out
-	}
-	validated := stdGenHostValidated()
-	for i := range stdGenHostSpecs {
-		if !validated[i] {
-			continue
-		}
-		spec := &stdGenHostSpecs[i]
-		if stdGenHostDeclIn(fa, spec) == nil {
-			continue
-		}
-		out[spec.nomi] = &stdGenHostAnchor{spec: spec}
-	}
-	return out
 }
 
 var (
