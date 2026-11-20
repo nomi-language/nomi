@@ -300,7 +300,7 @@ func (rep capabilitiesReport) writeChanges(w io.Writer, add, remove string) {
 		name := c.Name
 		switch {
 		case name != "":
-		case c.List == analysis.ListDepsModules:
+		case slices.Contains(analysis.EntryLists, c.List):
 			name = "(an empty entry)"
 		case c.List == analysis.ListSelf || c.List == analysis.ListDeps:
 			name = "(the table)"
@@ -450,10 +450,12 @@ func writeWhy(w io.Writer, r *vmhost.Reach, name string, asJSON bool) error {
 }
 
 // writeTightest writes tight into the project's nomi.toml as its
-// [capabilities.self], [capabilities.deps] and [capabilities.deps.modules]
-// tables (analysis.WriteCapabilityTables), unless nomi.toml's tables
-// already allow exactly what tight does, and
-// answers the tables' text, or "" when it wrote nothing.
+// [capabilities.self], [capabilities.self.modules], [capabilities.deps]
+// and [capabilities.deps.modules] tables (analysis.WriteCapabilityTables),
+// unless nomi.toml's tables already allow exactly what tight does, and
+// answers the tables' text, or "" when it wrote nothing. Tight has
+// [capabilities.self.modules] only when nomi.toml has it or asks for it
+// (vmhost.Reach.Tightest).
 func writeTightest(r *vmhost.Reach, tight *vmhost.Capabilities, changes []analysis.CapabilityChange) (string, error) {
 	if r.Lists != nil && len(changes) == 0 {
 		return "", nil

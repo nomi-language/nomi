@@ -17,7 +17,7 @@ const capabilityListWidth = 80
 
 // The lists of the capability tables, as a change or an addition names
 // them: the key's path below [capabilities], and for the entries
-// ListDepsModules, beside the module the entry is for. ListSelf and
+// (EntryLists) the table's path, beside the key of the entry. ListSelf and
 // ListDeps name a whole table.
 const (
 	ListSelf           = "self"
@@ -25,6 +25,7 @@ const (
 	ListSelfStdInTests = "self.std_in_tests"
 	ListSelfGo         = "self.go"
 	ListSelfGoInTests  = "self.go_in_tests"
+	ListSelfModules    = "self.modules"
 	ListDeps           = "deps"
 	ListDepsStd        = "deps.std"
 	ListDepsStdInTests = "deps.std_in_tests"
@@ -38,11 +39,11 @@ const (
 const capabilityFlagChange = "true"
 
 // CapabilityChange is one name a list gains or loses from one table to
-// another: List is one of the List constants, Module the entry under
-// [capabilities.deps.modules] for ListDepsModules, and Name the std name
-// or module path, or "true" for self's go and go_in_tests. Name is "" for
-// a whole table (ListSelf, ListDeps), an entry with no names, and
-// deps.std with no names, whose key one table has and the other lacks.
+// another: List is one of the List constants, Module the key of the entry
+// for one of EntryLists, and Name the std name or module path, or "true"
+// for self's go and go_in_tests. Name is "" for a whole table (ListSelf,
+// ListDeps), an entry with no names, and deps.std with no names, whose key
+// one table has and the other lacks.
 type CapabilityChange struct {
 	Change string `json:"change"`
 	List   string `json:"list"`
@@ -52,7 +53,7 @@ type CapabilityChange struct {
 
 // Label is the list a change is to, as the report prints it.
 func (c CapabilityChange) Label() string {
-	if c.List == ListDepsModules {
+	if slices.Contains(EntryLists, c.List) {
 		return fmt.Sprintf("%s %q", c.List, c.Module)
 	}
 	return c.List
@@ -103,12 +104,40 @@ func CapabilityChanges(old, to *Capabilities) []CapabilityChange {
 			change(is, list, "", capabilityFlagChange)
 		}
 	}
+	// entries is each entry of list one side has and the other lacks, and
+	// each name an entry both have gains or loses.
+	entries := func(list string) {
+		od, td := old.Entries(list), to.Entries(list)
+		var keys []string
+		for k := range od {
+			keys = append(keys, k)
+		}
+		for k := range td {
+			if _, ok := od[k]; !ok {
+				keys = append(keys, k)
+			}
+		}
+		slices.Sort(keys)
+		for _, k := range keys {
+			from, had := od[k]
+			into, has := td[k]
+			switch {
+			case !had && len(into) == 0:
+				change(true, list, k, "")
+			case !has && len(from) == 0:
+				change(false, list, k, "")
+			default:
+				diff(list, k, from, into)
+			}
+		}
+	}
 	present(ListSelf, old.Self != nil, to.Self != nil, true)
 	os, ts := cmpSelf(old.Self), cmpSelf(to.Self)
 	diff(ListSelfStd, "", os.Std, ts.Std)
 	diff(ListSelfStdInTests, "", os.StdInTests, ts.StdInTests)
 	flag(ListSelfGo, os.Go, ts.Go)
 	flag(ListSelfGoInTests, os.GoInTests, ts.GoInTests)
+	entries(ListSelfModules)
 	present(ListDeps, old.Deps != nil, to.Deps != nil, true)
 	od, td := cmpDeps(old.Deps), cmpDeps(to.Deps)
 	present(ListDepsStd, od.Std != nil, td.Std != nil, len(od.Std)+len(td.Std) == 0)
@@ -116,28 +145,7 @@ func CapabilityChanges(old, to *Capabilities) []CapabilityChange {
 	diff(ListDepsStdInTests, "", od.StdInTests, td.StdInTests)
 	diff(ListDepsGo, "", od.Go, td.Go)
 	diff(ListDepsGoInTests, "", od.GoInTests, td.GoInTests)
-	var modules []string
-	for m := range od.Modules {
-		modules = append(modules, m)
-	}
-	for m := range td.Modules {
-		if _, ok := od.Modules[m]; !ok {
-			modules = append(modules, m)
-		}
-	}
-	slices.Sort(modules)
-	for _, m := range modules {
-		from, had := od.Modules[m]
-		into, has := td.Modules[m]
-		switch {
-		case !had && len(into) == 0:
-			change(true, ListDepsModules, m, "")
-		case !has && len(from) == 0:
-			change(false, ListDepsModules, m, "")
-		default:
-			diff(ListDepsModules, m, from, into)
-		}
-	}
+	entries(ListDepsModules)
 	return append(adds, removes...)
 }
 
@@ -166,15 +174,17 @@ type capabilityTable struct {
 }
 
 // WriteCapabilityTables is data, the nomi.toml in dir, with its
-// [capabilities.self], [capabilities.deps] and [capabilities.deps.modules]
-// tables written as c (writeCapabilityTable), and the text of those tables
-// as written. Every line outside them is kept byte for byte. A table c has
-// and data lacks goes after the table before it, or before the first
-// table data has, or at the end of the file when data has none; a table
-// data has and c lacks goes. [capabilities.deps.modules] is written when
-// c has an entry, or data has the table. A file with CRLF line endings
-// gets them on each line of the tables. The edited text must parse back to
-// c, or nothing is written.
+// [capabilities.self], [capabilities.self.modules], [capabilities.deps]
+// and [capabilities.deps.modules] tables written as c
+// (writeCapabilityTable), and the text of those tables as written. Every
+// line outside them is kept byte for byte. A table c has and data lacks
+// goes after the table before it, or before the first table data has, or
+// at the end of the file when data has none; a table data has and c lacks
+// goes. [capabilities.self.modules] is written when c has the table, or
+// data has it; [capabilities.deps.modules] when c has an entry, or data
+// has the table. A file with CRLF line endings gets them on each line of
+// the tables. The edited text must parse back to c, or nothing is
+// written.
 func WriteCapabilityTables(dir string, data []byte, c *Capabilities) ([]byte, string, error) {
 	was, err := ParseManifestIn(dir, data)
 	if err != nil {
@@ -192,6 +202,7 @@ func WriteCapabilityTables(dir string, data []byte, c *Capabilities) ([]byte, st
 	lines := strings.Split(text, "\n")
 	tables := []capabilityTable{
 		{path: []string{"capabilities", "self"}},
+		{path: []string{"capabilities", "self", "modules"}},
 		{path: []string{"capabilities", "deps"}},
 		{path: []string{"capabilities", "deps", "modules"}},
 	}
@@ -199,13 +210,20 @@ func WriteCapabilityTables(dir string, data []byte, c *Capabilities) ([]byte, st
 		tables[i].at = ManifestTableLayout(data, tables[i].path...)
 	}
 	header := func(t capabilityTable) string { return "[" + strings.Join(t.path, ".") + "]" }
+	// entries writes the table of list's entries, tables[i].
+	entries := func(i int, list string) {
+		tables[i].text = writeCapabilityTable(lines, tables[i].at, header(tables[i]), entryKeys(c.Entries(list), old.Entries(list)))
+	}
 	if c.Self != nil {
 		tables[0].text = writeCapabilityTable(lines, tables[0].at, header(tables[0]), selfKeys(c.Self, cmpSelf(old.Self)))
+		if c.Self.Modules != nil || tables[1].at.Header > 0 {
+			entries(1, ListSelfModules)
+		}
 	}
 	if c.Deps != nil {
-		tables[1].text = writeCapabilityTable(lines, tables[1].at, header(tables[1]), depsKeys(c.Deps, cmpDeps(old.Deps)))
-		if len(c.Deps.Modules) > 0 || tables[2].at.Header > 0 {
-			tables[2].text = writeCapabilityTable(lines, tables[2].at, header(tables[2]), moduleKeys(c.Deps, cmpDeps(old.Deps)))
+		tables[2].text = writeCapabilityTable(lines, tables[2].at, header(tables[2]), depsKeys(c.Deps, cmpDeps(old.Deps)))
+		if len(c.Deps.Modules) > 0 || tables[3].at.Header > 0 {
+			entries(3, ListDepsModules)
 		}
 	}
 	// Each table the file has is replaced by its lines, with the tables
@@ -294,10 +312,11 @@ type tableKey struct {
 	kept bool
 }
 
-// selfKeys is what [capabilities.self] holds as c: std, std_in_tests when
-// it holds a name, and go and go_in_tests.
+// selfKeys is what [capabilities.self] holds as c: entries_required as the
+// file has it, std, std_in_tests when it holds a name, and go and
+// go_in_tests.
 func selfKeys(c, old *SelfCapabilities) []tableKey {
-	keys := []tableKey{{path: "std", names: c.Std, was: old.Std}}
+	keys := []tableKey{{path: "entries_required", kept: true}, {path: "std", names: c.Std, was: old.Std}}
 	if len(c.StdInTests) > 0 {
 		keys = append(keys, tableKey{path: "std_in_tests", names: c.StdInTests, was: old.StdInTests})
 	}
@@ -335,27 +354,27 @@ func named(keys []tableKey) []tableKey {
 	return keys
 }
 
-// moduleKeys is what [capabilities.deps.modules] holds as c: an entry per
-// module, by path.
-func moduleKeys(c, old *DepsCapabilities) []tableKey {
-	paths := make([]string, 0, len(c.Modules))
-	for p := range c.Modules {
+// entryKeys is what a table of entries holds as entries, which held old:
+// an entry per key, in key order.
+func entryKeys(entries, old map[string][]string) []tableKey {
+	paths := make([]string, 0, len(entries))
+	for p := range entries {
 		paths = append(paths, p)
 	}
 	slices.Sort(paths)
 	keys := make([]tableKey, len(paths))
 	for i, p := range paths {
-		keys[i] = tableKey{path: p, key: moduleKey(p), names: c.Modules[p], was: old.Modules[p]}
+		keys[i] = tableKey{path: p, key: moduleKey(p), names: entries[p], was: old[p]}
 	}
 	return keys
 }
 
-// moduleKey is module's path as a key under [capabilities.deps.modules]
-// is written new.
+// moduleKey is an entry's key as a table of entries writes it new.
 func moduleKey(module string) string { return fmt.Sprintf("%q", module) }
 
-// ModuleEntryText is module's entry under [capabilities.deps.modules]
-// holding names, as the tables write an entry the file lacks
+// ModuleEntryText is module's entry in a table of entries
+// ([capabilities.self.modules], [capabilities.deps.modules]) holding
+// names, as the tables write an entry the file lacks
 // (writeCapabilityTable): `"lib.example/pg" = ["std::fs"]`, one name a
 // line when it does not fit on one.
 func ModuleEntryText(module string, names []string) string {
@@ -539,29 +558,59 @@ func tomlList(prefix string, names []string, suffix string) []string {
 // leaves out stays left out, and Deps' Modules is a map.
 func (c *Capabilities) Clone() *Capabilities {
 	out := &Capabilities{}
+	cloneEntries := func(entries map[string][]string) map[string][]string {
+		out := make(map[string][]string, len(entries))
+		for m, names := range entries {
+			out[m] = slices.Clone(names)
+		}
+		return out
+	}
 	if c.Self != nil {
 		s := *c.Self
 		s.Std, s.StdInTests = slices.Clone(c.Self.Std), slices.Clone(c.Self.StdInTests)
+		if c.Self.Modules != nil {
+			s.Modules = cloneEntries(c.Self.Modules)
+		}
 		out.Self = &s
 	}
 	if c.Deps != nil {
 		d := *c.Deps
 		d.Std, d.StdInTests = slices.Clone(c.Deps.Std), slices.Clone(c.Deps.StdInTests)
 		d.Go, d.GoInTests = slices.Clone(c.Deps.Go), slices.Clone(c.Deps.GoInTests)
-		d.Modules = make(map[string][]string, len(c.Deps.Modules))
-		for m, names := range c.Deps.Modules {
-			d.Modules[m] = slices.Clone(names)
-		}
+		d.Modules = cloneEntries(c.Deps.Modules)
 		out.Deps = &d
 	}
 	return out
 }
 
+// SetEntry sets the entry for key in list's table of entries (EntryLists)
+// to names, giving c the table, and its own table above it, when it has
+// neither.
+func (c *Capabilities) SetEntry(list, key string, names []string) {
+	switch list {
+	case ListSelfModules:
+		if c.Self == nil {
+			c.Self = &SelfCapabilities{}
+		}
+		if c.Self.Modules == nil {
+			c.Self.Modules = map[string][]string{}
+		}
+		c.Self.Modules[key] = names
+	case ListDepsModules:
+		if c.Deps == nil {
+			c.Deps = &DepsCapabilities{}
+		}
+		if c.Deps.Modules == nil {
+			c.Deps.Modules = map[string][]string{}
+		}
+		c.Deps.Modules[key] = names
+	}
+}
+
 // CapabilityAdd is one name a fix adds to one list of the capability
-// tables: List is one of the List constants for a list, Module the entry
-// under [capabilities.deps.modules] for ListDepsModules, and Name the std
-// name or module path; for self's go and go_in_tests the fix sets the key
-// true and Name is "".
+// tables: List is one of the List constants for a list, Module the key of
+// the entry for one of EntryLists, and Name the std name or module path;
+// for self's go and go_in_tests the fix sets the key true and Name is "".
 type CapabilityAdd struct {
 	List, Module, Name string
 }
@@ -614,10 +663,10 @@ func AllowCapabilities(path string, data []byte, c *Capabilities, title string, 
 			add(&to.Deps.Go, a.Name)
 		case ListDepsGoInTests:
 			add(&to.Deps.GoInTests, a.Name)
-		case ListDepsModules:
-			entry := to.Deps.Modules[a.Module]
+		case ListSelfModules, ListDepsModules:
+			entry := slices.Clone(to.Entries(a.List)[a.Module])
 			add(&entry, a.Name)
-			to.Deps.Modules[a.Module] = entry
+			to.SetEntry(a.List, a.Module, entry)
 		default:
 			return nil, fmt.Errorf("[capabilities] has no list %q", a.List)
 		}

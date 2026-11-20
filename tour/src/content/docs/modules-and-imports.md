@@ -679,7 +679,10 @@ it. A dependency can declare its own list in its own `[capabilities.self]`,
 and a project that limits its dependencies checks the dependency against
 that list too. Also under `[capabilities.deps]`,
 `std` is the most any one dependency may reach, whatever its entry says,
-and `go` names the dependencies whose Go runs.
+and `go` names the dependencies whose Go runs. The project's own modules
+can have entries too, under `[capabilities.self.modules]`, each keyed by
+the module as an import names it. To keep a module pure, give it an empty
+entry, such as `"pricing" = []`.
 [Capability lists](/tooling/projects/#capability-lists)
 in the tooling reference covers lists for tests and for each dependency, and
 what counts as outside.

@@ -128,6 +128,77 @@ func TestWriteCapabilityTables_RulesForComments(t *testing.T) {
 	}
 }
 
+// [capabilities.self.modules] is written by the rules of
+// [capabilities.deps.modules]: after [capabilities.self] and before
+// [capabilities.deps], keeping its comments and entries_required, an entry
+// that goes taking its comment, and a new one going last. It is written
+// when the tables have it, empty or not, and when the file has it, and
+// left out otherwise. AllowCapabilities adds a name to an entry, giving the
+// file the table when it has none.
+func TestWriteCapabilityTables_SelfModules(t *testing.T) {
+	app := t.TempDir()
+	tight := func(entries map[string][]string) *Capabilities {
+		return &Capabilities{
+			Self: &SelfCapabilities{Std: []string{"std::fs", "std::io"}, Modules: entries},
+			Deps: &DepsCapabilities{Std: []string{}},
+		}
+	}
+	self := "[capabilities.self]\nstd = [\"std::fs\", \"std::io\"]\n"
+	deps := "\n[capabilities.deps]\nstd = []\n"
+	cases := []struct {
+		name, before, after string
+		c                   *Capabilities
+	}{{
+		name:   "a table the file lacks",
+		before: self,
+		after:  self + "\n[capabilities.self.modules]\n\"main\" = [\"std::io\"]\n\"pricing\" = []\n" + deps,
+		c:      tight(map[string][]string{"pricing": {}, "main": {"std::io"}}),
+	}, {
+		name: "comments and entries_required kept, an entry gone and one added",
+		before: "[capabilities.self]\n# every module\nentries_required = true\nstd = [\"std::fs\", \"std::io\"]\n" +
+			"\n[capabilities.self.modules]\n# prints\n\"main\" = [\"std::io\"] # only\n# gone\n\"old\" = []\n" + deps,
+		after: "[capabilities.self]\n# every module\nentries_required = true\nstd = [\"std::fs\", \"std::io\"]\n" +
+			"\n[capabilities.self.modules]\n# prints\n\"main\" = [\"std::io\"] # only\n\"storage\" = [\"std::fs\"]\n" + deps,
+		c: tight(map[string][]string{"main": {"std::io"}, "storage": {"std::fs"}}),
+	}, {
+		name:   "an empty table",
+		before: self + deps,
+		after:  self + "\n[capabilities.self.modules]\n" + deps,
+		c:      tight(map[string][]string{}),
+	}, {
+		name:   "no table, none written",
+		before: self + deps,
+		after:  self + deps,
+		c:      tight(nil),
+	}, {
+		name:   "the file's table, no entries left",
+		before: self + "\n[capabilities.self.modules]\n# none yet\n" + deps,
+		after:  self + "\n[capabilities.self.modules]\n# none yet\n" + deps,
+		c:      tight(nil),
+	}}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, _, err := WriteCapabilityTables(app, []byte(writeTestModule+"\n"+c.before), c.c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := writeTestModule + "\n" + c.after; string(got) != want {
+				t.Errorf("written:\n%q\nwant:\n%q", got, want)
+			}
+		})
+	}
+	before := writeTestModule + "\n" + self
+	was, err := ParseManifestData([]byte(before), "nomi.toml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fix, err := AllowCapabilities(app+"/nomi.toml", []byte(before), was.Capabilities, "Allow std::fs for storage in nomi.toml",
+		[]CapabilityAdd{{List: ListSelfModules, Module: "storage", Name: "std::fs"}})
+	if err != nil || fix == nil || len(fix.Edits) != 1 || fix.Edits[0].Text != "\n[capabilities.self.modules]\n\"storage\" = [\"std::fs\"]\n" {
+		t.Errorf("the fix that adds to an entry: %+v, %v", fix, err)
+	}
+}
+
 // CapabilityChanges names a table one side has and the other lacks, a
 // ceiling of no names one side has, and a flag that turns true or false,
 // besides the names each list gains and loses.
@@ -149,5 +220,25 @@ func TestCapabilityChanges_TablesFlagsAndCeilings(t *testing.T) {
 	}
 	if got := CapabilityChanges(to, to.Clone()); len(got) != 0 {
 		t.Errorf("a table and its clone differ by %+v", got)
+	}
+	// An entry under [capabilities.self.modules] changes as one under
+	// [capabilities.deps.modules] does, after self's lists and before deps'.
+	from := &Capabilities{Self: &SelfCapabilities{Modules: map[string][]string{"main": {"std::io", "std::net"}, "old": {}}}}
+	into := &Capabilities{Self: &SelfCapabilities{Modules: map[string][]string{"main": {"std::io"}, "pricing": {}}}, Deps: &DepsCapabilities{}}
+	got = CapabilityChanges(from, into)
+	want = []CapabilityChange{
+		{Change: "add", List: ListSelfModules, Module: "pricing"},
+		{Change: "add", List: ListDeps},
+		{Change: "remove", List: ListSelfModules, Module: "main", Name: "std::net"},
+		{Change: "remove", List: ListSelfModules, Module: "old"},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("changes %+v\nwant %+v", got, want)
+	}
+	if label := want[0].Label(); label != `self.modules "pricing"` {
+		t.Errorf("label %q", label)
+	}
+	if got := CapabilityChanges(from, from.Clone()); len(got) != 0 {
+		t.Errorf("self entries and their clone differ by %+v", got)
 	}
 }

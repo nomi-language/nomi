@@ -140,8 +140,8 @@ func unusedHints(r *vmhost.Reach, path, text string) ([]protocol.Diagnostic, []p
 			continue
 		}
 		key := append([]string{"capabilities"}, strings.Split(c.List, ".")...)
-		if c.List == analysis.ListDepsModules {
-			key = append(key, c.Module)
+		if slices.Contains(analysis.EntryLists, c.List) {
+			key = analysis.EntryKeyPath(c.List, c.Module)
 		}
 		line := analysis.ManifestEntryLine(data, c.Name, key...)
 		if line == 0 {
@@ -187,7 +187,7 @@ func unusedName(lists, tight *vmhost.Capabilities, c analysis.CapabilityChange) 
 	case analysis.ListDepsStd, analysis.ListDepsStdInTests:
 		std, inTests, tightStd, tightInTests = &to.Deps.Std, &to.Deps.StdInTests, tight.Deps.Std, tight.Deps.StdInTests
 	default:
-		to.Deps.Modules[c.Module] = without(to.Deps.Modules[c.Module])
+		to.SetEntry(c.List, c.Module, without(to.Entries(c.List)[c.Module]))
 		return message, fmt.Sprintf("Remove %s from the entry for %s", c.Name, c.Module), to
 	}
 	switch {
@@ -288,8 +288,9 @@ func projectReach(root string) (r *vmhost.Reach) {
 }
 
 // manifestHover is the hover at pos in the nomi.toml at uri: on a std name
-// in a capability list, the calls that need it there (nameHover); nil
-// anywhere else.
+// in a capability list, the calls that need it there (nameHover); on a
+// dependency's path, or a key in a table of entries, what that code
+// reaches (moduleHover); nil anywhere else.
 func (s *Server) manifestHover(uri string, pos protocol.Position) *protocol.Hover {
 	text, _ := s.contentForURI(protocol.DocumentUri(uri))
 	at := manifestPlaceAt(text, pos)
@@ -302,8 +303,10 @@ func (s *Server) manifestHover(uri string, pos protocol.Position) *protocol.Hove
 	switch list := at.list(); {
 	case isStdList(list) && strings.HasPrefix(name, "std::"):
 		md = nameHover(s.reaches.of(root), list, at.key, name)
-	case list == analysis.ListDepsGo || list == analysis.ListDepsGoInTests || at.onModuleKey():
-		md = moduleHover(s.reaches.of(root), name)
+	case list == analysis.ListDepsGo || list == analysis.ListDepsGoInTests:
+		md = moduleHover(s.reaches.of(root), analysis.ListDepsModules, name)
+	case at.entryList() != "":
+		md = moduleHover(s.reaches.of(root), at.entryList(), name)
 	default:
 		return nil
 	}
@@ -343,18 +346,18 @@ func (s *Server) manifestReferences(uri string, pos protocol.Position) []protoco
 // isStdList reports whether list, as a change names it, holds std names.
 func isStdList(list string) bool {
 	switch list {
-	case analysis.ListSelfStd, analysis.ListSelfStdInTests, analysis.ListDepsStd, analysis.ListDepsStdInTests, analysis.ListDepsModules:
+	case analysis.ListSelfStd, analysis.ListSelfStdInTests, analysis.ListDepsStd, analysis.ListDepsStdInTests:
 		return true
 	}
-	return false
+	return slices.Contains(analysis.EntryLists, list)
 }
 
 // maxHoverCalls is how many calls a hover on a name lists before it counts
 // the rest.
 const maxHoverCalls = 10
 
-// nameHover is what a hover on the std name in list (module's entry for
-// ListDepsModules) says, r being what the project's programs reach: the
+// nameHover is what a hover on the std name in list (module's entry for a
+// table of entries) says, r being what the project's programs reach: the
 // calls that need it there, as `nomi capabilities --why` prints them, at
 // most maxHoverCalls; that nothing there reaches it; or, for no r, that
 // what reaches it is not known.
@@ -372,17 +375,18 @@ func nameHover(r *vmhost.Reach, list, module, name string) string {
 	return "```text\n" + b.String() + "```"
 }
 
-// moduleHover is what a hover on a dependency's path says, r being what
-// the project's programs reach: what the module's own files reach, as
-// `nomi add` prints it (vmhost.WriteModuleReach), or that no program
-// imports it yet; for no r, that what it reaches is not known.
-func moduleHover(r *vmhost.Reach, module string) string {
+// moduleHover is what a hover on module, a key of list's entries (a
+// dependency's path, or a module of the project), says, r being what the
+// project's programs reach: what the module's own files reach, as `nomi
+// add` prints it (vmhost.WriteModuleReach), or that no program imports it
+// yet; for no r, that what it reaches is not known.
+func moduleHover(r *vmhost.Reach, list, module string) string {
 	if r == nil {
 		return fmt.Sprintf("What `%s` reaches is known once every program of this project checks.", module)
 	}
 	var b strings.Builder
 	b.WriteString(module + "\n")
-	modules := r.ModuleReaches()
+	modules := r.EntryReaches(list)
 	if i := slices.IndexFunc(modules, func(u vmhost.ModuleReach) bool { return u.Path == module }); i >= 0 {
 		vmhost.WriteModuleReach(&b, "  ", modules[i])
 	} else {
@@ -394,7 +398,8 @@ func moduleHover(r *vmhost.Reach, module string) string {
 // neededBy is each call r reaches that reaches name and that list holds
 // (Reach.Why): a call in the project's own files for [capabilities.self]'s
 // lists, in a dependency's for [capabilities.deps]', and in module's for
-// its entry under [capabilities.deps.modules].
+// its entry under [capabilities.self.modules] or
+// [capabilities.deps.modules].
 func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 	calls, err := r.Why(name)
 	if err != nil {
@@ -406,6 +411,10 @@ func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 		switch list {
 		case analysis.ListSelfStd, analysis.ListSelfStdInTests:
 			if !self {
+				continue
+			}
+		case analysis.ListSelfModules:
+			if !self || c.Import != module {
 				continue
 			}
 		case analysis.ListDepsModules:
@@ -428,7 +437,7 @@ func nothingReaches(list, module, name string) string {
 	switch list {
 	case analysis.ListSelfStd, analysis.ListSelfStdInTests:
 		return fmt.Sprintf("nothing in this module's own code reaches %s", name)
-	case analysis.ListDepsModules:
+	case analysis.ListSelfModules, analysis.ListDepsModules:
 		return fmt.Sprintf("nothing in %s reaches %s", module, name)
 	}
 	return fmt.Sprintf("no dependency reaches %s", name)

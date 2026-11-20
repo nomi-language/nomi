@@ -74,26 +74,33 @@
 // standingsOf, which notAllowedBy filters to the refusals): a `go` binding
 // by the module whose files hold it, which the list of modules that may
 // bind Go must name, and any other call by its name, which the list of std
-// names must hold. nomi.toml has two tables, and each holds the calls
-// written in the files it names. [capabilities.self] holds the project's
-// own files: its std, with std_in_tests for the tests, and its go, a flag
-// that stands for the project by its own module path (projectModule).
-// [capabilities.deps] holds the files of every module the program's code
-// comes from other than the project, by three lists: its std, a ceiling
-// when the table sets one, with std_in_tests for the tests; its go, which
-// names the dependencies that may bind Go; and the project's entry for the
-// module under [capabilities.deps.modules], a std list that says nothing
-// of Go. When the project has [capabilities.deps], a dependency's calls
-// are held too to the [capabilities.self] in its own nomi.toml (moduleAt
-// reads it, once per module), whose std declares its own code and whose go
+// names must hold. nomi.toml has two tables, each with a table of entries
+// under it, and each holds the calls written in the files it names; an
+// entry is a std list that narrows its table for one key's files and says
+// nothing of Go. standingsOf picks the table and its entries by the module
+// whose file holds the call, and decides both the same way.
+// [capabilities.self] holds the project's own files: its std, with
+// std_in_tests for the tests, and its go, a flag that stands for the
+// project by its own module path (projectModule); and the entry for the
+// file's module under [capabilities.self.modules], keyed by the file's
+// import path (importOf). [capabilities.deps] holds the files of every
+// module the program's code comes from other than the project: its std, a
+// ceiling when the table sets one, with std_in_tests for the tests; its
+// go, which names the dependencies that may bind Go; and the project's
+// entry for the module under [capabilities.deps.modules]. When the project
+// has [capabilities.deps], a dependency's calls are held too to the
+// [capabilities.self] in its own nomi.toml (moduleAt reads it, once per
+// module), whose std and entries declare its own code and whose go
 // declares that it binds Go and never grants it. A table the project
 // leaves out holds nothing. A call over several lists is reported once,
 // over the module's own list first (CapabilityNotDeclaredCode, whose help
-// puts the fix in that module), then the project's entry, then
-// [capabilities.deps] (OutsideCallsNotAllowed). The dependency's own std
-// names are checked by the code that checks the project's, at its own
-// nomi.toml, and entries_required is checked there too, over the modules
-// whose files the program holds (requiredModules). A host's lists hold the
+// puts the fix in that module), then the entry, then the table the entry
+// is under (OutsideCallsNotAllowed). The dependency's own std names are
+// checked by the code that checks the project's, at its own nomi.toml. A
+// key under [capabilities.self.modules] must name a module of the project
+// (projectModules), and entries_required is checked in each table over the
+// modules whose files the program holds (ownModules, requiredModules). A
+// host's lists hold the
 // whole program and are never a dependency's: a program held only by
 // WithCapabilities and WithGo reads no dependency's table. With WithGo
 // alone the host holds only Go bindings (hostHolds).

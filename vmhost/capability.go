@@ -66,7 +66,8 @@ import (
 //     at the boot.
 //   - A call is charged to the module whose file holds it (moduleOf): the
 //     program for its own files, a dependency, by its Go module path, for
-//     the files under the nearest nomi.toml above them. A callback the
+//     the files under the nearest nomi.toml above them; and within that
+//     module to the file, by its import path (importOf). A callback the
 //     program passes into std or a dependency is the program's, and the
 //     instance of a dependency's generic function stays in the
 //     dependency's file.
@@ -79,18 +80,22 @@ import (
 //
 // OutsideCallsNotAllowed holds those calls to nomi.toml's capability
 // tables (Capabilities), one rule over every call (capability.Allows),
-// decided in one place (standingsOf). A call in the project's own files is
-// held by [capabilities.self]: a Go binding by its go, a flag that lists
-// the project by its own module path (projectModule), any other call by
-// its std. A call in a dependency's files is held by [capabilities.deps]:
-// a Go binding by its go, which lists dependencies by module path, any
-// other call by its std, a ceiling when the table sets one, and by the
-// project's entry for that module under [capabilities.deps.modules], a
-// std list. It is held too to the [capabilities.self] in the dependency's
-// own nomi.toml (moduleAt): its std, and for a Go binding its go, which
-// declares that it binds Go and never grants it. A call over more than
-// one list is reported once, over the first of the module's own list, the
-// project's entry for it and [capabilities.deps]. A host's lists
+// decided in one place (standingsOf). Each call is held by one table and
+// its entries, by the module whose file holds it. A call in the project's
+// own files is held by [capabilities.self]: a Go binding by its go, a flag
+// that lists the project by its own module path (projectModule), any other
+// call by its std, and by the entry for the file's module under
+// [capabilities.self.modules], keyed by the file's import path (importOf),
+// a std list. A call in a dependency's files is held by
+// [capabilities.deps]: a Go binding by its go, which lists dependencies by
+// module path, any other call by its std, a ceiling when the table sets
+// one, and by the project's entry for that module under
+// [capabilities.deps.modules], a std list. It is held too to the
+// [capabilities.self] in the dependency's own nomi.toml (moduleAt): its
+// std and its entry for the file's module, and for a Go binding its go,
+// which declares that it binds Go and never grants it. A call over more
+// than one list is reported once, over the first of the module's own
+// list, the entry and the table the entry is under. A host's lists
 // (WithCapabilities, WithGo) hold the whole program: they are tables whose
 // self and deps hold the same names, held beside nomi.toml's, and each
 // call over them is reported again, as the host's.
@@ -430,6 +435,10 @@ type OutsideCall struct {
 	// Module is the module charged for the call, the one whose file holds
 	// it: a dependency's Go module path, or "" for the program's own files.
 	Module string
+	// Import is the file that holds the call as the code of its own Nomi
+	// module imports it (importOf): `pricing`, `reports::daily`. It is the
+	// key of the file's entry under [capabilities.self.modules].
+	Import string
 	// Site is the call's position, `file:line:col`, the file named as a
 	// built image names it.
 	Site string
@@ -483,17 +492,19 @@ func (p *Program) walk(r Roots) Walk {
 	w.reach = vm.ReachedOutsideCalls(p.entry, p.res.IRModules(), roots, kind, boots, compilerCrossing)
 	calls := w.reach.Calls
 	out := make([]OutsideCall, len(calls))
-	modules := map[string]string{}
+	// modules is each file's module and import path.
+	modules := map[string][2]string{}
 	for i, c := range calls {
 		file := c.At.File()
 		module, ok := modules[file]
 		if !ok {
-			module = p.moduleOf(file)
+			module = [2]string{p.moduleOf(file), p.importOf(file)}
 			modules[file] = module
 		}
 		out[i] = OutsideCall{
 			Name:     p.outsideName(c),
-			Module:   module,
+			Module:   module[0],
+			Import:   module[1],
 			Site:     fmt.Sprintf("%s:%d:%d", p.imageName(file), c.At.Line(), c.At.Col()),
 			Callee:   hostadapt.DisplayName(c.Callee),
 			Crossing: hostadapt.DisplayName(c.Crossing),
@@ -520,11 +531,15 @@ const (
 	// files: its std ceiling, with std_in_tests in tests, or for a Go
 	// binding its go, with go_in_tests in tests.
 	OverDeps CapabilityList = "deps"
+	// OverSelfEntry is the entry of one of the project's own modules
+	// under [capabilities.self.modules], whose key is NotAllowed.Entry.
+	OverSelfEntry CapabilityList = "self.modules"
 	// OverEntry is the module's entry under [capabilities.deps.modules].
 	OverEntry CapabilityList = "deps.modules"
 	// OverDeclared is the [capabilities.self] in the module's own
-	// nomi.toml, which it declares for its own files: its std, or for a
-	// Go binding its go.
+	// nomi.toml, which it declares for its own files: its std, its entry
+	// for the file's module under its [capabilities.self.modules]
+	// (NotAllowed.Entry), or for a Go binding its go.
 	OverDeclared CapabilityList = "declared"
 )
 
@@ -534,8 +549,13 @@ type NotAllowed struct {
 	OutsideCall
 	// List is the list that does not allow the call. The module it holds
 	// is Module, the one whose file holds the call: the project for
-	// OverSelf, a dependency for the others.
+	// OverSelf and OverSelfEntry, a dependency for the others.
 	List CapabilityList
+	// Entry is, for a call over an entry under a [capabilities.self.modules]
+	// table, the entry's key, the call's Import: the project's own table
+	// for OverSelfEntry, the dependency's own for OverDeclared. It is ""
+	// for any other list.
+	Entry string
 	// Binder is, for a Go binding, the module whose code binds Go, by its
 	// path: the project's own module path for its own files
 	// (projectModule). It is "" for any other call.
@@ -549,10 +569,15 @@ type NotAllowed struct {
 	// EntryDenies reports, for a call over a module's own list, that the
 	// project's entry for the module does not allow it either.
 	EntryDenies bool
-	// DepsDenies reports, for a call over a module's own list or its
-	// entry, that [capabilities.deps]' ceiling or go does not allow it
-	// either.
-	DepsDenies bool
+	// CeilingDenies reports, for a call over an entry or a module's own
+	// list, that the table the entry is under does not allow it either:
+	// [capabilities.self]'s std for OverSelfEntry, [capabilities.deps]'
+	// ceiling or go for the others.
+	CeilingDenies bool
+	// OwnStdDenies reports, for a call over a dependency's own entry
+	// (OverDeclared with Entry), that its own [capabilities.self]'s std
+	// does not allow it either.
+	OwnStdDenies bool
 	// Host reports that the list is the one the host holds the program to
 	// (WithCapabilities, WithGo), not nomi.toml's.
 	Host bool
@@ -564,23 +589,30 @@ type NotAllowed struct {
 // OutsideCallsNotAllowed is every outside call the program reaches from the
 // roots r names (OutsideCalls) that lists, with the program's dependencies'
 // own lists, does not allow, in the order OutsideCalls answers them. A
-// call in the project's own files is held by Self, nothing when it is
-// nil: a Go binding by Go, any other call by Std, each with its InTests
-// list when r names tests. A call in a dependency's files is held, when
-// Deps is not nil, by three lists:
+// call in the project's own files is held, when Self is not nil, by two
+// lists:
+//
+//   - Self: a Go binding by Go, any other call by Std, each with its
+//     InTests list when r names tests;
+//   - the entry for the file's module (its Import) under Self.Modules,
+//     which holds every call but a Go binding from every root.
+//
+// A call in a dependency's files is held, when Deps is not nil, by three:
 //
 //   - Deps: a Go binding's module is in Go, any other call's name is in
 //     Std when it is set, each with its InTests list when r names tests;
 //   - the project's entry for the module under Deps.Modules, which holds
 //     every call but a Go binding;
 //   - the module's own [capabilities.self], when its nomi.toml has one: a
-//     Go binding needs its go to be true, any other call is in its std.
-//     The rest of its tables are for its own builds.
+//     Go binding needs its go to be true, any other call is in its std
+//     and in its entry for the file's module under its own
+//     [capabilities.self.modules]. The rest of its tables are for its own
+//     builds.
 //
 // A call over more than one list is reported once: over the module's own
-// list first, then over the project's entry for it, with EntryDenies and
-// DepsDenies saying which others it is over. Nil lists allow everything,
-// the dependencies' own included.
+// list first, then over the entry, then over the table the entry is under,
+// with EntryDenies, CeilingDenies and OwnStdDenies saying which others it
+// is over. Nil lists allow everything, the dependencies' own included.
 func (p *Program) OutsideCallsNotAllowed(r Roots, lists *Capabilities) []NotAllowed {
 	if lists == nil {
 		return nil
@@ -653,45 +685,74 @@ func standingsOf(calls []OutsideCall, tests bool, lists *Capabilities, declared 
 				s.in = []string{in}
 			}
 		}
-		if c.Module == "" {
-			if self := lists.Self; self != nil {
-				std, goModules := self.StdFor(tests), binding(self.GoFor(tests), project)
-				if capability.Allows(std, goModules, c.Name, n.Binder) {
-					s.in = []string{selfTable}
-				} else {
-					refuse(OverSelf, allowed(std, nil), selfTable)
-				}
-			}
-			out = append(out, s)
-			continue
-		}
-		d := lists.Deps
-		if d == nil {
-			out = append(out, s)
-			continue
-		}
-		ceiling, goModules := d.StdFor(tests), d.GoFor(tests)
-		depsHolds := n.Binder != "" || ceiling != nil
-		depsDenies := depsHolds && !capability.Allows(ceiling, goModules, c.Name, n.Binder)
-		// An entry under [capabilities.deps.modules] holds std names; Go
-		// is held by go alone.
-		entry, hasEntry := d.Modules[c.Module]
-		entryHolds := hasEntry && n.Binder == ""
-		entryDenies := entryHolds && !capability.Allows(entry, nil, c.Name, n.Binder)
-		entryIn := fmt.Sprintf("the entry for `%s`", c.Module)
-		own, hasOwn := declared[c.Module]
+		// The table that holds the call, by the module whose file holds it:
+		// its ceiling and the modules it lets bind Go, whether that ceiling
+		// holds the call, and its entries, keyed by key. [capabilities.self]
+		// holds the project's own files, its entries keyed by the file's
+		// module as the project imports it; [capabilities.deps] a
+		// dependency's, its entries keyed by the module's path, and its
+		// ceiling, when it sets none, a Go binding alone.
+		var (
+			ceiling, goModules     []string
+			ceilingHolds           bool
+			entries                map[string][]string
+			key, table             string
+			ceilingList, entryList CapabilityList
+			own                    *analysis.SelfCapabilities
+		)
 		switch {
-		case hasOwn && !capability.Allows(own.Std, binding(own.Go, c.Module), c.Name, n.Binder):
-			refuse(OverDeclared, allowed(own.Std, nil), "")
-			n.EntryDenies, n.DepsDenies = entryDenies, depsDenies
-		case entryDenies:
-			refuse(OverEntry, entry, entryIn)
-			n.DepsDenies = depsDenies
-		case depsDenies:
-			refuse(OverDeps, allowed(ceiling, goModules), depsTable)
+		case c.Module == "" && lists.Self != nil:
+			self := lists.Self
+			ceiling, goModules, ceilingHolds = self.StdFor(tests), binding(self.GoFor(tests), project), true
+			entries, key, table, ceilingList, entryList = self.Modules, c.Import, selfTable, OverSelf, OverSelfEntry
+		case c.Module != "" && lists.Deps != nil:
+			d := lists.Deps
+			ceiling, goModules = d.StdFor(tests), d.GoFor(tests)
+			ceilingHolds = n.Binder != "" || ceiling != nil
+			entries, key, table, ceilingList, entryList = d.Modules, c.Module, depsTable, OverDeps, OverEntry
+			own = declared[c.Module]
 		default:
-			if depsHolds {
-				s.in = append(s.in, depsTable)
+			out = append(out, s)
+			continue
+		}
+		ceilingDenies := ceilingHolds && !capability.Allows(ceiling, goModules, c.Name, n.Binder)
+		// An entry holds std names; Go is held by the table's go alone.
+		entryDenies := func(entries map[string][]string, key string) ([]string, bool) {
+			entry, has := entries[key]
+			return entry, has && n.Binder == "" && !capability.Allows(entry, nil, c.Name, n.Binder)
+		}
+		entry, denied := entryDenies(entries, key)
+		_, hasEntry := entries[key]
+		entryHolds := hasEntry && n.Binder == ""
+		entryIn := fmt.Sprintf("the entry for `%s`", key)
+		// A dependency's own [capabilities.self] holds its files as the
+		// project's holds the project's: by its std or go, and by its entry
+		// for the file's module.
+		var ownStdDenies, ownEntryDenies bool
+		var ownEntry []string
+		if own != nil {
+			ownStdDenies = !capability.Allows(own.Std, binding(own.Go, c.Module), c.Name, n.Binder)
+			ownEntry, ownEntryDenies = entryDenies(own.Modules, c.Import)
+		}
+		switch {
+		case ownEntryDenies:
+			refuse(OverDeclared, ownEntry, "")
+			n.Entry, n.OwnStdDenies = c.Import, ownStdDenies
+			n.EntryDenies, n.CeilingDenies = denied, ceilingDenies
+		case ownStdDenies:
+			refuse(OverDeclared, allowed(own.Std, nil), "")
+			n.EntryDenies, n.CeilingDenies = denied, ceilingDenies
+		case denied:
+			refuse(entryList, entry, entryIn)
+			n.CeilingDenies = ceilingDenies
+			if entryList == OverSelfEntry {
+				n.Entry = key
+			}
+		case ceilingDenies:
+			refuse(ceilingList, allowed(ceiling, goModules), table)
+		default:
+			if ceilingHolds {
+				s.in = append(s.in, table)
 			}
 			if entryHolds {
 				s.in = append(s.in, entryIn)
@@ -724,16 +785,30 @@ type Walk struct {
 // the dependencies that bind Go. Its Modules has an entry for each of
 // deps, the dependencies an entry may name, holding the std names that
 // module's files reach from every walk. A dependency not among deps gets
-// no entry.
-func tightestLists(walks []Walk, deps []string) *Capabilities {
+// no entry. Self's Modules does the same for own, the project's modules by
+// their import paths, and is nil for nil own.
+func tightestLists(walks []Walk, deps, own []string) *Capabilities {
 	self := &analysis.SelfCapabilities{Std: []string{}}
 	d := &analysis.DepsCapabilities{Std: []string{}, Modules: map[string][]string{}}
 	for _, m := range deps {
 		d.Modules[m] = []string{}
 	}
+	if own != nil {
+		self.Modules = map[string][]string{}
+		for _, m := range own {
+			self.Modules[m] = []string{}
+		}
+	}
 	add := func(list *[]string, name string) {
 		if !slices.Contains(*list, name) {
 			*list = append(*list, name)
+		}
+	}
+	// addTo adds name to the entry for key in entries, when it has one.
+	addTo := func(entries map[string][]string, key, name string) {
+		if entry, ok := entries[key]; ok {
+			add(&entry, name)
+			entries[key] = entry
 		}
 	}
 	for _, w := range walks {
@@ -743,10 +818,13 @@ func tightestLists(walks []Walk, deps []string) *Capabilities {
 			case c.Module == "" && bindsGo:
 				self.Go = self.Go || !w.Tests
 				self.GoInTests = self.GoInTests || w.Tests
-			case c.Module == "" && w.Tests:
-				add(&self.StdInTests, c.Name)
 			case c.Module == "":
-				add(&self.Std, c.Name)
+				if w.Tests {
+					add(&self.StdInTests, c.Name)
+				} else {
+					add(&self.Std, c.Name)
+				}
+				addTo(self.Modules, c.Import, c.Name)
 			case bindsGo && w.Tests:
 				add(&d.GoInTests, c.Module)
 			case bindsGo:
@@ -757,10 +835,7 @@ func tightestLists(walks []Walk, deps []string) *Capabilities {
 				} else {
 					add(&d.Std, c.Name)
 				}
-				if entry, ok := d.Modules[c.Module]; ok {
-					add(&entry, c.Name)
-					d.Modules[c.Module] = entry
-				}
+				addTo(d.Modules, c.Module, c.Name)
 			}
 		}
 	}
@@ -771,8 +846,10 @@ func tightestLists(walks []Walk, deps []string) *Capabilities {
 	for _, list := range [][]string{self.Std, self.StdInTests, d.Std, d.StdInTests, d.Go, d.GoInTests} {
 		slices.Sort(list)
 	}
-	for _, entry := range d.Modules {
-		slices.Sort(entry)
+	for _, entries := range []map[string][]string{self.Modules, d.Modules} {
+		for _, entry := range entries {
+			slices.Sort(entry)
+		}
 	}
 	return &Capabilities{Self: self, Deps: d}
 }
@@ -830,6 +907,61 @@ func (p *Program) moduleOf(path string) string {
 		return m.path
 	}
 	return ""
+}
+
+// importOf is the file at path as the code of its own Nomi module imports it
+// (spec §14 *Files and modules*): its path from the module's root, the
+// project's (imageName) or a dependency's (moduleAt), without `.nomi`,
+// with `::` between directories: `pricing`, `reports::daily`,
+// `pricing_test`. A file the program holds in memory is named by its path
+// as given.
+func (p *Program) importOf(path string) string {
+	name := p.imageName(path)
+	if m := p.moduleAt(path); m != nil {
+		if rel, err := filepath.Rel(m.root, path); err == nil {
+			name = filepath.ToSlash(rel)
+		}
+	}
+	return strings.ReplaceAll(strings.TrimSuffix(name, ".nomi"), "/", "::")
+}
+
+// ownModules is each module of the project whose files the program holds,
+// by its import path (importOf), sorted: what entries_required under
+// [capabilities.self] asks an entry of. A program reopened from the
+// artifact cache holds only its entry, as requiredModules says.
+func (p *Program) ownModules() []string {
+	var out []string
+	for _, file := range p.prog.Modules {
+		if _, isStd := std.ImageName(file.Path); isStd || file.Path == "" || p.moduleAt(file.Path) != nil {
+			continue
+		}
+		if name := p.importOf(file.Path); !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// projectModules is each module of the project, by its import path, sorted:
+// each .nomi file under its root outside another module's directory
+// (analysis.WorkspaceNomiFiles), with the modules the program holds
+// (ownModules), which a program held in memory has alone. A key under
+// [capabilities.self.modules] names one of them.
+func (p *Program) projectModules() []string {
+	out := p.ownModules()
+	if root := p.prog.Root; root != "" {
+		for _, file := range analysis.WorkspaceNomiFiles(root) {
+			if dir, ok := manifestDirAbove(filepath.Dir(file)); !ok || !sameDir(dir, root) {
+				continue
+			}
+			if name := p.importOf(file); !slices.Contains(out, name) {
+				out = append(out, name)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // projectModule is the module path the project's own files are charged to

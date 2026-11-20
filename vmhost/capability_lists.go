@@ -2,6 +2,7 @@ package vmhost
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -12,6 +13,7 @@ import (
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/suggest"
 )
 
 // Capabilities is nomi.toml's capability tables: what a project's own
@@ -38,16 +40,20 @@ func (p *Program) manifestPath() (string, []byte) {
 }
 
 // capabilityListProblems is a diagnostic for each entry of the program's
-// capability tables, and of the std list each dependency's own
-// [capabilities.self] declares, that names nothing a list can allow: a std
-// module with no outside functions, and a module, in [capabilities.deps]'
-// go or go_in_tests or under [capabilities.deps.modules], that is not one
-// go.mod requires (dependencyProblem). A name that is valid and never
-// reached is not a problem. With entries_required, each dependency with
-// neither an entry nor a [capabilities.self] of its own (requiredModules)
-// is one too, at that key, with the fix that writes its entry (entryFix).
-// A dependency's own table is read only when the
-// project has a [capabilities.deps] table.
+// capability tables, and of the std lists each dependency's own
+// [capabilities.self] declares, its entries' among them, that names
+// nothing a list can allow: a name that is no std module; a key under
+// [capabilities.self.modules] that is no module of the project
+// (ownModuleProblem); and a module, in [capabilities.deps]' go or
+// go_in_tests or under [capabilities.deps.modules], that is not one go.mod
+// requires (dependencyProblem). A name that is valid and never reached is
+// not a problem. With entries_required under [capabilities.self], each
+// module of the project the program holds (ownModules) with no entry is
+// one too, at that key, and under [capabilities.deps] each dependency with
+// neither an entry nor a [capabilities.self] of its own
+// (requiredModules), each with the fix that writes its entry (entryFix).
+// A dependency's own table is read only when the project has a
+// [capabilities.deps] table.
 func (p *Program) capabilityListProblems() Diagnostics {
 	c := p.capabilities
 	if c == nil {
@@ -74,9 +80,45 @@ func (p *Program) capabilityListProblems() Diagnostics {
 	checkNames := func(table, list string, names []string, key ...string) {
 		checkNamesIn(path, data, table, list, names, key...)
 	}
+	// entries checks the entries of list: each key one keyProblem accepts,
+	// each name in an accepted entry a std module.
+	entries := func(list string, keyProblem func(key string) (problem, hint string)) {
+		table := "capabilities." + list
+		keys := slices.Sorted(maps.Keys(c.Entries(list)))
+		for _, key := range keys {
+			if problem, hint := keyProblem(key); problem != "" {
+				at(path, data, analysis.ManifestKeyLine(data, analysis.EntryKeyPath(list, key)...),
+					fmt.Sprintf("[%s] names %s, %s", table, key, problem), hint)
+				continue
+			}
+			checkNames(table, fmt.Sprintf("%q", key), c.Entries(list)[key], analysis.EntryKeyPath(list, key)...)
+		}
+	}
+	// required is the error of a module entries_required under table finds
+	// with no entry under list, with the fix that writes its entry.
+	var tightest *Capabilities
+	required := func(table, list, module string, hints ...string) {
+		at(path, data, analysis.ManifestKeyLine(data, "capabilities", table, "entries_required"),
+			fmt.Sprintf("[capabilities.%s] entries_required: %s has no entry", table, module), hints...)
+		ds[len(ds)-1].Fix = p.entryFix(list, module, &tightest)
+	}
 	if s := c.Self; s != nil {
 		checkNames("capabilities.self", "std", s.Std, "capabilities", "self", "std")
 		checkNames("capabilities.self", "std_in_tests", s.StdInTests, "capabilities", "self", "std_in_tests")
+		var modules []string
+		entries(analysis.ListSelfModules, func(key string) (string, string) {
+			if modules == nil {
+				modules = p.projectModules()
+			}
+			return ownModuleProblem(key, modules)
+		})
+		if s.EntriesRequired {
+			for _, m := range p.ownModules() {
+				if _, listed := s.Modules[m]; !listed {
+					required("self", analysis.ListSelfModules, m, fmt.Sprintf("add %q under [capabilities.self.modules] in nomi.toml", m))
+				}
+			}
+		}
 	}
 	d := c.Deps
 	if d == nil {
@@ -95,64 +137,68 @@ func (p *Program) capabilityListProblems() Diagnostics {
 			}
 		}
 	}
-	paths := make([]string, 0, len(d.Modules))
-	for module := range d.Modules {
-		paths = append(paths, module)
-	}
-	sort.Strings(paths)
-	for _, module := range paths {
-		if problem, hint := p.dependencyProblem(module); problem != "" {
-			at(path, data, analysis.ManifestKeyLine(data, "capabilities", "deps", "modules", module),
-				fmt.Sprintf("[capabilities.deps.modules] names %s, %s", module, problem), hint)
-			continue
-		}
-		checkNames("capabilities.deps.modules", fmt.Sprintf("%q", module), d.Modules[module], "capabilities", "deps", "modules", module)
-	}
-	var entries map[string][]string
+	entries(analysis.ListDepsModules, p.dependencyProblem)
 	for _, m := range p.requiredModules() {
 		if m.declares() {
 			ownPath := filepath.Join(m.root, "nomi.toml")
 			ownData, _ := analysis.ReadManifest(m.root)
-			checkNamesIn(ownPath, ownData, "capabilities.self", "std", m.manifest.Capabilities.Self.Std, "capabilities", "self", "std")
+			own := m.manifest.Capabilities.Self
+			checkNamesIn(ownPath, ownData, "capabilities.self", "std", own.Std, "capabilities", "self", "std")
+			for _, key := range slices.Sorted(maps.Keys(own.Modules)) {
+				checkNamesIn(ownPath, ownData, "capabilities.self.modules", fmt.Sprintf("%q", key), own.Modules[key], analysis.EntryKeyPath(analysis.ListSelfModules, key)...)
+			}
 			continue
 		}
 		if _, listed := d.Modules[m.path]; d.EntriesRequired && !listed {
-			at(path, data, analysis.ManifestKeyLine(data, "capabilities", "deps", "entries_required"),
-				fmt.Sprintf("[capabilities.deps] entries_required: %s has no entry", m.path),
+			required("deps", analysis.ListDepsModules, m.path,
 				fmt.Sprintf("add %q under [capabilities.deps.modules] in nomi.toml, or give %s a [capabilities.self] table in its own nomi.toml", m.path, m.path))
-			ds[len(ds)-1].Fix = p.entryFix(m.path, &entries)
 		}
 	}
 	return ds
 }
 
-// entryFix is the fix of a dependency entries_required finds with no entry:
-// the edit to nomi.toml that writes module's entry under
-// [capabilities.deps.modules] with what its own files reach from the roots
-// `nomi check` holds to the lists (tightestLists), as `nomi add` writes it.
-// entries holds each dependency's tightest entry once a fix has walked the
-// program, and is walked once. Nil when the program's nomi.toml is staged in
-// memory, or the edit cannot be written.
-func (p *Program) entryFix(module string, entries *map[string][]string) *parser.Fix {
+// ownModuleProblem is what is wrong with key, a key under
+// [capabilities.self.modules], when it names none of modules, the
+// project's (projectModules), with a hint naming the nearest, or else
+// every one; both are "" when it names one.
+func ownModuleProblem(key string, modules []string) (problem, hint string) {
+	if slices.Contains(modules, key) {
+		return "", ""
+	}
+	hint = "a key is a module of this project as its own code imports it: " + strings.Join(modules, ", ")
+	if near := suggest.Closest(key, modules); near != "" {
+		hint = fmt.Sprintf("did you mean %q?", near)
+	}
+	return "which is no module of this project", hint
+}
+
+// entryFix is the fix of a module entries_required finds with no entry
+// under list, one of analysis.EntryLists: the edit to nomi.toml that
+// writes module's entry with what its own files reach from the roots `nomi
+// check` holds to the lists (tightestLists), as `nomi add` writes a
+// dependency's. tightest holds the tightest tables once a fix has walked
+// the program, and is walked once. Nil when the program's nomi.toml is
+// staged in memory, or the edit cannot be written.
+func (p *Program) entryFix(list, module string, tightest **Capabilities) *parser.Fix {
 	path, data := p.manifestPath()
 	if data == nil || !filepath.IsAbs(path) {
 		return nil
 	}
-	if *entries == nil {
+	if *tightest == nil {
 		var deps []string
 		for _, m := range p.requiredModules() {
 			deps = append(deps, m.path)
 		}
-		*entries = tightestLists(p.walks(p.checkedRoots()), deps).Deps.Modules
+		*tightest = tightestLists(p.walks(p.checkedRoots()), deps, p.ownModules())
 	}
-	entry := (*entries)[module]
+	entry := (*tightest).Entries(list)[module]
 	to := p.capabilities.Clone()
-	to.Deps.Modules[module] = entry
+	to.SetEntry(list, module, entry)
 	quoted := make([]string, len(entry))
 	for i, n := range entry {
 		quoted[i] = fmt.Sprintf("%q", n)
 	}
-	title := fmt.Sprintf("Write %q = [%s] under [capabilities.deps.modules]", module, strings.Join(quoted, ", "))
+	title := fmt.Sprintf("Write %q = [%s] under [capabilities.%s]", module, strings.Join(quoted, ", "), list)
 	fix, err := analysis.CapabilitiesFix(path, data, title, to)
 	if err != nil {
 		return nil
