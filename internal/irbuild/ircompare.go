@@ -317,46 +317,6 @@ func (bl *irScalarBuilder) ordering(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 	return ir.NoTemp, false
 }
 
-// irPreludeEqualityKind reports a prelude enum whose `Maybe.equal(a, b)`
-// containerEqualCall compares by shape: one with no hand-written impl in
-// this file (handWrittenNominalEquatable), and whose payloads are
-// scalars, Decimals and the values rt.Equal compares as the derived impl
-// does.
-func (g *gen) irPreludeEqualityKind(k kind) bool {
-	if k.tag != tagNamed || !irRetainedEnumKind(k.def) || k.def.preludeOf == nil {
-		return false
-	}
-	if g.handWrittenNominalEquatable(k) {
-		return false
-	}
-	spec := k.def.preludeOf.spec
-	outcome := spec == preludeSpecFor("std/tasks", "Outcome")
-	if !outcome && spec != preludeSpecFor("std/maybe", "Maybe") && spec != preludeSpecFor("std/results", "Result") && spec != preludeSpecFor("std/literals", "Fragment") {
-		return false
-	}
-	for _, v := range k.def.variants {
-		for _, p := range v.payloads {
-			// Outcome's Failure carries two String variants, which compare by
-			// tag and message as the other payloads compare.
-			failure := outcome && p.k.tag == tagNamed && p.k.def == namedPayloadDefs()[outcomeFailure]
-			// A container payload compares structurally under both the
-			// derived impl and rt.Equal: a container's `==` never
-			// dispatches.
-			// A Decimal payload compares with rt.EqDecimal under both: it is
-			// the host body of std's `impl Equatable for Decimal`, and
-			// rt.Equal calls it for a Decimal.
-			// A distinct over a tuple or a container compares through its
-			// inner value under the derived impl, and rt.Equal does the same;
-			// a hand-written impl on it answers through vm/keys.go either way.
-			composite := p.k.tag == tagNamed && irCompositeDistinct(p.k.def) && p.k.def.inner.tag != tagFunc
-			if !irScalarLeafKind(p.k) && p.k != kindUnit && !failure && !irEqualityContainerKind(p.k) && !isDecimalKind(p.k) && !composite {
-				return false
-			}
-		}
-	}
-	return true
-}
-
 // A local struct with scalar fields and no Equatable impl anywhere in the
 // program, as noEquatableImpl establishes. Such a type compares
 // structurally. An impl, derived or written, keeps the comparison on the

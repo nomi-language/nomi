@@ -412,8 +412,8 @@
 // record names (`implEquality`: the program's item, derived or written,
 // else std's function planned as the operator's call). The kind chooses
 // only the IR shape of a comparison by shape. An `==` the builder writes
-// for a call (`Maybe.equal(a, b)`, `Equatable.equal(a, b)` over a type
-// with no impl) carries the call's record (`carryOperator`).
+// for a call (`Maybe.equal(a, b)`, `Equatable.equal(a, b)`) carries the
+// call's record (`carryUse`).
 //
 // `<`, `<=`, `>` and `>=` are one switch on the record too (`ordering`,
 // ircompare.go): by an impl the machine computes natively (Int's,
@@ -434,12 +434,34 @@
 // answered by shape or by dispatch. The Int arithmetic the builder writes
 // for a tuple's hash carries Int's records (`carryOperatorUse`).
 //
-// An operator with no record its switch reads declines: under
-// substVerify `noteUnreadOperator` counts it by its family and by why
-// (`unreadAnswers`: written by the builder with no record carried onto
-// it, unanswered, per instance and unresolved, and a form the family has
-// no arm for), and TestIRGolden_RecordsMatchTheVM holds each class to
-// `maxOperatorFormSites`, a count that only goes down. No operator is
+// A qualified call of an operator interface's function (`Equatable.equal(a,
+// b)`, `Int.add(a, b)`, `Point.equal(p, q)`, `Hashable.hash(x)`,
+// `Comparable.compare(a, b)`) is one switch on the call's record too
+// (`interfaceCall`, ifacecall.go, which `typeQualCall` asks first), by the
+// interface the function is declared for (analysis.FileAnalysis.
+// CalleeInterface) and the form the record answers it with
+// (analysis.Callee.Form, at the instance's types: `calleeAt`): by an impl
+// the machine computes, as the operator it is, with the call's record
+// carried onto the operator (`operatorUseOfCall`, `carryUse`), so `a == b`
+// and `Equatable.equal(a, b)` end in one arm of `equality`, and `Int.add(a,
+// b)` in `arithmetic`'s; by any other impl, the call of it the record
+// names, which the routes after the switch plan (`recordedCallPlan`); by
+// shape, Equatable's as `==` by shape, Hashable's as a tuple's or a
+// record's mix (`tupleHashCall`) or the hash a Map key of the type takes
+// (`hashValue`), Comparable's as a tuple's lexicographic compare
+// (`tupleCompareCall`); by dispatch, Equatable's as `==` over interface
+// values, Hashable's as the Map key hash of the held value, or on a value
+// held as std's Hashable itself, the dispatched call
+// (`dispatchedCallPlan`). The calls of any other interface's function
+// (Display, Debug, ToJson, a program's interface) take the routes after.
+//
+// An operator or such a call with no record its switch reads declines:
+// under substVerify `noteUnreadOperator` and `noteUnreadCall` count it by
+// its family and by why (`unreadAnswers`: written by the builder with no
+// record carried onto it, unanswered, per instance and unresolved, and a
+// form the family has no arm for), and TestIRGolden_RecordsMatchTheVM
+// holds each class to `maxOperatorFormSites`, a count that only goes
+// down. No operator, and no call of an operator interface's function, is
 // lowered by an impl its operands' kinds select.
 //
 // An operator over a type parameter (OperatorPerInstance) is read inside
@@ -550,7 +572,7 @@
 // file's `try_from`.
 //
 // The std calls `typeQualCall` lowers by a route of its own (a seeded
-// `Iter.reduce`, `Hashable.hash` over a tuple, `Display.to_string` over a
+// `Iter.reduce`, `ToJson.to_json` over a record, `Display.to_string` over a
 // scalar, `Maybe.is_some`) are a second table in stdroutes.go,
 // `stdQualRoutes`, keyed by what the call is qualified with: the record's
 // std type or interface (RouteOwner().Std) and the method, which
@@ -560,9 +582,10 @@
 // `Iter.loop` and a seeded `Iter.reduce` keep their exact routes ahead of
 // Iter's. Its routes are values of the same enum
 // as `stdRoutes`'; `typeQualCall` tests the route at the point each is
-// lowered, since a route may hand the call on (`Hashable.hash` over a
-// tuple first, over an interface value after the operands are lowered),
-// and its order against the routes that are not std's is kept. A
+// lowered, since a route may hand the call on (`Display.to_string` over a
+// scalar after the operands are lowered, over a std container's impl
+// after that), and its order against the routes that are not std's is
+// kept. A
 // program's type or interface of a std name has no std identity, so no
 // route tests that the name is not shadowed. A copy the builder respells
 // with a concrete owner (`stdKindQualCall`'s `Map.contains` for
@@ -584,29 +607,28 @@
 // by dispatch on an interface value, or structurally (a tuple's hash, an
 // anonymous struct's JSON, the equality of a type with no impl of its
 // own), and the checker records which (analysis.Callee.Form, by the rules
-// an operator's OperatorUse.Form follows). Within a route, `typeQualCall`
-// still picks the structural routine by the operand's kind, since the
-// routines also serve calls with no answer recorded: those the builder
-// writes holding a kind alone (a main's failure rendering) and a
-// per-instance record an instance entered with no checker type cannot
-// resolve. Every call the checker checked records its receiver and its
-// answer (analysis.Callee.For, Form; TestElaborationGate). A call whose record names an impl is
-// never answered structurally (`recordNamesImpl`), even where the impl's
-// function is not in scope yet: an import cycle's first pass lowers a std
-// module before the members whose impls it calls (`lowerStdUnit`), and
-// the answer must not depend on that order. Under test `verifyCallForm`
-// holds each pick to the record where there is one. A dispatched record
-// is answered according to how the builder holds the value the checker
-// types as an interface value, which one predicate says (`heldAs`): boxed
-// (an existential or a conjunction), answered only by a routine that
-// dispatches on the held value's run-time type; as an `Iter`'s view of its
-// source, or as a std value held unboxed by its own kind
-// (`stdProgHeldType`), answered by the routine that kind takes, since
-// the kind names what is held. A value held no way an interface value is
-// fails. An ordering over two interface values has no dispatching route:
-// the checker rejects one over an interface that does not require
-// Comparable (spec §12 *Interface values*), and `ordering` declines one
-// over values held as `Comparable`, which the checker accepts.
+// an operator's OperatorUse.Form follows). Every call the checker checked
+// records its receiver and its answer (analysis.Callee.For, Form;
+// TestElaborationGate). The calls of an operator interface's function
+// are lowered by one switch on it (`interfaceCall`, "Operators from their
+// records"). The renderings and the JSON of a record (Display's, Debug's
+// and ToJson's functions) still pick their routine by the operand's kind,
+// since those routines also serve calls with no answer recorded: those
+// the builder writes holding a kind alone (a main's failure rendering) and
+// a per-instance record an instance entered with no checker type cannot
+// resolve. Under test `verifyCallForm` holds each of their picks to the
+// record where there is one. A dispatched record is answered according to
+// how the builder holds the value the checker types as an interface
+// value, which one predicate says (`heldAs`): boxed (an existential or a
+// conjunction), answered only by a routine that dispatches on the held
+// value's run-time type; as an `Iter`'s view of its source, or as a std
+// value held unboxed by its own kind (`stdProgHeldType`), answered by the
+// routine that kind takes, since the kind names what is held. A value
+// held no way an interface value is fails. An ordering over two interface
+// values has no dispatching route: the checker rejects one over an
+// interface that does not require Comparable (spec §12 *Interface
+// values*), and `ordering` declines one over values held as `Comparable`,
+// which the checker accepts.
 //
 // Two sites lower bodies the checker never checked, and mark them so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count, with
@@ -1348,14 +1370,11 @@
 // function (`recordedImplItem`). An operator over a type parameter is
 // read at its instance's types (`operatorUseAt`).
 //
-// In the builder, `meetsByEquality` establishes that no file and nothing in
-// std writes or derives the impl (`noImplOf`, `declaresImpl`);
-// `Equatable.equal` then lowers as `==` (`compareOperands`) and
-// `Hashable.hash` as the VM's `hash_value` (irscalaroperator.go).
-// `declaresImpl` counts a generic type's impls from its template, since
-// they are registered per instance and never in `implOrder`. A std instance
-// gen (`Maybe.hash<Point>`) asks its program's registry (`programReg`), so
-// a derived impl wins there too.
+// A call of `Equatable.equal` or `Hashable.hash` over such a type is
+// answered by shape (analysis.Callee.Form), and `interfaceCall`
+// (ifacecall.go) lowers it from that record: `Equatable.equal` as `==` by
+// shape, `Hashable.hash` as the VM's `hash_value`, the hash a Map key of
+// the type takes.
 //
 // # Interface defaults
 //

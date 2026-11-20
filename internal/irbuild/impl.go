@@ -1710,49 +1710,16 @@ func (g *gen) implements(d *ifaceDef, k kind, kt analysis.Type) bool {
 // existential is the kind of values whose static type is the interface d.
 func existential(d *ifaceDef) kind { return kind{tag: tagIface, iface: d} }
 
-// handWrittenNominalEquatable reports whether k is an ENUM or a DISTINCT
-// carrying a programmer-written `impl Equatable`.
+// noEquatableImpl reports whether this builder can ESTABLISH that no `impl
+// Equatable` exists for k anywhere in the program.
 //
-// `==` on either nominal kind routes through a hand-written impl when one
-// exists, so a comparison of one that reaches the structural comparator is a
-// silent wrong answer.
-//
-// Returning true does not lower anything. It puts the comparison back on the
-// impl route, which lowers the impl's call or declines. A refusal is never a
-// wrong answer; a DIFF always is.
-//
-// `synth` is the discriminator, and it must be: a DERIVED impl on either kind
-// still compares structurally, so firing on one would stop `==`
-// lowering for every `derive Equatable` enum — `Maybe` and `Result` included
-// — and for `std/duration`'s and `std/instant`'s `pub opaque type … Int`
-// (`05-calendar-and-time/durations_test.nomi`).
-//
-// Only LOCAL impls. A std enum or distinct carrying a hand-written Equatable
-// is not covered: establishing provenance through `g.std.byIface` needs a
-// separate look. std declares no hand-written `impl Equatable` on either kind;
-// its Equatable receivers are primitives, containers, structs and one
-// `host type`.
-func (g *gen) handWrittenNominalEquatable(k kind) bool {
-	if k.def == nil || !(k.def.isEnum || k.def.isDistinct) {
-		return false
-	}
-	d := g.implsByIface[stdIfaceImplKey(stdEquatable)][k]
-	return d != nil && !d.synth
-}
-
-// noImplOf reports whether this builder can ESTABLISH that no `impl iface`
-// exists for k anywhere in the program, where iface is std's Equatable or
-// Hashable.
-//
-// Asked to decide whether the STRUCTURAL fallback is the right answer: for
-// `==` on a struct-shaped type, and for `Equatable.equal` and
-// `Hashable.hash` on a declared type that meets a bound by its equality
-// (spec §5 *Equality and Ordering Semantics*). It has to be positive rather than
-// "the lookup for a callable impl missed", because that lookup misses for two
-// opposite reasons: no impl at all, which is exactly when `==` is structural
-// equality, and an impl this builder cannot lower, which is when `==` CALLS
-// something and a structural answer would be a silent wrong answer.
-// `stdlibImplOf` collapses those two into one nil.
+// Asked by irStructEqualityKind, whether a struct-shaped Map key compares
+// structurally. It has to be positive rather than "the lookup for a
+// callable impl missed", because that lookup misses for two opposite
+// reasons: no impl at all, which is exactly when the key compares
+// structurally, and an impl this builder cannot lower, which is when the
+// comparison CALLS something and a structural answer would be a silent
+// wrong answer. `stdlibImplOf` collapses those two into one nil.
 //
 // Three sources. The FOREIGN arm leaves this gen and establishes the answer
 // program-wide off the declaration node the mirror carries; the reasoning, including why the OWNER'S FILE is the wrong scope to
@@ -1761,14 +1728,7 @@ func (g *gen) handWrittenNominalEquatable(k kind) bool {
 // The std probe reads `byIface` BEFORE the `why`/signature filtering
 // stdlibImplOf applies, which is the whole point: a std impl that exists and
 // was refused must refuse the comparison, not silently become structural.
-//
-// The lookups are keyed on the KIND — the `*typeDef` pointer — everywhere
-// except the interface SPELLING, which is a std interface name and not a type
-// identity. A bare name here could only ever make this answer FALSE for a type
-// that has no impl, which over-refuses; it can never grant a structural
-// lowering to a type that has one. The error direction is the safe one and
-// that is deliberate.
-func (g *gen) noImplOf(iface analysis.StdType, k kind) bool {
+func (g *gen) noEquatableImpl(k kind) bool {
 	if k.def == nil {
 		return false
 	}
@@ -1776,18 +1736,18 @@ func (g *gen) noImplOf(iface analysis.StdType, k kind) bool {
 		// A MIRROR holds none of the owner's impl table, and the answer is not
 		// in this gen at all. It is established program-wide, keyed on the
 		// declaration node the mirror carries verbatim. See foreign.go.
-		return g.foreignNoImpl(iface, k.def)
+		return g.foreignNoImpl(stdEquatable, k.def)
 	}
-	if g.implsByIface[stdIfaceImplKey(iface)][k] != nil {
+	if g.implsByIface[stdIfaceImplKey(stdEquatable)][k] != nil {
 		return false
 	}
 	if reg := g.programReg(); reg != nil && g.reg == nil && k.def.decl != nil && reg.byDecl[k.def.decl] != nil {
-		// A std instance's body at a type the program declares
-		// (`Maybe.hash<Point>`): this gen's tables are std's, and the
-		// program's impls, derived ones included, are in its own files.
-		return !reg.declaresImpl(iface, k.def.decl)
+		// A std instance's body at a type the program declares: this gen's
+		// tables are std's, and the program's impls, derived ones included,
+		// are in its own files.
+		return !reg.declaresImpl(stdEquatable, k.def.decl)
 	}
-	if g.std != nil && len(g.std.byIface[irStructuralIfaceMethod[iface.Name]][k]) > 0 {
+	if g.std != nil && len(g.std.byIface["Equatable.equal"][k]) > 0 {
 		return false
 	}
 	return true
@@ -1808,13 +1768,3 @@ func (g *gen) programReg() *typeRegistry {
 	}
 	return nil
 }
-
-// irStructuralIfaceMethod is the byIface key of the one method of each
-// interface a declared type may meet by its equality.
-var irStructuralIfaceMethod = map[string]string{
-	"Equatable": "Equatable.equal",
-	"Hashable":  "Hashable.hash",
-}
-
-// noEquatableImpl is noImplOf for Equatable.
-func (g *gen) noEquatableImpl(k kind) bool { return g.noImplOf(stdEquatable, k) }

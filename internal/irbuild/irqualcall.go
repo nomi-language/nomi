@@ -579,38 +579,17 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		return bl.contextValueCall(t, method)
 	}
 	bl.qualPreResolve(ti, nil, true, method)
+	if v, rk, mobile, ok, handled := bl.interfaceCall(t); handled {
+		// An operator interface's function, by the record's form
+		// (ifacecall.go).
+		return v, rk, mobile, ok
+	}
 	switch route {
-	case routeContainerEqual:
-		if len(t.Args) == 2 {
-			bl.g.verifyCallForm(t, kindInvalid, "containerEqualCall", analysis.OperatorByImpl)
-			return bl.containerEqualCall(t, routeKey.Owner.Name)
-		}
-	case routeHash:
-		if v, rk, mobile, ok, handled := bl.tupleHashCall(t); handled {
-			bl.g.verifyCallForm(t, kindInvalid, "tupleHashCall", analysis.OperatorStructural)
-			return v, rk, mobile, ok
-		}
 	case routeToJson:
 		// Only std's ToJson admits a record (irrecordjson.go).
 		if v, rk, mobile, ok, handled := bl.recordToJsonCall(t, method); handled {
 			bl.g.verifyCallForm(t, kindInvalid, "recordToJsonCall", analysis.OperatorStructural)
 			return v, rk, mobile, ok
-		}
-	case routeCompare:
-		if v, rk, mobile, ok, handled := bl.tupleCompareCall(t); handled {
-			bl.g.verifyCallForm(t, kindInvalid, "tupleCompareCall", analysis.OperatorStructural)
-			return v, rk, mobile, ok
-		}
-	case routeEquatableEqual:
-		if len(t.Args) == 2 && bl.g.stdModule != "" {
-			// `Equatable.equal(a.max_age, b.max_age)` in a std body (a
-			// derived impl's field over a `Maybe<Int>`): a std module holds
-			// no generic instance, and the container's equality is the
-			// structural comparison containerEqualCall lowers.
-			if owner := bl.equatableContainerOwner(t); owner != "" {
-				bl.g.verifyCallForm(t, kindInvalid, "containerEqualCall", analysis.OperatorByImpl)
-				return bl.containerEqualCall(t, owner)
-			}
 		}
 	case routePreludePredicate:
 		if len(t.Args) == 1 {
@@ -629,38 +608,9 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if v, rk, mobile, ok, handled := bl.stdGenericQualCall(t, ti.Name, method); handled {
 		return v, rk, mobile, ok
 	}
-	if bl.qualBare == nil {
-		bl.qualBare = bl.checkedBareOperands(t)
-	}
-	args := bl.irQualLowerArgs(t)
+	args := bl.qualCallArgs(t)
 	var plan *irQualPlan
-	if v, k, mobile, ok := bl.scalarOperatorCall(t, args, ti.Name, method); ok {
-		bl.g.verifyCallForm(t, args.recvKind(), "scalarOperatorCall", analysis.OperatorByImpl)
-		return v, k, mobile, true
-	}
-	if v, k, mobile, ok, handled := bl.scalarEqualCall(t, args, ti.Name, method); handled {
-		bl.g.verifyCallForm(t, args.recvKind(), "scalarEqualCall", analysis.OperatorByImpl)
-		return v, k, mobile, ok
-	}
 	switch route {
-	case routeEquatableEqual:
-		if v, ok, handled := bl.structuralEqualCall(t, args); handled {
-			if args.ok && len(args.kinds) == 2 && irHeldKind(args.kinds[0]) && irHeldKind(args.kinds[1]) {
-				bl.g.verifyCallForm(t, args.recvKind(), "structuralEqualCall", analysis.OperatorDispatched)
-			} else {
-				bl.g.verifyCallForm(t, args.recvKind(), "structuralEqualCall", analysis.OperatorStructural)
-			}
-			return v, kindBool, false, ok
-		}
-	case routeHash:
-		if v, owned := bl.existentialHashCall(t, args); owned {
-			bl.g.verifyCallForm(t, args.recvKind(), "existentialHashCall", analysis.OperatorDispatched)
-			return v, kindInt, false, true
-		}
-		if v, owned := bl.structuralHashCall(t, args); owned {
-			bl.g.verifyCallForm(t, args.recvKind(), "structuralHashCall", analysis.OperatorStructural)
-			return v, kindInt, false, true
-		}
 	case routeScalarText:
 		bl.g.verifyCallForm(t, args.recvKind(), "scalarTextCall", analysis.OperatorByImpl)
 		return bl.scalarTextCall(t, args, routeKey.Owner.Name)
