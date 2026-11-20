@@ -797,6 +797,7 @@ func RtFuncs() []Binding {
 		{Name: "csv/host.stopped", Fn: stdcsv.Stopped, World: Inside, Held: true},
 		{Name: "csv/host.message", Fn: stdcsv.Message, World: Inside, Held: true},
 		{Name: "csv/host.failure", Fn: stdcsv.Failure, World: Inside, Held: true},
+		{Name: "csv/host.decode", Fn: stdcsv.Decode, Pure: true},
 		{Name: "csv/host.encode", Fn: stdcsv.Encode, Pure: true},
 		{Name: "xml/host.open", Fn: stdxml.Open, World: Inside, Held: true},
 		{Name: "xml/host.next", Fn: stdxml.Next, World: Inside, Held: true},

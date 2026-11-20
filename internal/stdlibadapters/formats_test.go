@@ -54,6 +54,15 @@ func TestRtFuncs_CsvAndXmlReaders(t *testing.T) {
 	want("a closed reader's stop", text(call("csv/host.stopped", closed)), `[Int(2), Int(0), Int(0)]`)
 	want("its failure", text(call("csv/host.failure", closed)), `io.Error/4.Closed{}`)
 
+	none := rb.Variant("maybe.Maybe", "None")
+	want("text read whole", text(call("csv/host.decode", rt.Bytes("\xef\xbb\xbfa,b\n\n\"c\nd\",é\n"), hCodepoint(','), none, false, false, int64(0))),
+		`/3{0=[[String("a"), String("b")], [String("c\nd"), String("é")]], 1=[Int(1), Int(3)], 2=[Int(0), Int(0), Int(0)], 3=String("")}`)
+	// The same failures as the reader's above, at the same place.
+	want("text read whole up to a failure", text(call("csv/host.decode", rt.Bytes("a,\"b\"\"c\"\nd,é\"x"), hCodepoint(','), none, false, false, int64(0))),
+		`/3{0=[[String("a"), String("b\"c")]], 1=[Int(1)], 2=[Int(1), Int(2), Int(4)], 3=String("a quote in a field that is not quoted; double it inside a quoted field, or allow lazy quotes")}`)
+	want("text read whole with invalid options", text(call("csv/host.decode", rt.Bytes("a"), hCodepoint(';'), rb.Variant("maybe.Maybe", "Some", hCodepoint(';')), false, false, int64(0))),
+		`/3{0=[], 1=[], 2=[Int(3), Int(0), Int(0)], 3=String("the comment character and the delimiter are both ';'")}`)
+
 	want("an encoded record", text(call("csv/host.encode", rtStrings("a", "b,c", " d", "e\"f"), hCodepoint(','), true)),
 		`String("a,\"b,c\",\" d\",\"e\"\"f\"\r\n")`)
 
