@@ -76,37 +76,25 @@ const (
 	boolName   = "Bool"
 )
 
-// inferredParamKind is the type the checker solved for an unannotated
-// parameter, and that type projected into a kind.
-//
-// Three outcomes, and the caller has to distinguish all three because they are
-// three different amounts of work:
-//
-//   - (nil, kindInvalid) — the checker recorded nothing. The parameter's type
-//     is not known to anybody, so no builder change can lower it.
-//   - (ty, kindInvalid) — the checker knows, and this builder has no
-//     representation for the answer. That is representation work, and it is
-//     the SAME work as an annotation naming the same type.
-//   - (ty, k) — lowerable.
-func (g *gen) inferredParamKind(p ast.Param) (analysis.Type, kind) {
+// paramSymbolType is the type the checker gave a parameter written with no
+// annotation and no pattern, which it records on the parameter's symbol
+// (analysis's attachParamType), or nil. The checker gives every such
+// parameter of a program it accepts a type: the function type its lambda's
+// position expects, the parameter at the same place in another element of
+// its collection literal, or its default's; a lambda parameter nothing
+// types is its "cannot infer type for parameter" error. A discard
+// parameter (`fn _ -> 7`) has a symbol named "_" too.
+func (g *gen) paramSymbolType(p ast.Param) analysis.Type {
 	if g.fa == nil {
-		return nil, kindInvalid
+		return nil
 	}
+	// Position, kind and name, as attachParamType records it, so no other
+	// symbol at the position is read.
 	sym, found := g.srcFA().Definitions[analysis.Pos{Line: p.Line, Col: p.Col}]
-	if !found || sym.Kind != analysis.SymbolParam || sym.Name != p.Name || sym.Type == nil {
-		// The predicate mirrors attachParamType exactly — position, kind and
-		// NAME — so this asks the same question that recording answered, and
-		// cannot read some other symbol that happens to share a position.
-		//
-		// Despite the name match, a DISCARD parameter does NOT land here. `fn _ -> 7` gets a real SymbolParam named
-		// "_" carrying the caller's type, so it lowers, and
-		// testdata/lambda_inferred.nomi pins that. What lands here is a lambda
-		// in a position no expected type reaches — an element of a list or
-		// tuple literal, a map value — where the checker also records nothing
-		// because it solved nothing.
-		return nil, kindInvalid
+	if !found || sym.Kind != analysis.SymbolParam || sym.Name != p.Name {
+		return nil
 	}
-	return sym.Type, g.project(sym.Type)
+	return sym.Type
 }
 
 // project is the analysis.Type → kind projection. See the file comment for why
