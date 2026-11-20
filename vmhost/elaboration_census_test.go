@@ -122,7 +122,8 @@ func TestElaborationGate(t *testing.T) {
 // a call leaving defaulted parameters
 // out (CallDefaults), an interpolation hole (HoleDisplays), the error a
 // failed `!` or a fixed typed literal's failing handler shows
-// (UnwrapFailures, TypedLiteral.Failure), every operator that goes
+// (UnwrapFailures, TypedLiteral.Failure), the type whose handler builds a
+// typed literal (TypedLiteral.Tag), every operator that goes
 // through an interface, a primitive's included (Operators), whose impl
 // is the operand's own type's, a value entering an interface (Coercions), a source
 // entering an `Iter<T>` (IterViews), a value converting below its top
@@ -141,6 +142,7 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabDefaultsUnrecorded:           true,
 	analysis.ElabDisplayUnrecorded:            true,
 	analysis.ElabFailureDisplayUnrecorded:     true,
+	analysis.ElabLiteralTagUnrecorded:         true,
 	analysis.ElabOperatorNominal:              true,
 	analysis.ElabOperatorStructural:           true,
 	analysis.ElabOperatorTypeParam:            true,

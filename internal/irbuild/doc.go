@@ -1462,16 +1462,16 @@
 // `Probe.Reading.Spike`); and the enum of the `Enum.Variant` the builder
 // writes for a `.Variant` shorthand or a literal-attach form
 // (`.Items[1, 2]`, `Json.Obj{...}`) by the type the checker gave the
-// shorthand or the literal (`noteVariantOwner`, `dotOwners`). So `Day.Hours(Day(3))`,
+// shorthand or the literal (`noteVariantOwner`, `dotOwners`); and the
+// type whose handler builds a typed literal, tagged or untagged, by the
+// checker's record of it (`TypedLiteral.Tag`, `literalTagDef`). So `Day.Hours(Day(3))`,
 // where `Hours` is a function of `Day` beside a namespaced `Day.Hours`, is
 // the function's call.
 //
 // What still resolves a written name (`namedType`): sigreason.go's refusal
 // walk, which names why a type has no kind; the owner the builder writes
 // for a generic enum's `.Variant` shorthand (`dotEnumName`), whose
-// template genericVariant finds by that name; a typed literal's tag,
-// whose untagged twins carry no
-// receiver; and the owner of a type-qualified call (`qualifierKind`). A
+// template genericVariant finds by that name; and the owner of a type-qualified call (`qualifierKind`). A
 // generic template a construction names (`genericTemplateNamed`) is found
 // by its spelling and chosen between a block's and the module's of one
 // name by the type the checker gave the use (`blockLocalTemplate`): an

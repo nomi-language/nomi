@@ -9104,6 +9104,7 @@ func (d *stateDecoder) stTypeVar(x *TypeVar) {
 
 func (e *stateEncoder) stTypedLiteral(x *TypedLiteral) {
 	e.str(string(x.Interface))
+	e.stType(x.Tag)
 	e.stType(x.Slot)
 	e.stMAast_Node_Type(x.HtmlSlots)
 	e.stPDisplayRender(x.Failure)
@@ -9111,6 +9112,7 @@ func (e *stateEncoder) stTypedLiteral(x *TypedLiteral) {
 
 func (d *stateDecoder) stTypedLiteral(x *TypedLiteral) {
 	x.Interface = string(d.str())
+	x.Tag = d.stType()
 	x.Slot = d.stType()
 	x.HtmlSlots = d.stMAast_Node_Type()
 	x.Failure = d.stPDisplayRender()
@@ -9867,4 +9869,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "f1d8586f98b978a5"
+const stateCodecDigest = "b44bbf13f1e9485a"

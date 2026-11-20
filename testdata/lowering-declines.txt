@@ -587,10 +587,10 @@ d	domain	irScalarBuilder.seqView | false | !irCallableValueKind(elem) && elem !=
 d	conversion	irScalarBuilder.viewAs | false | !irHeldKind(elem) ¦¦ !bl.g.irErases(elem, from, nil)#1	iterview.go:216	-	a source whose element is outside the callable values (Unit) and is not the wanted interface's value; rebuildAdapter takes only callable values (domain guard). A Vector, Set, Maybe, List, Map, Range or String of Int, Bool, a struct or a tuple into Iter<Display>, Iter<Named> and Iter<A and B> lowers (probe)
 a	-	irScalarBuilder.viewAs | false | !own#1	iterview.go:224	irbuild	
 b	-	gen.elemOrders | computed | return (k == kindInt ¦¦ k == kindFloat) && g.compareResolves(at, k, stdEnumKind(stdEnumOrd…#1	lists.go:118	-	only a Range literal or Range walk asks compareResolves about a List element, and irRetainedRangeKind admits no List element, so a non-Int/Float list element never reaches it
-d	unlowerable	gen.literalImplFor | false | it == nil ¦¦ !it.lowerable#1	literal.go:282	-	the checker resolves a typed literal to its handler impl; the registry's item fails this only when unlowerable (domain guard)
-a	-	gen.stdLiteralImpl | false | g.std == nil#1	literal.go:445	irbuild	
-d	route	gen.stdLiteralImpl | false | f == nil ¦¦ !f.lowerable() ¦¦ (!anchored && f.decl != fd)#1	literal.go:456	-	probe of std's literal handlers; a miss falls back to the caller's other routes
-d	instantiation	gen.genericLiteralImpl | note | "a generic typed literal's handler: " + why#1	literal.go:535	-	why names a std handler instance that did not lower; its own declines are the sites
+d	unlowerable	gen.literalImplFor | false | it == nil ¦¦ !it.lowerable#1	literal.go:293	-	the checker resolves a typed literal to its handler impl; the registry's item fails this only when unlowerable (domain guard)
+a	-	gen.stdLiteralImpl | false | g.std == nil#1	literal.go:456	irbuild	
+d	route	gen.stdLiteralImpl | false | f == nil ¦¦ !f.lowerable() ¦¦ (!anchored && f.decl != fd)#1	literal.go:467	-	probe of std's literal handlers; a miss falls back to the caller's other routes
+d	instantiation	gen.genericLiteralImpl | note | "a generic typed literal's handler: " + why#1	literal.go:546	-	why names a std handler instance that did not lower; its own declines are the sites
 b	-	gen.irErrorRenderFunc | false | sh == nil#1	mainfailure.go:165	-	irFuncShellAt returns nil only for a result with no IR type, and the result is String
 a	-	gen.moduleQualifiedType | false | o == nil#1	modulequaltype.go:89	expect,irbuild,projectgen,vmhost,grid	
 a	-	gen.moduleQualifiedDotted | false | dot <= 0 ¦¦ dot == len(name)-1#1	modulequaltype.go:392	expect,irbuild,projectgen,vmhost,grid	

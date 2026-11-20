@@ -513,14 +513,35 @@ func (v *elabVerifier) visit(n ast.Node, value bool) {
 		v.checkUnwrapFailure(n)
 	case *ast.TaggedString:
 		v.checkLiteralFailure(n)
+		v.checkLiteralTag(n, n)
+	case *ast.StringLit:
+		if twin := v.fa.TargetLiterals[n]; twin != nil {
+			v.checkLiteralTag(n, twin)
+		}
 	case *ast.StringInterp:
 		// One read as a typed literal (TargetLiterals) passes its holes to
 		// the literal's handler, not through Display.
-		if _, typed := v.fa.TargetLiterals[n]; !typed {
+		if twin, typed := v.fa.TargetLiterals[n]; !typed {
 			v.checkInterpolation(n.Parts)
+		} else {
+			v.checkLiteralTag(n, twin)
 		}
 	}
 }
+
+// checkLiteralTag holds a typed literal lit, written at n (an untagged
+// literal at the twin its position reads it as), whose handler is an impl
+// of `Literal` or `CheckedLiteral`, to a record of the type that impl is
+// for (TypedLiteral.Tag).
+func (v *elabVerifier) checkLiteralTag(n ast.Node, lit *ast.TaggedString) {
+	if rec := v.fa.TypedLiterals[lit]; rec != nil && rec.Interface != "" && rec.Tag == nil {
+		v.report(n, "implicit", ElabLiteralTagUnrecorded, lit.Tag+" literal")
+	}
+}
+
+// ElabLiteralTagUnrecorded is the category of a typed literal with no
+// record of the type whose handler builds it (TypedLiteral.Tag).
+const ElabLiteralTagUnrecorded = "implicit: typed literal's type not recorded"
 
 // checkExpr holds a value expression to a recorded, closed type, and
 // lists the interface boxing its position implies.
