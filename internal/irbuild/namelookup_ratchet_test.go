@@ -37,7 +37,7 @@ const (
 	maxUncheckedSynthesizedBodies = 2
 	// maxAnchorTableReads is how many places read one of anchorTables by a
 	// name: a std declaration's representation found by its spelling.
-	maxAnchorTableReads = 33
+	maxAnchorTableReads = 32
 	// maxStdIndexReads is how many places read the std index by a spelling
 	// (stdIndexTables) rather than by the identity a record carries
 	// (`byID`).

@@ -727,8 +727,9 @@ func isDistinctRefinementDecl(n ast.Node) bool {
 
 // stdRefinementKind is the kind a std signature's type names when it names
 // a std distinct refinement (`NonZeroInt`) or a refinement's base
-// (ast.RefinementBaseType): the base's, a scalar or a type std declares. Resolved
-// through the module's own analysis, as the names it declares are.
+// (ast.RefinementBaseType): the base's, a scalar or a type std declares. The
+// subtype is found in the module's own analysis, as the names it declares
+// are, and its base is the checker's, projected with no gen.
 func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 	var name string
 	var generic *ast.GenericType
@@ -756,25 +757,11 @@ func stdRefinementKind(te ast.TypeExpr, anchors stdAnchors) (kind, bool) {
 	if generic != nil {
 		return stdGenericRefinementKind(dt, generic, anchors), true
 	}
-	base := analysis.RefinementBase(dt)
-	// kindInvalid: lookup — a base with no scalar kind is not a failure here; the lines below look it up as a named std type.
-	if k := scalarKindOfType(base); k != kindInvalid {
-		return k, true
-	}
-	// A base std declares, a `host type` (`Decimal`) or an opaque newtype
-	// (`Duration`): the kind its name has in a std signature.
-	if named, ok := base.(*analysis.DistinctType); ok && !named.Subtype && len(named.TypeArgs) == 0 {
-		return stdTypeKind(&ast.SimpleType{Name: named.Name}, anchors), true
-	}
-	// Any other base (a collection or a range at fixed arguments,
-	// `subtype Ratios List<Int>`, `subtype FiniteRange Range<Float>`; a
-	// struct or an enum std declares, `subtype FieldBits Bits`) is the kind
-	// of the subtype's first parent as its declaration writes it, which
-	// names only types std declares.
-	if td, ok := sym.Node.(*ast.TypeDef); ok && td.Subtype && td.InnerTypeExpr != nil {
-		return stdTypeKind(td.InnerTypeExpr, anchors), true
-	}
-	return kindInvalid, true
+	// The base the checker resolved, projected with no gen: a scalar, a type
+	// std declares with a process-wide def (`Decimal`, `Duration`), or a
+	// collection or range over those (`subtype Ratios List<Int>`,
+	// `subtype FiniteRange Range<Float>`).
+	return projectShared(analysis.RefinementBase(dt)), true
 }
 
 // stdGenericRefinementKind is the kind of a generic std subtype at the
@@ -820,23 +807,4 @@ func stdGenericRefinementKind(dt *analysis.DistinctType, gt *ast.GenericType, an
 		params[i] = gt.Params[at]
 	}
 	return stdTypeKind(&ast.GenericType{Name: baseName, Params: params, Line: gt.Line, Col: gt.Col}, anchors)
-}
-
-// scalarKindOfType is the kind of a scalar analysis type, kindInvalid for
-// any other.
-func scalarKindOfType(t analysis.Type) kind {
-	switch t {
-	case analysis.TypeInt:
-		return kindInt
-	case analysis.TypeFloat:
-		return kindFloat
-	case analysis.TypeString:
-		return kindString
-	case analysis.TypeDecimal:
-		return decimalKind()
-	}
-	if et, ok := t.(*analysis.EnumType); ok && et.Name == "Bool" && len(et.TypeArgs) == 0 {
-		return kindBool
-	}
-	return kindInvalid
 }

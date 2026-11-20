@@ -363,7 +363,7 @@ func stdGenStructDeclIn(fa *analysis.FileAnalysis, s *stdGenStructSpec) *ast.Str
 // THE BOUND CHECK IS THE GATE, and it is the one clause here that is a design
 // decision rather than a shape assertion; see the file header. Everything else
 // decides REPRESENTATION on
-// stdStructSpec.matches' terms: the builder lowers constructions and field
+// stdStructSpec.mismatch's terms: the builder lowers constructions and field
 // reads from the spec, so a rename, a reorder or a widened field type must
 // produce NO anchor rather than lower against a layout nobody wrote, and a
 // permuted field is a wrong ANSWER rather than an error.
@@ -393,7 +393,7 @@ func (s *stdGenStructSpec) matches(decl *ast.StructDef) bool {
 		// smuggle a bound past the other.
 		return false
 	}
-	// An attached `//!` test is not checked: see stdStructSpec.matches.
+	// An attached `//!` test is not checked: see stdStructSpec.mismatch.
 	for _, dec := range decl.Decorators {
 		// `derive` is metadata about work already done — it is also synthesized
 		// into an ordinary impl block. Any other decorator is a real refusal.

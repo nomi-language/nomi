@@ -247,7 +247,7 @@ func (s *stdGenHostSpec) matches(decl *ast.ExternType) bool {
 	if decl.ForeignAlias != "" || decl.ForeignName != "" {
 		return false
 	}
-	// An attached `//!` test is not checked: see stdStructSpec.matches.
+	// An attached `//!` test is not checked: see stdStructSpec.mismatch.
 	for _, dec := range decl.Decorators {
 		if dec.Name != "derive" {
 			return false
@@ -522,17 +522,11 @@ type stdMarkerSpec struct {
 //
 // # Why this is not a row in opaqueSpecs
 //
-// opaque.go's `matches` ends with `scalarKind(decl.InnerTypeExpr) == s.inner`,
-// and its comment states the exclusion as a mechanical fact rather than a
-// policy: "A `type Name` marker has a nil InnerTypeExpr, which scalarKind
-// answers kindInvalid for, so it cannot match either."
-//
-// A row over there with `inner: kindInvalid` WOULD match a marker — and it
-// would also match `pub type X SomeStruct`, because scalarKind answers
-// kindInvalid for any non-scalar inner just as readily. That is the one
-// direction every identity check in this package must not fail in, so the
-// nil-inner case needs a check of its own (`decl.InnerTypeExpr == nil`) rather
-// than a widened tolerance in a check built for scalars.
+// opaque.go's `matches` requires an inner type written as the row's `decl`,
+// and a `type Name` marker has none. An opaque row is a distinct over a
+// scalar with a def that holds the scalar; a marker holds nothing, so the
+// nil-inner case is a family of its own with its own check
+// (`decl.InnerTypeExpr == nil`) rather than a row with an empty spelling.
 var stdMarkerSpecs = []stdMarkerSpec{
 	{origin: "std/channels", nomi: "ChannelClosed", form: formDistinct},
 	{origin: "std/channels", nomi: "TimedOut", form: formDistinct},
@@ -661,7 +655,7 @@ func (s *stdMarkerSpec) matches(decl *ast.TypeDef) bool {
 	if decl.InnerTypeExpr != nil {
 		return false
 	}
-	// An attached `//!` test is not checked: see stdStructSpec.matches.
+	// An attached `//!` test is not checked: see stdStructSpec.mismatch.
 	for _, dec := range decl.Decorators {
 		if dec.Name != "derive" {
 			return false

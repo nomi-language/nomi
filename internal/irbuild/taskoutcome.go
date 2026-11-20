@@ -26,11 +26,10 @@ import (
 // # Why a fourth payload shape was needed
 //
 // preludeVariantSpec could describe three: absent, the type parameter at
-// `param`, and the scalar `fixed`. `matches` discharges the third through
-// `scalarKind`, which is the builder's closed answer for "what type does this
-// annotation name" — and `Failure` is an enum, so `scalarKind` answers
-// kindInvalid and an `Outcome` row would produce no anchor at all. Fragment
-// mixes parametric with SCALAR, which the three shapes cover.
+// `param`, and the scalar `fixed`. A fixed payload is a kind, and `Failure`'s
+// kind is a def that cannot exist at package-variable initialization time,
+// so an `Outcome` row could not state it there. Fragment mixes parametric
+// with SCALAR, which the three shapes cover.
 //
 // # WHY A NAME CHECK IS AN IDENTITY CHECK HERE, which it usually is not
 //
@@ -283,7 +282,8 @@ func (s *namedPayloadSpec) matchesDecl(decl *ast.EnumDef) bool {
 			}
 			continue
 		}
-		if got.Kind != "positional" || scalarKind(got.DataTypeExpr) != want.payload {
+		// A scalar payload is written as its own name, which is the kind's.
+		if got.Kind != "positional" || typeText(got.DataTypeExpr) != want.payload.nomi() {
 			return false
 		}
 	}

@@ -139,8 +139,8 @@ type preludeVariantSpec struct {
 	// A fourth shape rather than a wider `fixed`, because `fixed` is a kind
 	// and a named type's kind is a `*typeDef` pointer that cannot exist at
 	// package-variable initialization time. It also keeps `matches`'
-	// discharge honest: a scalar payload is checked with `scalarKind` and a
-	// named one against the payload enum's own declaration, and those are
+	// discharge honest: a scalar payload is checked by its spelling and a
+	// named one is also held to the payload enum's own declaration; those are
 	// different questions. See taskoutcome.go, which owns the shape and the
 	// argument for why a NAME check is an identity check for this one case.
 	namedPayload *namedPayloadSpec
@@ -463,19 +463,7 @@ func (s *preludeSpec) matches(decl *ast.EnumDef) bool {
 		if got.Kind != "positional" {
 			return false
 		}
-		st, isSimple := got.DataTypeExpr.(*ast.SimpleType)
-		if !isSimple {
-			return false
-		}
-		if want.param >= 0 {
-			// Parametric: the payload must NAME the type parameter this spec
-			// assigned it, so a reordered `<T, E>` produces no anchor.
-			if st.Name != s.params[want.param] {
-				return false
-			}
-			continue
-		}
-		if want.namedPayload != nil {
+		if want.namedPayload != nil && want.namedPayload.origin != s.origin {
 			// Concrete but NOT a scalar: the payload names a monomorphic std
 			// enum CO-DECLARED with this spec's own type. The name check is an
 			// identity check only because of that co-declaration, and the
@@ -484,23 +472,29 @@ func (s *preludeSpec) matches(decl *ast.EnumDef) bool {
 			//
 			// The payload enum's own SHAPE is validated separately, against
 			// std's source: `decl` is this spec's declaration and does not
-			// carry the payload enum's.
-			// See taskoutcome.go.
-			if want.namedPayload.origin != s.origin || st.Name != want.namedPayload.nomi {
-				return false
-			}
-			continue
+			// carry the payload enum's. See taskoutcome.go.
+			return false
 		}
-		// Concrete: the payload must be the scalar the spec fixed it to.
-		// scalarKind is the builder's own closed answer for "what type does
-		// this annotation name", so a `fixed` a future row spells wrong — or
-		// spells with a type this builder has no scalar for — answers
-		// kindInvalid and produces no anchor rather than a guessed layout.
-		if scalarKind(got.DataTypeExpr) != want.fixed {
+		if typeText(got.DataTypeExpr) != s.payloadDecl(want) {
 			return false
 		}
 	}
 	return true
+}
+
+// payloadDecl is a carrying variant's payload type as std's declaration must
+// write it (typeText). A parametric payload names the type parameter this
+// spec assigned it, so a reordered `<T, E>` produces no anchor; a named one
+// names the co-declared enum; a fixed one is a scalar, written as its own
+// name, which is the kind's (kind.nomi).
+func (s *preludeSpec) payloadDecl(v preludeVariantSpec) string {
+	switch {
+	case v.param >= 0:
+		return s.params[v.param]
+	case v.namedPayload != nil:
+		return v.namedPayload.nomi
+	}
+	return v.fixed.nomi()
 }
 
 // preludeAt resolves a source position to the prelude enum the name there
