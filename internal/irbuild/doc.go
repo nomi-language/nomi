@@ -475,8 +475,9 @@
 //
 // An operation that orders values with no operator written (`Iter.sort`,
 // `Iter.sort_by`'s key, a Range's walk, `contains` and `known_count`, a
-// tuple's element) takes the element's `Comparable.compare` as a function
-// value (`comparatorOperand`) or calls it (`elemOrdering`).
+// tuple's element, a List's or a Vector's compare, `containerCompare`)
+// takes the element's `Comparable.compare` as a function value
+// (`comparatorOperand`) or calls it (`elemOrdering`).
 // `sortComparator` chooses it from the checker's record of
 // `Comparable.compare` at the element's checker type
 // (`recordedComparator`, over `stdIfaceCallRecord`): this file's impl,
