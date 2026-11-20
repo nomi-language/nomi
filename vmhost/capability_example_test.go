@@ -10,7 +10,7 @@ import (
 )
 
 // A host runs a pricing rule its users write, and lets the rule reach
-// nothing outside the program. The rule loads and answers a value; the
+// nothing. The rule loads and answers a value; the
 // same rule with a network call is refused when it loads, before anything
 // runs.
 func ExampleWithCapabilities() {
@@ -38,5 +38,5 @@ end
 	fmt.Println(first)
 	// Output:
 	// 0.15 <nil>
-	// rule.nomi:12:9: this program reaches std::http, and the host allows nothing outside the program
+	// rule.nomi:12:9: this program reaches std::http, and the host allows nothing
 }

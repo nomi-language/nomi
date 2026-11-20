@@ -301,17 +301,17 @@ func (r *Reach) Why(name string) ([]WhyCall, error) {
 // most limit calls and a line counting the rest.
 func (r *Reach) WriteWhy(w io.Writer, name string, calls []WhyCall, limit int) {
 	byName := strings.HasPrefix(name, "std::") || capability.BindsGo(name)
-	verb := "reach"
+	verb, has := "reach", "have effects"
 	if len(calls) == 1 {
-		verb = "reaches"
+		verb, has = "reaches", "has an effect"
 	}
 	switch {
 	case byName:
 		fmt.Fprintf(w, "%s %s %s:\n", callCount(len(calls)), verb, name)
 	case name == r.Project:
-		fmt.Fprintf(w, "%s in this project's own files %s outside the machine:\n", callCount(len(calls)), verb)
+		fmt.Fprintf(w, "%s in this project's own files %s:\n", callCount(len(calls)), has)
 	default:
-		fmt.Fprintf(w, "%s in %s %s outside the machine:\n", callCount(len(calls)), name, verb)
+		fmt.Fprintf(w, "%s in %s %s:\n", callCount(len(calls)), name, has)
 	}
 	for i, c := range calls {
 		if limit > 0 && i == limit {

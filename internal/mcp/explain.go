@@ -23,8 +23,8 @@ var explanations = map[string]string{
 		"Or take the subtype as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
 		"`NonZeroInt.try_from(...)`, which answers a `Maybe`. A non-zero literal, and a value whose range rules zero out " +
 		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
-	"capability-not-allowed": "The project's nomi.toml lists what its program may reach outside itself (files, the network, " +
-		"processes, output and input, the clock, randomness, the environment, tasks, Go bindings) in two tables. " +
+	"capability-not-allowed": "The project's nomi.toml lists what its program may reach (files, the network, " +
+		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes, Go bindings) in two tables. " +
 		"`[capabilities.self]` holds the calls written in the project's own files: `std` lists the std modules they may call " +
 		"(`std::fs`, as an import writes it), `std_in_tests` adds names for the calls the tests reach, and `go` and `go_in_tests` " +
 		"are true or false, whether its own code, or its tests, may bind Go. Under `[capabilities.self.modules]` an entry for one " +

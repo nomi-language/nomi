@@ -17,7 +17,7 @@ export interface Options {
   /** Receives stderr as it is written, in place of capturing it. */
   onStderr?: (text: string) => void;
   /**
-   * The std modules the program may reach outside itself through, such as
+   * The std modules the program may reach, such as
    * ["std::io"]. An empty list allows nothing; without it these calls are
    * not held. A program that reaches more is refused at the load, before it
    * runs.
