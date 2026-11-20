@@ -264,9 +264,17 @@ func (bl *irScalarBuilder) compareOperands(t *ast.Binary, op ir.CompareOp, lhs i
 	// The rows, in source order: both operands of `== != < > <= >=` are
 	// worth showing, and the redundancy rule that drops `1 = 1` is rt's to
 	// apply. Recorded before any route is chosen, so a comparison answered
-	// by an impl call shows its operands too.
-	bl.record(t.Left, lhs, lk, true)
-	bl.record(t.Right, rhs, rk, true)
+	// by an impl call shows its operands too. The `==` that an assertion
+	// subject's `Maybe.equal(a, b)` is lowered as (asOperator), whose
+	// operands are the call's own nodes, hands them to the call instead,
+	// which records them as its rows (recordedQualCall).
+	if c := bl.qualRecord; c != nil && len(c.Args) == 2 && t.Left == argExpr(c.Args[0]) && t.Right == argExpr(c.Args[1]) {
+		bl.qualRecordArgs = irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{lk, rk}, mobile: []bool{true, true}, ok: true}
+		bl.qualRecordSeen = true
+	} else {
+		bl.record(t.Left, lhs, lk, true)
+		bl.record(t.Right, rhs, rk, true)
+	}
 	// The result is not mobile, as `bl.binary`'s arithmetic result is
 	// not: a comparison in a left-operand position is forced into a Copy.
 	if op.Ordering() {

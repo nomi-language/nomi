@@ -456,19 +456,22 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	// The impl function the checker chose for this call, which the name's
 	// own symbol does not say where a type implements a generic interface
 	// at several type arguments (`String.contains(s, Regex...)`: the
-	// name is the first impl's, the call another's). A Go-bound impl
-	// function is its `host fn`.
+	// name is the first impl's, the call another's), or where the type's
+	// own function and an impl's share the name (`Decimal.divide(a, b)`:
+	// the name is Decimal's four-parameter `host fn`, the call Divide's).
+	// A Go-bound impl function is its `host fn`.
 	chosen := ref.DispatchImpl
 	chosenFn, _ := chosen.(*ast.FuncDef)
 	switch d := base.Node.(type) {
-	case *ast.FuncDef:
-		if chosen != nil && chosen != ast.ImplMethodDecl(d) {
+	case *ast.FuncDef, *ast.ExternFunc:
+		if chosen != nil && chosen != d.(ast.ImplMethodDecl) {
 			out.Kind, out.Decl, out.InProgram = CalleeImpl, chosen, fa.inProgram(chosenFn)
 			return out
 		}
-		out.Kind, out.Decl, out.InProgram = CalleeFunction, d, fa.inProgram(d)
-		return out
-	case *ast.ExternFunc:
+		if fd, ok := d.(*ast.FuncDef); ok {
+			out.Kind, out.Decl, out.InProgram = CalleeFunction, fd, fa.inProgram(fd)
+			return out
+		}
 		out.Kind, out.Decl = CalleeHost, d
 		return out
 	case *ast.InterfaceMethod:
