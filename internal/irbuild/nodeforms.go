@@ -97,13 +97,12 @@ var nodeForms = map[string]nodeForm{
 	"Unwrap":                formValue,
 	"With":                  formValue | formStatement,
 
-	"Binding":             formStatement,
-	"Defer":               formStatement,
-	"DistinctDestructure": formStatement,
-	"ExprStmt":            formStatement,
-	"PatternBinding":      formStatement,
-	"PatternDestructure":  formStatement,
-	"Subtests":            formStatement,
+	"Binding":            formStatement,
+	"Defer":              formStatement,
+	"ExprStmt":           formStatement,
+	"PatternBinding":     formStatement,
+	"PatternDestructure": formStatement,
+	"Subtests":           formStatement,
 
 	// Declared in a body as at file level.
 	"EnumDef":      formStatement | formDecl,

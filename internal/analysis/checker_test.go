@@ -2386,7 +2386,7 @@ end`
 }
 
 // ---------------------------------------------------------------------------
-// checkDistinctDestructure
+// Distinct destructuring statements
 // ---------------------------------------------------------------------------
 
 func TestCheckDistinctDestructureValid(t *testing.T) {
@@ -2424,11 +2424,12 @@ end`
 }
 
 func TestCheckDistinctDestructureNotDistinct(t *testing.T) {
-	src := `fn main()
+	src := `type Id Int
+fn main()
   Id(x) = 42
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "distinct type destructure requires a distinct type")
+	expectError(t, errs, "pattern names Id, but the value is an Int")
 }
 
 // ---------------------------------------------------------------------------

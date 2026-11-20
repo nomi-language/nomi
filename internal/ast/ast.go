@@ -1780,15 +1780,14 @@ func (n *PatternDestructure) LineNum() int   { return n.Line }
 //
 //	(a, _) = pair
 //	{x:, y: b} = point
+//	Meters(n) = distance
 //	Some(email) = user.email else { return Err("no email") }
 //	Ok(user) = load(id) else {
 //	    Err(e) -> return Err("loading: ${e}")
 //	}
 //
 // The names the pattern binds are in scope for the rest of the enclosing
-// block. A distinct destructure's shape followed by `else` (`Some(x) = v
-// else { ... }`, which without `else` is a DistinctDestructure) is a
-// PatternBinding too.
+// block.
 type PatternBinding struct {
 	TriviaCarrier
 	SpanCarrier
@@ -1900,21 +1899,6 @@ type RefinementParentCheck struct {
 
 func (*RefinementParentCheck) NodeType() string { return "RefinementParentCheck" }
 func (n *RefinementParentCheck) LineNum() int   { return n.Line }
-
-// DistinctDestructure unwraps a distinct type: Id(x) = expr
-type DistinctDestructure struct {
-	TriviaCarrier
-	SpanCarrier
-	TypeName     string   // "Id" or "Civil.Days"
-	TypeNameExpr TypeExpr // structured type name when source used a qualified prefix
-	Binding      *Ident   // bound variable, or nil for "_"
-	Value        Node     // RHS expression
-	Line         int
-	Col          int
-}
-
-func (*DistinctDestructure) NodeType() string { return "DistinctDestructure" }
-func (n *DistinctDestructure) LineNum() int   { return n.Line }
 
 type ExprStmt struct {
 	TriviaCarrier

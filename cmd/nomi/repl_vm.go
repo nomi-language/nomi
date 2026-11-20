@@ -677,10 +677,6 @@ func replBoundNames(n ast.Node) []string {
 	switch s := n.(type) {
 	case *ast.Binding:
 		names = append(names, s.Name)
-	case *ast.DistinctDestructure:
-		if s.Binding != nil {
-			names = append(names, s.Binding.Name)
-		}
 	case *ast.PatternDestructure:
 		names = append(names, replPatternNames(s.Pattern)...)
 	case *ast.PatternBinding:

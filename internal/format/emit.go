@@ -4,7 +4,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
@@ -937,17 +936,6 @@ func emitNode(n ast.Node) Doc {
 			return withPipeDangling(pipe, emitPrefixedPipeParts(prefix, source, steps, false))
 		}
 		return Concat(Text("assert "), emitPattern(v.Pattern), Text(" = "), emit(v.Value))
-	case *ast.DistinctDestructure:
-		// TypeName(binding) = expr, or TypeName(_) = expr for wildcard.
-		inner := Text("_")
-		if v.Binding != nil {
-			inner = Text(v.Binding.Name)
-		}
-		typeName := Text(v.TypeName)
-		if v.TypeNameExpr != nil {
-			typeName = emitTypeExpr(v.TypeNameExpr)
-		}
-		return emitBindingValue(Concat(typeName, Text("("), inner, Text(")")), v.Value)
 	case *ast.ErrorNode:
 		// A run of source the recovering parser could not read. A file
 		// holding one never reaches the formatter (ParseFile fails), but
@@ -959,8 +947,8 @@ func emitNode(n ast.Node) Doc {
 	panic("unimplemented: " + n.NodeType())
 }
 
-// emitBindingValue renders `target = value` for a binding and every
-// destructuring form. A pipe value breaks after `=` and indents the pipe
+// emitBindingValue renders `target = value` for a binding and a pattern
+// binding. A pipe value breaks after `=` and indents the pipe
 // block so the source and each `|>` align one level in (a multi-stage pipe
 // always breaks; a single pipe that fits stays inline via the Group).
 func emitBindingValue(target Doc, value ast.Node) Doc {
@@ -994,9 +982,6 @@ func pipeAfterEquals(chain Doc) Doc {
 func emitPatternBinding(v *ast.PatternBinding) Doc {
 	target := emitPattern(v.Pattern)
 	if v.Else == nil {
-		if bareStartsDestructure(v.Pattern) {
-			target = Concat(Text("("), target, Text(")"))
-		}
 		return emitBindingValue(target, v.Value)
 	}
 	head := patternBindingHead(v, target)
@@ -1052,40 +1037,6 @@ func patternBindingHead(v *ast.PatternBinding, target Doc) Doc {
 			Text("else ")))
 	}
 	return Concat(target, Text(" = "), emit(v.Value), Text(" else "))
-}
-
-// bareStartsDestructure reports whether pattern, written bare at the start
-// of a statement `pattern = value` with no `else`, is read as a distinct
-// destructure rather than as a pattern binding: a variant named by a type,
-// `T(n)`, `m.T(n)` or `T(_)` (DistinctDestructure). The author
-// parenthesized such a pattern to get the pattern binding, so the
-// formatter keeps one pair of parentheses around it. Any other pattern
-// needs none: `(a) = v` is the binding `a = v`, and `((a, b)) = t` and
-// `({x:}) = p` are the pattern bindings `(a, b) = t` and `{x:} = p`.
-func bareStartsDestructure(pattern ast.Node) bool {
-	isName := func(n ast.Node) bool {
-		switch n.(type) {
-		case *ast.IdentPattern, *ast.WildcardPattern:
-			return true
-		}
-		return false
-	}
-	switch p := pattern.(type) {
-	case *ast.EnumPattern:
-		if p.Binding == "" && (p.Payload == nil || !isName(p.Payload)) {
-			return false
-		}
-		switch t := p.Variant.(type) {
-		case *ast.SimpleType:
-			// `.Some(n)` starts with a dot, and a lower-case single name
-			// is no type the destructure reads.
-			return t.Name != "" && unicode.IsUpper([]rune(t.Name)[0])
-		case *ast.QualifiedType:
-			_, simple := t.Member.(*ast.SimpleType)
-			return simple
-		}
-	}
-	return false
 }
 
 // emitStringInterp renders an interpolated string. The lexer decoded escape
@@ -1934,7 +1885,7 @@ func isInlineBranch(stmt ast.Node) bool {
 	}
 	switch stmt.(type) {
 	case *ast.If, *ast.Binding, *ast.PatternDestructure,
-		*ast.PatternBinding, *ast.DistinctDestructure, *ast.With, *ast.Defer, *ast.Assertion,
+		*ast.PatternBinding, *ast.With, *ast.Defer, *ast.Assertion,
 		*ast.FuncDef, *ast.StructDef, *ast.EnumDef, *ast.TypeDef, *ast.TypeAlias,
 		*ast.InterfaceDef, *ast.ImplBlock, *ast.ImportStmt, *ast.ImportBlock, *ast.Subtests, *ast.Block:
 		return false
