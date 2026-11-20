@@ -652,7 +652,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 			// `self(x)` in an interface default: the constructor of the
 			// implementor this copy is lowered for (irdistinct.go).
 			if d := bl.g.selfDistinct(); d != nil {
-				if dst, k, mobile, ok := bl.distinctMakeOf(t, d); ok {
+				if dst, k, mobile, ok := bl.distinctMakeOf(t, t.Args, d); ok {
 					return dst, k, mobile, true
 				}
 			}
@@ -1415,17 +1415,23 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 		if lit, isLit := anonArgAsLiteral(t.Args[0]); isLit {
 			return bl.genericStructMake(lit, bl.checkedCallNode(t), tpl, instantiate)
 		}
-		return bl.structFromRecord(t, func(kind) *typeDef {
+		return bl.structFromRecord(t, t.Args[0], func(kind) *typeDef {
 			return bl.g.recordInstance(bl.checkedCallNode(t), tpl, instantiate)
 		})
 	}
-	d, found := bl.g.namedType(ti.Name)
-	if !found || !irRetainedStructKind(d) {
+	return bl.structCallFormOf(t, t.Args[0], bl.g.typeDeclDef(bl.g.checkedRef(ti.Line, ti.Col)))
+}
+
+// structCallFormOf is structCallForm at `at` over arg for d, the struct the
+// callee names: a refinement's `unchecked` names it by the type the checker
+// gave its body (uncheckedRefinement).
+func (bl *irScalarBuilder) structCallFormOf(at, arg ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
+	if d == nil || !irRetainedStructKind(d) {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	lit, isLit := anonArgAsLiteral(t.Args[0])
+	lit, isLit := anonArgAsLiteral(arg)
 	if !isLit {
-		return bl.structFromRecord(t, func(kind) *typeDef { return d })
+		return bl.structFromRecord(at, arg, func(kind) *typeDef { return d })
 	}
 	return bl.structMakeOf(lit, d)
 }
@@ -1453,9 +1459,9 @@ func (g *gen) recordInstance(n ast.Node, tpl *genericTemplate, instantiate typeI
 // defaults are filled exactly as the literal form fills them. of names the
 // struct to build from the record's kind, which a generic struct's instance
 // depends on.
-func (bl *irScalarBuilder) structFromRecord(t *ast.Call, of func(rec kind) *typeDef) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) structFromRecord(at, arg ast.Node, of func(rec kind) *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	src, k, _, ok := bl.lower(t.Args[0])
+	src, k, _, ok := bl.lower(arg)
 	if !ok || !irRetainedRecordKind(k) {
 		return no()
 	}
@@ -1463,10 +1469,11 @@ func (bl *irScalarBuilder) structFromRecord(t *ast.Call, of func(rec kind) *type
 	if d == nil {
 		return no()
 	}
-	line, col := nodePos(t.Args[0])
+	line, col := nodePos(arg)
 	name := "%record" + strconv.Itoa(line) + "." + strconv.Itoa(col)
-	key := bl.patternBinding(t.Args[0], name, src, k)
-	lit := &ast.StructLit{Line: t.Line, Col: t.Col}
+	key := bl.patternBinding(arg, name, src, k)
+	atLine, atCol := nodePos(at)
+	lit := &ast.StructLit{Line: atLine, Col: atCol}
 	for _, f := range k.comp.names {
 		lit.Fields = append(lit.Fields, ast.StructFieldVal{Name: f, Line: line, Col: col,
 			Value: &ast.FieldAccess{Object: bl.g.madeRead(name, key, line, col),

@@ -1451,17 +1451,17 @@
 // record (`namespacedType`, which answers a namespaced declaration of this
 // file or another program file's type); a struct literal's and a
 // struct-shaped variant literal's type, and a marker value's, by the type
-// the checker gave the expression; and the distinct of a qualified
-// constructor (`Day.Hours(48)`, `ids.UserId(3)`), the prefix of an attached
-// literal and the `Context` of `Context.value` by the checker's reference
-// at the written name. So `Day.Hours(Day(3))`, where `Hours` is a function
-// of `Day` beside a namespaced `Day.Hours`, is the function's call.
+// the checker gave the expression; the distinct of a constructor, bare or
+// qualified (`Meters(5)`, `Day.Hours(48)`, `ids.UserId(3)`), a struct's
+// call form (`Span({...})`), the prefix of an attached literal and the
+// `Context` of `Context.value` by the checker's reference at the written
+// name; and the value a refinement's `unchecked` builds by the type the
+// checker gave its body (`uncheckedRefinement`). So `Day.Hours(Day(3))`,
+// where `Hours` is a function of `Day` beside a namespaced `Day.Hours`, is
+// the function's call.
 //
 // What still resolves a written name (`namedType`): sigreason.go's refusal
-// walk, which names why a type has no kind; a bare distinct's constructor
-// and a struct's call form (`Meters(5)`, `Span({...})`), which the bodies
-// the front end writes for a validated type reach with no reference at the
-// name, since all their nodes share one position; a variant's owner
+// walk, which names why a type has no kind; a variant's owner
 // (`retainedVariant`), which the builder writes for a `.Variant`
 // shorthand; a typed literal's tag, whose untagged twins carry no
 // receiver; and the owner of a type-qualified call (`qualifierKind`). A

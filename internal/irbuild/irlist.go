@@ -496,7 +496,7 @@ func (bl *irScalarBuilder) bracketLit(t *ast.ListLit) (ir.Temp, kind, bool, bool
 	}
 	if d := bl.g.literalDistinct(t); d != nil && t.TypeName == nil {
 		anon := *t
-		return bl.compositeDistinctMake(&ast.Call{Args: []ast.Node{&anon}, Line: t.Line, Col: t.Col}, d)
+		return bl.compositeDistinctMake(t, []ast.Node{&anon}, d)
 	}
 	// kindInvalid: sentinel — no position's kind; the literal's record gives its kind.
 	return bl.bracketLitOf(t, kindInvalid)

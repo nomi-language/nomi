@@ -652,17 +652,27 @@ func (bl *irScalarBuilder) refinementCall(t *ast.Call) (v ir.Temp, k kind, mobil
 	return v, k, mobile, ok, true
 }
 
-// uncheckedRefinement lowers the body of a refinement's `unchecked`: a
-// distinct refinement's value is the base value itself, and a struct
-// refinement is built from the record of its fields as its call form
-// builds it.
+// uncheckedRefinement lowers the body of a refinement's `unchecked`, by the
+// type the checker gave it: a subtype's value is the base value itself, a
+// validated type is built from it as its constructor builds it, at the
+// instance the checker solved for a generic one, and a struct refinement is
+// built from the record of its fields as its call form builds it. The
+// constructors are tried as a written call tries them, and the body
+// declines here when neither builds the value.
 func (bl *irScalarBuilder) uncheckedRefinement(t *ast.UncheckedRefinement) (ir.Temp, kind, bool, bool) {
-	if _, isDistinct := bl.g.refinementDecl(t.Refinement); isDistinct {
+	ty := analysis.ResolveClosed(bl.g.checkedExprType(t))
+	if dt, ok := ty.(*analysis.DistinctType); ok && dt.Subtype {
 		return bl.lower(t.Value)
 	}
-	// The struct's call form, `Span({low: 1, high: 2})`, which builds it
-	// from the record.
-	return bl.lower(&ast.Call{Func: &ast.TypeIdent{Name: t.Refinement, Line: t.Line, Col: t.Col}, Args: []ast.Node{t.Value}, Line: t.Line, Col: t.Col})
+	if d := bl.g.nominalDef(ty); d != nil && d.isDistinct {
+		if dst, k, mobile, ok := bl.distinctMakeOf(t, []ast.Node{t.Value}, bl.g.distinctInstanceAt(d, t)); ok {
+			return dst, k, mobile, true
+		}
+	} else if dst, k, mobile, ok := bl.structCallFormOf(t, t.Value, d); ok {
+		return dst, k, mobile, true
+	}
+	bl.g.dc.note("a refinement's `unchecked` whose type's constructor does not build its value: " + ty.String())
+	return ir.NoTemp, kindInvalid, false, false
 }
 
 // irRefinementRuleHost is the VM intrinsic a generated `try_from` calls its
