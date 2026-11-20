@@ -176,20 +176,7 @@ func (g *gen) irOnceCellLower(decl *ast.OnceBinding, k kind, sym *ir.Symbol, nam
 	if !bl.leading(lead) {
 		return kindInvalid, false
 	}
-	// The tail faces the binding's kind, published in g.wantOf; a
-	// constructor such as `Channel.buffered(2)` reads its instantiation from
-	// there.
-	if g.wantOf == nil {
-		g.wantOf = map[ast.Node]kind{}
-	}
-	prevWant, held := g.wantOf[body]
-	g.wantOf[body] = k
 	val, got, ok := bl.tail(body, irFuncSig{result: k})
-	if held {
-		g.wantOf[body] = prevWant
-	} else {
-		delete(g.wantOf, body)
-	}
 	if !ok {
 		return kindInvalid, false
 	}

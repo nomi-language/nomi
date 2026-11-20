@@ -24,8 +24,12 @@ import (
 // file's function. Arguments reach the slots the checker recorded (callPlan);
 // a slot given twice declines.
 //
-// Each open argument becomes a parameter named so no Nomi program can spell
-// it, so no parameter shadows a name the callee expression starts from
+// Each open argument becomes a parameter of the type the checker gave the
+// capture there, the value its position passes, which enters the callee's
+// slot as a written argument of that type does (the view the checker
+// records at the `&N`, which the body's call reads through openArg). It is
+// named so no Nomi program can spell it, so no parameter shadows a name the
+// callee expression starts from
 // (`&maybe.Maybe.map(&1, f)`, whose first parameter is `maybe`). It carries
 // the callee's default when the builder can see the declaration, so an
 // argument the call of the partial omits takes it, and partialOpen hands the
@@ -115,18 +119,31 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	for _, slot := range held {
 		openName[slot] = "%held" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + strconv.Itoa(slot)
 	}
-	// The parameters the position expects past the open arguments, which
-	// the function ignores.
+	// The open arguments take the parameters of the function type the
+	// checker gave the capture, the values its position passes, which
+	// enter the callee's slots as written arguments of those types do:
+	// `&Iter.sum(&1)` over a List of Lists takes each List, which the
+	// body's call views as its Iter<Int> slot. The parameters the position
+	// expects past the open arguments the function ignores.
+	ft, _ := analysis.ResolveClosed(bl.g.srcFA().ExprTypes[capture]).(*analysis.FuncType)
+	if ft == nil || len(ft.Params) < len(open) {
+		// The checker types every capture it accepts as a function of at
+		// least its open arguments (captureFunc's own check says so).
+		panic("irbuild: a partial capture the checker gave no function type of its open arguments")
+	}
+	openKinds := make([]kind, len(open))
+	for i := range open {
+		openKinds[i] = bl.g.project(ft.Params[i])
+	}
 	var extra []kind
-	if ft, _ := analysis.ResolveClosed(bl.g.srcFA().ExprTypes[capture]).(*analysis.FuncType); ft != nil && len(ft.Params) > len(open) {
-		for i := len(open); i < len(ft.Params); i++ {
-			k := bl.g.project(ft.Params[i])
-			irHeldOperand(k, "a partial application's ignored parameter")
-			extra = append(extra, k)
-		}
+	for i := len(open); i < len(ft.Params); i++ {
+		k := bl.g.project(ft.Params[i])
+		irHeldOperand(k, "a partial application's ignored parameter")
+		extra = append(extra, k)
 	}
 	pc = partialCall{t: t, capture: capture, params: params, kinds: kinds, sig: sig, iface: pc.iface, names: names, plan: plan,
-		written: written, filled: filled, placeholder: placeholder, openName: openName, calleeOrder: calleeOrder, open: open, extra: extra}
+		written: written, filled: filled, placeholder: placeholder, openName: openName, calleeOrder: calleeOrder, open: open,
+		openKinds: openKinds, extra: extra}
 	if len(hidden) == 0 && len(held) == 0 {
 		lam, slots, ok := bl.partialLam(pc, nil, nil, true)
 		if !ok {
@@ -238,7 +255,10 @@ type partialCall struct {
 	openName    []string
 	calleeOrder []int
 	open        []int
-	extra       []kind
+	// openKinds is each open slot's kind, in open's order: the parameter
+	// the checker gave the capture there.
+	openKinds []kind
+	extra     []kind
 }
 
 // literal reports whether d, the default of the callee's parameter at slot
@@ -319,7 +339,7 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 	slots := partialSlots{kinds: make([]kind, 0, n), names: make([]string, 0, n)}
 	// lamSlot is each parameter's callee slot, -1 for an ignored one.
 	lamSlot := make([]int, 0, n)
-	add := func(slot int, name string, dflt, marker ast.Node) bool {
+	add := func(slot int, k kind, name string, dflt, marker ast.Node) bool {
 		p := pc.params[slot]
 		if dflt != nil && !pc.literal(slot, dflt) {
 			if !suppliers {
@@ -342,7 +362,7 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 			}
 		}
 		lam.Params = append(lam.Params, ast.Param{Name: pc.openName[slot], Default: dflt, Line: p.Line, Col: p.Col})
-		slots.kinds = append(slots.kinds, pc.kinds[slot])
+		slots.kinds = append(slots.kinds, k)
 		if p.Destructure != nil || name == "_" {
 			// A pattern or a bare `_` is no name a call can write.
 			name = ""
@@ -351,9 +371,8 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 		lamSlot = append(lamSlot, slot)
 		return true
 	}
-	for _, slot := range pc.open {
-
-		if !add(slot, pc.params[slot].Name, pc.params[slot].Default, pc.placeholder[slot]) {
+	for i, slot := range pc.open {
+		if !add(slot, pc.openKinds[i], pc.params[slot].Name, pc.params[slot].Default, pc.placeholder[slot]) {
 			return nil, partialSlots{}, false
 		}
 	}
@@ -368,7 +387,7 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 		if held != nil && held[slot] != nil {
 			dflt = held[slot]
 		}
-		if !add(slot, "", dflt, &ast.Placeholder{Line: t.Line, Col: t.Col}) {
+		if !add(slot, pc.kinds[slot], "", dflt, &ast.Placeholder{Line: t.Line, Col: t.Col}) {
 			return nil, partialSlots{}, false
 		}
 	}
@@ -447,14 +466,14 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 			slot := pc.plan.slots[i]
 			arg := pc.written[slot]
 			if arg == nil {
-				arg = bl.g.madeIdent(pc.openName[slot], t.Line, t.Col)
+				arg = bl.openArg(pc, slot)
 			}
 			args = append(args, &ast.NamedArg{Name: names[slot], Value: arg, Line: t.Line, Col: t.Col})
 			argSlots = append(argSlots, slot)
 		}
 		for slot := range params {
 			if filled[slot] && !planned[slot] {
-				arg := bl.g.madeIdent(pc.openName[slot], t.Line, t.Col)
+				arg := bl.openArg(pc, slot)
 				args = append(args, &ast.NamedArg{Name: names[slot], Value: arg, Line: t.Line, Col: t.Col})
 				argSlots = append(argSlots, slot)
 			}
@@ -468,7 +487,7 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 		case pc.written[slot] != nil:
 			arg = pc.written[slot]
 		case filled[slot]:
-			arg = bl.g.madeIdent(pc.openName[slot], line, col)
+			arg = bl.openArg(pc, slot)
 		case named && p.Default != nil:
 			continue
 		default:
@@ -486,6 +505,21 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 		argSlots = append(argSlots, slot)
 	}
 	return args, writtenAtSlots(argSlots, len(params)), true
+}
+
+// openArg is the name the call in a partial's body reads its open or
+// hidden slot slot as. An open one stands for the capture's `&N`, whose
+// records it reads (holeFor): the view the checker records where the value
+// the position passes enters the callee's slot.
+func (bl *irScalarBuilder) openArg(pc partialCall, slot int) ast.Node {
+	arg := bl.g.madeIdent(pc.openName[slot], pc.t.Line, pc.t.Col)
+	if ph := pc.placeholder[slot]; ph != nil {
+		if bl.g.holeFor == nil {
+			bl.g.holeFor = map[ast.Node]ast.Node{}
+		}
+		bl.g.holeFor[arg] = ph
+	}
+	return arg
 }
 
 // writtenAtSlots is the record of a call the builder writes, whose

@@ -1544,8 +1544,13 @@
 // the type a value of Infallible takes from its position), and lower their
 // parts at that kind: an `if` or `case` used for its value (`regionSig`),
 // a block used as an operand (`blockKind`) and a `concurrent` body, through
-// `valueKind`, a lambda's result (`lambdaResultKind`), and a `todo` or
-// `unreachable` (`trapKind`). A lambda's or a `concurrent` body's result is
+// `valueKind`, a lambda's result (`lambdaResultKind`), a `todo` or
+// `unreachable` (`trapKind`), and an `Iter.loop`'s state, the type the
+// checker instantiated its S at, which the starting state enters as an
+// argument enters its parameter (`iterLoop`; `d: Display = Iter.loop(Set[1,
+// 2], ...)` loops over a Display), and a channel constructor whose
+// callee's instantiation is not recorded, the call's type
+// (`channelCtorFromTarget`). A lambda's or a `concurrent` body's result is
 // the result every `return` in it is lowered at (`returnKind`), as a
 // declared one is a `fn`'s, and every arm of a region is lowered at the
 // region's kind. A node the builder writes in place of source carries the
@@ -1554,34 +1559,53 @@
 // takes the capture's type, a partial's entry the capture's too, and the
 // closure of a nested `fn` its symbol's; the call a piped stage is lowered
 // as takes the pipe's type, a literal's join of its spreads the literal's,
-// the `List.concat` a List `+` is lowered as the operator's, and the call
+// the `Iter.to_list` that collects a spread the collection of the elements
+// the checker records the spread walks (analysis's SpreadCollected), a std
+// interface's thunk for a held type the interface function's result at it
+// (InterfaceResult), the `List.concat` a List `+` is lowered as the
+// operator's, and the call
 // a function value's body makes the result of the reference's function
 // type (`carryRefResult`). A List, Map or Vector function's call takes its
-// result from its record (listCallPlan, mapCallPlan, vectorCallPlan), and
-// a literal with spreads its kind (`literalKind`). Where such a node has no
-// record and carries none, a block takes its tail's kind, a List, Map or
-// Vector function's call its row's result (listResultKind, mapResultKind,
-// vectorResultKind: a std interface's thunk for a held type, which stands
-// for no source node), and a region, a lambda, a `concurrent` body and a
-// literal with spreads decline; `noteUnrecordedKind` counts each such site
-// by family and by why it has no record, held by
-// `maxUnrecordedKindSites`. Every other expression's kind is
+// result from its record (listCallPlan, mapCallPlan, vectorCallPlan).
+//
+// A collection, tuple or record literal is built at the type the checker's
+// records give its value (`literalKind`, `convertedKind`): its own type, the
+// join of its items (`[c, shape]` is a List<Shape>) or, where it is checked
+// against an expected type, that type (`[c]` where a List<Shape> is
+// expected), or the type its Conversion converts it to (`(1, Pt{x: 5})`
+// returned as an `(Int, Named)`). Each item is lowered against its part of
+// that kind, as an argument is against its parameter, and converted to it
+// where it differs (`lowerItemsAt`, `convertTo`): an embedded value widens,
+// a value enters an interface, a source is viewed as an Iter, a nested
+// empty literal is typed. A spread enters the literal's kind before it is
+// joined (`collectSpread`). An empty collection literal (`[]`, `Set[]`,
+// `Vector[]`, `{}`) is built the same way (emptyLiteral, then `emptyOf`),
+// and the checker records every empty literal it accepts and closes an
+// element type nothing determines (internal/analysis's closed_vars.go), so
+// the record always names a collection; nothing retypes it later. A literal
+// the builder made has no record (`madeLiteral`) and takes the kind of the
+// position it is lowered for, which lowerTypedOperand passes: a copy of a
+// literal under a type's name (`Query[]` over its list, `Kvs{}` over its
+// map, `Json.Obj{...}`'s anonymous map), the items of a constructor's tuple
+// payload, a run of a literal with spreads, a derived body's literal, and a
+// generic struct's field default (`items: List<T> = []`), recorded in terms
+// of the struct's `T` and built for an instance. A std field's empty default
+// and a bare `..` at a missing key are built at the field's kind.
+//
+// Where such a node has no record and carries none, a block takes its
+// tail's kind, a List, Map or Vector function's call its row's result
+// (listResultKind, mapResultKind, vectorResultKind: a std interface's thunk
+// for a value held by its kind alone; a thunk for a value of a checker type
+// carries the interface function's result at it, analysis's
+// InterfaceResult), a tuple or record
+// literal with no position its parts' kinds, an `Iter.loop` whose state is
+// a type parameter of a body lowered for every type argument its starting
+// state's kind, and a region, a lambda, a
+// `concurrent` body and a collection literal with no position decline;
+// `noteUnrecordedKind` counts each such site by family and by why it has no
+// record, held by `maxUnrecordedKindSites`. Every other expression's kind is
 // computed bottom-up as it is lowered, from its operands, its callee's
-// signature and its declarations. An empty
-// collection literal (`[]`, `Set[]`, `Vector[]`, `{}`) has nothing below it
-// to say what it holds, so it takes the kind of the type the checker
-// recorded for it (emptyLiteral, the expression's ExprTypes entry through
-// `project`, under the frame of a generic instance). The checker records
-// every empty literal it accepts and closes an element type nothing
-// determines (internal/analysis's closed_vars.go), so the record always
-// names a collection. `emptyOf` builds the empty value at that kind from the
-// start; nothing retypes it later. A literal the record does not type takes
-// the kind of the position it is lowered for, which lowerTypedOperand
-// passes: a copy the builder made of a literal (`Query[]` over its list,
-// `Kvs{}` over its map, `Json.Obj{}`'s anonymous map), which has no record,
-// and a generic struct's field default (`items: List<T> = []`), recorded in
-// terms of the struct's `T` and built for an instance. A std field's empty
-// default and a bare `..` at a missing key are built at the field's kind.
+// signature and its declarations.
 //
 // `convertTo` converts a value of one kind to the representation a
 // position of another kind holds: a value of Infallible retyped
@@ -1607,14 +1631,10 @@
 // holds by construction; it still holds every other one. It reads
 // ExprTypes and not `checkedKind`, whose answer for a name is its
 // declaration's type, before narrowing and before defaults are filled. A
-// node with no record (one
-// markUnchecked marks, a pattern's literal, a stand-in for a placed
-// argument, a copy, a node the builder writes) is not compared. A
-// disagreement of a class `knownExprKindClasses` lists, each with its
-// cause, is counted by distinct site in a program's own lowering
-// (`exprKindCensus`, a siteCensus; `maxExprKindSites`, counts that only
-// go down); any other fails the lowering, naming the expression, both
-// kinds and its position.
+// node with no record (one markUnchecked marks, a pattern's literal, a
+// stand-in for a placed argument, a copy, a node the builder writes) is not
+// compared, and `exprKindCensus` counts it by why. Any disagreement fails
+// the lowering, naming the expression, both kinds and its position.
 //
 // # Covariant conversion
 //

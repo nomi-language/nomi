@@ -33,10 +33,8 @@ import (
 // rule would carry: the fit tier, its three levels, the two scoring entry
 // points and the subtyping predicate.
 //
-// Exact identifiers, never prefixes. `widensAll` (collections.go) is a
-// DIFFERENT question, the widest element kind a list literal's members share,
-// asked through `embedsVariant`, and a prefix match would fail this test for
-// it.
+// Exact identifiers, never prefixes. A near name such as `widensAll` is a
+// DIFFERENT question, and a prefix match would fail this test for it.
 var irEmitterRuleNames = map[string]bool{
 	"implFit":      true,
 	"fitNone":      true,
