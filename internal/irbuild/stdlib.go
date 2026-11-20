@@ -2292,52 +2292,6 @@ func stdSignatureMatches(h hostFn, f *stdFunc) bool {
 	return true
 }
 
-// stdInferredParamKind is the kind of a stdlib parameter whose type comes
-// from its default (`parents = False`, `mode = WriteMode.Replace`): the
-// type the checker gave it, which the module's analysis records on the
-// parameter's symbol, read as a scalar or as a monomorphic declared type
-// resolved by its name through the anchors an annotation naming it would
-// be. Anything else is kindInvalid, and the function is refused.
-func stdInferredParamKind(p ast.Param, anchors stdAnchors) kind {
-	if anchors.fa == nil {
-		return kindInvalid
-	}
-	sym, found := anchors.fa.Definitions[analysis.Pos{Line: p.Line, Col: p.Col}]
-	if !found || sym.Kind != analysis.SymbolParam || sym.Name != p.Name || sym.Type == nil {
-		return kindInvalid
-	}
-	t := analysis.ResolveClosed(sym.Type)
-	switch t {
-	case analysis.TypeInt:
-		return kindInt
-	case analysis.TypeFloat:
-		return kindFloat
-	case analysis.TypeString:
-		return kindString
-	case analysis.TypeBool:
-		return kindBool
-	}
-	var name string
-	switch n := t.(type) {
-	case *analysis.EnumType:
-		if len(n.TypeArgs) == 0 {
-			name = n.Name
-		}
-	case *analysis.StructType:
-		if len(n.TypeArgs) == 0 {
-			name = n.Name
-		}
-	case *analysis.DistinctType:
-		if len(n.TypeArgs) == 0 {
-			name = n.Name
-		}
-	}
-	if name == "" {
-		return kindInvalid
-	}
-	return stdTypeKind(&ast.SimpleType{Name: name, Line: p.Line, Col: p.Col}, anchors)
-}
-
 // stdParamKind is a stdlib parameter's kind and the type name its pattern head
 // names, for the receiver test.
 //
@@ -2357,7 +2311,10 @@ func stdParamKind(p ast.Param, anchors stdAnchors) (kind, string) {
 	}
 	if p.Destructure == nil {
 		if p.Default != nil {
-			return stdInferredParamKind(p, anchors), ""
+			// A parameter whose type comes from its default (`parents =
+			// False`, `mode = WriteMode.Replace`): the type the checker
+			// gave it, projected with no gen.
+			return projectShared(paramSymbolType(anchors.fa, p)), ""
 		}
 		return kindInvalid, ""
 	}

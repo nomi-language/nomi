@@ -68,7 +68,7 @@ func (g *gen) paramKind(p ast.Param) kind {
 		return g.typeOf(p.TypeAnnotation)
 	}
 	if p.Destructure == nil {
-		return g.project(g.paramSymbolType(p))
+		return g.project(paramSymbolType(g.srcFA(), p))
 	}
 	// The pattern matches the whole parameter, so its kind is the one the
 	// checker recorded for the pattern: the type its head names (the

@@ -586,6 +586,10 @@ func (g *gen) popSubst() {
 // so one insertion point covers the container and function spellings without an
 // arm of their own. That is the same property dict.go claims for its own arm.
 func (g *gen) genericSubstKind(name string) (kind, bool) {
+	if g == nil {
+		// No gen (projectShared), so no instance's frame.
+		return kindInvalid, false
+	}
 	for i := len(g.genericSubst) - 1; i >= 0; i-- {
 		if k, found := g.genericSubst[i].kinds[name]; found {
 			return k, true
@@ -782,8 +786,9 @@ func (g *gen) projectGenericInstance(params []*analysis.TypeParam_, origin, name
 	// An empty Origin is the checker's on a type argument inside a variant
 	// constructor's instantiated result (`Wrapper<Wrapper<Int>>`); the name
 	// resolves among this module's own templates, as a type a body of this
-	// file declares (analysis.BodyOrigin) does.
-	if g.fa == nil {
+	// file declares (analysis.BodyOrigin) does. With no gen
+	// (projectShared) there are no templates.
+	if g == nil || g.fa == nil {
 		return kindInvalid, false
 	}
 	var instantiate typeInstantiator

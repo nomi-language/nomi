@@ -583,6 +583,10 @@ func (g *gen) projectOriginHost(t *analysis.PrimitiveType) kind {
 			return stdHostKind(i)
 		}
 	}
+	// With no gen (projectShared) only the specs above answer.
+	if g == nil {
+		return kindInvalid
+	}
 	owners := []*gen{g}
 	if g.reg != nil {
 		owners = g.reg.gens

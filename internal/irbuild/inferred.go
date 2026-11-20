@@ -84,14 +84,29 @@ const (
 // its collection literal, or its default's; a lambda parameter nothing
 // types is its "cannot infer type for parameter" error. A discard
 // parameter (`fn _ -> 7`) has a symbol named "_" too.
-func (g *gen) paramSymbolType(p ast.Param) analysis.Type {
-	if g.fa == nil {
+func paramSymbolType(fa *analysis.FileAnalysis, p ast.Param) analysis.Type {
+	if fa == nil {
 		return nil
 	}
 	// Position, kind and name, as attachParamType records it, so no other
 	// symbol at the position is read.
-	sym, found := g.srcFA().Definitions[analysis.Pos{Line: p.Line, Col: p.Col}]
+	sym, found := fa.Definitions[analysis.Pos{Line: p.Line, Col: p.Col}]
 	if !found || sym.Kind != analysis.SymbolParam || sym.Name != p.Name {
+		return nil
+	}
+	return sym.Type
+}
+
+// onceSymbolType is the type the checker gave a `once` written with no
+// annotation, which checkOnce records on the binding's symbol (the record
+// hover reads), or nil.
+func onceSymbolType(fa *analysis.FileAnalysis, ob *ast.OnceBinding) analysis.Type {
+	if fa == nil {
+		return nil
+	}
+	// Position, kind and name, as checkOnce records it.
+	sym, found := fa.Definitions[analysis.Pos{Line: ob.Line, Col: ob.Col}]
+	if !found || sym.Kind != analysis.SymbolOnce || sym.Name != ob.Name {
 		return nil
 	}
 	return sym.Type
@@ -158,6 +173,12 @@ func (g *gen) project(t analysis.Type) kind {
 		// Maybe<A> { Some(x) }` refuse, on the spelling alone. Every caller
 		// takes its operand from the checker's own solved type at this
 		// position, which satisfies the rule by construction.
+		//
+		// With no gen (projectShared) there is no frame, no default and no
+		// dictionary, so a type parameter has no kind.
+		if g == nil {
+			return kindInvalid
+		}
 		if k, bound := g.genericSubstKind(ty.Name_); bound {
 			return k
 		}
@@ -387,6 +408,11 @@ func (g *gen) project(t analysis.Type) kind {
 		return g.funcKind(params, g.project(ty.Return))
 
 	case *analysis.ConjunctionType:
+		// A conjunction's members are interfaces, which have a kind only in
+		// a gen (below).
+		if g == nil {
+			return kindInvalid
+		}
 		return g.projectConjunction(ty)
 
 	case *analysis.InterfaceType:
@@ -409,6 +435,12 @@ func (g *gen) project(t analysis.Type) kind {
 		// stage) takes the implementor's kind, as the `self` parameters
 		// themselves do. A value annotated with the interface's name is not
 		// DefaultSelf and stays an existential.
+		//
+		// With no gen (projectShared) an interface has no kind: each gen
+		// holds its own defs of the interfaces it reaches.
+		if g == nil {
+			return kindInvalid
+		}
 		if k, isSelf := g.projectDefaultSelf(ty); isSelf {
 			return k
 		}
@@ -465,6 +497,10 @@ func (g *gen) project(t analysis.Type) kind {
 // kindInvalid, and the reason-walk behind it would name `unlowered type` for a
 // mirror that is lowerable.
 func (g *gen) localNamed(t analysis.Type, origin, name string, shape func(*typeDef) bool) kind {
+	if g == nil {
+		// No gen (projectShared): no module's declarations to find it in.
+		return kindInvalid
+	}
 	if bd := g.blockLocalOfType(t); bd != nil {
 		// A type a block of this file declares, found by the checker's
 		// type for its declaration rather than by name, so a value of it
@@ -558,4 +594,22 @@ func (g *gen) fieldTypeText(f ast.StructField) string {
 		return t.String()
 	}
 	return "?"
+}
+
+// projectShared is project with no gen: the stdlib signature pass
+// (collectStdCandidates, collectStdOnces), which runs
+// before any gen exists and keeps only kinds every gen shares. It answers a
+// scalar, a type std declares with a process-wide def (a std host, opaque,
+// enum, struct, marker or generic struct or host instance), and a prelude
+// or structural type over those. A type parameter, an interface, a
+// conjunction, and a type a program or a generic template declares, have a
+// kind only in a gen, and answer kindInvalid.
+func projectShared(t analysis.Type) kind {
+	var g *gen
+	k := g.project(t)
+	// kindInvalid: propagates — project's answer for a type with no shared kind.
+	if k == kindInvalid || !k.packageNeutral() {
+		return kindInvalid
+	}
+	return k
 }

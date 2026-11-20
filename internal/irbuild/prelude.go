@@ -583,6 +583,11 @@ func (g *gen) preludeInstanceOf(spec *preludeSpec, args []kind) kind {
 	if k, shared := sharedPreludeInstance(spec, args); shared {
 		return k
 	}
+	if g == nil {
+		// No gen to intern a per-gen instance in (projectShared), as
+		// genStructInstance refuses.
+		return kindInvalid
+	}
 	nomi := preludeNomi(spec, args)
 	if g.preludeInsts == nil {
 		g.preludeInsts = map[string][]*typeDef{}
@@ -680,8 +685,13 @@ func (s *preludeSpec) variant(name string) (preludeVariantSpec, bool) {
 // established by (Origin, Name), and only when the module declares no type of
 // that name — which is what keeps a user's own `Maybe` out.
 func (g *gen) projectPreludeEnum(ty *analysis.EnumType) (kind, bool) {
-	g.loadPreludes()
-	a, isPrelude := g.preludeByName[ty.Name]
+	var a *preludeAnchor
+	isPrelude := false
+	if g != nil {
+		// With no gen (projectShared) only the prelude's own origin names it.
+		g.loadPreludes()
+		a, isPrelude = g.preludeByName[ty.Name]
+	}
 	if !isPrelude {
 		a, isPrelude = preludeOriginAnchor(ty.Origin, ty.Name)
 		if !isPrelude {
