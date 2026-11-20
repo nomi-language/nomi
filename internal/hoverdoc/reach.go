@@ -6,12 +6,12 @@ import (
 	"github.com/nomi-language/nomi/internal/semtokens"
 )
 
-// What a call reaches outside the machine.
+// The effects a call has.
 //
-// A hover on a call that reaches outside the machine ends with one line
-// saying what it reaches and whether nomi.toml's lists allow it
+// A hover on a call that has an effect ends with one line saying the
+// effect ("Has effects: `std::fs`.") and whether nomi.toml's lists allow it
 // (capability.ReachedLine), and a hover on a function of the program, or a
-// call of one, with a line for each name the function can reach
+// call of one, with a line for each effect the function can have
 // (capability.FunctionReach), and then, for a function that reads or
 // replaces app fields, a line naming them (capability.UsesLine), from what
 // a lowering of the program found (analyzedlowering.Reached). The language
@@ -43,14 +43,14 @@ func AppendReach(content string, reached []analyzedlowering.Reached, inFile func
 	return content
 }
 
-// MarkReaching sets Outside on each of toks, the semantic tokens of the
+// MarkReaching sets Effect on each of toks, the semantic tokens of the
 // file inFile names, with byte columns (semtokens.Collect), that names the
 // code at a place in reached that AppendReach shows a line for, other than
 // a line of the app fields a function uses (Reached.Uses): the last
 // token of a call's callee, the one that ends where its span ends (the
 // `read_text` of `fs.read_text`, a function's name in its declaration),
 // or, for a place that is a point, the token that starts there. So a token
-// is marked exactly when a hover on it ends with what it reaches, and a
+// is marked exactly when a hover on it ends with its effects, and a
 // qualifier before the name is left plain.
 func MarkReaching(toks []semtokens.Token, reached []analyzedlowering.Reached, inFile func(path string) bool) {
 	if len(reached) == 0 {
@@ -73,7 +73,7 @@ func MarkReaching(toks []semtokens.Token, reached []analyzedlowering.Reached, in
 		start, inSpan := ends[at{t.Line, t.Col + t.Length}]
 		inSpan = inSpan && (t.Line > start.line || t.Line == start.line && t.Col >= start.col)
 		if inSpan || points[at{t.Line, t.Col}] {
-			toks[i].Outside = true
+			toks[i].Effect = true
 		}
 	}
 }

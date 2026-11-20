@@ -2285,7 +2285,7 @@ same lines, from a lowering of the block's program.
 
 **Marks.** The same places are marked in the text, so you can see which
 code has effects without hovering. The server gives the token
-there the semantic token modifier `outside`: the name a call calls
+there the semantic token modifier `effect`: the name a call calls
 (`read_text` in `fs.read_text(path)`, `load_config` in `load_config()`),
 a function used as a value, and a function's name where it is declared.
 A qualifier such as `fs` is not marked, and neither is anything that
@@ -2296,10 +2296,10 @@ setting, VS Code in any theme that underlines `markup.underline`, as the
 default themes do, and Zed once semantic tokens are on, as for phrase
 bodies below. Helix does not read semantic tokens. To style the mark
 yourself, use the modifier's name: in VS Code,
-`"editor.semanticTokenColorCustomizations": { "rules": { "*.outside:nomi":
+`"editor.semanticTokenColorCustomizations": { "rules": { "*.effect:nomi":
 { "underline": true } } }`; in Zed, a rule under `semantic_token_rules`
-with `"token_modifiers": ["outside"]`; in Neovim, the highlight group
-`@lsp.mod.outside.nomi`. The editors on nomi-lang.org draw the same marks
+with `"token_modifiers": ["effect"]`; in Neovim, the highlight group
+`@lsp.mod.effect.nomi`. The editors on nomi-lang.org draw the same marks
 with a dotted underline.
 
 **Quick fixes.** They include:

@@ -336,9 +336,9 @@ func TestProgramHoverSaysWhichAppFieldsAFunctionUses(t *testing.T) {
 		t.Errorf("hover on fn boot = %q; want no line of app fields", got)
 	}
 	f, _ := prog.File("store.nomi")
-	got := outsideTokens(f.Source, prog.SemanticTokensIn("store.nomi", reached))
+	got := effectTokens(f.Source, prog.SemanticTokensIn("store.nomi", reached))
 	if want := map[[2]int]string{{6, 8}: "load", {7, 5}: "read", {10, 4}: "read", {11, 8}: "read_text"}; fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Errorf("store.nomi marks %v as reaching outside; want %v", got, want)
+		t.Errorf("store.nomi marks %v as having effects; want %v", got, want)
 	}
 }
 
@@ -361,13 +361,13 @@ func TestProgramHoverReachCost(t *testing.T) {
 	t.Logf("vmhost.ReachedMarked of a tour block: %v a run", time.Since(start)/runs)
 }
 
-// outsideTokens is each token of toks, by its 1-based line and column,
-// that is marked as reaching outside the machine, with the text it covers.
-func outsideTokens(src string, toks []semtokens.Token) map[[2]int]string {
+// effectTokens is each token of toks, by its 1-based line and column,
+// that is marked as having effects, with the text it covers.
+func effectTokens(src string, toks []semtokens.Token) map[[2]int]string {
 	lines := strings.Split(src, "\n")
 	out := map[[2]int]string{}
 	for _, tok := range toks {
-		if tok.Outside {
+		if tok.Effect {
 			out[[2]int{tok.Line, tok.Col}] = lines[tok.Line-1][tok.Col-1 : tok.Col-1+tok.Length]
 		}
 	}
@@ -395,11 +395,11 @@ func TestProgramTokensMarkWhatHasEffects(t *testing.T) {
 		"store.nomi": {{3, 8}: "load", {4, 5}: "read", {7, 4}: "read", {8, 8}: "read_text"},
 	} {
 		f, _ := prog.File(name)
-		got := outsideTokens(f.Source, prog.SemanticTokensIn(name, reached))
+		got := effectTokens(f.Source, prog.SemanticTokensIn(name, reached))
 		if fmt.Sprint(got) != fmt.Sprint(want) {
-			t.Errorf("%s marks %v as reaching outside; want %v", name, got, want)
+			t.Errorf("%s marks %v as having effects; want %v", name, got, want)
 		}
-		if got := outsideTokens(f.Source, prog.SemanticTokensIn(name, nil)); len(got) > 0 {
+		if got := effectTokens(f.Source, prog.SemanticTokensIn(name, nil)); len(got) > 0 {
 			t.Errorf("%s marks %v with nothing reached", name, got)
 		}
 	}
@@ -409,8 +409,8 @@ func TestProgramTokensMarkWhatHasEffects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := outsideTokens(snippet, highlight.SemanticTokens(snippet, std.Shared(), reached, highlight.InFile("main.nomi")))
+	got := effectTokens(snippet, highlight.SemanticTokens(snippet, std.Shared(), reached, highlight.InFile("main.nomi")))
 	if want := map[[2]int]string{{7, 4}: "main", {8, 8}: "print"}; fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Errorf("a single-file block marks %v as reaching outside; want %v", got, want)
+		t.Errorf("a single-file block marks %v as having effects; want %v", got, want)
 	}
 }

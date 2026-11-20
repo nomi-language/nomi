@@ -200,8 +200,8 @@ func answers(t *testing.T, s *Server, p storedProject, key string, every int) []
 	add("tokens", toks, err)
 	if toks != nil {
 		for _, tok := range decodeSemanticTokenData(toks.Data) {
-			if tok.modifiers&modOutside != 0 {
-				outsideTokenAnswers.Add(1)
+			if tok.modifiers&modEffect != 0 {
+				effectTokenAnswers.Add(1)
 				break
 			}
 		}
@@ -313,10 +313,10 @@ func answers(t *testing.T, s *Server, p storedProject, key string, every int) []
 // require that it compared some.
 var functionReachHovers atomic.Int64
 
-// outsideTokenAnswers counts the semantic token answers answers asked for
-// that mark a token as reaching outside the machine (modOutside), so a
+// effectTokenAnswers counts the semantic token answers answers asked for
+// that mark a token as reaching outside the machine (modEffect), so a
 // harness can require that it compared some.
-var outsideTokenAnswers atomic.Int64
+var effectTokenAnswers atomic.Int64
 
 // sortLocations sorts locations by file and then position, the order a
 // map's iteration does not keep.
@@ -488,7 +488,7 @@ func TestOpenFromRecordMatchesAFullCheck(t *testing.T) {
 	projects = append(projects, g)
 	used, refs := 0, 0
 	reachHovers := functionReachHovers.Load()
-	outsideTokens := outsideTokenAnswers.Load()
+	effectTokens := effectTokenAnswers.Load()
 	for i, p := range projects {
 		t.Run(p.name, func(t *testing.T) {
 			if !writeRecord(p) {
@@ -521,7 +521,7 @@ func TestOpenFromRecordMatchesAFullCheck(t *testing.T) {
 	if functionReachHovers.Load() == reachHovers {
 		t.Error("no hover compared said what a function of the program reaches")
 	}
-	if outsideTokenAnswers.Load() == outsideTokens {
+	if effectTokenAnswers.Load() == effectTokens {
 		t.Error("no semantic tokens compared marked a token that reaches outside the machine")
 	}
 }

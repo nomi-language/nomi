@@ -39,7 +39,7 @@ var tokenTypes = []string{
 var tokenModifiers = []string{
 	string(protocol.SemanticTokenModifierReadonly), // bit 0
 	"attachedTest", // bit 1
-	"outside",      // bit 2
+	"effect",       // bit 2
 }
 
 const (
@@ -49,17 +49,17 @@ const (
 	// semantic_token_rules.json; Neovim dims the lines itself and leaves the
 	// modifier's group (@lsp.mod.attachedTest.nomi) unset.
 	modAttachedTest = 1 << 1
-	// modOutside marks a token where code reaches outside the machine: the
-	// callee of a call that does, or of a call of a function that can, a
-	// function used as a value that can, and such a function's name in its
-	// declaration (hoverdoc.MarkReaching), the places a hover says what it
-	// reaches. Each editor extension draws it underlined.
-	modOutside = 1 << 2
+	// modEffect marks a token where code has effects: the callee of a call
+	// that has one, or of a call of a function that can, a function used as
+	// a value that can, and such a function's name in its declaration
+	// (hoverdoc.MarkReaching), the places a hover says "Has effects". Each
+	// editor extension draws it underlined.
+	modEffect = 1 << 2
 )
 
 // encodeSemanticTokens builds the LSP semantic-tokens data array from a
 // FileAnalysis, the nodes it was built from and the text it analyzed, with
-// each token reached marks (hoverdoc.MarkReaching) carrying modOutside.
+// each token reached marks (hoverdoc.MarkReaching) carrying modEffect.
 // Identifier classification is shared with the language-tour highlighter via
 // the semtokens package; the MF2 in phrase and noun bodies is this server's
 // own (phraseBodyTokens).
@@ -116,8 +116,8 @@ func encodeTokens(content string, toks []semtokens.Token, attached map[int]bool)
 		if attached[tok.Line] {
 			mod |= modAttachedTest
 		}
-		if tok.Outside {
-			mod |= modOutside
+		if tok.Effect {
+			mod |= modEffect
 		}
 		deltaLine := tok.Line - prevLine
 		deltaStartChar := tok.Col - 1 // 1-based to 0-based on a new line
@@ -150,7 +150,7 @@ func (s *Server) textDocumentSemanticTokensFull(ctx *glsp.Context, params *proto
 	if doc == nil {
 		return nil, nil
 	}
-	// The places that reach outside are those a hover says so at, from the
+	// The places that have effects are those a hover says so at, from the
 	// last lowering runs (loweringChecks.reachedIn); a run that finishes
 	// later asks the editor for the tokens again (refreshSemanticTokens).
 	path := uriToPath(uri)
@@ -160,7 +160,7 @@ func (s *Server) textDocumentSemanticTokensFull(ctx *glsp.Context, params *proto
 
 // refreshSemanticTokens asks the editor to request every open document's
 // semantic tokens again, when it says it can (workspace/semanticTokens/refresh),
-// since a finished lowering run changes which tokens reach outside. It
+// since a finished lowering run changes which tokens have effects. It
 // returns at once.
 func (s *Server) refreshSemanticTokens() {
 	if !s.semanticRefresh || s.call == nil {

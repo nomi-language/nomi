@@ -245,29 +245,29 @@ func formatRunError(err error) string { return vmhost.FormatFailure(err) }
 
 // semToken is the JSON shape the browser highlighter consumes for the semantic
 // overlay layer. Line and Col are 1-based; Col and Len count UTF-16 code
-// units, as the browser indexes the source string. Outside marks a token
-// where the code reaches outside the machine, as a hover there says
+// units, as the browser indexes the source string. Effect marks a token
+// where the code has effects, as a hover there says
 // (hoverdoc.MarkReaching), which the page underlines.
 type semToken struct {
-	Line    int    `json:"line"`
-	Col     int    `json:"col"`
-	Len     int    `json:"len"`
-	Type    string `json:"type"`
-	Outside bool   `json:"outside,omitempty"`
+	Line   int    `json:"line"`
+	Col    int    `json:"col"`
+	Len    int    `json:"len"`
+	Type   string `json:"type"`
+	Effect bool   `json:"effect,omitempty"`
 }
 
 // semTokensOf is toks in the JSON shape the browser reads.
 func semTokensOf(toks []semtokens.Token) []semToken {
 	out := make([]semToken, 0, len(toks))
 	for _, t := range toks {
-		out = append(out, semToken{Line: t.Line, Col: t.Col, Len: t.Length, Type: t.Type, Outside: t.Outside})
+		out = append(out, semToken{Line: t.Line, Col: t.Col, Len: t.Length, Type: t.Type, Effect: t.Effect})
 	}
 	return out
 }
 
 // semTokensSrc returns the analyzer's semantic tokens for args[0] as a JSON
 // array, for the browser to overlay on tree-sitter's syntactic highlighting,
-// with the tokens that reach outside the machine marked from what a hover
+// with the tokens that have effects marked from what a hover
 // there reads (reachedOf).
 func semTokensSrc(this js.Value, args []js.Value) (res any) {
 	defer func() {
@@ -302,7 +302,7 @@ func semTokensSrc(this js.Value, args []js.Value) (res any) {
 // project). It does not call lsp.HoverAt — the LSP framework is deliberately
 // out of this binary — and the agreement with Zed holds only for a snippet:
 // there are no sibling files here and no filesystem to read them from. A
-// call's hover ends with what it reaches outside the machine, as the LSP's
+// call's hover ends with the effects it has, as the LSP's
 // does (reachedOf, hoverdoc.AppendReach).
 func hoverSrc(this js.Value, args []js.Value) (res any) {
 	defer func() {
@@ -325,8 +325,8 @@ func hoverSrc(this js.Value, args []js.Value) (res any) {
 	return hoverdoc.AtReaching(fa, nodes, src, analysis.Pos{Line: line, Col: highlight.ByteCol(src, line, args[2].Int())}, reachedOf(src), highlight.InFile(attachedEntry))
 }
 
-// reaches is what the programs of the sources the page last asked about
-// reach outside the machine (reachedOf), by source. A block's tokens are
+// reaches is the effects the programs of the sources the page last asked
+// about have (reachedOf), by source. A block's tokens are
 // asked for when it scrolls into view, and its hovers after, so each
 // block's program is loaded once for its tokens and every hover until the
 // visitor edits a tab. It keeps maxReaches sources, and starts again when

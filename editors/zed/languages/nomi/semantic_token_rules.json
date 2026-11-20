@@ -5,12 +5,12 @@
   },
   {
     "token_type": "function",
-    "token_modifiers": ["outside"],
+    "token_modifiers": ["effect"],
     "style": ["function"],
     "underline": true
   },
   {
-    "token_modifiers": ["outside"],
+    "token_modifiers": ["effect"],
     "underline": true
   }
 ]

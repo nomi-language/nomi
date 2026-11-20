@@ -11,7 +11,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
 
-const outsideTokensMain = `import
+const effectTokensMain = `import
     std::io
     store
 end
@@ -39,16 +39,16 @@ fn main()
 end
 `
 
-const outsideTokensStore = `import std::fs
+const effectTokensStore = `import std::fs
 
 pub fn load(path: String) -> String
     fs.read_text(path) |> Result.with_default("")
 end
 `
 
-// outsideAt reports whether a semantic token starts at word, inside the
-// first occurrence of needle in text, and carries the outside modifier.
-func outsideAt(t *testing.T, toks []decodedSemanticToken, text, needle, word string) bool {
+// effectAt reports whether a semantic token starts at word, inside the
+// first occurrence of needle in text, and carries the effect modifier.
+func effectAt(t *testing.T, toks []decodedSemanticToken, text, needle, word string) bool {
 	t.Helper()
 	i := strings.Index(text, needle)
 	j := strings.Index(needle, word)
@@ -60,7 +60,7 @@ func outsideAt(t *testing.T, toks []decodedSemanticToken, text, needle, word str
 	col := at - (strings.LastIndex(text[:at], "\n") + 1)
 	for _, tok := range toks {
 		if tok.line == line && tok.col == col {
-			return tok.modifiers&modOutside != 0
+			return tok.modifiers&modEffect != 0
 		}
 	}
 	return false
@@ -78,28 +78,28 @@ func semanticTokensOf(t *testing.T, c *rpcClient, uri string) []decodedSemanticT
 	return decodeSemanticTokenData(got.Data)
 }
 
-// The callee of each call that reaches outside the machine carries the
-// outside modifier once the lowering run has finished, as the hover there
-// says what it reaches: a direct effect call, a call of the program's
+// The callee of each call that has an effect carries the effect modifier
+// once the lowering run has finished, as the hover there says "Has
+// effects": a direct effect call, a call of the program's
 // own function that reaches one through others, a function used as a
 // value, and such a function's name in its declaration, in the entry and
 // in another file of its program. A qualifier before the name, and a call
-// that reaches nothing outside, carry none. A finished run asks the editor
+// that has no effects, carry none. A finished run asks the editor
 // for the tokens again.
-func TestSemanticTokens_OutsideModifier(t *testing.T) {
+func TestSemanticTokens_EffectModifier(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
 	dir := writeProject(t, map[string]string{
-		"main.nomi":  outsideTokensMain,
-		"store.nomi": outsideTokensStore,
+		"main.nomi":  effectTokensMain,
+		"store.nomi": effectTokensStore,
 		"nomi.toml":  "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	})
-	s, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": outsideTokensMain, "store.nomi": outsideTokensStore})
+	s, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": effectTokensMain, "store.nomi": effectTokensStore})
 	mainURI := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	storeURI := fileuri.FromPath(filepath.Join(dir, "store.nomi"))
-	waitReachAt(t, s, c, mainURI, outsideTokensMain, "print(load_config", "Has effects: `std::io`.")
-	waitReachAt(t, s, c, storeURI, outsideTokensStore, "read_text", "Has effects: `std::fs`.")
+	waitReachAt(t, s, c, mainURI, effectTokensMain, "print(load_config", "Has effects: `std::io`.")
+	waitReachAt(t, s, c, storeURI, effectTokensStore, "read_text", "Has effects: `std::fs`.")
 	mainToks := semanticTokensOf(t, c, mainURI)
 	storeToks := semanticTokensOf(t, c, storeURI)
 	for _, tc := range []struct {
@@ -109,20 +109,20 @@ func TestSemanticTokens_OutsideModifier(t *testing.T) {
 		want         bool
 		what         string
 	}{
-		{mainToks, outsideTokensMain, "io.print(load_config", "print", true, "a direct effect call"},
-		{mainToks, outsideTokensMain, "io.print(load_config", "io", false, "the qualifier of an effect call"},
-		{mainToks, outsideTokensMain, "print(load_config()", "load_config", true, "a call of an own function that reaches outside"},
-		{mainToks, outsideTokensMain, "fn load_config", "load_config", true, "the declaration of an own function that reaches outside"},
-		{mainToks, outsideTokensMain, "apply(read_settings", "read_settings", true, "a function used as a value"},
-		{mainToks, outsideTokensMain, "store.load(path)", "load", true, "a call of another file's function"},
-		{mainToks, outsideTokensMain, "${twice(2)", "twice", false, "a pure call"},
-		{mainToks, outsideTokensMain, "fn twice", "twice", false, "a pure function's declaration"},
-		{storeToks, outsideTokensStore, "fs.read_text", "read_text", true, "a direct effect call in a file other than the entry"},
-		{storeToks, outsideTokensStore, "fs.read_text", "fs", false, "a qualifier in a file other than the entry"},
-		{storeToks, outsideTokensStore, "pub fn load", "load", true, "a declaration in a file other than the entry"},
+		{mainToks, effectTokensMain, "io.print(load_config", "print", true, "a direct effect call"},
+		{mainToks, effectTokensMain, "io.print(load_config", "io", false, "the qualifier of an effect call"},
+		{mainToks, effectTokensMain, "print(load_config()", "load_config", true, "a call of an own function that has effects"},
+		{mainToks, effectTokensMain, "fn load_config", "load_config", true, "the declaration of an own function that has effects"},
+		{mainToks, effectTokensMain, "apply(read_settings", "read_settings", true, "a function used as a value"},
+		{mainToks, effectTokensMain, "store.load(path)", "load", true, "a call of another file's function"},
+		{mainToks, effectTokensMain, "${twice(2)", "twice", false, "a pure call"},
+		{mainToks, effectTokensMain, "fn twice", "twice", false, "a pure function's declaration"},
+		{storeToks, effectTokensStore, "fs.read_text", "read_text", true, "a direct effect call in a file other than the entry"},
+		{storeToks, effectTokensStore, "fs.read_text", "fs", false, "a qualifier in a file other than the entry"},
+		{storeToks, effectTokensStore, "pub fn load", "load", true, "a declaration in a file other than the entry"},
 	} {
-		if got := outsideAt(t, tc.toks, tc.text, tc.needle, tc.word); got != tc.want {
-			t.Errorf("%s (%q in %q): outside is %v, want %v", tc.what, tc.word, tc.needle, got, tc.want)
+		if got := effectAt(t, tc.toks, tc.text, tc.needle, tc.word); got != tc.want {
+			t.Errorf("%s (%q in %q): effect is %v, want %v", tc.what, tc.word, tc.needle, got, tc.want)
 		}
 	}
 	deadline := time.Now().Add(10 * time.Second)
@@ -137,16 +137,16 @@ func TestSemanticTokens_OutsideModifier(t *testing.T) {
 // Before any lowering run there is nothing to mark, and a server whose
 // lowering is off marks nothing, so the modifier never appears without
 // the run that found it.
-func TestSemanticTokens_NoOutsideModifierWithoutALowering(t *testing.T) {
+func TestSemanticTokens_NoEffectModifierWithoutALowering(t *testing.T) {
 	saved := loweringChecksEnabled
 	loweringChecksEnabled = false
 	t.Cleanup(func() { loweringChecksEnabled = saved })
 	dir := writeProject(t, map[string]string{
-		"main.nomi":  outsideTokensMain,
-		"store.nomi": outsideTokensStore,
+		"main.nomi":  effectTokensMain,
+		"store.nomi": effectTokensStore,
 		"nomi.toml":  "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
 	})
-	_, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": outsideTokensMain})
+	_, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": effectTokensMain})
 	mainURI := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	c.waitDiagnostics(mainURI)
 	toks := semanticTokensOf(t, c, mainURI)
@@ -154,8 +154,8 @@ func TestSemanticTokens_NoOutsideModifierWithoutALowering(t *testing.T) {
 		t.Fatal("no semantic tokens")
 	}
 	for _, tok := range toks {
-		if tok.modifiers&modOutside != 0 {
-			t.Errorf("token at %d:%d carries the outside modifier with no lowering", tok.line+1, tok.col+1)
+		if tok.modifiers&modEffect != 0 {
+			t.Errorf("token at %d:%d carries the effect modifier with no lowering", tok.line+1, tok.col+1)
 		}
 	}
 }

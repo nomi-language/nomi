@@ -185,8 +185,8 @@
 // whose program reaches it, when the file is as on disk, which that
 // lowering read.
 // Semantic tokens read the same calls: hoverdoc.MarkReaching gives the
-// token a hover there would add a line on the `outside` modifier
-// (modOutside), the last token of a callee, a function's name or the
+// token a hover there would add a line on the `effect` modifier
+// (modEffect), the last token of a callee, a function's name or the
 // token at a point, and the tour's highlighter marks its tokens with it
 // too. Hover and the tokens do not wait for a run, as the published
 // diagnostics do not: before the run of the text shown has finished a
