@@ -68,8 +68,9 @@ func (bl *irScalarBuilder) compare(t *ast.Binary, op ir.CompareOp) (ir.Temp, kin
 		return bare()
 	}
 	if bl.bareEqualityOperand(t.Left, op) && bl.bareEqualityOperand(t.Right, op) {
-		// `None == None`: neither side has a type, so the checker's (or
-		// Unit's) instance types both. Two constants; no effect moves.
+		// `None == None`: neither side has an expected type, so the
+		// instance the checker records for the left types both. Two
+		// constants; no effect moves.
 		k, ok := bl.bareVariantOwnKind(t.Left)
 		if !ok {
 			return no()

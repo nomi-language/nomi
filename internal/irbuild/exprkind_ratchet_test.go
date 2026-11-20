@@ -53,9 +53,8 @@ import (
 // slots from the record too. Where such a node has no record, a block
 // computes its kind from its tail, a List, Map or Vector call takes its
 // row's result, a literal the builder made takes its position's kind, a
-// tuple or record with no position its parts' kinds, an `Iter.loop` its
-// starting state's, and the others decline, and maxUnrecordedKindSites
-// counts the site. The verifier still holds every other node type.
+// tuple or record with no position its parts' kinds, and the others
+// decline, and maxUnrecordedKindSites counts the site. The verifier still holds every other node type.
 
 // maxUnrecordedKindSites is how many distinct source sites of a construct
 // whose kind the builder reads from the checker's record have none it can
@@ -65,11 +64,13 @@ import (
 // for (carryType), as a lambda a capture, a partial or a nested `fn`
 // stands for does. A class with no entry is held at 0.
 var maxUnrecordedKindSites = map[string]int{
-	// A generic function's body is lowered once for every type argument
-	// (generic_loop_break.nomi's `loop(x, fn state -> break state)` in
-	// `echo_state<T>`): the loop's state is its type parameter, which
-	// project maps to no kind outside an instance, so the state takes the
-	// starting state's kind.
+	// A generic declaration's own body, lowered with no instance's frame
+	// (generic_loop_break.nomi's `loop(x, ...)` in `first<T>` and
+	// `echo_state<T>`): the loop's state is the declaration's type
+	// parameter, which has a kind only inside an instance, so the loop
+	// declines there. This is representation, not a missing record: the
+	// checker records T, and each instance the program calls lowers the
+	// loop at its type argument.
 	exprKindUnrecordedPrefix + "Iter.loop state: a record that names no kind": 2,
 }
 

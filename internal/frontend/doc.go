@@ -26,8 +26,9 @@
 // type is kept with the declarations (attachInferredParam) and written
 // again on a body rebuild. The IR builder reads an inferred field's or
 // parameter's type from its symbol (irbuild's fieldKind, paramKind); a std
-// signature, built from syntax, reads it from the module's analysis
-// (stdInferredParamKind). An interface keeps every field default, so a
+// signature, built before any of the builder's per-module state, reads the
+// same symbol in the module's analysis (paramSymbolType, projectShared). An
+// interface keeps every field default, so a
 // file checked against it infers the same type.
 //
 // # Type ascription

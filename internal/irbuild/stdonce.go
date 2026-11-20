@@ -113,8 +113,8 @@ func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis,
 			o.why = "once binding without a value"
 		case ob.TypeAnnotation == nil:
 			// The checker's solved type, which the module's FileAnalysis
-			// records at the declaration. Same keys declareOnces uses.
-			o.k = stdInferredOnceKind(fa, ob)
+			// records at the declaration, projected with no gen.
+			o.k = projectShared(onceSymbolType(fa, ob))
 			// kindInvalid: no-position — classifies a stdlib declaration into o.why; no Nomi position.
 			if o.k == kindInvalid {
 				o.why = "once binding without a determinable type"
@@ -144,44 +144,6 @@ func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis,
 		}
 	}
 	return out
-}
-
-// stdInferredOnceKind is the kind of an unannotated stdlib `once`: the type
-// the checker solved for it (checkOnce records it on the declaration's
-// symbol), projected as stdTypeKind's scalar arm projects an annotation.
-// Nothing else, as there: a stdlib once of any other type would need its own
-// representation here, and refusing it names that.
-func stdInferredOnceKind(fa *analysis.FileAnalysis, ob *ast.OnceBinding) kind {
-	if fa == nil {
-		return kindInvalid
-	}
-	sym, found := fa.Definitions[analysis.Pos{Line: ob.Line, Col: ob.Col}]
-	if !found || sym.Kind != analysis.SymbolOnce || sym.Name != ob.Name {
-		return kindInvalid
-	}
-	t := sym.Type
-	for {
-		tv, isVar := t.(*analysis.TypeVar)
-		if !isVar || tv.Resolved == nil {
-			break
-		}
-		t = tv.Resolved
-	}
-	// A subtype is its base at run time: `once pi = 3.14...` is a
-	// PositiveFloat (its value's range, analysis/ranges.go) held as a Float.
-	switch analysis.RefinementBase(t) {
-	case analysis.TypeInt:
-		return kindInt
-	case analysis.TypeFloat:
-		return kindFloat
-	case analysis.TypeString:
-		return kindString
-	case analysis.TypeBool:
-		return kindBool
-	case analysis.TypeUnit:
-		return kindUnit
-	}
-	return kindInvalid
 }
 
 // addOnce files a binding under the type-qualified spelling a reference site

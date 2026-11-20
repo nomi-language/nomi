@@ -263,18 +263,17 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// The state is of the type the checker instantiated the loop's S
 		// at, the type of the loop's answer, which the starting state
 		// enters as an argument enters its parameter: `d: Display =
-		// Iter.loop(Set[1, 2], ...)` is a loop over a Display state. A loop
-		// in a generic body lowered once for every type argument has a
-		// state of a type parameter, which names no kind there; it takes
-		// the starting state's, and noteUnrecordedKind counts it.
+		// Iter.loop(Set[1, 2], ...)` is a loop over a Display state. A
+		// loop whose record names no kind declines, and valueKind counts
+		// it: a generic declaration's own body, lowered with no instance's
+		// frame, has a state of its type parameter, which has a kind only
+		// inside an instance, and each instance lowers the loop at its type
+		// argument.
 		var ok bool
-		// kindInvalid: lookup — a record project maps to no kind is counted as no record.
-		if sk, ok = bl.g.recordedKind(t); !ok || sk == kindInvalid {
-			bl.noteUnrecordedKind("Iter.loop state", t)
-			if seed, sk, _, ok = bl.lower(from); !ok {
-				return ir.NoTemp, kindInvalid, false, false
-			}
-		} else if seed, _, _, ok = bl.lowerWant(from, sk); !ok {
+		if sk, ok = bl.valueKind("Iter.loop state", t); !ok {
+			return ir.NoTemp, kindInvalid, false, false
+		}
+		if seed, _, _, ok = bl.lowerWant(from, sk); !ok {
 			return ir.NoTemp, kindInvalid, false, false
 		}
 	}

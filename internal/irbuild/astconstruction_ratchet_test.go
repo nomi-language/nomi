@@ -49,7 +49,7 @@ var (
 		"PatternDestructure": 1,
 		"Placeholder":        1,
 		"QualifiedType":      2,
-		"SimpleType":         5,
+		"SimpleType":         4,
 		"Span":               3,
 		"StringText":         3,
 		"StructFieldVal":     2,

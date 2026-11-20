@@ -138,17 +138,7 @@ func (g *gen) declareOnce(ob *ast.OnceBinding, owner string) {
 // it: the answer is plumbed, never re-derived, and an analysis.Type the
 // builder cannot represent projects to kindInvalid so the caller refuses.
 func (g *gen) inferredOnceKind(ob *ast.OnceBinding) kind {
-	if g.fa == nil {
-		return kindInvalid
-	}
-	sym, found := g.fa.Definitions[analysis.Pos{Line: ob.Line, Col: ob.Col}]
-	if !found || sym.Kind != analysis.SymbolOnce || sym.Name != ob.Name {
-		// The predicate mirrors what checkOnce wrote — position, kind and NAME
-		// — so this asks the same question the recording answered and cannot
-		// read some other symbol sharing a position.
-		return kindInvalid
-	}
-	return g.project(sym.Type)
+	return g.project(onceSymbolType(g.fa, ob))
 }
 
 // onceDecl lowers one `once` binding: its cell and its initializer.
