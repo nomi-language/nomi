@@ -52,9 +52,9 @@ func TestAdapterWall_AdapterSignaturesNeedShims(t *testing.T) {
 		fn   any
 		want string
 	}{
-		// `(T, error)` — two returns, and the arity check precedes the package
-		// lookup, so this one reports its shape.
-		{"Compile", stdregex.FFICompile, "returns 2 values"},
+		// `(T, error)`: several results are the declaration's tuple, so the
+		// walk reaches the first, a handle, and stops on it.
+		{"Compile", stdregex.FFICompile, "result is *stdregex.Regex, which is outside the representable set"},
 		// The other five are one-return, so the parameter walk runs and stops
 		// on the handle RECEIVER. Their result types (`*string`, `[]string`)
 		// are behind it and never reached — which is why the shim needs a

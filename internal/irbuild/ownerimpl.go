@@ -77,33 +77,21 @@ func (g *gen) ownerBlockParams(ib *ast.ImplBlock) (map[string]bool, bool) {
 	if isSynthesized(ib) {
 		return nil, false
 	}
-	_, isIface := g.ifaces[base]
-	if g.genericTemplates[base] == nil && !isIface {
+	// The owner is the type the checker recorded for the receiver: this
+	// file's generic template (receiverTemplate), or an interface.
+	_, foreign, isTemplate := g.receiverTemplate(ib)
+	rec, _ := g.recordedTypeExpr(ib.Receiver)
+	_, isIface := analysis.ResolveClosed(rec).(*analysis.InterfaceType)
+	if (!isTemplate || foreign) && !isIface {
 		return nil, false
 	}
 	block := map[string]bool{}
-	for _, n := range analysis.ReceiverTypeParamNames(ib.Receiver, g.declaresTypeName) {
+	for _, n := range g.receiverTypeParamNames(ib) {
 		if n != "" {
 			block[n] = true
 		}
 	}
 	return block, true
-}
-
-// declaresTypeName reports whether name is a type here, which a receiver's
-// type argument is when it is not one of the block's parameters. It reads
-// declarations only, never a substitution frame, so a block is classified
-// the same way inside an instance as outside one.
-func (g *gen) declaresTypeName(name string) bool {
-	switch name {
-	case "Int", "Float", "String", "Bool", "Unit":
-		return true
-	}
-	if _, isIface := g.ifaceNamed(name); isIface {
-		return true
-	}
-	_, isType := g.namedType(name)
-	return isType
 }
 
 // ownerFunc reports whether fd is an owner function of ib: a function of an

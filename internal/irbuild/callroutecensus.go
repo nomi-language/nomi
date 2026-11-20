@@ -48,7 +48,6 @@ const (
 
 	// typeQualCall's helpers that take the owner's spelling (ti.Name), at
 	// the sites where one answers the call.
-	viaSignallingOwner    callRoute = "typeQualCall, signallingOwner: a signalling callback by the owner's spelling"
 	viaGenericSubst       callRoute = "typeQualCall, genericSubstKind: the owner's spelling as a type parameter"
 	viaSynthDebugRender   callRoute = "typeQualCall, synthDebugRender: a synthesized Debug by the owner's spelling"
 	viaIfaceContainer     callRoute = "typeQualCall, ifaceContainerCall: an interface's container impl by the owner's spelling"
@@ -74,7 +73,6 @@ var callRoutes = map[callRoute]bool{
 	viaStdIface:           true,
 	viaStdMethod:          true,
 	viaSiblingReceiver:    true,
-	viaSignallingOwner:    true,
 	viaGenericSubst:       true,
 	viaSynthDebugRender:   true,
 	viaIfaceContainer:     true,

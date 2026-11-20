@@ -637,12 +637,17 @@ func (bl *irScalarBuilder) refinementCall(t *ast.Call) (v ir.Temp, k kind, mobil
 			return ir.NoTemp, kindInvalid, false, false, false
 		}
 	case *ast.FieldAccess:
-		mod, isModule := fn.Object.(*ast.Ident)
+		_, isModule := fn.Object.(*ast.Ident)
 		if !isModule || fn.Field == nil {
 			return ir.NoTemp, kindInvalid, false, false, false
 		}
-		qt := &ast.QualifiedType{Module: mod.Name, Member: &ast.SimpleType{Name: fn.Field.Name}}
-		if _, isRefinement := bl.g.qualifiedRefinementKind(qt); !isRefinement {
+		// `float.NonNegativeFloat(x)`: the declaration the checker resolved
+		// the name to is a refinement.
+		sym := bl.g.checkedRef(fn.Field.Line, fn.Field.Col)
+		if sym == nil {
+			return ir.NoTemp, kindInvalid, false, false, false
+		}
+		if dt, isDistinct := sym.Type.(*analysis.DistinctType); !isDistinct || !dt.Subtype {
 			return ir.NoTemp, kindInvalid, false, false, false
 		}
 	default:
@@ -710,22 +715,6 @@ func (g *gen) refinementDecl(name string) (*analysis.Symbol, bool) {
 		return sym, true
 	}
 	return nil, false
-}
-
-// qualifiedRefinementKind is refinementKind for `float.NonNegativeFloat`.
-func (g *gen) qualifiedRefinementKind(t *ast.QualifiedType) (kind, bool) {
-	qualifier, name, ok := qualifiedTypeParts(t)
-	if !ok {
-		return kindInvalid, false
-	}
-	sym := resolvedScopeSymbol(g.moduleScope(qualifier), name)
-	if sym == nil {
-		return kindInvalid, false
-	}
-	if dt, isDistinct := sym.Type.(*analysis.DistinctType); isDistinct && dt.Subtype {
-		return g.project(dt), true
-	}
-	return kindInvalid, false
 }
 
 // isDistinctRefinementDecl reports whether n declares a distinct

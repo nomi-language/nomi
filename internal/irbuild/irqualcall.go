@@ -523,21 +523,6 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 	return bl.qualEmit(t, args, plan)
 }
 
-// signallingOwner reports whether Owner.method drives its second operand as
-// a signalling callback (irSignallingCallback), with `Map` std's.
-func (bl *irScalarBuilder) signallingOwner(owner, method string) bool {
-	if !irSignallingCallback(owner, method) {
-		return false
-	}
-	if owner == "Map" {
-		// A program's own `Map` type takes no signalling callback.
-		if _, shadowed := bl.g.namedType("Map"); shadowed && bl.g.stdModule == "" {
-			return false
-		}
-	}
-	return true
-}
-
 // markSignalCallback widens cb, an unseeded iteration operation's callback,
 // to the adapter's signalling form when its own body can signal, and
 // answers the undo: a lambda (markCtl), or a capture (markCtlCapture). A
@@ -563,9 +548,8 @@ func (bl *irScalarBuilder) markSignalCallback(cb ast.Node) (func(), bool) {
 func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	route, routeKey := bl.qualRoute(t, ti, method)
-	signalOwner := len(t.Args) == 2 && bl.signallingOwner(ti.Name, method)
+	signalOwner := len(t.Args) == 2 && irSignallingCallback(routeKey)
 	if signalOwner {
-		bl.g.noteCallRoute(t, viaSignallingOwner)
 		// The operations the VM drives a signalling callback through.
 		if ref := irFuncRefNode(argExpr(t.Args[1])); ref != nil {
 			defer bl.markCtlRef(ref)()
@@ -2006,11 +1990,13 @@ func (bl *irScalarBuilder) resolvedOwnerPlan(t *ast.Call, args irQualArgs, fa *a
 		if !slices.Contains(it.decl.Items, ast.Node(fd)) {
 			continue
 		}
-		targs, ok := g.implRecvTypeArgs(g, t.Func, it.decl, len(ref.tpl.params))
+		// The block is the owner's, so the owner reads its receiver and
+		// answers the arguments in its own kinds.
+		targs, ok := g.implRecvTypeArgs(ref.src, t.Func, it.decl, len(ref.tpl.params))
 		if !ok {
 			return nil
 		}
-		k, ok := g.instantiateForeign(ref, targs)
+		k, ok := g.instantiateThere(ref, targs, nil)
 		if !ok || k.tag != tagNamed || k.def == nil {
 			return nil
 		}

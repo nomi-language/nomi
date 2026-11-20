@@ -28,10 +28,6 @@ var maxCallRouteSites = map[string]int{
 	// `Display.to_string(xs)` over a std container.
 	string(viaIfaceContainer) + callWritten: 7,
 	string(viaIfaceContainer) + callMade:    1,
-	// `Iter.map(xs, f)` and the other operations that drive a callback
-	// that can signal.
-	string(viaSignallingOwner) + callWritten: 46,
-	string(viaSignallingOwner) + callMade:    139,
 	// `Decimal.min(a, b)`, a derive's `ToJson.to_json_field(f)`.
 	string(viaStdIfaceDefault) + callWritten: 4,
 	string(viaStdIfaceDefault) + callDerived: 5,
