@@ -20,7 +20,7 @@ in the [standard library reference](/reference/). To install `nomi`, see
 | `nomi run --web <file>` | Serve a browser build on localhost and rebuild it on a change ([A program in the browser](#a-program-in-the-browser)). |
 | `nomi test [path]` | Run tests ([Running tests](#running-tests)). |
 | `nomi check <path>` | Check a program without running it, as text or JSON ([Checking](#checking-nomi-check)). |
-| `nomi capabilities [path]` | Print the effects a program's own code and its dependencies have, and with `--write` write the `[capabilities]` tables that allow them ([The effects a program has](#the-effects-a-program-has-nomi-capabilities)). |
+| `nomi effects [path]` | Print the effects a program's own code and its dependencies have, and with `--write` write the `[effects]` tables that allow them ([The effects a program has](#the-effects-a-program-has-nomi-effects)). |
 | `nomi fmt [-w\|-l\|-d\|-check] <paths>` | Format source ([Formatting](#formatting)). |
 | `nomi` | The REPL ([The REPL](#the-repl)). |
 | `nomi build <file>` | Write an executable ([Executables](#executables)), a browser folder with `--web` ([A program in the browser](#a-program-in-the-browser)), or a `.nomic` file with `--no-vm` ([Compiled programs and `nomi-vm`](#compiled-programs-and-nomi-vm)). |
@@ -263,11 +263,11 @@ checked, and a summary last.
 
 The exit status is the same as in text mode.
 
-### The effects a program has: `nomi capabilities`
+### The effects a program has: `nomi effects`
 
-`nomi capabilities [path]` prints the effects the programs `nomi check
+`nomi effects [path]` prints the effects the programs `nomi check
 path` checks have, whether or not `nomi.toml` has
-`[capabilities]` tables ([Capability lists](#capability-lists)). The path
+`[effects]` tables ([Effects lists](#effects-lists)). The path
 is a project directory or a file, the current directory by default. It
 counts what the check counts: `main`, the boot and the exported functions,
 then the test cases.
@@ -292,7 +292,7 @@ deps
     github.com/nomi-language/nomi/lib/sql/sqlkit
       std::fs (tests only)
 
-nomi.toml has no [capabilities.self] or [capabilities.deps] table; nomi capabilities --write writes these
+nomi.toml has no [effects.self] or [effects.deps] table; nomi effects --write writes these
 ```
 
 The report is the tightest tables the check passes, in their own words.
@@ -311,14 +311,14 @@ that nothing there needs. An unused name is not an error. The last line
 says whether `nomi check` passes the tables, after any problem it finds in
 the tables themselves.
 
-`--write` writes those tables into `nomi.toml`: `[capabilities.self]`
+`--write` writes those tables into `nomi.toml`: `[effects.self]`
 with `std`, then `std_in_tests` when it holds a name and `go` or
-`go_in_tests` when it is true; `[capabilities.deps]` with `std`, then
+`go_in_tests` when it is true; `[effects.deps]` with `std`, then
 `std_in_tests`, `go` and `go_in_tests` when they hold a name; and under
-`[capabilities.deps.modules]` an entry for each module the project
+`[effects.deps.modules]` an entry for each module the project
 requires whose Nomi files the program loads, `[]` for one with no
-effects. When the file has `[capabilities.self.modules]`, or
-`entries_required` under `[capabilities.self]`, it writes an entry there
+effects. When the file has `[effects.self.modules]`, or
+`entries_required` under `[effects.self]`, it writes an entry there
 for each module of the project whose files the programs load too; with
 neither it writes no such table, since an entry for a module of the
 project is a choice the file makes. In tables the file already has, it
@@ -362,16 +362,16 @@ problem above` instead of whether it passes, and `--check` exits 1. A table
 with a name the program needs and lacks fails, as `nomi check` does, and
 so does a table with a name nothing has, so a table cannot grow
 without the change that needs it. What the file leaves out is a choice
-and not a difference: a table it does not have, `[capabilities.deps]`'
+and not a difference: a table it does not have, `[effects.deps]`'
 `std` when the table leaves it out, and the entry of a module of the
 project or a dependency it gives none, unless `entries_required` is set in
 the table above that entry. Exact tables print one line and
-exit 0. A project with no `[capabilities]` tables has nothing to hold,
+exit 0. A project with no `[effects]` tables has nothing to hold,
 which `--check` says, and exits 0. With `--format json` it prints the
 object below and exits the same way.
 
 ```
-nomi.toml's [capabilities] tables differ:
+nomi.toml's [effects] tables differ:
   unused   self.std  std::net
 nomi check passes; an unused name allows an effect nothing here has
 ```
@@ -379,7 +379,7 @@ nomi check passes; an unused name allows an effect nothing here has
 `--why <name>` prints each call that has an effect (`--why
 std::http`) or binds Go through a `go:` name, or each call a module's files make, a
 dependency by its path (`--why lib.example/pg`) or a module of the project
-as its key under `[capabilities.self.modules]` is written (`--why
+as its key under `[effects.self.modules]` is written (`--why
 pricing`), at the call, with the chain a refusal's help gives:
 
 ```
@@ -409,7 +409,7 @@ main.nomi: 2 tests, 1 of which has the effect std::fs
 A function reached by several paths is expanded once and named with
 `(above)` after that. A chain of functions that each lead on to one thing
 is one line, joined with arrows. Each call with an effect ends with the
-std module a capability list names it by, and, when `nomi.toml` has tables,
+std module an effects list names it by, and, when `nomi.toml` has tables,
 the list that refuses it. A dependency's function names its module, and
 a step that is not a plain call says how it is reached: `as a value`,
 `through an interface`, `displays a value`, `inspects a value`, `compares
@@ -454,16 +454,16 @@ built.
 }
 ```
 
-- `self` is the tightest `[capabilities.self]`: `std` and `std_in_tests`
+- `self` is the tightest `[effects.self]`: `std` and `std_in_tests`
   lists, `go` and `go_in_tests` true or false.
-- `deps` is the tightest `[capabilities.deps]`: its four lists, and in
+- `deps` is the tightest `[effects.deps]`: its four lists, and in
   `modules` each dependency with its `path`, `std` for every std module
   its files reach and `std_tests_only` for those only the tests reach,
   `binds_go`, and `go_tests_only` when only the tests reach its bindings.
   An entry `--write` writes is a module's `std`.
 - `table` is null when `nomi.toml` has neither table. Its `changes` are
   what `--write` adds to and removes from it: `change` is `add` or
-  `remove`; `list` is the key's path below `[capabilities]`
+  `remove`; `list` is the key's path below `[effects]`
   (`self.std`, `self.std_in_tests`, `self.go`, `self.go_in_tests`,
   `deps.std`, `deps.std_in_tests`, `deps.go`, `deps.go_in_tests`, or
   `self.modules` or `deps.modules` with the entry's key as `module`), or
@@ -475,7 +475,7 @@ built.
   themselves, in the short form it prints.
 - `written` says whether `--write` wrote `nomi.toml`.
 - `declared_less` is each `module` and `name` a dependency's own
-  `[capabilities.self]` does not allow its own code.
+  `[effects.self]` does not allow its own code.
 
 With `--why`, the object is the `name` asked about and its `calls`, each
 with its `name`, `module`, `site`, `callee`, `tests` and `reach`, the
@@ -654,20 +654,20 @@ Every key `nomi.toml` accepts:
 | `[i18n]` | `catalogs` | The catalog directory under the module root; `locales` when left out. |
 | `[i18n]` | `web_embedded` | The locales a browser build puts in `app.wasm` ([Locales in the browser](#locales-in-the-browser)). |
 | `[money]` | `custom_currencies` | The custom currencies the module's literals may write ([`[money]`](#money)). |
-| `[capabilities.self]` | `std` | The effects this module's own code may have, by std module ([Capability lists](#capability-lists)). |
-| `[capabilities.self]` | `std_in_tests` | More effects that only its tests may have. |
-| `[capabilities.self]` | `go` | Whether its own code may bind Go: `true` or `false`. |
-| `[capabilities.self]` | `go_in_tests` | Whether its tests may bind Go. |
-| `[capabilities.self]` | `entries_required` | Whether every module of the project must have an entry. |
-| `[capabilities.self.modules]` | a module of the project, as its own code imports it | The effects that module's own files may have. |
-| `[capabilities.deps]` | `std` | The most effects any dependency may have. |
-| `[capabilities.deps]` | `std_in_tests` | More effects dependencies may have in tests only. |
-| `[capabilities.deps]` | `go` | The dependencies whose Nomi code may bind Go. |
-| `[capabilities.deps]` | `go_in_tests` | More dependencies whose code may bind Go, in tests only. |
-| `[capabilities.deps]` | `entries_required` | Whether this file must hold an entry for every dependency. A dependency's own nomi.toml needs none. |
-| `[capabilities.deps.modules]` | a dependency's path | The effects that dependency's own files may have. |
+| `[effects.self]` | `std` | The effects this module's own code may have, by std module ([Effects lists](#effects-lists)). |
+| `[effects.self]` | `std_in_tests` | More effects that only its tests may have. |
+| `[effects.self]` | `go` | Whether its own code may bind Go: `true` or `false`. |
+| `[effects.self]` | `go_in_tests` | Whether its tests may bind Go. |
+| `[effects.self]` | `entries_required` | Whether every module of the project must have an entry. |
+| `[effects.self.modules]` | a module of the project, as its own code imports it | The effects that module's own files may have. |
+| `[effects.deps]` | `std` | The most effects any dependency may have. |
+| `[effects.deps]` | `std_in_tests` | More effects dependencies may have in tests only. |
+| `[effects.deps]` | `go` | The dependencies whose Nomi code may bind Go. |
+| `[effects.deps]` | `go_in_tests` | More dependencies whose code may bind Go, in tests only. |
+| `[effects.deps]` | `entries_required` | Whether this file must hold an entry for every dependency. A dependency's own nomi.toml needs none. |
+| `[effects.deps.modules]` | a dependency's path | The effects that dependency's own files may have. |
 
-Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[capabilities]` tables, whose keys differ by a word, it says what each key holds instead, and a key directly under `[capabilities]` is an error that names the two tables. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
+Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables, whose keys differ by a word, it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or for a module it requires, which belongs to that module's tools: sqlkit reads `[sqlkit]`.
 
 The two files are siblings; neither subsumes the other. Cross-module
 dependencies are Go's `require` directives: a required module whose root
@@ -676,16 +676,16 @@ holds a `nomi.toml` is importable under its `[module].name` (spec §14). A
 directory the module, as in Go; `nomi add ../shared_kit` writes both lines
 above.
 
-### Capability lists
+### Effects lists
 
-A function is pure, or it has effects. A project can list the effects its program may have, in two tables in `nomi.toml`, each with a table of entries under it, and `nomi check`, `run`, `test` and `build` refuse a program that has more, before it runs. `[capabilities.self]` holds the calls written in the project's own files, and an entry under `[capabilities.self.modules]` narrows that for one of its modules. `[capabilities.deps]` holds the calls written in the files of the modules it depends on, directly or through other modules, and an entry under `[capabilities.deps.modules]` narrows that for one dependency. Code in the project that has an effect it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that has a new effect after an upgrade, with the module named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Capability classes](#capability-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
+A function is pure, or it has effects. A project can list the effects its program may have, in two tables in `nomi.toml`, each with a table of entries under it, and `nomi check`, `run`, `test` and `build` refuse a program that has more, before it runs. `[effects.self]` holds the calls written in the project's own files, and an entry under `[effects.self.modules]` narrows that for one of its modules. `[effects.deps]` holds the calls written in the files of the modules it depends on, directly or through other modules, and an entry under `[effects.deps.modules]` narrows that for one dependency. Code in the project that has an effect it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that has a new effect after an upgrade, with the module named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Capability classes](#capability-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
 
-**Starting.** Run `nomi capabilities --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-capabilities)). It writes the tightest tables the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module pure, give it an empty entry under `[capabilities.self.modules]`, such as `"pricing" = []`: a call in its files that has any effect is then an error. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi capabilities` says how the tables and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the tables allow them ([The language server](#the-language-server)).
+**Starting.** Run `nomi effects --write` in the project ([The effects a program has](#the-effects-a-program-has-nomi-effects)). It writes the tightest tables the program passes, from the effects it has today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module pure, give it an empty entry under `[effects.self.modules]`, such as `"pricing" = []`: a call in its files that has any effect is then an error. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi effects` says how the tables and the program differ, and `--why <name>` says which calls have an effect. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says the effects it has and whether the tables allow them ([The language server](#the-language-server)).
 
 These tables are for a project whose `go.mod` names it `example.com/app` and requires four modules, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
 
 ```toml
-[capabilities.self]
+[effects.self]
 # the effects this module's own code may have
 std = ["std::io", "std::fs"]
 # added to std for its tests
@@ -693,7 +693,7 @@ std_in_tests = ["std::process"]
 # its own code binds no Go
 go = false
 
-[capabilities.self.modules]
+[effects.self.modules]
 # prints and reads files
 "main" = ["std::io", "std::fs"]
 # computes, and has no effects
@@ -701,7 +701,7 @@ go = false
 # the test file, which starts a process
 "main_test" = ["std::process"]
 
-[capabilities.deps]
+[effects.deps]
 # every dependency must have an entry below
 entries_required = true
 # no dependency may have more effects than this
@@ -709,7 +709,7 @@ std = ["std::fs", "std::http"]
 # the dependencies whose Go may run
 go = ["lib.example/pg"]
 
-[capabilities.deps.modules]
+[effects.deps.modules]
 # computes, and has no effects
 "lib.example/pricing" = []
 # reads and writes files
@@ -725,13 +725,13 @@ The project's own code may print and use files, and its tests may also start pro
 Suppose an upgrade of `lib.example/reports` starts sending a request each time it saves a report. `nomi run main.nomi` prints this and exits 1 before `main` starts, and `nomi check` and `nomi build` refuse the program in the same words:
 
 ```
-error: lib.example/reports has the effect std::http, and its entry under [capabilities.deps.modules] allows it only std::fs
+error: lib.example/reports has the effect std::http, and its entry under [effects.deps.modules] allows it only std::fs
  --> /work/reports/summary.nomi:9:9
   |
 9 |     _ = http.get(Url"https://stats.example.com/saved")
   |         ^^^^
   = help: reached from `main`; `main` calls `save`
-  = help: add "std::http" to "lib.example/reports" under [capabilities.deps.modules] in nomi.toml, or remove the call
+  = help: add "std::http" to "lib.example/reports" under [effects.deps.modules] in nomi.toml, or remove the call
   = note: your code has the effect std::http in lib.example/reports here: `main` calls `save`: main.nomi:14:5
 ```
 
@@ -739,56 +739,56 @@ error: lib.example/reports has the effect std::http, and its entry under [capabi
 
 #### The keys
 
-`[capabilities.self]` holds the calls written in the project's own files:
+`[effects.self]` holds the calls written in the project's own files:
 
 - `std` is the effects they may have, by std module. The table with no `std` allows no std call.
 - `std_in_tests` is added to `std` for the effects the test cases have.
 - `go` is `true` or `false`: whether the project's own code may bind Go. A binding is allowed or not whichever Go package it binds: Go's standard library, the project's own wrapper package or a third-party package. It is false when left out.
 - `go_in_tests` is `true` or `false`, for bindings only the test cases reach.
-- `entries_required = true` makes every module of the project whose files the program loads have an entry under `[capabilities.self.modules]`. A module with none is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. The key is false when left out.
+- `entries_required = true` makes every module of the project whose files the program loads have an entry under `[effects.self.modules]`. A module with none is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. The key is false when left out.
 
-`[capabilities.self.modules]` gives one of the project's modules an entry, for the calls written in that module's files: a call there must be in its entry, and in `[capabilities.self]`' `std`, with `std_in_tests` for the effects the test cases have. An empty entry allows no effects: the module is pure. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. A module with no entry is held by `[capabilities.self]` alone. The table is under `[capabilities.self]`, so a file with this table and no `std` there allows no std call.
+`[effects.self.modules]` gives one of the project's modules an entry, for the calls written in that module's files: a call there must be in its entry, and in `[effects.self]`' `std`, with `std_in_tests` for the effects the test cases have. An empty entry allows no effects: the module is pure. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. A module with no entry is held by `[effects.self]` alone. The table is under `[effects.self]`, so a file with this table and no `std` there allows no std call.
 
 A key is a module of the project as its own code imports it: the path of its file from the project's root, without `.nomi`, with `::` between directories (spec §14 *Files and modules*). `pricing.nomi` is `pricing`, `reports/daily.nomi` is `reports::daily`, a test file `pricing_test.nomi` is `pricing_test`, and a nested testing module `fs/testing.nomi` is `fs::testing`. A test file is a module of its own and has its own entry. A file under a directory that holds its own `nomi.toml` is another module's, and no key here. A key that names no module of the project is an error at the key, naming the nearest.
 
-`[capabilities.deps]` holds the calls written in the files of every module the program's code comes from other than the project:
+`[effects.deps]` holds the calls written in the files of every module the program's code comes from other than the project:
 
 - `std` is the most effects any dependency may have: a call in a dependency's files must be in it. Left out, there is no such ceiling, and only the entries hold. `std = []` lets no dependency have any effect.
 - `std_in_tests` is added to `std` for the effects the test cases have. It is set only beside `std`.
 - `go` is the dependencies whose Nomi code may bind Go, each by its path as `go.mod` writes it. Left out, no dependency may bind Go. A dependency that `go` lists and that binds no Go is not an error.
 - `go_in_tests` is added to `go` for bindings only the test cases reach.
-- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[capabilities.deps.modules]`, or a `[capabilities.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it runs their code, and not every line of `go.mod`. The key is false when left out.
+- `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[effects.deps.modules]`, or an `[effects.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it runs their code, and not every line of `go.mod`. The key is false when left out.
 
-`[capabilities.deps.modules]` gives a dependency an entry, keyed by its path as `go.mod` writes it, for the calls written in that module's files: a call there must be in its entry, and in `[capabilities.deps]`' `std` when it is set. An empty entry allows no effects. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. The project's own path is not a key here, since `[capabilities.self]` and its entries hold its code.
+`[effects.deps.modules]` gives a dependency an entry, keyed by its path as `go.mod` writes it, for the calls written in that module's files: a call there must be in its entry, and in `[effects.deps]`' `std` when it is set. An empty entry allows no effects. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. The project's own path is not a key here, since `[effects.self]` and its entries hold its code.
 
-A project whose dependencies bind Go refuses their bindings as soon as it has a `[capabilities.deps]` table, until `go` lists those modules.
+A project whose dependencies bind Go refuses their bindings as soon as it has an `[effects.deps]` table, until `go` lists those modules.
 
 #### A dependency's own list
 
-A module the project requires can declare the effects its own code has, in a `[capabilities.self]` table in its own `nomi.toml`, which is the table it is held to when it is built on its own. `nomi capabilities --write`, run in the module, writes it.
+A module the project requires can declare the effects its own code has, in an `[effects.self]` table in its own `nomi.toml`, which is the table it is held to when it is built on its own. `nomi effects --write`, run in the module, writes it.
 
 ```toml
 # the nomi.toml of lib.example/pg
 [module]
 name = "pg"
 
-[capabilities.self]
+[effects.self]
 std = ["std::fs"]
 go = true
 ```
 
-When the project has a `[capabilities.deps]` table too, it holds the module to what the module declared:
+When the project has an `[effects.deps]` table too, it holds the module to what the module declared:
 
-- A call written in the module's files must be in the module's own `std`, in its own entry for the file's module under its `[capabilities.self.modules]` if there is one, in the project's entry for the module if there is one, and in the project's `[capabilities.deps]` `std` when that is set. The lists intersect, so a project entry longer than the module's own is not an error.
+- A call written in the module's files must be in the module's own `std`, in its own entry for the file's module under its `[effects.self.modules]` if there is one, in the project's entry for the module if there is one, and in the project's `[effects.deps]` `std` when that is set. The lists intersect, so a project entry longer than the module's own is not an error.
 - A module that binds Go declares it with `go = true`. If it binds Go and does not, it declares fewer effects than its code has.
-- A module's own `go` never allows anything. The project's `[capabilities.deps]` `go` must list the module too, so the project's `nomi.toml` alone says every effect the program may have.
-- The rest of the module's tables are for its own builds and are not read: its `std_in_tests`, its `go_in_tests`, its `entries_required` and its whole `[capabilities.deps]`.
+- A module's own `go` never allows anything. The project's `[effects.deps]` `go` must list the module too, so the project's `nomi.toml` alone says every effect the program may have.
+- The rest of the module's tables are for its own builds and are not read: its `std_in_tests`, its `go_in_tests`, its `entries_required` and its whole `[effects.deps]`.
 
-A module with no `[capabilities.self]` and no entry in the project is held by the project's `[capabilities.deps]` `std` alone. A project with no `[capabilities.deps]` table does not hold its dependencies, and reads none of their tables.
+A module with no `[effects.self]` and no entry in the project is held by the project's `[effects.deps]` `std` alone. A project with no `[effects.deps]` table does not hold its dependencies, and reads none of their tables.
 
 #### Names
 
-A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `go:` name (Go is allowed by module, not by package), a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[capabilities.self.modules]` that is no module of the project (naming the nearest), and, in `[capabilities.deps]`' `go` or `go_in_tests` or as a key under `[capabilities.deps.modules]`, a module `go.mod` does not require, or the project's own path. A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[capabilities]` is an error that names the two tables.
+A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `go:` name (Go is allowed by module, not by package), a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[effects.self.modules]` that is no module of the project (naming the nearest), and, in `[effects.deps]`' `go` or `go_in_tests` or as a key under `[effects.deps.modules]`, a module `go.mod` does not require, or the project's own path. A name that is allowed and that nothing has is not an error, and neither is a std module whose functions have no effects, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[effects]` is an error that names the two tables.
 
 #### What counts as an effect
 
@@ -823,7 +823,7 @@ A call is named by the std module the code called, not the one that crosses: std
 
 #### What a module is charged for
 
-A call is charged to the module whose file holds it, and a module's list holds only those calls: `[capabilities.self]` the project's, an entry under `[capabilities.self.modules]` its module's files, and `[capabilities.deps]` and its entries the dependencies'. When `pricing` calls a helper in `net::fetch` that sends a request, the request is in `net::fetch`'s file, so `net::fetch`'s entry must allow `std::http`, and `"pricing" = []` still holds. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it.
+A call is charged to the module whose file holds it, and a module's list holds only those calls: `[effects.self]` the project's, an entry under `[effects.self.modules]` its module's files, and `[effects.deps]` and its entries the dependencies'. When `pricing` calls a helper in `net::fetch` that sends a request, the request is in `net::fetch`'s file, so `net::fetch`'s entry must allow `std::http`, and `"pricing" = []` still holds. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it.
 
 #### When it is checked
 
@@ -834,13 +834,13 @@ A call is charged to the module whose file holds it, and a module's list holds o
 The check walks what the program can reach, as `nomi build` does to choose what a build keeps, and counts every call it can reach whether or not a run takes it: a call in a branch that never runs; a function used as a value, whether or not anything calls it; every implementation of an interface function the program calls through the interface; the `Display`, `Debug`, `Equatable` and `Hashable` bodies of each type a value the program displays, inspects, compares or hashes may be or hold, at any depth, and every such body where the value's type does not say what it holds, as an interface value's does not; every hand-written `Debug` body from a test's assertion, whose failure report shows its values; a `once`'s initializer when the program reads it; and the boot. The diagnostic's help line gives the chain from a root, each step in those words.
 
 ```
-error: this module's own code has the effect std::http, and [capabilities.self] allows it only std::io, std::fs
+error: this module's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs
  --> main.nomi:8:10
   |
 8 |     case http.get(Url"https://rates.example.com/today")
   |          ^^^^
   = help: reached from `main`; `main` calls `rates`
-  = help: add "std::http" to std under [capabilities.self] in nomi.toml, or remove the call
+  = help: add "std::http" to std under [effects.self] in nomi.toml, or remove the call
 ```
 
 A call that cannot happen still counts. Allow its name, or move the call out of the code the program reaches: out of a `Display` body, an interface implementation or a function value the program does not need.
@@ -849,57 +849,57 @@ A call that cannot happen still counts. Allow its name, or move the call out of 
 
 Each refusal names the module and the table whose list does not allow the call, and its help names the key to add to:
 
-- A call in the project's own files over `[capabilities.self]`: `this module's own code has the effect std::http, and [capabilities.self] allows it only std::io, std::fs`, and `add "std::http" to std under [capabilities.self] in nomi.toml`. A test's call is `this module's tests have the effect ...`, and the help names `std_in_tests`. A list with no names says `allows it no effects`.
-- A call in one of the project's modules over its entry: `` `pricing` has the effect std::http, and its entry under [capabilities.self.modules] allows it no effects ``, and `add "std::http" to "pricing" under [capabilities.self.modules] in nomi.toml`. When `[capabilities.self]`' `std` does not allow it either, a help line says `std under [capabilities.self] does not allow std::http either`, and the help adds `and to std under [capabilities.self]`.
-- A call in a dependency's files over its entry: `lib.example/reports has the effect std::http, and its entry under [capabilities.deps.modules] allows it only std::fs`, and `add "std::http" to "lib.example/reports" under [capabilities.deps.modules] in nomi.toml`. When the ceiling does not allow it either, a help line says `std under [capabilities.deps] does not allow std::http either`, and the help adds `and to std under [capabilities.deps]`.
-- A call in a dependency's files over the ceiling: `lib.example/fetch has the effect std::net, and [capabilities.deps] allows dependencies only std::fs, std::http`, and `add "std::net" to std under [capabilities.deps] in nomi.toml`, or `std_in_tests` for a test's call.
-- The project's own Go binding: `this module's own code binds Go through go:strings, and [capabilities.self] does not let it bind Go`, and `set go = true under [capabilities.self] in nomi.toml`, or `go_in_tests` when only the tests reach it.
+- A call in the project's own files over `[effects.self]`: `this module's own code has the effect std::http, and [effects.self] allows it only std::io, std::fs`, and `add "std::http" to std under [effects.self] in nomi.toml`. A test's call is `this module's tests have the effect ...`, and the help names `std_in_tests`. A list with no names says `allows it no effects`.
+- A call in one of the project's modules over its entry: `` `pricing` has the effect std::http, and its entry under [effects.self.modules] allows it no effects ``, and `add "std::http" to "pricing" under [effects.self.modules] in nomi.toml`. When `[effects.self]`' `std` does not allow it either, a help line says `std under [effects.self] does not allow std::http either`, and the help adds `and to std under [effects.self]`.
+- A call in a dependency's files over its entry: `lib.example/reports has the effect std::http, and its entry under [effects.deps.modules] allows it only std::fs`, and `add "std::http" to "lib.example/reports" under [effects.deps.modules] in nomi.toml`. When the ceiling does not allow it either, a help line says `std under [effects.deps] does not allow std::http either`, and the help adds `and to std under [effects.deps]`.
+- A call in a dependency's files over the ceiling: `lib.example/fetch has the effect std::net, and [effects.deps] allows dependencies only std::fs, std::http`, and `add "std::net" to std under [effects.deps] in nomi.toml`, or `std_in_tests` for a test's call.
+- The project's own Go binding: `this module's own code binds Go through go:strings, and [effects.self] does not let it bind Go`, and `set go = true under [effects.self] in nomi.toml`, or `go_in_tests` when only the tests reach it.
 
 A refused call in a dependency's files is one error, at the call, and it ends with a note at the place in the project's own code that leads there: the last step out of the project's files on the way, a call, a function used as a value, a call through an interface or a value displayed, in the words the help's chain uses. When several places lead there, the note names the first and counts the rest; `--all-calls`, `--format json`'s `related` and the editor give each. The editor marks each place in the project's file with the refusal and offers the same quick fix there, and the mark's related location is the dependency's call.
 
 A dependency's refused Go binding is reported at the binding, naming the module and the package:
 
 ```
-error: lib.example/pg binds Go through go:lib.example/pg/goside, and [capabilities.deps] lets no dependency bind Go
+error: lib.example/pg binds Go through go:lib.example/pg/goside, and [effects.deps] lets no dependency bind Go
  --> /work/pg/db.nomi:6:8
   |
 6 | pub fn connect(url: String) -> String go goside.Connect
   |        ^^^^^^^
   = help: reached from `main`; `main` calls `config`; `config` calls `connect`
-  = help: add "lib.example/pg" to go under [capabilities.deps] in nomi.toml, or remove the call
+  = help: add "lib.example/pg" to go under [effects.deps] in nomi.toml, or remove the call
   = note: your code reaches lib.example/pg's Go binding go:lib.example/pg/goside here: `config` calls `connect`: main.nomi:9:5
 ```
 
-When `go` lists other dependencies, the headline says `[capabilities.deps] lets only lib.example/fetch bind Go`. When only the tests reach the binding, the help names `go_in_tests`.
+When `go` lists other dependencies, the headline says `[effects.deps] lets only lib.example/fetch bind Go`. When only the tests reach the binding, the help names `go_in_tests`.
 
-`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.modules`; the module whose files hold the call, the project's own module path for its own files and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","example.com/app","std::io","std::fs"]`. For a Go binding the name is `go:` and the package, and what the list allows is each dependency `[capabilities.deps]` lets bind Go, none for `[capabilities.self]`: `"args":["go:lib.example/pg/goside","deps","lib.example/pg"]`. Its `fix` adds what the help says to add to each list the call is over, or sets the flag, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
+`nomi check --format json` gives each such diagnostic the code `effect-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.modules`; the module whose files hold the call, the project's own module path for its own files and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","example.com/app","std::io","std::fs"]`. For a Go binding the name is `go:` and the package, and what the list allows is each dependency `[effects.deps]` lets bind Go, none for `[effects.self]`: `"args":["go:lib.example/pg/goside","deps","lib.example/pg"]`. Its `fix` adds what the help says to add to each list the call is over, or sets the flag, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
 
-A call over the `[capabilities.self]` a dependency declares in its own `nomi.toml` has the code `capability-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds, none for a Go binding. Over its own entry for the file's module under its `[capabilities.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` lib.example/pricing's `calc` has the effect std::fs, and its entry under the module's own [capabilities.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[capabilities.deps]`, and the help names the others it is over.
+A call over the `[effects.self]` a dependency declares in its own `nomi.toml` has the code `effect-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds, none for a Go binding. Over its own entry for the file's module under its `[effects.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` lib.example/pricing's `calc` has the effect std::fs, and its entry under the module's own [effects.self.modules] allows it no effects ``. The module declares fewer effects than its code has, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[effects.deps]`, and the help names the others it is over.
 
 ```
-error: lib.example/pricing has the effect std::fs, and its own [capabilities.self] allows it only std::io
+error: lib.example/pricing has the effect std::fs, and its own [effects.self] allows it only std::io
  --> /work/pricing/calc.nomi:5:9
   |
 5 |     _ = fs.read_text("rates.txt")
   |         ^^
   = help: reached from `main`; `main` calls `total`
-  = help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add "std::fs" to "lib.example/pricing" under [capabilities.deps.modules]
-  = help: lib.example/pricing declares fewer effects than its code has, and the fix is in that module: add "std::fs" to std under [capabilities.self] in /work/pricing/nomi.toml, or remove the call
+  = help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add "std::fs" to "lib.example/pricing" under [effects.deps.modules]
+  = help: lib.example/pricing declares fewer effects than its code has, and the fix is in that module: add "std::fs" to std under [effects.self] in /work/pricing/nomi.toml, or remove the call
   = note: your code has the effect std::fs in lib.example/pricing here: `main` calls `total`: main.nomi:11:20
 ```
 
 #### A host's own list
 
-A Go program that loads Nomi with the `vmhost` package holds it to a list with `vmhost.WithCapabilities`, whose names are those of a std list, plus `host:<key>` for a function the Go program's own host tables answer. With no names the program may have no effects. A host's list holds the whole program it loads, its own code and its dependencies' alike. With it, a Go binding is refused unless `vmhost.WithGo` lists the module that binds it; the program's own module is its `go.mod`'s module path, else its `[module].name`, else its entry's name, which for `vmhost.LoadSource("rule", src)` is `rule`. `vmhost.WithGo` alone holds only Go bindings. A `go:` name passed to `vmhost.WithCapabilities` is an error that points at `vmhost.WithGo`.
+A Go program that loads Nomi with the `vmhost` package holds it to a list with `vmhost.WithEffects`, whose names are those of a std list, plus `host:<key>` for a function the Go program's own host tables answer. With no names the program may have no effects. A host's list holds the whole program it loads, its own code and its dependencies' alike. With it, a Go binding is refused unless `vmhost.WithGo` lists the module that binds it; the program's own module is its `go.mod`'s module path, else its `[module].name`, else its entry's name, which for `vmhost.LoadSource("rule", src)` is `rule`. `vmhost.WithGo` alone holds only Go bindings. A `go:` name passed to `vmhost.WithEffects` is an error that points at `vmhost.WithGo`.
 
 ```go
-p, err := vmhost.LoadSource("rule", src, vmhost.WithCapabilities())
+p, err := vmhost.LoadSource("rule", src, vmhost.WithEffects())
 rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
 ```
 
-The load refuses a program that has more effects from anything the Go program can run: `main`, the boot, every function the entry file declares (`Call` may call any of them) and the test cases. The error is a `*vmhost.CapabilityError`, whose text is the diagnostics above, in the words `the host allows no effects` or `the host lets no module bind Go`, and whose `Calls` hold each call's name, site and chain. `Run`, `Test` and `Call` hold the program again, and the project's own `nomi.toml` tables apply too. The list does not confine what it cannot see: the files `vmhost.WithFileSystem` gives the program, the Go program's own host functions once allowed, what a Go binding does inside, a nested program `std::compiler` runs once that is allowed, and time and memory, which `vmhost.WithStop` and the contexts passed to `Run` and `Call` bound.
+The load refuses a program that has more effects from anything the Go program can run: `main`, the boot, every function the entry file declares (`Call` may call any of them) and the test cases. The error is a `*vmhost.EffectError`, whose text is the diagnostics above, in the words `the host allows no effects` or `the host lets no module bind Go`, and whose `Calls` hold each call's name, site and chain. `Run`, `Test` and `Call` hold the program again, and the project's own `nomi.toml` tables apply too. The list does not confine what it cannot see: the files `vmhost.WithFileSystem` gives the program, the Go program's own host functions once allowed, what a Go binding does inside, a nested program `std::compiler` runs once that is allowed, and time and memory, which `vmhost.WithStop` and the contexts passed to `Run` and `Call` bound.
 
-A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithCapabilities`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A compiled program records no Go import path, so there a Go binding is named by its key, `host:<key>`, and a `go:` name is an error. A std name that is no std module is an error that names the nearest, as in `nomi.toml`. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
+A Go program that runs `.nomic` files with the `vmrunner` package, which links no compiler, holds each to a list with `vmrunner.WithEffects`, and a JavaScript or other WASI host passes the lists to the reactor in `nomi_load_with`'s `"std"` and `"host"` ([Calling exported functions](#calling-exported-functions)). Both hold the program from `main`, the boot and every exported function, with the names and the walk above, and refuse it at the load in the same words, at the file and line the program was built from. A compiled program records no Go import path, so there a Go binding is named by its key, `host:<key>`, and a `go:` name is an error. A std name that is no std module is an error that names the nearest, as in `nomi.toml`. `vmrunner.WithStop` and the context passed to `Instance.Call` and `Instance.Main` bound the time a load and a call run, and the reactor's `"timeout_ms"` does the same.
 
 ### Project mode
 
@@ -1077,9 +1077,9 @@ which the project commits; nobody edits `go.mod` by hand.
   names it. `GOPROXY=off` refuses module downloads the same way.
 
 `nomi add` and `nomi update` then print the effects each Nomi module they
-added or moved has, from its own files, as `nomi capabilities` prints them
+added or moved has, from its own files, as `nomi effects` prints them
 under `modules`
-([The effects a program has](#the-effects-a-program-has-nomi-capabilities)):
+([The effects a program has](#the-effects-a-program-has-nomi-effects)):
 its std modules, `binds Go`, or `no effects`. A module no file imports yet
 has no effects in this program and is `not imported yet`. `nomi update`
 adds what changed from the old version, one line each: `now also has the
@@ -1093,22 +1093,22 @@ modules
   example.com/fetch
     std::fs
 
-wrote "example.com/fetch" = ["std::fs"] under [capabilities.deps.modules] in nomi.toml
-nomi.toml's [capabilities] tables allow every effect the program has
+wrote "example.com/fetch" = ["std::fs"] under [effects.deps.modules] in nomi.toml
+nomi.toml's [effects] tables allow every effect the program has
 ```
 
-When `nomi.toml` has `[capabilities]` tables
-([Capability lists](#capability-lists)), the last line says whether the
+When `nomi.toml` has `[effects]` tables
+([Effects lists](#effects-lists)), the last line says whether the
 tables allow every call the program reaches, or how many calls `nomi
-check` refuses. When `[capabilities.deps]` sets `entries_required = true`,
+check` refuses. When `[effects.deps]` sets `entries_required = true`,
 `nomi add` writes the added module's entry under
-`[capabilities.deps.modules]`, the tightest one, and says so; a module no
-file imports yet gets its entry from `nomi capabilities --write` once one
-does. A module that binds Go is not added to `[capabilities.deps]`' `go`,
+`[effects.deps.modules]`, the tightest one, and says so; a module no
+file imports yet gets its entry from `nomi effects --write` once one
+does. A module that binds Go is not added to `[effects.deps]`' `go`,
 since letting its Go run is your decision: `nomi add` says that it binds
 Go and what to add, and `nomi add --allow-go` adds it to `go`, or to
 `go_in_tests` when only the tests reach its bindings. With no
-`[capabilities.deps]` table `nomi add` writes nothing to `nomi.toml`, and
+`[effects.deps]` table `nomi add` writes nothing to `nomi.toml`, and
 with no tables the reach is all they print. If the program does not check, they print
 one line saying so in place of the reach, and the add or update stands.
 
@@ -1685,7 +1685,7 @@ The walk counts a call in a branch the program never takes, so `--allow-unsuppor
 
 A project with Go bindings is checked the same way, over the std calls it reaches. A Go binding itself carries no class: what a bound Go function does is opaque to the compiler, and whether its package builds for the target is for Go to decide (above). A bound function that reads a file in a `js/wasm` module reaches Go's in-memory file system there, as std::fs's calls do.
 
-A class is about what a target can do. What a project lets its program reach, on any target, is a [capability list](#capability-lists).
+A class is about what a target can do. What a project lets its program reach, on any target, is an [effects list](#effects-lists).
 
 `nomi build --web` of a program that reaches `files` prints one line, `` nomi build --web: this program uses files; in the browser it sees only the files run's "files" option gives it ``.
 
@@ -1969,7 +1969,7 @@ not take is an error result naming it: `` nomi_load_with has no option
 "allow"; its options are "std", "host" and "timeout_ms" ``.
 
 - `"std"` (`nomi_load_with`): the effects the program may have, named
-  as a [capability list](#capability-lists)'s `std` names them (`std::io`, `std::fs`, `std::startup`). An empty array allows
+  as an [effects list](#effects-lists)'s `std` names them (`std::io`, `std::fs`, `std::startup`). An empty array allows
   no effects; without the key these calls are not held. The load refuses,
   before the program runs anything, a program that has an effect
   the names do not allow from `main`, the boot or any exported function.
@@ -2137,7 +2137,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). Programs read it from `startup.env`. |
 | `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colours diagnostics and test reports even into a pipe; `never` (or `0`, `false`, `no`) never colours them. Otherwise `NO_COLOR` or `TERM=dumb` turns colour off, `CLICOLOR_FORCE` turns it on, and colour goes only to a terminal. |
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
-| `NOMI_ALL_CALLS` | Any value prints every call `[capabilities]` lists refuse, not the first of each name, as `--all-calls` does ([Capability lists](#capability-lists)). |
+| `NOMI_ALL_CALLS` | Any value prints every call `[effects]` lists refuse, not the first of each name, as `--all-calls` does ([Effects lists](#effects-lists)). |
 | `NOMI_DEBUG_LOWERING` | For work on the compiler. Any value but `0` adds the compiler's own reason to each "not supported yet" error ([When code cannot run yet](#when-code-cannot-run-yet)). |
 | `NOMI_GO` | The `go` command, or a Go root, that builds Go bindings, ahead of the `go` on `PATH` and the downloaded toolchain ([The Go toolchain](#the-go-toolchain)). |
 | `NOMI_GO_DOWNLOAD_URL` | Where the managed Go toolchain is downloaded from, in place of `https://go.dev/dl/`. |
@@ -2181,47 +2181,47 @@ file the errors `nomi check` reports there, each at its line: an unknown
 table or key, a list name of the wrong form or listed twice, a std name
 that is no std module with the nearest one, a module `go.mod` does not
 require or the project's own path among the dependencies, a key under
-`[capabilities.self.modules]` that is no module of the project with the
+`[effects.self.modules]` that is no module of the project with the
 nearest one, and `entries_required` naming a module with no entry. The
 errors that need the program, such as a dependency with no entry, come
 from the programs of the Nomi files you have open. Inside every std list
 (`std` and `std_in_tests` in either table, and an entry under
-`[capabilities.self.modules]` or `[capabilities.deps.modules]`), completion
-offers the std modules. Inside `[capabilities.deps]`' `go` and
+`[effects.self.modules]` or `[effects.deps.modules]`), completion
+offers the std modules. Inside `[effects.deps]`' `go` and
 `go_in_tests` it offers the dependencies whose code binds Go. As a key
-under `[capabilities.self.modules]` it offers each module of the project,
-and under `[capabilities.deps.modules]` each dependency, with its whole
+under `[effects.self.modules]` it offers each module of the project,
+and under `[effects.deps.modules]` each dependency, with its whole
 entry, the effects its own files have, written as the fix for a missing
 entry writes it: `"lib.example/pg" = ["std::fs"]`. The keys are the modules the
 programs load files from, as `entries_required` counts them, and one the
 list or table already names is not offered. These come from the effects the
 project's programs have, so they wait for every program to check. Hover
 on a std name in a list shows the calls that list holds it for, as `nomi
-capabilities --why` prints them, up to ten and a count of the rest: the
-project's own calls under `[capabilities.self]`, the dependencies' under
-`[capabilities.deps]`, and the module's own under its entry. A name none
+effects --why` prints them, up to ten and a count of the rest: the
+project's own calls under `[effects.self]`, the dependencies' under
+`[effects.deps]`, and the module's own under its entry. A name none
 of them has says so, and find references lists the same calls. A
-std name that `nomi capabilities --check` reports unused is a hint at the
+std name that `nomi effects --check` reports unused is a hint at the
 name, saying why: nothing the list is for has the effect, only the tests
 have it, or `std` already allows it to the tests. Its quick fix takes the
 name out, or moves it to `std_in_tests` when only the tests have it.
 Hover on a dependency's path, in `go` and `go_in_tests`, or on a key under
-`[capabilities.self.modules]` or `[capabilities.deps.modules]`, shows the
+`[effects.self.modules]` or `[effects.deps.modules]`, shows the
 effects that module's own files have, as `nomi add` prints them. These come from
 every program `nomi check` checks in the project, as the Nomi files are
 saved, and wait for each of them to check. A module `entries_required`
 finds with no entry has a quick fix that writes its entry with the
 effects it has, as `nomi add` writes a dependency's. On a call
-`nomi.toml`'s tables do not allow ([Capability lists](#capability-lists)),
+`nomi.toml`'s tables do not allow ([Effects lists](#effects-lists)),
 the quick fix edits the key its help names: "Allow std::http for this
-module in nomi.toml" adds to `[capabilities.self]`' `std`, "Allow std::http
+module in nomi.toml" adds to `[effects.self]`' `std`, "Allow std::http
 for pricing in nomi.toml" to the entry of the project's module `pricing`,
 "Allow std::http for lib.example/fetch in nomi.toml" to the dependency's
 entry, each to its table's `std` too when the call is over both, "Allow std::fs
 for dependencies in nomi.toml" to that `std` alone, "Allow lib.example/pg
 to bind Go in nomi.toml" to its `go`, and "Allow this module to bind Go in
-nomi.toml" sets `[capabilities.self]`' `go = true`; each keeps the file's
-comments as `nomi capabilities --write` does. The diagnostic clears once the edit is in the editor, before it is
+nomi.toml" sets `[effects.self]`' `go = true`; each keeps the file's
+comments as `nomi effects --write` does. The diagnostic clears once the edit is in the editor, before it is
 saved. A call over a dependency's own list has no such fix, since the edit
 is in that module. A refused call in a dependency's file is marked in the
 file being checked at each of its calls that leads there, the places the
@@ -2250,11 +2250,11 @@ implicit:
 - a typed literal (`Html"<p>${name}</p>"`) says what type it is, that it
   is not a `String`, what builds it and what each `${}` takes, and a hover
   on a slot's expression ends with what that slot takes;
-- a call that has an effect ([Capability lists](#capability-lists)) ends
+- a call that has an effect ([Effects lists](#effects-lists)) ends
   with the effect it has and whether `nomi.toml` allows it, naming the
   table: "Has effects: `std::http`, which `nomi.toml` allows in
-  `[capabilities.self]`", "Has effects: `std::fs`, which `nomi.toml`
-  allows in `[capabilities.deps]` and in the entry for
+  `[effects.self]`", "Has effects: `std::fs`, which `nomi.toml`
+  allows in `[effects.deps]` and in the entry for
   `lib.example/pricing`", "Has effects: `std::fs`, which no table in
   `nomi.toml` holds", or on a Go binding's declaration "Binds Go:
   `go:lib.example/pg/goside`";
@@ -2262,9 +2262,9 @@ implicit:
   call of it, ends with the effects it can have. One effect is said in
   full, through the functions on the way: "Has effects: `std::fs`
   through `read_settings`, which `nomi.toml` allows in
-  `[capabilities.self]`". Several are kept short: each one the lists
+  `[effects.self]`". Several are kept short: each one the lists
   refuse is said in full, four at most, and the rest follow in one line
-  by name, "Also has effects: `std::fs`, `std::io`"; `nomi capabilities --why`
+  by name, "Also has effects: `std::fs`, `std::io`"; `nomi effects --why`
   has the way to each. A call through an interface counts every
   implementation, as the check does. A generic function's name holds the
   effects any of its instances has, and a call of it those of that call's
@@ -2386,7 +2386,7 @@ test `--line` would select, as `nomi run` and `nomi test` run them.
   `Account.deposit`, `Display.to_string for Card`), as code calls it
   (`Card.to_string`), `Display.to_string` for every impl, or file-qualified,
   and stop at its first statement in every instance of a generic function.
-  The call stack, profiles, effect messages and capability reports name an
+  The call stack, profiles, effect messages and `nomi effects` name an
   impl's function by its interface and the type it is for,
   `Display.to_string for Card`, and an inherent one as `Card.total`.
 - **Exception stops.** A trap, a failed assertion and an `Err` returned from

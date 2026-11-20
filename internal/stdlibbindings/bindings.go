@@ -36,7 +36,7 @@ type Binding struct {
 	// invariant (a DateTime's zone loads); unset on the other Funcs rows,
 	// whose adapters recover.
 	PanicsPropagate bool
-	// Class is the capability the function needs from the target it runs on
+	// Class is the effect the function needs from the target it runs on
 	// (ClassFiles), or "" for one every target has. `nomi build` refuses a
 	// target that lacks a class the program reaches (Classes).
 	Class string
@@ -65,8 +65,8 @@ type Binding struct {
 	Unbounded bool
 	// Held marks a function that acts only through a value its operand
 	// already holds (a Reader, a Writer, a File, a connection, a request,
-	// a process, a fake, a token reader), whose effect a capability list
-	// names where the value was made. A capability list names no call to
+	// a process, a fake, a token reader), whose effect an effects list
+	// names where the value was made. An effects list names no call to
 	// it (package doc, "Effects and World"). It is still an effect: the
 	// evaluations that refuse effects refuse it. A Held row is not Pure
 	// and is Inside (TestEveryRowDecidesItsWorld).
@@ -81,7 +81,7 @@ type Binding struct {
 
 // World is whether a host function acts on, or reads from, something
 // outside the machine (package doc, "Effects and World"): a build fact,
-// which decides what a target can run, not what a capability list names.
+// which decides what a target can run, not what an effects list names.
 // The zero value is no decision.
 type World uint8
 

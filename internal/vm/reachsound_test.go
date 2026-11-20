@@ -17,7 +17,7 @@ import (
 // to what the machine runs: every function a run enters is in the set the
 // walk reaches from the roots that run started from. A built image keeps
 // only that set (vm.PruneImage), the pre-run check names a missing body
-// only within it (Machine.Unretained), and the capability lists and target
+// only within it (Machine.Unretained), and the effects lists and target
 // checks read only the calls in it, so a function the walk misses is one a
 // built program cannot call and an effect call no list holds.
 //

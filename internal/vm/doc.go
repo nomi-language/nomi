@@ -349,7 +349,7 @@
 // is the same on every walk (TestReach_TheWalkIsTheSameEveryTime). A
 // built image keeps only what it reaches (PruneImage), the
 // pre-run check names a missing body within it (Machine.Unretained), and
-// capability lists and target checks read the calls in it. A capability
+// effects lists and target checks read the calls in it. An effect
 // list names every crossing that is neither pure nor held (effects.go,
 // listedCrossing): a held crossing (`intrinsic.held`, `Binding.Held`) acts
 // only through a value its operand already holds, a Reader, a channel end
@@ -371,7 +371,7 @@
 // which `go generate ./internal/stdlibadapters` carries into the
 // generated `stdlibadapters.Pure`. Every other crossing is an effect: the
 // tables WithHosts adds (std/compiler's hosts, a project's `go` bindings)
-// and what WithHostLookup answers. A held crossing, which a capability
+// and what WithHostLookup answers. A held crossing, which an effect
 // list does not name, is an effect here. Cost is not purity: a pure crossing
 // whose one call costs more as an operand's value grows, rather than its
 // size, is also marked `Binding.Unbounded` (`stdlibadapters.Unbounded`;
@@ -383,7 +383,7 @@
 // replacing one with `with`, is no effect: the field is an input the
 // caller did not write. The walk reports each field read or replaced apart
 // (`Effects.AppFields`, appFieldOf, which EffectWalk.Uses spreads back
-// along the capability walk's edges for an editor's hover),
+// along the effect walk's edges for an editor's hover),
 // since code run with no app (a rule, a literal, an editor's evaluation)
 // has none to read; a debugger's evaluation reads the app of the frame it
 // stopped in (rt.WithAppOf). A debug machine reads the
@@ -393,7 +393,7 @@
 // declarations.
 //
 // Effect is also the word a user reads: a function is pure, or it has
-// effects, and a capability list names the effects a program has
+// effects, and an effects list names the effects a program has
 // (effects.go), as an editor's hover and the stdlib reference say them.
 // An intrinsic's `world`, like a std row's World, is a build fact, never
 // shown as such: whether a crossing acts outside the machine, which

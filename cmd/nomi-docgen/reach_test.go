@@ -42,8 +42,8 @@ func referenceEntries(page string) []referenceEntry {
 }
 
 // A function a call to which has an effect carries a line under its
-// signature naming the std module a capability list must allow for it,
-// the name a capability error gives. A host function with an effect is
+// signature naming the std module an effects list must allow for it,
+// the name a refusal gives. A host function with an effect is
 // one; so is a function written in Nomi whose walk reaches one
 // (`fs.exists` calls fs's host `metadata`, `Seed.from_os` random's
 // `os_state`); a function whose walk reaches none carries no line.
@@ -76,12 +76,12 @@ func TestReferenceMarksFunctionsWithEffects(t *testing.T) {
 		if !found {
 			t.Errorf("std::%s: no entry for %s.%s on its page", tc.module, tc.owner, tc.name)
 		}
-		overview := strings.Contains(page, "[capability lists]("+capabilityListsLink+")")
+		overview := strings.Contains(page, "[effects lists]("+effectListsLink+")")
 		if want := tc.effect != ""; want && !overview {
 			t.Errorf("std::%s: its overview does not say its functions have effects", tc.module)
 		}
 	}
-	if page := renderModuleWithLinks(lib, "strings", nil); strings.Contains(page, "nomi-ref-reach") || strings.Contains(page, capabilityListsLink) {
+	if page := renderModuleWithLinks(lib, "strings", nil); strings.Contains(page, "nomi-ref-reach") || strings.Contains(page, effectListsLink) {
 		t.Errorf("std::strings: a function is marked as having effects, but none of strings' functions has")
 	}
 }
@@ -115,7 +115,7 @@ func TestReferenceMarksEveryFunctionOfTheToolingEffectTable(t *testing.T) {
 		entries, ok := pages[module]
 		if !ok {
 			page := renderModuleWithLinks(lib, strings.ReplaceAll(module, "::", "/"), nil)
-			if !strings.Contains(page, "[capability lists]("+capabilityListsLink+")") {
+			if !strings.Contains(page, "[effects lists]("+effectListsLink+")") {
 				t.Errorf("std::%s: its overview does not say its functions have effects", module)
 			}
 			entries = referenceEntries(page)

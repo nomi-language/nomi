@@ -138,7 +138,7 @@ type decoderCall struct {
 func TestEffects_DecodersOfPlainValuesHaveNone(t *testing.T) {
 	dir := t.TempDir()
 	writeFiles(t, dir, map[string]string{
-		"nomi.toml":     "[module]\nname = \"app\"\n\n[capabilities.self]\nstd = []\n",
+		"nomi.toml":     "[module]\nname = \"app\"\n\n[effects.self]\nstd = []\n",
 		"decoders.nomi": decoders.src,
 	})
 	p, err := vmhost.Load(filepath.Join(dir, "decoders.nomi"))
@@ -147,7 +147,7 @@ func TestEffects_DecodersOfPlainValuesHaveNone(t *testing.T) {
 	}
 	for _, c := range decoders.calls {
 		v, err := p.Call(context.Background(), c.fn, c.args...)
-		var ce *vmhost.CapabilityError
+		var ce *vmhost.EffectError
 		switch {
 		case errors.As(err, &ce):
 			t.Errorf("%s has an effect: %v", c.fn, err)

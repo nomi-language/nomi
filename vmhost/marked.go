@@ -47,7 +47,7 @@ import (
 // whether any file declares tests.
 //
 // A block is loaded for its run and its tests at once, so the load holds
-// it to its nomi.toml's [capabilities] lists as `nomi check` does
+// it to its nomi.toml's [effects] lists as `nomi check` does
 // (checkedRoots): main, the boot and the exports to std and go, and each
 // test file's cases to those with std_in_tests and go_in_tests. A block
 // over its lists fails
@@ -139,13 +139,13 @@ func ReachedMarked(src, dir string, opts ...Option) ([]ReachedCall, error) {
 	return calls, nil
 }
 
-// held is a block's program once its nomi.toml's [capabilities] lists
+// held is a block's program once its nomi.toml's [effects] lists
 // allow what its run and its tests reach (LoadMarked).
 func held(p *Program, err error) (*Program, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := p.capabilityError(p.checkedRoots()...); err != nil {
+	if err := p.effectError(p.checkedRoots()...); err != nil {
 		return nil, err
 	}
 	return p, nil

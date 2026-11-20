@@ -2,7 +2,7 @@ package stdlibbindings
 
 import "testing"
 
-// Every row is exactly one of Pure, Held, or an effect a capability list
+// Every row is exactly one of Pure, Held, or an effect an effects list
 // names, and every row that is not Pure decides whether a call to it acts
 // outside the machine (World): a Pure row is inside by being Pure, a Held row is Inside,
 // and every other row says Inside or Outside. There is no default, so a new

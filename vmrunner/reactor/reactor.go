@@ -25,7 +25,7 @@
 // silently ignoring them.
 //
 //   - "std" (nomi_load_with): an array of std names (`std::io`,
-//     `std::startup`), held as vmrunner.WithCapabilities holds a program:
+//     `std::startup`), held as vmrunner.WithEffects holds a program:
 //     the load refuses a program that reaches an effect call other than a
 //     host function that the names do not allow, from main, the boot or
 //     any exported function, before it runs anything. An empty array

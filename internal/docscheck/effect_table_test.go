@@ -13,9 +13,9 @@ import (
 	"github.com/nomi-language/nomi/internal/vm"
 )
 
-// effectTableHeader opens the table in docs/tooling.md's "Capability
+// effectTableHeader opens the table in docs/tooling.md's "Effect
 // lists" that names, for each std module, its functions a call to which
-// has an effect a capability list names.
+// has an effect an effects list names.
 const effectTableHeader = "| Module | Functions with effects |"
 
 // effectRows is that table as the code has it: each std module that

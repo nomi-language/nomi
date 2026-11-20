@@ -205,7 +205,7 @@ func nomiLoad(ptr unsafe.Pointer, size int32) uint64 {
 
 // nomiLoadWith is nomiLoad with options, a JSON object: "std" holds the
 // program to a list of std names and "host" its host functions to a list
-// of keys (vmrunner.WithCapabilitiesFrom), and "timeout_ms"
+// of keys (vmrunner.WithEffectsFrom), and "timeout_ms"
 // bounds the boot and is every later call's bound. Options for an embedded
 // program that an earlier call already booted are refused.
 //
@@ -240,7 +240,7 @@ func load(ptr unsafe.Pointer, size int32, optsPtr unsafe.Pointer, optsLen int32)
 	}
 	var with []vmrunner.Option
 	if opts.std != nil || opts.host != nil {
-		with = append(with, vmrunner.WithCapabilitiesFrom(stdVia, opts.std, hostVia, opts.host))
+		with = append(with, vmrunner.WithEffectsFrom(stdVia, opts.std, hostVia, opts.host))
 	}
 	ctx, cancel := bound(opts.timeout)
 	defer cancel()

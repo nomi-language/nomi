@@ -12,9 +12,9 @@ import (
 )
 
 // EFFECTS: the effects a program has, each named by the std module its own
-// code called, which a capability list names.
+// code called, which an effects list names.
 //
-// A capability list names every effect but two kinds of crossing. A pure
+// An effects list names every effect but two kinds of crossing. A pure
 // crossing has none. A held crossing acts only through a value its operand
 // already holds (a Reader, a channel end, a task, a fake run on the frame),
 // and the list names the effect where that value was made: reading a file
@@ -66,7 +66,7 @@ import (
 // a project's own, last steps out of itself toward that call
 // (EffectWalk.Leads), which a refusal of a call in a dependency's file
 // names in the project's code, and the same pass from every holder turns
-// the edges from the walk's roots into the call tree `nomi capabilities
+// the edges from the walk's roots into the call tree `nomi effects
 // --tree` prints (EffectWalk.Tree).
 
 // world says whether a crossing acts outside the machine, the build fact a
@@ -179,8 +179,8 @@ func stdImportName(path string) string {
 	return strings.ReplaceAll(path, "/", "::")
 }
 
-// listedCrossing is whether the crossing named key is an effect a
-// capability list names, neither pure nor held, and the std module that
+// listedCrossing is whether the crossing named key is an effect an
+// effects list names, neither pure nor held, and the std module that
 // declares it as an import names it after `std::`, or "" when no std
 // module does. other answers a key neither an intrinsic nor a std row
 // does; nil, or one it answers with no std module, is a crossing into Go a
@@ -199,7 +199,7 @@ func (m *Machine) listedCrossing(key string, other func(key string) (listed bool
 	return true, ""
 }
 
-// EffectCrossings is every crossing a machine binds that a capability
+// EffectCrossings is every crossing a machine binds that an effect
 // list names, by key, with the std module that declares it as an import
 // names it after `std::` (listedCrossing): the VM's intrinsics and the std
 // binding rows neither pure nor held. std/compiler's hosts, which vmhost

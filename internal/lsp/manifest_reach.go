@@ -19,14 +19,14 @@ import (
 
 // THE EFFECTS A PROJECT'S PROGRAMS HAVE, IN ITS NOMI.TOML.
 //
-// A name in nomi.toml's capability lists is answered from the effects the
+// A name in nomi.toml's effects lists is answered from the effects the
 // programs `nomi check` checks in the project have, worked out as `nomi
-// capabilities` works them out (frontend.CheckedFiles, vmhost.ReachedAll):
+// effects` works them out (frontend.CheckedFiles, vmhost.ReachedAll):
 // from the Nomi files as they are on disk, with the editor's text of
 // nomi.toml. Hover on a std name shows the calls that need it, as `nomi
-// capabilities --why` prints them, and references answer those calls.
+// effects --why` prints them, and references answer those calls.
 // A std name that nothing a list holds has, the name `nomi
-// capabilities --check` reports unused (vmhost.HeldChanges), is a hint at
+// effects --check` reports unused (vmhost.HeldChanges), is a hint at
 // the name in each open nomi.toml, with a fix that takes it out
 // (unusedHints). The answer is worked out once per project and kept until
 // a nomi.toml or a Nomi file changes (projectReaches.changed), which
@@ -117,7 +117,7 @@ func (s *Server) publishUnused(uri string, seq int) {
 
 // unusedHints are the hints in text, the nomi.toml at path, r being what
 // its project's programs reach: one at each std name a list holds that
-// `nomi capabilities --check` reports unused (vmhost.HeldChanges), saying
+// `nomi effects --check` reports unused (vmhost.HeldChanges), saying
 // why (unusedName), and the fix of each, which writes the tables without
 // it; none for no r or a text that does not parse.
 func unusedHints(r *vmhost.Reach, path, text string) ([]protocol.Diagnostic, []parser.ParseError) {
@@ -126,20 +126,20 @@ func unusedHints(r *vmhost.Reach, path, text string) ([]protocol.Diagnostic, []p
 	}
 	data := []byte(text)
 	m, err := analysis.ParseManifestIn(filepath.Dir(path), data)
-	if err != nil || m.Capabilities == nil {
+	if err != nil || m.Effects == nil {
 		return nil, nil
 	}
-	lists, tight := m.Capabilities, r.Tightest()
+	lists, tight := m.Effects, r.Tightest()
 	lines := newLineIndex(text)
 	severity := protocol.DiagnosticSeverityHint
 	source := "nomi"
 	var diags []protocol.Diagnostic
 	var fixes []parser.ParseError
-	for _, c := range vmhost.HeldChanges(analysis.CapabilityChanges(lists, tight), lists) {
+	for _, c := range vmhost.HeldChanges(analysis.EffectChanges(lists, tight), lists) {
 		if c.Change != "remove" || c.Name == "" || !isStdList(c.List) {
 			continue
 		}
-		key := append([]string{"capabilities"}, strings.Split(c.List, ".")...)
+		key := append([]string{"effects"}, strings.Split(c.List, ".")...)
 		if slices.Contains(analysis.EntryLists, c.List) {
 			key = analysis.EntryKeyPath(c.List, c.Module)
 		}
@@ -157,7 +157,7 @@ func unusedHints(r *vmhost.Reach, path, text string) ([]protocol.Diagnostic, []p
 			Range: lines.utf16Range(posRange(line, start+1, line, end+1)), Severity: &severity, Source: &source,
 			Message: message, Tags: []protocol.DiagnosticTag{protocol.DiagnosticTagUnnecessary},
 		})
-		if fix, err := analysis.CapabilitiesFix(path, data, title, to); err == nil {
+		if fix, err := analysis.EffectsFix(path, data, title, to); err == nil {
 			fixes = append(fixes, parser.ParseError{Line: line, Col: start + 1, Message: message, Fix: fix})
 		}
 	}
@@ -169,7 +169,7 @@ func unusedHints(r *vmhost.Reach, path, text string) ([]protocol.Diagnostic, []p
 // fix writes: lists without the name. A name std holds that only the tests
 // reach moves to std_in_tests, and a name std_in_tests holds that std
 // allows already is said to be.
-func unusedName(lists, tight *vmhost.Capabilities, c analysis.CapabilityChange) (message, title string, to *vmhost.Capabilities) {
+func unusedName(lists, tight *vmhost.Effects, c analysis.EffectChange) (message, title string, to *vmhost.Effects) {
 	to = lists.Clone()
 	without := func(names []string) []string {
 		return slices.DeleteFunc(slices.Clone(names), func(n string) bool { return n == c.Name })
@@ -272,7 +272,7 @@ func (p *projectReaches) of(root string) *vmhost.Reach {
 }
 
 // projectReach is what the programs `nomi check root` checks reach, as
-// `nomi capabilities root` works it out; nil when one does not check, or
+// `nomi effects root` works it out; nil when one does not check, or
 // the compiler panics.
 func projectReach(root string) (r *vmhost.Reach) {
 	defer func() {
@@ -288,7 +288,7 @@ func projectReach(root string) (r *vmhost.Reach) {
 }
 
 // manifestHover is the hover at pos in the nomi.toml at uri: on a std name
-// in a capability list, the calls that need it there (nameHover); on a
+// in an effects list, the calls that need it there (nameHover); on a
 // dependency's path, or a key in a table of entries, what that code
 // reaches (moduleHover); nil anywhere else.
 func (s *Server) manifestHover(uri string, pos protocol.Position) *protocol.Hover {
@@ -358,7 +358,7 @@ const maxHoverCalls = 10
 
 // nameHover is what a hover on the std name in list (module's entry for a
 // table of entries) says, r being the effects the project's programs have:
-// the calls that need it there, as `nomi capabilities --why` prints them, at
+// the calls that need it there, as `nomi effects --why` prints them, at
 // most maxHoverCalls; that nothing there has it; or, for no r, that which
 // code has it is not known.
 func nameHover(r *vmhost.Reach, list, module, name string) string {
@@ -396,10 +396,10 @@ func moduleHover(r *vmhost.Reach, list, module string) string {
 }
 
 // neededBy is each call r reaches that has the effect name and that list
-// holds (Reach.Why): a call in the project's own files for [capabilities.self]'s
-// lists, in a dependency's for [capabilities.deps]', and in module's for
-// its entry under [capabilities.self.modules] or
-// [capabilities.deps.modules].
+// holds (Reach.Why): a call in the project's own files for [effects.self]'s
+// lists, in a dependency's for [effects.deps]', and in module's for
+// its entry under [effects.self.modules] or
+// [effects.deps.modules].
 func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 	calls, err := r.Why(name)
 	if err != nil {
