@@ -15,10 +15,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// Reach is what a project's programs reach outside the machine, from the
-// roots `nomi check` holds to nomi.toml's lists (checkedRoots), with the
-// module each call is charged to: what `nomi capabilities` reports and
-// writes. One program's Reach is Program.Reach; a project of several
+// Reach is the effects a project's programs have, from the roots `nomi
+// check` holds to nomi.toml's lists (checkedRoots), with the module each
+// call is charged to: what `nomi capabilities` reports and writes. One program's Reach is Program.Reach; a project of several
 // entries and test files adds each one's (Add).
 type Reach struct {
 	// Root is the project's directory, the one holding its nomi.toml, or
@@ -81,7 +80,7 @@ func Reached(path string, opts ...Option) (*Reach, error) {
 	return p.Reach(), nil
 }
 
-// Reach is what the program reaches outside the machine from the roots
+// Reach is the effects the program has from the roots
 // `nomi check` holds to the lists: main, the boot and the exported
 // functions, and the test cases.
 func (p *Program) Reach() *Reach {
@@ -139,13 +138,13 @@ func (r *Reach) Add(o *Reach) {
 
 // SiteOf is where a report shows c, `file:line:col` with the file named
 // as Site names it: the call's callee, where a diagnostic about it points.
-func (r *Reach) SiteOf(c OutsideCall) string {
+func (r *Reach) SiteOf(c EffectCall) string {
 	return cmp.Or(r.sites[c.at].text, c.Site)
 }
 
 // ModuleOf is the module c is charged to, by its path: the dependency
 // whose files hold it, or the project.
-func (r *Reach) ModuleOf(c OutsideCall) string {
+func (r *Reach) ModuleOf(c EffectCall) string {
 	return cmp.Or(c.Module, r.Project)
 }
 
@@ -228,11 +227,11 @@ func ReachedAll(files []string, failed func(file string, err error), opts ...Opt
 	return r
 }
 
-// WhyCall is one call that reaches a name, or that a module's files make
-// (Reach.Why): the name it reaches, the module charged for it, where a
+// WhyCall is one call that has an effect, or that a module's files make
+// (Reach.Why): the effect's name, the module charged for it, where a
 // report shows it (SiteOf), its callee, whether a test case reaches it, and
 // how it is reached in the words a refusal's help uses (ReachText). Import
-// is its file as its own module's code imports it (OutsideCall.Import).
+// is its file as its own module's code imports it (EffectCall.Import).
 // Path is its file as the program names it, and Line, Col, EndLine and
 // EndCol the span of its callee, 1-based with byte columns, the end one
 // past the last byte.
@@ -251,13 +250,13 @@ type WhyCall struct {
 	EndCol  int    `json:"-"`
 }
 
-// Why is each call the walks reach that reaches name, a std name
+// Why is each call the walks reach that has the effect name, a std name
 // (`std::fs`) or a `go:` name, or, for a module path, that the module's
 // files make, or, for a module of the project by its import path
 // (`pricing`), that its files make, once per site and name, in the walks'
-// order: what `nomi capabilities --why name` prints. A name nothing
-// reaches is an error that says what the walks reach and which modules
-// their code comes from.
+// order: what `nomi capabilities --why name` prints. A name nothing has
+// is an error that names the effects the walks find and the modules their
+// code comes from.
 func (r *Reach) Why(name string) ([]WhyCall, error) {
 	byName := strings.HasPrefix(name, "std::") || capability.BindsGo(name)
 	var found []WhyCall
@@ -284,30 +283,30 @@ func (r *Reach) Why(name string) ([]WhyCall, error) {
 	}
 	if len(found) == 0 {
 		slices.Sort(names)
-		reaches := "nothing outside the machine"
-		if len(names) > 0 {
-			reaches = strings.Join(names, ", ")
+		lacks := fmt.Sprintf("this program does not have %s", capability.EffectList([]string{name}))
+		if !byName {
+			lacks = fmt.Sprintf("nothing in %s has effects in this program", name)
 		}
-		return nil, fmt.Errorf("nothing this program reaches is %s; it reaches %s, and its code comes from %s",
-			name, reaches, strings.Join(append([]string{r.Project}, r.Modules...), ", "))
+		return nil, fmt.Errorf("%s; it has %s, and its code comes from %s",
+			lacks, capability.EffectList(names), strings.Join(append([]string{r.Project}, r.Modules...), ", "))
 	}
 	return found, nil
 }
 
 // WriteWhy prints calls, what Why answered for name, as `nomi capabilities
 // --why` prints them: a line counting them, then each call's site, with the
-// module when it is a dependency's (or, for a module path, the name the
-// call reaches), and how it is reached. With limit above 0 it prints at
+// module when it is a dependency's (or, for a module path, the effect
+// the call has), and how it is reached. With limit above 0 it prints at
 // most limit calls and a line counting the rest.
 func (r *Reach) WriteWhy(w io.Writer, name string, calls []WhyCall, limit int) {
 	byName := strings.HasPrefix(name, "std::") || capability.BindsGo(name)
-	verb, has := "reach", "have effects"
+	verb, has := "have", "have effects"
 	if len(calls) == 1 {
-		verb, has = "reaches", "has an effect"
+		verb, has = "has", "has an effect"
 	}
 	switch {
 	case byName:
-		fmt.Fprintf(w, "%s %s %s:\n", callCount(len(calls)), verb, name)
+		fmt.Fprintf(w, "%s %s %s:\n", callCount(len(calls)), verb, capability.EffectList([]string{name}))
 	case name == r.Project:
 		fmt.Fprintf(w, "%s in this project's own files %s:\n", callCount(len(calls)), has)
 	default:
@@ -374,12 +373,12 @@ func hasEntry(lists *Capabilities, list, key string) bool {
 	return has
 }
 
-// ModuleReach is what one dependency's own files reach, as `nomi
+// ModuleReach is the effects one dependency's own files have, as `nomi
 // capabilities` prints it under deps' modules (WriteModuleReach).
 type ModuleReach struct {
 	Path string `json:"path"`
-	// Std is each std name the module's files reach; StdTestsOnly those
-	// of them only the tests reach.
+	// Std is each std name the module's files have; StdTestsOnly those
+	// of them only the tests have.
 	Std          []string `json:"std"`
 	StdTestsOnly []string `json:"std_tests_only"`
 	// BindsGo reports that the module's files bind Go in calls the walks
@@ -388,14 +387,14 @@ type ModuleReach struct {
 	GoTestsOnly bool `json:"go_tests_only,omitempty"`
 }
 
-// ModuleReaches is what each dependency the programs' code comes from
-// reaches, sorted by path.
+// ModuleReaches is the effects each dependency the programs' code comes
+// from has, sorted by path.
 func (r *Reach) ModuleReaches() []ModuleReach {
 	return r.EntryReaches(analysis.ListDepsModules)
 }
 
-// EntryReaches is what the code of each key of list, one of
-// analysis.EntryLists, reaches, sorted by key: each module of the project,
+// EntryReaches is the effects the code of each key of list, one of
+// analysis.EntryLists, has, sorted by key: each module of the project,
 // by its import path, for [capabilities.self.modules], and each dependency
 // the programs' code comes from, by its path, for
 // [capabilities.deps.modules].
@@ -414,7 +413,7 @@ func (r *Reach) EntryReaches(list string) []ModuleReach {
 	}
 	// keyOf is the key of list c is charged to, false when list holds
 	// none of its module's code.
-	keyOf := func(c OutsideCall) (string, bool) {
+	keyOf := func(c EffectCall) (string, bool) {
 		if list == analysis.ListSelfModules {
 			return c.Import, c.Module == ""
 		}
@@ -457,9 +456,9 @@ func (r *Reach) EntryReaches(list string) []ModuleReach {
 	return out
 }
 
-// WriteModuleReach prints, under a module's path, indented by indent, what
-// its own files reach: its std names, with (tests only) on those only the
-// tests reach, and whether it binds Go, or nothing.
+// WriteModuleReach prints, under a module's path, indented by indent, the
+// effects its own files have: its std names, with (tests only) on those
+// only the tests have, and whether it binds Go, or no effects.
 func WriteModuleReach(w io.Writer, indent string, u ModuleReach) {
 	var names []string
 	for _, n := range u.Std {
@@ -477,7 +476,7 @@ func WriteModuleReach(w io.Writer, indent string, u ModuleReach) {
 	case u.BindsGo:
 		fmt.Fprintln(w, indent+"binds Go")
 	case len(names) == 0:
-		fmt.Fprintln(w, indent+"nothing")
+		fmt.Fprintln(w, indent+"no effects")
 	}
 }
 

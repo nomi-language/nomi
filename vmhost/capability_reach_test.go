@@ -23,7 +23,7 @@ var reachFixtures = []struct {
 	{"a dependency that reads a file for main", "app/main.nomi",
 		dependencyFiles("[module]\nname = \"app\"\nentry_points = [\"main\"]\n", ""),
 		"self.std=[std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false deps.std=[std::fs] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[] example.com/pricing=[std::fs]"},
-	{"outside calls only in tests, and a dependency that reaches nothing", "app/main.nomi", map[string]string{
+	{"effect calls only in tests, and a dependency that reaches nothing", "app/main.nomi", map[string]string{
 		"app/go.mod":    "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pure v0.0.0\n\nreplace example.com/pure => ../pure\n",
 		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
 		"app/main.nomi": `import
@@ -256,9 +256,9 @@ end
 		got = append(got, fmt.Sprintf("%d:%d %s | %s", d.Line, d.Col, d.Message, d.Hints[len(d.Hints)-1]))
 	}
 	want := []string{
-		"7:5 this module's own code reaches std::io, and [capabilities.self] allows it nothing | and 3 more calls reach std::io; --all-calls lists them",
-		"10:14 this module's own code reaches std::fs, and [capabilities.self] allows it nothing | add \"std::fs\" to std under [capabilities.self] in nomi.toml, or remove the call",
-		"14:5 this module's tests reach std::io, and [capabilities.self] allows them nothing | and 1 more call reaches std::io; --all-calls lists it",
+		"7:5 this module's own code has the effect std::io, and [capabilities.self] allows it no effects | and 3 more calls have the effect std::io; --all-calls lists them",
+		"10:14 this module's own code has the effect std::fs, and [capabilities.self] allows it no effects | add \"std::fs\" to std under [capabilities.self] in nomi.toml, or remove the call",
+		"14:5 this module's tests have the effect std::io, and [capabilities.self] allows them no effects | and 1 more call has the effect std::io; --all-calls lists it",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("shown:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

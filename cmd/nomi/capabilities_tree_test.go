@@ -70,7 +70,7 @@ end
 
 // treeMain is treeProject's main as --tree prints it: a function reached
 // by a second path, or used as a value, is expanded once and referred to
-// after; a chain of single steps is one line; each outside call names what
+// after; a chain of single steps is one line; each effect call names what
 // a list holds it by, and a refused one the list that refuses it; the
 // functions main reaches that reach nothing outside are one line.
 const treeMain = `main
@@ -79,7 +79,7 @@ const treeMain = `main
 ├─ reload → read_settings (above)
 ├─ read_settings (as a value) (above)
 ├─ load (example.com/pricing) → fs.read_text    std::fs  refused: the entry for example.com/pricing
-└─ 2 functions that reach nothing outside
+└─ 2 functions with no effects
 `
 
 // --tree prints main's tree, then each test file's cases on one line,
@@ -88,11 +88,11 @@ const treeMain = `main
 func TestCapabilities_Tree(t *testing.T) {
 	app := treeProject(t)
 	got := runNomiIn(t, app, "off", "capabilities", "--tree")
-	want := treeMain + "main.nomi: 2 tests, 1 of which reaches std::fs\n--tests prints the tree of each test\n"
+	want := treeMain + "main.nomi: 2 tests, 1 of which has the effect std::fs\n--tests prints the tree of each test\n"
 	if got.exit != 0 || got.stdout != want {
 		t.Errorf("--tree:\n%s\nwant stdout:\n%s", got, want)
 	}
-	const tests = "main.nomi: 2 tests\ntest \"reads the settings\"\n└─ load_config (above)\nand 1 test that reaches nothing outside\n"
+	const tests = "main.nomi: 2 tests\ntest \"reads the settings\"\n└─ load_config (above)\nand 1 test with no effects\n"
 	for _, args := range [][]string{{"--tree", "--tests"}, {"--tree", "main.nomi"}} {
 		got := runNomiIn(t, app, "off", append([]string{"capabilities"}, args...)...)
 		if want := treeMain + tests; got.exit != 0 || got.stdout != want {
@@ -115,7 +115,7 @@ func TestCapabilities_TreeMermaid(t *testing.T) {
   f3["read_settings"]
   f4["reload"]
   f5["load (example.com/pricing)"]
-  p1["2 functions that reach nothing outside"]
+  p1["2 functions with no effects"]
   t1["main.nomi: 2 tests"]
   subgraph m1["std::io"]
     c1["io.print"]

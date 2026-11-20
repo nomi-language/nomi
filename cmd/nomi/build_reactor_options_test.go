@@ -100,7 +100,7 @@ func TestBuildCommand_ReactorLoadsAndCallsWithOptions(t *testing.T) {
 	want := []string{
 		`allowed: {"ok":["hello(name: String) -> String"]}`,
 		`allowed hello: {"ok":"Ada"}`,
-		"refused: error:greeter.nomi:4: this program reaches std::io, and the host allows nothing\n" +
+		"refused: error:greeter.nomi:4: this program has the effect std::io, and the host allows no effects\n" +
 			"greeter.nomi:4: help: reached from `hello`\n" +
 			"greeter.nomi:4: help: add \"std::io\" to the names the host passes to nomi_load_with's \"std\", or remove the call",
 		`refused, then allowed: {"ok":["hello(name: String) -> String"]}`,
@@ -127,7 +127,7 @@ func TestBuildCommand_ReactorLoadsAndCallsWithOptions(t *testing.T) {
 		`add under the load's timeout_ms: {"ok":3}`,
 		"main under the load's timeout_ms: 1",
 		`add after main: {"ok":9}`,
-		`nomi-wasi std refused: greeter.nomi:4: this program reaches std::io, and the host allows only std::fs`,
+		`nomi-wasi std refused: greeter.nomi:4: this program has the effect std::io, and the host allows only std::fs`,
 		`nomi-wasi std admitted: "Bo"`,
 		// nomi-wasi.js hands timeoutMs on as the reactor's timeout_ms.
 		"nomi-wasi timeoutMs: the call to `forever` was stopped after 200 ms, its timeout_ms",

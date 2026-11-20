@@ -27,7 +27,7 @@ end
 const capabilityAllowsIO = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = [\"std::io\"]\n"
 
 // The headline and help of the refusal of capabilityProgram's main.
-const capabilityRefusal = "error: this module's own code reaches std::fs, and [capabilities.self] allows it only std::io\n" +
+const capabilityRefusal = "error: this module's own code has the effect std::fs, and [capabilities.self] allows it only std::io\n" +
 	" --> main.nomi:8:14\n" +
 	"  |\n" +
 	"8 |     io.print(fs.read_text(\"notes.txt\"))\n" +
@@ -61,12 +61,12 @@ func TestCapabilities_EachCommandRefuses(t *testing.T) {
 	}
 	check := runNomiIn(t, dir, cache, "check", "main.nomi")
 	if check.exit != 1 || !strings.HasPrefix(check.stderr, capabilityRefusal) ||
-		!strings.Contains(check.stderr, "error: this module's tests reach std::fs, and [capabilities.self] allows them only std::io\n") {
+		!strings.Contains(check.stderr, "error: this module's tests have the effect std::fs, and [capabilities.self] allows them only std::io\n") {
 		t.Errorf("nomi check: want exit 1 and both refusals\n%s", check)
 	}
 	test := runNomiIn(t, dir, cache, "test", "main.nomi")
 	if test.exit != 1 || strings.Contains(test.stdout, "ok ") ||
-		!strings.Contains(test.stdout+test.stderr, "this module's tests reach std::fs, and [capabilities.self] allows them only std::io") ||
+		!strings.Contains(test.stdout+test.stderr, "this module's tests have the effect std::fs, and [capabilities.self] allows them only std::io") ||
 		!strings.Contains(test.stdout+test.stderr, `add "std::fs" to std_in_tests under [capabilities.self] in nomi.toml, or remove the call`) {
 		t.Errorf("nomi test: want exit 1, no case run and the refusal\n%s", test)
 	}
@@ -79,7 +79,7 @@ func TestCapabilities_EachCommandRefuses(t *testing.T) {
 		t.Error("nomi build wrote an executable it refused")
 	}
 	json := runNomiIn(t, dir, cache, "check", "--format", "json", "main.nomi")
-	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"capability-not-allowed","args":["std::fs","self","app","std::io"],"message":"this module's own code reaches std::fs, and [capabilities.self] allows it only std::io"`) {
+	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"capability-not-allowed","args":["std::fs","self","app","std::io"],"message":"this module's own code has the effect std::fs, and [capabilities.self] allows it only std::io"`) {
 		t.Errorf("nomi check --format json: want the code and args\n%s", json)
 	}
 	if run.kept() || check.kept() || test.kept() {
@@ -137,7 +137,7 @@ func TestCapabilities_ADependencyOverItsOwnList(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
 
 	json := runNomiIn(t, app, "off", "check", "--format", "json", "main.nomi")
-	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"capability-not-declared","args":["std::fs","self","example.com/pricing","std::io"],"message":"example.com/pricing reaches std::fs, and its own [capabilities.self] allows it only std::io"`) {
+	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"capability-not-declared","args":["std::fs","self","example.com/pricing","std::io"],"message":"example.com/pricing has the effect std::fs, and its own [capabilities.self] allows it only std::io"`) {
 		t.Errorf("nomi check --format json: want the dependency's own list refused\n%s", json)
 	}
 
@@ -164,7 +164,7 @@ func TestCapabilities_ADependencysRefusalNamesTheProjectsCall(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
 
 	check := runNomiIn(t, app, "off", "check", "main.nomi")
-	note := "  = note: your code reaches std::fs in example.com/pricing here: `main` calls `load`; and 1 more place in your code; --all-calls lists it: main.nomi:7:14\n"
+	note := "  = note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`; and 1 more place in your code; --all-calls lists it: main.nomi:7:14\n"
 	if check.exit != 1 || strings.Count(check.stderr, "error:") != 1 || !strings.HasSuffix(check.stderr, note) {
 		t.Errorf("nomi check: want exit 1 and one error ending with\n%s\ngot:\n%s", note, check)
 	}
@@ -177,7 +177,7 @@ func TestCapabilities_ADependencysRefusalNamesTheProjectsCall(t *testing.T) {
 	for _, line := range []int{7, 8} {
 		related := fmt.Sprintf(`{"file":%q,"line":%d,"col":14,"end_line":%d,"end_col":24,`, main, line, line)
 		if json.exit != 1 || !strings.Contains(json.stdout, `"related":[`) || !strings.Contains(json.stdout, related) ||
-			!strings.Contains(json.stdout, "\"message\":\"your code reaches std::fs in example.com/pricing here: `main` calls `load`\"") {
+			!strings.Contains(json.stdout, "\"message\":\"your code has the effect std::fs in example.com/pricing here: `main` calls `load`\"") {
 			t.Errorf("nomi check --format json: want a related location starting %s\n%s", related, json)
 		}
 	}
@@ -222,7 +222,7 @@ derive Display for Point
 
 	mustWrite(t, filepath.Join(dir, "main.nomi"), decls+"fn pair(p: Point) -> String\n    \"${(p, [Job{name: \"a\"}])}\"\nend\n\nfn main()\n    _ = pair(Point{x: 1, y: 2})\nend\n")
 	check := runNomiIn(t, dir, "off", "check", "main.nomi")
-	if check.exit != 1 || !strings.Contains(check.stderr, "this module's own code reaches std::io, and [capabilities.self] allows it nothing\n --> main.nomi:9:9\n") {
+	if check.exit != 1 || !strings.Contains(check.stderr, "this module's own code has the effect std::io, and [capabilities.self] allows it no effects\n --> main.nomi:9:9\n") {
 		t.Errorf("nomi check with Job rendered: want exit 1 and the refusal at its print\n%s", check)
 	}
 }

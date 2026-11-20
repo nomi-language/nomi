@@ -137,7 +137,7 @@ the same in the background. Details:
   (`nomi-vm-nonet`), with no net/http, crypto/tls or net, which a program
   that reaches no network crossing is appended to; `go generate
   ./internal/stdlibadapters` writes the split. The same walk holds a
-  program to the outside calls nomi.toml's `[capabilities]` lists and an
+  program to the effects nomi.toml's `[capabilities]` lists and an
   embedding host's `vmhost.WithCapabilities` allow, in `check`, `run`,
   `test`, `build` and every `vmhost` load, run and call (vmhost's
   capability.go). The REPL links each input into one live VM. Details:
@@ -625,14 +625,15 @@ until you do).
    `Unbounded`, and those evaluations refuse it as unbounded. A row that is not
    `Pure` sets `World: Inside` or `World: Outside`, whether a call to it
    acts on or reads from anything outside the machine (the
-   `internal/stdlibbindings` package doc, "Outside calls");
+   `internal/stdlibbindings` package doc, "Effects and World");
    `TestEveryRowDecidesItsWorld` fails for one that sets neither.
 3. `go generate ./internal/stdlibadapters`.
 4. Add recorded cases for the new row (`internal/stdlibadapters/testdata/*.golden`).
 5. `go test ./internal/hostpair ./internal/stdlibadapters ./internal/hostgen/...`.
-6. A row marked `World: Outside` is a line in the tooling reference's table
-   of outside calls (`docs/tooling.md`, "Capability lists");
-   `TestOutsideCallTableMatchesTheBindings` (`internal/docscheck`) fails
+6. A row that is neither `Pure` nor `Held` has an effect, and is a line in
+   the tooling reference's table of functions with effects
+   (`docs/tooling.md`, "Capability lists");
+   `TestEffectTableMatchesTheBindings` (`internal/docscheck`) fails
    until the table holds it, and prints the table to paste.
 
 `TestGeneratedFileIsCurrent` fails until you regenerate, and generation refuses

@@ -1,9 +1,9 @@
 package main
 
-// `nomi capabilities` reports what a project's programs reach outside the
-// machine, from the roots `nomi check` holds to nomi.toml's
-// [capabilities.self] and [capabilities.deps] tables, and with --write
-// writes the tightest tables that pass. The facts are vmhost's (vmhost.Reached, Reach.Tightest, which
+// `nomi capabilities` reports the effects a project's programs have, from
+// the roots `nomi check` holds to nomi.toml's [capabilities.self] and
+// [capabilities.deps] tables, and with --write writes the tightest tables
+// that pass. The facts are vmhost's (vmhost.Reached, Reach.Tightest, which
 // the same rule as the check derives), so the tables it writes are ones
 // the check passes; this file only prints them and edits nomi.toml.
 
@@ -34,7 +34,7 @@ type capabilitiesArgs struct {
 	check bool
 	json  bool
 	why   string
-	// tree prints the calls from each root to each outside call, tests
+	// tree prints the calls from each root to each effect call, tests
 	// each test case's (writeTree), and mermaid them as a flowchart
 	// (writeMermaid).
 	tree, tests, mermaid bool
@@ -224,10 +224,10 @@ type capabilitiesReport struct {
 	written string
 }
 
-// writeText prints what the programs reach: the tightest tables, self's
-// lists for the project's own files and deps' lists with what each
-// dependency's own files reach, then how nomi.toml's tables differ from
-// them.
+// writeText prints the effects the programs have: the tightest tables,
+// self's lists for the project's own files and deps' lists with the
+// effects each dependency's own files have, then how nomi.toml's tables
+// differ from them.
 func (rep capabilitiesReport) writeText(w io.Writer) {
 	t := rep.tight
 	flag := func(on bool) []string { return []string{fmt.Sprint(on)} }
@@ -258,7 +258,7 @@ func (rep capabilitiesReport) writeText(w io.Writer) {
 
 // writeTable prints how nomi.toml's tables differ from the tightest ones:
 // one line for no tables or exact ones, else each name the table lacks
-// (missing) and each it holds that nothing reaches (unused), and whether
+// (missing) and each it holds that nothing here has (unused), and whether
 // nomi check passes it. The problems nomi check finds in the lists
 // themselves come after (writeListProblems), and then the check fails on
 // them whatever the calls. check is --check's report, which prints no
@@ -270,7 +270,7 @@ func (rep capabilitiesReport) writeTable(w io.Writer, check bool) {
 	case rep.r.Lists == nil:
 		fmt.Fprintln(w, "nomi.toml has no [capabilities.self] or [capabilities.deps] table; nomi capabilities --write writes these")
 	case len(rep.changes) == 0 && check:
-		fmt.Fprintln(w, "nomi.toml's [capabilities] tables allow exactly what the program reaches")
+		fmt.Fprintln(w, "nomi.toml's [capabilities] tables allow exactly the effects the program has")
 	case len(rep.changes) == 0:
 		fmt.Fprintln(w, "nomi.toml's [capabilities] tables allow exactly this")
 	default:
@@ -285,7 +285,7 @@ func (rep capabilitiesReport) writeTable(w io.Writer, check bool) {
 		case refused > 0:
 			fmt.Fprintf(w, "nomi check refuses %s; nomi capabilities --write writes %s\n", calls(refused), written)
 		default:
-			fmt.Fprintln(w, "nomi check passes; an unused name allows what nothing here reaches")
+			fmt.Fprintln(w, "nomi check passes; an unused name allows an effect nothing here has")
 		}
 	}
 	rep.writeListProblems(w)
@@ -355,7 +355,7 @@ func (rep capabilitiesReport) writeDeclaredLess(w io.Writer) {
 			continue
 		}
 		seen[key] = true
-		fmt.Fprintf(w, "%s declares less than its code reaches: its own [capabilities.self] does not allow %s, and nomi check refuses it until it does\n", n.Module, n.Name)
+		fmt.Fprintf(w, "%s declares fewer effects than its code has: its own [capabilities.self] does not allow %s, and nomi check refuses it until it does\n", n.Module, n.Name)
 	}
 }
 
@@ -396,8 +396,8 @@ type selfJSON struct {
 	GoInTests  bool     `json:"go_in_tests"`
 }
 
-// depsJSON is the tightest [capabilities.deps], with what each dependency
-// reaches, from which its entry under [capabilities.deps.modules] is
+// depsJSON is the tightest [capabilities.deps], with the effects each
+// dependency has, from which its entry under [capabilities.deps.modules] is
 // written.
 type depsJSON struct {
 	Std        []string             `json:"std"`
@@ -459,11 +459,11 @@ func (rep capabilitiesReport) writeJSON(w io.Writer) error {
 	return enc.Encode(out)
 }
 
-// writeWhy prints each call that reaches name, a std name (`std::fs`) or a
+// writeWhy prints each call that has the effect name, a std name (`std::fs`) or a
 // `go:` name, or that a module's files make, for a module path, with its
 // site and how it is reached, in the words a refusal uses (Reach.Why,
-// Reach.WriteWhy). A name nothing reaches is an error that lists what the
-// programs reach.
+// Reach.WriteWhy). A name nothing has is an error that lists the effects
+// the programs have.
 func writeWhy(w io.Writer, r *vmhost.Reach, name string, asJSON bool) error {
 	found, err := r.Why(name)
 	if err != nil {

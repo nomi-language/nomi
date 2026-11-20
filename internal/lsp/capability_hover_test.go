@@ -24,7 +24,7 @@ import (
 func reachLines(hover string) []string {
 	var out []string
 	for _, line := range strings.Split(hover, "\n") {
-		if strings.HasPrefix(line, "Reaches `") || strings.HasPrefix(line, "Binds Go: `") || strings.HasPrefix(line, "Uses `") {
+		if strings.HasPrefix(line, "Has effects: `") || strings.HasPrefix(line, "Binds Go: `") || strings.HasPrefix(line, "Uses `") {
 			out = append(out, line)
 		}
 	}
@@ -102,10 +102,10 @@ func TestCapabilityHover_StdCall(t *testing.T) {
 	cases := []struct {
 		name, manifest, want string
 	}{
-		{"no table", module, "Reaches `std::fs`."},
-		{"allowed", module + "\n[capabilities.self]\nstd = [\"std::io\", \"std::fs\"]\n", "Reaches `std::fs`, which `nomi.toml` allows in `[capabilities.self]`."},
-		{"held by no table", module + "\n[capabilities.deps]\nstd = []\n", "Reaches `std::fs`, which no table in `nomi.toml` holds."},
-		{"refused", module + "\n[capabilities.self]\nstd = [\"std::io\"]\n", "Reaches `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`."},
+		{"no table", module, "Has effects: `std::fs`."},
+		{"allowed", module + "\n[capabilities.self]\nstd = [\"std::io\", \"std::fs\"]\n", "Has effects: `std::fs`, which `nomi.toml` allows in `[capabilities.self]`."},
+		{"held by no table", module + "\n[capabilities.deps]\nstd = []\n", "Has effects: `std::fs`, which no table in `nomi.toml` holds."},
+		{"refused", module + "\n[capabilities.self]\nstd = [\"std::io\"]\n", "Has effects: `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`."},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -175,7 +175,7 @@ func TestCapabilityHover_InADependencysFile(t *testing.T) {
 	rulesURI := fileuri.FromPath(filepath.Join(dir, "pricing", "rules.nomi"))
 	c.open(mainURI, main)
 	c.open(rulesURI, rules)
-	const line = "Reaches `std::fs`, which `nomi.toml` allows in `[capabilities.deps]` and in the entry for `example.com/pricing`."
+	const line = "Has effects: `std::fs`, which `nomi.toml` allows in `[capabilities.deps]` and in the entry for `example.com/pricing`."
 	waitReachAt(t, s, c, rulesURI, rules, "fs.read_text", line)
 	// The dependency's function, and the entry's call of it, say what the
 	// function can reach.
@@ -194,17 +194,17 @@ func TestCapabilityHover_FollowsEdits(t *testing.T) {
 	dir := writeProject(t, map[string]string{"main.nomi": capabilityMain, "nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"})
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	s, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": capabilityMain})
-	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`.")
+	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Has effects: `std::fs`.")
 	c.change(uri, 2, without)
-	waitReachAt(t, s, c, uri, without, "io.print", "Reaches `std::io`.")
+	waitReachAt(t, s, c, uri, without, "io.print", "Has effects: `std::io`.")
 	waitReachAt(t, s, c, uri, without, "\"notes.txt\"")
 	c.change(uri, 3, capabilityMain)
-	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`.")
+	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Has effects: `std::fs`.")
 }
 
 // In a program opened from its record, an edit is lowered from the
 // record's kept lowering (vmhost's checklowering_stored.go), and that
-// lowering finds the outside calls at their callees, and what main can
+// lowering finds the effect calls at their callees, and what main can
 // reach at its name, as a whole lowering does; a second run of the same
 // text answers them from the lowering it kept.
 func TestCapabilityHover_AProgramOpenedFromItsRecord(t *testing.T) {
@@ -234,9 +234,9 @@ func TestCapabilityHover_AProgramOpenedFromItsRecord(t *testing.T) {
 	at := positionOf(t, edited, "io.print", false)
 	mainAt := positionOf(t, edited, "main()", false)
 	want := []analyzedlowering.Reached{{Path: fileuri.ToPath(uri), Line: int(at.Line) + 1, Col: int(at.Character) + 1,
-		EndLine: int(at.Line) + 1, EndCol: int(at.Character) + 1 + len("io.print"), Text: "Reaches `std::io`."},
+		EndLine: int(at.Line) + 1, EndCol: int(at.Character) + 1 + len("io.print"), Text: "Has effects: `std::io`."},
 		{Path: fileuri.ToPath(uri), Line: int(mainAt.Line) + 1, Col: int(mainAt.Character) + 1,
-			EndLine: int(mainAt.Line) + 1, EndCol: int(mainAt.Character) + 1 + len("main"), Text: "Reaches `std::io`."}}
+			EndLine: int(mainAt.Line) + 1, EndCol: int(mainAt.Character) + 1 + len("main"), Text: "Has effects: `std::io`."}}
 	for _, run := range []string{"the edit", "the edit again"} {
 		was := vmhost.StoredRelowersForTest()
 		stored := s.docs.StoredLowering(uri, edited)
@@ -288,23 +288,23 @@ func TestCapabilityHover_EveryFileOfAProgramOpenedFromItsRecord(t *testing.T) {
 	// What each function can reach, at its name and at its calls.
 	functions := func(main string) {
 		t.Helper()
-		const load = "Reaches `std::fs` through `read`."
+		const load = "Has effects: `std::fs` through `read`."
 		waitReachAt(t, s, c, mainURI, main, "files.load", load)
-		waitReachAt(t, s, c, mainURI, main, "main()", "Reaches `std::fs`, `std::io`.")
+		waitReachAt(t, s, c, mainURI, main, "main()", "Has effects: `std::fs`, `std::io`.")
 		waitReachAt(t, s, c, filesURI, files, "load(path", load)
-		waitReachAt(t, s, c, filesURI, files, "read(path) |>", "Reaches `std::fs`.")
-		waitReachAt(t, s, c, filesURI, files, "read(path: String", "Reaches `std::fs`.")
+		waitReachAt(t, s, c, filesURI, files, "read(path) |>", "Has effects: `std::fs`.")
+		waitReachAt(t, s, c, filesURI, files, "read(path: String", "Has effects: `std::fs`.")
 	}
-	waitReachAt(t, s, c, mainURI, main, "io.print", "Reaches `std::io`.")
-	waitReachAt(t, s, c, filesURI, files, "fs.read_text", "Reaches `std::fs`.")
+	waitReachAt(t, s, c, mainURI, main, "io.print", "Has effects: `std::io`.")
+	waitReachAt(t, s, c, filesURI, files, "fs.read_text", "Has effects: `std::fs`.")
 	functions(main)
 	if opened, _ := s.docs.StoredPrograms(); opened != 1 {
 		t.Fatalf("the server opened %d programs from records, want 1", opened)
 	}
 	edited := strings.Replace(main, "notes.txt", "other.txt", 1)
 	c.change(mainURI, 2, edited)
-	waitReachAt(t, s, c, mainURI, edited, "io.print", "Reaches `std::io`.")
-	waitReachAt(t, s, c, filesURI, files, "fs.read_text", "Reaches `std::fs`.")
+	waitReachAt(t, s, c, mainURI, edited, "io.print", "Has effects: `std::io`.")
+	waitReachAt(t, s, c, filesURI, files, "fs.read_text", "Has effects: `std::fs`.")
 	functions(edited)
 	if s.docs.StoredEdits() == 0 {
 		t.Fatalf("the edit was not taken in the program opened from its record: %v", s.docs.FullCheckReasons())
@@ -322,14 +322,14 @@ func TestCapabilityHover_FollowsAnUnsavedManifest(t *testing.T) {
 	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	manifestURI := fileuri.FromPath(filepath.Join(dir, "nomi.toml"))
 	s, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": capabilityMain})
-	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`.")
+	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Has effects: `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`.")
 	c.notify("textDocument/didOpen", protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{
 		URI: protocol.DocumentUri(manifestURI), LanguageID: "toml", Version: 1,
 		Text: strings.Replace(manifest, `["std::io"]`, `["std::io", "std::fs"]`, 1),
 	}})
-	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` allows in `[capabilities.self]`.")
+	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Has effects: `std::fs`, which `nomi.toml` allows in `[capabilities.self]`.")
 	c.notify("textDocument/didClose", protocol.DidCloseTextDocumentParams{TextDocument: protocol.TextDocumentIdentifier{URI: protocol.DocumentUri(manifestURI)}})
-	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Reaches `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`.")
+	waitReachAt(t, s, c, uri, capabilityMain, "fs.read_text", "Has effects: `std::fs`, which `nomi.toml` does not allow in `[capabilities.self]`.")
 }
 
 // manifestAt is the position just inside needle's first character on line
@@ -382,12 +382,12 @@ func TestCapabilityHover_ANameInNomiToml(t *testing.T) {
 		needle string
 		want   string
 	}{
-		{"a call the project's own code makes", 6, `"std::io"`, "```text\n1 call reaches std::io:\n  main.nomi:7:5\n    reached from `main`\n```"},
-		{"nothing in the project's own code", 6, `"std::net"`, "Nothing in this module's own code reaches std::net."},
-		{"a dependency's call", 9, `"std::fs"`, "```text\n1 call reaches std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n```"},
-		{"no dependency's call", 9, `"std::io"`, "No dependency reaches std::io."},
-		{"in the module's entry", 12, `"std::fs"`, "```text\n1 call reaches std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n```"},
-		{"nothing in the module", 12, `"std::instant"`, "Nothing in example.com/pricing reaches std::instant."},
+		{"a call the project's own code makes", 6, `"std::io"`, "```text\n1 call has the effect std::io:\n  main.nomi:7:5\n    reached from `main`\n```"},
+		{"nothing in the project's own code", 6, `"std::net"`, "Nothing in this module's own code has the effect std::net."},
+		{"a dependency's call", 9, `"std::fs"`, "```text\n1 call has the effect std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n```"},
+		{"no dependency's call", 9, `"std::io"`, "No dependency has the effect std::io."},
+		{"in the module's entry", 12, `"std::fs"`, "```text\n1 call has the effect std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n```"},
+		{"nothing in the module", 12, `"std::instant"`, "Nothing in example.com/pricing has the effect std::instant."},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -420,7 +420,7 @@ func TestCapabilityHover_ANameInNomiToml(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.reaches.changed()
-	if got, want := manifestHoverText(t, s, uri, manifestAt(t, manifest, 6, `"std::io"`)), "Nothing in this module's own code reaches std::io."; got != want {
+	if got, want := manifestHoverText(t, s, uri, manifestAt(t, manifest, 6, `"std::io"`)), "Nothing in this module's own code has the effect std::io."; got != want {
 		t.Errorf("after main stops printing, hover on std::io says %q; want %q", got, want)
 	}
 }

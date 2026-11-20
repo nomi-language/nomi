@@ -48,16 +48,16 @@
     ],
     "semanticTokenModifiers": [
       {
-        "id": "outside",
-        "description": "Code that reaches outside the program: a call that reads a file, prints or uses the network, or a function that can."
+        "id": "effect",
+        "description": "Code that has effects: a call that reads a file, prints or uses the network, or a function that can."
       }
     ],
     "semanticTokenScopes": [
       {
         "language": "nomi",
         "scopes": {
-          "*.outside": [
-            "markup.underline"
+          "*.effect": [
+            "markup.bold"
           ]
         }
       }

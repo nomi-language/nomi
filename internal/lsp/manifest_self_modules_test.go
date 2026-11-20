@@ -136,7 +136,7 @@ func TestManifestDocument_SelfModulesCompletionAndHover(t *testing.T) {
 	if hover := manifestHoverText(t, s, uri, manifestAt(t, text, 9, `"store"`)); hover != "```text\nstore\n  std::fs\n```" {
 		t.Errorf("hover on the key store says\n%s", hover)
 	}
-	want := "```text\n1 call reaches std::fs:\n  store.nomi:4:5\n    reached from `main`; `main` calls `load`\n```"
+	want := "```text\n1 call has the effect std::fs:\n  store.nomi:4:5\n    reached from `main`; `main` calls `load`\n```"
 	if hover := manifestHoverText(t, s, uri, manifestAt(t, text, 9, `"std::fs"`)); hover != want {
 		t.Errorf("hover on std::fs in store's entry says\n%s\nwant\n%s", hover, want)
 	}
@@ -157,7 +157,7 @@ func TestManifestDocument_UnusedNameInASelfModulesEntry(t *testing.T) {
 	c.notify("textDocument/didOpen", protocol.DidOpenTextDocumentParams{TextDocument: protocol.TextDocumentItem{
 		URI: protocol.DocumentUri(uri), LanguageID: "toml", Version: 1, Text: manifest,
 	}})
-	const message = "nothing in pricing reaches std::fs"
+	const message = "nothing in pricing has the effect std::fs"
 	var hint protocol.Diagnostic
 	deadline := time.Now().Add(60 * time.Second)
 	for {

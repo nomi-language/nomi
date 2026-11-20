@@ -1,8 +1,8 @@
 package main
 
 // `nomi capabilities --tree` prints, for each root the report counts, the
-// calls from the root down to each outside call, as a tree of the branches
-// that lead outside, or with --format mermaid as a Mermaid flowchart. The
+// calls from the root down to each effect, as a tree of the branches that
+// lead to one, or with --format mermaid as a Mermaid flowchart. The
 // tree is vmhost's (Reach.Trees, from the edges the reach walk recorded);
 // this file only lays it out.
 
@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/nomi-language/nomi/internal/capability"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/vmhost"
 )
@@ -33,10 +34,10 @@ func treeRoots(trees []vmhost.CallTree) (roots []vmhost.CallTree, files []string
 	return roots, files, tests
 }
 
-// reaches reports whether a tree's root leads outside the machine.
+// reaches reports whether a tree's root leads to an effect.
 func reaches(f *vmhost.TreeFunc) bool { return len(f.Calls) > 0 || len(f.Next) > 0 }
 
-// reachedNames is each name the calls under f reach, sorted, added to
+// reachedNames is each effect the calls under f have, sorted, added to
 // names.
 func reachedNames(f *vmhost.TreeFunc, seen map[*vmhost.TreeFunc]bool, names []string) []string {
 	if seen[f] {
@@ -56,7 +57,7 @@ func reachedNames(f *vmhost.TreeFunc, seen map[*vmhost.TreeFunc]bool, names []st
 }
 
 // testsLine is the one line a test file's cases print as when they are not
-// expanded: how many there are, and how many of them reach what.
+// expanded: how many there are, and how many of them have which effects.
 func testsLine(file string, cases []vmhost.CallTree) string {
 	var names []string
 	reaching := 0
@@ -69,13 +70,13 @@ func testsLine(file string, cases []vmhost.CallTree) string {
 	}
 	line := fmt.Sprintf("%s: %s", file, count(len(cases), "test", "tests"))
 	if reaching == 0 {
-		return line + ", none of which reach outside"
+		return line + ", none of which have effects"
 	}
-	verb := "reach"
+	verb := "have"
 	if reaching == 1 {
-		verb = "reaches"
+		verb = "has"
 	}
-	return fmt.Sprintf("%s, %d of which %s %s", line, reaching, verb, strings.Join(names, ", "))
+	return fmt.Sprintf("%s, %d of which %s %s", line, reaching, verb, capability.EffectList(names))
 }
 
 // count is "1 test" or "n tests".
@@ -86,13 +87,12 @@ func count(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// pureLine is the line that stands for n functions that reach nothing
-// outside.
+// pureLine is the line that stands for n functions with no effects.
 func pureLine(n int) string {
 	if n == 1 {
-		return "1 function that reaches nothing outside"
+		return "1 function with no effects"
 	}
-	return fmt.Sprintf("%d functions that reach nothing outside", n)
+	return fmt.Sprintf("%d functions with no effects", n)
 }
 
 // rootLabel is a root as a tree heads it: its name, a test case as
@@ -124,7 +124,7 @@ func funcLabel(s vmhost.TreeStep) string {
 	return s.Func.Name + " (" + strings.Join(notes, ", ") + ")"
 }
 
-// callLabel is an outside call on a tree: what the code calls, and how
+// callLabel is an effect call on a tree: what the code calls, and how
 // when it is not a plain call.
 func callLabel(c vmhost.TreeCall) string {
 	if note := vm.StepNote(c.Edge); note != "" {
@@ -133,8 +133,8 @@ func callLabel(c vmhost.TreeCall) string {
 	return c.Callee
 }
 
-// callName is what an outside call reaches, as a capability list names
-// it, and the list that refuses it.
+// callName is the effect a call has, as a capability list names it, and
+// the list that refuses it.
 func callName(c vmhost.TreeCall) string {
 	if c.Refused != "" {
 		return c.Name + "  refused: " + c.Refused
@@ -143,7 +143,7 @@ func callName(c vmhost.TreeCall) string {
 }
 
 // treeLine is one line of a tree: the tree on the left, and on a line
-// that ends in an outside call, what it reaches on the right, in a column.
+// that ends in an effect, its name on the right, in a column.
 type treeLine struct{ left, right string }
 
 // treeWriter lays out trees, expanding each function once (seen, by its
@@ -216,7 +216,7 @@ func (tw *treeWriter) chain(s vmhost.TreeStep, head, prefix string) {
 func (tw *treeWriter) root(t vmhost.CallTree) {
 	tw.seen[t.Root.Key] = true
 	if !reaches(t.Root) {
-		tw.lines = append(tw.lines, treeLine{left: rootLabel(t) + ": reaches nothing outside"})
+		tw.lines = append(tw.lines, treeLine{left: rootLabel(t) + ": has no effects"})
 		return
 	}
 	tw.lines = append(tw.lines, treeLine{left: rootLabel(t)})
@@ -245,7 +245,7 @@ func (tw *treeWriter) flush(w io.Writer) {
 // writeTree prints trees as `nomi capabilities --tree` does: each root
 // that is not a test case with its tree, then each test file's cases, one
 // line a file unless showTests, which prints the tree of each case that
-// reaches outside and counts the rest.
+// has effects and counts the rest.
 func writeTree(w io.Writer, trees []vmhost.CallTree, showTests bool) {
 	roots, files, tests := treeRoots(trees)
 	tw := &treeWriter{seen: map[string]bool{}}
@@ -271,9 +271,9 @@ func writeTree(w io.Writer, trees []vmhost.CallTree, showTests bool) {
 		}
 		switch {
 		case quiet == 1:
-			fmt.Fprintln(w, "and 1 test that reaches nothing outside")
+			fmt.Fprintln(w, "and 1 test with no effects")
 		case quiet > 1:
-			fmt.Fprintf(w, "and %d tests that reach nothing outside\n", quiet)
+			fmt.Fprintf(w, "and %d tests with no effects\n", quiet)
 		}
 	}
 	if !showTests && len(files) > 0 {
@@ -282,12 +282,12 @@ func writeTree(w io.Writer, trees []vmhost.CallTree, showTests bool) {
 }
 
 // writeMermaid prints trees as a Mermaid flowchart: each function once as a
-// node, an edge to each function and outside call it reaches, labelled
-// when it is not a plain call, the outside calls as leaves grouped by what
+// node, an edge to each function and effect call it reaches, labelled
+// when it is not a plain call, the effect calls as leaves grouped by what
 // a capability list names them, a refused one marked, and the functions a
-// function reaches that reach nothing outside as one node under it. Test
-// cases are expanded with showTests, and otherwise one node a test file,
-// with an edge to each name its cases reach.
+// function reaches that have no effects as one node under it. Test cases
+// are expanded with showTests, and otherwise one node a test file, with an
+// edge to each effect its cases have.
 func writeMermaid(w io.Writer, trees []vmhost.CallTree, showTests bool) {
 	roots, files, tests := treeRoots(trees)
 	var nodes, edges []string

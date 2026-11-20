@@ -71,7 +71,7 @@ func selfModulesDiagnostics(t *testing.T, entry, std, tables string) (string, Di
 func TestCapabilityDiagnostic_AModuleOverItsEntry(t *testing.T) {
 	both := `["std::io", "std::http"]`
 	got, ds := selfModulesDiagnostics(t, "main.nomi", both, "\n[capabilities.self.modules]\n\"pricing\" = []\n\"net::fetch\" = []\n")
-	want := "net/fetch.nomi:7:10: `net::fetch` reaches std::http, and its entry under [capabilities.self.modules] allows it nothing\n" +
+	want := "net/fetch.nomi:7:10: `net::fetch` has the effect std::http, and its entry under [capabilities.self.modules] allows it no effects\n" +
 		"net/fetch.nomi:7:10: help: reached from `main`; `main` calls `total`; `total` calls `rates`\n" +
 		"net/fetch.nomi:7:10: help: add \"std::http\" to \"net::fetch\" under [capabilities.self.modules] in nomi.toml, or remove the call"
 	if got != want {
@@ -100,7 +100,7 @@ func TestCapabilityDiagnostic_AModuleOverItsEntry(t *testing.T) {
 // either and names both lists; the fix adds to both.
 func TestCapabilityDiagnostic_AModuleOverItsEntryAndSelf(t *testing.T) {
 	got, ds := selfModulesDiagnostics(t, "main.nomi", `["std::io"]`, "\n[capabilities.self.modules]\n\"net::fetch\" = []\n")
-	want := "net/fetch.nomi:7:10: `net::fetch` reaches std::http, and its entry under [capabilities.self.modules] allows it nothing\n" +
+	want := "net/fetch.nomi:7:10: `net::fetch` has the effect std::http, and its entry under [capabilities.self.modules] allows it no effects\n" +
 		"net/fetch.nomi:7:10: help: reached from `main`; `main` calls `total`; `total` calls `rates`\n" +
 		"net/fetch.nomi:7:10: help: std under [capabilities.self] does not allow std::http either\n" +
 		"net/fetch.nomi:7:10: help: add \"std::http\" to \"net::fetch\" under [capabilities.self.modules] and to std under [capabilities.self] in nomi.toml, or remove the call"
@@ -119,7 +119,7 @@ func TestCapabilityDiagnostic_AModuleOverItsEntryAndSelf(t *testing.T) {
 func TestCapabilityDiagnostic_ATestFilesEntry(t *testing.T) {
 	got, ds := selfModulesDiagnostics(t, "pricing_test.nomi", `["std::io", "std::http"]`,
 		"std_in_tests = [\"std::fs\"]\n\n[capabilities.self.modules]\n\"pricing_test\" = []\n")
-	want := "pricing_test.nomi:7:9: `pricing_test` reaches std::fs, and its entry under [capabilities.self.modules] allows it nothing\n" +
+	want := "pricing_test.nomi:7:9: `pricing_test` has the effect std::fs, and its entry under [capabilities.self.modules] allows it no effects\n" +
 		"pricing_test.nomi:7:9: help: reached from test \"totals\"\n" +
 		"pricing_test.nomi:7:9: help: add \"std::fs\" to \"pricing_test\" under [capabilities.self.modules] in nomi.toml, or remove the call"
 	if got != want {
@@ -221,10 +221,10 @@ func TestCapabilityDiagnostic_ADependencyOverItsOwnModuleEntry(t *testing.T) {
 	own := "\n[capabilities.self]\nstd = [\"std::fs\"]\n\n[capabilities.self.modules]\n\"rules\" = []\n"
 	deps := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.deps]\nstd = [\"std::io\", \"std::fs\"]\n"
 	got, ds := capabilityDiagnostics(t, "app/main.nomi", dependencyFiles(deps, own))
-	want := "pricing/rules.nomi:4:5: example.com/pricing's `rules` reaches std::fs, and its entry under the module's own [capabilities.self.modules] allows it nothing\n" +
+	want := "pricing/rules.nomi:4:5: example.com/pricing's `rules` has the effect std::fs, and its entry under the module's own [capabilities.self.modules] allows it no effects\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
-		"pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to \"rules\" under [capabilities.self.modules] in pricing/nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code reaches std::fs in example.com/pricing here: `main` calls `load`"
+		"pricing/rules.nomi:4:5: help: example.com/pricing declares fewer effects than its code has, and the fix is in that module: add \"std::fs\" to \"rules\" under [capabilities.self.modules] in pricing/nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}

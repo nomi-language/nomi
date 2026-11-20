@@ -19,7 +19,7 @@ import (
 // only that set (vm.PruneImage), the pre-run check names a missing body
 // only within it (Machine.Unretained), and the capability lists and target
 // checks read only the calls in it, so a function the walk misses is one a
-// built program cannot call and an outside call no list holds.
+// built program cannot call and an effect call no list holds.
 //
 // The machine counts entries (Machine.WithEntryCounts), which sees every
 // body it ran, a lambda's and a test case's included. The inputs, each on a

@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// ReachText says how the reach walk reached an outside call, in words for
+// ReachText says how the reach walk reached an effect call, in words for
 // the program's author: from the root chain starts at, each step with the
 // kind of edge that took it, and, when the code at the call uses callee as
 // a value (edge), that this counts whether or not it is called. vmhost's

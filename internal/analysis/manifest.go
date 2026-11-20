@@ -59,20 +59,20 @@ type Manifest struct {
 	// or empty allows none.
 	CustomCurrencies []string
 	// Capabilities is the [capabilities.self] and [capabilities.deps]
-	// tables: what the module's own code, and the code of the modules it
-	// depends on, may reach outside the machine. Nil when the manifest has
-	// neither table, which holds nothing.
+	// tables: the effects the module's own code, and the code of the
+	// modules it depends on, may have. Nil when the manifest has neither
+	// table, which holds nothing.
 	Capabilities *Capabilities
 }
 
-// Capabilities is nomi.toml's capability tables: the outside calls the
-// module's own files, and the files of the modules it depends on, may make
-// (vmhost's OutsideCallsNotAllowed). A std list's names are `std::` and a
+// Capabilities is nomi.toml's capability tables: the effects the
+// module's own files, and the files of the modules it depends on, may have
+// (vmhost's EffectCallsNotAllowed). A std list's names are `std::` and a
 // std module as an import writes it (`std::fs`), or `std::startup`; a list
 // of dependencies holds module paths as go.mod writes them. The parser
-// checks each entry's form; whether a std module has outside functions and
-// a module is one the project requires is the program's to answer
-// (vmhost).
+// checks each entry's form; whether a std module has functions with
+// effects and a module is one the project requires is the program's to
+// answer (vmhost).
 //
 // When the project has a [capabilities.deps] table, a dependency's own
 // [capabilities.self] holds the dependency too: its Std is the list it
@@ -118,10 +118,10 @@ func EntryKeyPath(list, key string) []string {
 }
 
 // SelfCapabilities is [capabilities.self] and [capabilities.self.modules]:
-// what the calls written in the module's own files may reach.
+// the effects the calls written in the module's own files may have.
 type SelfCapabilities struct {
-	// Std is the std names its own files may reach. Empty when the table
-	// leaves it out, which allows no std call.
+	// Std is the effects its own files may have, by std name. Empty when
+	// the table leaves it out, which allows no std call.
 	Std []string
 	// StdInTests is added to Std when the roots are test cases.
 	StdInTests []string
@@ -135,20 +135,20 @@ type SelfCapabilities struct {
 	// Modules is [capabilities.self.modules]: for a module of the project,
 	// by its import path as the project's own code writes it (`pricing`,
 	// `reports::daily`, `pricing_test`), the std names that module's files
-	// may reach, within Std. A module with no entry is held by Std alone.
+	// may have, within Std. A module with no entry is held by Std alone.
 	// Nil when the manifest has no such table.
 	Modules map[string][]string
 }
 
 // DepsCapabilities is [capabilities.deps] and [capabilities.deps.modules]:
-// what the calls written in the files of the modules the project depends
-// on, directly or transitively, may reach.
+// the effects the calls written in the files of the modules the project
+// depends on, directly or transitively, may have.
 type DepsCapabilities struct {
 	// EntriesRequired is entries_required: every dependency whose Nomi
 	// files the program loads must have an entry under Modules or a
 	// [capabilities.self] of its own.
 	EntriesRequired bool
-	// Std is the most any dependency's files may reach, a ceiling over
+	// Std is the most any dependency's files may have, a ceiling over
 	// every entry. Nil when the table leaves it out, which sets no
 	// ceiling; empty, not nil, for `std = []`, which allows nothing.
 	Std []string
@@ -163,7 +163,7 @@ type DepsCapabilities struct {
 	GoInTests []string
 	// Modules is [capabilities.deps.modules]: for a module the project
 	// requires, by its path as go.mod writes it, the std names that
-	// module's own files may reach. A dependency with no entry is held by
+	// module's own files may have. A dependency with no entry is held by
 	// Std and its own [capabilities.self] alone.
 	Modules map[string][]string
 }
@@ -335,7 +335,7 @@ type manifestFile struct {
 			Go              any                 `toml:"go"`
 			GoInTests       any                 `toml:"go_in_tests"`
 			Modules         map[string][]string `toml:"modules"`
-		} "toml:\"self\" keys:\"`std` lists the std modules this module's own code may reach and `std_in_tests` those its tests may also reach, `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go, `entries_required` makes every module of the project have an entry, and [capabilities.self.modules] holds an entry for each of its modules\""
+		} "toml:\"self\" keys:\"`std` lists the effects this module's own code may have, by std module, and `std_in_tests` those its tests may also have, `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go, `entries_required` makes every module of the project have an entry, and [capabilities.self.modules] holds an entry for each of its modules\""
 		Deps *struct {
 			EntriesRequired bool                `toml:"entries_required"`
 			Std             []string            `toml:"std"`
@@ -343,8 +343,8 @@ type manifestFile struct {
 			Go              any                 `toml:"go"`
 			GoInTests       any                 `toml:"go_in_tests"`
 			Modules         map[string][]string `toml:"modules"`
-		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most std modules any dependency may reach, `go` and `go_in_tests` the dependencies whose Go may run, `entries_required` makes every dependency have an entry, and [capabilities.deps.modules] holds an entry for each dependency\""
-	} "toml:\"capabilities\" keys:\"it holds two tables: [capabilities.self] is what this module's own code may reach, and [capabilities.deps] what the code of the modules it depends on may reach\""
+		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `go` and `go_in_tests` the dependencies whose Go may run, `entries_required` makes every dependency have an entry, and [capabilities.deps.modules] holds an entry for each dependency\""
+	} "toml:\"capabilities\" keys:\"it holds two tables: [capabilities.self] is the effects this module's own code may have, and [capabilities.deps] the effects the code of the modules it depends on may have\""
 }
 
 // capabilityLists checks [capabilities.self] and [capabilities.deps]: each

@@ -516,15 +516,15 @@ named `somelib.nomi`, the import still means the dependency's file.
 A Nomi module is built on a Go module, which is why both use the word
 "module".
 
-## What a project may reach
+## The effects a project may have
 
-A project can list what its program may reach, such as files, the
-network, output and the clock. The list for its own code is
+A function is pure, or it has effects, such as files, the network,
+output and the clock. The list of effects its own code may have is
 `std` in a `[capabilities.self]` table in `nomi.toml`, and each entry is a
 std module as an import names it. `nomi capabilities --write` writes the
 tightest tables the program passes, for you to read and keep. `nomi
-check`, `run`, `test` and `build` refuse a program that reaches anything
-else, before it runs. This program only prints, so `std::io` is enough:
+check`, `run`, `test` and `build` refuse a program that has any other
+effect, before it runs. This program only prints, so `std::io` is enough:
 
 ```nomi-run
 // FILE: main.nomi
@@ -547,8 +547,8 @@ std = ["std::io"]
 Total: 59.97
 -->
 
-Hovering a call that reaches outside the program, here and in your
-editor, says what it reaches and whether `nomi.toml` allows it. Hover over
+Hovering a call that has an effect, here and in your editor, says
+`Has effects: std::fs` and whether `nomi.toml` allows it. Hover over
 `read_text`:
 
 ```nomi-run
@@ -579,9 +579,9 @@ Buy milk.
 -->
 
 A project can limit each dependency too. Under `[capabilities.deps.modules]`
-a dependency's entry lists what that dependency's own files may reach, and
-`entries_required = true` makes every dependency need one. Here `app`
-allows `receipts` to read files and allows `prices` nothing, since a
+a dependency's entry lists the effects that dependency's own files may have,
+and `entries_required = true` makes every dependency need one. Here `app`
+allows `receipts` to read files and allows `prices` no effects, since a
 module that prices things should only compute. This version of `prices`
 also reports each use to a server, so the program does not compile:
 
@@ -666,10 +666,10 @@ module lib.example/receipts
 go 1.27.0
 ```
 <!-- expect
-prices/prices.nomi:8:9: lib.example/prices reaches std::http, and its entry under [capabilities.deps.modules] allows it nothing
+prices/prices.nomi:8:9: lib.example/prices has the effect std::http, and its entry under [capabilities.deps.modules] allows it no effects
 prices/prices.nomi:8:9: help: reached from `main`; `main` calls `total`
 prices/prices.nomi:8:9: help: add "std::http" to "lib.example/prices" under [capabilities.deps.modules] in nomi.toml, or remove the call
-app/main.nomi:8:24: note: your code reaches std::http in lib.example/prices here: `main` calls `total`
+app/main.nomi:8:24: note: your code has the effect std::http in lib.example/prices here: `main` calls `total`
 -->
 
 The error is at the call in `prices`, and its note points at the call in
@@ -678,14 +678,14 @@ in a branch that never runs, and the error says how the program reaches
 it. A dependency can declare its own list in its own `[capabilities.self]`,
 and a project that limits its dependencies checks the dependency against
 that list too. Also under `[capabilities.deps]`,
-`std` is the most any one dependency may reach, whatever its entry says,
+`std` is the most effects any one dependency may have, whatever its entry says,
 and `go` names the dependencies whose Go runs. The project's own modules
 can have entries too, under `[capabilities.self.modules]`, each keyed by
 the module as an import names it. To keep a module pure, give it an empty
 entry, such as `"pricing" = []`.
 [Capability lists](/tooling/projects/#capability-lists)
 in the tooling reference covers lists for tests and for each dependency, and
-what counts as outside.
+what counts as an effect.
 
 ## The orphan rule
 

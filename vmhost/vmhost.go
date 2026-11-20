@@ -98,7 +98,7 @@ type Program struct {
 	webEmbedded []string
 	// capabilities is the program's nomi.toml [capabilities.self] and
 	// [capabilities.deps] tables, nil when it has neither
-	// (OutsideCallsNotAllowed).
+	// (EffectCallsNotAllowed).
 	capabilities *analysis.Capabilities
 	// modules is each dependency whose files the program holds, by its
 	// root directory, worked out once (moduleAt).

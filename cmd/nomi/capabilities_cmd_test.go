@@ -67,7 +67,7 @@ deps
     example.com/pricing
       std::fs
     example.com/pure
-      nothing
+      no effects
 `
 
 // The tables --write writes for capabilitiesProject.
@@ -144,7 +144,7 @@ func TestCapabilities_CommandComparesWithTheTable(t *testing.T) {
 		changeLine("unused", "self.std", "std::net") +
 		changeLine("unused", "self.std_in_tests", "std::process") +
 		changeLine("unused", "deps.std", "std::io") +
-		"nomi check passes; an unused name allows what nothing here reaches\n"
+		"nomi check passes; an unused name allows an effect nothing here has\n"
 	if plain.exit != 0 || plain.stdout != want {
 		t.Errorf("nomi capabilities with looser tables:\n%s\nwant stdout:\n%s", plain, want)
 	}
@@ -229,7 +229,7 @@ go = false
 [capabilities.self.modules]
 # prints and reads files
 "main" = ["std::io", "std::fs"]
-# computes, and reaches nothing
+# computes, and has no effects
 "totals" = []
 # the test file, which starts a process
 "main_test" = ["std::process"]
@@ -243,7 +243,7 @@ std = ["std::fs", "std::http"]
 go = ["lib.example/pg"]
 
 [capabilities.deps.modules]
-# computes, and reaches nothing
+# computes, and has no effects
 "lib.example/pricing" = []
 # reads and writes files
 "lib.example/reports" = ["std::fs"]
@@ -384,7 +384,7 @@ func TestCapabilities_Check(t *testing.T) {
 		t.Errorf("--check --format json with no tables:\n%s", r)
 	}
 
-	exactly := "nomi.toml's [capabilities] tables allow exactly what the program reaches\n"
+	exactly := "nomi.toml's [capabilities] tables allow exactly the effects the program has\n"
 	mustWrite(t, filepath.Join(app, "nomi.toml"), capabilitiesModule+"\n"+capabilitiesTable)
 	if exact := runNomiIn(t, app, "off", "capabilities", "--check"); exact.exit != 0 || exact.stdout != exactly {
 		t.Errorf("--check with the tightest tables:\n%s\nwant stdout:\n%s", exact, exactly)
@@ -416,7 +416,7 @@ func TestCapabilities_Check(t *testing.T) {
 	r := runNomiIn(t, app, "off", "capabilities", "--check")
 	want := "nomi.toml's [capabilities] tables differ:\n" +
 		"  unused   self.std  std::net\n" +
-		"nomi check passes; an unused name allows what nothing here reaches\n"
+		"nomi check passes; an unused name allows an effect nothing here has\n"
 	if r.exit != 1 || r.stdout != want || r.stderr != "" {
 		t.Errorf("--check with wider tables:\n%s\nwant stdout:\n%s", r, want)
 	}
@@ -513,7 +513,7 @@ func TestCapabilities_ListProblems(t *testing.T) {
 func TestCapabilities_Why(t *testing.T) {
 	app := capabilitiesProject(t, capabilitiesModule)
 	fs := runNomiIn(t, app, "off", "capabilities", "--why", "std::fs")
-	want := "1 call reaches std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n"
+	want := "1 call has the effect std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n"
 	if fs.exit != 0 || fs.stdout != want {
 		t.Errorf("--why std::fs:\n%s\nwant stdout:\n%s", fs, want)
 	}
@@ -526,7 +526,7 @@ func TestCapabilities_Why(t *testing.T) {
 		t.Errorf("--why example.com/app:\n%s\nwant stdout:\n%s", module, want)
 	}
 	unknown := runNomiIn(t, app, "off", "capabilities", "--why", "std::net")
-	if unknown.exit != 1 || unknown.stderr != "nomi capabilities: nothing this program reaches is std::net; it reaches std::fs, std::instant, std::io, "+
+	if unknown.exit != 1 || unknown.stderr != "nomi capabilities: this program does not have the effect std::net; it has the effects std::fs, std::instant and std::io, "+
 		"and its code comes from example.com/app, example.com/pricing, example.com/pure\n" {
 		t.Errorf("--why std::net:\n%s", unknown)
 	}
@@ -563,7 +563,7 @@ fn main()
 end
 `)
 	why := runNomiIn(t, dir, "off", "capabilities", "--why", "std::fs")
-	want := "1 call reaches std::fs:\n  main.nomi:17:5\n" +
+	want := "1 call has the effect std::fs:\n  main.nomi:17:5\n" +
 		"    reached from `main`; `main` calls `Display.to_string for Loud`; `Display.to_string for Loud` calls `load`\n"
 	if why.exit != 0 || why.stdout != want {
 		t.Errorf("--why std::fs:\n%s\nwant stdout:\n%s", why, want)
@@ -625,11 +625,11 @@ func TestCapabilities_RefusalsAreGrouped(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "main.nomi"), "import std::io\n\nfn main()\n    io.print(\"a\")\n    io.print(\"b\")\n    io.print(\"c\")\nend\n\n"+
 		"test \"prints\"\n    main()\n    assert 1 == 1\nend\n")
 	check := runNomiIn(t, dir, "off", "check", "--format", "short", "main.nomi")
-	want := "main.nomi:4:5: this module's own code reaches std::io, and [capabilities.self] allows it nothing\n" +
+	want := "main.nomi:4:5: this module's own code has the effect std::io, and [capabilities.self] allows it no effects\n" +
 		"main.nomi:4:5: help: reached from `main`\n" +
 		"main.nomi:4:5: help: add \"std::io\" to std under [capabilities.self] in nomi.toml, or remove the call\n" +
-		"main.nomi:4:5: help: and 2 more calls reach std::io; --all-calls lists them\n"
-	if check.exit != 1 || !strings.HasSuffix(check.stderr, want) || strings.Count(check.stderr, "this module's own code reaches") != 1 {
+		"main.nomi:4:5: help: and 2 more calls have the effect std::io; --all-calls lists them\n"
+	if check.exit != 1 || !strings.HasSuffix(check.stderr, want) || strings.Count(check.stderr, "this module's own code has") != 1 {
 		t.Errorf("nomi check:\n%s\nwant stderr ending:\n%s", check, want)
 	}
 	for _, args := range [][]string{

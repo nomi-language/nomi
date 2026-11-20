@@ -10,7 +10,7 @@ import (
 )
 
 // Every intrinsic is exactly one of pure, held, or an effect a capability
-// list names, and decides whether a call to it is an outside call: a pure
+// list names, and decides whether a call to it is an effect call: a pure
 // one is inside by being pure, a held one is inside, and every other one
 // says inside or outside. There is no default, so a new intrinsic that says
 // neither fails here. One a list names names the std module that declares
@@ -44,8 +44,8 @@ func TestEveryIntrinsicDecidesItsWorld(t *testing.T) {
 // the crossing's name. `dbg` is a form of the language, not a function any
 // module declares; it writes to standard error, so it is named io, as
 // io.eprint is.
-func TestOutsideCrossingsNameTheirDeclaringModule(t *testing.T) {
-	crossings := OutsideCrossings()
+func TestEffectCrossingsNameTheirDeclaringModule(t *testing.T) {
+	crossings := EffectCrossings()
 	if len(crossings) == 0 {
 		t.Fatal("no crossing is one a list names")
 	}

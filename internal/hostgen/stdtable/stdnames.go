@@ -17,8 +17,8 @@ const StdNamesFile = "../capability/std_names_gen.go"
 
 // stdNamesSource renders internal/capability's list of the std names a
 // capability list may hold: `std::` and each std module a program can
-// import, as the import writes it, sorted. A module that reaches nothing
-// outside the machine is among them, as nomi.toml's lists accept it:
+// import, as the import writes it, sorted. A module whose functions have
+// no effects is among them, as nomi.toml's lists accept it:
 // allowing one allows nothing. internal/capability holds the list so that
 // a runner that links no front end (vmrunner, the wasip1 reactor) checks a
 // host's names against the same modules nomi.toml's lists are checked

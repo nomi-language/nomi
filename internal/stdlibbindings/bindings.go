@@ -67,20 +67,22 @@ type Binding struct {
 	// already holds (a Reader, a Writer, a File, a connection, a request,
 	// a process, a fake, a token reader), whose effect a capability list
 	// names where the value was made. A capability list names no call to
-	// it (package doc, "Outside calls"). It is still an effect: the
+	// it (package doc, "Effects and World"). It is still an effect: the
 	// evaluations that refuse effects refuse it. A Held row is not Pure
 	// and is Inside (TestEveryRowDecidesItsWorld).
 	Held bool
-	// World says whether a call to the function is an outside call
-	// (package doc, "Outside calls"). A Pure row is Inside and leaves it
+	// World says whether a call to the function acts outside the machine,
+	// the build fact a target is checked by (package doc, "Effects and
+	// World"). A Pure row is Inside and leaves it
 	// unset; every other row sets it, and TestEveryRowDecidesItsWorld
 	// fails for one that does not.
 	World World
 }
 
-// World is whether a host function is an outside call: one that acts on,
-// or reads from, something outside the machine (package doc, "Outside
-// calls"). The zero value is no decision.
+// World is whether a host function acts on, or reads from, something
+// outside the machine (package doc, "Effects and World"): a build fact,
+// which decides what a target can run, not what a capability list names.
+// The zero value is no decision.
 type World uint8
 
 const (

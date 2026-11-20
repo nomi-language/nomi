@@ -45,10 +45,11 @@
 //     to it as unbounded, since nothing interrupts a call into Go. A
 //     function that acts only through a value its operand already holds
 //     gets Held, and a capability list names no call to it. A row that is
-//     not Pure says whether it is an outside call, World: Inside or Outside
-//     ("Outside calls" below); TestEveryRowDecidesItsWorld fails for one
-//     that says neither, or is both Pure and Held, or Held and not Inside,
-//     and TestEveryUnboundedRowIsPure for an Unbounded row that is not Pure.
+//     not Pure says whether it acts outside the machine, World: Inside or
+//     Outside ("Effects and World" below); TestEveryRowDecidesItsWorld
+//     fails for one that says neither, or is both Pure and Held, or Held
+//     and not Inside, and TestEveryUnboundedRowIsPure for an Unbounded row
+//     that is not Pure.
 //  3. Run `go generate ./internal/stdlibadapters`.
 //  4. Add recorded cases for the new row
 //     (internal/stdlibadapters/testdata/*.golden).
@@ -70,11 +71,13 @@
 // returning a Nomi struct must build it with the declared type's
 // descriptor, or every impl lookup on it misses.
 //
-// # Outside calls
+// # Effects and World
 //
-// A capability list names a program's effects (internal/vm's outside.go).
-// Each row is exactly one of three, which TestEveryRowDecidesItsWorld
-// holds:
+// Effect is the word a user reads: a function is pure, or it has effects.
+// A capability list names a program's effects (internal/vm's effects.go),
+// and an editor's hover and the stdlib reference say "Has effects" on a
+// call or function that has one. Each row is exactly one of three, which
+// TestEveryRowDecidesItsWorld holds:
 //
 //   - Pure: no effect. A list never names it.
 //   - Held: the function acts only through a value its operand already
@@ -101,26 +104,27 @@
 // spawning a task are named) and std/compiler's hosts in theirs
 // (internal/compilerhosts).
 //
-// An outside call acts on, or reads from, something outside the machine:
-// files, the network, processes, output and input streams, the clock,
-// entropy, environment variables and arguments, tasks that outlive the call
-// that starts them, a nested program, and any Go binding. Each row that is
-// not Pure says whether it is one (World); a Held row is Inside. World
-// decides what a target can run, not what a list names: every row with a
-// Class is Outside (TestEveryClassedRowIsOutside), and a row that is
+// World is a build fact, not something a user reads: whether a call acts
+// on, or reads from, something outside the machine: files, the network,
+// processes, output and input streams, the clock, entropy, environment
+// variables and arguments, tasks that outlive the call that starts them, a
+// nested program, and any Go binding. Each row that is not Pure says which
+// (World); a Held row is Inside. World decides what a target can run and
+// which runner a built program needs, not what a list names: every row
+// with a Class is Outside (TestEveryClassedRowIsOutside), and a row that is
 // neither Pure nor Held may still be Inside.
 //
 // The rules the rows follow:
 //
-//   - Obtaining a handle on something outside is the outside call; using a
-//     handle the code already holds is inside. Opening a file, dialing,
+//   - Obtaining a handle on something outside is Outside; using a handle
+//     the code already holds is Inside. Opening a file, dialing,
 //     listening, starting a process and asking for the standard streams
 //     (`io.standard_input`, `standard_output`, `standard_error`) are
 //     Outside. Reading, writing, closing or waiting on a Reader, a Writer,
 //     a File, a connection, a server, a request, a WebSocket or a process
 //     is Inside, the time such an operation waits and the Date header a
-//     response carries included: the code that obtained the handle made the
-//     outside call, and code handed one acts on its authority. Most of these
+//     response carries included: the code that obtained the handle acted
+//     outside, and code handed one acts on its authority. Most of these
 //     handles also have an in-memory form (a Reader over bytes, a sandbox's
 //     files, `http/host.pipe`, a fake process), which a row cannot tell
 //     apart.
@@ -149,15 +153,17 @@
 //     refuse the call.
 //
 // The environment and the arguments are not a row: the machine hands them
-// to the entry's boot as a Startup, and a boot that takes one is the outside
-// call that reads them (internal/vm's outside.go). An exit status, a trap
-// and a failed assertion end the program and are not outside calls.
+// to the entry's boot as a Startup, and a boot that takes one has the
+// effect that reads them, `std::startup` (internal/vm's effects.go). An
+// exit status, a trap and a failed assertion end the program and are not
+// effects.
 //
-// What a program reaches is answered by vmhost.Program.OutsideCalls: each
-// call a list names, outside or not, is named by the std module the program's or a dependency's
-// own code called (`std::net` for `net.dial`, which crosses through
-// http's host functions), or `go:` and the Go import path of a `go`
-// binding, and charged to the module whose file holds that call.
+// The effects a program has are answered by vmhost.Program.EffectCalls:
+// each call a list names, whatever its World, is named by the std module
+// the program's or a dependency's own code called (`std::net` for
+// `net.dial`, which crosses through http's host functions), or `go:` and
+// the Go import path of a `go` binding, and charged to the module whose
+// file holds that call.
 //
 // # A new Go-backed module
 //

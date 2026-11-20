@@ -43,8 +43,8 @@ func TestLoweringDiagnostics_CapabilityNotDeclared(t *testing.T) {
 		t.Fatalf("lowering diagnostics %s; want one", renderDiagnostics(diags))
 	}
 	d := diags[0]
-	if !strings.HasPrefix(d.Message, "your code reaches std::fs in example.com/pricing here: `main` calls `load`\n"+
-		"example.com/pricing reaches std::fs, and its own [capabilities.self] allows it only std::io\n") {
+	if !strings.HasPrefix(d.Message, "your code has the effect std::fs in example.com/pricing here: `main` calls `load`\n"+
+		"example.com/pricing has the effect std::fs, and its own [capabilities.self] allows it only std::io\n") {
 		t.Errorf("message = %q, want the project's call, then the dependency's own list named", d.Message)
 	}
 	if d.Range.Start != (protocol.Position{Line: 6, Character: 13}) {
@@ -72,7 +72,7 @@ func TestLoweringDiagnostics_CapabilityNotAllowed(t *testing.T) {
 		t.Fatalf("lowering diagnostics %s; want one", renderDiagnostics(diags))
 	}
 	d := diags[0]
-	want := "this module's own code reaches std::fs, and [capabilities.self] allows it only std::io\nhelp: reached from `main`\n" +
+	want := "this module's own code has the effect std::fs, and [capabilities.self] allows it only std::io\nhelp: reached from `main`\n" +
 		"help: add \"std::fs\" to std under [capabilities.self] in nomi.toml, or remove the call"
 	if d.Message != want {
 		t.Errorf("message = %q, want %q", d.Message, want)
@@ -91,7 +91,7 @@ func TestLoweringDiagnostics_CapabilityNotAllowed(t *testing.T) {
 	s.lowering.delay = 50 * time.Millisecond
 	c := startRPC(t, s, dir)
 	c.open(uri, capabilityMain)
-	c.waitMessage(uri, "this module's own code reaches std::fs, and [capabilities.self] allows it only std::io")
+	c.waitMessage(uri, "this module's own code has the effect std::fs, and [capabilities.self] allows it only std::io")
 	before := s.lowering.lowered.Load()
 	if got := s.lowering.diagnostics(uri); len(got) != 1 || got[0].Code == nil || got[0].Code.Value != "capability-not-allowed" {
 		t.Fatalf("the server holds %s; want the capability diagnostic", renderDiagnostics(got))

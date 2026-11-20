@@ -58,7 +58,7 @@
 // analysis.AllowCapabilities), so its edits are in another file
 // (parser.Fix's Path): the action is a WorkspaceEdit of nomi.toml, read as
 // the server reads it (contentForURI), and it is never the preferred fix,
-// since it widens what the program may reach. A refused call in a
+// since it widens the effects the program may have. A refused call in a
 // dependency's file is shown in the document at each place the project's
 // code leads there (the diagnostic's Related, vmhost's leadsTo), headed
 // by what the place says, with the dependency's call as its
@@ -89,10 +89,10 @@
 // `go_in_tests` it offers the dependencies whose code binds Go, and as a
 // key in a table of entries (analysis.EntryLists: under
 // [capabilities.self.modules] or [capabilities.deps.modules]) each module
-// of the project or dependency with its whole entry, what its own files
-// reach, in the text the fix of a missing entry writes
-// (analysis.ModuleEntryText over vmhost.Reach.Entries), from what the
-// project's programs reach (projectReaches, below): the keys they load
+// of the project or dependency with its whole entry, the effects its own
+// files have, in the text the fix of a missing entry writes
+// (analysis.ModuleEntryText over vmhost.Reach.Entries), from the effects
+// the project's programs have (projectReaches, below): the keys they load
 // files from (vmhost.Reach.EntryKeys), less those the table already names
 // (manifestCompletion). The code for the two tables is one, given which
 // table the place is in (manifestPlace.entries).
@@ -100,10 +100,10 @@
 // (manifestPlaceAt): the table, the key whose value holds it, and the
 // string under it.
 //
-// # What a project reaches, in nomi.toml
+// # The effects a project has, in nomi.toml
 //
 // Hover and references on a std name in a capability list answer from
-// what the project's programs reach, worked out as `nomi capabilities`
+// the effects the project's programs have, worked out as `nomi capabilities`
 // works it out: the programs `nomi check` checks in the module's root
 // (frontend.CheckedFiles), each reached and added (vmhost.ReachedAll), from
 // the Nomi files on disk and the editor's text of nomi.toml
@@ -118,7 +118,7 @@
 // capabilities --why` prints them (vmhost.Reach.Why and WriteWhy), at most
 // maxHoverCalls with a count of the rest: the project's own calls under
 // [capabilities.self], the dependencies' under [capabilities.deps], and the
-// module's own under its entry (neededBy). A name none of them reaches says
+// module's own under its entry (neededBy). A name none of them has says
 // so (nothingReaches). References answer the same calls, at their callees.
 //
 // Each open nomi.toml has a hint, tagged unnecessary, at each std name its
@@ -126,11 +126,11 @@
 // from its tables to the tightest ones (analysis.CapabilityChanges) that
 // --check holds them to (vmhost.HeldChanges), each a removal of a name
 // from a list of std names (unusedHints). The message says why: nothing
-// the list holds reaches it, only the tests reach a name std holds, or std
+// the list holds has the effect, only the tests have a name std holds, or std
 // already allows a name std_in_tests holds. Its fix, offered from the
 // code actions in nomi.toml (manifestFixes), writes the tables without the
 // name with the writer `nomi capabilities --write` uses
-// (analysis.CapabilitiesFix), moving a name only the tests reach to
+// (analysis.CapabilitiesFix), moving a name only the tests have to
 // std_in_tests. The hints are published under their own source
 // (unusedSource) after each change (reachChanged), the newest refresh
 // winning, and cleared when the file closes. A project with a program
@@ -138,39 +138,39 @@
 //
 // A hover on a dependency's path, in [capabilities.deps]' go and
 // go_in_tests, or on a key under [capabilities.self.modules] or
-// [capabilities.deps.modules], shows what the module's own files reach as
-// `nomi add` prints it (vmhost.Reach.EntryReaches, vmhost.WriteModuleReach),
+// [capabilities.deps.modules], shows the effects the module's own files
+// have as `nomi add` prints them (vmhost.Reach.EntryReaches, vmhost.WriteModuleReach),
 // or that no program imports it yet. The error entries_required reports,
 // in either table, for a module with no entry carries its fix from where
 // vmhost builds it (entryFix): the
-// entry with what the module reaches in the lowered program, written as
+// entry with the effects the module has in the lowered program, written as
 // `nomi add` writes it. The lowering keeps the fixes of its errors in a
 // nomi.toml beside them (manifestDiagnostics, loweringChecks.manifestFixes),
 // and the code actions in the file offer them with the hints' fixes.
 //
-// # What a call reaches
+// # The effects a call has
 //
 // A lowering run keeps, beside the document's diagnostics and fixes and
-// under the same key, the outside calls its program reaches
+// under the same key, the effect calls its program reaches
 // (analyzedlowering.Found's Reached) with the text it lowered. They come
 // from the walk `nomi check` holds to nomi.toml's [capabilities] lists,
 // from main, the boot, the exported functions and the tests, which every
 // lowering runs once, lists or not (vmhost's loweringProblems): each call
 // at its callee, where the diagnostics point (shownSpan), with the line
-// hover shows (capability.ReachedLine), refused or allowed as the lists'
+// hover shows ("Has effects: `std::fs`.", capability.ReachedLine), refused or allowed as the lists'
 // one rule decides (standingsOf), naming the table of nomi.toml that
 // allows or refuses it, or saying that no table holds it; a site that is
 // no call, a `go` binding's declaration, is a point, which the token
-// starting there shows. The same walk says what each function of the
-// program and its dependencies can reach (vm.OutsideWalk.Reaches, vmhost's
+// starting there shows. The same walk says which effects each function of
+// the program and its dependencies can have (vm.EffectWalk.Reaches, vmhost's
 // reachedFuncs): its name, and each call of it outside std, says the one
-// name it can reach in full, through the functions on the way, or of
+// effect it can have in full, through the functions on the way, or of
 // several each refused one in full, four at most, and the rest in one
 // line by name (capability.FunctionReach); a generic function's
-// name holds what any of its instances can reach, and a function that
-// reaches nothing, or that the walk never reaches, has none. At the same
+// name holds the effects any of its instances can have, and a function
+// with no effects, or that the walk never reaches, has none. At the same
 // places, a function that reads or replaces app fields, itself or through
-// what it can reach, has a line naming them (vm.OutsideWalk.Uses,
+// what it can reach, has a line naming them (vm.EffectWalk.Uses,
 // capability.UsesLine), which no list holds and no token marks. A call in a
 // file whose syntax the lowered program does not hold, as in a lowering
 // relinked from kept objects, is placed at its callee in that file's text
@@ -185,8 +185,8 @@
 // whose program reaches it, when the file is as on disk, which that
 // lowering read.
 // Semantic tokens read the same calls: hoverdoc.MarkReaching gives the
-// token a hover there would add a line on the `outside` modifier
-// (modOutside), the last token of a callee, a function's name or the
+// token a hover there would add a line on the `effect` modifier
+// (modEffect), the last token of a callee, a function's name or the
 // token at a point, and the tour's highlighter marks its tokens with it
 // too. Hover and the tokens do not wait for a run, as the published
 // diagnostics do not: before the run of the text shown has finished a

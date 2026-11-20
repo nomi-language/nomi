@@ -1,20 +1,21 @@
-// Package capability is the one rule that names an outside call and the one
-// check that holds outside calls to lists, shared by everything that holds
-// a program to them: the lists of nomi.toml's [capabilities.self] and
+// Package capability is the one rule that names an effect and the one
+// check that holds effects to lists, shared by everything that holds a
+// program to them: the lists of nomi.toml's [capabilities.self] and
 // [capabilities.deps] tables and an embedding host's lists in vmhost, and
 // a host's list in vmrunner, which links no front end. It imports nothing
 // of the compiler's, so the checker (which validates nomi.toml's lists),
 // vmhost and vmrunner all call it.
 //
-// An outside call is what internal/vm's reach walk reports
-// (vm.ReachedOutsideCalls): an effect, a call neither pure nor held (one
-// that acts only through a value its operand already holds), whether it
-// acts on something outside the machine or makes state inside it. Its name is the std module the code outside std
-// called, as an import writes it (`std::fs`); for a crossing no std module
-// declares, `go:` and the Go import path of the `gopkg` its declaration
-// names, when the caller can read that from source, and otherwise `host:`
-// and the crossing's key. A compiled image records no Go import path, so a
-// runner names a Go binding by its key.
+// Effect is the word a user reads: a function is pure, or it has effects.
+// An effect is a call internal/vm's reach walk reports (vm.ReachedEffects):
+// a call neither pure nor held (one that acts only through a value its
+// operand already holds), whether it acts on something outside the machine
+// or makes state inside it. Its name is the std module the code outside
+// std called, as an import writes it (`std::fs`); for a crossing no std
+// module declares, `go:` and the Go import path of the `gopkg` its
+// declaration names, when the caller can read that from source, and
+// otherwise `host:` and the crossing's key. A compiled image records no Go
+// import path, so a runner names a Go binding by its key.
 //
 // Two lists hold a call (Allows): a list of std names holds every call
 // but a Go binding, by its name, and a list of modules holds a Go binding
@@ -28,11 +29,12 @@
 // and for every host's alike.
 //
 // How a refusal reads is shared too: Message, GoMessage and GoFlagMessage
-// are its headline, HostAddHint and RemoveHint its help, ReachedLine the
-// line an editor's hover shows on a call, FunctionReach the lines it shows
-// on a function and its calls, UsesLine the line it adds there for the app
-// fields the function uses, which no list holds, and vm.ReachText says how
-// the walk reached the call. vmhost renders them as diagnostics at the
-// call's source; vmrunner, which has no source, renders them at the file
-// and line the image records.
+// are its headline, EffectList how a sentence names one effect or several,
+// HostAddHint and RemoveHint its help, ReachedLine the line an editor's
+// hover shows on a call ("Has effects: `std::fs`."), FunctionReach the
+// lines it shows on a function and its calls, UsesLine the line it adds
+// there for the app fields the function uses, which no list holds, and
+// vm.ReachText says how the walk reached the call. vmhost renders them as
+// diagnostics at the call's source; vmrunner, which has no source, renders
+// them at the file and line the image records.
 package capability

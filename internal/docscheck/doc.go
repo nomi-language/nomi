@@ -20,9 +20,9 @@
 // in the spec's precedence table, and the spec's notes on which operators
 // do not chain, are those of internal/token's precedence table.
 //
-// outside_calls_test.go: docs/tooling.md's table of the std functions that
-// are outside calls is the one the binding rows, the VM's intrinsics and
-// std/compiler's hosts give (vm.OutsideCrossings).
+// effect_table_test.go: docs/tooling.md's table of the std functions that
+// have effects is the one the binding rows, the VM's intrinsics and
+// std/compiler's hosts give (vm.EffectCrossings).
 //
 // zed_highlights_test.go: Zed's highlights.scm is what
 // scripts/sync-zed-highlights.sh generates from the canonical query.

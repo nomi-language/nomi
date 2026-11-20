@@ -3,8 +3,8 @@
 // instantiated generics, interface bounds. It is glsp-free so non-LSP callers
 // (cmd/nomi-wasm's nomiHover, cmd/nomi-docgen) can use it without pulling the LSP
 // framework into the binary — notably keeping it out of the tour wasm. A
-// hover on a call that reaches outside the machine ends with what it
-// reaches, from the calls a lowering found, which both callers pass
+// hover on a call that has an effect ends with "Has effects" and its name,
+// from the calls a lowering found, which both callers pass
 // (AppendReach, reach.go).
 package hoverdoc
 
