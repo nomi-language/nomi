@@ -5153,6 +5153,8 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
 - `<`, `>`, `<=` and `>=` need the operand type to implement `Comparable`,
   through `derive Comparable` or an impl. Without one they are an error:
   ``no impl of `Comparable` for `P` (required via ordering operator `<`)``.
+  An operand held as an interface value has no order, `Comparable` itself
+  included (§12 *Interface values*).
 - The operands are a determining position for each other (§5): `k == .Deposit`
   resolves `.Deposit` against `k`'s enum.
 
@@ -8107,15 +8109,24 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   no equality.
 - A call through the interface needs only the receiver to be the implementor.
   A function whose result is `self`, that takes a second `self` or a value
-  holding `self`, cannot be called on an interface value: `` `Sized.same`
-  cannot be called on `e`, a `Sized`: its result is `self`, the implementor's
-  own type, and a `Sized` value does not say which implementor it holds ``. A
-  function with no `self` parameter called through the interface is an error
-  unless the expected type names the implementor (`p: Pot = Sized.make(1)`) or
-  the call is in one of the interface's defaults: `` `Sized.make` has no `self`
+  holding `self`, cannot be called on an interface value, or on a conjunction
+  that has the interface as a member: `` `Sized.same` cannot be called on
+  `e`, a `Sized`: its result is `self`, the implementor's own type, and a
+  `Sized` value does not say which implementor it holds ``. A function with
+  no `self` parameter called through the interface is an error unless the
+  expected type names the implementor (`p: Pot = Sized.make(1)`) or the call
+  is in one of the interface's defaults: `` `Sized.make` has no `self`
   parameter, so this call does not say which implementor of Sized runs ``.
   Through the implementing type or a bounded type parameter every such call is
   accepted.
+- An ordering is a call of `Comparable.compare`, which takes two `self`
+  arguments, so `<`, `<=`, `>` and `>=` with an operand held as `Comparable`,
+  or as a conjunction holding it, are an error, whatever the other operand
+  is: `` `<` cannot compare `a`, a `Comparable`: its two operands must be one
+  implementing type, and `Comparable` values may hold different ones ``,
+  whose hint writes a type parameter instead: `fn less<T>(a: T, b: T) -> Bool
+  where T: Comparable`. `==` and `!=` are no such use, since every interface
+  value has equality (above).
 - A generic function that instantiates itself at an ever-growing type (`fn
   grow<T>(x: T)` calling `grow(Box{inner: x})`) is a compile error at that call
   (§4 *Generics*).
