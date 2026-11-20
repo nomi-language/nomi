@@ -602,6 +602,11 @@ type stdFunc struct {
 	// answers), and the same shape for a Nomi body. It is what a refusal names.
 	key    string
 	module string
+	// id is the function's identity as the checker names it, the
+	// analysis.StdFunc a call's record carries (Callee.Std): what byID
+	// files it under. Zero for a declaration of a file that is not std's
+	// (a test's fixture module).
+	id analysis.StdFunc
 	// recv is the impl block's receiver type name ("String", "Int"), empty for a
 	// top-level declaration.
 	recv string
@@ -683,6 +688,13 @@ func (f *stdFunc) lowerable() bool { return f.rtCall != "" || f.body }
 // stdlibIndex is every stdlib function a call site can resolve, plus the IR
 // graphs built for the ones with Nomi bodies.
 type stdlibIndex struct {
+	// byID keys each function by its identity (stdFunc.id): a module-level
+	// function and an impl's alike, of every module the index holds. It is
+	// the one lookup a call's record reaches std's function through
+	// (stdFuncByID). An identity names its module, so no module's
+	// declaration can answer for another's, as one spelling in byType
+	// does for two modules' `Error.inspect`.
+	byID map[analysis.StdFunc]*stdFunc
 	// byType keys "String.contains" — the type-qualified spelling a call site
 	// writes.
 	//
@@ -895,6 +907,7 @@ type stdModuleLowering func(v *stdModuleView, earlier *stdlibIndex) (funcs []*st
 // numbered over names, every module of the stdlib, sorted.
 func newStdlibIndex(names []string) *stdlibIndex {
 	idx := &stdlibIndex{
+		byID:        map[analysis.StdFunc]*stdFunc{},
 		byType:      map[string][]*stdFunc{},
 		byFile:      map[string]*stdFunc{},
 		byIface:     map[string]map[kind][]*stdFunc{},
@@ -1480,6 +1493,11 @@ func (x *stdlibIndex) add(f *stdFunc) {
 			x.byKey[f.key] = f
 		}
 	}
+	if x.byID != nil && !f.id.IsZero() {
+		// No two declarations share an identity (TestStdFuncsAreDistinct),
+		// and an index files each declaration once.
+		x.byID[f.id] = f
+	}
 	if f.recv == "" && x.byFile != nil {
 		// A top-level function, `pub` or not. No ambiguity is possible: two
 		// declarations of one name in one file is a front-end error, and the
@@ -1689,25 +1707,31 @@ func stdSole(fs []*stdFunc) *stdFunc {
 	return nil
 }
 
-// underlay adds every spelling `earlier` resolves that this index does not,
-// leaving this index's own entries untouched.
+// underlay adds every entry `earlier` holds that this index, a std
+// module's own (bindStdSiblings), does not, leaving this index's own
+// entries untouched.
 //
 // It is deliberately NOT `add`. add marks a duplicate key AMBIGUOUS on both
-// entries, which is right for two declarations inside one module and wrong here:
-// a module's own `Instant.inspect` is not in competition with another module's
-// `Duration.inspect`, and a cross-module name that collided with a local one
-// must lose silently rather than poison the local entry's refusal reason.
-// Locals win, which is also the resolution rule Nomi itself applies.
-//
-// byFile is deliberately not merged. A std gen's local index has a byFile map,
-// so `bindStdSiblings` files this module's own `pub` free functions and
-// `compiler.check(...)` inside std/compiler resolves. What is declined is the
-// CROSS-MODULE spelling — `timer.sleep(...)` written inside some other stdlib
-// module — which would admit a reference under a route nothing exercises.
+// entries, which is right for two declarations inside one module and wrong
+// here. Under one spelling in byType or byIface a module's own entries hide
+// an earlier module's: in std/calendar's gen `Error.inspect` is calendar's
+// `Error`'s, never std/locale's, and a cross-module spelling that collided
+// with a local one loses silently rather than poison the local entry's
+// refusal reason. A call whose record names the other module's function
+// finds it in byID, whose keys carry the module, so nothing hides there,
+// and byFile's keys carry the module too.
 func (x *stdlibIndex) underlay(earlier *stdlibIndex) {
 	if earlier == nil {
 		return
 	}
+	byID := maps.Clone(earlier.byID)
+	if byID == nil {
+		byID = map[analysis.StdFunc]*stdFunc{}
+	}
+	for id, f := range x.byID {
+		byID[id] = f
+	}
+	x.byID = byID
 	// The earlier slice is ALIASED rather than copied, and that is sound
 	// because underlay runs after every local add and nothing appends to a
 	// local set afterwards. An append on the earlier index for a later module
@@ -2860,6 +2884,7 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 	prevDecls, prevStd := g.stdSiblingDecls, g.std
 	views := make(map[*stdCandidate]*stdFunc, len(cands))
 	local := &stdlibIndex{
+		byID:   map[analysis.StdFunc]*stdFunc{},
 		byType: map[string][]*stdFunc{},
 		// THE FILE-QUALIFIED ROUTE. `stdlibIndex.add` files a `pub` free
 		// function under "<module>.<name>" only when `byFile != nil`; without

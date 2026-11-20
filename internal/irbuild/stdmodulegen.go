@@ -55,6 +55,10 @@ func stdModuleContext(module, path, pkg string, nodes []ast.Node, fa *analysis.F
 	anchors := stdAnchorsOf(fa)
 	v := &stdModuleView{module: module, path: path, pkg: pkg, nodes: nodes, fa: fa}
 	v.cands = collectStdCandidates(module, nodes, anchors)
+	ids := fa.StdFuncs()
+	for _, c := range v.cands {
+		c.f.id = ids[c.f.node]
+	}
 	v.onces = collectStdOnces(module, nodes, fa, anchors)
 	v.settled = stdSettle(v.cands, v.onces)
 	closeStdOnces(v.onces)

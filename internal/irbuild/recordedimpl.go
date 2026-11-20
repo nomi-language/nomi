@@ -64,7 +64,7 @@ func (bl *irScalarBuilder) recordedIfaceFnAt(iface analysis.StdType, method stri
 // analysis.OperatorUse.Impl.Method; a call's analysis.Callee.Decl) is
 // reached from the declaration the record names: a program's `fn` through
 // the gens' implItemsByDecl, a std function through its identity
-// (analysis.StdFunc) among the std index's functions of its owner. Neither
+// (analysis.StdFunc, stdFuncByID). Neither
 // lookup asks which impl a receiver's kind or an owner's name selects.
 
 // recordedImplItem is the item of the impl function decl at receiver kind
