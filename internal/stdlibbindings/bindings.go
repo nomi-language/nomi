@@ -768,6 +768,7 @@ func RtFuncs() []Binding {
 		{Name: "http/host.format_time", Fn: stdhttp.FormatTime, Pure: true},
 		{Name: "http/host.parse_time", Fn: stdhttp.ParseTime, Pure: true},
 		{Name: "http/host.limit_body", Fn: stdhttp.LimitBody, World: Inside, Held: true},
+		{Name: "http/host.read_at_most", Fn: stdhttp.ReadAtMost, World: Inside, Held: true},
 		{Name: "http/host.cookie_text", Fn: stdhttp.CookieText, Pure: true},
 		{Name: "http/host.cookie_valid", Fn: stdhttp.CookieValid, Pure: true},
 		{Name: "http/host.parse_cookie", Fn: stdhttp.ParseCookie, Pure: true},

@@ -806,6 +806,27 @@ func LimitBody(fr *rt.Frame, r rt.Reader, maxArg rt.Int) rt.Reader {
 	return rt.NewReader(rt.ReadSource{Name: "<request>", R: &limited{r: readerInput{fr: fr, r: r}, left: max}})
 }
 
+// ReadAtMost is `std::http::host.read_at_most`: the bytes r holds, read
+// until its end or until max are read, at most 64 KiB a read, and the
+// error a read failed with before either, beside the bytes read until
+// then. The bytes are a value, so reading a body whole makes no Writer.
+func ReadAtMost(fr *rt.Frame, r rt.Reader, maxArg rt.Int) (rt.Bytes, rt.Maybe[rt.IOError]) {
+	left := maxArg.Saturated()
+	var data []byte
+	for left > 0 {
+		chunk := rt.ReaderRead(fr, r, rt.SmallInt(min(left, 65536)))
+		if chunk.Tag != rt.TagOk {
+			return rt.Bytes(data), rt.Some(chunk.Err)
+		}
+		if chunk.Ok.Tag != rt.TagSome {
+			break
+		}
+		data = append(data, chunk.Ok.Some...)
+		left -= int64(len(chunk.Ok.Some))
+	}
+	return rt.Bytes(data), rt.None[rt.IOError]()
+}
+
 type limited struct {
 	r    io.Reader
 	left int64

@@ -52,7 +52,7 @@ import
     html.Html
     http::host as http_host
     instant.Instant
-    int.{Int, NonNegativeInt, PositiveInt}
+    int.{Int, NonNegativeInt}
     io
     io.{Reader, Writer}
     iter.Iter
@@ -623,14 +623,14 @@ once max_multipart_body = 33_554_432
 fn read_capped(body: Body, max: Int, limit: Maybe<Int>) -> Result<Bytes, Error>
     case body
         .Stream(r) ->
-            (copied, data) = Writer.collect(fn w -> copy_capped(r, w, max + 1))
+            (data, failed) = http_host.read_at_most(r, max + 1)
             got = Bytes.length(data)
 
-            case copied
-                Ok(_) when got > max           -> Err(Error.BodyTooLarge{limit: max})
-                Ok(_)                          -> Ok(data)
-                Err(_) when limit == Some(got) -> Err(Error.BodyTooLarge{limit: got})
-                Err(error)                     -> Err(Error.Body{error:})
+            case failed
+                None when got > max             -> Err(Error.BodyTooLarge{limit: max})
+                None                            -> Ok(data)
+                Some(_) when limit == Some(got) -> Err(Error.BodyTooLarge{limit: got})
+                Some(error)                     -> Err(Error.Body{error:})
             end
 
         other ->
@@ -640,24 +640,6 @@ fn read_capped(body: Body, max: Int, limit: Maybe<Int>) -> Result<Bytes, Error>
                 Err(Error.BodyTooLarge{limit: max})
             else
                 Ok(data)
-            end
-    end
-end
-
-/// Copies at most `left` bytes of `r` to `w`.
-fn copy_capped(r: Reader, w: Writer, left: Int) -> Result<Unit, io.Error>
-    case PositiveInt.try_from(Int.min(left, 65_536))
-        None ->
-            Ok(Unit)
-
-        Some(max) ->
-            case Reader.read(r, max:)?
-                Some(chunk) ->
-                    Writer.write(w, chunk)?
-                    copy_capped(r, w, left - Bytes.length(chunk))
-
-                None ->
-                    Ok(Unit)
             end
     end
 end
