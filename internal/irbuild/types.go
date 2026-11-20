@@ -467,57 +467,16 @@ func (g *gen) declareTypeShells(nodes []ast.Node) {
 				refusal{construct: "duplicate type declaration", detail: name})
 			continue
 		}
-		if td, isDistinct := n.(*ast.TypeDef); isDistinct {
-			if i := g.opaqueDeclared(td); i >= 0 {
-				// A stdlib opaque newtype. It adopts the PROCESS-WIDE def
-				// rather than getting a shell, and stays out of `order`: its
-				// representation is fixed in rt, so there is nothing for
-				// resolveDistinct to resolve and nothing for settleLowerable
-				// to retract — and a per-gen shell would give two gens two
-				// pointers for one Nomi type, which is the identity a
-				// stdFunc's kinds are compared by. See opaque.go.
-				g.types[name] = opaqueDefs()[i]
-				continue
-			}
-			if i := g.stdMarkerDeclared(td); i >= 0 {
-				// A stdlib nil-inner MARKER, same rule and the same reasons.
-				// Beside the opaque arm rather than folded into it because the
-				// two tables answer about the same declaration KIND and are
-				// distinguished by whether there is an inner type at all. See
-				// stdgenhost.go.
-				g.types[name] = stdMarkerDefs()[i]
-				continue
-			}
+		d := g.adoptedStdDef(n)
+		if d == nil {
+			d = &typeDef{nomi: name, decl: n, line: n.LineNum(), isEnum: isEnum, isDistinct: isDistinct, // Optimistic: resolution has to resolve a field whose type is
+				// declared later in the file, and settleLowerable below retracts
+				// this for every declaration that turns out refused.
+				lowerable: true}
+			order = append(order, d)
 		}
-		if sd, isStructDecl := n.(*ast.StructDef); isStructDecl {
-			// A stdlib opaque STRUCT, same rule and the same reasons: the
-			// representation is fixed in rt, so there is nothing for
-			// resolveStruct to resolve, nothing for the boxing walk to box (a
-			// field's kind is a scalar and cannot reach the container), and a
-			// per-gen shell would be a second def for one rt type. See
-			// stdstruct.go.
-			if i := g.stdStructDeclared(sd); i >= 0 {
-				g.types[name] = stdStructDefs()[i]
-				continue
-			}
-		}
-		if ed, isEnumDecl := n.(*ast.EnumDef); isEnumDecl {
-			// A monomorphic stdlib enum, same rule and the same reasons: the
-			// representation is fixed in rt, so there is nothing for
-			// resolveEnum to resolve, and a per-gen shell would be a second def
-			// for one rt type. See stdenum.go. A named payload enum
-			// (`std/tasks.Failure`) is the same: see taskoutcome.go.
-			if d := g.sharedEnumDeclared(ed); d != nil {
-				g.types[name] = d
-				continue
-			}
-		}
-		d := &typeDef{nomi: name, decl: n, line: n.LineNum(), isEnum: isEnum, isDistinct: isDistinct, // Optimistic: resolution has to resolve a field whose type is
-			// declared later in the file, and settleLowerable below retracts
-			// this for every declaration that turns out refused.
-			lowerable: true}
 		g.types[name] = d
-		order = append(order, d)
+		g.fileDef(n, d)
 	}
 	// The GENERIC struct declarations, registered before any field is resolved
 	// so a template whose field names another template (`struct Crate<T> { box:
@@ -528,6 +487,48 @@ func (g *gen) declareTypeShells(nodes []ast.Node) {
 	// declines one. See generictype.go.
 	g.collectGenericTemplates(nodes)
 	g.typeOrder = order
+}
+
+// adoptedStdDef is the PROCESS-WIDE def a std declaration adopts instead of
+// a shell, or nil. Such a def stays out of the module's `typeOrder`: its
+// representation is fixed in rt, so there is nothing for resolution to
+// resolve and nothing for settleLowerable to retract, and a per-gen shell
+// would give two gens two pointers for one Nomi type, which is the
+// identity a stdFunc's kinds are compared by.
+func (g *gen) adoptedStdDef(n ast.Node) *typeDef {
+	switch t := n.(type) {
+	case *ast.TypeDef:
+		// A stdlib opaque newtype (opaque.go), or a nil-inner MARKER
+		// (stdgenhost.go): two tables about one declaration kind, told apart
+		// by whether there is an inner type at all.
+		if i := g.opaqueDeclared(t); i >= 0 {
+			return opaqueDefs()[i]
+		}
+		if i := g.stdMarkerDeclared(t); i >= 0 {
+			return stdMarkerDefs()[i]
+		}
+	case *ast.StructDef:
+		// A stdlib opaque STRUCT: nothing for the boxing walk to box either,
+		// since a field's kind is a scalar and cannot reach the container.
+		// See stdstruct.go.
+		if i := g.stdStructDeclared(t); i >= 0 {
+			return stdStructDefs()[i]
+		}
+	case *ast.EnumDef:
+		// A monomorphic stdlib enum (stdenum.go), or a named payload enum
+		// (`std/tasks.Failure`, taskoutcome.go).
+		return g.sharedEnumDeclared(t)
+	}
+	return nil
+}
+
+// fileDef files d as this gen's def of the declaration n (defsByDecl).
+func (g *gen) fileDef(n ast.Node, d *typeDef) {
+	if g.defsByDecl == nil {
+		// A fixture may build a gen literal and not go through newGen.
+		g.defsByDecl = map[ast.Node]*typeDef{}
+	}
+	g.defsByDecl[n] = d
 }
 
 // resolveTypeShells resolves the fields, payloads and inner types of every

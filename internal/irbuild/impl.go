@@ -480,6 +480,11 @@ func (g *gen) declareIfaces(nodes []ast.Node) {
 		// and the conformance obligation is discharged ENTIRELY by the analyzer
 		// at the impl block, including for a non-enum receiver.
 		g.ifaces[id.Name] = d
+		if g.ifacesByDecl == nil {
+			// A fixture may build a gen literal and not go through newGen.
+			g.ifacesByDecl = map[ast.Node]*ifaceDef{}
+		}
+		g.ifacesByDecl[id] = d
 		g.ifaceOrder = append(g.ifaceOrder, d)
 	}
 }
@@ -1308,12 +1313,8 @@ func (g *gen) hasTID(k kind) bool {
 		if o == nil || o.unit == g.fileUnit || o.unit >= len(g.reg.gens) {
 			return false
 		}
-		owner := g.reg.gens[o.unit]
-		if owner == nil {
-			return false
-		}
-		src := owner.types[o.nomi]
-		return src != nil && owner.tids[named(src)]
+		src := g.reg.defOf(o)
+		return src != nil && g.reg.gens[o.unit].tids[named(src)]
 	}
 	g.tids[k] = true
 	return true

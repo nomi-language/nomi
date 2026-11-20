@@ -399,7 +399,7 @@ func (g *gen) mirrorOf(o *typeOwner) *typeDef {
 	case deferred == nil && !g.reg.ensureLayout(o.unit):
 		d = g.blockedMirror(o, "sibling file type cycle", o.fileKey+"."+o.nomi)
 	default:
-		src := g.reg.gens[o.unit].types[o.nomi]
+		src := g.reg.defOf(o)
 		switch {
 		case src == nil:
 			// The declaring file registered no shell for it, which happens
@@ -958,7 +958,7 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 		// The owner's component is declared in THIS file — the reference
 		// crosses back. Its own def is the identity; the mirror must not be a
 		// second one.
-		if local := g.types[src.nomi]; local != nil && local.decl == src.decl {
+		if local := g.reg.defOf(o); local != nil && local.decl == src.decl {
 			return named(local), local.lowerable
 		}
 		g.importWhy = "non-local type"
@@ -978,7 +978,7 @@ func (g *gen) importNamed(src *typeDef) (kind, bool) {
 		g.importWhy = "sibling file type cycle"
 		return kindInvalid, false
 	}
-	inner := g.reg.gens[o.unit].types[o.nomi]
+	inner := g.reg.defOf(o)
 	if inner == nil {
 		g.importWhy = "unlowered type"
 		return kindInvalid, false
@@ -1042,11 +1042,7 @@ func (g *gen) foreignNoImpl(iface analysis.StdType, d *typeDef) bool {
 	// the mirror: `src.decl != d.decl` means the owner's table no longer holds
 	// the declaration this mirror was built from, and a mirror whose original
 	// cannot be found establishes nothing.
-	owner := g.reg.gens[o.unit]
-	if owner == nil {
-		return false
-	}
-	if src := owner.types[o.nomi]; src == nil || src.decl != d.decl {
+	if src := g.reg.defOf(o); src == nil || src.decl != d.decl {
 		return false
 	}
 	return !g.reg.declaresImpl(iface, d.decl)

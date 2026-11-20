@@ -479,10 +479,21 @@ type gen struct {
 	// bangRenders holds the function that renders a failed `!` call's error,
 	// by the error's kind (unwrap.go); nil for a kind with no rendering.
 	bangRenders map[kind]*ir.Symbol
-	// types is the module's struct and enum declarations, by Nomi name. The
-	// *typeDef a name resolves to IS the type's identity everywhere downstream
-	// (see types.go), so this map is the only place a type NAME is looked up.
+	// types is, by the name it was reached by, each struct, enum and
+	// distinct type the module declares (or the process-wide def of a std
+	// declaration it adopts), and each mirror of another program file's
+	// declaration this file has reached by a name: a plain one (foreignType)
+	// or a module-qualified one (`fs.WriteMode`, modulequaltype.go). A
+	// module std lists in programStdModules is one of the program's files,
+	// so a user file's mirrors include its types. The *typeDef IS the type's
+	// identity everywhere downstream (see types.go).
 	types map[string]*typeDef
+	// defsByDecl is, by its declaration node, the def of each type this
+	// module declares: every def `types` holds under the declaration's own
+	// name, and each block-local declaration's (blocklocaltype.go). It holds
+	// no mirror. Another gen finds a declaration's def here through the
+	// registry (typeRegistry.defOf).
+	defsByDecl map[ast.Node]*typeDef
 	// typeOrder is the declarations in source order, for the size probe.
 	typeOrder []*typeDef
 	// The type declarations written INSIDE a body. blockTypes is one entry per
@@ -783,6 +794,9 @@ type gen struct {
 	// keeps `Greeter.greet` and `Farewell.greet` two different tables on a
 	// type implementing both. See impl.go.
 	ifaces map[string]*ifaceDef
+	// ifacesByDecl is defsByDecl for the module's interface declarations
+	// (typeRegistry.ifaceDefOf).
+	ifacesByDecl map[ast.Node]*ifaceDef
 	// ifaceOrder is those declarations in source order, so signature
 	// resolution and lowering never depend on map iteration order.
 	ifaceOrder []*ifaceDef
@@ -796,7 +810,8 @@ type gen struct {
 	// dict.go.
 	dict *dictSeam
 	// implOrder is every impl block in source order, and implsByIface indexes
-	// them by (interface spelling, receiver kind) for dispatch.
+	// them by (interface identity, receiver kind) for dispatch: the
+	// interface's origin and name (implDef.ifaceKey).
 	implOrder    []*implDef
 	implsByIface map[string]map[kind]*implDef
 	// instImpls holds the impls of a generic interface a receiver implements

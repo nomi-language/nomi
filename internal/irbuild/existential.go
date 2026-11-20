@@ -96,7 +96,7 @@ func (g *gen) mirrorIface(o *typeOwner) *ifaceDef {
 		// the same cycle, reported under the same key.
 		d = g.blockedIface(o, "sibling file type cycle", o.fileKey+"."+o.nomi)
 	default:
-		src := g.reg.gens[o.unit].ifaces[o.nomi]
+		src := g.reg.ifaceDefOf(o)
 		switch {
 		case src == nil:
 			// The declaring file registered no shell, which happens only for

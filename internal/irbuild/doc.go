@@ -28,9 +28,14 @@
 // Each module's gen carries a unit package name (`nomimod<i>`,
 // `unitPackage`), shared by every file of one strongly connected component
 // of the Nomi import graph (component.go, `componentOwners`). The name is a
-// namespace key, not a compiled artifact: a gen compares it to tell a
-// declaration of its own unit from another file's (irstdmethodcall.go). Nomi permits cyclic file imports, and the analyzer
-// resolves names whole-program, so import order never matters.
+// namespace key, not a compiled artifact. A gen compares it with a std
+// function's `pkg` to tell a function of its own std module from another
+// module's (irstdmethodcall.go, irsupervisor.go, recordedimpl.go), which
+// only a std module's gen can match: a user file's name never equals a std
+// function's. For user files the partition serves the type groups of
+// typecycle.go (below). Nomi permits cyclic file
+// imports, and the analyzer resolves names whole-program, so import order
+// never matters.
 //
 // The partition reads the import graph. Every reference between files is
 // an import edge, since a qualified `owner.member`, a bare name
@@ -1361,7 +1366,13 @@
 // name. A sibling's or std module's type the projection reaches is found by
 // its declaration node (`siblingOwner`, `siblingIfaceOwner`, resolving the
 // name in the declaring file's scope), never from that file's tables,
-// which hold it only once its gen has built its types. A sibling's
+// which hold it only once its gen has built its types. The declaring
+// gen's def of a declaration is found by the node too (`typeRegistry.defOf`,
+// `ifaceDefOf`), in the gen's `defsByDecl` and `ifacesByDecl`, which hold
+// every type and interface the gen declares, block-local ones included,
+// and no mirror; its tables by name (`types`, `ifaces`) also hold the
+// mirrors it reached by a name. Under substVerify the table by name must
+// answer the same def for the declaration's name. A sibling's
 // signature is lowered under its file's names (`lowerNamesFrom`) so its
 // records are found. What still resolves a written name: sigreason.go's
 // refusal walk, which names why a type has no kind; the construction sites
