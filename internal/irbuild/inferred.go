@@ -613,7 +613,7 @@ func projectShared(t analysis.Type) kind {
 		// Infallible: a leaf with no def, which no gen owns. packageNeutral
 		// does not list it, so it is not admitted INSIDE a shared kind
 		// (`Result<String, Infallible>` refuses); at the top it is the kind
-		// stdTypeKind gives the name.
+		// of `impl Display for Infallible`'s receiver.
 		return k
 	}
 	// kindInvalid: propagates — project's answer for a type with no shared kind.

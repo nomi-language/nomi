@@ -1397,10 +1397,18 @@
 // `project` is the builder's one conversion of a checker type to a kind
 // (TestProjectNamesEveryTypeKind holds it to every kind of
 // analysis.Type). With no gen (`projectShared`) it answers the types every
-// gen shares, for the std signature pass, which runs before any gen: a
-// std parameter whose type comes from its default and an unannotated std
-// `once` read their symbols' types (`paramSymbolType`, `onceSymbolType`,
-// the readers `paramKind` and a program's `once` use) through it. A
+// gen shares, for the std signature pass, which runs before any gen: each
+// parameter and written result of a std function and each std `once` is
+// the projection of the type the checker recorded for it (`stdParamType`:
+// the annotation's TypeExprTypes record, a destructuring parameter's
+// PatternTypes record, or the symbol's type for a parameter typed by its
+// default; `stdTypeExprType`; `onceSymbolType` for an unannotated `once`),
+// so a std signature and a program's are read the same way. A position the
+// projection refuses (a type a program-std module declares, `Iter<T>`, a
+// std interface with no rt table held as a value, a std type with no
+// process-wide def) refuses the function as a shared one;
+// TestStdSignaturePositionsProject holds every position to a record and
+// counts those refusals by class. A
 // parameter's kind is its annotation's, its pattern's record, or its
 // symbol's type (`paramKind`, for a declared function's and a lambda's
 // alike). A pattern's kind is the projection of its record in
@@ -1413,18 +1421,9 @@
 // which hold it only once its gen has built its types. A sibling's
 // signature is lowered under its file's names (`lowerNamesFrom`) so its
 // records are found. What still resolves a written name: sigreason.go's
-// refusal walk, which names why a type has no kind; the construction sites
-// that find a def by a spelled qualifier (`namedType`, the struct literal's
-// qualified head); and the std signature resolvers (`stdTypeKind` and its
-// per-family arms such as `listSigKind`), which read a shared std
-// function's written signature in its module's anchors. A std subtype in a
-// signature is the projection of its base (`stdRefinementKind`,
-// projectShared); the rest resolve the written type, not its
-// TypeExprTypes record. TestStdSignatureKindsMatchTheProjection compares
-// the two answers at every std signature position: where they differ the
-// by-name resolver refuses and the projection answers (a module-qualified
-// spelling, a refinement's base, an anonymous record, a marker or named
-// payload no anchor holds), in classes whose counts only go down. A
+// refusal walk, which names why a type has no kind; and the construction
+// sites that find a def by a spelled qualifier (`namedType`, the struct
+// literal's qualified head). A
 // generic template a construction names (`genericTemplateNamed`) is
 // chosen between a block's and the module's of one name by the type the
 // checker gave the use (`blockLocalTemplate`): an instance of a type a body

@@ -120,7 +120,7 @@ func collectStdOnces(module string, nodes []ast.Node, fa *analysis.FileAnalysis,
 				o.why = "once binding without a determinable type"
 			}
 		default:
-			o.k = stdTypeKind(ob.TypeAnnotation, anchors)
+			o.k = projectShared(stdTypeExprType(fa, ob.TypeAnnotation))
 			// The annotation names a type with no representation, exactly as a
 			// signature position would.
 			// kindInvalid: no-position — classifies a stdlib declaration into o.why; no Nomi position.

@@ -39,9 +39,9 @@ import (
 // # The signature boundary
 //
 // The shared lowering lowers a stdlib function only when every parameter
-// type and the result type is one stdTypeKind answers: a scalar
-// (Int/Float/String/Bool/Unit), a std type with a process-wide def, or a
-// structural type over those. `kind` identity for a named type is the
+// type and the result type, as the checker recorded it, has a kind with no
+// gen (projectShared): a scalar (Int/Float/String/Bool/Unit), a std type
+// with a process-wide def, or a structural type over those. `kind` identity for a named type is the
 // *typeDef pointer of its declaration, never its name, and a stdFunc's kinds
 // are built once and compared by pointer against a call site's argument
 // kinds in another gen. A kind with no process-wide identity would equal no
@@ -2129,9 +2129,9 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 	}
 	defaulted := false
 	for i, p := range params {
-		k, headName := stdParamKind(p, anchors)
+		k := projectShared(stdParamType(anchors.fa, p))
 		f.params = append(f.params, k)
-		if recv != "" && f.selfIdx < 0 && headName == recv {
+		if recv != "" && f.selfIdx < 0 && stdParamHeadName(p) == recv {
 			f.selfIdx = i
 		}
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
@@ -2152,7 +2152,7 @@ func stdCandidateFor(module, recv, iface, ifaceKey, name string, params []ast.Pa
 		}
 	}
 	if ret != nil {
-		f.result = stdTypeKind(ret, anchors)
+		f.result = projectShared(stdTypeExprType(anchors.fa, ret))
 		// kindInvalid: no-position — classifies a stdlib declaration into f.why; no Nomi position.
 		if f.result == kindInvalid {
 			if fd != nil && fd.Body != nil && stdProgSigType(ret, anchors) {
@@ -2314,6 +2314,50 @@ func stdSignatureMatches(h hostFn, f *stdFunc) bool {
 		}
 	}
 	return true
+}
+
+// stdParamType is the type the checker gave a stdlib parameter: its
+// annotation's (`rhs: Duration`), its pattern's for a destructuring one
+// (`Duration.as_nanos(Duration(ns))`, whose head is its type), or, for one
+// written with neither (`parents = False`), the type it takes from its
+// default. A signature's kinds are this type projected with no gen
+// (projectShared), as every other std position's are.
+func stdParamType(fa *analysis.FileAnalysis, p ast.Param) analysis.Type {
+	if fa == nil {
+		return nil
+	}
+	switch {
+	case p.TypeAnnotation != nil:
+		return fa.TypeExprTypes[p.TypeAnnotation]
+	case p.Destructure != nil:
+		return fa.PatternTypes[p.Destructure]
+	}
+	return paramSymbolType(fa, p)
+}
+
+// stdTypeExprType is the type the checker recorded for a type std writes in a
+// signature or on a `once`, or nil.
+func stdTypeExprType(fa *analysis.FileAnalysis, te ast.TypeExpr) analysis.Type {
+	if fa == nil {
+		return nil
+	}
+	return fa.TypeExprTypes[te]
+}
+
+// stdParamHeadName is the type name a stdlib parameter is written with, for
+// the receiver test: its annotation's (stdHeadTypeName), or the head of its
+// pattern when it destructures (`Duration(ns)`, `Instant{nanos:}`).
+func stdParamHeadName(p ast.Param) string {
+	if p.TypeAnnotation != nil {
+		return stdHeadTypeName(p.TypeAnnotation)
+	}
+	switch pat := p.Destructure.(type) {
+	case *ast.StructPattern:
+		return simpleTypeName(pat.TypeName)
+	case *ast.EnumPattern:
+		return simpleTypeName(pat.Variant)
+	}
+	return ""
 }
 
 // stdParamKind is a stdlib parameter's kind and the type name its pattern head
