@@ -139,19 +139,24 @@
 // spec row: what the builder believes std declares, and the layout it
 // builds the type's one process-wide def with. A row is the contract
 // between std's declaration and rt's Go type, and it is held to each side
-// by its own check. Against std's source, a row is validated once per std
-// snapshot in its declaring module (`stdStructValidated`): the
-// declaration's names, order, clauses and defaults, and each field's type
-// by its written spelling, compared as typeText renders it with the row's
-// `decl`. The comparison resolves no type, so it needs no other row
-// admitted first, and two rows that name each other are each checked on
-// their own. A row that fails produces no anchor, and every mention refuses
-// through the ordinary paths; TestStdStructSpecsMatchStdSource names the
-// row, the field and both spellings. What a spelling stands for is held by
-// TestStdSpecSpellingsAreTheirKinds: the checker's type for each annotation,
-// projected with no gen, is the row's kind. Against rt, each row's kinds
-// are held to its Go type by reflection
-// (TestStdStructGoWidthMatchesTheDeclaredField).
+// by its own check. Against std's source, a row's `matches` (a struct
+// row's `mismatch`) reads std's declaration: its names, order, clauses and
+// defaults, and every type it writes (a field's, a payload's, an opaque
+// type's inner, an interface method's parameters and result) by its
+// spelling, compared as typeText renders it with the row's own. A row
+// states that spelling where it is not the kind's own name (`decl`: a
+// subtype `month: Int64`, a container, a std newtype) and derives it for
+// the five scalars (kind.nomi). No validator resolves a type, so a row
+// needs no other row admitted first, two rows that name each other are
+// each checked on their own, and an interface's anchor does not depend on
+// what else the anchoring module imports. A row that fails produces no
+// anchor, and every mention refuses through the ordinary paths;
+// TestStdStructSpecsMatchStdSource names a struct row's field and both
+// spellings. What a spelling stands for is held by
+// TestStdSpecSpellingsAreTheirKinds: the checker's type for each annotation
+// a row covers, projected with no gen, is the row's kind. Against rt, each
+// family's kinds are held to its Go types by reflection
+// (TestStdStructGoWidthMatchesTheDeclaredField and its siblings).
 //
 // # What a name names
 //
@@ -1390,11 +1395,8 @@
 // qualified head); and the std signature resolvers (`stdTypeKind`, its
 // per-family arms such as `listSigKind`, and `stdRefinementKind`), which read a shared std
 // function's written signature in its module's anchors. They resolve the
-// written type, not its TypeExprTypes record; a std refinement's base and
-// an opaque spec's subtype inner map a scalar checker type by hand
-// (`scalarKindOfType`), because the opaque table `project` reads
-// (`opaqueDeclaredInStd`) is built by validating through it, a cycle Go
-// rejects. A
+// written type, not its TypeExprTypes record; a std refinement's base maps
+// a scalar checker type by hand (`scalarKindOfType`). A
 // generic template a construction names (`genericTemplateNamed`) is
 // chosen between a block's and the module's of one name by the type the
 // checker gave the use (`blockLocalTemplate`): an instance of a type a body

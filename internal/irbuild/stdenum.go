@@ -129,16 +129,17 @@ type stdEnumVariantSpec struct {
 	// default value, and folding it into the singular pair would put two empty
 	// strings on every existing row to describe a shape none of them has.
 	fields []stdEnumFieldSpec
-	// declType is the Nomi type NAME a payloadScalar variant's declaration must
-	// spell when its payload is not one of the five scalars — `UpTo Duration`.
-	// Empty for a payload the `scalarKind` comparison can check by itself.
+	// decl is the payload's type as std's declaration writes it (typeText),
+	// for payloadScalar and payloadStructScalar: the scalar's own name, or
+	// the std newtype's (`UpTo Duration`). The container and std-struct forms
+	// spell the row `ref` names instead (payloadDecl).
 	//
 	// Its own field rather than a reuse of `nomiField`, which is empty for
 	// every positional row and would therefore have been available: the two
 	// answer different questions, and a reader who found a TYPE name in a field
 	// documented as "the NOMI field name a struct-shaped variant declares"
 	// would be right to distrust everything around it.
-	declType string
+	decl string
 }
 
 // stdEnumPayloadForm is the closed set of payload shapes this family admits.
@@ -241,10 +242,9 @@ type stdEnumFieldSpec struct {
 	// opaque is the opaqueSpecs INDEX of a std newtype field, or -1. See
 	// payloadStructFields' point 2 for why an index rather than a kind.
 	opaque int
-	// declType is the Nomi type name the declaration must spell for an opaque
-	// field, checked against the annotation. Empty for a scalar field, whose
-	// annotation is checked by `scalarKind` instead.
-	declType string
+	// decl is the field's type as std's declaration writes it (typeText): the
+	// scalar's own name, or the std newtype's.
+	decl string
 	// deflt is the value that fills this field when a literal omits it, an rt
 	// constant, or nil for a field with no default. An Int, or the Int a
 	// wrapping distinct such as Duration holds. Its agreement with std's
@@ -267,9 +267,11 @@ func bareVariant(name string) stdEnumVariantSpec {
 }
 
 // scalarVariant is the common carrying row: a payload whose kind is a fixed
-// scalar, stored in rt's `field`.
+// scalar, stored in rt's `field`. A scalar is written as its own name, which
+// is the kind's (kind.nomi), so the row's spelling is derived rather than
+// stated twice; std writes no subtype in an enum payload.
 func scalarVariant(name, field string, k kind) stdEnumVariantSpec {
-	return stdEnumVariantSpec{nomi: name, form: payloadScalar, scalar: k, ref: -1, field: field}
+	return stdEnumVariantSpec{nomi: name, form: payloadScalar, scalar: k, decl: k.nomi(), ref: -1, field: field}
 }
 
 // listOfEnumVariant is a payload holding `List<the enum spec at index i>`.
@@ -311,6 +313,7 @@ func structScalarVariant(name, nomiField, goField string, k kind) stdEnumVariant
 		nomi:      name,
 		form:      payloadStructScalar,
 		scalar:    k,
+		decl:      k.nomi(),
 		ref:       -1,
 		field:     goField,
 		nomiField: nomiField,
@@ -334,19 +337,20 @@ func structFieldsVariant(name string, fields ...stdEnumFieldSpec) stdEnumVariant
 }
 
 // scalarField and opaqueField are the two field shapes structFieldsVariant
-// admits. `deflt` is nil for a field with no default.
+// admits. `deflt` is nil for a field with no default. A scalar field is
+// spelled as scalarVariant's payload is.
 func scalarField(nomi, goField string, k kind, deflt *int64) stdEnumFieldSpec {
-	return stdEnumFieldSpec{nomi: nomi, field: goField, scalar: k, opaque: -1, deflt: deflt}
+	return stdEnumFieldSpec{nomi: nomi, field: goField, scalar: k, decl: k.nomi(), opaque: -1, deflt: deflt}
 }
 
 // opaqueField names a std newtype by its opaqueSpecs INDEX and by the Nomi
-// spelling the declaration must use. Both, because the index decides the KIND
-// and the spelling is what the shape check holds std's annotation to — deriving
-// one from the other would make a std rename anchor against a stale name.
-func opaqueField(nomi, goField string, opaqueIdx int, declType string, deflt *int64) stdEnumFieldSpec {
+// spelling the declaration must use. The index decides the KIND and the
+// spelling is what the shape check holds std's annotation to;
+// TestStdSpecSpellingsAreTheirKinds holds the two together.
+func opaqueField(nomi, goField string, opaqueIdx int, decl string, deflt *int64) stdEnumFieldSpec {
 	return stdEnumFieldSpec{
 		nomi: nomi, field: goField, scalar: kindInvalid,
-		opaque: opaqueIdx, declType: declType, deflt: deflt,
+		opaque: opaqueIdx, decl: decl, deflt: deflt,
 	}
 }
 
@@ -384,58 +388,37 @@ func (v *stdEnumVariantSpec) payloadKind(defs []*typeDef) kind {
 	return kindInvalid
 }
 
-// declaredShapeOK reports whether std's declared payload ANNOTATION is the type
-// payloadKind produces.
+// payloadDecl is the payload's type as std's declaration must write it
+// (typeText), for the positional forms.
 //
-// Not routed through stdTypeKind: that resolves a name through `stdAnchors`,
-// and validating `Json.Arr List<Json>` needs the `Json` anchor that this very
-// check is what builds. So the annotation is compared STRUCTURALLY, as
-// stdStructSpec.mismatch compares a field. A widened `List<String>` fails on
-// the element name exactly as it would fail on an interned kind.
-//
-// The element type's name is DERIVED from the row `ref` names rather than retyped
-// beside it, so a renamed row fails here instead of anchoring against a stale
-// spelling.
-func (v *stdEnumVariantSpec) declaredShapeOK(te ast.TypeExpr, specs []stdEnumSpec) bool {
+// The container and std-struct forms spell the row `ref` names, DERIVED from
+// it rather than retyped beside it, so a renamed row fails the check instead
+// of anchoring against a stale spelling. The scalar form states its own.
+func (v *stdEnumVariantSpec) payloadDecl(specs []stdEnumSpec) string {
 	switch v.form {
 	case payloadScalar:
-		if v.declType != "" {
-			// A payload whose type is an opaque std newtype. `scalarKind`
-			// answers kindInvalid for one, so the NAME is what the declaration
-			// is held to — and holding it to a name is no weaker here than
-			// elsewhere in this function, which compares element names for both
-			// container forms for the same reason.
-			return simpleTypeName(te) == v.declType
-		}
-		return scalarKind(te) == v.scalar
+		return v.decl
 	case payloadListOfEnum:
-		gt, generic := te.(*ast.GenericType)
-		if !generic || gt.Name != "List" || len(gt.Params) != 1 {
-			return false
-		}
-		return simpleTypeName(gt.Params[0]) == specs[v.ref].nomi
+		return "List<" + specs[v.ref].nomi + ">"
 	case payloadMapStringToEnum:
-		gt, generic := te.(*ast.GenericType)
-		if !generic || gt.Name != "Map" || len(gt.Params) != 2 {
-			return false
-		}
-		return scalarKind(gt.Params[0]) == kindString &&
-			simpleTypeName(gt.Params[1]) == specs[v.ref].nomi
+		return "Map<String, " + specs[v.ref].nomi + ">"
 	case payloadStdStruct:
-		// The struct row's own name, dotted (`Json.DecodeError`) or not, so
-		// a renamed row fails here rather than anchoring a stale spelling.
-		want := stdStructSpecs[v.ref].nomi
-		return simpleTypeName(te) == want || stdNestedTypeName(te) == want
+		return stdStructSpecs[v.ref].nomi
 	}
-	// payloadBare: a bare variant has no annotation to accept.
-	//
-	// payloadStructScalar: a struct-shaped variant has FIELDS rather than a
-	// single annotation, so there is no `te` to hand this function. `matches`
-	// checks it through declaredStructShapeOK instead, and reaching here with
-	// that form is a caller bug, not a wide declaration — which is why this
-	// returns false rather than growing a case that could not be given the
-	// field list.
-	return false
+	// payloadBare has no annotation, and the two struct-shaped forms have
+	// FIELDS rather than one annotation: `matches` checks those through
+	// declaredStructShapeOK and declaredStructFieldsOK.
+	return ""
+}
+
+// declaredShapeOK reports whether std's declared payload ANNOTATION is the type
+// this variant carries, by its written spelling (payloadDecl). A spelling
+// resolves no name, so validating `Json.Arr List<Json>` needs no `Json`
+// anchor, which this very check is what builds; a widened `List<String>`
+// fails on the element name exactly as it would fail on an interned kind.
+func (v *stdEnumVariantSpec) declaredShapeOK(te ast.TypeExpr, specs []stdEnumSpec) bool {
+	want := v.payloadDecl(specs)
+	return want != "" && typeText(te) == want
 }
 
 // declaredStructShapeOK reports whether std's STRUCT-SHAPED variant declaration
@@ -453,7 +436,7 @@ func (v *stdEnumVariantSpec) declaredStructShapeOK(fields []ast.StructField) boo
 		return false
 	}
 	f := fields[0]
-	return f.Name == v.nomiField && f.Default == nil && scalarKind(f.TypeAnnotation) == v.scalar
+	return f.Name == v.nomiField && f.Default == nil && typeText(f.TypeAnnotation) == v.decl
 }
 
 // declaredStructFieldsOK reports whether std's N-FIELD variant declaration is
@@ -486,13 +469,7 @@ func (v *stdEnumVariantSpec) declaredStructFieldsOK(fields []ast.StructField) bo
 		if (got.Default != nil) != (want.deflt != nil) {
 			return false
 		}
-		if want.opaque >= 0 {
-			if simpleTypeName(got.TypeAnnotation) != want.declType {
-				return false
-			}
-			continue
-		}
-		if scalarKind(got.TypeAnnotation) != want.scalar {
+		if typeText(got.TypeAnnotation) != want.decl {
 			return false
 		}
 	}
@@ -724,10 +701,8 @@ var stdEnumSpecs = []stdEnumSpec{{
 	// `UpTo Duration` is a positional payload whose type is not a scalar. The
 	// FORM is still payloadScalar: `payloadKind` returns `v.scalar` verbatim and
 	// nothing downstream of it asks whether the kind is scalar, so an opaque
-	// kind flows through the def builder unchanged. The SHAPE CHECK,
-	// `declaredShapeOK`, compares `scalarKind(te)`, which is kindInvalid for
-	// `Duration`, so the row states the declared type NAME and the check
-	// compares that instead, as both container arms of the same function do.
+	// kind flows through the def builder unchanged. The row states the
+	// spelling std writes, `Duration`, which the shape check compares.
 	origin:   "std/supervisors",
 	nomi:     "Wait",
 	goType:   reflect.TypeFor[rt.Wait](),
@@ -973,8 +948,8 @@ var stdEnumSpecs = []stdEnumSpec{{
 //
 // An index rather than a name lookup, for stdEnumOrdering's reason. A row
 // inserted above it in opaqueSpecs repoints both payloads at `Instant`, which
-// the shape check does not catch: it compares the declared type name and not
-// the kind.
+// the shape check does not catch, since it compares the declared spelling;
+// TestStdSpecSpellingsAreTheirKinds does.
 const opaqueDuration = 0
 
 // opaqueLocale indexes the `Locale` row of opaqueSpecs, the type of
@@ -1001,18 +976,16 @@ func stdStructVariant(name, field string, structIdx int) stdEnumVariantSpec {
 // opaque std newtype rather than one of the five scalars.
 //
 // The FORM is still payloadScalar, because `payloadKind` returns `v.scalar`
-// verbatim and nothing downstream of it cares whether the kind is scalar. What
-// had to move is the SHAPE CHECK: `declaredShapeOK`'s payloadScalar arm compares
-// `scalarKind(te)`, which answers kindInvalid for `Duration`. So the spec
-// carries the declared type NAME and the check compares that instead.
-func opaquePositionalVariant(name, goField string, opaqueIdx int, declType string) stdEnumVariantSpec {
+// verbatim and nothing downstream of it cares whether the kind is scalar. The
+// row states the spelling std writes (`Duration`), as opaqueField does.
+func opaquePositionalVariant(name, goField string, opaqueIdx int, decl string) stdEnumVariantSpec {
 	return stdEnumVariantSpec{
-		nomi:     name,
-		form:     payloadScalar,
-		scalar:   opaqueKind(opaqueIdx),
-		ref:      -1,
-		field:    goField,
-		declType: declType,
+		nomi:   name,
+		form:   payloadScalar,
+		scalar: opaqueKind(opaqueIdx),
+		decl:   decl,
+		ref:    -1,
+		field:  goField,
 	}
 }
 

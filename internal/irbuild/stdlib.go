@@ -803,7 +803,7 @@ var (
 // package asks: "does std declare this name, in this shape". Those questions
 // are fixed per compiler binary, so one analysis answers them for the process.
 //
-// A std.Load per question would be reached from stdBaseAnchors for every
+// A std.Load per question would be reached from stdAnchorsOf for every
 // module and every interface-anchor pass, which would dominate the cost of
 // lowering hello world.
 //
@@ -2525,18 +2525,14 @@ type stdAnchors struct {
 	enums map[string]int
 	// structs indexes stdStructSpecs by Nomi name.
 	structs map[string]int
-	// hosts indexes stdHostSpecs by Nomi name. A base family rather than a
-	// late one: a `host type` declares no contents, so resolving it needs
-	// nothing from any other family. See stdhost.go.
+	// hosts indexes stdHostSpecs by Nomi name. See stdhost.go.
 	hosts map[string]int
 	// preludes maps `Maybe`/`Result` to THIS module's anchor. An anchor rather
 	// than an index because the prelude family is parameterized: the spec alone
 	// does not name a type, so the type ARGUMENTS have to be resolved at the
 	// annotation and the instance interned per instantiation. See stdprelude.go.
 	preludes map[string]*preludeAnchor
-	// ifaces indexes stdIfaceSpecs by Nomi name. Filled LAST by stdAnchorsOf,
-	// because stdIfaceAnchorsWith resolves its own method signatures through
-	// the other families; see stdiface.go.
+	// ifaces indexes stdIfaceSpecs by Nomi name. See stdiface.go.
 	ifaces map[string]int
 	// synthEnums indexes stdEnumSpecs by Nomi name for the names a
 	// DERIVE-SYNTHESIZED signature in this module resolves through the
@@ -2597,20 +2593,9 @@ func (a stdAnchors) forSynthesized() stdAnchors {
 // analyzed without an analysis library gets empty maps, and every non-scalar
 // signature position then refuses.
 //
-// stdIfaceAnchorsWith is filled LAST because a stdlib interface's METHOD
-// signatures name every other family. The struct family holds its FIELD
-// annotations to their spellings in the DECLARING module (stdStructValidated),
-// so it needs nothing from here.
-func stdAnchorsOf(fa *analysis.FileAnalysis) stdAnchors {
-	a := stdBaseAnchors(fa)
-	a.fa = fa
-	_, a.structs = stdStructAnchors(fa)
-	_, a.ifaces = stdIfaceAnchorsWith(fa, a)
-	return a
-}
-
-// stdBaseAnchors is the families that resolve without reference to any other:
-// opaque newtypes, monomorphic enums, `host type`s and the prelude anchors.
+// Each family's anchor is (Origin, Name) against a row validated by the
+// spellings of std's declaration, so no family's anchors read another's and
+// the order here is free.
 //
 // synthEnums is resolved here beside `enums` because it is the same question
 // asked of a different scope, and asking it once keeps the two maps' disjointness
@@ -2620,21 +2605,25 @@ func stdAnchorsOf(fa *analysis.FileAnalysis) stdAnchors {
 // asks the SAME module's scope the receiver question. It is nil exactly when the
 // module has no scope, which is the case the receiver-derived generic rule must
 // decline rather than guess at.
-func stdBaseAnchors(fa *analysis.FileAnalysis) stdAnchors {
+func stdAnchorsOf(fa *analysis.FileAnalysis) stdAnchors {
 	_, opaques := opaqueAnchors(fa)
 	_, enums := stdEnumAnchors(fa)
-	hosts := stdHostAnchors(fa)
 	_, preludes := preludeAnchorsOf(fa)
+	_, structs := stdStructAnchors(fa)
+	_, ifaces := stdIfaceAnchors(fa)
 	var declared func(string) bool
 	if fa != nil && fa.ModuleScope != nil {
 		scope := fa.ModuleScope
 		declared = func(n string) bool { return scope.Lookup(n) != nil }
 	}
 	return stdAnchors{
+		fa:         fa,
 		opaques:    opaques,
 		enums:      enums,
-		hosts:      hosts,
+		structs:    structs,
+		hosts:      stdHostAnchors(fa),
 		preludes:   preludes,
+		ifaces:     ifaces,
 		synthEnums: stdEnumSynthAnchors(fa),
 		genStructs: stdGenStructAnchorsOf(fa),
 		genHosts:   stdGenHostAnchorsOf(fa),

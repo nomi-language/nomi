@@ -108,15 +108,14 @@ type stdIfaceSpec struct {
 type stdIfaceMethodSpec struct {
 	name   string
 	params []stdIfaceParamSpec
-	// result is the Nomi name of the declared return type; "" means the
-	// declaration must have none. A self-typed return is deliberately not
-	// expressible: it erases to `any` in the table and only a dictionary-driven
-	// call can re-box it, which is dict.go's surface and not this one.
+	// result is the declared return type as std writes it (typeText); ""
+	// means the declaration must have none. A self-typed return is
+	// deliberately not expressible: it erases to `any` in the table and only a
+	// dictionary-driven call can re-box it, which is dict.go's surface and not
+	// this one.
 	result string
-	// resultKind is the kind that name must resolve to in the anchoring
-	// module, checked through stdTypeKind — the same function a stdlib
-	// SIGNATURE resolves through, so there is one answer to "is this the std
-	// type" rather than two.
+	// resultKind is the kind the shared def's method returns.
+	// TestStdSpecSpellingsAreTheirKinds holds it to the type std writes.
 	resultKind func() kind
 }
 
@@ -127,6 +126,8 @@ type stdIfaceParamSpec struct {
 	// position has no kind until an implementing type supplies one, exactly as
 	// resolveIface records for a declared interface.
 	self bool
+	// nomi is a non-self parameter's type as std writes it (typeText), and
+	// kind the kind the shared def's method takes there.
 	nomi string
 	kind func() kind
 }
@@ -336,31 +337,16 @@ func (g *gen) stdIfaceType(d *ifaceDef) analysis.StdType {
 //
 // A module analyzed without an analysis library gets no anchors and every
 // mention refuses.
-// It resolves against the base anchors — every family but this one — because
-// stdAnchorsOf consults THIS function and the two would otherwise call each
-// other forever (a stack overflow, not a subtle wrong answer).
-// The restriction is real and fail-safe rather than accidental: a spec method
-// that named another stdlib interface in a parameter or result would find
-// kindInvalid there, fail stdIfaceNames, and produce NO anchor, so every
-// mention of that interface refuses loudly instead of lowering against a table
-// typed on a kind the base pass could not build. No spec row names one.
+//
+// The shape check reads std's declaration, which is the same node whichever
+// module reached it, and compares its written types by spelling, so an
+// anchor does not depend on which other names the anchoring module imports.
 func stdIfaceAnchors(fa *analysis.FileAnalysis) (map[*ast.InterfaceDef]int, map[string]int) {
-	return stdIfaceAnchorsWith(fa, stdAnchorsOf(fa))
-}
-
-// stdIfaceAnchorsWith is stdIfaceAnchors against anchors the caller already
-// built, which is how stdAnchorsOf reaches it without recursing.
-func stdIfaceAnchorsWith(fa *analysis.FileAnalysis, anchors stdAnchors) (map[*ast.InterfaceDef]int, map[string]int) {
 	byDecl := map[*ast.InterfaceDef]int{}
 	byName := map[string]int{}
 	if fa == nil || fa.ModuleScope == nil {
 		return byDecl, byName
 	}
-	// The non-self parameter and result types resolve through the same anchors
-	// a stdlib SIGNATURE resolves through, so `Ordering` means the shared rt
-	// enum here or it means nothing. A module that cannot name `Ordering`
-	// therefore cannot anchor `Comparable`, which is the fail-safe direction:
-	// the method's result kind would not resolve there.
 	for i := range stdIfaceSpecs {
 		s := &stdIfaceSpecs[i]
 		sym := fa.ModuleScope.Lookup(s.nomi)
@@ -379,7 +365,7 @@ func stdIfaceAnchorsWith(fa *analysis.FileAnalysis, anchors stdAnchors) (map[*as
 			res = res.Resolved
 		}
 		decl, isDecl := res.Node.(*ast.InterfaceDef)
-		if !isDecl || !s.matches(decl, anchors) {
+		if !isDecl || !s.matches(decl) {
 			continue
 		}
 		byDecl[decl] = i
@@ -390,12 +376,12 @@ func stdIfaceAnchorsWith(fa *analysis.FileAnalysis, anchors stdAnchors) (map[*as
 
 // stdIfaceOfDecl is the shared def of the std interface decl, which std
 // module origin declares, when a spec describes it, or nil. It is
-// stdIfaceAnchorsWith's identity check for a declaration reached through a
+// stdIfaceAnchors' identity check for a declaration reached through a
 // block's import (importedIfaceDef) rather than through the module scope.
 func (g *gen) stdIfaceOfDecl(origin string, decl *ast.InterfaceDef) *ifaceDef {
 	for i := range stdIfaceSpecs {
 		s := &stdIfaceSpecs[i]
-		if s.module == origin && s.nomi == decl.Name && s.matches(decl, stdAnchorsOf(g.srcFA())) {
+		if s.module == origin && s.nomi == decl.Name && s.matches(decl) {
 			return stdIfaceDefs()[i]
 		}
 	}
@@ -477,7 +463,7 @@ func stdImporterOf(fa *analysis.FileAnalysis, sym *analysis.Symbol) string {
 //
 // An attached `//!` test is deliberately NOT a disqualifier — see
 // stdStructSpec.mismatch.
-func (s *stdIfaceSpec) matches(decl *ast.InterfaceDef, anchors stdAnchors) bool {
+func (s *stdIfaceSpec) matches(decl *ast.InterfaceDef) bool {
 	switch {
 	case decl.Name != s.nomi, !decl.Public:
 		return false
@@ -503,7 +489,7 @@ func (s *stdIfaceSpec) matches(decl *ast.InterfaceDef, anchors stdAnchors) bool 
 		return false
 	}
 	for i := range s.methods {
-		if !s.methods[i].matches(required[i], anchors) {
+		if !s.methods[i].matches(required[i]) {
 			return false
 		}
 	}
@@ -540,7 +526,7 @@ func stdIfaceNomiDefault(im *ast.InterfaceMethod) bool {
 	return im.Body != nil && !im.Extern
 }
 
-func (ms *stdIfaceMethodSpec) matches(im *ast.InterfaceMethod, anchors stdAnchors) bool {
+func (ms *stdIfaceMethodSpec) matches(im *ast.InterfaceMethod) bool {
 	switch {
 	case im.Name != ms.name:
 		return false
@@ -568,7 +554,7 @@ func (ms *stdIfaceMethodSpec) matches(im *ast.InterfaceMethod, anchors stdAnchor
 			}
 			continue
 		}
-		if !stdIfaceNames(got.TypeAnnotation, p.nomi, p.kind(), anchors) {
+		if typeText(got.TypeAnnotation) != p.nomi {
 			return false
 		}
 	}
@@ -578,25 +564,7 @@ func (ms *stdIfaceMethodSpec) matches(im *ast.InterfaceMethod, anchors stdAnchor
 	if _, selfReturn := im.ReturnTypeExpr.(*ast.SelfType); selfReturn {
 		return false
 	}
-	return stdIfaceNames(im.ReturnTypeExpr, ms.result, ms.resultKind(), anchors)
-}
-
-// stdIfaceNames reports whether te spells `nomi` AND resolves to exactly the
-// kind the spec declares.
-//
-// Both halves, deliberately. The SPELLING is what a reader checks against the
-// std source by eye. The KIND is what the shared def's method was built
-// with, resolved through stdTypeKind, the same function stdlib signatures go
-// through, so an `Ordering` that is some other module's `Ordering` produces no
-// anchor rather than a def typed on the wrong kind.
-func stdIfaceNames(te ast.TypeExpr, nomi string, want kind, anchors stdAnchors) bool {
-	st, isSimple := te.(*ast.SimpleType)
-	if !isSimple || st.Name != nomi {
-		return false
-	}
-	// kindInvalid: lookup — an unanchored name answers kindInvalid, which
-	// cannot equal a spec's kind, so the comparison is the whole check.
-	return stdTypeKind(te, anchors) == want
+	return typeText(im.ReturnTypeExpr) == ms.result
 }
 
 // loadStdIfaces resolves the specs against this gen's module, once.
