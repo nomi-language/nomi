@@ -8151,6 +8151,22 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   whose hint writes a type parameter instead: `fn less<T>(a: T, b: T) -> Bool
   where T: Comparable`. `==` and `!=` are no such use, since every interface
   value has equality (above).
+- An interface type meets a bound `T: I` when a generic body could call
+  every function of `I` on its values: the language defines `I` across
+  implementors, as it does `Debug`, and `Equatable` and `Hashable` by
+  comparing and hashing the held values (above), or the type holds `I` and
+  no function of `I` needs the implementor's own type by the rule above.
+  `Display` is met by a `Display` value. `Comparable` is met by no interface
+  type, since `compare` takes two `self` arguments: with `fn lt<T>(a: T, b:
+  T) -> Bool where T: Comparable`, `lt(x, y)` over two `Comparable` values,
+  `[x] < [y]` (List's ordering is bounded by its elements') and `Iter.sort`
+  over a `List<Comparable>` are each an error at the instantiation: ``
+  `Comparable` does not meet the bound `Comparable`, since
+  `Comparable.compare` cannot be called on a `Comparable` value: its 2
+  `self` arguments must be one implementing type, and `Comparable` values
+  may hold different ones ``, whose help orders values of one type or by a
+  key of one type (`Iter.sort_by`). An interface of the program's with a
+  function of two `self` arguments is met by no interface type the same way.
 - A generic function that instantiates itself at an ever-growing type (`fn
   grow<T>(x: T)` calling `grow(Box{inner: x})`) is a compile error at that call
   (§4 *Generics*).

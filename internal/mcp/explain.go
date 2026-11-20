@@ -145,6 +145,8 @@ var explanations = map[string]string{
 	"interface-value-self": "A function of an interface is used on an interface value, by a call (`Comparable.compare(a, b)`) " +
 		"or by an operator that goes through it (`a < b` uses `Comparable.compare`), and the function needs the implementor's " +
 		"own type beyond its receiver: a second `self` argument, a `self` result, or a parameter holding `self` values. " +
+		"A generic call, an ordering of Lists or `Iter.sort` at an interface type is such a use too, when the type parameter's " +
+		"bound has such a function: an interface type meets no `Comparable` bound. " +
 		"An interface value does not say which type it holds, and two of them may hold different types, which have no order. " +
 		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less<T>(a: T, b: T) -> Bool where T: Comparable`.",
 	"opaque-construction": "Code outside an opaque type's defining file builds a value of the type: its call form, its literal, " +
