@@ -793,6 +793,55 @@
 // `Regex<...>` is not generic to it, and `String.captures` builds the C
 // value from the groups by C's shape through a VM intrinsic.
 //
+// # Patterns
+//
+// One function tests a pattern and binds its names: patternTest
+// (irpattern.go), given the pattern, the value it matches, the value's kind
+// and the block a failed test branches to. Every position calls it: a
+// `case` arm and a binding-else arm (caseArmTest), a pattern `if`
+// (patternIfRegion), `is` (isTest), a binding with or without `else`
+// (patternBindingStmt), `assert P = v` (patternAssert), a function's,
+// impl's or std body's destructuring parameter (irScalarBuild), a lambda's
+// (lambdaFunction), a test's setup pattern (testDestructure), an Iter.loop
+// state and a parameter pattern a later default reads; and each pattern
+// test calls it for its sub-patterns. A position that needs more keeps it
+// around the one call: an arm its guard and its NoMatch, an assertion its
+// mismatch report, a binding its `else` and the fallback a path of the
+// `else` may write (fallbackBinding). A position whose pattern the checker
+// records as matching every value (a parameter, a binding with no `else`, a
+// setup pattern, a loop state) calls it through bindPattern, whose failure
+// edge is a NoMatch no value reaches.
+//
+// The node type chooses the test. The checker's records decide what the
+// node cannot: the variant a head names (PatternVariants, variantOf),
+// whether a head names a subtype (PatternTypes, patternRefines: a
+// subtype's value is its base's, so `Port(n)` binds the value itself),
+// whether the pattern can fail at all (IrrefutablePatterns), and what a
+// bracket pattern takes apart (ListPattern.Kind). The value's kind shapes
+// only the IR of the test the node chose: a field read off a struct or off
+// a record, a distinct's inner value read before a bare collection pattern
+// is matched against it, the projection of a variant's payload
+// (variantPatternValue: a struct-shaped variant's record, an `embeds` of a
+// distinct's inner value, or the one payload).
+//
+// A test leaves the builder on the block its last check passed into, open,
+// with the names bound there, and the position goes on from it: nothing
+// jumps to an arm block, and a pattern with nothing to test binds in the
+// block it starts in. Sub-values are read only on the success edge of the
+// tests before them: a field after the fields before it, a payload after
+// its tag, an element after the length test, and a `_` is not read at all.
+//
+// Whether a pattern can fail is read by patternAlwaysMatches wherever a
+// test could be left out: an arm whose pattern always matches ends the arms
+// after it (caseArmTest), a pattern that always matches and binds nothing
+// is `_`, a one-variant enum's variant pattern tests no tag
+// (variantTagTest), `assert P = v` adds no assertion, and an `or` tests no
+// alternative after one that always matches. A binding's `else` falls back
+// to its pattern's payload where the checker recorded a payload to fall
+// back to (BindingFallbacks, elseFallback). A pattern the builder makes in
+// place of a checked one carries that pattern's record (carryPattern); the
+// census of answers given with no record is irrefutableform.go's.
+//
 // # Declines
 //
 // A declined body is not retained, and a program that reaches one fails
@@ -901,37 +950,15 @@
 // whose type parameters no frame binds.
 //
 // A pattern is held the same way: the checker types each pattern against
-// its subject's type, so a pattern test asserts that the pattern is one its
-// test builds over the subject's held kind (a variant's head names the
-// subject's enum, a payload or field sub-pattern is one irFieldSubPattern
-// tests, a tuple pattern's components are ones tupleCaseComponents tests, a
-// list pattern over a named type is over a distinct of a list). One
-// function, patternBindingStmt, lowers a PatternBinding, `Pattern = value`
-// with or without an `else` (`(a, _) = v`, `{x:, y: b} = v`, `Meters(n) =
-// d`, `Ok(n) = r else return`). Its pattern is tested by patternValueTest
-// as a `case` arm's pattern is, and binds its names as the arm does;
-// patternAssert tests `assert P = v`'s pattern the same way, with an
-// assertion failure where the binding has a NoMatch. A head that names a
-// subtype (`Port(n)`, spec §4 *Subtypes*), which the checker records as
-// the type the pattern matches, binds the value itself in every position:
-// a subtype's value is its base's.
-//
-// Whether a pattern can fail is the checker's record
-// (FileAnalysis.IrrefutablePatterns), read by patternAlwaysMatches
-// wherever a test could be left out: an arm whose pattern always matches
-// ends the arms after it (caseArmTest), a pattern that always matches and
-// binds nothing is `_` (patternValueTest, retainedEnumPattern), `assert P
-// = v` adds no assertion, and an `or` tests no alternative after one that
-// always matches. A binding's `else` falls back to its pattern's payload
-// where the checker recorded a payload to fall back to (BindingFallbacks,
-// elseFallback). A pattern the builder makes in place of a checked one
-// carries that pattern's record (carryPattern); the census of answers
-// given with no record is irrefutableform.go's.
+// its subject's type, so a pattern test panics on a state the checker rules
+// out (a variant head that names no variant of the subject's enum, a field
+// the struct does not have, a tuple pattern of another arity) instead of
+// declining (Patterns, below).
 //
 // The domain guards that remain ask what the entry did not hold: a kind
 // joined from operands that differ (a map literal's entries), an instance
 // that may fail to form (genStructInstance, a List function's Maybe), a probe that
-// takes another route, and the gen-level destructure's own refusals. A
+// takes another route. A
 // marker, std's own (`ChannelClosed`) among them, is a retained leaf
 // (irRetainedMarker), so it passes each narrower predicate as any leaf
 // does. A container that only carries

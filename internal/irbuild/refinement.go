@@ -408,8 +408,7 @@ func (g *gen) refinementBuild(lit, value ast.Node) *ir.Func {
 	line, col := nodePos(lit)
 	name := fmt.Sprintf("refinement literal at %d:%d", line, col)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
@@ -439,8 +438,7 @@ func (g *gen) refinementCheckBuild(lit, check ast.Node) *ir.Func {
 	line, col := nodePos(lit)
 	name := fmt.Sprintf("refinement check at %d:%d", line, col)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
@@ -468,8 +466,7 @@ func (g *gen) refinementRuleCheckBuild(td *ast.TypeDef, rc analysis.RefinementRu
 	at := g.irNodePos(td)
 	name := fmt.Sprintf("refinement rule of %s", td.Name)
 	f := ir.NewFunc(at, name)
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	cb := &irScalarBuilder{g: g, sh: sh, f: f, b: sh.entry,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}

@@ -10,7 +10,7 @@ package irbuild
 // name an ordinary binding introduced, that binding's "defined as:" block.
 //
 // The pattern is tested as a `case` arm's pattern is, and as a binding's is
-// (patternValueTest). The success edge binds the pattern's names and the
+// (patternTest). The success edge binds the pattern's names and the
 // rest of the body continues there, so later statements read them. The
 // failure edge is one `ir.NewAssertMismatch`, which always fails, followed by
 // an unreachable Unit return. A pattern the checker records as matching
@@ -40,9 +40,8 @@ func (bl *irScalarBuilder) patternAssert(t *ast.PatternDestructure) bool {
 		return false
 	}
 	pos := bl.g.irPos(t.Line, t.Col)
-	matched := bl.f.NewBlock(bl.g.irNodePos(t.Pattern), "pattern matched")
 	failed := bl.f.NewBlock(pos, "pattern mismatch")
-	if !bl.patternValueTest(t.Pattern, subj, sk, matched, failed) {
+	if !bl.patternTest(t.Pattern, subj, sk, failed) {
 		return false
 	}
 	if !bl.g.patternAlwaysMatches(t.Pattern) {

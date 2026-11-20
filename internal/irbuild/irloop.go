@@ -315,14 +315,9 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		held := ir.NewBind(at, bl.f.NewTemp(), state.Dst(), ir.NewSymbol("$state"))
 		bl.b.Append(held)
 		bl.side(held.Dst(), irScalarSide{k: sk})
-		cont := bl.f.NewBlock(at, "loop state bound")
-		nomatch := bl.f.NewBlock(at, "loop state mismatch")
-		nomatch.Append(ir.NewNoMatch(at))
-		nomatch.SetTerm(ir.NewJump(at, cont.ID()))
-		if !bl.patternValueTest(p.Destructure, held.Dst(), sk, cont, nomatch) {
+		if !bl.bindPattern(p.Destructure, held.Dst(), sk) {
 			return no("an Iter.loop state pattern outside the retained pattern tests: " + sk.nomi())
 		}
-		bl.b = cont
 	} else if p != nil && !ast.IsDiscardName(p.Name) {
 		// A discard name (`fn _u ->`) binds nothing in the body.
 		sym := ir.NewSymbol(p.Name)
@@ -345,15 +340,9 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if extra.Destructure != nil {
 			// `(b, c) = (1, 2)`: the pattern's names, read off the
 			// default, as the state's pattern is read off the state.
-			at := bl.g.irNodePos(extra.Destructure)
-			cont := bl.f.NewBlock(at, "loop parameter bound")
-			nomatch := bl.f.NewBlock(at, "loop parameter mismatch")
-			nomatch.Append(ir.NewNoMatch(at))
-			nomatch.SetTerm(ir.NewJump(at, cont.ID()))
-			if !bl.patternValueTest(extra.Destructure, v, k, cont, nomatch) {
+			if !bl.bindPattern(extra.Destructure, v, k) {
 				return ir.NoTemp, kindInvalid, false, false
 			}
-			bl.b = cont
 			continue
 		}
 		if ast.IsDiscardName(extra.Name) {
@@ -601,7 +590,6 @@ func (bl *irScalarBuilder) loopGuard(t *ast.If, lp *irLoopBuild) bool {
 	if !ok || (t.CondPattern == nil && ck != kindBool) {
 		return false
 	}
-	arm := bl.f.NewBlock(bl.g.irNodePos(t.Then), "loop guard")
 	next := bl.f.NewBlock(bl.g.irNodePos(t), "next")
 	bound, boundK, syms := bl.bound, bl.boundK, bl.sh.syms
 	bl.bound, bl.boundK, bl.sh.syms = maps.Clone(bound), maps.Clone(boundK), maps.Clone(syms)
@@ -609,14 +597,14 @@ func (bl *irScalarBuilder) loopGuard(t *ast.If, lp *irLoopBuild) bool {
 	if t.CondPattern != nil {
 		// `if Some(v) = e { break v }`: the pattern's test, binding its
 		// names on the arm's path, as a pattern `if` region does.
-		if !bl.patternValueTest(t.CondPattern, cond, ck, arm, next) {
+		if !bl.patternTest(t.CondPattern, cond, ck, next) {
 			return false
 		}
 	} else {
-		br := ir.NewBranch(bl.g.irNodePos(t.Cond), cond, arm.ID(), next.ID())
-		bl.b.SetTerm(br)
+		arm := bl.f.NewBlock(bl.g.irNodePos(t.Then), "loop guard")
+		bl.b.SetTerm(ir.NewBranch(bl.g.irNodePos(t.Cond), cond, arm.ID(), next.ID()))
+		bl.b = arm
 	}
-	bl.b = arm
 	// The arm is a block of its own: a `defer` in it runs when the arm
 	// leaves the iteration, before the iteration's own (loopJump).
 	armDefers := &irDeferScope{block: t.Then, outer: bl.openDefers}

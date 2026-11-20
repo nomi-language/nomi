@@ -32,8 +32,7 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 	lead, body := bl.g.irScalarBlock(t.Body)
 	at := bl.g.irNodePos(t)
 	f := ir.NewFunc(at, "concurrent")
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	// The body's result is the checker's type for the block (valueKind),
 	// which every `return` in it answers too.

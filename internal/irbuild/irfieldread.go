@@ -75,8 +75,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 	// THROUGH `bl.lower` AND NOT THROUGH A SECOND RESOLUTION OF THE NAME,
 	// because the Ident arm is where a body-bound name answers with the
 	// `ir.Bind`'s own temporary and a parameter or outer local answers with a
-	// fresh `ir.NewRefLocal`. Two spellings of "read this name" is exactly
-	// what `irparam.go` refuses for a destructuring prologue.
+	// fresh `ir.NewRefLocal`.
 	subj, k, mobile, ok := bl.lower(t.Object)
 	if !ok {
 		return no()

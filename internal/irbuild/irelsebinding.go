@@ -7,7 +7,7 @@ package irbuild
 // pattern's names are bound, so a name it reads is the enclosing one even when
 // the pattern rebinds that spelling. There are two shapes.
 //
-// LEAVING. The pattern is tested as a `case` arm tests it (patternValueTest).
+// LEAVING. The pattern is tested as a `case` arm tests it (patternTest).
 // The success edge binds its names and the rest of the block continues there.
 // The failure edge runs the else, every path of which leaves: `return`, or a
 // signalling callback's `break` or `continue` (the checker requires it).
@@ -53,29 +53,20 @@ func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopB
 		bl.side(c.Dst(), irScalarSide{k: sk, copy: irCopyHold})
 		subj = c.Dst()
 	}
-	pos := bl.g.irNodePos(t)
-	cont := bl.f.NewBlock(bl.g.irNodePos(t.Pattern), "pattern matched")
 	if t.Else == nil {
-		nomatch := bl.f.NewBlock(pos, "pattern mismatch")
-		nomatch.Append(ir.NewNoMatch(pos))
-		nomatch.SetTerm(ir.NewJump(pos, cont.ID()))
-		if !bl.patternValueTest(t.Pattern, subj, sk, cont, nomatch) {
-			bl.g.dc.patternFailed(t.Pattern)
-			return false
-		}
-		bl.b = cont
-		return true
+		return bl.bindPattern(t.Pattern, subj, sk)
 	}
 	if fb, fallsBack := bl.elseFallback(t, sk); fallsBack && !(bl.inTest && elseOnlyLeaves(t)) {
-		return bl.fallbackBinding(t, subj, sk, fb, cont, lp)
+		return bl.fallbackBinding(t, subj, sk, fb, lp)
 	}
+	pos := bl.g.irNodePos(t)
 	failed := bl.f.NewBlock(bl.g.irNodePos(t.Else), "pattern mismatch")
 	outer := bl.saveScope()
 	bl.cloneScope()
-	if !bl.patternValueTest(t.Pattern, subj, sk, cont, failed) {
-		bl.g.dc.patternFailed(t.Pattern)
+	if !bl.patternTest(t.Pattern, subj, sk, failed) {
 		return false
 	}
+	cont := bl.b
 	matched := bl.saveScope()
 	bl.restoreScope(outer)
 	// Every path of the else leaves, so none reaches its exit; the exit
@@ -102,9 +93,6 @@ type irElseFallback struct {
 	// for the `V(name)` fast path, and nil with binding empty for `V(_)`.
 	inner   ast.Node
 	binding string
-	// record marks a struct-shaped variant, whose payload is the record of
-	// its fields.
-	record bool
 }
 
 // elseFallback reports whether a path of t's `else` may fall back to the
@@ -139,16 +127,14 @@ func (bl *irScalarBuilder) elseFallback(t *ast.PatternBinding, k kind) (irElseFa
 	switch {
 	case fb.v == nil:
 		panic("irbuild: elseFallback: " + k.nomi() + " has no variant " + member)
-	case fb.v.kind == "struct":
-		fb.record = true
-	case len(fb.v.payloads) != 1:
+	case fb.v.kind != "struct" && len(fb.v.payloads) != 1:
 		panic("irbuild: elseFallback: the checker records a fallback only for a variant with one payload, not " + member)
 	}
 	return fb, true
 }
 
 // fallbackBinding lowers the FALLBACK shape.
-func (bl *irScalarBuilder) fallbackBinding(t *ast.PatternBinding, subj ir.Temp, sk kind, fb irElseFallback, cont *ir.Block, lp *irLoopBuild) bool {
+func (bl *irScalarBuilder) fallbackBinding(t *ast.PatternBinding, subj ir.Temp, sk kind, fb irElseFallback, lp *irLoopBuild) bool {
 	pos := bl.g.irNodePos(t)
 	d := sk.def
 	matched := bl.f.NewBlock(bl.g.irNodePos(t.Pattern), "variant matched")
@@ -160,21 +146,9 @@ func (bl *irScalarBuilder) fallbackBinding(t *ast.PatternBinding, subj ir.Temp, 
 	head := bl.b
 	// The payload is read on the success edge, which decides the slot's kind.
 	bl.b = matched
-	var payload ir.Temp
-	var pk kind
-	if fb.record {
-		var ok bool
-		if payload, pk, ok = bl.variantRecord(t.Pattern, subj, d, fb.v); !ok {
-			return false
-		}
-	} else {
-		payload, pk = bl.variantPayload(t.Pattern, subj, d, fb.v), fb.v.payloads[0].k
-		if irEmbedsValueDistinct(fb.v) {
-			// The checker's payload for an `embeds` of a wrapping distinct
-			// is the distinct's inner value.
-			payload = bl.distinctProjection(t.Pattern, payload, pk, false, "irelsebinding.go fallbackBinding")
-			pk = fb.v.embeds.inner
-		}
+	payload, pk, ok := bl.variantPatternValue(t.Pattern, subj, d, fb.v)
+	if !ok {
+		return false
 	}
 	ty := bl.g.irTypeOf(pk)
 	if ty == nil {
@@ -190,7 +164,7 @@ func (bl *irScalarBuilder) fallbackBinding(t *ast.PatternBinding, subj ir.Temp, 
 
 	outer := bl.sh.result
 	bl.sh.result = slot
-	ok := bl.bindingElse(t, subj, sk, failed, join, irFuncSig{result: pk}, lp)
+	ok = bl.bindingElse(t, subj, sk, failed, join, irFuncSig{result: pk}, lp)
 	bl.sh.result = outer
 	if !ok {
 		return false
@@ -201,19 +175,9 @@ func (bl *irScalarBuilder) fallbackBinding(t *ast.PatternBinding, subj ir.Temp, 
 	switch {
 	case fb.binding != "":
 		bl.patternBinding(t.Pattern, fb.binding, slot, pk)
-		join.SetTerm(ir.NewJump(pos, cont.ID()))
-	case fb.inner == nil:
-		join.SetTerm(ir.NewJump(pos, cont.ID()))
-	default:
-		nomatch := bl.f.NewBlock(pos, "payload mismatch")
-		nomatch.Append(ir.NewNoMatch(pos))
-		nomatch.SetTerm(ir.NewJump(pos, cont.ID()))
-		if !bl.patternValueTest(fb.inner, slot, pk, cont, nomatch) {
-			bl.g.dc.patternFailed(fb.inner)
-			return false
-		}
+	case fb.inner != nil:
+		return bl.bindPattern(fb.inner, slot, pk)
 	}
-	bl.b = cont
 	return true
 }
 

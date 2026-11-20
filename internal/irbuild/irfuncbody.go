@@ -298,22 +298,13 @@ type irScalarBuilder struct {
 	root ast.Node
 }
 
-// irSideSet records the builder's facts about t, growing the list.
-//
-// A FUNCTION OVER THE SLICE rather than a method on the builder, because two
-// producers fill one list: `irScalarBuilder` for the body and `irProjExpr`
-// for the destructuring prologue, which runs BEFORE a builder exists. One
-// growth rule so the two cannot disagree about the indexing.
-func irSideSet(sides *[]irScalarSide, t ir.Temp, s irScalarSide) {
-	for int(t) >= len(*sides) {
-		*sides = append(*sides, irScalarSide{})
-	}
-	(*sides)[t] = s
-}
-
+// side records the builder's facts about t, growing the list.
 func (bl *irScalarBuilder) side(t ir.Temp, s irScalarSide) {
 	bl.g.irTypeTemp(bl.f, t, s.k)
-	irSideSet(&bl.sides, t, s)
+	for int(t) >= len(bl.sides) {
+		bl.sides = append(bl.sides, irScalarSide{})
+	}
+	bl.sides[t] = s
 }
 
 // lowerNode appends the instructions computing n and answers the temporary
@@ -2040,14 +2031,6 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell) (*i
 	case sh == nil:
 		g.dc.note("no function shell")
 		return nil, false
-	case !sh.patternOK:
-		// A destructuring parameter that did not lower leaves the prologue
-		// PARTIAL — some names bound at an invalid kind, some projections
-		// never built — so the graph would have a hole in the prologue.
-		// `funcDecl` reports the pattern and sets the
-		// function's produced kind invalid; this declines the retention.
-		g.dc.note("a destructuring parameter that did not lower")
-		return nil, false
 	}
 	// Types the body declares resolve by name for the extent of the body,
 	// as they do for the front end (blocklocaltype.go).
@@ -2073,7 +2056,6 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell) (*i
 	bl := &irScalarBuilder{
 		g: g, sh: sh, f: sh.fn, b: sh.entry,
 		returnKind: sig.result,
-		sides:      sh.sides,
 		bound:      map[string]ir.Temp{}, boundK: map[string]kind{},
 		// A function a keyword declaration expanded into keeps its name's
 		// position and has the body it was given in the synthesized band.
@@ -2091,23 +2073,18 @@ func (g *gen) irScalarBuild(fd *ast.FuncDef, sig irFuncSig, sh *irFuncShell) (*i
 			bl.ctlAcc = sh.paramTemps[0]
 		}
 	}
-	// A DESTRUCTURED NAME IS A NAME THIS FUNCTION BOUND, which is what makes
-	// the body's read of it the Bind's own temporary rather than an
-	// unresolvable `ir.Ref`. The prologue's `ir.Bind` nodes are the record
-	// of which names a destructuring parameter introduced, so this reads
-	// them off the graph instead of keeping a second list. See irparam.go,
-	// and `ir.Lint`'s RuleLocalDeclared for how a missed one is reported.
-	for _, b := range sh.irPrologueBinds() {
-		k := sh.frame.kindOf(b.Dst())
-		// A part of a parameter the signature held: `fn f(Callback(g))`
-		// binds a function and `fn f(Done(u))` a Unit, as a plain parameter
-		// of either kind does.
-		irHeldOperand(k, "a destructured parameter's name")
-		bl.bound[b.Sym().Name()], bl.boundK[b.Sym().Name()] = b.Dst(), k
-		bl.declareBind(b, k)
-	}
-	if !bl.orParamTests() {
-		return nil, false
+	// A destructuring parameter's names are its pattern's, bound from the
+	// parameter's value before the body as a binding with no `else` binds
+	// its pattern: the checker admits only a pattern that matches every
+	// value there.
+	for i, p := range fd.Params {
+		if p.Destructure == nil {
+			continue
+		}
+		t := sh.paramTemps[i]
+		if !bl.bindPattern(p.Destructure, t, sh.paramKinds[i]) {
+			return nil, false
+		}
 	}
 	scope := bl.openDeferScope(fd.Body)
 	bl.openWithScope(true)
@@ -2607,7 +2584,7 @@ func (bl *irScalarBuilder) caseRegion(t *ast.Case, sig irFuncSig) (kind, bool) {
 		// The scrutinee is a lowered value, of any kind in the domain: a
 		// name or `_` matches it whatever it is (a function, an Iter, an
 		// interface value, a marker), and a refutable pattern declines in
-		// casePatternTest when its test does not lower.
+		// patternTest when its test does not lower.
 		subj, sk, _, ok = bl.lower(scrutinee)
 		if !ok {
 			return kindInvalid, false

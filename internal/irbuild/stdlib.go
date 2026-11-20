@@ -2957,23 +2957,12 @@ func (g *gen) bindStdSiblingViews(module, pkg string, cands []*stdCandidate, set
 func (g *gen) emitStdFunc(f *stdFunc, fd *ast.FuncDef) {
 	g.at(fd.Line)
 	g.pushScope()
-	// A destructuring parameter's names come out of the parameter's value in
-	// the function's prologue; std relies on it heavily — every operator impl
-	// in std/duration and std/instant is `fn add(Duration(a), Duration(b))`.
-	type destructuring struct {
-		pat ast.Node
-		at  int
-	}
-	var patterns []destructuring
+	// A plain parameter's name is bound here; a destructuring parameter's
+	// names are its pattern's, which irScalarBuild binds. std relies on
+	// them heavily: every operator impl in std/duration and std/instant is
+	// `fn add(Duration(a), Duration(b))`.
 	for i, p := range fd.Params {
-		if p.Destructure != nil {
-			// The synthesized `__destr_<line>_<col>` name the parser gave this
-			// parameter is not spellable in Nomi, so only the pattern's own
-			// names reach the body.
-			patterns = append(patterns, destructuring{p.Destructure, i})
-			continue
-		}
-		if !ast.IsDiscardName(p.Name) {
+		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
 			g.bind(p.Name, local{k: f.params[i]})
 		}
 	}
@@ -2993,28 +2982,11 @@ func (g *gen) emitStdFunc(f *stdFunc, fd *ast.FuncDef) {
 	// exists and what it deliberately does not widen.
 	stdSig := irStdFuncSig(f, fd)
 	shell := g.irFuncShellFor(fd, stdSig, f.params)
-	destructured := true
-	if len(patterns) > 0 {
-		closePrologue := g.irPrologueOpen(shell)
-		for _, d := range patterns {
-			if !g.destructure(d.pat, shell.paramValue(d.at, f.params[d.at]), fd) {
-				destructured = false
-				g.bindPatternNamesInvalid(d.pat)
-			}
-		}
-		closePrologue(destructured)
-	}
 	g.irBodyObserve(irBodyStdFn, true)
 	produced, retained := g.irScalarLower(fd, stdSig, shell, f.result)
 	if !retained {
 		g.stdUnloweredFunc(name, f.key, g.dc.take().why)
 		produced = f.result
-	}
-	if !destructured {
-		// A pattern that did not lower leaves its names bound at an invalid
-		// kind, so the body reports nothing further and this function is simply
-		// not lowered. Same rule funcDecl applies.
-		produced = kindInvalid
 	}
 	switch {
 	case produced == kindInvalid:

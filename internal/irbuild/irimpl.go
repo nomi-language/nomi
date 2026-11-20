@@ -45,37 +45,7 @@ func (g *gen) irImplLower(d *implDef, it *implItem, params []kind) (kind, bool) 
 		g.defaultSelf = &irDefaultSelf{iface: d.iface, recv: d.recv, typ: d.recvType}
 		defer func() { g.defaultSelf = prev }()
 	}
-	g.irImplPrologue(fd, sh, params)
 	return g.irScalarLower(fd, sig, sh, it.result)
-}
-
-// irImplPrologue reads each destructuring parameter's names off its value at
-// the head of the function, as funcDecl does for a file-level function. A
-// pattern that does not lower leaves the shell's patternOK false, and
-// irScalarLower declines the body.
-func (g *gen) irImplPrologue(fd *ast.FuncDef, sh *irFuncShell, params []kind) {
-	if sh == nil {
-		return
-	}
-	has := false
-	for _, p := range fd.Params {
-		has = has || p.Destructure != nil
-	}
-	if !has {
-		return
-	}
-	ok := true
-	closePrologue := g.irPrologueOpen(sh)
-	for i, p := range fd.Params {
-		if p.Destructure == nil {
-			continue
-		}
-		if !g.destructure(p.Destructure, sh.paramValue(i, params[i]), fd) {
-			ok = false
-			g.bindPatternNamesInvalid(p.Destructure)
-		}
-	}
-	closePrologue(ok)
 }
 
 // hostTemplateImplPlan is the call t of ef, a Go-bound impl function of a

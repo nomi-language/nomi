@@ -181,7 +181,7 @@ func (g *gen) irSlotAccessor(fd *ast.FuncDef, sig *fnSig, sym *ir.Symbol, name s
 	if sh == nil {
 		return nil
 	}
-	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: sig.params[slot], sides: sh.sides,
+	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: sig.params[slot],
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	args := make([]ir.Temp, slot+1)
 	copy(args, sh.paramTemps)

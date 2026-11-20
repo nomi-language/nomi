@@ -228,15 +228,6 @@ func (k kind) nomi() string {
 	return "an unsupported type"
 }
 
-// expr is a value a destructuring prologue works on: the temporary that holds
-// it, when it is held in one yet, and its kind. `t` is ir.NoTemp for a value
-// no instruction computes (a zero-sized payload, a refused value), which
-// irHold names with a fresh temporary.
-type expr struct {
-	t ir.Temp
-	k kind
-}
-
 // fnSig is a module function as its call sites see it.
 type fnSig struct {
 	params []kind
@@ -439,12 +430,6 @@ type gen struct {
 	// irBoot is set while irBootRetain builds the program boot's body. That
 	// body admits Context values.
 	irBoot bool
-	// irPro is the shell whose destructuring prologue is being lowered, or
-	// nil. While it is installed the lowering of an irrefutable parameter
-	// pattern is recorded into the retained function: `irHold` mints from
-	// the function's namespace and `irAppend` puts each node in the entry
-	// block. See irparam.go.
-	irPro *irFuncShell
 	// irTable is the shared IR's type and declaration table for this
 	// compilation unit: the interning arena that gives a Nomi type and a Nomi
 	// declaration an identity the representation itself can compare, so a
@@ -1606,18 +1591,6 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 		ok = false
 	}
 	if !ok {
-		// The body is probed inside a scope holding the names any destructuring
-		// parameter declared, bound at an invalid kind: the names are in scope
-		// whether or not this builder resolved the pattern, so
-		// leaving them out reports one parameter's gap once per mention in the
-		// body. See cascade.go.
-		g.pushScope()
-		for _, p := range fd.Params {
-			if p.Destructure != nil {
-				g.bindPatternNamesInvalid(p.Destructure)
-			}
-		}
-		g.popScope()
 		return
 	}
 	if sig.dict != nil {
@@ -1632,22 +1605,11 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 	}
 
 	g.pushScope()
-	// A destructuring parameter's names come out of the parameter's value in
-	// the function's prologue; a plain parameter's name is bound here.
-	type destructuring struct {
-		pat ast.Node
-		at  int
-	}
-	var patterns []destructuring
+	// A plain parameter's name is bound here. A destructuring parameter's
+	// synthesized `__destr_<line>_<col>` name is not spellable in Nomi, so
+	// only its pattern's names reach the body, which irScalarBuild binds.
 	for i, p := range fd.Params {
-		if p.Destructure != nil {
-			// The synthesized `__destr_<line>_<col>` name the parser gave this
-			// parameter is not spellable in Nomi, so nothing can read it and
-			// nothing binds it — only the pattern's own names reach the body.
-			patterns = append(patterns, destructuring{p.Destructure, i})
-			continue
-		}
-		if !ast.IsDiscardName(p.Name) {
+		if p.Destructure == nil && !ast.IsDiscardName(p.Name) {
 			g.bind(p.Name, local{k: sig.params[i]})
 		}
 	}
@@ -1657,20 +1619,6 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 	// The function's result slot and its parameters belong to the retained
 	// `ir.Func` this shell opens. See irslot.go.
 	shell := g.irFuncShellWithCallee(fd, irFuncSigOf(fd, sig), sig.params, g.irFunctionCallee(sig))
-	// The names a destructuring parameter introduces are read out of the
-	// parameter's value in the function's prologue, before the body, so they
-	// are in scope for it. See irparam.go.
-	destructured := true
-	if len(patterns) > 0 {
-		closePrologue := g.irPrologueOpen(shell)
-		for _, d := range patterns {
-			if !g.destructure(d.pat, shell.paramValue(d.at, sig.params[d.at]), fd) {
-				destructured = false
-				g.bindPatternNamesInvalid(d.pat)
-			}
-		}
-		closePrologue(destructured)
-	}
 	// A body the builder declines retains nothing, and the VM reports it as
 	// blocked if a program reaches it (unloweredBody, irnative.go).
 	g.irBodyObserve(irBodyModuleFn, true)
@@ -1678,9 +1626,6 @@ func (g *gen) funcDecl(fd *ast.FuncDef) {
 	if !retained {
 		g.unloweredBody(irDeclined{})
 		produced = sig.result
-	}
-	if !destructured {
-		produced = kindInvalid
 	}
 	switch {
 	case produced == kindInvalid:

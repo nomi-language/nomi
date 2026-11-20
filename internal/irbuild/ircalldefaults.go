@@ -115,15 +115,5 @@ func (bl *irScalarBuilder) bindParamPattern(pat ast.Node, arg ir.Temp, k kind) b
 		bl.side(c.Dst(), irScalarSide{k: k, copy: irCopyHold})
 		arg = c.Dst()
 	}
-	pos := bl.g.irNodePos(pat)
-	cont := bl.f.NewBlock(pos, "parameter destructured")
-	nomatch := bl.f.NewBlock(pos, "pattern mismatch")
-	nomatch.Append(ir.NewNoMatch(pos))
-	nomatch.SetTerm(ir.NewJump(pos, cont.ID()))
-	if !bl.patternValueTest(pat, arg, k, cont, nomatch) {
-		bl.g.dc.patternFailed(pat)
-		return false
-	}
-	bl.b = cont
-	return true
+	return bl.bindPattern(pat, arg, k)
 }

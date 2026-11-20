@@ -183,8 +183,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	}
 	at := bl.g.irNodePos(t)
 	f := ir.NewFunc(at, "lambda")
-	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}, patternOK: true}
-	sh.frame = newIRFuncFrame(f)
+	sh := &irFuncShell{fn: f, syms: map[string]*ir.Symbol{}, params: map[string]ir.Temp{}}
 	sh.entry = f.NewBlock(at, "entry")
 	child = &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl, bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	child.root = t
@@ -201,7 +200,6 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	if supplier < 0 {
 		child.ctl = bl.ctlCallbacks[t]
 	}
-	var patterned []irPatternParam
 	// A supplier takes the parameters before its slot in the group's fill
 	// order (irLambdaGroup.before).
 	taken := t.Params[:len(params)]
@@ -216,29 +214,11 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		if i == 0 && child.ctl == irCtlReduce {
 			child.ctlAcc = temp
 		}
-		if bl.g.irPrologueParam(p, params[i]) {
-			patterned = append(patterned, irPatternParam{pat: p.Destructure, temp: temp, k: params[i]})
-			continue
-		}
-		if tp, tuple := p.Destructure.(*ast.TuplePattern); tuple {
-			for j, c := range tp.Patterns {
-				id, named := c.(*ast.IdentPattern)
-				if !named || ast.IsDiscardName(id.Name) {
-					continue
-				}
-				part := params[i].comp.parts[j]
-				read := child.tupleProjection(tp, temp, j, part)
-				child.patternBinding(id, id.Name, read, part)
-			}
-			continue
-		}
 		if p.Destructure != nil {
-			// `fn Dur(n) ->`: the argument's inner value, bound to n, as a
-			// `Dur(n) = d` statement binds it.
-			name, _ := bl.g.irDistinctParamBinding(p.Destructure, params[i])
-			if !ast.IsDiscardName(name) {
-				inner := child.distinctProjection(p.Destructure, temp, params[i], true, "irlambda.go distinct parameter")
-				child.patternBinding(p.Destructure, name, inner, params[i].def.inner)
+			// `fn (a, b) ->`, `fn Point{x, y} ->`: the pattern's names, bound
+			// from the argument as a binding with no `else` binds them.
+			if !child.bindPattern(p.Destructure, temp, params[i]) {
+				return no()
 			}
 			continue
 		}
@@ -274,11 +254,6 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		temp := bl.g.irAddParam(f, sh.localSym(r.name), r.k)
 		if _, shadowed := child.bound[r.name]; !shadowed {
 			child.bound[r.name], child.boundK[r.name] = temp, r.k
-		}
-	}
-	if len(patterned) != 0 {
-		if !child.patternParams(patterned) {
-			return no()
 		}
 	}
 	// The lambda's result: a supplier's is its slot's parameter, a
@@ -781,46 +756,6 @@ func (bl *irScalarBuilder) funcRef(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	bl.b.Append(ref)
 	bl.side(ref.Dst(), irScalarSide{k: fk, ctl: ctl})
 	return ref.Dst(), fk, true, true
-}
-
-// irDistinctParamBinding is the name a lambda parameter pattern `Dur(n)`
-// binds when the parameter's kind is a wrapping distinct, which the
-// pattern's head names (the checker types the pattern against the value);
-// `_` for `Dur(_)`. Any other pattern answers false.
-func (g *gen) irDistinctParamBinding(pattern ast.Node, k kind) (string, bool) {
-	ep, ok := pattern.(*ast.EnumPattern)
-	if !ok || k.tag != tagNamed || !irWrappingDistinct(k.def) {
-		return "", false
-	}
-	if _, isVariant := g.patternVariant(ep.Variant); isVariant {
-		return "", false
-	}
-	if ep.Binding != "" && ep.Payload == nil {
-		return ep.Binding, true
-	}
-	switch pl := ep.Payload.(type) {
-	case *ast.IdentPattern:
-		return pl.Name, true
-	case *ast.WildcardPattern:
-		return "_", true
-	}
-	return "", false
-}
-
-// irFlatTupleParam reports a tuple pattern of names and wildcards whose arity
-// matches a tuple kind.
-func irFlatTupleParam(tp *ast.TuplePattern, k kind) bool {
-	if k.tag != tagTuple || k.comp == nil || len(k.comp.parts) != len(tp.Patterns) {
-		return false
-	}
-	for _, c := range tp.Patterns {
-		switch c.(type) {
-		case *ast.IdentPattern, *ast.WildcardPattern:
-		default:
-			return false
-		}
-	}
-	return true
 }
 
 // lambdaResultKind is the result kind of the function type the checker's

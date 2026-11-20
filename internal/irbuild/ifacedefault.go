@@ -90,7 +90,7 @@ func (g *gen) irImplForwardDefault(d *implDef, it *implItem, fd *ast.FuncDef, pa
 		g.dc.note(why)
 		return kindInvalid, false
 	}
-	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: it.result, sides: sh.sides,
+	bl := &irScalarBuilder{g: g, sh: sh, f: sh.fn, b: sh.entry, returnKind: it.result,
 		bound: map[string]ir.Temp{}, boundK: map[string]kind{}}
 	pos := g.irNodePos(at)
 	call := ir.NewCall(pos, sh.fn.NewTemp(), ir.TailCall, callee, sh.paramTemps...)
@@ -334,7 +334,6 @@ func (g *gen) emitIfaceDefault(inst *ifaceDefaultInst) {
 	sym := g.irImplSym(inst)
 	sig := irFuncSig{result: inst.result, decl: inst.fd, name: sym.Name(), origin: irFromImpl}
 	sh := g.irFuncShellWithCallee(inst.fd, sig, inst.params, sym)
-	g.irImplPrologue(inst.fd, sh, inst.params)
 	produced, retained := g.irScalarLower(inst.fd, sig, sh, inst.result)
 	if !retained {
 		g.unloweredBody(g.dc.take())

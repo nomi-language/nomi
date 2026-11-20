@@ -52,8 +52,6 @@ const listHeader = `# Every place internal/irbuild can decline a body, with whet
 #   route          a call or literal no route took, where no program was found
 #   unlowerable    a def, impl or std body refused elsewhere, passed on here
 #   plan           a plan function's nil, or a memo of another site's decline
-#   destructure    a refusal of the gen-level destructure, which records its
-#                  own errors (gen.reject) and no site
 #   invariant      a state the checker is believed to rule out, not yet shown
 #   domain         a kind outside the value domain, not yet shown held
 #   registry       a cross-file type mirror or layout fail-safe
@@ -75,7 +73,7 @@ type entry struct {
 // causes are the causes a class d site may carry (the list's header says
 // what each is), in the order the test prints their counts.
 var causes = []string{"conversion", "shape", "instantiation", "ffi", "scope", "route",
-	"unlowerable", "plan", "destructure", "invariant", "domain", "registry"}
+	"unlowerable", "plan", "invariant", "domain", "registry"}
 
 func readList(path string) (map[string]entry, error) {
 	f, err := os.Open(path)
@@ -242,10 +240,10 @@ func TestDeclineSitesAreListed(t *testing.T) {
 // sites and pinned gaps only, with every limit a checker error and every
 // impossible state an assertion.
 const (
-	maxSites             = 604
-	maxDeadSites         = 311
+	maxSites             = 595
+	maxDeadSites         = 305
 	maxUnclassifiedSites = 0
-	maxUndecidedSites    = 140
+	maxUndecidedSites    = 137
 )
 
 // promote runs only the suites named and marks the sites they execute a,
