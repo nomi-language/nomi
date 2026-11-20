@@ -12,7 +12,7 @@ import (
 // (recordedCallPlan, dispatchedCallPlan) needs none of them, and a route
 // no call reaches is deleted. A class with no entry is held at 0, as
 // qualImplPlan's routes 4, 5, 7 and 8, stdRecvOwnerPlan's routes by
-// spelling, the Reader arm and every stdPick choice are. The counts leave out sites in
+// spelling and every stdPick choice are. The counts leave out sites in
 // std's files (noteCallRoute), and were the same with the artifact cache
 // empty, warm and off.
 var maxCallRouteSites = map[string]int{
@@ -43,12 +43,6 @@ var maxCallRouteSites = map[string]int{
 	string(viaSynthDebugRender) + callWritten: 156,
 	string(viaSynthDebugRender) + callDerived: 685,
 	string(viaSynthDebugRender) + callMade:    5,
-	// std's intrinsic owners.
-	string(viaChannelArm) + callWritten:    57,
-	string(viaChannelArm) + callMade:       1,
-	string(viaTaskArm) + callWritten:       30,
-	string(viaSupervisorArm) + callWritten: 19,
-	string(viaSupervisorArm) + callMade:    2,
 }
 
 // callRouteRatchet holds the call route census to maxCallRouteSites: every

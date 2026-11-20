@@ -109,9 +109,9 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 	return call.Dst(), k, true, true
 }
 
-// taskCall lowers the `std/tasks` calls this producer retains. Its owner
-// resolved to std's `Task` declaration (stdIntrinsicOwner), so a user `Task`
-// never reaches here.
+// taskCall lowers the `std/tasks` calls this producer retains: its record
+// names std's function Task.method (intrinsicArm), so a user `Task` never
+// reaches here.
 func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if method == "spawn_all" {

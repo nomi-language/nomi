@@ -66,7 +66,7 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 // supervisorSpawn lowers `Supervisor.spawn(sup, body)`: a supervisor, a
 // zero-parameter function whose result is Unit (a lambda literal or any other
 // function value), and a `Task<Unit>` handle. Its owner resolved to std's
-// `Supervisor` declaration (stdIntrinsicOwner).
+// `Supervisor`'s function (intrinsicArm).
 func (bl *irScalarBuilder) supervisorSpawn(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	bl.mustBePlacedIntrinsic(t, 2, "Supervisor.spawn")

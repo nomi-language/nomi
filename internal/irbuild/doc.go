@@ -192,9 +192,14 @@
 //
 // The record also classifies the callee (analysis.Callee): the
 // declaration the call reaches, by the checker's symbol and node, and
-// whether one of the program's files declares it. Four routes read it: a
+// whether one of the program's files declares it. Five routes read it: a
 // qualified call is planned from the recorded declaration (below,
-// "Qualified calls from their records"), a partial application over a
+// "Qualified calls from their records"), a call of a std function the VM
+// implements itself reaches `call`'s arm for it from the std function the
+// record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's, Channel's,
+// Sender's, Receiver's and Arm's functions, `Supervisor.spawn` and
+// `Reader.from_chunks`), so a program's own `Task` and an owner imported
+// under another name are told apart by identity, a partial application over a
 // local function value takes its parameters from the recorded callee
 // (`partialCalleeRecorded`), a call the record gives to a program's own
 // `fn` stays out of the route for std's Range functions
@@ -331,8 +336,8 @@
 // `qualImplPlan`'s routes. The call route census (`noteCallRoute`,
 // callroutecensus.go) counts the distinct sites each route after the
 // record's answers, and the sites `typeQualCall`'s helpers that take the
-// owner's spelling, `call`'s intrinsic owner arms and `stdPick`'s choice
-// among overloads answer, split into calls written in the source, written
+// owner's spelling and `stdPick`'s choice among overloads answer, split
+// into calls written in the source, written
 // for a derive, and made by the builder; `maxCallRouteSites` holds each to
 // a maximum that only goes down.
 //

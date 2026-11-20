@@ -8,11 +8,12 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// A qualified call reaches the function it calls through call's intrinsic
-// owner arms, typeQualCall's helpers and qualImplPlan's routes. Of those,
-// qualImplPlan's first two and stdRecvOwnerPlan's first read the call's
-// record (recordedCallPlan, dispatchedCallPlan, recordedImplPlan); the
-// others decide by what the builder spells or holds: an owner's name, a
+// A qualified call reaches the function it calls through an intrinsic arm
+// of call that its record names (intrinsicArm), typeQualCall's helpers and
+// qualImplPlan's routes. Of the helpers and routes, qualImplPlan's first
+// two and stdRecvOwnerPlan's first read the call's record
+// (recordedCallPlan, dispatchedCallPlan, recordedImplPlan); the others
+// decide by what the builder spells or holds: an owner's name, a
 // name-keyed table, an operand's kind. callRouteCensus counts the distinct
 // sites each decision answers, split by where the call comes from (the
 // source, a derive, the builder), so that a route the record makes
@@ -52,13 +53,6 @@ const (
 	viaStdRecvOwner       callRoute = "typeQualCall, stdRecvOwnerPlan: the program's impl over a std container by the owner's spelling"
 	viaStdIfaceDefault    callRoute = "typeQualCall, stdIfaceDefaultCall: a std interface's default by the owner's spelling"
 
-	// call's arms for std's intrinsic owners, which switch on the owner's
-	// name and the method's.
-	viaChannelArm    callRoute = "call, intrinsic owner arm: Channel, Sender, Receiver, Arm"
-	viaTaskArm       callRoute = "call, intrinsic owner arm: Task"
-	viaSupervisorArm callRoute = "call, intrinsic owner arm: Supervisor.spawn, spawn_all"
-	viaReaderArm     callRoute = "call, intrinsic owner arm: Reader.from_chunks, from_text_chunks"
-
 	// stdPick choosing among several std overloads by the operands' kinds,
 	// by the route that asks it.
 	viaPickStdIface       callRoute = "stdPick among overloads by operand kinds, in stdIfacePlan"
@@ -87,10 +81,6 @@ var callRoutes = map[callRoute]bool{
 	viaStdRecvOwnerRecord: false,
 	viaStdRecvOwner:       true,
 	viaStdIfaceDefault:    true,
-	viaChannelArm:         true,
-	viaTaskArm:            true,
-	viaSupervisorArm:      true,
-	viaReaderArm:          true,
 	viaPickStdIface:       true,
 	viaPickStdMethod:      true,
 	viaPickStdModuleIface: true,
