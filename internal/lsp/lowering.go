@@ -629,7 +629,15 @@ func problemDiagnostics(path, content string, problems, err error) []protocol.Di
 // problemDiagnosticsAndFixes is problemDiagnostics, with the diagnostics
 // whose error carries a fix (frontend.Diagnostic's Fix) as parse errors at
 // the diagnostic's start with its headline, which buildParseFixActions
-// offers: the edit to nomi.toml that allows a call its lists do not.
+// offers: the edit to nomi.toml that allows a call its lists do not. An
+// error's related locations (frontend.Diagnostic's Related) are its
+// relatedInformation. An error in another file with related locations in
+// this one, a refused call in a dependency's file and the places the
+// project's code leads to it (vmhost's leadsTo), is shown at each of those
+// places, headed by what the location says, with the error's own place as
+// its relatedInformation, instead of at the top of the file: the same
+// error, with its code, its args and its fix, so the marks come and go
+// with it.
 func problemDiagnosticsAndFixes(path, content string, problems, err error) ([]protocol.Diagnostic, []parser.ParseError) {
 	var internal *vmhost.InternalError
 	if errors.As(err, &internal) {
@@ -659,34 +667,72 @@ func problemDiagnosticsAndFixes(path, content string, problems, err error) ([]pr
 			warning := protocol.DiagnosticSeverityWarning
 			diag.Severity = &warning
 		}
-		if samePath(d.Path, path) {
-			diag.Range = lines.utf16Range(errorRange(d.Line, d.Col, d.EndLine, d.EndCol))
-		} else if d.Line > 0 && filepath.IsAbs(d.Path) {
-			diag.Message = fmt.Sprintf("in %s:%d:%d: %s", filepath.Base(d.Path), d.Line, d.Col, msg)
-			uri := protocol.DocumentUri(pathToURI(d.Path))
-			rng := errorRange(d.Line, d.Col, d.EndLine, d.EndCol)
-			// The lowering read the other file from disk; its columns
-			// convert against that text.
-			if text, ok := diskContent(uri); ok {
-				rng = newLineIndex(text).utf16Range(rng)
+		var related []protocol.DiagnosticRelatedInformation
+		var here []frontend.Related
+		for _, r := range d.Related {
+			related = append(related, protocol.DiagnosticRelatedInformation{
+				Location: locationIn(path, lines, r.Path, r.Line, r.Col, r.EndLine, r.EndCol), Message: r.Message})
+			if samePath(r.Path, path) {
+				here = append(here, r)
 			}
-			diag.RelatedInformation = []protocol.DiagnosticRelatedInformation{{
-				Location: protocol.Location{URI: uri, Range: rng},
-				Message:  d.Message,
-			}}
-		} else {
-			// The body has no source position (a derive-synthesized one).
-			diag.Message = msg
 		}
-		out = append(out, diag)
+		var marks []protocol.Diagnostic
+		switch {
+		case samePath(d.Path, path):
+			diag.Range = lines.utf16Range(errorRange(d.Line, d.Col, d.EndLine, d.EndCol))
+			diag.RelatedInformation = related
+			marks = append(marks, diag)
+		case d.Line > 0 && filepath.IsAbs(d.Path) && len(here) > 0:
+			site := protocol.DiagnosticRelatedInformation{
+				Location: locationIn(path, lines, d.Path, d.Line, d.Col, d.EndLine, d.EndCol),
+				Message:  d.Message,
+			}
+			for _, r := range here {
+				mark := diag
+				mark.Range = lines.utf16Range(errorRange(r.Line, r.Col, r.EndLine, r.EndCol))
+				mark.Message = r.Message + "\n" + msg
+				mark.RelatedInformation = []protocol.DiagnosticRelatedInformation{site}
+				marks = append(marks, mark)
+			}
+		case d.Line > 0 && filepath.IsAbs(d.Path):
+			diag.Message = fmt.Sprintf("in %s:%d:%d: %s", filepath.Base(d.Path), d.Line, d.Col, msg)
+			diag.RelatedInformation = append([]protocol.DiagnosticRelatedInformation{{
+				Location: locationIn(path, lines, d.Path, d.Line, d.Col, d.EndLine, d.EndCol),
+				Message:  d.Message,
+			}}, related...)
+			marks = append(marks, diag)
+		default:
+			// The body has no source position (a derive-synthesized one).
+			diag.RelatedInformation = related
+			marks = append(marks, diag)
+		}
+		out = append(out, marks...)
 		if d.Fix != nil {
-			fixes = append(fixes, parser.ParseError{
-				Line: int(diag.Range.Start.Line) + 1, Col: lines.byteCol(diag.Range.Start.Line, diag.Range.Start.Character),
-				Message: diagnosticHeadline(diag.Message), Fix: d.Fix,
-			})
+			for _, mark := range marks {
+				fixes = append(fixes, parser.ParseError{
+					Line: int(mark.Range.Start.Line) + 1, Col: lines.byteCol(mark.Range.Start.Line, mark.Range.Start.Character),
+					Message: diagnosticHeadline(mark.Message), Fix: d.Fix,
+				})
+			}
 		}
 	}
 	return out, fixes
+}
+
+// locationIn is the span from line:col to endLine:endCol (1-based, byte
+// columns) in the file at file, as a protocol location in UTF-16 columns:
+// against lines, this document's text, when file is the document at path,
+// else against the file's text on disk, which the lowering read.
+func locationIn(path string, lines *lineIndex, file string, line, col, endLine, endCol int) protocol.Location {
+	rng := errorRange(line, col, endLine, endCol)
+	uri := protocol.DocumentUri(pathToURI(file))
+	if samePath(file, path) {
+		return protocol.Location{URI: protocol.DocumentUri(pathToURI(path)), Range: lines.utf16Range(rng)}
+	}
+	if text, ok := diskContent(uri); ok {
+		rng = newLineIndex(text).utf16Range(rng)
+	}
+	return protocol.Location{URI: uri, Range: rng}
 }
 
 // samePath reports whether two paths name the same file.

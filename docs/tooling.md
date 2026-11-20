@@ -245,7 +245,9 @@ checked, and a summary last.
   what the message names that a tool acts on, in the order the code's
   explanation gives: an `undefined-variable`'s name.
 - `hints` are the `help:` lines, and `related` the other places the error
-  names, each with its own `file`, span and `message`.
+  names, each with its own `file`, span and `message`: for a call
+  `nomi.toml`'s lists refuse in a dependency's file, each place in the
+  project's own code that leads there ([The errors](#the-errors)).
 - `fix`, when present, is the rewrite the error knows: its `edits` replace
   each span's text with `text` (an empty span inserts), applied together.
   Source written as another language writes it (`let x = 1`, `xs.len()`,
@@ -673,6 +675,7 @@ error: lib.example/reports reaches std::http, and its entry under [capabilities.
   |         ^^^^
   = help: reached from `main`; `main` calls `save`
   = help: add "std::http" to "lib.example/reports" under [capabilities.deps.modules] in nomi.toml, or remove the call
+  = note: your code reaches std::http in lib.example/reports here: `main` calls `save`: main.nomi:14:5
 ```
 
 **Limits.** A name is a whole std module: `std::fs` allows every path and `std::http` every host, and no list can name a file or a host. Allowing a dependency's Go is trusting that Go code, and whatever it imports, with files, sockets and the clock, since the check does not see into Go. The check counts every call the program can reach, whether or not a run takes it ([Why a call counts though it may never run](#why-a-call-counts-though-it-may-never-run)). A handle the program opens and passes to a dependency is the program's call, and the dependency's use of it is not counted.
@@ -784,6 +787,8 @@ Each refusal names the module and the table whose list does not allow the call, 
 - A call in a dependency's files over the ceiling: `lib.example/fetch reaches std::net, and [capabilities.deps] allows dependencies only std::fs, std::http`, and `add "std::net" to std under [capabilities.deps] in nomi.toml`, or `std_in_tests` for a test's call.
 - The project's own Go binding: `this module's own code binds Go through go:strings, and [capabilities.self] does not let it bind Go`, and `set go = true under [capabilities.self] in nomi.toml`, or `go_in_tests` when only the tests reach it.
 
+A refused call in a dependency's files is one error, at the call, and it ends with a note at the place in the project's own code that leads there: the last step out of the project's files on the way, a call, a function used as a value, a call through an interface or a value displayed, in the words the help's chain uses. When several places lead there, the note names the first and counts the rest; `--all-calls`, `--format json`'s `related` and the editor give each. The editor marks each place in the project's file with the refusal and offers the same quick fix there, and the mark's related location is the dependency's call.
+
 A dependency's refused Go binding is reported at the binding, naming the module and the package:
 
 ```
@@ -794,6 +799,7 @@ error: lib.example/pg binds Go through go:lib.example/pg/goside, and [capabiliti
   |        ^^^^^^^
   = help: reached from `main`; `main` calls `config`; `config` calls `connect`
   = help: add "lib.example/pg" to go under [capabilities.deps] in nomi.toml, or remove the call
+  = note: your code reaches lib.example/pg's Go binding go:lib.example/pg/goside here: `config` calls `connect`: main.nomi:9:5
 ```
 
 When `go` lists other dependencies, the headline says `[capabilities.deps] lets only lib.example/fetch bind Go`. When only the tests reach the binding, the help names `go_in_tests`.
@@ -811,6 +817,7 @@ error: lib.example/pricing reaches std::fs, and its own [capabilities.self] allo
   = help: reached from `main`; `main` calls `total`
   = help: the project's nomi.toml does not allow std::fs to it either; to allow it there, add "std::fs" to "lib.example/pricing" under [capabilities.deps.modules]
   = help: lib.example/pricing declares less than its code reaches, and the fix is in that module: add "std::fs" to std under [capabilities.self] in /work/pricing/nomi.toml, or remove the call
+  = note: your code reaches std::fs in lib.example/pricing here: `main` calls `total`: main.nomi:11:20
 ```
 
 #### A host's own list
@@ -2144,7 +2151,11 @@ to bind Go in nomi.toml" to its `go`, and "Allow this module to bind Go in
 nomi.toml" sets `[capabilities.self]`' `go = true`; each keeps the file's
 comments as `nomi capabilities --write` does. The diagnostic clears once the edit is in the editor, before it is
 saved. A call over a dependency's own list has no such fix, since the edit
-is in that module.
+is in that module. A refused call in a dependency's file is marked in the
+file being checked at each of its calls that leads there, the places the
+error's note names, with the call in the dependency as the mark's related
+location and the same quick fix; the marks clear together. A file that
+holds none of those places shows the error at its top.
 
 **Hover.** On a keyword, hover shows the construct it starts, what it does
 there and a link to the page that teaches it, following the place it

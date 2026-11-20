@@ -192,7 +192,8 @@ func TestCapabilityDiagnostic_ADependencyOverItsEntry(t *testing.T) {
 	want := "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its entry under [capabilities.deps.modules] allows it nothing outside the program\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
 		"pricing/rules.nomi:4:5: help: std under [capabilities.deps] does not allow std::fs either\n" +
-		"pricing/rules.nomi:4:5: help: add \"std::fs\" to \"example.com/pricing\" under [capabilities.deps.modules] and to std under [capabilities.deps] in nomi.toml, or remove the call"
+		"pricing/rules.nomi:4:5: help: add \"std::fs\" to \"example.com/pricing\" under [capabilities.deps.modules] and to std under [capabilities.deps] in nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code reaches std::fs in example.com/pricing here: `main` calls `load`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
@@ -208,7 +209,8 @@ func TestCapabilityDiagnostic_ADependencyOverTheCeiling(t *testing.T) {
 	got, ds := capabilityDiagnostics(t, "app/main.nomi", dependencyFiles(capabilityManifest+"\n[capabilities.deps]\nstd = [\"std::io\"]\n", ""))
 	want := "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and [capabilities.deps] allows dependencies only std::io\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
-		"pricing/rules.nomi:4:5: help: add \"std::fs\" to std under [capabilities.deps] in nomi.toml, or remove the call"
+		"pricing/rules.nomi:4:5: help: add \"std::fs\" to std under [capabilities.deps] in nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code reaches std::fs in example.com/pricing here: `main` calls `load`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
@@ -290,7 +292,8 @@ func TestCapabilityDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
 	deps := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.deps]\nstd = [\"std::io\", \"std::fs\"]\n"
 	own := "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own [capabilities.self] allows it only std::io\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n"
-	fix := "pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to std under [capabilities.self] in pricing/nomi.toml, or remove the call"
+	fix := "pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to std under [capabilities.self] in pricing/nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code reaches std::fs in example.com/pricing here: `main` calls `load`"
 	cases := []struct {
 		name, app, want string
 		own             string

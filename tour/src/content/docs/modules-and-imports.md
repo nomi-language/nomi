@@ -669,12 +669,15 @@ go 1.27.0
 prices/prices.nomi:8:9: lib.example/prices reaches std::http, and its entry under [capabilities.deps.modules] allows it nothing outside the program
 prices/prices.nomi:8:9: help: reached from `main`; `main` calls `total`
 prices/prices.nomi:8:9: help: add "std::http" to "lib.example/prices" under [capabilities.deps.modules] in nomi.toml, or remove the call
+app/main.nomi:8:24: note: your code reaches std::http in lib.example/prices here: `main` calls `total`
 -->
 
-A call counts even in a branch that never runs, and the error says how the
-program reaches it. A dependency can declare its own list in its own
-`[capabilities.self]`, and a project that limits its dependencies checks
-the dependency against that list too. Also under `[capabilities.deps]`,
+The error is at the call in `prices`, and its note points at the call in
+`app` that leads there, where the editor marks it too. A call counts even
+in a branch that never runs, and the error says how the program reaches
+it. A dependency can declare its own list in its own `[capabilities.self]`,
+and a project that limits its dependencies checks the dependency against
+that list too. Also under `[capabilities.deps]`,
 `std` is the most any one dependency may reach, whatever its entry says,
 and `go` names the dependencies whose Go runs.
 [Capability lists](/tooling/projects/#capability-lists)

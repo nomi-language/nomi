@@ -53,7 +53,10 @@ import (
 // lead to, and the walk answers, for each function outside std, the
 // outside calls it can reach (OutsideWalk.Reaches) without walking again:
 // one pass back along the edges from the functions holding each kind of
-// call.
+// call. The same pass from one call's holder answers where a set of files,
+// a project's own, last steps out of itself toward that call
+// (OutsideWalk.Leads), which a refusal of a call in a dependency's file
+// names in the project's code.
 
 // world says whether a crossing is an outside call; the zero value is no
 // decision.
@@ -216,6 +219,9 @@ type OutsideWalk struct {
 	order   []*ir.Func
 	edges   map[*ir.Func][]reachEdge
 	holders []*ir.Func
+	// callersOf is the edges turned around (callers), built once.
+	callersOnce sync.Once
+	callersOf   map[*ir.Func][]*ir.Func
 }
 
 // FuncReach is what one function outside std that a walk reached can reach
@@ -247,13 +253,10 @@ type FuncReached struct {
 // of each kind it can reach, the nearest: for each kind, one pass
 // backward along the edges from the functions holding its calls.
 func (o *OutsideWalk) Reaches(key func(call int) string) []FuncReach {
-	callers := map[*ir.Func][]*ir.Func{}
+	callers := o.callers()
 	sites := map[*ir.Func][]ir.Pos{}
 	for _, f := range o.order {
 		for _, e := range o.edges[f] {
-			if cs := callers[e.to]; len(cs) == 0 || cs[len(cs)-1] != f {
-				callers[e.to] = append(cs, f)
-			}
 			if (e.kind == EdgeCall || e.kind == EdgeValue) && e.at != nil && !f.Pos().Stdlib() && !e.to.Pos().Stdlib() {
 				sites[e.to] = append(sites[e.to], e.at.Pos())
 			}
@@ -270,30 +273,16 @@ func (o *OutsideWalk) Reaches(key func(call int) string) []FuncReach {
 	}
 	reached := map[*ir.Func][]FuncReached{}
 	for _, k := range keys {
-		// next leads each function that can reach a call of k one edge
-		// nearer the nearest one; a holder's is nil, and held is the call
-		// of k it holds first.
-		next := map[*ir.Func]*ir.Func{}
+		// held is the call of k each holder holds first.
 		held := map[*ir.Func]int{}
-		var queue []*ir.Func
 		for _, i := range byKey[k] {
 			if h := o.holders[i]; h != nil {
-				if _, seen := next[h]; !seen {
-					next[h], held[h] = nil, i
-					queue = append(queue, h)
+				if _, seen := held[h]; !seen {
+					held[h] = i
 				}
 			}
 		}
-		for len(queue) > 0 {
-			g := queue[0]
-			queue = queue[1:]
-			for _, f := range callers[g] {
-				if _, seen := next[f]; !seen {
-					next[f] = g
-					queue = append(queue, f)
-				}
-			}
-		}
+		next := toward(callers, o.holdersOf(byKey[k]))
 		for f := range next {
 			if f.Pos().Stdlib() {
 				continue
@@ -315,6 +304,97 @@ func (o *OutsideWalk) Reaches(key func(call int) string) []FuncReach {
 		}
 	}
 	return out
+}
+
+// Lead is a place code in a set of files steps out of them on the way to
+// an outside call (OutsideWalk.Leads): At is the instruction that takes the
+// edge, and Text says how, in the words a chain step uses (ReachText): "`main`
+// calls `total`".
+type Lead struct {
+	At   ir.Pos
+	Text string
+}
+
+// Leads is each place a function within reaches, by one edge, a function
+// outside it that can reach Calls[call], in position order, once per
+// position: where code within, the project's own files, last steps toward
+// the call on any chain from a root. A function can reach the call when the
+// walk's edges lead from it to the function holding the call, as Reaches
+// decides, from the same backward pass. Nil when the call is within, or no
+// edge of a function within leads to it.
+func (o *OutsideWalk) Leads(call int, within func(*ir.Func) bool) []Lead {
+	h := o.holders[call]
+	if h == nil || within(h) {
+		return nil
+	}
+	reaches := toward(o.callers(), []*ir.Func{h})
+	var out []Lead
+	seen := map[ir.Pos]bool{}
+	for _, f := range o.order {
+		if _, on := reaches[f]; !on || !within(f) {
+			continue
+		}
+		for _, e := range o.edges[f] {
+			if _, on := reaches[e.to]; !on || e.at == nil || within(e.to) || seen[e.at.Pos()] {
+				continue
+			}
+			seen[e.at.Pos()] = true
+			impl, _ := e.to.Sym().Impl()
+			out = append(out, Lead{At: e.at.Pos(), Text: chainEdge(f.Name(), ChainStep{Func: e.to.Name(), Edge: e.kind, Impl: impl})})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return posBefore(out[i].At, out[j].At) })
+	return out
+}
+
+// callers is, for each function the walk reached, the functions with an
+// edge to it, each once, in the walk's order; built once.
+func (o *OutsideWalk) callers() map[*ir.Func][]*ir.Func {
+	o.callersOnce.Do(func() {
+		o.callersOf = map[*ir.Func][]*ir.Func{}
+		for _, f := range o.order {
+			for _, e := range o.edges[f] {
+				if cs := o.callersOf[e.to]; len(cs) == 0 || cs[len(cs)-1] != f {
+					o.callersOf[e.to] = append(cs, f)
+				}
+			}
+		}
+	})
+	return o.callersOf
+}
+
+// holdersOf is the functions whose bodies hold calls, each once, in the
+// calls' order.
+func (o *OutsideWalk) holdersOf(calls []int) []*ir.Func {
+	var out []*ir.Func
+	for _, i := range calls {
+		if h := o.holders[i]; h != nil && !slices.Contains(out, h) {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// toward is the one pass backward along callers' edges from starts: each
+// function that can reach one of them, leading one edge nearer the nearest;
+// a start leads to nil.
+func toward(callers map[*ir.Func][]*ir.Func, starts []*ir.Func) map[*ir.Func]*ir.Func {
+	next := map[*ir.Func]*ir.Func{}
+	queue := slices.Clone(starts)
+	for _, s := range starts {
+		next[s] = nil
+	}
+	for len(queue) > 0 {
+		g := queue[0]
+		queue = queue[1:]
+		for _, f := range callers[g] {
+			if _, seen := next[f]; !seen {
+				next[f] = g
+				queue = append(queue, f)
+			}
+		}
+	}
+	return next
 }
 
 // ReachedOutsideCalls is every outside call reached from roots, each of

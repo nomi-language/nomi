@@ -445,8 +445,10 @@ type OutsideCall struct {
 	// with the Edge that reached it, outermost first.
 	Chain []ChainStep
 	// at is the call's position as the program names its file, where a
-	// diagnostic about it goes.
-	at ir.Pos
+	// diagnostic about it goes, and index its place in its walk's calls
+	// (Walk.reach), which answers what leads to it (leadsTo).
+	at    ir.Pos
+	index int
 }
 
 // ReachText says how the walk reached c, in the words a refusal's help
@@ -498,6 +500,7 @@ func (p *Program) walk(r Roots) Walk {
 			Edge:     c.Edge,
 			Chain:    c.Chain,
 			at:       c.At,
+			index:    i,
 		}
 	}
 	w.Calls = out
