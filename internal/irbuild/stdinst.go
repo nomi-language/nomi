@@ -1108,7 +1108,7 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 // stdGenericQualCall lowers `Owner.method(args)` where Owner.method is a
 // generic stdlib declaration.
 func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, owner, method string) (ir.Temp, kind, bool, bool, bool) {
-	if _, local := bl.g.types[owner]; local && bl.g.stdModule == "" {
+	if bl.g.stdModule == "" && bl.g.ownOwner(t) {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
 	if irOwnOperationFamily(owner, method) {

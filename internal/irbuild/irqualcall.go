@@ -1659,10 +1659,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 		// `Vector.inspect(v)`: the container's own Debug impl named by its
 		// type is `Debug.inspect(v)`, whose nominal elements render through
 		// their own impls below; std has one body for both.
-		if base := irContainerBaseName(k); base == "" || base != owner || base == "Range" {
-			return no()
-		}
-		if _, local := bl.g.types[owner]; local {
+		if base := irContainerBaseName(k); base == "" || base != owner || base == "Range" || bl.g.ownOwner(t) {
 			return no()
 		}
 	}

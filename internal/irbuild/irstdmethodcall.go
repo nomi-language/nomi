@@ -11,8 +11,8 @@ import (
 )
 
 func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
-	if _, local := bl.g.types[owner]; local && bl.g.stdModule != "" {
-		// Inside a stdlib module its own types are local, which the method
+	if bl.g.stdModule != "" && bl.g.ownOwner(t) {
+		// Inside a stdlib module its own types are its own, which the method
 		// reference resolver reads as a user shadow. So the call picks from
 		// this module's sibling index by operand kinds.
 		if !args.ok {
@@ -24,7 +24,7 @@ func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner
 		}
 		return bl.stdFuncPlan(t, args, f)
 	}
-	f, why, _, handled := bl.g.stdMethodRefTarget(owner, method)
+	f, why, _, handled := bl.g.stdMethodRefTarget(t, owner, method)
 	if handled && why == "function reference with a defaulted parameter" {
 		// A call that supplies every argument needs no default, which is the
 		// only thing a function reference cannot carry.
@@ -36,7 +36,7 @@ func (bl *irScalarBuilder) stdMethodCallPlan(t *ast.Call, args irQualArgs, owner
 		// the one its operand kinds fit, as the operator route does.
 		// A gen built without the stdlib's index (std nil) has no
 		// overloads to pick from.
-		if _, local := bl.g.types[owner]; !local && args.ok && bl.g.std != nil && len(bl.g.std.byType[owner+"."+method]) > 1 {
+		if !bl.g.ownOwner(t) && args.ok && bl.g.std != nil && len(bl.g.std.byType[owner+"."+method]) > 1 {
 			if pick := stdPick(bl.g.std.byType[owner+"."+method], args.kinds); pick != nil {
 				return bl.stdFuncPlan(t, args, pick)
 			}

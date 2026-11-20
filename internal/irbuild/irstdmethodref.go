@@ -22,7 +22,7 @@ func (bl *irScalarBuilder) stdMethodRef(t *ast.FieldAccess) (ir.Temp, kind, bool
 	if bl.g.stdOnces[key] != nil || (bl.g.std != nil && bl.g.std.byOnce[key] != nil) {
 		return no()
 	}
-	f, why, _, handled := bl.g.stdMethodRefTarget(owner.Name, t.Field.Name)
+	f, why, _, handled := bl.g.stdMethodRefTarget(t, owner.Name, t.Field.Name)
 	if !handled || why != "" || f == nil {
 		return no()
 	}

@@ -845,14 +845,9 @@ func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int
 	if !ok {
 		return nil, false
 	}
-	if module == "" {
+	if module == "" && bl.g.ownOwner(t) {
 		// A bare owner the program declares itself names the program's type.
-		if _, local := bl.g.types[owner]; local {
-			return nil, false
-		}
-		if _, local := bl.g.ifaces[owner]; local {
-			return nil, false
-		}
+		return nil, false
 	}
 	fs := bl.g.stdShortCandidates(owner, fa.Field.Name, module)
 	if len(fs) != 1 || !fs[0].lowerable() {
