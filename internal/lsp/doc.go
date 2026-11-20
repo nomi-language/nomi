@@ -78,9 +78,14 @@
 // (manifestDiagnostics). The lists' errors therefore follow the programs
 // of the open documents, as `nomi check` of those files reports them.
 // Completion in nomi.toml offers std module names inside a list of std
-// names, and the dependencies' module paths inside [capabilities.deps]'
-// `go` and `go_in_tests` and as keys under [capabilities.deps.modules]
-// (manifestCompletion, capability.StdNames, vmhost.DependencyModules).
+// names (capability.StdNames). Inside [capabilities.deps]' `go` and
+// `go_in_tests` it offers the dependencies whose code binds Go, and as a
+// key under [capabilities.deps.modules] each dependency with its whole
+// entry, what its own files reach, in the text the fix of a missing entry
+// writes (analysis.ModuleEntryText over vmhost.Reach.Tightest), from what
+// the project's programs reach (projectReaches, below): the modules they
+// load Nomi files from (vmhost.Reach's Modules), less those the list or
+// table already names (manifestCompletion).
 // Completion, hover and references find what the cursor is on the same way
 // (manifestPlaceAt): the table, the key whose value holds it, and the
 // string under it.
@@ -145,9 +150,16 @@
 // one rule decides (standingsOf), naming the table of nomi.toml that
 // allows or refuses it, or saying that no table holds it; a site that is
 // no call, a `go` binding's declaration, is a point, which the token
-// starting there shows. A call in a file whose syntax the lowered program
-// does not hold, as in a lowering relinked from kept objects, is placed at
-// its callee in that file's text (vmhost's Program.syntaxOf). The memo
+// starting there shows. The same walk says what each function of the
+// program and its dependencies can reach (vm.OutsideWalk.Reaches, vmhost's
+// reachedFuncs): its name, and each call of it outside std, has one line
+// per name it can reach, through the functions on the way, the refused
+// first and four at most (capability.FunctionReach); a generic function's
+// name holds what any of its instances can reach, and a function that
+// reaches nothing, or that the walk never reaches, has none. A call in a
+// file whose syntax the lowered program does not hold, as in a lowering
+// relinked from kept objects, is placed at its callee in that file's text
+// (vmhost's Program.syntaxOf). The memo
 // keeps the calls with the problems, and so does the lowering of the entry
 // of a program opened from its record, which lowers from the record's kept
 // lowering as soon as the program opens, and again after each edit

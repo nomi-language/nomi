@@ -46,6 +46,9 @@ type Program struct {
 	// from its text when a report first needs it (syntaxOf).
 	parsedMu sync.Mutex
 	parsed   map[string][]ast.Node
+	// indexed is where each file's syntax has what a report shows
+	// (indexOf), under parsedMu.
+	indexed map[string]*syntaxIndex
 	// advice is Advice once computed.
 	advice *Diagnostics
 	// hosts are the host tables every machine binds beside its own stdlib

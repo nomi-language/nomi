@@ -111,16 +111,46 @@ func TestManifestDocument_Diagnostics(t *testing.T) {
 	}
 }
 
-// Completion in nomi.toml offers std modules in every list of std names,
-// and the dependencies' paths in [capabilities.deps]' go and as keys under
-// [capabilities.deps.modules], never the project's own; quoted unless the
-// cursor is inside a string.
+// completionProject is manifestProject with a second dependency,
+// example.com/textkit, whose code binds Go, and a third go.mod requires
+// whose files no program loads, with manifest as the app's nomi.toml.
+func completionProject(t *testing.T, manifest string) string {
+	t.Helper()
+	dir := writeProject(t, map[string]string{
+		"app/go.mod": "module example.com/app\n\ngo 1.27.0\n\nrequire (\n\texample.com/pricing v0.0.0\n\texample.com/textkit v0.0.0\n\texample.com/other v0.0.0\n)\n\n" +
+			"replace example.com/pricing => ../pricing\n\nreplace example.com/textkit => ../textkit\n\nreplace example.com/other => ../other\n",
+		"app/nomi.toml":      manifest,
+		"app/main.nomi":      "import\n    std::io\n    pricing::rules\n    textkit::loud\nend\n\nfn main()\n    io.print(loud.shout(rules.load(\"prices.txt\")))\nend\n",
+		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
+		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
+		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
+		"textkit/go.mod":     "module example.com/textkit\n\ngo 1.27.0\n",
+		"textkit/nomi.toml":  "[module]\nname = \"textkit\"\n",
+		"textkit/loud.nomi":  "gopkg \"strings\" as gostrings\n\npub fn shout(s: String) -> String go gostrings.ToUpper\n",
+		"other/go.mod":       "module example.com/other\n\ngo 1.27.0\n",
+		"other/nomi.toml":    "[module]\nname = \"other\"\n",
+	})
+	return filepath.Join(dir, "app")
+}
+
+// Completion in nomi.toml offers std modules in every list of std names;
+// in [capabilities.deps]' go, the dependencies whose code binds Go; and as
+// a key under [capabilities.deps.modules], each dependency with its whole
+// entry, what its own files reach, as the missing entry's fix writes it.
+// A dependency is a module the programs load, never the project's own nor
+// one go.mod requires and no program loads, and one the list or table
+// already names is not offered. A name is quoted unless the cursor is
+// inside a string.
 func TestManifestCompletion(t *testing.T) {
-	text := "[module]\nname = \"app\"\n\n[capabilities.self]\nstd = [\"std::io\", ]\nstd_in_tests = [\"std::f\"]\n\n" +
-		"[capabilities.deps]\nstd = []\ngo = []\n\n[capabilities.deps.modules]\n\"example.com/pricing\" = []\n\n"
-	app := manifestProject(t, text)
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	text := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n[capabilities.self]\nstd = [\"std::io\", ]\nstd_in_tests = [\"std::f\"]\n\n" +
+		"[capabilities.deps]\nstd = []\ngo = []\ngo_in_tests = [\"example.com/textkit\", ]\n\n[capabilities.deps.modules]\n\"example.com/pricing\" = []\n\n"
+	app := completionProject(t, text)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
-	at := func(line int, after string) protocol.Position {
+	s := NewServer()
+	at := func(text string, line int, after string) protocol.Position {
 		l := strings.Split(text, "\n")[line-1]
 		i := strings.Index(l, after)
 		if i < 0 {
@@ -128,41 +158,57 @@ func TestManifestCompletion(t *testing.T) {
 		}
 		return protocol.Position{Line: uint32(line - 1), Character: uint32(i + len(after))}
 	}
+	// Without pricing's entry, the empty key line is 14, and line 15 is
+	// a key being typed, its closing quote written by the editor.
+	unlisted := strings.Replace(text, "\"example.com/pricing\" = []\n\n", "\n\"example.com/pr\"\n", 1)
+	pricingEntry := `"example.com/pricing" = ["std::fs"]`
 	cases := []struct {
-		name     string
-		pos      protocol.Position
-		label    string
-		insert   string
-		excluded string
+		name, text string
+		pos        protocol.Position
+		label      string
+		insert     string
+		replaced   string
+		excluded   []string
 	}{
-		{"in self's std", at(5, `"std::io", `), "std::fs", `"std::fs"`, "example.com/pricing"},
-		{"in a string in std_in_tests", at(6, `"std::f`), "std::fs", "std::fs", ""},
-		{"in deps' std", at(9, "["), "std::fs", `"std::fs"`, "example.com/pricing"},
-		{"in deps' go", at(10, "["), "example.com/pricing", `"example.com/pricing"`, "example.com/app"},
-		{"in a dependency's entry", at(13, "= ["), "std::fs", `"std::fs"`, "example.com/pricing"},
-		{"a key under [capabilities.deps.modules]", protocol.Position{Line: 13, Character: 0}, "example.com/pricing", `"example.com/pricing"`, "example.com/app"},
+		{"in self's std", text, at(text, 5, `"std::io", `), "std::fs", `"std::fs"`, "", []string{"example.com/pricing"}},
+		{"in a string in std_in_tests", text, at(text, 6, `"std::f`), "std::fs", "std::fs", "std::f", nil},
+		{"in deps' std", text, at(text, 9, "["), "std::fs", `"std::fs"`, "", []string{"example.com/pricing"}},
+		{"in deps' go, the dependency that binds Go", text, at(text, 10, "["), "example.com/textkit", `"example.com/textkit"`, "",
+			[]string{"example.com/pricing", "example.com/app", "example.com/other"}},
+		{"in a dependency's entry", text, at(text, 14, "= ["), "std::fs", `"std::fs"`, "", []string{"example.com/pricing"}},
+		{"a key under [capabilities.deps.modules]", text, protocol.Position{Line: 14, Character: 0}, "example.com/textkit", `"example.com/textkit" = []`, "",
+			[]string{"example.com/pricing", "example.com/app", "example.com/other"}},
+		{"a key the table lacks", unlisted, protocol.Position{Line: 13, Character: 0}, "example.com/pricing", pricingEntry, "", nil},
+		{"a key being typed", unlisted, at(unlisted, 15, `"example.com/pr`), "example.com/pricing", pricingEntry, `"example.com/pr"`, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			items := manifestCompletion(uri, text, c.pos)
+			items := s.manifestCompletion(uri, c.text, c.pos)
 			var labels []string
 			found := false
 			for _, it := range items {
 				labels = append(labels, it.Label)
-				if it.Label == c.label {
-					found = true
-					if edit, ok := it.TextEdit.(protocol.TextEdit); !ok || edit.NewText != c.insert {
-						t.Errorf("%s inserts %+v; want %q", c.label, it.TextEdit, c.insert)
-					}
+				if it.Label != c.label {
+					continue
+				}
+				found = true
+				edit, ok := it.TextEdit.(protocol.TextEdit)
+				if !ok || edit.NewText != c.insert {
+					t.Errorf("%s inserts %+v; want %q", c.label, it.TextEdit, c.insert)
+					continue
+				}
+				line := strings.Split(c.text, "\n")[edit.Range.Start.Line]
+				if got := line[edit.Range.Start.Character:edit.Range.End.Character]; got != c.replaced {
+					t.Errorf("%s replaces %q; want %q", c.label, got, c.replaced)
 				}
 			}
-			if !found || c.excluded != "" && slices.Contains(labels, c.excluded) {
-				t.Errorf("completion offers %v; want %s and not %q", labels, c.label, c.excluded)
+			if !found || slices.ContainsFunc(c.excluded, func(e string) bool { return slices.Contains(labels, e) }) {
+				t.Errorf("completion offers %v; want %s and none of %q", labels, c.label, c.excluded)
 			}
 		})
 	}
-	for _, pos := range []protocol.Position{at(2, `"app`), at(4, "[capab"), {Line: 10, Character: 0}} {
-		if items := manifestCompletion(uri, text, pos); len(items) != 0 {
+	for _, pos := range []protocol.Position{at(text, 2, `"app`), at(text, 4, "[capab"), {Line: 10, Character: 0}, at(text, 11, `"example.com/textkit", `)} {
+		if items := s.manifestCompletion(uri, text, pos); len(items) != 0 {
 			t.Errorf("at %+v completion offers %d items; want none", pos, len(items))
 		}
 	}
@@ -394,6 +440,16 @@ func TestManifestDocument_MissingEntryFix(t *testing.T) {
 	})
 	if want := manifest + "\n[capabilities.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n"; edited != want {
 		t.Fatalf("nomi.toml after the fix:\n%s\nwant:\n%s", edited, want)
+	}
+	// Completing the key writes the entry the fix wrote.
+	keyed := manifest + "\n[capabilities.deps.modules]\n\n"
+	written := strings.TrimPrefix(edited, manifest+"\n[capabilities.deps.modules]\n")
+	var offered []string
+	for _, it := range s.manifestCompletion(manifestURI, keyed, protocol.Position{Line: uint32(strings.Count(keyed, "\n") - 1)}) {
+		offered = append(offered, it.TextEdit.(protocol.TextEdit).NewText+"\n")
+	}
+	if !slices.Equal(offered, []string{written}) {
+		t.Errorf("completing a key under [capabilities.deps.modules] offers %q; want the fix's %q", offered, written)
 	}
 	c.change(manifestURI, 2, edited)
 	deadline = time.Now().Add(60 * time.Second)

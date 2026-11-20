@@ -62,7 +62,7 @@ func (p *Program) capabilityProblems(rs ...Roots) (Diagnostics, []NotAllowed) {
 func (p *Program) walks(rs []Roots) []Walk {
 	out := make([]Walk, len(rs))
 	for i, r := range rs {
-		out[i] = Walk{Tests: r.Tests != nil, Calls: p.OutsideCalls(r)}
+		out[i] = p.walk(r)
 	}
 	return out
 }
@@ -108,13 +108,15 @@ func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 	return ds, calls
 }
 
-// reachedCalls is each outside call walks reach, once per call and name,
-// in the walks' order, as an editor's hover shows it
-// (analyzedlowering.Reached): where a diagnostic about it points and its
-// callee's span (shownSpan), and the line saying what it reaches and
-// whether nomi.toml's lists allow it (capability.ReachedLine), as
-// standingsOf decides. A call a walk's lists refuse reads as refused,
-// whatever the other walks decide.
+// reachedCalls is what an editor's hover says code reaches outside the
+// machine (analyzedlowering.Reached), from walks. First each outside call
+// walks reach, once per call and name, in the walks' order: where a
+// diagnostic about it points and its callee's span (shownSpan), and the
+// line saying what it reaches and whether nomi.toml's lists allow it
+// (capability.ReachedLine), as standingsOf decides. Then the lines of the
+// functions the calls are in, and of those that call them
+// (reachedFuncs). A call a walk's lists refuse reads as refused, whatever
+// the other walks decide.
 func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 	type key struct {
 		at   ir.Pos
@@ -122,33 +124,138 @@ func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 	}
 	index := map[key]int{}
 	var out []analyzedlowering.Reached
-	for _, w := range walks {
-		var standings []standing
-		if p.capabilities != nil {
-			standings = standingsOf(w.Calls, w.Tests, p.capabilities, p.declaredLists(w.Calls), p.projectModule())
+	listed := p.capabilities != nil
+	standings := make([][]standing, len(walks))
+	for wi, w := range walks {
+		if listed {
+			standings[wi] = standingsOf(w.Calls, w.Tests, p.capabilities, p.declaredLists(w.Calls), p.projectModule())
 		}
 		for i, c := range w.Calls {
-			allowed, own := true, ""
-			var in []string
-			if standings != nil {
-				s := standings[i]
-				allowed, in = !s.refused, s.in
-				if s.refused && s.List == OverDeclared {
-					own = c.Module
-				}
-			}
-			text := capability.ReachedLine(c.Name, standings != nil, allowed, in, own)
+			r := reachedOf(c, standings[wi], i)
+			text := capability.ReachedLine(r, listed)
 			k := key{c.at, c.Name}
 			if j, seen := index[k]; seen {
-				if !allowed {
+				if !r.Allowed {
 					out[j].Text = text
 				}
 				continue
 			}
 			index[k] = len(out)
-			path, line, col, endLine, endCol := p.shownSpan(c)
+			path, line, col, endLine, endCol := p.shownSpan(c.at)
 			out = append(out, analyzedlowering.Reached{Path: path, Line: line, Col: col, EndLine: endLine, EndCol: endCol, Text: text})
 		}
+	}
+	return append(out, p.reachedFuncs(walks, standings)...)
+}
+
+// reachedOf is how standings, the standings of a walk's calls, nil when
+// the program has no lists, stand on c, its call at i, as a hover says it.
+func reachedOf(c OutsideCall, standings []standing, i int) capability.Reached {
+	r := capability.Reached{Name: c.Name, Allowed: true}
+	if standings != nil {
+		s := standings[i]
+		r.Allowed, r.In = !s.refused, s.in
+		if s.refused && s.List == OverDeclared {
+			r.Own = c.Module
+		}
+	}
+	return r
+}
+
+// reachedFuncs is the hover lines of the functions of the program and its
+// dependencies that can reach outside the machine: for each function a
+// walk reached whose edges lead to an outside call (vm.OutsideWalk.Reaches),
+// the line saying what it can reach, through which functions, and whether
+// nomi.toml's lists allow it (capability.FunctionReach), on its
+// declaration's name and on each call of it, or use of it as a value, in
+// code outside std. Each name counts once a function: the call of it the
+// fewest edges away, unless a list refuses one, in which case the line
+// says refused and goes through the refused one, as a call's line does;
+// the tables allowing it in one module's files and in another's are named
+// together. A generic function's instances share a declaration, whose line
+// holds what any of them can reach, and a call of several functions (a
+// call through an interface) holds what any of them can. A function with
+// no declaration in source (a lambda, a synthesized body) has none.
+// standings are each walk's standings (reachedCalls).
+func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedlowering.Reached {
+	// reach is what one declaration, or one call, can reach: each name's
+	// line, in the order the names were first found.
+	type reach struct {
+		names []string
+		by    map[string]capability.Reached
+	}
+	add := func(to *reach, r capability.Reached) {
+		old, seen := to.by[r.Name]
+		switch {
+		case !seen:
+			to.names = append(to.names, r.Name)
+		case old.Allowed && r.Allowed:
+			for _, in := range r.In {
+				if !slices.Contains(old.In, in) {
+					old.In = append(slices.Clone(old.In), in)
+				}
+			}
+			r = old
+		case !old.Allowed:
+			r = old
+		}
+		to.by[r.Name] = r
+	}
+	type span struct {
+		path                       string
+		line, col, endLine, endCol int
+	}
+	var order []span
+	at := map[span]*reach{}
+	use := func(s span) *reach {
+		if r := at[s]; r != nil {
+			return r
+		}
+		r := &reach{by: map[string]capability.Reached{}}
+		at[s] = r
+		order = append(order, s)
+		return r
+	}
+	for wi, w := range walks {
+		if w.reach == nil {
+			continue
+		}
+		key := func(i int) string { return w.Calls[i].Name + "\x00" + w.Calls[i].Module }
+		for _, f := range w.reach.Reaches(key) {
+			path := f.Func.Pos().File()
+			def := p.funcDefAt(path, f.Func.Pos().Line(), f.Func.Pos().Col())
+			if def == nil {
+				continue
+			}
+			var lines []capability.Reached
+			for _, rc := range f.Reached {
+				r := reachedOf(w.Calls[rc.Call], standings[wi], rc.Call)
+				r.Through = rc.Through
+				lines = append(lines, r)
+			}
+			spans := []span{{path, def.Line, def.Col, def.Line, def.Col + len(def.Name)}}
+			for _, site := range f.Sites {
+				sp, line, col, endLine, endCol := p.shownSpan(site)
+				spans = append(spans, span{sp, line, col, endLine, endCol})
+			}
+			for _, s := range spans {
+				to := use(s)
+				for _, r := range lines {
+					add(to, r)
+				}
+			}
+		}
+	}
+	listed := p.capabilities != nil
+	out := make([]analyzedlowering.Reached, 0, len(order))
+	for _, s := range order {
+		r := at[s]
+		lines := make([]capability.Reached, len(r.names))
+		for i, n := range r.names {
+			lines[i] = r.by[n]
+		}
+		out = append(out, analyzedlowering.Reached{Path: s.path, Line: s.line, Col: s.col, EndLine: s.endLine, EndCol: s.endCol,
+			Text: capability.FunctionReach(lines, listed)})
 	}
 	return out
 }
@@ -455,17 +562,17 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 // it, and the line and column of the call's callee, where the author
 // reads the call, rather than the call's own position, its parenthesis.
 func (p *Program) shownAt(c OutsideCall) (path string, line, col int) {
-	path, line, col, _, _ = p.shownSpan(c)
+	path, line, col, _, _ = p.shownSpan(c.at)
 	return path, line, col
 }
 
-// shownSpan is shownAt with the end of the call's callee, one past its last
-// byte; the end is the start when there is no syntax for the call
-// (syntaxOf).
-func (p *Program) shownSpan(c OutsideCall) (path string, line, col, endLine, endCol int) {
-	path, line, col = c.at.File(), c.at.Line(), c.at.Col()
+// shownSpan is where a report shows the call at, as shownAt says, with the
+// end of the call's callee, one past its last byte; the end is the start
+// when there is no syntax for a call there (syntaxOf).
+func (p *Program) shownSpan(at ir.Pos) (path string, line, col, endLine, endCol int) {
+	path, line, col = at.File(), at.Line(), at.Col()
 	endLine, endCol = line, col
-	if call, ok := nodeAtIn(p.syntaxOf(path), line, col).(*ast.Call); ok {
+	if call, ok := p.indexOf(path).at[[2]int{line, col}].(*ast.Call); ok {
 		if l, c := leftmost(call.Func); l > 0 {
 			line, col = l, c
 			endLine, endCol = l, c
@@ -475,6 +582,50 @@ func (p *Program) shownSpan(c OutsideCall) (path string, line, col, endLine, end
 		}
 	}
 	return path, line, col, endLine, endCol
+}
+
+// syntaxIndex is where a file's syntax (syntaxOf) has what a report shows:
+// at is the node nodeAtIn answers for each position some node starts at,
+// and funcs each function the file declares, by the position of its name
+// and of its `fn`, either of which its lowered body's position is.
+type syntaxIndex struct {
+	at    map[[2]int]ast.Node
+	funcs map[[2]int]*ast.FuncDef
+}
+
+// indexOf is the syntaxIndex of the program's file at path, built once.
+func (p *Program) indexOf(path string) *syntaxIndex {
+	nodes := p.syntaxOf(path)
+	p.parsedMu.Lock()
+	defer p.parsedMu.Unlock()
+	if ix := p.indexed[path]; ix != nil {
+		return ix
+	}
+	ix := &syntaxIndex{at: map[[2]int]ast.Node{}, funcs: map[[2]int]*ast.FuncDef{}}
+	for _, top := range nodes {
+		analysis.WalkNodes(top, func(n ast.Node) {
+			if l, c := nodeStart(n); l > 0 {
+				if _, seen := ix.at[[2]int{l, c}]; !seen {
+					ix.at[[2]int{l, c}] = n
+				}
+			}
+			if fd, ok := n.(*ast.FuncDef); ok && fd.Line > 0 {
+				ix.funcs[[2]int{fd.Line, fd.Col}] = fd
+				ix.funcs[[2]int{fd.Line, fd.FnCol}] = fd
+			}
+		})
+	}
+	if p.indexed == nil {
+		p.indexed = map[string]*syntaxIndex{}
+	}
+	p.indexed[path] = ix
+	return ix
+}
+
+// funcDefAt is the function the program's file at path declares at line
+// and col (syntaxIndex), or nil.
+func (p *Program) funcDefAt(path string, line, col int) *ast.FuncDef {
+	return p.indexOf(path).funcs[[2]int{line, col}]
 }
 
 // syntaxOf is the syntax of the program's file at path: its module's, or,

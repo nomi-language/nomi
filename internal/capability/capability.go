@@ -184,34 +184,85 @@ func GoFlagMessage(who, name, holder string) string {
 	return fmt.Sprintf("%s binds Go through %s, and %s does not let it bind Go", who, name, holder)
 }
 
-// ReachedLine is the one line of Markdown an editor's hover shows on an
-// outside call named name: what it reaches, or for a Go binding that it
-// binds Go, and, when the program has capability tables (listed), whether
-// they allow it. in is where nomi.toml says so, each as a phrase that
-// follows "in", a table's name in backticks or "the entry for `M`": every
-// place that allows the call, none when no table holds it, or the one
-// list that refuses it. own is the module whose own nomi.toml refuses the
-// call, "" when the refusal is the project's nomi.toml's; the refusal's
-// diagnostic at the call says the rest.
-func ReachedLine(name string, listed, allowed bool, in []string, own string) string {
-	line := fmt.Sprintf("Reaches `%s`", name)
-	if BindsGo(name) {
-		line = fmt.Sprintf("Binds Go: `%s`", name)
+// Reached is one name code reaches outside the machine, as an editor's
+// hover says it (ReachedLine): Name, an outside call's name, and whether
+// nomi.toml's capability tables allow it. In is where nomi.toml says so,
+// each as a phrase that follows "in", a table's name in backticks or "the
+// entry for `M`": every place that allows the call, none when no table
+// holds it, or the one list that refuses it. Own is the module whose own
+// nomi.toml refuses the call, "" when the refusal is the project's
+// nomi.toml's; the refusal's diagnostic at the call says the rest. Through
+// is, for a function that can reach the call, the functions on the way
+// from it to the one whose body makes the call, none when its own body
+// makes it.
+type Reached struct {
+	Name    string
+	Through []string
+	Allowed bool
+	In      []string
+	Own     string
+}
+
+// ReachedLine is the one line of Markdown an editor's hover shows for r:
+// what it reaches, or for a Go binding that it binds Go, through which
+// functions, and, when the program has capability tables (listed), whether
+// they allow it.
+func ReachedLine(r Reached, listed bool) string {
+	line := fmt.Sprintf("Reaches `%s`", r.Name)
+	if BindsGo(r.Name) {
+		line = fmt.Sprintf("Binds Go: `%s`", r.Name)
+	}
+	if len(r.Through) > 0 {
+		line += " through `" + strings.Join(r.Through, "`, `") + "`"
 	}
 	switch {
 	case !listed:
-	case allowed && len(in) == 0:
+	case r.Allowed && len(r.In) == 0:
 		line += ", which no table in `nomi.toml` holds"
-	case allowed:
-		line += ", which `nomi.toml` allows in " + strings.Join(in, " and in ")
-	case own != "":
-		line += fmt.Sprintf(", which the `nomi.toml` of `%s` does not allow", own)
-	case len(in) > 0:
-		line += ", which `nomi.toml` does not allow in " + in[0]
+	case r.Allowed:
+		line += ", which `nomi.toml` allows in " + strings.Join(r.In, " and in ")
+	case r.Own != "":
+		line += fmt.Sprintf(", which the `nomi.toml` of `%s` does not allow", r.Own)
+	case len(r.In) > 0:
+		line += ", which `nomi.toml` does not allow in " + r.In[0]
 	default:
 		line += ", which `nomi.toml` does not allow"
 	}
 	return line + "."
+}
+
+// functionReachShown is how many names FunctionReach gives a line of
+// their own.
+const functionReachShown = 4
+
+// FunctionReach is the Markdown a hover on a function, or on a call of
+// one, ends with: each name in reached, which the function can reach, as
+// ReachedLine says it, the refused names first and then in name order,
+// each a paragraph, and past the first four one line naming the rest.
+// listed is ReachedLine's.
+func FunctionReach(reached []Reached, listed bool) string {
+	sorted := slices.Clone(reached)
+	slices.SortStableFunc(sorted, func(a, b Reached) int {
+		if a.Allowed != b.Allowed {
+			if !a.Allowed {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
+	var lines, rest []string
+	for i, r := range sorted {
+		if i >= functionReachShown {
+			rest = append(rest, "`"+r.Name+"`")
+			continue
+		}
+		lines = append(lines, ReachedLine(r, listed))
+	}
+	if len(rest) > 0 {
+		lines = append(lines, fmt.Sprintf("And %d more: %s.", len(rest), strings.Join(rest, ", ")))
+	}
+	return strings.Join(lines, "\n\n")
 }
 
 // HostAddHint is the help for a call over a host's list: add name to the

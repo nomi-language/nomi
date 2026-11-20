@@ -345,9 +345,21 @@ func moduleKeys(c, old *DepsCapabilities) []tableKey {
 	slices.Sort(paths)
 	keys := make([]tableKey, len(paths))
 	for i, p := range paths {
-		keys[i] = tableKey{path: p, key: fmt.Sprintf("%q", p), names: c.Modules[p], was: old.Modules[p]}
+		keys[i] = tableKey{path: p, key: moduleKey(p), names: c.Modules[p], was: old.Modules[p]}
 	}
 	return keys
+}
+
+// moduleKey is module's path as a key under [capabilities.deps.modules]
+// is written new.
+func moduleKey(module string) string { return fmt.Sprintf("%q", module) }
+
+// ModuleEntryText is module's entry under [capabilities.deps.modules]
+// holding names, as the tables write an entry the file lacks
+// (writeCapabilityTable): `"lib.example/pg" = ["std::fs"]`, one name a
+// line when it does not fit on one.
+func ModuleEntryText(module string, names []string) string {
+	return strings.Join(tomlList(moduleKey(module)+" = ", names, ""), "\n")
 }
 
 // writeCapabilityTable is the lines of one table, at in lines, as --write

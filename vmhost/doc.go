@@ -125,8 +125,12 @@
 // program frontend.CheckedFiles names, Why and WriteWhy are `--why`,
 // HeldChanges the differences `--check` holds a table to, and
 // ModuleReaches and WriteModuleReach what each dependency reaches, as
-// `nomi add` prints it. ReachedMarked is reachedCalls for a tour block,
-// whose hover in the browser ends with the same line as the editor's.
+// `nomi add` prints it. reachedCalls is what an editor's hover says code
+// reaches: each outside call's line, and, from the same walks, the lines of
+// each function that can reach one, at its name and its calls
+// (reachedFuncs, over vm.OutsideWalk.Reaches). ReachedMarked is
+// reachedCalls for a tour block, whose hover in the browser ends with the
+// same lines as the editor's.
 // Program.StdOutsideCalls answers, for a std module LoadEmbeddedStdlib
 // loaded, which of its functions a call to is an outside call and by what
 // name, by the same walk started from each function

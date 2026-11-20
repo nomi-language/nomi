@@ -629,7 +629,7 @@ above.
 
 A project can list what its program may reach outside itself, in two tables in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more, before it runs. `[capabilities.self]` holds the calls written in the project's own files. `[capabilities.deps]` holds the calls written in the files of the modules it depends on, directly or through other modules. Code in the project that reaches something it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that starts reaching something new on an upgrade, with the module named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Capability classes](#capability-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
 
-**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest tables the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the tables and the program differ, and `--why <name>` says which calls reach a name. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out ([The language server](#the-language-server)).
+**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest tables the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the tables and the program differ, and `--why <name>` says which calls reach a name. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says what it reaches and whether the tables allow it ([The language server](#the-language-server)).
 
 These tables are for a project whose `go.mod` names it `example.com/app` and requires four modules:
 
@@ -2110,9 +2110,15 @@ require or the project's own path among the dependencies, and
 the program, such as a dependency with no entry, come from the programs of
 the Nomi files you have open. Inside every std list (`std` and
 `std_in_tests` in either table, and an entry under
-`[capabilities.deps.modules]`), completion offers the std modules; inside
-`[capabilities.deps]`' `go` and `go_in_tests`, and as a key under
-`[capabilities.deps.modules]`, the modules `go.mod` requires. Hover on a
+`[capabilities.deps.modules]`), completion offers the std modules. Inside
+`[capabilities.deps]`' `go` and `go_in_tests` it offers the dependencies
+whose code binds Go, and as a key under `[capabilities.deps.modules]` each
+dependency with its whole entry, what its own files reach, written as the
+fix for a missing entry writes it: `"lib.example/pg" = ["std::fs"]`. A
+dependency is a module the programs load Nomi files from, as
+`entries_required` counts them, and one the list or table already names is
+not offered. These come from what the project's programs reach, so they
+wait for every program to check. Hover on a
 std name in a list shows the calls that list holds it for, as `nomi
 capabilities --why` prints them, up to ten and a count of the rest: the
 project's own calls under `[capabilities.self]`, the dependencies' under
@@ -2168,12 +2174,23 @@ implicit:
   which `nomi.toml` allows in `[capabilities.deps]` and in the entry for
   `lib.example/pricing`", "Reaches `std::fs`, which no table in
   `nomi.toml` holds", or on a Go binding's declaration "Binds Go:
-  `go:lib.example/pg/goside`". The line comes from the last lowering of an
-  open file whose program reaches the call, so it shows in every file of
-  the program and in a dependency's file too, once the lowering the server
-  runs in the background after an open or an edit has finished. The
-  editors on nomi-lang.org show the same line, from a lowering of the
-  block's program.
+  `go:lib.example/pg/goside`";
+- a function of the program or of a dependency, at its name and at each
+  call of it, ends with what it can reach outside the machine, one line
+  per std module and through the functions on the way: "Reaches `std::fs`
+  through `read_settings`, which `nomi.toml` allows in
+  `[capabilities.self]`". Refused names come first, and past four a line
+  names the rest. A call through an interface counts every
+  implementation, as the check does. A generic function's name holds what
+  any of its instances reaches, and a call of it what that call's
+  instance reaches. A function that reaches nothing outside has no line.
+
+These lines come from the last lowering of an open file whose program
+reaches the code, so they show in every file of the program and in a
+dependency's file too, once the lowering the server runs in the
+background after an open or an edit has finished. A function that
+lowering never reaches has none. The editors on nomi-lang.org show the
+same lines, from a lowering of the block's program.
 
 **Quick fixes.** They include:
 
