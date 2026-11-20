@@ -256,7 +256,8 @@ pub host fn new_mux(patterns: List<String>) -> Result<Mux, List<String>>
 
 /// Matches a request as the mux's `ServeHTTP` does: `["match", index,
 /// pattern, name, value, ...]`, or `["answer", status, body, name, value,
-/// ...]` for a response the mux makes itself.
+/// ...]` for a response the mux makes itself. Headers crossing from Go come
+/// sorted by name, each name's values in order.
 pub host fn route(mux: Mux, method: String, host: String, target: String) -> List<String>
 
 /// Go's `ServeContent` for `data` named `name`, modified at `modified`
@@ -285,7 +286,7 @@ pub host fn answer_redirect(
 /// Go's `TimeFormat` of an instant in nanoseconds.
 pub host fn format_time(nanos: Int) -> String
 
-/// Go's `ParseTime`, in nanoseconds.
+/// An HTTP-date in any of its three forms, read as GMT, in nanoseconds.
 pub host fn parse_time(text: String) -> Result<Int, String>
 
 /// A reader over `r` that fails past `max` bytes.

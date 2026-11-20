@@ -1069,6 +1069,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	}
 	if fa, qualified := t.Func.(*ast.FieldAccess); qualified && fa.Field != nil {
 		if owner := bl.stdIntrinsicOwner(fa); owner == "Channel" || owner == "Sender" || owner == "Receiver" || owner == "Arm" {
+			bl.g.noteCallRoute(t, viaChannelArm)
 			// Channel calls take the checker's solved signature, including a
 			// constructor's explicit type argument. Inside a grouped case's
 			// assertion subject its rows are recorded after it, as for any
@@ -1110,15 +1111,18 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		if fa.Field != nil {
 			switch owner := bl.stdIntrinsicOwner(fa); {
 			case owner == "Task" && bl.recording == 0:
+				bl.g.noteCallRoute(t, viaTaskArm)
 				// Task calls place their own named arguments.
 				return bl.taskCall(t, fa.Field.Name)
 			case owner == "Task":
+				bl.g.noteCallRoute(t, viaTaskArm)
 				// Inside a grouped case's assertion subject, recorded after the
 				// call as any other qualified call is.
 				return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
 					return bl.taskCall(t, fa.Field.Name)
 				})
 			case owner == "Supervisor" && (fa.Field.Name == "spawn" || fa.Field.Name == "spawn_all"):
+				bl.g.noteCallRoute(t, viaSupervisorArm)
 				spawn := func() (ir.Temp, kind, bool, bool) {
 					if fa.Field.Name == "spawn" {
 						return bl.supervisorSpawn(t)
@@ -1132,6 +1136,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 				}
 				return spawn()
 			case owner == "Reader" && (fa.Field.Name == "from_chunks" || fa.Field.Name == "from_text_chunks"):
+				bl.g.noteCallRoute(t, viaReaderArm)
 				if bl.recording > 0 {
 					return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
 						return bl.readerFromChunks(t, fa.Field.Name)

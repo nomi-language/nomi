@@ -5133,10 +5133,10 @@ pub fn format_time(at: Instant) -> String
     http_host.format_time(Instant.as_nanos(at))
 end
 
-/// A date in any of the three formats HTTP allows: the one `format_time`
-/// writes, RFC 850's and ANSI C's `asctime`, of any year, such as the
-/// `Fri, 31 Dec 9999 23:59:59 GMT` servers send for "never". Text in none
-/// of them is `Error.Protocol`.
+/// A date in any of the three formats HTTP allows, the one `format_time`
+/// writes, RFC 850's and `asctime`'s, of any year, such as the `Fri, 31 Dec
+/// 9999 23:59:59 GMT` sent for "never". Each is GMT, whatever zone it names.
+/// Text in none of them is `Error.Protocol`.
 pub fn parse_time(text: String) -> Result<Instant, Error>
     http_host.parse_time(text)
     |> Result.map(Instant.from_nanos)
@@ -5206,8 +5206,8 @@ impl Cookie
         |> Result.map_err(fn reason -> Error.Protocol{reason:})
     end
 
-    /// The cookie of a `Set-Cookie` header's value, as Go's
-    /// `ParseSetCookie`.
+    /// The cookie of a `Set-Cookie` header's value, as Go's `ParseSetCookie`,
+    /// with its `expires` in UTC whatever zone the date names.
     //! import std::http.{Cookie, MaxAge}
     //!
     //! c = Cookie.parse_set_cookie("id=7; Path=/; Max-Age=60; Secure")!

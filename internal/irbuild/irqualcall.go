@@ -553,6 +553,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	route, routeKey := bl.qualRoute(t, ti, method)
 	signalOwner := len(t.Args) == 2 && bl.signallingOwner(ti.Name, method)
 	if signalOwner {
+		bl.g.noteCallRoute(t, viaSignallingOwner)
 		// The operations the VM drives a signalling callback through.
 		if ref := irFuncRefNode(argExpr(t.Args[1])); ref != nil {
 			defer bl.markCtlRef(ref)()
@@ -597,6 +598,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		}
 	}
 	if k, bound := bl.g.genericSubstKind(ti.Name); bound {
+		bl.g.noteCallRoute(t, viaGenericSubst)
 		// `T.from_json(item)` inside an instance: T is the instance's
 		// concrete argument, and the call is that type's.
 		kt, _ := bl.g.genericSubstType(ti.Name)
@@ -606,6 +608,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		return no()
 	}
 	if v, rk, mobile, ok, handled := bl.stdGenericQualCall(t, ti.Name, method); handled {
+		bl.g.noteCallRoute(t, viaStdGenericQual)
 		return v, rk, mobile, ok
 	}
 	args := bl.qualCallArgs(t)
@@ -662,9 +665,11 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		return bl.rangeCall(t, args, method)
 	}
 	if v, k, mobile, ok := bl.synthDebugRender(t, args, ti.Name, method); ok {
+		bl.g.noteCallRoute(t, viaSynthDebugRender)
 		return v, k, mobile, true
 	}
 	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, ti.Name, method, bl.g.firstOperandType(t)); handled {
+		bl.g.noteCallRoute(t, viaIfaceContainer)
 		if route == routeDisplay && args.ok && len(args.kinds) == 1 && (irRetainedRecordKind(args.kinds[0]) || irRetainedTupleKind(args.kinds[0])) {
 			bl.g.verifyCallForm(t, args.recvKind(), "ifaceContainerCall", analysis.OperatorStructural)
 		} else {
@@ -727,13 +732,14 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		plan = bl.qualImplPlan(t, args, ti.Name, method)
 	}
 	if plan == nil {
-		plan = bl.siblingReceiverPlan(t, args, ti.Name, bl.g.qualOwnerKey(t, ti.Name), method)
+		plan = bl.planned(t, viaSiblingReceiverLate, bl.siblingReceiverPlan(t, args, ti.Name, bl.g.qualOwnerKey(t, ti.Name), method))
 	}
 	if plan == nil {
 		// `Int.min(3, 4)`, `Comparable.min(v, w)`: a std interface's
 		// default that no impl of the receiver writes, instantiated in its
 		// declaring module (stdifacedefault.go).
 		if v, rk, mobile, ok, handled := bl.stdIfaceDefaultCall(t, args, ti.Name, method); handled {
+			bl.g.noteCallRoute(t, viaStdIfaceDefault)
 			return v, rk, mobile, ok
 		}
 	}
@@ -854,23 +860,23 @@ func (bl *irScalarBuilder) checkedBareOperands(t *ast.Call) []kind {
 func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	key := owner + "." + method
 	if p := bl.recordedCallPlan(t, args, key); p != nil {
-		return p
+		return bl.planned(t, viaByRecord, p)
 	}
 	if p := bl.dispatchedCallPlan(t, args); p != nil {
 		// A receiver held as an interface value: dispatched on its
 		// run-time type through the function the record names.
-		return p
+		return bl.planned(t, viaByDispatch, p)
 	}
 	d, isIface := bl.g.ifaceNamed(owner)
 	if isIface && d != nil && !bl.g.namesStdIfaceBeside(t, d) {
-		return bl.concreteInterfacePlan(t, args, d, method)
+		return bl.planned(t, viaConcreteIface, bl.concreteInterfacePlan(t, args, d, method))
 	}
 	// An interface this file holds no def of, or a std interface the
 	// record names where this file's own interface takes its name: its
 	// impls are the ones filed under its key.
 	ifaceKey := bl.g.qualOwnerKey(t, owner)
 	if p := bl.foreignIfacePlan(t, args, ifaceKey, method); p != nil {
-		return p
+		return bl.planned(t, viaForeignIface, p)
 	}
 	k := bl.g.qualifierKind(owner)
 	if tpl := bl.g.genericTemplates[owner]; tpl != nil {
@@ -936,24 +942,24 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 			only = item
 		}
 		if only != nil {
-			return bl.implItemPlan(t, args, only, key)
+			return bl.planned(t, viaImplItem, bl.implItemPlan(t, args, only, key))
 		}
 	}
 	if p := bl.qualSiblingImplPlan(t, args, owner, method); p != nil {
-		return p
+		return bl.planned(t, viaSiblingImpl, p)
 	}
 	if args.ok && len(args.kinds) > 0 {
 		if p := bl.callerImplPlan(t, args, ifaceKey, method, args.kinds[0]); p != nil {
-			return p
+			return bl.planned(t, viaCallerImpl, p)
 		}
 	}
 	if p := bl.stdIfacePlan(t, args, owner, method); p != nil {
-		return p
+		return bl.planned(t, viaStdIface, p)
 	}
 	if p := bl.stdMethodCallPlan(t, args, owner, method); p != nil {
-		return p
+		return bl.planned(t, viaStdMethod, p)
 	}
-	return bl.siblingReceiverPlan(t, args, owner, ifaceKey, method)
+	return bl.planned(t, viaSiblingReceiver, bl.siblingReceiverPlan(t, args, owner, ifaceKey, method))
 }
 
 // qualOwnerKey is the key (ifaceKey) of the impls of the interface the
@@ -1911,7 +1917,7 @@ func (bl *irScalarBuilder) stdModuleIfacePlan(t *ast.Call, args irQualArgs, mod,
 			fs = append(fs, f)
 		}
 	}
-	f := stdPick(fs, args.kinds)
+	f := bl.pickedByKinds(t, viaPickStdModuleIface, fs, args.kinds)
 	p := bl.stdFuncPlan(t, args, f)
 	if p == nil {
 		p = bl.shadowedIfacePlan(t, args, f)
@@ -1963,7 +1969,7 @@ func (bl *irScalarBuilder) stdModuleTypePlan(t *ast.Call, args irQualArgs, modul
 	if len(fs) == 0 {
 		return nil
 	}
-	return bl.stdFuncPlan(t, args, stdPick(fs, args.kinds))
+	return bl.stdFuncPlan(t, args, bl.pickedByKinds(t, viaPickStdModuleType, fs, args.kinds))
 }
 
 // resolvedOwnerPlan calls the function the checker resolved fa to (its
