@@ -1990,11 +1990,13 @@ func (bl *irScalarBuilder) resolvedOwnerPlan(t *ast.Call, args irQualArgs, fa *a
 		if !slices.Contains(it.decl.Items, ast.Node(fd)) {
 			continue
 		}
-		targs, ok := g.implRecvTypeArgs(g, t.Func, it.decl, len(ref.tpl.params))
+		// The block is the owner's, so the owner reads its receiver and
+		// answers the arguments in its own kinds.
+		targs, ok := g.implRecvTypeArgs(ref.src, t.Func, it.decl, len(ref.tpl.params))
 		if !ok {
 			return nil
 		}
-		k, ok := g.instantiateForeign(ref, targs)
+		k, ok := g.instantiateThere(ref, targs, nil)
 		if !ok || k.tag != tagNamed || k.def == nil {
 			return nil
 		}

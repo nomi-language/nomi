@@ -778,7 +778,7 @@ func (g *gen) templateAt(params []*analysis.TypeParam_, origin, name string) (*g
 	if len(params) == 0 {
 		return nil, nil, false
 	}
-	if origin != "" && !analysis.IsBodyOrigin(origin) && origin != g.fa.Origin {
+	if g.otherFileOrigin(origin) {
 		ref, found := g.foreignTemplateAt(origin, name)
 		if !found {
 			return nil, nil, false
@@ -793,6 +793,49 @@ func (g *gen) templateAt(params []*analysis.TypeParam_, origin, name string) (*g
 		return nil, nil, false
 	}
 	return tpl, func(args []kind, types []analysis.Type) (kind, bool) { return g.genericInstance(tpl, args, types) }, true
+}
+
+// otherFileOrigin reports whether origin, a checker type's declaring
+// origin, is another program file's than this gen's: not empty (this
+// module's), not a body's, and not this file's own.
+func (g *gen) otherFileOrigin(origin string) bool {
+	return origin != "" && !analysis.IsBodyOrigin(origin) && origin != g.fa.Origin
+}
+
+// receiverTemplate is the template of the generic declaration impl block
+// ib's receiver names, by the type the checker recorded for the receiver
+// (genericTemplateOf), and whether another program file declares it. ok is
+// false for a receiver of no program file's generic declaration.
+func (g *gen) receiverTemplate(ib *ast.ImplBlock) (tpl *genericTemplate, foreign, ok bool) {
+	rec, _ := g.recordedTypeExpr(ib.Receiver)
+	if tpl, _, ok = g.genericTemplateOf(rec); !ok {
+		return nil, false, false
+	}
+	return tpl, g.otherFileOrigin(originOfType(analysis.ResolveClosed(rec))), true
+}
+
+// receiverTypeParamNames is the type parameter each of impl block ib's
+// receiver's type arguments is, by argument position: the name where the
+// checker recorded the argument as a type parameter of the block (`T` of
+// `impl Box<T>`), "" where it is a type (`Int` of `impl Box<Int>`). nil
+// when the receiver has no type arguments.
+func (g *gen) receiverTypeParamNames(ib *ast.ImplBlock) []string {
+	recv := ib.Receiver
+	if qt, qualified := recv.(*ast.QualifiedType); qualified {
+		recv = qt.Member
+	}
+	gt, generic := recv.(*ast.GenericType)
+	if !generic || len(gt.Params) == 0 {
+		return nil
+	}
+	out := make([]string, len(gt.Params))
+	for i, arg := range gt.Params {
+		rec, _ := g.recordedTypeExpr(arg)
+		if tp, isParam := rec.(*analysis.TypeParam_); isParam {
+			out[i] = tp.Name_
+		}
+	}
+	return out
 }
 
 // ownTemplate is the template of the declaration (origin, name) names in
