@@ -147,12 +147,6 @@ var stdGenHostSpecs = []stdGenHostSpec{
 	{origin: "std/type", nomi: "Type", params: []string{"T"}},
 }
 
-// stdGenHostAnchor is one generic std host type as THIS compilation's analysis
-// sees it.
-type stdGenHostAnchor struct {
-	spec *stdGenHostSpec
-}
-
 // stdGenHostValidated is, per spec, whether STD ITSELF declares the type in the
 // shape the spec describes — resolved once against std.Load()'s own analysis of
 // the declaring module.

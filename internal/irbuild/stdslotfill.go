@@ -202,7 +202,7 @@ func (bl *irScalarBuilder) fillStdTemplateDefaults(t *ast.Call, f *stdFunc, kind
 	// The call names the function itself, so every type argument is the
 	// checker's for the call: no receiver selected an impl block.
 	tps, _ := s.stdTemplateParams(f)
-	args, types, ok := g.calleeTypedArgs(t.Func, tps)
+	args, types, ok := g.calleeTypeArgs(t.Func, tps)
 	if !ok {
 		return false
 	}

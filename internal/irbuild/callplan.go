@@ -273,23 +273,6 @@ func sameImplBlock(a, b *ast.ImplBlock) bool {
 		a.Interface.TypeString() == b.Interface.TypeString() && a.Receiver.TypeString() == b.Receiver.TypeString()
 }
 
-// verifyImplUse fails when a route lowers the operator or interpolation
-// hole at as a call of another function than want, the impl function the
-// checker recorded for it (analysis.OperatorUse.Impl, DisplayRender.Method),
-// as verifyCallee does for a call.
-func (g *gen) verifyImplUse(at ast.Node, want ast.ImplMethodDecl, got ast.Node) {
-	if !calleeVerify || isNilNode(at) || isNilNode(want) || isNilNode(got) || g.srcFA() == nil {
-		return
-	}
-	got = shellSource(got)
-	id := g.srcFA().StdFuncOf(want)
-	if want == got || sameDecl(want, got, id, g.stdFuncIn(id, got)) {
-		return
-	}
-	line, col := nodePos(at)
-	g.calleeMismatch(line, col, fmt.Sprintf("an impl the checker resolved to %s is lowered as a call of %s", declLabel(want), declLabel(got)))
-}
-
 // sitePos is line:col of the file being lowered, for a verifier's report:
 // the file's path, or its module where it has none (a source loaded by
 // name), and in place of a position no source has, what wrote the node:

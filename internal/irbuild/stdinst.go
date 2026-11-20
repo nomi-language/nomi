@@ -909,7 +909,7 @@ func (bl *irScalarBuilder) stdInstCallAt(t *ast.Call, f *stdFunc, self kind, sel
 // checker type (stdRecvTypes). A type argument inference left open is the
 // type the checker closed it as, which may be Unit
 // (`Result.map(Result.Ok(3), f)`'s E). Each argument the call's record
-// gives is the checker's type too (calleeTypedArgs).
+// gives is the checker's type too (calleeTypeArgs).
 func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string, ib *ast.ImplBlock, self kind, selfType analysis.Type) ([]kind, []analysis.Type, bool) {
 	g := bl.g
 	recv := map[string]kind{}
@@ -941,7 +941,7 @@ func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string
 		if recvTypes == nil && ib.Interface == nil {
 			// An inherent block's member (`List.length(xs)`): the checker
 			// solved the block's parameters as the call's own.
-			if _, called, ok := g.calleeTypedArgs(t.Func, named); ok {
+			if _, called, ok := g.calleeTypeArgs(t.Func, named); ok {
 				for i, n := range named {
 					if called[i] != nil {
 						if recvTypes == nil {
@@ -959,7 +959,7 @@ func (bl *irScalarBuilder) stdInstTypeArgs(t *ast.Call, f *stdFunc, tps []string
 			rest = append(rest, n)
 		}
 	}
-	called, calledTypes, ok := g.calleeTypedArgs(t.Func, rest)
+	called, calledTypes, ok := g.calleeTypeArgs(t.Func, rest)
 	if !ok {
 		return nil, nil, false
 	}
