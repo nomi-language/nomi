@@ -107,6 +107,12 @@ func (bl *irScalarBuilder) casePatternTest(br *ast.CaseBranch, adHoc bool, subj 
 	if _, _, prefix := strPrefixPattern(br.Pattern); prefix {
 		return bl.strPrefixTest(br.Pattern, subj, sk, target, next)
 	}
+	if ep, isEnum := br.Pattern.(*ast.EnumPattern); isEnum && bl.g.patternRefines(ep) {
+		// `Port(q)`: a subtype's value is its base's, so the subject's kind
+		// is the base's, and patternValueTest matches the payload against
+		// the value itself.
+		return bl.patternValueTest(ep, subj, sk, target, next)
+	}
 	switch {
 	case irVectorCaseKind(sk):
 		return bl.vectorCaseTest(br.Pattern, subj, sk, target, next)

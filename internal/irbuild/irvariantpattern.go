@@ -100,7 +100,9 @@ func (g *gen) retainedEnumPattern(pattern ast.Node, k kind) (*ast.EnumPattern, *
 		// the outer test's success arm. A distinct's
 		// destructure (`Some(TraceId(id))`) cannot fail and binds its inner
 		// value.
-		if sub, isEnum := pat.Payload.(*ast.EnumPattern); isEnum && pat.Binding == "" && g.distinctSubPattern(sub, pk) {
+		if sub, isEnum := pat.Payload.(*ast.EnumPattern); isEnum && pat.Binding == "" && (g.distinctSubPattern(sub, pk) || g.patternRefines(sub)) {
+			// `Some(Port(n))` matches the payload itself, as
+			// patternValueTest matches a subtype's pattern.
 			break
 		}
 		if pat.Binding != "" || !(irNestedPatternKind(pk) || irNominalCaseKind(pk)) {
