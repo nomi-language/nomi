@@ -44,7 +44,7 @@
 //     its size, also gets Unbounded, and those evaluations refuse a call
 //     to it as unbounded, since nothing interrupts a call into Go. A
 //     function that acts only through a value its operand already holds
-//     gets Held, and a capability list names no call to it. A row that is
+//     gets Held, and an effects list names no call to it. A row that is
 //     not Pure says whether it acts outside the machine, World: Inside or
 //     Outside ("Effects and World" below); TestEveryRowDecidesItsWorld
 //     fails for one that says neither, or is both Pure and Held, or Held
@@ -74,7 +74,7 @@
 // # Effects and World
 //
 // Effect is the word a user reads: a function is pure, or it has effects.
-// A capability list names a program's effects (internal/vm's effects.go),
+// An effects list names a program's effects (internal/vm's effects.go),
 // and an editor's hover and the stdlib reference say "Has effects" on a
 // call or function that has one. Each row is exactly one of three, which
 // TestEveryRowDecidesItsWorld holds:

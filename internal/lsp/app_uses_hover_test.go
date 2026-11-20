@@ -54,13 +54,13 @@ func checkAppUses(t *testing.T, s *Server, c *rpcClient, dir string) {
 }
 
 // A hover on a function, or a call of one, says which app fields it uses
-// (capability.UsesLine), from the walk that says what it reaches.
+// (effects.UsesLine), from the walk that says what it reaches.
 func TestAppFieldHover_SaysWhichFieldsAFunctionUses(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers the stdlib; -short")
 	}
 	dir := writeProject(t, cloneFiles(appUsesFiles))
-	s, c := startCapabilityServer(t, dir, nil)
+	s, c := startEffectServer(t, dir, nil)
 	c.open(fileuri.FromPath(filepath.Join(dir, "main.nomi")), appUsesFiles["main.nomi"])
 	c.open(fileuri.FromPath(filepath.Join(dir, "pricing.nomi")), appUsesFiles["pricing.nomi"])
 	checkAppUses(t, s, c, dir)
@@ -82,7 +82,7 @@ func TestAppFieldHover_AProgramOpenedFromItsRecord(t *testing.T) {
 	c1.open(mainURI, appUsesFiles["main.nomi"])
 	waitStored(t, first, 1)
 
-	s, c := startCapabilityServer(t, dir, nil)
+	s, c := startEffectServer(t, dir, nil)
 	c.open(mainURI, appUsesFiles["main.nomi"])
 	c.open(fileuri.FromPath(filepath.Join(dir, "pricing.nomi")), appUsesFiles["pricing.nomi"])
 	checkAppUses(t, s, c, dir)

@@ -37,7 +37,7 @@ type Files map[string][]byte
 // adapters_nonet_gen.go, an error-answering stub for each of those, built
 // with it. Bind names every adapter in both builds, so the two runners
 // answer the same crossings and differ only in what the network ones do.
-// The same step writes internal/capability's list of std names
+// The same step writes internal/effects's list of std names
 // (StdNamesFile, stdNamesSource), by its path from internal/stdlibadapters.
 func GenerateFiles() (Files, error) {
 	src, err := Generate()
@@ -208,7 +208,7 @@ func heldFunc(held map[string]bool) []byte {
 	return markFunc(held, "held", "Held",
 		"// Held reports whether the crossing name lands on an adapter whose row\n"+
 			"// is marked Held: one that acts only through a value its operand already\n"+
-			"// holds, which a capability list names where the value was made\n"+
+			"// holds, which an effects list names where the value was made\n"+
 			"// (stdlibbindings.Binding.Held).\n")
 }
 

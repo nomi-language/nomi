@@ -59,7 +59,7 @@ func diagnosticRecords(recs []ffiCheckRecord) []ffiCheckRecord {
 
 // A program with Go bindings, which its FFI wrapper checks, gives the
 // records any other program gives: each diagnostic with its code, args,
-// span and hints, a capability list's refusal of a binding among them, its
+// span and hints, an effects list's refusal of a binding among them, its
 // file record and the summary. One project serves each case, so its
 // wrapper is built once.
 func TestCheckJSON_AProgramWithGoBindings(t *testing.T) {
@@ -73,7 +73,7 @@ func TestCheckJSON_AProgramWithGoBindings(t *testing.T) {
 	env := buildEnv(t.TempDir())
 	entry := filepath.Join(dir, "main.nomi")
 	mustWrite(t, filepath.Join(dir, "go.mod"), "module example.com/app\n\ngo 1.27.0\n")
-	const module = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = [\"std::io\"]\n"
+	const module = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n"
 	const binds = "gopkg \"strings\" as strings\n\nfn upper(s: String) -> String go strings.ToUpper\n"
 	mustWrite(t, entry, "import std::io\n\n"+binds+"\nfn main()\n    io.print(upper(\"hi\"))\nend\n")
 
@@ -86,7 +86,7 @@ func TestCheckJSON_AProgramWithGoBindings(t *testing.T) {
 		}
 	})
 
-	t.Run("a capability list refuses the binding", func(t *testing.T) {
+	t.Run("an effects list refuses the binding", func(t *testing.T) {
 		mustWrite(t, filepath.Join(dir, "nomi.toml"), module)
 		exit, recs := checkJSONRecords(t, env, entry)
 		ds := diagnosticRecords(recs)
@@ -94,9 +94,9 @@ func TestCheckJSON_AProgramWithGoBindings(t *testing.T) {
 			t.Fatalf("exit %d, records %+v; want one diagnostic", exit, recs)
 		}
 		d := ds[0]
-		if d.Code != "capability-not-allowed" || !slices.Equal(d.Args, []string{"go:strings", "self", "example.com/app"}) ||
+		if d.Code != "effect-not-allowed" || !slices.Equal(d.Args, []string{"go:strings", "self", "example.com/app"}) ||
 			d.File != entry || d.Line != 5 || d.Col != 4 || d.StartByte == nil || d.Severity != "error" ||
-			d.Message != "this module's own code binds Go through go:strings, and [capabilities.self] does not let it bind Go" || len(d.Hints) != 2 {
+			d.Message != "this module's own code binds Go through go:strings, and [effects.self] does not let it bind Go" || len(d.Hints) != 2 {
 			t.Errorf("the refusal's record is %+v", d)
 		}
 		if last := recs[len(recs)-1]; last.Diagnostics == nil || *last.Diagnostics != 1 || recs[len(recs)-2].Status != "failed" {

@@ -12,7 +12,7 @@ import (
 // The std/fs crossings, std/fs/host's host functions: each validates its
 // paths, asks the frame for its backend, and answers what std/fs builds its
 // values from. internal/stdlibbindings binds each as an RtFuncs row in the
-// `files` capability class.
+// `files` effect class.
 
 func failed[T any](e *rt.IOError) rt.Result[T, rt.IOError] { return rt.Err[T](*e) }
 

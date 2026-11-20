@@ -175,7 +175,7 @@ type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
 //
 // held marks one that acts only through a value its operand already holds
 // (a task, a channel end, a task scope, a fake run on the frame), whose
-// effect a capability list names where the value was made: a list names no
+// effect an effects list names where the value was made: a list names no
 // call to it (effects.go). It is still an effect.
 //
 // world says whether a call to it acts outside the machine, the build fact

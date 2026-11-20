@@ -23,12 +23,12 @@ import (
 )
 
 // offlineFlag is `--offline`, which `run`, `test`, `check`, `build`,
-// `fetch`, `add`, `types` and `capabilities` take: nothing is downloaded,
+// `fetch`, `add`, `types` and `effects` take: nothing is downloaded,
 // and a module or toolchain the caches lack is an error that names it.
 const offlineFlag = "--offline"
 
 // allCallsFlag is `--all-calls`, which `run`, `test`, `check` and `build`
-// take: a refusal by nomi.toml's [capabilities] tables gives every call,
+// take: a refusal by nomi.toml's [effects] tables gives every call,
 // not the first of each name (vmhost.AllCallsEnv).
 const allCallsFlag = "--all-calls"
 
@@ -159,7 +159,7 @@ func isLocalPath(arg string) bool {
 // then needs, and record their checksums in go.sum. `nomi add <directory>`
 // requires the Nomi module in that directory and replaces it with the
 // directory. Then it prints what the module's own files reach, and what
-// nomi.toml's [capabilities.deps] table needs for it (dependencyReach),
+// nomi.toml's [effects.deps] table needs for it (dependencyReach),
 // adding it to that table's go only with --allow-go.
 func runAdd(args []string, offline bool) error {
 	var mods []string

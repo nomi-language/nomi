@@ -9,7 +9,7 @@ import (
 // the program's author: from the root chain starts at, each step with the
 // kind of edge that took it, and, when the code at the call uses callee as
 // a value (edge), that this counts whether or not it is called. vmhost's
-// refusals and vmrunner's say it the same way (internal/capability).
+// refusals and vmrunner's say it the same way (internal/effects).
 func ReachText(chain []ChainStep, edge EdgeKind, callee string) string {
 	var b strings.Builder
 	for i, s := range chain {
@@ -26,7 +26,7 @@ func ReachText(chain []ChainStep, edge EdgeKind, callee string) string {
 }
 
 // StepNote is how an edge of kind reached a function, in the few words a
-// call tree (`nomi capabilities --tree`) puts after its name, the short
+// call tree (`nomi effects --tree`) puts after its name, the short
 // form of the sentence a chain step says (chainEdge): "" for a plain call
 // and for a root.
 func StepNote(kind EdgeKind) string {

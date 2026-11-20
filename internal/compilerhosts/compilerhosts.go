@@ -39,7 +39,7 @@ var (
 )
 
 // hosts are the keys Table answers, each with whether a call to it is an
-// effect, one a capability list names (internal/vm's "EFFECTS"). `check`,
+// effect, one an effects list names (internal/vm's "EFFECTS"). `check`,
 // `check_project` and `hover` read the imported files of the project under
 // the root from disk, `run` and `run_file` run a nested program, whose own
 // effects are not the caller's walk's to see, and `format` lays out only
@@ -67,7 +67,7 @@ func Names() []string {
 }
 
 // Effect reports whether name is a key Table answers, and whether a call to
-// it is an effect a capability list names. All of them are std/compiler's.
+// it is an effect an effects list names. All of them are std/compiler's.
 func Effect(name string) (effect, known bool) {
 	for _, h := range hosts {
 		if h.name == name {

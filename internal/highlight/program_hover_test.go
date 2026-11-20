@@ -158,7 +158,7 @@ func TestProgramHoverSurvivesAnError(t *testing.T) {
 }
 
 // reachSrc is a block whose one effect call nomi.toml's
-// [capabilities.self] allows.
+// [effects.self] allows.
 const reachSrc = `// FILE: main.nomi
 import
     std::fs
@@ -178,7 +178,7 @@ Buy milk.
 name = "notes"
 entry_points = ["main"]
 
-[capabilities.self]
+[effects.self]
 std = ["std::io", "std::fs"]
 `
 
@@ -196,7 +196,7 @@ func TestProgramHoverEndsWithWhatACallReaches(t *testing.T) {
 		t.Fatal(err)
 	}
 	prog := highlight.AnalyzeProgram(reachSrc, t.TempDir(), std.Shared())
-	const fsLine = "\n\nHas effects: `std::fs`, which `nomi.toml` allows in `[capabilities.self]`."
+	const fsLine = "\n\nHas effects: `std::fs`, which `nomi.toml` allows in `[effects.self]`."
 	if got := prog.HoverIn("main.nomi", 7, colOf(t, prog, "main.nomi", 7, "read_text"), reached); !strings.HasSuffix(got, fsLine) || !strings.Contains(got, "fn read_text") {
 		t.Errorf("hover on fs.read_text = %q; want its signature, then %q", got, fsLine)
 	}
@@ -247,7 +247,7 @@ Buy milk.
 name = "notes"
 entry_points = ["main"]
 
-[capabilities.self]
+[effects.self]
 std = ["std::io", "std::fs"]
 `
 
@@ -262,7 +262,7 @@ func TestProgramHoverEndsWithWhatAFunctionReaches(t *testing.T) {
 		t.Fatal(err)
 	}
 	prog := highlight.AnalyzeProgram(functionReachSrc, t.TempDir(), std.Shared())
-	const line = "\n\nHas effects: `std::fs` through `read`, which `nomi.toml` allows in `[capabilities.self]`."
+	const line = "\n\nHas effects: `std::fs` through `read`, which `nomi.toml` allows in `[effects.self]`."
 	if got := prog.HoverIn("main.nomi", 7, colOf(t, prog, "main.nomi", 7, "load"), reached); !strings.HasSuffix(got, line) {
 		t.Errorf("hover on store.load = %q; want it to end with %q", got, line)
 	}

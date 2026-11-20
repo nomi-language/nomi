@@ -36,7 +36,7 @@ import (
 // the files it may write are that project's; they come back by their
 // paths from the source's root (`rates/tables.nomi`).
 //
-// The tool's program is held to its module's nomi.toml [capabilities]
+// The tool's program is held to its module's nomi.toml [effects]
 // lists when it loads, as LoadMarked holds a block, so a tool over them
 // fails to load (LoadFailed) and runs nothing.
 func ToolMarked(src, dir, module, name string, out io.Writer, opts ...Option) (map[string]string, error) {

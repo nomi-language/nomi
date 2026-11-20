@@ -41,7 +41,7 @@ type Analyzed struct {
 // Found is what a lowering of a file finds for an editor: Problems, what
 // `nomi check` reports beyond the front end (vmhost.CheckLowering), and
 // Reached, each effect call the program reaches from the roots `nomi
-// check` holds to nomi.toml's [capabilities] lists, and each function
+// check` holds to nomi.toml's [effects] lists, and each function
 // that can reach one, which a hover on the call or the function shows.
 type Found struct {
 	Problems error
@@ -56,9 +56,9 @@ type Found struct {
 // last byte). A site that is no call in source, such as a `go` binding's
 // declaration, is a point: its End is its start. Text is the Markdown a
 // hover on it shows: what it reaches and whether nomi.toml's lists allow
-// it (capability.ReachedLine, capability.FunctionReach). Uses marks a
+// it (effects.ReachedLine, effects.FunctionReach). Uses marks a
 // function's, or its call's, line of the app fields it uses
-// (capability.UsesLine) instead: a hover shows it, and no token is marked
+// (effects.UsesLine) instead: a hover shows it, and no token is marked
 // for it, since an app field is an input and reaches nothing.
 type Reached struct {
 	Path            string
