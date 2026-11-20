@@ -1449,8 +1449,15 @@ func (m *Machine) apply(f *functionValue, args []any, runtime *rt.Frame) (any, e
 func (m *Machine) callValue(f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
 	runtime, release := rt.EnterKeptFields(runtime, f.kept)
 	if release != nil {
-		defer release()
+		return m.callReleasing(release, f, args, runtime, testBody, caller, stk, owned)
 	}
+	return m.activateOwned(f.fnSlot(m), args, f.captures, runtime, testBody, caller, stk, owned)
+}
+
+// callReleasing is callValue's activation when entering the kept fields
+// started a deadline, which ends however the body leaves.
+func (m *Machine) callReleasing(release func(), f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
+	defer release()
 	return m.activateOwned(f.fnSlot(m), args, f.captures, runtime, testBody, caller, stk, owned)
 }
 
