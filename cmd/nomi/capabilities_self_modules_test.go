@@ -121,7 +121,7 @@ func TestCapabilities_CheckSelfModules(t *testing.T) {
 // the name to the entry. --why names the module's calls by its key.
 func TestCapabilities_AModuleOverItsEntry(t *testing.T) {
 	dir := modulesProject(t, modulesSelf+"\n[capabilities.self.modules]\n\"store\" = []\n")
-	refusal := "error: `store` reaches std::fs, and its entry under [capabilities.self.modules] allows it nothing outside the program\n" +
+	refusal := "error: `store` reaches std::fs, and its entry under [capabilities.self.modules] allows it nothing\n" +
 		" --> store.nomi:4:5\n" +
 		"  |\n" +
 		"4 |     fs.read_text(path) |> Result.with_default(\"\")\n" +
@@ -132,12 +132,12 @@ func TestCapabilities_AModuleOverItsEntry(t *testing.T) {
 		t.Errorf("nomi run: want exit 1, no output and the refusal\n%s\nwant stderr:\n%s", run, refusal)
 	}
 	check := runNomiIn(t, dir, "off", "check", "--format", "json", "main.nomi")
-	if check.exit != 1 || !strings.Contains(check.stdout, `"code":"capability-not-allowed","args":["std::fs","self.modules","store"],"message":"`+"`store`"+` reaches std::fs, and its entry under [capabilities.self.modules] allows it nothing outside the program"`) ||
+	if check.exit != 1 || !strings.Contains(check.stdout, `"code":"capability-not-allowed","args":["std::fs","self.modules","store"],"message":"`+"`store`"+` reaches std::fs, and its entry under [capabilities.self.modules] allows it nothing"`) ||
 		!strings.Contains(check.stdout, `"title":"Allow std::fs for store in nomi.toml"`) {
 		t.Errorf("nomi check --format json: want the code, args and fix\n%s", check)
 	}
 	why := runNomiIn(t, dir, "off", "capabilities", "--why", "store")
-	want := "1 call in store reaches outside the machine:\n  store.nomi:4:5: std::fs\n    reached from `main`; `main` calls `load`\n"
+	want := "1 call in store has an effect:\n  store.nomi:4:5: std::fs\n    reached from `main`; `main` calls `load`\n"
 	if why.exit != 0 || why.stdout != want {
 		t.Errorf("nomi capabilities --why store:\n%s\nwant stdout:\n%s", why, want)
 	}

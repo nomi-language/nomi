@@ -31,7 +31,7 @@
 //
 // The `std`, `host` and `timeoutMs` options reach the reactor through
 // nomi_load_with. `std` holds the program to a list of std names, such as
-// ["std::io"], and an empty list allows nothing outside the program: a
+// ["std::io"], and an empty list allows nothing: a
 // program that reaches more is refused at the load, before it runs.
 // `host` lists the keys of the host functions linked into the reactor
 // that the program may call; with `std` and no `host`, it may call none,

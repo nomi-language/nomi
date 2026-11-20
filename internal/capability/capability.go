@@ -156,11 +156,11 @@ func CheckHostList(api, tables, goFix string, names []string, keys func() (map[s
 // Message is the headline of a refusal: who reaches name ("this program
 // reaches"), and what holder's list ("the host", "nomi.toml") allows,
 // them naming who it allows it to (" it", " them", or ""): only the names
-// in allowed, or nothing outside the program.
+// in allowed, or nothing.
 func Message(who, name, holder, them string, allowed []string) string {
 	allows := fmt.Sprintf("%s allows%s only %s", holder, them, strings.Join(allowed, ", "))
 	if len(allowed) == 0 {
-		allows = fmt.Sprintf("%s allows%s nothing outside the program", holder, them)
+		allows = fmt.Sprintf("%s allows%s nothing", holder, them)
 	}
 	return fmt.Sprintf("%s %s, and %s", who, name, allows)
 }

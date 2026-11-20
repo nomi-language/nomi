@@ -173,14 +173,21 @@ type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
 // refinement rule, a typed literal's handler, a `check` or a debugger's
 // evaluation may call it (Effects). Unset, a call to it is an effect.
 //
+// held marks one that acts only through a value its operand already holds
+// (a task, a channel end, a task scope, a fake run on the frame), whose
+// effect a capability list names where the value was made: a list names no
+// call to it (outside.go). It is still an effect.
+//
 // world says whether a call to it is an outside call (outside.go): a pure
-// intrinsic is inside and leaves it unset, and every other one sets it,
-// which TestEveryIntrinsicDecidesItsWorld holds. An outside one names std,
-// the std module that declares it, as an import names it after `std::`
-// (`tasks` for `Task.spawn`), since its key does not always start with it.
+// intrinsic is inside and leaves it unset, and every other one sets it, a
+// held one inside, which TestEveryIntrinsicDecidesItsWorld holds. One a
+// list names (neither pure nor held) names std, the std module that
+// declares it, as an import names it after `std::` (`tasks` for
+// `Task.spawn`), since its key does not always start with it.
 type intrinsic struct {
 	fn    hostFn
 	pure  bool
+	held  bool
 	world world
 	std   string
 }
@@ -416,23 +423,23 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 	m.hosts = map[string]intrinsic{
 		"Result.map_err":        {fn: resultMapErrHost, pure: true},
 		"Maybe.to_result":       {fn: maybeToResultHost, pure: true},
-		"concurrent":            {fn: concurrentHost, world: inside},
+		"concurrent":            {fn: concurrentHost, world: inside, held: true},
 		"Task.spawn":            {fn: taskSpawnHost, world: outside, std: "tasks"},
-		"Task.await":            {fn: taskHost("Task.await"), world: inside},
-		"Task.cancel":           {fn: taskHost("Task.cancel"), world: inside},
-		"Task.outcome":          {fn: taskHost("Task.outcome"), world: inside},
+		"Task.await":            {fn: taskHost("Task.await"), world: inside, held: true},
+		"Task.cancel":           {fn: taskHost("Task.cancel"), world: inside, held: true},
+		"Task.outcome":          {fn: taskHost("Task.outcome"), world: inside, held: true},
 		"Task.spawn_all":        {fn: taskSpawnAllHost, world: outside, std: "tasks"},
-		"Task.await_all":        {fn: taskAwaitAllHost, world: inside},
+		"Task.await_all":        {fn: taskAwaitAllHost, world: inside, held: true},
 		"Supervisor.spawn":      {fn: supervisorSpawnHost, world: outside, std: "supervisors"},
 		"Supervisor.spawn_all":  {fn: supervisorSpawnAllHost, world: outside, std: "supervisors"},
 		"Maybe.with_default":    {fn: withDefaultHost("Some"), pure: true},
 		"Result.with_default":   {fn: withDefaultHost("Ok"), pure: true},
-		"Channel.buffered":      {fn: channelHost("Channel.buffered"), world: inside},
-		"Channel.unbuffered":    {fn: channelHost("Channel.unbuffered"), world: inside},
-		"Sender.send":           {fn: channelHost("Sender.send"), world: inside},
-		"Sender.close":          {fn: channelHost("Sender.close"), world: inside},
-		"Sender.close_on_drain": {fn: channelHost("Sender.close_on_drain"), world: inside},
-		"Receiver.receive":      {fn: channelHost("Receiver.receive"), world: inside},
+		"Channel.buffered":      {fn: channelHost("Channel.buffered"), world: inside, std: "channels"},
+		"Channel.unbuffered":    {fn: channelHost("Channel.unbuffered"), world: inside, std: "channels"},
+		"Sender.send":           {fn: channelHost("Sender.send"), world: inside, held: true},
+		"Sender.close":          {fn: channelHost("Sender.close"), world: inside, held: true},
+		"Sender.close_on_drain": {fn: channelHost("Sender.close_on_drain"), world: inside, held: true},
+		"Receiver.receive":      {fn: channelHost("Receiver.receive"), world: inside, held: true},
 		"List.first":            {fn: listHost("List.first"), pure: true},
 		"List.tail":             {fn: listHost("List.tail"), pure: true},
 		"List.concat":           {fn: listHost("List.concat"), pure: true},
@@ -440,9 +447,9 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"List.remove_at":        {fn: listRemoveAtHost, pure: true},
 
 		// Waiting on several channel operations at once (channelselect).
-		"Channel.select":          {fn: channelSelectHost, world: inside},
-		"Arm.receive":             {fn: channelHost("Arm.receive"), world: inside},
-		"Arm.send":                {fn: channelHost("Arm.send"), world: inside},
+		"Channel.select":          {fn: channelSelectHost, world: inside, held: true},
+		"Arm.receive":             {fn: channelHost("Arm.receive"), world: inside, held: true},
+		"Arm.send":                {fn: channelHost("Arm.send"), world: inside, held: true},
 		"Arm.after":               {fn: channelHost("Arm.after"), world: outside, std: "channels"},
 		"Receiver.receive_within": {fn: channelHost("Receiver.receive_within"), world: outside, std: "channels"},
 
@@ -504,22 +511,22 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"io.ewrite": {fn: errorOutputHost("io.ewrite", ""), world: outside, std: "io"},
 		// `io.capture` and `io.replay`: the five above and `io.read_line` go to the
 		// capture in force on the calling frame. See capture.go.
-		captureKey: {fn: captureHost, world: inside},
-		replayKey:  {fn: replayHost, world: inside},
+		captureKey: {fn: captureHost, world: inside, held: true},
+		replayKey:  {fn: replayHost, world: inside, held: true},
 		// `Reader.from_chunks`: a reader that pulls its chunks from an
 		// Iter. See readers.go.
-		readerFromChunksKey:     {fn: readerFromChunksHost(readerFromChunksKey), world: inside},
-		readerFromTextChunksKey: {fn: readerFromChunksHost(readerFromTextChunksKey), world: inside},
+		readerFromChunksKey:     {fn: readerFromChunksHost(readerFromChunksKey), world: inside, std: "io"},
+		readerFromTextChunksKey: {fn: readerFromChunksHost(readerFromTextChunksKey), world: inside, std: "io"},
 		// `std::fs::testing.run`: std/fs calls go to the sandbox on the calling
 		// frame. See sandbox.go.
-		sandboxKey: {fn: sandboxHost, world: inside},
+		sandboxKey: {fn: sandboxHost, world: inside, held: true},
 		// `std::process::testing.run`: std/process calls go to the fake on the
 		// calling frame. See sandbox.go.
-		processFakeKey:     {fn: processFakeHost, world: inside},
-		networkFakeKey:     {fn: networkFakeHost, world: inside},
-		networkAnswerKey:   {fn: networkAnswerHost, world: inside},
-		networkRecordedKey: {fn: networkRecordedHost, world: inside},
-		networkRequestKey:  {fn: networkRequestHost, world: inside},
+		processFakeKey:     {fn: processFakeHost, world: inside, held: true},
+		networkFakeKey:     {fn: networkFakeHost, world: inside, held: true},
+		networkAnswerKey:   {fn: networkAnswerHost, world: inside, held: true},
+		networkRecordedKey: {fn: networkRecordedHost, world: inside, held: true},
+		networkRequestKey:  {fn: networkRequestHost, world: inside, held: true},
 		// `dbg` is `rt.DbgText(w, line, expr, rendered)`: rt's layout and
 		// colour rule, called rather than transcribed. See dbg.go in this
 		// package for the two facts that are this consumer's own: which

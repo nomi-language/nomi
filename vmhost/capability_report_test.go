@@ -189,7 +189,7 @@ end
 func TestCapabilityDiagnostic_ADependencyOverItsEntry(t *testing.T) {
 	got, ds := capabilityDiagnostics(t, "app/main.nomi", dependencyFiles(capabilityManifest+
 		"\n[capabilities.deps]\nstd = [\"std::io\"]\n\n[capabilities.deps.modules]\n\"example.com/pricing\" = []\n", ""))
-	want := "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its entry under [capabilities.deps.modules] allows it nothing outside the program\n" +
+	want := "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its entry under [capabilities.deps.modules] allows it nothing\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
 		"pricing/rules.nomi:4:5: help: std under [capabilities.deps] does not allow std::fs either\n" +
 		"pricing/rules.nomi:4:5: help: add \"std::fs\" to \"example.com/pricing\" under [capabilities.deps.modules] and to std under [capabilities.deps] in nomi.toml, or remove the call" +

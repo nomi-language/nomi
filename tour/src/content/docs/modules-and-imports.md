@@ -518,8 +518,8 @@ A Nomi module is built on a Go module, which is why both use the word
 
 ## What a project may reach
 
-A project can list what its program may reach outside itself, such as
-files, the network, output and the clock. The list for its own code is
+A project can list what its program may reach, such as files, the
+network, output and the clock. The list for its own code is
 `std` in a `[capabilities.self]` table in `nomi.toml`, and each entry is a
 std module as an import names it. `nomi capabilities --write` writes the
 tightest tables the program passes, for you to read and keep. `nomi
@@ -666,7 +666,7 @@ module lib.example/receipts
 go 1.27.0
 ```
 <!-- expect
-prices/prices.nomi:8:9: lib.example/prices reaches std::http, and its entry under [capabilities.deps.modules] allows it nothing outside the program
+prices/prices.nomi:8:9: lib.example/prices reaches std::http, and its entry under [capabilities.deps.modules] allows it nothing
 prices/prices.nomi:8:9: help: reached from `main`; `main` calls `total`
 prices/prices.nomi:8:9: help: add "std::http" to "lib.example/prices" under [capabilities.deps.modules] in nomi.toml, or remove the call
 app/main.nomi:8:24: note: your code reaches std::http in lib.example/prices here: `main` calls `total`

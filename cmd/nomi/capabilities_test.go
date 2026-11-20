@@ -222,7 +222,7 @@ derive Display for Point
 
 	mustWrite(t, filepath.Join(dir, "main.nomi"), decls+"fn pair(p: Point) -> String\n    \"${(p, [Job{name: \"a\"}])}\"\nend\n\nfn main()\n    _ = pair(Point{x: 1, y: 2})\nend\n")
 	check := runNomiIn(t, dir, "off", "check", "main.nomi")
-	if check.exit != 1 || !strings.Contains(check.stderr, "this module's own code reaches std::io, and [capabilities.self] allows it nothing outside the program\n --> main.nomi:9:9\n") {
+	if check.exit != 1 || !strings.Contains(check.stderr, "this module's own code reaches std::io, and [capabilities.self] allows it nothing\n --> main.nomi:9:9\n") {
 		t.Errorf("nomi check with Job rendered: want exit 1 and the refusal at its print\n%s", check)
 	}
 }
