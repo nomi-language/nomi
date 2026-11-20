@@ -36,8 +36,6 @@ type spreadJoin struct {
 	// typed reports whether k is a typed collection of the literal's
 	// shape, which fixes the literal's kind.
 	typed func(k kind) bool
-	// kindOf is the collection kind of parts.
-	kindOf func(g *gen, parts []kind) kind
 	// fromRight joins the last two parts first, as a List is joined, so
 	// each element is copied once.
 	fromRight bool
@@ -52,7 +50,6 @@ var (
 		owner:  "List",
 		method: "concat",
 		typed:  func(k kind) bool { return k.tag == tagList },
-		kindOf: func(g *gen, parts []kind) kind { return g.listKind(parts[0]) },
 		// A List is cons cells: `List.concat(a, b)` copies a and shares b.
 		fromRight: true,
 		collect:   "to_list",
@@ -64,7 +61,6 @@ var (
 			_, ok := vectorElem(k)
 			return ok
 		},
-		kindOf:  func(g *gen, parts []kind) kind { return g.vectorKindOf(parts[0]) },
 		collect: "to_vector",
 	}
 	setSpreadJoin = spreadJoin{
@@ -74,7 +70,6 @@ var (
 			_, ok := setElem(k)
 			return ok
 		},
-		kindOf:  func(g *gen, parts []kind) kind { return g.setKindOf(parts[0]) },
 		collect: "to_set",
 	}
 	mapSpreadJoin = spreadJoin{
@@ -83,7 +78,6 @@ var (
 		typed: func(k kind) bool {
 			return k.tag == tagMap && k.comp != nil && len(k.comp.parts) == 2
 		},
-		kindOf: func(g *gen, parts []kind) kind { return g.mapKind(parts[0], parts[1]) },
 	}
 )
 
@@ -117,8 +111,8 @@ func (bl *irScalarBuilder) spreadHeads(at ast.Node, spreads []ast.Spread, join s
 // other Iter (a Maybe, a Range, a Set in a list, an Iter chain)
 // materialized with join's `Iter` function, `Iter.to_list(p)`, as the
 // checker allows (spreadElemType). A typed
-// spread enters the kind the checker gave the literal (checkedSpreadKind)
-// as a value enters any position of that kind: in `ws: List<Display> =
+// spread enters the kind the checker gave the literal (literalKind) as a
+// value enters any position of that kind: in `ws: List<Display> =
 // [..xs, "a"]` the `List<Int>` is a `List<Display>` before anything is
 // joined to it. Every literal with a spread takes its spreads from here,
 // so none reads its own kind off a spread the checker typed it wider than.
@@ -136,7 +130,7 @@ func (bl *irScalarBuilder) collectSpread(at ast.Node, p spreadPart, join spreadJ
 		}
 		p = spreadPart{at: p.at, v: v, k: k}
 	}
-	if k, closed := bl.checkedSpreadKind(at, join); closed && join.typed(p.k) && p.k != k {
+	if k, recorded := bl.literalKind(at, join); recorded && join.typed(p.k) && p.k != k {
 		v, _, ok := bl.convertTo(p.at, p.v, p.k, k)
 		if !ok {
 			bl.g.dc.note("a spread of kind " + p.k.nomi() + " in a literal of kind " + k.nomi())
@@ -147,36 +141,27 @@ func (bl *irScalarBuilder) collectSpread(at ast.Node, p spreadPart, join spreadJ
 	return p, true
 }
 
-// checkedSpreadKind is the kind the checker gave the literal at, of join's
-// shape, and whether it closed it: `[..[]]` where nothing says what the
-// list holds is open.
-func (bl *irScalarBuilder) checkedSpreadKind(at ast.Node, join spreadJoin) (kind, bool) {
-	parts := bl.literalPartsOf(bl.g.checkedExprType(at), join)
-	if parts == nil {
+// literalKind is the kind the checker's record gives the literal at
+// (recordedKind), when that is a collection of join's shape whose elements
+// are all closed, and false otherwise.
+func (bl *irScalarBuilder) literalKind(at ast.Node, join spreadJoin) (kind, bool) {
+	k, recorded := bl.g.recordedKind(at)
+	if !recorded || !join.typed(k) || !irFullyTyped(k) {
 		return kindInvalid, false
 	}
-	for _, p := range parts {
-		if !irFullyTyped(p) {
-			return kindInvalid, false
-		}
-	}
-	return join.kindOf(bl.g, parts), true
+	return k, true
 }
 
-// spreadKind is the kind of the literal at, whose spreads lowered to heads:
-// the checker's type of the literal (checkedSpreadKind), which each typed
-// head already is (collectSpread), and where the checker left it open, the
-// first typed spread's.
-func (bl *irScalarBuilder) spreadKind(at ast.Node, heads []spreadPart, join spreadJoin) (kind, bool) {
-	if k, closed := bl.checkedSpreadKind(at, join); closed {
+// spreadKind is the kind of the literal at with spreads: the checker's
+// type of the literal (literalKind), which each typed spread already is
+// (collectSpread). A literal whose record names no such kind declines,
+// and noteUnrecordedKind counts it.
+func (bl *irScalarBuilder) spreadKind(at ast.Node, join spreadJoin) (kind, bool) {
+	if k, ok := bl.literalKind(at, join); ok {
 		return k, true
 	}
-	for _, h := range heads {
-		if join.typed(h.k) {
-			return h.k, true
-		}
-	}
-	bl.g.dc.note("a collection literal with spreads whose kind is open")
+	bl.noteUnrecordedKind("literal with spreads", at)
+	bl.g.dc.note("a collection literal with spreads whose kind the checker's records do not give")
 	return kindInvalid, false
 }
 
@@ -192,6 +177,8 @@ func (bl *irScalarBuilder) joinSpreadParts(at ast.Node, a, b spreadPart, k kind,
 	}
 	line, col := nodePos(at)
 	call := &ast.Call{Line: line, Col: col, Args: []ast.Node{a.at, b.at}}
+	// The join stands for the literal: it carries the literal's type.
+	defer bl.g.carryType(call, bl.g.recordedType(at))()
 	args := irQualArgs{temps: []ir.Temp{a.v, b.v}, kinds: []kind{a.k, b.k}, mobile: []bool{true, true}, ok: true}
 	var p *irQualPlan
 	switch join.owner {
@@ -255,7 +242,7 @@ func (bl *irScalarBuilder) seqSpreadLit(at ast.Node, items []ast.Node, spreads [
 	if !ok {
 		return no()
 	}
-	k, ok := bl.spreadKind(at, heads, join)
+	k, ok := bl.spreadKind(at, join)
 	if !ok {
 		return no()
 	}
@@ -336,7 +323,7 @@ func (bl *irScalarBuilder) mapSpreadLit(t *ast.MapLit) (ir.Temp, kind, bool, boo
 	if !ok {
 		return no()
 	}
-	k, ok := bl.spreadKind(t, heads, mapSpreadJoin)
+	k, ok := bl.spreadKind(t, mapSpreadJoin)
 	if !ok {
 		return no()
 	}
