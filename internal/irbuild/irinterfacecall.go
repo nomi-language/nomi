@@ -486,7 +486,7 @@ func (bl *irScalarBuilder) stdIfacePlan(t *ast.Call, args irQualArgs, iface, met
 	if !isIface {
 		return nil
 	}
-	f := stdPick(byRecv[args.kinds[0]], args.kinds)
+	f := bl.pickedByKinds(t, viaPickStdIface, byRecv[args.kinds[0]], args.kinds)
 	p := bl.stdFuncPlan(t, args, f)
 	if p == nil {
 		p = bl.shadowedIfacePlan(t, args, f)

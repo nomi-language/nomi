@@ -448,14 +448,15 @@ func (bl *irScalarBuilder) stdRecvCallPlan(t *ast.Call, args irQualArgs, k kind,
 // stdRecvOwnerPlan is `List.show(xs)`: a call qualified by a std container
 // whose function a program impl supplies, at the instance an operand of
 // the container is, else the instance the checked result is.
-func (bl *irScalarBuilder) stdRecvOwnerPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
+func (bl *irScalarBuilder) stdRecvOwnerPlan(t *ast.Call, args irQualArgs, owner, method string) (plan *irQualPlan) {
 	if bl.g.stdModule != "" || !args.ok {
 		return nil
 	}
 	if p := bl.recordedImplPlan(t, args, owner+"."+method); p != nil {
 		// The program's function the call's record names.
-		return p
+		return bl.planned(t, viaStdRecvOwnerRecord, p)
 	}
+	defer func() { plan = bl.planned(t, viaStdRecvOwner, plan) }()
 	iface, item := bl.stdRecvCallee(t)
 	if iface == "" && item == nil {
 		return nil
