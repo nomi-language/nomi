@@ -94,7 +94,7 @@ var formArms = map[operatorFamily]map[analysis.OperatorForm]formArm{
 	familyOrdering: {
 		analysis.OperatorByImpl:      {arm: "an Int's, a Float's or a Bool's compare natively; any other, a call of the compare and a test of its rank (rankedCompare)"},
 		analysis.OperatorStructural:  {arm: "a tuple's lexicographic chain (tupleRankedCompare)"},
-		analysis.OperatorDispatched:  {none: "an ordering over two values held as `Comparable` has no dispatching route"},
+		analysis.OperatorDispatched:  {none: "an ordering written over interface values is a checker error, and one a generic body reaches at an interface value has no dispatching route"},
 		analysis.OperatorPerInstance: {none: perInstanceNone},
 	},
 	familyArithmetic: {

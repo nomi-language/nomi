@@ -7341,6 +7341,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			c.recordBoundConformanceRecording(compared, "Comparable",
 				Recording{Pos: c.recPos(n.Line, n.Col), Kind: RecordingKindOrderingOperator, Op: n.Op})
 			restoreSubjects()
+			c.checkExistentialOrdering(n, compared)
 			c.recordComparisonImpl(n, compared, "Comparable", "compare")
 		}
 		return TypeBool

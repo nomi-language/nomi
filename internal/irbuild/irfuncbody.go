@@ -351,8 +351,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 	case *ast.If, *ast.Case:
 		return bl.inferredRegionValue(n, false)
 	case *ast.Block:
-		// kindInvalid: sentinel — no expected type; the tail's own kind.
-		return bl.blockValue(t, kindInvalid)
+		return bl.blockValue(t, bl.blockKind(t))
 	case *ast.With:
 		panic("irbuild: lowerNode: parser accepts `with` only as a statement (`1 -> with X.f = v` is \"unexpected `with`\"), and irScalarBlock moves a block-ending `with` into the lead")
 	case *ast.DotVariant:
@@ -2956,7 +2955,8 @@ func (bl *irScalarBuilder) bindingValue(b *ast.Binding) (ir.Temp, kind, bool) {
 }
 
 // typedRegionValue gives a branch or block one immutable typed destination.
-// Callers supply a checked binding type or an expected operand type.
+// Callers supply a checked binding type or an expected operand type, k,
+// which every arm and tail is lowered at, so the value is of kind k.
 func (bl *irScalarBuilder) typedRegionValue(value ast.Node, k kind) (ir.Temp, kind, bool) {
 	// k is the checker's type of the binding, projected, or the kind an
 	// operand's position expects: held either way, so the region has a slot
@@ -2970,15 +2970,14 @@ func (bl *irScalarBuilder) typedRegionValue(value ast.Node, k kind) (ir.Temp, ki
 	outer := bl.sh.result
 	bl.sh.result = result
 	defer func() { bl.sh.result = outer }()
-	var actual kind
 	var ok bool
 	switch v := value.(type) {
 	case *ast.Block:
-		actual, ok = bl.blockBinding(v, k)
+		ok = bl.blockBinding(v, k)
 	case *ast.If:
-		actual, ok = bl.ifRegion(v, irFuncSig{result: k})
+		_, ok = bl.ifRegion(v, irFuncSig{result: k})
 	case *ast.Case:
-		actual, ok = bl.caseRegion(v, irFuncSig{result: k})
+		_, ok = bl.caseRegion(v, irFuncSig{result: k})
 	}
 	if ok && !ir.Reachable(bl.f)[bl.b.ID()] {
 		// Every arm left the body, so no arm wrote the slot and nothing
@@ -2992,8 +2991,9 @@ func (bl *irScalarBuilder) typedRegionValue(value ast.Node, k kind) (ir.Temp, ki
 	if !ok {
 		bl.g.dc.atNode(value)
 		bl.abandonRegion(value)
+		return result, kindInvalid, false
 	}
-	return result, actual, ok
+	return result, k, true
 }
 
 // bindingExpression checks a straight initializer against its written annotation.

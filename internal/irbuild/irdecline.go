@@ -297,7 +297,7 @@ func (bl *irScalarBuilder) lower(n ast.Node) (ir.Temp, kind, bool, bool) {
 		// A value of Infallible takes the kind its position settled, as a
 		// `todo` does (irnever.go).
 		// kindInvalid: lookup — no settled kind leaves the value Infallible.
-		if want := bl.g.neverSettledKind(n); want != kindInvalid {
+		if want, settled := bl.g.settledKind(n); settled && want != kindInvalid {
 			if v, retyped := bl.neverAs(n, t, k, want); retyped {
 				t, k = v, want
 			}
