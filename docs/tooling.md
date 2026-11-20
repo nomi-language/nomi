@@ -2400,8 +2400,9 @@ test `--line` would select, as `nomi run` and `nomi test` run them.
   selected frame. An expression with an effect (printing, files, the clock),
   or one that calls a function whose cost grows with its argument
   (`String.repeat`), is refused unless it ends with `// allow effects`, and
-  a hover never runs one. Each evaluation stops after 1,000,000 steps or 2
-  seconds.
+  a hover never runs one. An expression reads the app fields in force in the
+  frame, which is no effect. Each evaluation stops after 1,000,000 steps or
+  2 seconds.
 - **Input and output.** With `console` set to `"integratedTerminal"` (the
   default for a program) the program reads and writes in the editor's
   terminal; with `"internalConsole"` (the default for tests) its output goes
