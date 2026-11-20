@@ -509,8 +509,8 @@ every tracked `.nomi` file that `nomi fmt` would change, except the few in its
 
 Examples are held to the formatter too, since the tour's editors format an
 example once the reader edits it. `go test ./vmhost -run
-TestDocExamplesAreFormatted` fails for every ```` ```nomi ```` and
-```` ```nomi-run ```` block (per `// FILE:` file, Nomi files only) in the
+TestDocExamplesAreFormatted` fails for every ```` ```nomi ````
+and ```` ```nomi-run ```` block (per `// FILE:` file, Nomi files only) in the
 tour, `docs/`, `README.md` and `CONTRIBUTING.md`, every ```` ```nomi ```` fence
 in a std `///` or `//#` comment, and every std `//!` prompt as its reference
 editor formats it (`format.FormatAttachedTestBody`), that `nomi fmt` would

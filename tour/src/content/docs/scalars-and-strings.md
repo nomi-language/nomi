@@ -67,8 +67,8 @@ the operation.
 - `%` takes the sign of the dividend: `-7 / 3` is `-2` and `-7 % 3` is
   `-1`. [`Int.modulo`](/reference/int/#intmodulo) is the floored form:
   `Int.modulo(-7, 3)` is `2`.
-- `n / d` with `d` an `Int` is
-  ``` `/` divides by a NonZeroInt; `d` is an Int ```: check it first
+- `n / d` with `d` an `Int`
+  is ``` `/` divides by a NonZeroInt; `d` is an Int ```: check it first
   (`if d == 0 then ...`) or take a `NonZeroInt`. A non-zero literal
   (`n / 2`) passes, and so does a value whose range rules zero out, such
   as each `d` in `1..=n |> Iter.filter(fn d -> n % d == 0)`. The
