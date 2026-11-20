@@ -39,7 +39,7 @@ func firstLine(err error) string {
 	return line
 }
 
-// With no names the host allows nothing: a load that
+// With no names the host allows no effects: a load that
 // prints, reads a file, reads the clock or takes a Startup is refused,
 // naming the call, before anything runs.
 func TestWithCapabilities_NoNamesRefusesEachEffect(t *testing.T) {
@@ -49,7 +49,7 @@ func TestWithCapabilities_NoNamesRefusesEachEffect(t *testing.T) {
 fn main()
     io.print("hi")
 end
-`, "main.nomi:4:5: this program reaches std::io, and the host allows nothing"},
+`, "main.nomi:4:5: this program has the effect std::io, and the host allows no effects"},
 		{"files", `import
     std::fs
     std::io
@@ -59,13 +59,13 @@ fn main() -> Result<Unit, io.Error>
     _ = fs.read_text("notes.txt")?
     Ok(Unit)
 end
-`, "main.nomi:7:9: this program reaches std::fs, and the host allows nothing"},
+`, "main.nomi:7:9: this program has the effect std::fs, and the host allows no effects"},
 		{"clock", `import std::instant.Instant
 
 fn main()
     _ = Instant.now()
 end
-`, "main.nomi:4:9: this program reaches std::instant, and the host allows nothing"},
+`, "main.nomi:4:9: this program has the effect std::instant, and the host allows no effects"},
 		{"startup", `struct App
     greeting: String
 end
@@ -77,7 +77,7 @@ end
 fn main()
     _ = App.greeting
 end
-`, "main.nomi:5:4: this program reaches std::startup, and the host allows nothing"},
+`, "main.nomi:5:4: this program has the effect std::startup, and the host allows no effects"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -143,7 +143,7 @@ end
 
 ` + strings.Replace(pureRule, "    if order.loyal and", "    _ = http.get(Url\"https://rates.example.com/today\")\n    if order.loyal and", 1)
 	ce := refusedByHost(t, withFetch, vmhost.WithCapabilities())
-	if got, want := firstLine(ce), "main.nomi:12:9: this program reaches std::http, and the host allows nothing"; got != want {
+	if got, want := firstLine(ce), "main.nomi:12:9: this program has the effect std::http, and the host allows no effects"; got != want {
 		t.Errorf("refusal:\n%s\nwant first line:\n%s", ce, want)
 	}
 	n := ce.Calls[0]
@@ -222,11 +222,11 @@ end
 		t.Fatalf("both lists allow the program: %v", err)
 	}
 	err := load(`"std::io", "std::fs"`, vmhost.WithCapabilities("std::io"))
-	if err == nil || firstLine(err) != "main.nomi:7:14: this program reaches std::fs, and the host allows only std::io" {
+	if err == nil || firstLine(err) != "main.nomi:7:14: this program has the effect std::fs, and the host allows only std::io" {
 		t.Errorf("the host narrows what nomi.toml allows: %v", err)
 	}
 	err = load(`"std::io"`, vmhost.WithCapabilities("std::io", "std::fs"))
-	if err == nil || firstLine(err) != "main.nomi:7:14: this module's own code reaches std::fs, and [capabilities.self] allows it only std::io" {
+	if err == nil || firstLine(err) != "main.nomi:7:14: this module's own code has the effect std::fs, and [capabilities.self] allows it only std::io" {
 		t.Errorf("nomi.toml narrows what the host allows: %v", err)
 	}
 }
@@ -243,7 +243,7 @@ func TestWithCapabilities_HostFunctions(t *testing.T) {
 		t.Fatalf("the host allows its own function, and the load refuses: %v", err)
 	}
 	ce := refusedByHost(t, src, vmhost.WithHosts(table), vmhost.WithCapabilities())
-	if got, want := firstLine(ce), "main.nomi:1:9: this program reaches host:shout, and the host allows nothing"; got != want {
+	if got, want := firstLine(ce), "main.nomi:1:9: this program has the effect host:shout, and the host allows no effects"; got != want {
 		t.Errorf("refusal:\n%s\nwant first line:\n%s", ce, want)
 	}
 }

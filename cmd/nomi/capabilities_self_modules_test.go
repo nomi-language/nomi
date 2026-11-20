@@ -80,7 +80,7 @@ func TestCapabilities_WriteSelfModulesWhenAsked(t *testing.T) {
 func TestCapabilities_CheckSelfModules(t *testing.T) {
 	exact := modulesSelf + "\n" + modulesEntries + "\n[capabilities.deps]\nstd = []\n"
 	dir := modulesProject(t, exact)
-	if r := runNomiIn(t, dir, "off", "capabilities", "--check"); r.exit != 0 || r.stdout != "nomi.toml's [capabilities] tables allow exactly what the program reaches\n" {
+	if r := runNomiIn(t, dir, "off", "capabilities", "--check"); r.exit != 0 || r.stdout != "nomi.toml's [capabilities] tables allow exactly the effects the program has\n" {
 		t.Errorf("--check with the tightest tables:\n%s", r)
 	}
 
@@ -88,7 +88,7 @@ func TestCapabilities_CheckSelfModules(t *testing.T) {
 	r := runNomiIn(t, dir, "off", "capabilities", "--check")
 	want := "nomi.toml's [capabilities] tables differ:\n" +
 		"  unused   self.modules \"pricing\"  std::fs\n" +
-		"nomi check passes; an unused name allows what nothing here reaches\n"
+		"nomi check passes; an unused name allows an effect nothing here has\n"
 	if r.exit != 1 || r.stdout != want {
 		t.Errorf("--check with an unused name in an entry:\n%s\nwant stdout:\n%s", r, want)
 	}
@@ -121,7 +121,7 @@ func TestCapabilities_CheckSelfModules(t *testing.T) {
 // the name to the entry. --why names the module's calls by its key.
 func TestCapabilities_AModuleOverItsEntry(t *testing.T) {
 	dir := modulesProject(t, modulesSelf+"\n[capabilities.self.modules]\n\"store\" = []\n")
-	refusal := "error: `store` reaches std::fs, and its entry under [capabilities.self.modules] allows it nothing\n" +
+	refusal := "error: `store` has the effect std::fs, and its entry under [capabilities.self.modules] allows it no effects\n" +
 		" --> store.nomi:4:5\n" +
 		"  |\n" +
 		"4 |     fs.read_text(path) |> Result.with_default(\"\")\n" +
@@ -132,7 +132,7 @@ func TestCapabilities_AModuleOverItsEntry(t *testing.T) {
 		t.Errorf("nomi run: want exit 1, no output and the refusal\n%s\nwant stderr:\n%s", run, refusal)
 	}
 	check := runNomiIn(t, dir, "off", "check", "--format", "json", "main.nomi")
-	if check.exit != 1 || !strings.Contains(check.stdout, `"code":"capability-not-allowed","args":["std::fs","self.modules","store"],"message":"`+"`store`"+` reaches std::fs, and its entry under [capabilities.self.modules] allows it nothing"`) ||
+	if check.exit != 1 || !strings.Contains(check.stdout, `"code":"capability-not-allowed","args":["std::fs","self.modules","store"],"message":"`+"`store`"+` has the effect std::fs, and its entry under [capabilities.self.modules] allows it no effects"`) ||
 		!strings.Contains(check.stdout, `"title":"Allow std::fs for store in nomi.toml"`) {
 		t.Errorf("nomi check --format json: want the code, args and fix\n%s", check)
 	}

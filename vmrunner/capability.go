@@ -11,19 +11,19 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// WithCapabilities holds the program to names: what it may reach outside
-// the machine, named as vmhost.WithCapabilities and nomi.toml's
-// [capabilities] std lists name it (`std::fs`, `std::io`, `std::startup`),
-// and `host:<key>` for a crossing into a table passed with WithHosts. A
+// WithCapabilities holds the program to names: the effects it may have,
+// named as vmhost.WithCapabilities and nomi.toml's [capabilities] std
+// lists name them (`std::fs`, `std::io`, `std::startup`), and
+// `host:<key>` for a crossing into a table passed with WithHosts. A
 // compiled image records no Go import path, so a `go` binding is named by
 // its key, `host:<key>`, and a `go:` name is refused. With no names the
-// program may reach nothing outside itself. Without this option nothing is
-// held.
+// program may have no effects. Without this option nothing is held.
 //
 // The load (Start, Boot, LoadProgram) or run refuses the program before it
-// runs anything, with a *CapabilityError naming each call, when an outside
-// call is reachable from anything a host can run: main and the boot, and
-// each exported function with its argument decoders and result encoder.
+// runs anything, with a *CapabilityError naming each call, when a call
+// with an effect is reachable from anything a host can run: main and the
+// boot, and each exported function with its argument decoders and result
+// encoder.
 // The walk is vmhost's (internal/vm's reach walk), over the decoded image,
 // and as conservative: a call in a branch that never runs counts.
 //
@@ -86,11 +86,11 @@ func (l heldList) holds(name string) bool {
 // (vm.EdgeKind), as vmhost.Edge.
 type Edge = vm.EdgeKind
 
-// ChainStep is one function on the way from a root to an outside call, and
+// ChainStep is one function on the way from a root to an effect call, and
 // the Edge that reached it.
 type ChainStep = vm.ChainStep
 
-// EffectCall is one outside call a held program reaches that a list does
+// EffectCall is one effect a held program has that a list does
 // not allow.
 type EffectCall struct {
 	// Name is the call's name (internal/capability's rule): `std::` and the
@@ -115,8 +115,8 @@ type EffectCall struct {
 	list heldList
 }
 
-// CapabilityError is a program refused because it reaches outside calls
-// the host's lists (WithCapabilities) do not allow. Its text is one
+// CapabilityError is a program refused because it has effects the host's
+// lists (WithCapabilities) do not allow. Its text is one
 // refusal per call, in vmhost's words, at the file and line the image
 // records.
 type CapabilityError struct {
@@ -134,7 +134,7 @@ func (e *CapabilityError) Error() string {
 		if c.list.keys {
 			add = strings.TrimPrefix(add, "host:")
 		}
-		b.WriteString(c.Site + ": " + capability.Message("this program reaches", c.Name, "the host", "", c.Allowed))
+		b.WriteString(c.Site + ": " + capability.Message("this program has", c.Name, "the host", "", c.Allowed))
 		b.WriteString("\n" + c.Site + ": help: " + vm.ReachText(c.Chain, c.Edge, c.Callee))
 		b.WriteString("\n" + c.Site + ": help: " + capability.HostAddHint(add, c.list.via) + ", or " + capability.RemoveHint(c.Edge == vm.EdgeBoot))
 	}
@@ -143,7 +143,7 @@ func (e *CapabilityError) Error() string {
 
 // hold refuses the program in im when cfg holds it to lists
 // (WithCapabilities) and a list is wrong, or the program reaches an
-// outside call a list that holds it does not allow from roots and boots.
+// effect call a list that holds it does not allow from roots and boots.
 // hosts are the tables the runner binds; compiler is std/compiler's, or
 // nil.
 func (cfg *config) hold(im ir.Image, entry *ir.Module, roots []*ir.Func, boots []*ir.Symbol, hosts []HostTable, compiler HostTable) error {
@@ -161,7 +161,7 @@ func (cfg *config) hold(im ir.Image, entry *ir.Module, roots []*ir.Func, boots [
 		return nil
 	}
 	// std/compiler's crossings are named std::compiler, as vmhost names
-	// them; the runner does not know which of them reach outside, so it
+	// them; the runner does not know which of them are pure, so it
 	// counts all of them.
 	var other func(key string) (bool, string)
 	if compiler != nil {

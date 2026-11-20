@@ -16,17 +16,17 @@ import (
 	"github.com/nomi-language/nomi/internal/suggest"
 )
 
-// Capabilities is nomi.toml's capability tables: what a project's own
-// code, and the code of the modules it depends on, may reach outside the
-// machine (EffectCallsNotAllowed).
+// Capabilities is nomi.toml's capability tables: the effects a
+// project's own code, and the code of the modules it depends on, may have
+// (EffectCallsNotAllowed).
 type Capabilities = analysis.Capabilities
 
-// SelfCapabilities is [capabilities.self]: what the project's own files may
-// reach.
+// SelfCapabilities is [capabilities.self]: the effects the project's own
+// files may have.
 type SelfCapabilities = analysis.SelfCapabilities
 
 // DepsCapabilities is [capabilities.deps] with [capabilities.deps.modules]:
-// what the files of the modules the project depends on may reach.
+// the effects the files of the modules the project depends on may have.
 type DepsCapabilities = analysis.DepsCapabilities
 
 // manifestPath is the program's nomi.toml, where a diagnostic about its

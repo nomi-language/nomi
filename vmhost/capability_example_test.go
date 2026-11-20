@@ -38,5 +38,5 @@ end
 	fmt.Println(first)
 	// Output:
 	// 0.15 <nil>
-	// rule.nomi:12:9: this program reaches std::http, and the host allows nothing
+	// rule.nomi:12:9: this program has the effect std::http, and the host allows no effects
 }

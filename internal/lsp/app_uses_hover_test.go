@@ -42,9 +42,9 @@ func checkAppUses(t *testing.T, s *Server, c *rpcClient, dir string) {
 	const both = "Uses `App.label`, `App.tax_rate`."
 	waitReachAt(t, s, c, mainURI, main, "summary(n: Int", taxRate)
 	waitReachAt(t, s, c, mainURI, main, "summary(n)}", taxRate)
-	waitReachAt(t, s, c, mainURI, main, "report(n: Int", "Reaches `std::fs`.", both)
-	waitReachAt(t, s, c, mainURI, main, "report(plain", "Reaches `std::fs`.", both)
-	waitReachAt(t, s, c, mainURI, main, "main()", "Reaches `std::fs`, `std::io`.", both)
+	waitReachAt(t, s, c, mainURI, main, "report(n: Int", "Has effects: `std::fs`.", both)
+	waitReachAt(t, s, c, mainURI, main, "report(plain", "Has effects: `std::fs`.", both)
+	waitReachAt(t, s, c, mainURI, main, "main()", "Has effects: `std::fs`, `std::io`.", both)
 	waitReachAt(t, s, c, mainURI, main, "plain(n: Int")
 	waitReachAt(t, s, c, mainURI, main, "plain(2)")
 	waitReachAt(t, s, c, mainURI, main, "boot()")

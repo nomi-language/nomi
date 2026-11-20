@@ -157,7 +157,7 @@ func TestProgramHoverSurvivesAnError(t *testing.T) {
 	}
 }
 
-// reachSrc is a block whose one outside call nomi.toml's
+// reachSrc is a block whose one effect call nomi.toml's
 // [capabilities.self] allows.
 const reachSrc = `// FILE: main.nomi
 import
@@ -196,11 +196,11 @@ func TestProgramHoverEndsWithWhatACallReaches(t *testing.T) {
 		t.Fatal(err)
 	}
 	prog := highlight.AnalyzeProgram(reachSrc, t.TempDir(), std.Shared())
-	const fsLine = "\n\nReaches `std::fs`, which `nomi.toml` allows in `[capabilities.self]`."
+	const fsLine = "\n\nHas effects: `std::fs`, which `nomi.toml` allows in `[capabilities.self]`."
 	if got := prog.HoverIn("main.nomi", 7, colOf(t, prog, "main.nomi", 7, "read_text"), reached); !strings.HasSuffix(got, fsLine) || !strings.Contains(got, "fn read_text") {
 		t.Errorf("hover on fs.read_text = %q; want its signature, then %q", got, fsLine)
 	}
-	if got := prog.HoverIn("main.nomi", 8, colOf(t, prog, "main.nomi", 8, "notes"), reached); strings.Contains(got, "Reaches") {
+	if got := prog.HoverIn("main.nomi", 8, colOf(t, prog, "main.nomi", 8, "notes"), reached); strings.Contains(got, "Has effects") {
 		t.Errorf("hover on the binding notes = %q; want no line about what it reaches", got)
 	}
 
@@ -211,7 +211,7 @@ func TestProgramHoverEndsWithWhatACallReaches(t *testing.T) {
 	}
 	fa, nodes := highlight.AnalyzeNodes(snippet, std.Shared())
 	inEntry := func(path string) bool { return virtualproject.NormalizeModuleName(path) == "main" }
-	if got := hoverdoc.AtReaching(fa, nodes, snippet, analysis.Pos{Line: 4, Col: 9}, reached, inEntry); !strings.HasSuffix(got, "\n\nReaches `std::io`.") {
+	if got := hoverdoc.AtReaching(fa, nodes, snippet, analysis.Pos{Line: 4, Col: 9}, reached, inEntry); !strings.HasSuffix(got, "\n\nHas effects: `std::io`.") {
 		t.Errorf("hover on io.print in a single-file block = %q; want it to end with what it reaches", got)
 	}
 }
@@ -262,7 +262,7 @@ func TestProgramHoverEndsWithWhatAFunctionReaches(t *testing.T) {
 		t.Fatal(err)
 	}
 	prog := highlight.AnalyzeProgram(functionReachSrc, t.TempDir(), std.Shared())
-	const line = "\n\nReaches `std::fs` through `read`, which `nomi.toml` allows in `[capabilities.self]`."
+	const line = "\n\nHas effects: `std::fs` through `read`, which `nomi.toml` allows in `[capabilities.self]`."
 	if got := prog.HoverIn("main.nomi", 7, colOf(t, prog, "main.nomi", 7, "load"), reached); !strings.HasSuffix(got, line) {
 		t.Errorf("hover on store.load = %q; want it to end with %q", got, line)
 	}
@@ -325,7 +325,7 @@ func TestProgramHoverSaysWhichAppFieldsAFunctionUses(t *testing.T) {
 		t.Fatal(err)
 	}
 	prog := highlight.AnalyzeProgram(appFieldSrc, t.TempDir(), std.Shared())
-	const lines = "\n\nReaches `std::fs` through `read`.\n\nUses `App.dir`."
+	const lines = "\n\nHas effects: `std::fs` through `read`.\n\nUses `App.dir`."
 	if got := prog.HoverIn("main.nomi", 12, colOf(t, prog, "main.nomi", 12, "load"), reached); !strings.HasSuffix(got, lines) {
 		t.Errorf("hover on store.load = %q; want it to end with %q", got, lines)
 	}
@@ -376,7 +376,7 @@ func outsideTokens(src string, toks []semtokens.Token) map[[2]int]string {
 
 // The tour's editors mark the tokens that reach outside the machine where
 // a hover says so, as the language server does (hoverdoc.MarkReaching):
-// in each tab of a multi-file block, the callee of an outside call, of a
+// in each tab of a multi-file block, the callee of an effect call, of a
 // call of a function that reaches one and such a function's name (`main`
 // among them), and in a single-file block the same. A qualifier, a pure
 // call and a function that reaches nothing are not marked, and with

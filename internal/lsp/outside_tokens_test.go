@@ -80,7 +80,7 @@ func semanticTokensOf(t *testing.T, c *rpcClient, uri string) []decodedSemanticT
 
 // The callee of each call that reaches outside the machine carries the
 // outside modifier once the lowering run has finished, as the hover there
-// says what it reaches: a direct outside call, a call of the program's
+// says what it reaches: a direct effect call, a call of the program's
 // own function that reaches one through others, a function used as a
 // value, and such a function's name in its declaration, in the entry and
 // in another file of its program. A qualifier before the name, and a call
@@ -98,8 +98,8 @@ func TestSemanticTokens_OutsideModifier(t *testing.T) {
 	s, c := startCapabilityServer(t, dir, map[string]string{"main.nomi": outsideTokensMain, "store.nomi": outsideTokensStore})
 	mainURI := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
 	storeURI := fileuri.FromPath(filepath.Join(dir, "store.nomi"))
-	waitReachAt(t, s, c, mainURI, outsideTokensMain, "print(load_config", "Reaches `std::io`.")
-	waitReachAt(t, s, c, storeURI, outsideTokensStore, "read_text", "Reaches `std::fs`.")
+	waitReachAt(t, s, c, mainURI, outsideTokensMain, "print(load_config", "Has effects: `std::io`.")
+	waitReachAt(t, s, c, storeURI, outsideTokensStore, "read_text", "Has effects: `std::fs`.")
 	mainToks := semanticTokensOf(t, c, mainURI)
 	storeToks := semanticTokensOf(t, c, storeURI)
 	for _, tc := range []struct {
@@ -109,15 +109,15 @@ func TestSemanticTokens_OutsideModifier(t *testing.T) {
 		want         bool
 		what         string
 	}{
-		{mainToks, outsideTokensMain, "io.print(load_config", "print", true, "a direct outside call"},
-		{mainToks, outsideTokensMain, "io.print(load_config", "io", false, "the qualifier of an outside call"},
+		{mainToks, outsideTokensMain, "io.print(load_config", "print", true, "a direct effect call"},
+		{mainToks, outsideTokensMain, "io.print(load_config", "io", false, "the qualifier of an effect call"},
 		{mainToks, outsideTokensMain, "print(load_config()", "load_config", true, "a call of an own function that reaches outside"},
 		{mainToks, outsideTokensMain, "fn load_config", "load_config", true, "the declaration of an own function that reaches outside"},
 		{mainToks, outsideTokensMain, "apply(read_settings", "read_settings", true, "a function used as a value"},
 		{mainToks, outsideTokensMain, "store.load(path)", "load", true, "a call of another file's function"},
 		{mainToks, outsideTokensMain, "${twice(2)", "twice", false, "a pure call"},
 		{mainToks, outsideTokensMain, "fn twice", "twice", false, "a pure function's declaration"},
-		{storeToks, outsideTokensStore, "fs.read_text", "read_text", true, "a direct outside call in a file other than the entry"},
+		{storeToks, outsideTokensStore, "fs.read_text", "read_text", true, "a direct effect call in a file other than the entry"},
 		{storeToks, outsideTokensStore, "fs.read_text", "fs", false, "a qualifier in a file other than the entry"},
 		{storeToks, outsideTokensStore, "pub fn load", "load", true, "a declaration in a file other than the entry"},
 	} {

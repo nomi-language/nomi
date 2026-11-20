@@ -286,7 +286,7 @@ func analyzeAlone(src string, lib *std.StdLib) (fa *analysis.FileAnalysis, nodes
 
 // HoverIn answers the hover markdown at (line, col) in the file name names,
 // both 1-based and col in UTF-16 code units, or "" when there is nothing
-// to show. reached is the outside calls a lowering of the program found
+// to show. reached is the effect calls a lowering of the program found
 // (vmhost.ReachedMarked), each file named as the tabs name it, whose line
 // a hover on the call ends with (hoverdoc.AppendReach); nil for none.
 func (p *Program) HoverIn(name string, line, col int, reached []analyzedlowering.Reached) (md string) {

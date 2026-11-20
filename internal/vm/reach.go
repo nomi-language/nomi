@@ -162,7 +162,7 @@ type reachWalk struct {
 	kinds map[*ir.Func]EdgeKind
 	// edges, when set, records every edge the walk takes out of each
 	// function, a function already seen included: what EffectCalls
-	// follows to name an outside call (effects.go).
+	// follows to name an effect call (effects.go).
 	edges map[*ir.Func][]reachEdge
 }
 

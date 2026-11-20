@@ -10,7 +10,7 @@ import (
 )
 
 // Every intrinsic is exactly one of pure, held, or an effect a capability
-// list names, and decides whether a call to it is an outside call: a pure
+// list names, and decides whether a call to it is an effect call: a pure
 // one is inside by being pure, a held one is inside, and every other one
 // says inside or outside. There is no default, so a new intrinsic that says
 // neither fails here. One a list names names the std module that declares

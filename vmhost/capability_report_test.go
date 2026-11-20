@@ -47,7 +47,7 @@ end
 fn main()
     io.print(fs.read_text("notes.txt"))
 end
-`, `main.nomi:7:14: this module's own code reaches std::fs, and [capabilities.self] allows it only std::io
+`, `main.nomi:7:14: this module's own code has the effect std::fs, and [capabilities.self] allows it only std::io
 main.nomi:7:14: help: reached from ` + "`main`" + `
 main.nomi:7:14: help: add "std::fs" to std under [capabilities.self] in nomi.toml, or remove the call`},
 		{"a function passed as a value", `import
@@ -66,7 +66,7 @@ end
 fn main()
     io.print(ignore(ls))
 end
-`, "main.nomi:7:8: this module's own code reaches std::process, and [capabilities.self] allows it only std::io\n" +
+`, "main.nomi:7:8: this module's own code has the effect std::process, and [capabilities.self] allows it only std::io\n" +
 			"main.nomi:7:8: help: reached from `main`; `main` uses `ls` as a value, which counts whether or not it is called\n" +
 			"main.nomi:7:8: help: add \"std::process\" to std under [capabilities.self] in nomi.toml, or remove the call"},
 		{"an interface dispatch", `import
@@ -105,7 +105,7 @@ end
 fn main()
     io.print(use(Harmless{x: 1}))
 end
-`, "main.nomi:26:12: this module's own code reaches std::process, and [capabilities.self] allows it only std::io\n" +
+`, "main.nomi:26:12: this module's own code has the effect std::process, and [capabilities.self] allows it only std::io\n" +
 			"main.nomi:26:12: help: reached from `main`; `main` calls `use`; `use` calls `go` through an interface, and any implementation of it counts, including `Runner.go for Shell`\n" +
 			"main.nomi:26:12: help: add \"std::process\" to std under [capabilities.self] in nomi.toml, or remove the call"},
 		{"a Display body", `import
@@ -130,7 +130,7 @@ end
 fn show(d: Display) -> String
     "${d}"
 end
-`, "main.nomi:12:12: this module's own code reaches std::process, and [capabilities.self] allows it only std::io\n" +
+`, "main.nomi:12:12: this module's own code has the effect std::process, and [capabilities.self] allows it only std::io\n" +
 			"main.nomi:12:12: help: reached from `main`; `main` calls `show`; `show` displays a value that may be or hold a `Job`, so `impl Display for Job` counts\n" +
 			"main.nomi:12:12: help: add \"std::process\" to std under [capabilities.self] in nomi.toml, or remove the call"},
 		{"a once", `import
@@ -147,7 +147,7 @@ once config = load()
 fn main()
     io.print(config)
 end
-`, "main.nomi:7:5: this module's own code reaches std::fs, and [capabilities.self] allows it only std::io\n" +
+`, "main.nomi:7:5: this module's own code has the effect std::fs, and [capabilities.self] allows it only std::io\n" +
 			"main.nomi:7:5: help: reached from `main`; `main` reads `once config`, so its initializer counts; `once config` calls `load`\n" +
 			"main.nomi:7:5: help: add \"std::fs\" to std under [capabilities.self] in nomi.toml, or remove the call"},
 		{"a boot that takes a Startup", `import std::io
@@ -163,7 +163,7 @@ end
 fn main()
     io.print(App.name)
 end
-`, "main.nomi:7:4: this module's own code reaches std::startup, and [capabilities.self] allows it only std::io\n" +
+`, "main.nomi:7:4: this module's own code has the effect std::startup, and [capabilities.self] allows it only std::io\n" +
 			"main.nomi:7:4: help: reached from the boot `boot`\n" +
 			"main.nomi:7:4: help: add \"std::startup\" to std under [capabilities.self] in nomi.toml, or have the boot take no Startup"},
 	}
@@ -189,11 +189,11 @@ end
 func TestCapabilityDiagnostic_ADependencyOverItsEntry(t *testing.T) {
 	got, ds := capabilityDiagnostics(t, "app/main.nomi", dependencyFiles(capabilityManifest+
 		"\n[capabilities.deps]\nstd = [\"std::io\"]\n\n[capabilities.deps.modules]\n\"example.com/pricing\" = []\n", ""))
-	want := "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its entry under [capabilities.deps.modules] allows it nothing\n" +
+	want := "pricing/rules.nomi:4:5: example.com/pricing has the effect std::fs, and its entry under [capabilities.deps.modules] allows it no effects\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
 		"pricing/rules.nomi:4:5: help: std under [capabilities.deps] does not allow std::fs either\n" +
 		"pricing/rules.nomi:4:5: help: add \"std::fs\" to \"example.com/pricing\" under [capabilities.deps.modules] and to std under [capabilities.deps] in nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code reaches std::fs in example.com/pricing here: `main` calls `load`"
+		"\napp/main.nomi:7:14: note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
@@ -207,10 +207,10 @@ func TestCapabilityDiagnostic_ADependencyOverItsEntry(t *testing.T) {
 // and the help names deps' std, or std_in_tests for a test.
 func TestCapabilityDiagnostic_ADependencyOverTheCeiling(t *testing.T) {
 	got, ds := capabilityDiagnostics(t, "app/main.nomi", dependencyFiles(capabilityManifest+"\n[capabilities.deps]\nstd = [\"std::io\"]\n", ""))
-	want := "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and [capabilities.deps] allows dependencies only std::io\n" +
+	want := "pricing/rules.nomi:4:5: example.com/pricing has the effect std::fs, and [capabilities.deps] allows dependencies only std::io\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
 		"pricing/rules.nomi:4:5: help: add \"std::fs\" to std under [capabilities.deps] in nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code reaches std::fs in example.com/pricing here: `main` calls `load`"
+		"\napp/main.nomi:7:14: note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
@@ -246,7 +246,7 @@ test "runs"
 end
 `,
 	})
-	want := "main.nomi:11:9: this module's tests reach std::process, and [capabilities.self] allows them only std::io, std::fs\n" +
+	want := "main.nomi:11:9: this module's tests have the effect std::process, and [capabilities.self] allows them only std::io, std::fs\n" +
 		"main.nomi:11:9: help: reached from test \"runs\"\n" +
 		"main.nomi:11:9: help: add \"std::process\" to std_in_tests under [capabilities.self] in nomi.toml, or remove the call"
 	if got != want {
@@ -290,10 +290,10 @@ end
 func TestCapabilityDiagnostic_ADependencyOverItsOwnList(t *testing.T) {
 	ownTable := "\n[capabilities.self]\nstd = [\"std::io\"]\n"
 	deps := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.deps]\nstd = [\"std::io\", \"std::fs\"]\n"
-	own := "pricing/rules.nomi:4:5: example.com/pricing reaches std::fs, and its own [capabilities.self] allows it only std::io\n" +
+	own := "pricing/rules.nomi:4:5: example.com/pricing has the effect std::fs, and its own [capabilities.self] allows it only std::io\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n"
-	fix := "pricing/rules.nomi:4:5: help: example.com/pricing declares less than its code reaches, and the fix is in that module: add \"std::fs\" to std under [capabilities.self] in pricing/nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code reaches std::fs in example.com/pricing here: `main` calls `load`"
+	fix := "pricing/rules.nomi:4:5: help: example.com/pricing declares fewer effects than its code has, and the fix is in that module: add \"std::fs\" to std under [capabilities.self] in pricing/nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`"
 	cases := []struct {
 		name, app, want string
 		own             string

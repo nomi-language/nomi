@@ -15,13 +15,13 @@ import (
 type DeclAt struct{ Line, Col int }
 
 // StdEffectCalls is, for a std module LoadEmbeddedStdlib loaded, the name
-// a call to each function the module declares is an outside call by, as
+// a call to each function the module declares is an effect call by, as
 // EffectCalls names a program's call to it and a capability list holds it
 // (`std::fs`), keyed by the function's position. A function a call to which
-// is no outside call is not in it.
+// is no effect call is not in it.
 //
 // A `host fn` that is an outside crossing (internal/stdlibbindings,
-// "Outside calls") is one. A function written in Nomi is one when the
+// "Effects and World") is one. A function written in Nomi is one when the
 // capability check's walk, started from that function, reaches an outside
 // crossing without leaving std (vm.StdEffectCrossings), so it
 // over-approximates as the check does. A generic function is walked from

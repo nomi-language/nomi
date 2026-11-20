@@ -23,20 +23,21 @@ var explanations = map[string]string{
 		"Or take the subtype as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
 		"`NonZeroInt.try_from(...)`, which answers a `Maybe`. A non-zero literal, and a value whose range rules zero out " +
 		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
-	"capability-not-allowed": "The project's nomi.toml lists what its program may reach (files, the network, " +
+	"capability-not-allowed": "The project's nomi.toml lists the effects its program may have (files, the network, " +
 		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes, Go bindings) in two tables. " +
-		"`[capabilities.self]` holds the calls written in the project's own files: `std` lists the std modules they may call " +
-		"(`std::fs`, as an import writes it), `std_in_tests` adds names for the calls the tests reach, and `go` and `go_in_tests` " +
+		"A function is pure, or it has effects; each effect is named by the std module the code called. " +
+		"`[capabilities.self]` holds the calls written in the project's own files: `std` lists the effects they may have, by std module " +
+		"(`std::fs`, as an import writes it), `std_in_tests` adds names for the effects only the tests have, and `go` and `go_in_tests` " +
 		"are true or false, whether its own code, or its tests, may bind Go. Under `[capabilities.self.modules]` an entry for one " +
 		"of the project's modules, keyed by the module as its own code imports it (`pricing`, `reports::daily`), lists the std " +
-		"modules that module's files may reach within `std`; an empty entry allows nothing, and `entries_required = true` under " +
+		"modules whose effects that module's files may have within `std`; an empty entry allows no effects, and `entries_required = true` under " +
 		"`[capabilities.self]` makes every module the program loads have one. `[capabilities.deps]` holds the calls written in the " +
-		"files of every module the project depends on: `std` is the most any dependency may reach, with `std_in_tests` for the " +
+		"files of every module the project depends on: `std` is the most effects any dependency may have, with `std_in_tests` for the " +
 		"tests, `go` and `go_in_tests` list the dependencies whose Go may run, by module path as go.mod writes it, and under " +
-		"`[capabilities.deps.modules]` a dependency's entry lists the std modules its own files may reach. `entries_required = true` " +
+		"`[capabilities.deps.modules]` a dependency's entry lists the effects its own files may have. `entries_required = true` " +
 		"makes every dependency have an entry, or a `[capabilities.self]` in its own nomi.toml. A table the project leaves out holds " +
 		"nothing. A dependency whose own nomi.toml has a `[capabilities.self]` is held to it too; a call over it is " +
-		"`capability-not-declared`. This call reaches a name the list the message names does not hold, or binds Go where that table " +
+		"`capability-not-declared`. This call has an effect the list the message names does not hold, or binds Go where that table " +
 		"does not let it. A call counts when anything can reach it from `main`, the boot, an exported function or a test, even if " +
 		"it never runs: a branch never taken, a function passed as a value and never called, any implementation of an interface " +
 		"function, any `Display` body when a value is displayed. The help's chain says why this one counts. Fix it one of three " +
@@ -48,15 +49,15 @@ var explanations = map[string]string{
 		"key), and what that list allows: std names, or for a Go " +
 		"binding the dependencies `[capabilities.deps]` lets bind Go. A Go program that embeds Nomi can hold it to lists of its own " +
 		"(`vmhost.WithCapabilities`, and `vmhost.WithGo` for Go bindings), which hold the whole program; a call over them says the " +
-		"host allows it, and the fix is the host's. `nomi capabilities` prints what the project's own code and each dependency " +
-		"reach, `--why <name>` each call that reaches a name, and `--write` writes the tightest tables the program passes.",
+		"host allows it, and the fix is the host's. `nomi capabilities` prints the effects the project's own code and each dependency " +
+		"have, `--why <name>` each call that has an effect, and `--write` writes the tightest tables the program passes.",
 	"capability-not-declared": "A module this project depends on has a `[capabilities.self]` table in its own nomi.toml: its " +
-		"`std` is the list of std calls the module declares for its own files, an entry under its own `[capabilities.self.modules]` " +
+		"`std` is the list of effects the module declares for its own files, an entry under its own `[capabilities.self.modules]` " +
 		"narrows that for one of its modules, and its `go = true` declares that it binds Go. The " +
 		"project's nomi.toml has a `[capabilities.deps]` table, so the module is held to what it declares, as well as to the " +
 		"project's `[capabilities.deps]` and its entry for the module under `[capabilities.deps.modules]`. This call, in the " +
-		"module's own files, reaches a name the module's own `std`, or its entry for the file's module, does not hold, or binds Go " +
-		"while its own `go` is not true: the module declares less than its code reaches. The fix is in that module: add the name to " +
+		"module's own files, has an effect the module's own `std`, or its entry for the file's module, does not hold, or binds Go " +
+		"while its own `go` is not true: the module declares fewer effects than its code has. The fix is in that module: add the name to " +
 		"`std` or to the entry, or set `go = true`, under `[capabilities.self]` in its nomi.toml, or remove the call. Nothing in the " +
 		"project's own tables can allow it, and the module's own `go` never allows what the project's `[capabilities.deps]` does " +
 		"not. When the project's tables do not allow the call either, the help says which. Only the module's own `std`, its " +

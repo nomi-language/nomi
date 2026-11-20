@@ -61,7 +61,7 @@ func TestModules_AddSaysWhatTheModuleReaches(t *testing.T) {
 		want    string
 	}{
 		{nil, "pg2", "added example.com/pg2 from ../pg2 (module pg2; import pg2)\n\nmodules\n  example.com/pg2\n    not imported yet"},
-		{[]string{"pure"}, "pure", "added example.com/pure from ../pure (module pure; import pure)\n\nmodules\n  example.com/pure\n    nothing"},
+		{[]string{"pure"}, "pure", "added example.com/pure from ../pure (module pure; import pure)\n\nmodules\n  example.com/pure\n    no effects"},
 		{[]string{"pure", "fetch"}, "fetch", "added example.com/fetch from ../fetch (module fetch; import fetch)\n\nmodules\n  example.com/fetch\n    std::fs"},
 		{[]string{"pure", "fetch", "pg"}, "pg", "added example.com/pg from ../pg (module pg; import pg)\n\nmodules\n  example.com/pg\n    binds Go"},
 	}
@@ -77,7 +77,7 @@ func TestModules_AddSaysWhatTheModuleReaches(t *testing.T) {
 	}
 	mustWrite(t, filepath.Join(app, "main.nomi"), reachMain("pure", "fetch")+"\nfn broken() -> Int\n    undefined_name\nend\n")
 	out := c.must(app, "add", "../fetch")
-	want := "added example.com/fetch from ../fetch (module fetch; import fetch)\ncould not work out what example.com/fetch reaches: main.nomi does not check: "
+	want := "added example.com/fetch from ../fetch (module fetch; import fetch)\ncould not work out the effects of example.com/fetch: main.nomi does not check: "
 	if !strings.HasPrefix(out, want) || strings.Count(out, "\n") != 1 || !strings.Contains(out, "undefined_name") {
 		t.Errorf("nomi add in a project that does not check printed\n%s\nwant a second line starting\n%s", out, want)
 	}
@@ -103,7 +103,7 @@ func TestModules_AddWritesTheModulesEntry(t *testing.T) {
 	mustWrite(t, filepath.Join(app, "main.nomi"), reachMain())
 	want := "added example.com/pure from ../pure (module pure; import pure)\n\nmodules\n  example.com/pure\n    not imported yet\n\n" +
 		"once a file imports it, entries_required needs its entry under [capabilities.deps.modules]; nomi capabilities --write writes it\n" +
-		"nomi.toml's [capabilities] tables allow every call the program reaches"
+		"nomi.toml's [capabilities] tables allow every effect the program has"
 	if out := c.must(app, "add", "../pure"); out != want {
 		t.Errorf("nomi add of a module nothing imports printed\n%s\nwant\n%s", out, want)
 	}
@@ -114,7 +114,7 @@ func TestModules_AddWritesTheModulesEntry(t *testing.T) {
 	mustWrite(t, filepath.Join(app, "main.nomi"), reachMain("fetch"))
 	want = "added example.com/fetch from ../fetch (module fetch; import fetch)\n\nmodules\n  example.com/fetch\n    std::fs\n\n" +
 		"wrote \"example.com/fetch\" = [\"std::fs\"] under [capabilities.deps.modules] in nomi.toml\n" +
-		"nomi.toml's [capabilities] tables allow every call the program reaches"
+		"nomi.toml's [capabilities] tables allow every effect the program has"
 	if out := c.must(app, "add", "../fetch"); out != want {
 		t.Errorf("nomi add of a module that reads files printed\n%s\nwant\n%s", out, want)
 	}
@@ -126,7 +126,7 @@ func TestModules_AddWritesTheModulesEntry(t *testing.T) {
 	want = "added example.com/pg2 from ../pg2 (module pg2; import pg2)\n\nmodules\n  example.com/pg2\n    binds Go\n\n" +
 		"wrote \"example.com/pg2\" = [] under [capabilities.deps.modules] in nomi.toml\n" +
 		"added \"example.com/pg2\" to go under [capabilities.deps] in nomi.toml, so its Go may run\n" +
-		"nomi.toml's [capabilities] tables allow every call the program reaches"
+		"nomi.toml's [capabilities] tables allow every effect the program has"
 	if out := c.must(app, "add", "--allow-go", "../pg2"); out != want {
 		t.Errorf("nomi add --allow-go printed\n%s\nwant\n%s", out, want)
 	}
@@ -186,7 +186,7 @@ func TestModules_UpdateSaysWhatChangedInTheReach(t *testing.T) {
 		"pub fn upper(s: String) -> String go gostrings.ToUpper\n\npub fn hello() -> String\n    _ = http.get(Url\"https://example.com/greeting\")\n    upper(\"hello\")\nend\n"))
 	publishFiles(t, c.proxy, "example.com/idle", "v1.1.0", idle("v1.1.0"))
 	want := "example.com/greet v1.0.0 -> v1.1.0\nexample.com/idle v1.0.0 -> v1.1.0\n\nmodules\n" +
-		"  example.com/greet\n    std::http\n    binds Go\n    now also reaches std::http\n    no longer reaches std::fs\n    now binds Go\n" +
+		"  example.com/greet\n    std::http\n    binds Go\n    now also has the effect std::http\n    no longer has the effect std::fs\n    now binds Go\n" +
 		"  example.com/idle\n    not imported yet\n\n" +
 		"nomi check refuses 2 calls under nomi.toml's [capabilities] tables; nomi capabilities says how they differ"
 	if out := c.must(app, "update"); out != want {

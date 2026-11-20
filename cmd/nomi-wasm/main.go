@@ -336,7 +336,7 @@ var reaches = map[string][]vmhost.ReachedCall{}
 // maxReaches is how many sources reaches keeps: more than a page's blocks.
 const maxReaches = 64
 
-// reachedOf is each outside call the program of src, a block, reaches,
+// reachedOf is each effect call the program of src, a block, reaches,
 // and each function that can reach one, with the line a hover there ends
 // with and the token the page marks (vmhost.ReachedMarked,
 // hoverdoc.AppendReach, hoverdoc.MarkReaching), as the language server

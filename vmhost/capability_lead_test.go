@@ -52,16 +52,16 @@ func TestCapabilityLead_TheProjectsLastStep(t *testing.T) {
 	}{{
 		name: "a direct call",
 		main: "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n",
-		want: []string{"app/main.nomi:7:14-7:24: your code reaches std::fs in example.com/pricing here: `main` calls `load`"},
+		want: []string{"app/main.nomi:7:14-7:24: your code has the effect std::fs in example.com/pricing here: `main` calls `load`"},
 	}, {
 		name: "two functions deep",
 		main: "import\n    std::io\n    pricing::rules\nend\n\nfn prices() -> String\n    rules.load(\"prices.txt\")\nend\n\n" +
 			"fn report() -> String\n    \"Prices: ${prices()}\"\nend\n\nfn main()\n    io.print(report())\nend\n",
-		want: []string{"app/main.nomi:7:5-7:15: your code reaches std::fs in example.com/pricing here: `prices` calls `load`"},
+		want: []string{"app/main.nomi:7:5-7:15: your code has the effect std::fs in example.com/pricing here: `prices` calls `load`"},
 	}, {
 		name: "a function value",
 		main: "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    read = rules.load\n    io.print(read(\"prices.txt\"))\nend\n",
-		want: []string{"app/main.nomi:7:17-7:17: your code reaches std::fs in example.com/pricing here: `main` uses `load` as a value, which counts whether or not it is called"},
+		want: []string{"app/main.nomi:7:17-7:17: your code has the effect std::fs in example.com/pricing here: `main` uses `load` as a value, which counts whether or not it is called"},
 	}}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -94,14 +94,14 @@ func TestCapabilityLead_SeveralCalls(t *testing.T) {
 		t.Fatalf("%d refusals; want one", len(refused.Diagnostics))
 	}
 	at := func(line int) string {
-		return fmt.Sprintf("app/main.nomi:%d:14-%d:24: your code reaches std::fs in example.com/pricing here: `main` calls `load`", line, line)
+		return fmt.Sprintf("app/main.nomi:%d:14-%d:24: your code has the effect std::fs in example.com/pricing here: `main` calls `load`", line, line)
 	}
 	want := []string{at(7), at(8), at(9)}
 	if got := leadsOf(refused.Diagnostics[0], dir); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("related locations:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 	text := strings.ReplaceAll(refused.Error(), dir+string(filepath.Separator), "")
-	note := "app/main.nomi:7:14: note: your code reaches std::fs in example.com/pricing here: `main` calls `load`; and 2 more places in your code; --all-calls lists them"
+	note := "app/main.nomi:7:14: note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`; and 2 more places in your code; --all-calls lists them"
 	if !strings.HasSuffix(text, "\n"+note) || strings.Count(text, "note:") != 1 {
 		t.Errorf("the text:\n%s\nwant one note, last:\n%s", text, note)
 	}

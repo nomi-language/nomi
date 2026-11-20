@@ -9,7 +9,7 @@ import (
 	"github.com/nomi-language/nomi/internal/suggest"
 )
 
-// Name is the name of an outside call whose code called the std module std
+// Name is the name of an effect whose code called the std module std
 // (as an import names it after `std::`, "" for none), whose crossing binds
 // the Go package goPath ("" when unknown or none), and whose crossing's key
 // is key, as a reader knows it (hostadapt.DisplayName).
@@ -23,7 +23,7 @@ func Name(std, goPath, key string) string {
 	return "host:" + key
 }
 
-// BindsGo reports whether name, an outside call's Name, is a `go` binding's.
+// BindsGo reports whether name, an effect's Name, is a `go` binding's.
 func BindsGo(name string) bool {
 	return strings.HasPrefix(name, "go:")
 }
@@ -53,8 +53,8 @@ func NameProblem(name, goFix string) string {
 // naming the nearest module; both are "" when it names one. The modules
 // are stdNames, which `go generate ./internal/stdlibadapters` writes from
 // std, so a runner that links no front end checks a name as nomi.toml's
-// lists are checked. A module none of whose functions reaches outside is
-// a name: allowing it allows nothing.
+// lists are checked. A module none of whose functions has an effect is a
+// name: allowing it allows nothing.
 func UnknownStdName(name string) (problem, hint string) {
 	if _, found := slices.BinarySearch(stdNames, name); found {
 		return "", ""
@@ -95,7 +95,7 @@ func ModuleProblem(path string) string {
 	return ""
 }
 
-// Allows reports whether an outside call named name, written in module's
+// Allows reports whether an effect named name, written in module's
 // files, is allowed by std, a list of std names, and goModules, the
 // modules whose code may bind Go: a Go binding when goModules holds its
 // module, any other call when std holds its name.
@@ -153,16 +153,30 @@ func CheckHostList(api, tables, goFix string, names []string, keys func() (map[s
 	return nil
 }
 
-// Message is the headline of a refusal: who reaches name ("this program
-// reaches"), and what holder's list ("the host", "nomi.toml") allows,
-// them naming who it allows it to (" it", " them", or ""): only the names
-// in allowed, or nothing.
+// Message is the headline of a refusal: who has the effect name (who is
+// the subject and its verb, "this program has", "its tests have"), and
+// what holder's list ("the host", "[capabilities.self]") allows, them
+// naming who it allows it to (" it", " them", or ""): only the names in
+// allowed, or no effects.
 func Message(who, name, holder, them string, allowed []string) string {
 	allows := fmt.Sprintf("%s allows%s only %s", holder, them, strings.Join(allowed, ", "))
 	if len(allowed) == 0 {
-		allows = fmt.Sprintf("%s allows%s nothing", holder, them)
+		allows = fmt.Sprintf("%s allows%s no effects", holder, them)
 	}
-	return fmt.Sprintf("%s %s, and %s", who, name, allows)
+	return fmt.Sprintf("%s %s, and %s", who, EffectList([]string{name}), allows)
+}
+
+// EffectList is names, each an effect's Name, as a sentence says them
+// after "has": "the effect std::fs", "the effects std::fs and std::io",
+// "the effects std::env, std::fs and std::io"; "no effects" for none.
+func EffectList(names []string) string {
+	switch len(names) {
+	case 0:
+		return "no effects"
+	case 1:
+		return "the effect " + names[0]
+	}
+	return "the effects " + strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
 // GoMessage is the headline of a refused Go binding: who ("lib.example/pg")
@@ -184,8 +198,8 @@ func GoFlagMessage(who, name, holder string) string {
 	return fmt.Sprintf("%s binds Go through %s, and %s does not let it bind Go", who, name, holder)
 }
 
-// Reached is one name code reaches outside the machine, as an editor's
-// hover says it (ReachedLine): Name, an outside call's name, and whether
+// Reached is one effect code has, as an editor's hover says it
+// (ReachedLine): Name, the effect's name, and whether
 // nomi.toml's capability tables allow it. In is where nomi.toml says so,
 // each as a phrase that follows "in", a table's name in backticks or "the
 // entry for `M`": every place that allows the call, none when no table
@@ -204,11 +218,11 @@ type Reached struct {
 }
 
 // ReachedLine is the one line of Markdown an editor's hover shows for r:
-// what it reaches, or for a Go binding that it binds Go, through which
+// the effect it has, or for a Go binding that it binds Go, through which
 // functions, and, when the program has capability tables (listed), whether
 // they allow it.
 func ReachedLine(r Reached, listed bool) string {
-	line := fmt.Sprintf("Reaches `%s`", r.Name)
+	line := fmt.Sprintf("Has effects: `%s`", r.Name)
 	if BindsGo(r.Name) {
 		line = fmt.Sprintf("Binds Go: `%s`", r.Name)
 	}
@@ -236,7 +250,8 @@ func ReachedLine(r Reached, listed bool) string {
 const functionReachShown = 4
 
 // FunctionReach is the Markdown a hover on a function, or on a call of
-// one, ends with, for the names in reached, which the function can reach.
+// one, ends with, for the names in reached, the effects the function can
+// have.
 // One name is said as ReachedLine says it. Several are kept short: each
 // name the lists refuse gets ReachedLine's sentence, since it says where
 // the call is and which list refuses it, the first four in name order and
@@ -264,9 +279,9 @@ func FunctionReach(reached []Reached, listed bool) string {
 		lines = append(lines, fmt.Sprintf("And %d more `nomi.toml` does not allow: %s.", len(refusedRest), strings.Join(refusedRest, ", ")))
 	}
 	if len(allowed) > 0 {
-		lead := "Reaches "
+		lead := "Has effects: "
 		if len(lines) > 0 {
-			lead = "Also reaches "
+			lead = "Also has effects: "
 		}
 		lines = append(lines, lead+strings.Join(allowed, ", ")+".")
 	}
@@ -280,8 +295,8 @@ const usesShown = 5
 // UsesLine is the line of Markdown a hover on a function, or on a call of
 // one, shows for the app fields it reads or replaces, fields, each as the
 // program writes it (`App.limit`), sorted: the first five by name, then a
-// count of the rest. It informs: an app field is an input, not an outside
-// call, and no capability list names one.
+// count of the rest. It informs: an app field is an input, not an effect,
+// and no capability list names one.
 func UsesLine(fields []string) string {
 	shown := fields[:min(len(fields), usesShown)]
 	line := "Uses `" + strings.Join(shown, "`, `") + "`"

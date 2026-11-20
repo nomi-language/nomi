@@ -43,14 +43,14 @@ import (
 // browser (internal/stdio's default_js.go), so `nomi build --web` notes that
 // a program uses files rather than refusing it (WebFilesNote).
 //
-// Outside calls.
+// Effects.
 //
 // EffectCalls answers a wider question than the classes: every call the
-// program reaches that acts on or reads from anything outside the machine
-// (internal/stdlibbindings package doc, "Outside calls"), output, the clock
-// and tasks included. The same reach walk finds them
-// (vm.ReachedEffects), from the roots Roots names: main and the boot,
-// the exported functions, or the test cases.
+// program reaches that has an effect a capability list names
+// (internal/stdlibbindings package doc, "Effects and World"), output, the
+// clock, tasks and state made in the machine included. The same reach
+// walk finds them (vm.ReachedEffects), from the roots Roots names: main
+// and the boot, the exported functions, or the test cases.
 //
 //   - A call is named by the std module the code outside std called, as an
 //     import spells it: `net.dial(...)` is `std::net`, though the crossing
@@ -417,13 +417,13 @@ func ClassDoing(class string) string {
 // initializer, a boot, a root or a test case (vm.EdgeKind).
 type Edge = vm.EdgeKind
 
-// ChainStep is one function on the way from a root to an outside call, and
+// ChainStep is one function on the way from a root to an effect call, and
 // the Edge that reached it.
 type ChainStep = vm.ChainStep
 
-// EffectCall is one outside call a program reaches: a call, in code outside
-// the standard library, that acts on or reads from something outside the
-// machine, through std or itself.
+// EffectCall is one effect a program has: a call, in code outside the
+// standard library, that has an effect a capability list names, through
+// std or itself.
 type EffectCall struct {
 	// Name is what the call is named by: the std module the code called,
 	// as an import names it (`std::fs`, `std::net` for `net.dial` though it
@@ -467,16 +467,16 @@ func (c EffectCall) ReachText() string {
 	return vm.ReachText(c.Chain, c.Edge, c.Callee)
 }
 
-// EffectCalls is every outside call the program reaches from the roots r
+// EffectCalls is every effect call the program reaches from the roots r
 // names, in position order: each crossing of a std host function or VM
-// intrinsic marked outside (internal/stdlibbindings, "Outside calls"), each
-// `go` binding, and the entry boot's Startup, which holds the environment
-// and the arguments. A call is named by the std module the program's or a
-// dependency's own code called, and charged to the module whose file holds
-// that call; a callback passed into std or into a dependency is the code
-// of the module that wrote it. Like the build's walk, it over-approximates
-// (vm.ReachedEffects), and each Chain says why a call counts. Call it
-// on a program that loads.
+// intrinsic that is neither pure nor held (internal/stdlibbindings,
+// "Effects and World"), each `go` binding, and the entry boot's Startup,
+// which holds the environment and the arguments. A call is named by the
+// std module the program's or a dependency's own code called, and charged
+// to the module whose file holds that call; a callback passed into std or
+// into a dependency is the code of the module that wrote it. Like the
+// build's walk, it over-approximates (vm.ReachedEffects), and each Chain
+// says why a call counts. Call it on a program that loads.
 func (p *Program) EffectCalls(r Roots) []EffectCall {
 	return p.walk(r).Calls
 }
@@ -518,7 +518,7 @@ func (p *Program) walk(r Roots) Walk {
 	return w
 }
 
-// CapabilityList is a list an outside call can be over (NotAllowed.List).
+// CapabilityList is a list an effect call can be over (NotAllowed.List).
 type CapabilityList string
 
 // The lists of nomi.toml's capability tables a call can be over.
@@ -543,7 +543,7 @@ const (
 	OverDeclared CapabilityList = "declared"
 )
 
-// NotAllowed is an outside call a program reaches that nomi.toml's
+// NotAllowed is an effect call a program reaches that nomi.toml's
 // capability tables, or the host's lists, do not allow.
 type NotAllowed struct {
 	EffectCall
@@ -586,7 +586,7 @@ type NotAllowed struct {
 	Tests bool
 }
 
-// EffectCallsNotAllowed is every outside call the program reaches from the
+// EffectCallsNotAllowed is every effect call the program reaches from the
 // roots r names (EffectCalls) that lists, with the program's dependencies'
 // own lists, does not allow, in the order EffectCalls answers them. A
 // call in the project's own files is held, when Self is not nil, by two
@@ -633,7 +633,7 @@ func notAllowedBy(calls []EffectCall, tests bool, lists *Capabilities, declared 
 	return out
 }
 
-// standing is how the lists stand on one outside call (standingsOf):
+// standing is how the lists stand on one effect call (standingsOf):
 // refused, with the NotAllowed that reports it, or allowed. in is where
 // the project's nomi.toml says so, as an editor's hover names it
 // (capability.ReachedLine): each table that allows the call, none when no
@@ -763,7 +763,7 @@ func standingsOf(calls []EffectCall, tests bool, lists *Capabilities, declared m
 	return out
 }
 
-// Walk is the outside calls one walk over a program reaches
+// Walk is the effect calls one walk over a program reaches
 // (EffectCalls): from main, the boot and the exported functions, or, with
 // Tests, from the test cases.
 type Walk struct {
@@ -873,7 +873,7 @@ func (p *Program) declaredLists(calls []EffectCall) map[string]*analysis.SelfCap
 	return out
 }
 
-// effectName is the name of an outside call (capability.Name): `std::`
+// effectName is the name of an effect call (capability.Name): `std::`
 // and its std module, or for a crossing no std module declares, `go:` and
 // the Go import path its declaration's `gopkg` names, read from the
 // declaring file. A crossing whose declaration binds no Go package is an

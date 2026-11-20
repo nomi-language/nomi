@@ -237,7 +237,7 @@
 // server's whole lowering when it wrote the record,
 // analyzedlowering.Kept). It does so with the record's texts too, lowering
 // the entry alone, since the program that links is what the walk for the
-// outside calls an editor's hover names reads. Another document takes its
+// effect calls an editor's hover names reads. Another document takes its
 // result from the record when the record lists it
 // ([DocumentManager.StoredLoweredClean]).
 //

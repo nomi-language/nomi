@@ -13,7 +13,7 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// outsideLines is each outside call p reaches from r as one line: its
+// outsideLines is each effect call p reaches from r as one line: its
 // name, the module charged ("program" for the program's own files), its
 // site, its callee, how the site reaches the callee, and the chain to the
 // function holding it, each step with the edge that reached it.
@@ -57,11 +57,11 @@ func checkEffects(t *testing.T, p *vmhost.Program, r vmhost.Roots, want ...strin
 	t.Helper()
 	got := outsideLines(p, r)
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Errorf("outside calls:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+		t.Errorf("effect calls:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
-// One program per kind of outside call, each reaching exactly it, named by
+// One program per kind of effect call, each reaching exactly it, named by
 // the std module the program called and charged to the program.
 func TestEffectCalls_EachKindOfOutsideCall(t *testing.T) {
 	cases := []struct {
@@ -395,7 +395,7 @@ end
 }
 
 // Every way the walk reaches a function is a kind of edge, and each one
-// shows on a chain: one program reaches an outside call through each kind,
+// shows on a chain: one program reaches an effect call through each kind,
 // with its tests for EdgeTest. A kind no chain shows, or a step with no
 // kind, fails here.
 func TestEffectCalls_EveryEdgeKindIsReported(t *testing.T) {
@@ -500,7 +500,7 @@ end
 	}
 }
 
-// A `go` binding is an outside call named by the Go package its `gopkg`
+// A `go` binding is an effect call named by the Go package its `gopkg`
 // imports, read from the declaring file; an embedder's own `host fn`, which
 // binds no Go package, is named by its key. The tables here stand in for
 // the FFI wrapper's and the embedder's, so no Go is built.

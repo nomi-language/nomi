@@ -17,21 +17,21 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// WHAT A PROJECT'S PROGRAMS REACH, IN ITS NOMI.TOML.
+// THE EFFECTS A PROJECT'S PROGRAMS HAVE, IN ITS NOMI.TOML.
 //
-// A name in nomi.toml's capability lists is answered from what the
-// programs `nomi check` checks in the project reach, worked out as `nomi
-// capabilities` works it out (frontend.CheckedFiles, vmhost.ReachedAll):
+// A name in nomi.toml's capability lists is answered from the effects the
+// programs `nomi check` checks in the project have, worked out as `nomi
+// capabilities` works them out (frontend.CheckedFiles, vmhost.ReachedAll):
 // from the Nomi files as they are on disk, with the editor's text of
 // nomi.toml. Hover on a std name shows the calls that need it, as `nomi
 // capabilities --why` prints them, and references answer those calls.
-// A std name that nothing a list holds reaches, the name `nomi
+// A std name that nothing a list holds has, the name `nomi
 // capabilities --check` reports unused (vmhost.HeldChanges), is a hint at
 // the name in each open nomi.toml, with a fix that takes it out
 // (unusedHints). The answer is worked out once per project and kept until
 // a nomi.toml or a Nomi file changes (projectReaches.changed), which
 // publishes the hints again (reachChanged). A project with a program that
-// does not check has no answer, since what it reaches is unknown, and no
+// does not check has no answer, since its effects are unknown, and no
 // hints.
 
 // reachChanged drops what the projects' programs reach (projectReaches)
@@ -101,7 +101,7 @@ func unusedSource(uri string) string { return "unused " + uri }
 // (unusedHints), unless a later refresh, seq being this one's, or a close
 // came first.
 func (s *Server) publishUnused(uri string, seq int) {
-	defer recoverPanic("publishing what nothing reaches in "+uri, nil)
+	defer recoverPanic("publishing the unused names in "+uri, nil)
 	r := s.reaches.of(filepath.Dir(uriToPath(uri)))
 	text, _ := s.contentForURI(protocol.DocumentUri(uri))
 	diags, fixes := unusedHints(r, uriToPath(uri), text)
@@ -202,7 +202,7 @@ func unusedName(lists, tight *vmhost.Capabilities, c analysis.CapabilityChange) 
 			*inTests = append(*inTests, c.Name)
 			title = fmt.Sprintf("Move %s to std_in_tests", c.Name)
 		}
-		message = fmt.Sprintf("only the tests reach %s, which std_in_tests is for", c.Name)
+		message = fmt.Sprintf("only the tests have the effect %s, which std_in_tests is for", c.Name)
 	default:
 		*std = without(*std)
 	}
@@ -357,13 +357,13 @@ func isStdList(list string) bool {
 const maxHoverCalls = 10
 
 // nameHover is what a hover on the std name in list (module's entry for a
-// table of entries) says, r being what the project's programs reach: the
-// calls that need it there, as `nomi capabilities --why` prints them, at
-// most maxHoverCalls; that nothing there reaches it; or, for no r, that
-// what reaches it is not known.
+// table of entries) says, r being the effects the project's programs have:
+// the calls that need it there, as `nomi capabilities --why` prints them, at
+// most maxHoverCalls; that nothing there has it; or, for no r, that which
+// code has it is not known.
 func nameHover(r *vmhost.Reach, list, module, name string) string {
 	if r == nil {
-		return fmt.Sprintf("What reaches `%s` is known once every program of this project checks.", name)
+		return fmt.Sprintf("Which code has the effect `%s` is known once every program of this project checks.", name)
 	}
 	calls := neededBy(r, list, module, name)
 	if len(calls) == 0 {
@@ -376,13 +376,13 @@ func nameHover(r *vmhost.Reach, list, module, name string) string {
 }
 
 // moduleHover is what a hover on module, a key of list's entries (a
-// dependency's path, or a module of the project), says, r being what the
-// project's programs reach: what the module's own files reach, as `nomi
-// add` prints it (vmhost.WriteModuleReach), or that no program imports it
-// yet; for no r, that what it reaches is not known.
+// dependency's path, or a module of the project), says, r being the
+// effects the project's programs have: the effects the module's own files have, as
+// `nomi add` prints them (vmhost.WriteModuleReach), or that no program
+// imports it yet; for no r, that its effects are not known.
 func moduleHover(r *vmhost.Reach, list, module string) string {
 	if r == nil {
-		return fmt.Sprintf("What `%s` reaches is known once every program of this project checks.", module)
+		return fmt.Sprintf("The effects of `%s` are known once every program of this project checks.", module)
 	}
 	var b strings.Builder
 	b.WriteString(module + "\n")
@@ -395,8 +395,8 @@ func moduleHover(r *vmhost.Reach, list, module string) string {
 	return "```text\n" + b.String() + "```"
 }
 
-// neededBy is each call r reaches that reaches name and that list holds
-// (Reach.Why): a call in the project's own files for [capabilities.self]'s
+// neededBy is each call r reaches that has the effect name and that list
+// holds (Reach.Why): a call in the project's own files for [capabilities.self]'s
 // lists, in a dependency's for [capabilities.deps]', and in module's for
 // its entry under [capabilities.self.modules] or
 // [capabilities.deps.modules].
@@ -431,14 +431,14 @@ func neededBy(r *vmhost.Reach, list, module, name string) []vmhost.WhyCall {
 	return out
 }
 
-// nothingReaches says that no call list holds reaches name (neededBy),
-// naming the code list holds.
+// nothingReaches says that no call list holds has the effect name
+// (neededBy), naming the code list holds.
 func nothingReaches(list, module, name string) string {
 	switch list {
 	case analysis.ListSelfStd, analysis.ListSelfStdInTests:
-		return fmt.Sprintf("nothing in this module's own code reaches %s", name)
+		return fmt.Sprintf("nothing in this module's own code has the effect %s", name)
 	case analysis.ListSelfModules, analysis.ListDepsModules:
-		return fmt.Sprintf("nothing in %s reaches %s", module, name)
+		return fmt.Sprintf("nothing in %s has the effect %s", module, name)
 	}
-	return fmt.Sprintf("no dependency reaches %s", name)
+	return fmt.Sprintf("no dependency has the effect %s", name)
 }

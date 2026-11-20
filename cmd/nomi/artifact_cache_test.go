@@ -947,7 +947,7 @@ func TestCapabilities_TheCacheAnswersForTheListsItWasKeptUnder(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = []\nstd_in_tests = [\"std::fs\"]\n")
 	for _, cmd := range []string{"run", "check"} {
 		r := runNomiIn(t, dir, cache, cmd, "main.nomi")
-		if r.exit != 1 || r.stdout != "" || !strings.Contains(r.stderr, "error: this module's own code reaches std::io, and [capabilities.self] allows it nothing") {
+		if r.exit != 1 || r.stdout != "" || !strings.Contains(r.stderr, "error: this module's own code has the effect std::io, and [capabilities.self] allows it no effects") {
 			t.Errorf("nomi %s with io taken out of the list:\n%s\ncache: %v", cmd, r, r.report)
 		}
 	}
@@ -966,7 +966,7 @@ func TestCapabilities_TheCacheAnswersForTheListsItWasKeptUnder(t *testing.T) {
 		if r.exit != 1 || r.stdout != "" || !strings.HasPrefix(r.stderr, capabilityRefusal) {
 			t.Errorf("nomi %s after a body edit reads a file:\n%s\ncache: %v", cmd, r, r.report)
 		}
-		if i == 0 && !strings.Contains(strings.Join(r.report, "\n"), "not relinked: nomi.toml's [capabilities] lists do not allow what the program reaches") {
+		if i == 0 && !strings.Contains(strings.Join(r.report, "\n"), "not relinked: nomi.toml's [capabilities] lists do not allow the effects the program has") {
 			t.Errorf("the edit was not refused a relink for the lists: %v", r.report)
 		}
 	}

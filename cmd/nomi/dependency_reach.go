@@ -1,12 +1,12 @@
 package main
 
 // What `nomi add` and `nomi update` say about a dependency they change:
-// what its own files reach outside the machine, in the words `nomi
-// capabilities` prints under deps' modules (vmhost.WriteModuleReach), and, when
-// nomi.toml has [capabilities] tables, whether nomi check passes them. The
-// reach is the check's (reachOf, vmhost.Reached), worked out over the
-// project before and after the change, so a module is charged for what it
-// reaches in this program and nothing else.
+// the effects its own files have, in the words `nomi capabilities` prints
+// under deps' modules (vmhost.WriteModuleReach), and, when nomi.toml has
+// [capabilities] tables, whether nomi check passes them. The effects are
+// the check's (reachOf, vmhost.Reached), worked out over the project
+// before and after the change, so a module is charged for the effects it
+// has in this program and nothing else.
 
 import (
 	"fmt"
@@ -36,7 +36,7 @@ func (d *dependencyReach) reachAfter() {
 }
 
 // nomiModules is which of paths are Nomi modules (a nomi.toml at their
-// root), whose own files can reach anything; a Go module's code is only
+// root), whose own files can have any effect; a Go module's code is only
 // what a binding reaches, charged to the module that binds it.
 func nomiModules(root string, paths []string) []string {
 	g, err := modcache.Walk(root, cachedModule)
@@ -52,7 +52,7 @@ func nomiModules(root string, paths []string) []string {
 	return out
 }
 
-// write prints what each of modules reaches, under modules, and how the
+// write prints the effects each of modules has, under modules, and how the
 // update changed it when the reach before is known: a module the program
 // does not load is not imported yet. Then, when nomi.toml has tables,
 // what they need and whether nomi check passes them (writeTableNote).
@@ -67,7 +67,7 @@ func (d *dependencyReach) write(w io.Writer, modules []string, table func(*vmhos
 			what = "the updated modules"
 		}
 		why, _, _ := strings.Cut(strings.TrimSpace(d.failed.Error()), "\n")
-		fmt.Fprintf(w, "could not work out what %s reaches: %s\n", what, why)
+		fmt.Fprintf(w, "could not work out the effects of %s: %s\n", what, why)
 		return
 	}
 	now := reachesByPath(d.after)
@@ -110,20 +110,20 @@ func reachesByPath(r *vmhost.Reach) map[string]vmhost.ModuleReach {
 	return out
 }
 
-// writeReachChange prints how a module's reach went from old to u: each
-// std name it now also reaches and no longer reaches, and whether it now
+// writeReachChange prints how a module's effects went from old to u: each
+// std name it now also has and no longer has, and whether it now
 // binds Go or no longer does, or that nothing changed.
 func writeReachChange(w io.Writer, old, u vmhost.ModuleReach) {
 	changed := false
 	for _, n := range u.Std {
 		if !slices.Contains(old.Std, n) {
-			fmt.Fprintf(w, "    now also reaches %s\n", n)
+			fmt.Fprintf(w, "    now also has the effect %s\n", n)
 			changed = true
 		}
 	}
 	for _, n := range old.Std {
 		if !slices.Contains(u.Std, n) {
-			fmt.Fprintf(w, "    no longer reaches %s\n", n)
+			fmt.Fprintf(w, "    no longer has the effect %s\n", n)
 			changed = true
 		}
 	}
@@ -138,7 +138,7 @@ func writeReachChange(w io.Writer, old, u vmhost.ModuleReach) {
 }
 
 // writeTableNote prints whether lists, nomi.toml's tables, allow every
-// call r reaches, or how many nomi check refuses. A list entry the check
+// effect r has, or how many calls nomi check refuses. A list entry the check
 // refuses on its own, such as a dependency entries_required finds with no
 // entry, is the check's to report.
 func writeTableNote(w io.Writer, r *vmhost.Reach, lists *vmhost.Capabilities) {
@@ -146,7 +146,7 @@ func writeTableNote(w io.Writer, r *vmhost.Reach, lists *vmhost.Capabilities) {
 		fmt.Fprintf(w, "nomi check refuses %s under nomi.toml's [capabilities] tables; nomi capabilities says how they differ\n", calls(refused))
 		return
 	}
-	fmt.Fprintln(w, "nomi.toml's [capabilities] tables allow every call the program reaches")
+	fmt.Fprintln(w, "nomi.toml's [capabilities] tables allow every effect the program has")
 }
 
 // addToTable is what nomi add writes into nomi.toml's [capabilities.deps]

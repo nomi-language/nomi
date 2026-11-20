@@ -21,7 +21,7 @@
 // do not chain, are those of internal/token's precedence table.
 //
 // effect_table_test.go: docs/tooling.md's table of the std functions that
-// are outside calls is the one the binding rows, the VM's intrinsics and
+// have effects is the one the binding rows, the VM's intrinsics and
 // std/compiler's hosts give (vm.EffectCrossings).
 //
 // zed_highlights_test.go: Zed's highlights.scm is what

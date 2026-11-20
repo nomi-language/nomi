@@ -369,6 +369,13 @@
 // TestUnboundedCrossing_ReadsTheDeclarations hold the lookups to the
 // declarations.
 //
+// Effect is also the word a user reads: a function is pure, or it has
+// effects, and a capability list names the effects a program has
+// (effects.go), as an editor's hover and the stdlib reference say them.
+// An intrinsic's `world`, like a std row's World, is a build fact, never
+// shown as such: whether a crossing acts outside the machine, which
+// decides what a target can run and never what a list names.
+//
 // # The fault edge
 //
 // The fault edge is part of the representation (`internal/ir/fault.go`):
