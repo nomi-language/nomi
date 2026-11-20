@@ -455,8 +455,8 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 				return bl.variantValue(t, d, variant, nil, true)
 			}
 			// A bare payload-free prelude variant with no expected type
-			// (`None |> Debug.inspect()`) takes the checker's instance, or
-			// Unit's where nothing constrains it; see bareVariantOwnKind.
+			// (`None |> Debug.inspect()`) takes the instance the checker
+			// records for it; see bareVariantOwnKind.
 			if k, ok := bl.bareVariantOwnKind(t); ok {
 				return bl.preludeBareValue(t, k)
 			}
