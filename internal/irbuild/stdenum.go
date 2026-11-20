@@ -387,14 +387,11 @@ func (v *stdEnumVariantSpec) payloadKind(defs []*typeDef) kind {
 // declaredShapeOK reports whether std's declared payload ANNOTATION is the type
 // payloadKind produces.
 //
-// Deliberately NOT routed through stdTypeKind, which is how
-// stdStructSpec.matches checks a field, and the asymmetry is forced rather than
-// chosen: stdTypeKind resolves a name through `stdAnchors`, and validating
-// `Json.Arr List<Json>` needs the `Json` anchor that this very check is what
-// builds. So the annotation is compared STRUCTURALLY. That is no weaker for the
-// purpose — a widened `List<String>` fails on the element name exactly as it
-// would fail on an interned kind — and it is self-contained, which breaks the
-// cycle honestly instead of by ordering luck.
+// Not routed through stdTypeKind: that resolves a name through `stdAnchors`,
+// and validating `Json.Arr List<Json>` needs the `Json` anchor that this very
+// check is what builds. So the annotation is compared STRUCTURALLY, as
+// stdStructSpec.mismatch compares a field. A widened `List<String>` fails on
+// the element name exactly as it would fail on an interned kind.
 //
 // The element type's name is DERIVED from the row `ref` names rather than retyped
 // beside it, so a renamed row fails here instead of anchoring against a stale
@@ -1345,7 +1342,7 @@ func (s *stdEnumSpec) matches(decl *ast.EnumDef) bool {
 	if len(decl.TypeParams) > 0 || len(decl.WhereClauses) > 0 {
 		return false
 	}
-	// An attached `//!` test is not checked: see stdStructSpec.matches.
+	// An attached `//!` test is not checked: see stdStructSpec.mismatch.
 	for _, dec := range decl.Decorators {
 		// `derive` is the one decorator that is not a gap: std/comparable
 		// carries `derive Display for Ordering`, which the analyzer also

@@ -2598,9 +2598,9 @@ func (a stdAnchors) forSynthesized() stdAnchors {
 // signature position then refuses.
 //
 // stdIfaceAnchorsWith is filled LAST because a stdlib interface's METHOD
-// signatures name every other family. The struct family resolves its own FIELD
-// annotations too, but against the DECLARING module rather than this one — see
-// stdStructValidated — so it needs nothing from here.
+// signatures name every other family. The struct family holds its FIELD
+// annotations to their spellings in the DECLARING module (stdStructValidated),
+// so it needs nothing from here.
 func stdAnchorsOf(fa *analysis.FileAnalysis) stdAnchors {
 	a := stdBaseAnchors(fa)
 	a.fa = fa

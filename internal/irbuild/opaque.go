@@ -331,7 +331,7 @@ func (s *opaqueSpec) matches(decl *ast.TypeDef, inner analysis.Type) bool {
 	if decl.Name != s.nomi || s.form != want || !decl.Public {
 		return false
 	}
-	// An attached `//!` test is not checked: see stdStructSpec.matches.
+	// An attached `//!` test is not checked: see stdStructSpec.mismatch.
 	for _, dec := range decl.Decorators {
 		// `derive` is the one decorator that is not a gap. std/duration carries
 		// three (`derive Equatable / Hashable / Comparable for Duration`), each

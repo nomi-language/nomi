@@ -247,7 +247,7 @@ func (s *stdGenHostSpec) matches(decl *ast.ExternType) bool {
 	if decl.ForeignAlias != "" || decl.ForeignName != "" {
 		return false
 	}
-	// An attached `//!` test is not checked: see stdStructSpec.matches.
+	// An attached `//!` test is not checked: see stdStructSpec.mismatch.
 	for _, dec := range decl.Decorators {
 		if dec.Name != "derive" {
 			return false
@@ -661,7 +661,7 @@ func (s *stdMarkerSpec) matches(decl *ast.TypeDef) bool {
 	if decl.InnerTypeExpr != nil {
 		return false
 	}
-	// An attached `//!` test is not checked: see stdStructSpec.matches.
+	// An attached `//!` test is not checked: see stdStructSpec.mismatch.
 	for _, dec := range decl.Decorators {
 		if dec.Name != "derive" {
 			return false

@@ -476,7 +476,7 @@ func stdImporterOf(fa *analysis.FileAnalysis, sym *analysis.Symbol) string {
 // detect: a shape drift is a wrong answer, not a refusal.
 //
 // An attached `//!` test is deliberately NOT a disqualifier — see
-// stdStructSpec.matches.
+// stdStructSpec.mismatch.
 func (s *stdIfaceSpec) matches(decl *ast.InterfaceDef, anchors stdAnchors) bool {
 	switch {
 	case decl.Name != s.nomi, !decl.Public:
