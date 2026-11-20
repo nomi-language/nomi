@@ -133,6 +133,7 @@ func TestFunctionReach_OwnFunctions(t *testing.T) {
 	}
 	refusedFs := "`nomi.toml` does not allow in `[capabilities.self]`."
 	allowedIo := "Reaches `std::io`, which `nomi.toml` allows in `[capabilities.self]`."
+	alsoIo := "Also reaches `std::io`."
 	for _, tc := range []struct {
 		name, needle string
 		nth          int
@@ -141,13 +142,13 @@ func TestFunctionReach_OwnFunctions(t *testing.T) {
 		{"a call two calls above the outside call", "load_config()", 1, []string{"Reaches `std::fs` through `read_settings`, which " + refusedFs}},
 		{"the declaration's name", "load_config", 0, []string{"Reaches `std::fs` through `read_settings`, which " + refusedFs}},
 		{"the function that makes the call", "read_settings(path", 0, []string{"Reaches `std::fs`, which " + refusedFs}},
-		{"two modules, the refused first", "report(text", 0, []string{"Reaches `std::fs` through `load_config`, `read_settings`, which " + refusedFs, allowedIo}},
-		{"a call of a function of two modules", "report(\"", 0, []string{"Reaches `std::fs` through `load_config`, `read_settings`, which " + refusedFs, allowedIo}},
+		{"two modules, the refused first", "report(text", 0, []string{"Reaches `std::fs` through `load_config`, `read_settings`, which " + refusedFs, alsoIo}},
+		{"a call of a function of two modules", "report(\"", 0, []string{"Reaches `std::fs` through `load_config`, `read_settings`, which " + refusedFs, alsoIo}},
 		{"a pure function", "double(n", 0, nil},
 		{"a call of a pure function", "double(2", 0, nil},
-		{"a generic function's declaration holds every instance's", "shout<T>", 0, []string{"Reaches `std::fs` through `*`, `read_settings`, which " + refusedFs, allowedIo}},
+		{"a generic function's declaration holds every instance's", "shout<T>", 0, []string{"Reaches `std::fs` through `*`, `read_settings`, which " + refusedFs, alsoIo}},
 		{"a generic function's call of one instance", "shout(1)", 0, []string{allowedIo}},
-		{"a generic function's call of another", "shout(File", 0, []string{"Reaches `std::fs` through `*`, `read_settings`, which " + refusedFs, allowedIo}},
+		{"a generic function's call of another", "shout(File", 0, []string{"Reaches `std::fs` through `*`, `read_settings`, which " + refusedFs, alsoIo}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := hoverReach(t, p, dir, "main.nomi", tc.needle, tc.nth); !slices.EqualFunc(got, tc.want, linesMatch) {

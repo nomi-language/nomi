@@ -102,11 +102,18 @@ func TestFunctionReach(t *testing.T) {
 		{Name: "std::net", Allowed: true},
 	}
 	want := "Reaches `std::fs` through `load`, `read`, which `nomi.toml` does not allow in `[capabilities.self]`.\n\n" +
-		"Reaches `std::env`, which no table in `nomi.toml` holds.\n\n" +
-		"Reaches `std::io`, which no table in `nomi.toml` holds.\n\n" +
-		"Reaches `std::net`, which no table in `nomi.toml` holds.\n\n" +
-		"And 2 more: `std::random`, `std::time`."
+		"Also reaches `std::env`, `std::io`, `std::net`, `std::random`, `std::time`."
 	if got := FunctionReach(several, true); got != want {
 		t.Errorf("FunctionReach of six names =\n%s\nwant\n%s", got, want)
+	}
+	allowed := []Reached{
+		{Name: "std::io", Allowed: true, In: self},
+		{Name: "std::fs", Through: []string{"footer"}, Allowed: true, In: self},
+	}
+	if got, want := FunctionReach(allowed, true), "Reaches `std::fs`, `std::io`."; got != want {
+		t.Errorf("FunctionReach of two allowed names = %q, want %q", got, want)
+	}
+	if got, want := FunctionReach(several, false), "Reaches `std::env`, `std::fs`, `std::io`, `std::net`, `std::random`, `std::time`."; got != want {
+		t.Errorf("FunctionReach with no list = %q, want %q", got, want)
 	}
 }

@@ -231,36 +231,44 @@ func ReachedLine(r Reached, listed bool) string {
 	return line + "."
 }
 
-// functionReachShown is how many names FunctionReach gives a line of
-// their own.
+// functionReachShown is how many refused names FunctionReach gives a line
+// of their own.
 const functionReachShown = 4
 
 // FunctionReach is the Markdown a hover on a function, or on a call of
-// one, ends with: each name in reached, which the function can reach, as
-// ReachedLine says it, the refused names first and then in name order,
-// each a paragraph, and past the first four one line naming the rest.
-// listed is ReachedLine's.
+// one, ends with, for the names in reached, which the function can reach.
+// One name is said as ReachedLine says it. Several are kept short: each
+// name the lists refuse gets ReachedLine's sentence, since it says where
+// the call is and which list refuses it, the first four in name order and
+// then one line naming the rest; the names the lists allow, or no list
+// holds, follow in one line by name alone. `nomi capabilities --why` has
+// the way to each. listed is ReachedLine's.
 func FunctionReach(reached []Reached, listed bool) string {
-	sorted := slices.Clone(reached)
-	slices.SortStableFunc(sorted, func(a, b Reached) int {
-		if a.Allowed != b.Allowed {
-			if !a.Allowed {
-				return -1
-			}
-			return 1
-		}
-		return strings.Compare(a.Name, b.Name)
-	})
-	var lines, rest []string
-	for i, r := range sorted {
-		if i >= functionReachShown {
-			rest = append(rest, "`"+r.Name+"`")
-			continue
-		}
-		lines = append(lines, ReachedLine(r, listed))
+	if len(reached) == 1 {
+		return ReachedLine(reached[0], listed)
 	}
-	if len(rest) > 0 {
-		lines = append(lines, fmt.Sprintf("And %d more: %s.", len(rest), strings.Join(rest, ", ")))
+	sorted := slices.Clone(reached)
+	slices.SortStableFunc(sorted, func(a, b Reached) int { return strings.Compare(a.Name, b.Name) })
+	var lines, refusedRest, allowed []string
+	for _, r := range sorted {
+		switch {
+		case r.Allowed || !listed:
+			allowed = append(allowed, "`"+r.Name+"`")
+		case len(lines) < functionReachShown:
+			lines = append(lines, ReachedLine(r, listed))
+		default:
+			refusedRest = append(refusedRest, "`"+r.Name+"`")
+		}
+	}
+	if len(refusedRest) > 0 {
+		lines = append(lines, fmt.Sprintf("And %d more `nomi.toml` does not allow: %s.", len(refusedRest), strings.Join(refusedRest, ", ")))
+	}
+	if len(allowed) > 0 {
+		lead := "Reaches "
+		if len(lines) > 0 {
+			lead = "Also reaches "
+		}
+		lines = append(lines, lead+strings.Join(allowed, ", ")+".")
 	}
 	return strings.Join(lines, "\n\n")
 }

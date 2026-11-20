@@ -152,9 +152,10 @@
 // no call, a `go` binding's declaration, is a point, which the token
 // starting there shows. The same walk says what each function of the
 // program and its dependencies can reach (vm.OutsideWalk.Reaches, vmhost's
-// reachedFuncs): its name, and each call of it outside std, has one line
-// per name it can reach, through the functions on the way, the refused
-// first and four at most (capability.FunctionReach); a generic function's
+// reachedFuncs): its name, and each call of it outside std, says the one
+// name it can reach in full, through the functions on the way, or of
+// several each refused one in full, four at most, and the rest in one
+// line by name (capability.FunctionReach); a generic function's
 // name holds what any of its instances can reach, and a function that
 // reaches nothing, or that the walk never reaches, has none. A call in a
 // file whose syntax the lowered program does not hold, as in a lowering
