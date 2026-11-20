@@ -103,7 +103,11 @@
 //
 // `Response.redirect` and `Response.content` run Go's `Redirect` and
 // `ServeContent` on a recorder; `http.serve_file` reads through std/fs and
-// hands the bytes to `ServeContent`. Cookies cross as field lists; a
+// hands the bytes to `ServeContent`. Go's Header is a map, so every header
+// list that crosses to Nomi (a response, a request, a recorder's, a
+// multipart part's) is sorted by name, each name's values in order
+// (`flatHeader`), and the same header always crosses as the same list,
+// in the order Header.Write sends. Cookies cross as field lists; a
 // `CookieJar` is Go's cookiejar (rt.HTTPJar). `Headers.write_to`
 // (`Header.WriteSubset`), `Protocol.parse` (`ParseHTTPVersion`),
 // `Request.basic_auth` and `Request.add_cookie` cross as plain strings. A
@@ -111,6 +115,13 @@
 // `encode_multipart`) over bytes already read; `Body.Multipart`'s boundary
 // is a digest of its parts, so the separately computed `Content-Type` and
 // bytes agree.
+//
+// A date is GMT whatever zone it names (RFC 9110 section 5.6.7, RFC
+// 6265 section 5.1.1). Go's time.Parse reads an abbreviation such as EST
+// against the process's zone, so no date here goes through it with
+// time.Local: `parse_time` and a cookie's Expires are read in UTC by
+// `gmtDate`, and `answer_content` rewrites the `If-*` dates of its
+// request as IMF-fixdates before `ServeContent` reads them.
 //
 // # Body limits
 //

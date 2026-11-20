@@ -10,8 +10,9 @@ package irbuild
 // writes the `Result` to its destination.
 //
 // The call is the one the checker recorded as std/testing's `check`
-// (isTestingCheck): `testing.check(e)` with `testing` the module, or a name
-// a selective import bound to the function (`import std::testing.{check as
+// (isTestingCheck): `q.check(e)` with q the module std/testing by any name
+// (`testing`, or `t` after `import std::testing as t`), or a name a
+// selective import bound to the function (`import std::testing.{check as
 // verify}`). Either way it takes one positional argument.
 //
 // The subject may be a Bool, a `Maybe`/`Result` (judged by shape in the VM)
@@ -55,9 +56,10 @@ func (bl *irScalarBuilder) testingCheckCall(t *ast.Call) bool {
 // call, is std/testing's `check`: the function itself, which a selective
 // import's name calls (`check(e)`, `verify(e)` after `import
 // std::testing.{check as verify}`), or the keyword form the checker types
-// `testing.check(e)` as where `testing` is the module, whose reference is
+// `q.check(e)` as where q is the module std/testing, whose reference is
 // the `check` assertion (checkTestingCheckCall). A binding named `testing`
-// whose `check` field the call reads is a value callee, and neither.
+// whose `check` field the call reads is a value callee, and a project
+// module named `testing` is its own, and neither.
 func isTestingCheck(c analysis.Callee) bool {
 	if c.Std == testingCheck {
 		return true
