@@ -286,9 +286,7 @@
 // be the record's `Callee.Impl`), and a plan that dispatches where it
 // runs only for a record with no impl (`verifyDispatched`). A call of an
 // instance of a generic std function is held by the template the
-// instance is built from (`stdInstCallAt`). An interpolation hole that
-// calls an impl is held the same way to its record (`verifyImplUse`:
-// DisplayRender.Method).
+// instance is built from (`stdInstCallAt`).
 //
 // # Qualified calls from their records
 //
@@ -1353,7 +1351,7 @@
 // (`genericSubstKind`) and, where the entry that made the instance read
 // one, to the checker's type it stands for (`genericSubstType`). The
 // checker's type comes from the same record the kind is projected from:
-// `calleeTypedArgs` for a generic `fn` of this file or another, a generic
+// `calleeTypeArgs` for a generic `fn` of this file or another, a generic
 // impl function, a nested generic `fn`, the receiver of a type-qualified
 // call's instance and a std template called by name; `literalTypeArgs`,
 // `projectGenericInstance` and `templateInstanceOf` for a generic type's
@@ -1361,7 +1359,7 @@
 // block implements (`ifaceInstArgs`), which the std generic interface a
 // program's block binds into (`stdProgInst`) and a generic interface a
 // solved type names (`projectIfaceInst`) carry too; the call's
-// `calleeTypedArgs` for a generic callee's parameter default
+// `calleeTypeArgs` for a generic callee's parameter default
 // (`ifaceDefaultFrameAt`, `callFrameAt`, `fnSig.defaultTypes`). An entry that reads a kind
 // off something the checker typed reads the type at the same place: an
 // operand's type in ExprTypes (`operandCheckerType`) for a std container

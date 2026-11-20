@@ -72,13 +72,6 @@ func irNominalElemKind(k kind) bool {
 		(irRetainedStructKind(k.def) || (irRetainedEnumKind(k.def) && k.def.preludeOf == nil))
 }
 
-// listMake evaluates a spread tail first, then heads from left to right.
-// A plain literal leaves its last element inline; spread heads are forced.
-func (bl *irScalarBuilder) listMake(at ast.Node, items []ast.Node, tail ast.Node) (ir.Temp, kind, bool, bool) {
-	// kindInvalid: sentinel — no position's kind; the literal's record gives its kind.
-	return bl.listMakeOf(at, items, tail, kindInvalid)
-}
-
 // listMakeOf builds the list literal at, of the elements items and the
 // spread tail, at its kind (literalKind: its record, or want, the kind of
 // the position, where the builder made it): each element is lowered against
@@ -152,32 +145,6 @@ func (bl *irScalarBuilder) emptyLiteral(at ast.Node, shape spreadJoin, want kind
 			bl.g.nomiPath, line, col, bl.g.checkedKind(at).nomi(), want.nomi()))
 	}
 	return bl.emptyOf(at, k)
-}
-
-// emptyLiteralShape reports whether n is an empty collection literal
-// emptyLiteral builds, and of which collection: `[]`, `Set[]`, `Vector[]`
-// or `{}`, with no name or a shape head, as the checker decided the
-// bracket's collection (ast.ListLit.Kind).
-func emptyLiteralShape(n ast.Node) (spreadJoin, bool) {
-	switch t := n.(type) {
-	case *ast.ListLit:
-		if len(t.Items) != 0 || len(t.Spreads) != 0 || (t.TypeName != nil && !t.ShapeHead) {
-			return spreadJoin{}, false
-		}
-		switch t.Kind {
-		case ast.SeqVector:
-			return vectorSpreadJoin, true
-		case ast.SeqSet:
-			return setSpreadJoin, true
-		}
-		return listSpreadJoin, true
-	case *ast.MapLit:
-		if len(t.Entries) != 0 || len(t.Spreads) != 0 || t.TypeName != nil {
-			return spreadJoin{}, false
-		}
-		return mapSpreadJoin, true
-	}
-	return spreadJoin{}, false
 }
 
 // irSpreadTailKind is a list whose element has a stored value type: the VM's

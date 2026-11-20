@@ -54,17 +54,6 @@ func goldenRecord(t *testing.T, population, id string) (expectation.Case, bool) 
 	return goldenSet(t, population).Lookup(id)
 }
 
-func goldenMismatchText(want expectation.Case, text string, exit int) string {
-	switch {
-	case text != want.Transcript:
-		return fmt.Sprintf("output differs from the golden record (exit %d, golden %d)\n%s",
-			exit, want.Exit, expectation.LineDiff(want.Transcript, text))
-	case exit != want.Exit:
-		return fmt.Sprintf("exit status %d, golden %d", exit, want.Exit)
-	}
-	return ""
-}
-
 // THE IRBUILD POPULATION: golden outputs for every program this package's tests
 // compare the VM against, whether it is a fixture in the
 // repository or a program a test writes to a temp directory.

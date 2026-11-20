@@ -518,7 +518,7 @@ func (g *gen) implRecvTypeArgs(og *gen, ref ast.Node, ib *ast.ImplBlock, n int) 
 }
 
 // implRecvTypedArgs is implRecvTypeArgs with each argument the call
-// instantiated as the checker's type too (calleeTypedArgs); a concrete
+// instantiated as the checker's type too (calleeTypeArgs); a concrete
 // one the receiver writes has none.
 func (g *gen) implRecvTypedArgs(og *gen, ref ast.Node, ib *ast.ImplBlock, n int) ([]kind, []analysis.Type, bool) {
 	gt, ok := ib.Receiver.(*ast.GenericType)
@@ -530,7 +530,7 @@ func (g *gen) implRecvTypedArgs(og *gen, ref ast.Node, ib *ast.ImplBlock, n int)
 	var types []analysis.Type
 	for i, p := range gt.Params {
 		if i < len(names) && names[i] != "" {
-			ks, ts, ok := g.calleeTypedArgs(ref, names[i:i+1])
+			ks, ts, ok := g.calleeTypeArgs(ref, names[i:i+1])
 			if !ok {
 				return nil, nil, false
 			}

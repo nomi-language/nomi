@@ -578,12 +578,12 @@ std = ["std::io", "std::fs"]
 Buy milk.
 -->
 
-A project can limit each dependency too. Under `[capabilities.deps.modules]`
-a dependency's entry lists the effects that dependency's own files may have,
-and `entries_required = true` makes every dependency need one. Here `app`
-allows `receipts` to read files and allows `prices` no effects, since a
-module that prices things should only compute. This version of `prices`
-also reports each use to a server, so the program does not compile:
+A project can limit each dependency too. In the project's own `nomi.toml`,
+an entry under `[capabilities.deps.modules]` lists the effects a dependency's
+files may have, and `entries_required = true` makes the project write one
+for every dependency; the dependency itself declares nothing. Here `app`
+allows `receipts` to read files and `prices` no effects. This version of
+`prices` also reports each use to a server, so the program does not compile:
 
 ```nomi-run error
 // FILE: app/main.nomi

@@ -47,10 +47,10 @@
 # it alone, the list is rewritten from the profiles already there. With
 # NOMI_DECLINE_SUITES=<name,...> instead, only those suites run, and the sites
 # they execute become a; every other line is kept as it is.
-a	-	gen.calleeTypeArgsOf | false | sym.CallType != nil#1	calltypeargs.go:68	expect,irbuild	
-a	-	gen.calleeTypeArgsOf | false | !found#1	calltypeargs.go:70	expect,irbuild	
-a	-	gen.calleeTypeArgsOf | false | k != kindUnit && !irCallableValueKind(k)#1	calltypeargs.go:75	irbuild	
-b	-	gen.monoInstanceAt | false | why != "" ¦¦ inst == nil#1	calltypeargs.go:92	-	why is "generic instantiation depth" only for a type argument that grows on each recursive call, which the checker rejects ("instantiates `deep` at `T = (T, T)`, a type that grows on every recursive call ... (polymorphic recursion)"); "generic instantiation" needs a parameter kind outside the domain at type arguments calleeTypeArgs already held to irCallableValueKind
+a	-	gen.calleeTypeArgs | false | sym.CallType != nil#1	calltypeargs.go:53	expect,irbuild	
+a	-	gen.calleeTypeArgs | false | !found#1	calltypeargs.go:55	expect,irbuild	
+a	-	gen.calleeTypeArgs | false | k != kindUnit && !irCallableValueKind(k)#1	calltypeargs.go:60	irbuild	
+b	-	gen.monoInstanceAt | false | why != "" ¦¦ inst == nil#1	calltypeargs.go:77	-	why is "generic instantiation depth" only for a type argument that grows on each recursive call, which the checker rejects ("instantiates `deep` at `T = (T, T)`, a type that grows on every recursive call ... (polymorphic recursion)"); "generic instantiation" needs a parameter kind outside the domain at type arguments calleeTypeArgs already held to irCallableValueKind
 b	-	irScalarBuilder.captureFunc | note | "a capture the checker gave no function type"#1	capture.go:39	-	the checker types every capture it accepts as a function of its `&N`s; one with no type (nothing expected) is the error `cannot infer type for `&1``, and one with no `&N` is `a capture uses at least `&1``
 b	-	irScalarBuilder.captureFunc | note | "an `&N` past the arity the checker gave its capture"#1	capture.go:43	-	an `&N` past the expected arity is the checker's error ``Iter.map` passes one argument; `&2` names a second`
 b	-	irScalarBuilder.captureShapeCall | note | "capture_shape at a type that is not a regex capture type"#1	captureshape.go:40	-	the checker gives a `Regex<C>` value only a capture type as C, a literal's from its pattern or `List<Maybe<String>>` from `Regex.compile`, and std/strings calls `capture_shape` only at its `Regex<C>`'s C
@@ -316,13 +316,13 @@ b	-	irScalarBuilder.indirectCall | false | !irCallableValueKind(result) && resul
 b	-	irScalarBuilder.indirectCall | false | supplier == ir.NoTemp#1	irlambda.go:656	-	an omitted argument without a default is a checker error ("missing argument for parameter")
 b	-	irScalarBuilder.funcRef | note | "an iter-sensitive function passed where its break or continue cannot be caught: " + t.Nam…#1	irlambda.go:764	-	the checker admits an iter-sensitive function as a value only as an iteration function's callback argument, which typeQualCall and namedQualCall mark (markCtlRef) before it lowers; any other value use is the error "uses `continue`, so it can only be passed as an iteration callback itself"
 a	-	irScalarBuilder.lambdaResultKind | false | k == kindInvalid ¦¦ k == kindNever#1	irlambda.go:798	irbuild	
-d	domain	gen.irSpreadTailKind | false | k.tag != tagList ¦¦ k.comp == nil ¦¦ len(k.comp.parts) != 1#1	irlist.go:187	-	a List literal's kind is its record's List (literalKind); a record outside the stored types was not found
-a	-	gen.irSpreadTailKind | computed | return elem == kindUnit ¦¦ g.irValType(elem) != nil#1	irlist.go:190	irbuild	
-a	-	irScalarBuilder.convertTo | false | want.tag == tagFunc && have.tag == tagFunc#1	irlist.go:301	irbuild	
-a	-	irScalarBuilder.convertTo | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:309	irbuild	
-a	-	irScalarBuilder.convertTo | false | !rebuilt#1	irlist.go:316	vmhost,irbuild	
-a	-	irScalarBuilder.lowerTypedOperand | false | bl.g.dc.abandoned()#1	irlist.go:396	irbuild	
-a	-	irScalarBuilder.lowerItemsAt | false | !ok ¦¦ v == ir.NoTemp#1	irlist.go:536	irbuild	
+d	domain	gen.irSpreadTailKind | false | k.tag != tagList ¦¦ k.comp == nil ¦¦ len(k.comp.parts) != 1#1	irlist.go:154	-	a List literal's kind is its record's List (literalKind); a record outside the stored types was not found
+a	-	gen.irSpreadTailKind | computed | return elem == kindUnit ¦¦ g.irValType(elem) != nil#1	irlist.go:157	irbuild	
+a	-	irScalarBuilder.convertTo | false | want.tag == tagFunc && have.tag == tagFunc#1	irlist.go:268	irbuild	
+a	-	irScalarBuilder.convertTo | false | want.tag == tagSeq && want.comp != nil#1	irlist.go:276	irbuild	
+a	-	irScalarBuilder.convertTo | false | !rebuilt#1	irlist.go:283	vmhost,irbuild	
+a	-	irScalarBuilder.lowerTypedOperand | false | bl.g.dc.abandoned()#1	irlist.go:363	irbuild	
+a	-	irScalarBuilder.lowerItemsAt | false | !ok ¦¦ v == ir.NoTemp#1	irlist.go:503	irbuild	
 d	domain	irScalarBuilder.listCallPlan | note | "a List function without a retained typed list operand"#1	irlistops.go:39	-	needs a List.first/tail/concat operand with no stored type; lists of functions, existentials and Iters all have one (g5/l_list.nomi)
 d	instantiation	irScalarBuilder.listCallPlan | note | "a List function result outside the retained domain: " + result.nomi()#1	irlistops.go:71	-	listResultKind failing (no prelude Maybe, or Maybe not instantiated at the element) joined with a stored-type test the held result passes; the failure half is undecided. No program found that reaches this one
 d	invariant	irScalarBuilder.listCaseTest | false | !irCaseListKind(k)#1	irlistpattern.go:18	-	every caller holds k to irCaseListKind: patternTestNode passes a lowered List kind, which irCallableValueKind's List arms all satisfy, and a variant payload's List. nominalCaseTest passes a composite distinct's inner List, whose element nothing shown holds to irCallOperandKind; deciding it needs that shown for a lowerable distinct's inner

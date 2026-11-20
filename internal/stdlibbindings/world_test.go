@@ -49,10 +49,11 @@ func TestEveryUnboundedRowIsPure(t *testing.T) {
 // a capability class is Outside. Outside is its own fact, set on
 // the row: not derived from the class, and not from Pure.
 func TestEveryClassedRowIsOutside(t *testing.T) {
-	worlds := Worlds()
-	for name, class := range Classes() {
-		if !worlds[name] {
-			t.Errorf("%s has class %s and is not Outside", name, class)
+	for _, rows := range [][]Binding{Funcs(), RtFuncs()} {
+		for _, b := range rows {
+			if b.Class != "" && b.World != Outside {
+				t.Errorf("%s has class %s and is not Outside", b.Name, b.Class)
+			}
 		}
 	}
 }

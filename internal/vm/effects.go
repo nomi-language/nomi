@@ -189,7 +189,7 @@ func (m *Machine) listedCrossing(key string, other func(key string) (listed bool
 	if in, ok := m.hosts[key]; ok {
 		return !in.pure && !in.held, in.std
 	}
-	if _, known := stdlibadapters.World(key); known {
+	if stdlibadapters.Known(key) {
 		module, _, _ := strings.Cut(key, ".")
 		return !stdlibadapters.Pure(key) && !stdlibadapters.Held(key), stdImportName(module)
 	}

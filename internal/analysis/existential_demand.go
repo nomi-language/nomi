@@ -363,21 +363,6 @@ func (c *checker) reportOnce(line, col int, msg, hint string) {
 	c.report(TypeError{Line: line, Col: col, Message: msg}.WithHint(hint))
 }
 
-// mentionsInterface reports whether t holds a value of interface name
-// somewhere inside it (`List<Scale>`, `(Int, Scale)`).
-func mentionsInterface(t Type, name string) bool {
-	t = resolveTypeVar(t)
-	if at, ok := t.(*InterfaceType); ok && !at.DefaultSelf && at.Name == name {
-		return true
-	}
-	for _, a := range typeChildren(t) {
-		if mentionsInterface(a, name) {
-			return true
-		}
-	}
-	return false
-}
-
 // sameExistential reports whether t is the interface value type it, an
 // interface or a conjunction, and not a default's `self`.
 func sameExistential(t, it Type) bool {

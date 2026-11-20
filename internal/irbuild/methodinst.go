@@ -141,7 +141,7 @@ func (bl *irScalarBuilder) genericMethodItem(t *ast.Call, d *implDef, method str
 	if !ok {
 		return nil
 	}
-	args, types, ok := bl.g.calleeTypedArgs(t.Func, w.typeParamNames())
+	args, types, ok := bl.g.calleeTypeArgs(t.Func, w.typeParamNames())
 	if !ok {
 		return nil
 	}

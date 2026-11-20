@@ -4,7 +4,7 @@ package irbuild
 // forms with a lowering of their own: `[..xs, y]`, `[x, ..v, y]`,
 // `[..s, ..t]`, `{"a" => 1, ..m}`. The forms with one spread where it
 // shares the existing collection keep theirs: a list's spread written last
-// (`[x, ..xs]`, the elements consed onto it, listMake), a vector's at
+// (`[x, ..xs]`, the elements consed onto it, listMakeOf), a vector's at
 // either end (vectorUpdate), and a set's or map's written first
 // (`[..s, x]`, setUpdate; `{..m, k => v}`, mapUpdate).
 //

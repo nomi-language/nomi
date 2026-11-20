@@ -78,18 +78,6 @@ func docHasTypeErrorContaining(doc *analysis.Document, needle string) bool {
 	return false
 }
 
-func docHasParseErrorContaining(doc *analysis.Document, needle string) bool {
-	if doc == nil {
-		return false
-	}
-	for _, e := range doc.Errors {
-		if strings.Contains(e.Message, needle) {
-			return true
-		}
-	}
-	return false
-}
-
 // TestDocumentManager_TypeLevelCycleAcrossFiles verifies that the
 // DocumentManager (which routes through BuildProject) tolerates
 // mutually recursive type definitions across files: type A in a.nomi

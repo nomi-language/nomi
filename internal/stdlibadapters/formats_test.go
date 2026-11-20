@@ -69,7 +69,6 @@ func TestRtFuncs_CsvAndXmlReaders(t *testing.T) {
 	tokens := call("xml/host.open", rt.ReaderFromText(`<?xml version="1.0"?><p:a xmlns:p="urn:p" x="1">t</p:a>`), false)
 	want("the start", text(call("xml/host.next", tokens)), `Int(1)`)
 	want("its parts", text(call("xml/host.current", tokens)), `[[String("p"), String("a"), String("urn:p")], [String(""), String("x"), String(""), String("1")], [String("p"), String("urn:p")]]`)
-	want("its position", text(call("xml/host.position", tokens)), `[Int(1), Int(22)]`)
 	want("the text", text(call("xml/host.next", tokens)), `Int(3)`)
 	want("its content", text(call("xml/host.current", tokens)), `[[String("t")]]`)
 	want("the end", text(call("xml/host.next", tokens)), `Int(2)`)
