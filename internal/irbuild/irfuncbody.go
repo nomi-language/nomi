@@ -145,7 +145,7 @@ type irScalarBuilder struct {
 	qualRecordSeen bool
 	// qualBare types the bare payload-free prelude variants among a
 	// qualified call's operands, by position (kindInvalid for any other
-	// operand); see containerEqualCall.
+	// operand); see checkedBareOperands.
 	qualBare []kind
 	// stdInstPreCall is a qualified call whose operands irQualLowerArgs has
 	// already lowered into stdInstPreArgs, so stdInstCall reuses them rather

@@ -25,6 +25,30 @@ func ReachText(chain []ChainStep, edge EdgeKind, callee string) string {
 	return b.String()
 }
 
+// StepNote is how an edge of kind reached a function, in the few words a
+// call tree (`nomi capabilities --tree`) puts after its name, the short
+// form of the sentence a chain step says (chainEdge): "" for a plain call
+// and for a root.
+func StepNote(kind EdgeKind) string {
+	switch kind {
+	case EdgeValue:
+		return "as a value"
+	case EdgeDispatch:
+		return "through an interface"
+	case EdgeDisplay:
+		return "displays a value"
+	case EdgeDebug:
+		return "inspects a value"
+	case EdgeKeys:
+		return "compares or hashes a value"
+	case EdgeOnce:
+		return "a once's initializer"
+	case EdgeBoot:
+		return "a boot"
+	}
+	return ""
+}
+
 // chainRoot names the function a chain starts from.
 func chainRoot(s ChainStep) string {
 	switch s.Edge {

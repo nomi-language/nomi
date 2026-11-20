@@ -38,7 +38,7 @@ var encodedFields = map[reflect.Type]string{
 	reflect.TypeFor[ir.DisplayImpl]():   "Type Func",
 	reflect.TypeFor[ir.BootFailure]():   "Boot Render Exit",
 	reflect.TypeFor[ir.Type]():          "owner name form embeds conforms val",
-	reflect.TypeFor[ir.Table]():         "types decls syms linker imports",
+	reflect.TypeFor[ir.Table]():         "types syms linker imports",
 	reflect.TypeFor[ir.ValType]():       "kind sym elems names result layout",
 	reflect.TypeFor[ir.Layout]():        "Fields Variants",
 	reflect.TypeFor[ir.Variant]():       "Name Form Fields",

@@ -317,8 +317,13 @@ with `std`, then `std_in_tests` when it holds a name and `go` or
 `std_in_tests`, `go` and `go_in_tests` when they hold a name; and under
 `[capabilities.deps.modules]` an entry for each module the project
 requires whose Nomi files the program loads, `[]` for one that reaches
-nothing. In tables the file already has, it changes only what differs,
-and keeps the file's order, comments and blank lines:
+nothing. When the file has `[capabilities.self.modules]`, or
+`entries_required` under `[capabilities.self]`, it writes an entry there
+for each module of the project whose files the programs load too; with
+neither it writes no such table, since an entry for a module of the
+project is a choice the file makes. In tables the file already has, it
+changes only what differs, and keeps the file's order, comments and
+blank lines:
 
 - A comment on a key's line, or directly above it with no blank line
   between, belongs to that key. It stays while the key stays and goes when
@@ -335,7 +340,7 @@ and keeps the file's order, comments and blank lines:
 - A key a table lacks goes after the keys it has, with no comment.
   `entries_required` stays as the file has it.
 
-Every line outside the three tables stays as it was. A table the file
+Every line outside the four tables stays as it was. A table the file
 lacks goes after the table before it, or before the first one the file
 has, or at the end of the file when it has none. A file with CRLF line
 endings gets them on the lines it writes. If the edited file would not
@@ -351,15 +356,16 @@ names each such call, since only that module's table can allow it.
 prints only how the tables differ, the same `missing` and `unused` lines
 and the line about `nomi check`, and exits 1 when there is any. A problem
 `nomi check` finds in the tables themselves, such as a name that is no std
-module or a dependency `entries_required` finds with no entry, is printed
+module or a module `entries_required` finds with no entry, is printed
 as `nomi check` prints it, the last line says `nomi check fails on the
 problem above` instead of whether it passes, and `--check` exits 1. A table
 with a name the program needs and lacks fails, as `nomi check` does, and
 so does a table with a name nothing reaches, so a table cannot grow
 without the change that needs it. What the file leaves out is a choice
 and not a difference: a table it does not have, `[capabilities.deps]`'
-`std` when the table leaves it out, and the entry of a dependency it gives
-none, unless `entries_required` is set. Exact tables print one line and
+`std` when the table leaves it out, and the entry of a module of the
+project or a dependency it gives none, unless `entries_required` is set in
+the table above that entry. Exact tables print one line and
 exit 0. A project with no `[capabilities]` tables has nothing to hold,
 which `--check` says, and exits 0. With `--format json` it prints the
 object below and exits the same way.
@@ -371,8 +377,10 @@ nomi check passes; an unused name allows what nothing here reaches
 ```
 
 `--why <name>` prints each call that reaches a std module (`--why
-std::http`) or a `go:` name, or each call a module's files make (`--why
-lib.example/pg`), at the call, with the chain a refusal's help gives:
+std::http`) or a `go:` name, or each call a module's files make, a
+dependency by its path (`--why lib.example/pg`) or a module of the project
+as its key under `[capabilities.self.modules]` is written (`--why
+pricing`), at the call, with the chain a refusal's help gives:
 
 ```
 1 call reaches std::http:
@@ -381,6 +389,44 @@ lib.example/pg`), at the call, with the chain a refusal's help gives:
 ```
 
 A name the program does not reach is an error that lists what it does.
+
+`--tree` prints, for `main` and each other root the report counts, the
+calls from the root down to each outside call. Only the branches that
+lead outside are shown:
+
+```
+main
+├─ io.print                                     std::io
+├─ load_config → read_settings → fs.read_text   std::fs
+├─ reload → read_settings (above)
+├─ read_settings (as a value) (above)
+├─ load (example.com/pricing) → fs.read_text    std::fs  refused: the entry for example.com/pricing
+└─ 2 functions that reach nothing outside
+main.nomi: 2 tests, 1 of which reaches std::fs
+--tests prints the tree of each test
+```
+
+A function reached by several paths is expanded once and named with
+`(above)` after that. A chain of functions that each lead on to one thing
+is one line, joined with arrows. Each outside call ends with the std
+module a capability list names it by, and, when `nomi.toml` has tables,
+the list that refuses it. A dependency's function names its module, and
+a step that is not a plain call says how it is reached: `as a value`,
+`through an interface`, `displays a value`, `inspects a value`, `compares
+or hashes a value`, `a once's initializer`. The functions a function
+reaches that reach nothing outside are counted on one line under it. The
+tests are one line a test file, with how many there are and what those
+that reach outside reach. `--tests` prints the tree of each test that
+reaches outside instead and counts the rest, and so does a path that
+names a file.
+
+`--tree --format mermaid` writes the same graph as a Mermaid flowchart, to
+paste into documentation: each function once as a node, an edge to each
+function and outside call it reaches, labelled when it is not a plain
+call, the outside calls in one box per std module with a refused one
+outlined in red, and one node for the functions under each function that
+reach nothing outside. Without `--tests`, a test file is one node with an
+edge to each std module its tests reach.
 
 A program that does not check prints the check's errors and exits 1, as
 `nomi check` does. A program with Go bindings is reported without its Go
@@ -419,8 +465,9 @@ built.
   what `--write` adds to and removes from it: `change` is `add` or
   `remove`; `list` is the key's path below `[capabilities]`
   (`self.std`, `self.std_in_tests`, `self.go`, `self.go_in_tests`,
-  `deps.std`, `deps.std_in_tests`, `deps.go`, `deps.go_in_tests` or
-  `deps.modules`, with the entry's `module`), or `self` or `deps` for a
+  `deps.std`, `deps.std_in_tests`, `deps.go`, `deps.go_in_tests`, or
+  `self.modules` or `deps.modules` with the entry's key as `module`), or
+  `self` or `deps` for a
   whole table; and `name` is the name, `true` for `go` or `go_in_tests`,
   and empty for a table, an entry with no names, or `deps.std` with no
   names. `refused` is how many calls `nomi check` refuses under the
@@ -611,6 +658,8 @@ Every key `nomi.toml` accepts:
 | `[capabilities.self]` | `std_in_tests` | More std modules that only its tests may reach. |
 | `[capabilities.self]` | `go` | Whether its own code may bind Go: `true` or `false`. |
 | `[capabilities.self]` | `go_in_tests` | Whether its tests may bind Go. |
+| `[capabilities.self]` | `entries_required` | Whether every module of the project must have an entry. |
+| `[capabilities.self.modules]` | a module of the project, as its own code imports it | The std modules that module's own files may reach. |
 | `[capabilities.deps]` | `std` | The most std modules any dependency may reach. |
 | `[capabilities.deps]` | `std_in_tests` | More std modules that dependencies may reach in tests only. |
 | `[capabilities.deps]` | `go` | The dependencies whose Nomi code may bind Go. |
@@ -629,11 +678,11 @@ above.
 
 ### Capability lists
 
-A project can list what its program may reach outside itself, in two tables in `nomi.toml`, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more, before it runs. `[capabilities.self]` holds the calls written in the project's own files. `[capabilities.deps]` holds the calls written in the files of the modules it depends on, directly or through other modules. Code in the project that reaches something it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that starts reaching something new on an upgrade, with the module named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Capability classes](#capability-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
+A project can list what its program may reach outside itself, in two tables in `nomi.toml`, each with a table of entries under it, and `nomi check`, `run`, `test` and `build` refuse a program that reaches more, before it runs. `[capabilities.self]` holds the calls written in the project's own files, and an entry under `[capabilities.self.modules]` narrows that for one of its modules. `[capabilities.deps]` holds the calls written in the files of the modules it depends on, directly or through other modules, and an entry under `[capabilities.deps.modules]` narrows that for one dependency. Code in the project that reaches something it was not meant to, such as a helper that starts making network requests, is a compile error at the call. So is a dependency that starts reaching something new on an upgrade, with the module named. A table the project leaves out holds nothing, so a project with neither is held to nothing. [Capability classes](#capability-classes) are a different thing: what a build target lacks, where these lists are what a project allows.
 
-**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest tables the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. Later, `nomi capabilities` says how the tables and the program differ, and `--why <name>` says which calls reach a name. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says what it reaches and whether the tables allow it ([The language server](#the-language-server)).
+**Starting.** Run `nomi capabilities --write` in the project ([What a program reaches](#what-a-program-reaches-nomi-capabilities)). It writes the tightest tables the program passes, from what it reaches today. Read what it wrote: each name is something the program does, and a name you did not expect is a call to look at. To keep a module pure, give it an empty entry under `[capabilities.self.modules]`, such as `"pricing" = []`: a call in its files that reaches anything outside the program is then an error. Once the file has that table, `--write` writes an entry for each of the project's modules. Later, `nomi capabilities` says how the tables and the program differ, and `--why <name>` says which calls reach a name. In the editor, a call the tables do not allow has a quick fix that adds its name to the key the help names, in `nomi.toml`, keeping the file's comments, a hover on a name in `nomi.toml` shows the calls that need it, and a name nothing needs is a hint with a fix that takes it out. A hover on a call, or on a function of the program and its calls, says what it reaches and whether the tables allow it ([The language server](#the-language-server)).
 
-These tables are for a project whose `go.mod` names it `example.com/app` and requires four modules:
+These tables are for a project whose `go.mod` names it `example.com/app` and requires four modules, and whose own code is in `main.nomi`, `totals.nomi` and the test file `main_test.nomi`:
 
 ```toml
 [capabilities.self]
@@ -643,6 +692,14 @@ std = ["std::io", "std::fs"]
 std_in_tests = ["std::process"]
 # its own code binds no Go
 go = false
+
+[capabilities.self.modules]
+# prints and reads files
+"main" = ["std::io", "std::fs"]
+# computes, and reaches nothing
+"totals" = []
+# the test file, which starts a process
+"main_test" = ["std::process"]
 
 [capabilities.deps]
 # every dependency must have an entry below
@@ -663,7 +720,7 @@ go = ["lib.example/pg"]
 "lib.example/pg" = ["std::fs"]
 ```
 
-The project's own code may print and use files, and its tests may also start processes. It binds no Go. No dependency may reach more than files and HTTP requests, and `pg` is the one whose Go may run. Each dependency has an entry, which narrows that for the code in its own files: `pricing` reaches nothing, `reports` uses files, `fetch` is the only one that may use the network, and `pg`'s Nomi code reads files. No code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`.
+The project's own code may print and use files, and its tests may also start processes. It binds no Go. Each of its modules has an entry, which narrows that for the code in its own files: `main` prints and reads files, `totals` reaches nothing, and the test file `main_test` starts a process. No dependency may reach more than files and HTTP requests, and `pg` is the one whose Go may run. Each dependency has an entry, which narrows that for the code in its own files: `pricing` reaches nothing, `reports` uses files, `fetch` is the only one that may use the network, and `pg`'s Nomi code reads files. No code in the program may read the clock or open a socket, since no list names `std::instant` or `std::net`.
 
 Suppose an upgrade of `lib.example/reports` starts sending a request each time it saves a report. `nomi run main.nomi` prints this and exits 1 before `main` starts, and `nomi check` and `nomi build` refuse the program in the same words:
 
@@ -688,6 +745,11 @@ error: lib.example/reports reaches std::http, and its entry under [capabilities.
 - `std_in_tests` is added to `std` for the calls the test cases reach.
 - `go` is `true` or `false`: whether the project's own code may bind Go. A binding is allowed or not whichever Go package it binds: Go's standard library, the project's own wrapper package or a third-party package. It is false when left out.
 - `go_in_tests` is `true` or `false`, for bindings only the test cases reach.
+- `entries_required = true` makes every module of the project whose files the program loads have an entry under `[capabilities.self.modules]`. A module with none is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with what the module reaches. The key is false when left out.
+
+`[capabilities.self.modules]` gives one of the project's modules an entry, for the calls written in that module's files: a call there must be in its entry, and in `[capabilities.self]`' `std`, with `std_in_tests` for the calls the test cases reach. An empty entry allows nothing: the module reaches nothing outside the program. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. A module with no entry is held by `[capabilities.self]` alone. The table is under `[capabilities.self]`, so a file with this table and no `std` there allows no std call.
+
+A key is a module of the project as its own code imports it: the path of its file from the project's root, without `.nomi`, with `::` between directories (spec §14 *Files and modules*). `pricing.nomi` is `pricing`, `reports/daily.nomi` is `reports::daily`, a test file `pricing_test.nomi` is `pricing_test`, and a nested testing module `fs/testing.nomi` is `fs::testing`. A test file is a module of its own and has its own entry. A file under a directory that holds its own `nomi.toml` is another module's, and no key here. A key that names no module of the project is an error at the key, naming the nearest.
 
 `[capabilities.deps]` holds the calls written in the files of every module the program's code comes from other than the project:
 
@@ -697,7 +759,7 @@ error: lib.example/reports reaches std::http, and its entry under [capabilities.
 - `go_in_tests` is added to `go` for bindings only the test cases reach.
 - `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[capabilities.deps.modules]`, or a `[capabilities.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with what the module reaches. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it reaches their code, and not every line of `go.mod`. The key is false when left out.
 
-`[capabilities.deps.modules]` gives a dependency an entry, keyed by its path as `go.mod` writes it, for the calls written in that module's files: a call there must be in its entry, and in `[capabilities.deps]`' `std` when it is set. An empty entry allows nothing. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. The project's own path is not a key here, since `[capabilities.self]` holds its code.
+`[capabilities.deps.modules]` gives a dependency an entry, keyed by its path as `go.mod` writes it, for the calls written in that module's files: a call there must be in its entry, and in `[capabilities.deps]`' `std` when it is set. An empty entry allows nothing. An entry holds the module's calls from every root, tests included, and says nothing of Go, which `go` alone holds. The project's own path is not a key here, since `[capabilities.self]` and its entries hold its code.
 
 A project whose dependencies bind Go refuses their bindings as soon as it has a `[capabilities.deps]` table, until `go` lists those modules.
 
@@ -717,16 +779,16 @@ go = true
 
 When the project has a `[capabilities.deps]` table too, it holds the module to what the module declared:
 
-- A call written in the module's files must be in the module's own `std`, in the project's entry for the module if there is one, and in the project's `[capabilities.deps]` `std` when that is set. The lists intersect, so a project entry longer than the module's own is not an error.
+- A call written in the module's files must be in the module's own `std`, in its own entry for the file's module under its `[capabilities.self.modules]` if there is one, in the project's entry for the module if there is one, and in the project's `[capabilities.deps]` `std` when that is set. The lists intersect, so a project entry longer than the module's own is not an error.
 - A module that binds Go declares it with `go = true`. If it binds Go and does not, it declares less than its code reaches.
 - A module's own `go` never allows anything. The project's `[capabilities.deps]` `go` must list the module too, so the project's `nomi.toml` alone says everything the program may reach.
-- The rest of the module's tables are for its own builds and are not read: its `std_in_tests`, its `go_in_tests` and its whole `[capabilities.deps]`.
+- The rest of the module's tables are for its own builds and are not read: its `std_in_tests`, its `go_in_tests`, its `entries_required` and its whole `[capabilities.deps]`.
 
 A module with no `[capabilities.self]` and no entry in the project is held by the project's `[capabilities.deps]` `std` alone. A project with no `[capabilities.deps]` table does not hold its dependencies, and reads none of their tables.
 
 #### Names
 
-A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `go:` name (Go is allowed by module, not by package), a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), and, in `[capabilities.deps]`' `go` or `go_in_tests` or as a key under `[capabilities.deps.modules]`, a module `go.mod` does not require, or the project's own path. A name that is allowed and never reached is not an error, and neither is a std module that has no outside call, which allows nothing. A dependency's own `std` is held to the same rules, and an error in it is reported at its line in the dependency's `nomi.toml`. A key directly under `[capabilities]` is an error that names the two tables.
+A std name is a std module as an import writes it (`std::fs`, `std::net`), or `std::startup`. Each of these is an error at its line in `nomi.toml`: a std name of another form, a `go:` name (Go is allowed by module, not by package), a `host:` name (which only a Go program that embeds Nomi can allow, below), a name listed twice, a std name that is no std module (naming the nearest, `did you mean "std::fs"?`), a key under `[capabilities.self.modules]` that is no module of the project (naming the nearest), and, in `[capabilities.deps]`' `go` or `go_in_tests` or as a key under `[capabilities.deps.modules]`, a module `go.mod` does not require, or the project's own path. A name that is allowed and never reached is not an error, and neither is a std module that has no outside call, which allows nothing. A dependency's own `std` and entries are held to the same rules, and an error in them is reported at its line in the dependency's `nomi.toml`. A key directly under `[capabilities]` is an error that names the two tables.
 
 #### What counts as outside
 
@@ -756,7 +818,7 @@ A call is named by the std module the code called, not the one that crosses: std
 
 #### What a module is charged for
 
-A call is charged to the module whose file holds it, and a module's list holds only those calls: `[capabilities.self]` the project's, and `[capabilities.deps]` and its entries the dependencies'. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it.
+A call is charged to the module whose file holds it, and a module's list holds only those calls: `[capabilities.self]` the project's, an entry under `[capabilities.self.modules]` its module's files, and `[capabilities.deps]` and its entries the dependencies'. When `pricing` calls a helper in `net::fetch` that sends a request, the request is in `net::fetch`'s file, so `net::fetch`'s entry must allow `std::http`, and `"pricing" = []` still holds. A callback the program passes to a dependency is the program's code, so the dependency is not charged when it calls it.
 
 #### When it is checked
 
@@ -783,6 +845,7 @@ A call that cannot happen still counts. Allow its name, or move the call out of 
 Each refusal names the module and the table whose list does not allow the call, and its help names the key to add to:
 
 - A call in the project's own files over `[capabilities.self]`: `this module's own code reaches std::http, and [capabilities.self] allows it only std::io, std::fs`, and `add "std::http" to std under [capabilities.self] in nomi.toml`. A test's call is `this module's tests reach ...`, and the help names `std_in_tests`.
+- A call in one of the project's modules over its entry: `` `pricing` reaches std::http, and its entry under [capabilities.self.modules] allows it nothing outside the program ``, and `add "std::http" to "pricing" under [capabilities.self.modules] in nomi.toml`. When `[capabilities.self]`' `std` does not allow it either, a help line says `std under [capabilities.self] does not allow std::http either`, and the help adds `and to std under [capabilities.self]`.
 - A call in a dependency's files over its entry: `lib.example/reports reaches std::http, and its entry under [capabilities.deps.modules] allows it only std::fs`, and `add "std::http" to "lib.example/reports" under [capabilities.deps.modules] in nomi.toml`. When the ceiling does not allow it either, a help line says `std under [capabilities.deps] does not allow std::http either`, and the help adds `and to std under [capabilities.deps]`.
 - A call in a dependency's files over the ceiling: `lib.example/fetch reaches std::net, and [capabilities.deps] allows dependencies only std::fs, std::http`, and `add "std::net" to std under [capabilities.deps] in nomi.toml`, or `std_in_tests` for a test's call.
 - The project's own Go binding: `this module's own code binds Go through go:strings, and [capabilities.self] does not let it bind Go`, and `set go = true under [capabilities.self] in nomi.toml`, or `go_in_tests` when only the tests reach it.
@@ -804,9 +867,9 @@ error: lib.example/pg binds Go through go:lib.example/pg/goside, and [capabiliti
 
 When `go` lists other dependencies, the headline says `[capabilities.deps] lets only lib.example/fetch bind Go`. When only the tests reach the binding, the help names `go_in_tests`.
 
-`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name; the list it is over, `self`, `deps` or `deps.modules`; the module whose files hold the call, the project's own module path for its own files; then what that list allows: `"args":["std::http","self","example.com/app","std::io","std::fs"]`. For a Go binding the name is `go:` and the package, and what the list allows is each dependency `[capabilities.deps]` lets bind Go, none for `[capabilities.self]`: `"args":["go:lib.example/pg/goside","deps","lib.example/pg"]`. Its `fix` adds what the help says to add to each list the call is over, or sets the flag, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
+`nomi check --format json` gives each such diagnostic the code `capability-not-allowed` and its `args`: the name; the list it is over, `self`, `self.modules`, `deps` or `deps.modules`; the module whose files hold the call, the project's own module path for its own files and the entry's key for `self.modules`; then what that list allows: `"args":["std::http","self","example.com/app","std::io","std::fs"]`. For a Go binding the name is `go:` and the package, and what the list allows is each dependency `[capabilities.deps]` lets bind Go, none for `[capabilities.self]`: `"args":["go:lib.example/pg/goside","deps","lib.example/pg"]`. Its `fix` adds what the help says to add to each list the call is over, or sets the flag, and its `file` is `nomi.toml`, since the edit is there; the editor offers the same edit as a quick fix.
 
-A call over the `[capabilities.self]` a dependency declares in its own `nomi.toml` has the code `capability-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds, none for a Go binding. The module declares less than its code reaches, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[capabilities.deps]`, and the help names the others it is over.
+A call over the `[capabilities.self]` a dependency declares in its own `nomi.toml` has the code `capability-not-declared`, with the same `args` and the list `self`: the name, `self`, the module, then each name its own `std` holds, none for a Go binding. Over its own entry for the file's module under its `[capabilities.self.modules]`, the list is `self.modules` and the names are the entry's, and the headline names the entry: `` lib.example/pricing's `calc` reaches std::fs, and its entry under the module's own [capabilities.self.modules] allows it nothing outside the program ``. The module declares less than its code reaches, so the help says the fix is in that module, naming its `nomi.toml`, and names the project's lists only when they do not allow the call either. A call over more than one list is reported once: over the module's own list first, then the project's entry for the module, then `[capabilities.deps]`, and the help names the others it is over.
 
 ```
 error: lib.example/pricing reaches std::fs, and its own [capabilities.self] allows it only std::io
@@ -2112,21 +2175,23 @@ program against the text as you type it, saved or not, and reports in the
 file the errors `nomi check` reports there, each at its line: an unknown
 table or key, a list name of the wrong form or listed twice, a std name
 that is no std module with the nearest one, a module `go.mod` does not
-require or the project's own path among the dependencies, and
-`entries_required` naming a dependency with no entry. The errors that need
-the program, such as a dependency with no entry, come from the programs of
-the Nomi files you have open. Inside every std list (`std` and
-`std_in_tests` in either table, and an entry under
-`[capabilities.deps.modules]`), completion offers the std modules. Inside
-`[capabilities.deps]`' `go` and `go_in_tests` it offers the dependencies
-whose code binds Go, and as a key under `[capabilities.deps.modules]` each
-dependency with its whole entry, what its own files reach, written as the
-fix for a missing entry writes it: `"lib.example/pg" = ["std::fs"]`. A
-dependency is a module the programs load Nomi files from, as
-`entries_required` counts them, and one the list or table already names is
-not offered. These come from what the project's programs reach, so they
-wait for every program to check. Hover on a
-std name in a list shows the calls that list holds it for, as `nomi
+require or the project's own path among the dependencies, a key under
+`[capabilities.self.modules]` that is no module of the project with the
+nearest one, and `entries_required` naming a module with no entry. The
+errors that need the program, such as a dependency with no entry, come
+from the programs of the Nomi files you have open. Inside every std list
+(`std` and `std_in_tests` in either table, and an entry under
+`[capabilities.self.modules]` or `[capabilities.deps.modules]`), completion
+offers the std modules. Inside `[capabilities.deps]`' `go` and
+`go_in_tests` it offers the dependencies whose code binds Go. As a key
+under `[capabilities.self.modules]` it offers each module of the project,
+and under `[capabilities.deps.modules]` each dependency, with its whole
+entry, what its own files reach, written as the fix for a missing entry
+writes it: `"lib.example/pg" = ["std::fs"]`. The keys are the modules the
+programs load files from, as `entries_required` counts them, and one the
+list or table already names is not offered. These come from what the
+project's programs reach, so they wait for every program to check. Hover
+on a std name in a list shows the calls that list holds it for, as `nomi
 capabilities --why` prints them, up to ten and a count of the rest: the
 project's own calls under `[capabilities.self]`, the dependencies' under
 `[capabilities.deps]`, and the module's own under its entry. A name none
@@ -2135,17 +2200,19 @@ std name that `nomi capabilities --check` reports unused is a hint at the
 name, saying why: nothing the list is for reaches it, only the tests
 reach it, or `std` already allows it to the tests. Its quick fix takes the
 name out, or moves it to `std_in_tests` when only the tests reach it.
-Hover on a dependency's path, in `go` and `go_in_tests` or as a key under
-`[capabilities.deps.modules]`, shows what its own files reach, as `nomi
-add` prints it. These come from every program `nomi check` checks in the
-project, as the Nomi files are saved, and wait for each of them to check.
-A dependency `entries_required` finds with no entry has a quick fix that
-writes its entry with what it reaches, as `nomi add` writes it. On a call
+Hover on a dependency's path, in `go` and `go_in_tests`, or on a key under
+`[capabilities.self.modules]` or `[capabilities.deps.modules]`, shows what
+that module's own files reach, as `nomi add` prints it. These come from
+every program `nomi check` checks in the project, as the Nomi files are
+saved, and wait for each of them to check. A module `entries_required`
+finds with no entry has a quick fix that writes its entry with what it
+reaches, as `nomi add` writes a dependency's. On a call
 `nomi.toml`'s tables do not allow ([Capability lists](#capability-lists)),
 the quick fix edits the key its help names: "Allow std::http for this
 module in nomi.toml" adds to `[capabilities.self]`' `std`, "Allow std::http
-for lib.example/fetch in nomi.toml" to the dependency's entry, and to
-`[capabilities.deps]`' `std` too when the call is over both, "Allow std::fs
+for pricing in nomi.toml" to the entry of the project's module `pricing`,
+"Allow std::http for lib.example/fetch in nomi.toml" to the dependency's
+entry, each to its table's `std` too when the call is over both, "Allow std::fs
 for dependencies in nomi.toml" to that `std` alone, "Allow lib.example/pg
 to bind Go in nomi.toml" to its `go`, and "Allow this module to bind Go in
 nomi.toml" sets `[capabilities.self]`' `go = true`; each keeps the file's
@@ -2204,6 +2271,25 @@ dependency's file too, once the lowering the server runs in the
 background after an open or an edit has finished. A function that
 lowering never reaches has none. The editors on nomi-lang.org show the
 same lines, from a lowering of the block's program.
+
+**Marks.** The same places are marked in the text, so you can see what
+reaches outside the program without hovering. The server gives the token
+there the semantic token modifier `outside`: the name a call calls
+(`read_text` in `fs.read_text(path)`, `load_config` in `load_config()`),
+a function used as a value, and a function's name where it is declared.
+A qualifier such as `fs` is not marked, and neither is anything that
+reaches nothing outside. The marks arrive with the hover lines, when the
+background lowering finishes, and the server then asks the editor for the
+tokens again. Each editor extension underlines them: Neovim with no
+setting, VS Code in any theme that underlines `markup.underline`, as the
+default themes do, and Zed once semantic tokens are on, as for phrase
+bodies below. Helix does not read semantic tokens. To style the mark
+yourself, use the modifier's name: in VS Code,
+`"editor.semanticTokenColorCustomizations": { "rules": { "*.outside:nomi":
+{ "underline": true } } }`; in Zed, a rule under `semantic_token_rules`
+with `"token_modifiers": ["outside"]`; in Neovim, the highlight group
+`@lsp.mod.outside.nomi`. The editors on nomi-lang.org draw the same marks
+with a dotted underline.
 
 **Quick fixes.** They include:
 

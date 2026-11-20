@@ -592,9 +592,13 @@ type gen struct {
 	// for something the checker recorded under another node, or whose
 	// arguments the builder wrote at their slots (carryCall).
 	carriedCalls map[*ast.Call]*analysis.ResolvedCall
+	// carriedPatterns is whether each pattern the builder made in place of
+	// a checked one always matches (carryPattern).
+	carriedPatterns map[ast.Node]bool
 	// carriedOperators is the record of each operator the builder wrote
-	// for a call the checker recorded (carryOperator).
-	carriedOperators map[*ast.Binary]*analysis.OperatorUse
+	// for a call the checker recorded, or with a record of its own
+	// (carryOperatorUse).
+	carriedOperators map[ast.Node]*analysis.OperatorUse
 	// carriedTypes is the checker's type of the source node each node the
 	// builder made stands for (carryType), which recordedType reads.
 	carriedTypes map[ast.Node]analysis.Type

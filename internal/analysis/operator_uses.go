@@ -25,7 +25,19 @@ const (
 	// enclosing declaration: OperatorUse.Bound names the interface its
 	// bound gives it, and each instance resolves the impl.
 	OperatorPerInstance
+	// operatorFormEnd follows the last form (OperatorForms).
+	operatorFormEnd
 )
+
+// OperatorForms is every OperatorForm, in order: the closed set a
+// consumer of the records handles (the IR builder's switches over them).
+func OperatorForms() []OperatorForm {
+	out := make([]OperatorForm, 0, operatorFormEnd-1)
+	for f := OperatorByImpl; f < operatorFormEnd; f++ {
+		out = append(out, f)
+	}
+	return out
+}
 
 // OperatorUse is what one operator means (FileAnalysis.Operators):
 // the checker's decision, which the IR builder lowers.

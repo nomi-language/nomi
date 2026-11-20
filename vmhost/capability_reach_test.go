@@ -90,17 +90,28 @@ test "upper"
 end
 `,
 	}, "self.std=[] self.std_in_tests=[] self.go=false self.go_in_tests=true deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},
+	{"the modules of the project main loads, under a table of entries", "main.nomi",
+		selfModulesFiles(`[]`, "\n[capabilities.self.modules]\n"),
+		"self.std=[std::http std::io] self.std_in_tests=[] self.go=false self.go_in_tests=false self.modules.main=[std::io] self.modules.net::fetch=[std::http] self.modules.pricing=[] deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},
+	{"a test file's own entry", "pricing_test.nomi",
+		selfModulesFiles(`[]`, "entries_required = true\n"),
+		"self.std=[] self.std_in_tests=[std::fs std::http] self.go=false self.go_in_tests=false self.modules.net::fetch=[std::http] self.modules.pricing=[] self.modules.pricing_test=[std::fs] deps.std=[] deps.std_in_tests=[] deps.go=[] deps.go_in_tests=[]"},
 }
 
-// listsText is c as one line: self's lists, deps' lists, and then each
-// dependency's entry by path.
+// listsText is c as one line: self's lists and each of its entries by key,
+// deps' lists, and then each dependency's entry by path.
 func listsText(c *Capabilities) string {
 	parts := []string{
 		fmt.Sprintf("self.std=%v", c.Self.Std), fmt.Sprintf("self.std_in_tests=%v", c.Self.StdInTests),
 		fmt.Sprintf("self.go=%v", c.Self.Go), fmt.Sprintf("self.go_in_tests=%v", c.Self.GoInTests),
+	}
+	for _, m := range slices.Sorted(maps.Keys(c.Self.Modules)) {
+		parts = append(parts, fmt.Sprintf("self.modules.%s=%v", m, c.Self.Modules[m]))
+	}
+	parts = append(parts,
 		fmt.Sprintf("deps.std=%v", c.Deps.Std), fmt.Sprintf("deps.std_in_tests=%v", c.Deps.StdInTests),
 		fmt.Sprintf("deps.go=%v", c.Deps.Go), fmt.Sprintf("deps.go_in_tests=%v", c.Deps.GoInTests),
-	}
+	)
 	for _, m := range slices.Sorted(maps.Keys(c.Deps.Modules)) {
 		parts = append(parts, fmt.Sprintf("%s=%v", m, c.Deps.Modules[m]))
 	}
@@ -118,12 +129,19 @@ func notAllowedByAll(r *Reach, lists *Capabilities) []NotAllowed {
 }
 
 // withoutName is c with name taken out of list, a list's path below
-// [capabilities] (`self.std`, `deps.go`) or a dependency's entry by its
-// path, or with a flag (`self.go`) turned false.
+// [capabilities] (`self.std`, `deps.go`), an entry of a module of the
+// project (`self.modules.pricing`) or a dependency's entry by its path, or
+// with a flag (`self.go`) turned false.
 func withoutName(c *Capabilities, list, name string) *Capabilities {
 	out := c.Clone()
 	drop := func(names *[]string) {
 		*names = slices.DeleteFunc(*names, func(n string) bool { return n == name })
+	}
+	if key, ok := strings.CutPrefix(list, "self.modules."); ok {
+		entry := slices.Clone(out.Self.Modules[key])
+		drop(&entry)
+		out.Self.Modules[key] = entry
+		return out
 	}
 	switch list {
 	case "self.std":
@@ -182,6 +200,9 @@ func TestTightestLists_PassAndEveryNameIsNeeded(t *testing.T) {
 				"deps.go": tight.Deps.Go, "deps.go_in_tests": tight.Deps.GoInTests,
 			}
 			maps.Copy(lists, tight.Deps.Modules)
+			for key, entry := range tight.Self.Modules {
+				lists["self.modules."+key] = entry
+			}
 			for list, names := range lists {
 				for _, name := range names {
 					if len(notAllowedByAll(r, withoutName(tight, list, name))) == 0 {

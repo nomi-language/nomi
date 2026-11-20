@@ -369,8 +369,7 @@ func New(mod *ir.Module, out io.Writer) *Machine {
 // A SYMBOL TWO MODULES DECLARE IS RECORDED AS AMBIGUOUS RATHER THAN RESOLVED.
 // The producer cannot build one — a callee symbol is interned on a declaration
 // node and a node belongs to one unit — but a hand-built set can, and a silent
-// pick between two declarations is the failure `ir.Table.SelectOverload`
-// refuses one layer up.
+// pick between two declarations is a wrong answer nothing would report.
 func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 	m := &Machine{mod: entry, out: &syncWriter{w: out}, boot: entry.Boot(), tasks: &taskLimit{},
 		codes: &codeTable{}, embedded: rt.NewEmbeddedFiles(DiskEmbedded{})}

@@ -235,10 +235,14 @@ corpus by default and every input under the variable
   `NOMI_TYPE_OPS=full`, `NOMI_TYPE_OPS_ONLY` (`vmhost/type_ops_test.go`).
 - Load order does not change a program: `TestLoadOrderDoesNotChangeAProgram`,
   `NOMI_ORDER_COUNT` (`vmhost/load_order_test.go`).
-- Every operator's lowered route pairs with its record as `operatorPairs`
-  lists, and each known disagreement's distinct sites only go down:
-  `verifyOperatorForm`, `NOMI_SUBST_VERIFY=1`, `maxOperatorFormSites`,
-  checked by `TestIRGolden_RecordsMatchTheVM`
+- Every switch that lowers an operator, or a qualified call of an operator
+  interface's function, by the form of its record has an arm or a stated
+  reason for every form the checker records (`formArms`):
+  `TestEveryOperatorFormHasAnArm` (`internal/irbuild/formarms_test.go`).
+  A use with no record its switch reads declines, and each class's
+  distinct sites only go down: `noteUnreadOperator`, `noteUnreadCall`,
+  `NOMI_SUBST_VERIFY=1`, `maxOperatorFormSites`, checked by
+  `TestIRGolden_RecordsMatchTheVM`
   (`internal/irbuild/operatorform_ratchet_test.go`).
 - Every comparator a sort, a Range or a tuple orders by is chosen from
   the checker's record of `Comparable.compare`, and the distinct sites
@@ -259,6 +263,12 @@ corpus by default and every input under the variable
   `machineImpls`, and each row's operators answer as a call of its body:
   `TestMachineImplsAreComplete`, `TestMachineImplsComputeTheirBodies`
   (`internal/irbuild/machineimpl_test.go`).
+- Whether a pattern can fail is the checker's record, which irbuild reads,
+  and each pattern it answers for with no record is a listed class whose
+  distinct sites only go down: `patternAlwaysMatches`,
+  `irrefutableClasses`, `maxIrrefutableSites`, checked by
+  `TestIRGolden_RecordsMatchTheVM`
+  (`internal/irbuild/irrefutableform_ratchet_test.go`).
 - Every place irbuild can decline is listed with a class, and an undecided
   one with its cause. The total, the dead sites and the undecided sites
   only go down: `TestDeclineSitesAreListed`,

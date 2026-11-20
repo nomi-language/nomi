@@ -7,8 +7,8 @@ import (
 
 // siteCensus counts, while a test has it open, the distinct source sites
 // of each class a verifier finds (noteUnreadOperator, verifyLocalRead,
-// noteComparator, verifyExprKind, noteDebugImpl). Only a program's
-// lowering is counted (a gen with a std instance table, not std's own:
+// noteComparator, verifyExprKind, noteDebugImpl, noteIrrefutable). Only a
+// program's lowering is counted (a gen with a std instance table, not std's own:
 // stdInstances.stdOwn): std's lowerings run once a process, or not at all
 // when its bundle is read back, so counting them would make a count depend
 // on what the artifact cache holds. A census with std set counts std's
@@ -30,6 +30,7 @@ var (
 	exprKindCensus    siteCensus
 	stdExprKindCensus = siteCensus{std: true}
 	debugImplCensus   siteCensus
+	irrefutableCensus siteCensus
 )
 
 // note counts the site (line, col) of the file g lowers under class.

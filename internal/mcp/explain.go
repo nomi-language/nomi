@@ -27,7 +27,10 @@ var explanations = map[string]string{
 		"processes, output and input, the clock, randomness, the environment, tasks, Go bindings) in two tables. " +
 		"`[capabilities.self]` holds the calls written in the project's own files: `std` lists the std modules they may call " +
 		"(`std::fs`, as an import writes it), `std_in_tests` adds names for the calls the tests reach, and `go` and `go_in_tests` " +
-		"are true or false, whether its own code, or its tests, may bind Go. `[capabilities.deps]` holds the calls written in the " +
+		"are true or false, whether its own code, or its tests, may bind Go. Under `[capabilities.self.modules]` an entry for one " +
+		"of the project's modules, keyed by the module as its own code imports it (`pricing`, `reports::daily`), lists the std " +
+		"modules that module's files may reach within `std`; an empty entry allows nothing, and `entries_required = true` under " +
+		"`[capabilities.self]` makes every module the program loads have one. `[capabilities.deps]` holds the calls written in the " +
 		"files of every module the project depends on: `std` is the most any dependency may reach, with `std_in_tests` for the " +
 		"tests, `go` and `go_in_tests` list the dependencies whose Go may run, by module path as go.mod writes it, and under " +
 		"`[capabilities.deps.modules]` a dependency's entry lists the std modules its own files may reach. `entries_required = true` " +
@@ -41,23 +44,26 @@ var explanations = map[string]string{
 		"project's own binding; remove the call; or change how the program reaches it, following the chain: a call in a `Display` " +
 		"body, an interface implementation or a function value nothing needs counts, so move it out of the code the program reaches. " +
 		"Args are the name (for a Go binding `go:` and the Go package, which says which binding it is), the list it is over (`self`, " +
-		"`deps`, `deps.modules`, or `host`), the module whose files hold the call, and what that list allows: std names, or for a Go " +
+		"`self.modules`, `deps`, `deps.modules`, or `host`), the module whose files hold the call (for `self.modules` the entry's " +
+		"key), and what that list allows: std names, or for a Go " +
 		"binding the dependencies `[capabilities.deps]` lets bind Go. A Go program that embeds Nomi can hold it to lists of its own " +
 		"(`vmhost.WithCapabilities`, and `vmhost.WithGo` for Go bindings), which hold the whole program; a call over them says the " +
 		"host allows it, and the fix is the host's. `nomi capabilities` prints what the project's own code and each dependency " +
 		"reach, `--why <name>` each call that reaches a name, and `--write` writes the tightest tables the program passes.",
 	"capability-not-declared": "A module this project depends on has a `[capabilities.self]` table in its own nomi.toml: its " +
-		"`std` is the list of std calls the module declares for its own files, and its `go = true` declares that it binds Go. The " +
+		"`std` is the list of std calls the module declares for its own files, an entry under its own `[capabilities.self.modules]` " +
+		"narrows that for one of its modules, and its `go = true` declares that it binds Go. The " +
 		"project's nomi.toml has a `[capabilities.deps]` table, so the module is held to what it declares, as well as to the " +
 		"project's `[capabilities.deps]` and its entry for the module under `[capabilities.deps.modules]`. This call, in the " +
-		"module's own files, reaches a name the module's own `std` does not hold, or binds Go while its own `go` is not true: the " +
-		"module declares less than its code reaches. The fix is in that module: add the name to `std`, or set `go = true`, under " +
-		"`[capabilities.self]` in its nomi.toml, or remove the call. Nothing in the project's own tables can allow it, and the " +
-		"module's own `go` never allows what the project's `[capabilities.deps]` does not. When the project's tables do not allow " +
-		"the call either, the help says which. Only the module's own `std` and `go` are read; its `std_in_tests`, `go_in_tests` " +
-		"and `[capabilities.deps]` are for its own builds. The call counts by the same rules as `capability-not-allowed`: anything " +
-		"that can reach it, even if it never runs. Args are the name, `self`, the module, and the names its own `std` holds, none " +
-		"for a Go binding.",
+		"module's own files, reaches a name the module's own `std`, or its entry for the file's module, does not hold, or binds Go " +
+		"while its own `go` is not true: the module declares less than its code reaches. The fix is in that module: add the name to " +
+		"`std` or to the entry, or set `go = true`, under `[capabilities.self]` in its nomi.toml, or remove the call. Nothing in the " +
+		"project's own tables can allow it, and the module's own `go` never allows what the project's `[capabilities.deps]` does " +
+		"not. When the project's tables do not allow the call either, the help says which. Only the module's own `std`, its " +
+		"entries and `go` are read; its `std_in_tests`, `go_in_tests`, `entries_required` and `[capabilities.deps]` are for its own " +
+		"builds. The call counts by the same rules as `capability-not-allowed`: anything that can reach it, even if it never runs. " +
+		"Args are the name, `self` (or `self.modules` over its entry), the module, and the names that list holds, none for a Go " +
+		"binding.",
 	"unused-import": "An import names a module or item nothing in the file uses. " +
 		"Unused imports are errors in Nomi. Remove the import, or the unused names from its `{...}` list.",
 	"path-at-use": "A use names a file by its path (`db::posts.find(1)`) after the file was imported " +

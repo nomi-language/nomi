@@ -24,13 +24,14 @@ import (
 //
 // A recorded operator reaches its function by declaration
 // (recordedImplItem, stdFuncByID), so the count only goes down.
-const maxOperatorNameTests = 10
+const maxOperatorNameTests = 6
 
 // operatorLoweringFiles are the files that lower `a op b`, `a == b`,
-// `a < b` and `~~~a` by their records.
+// `a < b` and `~~~a`, and a qualified call of an operator interface's
+// function, by their records.
 var operatorLoweringFiles = []string{
 	"iruseroperator.go", "irstdoperator.go", "operimpl.go",
-	"irequality.go", "ircompare.go", "recordedimpl.go",
+	"irequality.go", "ircompare.go", "recordedimpl.go", "ifacecall.go",
 }
 
 // nameKeyedTables are the builder's tables keyed by a name: a field or

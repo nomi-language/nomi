@@ -1002,7 +1002,7 @@ func (r *typeRegistry) declaresEquatable(decl ast.Node) bool {
 }
 
 // foreignNoImpl establishes, for a MIRROR, that no file in the program writes
-// an `impl iface` for the type — the question noImplOf asks of a local
+// an `impl iface` for the type — the question noEquatableImpl asks of a local
 // declaration by reading its own table.
 //
 // It has to be POSITIVE, and the reason is the one noEquatableImpl gives: a

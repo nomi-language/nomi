@@ -66,7 +66,7 @@ func (bl *irScalarBuilder) patternBindingStmt(t *ast.PatternBinding, lp *irLoopB
 		bl.b = cont
 		return true
 	}
-	if fb, ok := bl.elseFallback(t.Pattern, sk); ok && !(bl.inTest && elseOnlyLeaves(t)) {
+	if fb, fallsBack := bl.elseFallback(t, sk); fallsBack && !(bl.inTest && elseOnlyLeaves(t)) {
 		return bl.fallbackBinding(t, subj, sk, fb, cont, lp)
 	}
 	failed := bl.f.NewBlock(bl.g.irNodePos(t.Else), "pattern mismatch")
@@ -107,150 +107,44 @@ type irElseFallback struct {
 	record bool
 }
 
-// elseFallback reports whether pattern is one variant of the subject's enum
-// with a payload a fallback can stand in for. The checker decided the inner
-// pattern always matches; this reads the variant the IR projects.
-func (bl *irScalarBuilder) elseFallback(pattern ast.Node, k kind) (irElseFallback, bool) {
-	if k.tag != tagNamed || k.def == nil || !irRetainedEnumKind(k.def) {
+// elseFallback reports whether a path of t's `else` may fall back to the
+// payload of the one variant its pattern names, which the checker recorded
+// (BindingFallbacks), and reads the variant the IR projects. A struct
+// variant's fields (`.V{a:, b:}`) are matched as the record they are,
+// which the record says always matches.
+func (bl *irScalarBuilder) elseFallback(t *ast.PatternBinding, k kind) (irElseFallback, bool) {
+	if payload, _ := bl.g.srcFA().BindingFallback(t); payload == nil {
 		return irElseFallback{}, false
 	}
 	var head ast.TypeExpr
 	var fb irElseFallback
-	switch p := pattern.(type) {
+	switch p := t.Pattern.(type) {
 	case *ast.EnumPattern:
-		if p.Binding == "" && p.Payload == nil {
-			return irElseFallback{}, false
-		}
 		head, fb.inner, fb.binding = p.Variant, p.Payload, p.Binding
 		if _, wild := p.Payload.(*ast.WildcardPattern); wild {
 			fb.inner = nil
 		}
 	case *ast.StructPattern:
-		if p.TypeName == nil {
-			return irElseFallback{}, false
-		}
 		fields := *p
 		fields.TypeName = nil
-		head, fb.inner = p.TypeName, &fields
+		head, fb.inner = p.TypeName, bl.g.carryPatternAnswer(&fields, true)
 	default:
-		return irElseFallback{}, false
+		panic("irbuild: elseFallback: the checker records a fallback only for a variant pattern, not a " + t.Pattern.NodeType())
 	}
-	member, ok := bl.g.patternVariant(head)
-	if !ok {
-		return irElseFallback{}, false
+	member, named := bl.g.patternVariant(head)
+	if !named || k.tag != tagNamed || k.def == nil || !irRetainedEnumKind(k.def) {
+		panic("irbuild: elseFallback: the checker records a fallback only for a pattern naming a variant of the subject's enum, over " + k.nomi())
 	}
 	fb.v = k.def.variant(member)
 	switch {
 	case fb.v == nil:
-		return irElseFallback{}, false
+		panic("irbuild: elseFallback: " + k.nomi() + " has no variant " + member)
 	case fb.v.kind == "struct":
 		fb.record = true
-		// `.V{a:, b:}`: the record's fields bind through the pattern's own
-		// fields. `.V(r)` binds the record whole.
-		sp, fields := ast.WithoutAs(fb.inner).(*ast.StructPattern)
-		if !fields && fb.inner != nil {
-			return irElseFallback{}, false
-		}
-		for _, f := range structFields(sp) {
-			matches := false
-			for _, part := range fb.v.payloads {
-				if part.nomi == f.Name {
-					matches = bl.g.irPatternAlwaysMatches(f.Pattern, part.k)
-				}
-			}
-			if !matches {
-				return irElseFallback{}, false
-			}
-		}
 	case len(fb.v.payloads) != 1:
-		return irElseFallback{}, false
-	case !bl.g.irPatternAlwaysMatches(fb.inner, payloadPatternKind(fb.v)):
-		// `Ok(Some(x))`: no single payload to stand in for, so every path
-		// of the else leaves and the pattern is tested whole.
-		return irElseFallback{}, false
+		panic("irbuild: elseFallback: the checker records a fallback only for a variant with one payload, not " + member)
 	}
 	return fb, true
-}
-
-// irPatternAlwaysMatches reports whether p matches every value of kind k: it
-// only binds, through tuples, struct and record fields and wrapping distincts.
-func (g *gen) irPatternAlwaysMatches(p ast.Node, k kind) bool {
-	switch v := p.(type) {
-	case nil, *ast.WildcardPattern, *ast.IdentPattern:
-		return true
-	case *ast.AsPattern:
-		return g.irPatternAlwaysMatches(v.Pattern, k)
-	case *ast.OrPattern:
-		// `.L(n) or .R(n)` over a two-variant enum: the checker records an
-		// `or` whose alternatives together cover their position.
-		return g.srcFA().OrPatternCovers(v)
-	case *ast.TuplePattern:
-		if !irRetainedTupleKind(k) || len(v.Patterns) != len(k.comp.parts) {
-			return false
-		}
-		for i, c := range v.Patterns {
-			if !g.irPatternAlwaysMatches(c, k.comp.parts[i]) {
-				return false
-			}
-		}
-		return true
-	case *ast.StructPattern:
-		switch {
-		case irRetainedRecordKind(k):
-			if v.TypeName != nil {
-				return false
-			}
-		case k.tag != tagNamed || k.def == nil || !irRetainedStructKind(k.def):
-			return false
-		}
-		for _, f := range v.Fields {
-			fk, ok := irFieldKind(k, f.Name)
-			if !ok || !g.irPatternAlwaysMatches(f.Pattern, fk) {
-				return false
-			}
-		}
-		return true
-	case *ast.EnumPattern:
-		if g.distinctSubPattern(v, k) {
-			return true
-		}
-		// `Wrapped({r:})` for `type Wrapped Circle`: a distinct's destructure
-		// matches when its inner pattern does, as nominalCaseTest tests it.
-		if k.tag != tagNamed || !irDistinctOverValue(k.def) || k.def.rtOpaque || (v.Binding != "" && v.Payload != nil) {
-			return false
-		}
-		if _, isVariant := g.patternVariant(v.Variant); isVariant {
-			return false
-		}
-		return g.irPatternAlwaysMatches(v.Payload, k.def.inner)
-	}
-	return false
-}
-
-// structFields is a struct pattern's fields, none for a nil pattern.
-func structFields(p *ast.StructPattern) []ast.StructPatternField {
-	if p == nil {
-		return nil
-	}
-	return p.Fields
-}
-
-// irFieldKind is the kind of a record's or struct's field.
-func irFieldKind(k kind, name string) (kind, bool) {
-	if irRetainedRecordKind(k) {
-		for i, n := range k.comp.names {
-			if n == name {
-				return k.comp.parts[i], true
-			}
-		}
-		return kindInvalid, false
-	}
-	if k.tag == tagNamed && k.def != nil {
-		if fd := k.def.field(name); fd != nil {
-			return fd.k, true
-		}
-	}
-	return kindInvalid, false
 }
 
 // fallbackBinding lowers the FALLBACK shape.

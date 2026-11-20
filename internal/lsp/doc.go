@@ -87,12 +87,15 @@
 // Completion in nomi.toml offers std module names inside a list of std
 // names (capability.StdNames). Inside [capabilities.deps]' `go` and
 // `go_in_tests` it offers the dependencies whose code binds Go, and as a
-// key under [capabilities.deps.modules] each dependency with its whole
-// entry, what its own files reach, in the text the fix of a missing entry
-// writes (analysis.ModuleEntryText over vmhost.Reach.Tightest), from what
-// the project's programs reach (projectReaches, below): the modules they
-// load Nomi files from (vmhost.Reach's Modules), less those the list or
-// table already names (manifestCompletion).
+// key in a table of entries (analysis.EntryLists: under
+// [capabilities.self.modules] or [capabilities.deps.modules]) each module
+// of the project or dependency with its whole entry, what its own files
+// reach, in the text the fix of a missing entry writes
+// (analysis.ModuleEntryText over vmhost.Reach.Entries), from what the
+// project's programs reach (projectReaches, below): the keys they load
+// files from (vmhost.Reach.EntryKeys), less those the table already names
+// (manifestCompletion). The code for the two tables is one, given which
+// table the place is in (manifestPlace.entries).
 // Completion, hover and references find what the cursor is on the same way
 // (manifestPlaceAt): the table, the key whose value holds it, and the
 // string under it.
@@ -134,11 +137,12 @@
 // that does not check has none.
 //
 // A hover on a dependency's path, in [capabilities.deps]' go and
-// go_in_tests and as a key under [capabilities.deps.modules], shows what
-// the module's own files reach as `nomi add` prints it
-// (vmhost.Reach.ModuleReaches, vmhost.WriteModuleReach), or that no program
-// imports it yet. The error entries_required reports for a dependency with
-// no entry carries its fix from where vmhost builds it (entryFix): the
+// go_in_tests, or on a key under [capabilities.self.modules] or
+// [capabilities.deps.modules], shows what the module's own files reach as
+// `nomi add` prints it (vmhost.Reach.EntryReaches, vmhost.WriteModuleReach),
+// or that no program imports it yet. The error entries_required reports,
+// in either table, for a module with no entry carries its fix from where
+// vmhost builds it (entryFix): the
 // entry with what the module reaches in the lowered program, written as
 // `nomi add` writes it. The lowering keeps the fixes of its errors in a
 // nomi.toml beside them (manifestDiagnostics, loweringChecks.manifestFixes),
@@ -177,12 +181,19 @@
 // lowered the text shown, then another open document's run's in the file,
 // whose program reaches it, when the file is as on disk, which that
 // lowering read.
-// Hover does not wait for a run, as the published diagnostics do not: a
-// hover before the run of the text shown has finished has no line, and
-// the first hover after it has one. Another document of a program opened
-// from its record, whose run the record answers without lowering
-// (DocumentManager.StoredLoweredClean), keeps no calls of its own, and its
-// calls have the lines of the entry's run.
+// Semantic tokens read the same calls: hoverdoc.MarkReaching gives the
+// token a hover there would add a line on the `outside` modifier
+// (modOutside), the last token of a callee, a function's name or the
+// token at a point, and the tour's highlighter marks its tokens with it
+// too. Hover and the tokens do not wait for a run, as the published
+// diagnostics do not: before the run of the text shown has finished a
+// hover has no line and no token is marked. A run that finishes with calls
+// other than the document's last run found asks the editor to request
+// every document's tokens again (workspace/semanticTokens/refresh), when
+// the editor says it can (refreshSemanticTokens). Another document of a
+// program opened from its record, whose run the record answers without
+// lowering (DocumentManager.StoredLoweredClean), keeps no calls of its
+// own, and its calls have the lines and marks of the entry's run.
 //
 // # Annotations a default decides
 //

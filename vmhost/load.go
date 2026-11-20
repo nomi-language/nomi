@@ -110,8 +110,8 @@ func WithHosts(tables ...HostTable) Option {
 // Run, Test and Call hold the program again from their own roots, as they
 // hold it to nomi.toml's lists. The project's own [capabilities] tables
 // still apply, so the program must satisfy both: neither list widens the
-// other, and a dependency's entry under [capabilities.deps.modules] still
-// holds that dependency's calls.
+// other, and an entry under [capabilities.self.modules] or
+// [capabilities.deps.modules] still holds that module's calls.
 //
 // It does not confine what it cannot see:
 //

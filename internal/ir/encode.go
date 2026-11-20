@@ -24,9 +24,8 @@ package ir
 // WHAT IS NOT. A Table's producer tokens: a decoded Table's types are keyed
 // by their own pointers and its Symbol map is empty, because a token is the
 // producer's identity (an AST node, a irbuild pointer) and no reader of a
-// decoded image interns anything. A Table's declarations: a Decl is the
-// builder's overload-selection record and no instruction names one. A
-// Module's LintModuleAdded progress starts over.
+// decoded image interns anything. A Module's LintModuleAdded progress
+// starts over.
 //
 // DETERMINISM. Everything is written in a traversal order fixed by the
 // modules' own slices. The one map in the graph, Type.conforms, is written
