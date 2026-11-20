@@ -37,26 +37,6 @@ const (
 	exprKindBoolVariant exprKindAgreement = "a Bool variant's value, held as the Bool"
 )
 
-// exprKindClass is a known way the kind the builder lowers an expression at
-// and the type the checker recorded for it differ.
-type exprKindClass string
-
-const (
-	exprKindCaptureView exprKindClass = "a partial lowered at its callee's Iter parameter"
-)
-
-// knownExprKindClasses is every exprKindClass verifyExprKind lets pass,
-// with its cause. verifyExprKind fails on a disagreement of no listed
-// class; TestIRGolden_RecordsMatchTheVM counts each class's distinct
-// sites, and maxExprKindSites holds each count to a maximum that only goes
-// down.
-var knownExprKindClasses = map[exprKindClass]string{
-	// `&Iter.sum(&1)` mapped over a List of Lists: the builder types the
-	// partial's open slot at its callee's parameter (Iter<Int>), and the
-	// checker types it at the List it is given and records no view of it.
-	exprKindCaptureView: "the builder types a partial's open slot from its callee's parameter",
-}
-
 // exprKindNoRecord is why an expression the builder lowers has no type in
 // the checker's record to compare with.
 type exprKindNoRecord string
@@ -186,10 +166,9 @@ func (bl *irScalarBuilder) valueKind(family string, n ast.Node) (kind, bool) {
 // verifyExprKind fails, under substVerify, when the kind k lowerExact
 // lowered n at is not what the checker's records say n's value is there:
 // its own type (recordedType) under the current instance's frame, or the
-// type a record that changes it gives (exprKindAgreement), and the
-// difference is no known exprKindClass. A node with no record (one the
-// builder wrote or copied, one of code markUnchecked marks) is not checked,
-// and the census counts it by why it has none.
+// type a record that changes it gives (exprKindAgreement). A node with no
+// record (one the builder wrote or copied, one of code markUnchecked marks)
+// is not checked, and the census counts it by why it has none.
 func (bl *irScalarBuilder) verifyExprKind(n ast.Node, k kind) {
 	g := bl.g
 	if !substVerify || g.fa == nil {
@@ -215,17 +194,12 @@ func (bl *irScalarBuilder) verifyExprKind(n ast.Node, k kind) {
 		note(exprKindAgreePrefix + string(agreement))
 		return
 	}
-	class, identified := bl.exprKindClassOf(n, k, rec)
-	if _, listed := knownExprKindClasses[class]; !identified || !listed {
-		g.calleeMismatch(line, col, fmt.Sprintf("the builder lowers this %s (`%s`) at %s, and the checker records it as %s (%s)",
-			n.NodeType(), renderNode(n), k.nomi(), rec, g.project(rec).nomi()))
-		return
-	}
-	note(string(class))
+	g.calleeMismatch(line, col, fmt.Sprintf("the builder lowers this %s (`%s`) at %s, and the checker records it as %s (%s)",
+		n.NodeType(), renderNode(n), k.nomi(), rec, g.project(rec).nomi()))
 }
 
 // The census counts an agreement and a site with no record as classes of
-// their own, named with these prefixes, beside the classes it holds.
+// their own, named with these prefixes.
 const (
 	exprKindAgreePrefix    = "agrees: "
 	exprKindNoRecordPrefix = "no record: "
@@ -299,47 +273,6 @@ func boolEmbeds(t analysis.Type) bool {
 		}
 	}
 	return false
-}
-
-// exprKindClassOf is the class of a disagreement between k and rec,
-// identified by what the builder is lowering and what the records hold, and
-// false for none.
-func (bl *irScalarBuilder) exprKindClassOf(n ast.Node, k kind, rec analysis.Type) (exprKindClass, bool) {
-	g := bl.g
-	own := g.project(rec)
-	// kindInvalid: lookup — a record project maps to no kind is of no class.
-	if own == kindInvalid {
-		return "", false
-	}
-	if partialAtIterSlots(n, k, own) {
-		return exprKindCaptureView, true
-	}
-	return "", false
-}
-
-// partialAtIterSlots reports whether n is a partial capture (`&Iter.sum(&1)`,
-// a hole that is an open argument) lowered at k, a function kind that
-// differs from own, the checker's, only in parameters k takes as an Iter.
-func partialAtIterSlots(n ast.Node, k, own kind) bool {
-	c, isCapture := n.(*ast.Capture)
-	if !isCapture || k.tag != tagFunc || own.tag != tagFunc || funcResult(k) != funcResult(own) {
-		return false
-	}
-	partial := false
-	for _, h := range c.Holes() {
-		_, open := h.(*ast.Placeholder)
-		partial = partial || open
-	}
-	ks, owns := funcParams(k), funcParams(own)
-	if !partial || len(ks) != len(owns) {
-		return false
-	}
-	for i := range ks {
-		if ks[i] != owns[i] && ks[i].tag != tagSeq {
-			return false
-		}
-	}
-	return true
 }
 
 // noRecordOf is why n, which has no type in the checker's record, has

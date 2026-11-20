@@ -241,7 +241,11 @@ type FileBodies struct {
 	// node, and ExpectedTypes maps every node checked against an expected
 	// type to that expected type: the declared parameter type at an argument,
 	// the annotation at a binding's value, the enclosing function's return
-	// type at its tail, the subject's type at a case arm. Both are keyed by
+	// type at its tail, the subject's type at a case arm. A partial
+	// capture's open argument whose position gives it a type
+	// (`&Iter.sum(&1)` mapped over a List of Lists) is recorded at that type
+	// against the slot it fills, so the view or coercion it takes there is
+	// recorded at the `&1` as at a written argument. Both are keyed by
 	// node, as PatternTypes is, and hold the checker's types as it left
 	// them, so a type variable inside one resolves through TypeVar.Resolved.
 	// The editor's completion reads them to know what a value is and what a

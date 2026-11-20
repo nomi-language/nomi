@@ -647,8 +647,8 @@ type gen struct {
 	// existential itself does not walk it again.
 	debugImplsVisiting map[kind]bool
 	// holeFor maps a name the builder binds in place of a written
-	// expression it has lowered already (a pipe prefix's held value,
-	// pipeStageValues) to that expression, whose records it reads.
+	// expression (a pipe prefix's held value, pipeStageValues; a partial
+	// capture's `&N`, openArg) to that expression, whose records it reads.
 	holeFor map[ast.Node]ast.Node
 	// stdProgCaller is, in a std instance gen, the program's gen whose call
 	// asked for the instance. A std interface held as a value in the

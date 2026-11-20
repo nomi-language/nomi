@@ -1625,14 +1625,10 @@
 // holds by construction; it still holds every other one. It reads
 // ExprTypes and not `checkedKind`, whose answer for a name is its
 // declaration's type, before narrowing and before defaults are filled. A
-// node with no record (one
-// markUnchecked marks, a pattern's literal, a stand-in for a placed
-// argument, a copy, a node the builder writes) is not compared. A
-// disagreement of a class `knownExprKindClasses` lists, each with its
-// cause, is counted by distinct site in a program's own lowering
-// (`exprKindCensus`, a siteCensus; `maxExprKindSites`, counts that only
-// go down); any other fails the lowering, naming the expression, both
-// kinds and its position.
+// node with no record (one markUnchecked marks, a pattern's literal, a
+// stand-in for a placed argument, a copy, a node the builder writes) is not
+// compared, and `exprKindCensus` counts it by why. Any disagreement fails
+// the lowering, naming the expression, both kinds and its position.
 //
 // # Covariant conversion
 //

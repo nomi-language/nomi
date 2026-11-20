@@ -11312,6 +11312,16 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 			params[i] = whole.Params[slot]
 			if ht := holeTypes[slot]; ht != nil {
 				params[i] = ht
+				// The open argument is the value the position passes,
+				// checked against the slot as a written argument of its type
+				// is: `&Iter.sum(&1)` over a List of Lists passes each List
+				// into an Iter<Int> slot, which views it (IterViews).
+				hole := openArgs[i]
+				if na, named := hole.(*ast.NamedArg); named {
+					hole = na.Value
+				}
+				c.fa.recordExprType(hole, ht)
+				c.fa.recordExpectedType(hole, whole.Params[slot])
 			}
 			if slot < len(calleeDefaults) && calleeDefaults[slot] {
 				defaults++
