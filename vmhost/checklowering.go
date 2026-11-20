@@ -27,7 +27,7 @@ type LoweringFound = analyzedlowering.Found
 // front end: each literal that fails its check (Code InvalidLiteralCode) and
 // each `Currency.custom` call its module does not list
 // (UnlistedCurrencyCode), then what Program.Unsupported reports, then what
-// nomi.toml's [capabilities] lists refuse, then the entry's hints that `nomi
+// nomi.toml's [effects] lists refuse, then the entry's hints that `nomi
 // check` does not print, each literal `Currency.custom` call that is no error
 // (CustomCurrencyCallCode); nil when there is none. found.Reached is each
 // effect call the roots `nomi check` holds to the lists reach, whether or
@@ -216,7 +216,7 @@ func loweringProblems(p *Program, src string) (out LoweringFound, err error) {
 		}
 		found = append(found, ds...)
 	}
-	// What `nomi check` holds to nomi.toml's [capabilities] lists.
+	// What `nomi check` holds to nomi.toml's [effects] lists.
 	walks := p.walks(p.checkedRoots())
 	held, _ := p.walkedProblems(walks)
 	found = append(found, held...)

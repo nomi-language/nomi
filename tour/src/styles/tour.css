@@ -597,7 +597,7 @@ pre.nomi-tour {
   font-size: var(--sl-text-sm);
 }
 /* Under the signature of a stdlib function a call to which has an
-   effect, naming what a capability list must allow (cmd/nomi-docgen
+   effect, naming what an effects list must allow (cmd/nomi-docgen
    effectHTML). */
 .sl-markdown-content .nomi-ref-reach {
   margin-top: 0.4rem;

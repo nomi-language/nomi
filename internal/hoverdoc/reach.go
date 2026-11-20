@@ -10,10 +10,10 @@ import (
 //
 // A hover on a call that has an effect ends with one line saying the
 // effect ("Has effects: `std::fs`.") and whether nomi.toml's lists allow it
-// (capability.ReachedLine), and a hover on a function of the program, or a
+// (effects.ReachedLine), and a hover on a function of the program, or a
 // call of one, with a line for each effect the function can have
-// (capability.FunctionReach), and then, for a function that reads or
-// replaces app fields, a line naming them (capability.UsesLine), from what
+// (effects.FunctionReach), and then, for a function that reads or
+// replaces app fields, a line naming them (effects.UsesLine), from what
 // a lowering of the program found (analyzedlowering.Reached). The language
 // server passes the calls its last lowering runs found; the tour's editors
 // pass those of a lowering of the block's program (vmhost.ReachedMarked).

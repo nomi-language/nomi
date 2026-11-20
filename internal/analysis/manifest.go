@@ -10,7 +10,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/nomi-language/nomi/internal/capability"
+	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdlocale"
@@ -58,14 +58,14 @@ type Manifest struct {
 	// each as its literal writes it (`PTS:0`), in the manifest's order. Nil
 	// or empty allows none.
 	CustomCurrencies []string
-	// Capabilities is the [capabilities.self] and [capabilities.deps]
+	// Effects is the [effects.self] and [effects.deps]
 	// tables: the effects the module's own code, and the code of the
 	// modules it depends on, may have. Nil when the manifest has neither
 	// table, which holds nothing.
-	Capabilities *Capabilities
+	Effects *Effects
 }
 
-// Capabilities is nomi.toml's capability tables: the effects the
+// Effects is nomi.toml's effects tables: the effects the
 // module's own files, and the files of the modules it depends on, may have
 // (vmhost's EffectCallsNotAllowed). A std list's names are `std::` and a
 // std module as an import writes it (`std::fs`), or `std::startup`; a list
@@ -74,34 +74,34 @@ type Manifest struct {
 // effects and a module is one the project requires is the program's to
 // answer (vmhost).
 //
-// When the project has a [capabilities.deps] table, a dependency's own
-// [capabilities.self] holds the dependency too: its Std is the list it
+// When the project has an [effects.deps] table, a dependency's own
+// [effects.self] holds the dependency too: its Std is the list it
 // declares for its own files, its Modules the entries it declares for its
 // own modules, and its Go says whether it binds Go. A dependency's Go
 // never grants: the project's Deps.Go must list the module. Its
 // StdInTests, GoInTests, EntriesRequired and Deps are for its own builds
 // and are not read when it is a dependency.
-type Capabilities struct {
-	// Self is [capabilities.self] with [capabilities.self.modules], nil
+type Effects struct {
+	// Self is [effects.self] with [effects.self.modules], nil
 	// when the manifest leaves both out, which holds the module's own code
 	// to nothing.
-	Self *SelfCapabilities
-	// Deps is [capabilities.deps] with [capabilities.deps.modules], nil
+	Self *SelfEffects
+	// Deps is [effects.deps] with [effects.deps.modules], nil
 	// when the manifest leaves both out, which holds the dependencies to
 	// nothing.
-	Deps *DepsCapabilities
+	Deps *DepsEffects
 }
 
 // EntryLists is the lists that hold entries, each a table under
-// [capabilities] keyed by the code an entry is for:
-// [capabilities.self.modules] by a module of the project as its own code
-// imports it, and [capabilities.deps.modules] by a dependency's path as
+// [effects] keyed by the code an entry is for:
+// [effects.self.modules] by a module of the project as its own code
+// imports it, and [effects.deps.modules] by a dependency's path as
 // go.mod writes it.
 var EntryLists = []string{ListSelfModules, ListDepsModules}
 
 // Entries is the table of entries list names, one of EntryLists: each
 // entry's key and its std names, nil when c leaves the table out.
-func (c *Capabilities) Entries(list string) map[string][]string {
+func (c *Effects) Entries(list string) map[string][]string {
 	switch {
 	case list == ListSelfModules && c.Self != nil:
 		return c.Self.Modules
@@ -112,14 +112,14 @@ func (c *Capabilities) Entries(list string) map[string][]string {
 }
 
 // EntryKeyPath is the path of the key of list's entry for key, as
-// ManifestKeyLine reads it: `capabilities`, the list's table, and the key.
+// ManifestKeyLine reads it: `effects`, the list's table, and the key.
 func EntryKeyPath(list, key string) []string {
-	return append(append([]string{"capabilities"}, strings.Split(list, ".")...), key)
+	return append(append([]string{"effects"}, strings.Split(list, ".")...), key)
 }
 
-// SelfCapabilities is [capabilities.self] and [capabilities.self.modules]:
+// SelfEffects is [effects.self] and [effects.self.modules]:
 // the effects the calls written in the module's own files may have.
-type SelfCapabilities struct {
+type SelfEffects struct {
 	// Std is the effects its own files may have, by std name. Empty when
 	// the table leaves it out, which allows no std call.
 	Std []string
@@ -132,7 +132,7 @@ type SelfCapabilities struct {
 	// EntriesRequired is entries_required: every module of the project
 	// whose files the program loads must have an entry under Modules.
 	EntriesRequired bool
-	// Modules is [capabilities.self.modules]: for a module of the project,
+	// Modules is [effects.self.modules]: for a module of the project,
 	// by its import path as the project's own code writes it (`pricing`,
 	// `reports::daily`, `pricing_test`), the std names that module's files
 	// may have, within Std. A module with no entry is held by Std alone.
@@ -140,13 +140,13 @@ type SelfCapabilities struct {
 	Modules map[string][]string
 }
 
-// DepsCapabilities is [capabilities.deps] and [capabilities.deps.modules]:
+// DepsEffects is [effects.deps] and [effects.deps.modules]:
 // the effects the calls written in the files of the modules the project
 // depends on, directly or transitively, may have.
-type DepsCapabilities struct {
+type DepsEffects struct {
 	// EntriesRequired is entries_required: every dependency whose Nomi
-	// files the program loads must have an entry under Modules or a
-	// [capabilities.self] of its own.
+	// files the program loads must have an entry under Modules or an
+	// [effects.self] of its own.
 	EntriesRequired bool
 	// Std is the most any dependency's files may have, a ceiling over
 	// every entry. Nil when the table leaves it out, which sets no
@@ -161,16 +161,16 @@ type DepsCapabilities struct {
 	Go []string
 	// GoInTests is added to Go when the roots are test cases.
 	GoInTests []string
-	// Modules is [capabilities.deps.modules]: for a module the project
+	// Modules is [effects.deps.modules]: for a module the project
 	// requires, by its path as go.mod writes it, the std names that
 	// module's own files may have. A dependency with no entry is held by
-	// Std and its own [capabilities.self] alone.
+	// Std and its own [effects.self] alone.
 	Modules map[string][]string
 }
 
 // StdFor is the std names s allows its own files, with StdInTests when
 // tests is set.
-func (s *SelfCapabilities) StdFor(tests bool) []string {
+func (s *SelfEffects) StdFor(tests bool) []string {
 	if tests {
 		return append(slices.Clone(s.Std), s.StdInTests...)
 	}
@@ -179,13 +179,13 @@ func (s *SelfCapabilities) StdFor(tests bool) []string {
 
 // GoFor reports whether s lets its own files bind Go, with GoInTests when
 // tests is set.
-func (s *SelfCapabilities) GoFor(tests bool) bool {
+func (s *SelfEffects) GoFor(tests bool) bool {
 	return s.Go || tests && s.GoInTests
 }
 
 // StdFor is d's ceiling, with StdInTests when tests is set; nil when d sets
 // none.
-func (d *DepsCapabilities) StdFor(tests bool) []string {
+func (d *DepsEffects) StdFor(tests bool) []string {
 	if tests && d.Std != nil {
 		return append(slices.Clone(d.Std), d.StdInTests...)
 	}
@@ -194,7 +194,7 @@ func (d *DepsCapabilities) StdFor(tests bool) []string {
 
 // GoFor is the dependencies d lets bind Go, with GoInTests when tests is
 // set.
-func (d *DepsCapabilities) GoFor(tests bool) []string {
+func (d *DepsEffects) GoFor(tests bool) []string {
 	if tests {
 		return append(slices.Clone(d.Go), d.GoInTests...)
 	}
@@ -327,7 +327,7 @@ type manifestFile struct {
 	Money struct {
 		CustomCurrencies []string `toml:"custom_currencies"`
 	} `toml:"money"`
-	Capabilities *struct {
+	Effects *struct {
 		Self *struct {
 			EntriesRequired bool                `toml:"entries_required"`
 			Std             []string            `toml:"std"`
@@ -335,7 +335,7 @@ type manifestFile struct {
 			Go              any                 `toml:"go"`
 			GoInTests       any                 `toml:"go_in_tests"`
 			Modules         map[string][]string `toml:"modules"`
-		} "toml:\"self\" keys:\"`std` lists the effects this module's own code may have, by std module, and `std_in_tests` those its tests may also have, `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go, `entries_required` makes every module of the project have an entry, and [capabilities.self.modules] holds an entry for each of its modules\""
+		} "toml:\"self\" keys:\"`std` lists the effects this module's own code may have, by std module, and `std_in_tests` those its tests may also have, `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go, `entries_required` makes every module of the project have an entry, and [effects.self.modules] holds an entry for each of its modules\""
 		Deps *struct {
 			EntriesRequired bool                `toml:"entries_required"`
 			Std             []string            `toml:"std"`
@@ -343,21 +343,21 @@ type manifestFile struct {
 			Go              any                 `toml:"go"`
 			GoInTests       any                 `toml:"go_in_tests"`
 			Modules         map[string][]string `toml:"modules"`
-		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `go` and `go_in_tests` the dependencies whose Go may run, `entries_required` makes every dependency have an entry, and [capabilities.deps.modules] holds an entry for each dependency\""
-	} "toml:\"capabilities\" keys:\"it holds two tables: [capabilities.self] is the effects this module's own code may have, and [capabilities.deps] the effects the code of the modules it depends on may have\""
+		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `go` and `go_in_tests` the dependencies whose Go may run, `entries_required` makes every dependency have an entry, and [effects.deps.modules] holds an entry for each dependency\""
+	} "toml:\"effects\" keys:\"it holds two tables: [effects.self] is the effects this module's own code may have, and [effects.deps] the effects the code of the modules it depends on may have\""
 }
 
-// capabilityLists checks [capabilities.self] and [capabilities.deps]: each
-// std list's names `std::<module>` (capability.NameProblem), each list of
-// dependencies' module paths (capability.ModuleProblem), each listed once
+// effectLists checks [effects.self] and [effects.deps]: each
+// std list's names `std::<module>` (effects.NameProblem), each list of
+// dependencies' module paths (effects.ModuleProblem), each listed once
 // in its list, self's go and go_in_tests true or false, deps' go and
 // go_in_tests lists, deps' std_in_tests only beside its std, and each
-// module path under [capabilities.deps.modules] non-empty. A `go:` name in
+// module path under [effects.deps.modules] non-empty. A `go:` name in
 // a std list is an error that says how Go is allowed, and a `host:` name
 // is a function an embedding Go program supplies, which a manifest cannot
 // allow.
-func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabilities, error) {
-	if raw.Capabilities == nil || raw.Capabilities.Self == nil && raw.Capabilities.Deps == nil {
+func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, error) {
+	if raw.Effects == nil || raw.Effects.Self == nil && raw.Effects.Deps == nil {
 		return nil, nil
 	}
 	at := func(line int) *ManifestError { return &ManifestError{Path: sourceLabel, Line: line} }
@@ -378,13 +378,13 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 		return out, nil
 	}
 	stdName := func(goFix string) func(string) string {
-		return func(name string) string { return capability.NameProblem(name, goFix) }
+		return func(name string) string { return effects.NameProblem(name, goFix) }
 	}
 	// entries is the table of entries list holds, raw as decoded: each key
 	// non-empty, and each entry a list of std names. writeKey says how a
 	// key is written, for the error at an empty one.
 	entries := func(list string, raw map[string][]string, std func(string) string, writeKey string) (map[string][]string, error) {
-		table := "capabilities." + list
+		table := "effects." + list
 		out := make(map[string][]string, len(raw))
 		keys := make([]string, 0, len(raw))
 		for key := range raw {
@@ -402,20 +402,20 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 		}
 		return out, nil
 	}
-	c := &Capabilities{}
+	c := &Effects{}
 	var err error
-	if s := raw.Capabilities.Self; s != nil {
-		c.Self = &SelfCapabilities{EntriesRequired: s.EntriesRequired}
-		std := stdName("Go is allowed by module, not by package: set go = true under [capabilities.self] to let this module's own code bind Go")
+	if s := raw.Effects.Self; s != nil {
+		c.Self = &SelfEffects{EntriesRequired: s.EntriesRequired}
+		std := stdName("Go is allowed by module, not by package: set go = true under [effects.self] to let this module's own code bind Go")
 		if s.Modules != nil {
 			if c.Self.Modules, err = entries(ListSelfModules, s.Modules, std, "write a module as the project's own code imports it, such as \"pricing\""); err != nil {
 				return nil, err
 			}
 		}
-		if c.Self.Std, err = check(std, "capabilities.self", "std", s.Std, "capabilities", "self", "std"); err != nil {
+		if c.Self.Std, err = check(std, "effects.self", "std", s.Std, "effects", "self", "std"); err != nil {
 			return nil, err
 		}
-		if c.Self.StdInTests, err = check(std, "capabilities.self", "std_in_tests", s.StdInTests, "capabilities", "self", "std_in_tests"); err != nil {
+		if c.Self.StdInTests, err = check(std, "effects.self", "std_in_tests", s.StdInTests, "effects", "self", "std_in_tests"); err != nil {
 			return nil, err
 		}
 		for _, key := range []struct {
@@ -428,25 +428,25 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 			}
 			on, ok := key.value.(bool)
 			if !ok {
-				return nil, at(ManifestKeyLine(data, "capabilities", "self", key.name)).with(
-					"[capabilities.self] %s is true or false: whether this module's own code may bind Go; the dependencies whose Go may run are listed in go under [capabilities.deps]", key.name)
+				return nil, at(ManifestKeyLine(data, "effects", "self", key.name)).with(
+					"[effects.self] %s is true or false: whether this module's own code may bind Go; the dependencies whose Go may run are listed in go under [effects.deps]", key.name)
 			}
 			*key.into = on
 		}
 	}
-	if d := raw.Capabilities.Deps; d != nil {
-		c.Deps = &DepsCapabilities{EntriesRequired: d.EntriesRequired}
-		std := stdName("Go is allowed by module, not by package: list the dependency that binds it in go under [capabilities.deps]")
+	if d := raw.Effects.Deps; d != nil {
+		c.Deps = &DepsEffects{EntriesRequired: d.EntriesRequired}
+		std := stdName("Go is allowed by module, not by package: list the dependency that binds it in go under [effects.deps]")
 		if d.Std != nil {
-			if c.Deps.Std, err = check(std, "capabilities.deps", "std", d.Std, "capabilities", "deps", "std"); err != nil {
+			if c.Deps.Std, err = check(std, "effects.deps", "std", d.Std, "effects", "deps", "std"); err != nil {
 				return nil, err
 			}
 		}
 		if d.StdInTests != nil && d.Std == nil {
-			return nil, at(ManifestKeyLine(data, "capabilities", "deps", "std_in_tests")).with(
-				"[capabilities.deps] std_in_tests adds to std, which the table leaves out; with no std, no ceiling holds the dependencies")
+			return nil, at(ManifestKeyLine(data, "effects", "deps", "std_in_tests")).with(
+				"[effects.deps] std_in_tests adds to std, which the table leaves out; with no std, no ceiling holds the dependencies")
 		}
-		if c.Deps.StdInTests, err = check(std, "capabilities.deps", "std_in_tests", d.StdInTests, "capabilities", "deps", "std_in_tests"); err != nil {
+		if c.Deps.StdInTests, err = check(std, "effects.deps", "std_in_tests", d.StdInTests, "effects", "deps", "std_in_tests"); err != nil {
 			return nil, err
 		}
 		for _, key := range []struct {
@@ -456,10 +456,10 @@ func capabilityLists(raw manifestFile, data []byte, sourceLabel string) (*Capabi
 		}{{"go", d.Go, &c.Deps.Go}, {"go_in_tests", d.GoInTests, &c.Deps.GoInTests}} {
 			names, ok := stringList(key.value)
 			if !ok {
-				return nil, at(ManifestKeyLine(data, "capabilities", "deps", key.name)).with(
-					"[capabilities.deps] %s lists the dependencies whose Go may run, by module path; whether this module's own code may bind Go is go under [capabilities.self]", key.name)
+				return nil, at(ManifestKeyLine(data, "effects", "deps", key.name)).with(
+					"[effects.deps] %s lists the dependencies whose Go may run, by module path; whether this module's own code may bind Go is go under [effects.self]", key.name)
 			}
-			if *key.into, err = check(capability.ModuleProblem, "capabilities.deps", key.name, names, "capabilities", "deps", key.name); err != nil {
+			if *key.into, err = check(effects.ModuleProblem, "effects.deps", key.name, names, "effects", "deps", key.name); err != nil {
 				return nil, err
 			}
 		}
@@ -715,7 +715,7 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if m.CustomCurrencies, err = customCurrencies(raw.Money.CustomCurrencies, sourceLabel); err != nil {
 		return nil, err
 	}
-	if m.Capabilities, err = capabilityLists(raw, data, sourceLabel); err != nil {
+	if m.Effects, err = effectLists(raw, data, sourceLabel); err != nil {
 		return nil, err
 	}
 	return m, nil

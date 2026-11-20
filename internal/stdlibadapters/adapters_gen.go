@@ -16561,7 +16561,7 @@ var held = map[string]bool{
 
 // Held reports whether the crossing name lands on an adapter whose row
 // is marked Held: one that acts only through a value its operand already
-// holds, which a capability list names where the value was made
+// holds, which an effects list names where the value was made
 // (stdlibbindings.Binding.Held).
 func Held(name string) bool { return held[name] }
 

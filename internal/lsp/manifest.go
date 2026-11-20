@@ -12,7 +12,7 @@ import (
 	protocol "github.com/tliron/glsp/protocol_3_16"
 
 	"github.com/nomi-language/nomi/internal/analysis"
-	"github.com/nomi-language/nomi/internal/capability"
+	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -124,8 +124,8 @@ func manifestDiagnostic(text string, line int, message string) protocol.Diagnost
 }
 
 // manifestDiagnostics are the problems of a lowering that are in a
-// nomi.toml, by its URI: the errors in the [capabilities] lists
-// (vmhost's capabilityListProblems), each at its line of the text the
+// nomi.toml, by its URI: the errors in the [effects] lists
+// (vmhost's effectListProblems), each at its line of the text the
 // lowering read, and those that carry a fix as parse errors at the
 // diagnostic's start, which a code action in the file offers
 // (manifestFixes): the entry of a dependency entries_required finds with
@@ -171,9 +171,9 @@ func (s *Server) manifestDiagnostics(problems, err error) (map[string][]protocol
 
 // manifestCompletion is what completes at pos in text, the nomi.toml at
 // uri: a std module's name inside a list of std names; inside
-// [capabilities.deps]' `go` or `go_in_tests`, each dependency whose code
-// binds Go; and as a key under [capabilities.self.modules] or
-// [capabilities.deps.modules], each module of the project or dependency
+// [effects.deps]' `go` or `go_in_tests`, each dependency whose code
+// binds Go; and as a key under [effects.self.modules] or
+// [effects.deps.modules], each module of the project or dependency
 // with its whole entry, what its own files reach, as the fix of a missing
 // entry writes it (Reach.Entries, analysis.ModuleEntryText). The keys are
 // those the project's programs load files from (Reach.EntryKeys), from
@@ -191,7 +191,7 @@ func (s *Server) manifestCompletion(uri, text string, pos protocol.Position) []p
 	kind := protocol.CompletionItemKindModule
 	switch list := at.list(); {
 	case isStdList(list):
-		names = capability.StdNames()
+		names = effects.StdNames()
 	case list == analysis.ListDepsGo || list == analysis.ListDepsGoInTests:
 		kind = protocol.CompletionItemKindFolder
 		if r := reach(); r != nil {
@@ -282,20 +282,20 @@ func manifestPlaceAt(text string, pos protocol.Position) manifestPlace {
 	return at
 }
 
-// list is the capability list whose value holds the place, as a change
+// list is the effects list whose value holds the place, as a change
 // names it (analysis.ListSelfStd): a list of std names or of modules, or
 // one of analysis.EntryLists for an entry, whose module is the key. It is
 // "" anywhere else.
 func (at manifestPlace) list() string {
 	switch strings.Join(at.table, ".") {
-	case "capabilities.self":
+	case "effects.self":
 		switch at.key {
 		case "std":
 			return analysis.ListSelfStd
 		case "std_in_tests":
 			return analysis.ListSelfStdInTests
 		}
-	case "capabilities.deps":
+	case "effects.deps":
 		switch at.key {
 		case "std":
 			return analysis.ListDepsStd
@@ -316,7 +316,7 @@ func (at manifestPlace) list() string {
 // entries is the list of the table of entries the place is in, one of
 // analysis.EntryLists, or "".
 func (at manifestPlace) entries() string {
-	list, ok := strings.CutPrefix(strings.Join(at.table, "."), "capabilities.")
+	list, ok := strings.CutPrefix(strings.Join(at.table, "."), "effects.")
 	if !ok || !slices.Contains(analysis.EntryLists, list) {
 		return ""
 	}

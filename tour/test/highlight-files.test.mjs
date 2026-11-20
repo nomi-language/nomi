@@ -19,10 +19,10 @@ const block = [
   "",
   "// FILE: app/nomi.toml",
   "",
-  "[capabilities.self]",
+  "[effects.self]",
   'std = ["std::io"]',
   "",
-  "[capabilities.deps.modules]",
+  "[effects.deps.modules]",
   '"lib.example/prices" = []  # computes',
   "",
   "// FILE: app/go.mod",
@@ -52,7 +52,7 @@ test("each file is rendered in its own language, and the block's text is kept", 
     splitFiles(block),
   );
   assert.match(html, /<span class="tok-comment">\/\/ FILE: app\/nomi\.toml<\/span>/);
-  assert.match(html, /\[<span class="toml-table">capabilities<\/span>\.<span class="toml-table">self<\/span>\]/);
+  assert.match(html, /\[<span class="toml-table">effects<\/span>\.<span class="toml-table">self<\/span>\]/);
   assert.match(html, /<span class="toml-key">"lib\.example\/prices"<\/span>/);
   assert.match(html, /<span class="toml-comment"># computes<\/span>/);
   assert.match(html, /\nmodule example\.com\/app\n/, "go.mod is uncoloured");

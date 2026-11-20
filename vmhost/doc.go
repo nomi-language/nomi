@@ -43,20 +43,20 @@
 // # Holding a program to a list
 //
 // A host that runs code it did not write, such as a pricing rule a user
-// uploads, loads it with [WithCapabilities] and the names of the effects
+// uploads, loads it with [WithEffects] and the names of the effects
 // it may have, the names nomi.toml's std lists use
 // (`std::io`, `std::startup`) and `host:<key>` for the host's own
 // functions, and with [WithGo] and the modules whose code may bind Go, as
 // nomi.toml's `go` names them. With no names the program may have no
 // effects:
 //
-//	p, err := vmhost.LoadSource("rule", src, vmhost.WithCapabilities())
+//	p, err := vmhost.LoadSource("rule", src, vmhost.WithEffects())
 //	rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
 //
 // The load walks what every function a host can run reaches (main and the
 // boot, every function the entry declares, since Call may call any, and
 // the test cases), as the build's walk does, and refuses the program with
-// a [*CapabilityError] before anything runs: the diagnostics `nomi check`
+// a [*EffectError] before anything runs: the diagnostics `nomi check`
 // prints, and each call as data (its name, its site, the chain from a
 // root with the kind of each step). Run, Test, Cases and Call hold the
 // program again from their own roots, to the host's list and the
@@ -67,7 +67,7 @@
 // with the error and runs none. LoadMarked and ToolMarked, which load a
 // block for the tour's runner, hold it at the load from what `nomi check`
 // holds, so a block over its lists fails as one that does not compile
-// (TestCapabilityLists_EveryEntryPointRefuses). Evaluate refuses every
+// (TestEffectLists_EveryEntryPointRefuses). Evaluate refuses every
 // effect already.
 //
 // A list names every effect but a pure call and a held one, which acts
@@ -75,7 +75,7 @@
 // value was made (internal/vm's effects.go): making a channel is
 // `std::channels`, and sending on one is nothing.
 //
-// One rule holds a call to a list (capability.Allows, through
+// One rule holds a call to a list (effects.Allows, through
 // standingsOf, which notAllowedBy filters to the refusals): a `go` binding
 // by the module whose files hold it, which the list of modules that may
 // bind Go must name, and any other call by its name, which the list of std
@@ -84,30 +84,30 @@
 // entry is a std list that narrows its table for one key's files and says
 // nothing of Go. standingsOf picks the table and its entries by the module
 // whose file holds the call, and decides both the same way.
-// [capabilities.self] holds the project's own files: its std, with
+// [effects.self] holds the project's own files: its std, with
 // std_in_tests for the tests, and its go, a flag that stands for the
 // project by its own module path (projectModule); and the entry for the
-// file's module under [capabilities.self.modules], keyed by the file's
-// import path (importOf). [capabilities.deps] holds the files of every
+// file's module under [effects.self.modules], keyed by the file's
+// import path (importOf). [effects.deps] holds the files of every
 // module the program's code comes from other than the project: its std, a
 // ceiling when the table sets one, with std_in_tests for the tests; its
 // go, which names the dependencies that may bind Go; and the project's
-// entry for the module under [capabilities.deps.modules]. When the project
-// has [capabilities.deps], a dependency's calls are held too to the
-// [capabilities.self] in its own nomi.toml (moduleAt reads it, once per
+// entry for the module under [effects.deps.modules]. When the project
+// has [effects.deps], a dependency's calls are held too to the
+// [effects.self] in its own nomi.toml (moduleAt reads it, once per
 // module), whose std and entries declare its own code and whose go
 // declares that it binds Go and never grants it. A table the project
 // leaves out holds nothing. A call over several lists is reported once,
-// over the module's own list first (CapabilityNotDeclaredCode, whose help
+// over the module's own list first (EffectNotDeclaredCode, whose help
 // puts the fix in that module), then the entry, then the table the entry
 // is under (EffectCallsNotAllowed). The dependency's own std names are
 // checked by the code that checks the project's, at its own nomi.toml. A
-// key under [capabilities.self.modules] must name a module of the project
+// key under [effects.self.modules] must name a module of the project
 // (projectModules), and entries_required is checked in each table over the
 // modules whose files the program holds (ownModules, requiredModules). A
 // host's lists hold the
 // whole program and are never a dependency's: a program held only by
-// WithCapabilities and WithGo reads no dependency's table. With WithGo
+// WithEffects and WithGo reads no dependency's table. With WithGo
 // alone the host holds only Go bindings (hostHolds).
 //
 // A refused call in a dependency's files is reported at the call, and its
@@ -118,7 +118,7 @@
 // value it names, worded from the project's side with the edge's kind as
 // a chain step is ("your code has the effect std::http in
 // lib.example/prices here: `main` calls `total`"). A call in the project's files has none.
-// A *CapabilityError keeps every call in Calls and Diagnostics; its text
+// A *EffectError keeps every call in Calls and Diagnostics; its text
 // (Shown, which Unwrap answers too) gives the first call of each name over
 // each list, with a help line counting the rest, and of each call's
 // related places the first, counting the rest, unless AllCallsEnv is set
@@ -126,7 +126,7 @@
 // read every call and every place. CheckLowering, the language server's lowering, walks
 // from the roots `nomi check` holds once, lists or not, and answers each
 // call it reaches beside the problems (reachedCalls), with the line a
-// hover on it shows (capability.ReachedLine). CheckJSON writes `nomi
+// hover on it shows (effects.ReachedLine). CheckJSON writes `nomi
 // check --format json`'s records, for `nomi check` and for an FFI
 // program's wrapper (ReportCheck), whose records `nomi check` passes
 // through, so a program with Go bindings is reported as any other is.
@@ -134,14 +134,14 @@
 // Reached and Program.Reach answer the effects a program has, from the roots
 // `nomi check` holds (Walk per root set), with the module each call is
 // charged to, and the problems `nomi check` finds in the lists
-// themselves (ListProblems, capabilityListProblems); `nomi capabilities`
+// themselves (ListProblems, effectListProblems); `nomi effects`
 // prints it. Reach.Tightest is the
 // smallest pair of tables the walks pass (tightestLists, beside
 // notAllowedBy and held to it by TestTightestLists_PassAndEveryNameIsNeeded:
 // every call passes, and taking out any one name, or turning a flag false,
 // refuses one), so the tables it writes are ones the check passes. Reached loads as Check does, a `go` binding
 // taken as provided, so a program with Go bindings is read without its
-// wrapper. What `nomi capabilities` and the language server's nomi.toml
+// wrapper. What `nomi effects` and the language server's nomi.toml
 // say is one set of answers on Reach: ReachedAll adds the reach of each
 // program frontend.CheckedFiles names, Why and WriteWhy are `--why`,
 // Trees is `--tree`, each root's calls down to each effect, read from
@@ -154,7 +154,7 @@
 // each function that can reach one, at its name and its calls
 // (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
 // fields each function uses, which no list holds (vm.EffectWalk.Uses,
-// capability.UsesLine). ReachedMarked is
+// effects.UsesLine). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
 // Program.StdEffectCalls answers, for a std module LoadEmbeddedStdlib
@@ -162,13 +162,13 @@
 // name, by the same walk started from each function
 // (vm.StdEffectCrossings): the stdlib reference marks them.
 //
-// What the list does not confine is in WithCapabilities' doc: the files
+// What the list does not confine is in WithEffects' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go
 // binding does inside, a nested std::compiler run, and time and memory.
 //
 // The rule that names an effect and the check of a call against a
-// list are internal/capability's, which vmrunner calls too: a host that
-// loads compiled programs (vmrunner.WithCapabilities, the wasip1 reactor's
+// list are internal/effects's, which vmrunner calls too: a host that
+// loads compiled programs (vmrunner.WithEffects, the wasip1 reactor's
 // nomi_load_with) holds them with the same names, walk and words, over the
 // decoded image. vmhost adds what only it can read: a `go` binding's
 // package from source, which names the call for a reader, the module its

@@ -36,7 +36,7 @@ type Binding struct {
 	// invariant (a DateTime's zone loads); unset on the other Funcs rows,
 	// whose adapters recover.
 	PanicsPropagate bool
-	// Class is the capability the function needs from the target it runs on
+	// Class is the effect the function needs from the target it runs on
 	// (ClassFiles), or "" for one every target has. `nomi build` refuses a
 	// target that lacks a class the program reaches (Classes).
 	Class string
@@ -65,8 +65,8 @@ type Binding struct {
 	Unbounded bool
 	// Held marks a function that acts only through a value its operand
 	// already holds (a Reader, a Writer, a File, a connection, a request,
-	// a process, a fake, a token reader), whose effect a capability list
-	// names where the value was made. A capability list names no call to
+	// a process, a fake, a token reader), whose effect an effects list
+	// names where the value was made. An effects list names no call to
 	// it (package doc, "Effects and World"). It is still an effect: the
 	// evaluations that refuse effects refuse it. A Held row is not Pure
 	// and is Inside (TestEveryRowDecidesItsWorld).
@@ -81,7 +81,7 @@ type Binding struct {
 
 // World is whether a host function acts on, or reads from, something
 // outside the machine (package doc, "Effects and World"): a build fact,
-// which decides what a target can run, not what a capability list names.
+// which decides what a target can run, not what an effects list names.
 // The zero value is no decision.
 type World uint8
 
@@ -94,30 +94,30 @@ const (
 	Outside
 )
 
-// ClassFiles is the capability class of a function that reads or writes the
+// ClassFiles is the effect class of a function that reads or writes the
 // file system. A js/wasm module lacks it.
 const ClassFiles = "files"
 
-// ClassProcesses is the capability class of a function that starts a
+// ClassProcesses is the effect class of a function that starts a
 // program. A js/wasm or wasip1 module lacks it.
 const ClassProcesses = "processes"
 
-// ClassNetwork is the capability class of a function that reaches the
+// ClassNetwork is the effect class of a function that reaches the
 // network as an HTTP client: a browser has it through fetch, and wasip1
 // does not.
 const ClassNetwork = "network"
 
-// ClassConnect is the capability class of a function that opens a
+// ClassConnect is the effect class of a function that opens a
 // connection or asks a name resolver itself, below HTTP: std/net's dial
 // and lookups, std/tls's dial. A js/wasm or wasip1 module lacks it, since
 // a browser offers a program only fetch.
 const ClassConnect = "connect"
 
-// ClassListen is the capability class of a function that accepts network
+// ClassListen is the effect class of a function that accepts network
 // connections, as a server does. A js/wasm or wasip1 module lacks it.
 const ClassListen = "listen"
 
-// Classes is the capability class of every host function that has one, by
+// Classes is the effect class of every host function that has one, by
 // its key.
 func Classes() map[string]string {
 	out := map[string]string{}

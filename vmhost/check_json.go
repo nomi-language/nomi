@@ -70,7 +70,7 @@ type checkJSONRelated struct {
 }
 
 // checkJSONFix is a diagnostic's fix: its edits, in File when that is not
-// the diagnostic's own file (a capability-not-allowed error's fix edits
+// the diagnostic's own file (an effect-not-allowed error's fix edits
 // nomi.toml).
 type checkJSONFix struct {
 	Title string          `json:"title"`
@@ -118,7 +118,7 @@ func (cj *CheckJSON) File(path string, err error) {
 }
 
 // Errors writes err, the failure of the check of the entry at path, as
-// diagnostic records: a record per call a capability list refuses, though
+// diagnostic records: a record per call an effects list refuses, though
 // its text gives the first of each name; a failed `go build` of the Go the
 // program binds under ffirun.GoBuildFailedCode; and anything else that is
 // not Diagnostics as its text. A wrapper's failure whose records it wrote
@@ -128,7 +128,7 @@ func (cj *CheckJSON) Errors(path string, err error) {
 		return
 	}
 	var ds Diagnostics
-	var refused *CapabilityError
+	var refused *EffectError
 	if errors.As(err, &refused) {
 		ds = refused.Diagnostics
 	} else if report, ok := ffirun.GoBuildReport(err); ok {

@@ -26,12 +26,12 @@ func selfModulesProject(t *testing.T, manifest string) string {
 }
 
 // selfModulesManifest is selfModulesProject's nomi.toml with entries, the
-// lines of its [capabilities.self.modules].
+// lines of its [effects.self.modules].
 func selfModulesManifest(entries string) string {
-	return "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = [\"std::io\", \"std::fs\"]\n\n[capabilities.self.modules]\n" + entries
+	return "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\", \"std::fs\"]\n\n[effects.self.modules]\n" + entries
 }
 
-// In nomi.toml, a key under [capabilities.self.modules] that names no module
+// In nomi.toml, a key under [effects.self.modules] that names no module
 // of the project is an error at the key, naming the nearest; with
 // entries_required, a module with no entry is an error at that key whose
 // quick fix writes the entry with what the module reaches, and completing
@@ -73,16 +73,16 @@ func TestManifestDocument_SelfModulesErrorsAndFix(t *testing.T) {
 		}
 	}
 	c.change(manifestURI, 2, clean+"\"pricng\" = []\n")
-	waitFor(11, "[capabilities.self.modules] names pricng, which is no module of this project\nhelp: did you mean \"pricing\"?")
+	waitFor(11, "[effects.self.modules] names pricng, which is no module of this project\nhelp: did you mean \"pricing\"?")
 
-	required := strings.Replace(clean, "[capabilities.self]\n", "[capabilities.self]\nentries_required = true\n", 1)
+	required := strings.Replace(clean, "[effects.self]\n", "[effects.self]\nentries_required = true\n", 1)
 	c.change(manifestURI, 3, required)
-	missing := waitFor(6, "[capabilities.self] entries_required: pricing has no entry")
+	missing := waitFor(6, "[effects.self] entries_required: pricing has no entry")
 	actions := c.codeActions(manifestURI, missing)
 	if len(actions) != 1 || actions[0].Edit == nil || len(actions[0].Edit.Changes[protocol.DocumentUri(manifestURI)]) != 1 {
 		t.Fatalf("the missing entry has actions %+v; want one edit of nomi.toml", actions)
 	}
-	if want := `Write "pricing" = [] under [capabilities.self.modules]`; actions[0].Title != want {
+	if want := `Write "pricing" = [] under [effects.self.modules]`; actions[0].Title != want {
 		t.Errorf("the fix is titled %q; want %q", actions[0].Title, want)
 	}
 	e := actions[0].Edit.Changes[protocol.DocumentUri(manifestURI)][0]
@@ -100,7 +100,7 @@ func TestManifestDocument_SelfModulesErrorsAndFix(t *testing.T) {
 		offered = append(offered, it.TextEdit.(protocol.TextEdit).NewText+"\n")
 	}
 	if !slices.Equal(offered, []string{"\"pricing\" = []\n"}) {
-		t.Errorf("completing a key under [capabilities.self.modules] offers %q; want the fix's entry", offered)
+		t.Errorf("completing a key under [effects.self.modules] offers %q; want the fix's entry", offered)
 	}
 	c.change(manifestURI, 4, edited)
 	deadline := time.Now().Add(60 * time.Second)
@@ -112,7 +112,7 @@ func TestManifestDocument_SelfModulesErrorsAndFix(t *testing.T) {
 	}
 }
 
-// Completion as a key under [capabilities.self.modules] offers each module
+// Completion as a key under [effects.self.modules] offers each module
 // of the project the programs load with its whole entry, and none the
 // table already names; a hover on a key shows what the module's own files
 // reach, and one on a std name in its entry the calls that need it there.
@@ -142,7 +142,7 @@ func TestManifestDocument_SelfModulesCompletionAndHover(t *testing.T) {
 	}
 }
 
-// A std name an entry under [capabilities.self.modules] holds that its
+// A std name an entry under [effects.self.modules] holds that its
 // module does not reach is a hint at the name, whose quick fix writes the
 // entry without it.
 func TestManifestDocument_UnusedNameInASelfModulesEntry(t *testing.T) {

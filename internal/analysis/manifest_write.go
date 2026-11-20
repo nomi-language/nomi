@@ -10,13 +10,13 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-// Writing nomi.toml's capability tables: the package doc, "nomi.toml".
+// Writing nomi.toml's effects tables: the package doc, "nomi.toml".
 
-// capabilityListWidth is the width a list is written on one line within.
-const capabilityListWidth = 80
+// effectListWidth is the width a list is written on one line within.
+const effectListWidth = 80
 
-// The lists of the capability tables, as a change or an addition names
-// them: the key's path below [capabilities], and for the entries
+// The lists of the effects tables, as a change or an addition names
+// them: the key's path below [effects], and for the entries
 // (EntryLists) the table's path, beside the key of the entry. ListSelf and
 // ListDeps name a whole table.
 const (
@@ -34,17 +34,17 @@ const (
 	ListDepsModules    = "deps.modules"
 )
 
-// capabilityFlagChange is the Name of a change to a flag: it turns true,
+// effectFlagChange is the Name of a change to a flag: it turns true,
 // or no longer is.
-const capabilityFlagChange = "true"
+const effectFlagChange = "true"
 
-// CapabilityChange is one name a list gains or loses from one table to
+// EffectChange is one name a list gains or loses from one table to
 // another: List is one of the List constants, Module the key of the entry
 // for one of EntryLists, and Name the std name or module path, or "true"
 // for self's go and go_in_tests. Name is "" for a whole table (ListSelf,
 // ListDeps), an entry with no names, and deps.std with no names, whose key
 // one table has and the other lacks.
-type CapabilityChange struct {
+type EffectChange struct {
 	Change string `json:"change"`
 	List   string `json:"list"`
 	Module string `json:"module,omitempty"`
@@ -52,32 +52,32 @@ type CapabilityChange struct {
 }
 
 // Label is the list a change is to, as the report prints it.
-func (c CapabilityChange) Label() string {
+func (c EffectChange) Label() string {
 	if slices.Contains(EntryLists, c.List) {
 		return fmt.Sprintf("%s %q", c.List, c.Module)
 	}
 	return c.List
 }
 
-// CapabilityChanges is what to add to and remove from old, nil for no
+// EffectChanges is what to add to and remove from old, nil for no
 // tables, to make it to: by list, the names to remove after the names to
 // add. A table one has and the other lacks is a change of its own, and so
 // is deps.std when one has it with no names and the other lacks it, since
 // a ceiling that allows nothing is not the same as none. entries_required
 // is not compared.
-func CapabilityChanges(old, to *Capabilities) []CapabilityChange {
+func EffectChanges(old, to *Effects) []EffectChange {
 	if old == nil {
-		old = &Capabilities{}
+		old = &Effects{}
 	}
 	if to == nil {
-		to = &Capabilities{}
+		to = &Effects{}
 	}
-	var adds, removes []CapabilityChange
+	var adds, removes []EffectChange
 	change := func(add bool, list, module, name string) {
 		if add {
-			adds = append(adds, CapabilityChange{Change: "add", List: list, Module: module, Name: name})
+			adds = append(adds, EffectChange{Change: "add", List: list, Module: module, Name: name})
 		} else {
-			removes = append(removes, CapabilityChange{Change: "remove", List: list, Module: module, Name: name})
+			removes = append(removes, EffectChange{Change: "remove", List: list, Module: module, Name: name})
 		}
 	}
 	diff := func(list, module string, from, into []string) {
@@ -101,7 +101,7 @@ func CapabilityChanges(old, to *Capabilities) []CapabilityChange {
 	}
 	flag := func(list string, was, is bool) {
 		if was != is {
-			change(is, list, "", capabilityFlagChange)
+			change(is, list, "", effectFlagChange)
 		}
 	}
 	// entries is each entry of list one side has and the other lacks, and
@@ -150,49 +150,49 @@ func CapabilityChanges(old, to *Capabilities) []CapabilityChange {
 }
 
 // cmpSelf is s, or for no table one that holds nothing.
-func cmpSelf(s *SelfCapabilities) *SelfCapabilities {
+func cmpSelf(s *SelfEffects) *SelfEffects {
 	if s == nil {
-		return &SelfCapabilities{}
+		return &SelfEffects{}
 	}
 	return s
 }
 
 // cmpDeps is d, or for no table one that holds nothing.
-func cmpDeps(d *DepsCapabilities) *DepsCapabilities {
+func cmpDeps(d *DepsEffects) *DepsEffects {
 	if d == nil {
-		return &DepsCapabilities{}
+		return &DepsEffects{}
 	}
 	return d
 }
 
-// capabilityTable is one of the tables WriteCapabilityTables writes: its
+// effectTable is one of the tables WriteEffectTables writes: its
 // path, and its lines as written, nil when it is not written.
-type capabilityTable struct {
+type effectTable struct {
 	path []string
 	at   ManifestTable
 	text []string
 }
 
-// WriteCapabilityTables is data, the nomi.toml in dir, with its
-// [capabilities.self], [capabilities.self.modules], [capabilities.deps]
-// and [capabilities.deps.modules] tables written as c
-// (writeCapabilityTable), and the text of those tables as written. Every
+// WriteEffectTables is data, the nomi.toml in dir, with its
+// [effects.self], [effects.self.modules], [effects.deps]
+// and [effects.deps.modules] tables written as c
+// (writeEffectTable), and the text of those tables as written. Every
 // line outside them is kept byte for byte. A table c has and data lacks
 // goes after the table before it, or before the first table data has, or
 // at the end of the file when data has none; a table data has and c lacks
-// goes. [capabilities.self.modules] is written when c has the table, or
-// data has it; [capabilities.deps.modules] when c has an entry, or data
+// goes. [effects.self.modules] is written when c has the table, or
+// data has it; [effects.deps.modules] when c has an entry, or data
 // has the table. A file with CRLF line endings gets them on each line of
 // the tables. The edited text must parse back to c, or nothing is
 // written.
-func WriteCapabilityTables(dir string, data []byte, c *Capabilities) ([]byte, string, error) {
+func WriteEffectTables(dir string, data []byte, c *Effects) ([]byte, string, error) {
 	was, err := ParseManifestIn(dir, data)
 	if err != nil {
-		return nil, "", fmt.Errorf("the file does not parse (%v); edit its [capabilities] tables by hand", err)
+		return nil, "", fmt.Errorf("the file does not parse (%v); edit its [effects] tables by hand", err)
 	}
-	old := was.Capabilities
+	old := was.Effects
 	if old == nil {
-		old = &Capabilities{}
+		old = &Effects{}
 	}
 	text := string(data)
 	cr := ""
@@ -200,28 +200,28 @@ func WriteCapabilityTables(dir string, data []byte, c *Capabilities) ([]byte, st
 		cr = "\r"
 	}
 	lines := strings.Split(text, "\n")
-	tables := []capabilityTable{
-		{path: []string{"capabilities", "self"}},
-		{path: []string{"capabilities", "self", "modules"}},
-		{path: []string{"capabilities", "deps"}},
-		{path: []string{"capabilities", "deps", "modules"}},
+	tables := []effectTable{
+		{path: []string{"effects", "self"}},
+		{path: []string{"effects", "self", "modules"}},
+		{path: []string{"effects", "deps"}},
+		{path: []string{"effects", "deps", "modules"}},
 	}
 	for i := range tables {
 		tables[i].at = ManifestTableLayout(data, tables[i].path...)
 	}
-	header := func(t capabilityTable) string { return "[" + strings.Join(t.path, ".") + "]" }
+	header := func(t effectTable) string { return "[" + strings.Join(t.path, ".") + "]" }
 	// entries writes the table of list's entries, tables[i].
 	entries := func(i int, list string) {
-		tables[i].text = writeCapabilityTable(lines, tables[i].at, header(tables[i]), entryKeys(c.Entries(list), old.Entries(list)))
+		tables[i].text = writeEffectTable(lines, tables[i].at, header(tables[i]), entryKeys(c.Entries(list), old.Entries(list)))
 	}
 	if c.Self != nil {
-		tables[0].text = writeCapabilityTable(lines, tables[0].at, header(tables[0]), selfKeys(c.Self, cmpSelf(old.Self)))
+		tables[0].text = writeEffectTable(lines, tables[0].at, header(tables[0]), selfKeys(c.Self, cmpSelf(old.Self)))
 		if c.Self.Modules != nil || tables[1].at.Header > 0 {
 			entries(1, ListSelfModules)
 		}
 	}
 	if c.Deps != nil {
-		tables[2].text = writeCapabilityTable(lines, tables[2].at, header(tables[2]), depsKeys(c.Deps, cmpDeps(old.Deps)))
+		tables[2].text = writeEffectTable(lines, tables[2].at, header(tables[2]), depsKeys(c.Deps, cmpDeps(old.Deps)))
 		if len(c.Deps.Modules) > 0 || tables[3].at.Header > 0 {
 			entries(3, ListDepsModules)
 		}
@@ -288,10 +288,10 @@ func WriteCapabilityTables(dir string, data []byte, c *Capabilities) ([]byte, st
 	edited := []byte(strings.Join(lines, "\n"))
 	m, err := ParseManifestIn(dir, edited)
 	if err != nil {
-		return nil, "", fmt.Errorf("the edited file does not parse (%v); edit its [capabilities] tables by hand", err)
+		return nil, "", fmt.Errorf("the edited file does not parse (%v); edit its [effects] tables by hand", err)
 	}
-	if len(CapabilityChanges(m.Capabilities, c)) > 0 {
-		return nil, "", errors.New("the edited file does not hold the tables written; edit its [capabilities] tables by hand")
+	if len(EffectChanges(m.Effects, c)) > 0 {
+		return nil, "", errors.New("the edited file does not hold the tables written; edit its [effects] tables by hand")
 	}
 	return edited, strings.Join(written, "\n") + "\n", nil
 }
@@ -312,10 +312,10 @@ type tableKey struct {
 	kept bool
 }
 
-// selfKeys is what [capabilities.self] holds as c: entries_required as the
+// selfKeys is what [effects.self] holds as c: entries_required as the
 // file has it, std, std_in_tests when it holds a name, and go and
 // go_in_tests.
-func selfKeys(c, old *SelfCapabilities) []tableKey {
+func selfKeys(c, old *SelfEffects) []tableKey {
 	keys := []tableKey{{path: "entries_required", kept: true}, {path: "std", names: c.Std, was: old.Std}}
 	if len(c.StdInTests) > 0 {
 		keys = append(keys, tableKey{path: "std_in_tests", names: c.StdInTests, was: old.StdInTests})
@@ -326,10 +326,10 @@ func selfKeys(c, old *SelfCapabilities) []tableKey {
 	return named(keys)
 }
 
-// depsKeys is what [capabilities.deps] holds as c: entries_required as the
+// depsKeys is what [effects.deps] holds as c: entries_required as the
 // file has it, std when c has a ceiling, and the other lists when they
 // hold a name.
-func depsKeys(c, old *DepsCapabilities) []tableKey {
+func depsKeys(c, old *DepsEffects) []tableKey {
 	keys := []tableKey{{path: "entries_required", kept: true}}
 	if c.Std != nil {
 		keys = append(keys, tableKey{path: "std", names: c.Std, was: old.Std})
@@ -373,15 +373,15 @@ func entryKeys(entries, old map[string][]string) []tableKey {
 func moduleKey(module string) string { return fmt.Sprintf("%q", module) }
 
 // ModuleEntryText is module's entry in a table of entries
-// ([capabilities.self.modules], [capabilities.deps.modules]) holding
+// ([effects.self.modules], [effects.deps.modules]) holding
 // names, as the tables write an entry the file lacks
-// (writeCapabilityTable): `"lib.example/pg" = ["std::fs"]`, one name a
+// (writeEffectTable): `"lib.example/pg" = ["std::fs"]`, one name a
 // line when it does not fit on one.
 func ModuleEntryText(module string, names []string) string {
 	return strings.Join(tomlList(moduleKey(module)+" = ", names, ""), "\n")
 }
 
-// writeCapabilityTable is the lines of one table, at in lines, as --write
+// writeEffectTable is the lines of one table, at in lines, as --write
 // writes it with keys: its header as the file has it, then its body in the
 // file's order (keptRuns). A key keys holds keeps the comment lines
 // directly above it and the comment on its line; its lines are as they
@@ -391,7 +391,7 @@ func ModuleEntryText(module string, names []string) string {
 // flag that turns false. Then each key the file lacks, in keys' order,
 // with no comment; after a blank line when a blank line separates the
 // keys the table has.
-func writeCapabilityTable(lines []string, at ManifestTable, header string, keys []tableKey) []string {
+func writeEffectTable(lines []string, at ManifestTable, header string, keys []tableKey) []string {
 	out := []string{header}
 	if at.Header > 0 {
 		out[0] = strings.TrimSuffix(lines[at.Header-1], "\r")
@@ -536,7 +536,7 @@ func sameNames(a, b []string) bool {
 }
 
 // tomlList is a list of names after prefix (`std = `) and before suffix,
-// a comment: on one line when that fits in capabilityListWidth, and with one
+// a comment: on one line when that fits in effectListWidth, and with one
 // name per line, the suffix on the first, when not.
 func tomlList(prefix string, names []string, suffix string) []string {
 	quoted := make([]string, len(names))
@@ -544,7 +544,7 @@ func tomlList(prefix string, names []string, suffix string) []string {
 		quoted[i] = fmt.Sprintf("%q", n)
 	}
 	one := prefix + "[" + strings.Join(quoted, ", ") + "]" + suffix
-	if len(one) <= capabilityListWidth || len(names) < 2 {
+	if len(one) <= effectListWidth || len(names) < 2 {
 		return []string{one}
 	}
 	out := []string{prefix + "[" + suffix}
@@ -556,8 +556,8 @@ func tomlList(prefix string, names []string, suffix string) []string {
 
 // Clone is a copy of c that shares no list with it. A list or table c
 // leaves out stays left out, and Deps' Modules is a map.
-func (c *Capabilities) Clone() *Capabilities {
-	out := &Capabilities{}
+func (c *Effects) Clone() *Effects {
+	out := &Effects{}
 	cloneEntries := func(entries map[string][]string) map[string][]string {
 		out := make(map[string][]string, len(entries))
 		for m, names := range entries {
@@ -586,11 +586,11 @@ func (c *Capabilities) Clone() *Capabilities {
 // SetEntry sets the entry for key in list's table of entries (EntryLists)
 // to names, giving c the table, and its own table above it, when it has
 // neither.
-func (c *Capabilities) SetEntry(list, key string, names []string) {
+func (c *Effects) SetEntry(list, key string, names []string) {
 	switch list {
 	case ListSelfModules:
 		if c.Self == nil {
-			c.Self = &SelfCapabilities{}
+			c.Self = &SelfEffects{}
 		}
 		if c.Self.Modules == nil {
 			c.Self.Modules = map[string][]string{}
@@ -598,7 +598,7 @@ func (c *Capabilities) SetEntry(list, key string, names []string) {
 		c.Self.Modules[key] = names
 	case ListDepsModules:
 		if c.Deps == nil {
-			c.Deps = &DepsCapabilities{}
+			c.Deps = &DepsEffects{}
 		}
 		if c.Deps.Modules == nil {
 			c.Deps.Modules = map[string][]string{}
@@ -607,23 +607,23 @@ func (c *Capabilities) SetEntry(list, key string, names []string) {
 	}
 }
 
-// CapabilityAdd is one name a fix adds to one list of the capability
+// EffectAdd is one name a fix adds to one list of the effect
 // tables: List is one of the List constants for a list, Module the key of
 // the entry for one of EntryLists, and Name the std name or module path;
 // for self's go and go_in_tests the fix sets the key true and Name is "".
-type CapabilityAdd struct {
+type EffectAdd struct {
 	List, Module, Name string
 }
 
-// AllowCapabilities is the fix titled title that adds each of adds to its
-// list in data, the nomi.toml at path whose capability tables are c: the
-// tables as WriteCapabilityTables writes them with the names added, as
+// AllowEffects is the fix titled title that adds each of adds to its
+// list in data, the nomi.toml at path whose effects tables are c: the
+// tables as WriteEffectTables writes them with the names added, as
 // one edit over the lines that change, applied to path (parser.Fix's
 // Path). A name its list already holds adds nothing; nil when nothing is
 // added.
-func AllowCapabilities(path string, data []byte, c *Capabilities, title string, adds []CapabilityAdd) (*parser.Fix, error) {
+func AllowEffects(path string, data []byte, c *Effects, title string, adds []EffectAdd) (*parser.Fix, error) {
 	if c == nil {
-		return nil, errors.New("the file has no [capabilities] tables")
+		return nil, errors.New("the file has no [effects] tables")
 	}
 	to := c.Clone()
 	added := false
@@ -641,10 +641,10 @@ func AllowCapabilities(path string, data []byte, c *Capabilities, title string, 
 	for _, a := range adds {
 		isSelf := strings.HasPrefix(a.List, ListSelf+".")
 		if isSelf && to.Self == nil {
-			to.Self = &SelfCapabilities{}
+			to.Self = &SelfEffects{}
 		}
 		if !isSelf && to.Deps == nil {
-			to.Deps = &DepsCapabilities{Modules: map[string][]string{}}
+			to.Deps = &DepsEffects{Modules: map[string][]string{}}
 		}
 		switch a.List {
 		case ListSelfStd:
@@ -668,20 +668,20 @@ func AllowCapabilities(path string, data []byte, c *Capabilities, title string, 
 			add(&entry, a.Name)
 			to.SetEntry(a.List, a.Module, entry)
 		default:
-			return nil, fmt.Errorf("[capabilities] has no list %q", a.List)
+			return nil, fmt.Errorf("[effects] has no list %q", a.List)
 		}
 	}
 	if !added {
 		return nil, nil
 	}
-	return CapabilitiesFix(path, data, title, to)
+	return EffectsFix(path, data, title, to)
 }
 
-// CapabilitiesFix is the fix titled title that writes to as the capability
-// tables of data, the nomi.toml at path (WriteCapabilityTables), as one
+// EffectsFix is the fix titled title that writes to as the effect
+// tables of data, the nomi.toml at path (WriteEffectTables), as one
 // edit over the lines that change, applied to path (parser.Fix's Path).
-func CapabilitiesFix(path string, data []byte, title string, to *Capabilities) (*parser.Fix, error) {
-	edited, _, err := WriteCapabilityTables(filepath.Dir(path), data, to)
+func EffectsFix(path string, data []byte, title string, to *Effects) (*parser.Fix, error) {
+	edited, _, err := WriteEffectTables(filepath.Dir(path), data, to)
 	if err != nil {
 		return nil, err
 	}

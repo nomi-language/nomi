@@ -16,8 +16,8 @@ import (
 
 // The keys nomi.toml accepts are manifestFile's: each table is a field with
 // a `toml` tag, and each key a field of that table's struct. A field whose
-// type is a struct is a table nested in its own (`[capabilities.self]`),
-// and a map's keys are free, as `[capabilities.deps.modules]`'s module
+// type is a struct is a table nested in its own (`[effects.self]`),
+// and a map's keys are free, as `[effects.deps.modules]`'s module
 // paths are. A table or key the manifest holds and manifestFile does not
 // is an error at its line, so a misspelled key is never read as nothing.
 // The error names the nearest key when one is close in spelling, except in
@@ -190,7 +190,7 @@ func manifestName(dir string) string {
 // ManifestKeyLine is the line (1-based) of nomi.toml's text data that
 // writes the key at path: a table's header, or the line of a key in its
 // table; 0 when no line does. A key a header and a dotted key spell
-// together (`[capabilities]` and `modules.x = []`) is found too.
+// together (`[effects]` and `modules.x = []`) is found too.
 func ManifestKeyLine(data []byte, path ...string) int {
 	want := strings.Join(path, "\x00")
 	var header []string

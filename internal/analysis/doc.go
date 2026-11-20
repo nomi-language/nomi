@@ -98,7 +98,7 @@
 // The language server tells this package the text of each nomi.toml an
 // editor has open (SetEditedManifest), and every reader of a module's
 // nomi.toml reads it through ReadManifest: LoadManifest, so the front end
-// and the document manager, and vmhost's checks of the [capabilities]
+// and the document manager, and vmhost's checks of the [effects]
 // lists. A program the editor shows is checked and lowered as `nomi check`
 // checks it once the file is saved. Nothing else sets one, so the command
 // line reads the disk.
@@ -107,14 +107,14 @@
 // its line; ManifestErrorAt places any of its errors, the TOML decoder's
 // among them, as the language server shows them in the file.
 //
-// One writer edits the [capabilities.self], [capabilities.self.modules],
-// [capabilities.deps] and [capabilities.deps.modules] tables of a
-// nomi.toml's text (WriteCapabilityTables, over ManifestTableLayout):
-// `nomi capabilities --write`, which writes the tightest tables, and the
-// fix of a capability-not-allowed error (AllowCapabilities), which adds
+// One writer edits the [effects.self], [effects.self.modules],
+// [effects.deps] and [effects.deps.modules] tables of a
+// nomi.toml's text (WriteEffectTables, over ManifestTableLayout):
+// `nomi effects --write`, which writes the tightest tables, and the
+// fix of an effect-not-allowed error (AllowEffects), which adds
 // one name or sets one flag. The two tables of entries (EntryLists) are
 // read, compared and written by the same code, given which table
-// (Capabilities.Entries, SetEntry). Both keep every line outside the four
+// (Effects.Entries, SetEntry). Both keep every line outside the four
 // tables, and the
 // comments and layout inside them, by the same rules. Which keys a table
 // holds is manifestFile's, nested tables included, and an unknown key is

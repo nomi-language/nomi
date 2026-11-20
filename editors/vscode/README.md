@@ -22,7 +22,7 @@ and its forks:
   go-to-definition, formatting and the rest of what it serves.
 - `nomi.toml`: the client attaches `nomi-lsp` to every `nomi.toml`, for
   the errors `nomi check` reports there, as you type, and completion of std
-  module names and module paths in its `[capabilities]` lists. A quick fix
+  module names and module paths in its `[effects]` lists. A quick fix
   on a call the lists do not allow edits it. The file keeps VS Code's TOML
   highlighting.
 - Phrase catalogs: the client also attaches `nomi-lsp` to each module's

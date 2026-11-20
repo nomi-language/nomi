@@ -28,7 +28,7 @@ import (
 //
 // Only a program that checks and lowers cleanly is kept: no diagnostic, no
 // warning, no body the builder declined, and nothing its main, boot or test cases reach
-// that a machine could not run or its nomi.toml's [capabilities] lists do
+// that a machine could not run or its nomi.toml's [effects] lists do
 // not allow. So a hit says the program checks, and a
 // program a hit runs reports nothing a fresh load would have reported
 // differently. A program with Go bindings is never kept; its wrapper builds
@@ -189,7 +189,7 @@ func WithCache(c *Cache) Option {
 // cacheable reports whether a program loaded with c is the program its files
 // on disk make, which is all the cache knows of: no host tables, virtual
 // files, manifest or root, no REPL session, and no host's list of
-// capabilities, which a load holds the program to.
+// effects, which a load holds the program to.
 func (c *config) cacheable() bool {
 	return len(c.hosts) == 0 && c.virtualFiles == nil && c.virtualData == nil && c.manifest == nil &&
 		c.projectRoot == "" && c.session == nil && !c.allowUnusedBindings && !c.held && !c.goHeld
@@ -208,9 +208,9 @@ func (p *Program) keep(checked bool) {
 		return
 	}
 	// A kept program is one `nomi check` passes, so a hit reads as one:
-	// one its nomi.toml's [capabilities] lists refuse is not kept. The
+	// one its nomi.toml's [effects] lists refuse is not kept. The
 	// record holds nomi.toml, so an edit to the lists misses it.
-	if !checked && p.capabilityError(p.checkedRoots()...) != nil {
+	if !checked && p.effectError(p.checkedRoots()...) != nil {
 		return
 	}
 	// A program with warnings is not kept, so each run reports them, and

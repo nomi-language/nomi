@@ -2,7 +2,7 @@ package stdlibbindings
 
 import "testing"
 
-// Every row is exactly one of Pure, Held, or an effect a capability list
+// Every row is exactly one of Pure, Held, or an effect an effects list
 // names, and every row that is not Pure decides whether a call to it acts
 // outside the machine (World): a Pure row is inside by being Pure, a Held row is Inside,
 // and every other row says Inside or Outside. There is no default, so a new
@@ -46,7 +46,7 @@ func TestEveryUnboundedRowIsPure(t *testing.T) {
 }
 
 // A function a target can lack acts outside the machine, so every row with
-// a capability class is Outside. Outside is its own fact, set on
+// an effect class is Outside. Outside is its own fact, set on
 // the row: not derived from the class, and not from Pure.
 func TestEveryClassedRowIsOutside(t *testing.T) {
 	for _, rows := range [][]Binding{Funcs(), RtFuncs()} {
