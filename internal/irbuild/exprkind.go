@@ -83,19 +83,40 @@ const (
 )
 
 // recordedType is the type the checker recorded for n's value
-// (FileAnalysis.ExprTypes), or nil where it recorded none: a node the
-// builder wrote or copied, or code markUnchecked marks. The builder reads
-// an expression's kind through it (recordedKind) and verifyExprKind holds
-// every other expression's lowered kind to it.
+// (FileAnalysis.ExprTypes), or for a node the builder made, the type it
+// carries (carryType), and nil where there is none: a node the builder
+// wrote or copied that carries none, or code markUnchecked marks. The
+// builder reads an expression's kind through it (recordedKind) and
+// verifyExprKind holds every other expression's lowered kind to it.
 func (g *gen) recordedType(n ast.Node) analysis.Type {
 	if g.fa == nil || g.unchecked[n] {
 		return nil
+	}
+	if ty := g.carriedTypes[n]; ty != nil {
+		return ty
 	}
 	fa := g.srcFA()
 	if fa == nil {
 		return nil
 	}
 	return fa.ExprTypes[n]
+}
+
+// carryType makes ty the type recordedType answers for n, a node the
+// builder made, until done is called: the checker's type of the source
+// node n stands for (a lambda a capture stands for takes the capture's,
+// recordedType(capture)), which is projected under the instance frame n is
+// lowered in, as that node's own record would be. A node that lives as
+// long as the body it is in never calls done. A nil ty carries nothing.
+func (g *gen) carryType(n ast.Node, ty analysis.Type) (done func()) {
+	if ty == nil {
+		return func() {}
+	}
+	if g.carriedTypes == nil {
+		g.carriedTypes = map[ast.Node]analysis.Type{}
+	}
+	g.carriedTypes[n] = ty
+	return func() { delete(g.carriedTypes, n) }
 }
 
 // recordedKind is the kind of recordedType under the current instance's

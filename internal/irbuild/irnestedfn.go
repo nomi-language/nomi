@@ -61,6 +61,11 @@ func (bl *irScalarBuilder) nestedInstance(fd *ast.FuncDef, name string) bool {
 		return false
 	}
 	lam := &ast.Lambda{Params: fd.Params, Body: fd.Body, Line: fd.Line, Col: fd.Col}
+	// The closure carries the type the checker gave fd's symbol, under the
+	// instance's frame, so its result is fd's.
+	if sym := bl.g.funcDefSymbol(fd); sym != nil {
+		defer bl.g.carryType(lam, sym.Type)()
+	}
 	// A try in the body leaves the nested fn, whose boundary the checker
 	// names "fn <name>". Only this builder's own lambda build reads it: the
 	// lambdas inside the body are built by the nested fn's builder.
@@ -103,6 +108,19 @@ func (bl *irScalarBuilder) nestedInstance(fd *ast.FuncDef, name string) bool {
 	bl.bound[name], bl.boundK[name] = bind.Dst(), fk
 	bl.declareBind(bind, fk)
 	return true
+}
+
+// funcDefSymbol is the symbol the checker defined for fd, a nested `fn`, at
+// its position (analysis's defineFunc), or nil.
+func (g *gen) funcDefSymbol(fd *ast.FuncDef) *analysis.Symbol {
+	fa := g.srcFA()
+	if fa == nil {
+		return nil
+	}
+	if sym := fa.Definitions[analysis.Pos{Line: fd.Line, Col: fd.Col}]; sym != nil && sym.Node == fd {
+		return sym
+	}
+	return nil
 }
 
 // genericNestedFunc lowers a generic nested fn as one closure per type

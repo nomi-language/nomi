@@ -65,14 +65,10 @@ var maxExprKindSites = map[exprKindClass]int{
 // read, so that the builder computes the kind from the construct's parts
 // (noteComputedKind), by family and by why there is no record, in the
 // programs TestIRGolden_RecordsMatchTheVM runs. Each count only goes down:
-// a site leaves it when the node the builder writes takes the record of
-// the source it stands for.
-var maxComputedKindSites = map[string]int{
-	// A lambda the builder writes for a capture (`&Iter.map(&1, f)`), a
-	// partial, a loop's callback or a nested `fn` has no record of its own:
-	// its result is what its body's exits join to.
-	exprKindComputedPrefix + "lambda result: " + string(noRecordBuilt): 133,
-}
+// a node the builder writes carries the record of the source it stands
+// for (carryType), as a lambda a capture, a partial or a nested `fn`
+// stands for does. A class with no entry is held at 0.
+var maxComputedKindSites = map[string]int{}
 
 // exprKindRatchet holds the expression kind census to maxExprKindSites,
 // for every class knownExprKindClasses lists, and to maxComputedKindSites,
