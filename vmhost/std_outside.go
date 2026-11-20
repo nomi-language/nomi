@@ -73,12 +73,13 @@ func (p *Program) StdOutsideCalls() map[DeclAt]string {
 }
 
 // compilerCrossing answers whether a crossing neither an intrinsic nor a
-// std row answers is outside (vm.ReachedOutsideCalls' other): std/compiler's
-// hosts answer for themselves, and any other key is a project's or an
-// embedder's, which is outside and declared in no std module.
-func compilerCrossing(key string) (isOutside bool, std string) {
-	if isOutside, known := compilerhosts.Outside(key); known {
-		return isOutside, "compiler"
+// std row answers is one a capability list names (vm.ReachedOutsideCalls'
+// other): std/compiler's hosts answer for themselves, and any other key is
+// a project's or an embedder's, which a list names and no std module
+// declares.
+func compilerCrossing(key string) (listed bool, std string) {
+	if listed, known := compilerhosts.Outside(key); known {
+		return listed, "compiler"
 	}
 	return true, ""
 }

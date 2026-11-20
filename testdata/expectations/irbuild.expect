@@ -3142,16 +3142,16 @@ T       rec
 T         = {x: 1, y: 2}
 T test result: FAILED. 0 passed, 2 failed
 T
-C internal/irbuild/testdata/app_fields.nomi@e6ab5e1a2f41e5e4
+C internal/irbuild/testdata/app_fields.nomi@2c689d3537c1892f
 E 0
 N 0
-H 7ef896e652c3cf6733ae111b5434bc308b4ca1835f7401521b811dcc7774a4e7
+H 740afabbd921ebc939081a30785702a0ca5ef66e353f561e7b92437d28f1dde1
 T ok <dir>/app_fields.nomi :: app fields / a read with no override sees the booted value
 T ok <dir>/app_fields.nomi :: app fields / an override reaches a deep callee through an intermediate
 T ok <dir>/app_fields.nomi :: app fields / the value reads the field in force where its line runs
 T ok <dir>/app_fields.nomi :: app fields / an override in a block ends with the block
 T ok <dir>/app_fields.nomi :: app fields / a with in a lambda and before an early return
-T ok <dir>/app_fields.nomi :: app fields / a closure does not carry the override it was made under
+T ok <dir>/app_fields.nomi :: app fields / a closure keeps the override it was made under
 T ok <dir>/app_fields.nomi :: app fields / a later case does not see an earlier case's override
 T ok <dir>/app_fields.nomi :: an override in a setup / reaches the test body
 T test result: ok. 8 passed, 0 failed

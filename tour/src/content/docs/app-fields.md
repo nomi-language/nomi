@@ -167,8 +167,9 @@ The test replaces it with a `std::log::testing` recorder, which keeps every reco
 as a value, so it can check that only Alice's greeting carries the `audit`
 field.
 
-A closure reads app fields when it is called, not when it is made. So a
-closure returned from a function after a `with` line doesn't keep the
+A closure keeps the app fields in force where it is made, and runs under
+them wherever it is called, as it keeps any other value it uses. So a
+closure returned from a function after a `with` line keeps the
 replacement:
 
 ```nomi-run
@@ -199,11 +200,11 @@ end
 ```
 <!-- expect
 psst, world
-hello, world
+psst, world
 -->
 
-A task is different. It keeps the app fields that were in force when it was
-spawned ([Concurrency](/concurrency/)).
+A task's body is a closure too, so a task runs under the app fields in force
+where its body was made ([Concurrency](/concurrency/)).
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -216,8 +217,12 @@ spawned ([Concurrency](/concurrency/)).
   block statement or a helper.
 - An app struct can't declare an inherent function or `once` with a
   field's name, since `App.name` always reads the field.
+- A closure made while `boot` or a `once` initializer runs keeps no
+  fields, since none exist yet. It reads the fields in force where it is
+  called.
 
 Spec: [`with`](/spec/program-execution/#with),
+[Closures and tasks](/spec/program-execution/#closures-and-tasks),
 [Reading a field](/spec/program-execution/#reading-a-field).
 
 </div>

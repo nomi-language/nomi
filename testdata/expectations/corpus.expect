@@ -4059,10 +4059,10 @@ T
 C 15-app-and-defer/with_overrides/with_overrides_test.nomi
 E 0
 N 5
-H 614c8ffea68a0ea84ad66e66ba77ff067908457c204057c6c1662608ce93f054
+H bb1704909e8343d8bc3dec9efdaeba6c4575308b5cd87397a492668b5f889f34
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a .Variant value takes the field's enum
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a later with line sees the overrides above it
-T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a closure reads the fields in force when it is called
+T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a closure keeps the fields in force where it is made
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a with in a branch ends with the branch
 T ok <root>/tests/15-app-and-defer/with_overrides/with_overrides_test.nomi :: with / a with in an assertion subject's arm ends with the arm
 T test result: ok. 5 passed, 0 failed

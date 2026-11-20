@@ -276,6 +276,29 @@
 // `Equatable.equal` and `Hashable.hash` on interface values agree with `==`
 // and hashing.
 //
+// # App fields and function values
+//
+// The app fields in force are the runtime frame's rt.AppFields, an
+// immutable value every frame derived from it shares. A `with` line makes a
+// new one for the rest of its block (boot.go's storeAppField, context.go's
+// storeContext), and a RefScope and StoreScope pair puts back the one
+// before. A function value the program writes (ir.FuncValue.KeepsFields,
+// ir.Ref.KeepsFields) keeps the AppFields in force where it is made
+// (rt.KeptFields). Every call of a function value with an IR body, from
+// bytecode, from an iteration driver or from Go, goes through callValue,
+// which runs the body on rt.EnterKeptFields: the caller's runtime frame with
+// the kept fields in force and their context floored by the caller's
+// deadline. The caller's frame is not changed, so its fields are in force
+// again however the body leaves. A tail call through a function value
+// enters them on the frame it replaces (tail.go). When the kept fields are
+// the caller's, as at every call in a program that replaces no field, the
+// call costs one pointer comparison. A function value the builder makes to
+// call the program's impl functions on a caller's behalf (an Iter view's
+// `each_while`, a comparator) keeps nothing, and its calls run under the
+// caller's fields as a dispatched call's do. A supervised task starts from
+// its body's kept fields with their deadline dropped, and runs the body
+// under them as they are (supervisedOn).
+//
 // # Iteration
 //
 // An `ir.Iter` builds or drives an rt.Seq (iter.go). The drivers run in Go
@@ -326,7 +349,11 @@
 // is the same on every walk (TestReach_TheWalkIsTheSameEveryTime). A
 // built image keeps only what it reaches (PruneImage), the
 // pre-run check names a missing body within it (Machine.Unretained), and
-// capability lists and target checks read the calls in it.
+// capability lists and target checks read the calls in it. A capability
+// list names every crossing that is neither pure nor held (outside.go,
+// listedCrossing): a held crossing (`intrinsic.held`, `Binding.Held`) acts
+// only through a value its operand already holds, a Reader, a channel end
+// or a task, and the list names the effect where that value was made.
 // TestReach_EveryEnteredFunctionIsReached holds it to the machine: every
 // function a run of a corpus, tour, failure or std program or test case
 // enters is in the walk from that run's roots.
@@ -344,7 +371,8 @@
 // which `go generate ./internal/stdlibadapters` carries into the
 // generated `stdlibadapters.Pure`. Every other crossing is an effect: the
 // tables WithHosts adds (std/compiler's hosts, a project's `go` bindings)
-// and what WithHostLookup answers. Cost is not purity: a pure crossing
+// and what WithHostLookup answers. A held crossing, which a capability
+// list does not name, is an effect here. Cost is not purity: a pure crossing
 // whose one call costs more as an operand's value grows, rather than its
 // size, is also marked `Binding.Unbounded` (`stdlibadapters.Unbounded`;
 // `strings.String.repeat`, the Decimal roundings). A call into Go is not

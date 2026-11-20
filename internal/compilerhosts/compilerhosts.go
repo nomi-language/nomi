@@ -39,10 +39,11 @@ var (
 )
 
 // hosts are the keys Table answers, each with whether a call to it is an
-// outside call (internal/vm's "OUTSIDE CALLS"). `check`, `check_project`
-// and `hover` read the imported files of the project under the root from
-// disk, `run` and `run_file` run a nested program, whose own reach is not
-// the caller's walk's to see, and `format` reads only its operand.
+// outside call, one a capability list names (internal/vm's "OUTSIDE
+// CALLS"). `check`, `check_project` and `hover` read the imported files of
+// the project under the root from disk, `run` and `run_file` run a nested
+// program, whose own reach is not the caller's walk's to see, and `format`
+// lays out only the text it is given, so it is pure and no list names it.
 var hosts = []struct {
 	name    string
 	outside bool

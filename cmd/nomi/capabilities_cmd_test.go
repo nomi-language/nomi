@@ -518,7 +518,7 @@ func TestCapabilities_Why(t *testing.T) {
 		t.Errorf("--why std::fs:\n%s\nwant stdout:\n%s", fs, want)
 	}
 	module := runNomiIn(t, app, "off", "capabilities", "--why", "example.com/app")
-	want = "3 calls in this project's own files reach outside the machine:\n" +
+	want = "3 calls in this project's own files have effects:\n" +
 		"  main.nomi:9:5: std::io\n    reached from `main`\n" +
 		"  main.nomi:10:5: std::io\n    reached from `main`\n" +
 		"  main.nomi:14:9: std::instant\n    reached from test \"the clock moves\"\n"
@@ -589,7 +589,7 @@ func TestCapabilities_GoBindings(t *testing.T) {
 		t.Errorf("nomi capabilities:\n%s", plain)
 	}
 	why := runNomiIn(t, app, "off", "capabilities", "--why", "example.com/pg")
-	want := "1 call in example.com/pg reaches outside the machine:\n  db.nomi:3:8: go:strings\n    reached from `main`; `main` calls `upper`\n"
+	want := "1 call in example.com/pg has an effect:\n  db.nomi:3:8: go:strings\n    reached from `main`; `main` calls `upper`\n"
 	if why.exit != 0 || why.stdout != want {
 		t.Errorf("--why example.com/pg:\n%s\nwant stdout:\n%s", why, want)
 	}
@@ -625,7 +625,7 @@ func TestCapabilities_RefusalsAreGrouped(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "main.nomi"), "import std::io\n\nfn main()\n    io.print(\"a\")\n    io.print(\"b\")\n    io.print(\"c\")\nend\n\n"+
 		"test \"prints\"\n    main()\n    assert 1 == 1\nend\n")
 	check := runNomiIn(t, dir, "off", "check", "--format", "short", "main.nomi")
-	want := "main.nomi:4:5: this module's own code reaches std::io, and [capabilities.self] allows it nothing outside the program\n" +
+	want := "main.nomi:4:5: this module's own code reaches std::io, and [capabilities.self] allows it nothing\n" +
 		"main.nomi:4:5: help: reached from `main`\n" +
 		"main.nomi:4:5: help: add \"std::io\" to std under [capabilities.self] in nomi.toml, or remove the call\n" +
 		"main.nomi:4:5: help: and 2 more calls reach std::io; --all-calls lists them\n"

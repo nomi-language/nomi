@@ -223,6 +223,16 @@
 // each declaration has an `ir.Symbol` of its own, a parameter's held with
 // its local (`irLocal.sym`) for the reads that name it.
 //
+// A function value the program writes also keeps the app fields in force
+// where it is made (spec §15 *Closures and tasks*), and its `ir.FuncValue`
+// or `ir.RefFunc` says so (`KeepFields`): a lambda, a capture, a partial or
+// a nested fn (lambdaFunction), and a named function, an owner's function,
+// a std function or a field accessor read as a value. A function value the
+// builder makes to call the program's impl functions on a caller's behalf
+// (an Iter view's `each_while` and `known_count`, a comparator, a Range's
+// `compare` and `next`, a source view, an adapter) keeps none, since those
+// calls are the caller's.
+//
 // # Calls
 //
 // The builder decides nothing about where a call's arguments go, the

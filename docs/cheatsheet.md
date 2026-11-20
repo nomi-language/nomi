@@ -514,9 +514,9 @@ entry_points = ["main"]
   arguments and environment and returns it in `Ok`. An `Err` stops the program
   before `main`. The struct has at most one `Context` field, which boot builds
   with `Context.root()`.
-- Code reads a field as `App.field`. The statement `with App.field = value`
-  replaces it from that line to the end of the block. Several fields take
-  several lines.
+- Code reads a field as `App.field`. `with App.field = value` replaces
+  one field to the end of the block. A closure keeps the fields in force
+  where it is made.
 - `test "name"` blocks, closed by `end`, sit beside the code. `assert`
   checks a `Bool`, `Some` or `Ok`, or a pattern; `refute` the opposite.
   `nomi test` runs them.

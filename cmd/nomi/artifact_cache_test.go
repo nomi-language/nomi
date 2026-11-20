@@ -947,7 +947,7 @@ func TestCapabilities_TheCacheAnswersForTheListsItWasKeptUnder(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "nomi.toml"), "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[capabilities.self]\nstd = []\nstd_in_tests = [\"std::fs\"]\n")
 	for _, cmd := range []string{"run", "check"} {
 		r := runNomiIn(t, dir, cache, cmd, "main.nomi")
-		if r.exit != 1 || r.stdout != "" || !strings.Contains(r.stderr, "error: this module's own code reaches std::io, and [capabilities.self] allows it nothing outside the program") {
+		if r.exit != 1 || r.stdout != "" || !strings.Contains(r.stderr, "error: this module's own code reaches std::io, and [capabilities.self] allows it nothing") {
 			t.Errorf("nomi %s with io taken out of the list:\n%s\ncache: %v", cmd, r, r.report)
 		}
 	}
