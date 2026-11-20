@@ -1392,11 +1392,12 @@
 // records are found. What still resolves a written name: sigreason.go's
 // refusal walk, which names why a type has no kind; the construction sites
 // that find a def by a spelled qualifier (`namedType`, the struct literal's
-// qualified head); and the std signature resolvers (`stdTypeKind`, its
-// per-family arms such as `listSigKind`, and `stdRefinementKind`), which read a shared std
-// function's written signature in its module's anchors. They resolve the
-// written type, not its TypeExprTypes record; a std refinement's base maps
-// a scalar checker type by hand (`scalarKindOfType`). A
+// qualified head); and the std signature resolvers (`stdTypeKind` and its
+// per-family arms such as `listSigKind`), which read a shared std
+// function's written signature in its module's anchors. A std subtype in a
+// signature is the projection of its base (`stdRefinementKind`,
+// projectShared); the rest resolve the written type, not its
+// TypeExprTypes record. A
 // generic template a construction names (`genericTemplateNamed`) is
 // chosen between a block's and the module's of one name by the type the
 // checker gave the use (`blockLocalTemplate`): an instance of a type a body
