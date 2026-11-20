@@ -1,7 +1,6 @@
 package irbuild
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -100,11 +99,6 @@ func (g *gen) moduleQualifiedType(qualifier, name string) (*typeDef, bool) {
 // moduleQualifiedOwner is the registry entry `<qualifier>.<name>` names,
 // WITHOUT minting a mirror or registering one.
 //
-// Split out because moduleQualifiedBare has to ask the same question of every
-// qualifier the file binds and mint for AT MOST ONE of them: minting inside
-// the scan would register a mirror per module that happens to export the name,
-// including on the ambiguous path where the scan declines and no mirror should
-// exist at all.
 func (g *gen) moduleQualifiedOwner(qualifier, name string) *typeOwner {
 	if g.reg == nil || g.fa == nil || g.fileUnit < 0 {
 		return nil
@@ -298,63 +292,6 @@ func (g *gen) moduleQualifiedIfaceNamed(qualifier, name string) (*ifaceDef, bool
 	return d, true
 }
 
-// moduleQualifiedBare is the DOTTED spelling for a declaration named BARE,
-// found by asking every whole-file import this file binds.
-//
-// # The dot shorthand records a bare name and the qualifier is not in it
-//
-// `b: shapes.Shape = .Ring{r: 7}` is resolved by the analyzer, which writes
-// `ast.DotVariantType.ResolvedEnum = "Shape"`: the declared name, with no
-// module in it. This file's tables bind only the qualifier, so a lookup of
-// `Shape` alone misses and the literal would refuse as
-// `struct literal | Shape.Ring`.
-//
-// # AMBIGUITY DECLINES, IT DOES NOT PICK
-//
-// Two imported modules may each export a `Shape`, and the shorthand says
-// nothing about which. Resolving the first one found would be a WRONG ANSWER
-// with no diagnostic — a variant tag over another type's slot layout — so a
-// second, different declaration makes this answer false and the caller's
-// existing refusal stands.
-//
-// The qualifiers are scanned in sorted order so which mirror is registered
-// does not depend on Go's map iteration; the answer is order-independent
-// already, because every qualifier is asked before one is chosen.
-func (g *gen) moduleQualifiedBare(name string) (string, bool) {
-	if g.fa == nil || g.fa.ModuleScope == nil {
-		return "", false
-	}
-	quals := make([]string, 0, len(g.fa.ModuleScope.Symbols))
-	for q, sym := range g.fa.ModuleScope.Symbols {
-		if sym != nil && sym.Kind == analysis.SymbolModule {
-			quals = append(quals, q)
-		}
-	}
-	slices.Sort(quals)
-	var owner *typeOwner
-	spelling := ""
-	for _, q := range quals {
-		// The file's bindings, which the cache below is keyed on, whatever a
-		// visible block rebinds q to.
-		o := g.typeOwnerIn(moduleScopeOf(g.fa, q), name)
-		if o == nil {
-			continue
-		}
-		if owner == nil {
-			owner, spelling = o, q+"."+name
-			continue
-		}
-		if owner.decl != o.decl {
-			return "", false
-		}
-	}
-	if owner == nil {
-		return "", false
-	}
-	g.types[spelling] = g.mirrorOf(owner)
-	return spelling, true
-}
-
 // moduleQualifiedDotted is moduleQualifiedType reached from a NAME rather than
 // from an *ast.QualifiedType — `shapes.Shape`, the owner half of
 // `shapes.Shape.Ring`.
@@ -371,7 +308,6 @@ func (g *gen) moduleQualifiedBare(name string) (string, bool) {
 //	shapes.Shape.Square(4)    variantCall
 //	shapes.Bag.Items[1, 2]    a variant's attached literal, through a TypeIdent
 //	                          synthesized with the dotted owner as its Name
-//	shapes.Colour.Red         dottedTypeQualifier -> namedType
 //
 // So one arm in namedType serves all four, and the alternative — a
 // module-qualified branch at each of those sites — is the resolver-family

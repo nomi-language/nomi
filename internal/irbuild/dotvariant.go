@@ -85,7 +85,7 @@ import (
 // wrote it rather than at a node nobody typed.
 func (g *gen) qualifiedDot(t *ast.DotVariant) *ast.FieldAccess {
 	fa := &ast.FieldAccess{
-		Object: &ast.TypeIdent{Name: g.dotEnumName(t.ResolvedEnum), Line: t.Line, Col: t.Col},
+		Object: &ast.TypeIdent{Name: t.ResolvedEnum, Line: t.Line, Col: t.Col},
 		Field:  &ast.Ident{Name: t.Name, Line: t.Line, Col: t.Col},
 		Line:   t.Line,
 		Col:    t.Col,
@@ -149,27 +149,4 @@ func (g *gen) dotEnumDef(et *analysis.EnumType, variant string) *typeDef {
 		return nil
 	}
 	return k.def
-}
-
-// dotEnumName is the spelling `namedType` can resolve the shorthand's enum by.
-//
-// `ResolvedEnum` is a BARE declared name and the file's own tables bind only
-// what the file names. A SELECTIVE import (`import shapes.{Shape}`) puts
-// `Shape` there and the bare name resolves; a WHOLE-FILE import (`import
-// shapes`) binds only the qualifier, so for `b: shapes.Shape = .Ring{r: 7}`
-// the bare `Shape` does not resolve and the module-qualified spelling does.
-//
-// Returns the input unchanged when nothing better is found, so a refusal keeps
-// its operand and its position.
-func (g *gen) dotEnumName(resolved string) string {
-	if resolved == "" {
-		return resolved
-	}
-	if _, known := g.namedType(resolved); known {
-		return resolved
-	}
-	if spelling, qualified := g.moduleQualifiedBare(resolved); qualified {
-		return spelling
-	}
-	return resolved
 }

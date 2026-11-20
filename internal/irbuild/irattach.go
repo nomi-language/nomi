@@ -56,7 +56,7 @@ func (bl *irScalarBuilder) attachedVariant(at ast.Node, prefix ast.TypeExpr, ano
 			panic("irbuild: attachedVariant: a `.X[...]` or `.X{...}` the checker resolved against no enum, which it reports as an error")
 		}
 		fa = &ast.FieldAccess{
-			Object: &ast.TypeIdent{Name: bl.g.dotEnumName(tn.ResolvedEnum), Line: line, Col: col},
+			Object: &ast.TypeIdent{Name: tn.ResolvedEnum, Line: line, Col: col},
 			Field:  &ast.Ident{Name: tn.Name, Line: line, Col: col},
 			Line:   line, Col: col,
 		}

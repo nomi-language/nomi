@@ -53,19 +53,20 @@ import (
 // type.
 
 // dottedTypeQualifier flattens a namespaced type name written as a FieldAccess
-// chain rooted at a type name, and answers only when the whole spelling names a
-// type this gen can resolve.
+// chain rooted at a type name, and answers only when the checker resolved the
+// chain's last name to a type declaration (dottedTypeRef).
 //
 // The resolution is part of the answer rather than left to the caller, and that
 // is the arm's identity check: `random.Seed` flattens to the same shape and is
-// NOT a type this gen holds, so it must fall through to the refusal that says so
-// rather than be lowered on the strength of looking dotted.
+// NOT a type this program declares, so it must fall through to the std
+// module's route (qualDottedOwner) rather than be lowered on the strength of
+// looking dotted.
 //
 // # The Ident root is a module qualifier
 //
-// `namedType` resolves `shapes.Shape` through the qualifier's own module scope
-// (modulequaltype.go), so an Ident-rooted spelling names a type exactly when
-// the root is a whole-file import. A loop that stopped at the Ident would send
+// The checker resolves `shapes.Shape` through the qualifier's own module
+// scope, so an Ident-rooted spelling names a type exactly when the root is a
+// whole-file import. A loop that stopped at the Ident would send
 // `shapes.Colour.Red` in expression position to native.go's `file member`
 // refusal.
 //
@@ -113,12 +114,29 @@ func (bl *irScalarBuilder) dottedTypeQualifier(n ast.Node) (string, bool) {
 		default:
 			return "", false
 		}
-		segs = append(segs, root)
-		slices.Reverse(segs)
-		name := strings.Join(segs, ".")
-		if _, known := bl.g.namedType(name); !known {
+		_, namespaced := obj.(*ast.TypeIdent)
+		if !bl.g.dottedTypeRef(fa, namespaced) {
 			return "", false
 		}
-		return name, true
+		segs = append(segs, root)
+		slices.Reverse(segs)
+		return strings.Join(segs, "."), true
 	}
+}
+
+// dottedTypeRef reports whether the checker resolved fa's last name to a
+// type declaration this gen has a def of (typeDeclDef). Through a module
+// qualifier (namespaced false) it must be a program file's declaration
+// (programTypeDef): a std type named through its module's qualifier is the
+// std owner route's, which names it by its module.
+func (g *gen) dottedTypeRef(fa *ast.FieldAccess, namespaced bool) bool {
+	sym := g.checkedRef(fa.Field.Line, fa.Field.Col)
+	if g.typeDeclDef(sym) == nil {
+		return false
+	}
+	if namespaced {
+		return true
+	}
+	_, program := g.programTypeDef(sym.Type)
+	return program
 }

@@ -1480,9 +1480,11 @@
 // the function's call.
 //
 // What still resolves a written name (`namedType`): sigreason.go's refusal
-// walk, which names why a type has no kind; the spelling of the owner the
-// builder writes for a `.Variant` shorthand (`dotEnumName`); and the owner
-// of a type-qualified call (`qualifierKind`). A generic struct literal's,
+// walk, which names why a type has no kind, and the owner of a
+// type-qualified call (`qualifierKind`). Whether a dotted chain in
+// expression position (`Probe.Reading.Steady`, `shapes.Colour.Red`) names
+// a type is the checker's reference at its last name
+// (`dottedTypeQualifier`, `dottedTypeRef`). A generic struct literal's,
 // a struct call form's and a struct-shaped variant literal's template is
 // the one the type the checker gave the construction names
 // (`genericTemplateOf`, `templateAt`), as an inferred instance's is
