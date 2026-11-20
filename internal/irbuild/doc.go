@@ -386,15 +386,15 @@
 // shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
 // collections), and a derived Equatable by its interface and the form of
 // its type (an enum's or a distinct's, by shape). List's `+` is native
-// too: its impl calls `List.concat`, whose host operation `binary`
-// lowers. `machineRoute` reads it for an operator's record, by the
+// too: its impl calls `List.concat`, whose host operation `arithmetic`
+// lowers. `machineRouteOf` reads it for an operator's record, by the
 // identity of the impl in the parse of std the record was answered in
 // (`operatorImplStd`: a std body's own, or at an instance the program's
-// parse the instance's types are from), and an
-// operator whose record names a row takes the row's route: `binary` and
-// `bitwiseNot` lower the machine's operation, and `equality` and
-// `ordering` compare natively or by shape. A by-impl record of any other
-// impl is a call of it. `TestMachineImplsAreComplete` requires
+// parse the instance's types are from), and an operator whose record
+// names a row takes the row's route: `arithmetic` and `bitwiseNot` lower
+// the machine's operation, and `equality` and `ordering` compare
+// natively or by shape. A by-impl record of any other impl is a call of
+// it. `TestMachineImplsAreComplete` requires
 // a row for every std operator impl only the machine computes (a `host
 // fn` no host table binds, a body that is its own operator, which a call
 // of the impl from its own body would reach again), and
@@ -423,41 +423,33 @@
 // the rank of the Ordering it answers. An ordering by dispatch, over two
 // interface values, has no arm.
 //
+// The arithmetic, bitwise and shift operators are one switch on the
+// record (`arithmetic`, iruseroperator.go), and so is a prefix `~~~`
+// (`bitwiseNot`): by an impl the machine computes natively, the machine's
+// operation (`nativeArithmetic`: List's concatenation, ir.Concat,
+// ir.Arith; ir.UnaryArith for Int's `~~~`); by any other impl, a call of
+// the one the record names (`implArithmetic`: the program's item, std's
+// function, or std's generic impl of a Set, a Map or a Vector at the
+// receiver's element type; `bitwiseNotImpl`). No such operator is
+// answered by shape or by dispatch. The Int arithmetic the builder writes
+// for a tuple's hash carries Int's records (`carryOperatorUse`).
+//
 // An operator with no record its switch reads declines: under
 // substVerify `noteUnreadOperator` counts it by its family and by why
 // (`unreadAnswers`: written by the builder with no record carried onto
-// it, unanswered, per instance and unresolved, and an ordering by
-// dispatch), and TestIRGolden_RecordsMatchTheVM holds each class to
-// `maxOperatorFormSites`, a count that only goes down.
+// it, unanswered, per instance and unresolved, and a form the family has
+// no arm for), and TestIRGolden_RecordsMatchTheVM holds each class to
+// `maxOperatorFormSites`, a count that only goes down. No operator is
+// lowered by an impl its operands' kinds select.
 //
 // An operator over a type parameter (OperatorPerInstance) is read inside
 // an instance at the instance's types (`operatorUse` over
 // `operatorUseAt`, analysis.FileAnalysis.OperatorUseAt): the record an
 // operator written at those types has, std's `host fn` for a primitive
 // included, an impl of several of a type's narrowed by the interface's
-// type arguments there, or a structural comparison. An arithmetic
-// operator over interface values, or one the builder wrote itself, names
-// no impl: it is selected at the instance's kinds
-// (`instanceOperatorImpl`, `stdlibOperatorFor`), a selection a recorded
-// operator never reaches; there too an impl the kinds select that
-// `machineImpls` lists is not called (`machineComputes`).
+// type arguments there, or a structural comparison.
 // `TestOperatorNameTestsOnlyGoDown` counts the tests of a name left in
 // the operator-lowering files.
-//
-// Each route an arithmetic operator or a `~~~` takes notes itself
-// (`irScalarBuilder.op`) in `binary` and `bitwiseNot`: natively or
-// through an impl. Every arithmetic operator and `~~~` passes through its
-// arm of `lowerNode`; there, under substVerify, `verifyOperatorForm`
-// holds the route to the record (`operatorUseAt`, a by-impl record split by the
-// route `machineImpls` gives its impl and else by whose impl it names).
-// Each (record, route) pair is listed in `operatorPairs` as agreed (an
-// impl the machine computes lowered natively, any other impl called), by
-// design (the Int arithmetic of a tuple's hash), or a known
-// disagreement. A pair not listed fails the run as `verifyCallForm`
-// does: a row's impl lowered by another route, and a std or derived impl
-// lowered natively with no row. TestIRGolden_RecordsMatchTheVM counts
-// each known class by distinct source site (`maxOperatorFormSites`), a
-// count that only goes down.
 //
 // An operation that orders values with no operator written (`Iter.sort`,
 // `Iter.sort_by`'s key, a Range's walk, `contains` and `known_count`, a

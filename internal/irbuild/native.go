@@ -842,13 +842,9 @@ type gen struct {
 	// Nothing operator-shaped is registered in implsByIface at all, so every
 	// lookup in it is unaffected by construction. See operimpl.go.
 	//
-	// Used for the duplicate rule. SELECTION scans operOrder.
+	// Used for the duplicate rule; an operator reaches its impl by its
+	// record (recordedOperatorImpl).
 	operImpls map[operKey]*implDef
-	// operOrder is every registered operator impl in registration order: the
-	// blocks on concrete receivers, which also sit in implOrder, and the
-	// per-instance blocks of a generic receiver (`impl Add<T, Box<T>> for
-	// Box<T>` at Box<Int>), which registerImplAt never puts in implOrder.
-	operOrder []*implDef
 	// implItemsByDecl is every impl function and owner function this gen
 	// registered, by the declaration it lowers (implItem.source): its `fn`,
 	// or for a default a block inherits, the interface's function. What a

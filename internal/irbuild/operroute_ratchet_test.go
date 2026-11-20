@@ -27,7 +27,7 @@ import (
 const maxOperatorNameTests = 11
 
 // operatorLoweringFiles are the files that lower `a op b`, `a == b`,
-// `a < b` and `~~~a`, and select an operator impl at an instance's kinds.
+// `a < b` and `~~~a` by their records.
 var operatorLoweringFiles = []string{
 	"iruseroperator.go", "irstdoperator.go", "operimpl.go",
 	"irequality.go", "ircompare.go", "recordedimpl.go",

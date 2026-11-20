@@ -451,7 +451,7 @@ func (bl *irScalarBuilder) shortCircuit(t *ast.Binary) (ir.Temp, kind, bool, boo
 // Decimal's host, a String's or a Date's body), planned by
 // recordedCallPlan.
 func (bl *irScalarBuilder) rankedCompare(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
-	call, _, done := bl.operatorCall(t)
+	call, done := bl.operatorCall(t)
 	defer done()
 	args := irQualArgs{temps: []ir.Temp{lhs, rhs}, kinds: []kind{k, k}, mobile: []bool{true, rmobile}, ok: true}
 	var ordered ir.Temp
