@@ -716,7 +716,7 @@ func (d *decoder) instr(r *rbuf) Instr {
 		return &RunDefer{pos: d.pos(r), id: int(r.sv())}
 	case tagFuncValue:
 		return &FuncValue{pos: d.pos(r), dst: r.temp(), body: d.fn(r.uv()), self: r.bool1(),
-			captures: d.temps(r)}
+			keeps: r.bool1(), captures: d.temps(r)}
 	case tagAssert:
 		n := &Assert{pos: d.pos(r), dst: r.temp(), subj: r.temp(), kw: AssertKeyword(r.byte1()),
 			text: d.str(r.uv()), mismatch: r.bool1(), answer: r.temp()}
@@ -785,7 +785,7 @@ func (d *decoder) instr(r *rbuf) Instr {
 	case tagStore:
 		return &Store{pos: d.pos(r), kind: StoreKind(r.byte1()), sym: d.sym(r.uv()), src: r.temp()}
 	case tagRef:
-		return &Ref{pos: d.pos(r), dst: r.temp(), kind: RefKind(r.byte1()), sym: d.sym(r.uv())}
+		return &Ref{pos: d.pos(r), dst: r.temp(), kind: RefKind(r.byte1()), sym: d.sym(r.uv()), keeps: r.bool1()}
 	case tagCopy:
 		return &Copy{pos: d.pos(r), dst: r.temp(), src: r.temp()}
 	case tagRender:

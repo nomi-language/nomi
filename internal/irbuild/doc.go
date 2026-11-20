@@ -223,6 +223,16 @@
 // each declaration has an `ir.Symbol` of its own, a parameter's held with
 // its local (`irLocal.sym`) for the reads that name it.
 //
+// A function value the program writes also keeps the app fields in force
+// where it is made (spec §15 *Closures and tasks*), and its `ir.FuncValue`
+// or `ir.RefFunc` says so (`KeepFields`): a lambda, a capture, a partial or
+// a nested fn (lambdaFunction), and a named function, an owner's function,
+// a std function or a field accessor read as a value. A function value the
+// builder makes to call the program's impl functions on a caller's behalf
+// (an Iter view's `each_while` and `known_count`, a comparator, a Range's
+// `compare` and `next`, a source view, an adapter) keeps none, since those
+// calls are the caller's.
+//
 // # Calls
 //
 // The builder decides nothing about where a call's arguments go, the
@@ -507,9 +517,11 @@
 // tuple's lexicographic chain (`tupleRankedCompare`); by any other impl,
 // a call of the compare the record names (`rankedCompare`) and a test of
 // the rank of the Ordering it answers. An ordering by dispatch, over
-// interface values, has no arm: one written over them is a checker error
-// (spec §12 *Interface values*), and one reaches the switch only in a
-// generic body instantiated at an interface value, which declines.
+// interface values, has no arm: one written over them, and a generic call
+// that would instantiate one at an interface type, are checker errors
+// (spec §12 *Interface values*). Only the instance a generic refinement's
+// declaration check types at its bounds' interfaces reaches the switch,
+// for the rule's effect walk, and declines.
 //
 // The arithmetic, bitwise and shift operators are one switch on the
 // record (`arithmetic`, iruseroperator.go), and so is a prefix `~~~`
@@ -1451,20 +1463,27 @@
 // record (`namespacedType`, which answers a namespaced declaration of this
 // file or another program file's type); a struct literal's and a
 // struct-shaped variant literal's type, and a marker value's, by the type
-// the checker gave the expression; and the distinct of a qualified
-// constructor (`Day.Hours(48)`, `ids.UserId(3)`), the prefix of an attached
-// literal and the `Context` of `Context.value` by the checker's reference
-// at the written name. So `Day.Hours(Day(3))`, where `Hours` is a function
-// of `Day` beside a namespaced `Day.Hours`, is the function's call.
+// the checker gave the expression; the distinct of a constructor, bare or
+// qualified (`Meters(5)`, `Day.Hours(48)`, `ids.UserId(3)`), a struct's
+// call form (`Span({...})`), the prefix of an attached literal and the
+// `Context` of `Context.value` by the checker's reference at the written
+// name; the value a refinement's `unchecked` builds by the type the
+// checker gave its body (`uncheckedRefinement`); the enum of a written
+// `Owner.Variant` by the checker's reference at the owner's last name
+// (`variantOwnerDef`: `Shape` in `shapes.Shape.Circle`, `Reading` in
+// `Probe.Reading.Spike`); and the enum of the `Enum.Variant` the builder
+// writes for a `.Variant` shorthand or a literal-attach form
+// (`.Items[1, 2]`, `Json.Obj{...}`) by the type the checker gave the
+// shorthand or the literal (`noteVariantOwner`, `dotOwners`); and the
+// type whose handler builds a typed literal, tagged or untagged, by the
+// checker's record of it (`TypedLiteral.Tag`, `literalTagDef`). So `Day.Hours(Day(3))`,
+// where `Hours` is a function of `Day` beside a namespaced `Day.Hours`, is
+// the function's call.
 //
 // What still resolves a written name (`namedType`): sigreason.go's refusal
-// walk, which names why a type has no kind; a bare distinct's constructor
-// and a struct's call form (`Meters(5)`, `Span({...})`), which the bodies
-// the front end writes for a validated type reach with no reference at the
-// name, since all their nodes share one position; a variant's owner
-// (`retainedVariant`), which the builder writes for a `.Variant`
-// shorthand; a typed literal's tag, whose untagged twins carry no
-// receiver; and the owner of a type-qualified call (`qualifierKind`). A
+// walk, which names why a type has no kind; the owner the builder writes
+// for a generic enum's `.Variant` shorthand (`dotEnumName`), whose
+// template genericVariant finds by that name; and the owner of a type-qualified call (`qualifierKind`). A
 // generic template a construction names (`genericTemplateNamed`) is found
 // by its spelling and chosen between a block's and the module's of one
 // name by the type the checker gave the use (`blockLocalTemplate`): an

@@ -208,9 +208,14 @@ type checker struct {
 	// openBounds each interface bound checked against a type that still
 	// held one; closeOpenVariables closes the variables left unsolved
 	// against them (closed_vars.go). closing is set while it does.
-	vars              []*TypeVar
-	openBounds        []openBound
-	closing           bool
+	vars       []*TypeVar
+	openBounds []openBound
+	closing    bool
+	// ruleWitness is set while recordRefinementRuleCheck types a generic
+	// refinement's `try_from` at its bounds' interfaces, a witness that
+	// stands for every implementor and is never run, so the rule for an
+	// interface type at a bound (checkExistentialBound) does not hold it.
+	ruleWitness       bool
 	fileTypeSymbols   map[string]*Symbol   // file-local type definitions (struct/enum/type/typealias/interface) by name; populated by checkVisibilityConsistency for the visibility check, bypassing the variant-shadowed scope
 	fileEnumDecls     map[string][]*Symbol // every enum this file declares, block-local ones included, by name; built on first use by enumDeclSymbol
 	fileStructDecls   map[string][]*Symbol // every struct this file declares, block-local ones included, by name; built on first use by structDeclSymbol
@@ -5252,7 +5257,7 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		return TypeString
 
 	case *ast.TaggedString:
-		return c.checkTaggedString(n)
+		return c.checkTaggedString(n, nil)
 
 	case *ast.FilePath:
 		// A path at a use qualifies a member; the builder resolved it
@@ -12130,6 +12135,11 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, re
 	concreteName := interfaceImplName(concrete)
 	if concreteName == "" {
 		return true
+	}
+	if c.implementsOnlyByConstruction(concrete, iface.Name, iface.Origin) {
+		// An opaque type's provided `TryFrom` outside its file
+		// (opaque_bounds.go).
+		return false
 	}
 	for _, table := range c.implsContext() {
 		names, ok := table.Impls[concreteName]
@@ -20169,6 +20179,13 @@ func (c *checker) recordConformanceRecording(t Type, ifaceName string, rec Recor
 		return
 	}
 	if name := concreteTypeName(resolved); name != "" {
+		if c.implementsOnlyByConstruction(resolved, ifaceName, rec.IfaceOrigin) {
+			// Only an opaque type's provided `TryFrom` would meet the
+			// demand, and it counts only in the type's file
+			// (opaque_bounds.go).
+			c.constructionDemandError(resolved, ifaceName, rec)
+			return
+		}
 		// The demand's nominal identity. ImplManifest is keyed by bare name,
 		// so without this a demand for calendar.Error is indistinguishable
 		// from one for random.Error and DetectMissingImpls lets the first
@@ -20202,6 +20219,7 @@ func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName s
 	}
 	for tp, boundConcrete := range subs {
 		for _, bound := range tp.Bounds {
+			c.checkExistentialBound(boundConcrete, bound, rec)
 			c.recordBoundConformanceRecording(boundConcrete, bound.Name, Recording{Pos: rec.Pos, Kind: rec.Kind, Op: rec.Op, IfaceOrigin: bound.Origin})
 		}
 	}
@@ -21435,7 +21453,7 @@ func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
 // and returns nil, leaving downstream uses to fall back to permissive
 // checking. builder.go's resolveTaggedStringTag handles the "tag not in scope" /
 // "module has no interpolate" cases before this method runs.
-func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
+func (c *checker) checkTaggedString(n *ast.TaggedString, target Type) Type {
 	if x, ok := n.Template(); ok {
 		return c.checkHtmlLiteral(n, x)
 	}
@@ -21459,6 +21477,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 	tagCol := max(n.Col-len(n.Tag), 1)
 	tagPos := Pos{Line: n.Line, Col: tagCol}
 	var ft *FuncType
+	var tagType Type
 	checked := false
 	if build := c.fa.TargetLiteralBuilds[n]; build != nil {
 		// An untagged literal its position reads as this type's checked
@@ -21469,7 +21488,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 			return nil
 		}
 		c.fa.RecordManifest(n.Tag, "CheckedLiteral", Recording{Pos: tagPos, Kind: RecordingKindCallSite})
-		return c.checkTaggedStringHandler(n, f, true, tagCol, slotTypes)
+		return c.checkTaggedStringHandler(n, f, target, true, tagCol, slotTypes)
 	}
 	interpSym, ok := c.fa.References[tagPos]
 	if !ok {
@@ -21491,7 +21510,7 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		// ImplFuncTypes index (the TypeMethods table doesn't carry
 		// interface-impl methods cross-module). The receiver is the type
 		// the tag names, compared with each impl's by identity.
-		tagType := c.literalTagType(n.Tag)
+		tagType = c.literalTagType(n.Tag)
 		impl := resolveConcreteImpl(c.fa.Program(), "Literal", OriginUnresolved, "from_fragments", tagType)
 		if impl == nil {
 			impl = c.literalImplOf(n.Tag)
@@ -21549,12 +21568,13 @@ func (c *checker) checkTaggedString(n *ast.TaggedString) Type {
 		})
 		return nil
 	}
-	return c.checkTaggedStringHandler(n, ft, checked, tagCol, slotTypes)
+	return c.checkTaggedStringHandler(n, ft, tagType, checked, tagCol, slotTypes)
 }
 
 // checkTaggedStringHandler is checkTaggedString once the handler is known:
-// ft is its signature, and checked marks a CheckedLiteral's build.
-func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, checked bool, tagCol int, slotTypes []Type) Type {
+// ft is its signature, tag the type whose impl it is, and checked marks a
+// CheckedLiteral's build.
+func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, tag Type, checked bool, tagCol int, slotTypes []Type) Type {
 	ft = c.freshHandlerSignature(ft)
 	// Step 3: signature shape — exactly one parameter of type
 	// List<Fragment<I>>, any return type R.
@@ -21585,7 +21605,7 @@ func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, ch
 		return ft.Return
 	}
 	interfaceTy := fragmentTy.TypeArgs[0]
-	c.recordTypedLiteral(n, checked, interfaceTy)
+	c.recordTypedLiteral(n, tag, checked, interfaceTy)
 
 	// Step 4: type-check each Dynamic slot against I. The signature-
 	// shape check above already returned for malformed tags, so we

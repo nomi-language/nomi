@@ -208,7 +208,7 @@ func (bl *irScalarBuilder) mapMakeOf(t *ast.MapLit, want kind) (ir.Temp, kind, b
 		// `kvs: Kvs = {"a" => 1}`: the distinct type the position expects,
 		// over the map.
 		anon := *t
-		return bl.compositeDistinctMake(&ast.Call{Args: []ast.Node{&anon}, Line: t.Line, Col: t.Col}, d)
+		return bl.compositeDistinctMake(t, []ast.Node{&anon}, d)
 	}
 	if len(t.Spreads) == 1 && t.Spreads[0].At == 0 {
 		if len(t.Entries) == 0 {

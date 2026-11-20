@@ -1,6 +1,7 @@
 package vmhost_test
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -8,9 +9,8 @@ import (
 )
 
 // `Codepoint.try_from` from a program outside std is an error: Codepoint is
-// opaque, and the `try_from` the compiler provides for it builds one
-// checking only Int64's range, so it is construction, private to
-// std::code_points as `Codepoint(n)` is.
+// opaque, and the `try_from` the compiler provides for it builds one, so it
+// is construction, private to std::code_points as `Codepoint(n)` is.
 func TestLoad_CodepointTryFromOutsideStdIsRejected(t *testing.T) {
 	for _, src := range []string{
 		"fn main()\n    dbg Codepoint.try_from(65)\nend\n",
@@ -24,6 +24,29 @@ func TestLoad_CodepointTryFromOutsideStdIsRejected(t *testing.T) {
 		if want := "constructs the opaque type 'Codepoint', whose construction is private to its defining module"; !strings.Contains(err.Error(), want) {
 			t.Fatalf("error %q, want it to contain %q\n%s", err, want, src)
 		}
+	}
+}
+
+// Inside std/code_points, Codepoint's provided `try_from` checks the type's
+// rule, not only Int64's range: `Some` for a Unicode scalar value, `None`
+// for a negative Int, a surrogate and a value past 0x10FFFF.
+func TestStdlib_CodepointTryFromChecksTheRule(t *testing.T) {
+	body := `assert Maybe.map(Codepoint.try_from(65), Codepoint.to_int) == Some(65)
+assert Maybe.map(Codepoint.try_from(0), Codepoint.to_int) == Some(0)
+assert Maybe.map(Codepoint.try_from(0xD7FF), Codepoint.to_int) == Some(0xD7FF)
+assert Maybe.map(Codepoint.try_from(0xE000), Codepoint.to_int) == Some(0xE000)
+assert Maybe.map(Codepoint.try_from(0x10FFFF), Codepoint.to_int) == Some(0x10FFFF)
+assert Codepoint.try_from(-1) == None
+assert Codepoint.try_from(0xD800) == None
+assert Codepoint.try_from(0xDFFF) == None
+assert Codepoint.try_from(0x110000) == None
+`
+	cases, err := vmhost.StdlibReference("code_points", body, "", io.Discard)
+	if err != nil {
+		t.Fatalf("the test does not load in std/code_points: %v", err)
+	}
+	if len(cases) != 1 || cases[0].Err != nil || cases[0].Blocked != nil {
+		t.Fatalf("want one passing case, got %+v", cases)
 	}
 }
 

@@ -146,10 +146,14 @@ var explanations = map[string]string{
 	"interface-value-self": "A function of an interface is used on an interface value, by a call (`Comparable.compare(a, b)`) " +
 		"or by an operator that goes through it (`a < b` uses `Comparable.compare`), and the function needs the implementor's " +
 		"own type beyond its receiver: a second `self` argument, a `self` result, or a parameter holding `self` values. " +
+		"A generic call, an ordering of Lists or `Iter.sort` at an interface type is such a use too, when the type parameter's " +
+		"bound has such a function: an interface type meets no `Comparable` bound. " +
 		"An interface value does not say which type it holds, and two of them may hold different types, which have no order. " +
 		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less<T>(a: T, b: T) -> Bool where T: Comparable`.",
 	"opaque-construction": "Code outside an opaque type's defining file builds a value of the type: its call form, its literal, " +
-		"a variant, or a function the compiler provides for it, `try_from` or `unchecked`. An opaque type's construction is private " +
+		"a variant, or a function the compiler provides for it, `try_from` or `unchecked`, or it relies on the `TryFrom` impl " +
+		"the compiler provides for it: a generic call bounded by `TryFrom` at the type, an impl whose `where` needs it, a " +
+		"conversion to a `TryFrom` value, or `TryFrom.try_from` where the type is expected. An opaque type's construction is private " +
 		"to its file and that file's partner test. Call a public function that returns one instead, such as " +
 		"`Int.to_codepoint` for a `Codepoint`.",
 	"no-type-member": "`Type.member` names a member the type does not have: no function in its `impl` blocks, no variant and no " +

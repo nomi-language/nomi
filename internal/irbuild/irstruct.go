@@ -752,7 +752,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		if tn.ResolvedEnum == "" {
 			return no()
 		}
-		if d := bl.g.dotEnumDef(t, tn.ResolvedEnum, tn.Name); d != nil {
+		if d := bl.g.dotEnumDef(t, tn.Name); d != nil {
 			// The enum the checked type names, whatever this file imports.
 			return bl.variantStructLitOf(t, d, d.variant(tn.Name))
 		}
@@ -1008,7 +1008,7 @@ func (bl *irScalarBuilder) stdGenStructMake(t *ast.StructLit, a *stdGenStructAnc
 func (bl *irScalarBuilder) emptyNamedMap(t *ast.StructLit) (ir.Temp, kind, bool, bool) {
 	empty := &ast.MapLit{Line: t.Line, Col: t.Col}
 	if d := bl.g.literalDistinct(t); d != nil {
-		return bl.compositeDistinctMake(&ast.Call{Args: []ast.Node{empty}, Line: t.Line, Col: t.Col}, d)
+		return bl.compositeDistinctMake(t, []ast.Node{empty}, d)
 	}
 	return bl.attachedVariant(t, t.TypeName, empty)
 }

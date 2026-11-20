@@ -18,6 +18,18 @@ import (
 // two types have no order. Without the rule a program using Display on a
 // `Scale` value was accepted and then could not run. This is the existential
 // counterpart of type_param_bound.go and default_self_bound.go.
+//
+// Holding I is not enough at a bound `T: I`, since a generic body may call
+// any of I's functions on T's values: an interface type meets the bound
+// only when none of them needs the implementor's own type
+// (existentialMeets, over the selfUse a direct call is held to), so
+// Comparable, whose `compare` takes two `self` values, is met by no
+// interface type. The checker's bound checks ask it
+// (checkExistentialBound), and so does impl matching
+// (typeSatisfiesInterfaceForImplMatch). A generic refinement's declaration
+// check is the one exception: it types the rule's `try_from` at its
+// bounds' interfaces as a witness for every implementor, which the IR
+// builder lowers for the effect walk and never runs (ruleWitness).
 
 // existentialSatisfies reports whether every value of interface type it
 // satisfies the std interface ifaceName, declared by origin ("" when
@@ -57,6 +69,9 @@ func (c *checker) checkExistentialDemand(it Type, ifaceName string, rec Recordin
 	universal := true
 	for _, m := range members {
 		if sameNominalIdentity(m.Origin, m.Name, rec.IfaceOrigin, ifaceName) {
+			if rec.Kind == RecordingKindGenericBoundCheck {
+				c.checkExistentialBound(it, m, rec)
+			}
 			return
 		}
 		universal = universal && c.existentialSatisfiesNamed(m, ifaceName)
@@ -259,7 +274,6 @@ func (c *checker) checkExistentialSelfUse(iface *InterfaceType, method, op strin
 	if sig == nil {
 		return
 	}
-	self := iface.SelfParam
 	existential := false
 	if solved && isInterfaceValue(concrete) {
 		concrete = resolveTypeVar(ResolveClosed(concrete))
@@ -267,24 +281,10 @@ func (c *checker) checkExistentialSelfUse(iface *InterfaceType, method, op strin
 			existential = existential || m.Name == iface.Name
 		}
 	}
-	var selfAt []int
-	nested := ""
-	for i, p := range sig.Params {
-		if tp, ok := p.(*TypeParam_); ok && tp == self {
-			selfAt = append(selfAt, i)
-			continue
-		}
-		if nested == "" && mentionsTypeParam(p, self) {
-			nested = "_"
-			if i < len(sig.ParamNames) && sig.ParamNames[i] != "" {
-				nested = sig.ParamNames[i]
-			}
-		}
-	}
-	returnsSelf := sig.Return != nil && mentionsTypeParam(sig.Return, self)
+	use := selfUseOf(sig, iface.SelfParam)
 	callee := iface.Name + "." + method
-	inOwnDefault := c.defaultSelf == self && c.currentInterface == iface.Name
-	if len(selfAt) == 0 {
+	inOwnDefault := c.defaultSelf == iface.SelfParam && c.currentInterface == iface.Name
+	if len(use.at) == 0 {
 		if (solved && !existential) || (!solved && inOwnDefault) {
 			return
 		}
@@ -292,7 +292,7 @@ func (c *checker) checkExistentialSelfUse(iface *InterfaceType, method, op strin
 		c.reportOnce(line, col, msg, fmt.Sprintf("call it on the implementing type (`Type.%s(...)`), or on a type parameter bounded by %s (`T.%s(...)` with `where T: %s`)", method, iface.Name, method, iface.Name))
 		return
 	}
-	if !existential || (!returnsSelf && len(selfAt) < 2 && nested == "") {
+	if !existential || !use.needsImplementor() {
 		return
 	}
 	subject, param := "a value", ""
@@ -324,23 +324,14 @@ func (c *checker) checkExistentialSelfUse(iface *InterfaceType, method, op strin
 	}
 	a := ArticleFor(held)
 	lead, args := fmt.Sprintf("`%s` cannot be called on", callee), []string{callee}
-	selfArgs := fmt.Sprintf("its %d `self` arguments", len(selfAt))
+	selfArgs := ""
 	if op != "" {
 		lead, args = fmt.Sprintf("`%s` cannot compare", op), append(args, op)
 		selfArgs = "its two operands"
 	}
-	var why string
-	switch {
-	case returnsSelf:
-		why = fmt.Sprintf("its result is `self`, the implementor's own type, and %s `%s` value does not say which implementor it holds", a, held)
-	case len(selfAt) > 1:
-		why = fmt.Sprintf("%s must be one implementing type, and `%s` values may hold different ones", selfArgs, held)
-	default:
-		why = fmt.Sprintf("its parameter `%s` holds `self` values, which must be the implementor's own type, and %s `%s` value does not say which implementor it holds", nested, a, held)
-	}
-	msg := fmt.Sprintf("%s %s, %s `%s`: %s", lead, subject, a, held, why)
+	msg := fmt.Sprintf("%s %s, %s `%s`: %s", lead, subject, a, held, use.why(held, selfArgs))
 	help := fmt.Sprintf("take a type parameter bounded by %s instead, so the implementor is known: `where T: %s`", held, bound)
-	if sigText, ok := c.sigWithTypeParamFor(concrete, param, len(selfAt) > 1); ok {
+	if sigText, ok := c.sigWithTypeParamFor(concrete, param, len(use.at) > 1); ok {
 		help = fmt.Sprintf("take a type parameter bounded by %s instead, so the implementor is known: `%s where T: %s`", held, sigText, held)
 	}
 	if c.alreadyReported(line, col, msg) {
@@ -411,4 +402,151 @@ func mentionsExistential(t, it Type) bool {
 		}
 	}
 	return false
+}
+
+// selfUse is how a function of an interface uses the interface's `self`
+// (spec §12 *Interface values*): the positions of its `self` parameters,
+// the name of a parameter that holds `self` values in another type ("_"
+// when it has none, "" when no parameter does), and whether its result
+// holds `self`.
+type selfUse struct {
+	at          []int
+	nested      string
+	returnsSelf bool
+}
+
+// selfUseOf is how sig, a function of the interface whose `self` is self,
+// uses it.
+func selfUseOf(sig *MethodSig, self *TypeParam_) selfUse {
+	var u selfUse
+	for i, p := range sig.Params {
+		if tp, ok := p.(*TypeParam_); ok && tp == self {
+			u.at = append(u.at, i)
+			continue
+		}
+		if u.nested == "" && mentionsTypeParam(p, self) {
+			u.nested = "_"
+			if i < len(sig.ParamNames) && sig.ParamNames[i] != "" {
+				u.nested = sig.ParamNames[i]
+			}
+		}
+	}
+	u.returnsSelf = sig.Return != nil && mentionsTypeParam(sig.Return, self)
+	return u
+}
+
+// needsImplementor reports whether a function that uses `self` as u does
+// needs the implementor's own type beyond its one receiver, so that it
+// cannot run on an interface value, which names no implementor: a `self`
+// result, a second `self` argument, a parameter holding `self` values, or
+// no `self` parameter at all.
+func (u selfUse) needsImplementor() bool {
+	return u.returnsSelf || len(u.at) != 1 || u.nested != ""
+}
+
+// why says why a function that uses `self` as u cannot run on a value of
+// the interface type held. selfArgs names its `self` arguments where the
+// use names them its own way (an operator's "its two operands"), "" for
+// "its N `self` arguments".
+func (u selfUse) why(held, selfArgs string) string {
+	a := ArticleFor(held)
+	if selfArgs == "" {
+		selfArgs = fmt.Sprintf("its %d `self` arguments", len(u.at))
+	}
+	switch {
+	case u.returnsSelf:
+		return fmt.Sprintf("its result is `self`, the implementor's own type, and %s `%s` value does not say which implementor it holds", a, held)
+	case len(u.at) > 1:
+		return fmt.Sprintf("%s must be one implementing type, and `%s` values may hold different ones", selfArgs, held)
+	case len(u.at) == 0:
+		return fmt.Sprintf("it has no `self` parameter, and %s `%s` value does not say which implementor runs it", a, held)
+	}
+	return fmt.Sprintf("its parameter `%s` holds `self` values, which must be the implementor's own type, and %s `%s` value does not say which implementor it holds", u.nested, a, held)
+}
+
+// existentialBlocker is the first function of iface no value of an
+// interface type holding iface can call (selfUse.needsImplementor), and
+// false when every one can.
+func existentialBlocker(iface *InterfaceType) (string, selfUse, bool) {
+	if iface == nil || iface.SelfParam == nil {
+		return "", selfUse{}, false
+	}
+	for i := range iface.Methods {
+		if u := selfUseOf(&iface.Methods[i], iface.SelfParam); u.needsImplementor() {
+			return iface.Methods[i].Name, u, true
+		}
+	}
+	return "", selfUse{}, false
+}
+
+// existentialMeets reports whether the interface type it (an interface,
+// or a conjunction of them) meets the bound `T: iface`, which is the one
+// rule for an interface type at a bound (spec §12 *Interface values*). A
+// generic body may call any of the bound's functions on T's values, so it
+// meets the bound when the language defines each of them across
+// implementors (existentialSatisfies: Debug, and Equatable and Hashable,
+// which compare and hash the held values by their run-time types), or
+// when it holds iface and no function of iface needs the implementor's own
+// type beyond its receiver (existentialBlocker), the rule a call of one of
+// them on an interface value is held to (checkExistentialSelfUse).
+// Comparable is neither: `compare` takes two `self` values, and values of
+// different types have no order.
+func existentialMeets(it Type, iface *InterfaceType) bool {
+	members := InterfaceMembers(it)
+	if len(members) == 0 {
+		return false
+	}
+	universal := true
+	var held *InterfaceType
+	for _, m := range members {
+		if sameNominalIdentity(m.Origin, m.Name, iface.Origin, iface.Name) {
+			held = m
+		}
+		universal = universal && existentialSatisfies(m, iface.Name, iface.Origin)
+	}
+	if universal {
+		return true
+	}
+	if held == nil {
+		return false
+	}
+	_, _, blocked := existentialBlocker(held)
+	return !blocked
+}
+
+// checkExistentialBound reports the bound `T: bound` that rec makes of
+// it, the type T is instantiated at, when it is an interface type that
+// holds bound and does not meet it (existentialMeets), at the call or the
+// operator that instantiates T, naming the function of bound that T's
+// values could not run. An interface type that does not hold bound is
+// checkExistentialDemand's to report. The checker's two bound checks ask
+// it: a generic call's bounds (a RecordingKindGenericBoundCheck demand)
+// and the bounds of the impl a use selects
+// (recordImplReceiverBoundConformances).
+func (c *checker) checkExistentialBound(it Type, bound *InterfaceType, rec Recording) {
+	if c.ruleWitness || !isInterfaceValue(it) {
+		return
+	}
+	it = resolveTypeVar(ResolveClosed(it))
+	var held *InterfaceType
+	for _, m := range InterfaceMembers(it) {
+		if sameNominalIdentity(m.Origin, m.Name, bound.Origin, bound.Name) {
+			held = m
+		}
+	}
+	if held == nil || existentialMeets(it, held) {
+		return
+	}
+	method, use, _ := existentialBlocker(held)
+	shown := it.String()
+	callee := held.Name + "." + method
+	msg := fmt.Sprintf("`%s` does not meet the bound `%s`, since `%s` cannot be called on %s `%s` value: %s", shown, held.String(), callee, ArticleFor(shown), shown, use.why(shown, ""))
+	help := fmt.Sprintf("take the values' own type, or a type parameter bounded by %s, so the implementor is known", held.Name)
+	if held.Name == "Comparable" {
+		help = "order values of one type: take their own type, or a type parameter bounded by Comparable, or order values of different types by a key of one type with `Iter.sort_by`"
+	}
+	if c.alreadyReported(rec.Pos.Line, rec.Pos.Col, msg) {
+		return
+	}
+	c.report(TypeError{Line: rec.Pos.Line, Col: rec.Pos.Col, Message: msg}.WithHint(help).coded(InterfaceValueSelfCode, callee))
 }

@@ -188,8 +188,8 @@ func irRetainedLeafKind(k kind) bool {
 // flat, which is the other legal arity; a tuple inner is not a scalar so
 // `irWrappingDistinct` has already declined the declaration.
 func (bl *irScalarBuilder) distinctMake(t *ast.Call, ti *ast.TypeIdent) (ir.Temp, kind, bool, bool) {
-	d, found := bl.g.namedType(ti.Name)
-	if !found {
+	d := bl.g.typeDeclDef(bl.g.checkedRef(ti.Line, ti.Col))
+	if d == nil {
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	return bl.distinctMakeAt(t, d)
@@ -206,7 +206,7 @@ func (bl *irScalarBuilder) distinctMakeAt(t *ast.Call, d *typeDef) (ir.Temp, kin
 	if d = bl.g.distinctInstanceAt(d, at); d == nil {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	return bl.distinctMakeOf(t, d)
+	return bl.distinctMakeOf(t, t.Args, d)
 }
 
 // distinctInstanceAt is the distinct a construction at n builds: d itself,
@@ -238,24 +238,26 @@ func (g *gen) selfDistinct() *typeDef {
 	return ds.recv.def
 }
 
-// distinctMakeOf is distinctMake for the declaration d: `self(x)` in a
-// default names it through the implementor rather than a type name.
-func (bl *irScalarBuilder) distinctMakeOf(t *ast.Call, d *typeDef) (ir.Temp, kind, bool, bool) {
+// distinctMakeOf is distinctMake at `at` over args for the declaration d:
+// `self(x)` in a default names it through the implementor rather than a
+// type name, and a refinement's `unchecked` by the type the checker gave
+// its body (uncheckedRefinement).
+func (bl *irScalarBuilder) distinctMakeOf(at ast.Node, args []ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	found := d != nil
-	if found && irCompositeDistinct(d) && namedArgNode(t.Args) == nil {
-		return bl.compositeDistinctMake(t, d)
+	if found && irCompositeDistinct(d) && namedArgNode(args) == nil {
+		return bl.compositeDistinctMake(at, args, d)
 	}
-	if !found || !irWrappingDistinct(d) || len(t.Args) != 1 {
+	if !found || !irWrappingDistinct(d) || len(args) != 1 {
 		return no()
 	}
-	src, k, pure, ok := bl.lower(t.Args[0])
+	src, k, pure, ok := bl.lower(args[0])
 	if !ok || k != d.inner {
 		// The declared inner is what the constructor takes. A mismatch
 		// declines.
 		return no()
 	}
-	m := ir.NewMakeDistinct(bl.g.irNodePos(t), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
+	m := ir.NewMakeDistinct(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
 	bl.b.Append(m)
 	out := named(d)
 	bl.side(m.Dst(), irScalarSide{k: out, pureMake: pure})
@@ -267,15 +269,16 @@ func (bl *irScalarBuilder) distinctMakeOf(t *ast.Call, d *typeDef) (ir.Temp, kin
 // built at the declared inner type, wrapped by MakeDistinct. The named
 // literals `Headers{...}` and `Path[...]` reach it through attachedVariant
 // as the call of the constructor on the anonymous literal.
-func (bl *irScalarBuilder) compositeDistinctMake(t *ast.Call, d *typeDef) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) compositeDistinctMake(at ast.Node, args []ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	var inner ast.Node
 	switch {
-	case len(t.Args) == 1:
-		inner = t.Args[0]
-	case len(t.Args) >= 2 && d.inner.tag == tagTuple:
+	case len(args) == 1:
+		inner = args[0]
+	case len(args) >= 2 && d.inner.tag == tagTuple:
 		// `Pair(1, "x")`: the elements of the tuple the distinct wraps.
-		inner = &ast.TupleLit{Items: t.Args, Line: t.Line, Col: t.Col}
+		line, col := nodePos(at)
+		inner = &ast.TupleLit{Items: args, Line: line, Col: col}
 	default:
 		return no()
 	}
@@ -283,7 +286,7 @@ func (bl *irScalarBuilder) compositeDistinctMake(t *ast.Call, d *typeDef) (ir.Te
 	if !ok {
 		return no()
 	}
-	m := ir.NewMakeDistinct(bl.g.irNodePos(t), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
+	m := ir.NewMakeDistinct(bl.g.irNodePos(at), bl.f.NewTemp(), bl.g.irTypeSym(d), src)
 	bl.b.Append(m)
 	out := named(d)
 	bl.side(m.Dst(), irScalarSide{k: out})

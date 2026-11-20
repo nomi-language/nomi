@@ -84,6 +84,11 @@ func (g *gen) typeDeclDef(sym *analysis.Symbol) *typeDef {
 	if sym == nil {
 		return nil
 	}
+	if _, isParam := sym.Type.(*analysis.TypeParam_); isParam {
+		// A type parameter declares no type; what it stands for in an
+		// instance is project's to say.
+		return nil
+	}
 	switch sym.Kind {
 	case analysis.SymbolStruct, analysis.SymbolEnum, analysis.SymbolType:
 	case analysis.SymbolTypeAlias:
@@ -164,7 +169,10 @@ func (g *gen) programTypeDef(t analysis.Type) (d *typeDef, program bool) {
 	case origin == "" || analysis.IsBodyOrigin(origin) || g.fa.Origin == "":
 		return nil, true
 	case origin == g.fa.Origin:
-		return g.defsByDecl[g.declNode(origin, name)], true
+		// A std module's own host or opaque type has no def of the
+		// module's: its projection answers it.
+		d := g.defsByDecl[g.declNode(origin, name)]
+		return d, d != nil
 	}
 	if o := g.siblingOwner(origin, name); o != nil {
 		return g.mirrorOf(o), true

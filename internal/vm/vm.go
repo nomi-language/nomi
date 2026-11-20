@@ -700,14 +700,18 @@ func paramTemp(f *ir.Func, sym *ir.Symbol) (ir.Temp, bool) {
 func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 	switch n := in.(type) {
 	case *ir.FuncValue:
+		var kept *rt.AppFields
+		if n.KeepsFields() {
+			kept = rt.KeptFields(fr.runtime)
+		}
 		if n.NumCaptures() == 0 {
-			// A function value that captures nothing is the same value at
-			// every evaluation: the slot's own, built once.
-			fr.write(n.Dst(), m.slotFor(n.Body()).named())
+			// A function value that captures nothing is the same value
+			// wherever the same app fields are in force: the slot's own.
+			fr.write(n.Dst(), m.slotFor(n.Body()).keeping(kept))
 			return nil
 		}
 		captures := make([]any, n.NumCaptures())
-		fv := &functionValue{body: n.Body(), slot: m.slotFor(n.Body()), captures: captures, arity: n.Arity()}
+		fv := &functionValue{body: n.Body(), slot: m.slotFor(n.Body()), captures: captures, arity: n.Arity(), kept: kept}
 		for i := range captures {
 			if i == 0 && n.Self() {
 				// A recursive nested fn's self capture is this closure.
@@ -741,7 +745,13 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 			if err != nil {
 				return err
 			}
-			fr.write(n.Dst(), m.slotFor(callee).named())
+			// A named function the program makes a value keeps the
+			// fields in force here, as a lambda does (ir.Ref.KeepsFields).
+			var kept *rt.AppFields
+			if n.KeepsFields() {
+				kept = rt.KeptFields(fr.runtime)
+			}
+			fr.write(n.Dst(), m.slotFor(callee).keeping(kept))
 			return nil
 		}
 		if n.Kind() == ir.RefOnce {
@@ -1047,7 +1057,7 @@ func (m *Machine) invoke(fr *frame, n *ir.Call, args []any, fn any) (any, error)
 			}
 			return f.host(fr.runtime, args)
 		}
-		return m.activateSlot(f.fnSlot(m), args, f.captures, fr.runtime, false, fr.depth, fr.stk)
+		return m.callValue(f, args, fr.runtime, false, fr.depth, fr.stk, 0)
 	}
 	if n.Form() == ir.CalleeDispatched {
 		callee, err := m.dispatchTarget(fr, n, args)
@@ -1389,6 +1399,10 @@ type functionValue struct {
 	slot     *fnSlot
 	captures []any
 	arity    int
+	// kept is the app fields in force where the value was made, which its
+	// body runs under wherever it is called (callValue), or nil where none
+	// were in force (rt.KeptFields).
+	kept *rt.AppFields
 	// host is a callable a runtime driver hands the program instead of an IR
 	// body: the `yield` rt.UserSeq passes to a user source's `each_while`.
 	host func(runtime *rt.Frame, args []any) (any, error)
@@ -1431,7 +1445,28 @@ func (m *Machine) apply(f *functionValue, args []any, runtime *rt.Frame) (any, e
 	if f.host != nil {
 		return f.host(runtime, args)
 	}
-	return m.activateSlot(f.fnSlot(m), args, f.captures, runtime, false, m.depth, nil)
+	return m.callValue(f, args, runtime, false, m.depth, nil, 0)
+}
+
+// callValue is every call of a function value with an IR body: one
+// activation of its body over args and its captures, on runtime with the
+// app fields the value kept in force (rt.EnterKeptFields). The caller's
+// frame is untouched, so its fields are back in force however the body
+// leaves: a return, a `?`, a failure or a cancellation's unwind. owned is
+// activateOwned's.
+func (m *Machine) callValue(f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
+	runtime, release := rt.EnterKeptFields(runtime, f.kept)
+	if release != nil {
+		return m.callReleasing(release, f, args, runtime, testBody, caller, stk, owned)
+	}
+	return m.activateOwned(f.fnSlot(m), args, f.captures, runtime, testBody, caller, stk, owned)
+}
+
+// callReleasing is callValue's activation when entering the kept fields
+// started a deadline, which ends however the body leaves.
+func (m *Machine) callReleasing(release func(), f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
+	defer release()
+	return m.activateOwned(f.fnSlot(m), args, f.captures, runtime, testBody, caller, stk, owned)
 }
 
 // fnSlot is the function table entry of f's body.

@@ -30,10 +30,11 @@ import (
 // # A Frame is allocated only where the scope changes
 //
 // A new Frame belongs at a scoped replacement (installing the value in force), forcing a
-// `once` (extending a forcing cons-list), and `concurrent`/`spawn` (a task
-// gets its own frame over the parent's context). A program with none of those
-// still allocates exactly one Frame, in Main, and every call passes the same
-// pointer down unchanged.
+// `once` (extending a forcing cons-list), `concurrent`/`spawn` (a task
+// gets its own frame over the parent's context), and a call of a function
+// value that keeps other app fields than its caller's (EnterKeptFields). A
+// program with none of those still allocates exactly one Frame, in Main, and
+// every call passes the same pointer down unchanged.
 //
 // Frame has no assertion trace. Which operands an assertion records is decided
 // when the IR is built, and the trace is a local slice in the lowered body
@@ -108,13 +109,14 @@ type Frame struct {
 	// to, or nil. Read only by the drain, to tell "still working" from "nothing
 	// left to wait for" — see supervisor.go's drainOnce.
 	park *parkTracker
-	// scopedFields are immutable snapshots inherited by child frames.
-	scopedFields  map[string]any
-	scopedContext *Context
+	// app is the application fields and Context in force, an immutable
+	// value inherited by child frames and tasks (scoped.go). nil before boot
+	// publishes.
+	app *AppFields
 	// booted is what boot published, which no `with` override changes. It is
-	// what a `once` initializer reads instead of the forcer's scoped fields;
-	// see forcingOnce. Every frame built by hand must carry it across.
-	booted      *bootedApp
+	// what a `once` initializer reads instead of the forcer's app; see
+	// forcingOnce. Every frame built by hand must carry it across.
+	booted      *AppFields
 	bootCleanup *bootCleanupState
 	// capture is the innermost `io.capture` this lineage is inside, or nil.
 	// Dynamic context like `scope`, carried to every child frame and task
