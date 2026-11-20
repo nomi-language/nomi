@@ -2227,7 +2227,9 @@ or `ShiftRight` may take a subtype there, which states the operands the
 operator takes, as std's `impl Divide<NonZeroInt, Int> for Int` does
 (§8 *Integer division and remainder*). An operand of a subtype is its
 base's value: `p + 1.0` is a `Float`, `port == 80` compares Ints, and a
-literal pattern matches a narrowed value. The std numeric subtypes are
+literal pattern matches a narrowed value as it matches the base's, one
+value of it, so a `case` over a `Port` whose arms are literals needs a
+`_` or `Port(n)` arm. The std numeric subtypes are
 the one exception: an operation on them is the subtype its value's range proves (*Value ranges*). An enum cannot embed a
 subtype. A validated struct is a struct: it converts to nothing, and
 its rule only constrains how values are built.
