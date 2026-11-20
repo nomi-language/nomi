@@ -550,7 +550,7 @@ func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, 
 		// The accumulator's kind as the callback's first parameter takes
 		// it, so a pattern parameter (`fn (n, xs), x ->`) takes its starting
 		// value whole at the kind its `continue` answers.
-		if seedTemp, ok = lowerSeed(from, bl.g.lambdaParamKind(lam.Params[0])); !ok {
+		if seedTemp, ok = lowerSeed(from, bl.g.paramKind(lam.Params[0])); !ok {
 			return no()
 		}
 	}
