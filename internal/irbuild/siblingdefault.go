@@ -63,7 +63,7 @@ func (bl *irScalarBuilder) siblingQualSite(fa *ast.FieldAccess) (fileSite, bool)
 	if !isSibling || to == g.fileUnit {
 		return fileSite{}, false
 	}
-	f := g.files.units[to].funcs[fa.Field.Name]
+	f := g.siblingFuncAt(to, fa.Field)
 	if f == nil || f.decl == nil {
 		return fileSite{}, false
 	}

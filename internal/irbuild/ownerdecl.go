@@ -32,6 +32,29 @@ func (g *gen) checkedRef(line, col int) *analysis.Symbol {
 	return resolveSymbol(g.srcFA().References[analysis.Pos{Line: line, Col: col}])
 }
 
+// ownOwner reports whether the checker resolved the owner of at to a
+// declaration of the module being lowered: a call `T.m(...)` by its record
+// (routeCallee, analysis.Callee.RouteOwner), a reference `T.m` by the
+// reference at T. That is a type or interface one of the program's files
+// declares (Qualifier.Decl), or one the std module being lowered declares.
+// A std function of the owner's name is then not the one the owner names.
+// Any other owner (another std module's type, a type parameter, none) is
+// not.
+func (g *gen) ownOwner(at ast.Node) bool {
+	var q analysis.Qualifier
+	switch t := at.(type) {
+	case *ast.Call:
+		q = g.routeCallee(t).RouteOwner()
+	case *ast.FieldAccess:
+		ti, isType := t.Object.(*ast.TypeIdent)
+		if !isType || g.srcFA() == nil {
+			return false
+		}
+		q = g.srcFA().QualifierOfSymbol(g.checkedRef(ti.Line, ti.Col))
+	}
+	return q.Decl != nil || g.fa != nil && !q.Std.IsZero() && q.Std.Module == g.fa.Origin
+}
+
 // qualifierDecl is the declaration of the type or interface q names: a
 // program's, which the checker records (Qualifier.Decl), or a std
 // module's, the one its module scope binds the name to. Nil for any other

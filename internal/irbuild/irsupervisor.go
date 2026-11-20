@@ -314,13 +314,8 @@ func (bl *irScalarBuilder) stdShortCallShape(t *ast.Call, owner, method, module 
 	if bl.g.std == nil {
 		return false
 	}
-	if module == "" && !bl.stdTestOwnType() {
-		if _, local := bl.g.types[owner]; local {
-			return false
-		}
-		if _, local := bl.g.ifaces[owner]; local {
-			return false
-		}
+	if module == "" && !bl.stdTestOwnType() && bl.g.ownOwner(t) {
+		return false
 	}
 	fs := bl.g.stdShortCandidates(owner, method, module)
 	return len(fs) == 1 && fs[0].lowerable() && bl.g.leavesDefaults(t, len(fs[0].params))

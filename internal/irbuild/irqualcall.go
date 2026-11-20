@@ -488,7 +488,7 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 	if isType {
 		return bl.typeQualCall(t, ti, method)
 	}
-	bl.qualPreResolve(nil, obj, false, method)
+	bl.qualPreResolve(nil, obj, false, fa.Field)
 	if bl.qualBare == nil {
 		bl.qualBare = bl.checkedBareOperands(t)
 	}
@@ -579,7 +579,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	case routeContextValue:
 		return bl.contextValueCall(t, method)
 	}
-	bl.qualPreResolve(ti, nil, true, method)
+	bl.qualPreResolve(ti, nil, true, nil)
 	if v, rk, mobile, ok, handled := bl.interfaceCall(t); handled {
 		// An operator interface's function, by the record's form
 		// (ifacecall.go).
@@ -778,11 +778,10 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 }
 
 // qualPreResolve resolves the qualifier before the arguments are lowered.
-// Resolving a sibling file's interface or `fn` imports the kinds its signature
-// names, and each import declares this package's Go alias for a sibling type
-// in the order it happens, so the aliases are declared before any argument
-// needs them.
-func (bl *irScalarBuilder) qualPreResolve(ti *ast.TypeIdent, obj *ast.Ident, isType bool, method string) {
+// Resolving a sibling file's interface or `fn` (the one field, the call's
+// member, names) imports the kinds its signature names, in the order it
+// happens, so they are imported before any argument needs them.
+func (bl *irScalarBuilder) qualPreResolve(ti *ast.TypeIdent, obj *ast.Ident, isType bool, field *ast.Ident) {
 	g := bl.g
 	if isType {
 		g.ifaceNamed(ti.Name)
@@ -795,7 +794,7 @@ func (bl *irScalarBuilder) qualPreResolve(ti *ast.TypeIdent, obj *ast.Ident, isT
 	if !isSibling {
 		return
 	}
-	f := g.files.units[to].funcs[method]
+	f := g.siblingFuncAt(to, field)
 	if f == nil || !f.lowerable() || f.private && !g.partnerTestOf(to) {
 		return
 	}
@@ -1289,7 +1288,7 @@ func (g *gen) slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl 
 // reason — "`io` is a stdlib file and never resolves here".
 func (bl *irScalarBuilder) qualFilePlan(t *ast.Call, args irQualArgs, ownerID *ast.Ident, method string) *irQualPlan {
 	if to, isSibling := bl.g.lookupQualifier(ownerID); isSibling {
-		return bl.qualSiblingPlan(t, args, to, method)
+		return bl.qualSiblingPlan(t, args, to)
 	}
 	// Stdlib file APIs have separate generic, testing and host-call routes.
 	// They are outside the concrete type-qualified method path, except the
@@ -1328,9 +1327,12 @@ func irFrameHost(f *stdFunc) bool {
 // qualSiblingPlan resolves a sibling file's top-level `fn` called with every
 // argument written positionally. A call that names an argument or omits a
 // defaulted one is siblingCall's, which bl.call routes it to first.
-func (bl *irScalarBuilder) qualSiblingPlan(t *ast.Call, args irQualArgs, to int, method string) *irQualPlan {
+func (bl *irScalarBuilder) qualSiblingPlan(t *ast.Call, args irQualArgs, to int) *irQualPlan {
 	unit := bl.g.files.units[to]
-	f := unit.funcs[method]
+	var f *fileFunc
+	if fa, qualified := t.Func.(*ast.FieldAccess); qualified {
+		f = bl.g.siblingFuncAt(to, fa.Field)
+	}
 	if bl.g.siblingPrivate(to, f) {
 		return nil
 	}
@@ -1665,10 +1667,7 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 		// `Vector.inspect(v)`: the container's own Debug impl named by its
 		// type is `Debug.inspect(v)`, whose nominal elements render through
 		// their own impls below; std has one body for both.
-		if base := irContainerBaseName(k); base == "" || base != owner || base == "Range" {
-			return no()
-		}
-		if _, local := bl.g.types[owner]; local {
+		if base := irContainerBaseName(k); base == "" || base != owner || base == "Range" || bl.g.ownOwner(t) {
 			return no()
 		}
 	}
