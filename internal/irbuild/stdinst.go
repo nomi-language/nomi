@@ -1095,11 +1095,11 @@ func (bl *irScalarBuilder) stdInstCall(t *ast.Call, inst *stdInst) (ir.Temp, kin
 // stdGenericQualCall lowers `Owner.method(args)` whose record names a
 // stdlib function a program instantiates for itself (recordedStdTemplate),
 // instantiated at the call's types.
-func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, owner, method string) (ir.Temp, kind, bool, bool, bool) {
+func (bl *irScalarBuilder) stdGenericQualCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool, bool) {
 	if bl.g.stdModule == "" && bl.g.ownOwner(t) {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	if irOwnOperationFamily(owner, method) {
+	if irOwnOperationFamily(bl.g.routeCallee(t).RouteOwner().Std, method) {
 		// The builder lowers these families' operations itself.
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
@@ -1584,22 +1584,26 @@ func irContainerBaseName(k kind) string {
 	return ""
 }
 
-// irOwnOperationFamily reports an owner whose qualified calls the builder
-// routes through a family arm of its own (iterCall, rangeCall, the container
-// plans, the prelude special cases), which a generic instance must not
-// preempt.
-func irOwnOperationFamily(owner, method string) bool {
+// irOwnOperationFamily reports a std owner whose qualified calls the
+// builder routes through a family arm of its own (iterCall, rangeCall, the
+// container plans, the prelude special cases), which a generic instance
+// must not preempt.
+func irOwnOperationFamily(owner analysis.StdType, method string) bool {
 	switch owner {
-	case "Iter":
+	case stdIterType:
 		// The constructors, `loop` and the operations iterCall lowers.
 		_, own := irIterOwnArity(method)
 		return own || method == "from" || method == "iterate" || method == "repeat" || method == "loop"
-	case "Range", "Map", "List", "Vector", "Set", "Channel", "Sender", "Receiver",
-		"Task", "Supervisor", "Struct":
+	case stdRangeType, stdMapType, stdListType, stdVectorType, stdSetType, stdStructType,
+		analysis.StdType{Module: "std/channels", Name: "Channel"},
+		analysis.StdType{Module: "std/channels", Name: "Sender"},
+		analysis.StdType{Module: "std/channels", Name: "Receiver"},
+		analysis.StdType{Module: "std/tasks", Name: "Task"},
+		analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}:
 		return true
-	case "Result":
+	case stdResultType:
 		return method == "map_err" || method == "with_default"
-	case "Maybe":
+	case stdMaybeType:
 		return method == "to_result" || method == "with_default"
 	}
 	return false

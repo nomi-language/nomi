@@ -424,7 +424,7 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 	obj, isIdent := ast.QualifierIdent(fa.Object)
 	ti, isType := fa.Object.(*ast.TypeIdent)
 	if isType && method == "unchecked" && len(t.Args) == 1 {
-		if _, isSubtype := bl.g.refinementDecl(ti.Name); isSubtype {
+		if bl.g.refinementAt(ti.Line, ti.Col) {
 			// A subtype's `unchecked` is its value, which is its base's
 			// (uncheckedRefinement): `ClosedRange.unchecked(r)` in a std
 			// body the shared lowering retains, which builds no instance
@@ -593,17 +593,19 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			return bl.preludePredicateCall(t, routeKey)
 		}
 	}
-	if k, bound := bl.g.genericSubstKind(ti.Name); bound {
-		bl.g.noteCallRoute(t, viaGenericSubst)
-		// `T.from_json(item)` inside an instance: T is the instance's
-		// concrete argument, and the call is that type's.
-		kt, _ := bl.g.genericSubstType(ti.Name)
-		if v, rk, mobile, ok, handled := bl.stdKindQualCall(t, k, kt, method); handled {
-			return v, rk, mobile, ok
+	if q := bl.g.routeCallee(t).RouteOwner(); q.Kind == analysis.QualTypeParam && q.Param != nil {
+		if k, bound := bl.g.genericSubstKind(q.Param.Name); bound {
+			// `T.from_json(item)` inside an instance: the record's owner
+			// is T, which the instance binds to a concrete argument, and
+			// the call is that type's.
+			kt, _ := bl.g.genericSubstType(q.Param.Name)
+			if v, rk, mobile, ok, handled := bl.stdKindQualCall(t, k, kt, method); handled {
+				return v, rk, mobile, ok
+			}
+			return no()
 		}
-		return no()
 	}
-	if v, rk, mobile, ok, handled := bl.stdGenericQualCall(t, ti.Name, method); handled {
+	if v, rk, mobile, ok, handled := bl.stdGenericQualCall(t, method); handled {
 		return v, rk, mobile, ok
 	}
 	args := bl.qualCallArgs(t)
@@ -1903,7 +1905,7 @@ func (bl *irScalarBuilder) stdModuleIfacePlan(t *ast.Call, args irQualArgs) *irQ
 // bare owner names the same std type at the call, which the caller lowers as
 // the two-segment `Owner.method(args)`.
 func (bl *irScalarBuilder) stdModuleOwnerCall(t *ast.Call, mod, owner, method string, bareReaches bool) (ir.Temp, kind, bool, bool, bool) {
-	if !irOwnOperationFamily(owner, method) {
+	if !irOwnOperationFamily(analysis.StdType{Module: "std/" + mod, Name: owner}, method) {
 		// `random.Generator.bool()`: a generic std member, or a
 		// monomorphic one whose body calls a generic sibling, is
 		// instantiated per program as the two-segment
