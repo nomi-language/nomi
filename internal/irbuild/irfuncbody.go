@@ -91,7 +91,7 @@ type irScalarBuilder struct {
 	// call itself (irliteralcell.go).
 	literalCell *ast.TaggedString
 	captures    []ir.Temp
-	captured    map[string]irLambdaCapture
+	captured    map[captureKey]irLambdaCapture
 	// capturedCurrent are the `..`s of an enclosing update this closure
 	// captured (captureCurrent).
 	capturedCurrent map[*ast.CurrentValue]irLambdaCapture
@@ -270,9 +270,9 @@ type irScalarBuilder struct {
 	// which the checker spells "fn <name>".
 	nestedFn string
 	// genericNested are the generic fns declared in this body so far, by
-	// name, each with the names its instances are bound under; a call
+	// declaration, each with the locals its instances are bound under; a call
 	// reaches one through genericNestedCall.
-	genericNested map[string]*irGenericNested
+	genericNested map[*ast.FuncDef]*irGenericNested
 	// testDeferScope is the scope a test-body `defer` registers in: the
 	// body's, or the enclosing block's or arm's.
 	testDeferScope *irDeferScope
@@ -1479,11 +1479,11 @@ func (bl *irScalarBuilder) structFromRecord(t *ast.Call, of func(rec kind) *type
 	}
 	line, col := nodePos(t.Args[0])
 	name := "%record" + strconv.Itoa(line) + "." + strconv.Itoa(col)
-	bl.patternBinding(t.Args[0], name, src, k)
+	key := bl.patternBinding(t.Args[0], name, src, k)
 	lit := &ast.StructLit{Line: t.Line, Col: t.Col}
 	for _, f := range k.comp.names {
 		lit.Fields = append(lit.Fields, ast.StructFieldVal{Name: f, Line: line, Col: col,
-			Value: &ast.FieldAccess{Object: bl.g.madeIdent(name, line, col),
+			Value: &ast.FieldAccess{Object: bl.g.madeRead(name, key, line, col),
 				Field: &ast.Ident{Name: f, Line: line, Col: col}, Line: line, Col: col}})
 	}
 	return bl.structMakeOf(lit, d)
@@ -3047,13 +3047,13 @@ func (g *gen) lambdaResultWant(lam *ast.Lambda, line, col int) func() {
 	return func() { g.lambdaWantFor, g.lambdaWant = prevFor, prev }
 }
 
-// identRead reads the value t names, at the type its binding holds. Under
-// substVerify the binding it read is held to the declaration the checker
-// resolved t to (verifyLocalRead).
+// identRead reads the value t names, at the type its binding holds: the
+// local this body holds under t's key (readKey), else what no body binds.
+// Under substVerify the answer is held to the builder's bindings of t's
+// name (verifyLocalKey).
 func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool) {
 	v, k, mobile, ok, route := bl.identReadBy(t, line, col)
 	if ok {
-		bl.verifyLocalRead(t, v, route)
 		bl.verifyLocalKey(t, v, k, route)
 	}
 	return v, k, mobile, ok
@@ -3061,12 +3061,25 @@ func (bl *irScalarBuilder) identRead(t *ast.Ident, line, col int) (ir.Temp, kind
 
 // identReadBy is identRead, with the route that found the value.
 func (bl *irScalarBuilder) identReadBy(t *ast.Ident, line, col int) (ir.Temp, kind, bool, bool, readRoute) {
-	if held, isBound := bl.bound[t.Name]; isBound {
-		// A NAME THIS BODY BOUND. The value is already in the Bind's
-		// destination temporary, so the read is that temporary rather
-		// than a fresh `ir.Ref`. Mobile, which is the answer
-		// `ir.Ref.Stable()` gives for RefLocal.
-		return held, bl.boundK[t.Name], true, true, readBound
+	key, local, known := bl.readKey(t)
+	if !known {
+		bl.g.readWithoutKey(t)
+		return ir.NoTemp, kindInvalid, false, false, readModule
+	}
+	if local {
+		if l, held := bl.localAt(key); held {
+			if l.temp != ir.NoTemp {
+				// A LOCAL THIS BODY HOLDS. The value is already in its
+				// temporary, so the read is that temporary rather than a
+				// fresh `ir.Ref`. Mobile, which is the answer
+				// `ir.Ref.Stable()` gives for RefLocal.
+				return l.temp, l.k, true, true, readBound
+			}
+			return bl.paramRead(l, line, col)
+		}
+	} else if held, captured := bl.captured[bl.captureKeyOf(t, key, local)]; captured {
+		// What no body binds, which this closure captured already.
+		return held.temp, held.k, true, true, readBound
 	}
 	if inst, ok, handled := bl.genericNestedRef(t); handled {
 		// A generic nested fn named as a value: the instance the checker
@@ -3090,7 +3103,7 @@ func (bl *irScalarBuilder) identReadBy(t *ast.Ident, line, col int) (ir.Temp, ki
 	if v, k, mobile, ok := bl.stdFileOnceValue(t, t.Line, t.Col); ok {
 		return v, k, mobile, true, readModule
 	}
-	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !bl.namesLocal(t) {
+	if bl.parent != nil && bl.ctlRefs[t] != irCtlNone && !local {
 		// An iter-sensitive module function passed as a callback inside a
 		// lambda: a reference of its own, which the enclosing Iter call
 		// drives in the signalling form, not a capture of the parent's.
@@ -3098,24 +3111,41 @@ func (bl *irScalarBuilder) identReadBy(t *ast.Ident, line, col int) (ir.Temp, ki
 		return v, k, mobile, ok, readModule
 	}
 	if bl.parent != nil {
-		v, k, mobile, ok := bl.capture(t)
+		v, k, mobile, ok := bl.capture(t, key, local)
 		return v, k, mobile, ok, readCaptured
 	}
-	l, bound := bl.g.lookup(t.Name)
-	if !bound {
-		v, k, mobile, ok := bl.funcRef(t)
-		return v, k, mobile, ok, readModule
+	if local {
+		// A local no body of this function holds where it is read.
+		bl.g.readWithoutKey(t)
+		return ir.NoTemp, kindInvalid, false, false, readBound
 	}
+	v, k, mobile, ok := bl.funcRef(t)
+	return v, k, mobile, ok, readModule
+}
+
+// paramRead reads l, a parameter of the function being lowered, by its
+// declaration identity.
+func (bl *irScalarBuilder) paramRead(l irLocal, line, col int) (ir.Temp, kind, bool, bool, readRoute) {
 	if !irCallableValueKind(l.k) && l.k != kindUnit && !(bl.boot && irContextKind(l.k)) {
 		// Bound values need a retained representation, including callable
 		// signatures over the retained value domain.
 		return ir.NoTemp, kindInvalid, false, false, readParam
 	}
-	r := ir.NewRefLocal(bl.g.irPos(line, col), bl.f.NewTemp(), bl.sh.localSym(t.Name))
+	r := ir.NewRefLocal(bl.g.irPos(line, col), bl.f.NewTemp(), l.sym)
 	bl.b.Append(r)
 	bl.side(r.Dst(), irScalarSide{k: l.k})
 	// `ir.Ref.Stable()` is the mobility answer and for RefLocal it is
 	// true: a local read forces nothing and two reads agree. It is taken
 	// from the node rather than asserted.
 	return r.Dst(), l.k, r.Stable(), true, readParam
+}
+
+// readWithoutKey fails the lowering of a read of t that has no key to find
+// its value by: a written identifier the checker recorded no reference at,
+// or a local no body holds where it is read. The checker records a
+// reference at every identifier it checks and every local is declared
+// where its body holds it (declareKey), so reaching it is a defect of the
+// builder, which is no program's to decline.
+func (g *gen) readWithoutKey(t *ast.Ident) {
+	panic(fmt.Sprintf("irbuild: %s: the read of `%s` has no local to find its value by", g.sitePos(t.Line, t.Col), t.Name))
 }

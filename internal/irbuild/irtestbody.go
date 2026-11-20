@@ -882,8 +882,10 @@ func (bl *irScalarBuilder) pipeStageValues(prefixes []ast.Node) (ir.Temp, kind, 
 		} else {
 			pipe := node.(*ast.Binary)
 			line, col := nodePos(pipe.Left)
-			hole := bl.g.madeIdent(fmt.Sprintf("|stage %d", cur), line, col)
+			key := bl.g.madeLocal()
+			hole := bl.g.madeRead(fmt.Sprintf("|stage %d", cur), key, line, col)
 			bl.bound[hole.Name], bl.boundK[hole.Name] = cur, k
+			bl.declareKey(key, cur, k)
 			if bl.g.holeFor == nil {
 				bl.g.holeFor = map[ast.Node]ast.Node{}
 			}

@@ -278,11 +278,11 @@ corpus by default and every input under the variable
   (`vmhost/lowering_gaps_inventory_test.go`).
 - Every expression has a type after checking: `TestSeedExprsAreTyped`,
   `knownCheckerGaps` (`vmhost/checker_gaps_test.go`).
-- A local irbuild reads by its name is the declaration the checker resolved
-  the read to, and the local the body holds at that declaration's position,
-  in every test binary: `verifyLocalRead`, `verifyLocalKey`,
-  `knownLocalReadClasses`, `maxLocalReadSites`, and the places that resolve
-  a name by its spelling only go down: `TestSpellingResolutionsOnlyGoDown`
+- A local irbuild reads is found by the declaration the checker resolved
+  the read to (its key), and the builder's bindings of its name agree, in
+  every test binary: `readKey`, `verifyLocalKey`; a read with no key fails
+  the lowering (`readWithoutKey`), and the places that resolve a name by
+  its spelling only go down: `TestSpellingResolutionsOnlyGoDown`
   (`internal/irbuild/localread_ratchet_test.go`).
 - The kind irbuild lowers each expression at is the type the checker
   recorded for it, or the type a Conversion, Coercion or settled

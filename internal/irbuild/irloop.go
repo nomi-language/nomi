@@ -179,19 +179,20 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// `&1` read as the state.
 		line, col := nodePos(c)
 		name := captureParamName(c, 1)
-		subst := map[ast.Node]string{}
-		for _, h := range c.Holes() {
-			if ast.HoleNumber(h) != 1 {
-				return no("an Iter.loop capture callback reading past `&1`")
-			}
-			subst[h] = name
-		}
-		defer bl.g.substHoles(subst)()
 		lam = &ast.Lambda{
 			Params: []ast.Param{{Name: name, Line: line, Col: col}},
 			Body:   &ast.Block{Stmts: []ast.Node{c.Body}, Line: line, Col: col},
 			Line:   line, Col: col,
 		}
+		key := bl.g.madeLambda(lam)[0]
+		subst := map[ast.Node]madeName{}
+		for _, h := range c.Holes() {
+			if ast.HoleNumber(h) != 1 {
+				return no("an Iter.loop capture callback reading past `&1`")
+			}
+			subst[h] = madeName{name, key}
+		}
+		defer bl.g.substHoles(subst)()
 		isLambda, synthetic = true, true
 	}
 	if !isLambda {
@@ -218,10 +219,13 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 				return ir.NoTemp, kindInvalid, false, false
 			}
 			name := "$step" + strconv.Itoa(line) + "." + strconv.Itoa(col)
+			stepKey := bl.g.madeLocal()
 			bl.bound[name], bl.boundK[name] = v, k
-			callee = bl.g.madeIdent(name, line, col)
+			bl.declareKey(stepKey, v, k)
+			callee = bl.g.madeRead(name, stepKey, line, col)
 		}
-		state := bl.g.madeIdent("$state", line, col)
+		stateKey := bl.g.madeLocal()
+		state := bl.g.madeRead("$state", stateKey, line, col)
 		step = &ast.Call{Func: callee, Args: []ast.Node{state}, Line: line, Col: col}
 		// The loop passes the state as the step's first argument.
 		bl.g.carryCall(step, stepRec)
@@ -230,6 +234,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			Body:   &ast.Block{Stmts: []ast.Node{step}, Line: line, Col: col},
 			Line:   line, Col: col,
 		}
+		bl.g.setMadeParams(lam, []analysis.Pos{stateKey})
 	}
 	for _, extra := range lam.Params[min(1, len(lam.Params)):] {
 		// `fn a = 0, b = 1 ->`: the loop calls the callback with the state
@@ -325,10 +330,10 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		bl.b.Append(param)
 		bl.side(param.Dst(), irScalarSide{k: sk})
 		bl.bound[p.Name], bl.boundK[p.Name] = param.Dst(), sk
+		bl.declareKey(bl.g.paramKey(lam, 0), param.Dst(), sk)
 		if !synthetic {
 			// A named step's or a capture's state is no variable of the
 			// program's.
-			bl.declareLocal(p.Line, p.Col, param.Dst(), sk)
 			bl.declareBindAt(param, sk, p.Line, p.Col)
 		}
 	}

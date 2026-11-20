@@ -876,7 +876,7 @@ type gen struct {
 	lambdaWant    kind
 	// holeSubst names, while a capture's body lowers, the parameter each
 	// of its `&N`s is read as (capture.go).
-	holeSubst map[ast.Node]string
+	holeSubst map[ast.Node]madeName
 	// unitFnLambda is the lambda a nested Unit `fn` is lowering as: its
 	// body may end in a `dbg` observation, whose value is discarded.
 	unitFnLambda *ast.Lambda
@@ -920,7 +920,17 @@ type gen struct {
 	// unchecked holds the nodes of code the builder writes and lowers
 	// without the checker having checked it (markUnchecked).
 	unchecked map[ast.Node]bool
-	implSelf  string
+	// madeRefs is the key of the local each identifier the builder wrote
+	// reads (madeRead), and madeKeys how many keys madeLocal has handed
+	// out: a local the builder declares has no source declaration, so its
+	// key is a position no source holds (irlocals.go).
+	madeRefs map[*ast.Ident]analysis.Pos
+	madeKeys int
+	// madeParams is the key of each parameter of a lambda the builder
+	// makes (a capture's, a partial application's, a wrapper's), whose
+	// parameters stand at one written node's position (madeLambda).
+	madeParams map[*ast.Lambda][]analysis.Pos
+	implSelf   string
 	// defaultSelf is set while an interface default is lowered for one
 	// implementor: the interface, and the implementor's kind every `self`
 	// position takes. See inheritDefaults.

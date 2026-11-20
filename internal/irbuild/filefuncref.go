@@ -234,9 +234,11 @@ func (bl *irScalarBuilder) wrapperRef(ref ast.Node, name string, params []kind, 
 		if len(params) > 1 {
 			p += strconv.Itoa(i)
 		}
+		key := g.madeLocal()
 		child.bound[p] = g.irAddParam(f, ir.NewSymbol(p), pk)
 		child.boundK[p] = pk
-		call.Args = append(call.Args, g.madeIdent(p, line, col))
+		child.declareKey(key, child.bound[p], pk)
+		call.Args = append(call.Args, g.madeRead(p, key, line, col))
 	}
 	// The function value passes its parameters in order.
 	defer g.carryCall(call, g.positionalCallOf(ref, len(params), len(params)))()

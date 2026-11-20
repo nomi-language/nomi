@@ -188,14 +188,15 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 	}
 	// A supplier takes the parameters before its slot in the group's fill
 	// order (irLambdaGroup.before).
-	taken := t.Params[:len(params)]
-	if supplier >= 0 {
-		taken = make([]ast.Param, len(params))
-		for j, s := range group.before(supplier) {
-			taken[j] = t.Params[s]
-		}
+	taken := make([]int, len(params))
+	for i := range taken {
+		taken[i] = i
 	}
-	for i, p := range taken {
+	if supplier >= 0 {
+		copy(taken, group.before(supplier))
+	}
+	for i, s := range taken {
+		p := t.Params[s]
 		temp := bl.g.irAddParam(f, sh.paramSym(p), params[i])
 		if i == 0 && child.ctl == irCtlReduce {
 			child.ctlAcc = temp
@@ -210,7 +211,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		}
 		if !ast.IsDiscardName(p.Name) {
 			child.bound[p.Name], child.boundK[p.Name] = temp, params[i]
-			child.declareLocal(p.Line, p.Col, temp, params[i])
+			child.declareKey(bl.g.paramKey(t, s), temp, params[i])
 			child.declareVar(p.Name, temp, params[i], p.Line, p.Col)
 		}
 	}
@@ -219,7 +220,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		// expected (lambdaArity) takes only those: each later parameter is
 		// its default, evaluated on every call in parameter order, as a
 		// call that leaves it out evaluates it.
-		for _, p := range t.Params[len(params):] {
+		for j, p := range t.Params[len(params):] {
 			k := bl.g.paramKind(p)
 			v, vk, _, ok := child.lowerWant(p.Default, k)
 			if !ok || vk != k {
@@ -228,7 +229,7 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 			}
 			if !ast.IsDiscardName(p.Name) {
 				child.bound[p.Name], child.boundK[p.Name] = v, k
-				child.declareLocal(p.Line, p.Col, v, k)
+				child.declareKey(bl.g.paramKey(t, len(params)+j), v, k)
 				child.declareVar(p.Name, v, k, p.Line, p.Col)
 			}
 		}
@@ -243,11 +244,9 @@ func (bl *irScalarBuilder) lambdaFunction(t *ast.Lambda, params []kind, expressi
 		if _, shadowed := child.bound[r.name]; !shadowed {
 			child.bound[r.name], child.boundK[r.name] = temp, r.k
 		}
-		if r.name == r.fd.Name {
-			// The body's reads of the fn's name resolve to its
-			// declaration, which in the body is this parameter.
-			child.declareLocal(r.fd.Line, r.fd.Col, temp, r.k)
-		}
+		// The body's reads of the fn's name resolve to its declaration,
+		// or an instance's, which in the body is this parameter.
+		child.declareKey(r.key, temp, r.k)
 	}
 	// The lambda's result: a supplier's is its slot's parameter, a
 	// reduction callback's its accumulator (through every branch, payload-free
@@ -427,21 +426,41 @@ type irLambdaCapture struct {
 	// src is the enclosing builder's temporary the capture is supplied
 	// from, by which capturedPlan finds the captured value's plan.
 	src ir.Temp
-	// ref is the checker's reference at the read that made the capture,
-	// which the enclosing builder lowered and held to its binding
-	// (verifyLocalRead), or nil for an identifier the builder wrote.
-	ref *analysis.Symbol
+	// name is the captured name, which names the capture's parameter.
+	name string
 }
 
-// capture makes name a parameter of this closure, supplied by the value the
-// enclosing builder holds for it where the closure is built. A closure sees
-// the value a name held when it was made; a later rebinding of the name is a
-// new binding it never reads (spec §7 *Closures*).
-func (bl *irScalarBuilder) capture(t *ast.Ident) (ir.Temp, kind, bool, bool) {
-	if held, ok := bl.captured[t.Name]; ok {
+// captureKey is what a closure captured: a local, by its key (readKey), or
+// what no body binds, by its declaration, or, for an identifier the
+// builder wrote that names no local, by its spelling.
+type captureKey struct {
+	local analysis.Pos
+	decl  ast.Node
+	name  string
+}
+
+// captureKeyOf is the captureKey of t, whose key readKey answered.
+func (bl *irScalarBuilder) captureKeyOf(t *ast.Ident, key analysis.Pos, local bool) captureKey {
+	if local {
+		return captureKey{local: key}
+	}
+	if sym := bl.g.identRef(t); sym != nil && sym.Node != nil {
+		return captureKey{decl: sym.Node}
+	}
+	return captureKey{name: t.Name}
+}
+
+// capture makes t's value a parameter of this closure, supplied by the
+// value the enclosing builder holds for it where the closure is built: the
+// local whose key is key, or what no body binds. A closure sees the value a
+// name held when it was made; a later rebinding of the name is a new
+// binding it never reads (spec §7 *Closures*).
+func (bl *irScalarBuilder) capture(t *ast.Ident, key analysis.Pos, local bool) (ir.Temp, kind, bool, bool) {
+	ck := bl.captureKeyOf(t, key, local)
+	if held, ok := bl.captured[ck]; ok {
 		bl.bound[t.Name], bl.boundK[t.Name] = held.temp, held.k
-		if held.ref != nil {
-			bl.declareLocal(held.ref.Pos.Line, held.ref.Pos.Col, held.temp, held.k)
+		if local {
+			bl.declareKey(key, held.temp, held.k)
 		}
 		return held.temp, held.k, true, true
 	}
@@ -459,13 +478,12 @@ func (bl *irScalarBuilder) capture(t *ast.Ident) (ir.Temp, kind, bool, bool) {
 	dst := bl.g.irAddParam(bl.f, bl.sh.localSym(t.Name), k)
 	bl.captures = append(bl.captures, src)
 	if bl.captured == nil {
-		bl.captured = map[string]irLambdaCapture{}
+		bl.captured = map[captureKey]irLambdaCapture{}
 	}
-	ref := bl.g.identRef(t)
-	bl.captured[t.Name] = irLambdaCapture{temp: dst, k: k, src: src, ref: ref}
+	bl.captured[ck] = irLambdaCapture{temp: dst, k: k, src: src, name: t.Name}
 	bl.bound[t.Name], bl.boundK[t.Name] = dst, k
-	if ref != nil {
-		bl.declareLocal(ref.Pos.Line, ref.Pos.Col, dst, k)
+	if local {
+		bl.declareKey(key, dst, k)
 	}
 	bl.declareCapture(t.Name, dst, k, bl.capturedDecl(t.Name, src))
 	return dst, k, true, true
@@ -504,7 +522,8 @@ func (bl *irScalarBuilder) capturedPlan(temp ir.Temp) *irLambdaPlan {
 	if bl.parent == nil {
 		return nil
 	}
-	for name, held := range bl.captured {
+	for _, held := range bl.captured {
+		name := held.name
 		if held.temp != temp {
 			continue
 		}
@@ -528,7 +547,7 @@ func (bl *irScalarBuilder) capturedPlan(temp ir.Temp) *irLambdaPlan {
 			// Held by a name no program spells, so a partial over the
 			// entry (partialOverEntry) in a closure nested here finds the
 			// entry's own plan through this capture.
-			bl.captured[name+"\x00entry"] = irLambdaCapture{temp: plan.entry, k: outer.entryKind, src: outer.entry}
+			bl.captured[captureKey{local: bl.g.madeLocal()}] = irLambdaCapture{temp: plan.entry, k: outer.entryKind, src: outer.entry, name: name + "\x00entry"}
 		}
 		if bl.capturedPlans == nil {
 			bl.capturedPlans = map[ir.Temp]*irLambdaPlan{}

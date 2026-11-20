@@ -138,38 +138,44 @@
 // `madeIdent`, which marks it as code the checker never checked
 // (`markUnchecked`). It often stands at a written node's position, where
 // the reference names that node's symbol, so `identRef` never reads one
-// for it, and only such an identifier is resolved by its spelling: in the
-// module scope (`moduleScopeOf`) or in the builder's bindings
-// (`boundBySpelling`). TestSpellingResolutionsOnlyGoDown counts the places
-// that resolve a name by its spelling, these and the qualifiers of types
-// written as strings (`moduleScope`).
+// for it. One that reads a local the builder declares carries that
+// local's key (`madeRead`); any other names no local, and only a qualifier
+// among them is resolved by its spelling, in the module scope
+// (`moduleScopeOf`). TestSpellingResolutionsOnlyGoDown counts the places
+// that resolve a name by its spelling, that one and the qualifiers of
+// types written as strings (`moduleScope`).
 //
-// Each body holds its locals by the position the checker's symbol stands
-// at, the declaration a read resolves to: `declareLocal` where a binding,
-// a pattern's name, a lambda's parameter, a capture or a nested fn is
-// declared, and the shell's `declared` for the function's own parameters
-// (`localAt`). A callee's default lowered at a call site declares the
-// callee's parameters there, each holding the placed argument, and a
-// recursive nested fn's body declares the fn as the closure's own capture
-// parameter. The table is never restored at a scope's end, since two
-// declarations never share a position, and is swapped for an empty one
-// where a callee's or a field's default is lowered inside the caller.
+// Each body holds its locals by key, and a read finds its value by its
+// key (`readKey`, `identRead`). A written read's key is the position of
+// the declaration the checker resolved it to, when that declaration is a
+// body's (`bodyBinding`): `declareLocal` declares a binding, a pattern's
+// name, a lambda's parameter, a capture or a nested fn there, and the
+// shell's `declared` holds the function's own parameters, each with its
+// declaration identity (`localAt`). A callee's default lowered at a call
+// site declares the callee's parameters there, each holding the placed
+// argument, and a recursive nested fn's body declares the fn as the
+// closure's own capture parameter. A local the builder declares, which no
+// source declares, takes a fresh key below every source line
+// (`madeLocal`): a pipe's held value, a test stage's, an `in` test's
+// operand, a named Iter.loop step and its state, a partial's entry, a
+// wrapper's parameters, a generic nested fn's instance, a pattern binding
+// the builder names (`patternBinding` answers the key it declared under),
+// and the parameters of a lambda the builder makes (`madeLambda`,
+// `paramKey`), whose parameters stand at one written node's position. A
+// refinement's literal is declared at its check's argument, where the
+// checker's symbol stands. The table is never restored at a scope's end,
+// since two declarations never share a key, and is swapped for an empty
+// one where a callee's or a field's default is lowered inside the caller.
 //
-// A read of a local still finds its value by the name (`identRead`: the
-// body's `bound`, a capture, a parameter). Under substVerify
-// `verifyLocalKey` holds that answer to the local held at the reference's
-// declaration: the same temporary, or for a parameter the same
-// declaration identity, at the same kind. `verifyLocalRead` holds it to
-// the reference too, and where the body holds no such local it finds the
-// binding's declaration by the builder's own records (its debug variable,
-// its Bind, the parameter, a capture's: the declaration the read that made
-// it resolved to, which the enclosing body held to its own binding). That
-// must be the declaring position of the checker's symbol, not the symbol
-// itself, since the checker records per-site copies. A difference of a
-// class `knownLocalReadClasses` lists (a refinement rule's literal, a
-// destructured parameter's debug position), neither of which changes what
-// the program does, is counted by distinct site (`maxLocalReadSites`, a
-// count that only goes down); any other fails the lowering.
+// A read the body holds no local for inside a closure is captured from the
+// enclosing body (`capture`), once per closure for each local key, or, for
+// what no body binds (a function read as a value), per declaration
+// (`captureKey`). A written read with no reference, or of a local no body
+// holds, fails the lowering (`readWithoutKey`). Under substVerify
+// `verifyLocalKey` holds each read's answer to the builder's bindings of
+// its name (`bound`, a capture, `g.lookup`): the same temporary, or a
+// parameter of the name at the same kind, and no binding for a read of a
+// `once` or a function.
 //
 // # Calls
 //

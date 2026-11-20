@@ -119,6 +119,14 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 	for _, slot := range held {
 		openName[slot] = "%held" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + strconv.Itoa(slot)
 	}
+	// Each slot's local in the partial's lambda, by a key of its own: the
+	// lambda's parameters stand at the callee's parameters' positions.
+	openKey := make([]analysis.Pos, len(params))
+	for slot, name := range openName {
+		if name != "" {
+			openKey[slot] = bl.g.madeLocal()
+		}
+	}
 	// The open arguments take the parameters of the function type the
 	// checker gave the capture, the values its position passes, which
 	// enter the callee's slots as written arguments of those types do:
@@ -142,7 +150,7 @@ func (bl *irScalarBuilder) partialApplication(capture *ast.Capture, t *ast.Call)
 		extra = append(extra, k)
 	}
 	pc = partialCall{t: t, capture: capture, params: params, kinds: kinds, sig: sig, iface: pc.iface, names: names, plan: plan,
-		written: written, filled: filled, placeholder: placeholder, openName: openName, calleeOrder: calleeOrder, open: open,
+		written: written, filled: filled, placeholder: placeholder, openName: openName, openKey: openKey, calleeOrder: calleeOrder, open: open,
 		openKinds: openKinds, extra: extra}
 	if len(hidden) == 0 && len(held) == 0 {
 		lam, slots, ok := bl.partialLam(pc, nil, nil, true)
@@ -229,8 +237,10 @@ func (bl *irScalarBuilder) partialOverEntry(t *ast.Call) *ast.Call {
 		return t
 	}
 	name := "%entry" + strconv.Itoa(t.Line) + "." + strconv.Itoa(t.Col) + "." + id.Name
+	key := bl.g.madeLocal()
 	bl.bound[name], bl.boundK[name] = plan.entry, plan.entryKind
-	return &ast.Call{Func: bl.g.madeIdent(name, id.Line, id.Col), Args: t.Args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
+	bl.declareKey(key, plan.entry, plan.entryKind)
+	return &ast.Call{Func: bl.g.madeRead(name, key, id.Line, id.Col), Args: t.Args, TypeArgs: t.TypeArgs, Line: t.Line, Col: t.Col}
 }
 
 // partialCall is what partialApplication knows of a partial capture's call
@@ -253,6 +263,7 @@ type partialCall struct {
 	filled      []bool
 	placeholder []ast.Node
 	openName    []string
+	openKey     []analysis.Pos
 	calleeOrder []int
 	open        []int
 	// openKinds is each open slot's kind, in open's order: the parameter
@@ -337,8 +348,10 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 	lam := &ast.Lambda{Line: t.Line, Col: t.Col, EndLine: t.Line, EndCol: t.Col}
 	n := len(pc.open) + len(pc.extra) + len(hidden)
 	slots := partialSlots{kinds: make([]kind, 0, n), names: make([]string, 0, n)}
-	// lamSlot is each parameter's callee slot, -1 for an ignored one.
+	// lamSlot is each parameter's callee slot, -1 for an ignored one, and
+	// keys each parameter's key (madeParams).
 	lamSlot := make([]int, 0, n)
+	keys := make([]analysis.Pos, 0, n)
 	add := func(slot int, k kind, name string, dflt, marker ast.Node) bool {
 		p := pc.params[slot]
 		if dflt != nil && !pc.literal(slot, dflt) {
@@ -347,7 +360,7 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 			} else {
 				fill, ok := partialWrittenArg(held, slot, pc.kinds[slot])
 				if fill == nil {
-					fill, ok = bl.partialCalleeDefault(t, pc.params, pc.sig, slot, pc.kinds, pc.filled, pc.openName, pc.calleeOrder)
+					fill, ok = bl.partialCalleeDefault(t, pc.params, pc.sig, slot, pc.kinds, pc.filled, pc.openName, pc.openKey, pc.calleeOrder)
 				}
 				if !ok {
 					return false
@@ -362,6 +375,7 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 			}
 		}
 		lam.Params = append(lam.Params, ast.Param{Name: pc.openName[slot], Default: dflt, Line: p.Line, Col: p.Col})
+		keys = append(keys, pc.openKey[slot])
 		slots.kinds = append(slots.kinds, k)
 		if p.Destructure != nil || name == "_" {
 			// A pattern or a bare `_` is no name a call can write.
@@ -378,6 +392,7 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 	}
 	for i, k := range pc.extra {
 		lam.Params = append(lam.Params, ast.Param{Name: captureParamName(pc.capture, len(pc.open)+i+1), Line: t.Line, Col: t.Col})
+		keys = append(keys, bl.g.madeLocal())
 		slots.kinds = append(slots.kinds, k)
 		slots.names = append(slots.names, "")
 		lamSlot = append(lamSlot, -1)
@@ -392,6 +407,7 @@ func (bl *irScalarBuilder) partialLam(pc partialCall, hidden []int, held []ast.N
 		}
 	}
 	slots.order = partialFillOrder(lamSlot, held, pc.calleeOrder)
+	bl.g.setMadeParams(lam, keys)
 	return lam, slots, true
 }
 
@@ -512,7 +528,7 @@ func (bl *irScalarBuilder) partialBodyArgs(pc partialCall, filled []bool) ([]ast
 // records it reads (holeFor): the view the checker records where the value
 // the position passes enters the callee's slot.
 func (bl *irScalarBuilder) openArg(pc partialCall, slot int) ast.Node {
-	arg := bl.g.madeIdent(pc.openName[slot], pc.t.Line, pc.t.Col)
+	arg := bl.g.madeRead(pc.openName[slot], pc.openKey[slot], pc.t.Line, pc.t.Col)
 	if ph := pc.placeholder[slot]; ph != nil {
 		if bl.g.holeFor == nil {
 			bl.g.holeFor = map[ast.Node]ast.Node{}
@@ -666,7 +682,7 @@ func slotsBefore(order []int, slot int) []int {
 // does (indirectCall). An earlier slot the partial leaves unmentioned has
 // a literal default, or is a hidden slot of the partial's entry, which the
 // supplier reads as it reads an open one.
-func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param, sig *fnSig, slot int, kinds []kind, filled []bool, openName []string, calleeOrder []int) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
+func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param, sig *fnSig, slot int, kinds []kind, filled []bool, openName []string, openKey []analysis.Pos, calleeOrder []int) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
 	callee, direct := t.Func.(*ast.Ident)
 	value := direct && bl.isLocalCallable(callee.Name)
 	if sig == nil && !value {
@@ -689,7 +705,7 @@ func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param,
 		sibling = bl.partialSiblingDefaults(t, kinds, slot)
 	}
 	if sig == nil && !value && sibling == nil {
-		if fill, ok := bl.partialStdDefault(t, kinds, slot, filled, openName); ok {
+		if fill, ok := bl.partialStdDefault(t, kinds, slot, filled, openName, openKey); ok {
 			return fill, true
 		}
 	}
@@ -718,7 +734,7 @@ func (bl *irScalarBuilder) partialCalleeDefault(t *ast.Call, params []ast.Param,
 			if !filled[s] {
 				continue
 			}
-			v, k, _, ok := child.lower(child.g.madeIdent(openName[s], t.Line, t.Col))
+			v, k, _, ok := child.lower(child.g.madeRead(openName[s], openKey[s], t.Line, t.Col))
 			if !ok || k != kinds[s] {
 				return ir.NoTemp, false
 			}
@@ -836,7 +852,7 @@ func (bl *irScalarBuilder) partialCalleeRecorded(t *ast.Call, kinds []kind) ([]a
 // that the partial leaves unmentioned takes its own accessor first, in
 // ascending order, so each default runs once. ok is false when the callee
 // is no std function with such accessors.
-func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int, filled []bool, openName []string) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
+func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int, filled []bool, openName []string, openKey []analysis.Pos) (func(*irScalarBuilder) (ir.Temp, bool), bool) {
 	fa, qualified := t.Func.(*ast.FieldAccess)
 	if !qualified || bl.g.std == nil {
 		return nil, false
@@ -886,7 +902,7 @@ func (bl *irScalarBuilder) partialStdDefault(t *ast.Call, kinds []kind, slot int
 			ok := true
 			switch {
 			case filled[s]:
-				v, k, _, ok = child.lower(child.g.madeIdent(openName[s], t.Line, t.Col))
+				v, k, _, ok = child.lower(child.g.madeRead(openName[s], openKey[s], t.Line, t.Col))
 			default:
 				v, ok = accessor(s)
 				k = f.params[s]

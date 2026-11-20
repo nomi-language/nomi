@@ -191,14 +191,14 @@ func (bl *irScalarBuilder) tupleHashOf(t *ast.Call, subj ir.Temp, sk kind, st an
 		} else {
 			slot = bl.tupleProjection(t, subj, i, part)
 		}
-		bl.patternBinding(t, name, slot, part)
+		key := bl.patternBinding(t, name, slot, part)
 		hash := &ast.Call{
 			Func: &ast.FieldAccess{
 				Object: &ast.TypeIdent{Name: "Hashable", Line: line},
 				Field:  &ast.Ident{Name: "hash", Line: line},
 				Line:   line,
 			},
-			Args: []ast.Node{bl.g.madeIdent(name, line, 0)},
+			Args: []ast.Node{bl.g.madeRead(name, key, line, 0)},
 			Line: line,
 		}
 		bl.g.carryCall(hash, bl.g.stdIfaceCallRecord(stdHashable, "hash", 1, partCheckerType(st, sk, i)))
