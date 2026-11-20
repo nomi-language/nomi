@@ -10524,7 +10524,7 @@ A Go program that embeds Nomi implements the `host fn`s its Nomi program declare
 
 Some code runs where nothing may act on the world: a subtype's or validated type's rule (§4 *Subtypes*, §4 *Validated types*), a typed literal's handler run at compile time and a checked literal's `check` (§18 *Typed literals*), and an expression a debugger evaluates. Such code may not reach an effect. An effect is one of:
 
-- a call into Go whose declaration does not mark it pure: output, files, the network, the clock, randomness, tasks, channels and the `Context`;
+- a call into Go whose declaration does not mark it pure: output, files, the network, the clock, the system's entropy, tasks and channels;
 - a read or write of the running app's fields, its `Context` or its scope.
 
 A std `host fn` is marked pure where the standard library binds it to Go, when it computes its answer from its operands alone and acts on nothing outside the program. `String.uppercase`, `Map.get` and `Date.to_string` are pure. A function whose one call costs more as an operand's value grows, rather than its size, is not marked, so a bounded evaluation never makes it: `String.repeat` and `Decimal.divide` are effects here. A user's `go` binding (*Binding Go packages* below), and a function an embedder's host table implements, is always an effect. Code reaches an effect when its body, or any function it may call, has one; a call through an interface counts every implementation of the method.

@@ -235,7 +235,7 @@ func (m *Machine) pureCrossing(name string) bool {
 // Effects walks everything the functions fs can reach, as Unretained does,
 // and answers what stops them being evaluated for an editor, sorted: each
 // crossing into Go its declaration does not mark pure (output, files, the
-// network, the clock, randomness, tasks, channels, the Context), each read
+// network, the clock, the system's entropy, tasks, channels), each read
 // or write of the running app's fields, Context or scope, and each
 // declaration this machine could not run. Nil means each computes its result from its operands alone.
 //

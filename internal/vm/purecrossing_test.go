@@ -44,10 +44,10 @@ func TestPureCrossing_ReadsTheDeclarations(t *testing.T) {
 		t.Fatal("no stdlib adapter is marked Pure")
 	}
 	for _, name := range []string{
-		// Output, tasks, channels and the Context.
-		"io.print", "Task.spawn", "Sender.send", "Context.value",
+		// Output, tasks and channels.
+		"io.print", "Task.spawn", "Sender.send",
 		// The clock, randomness and files.
-		"instant.Instant.now", "random.os_state", "fs/host.read",
+		"instant.Instant.now", "context.Context.with_timeout", "random.os_state", "fs/host.read",
 		// Pure, but each call's cost follows an operand's value.
 		"strings.String.repeat", "decimal.Decimal.divide",
 		// A project's own `go` binding.
@@ -55,6 +55,18 @@ func TestPureCrossing_ReadsTheDeclarations(t *testing.T) {
 	} {
 		if m.pureCrossing(name) {
 			t.Errorf("%s counts as pure", name)
+		}
+	}
+	for _, name := range []string{
+		// A Context's values and deadline are read from the value passed.
+		"Context.value", "Context.with_value", "context.Context.root", "context.Context.with_deadline",
+		// Parsers and checks over their operands.
+		"strings.String.is_upper", "signatures/host.public_from_pem", "http/host.parse_cookie",
+		// A seeded generator's draw is a function of the seed.
+		"random.between_state",
+	} {
+		if !m.pureCrossing(name) {
+			t.Errorf("%s does not count as pure", name)
 		}
 	}
 }
