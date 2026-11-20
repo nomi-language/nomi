@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -553,15 +554,23 @@ func (s *Server) finishLowering(uri, content string, gen int, found loweringFoun
 	c.mu.Lock()
 	c.last = elapsed
 	fresh := c.gen[uri] == gen && snap != nil && snap.Open && snap.Text == content
+	moved := false
 	if fresh {
 		c.docs[uri] = found.diags
 		c.fixes[uri] = found.fixes
 		c.manifestFixes[uri] = found.manifestFixes
+		old, had := c.reached[uri]
+		moved = !had || old.content != content || !slices.Equal(old.calls, found.reached)
 		c.reached[uri] = loweringReach{content: content, calls: found.reached}
 	}
 	c.mu.Unlock()
 	if fresh {
 		s.publishLoweringManifests(uri, found.manifests)
+	}
+	if moved {
+		// The tokens that reach outside follow what the run found, in this
+		// document and in each other file of its program.
+		s.refreshSemanticTokens()
 	}
 	// When the installed analysis is not of the latest text, the analysis
 	// in progress publishes the new diagnostics when it finishes.
