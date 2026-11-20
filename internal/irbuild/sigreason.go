@@ -131,15 +131,13 @@ func (g *gen) typeRefusal(te ast.TypeExpr) (construct, detail string, ok bool) {
 		if t.Member == nil {
 			return "namespaced type name", te.TypeString(), true
 		}
-		if gt, isGeneric := t.Member.(*ast.GenericType); isGeneric {
-			// `shapes.Holder<Int>` — typeOf resolves this through
-			// genericTemplateNamed, so this walk has to agree or
-			// TestSigReason_NamesAReasonForExactlyWhatTypeOfRefuses fires.
-			// The reason for a MISS is the generic family's own, reached by
-			// the joined name so the refusal reads as the instantiation the
-			// programmer wrote.
+		if _, isGeneric := t.Member.(*ast.GenericType); isGeneric {
+			// `shapes.Holder<Int>` — typeOf's answer, so this walk agrees
+			// with it (TestSigReason_NamesAReasonForExactlyWhatTypeOfRefuses).
+			// The reason for a MISS is the generic family's own, named by
+			// the instantiation the programmer wrote.
 			// kindInvalid: reports — an instantiation typeOf declines is named below.
-			if k, built := g.userGenericTypeOf(t.Module+"."+gt.Name, gt.Params); built && k != kindInvalid {
+			if g.typeOf(t) != kindInvalid {
 				return "", "", false
 			}
 			return "generic type", te.TypeString(), true

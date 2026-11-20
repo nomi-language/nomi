@@ -734,7 +734,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		if _, isSimple := tn.Member.(*ast.SimpleType); isSimple {
 			// `span.Span{...}`: another file's generic struct, named through
 			// its module, or this file's dotted one (`Tree.Node{v: 1}`).
-			if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Module+"."+tn.Member.TypeString(), bl.g.checkedExprType(t)); isTemplate && tpl.structDecl() != nil {
+			if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.structDecl() != nil {
 				return bl.genericStructMake(t, t, tpl, instantiate)
 			}
 		}
@@ -747,16 +747,16 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 			// qualifier, which the program's registry does not hold.
 			return bl.structMakeOf(t, k.def)
 		}
-		return bl.variantStructLit(t, tn.Module, tn.Member.TypeString())
+		return bl.variantStructLit(t, tn.Member.TypeString())
 	case *ast.DotVariantType:
 		if tn.ResolvedEnum == "" {
 			return no()
 		}
-		if d := bl.g.dotEnumDef(t, tn.Name); d != nil {
+		if d := bl.g.dotEnumDef(bl.g.dotEnumType(t), tn.Name); d != nil {
 			// The enum the checked type names, whatever this file imports.
 			return bl.variantStructLitOf(t, d, d.variant(tn.Name))
 		}
-		return bl.variantStructLit(t, bl.g.dotEnumName(tn.ResolvedEnum), tn.Name)
+		return bl.variantStructLit(t, tn.Name)
 	}
 	tn, isSimple := t.TypeName.(*ast.SimpleType)
 	if !isSimple {
@@ -774,9 +774,9 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 		}
 		return bl.stdGenStructMake(t, a)
 	}
-	// A user generic struct, declared here or selectively imported from
-	// another file (`import span.Span`).
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(tn.Name, bl.g.checkedExprType(t)); isTemplate {
+	// A user generic struct, declared here or in another file, as the
+	// checker typed the literal.
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(t)); isTemplate && tpl.structDecl() != nil {
 		return bl.genericStructMake(t, t, tpl, instantiate)
 	}
 	d := bl.g.nominalDef(bl.g.checkedExprType(t))
@@ -805,7 +805,7 @@ func (bl *irScalarBuilder) structMake(t *ast.StructLit) (ir.Temp, kind, bool, bo
 // genericStructMake builds a literal t of the user generic struct tpl at the
 // instance the checker typed typed as: the literal itself, or the struct
 // call form (`Box({v: 1})`, `{v: 2} |> Box()`) t is the record of.
-// instantiate is the one genericTemplateNamed handed back, so an instance of
+// instantiate is the one genericTemplateOf handed back, so an instance of
 // another file's template is built there and mirrored here.
 func (bl *irScalarBuilder) genericStructMake(t *ast.StructLit, typed ast.Node, tpl *genericTemplate, instantiate typeInstantiator) (ir.Temp, kind, bool, bool) {
 	args, types, ok := bl.g.literalTypeArgs(typed, len(tpl.params))

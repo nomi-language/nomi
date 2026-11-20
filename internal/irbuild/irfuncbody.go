@@ -1411,7 +1411,7 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 	if len(t.Args) != 1 {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	if tpl, instantiate, isTemplate := bl.g.genericTemplateNamed(ti.Name, bl.g.checkedExprType(bl.checkedCallNode(t))); isTemplate && tpl.structDecl() != nil {
+	if tpl, instantiate, isTemplate := bl.g.genericTemplateOf(bl.g.checkedExprType(bl.checkedCallNode(t))); isTemplate && tpl.structDecl() != nil {
 		if lit, isLit := anonArgAsLiteral(t.Args[0]); isLit {
 			return bl.genericStructMake(lit, bl.checkedCallNode(t), tpl, instantiate)
 		}
