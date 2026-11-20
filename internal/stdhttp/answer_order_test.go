@@ -15,12 +15,16 @@ func TestAnswers_HeadersComeInAStableOrder(t *testing.T) {
 	only := NewMux(listOf([]string{"GET /users/{id}", "/static/"})).Ok
 	set := listOf([]string{"X-Trace", "a", "Cache-Control", "no-store", "ETag", `"v1"`, "X-Trace", "b"})
 	calls := map[string]func() *rt.List[string]{
-		"route 405":     func() *rt.List[string] { return Route(only, "DELETE", "x.com", "/users/7") },
-		"route 404":     func() *rt.List[string] { return Route(only, "GET", "x.com", "/nothing") },
-		"route 301":     func() *rt.List[string] { return Route(only, "GET", "x.com", "/static") },
-		"content":       func() *rt.List[string] { return AnswerContent("GET", "/f", nil, "f.txt", rt.SmallInt(0), set, rt.Bytes("hello")) },
-		"content range": func() *rt.List[string] { return AnswerContent("GET", "/f", listOf([]string{"Range", "bytes=1-2"}), "f.txt", rt.SmallInt(-1), set, rt.Bytes("hello")) },
-		"redirect":      func() *rt.List[string] { return AnswerRedirect("GET", "/a/b", nil, "c", rt.SmallInt(302)) },
+		"route 405": func() *rt.List[string] { return Route(only, "DELETE", "x.com", "/users/7") },
+		"route 404": func() *rt.List[string] { return Route(only, "GET", "x.com", "/nothing") },
+		"route 301": func() *rt.List[string] { return Route(only, "GET", "x.com", "/static") },
+		"content": func() *rt.List[string] {
+			return AnswerContent("GET", "/f", nil, "f.txt", rt.SmallInt(0), set, rt.Bytes("hello"))
+		},
+		"content range": func() *rt.List[string] {
+			return AnswerContent("GET", "/f", listOf([]string{"Range", "bytes=1-2"}), "f.txt", rt.SmallInt(-1), set, rt.Bytes("hello"))
+		},
+		"redirect": func() *rt.List[string] { return AnswerRedirect("GET", "/a/b", nil, "c", rt.SmallInt(302)) },
 	}
 	for name, call := range calls {
 		first := strs(call())
