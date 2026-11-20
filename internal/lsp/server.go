@@ -45,8 +45,13 @@ type Server struct {
 	reaches projectReaches
 	// unused holds the open nomi.toml files and their hints' fixes
 	// (manifest_reach.go).
-	unused          unusedNames
-	notify          glsp.NotifyFunc // captured for background notifications
+	unused unusedNames
+	notify glsp.NotifyFunc // captured for background notifications
+	// call is the initialized notification's Call, for background
+	// requests to the editor; semanticRefresh is the client's
+	// workspace.semanticTokens.refreshSupport (refreshSemanticTokens).
+	call            glsp.CallFunc
+	semanticRefresh bool
 	cancelPropagate context.CancelFunc
 	propagateMu     sync.Mutex
 	// exprIndex is completion's position index over the last completed
@@ -215,6 +220,7 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 	s.snippetSupport = clientSnippetSupport(params)
 	s.createFiles = clientCreatesFiles(params)
 	s.relatedInformation = clientRelatedInformation(params)
+	s.semanticRefresh = clientSemanticRefresh(params)
 	s.settings.apply(params.InitializationOptions)
 
 	// Advertise the specific code-action kinds we provide so editors can wire
@@ -266,8 +272,9 @@ func (s *Server) initialize(ctx *glsp.Context, params *protocol.InitializeParams
 }
 
 func (s *Server) initialized(ctx *glsp.Context, params *protocol.InitializedParams) error {
-	// Capture notify for background goroutines
+	// Capture notify and call for background goroutines
 	s.notify = ctx.Notify
+	s.call = ctx.Call
 
 	// Register file watcher and scan workspace in background.
 	// ctx.Call blocks waiting for a response, which deadlocks the message
@@ -452,6 +459,16 @@ func clientCreatesFiles(params *protocol.InitializeParams) bool {
 		}
 	}
 	return false
+}
+
+// clientSemanticRefresh is the client's
+// workspace.semanticTokens.refreshSupport.
+func clientSemanticRefresh(params *protocol.InitializeParams) bool {
+	ws := params.Capabilities.Workspace
+	if ws == nil || ws.SemanticTokens == nil || ws.SemanticTokens.RefreshSupport == nil {
+		return false
+	}
+	return *ws.SemanticTokens.RefreshSupport
 }
 
 func clientSnippetSupport(params *protocol.InitializeParams) bool {

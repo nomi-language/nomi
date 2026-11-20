@@ -177,12 +177,19 @@
 // lowered the text shown, then another open document's run's in the file,
 // whose program reaches it, when the file is as on disk, which that
 // lowering read.
-// Hover does not wait for a run, as the published diagnostics do not: a
-// hover before the run of the text shown has finished has no line, and
-// the first hover after it has one. Another document of a program opened
-// from its record, whose run the record answers without lowering
-// (DocumentManager.StoredLoweredClean), keeps no calls of its own, and its
-// calls have the lines of the entry's run.
+// Semantic tokens read the same calls: hoverdoc.MarkReaching gives the
+// token a hover there would add a line on the `outside` modifier
+// (modOutside), the last token of a callee, a function's name or the
+// token at a point, and the tour's highlighter marks its tokens with it
+// too. Hover and the tokens do not wait for a run, as the published
+// diagnostics do not: before the run of the text shown has finished a
+// hover has no line and no token is marked. A run that finishes with calls
+// other than the document's last run found asks the editor to request
+// every document's tokens again (workspace/semanticTokens/refresh), when
+// the editor says it can (refreshSemanticTokens). Another document of a
+// program opened from its record, whose run the record answers without
+// lowering (DocumentManager.StoredLoweredClean), keeps no calls of its
+// own, and its calls have the lines and marks of the entry's run.
 //
 // # Annotations a default decides
 //

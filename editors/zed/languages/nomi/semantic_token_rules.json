@@ -2,5 +2,15 @@
   {
     "token_modifiers": ["attachedTest"],
     "style": ["comment"]
+  },
+  {
+    "token_type": "function",
+    "token_modifiers": ["outside"],
+    "style": ["function"],
+    "underline": true
+  },
+  {
+    "token_modifiers": ["outside"],
+    "underline": true
   }
 ]

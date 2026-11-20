@@ -420,8 +420,10 @@
 // Float's and Bool's compare), an ir.Compare of the scalar; by shape, a
 // tuple's lexicographic chain (`tupleRankedCompare`); by any other impl,
 // a call of the compare the record names (`rankedCompare`) and a test of
-// the rank of the Ordering it answers. An ordering by dispatch, over two
-// interface values, has no arm.
+// the rank of the Ordering it answers. An ordering by dispatch, over
+// interface values, has no arm: one written over them is a checker error
+// (spec §12 *Interface values*), and one reaches the switch only in a
+// generic body instantiated at an interface value, which declines.
 //
 // The arithmetic, bitwise and shift operators are one switch on the
 // record (`arithmetic`, iruseroperator.go), and so is a prefix `~~~`
@@ -603,10 +605,11 @@
 // source, or as a std value held unboxed by its own kind
 // (`stdProgHeldType`), answered by the routine that kind takes, since
 // the kind names what is held. A value held no way an interface value is
-// fails. An ordering over two interface values has no dispatching route:
-// the checker rejects one over an interface that does not require
-// Comparable (spec §12 *Interface values*), and `ordering` declines one
-// over values held as `Comparable`, which the checker accepts.
+// fails. An ordering over interface values has no dispatching route: the
+// checker rejects one written over an interface that does not require
+// Comparable and over values held as `Comparable`, whose `compare` takes
+// two `self` arguments (spec §12 *Interface values*), and `ordering`
+// declines one a generic body reaches at an interface value.
 //
 // Two sites lower bodies the checker never checked, and mark them so
 // (`markUnchecked`; TestNameLookupsOnlyGoDown holds their count, with
@@ -1506,8 +1509,19 @@
 //
 // # Empty collections and conversions
 //
-// An expression's kind is computed bottom-up as it is lowered, from its
-// operands, its callee's signature and its declarations. An empty
+// Some expressions take their kind from the checker's record, read through
+// one reader of it (`recordedType`, `recordedKind`, and `settledKind` for
+// the type a value of Infallible takes from its position), and lower their
+// parts at that kind: an `if` or `case` used for its value (`regionSig`),
+// a block used as an operand (`blockKind`), both through `valueKind`, a
+// lambda's result (`lambdaResultKind`), and a `todo` or `unreachable`
+// (`trapKind`). A node the builder writes in place of source has no record;
+// there the kind is still computed from the parts (a region's arms joined
+// by `irJoinArms`, a block's tail, a lambda's exits), and
+// `noteComputedKind` counts each such site by family and by why it has no
+// record, held by `maxComputedKindSites`. Every other expression's kind is
+// computed bottom-up as it is lowered, from its operands, its callee's
+// signature and its declarations. An empty
 // collection literal (`[]`, `Set[]`, `Vector[]`, `{}`) has nothing below it
 // to say what it holds, so it takes the kind of the type the checker
 // recorded for it (emptyLiteral, the expression's ExprTypes entry through
@@ -1536,15 +1550,18 @@
 // needs none when the two are equal by construction.
 //
 // Under substVerify `verifyExprKind` holds the kind `lowerExact` answers
-// for each expression to what the checker's records say the value is there:
-// the expression's ExprTypes entry through `project` under the current
-// frame (a read the checker narrowed is recorded at the narrowed type), or
-// for an expression of Infallible the type its position settled
-// (ExpectedTypes), or the type its Conversion or Coercion converts it to
-// when the builder lowers it at that type directly (a lambda written where
-// a wider function type is expected). It reads ExprTypes and not
-// `checkedKind`, whose answer for a name is its declaration's type, before
-// narrowing and before defaults are filled. A node with no record (one
+// for each expression to what the checker's records say the value is there,
+// through the same reader: the expression's ExprTypes entry through
+// `project` under the current frame (a read the checker narrowed is
+// recorded at the narrowed type), or for an expression of Infallible the
+// type its position settled (ExpectedTypes), or the type its Conversion or
+// Coercion converts it to when the builder lowers it at that type directly
+// (a lambda written where a wider function type is expected). For the
+// expressions that read their kind from the record (above) the comparison
+// holds by construction; it still holds every other one. It reads
+// ExprTypes and not `checkedKind`, whose answer for a name is its
+// declaration's type, before narrowing and before defaults are filled. A
+// node with no record (one
 // markUnchecked marks, a pattern's literal, a stand-in for a placed
 // argument, a copy, a node the builder writes) is not compared. A
 // disagreement of a class `knownExprKindClasses` lists, each with its

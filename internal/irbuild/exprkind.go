@@ -20,7 +20,7 @@ const (
 	exprKindOwnType exprKindAgreement = "its own type"
 	// exprKindSettled: an expression of Infallible (`todo`,
 	// `unreachable`) the builder lowers at the type its position settled
-	// (ExpectedTypes), as todoCheckedKind reads it, and a lambda whose body
+	// (settledKind), as trapKind reads it, and a lambda whose body
 	// only leaves (`continue`, `break`), recorded with an Infallible result
 	// and lowered at the result its position takes.
 	exprKindSettled exprKindAgreement = "Infallible, at its position's type"
@@ -82,13 +82,78 @@ const (
 	noRecordBuilt     exprKindNoRecord = "a node the builder writes"
 )
 
+// recordedType is the type the checker recorded for n's value
+// (FileAnalysis.ExprTypes), or nil where it recorded none: a node the
+// builder wrote or copied, or code markUnchecked marks. The builder reads
+// an expression's kind through it (recordedKind) and verifyExprKind holds
+// every other expression's lowered kind to it.
+func (g *gen) recordedType(n ast.Node) analysis.Type {
+	if g.fa == nil || g.unchecked[n] {
+		return nil
+	}
+	fa := g.srcFA()
+	if fa == nil {
+		return nil
+	}
+	return fa.ExprTypes[n]
+}
+
+// recordedKind is the kind of recordedType under the current instance's
+// frame, and false where n has no record.
+func (g *gen) recordedKind(n ast.Node) (kind, bool) {
+	rec := g.recordedType(n)
+	if rec == nil {
+		return kind{}, false
+	}
+	return g.project(rec), true
+}
+
+// settledKind is the kind of the type the checker settled for n, an
+// expression of Infallible, from its position (FileAnalysis.ExpectedTypes,
+// analysis's settleTodo: Bool for `not todo`, the other arm's type for an
+// `if` arm), under the current instance's frame, and false where it settled
+// none.
+func (g *gen) settledKind(n ast.Node) (kind, bool) {
+	if g.fa == nil {
+		return kind{}, false
+	}
+	fa := g.srcFA()
+	if fa == nil {
+		return kind{}, false
+	}
+	ty, settled := fa.ExpectedTypes[n]
+	if !settled {
+		return kind{}, false
+	}
+	return g.project(ty), true
+}
+
+// valueKind is the kind the checker's records give n's value, for a
+// construct whose kind is its parts' (a region, a block): its own type
+// (recordedKind), or for a value of Infallible the type its position
+// settled (settledKind) where one was. ok is false where n has no record
+// that names a kind, and the builder computes the kind from the parts
+// (noteComputedKind counts it under family).
+func (bl *irScalarBuilder) valueKind(family string, n ast.Node) (kind, bool) {
+	k, recorded := bl.g.recordedKind(n)
+	if settled, isSettled := bl.g.settledKind(n); recorded && k == kindNever && isSettled && irCallableValueKind(settled) {
+		k = settled
+	}
+	// kindInvalid: lookup — a record no kind represents is counted as no record.
+	if !recorded || k == kindInvalid {
+		bl.noteComputedKind(family, n)
+		return kind{}, false
+	}
+	return k, true
+}
+
 // verifyExprKind fails, under substVerify, when the kind k lowerExact
 // lowered n at is not what the checker's records say n's value is there:
-// its own type (ExprTypes) under the current instance's frame, or the type
-// a record that changes it gives (exprKindAgreement), and the difference is
-// no known exprKindClass. A node with no record (one the builder wrote or
-// copied, one of code markUnchecked marks) is not checked, and the census
-// counts it by why it has none.
+// its own type (recordedType) under the current instance's frame, or the
+// type a record that changes it gives (exprKindAgreement), and the
+// difference is no known exprKindClass. A node with no record (one the
+// builder wrote or copied, one of code markUnchecked marks) is not checked,
+// and the census counts it by why it has none.
 func (bl *irScalarBuilder) verifyExprKind(n ast.Node, k kind) {
 	g := bl.g
 	if !substVerify || g.fa == nil {
@@ -103,8 +168,8 @@ func (bl *irScalarBuilder) verifyExprKind(n ast.Node, k kind) {
 		exprKindCensus.note(g, class, line, col)
 		stdExprKindCensus.note(g, class, line, col)
 	}
-	rec := fa.ExprTypes[n]
-	if g.unchecked[n] || rec == nil {
+	rec := g.recordedType(n)
+	if rec == nil {
 		if exprKindCensus.counting() || stdExprKindCensus.counting() {
 			note(exprKindNoRecordPrefix + string(bl.noRecordOf(n, fa)))
 		}
@@ -128,16 +193,46 @@ func (bl *irScalarBuilder) verifyExprKind(n ast.Node, k kind) {
 const (
 	exprKindAgreePrefix    = "agrees: "
 	exprKindNoRecordPrefix = "no record: "
+	// exprKindComputedPrefix names a site of a construct whose kind the
+	// builder reads from the checker's record (noteComputedKind) that has
+	// no record, so the builder computes its kind from its parts. Each
+	// such class is held, to a maximum that only goes down.
+	exprKindComputedPrefix = "computed, "
 )
+
+// noteComputedKind counts n, a construct of family (a region) whose kind
+// the builder reads from the checker's record (recordedKind), where n has
+// no record that names a kind and the builder computes its kind from its
+// parts instead: by family and by why it has none (noRecordOf, or a record
+// project maps to no kind).
+func (bl *irScalarBuilder) noteComputedKind(family string, n ast.Node) {
+	g := bl.g
+	if g.fa == nil || !(exprKindCensus.counting() || stdExprKindCensus.counting()) {
+		return
+	}
+	fa := g.srcFA()
+	if fa == nil {
+		return
+	}
+	why := "a record that names no kind"
+	if g.recordedType(n) == nil {
+		why = string(bl.noRecordOf(n, fa))
+	}
+	class := exprKindComputedPrefix + family + ": " + why
+	line, col := nodePos(n)
+	exprKindCensus.note(g, class, line, col)
+	stdExprKindCensus.note(g, class, line, col)
+}
 
 // exprKindAgreementOf is the record k equals, and false for none.
 func (g *gen) exprKindAgreementOf(n ast.Node, k kind, rec analysis.Type) (exprKindAgreement, bool) {
 	fa := g.srcFA()
 	own := g.project(rec)
+	settled, isSettled := g.settledKind(n)
 	switch {
 	case own == k:
 		return exprKindOwnType, true
-	case own == kindNever && fa.ExpectedTypes[n] != nil && g.project(fa.ExpectedTypes[n]) == k:
+	case own == kindNever && isSettled && fa.ExpectedTypes[n] != nil && settled == k:
 		return exprKindSettled, true
 	case own.tag == tagFunc && k.tag == tagFunc && funcResult(own) == kindNever && slices.Equal(funcParams(own), funcParams(k)):
 		return exprKindSettled, true

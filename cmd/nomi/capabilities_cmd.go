@@ -23,7 +23,7 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-const capabilitiesUsage = "usage: nomi capabilities [--write | --check | --why <name>] [--format text|json] [path]"
+const capabilitiesUsage = "usage: nomi capabilities [--write | --check | --why <name> | --tree [--tests]] [--format text|json|mermaid] [path]"
 
 // capabilitiesArgs is `nomi capabilities`' parsed command line.
 type capabilitiesArgs struct {
@@ -34,6 +34,10 @@ type capabilitiesArgs struct {
 	check bool
 	json  bool
 	why   string
+	// tree prints the calls from each root to each outside call, tests
+	// each test case's (writeTree), and mermaid them as a flowchart
+	// (writeMermaid).
+	tree, tests, mermaid bool
 }
 
 func parseCapabilitiesArgs(args []string) (capabilitiesArgs, error) {
@@ -62,6 +66,14 @@ func parseCapabilitiesArgs(args []string) (capabilitiesArgs, error) {
 			parsed.check = true
 			continue
 		}
+		if arg == "--tree" {
+			parsed.tree = true
+			continue
+		}
+		if arg == "--tests" {
+			parsed.tests = true
+			continue
+		}
 		if v, ok, err := value(&i, arg, "--format"); err != nil {
 			return parsed, err
 		} else if ok {
@@ -69,8 +81,10 @@ func parseCapabilitiesArgs(args []string) (capabilitiesArgs, error) {
 			case "text":
 			case "json":
 				parsed.json = true
+			case "mermaid":
+				parsed.mermaid = true
 			default:
-				return parsed, fmt.Errorf("nomi capabilities: unknown format %q; use text or json\n%s", v, capabilitiesUsage)
+				return parsed, fmt.Errorf("nomi capabilities: unknown format %q; use text, json or mermaid\n%s", v, capabilitiesUsage)
 			}
 			continue
 		}
@@ -89,7 +103,7 @@ func parseCapabilitiesArgs(args []string) (capabilitiesArgs, error) {
 		parsed.path, pathSet = arg, true
 	}
 	var modes []string
-	for flag, on := range map[string]bool{"--check": parsed.check, "--why": parsed.why != "", "--write": parsed.write} {
+	for flag, on := range map[string]bool{"--check": parsed.check, "--tree": parsed.tree, "--why": parsed.why != "", "--write": parsed.write} {
 		if on {
 			modes = append(modes, flag)
 		}
@@ -97,6 +111,14 @@ func parseCapabilitiesArgs(args []string) (capabilitiesArgs, error) {
 	if len(modes) > 1 {
 		slices.Sort(modes)
 		return parsed, fmt.Errorf("nomi capabilities: %s do not go together\n%s", strings.Join(modes, " and "), capabilitiesUsage)
+	}
+	switch {
+	case parsed.tests && !parsed.tree:
+		return parsed, fmt.Errorf("nomi capabilities: --tests goes with --tree\n%s", capabilitiesUsage)
+	case parsed.mermaid && !parsed.tree:
+		return parsed, fmt.Errorf("nomi capabilities: --format mermaid goes with --tree\n%s", capabilitiesUsage)
+	case parsed.json && parsed.tree:
+		return parsed, fmt.Errorf("nomi capabilities: --tree prints text or mermaid\n%s", capabilitiesUsage)
 	}
 	return parsed, nil
 }
@@ -113,6 +135,17 @@ func runCapabilities(w io.Writer, args []string) error {
 	}
 	if parsed.why != "" {
 		return writeWhy(w, r, parsed.why, parsed.json)
+	}
+	if parsed.tree {
+		// A file's own tests are expanded, a project's counted by file.
+		info, err := os.Stat(parsed.path)
+		tests := parsed.tests || err == nil && !info.IsDir()
+		if parsed.mermaid {
+			writeMermaid(w, r.Trees(), tests)
+		} else {
+			writeTree(w, r.Trees(), tests)
+		}
+		return nil
 	}
 	tight := r.Tightest()
 	report := capabilitiesReport{r: r, tight: tight, changes: analysis.CapabilityChanges(r.Lists, tight)}

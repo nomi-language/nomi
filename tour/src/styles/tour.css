@@ -281,6 +281,14 @@ pre.nomi-tour {
 .nomi-tour .tok-ns      { color: var(--tok-type); }
 .nomi-tour .tok-param   { color: var(--tok-prop); }
 .nomi-tour .tok-var     { color: var(--tok-plain); }
+/* Code that reaches outside the program (files, the network, output), as
+   its hover says: the language server's `outside` modifier. A thin dotted
+   underline in the token's own colour, quieter than an error's. */
+.nomi-tour .tok-outside {
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 .nomi-tour .nomi-trailing-space {
   color: var(--tok-comment);
   opacity: 0.55;

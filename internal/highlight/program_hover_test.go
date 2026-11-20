@@ -1,6 +1,7 @@
 package highlight_test
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -9,6 +10,7 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/highlight"
 	"github.com/nomi-language/nomi/internal/hoverdoc"
+	"github.com/nomi-language/nomi/internal/semtokens"
 	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
@@ -43,7 +45,7 @@ func TestProgramOfModulesAnswersEachTab(t *testing.T) {
 		t.Errorf("hover on tables.rates in main.nomi = %q; want the function the generator wrote", got)
 	}
 	for _, name := range []string{"main.nomi", "tables.nomi", "csvdata/csvdata.nomi"} {
-		if toks := prog.SemanticTokensIn(name); len(toks) == 0 {
+		if toks := prog.SemanticTokensIn(name, nil); len(toks) == 0 {
 			t.Errorf("%s has no semantic tokens", name)
 		}
 	}
@@ -139,7 +141,7 @@ func TestProgramHoverResolvesAcrossFiles(t *testing.T) {
 	if got := prog.HoverIn("nomi.toml", 1, 2, nil); got != "" {
 		t.Errorf("hover in nomi.toml = %q; want none", got)
 	}
-	if toks := prog.SemanticTokensIn("main.nomi"); len(toks) == 0 {
+	if toks := prog.SemanticTokensIn("main.nomi", nil); len(toks) == 0 {
 		t.Error("main.nomi has no semantic tokens")
 	}
 }
@@ -286,4 +288,58 @@ func TestProgramHoverReachCost(t *testing.T) {
 		}
 	}
 	t.Logf("vmhost.ReachedMarked of a tour block: %v a run", time.Since(start)/runs)
+}
+
+// outsideTokens is each token of toks, by its 1-based line and column,
+// that is marked as reaching outside the machine, with the text it covers.
+func outsideTokens(src string, toks []semtokens.Token) map[[2]int]string {
+	lines := strings.Split(src, "\n")
+	out := map[[2]int]string{}
+	for _, tok := range toks {
+		if tok.Outside {
+			out[[2]int{tok.Line, tok.Col}] = lines[tok.Line-1][tok.Col-1 : tok.Col-1+tok.Length]
+		}
+	}
+	return out
+}
+
+// The tour's editors mark the tokens that reach outside the machine where
+// a hover says so, as the language server does (hoverdoc.MarkReaching):
+// in each tab of a multi-file block, the callee of an outside call, of a
+// call of a function that reaches one and such a function's name (`main`
+// among them), and in a single-file block the same. A qualifier, a pure
+// call and a function that reaches nothing are not marked, and with
+// nothing reached nothing is.
+func TestProgramTokensMarkWhatReachesOutside(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	reached, err := vmhost.ReachedMarked(functionReachSrc, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	prog := highlight.AnalyzeProgram(functionReachSrc, t.TempDir(), std.Shared())
+	for name, want := range map[string]map[[2]int]string{
+		"main.nomi":  {{6, 4}: "main", {7, 8}: "print", {7, 20}: "load"},
+		"store.nomi": {{3, 8}: "load", {4, 5}: "read", {7, 4}: "read", {8, 8}: "read_text"},
+	} {
+		f, _ := prog.File(name)
+		got := outsideTokens(f.Source, prog.SemanticTokensIn(name, reached))
+		if fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Errorf("%s marks %v as reaching outside; want %v", name, got, want)
+		}
+		if got := outsideTokens(f.Source, prog.SemanticTokensIn(name, nil)); len(got) > 0 {
+			t.Errorf("%s marks %v with nothing reached", name, got)
+		}
+	}
+
+	snippet := "import std::io\n\nfn twice(n: Int) -> Int\n    n * 2\nend\n\nfn main()\n    io.print(\"${twice(2)}\")\nend\n"
+	reached, err = vmhost.ReachedMarked(snippet, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := outsideTokens(snippet, highlight.SemanticTokens(snippet, std.Shared(), reached, highlight.InFile("main.nomi")))
+	if want := map[[2]int]string{{7, 4}: "main", {8, 8}: "print"}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("a single-file block marks %v as reaching outside; want %v", got, want)
+	}
 }
