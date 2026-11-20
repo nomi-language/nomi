@@ -191,15 +191,26 @@ func (c *checker) sigWithTypeParamFor(it Type, param string, all bool) (string, 
 	return sig, true
 }
 
-// An interface-qualified call `I.f(...)` picks the implementor from its
-// `self` arguments, or from where its result goes when `self` is only in the
-// result. A value of interface type I names no implementor, so on one the
-// call can run only when nothing else in the signature needs to be that
+// A use of an interface's function `I.f`, the call `I.f(...)` or an
+// operator that goes through it (`a < b` is `Comparable.compare(a, b)`),
+// picks the implementor from its `self` arguments, or from where its result
+// goes when `self` is only in the result. A value of interface type I, or of
+// a conjunction holding I, names no implementor, so on one the function can
+// run only when nothing else in its signature needs to be that
 // implementor's own type: a `self` result, a second `self` argument, or a
 // parameter holding `self` values would each need it. A function with no
 // `self` parameter, called through I with nothing naming the implementor,
 // has none to run. Inside one of I's own defaults the implementor is the one
-// the default runs for.
+// the default runs for. `==` and `!=` go through Equatable, which every
+// interface value meets by comparing the held values (existentialSatisfies),
+// so they are not such a use.
+
+// InterfaceValueSelfCode tags the error for a use of an interface's
+// function on an interface value where the function needs the
+// implementor's own type beyond its receiver (checkExistentialSelfUse).
+// Args holds the function, `Comparable.compare`, and for an operator the
+// operator.
+const InterfaceValueSelfCode = "interface-value-self"
 
 // checkExistentialSelfCall reports an interface-qualified call of fa on
 // iface that no implementor can answer. subs is the call's solved type
@@ -208,21 +219,53 @@ func (c *checker) checkExistentialSelfCall(fa *ast.FieldAccess, iface *Interface
 	if fa == nil || fa.Field == nil || iface == nil || iface.SelfParam == nil {
 		return
 	}
-	sig := interfaceMethodSig(iface, fa.Field.Name)
-	if sig == nil {
-		return
-	}
-	self := iface.SelfParam
-	concrete, solved := subs[self]
+	concrete, solved := subs[iface.SelfParam]
 	if solved {
 		concrete = resolveTypeVar(concrete)
 		if _, open := concrete.(*TypeVar); open {
 			solved = false
 		}
 	}
+	c.checkExistentialSelfUse(iface, fa.Field.Name, "", concrete, solved, subjects, line, col)
+}
+
+// checkExistentialOrdering reports the ordering n, whose compared operand
+// has type held, when held is an interface value: `a < b` is a use of
+// `Comparable.compare`, whose two `self` arguments no interface value can
+// answer (checkExistentialSelfUse). An interface value whose interfaces
+// leave out Comparable is the demand checkExistentialDemand reports.
+func (c *checker) checkExistentialOrdering(n *ast.Binary, held Type) {
+	if !isInterfaceValue(held) {
+		return
+	}
+	ifaceName, method, _ := operatorIface(n.Op)
+	for _, m := range InterfaceMembers(resolveTypeVar(ResolveClosed(held))) {
+		if m.Name == ifaceName && (m.Origin == "" || m.Origin == deriveProtocolHomeModule[ifaceName]) {
+			c.checkExistentialSelfUse(m, method, n.Op, held, true, []ast.Node{n.Left, n.Right}, n.Line, n.Col)
+			return
+		}
+	}
+}
+
+// checkExistentialSelfUse reports a use of the function method of iface,
+// whose `self` the use solved to concrete (solved is false where it did
+// not), that no implementor can answer: the call `I.f(...)` when op is "",
+// else the operator op. subjects are the use's argument expressions.
+func (c *checker) checkExistentialSelfUse(iface *InterfaceType, method, op string, concrete Type, solved bool, subjects []ast.Node, line, col int) {
+	if iface == nil || iface.SelfParam == nil {
+		return
+	}
+	sig := interfaceMethodSig(iface, method)
+	if sig == nil {
+		return
+	}
+	self := iface.SelfParam
 	existential := false
-	if at, ok := concrete.(*InterfaceType); solved && ok && !at.DefaultSelf && at.Name == iface.Name {
-		existential = true
+	if solved && isInterfaceValue(concrete) {
+		concrete = resolveTypeVar(ResolveClosed(concrete))
+		for _, m := range InterfaceMembers(concrete) {
+			existential = existential || m.Name == iface.Name
+		}
 	}
 	var selfAt []int
 	nested := ""
@@ -239,14 +282,14 @@ func (c *checker) checkExistentialSelfCall(fa *ast.FieldAccess, iface *Interface
 		}
 	}
 	returnsSelf := sig.Return != nil && mentionsTypeParam(sig.Return, self)
-	callee := iface.Name + "." + fa.Field.Name
+	callee := iface.Name + "." + method
 	inOwnDefault := c.defaultSelf == self && c.currentInterface == iface.Name
 	if len(selfAt) == 0 {
 		if (solved && !existential) || (!solved && inOwnDefault) {
 			return
 		}
 		msg := fmt.Sprintf("`%s` has no `self` parameter, so this call does not say which implementor of %s runs", callee, iface.Name)
-		c.reportOnce(line, col, msg, fmt.Sprintf("call it on the implementing type (`Type.%s(...)`), or on a type parameter bounded by %s (`T.%s(...)` with `where T: %s`)", fa.Field.Name, iface.Name, fa.Field.Name, iface.Name))
+		c.reportOnce(line, col, msg, fmt.Sprintf("call it on the implementing type (`Type.%s(...)`), or on a type parameter bounded by %s (`T.%s(...)` with `where T: %s`)", method, iface.Name, method, iface.Name))
 		return
 	}
 	if !existential || (!returnsSelf && len(selfAt) < 2 && nested == "") {
@@ -254,8 +297,7 @@ func (c *checker) checkExistentialSelfCall(fa *ast.FieldAccess, iface *Interface
 	}
 	subject, param := "a value", ""
 	matches := func(t Type) bool {
-		at, ok := resolveTypeVar(t).(*InterfaceType)
-		return ok && !at.DefaultSelf && at.Name == iface.Name
+		return sameExistential(t, concrete)
 	}
 	for _, arg := range subjects {
 		if na, ok := arg.(*ast.NamedArg); ok {
@@ -273,27 +315,38 @@ func (c *checker) checkExistentialSelfCall(fa *ast.FieldAccess, iface *Interface
 		}
 		break
 	}
-	a := "a"
-	if strings.ContainsAny(iface.Name[:1], "AEIOU") {
-		a = "an"
+	// The value's type is named by its interface, or by the conjunction
+	// that holds the interface; the bound is the interface at the value's
+	// own arguments (`Scale<Int>` for an `s: Scale<Int>`).
+	held, bound := iface.Name, concrete.String()
+	if _, conj := concrete.(*ConjunctionType); conj {
+		held = bound
+	}
+	a := ArticleFor(held)
+	lead, args := fmt.Sprintf("`%s` cannot be called on", callee), []string{callee}
+	selfArgs := fmt.Sprintf("its %d `self` arguments", len(selfAt))
+	if op != "" {
+		lead, args = fmt.Sprintf("`%s` cannot compare", op), append(args, op)
+		selfArgs = "its two operands"
 	}
 	var why string
 	switch {
 	case returnsSelf:
-		why = fmt.Sprintf("its result is `self`, the implementor's own type, and %s `%s` value does not say which implementor it holds", a, iface.Name)
+		why = fmt.Sprintf("its result is `self`, the implementor's own type, and %s `%s` value does not say which implementor it holds", a, held)
 	case len(selfAt) > 1:
-		why = fmt.Sprintf("its %d `self` arguments must be one implementor, and `%s` values may hold different ones", len(selfAt), iface.Name)
+		why = fmt.Sprintf("%s must be one implementing type, and `%s` values may hold different ones", selfArgs, held)
 	default:
-		why = fmt.Sprintf("its parameter `%s` holds `self` values, which must be the implementor's own type, and %s `%s` value does not say which implementor it holds", nested, a, iface.Name)
+		why = fmt.Sprintf("its parameter `%s` holds `self` values, which must be the implementor's own type, and %s `%s` value does not say which implementor it holds", nested, a, held)
 	}
-	msg := fmt.Sprintf("`%s` cannot be called on %s, %s `%s`: %s", callee, subject, a, iface.Name, why)
-	// The bound is the value's interface at its own arguments: `Scale<Int>`
-	// for an `s: Scale<Int>`.
-	help := fmt.Sprintf("take a type parameter bounded by %s instead, so the implementor is known: `where T: %s`", iface.Name, concrete)
-	if sigText, ok := c.sigWithTypeParamFor(iface, param, len(selfAt) > 1); ok {
-		help = fmt.Sprintf("take a type parameter bounded by %s instead, so the implementor is known: `%s where T: %s`", iface.Name, sigText, iface.Name)
+	msg := fmt.Sprintf("%s %s, %s `%s`: %s", lead, subject, a, held, why)
+	help := fmt.Sprintf("take a type parameter bounded by %s instead, so the implementor is known: `where T: %s`", held, bound)
+	if sigText, ok := c.sigWithTypeParamFor(concrete, param, len(selfAt) > 1); ok {
+		help = fmt.Sprintf("take a type parameter bounded by %s instead, so the implementor is known: `%s where T: %s`", held, sigText, held)
 	}
-	c.reportOnce(line, col, msg, help)
+	if c.alreadyReported(line, col, msg) {
+		return
+	}
+	c.report(TypeError{Line: line, Col: col, Message: msg}.WithHint(help).coded(InterfaceValueSelfCode, args...))
 }
 
 // alreadyReported reports whether the checker holds the error msg at
