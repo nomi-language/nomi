@@ -51,6 +51,15 @@
 // 9557 and Temporal write one, and every parse reads it back
 // (ISOYearText, ParseISOYear).
 //
+// # The machine's zone
+//
+// Every function here is pure but one: LocalZone, `DateTime.local_zone`,
+// reads the zone the machine is set to (TZ, /etc/localtime's link, or a
+// browser's Intl) and answers it as an IANA name the database holds, so
+// the rest take it as any other name. Go's time.Local names no zone, so
+// localzone.go recovers the name from what Go reads, and a zone with no
+// name is an error rather than UTC.
+//
 // # Two layers
 //
 // This file and years.go are the semantics, typed in rt's shapes:
