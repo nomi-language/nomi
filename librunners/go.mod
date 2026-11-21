@@ -6,7 +6,6 @@ require (
 	github.com/nomi-language/nomi v0.0.0-00010101000000-000000000000
 	github.com/nomi-language/nomi/lib/image v0.0.0-00010101000000-000000000000
 	github.com/nomi-language/nomi/lib/markdown v0.0.0-00010101000000-000000000000
-	github.com/nomi-language/nomi/lib/sql/postgres v0.0.0-20261102000000-000000000000
 	github.com/nomi-language/nomi/lib/sql/sqlite v0.0.0-20261026231947-3434642c92e9
 	github.com/nomi-language/nomi/lib/sql/sqlkit v0.0.0-00010101000000-000000000000
 )
@@ -16,10 +15,6 @@ require (
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/iancoleman/strcase v0.3.0 // indirect
-	github.com/jackc/pgpassfile v1.0.0 // indirect
-	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
-	github.com/jackc/pgx/v5 v5.7.6 // indirect
-	github.com/jackc/puddle/v2 v2.2.2 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
 	github.com/ncruces/go-strftime v0.1.9 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect

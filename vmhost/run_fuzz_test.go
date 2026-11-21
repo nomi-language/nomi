@@ -569,10 +569,11 @@ func classifyRunError(m *vm.Machine, err error) runOutcome {
 }
 
 // runSeeds are the seeds this rule runs under plain `go test`: every
-// generated program, and every corpus, tour and spec seed with a top-level
-// `fn main` (a corpus file's test cases run under TestTestCommand_VMCorpus).
+// generated program, every large-function program (large_function_test.go),
+// and every corpus, tour and spec seed with a top-level `fn main` (a corpus
+// file's test cases run under TestTestCommand_VMCorpus).
 func runSeeds(tb testing.TB) []loweringSeed {
-	seeds := generatedPrograms()
+	seeds := append(generatedPrograms(), largeFunctionPrograms()...)
 	for _, s := range loweringSeeds(tb) {
 		names, files, ok := splitInput(s.src)
 		if ok && topLevelMain.MatchString(files[names[0]]) {

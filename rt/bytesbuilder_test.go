@@ -169,8 +169,8 @@ func TestBytesBuilder_VarintsMatchGoAndRoundTrip(t *testing.T) {
 				t.Errorf("uvarint %s wrote % x, want % x", n, data, want)
 			}
 		}
-		got, next := BytesUvarintAt(data, SmallInt(0))
-		if next != int64(len(data)) || got.Big().Cmp(n.Big()) != 0 {
+		m := BytesUvarintAt(data, SmallInt(0))
+		if got, next := m.Some.F0, m.Some.F1; m.Tag != TagSome || next != int64(len(data)) || got.Big().Cmp(n.Big()) != 0 {
 			t.Errorf("uvarint %s read back as %s ending at %d of %d", n, got, next, len(data))
 		}
 	}
@@ -179,19 +179,19 @@ func TestBytesBuilder_VarintsMatchGoAndRoundTrip(t *testing.T) {
 		if want := binary.AppendVarint(nil, v); !bytes.Equal([]byte(data), want) {
 			t.Errorf("varint %d wrote % x, want % x", v, data, want)
 		}
-		got, next := BytesVarintAt(data, SmallInt(0))
-		if next != int64(len(data)) || got.Value() != Value(v) {
+		m := BytesVarintAt(data, SmallInt(0))
+		if got, next := m.Some.F0, m.Some.F1; m.Tag != TagSome || next != int64(len(data)) || got.Value() != Value(v) {
 			t.Errorf("varint %d read back as %s", v, got)
 		}
 	}
 	big := BigIntOf(new(big.Int).Neg(two100))
 	data := BytesBuilderToBytes(BytesBuilderPushVarint(BytesBuilder{}, big))
-	if got, _ := BytesVarintAt(data, SmallInt(0)); got.Big().Cmp(big.Big()) != 0 {
+	if got := BytesVarintAt(data, SmallInt(0)).Some.F0; got.Big().Cmp(big.Big()) != 0 {
 		t.Errorf("varint -2^100 read back as %s", got)
 	}
 	for _, bad := range []Bytes{"", "\x80", "\xff\xff"} {
-		if _, next := BytesUvarintAt(bad, SmallInt(0)); next != -1 {
-			t.Errorf("uvarint over % x ended at %d", bad, next)
+		if m := BytesUvarintAt(bad, SmallInt(0)); m.Tag != TagNone {
+			t.Errorf("uvarint over % x ended at %d", bad, m.Some.F1)
 		}
 	}
 }

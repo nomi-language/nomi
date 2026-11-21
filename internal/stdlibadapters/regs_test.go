@@ -83,6 +83,14 @@ func intoSlots(s *hostadapt.Slots, in []rt.SlotType, args []rt.Value) bool {
 // without. shapeOnly compares which of these it was and not the values,
 // for an answer that differs from call to call. It answers whether the
 // form ran.
+//
+// The adapter of a binding with a register form is that form over boxed
+// values (hostadapt.Regs.Func), so the recorded outcomes hold the form's
+// conversions themselves, and this holds what an engine does around it:
+// operands laid in as a machine copies them from its registers
+// (intoSlots), against Regs.Call's laying of boxed ones, and the parts a
+// machine reads back, against the whole answer Regs.Answer builds from
+// them, which a destination that keeps the answer whole gets.
 func sameRegs(t *testing.T, key string, regs hostadapt.Regs, whole hostOutcome, call func(*hostadapt.Slots) (bool, error), args []rt.Value, shapeOnly bool) bool {
 	t.Helper()
 	var s hostadapt.Slots

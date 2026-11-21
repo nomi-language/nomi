@@ -17,14 +17,14 @@ import (
 // sqlkit, on the Postgres jobs queue and its notify example, on the S3
 // storage backend and its MinIO project (skipped without `minio` on PATH),
 // `nomi tool sqlkit generate --check` and `nomi test .` in the shop
-// example, and the drivers' Go tests (`go test ./...` in each, its own Go
+// example, and the sqlite driver's Go tests (`go test ./...` in its own Go
 // module). Each is its own module with its own go.mod, which root `go test
-// ./...` does not reach. They require modernc.org/sqlite and pgx, which the
-// compiler's module does not: `go mod download` in sqlkit, whose module
-// graph holds both drivers through migrate, puts them in the Go module cache
-// first, from the network when the cache lacks them. The postgres, migrate
-// and jobs runs skip where postgres.scratch() cannot start a server. Every
-// case must pass.
+// ./...` does not reach. The sqlite driver requires modernc.org/sqlite,
+// which the compiler's module does not: `go mod download` in sqlkit, whose
+// module graph holds both drivers through migrate, puts it in the Go module
+// cache first, from the network when the cache lacks it. The postgres
+// driver is Nomi alone. The postgres, migrate and jobs runs skip where
+// postgres.scratch() cannot start a server. Every case must pass.
 func TestLibModules(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; builds the sqlite driver's runner; -short")
@@ -145,14 +145,8 @@ func TestLibModules(t *testing.T) {
 	// 10s. scratchTimeout gives those runs room for the start and still
 	// holds every case to a limit.
 	const scratchTimeout = "60s"
-	postgresDir := filepath.Join(root, "lib", "sql", "postgres")
 	t.Run("postgres", func(t *testing.T) {
 		requireScratchPostgres(t)
-		download := exec.Command("go", "mod", "download")
-		download.Dir = postgresDir
-		if out, err := download.CombinedOutput(); err != nil {
-			t.Fatalf("go mod download in lib/sql/postgres: %v\n%s", err, out)
-		}
 		passes(t, root, "test", "--timeout", scratchTimeout, filepath.Join("lib", "sql", "postgres"))
 	})
 	// migrate's tests run each case on SQLite and on postgres.scratch()'s
@@ -180,15 +174,6 @@ func TestLibModules(t *testing.T) {
 	t.Run("storage/minio", func(t *testing.T) {
 		requireMinio(t)
 		passes(t, root, "test", filepath.Join("lib", "storage", "minio"))
-	})
-	t.Run("postgres's Go tests", func(t *testing.T) {
-		requireScratchPostgres(t)
-		cmd := exec.Command("go", "test", "-count=1", "./...")
-		cmd.Dir = postgresDir
-		cmd.Env = os.Environ()
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("go test ./... in lib/sql/postgres: %v\n%s", err, out)
-		}
 	})
 }
 

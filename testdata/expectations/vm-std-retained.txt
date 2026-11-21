@@ -46,8 +46,6 @@ bytes.nomi:Bytes.equal	ran
 bytes.nomi:Bytes.index_of	ran
 bytes.nomi:Bytes.index_of_byte	ran
 bytes.nomi:Bytes.inspect	ran
-bytes.nomi:Bytes.uvarint_at	ran
-bytes.nomi:Bytes.varint_at	ran
 bytes.nomi:Display.to_string for Bytes	ran
 bytes.nomi:bytes.Builder.new default 1	ran
 bytes.nomi:bytes.Bytes.index_of default 3	ran

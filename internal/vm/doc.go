@@ -94,7 +94,8 @@
 //
 //   - A function's tail call to itself (selfTail, exec.go) keeps its window
 //     and moves the operands into the parameters; it neither clears nor
-//     resizes the window and looks nothing up. A function with pending
+//     resizes the window and looks nothing up, however many operands it
+//     moves and whether or not one is a big Int. A function with pending
 //     deferred calls, a boot, a test body and a debug machine take the
 //     general transfer.
 //   - A scalar or string constant whose register nothing else writes is
@@ -141,23 +142,28 @@
 //     register stack's hostadapt.Slots, and each part of the answer from
 //     there into the destination's register, so an Int that fits int64, a
 //     Float, a Bool, a Byte, a String and a Bytes cross without a box, and a
-//     tuple answered into a split destination builds no record. Any other
+//     tuple answered into a split destination builds no record. A
+//     destination that keeps a Maybe, a Result or a tuple whole gets it
+//     built from the parts (hostadapt.Regs.Answer). Any other
 //     crossing's operands go in a scratch slice the activation record keeps
 //     (frame.hostArgs) and clears after the call: a host reads its operands
 //     during the call and keeps none of the slice (a host that keeps a value
 //     keeps the value, not the slice). A debug or profiling machine runs
 //     every crossing boxed, and a debug machine records its operands, so it
 //     takes a fresh slice.
-//   - A crossing answering a Maybe or a Result that every use takes apart
-//     (variant tests, the payload read, `?`) is `opHostM` (maybefuse.go):
+//   - A call answering a Maybe or a Result that every use takes apart
+//     (variant tests, the payload read, `?`) keeps it fused (maybefuse.go):
 //     the payload of a Some or an Ok goes in a register of the payload's
-//     bank, the None or Err record in the result's reference register and
-//     the tag in a word register, and the tests and the read are `opTagIs`
-//     and `opProjM` over them, so a Some or an Ok allocates nothing and
-//     neither does its payload. A crossing fuses when it can answer in
-//     parts: every adapter whose register form carries a Maybe or a Result
-//     with a payload of one part, and Map.get, Vector.get and Vector.set by
-//     fast paths of their own. Vector.set's writes an owned vector in place
+//     bank, or a tuple payload's components each in one, the None or Err
+//     record in the result's reference register and the tag in a word
+//     register, and the tests and the read are `opTagIs` and `opProjM`
+//     over them, so a Some or an Ok allocates nothing and neither does its
+//     payload. A crossing is `opHostM` and fuses when it can answer in
+//     parts: every adapter whose register form carries a Maybe or a Result,
+//     and Map.get, Vector.get and Vector.set by fast paths of their own. A
+//     call of a Nomi function fuses always: its return delivers the parts,
+//     which a callee returning a Some or an Ok of a tuple it builds returns
+//     with `opRetP` (tuplesplit.go), building neither. Vector.set's writes an owned vector in place
 //     as opHost's in-place form does, so `Vector.set(v, i, x)!` on an owned
 //     vector allocates nothing. The fast paths read the vector and index,
 //     or the map and a scalar key, from their registers: an Int key of any
@@ -188,8 +194,8 @@
 // instead of the fast path, so the debugger records it and the profiler
 // samples at its return.
 //
-// TestOpCosts_* (opcosts_test.go), TestMaybeFuse_*, TestHostSlots_* and
-// TestTupleSplit_* count each path's allocations.
+// TestOpCosts_* (opcosts_test.go), TestMaybeFuse_*, TestMaybeTuple_*,
+// TestHostSlots_* and TestTupleSplit_* count each path's allocations.
 //
 // The construction handler (makeValue) runs a cons, a list or vector
 // literal, a range, and a Map or Set literal. Only the last hashes, through

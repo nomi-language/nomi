@@ -4,30 +4,39 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/rt"
 )
 
-// A fused Maybe: a crossing that answers a Maybe or a Result whose every
-// use takes it apart at once, `case Map.get(m, k)` with `Some(v)` and `None`
-// arms, `Vector.get(v, i)?` or `case String.to_int(s)`. The compiler keeps
-// the value as registers instead of a record: the payload of a Some or an
-// Ok in a register of the payload's bank (a word for an Int, a string for a
-// Bytes; the temporary's own reference register for a payload kept boxed),
-// the record a None or an Err is in the temporary's own reference register,
+// A fused Maybe: a call that answers a Maybe or a Result whose every use
+// takes it apart at once, `case Map.get(m, k)` with `Some(v)` and `None`
+// arms, `Vector.get(v, i)?`, `case String.to_int(s)` or `(v, next) =
+// parse(data, i)!`. The compiler keeps the value as registers instead of a
+// record: the payload of a Some or an Ok in a register of the payload's
+// bank (a word for an Int, a string for a Bytes; the temporary's own
+// reference register for a payload kept boxed), or a register for each
+// component of a tuple payload, as a split tuple's (tuplesplit.go), the
+// record a None or an Err is in the temporary's own reference register,
 // and a word register holding 1 for a Some or an Ok and 0 otherwise. The
 // variant tests read the word (opTagIs), the payload read moves the
-// payload's register (opProjM), and `?` leaves only on a 0 (opTryM). A Some
-// or an Ok is then no allocation at all, and neither is its payload.
+// payload's register (opProjM), or a tuple payload's components into a
+// split tuple's (opTryM's test, then moves), and `?` leaves only on a 0
+// (opTryM). A Some or an Ok is then no allocation at all, and neither is
+// its payload.
 //
 // A crossing fuses when it can answer in parts: Map.get, Vector.get and
 // Vector.set by their fast paths below, and every adapter whose register
-// form carries a Maybe or a Result with a payload of one part
-// (hostadapt.Regs.Carries, which internal/hostgen writes for every such
-// binding): its operands are read from their registers and its payload
-// written to the payload's register (hostslots.go), so `Bytes.get(data,
-// i)` or `Bytes.uint32_be_at(data, i)` in a loop boxes nothing. A crossing
-// with neither keeps its record, which fusing would only take apart.
+// form carries a Maybe or a Result (hostadapt.Regs.Carries, which
+// internal/hostgen writes for every such binding): its operands are read
+// from their registers and its payload's parts written to the payload's
+// registers (hostslots.go), so `Bytes.get(data, i)` or
+// `Bytes.uvarint_at(data, i)` in a loop boxes nothing. A crossing with
+// neither keeps its record, which fusing would only take apart. A call of a
+// Nomi function always fuses: its return delivers into the registers
+// (deliverParts), in parts when the callee returns a Some or an Ok of a
+// tuple so (wrappedReturns), and otherwise out of the record it returns
+// (takeApart), a scalar payload read from its field unboxed.
 //
 // A use the fused form cannot answer (a return of the value, a call that
 // takes it, a copy, a test of another enum) keeps the record: the compiler
@@ -69,7 +78,7 @@ func (m *Machine) fastPathOf(name string) fastMaybe {
 	if intr := m.hosts[name].fn; intr != nil {
 		return fusedIntrinsics[name]
 	}
-	if r, err := m.adapterRegs(name); err == nil && r != nil && r.Carries && len(r.Out) <= 1 {
+	if r, err := m.adapterRegs(name); err == nil && r != nil && r.Carries {
 		return fastRegs
 	}
 	return fastNone
@@ -85,18 +94,24 @@ func carriesParts(ty *ir.ValType) bool {
 	return name == maybeDesc.Name || name == resultDesc.Name
 }
 
-// fuseMaybes picks the crossings whose Maybe the function keeps in registers
+// fuseMaybes picks the calls whose Maybe the function keeps in registers
 // (valueGroups, whose uses are the variant tests, the payload reads and `?`)
 // and gives each a word register for its tag. It runs after
 // assignRegisters, so the tags take the registers after every temporary's.
+// A crossing fuses when it can answer in parts; a call of a Nomi function
+// always does, since its return delivers into the registers (deliverParts):
+// in parts when the callee returns its Some or Ok of a tuple so
+// (wrappedReturns), else taken out of the record it returns.
 func (cp *compiler) fuseMaybes() {
 	root, groups := cp.valueGroups(func(in ir.Instr) bool {
 		call, isCall := in.(*ir.Call)
 		if !isCall || !carriesParts(cp.typeOf(call.Dst())) {
 			return false
 		}
-		site, _, crosses := cp.hostSite(call)
-		return crosses && cp.m.fastPathOf(site.Callee().Name()) != fastNone
+		if site, _, crosses := cp.hostSite(call); crosses {
+			return cp.m.fastPathOf(site.Callee().Name()) != fastNone
+		}
+		return call.Form() == ir.CalleeDirect
 	}, func(in ir.Instr) ir.Temp {
 		switch n := in.(type) {
 		case *ir.Match:
@@ -116,7 +131,8 @@ func (cp *compiler) fuseMaybes() {
 		return
 	}
 	// A payload every read lands in one word or string register's bank
-	// gets a register of that bank; any other stays boxed in the group's
+	// gets a register of that bank, and a tuple payload a register for each
+	// component, as a split tuple's; any other stays boxed in the group's
 	// own reference register.
 	ptypes := map[ir.Temp]*ir.ValType{}
 	plain := map[ir.Temp]bool{}
@@ -131,6 +147,11 @@ func (cp *compiler) fuseMaybes() {
 				continue
 			}
 			ty := cp.typeOf(p.Dst())
+			if ct := carriedType(cp.typeOf(g)); ct != nil && (classOf(ct) != classOf(ty) || ct.Kind() != ty.Kind()) {
+				// An Err's payload read, which runs its handler over the
+				// record (opProjM).
+				continue
+			}
 			if prev, seen := ptypes[g]; seen && (classOf(prev) != classOf(ty) || prev.Kind() != ty.Kind()) {
 				plain[g] = true
 			}
@@ -150,6 +171,12 @@ func (cp *compiler) fuseMaybes() {
 			case bankS:
 				p.payload, p.ptype = mkLoc(bankS, cp.c.nS), pt
 				cp.c.nS++
+			default:
+				if pt.Kind() == ir.KindTuple && pt.NumElems() > 0 && pt.NumElems() <= hostadapt.MaxSlots {
+					if p.desc = descOfType(pt); p.desc != nil {
+						p.types, p.parts = cp.partRegisters(pt)
+					}
+				}
 			}
 		}
 		packs[g] = p
@@ -161,10 +188,52 @@ func (cp *compiler) fuseMaybes() {
 	}
 }
 
+// takeApart writes the Maybe or Result record v into fused temporary t: a
+// Some's or an Ok's payload into its payload's registers, else the record
+// itself.
+func (fr *frame) takeApart(t ir.Temp, tag int, v any) {
+	r, ok := enumRecord(v)
+	if !ok || (!isEnum(r, maybeDesc.Name) && !isEnum(r, resultDesc.Name)) || (variantName(r) != "Some" && variantName(r) != "Ok") {
+		fr.setNone(t, tag, v)
+		return
+	}
+	// A Some's or an Ok's payload field, read into the payload's register
+	// as the field holds it, so a scalar payload is never boxed.
+	p, vd := &fr.c.packed[t], r.Variant()
+	if vd.Shape == rt.VariantPositional && len(vd.Fields) == 1 && p.parts == nil {
+		f := &vd.Fields[0]
+		switch {
+		case p.payload.bank() == bankW && f.Type.Bank() == rt.BankWord && f.Type == slotOf(p.ptype):
+			var big any
+			if b := r.BigSlot(f.Slot); b != nil {
+				big = b
+			}
+			fr.stk.setWord(fr.wb+p.payload.reg(), r.W[f.Slot], big)
+			fr.stk.w[fr.wb+tag] = 1
+			return
+		case p.payload.bank() == bankS && f.Type.Bank() == rt.BankStr:
+			fr.stk.s[fr.sb+p.payload.reg()] = r.S[f.Slot]
+			fr.stk.w[fr.wb+tag] = 1
+			return
+		}
+	}
+	if payload, isSome := carriedPayload(v); isSome {
+		fr.setPayload(t, tag, payload)
+		return
+	}
+	fr.setNone(t, tag, v)
+}
+
 // setPayload writes a fused crossing's Some or Ok payload v, boxed, into
-// the payload's register of fused temporary t, and its tag 1.
+// the payload's register of fused temporary t, or a tuple payload's parts,
+// and its tag 1.
 func (fr *frame) setPayload(t ir.Temp, tag int, v any) {
 	p := &fr.c.packed[t]
+	if p.parts != nil {
+		fr.unpack(t, v)
+		fr.stk.w[fr.wb+tag] = 1
+		return
+	}
 	switch p.payload.bank() {
 	case bankW:
 		w, big, ok := unboxWord(v)
@@ -194,6 +263,20 @@ func (fr *frame) setNone(t ir.Temp, tag int, v any) {
 		v = noneValue
 	}
 	fr.stk.r[fr.rb+fr.c.locs[t].reg()], fr.stk.w[fr.wb+tag] = v, 0
+}
+
+// carriedType is the payload type of the Some or the Ok of Maybe or Result
+// type ty, or nil when its layout does not say.
+func carriedType(ty *ir.ValType) *ir.ValType {
+	if ty == nil || ty.Layout() == nil {
+		return nil
+	}
+	for _, v := range ty.Layout().Variants {
+		if (v.Name == "Some" || v.Name == "Ok") && len(v.Fields) == 1 {
+			return v.Fields[0].Type
+		}
+	}
+	return nil
 }
 
 // fusedMatch reports whether n is a variant test a fused Maybe or Result
@@ -318,18 +401,17 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, tag int) error {
 			break
 		}
 		sl := &stk.slots
+		out, p := h.regs.Out, &fr.c.packed[h.dst]
 		switch {
 		case !carried:
 			fr.setNone(h.dst, tag, sl.R[0])
-		case len(h.regs.Out) == 0:
-			fr.setPayload(h.dst, tag, rt.Unit{})
+		case len(out) == 1 && fr.setLoc(p.payload, out[0], sl.W[0], sl.Big[0], sl.S[0], sl.R[0]):
+			stk.w[fr.wb+tag] = 1
+		case len(out) > 1 && len(p.parts) == len(out) && fr.setParts(p.parts, out, sl):
+			// A tuple payload's components, each into its part's register.
+			stk.w[fr.wb+tag] = 1
 		default:
-			st := h.regs.Out[0]
-			if p := &fr.c.packed[h.dst]; fr.setLoc(p.payload, st, sl.W[0], sl.Big[0], sl.S[0], sl.R[0]) {
-				stk.w[fr.wb+tag] = 1
-			} else {
-				fr.setPayload(h.dst, tag, slotValue(st, sl.W[0], sl.Big[0], sl.S[0], sl.R[0]))
-			}
+			fr.setPayload(h.dst, tag, h.regs.Payload(sl))
 		}
 		fr.clearSlots(h)
 		return nil
@@ -380,12 +462,23 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, tag int) error {
 	if err != nil {
 		return err
 	}
-	if payload, isSome := carriedPayload(v); isSome {
-		fr.setPayload(h.dst, tag, payload)
-	} else {
-		fr.stk.r[fr.rb+fr.c.locs[h.dst].reg()], stk.w[fr.wb+tag] = v, 0
-	}
+	fr.takeApart(h.dst, tag, v)
 	return nil
+}
+
+// setParts writes the answer's parts in slots sl, of slot types out, into
+// registers ls, and reports whether every register holds its part as its
+// slot does. A register that does not leaves the rest unwritten.
+func (fr *frame) setParts(ls []loc, out []rt.SlotType, sl *hostadapt.Slots) bool {
+	for i, l := range ls {
+		if !bankHolds(l.bank(), out[i]) {
+			return false
+		}
+	}
+	for i, l := range ls {
+		fr.setLoc(l, out[i], sl.W[i], sl.Big[i], sl.S[i], sl.R[i])
+	}
+	return true
 }
 
 // vectorSetM is Vector.set's fast path: the vector and the index from their

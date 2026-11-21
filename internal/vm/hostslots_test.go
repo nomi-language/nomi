@@ -30,8 +30,8 @@ func TestHostSlots_ACrossingAllocatesNothing(t *testing.T) {
 		{"Bytes and Int to a fused Maybe<Int>, case", "case Bytes.uint64_le_at(data, 990 + n %% 8)\n            Some(x) -> x %% 7\n            None -> 0\n        end", 0, ""},
 		{"Bytes and Int to a fused Maybe<Byte>", "Byte.to_int(Bytes.get(data, 1000 + n %% 4)!)", 0, ""},
 		{"a search to a fused Maybe<Int>", "Bytes.index_of(data, needle, n %% 900)!", 0, ""},
-		{"a tuple into a split destination", "Bytes.uvarint_at(data, 1000 + n %% 4)!.first", 2,
-			"uvarint_at's own Some((value, next)), a tuple and a Some; uvarint_raw's tuple splits"},
+		{"a fused Maybe of a tuple, its parts into a split destination", "Bytes.uvarint_at(data, 1000 + n %% 4)!.first", 0, ""},
+		{"a fused Maybe of a tuple, case", "case Bytes.varint_at(data, 990 + n %% 8)\n            Some((v, next)) -> v + next\n            None -> 0\n        end", 0, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := `import std::io

@@ -69,7 +69,7 @@ func (bl *irScalarBuilder) declaredOnceValue(at ast.Node, ref *analysis.Symbol) 
 		}
 		return bl.siblingOnceValue(at, site.unit, g.reg.gens[site.unit].oncesByDecl[ob])
 	}
-	if !d.lowerable() || !irOnceKind(d.k) {
+	if !d.lowerable() {
 		g.dc.declineOnceRead(d)
 		return no()
 	}
@@ -118,7 +118,7 @@ func (bl *irScalarBuilder) siblingOnceValue(at ast.Node, to int, d *onceDef) (ir
 	if d == nil {
 		return ir.NoTemp, kindInvalid, false, false
 	}
-	if !d.lowerable() || !irOnceKind(d.k) {
+	if !d.lowerable() {
 		bl.g.dc.declineOnceRead(d)
 		return ir.NoTemp, kindInvalid, false, false
 	}
@@ -137,10 +137,7 @@ func (bl *irScalarBuilder) siblingOnceValue(at ast.Node, to int, d *onceDef) (ir
 // declared without a type the builder can represent, so a host blames the
 // `once` rather than the name that reads it.
 func (dc *declineCensus) declineOnceRead(d *onceDef) {
-	why := d.why
-	if why == "" {
-		why = "a once of a kind outside the domain: " + d.k.nomi()
-	}
+	why := d.whyNot()
 	dc.noteOnce("a read of `once "+d.nomi+"`, which cannot lower: "+why, "once "+d.nomi)
 }
 
@@ -159,7 +156,8 @@ func (g *gen) irOnceCellLower(decl *ast.OnceBinding, k kind, sym *ir.Symbol, nam
 		}
 	}()
 	// The binding's declared or checked type, projected: its callers ask
-	// the declaration's lowerability first, and irOnceKind is the call
+	// the declaration's lowerability first, which holds a user binding's
+	// kind to irOnceKind (onceDef.whyNot), and irOnceKind is the call
 	// operands.
 	irHeldOperand(k, "a `once` binding")
 	body := decl.Value

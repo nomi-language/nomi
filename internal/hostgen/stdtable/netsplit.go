@@ -85,13 +85,11 @@ func splitNetwork(src []byte) (Files, error) {
 			return nil, fmt.Errorf("stdtable: a declaration other than an adapter method calls %s at %s", netAlias, fset.Position(d.Pos()))
 		}
 		moved = append(moved, d)
-		if !isRegForm(fd) {
-			movedFns[fd.Name.Name] = true
-		}
+		movedFns[fd.Name.Name] = true
 	}
 	names := networkNames(f, movedFns)
 	if len(names) != len(movedFns) {
-		return nil, fmt.Errorf("stdtable: %d network adapters, but Bind names %d of them", len(movedFns), len(names))
+		return nil, fmt.Errorf("stdtable: %d network adapters, but Bind and its rows name %d of them", len(movedFns), len(names))
 	}
 
 	header := leadingComment(src)
@@ -143,29 +141,50 @@ func callsPackage(d ast.Decl, alias string) bool {
 	return found
 }
 
-// networkNames is the crossing names Bind maps to a method in fns, sorted.
+// networkNames is the crossing names that land on a method in fns,
+// sorted: a boxed adapter Bind puts in its table (`funcs["name"] =
+// b.fnN`), or a register form a row lists (`{Key: "name", Fn:
+// (*bound).fnNRegs, ...}`).
 func networkNames(f *ast.File, fns map[string]bool) []string {
 	var out []string
-	for _, d := range f.Decls {
-		fd, ok := d.(*ast.FuncDecl)
-		if !ok || fd.Name.Name != "Bind" || fd.Recv != nil {
-			continue
+	add := func(key ast.Expr, method *ast.SelectorExpr) {
+		lit, isLit := key.(*ast.BasicLit)
+		if !isLit || method == nil || !fns[method.Sel.Name] {
+			return
 		}
-		ast.Inspect(fd, func(n ast.Node) bool {
-			kv, ok := n.(*ast.KeyValueExpr)
-			if !ok {
-				return true
+		if name, err := strconv.Unquote(lit.Value); err == nil {
+			out = append(out, name)
+		}
+	}
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			if ix, ok := n.Lhs[0].(*ast.IndexExpr); ok && len(n.Rhs) == 1 {
+				sel, _ := n.Rhs[0].(*ast.SelectorExpr)
+				add(ix.Index, sel)
 			}
-			sel, ok := kv.Value.(*ast.SelectorExpr)
-			lit, isLit := kv.Key.(*ast.BasicLit)
-			if ok && isLit && fns[sel.Sel.Name] {
-				if name, err := strconv.Unquote(lit.Value); err == nil {
-					out = append(out, name)
+		case *ast.CompositeLit:
+			var key ast.Expr
+			var fn *ast.SelectorExpr
+			for _, e := range n.Elts {
+				kv, ok := e.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				switch id, _ := kv.Key.(*ast.Ident); {
+				case id == nil:
+				case id.Name == "Key":
+					key = kv.Value
+				case id.Name == "Fn":
+					fn, _ = kv.Value.(*ast.SelectorExpr)
 				}
 			}
-			return true
-		})
-	}
+			if key != nil {
+				add(key, fn)
+			}
+		}
+		return true
+	})
 	sort.Strings(out)
 	return out
 }
@@ -359,7 +378,7 @@ func stubFile(fset *token.FileSet, header, pkg string, moved []ast.Decl) ([]byte
 
 // isRegForm reports whether fd is an adapter's register form
 // (hostadapt.RegFunc), which answers a bool where the adapter answers an
-// rt.Value. Bind hands it to Env.AddRegs rather than naming it in its table.
+// rt.Value. A row lists it rather than Bind's table.
 func isRegForm(fd *ast.FuncDecl) bool {
 	if fd.Type.Results == nil || len(fd.Type.Results.List) == 0 {
 		return false
