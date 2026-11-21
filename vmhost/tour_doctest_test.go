@@ -393,8 +393,8 @@ const tourModulesShownEnv = "NOMI_TOUR_MODULES_SHOWN"
 // runTourModuleBlocks runs the blocks named, each of which imports a tour
 // module, in a test binary of this package that links the modules' Go: built
 // with the nomi_tourmodules tag in the tourgo.GoWork workspace, where
-// linked_modules_gen.go compiles over each module's native Go side (the
-// sqlite driver over modernc.org/sqlite). This binary cannot link them,
+// linked_modules_gen.go compiles over each module's native Go side. This
+// binary cannot link them,
 // since the compiler's go.mod requires no tour module. The child runs
 // TestTourDoctests over only those blocks, with the same checks, and fails
 // as they fail; under a regeneration it writes what each shows, which this

@@ -170,7 +170,7 @@ func NewProgramInterfaces(sp *SourceProgram) *ProgramInterfaces {
 		pi.paths[key] = fa.FilePath
 	}
 	for key, fi := range ifaces {
-		pi.imports[key] = pi.projectKeys(importsOf(fi.Nodes))
+		pi.imports[key] = pi.projectKeys(key, importsOf(fi.Nodes))
 	}
 	pi.diags = programDeclDiags(sp)
 	return pi
@@ -261,7 +261,7 @@ func (pi *ProgramInterfaces) AddFile(key, path string) bool {
 	fi := ExtractInterface(key, path, nodes)
 	pi.encoded[key] = fi.Encode()
 	pi.paths[key] = path
-	pi.imports[key] = pi.projectKeys(importsOf(fi.Nodes))
+	pi.imports[key] = pi.projectKeys(key, importsOf(fi.Nodes))
 	delete(pi.headers, key)
 	return true
 }
@@ -325,20 +325,17 @@ func (pi *ProgramInterfaces) Keys() []string {
 	return keys
 }
 
-// projectKeys answers the module keys of the program's files that paths
-// name, as discovery classifies an import, in order and without repeats.
-func (pi *ProgramInterfaces) projectKeys(paths [][]string) []string {
+// projectKeys answers the module keys of the program's files that paths,
+// the imports of the file keyed from, name, as discovery classifies an
+// import (ModuleIndex.target), in order and without repeats.
+func (pi *ProgramInterfaces) projectKeys(from string, paths [][]string) []string {
 	var keys []string
+	in := pi.index.moduleOfKey(from)
 	for _, mp := range paths {
 		if len(mp) == 0 {
 			continue
 		}
-		key := ""
-		if rest, self := SelfNameImport(mp, pi.manifestName); self {
-			key = strings.Join(rest, "/")
-		} else {
-			key = strings.Join(ShortNameImport(mp, pi.index, pi.manifestName), "/")
-		}
+		key := pi.index.target(in, pi.manifestName, pi.index.Own, mp).key
 		if _, ok := pi.encoded[key]; ok && !slices.Contains(keys, key) {
 			keys = append(keys, key)
 		}
@@ -365,7 +362,7 @@ func (pi *ProgramInterfaces) source(key string) []ast.Node {
 // project files F imports, and theirs, F excluded.
 func (pi *ProgramInterfaces) closure(key string) map[string]bool {
 	seen := map[string]bool{}
-	queue := pi.projectKeys(importsOf(pi.source(key)))
+	queue := pi.projectKeys(key, importsOf(pi.source(key)))
 	for len(queue) > 0 {
 		k := queue[0]
 		queue = queue[1:]

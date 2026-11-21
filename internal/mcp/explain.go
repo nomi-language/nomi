@@ -33,7 +33,7 @@ var explanations = map[string]string{
 		"modules whose effects that module's files may have within `std`; an empty entry allows no effects, and `entries_required = true` under " +
 		"`[effects.self]` makes every module the program loads have one. `[effects.deps]` holds the calls written in the " +
 		"files of every module the project depends on: `std` is the most effects any dependency may have, with `std_in_tests` for the " +
-		"tests, `go` and `go_in_tests` list the dependencies whose Go may run, by module path as go.mod writes it, and under " +
+		"tests, `go` and `go_in_tests` list the dependencies whose Go may run, by their names in `[dependencies]`, and under " +
 		"`[effects.deps.modules]` a dependency's entry lists the effects its own files may have. `entries_required = true` " +
 		"makes every dependency have an entry, or an `[effects.self]` in its own nomi.toml. A table the project leaves out holds " +
 		"nothing. A dependency whose own nomi.toml has an `[effects.self]` is held to it too; a call over it is " +

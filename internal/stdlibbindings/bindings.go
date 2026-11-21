@@ -603,9 +603,10 @@ func RtFuncs() []Binding {
 		{Name: "io.memory_writer", Fn: rt.WriterToMemory, World: Inside},
 		{Name: "io.collected", Fn: rt.WriterCollected, World: Inside, Held: true},
 		// An embedded file is read from the program itself, which every
-		// target has: no class.
-		{Name: "embed/host.read", Fn: rt.EmbeddedRead, World: Inside},
-		{Name: "embed/host.sum", Fn: rt.EmbeddedSum, World: Inside},
+		// target has: no class. It is read through the handle the program's
+		// Files value holds, made by an embed declaration, which is no call.
+		{Name: "embed/host.read", Fn: rt.EmbeddedRead, World: Inside, Held: true},
+		{Name: "embed/host.sum", Fn: rt.EmbeddedSum, World: Inside, Held: true},
 		{Name: "fs/host.read", Fn: stdio.Read, Class: ClassFiles, World: Outside},
 		{Name: "fs/host.read_text", Fn: stdio.ReadText, Class: ClassFiles, World: Outside},
 		{Name: "fs/host.write", Fn: stdio.Write, Class: ClassFiles, World: Outside},
@@ -831,6 +832,7 @@ func RtFuncs() []Binding {
 		{Name: "wasm/host.run", Fn: stdwasm.Run, Pure: true, Unbounded: true},
 		{Name: "wasm/host.instantiate", Fn: stdwasm.Instantiate, World: Inside},
 		{Name: "wasm/host.call", Fn: stdwasm.Call, World: Inside, Held: true},
+		{Name: "wasm/host.run_on", Fn: stdwasm.RunOn, World: Inside, Held: true},
 		{Name: "wasm/host.read", Fn: stdwasm.Read, World: Inside, Held: true},
 		{Name: "wasm/host.write", Fn: stdwasm.Write, World: Inside, Held: true},
 		{Name: "wasm/host.size", Fn: stdwasm.Size, World: Inside, Held: true},

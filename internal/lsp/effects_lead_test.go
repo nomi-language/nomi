@@ -23,12 +23,10 @@ func TestEffectLead_MarksTheProjectsCalls(t *testing.T) {
 	}
 	main := "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"a.txt\"))\n    io.print(rules.load(\"b.txt\"))\nend\n"
 	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n\n" +
-		"[effects.deps]\n\n[effects.deps.modules]\n\"example.com/pricing\" = []\n"
+		"[effects.deps]\n\n[effects.deps.modules]\n\"pricing\" = []\n"
 	dir := writeProject(t, map[string]string{
-		"app/go.mod":         "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"app/nomi.toml":      manifest,
+		"app/nomi.toml":      manifest + "\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi":      main,
-		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	})
@@ -38,8 +36,8 @@ func TestEffectLead_MarksTheProjectsCalls(t *testing.T) {
 	if len(diags) != 2 {
 		t.Fatalf("lowering diagnostics %s; want one at each call of load", renderDiagnostics(diags))
 	}
-	head := "your code has the effect std::fs in example.com/pricing here: `main` calls `load`\n" +
-		"example.com/pricing has the effect std::fs, and its entry under [effects.deps.modules] allows it no effects\n"
+	head := "your code has the effect std::fs in pricing here: `main` calls `load`\n" +
+		"pricing has the effect std::fs, and its entry under [effects.deps.modules] allows it no effects\n"
 	rules := fileuri.FromPath(filepath.Join(dir, "pricing", "rules.nomi"))
 	for i, d := range diags {
 		line := uint32(6 + i)

@@ -685,7 +685,7 @@ func (s *Server) moduleKeyToURI(key, openDocURI string) protocol.DocumentUri {
 		return protocol.DocumentUri(s.stdFileURI(strings.TrimPrefix(key, "std/")))
 	default:
 		root := s.docs.FindProjectRoot(uriToPath(openDocURI))
-		if path, ok := analysis.ImportFile(root, strings.Split(key, "/")); ok {
+		if path, ok := analysis.FileOfKey(root, key); ok {
 			return protocol.DocumentUri(pathToURI(path))
 		}
 		absPath := filepath.Join(root, filepath.FromSlash(key)) + ".nomi"

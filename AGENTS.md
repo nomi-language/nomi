@@ -41,7 +41,7 @@ The repository root is the compiler's Go module,
 | `hostadapt/` | Support package that generated FFI wrappers import. |
 | `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (Go FFI wrapper and runner builds), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `artifactcache` (what the compiler builds once and reads back: the std bundle), `std*` (Go-backed stdlib adapters), `websocket` (the WebSocket protocol under std/websocket), `mf2` (MessageFormat 2) and `catalog` (phrase catalogs), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. A module that helps test another is nested in that module's directory: `std/fs/testing.nomi` is `std::fs::testing`. |
-| `lib/` | First-party Nomi modules outside std, each its own nested Go module with its own `go.mod` and `nomi.toml`: `lib/sql/sqlite` (the SQLite driver), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP, over golang.org/x/image), `lib/jobs/postgres` (std/jobs's queue in a Postgres table), `lib/jobs/examples/notify`, `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). The compiler's module neither contains nor requires them. |
+| `lib/` | First-party Nomi modules outside std, each its own nested Go module with its own `go.mod` and `nomi.toml`: `lib/sql/sqlite` (the SQLite driver: SQLite compiled to WebAssembly in the module, run by std::wasm, its file layer in Nomi over std::fs), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP, over golang.org/x/image), `lib/jobs/postgres` (std/jobs's queue in a Postgres table), `lib/jobs/examples/notify`, `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). The compiler's module neither contains nor requires them. |
 | `librunners/` | A nested Go module requiring the compiler and the `lib/` modules with `go` bindings by directory, holding the main packages of the prebuilt `nomi-lib` (their FFI wrapper) and `nomi-vm-lib` (their runner) a release ships in its lib archives. `go run ./internal/ffirun/libgen` generates them; rerun it after changing a lib/ module's `go` bindings or the FFI wrapper template (`TestLibModules` fails until you do). |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
 | `docs/` | The spec, style guide, cheat sheet, tooling reference, feature status, roadmap and install guide. |
@@ -129,7 +129,8 @@ the same in the background. Details:
 - **Embedding, Go FFI and modules.** `vmhost` is the public Go API that the
   CLI, REPL, tour wasm and FFI wrapper use. `internal/ffirun` builds a cached
   Go wrapper for `go` bindings; `internal/modcache` and `internal/modfetch`
-  find and fetch dependencies with no `go` command. Details:
+  find the dependencies each `nomi.toml` names and fetch and lock them in
+  `nomi.lock`, with no `go` command. Details:
   [embedding](vmhost/doc.go),
   [Go FFI](internal/ffirun/doc.go),
   [modules](internal/modcache/doc.go).
@@ -805,8 +806,16 @@ the doctest:
   and its note's match together.
 
 A block runs on an in-memory file system. A `// FILE:` section that is not
-Nomi source or `nomi.toml` is a data file the block starts with; one named
-`go.mod` makes the block a project of modules. A block's entry is its first
+Nomi source or `nomi.toml` is a data file the block starts with. A file
+that is not text is a section marked `// FILE: <path> (base64)`, whose
+lines hold its bytes in standard base64; the editor shows its tab as one
+read-only line with its size, and `read-only:` and the data-file rules
+apply to it as to any data file. The generated sections of a tour module
+carry the files its `embed` declarations name this way. A
+`nomi.toml` section in a directory under the block's root, or a root
+`nomi.toml` with a `[dependencies]` table, makes the block a project of
+modules; with no root `nomi.toml` and a `nomi.toml` in two or more
+top-level directories, it is a block of sibling projects. A block's entry is its first
 file with a `fn main`, else its first Nomi file that declares tests, else
 its first Nomi file. After editing a block's `go` bindings or Go file, or
 the Nomi or Go side of a `lib/` module the tour links (`tourgo.Modules`),
@@ -815,8 +824,7 @@ run `go generate ./internal/tourgo`; `TestGeneratedFileIsCurrent`
 does not build. `TestTourDoctests` runs and regenerates a block that
 imports a linked module too, in a second test binary it builds with the
 `nomi_tourmodules` tag in `internal/tourgo/tour.work`, which links the
-module's Go (a few seconds more; the first build on a machine compiles
-modernc.org/sqlite). How blocks of modules, sibling projects, Go
+module's Go (a few seconds more). How blocks of modules, sibling projects, Go
 bindings and the linked modules run is in the
 [`internal/tourgo` package doc](internal/tourgo/doc.go); the live editor's
 layout is in [`tour/README.md`](tour/README.md).

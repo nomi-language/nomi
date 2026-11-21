@@ -17,13 +17,13 @@ func TestManifest_UnknownKeysAreErrors(t *testing.T) {
 		{"a misspelled table", "[module]\nname = \"app\"\n\n[i18m]\nlocales = [\"en\"]\n",
 			"m.toml:4: nomi.toml has no [i18m] table; did you mean [i18n]?"},
 		{"a table far from every other", "[module]\nname = \"app\"\n[bogus]\nx = 1\n",
-			"m.toml:3: nomi.toml has no [bogus] table; its tables are [effects], [i18n], [module], [money]"},
+			"m.toml:3: nomi.toml has no [bogus] table; its tables are [dependencies], [effects], [i18n], [module], [money]"},
 		{"a key outside every table", "top = 1\n[module]\nname = \"app\"\n",
-			"m.toml:1: nomi.toml has no top-level key `top`; every key is in a table ([effects], [i18n], [module], [money])"},
+			"m.toml:1: nomi.toml has no top-level key `top`; every key is in a table ([dependencies], [effects], [i18n], [module], [money])"},
 		{"a key far from every other", "[module]\nname = \"app\"\nwhatever = true\n",
-			"m.toml:3: [module] has no key `whatever`; its keys are `name`, `entry_points`"},
+			"m.toml:3: [module] has no key `whatever`; its keys are `name`, `path`, `entry_points`"},
 		{"a dotted key", "[module]\nname = \"app\"\ni18n.localez = [\"en\"]\n",
-			"m.toml:3: [module] has no key `i18n`; its keys are `name`, `entry_points`"},
+			"m.toml:3: [module] has no key `i18n`; its keys are `name`, `path`, `entry_points`"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -178,13 +178,13 @@ func TestManifest_EffectEntryForms(t *testing.T) {
 		{"an empty key in the project's entries", "[effects.self.modules]\n\"\" = []\n",
 			"m.toml:5: [effects.self.modules] has an empty key; write a module as the project's own code imports it, such as \"pricing\""},
 		{"an empty key in the dependencies' entries", "[effects.deps.modules]\n\"\" = []\n",
-			"m.toml:5: [effects.deps.modules] has an empty key; write a module's path as go.mod requires it"},
+			"m.toml:5: [effects.deps.modules] has an empty key; write a dependency's name as [dependencies] names it"},
 		{"a Go package in go", "[effects.deps]\ngo = [\"go:example.com/pg\"]\n",
-			"m.toml:5: [effects.deps] go: \"go:example.com/pg\" names a Go package; name the module that binds it, as go.mod writes it, such as \"example.com/pg\""},
+			"m.toml:5: [effects.deps] go: \"go:example.com/pg\" names a Go package; name the dependency that binds it, as [dependencies] names it, such as \"pg\""},
 		{"a std module in go_in_tests", "[effects.deps]\ngo_in_tests = [\"std::fs\"]\n",
-			"m.toml:5: [effects.deps] go_in_tests: \"std::fs\" is a std module, which a list of std names holds; this list names modules, such as \"example.com/pg\""},
+			"m.toml:5: [effects.deps] go_in_tests: \"std::fs\" is a std module, which a list of std names holds; this list names dependencies, such as \"pg\""},
 		{"an empty module path", "[effects.deps]\ngo = [\"\"]\n",
-			"m.toml:5: [effects.deps] go: \"\" is not a module path; write one as go.mod writes it, such as \"example.com/pg\""},
+			"m.toml:5: [effects.deps] go: \"\" is not a dependency's name; write one as [dependencies] names it, such as \"pg\""},
 		{"twice", "[effects.self]\nstd = [\"std::io\", \"std::io\"]\n",
 			"m.toml:5: [effects.self] std lists std::io twice"},
 		{"a module twice", "[effects.deps]\ngo = [\"example.com/pg\", \"example.com/pg\"]\n",
@@ -233,16 +233,16 @@ func TestManifest_EffectEntryForms(t *testing.T) {
 	}
 }
 
-// A top-level table named for the module itself or a module it requires
-// belongs to that module's tools, which read it; any other is an error.
+// A top-level table named for the module itself or a module it needs
+// belongs to that module's tools, which read it under the module's own
+// [module].name, whatever the project names the module; any other is an
+// error.
 func TestManifest_ARequiredModulesTableIsItsTools(t *testing.T) {
 	root := t.TempDir()
 	app := filepath.Join(root, "app")
 	kit := filepath.Join(root, "kit")
 	for path, text := range map[string]string{
-		filepath.Join(app, "go.mod"):    "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/kit v0.0.0\n\nreplace example.com/kit => ../kit\n",
-		filepath.Join(app, "nomi.toml"): "[module]\nname = \"app\"\n\n[kit.database.main]\ndialect = \"sqlite\"\n\n[app]\nanything = 1\n",
-		filepath.Join(kit, "go.mod"):    "module example.com/kit\n\ngo 1.27.0\n",
+		filepath.Join(app, "nomi.toml"): "[module]\nname = \"app\"\n\n[dependencies]\ntools = { dir = \"../kit\" }\n\n[kit.database.main]\ndialect = \"sqlite\"\n\n[app]\nanything = 1\n",
 		filepath.Join(kit, "nomi.toml"): "[module]\nname = \"kit\"\n",
 	} {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -257,7 +257,7 @@ func TestManifest_ARequiredModulesTableIsItsTools(t *testing.T) {
 	}
 	writeManifestFile(t, app, "nomi.toml", "[module]\nname = \"app\"\n\n[kitt.database.main]\ndialect = \"sqlite\"\n")
 	_, err := LoadManifest(app)
-	want := filepath.Join(app, "nomi.toml") + ":4: nomi.toml has no [kitt] table; its tables are [effects], [i18n], [module], [money]"
+	want := filepath.Join(app, "nomi.toml") + ":4: nomi.toml has no [kitt] table; its tables are [dependencies], [effects], [i18n], [module], [money]"
 	if err == nil || err.Error() != want {
 		t.Errorf("error: %v\nwant: %s", err, want)
 	}

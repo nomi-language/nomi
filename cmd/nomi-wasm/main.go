@@ -12,7 +12,6 @@
 //	nomiHover(source, line, col) -> string (markdown)               // LSP hover
 //	nomiHoverIn(source, file, line, col) -> string (markdown)       // hover in one tab of a multi-file source
 //	nomiSemTokensIn(source, ...files) -> string (JSON {file: tokens}) // semantic tokens per tab
-//	nomiTourModules(source)     -> string (JSON [name])             // modules the tour links that source imports
 //
 // both running entirely client-side — the engine behind an interactive language
 // tour (no server). The stdlib is //go:embed'd into the binary, so
@@ -20,9 +19,9 @@
 //
 //	GOWORK=$PWD/internal/tourgo/tour.work GOOS=js GOARCH=wasm go build -o nomi.wasm ./cmd/nomi-wasm
 //
-// The workspace adds the tour modules under lib/ (the sqlite driver), whose
-// Go side internal/tourgo links and the compiler's go.mod does not require;
-// scripts/build-tour-wasm.sh builds it so.
+// The workspace adds the tour modules under lib/ (the sql modules), whose
+// sources internal/tourgo links and the compiler's go.mod does not
+// require; scripts/build-tour-wasm.sh builds it so.
 package main
 
 import (
@@ -380,26 +379,6 @@ func programOf(src string) *highlight.Program {
 // attached the modules it imports.
 const attachedEntry = "main.nomi"
 
-// tourModules answers the names of the modules the tour links that the
-// source args[0] imports, as a JSON array: the worker loads what a
-// module's Go side needs in the page (SQLite's WebAssembly build for
-// sqlite) before it runs the source.
-func tourModules(this js.Value, args []js.Value) (res any) {
-	defer func() {
-		if recover() != nil {
-			res = "[]"
-		}
-	}()
-	if len(args) < 1 {
-		return "[]"
-	}
-	data, err := json.Marshal(tourgo.Imported(args[0].String()))
-	if err != nil {
-		return "[]"
-	}
-	return string(data)
-}
-
 // hoverInSrc is hoverSrc for one tab of a multi-file source (args[0], the
 // tabs stitched with `// FILE:` markers): the hover markdown at (args[2],
 // args[3]) in the file args[1] names, positions counted in that file's own
@@ -480,7 +459,6 @@ func main() {
 	js.Global().Set("nomiHover", js.FuncOf(hoverSrc))
 	js.Global().Set("nomiHoverIn", js.FuncOf(hoverInSrc))
 	js.Global().Set("nomiSemTokensIn", js.FuncOf(semTokensInSrc))
-	js.Global().Set("nomiTourModules", js.FuncOf(tourModules))
 	js.Global().Set("nomiWarm", js.FuncOf(warm))
 	// Keep the Go runtime alive so the exported functions stay callable.
 	select {}

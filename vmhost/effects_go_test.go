@@ -23,15 +23,13 @@ func goTable(keys ...string) HostTable {
 	}
 }
 
-// goProject is an app whose main and test print what example.com/pg, a
+// goProject is an app whose main and test print what pg, a
 // module of Nomi over Go's strings package, answers, with app as the
 // project's nomi.toml and pgTable added to pg's own. The app requires
-// example.com/other too, whose files it does not import.
+// other too, whose files it does not import.
 func goProject(app, pgTable string) map[string]string {
 	return map[string]string{
-		"app/go.mod": "module example.com/app\n\ngo 1.27.0\n\nrequire (\n\texample.com/pg v0.0.0\n\texample.com/other v0.0.0\n)\n\n" +
-			"replace example.com/pg => ../pg\n\nreplace example.com/other => ../other\n",
-		"app/nomi.toml": app,
+		"app/nomi.toml": app + "\n[dependencies]\nother = { dir = \"../other\" }\npg = { dir = \"../pg\" }\n",
 		"app/main.nomi": `import
     std::io
     pg::db
@@ -45,13 +43,11 @@ test "upper"
     assert db.upper("a") == "a"
 end
 `,
-		"pg/go.mod":    "module example.com/pg\n\ngo 1.27.0\n",
 		"pg/nomi.toml": "[module]\nname = \"pg\"\n" + pgTable,
 		"pg/db.nomi": `gopkg "strings" as gostrings
 
 pub fn upper(s: String) -> String go gostrings.ToUpper
 `,
-		"other/go.mod":    "module example.com/other\n\ngo 1.27.0\n",
 		"other/nomi.toml": "[module]\nname = \"other\"\n",
 	}
 }
@@ -101,26 +97,26 @@ func heldFrom(t *testing.T, files map[string]string, rs []Roots, opts ...Option)
 // module as args, and the help names the module to add to go. A binding
 // main and a test both reach is reported once, from main.
 func TestEffectGo_TheProjectsGoListsTheModule(t *testing.T) {
-	if got, _ := heldBy(t, goProject(goApp+"go = [\"example.com/pg\"]\n", "")); got != "" {
-		t.Errorf("go lists example.com/pg, and the program is refused:\n%s", got)
+	if got, _ := heldBy(t, goProject(goApp+"go = [\"pg\"]\n", "")); got != "" {
+		t.Errorf("go lists pg, and the program is refused:\n%s", got)
 	}
 	got, ds := heldBy(t, goProject(goApp, ""))
-	want := "pg/db.nomi:3:8: example.com/pg binds Go through go:strings, and [effects.deps] lets no dependency bind Go\n" +
+	want := "pg/db.nomi:3:8: pg binds Go through go:strings, and [effects.deps] lets no dependency bind Go\n" +
 		"pg/db.nomi:3:8: help: reached from `main`; `main` calls `upper`\n" +
-		"pg/db.nomi:3:8: help: add \"example.com/pg\" to go under [effects.deps] in nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code reaches example.com/pg's Go binding go:strings here: `main` calls `upper`"
+		"pg/db.nomi:3:8: help: add \"pg\" to go under [effects.deps] in nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code reaches pg's Go binding go:strings here: `main` calls `upper`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
-	if len(ds) == 0 || ds[0].Code != EffectNotAllowedCode || !slices.Equal(ds[0].Args, []string{"go:strings", "deps", "example.com/pg"}) {
-		t.Errorf("diagnostics %v; want the first coded %s with args go:strings, deps, example.com/pg", ds, EffectNotAllowedCode)
+	if len(ds) == 0 || ds[0].Code != EffectNotAllowedCode || !slices.Equal(ds[0].Args, []string{"go:strings", "deps", "pg"}) {
+		t.Errorf("diagnostics %v; want the first coded %s with args go:strings, deps, pg", ds, EffectNotAllowedCode)
 	}
 
 	// Another dependency in go does not let pg bind Go, and the args name
 	// the dependencies go lists.
-	got, ds = heldBy(t, goProject(goApp+"go = [\"example.com/other\"]\n", ""))
-	if !strings.HasPrefix(got, "pg/db.nomi:3:8: example.com/pg binds Go through go:strings, and [effects.deps] lets only example.com/other bind Go\n") ||
-		!slices.Equal(ds[0].Args, []string{"go:strings", "deps", "example.com/pg", "example.com/other"}) {
+	got, ds = heldBy(t, goProject(goApp+"go = [\"other\"]\n", ""))
+	if !strings.HasPrefix(got, "pg/db.nomi:3:8: pg binds Go through go:strings, and [effects.deps] lets only other bind Go\n") ||
+		!slices.Equal(ds[0].Args, []string{"go:strings", "deps", "pg", "other"}) {
 		t.Errorf("with only another dependency in go:\n%s\nargs %q", got, ds[0].Args)
 	}
 
@@ -135,15 +131,15 @@ func TestEffectGo_TheProjectsGoListsTheModule(t *testing.T) {
 // refuse. A binding only tests reach is refused with help naming
 // go_in_tests.
 func TestEffectGo_GoInTestsHoldsOnlyTests(t *testing.T) {
-	files := goProject(goApp+"go_in_tests = [\"example.com/pg\"]\n", "")
+	files := goProject(goApp+"go_in_tests = [\"pg\"]\n", "")
 	if got, _ := heldFrom(t, files, []Roots{{Tests: &TestOptions{}}}); got != "" {
 		t.Errorf("the tests are refused: %s", got)
 	}
-	if got, _ := heldFrom(t, files, []Roots{{}}); !strings.Contains(got, "example.com/pg binds Go through go:strings, and [effects.deps] lets no dependency bind Go") {
+	if got, _ := heldFrom(t, files, []Roots{{}}); !strings.Contains(got, "pg binds Go through go:strings, and [effects.deps] lets no dependency bind Go") {
 		t.Errorf("main is not refused: %s", got)
 	}
 	got, _ := heldFrom(t, goProject(goApp, ""), []Roots{{Tests: &TestOptions{}}})
-	if !strings.Contains(got, `help: add "example.com/pg" to go_in_tests under [effects.deps] in nomi.toml, or remove the call`) {
+	if !strings.Contains(got, `help: add "pg" to go_in_tests under [effects.deps] in nomi.toml, or remove the call`) {
 		t.Errorf("the tests are not refused with go_in_tests in the help: %s", got)
 	}
 }
@@ -154,9 +150,9 @@ func TestEffectGo_GoInTestsHoldsOnlyTests(t *testing.T) {
 func TestEffectGo_ADependencysOwnGoDoesNotGrant(t *testing.T) {
 	got, ds := heldBy(t, goProject(goApp, "\n[effects.self]\nstd = []\ngo = true\n"))
 	if got == "" {
-		t.Fatal("the program is admitted; the project's go does not list example.com/pg")
+		t.Fatal("the program is admitted; the project's go does not list pg")
 	}
-	if ds[0].Code != EffectNotAllowedCode || !strings.HasPrefix(got, "pg/db.nomi:3:8: example.com/pg binds Go through go:strings, and [effects.deps] lets no dependency bind Go\n") {
+	if ds[0].Code != EffectNotAllowedCode || !strings.HasPrefix(got, "pg/db.nomi:3:8: pg binds Go through go:strings, and [effects.deps] lets no dependency bind Go\n") {
 		t.Errorf("diagnostics %q:\n%s\nwant the project's list's refusal", ds[0].Code, got)
 	}
 }
@@ -167,19 +163,19 @@ func TestEffectGo_ADependencysOwnGoDoesNotGrant(t *testing.T) {
 // project's go lists it. When the project's go does not list it either,
 // the help says so too.
 func TestEffectGo_ADependencyThatDoesNotDeclareItsGo(t *testing.T) {
-	got, ds := heldBy(t, goProject(goApp+"go = [\"example.com/pg\"]\n", "\n[effects.self]\nstd = []\n"))
-	want := "pg/db.nomi:3:8: example.com/pg binds Go through go:strings, and its own [effects.self] does not let it bind Go\n" +
+	got, ds := heldBy(t, goProject(goApp+"go = [\"pg\"]\n", "\n[effects.self]\nstd = []\n"))
+	want := "pg/db.nomi:3:8: pg binds Go through go:strings, and its own [effects.self] does not let it bind Go\n" +
 		"pg/db.nomi:3:8: help: reached from `main`; `main` calls `upper`\n" +
-		"pg/db.nomi:3:8: help: example.com/pg declares fewer effects than its code has, and the fix is in that module: set go = true under [effects.self] in pg/nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code reaches example.com/pg's Go binding go:strings here: `main` calls `upper`"
+		"pg/db.nomi:3:8: help: pg declares fewer effects than its code has, and the fix is in that module: set go = true under [effects.self] in pg/nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code reaches pg's Go binding go:strings here: `main` calls `upper`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
-	if len(ds) != 1 || ds[0].Code != EffectNotDeclaredCode || !slices.Equal(ds[0].Args, []string{"go:strings", "self", "example.com/pg"}) {
+	if len(ds) != 1 || ds[0].Code != EffectNotDeclaredCode || !slices.Equal(ds[0].Args, []string{"go:strings", "self", "pg"}) {
 		t.Errorf("%d diagnostics, the first %q with args %q; want one %s", len(ds), ds[0].Code, ds[0].Args, EffectNotDeclaredCode)
 	}
 	got, _ = heldBy(t, goProject(goApp, "\n[effects.self]\nstd = []\n"))
-	if !strings.Contains(got, `help: the project's nomi.toml does not allow go:strings to it either; to allow it there, add "example.com/pg" to go under [effects.deps]`) {
+	if !strings.Contains(got, `help: the project's nomi.toml does not allow go:strings to it either; to allow it there, add "pg" to go under [effects.deps]`) {
 		t.Errorf("the project's go does not list it either, and the help does not say so:\n%s", got)
 	}
 }
@@ -189,7 +185,6 @@ func TestEffectGo_ADependencyThatDoesNotDeclareItsGo(t *testing.T) {
 // go_in_tests lets only the tests bind Go.
 func TestEffectGo_TheProjectsOwnBindings(t *testing.T) {
 	files := map[string]string{
-		"app/go.mod": "module example.com/app\n\ngo 1.27.0\n",
 		"app/main.nomi": `import std::io
 
 gopkg "strings" as gostrings
@@ -207,6 +202,7 @@ test "upper"
     assert upper("a") == "A"
 end
 `,
+		"app/go.mod": "module example.com/app\n\ngo 1.27.0\n",
 	}
 	opts := []Option{WithHosts(goTable("upper", "lower"))}
 	self := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n"
@@ -225,8 +221,8 @@ end
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
-	if len(ds) != 2 || !slices.Equal(ds[1].Args, []string{"go:example.com/app/ffi", "self", "example.com/app"}) {
-		t.Errorf("args %v; want go:example.com/app/ffi, self and example.com/app", ds)
+	if len(ds) != 2 || !slices.Equal(ds[1].Args, []string{"go:example.com/app/ffi", "self", "app"}) {
+		t.Errorf("args %v; want go:example.com/app/ffi, self and app", ds)
 	}
 	tests := []Roots{{Tests: &TestOptions{}}}
 	if got, _ := heldFrom(t, files, tests, opts...); !strings.Contains(got, "help: set go_in_tests = true under [effects.self] in nomi.toml, or remove the call") {
@@ -244,14 +240,14 @@ end
 // entries_required asks each dependency for an entry; a dependency in go
 // with no entry still has none.
 func TestEffectGo_BeingInGoIsNotAnEntry(t *testing.T) {
-	dir := writeProject(t, goProject(goApp+"go = [\"example.com/pg\"]\nentries_required = true\n", ""))
+	dir := writeProject(t, goProject(goApp+"go = [\"pg\"]\nentries_required = true\n", ""))
 	p, err := Load(filepath.Join(dir, "app", "main.nomi"), WithHosts(goTable(goKeys...)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	ds := p.effectListProblems()
-	if len(ds) != 1 || !strings.Contains(ds.Error(), "[effects.deps] entries_required: example.com/pg has no entry") {
-		t.Errorf("problems %v; want example.com/pg's missing entry", ds)
+	if len(ds) != 1 || !strings.Contains(ds.Error(), "[effects.deps] entries_required: pg has no entry") {
+		t.Errorf("problems %v; want pg's missing entry", ds)
 	}
 }
 
@@ -281,8 +277,8 @@ func TestWithGo(t *testing.T) {
 		modules []string
 		want    string
 	}{
-		{[]string{"example.com/nothing"}, "vmhost.WithGo names example.com/nothing, which is neither this project nor a module go.mod requires (this project is rule)"},
-		{[]string{"go:strings"}, `vmhost.WithGo: "go:strings" names a Go package; name the module that binds it, as go.mod writes it, such as "example.com/pg"`},
+		{[]string{"nothing"}, "vmhost.WithGo names nothing, which is neither this project nor one of its dependencies (this project is rule)"},
+		{[]string{"go:strings"}, `vmhost.WithGo: "go:strings" names a Go package; name the dependency that binds it, as [dependencies] names it, such as "pg"`},
 		{[]string{"rule", "rule"}, "vmhost.WithGo lists rule twice"},
 	} {
 		_, err := LoadSource("rule", src, table, WithGo(c.modules...))

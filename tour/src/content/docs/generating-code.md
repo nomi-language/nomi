@@ -29,7 +29,6 @@ cafe's own, `tools/choices.nomi`:
 
 ```tree
 cafe/
-├── go.mod
 ├── nomi.toml
 ├── enums.choices
 ├── enums.nomi
@@ -150,11 +149,6 @@ fn is_snake_case(word: String) -> Bool
     word != "" and Iter.all_match(word, fn c -> c in "abcdefghijklmnopqrstuvwxyz_")
 end
 
-// FILE: go.mod
-module cafe
-
-go 1.27.0
-
 // FILE: nomi.toml
 [module]
 name = "cafe"
@@ -238,7 +232,8 @@ end
 The cafe's tool serves the cafe alone. A generator that several projects
 share is a module of its own. A project adds it like any dependency, with
 `nomi add ../csvdata`, and `nomi tool csvdata generate`, run there, reads
-and writes that project's files.
+and writes that project's files. The `csvdata` in that command is the name
+the project's `[dependencies]` gives the module.
 
 ## Where to go next
 

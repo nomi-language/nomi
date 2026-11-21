@@ -2,8 +2,7 @@ package ffirun
 
 // Prebuilt runners for the first-party lib/ modules: how a release `nomi`
 // runs, tests and builds a program whose Go bindings are all lib/ modules'
-// (the SQLite and Postgres drivers, sqlkit, markdown, image) with no Go
-// toolchain.
+// (image's) with no Go toolchain.
 //
 // The lib/ modules' Go side is known when a release is cut, so the wrapper
 // and the runner a project of theirs would build are generated from them
@@ -25,8 +24,8 @@ package ffirun
 // against 25.2 MB. A `nomi` looks for them beside itself, then in what it
 // downloaded from its release before, then downloads the lib archive
 // (findLibWrapper, releaseBinary), so a user who never uses a lib/ module
-// with Go never fetches them. No wasip1 runner ships: modernc.org/sqlite
-// does not build for wasip1. No nomi_nonet variant ships.
+// with Go never fetches them. No wasip1 runner ships, and no nomi_nonet
+// variant.
 //
 // Prepare uses nomi-lib when every binding the program's files declare is in
 // a lib/ module of libModules, in the module cache at LibVersion, the
@@ -69,12 +68,10 @@ const libPrefix = compilerModulePath + "/lib/"
 
 // libModules are the lib/ modules whose Go bindings the prebuilt runners
 // link, by their directory in the repository. A lib/ module with no `go`
-// binding (markdown, postgres, migrate, jobs/postgres, storage/s3) needs no
+// binding (markdown, the sql modules, jobs/postgres, storage/s3) needs no
 // entry: a project using it alone has no Go bindings.
 var libModules = []string{
 	"lib/image",
-	"lib/sql/sqlite",
-	"lib/sql/sqlkit",
 }
 
 // LibModules are the module paths of libModules.

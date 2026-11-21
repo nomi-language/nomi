@@ -16,16 +16,20 @@ type Module struct {
 	// Name is the module's name, its nomi.toml's, which a block imports
 	// (`import sqlite`, `import sqlite::describe`).
 	Name string
-	// Path is its Go module path, as a go.mod requires it.
+	// Path is its module path, as a [dependencies] entry names it.
 	Path string
 	// Dir is its directory in this repository, slash-separated.
 	Dir string
-	// Requires is the names of the tour modules its go.mod requires, which
+	// Requires is the names of the tour modules its nomi.toml names, which
 	// Source attaches with it (sqlkit's generate tool imports sqlite).
 	Requires []string
 	// Files is the text of its nomi.toml and Nomi files, its tests left
 	// out, by their path in Dir: modules_sources_gen.go's copy of the tree.
 	Files map[string]string
+	// Embedded is the files its `embed` declarations name, by their path
+	// in Dir, each in base64 as its `// FILE: <path> (base64)` section
+	// holds it, so a file that is not text reaches the block unchanged.
+	Embedded map[string]string
 }
 
 // Modules is every module the tour links.
@@ -34,12 +38,12 @@ var Modules = []Module{
 	// sqlite/describe. The driver is Nomi alone over std::net, which has no
 	// sockets in the browser, so there every call answers that Postgres
 	// cannot be reached.
-	{Name: "postgres", Path: "github.com/nomi-language/nomi/lib/sql/postgres", Dir: "lib/sql/postgres", Files: moduleSources["postgres"]},
-	{Name: "sqlite", Path: "github.com/nomi-language/nomi/lib/sql/sqlite", Dir: "lib/sql/sqlite", Files: moduleSources["sqlite"]},
-	// migrate is sqlkit's migration runner. Its go.mod also requires the
+	{Name: "postgres", Path: "github.com/nomi-language/nomi/lib/sql/postgres", Dir: "lib/sql/postgres", Files: moduleSources["postgres"], Embedded: moduleEmbedded["postgres"]},
+	{Name: "sqlite", Path: "github.com/nomi-language/nomi/lib/sql/sqlite", Dir: "lib/sql/sqlite", Files: moduleSources["sqlite"], Embedded: moduleEmbedded["sqlite"]},
+	// migrate is sqlkit's migration runner. Its nomi.toml also names the
 	// postgres driver, for its tools and tests.
-	{Name: "migrate", Path: "github.com/nomi-language/nomi/lib/sql/migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}, Files: moduleSources["migrate"]},
-	{Name: "sqlkit", Path: "github.com/nomi-language/nomi/lib/sql/sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}, Files: moduleSources["sqlkit"]},
+	{Name: "migrate", Path: "github.com/nomi-language/nomi/lib/sql/migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}, Files: moduleSources["migrate"], Embedded: moduleEmbedded["migrate"]},
+	{Name: "sqlkit", Path: "github.com/nomi-language/nomi/lib/sql/sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}, Files: moduleSources["sqlkit"], Embedded: moduleEmbedded["sqlkit"]},
 }
 
 // GoWork is the Go workspace file, relative to the repository root, that
@@ -53,11 +57,12 @@ const ModulesDir = "tour_modules"
 
 // Source is a tour block's source as the tour loads it: src unchanged,
 // unless its Nomi files import one of Modules and it names no modules of
-// its own (it has no go.mod section, whose requirements would be the
-// block's to state). Then it is src's files (a single-file block's as
-// main.nomi), a go.mod that requires and replaces each module the block
-// imports and each tour module those require, and each one's files under
-// ModulesDir, with a go.mod that requires and replaces its own.
+// its own (virtualproject's namesModules), which would be the block's to
+// state. Then it is src's files (a single-file block's as main.nomi), with
+// a [dependencies] table that names each module the block imports and each
+// tour module those name, by its path and its directory under ModulesDir,
+// in the block's own nomi.toml or in one Source writes, and each module's
+// files there, its embedded ones as base64 sections.
 func Source(src string) string {
 	project, used := importedBy(src)
 	if len(used) == 0 {
@@ -72,19 +77,23 @@ func Source(src string) string {
 	if !strings.HasSuffix(src, "\n") {
 		b.WriteString("\n")
 	}
-	b.WriteString("\n// FILE: go.mod\nmodule tour\n")
+	deps := "[dependencies]\n"
 	for _, m := range used {
-		b.WriteString("\nrequire " + m.Path + " v0.0.0\n")
-		b.WriteString("\nreplace " + m.Path + " => ./" + ModulesDir + "/" + m.Name + "\n")
+		deps += m.Name + " = { module = \"" + m.Path + "\", version = \"v0.0.0\", dir = \"./" + ModulesDir + "/" + m.Name + "\" }\n"
+	}
+	if project.Manifest != nil {
+		// The block's own nomi.toml gains the table.
+		text := appendToSection(b.String(), "nomi.toml", "\n"+deps)
+		b.Reset()
+		b.WriteString(text)
+	} else {
+		b.WriteString("\n// FILE: nomi.toml\n[module]\nname = \"tour\"\nentry_points = [\"" + project.EntryName + "\"]\n\n" + deps)
 	}
 	for _, m := range used {
 		dir := ModulesDir + "/" + m.Name
+		// A tour module's go.mod names the Go module its bindings' Go code
+		// is in, as the module's own go.mod does.
 		b.WriteString("\n// FILE: " + dir + "/go.mod\nmodule " + m.Path + "\n")
-		for _, name := range m.Requires {
-			dep := moduleNamed(name)
-			b.WriteString("\nrequire " + dep.Path + " v0.0.0\n")
-			b.WriteString("\nreplace " + dep.Path + " => ../" + dep.Name + "\n")
-		}
 		for _, name := range moduleFiles(m) {
 			text := m.Files[name]
 			b.WriteString("\n// FILE: " + dir + "/" + name + "\n")
@@ -93,8 +102,29 @@ func Source(src string) string {
 				b.WriteString("\n")
 			}
 		}
+		for _, name := range sortedKeys(m.Embedded) {
+			b.WriteString("\n// FILE: " + dir + "/" + name + " (base64)\n" + m.Embedded[name])
+		}
 	}
 	return b.String()
+}
+
+// appendToSection is src, a marked source, with text added at the end of
+// its section named name.
+func appendToSection(src, name, text string) string {
+	lines := strings.SplitAfter(src, "\n")
+	in := false
+	for i, line := range lines {
+		names := virtualproject.FileNames(strings.TrimRight(line, "\n"))
+		ok := len(names) == 1
+		switch {
+		case ok && in:
+			return strings.Join(lines[:i], "") + text + "\n" + strings.Join(lines[i:], "")
+		case ok && names[0] == name:
+			in = true
+		}
+	}
+	return src + text
 }
 
 // Imported is the names of the modules Source attaches to src.
@@ -111,8 +141,8 @@ func Imported(src string) []string {
 // binary does not link: every one outside the browser, unless the binary
 // is built with the nomi_tourmodules tag in the GoWork workspace. The tour
 // recorder and the VM harness leave such a block to the staged wasm, which
-// TestTourWasm runs under Node with SQLite's WebAssembly build; the
-// doctests run it in a test binary built with the tag.
+// TestTourWasm runs under Node; the doctests run it in a test binary built
+// with the tag.
 func Unlinked(src string) []string {
 	_, used := importedBy(src)
 	var out []string
@@ -181,9 +211,12 @@ func moduleNamed(name string) Module {
 }
 
 // moduleFiles is the paths of m's files, in order.
-func moduleFiles(m Module) []string {
-	out := make([]string, 0, len(m.Files))
-	for name := range m.Files {
+func moduleFiles(m Module) []string { return sortedKeys(m.Files) }
+
+// sortedKeys is files' paths, in order.
+func sortedKeys(files map[string]string) []string {
+	out := make([]string, 0, len(files))
+	for name := range files {
 		out = append(out, name)
 	}
 	sort.Strings(out)
@@ -225,7 +258,7 @@ func imports(text, module string) bool {
 func carried(project virtualproject.Project) []int {
 	var out []int
 	for i, m := range Modules {
-		if _, ok := project.Files[ModulesDir+"/"+m.Name+"/go.mod"]; ok {
+		if _, ok := project.Files[ModulesDir+"/"+m.Name+"/nomi.toml"]; ok {
 			out = append(out, i)
 		}
 	}

@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 90
-declared-cases 1284
+declared-cases 1285
 failing 0
 C actors
 E 0
@@ -606,11 +606,11 @@ T
 C fs/testing
 E 0
 N 4
-H 9a4a6ed91da54090b40999e0cbb5bbc0a0328d18ae2eb4fd6aa39f2c2049ec92
+H 97cc88505b213b56f017b353dec5ccdc1b168f3a9dc898731dc64a66768d5917
 T ok <root>/std/fs/testing.nomi :: Failure //! test lines 75-82
-T ok <root>/std/fs/testing.nomi :: run //! test lines 147-155
-T ok <root>/std/fs/testing.nomi :: text //! test lines 203-205
-T ok <root>/std/fs/testing.nomi :: conformance //! test lines 236-244
+T ok <root>/std/fs/testing.nomi :: run //! test lines 149-157
+T ok <root>/std/fs/testing.nomi :: text //! test lines 205-207
+T ok <root>/std/fs/testing.nomi :: conformance //! test lines 238-246
 T test result: ok. 4 passed, 0 failed
 T
 C hash
@@ -846,7 +846,7 @@ T
 C io
 E 0
 N 38
-H f23c0236d58ef3b00fff07573f5b9e951d0e159a22bd1ad57e482756f07d3c72
+H 958dc3aeca1e478770832c39025e111c54df5d8859c7b9740ef671f890a9d309
 T ok <root>/std/io.nomi :: Error //! test lines 112-119
 T ok <root>/std/io.nomi :: print //! test lines 250-256
 T ok <root>/std/io.nomi :: write //! test lines 270-276
@@ -882,9 +882,9 @@ T ok <root>/std/io.nomi :: impl / write_lines //! test lines 860-871
 T ok <root>/std/io.nomi :: impl / from_fn //! test lines 902-916
 T ok <root>/std/io.nomi :: impl / collect //! test lines 935-945
 T ok <root>/std/io.nomi :: impl / sync //! test lines 1083-1106
-T ok <root>/std/io.nomi :: impl / sync_data //! test lines 1119-1130
-T ok <root>/std/io.nomi :: capture //! test lines 1213-1236
-T ok <root>/std/io.nomi :: replay //! test lines 1363-1467
+T ok <root>/std/io.nomi :: impl / sync_data //! test lines 1123-1135
+T ok <root>/std/io.nomi :: capture //! test lines 1218-1241
+T ok <root>/std/io.nomi :: replay //! test lines 1368-1472
 T test result: ok. 38 passed, 0 failed
 T
 C iter
@@ -1785,23 +1785,24 @@ T test result: ok. 26 passed, 0 failed
 T
 C wasm
 E 0
-N 14
-H 988514e4a4a064b2c8b6d68ad9293c9ff054ca436b45c5a14e4380ba63e5a340
-T ok <root>/std/wasm.nomi :: CompileError //! test line 76
-T ok <root>/std/wasm.nomi :: Value //! test line 118
-T ok <root>/std/wasm.nomi :: Trap //! test lines 144-155
-T ok <root>/std/wasm.nomi :: compile //! test lines 312-322
-T ok <root>/std/wasm.nomi :: instantiate //! test lines 336-351
-T ok <root>/std/wasm.nomi :: run //! test lines 398-409
-T ok <root>/std/wasm.nomi :: impl / call //! test lines 419-437
-T ok <root>/std/wasm.nomi :: impl / read //! test lines 449-465
-T ok <root>/std/wasm.nomi :: impl / write //! test lines 472-489
-T ok <root>/std/wasm.nomi :: impl / size //! test lines 497-511
-T ok <root>/std/wasm.nomi :: impl / drop //! test lines 519-535
-T ok <root>/std/wasm.nomi :: impl / read //! test lines 550-585
-T ok <root>/std/wasm.nomi :: impl / write //! test lines 592-625
-T ok <root>/std/wasm.nomi :: impl / size //! test lines 633-661
-T test result: ok. 14 passed, 0 failed
+N 15
+H 17c947b0b1f344d081e22b2bb6439e90e1ced850cdfefe5dbbd6f22098e2abc4
+T ok <root>/std/wasm.nomi :: CompileError //! test line 78
+T ok <root>/std/wasm.nomi :: Value //! test line 120
+T ok <root>/std/wasm.nomi :: Trap //! test lines 146-157
+T ok <root>/std/wasm.nomi :: compile //! test lines 324-334
+T ok <root>/std/wasm.nomi :: instantiate //! test lines 348-363
+T ok <root>/std/wasm.nomi :: run //! test lines 416-427
+T ok <root>/std/wasm.nomi :: impl / call //! test lines 437-455
+T ok <root>/std/wasm.nomi :: impl / run //! test lines 472-487
+T ok <root>/std/wasm.nomi :: impl / read //! test lines 494-510
+T ok <root>/std/wasm.nomi :: impl / write //! test lines 517-534
+T ok <root>/std/wasm.nomi :: impl / size //! test lines 542-556
+T ok <root>/std/wasm.nomi :: impl / drop //! test lines 564-580
+T ok <root>/std/wasm.nomi :: impl / read //! test lines 595-630
+T ok <root>/std/wasm.nomi :: impl / write //! test lines 637-670
+T ok <root>/std/wasm.nomi :: impl / size //! test lines 678-706
+T test result: ok. 15 passed, 0 failed
 T
 C websocket
 E 0

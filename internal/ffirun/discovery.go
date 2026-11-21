@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"golang.org/x/mod/modfile"
 
 	nomiast "github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
@@ -183,12 +182,11 @@ func collectNomiSourceFiles(projectRoot, sourceRoot string) ([]string, error) {
 	if sourceRoot == "" {
 		sourceRoot = projectRoot
 	}
-	roots := append([]string{sourceRoot}, localReplaceDirs(projectRoot)...)
-	fetched, err := fetchedNomiDirs(projectRoot)
+	deps, err := nomiDepDirs(projectRoot)
 	if err != nil {
 		return nil, err
 	}
-	roots = append(roots, fetched...)
+	roots := append([]string{sourceRoot}, deps...)
 	seenRoots := make(map[string]bool, len(roots))
 	for _, root := range roots {
 		clean, err := filepath.Abs(root)
@@ -273,43 +271,22 @@ func isNomiSourceName(name string) bool {
 	return strings.HasSuffix(name, ".nomi")
 }
 
-// fetchedNomiDirs are the roots of the Nomi modules the project needs that
-// are in the Go module cache (modcache.Load, which in the CLI downloads them
-// first), so a binding a fetched module declares is in the wrapper.
-func fetchedNomiDirs(projectRoot string) ([]string, error) {
+// nomiDepDirs are the roots of the Nomi modules the project needs
+// (modcache.Load, which in the CLI downloads them first): its local
+// dependencies and those in the Go module cache, so a binding a dependency
+// declares is in the wrapper.
+func nomiDepDirs(projectRoot string) ([]string, error) {
 	g, err := modcache.Load(projectRoot)
 	if err != nil || g == nil {
 		return nil, err
 	}
 	var out []string
 	for _, d := range g.Deps {
-		if d.Nomi && !d.Local {
+		if d.Nomi && d.Dir != "" {
 			out = append(out, d.Dir)
 		}
 	}
 	return out, nil
-}
-
-// localReplaceDirs are the directories the project's go.mod replaces a
-// module with, a `replace` line's or a `replace ( ... )` block's, in the
-// order written. A replacement by another module version is not a directory.
-func localReplaceDirs(projectRoot string) []string {
-	f, err := parseProjectGoMod(projectRoot)
-	if err != nil || f == nil {
-		return nil
-	}
-	var out []string
-	for _, r := range f.Replace {
-		if r.Old.Path == "nomi" || !modfile.IsDirectoryPath(r.New.Path) {
-			continue
-		}
-		dir := filepath.FromSlash(r.New.Path)
-		if !filepath.IsAbs(dir) {
-			dir = filepath.Join(projectRoot, dir)
-		}
-		out = append(out, filepath.Clean(dir))
-	}
-	return out
 }
 
 func discoverNomiFile(file string, byImportPath map[string]*DiscoveredPackage) error {

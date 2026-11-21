@@ -12,11 +12,10 @@ when something is wrong.
 
 A Nomi module can call functions from ordinary Go packages. The usual steps:
 
-- Work in a project: a directory with a `nomi.toml` and a `go.mod`, whose
-  module path names your Go code. `nomi new <module path>` starts one in a
-  new directory, and `nomi init <module path>` makes the current directory
-  one. A binding to the [Go standard library](#binding-the-go-standard-library)
-  needs no project.
+- Work in a project: a directory with a `nomi.toml`, and a `go.mod` beside
+  your Go code whose module path names that code. `nomi init <module path>`
+  in a directory that holds `.go` files writes both. A binding to the
+  [Go standard library](#binding-the-go-standard-library) needs no project.
 - Write Go adapter code in a normal `.go` file.
 - Name the Go package in your Nomi file with `gopkg`.
 - Bind each Nomi function to a Go function with `go package.Function`. Each
@@ -233,10 +232,12 @@ go-bindings/
 └── urls.go
 ```
 
-`nomi new` writes `nomi.toml` and `go.mod` for a new project, and `nomi
-init` writes them in a directory that already holds your files, as in the
-steps at the top of this page. The `go.mod` is an ordinary Go module file. It
-names your module and your own Go dependencies. It says nothing about Nomi:
+`nomi init` writes `nomi.toml` in a directory that already holds your
+files, and a `go.mod` too when the directory holds `.go` files, as in the
+steps at the top of this page. The `go.mod` is an ordinary Go module file,
+there only for the Go code. It names your module and your own Go
+dependencies. It says nothing about Nomi, whose dependencies are in
+`nomi.toml`:
 
 ```gomod
 module gobindings
@@ -249,11 +250,9 @@ directory, so `urls.nomi` binds `urls.go` with `gopkg "gobindings"`. Go code
 in a subdirectory adds the subdirectory to the path:
 `gopkg "gobindings/adapters"`.
 
-To use a third-party Go package, add its module with `nomi add` in the
-project directory: `nomi add github.com/user/gopkg` takes a package's path
-as well as its module's. If you have Go, `go get` works on the same file.
-Then import the package
-in your `.go` file. A `gopkg` can also name a package from a module you added,
+To use a third-party Go package, require its module in that `go.mod`, with
+`go get github.com/user/gopkg` in the project directory. `nomi add` adds
+Nomi modules only. Then import the package in your `.go` file. A `gopkg` can also name a package from a module you added,
 with no adapter file, as long as its functions use the types in
 [Go and Nomi types](#go-and-nomi-types).
 

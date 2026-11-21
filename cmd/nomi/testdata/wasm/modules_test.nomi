@@ -1,5 +1,7 @@
 import
+    std::channels.{Channel, Receiver, Sender}
     std::embed.Files
+    std::tasks.Task
     std::wasm.{self, Error, Import, Instance, Memory, Trap, Value}
 end
 
@@ -139,7 +141,7 @@ test "an import that fails traps the call"
 
     assert Instance.call(other, "twice", [.I64(1)]) == Err(.Trapped(.ImportFailed{
                 name:    "env.twice",
-                message: "it returned [F64] where it declares [I64]",
+                message: "result 1 is a F64, and the module takes a I64",
             }))
 end
 
@@ -166,4 +168,44 @@ test "run calls a fresh instance by its convention"
 
     assert wasm.run(load("imports"), "shout", String.to_bytes("x"))
         == Err(.MissingImport{module: "env", name: "shout"})
+end
+
+test "run carries a request into a live instance and its answer out"
+    instance = wasm.instantiate(load("upper"))!
+    defer Instance.drop(instance)
+
+    assert Instance.run(instance, "upper", String.to_bytes("one")) == Ok(String.to_bytes("ONE"))
+    assert Instance.run(instance, "upper", String.to_bytes("two")) == Ok(String.to_bytes("TWO"))
+    assert Instance.run(instance, "lower", String.to_bytes("x")) == Err(.NoExport{name: "lower"})
+end
+
+// A task stopped while it waits runs its deferred call, which calls the
+// instance: the import that declares an answer for a stopping task answers
+// it without running, and the instance stays usable.
+test "an import answers a stopping task without running"
+    answering = {..doubling([.I64]), stopping: Some([.I64(7)])}
+    instance = wasm.instantiate(load("imports"), [answering, shouting()])!
+    defer Instance.drop(instance)
+    started: Channel<Unit> = Channel.buffered(1)
+    waiting: Channel<Unit> = Channel.buffered(1)
+    answered: Channel<Result<List<Value>, Error>> = Channel.buffered(1)
+
+    concurrent
+        task = Task.spawn(fn ->
+            defer report(answered.sender, instance)
+            _ = Sender.send(started.sender, Unit)
+            _ = Receiver.receive(waiting.receiver)
+        end)
+
+        _ = Receiver.receive(started.receiver)
+        Task.cancel(task)
+        _ = Task.outcome(task)
+    end
+
+    assert Receiver.receive(answered.receiver) == Some(Ok([.I64(7)]))
+    assert Instance.call(instance, "twice", [.I64(21)]) == Ok([.I64(42)])
+end
+
+fn report(to: Sender<Result<List<Value>, Error>>, instance: Instance)
+    _ = Sender.send(to, Instance.call(instance, "twice", [.I64(21)]))
 end

@@ -119,6 +119,9 @@
 // comments and layout inside them, by the same rules. Which keys a table
 // holds is manifestFile's, nested tables included, and an unknown key is
 // an error that says what the table's keys hold (unknownManifestKey).
+// WriteDependencies (manifest_deps_write.go) writes the [dependencies]
+// table for `nomi add`, `remove` and `update` by the same layout rules,
+// over ManifestTableLayout, keeping every line outside it.
 //
 // # Opening from a record
 //

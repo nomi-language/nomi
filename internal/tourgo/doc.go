@@ -38,52 +38,58 @@
 // # Modules the tour links
 //
 // A tour module is a Nomi module a tour block imports as a program on disk
-// imports a module its go.mod requires, with nothing in the block that
-// says where it comes from: the Databases chapter's `import sqlite` is the
+// imports a module its nomi.toml's [dependencies] names, with nothing in
+// the block that says where it comes from: the Databases chapter's `import sqlite` is the
 // same line a program written by hand has. Modules lists them: the sqlite
 // and postgres drivers, migrate and sqlkit, each from its directory under
 // lib/. The tour links each one's Nomi sources (modules_sources_gen.go,
 // since the compiler's module cannot embed a nested module's files) and,
 // in the browser, the adapters of its `go` bindings (linked_modules_gen.go's
 // linkedModules), generated as ffirun generates a wrapper's, built for js
-// only, over the js/wasm build of its Go side. `go generate
-// ./internal/tourgo` writes both files from the tree, and
-// TestGeneratedFileIsCurrent fails while either is stale. The sqlite
-// driver's js/wasm side calls SQLite's official WebAssembly build through
-// globalThis.sqlite3, which scripts/build-tour-wasm.sh stages in
-// tour/public/nomi/sqlite/, pinned by version and checksum, and which the
-// tour's worker loads the first time a run imports sqlite, before the
-// run's budget starts (run-worker.js). The postgres driver is Nomi alone,
-// with no bindings to link, over std::net, which has no sockets in the
-// browser, so there every call answers that Postgres cannot be reached.
+// only, over the js/wasm build of its Go side; none of the tour modules has
+// any. The files a module's `embed` declarations name (the sqlite
+// driver's engine, a WebAssembly module) are in modules_sources_gen.go
+// too, in base64 (ModuleEmbedded finds them as the front end resolves the
+// patterns), and Source writes each as a `// FILE: <path> (base64)`
+// section, so a binary file reaches the block's project byte for byte.
+// `go generate ./internal/tourgo` writes both files from the tree,
+// and TestGeneratedFileIsCurrent fails while either is stale. The postgres driver is Nomi alone
+// over std::net, which has no sockets in the browser, so there every call
+// answers that Postgres cannot be reached.
 //
 // Source attaches the modules a block imports to its source, as the
-// sections of a project that names modules (a go.mod that requires each
-// one, its files under ModulesDir), which vmhost.LoadMarked writes and
-// loads as it loads any such block; MarkedHosts then answers the modules'
-// bindings beside the block's own.
+// sections of a project that names modules: each module the block imports,
+// and each tour module those name, under ModulesDir/<name>, and a
+// [dependencies] table that names each one by its path and its directory
+// there (`sqlite = { module = "...", version = "v0.0.0", dir =
+// "./tour_modules/sqlite" }`). A block with a nomi.toml section of its own
+// gains the table at the end of that section; one without gets a root
+// nomi.toml that names the module `tour` and its entry. A block that names
+// modules of its own already (virtualproject's namesModules) gets nothing.
+// The dir entries are the main module's, so they also stand for each
+// module's path where one tour module's own nomi.toml names another
+// (sqlkit's migrate). vmhost.LoadMarked
+// writes and loads the result as it loads any such block; MarkedHosts then
+// answers the modules' bindings beside the block's own.
 //
-// The compiler's go.mod requires no tour module. A Nomi module it required
-// would be a dependency of every program whose go.mod is the compiler's
-// (the corpus), linked into its wrapper, and the sqlite driver's module
-// requires modernc.org/sqlite. A replace in the compiler's go.mod would
-// also break `go install github.com/nomi-language/nomi/cmd/nomi@latest`.
+// The compiler's go.mod requires no tour module's Go side: a replace in
+// the compiler's go.mod would break `go install
+// github.com/nomi-language/nomi/cmd/nomi@latest`.
 //
 // Instead every js/wasm build of cmd/nomi-wasm runs in the Go workspace
 // GoWork (internal/tourgo/tour.work, set as GOWORK by
 // scripts/build-tour-wasm.sh, vmhost's rebuild and internal/wasmsmoke),
 // which puts each tour module's directory beside the compiler's module, so
-// linked_modules_gen.go imports the module's Go package from the tree. The
-// js/wasm build of that package imports no modernc.org/sqlite; a js/wasm
-// build without the workspace fails at that import. The workspace's
+// linked_modules_gen.go imports a module's Go package from the tree; a
+// js/wasm build without the workspace fails at that import. The workspace's
 // checksums are tour.work.sum, which the go command writes as it needs
 // them; commit it when it moves. TestTourWorkspaceUsesEveryModule holds
 // tour.work to the compiler's module and each of Modules.
 //
 // Outside the browser a tour module's Go side is linked only in a build
 // with the nomi_tourmodules tag in that workspace, over the package's
-// native build (the sqlite driver over modernc.org/sqlite); otherwise none
-// is (modules_native.go), and Unlinked says so. vmhost's TestTourDoctests,
+// native build; otherwise none is (modules_native.go), and Unlinked says
+// so. vmhost's TestTourDoctests,
 // whose own binary is built from the compiler's module and links none,
 // builds its package's tests again with the tag in the workspace
 // (`go test -c`) and runs TestTourDoctests in that binary over only the
@@ -92,8 +98,7 @@
 // its expect block with the same checks, its tools' run included, and under
 // NOMI_REGENERATE_EXPECTATIONS=1 writes what each shows to a file the
 // parent puts in the chapter with the rest. The build adds about 4 to 10
-// seconds a run, more the first time, compiling modernc.org/sqlite.
-// tour.expect has no record of such a block. TestTourWasmAnswersTheTourBlocks
+// seconds a run. tour.expect has no record of such a block. TestTourWasmAnswersTheTourBlocks
 // runs it on the staged wasm under Node, held to the same expect block;
 // TestTourWasmRunsTheSqliteDriversTests runs the driver's own
 // sqlite_test.nomi there, and cmd/nomi's TestLibModules runs it natively.

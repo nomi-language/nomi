@@ -327,11 +327,17 @@ func cacheKeys(c map[string]*FileAnalysis) []string {
 // may not.
 func TestInternalAccess_ADependencysOwnFileNamesItsModule(t *testing.T) {
 	root := filepath.Join(string(filepath.Separator)+"cache", "markdown@v1")
-	index := ModuleIndex{"markdown": root}
+	project := filepath.Join(string(filepath.Separator) + "project")
+	index := ModuleIndex{
+		Roots: map[string]string{"markdown": root},
+		Names: map[string]map[string]string{"": {"markdown": "markdown"}, "markdown": {"markdown": "markdown"}},
+		Own:   project,
+	}
 	path := []string{"markdown", "internal", "reader"}
 
+	// A dependency's file is built at its module's root, in its module.
 	inside := &builder{
-		projectRoot: filepath.Join(string(filepath.Separator) + "project"), currentModuleName: "shop", moduleIndex: index,
+		projectRoot: root, currentModuleName: "shop", moduleIndex: index, inModule: "markdown",
 		file: &FileAnalysis{FilePath: filepath.Join(root, "internal", "block.nomi")},
 	}
 	if err := inside.internalAccessError(path); err != nil {
@@ -343,8 +349,8 @@ func TestInternalAccess_ADependencysOwnFileNamesItsModule(t *testing.T) {
 	}
 
 	outside := &builder{
-		projectRoot: inside.projectRoot, currentModuleName: "shop", moduleIndex: index,
-		file: &FileAnalysis{FilePath: filepath.Join(inside.projectRoot, "main.nomi")},
+		projectRoot: project, currentModuleName: "shop", moduleIndex: index,
+		file: &FileAnalysis{FilePath: filepath.Join(project, "main.nomi")},
 	}
 	if err := outside.internalAccessError(path); err == nil || !strings.Contains(err.Error(), "unreachable from other modules") {
 		t.Errorf("the project's file reached a dependency's internal/ directory: %v", err)

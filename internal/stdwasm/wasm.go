@@ -262,8 +262,14 @@ type instance struct {
 	mod     api.Module // nil once dead or dropped
 	dead    *trap
 	dropped bool
-	// imports answers the module's function imports, index for index.
-	imports []Import
+	// imports answers the module's function imports, index for index, and
+	// stopping holds, for an import that declares them, the values it
+	// answers without running while the calling task is stopping (nil for
+	// one that runs then too).
+	imports  []Import
+	stopping [][]uint64
+	// exports is each export a call named, as wazero answered it once.
+	exports map[string]*export
 	// limit is the instance's memory limit in bytes, and refused is set
 	// when the module asked to grow past it.
 	limit   uint64
@@ -284,18 +290,41 @@ type instanceKey struct{}
 // errAbort stops the wasm a failed import was called from.
 var errAbort = errors.New("std::wasm: an import failed")
 
+// stopping reports whether the task fr runs on is stopping: it was
+// cancelled, its deadline passed, or its context ended otherwise (a test
+// case's time ran out).
+func stopping(fr *rt.Frame) bool {
+	if fr.Stopping() {
+		return true
+	}
+	return fr != nil && fr.Context() != nil && fr.Context().Err() != nil
+}
+
 // serve is the host function for import i, def: it calls the Nomi function
-// the calling instance gave for it.
+// the calling instance gave for it. A call into an instance is one call
+// into the host, which a stop does not interrupt, so while the calling
+// task is stopping the function runs to its end, as a deferred call does
+// (rt.Unstoppable), and the task stops once the instance's call returns;
+// an import that declares an answer for that time answers it instead,
+// without running.
 func serve(i int, def api.FunctionDefinition) api.GoModuleFunc {
 	params, results := def.ParamTypes(), def.ResultTypes()
 	mod, name, _ := def.Import()
 	full := mod + "." + name
 	return func(ctx context.Context, caller api.Module, stack []uint64) {
 		inst := ctx.Value(instanceKey{}).(*instance)
-		args := make([]int64, 0, 2*len(params))
-		for j, t := range params {
-			k, _ := kindOf(t)
-			args = append(args, k, fromStack(k, stack[j]))
+		fr := inst.fr
+		if stopping(fr) {
+			if answer := inst.stopping[i]; answer != nil {
+				copy(stack, answer)
+				return
+			}
+			fr = rt.Unstoppable(fr)
+		}
+		var args *rt.List[int64]
+		for j := len(params) - 1; j >= 0; j-- {
+			k, _ := kindOf(params[j])
+			args = rt.Cons(k, rt.Cons(fromStack(k, stack[j]), args))
 		}
 		view := &memory{mem: caller.Memory()}
 		var res rt.Result[*rt.List[int64], string]
@@ -306,7 +335,7 @@ func serve(i int, def api.FunctionDefinition) api.GoModuleFunc {
 					inst.unwind = r
 				}
 			}()
-			res = inst.imports[i](inst.fr, rt.NewWasmMemory(view), rt.ListFromGo(args, func(v int64) int64 { return v }))
+			res = inst.imports[i](fr, rt.NewWasmMemory(view), args)
 		}()
 		if inst.unwind != nil {
 			// The trap a later operation reports the instance died of.
@@ -364,21 +393,24 @@ func (l *limitedMemory) Free() { l.buf = nil }
 // Instantiate is `wasm.instantiate`: an instance of m whose function
 // imports are answered by fns, each by the import that names its module
 // and name and declares its params and results by kind, with memory
-// limited to limit bytes, in whole pages. An import the module does not
-// name is unused. The module's `_initialize`, if it exports one, runs
-// first, on fr, as a reactor's toolchain expects; `_start` does not.
-func Instantiate(fr *rt.Frame, h rt.WasmModule, modules, names *rt.List[string], params, results *rt.List[*rt.List[int64]], fns *rt.List[Import], limit rt.Int) rt.Result[rt.WasmInstance, *rt.List[string]] {
+// limited to limit bytes, in whole pages. stops holds, for each import,
+// what it answers while the calling task is stopping: nothing for one that
+// runs then too, else 1 and the values, two Int64s each. An import the
+// module does not name is unused. The module's `_initialize`, if it
+// exports one, runs first, on fr, as a reactor's toolchain expects;
+// `_start` does not.
+func Instantiate(fr *rt.Frame, h rt.WasmModule, modules, names *rt.List[string], params, results, stops *rt.List[*rt.List[int64]], fns *rt.List[Import], limit rt.Int) rt.Result[rt.WasmInstance, *rt.List[string]] {
 	m := moduleOf(h)
 	type given struct {
-		params, results []int64
-		fn              Import
+		params, results, stop []int64
+		fn                    Import
 	}
 	byName := map[string]given{}
-	ns, ps, rs, fs := names, params, results, fns
-	for c := modules; c != nil && ns != nil && ps != nil && rs != nil && fs != nil; c, ns, ps, rs, fs = c.Tail, ns.Tail, ps.Tail, rs.Tail, fs.Tail {
-		byName[c.Head+"\x00"+ns.Head] = given{goInts(ps.Head), goInts(rs.Head), fs.Head}
+	ns, ps, rs, ss, fs := names, params, results, stops, fns
+	for c := modules; c != nil && ns != nil && ps != nil && rs != nil && ss != nil && fs != nil; c, ns, ps, rs, ss, fs = c.Tail, ns.Tail, ps.Tail, rs.Tail, ss.Tail, fs.Tail {
+		byName[c.Head+"\x00"+ns.Head] = given{goInts(ps.Head), goInts(rs.Head), goInts(ss.Head), fs.Head}
 	}
-	inst := &instance{module: m, imports: make([]Import, len(m.imports))}
+	inst := &instance{module: m, imports: make([]Import, len(m.imports)), stopping: make([][]uint64, len(m.imports)), exports: map[string]*export{}}
 	for i, def := range m.imports {
 		mod, name, _ := def.Import()
 		g, ok := byName[mod+"\x00"+name]
@@ -392,6 +424,18 @@ func Instantiate(fr *rt.Frame, h rt.WasmModule, modules, names *rt.List[string],
 			return rt.Err[rt.WasmInstance](mismatch("the module's import %s.%s returns %s, and the Nomi function declares %s", mod, name, kindList(want), kindList(got)))
 		}
 		inst.imports[i] = g.fn
+		if len(g.stop) > 0 {
+			var kinds []int64
+			answer := make([]uint64, 0, len(g.stop)/2)
+			for j := 1; j+1 < len(g.stop); j += 2 {
+				kinds = append(kinds, g.stop[j])
+				answer = append(answer, toStack(g.stop[j], g.stop[j+1]))
+			}
+			if want := kindsOf(def.ResultTypes()); !sameKinds(want, kinds) {
+				return rt.Err[rt.WasmInstance](mismatch("the module's import %s.%s returns %s, and the Nomi function's answer while its task stops is %s", mod, name, kindList(want), kindList(kinds)))
+			}
+			inst.stopping[i] = answer
+		}
 	}
 	if fail := m.linkImports(); fail != nil {
 		return rt.Err[rt.WasmInstance](fail)
@@ -495,43 +539,76 @@ func (inst *instance) run(fr *rt.Frame, fn api.Function, stack []uint64) ([]uint
 	return nil, trapped(t)
 }
 
+// export is a function an instance exports, as calls reach it: wazero's
+// function, looked up once an instance (each lookup makes a call engine of
+// its own), its parameters' and results' kinds, and whether std::wasm has a
+// value for every one of their types.
+type export struct {
+	fn              api.Function
+	params, results []int64
+	typed           bool
+}
+
+// exported is inst's export name, or nil when it exports no function by
+// that name. inst.mu is held.
+func (inst *instance) exported(name string) *export {
+	if e, ok := inst.exports[name]; ok {
+		return e
+	}
+	fn := inst.mod.ExportedFunction(name)
+	if fn == nil {
+		return nil
+	}
+	def := fn.Definition()
+	e := &export{fn: fn, params: kindsOf(def.ParamTypes()), results: kindsOf(def.ResultTypes())}
+	e.typed = len(e.params) == len(def.ParamTypes()) && len(e.results) == len(def.ResultTypes())
+	inst.exports[name] = e
+	return e
+}
+
 // Call is `Instance.call`: the export of inst called with args, two Int64s
 // each (kind, bits), answering its results the same way.
-func Call(fr *rt.Frame, h rt.WasmInstance, export string, args *rt.List[int64]) rt.Result[*rt.List[int64], *rt.List[string]] {
+func Call(fr *rt.Frame, h rt.WasmInstance, name string, args *rt.List[int64]) rt.Result[*rt.List[int64], *rt.List[string]] {
 	inst := instanceOf(h)
 	inst.mu.Lock()
 	defer inst.mu.Unlock()
 	if fail := inst.usable(); fail != nil {
 		return rt.Err[*rt.List[int64]](fail)
 	}
-	fn := inst.mod.ExportedFunction(export)
-	if fn == nil {
-		return rt.Err[*rt.List[int64]](failure("no_export", export))
+	e := inst.exported(name)
+	if e == nil {
+		return rt.Err[*rt.List[int64]](failure("no_export", name))
 	}
-	def := fn.Definition()
-	want, resultKinds := kindsOf(def.ParamTypes()), kindsOf(def.ResultTypes())
-	if len(want) != len(def.ParamTypes()) || len(resultKinds) != len(def.ResultTypes()) {
-		return rt.Err[*rt.List[int64]](mismatch("%s takes or returns a type std::wasm has no value for", export))
+	if !e.typed {
+		return rt.Err[*rt.List[int64]](mismatch("%s takes or returns a type std::wasm has no value for", name))
 	}
-	given := goInts(args)
-	got := make([]int64, 0, len(given)/2)
-	stack := make([]uint64, 0, len(want))
-	for j := 0; j+1 < len(given); j += 2 {
-		got = append(got, given[j])
-		stack = append(stack, toStack(given[j], given[j+1]))
+	stack := make([]uint64, max(len(e.params), len(e.results)))
+	n, fits := 0, true
+	for c := args; c != nil && c.Tail != nil; c = c.Tail.Tail {
+		if n >= len(e.params) || c.Head != e.params[n] {
+			fits = false
+		} else {
+			stack[n] = toStack(c.Head, c.Tail.Head)
+		}
+		n++
 	}
-	if !sameKinds(want, got) {
-		return rt.Err[*rt.List[int64]](mismatch("%s takes %s, and the call passes %s", export, kindList(want), kindList(got)))
+	if !fits || n != len(e.params) {
+		var got []int64
+		for c := args; c != nil && c.Tail != nil; c = c.Tail.Tail {
+			got = append(got, c.Head)
+		}
+		return rt.Err[*rt.List[int64]](mismatch("%s takes %s, and the call passes %s", name, kindList(e.params), kindList(got)))
 	}
-	out, fail := inst.run(fr, fn, stack)
+	out, fail := inst.run(fr, e.fn, stack)
 	if fail != nil {
 		return rt.Err[*rt.List[int64]](fail)
 	}
-	results := make([]int64, 0, 2*len(resultKinds))
-	for j, k := range resultKinds {
-		results = append(results, k, fromStack(k, out[j]))
+	var results *rt.List[int64]
+	for j := len(e.results) - 1; j >= 0; j-- {
+		k := e.results[j]
+		results = rt.Cons(k, rt.Cons(fromStack(k, out[j]), results))
 	}
-	return rt.Ok[*rt.List[int64], *rt.List[string]](rt.ListFromGo(results, func(v int64) int64 { return v }))
+	return rt.Ok[*rt.List[int64], *rt.List[string]](results)
 }
 
 // Drop is `Instance.drop`: inst's memory freed, and every later operation
@@ -667,17 +744,16 @@ func MemorySize(h rt.WasmMemory) rt.Result[int64, *rt.List[string]] {
 // none, and of `wasm.run`'s: 256 MiB.
 const DefaultLimit = 256 << 20
 
-// Run is `wasm.run`: export called once in a fresh instance of m with no
-// imports and the default memory limit, by the calling convention
-// std/wasm's `run` documents, answering the bytes it returns. The
+// Run is `wasm.run`: the export name called once, by convention, in a
+// fresh instance of m with no imports and the default memory limit. The
 // instance is dropped after.
-func Run(h rt.WasmModule, export string, input rt.Bytes) rt.Result[rt.Bytes, *rt.List[string]] {
+func Run(h rt.WasmModule, name string, input rt.Bytes) rt.Result[rt.Bytes, *rt.List[string]] {
 	m := moduleOf(h)
 	if len(m.imports) > 0 {
-		mod, name, _ := m.imports[0].Import()
-		return rt.Err[rt.Bytes](failure("missing_import", mod, name))
+		mod, imp, _ := m.imports[0].Import()
+		return rt.Err[rt.Bytes](failure("missing_import", mod, imp))
 	}
-	inst := &instance{module: m, limit: DefaultLimit}
+	inst := &instance{module: m, limit: DefaultLimit, exports: map[string]*export{}}
 	inst.ctx = context.WithValue(context.Background(), instanceKey{}, inst)
 	if fail := inst.instantiate(nil); fail != nil {
 		return rt.Err[rt.Bytes](fail)
@@ -689,20 +765,40 @@ func Run(h rt.WasmModule, export string, input rt.Bytes) rt.Result[rt.Bytes, *rt
 			_ = inst.mod.Close(inst.ctx)
 		}
 	}()
-	alloc, fn := inst.mod.ExportedFunction("alloc"), inst.mod.ExportedFunction(export)
+	return inst.convention(nil, name, input)
+}
+
+// RunOn is `Instance.run`: inst's export name called once, by convention,
+// on fr.
+func RunOn(fr *rt.Frame, h rt.WasmInstance, name string, input rt.Bytes) rt.Result[rt.Bytes, *rt.List[string]] {
+	inst := instanceOf(h)
+	inst.mu.Lock()
+	defer inst.mu.Unlock()
+	if fail := inst.usable(); fail != nil {
+		return rt.Err[rt.Bytes](fail)
+	}
+	return inst.convention(fr, name, input)
+}
+
+// convention calls inst's export name by the convention std/wasm's `run`
+// documents: alloc(len(input)) answers where input is written, name(at,
+// length) answers (at << 32 | length) of its output, and the output is
+// copied out. inst.mu is held and inst is usable.
+func (inst *instance) convention(fr *rt.Frame, name string, input rt.Bytes) rt.Result[rt.Bytes, *rt.List[string]] {
+	alloc, fn := inst.exported("alloc"), inst.exported(name)
 	switch {
 	case fn == nil:
-		return rt.Err[rt.Bytes](failure("no_export", export))
+		return rt.Err[rt.Bytes](failure("no_export", name))
 	case alloc == nil:
 		return rt.Err[rt.Bytes](failure("no_export", "alloc"))
-	case !hasSignature(alloc, []int64{kindI32}, []int64{kindI32}):
+	case !alloc.is([]int64{kindI32}, []int64{kindI32}):
 		return rt.Err[rt.Bytes](mismatch("alloc must take an I32 and return an I32"))
-	case !hasSignature(fn, []int64{kindI32, kindI32}, []int64{kindI64}):
-		return rt.Err[rt.Bytes](mismatch("%s must take two I32s and return an I64", export))
+	case !fn.is([]int64{kindI32, kindI32}, []int64{kindI64}):
+		return rt.Err[rt.Bytes](mismatch("%s must take two I32s and return an I64", name))
 	case uint64(len(input)) > math.MaxUint32:
 		return rt.Err[rt.Bytes](mismatch("the input is %d bytes, past the 4 GiB a module addresses", len(input)))
 	}
-	out, fail := inst.run(nil, alloc, []uint64{uint64(len(input))})
+	out, fail := inst.run(fr, alloc.fn, []uint64{uint64(len(input))})
 	if fail != nil {
 		return rt.Err[rt.Bytes](fail)
 	}
@@ -710,21 +806,20 @@ func Run(h rt.WasmModule, export string, input rt.Bytes) rt.Result[rt.Bytes, *rt
 	if w := write(inst.mod.Memory(), ptr, input); w.Tag != rt.TagOk {
 		return rt.Err[rt.Bytes](mismatch("alloc returned %d, and %d bytes from there are outside the module's memory", uint32(out[0]), len(input)))
 	}
-	if out, fail = inst.run(nil, fn, []uint64{out[0] & math.MaxUint32, uint64(len(input))}); fail != nil {
+	if out, fail = inst.run(fr, fn.fn, []uint64{out[0] & math.MaxUint32, uint64(len(input))}); fail != nil {
 		return rt.Err[rt.Bytes](fail)
 	}
 	at, n := out[0]>>32, out[0]&math.MaxUint32
 	got := read(inst.mod.Memory(), rt.SmallInt(int64(at)), rt.SmallInt(int64(n)))
 	if got.Tag != rt.TagOk {
-		return rt.Err[rt.Bytes](mismatch("%s returned %d bytes at %d, outside the module's memory", export, n, at))
+		return rt.Err[rt.Bytes](mismatch("%s returned %d bytes at %d, outside the module's memory", name, n, at))
 	}
 	return got
 }
 
-func hasSignature(fn api.Function, params, results []int64) bool {
-	def := fn.Definition()
-	return sameKinds(kindsOf(def.ParamTypes()), params) && sameKinds(kindsOf(def.ResultTypes()), results) &&
-		len(def.ParamTypes()) == len(params) && len(def.ResultTypes()) == len(results)
+// is reports whether e takes params and returns results, by kind.
+func (e *export) is(params, results []int64) bool {
+	return e.typed && sameKinds(e.params, params) && sameKinds(e.results, results)
 }
 
 // --- helpers --------------------------------------------------------------

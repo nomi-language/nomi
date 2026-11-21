@@ -37,7 +37,7 @@ func wasmProject(t *testing.T) string {
 func TestWasm_ProgramsCallModules(t *testing.T) {
 	dir, cache := wasmProject(t), t.TempDir()
 	r := runNomiIn(t, dir, cache, "test", "modules_test.nomi")
-	if r.exit != 0 || !strings.Contains(r.stdout, "test result: ok. 7 passed, 0 failed") {
+	if r.exit != 0 || !strings.Contains(r.stdout, "test result: ok. 9 passed, 0 failed") {
 		t.Fatalf("nomi test over the modules:\n%s", r)
 	}
 	kept, err := filepath.Glob(filepath.Join(cache, "wasm", "*", "wazero-*", "*"))

@@ -1,2 +1,25 @@
 [module]
 name = "sqlite"
+path = "github.com/nomi-language/nomi/lib/sql/sqlite"
+
+# A library has no roots of its own, so the driver's effects are its
+# tests'. Its engine is a WebAssembly instance (std::wasm), its file layer
+# std::fs, the clock, entropy and sleep, and a connection's turns are
+# channels. A program that opens a database lists these under its deps.
+[effects.self]
+std = []
+std_in_tests = [
+    "std::channels",
+    "std::fs",
+    "std::fs::testing",
+    "std::instant",
+    "std::process",
+    "std::random",
+    "std::sql::testing",
+    "std::tasks",
+    "std::timer",
+    "std::wasm",
+]
+
+[effects.deps]
+std = []
