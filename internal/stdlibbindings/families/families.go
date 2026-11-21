@@ -34,7 +34,8 @@ type Family struct {
 
 // All are the optional families, in the order a runner's tags name them:
 // the network (net/http, crypto/tls and net's sockets), and WebAssembly
-// modules (wazero), which no wasip1 runner has: with wazero the wasip1
+// modules (wazero, and the host's engine in a js runner), which no wasip1
+// runner has: with wazero the wasip1
 // reactor declares 17.3 MiB of initial memory, past the 16 MiB it is held
 // to (cmd/nomi's TestBuildCommand_ReactorLoadsOneProgramPerInstance).
 var All = []Family{

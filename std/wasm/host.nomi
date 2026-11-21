@@ -1,5 +1,5 @@
 //# The Go-backed half of std::wasm: WebAssembly modules compiled and run
-//# by wazero (internal/stdwasm). It is internal; a program imports
+//# by an engine (internal/stdwasm). It is internal; a program imports
 //# std::wasm.
 //#
 //# A value crosses as two `Int64`s, its type and its bits: 0 for an
@@ -28,7 +28,7 @@ pub host type Live
 /// length of that import's call.
 pub host type Memory
 
-/// The module in `bytes`, compiled, or wazero's reason it is not one.
+/// The module in `bytes`, compiled, or the engine's reason it is not one.
 pub host fn compile(bytes: Bytes) -> Result<Compiled, String>
 
 /// An instance of `module`. Import `i` is `modules[i]`.`names[i]`, takes

@@ -118,7 +118,9 @@ the same in the background. Details:
   [HTTP, TLS and TCP](internal/stdhttp/doc.go) (`std/http`,
   `std/tls` and `std/net` over `internal/stdhttp`),
   [WebAssembly](internal/stdwasm/doc.go) (`std/wasm`, modules run by
-  wazero, their machine code kept in the artifact cache),
+  wazero, their machine code kept in the artifact cache, and in a js
+  build by the host's own engine; `scripts/test-js.sh` runs a package's
+  tests built for js under Node),
   [logging and actors](std/doc.go)
   (`std/log`, `std/log/testing` and `std/actors`, written in Nomi alone).
 - **Locale data and collation.** CLDR data from `internal/cldrgen` in

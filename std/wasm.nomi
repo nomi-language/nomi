@@ -17,9 +17,9 @@
 //# `compile` checks and compiles a module. A `Module` is a value: it
 //# depends only on its bytes, and the same bytes compile once a process.
 //# The compiled code is kept in the artifact cache, so a later process
-//# reads it back instead of compiling again. On amd64 and arm64 a module
-//# runs as machine code; on any other target, wasip1 and the browser
-//# included, wazero interprets it, 20 to 50 times slower.
+//# reads it back instead of compiling again. It runs as machine code on
+//# amd64 and arm64 and, in a `js/wasm` build, on the host's own engine;
+//# other architectures interpret it, 20 to 50 times slower.
 //#
 //# An `Instance` is a module made ready to run, with its own memory, which
 //# its calls change. `instantiate` makes one, and is an effect, named
@@ -74,7 +74,7 @@ pub opaque struct Module
     compiled: host.Compiled
 end
 
-/// Why bytes are not a module `compile` can compile: wazero's message.
+/// Why bytes are not a module `compile` can compile: the engine's message.
 //! assert compile(String.to_bytes("not wasm")) is Err(CompileError{message: _})
 //
 pub struct CompileError
@@ -174,7 +174,7 @@ pub enum Trap
     /// values its `Import` does not declare.
     ImportFailed {name: String, message: String}
 
-    /// Any other trap, as wazero says it: an integer divided by zero or
+    /// Any other trap, in wazero's words: an integer divided by zero or
     /// overflowed, a float converted to an integer it does not fit, the
     /// stack overflowed.
     Other {message: String}

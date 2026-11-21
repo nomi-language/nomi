@@ -95,7 +95,11 @@ page's load allowance (`LOAD_BUDGET_MS`) and outside the run's budget; tokens,
 hovers and the formatter need only the analysis, so a page that is only read
 never lowers it. The wasm reaches nothing outside the worker: std/fs goes to
 an in-memory file system (`src/lib/go-memfs.js`), and the stdlib has no
-networking module there. Memory is capped at 1 GiB and call depth at 1,000.
+networking module there. A std::wasm module, such as the SQLite driver's
+engine, runs on the browser's own WebAssembly engine, which the worker
+allows to compile a module of any size synchronously (internal/stdwasm
+package doc, "Engines"); `'wasm-unsafe-eval'` covers it. Memory is capped
+at 1 GiB and call depth at 1,000.
 The worker starts the wasm with `GODEBUG=gcstoptheworld=1`, for the reason its
 comment gives: js/wasm has one thread and no preemption, so without it a busy
 machine lets the heap grow without bound.

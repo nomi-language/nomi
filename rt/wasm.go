@@ -3,7 +3,7 @@ package rt
 // The WebAssembly handles std/wasm/host carries, as slots rt carries and
 // never opens: a compiled module, an instance, and an instance's memory
 // for the length of one import call. internal/stdwasm builds them over
-// wazero; rt names neither.
+// an engine; rt names none.
 
 // WasmModule is std/wasm/host's `Compiled`: a compiled WebAssembly module,
 // which every instance of it shares and nothing changes.
