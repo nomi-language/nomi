@@ -29,7 +29,11 @@
 // functions its program declares as host tables (WithHosts) of
 // hostadapt.Func values over the VM's own Values: one for the `host fn`s and
 // `host type`s its program declares, keyed by the declaration's key
-// (frontend.HostKey). A machine binds std/compiler's table first and every
+// (frontend.HostKey): its name in the entry file, and in another file the
+// file's path within its module without `.nomi`, `.` and the name
+// (`helpers/util.greet`), under the dependency's name for a dependency's
+// file (`lib/sub/thing.ping`). irbuild keys the crossing by the same
+// function, from the checker's FileAnalysis.Origin. A machine binds std/compiler's table first and every
 // other table under its keys' project names (hostadapt.ProjectTable,
 // hostadapt.ProjectName), so a project file named like a Go-backed std
 // module (`regex.nomi` binding `compile`) never shares a crossing with

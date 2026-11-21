@@ -1,11 +1,9 @@
 package irbuild
 
 import (
-	"path/filepath"
-	"strings"
-
 	"github.com/nomi-language/nomi/hostadapt"
 	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
@@ -90,11 +88,12 @@ func (g *gen) irHostCrossingBody(ef *ast.ExternFunc, sh *irFuncShell, result kin
 }
 
 // irHostBindingKey is the extern key a file-level `host fn` is registered
-// under: bare in the entry unit, and qualified by the file's base name
-// otherwise, the key an embedder's table names it by (vmhost.WithHosts).
+// under, the key an embedder's table names it by (vmhost.WithHosts):
+// frontend.HostKey of the declaring file's module key, which the checker
+// records as the file's Origin, and bare in the entry unit.
 func (g *gen) irHostBindingKey(ef *ast.ExternFunc) string {
 	if g.fileUnit == 0 {
 		return ef.Name
 	}
-	return strings.TrimSuffix(filepath.Base(g.nomiPath), ".nomi") + "." + ef.Name
+	return frontend.HostKey(g.fa.Origin, ef.Name)
 }

@@ -180,6 +180,7 @@ Not yet implemented:
 
 ## Embedding
 
+- [ ] A `host fn` in an `impl` block of a program's own file has no key and is not lowered: a call to it is reported as not supported yet.
 - [ ] Runtime-typed dispatch (`import_impls`) for values whose impls the analyzer cannot record.
 - [ ] `host type` field access and Nomi-side construction.
 - [ ] Opaque handles for Go channels, functions and non-empty interfaces.
