@@ -22,16 +22,13 @@ import (
 
 // EffectNotAllowedCode is the Code of the diagnostic for an effect
 // nomi.toml's effects tables, or a host's lists, do not allow. Its
-// Args are the call's name (`std::fs`, or for a Go binding `go:` and the
-// package it binds); the list it is over: `self` for [effects.self],
-// `self.modules` for the entry of the project's module under
-// [effects.self.modules], `deps` for [effects.deps],
+// Args are the call's name (`std::fs`); the list it is over: `self` for
+// [effects.self], `self.modules` for the entry of the project's module
+// under [effects.self.modules], `deps` for [effects.deps],
 // `deps.modules` for the module's entry under [effects.deps.modules],
-// or `host` for the host's lists; the module whose files hold the call, by
+// or `host` for the host's list; the module whose files hold the call, by
 // its path, the project's own for its own files, and for `self.modules`
-// the entry's key; and then what that list allows: each std name, or for
-// a Go binding each dependency [effects.deps] lets bind Go, and
-// nothing for [effects.self], whose go is false. Over nomi.toml's
+// the entry's key; and then each name that list allows. Over nomi.toml's
 // tables (not a host's), it carries the fix that adds what its help says
 // to add, an edit to nomi.toml (parser.Fix's Path).
 const EffectNotAllowedCode = "effect-not-allowed"
@@ -41,8 +38,7 @@ const EffectNotAllowedCode = "effect-not-allowed"
 // dependency's own nomi.toml does not allow (OverDeclared): the module
 // declares fewer effects than its code has, and the fix is in that module. Its
 // Args are EffectNotAllowedCode's, with the list `self`: the call's
-// name, `self`, the module, and each std name its own std holds, none for
-// a Go binding; or, over its entry for the file's module under its own
+// name, `self`, the module, and each std name its own std holds; or, over its entry for the file's module under its own
 // [effects.self.modules], the list `self.modules` and each name that
 // entry holds.
 const EffectNotDeclaredCode = "effect-not-declared"
@@ -101,13 +97,10 @@ func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 		if p.effects != nil {
 			declared = p.declaredLists(w.Calls)
 		}
-		for _, n := range notAllowedBy(w.Calls, w.Tests, p.effects, declared, p.projectModule()) {
+		for _, n := range notAllowedBy(w.Calls, w.Tests, p.effects, declared) {
 			add(n, w)
 		}
-		for _, n := range notAllowedBy(w.Calls, w.Tests, host, nil, p.projectModule()) {
-			if !p.hostHolds(n) {
-				continue
-			}
+		for _, n := range notAllowedBy(w.Calls, w.Tests, host, nil) {
 			n.Host = true
 			add(n, w)
 		}
@@ -158,7 +151,7 @@ func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 	standings := make([][]standing, len(walks))
 	for wi, w := range walks {
 		if listed {
-			standings[wi] = standingsOf(w.Calls, w.Tests, p.effects, p.declaredLists(w.Calls), p.projectModule())
+			standings[wi] = standingsOf(w.Calls, w.Tests, p.effects, p.declaredLists(w.Calls))
 		}
 		for i, c := range w.Calls {
 			s := p.spanOf(c.at)
@@ -496,8 +489,7 @@ func (e *EffectError) Unwrap() error { return e.Shown() }
 // list it is over, the first of its calls in Diagnostics' order, with a
 // help line counting the others, and of the places the project's code
 // leads to it (leadsTo) the first, counting the others; every diagnostic,
-// with every place, when AllCallsEnv is set. A Go binding's group is its
-// package and the module that binds it, and a host's list is one list over
+// with every place, when AllCallsEnv is set. A host's list is one list over
 // the whole program.
 func (e *EffectError) Shown() Diagnostics {
 	if os.Getenv(AllCallsEnv) != "" {
@@ -505,9 +497,9 @@ func (e *EffectError) Shown() Diagnostics {
 	}
 	key := func(n NotAllowed) string {
 		if n.Host {
-			return fmt.Sprint(n.Name, "\x00", n.Binder, "\x00", n.Host, n.Tests)
+			return fmt.Sprint(n.Name, "\x00", n.Host, n.Tests)
 		}
-		return fmt.Sprint(n.Name, "\x00", n.List, "\x00", n.Module, "\x00", n.Entry, "\x00", n.Binder, "\x00", n.Tests)
+		return fmt.Sprint(n.Name, "\x00", n.List, "\x00", n.Module, "\x00", n.Entry, "\x00", n.Tests)
 	}
 	first := map[string]int{}
 	more := map[string]int{}
@@ -570,12 +562,12 @@ func (p *Program) effectError(rs ...Roots) error {
 }
 
 // holdToHost refuses the program when the host holds it to a list
-// (WithEffects, WithGo) and the list has a name that is not one, or the
-// program reaches a call the lists do not allow from anything a host can
-// run: main and the boot, every function the entry declares, which Call
-// may call, and the test cases.
+// (WithEffects) and the list has a name that is not one, or the program
+// reaches a call the lists do not allow from anything a host can run:
+// main and the boot, every function the entry declares, which Call may
+// call, and the test cases.
 func (p *Program) holdToHost() error {
-	if !p.cfg.held && !p.cfg.goHeld {
+	if !p.cfg.held {
 		return nil
 	}
 	if err := p.hostEffectProblem(); err != nil {
@@ -611,18 +603,12 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 	var message string
 	list, allowed := string(n.List), n.Allowed
 	switch {
-	case n.Host && n.Binder != "":
-		// The host's WithGo is one list over the whole program.
-		list, allowed = "host", p.cfg.goModules
-		message = effects.GoMessage(n.Binder, n.Name, "the host", "module", allowed)
 	case n.Host && tests:
 		list = "host"
 		message = effects.Message("this program's tests have", n.Name, "the host", " them", n.Allowed)
 	case n.Host:
 		list = "host"
 		message = effects.Message("this program has", n.Name, "the host", "", n.Allowed)
-	case n.List == OverSelf && n.Binder != "":
-		message = effects.GoFlagMessage("this module's own code", n.Name, "[effects.self]")
 	case n.List == OverSelf && tests:
 		message = effects.Message("this module's tests have", n.Name, "[effects.self]", " them", n.Allowed)
 	case n.List == OverSelf:
@@ -630,8 +616,6 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 	case n.List == OverSelfEntry:
 		module = n.Entry
 		message = effects.Message(fmt.Sprintf("`%s` has", n.Entry), n.Name, "its entry under [effects.self.modules]", " it", n.Allowed)
-	case n.List == OverDeps && n.Binder != "":
-		message = effects.GoMessage(n.Module, n.Name, "[effects.deps]", "dependency", n.Allowed)
 	case n.List == OverDeps:
 		message = effects.Message(n.Module+" has", n.Name, "[effects.deps]", " dependencies", n.Allowed)
 	case n.List == OverEntry:
@@ -639,9 +623,6 @@ func (p *Program) notAllowedDiagnostic(n NotAllowed, tests bool, fixes map[strin
 	case n.Entry != "":
 		list = string(OverSelfEntry)
 		message = effects.Message(fmt.Sprintf("%s's `%s` has", n.Module, n.Entry), n.Name, "its entry under the module's own [effects.self.modules]", " it", n.Allowed)
-	case n.Binder != "":
-		list = string(OverSelf)
-		message = effects.GoFlagMessage(n.Module, n.Name, "its own [effects.self]")
 	default:
 		list = string(OverSelf)
 		message = effects.Message(n.Module+" has", n.Name, "its own [effects.self]", " it", n.Allowed)
@@ -683,9 +664,6 @@ func (p *Program) leadsTo(n NotAllowed, w Walk, own map[string]bool) []frontend.
 		return is
 	}
 	has := fmt.Sprintf("has the effect %s in %s", n.Name, n.Module)
-	if n.Binder != "" {
-		has = fmt.Sprintf("reaches %s's Go binding %s", n.Module, n.Name)
-	}
 	var out []frontend.Related
 	for _, l := range w.reach.Leads(n.index, within) {
 		path, line, col, endLine, endCol := p.shownSpan(l.At)
@@ -695,44 +673,38 @@ func (p *Program) leadsTo(n NotAllowed, w Walk, own map[string]bool) []frontend.
 	return out
 }
 
-// keys is the keys of a table that hold a call reached from tests when
-// tests is set: its std list and its go, with _in_tests for tests.
-func keys(tests bool) (std, goKey string) {
+// stdKey is the key of a table's std list that holds a call reached from
+// tests when tests is set: std_in_tests for tests, std otherwise.
+func stdKey(tests bool) string {
 	if tests {
-		return "std_in_tests", "go_in_tests"
+		return "std_in_tests"
 	}
-	return "std", "go"
+	return "std"
 }
 
 // addition is how a help line says to allow n in the project's tables:
 // what to add (`add "std::fs"`) and the lists to add it to (`to std under
 // [effects.deps]`), the list n names first, then the table its entry
-// is under when that denies the call too; or for a flag, a key to set,
-// with no list.
+// is under when that denies the call too.
 func addition(n NotAllowed, tests bool) (item string, lists []string) {
-	std, goKey := keys(tests)
-	item, key := n.Name, std
-	if n.Binder != "" {
-		item, key = n.Binder, goKey
-	}
+	key := stdKey(tests)
+	item = fmt.Sprintf("add %q", n.Name)
 	switch {
-	case n.List == OverSelf && n.Binder != "":
-		return fmt.Sprintf("set %s = true under [effects.self]", goKey), nil
 	case n.List == OverSelf:
-		return fmt.Sprintf("add %q", item), []string{fmt.Sprintf("to %s under [effects.self]", key)}
+		return item, []string{fmt.Sprintf("to %s under [effects.self]", key)}
 	case n.List == OverSelfEntry:
 		lists = append(lists, fmt.Sprintf("to %q under [effects.self.modules]", n.Entry))
 		if n.CeilingDenies {
 			lists = append(lists, fmt.Sprintf("to %s under [effects.self]", key))
 		}
-		return fmt.Sprintf("add %q", item), lists
+		return item, lists
 	case n.List == OverEntry || n.List == OverDeclared && n.EntryDenies:
 		lists = append(lists, fmt.Sprintf("to %q under [effects.deps.modules]", n.Module))
 	}
 	if n.List == OverDeps || n.CeilingDenies {
 		lists = append(lists, fmt.Sprintf("to %s under [effects.deps]", key))
 	}
-	return fmt.Sprintf("add %q", item), lists
+	return item, lists
 }
 
 // notAllowedHelp is the help for n after how it is reached: which key of
@@ -743,8 +715,6 @@ func addition(n NotAllowed, tests bool) (item string, lists []string) {
 func (p *Program) notAllowedHelp(n NotAllowed, tests bool) []string {
 	remove := ", or " + effects.RemoveHint(n.Edge == vm.EdgeBoot)
 	switch {
-	case n.Host && n.Binder != "":
-		return []string{effects.HostAddHint(n.Binder, "vmhost.WithGo") + remove}
 	case n.Host:
 		return []string{effects.HostAddHint(n.Name, "vmhost.WithEffects") + remove}
 	case n.List == OverDeclared:
@@ -759,8 +729,6 @@ func (p *Program) notAllowedHelp(n NotAllowed, tests bool) []string {
 		}
 		own := fmt.Sprintf("add %q to std under [effects.self]", n.Name)
 		switch {
-		case n.Binder != "":
-			own = "set go = true under [effects.self]"
 		case n.Entry != "" && n.OwnStdDenies:
 			own = fmt.Sprintf("add %q to %q under [effects.self.modules] and to std under [effects.self]", n.Name, n.Entry)
 		case n.Entry != "":
@@ -771,12 +739,11 @@ func (p *Program) notAllowedHelp(n NotAllowed, tests bool) []string {
 	}
 	var hints []string
 	if n.CeilingDenies {
-		std, _ := keys(tests)
 		table := "[effects.deps]"
 		if n.List == OverSelfEntry {
 			table = "[effects.self]"
 		}
-		hints = append(hints, fmt.Sprintf("%s under %s does not allow %s either", std, table, n.Name))
+		hints = append(hints, fmt.Sprintf("%s under %s does not allow %s either", stdKey(tests), table, n.Name))
 	}
 	item, lists := addition(n, tests)
 	if len(lists) > 0 {
@@ -796,19 +763,13 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 	if data == nil || !filepath.IsAbs(path) {
 		return nil
 	}
-	selfStd, selfGo, depsStd, depsGo, inTests := analysis.ListSelfStd, analysis.ListSelfGo, analysis.ListDepsStd, analysis.ListDepsGo, ""
+	selfStd, depsStd, inTests := analysis.ListSelfStd, analysis.ListDepsStd, ""
 	if tests {
-		selfStd, selfGo, depsStd, depsGo, inTests = analysis.ListSelfStdInTests, analysis.ListSelfGoInTests, analysis.ListDepsStdInTests, analysis.ListDepsGoInTests, " in tests"
+		selfStd, depsStd, inTests = analysis.ListSelfStdInTests, analysis.ListDepsStdInTests, " in tests"
 	}
 	var adds []analysis.EffectAdd
 	var title string
 	switch {
-	case n.List == OverSelf && n.Binder != "":
-		adds = []analysis.EffectAdd{{List: selfGo}}
-		title = "Allow this module to bind Go in nomi.toml"
-		if tests {
-			title = "Allow this module's tests to bind Go in nomi.toml"
-		}
 	case n.List == OverSelf:
 		adds = []analysis.EffectAdd{{List: selfStd, Name: n.Name}}
 		title = fmt.Sprintf("Allow %s for this module in nomi.toml", n.Name)
@@ -821,9 +782,6 @@ func (p *Program) allowFix(n NotAllowed, tests bool, fixes map[string]*parser.Fi
 			adds = append(adds, analysis.EffectAdd{List: selfStd, Name: n.Name})
 		}
 		title = fmt.Sprintf("Allow %s for %s in nomi.toml", n.Name, n.Entry)
-	case n.Binder != "":
-		adds = []analysis.EffectAdd{{List: depsGo, Name: n.Binder}}
-		title = fmt.Sprintf("Allow %s to bind Go%s in nomi.toml", n.Binder, inTests)
 	case n.List == OverEntry:
 		adds = []analysis.EffectAdd{{List: analysis.ListDepsModules, Module: n.Module, Name: n.Name}}
 		if n.CeilingDenies {

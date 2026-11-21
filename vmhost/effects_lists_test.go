@@ -25,10 +25,9 @@ func writeProject(t *testing.T, files map[string]string) string {
 
 // Each entry of the tables that names nothing a list can allow is a
 // diagnostic at its line in nomi.toml: a name that is no std module, a
-// module in [effects.deps]' go or under [effects.deps.modules]
-// that is not a dependency's name, and the project's own name there, whose
-// code [effects.self] holds. A valid name nothing reaches is not one,
-// and neither is a dependency in go that binds no Go.
+// key under [effects.deps.modules] that is not a dependency's name, and
+// the project's own name there, whose code [effects.self] holds. A valid
+// name nothing reaches is not one.
 func TestEffectLists_EntriesThatNameNothing(t *testing.T) {
 	dir := writeProject(t, map[string]string{
 		"app/nomi.toml": `[module]
@@ -40,8 +39,6 @@ std = ["std::fss", "std::process"]
 std_in_tests = ["std::list"]
 
 [effects.deps]
-go = ["app", "pricing"]
-go_in_tests = ["nothing"]
 
 [effects.deps.modules]
 "app" = ["std::io"]
@@ -65,16 +62,12 @@ pricing = { dir = "../pricing" }
 		`nomi.toml:6: help: did you mean "std::fs"?`,
 		"nomi.toml:7: [effects.self] std_in_tests names std::list, which is not a std module",
 		`nomi.toml:7: help: did you mean "std::lists"?`,
-		"nomi.toml:10: [effects.deps] go names app, which is this project",
-		"nomi.toml:10: help: [effects.deps] holds the modules it depends on; its own code is held by [effects.self]",
-		"nomi.toml:11: [effects.deps] go_in_tests names nothing, which is not a dependency of this project",
-		"nomi.toml:11: help: its dependencies are pricing",
-		"nomi.toml:14: [effects.deps.modules] names app, which is this project",
-		"nomi.toml:14: help: [effects.deps] holds the modules it depends on; its own code is held by [effects.self]",
-		"nomi.toml:15: [effects.deps.modules] names missing, which is not a dependency of this project",
-		"nomi.toml:15: help: its dependencies are pricing",
-		`nomi.toml:16: [effects.deps.modules] "pricing" names std::nope, which is not a std module`,
-		"nomi.toml:16: help: name a std module as an import writes it, such as std::fs",
+		"nomi.toml:12: [effects.deps.modules] names app, which is this project",
+		"nomi.toml:12: help: [effects.deps] holds the modules it depends on; its own code is held by [effects.self]",
+		"nomi.toml:13: [effects.deps.modules] names missing, which is not a dependency of this project",
+		"nomi.toml:13: help: its dependencies are pricing",
+		`nomi.toml:14: [effects.deps.modules] "pricing" names std::nope, which is not a std module`,
+		"nomi.toml:14: help: name a std module as an import writes it, such as std::fs",
 	}, "\n")
 	if got != want {
 		t.Errorf("problems:\n%s\nwant:\n%s", got, want)

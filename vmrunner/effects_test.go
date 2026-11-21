@@ -155,7 +155,7 @@ func TestWithEffects_BadNames(t *testing.T) {
 		{[]string{"std::io", "std::fss"}, `vmrunner.WithEffects names std::fss, which is not a std module (did you mean "std::fs"?)`},
 		{[]string{"std::nothing_like_it"}, `vmrunner.WithEffects names std::nothing_like_it, which is not a std module (name a std module as an import writes it, such as std::fs)`},
 		{[]string{"std::io", "std::io"}, "vmrunner.WithEffects lists std::io twice"},
-		{[]string{"go:example.com/pkg"}, `vmrunner.WithEffects: "go:example.com/pkg" names a Go package; a compiled program records no Go import path and names a Go binding by its key, as host:<key>`},
+		{[]string{"go:example.com/pkg"}, `vmrunner.WithEffects: "go:example.com/pkg" is not a std module; write one as an import does, such as "std::fs"`},
 		{[]string{"host:lookup"}, "vmrunner.WithEffects names host:lookup, which no table passed with vmrunner.WithHosts answers (no table is passed with vmrunner.WithHosts)"},
 	}
 	for _, c := range cases {

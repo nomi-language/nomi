@@ -10,43 +10,30 @@ import (
 )
 
 // Name is the name of an effect whose code called the std module std
-// (as an import names it after `std::`, "" for none), whose crossing binds
-// the Go package goPath ("" when unknown or none), and whose crossing's key
-// is key, as a reader knows it (hostadapt.DisplayName).
-func Name(std, goPath, key string) string {
+// (as an import names it after `std::`, "" for none), and whose crossing's
+// key is key, as a reader knows it (hostadapt.DisplayName).
+func Name(std, key string) string {
 	if std != "" {
 		return "std::" + std
 	}
-	if goPath != "" {
-		return "go:" + goPath
-	}
 	return "host:" + key
-}
-
-// BindsGo reports whether name, an effect's Name, is a `go` binding's.
-func BindsGo(name string) bool {
-	return strings.HasPrefix(name, "go:")
 }
 
 // Listed reports whether a list names name, an effect's name: every effect
 // but an unlisted one, a `dbg`, which prints and which no built program
 // holds. An unlisted effect is named by its crossing's key alone (`dbg`),
-// of none of the forms `std::`, `go:` and `host:` that Name gives the
-// others, and every list allows it (Allows).
+// of neither of the forms `std::` and `host:` that Name gives the others,
+// and every list allows it (Allows).
 func Listed(name string) bool {
-	return strings.HasPrefix(name, "std::") || BindsGo(name) || strings.HasPrefix(name, "host:")
+	return strings.HasPrefix(name, "std::") || strings.HasPrefix(name, "host:")
 }
 
 // NameProblem is what is wrong with the form of name as an entry in a list
-// of std names, or "": `std::` and a module. goFix, which ends the problem
-// with a `go:` name, says how the list's holder allows a Go binding
-// instead.
-func NameProblem(name, goFix string) string {
+// of std names, or "": `std::` and a module.
+func NameProblem(name string) string {
 	switch {
 	case strings.HasPrefix(name, "host:"):
 		return "names a function an embedding Go program supplies, which only that program can allow"
-	case BindsGo(name):
-		return "names a Go package; " + goFix
 	case strings.HasPrefix(name, "std::"):
 		if rest := strings.TrimPrefix(name, "std::"); rest == "" || strings.ContainsAny(rest, " /.") {
 			return "is not a std module; write one as an import does, such as \"std::fs\""
@@ -87,36 +74,11 @@ func StdNames() []string {
 	return slices.Clone(stdNames)
 }
 
-// ModuleProblem is what is wrong with the form of name as an entry in a
-// list of modules whose code may bind Go, or "": a dependency's name as
-// nomi.toml's [dependencies] writes it.
-func ModuleProblem(name string) string {
-	switch {
-	case strings.HasPrefix(name, "std::"):
-		return "is a std module, which a list of std names holds; this list names dependencies, such as \"pg\""
-	case BindsGo(name):
-		return "names a Go package; name the dependency that binds it, as [dependencies] names it, such as \"pg\""
-	case strings.HasPrefix(name, "host:"):
-		return "names a function an embedding Go program supplies; this list names dependencies, such as \"pg\""
-	case strings.TrimSpace(name) == "" || strings.ContainsAny(name, " \t\\"):
-		return "is not a dependency's name; write one as [dependencies] names it, such as \"pg\""
-	}
-	return ""
-}
-
-// Allows reports whether an effect named name, written in module's
-// files, is allowed by std, a list of std names, and goModules, the
-// modules whose code may bind Go: an unlisted effect always (Listed), a
-// Go binding when goModules holds its module, any other call when std
-// holds its name.
-func Allows(std, goModules []string, name, module string) bool {
-	if !Listed(name) {
-		return true
-	}
-	if BindsGo(name) {
-		return slices.Contains(goModules, module)
-	}
-	return slices.Contains(std, name)
+// Allows reports whether std, a list of names, allows an effect named
+// name: an unlisted effect always (Listed), any other when std holds its
+// name.
+func Allows(std []string, name string) bool {
+	return !Listed(name) || slices.Contains(std, name)
 }
 
 // CheckHostList is what is wrong with names, the list a host passes as api
@@ -124,9 +86,8 @@ func Allows(std, goModules []string, name, module string) bool {
 // `host:` name is right when a host table the host passes with tables
 // (`vmhost.WithHosts`) answers its key, and keys answers those keys; any
 // other name is held to what an entry of nomi.toml's std lists is held to:
-// NameProblem's form, with goFix for a `go:` name, and then
-// UnknownStdName.
-func CheckHostList(api, tables, goFix string, names []string, keys func() (map[string]bool, error)) error {
+// NameProblem's form, and then UnknownStdName.
+func CheckHostList(api, tables string, names []string, keys func() (map[string]bool, error)) error {
 	var answered []string
 	keysRead := false
 	seen := map[string]bool{}
@@ -156,7 +117,7 @@ func CheckHostList(api, tables, goFix string, names []string, keys func() (map[s
 			}
 			return fmt.Errorf("%s names %s, which no table passed with %s answers (%s)", api, name, tables, hint)
 		}
-		if problem := NameProblem(name, goFix); problem != "" {
+		if problem := NameProblem(name); problem != "" {
 			return fmt.Errorf("%s: %q %s", api, name, problem)
 		}
 		if problem, hint := UnknownStdName(name); problem != "" {
@@ -192,25 +153,6 @@ func EffectList(names []string) string {
 	return "the effects " + strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
-// GoMessage is the headline of a refused Go binding: who ("lib.example/pg")
-// binds Go through name (`go:` and the package), and holder's list
-// ("[effects.deps]", "the host") lets only the modules in allowed bind
-// Go, or no whom ("dependency", "module").
-func GoMessage(who, name, holder, whom string, allowed []string) string {
-	lets := fmt.Sprintf("%s lets only %s bind Go", holder, strings.Join(allowed, ", "))
-	if len(allowed) == 0 {
-		lets = fmt.Sprintf("%s lets no %s bind Go", holder, whom)
-	}
-	return fmt.Sprintf("%s binds Go through %s, and %s", who, name, lets)
-}
-
-// GoFlagMessage is the headline of a Go binding refused by a table whose go
-// is a flag for the code it holds, which is false: who binds Go through
-// name, and holder ("[effects.self]") does not let it.
-func GoFlagMessage(who, name, holder string) string {
-	return fmt.Sprintf("%s binds Go through %s, and %s does not let it bind Go", who, name, holder)
-}
-
 // Reached is one effect code has, as an editor's hover says it
 // (ReachedLine): Name, the effect's name, and whether
 // nomi.toml's effects tables allow it. In is where nomi.toml says so,
@@ -231,14 +173,11 @@ type Reached struct {
 }
 
 // ReachedLine is the one line of Markdown an editor's hover shows for r:
-// the effect it has, or for a Go binding that it binds Go, through which
-// functions, and, when the program has effects tables (listed) and a list
-// names the effect (Listed), whether they allow it.
+// the effect it has, through which functions, and, when the program has
+// effects tables (listed) and a list names the effect (Listed), whether
+// they allow it.
 func ReachedLine(r Reached, listed bool) string {
 	line := fmt.Sprintf("Has effects: `%s`", r.Name)
-	if BindsGo(r.Name) {
-		line = fmt.Sprintf("Binds Go: `%s`", r.Name)
-	}
 	if len(r.Through) > 0 {
 		line += " through `" + strings.Join(r.Through, "`, `") + "`"
 	}

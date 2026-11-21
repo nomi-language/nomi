@@ -85,11 +85,10 @@
 // (manifestDiagnostics). The lists' errors therefore follow the programs
 // of the open documents, as `nomi check` of those files reports them.
 // Completion in nomi.toml offers std module names inside a list of std
-// names (effects.StdNames). Inside [effects.deps]' `go` and
-// `go_in_tests` it offers the dependencies whose code binds Go, and as a
-// key in a table of entries (analysis.EntryLists: under
-// [effects.self.modules] or [effects.deps.modules]) each module
-// of the project or dependency with its whole entry, the effects its own
+// names (effects.StdNames), and as a key in a table of entries
+// (analysis.EntryLists: under [effects.self.modules] or
+// [effects.deps.modules]) each module of the project or dependency with
+// its whole entry, the effects its own
 // files have, in the text the fix of a missing entry writes
 // (analysis.ModuleEntryText over vmhost.Reach.Entries), from the effects
 // the project's programs have (projectReaches, below): the keys they load
@@ -136,9 +135,8 @@
 // winning, and cleared when the file closes. A project with a program
 // that does not check has none.
 //
-// A hover on a dependency's path, in [effects.deps]' go and
-// go_in_tests, or on a key under [effects.self.modules] or
-// [effects.deps.modules], shows the effects the module's own files
+// A hover on a key under [effects.self.modules] or
+// [effects.deps.modules] shows the effects the module's own files
 // have as `nomi add` prints them (vmhost.Reach.EntryReaches, vmhost.WriteModuleReach),
 // or that no program imports it yet. The error entries_required reports,
 // in either table, for a module with no entry carries its fix from where

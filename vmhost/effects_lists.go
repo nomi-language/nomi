@@ -44,9 +44,8 @@ func (p *Program) manifestPath() (string, []byte) {
 // [effects.self] declares, its entries' among them, that names
 // nothing a list can allow: a name that is no std module; a key under
 // [effects.self.modules] that is no module of the project
-// (ownModuleProblem); and a module, in [effects.deps]' go or
-// go_in_tests or under [effects.deps.modules], that is not one go.mod
-// requires (dependencyProblem). A name that is valid and never reached is
+// (ownModuleProblem); and a key under [effects.deps.modules] that is not
+// a module the project needs (dependencyProblem). A name that is valid and never reached is
 // not a problem. With entries_required under [effects.self], each
 // module of the project the program holds (ownModules) with no entry is
 // one too, at that key, and under [effects.deps] each dependency with
@@ -126,17 +125,6 @@ func (p *Program) effectListProblems() Diagnostics {
 	}
 	checkNames("effects.deps", "std", d.Std, "effects", "deps", "std")
 	checkNames("effects.deps", "std_in_tests", d.StdInTests, "effects", "deps", "std_in_tests")
-	for _, list := range []struct {
-		key     string
-		modules []string
-	}{{"go", d.Go}, {"go_in_tests", d.GoInTests}} {
-		for _, module := range list.modules {
-			if problem, hint := p.dependencyProblem(module); problem != "" {
-				at(path, data, analysis.ManifestEntryLine(data, module, "effects", "deps", list.key),
-					fmt.Sprintf("[effects.deps] %s names %s, %s", list.key, module, problem), hint)
-			}
-		}
-	}
 	entries(analysis.ListDepsModules, p.dependencyProblem)
 	for _, m := range p.requiredModules() {
 		if m.declares() {
@@ -223,25 +211,7 @@ func (p *Program) requiredPaths() []string {
 	return required
 }
 
-// unknownModule is what is wrong with module, an entry of WithGo's list of
-// the modules that may bind Go, when it is neither the project
-// (projectModule) nor a module the project needs, with a hint naming
-// those; both are "" when it is one.
-func (p *Program) unknownModule(module string) (problem, hint string) {
-	project := p.projectModule()
-	required := p.requiredPaths()
-	if module == project || slices.Contains(required, module) {
-		return "", ""
-	}
-	hint = "this project is " + project
-	if len(required) > 0 {
-		hint += ", and its dependencies are " + strings.Join(required, ", ")
-	}
-	return "which is neither this project nor one of its dependencies", hint
-}
-
-// dependencyProblem is what is wrong with module, an entry of
-// [effects.deps]' go or go_in_tests or a key under
+// dependencyProblem is what is wrong with module, a key under
 // [effects.deps.modules], when it is not the name of a module the project
 // needs, with a hint; both are "" when it is one. The project's own name
 // is not one: its own code is [effects.self]'s.
@@ -279,55 +249,28 @@ func (p *Program) ownName() string {
 	return ""
 }
 
-// hostEffects is the lists the host holds the program to
-// (WithEffects, WithGo), as effects tables that hold the whole
-// program, or nil when the host gave neither: Self and Deps' ceiling are
-// WithEffects' names, and the modules WithGo lists may bind Go, the
-// project among them when it is listed. With WithGo alone the names are
-// none (hostHolds).
+// hostEffects is the list the host holds the program to (WithEffects),
+// as effects tables that hold the whole program, or nil when the host
+// gave none: Self and Deps' ceiling are WithEffects' names.
 func (p *Program) hostEffects() *Effects {
-	if !p.cfg.held && !p.cfg.goHeld {
+	if !p.cfg.held {
 		return nil
 	}
 	return &Effects{
-		Self: &analysis.SelfEffects{Std: p.cfg.allowed, Go: slices.Contains(p.cfg.goModules, p.projectModule())},
-		Deps: &analysis.DepsEffects{Std: append([]string{}, p.cfg.allowed...), Go: p.cfg.goModules},
+		Self: &analysis.SelfEffects{Std: p.cfg.allowed},
+		Deps: &analysis.DepsEffects{Std: append([]string{}, p.cfg.allowed...)},
 	}
-}
-
-// hostHolds reports whether the host's lists hold n, a call over them: a
-// Go binding always, and any other call when the host passed
-// WithEffects, since WithGo alone holds only Go.
-func (p *Program) hostHolds(n NotAllowed) bool {
-	return n.Binder != "" || p.cfg.held
 }
 
 // hostEffectProblem is what is wrong with the names the host passed to
-// WithEffects and WithGo, or nil. WithEffects' names are held to
-// what an entry of nomi.toml's std lists is held to, with the same words
-// (effects.CheckHostList), except that `host:` and a key a table passed
-// with WithHosts answers is a name too, which only the host can allow.
-// WithGo's are held to what an entry of nomi.toml's `go` is held to.
+// WithEffects, or nil. They are held to what an entry of nomi.toml's std
+// lists is held to, with the same words (effects.CheckHostList), except
+// that `host:` and a key a table passed with WithHosts answers is a name
+// too, which only the host can allow.
 func (p *Program) hostEffectProblem() error {
-	if p.cfg.held {
-		err := effects.CheckHostList("vmhost.WithEffects", "vmhost.WithHosts", "Go is allowed by module, not by package: pass the module that binds it to vmhost.WithGo", p.cfg.allowed,
-			func() (map[string]bool, error) { return hostKeys(p.cfg.hosts) })
-		if err != nil {
-			return err
-		}
+	if !p.cfg.held {
+		return nil
 	}
-	seen := map[string]bool{}
-	for _, module := range p.cfg.goModules {
-		if seen[module] {
-			return fmt.Errorf("vmhost.WithGo lists %s twice", module)
-		}
-		seen[module] = true
-		if problem := effects.ModuleProblem(module); problem != "" {
-			return fmt.Errorf("vmhost.WithGo: %q %s", module, problem)
-		}
-		if problem, hint := p.unknownModule(module); problem != "" {
-			return fmt.Errorf("vmhost.WithGo names %s, %s (%s)", module, problem, hint)
-		}
-	}
-	return nil
+	return effects.CheckHostList("vmhost.WithEffects", "vmhost.WithHosts", p.cfg.allowed,
+		func() (map[string]bool, error) { return hostKeys(p.cfg.hosts) })
 }

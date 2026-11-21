@@ -88,11 +88,9 @@ type Manifest struct {
 //
 // When the project has an [effects.deps] table, a dependency's own
 // [effects.self] holds the dependency too: its Std is the list it
-// declares for its own files, its Modules the entries it declares for its
-// own modules, and its Go says whether it binds Go. A dependency's Go
-// never grants: the project's Deps.Go must list the module. Its
-// StdInTests, GoInTests, EntriesRequired and Deps are for its own builds
-// and are not read when it is a dependency.
+// declares for its own files, and its Modules the entries it declares for
+// its own modules. Its StdInTests, EntriesRequired and Deps are for its
+// own builds and are not read when it is a dependency.
 type Effects struct {
 	// Self is [effects.self] with [effects.self.modules], nil
 	// when the manifest leaves both out, which holds the module's own code
@@ -137,10 +135,6 @@ type SelfEffects struct {
 	Std []string
 	// StdInTests is added to Std when the roots are test cases.
 	StdInTests []string
-	// Go says whether its own files may bind Go, and GoInTests whether
-	// they may when the roots are test cases. Both are false when left
-	// out.
-	Go, GoInTests bool
 	// EntriesRequired is entries_required: every module of the project
 	// whose files the program loads must have an entry under Modules.
 	EntriesRequired bool
@@ -167,12 +161,6 @@ type DepsEffects struct {
 	// StdInTests is added to Std when the roots are test cases. The table
 	// sets it only beside Std.
 	StdInTests []string
-	// Go is the dependencies whose Nomi code may bind Go, each by its name
-	// as [dependencies] names it. Empty when the table leaves it out, which lets
-	// no dependency bind Go.
-	Go []string
-	// GoInTests is added to Go when the roots are test cases.
-	GoInTests []string
 	// Modules is [effects.deps.modules]: for a module the project
 	// needs, by its name as [dependencies] names it, the std names that
 	// module's own files may have. A dependency with no entry is held by
@@ -189,12 +177,6 @@ func (s *SelfEffects) StdFor(tests bool) []string {
 	return s.Std
 }
 
-// GoFor reports whether s lets its own files bind Go, with GoInTests when
-// tests is set.
-func (s *SelfEffects) GoFor(tests bool) bool {
-	return s.Go || tests && s.GoInTests
-}
-
 // StdFor is d's ceiling, with StdInTests when tests is set; nil when d sets
 // none.
 func (d *DepsEffects) StdFor(tests bool) []string {
@@ -202,15 +184,6 @@ func (d *DepsEffects) StdFor(tests bool) []string {
 		return append(slices.Clone(d.Std), d.StdInTests...)
 	}
 	return d.Std
-}
-
-// GoFor is the dependencies d lets bind Go, with GoInTests when tests is
-// set.
-func (d *DepsEffects) GoFor(tests bool) []string {
-	if tests {
-		return append(slices.Clone(d.Go), d.GoInTests...)
-	}
-	return d.Go
 }
 
 // ToolsDir is the directory under a module's root that holds its tools,
@@ -346,41 +319,34 @@ type manifestFile struct {
 			EntriesRequired bool                `toml:"entries_required"`
 			Std             []string            `toml:"std"`
 			StdInTests      []string            `toml:"std_in_tests"`
-			Go              any                 `toml:"go"`
-			GoInTests       any                 `toml:"go_in_tests"`
 			Modules         map[string][]string `toml:"modules"`
-		} "toml:\"self\" keys:\"`std` lists the effects this module's own code may have, by std module, and `std_in_tests` those its tests may also have, `go` and `go_in_tests` are true or false: whether its own code, or its tests, may bind Go, `entries_required` makes every module of the project have an entry, and [effects.self.modules] holds an entry for each of its modules\""
+		} "toml:\"self\" keys:\"`std` lists the effects this module's own code may have, by std module, and `std_in_tests` those its tests may also have, `entries_required` makes every module of the project have an entry, and [effects.self.modules] holds an entry for each of its modules\""
 		Deps *struct {
 			EntriesRequired bool                `toml:"entries_required"`
 			Std             []string            `toml:"std"`
 			StdInTests      []string            `toml:"std_in_tests"`
-			Go              any                 `toml:"go"`
-			GoInTests       any                 `toml:"go_in_tests"`
 			Modules         map[string][]string `toml:"modules"`
-		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `go` and `go_in_tests` the dependencies whose Go may run, `entries_required` makes every dependency have an entry, and [effects.deps.modules] holds an entry for each dependency\""
+		} "toml:\"deps\" keys:\"`std` and `std_in_tests` list the most effects any dependency may have, `entries_required` makes every dependency have an entry, and [effects.deps.modules] holds an entry for each dependency\""
 	} "toml:\"effects\" keys:\"it holds two tables: [effects.self] is the effects this module's own code may have, and [effects.deps] the effects the code of the modules it depends on may have\""
 }
 
 // effectLists checks [effects.self] and [effects.deps]: each
-// std list's names `std::<module>` (effects.NameProblem), each list of
-// dependencies' module paths (effects.ModuleProblem), each listed once
-// in its list, self's go and go_in_tests true or false, deps' go and
-// go_in_tests lists, deps' std_in_tests only beside its std, and each
-// module path under [effects.deps.modules] non-empty. A `go:` name in
-// a std list is an error that says how Go is allowed, and a `host:` name
-// is a function an embedding Go program supplies, which a manifest cannot
+// std list's names `std::<module>` (effects.NameProblem), each listed
+// once in its list, deps' std_in_tests only beside its std, and each
+// module path under [effects.deps.modules] non-empty. A `host:` name is a
+// function an embedding Go program supplies, which a manifest cannot
 // allow.
 func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, error) {
 	if raw.Effects == nil || raw.Effects.Self == nil && raw.Effects.Deps == nil {
 		return nil, nil
 	}
 	at := func(line int) *ManifestError { return &ManifestError{Path: sourceLabel, Line: line} }
-	check := func(problemOf func(string) string, table, list string, names []string, path ...string) ([]string, error) {
+	check := func(table, list string, names []string, path ...string) ([]string, error) {
 		seen := map[string]bool{}
 		out := []string{}
 		for _, name := range names {
 			at := at(ManifestEntryLine(data, name, path...))
-			if problem := problemOf(name); problem != "" {
+			if problem := effects.NameProblem(name); problem != "" {
 				return nil, at.with("[%s] %s: %q %s", table, list, name, problem)
 			}
 			if seen[name] {
@@ -391,13 +357,10 @@ func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, e
 		}
 		return out, nil
 	}
-	stdName := func(goFix string) func(string) string {
-		return func(name string) string { return effects.NameProblem(name, goFix) }
-	}
 	// entries is the table of entries list holds, raw as decoded: each key
 	// non-empty, and each entry a list of std names. writeKey says how a
 	// key is written, for the error at an empty one.
-	entries := func(list string, raw map[string][]string, std func(string) string, writeKey string) (map[string][]string, error) {
+	entries := func(list string, raw map[string][]string, writeKey string) (map[string][]string, error) {
 		table := "effects." + list
 		out := make(map[string][]string, len(raw))
 		keys := make([]string, 0, len(raw))
@@ -410,7 +373,7 @@ func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, e
 				return nil, at(ManifestKeyLine(data, EntryKeyPath(list, key)...)).with("[%s] has an empty key; %s", table, writeKey)
 			}
 			var err error
-			if out[key], err = check(std, table, fmt.Sprintf("%q", key), raw[key], EntryKeyPath(list, key)...); err != nil {
+			if out[key], err = check(table, fmt.Sprintf("%q", key), raw[key], EntryKeyPath(list, key)...); err != nil {
 				return nil, err
 			}
 		}
@@ -420,39 +383,22 @@ func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, e
 	var err error
 	if s := raw.Effects.Self; s != nil {
 		c.Self = &SelfEffects{EntriesRequired: s.EntriesRequired}
-		std := stdName("Go is allowed by module, not by package: set go = true under [effects.self] to let this module's own code bind Go")
 		if s.Modules != nil {
-			if c.Self.Modules, err = entries(ListSelfModules, s.Modules, std, "write a module as the project's own code imports it, such as \"pricing\""); err != nil {
+			if c.Self.Modules, err = entries(ListSelfModules, s.Modules, "write a module as the project's own code imports it, such as \"pricing\""); err != nil {
 				return nil, err
 			}
 		}
-		if c.Self.Std, err = check(std, "effects.self", "std", s.Std, "effects", "self", "std"); err != nil {
+		if c.Self.Std, err = check("effects.self", "std", s.Std, "effects", "self", "std"); err != nil {
 			return nil, err
 		}
-		if c.Self.StdInTests, err = check(std, "effects.self", "std_in_tests", s.StdInTests, "effects", "self", "std_in_tests"); err != nil {
+		if c.Self.StdInTests, err = check("effects.self", "std_in_tests", s.StdInTests, "effects", "self", "std_in_tests"); err != nil {
 			return nil, err
-		}
-		for _, key := range []struct {
-			name  string
-			value any
-			into  *bool
-		}{{"go", s.Go, &c.Self.Go}, {"go_in_tests", s.GoInTests, &c.Self.GoInTests}} {
-			if key.value == nil {
-				continue
-			}
-			on, ok := key.value.(bool)
-			if !ok {
-				return nil, at(ManifestKeyLine(data, "effects", "self", key.name)).with(
-					"[effects.self] %s is true or false: whether this module's own code may bind Go; the dependencies whose Go may run are listed in go under [effects.deps]", key.name)
-			}
-			*key.into = on
 		}
 	}
 	if d := raw.Effects.Deps; d != nil {
 		c.Deps = &DepsEffects{EntriesRequired: d.EntriesRequired}
-		std := stdName("Go is allowed by module, not by package: list the dependency that binds it in go under [effects.deps]")
 		if d.Std != nil {
-			if c.Deps.Std, err = check(std, "effects.deps", "std", d.Std, "effects", "deps", "std"); err != nil {
+			if c.Deps.Std, err = check("effects.deps", "std", d.Std, "effects", "deps", "std"); err != nil {
 				return nil, err
 			}
 		}
@@ -460,47 +406,14 @@ func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, e
 			return nil, at(ManifestKeyLine(data, "effects", "deps", "std_in_tests")).with(
 				"[effects.deps] std_in_tests adds to std, which the table leaves out; with no std, no ceiling holds the dependencies")
 		}
-		if c.Deps.StdInTests, err = check(std, "effects.deps", "std_in_tests", d.StdInTests, "effects", "deps", "std_in_tests"); err != nil {
+		if c.Deps.StdInTests, err = check("effects.deps", "std_in_tests", d.StdInTests, "effects", "deps", "std_in_tests"); err != nil {
 			return nil, err
 		}
-		for _, key := range []struct {
-			name  string
-			value any
-			into  *[]string
-		}{{"go", d.Go, &c.Deps.Go}, {"go_in_tests", d.GoInTests, &c.Deps.GoInTests}} {
-			names, ok := stringList(key.value)
-			if !ok {
-				return nil, at(ManifestKeyLine(data, "effects", "deps", key.name)).with(
-					"[effects.deps] %s lists the dependencies whose Go may run, by module path; whether this module's own code may bind Go is go under [effects.self]", key.name)
-			}
-			if *key.into, err = check(effects.ModuleProblem, "effects.deps", key.name, names, "effects", "deps", key.name); err != nil {
-				return nil, err
-			}
-		}
-		if c.Deps.Modules, err = entries(ListDepsModules, d.Modules, std, "write a dependency's name as [dependencies] names it"); err != nil {
+		if c.Deps.Modules, err = entries(ListDepsModules, d.Modules, "write a dependency's name as [dependencies] names it"); err != nil {
 			return nil, err
 		}
 	}
 	return c, nil
-}
-
-// stringList is value, a TOML value decoded into an any, as a list of
-// strings: ok when it is one, or when it is nil, which is no key.
-func stringList(value any) ([]string, bool) {
-	if value == nil {
-		return nil, true
-	}
-	items, ok := value.([]any)
-	if !ok {
-		return nil, false
-	}
-	out := make([]string, len(items))
-	for i, item := range items {
-		if out[i], ok = item.(string); !ok {
-			return nil, false
-		}
-	}
-	return out, true
 }
 
 // customCurrencies checks [money].custom_currencies: each entry a custom

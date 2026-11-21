@@ -197,10 +197,10 @@ word is for and offers another name.
 `` unexpected 'extern'; runtime-provided declarations use `host` ``.
 
 These words have a meaning only where their construct stands, and are
-ordinary names elsewhere: `host`, `gopkg` and `go` (§19), `open` and
-`derive` (§12), `embeds` (§4), `on` and `error` (§9),
-`phrase`, `noun` and `embed` (§18), `concurrent` (§16), and `group`,
-`clock`, `boot`, `setup` and `subtests` (§17), and `todo` (§11).
+ordinary names elsewhere: `host` (§19), `open` and `derive` (§12),
+`embeds` (§4), `on` and `error` (§9), `phrase`, `noun` and `embed` (§18),
+`concurrent` (§16), and `group`, `clock`, `boot`, `setup` and `subtests`
+(§17), and `todo` (§11).
 
 `todo` names anything a name can: a parameter, a binding, a field, a
 function, a pattern's binding, an import. Read as a value, a bare `todo` is
@@ -220,10 +220,8 @@ that imports it by name. A module named `todo` (a file `todo.nomi`) is not
 a value, so it leaves a bare `todo` the placeholder; `todo.create(...)`
 still names its member.
 
-`derive`, `gopkg` and `go` may name a parameter or a binding, but a
-statement that begins with one of them always starts a declaration: a
-`derive`, or for `gopkg` and `go` the error that Nomi source binds no Go
-code (§19). So `derive + 1` is an error
+`derive` may name a parameter or a binding, but a statement that begins
+with it always starts a declaration. So `derive + 1` is an error
 (`` expected interface name after `derive` ``) even inside
 `fn f(derive: Int)`.
 
@@ -10632,7 +10630,7 @@ host fn abs(n: Int) -> Int
 
 **`host` for the standard library and for embedders.** Every std declaration whose implementation is Go is a `host fn` or `host type`, whichever Go package implements it, so importing any std module, `std::regex` included, needs no Go toolchain. Why std's Go lives behind `host` declarations is in [the `std` package doc](../std/doc.go).
 
-**Nomi source binds no Go code.** `gopkg` and `go` start no declaration: a `gopkg "strings"` handle, a `go strs.ToUpper` after a function's or a type's header, a `go { ... }` block and a `go "net/http"` import are each the error `` Nomi source does not bind Go code: there is no `gopkg` handle and no `go` binding ``, at its `gopkg` or `go`. Code outside Nomi is reached through the standard library, through a WebAssembly module std::wasm runs, or from a Go program that embeds Nomi and implements its `host fn` declarations (below).
+**Nomi source binds no Go code.** `go` and `gopkg` are ordinary names. A `gopkg "strings"` handle, a `go strs.ToUpper` after a function's or a type's header, a `go { ... }` block and a `go "net/http"` import are each the error `` Nomi source does not bind Go code: there is no `gopkg` handle and no `go` binding ``, at its `gopkg` or `go`. Code outside Nomi is reached through the standard library, through a WebAssembly module std::wasm runs, or from a Go program that embeds Nomi and implements its `host fn` declarations (below).
 
 #### `host` declarations and embedders
 

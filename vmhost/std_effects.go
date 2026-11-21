@@ -61,7 +61,7 @@ func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]boo
 		}
 	}
 	for f, o := range vm.StdEffectCrossings(entry, mods, roots, compilerCrossing) {
-		out[DeclAt{f.Pos().Line(), f.Pos().Col()}] = effects.Name(o.Std, "", o.Crossing)
+		out[DeclAt{f.Pos().Line(), f.Pos().Col()}] = effects.Name(o.Std, o.Crossing)
 	}
 	std := strings.ReplaceAll(p.stdModule, "/", "::")
 	fa := p.prog.Entry().FA
@@ -81,7 +81,7 @@ func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]boo
 				qualified = id.Owner + "." + id.Name
 			}
 			if key := vm.EffectHostOf(std, qualified, compilerCrossing); key != "" {
-				out[DeclAt{ef.Line, ef.Col}] = effects.Name(std, "", key)
+				out[DeclAt{ef.Line, ef.Col}] = effects.Name(std, key)
 			}
 			return false
 		})

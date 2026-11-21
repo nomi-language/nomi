@@ -22,8 +22,9 @@ import (
 // is an error at its line, so a misspelled key is never read as nothing.
 // The error names the nearest key when one is close in spelling, except in
 // a table whose field carries a `keys` tag: there it says what each key
-// holds instead, since keys of one table that differ in a word are close
-// in spelling and far in meaning (`std_in_tests` and `go_in_tests`).
+// holds instead, since a key written wrong there is often close in
+// spelling to one far from it in meaning (`allow_in_tests` and
+// `std_in_tests`).
 //
 // A top-level table named for a module the project requires, or for the
 // project's own module, belongs to that module's tools (`nomi tool`), which

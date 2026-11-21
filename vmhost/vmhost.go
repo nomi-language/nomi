@@ -373,9 +373,9 @@ func (p *Program) run(ctx context.Context, out io.Writer, args []string, handleS
 // file is the absolute path a JSON report locates each case by, with the
 // case's first and last lines.
 func (p *Program) Test(out io.Writer, rep *TestReport, file string, opts TestOptions, label func(string) string) {
-	// nomi.toml's [effects] tables, with their std_in_tests and
-	// go_in_tests, and the host's (WithEffects, WithGo) refuse the
-	// file's cases before any of them runs.
+	// nomi.toml's [effects] tables, with their std_in_tests, and the
+	// host's (WithEffects) refuse the file's cases before any of them
+	// runs.
 	if err := p.effectError(Roots{Tests: &opts}); err != nil {
 		rep.FailFile(file, err)
 		return
@@ -487,8 +487,8 @@ func (r *CaseResult) blockedBy(b *Blocked) {
 // order, as `nomi test` runs every test file of a project.
 //
 // The cases are held as Test holds them: when nomi.toml's [effects]
-// lists, with std_in_tests and go_in_tests, or the host's
-// (WithEffects, WithGo) do not allow what the selected cases reach,
+// lists, with std_in_tests, or the host's (WithEffects) do not allow
+// what the selected cases reach,
 // Cases runs nothing and answers each selected case failed with the
 // *EffectError.
 func (p *Program) Cases(out io.Writer, opts TestOptions) []CaseResult {

@@ -66,9 +66,7 @@
 // uploads, loads it with [WithEffects] and the names of the effects
 // it may have, the names nomi.toml's std lists use
 // (`std::io`, `std::startup`) and `host:<key>` for the host's own
-// functions, and with [WithGo] and the modules whose code may bind Go, as
-// nomi.toml's `go` names them. With no names the program may have no
-// effects:
+// functions. With no names the program may have no effects:
 //
 //	p, err := vmhost.LoadSource("rule", src, vmhost.WithEffects())
 //	rate, err := p.Call(ctx, "discount", vmhost.Fields{"items": 12, "loyal": true})
@@ -105,28 +103,23 @@
 // entry.
 //
 // One rule holds a call to a list (effects.Allows, through
-// standingsOf, which notAllowedBy filters to the refusals): a `go` binding
-// by the module whose files hold it, which the list of modules that may
-// bind Go must name, and any other call by its name, which the list of std
-// names must hold. nomi.toml has two tables, each with a table of entries
-// under it, and each holds the calls written in the files it names; an
-// entry is a std list that narrows its table for one key's files and says
-// nothing of Go. standingsOf picks the table and its entries by the module
-// whose file holds the call, and decides both the same way.
-// [effects.self] holds the project's own files: its std, with
-// std_in_tests for the tests, and its go, a flag that stands for the
-// project by its own module path (projectModule); and the entry for the
-// file's module under [effects.self.modules], keyed by the file's
-// import path (importOf). [effects.deps] holds the files of every
-// module the program's code comes from other than the project: its std, a
-// ceiling when the table sets one, with std_in_tests for the tests; its
-// go, which names the dependencies that may bind Go; and the project's
-// entry for the module under [effects.deps.modules]. When the project
-// has [effects.deps], a dependency's calls are held too to the
+// standingsOf, which notAllowedBy filters to the refusals): by its name,
+// which the list must hold. nomi.toml has two tables, each with a table of
+// entries under it, and each holds the calls written in the files it
+// names; an entry is a std list that narrows its table for one key's
+// files. standingsOf picks the table and its entries by the module whose
+// file holds the call, and decides both the same way. [effects.self]
+// holds the project's own files: its std, with std_in_tests for the
+// tests, and the entry for the file's module under
+// [effects.self.modules], keyed by the file's import path (importOf).
+// [effects.deps] holds the files of every module the program's code comes
+// from other than the project: its std, a ceiling when the table sets
+// one, with std_in_tests for the tests, and the project's entry for the
+// module under [effects.deps.modules]. When the project has
+// [effects.deps], a dependency's calls are held too to the
 // [effects.self] in its own nomi.toml (moduleAt reads it, once per
-// module), whose std and entries declare its own code and whose go
-// declares that it binds Go and never grants it. A table the project
-// leaves out holds nothing. A call over several lists is reported once,
+// module), whose std and entries declare its own code. A table the
+// project leaves out holds nothing. A call over several lists is reported once,
 // over the module's own list first (EffectNotDeclaredCode, whose help
 // puts the fix in that module), then the entry, then the table the entry
 // is under (EffectCallsNotAllowed). The dependency's own std names are
@@ -134,10 +127,8 @@
 // key under [effects.self.modules] must name a module of the project
 // (projectModules), and entries_required is checked in each table over the
 // modules whose files the program holds (ownModules, requiredModules). A
-// host's lists hold the
-// whole program and are never a dependency's: a program held only by
-// WithEffects and WithGo reads no dependency's table. With WithGo
-// alone the host holds only Go bindings (hostHolds).
+// host's list holds the whole program and is never a dependency's: a
+// program held only by WithEffects reads no dependency's table.
 //
 // The roots `nomi check` holds to the lists (checkedRoots) are main and
 // the boot, the exported functions, the project's public functions and
@@ -568,7 +559,7 @@
 // pass, its effects, or the first function whose code changed, came or went;
 // and for each file, that it was answered from its passes record, or why
 // not. On the corpus a warm run answers 332 of its 466 test files from
-// their records; 128 have a case with effects and 6 bind Go. cmd/nomi's TestSkippedCasesWouldPass holds a skipping run
+// their records; 128 have a case with effects. cmd/nomi's TestSkippedCasesWouldPass holds a skipping run
 // to one that runs every case, over corpus and generated projects and a set
 // of edits, each also run through the files answered from their records.
 package vmhost

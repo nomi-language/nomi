@@ -76,23 +76,19 @@ import (
 // tables (Effects), one rule over every call (effects.Allows),
 // decided in one place (standingsOf). Each call is held by one table and
 // its entries, by the module whose file holds it. A call in the project's
-// own files is held by [effects.self]: a Go binding by its go, a flag
-// that lists the project by its own module path (projectModule), any other
-// call by its std, and by the entry for the file's module under
-// [effects.self.modules], keyed by the file's import path (importOf),
-// a std list. A call in a dependency's files is held by
-// [effects.deps]: a Go binding by its go, which lists dependencies by
-// their names in the program, any other call by its std, a ceiling when the table sets
-// one, and by the project's entry for that module under
+// own files is held by [effects.self]: by its std, and by the entry for
+// the file's module under [effects.self.modules], keyed by the file's
+// import path (importOf), a std list. A call in a dependency's files is
+// held by [effects.deps]: by its std, a ceiling when the table sets one,
+// and by the project's entry for that module under
 // [effects.deps.modules], a std list. It is held too to the
-// [effects.self] in the dependency's own nomi.toml (moduleAt): its
-// std and its entry for the file's module, and for a Go binding its go,
-// which declares that it binds Go and never grants it. A call over more
-// than one list is reported once, over the first of the module's own
-// list, the entry and the table the entry is under. A host's lists
-// (WithEffects, WithGo) hold the whole program: they are tables whose
-// self and deps hold the same names, held beside nomi.toml's, and each
-// call over them is reported again, as the host's.
+// [effects.self] in the dependency's own nomi.toml (moduleAt): its std
+// and its entry for the file's module. A call over more than one list is
+// reported once, over the first of the module's own list, the entry and
+// the table the entry is under. A host's list (WithEffects) holds the
+// whole program: it is a table whose self and deps hold the same names,
+// held beside nomi.toml's, and each call over it is reported again, as
+// the host's.
 //
 // ClassUses keeps its own report: it lifts each classed crossing to
 // the first call outside std on the path the walk first took, so a std
@@ -544,10 +540,8 @@ type ChainStep = vm.ChainStep
 type EffectCall struct {
 	// Name is what the call is named by: the std module the code called,
 	// as an import names it (`std::fs`, `std::net` for `net.dial` though it
-	// crosses through http's host functions), or `go:` and the Go import
-	// path for a `go` binding, which says which binding it is; a list
-	// holds a binding by its Module. An embedder's own `host fn` is `host:`
-	// and its key.
+	// crosses through http's host functions). An embedder's own `host fn`
+	// is `host:` and its key.
 	Name string
 	// Module is the module charged for the call, the one whose file holds
 	// it: a dependency's name in the program (requiredModule.path), or "" for the program's own files.
@@ -587,8 +581,9 @@ func (c EffectCall) ReachText() string {
 // EffectCalls is every effect call the program reaches from the roots r
 // names, in position order: each crossing of a std host function or VM
 // intrinsic that is neither pure nor held (internal/stdlibbindings,
-// "Effects and World"), each `go` binding, and the entry boot's Startup,
-// which holds the environment and the arguments. A call is named by the
+// "Effects and World"), each embedder's host function, and the entry
+// boot's Startup, which holds the environment and the arguments. A call
+// is named by the
 // std module the program's or a dependency's own code called, and charged
 // to the module whose file holds that call; a callback passed into std or
 // into a dependency is the code of the module that wrote it. Like the
@@ -645,12 +640,10 @@ type EffectList string
 // The lists of nomi.toml's effects tables a call can be over.
 const (
 	// OverSelf is [effects.self], which holds the project's own files:
-	// its std, with std_in_tests in tests, or for a Go binding its go,
-	// with go_in_tests in tests.
+	// its std, with std_in_tests in tests.
 	OverSelf EffectList = "self"
 	// OverDeps is [effects.deps], which holds every dependency's
-	// files: its std ceiling, with std_in_tests in tests, or for a Go
-	// binding its go, with go_in_tests in tests.
+	// files: its std ceiling, with std_in_tests in tests.
 	OverDeps EffectList = "deps"
 	// OverSelfEntry is the entry of one of the project's own modules
 	// under [effects.self.modules], whose key is NotAllowed.Entry.
@@ -660,7 +653,7 @@ const (
 	// OverDeclared is the [effects.self] in the module's own
 	// nomi.toml, which it declares for its own files: its std, its entry
 	// for the file's module under its [effects.self.modules]
-	// (NotAllowed.Entry), or for a Go binding its go.
+	// (NotAllowed.Entry).
 	OverDeclared EffectList = "declared"
 )
 
@@ -677,15 +670,8 @@ type NotAllowed struct {
 	// for OverSelfEntry, the dependency's own for OverDeclared. It is ""
 	// for any other list.
 	Entry string
-	// Binder is, for a Go binding, the module whose code binds Go, by its
-	// path: the project's own module path for its own files
-	// (projectModule). It is "" for any other call.
-	Binder string
-	// Allowed is what List allows. For a Go binding, the dependencies
-	// [effects.deps] lets bind Go, with go_in_tests when the roots are
-	// tests; none for OverSelf and OverDeclared, whose go is a flag that
-	// is false. Otherwise the std names it holds, with std_in_tests when
-	// the roots are tests for OverSelf and OverDeps.
+	// Allowed is the std names List holds, with std_in_tests when the
+	// roots are tests for OverSelf and OverDeps.
 	Allowed []string
 	// EntryDenies reports, for a call over a module's own list, that the
 	// project's entry for the module does not allow it either.
@@ -693,17 +679,17 @@ type NotAllowed struct {
 	// CeilingDenies reports, for a call over an entry or a module's own
 	// list, that the table the entry is under does not allow it either:
 	// [effects.self]'s std for OverSelfEntry, [effects.deps]'
-	// ceiling or go for the others.
+	// ceiling for the others.
 	CeilingDenies bool
 	// OwnStdDenies reports, for a call over a dependency's own entry
 	// (OverDeclared with Entry), that its own [effects.self]'s std
 	// does not allow it either.
 	OwnStdDenies bool
 	// Host reports that the list is the one the host holds the program to
-	// (WithEffects, WithGo), not nomi.toml's.
+	// (WithEffects), not nomi.toml's.
 	Host bool
 	// Tests reports that the call is reached from test cases, so the
-	// project's lists hold std_in_tests or go_in_tests too.
+	// project's lists hold std_in_tests too.
 	Tests bool
 }
 
@@ -713,21 +699,18 @@ type NotAllowed struct {
 // call in the project's own files is held, when Self is not nil, by two
 // lists:
 //
-//   - Self: a Go binding by Go, any other call by Std, each with its
-//     InTests list when r names tests;
+//   - Self: its name is in Std, with StdInTests when r names tests;
 //   - the entry for the file's module (its Import) under Self.Modules,
-//     which holds every call but a Go binding from every root.
+//     which holds the call from every root.
 //
 // A call in a dependency's files is held, when Deps is not nil, by three:
 //
-//   - Deps: a Go binding's module is in Go, any other call's name is in
-//     Std when it is set, each with its InTests list when r names tests;
-//   - the project's entry for the module under Deps.Modules, which holds
-//     every call but a Go binding;
-//   - the module's own [effects.self], when its nomi.toml has one: a
-//     Go binding needs its go to be true, any other call is in its std
-//     and in its entry for the file's module under its own
-//     [effects.self.modules]. The rest of its tables are for its own
+//   - Deps: its name is in Std when it is set, with StdInTests when r
+//     names tests;
+//   - the project's entry for the module under Deps.Modules;
+//   - the module's own [effects.self], when its nomi.toml has one: its
+//     name is in its std and in its entry for the file's module under its
+//     own [effects.self.modules]. The rest of its tables are for its own
 //     builds.
 //
 // A call over more than one list is reported once: over the module's own
@@ -739,14 +722,14 @@ func (p *Program) EffectCallsNotAllowed(r Roots, lists *Effects) []NotAllowed {
 		return nil
 	}
 	calls := p.EffectCalls(r)
-	return notAllowedBy(calls, r.Tests != nil, lists, p.declaredLists(calls), p.projectModule())
+	return notAllowedBy(calls, r.Tests != nil, lists, p.declaredLists(calls))
 }
 
 // notAllowedBy is each of calls, reached from tests when tests is set, that
 // lists and declared do not allow (standingsOf): the refusals.
-func notAllowedBy(calls []EffectCall, tests bool, lists *Effects, declared map[string]*analysis.SelfEffects, project string) []NotAllowed {
+func notAllowedBy(calls []EffectCall, tests bool, lists *Effects, declared map[string]*analysis.SelfEffects) []NotAllowed {
 	var out []NotAllowed
-	for _, s := range standingsOf(calls, tests, lists, declared, project) {
+	for _, s := range standingsOf(calls, tests, lists, declared) {
 		if s.refused {
 			out = append(out, s.NotAllowed)
 		}
@@ -770,18 +753,9 @@ type standing struct {
 // rules, which decide here: the one rule that holds a call to a list
 // (effects.Allows), for every list. declared is each module's own
 // [effects.self], by its name in the program (declaredLists); nil holds no
-// module to a table of its own. project is the project's module path,
-// which the program's own Go bindings are charged to. Nil for nil lists.
-func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[string]*analysis.SelfEffects, project string) []standing {
+// module to a table of its own. Nil for nil lists.
+func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[string]*analysis.SelfEffects) []standing {
 	if lists == nil {
-		return nil
-	}
-	// binding is a flag's list of the modules that may bind Go: module, or
-	// none.
-	binding := func(on bool, module string) []string {
-		if on {
-			return []string{module}
-		}
 		return nil
 	}
 	const selfTable, depsTable = "`[effects.self]`", "`[effects.deps]`"
@@ -789,17 +763,6 @@ func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[st
 	for _, c := range calls {
 		s := standing{NotAllowed: NotAllowed{EffectCall: c, Tests: tests}}
 		n := &s.NotAllowed
-		if effects.BindsGo(c.Name) {
-			n.Binder = cmp.Or(c.Module, project)
-		}
-		// allowed is what a list of std names and a list of modules that
-		// may bind Go allow the call: the one that holds it.
-		allowed := func(std, goModules []string) []string {
-			if n.Binder != "" {
-				return goModules
-			}
-			return std
-		}
 		refuse := func(list EffectList, names []string, in string) {
 			s.refused, n.List, n.Allowed = true, list, names
 			if in != "" {
@@ -807,14 +770,13 @@ func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[st
 			}
 		}
 		// The table that holds the call, by the module whose file holds it:
-		// its ceiling and the modules it lets bind Go, whether that ceiling
-		// holds the call, and its entries, keyed by key. [effects.self]
-		// holds the project's own files, its entries keyed by the file's
-		// module as the project imports it; [effects.deps] a
-		// dependency's, its entries keyed by the module's name, and its
-		// ceiling, when it sets none, a Go binding alone.
+		// its ceiling, whether that ceiling holds the call, and its entries,
+		// keyed by key. [effects.self] holds the project's own files, its
+		// entries keyed by the file's module as the project imports it;
+		// [effects.deps] a dependency's, its entries keyed by the module's
+		// name, and its ceiling only when it sets one.
 		var (
-			ceiling, goModules     []string
+			ceiling                []string
 			ceilingHolds           bool
 			entries                map[string][]string
 			key, table             string
@@ -824,35 +786,33 @@ func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[st
 		switch {
 		case c.Module == "" && lists.Self != nil:
 			self := lists.Self
-			ceiling, goModules, ceilingHolds = self.StdFor(tests), binding(self.GoFor(tests), project), true
+			ceiling, ceilingHolds = self.StdFor(tests), true
 			entries, key, table, ceilingList, entryList = self.Modules, c.Import, selfTable, OverSelf, OverSelfEntry
 		case c.Module != "" && lists.Deps != nil:
 			d := lists.Deps
-			ceiling, goModules = d.StdFor(tests), d.GoFor(tests)
-			ceilingHolds = n.Binder != "" || ceiling != nil
+			ceiling = d.StdFor(tests)
+			ceilingHolds = ceiling != nil
 			entries, key, table, ceilingList, entryList = d.Modules, c.Module, depsTable, OverDeps, OverEntry
 			own = declared[c.Module]
 		default:
 			out = append(out, s)
 			continue
 		}
-		ceilingDenies := ceilingHolds && !effects.Allows(ceiling, goModules, c.Name, n.Binder)
-		// An entry holds std names; Go is held by the table's go alone.
+		ceilingDenies := ceilingHolds && !effects.Allows(ceiling, c.Name)
 		entryDenies := func(entries map[string][]string, key string) ([]string, bool) {
 			entry, has := entries[key]
-			return entry, has && n.Binder == "" && !effects.Allows(entry, nil, c.Name, n.Binder)
+			return entry, has && !effects.Allows(entry, c.Name)
 		}
 		entry, denied := entryDenies(entries, key)
-		_, hasEntry := entries[key]
-		entryHolds := hasEntry && n.Binder == ""
+		_, entryHolds := entries[key]
 		entryIn := fmt.Sprintf("the entry for `%s`", key)
 		// A dependency's own [effects.self] holds its files as the
-		// project's holds the project's: by its std or go, and by its entry
-		// for the file's module.
+		// project's holds the project's: by its std, and by its entry for
+		// the file's module.
 		var ownStdDenies, ownEntryDenies bool
 		var ownEntry []string
 		if own != nil {
-			ownStdDenies = !effects.Allows(own.Std, binding(own.Go, c.Module), c.Name, n.Binder)
+			ownStdDenies = !effects.Allows(own.Std, c.Name)
 			ownEntry, ownEntryDenies = entryDenies(own.Modules, c.Import)
 		}
 		switch {
@@ -861,7 +821,7 @@ func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[st
 			n.Entry, n.OwnStdDenies = c.Import, ownStdDenies
 			n.EntryDenies, n.CeilingDenies = denied, ceilingDenies
 		case ownStdDenies:
-			refuse(OverDeclared, allowed(own.Std, nil), "")
+			refuse(OverDeclared, own.Std, "")
 			n.EntryDenies, n.CeilingDenies = denied, ceilingDenies
 		case denied:
 			refuse(entryList, entry, entryIn)
@@ -870,7 +830,7 @@ func standingsOf(calls []EffectCall, tests bool, lists *Effects, declared map[st
 				n.Entry = key
 			}
 		case ceilingDenies:
-			refuse(ceilingList, allowed(ceiling, goModules), table)
+			refuse(ceilingList, ceiling, table)
 		default:
 			if ceilingHolds {
 				s.in = append(s.in, table)
@@ -905,13 +865,12 @@ type Walk struct {
 
 // tightestLists is the smallest pair of effects tables under which
 // notAllowedBy allows every call walks reach, beside no module's own
-// table: removing any one name from them, or turning a flag false,
-// refuses a call. An unlisted call (a `dbg`) adds nothing, since every
-// list allows it. Self's Std holds each name a walk from main reaches in
-// the project's own files, and its Go says whether they bind Go there;
-// StdInTests and GoInTests hold what only the tests reach. Deps' lists do
-// the same for the dependencies' files, its Std the ceiling, and its Go
-// the dependencies that bind Go. Its Modules has an entry for each of
+// table: removing any one name from them refuses a call. An unlisted call
+// (a `dbg`) adds nothing, since every list allows it. Self's Std holds
+// each name a walk from main reaches in the project's own files, and
+// StdInTests what only the tests reach. Deps' lists do the same for the
+// dependencies' files, its Std the ceiling. Its Modules has an entry for
+// each of
 // deps, the dependencies an entry may name, holding the std names that
 // module's files reach from every walk. A dependency not among deps gets
 // no entry. Self's Modules does the same for own, the project's modules by
@@ -942,12 +901,8 @@ func tightestLists(walks []Walk, deps, own []string) *Effects {
 	}
 	for _, w := range walks {
 		for _, c := range w.Calls {
-			bindsGo := effects.BindsGo(c.Name)
 			switch {
 			case !effects.Listed(c.Name):
-			case c.Module == "" && bindsGo:
-				self.Go = self.Go || !w.Tests
-				self.GoInTests = self.GoInTests || w.Tests
 			case c.Module == "":
 				if w.Tests {
 					add(&self.StdInTests, c.Name)
@@ -955,10 +910,6 @@ func tightestLists(walks []Walk, deps, own []string) *Effects {
 					add(&self.Std, c.Name)
 				}
 				addTo(self.Modules, c.Import, c.Name)
-			case bindsGo && w.Tests:
-				add(&d.GoInTests, c.Module)
-			case bindsGo:
-				add(&d.Go, c.Module)
 			default:
 				if w.Tests {
 					add(&d.StdInTests, c.Name)
@@ -970,10 +921,8 @@ func tightestLists(walks []Walk, deps, own []string) *Effects {
 		}
 	}
 	self.StdInTests = slices.DeleteFunc(self.StdInTests, func(n string) bool { return slices.Contains(self.Std, n) })
-	self.GoInTests = self.GoInTests && !self.Go
 	d.StdInTests = slices.DeleteFunc(d.StdInTests, func(n string) bool { return slices.Contains(d.Std, n) })
-	d.GoInTests = slices.DeleteFunc(d.GoInTests, func(m string) bool { return slices.Contains(d.Go, m) })
-	for _, list := range [][]string{self.Std, self.StdInTests, d.Std, d.StdInTests, d.Go, d.GoInTests} {
+	for _, list := range [][]string{self.Std, self.StdInTests, d.Std, d.StdInTests} {
 		slices.Sort(list)
 	}
 	for _, entries := range []map[string][]string{self.Modules, d.Modules} {
@@ -1008,7 +957,7 @@ func (p *Program) effectName(c vm.EffectCall) string {
 	if c.Unlisted {
 		return hostadapt.DisplayName(c.Crossing)
 	}
-	return effects.Name(c.Std, "", hostadapt.DisplayName(c.Crossing))
+	return effects.Name(c.Std, hostadapt.DisplayName(c.Crossing))
 }
 
 // moduleOf is the module whose file path is: "" for the program's own
@@ -1076,8 +1025,8 @@ func (p *Program) projectModules() []string {
 	return out
 }
 
-// projectModule is the name the project's own files are charged to for a
-// Go binding, the name WithGo lists it by: its nomi.toml's `[module].path`;
+// projectModule is the name of the project whose own files [effects.self]
+// holds, as `nomi effects` reports it: its nomi.toml's `[module].path`;
 // without one, its `[module].name`; with neither, its entry's module name,
 // which is the name LoadSource is given (`LoadSource("rule", ...)` is
 // `rule`) and a lone file's name without `.nomi`.
@@ -1097,8 +1046,7 @@ func (p *Program) projectModule() string {
 type requiredModule struct {
 	// path is its name in the program (modcache.Dep.Name): the name the
 	// project's nomi.toml gives it, which keys its entry under
-	// [effects.deps.modules] and lists it in [effects.deps]' go; its
-	// `[module].name` when the module graph does not hold its directory,
+	// [effects.deps.modules]; its `[module].name` when the module graph does not hold its directory,
 	// or its directory when it has neither.
 	path string
 	// root is its directory, the one holding its nomi.toml.
@@ -1109,8 +1057,7 @@ type requiredModule struct {
 }
 
 // declares reports whether m's own nomi.toml has an [effects.self]
-// table, which declares m's own code: by its std, and by its go, which is
-// true when m binds Go.
+// table, which declares m's own code by its std.
 func (m *requiredModule) declares() bool {
 	return m.manifest != nil && m.manifest.Effects != nil && m.manifest.Effects.Self != nil
 }

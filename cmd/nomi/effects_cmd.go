@@ -230,18 +230,13 @@ type effectsReport struct {
 // differ from them.
 func (rep effectsReport) writeText(w io.Writer) {
 	t := rep.tight
-	flag := func(on bool) []string { return []string{fmt.Sprint(on)} }
 	fmt.Fprintln(w, "self: "+rep.r.Project)
 	fmt.Fprintln(w, effects.Wrapped("  std            ", t.Self.Std))
 	fmt.Fprintln(w, effects.Wrapped("  std_in_tests   ", t.Self.StdInTests))
-	fmt.Fprintln(w, effects.Wrapped("  go             ", flag(t.Self.Go)))
-	fmt.Fprintln(w, effects.Wrapped("  go_in_tests    ", flag(t.Self.GoInTests)))
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "deps")
 	fmt.Fprintln(w, effects.Wrapped("  std            ", t.Deps.Std))
 	fmt.Fprintln(w, effects.Wrapped("  std_in_tests   ", t.Deps.StdInTests))
-	fmt.Fprintln(w, effects.Wrapped("  go             ", t.Deps.Go))
-	fmt.Fprintln(w, effects.Wrapped("  go_in_tests    ", t.Deps.GoInTests))
 	modules := rep.r.ModuleReaches()
 	if len(modules) == 0 {
 		fmt.Fprintln(w, "  modules        (none)")
@@ -392,8 +387,6 @@ type effectsJSON struct {
 type selfJSON struct {
 	Std        []string `json:"std"`
 	StdInTests []string `json:"std_in_tests"`
-	Go         bool     `json:"go"`
-	GoInTests  bool     `json:"go_in_tests"`
 }
 
 // depsJSON is the tightest [effects.deps], with the effects each
@@ -402,8 +395,6 @@ type selfJSON struct {
 type depsJSON struct {
 	Std        []string             `json:"std"`
 	StdInTests []string             `json:"std_in_tests"`
-	Go         []string             `json:"go"`
-	GoInTests  []string             `json:"go_in_tests"`
 	Modules    []vmhost.ModuleReach `json:"modules"`
 }
 
@@ -431,9 +422,8 @@ func (rep effectsReport) writeJSON(w io.Writer) error {
 	t := rep.tight
 	out := effectsJSON{
 		Project: rep.r.Project,
-		Self:    selfJSON{Std: orEmpty(t.Self.Std), StdInTests: orEmpty(t.Self.StdInTests), Go: t.Self.Go, GoInTests: t.Self.GoInTests},
-		Deps: depsJSON{Std: orEmpty(t.Deps.Std), StdInTests: orEmpty(t.Deps.StdInTests), Go: orEmpty(t.Deps.Go), GoInTests: orEmpty(t.Deps.GoInTests),
-			Modules: rep.r.ModuleReaches()},
+		Self:    selfJSON{Std: orEmpty(t.Self.Std), StdInTests: orEmpty(t.Self.StdInTests)},
+		Deps:    depsJSON{Std: orEmpty(t.Deps.Std), StdInTests: orEmpty(t.Deps.StdInTests), Modules: rep.r.ModuleReaches()},
 		Written: rep.written != "", DeclaredLess: []declaredLessJSON{},
 	}
 	if rep.r.Lists != nil {
@@ -459,8 +449,8 @@ func (rep effectsReport) writeJSON(w io.Writer) error {
 	return enc.Encode(out)
 }
 
-// writeWhy prints each call that has the effect name, a std name (`std::fs`) or a
-// `go:` name, or that a module's files make, for a module path, with its
+// writeWhy prints each call that has the effect name, a std name
+// (`std::fs`), or that a module's files make, for a module path, with its
 // site and how it is reached, in the words a refusal uses (Reach.Why,
 // Reach.WriteWhy). A name nothing has is an error that lists the effects
 // the programs have.

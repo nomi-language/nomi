@@ -23,25 +23,17 @@ const (
 	ListSelf           = "self"
 	ListSelfStd        = "self.std"
 	ListSelfStdInTests = "self.std_in_tests"
-	ListSelfGo         = "self.go"
-	ListSelfGoInTests  = "self.go_in_tests"
 	ListSelfModules    = "self.modules"
 	ListDeps           = "deps"
 	ListDepsStd        = "deps.std"
 	ListDepsStdInTests = "deps.std_in_tests"
-	ListDepsGo         = "deps.go"
-	ListDepsGoInTests  = "deps.go_in_tests"
 	ListDepsModules    = "deps.modules"
 )
 
-// effectFlagChange is the Name of a change to a flag: it turns true,
-// or no longer is.
-const effectFlagChange = "true"
-
 // EffectChange is one name a list gains or loses from one table to
 // another: List is one of the List constants, Module the key of the entry
-// for one of EntryLists, and Name the std name or module path, or "true"
-// for self's go and go_in_tests. Name is "" for a whole table (ListSelf,
+// for one of EntryLists, and Name the std name. Name is "" for a whole
+// table (ListSelf,
 // ListDeps), an entry with no names, and deps.std with no names, whose key
 // one table has and the other lacks.
 type EffectChange struct {
@@ -99,11 +91,6 @@ func EffectChanges(old, to *Effects) []EffectChange {
 			change(has, list, "", "")
 		}
 	}
-	flag := func(list string, was, is bool) {
-		if was != is {
-			change(is, list, "", effectFlagChange)
-		}
-	}
 	// entries is each entry of list one side has and the other lacks, and
 	// each name an entry both have gains or loses.
 	entries := func(list string) {
@@ -135,16 +122,12 @@ func EffectChanges(old, to *Effects) []EffectChange {
 	os, ts := cmpSelf(old.Self), cmpSelf(to.Self)
 	diff(ListSelfStd, "", os.Std, ts.Std)
 	diff(ListSelfStdInTests, "", os.StdInTests, ts.StdInTests)
-	flag(ListSelfGo, os.Go, ts.Go)
-	flag(ListSelfGoInTests, os.GoInTests, ts.GoInTests)
 	entries(ListSelfModules)
 	present(ListDeps, old.Deps != nil, to.Deps != nil, true)
 	od, td := cmpDeps(old.Deps), cmpDeps(to.Deps)
 	present(ListDepsStd, od.Std != nil, td.Std != nil, len(od.Std)+len(td.Std) == 0)
 	diff(ListDepsStd, "", od.Std, td.Std)
 	diff(ListDepsStdInTests, "", od.StdInTests, td.StdInTests)
-	diff(ListDepsGo, "", od.Go, td.Go)
-	diff(ListDepsGoInTests, "", od.GoInTests, td.GoInTests)
 	entries(ListDepsModules)
 	return append(adds, removes...)
 }
@@ -298,50 +281,35 @@ func WriteEffectTables(dir string, data []byte, c *Effects) ([]byte, string, err
 
 // tableKey is a key --write writes in a table: its path as
 // ManifestLines.Key holds it and its text when it is written new, then
-// the names its list holds and held, or for a flag whether it is true and
-// was.
+// the names its list holds and held.
 type tableKey struct {
 	path, key  string
 	names, was []string
-	// flag is a key that is true or false: on is its value and wasOn the
-	// file's. A flag is written only when it is true, and goes when it
-	// turns false; one the file has as false stays.
-	flag, on, wasOn bool
 	// kept is a key --write never adds and keeps as the file has it:
 	// entries_required.
 	kept bool
 }
 
 // selfKeys is what [effects.self] holds as c: entries_required as the
-// file has it, std, std_in_tests when it holds a name, and go and
-// go_in_tests.
+// file has it, std, and std_in_tests when it holds a name.
 func selfKeys(c, old *SelfEffects) []tableKey {
 	keys := []tableKey{{path: "entries_required", kept: true}, {path: "std", names: c.Std, was: old.Std}}
 	if len(c.StdInTests) > 0 {
 		keys = append(keys, tableKey{path: "std_in_tests", names: c.StdInTests, was: old.StdInTests})
 	}
-	keys = append(keys,
-		tableKey{path: "go", flag: true, on: c.Go, wasOn: old.Go},
-		tableKey{path: "go_in_tests", flag: true, on: c.GoInTests, wasOn: old.GoInTests})
 	return named(keys)
 }
 
 // depsKeys is what [effects.deps] holds as c: entries_required as the
-// file has it, std when c has a ceiling, and the other lists when they
-// hold a name.
+// file has it, std when c has a ceiling, and std_in_tests when it holds a
+// name.
 func depsKeys(c, old *DepsEffects) []tableKey {
 	keys := []tableKey{{path: "entries_required", kept: true}}
 	if c.Std != nil {
 		keys = append(keys, tableKey{path: "std", names: c.Std, was: old.Std})
 	}
-	for _, list := range []tableKey{
-		{path: "std_in_tests", names: c.StdInTests, was: old.StdInTests},
-		{path: "go", names: c.Go, was: old.Go},
-		{path: "go_in_tests", names: c.GoInTests, was: old.GoInTests},
-	} {
-		if len(list.names) > 0 {
-			keys = append(keys, list)
-		}
+	if len(c.StdInTests) > 0 {
+		keys = append(keys, tableKey{path: "std_in_tests", names: c.StdInTests, was: old.StdInTests})
 	}
 	return named(keys)
 }
@@ -385,12 +353,10 @@ func ModuleEntryText(module string, names []string) string {
 // writes it with keys: its header as the file has it, then its body in the
 // file's order (keptRuns). A key keys holds keeps the comment lines
 // directly above it and the comment on its line; its lines are as they
-// were when its value is the same, its list is written again when not
-// (writeListValue), and a flag that turns true has its value written
-// again. A key keys does not hold goes, with its comments, and so does a
-// flag that turns false. Then each key the file lacks, in keys' order,
-// with no comment; after a blank line when a blank line separates the
-// keys the table has.
+// were when its value is the same, and its list is written again when not
+// (writeListValue). A key keys does not hold goes, with its comments. Then
+// each key the file lacks, in keys' order, with no comment; after a blank
+// line when a blank line separates the keys the table has.
 func writeEffectTable(lines []string, at ManifestTable, header string, keys []tableKey) []string {
 	out := []string{header}
 	if at.Header > 0 {
@@ -405,14 +371,8 @@ func writeEffectTable(lines []string, at ManifestTable, header string, keys []ta
 		}
 		k := keys[i]
 		written[k.path] = true
-		switch {
-		case k.kept || k.flag && k.on == k.wasOn || !k.flag && sameNames(k.was, k.names):
+		if k.kept || sameNames(k.was, k.names) {
 			return runLines(lines, run.First, run.Last), true
-		case k.flag && !k.on:
-			return nil, false
-		case k.flag:
-			first := strings.TrimSuffix(lines[run.Line-1], "\r")
-			return append(runLines(lines, run.First, run.Line-1), first[:run.ValueStart]+"true"+first[run.ValueEnd:]), true
 		}
 		return writeListValue(lines, run, k.was, k.names), true
 	})...)
@@ -423,11 +383,7 @@ func writeEffectTable(lines []string, at ManifestTable, header string, keys []ta
 	}
 	var added []string
 	for _, k := range keys {
-		switch {
-		case written[k.path] || k.kept || k.flag && !k.on:
-		case k.flag:
-			added = append(added, k.key+" = true")
-		default:
+		if !written[k.path] && !k.kept {
 			added = append(added, tomlList(k.key+" = ", k.names, "")...)
 		}
 	}
@@ -576,7 +532,6 @@ func (c *Effects) Clone() *Effects {
 	if c.Deps != nil {
 		d := *c.Deps
 		d.Std, d.StdInTests = slices.Clone(c.Deps.Std), slices.Clone(c.Deps.StdInTests)
-		d.Go, d.GoInTests = slices.Clone(c.Deps.Go), slices.Clone(c.Deps.GoInTests)
 		d.Modules = cloneEntries(c.Deps.Modules)
 		out.Deps = &d
 	}
@@ -609,8 +564,7 @@ func (c *Effects) SetEntry(list, key string, names []string) {
 
 // EffectAdd is one name a fix adds to one list of the effect
 // tables: List is one of the List constants for a list, Module the key of
-// the entry for one of EntryLists, and Name the std name or module path;
-// for self's go and go_in_tests the fix sets the key true and Name is "".
+// the entry for one of EntryLists, and Name the std name.
 type EffectAdd struct {
 	List, Module, Name string
 }
@@ -633,11 +587,6 @@ func AllowEffects(path string, data []byte, c *Effects, title string, adds []Eff
 			*list = append(*list, name)
 		}
 	}
-	set := func(flag *bool) {
-		if !*flag {
-			added, *flag = true, true
-		}
-	}
 	for _, a := range adds {
 		isSelf := strings.HasPrefix(a.List, ListSelf+".")
 		if isSelf && to.Self == nil {
@@ -651,18 +600,10 @@ func AllowEffects(path string, data []byte, c *Effects, title string, adds []Eff
 			add(&to.Self.Std, a.Name)
 		case ListSelfStdInTests:
 			add(&to.Self.StdInTests, a.Name)
-		case ListSelfGo:
-			set(&to.Self.Go)
-		case ListSelfGoInTests:
-			set(&to.Self.GoInTests)
 		case ListDepsStd:
 			add(&to.Deps.Std, a.Name)
 		case ListDepsStdInTests:
 			add(&to.Deps.StdInTests, a.Name)
-		case ListDepsGo:
-			add(&to.Deps.Go, a.Name)
-		case ListDepsGoInTests:
-			add(&to.Deps.GoInTests, a.Name)
 		case ListSelfModules, ListDepsModules:
 			entry := slices.Clone(to.Entries(a.List)[a.Module])
 			add(&entry, a.Name)
