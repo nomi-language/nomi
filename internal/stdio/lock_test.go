@@ -37,7 +37,7 @@ func lockBackends(t *testing.T) map[string]func(t *testing.T) (*rt.Frame, string
 
 func openFile(t *testing.T, fr *rt.Frame, p string, access Access) rt.File {
 	t.Helper()
-	got := OpenFile(fr, p, int64(access))
+	got := OpenFile(Here(fr), p, int64(access))
 	if got.Tag != rt.TagOk {
 		t.Fatalf("open_file %s: %+v", p, got.Err)
 	}
@@ -332,10 +332,10 @@ func TestFileSync_WhatWasWrittenIsReadAfterReopening(t *testing.T) {
 			if got := rt.FileSync(f); got.Tag != rt.TagErr || got.Err.Tag != rt.TagIOClosed {
 				t.Errorf("a sync of a closed file answered %+v, want Closed", got)
 			}
-			if got := SyncDir(fr, dir); got.Tag != rt.TagOk {
+			if got := SyncDir(Here(fr), dir); got.Tag != rt.TagOk {
 				t.Errorf("sync_dir: %+v", got.Err)
 			}
-			if got := Read(fr, p); got.Tag != rt.TagOk || string(got.Ok) != "kept!" {
+			if got := Read(fr, Here(fr), p); got.Tag != rt.TagOk || string(got.Ok) != "kept!" {
 				t.Errorf("the file reads back %+v", got)
 			}
 		})
@@ -347,14 +347,14 @@ func TestSyncDir_RefusesWhatIsNotADirectory(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			fr, dir := at(t)
 			p := dir + "/a.txt"
-			if got := Write(fr, p, rt.Bytes("a"), int64(Replace)); got.Tag != rt.TagOk {
+			if got := Write(fr, Here(fr), p, rt.Bytes("a"), int64(Replace)); got.Tag != rt.TagOk {
 				t.Fatalf("write: %+v", got.Err)
 			}
-			if got := SyncDir(fr, p); got.Tag != rt.TagErr || got.Err != (rt.IOError{Tag: rt.TagIONotADirectory, Path: p}) {
+			if got := SyncDir(Here(fr), p); got.Tag != rt.TagErr || got.Err != (rt.IOError{Tag: rt.TagIONotADirectory, Path: p}) {
 				t.Errorf("sync_dir of a file answered %+v, want NotADirectory", got)
 			}
 			missing := dir + "/none"
-			if got := SyncDir(fr, missing); got.Tag != rt.TagErr || got.Err != (rt.IOError{Tag: rt.TagIONotFound, Path: missing}) {
+			if got := SyncDir(Here(fr), missing); got.Tag != rt.TagErr || got.Err != (rt.IOError{Tag: rt.TagIONotFound, Path: missing}) {
 				t.Errorf("sync_dir of a missing path answered %+v, want NotFound", got)
 			}
 		})
@@ -373,7 +373,7 @@ func TestFileSync_ASandboxFailsItWhenAsked(t *testing.T) {
 	if got := rt.FileSync(f); got.Tag != rt.TagErr || got.Err != broken {
 		t.Errorf("a failing sync answered %+v", got)
 	}
-	if got := SyncDir(fr, "."); got.Tag != rt.TagErr || got.Err != broken {
+	if got := SyncDir(Here(fr), "."); got.Tag != rt.TagErr || got.Err != broken {
 		t.Errorf("a failing sync_dir answered %+v", got)
 	}
 }

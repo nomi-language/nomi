@@ -1,6 +1,7 @@
-//# SQLite for `std::sql`: `sqlite.open(path)` and `sqlite.memory()` return a
-//# `Conn` to one SQLite database. SQLite runs inside the program, compiled
-//# to WebAssembly and run by std::wasm; its file layer is Nomi over std::fs
+//# SQLite for `std::sql`: `sqlite.open(path)`, `sqlite.open_in(dir, name)`
+//# and `sqlite.memory()` return a `Conn` to one SQLite database. SQLite
+//# runs inside the program, compiled to WebAssembly and run by std::wasm;
+//# its file layer is Nomi over a std::fs `Dir`
 //# (README.md, "How it runs").
 //#
 //# Parameters are bound as `?1`, `?2`, ..., never spliced into the SQL.
@@ -30,10 +31,14 @@
 import
     std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
+    std::fs.{self, Dir}
+    std::io
+    std::path as file_path
     std::sql.{self, Conn, Dialect, Row, Statement}
     sqlite::internal::constraints
     sqlite::internal::engine.{self, Cell, Engine, Failure}
     sqlite::internal::values
+    sqlite::internal::vfs
 end
 
 /// What every `Conn` of one connection shares: the engine and the
@@ -79,16 +84,67 @@ once batch = 64
 
 /// Open the SQLite database at `path`, creating it when it does not
 /// exist. `":memory:"` is a fresh in-memory database, as `memory()` is.
-/// A path that cannot be opened is `Err(.Connection)`.
+/// A path that cannot be opened is `Err(.Connection)`. The connection opens
+/// the directory the file is in as a `Dir` of its own, as `open_in` takes
+/// one, and keeps its temporary files in `fs.temp_dir()`, or beside the
+/// database when that cannot be opened.
 pub fn open(path: String) -> Result<Conn, sql.Error>
-    e = engine.start() |> Result.map_err(fn message -> sql.Error.Connection{message:})?
+    if path == ":memory:" then return memory()
+
+    dir =
+        fs.open_dir(
+            file_path.parent(path)
+            |> Maybe.with_default(".")
+        )
+        |> Result.map_err(unopened)?
+
+    defer on error Dir.close(dir)
+    temp = fs.open_dir(fs.temp_dir()) |> Result.to_maybe()
+    connected(vfs.Place{dir: Some(dir), temp:, owned: True}, file_path.base(path))
+end
+
+/// Open the SQLite database `name` under `dir`, creating it when it does
+/// not exist: what a program hands a library that should reach no file but
+/// the database's. Its journal is beside it under `dir`, and its temporary
+/// files are made in `temp`, or in `dir` when `temp` is `None`. The
+/// connection reaches no other file, so a module that opens a database
+/// this way, from a `Dir` it was passed, needs no `std::fs` in an effects
+/// list. The `Dir`s stay the caller's: closing the connection leaves them
+/// open. A name that cannot be opened is `Err(.Connection)`.
+///
+/// ```nomi
+/// data = fs.open_dir("data")?
+/// defer Dir.close(data)
+///
+/// db = sqlite.open_in(data, "todos.db")?
+/// defer sql.close_quietly(db)
+/// ```
+pub fn open_in(dir: Dir, name: String, temp: Maybe<Dir> = None) -> Result<Conn, sql.Error>
+    connected(vfs.Place{dir: Some(dir), temp:}, name)
+end
+
+/// A fresh in-memory database, which lives as long as its connection:
+/// what a test opens for each case. Its temporary files are in
+/// `fs.temp_dir()`.
+pub fn memory() -> Result<Conn, sql.Error>
+    temp = fs.open_dir(fs.temp_dir()) |> Result.to_maybe()
+    connected(vfs.Place{temp:, owned: True}, ":memory:")
+end
+
+fn unopened(e: io.Error) -> sql.Error
+    sql.Error.Connection{message: "unable to open database file: ${e}"}
+end
+
+/// A connection to the database `name`, whose files are in `place`.
+fn connected(place: vfs.Place, name: String) -> Result<Conn, sql.Error>
+    e = engine.start(place) |> Result.map_err(fn message -> sql.Error.Connection{message:})?
     defer on error engine.stop(e)
 
     handle =
-        engine.open(e, path) |> Result.map_err(fn f -> sql.Error.Connection{message: f.message})?
+        engine.open(e, name) |> Result.map_err(fn f -> sql.Error.Connection{message: f.message})?
 
     // A file another connection holds locked is waited for, up to 5 seconds.
-    pragmas = if path == ":memory:" then
+    pragmas = if name == ":memory:" then
         "PRAGMA foreign_keys = ON"
     else
         "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000"
@@ -103,12 +159,6 @@ pub fn open(path: String) -> Result<Conn, sql.Error>
     state = Channel.buffered<State>(1)
     _ = Sender.send(state.sender, State{closed: False, stack: [], last: 0})
     Ok(SqliteConn{shared: Shared{engine: e, handle:, turn:, state:}, depth: 0, token: 0})
-end
-
-/// A fresh in-memory database, which lives as long as its connection:
-/// what a test opens for each case.
-pub fn memory() -> Result<Conn, sql.Error>
-    open(":memory:")
 end
 
 impl Conn for SqliteConn

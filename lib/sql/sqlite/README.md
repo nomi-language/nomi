@@ -40,7 +40,12 @@ end
 
 - `sqlite.open(path)` opens (or creates) a database file; `sqlite.memory()`
   is a fresh in-memory database that lives as long as its connection, what a
-  test opens for each case. A connection is one SQLite connection, with
+  test opens for each case. `sqlite.open_in(dir, name)` opens the database
+  `name` in a `Dir` the program opened (`fs.open_dir`), and reaches no file
+  outside it: its journal is beside it, and its temporary files are in the
+  `Dir` passed as `temp:`, or in `dir`. The `Dir`s stay the caller's to
+  close. A test passes it a `Dir` from `std::fs::testing.dir`, which keeps
+  the database in memory. A connection is one SQLite connection, with
   foreign keys enforced. On a file database it sets `busy_timeout` to 5
   seconds: a statement that finds the file locked by another connection
   waits up to that long for it, then fails with `SQLITE_BUSY`.
@@ -163,7 +168,7 @@ statement breaks, and rolls the savepoint back. Any other error is
 of it. A statement crosses into the instance once: its SQL and parameters
 in, every row out (a statement `each_row` reads crosses once for each 64
 rows). The module imports SQLite's file layer from the driver
-(`internal/vfs.nomi`): files over `std::fs`'s `File`, SQLite's own
+(`internal/vfs.nomi`): files opened through a `Dir` as `std::fs`'s `File`, SQLite's own
 byte-range locks over `fs.lock`, and the clock, entropy and sleep. A
 module compiles once a process, and its machine code is kept in the
 artifact cache, so a later process opens SQLite in about 25 ms; the first
@@ -182,8 +187,8 @@ open on a machine compiles it, about half a second.
   which on macOS is `fsync` and hands the data to the drive, and
   `File.sync`, which there waits for the drive's own cache, only under
   `PRAGMA fullfsync` or `checkpoint_fullfsync`. A new journal's directory
-  is synced with `fs.sync_dir`, which on macOS is an `F_FULLFSYNC`, so a
-  commit there takes about 5 ms.
+  is synced with `sync_dir`, an `fsync` of the directory as SQLite's own,
+  so an autocommit on macOS takes about 0.9 ms.
 - **Stopping.** A statement stops when its task does: SQLite asks the
   driver every 10,000 steps whether the task is stopping (its progress
   handler) and ends the statement when it is, and the connection goes on.
@@ -191,10 +196,20 @@ open on a machine compiles it, about half a second.
   `utc` in a date function read the local zone as UTC.
 - **Page cache.** 16 MiB a connection, where SQLite's default is 2 MiB: a
   page the cache misses is a call out of the engine.
-- **Effects.** The module's code reaches `std::wasm`, `std::fs`,
-  `std::instant`, `std::random`, `std::timer` and `std::channels`, and its
-  `nomi.toml` lists them; a program that opens only `sqlite.memory()`
-  reaches the same code, so an effects list names them too.
+- **Effects.** A program that opens its databases with `open_in` reaches
+  `std::channels`, `std::instant`, `std::random`, `std::timer` and
+  `std::wasm` in the driver's code, and no `std::fs`: the files are reached
+  through the `Dir`, which the program's own `fs.open_dir` opened. Its
+  entry can say so:
+
+  ```toml
+  [effects.deps.modules]
+  "sqlite" = ["std::channels", "std::instant", "std::random", "std::timer", "std::wasm"]
+  ```
+
+  `sqlite.open` and `sqlite.memory` open their directories themselves, so
+  a program that calls either has `std::fs` in the driver too. The
+  module's own `nomi.toml` lists all six.
 - **Targets.** On amd64 and arm64 the engine runs as machine code. In the
   browser, in a `js/wasm` build and on other architectures std::wasm
   interprets it, 20 to 50 times slower, which suits a tour example and not

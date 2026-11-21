@@ -58,8 +58,8 @@ func TestCheckTarget_NamesTheProgramsOwnCallSites(t *testing.T) {
 	refused.Write(&report)
 	got := report.String()
 	want := "nomi build --target nomitest/nofiles: this program reads or writes files, which a nomitest/nofiles module cannot do:\n" +
-		"  notes.nomi:7:18: `fs.write_text` calls `fs/host.write` (reached from fn main through save)\n" +
-		"  notes.nomi:11:24: `fs.read_text` calls `fs/host.read_text` (reached from fn main)\n" +
+		"  notes.nomi:7:18: `fs.write_text` calls `fs/host.here` (reached from fn main through save)\n" +
+		"  notes.nomi:11:24: `fs.read_text` calls `fs/host.here` (reached from fn main)\n" +
 		"hint: build for your platform without --target, or pass --allow-unsupported files\n" +
 		"      to build anyway; the calls then answer Err(.Unsupported{...})\n"
 	if got != want {
@@ -75,9 +75,9 @@ func TestCheckTarget_NamesTheProgramsOwnCallSites(t *testing.T) {
 	}
 }
 
-// A crossing two std functions deep (`fs.glob` calls `fs.exists`, which
-// reads metadata) is reported at the program's call of the std function it
-// entered std through.
+// A crossing inside std (`fs.glob` asks for the file system the call
+// reaches, `fs/host.here`) is reported at the program's call of the std
+// function it entered std through.
 func TestCheckTarget_ACrossingDeepInStdIsReportedAtTheProgramsCall(t *testing.T) {
 	defer vmhost.LackingTargetForTest("nomitest", "nofiles", vmhost.ClassFiles)()
 	src := `import
@@ -113,8 +113,8 @@ end
 		}
 		crossings[u.Crossing] = true
 	}
-	if !crossings["fs/host.metadata"] || !crossings["fs/host.list"] {
-		t.Errorf("the crossings are %v, want metadata and list", crossings)
+	if len(crossings) != 1 || !crossings["fs/host.here"] {
+		t.Errorf("the crossings are %v, want here", crossings)
 	}
 }
 

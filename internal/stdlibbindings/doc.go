@@ -84,7 +84,9 @@
 //     holds: reading, writing, closing or waiting on a Reader, a Writer, a
 //     File, a connection, a listener, a request or a response, a WebSocket,
 //     sending through an HTTP client,
-//     a process, a sandbox's or a fake's state, a csv or xml token reader
+//     a process, a file system (std/fs's crossings act through the one a
+//     `Dir` holds or `fs/host.here` answers, which is the one that names
+//     `std::fs`), a sandbox's or a fake's state, a csv or xml token reader
 //     over a Reader, a WebAssembly instance or the memory an import of one
 //     is handed, the program's embedded files (`embed/host`, through the
 //     handle an `embed` declaration's Files holds). The list names the
@@ -122,15 +124,18 @@
 // The rules the rows follow:
 //
 //   - Obtaining a handle on something outside is Outside; using a handle
-//     the code already holds is Inside. Opening a file, dialing,
-//     listening, starting a process, making an HTTP client
+//     the code already holds is Inside. Asking for the file system a call
+//     reaches (`fs/host.here`, which every path-taking std/fs function
+//     does), dialing, listening, starting a process, making an HTTP client
 //     (`http/host.new_client`, and `default_client`, the one Go's
 //     DefaultClient is) and asking for the standard streams
 //     (`io.standard_input`, `standard_output`, `standard_error`) are
-//     Outside. Reading, writing, closing or waiting on a Reader, a Writer,
-//     a File, a connection, a server, a request, a WebSocket or a process,
-//     and sending a request through a client (`http/host.send`), are
-//     Inside, the time such an operation waits and the Date header a
+//     Outside. Opening a file in a file system the code holds, or narrowing
+//     one to a directory (a `Dir`), is Inside. Reading, writing, closing or
+//     waiting on a Reader, a Writer, a File, a connection, a server, a
+//     request, a WebSocket or a process, and sending a request through a
+//     client (`http/host.send`), are Inside, the time such an operation
+//     waits and the Date header a
 //     response carries included: the code that obtained the handle acted
 //     outside, and code handed one acts on its authority. Most of these
 //     handles also have an in-memory form (a Reader over bytes, a sandbox's

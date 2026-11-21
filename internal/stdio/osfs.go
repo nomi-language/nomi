@@ -244,8 +244,9 @@ func (d *disk) OpenFile(p string, access Access) (rt.FileSource, *rt.IOError) {
 }
 
 // SyncDir opens the directory and syncs it, so the entries made, renamed
-// or removed in it are durable: on Linux an fsync of the directory, on
-// macOS F_FULLFSYNC. Windows has no call that flushes a directory, so
+// or removed in it are durable: an fsync of the directory on Linux and
+// macOS, where it does not wait for the drive's cache (osfile_darwin.go).
+// Windows has no call that flushes a directory, so
 // there it checks the directory and returns (syncDirectory).
 func (d *disk) SyncDir(p string) *rt.IOError {
 	n, e := d.native(p)

@@ -71,6 +71,44 @@ func inlineBothWays(t *testing.T, src string, compiledIn []string) string {
 	return with
 }
 
+// A caller that goes on, after a body compiled into it returns, to a tail
+// call into a function with exit hooks (a `defer`) runs it with them, as
+// it does when nothing was compiled in: the machine does not refuse the
+// program.
+func TestInline_ATailCallAfterACompiledInBodyGetsItsExitHooks(t *testing.T) {
+	got := inlineBothWays(t, `import
+    std::fs.{self, Dir}
+    std::io
+end
+
+struct Held
+    dir: Maybe<Dir>
+end
+
+fn guarded(held: Held, name: String) -> Result<Held, String>
+    defer on error io.print("failed")
+    if name == "" then return Err("no name")
+    Ok(held)
+end
+
+fn outer(name: String) -> Result<Held, String>
+    if name == "x" then return outer("y")
+    temp = fs.open_dir(fs.temp_dir()) |> Result.to_maybe()
+    guarded(Held{dir: temp}, name)
+end
+
+fn main() -> Result<Unit, String>
+    held = outer("a")?
+    defer io.print("done")
+    io.print("${Maybe.is_some(held.dir)} ${Result.is_ok(outer(""))}")
+    Ok(Unit)
+end
+`, []string{"outer"})
+	if got != "failed\nTrue False\ndone\n" {
+		t.Fatalf("transcript:\n%s", got)
+	}
+}
+
 // A trap in a body compiled into its caller, two views deep, is the trap
 // the calls would have reported: its own line, its own words.
 func TestInline_ATrapInACompiledInBodyIsTheCallsTrap(t *testing.T) {

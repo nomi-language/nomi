@@ -19,3 +19,6 @@ func syncData(f *os.File) error {
 	}
 	return failed
 }
+
+// syncDirectory is fsync of the directory: its entries are durable.
+func syncDirectory(f *os.File) error { return f.Sync() }
