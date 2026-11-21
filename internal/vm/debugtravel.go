@@ -489,6 +489,9 @@ var liveCrossings = map[string]bool{
 	// too, and its file operations are answered from the recording.
 	sandboxKey: true, "fs/host.new_sandbox": true, "fs/host.sandbox_fail": true,
 	"fs/host.sandbox_files": true, "fs/host.sandbox_log": true, "fs/host.sandbox_open": true,
+	// The file system a frame reaches is the frame's own, which the replay
+	// builds again: the crossings handed it decide for themselves.
+	"fs/host.here": true,
 	// `std::process::testing.run`'s body runs again, and the starts inside it
 	// are answered from the recording, as every start is.
 	processFakeKey: true,
@@ -516,13 +519,19 @@ var outputCrossings = map[string]bool{"io.print": true, "io.write": true, "io.in
 // fileCrossingKind is how a replay treats a std/fs crossing, or a stream
 // crossing whose first operand is a handle (not a standard stream), made on
 // fr with operands args: it runs again when the program holds what it acts
-// on (a sandbox `std::fs::testing.run` installed, which the replay builds again,
-// or a reader over the program's own data), and is otherwise answered from
-// the recording, so stepping back never reads a file whose contents may have
-// changed or writes one twice. ok is false for every other crossing.
+// on (a sandbox `std::fs::testing.run` installed or a `Dir` over one holds,
+// which the replay builds again, or a reader over the program's own data),
+// and is otherwise answered from the recording, so stepping back never reads
+// a file whose contents may have changed or writes one twice. ok is false
+// for every other crossing.
 func fileCrossingKind(fr *rt.Frame, name string, args []any) (kind crossingKind, ok bool) {
 	held := fr.FilesHeld()
 	if strings.HasPrefix(name, "fs/host.") || strings.HasPrefix(name, "io.File.") || name == "io.file_read" {
+		if len(args) > 0 {
+			if files, isFiles := args[0].(rt.FileSystem); isFiles && files.Held() {
+				held = true
+			}
+		}
 		if held {
 			return crossLive, true
 		}

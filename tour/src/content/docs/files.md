@@ -392,7 +392,7 @@ secret
 ```
 <!-- expect
 Ok(home)
-Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
+Err(invalid path "../private.txt": the path leads outside the directory it is confined to)
 -->
 
 On the disk the operating system enforces the confinement, so a symlink

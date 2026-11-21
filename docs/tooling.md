@@ -826,7 +826,7 @@ These std functions cross into Go and have effects a list names, by the module t
 | `std::channels` | `after`, `buffered`, `receive_within`, `unbuffered` |
 | `std::compiler` | `check`, `check_project`, `hover`, `run`, `run_file` |
 | `std::context` | `deadline_remaining`, `with_timeout` |
-| `std::fs` | `copy`, `create`, `create_dir`, `create_symlink`, `current_dir`, `link_metadata`, `list`, `make_temp_dir`, `metadata`, `new_sandbox`, `open`, `open_file`, `read`, `read_link`, `read_text`, `remove`, `remove_all`, `rename`, `set_mode`, `sync_dir`, `temp_dir`, `within`, `write` |
+| `std::fs` | `here`, `new_sandbox` |
 | `std::http` | `answer_content`, `certificate_load`, `default_client`, `dial_with`, `listen`, `listen_tls`, `lookup`, `net_listen_with`, `new_client`, `new_jar`, `new_tracer`, `pipe`, `seal`, `send`, `test_certificate`, `tls_config`, `tls_dial`, `tls_listen`, `ws_connect`, `ws_pipe` |
 | `std::instant` | `now` |
 | `std::io` | `eprint`, `ewrite`, `from_bytes`, `from_chunks`, `from_fn`, `from_text`, `from_text_chunks`, `inspect`, `memory_writer`, `print`, `read_line`, `standard_error`, `standard_input`, `standard_output`, `write`, `writer_from_fn` |

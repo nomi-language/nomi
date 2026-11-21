@@ -11,10 +11,37 @@
 //
 // rt is linked by everything that runs Nomi, and it makes no file system
 // call. It holds the io.Error value (rt/ioerror.go), the stream handles
-// (rt/streams.go) and a slot on each frame for the file system a call
-// reaches (rt/files.go), which is opaque to it. This package fills the
-// slot: a Backend is a file system, and every std/fs crossing (fs.go) asks
-// the frame for its backend and calls it.
+// (rt/streams.go), the rt.FileSystem value that wraps a backend, and a
+// slot on each frame for the file system a call reaches (rt/files.go),
+// which is opaque to it. This package fills the slot: a Backend is a file
+// system.
+//
+// # Crossings
+//
+// Every std/fs crossing (fs.go) acts through the rt.FileSystem it is
+// handed, and one obtains it: `here`, the frame's. A path-taking std/fs
+// function hands each crossing what `here` answers, and a `Dir` hands it
+// the confined file system it holds, which `within` made from another
+// (`fs.open_dir` from `here`'s, `Dir.subdir` from a Dir's). So there is one
+// crossing per operation, and one place a path is confined: the backend's
+// Within. `here` is the one crossing an effects list names (the `files`
+// class, Outside); the others are held, since each acts only through its
+// operand, and a Dir's reaches nothing outside its directory. `release`
+// lets go of what `within` made, and every crossing through it after is
+// Closed (reach).
+//
+// The memory backend's Within is a view with a floor; the disk's is an
+// *os.Root, whose guarantees and gaps are Go's: on Linux, macOS, Windows
+// and wasip1 each name is opened relative to the directory before it, so a
+// symlink or a directory swapped in during a call cannot lead out, and a
+// root follows its directory through a rename. It does not stop a mount
+// point, a Linux bind mount, `/proc`'s links or a device file under the
+// directory; on Windows it refuses reserved device names; on Unix its Chmod
+// (`Dir.set_mode`) can be raced onto a symlink's target; on wasip1 it has
+// no Chmod. A path through more than 8 symlinks is refused on the disk
+// (Go's limit) and 40 in memory (loopLimit). A js/wasm build reaches only
+// memory, so Go's js Root, which checks symlinks without the race safety,
+// is never used.
 //
 // # Backends
 //

@@ -107,8 +107,8 @@ type Backend interface {
 	// Chmod sets the permission bits of what path names, following
 	// symlinks.
 	Chmod(path string, mode int64) *rt.IOError
-	// Within is a file system that reaches only what is under dir, and the
-	// function that releases it. A relative path is under dir, an absolute
+	// Within is a file system that reaches only what is under dir (a
+	// `Dir`'s), and the function that releases it. A relative path is under dir, an absolute
 	// one must be, and a path that leaves it, by `..` or by a symlink, is
 	// InvalidPath (escapes).
 	Within(dir string) (Backend, func(), *rt.IOError)
@@ -146,8 +146,8 @@ func validPath(path string) *rt.IOError {
 func errOf(tag uint8, path string) *rt.IOError { return &rt.IOError{Tag: tag, Path: path} }
 
 // escapeReason is the InvalidPath reason for a path that leaves the
-// directory `fs.within` confines a call to.
-const escapeReason = "the path leads outside the directory fs.within confines calls to"
+// directory a `Dir` holds, or `fs.within` confines a call to.
+const escapeReason = "the path leads outside the directory it is confined to"
 
 // escapes is the InvalidPath error for such a path.
 func escapes(path string) *rt.IOError {

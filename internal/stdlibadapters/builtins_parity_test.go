@@ -88,8 +88,10 @@ var contextCheckedRows = map[string]bool{
 	"fs/host.open": true, "fs/host.create": true, "fs/host.temp_dir": true,
 	"fs/host.make_temp_dir": true, "fs/host.current_dir": true, "fs/host.new_sandbox": true,
 	"fs/host.sandbox_fail": true, "fs/host.sandbox_files": true, "fs/host.sandbox_log": true, "fs/host.sandbox_open": true,
-	// A File on the disk and in a sandbox, and fs.within's crossings:
-	// TestRtFuncs_FilesAndWithin.
+	// A File on the disk and in a sandbox, and a Dir's crossings and
+	// fs.within's: TestRtFuncs_FilesAndWithin, whose calls on a frame are
+	// handed its file system (onFrame), as `here` answers it.
+	"fs/host.here": true, "fs/host.make_temp": true,
 	"fs/host.open_file": true, "fs/host.within": true, "fs/host.release": true, "io.file_read": true,
 	"io.File.read_at": true, "io.File.write": true, "io.File.write_at": true, "io.File.seek": true,
 	"io.File.position": true, "io.File.size": true, "io.File.truncate": true, "io.File.close": true,
@@ -465,7 +467,12 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 				skipped++
 				continue
 			}
-			got := classify(func() (rt.Value, error) { return fn(rt.NewFrame(context.Background()), args) })
+			// A file crossing acts on the frame's file system, which the
+			// label leaves out (onFrame).
+			got := classify(func() (rt.Value, error) {
+				fr := rt.NewFrame(context.Background())
+				return fn(fr, onFrame(fr, key, args))
+			})
 			text := strings.ReplaceAll(goldenOutcome(got, false), dir, "<dir>")
 			lines = append(lines, strconv.Quote(label)+"\t"+strconv.Quote(text))
 			want, recorded := golden[label]
