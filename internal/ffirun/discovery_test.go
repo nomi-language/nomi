@@ -281,14 +281,7 @@ pub fn ping() -> String go dep.Ping
 	mustWriteHelper(t, filepath.Join(nomiRoot, "nomi.toml"), `[module]
 name = "dep"
 `)
-	mustWriteHelper(t, filepath.Join(root, "go.mod"), fmt.Sprintf(`module app
-
-go 1.26.3
-
-require example.com/dep v0.0.0
-
-replace example.com/dep => %s
-`, nomiRoot))
+	mustWriteHelper(t, filepath.Join(root, "nomi.toml"), fmt.Sprintf("[module]\nname = \"app\"\n\n[dependencies]\ndep = { dir = %q }\n", nomiRoot))
 	mustWriteHelper(t, filepath.Join(root, "main.nomi"), `import dep::binding
 
 fn main()
@@ -309,9 +302,9 @@ end
 	}
 }
 
-// A `replace ( ... )` block replaces as the one-line form does: the
-// bindings of each module it points at a directory are discovered.
-func TestDiscovery_ReplaceBlockPackageBindings(t *testing.T) {
+// The bindings of each Nomi module the project's nomi.toml names by a dir
+// are discovered.
+func TestDiscovery_DependencyBindings(t *testing.T) {
 	root := t.TempDir()
 	for _, name := range []string{"one", "two"} {
 		dir := filepath.Join(root, name)
@@ -319,20 +312,7 @@ func TestDiscovery_ReplaceBlockPackageBindings(t *testing.T) {
 		mustWriteHelper(t, filepath.Join(dir, "nomi.toml"), fmt.Sprintf("[module]\nname = %q\n", name))
 	}
 	app := filepath.Join(root, "app")
-	mustWriteHelper(t, filepath.Join(app, "go.mod"), `module app
-
-go 1.26.3
-
-require (
-	example.com/one v0.0.0
-	example.com/two v0.0.0
-)
-
-replace (
-	example.com/one => ../one
-	example.com/two v0.0.0 => ../two
-)
-`)
+	mustWriteHelper(t, filepath.Join(app, "nomi.toml"), "[module]\nname = \"app\"\n\n[dependencies]\none = { dir = \"../one\" }\ntwo = { dir = \"../two\" }\n")
 	mustWriteHelper(t, filepath.Join(app, "main.nomi"), "import\n    one::binding\n    two::binding as other\nend\n\nfn main()\n  _ = binding.ping()\n  _ = other.ping()\nend\n")
 
 	got, err := Discover(app)
@@ -340,7 +320,7 @@ replace (
 		t.Fatalf("Discover: %v", err)
 	}
 	if len(got) != 2 || got[0].ImportPath != "example.com/one" || got[1].ImportPath != "example.com/two" {
-		t.Fatalf("expected both replaced modules' bindings, got %+v", got)
+		t.Fatalf("expected both dependencies' bindings, got %+v", got)
 	}
 }
 

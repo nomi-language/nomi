@@ -10,6 +10,8 @@ import (
 
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/semver"
+
+	"github.com/nomi-language/nomi/internal/modcache"
 )
 
 // listDirectRequires reads go.mod under projectRoot and returns the import
@@ -37,6 +39,8 @@ func listDirectRequires(projectRoot string) ([]string, error) {
 	return out, nil
 }
 
+// parseProjectGoMod is the project's go.mod with the Go modules its Nomi
+// dependencies bring (requireNomiModules).
 func parseProjectGoMod(projectRoot string) (*modfile.File, error) {
 	goModPath := filepath.Join(projectRoot, "go.mod")
 	data, err := os.ReadFile(goModPath)
@@ -47,7 +51,45 @@ func parseProjectGoMod(projectRoot string) (*modfile.File, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parsing %s: %w", goModPath, err)
 	}
-	return f, nil
+	return f, requireNomiModules(f, projectRoot)
+}
+
+// requireNomiModules adds to f, a go.mod a wrapper builds from, each Nomi
+// module the project needs (modcache.Load) whose root holds a go.mod, Go
+// code its bindings may name: at the version the module graph selects, and
+// a local one replaced with its directory. A module f already requires
+// keeps f's requirement. The Nomi dependencies are nomi.toml's; this is how
+// the Go side of a binding in one of them reaches the wrapper.
+func requireNomiModules(f *modfile.File, projectRoot string) error {
+	g, err := modcache.Load(projectRoot)
+	if err != nil || g == nil {
+		return err
+	}
+	required := map[string]bool{}
+	for _, r := range f.Require {
+		required[r.Mod.Path] = true
+	}
+	for _, d := range g.Deps {
+		if d.Dir == "" || d.Path == "" || required[d.Path] {
+			continue
+		}
+		if info, err := os.Stat(filepath.Join(d.Dir, "go.mod")); err != nil || info.IsDir() {
+			continue
+		}
+		version := d.Version.Version
+		if d.Local {
+			version = "v0.0.0"
+		}
+		if err := f.AddRequire(d.Path, version); err != nil {
+			return err
+		}
+		if d.Local {
+			if err := f.AddReplace(d.Path, "", d.Dir, ""); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // writeAbsolutizedGoMod reads <projectRoot>/go.mod and writes a copy
@@ -70,7 +112,7 @@ func parseProjectGoMod(projectRoot string) (*modfile.File, error) {
 // path strings.
 func writeAbsolutizedGoMod(projectRoot, dst string) error {
 	if _, err := os.Stat(filepath.Join(projectRoot, "go.mod")); os.IsNotExist(err) {
-		return writeSyntheticGoMod(dst)
+		return writeSyntheticGoMod(projectRoot, dst)
 	}
 	f, err := parseProjectGoMod(projectRoot)
 	if err != nil {
@@ -181,7 +223,8 @@ func prepareWrapperModuleFor(f *modfile.File, src compilerSource) error {
 }
 
 // stageGoSum writes the wrapper's go.sum: every line of the project's go.sum
-// (when it has one) plus the compiler module's own go.sum, and, for a
+// (when it has one) and nomi.lock, whose lines are go.sum's zip lines, plus
+// the compiler module's own go.sum, and, for a
 // versioned compiler, the module's checksums themselves. The wrapper's build
 // graph includes the compiler module's dependencies, and their checksums are
 // already written down beside its go.mod, so the project's go.sum need not
@@ -205,6 +248,11 @@ func stageGoSumFor(projectRoot, dst string, src compilerSource) error {
 		}
 		seen[line] = true
 		lines = append(lines, line)
+	}
+	if lock, err := modcache.ReadLock(projectRoot); err == nil {
+		for _, m := range lock.Modules {
+			add(m.Path + " " + m.Version.Version + " " + m.Hash)
+		}
 	}
 	for _, path := range []string{
 		filepath.Join(projectRoot, "go.sum"),

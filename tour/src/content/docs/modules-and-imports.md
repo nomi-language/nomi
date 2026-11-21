@@ -437,20 +437,20 @@ Spec: [Re-exporting imported names](/spec/files-modules-and-imports/#re-exportin
 
 ## Nomi modules
 
-A `nomi.toml` alone makes a module. The standard library is one module, with
-a `nomi.toml` and no `go.mod`.
+A `nomi.toml` makes a directory a module. The standard library is one module.
 
-A module that uses other modules, or that you publish for others to use, also
-has a `go.mod` file. Nomi publishes and downloads modules the same way Go
-does, so it keeps Go's file to give the module's full name and list the
-modules it uses. You don't need Go installed, and you don't edit `go.mod`
-yourself: `nomi` writes it.
+A module lists the modules it uses in its `nomi.toml`'s `[dependencies]`
+table, one entry per dependency. The entry's key is the name your imports
+use. `nomi` writes the table, and `nomi.lock` beside it, which locks the
+version and the hash of each module the project downloads. Commit both.
+Published modules come through Go's module proxy, but you don't need Go
+installed.
 
 - `nomi new github.com/you/myproject` starts a project in a new directory,
   and `nomi init` makes the current directory one.
 - `nomi add github.com/user/somelib` adds a dependency, downloading it and
-  recording its checksum in `go.sum`. `nomi add ../shared` adds a module
-  beside yours by its directory.
+  locking it in `nomi.lock`. `nomi add ../shared` adds a module beside
+  yours by its directory.
 - `nomi remove` and `nomi update` take one out or move it to a newer
   release, and `nomi fetch` downloads everything ahead of time.
 
@@ -458,8 +458,9 @@ The tooling reference's [Modules and dependencies](/tooling/modules-and-dependen
 covers each command, versions and working offline.
 
 This example holds two projects: `app`, which runs, and `shared` beside it,
-which `app` added with `nomi add ../shared`. `app/main.nomi` imports the
-function `greet` from `shared`'s file `shared.nomi`. Change the greeting in
+which `app` added with `nomi add ../shared`. That wrote the entry
+`shared = { dir = "../shared" }`. `app/main.nomi` imports the function
+`greet` from `shared`'s file `shared.nomi`. Change the greeting in
 `shared.nomi` and run it again.
 
 ```nomi-run
@@ -478,14 +479,8 @@ end
 name = "app"
 entry_points = ["main"]
 
-// FILE: app/go.mod
-module example.com/app
-
-go 1.27.0
-
-require example.com/shared v0.0.0
-
-replace example.com/shared => ../shared
+[dependencies]
+shared = { dir = "../shared" }
 
 // FILE: shared/shared.nomi
 /// A greeting for `name`.
@@ -496,25 +491,21 @@ end
 // FILE: shared/nomi.toml
 [module]
 name = "shared"
-
-// FILE: shared/go.mod
-module example.com/shared
-
-go 1.27.0
 ```
 <!-- expect
 Hello, Ada!
 -->
 
-To import a dependency's files, start the path with its short name, the
-`name` in its `nomi.toml`. If `somelib`'s `nomi.toml` says
-`name = "somelib"`, then `import somelib::parse` imports its file
-`parse.nomi`. `import somelib` alone imports the file at its root that has
-the module's name, `somelib.nomi`. If your own module also has a file
-named `somelib.nomi`, the import still means the dependency's file.
-
-A Nomi module is built on a Go module, which is why both use the word
-"module".
+To import a dependency's files, start the path with its name, the key of
+its entry in your `[dependencies]`. `nomi add` uses the `name` in the
+dependency's own `nomi.toml` unless you give another, as in
+`nomi add lib=github.com/user/somelib`. With the entry `somelib`,
+`import somelib::parse` imports the dependency's file `parse.nomi`.
+`import somelib` alone imports the file at its root that has that name,
+`somelib.nomi`. If your own module also has a file named `somelib.nomi`,
+the import still means the dependency's file. A dependency's own files
+import through its own `[dependencies]`, so the names you choose never
+change what its imports mean.
 
 ## The effects a project may have
 
@@ -579,9 +570,10 @@ Buy milk.
 -->
 
 A project can limit each dependency too. In the project's own `nomi.toml`,
-an entry under `[effects.deps.modules]` lists the effects a dependency's
-files may have, and `entries_required = true` makes the project write one
-for every dependency; the dependency itself declares nothing. Here `app`
+an entry under `[effects.deps.modules]`, keyed by the dependency's name in
+`[dependencies]`, lists the effects its files may have, and
+`entries_required = true` makes the project write one for every
+dependency; the dependency itself declares nothing. Here `app`
 allows `receipts` to read files and `prices` no effects. This version of
 `prices` also reports each use to a server, so the program does not compile:
 
@@ -603,6 +595,10 @@ end
 name = "app"
 entry_points = ["main"]
 
+[dependencies]
+prices = { dir = "../prices" }
+receipts = { dir = "../receipts" }
+
 [effects.self]
 std = ["std::io"]
 
@@ -610,22 +606,8 @@ std = ["std::io"]
 entries_required = true
 
 [effects.deps.modules]
-"lib.example/prices" = []
-"lib.example/receipts" = ["std::fs"]
-
-// FILE: app/go.mod
-module example.com/app
-
-go 1.27.0
-
-require (
-	lib.example/prices v0.0.0
-	lib.example/receipts v0.0.0
-)
-
-replace lib.example/prices => ../prices
-
-replace lib.example/receipts => ../receipts
+"prices" = []
+"receipts" = ["std::fs"]
 
 // FILE: prices/prices.nomi
 import
@@ -643,11 +625,6 @@ end
 [module]
 name = "prices"
 
-// FILE: prices/go.mod
-module lib.example/prices
-
-go 1.27.0
-
 // FILE: receipts/receipts.nomi
 import std::fs
 
@@ -659,17 +636,12 @@ end
 // FILE: receipts/nomi.toml
 [module]
 name = "receipts"
-
-// FILE: receipts/go.mod
-module lib.example/receipts
-
-go 1.27.0
 ```
 <!-- expect
-prices/prices.nomi:8:9: lib.example/prices has the effect std::http, and its entry under [effects.deps.modules] allows it no effects
+prices/prices.nomi:8:9: prices has the effect std::http, and its entry under [effects.deps.modules] allows it no effects
 prices/prices.nomi:8:9: help: reached from `main`; `main` calls `total`
-prices/prices.nomi:8:9: help: add "std::http" to "lib.example/prices" under [effects.deps.modules] in nomi.toml, or remove the call
-app/main.nomi:8:24: note: your code has the effect std::http in lib.example/prices here: `main` calls `total`
+prices/prices.nomi:8:9: help: add "std::http" to "prices" under [effects.deps.modules] in nomi.toml, or remove the call
+app/main.nomi:8:24: note: your code has the effect std::http in prices here: `main` calls `total`
 -->
 
 The error is at the call in `prices`, and its note points at the call in

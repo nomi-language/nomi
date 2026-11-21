@@ -11,16 +11,15 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// effectsProject is an app, example.com/app by its go.mod, whose main
-// prints and reads a file through a dependency, example.com/pricing, and
-// whose test reads the clock; a second dependency, example.com/pure, is
-// imported and reaches nothing. manifest is the app's nomi.toml.
+// effectsProject is an app whose main
+// prints and reads a file through a dependency, pricing, and
+// whose test reads the clock; a second dependency, pure, is
+// imported and reaches nothing. manifest is the app's nomi.toml, which names
+// both (effectsApp).
 func effectsProject(t *testing.T, manifest string) string {
 	t.Helper()
 	dir := t.TempDir()
 	app := filepath.Join(dir, "app")
-	mustWrite(t, filepath.Join(app, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\nrequire (\n\texample.com/pricing v0.0.0\n\texample.com/pure v0.0.0\n)\n\n"+
-		"replace (\n\texample.com/pricing => ../pricing\n\texample.com/pure => ../pure\n)\n")
 	mustWrite(t, filepath.Join(app, "nomi.toml"), manifest)
 	mustWrite(t, filepath.Join(app, "main.nomi"), `import
     std::instant.{Instant}
@@ -39,10 +38,8 @@ test "the clock moves"
     assert 1 == 1
 end
 `)
-	mustWrite(t, filepath.Join(dir, "pricing", "go.mod"), "module example.com/pricing\n\ngo 1.27.0\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[module]\nname = \"pricing\"\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
-	mustWrite(t, filepath.Join(dir, "pure", "go.mod"), "module example.com/pure\n\ngo 1.27.0\n")
 	mustWrite(t, filepath.Join(dir, "pure", "nomi.toml"), "[module]\nname = \"pure\"\n")
 	mustWrite(t, filepath.Join(dir, "pure", "calc.nomi"), "pub fn double(n: Int) -> Int\n    n * 2\nend\n")
 	return app
@@ -50,9 +47,13 @@ end
 
 const effectsModule = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"
 
+// effectsApp is effectsProject's nomi.toml with no [effects] tables: the
+// module, and its two dependencies.
+const effectsApp = effectsModule + "\n[dependencies]\npricing = { dir = \"../pricing\" }\npure = { dir = \"../pure\" }\n"
+
 // What effectsProject reaches, as the report prints the tightest
 // tables: self's lists, then deps' with what each dependency reaches.
-const effectsReached = `self: example.com/app
+const effectsReached = `self: app
   std            std::io
   std_in_tests   std::instant
   go             false
@@ -64,9 +65,9 @@ deps
   go             (none)
   go_in_tests    (none)
   modules
-    example.com/pricing
+    pricing
       std::fs
-    example.com/pure
+    pure
       no effects
 `
 
@@ -79,15 +80,15 @@ std_in_tests = ["std::instant"]
 std = ["std::fs"]
 
 [effects.deps.modules]
-"example.com/pricing" = ["std::fs"]
-"example.com/pure" = []
+"pricing" = ["std::fs"]
+"pure" = []
 `
 
 // changeLine is one line of the report's differences, its label padded to
-// the width of `deps.modules "example.com/pricing"`, the longest
+// the width of `deps.modules "pricing"`, the longest
 // effectsProject's reports print.
 func changeLine(word, label, name string) string {
-	return fmt.Sprintf("  %-8s %-34s  %s\n", word, label, name)
+	return fmt.Sprintf("  %-8s %-22s  %s\n", word, label, name)
 }
 
 // With no tables, the command prints what the program reaches and says
@@ -95,7 +96,7 @@ func changeLine(word, label, name string) string {
 // nomi.toml, which nomi check then passes, and a second --write writes
 // nothing and says the tables are current.
 func TestEffects_CommandWritesATableTheCheckPasses(t *testing.T) {
-	app := effectsProject(t, effectsModule)
+	app := effectsProject(t, effectsApp)
 	plain := runNomiIn(t, app, "off", "effects")
 	want := effectsReached + "\nnomi.toml has no [effects.self] or [effects.deps] table; nomi effects --write writes these\n"
 	if plain.exit != 0 || plain.stdout != want {
@@ -110,7 +111,7 @@ func TestEffects_CommandWritesATableTheCheckPasses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := effectsModule + "\n" + effectsTable; string(data) != want {
+	if want := effectsApp + "\n" + effectsTable; string(data) != want {
 		t.Errorf("nomi.toml:\n%s\nwant:\n%s", data, want)
 	}
 	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 0 {
@@ -134,13 +135,13 @@ func TestEffects_CommandWritesATableTheCheckPasses(t *testing.T) {
 // says what is missing. --write prints each name it adds and removes, so
 // a widening is never silent.
 func TestEffects_CommandComparesWithTheTable(t *testing.T) {
-	loose := effectsModule + "\n[effects.self]\nstd = [\"std::io\", \"std::net\"]\nstd_in_tests = [\"std::instant\", \"std::process\"]\n\n" +
+	loose := effectsApp + "\n[effects.self]\nstd = [\"std::io\", \"std::net\"]\nstd_in_tests = [\"std::instant\", \"std::process\"]\n\n" +
 		"[effects.deps]\nstd = [\"std::fs\", \"std::io\"]\n"
 	app := effectsProject(t, loose)
 	plain := runNomiIn(t, app, "off", "effects")
 	want := effectsReached + "\nnomi.toml's [effects] tables differ:\n" +
-		changeLine("missing", `deps.modules "example.com/pricing"`, "std::fs") +
-		changeLine("missing", `deps.modules "example.com/pure"`, "(an empty entry)") +
+		changeLine("missing", `deps.modules "pricing"`, "std::fs") +
+		changeLine("missing", `deps.modules "pure"`, "(an empty entry)") +
 		changeLine("unused", "self.std", "std::net") +
 		changeLine("unused", "self.std_in_tests", "std::process") +
 		changeLine("unused", "deps.std", "std::io") +
@@ -150,15 +151,15 @@ func TestEffects_CommandComparesWithTheTable(t *testing.T) {
 	}
 	write := runNomiIn(t, app, "off", "effects", "--write")
 	if !strings.HasSuffix(write.stdout, effectsTable+"\n"+
-		changeLine("added", `deps.modules "example.com/pricing"`, "std::fs")+
-		changeLine("added", `deps.modules "example.com/pure"`, "(an empty entry)")+
+		changeLine("added", `deps.modules "pricing"`, "std::fs")+
+		changeLine("added", `deps.modules "pure"`, "(an empty entry)")+
 		changeLine("removed", "self.std", "std::net")+
 		changeLine("removed", "self.std_in_tests", "std::process")+
 		changeLine("removed", "deps.std", "std::io")) {
 		t.Errorf("nomi effects --write over looser tables:\n%s", write)
 	}
 
-	tight := effectsModule + "\n[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps]\nstd = []\n"
+	tight := effectsApp + "\n[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps]\nstd = []\n"
 	mustWrite(t, filepath.Join(app, "nomi.toml"), tight)
 	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 1 {
 		t.Fatalf("nomi check with tighter tables passes:\n%s", check)
@@ -186,10 +187,11 @@ func TestEffects_CommandComparesWithTheTable(t *testing.T) {
 // file lacks goes after the keys it has.
 func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 	before := "# The app.\n[module]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
+		"[dependencies]\npricing = { dir = \"../pricing\" }\npure = { dir = \"../pure\" }\n\n" +
 		"# What it may reach.\n[effects.self]\nstd = [\"std::io\", \"std::net\"]  # too many\ngo = false # none of ours\n\n" +
 		"# The tables of the tools.\n[pricing]\nrates = \"rates.csv\"\n\n" +
 		"[effects.deps]\nentries_required = true # every dependency\nstd = []\n\n" +
-		"[effects.deps.modules]\n\"example.com/pricing\" = []\n# trailing comment\n"
+		"[effects.deps.modules]\n\"pricing\" = []\n# trailing comment\n"
 	app := effectsProject(t, before)
 	write := runNomiIn(t, app, "off", "effects", "--write")
 	if write.exit != 0 {
@@ -200,10 +202,11 @@ func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "# The app.\n[module]\nname = \"app\"   # its name\nentry_points = [\"main\"]\n\n" +
+		"[dependencies]\npricing = { dir = \"../pricing\" }\npure = { dir = \"../pure\" }\n\n" +
 		"# What it may reach.\n[effects.self]\nstd = [\"std::io\"]  # too many\ngo = false # none of ours\nstd_in_tests = [\"std::instant\"]\n\n" +
 		"# The tables of the tools.\n[pricing]\nrates = \"rates.csv\"\n\n" +
 		"[effects.deps]\nentries_required = true # every dependency\nstd = [\"std::fs\"]\n\n" +
-		"[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n\"example.com/pure\" = []\n# trailing comment\n"
+		"[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n\"pure\" = []\n# trailing comment\n"
 	if string(data) != want {
 		t.Errorf("nomi.toml:\n%s\nwant:\n%s", data, want)
 	}
@@ -217,6 +220,12 @@ func TestEffects_WriteKeepsTheRestOfNomiToml(t *testing.T) {
 const annotatedManifest = `[module]
 name = "app"
 entry_points = ["main"]
+
+[dependencies]
+fetch = { dir = "../fetch" }
+pg = { dir = "../pg" }
+pricing = { dir = "../pricing" }
+reports = { dir = "../reports" }
 
 [effects.self]
 # what this module's own code may reach
@@ -240,21 +249,21 @@ entries_required = true
 # no dependency may reach more than this
 std = ["std::fs", "std::http"]
 # the dependencies whose Go may run
-go = ["lib.example/pg"]
+go = ["pg"]
 
 [effects.deps.modules]
 # computes, and has no effects
-"lib.example/pricing" = []
+"pricing" = []
 # reads and writes files
-"lib.example/reports" = ["std::fs"]
+"reports" = ["std::fs"]
 # the one dependency that may make HTTP requests
-"lib.example/fetch" = ["std::http"]
+"fetch" = ["std::http"]
 # Nomi code over a Go package; its Nomi code also reads files
-"lib.example/pg" = ["std::fs"]
+"pg" = ["std::fs"]
 `
 
 // annotatedProject is the project annotatedManifest describes,
-// example.com/app, with that manifest: its main prints and reads a file,
+// app, with that manifest: its main prints and reads a file,
 // totals computes, and its test file starts a process; pricing computes,
 // reports writes a file, fetch makes an HTTP request, and pg binds Go and
 // reads a file. With reports false, main does not call reports.
@@ -263,14 +272,9 @@ func annotatedProject(t *testing.T, reports bool) string {
 	dir := t.TempDir()
 	app := filepath.Join(dir, "app")
 	deps := []string{"fetch", "pg", "pricing", "reports"}
-	var require, replace strings.Builder
 	for _, d := range deps {
-		fmt.Fprintf(&require, "\tlib.example/%s v0.0.0\n", d)
-		fmt.Fprintf(&replace, "\tlib.example/%s => ../%s\n", d, d)
-		mustWrite(t, filepath.Join(dir, d, "go.mod"), "module lib.example/"+d+"\n\ngo 1.27.0\n")
 		mustWrite(t, filepath.Join(dir, d, "nomi.toml"), "[module]\nname = \""+d+"\"\n")
 	}
-	mustWrite(t, filepath.Join(app, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\nrequire (\n"+require.String()+")\n\nreplace (\n"+replace.String()+")\n")
 	mustWrite(t, filepath.Join(app, "nomi.toml"), annotatedManifest)
 	save, use := "", ""
 	if reports {
@@ -308,21 +312,21 @@ func TestEffects_WriteKeepsComments(t *testing.T) {
 	}
 
 	app = annotatedProject(t, false)
-	if r := runNomiIn(t, app, "off", "effects", "--write"); r.exit != 0 || !strings.HasSuffix(r.stdout, "  removed  deps.modules \"lib.example/reports\"  std::fs\n") {
+	if r := runNomiIn(t, app, "off", "effects", "--write"); r.exit != 0 || !strings.HasSuffix(r.stdout, "  removed  deps.modules \"reports\"  std::fs\n") {
 		t.Errorf("nomi effects --write with reports unused:\n%s", r)
 	}
-	want := strings.Replace(annotatedManifest, "# reads and writes files\n\"lib.example/reports\" = [\"std::fs\"]\n", "", 1)
+	want := strings.Replace(annotatedManifest, "# reads and writes files\n\"reports\" = [\"std::fs\"]\n", "", 1)
 	if data, _ := os.ReadFile(filepath.Join(app, "nomi.toml")); string(data) != want {
 		t.Errorf("nomi.toml with reports unused:\n%s\nwant:\n%s", data, want)
 	}
 
 	app = annotatedProject(t, true)
-	withoutPG := strings.TrimSuffix(annotatedManifest, "# Nomi code over a Go package; its Nomi code also reads files\n\"lib.example/pg\" = [\"std::fs\"]\n")
+	withoutPG := strings.TrimSuffix(annotatedManifest, "# Nomi code over a Go package; its Nomi code also reads files\n\"pg\" = [\"std::fs\"]\n")
 	mustWrite(t, filepath.Join(app, "nomi.toml"), withoutPG)
 	if r := runNomiIn(t, app, "off", "effects", "--write"); r.exit != 0 {
 		t.Errorf("nomi effects --write with no entry for pg:\n%s", r)
 	}
-	want = withoutPG + "\"lib.example/pg\" = [\"std::fs\"]\n"
+	want = withoutPG + "\"pg\" = [\"std::fs\"]\n"
 	if data, _ := os.ReadFile(filepath.Join(app, "nomi.toml")); string(data) != want {
 		t.Errorf("nomi.toml with pg's entry written:\n%s\nwant:\n%s", data, want)
 	}
@@ -332,7 +336,7 @@ func TestEffects_WriteKeepsComments(t *testing.T) {
 // deps' lists with each dependency's std names, those only tests reach,
 // and whether it binds Go, and how nomi.toml's tables differ.
 func TestEffects_CommandJSON(t *testing.T) {
-	app := effectsProject(t, effectsModule+"\n[effects.self]\nstd = [\"std::io\"]\n")
+	app := effectsProject(t, effectsApp+"\n[effects.self]\nstd = [\"std::io\"]\n")
 	r := runNomiIn(t, app, "off", "effects", "--format", "json")
 	if r.exit != 0 {
 		t.Fatalf("nomi effects --format json:\n%s", r)
@@ -341,21 +345,21 @@ func TestEffects_CommandJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(r.stdout), &got); err != nil {
 		t.Fatalf("the output is not JSON: %v\n%s", err, r.stdout)
 	}
-	if got.Project != "example.com/app" || strings.Join(got.Self.Std, " ") != "std::io" || strings.Join(got.Self.StdInTests, " ") != "std::instant" ||
+	if got.Project != "app" || strings.Join(got.Self.Std, " ") != "std::io" || strings.Join(got.Self.StdInTests, " ") != "std::instant" ||
 		got.Self.Go || got.Self.GoInTests || strings.Join(got.Deps.Std, " ") != "std::fs" || len(got.Deps.StdInTests) != 0 ||
 		len(got.Deps.Go) != 0 || len(got.Deps.GoInTests) != 0 || got.Written {
 		t.Errorf("lists: %+v", got)
 	}
-	if m := got.Deps.Modules; len(m) != 2 || m[0].Path != "example.com/pricing" || strings.Join(m[0].Std, " ") != "std::fs" ||
-		len(m[0].StdTestsOnly) != 0 || m[0].BindsGo || m[1].Path != "example.com/pure" || len(m[1].Std) != 0 {
+	if m := got.Deps.Modules; len(m) != 2 || m[0].Path != "pricing" || strings.Join(m[0].Std, " ") != "std::fs" ||
+		len(m[0].StdTestsOnly) != 0 || m[0].BindsGo || m[1].Path != "pure" || len(m[1].Std) != 0 {
 		t.Errorf("modules: %+v", m)
 	}
 	wantChanges := []analysis.EffectChange{
 		{Change: "add", List: "self.std_in_tests", Name: "std::instant"},
 		{Change: "add", List: "deps"},
 		{Change: "add", List: "deps.std", Name: "std::fs"},
-		{Change: "add", List: "deps.modules", Module: "example.com/pricing", Name: "std::fs"},
-		{Change: "add", List: "deps.modules", Module: "example.com/pure"},
+		{Change: "add", List: "deps.modules", Module: "pricing", Name: "std::fs"},
+		{Change: "add", List: "deps.modules", Module: "pure"},
 	}
 	if got.Table == nil || got.Table.Refused != 1 || fmt.Sprint(got.Table.Changes) != fmt.Sprint(wantChanges) {
 		t.Errorf("table: %+v", got.Table)
@@ -375,7 +379,7 @@ func TestEffects_CommandJSON(t *testing.T) {
 // an entry the file leaves out is a choice, not a difference. --format
 // json gives the report's object and the same exit status.
 func TestEffects_Check(t *testing.T) {
-	app := effectsProject(t, effectsModule)
+	app := effectsProject(t, effectsApp)
 	none := runNomiIn(t, app, "off", "effects", "--check")
 	if want := "nomi.toml has no [effects.self] or [effects.deps] table, so there is nothing to hold; nomi effects --write writes them\n"; none.exit != 0 || none.stdout != want {
 		t.Errorf("--check with no tables:\n%s\nwant stdout:\n%s", none, want)
@@ -385,7 +389,7 @@ func TestEffects_Check(t *testing.T) {
 	}
 
 	exactly := "nomi.toml's [effects] tables allow exactly the effects the program has\n"
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule+"\n"+effectsTable)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsApp+"\n"+effectsTable)
 	if exact := runNomiIn(t, app, "off", "effects", "--check"); exact.exit != 0 || exact.stdout != exactly {
 		t.Errorf("--check with the tightest tables:\n%s\nwant stdout:\n%s", exact, exactly)
 	}
@@ -402,14 +406,14 @@ func TestEffects_Check(t *testing.T) {
 		"no self":       strings.TrimPrefix(effectsTable, strings.TrimSuffix(selfOnly, "\n")),
 		"an empty deps": "[effects.deps]\n",
 	} {
-		mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule+"\n"+tables)
+		mustWrite(t, filepath.Join(app, "nomi.toml"), effectsApp+"\n"+tables)
 		if r := runNomiIn(t, app, "off", "effects", "--check"); r.exit != 0 || r.stdout != exactly {
 			t.Errorf("--check with %s:\n%s", name, r)
 		}
 	}
 
 	wider := strings.Replace(effectsTable, `std = ["std::io"]`, `std = ["std::io", "std::net"]`, 1)
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule+"\n"+wider)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsApp+"\n"+wider)
 	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 0 {
 		t.Fatalf("nomi check refuses wider tables:\n%s", check)
 	}
@@ -422,7 +426,7 @@ func TestEffects_Check(t *testing.T) {
 	}
 
 	narrower := strings.Replace(effectsTable, `std = ["std::fs"]`, `std = []`, 1)
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule+"\n"+narrower)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsApp+"\n"+narrower)
 	r = runNomiIn(t, app, "off", "effects", "--check")
 	want = "nomi.toml's [effects] tables differ:\n" +
 		"  missing  deps.std  std::fs\n" +
@@ -453,9 +457,9 @@ func TestEffects_Check(t *testing.T) {
 // too.
 func TestEffects_CheckWithEntriesRequired(t *testing.T) {
 	listsOnly, _, _ := strings.Cut(effectsTable, "[effects.deps.modules]")
-	app := effectsProject(t, effectsModule+"\n"+strings.Replace(listsOnly, "[effects.deps]\n", "[effects.deps]\nentries_required = true\n", 1))
+	app := effectsProject(t, effectsApp+"\n"+strings.Replace(listsOnly, "[effects.deps]\n", "[effects.deps]\nentries_required = true\n", 1))
 	r := runNomiIn(t, app, "off", "effects", "--check")
-	if r.exit != 1 || !strings.Contains(r.stdout, `  missing  deps.modules "example.com/pricing"  std::fs`) {
+	if r.exit != 1 || !strings.Contains(r.stdout, `  missing  deps.modules "pricing"  std::fs`) {
 		t.Errorf("--check with entries_required and no entries:\n%s", r)
 	}
 }
@@ -465,14 +469,14 @@ func TestEffects_CheckWithEntriesRequired(t *testing.T) {
 // check prints it, and the report says nomi check fails on it rather than
 // that it passes; --check fails on it too.
 func TestEffects_ListProblems(t *testing.T) {
-	app := effectsProject(t, effectsModule)
+	app := effectsProject(t, effectsApp)
 	misspelled := strings.Replace(effectsTable, `std = ["std::io"]`, `std = ["std::io", "std::fss"]`, 1)
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule+"\n"+misspelled)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsApp+"\n"+misspelled)
 	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 1 || !strings.Contains(check.stdout+check.stderr, "std::fss, which is not a std module") {
 		t.Fatalf("nomi check with a misspelled name:\n%s", check)
 	}
-	problem := "nomi.toml:6: [effects.self] std names std::fss, which is not a std module\n" +
-		"nomi.toml:6: help: did you mean \"std::fs\"?\n"
+	problem := "nomi.toml:10: [effects.self] std names std::fss, which is not a std module\n" +
+		"nomi.toml:10: help: did you mean \"std::fs\"?\n"
 	want := "nomi.toml's [effects] tables differ:\n" +
 		"  unused   self.std  std::fss\n" +
 		problem +
@@ -495,13 +499,13 @@ func TestEffects_ListProblems(t *testing.T) {
 	// The tightest lists, with no entries, which entries_required asks of
 	// each dependency.
 	listsOnly, _, _ := strings.Cut(effectsTable, "[effects.deps.modules]")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule+"\n"+strings.Replace(listsOnly, "[effects.deps]\n", "[effects.deps]\nentries_required = true\n", 1))
-	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 1 || !strings.Contains(check.stdout+check.stderr, "entries_required: example.com/pricing has no entry") {
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsApp+"\n"+strings.Replace(listsOnly, "[effects.deps]\n", "[effects.deps]\nentries_required = true\n", 1))
+	if check := runNomiIn(t, app, "off", "check", "."); check.exit != 1 || !strings.Contains(check.stdout+check.stderr, "entries_required: pricing has no entry") {
 		t.Fatalf("nomi check with entries_required:\n%s", check)
 	}
 	r = runNomiIn(t, app, "off", "effects")
 	if r.exit != 0 || strings.Contains(r.stdout, "nomi check passes") ||
-		!strings.Contains(r.stdout, "entries_required: example.com/pricing has no entry\n") ||
+		!strings.Contains(r.stdout, "entries_required: pricing has no entry\n") ||
 		!strings.HasSuffix(r.stdout, "nomi check fails on the 2 problems above\n") {
 		t.Errorf("the report with entries_required and no entries:\n%s", r)
 	}
@@ -511,23 +515,23 @@ func TestEffects_ListProblems(t *testing.T) {
 // make, at its site with the chain a refusal's help gives; a name nothing
 // reaches is an error that says what the program reaches.
 func TestEffects_Why(t *testing.T) {
-	app := effectsProject(t, effectsModule)
+	app := effectsProject(t, effectsApp)
 	fs := runNomiIn(t, app, "off", "effects", "--why", "std::fs")
-	want := "1 call has the effect std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n"
+	want := "1 call has the effect std::fs:\n  rules.nomi:4:5 in pricing\n    reached from `main`; `main` calls `load`\n"
 	if fs.exit != 0 || fs.stdout != want {
 		t.Errorf("--why std::fs:\n%s\nwant stdout:\n%s", fs, want)
 	}
-	module := runNomiIn(t, app, "off", "effects", "--why", "example.com/app")
+	module := runNomiIn(t, app, "off", "effects", "--why", "app")
 	want = "3 calls in this project's own files have effects:\n" +
 		"  main.nomi:9:5: std::io\n    reached from `main`\n" +
 		"  main.nomi:10:5: std::io\n    reached from `main`\n" +
 		"  main.nomi:14:9: std::instant\n    reached from test \"the clock moves\"\n"
 	if module.exit != 0 || module.stdout != want {
-		t.Errorf("--why example.com/app:\n%s\nwant stdout:\n%s", module, want)
+		t.Errorf("--why app:\n%s\nwant stdout:\n%s", module, want)
 	}
 	unknown := runNomiIn(t, app, "off", "effects", "--why", "std::net")
 	if unknown.exit != 1 || unknown.stderr != "nomi effects: this program does not have the effect std::net; it has the effects std::fs, std::instant and std::io, "+
-		"and its code comes from example.com/app, example.com/pricing, example.com/pure\n" {
+		"and its code comes from app, pricing, pure\n" {
 		t.Errorf("--why std::net:\n%s", unknown)
 	}
 }
@@ -575,26 +579,24 @@ end
 func TestEffects_GoBindings(t *testing.T) {
 	dir := t.TempDir()
 	app := filepath.Join(dir, "app")
-	mustWrite(t, filepath.Join(app, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pg v0.0.0\n\nreplace example.com/pg => ../pg\n")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule)
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule+"\n[dependencies]\npg = { dir = \"../pg\" }\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    pg::db\nend\n\nfn main()\n    io.print(db.upper(\"hi\"))\nend\n")
-	mustWrite(t, filepath.Join(dir, "pg", "go.mod"), "module example.com/pg\n\ngo 1.27.0\n")
 	mustWrite(t, filepath.Join(dir, "pg", "nomi.toml"), "[module]\nname = \"pg\"\n")
 	mustWrite(t, filepath.Join(dir, "pg", "db.nomi"), "gopkg \"strings\" as gostrings\n\npub fn upper(s: String) -> String go gostrings.ToUpper\n")
 
 	plain := runNomiIn(t, app, "off", "effects")
-	if plain.exit != 0 || !strings.HasPrefix(plain.stdout, "self: example.com/app\n  std            std::io\n  std_in_tests   (none)\n  go             false\n  go_in_tests    false\n\n"+
-		"deps\n  std            (none)\n  std_in_tests   (none)\n  go             example.com/pg\n") ||
-		!strings.Contains(plain.stdout, "    example.com/pg\n      binds Go\n") {
+	if plain.exit != 0 || !strings.HasPrefix(plain.stdout, "self: app\n  std            std::io\n  std_in_tests   (none)\n  go             false\n  go_in_tests    false\n\n"+
+		"deps\n  std            (none)\n  std_in_tests   (none)\n  go             pg\n") ||
+		!strings.Contains(plain.stdout, "    pg\n      binds Go\n") {
 		t.Errorf("nomi effects:\n%s", plain)
 	}
-	why := runNomiIn(t, app, "off", "effects", "--why", "example.com/pg")
-	want := "1 call in example.com/pg has an effect:\n  db.nomi:3:8: go:strings\n    reached from `main`; `main` calls `upper`\n"
+	why := runNomiIn(t, app, "off", "effects", "--why", "pg")
+	want := "1 call in pg has an effect:\n  db.nomi:3:8: go:strings\n    reached from `main`; `main` calls `upper`\n"
 	if why.exit != 0 || why.stdout != want {
-		t.Errorf("--why example.com/pg:\n%s\nwant stdout:\n%s", why, want)
+		t.Errorf("--why pg:\n%s\nwant stdout:\n%s", why, want)
 	}
 	write := runNomiIn(t, app, "off", "effects", "--write")
-	if write.exit != 0 || !strings.Contains(write.stdout, "[effects.deps]\nstd = []\ngo = [\"example.com/pg\"]\n\n[effects.deps.modules]\n\"example.com/pg\" = []\n") {
+	if write.exit != 0 || !strings.Contains(write.stdout, "[effects.deps]\nstd = []\ngo = [\"pg\"]\n\n[effects.deps.modules]\n\"pg\" = []\n") {
 		t.Errorf("nomi effects --write with a dependency that binds Go:\n%s", write)
 	}
 }

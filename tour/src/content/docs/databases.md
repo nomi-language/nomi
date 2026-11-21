@@ -301,7 +301,7 @@ orders. It has one migration, five queries, a `main` and a test file:
 ```tree
 shop/
 ├── nomi.toml
-├── go.mod
+├── nomi.lock
 ├── db/
 │   ├── migrations/
 │   │   └── 20261019120000_users_and_orders.sql

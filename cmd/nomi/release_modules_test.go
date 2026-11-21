@@ -128,16 +128,16 @@ func TestReleaseArchive_RunsAGoBindingFromAFetchedModule(t *testing.T) {
 	out, _ := run("add", "example.com/greet@v0.1.0")
 	// The program already imports the module, so add also says what its own
 	// code reaches.
-	if want := "added example.com/greet v0.1.0 (module greet; import greet)\n\nmodules\n  example.com/greet\n    binds Go"; out != want {
+	if want := "added greet, example.com/greet v0.1.0 (import greet)\n\nmodules\n  greet\n    binds Go"; out != want {
 		t.Fatalf("nomi add printed %q, want %q", out, want)
 	}
-	goMod, _ := os.ReadFile(filepath.Join(app, "go.mod"))
-	if !strings.Contains(string(goMod), "require example.com/greet v0.1.0\n") || strings.Contains(string(goMod), "replace") {
-		t.Fatalf("go.mod after nomi add:\n%s", goMod)
+	manifest, _ := os.ReadFile(filepath.Join(app, "nomi.toml"))
+	if !strings.Contains(string(manifest), "greet = { module = \"example.com/greet\", version = \"v0.1.0\" }\n") {
+		t.Fatalf("nomi.toml after nomi add:\n%s", manifest)
 	}
-	goSum, _ := os.ReadFile(filepath.Join(app, "go.sum"))
-	if !strings.Contains(string(goSum), "example.com/greet v0.1.0 h1:") {
-		t.Fatalf("go.sum after nomi add:\n%s", goSum)
+	lock, _ := os.ReadFile(filepath.Join(app, "nomi.lock"))
+	if !strings.Contains(string(lock), "example.com/greet v0.1.0 h1:") {
+		t.Fatalf("nomi.lock after nomi add:\n%s", lock)
 	}
 
 	out, stderr := run("run", "main.nomi")

@@ -206,8 +206,8 @@ func (p *Program) entryFix(list, module string, tightest **Effects) *parser.Fix 
 	return fix
 }
 
-// requiredPaths is the path of each module the project's go.mod requires,
-// sorted; nil for a program with no project root.
+// requiredPaths is the name of each module the project needs
+// (modcache.Dep.Name), sorted; nil for a program with no project root.
 func (p *Program) requiredPaths() []string {
 	root := p.prog.Root
 	if root == "" {
@@ -216,7 +216,7 @@ func (p *Program) requiredPaths() []string {
 	var required []string
 	if g, err := modcache.Load(root); err == nil && g != nil {
 		for _, d := range g.Deps {
-			required = append(required, d.Path)
+			required = append(required, d.Name)
 		}
 	}
 	sort.Strings(required)
@@ -225,8 +225,8 @@ func (p *Program) requiredPaths() []string {
 
 // unknownModule is what is wrong with module, an entry of WithGo's list of
 // the modules that may bind Go, when it is neither the project
-// (projectModule) nor a module go.mod requires, with a hint naming those;
-// both are "" when it is one.
+// (projectModule) nor a module the project needs, with a hint naming
+// those; both are "" when it is one.
 func (p *Program) unknownModule(module string) (problem, hint string) {
 	project := p.projectModule()
 	required := p.requiredPaths()
@@ -235,27 +235,35 @@ func (p *Program) unknownModule(module string) (problem, hint string) {
 	}
 	hint = "this project is " + project
 	if len(required) > 0 {
-		hint += ", and go.mod requires " + strings.Join(required, ", ")
+		hint += ", and its dependencies are " + strings.Join(required, ", ")
 	}
-	return "which is neither this project nor a module go.mod requires", hint
+	return "which is neither this project nor one of its dependencies", hint
 }
 
 // dependencyProblem is what is wrong with module, an entry of
 // [effects.deps]' go or go_in_tests or a key under
-// [effects.deps.modules], when it is not a module go.mod requires,
-// with a hint; both are "" when it is one. The project's own path is not
-// one: its own code is [effects.self]'s.
+// [effects.deps.modules], when it is not the name of a module the project
+// needs, with a hint; both are "" when it is one. The project's own name
+// is not one: its own code is [effects.self]'s.
 func (p *Program) dependencyProblem(module string) (problem, hint string) {
 	required := p.requiredPaths()
 	switch {
 	case slices.Contains(required, module):
 		return "", ""
-	case module == p.projectModule():
+	case module == p.projectModule() || module == p.ownName():
 		return "which is this project", "[effects.deps] holds the modules it depends on; its own code is held by [effects.self]"
 	case len(required) == 0:
-		return "which go.mod does not require", "go.mod requires no module"
+		return "which is not a dependency of this project", "the project has no dependencies"
 	}
-	return "which go.mod does not require", "go.mod requires " + strings.Join(required, ", ")
+	return "which is not a dependency of this project", "its dependencies are " + strings.Join(required, ", ")
+}
+
+// ownName is the project's [module].name, or "".
+func (p *Program) ownName() string {
+	if m := programManifest(p.prog.Root, p.cfg.manifest); m != nil {
+		return m.Name
+	}
+	return ""
 }
 
 // hostEffects is the lists the host holds the program to

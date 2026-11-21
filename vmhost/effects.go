@@ -21,7 +21,6 @@ import (
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/std"
-	"golang.org/x/mod/modfile"
 )
 
 // Effect classes and the targets that lack them.
@@ -1000,20 +999,15 @@ func (p *Program) projectModules() []string {
 	return out
 }
 
-// projectModule is the module path the project's own files are charged to
-// for a Go binding, the name the project's `go` and WithGo list it by: its
-// go.mod's module path; without one, its nomi.toml's `[module].name`; with
-// neither, its entry's module name, which is the name LoadSource is given
-// (`LoadSource("rule", ...)` is `rule`) and a lone file's name without
-// `.nomi`.
+// projectModule is the name the project's own files are charged to for a
+// Go binding, the name WithGo lists it by: its nomi.toml's `[module].path`;
+// without one, its `[module].name`; with neither, its entry's module name,
+// which is the name LoadSource is given (`LoadSource("rule", ...)` is
+// `rule`) and a lone file's name without `.nomi`.
 func (p *Program) projectModule() string {
 	p.projectOnce.Do(func() {
-		if path := goModulePath(p.prog.Root); path != "" {
-			p.project = path
-			return
-		}
-		if m := programManifest(p.prog.Root, p.cfg.manifest); m != nil && m.Name != "" {
-			p.project = m.Name
+		if m := programManifest(p.prog.Root, p.cfg.manifest); m != nil && cmp.Or(m.Path, m.Name) != "" {
+			p.project = cmp.Or(m.Path, m.Name)
 			return
 		}
 		p.project = p.prog.Entry().Name
@@ -1021,25 +1015,14 @@ func (p *Program) projectModule() string {
 	return p.project
 }
 
-// goModulePath is the module path the go.mod in root declares, or "" when
-// it has none.
-func goModulePath(root string) string {
-	if root == "" {
-		return ""
-	}
-	data, err := os.ReadFile(filepath.Join(root, "go.mod"))
-	if err != nil {
-		return ""
-	}
-	return modfile.ModulePath(data)
-}
-
 // requiredModule is a module other than the project whose files a program
 // holds: a dependency.
 type requiredModule struct {
-	// path is its Go module path from the project's go.mod (modcache), or
-	// its `[module].name` when go.mod does not list its directory, or its
-	// directory when it has neither.
+	// path is its name in the program (modcache.Dep.Name): the name the
+	// project's nomi.toml gives it, which keys its entry under
+	// [effects.deps.modules] and lists it in [effects.deps]' go; its
+	// `[module].name` when the module graph does not hold its directory,
+	// or its directory when it has neither.
 	path string
 	// root is its directory, the one holding its nomi.toml.
 	root string
@@ -1078,11 +1061,8 @@ func (p *Program) moduleAt(path string) *requiredModule {
 		m.path = m.manifest.Name
 	}
 	if g, err := modcache.Load(p.prog.Root); err == nil && g != nil {
-		for _, d := range g.Deps {
-			if d.Dir != "" && sameDir(d.Dir, root) {
-				m.path = d.Path
-				break
-			}
+		if d, ok := g.At(root); ok {
+			m.path = d.Name
 		}
 	}
 	if p.modules == nil {

@@ -26,12 +26,11 @@ func writeProject(t *testing.T, files map[string]string) string {
 // Each entry of the tables that names nothing a list can allow is a
 // diagnostic at its line in nomi.toml: a name that is no std module, a
 // module in [effects.deps]' go or under [effects.deps.modules]
-// that is not one go.mod requires, and the project's own path there, whose
+// that is not a dependency's name, and the project's own name there, whose
 // code [effects.self] holds. A valid name nothing reaches is not one,
 // and neither is a dependency in go that binds no Go.
 func TestEffectLists_EntriesThatNameNothing(t *testing.T) {
 	dir := writeProject(t, map[string]string{
-		"app/go.mod": "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
 		"app/nomi.toml": `[module]
 name = "app"
 entry_points = ["main"]
@@ -41,16 +40,18 @@ std = ["std::fss", "std::process"]
 std_in_tests = ["std::list"]
 
 [effects.deps]
-go = ["example.com/app", "example.com/pricing"]
-go_in_tests = ["example.com/nothing"]
+go = ["app", "pricing"]
+go_in_tests = ["nothing"]
 
 [effects.deps.modules]
-"example.com/app" = ["std::io"]
-"example.com/missing" = []
-"example.com/pricing" = ["std::nope"]
+"app" = ["std::io"]
+"missing" = []
+"pricing" = ["std::nope"]
+
+[dependencies]
+pricing = { dir = "../pricing" }
 `,
 		"app/main.nomi":      "import std::io\n\nfn main()\n    io.print(\"hi\")\nend\n",
-		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": "pub fn add(a: Int, b: Int) -> Int\n    a + b\nend\n",
 	})
@@ -64,15 +65,15 @@ go_in_tests = ["example.com/nothing"]
 		`nomi.toml:6: help: did you mean "std::fs"?`,
 		"nomi.toml:7: [effects.self] std_in_tests names std::list, which is not a std module",
 		`nomi.toml:7: help: did you mean "std::lists"?`,
-		"nomi.toml:10: [effects.deps] go names example.com/app, which is this project",
+		"nomi.toml:10: [effects.deps] go names app, which is this project",
 		"nomi.toml:10: help: [effects.deps] holds the modules it depends on; its own code is held by [effects.self]",
-		"nomi.toml:11: [effects.deps] go_in_tests names example.com/nothing, which go.mod does not require",
-		"nomi.toml:11: help: go.mod requires example.com/pricing",
-		"nomi.toml:14: [effects.deps.modules] names example.com/app, which is this project",
+		"nomi.toml:11: [effects.deps] go_in_tests names nothing, which is not a dependency of this project",
+		"nomi.toml:11: help: its dependencies are pricing",
+		"nomi.toml:14: [effects.deps.modules] names app, which is this project",
 		"nomi.toml:14: help: [effects.deps] holds the modules it depends on; its own code is held by [effects.self]",
-		"nomi.toml:15: [effects.deps.modules] names example.com/missing, which go.mod does not require",
-		"nomi.toml:15: help: go.mod requires example.com/pricing",
-		`nomi.toml:16: [effects.deps.modules] "example.com/pricing" names std::nope, which is not a std module`,
+		"nomi.toml:15: [effects.deps.modules] names missing, which is not a dependency of this project",
+		"nomi.toml:15: help: its dependencies are pricing",
+		`nomi.toml:16: [effects.deps.modules] "pricing" names std::nope, which is not a std module`,
 		"nomi.toml:16: help: name a std module as an import writes it, such as std::fs",
 	}, "\n")
 	if got != want {

@@ -32,7 +32,7 @@ func TestToolCommand_RunsAModulesTool(t *testing.T) {
 		t.Errorf("an unknown tool: %v\n%s", err, out)
 	}
 	out, err = runNomiInDir(t, t.TempDir(), rates, "", "tool", "nomodule", "rows")
-	if err == nil || !strings.Contains(out, "no module nomodule: it is neither this module nor one its go.mod requires") {
+	if err == nil || !strings.Contains(out, "no module nomodule: it is neither this module nor a dependency its nomi.toml names") {
 		t.Errorf("an unknown module: %v\n%s", err, out)
 	}
 }

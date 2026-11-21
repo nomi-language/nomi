@@ -48,12 +48,19 @@ func manifestTables() map[string]manifestTable {
 			if ft.Kind() == reflect.Pointer {
 				ft = ft.Elem()
 			}
-			if ft.Kind() != reflect.Struct {
-				continue
-			}
 			path := f.Tag.Get("toml")
 			if prefix != "" {
 				path = prefix + "." + path
+			}
+			if ft.Kind() == reflect.Map && ft.Elem().Kind() == reflect.Struct {
+				// A table of entries, each a table of the struct's keys
+				// under a key of its own ([dependencies]): its keys are
+				// free, and an entry's are checked at `<path>.*`.
+				out[path] = manifestTable{about: f.Tag.Get("keys")}
+				path, ft = path+".*", ft.Elem()
+			}
+			if ft.Kind() != reflect.Struct {
+				continue
 			}
 			table := manifestTable{about: f.Tag.Get("keys")}
 			for j := 0; j < ft.NumField(); j++ {
@@ -99,6 +106,14 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 		}
 		// The innermost known table the key is in; a key past its next
 		// part is in a table nested in that one, which it declares none of.
+		// A table of entries' key is free, and is `*` in its path.
+		written := k
+		k = slices.Clone(k)
+		for i := 1; i < len(k)-1; i++ {
+			if _, entries := tables[strings.Join(k[:i], ".")+".*"]; entries {
+				k[i] = "*"
+			}
+		}
 		n := 1
 		for n < len(k)-1 {
 			if _, known := tables[strings.Join(k[:n+1], ".")]; !known {
@@ -106,8 +121,8 @@ func unknownManifestKey(data []byte, undecoded []toml.Key, md toml.MetaData, sou
 			}
 			n++
 		}
-		path, key := strings.Join(k[:n], "."), k[n]
-		table := tables[path]
+		table := tables[strings.Join(k[:n], ".")]
+		path, key := strings.Join(written[:n], "."), k[n]
 		if table.about != "" {
 			return at.with("[%s] has no key `%s`; %s", path, key, table.about)
 		}
@@ -149,7 +164,7 @@ func keyList(keys []string) string {
 
 // toolTables is the names of the tables in the manifest at dir that belong
 // to a module's tools: the module's own `[module].name` and that of each
-// Nomi module its go.mod requires (modcache).
+// Nomi module it needs (modcache), the name its tools read their table by.
 func toolTables(dir string) []string {
 	var names []string
 	if name := manifestName(dir); name != "" {
@@ -160,10 +175,8 @@ func toolTables(dir string) []string {
 		return names
 	}
 	for _, d := range g.Deps {
-		if d.Nomi && d.Dir != "" {
-			if name := manifestName(d.Dir); name != "" {
-				names = append(names, name)
-			}
+		if d.Self != "" {
+			names = append(names, d.Self)
 		}
 	}
 	return names
@@ -222,6 +235,15 @@ func ManifestKeyLine(data []byte, path ...string) int {
 		}
 		if tableLine == 0 && strings.HasPrefix(joined, want+"\x00") {
 			tableLine = i + 1
+		}
+	}
+	if tableLine == 0 && len(path) > 1 {
+		// A key of an inline table (`a = { version = "v1.0.0" }`) is on
+		// the line that writes the table.
+		if at := ManifestKeyLine(data, path[:len(path)-1]...); at > 0 {
+			if _, value, ok := strings.Cut(strings.Split(string(data), "\n")[at-1], "="); ok && strings.HasPrefix(strings.TrimSpace(value), "{") {
+				return at
+			}
 		}
 	}
 	return tableLine

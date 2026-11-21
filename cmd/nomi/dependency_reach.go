@@ -35,18 +35,18 @@ func (d *dependencyReach) reachAfter() {
 	d.after, d.failed = reachOf(d.root, nil)
 }
 
-// nomiModules is which of paths are Nomi modules (a nomi.toml at their
-// root), whose own files can have any effect; a Go module's code is only
-// what a binding reaches, charged to the module that binds it.
+// nomiModules is the name in the program (modcache.Dep.Name) of each of
+// paths, module paths, that is a Nomi module the project needs, the name
+// the effects lists hold it by.
 func nomiModules(root string, paths []string) []string {
-	g, err := modcache.Walk(root, cachedModule)
+	g, err := modcache.Walk(root, modcache.CacheOnly)
 	if err != nil || g == nil {
 		return nil
 	}
 	var out []string
 	for _, p := range paths {
 		if d, ok := g.Find(p); ok && d.Nomi {
-			out = append(out, p)
+			out = append(out, d.Name)
 		}
 	}
 	return out
@@ -101,7 +101,8 @@ func (d *dependencyReach) write(w io.Writer, modules []string, table func(*vmhos
 	writeTableNote(w, d.after, d.after.Lists)
 }
 
-// reachesByPath is moduleReaches by module path.
+// reachesByPath is moduleReaches by the name each module has in the
+// program.
 func reachesByPath(r *vmhost.Reach) map[string]vmhost.ModuleReach {
 	out := map[string]vmhost.ModuleReach{}
 	for _, u := range r.ModuleReaches() {

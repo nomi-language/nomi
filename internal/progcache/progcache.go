@@ -784,7 +784,7 @@ func tracked(name string) bool {
 	switch {
 	case strings.HasSuffix(name, ".nomi"), strings.HasSuffix(name, ".toml"):
 		return true
-	case name == "go.mod", name == "go.sum":
+	case name == "go.mod", name == "go.sum", name == "nomi.lock":
 		return true
 	}
 	return false

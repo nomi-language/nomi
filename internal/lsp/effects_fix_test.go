@@ -60,6 +60,10 @@ func TestEffectFix_EditsEachList(t *testing.T) {
 		t.Skip("lowers the stdlib; -short")
 	}
 	const module = "# The app.\n[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n"
+	// pricingModule and pgModule are module naming the dependency the case's
+	// files hold.
+	const pricingModule = module + "[dependencies]\npricing = { dir = \"../pricing\" }\n\n"
+	const pgModule = module + "[dependencies]\npg = { dir = \"../pg\" }\n\n"
 	const testsMain = "import\n    std::fs\n    std::io\nend\n\nfn main()\n    io.print(\"hi\")\nend\n\n" +
 		"test \"reads\"\n    assert fs.read_text(\"notes.txt\") is Err(_)\nend\n"
 	const pricingMain = "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n"
@@ -71,14 +75,10 @@ func TestEffectFix_EditsEachList(t *testing.T) {
 	const pgMain = "import\n    std::io\n    pg::db\nend\n\nfn main()\n    io.print(db.upper(\"hi\"))\nend\n"
 	const pgTestMain = "import pg::db\n\nfn main()\n    _ = 1\nend\n\ntest \"upper\"\n    assert db.upper(\"a\") == \"A\"\nend\n"
 	pricing := map[string]string{
-		"app/go.mod":         "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	}
 	pg := map[string]string{
-		"app/go.mod":   "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pg v0.0.0\n\nreplace example.com/pg => ../pg\n",
-		"pg/go.mod":    "module example.com/pg\n\ngo 1.27.0\n",
 		"pg/nomi.toml": "[module]\nname = \"pg\"\n",
 		"pg/db.nomi":   "gopkg \"strings\" as gostrings\n\npub fn upper(s: String) -> String go gostrings.ToUpper\n",
 	}
@@ -118,43 +118,43 @@ func TestEffectFix_EditsEachList(t *testing.T) {
 	}, {
 		name: "a dependency's entry and deps' std",
 		main: pricingMain,
-		manifest: module + "[effects.deps]\nstd = [] # all\n\n[effects.deps.modules]\n" +
-			"# prices\n\"example.com/pricing\" = []\n",
-		title: "Allow std::fs for example.com/pricing in nomi.toml",
-		want: module + "[effects.deps]\nstd = [\"std::fs\"] # all\n\n[effects.deps.modules]\n" +
-			"# prices\n\"example.com/pricing\" = [\"std::fs\"]\n",
+		manifest: pricingModule + "[effects.deps]\nstd = [] # all\n\n[effects.deps.modules]\n" +
+			"# prices\n\"pricing\" = []\n",
+		title: "Allow std::fs for pricing in nomi.toml",
+		want: pricingModule + "[effects.deps]\nstd = [\"std::fs\"] # all\n\n[effects.deps.modules]\n" +
+			"# prices\n\"pricing\" = [\"std::fs\"]\n",
 		app:   "app",
 		files: pricing,
 	}, {
 		name:     "deps' std",
 		main:     pricingMain,
-		manifest: module + "[effects.deps]\n# the most any dependency reaches\nstd = []\n",
+		manifest: pricingModule + "[effects.deps]\n# the most any dependency reaches\nstd = []\n",
 		title:    "Allow std::fs for dependencies in nomi.toml",
-		want:     module + "[effects.deps]\n# the most any dependency reaches\nstd = [\"std::fs\"]\n",
+		want:     pricingModule + "[effects.deps]\n# the most any dependency reaches\nstd = [\"std::fs\"]\n",
 		app:      "app",
 		files:    pricing,
 	}, {
 		name:     "deps' std_in_tests",
 		main:     pricingTestMain,
-		manifest: module + "[effects.deps]\nstd = []\n",
+		manifest: pricingModule + "[effects.deps]\nstd = []\n",
 		title:    "Allow std::fs for dependencies in tests in nomi.toml",
-		want:     module + "[effects.deps]\nstd = []\nstd_in_tests = [\"std::fs\"]\n",
+		want:     pricingModule + "[effects.deps]\nstd = []\nstd_in_tests = [\"std::fs\"]\n",
 		app:      "app",
 		files:    pricing,
 	}, {
 		name:     "deps' go",
 		main:     pgMain,
-		manifest: module + "[effects.deps]\n",
-		title:    "Allow example.com/pg to bind Go in nomi.toml",
-		want:     module + "[effects.deps]\ngo = [\"example.com/pg\"]\n",
+		manifest: pgModule + "[effects.deps]\n",
+		title:    "Allow pg to bind Go in nomi.toml",
+		want:     pgModule + "[effects.deps]\ngo = [\"pg\"]\n",
 		app:      "app",
 		files:    pg,
 	}, {
 		name:     "deps' go_in_tests",
 		main:     pgTestMain,
-		manifest: module + "[effects.deps]\n",
-		title:    "Allow example.com/pg to bind Go in tests in nomi.toml",
-		want:     module + "[effects.deps]\ngo_in_tests = [\"example.com/pg\"]\n",
+		manifest: pgModule + "[effects.deps]\n",
+		title:    "Allow pg to bind Go in tests in nomi.toml",
+		want:     pgModule + "[effects.deps]\ngo_in_tests = [\"pg\"]\n",
 		app:      "app",
 		files:    pg,
 	}}
@@ -192,10 +192,8 @@ func TestEffectFix_NoneForADependencysOwnList(t *testing.T) {
 	}
 	main := "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n"
 	dir := writeProject(t, map[string]string{
-		"app/go.mod":         "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"app/nomi.toml":      "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps]\nstd = [\"std::io\"]\n",
+		"app/nomi.toml":      "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n\n[effects.deps]\nstd = [\"std::io\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/main.nomi":      main,
-		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n\n[effects.self]\nstd = [\"std::io\"]\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 	})

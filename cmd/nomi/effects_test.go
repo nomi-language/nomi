@@ -129,20 +129,18 @@ func TestEffects_TheProjectsPathIsNoEntry(t *testing.T) {
 func TestEffects_ADependencyOverItsOwnList(t *testing.T) {
 	dir := t.TempDir()
 	app := filepath.Join(dir, "app")
-	mustWrite(t, filepath.Join(app, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n"+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n")
-	mustWrite(t, filepath.Join(dir, "pricing", "go.mod"), "module example.com/pricing\n\ngo 1.27.0\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[module]\nname = \"pricing\"\n\n[effects.self]\nstd = [\"std::io\"]\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
 
 	json := runNomiIn(t, app, "off", "check", "--format", "json", "main.nomi")
-	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"effect-not-declared","args":["std::fs","self","example.com/pricing","std::io"],"message":"example.com/pricing has the effect std::fs, and its own [effects.self] allows it only std::io"`) {
+	if json.exit != 1 || !strings.Contains(json.stdout, `"code":"effect-not-declared","args":["std::fs","self","pricing","std::io"],"message":"pricing has the effect std::fs, and its own [effects.self] allows it only std::io"`) {
 		t.Errorf("nomi check --format json: want the dependency's own list refused\n%s", json)
 	}
 
 	for _, manifest := range []string{"[module]\nname = \"app\"\nentry_points = [\"main\"]\n", effectAllowsIO} {
-		mustWrite(t, filepath.Join(app, "nomi.toml"), manifest)
+		mustWrite(t, filepath.Join(app, "nomi.toml"), manifest+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
 		if check := runNomiIn(t, app, "off", "check", "main.nomi"); check.exit != 0 {
 			t.Errorf("nomi check with no project [effects.deps]:\n%s", check)
 		}
@@ -156,15 +154,13 @@ func TestEffects_ADependencyOverItsOwnList(t *testing.T) {
 func TestEffects_ADependencysRefusalNamesTheProjectsCall(t *testing.T) {
 	dir := t.TempDir()
 	app := filepath.Join(dir, "app")
-	mustWrite(t, filepath.Join(app, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n")
-	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\n\n[effects.deps.modules]\n\"example.com/pricing\" = []\n")
+	mustWrite(t, filepath.Join(app, "nomi.toml"), effectAllowsIO+"\n[effects.deps]\n\n[effects.deps.modules]\n\"pricing\" = []\n"+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"a.txt\"))\n    io.print(rules.load(\"b.txt\"))\nend\n")
-	mustWrite(t, filepath.Join(dir, "pricing", "go.mod"), "module example.com/pricing\n\ngo 1.27.0\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[module]\nname = \"pricing\"\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
 
 	check := runNomiIn(t, app, "off", "check", "main.nomi")
-	note := "  = note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`; and 1 more place in your code; --all-calls lists it: main.nomi:7:14\n"
+	note := "  = note: your code has the effect std::fs in pricing here: `main` calls `load`; and 1 more place in your code; --all-calls lists it: main.nomi:7:14\n"
 	if check.exit != 1 || strings.Count(check.stderr, "error:") != 1 || !strings.HasSuffix(check.stderr, note) {
 		t.Errorf("nomi check: want exit 1 and one error ending with\n%s\ngot:\n%s", note, check)
 	}
@@ -177,7 +173,7 @@ func TestEffects_ADependencysRefusalNamesTheProjectsCall(t *testing.T) {
 	for _, line := range []int{7, 8} {
 		related := fmt.Sprintf(`{"file":%q,"line":%d,"col":14,"end_line":%d,"end_col":24,`, main, line, line)
 		if json.exit != 1 || !strings.Contains(json.stdout, `"related":[`) || !strings.Contains(json.stdout, related) ||
-			!strings.Contains(json.stdout, "\"message\":\"your code has the effect std::fs in example.com/pricing here: `main` calls `load`\"") {
+			!strings.Contains(json.stdout, "\"message\":\"your code has the effect std::fs in pricing here: `main` calls `load`\"") {
 			t.Errorf("nomi check --format json: want a related location starting %s\n%s", related, json)
 		}
 	}
