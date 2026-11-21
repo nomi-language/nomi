@@ -240,7 +240,7 @@ func (dm *DocumentManager) storedFor(root, entry, building string, texts map[str
 // entry under root, when the artifact cache holds one for the files as
 // they are on disk.
 func (dm *DocumentManager) openStored(root, entry string) *storedProgram {
-	if root == "" || len(dm.syntheticExternsForRoot(root)) > 0 {
+	if root == "" {
 		return nil
 	}
 	entryPath := filepath.Join(root, filepath.FromSlash(entry)+".nomi")
@@ -758,7 +758,7 @@ func storedReportsOf(p *CheckedProgram, rec *storedRecord, appTypes bool) (map[s
 // to report in any file, and nothing read that the record's walk of the
 // root and its inputs do not see.
 func storable(p *CheckedProgram) bool {
-	if p.unread || p.externs || p.Root == "" {
+	if p.unread || p.Root == "" {
 		return false
 	}
 	for key := range p.Files {

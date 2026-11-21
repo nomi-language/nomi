@@ -20,7 +20,7 @@
 // --no-vm` wrote, handed to it by path or framed on stdin (imagefile.go,
 // bare.go).
 //
-// It is a public package because an FFI project's runner is generated into a
+// It is a public package because an embedder that runs compiled programs is a
 // separate Go module, which can import only this module's public packages.
 //
 // # Pruning
@@ -36,8 +36,7 @@
 // (vmhost's imageName): a stdlib module as `std/<file>.nomi`, a project file
 // by its path from the project root, and an embedded file's source the same
 // way. It records the project root only for a program that reaches
-// std/compiler. A Go-FFI runner recognizes an entry that declares its own
-// bindings by that relative name.
+// std/compiler.
 //
 // # Runner variants
 //
@@ -67,10 +66,6 @@
 // that reaches a family it does not link before running anything
 // (families.go).
 //
-// A Go-FFI project follows the same rule: its wrapper reports the families
-// the image reaches (ffirun.BuiltImage.Families), and ffirun.ProjectRunner
-// builds the runner with the lean tags when it reaches none. The tags drop
-// only std's families, never the project's own Go.
 // TestLeanVMImportsNoFamilyCode (cmd/nomi-vm) holds the packages out of the
 // lean build on every target.
 //
@@ -81,12 +76,10 @@
 // once per SHA-256, back to back. The code's header gives its length
 // (ir.ImageCodeLen) and the code ends with the region's table,
 // ir.Image.Files (sum, size, offset). EncodeImage writes only the code, so
-// ffirun.BuildImage, the build cache (cmd/nomi's keptBuild) and an FFI
-// wrapper's image hold no file bytes. Whoever writes an output appends the
+// the build cache (cmd/nomi's keptBuild) holds no file bytes. Whoever writes an output appends the
 // region from disk (vmhost.WriteFilesRegion), streaming each file and
 // refusing one whose size or sum changed. The paths come from the
-// program's own lowering (Program.EmbeddedSources, which a wrapper writes
-// beside its image as `sources`). A native executable's trailer, a .nomic's
+// program's own lowering (Program.EmbeddedSources). A native executable's trailer, a .nomic's
 // header and a js/wasm module's nomi.image section count the region in the
 // image's length and are written head first (ImageFileHead,
 // WasmImageSectionHead) so the region streams. A wasip1 module's image goes
@@ -158,7 +151,8 @@
 // nomi.toml's lists and its own host list, and the refusal reads in
 // vmhost's words, at the file and line the image records, since a runner
 // has no source. What a runner cannot know it does not guess: an image
-// records no Go import path, so a Go binding is `host:<key>`. A `std::`
+// records no Go import path, so a `host fn` of the program's is
+// `host:<key>`. A `std::`
 // name is checked against the std modules as nomi.toml's lists are, by
 // effects.UnknownStdName over the list `go generate
 // ./internal/stdlibadapters` writes into internal/effects, so the
@@ -176,8 +170,7 @@
 // # Compiled programs
 //
 // `--no-vm` writes the image alone as a compiled program, <entry>.nomic,
-// whose header imagefile.go lays out. It needs no Go toolchain; Go-FFI
-// projects are refused. It records the exported functions, so a reactor can
+// whose header imagefile.go lays out. It needs no Go toolchain. It records the exported functions, so a reactor can
 // call them. A nomi-vm with nothing appended runs one by path or framed on
 // stdin, and `nomi run` runs one in process.
 //

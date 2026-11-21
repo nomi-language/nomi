@@ -238,7 +238,7 @@ func (g *gen) verifyDispatched(t *ast.Call) {
 	}
 }
 
-// shellSource is the declaration n stands for: the Go-bound `host fn` a
+// shellSource is the declaration n stands for: the `host fn` a
 // shell is (hostShellOf), else n.
 func shellSource(n ast.Node) ast.Node {
 	if fd, ok := n.(*ast.FuncDef); ok {

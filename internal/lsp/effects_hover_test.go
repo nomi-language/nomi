@@ -123,34 +123,6 @@ func TestEffectHover_StdCall(t *testing.T) {
 	}
 }
 
-// A `go` binding binds Go, which the line names by the package. The walk
-// finds the crossing at the binding's declaration, where a refusal points
-// too, so the line is on the declared name.
-func TestEffectHover_GoBinding(t *testing.T) {
-	if testing.Short() {
-		t.Skip("lowers the stdlib; -short")
-	}
-	const goMain = "import std::io\n\ngopkg \"strings\" as gostrings\n\nfn upper(s: String) -> String go gostrings.ToUpper\n\nfn main()\n    io.print(upper(\"hi\"))\nend\n"
-	const module = "[module]\nname = \"app\"\nentry_points = [\"main\"]\n"
-	for _, tc := range []struct{ name, manifest, want string }{
-		{"no table", module, "Binds Go: `go:strings`."},
-		{"allowed", module + "\n[effects.self]\nstd = [\"std::io\"]\ngo = true\n", "Binds Go: `go:strings`, which `nomi.toml` allows in `[effects.self]`."},
-		{"refused", module + "\n[effects.self]\nstd = [\"std::io\"]\n", "Binds Go: `go:strings`, which `nomi.toml` does not allow in `[effects.self]`."},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			dir := writeProject(t, map[string]string{
-				"main.nomi": goMain, "nomi.toml": tc.manifest,
-				"go.mod": "module app\n\ngo 1.27.0\n",
-			})
-			s, c := startEffectServer(t, dir, map[string]string{"main.nomi": goMain})
-			uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
-			waitReachAt(t, s, c, uri, goMain, "upper(s", tc.want)
-			waitReachAt(t, s, c, uri, goMain, "pper(s", tc.want)
-			waitReachAt(t, s, c, uri, goMain, "gostrings.ToUpper")
-		})
-	}
-}
-
 // A call in a dependency's file, opened beside the entry that reaches it,
 // has the line the entry's lowering found, naming [effects.deps] and
 // the project's entry for the dependency, and so do the dependency's
@@ -422,4 +394,20 @@ func TestEffectHover_ANameInNomiToml(t *testing.T) {
 	if got, want := manifestHoverText(t, s, uri, manifestAt(t, manifest, 6, `"std::io"`)), "Nothing in this module's own code has the effect std::io."; got != want {
 		t.Errorf("after main stops printing, hover on std::io says %q; want %q", got, want)
 	}
+}
+
+// positionOf is the position just after the first occurrence of marker in
+// text, or at its start when after is false.
+func positionOf(t *testing.T, text, marker string, after bool) protocol.Position {
+	t.Helper()
+	i := strings.Index(text, marker)
+	if i < 0 {
+		t.Fatalf("marker %q not in the text", marker)
+	}
+	if after {
+		i += len(marker)
+	}
+	line := strings.Count(text[:i], "\n")
+	col := i - (strings.LastIndex(text[:i], "\n") + 1)
+	return protocol.Position{Line: uint32(line), Character: uint32(col)}
 }

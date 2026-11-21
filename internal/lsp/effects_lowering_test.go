@@ -109,28 +109,3 @@ func TestLoweringDiagnostics_EffectNotAllowed(t *testing.T) {
 		time.Sleep(5 * time.Millisecond)
 	}
 }
-
-// A Go binding in a module the project's go does not list is a lowering
-// diagnostic at the binding, coded effect-not-allowed, naming the
-// module to add to go.
-func TestLoweringDiagnostics_EffectGoBinding(t *testing.T) {
-	if testing.Short() {
-		t.Skip("lowers the stdlib; -short")
-	}
-	main := "import std::io\n\ngopkg \"strings\" as gostrings\n\nfn upper(s: String) -> String go gostrings.ToUpper\n\nfn main()\n    io.print(upper(\"hi\"))\nend\n"
-	dir := writeProject(t, map[string]string{
-		"go.mod":    "module app\n\ngo 1.27.0\n",
-		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\nstd = [\"std::io\"]\n",
-		"main.nomi": main,
-	})
-	diags := loweringDiagnostics(filepath.Join(dir, "main.nomi"), main, nil)
-	if len(diags) != 1 {
-		t.Fatalf("lowering diagnostics %s; want one", renderDiagnostics(diags))
-	}
-	d := diags[0]
-	want := "this module's own code binds Go through go:strings, and [effects.self] does not let it bind Go\nhelp: reached from `main`; `main` calls `upper`\n" +
-		"help: set go = true under [effects.self] in nomi.toml, or remove the call"
-	if d.Message != want || d.Code == nil || d.Code.Value != "effect-not-allowed" {
-		t.Errorf("message %q code %+v, want %q coded effect-not-allowed", d.Message, d.Code, want)
-	}
-}

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -370,68 +369,9 @@ func dirHasEmbeddingGoFile(dir string) (bool, error) {
 	}
 }
 
-// TestIdentity_NomiScopeSplit is the discriminating test for the one place
-// the two scopes differ. The compiler's `std/**.nomi` is embedded INTO the
-// binary — changing `Float.pi` in `std/float.nomi` must not leave a warm
-// cache printing the old number — so the
-// compiler scope must select it. A project's `.nomi` is read at RUN time and
-// must not be selected, or a neighbouring `//go:embed` in the user's Go would
-// silently make every source edit cost an 18 MB relink.
-//
-// Both scopes still select the embedded ASSET, so this is not "the project
-// scope ignores embeds".
-func TestIdentity_NomiScopeSplit(t *testing.T) {
-	root := t.TempDir()
-	write := func(rel, content string) {
-		t.Helper()
-		path := filepath.Join(root, rel)
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatalf("mkdir for %s: %v", rel, err)
-		}
-		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-			t.Fatalf("write %s: %v", rel, err)
-		}
-	}
-	write("go.mod", "module scopesplit\n\ngo 1.26.3\n")
-	write("pkg/embedder.go", "package pkg\n\nimport \"embed\"\n\n//go:embed *\nvar fs embed.FS\n")
-	write("pkg/asset.txt", "an embedded asset\n")
-	write("pkg/program.nomi", "fn main() end\n")
-
-	compilerSel, err := identityFilesScoped(root, compilerTrees)
-	if err != nil {
-		t.Fatalf("identityFilesScoped(compiler): %v", err)
-	}
-	projectSel, err := identityFilesScoped(root, ProjectTrees)
-	if err != nil {
-		t.Fatalf("identityFilesScoped(project): %v", err)
-	}
-
-	if !slices.Contains(compilerSel, "pkg/program.nomi") {
-		t.Errorf("the compiler scope dropped an embedded `.nomi`: %v\n"+
-			"that is `std/**.nomi`, which is linked into the binary and was "+
-			"measured changing a warm cache's answer", compilerSel)
-	}
-	if slices.Contains(projectSel, "pkg/program.nomi") {
-		t.Errorf("the project scope swept in a `.nomi`: %v\n"+
-			"project sources are excluded from the key on purpose", projectSel)
-	}
-	for _, scope := range []struct {
-		name  string
-		files []string
-	}{{"compiler", compilerSel}, {"project", projectSel}} {
-		if !slices.Contains(scope.files, "pkg/asset.txt") {
-			t.Errorf("%s scope dropped the embedded asset: %v", scope.name, scope.files)
-		}
-		if !slices.Contains(scope.files, "pkg/embedder.go") {
-			t.Errorf("%s scope dropped the embedding Go file: %v", scope.name, scope.files)
-		}
-	}
-}
-
-// TestIdentity_AMissingCompilerRootIsAnError: the compiler scope must not
-// tolerate a root that is not there, unlike the project scope (internal/ffirun's
-// TestLocalIdentity_AbsentReplaceTargetIsNotFatal). A missing compiler root
-// would select nothing and produce a stable, meaningless identity.
+// TestIdentity_AMissingCompilerRootIsAnError: the identity must not tolerate
+// a root that is not there. A missing compiler root would select nothing and
+// produce a stable, meaningless identity.
 func TestIdentity_AMissingCompilerRootIsAnError(t *testing.T) {
 	if _, err := hashCompilerTrees([]string{filepath.Join(t.TempDir(), "ghost")}); err == nil {
 		t.Error("the compiler scope accepted a missing root, which would hash to " +

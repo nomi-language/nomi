@@ -5,9 +5,9 @@ package stdcalendar
 //
 // # Why a boundary layer exists at all, and how small it had to be
 //
-// A bound Go function crosses through the FFI projection (`internal/ffitypes`,
-// which `internal/hostgen` generates adapters from), so a type the projection
-// does not carry cannot appear in a bound signature.
+// A bound Go function crosses through the host projection that
+// `internal/hostgen` generates adapters from, so a type the projection does
+// not carry cannot appear in a bound signature.
 //
 // It carries `Int` (int64, or rt.Int for one of any size), `String`
 // (string), `Bool` (bool), `Float` (float64) and every struct rt declares —

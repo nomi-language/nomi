@@ -382,7 +382,6 @@ func elabFrontendConfig(t *testing.T) frontend.Config {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fc.SourceBoundProvided = true
 	return fc
 }
 

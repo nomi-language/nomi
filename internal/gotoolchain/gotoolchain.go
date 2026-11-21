@@ -13,39 +13,12 @@ import (
 // toolchain.
 const goOverrideEnv = "NOMI_GO"
 
-// FindForFFIWrapper resolves the `go` launcher for the Go-FFI path, where
-// `run`, `test` and `check` build a wrapper that links the VM with adapters
-// for the user's Go bindings.
-//
-// NO VERSION, deliberately. The wrapper links the COMPILER's Go module, so its
-// floor is that module's own `go` directive rather than anything the caller
-// staged, and naming a version read off the wrong go.mod would be worse than
-// naming none. See internal/ffirun/gomod.go's writeAbsolutizedGoMod.
-func FindForFFIWrapper() (string, error) {
-	return find(&NotFoundError{
-		Why: "this project has Go FFI, so `run`, `test` and `check` build a wrapper " +
-			"with `go build`",
-		Then: "A project with no Go FFI runs with no toolchain at all",
-	})
-}
-
 // FindForBuild resolves the `go` launcher for `nomi build`, which builds the
 // runner a program's IR is appended to with `go build` (and caches it).
 func FindForBuild() (string, error) {
 	return find(&NotFoundError{
 		Why:  "`nomi build` builds nomi-vm, which a program is appended to, with `go build`",
 		Then: "`nomi run` needs no toolchain",
-	})
-}
-
-// FindForProjectRunner resolves the `go` launcher for `nomi build` on a
-// project with Go FFI. Its runner links the project's own Go bindings through
-// adapters generated for them, so no prebuilt runner can stand in for it.
-func FindForProjectRunner() (string, error) {
-	return find(&NotFoundError{
-		Why: "this project has Go FFI, so `nomi build` compiles a nomi-vm that links " +
-			"your Go bindings with `go build`, and a prebuilt nomi-vm cannot carry bindings it has never seen",
-		Then: "A project with no Go FFI builds with no toolchain from a release, which ships a prebuilt nomi-vm",
 	})
 }
 
@@ -98,7 +71,7 @@ func exeName(name string) string {
 }
 
 // NotFoundError is the absence of a Go toolchain, as a type so a caller can
-// tell it apart from a compile failure in the wrapper. The two are reported
+// tell it apart from a compile failure in a runner build. The two are reported
 // very differently: one is a missing prerequisite on the machine and the other
 // is a defect.
 type NotFoundError struct {

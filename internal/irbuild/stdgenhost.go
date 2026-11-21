@@ -209,10 +209,6 @@ func stdGenHostDeclIn(fa *analysis.FileAnalysis, s *stdGenHostSpec) *ast.ExternT
 //   - The BOUNDS, against the row's own expectation, so a std edit that adds a
 //     constraint this builder discharges nowhere produces no anchor rather
 //     than lowering past it.
-//   - No foreign binding (`ForeignAlias`, `ForeignName`). A `host type`
-//     bound to a Go package is an FFI handle whose representation is the
-//     embedder's (hostpkg.go); rt's `Sender[T]` is not that, and the two
-//     stay different types.
 //
 // A DECORATOR other than `derive` is refused for opaqueSpec.matches' reason:
 // declModifiers refuses it on its own terms and redirecting the type to rt
@@ -230,9 +226,6 @@ func (s *stdGenHostSpec) matches(decl *ast.ExternType) bool {
 		}
 	}
 	if !boundsMatch(s.bounds, decl.TypeParams, decl.WhereClauses) {
-		return false
-	}
-	if decl.ForeignAlias != "" || decl.ForeignName != "" {
 		return false
 	}
 	// An attached `//!` test is not checked: see stdStructSpec.mismatch.

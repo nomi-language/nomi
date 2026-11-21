@@ -3,7 +3,6 @@ package analysis
 import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"maps"
 	"regexp"
 	"slices"
@@ -1638,10 +1637,6 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 		case *ast.TypeDef:
 			c.checkRefinementParents(n)
 			c.recordRefinementRuleCheck(n)
-		case *ast.ExternType:
-			c.checkForeignTypeBinding(n)
-		case *ast.ExternPackage:
-			c.checkGoImport(n)
 		case *ast.InterfaceDef:
 			c.checkInterfaceDefaults(n)
 		case *ast.KeywordDecl:
@@ -1657,7 +1652,6 @@ func CheckTypes(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	c.checkFileCatalogs(nodes)
 	c.rejectValueAssertions(nodes)
 	c.checkRepeatedKeys(nodes)
-	c.checkGoAliases(nodes)
 	c.checkVisibilityConsistency(nodes)
 	c.checkQualifiedTypeVisibility(nodes)
 	c.checkNamingConventions(nodes)
@@ -1782,81 +1776,6 @@ func (c *checker) checkMainReturn(fn *ast.FuncDef) {
 	e := errAt(fn.ReturnTypeExpr, mainReturnMsg)
 	e.Hints = []string{"to show a value, print it with `io.print` and return `Ok(Unit)`"}
 	c.report(e)
-}
-
-// checkGoImport reports a `gopkg` declaration whose import path no Go module
-// of the project provides: one that is not a valid Go import path, or, when
-// the file is on disk, one the nearest go.mod above it does not provide.
-// ffirun.GoImportProblem is the rule, the one a run's FFI validation applies;
-// before this the checker accepted such a path and the IR builder declined
-// every body bound through it. A file with no path (an untitled editor
-// buffer, a source string) gets the import path check only, and so does an
-// in-memory sibling such as a tour block's (ffirun.InMemoryFile): the host
-// table its program is loaded with answers its bindings, as the IR builder
-// lowers them (hostModuleOf).
-func (c *checker) checkGoImport(n *ast.ExternPackage) {
-	why, fix := ffirun.GoImportPathProblem(n.ImportPath), ""
-	if why == "" && c.fa.FilePath != "" && !ffirun.InMemoryFile(c.fa.FilePath) {
-		why, fix = ffirun.GoImportProblemFix(c.fa.FilePath, n.ImportPath)
-	}
-	if why == "" {
-		return
-	}
-	line, col := n.ImportPathLine, n.ImportPathCol
-	if line == 0 {
-		line, col = n.Line, n.Col
-	}
-	e := TypeError{Line: line, Col: col, Message: fmt.Sprintf("gopkg %q: %s", n.ImportPath, why)}
-	if fix != "" {
-		e = e.WithHint(fix)
-	}
-	c.report(e)
-}
-
-// checkGoAliases reports a `go alias.Symbol` binding whose alias no `gopkg`
-// declaration of the file names. A `gopkg` binds its alias for the
-// declarations beside it and nothing else binds one, so such a binding names
-// no Go package and nothing can run it.
-func (c *checker) checkGoAliases(nodes []ast.Node) {
-	declared := map[string]bool{}
-	for _, n := range nodes {
-		if ep, isPkg := n.(*ast.ExternPackage); isPkg {
-			declared[ep.Alias] = true
-		}
-	}
-	report := func(alias string, line, col int, name string) {
-		if alias == "" || declared[alias] {
-			return
-		}
-		e := TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-			"`go %s.%s`: no `gopkg` in this file declares the alias %s", alias, name, alias)}
-		c.report(e.WithHint(fmt.Sprintf("declare the package with `gopkg \"<import path>\" as %s`", alias)))
-	}
-	var walk func(items []ast.Node)
-	walk = func(items []ast.Node) {
-		for _, n := range items {
-			switch d := n.(type) {
-			case *ast.ExternFunc:
-				report(d.ForeignAlias, d.ForeignAliasLine, d.ForeignAliasCol, d.ForeignName)
-			case *ast.ExternType:
-				report(d.ForeignAlias, d.ForeignAliasLine, d.ForeignAliasCol, d.ForeignName)
-			case *ast.ImplBlock:
-				walk(d.Items)
-			}
-		}
-	}
-	walk(nodes)
-}
-
-func (c *checker) checkForeignTypeBinding(n *ast.ExternType) {
-	if n.ForeignAlias == "" {
-		return
-	}
-	if !n.Opaque {
-		c.addError(n.Line, n.Col, fmt.Sprintf(
-			"Go type binding %s must be declared with `opaque type`",
-			n.Name))
-	}
 }
 
 // checkVisibilityConsistency walks public top-level declarations and reports
@@ -18714,7 +18633,7 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 // default's references (`c: Count = Count.zero` names an owner-level `once`),
 // and what rejects a default of the wrong type, which would otherwise reach
 // the body as a value of a type its parameter does not have.
-// checkExternFunc checks a `host fn` or `go` binding, which has no body:
+// checkExternFunc checks a `host fn`, which has no body:
 // each parameter's default is checked against the parameter's type, as a
 // `fn`'s is.
 func (c *checker) checkExternFunc(n *ast.ExternFunc) {

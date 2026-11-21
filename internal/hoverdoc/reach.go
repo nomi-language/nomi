@@ -32,7 +32,7 @@ import (
 // AppendReach is content, a hover's markdown at pos, with the line of
 // each call in reached that the hover is on appended after a blank line:
 // a call in the hovered file (inFile, given a call's Path) whose callee
-// holds pos, or a call with no callee in source (a `go` binding's
+// holds pos, or a call with no callee in source (a `host fn`'s
 // declaration, whose span is a point) that starts where tok, the token
 // under pos, starts. Each line is given once, in reached's order. A line
 // that fills (Reached.Fills) is given only when no other is: one program's

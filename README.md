@@ -29,14 +29,15 @@ in your browser.
 Nomi compiles programs to bytecode and runs them on its own virtual machine.
 The same VM runs `nomi run`, `nomi test`, the REPL, executables written by
 `nomi build`, the examples in the browser tour, and Go applications that embed
-Nomi. Nomi is implemented in Go, and can call Go code through a typed FFI.
+Nomi. Nomi is implemented in Go, and a Go program can host Nomi and supply
+functions it declares.
 
 ## Status
 
 Nomi is very early and pre-release. The language changes without
 compatibility guarantees. The core (expressions, types, pattern matching,
 imports, interfaces, derives, tests, collections and control flow) is the most
-exercised; concurrency, FFI and module management are younger.
+exercised; concurrency, embedding and module management are younger.
 
 ## Learn
 

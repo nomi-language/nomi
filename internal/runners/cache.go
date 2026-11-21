@@ -14,8 +14,8 @@ import (
 // "use the user-cache default".
 const CacheRootEnv = "NOMI_FFIRUN_CACHE_ROOT"
 
-// CacheDirForKey is the single funnel every cache directory is
-// created through, a runner's and a Go FFI wrapper's alike. It hashes
+// CacheDirForKey is the single funnel every runner cache directory is
+// created through. It hashes
 // key for the directory name, records projectRoot and kind inside the
 // directory, and sweeps the root.
 //
@@ -38,7 +38,7 @@ func CacheDirForKey(key, projectRoot, kind string) (string, error) {
 	hash := cacheKeyHash(key)
 	dir := filepath.Join(root, hash)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", fmt.Errorf("ffirun: creating cache dir %s: %w", dir, err)
+		return "", fmt.Errorf("creating cache dir %s: %w", dir, err)
 	}
 	_ = recordOrigin(dir, projectRoot, kind)
 	_, _ = evictCache(root, hash)
@@ -72,13 +72,13 @@ func cacheRoot() (string, error) {
 		return override, nil
 	}
 	if testing.Testing() {
-		return "", fmt.Errorf("ffirun: %s is unset under `go test`; "+
+		return "", fmt.Errorf("%s is unset under `go test`; "+
 			"set it to a t.TempDir() — a test must never read or evict the real build cache",
 			CacheRootEnv)
 	}
 	uc, err := os.UserCacheDir()
 	if err != nil {
-		return "", fmt.Errorf("ffirun: locating user cache dir: %w", err)
+		return "", fmt.Errorf("locating user cache dir: %w", err)
 	}
 	return filepath.Join(uc, "nomi", "builds"), nil
 }

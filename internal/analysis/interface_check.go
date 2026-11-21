@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/syntheticextern"
 )
 
 // Checking a file against interfaces. A file F of a program is built from
@@ -65,7 +64,7 @@ type SourceProgram struct {
 	Nodes map[string][]ast.Node
 	// Source answers the nodes the build was given for the project file
 	// with key, freshly made each call (a build changes the nodes it is
-	// given): parsed, with Go bindings injected and keyword declarations
+	// given): parsed, with keyword declarations
 	// expanded, and for the entry before derive lowering. It answers false
 	// for a file it cannot give, which is then read from its source
 	// through Loader as the check read it.
@@ -1032,7 +1031,6 @@ func (dm *DocumentManager) textSourceProgram(root, entry string, text func(key s
 	primitives, modules, stdlibFAs := dm.primitives, dm.modules, dm.stdlibFAs
 	dm.mu.RUnlock()
 	manifest, _ := LoadManifest(root)
-	externs := dm.syntheticExternsForRoot(root)
 	read := func(path string) (string, bool) {
 		if in, ok := inputs[path]; ok {
 			return in.Text, in.Found
@@ -1056,14 +1054,7 @@ func (dm *DocumentManager) textSourceProgram(root, entry string, text func(key s
 			}
 			if key == entry {
 				nodes = expand(nodes)
-				path := filepath.Join(root, filepath.FromSlash(key)+".nomi")
-				if injected, err := syntheticextern.Inject(nodes, externs, isFFIEntryPath(path)); err == nil {
-					nodes = injected
-				}
 				return nodes, true
-			}
-			if injected, err := syntheticextern.Inject(nodes, externs, false); err == nil {
-				nodes = injected
 			}
 			return expand(nodes), true
 		},

@@ -138,8 +138,7 @@ func (p *Program) localeData() *cldrdata.Data { return cldrfull.ForProgram(p.loc
 
 // HostTable is a table of host adapters: bound against a machine's Env, it
 // answers each adapter by the key the program's `host fn` crosses under. A
-// generated adapter file's Bind is one; an FFI wrapper passes the table it
-// generated for the project's Go bindings; an embedder writes one.
+// generated adapter file's Bind is one; an embedder writes one.
 type HostTable = vm.HostTable
 
 // MainError is the error Run answers when `main` returns `Err`. Its Text is
@@ -764,9 +763,6 @@ func (p *Program) undeclined(name string) string {
 			case *ast.ExternFunc:
 				if d.Name != name {
 					continue
-				}
-				if d.ForeignName != "" {
-					return "a `go`-bound declaration (go " + d.ForeignAlias + "." + d.ForeignName + ") has no VM body"
 				}
 				return "a `host fn` with no VM body"
 			case *ast.FuncDef:

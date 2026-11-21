@@ -136,7 +136,7 @@ func testVM(stop context.Context, parsed testArgs, stdout, stderr io.Writer, std
 		}
 		files = selecting
 	}
-	tester := &vmcmd.Tester{Out: out, ReportOut: stdout, Stderr: stderr, Stdin: stdin, Rep: rep, Format: format, Stop: stop, Timeout: parsed.timeout, Runs: parsed.runs, Reaching: parsed.reaching}
+	tester := &vmcmd.Tester{Out: out, Stderr: stderr, Rep: rep, Format: format, Stop: stop, Timeout: parsed.timeout, Runs: parsed.runs, Reaching: parsed.reaching}
 	cases := 0
 	for _, file := range files {
 		cases += tester.File(file, fileOpts)

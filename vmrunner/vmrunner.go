@@ -124,7 +124,6 @@ type Option func(*config)
 
 type config struct {
 	hosts    []HostTable
-	forEntry []func(entry string) HostTable
 	compiler func(root string) HostTable
 	// lists are the lists the host holds the program to
 	// (WithEffects, WithEffectsFrom).
@@ -152,15 +151,10 @@ func (c *config) stopCtx() context.Context {
 	return c.stop
 }
 
-// WithHosts adds host tables: an FFI project's generated adapters.
+// WithHosts adds host tables: an embedder's functions for the `host fn`
+// declarations of the programs it runs.
 func WithHosts(tables ...HostTable) Option {
 	return func(c *config) { c.hosts = append(c.hosts, tables...) }
-}
-
-// WithEntryHosts adds a host table built for the entry's path, which an FFI
-// project's table needs to choose the key a declaration registers under.
-func WithEntryHosts(table func(entry string) HostTable) Option {
-	return func(c *config) { c.forEntry = append(c.forEntry, table) }
 }
 
 // WithCompiler binds std/compiler's hosts for the image's project root.
@@ -409,9 +403,8 @@ func projectHosts(hosts []HostTable, withCompiler bool) []HostTable {
 }
 
 // bind is the tables a machine for im binds, as projectHosts puts them:
-// std/compiler's (WithCompiler), the host's (WithHosts) and the ones built
-// for the entry (WithEntryHosts). It refuses an image whose Go-bound keys
-// no table answers, and holds the program to the host's list
+// std/compiler's (WithCompiler) and the host's (WithHosts). It refuses an
+// image whose host keys no table answers, and holds the program to the host's list
 // (WithEffects) from everything a host can run (hostRoots).
 func (cfg *config) bind(im ir.Image, entry *ir.Module) ([]HostTable, error) {
 	var compiler HostTable
@@ -421,11 +414,6 @@ func (cfg *config) bind(im ir.Image, entry *ir.Module) ([]HostTable, error) {
 		hosts = append(hosts, compiler)
 	}
 	own := append([]HostTable{}, cfg.hosts...)
-	if entry != nil {
-		for _, t := range cfg.forEntry {
-			own = append(own, t(entry.Name()))
-		}
-	}
 	hosts = append(hosts, own...)
 	if err := checkHostKeys(im.HostKeys, hosts); err != nil {
 		return nil, err
@@ -461,9 +449,9 @@ func hostRoots(im ir.Image, entry *ir.Module) ([]*ir.Func, []*ir.Symbol) {
 	return nonNil(roots), boots
 }
 
-// checkHostKeys requires every Go-bound host key the image names to be
-// answered by one of the runner's tables, so a runner built without the
-// project's bindings says so before the program runs.
+// checkHostKeys requires every host key the image names (a user file's
+// `host fn`) to be answered by one of the runner's tables, so a runner
+// without the function says so before the program runs.
 func checkHostKeys(keys []string, tables []HostTable) error {
 	if len(keys) == 0 {
 		return nil
@@ -474,15 +462,15 @@ func checkHostKeys(keys []string, tables []HostTable) error {
 	}
 	for _, k := range keys {
 		if !have[k] {
-			return fmt.Errorf("this nomi-vm has no Go binding for %s; the program was built for a nomi-vm "+
-				"that links its project's Go bindings", k)
+			return fmt.Errorf("no host table of this runner answers %s, a `host fn` the program declares; "+
+				"pass one that does (vmrunner.WithHosts)", k)
 		}
 	}
 	return nil
 }
 
 // WriteBlocked prints the report for a program the VM cannot run for a
-// reason that has no source diagnostic (a Go binding a runner lacks, a
+// reason that has no source diagnostic (a host function a runner lacks, a
 // machine limit): one `BLOCKED <label> <reason>` line per reason, then a
 // closing line. A body the compiler could not lower is reported by
 // vmhost.Blocked.Write as `nomi check` reports it, before anything is built.

@@ -57,8 +57,15 @@ func TestWriteGoMod_KeepsTheModuleLineOfThePath(t *testing.T) {
 		t.Fatalf("a current go.mod: WriteGoMod wrote again, or GoModProblem says %q", problem())
 	}
 
-	// A module line alone that differs, or lacks the header, is rewritten.
-	for _, stale := range []string{"module example.com/kit\n", "module example.com/kit/v2\n"} {
+	// A module line alone that differs or lacks the header, and a go.mod
+	// with any other directive, is rewritten: a module holds no Go code, so
+	// every go.mod beside a nomi.toml with a path is nomi's.
+	for _, stale := range []string{
+		"module example.com/kit\n",
+		"module example.com/kit/v2\n",
+		"module example.com/kit/v2\n\ngo 1.27.0\n",
+		"module example.com/other\n\nrequire golang.org/x/text v0.37.0\n",
+	} {
 		writeFile(t, goMod, stale)
 		if p := problem(); !strings.Contains(p, "not the file nomi writes for [module].path example.com/kit/v2") {
 			t.Fatalf("GoModProblem of %q is %q", stale, p)
@@ -68,16 +75,6 @@ func TestWriteGoMod_KeepsTheModuleLineOfThePath(t *testing.T) {
 		}
 	}
 
-	// Any other directive makes it Go code's go.mod: left as it is.
-	for _, own := range []string{
-		"module example.com/kit/v2\n\ngo 1.27.0\n",
-		"module example.com/other\n\nrequire golang.org/x/text v0.37.0\n",
-	} {
-		writeFile(t, goMod, own)
-		if write() || problem() != "" || readFile(t, goMod) != own {
-			t.Fatalf("a go.mod of Go code was changed or reported:\n%s\n%q", readFile(t, goMod), problem())
-		}
-	}
 }
 
 // A fetch that writes nomi.lock writes the go.mod too; one that only reads

@@ -30,7 +30,7 @@
 // engine that keeps the answer whole calls too. So each binding's
 // conversions are written once, and its two forms fail alike.
 //
-// This package is public because a generated FFI wrapper is a separate Go
+// This package is public because an embedder is a separate Go
 // module and can import only public packages. It imports rt and nothing else
 // from this repository, so an adapter links no front end.
 //

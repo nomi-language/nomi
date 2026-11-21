@@ -501,7 +501,6 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	// name is the first impl's, the call another's), or where the type's
 	// own function and an impl's share the name (`Decimal.divide(a, b)`:
 	// the name is Decimal's four-parameter `host fn`, the call Divide's).
-	// A Go-bound impl function is its `host fn`.
 	chosen := ref.DispatchImpl
 	chosenFn, _ := chosen.(*ast.FuncDef)
 	switch d := base.Node.(type) {

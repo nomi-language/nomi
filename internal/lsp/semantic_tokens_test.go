@@ -5,7 +5,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -160,36 +159,6 @@ func TestSemanticTokens_LegendNamesTheModifiers(t *testing.T) {
 		}
 		if 1<<i != bit {
 			t.Errorf("%s is legend index %d but its bit is %d", name, i, bit)
-		}
-	}
-}
-
-func TestSemanticTokens_SourceGoBindingDoesNotPaintImportLine(t *testing.T) {
-	root := stageGoFFIDefinitionProject(t)
-	mainPath := filepath.Join(root, "main.nomi")
-	src := `import std::io
-
-gopkg "example.com/binding/ffi" as ffi
-
-fn echo_upper(s: String) -> String go ffi.EchoUpper
-
-fn main()
-  io.print(echo_upper("fixture"))
-end
-`
-	if err := os.WriteFile(mainPath, []byte(src), 0o644); err != nil {
-		t.Fatalf("write main.nomi: %v", err)
-	}
-
-	s := NewServer()
-	uri := pathToURI(mainPath)
-	doc := s.docs.Open(uri, src)
-	data := encodeSemanticTokens(doc.Analysis, doc.Nodes, doc.Content, nil, nil)
-	toks := decodeSemanticTokenData(data)
-
-	for _, tok := range toks {
-		if tok.line == 0 {
-			t.Fatalf("semantic token leaked into import line: %+v; all tokens: %+v", tok, toks)
 		}
 	}
 }

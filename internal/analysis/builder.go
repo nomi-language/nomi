@@ -2467,20 +2467,14 @@ func (b *builder) defineSymbolStub(node ast.Node, scope *Scope) {
 		b.define(sym.Pos, sym)
 
 	case *ast.ExternType:
-		sourceFile := ""
-		if n.Opaque {
-			sourceFile = b.file.FilePath
-		}
 		sym := &Symbol{
-			Name:       n.Name,
-			Kind:       SymbolType,
-			Pos:        Pos{Line: n.Line, Col: n.Col},
-			Public:     n.Public,
-			Opaque:     n.Opaque,
-			Doc:        n.Doc,
-			Node:       n,
-			SourceFile: sourceFile,
-			Members:    make(map[string]*Symbol),
+			Name:    n.Name,
+			Kind:    SymbolType,
+			Pos:     Pos{Line: n.Line, Col: n.Col},
+			Public:  n.Public,
+			Doc:     n.Doc,
+			Node:    n,
+			Members: make(map[string]*Symbol),
 		}
 		applyNodeDefinitionOverride(sym, n)
 		if !b.checkRedeclareInScope(scope, n.Name, n.Line, n.Col) {
@@ -2504,19 +2498,6 @@ func (b *builder) defineSymbolStub(node ast.Node, scope *Scope) {
 
 	case *ast.ImportBlock:
 		// Same rationale as ImportStmt — handled in defineSymbolAnnotations.
-
-	case *ast.ExternPackage:
-		pos := Pos{Line: n.AliasLine, Col: n.AliasCol}
-		sym := &Symbol{
-			Name: n.Alias,
-			Kind: SymbolModule,
-			Pos:  pos,
-			Node: n,
-		}
-		if !b.checkRedeclareInScope(scope, n.Alias, n.AliasLine, n.AliasCol) {
-			scope.Define(sym)
-		}
-		b.define(pos, sym)
 
 	case *ast.Binding:
 		// Bindings are NOT defined in pass 1 — they need sequential visibility
@@ -2567,7 +2548,6 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 		b.defineInterfaceAnnotations(n, scope)
 
 	case *ast.ExternFunc:
-		b.defineForeignBindingRefs(n, scope)
 		inner := b.defineTypeParams(n.TypeParams, scope)
 		for _, p := range n.Params {
 			b.walkTypeExpr(p.TypeAnnotation, inner)
@@ -2576,7 +2556,6 @@ func (b *builder) defineSymbolAnnotations(node ast.Node, scope *Scope) {
 		b.walkWhereClauses(n.WhereClauses, inner)
 
 	case *ast.ExternType:
-		b.defineForeignBindingRefs(n, scope)
 		// Internal synthetic derive markers are the only annotations an extern
 		// type declaration carries.
 		inner := b.defineTypeParams(n.TypeParams, scope)
@@ -2746,27 +2725,6 @@ func applyDefinitionOverride(sym *Symbol, file string, line, col, span int) {
 	sym.DefinitionLine = line
 	sym.DefinitionCol = col
 	sym.DefinitionSpan = span
-}
-
-func (b *builder) defineForeignBindingRefs(node ast.Node, scope *Scope) {
-	var alias string
-	var pos Pos
-	switch n := node.(type) {
-	case *ast.ExternFunc:
-		alias = n.ForeignAlias
-		pos = Pos{Line: n.ForeignAliasLine, Col: n.ForeignAliasCol}
-	case *ast.ExternType:
-		alias = n.ForeignAlias
-		pos = Pos{Line: n.ForeignAliasLine, Col: n.ForeignAliasCol}
-	default:
-		return
-	}
-	if alias == "" || pos.Line <= 0 || pos.Col <= 0 {
-		return
-	}
-	if sym := scope.Lookup(alias); sym != nil {
-		b.file.References[pos] = sym
-	}
 }
 
 // defineStructAnnotations walks field type annotations and field defaults
@@ -3286,7 +3244,6 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 			b.walkTypeExpr(it.ReturnTypeExpr, itemInner)
 			b.walkWhereClauses(it.WhereClauses, itemInner)
 			b.walkTypeExpr(it.ImplIface, itemInner)
-			b.defineForeignBindingRefs(it, scope)
 		}
 	}
 
@@ -4398,7 +4355,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 
 	switch n := node.(type) {
 	case *ast.ExternFunc:
-		// A `host fn` or `go` binding has no body, but its defaults are
+		// A `host fn` has no body, but its defaults are
 		// code: one may name the file's functions and an earlier
 		// parameter, as a `fn`'s default may.
 		inner := b.defineTypeParams(n.TypeParams, scope)
@@ -4977,7 +4934,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.CodepointLit, *ast.Placeholder, *ast.PlaceholderParam,
 		*ast.WildcardPattern,
 		*ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.EnumPattern, *ast.StructPattern,
-		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern, *ast.ExternPackage:
+		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern:
 		// nothing to walk
 	}
 }

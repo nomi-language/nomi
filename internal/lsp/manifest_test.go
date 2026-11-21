@@ -110,8 +110,7 @@ func TestManifestDocument_Diagnostics(t *testing.T) {
 }
 
 // completionProject is manifestProject with a second dependency,
-// textkit, whose code binds Go, and a third go.mod requires
-// whose files no program loads, with manifest as the app's nomi.toml.
+// textkit, and a third whose files no program loads, with manifest as the app's nomi.toml.
 func completionProject(t *testing.T, manifest string) string {
 	t.Helper()
 	dir := writeProject(t, map[string]string{
@@ -120,15 +119,14 @@ func completionProject(t *testing.T, manifest string) string {
 		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n",
 		"textkit/nomi.toml":  "[module]\nname = \"textkit\"\n",
-		"textkit/loud.nomi":  "gopkg \"strings\" as gostrings\n\npub fn shout(s: String) -> String go gostrings.ToUpper\n",
+		"textkit/loud.nomi":  "pub fn shout(s: String) -> String\n    String.uppercase(s)\nend\n",
 		"other/nomi.toml":    "[module]\nname = \"other\"\n",
 	})
 	return filepath.Join(dir, "app")
 }
 
-// Completion in nomi.toml offers std modules in every list of std names;
-// in [effects.deps]' go, the dependencies whose code binds Go; and as
-// a key under [effects.deps.modules], each dependency with its whole
+// Completion in nomi.toml offers std modules in every list of std names,
+// and as a key under [effects.deps.modules], each dependency with its whole
 // entry, what its own files reach, as the missing entry's fix writes it.
 // A dependency is a module the programs load, never the project's own nor
 // one go.mod requires and no program loads, and one the list or table
@@ -166,8 +164,6 @@ func TestManifestCompletion(t *testing.T) {
 		{"in self's std", text, at(text, 5, `"std::io", `), "std::fs", `"std::fs"`, "", []string{"pricing"}},
 		{"in a string in std_in_tests", text, at(text, 6, `"std::f`), "std::fs", "std::fs", "std::f", nil},
 		{"in deps' std", text, at(text, 9, "["), "std::fs", `"std::fs"`, "", []string{"pricing"}},
-		{"in deps' go, the dependency that binds Go", text, at(text, 10, "["), "textkit", `"textkit"`, "",
-			[]string{"pricing", "app", "other"}},
 		{"in a dependency's entry", text, at(text, 14, "= ["), "std::fs", `"std::fs"`, "", []string{"pricing"}},
 		{"a key under [effects.deps.modules]", text, protocol.Position{Line: 14, Character: 0}, "textkit", `"textkit" = []`, "",
 			[]string{"pricing", "app", "other"}},

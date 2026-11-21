@@ -80,8 +80,7 @@ func newConfig(opts []Option) config {
 // declarations cross into. A table answers each function by the key the
 // declaration registers under: its bare name in the entry file,
 // `<module>.<name>` in a sibling file. A declaration no table answers is a
-// load error. An FFI wrapper passes the table it generated for the project's
-// `go` bindings; an embedder writes one (see hostadapt.Func). Nil tables are
+// load error. An embedder writes one (see hostadapt.Func). Nil tables are
 // skipped.
 func WithHosts(tables ...HostTable) Option {
 	return func(c *config) {
@@ -518,8 +517,7 @@ func Check(path string, opts ...Option) error {
 }
 
 // checkedProgram is the program at abs as Check checks it, before Check
-// holds it to its lists: the front end, with every `go` binding taken as
-// provided, so a program with Go bindings checks without its wrapper, then
+// holds it to its lists: the front end, then
 // the lowering, as `nomi run` and `nomi test` lower it, with nothing run.
 // A body the compiler accepts and cannot lower is reported at its source,
 // as the error `nomi run` would stop with.
@@ -528,7 +526,6 @@ func checkedProgram(cfg config, abs string) (*Program, error) {
 	if err != nil {
 		return nil, err
 	}
-	fc.SourceBoundProvided = true
 	p, err := checked(lower(cfg, func() (*irbuild.Program, error) { return irbuild.AnalyzeFile(abs, fc) }))
 	if err != nil {
 		return nil, err

@@ -57,7 +57,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 
 - **Streams.** `io.is_terminal` and `Writer.from_fn`. Deadlines on pollable reads: a file read runs to completion, and only a read of standard input can be cancelled.
 - **Effect classes.** No real target lacks `files` yet; `--web` prints a note when a program uses files. `nomi check --target` and a `[build] targets` list for the language server are not built. A refusal names a call's opening parenthesis as its column.
-- **Effects lists.** The walk is conservative: an impl counts whether or not its type is ever constructed, and every `Display` body counts once any value is rendered. A module is charged only for calls written in its own files. A default-argument accessor is reported as a plain call. A Go binding is allowed by its module, whole, and not looked inside. A `std::` name is checked against the modules a program can import, not against the modules whose functions have effects.
+- **Effects lists.** The walk is conservative: an impl counts whether or not its type is ever constructed, and every `Display` body counts once any value is rendered. A module is charged only for calls written in its own files. A default-argument accessor is reported as a plain call. A `std::` name is checked against the modules a program can import, not against the modules whose functions have effects.
 - **Recursion check.** Mutual recursion, calls inside lambdas and interface default bodies are not checked for calling themselves forever.
 - **`io.replay`.** `Replayed` is not generic, so it does not carry `run`'s value.
 - **Numbers and lists.** Compact and scientific notation, and ICU's contextual list words (Spanish `y`/`e`). `String.join_list` takes a `List<String>`, not an `Iter`, because a std function cannot take an `Iter<T>` unless it is generic, and a generic one's defaults cannot be left out.
@@ -83,12 +83,12 @@ Parts of a shipped feature that are not built. Each line is open work.
 - **The SQLite driver.** `localtime` and `utc` fail with `local time unavailable` where the machine's zone has no IANA name (`DateTime.local_zone`). Its file layer has no shared memory, so WAL works only under `PRAGMA locking_mode = EXCLUSIVE`. A point lookup on a file database costs about 2.7 times the Go-bound driver's, 77 µs against 29 on an arm64 Mac, and opening a connection about 580 µs against 130. Each read transaction crosses out of the engine five times (lock, which answers the size too, two existence checks, a read, unlock): a crossing costs about 1.6 µs, nearly all of it the VM running std::wasm's decoding of the arguments and encoding of the results, and an existence check about 5 µs more, most of it `fs.metadata`. On macOS a commit costs about 0.9 ms against 0.4, syncing its files and the new journal's directory with `fsync` as SQLite does there. Off amd64 and arm64 the engine is interpreted, 20 to 50 times slower; in a `js/wasm` build it runs on the browser's or Node's own engine, and `wasip1/wasm` has no std::wasm to run it.
 - **sqlkit on Postgres.** A query's parameters bind through `ToSql` and are not checked against the type Postgres infers for them, so a mismatch is Postgres's error when the query runs. A type sqlkit has no family for (`interval`, `inet`, a composite) reads as text. A query whose generic plan cannot be read (`EXPLAIN EXECUTE` refuses it) has every table column nullable, with no note saying why.
 - **Images.** `lib/image` does not read EXIF orientation, so a photo a phone stored rotated decodes rotated. It encodes no WebP (its engine has no WebP encoder) and reads no GIF. It holds pixels at 8 bits a channel, so a 16-bit PNG loses its low bits, and its encoders write pixels only, with no metadata or color profile. A `wasip1/wasm` build of a program that uses it is refused, since no wasip1 runner has std::wasm.
-- **Unchanged tests.** `nomi test` skips a test with no effects whose code matches its last pass, but it still reads each test file's kept program and walks every case to decide, so a run where nothing changed costs that much. A typed literal's value is cached under a name that holds its line and column, so a test that reaches a literal moved by an edit above it runs again though its code did not change. A standard library module's tests and a project with Go bindings always run every test.
+- **Unchanged tests.** `nomi test` skips a test with no effects whose code matches its last pass, but it still reads each test file's kept program and walks every case to decide, so a run where nothing changed costs that much. A typed literal's value is cached under a name that holds its line and column, so a test that reaches a literal moved by an edit above it runs again though its code did not change. A standard library module's tests always run every test.
 - **Embedded files.** The language server rechecks an `embed` when its declaring file changes, not when a file it embeds is added, removed or edited, and `nomi run --watch` and `nomi test --watch` do not watch embedded files. A pattern has no `**` (a directory's name embeds its tree), so "every `.css` file under `static`" cannot be named alone. The bytes are stored as written, uncompressed, and a `wasip1/wasm` build's 4 MiB image limit counts them. `http.file_server_embedded` sends no `Last-Modified` and lists no directory, and compresses nothing itself: it sends a `.br` or `.gz` sibling a build tool wrote, and a file with none goes uncompressed unless the handler is wrapped in `http.compress`.
 - **Migrations (`lib/sql/migrate`).** On SQLite a second process that migrates at the same time waits only the driver's 5-second busy timeout for the first. No down migrations, by design.
 - **HTML templates.** A slot cannot stand for a whole attribute list (`<input ${attributes}>`), and `<script type="application/json">` takes no slot; pass data to a script in a `data-` attribute. Attribute names are not checked. `Html` is written by that name: a type alias of it is an ordinary prefix. Markdown is in `lib/markdown`; std renders none. The language server does not complete element or attribute names inside a literal.
 - **Generated code.** `nomi check` and the language server do not check a generated file's header digest; only the generated test catches a stale file.
-- **Modules.** A Go module's requirements, which only Go bindings' wrapper builds read (`go build -mod=mod` resolves them), an `exclude` rule, the proxy's `/sumdb/` endpoint, and `GOINSECURE`. `nomi update` moves only the dependencies a project names; a module reached only through them moves as they ask. Old managed Go toolchains are never evicted.
+- **Modules.** An `exclude` rule, the proxy's `/sumdb/` endpoint, and `GOINSECURE`. `nomi update` moves only the dependencies a project names; a module reached only through them moves as they ask. Old managed Go toolchains are never evicted.
 
 ## Type checker
 
@@ -155,7 +155,6 @@ Not yet implemented:
 - A step back's replay runs to its target without stopping; pause does not interrupt it.
 - An expression evaluated with `// allow effects` runs outside the recording: what it reads or writes is not replayed.
 - A type the frame cannot name that no program file, or two, declare `pub` (a private type of another file) does not compile in an expression.
-- Programs with Go bindings (`gopkg`): `nomi dap` refuses to launch them, since they run in a generated wrapper process.
 - A test launch names one file; a directory of test files is not supported.
 - Attaching to a running process or a `nomi build` executable.
 - The Helix debugger block is checked as TOML but has not been run in Helix; the Zed adapter is built and unit tested but has not been run in Zed.
@@ -179,8 +178,9 @@ Not yet implemented:
 - A file starting with `#!` runs as a script, with or without the `.nomi` extension.
 - Releases ship archives for five platforms, runner archives for `js/wasm` and `wasip1/wasm`, and a checksum manifest ([install.md](install.md)).
 
-## Go FFI and embedding
+## Embedding
 
+- [ ] A `host fn` in an `impl` block of a program's own file has no key and is not lowered: a call to it is reported as not supported yet.
 - [ ] Runtime-typed dispatch (`import_impls`) for values whose impls the analyzer cannot record.
 - [ ] `host type` field access and Nomi-side construction.
 - [ ] Opaque handles for Go channels, functions and non-empty interfaces.
@@ -192,7 +192,7 @@ Not yet implemented:
 - [x] macOS and Linux: built, tested in CI on Linux (`.github/workflows/test.yml`) and day to day on macOS.
 - [ ] Windows (amd64): `scripts/release.sh` builds a windows/amd64 archive, and nothing has run on Windows yet. Every package and its tests cross-compile (`GOOS=windows go vet ./...`), and CI has `windows` and `windows-irbuild` jobs, which have not run yet. What is written for Windows and unverified there:
   - Paths: std::fs takes `/` or `\` and returns `/`, with a drive as `C:/Users`; the compiler names files by OS path and modules by `/`.
-  - Executables: `nomi build` writes `<entry>.exe` with no `-o`, the managed Go toolchain and release archives are `.zip`, and the FFI wrapper, `go` and `nomi-vm` are found by their `.exe` names.
+  - Executables: `nomi build` writes `<entry>.exe` with no `-o`, the managed Go toolchain and release archives are `.zip`, and `go` and `nomi-vm` are found by their `.exe` names.
   - The language server: document URIs are `file:///C:/...`, and each URI a client sends is made canonical (drive upper-cased, `%3A` unescaped) before a handler reads it.
   - The debugger: breakpoints match a client's path whatever the drive letter's case, and the integrated terminal connects over a Unix socket, which needs Windows 10 1803 or later.
   - Signals: `nomi run --watch` and `nomi run --web` stop on Ctrl-C through `os.Interrupt`; the tests that send a child Ctrl-C skip on Windows, since Go cannot.

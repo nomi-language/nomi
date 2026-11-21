@@ -18,10 +18,9 @@ import (
 
 // WHERE THE GO SYMBOL COULD COME FROM, measured.
 //
-// No std facade carries a `go alias.Symbol` selector, so the question is
-// whether any OTHER source determines the symbol. The candidates, all closed:
+// Nomi source names no Go symbol, so the question is whether any OTHER
+// source determines it. The candidates, all closed:
 //
-//	.nomi source                TestNoStdlibHostDeclarationNamesAGoSymbol: 0 bound
 //	a mangle of the Nomi key    TestTheBoundGoSymbolIsNotAMangleOfItsNomiKey
 //	adapter signature matching  TestSignaturePairingCannotDetermineTheGoSymbol: 52%
 

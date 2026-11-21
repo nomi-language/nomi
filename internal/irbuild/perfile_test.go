@@ -35,7 +35,7 @@ func TestLowerFileMatchesTheWholeLowering(t *testing.T) {
 			t.Fatal(err)
 		}
 		entry := filepath.Join(dir, "main.nomi")
-		fe := frontend.New(frontend.Config{SourceBoundProvided: true})
+		fe := frontend.New(frontend.Config{})
 		proj, err := fe.CheckFile(entry, frontend.Mode{})
 		if err != nil {
 			t.Fatal(err)
@@ -172,7 +172,7 @@ end
 		}
 	}
 	entry := filepath.Join(dir, "main.nomi")
-	fe := frontend.New(frontend.Config{SourceBoundProvided: true})
+	fe := frontend.New(frontend.Config{})
 	proj, err := fe.CheckFile(entry, frontend.Mode{})
 	if err != nil {
 		t.Fatalf("the front end rejects the program: %v", err)
@@ -227,7 +227,7 @@ end
 	if err := os.WriteFile(entry, []byte(src), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	fe := frontend.New(frontend.Config{SourceBoundProvided: true})
+	fe := frontend.New(frontend.Config{})
 	proj, err := fe.CheckFile(entry, frontend.Mode{})
 	if err != nil {
 		t.Fatalf("the front end rejects the program: %v", err)
@@ -284,7 +284,7 @@ end
 		}
 	}
 	entry := filepath.Join(dir, "main.nomi")
-	fe := frontend.New(frontend.Config{SourceBoundProvided: true})
+	fe := frontend.New(frontend.Config{})
 	proj, err := fe.CheckFile(entry, frontend.Mode{})
 	if err != nil {
 		t.Fatalf("the front end rejects the program: %v", err)

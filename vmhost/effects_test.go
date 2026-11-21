@@ -498,31 +498,13 @@ end
 	}
 }
 
-// A `go` binding is an effect call named by the Go package its `gopkg`
-// imports, read from the declaring file; an embedder's own `host fn`, which
-// binds no Go package, is named by its key. The tables here stand in for
-// the FFI wrapper's and the embedder's, so no Go is built.
-func TestEffectCalls_GoBindingsAreNamedByTheirPackage(t *testing.T) {
+// An embedder's own `host fn` is an effect call named by its key.
+func TestEffectCalls_AHostFunctionIsNamedByItsKey(t *testing.T) {
 	answer := func(key string) vmhost.HostTable {
 		return func(*hostadapt.Env) (map[string]hostadapt.Func, error) {
 			return map[string]hostadapt.Func{key: func(_ *rt.Frame, args []rt.Value) (rt.Value, error) { return args[0], nil }}, nil
 		}
 	}
-	p := loadProject(t, "main.nomi", map[string]string{
-		"go.mod": "module app\n\ngo 1.27.0\n",
-		"main.nomi": `gopkg "app/ffi" as ffi
-
-fn upper(s: String) -> String go ffi.Upper
-
-fn main()
-    _ = upper("hi")
-end
-`,
-	}, vmhost.WithHosts(answer("upper")))
-	checkEffects(t, p, vmhost.Roots{},
-		"go:app/ffi | program | main.nomi:3:4 | call upper | main(root) > upper(call)",
-	)
-
 	embedded, err := vmhost.LoadSource("main", "host fn shout(s: String) -> String\n\nfn main()\n    _ = shout(\"hi\")\nend\n",
 		vmhost.WithHosts(answer("shout")))
 	if err != nil {

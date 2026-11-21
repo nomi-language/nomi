@@ -14,7 +14,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/gotoolchain"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/modfetch"
 	"github.com/nomi-language/nomi/internal/parser"
@@ -30,13 +29,6 @@ func manifestText(name, path string, entries []string) string {
 		quoted[i] = fmt.Sprintf("%q", e)
 	}
 	return fmt.Sprintf("[module]\nname = %q\npath = %q\nentry_points = [%s]\n", name, path, strings.Join(quoted, ", "))
-}
-
-// goModText is the go.mod `nomi init` writes beside Go code, which Go
-// bindings build: the module path and the go line of the Go release nomi
-// pins.
-func goModText(path string) string {
-	return fmt.Sprintf("module %s\n\ngo %s\n", path, gotoolchain.GoLine())
 }
 
 // checkModulePath refuses a path that is not a module path or whose last
@@ -58,10 +50,8 @@ func checkModulePath(cmd, path string) (string, error) {
 // path is the module's address, which the directory's name does not give.
 // nomi.toml's entry_points lists every file of the module with a top-level
 // `fn main` other than its tools, which are entry points without being
-// listed, or `main` when none has one. Beside Go code with no go.mod, which
-// Go bindings to that code build in, it writes that go.mod, with a `go`
-// line; otherwise it writes the go.mod nomi keeps (modfetch.WriteGoMod),
-// and leaves a go.mod of Go code as it is. It writes no source file.
+// listed, or `main` when none has one. It writes the go.mod nomi keeps
+// (modfetch.WriteGoMod) and no source file.
 func runInit(args []string) error {
 	var pos []string
 	for _, arg := range args {
@@ -73,20 +63,13 @@ func runInit(args []string) error {
 	if len(pos) > 1 {
 		return errors.New(initUsage)
 	}
-	hasManifest := isRegular("nomi.toml")
-	hasGoMod := isRegular("go.mod")
-	needsGoMod := !hasGoMod && hasGoFiles(".")
-	if hasManifest && !needsGoMod {
+	if isRegular("nomi.toml") {
 		return errors.New("nomi init: this directory is already a Nomi project: it holds nomi.toml")
 	}
+	hasGoMod := isRegular("go.mod")
 	path := ""
 	if len(pos) == 1 {
 		path = pos[0]
-	}
-	if hasManifest {
-		if m, err := analysis.LoadManifest("."); err == nil && path == "" {
-			path = m.Path
-		}
 	}
 	if hasGoMod {
 		data, err := os.ReadFile("go.mod")
@@ -103,66 +86,36 @@ func runInit(args []string) error {
 		path = own
 	}
 	if path == "" {
-		what := "this directory"
-		if hasManifest {
-			what = "the go.mod beside this directory's Go code"
-		}
-		return fmt.Errorf("nomi init: give the module path %s needs, such as `nomi init github.com/you/project`; "+
-			"a module path is usually its repository's address", what)
+		return errors.New("nomi init: give the module path this directory needs, such as `nomi init github.com/you/project`; " +
+			"a module path is usually its repository's address")
 	}
 	name, err := checkModulePath("init", path)
 	if err != nil {
 		return err
 	}
-	var wrote, kept []string
-	if hasManifest {
-		kept = append(kept, "nomi.toml")
-	} else {
-		entries, err := entryFiles(".")
-		if err != nil {
-			return fmt.Errorf("nomi init: %w", err)
-		}
-		if err := os.WriteFile("nomi.toml", []byte(manifestText(name, path, entries)), 0o644); err != nil {
-			return fmt.Errorf("nomi init: %w", err)
-		}
-		wrote = append(wrote, "nomi.toml")
-	}
-	if needsGoMod {
-		if err := os.WriteFile("go.mod", []byte(goModText(path)), 0o644); err != nil {
-			return fmt.Errorf("nomi init: %w", err)
-		}
-		wrote = append(wrote, "go.mod")
-	} else if wroteGoMod, err := modfetch.WriteGoMod("."); err != nil {
+	entries, err := entryFiles(".")
+	if err != nil {
 		return fmt.Errorf("nomi init: %w", err)
-	} else if wroteGoMod {
+	}
+	if err := os.WriteFile("nomi.toml", []byte(manifestText(name, path, entries)), 0o644); err != nil {
+		return fmt.Errorf("nomi init: %w", err)
+	}
+	wrote := []string{"nomi.toml"}
+	wroteGoMod, err := modfetch.WriteGoMod(".")
+	if err != nil {
+		return fmt.Errorf("nomi init: %w", err)
+	}
+	if wroteGoMod {
 		wrote = append(wrote, "go.mod")
-	} else if hasGoMod {
-		kept = append(kept, "go.mod")
 	}
 	fmt.Printf("wrote %s\n", joinAnd(wrote))
-	if len(kept) > 0 {
-		fmt.Printf("kept %s, which was already there\n", joinAnd(kept))
+	if !wroteGoMod && hasGoMod {
+		fmt.Println("kept go.mod, which was already there")
 	}
-	if !hasManifest {
-		if entries, err := entryFiles("."); err == nil && len(entries) > 0 && isRegular(entries[0]+".nomi") {
-			fmt.Printf("next: nomi run %s.nomi\n", entries[0])
-		}
+	if len(entries) > 0 && isRegular(entries[0]+".nomi") {
+		fmt.Printf("next: nomi run %s.nomi\n", entries[0])
 	}
 	return nil
-}
-
-// hasGoFiles reports whether dir holds a .go file of its own.
-func hasGoFiles(dir string) bool {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return false
-	}
-	for _, e := range entries {
-		if !e.IsDir() && filepath.Ext(e.Name()) == ".go" {
-			return true
-		}
-	}
-	return false
 }
 
 // entryFiles is the module-relative name, without .nomi, of every file

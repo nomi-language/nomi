@@ -399,7 +399,7 @@ type implItem struct {
 
 // addImplItem registers it, a function of block d, under its name in d and
 // under the declaration it lowers (implItemsByDecl, implItem.source): its
-// `fn` or Go-bound `host fn`, or for an inherited default the interface's
+// `fn`, or for an inherited default the interface's
 // function.
 func (g *gen) addImplItem(d *implDef, it *implItem) {
 	d.items[it.name] = it
@@ -415,7 +415,7 @@ func (g *gen) addImplItem(d *implDef, it *implItem) {
 }
 
 // source is the declaration it lowers, as a checker record names it: its
-// own `fn`, the `host fn` a Go-bound function's shell stands for
+// own `fn`
 // (shellSource), or for an inherited default the interface's function with
 // the block that inherits it.
 func (it *implItem) source() (ast.Node, *ast.ImplBlock) {
@@ -947,7 +947,7 @@ func (g *gen) resolveImplDef(d *implDef, ib *ast.ImplBlock, recv kind) {
 			// files it and the module loop lowers it. See once.go.
 			continue
 		}
-		fd, ok := implItemFunc(item)
+		fd, ok := item.(*ast.FuncDef)
 		if !ok {
 			d.lowerable, d.why, d.whyDetail = false, "host-backed impl function", constructName(item)
 			return
@@ -1099,7 +1099,7 @@ func (g *gen) implItemSig(d *implDef, fd *ast.FuncDef) (*implItem, implGap) {
 		return nil, implGap{why: "generic impl function", detail: implMemberLabel(d, fd.Name)}
 	case len(fd.Decorators) > 0:
 		return nil, implGap{why: "decorator", detail: fd.Name, whole: true}
-	case fd.Body == nil && !implItemIsHost(fd):
+	case fd.Body == nil:
 		return nil, implGap{why: "impl function without a body", detail: fd.Name, whole: true}
 	}
 	it := &implItem{
@@ -1460,7 +1460,7 @@ func (g *gen) rejectWithheldItems(d *implDef, ib *ast.ImplBlock) {
 		return
 	}
 	for _, item := range ib.Items {
-		fd, isFn := implItemFunc(item)
+		fd, isFn := item.(*ast.FuncDef)
 		if !isFn {
 			continue
 		}

@@ -24,7 +24,7 @@ import (
 // BuildImage is what `nomi build` appends to a runner: the program's linked
 // IR (its own units, the stdlib modules and generic instances it links),
 // pruned to the functions the program can reach (vm.PruneImage), with the
-// entry, the Go-bound host keys, whether it has a `fn main`, and the
+// entry, the host keys of its own `host fn`s, whether it has a `fn main`, and the
 // project root std/compiler's hosts resolve against.
 //
 // A program the VM would block is refused here with the *Blocked `nomi run`

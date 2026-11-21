@@ -24,14 +24,14 @@ import (
 // one. Every other crossing is one: what acts
 // on or reads from something outside the machine (files, the network,
 // processes, output and input streams, the clock, entropy, tasks that
-// outlive the call that starts them, a nested program, any Go binding),
+// outlive the call that starts them, a nested program),
 // and what makes state inside it (a channel, an in-memory Reader, a
 // sandbox). Each crossing's declaration says which it is, once
 // (listedCrossing): an intrinsic's `pure`, `held` and `unlisted` (vm.go), a std row's
 // Pure and Held (internal/stdlibbindings, read here through
 // stdlibadapters.Pure and Held), and, for a crossing neither answers, the
 // caller's table (vmhost asks std/compiler's hosts; anything else, a
-// project's own `go` binding or an embedder's host function, is one).
+// an embedder's host function, is one).
 // Whether a crossing acts outside the machine (a row's World) decides what
 // a target can run, not what a list names. Here and in the exported names,
 // an effect call is a call that has an effect a list names.

@@ -301,7 +301,7 @@
 // # Qualified calls from their records
 //
 // A qualified call `Owner.method(args)` whose record names the function it
-// reaches (analysis.Callee.Decl: a `fn`, a Go-bound `host fn`, or the
+// reaches (analysis.Callee.Decl: a `fn`, a `host fn`, or the
 // interface's function the record's block, `Callee.Impl`, inherits) is
 // planned from that declaration first: `recordedCallPlan`, the first route
 // of `qualImplPlan`, which `typeQualCall` reaches after the std calls it
@@ -320,9 +320,7 @@
 // through a type parameter carries (`instKind`). A function its block
 // withholds for each call, and an inherited generic default, is built for
 // the call by the gen whose block declares or inherits it
-// (`recordedWithheldPlan`), and a Go-bound function of a generic type
-// called with no instance crosses to its Go function
-// (`hostTemplateImplPlan`). A program's block over a std container is
+// (`recordedWithheldPlan`). A program's block over a std container is
 // registered at the container kind an operand is before the lookup
 // (`stdRecvRecordedAt`, the on-demand registration `stdRecvImplAt`), and
 // one called with no operand of the container (`List.from_sql(value)`) at

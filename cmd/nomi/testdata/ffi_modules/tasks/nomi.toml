@@ -1,7 +1,0 @@
-[module]
-name = "tasks"
-entry_points = ["main"]
-
-[dependencies]
-sql_literals = { dir = "../sql_literals" }
-sqlite = { dir = "../sqlite" }

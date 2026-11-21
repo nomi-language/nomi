@@ -2520,7 +2520,7 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 		stdModule: module, fa: fa, // nodes, which every `g.nodes` reader in this package needs for a
 		// stdlib module too: declaresIterImpl (iter.go), declaresBoot
 		// (appfield.go), templateWall (generictype.go), the
-		// generic-impl template collection (genericimpl.go), collectHostPkgs
+		// generic-impl template collection (genericimpl.go), collectHostTypes
 		// (hostpkg.go), declareOnces (once.go), typeParamNames and
 		// nestedTypeKeys (sigreason.go). Without it
 		// declaresIterImpl would answer "this module declares no `impl Iter`

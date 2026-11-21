@@ -29,11 +29,7 @@ package main
 //
 // The runner is the one `--target js/wasm` writes, so it carries the tour's
 // policy: files in memory only (internal/stdio/default_js.go) and call depth
-// capped at 1,000 (rt/calldepth_js.go). A project with Go bindings gets the
-// runner a native build of it gets, built for js/wasm: the generated adapters
-// and the bound Go packages linked beside the VM (ffirun.ProjectRunner), and
-// the image lowered in its wrapper (ffirun.BuildImageVM). A bound package
-// that does not build for js/wasm is an error at its `gopkg`.
+// capped at 1,000 (rt/calldepth_js.go).
 //
 // A build over a folder an earlier build wrote removes the files earlier
 // builds generated and this one does not (webRetired), but only those whose

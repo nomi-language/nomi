@@ -17,11 +17,11 @@
 // # Snapshot
 //
 // A record names the files the build read. A [Tree] is walked for the files
-// a build can read in it (`.nomi`, `.toml`, `go.mod`, `go.sum`), or for
-// every file when it is an `embed` base; hidden names and node_modules are
-// skipped in both. Above each source tree the markers that decide the
-// program's root (`nomi.toml`, `main.nomi`, `go.mod`; analysis.ProjectRoot)
-// are stat'ed too. Single files outside the trees are named on their own.
+// a build can read in it (`.nomi`, `.toml`, `nomi.lock`, and `go.mod`,
+// which `nomi check` holds to the one nomi writes), or for every file when
+// it is an `embed` base; hidden names and node_modules are skipped in both.
+// Above each source tree the markers that decide the program's root
+// (`nomi.toml`, `main.nomi`; analysis.ProjectRoot) are stat'ed too. Single files outside the trees are named on their own.
 // Each file is held by its size, times, inode and SHA-256. A tree with
 // NamedSources holds its `.nomi` files by presence alone, and the record
 // names the sources the build read on their own, with their text: an edit

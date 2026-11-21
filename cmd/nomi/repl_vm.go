@@ -559,7 +559,7 @@ func replDeclOf(n ast.Node, text string) (*replDecl, bool) {
 		d.key, d.recvType = replIfaceImplKey(t.Interface, t.Receiver)
 	case *ast.ImportStmt, *ast.ImportBlock:
 		d.key, d.isImport = "import "+flat, true
-	case *ast.ExternPackage, *ast.TestDecl, *ast.Decorator:
+	case *ast.TestDecl, *ast.Decorator:
 		d.key = "text " + flat
 	case *ast.EmbedDecl:
 		// The files it names are read from the working directory when its

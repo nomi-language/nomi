@@ -1206,13 +1206,6 @@ func (bl *irScalarBuilder) siblingCall(t *ast.Call, site fileSite) (ir.Temp, kin
 	}
 	// The sibling's signature, held where it was declared.
 	irHeldOperand(result, "a sibling function's result")
-	if site.host && !irHostFnHasVMBody(params, result) {
-		// irHostFnRetain builds no VM body for a Go-bound declaration that
-		// takes or returns a function, so the call would name a declaration
-		// no module holds.
-		bl.g.dc.note("a `go`-bound sibling declaration with no VM body")
-		return no()
-	}
 	names := make([]string, len(f.decl.Params))
 	for i, p := range f.decl.Params {
 		names[i] = p.Name

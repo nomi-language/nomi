@@ -10,13 +10,11 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/gotoolchain"
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch"
 	"github.com/nomi-language/nomi/internal/parser"
-	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -52,9 +50,9 @@ func takeFlag(cmd, flag string, args []string) ([]string, bool) {
 
 // enableDownloads lets this command download what a project needs: the Nomi
 // modules its nomi.toml names and theirs (internal/modfetch, run before the
-// front end reads the module cache), and the managed Go toolchain for Go
-// bindings. Offline, both refuse and name what is missing, and the go
-// command, for a wrapper build, is held to its cache with GOPROXY=off.
+// front end reads the module cache), and the managed Go toolchain a runner
+// build may need. Offline, both refuse and name what is missing, and the go
+// command a runner build runs is held to its cache with GOPROXY=off.
 func enableDownloads(offline bool, log io.Writer) {
 	gotoolchain.AllowDownload(log)
 	gotoolchain.SetOffline(offline)
@@ -79,35 +77,14 @@ func isTerminal(f *os.File) bool {
 	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
-const fetchUsage = "usage: nomi fetch [--offline] [--target <goos>/<goarch>]... [dir]"
+const fetchUsage = "usage: nomi fetch [--offline] [dir]"
 
 // runFetch is `nomi fetch`: everything the project needs, so that a later
 // `--offline` command succeeds. It downloads the modules the project needs
-// and writes nomi.lock, their versions and hashes, and, for a project with
-// Go bindings, the managed Go toolchain when there is no `go`, the compiler
-// module and the Go modules the bindings' wrapper builds with, and the
-// runner of each --target.
+// and writes nomi.lock, their versions and hashes.
 func runFetch(args []string, offline bool) error {
 	dir := "."
-	var targets []runners.Target
-	for i := 0; i < len(args); i++ {
-		arg := args[i]
-		value, isTarget := strings.CutPrefix(arg, "--target=")
-		if arg == "--target" {
-			if i+1 >= len(args) {
-				return fmt.Errorf("nomi fetch: --target needs <goos>/<goarch>\n%s", fetchUsage)
-			}
-			i++
-			value, isTarget = args[i], true
-		}
-		if isTarget {
-			goos, goarch, ok := strings.Cut(value, "/")
-			if !ok || goos == "" || goarch == "" {
-				return fmt.Errorf("nomi fetch: --target %q is not <goos>/<goarch>\n%s", value, fetchUsage)
-			}
-			targets = append(targets, runners.ResolveTarget(goos, goarch))
-			continue
-		}
+	for _, arg := range args {
 		if isFlag(arg) {
 			return unknownFlag("nomi fetch", arg, fetchUsage)
 		}
@@ -131,9 +108,6 @@ func runFetch(args []string, offline bool) error {
 				n++
 			}
 		}
-	}
-	if err := ffirun.Fetch(root, targets); err != nil {
-		return fmt.Errorf("nomi fetch: %w", err)
 	}
 	fmt.Printf("%d module%s in the module cache for %s\n", n, plural(n), vmDisplay(root))
 	return nil
@@ -275,11 +249,10 @@ func requiredModule(root, arg string) (modcache.Requirement, error) {
 
 // moduleUse answers where a Nomi file of the project at root uses the
 // dependency req, as "main.nomi:3 imports csvdata", or "" when none does:
-// an import whose first name is the dependency's name, or a `gopkg` of a Go
-// package in its module. Directories holding a nomi.toml of their own are
-// other modules and are not read.
+// an import whose first name is the dependency's name. Directories holding
+// a nomi.toml of their own are other modules and are not read.
 func moduleUse(root string, req modcache.Requirement) (string, error) {
-	name, path := req.Name, req.Module
+	name := req.Name
 	var uses []string
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -308,10 +281,6 @@ func moduleUse(root string, req modcache.Requirement) (string, error) {
 				imports = append(imports, n)
 			case *ast.ImportBlock:
 				imports = append(imports, n.Entries...)
-			case *ast.ExternPackage:
-				if path != "" && (n.ImportPath == path || strings.HasPrefix(n.ImportPath, path+"/")) {
-					uses = append(uses, fmt.Sprintf("%s:%d binds Go package %q from it", rel, n.Line, n.ImportPath))
-				}
 			}
 			for _, imp := range imports {
 				if len(imp.ModulePath) > 0 && ast.ImportNodeName(imp.ModulePath[0]) == name {

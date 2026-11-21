@@ -115,7 +115,7 @@
 // on, or reads from, something outside the machine: files, the network,
 // processes, output and input streams, the clock, entropy, environment
 // variables and arguments, tasks that outlive the call that starts them, a
-// nested program, and any Go binding. Each row that is not Pure says which
+// nested program. Each row that is not Pure says which
 // (World); a Held row is Inside. World decides what a target can run and
 // which runner a built program needs, not what a list names: every row
 // with a Class is Outside (TestEveryClassedRowIsOutside), and a row that is
@@ -176,8 +176,7 @@
 // The effects a program has are answered by vmhost.Program.EffectCalls:
 // each call a list names, whatever its World, is named by the std module
 // the program's or a dependency's own code called (`std::net` for
-// `net.dial`, which crosses through http's host functions), or `go:` and
-// the Go import path of a `go` binding, and charged to the module whose
+// `net.dial`, which crosses through http's host functions), and charged to the module whose
 // file holds that call.
 //
 // # A new Go-backed module
@@ -273,14 +272,9 @@
 //
 // # What would make the symbol derivable, and why it is not worth it
 //
-// Two things would: a `go alias.Symbol` selector back in the facade, or a
-// marker comment on each Go function naming its Nomi key. The first is the
-// arrangement this package deliberately avoids. A `gopkg` handle in a std
-// facade makes the module a discoverable co-located adapter again, and
-// every program importing it then needs `go` on PATH (internal/ffirun's
-// hostkeyword_toolchain_test.go). The second keeps `host fn` and the
-// toolchain-free path, but the derived symbol would be a string in a
-// comment: a Go rename invalidates it silently and nothing catches it,
+// One thing would: a marker comment on each Go function naming its Nomi
+// key. It keeps `host fn` and the toolchain-free path, but the derived
+// symbol would be a string in a comment: a Go rename invalidates it silently and nothing catches it,
 // which is the exact failure [Binding]'s Fn field exists to remove. So the
 // reason this table holds function values is also the reason the last
 // route to generating it is closed.

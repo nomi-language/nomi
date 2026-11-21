@@ -233,7 +233,7 @@ func siblingRunner(target Target, v Variant, haveSource bool) (string, error) {
 			if haveSource {
 				continue
 			}
-			return "", fmt.Errorf("ffirun: reading the %s at %s: %w", v.BinaryName(), bin, err)
+			return "", fmt.Errorf("reading the %s at %s: %w", v.BinaryName(), bin, err)
 		}
 		// A runner for another platform beside nomi is not this target's.
 		if id.GOOS != target.GOOS || id.GOARCH != target.GOARCH {
@@ -248,7 +248,7 @@ func siblingRunner(target Target, v Variant, haveSource bool) (string, error) {
 			if haveSource {
 				continue
 			}
-			return "", fmt.Errorf("ffirun: %w", err)
+			return "", fmt.Errorf("%w", err)
 		}
 		return bin, nil
 	}
@@ -261,14 +261,14 @@ func siblingRunner(target Target, v Variant, haveSource bool) (string, error) {
 func releaseRunner(target Target, v Variant, progress io.Writer) (string, error) {
 	version := ReleaseVersion
 	if version == "" {
-		return "", fmt.Errorf("ffirun: `nomi build` needs a nomi-vm for %s. None is installed beside this nomi, "+
+		return "", fmt.Errorf("`nomi build` needs a nomi-vm for %s. None is installed beside this nomi, "+
 			"it is a development build whose source tree is gone, so it has nothing to build one from, and it "+
 			"is not a release build, so there is no release to download one from. Install nomi from a release "+
 			"archive, which ships nomi-vm beside it, or with Go installed set "+compilerSourceEnv+
 			" to a checkout of the compiler", target)
 	}
 	if strings.ContainsAny(version, `/\`) || strings.Contains(version, "..") {
-		return "", fmt.Errorf("ffirun: release version %q cannot name a cache directory", version)
+		return "", fmt.Errorf("release version %q cannot name a cache directory", version)
 	}
 	root, err := cacheRoot()
 	if err != nil {
@@ -286,7 +286,7 @@ func releaseRunner(target Target, v Variant, progress io.Writer) (string, error)
 		// A damaged or foreign file where the download goes is replaced.
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", fmt.Errorf("ffirun: creating %s: %w", dir, err)
+		return "", fmt.Errorf("creating %s: %w", dir, err)
 	}
 	if err := downloadRunner(releaseBaseURL(), version, target, v, bin, progress); err != nil {
 		return "", err
@@ -297,7 +297,7 @@ func releaseRunner(target Target, v Variant, progress io.Writer) (string, error)
 	}
 	if err != nil {
 		_ = os.Remove(bin)
-		return "", fmt.Errorf("ffirun: the downloaded %s: %w", v.BinaryName(), err)
+		return "", fmt.Errorf("the downloaded %s: %w", v.BinaryName(), err)
 	}
 	return bin, nil
 }
@@ -346,7 +346,7 @@ func downloadRunner(base, version string, target Target, v Variant, dest string,
 			advice = fmt.Sprintf("The server responded, so check that %s is a published release with an "+
 				"archive for %s", version, target)
 		}
-		return fmt.Errorf("ffirun: no %s for %s is installed, and downloading it from the %s release failed: "+
+		return fmt.Errorf("no %s for %s is installed, and downloading it from the %s release failed: "+
 			"%s: %v. %s. %s, or unpack %s from %s yourself into %s",
 			v.BinaryName(), target, version, url, err, why, advice, v.BinaryName(), archiveURL, filepath.Dir(dest))
 	}
@@ -359,7 +359,7 @@ func downloadRunner(base, version string, target Target, v Variant, dest string,
 	}
 	want, ok := checksumFor(sums, archive)
 	if !ok {
-		return fmt.Errorf("ffirun: the %s release's checksum file %s lists no %s", version, sumsURL, archive)
+		return fmt.Errorf("the %s release's checksum file %s lists no %s", version, sumsURL, archive)
 	}
 	data, err := httpGet(archiveURL, maxArchiveBytes)
 	if err != nil {
@@ -367,7 +367,7 @@ func downloadRunner(base, version string, target Target, v Variant, dest string,
 	}
 	sum := sha256.Sum256(data)
 	if got := hex.EncodeToString(sum[:]); got != want {
-		return fmt.Errorf("ffirun: %s does not match the release's checksum file %s: the file says sha256 %s, "+
+		return fmt.Errorf("%s does not match the release's checksum file %s: the file says sha256 %s, "+
 			"the download is %s. Nothing was installed", archiveURL, sumsURL, want, got)
 	}
 	var runner []byte
@@ -380,7 +380,7 @@ func downloadRunner(base, version string, target Target, v Variant, dest string,
 		err = fmt.Errorf("the archive holds no %s", name)
 	}
 	if err != nil {
-		return fmt.Errorf("ffirun: reading %s: %w", archiveURL, err)
+		return fmt.Errorf("reading %s: %w", archiveURL, err)
 	}
 	if target.NeedsWasmExec() {
 		js, err := extractTarGz(data, WasmExecName)
@@ -388,7 +388,7 @@ func downloadRunner(base, version string, target Target, v Variant, dest string,
 			err = fmt.Errorf("the archive holds no %s", WasmExecName)
 		}
 		if err != nil {
-			return fmt.Errorf("ffirun: reading %s: %w", archiveURL, err)
+			return fmt.Errorf("reading %s: %w", archiveURL, err)
 		}
 		if err := writeFileAtomic(filepath.Join(filepath.Dir(dest), WasmExecName), js, 0o644); err != nil {
 			return err

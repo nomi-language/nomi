@@ -23,7 +23,7 @@ import (
 //
 // The handle's Go type is `rt.Regex`, because a value is stored in modules
 // that never call the adapter and rt is what every gen can name
-// (rt/regexhandle.go). `pub opaque type Regex go go_regex.Regex` parses to an
+// (rt/regexhandle.go). `pub host type Regex` parses to an
 // `*ast.ExternType`, so it is an stdHostSpecs row, as `Context`, `Dynamic` and
 // `Supervisor` are, and not an opaqueSpecs row.
 

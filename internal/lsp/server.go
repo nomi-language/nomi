@@ -290,9 +290,6 @@ func (s *Server) initialized(ctx *glsp.Context, params *protocol.InitializedPara
 						Watchers: []protocol.FileSystemWatcher{
 							{GlobPattern: "**/*.nomi"},
 							{GlobPattern: "**/*.toml"},
-							{GlobPattern: "**/*.go"},
-							{GlobPattern: "**/go.mod"},
-							{GlobPattern: "**/go.sum"},
 							{GlobPattern: "**/nomi.lock"},
 						},
 					},
@@ -541,10 +538,6 @@ func (s *Server) propagateAsync(uri string) {
 func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *protocol.DidChangeWatchedFilesParams) error {
 	for _, event := range params.Changes {
 		uri := string(event.URI)
-		if isFFIInputURI(uri) {
-			s.publishFFIInvalidation(ctx)
-			continue
-		}
 		// nomi.lock selects the versions of the modules nomi.toml names.
 		if isManifestURI(uri) || filepath.Base(uriToPath(uri)) == modcache.LockName {
 			s.manifestChanged(uri)
@@ -594,20 +587,6 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 
 func isNomiURI(uri string) bool {
 	return filepath.Ext(fileuri.ToPath(uri)) == ".nomi"
-}
-
-func isFFIInputURI(uri string) bool {
-	path := fileuri.ToPath(uri)
-	base := filepath.Base(path)
-	return filepath.Ext(path) == ".go" || base == "go.mod" || base == "go.sum"
-}
-
-func (s *Server) publishFFIInvalidation(ctx *glsp.Context) {
-	open, closed := s.docs.InvalidateFFIExterns()
-	s.queueClosedDiagnostics(closed...)
-	for _, doc := range open {
-		s.publish(ctx.Notify, doc.URI)
-	}
 }
 
 // propagateNewFile re-analyzes the open documents, any of which may import

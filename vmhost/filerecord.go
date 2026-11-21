@@ -337,7 +337,6 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	if err != nil {
 		return nil, false
 	}
-	fc.SourceBoundProvided = true
 	fe := frontend.New(fc)
 	sp, err := fe.StoredSource(c.path, frontend.Mode{Tests: rec.HasTests}, rec.AppTypes)
 	if err != nil || filepath.Clean(sp.Root) != filepath.Clean(rec.Root) {

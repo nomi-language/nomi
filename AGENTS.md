@@ -13,7 +13,7 @@ The canonical references:
 | [`docs/spec.md`](docs/spec.md) | The spec: what the language does. A feature there without a `Status: not yet implemented` callout works. |
 | [`docs/style.md`](docs/style.md) | How to write Nomi well (idiom, not semantics). |
 | [`docs/cheatsheet.md`](docs/cheatsheet.md) | The rules most often written wrong, with checked examples: the short form for a reader or a model. |
-| [`docs/tooling.md`](docs/tooling.md) | The `nomi` command and its flags, `nomi.toml`, modules and dependencies, the test runner, `nomi fmt`'s layout, builds, Go bindings, environment variables, editors and the debugger. |
+| [`docs/tooling.md`](docs/tooling.md) | The `nomi` command and its flags, `nomi.toml`, modules and dependencies, the test runner, `nomi fmt`'s layout, builds, the Go toolchain, environment variables, editors and the debugger. |
 | Package docs (`doc.go`) | How the implementation is built and why: each package's doc comment holds its design, the invariants it shares with other packages, and pointers to the harnesses that hold it. Read it (`go doc ./internal/<pkg>`, or the file) before working in a package. |
 | [`docs/feature-status.md`](docs/feature-status.md) | What is not built yet: aspirational spec sections, gaps in shipped features, tooling capabilities, known defects. |
 | [`docs/roadmap.md`](docs/roadmap.md) | Open big-ticket work and its order. Done items leave it. |
@@ -37,9 +37,9 @@ The repository root is the compiler's Go module,
 |---|---|
 | `cmd/` | Binaries: `nomi` (the CLI), `nomi-lsp`, `nomi-vm` (the VM binary: what `nomi build` appends a program to, and what runs a `.nomic` file), `nomi-vm-reactor` (the wasip1 reactor a program with an `export fn` is appended to; with none appended it loads a `.nomic` through `nomi_load`), `nomi-wasm` (the browser build), `nomi-docgen` (stdlib reference). |
 | `vmhost/` | The public embedding API. |
-| `vmrunner/` | What `nomi-vm` and a built executable run. Generated FFI runners import it. |
-| `hostadapt/` | Support package that generated FFI wrappers import. |
-| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `ffirun` (the Go FFI wrapper), `runners` (finding, downloading, building and caching the runners `nomi build` appends to), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `artifactcache` (what the compiler builds once and reads back: the std bundle), `std*` (Go-backed stdlib adapters), `websocket` (the WebSocket protocol under std/websocket), `mf2` (MessageFormat 2) and `catalog` (phrase catalogs), and the tooling behind them. |
+| `vmrunner/` | What `nomi-vm` and a built executable run. An embedder runs compiled programs with it. |
+| `hostadapt/` | Support package for host tables: std's generated adapters and an embedder's own functions. |
+| `internal/` | Everything else. Syntax: `lexer`, `parser`, `ast`, `token`, `strlit`. `analysis` (resolution and the type checker), `frontend` (the whole front end as one call), `dap` (`nomi dap`), `mcp` (`nomi mcp`, the compiler as Model Context Protocol tools), `irbuild` (IR builder), `ir` (IR, lint, image encoding), `vm` (bytecode VM), `lsp`, `format`, `runners` (finding, downloading, building and caching the runners `nomi build` appends to), `gotoolchain` (the `go` builds run, and the managed toolchain), `modcache` and `modfetch` (dependencies), `artifactcache` (what the compiler builds once and reads back: the std bundle), `std*` (Go-backed stdlib adapters), `websocket` (the WebSocket protocol under std/websocket), `mf2` (MessageFormat 2) and `catalog` (phrase catalogs), and the tooling behind them. |
 | `std/` | The standard library's `.nomi` sources, embedded into the binaries. A module that helps test another is nested in that module's directory: `std/fs/testing.nomi` is `std::fs::testing`. |
 | `lib/` | First-party Nomi modules outside std, each with its own `nomi.toml` and a `go.mod` that makes it a module of its own to Go's module proxy and leaves it out of the compiler module's zip (internal/modfetch package doc, "go.mod"): `lib/sql/sqlite` (the SQLite driver: SQLite compiled to WebAssembly in the module, run by std::wasm, its file layer in Nomi over std::fs), `lib/sql/postgres` (the Postgres driver, in Nomi over std::net and std::tls), `lib/sql/migrate` (migrations), `lib/sql/sqlkit` (checked SQL), `lib/sql/examples/shop`, `lib/markdown` (Markdown to std/html's `Html`, in Nomi), `lib/image` (decoding, resizing and encoding JPEG, PNG and WebP: C codecs compiled to WebAssembly in the module, run by std::wasm), `lib/jobs/postgres` (std/jobs's queue in a Postgres table), `lib/jobs/examples/notify`, `lib/storage/s3` (std/storage's backend for S3-protocol servers), `lib/storage/minio` (its tests against a MinIO server). The compiler's module neither contains nor requires them. |
 | `rt/` | The runtime library, `github.com/nomi-language/nomi/rt`. The VM runs over it and built executables link it. It may import only the standard library and `github.com/rivo/uniseg` (`TestRuntimeImportsOnlyItsAllowlist`). |
@@ -127,13 +127,13 @@ the same in the background. Details:
   `internal/collation` is a UCA collator over it. Details:
   [locale data](internal/cldrgen/doc.go),
   [collation](internal/collation/doc.go).
-- **Embedding, Go FFI and modules.** `vmhost` is the public Go API that the
-  CLI, REPL, tour wasm and FFI wrapper use. `internal/ffirun` builds a cached
-  Go wrapper for `go` bindings; `internal/modcache` and `internal/modfetch`
-  find the dependencies each `nomi.toml` names and fetch and lock them in
+- **Embedding and modules.** `vmhost` is the public Go API that the CLI,
+  REPL and tour wasm use, and through which a Go program hosts Nomi and
+  answers its `host fn` declarations from host tables. Nomi source binds
+  no Go code. `internal/modcache` and `internal/modfetch` find the
+  dependencies each `nomi.toml` names and fetch and lock them in
   `nomi.lock`, with no `go` command. Details:
   [embedding](vmhost/doc.go),
-  [Go FFI](internal/ffirun/doc.go),
   [modules](internal/modcache/doc.go).
 - **`nomi build` and the REPL.** `nomi build` appends a pruned IR image to
   `nomi-vm` or the wasip1 reactor, or writes a browser folder or a `.nomic`.
@@ -566,7 +566,7 @@ until you do).
 
 - A Go package goes under `internal/` unless code outside this module must
   import it. The public ones are `vmhost`, `vmrunner`, `hostadapt` and `std`:
-  embedders and generated FFI wrappers and runners import them.
+  embedders import them.
 - Type references in the AST are `TypeExpr` nodes, never a string plus
   position.
 - Syntax gets an AST node. Do not synthesize data in the analysis builder for
@@ -969,8 +969,8 @@ Rules enforced by something in the repository:
   to a directory of its own; a `nomi` a test starts keeps them under the
   directory the test binary chose. `NOMI_DEBUG_ARTIFACT_CACHE=1` says why a
   command read or kept nothing.
-- The build cache of runners and Go FFI wrappers (`internal/runners`)
-  refuses the real user cache under `go test`; set
+- The build cache of runners (`internal/runners`) refuses the real user
+  cache under `go test`; set
   `NOMI_FFIRUN_CACHE_ROOT`. The managed toolchain's cache refuses it too
   (`NOMI_TOOLCHAIN_ROOT`), and a module download refuses a `GOMODCACHE`
   the test did not set.

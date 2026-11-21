@@ -102,7 +102,7 @@ func (g *gen) irFileSlotDefaults(fd *ast.FuncDef, sig *fnSig) {
 // against `impl Box<T> { pub fn pad(label: String, width: NonNegativeInt =
 // 3) }`: the functions whose sites another file fills from accessors
 // (implMemberSite.accessorDefaults). A generic receiver's members, an
-// interface's impl functions and a Go-bound function build none.
+// interface's impl functions and a `host fn` build none.
 func (g *gen) irImplSlotDefaults(d *implDef, it *implItem) {
 	fd := it.decl
 	if g.irMod == nil || g.files == nil || d.iface != nil || d.ifaceName != "" || it.inherited ||

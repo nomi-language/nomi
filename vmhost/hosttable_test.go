@@ -405,9 +405,9 @@ func TestHosts_ContextHostsAreHeldToTheHostsList(t *testing.T) {
 }
 
 // A `host fn` in a file below the entry's directory is answered by the
-// table under `<file>.<name>`, the file's base name, and named
-// host:<file>.<name> in a host's list; the entry's own is answered by its
-// bare name.
+// table under `<path>.<name>`, the file's path within its module without
+// `.nomi`, and named host:<path>.<name> in a host's list; the entry's own
+// is answered by its bare name.
 func TestHosts_ASiblingFilesHostFnIsAnsweredByItsKey(t *testing.T) {
 	entry := writeHostProject(t, map[string]string{
 		"main.nomi": `import helpers::util
@@ -422,7 +422,7 @@ end
 	})
 	table := func(*hostadapt.Env) (map[string]hostadapt.Func, error) {
 		return map[string]hostadapt.Func{
-			"util.greet": func(_ *rt.Frame, args []rt.Value) (rt.Value, error) {
+			"helpers/util.greet": func(_ *rt.Frame, args []rt.Value) (rt.Value, error) {
 				return "hello, " + args[0].(string), nil
 			},
 			"stamp": func(_ *rt.Frame, args []rt.Value) (rt.Value, error) {
@@ -430,7 +430,7 @@ end
 			},
 		}, nil
 	}
-	p, err := vmhost.Load(entry, vmhost.WithHosts(table), vmhost.WithEffects("host:util.greet", "host:stamp"))
+	p, err := vmhost.Load(entry, vmhost.WithHosts(table), vmhost.WithEffects("host:helpers/util.greet", "host:stamp"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -440,8 +440,66 @@ end
 	}
 
 	ce := loadRefused(t, entry, vmhost.WithHosts(table), vmhost.WithEffects("host:stamp"))
-	if got, want := relativeFirstLine(ce, entry), "helpers/util.nomi:1:13: this program has the effect host:util.greet, and the host allows only host:stamp"; got != want {
+	if got, want := relativeFirstLine(ce, entry), "helpers/util.nomi:1:13: this program has the effect host:helpers/util.greet, and the host allows only host:stamp"; got != want {
 		t.Errorf("refusal:\n%s\nwant first line:\n%s", ce, want)
+	}
+}
+
+// Two files with one base name, a/util.nomi and b/util.nomi, each declare
+// `host fn greet`: their keys are a/util.greet and b/util.greet, so a table
+// answers each with its own function. A dependency's file is keyed under
+// the dependency's name in the program: lib/sub/thing.nomi of the
+// dependency lib is lib/sub/thing.ping.
+func TestHosts_FilesWithOneBaseNameHaveTheirOwnKeys(t *testing.T) {
+	dir := t.TempDir()
+	writeFiles(t, dir, map[string]string{
+		"app/nomi.toml": "[module]\nname = \"app\"\n\n[dependencies]\nlib = { dir = \"../lib\" }\n",
+		"app/main.nomi": `import
+    a::util as au
+    b::util as bu
+    lib::sub::thing
+end
+
+pub fn both(name: String) -> String
+    "${au.greet(name)} ${bu.greet(name)} ${thing.ping()}"
+end
+`,
+		"app/a/util.nomi":    "pub host fn greet(name: String) -> String\n",
+		"app/b/util.nomi":    "pub host fn greet(name: String) -> String\n",
+		"lib/nomi.toml":      "[module]\nname = \"lib\"\n",
+		"lib/sub/thing.nomi": "pub host fn ping() -> String\n",
+	})
+	answer := func(s string) hostadapt.Func {
+		return func(_ *rt.Frame, args []rt.Value) (rt.Value, error) {
+			if len(args) == 0 {
+				return s, nil
+			}
+			return s + args[0].(string), nil
+		}
+	}
+	table := func(*hostadapt.Env) (map[string]hostadapt.Func, error) {
+		return map[string]hostadapt.Func{
+			"a/util.greet":       answer("a:"),
+			"b/util.greet":       answer("b:"),
+			"lib/sub/thing.ping": answer("pong"),
+		}, nil
+	}
+	entry := filepath.Join(dir, "app", "main.nomi")
+	p, err := vmhost.Load(entry, vmhost.WithHosts(table))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := p.Call(context.Background(), "both", "Ada")
+	if err != nil || got != "a:Ada b:Ada pong" {
+		t.Fatalf("both(\"Ada\") = %v, %v; want each file's own function", got, err)
+	}
+
+	// A table keyed by the base name answers neither file.
+	_, err = vmhost.Load(entry, vmhost.WithHosts(func(*hostadapt.Env) (map[string]hostadapt.Func, error) {
+		return map[string]hostadapt.Func{"util.greet": answer("?"), "lib/sub/thing.ping": answer("pong")}, nil
+	}))
+	if err == nil || !strings.Contains(err.Error(), "a/util.greet") || !strings.Contains(err.Error(), "b/util.greet") {
+		t.Fatalf("a table keyed by the base name: %v; want both keys unanswered", err)
 	}
 }
 

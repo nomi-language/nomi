@@ -2303,25 +2303,6 @@
 17-typed-literals/without_slots_test.nomi:literal Date"2026-05-04" at 28:17 failure	ran
 17-typed-literals/without_slots_test.nomi:literal Date"2026-05-04" at 30:12 failure	ran
 17-typed-literals/without_slots_test.nomi:literal Date`2026-05-04` at 30:32 failure	ran
-18-ffi-and-dynamic/callback_ffi_app/ffi.nomi:apply_twice	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/callback_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/context_ffi_app/ffi.nomi:has_deadline	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/context_ffi_app/ffi.nomi:wait_for_cancel	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/context_ffi_app/main.nomi:Debug.inspect for Config	ran
-18-ffi-and-dynamic/context_ffi_app/main.nomi:boot	ran
-18-ffi-and-dynamic/context_ffi_app/main.nomi:boot failure	ran
-18-ffi-and-dynamic/context_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/duration_ffi_app/ffi.nomi:double	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/duration_ffi_app/ffi.nomi:timeout	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/duration_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:Debug.inspect for Box	ran
-18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:Debug.inspect for RawBox	ran
-18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:box_label	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:box_label_raw	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:echo_upper	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:make_box	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/inline_go_block_app/ffi.nomi:make_box_raw	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/inline_go_block_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
 18-ffi-and-dynamic/json_anon_struct_test.nomi:Debug.inspect for Pinned	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:Debug.inspect for User	ran
 18-ffi-and-dynamic/json_anon_struct_test.nomi:Equatable.equal for Pinned	ran
@@ -2405,17 +2386,6 @@
 18-ffi-and-dynamic/json_test.nomi:describe_root	ran
 18-ffi-and-dynamic/json_test.nomi:extract_first_tag	ran
 18-ffi-and-dynamic/json_test.nomi:sample_json	ran
-18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi:Debug.inspect for Box	ran
-18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi:Debug.inspect for RawBox	ran
-18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi:box_label	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi:box_label_raw	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi:echo_upper	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi:make_box	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/tagged_ffi_app/ffi.nomi:make_box_raw	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/tagged_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/time_ffi_app/ffi.nomi:created_at	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/time_ffi_app/ffi.nomi:plus_second	UNLINKED: a project Go binding this process does not link
-18-ffi-and-dynamic/time_ffi_app/main.nomi:main	UNLINKED: a project Go binding this process does not link
 19-locales/app_locale/app_locale_test.nomi:boot startup	ran
 19-locales/app_locale/app_locale_test.nomi:boot startup	ran
 19-locales/app_locale/app_locale_test.nomi:boot startup	ran

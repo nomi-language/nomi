@@ -101,7 +101,7 @@ func (g *gen) declNameOf(n ast.Node) (declName, bool) {
 		return declName{}, false
 	}
 	if fd, ok := n.(*ast.FuncDef); ok {
-		// A Go-bound `host fn` is lowered through a shell (hostShellOf).
+		// A user file's `host fn` is lowered through a shell (hostShellOf).
 		if ef, shell := hostExtOf(fd); shell {
 			n = ef
 		}

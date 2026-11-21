@@ -193,3 +193,19 @@ func plainFile(pkg string) string {
 func importingFile(pkg string) string {
 	return fmt.Sprintf("package %s\n\nimport _ %q\n", pkg, importPath)
 }
+
+// writeProject writes files under a fresh directory and answers it.
+func writeProject(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for name, body := range files {
+		full := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatalf("mkdir %s: %v", name, err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+	return root
+}

@@ -27,13 +27,11 @@
 // (ResolveCompilerSource, compilersource.go): the checkout this `nomi` was
 // built from; for a versioned `nomi` (main module version a tag, or a
 // pseudo-version from `go install ...@version`, no +dirty) that version,
-// which Go fetches; or the checkout NOMI_COMPILER_SOURCE names. The Go FFI
-// wrapper (internal/ffirun) links the compiler module from the same source.
+// which Go fetches; or the checkout NOMI_COMPILER_SOURCE names.
 //
 // # The cache
 //
-// Every cache directory, a runner's and a Go FFI wrapper's alike, is made
-// through CacheDirForKey under os.UserCacheDir()/nomi/builds/<hash>/, or
+// Every runner cache directory is made through CacheDirForKey under os.UserCacheDir()/nomi/builds/<hash>/, or
 // under NOMI_FFIRUN_CACHE_ROOT, which a test must set. A runner's vm.json
 // (Record) says which compiler, target and variant built it, and a runner
 // is reused only when every field matches (Cached). Each directory records

@@ -149,8 +149,7 @@
 // checked in its program whole.
 //
 //   - A record is written only for a program that reads no file of another
-//     module and has no Go bindings. Go-binding projects keep no program;
-//     each document is built alone (buildOpen).
+//     module.
 //   - A program that reports what only the whole check words (its impls'
 //     errors, a missing impl, a noun's or phrase's disagreement, a catalog
 //     nothing reads, any diagnostic beside an application type, a

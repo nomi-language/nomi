@@ -684,8 +684,8 @@ func (e *Entry) walked(path string) (entry, bool) {
 }
 
 // markers are the files above a tree whose presence decides a program's
-// root (analysis.ProjectRoot) or its Go module (internal/ffirun).
-var markers = []string{"nomi.toml", "main.nomi", "go.mod"}
+// root (analysis.ProjectRoot).
+var markers = []string{"nomi.toml", "main.nomi"}
 
 // scan walks t. An entry whose stat matches prev's, recorded at prevSnap,
 // and was not changed near it takes prev's hash; any other is hashed. An
@@ -784,7 +784,7 @@ func tracked(name string) bool {
 	switch {
 	case strings.HasSuffix(name, ".nomi"), strings.HasSuffix(name, ".toml"):
 		return true
-	case name == "go.mod", name == "go.sum", name == "nomi.lock":
+	case name == "go.mod", name == "nomi.lock":
 		return true
 	}
 	return false

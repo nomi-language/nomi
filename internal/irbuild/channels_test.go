@@ -59,7 +59,6 @@ func TestChannelSpecShapeChecksAreLoadBearing(t *testing.T) {
 		{"an inline bound the spec does not name", func(d *ast.ExternType) {
 			d.TypeParams = []ast.TypeParam{{Name: "T", Bounds: []ast.TypeExpr{&ast.SimpleType{Name: "Hashable"}}}}
 		}},
-		{"a foreign Go binding", func(d *ast.ExternType) { d.ForeignName = "chan.Sender" }},
 		{"a decorator that is not derive", func(d *ast.ExternType) {
 			d.Decorators = []ast.Decorator{{Name: "inline"}}
 		}},

@@ -77,7 +77,6 @@ func offeredAnalyzed(path, src string, a *analyzedlowering.Analyzed) bool {
 	if err != nil {
 		return true
 	}
-	fc.SourceBoundProvided = true
 	return analyzedProgram(path, src, a, fc) != nil
 }
 
@@ -96,7 +95,6 @@ func checkLoweringAnalyzed(ctx context.Context, path, src string, a *analyzedlow
 	if a != nil && a.Stored != nil {
 		return checkLoweringStored(ctx, cfg, path, src, a.Stored)
 	}
-	fc.SourceBoundProvided = true
 	prog := analyzedProgram(path, src, a, fc)
 	if prog == nil {
 		return found, false, nil

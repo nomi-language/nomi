@@ -136,7 +136,7 @@ func (t Target) String() string { return t.GOOS + "/" + t.GOARCH }
 // errNoSourceForCompilerRunner is a program importing std/compiler built by a
 // `nomi` with no compiler source: its runner links the front end, and
 // releases ship only the plain runner (see prebuilt.go for the sizes).
-var errNoSourceForCompilerRunner = fmt.Errorf("ffirun: this program imports std/compiler, whose hosts " +
+var errNoSourceForCompilerRunner = fmt.Errorf("this program imports std/compiler, whose hosts " +
 	"link the whole front end into its nomi-vm. Releases ship only the plain nomi-vm, so this one is " +
 	"built with `go build` from the compiler's own Go module, and this `nomi` is a development build " +
 	"whose source tree is gone. A release `nomi` builds it with Go installed; a development build needs " +
@@ -162,7 +162,7 @@ type Record struct {
 // no release ships.
 func Runner(target Target, v Variant, progress io.Writer) (string, error) {
 	if v.Reactor && (target.GOOS != "wasip1" || target.GOARCH != "wasm") {
-		return "", fmt.Errorf("ffirun: only wasip1/wasm has a reactor nomi-vm, not %s", target)
+		return "", fmt.Errorf("only wasip1/wasm has a reactor nomi-vm, not %s", target)
 	}
 	compiler := v.Compiler
 	nomiRoot := LocalCompilerRoot()
@@ -251,7 +251,7 @@ func (t Target) NeedsWasmExec() bool { return t.GOOS == "js" && t.GOARCH == "was
 func WasmExec(runner string) (string, error) {
 	path := filepath.Join(filepath.Dir(runner), WasmExecName)
 	if !fileExists(path) {
-		return "", fmt.Errorf("ffirun: the js/wasm nomi-vm at %s has no %s beside it, and it must come from the Go "+
+		return "", fmt.Errorf("the js/wasm nomi-vm at %s has no %s beside it, and it must come from the Go "+
 			"toolchain that built it. Delete that nomi-vm so `nomi build` fetches or builds it again",
 			runner, WasmExecName)
 	}
@@ -276,7 +276,7 @@ func CopyGorootWasmExec(findGo func() (string, error), dir, workDir string, env 
 	cmd.Env = env
 	out, err := cmd.Output()
 	if err != nil {
-		return fmt.Errorf("ffirun: go env GOROOT: %w", err)
+		return fmt.Errorf("go env GOROOT: %w", err)
 	}
 	goroot := strings.TrimSpace(string(out))
 	var data []byte
@@ -287,7 +287,7 @@ func CopyGorootWasmExec(findGo func() (string, error), dir, workDir string, env 
 		}
 	}
 	if err != nil {
-		return fmt.Errorf("ffirun: the Go toolchain at %s has no %s in lib/wasm: %w", goroot, WasmExecName, err)
+		return fmt.Errorf("the Go toolchain at %s has no %s in lib/wasm: %w", goroot, WasmExecName, err)
 	}
 	return writeFileAtomic(filepath.Join(dir, WasmExecName), data, 0o644)
 }
@@ -352,9 +352,7 @@ func WriteRecord[R any](dir string, rec R) error {
 	return os.Rename(tmp, filepath.Join(dir, "vm.json"))
 }
 
-// GoBuildFailure is a failed `go build` and what it printed: of a runner,
-// or of the Go FFI wrapper, which holds a program's Go bindings and the
-// adapters generated for them (internal/ffirun).
+// GoBuildFailure is a failed `go build` of a runner and what it printed.
 type GoBuildFailure struct {
 	Err    error
 	Output string
@@ -377,7 +375,7 @@ func GoBuildInto(findGo func() (string, error), dir, bin, workDir string, env, a
 	_ = os.Remove(filepath.Join(dir, "vm.json"))
 	tmp, err := os.CreateTemp(dir, runnerBinaryBaseName+".*.tmp")
 	if err != nil {
-		return fmt.Errorf("ffirun: creating runner temp file: %w", err)
+		return fmt.Errorf("creating runner temp file: %w", err)
 	}
 	tmpPath := tmp.Name()
 	_ = tmp.Close()
@@ -390,11 +388,11 @@ func GoBuildInto(findGo func() (string, error), dir, bin, workDir string, env, a
 		if failed != nil {
 			return &GoBuildFailure{Err: failed(err, out), Output: string(out)}
 		}
-		return &GoBuildFailure{Err: fmt.Errorf("ffirun: building nomi-vm: %w\n%s", err, strings.TrimRight(string(out), "\n")), Output: string(out)}
+		return &GoBuildFailure{Err: fmt.Errorf("building nomi-vm: %w\n%s", err, strings.TrimRight(string(out), "\n")), Output: string(out)}
 	}
 	if err := os.Rename(tmpPath, bin); err != nil {
 		_ = os.Remove(tmpPath)
-		return fmt.Errorf("ffirun: caching nomi-vm: %w", err)
+		return fmt.Errorf("caching nomi-vm: %w", err)
 	}
 	return nil
 }

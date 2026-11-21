@@ -1,8 +1,7 @@
 // Package stdtable is the stdlib's adapter table: internal/stdlibbindings'
 // rows paired with the std facades, as internal/hostgen generates
 // internal/stdlibadapters from them. It is its own package so internal/hostgen
-// does not import nomi/std, which imports the front end, which imports
-// internal/ffirun, which generates a project's adapters with internal/hostgen.
+// does not import nomi/std, which imports the front end.
 package stdtable
 
 import (

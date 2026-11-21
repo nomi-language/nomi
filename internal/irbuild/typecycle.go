@@ -207,7 +207,7 @@ func (r *typeRegistry) buildGroup(grp *typeGroup) {
 	}
 	grp.state = groupShells
 	for _, g := range gens {
-		g.collectHostPkgs()
+		g.collectHostTypes()
 		g.declareIfaces(g.nodes)
 		g.declareTypeShells(g.nodes)
 	}

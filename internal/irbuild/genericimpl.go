@@ -103,12 +103,6 @@ func (g *gen) collectGenericImpls(tpl *genericTemplate, nodes []ast.Node) (strin
 		if !isImpl || implReceiverBaseName(ib.Receiver) != tpl.nomi {
 			continue
 		}
-		if ib.Interface == nil && implAllHostBound(ib) {
-			// An inherent block of Go-bound functions only: none of them
-			// depends on T, so a call crosses to its Go function directly.
-			tpl.hostImpls = append(tpl.hostImpls, ib)
-			continue
-		}
 		it := &genericImplTemplate{decl: ib}
 		if !implWhereNamesTemplateParams(ib, tpl) {
 			// A constraint whose SUBJECT is not one of the template's own
@@ -119,19 +113,6 @@ func (g *gen) collectGenericImpls(tpl *genericTemplate, nodes []ast.Node) (strin
 		tpl.impls = append(tpl.impls, it)
 	}
 	return "", ""
-}
-
-// implAllHostBound reports whether every item of ib is a Go-bound function.
-func implAllHostBound(ib *ast.ImplBlock) bool {
-	if len(ib.Items) == 0 {
-		return false
-	}
-	for _, item := range ib.Items {
-		if ef, isExt := item.(*ast.ExternFunc); !isExt || !hostBoundImplFn(ef) {
-			return false
-		}
-	}
-	return true
 }
 
 // unboundTypeParams reports whether any of tps is a type parameter the builder
@@ -475,7 +456,7 @@ func (g *gen) templateCallInstance(og *gen, t *ast.Call, tpl *genericTemplate, m
 	var types []analysis.Type
 	for _, it := range tpl.impls {
 		for _, item := range it.decl.Items {
-			f, ok := implItemFunc(item)
+			f, ok := item.(*ast.FuncDef)
 			if !ok || f.Name != method {
 				continue
 			}
