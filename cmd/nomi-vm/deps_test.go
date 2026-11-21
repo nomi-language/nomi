@@ -49,9 +49,10 @@ func TestBrowserAndWASIVMsImportNoProcessOrTestServerCode(t *testing.T) {
 // adapters are stubs (internal/stdlibadapters/adapters_no*_gen.go). On
 // every target, since the point is the size of each runner. A change that
 // imports one of them into the VM another way puts them back in every
-// program, and fails here. Without the tags a native runner links wazero
-// and a wasip1 one does not, since no wasip1 runner has WebAssembly
-// modules.
+// program, and fails here. Without the tags a native runner links wazero;
+// a wasip1 one does not, since no wasip1 runner has WebAssembly modules,
+// and a js one does not, since std::wasm runs there on the host's own
+// engine.
 func TestLeanVMImportsNoFamilyCode(t *testing.T) {
 	const wazero = "github.com/tetratelabs/wazero"
 	deps := func(goos, goarch string, tags ...string) map[string]bool {
@@ -90,5 +91,8 @@ func TestLeanVMImportsNoFamilyCode(t *testing.T) {
 	}
 	if deps("wasip1", "wasm")[wazero] {
 		t.Error("wasip1/wasm without the tags: the VM imports wazero, which no wasip1 runner has")
+	}
+	if deps("js", "wasm")[wazero] {
+		t.Error("js/wasm without the tags: the VM imports wazero, where std::wasm runs on the host's engine (internal/stdwasm's engine_js.go)")
 	}
 }
