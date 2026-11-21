@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 90
-declared-cases 1267
+declared-cases 1274
 failing 0
 C actors
 E 0
@@ -297,8 +297,8 @@ T test result: ok. 14 passed, 0 failed
 T
 C code_points
 E 0
-N 12
-H fa2b4169234317486260d57a6be684f854d67fc396a1dc2c7b04e932cb63b479
+N 19
+H afbfcf2bd7f29b2dcb9db6697654b87256bff83ee52d56aab9cc11504725c14c
 T ok <root>/std/code_points.nomi :: impl / to_int //! test line 29
 T ok <root>/std/code_points.nomi :: impl / is_letter //! test lines 39-42
 T ok <root>/std/code_points.nomi :: impl / is_digit //! test lines 51-54
@@ -306,12 +306,19 @@ T ok <root>/std/code_points.nomi :: impl / to_digit //! test lines 64-67
 T ok <root>/std/code_points.nomi :: impl / is_whitespace //! test lines 78-81
 T ok <root>/std/code_points.nomi :: impl / is_upper //! test lines 89-92
 T ok <root>/std/code_points.nomi :: impl / is_lower //! test lines 100-103
-T ok <root>/std/code_points.nomi :: impl / to_string //! test line 114
-T ok <root>/std/code_points.nomi :: impl / inspect //! test line 121
-T ok <root>/std/code_points.nomi :: impl / next //! test lines 131-132
-T ok <root>/std/code_points.nomi :: impl / steps_between //! test line 151
-T ok <root>/std/code_points.nomi :: impl / step_by //! test line 168
-T test result: ok. 12 passed, 0 failed
+T ok <root>/std/code_points.nomi :: impl / is_title //! test lines 110-112
+T ok <root>/std/code_points.nomi :: impl / is_mark //! test lines 119-121
+T ok <root>/std/code_points.nomi :: impl / is_number //! test lines 129-134
+T ok <root>/std/code_points.nomi :: impl / is_punctuation //! test lines 142-145
+T ok <root>/std/code_points.nomi :: impl / is_symbol //! test lines 153-157
+T ok <root>/std/code_points.nomi :: impl / is_separator //! test lines 166-169
+T ok <root>/std/code_points.nomi :: impl / is_control //! test lines 177-180
+T ok <root>/std/code_points.nomi :: impl / to_string //! test line 191
+T ok <root>/std/code_points.nomi :: impl / inspect //! test line 198
+T ok <root>/std/code_points.nomi :: impl / next //! test lines 208-209
+T ok <root>/std/code_points.nomi :: impl / steps_between //! test line 228
+T ok <root>/std/code_points.nomi :: impl / step_by //! test line 245
+T test result: ok. 19 passed, 0 failed
 T
 C collation
 E 0

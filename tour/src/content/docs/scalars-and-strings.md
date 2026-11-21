@@ -308,10 +308,10 @@ dbg line 14:
 
 To classify a codepoint, ask `Codepoint`:
 [`is_letter`](/reference/code_points/#codepointis_letter),
-[`is_whitespace`](/reference/code_points/#codepointis_whitespace),
-[`is_upper`](/reference/code_points/#codepointis_upper) and
-[`is_lower`](/reference/code_points/#codepointis_lower) follow Unicode, so `é`
-and `ж` are letters. [`is_digit`](/reference/code_points/#codepointis_digit)
+[`is_punctuation`](/reference/code_points/#codepointis_punctuation),
+[`is_whitespace`](/reference/code_points/#codepointis_whitespace) and the
+other categories beside them follow Unicode, so `é` and `ж` are letters and
+`«` is punctuation. [`is_digit`](/reference/code_points/#codepointis_digit)
 and [`to_digit`](/reference/code_points/#codepointto_digit) accept only ASCII
 `0` to `9`, which is what a phone number or a checksum means.
 
