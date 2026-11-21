@@ -594,6 +594,11 @@ func (m *Machine) leaveViews(fr *frame, err error) error {
 			}
 		}
 		err = m.loop(fr, pc)
+		if err == errNeedsGuard {
+			// The caller went on to a tail call into a function with exit
+			// hooks, as exec's own loop can: it runs with them.
+			err = m.execGuarded(fr)
+		}
 	}
 	return err
 }
