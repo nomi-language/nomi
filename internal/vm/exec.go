@@ -1585,6 +1585,57 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			}
 			pc += 5 + 3*n
 
+		case opLoop:
+			// A function's tail call to itself (loop.go): the operands move
+			// into the parameters and the body starts again past the
+			// constants loaded at entry, in the same activation, as
+			// opTail's self call does. A test body's tail call calls, by
+			// the opTail after this.
+			if fr.testBody {
+				pc++
+				break
+			}
+			if m.fuel != nil {
+				if err = m.fuel.burn(fr, pc); err != nil {
+					goto failed
+				}
+			}
+			if fr.runtime.Stopping() {
+				if err = safePoint(fr.runtime); err != nil {
+					goto failed
+				}
+			}
+			lp := &c.loops[d]
+			if lp.moves != 0 {
+				fr.owned = handedOver(fr.owned, c.moves[lp.moves-1])
+			} else {
+				fr.owned = 0
+			}
+			if lp.cycles {
+				loopWords(w, stk.b[fr.wb:fr.wb+c.nW], lp.w)
+				loopRegs(s, lp.s)
+				loopRegs(r, lp.r)
+			} else {
+				// No move reads the scratch: each is a register's copy.
+				for _, mv := range lp.w {
+					x := w[mv.src]
+					w[mv.dst] = x
+					if x == rt.BigWord {
+						stk.b[fr.wb+int(mv.dst)] = stk.b[fr.wb+int(mv.src)]
+					}
+				}
+				for _, mv := range lp.s {
+					s[mv.dst] = s[mv.src]
+				}
+				for _, mv := range lp.r {
+					r[mv.dst] = r[mv.src]
+				}
+			}
+			if fr.trace != nil || fr.stages != nil {
+				fr.trace, fr.stages = nil, nil
+			}
+			pc = c.selfEntry
+
 		case opCall, opTail, opCallO, opTailO:
 			if m.fuel != nil {
 				if err = m.fuel.burn(fr, pc); err != nil {

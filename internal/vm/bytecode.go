@@ -137,6 +137,10 @@ const (
 	// (inplace.go): opCall and opTail, then the index of its moves.
 	opCallO // dstT | callee | n | args... | moves
 	opTailO // dstT | callee | n | args... | moves
+	// A function's tail call to itself as a jump (loop.go): the moves of
+	// its plan, then the body again. The opTail or opTailO after it is
+	// the call a test body makes instead.
+	opLoop // plan
 	// A list pattern's questions and reads, straight from the cells: the
 	// length test against a count (min 1: at least it), and the element at
 	// position i or the cells from i on (suffix 1).
@@ -232,6 +236,8 @@ type code struct {
 	// moves are, per opCallO and opTailO, the arguments it may hand its
 	// callee as owned.
 	moves [][]move
+	// loops are the plans of the self tail calls compiled to opLoop.
+	loops []loopPlan
 	// folds are the folds that may hand their accumulator to their
 	// callback as owned (inplace.go).
 	folds map[*ir.Iter]ir.Fold
@@ -1241,14 +1247,24 @@ func (cp *compiler) call(n *ir.Call) bool {
 		o = opTail
 	}
 	ms := cp.moves[n]
+	mv := -1
 	if len(ms) > 0 {
 		o += opCallO - opCall
+		cp.c.moves = append(cp.c.moves, movesOf(ms))
+		mv = len(cp.c.moves) - 1
+	}
+	if plan, ok := cp.loopPlanOf(n, callee, args); ok {
+		plan.moves = mv + 1
+		cp.c.loops = append(cp.c.loops, plan)
+		cp.emit(cp.op(opLoop, uint32(len(cp.c.loops)-1)))
+		// The tail call a test body makes instead, at the same site.
+		st := cp.c.sites[len(cp.c.sites)-1]
+		cp.at(st.pos, st.faults, st.handler)
 	}
 	cp.emit(cp.op(o, uint32(n.Dst())), idx, uint32(len(args)))
 	cp.emit(args...)
-	if len(ms) > 0 {
-		cp.c.moves = append(cp.c.moves, movesOf(ms))
-		cp.emit(uint32(len(cp.c.moves) - 1))
+	if mv >= 0 {
+		cp.emit(uint32(mv))
 	}
 	return true
 }
@@ -1546,7 +1562,7 @@ var opNames = [...]string{
 	opCall: "call", opTail: "tail", opJmp: "jmp", opBr: "br", opBrX: "brx",
 	opRet: "ret", opRetU: "retu", opRetCtl: "retctl", opIR: "ir", opHost: "host", opFail: "fail",
 	opHostM: "hostm", opTagIs: "tagis", opProjM: "projm", opTryM: "trym", opProjS: "projs", opRetP: "retp",
-	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!",
+	opBrCmpI: "brcmpi", opBrCmpF: "brcmpf", opUpdateIn: "update!", opCallO: "call!", opTailO: "tail!", opLoop: "loop",
 	opMatchL: "matchl", opProjL: "projl", opCallV: "callv",
 	opStmt: "stmt", opPC: "pc", opTap: "tap", opEnter: "enter", opInline: "inline", opLeave: "leave", opTailV: "tailv", opSwitch: "switch",
 }
@@ -1578,6 +1594,8 @@ func (c *code) String() string {
 			fmt.Fprintf(&b, "  ; %s", c.hostCalls[ins>>8].call)
 		case opCallV:
 			fmt.Fprintf(&b, "  ; %s", c.vcalls[ins>>8].call)
+		case opLoop:
+			fmt.Fprintf(&b, "  ; %s", c.loops[ins>>8])
 		case opInline, opSwitch:
 			v := c.views[ins>>8]
 			fmt.Fprintf(&b, "  ; %s = %s, compiled in\n", v.dst, v.fn.Name())

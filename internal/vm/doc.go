@@ -92,12 +92,26 @@
 // per iteration is the instructions of the body plus the tail call. Three
 // things keep that to the body's work:
 //
-//   - A function's tail call to itself (selfTail, exec.go) keeps its window
-//     and moves the operands into the parameters; it neither clears nor
-//     resizes the window and looks nothing up, however many operands it
-//     moves and whether or not one is a big Int. A function with pending
-//     deferred calls, a boot, a test body and a debug machine take the
-//     general transfer.
+//   - A function's direct tail call to itself is a jump, `opLoop`
+//     (loop.go): the compiler works out the moves that put the operands
+//     into the parameters, per bank, ordered so that no move overwrites a
+//     register a later one reads (a cycle, such as a swap, goes through one
+//     scratch register), and drops each operand already in its parameter's
+//     register. The jump runs those moves and starts the body again past
+//     the constants loaded at entry, in the same activation: no window
+//     work, no lookup of the callee, no depth. It burns the fuel a limit
+//     watches and checks the stopping frame as a call does, so a spinning
+//     loop stays stoppable and a stopped case shows the stack the tail
+//     call would, and it sets the activation's ownership mask from the
+//     call's moves as opTailO does, so an update round the loop is written
+//     in place as before. A function that registers deferred calls (which
+//     run at each transfer) or is a boot keeps opTail, whose own self call
+//     (selfTail, exec.go) keeps the window too; so does a debug or
+//     profiling machine, whose stops and samples are then per call as
+//     written. A test body's tail call calls, through the opTail compiled
+//     after each opLoop. NoLoopJumpEnv and WithoutLoopJumps turn the jumps
+//     off on any machine. Machine.Redirect reaches a loop at its next call:
+//     a jump stays in the activation that made it.
 //   - A scalar or string constant whose register nothing else writes is
 //     loaded once at entry (consthoist.go), and the self tail call restarts
 //     past the loads.
@@ -106,7 +120,8 @@
 //     jump to a chain of jumps ending in a return is the return.
 //
 // TestDispatch_ATailRecursiveLoopIsItsWork holds mandelbrot's escape loop to
-// twelve instructions an iteration.
+// twelve instructions an iteration, and TestLoop_* hold each loop compiled
+// to a jump to the run of the same program with opTail.
 //
 // # Constructions and crossings off the boxed path
 //
