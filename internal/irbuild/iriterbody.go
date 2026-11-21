@@ -838,7 +838,7 @@ func (bl *irScalarBuilder) kindComparator(k kind) comparatorPick {
 // file's), to a std instance's or std's retained body, a forwarding body
 // around std's host, or for a tuple its lexicographic compare.
 func (bl *irScalarBuilder) comparatorOperand(at ast.Node, elem kind, elemType analysis.Type, p comparatorPick) ir.Temp {
-	bl.noteComparator(at, elemType)
+	bl.noteElemImpl(at, "a comparator", elemType, 0)
 	if p.tuple {
 		return bl.tupleComparator(at, elem, elemType)
 	}

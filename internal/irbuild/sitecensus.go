@@ -6,7 +6,7 @@ import (
 )
 
 // siteCensus counts, while a test has it open, the distinct source sites
-// of each class a verifier finds (noteUnreadOperator, noteComparator, verifyExprKind, noteDebugImpl, noteIrrefutable,
+// of each class a verifier finds (noteUnreadOperator, noteElemImpl, verifyExprKind, noteDebugImpl, noteIrrefutable,
 // noteCallRoute). Only a program's lowering is counted (a gen with a std
 // instance table, not std's own:
 // stdInstances.stdOwn): std's lowerings run once a process, or not at all
@@ -25,7 +25,7 @@ type siteCensus struct {
 
 var (
 	operatorCensus    siteCensus
-	comparatorCensus  siteCensus
+	elemImplCensus    siteCensus
 	exprKindCensus    siteCensus
 	stdExprKindCensus = siteCensus{std: true}
 	debugImplCensus   siteCensus
