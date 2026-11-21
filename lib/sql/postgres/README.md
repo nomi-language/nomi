@@ -6,7 +6,7 @@ client: a program that uses it needs no C compiler and no `libpq`.
 `postgres.pool(url)` returns a `Conn`, std/sql's interface, so code
 written against `Conn` runs on it unchanged.
 
-```
+```sh
 nomi add github.com/nomi-language/nomi/lib/sql/postgres
 ```
 
@@ -160,7 +160,7 @@ list of ids, and an array column reads as a `List<T>`
 
 ## Tests
 
-```
+```sh
 nomi test lib/sql/postgres
 go test -C lib/sql/postgres ./...
 ```

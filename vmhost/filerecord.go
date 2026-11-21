@@ -17,14 +17,19 @@ package vmhost
 // ChangedSources), relink checks and lowers just the files the edit
 // reaches:
 //
+//   - each changed file must be one of the program's, which are the only
+//     sources whose text the record holds (sourceTree);
 //   - each changed or added file's new interface is extracted, and the
 //     program's files, the entry and what it imports, must be the kept ones
-//     less the removed with the added;
+//     less the removed with the added: an added file no file imports is a
+//     miss, since a fresh load may read it through an import that named a
+//     directory;
 //   - the files checked again are the changed and added ones, those that
 //     import a file whose interface changed, and those that can see an
-//     impl that came, went or changed (the relevant impl set); an edit that
-//     reaches more than maxRelowered files and a quarter of the program is
-//     a miss;
+//     impl that came, went or changed (the relevant impl set); none, when
+//     only sources the program does not load went, is a miss, and so is an
+//     edit that reaches more than maxRelowered files and a quarter of the
+//     program;
 //   - each is checked against the interfaces of the files it reads
 //     (analysis.NewStoredInterfaces), with no diagnostic, its own or one
 //     its build works out about the program's impls (a duplicate impl
@@ -70,6 +75,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"sort"
 	"strings"
@@ -80,6 +86,7 @@ import (
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/progcache"
+	"github.com/nomi-language/nomi/internal/vm"
 )
 
 // filesKind names the record of a program's files beside its load record.
@@ -258,8 +265,14 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	}
 	why := ""
 	defer func() {
+		// A panic here is a bug in Nomi. The command checks the whole
+		// program instead, which answers as it would with no cache, and
+		// says so on stderr, which the cache's harness compares with a
+		// command's that keeps nothing (cmd/nomi's artifact_cache_test.go).
 		if r := recover(); r != nil {
 			p, ok, why = nil, false, "a panic relinking"
+			fmt.Fprintf(os.Stderr, "nomi: relinking %s from its file records failed, so the whole program is checked: %s\n", c.path, vm.InternalErrorText(r))
+			c.files.Logf("the panic's stack:\n%s", debug.Stack())
 		}
 		if !ok && why != "" {
 			c.files.Logf("not relinked: %s", why)
@@ -279,18 +292,24 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	for key, f := range rec.Files {
 		byPath[f.Iface.Path] = key
 	}
-	// The program's files whose texts changed, and those removed. A source
-	// that is not one of them changes the program only if a changed file
-	// now imports it.
+	// The program's files whose texts changed, and those removed: the
+	// record holds the text of the program's own sources and of no other
+	// (sourceTree), so any other file whose text changed is not a source.
+	// A source that is not one of the program's and went changes nothing a
+	// clean program reads; one that came changes the program only if a
+	// changed file now imports it (below).
 	var changedKeys, removedKeys, addedKeys []string
 	for _, path := range changed {
-		if key, ok := byPath[path]; ok {
-			if rec.Files[key].Keyword {
-				why = path + " declares keyword declarations"
-				return nil, false
-			}
-			changedKeys = append(changedKeys, key)
+		key, ok := byPath[path]
+		if !ok {
+			why = path + " changed, and is not one of the program's sources"
+			return nil, false
 		}
+		if rec.Files[key].Keyword {
+			why = path + " declares keyword declarations"
+			return nil, false
+		}
+		changedKeys = append(changedKeys, key)
 	}
 	for _, path := range removed {
 		if key, ok := byPath[path]; ok {
@@ -298,13 +317,11 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		}
 	}
 	addedPaths := map[string]string{}
-	for _, path := range append(append([]string(nil), added...), changed...) {
-		if _, ok := byPath[path]; ok {
-			continue
-		}
+	for _, path := range added {
 		rel, err := filepath.Rel(rec.Root, path)
 		if err != nil || strings.HasPrefix(rel, "..") {
-			continue
+			why = path + " came outside the program's root"
+			return nil, false
 		}
 		key := strings.TrimSuffix(filepath.ToSlash(rel), ".nomi")
 		addedPaths[key] = path
@@ -384,15 +401,18 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 		ifaceChanged[key] = true
 	}
 	// The program's files now: the entry and what it imports. They must be
-	// the kept ones less the removed, with the added that are imported.
+	// the kept ones less the removed, with the added. A file that came and
+	// that no file imports may still be one a fresh load reads: an import
+	// that named a directory names it once it is there (spec §14 *Directory
+	// imports*), and a kept interface's imports name only the files that
+	// were there.
 	reach := pi.ImportClosure(entryKey)
 	for _, key := range addedKeys {
 		if !reach[key] {
-			pi.RemoveFile(key)
-			delete(ifaceChanged, key)
+			why = addedPaths[key] + " came, and no file of the program imports it"
+			return nil, false
 		}
 	}
-	addedKeys = slices.DeleteFunc(addedKeys, func(k string) bool { return !reach[k] })
 	want := map[string]bool{}
 	for key := range rec.Files {
 		want[key] = true
@@ -453,6 +473,12 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 				}
 			}
 		}
+	}
+	// Only sources the program does not load went: a relink has no file
+	// to check and lower again, and links nothing.
+	if len(recheck) == 0 {
+		why = "no file of the program changed"
+		return nil, false
 	}
 	supply := rec.Supply
 	if implsChanged {
@@ -658,7 +684,16 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	relinks.Add(1)
 	c.files.Logf("relinked %d of %d files", len(keys), len(newRec.Files))
 	newRec.Kept = kept.Encode()
+	// The record names the program's sources on their own (sourceTree):
+	// the added ones join them and the removed ones leave.
 	trees, files := c.files.Inputs()
+	for _, key := range removedKeys {
+		files = slices.DeleteFunc(files, func(f string) bool { return f == rec.Files[key].Iface.Path })
+	}
+	for _, key := range addedKeys {
+		files = append(files, addedPaths[key])
+	}
+	p.recordTrees, p.recordFiles = trees, files
 	if cfg.cacheable() {
 		a := artifact{entry: c.path, root: rec.Root, hasTests: rec.HasTests, advice: advice}
 		a.phrases, a.nouns = p.phraseTables()

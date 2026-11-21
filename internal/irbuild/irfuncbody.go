@@ -1672,7 +1672,7 @@ func (bl *irScalarBuilder) debugOver(at ast.Node, src ir.Temp, k kind, vt analys
 	}
 	defer bl.g.carryCall(call, bl.g.stdIfaceCallRecord(stdDebug, "inspect", 1, vt))()
 	args := irQualArgs{temps: []ir.Temp{src}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
-	if v, rk, _, ok := bl.synthDebugRender(call, args, "Debug", "inspect"); ok {
+	if v, rk, _, by := bl.synthDebugRender(call, args, "Debug", "inspect"); by != "" {
 		return v, rk == kindString
 	}
 	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Debug", "inspect", vt); handled {

@@ -29,7 +29,7 @@ make deploy-tour
 
 The deployable static site is written to:
 
-```txt
+```text
 tour/dist
 ```
 
@@ -127,7 +127,7 @@ Chrome tests skip without Chrome or the staged `public/nomi/`).
 ## Cloudflare Pages
 
 Cloudflare Pages settings:
-```txt
+```text
 Framework preset: None
 Build command: make deploy-tour
 Build output directory: tour/dist
@@ -136,7 +136,7 @@ Root directory: /
 
 Environment variables:
 
-```txt
+```text
 NODE_VERSION=22
 GO_VERSION=1.27.0
 ```
@@ -156,7 +156,7 @@ both the Go module at the root and the Astro site under `tour/`.
 only a build warning when `site` is unset, and the sitemap's URLs use it. Set
 the variable only to build for another origin:
 
-```txt
+```text
 SITE_URL=https://example.org
 ```
 

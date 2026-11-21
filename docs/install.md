@@ -13,17 +13,17 @@ You need git and Go 1.21 or newer. If your Go is older than the version Nomi
 builds with, the first build downloads that version for you, unless you have
 set `GOTOOLCHAIN=local`.
 
-```sh
-git clone https://github.com/nomi-language/nomi.git
-go install -C nomi ./cmd/nomi ./cmd/nomi-lsp
-nomi --version
+```console
+$ git clone https://github.com/nomi-language/nomi.git
+$ go install -C nomi ./cmd/nomi ./cmd/nomi-lsp
+$ nomi --version
 ```
 
 On a Mac with Xcode's command line tools, `nomi` starts about 1 ms faster
 linked by the system linker, which `make build` and `make dev-editors` do:
 
-```sh
-CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi ./cmd/nomi-lsp
+```console
+$ CGO_ENABLED=1 go install -C nomi -ldflags=-linkmode=external ./cmd/nomi ./cmd/nomi-lsp
 ```
 
 `go install` writes `nomi` and `nomi-lsp` to `$(go env GOPATH)/bin`, usually
@@ -33,7 +33,7 @@ editor needs from the install (Neovim also needs the nvim-dap plugin to
 debug). A source build's `nomi --version` prints
 the commit, with `-dirty` appended when the checkout had uncommitted changes:
 
-```
+```console
 nomi 0123456789ab (go1.27.0 darwin/arm64)
 ```
 
@@ -49,8 +49,8 @@ compiler changes on a project without reinstalling.
 
 With Go 1.21 or newer, install without cloning:
 
-```sh
-go install github.com/nomi-language/nomi/cmd/nomi@latest github.com/nomi-language/nomi/cmd/nomi-lsp@latest
+```console
+$ go install github.com/nomi-language/nomi/cmd/nomi@latest github.com/nomi-language/nomi/cmd/nomi-lsp@latest
 ```
 
 With no tagged versions, `@latest` is the newest commit on `main`; `@<commit>`

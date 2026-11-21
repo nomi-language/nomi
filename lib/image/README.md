@@ -6,7 +6,7 @@ and [golang.org/x/image](https://pkg.go.dev/golang.org/x/image).
 `Image.fit` scales one down into a box, and `Image.encode_jpeg` and
 `Image.encode_png` write it back out.
 
-```
+```sh
 nomi add github.com/nomi-language/nomi/lib/image
 ```
 

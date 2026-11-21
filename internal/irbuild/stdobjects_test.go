@@ -10,67 +10,6 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// TestStdObjects_LinkAsTheSharedLowering holds the shared stdlib, the
-// modules lowered once per process and kept in the std bundle, to linking
-// by name. Its input is every shared module as the bundle holds it, the
-// whole stdlib (readSharedSection), where a process holds only the modules
-// its programs reach. ir.CheckLinkage must find nothing: no symbol two
-// modules name lacks a linkage name, and no linkage name has two bodies.
-// Each module is then encoded on its own (ir.EncodeObject) and decoded with
-// one ir.Linker, and the linked modules written as one image must be the
-// bundle's modules written so, byte for byte. So no function is dropped as
-// defined twice, no
-// symbol is split into a copy per module, and every function the stdlib
-// index names by its module and place (a stdFunc's irBody and slots, a
-// stdOnce's cell) is at that place in the linked modules.
-//
-// There is no known-gaps list: every shared module links apart, so a
-// failure here is a new gap. Command:
-//
-//	go test ./internal/irbuild -run '^TestStdObjects_' -count=1
-//
-// TestStdObjects_ProgramsLinkAsTheirWholeLowering holds programs linked
-// with these modules the same way.
-func TestStdObjects_LinkAsTheSharedLowering(t *testing.T) {
-	stdlibFirstLowering()
-	recs, err := readSharedSection(stdBundleState.shared)
-	if err != nil {
-		t.Fatalf("this process's std bundle does not decode: %v", err)
-	}
-	var mods []*ir.Module
-	for _, rec := range recs {
-		if rec.mod != nil {
-			mods = append(mods, rec.mod)
-		}
-	}
-	if len(mods) < 20 {
-		t.Fatalf("the bundle holds %d shared modules with IR, so the comparison compares little", len(mods))
-	}
-	if err := ir.CheckLinkage(mods, nil); err != nil {
-		t.Fatalf("the shared stdlib's modules do not link apart: %v", err)
-	}
-	l := ir.NewLinker()
-	linked := make([]*ir.Module, len(mods))
-	for i, m := range mods {
-		data, err := ir.EncodeObject(m)
-		if err != nil {
-			t.Fatalf("%s does not encode as an object: %v", m.Name(), err)
-		}
-		im, err := l.Decode(data)
-		if err != nil {
-			t.Fatalf("%s's object does not decode: %v", m.Name(), err)
-		}
-		linked[i] = im.Modules[0]
-	}
-	if diffs := newFuncObjects().linkedDifferences(mods, linked); len(diffs) > 0 {
-		t.Errorf("the shared stdlib linked by name differs from its lowering:\n%s", strings.Join(diffs, "\n"))
-	}
-	if got, want := stdModulesImage(t, linked), stdModulesImage(t, mods); !bytes.Equal(got, want) {
-		t.Errorf("the shared stdlib linked by name is not its lowering as one image (%d bytes against %d)", len(got), len(want))
-	}
-	t.Logf("the %d shared std modules with IR (of %d shared modules) link apart as their lowering", len(mods), len(recs))
-}
-
 // TestStdObjects_ProgramsLinkAsTheirWholeLowering lowers programs whole and
 // links them through objects as the object harness does
 // (relinkThroughObjects: each of the program's modules, each shared std
@@ -89,6 +28,11 @@ func TestStdObjects_LinkAsTheSharedLowering(t *testing.T) {
 // and `make check-full`'s objects-irbuild step runs every irbuild.expect
 // program so. There is no known-gaps list. Under NOMI_LINK_OBJECTS=1 every
 // lowering is already linked, so there is no whole one and the test skips.
+//
+// The shared std modules a program links are objects linked by name before
+// the program lowers: the std bundle holds each as an object, and a process
+// decodes them with one ir.Linker (stdbundle.go), which
+// TestStdBundle_DecodesToTheLowering holds to the lowering byte for byte.
 func TestStdObjects_ProgramsLinkAsTheirWholeLowering(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lowers every irbuild.expect program; -short")

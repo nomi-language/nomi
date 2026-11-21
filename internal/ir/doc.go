@@ -181,8 +181,12 @@
 // encoded alone ([EncodeObject]) is an object: a [Linker] resolves every
 // linkage name to one symbol across the objects it decodes, linking a name
 // two objects define once when the bodies encode identically, and hands
-// the VM ordinary modules. [CheckLinkage] reports a symbol two modules name
-// with no linkage name, and two symbols sharing one with different code.
+// the VM ordinary modules. A linker over another ([NewLinkerOver]) links
+// against what that one linked and writes nothing into it: internal/irbuild
+// decodes the stdlib's objects once per process and the std modules
+// declared with each program over them. [CheckLinkage] reports a symbol
+// two modules name with no linkage name, and two symbols sharing one with
+// different code.
 // [Parts] encodes each function and cell of a module on its own, so two
 // lowerings of one module compare part by part. link.go's file comment
 // has the rules. TestLink_* hold the linker's rules, and

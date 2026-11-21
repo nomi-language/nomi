@@ -96,8 +96,8 @@ pre.nomi-tour {
   line-height: 1.5;
   white-space: pre;
 }
-/* Every other fenced block (```text output, error messages) scrolls inside
-   its box like the highlighted ones, rather than spilling past its border. */
+/* A fence the renderer has no form for (rehype-shiki.mjs) scrolls inside
+   its box like the others, rather than spilling past its border. */
 .sl-markdown-content pre:not(.nomi-tour) {
   max-width: 100%;
   overflow-x: auto;
@@ -208,6 +208,9 @@ pre.nomi-tour {
 }
 .sl-markdown-content .nomi-filetree li:last-child::after { display: none; }
 .nomi-filetree .tree-dir { font-weight: 600; }
+/* A note after an entry's name; its left margin puts every note of a
+   tree in one column (treeBlock in rehype-shiki.mjs). */
+.nomi-filetree .tree-note { color: var(--tok-comment); }
 .nomi-code-gomod .tok-kw { color: var(--tok-kw); }
 .nomi-code-gomod .tok-num { color: var(--tok-num); }
 .nomi-code-gomod .tok-comment { color: var(--tok-comment); }

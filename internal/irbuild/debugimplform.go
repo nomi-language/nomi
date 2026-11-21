@@ -11,9 +11,10 @@ import (
 // debugBody is a Debug body a renderer names for a nested part: its
 // symbol, nil for none, and whether the front end synthesized it (a derive
 // or the universal Debug). structural says the checker's record answers
-// structurally, as it does for a type declared in a body, which no impl
-// can name: the builder writes that type's universal Debug itself
-// (blocklocaltype.go), so no record names it.
+// structurally, as it does for a type declared in a body: the front end
+// writes and checks that type's universal Debug in its block
+// (analysis.FileBodies.BlockDebug), where no impl block holds it, so no
+// record names it and the type's kind finds it (blocklocaltype.go).
 type debugBody struct {
 	sym        *ir.Symbol
 	synth      bool
@@ -60,7 +61,7 @@ const (
 	// where the renderer names its body.
 	debugImplNoType debugImplClass = "no checker type"
 	// debugImplBodyLocal: by the part's kind, a type declared in a body,
-	// whose universal Debug the builder writes and no record names.
+	// whose universal Debug is written in its block and no record names.
 	debugImplBodyLocal debugImplClass = "a type declared in a body"
 	// debugImplExistential: every implementor of the interface a held
 	// value may be (existentialDebugImpls), an index query over the
