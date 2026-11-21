@@ -47,7 +47,6 @@ var (
 		"Param":              9,
 		"PatternDestructure": 1,
 		"Placeholder":        1,
-		"SimpleType":         1,
 		"Span":               3,
 		"StringText":         3,
 		"StructFieldVal":     2,

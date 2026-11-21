@@ -85,25 +85,52 @@ func (fa *FileAnalysis) blockImplOf(t Type, iface string) *ast.ImplBlock {
 	return nil
 }
 
-// writtenOverSynthesized is blocks with the synthesized ones left out when
-// a written one is among them. A hand-written `impl Debug` ranks above a
-// derived or synthesized one (spec §12): the declaring file's universal
-// `impl Debug for Box` yields to the `impl Debug for Box` another file of
-// the program writes.
+// writtenOverSynthesized is blocks with those of the best ImplPrecedence
+// alone: the declaring file's universal `impl Debug for Box` yields to the
+// `impl Debug for Box` another file of the program writes, and to a REPL
+// input's `derive Debug for Box` for a type an earlier input declared.
 func writtenOverSynthesized(blocks []*ImplTypeArgs) []*ImplTypeArgs {
 	if len(blocks) < 2 {
 		return blocks
 	}
-	var written []*ImplTypeArgs
+	best := implUniversal
 	for _, b := range blocks {
-		if !IsSynthesizedLine(b.Block.Line) {
-			written = append(written, b)
+		best = min(best, ImplPrecedence(b.Block))
+	}
+	var out []*ImplTypeArgs
+	for _, b := range blocks {
+		if ImplPrecedence(b.Block) == best {
+			out = append(out, b)
 		}
 	}
-	if len(written) == 0 {
-		return blocks
+	return out
+}
+
+// The ranks of ImplPrecedence, best first.
+const (
+	implWritten = iota
+	implDerived
+	implUniversal
+)
+
+// ImplPrecedence ranks b among the impl blocks of one interface for one
+// type, best (lowest) first: a hand-written block above a derived one
+// (spec §12), and a derived one above the universal Debug the front end
+// synthesizes for every type (every function ast.FuncDef.AutoSynth).
+func ImplPrecedence(b *ast.ImplBlock) int {
+	if !IsSynthesizedLine(b.Line) {
+		return implWritten
 	}
-	return written
+	fns := implBlockFuncDefs(b)
+	for _, fn := range fns {
+		if !fn.AutoSynth {
+			return implDerived
+		}
+	}
+	if len(fns) == 0 {
+		return implDerived
+	}
+	return implUniversal
 }
 
 // ImplBlockArgsAt is the type each of impl block ib's type parameters
