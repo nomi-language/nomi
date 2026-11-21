@@ -28,8 +28,9 @@ import (
 //   - every corpus and tour record that is not a test report, run as
 //     vmRun runs it (boot, then main), against the walk from main, its
 //     failure renderer and the boot (vm.MainRoots);
-//   - every corpus, failure and tour record that is a test report, and
-//     every std module's attached tests, each case run on its own
+//   - every corpus, failure and tour record that is a test report (a tour
+//     block's every file that declares tests, reportFiles), and every std
+//     module's attached tests, each case run on its own
 //     (Machine.RunCases), against the walk from that case and its group's
 //     boot and startup: the walk `nomi test` checks a case with before it
 //     runs it. A case whose walk reaches a body that was not retained is
@@ -76,14 +77,20 @@ func TestReach_EveryEnteredFunctionIsReached(t *testing.T) {
 			if !ok {
 				continue
 			}
-			prog, res, mod, reason := vmLowerTests(path)
-			if reason != "" {
-				s.refuse(reason)
-				continue
+			for _, file := range reportFiles(path) {
+				prog, res, mod, reason := vmLowerTests(file)
+				if reason != "" {
+					s.refuse(reason)
+					continue
+				}
+				s.files++
+				label := population + " " + id
+				if file != path {
+					label += " " + filepath.Base(file)
+				}
+				m := vmTestMachine(prog, file, mod, res.IRModules(), io.Discard).WithEntryCounts()
+				s.cases(label, m, mod.Tests())
 			}
-			s.files++
-			m := vmTestMachine(prog, path, mod, res.IRModules(), io.Discard).WithEntryCounts()
-			s.cases(population+" "+id, m, mod.Tests())
 		}
 	}
 	root, err := expectation.Root()
