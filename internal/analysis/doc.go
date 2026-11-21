@@ -1350,7 +1350,19 @@
 // included. Bindings are immutable, so a binding's range (bindRange)
 // holds wherever it is read, with no fixed point for loops or recursion;
 // nothing relates two bindings. An unannotated `once` takes the subtype
-// its value's range proves as its type (onceRangeType). Every other
+// its value's range proves as its type (onceRangeType). The same three
+// carry a List's, Vector's, Set's or Map's holding something, which one
+// function answers of an expression (holdsSomething: a non-empty type, a
+// literal that holds something, a read of a binding that does, and a
+// block's tail or every finishing branch of an `if` or `case`, through
+// valueBranches and finishingBranches, which exprRange shares): bindRange
+// keeps it for a binding with no type written as a nonEmpty fact in
+// checker.symRanges, provenRefinement converts a value that holds
+// something where its std non-empty subtype is expected (provenNonEmpty),
+// recording the read as that subtype in ExprTypes, which is all the IR
+// builder reads, and onceRangeType gives such a `once` the subtype, so
+// it crosses to other files, interfaces and the stdlib's state as the
+// once's type. Every other
 // operation on a subtype is its base's. A type parameter bound
 // to a subtype widens the same way when a later argument is an
 // ancestor (widenToRefinementAncestor). A generic call, direct or piped,
@@ -1451,7 +1463,7 @@
 //     builds a subtype of that collection as the unnamed one does
 //     (shapeHeadSubtype). A literal of NonEmptyList, NonEmptyVector,
 //     NonEmptySet or NonEmptyMap themselves needs no literal parts when
-//     it writes an element or spreads a value of a non-empty type
+//     it writes an element or spreads a value that holds something
 //     (literalHoldsSomething): its shape proves the rule, so it is not
 //     recorded and no rule runs on it. Otherwise the rule is
 //     evaluated when the program is compiled (vmhost's checkRefinements

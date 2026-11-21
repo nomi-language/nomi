@@ -305,7 +305,7 @@ func (c *checker) callRange(call *ast.Call, piped ast.Node, fam *numericFamily, 
 			r = quotient(fam, a, pointRange(new(big.Rat).SetInt(unit)), false)
 		}
 	case fam == intFamily && len(args) == 1 && nonEmptyCounts[owner] == name:
-		if !c.holdsSomething(c.fa.ExprTypes[args[0]]) {
+		if !nonEmptyByType(c.fa.ExprTypes[args[0]]) {
 			return numRange{}, false
 		}
 		r = numRange{known: true, lo: closedBound(big.NewRat(1, 1)), hi: infBound(), nonZero: true}
@@ -418,26 +418,6 @@ var nonEmptyCounts = map[StdType]string{
 	{Module: "std/maps", Name: "Map"}:       "size",
 	{Module: "std/sets", Name: "Set"}:       "size",
 	{Module: "std/iter", Name: "Iter"}:      "count",
-}
-
-// holdsSomething reports whether t is a std non-empty subtype of a String,
-// List, Vector, Map or Set, or below one.
-func (c *checker) holdsSomething(t Type) bool {
-	for _, s := range refinementChain(t) {
-		dt := refinementOf(s)
-		if dt == nil || dt.Intersection {
-			continue
-		}
-		switch {
-		case dt.Origin == "std/strings" && dt.Name == "NonEmptyString",
-			dt.Origin == "std/lists" && dt.Name == "NonEmptyList",
-			dt.Origin == "std/vectors" && dt.Name == "NonEmptyVector",
-			dt.Origin == "std/maps" && dt.Name == "NonEmptyMap",
-			dt.Origin == "std/sets" && dt.Name == "NonEmptySet":
-			return true
-		}
-	}
-	return false
 }
 
 // powRange is the range of b to the power e, e >= 0, exact: 1 when e is 0;
