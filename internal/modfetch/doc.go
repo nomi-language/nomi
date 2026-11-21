@@ -6,9 +6,8 @@
 // reads them; this package downloads, verifies and extracts the ones the
 // cache lacks (fetch.go), writes nomi.lock, and edits nomi.toml's
 // [dependencies] for `nomi add`, `nomi remove` and `nomi update` (edit.go),
-// and keeps the module's go.mod (gomod.go).
-// `nomi new` and `nomi init` write the first nomi.toml
-// (cmd/nomi/init_cmd.go).
+// and keeps the module's go.mod (gomod.go). `nomi new` and `nomi init`
+// write the first nomi.toml (cmd/nomi/init_cmd.go).
 //
 // # Verifying and locking
 //
@@ -30,9 +29,21 @@
 // marked `direct` when the project names it. A file with the same text is
 // not written again.
 //
-// A module GOPROXY sends `direct` (GOPRIVATE, GONOPROXY, or a proxy that
-// does not have it) is downloaded by the go command, which reads version
-// control; its hash is then checked against nomi.lock as any download's.
+// # Proxies, credentials and direct
+//
+// A proxy is an http(s) server or a file:// directory (readURL). The user
+// info of an http(s) proxy's URL in GOPROXY is its credentials, sent as
+// basic authentication; nomi reads no .netrc and no GOAUTH, and an error
+// names a URL with its password left out (url.URL.Redacted).
+//
+// nomi reads no version control repository. A module GOPROXY sends
+// `direct` (GONOPROXY or GOPRIVATE names it, or the proxies before
+// `direct` do not have it; directError) is downloaded by the go command
+// when one is on PATH, and its hash is then checked against nomi.lock as
+// any download's. With no `go` on PATH, and never through the toolchain
+// nomi downloads for Go bindings, it is an error that names the module,
+// says why it went `direct` and what to set to serve it from a proxy
+// (directError.noGo). The go command's part ends with Nomi's Go bindings.
 //
 // # go.mod
 //

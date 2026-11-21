@@ -1243,9 +1243,9 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
   missing. Module zips come from `GOPROXY` (default
   `https://proxy.golang.org,direct`) through the module proxy protocol,
   into the Go module cache (`GOMODCACHE`), which the `go` command shares;
-  a module already there is not downloaded again. A module that
-  `GOPROXY`, `GONOPROXY` or `GOPRIVATE` sends `direct` is read from its
-  version control repository by the `go` command.
+  a module already there is not downloaded again. A proxy is an
+  `https://` or `http://` server, or a `file://` directory laid out as
+  one ([Private modules](#private-modules)).
 - **Verification.** Each zip's hash is checked against `nomi.lock`. A
   module `nomi.lock` does not hold is checked against the checksum
   database (`GOSUMDB`, default `sum.golang.org`; `GONOSUMDB`, `GOPRIVATE`
@@ -1255,6 +1255,30 @@ kit = { module = "example.com/kit", version = "v1.2.0", dir = "../kit" }
 - **The language server** reads only the module cache and never downloads.
   An import of a module the project needs and the cache lacks is an error
   whose hint says to run `nomi fetch`.
+
+### Private modules
+
+A private module comes from a module proxy, as a public one does: an
+`https://` server that serves the module proxy protocol, or a `file://`
+directory laid out as one. Name it first in `GOPROXY`
+(`GOPROXY=https://proxy.example.com,https://proxy.golang.org`), and keep
+the checksum database out with `GOPRIVATE` or `GONOSUMDB`. `GOPRIVATE`
+also sends a module `direct`, past every proxy, as it does for Go, so add
+`GONOPROXY=none` to have the proxy serve the modules `GOPRIVATE` names.
+
+A proxy's credentials are the user info of its URL in `GOPROXY`:
+`https://ci:<token>@proxy.example.com`, which `nomi` sends as basic
+authentication. `nomi` reads no `.netrc` and no `GOAUTH`, and an error
+names the URL with the password left out (`https://ci:xxxxx@...`).
+
+`nomi` reads no version control repository itself. A module `GOPROXY`
+sends `direct`, because `GONOPROXY` or `GOPRIVATE` names it or because
+the proxies before `direct` do not have it, is downloaded by the `go`
+command when one is on `PATH`, with its own credentials, and its hash is
+checked against `nomi.lock` like any download's. This holds while Nomi
+still builds Go bindings with the `go` command. With no `go` on `PATH` it
+is an error that names the module, says why it went `direct`, and says
+what to set to serve it from a proxy instead.
 
 ### Distribution
 
@@ -2404,8 +2428,8 @@ Setting `NOMI_DEBUG_LOWERING=1` adds the compiler's own reason to each of these 
 
 These variables change what `nomi` does. Go's own module variables
 (`GOPROXY`, `GONOPROXY`, `GOPRIVATE`, `GOSUMDB`, `GONOSUMDB`,
-`GOMODCACHE`, `GOFLAGS`) work as [Dependencies](#dependencies) and
-[`nomi.lock`](#nomilock) describe,
+`GOMODCACHE`, `GOFLAGS`) work as [Dependencies](#dependencies),
+[Private modules](#private-modules) and [`nomi.lock`](#nomilock) describe,
 and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 
 | Variable | What it does |

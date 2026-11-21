@@ -205,8 +205,8 @@ func (f *fetcher) download(m module.Version) error {
 		fmt.Fprintf(f.log, "nomi: downloading %s %s\n", m.Path, m.Version)
 	}
 	zipData, err := f.proxyGet(m.Path, "@v/"+ev+".zip")
-	if errors.Is(err, errDirect) {
-		return f.downloadDirect(m)
+	if d := (*directError)(nil); errors.As(err, &d) {
+		return f.downloadDirect(m, d)
 	}
 	if err != nil {
 		return err
@@ -264,10 +264,11 @@ func (f *fetcher) download(m module.Version) error {
 	return f.extract(m, zipPath)
 }
 
-// downloadDirect has the go command download m, then checks the hash it
-// wrote against nomi.lock as any download is.
-func (f *fetcher) downloadDirect(m module.Version) error {
-	d, err := f.goDownload(m)
+// downloadDirect has the go command download m, which GOPROXY sent
+// `direct` (direct), then checks the hash it wrote against nomi.lock as any
+// download is.
+func (f *fetcher) downloadDirect(m module.Version, direct *directError) error {
+	d, err := f.goDownload(m, direct)
 	if err != nil {
 		return err
 	}
