@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -419,5 +420,113 @@ func TestInline_AMaybeACompiledInBodyTakesApartIsNotBuilt(t *testing.T) {
 	t.Setenv(vm.NoInlineEnv, "1")
 	if per := allocsPerActivation(t, orNegLoop); per < 0.9 {
 		t.Errorf("handed to a call, the Maybe allocates %.2f times an activation, want 1 or more", per)
+	}
+}
+
+// first and down each call an intrinsic that is handed the machine
+// (Map.put, Map.size): first as a body compiled into down, so the
+// activation crosses at the view's depth and then at its own, every
+// activation.
+const crossingsAtTwoDepths = `import std::io
+
+fn first(m: Map<Int, Int>) -> Int
+    Map.size(Map.put(m, 3, 3))
+end
+
+fn down(n: Int, m: Map<Int, Int>) -> Int
+    if n < 1 then 0 else first(m) + Map.size(Map.put(m, 4, 4)) + down(n - 1, m) * 0
+end
+
+fn main()
+    down(%d, {1 => 1, 2 => 2}) |> io.print()
+end
+`
+
+// An intrinsic a body compiled in calls is handed the machine the stack
+// keeps for crossings at the view's depth, the one the callee's own
+// activation would be handed (boundAt): crossing at the view's depth and
+// at the caller's in turn copies no machine onto the heap.
+func TestInline_CrossingsInACompiledInBodyAllocateAsTheCallsWould(t *testing.T) {
+	p, err := vmhost.LoadSource("main", fmt.Sprintf(crossingsAtTwoDepths, 3))
+	if err != nil {
+		t.Fatalf("the front end rejects this, so it tests nothing: %v", err)
+	}
+	if listing, err := p.Disassemble("down"); err != nil || !strings.Contains(listing, "first, compiled in") {
+		t.Fatalf("down does not compile first in (%v):\n%s", err, listing)
+	}
+	with := bytesPerActivation(t, crossingsAtTwoDepths)
+	t.Setenv(vm.NoInlineEnv, "1")
+	without := bytesPerActivation(t, crossingsAtTwoDepths)
+	// The two Map.put results are the same either way; a copy of the
+	// machine is hundreds of bytes.
+	if with > without+32 {
+		t.Errorf("an activation allocates %.0f bytes with first compiled in and %.0f as calls", with, without)
+	}
+}
+
+// bytesPerActivation is allocsPerActivation in bytes: the bytes one
+// activation of down allocates in src, a program whose main calls down(N),
+// from the difference between two sizes.
+func bytesPerActivation(t *testing.T, src string) float64 {
+	t.Helper()
+	const low, high, runs = 50, 200, 20
+	measure := func(n int) float64 {
+		p := depthProgram(t, fmt.Sprintf(src, n))
+		var out bytes.Buffer
+		run := func() {
+			out.Reset()
+			if err := p.Run(context.Background(), &out, nil, false); err != nil {
+				t.Fatalf("down(%d): %v", n, err)
+			}
+		}
+		run()
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		for range runs {
+			run()
+		}
+		runtime.ReadMemStats(&after)
+		return float64(after.TotalAlloc-before.TotalAlloc) / runs
+	}
+	return (measure(high) - measure(low)) / (high - low)
+}
+
+// pick takes apart the Maybe second answers, so the body compiled into
+// pick returns it in parts and leaves the machine's loop, and pick goes on
+// to a tail call of report, a function whose `defer` needs exit hooks.
+// main calls pick through a value, so pick runs as an activation of its
+// own rather than compiled into main.
+const tailIntoExitHooksAfterAView = `import std::io
+
+fn second(v: Vector<Int>) -> Maybe<Int>
+    x = Vector.get(v, 1)?
+    Some(x * 10)
+end
+
+fn report(n: Int) -> Int
+    defer io.print("reported")
+    n
+end
+
+fn pick(v: Vector<Int>) -> Int
+    case second(v)
+        Some(x) -> report(x)
+        None    -> report(-1)
+    end
+end
+
+fn main()
+    f = pick
+    io.print("${f(Vector[1])} ${f(Vector[1, 2])}")
+end
+`
+
+// A tail call the caller makes after a body compiled into it left the
+// machine's loop enters a function that needs exit hooks with them
+// installed, as it does after a call.
+func TestInline_ATailCallAfterACompiledInBodyInstallsExitHooks(t *testing.T) {
+	got := inlineBothWays(t, tailIntoExitHooksAfterAView, []string{"pick"})
+	if got != "reported\nreported\n-1 20\n" {
+		t.Fatalf("transcript:\n%s", got)
 	}
 }

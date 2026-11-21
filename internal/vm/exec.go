@@ -75,6 +75,9 @@ type regStack struct {
 	nf     int
 	// hw is the most records in use since the stack was last parked.
 	hw int
+	// hostViews are, by call depth, the machine an intrinsic called at that
+	// depth on this stack was last handed (boundAt).
+	hostViews []hostView
 	// thread is the debugger's record of the goroutine using this stack, on
 	// a debug machine. See debug.go.
 	thread *thread
@@ -177,8 +180,9 @@ func putStack(s *regStack) {
 	for _, fr := range s.frames[:s.hw] {
 		// The references that would keep a program reachable; newFrame
 		// clears the rest on reuse.
-		fr.c, fr.fn, fr.runtime, fr.hostView, fr.hostViewOf = nil, nil, nil, nil, nil
+		fr.c, fr.fn, fr.runtime = nil, nil, nil
 	}
+	clear(s.hostViews)
 	s.rr, s.rty, s.nf, s.hw = nil, nil, 0, 0
 	clear(s.rpb)
 	clear(s.rpr)
@@ -303,14 +307,9 @@ type frame struct {
 	// they are the view's, as opInline set them, and viewOwned holds the
 	// mask of each code around it, by the view's level.
 	owned uint64
-	// hostView is the machine an intrinsic called from this record was
-	// last handed, made from hostViewOf (boundAt). It outlives the
-	// activation, so the next one at this level reuses it when it would
-	// be the same.
-	hostView, hostViewOf *Machine
 	// hargs is the scratch slice opHost passes a host its operands in,
 	// grown to the most any crossing from this record has taken and
-	// cleared after each call. It outlives the activation, as hostView does.
+	// cleared after each call. It outlives the activation.
 	hargs []any
 	// level is this record's index in its stack's frames.
 	level int
@@ -837,18 +836,7 @@ func (m *Machine) exec(fr *frame) error {
 		}
 		return m.execProfiled(fr)
 	}
-	var err error
-	if fr.c.guard {
-		err = m.execGuarded(fr)
-	} else {
-		err = m.loop(fr, 0)
-		if err == errNeedsGuard {
-			err = m.execGuarded(fr)
-		}
-		if fr.c.parent != nil {
-			err = m.leaveViews(fr, err)
-		}
-	}
+	err := m.runBody(fr)
 	fr.stk.pop(fr)
 	return err
 }
@@ -856,25 +844,34 @@ func (m *Machine) exec(fr *frame) error {
 // execProfiled is exec on a profiling machine: the ticks due as the
 // activation returns are its own (profile.go).
 func (m *Machine) execProfiled(fr *frame) error {
-	var err error
-	if fr.c.guard {
-		err = m.execGuarded(fr)
-	} else {
-		err = m.loop(fr, 0)
-		if err == errNeedsGuard {
-			err = m.execGuarded(fr)
-		}
-		if fr.c.parent != nil {
-			err = m.leaveViews(fr, err)
-		}
-	}
+	err := m.runBody(fr)
 	m.profReturn(fr)
 	fr.stk.pop(fr)
 	return err
 }
 
+// runBody runs fr's code to the activation's end: the loop, with the exit
+// hooks installed from the start when the code needs them, or from a tail
+// transfer that entered a function that needs them (errNeedsGuard), and
+// the code around each view the loop left while it ran carried on
+// (leaveViews).
+func (m *Machine) runBody(fr *frame) error {
+	if fr.c.guard {
+		return m.execGuarded(fr)
+	}
+	err := m.loop(fr, 0)
+	if err == errNeedsGuard {
+		return m.execGuarded(fr)
+	}
+	if fr.c.parent != nil {
+		err = m.leaveViews(fr, err)
+	}
+	return err
+}
+
 // errNeedsGuard is the loop asking to be re-entered with the exit hooks
-// installed: a tail transfer entered a function that needs them.
+// installed: a tail transfer entered a function that needs them, whose
+// code the frame then runs from its start.
 var errNeedsGuard = errors.New("vm: re-enter with exit hooks")
 
 // execGuarded runs an activation with its exit hooks: the Context deadlines
@@ -896,7 +893,12 @@ func (m *Machine) execGuarded(fr *frame) error {
 		}
 	}()
 	fr.guarded = true
-	return m.loop(fr, 0)
+	err := m.loop(fr, 0)
+	if fr.c.parent != nil {
+		// A tail transfer entered code with views, and the loop left one.
+		err = m.leaveViews(fr, err)
+	}
+	return err
 }
 
 // boxLoc is the value in register l, boxed as type ty.

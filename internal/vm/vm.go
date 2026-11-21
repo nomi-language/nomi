@@ -1126,24 +1126,40 @@ func (m *Machine) crossOver(fr *frame, n *ir.Call, name string, args []any) (any
 // boundAt is m as an intrinsic called from fr sees it: on fr's dynamic
 // context and at fr's depth. A host may keep the machine it is handed (a lazy
 // Iter stage calls back through it later), so the view is never changed
-// once made. fr keeps the view it made last and hands it to the next
-// crossing whose view would be the same, since a pooled activation record
-// serves one call after another at the same depth: without that, every
-// `Vector.get` or `Map.get` copied the whole machine onto the heap. A debug
-// machine names the crossing in its view, so it makes one per crossing.
+// once made. fr's stack keeps the view it made last at each depth and
+// hands it to the next crossing at that depth whose view would be the
+// same, since one activation after another runs at a depth, and a body
+// compiled into its caller (inline.go) runs at the depth its call would:
+// without that, every `Vector.get` or `Map.get` copied the whole machine
+// onto the heap. A debug machine names the crossing in its view, so it
+// makes one per crossing, and a frame of no stack (a boot's deferred call
+// run at cleanup) keeps none.
 func (m *Machine) boundAt(fr *frame, name string) *Machine {
-	if v := fr.hostView; v != nil && fr.hostViewOf == m && v.hostFrame == fr.runtime && v.depth == fr.depth {
-		return v
+	var kept *hostView
+	if s := fr.stk; s != nil && m.dbg == nil {
+		for len(s.hostViews) <= fr.depth {
+			s.hostViews = append(s.hostViews, hostView{})
+		}
+		kept = &s.hostViews[fr.depth]
+		if v := kept.view; v != nil && kept.of == m && v.hostFrame == fr.runtime {
+			return v
+		}
 	}
 	bound := *m
 	bound.hostFrame = fr.runtime
 	bound.depth = fr.depth
 	if m.dbg != nil {
 		bound.dvia = name
-		return &bound
 	}
-	fr.hostView, fr.hostViewOf = &bound, m
+	if kept != nil {
+		kept.view, kept.of = &bound, m
+	}
 	return &bound
+}
+
+// hostView is a machine boundAt made from of.
+type hostView struct {
+	view, of *Machine
 }
 
 // match answers one refutable question.

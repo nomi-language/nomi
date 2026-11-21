@@ -577,7 +577,9 @@ func (fr *frame) leaveView(deliver bool) (*code, int) {
 // callee's exit is its caller's, the view's caller then delivers the
 // answer and runs on, or meets the error at the call's site
 // (Machine.fault), which places it, takes the call's fault edge, or leaves
-// with it, from views around it as from the function.
+// with it, from views around it as from the function. A tail transfer the
+// code it carries on makes into a function that needs exit hooks runs
+// that function with them (Machine.execGuarded), as Machine.runBody does.
 func (m *Machine) leaveViews(fr *frame, err error) error {
 	for fr.c.parent != nil {
 		_, at := fr.leaveView(err == nil)
@@ -593,11 +595,8 @@ func (m *Machine) leaveViews(fr *frame, err error) error {
 				continue
 			}
 		}
-		err = m.loop(fr, pc)
-		if err == errNeedsGuard {
-			// A tail transfer made while a view ran reached a function
-			// that needs exit hooks: run it as exec does.
-			err = m.execGuarded(fr)
+		if err = m.loop(fr, pc); err == errNeedsGuard {
+			return m.execGuarded(fr)
 		}
 	}
 	return err
