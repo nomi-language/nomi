@@ -217,8 +217,8 @@ func TestAdd_WritesTheEntryAndTheLock(t *testing.T) {
 	if lock != wantLock {
 		t.Errorf("nomi.lock is\n%s\nwant\n%s", lock, wantLock)
 	}
-	if _, err := os.Stat(filepath.Join(app, "go.mod")); err == nil {
-		t.Errorf("Add wrote a go.mod")
+	if got, want := readFile(t, filepath.Join(app, "go.mod")), string(GoModText("example.com/app")); got != want {
+		t.Errorf("Add wrote go.mod\n%s\nwant the module line alone\n%s", got, want)
 	}
 
 	// An explicit older version moves the entry, under its name.

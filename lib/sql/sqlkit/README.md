@@ -67,6 +67,12 @@ With several databases, give each its own `queries` and `out` or `schema`,
 so no two write one file. The migrations and the query files are the `.sql`
 files directly in their directories.
 
+The table is named by the key your `[dependencies]` gives sqlkit, `sqlkit`
+above. A project that names it `db = { module = ".../sqlkit", ... }` writes
+`[db.database.main]` and runs `nomi tool db generate`, and the generated
+code imports sqlkit's files through that name: `db::sqlkit`, which it uses
+as `sqlkit`, and `db::runtime`.
+
 A table's row struct is its name in the singular, in PascalCase: a final
 `ies` becomes `y` (`categories`, `Category`), a final `ses` becomes `s`
 (`addresses`, `Address`), a final `ss` stays, and any other final `s` goes

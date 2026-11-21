@@ -163,8 +163,10 @@ func keyList(keys []string) string {
 }
 
 // toolTables is the names of the tables in the manifest at dir that belong
-// to a module's tools: the module's own `[module].name` and that of each
-// Nomi module it needs (modcache), the name its tools read their table by.
+// to a module's tools: the module's own `[module].name` and each key of
+// its [dependencies] (modcache's Graph.Names), the name the project gives
+// a module, which `nomi tool` runs its tools under and they read their
+// table by.
 func toolTables(dir string) []string {
 	var names []string
 	if name := manifestName(dir); name != "" {
@@ -174,10 +176,8 @@ func toolTables(dir string) []string {
 	if err != nil || g == nil {
 		return names
 	}
-	for _, d := range g.Deps {
-		if d.Self != "" {
-			names = append(names, d.Self)
-		}
+	for name := range g.Names {
+		names = append(names, name)
 	}
 	return names
 }

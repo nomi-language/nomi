@@ -17,6 +17,11 @@
 // keep exactly (more than 15 digits) or at its scale (none declared) is a
 // warning, and a Postgres type sqlkit has no family for is a note: it is
 // read as text.
+//
+// `sqlkit` above is the name the module gives sqlkit, its key under
+// `[dependencies]`, which `nomi tool` passes in NOMI_TOOL_MODULE: the tool
+// reads its table by that name, and the generated code imports sqlkit by
+// it.
 import
     std::compiler
     std::fs
@@ -57,21 +62,32 @@ struct Generated
 end
 
 fn main() -> Result<Unit, String>
+    kit =
+        case Map.get(App.env, "NOMI_TOOL_MODULE")
+            Some(name) when name != "" ->
+                name
+
+            _ ->
+                return Err(
+                    "run the generator with `nomi tool <name> generate`, <name> the key nomi.toml's [dependencies] gives sqlkit"
+                )
+        end
+
     check =
         case App.args
             []          -> False
             ["--check"] -> True
-            _           -> return Err("usage: nomi tool sqlkit generate [--check]")
+            _           -> return Err("usage: nomi tool ${kit} generate [--check]")
         end
 
-    config = sqlkit_config()?
+    config = sqlkit_config(kit)?
 
-    case databases.problems(config)
+    case databases.problems(config, kit)
         []       -> Unit
         problems -> return Err(String.join(problems, "\n"))
     end
 
-    dbs = databases.read(config)
+    dbs = databases.read(config, kit)
     made = dbs |> Iter.map(generate) |> Result.collect()?
     files = made |> Iter.flat_map(fn m -> m) |> Iter.to_list()
     distinct(files)?
@@ -86,19 +102,19 @@ fn main() -> Result<Unit, String>
     remove(old, check)?
 
     if check and not (Iter.is_empty(changed) and Iter.is_empty(old)) then
-        Err("the generated files are out of date: run `nomi tool sqlkit generate`")
+        Err("the generated files are out of date: run `nomi tool ${kit} generate`")
     else
         Ok(Unit)
     end
 end
 
-// The `[sqlkit]` table of the module's nomi.toml as JSON, `null` when there
-// is none.
-fn sqlkit_config() -> Result<Json, String>
+// The table of the module's nomi.toml named `kit`, the name the module
+// gives sqlkit, as JSON, `null` when there is none.
+fn sqlkit_config(kit: String) -> Result<Json, String>
     text = fs.read_text("nomi.toml") |> Result.map_err(fn e -> "${e}")?
     manifest = Toml.decode(text) |> Result.map_err(fn e -> "nomi.toml: ${e}")?
 
-    case Map.get(manifest, "sqlkit")
+    case Map.get(manifest, kit)
         Some(table) -> Ok(ToJson.to_json(table))
         None        -> Ok(Json.Null)
     end

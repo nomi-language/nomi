@@ -33,18 +33,23 @@ func TestLibModules(t *testing.T) {
 	// downloaded.
 	cache := t.TempDir()
 	env := append(buildEnv(cache), noManagedGoEnv(t.TempDir())...)
-	nomi := func(t *testing.T, dir string, args ...string) string {
+	// nomiWith runs nomi with extra variables after env's.
+	nomiWith := func(t *testing.T, extra []string, dir string, args ...string) string {
 		t.Helper()
-		run := runProcess(t, env, dir, "", nomiBin, args...)
+		run := runProcess(t, append(env[:len(env):len(env)], extra...), dir, "", nomiBin, args...)
 		out := run.stdout + run.stderr
 		if run.exit != 0 {
 			t.Fatalf("nomi %v in %s exited %d:\n%s", args, dir, run.exit, out)
 		}
 		return out
 	}
-	passes := func(t *testing.T, dir string, args ...string) {
+	nomi := func(t *testing.T, dir string, args ...string) string {
 		t.Helper()
-		out := termcolor.StripANSI(nomi(t, dir, args...))
+		return nomiWith(t, nil, dir, args...)
+	}
+	passesWith := func(t *testing.T, extra []string, dir string, args ...string) {
+		t.Helper()
+		out := termcolor.StripANSI(nomiWith(t, extra, dir, args...))
 		summary := regexp.MustCompile(`test result: \S+\. (\d+) passed, (\d+) failed(?:, (\d+) blocked)?`).FindStringSubmatch(out)
 		if summary == nil {
 			t.Fatalf("no summary line in `nomi %v`:\n%s", args, out)
@@ -53,6 +58,10 @@ func TestLibModules(t *testing.T) {
 		if passed == 0 || summary[2] != "0" || (summary[3] != "" && summary[3] != "0") {
 			t.Fatalf("`nomi %v` in %s: %s; every case must pass.\n\n%s", args, dir, summary[0], vmCorpusNonPassing(out))
 		}
+	}
+	passes := func(t *testing.T, dir string, args ...string) {
+		t.Helper()
+		passesWith(t, nil, dir, args...)
 	}
 	// A release's prebuilt lib binaries are built from librunners/, whose
 	// main packages are generated from the lib/ modules' bindings.
@@ -95,8 +104,10 @@ func TestLibModules(t *testing.T) {
 			nomi(t, root, "effects", "--check", dir)
 		}
 	})
+	// The driver's localtime test reads the zone the machine is set to: a
+	// zone with daylight saving, whatever the machine running this is set to.
 	t.Run("sqlite", func(t *testing.T) {
-		passes(t, root, "test", filepath.Join("lib", "sql", "sqlite"))
+		passesWith(t, []string{"TZ=America/New_York"}, root, "test", filepath.Join("lib", "sql", "sqlite"))
 	})
 	t.Run("sqlkit", func(t *testing.T) {
 		passes(t, root, "test", filepath.Join("lib", "sql", "sqlkit"))

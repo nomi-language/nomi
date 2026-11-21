@@ -49,16 +49,6 @@ func FindForProjectRunner() (string, error) {
 	})
 }
 
-// FindForModules resolves the `go` launcher for a module GOPROXY sends to its
-// version control repository (`direct`), which only the go command reads.
-func FindForModules() (string, error) {
-	return find(&NotFoundError{
-		Why: "GOPROXY (or GOPRIVATE) sends this module to its version control repository, " +
-			"which nomi reads through `go mod download`",
-		Then: "A module the module proxy serves needs no toolchain",
-	})
-}
-
 // find fills in the lookup result on a prepared error, or returns the launcher.
 //
 // The returned path is handed to exec.Command deliberately. exec.Command

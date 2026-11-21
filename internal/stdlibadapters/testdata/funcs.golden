@@ -234,6 +234,7 @@
 "calendar.date_parse_raw#7(\"10000-01-01\")"	"value calendar.DateAttempt/1{kind=Int(0), reason=String(\"\"), value=calendar.Date/1{day=Int(1), month=Int(1), year=Int(10000)}}"
 "calendar.date_parse_raw#8(\"-000000-01-01\")"	"value calendar.DateAttempt/1{kind=Int(1), reason=String(\"expected YYYY-MM-DD, got \\\"-000000-01-01\\\"\"), value=calendar.Date/1{day=Int(0), month=Int(0), year=Int(0)}}"
 "calendar.date_parse_raw#9(\"999-01-01\")"	"value calendar.DateAttempt/1{kind=Int(1), reason=String(\"expected YYYY-MM-DD, got \\\"999-01-01\\\"\"), value=calendar.Date/1{day=Int(0), month=Int(0), year=Int(0)}}"
+"calendar.local_zone_raw#0()"	"value results.Result/4.Ok{0=String(\"Asia/Tokyo\")}"
 "calendar.naive_add_days#0(NaiveDateTime{day: 8, hour: 2, minute: 30, month: 3, nanosecond: 0, second: 0, year: 2026}, 0)"	"value calendar.NaiveDateTime/1{day=Int(8), hour=Int(2), minute=Int(30), month=Int(3), nanosecond=Int(0), second=Int(0), year=Int(2026)}"
 "calendar.naive_add_days#1(NaiveDateTime{day: 8, hour: 2, minute: 30, month: 3, nanosecond: 0, second: 0, year: 2026}, 1)"	"value calendar.NaiveDateTime/1{day=Int(9), hour=Int(2), minute=Int(30), month=Int(3), nanosecond=Int(0), second=Int(0), year=Int(2026)}"
 "calendar.naive_add_days#2(NaiveDateTime{day: 8, hour: 2, minute: 30, month: 3, nanosecond: 0, second: 0, year: 2026}, -1)"	"value calendar.NaiveDateTime/1{day=Int(7), hour=Int(2), minute=Int(30), month=Int(3), nanosecond=Int(0), second=Int(0), year=Int(2026)}"
