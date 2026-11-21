@@ -234,34 +234,35 @@ end
 
 /// `plain` read by the column's declared type, when that type reads it.
 fn typed(declared: String, plain: Value) -> Value
-    read = case (affinity(declared), plain)
-        ("BOOL", .Int(n)) ->
-            Some(Value.Bool(n != 0))
+    read =
+        case (affinity(declared), plain)
+            ("BOOL", .Int(n)) ->
+                Some(Value.Bool(n != 0))
 
-        ("DECIMAL", .Text(s)) ->
-            String.to_decimal(s) |> Maybe.map(Value.Decimal)
+            ("DECIMAL", .Text(s)) ->
+                String.to_decimal(s) |> Maybe.map(Value.Decimal)
 
-        ("DATE", .Text(s)) ->
-            Date.parse(s) |> Result.to_maybe() |> Maybe.map(Value.Date)
+            ("DATE", .Text(s)) ->
+                Date.parse(s) |> Result.to_maybe() |> Maybe.map(Value.Date)
 
-        ("TIME", .Text(s)) ->
-            Time.parse(s) |> Result.to_maybe() |> Maybe.map(Value.Time)
+            ("TIME", .Text(s)) ->
+                Time.parse(s) |> Result.to_maybe() |> Maybe.map(Value.Time)
 
-        ("TIMESTAMP", .Text(s)) ->
-            NaiveDateTime.parse(s) |> Result.to_maybe() |> Maybe.map(Value.Timestamp)
+            ("TIMESTAMP", .Text(s)) ->
+                NaiveDateTime.parse(s) |> Result.to_maybe() |> Maybe.map(Value.Timestamp)
 
-        ("TIMESTAMPTZ", .Text(s)) ->
-            instant(s) |> Maybe.map(Value.Timestamptz)
+            ("TIMESTAMPTZ", .Text(s)) ->
+                instant(s) |> Maybe.map(Value.Timestamptz)
 
-        ("UUID", .Text(s)) ->
-            Uuid.parse(s) |> Result.to_maybe() |> Maybe.map(Value.Uuid)
+            ("UUID", .Text(s)) ->
+                Uuid.parse(s) |> Result.to_maybe() |> Maybe.map(Value.Uuid)
 
-        ("JSON", .Text(s)) ->
-            Json.decode(s) |> Result.to_maybe() |> Maybe.map(Value.Json)
+            ("JSON", .Text(s)) ->
+                Json.decode(s) |> Result.to_maybe() |> Maybe.map(Value.Json)
 
-        _ ->
-            None
-    end
+            _ ->
+                None
+        end
 
     Maybe.with_default(read, plain)
 end
@@ -272,10 +273,11 @@ end
 fn affinity(declared: String) -> String
     upper = String.trim(declared)
 
-    name = case String.split(upper, "(")
-        [first, ..] -> String.trim(first)
-        _           -> upper
-    end
+    name =
+        case String.split(upper, "(")
+            [first, ..] -> String.trim(first)
+            _           -> upper
+        end
 
     case name
         "BOOLEAN"  -> "BOOL"
@@ -307,10 +309,11 @@ end
 /// `DECIMAL(p, s)`, 0 of `DECIMAL(p)`, and -1 when it declares none, which
 /// reads a value at its shortest scale.
 fn decimal_scale(declared: String) -> Maybe<Int>
-    (name, args) = case String.split(String.trim(declared), "(")
-        [first, ..rest] -> (String.trim(first), String.join(rest, "("))
-        _               -> ("", "")
-    end
+    (name, args) =
+        case String.split(String.trim(declared), "(")
+            [first, ..rest] -> (String.trim(first), String.join(rest, "("))
+            _               -> ("", "")
+        end
 
     if name != "DECIMAL" and name != "NUMERIC" then return None
 
@@ -352,34 +355,37 @@ end
 /// not exactly the decimal written (or not one the column declares), and
 /// is an error naming the column.
 fn decimal_of(c: Cell, scale: Int, column: String, declared: String) -> Result<Decimal, sql.Error>
-    text = case c
-        .Integer(n) ->
-            "${n}"
+    text =
+        case c
+            .Integer(n) ->
+                "${n}"
 
-        .Real(x) ->
-            if Float.is_nan(x) or Float.is_infinite(x) then
-                return Err(
-                    mismatch(
-                        "the column `${column}` is ${declared} and holds ${x}, which is not a decimal"
+            .Real(x) ->
+                if Float.is_nan(x) or Float.is_infinite(x) then
+                    return Err(
+                        mismatch(
+                            "the column `${column}` is ${declared} and holds ${x}, which is not a decimal"
+                        )
                     )
-                )
-            end
+                end
 
-            plain_float(x)
+                plain_float(x)
 
-        _ ->
-            return Err(mismatch("the column `${column}` is ${declared} and holds no number"))
-    end
+            _ ->
+                return Err(mismatch("the column `${column}` is ${declared} and holds no number"))
+        end
 
-    (sign, rest) = case String.strip_prefix(text, "-")
-        Some(after) -> ("-", after)
-        None        -> ("", text)
-    end
+    (sign, rest) =
+        case String.strip_prefix(text, "-")
+            Some(after) -> ("-", after)
+            None        -> ("", text)
+        end
 
-    (whole, frac) = case String.split(rest, ".")
-        [w, f] -> (w, f)
-        _      -> (rest, "")
-    end
+    (whole, frac) =
+        case String.split(rest, ".")
+            [w, f] -> (w, f)
+            _      -> (rest, "")
+        end
 
     places = if scale < 0 then String.length(frac) else scale
 
@@ -401,15 +407,16 @@ fn decimal_of(c: Cell, scale: Int, column: String, declared: String) -> Result<D
         )
     end
 
-    written = if places == 0 then
-        "${sign}${whole}"
-    else
-        "${sign}${whole}.${frac}${String.repeat(
-            "0",
-            NonNegativeInt.try_from(places - String.length(frac))
-            |> Maybe.with_default(0),
-        )}"
-    end
+    written =
+        if places == 0 then
+            "${sign}${whole}"
+        else
+            "${sign}${whole}.${frac}${String.repeat(
+                "0",
+                NonNegativeInt.try_from(places - String.length(frac))
+                |> Maybe.with_default(0),
+            )}"
+        end
 
     String.to_decimal(written)
     |> Maybe.to_result(
@@ -437,45 +444,51 @@ end
 
 /// The decimal `mantissa` times ten to `exponent` is, with no exponent.
 fn expand(mantissa: String, exponent: Int) -> String
-    (sign, unsigned) = case String.strip_prefix(mantissa, "-")
-        Some(after) -> ("-", after)
-        None        -> ("", mantissa)
-    end
+    (sign, unsigned) =
+        case String.strip_prefix(mantissa, "-")
+            Some(after) -> ("-", after)
+            None        -> ("", mantissa)
+        end
 
-    (whole, frac) = case String.split(unsigned, ".")
-        [w, f] -> (w, f)
-        _      -> (unsigned, "")
-    end
+    (whole, frac) =
+        case String.split(unsigned, ".")
+            [w, f] -> (w, f)
+            _      -> (unsigned, "")
+        end
 
     digits = "${whole}${frac}"
     point = String.length(whole) + exponent
     count = String.length(digits)
 
-    shifted = if point <= 0 then
-        "0.${String.repeat(
-            "0",
-            NonNegativeInt.try_from(-point)
-            |> Maybe.with_default(0),
-        )}${digits}"
-    else if point >= count then
-        "${digits}${String.repeat(
-            "0",
-            NonNegativeInt.try_from(point - count)
-            |> Maybe.with_default(0),
-        )}"
-    else
-        "${String.slice(digits, 0, point)}.${String.drop(
-            digits,
-            NonNegativeInt.try_from(point)
-            |> Maybe.with_default(0),
-        )}"
-    end
+    shifted =
+        if point <= 0 then
+            "0.${String.repeat(
+                "0",
+                NonNegativeInt.try_from(-point)
+                |> Maybe.with_default(0),
+            )}${digits}"
+        else if point >= count then
+            "${digits}${String.repeat(
+                "0",
+                NonNegativeInt.try_from(point - count)
+                |> Maybe.with_default(0),
+            )}"
+        else
+            "${String.slice(digits, 0, point)}.${String.drop(
+                digits,
+                NonNegativeInt.try_from(point)
+                |> Maybe.with_default(0),
+            )}"
+        end
 
-    trimmed = if String.contains(shifted, ".") then
-        trim_zeros(shifted) |> String.strip_suffix(".") |> Maybe.with_default(trim_zeros(shifted))
-    else
-        shifted
-    end
+    trimmed =
+        if String.contains(shifted, ".") then
+            trim_zeros(shifted)
+            |> String.strip_suffix(".")
+            |> Maybe.with_default(trim_zeros(shifted))
+        else
+            shifted
+        end
 
     "${sign}${trimmed}"
 end

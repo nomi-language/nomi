@@ -110,22 +110,23 @@ fn render_block(out: Builder, doc: Doc, id: Int, has_next: Bool) -> Builder
         .FencedCode{info:} ->
             out = Builder.push_string(out, "<pre><code")
 
-            out = case info
-                Some(seg) ->
-                    language = Seg.value(seg, doc.src)
+            out =
+                case info
+                    Some(seg) ->
+                        language = Seg.value(seg, doc.src)
 
-                    stop =
-                        Bytes.index_of_byte(language, 32)
-                        |> Maybe.with_default(Bytes.length(language))
+                        stop =
+                            Bytes.index_of_byte(language, 32)
+                            |> Maybe.with_default(Bytes.length(language))
 
-                    out
-                    |> Builder.push_string(" class=\"language-")
-                    |> text.write_text(language, 0, stop)
-                    |> Builder.push_string("\"")
+                        out
+                        |> Builder.push_string(" class=\"language-")
+                        |> text.write_text(language, 0, stop)
+                        |> Builder.push_string("\"")
 
-                None ->
-                    out
-            end
+                    None ->
+                        out
+                end
 
             out
             |> Builder.push_string(">")
@@ -140,11 +141,12 @@ fn render_block(out: Builder, doc: Doc, id: Int, has_next: Bool) -> Builder
             ordered = marker == 46 or marker == 41
             tag = if ordered then "ol" else "ul"
 
-            open = if ordered and start != 1 then
-                "<ol start=\"${start}\">\n"
-            else
-                "<${tag}>\n"
-            end
+            open =
+                if ordered and start != 1 then
+                    "<ol start=\"${start}\">\n"
+                else
+                    "<${tag}>\n"
+                end
 
             out
             |> Builder.push_string(open)
@@ -154,13 +156,14 @@ fn render_block(out: Builder, doc: Doc, id: Int, has_next: Bool) -> Builder
         .ListItem{} ->
             out = Builder.push_string(out, "<li>")
 
-            out = case block.children(doc, id)
-                [first, ..] when not (block.node(doc, first).kind is .TextBlock) ->
-                    Builder.push_string(out, "\n")
+            out =
+                case block.children(doc, id)
+                    [first, ..] when not (block.node(doc, first).kind is .TextBlock) ->
+                        Builder.push_string(out, "\n")
 
-                _ ->
-                    out
-            end
+                    _ ->
+                        out
+                end
 
             out
             |> render_children(doc, id)
@@ -201,12 +204,13 @@ fn render_block(out: Builder, doc: Doc, id: Int, has_next: Bool) -> Builder
             header = block.node(doc, n.parent).kind is .TableHeader
             tag = if header then "th" else "td"
 
-            style = case align
-                .Left      -> " style=\"text-align:left\""
-                .Center    -> " style=\"text-align:center\""
-                .Right     -> " style=\"text-align:right\""
-                .Unaligned -> ""
-            end
+            style =
+                case align
+                    .Left      -> " style=\"text-align:left\""
+                    .Center    -> " style=\"text-align:center\""
+                    .Right     -> " style=\"text-align:right\""
+                    .Unaligned -> ""
+                end
 
             ist = inline_of(doc, id)
             origin = Vector.get(ist.lines.origins, 0) |> Maybe.with_default(0)
@@ -235,10 +239,11 @@ end
 fn inline_of(doc: Doc, id: Int) -> Ist
     n = block.node(doc, id)
 
-    check_box = case block.node(doc, n.parent).kind
-        .ListItem{} -> List.first(block.children(doc, n.parent)) == Some(id)
-        _           -> False
-    end
+    check_box =
+        case block.node(doc, n.parent).kind
+            .ListItem{} -> List.first(block.children(doc, n.parent)) == Some(id)
+            _           -> False
+        end
 
     inline.parse(Lines.of(Iter.reverse(n.lines), doc.src), doc.refs, check_box)
 end
@@ -325,11 +330,12 @@ fn render_inline(out: Builder, ist: Ist, n: inline.INode, escapes: List<Int>) ->
             url = text.url_escape(url, False)
             out = Builder.push_string(out, "<a href=\"")
 
-            out = if email and not text.has_prefix_folded(url, 0, "mailto:") then
-                Builder.push_string(out, "mailto:")
-            else
-                out
-            end
+            out =
+                if email and not text.has_prefix_folded(url, 0, "mailto:") then
+                    Builder.push_string(out, "mailto:")
+                else
+                    out
+                end
 
             out
             |> href(url)
@@ -394,25 +400,26 @@ fn alt_text(out: Builder, ist: Ist, id: Int, escapes: List<Int>) -> Builder
     n = inline.get(ist, id)
     buf = ist.lines.buf
 
-    out = case n.kind
-        .Text{start:, stop:, soft:, hard:} ->
-            out = text.write_text(out, buf, start, stop)
+    out =
+        case n.kind
+            .Text{start:, stop:, soft:, hard:} ->
+                out = text.write_text(out, buf, start, stop)
 
-            case
-                hard -> Builder.push_string(out, "<br>\n")
-                soft -> Builder.push_string(out, "\n")
-                _    -> out
-            end
+                case
+                    hard -> Builder.push_string(out, "<br>\n")
+                    soft -> Builder.push_string(out, "\n")
+                    _    -> out
+                end
 
-        .Code{parts:} ->
-            Iter.reduce(parts, out, fn out, (a, b) -> code_part(out, buf, a, b, escapes))
+            .Code{parts:} ->
+                Iter.reduce(parts, out, fn out, (a, b) -> code_part(out, buf, a, b, escapes))
 
-        .Emphasis{} or .Strike or .Link{} or .Image{} ->
-            alt_text(out, ist, n.first, escapes)
+            .Emphasis{} or .Strike or .Link{} or .Image{} ->
+                alt_text(out, ist, n.first, escapes)
 
-        _ ->
-            out
-    end
+            _ ->
+                out
+        end
 
     alt_text(out, ist, n.next, escapes)
 end

@@ -17,10 +17,11 @@ embed sqlite_wasm `engine/sqlite3.wasm`
 
 /// The engine's module, compiled once a process: from the artifact cache
 /// after the first process compiles it.
-once compiled: Result<Module, String> = case Files.read(sqlite_wasm, "engine/sqlite3.wasm")
-    Ok(bytes) -> wasm.compile(bytes) |> Result.map_err(&"${&1}")
-    Err(e)    -> Err("${e}")
-end
+once compiled: Result<Module, String> =
+    case Files.read(sqlite_wasm, "engine/sqlite3.wasm")
+        Ok(bytes) -> wasm.compile(bytes) |> Result.map_err(&"${&1}")
+        Err(e)    -> Err("${e}")
+    end
 
 /// One connection's engine: an instance of the module, and the files its
 /// file layer has open.

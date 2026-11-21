@@ -314,10 +314,11 @@ impl Conn for PgConn
     end
 
     fn begin_transaction(conn: PgConn) -> Result<Conn, sql.Error>
-        level = case conn.level
-            None     -> pooled.start(conn.db)?
-            Some(at) -> pooled.savepoint(conn.db, at)?
-        end
+        level =
+            case conn.level
+                None     -> pooled.start(conn.db)?
+                Some(at) -> pooled.savepoint(conn.db, at)?
+            end
 
         Ok(PgConn{db: conn.db, level: Some(level)})
     end

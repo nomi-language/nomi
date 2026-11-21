@@ -194,30 +194,33 @@ end
 // checks a certificate), and under `require` when the string names roots,
 // as libpq does; not at all otherwise.
 fn client_config(config: Config) -> Result<ClientConfig, sql.Error>
-    checked = case config.ssl_mode
-        .VerifyCa   -> True
-        .VerifyFull -> True
-        .Require    -> config.ssl_root_cert != None
-        _           -> False
-    end
+    checked =
+        case config.ssl_mode
+            .VerifyCa   -> True
+            .VerifyFull -> True
+            .Require    -> config.ssl_root_cert != None
+            _           -> False
+        end
 
-    roots = case config.ssl_root_cert
-        Some(path) -> Roots.Files([path])
-        None       -> Roots.System
-    end
+    roots =
+        case config.ssl_root_cert
+            Some(path) -> Roots.Files([path])
+            None       -> Roots.System
+        end
 
-    certificates = case (config.ssl_cert, config.ssl_key)
-        (Some(cert), Some(key)) ->
-            [
-                Certificate.load(cert, key)
-                |> Result.map_err(fn e ->
-                    unreachable_server(config, "the client certificate: ${e}")
-                end)?,
-            ]
+    certificates =
+        case (config.ssl_cert, config.ssl_key)
+            (Some(cert), Some(key)) ->
+                [
+                    Certificate.load(cert, key)
+                    |> Result.map_err(fn e ->
+                        unreachable_server(config, "the client certificate: ${e}")
+                    end)?,
+                ]
 
-        _ ->
-            []
-    end
+            _ ->
+                []
+        end
 
     Ok(
         ClientConfig{
@@ -420,19 +423,20 @@ fn deliver(cell: Cell<Io>, back: Sender<Io>, writer: Writer, bytes: Bytes, owed:
 end
 
 fn delivered(back: Sender<Io>, held: Io, owed: Int, at: Instant, wrote: Result<Unit, io.Error>)
-    next = case wrote
-        Ok(_) ->
-            {
-                ..held,
-                owed:      held.owed + owed,
-                exchange:  held.exchange + 1,
-                cancelled: False,
-                used:      at,
-            }
+    next =
+        case wrote
+            Ok(_) ->
+                {
+                    ..held,
+                    owed:      held.owed + owed,
+                    exchange:  held.exchange + 1,
+                    cancelled: False,
+                    used:      at,
+                }
 
-        Err(e) ->
-            {..held, broken: Some("writing to the server failed: ${e}")}
-    end
+            Err(e) ->
+                {..held, broken: Some("writing to the server failed: ${e}")}
+        end
 
     _ = Sender.send(back, next)
 end
@@ -495,23 +499,24 @@ fn absorb(cell: Cell<Io>, back: Sender<Io>, reader: Reader)
 end
 
 fn absorbed(back: Sender<Io>, held: Io, read: Result<Maybe<Bytes>, io.Error>)
-    next = case read
-        Ok(Some(chunk)) ->
-            {
-                ..held,
-                parts:      [chunk, ..held.parts],
-                parts_size: held.parts_size + Bytes.length(chunk),
-            }
+    next =
+        case read
+            Ok(Some(chunk)) ->
+                {
+                    ..held,
+                    parts:      [chunk, ..held.parts],
+                    parts_size: held.parts_size + Bytes.length(chunk),
+                }
 
-        Ok(None) ->
-            {..held, broken: Some("the server closed the connection")}
+            Ok(None) ->
+                {..held, broken: Some("the server closed the connection")}
 
-        Err(io.Error.TimedOut) ->
-            held
+            Err(io.Error.TimedOut) ->
+                held
 
-        Err(e) ->
-            {..held, broken: Some("reading from the server failed: ${e}")}
-    end
+            Err(e) ->
+                {..held, broken: Some("reading from the server failed: ${e}")}
+        end
 
     _ = Sender.send(back, next)
 end
@@ -669,11 +674,12 @@ end
 pub fn cancel(key: CancelKey)
     deadline = Instant.now() + Maybe.with_default(key.config.connect_timeout, open_timeout)
 
-    opened = if key.tls then
-        secured(key.config, deadline)
-    else
-        plain(key.config)
-    end
+    opened =
+        if key.tls then
+            secured(key.config, deadline)
+        else
+            plain(key.config)
+        end
 
     case opened
         Ok(conn) ->
@@ -711,11 +717,12 @@ pub fn statement_name(link: Link) -> (String, List<String>)
     Cell.update(link.io, fn held ->
         name = "nomi_${held.next_name}"
 
-        dropped = if Map.size(held.statements) >= statement_limit then
-            held.statements |> Map.values() |> Iter.map(.name) |> Iter.to_list()
-        else
-            []
-        end
+        dropped =
+            if Map.size(held.statements) >= statement_limit then
+                held.statements |> Map.values() |> Iter.map(.name) |> Iter.to_list()
+            else
+                []
+            end
 
         kept = if dropped == [] then held.statements else {}
         ({..held, next_name: held.next_name + 1, statements: kept}, (name, dropped))

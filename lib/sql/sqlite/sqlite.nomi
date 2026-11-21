@@ -144,11 +144,12 @@ fn connected(place: vfs.Place, name: String) -> Result<Conn, sql.Error>
         engine.open(e, name) |> Result.map_err(fn f -> sql.Error.Connection{message: f.message})?
 
     // A file another connection holds locked is waited for, up to 5 seconds.
-    pragmas = if name == ":memory:" then
-        "PRAGMA foreign_keys = ON"
-    else
-        "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000"
-    end
+    pragmas =
+        if name == ":memory:" then
+            "PRAGMA foreign_keys = ON"
+        else
+            "PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000"
+        end
 
     _ =
         engine.exec(e, handle, pragmas, [])
@@ -192,11 +193,12 @@ impl Conn for SqliteConn
     end
 
     fn begin_transaction(conn: SqliteConn) -> Result<Conn, sql.Error>
-        level = if conn.depth == 0 then
-            begin_with_turn(conn)?
-        else
-            opened(conn)?
-        end
+        level =
+            if conn.depth == 0 then
+                begin_with_turn(conn)?
+            else
+                opened(conn)?
+            end
 
         Ok(level)
     end
@@ -218,11 +220,12 @@ impl Conn for SqliteConn
 
             if Err(e) = usable(tx, state) then return (state, Err(e))
 
-            command = if tx.depth == 1 then
-                "COMMIT"
-            else
-                "RELEASE SAVEPOINT sp${tx.depth}"
-            end
+            command =
+                if tx.depth == 1 then
+                    "COMMIT"
+                else
+                    "RELEASE SAVEPOINT sp${tx.depth}"
+                end
 
             ended = {..state, stack: kept(state.stack, tx.depth - 1)}
 
@@ -309,12 +312,13 @@ impl Conn for SqliteConn
         update(conn.shared, fn state ->
             if state.closed then return (state, Ok(Unit))
 
-            rolled = if state.stack != [] then
-                engine.exec(conn.shared.engine, conn.shared.handle, "ROLLBACK", [])
-                |> Result.map(fn _ -> Unit)
-            else
-                Ok(Unit)
-            end
+            rolled =
+                if state.stack != [] then
+                    engine.exec(conn.shared.engine, conn.shared.handle, "ROLLBACK", [])
+                    |> Result.map(fn _ -> Unit)
+                else
+                    Ok(Unit)
+                end
 
             code = engine.close(conn.shared.engine, conn.shared.handle)
             engine.stop(conn.shared.engine)
@@ -384,10 +388,11 @@ end
 /// it. Either holds the state while it runs, and runs only on a level
 /// that may run a statement.
 fn entered<T>(conn: SqliteConn, work: (State) -> Result<T, sql.Error>) -> Result<T, sql.Error>
-    checked = fn state: State ->
-        runnable(conn, state)?
-        work(state)
-    end
+    checked =
+        fn state: State ->
+            runnable(conn, state)?
+            work(state)
+        end
 
     if conn.depth == 0 then
         turned(conn.shared, fn -> locked(conn.shared, checked))
@@ -438,10 +443,11 @@ fn update<T>(shared: Shared, body: (State) -> (State, T)) -> T
 end
 
 fn settle(shared: Shared, after: Receiver<State>, held: State)
-    next = case Receiver.receive_within(after, Duration.seconds(0))
-        Ok(Some(answered)) -> answered
-        _                  -> held
-    end
+    next =
+        case Receiver.receive_within(after, Duration.seconds(0))
+            Ok(Some(answered)) -> answered
+            _                  -> held
+        end
 
     put(shared, next)
     if held.stack != [] and next.stack == [] then give(shared)
@@ -475,11 +481,12 @@ fn opened(conn: SqliteConn) -> Result<Conn, sql.Error>
         token = state.last + 1
         opened = {..state, stack: List.concat(state.stack, [token]), last: token}
 
-        command = if conn.depth == 0 then
-            "BEGIN"
-        else
-            "SAVEPOINT sp${depth}"
-        end
+        command =
+            if conn.depth == 0 then
+                "BEGIN"
+            else
+                "SAVEPOINT sp${depth}"
+            end
 
         case statement(conn.shared, command)
             Ok(_)  -> (opened, Ok(SqliteConn{shared: conn.shared, depth:, token:}))
@@ -593,36 +600,37 @@ end
 /// the primary code's name for an extended code this does not name, or the
 /// number.
 fn code_name(code: Int) -> String
-    named = fn c: Int ->
-        case c
-            1    -> Some("SQLITE_ERROR")
-            2    -> Some("SQLITE_INTERNAL")
-            3    -> Some("SQLITE_PERM")
-            4    -> Some("SQLITE_ABORT")
-            5    -> Some("SQLITE_BUSY")
-            6    -> Some("SQLITE_LOCKED")
-            7    -> Some("SQLITE_NOMEM")
-            8    -> Some("SQLITE_READONLY")
-            9    -> Some("SQLITE_INTERRUPT")
-            10   -> Some("SQLITE_IOERR")
-            11   -> Some("SQLITE_CORRUPT")
-            13   -> Some("SQLITE_FULL")
-            14   -> Some("SQLITE_CANTOPEN")
-            17   -> Some("SQLITE_SCHEMA")
-            18   -> Some("SQLITE_TOOBIG")
-            19   -> Some("SQLITE_CONSTRAINT")
-            20   -> Some("SQLITE_MISMATCH")
-            21   -> Some("SQLITE_MISUSE")
-            25   -> Some("SQLITE_RANGE")
-            26   -> Some("SQLITE_NOTADB")
-            275  -> Some("SQLITE_CONSTRAINT_CHECK")
-            787  -> Some("SQLITE_CONSTRAINT_FOREIGNKEY")
-            1299 -> Some("SQLITE_CONSTRAINT_NOTNULL")
-            1555 -> Some("SQLITE_CONSTRAINT_PRIMARYKEY")
-            2067 -> Some("SQLITE_CONSTRAINT_UNIQUE")
-            _    -> None
+    named =
+        fn c: Int ->
+            case c
+                1    -> Some("SQLITE_ERROR")
+                2    -> Some("SQLITE_INTERNAL")
+                3    -> Some("SQLITE_PERM")
+                4    -> Some("SQLITE_ABORT")
+                5    -> Some("SQLITE_BUSY")
+                6    -> Some("SQLITE_LOCKED")
+                7    -> Some("SQLITE_NOMEM")
+                8    -> Some("SQLITE_READONLY")
+                9    -> Some("SQLITE_INTERRUPT")
+                10   -> Some("SQLITE_IOERR")
+                11   -> Some("SQLITE_CORRUPT")
+                13   -> Some("SQLITE_FULL")
+                14   -> Some("SQLITE_CANTOPEN")
+                17   -> Some("SQLITE_SCHEMA")
+                18   -> Some("SQLITE_TOOBIG")
+                19   -> Some("SQLITE_CONSTRAINT")
+                20   -> Some("SQLITE_MISMATCH")
+                21   -> Some("SQLITE_MISUSE")
+                25   -> Some("SQLITE_RANGE")
+                26   -> Some("SQLITE_NOTADB")
+                275  -> Some("SQLITE_CONSTRAINT_CHECK")
+                787  -> Some("SQLITE_CONSTRAINT_FOREIGNKEY")
+                1299 -> Some("SQLITE_CONSTRAINT_NOTNULL")
+                1555 -> Some("SQLITE_CONSTRAINT_PRIMARYKEY")
+                2067 -> Some("SQLITE_CONSTRAINT_UNIQUE")
+                _    -> None
+            end
         end
-    end
 
     named(code) |> Maybe.or_else(fn -> named(code &&& 0xff)) |> Maybe.with_default("${code}")
 end

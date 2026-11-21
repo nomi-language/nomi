@@ -237,11 +237,12 @@ fn migrate(link: Link, made: Made, m: Migration) -> Result<Made, Description>
 
     Ok(
         Iter.reduce(tables, made, fn so_far, t ->
-            with_table = if Map.get(so_far.tables, t.name) == None then
-                {..so_far, tables: Map.put(so_far.tables, t.name, m.path)}
-            else
-                so_far
-            end
+            with_table =
+                if Map.get(so_far.tables, t.name) == None then
+                    {..so_far, tables: Map.put(so_far.tables, t.name, m.path)}
+                else
+                    so_far
+                end
 
             Iter.reduce(t.columns, with_table, fn inner, c ->
                 key = column_key(t.name, c)
@@ -514,16 +515,17 @@ fn column_of(
     // when that one is non-null there. The view's tables are planned into
     // this statement, so an outer join here that may leave the view out
     // marks them.
-    (after, through, through_not_null) = if bool_at(row, 3) and depth < max_view_depth then
-        (seen, v) = view(link, named, f.table, depth)
+    (after, through, through_not_null) =
+        if bool_at(row, 3) and depth < max_view_depth then
+            (seen, v) = view(link, named, f.table, depth)
 
-        case (v.error, Iter.get(v.columns, f.attribute - 1))
-            ("", Some(c)) -> (seen, {..read, table: c.table, column: c.column}, not c.nullable)
-            _             -> (seen, read, not_null)
+            case (v.error, Iter.get(v.columns, f.attribute - 1))
+                ("", Some(c)) -> (seen, {..read, table: c.table, column: c.column}, not c.nullable)
+                _             -> (seen, read, not_null)
+            end
+        else
+            (named, read, not_null)
         end
-    else
-        (named, read, not_null)
-    end
 
     if bool_at(row, 3) and through.table == "" then return Ok((after, through))
 
@@ -551,11 +553,12 @@ fn outer_joined(link: Link, text: String, params: Int) -> (Set<String>, Bool)
     // deallocated after it, for the next statement's PREPARE.
     defer end_plan(link)
 
-    explain = if params > 0 then
-        "EXPLAIN (VERBOSE, FORMAT JSON) EXECUTE nomi_describe(${String.join(Iter.map(1..=params, fn _ -> "NULL"), ", ")})"
-    else
-        "EXPLAIN (VERBOSE, FORMAT JSON) EXECUTE nomi_describe"
-    end
+    explain =
+        if params > 0 then
+            "EXPLAIN (VERBOSE, FORMAT JSON) EXECUTE nomi_describe(${String.join(Iter.map(1..=params, fn _ -> "NULL"), ", ")})"
+        else
+            "EXPLAIN (VERBOSE, FORMAT JSON) EXECUTE nomi_describe"
+        end
 
     plan =
         session.simple(link, "SET LOCAL plan_cache_mode = force_generic_plan")
@@ -609,10 +612,11 @@ fn with_ctes(root: Json, tables: Set<String>, ctes: List<String>, seen: Set<Stri
             with_ctes(root, tables, rest, seen)
 
         [name, ..rest] ->
-            (found, more) = case subplan(root, "CTE ${name}")
-                Some(node) -> under(node)
-                None       -> ([], [])
-            end
+            (found, more) =
+                case subplan(root, "CTE ${name}")
+                    Some(node) -> under(node)
+                    None       -> ([], [])
+                end
 
             with_ctes(root, Set.union(tables, found), rest + more, Set.insert(seen, name))
     end
@@ -646,17 +650,19 @@ end
 
 // Every relation and CTE under `node`, itself included.
 fn under(node: Json) -> (Set<String>, List<String>)
-    own_relation: Set<String> = if field(node, "Relation Name") == "" then
-        []
-    else
-        Set[field(node, "Relation Name")]
-    end
+    own_relation: Set<String> =
+        if field(node, "Relation Name") == "" then
+            []
+        else
+            Set[field(node, "Relation Name")]
+        end
 
-    own_cte = if field(node, "CTE Name") == "" then
-        []
-    else
-        [field(node, "CTE Name")]
-    end
+    own_cte =
+        if field(node, "CTE Name") == "" then
+            []
+        else
+            [field(node, "CTE Name")]
+        end
 
     Iter.reduce(children(node), (own_relation, own_cte), fn (tables, ctes), child ->
         (t, c) = under(child)
@@ -669,12 +675,13 @@ end
 fn joined(node: Json) -> (Set<String>, List<String>)
     plans = children(node)
 
-    sides = case field(node, "Join Type")
-        "Left"  -> Iter.drop(plans, 1) |> Iter.take(1) |> Iter.to_list()
-        "Right" -> Iter.take(plans, 1) |> Iter.to_list()
-        "Full"  -> plans
-        _       -> []
-    end
+    sides =
+        case field(node, "Join Type")
+            "Left"  -> Iter.drop(plans, 1) |> Iter.take(1) |> Iter.to_list()
+            "Right" -> Iter.take(plans, 1) |> Iter.to_list()
+            "Full"  -> plans
+            _       -> []
+        end
 
     none: (Set<String>, List<String>) = ([], [])
 

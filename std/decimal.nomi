@@ -403,10 +403,11 @@ end
 // units left over one each to the nonzero ratios in order. The sign is set
 // apart, so a negative amount splits as its magnitude does.
 fn allocated(d: Decimal, ratios: List<Int>, scale: NonNegativeInt) -> List<Decimal>
-    digits: NonNegativeInt = case NonNegativeInt.try_from(Decimal.scale(d))
-        Some(own) -> if own > scale then own else scale
-        None      -> scale
-    end
+    digits: NonNegativeInt =
+        case NonNegativeInt.try_from(Decimal.scale(d))
+            Some(own) -> if own > scale then own else scale
+            None      -> scale
+        end
 
     // A power of ten is a PositiveDecimal.
     unit = Decimal.pow(10d, digits)

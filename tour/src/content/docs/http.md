@@ -453,10 +453,11 @@ fn main()
         |> http.security_headers()
         |> http.request_id()
 
-    get = fn token: String, path: String ->
-        request = testing.request(.Get, path)
-        app({..request, headers: Headers[("Authorization", "Bearer ${token}")]})
-    end
+    get =
+        fn token: String, path: String ->
+            request = testing.request(.Get, path)
+            app({..request, headers: Headers[("Authorization", "Bearer ${token}")]})
+        end
 
     dbg Response.text(get("bob", "/dashboard"))
     dbg get("bob", "/admin/stats").status
@@ -521,12 +522,13 @@ fn sign_out(request: Request, session: Session<Visit>) -> Response
 end
 
 fn require_user(handler: (Request, Visit) -> ToResponse) -> (Request) -> Response
-    check = fn request: Request, session: Session<Visit> ->
-        case session.value
-            Some(visit) -> ToResponse.to_response(handler(request, visit))
-            None        -> Response.redirect(request, "/sign-in", Status.see_other)
+    check =
+        fn request: Request, session: Session<Visit> ->
+            case session.value
+                Some(visit) -> ToResponse.to_response(handler(request, visit))
+                None        -> Response.redirect(request, "/sign-in", Status.see_other)
+            end
         end
-    end
 
     check |> sessions.with_session(store)
 end

@@ -41,11 +41,12 @@ end
 //! assert Json.decode("1e2") == Result.Ok(Json.Float(100.0))
 //! assert Json.encode(Json.Float(36.0)) == "36"
 //!
-//! label = case Json.decode("[1, null]")
-//!     .Ok(Json.Arr(items)) -> "an array of ${Iter.count(items)}"
-//!     .Ok(_)               -> "something else"
-//!     .Err(_)              -> "not JSON"
-//! end
+//! label =
+//!     case Json.decode("[1, null]")
+//!         .Ok(Json.Arr(items)) -> "an array of ${Iter.count(items)}"
+//!         .Ok(_)               -> "something else"
+//!         .Err(_)              -> "not JSON"
+//!     end
 //!
 //! assert label == "an array of 2"
 //
@@ -835,12 +836,13 @@ impl FromJson for Decimal
     fn from_json(json: Json) -> Result<Decimal, Json.ShapeError>
         expected = "decimal as text or a number"
 
-        read = case json
-            Json.String(text) -> String.to_decimal(text)
-            Json.Int(n)       -> String.to_decimal(Int.to_string(n))
-            Json.Float(f)     -> String.to_decimal(Float.to_string(f))
-            _                 -> None
-        end
+        read =
+            case json
+                Json.String(text) -> String.to_decimal(text)
+                Json.Int(n)       -> String.to_decimal(Int.to_string(n))
+                Json.Float(f)     -> String.to_decimal(Float.to_string(f))
+                _                 -> None
+            end
 
         case read
             Some(d) -> Ok(d)

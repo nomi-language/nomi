@@ -19,11 +19,12 @@
 //# AWS. Boot code picks one:
 //#
 //# ```nomi
-//# store = if production then
-//#     s3.store(config)?
-//# else
-//#     storage.local("tmp/files", public_base: Some(Url"/files/"))
-//# end
+//# store =
+//#     if production then
+//#         s3.store(config)?
+//#     else
+//#         storage.local("tmp/files", public_base: Some(Url"/files/"))
+//#     end
 //# ```
 //#
 //# std::storage::testing has `Memory`, a store kept in memory for tests,
@@ -364,11 +365,12 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
 
     shown = Iter.take(items, limit) |> Iter.to_list()
 
-    next = if Iter.count(items) > limit then
-        Iter.last(shown) |> Maybe.map(fn (text, _) -> text)
-    else
-        None
-    end
+    next =
+        if Iter.count(items) > limit then
+            Iter.last(shown) |> Maybe.map(fn (text, _) -> text)
+        else
+            None
+        end
 
     Listing{
         objects: shown |> Iter.flat_map(fn (_, entry) -> entry) |> Iter.to_list(),
@@ -551,12 +553,13 @@ end
 //! import std::storage::testing as storage_testing
 //!
 //! // A store in a fresh directory under `root`, so each rule starts empty.
-//! fresh = fn root: Dir ->
-//!     Dir.make_temp_dir(root)
-//!     |> Result.flat_map(fn name -> Dir.subdir(root, name))
-//!     |> Result.map(fn sub -> local_dir(sub, public_base: Some(Url"/files/")))
-//!     |> Result.map_err(fn e -> Error.Backend{code: "Io", message: "${e}"})
-//! end
+//! fresh =
+//!     fn root: Dir ->
+//!         Dir.make_temp_dir(root)
+//!         |> Result.flat_map(fn name -> Dir.subdir(root, name))
+//!         |> Result.map(fn sub -> local_dir(sub, public_base: Some(Url"/files/")))
+//!         |> Result.map_err(fn e -> Error.Backend{code: "Io", message: "${e}"})
+//!     end
 //!
 //! assert storage_testing.conformance(fn -> fresh(d)) == []
 //!
@@ -719,16 +722,17 @@ impl Store for Local
         check_key(key)?
         object = Local.object_path(local, key)
 
-        is_file = case Local.metadata(local, object)
-            Ok(meta) ->
-                meta.kind == Kind.File
+        is_file =
+            case Local.metadata(local, object)
+                Ok(meta) ->
+                    meta.kind == Kind.File
 
-            Err(e) ->
-                case missing(key, e)
-                    .NotFound{} -> False
-                    other       -> return Err(other)
-                end
-        end
+                Err(e) ->
+                    case missing(key, e)
+                        .NotFound{} -> False
+                        other       -> return Err(other)
+                    end
+            end
 
         if is_file then Local.remove(local, object) |> Result.map_err(fn e -> from_io(key, e))?
 
@@ -756,11 +760,12 @@ impl Store for Local
     fn list(local: Local, options: ListOptions) -> Result<Listing, Error>
         check_prefix(options.prefix)?
 
-        base = if String.ends_with(local.root, "/") then
-            local.root
-        else
-            "${local.root}/"
-        end
+        base =
+            if String.ends_with(local.root, "/") then
+                local.root
+            else
+                "${local.root}/"
+            end
 
         entries =
             Local.walk(local, local.root)

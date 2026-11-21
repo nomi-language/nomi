@@ -16,11 +16,12 @@ impl Task
     //! assert Task.render({..open, status: Status.Done}) == "[x] 3 ship it"
     //
     pub fn render(task: Task) -> String
-        box = case task.status
-            Status.Open    -> "[ ]"
-            Status.Started -> "[~]"
-            Status.Done    -> "[x]"
-        end
+        box =
+            case task.status
+                Status.Open    -> "[ ]"
+                Status.Started -> "[~]"
+                Status.Done    -> "[x]"
+            end
 
         "${box} ${task.id} ${task.title}"
     end

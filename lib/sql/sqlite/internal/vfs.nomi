@@ -190,14 +190,15 @@ pub fn imports(files: Files) -> List<Import>
             end
         end),
         answering("size", [.I32], [.I64], fn _, args ->
-            size = case args
-                [.I32(fd)] ->
-                    opened(files, fd)
-                    |> Maybe.flat_map(fn f -> File.size(f.file) |> Result.to_maybe())
+            size =
+                case args
+                    [.I32(fd)] ->
+                        opened(files, fd)
+                        |> Maybe.flat_map(fn f -> File.size(f.file) |> Result.to_maybe())
 
-                _ ->
-                    None
-            end
+                    _ ->
+                        None
+                end
 
             [.I64(Maybe.with_default(size, -1))]
         end),
@@ -328,28 +329,30 @@ end
 fn open(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
     temporary = length == 0
 
-    named = if temporary then
-        Maybe.or_else(files.place.temp, fn -> files.place.dir)
-        |> Maybe.flat_map(fn d ->
-            Dir.make_temp_file(d) |> Result.to_maybe() |> Maybe.map(fn n -> (d, n))
-        end)
-    else
-        files.place.dir
-        |> Maybe.flat_map(fn d -> name(memory, at, length) |> Maybe.map(fn n -> (d, n)))
-    end
+    named =
+        if temporary then
+            Maybe.or_else(files.place.temp, fn -> files.place.dir)
+            |> Maybe.flat_map(fn d ->
+                Dir.make_temp_file(d) |> Result.to_maybe() |> Maybe.map(fn n -> (d, n))
+            end)
+        else
+            files.place.dir
+            |> Maybe.flat_map(fn d -> name(memory, at, length) |> Maybe.map(fn n -> (d, n)))
+        end
 
     case named
         None ->
             0
 
         Some((d, p)) ->
-            access = if (flags &&& open_create) != 0 then
-                Access.Create
-            else if temporary or (flags &&& open_readwrite) != 0 then
-                Access.ReadWrite
-            else
-                Access.Read
-            end
+            access =
+                if (flags &&& open_create) != 0 then
+                    Access.Create
+                else if temporary or (flags &&& open_readwrite) != 0 then
+                    Access.ReadWrite
+                else
+                    Access.Read
+                end
 
             deleted = temporary or (flags &&& open_delete_on_close) != 0
 
@@ -410,11 +413,12 @@ end
 /// `checkpoint_fullfsync` asks for. With `how` 2 it syncs the file's
 /// directory too, which a new journal needs to outlast a crash.
 fn sync(f: Opened, how: Int) -> Maybe<Unit>
-    synced = if (how &&& 1) != 0 then
-        File.sync(f.file)
-    else
-        File.sync_data(f.file)
-    end
+    synced =
+        if (how &&& 1) != 0 then
+            File.sync(f.file)
+        else
+            File.sync_data(f.file)
+        end
 
     _ = synced |> Result.to_maybe()?
 
@@ -494,17 +498,18 @@ end
 /// and 2 exclusive. 0 is done, 1 is another handle's lock in the way, 2 a
 /// failure.
 fn range_lock(f: File, mode: Int, start: NonNegativeInt, length: PositiveInt) -> Int
-    attempt = case mode
-        0 ->
-            fs.unlock(f, start:, length: Some(length))
-            |> Result.map(fn _ -> LockAttempt.Acquired)
+    attempt =
+        case mode
+            0 ->
+                fs.unlock(f, start:, length: Some(length))
+                |> Result.map(fn _ -> LockAttempt.Acquired)
 
-        1 ->
-            fs.try_lock(f, LockMode.Shared, start:, length: Some(length))
+            1 ->
+                fs.try_lock(f, LockMode.Shared, start:, length: Some(length))
 
-        _ ->
-            fs.try_lock(f, LockMode.Exclusive, start:, length: Some(length))
-    end
+            _ ->
+                fs.try_lock(f, LockMode.Exclusive, start:, length: Some(length))
+        end
 
     case attempt
         Ok(LockAttempt.Acquired) -> 0
@@ -637,11 +642,12 @@ fn access(files: Files, memory: Memory, at: Int, length: Int, flags: Int) -> Int
             0
 
         Some(m) ->
-            there = if flags == 0 then
-                m.kind != Kind.File or m.size > 0
-            else
-                (m.mode &&& 0o200) != 0
-            end
+            there =
+                if flags == 0 then
+                    m.kind != Kind.File or m.size > 0
+                else
+                    (m.mode &&& 0o200) != 0
+                end
 
             if there then 1 else 0
     end

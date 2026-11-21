@@ -36,12 +36,13 @@ fn double(n: Int) -> Int
 end
 
 fn main()
-    total = concurrent
-        a = Task.spawn(fn -> double(10))
-        b = Task.spawn(fn -> double(20))
-        c = Task.spawn(fn -> double(30))
-        Task.await(a) + Task.await(b) + Task.await(c)
-    end
+    total =
+        concurrent
+            a = Task.spawn(fn -> double(10))
+            b = Task.spawn(fn -> double(20))
+            c = Task.spawn(fn -> double(30))
+            Task.await(a) + Task.await(b) + Task.await(c)
+        end
 
     dbg total
 end
@@ -120,19 +121,20 @@ end
 fn main()
     ch = Channel.buffered<Int>(4)
 
-    total = concurrent
-        p1 = Task.spawn(fn -> produce(ch.sender, 10))
-        p2 = Task.spawn(fn -> produce(ch.sender, 20))
-        p3 = Task.spawn(fn -> produce(ch.sender, 30))
-        cons = Task.spawn(fn -> consume(ch.receiver))
+    total =
+        concurrent
+            p1 = Task.spawn(fn -> produce(ch.sender, 10))
+            p2 = Task.spawn(fn -> produce(ch.sender, 20))
+            p3 = Task.spawn(fn -> produce(ch.sender, 30))
+            cons = Task.spawn(fn -> consume(ch.receiver))
 
-        // Wait for the producers, then close so the consumer's loop ends on None.
-        Task.await(p1)
-        Task.await(p2)
-        Task.await(p3)
-        Sender.close(ch.sender)
-        Task.await(cons)
-    end
+            // Wait for the producers, then close so the consumer's loop ends on None.
+            Task.await(p1)
+            Task.await(p2)
+            Task.await(p3)
+            Sender.close(ch.sender)
+            Task.await(cons)
+        end
 
     dbg total
 end
@@ -182,16 +184,17 @@ fn main()
     replies = Channel.buffered<String>(1)
     failures = Channel.buffered<Int>(1)
 
-    answer = concurrent
-        worker = Task.spawn(fn -> Sender.send(failures.sender, 503))
-        _ = Task.await(worker)
+    answer =
+        concurrent
+            worker = Task.spawn(fn -> Sender.send(failures.sender, 503))
+            _ = Task.await(worker)
 
-        Channel.select([
-            Arm.receive(replies.receiver, fn reply -> Maybe.with_default(reply, "closed")),
-            Arm.receive(failures.receiver, fn code -> "failed: ${Maybe.with_default(code, 0)}"),
-            Arm.after(Duration.seconds(1), fn -> "timed out"),
-        ])
-    end
+            Channel.select([
+                Arm.receive(replies.receiver, fn reply -> Maybe.with_default(reply, "closed")),
+                Arm.receive(failures.receiver, fn code -> "failed: ${Maybe.with_default(code, 0)}"),
+                Arm.after(Duration.seconds(1), fn -> "timed out"),
+            ])
+        end
 
     dbg answer
 end
@@ -249,13 +252,14 @@ fn long_sleep() -> Result<Int, String>
 end
 
 fn main()
-    outcome = concurrent
-        short = Task.spawn(short_fail)
-        long = Task.spawn(long_sleep)
-        n = Task.await(short)?
-        _ = Task.await(long)?
-        Ok(n)
-    end
+    outcome =
+        concurrent
+            short = Task.spawn(short_fail)
+            long = Task.spawn(long_sleep)
+            n = Task.await(short)?
+            _ = Task.await(long)?
+            Ok(n)
+        end
 
     dbg outcome
 end
@@ -346,11 +350,12 @@ fn words(path: String) -> Result<Int, io.Error>
 end
 
 fn main()
-    counts = concurrent
-        ["b.txt", "a.txt", "missing.txt"]
-        |> Task.spawn_all(words, max_running: 8)
-        |> Task.await_all()
-    end
+    counts =
+        concurrent
+            ["b.txt", "a.txt", "missing.txt"]
+            |> Task.spawn_all(words, max_running: 8)
+            |> Task.await_all()
+        end
 
     dbg counts
 end
@@ -407,11 +412,12 @@ did. A task that returns `Err` still finished normally, so it doesn't stop
 the batch. You decide what to do when some succeed and some don't:
 
 ```nomi
-outcomes = concurrent
-    ids
-    |> Task.spawn_all(fetch_user, max_running: 8)
-    |> Task.await_all()
-end
+outcomes =
+    concurrent
+        ids
+        |> Task.spawn_all(fetch_user, max_running: 8)
+        |> Task.await_all()
+    end
 
 failures = Iter.filter(outcomes, Result.is_err)
 ```
@@ -440,13 +446,14 @@ fn serve_conn() -> Int
 end
 
 fn main()
-    outcome = concurrent
-        conn = Task.spawn(serve_conn)
-        Task.cancel(conn)
-        // `Task.await` on a cancelled task would cancel this block too;
-        // `Task.outcome` reports it instead.
-        Task.outcome(conn)
-    end
+    outcome =
+        concurrent
+            conn = Task.spawn(serve_conn)
+            Task.cancel(conn)
+            // `Task.await` on a cancelled task would cancel this block too;
+            // `Task.outcome` reports it instead.
+            Task.outcome(conn)
+        end
 
     dbg outcome
 end
@@ -524,10 +531,11 @@ fn attempt() -> String
     // Broken: the deadline covers the `case` too, so the `case` never runs.
     with Config.context = Context.with_timeout(Config.context, Duration.seconds(1))
 
-    outcome = concurrent
-        t = Task.spawn(slow)
-        Task.outcome(t)
-    end
+    outcome =
+        concurrent
+            t = Task.spawn(slow)
+            Task.outcome(t)
+        end
 
     case outcome
         .Completed(v) -> "got ${v}"
@@ -567,17 +575,19 @@ fn slow_bounded() -> Int
 end
 
 fn main()
-    outcome = concurrent
-        t = Task.spawn(slow_bounded)
-        Task.outcome(t)
-    end
+    outcome =
+        concurrent
+            t = Task.spawn(slow_bounded)
+            Task.outcome(t)
+        end
 
     // Reached because `Task.outcome` sits outside the deadline.
-    result = case outcome
-        .Completed(v) -> "got ${v}"
-        .Cancelled    -> "timed out, falling back"
-        .Failed(_)    -> "broke"
-    end
+    result =
+        case outcome
+            .Completed(v) -> "got ${v}"
+            .Cancelled    -> "timed out, falling back"
+            .Failed(_)    -> "broke"
+        end
 
     dbg result
 end

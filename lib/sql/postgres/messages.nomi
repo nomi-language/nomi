@@ -368,100 +368,101 @@ end
 //! assert decode(67, tag) == Ok(Message.CommandComplete{tag: "INSERT 0 1"})
 //
 pub fn decode(kind: Int, body: Bytes) -> Result<Message, String>
-    decoded = case kind
-        // D
-        68 ->
-            data_row(body)
+    decoded =
+        case kind
+            // D
+            68 ->
+                data_row(body)
 
-        // C
-        67 ->
-            c_string_at(body, 0) |> Maybe.map(fn (tag, _) -> Message.CommandComplete{tag:})
+            // C
+            67 ->
+                c_string_at(body, 0) |> Maybe.map(fn (tag, _) -> Message.CommandComplete{tag:})
 
-        // Z
-        90 ->
-            Bytes.uint8_at(body, 0)
-            |> Maybe.flat_map(tx_status)
-            |> Maybe.map(fn status -> Message.ReadyForQuery{status:})
+            // Z
+            90 ->
+                Bytes.uint8_at(body, 0)
+                |> Maybe.flat_map(tx_status)
+                |> Maybe.map(fn status -> Message.ReadyForQuery{status:})
 
-        // T
-        84 ->
-            row_description(body)
+            // T
+            84 ->
+                row_description(body)
 
-        // R
-        82 ->
-            authentication(body)
+            // R
+            82 ->
+                authentication(body)
 
-        // E
-        69 ->
-            Some(Message.ErrorResponse{report: report(body)})
+            // E
+            69 ->
+                Some(Message.ErrorResponse{report: report(body)})
 
-        // N
-        78 ->
-            Some(Message.NoticeResponse{report: report(body)})
+            // N
+            78 ->
+                Some(Message.NoticeResponse{report: report(body)})
 
-        // S
-        83 ->
-            parameter_status(body)
+            // S
+            83 ->
+                parameter_status(body)
 
-        // K
-        75 ->
-            backend_key(body)
+            // K
+            75 ->
+                backend_key(body)
 
-        // 1
-        49 ->
-            Some(Message.ParseComplete)
+            // 1
+            49 ->
+                Some(Message.ParseComplete)
 
-        // 2
-        50 ->
-            Some(Message.BindComplete)
+            // 2
+            50 ->
+                Some(Message.BindComplete)
 
-        // 3
-        51 ->
-            Some(Message.CloseComplete)
+            // 3
+            51 ->
+                Some(Message.CloseComplete)
 
-        // n
-        110 ->
-            Some(Message.NoData)
+            // n
+            110 ->
+                Some(Message.NoData)
 
-        // s
-        115 ->
-            Some(Message.PortalSuspended)
+            // s
+            115 ->
+                Some(Message.PortalSuspended)
 
-        // I
-        73 ->
-            Some(Message.EmptyQueryResponse)
+            // I
+            73 ->
+                Some(Message.EmptyQueryResponse)
 
-        // t
-        116 ->
-            parameter_description(body)
+            // t
+            116 ->
+                parameter_description(body)
 
-        // A
-        65 ->
-            notification(body)
+            // A
+            65 ->
+                notification(body)
 
-        // G
-        71 ->
-            Some(Message.CopyInResponse)
+            // G
+            71 ->
+                Some(Message.CopyInResponse)
 
-        // H
-        72 ->
-            Some(Message.CopyOutResponse)
+            // H
+            72 ->
+                Some(Message.CopyOutResponse)
 
-        // d
-        100 ->
-            Some(Message.CopyData{data: body})
+            // d
+            100 ->
+                Some(Message.CopyData{data: body})
 
-        // c
-        99 ->
-            Some(Message.CopyDone)
+            // c
+            99 ->
+                Some(Message.CopyDone)
 
-        // v
-        118 ->
-            negotiate(body)
+            // v
+            118 ->
+                negotiate(body)
 
-        _ ->
-            Some(Message.Unknown{kind:})
-    end
+            _ ->
+                Some(Message.Unknown{kind:})
+        end
 
     decoded |> Maybe.to_result("a message of kind ${kind} that does not read as one")
 end

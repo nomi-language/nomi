@@ -85,10 +85,11 @@ end
 /// A pool of up to `config`'s `pool_max_conns` connections, which opens
 /// each when a statement first needs it.
 pub fn pool(config: Result<Config, String>) -> Db
-    max = case config
-        Ok(c)  -> c.max_conns
-        Err(_) -> 1
-    end
+    max =
+        case config
+            Ok(c)  -> c.max_conns
+            Err(_) -> 1
+        end
 
     db(config, False, max)
 end
@@ -467,19 +468,21 @@ pub fn ping(db: Db, level: Maybe<Level>) -> Result<Unit, sql.Error>
     wire.flush_cancels()
     open_db(db)?
 
-    through = case level
-        Some(at) -> Some((at.tx.cell, at.tx.link))
-        None     -> if db.single then open_one(db) else None
-    end
+    through =
+        case level
+            Some(at) -> Some((at.tx.cell, at.tx.link))
+            None     -> if db.single then open_one(db) else None
+        end
 
     case through
         Some((cell, link)) ->
             Cell.update(cell, fn held ->
-                answer = if held.open then
-                    session.simple(link, "") |> Result.map(fn _ -> Unit)
-                else
-                    Err(sql.Error.Finished)
-                end
+                answer =
+                    if held.open then
+                        session.simple(link, "") |> Result.map(fn _ -> Unit)
+                    else
+                        Err(sql.Error.Finished)
+                    end
 
                 (held, answer)
             end)

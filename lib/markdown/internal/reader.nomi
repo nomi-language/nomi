@@ -86,11 +86,12 @@ impl Lines
         empty = Lines{buf: Bytes.from_list([]), starts: [0], count: 0, before: [], origins: []}
 
         (lines, out) = Iter.reduce(segs, (empty, Builder.new()), fn (lines, out), s ->
-            before = case
-                s.padding > 0                    -> 32
-                lines.count == 0 or s.start <= 0 -> 10
-                _                                -> text.rune_before(src, s.start)
-            end
+            before =
+                case
+                    s.padding > 0                    -> 32
+                    lines.count == 0 or s.start <= 0 -> 10
+                    _                                -> text.rune_before(src, s.start)
+                end
 
             out = Seg.push(s, src, out)
 
@@ -172,11 +173,12 @@ impl Cursor
 
         Cursor{
             line:,
-            pos: if line < lines.count then
-                Lines.start(lines, line)
-            else
-                Lines.limit(lines)
-            end,
+            pos:
+                if line < lines.count then
+                    Lines.start(lines, line)
+                else
+                    Lines.limit(lines)
+                end,
         }
     end
 

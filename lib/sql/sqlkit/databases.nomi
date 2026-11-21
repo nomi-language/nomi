@@ -84,10 +84,11 @@ derive Equatable for Database
 //! assert databases.read(Json.Null) == [databases.defaults("main")]
 //
 pub fn read(config: Json) -> List<Database>
-    tables = case field(config, "database")
-        Some(Json.Obj(tables)) -> tables
-        _                      -> {}
-    end
+    tables =
+        case field(config, "database")
+            Some(Json.Obj(tables)) -> tables
+            _                      -> {}
+        end
 
     if Map.size(tables) == 0 then return [defaults("main")]
 
@@ -137,10 +138,11 @@ end
 //! ]
 //
 pub fn problems(config: Json) -> List<String>
-    tables = case field(config, "database")
-        Some(Json.Obj(tables)) -> tables
-        _                      -> {}
-    end
+    tables =
+        case field(config, "database")
+            Some(Json.Obj(tables)) -> tables
+            _                      -> {}
+        end
 
     tables
     |> Map.keys()

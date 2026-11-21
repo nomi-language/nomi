@@ -370,11 +370,12 @@ Spec: [Locally-determined bindings and turbofish](/spec/type-relations/#locally-
 
 ```nomi-run
 fn main()
-    total = begin
-        a = 10
-        b = 20
-        a + b
-    end
+    total =
+        begin
+            a = 10
+            b = 20
+            a + b
+        end
 
     dbg total
 end
@@ -416,20 +417,22 @@ fn main()
     size = if x > 50 then "big" else "small"
     dbg size
 
-    label = case x
-        0 -> "zero"
-        1 -> "one"
-        _ -> "many"
-    end
+    label =
+        case x
+            0 -> "zero"
+            1 -> "one"
+            _ -> "many"
+        end
 
     dbg label
 
-    range = case
-        x < 0   -> "negative"
-        x < 10  -> "small"
-        x < 100 -> "medium"
-        _       -> "large"
-    end
+    range =
+        case
+            x < 0   -> "negative"
+            x < 10  -> "small"
+            x < 100 -> "medium"
+            _       -> "large"
+        end
 
     dbg range
 end

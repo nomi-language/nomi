@@ -115,12 +115,13 @@ end
 fn variants(upload: Bytes) -> Result<List<(String, Bytes)>, image.Error>
     picture = image.decode(upload)?
 
-    encode = fn variant: Image ->
-        case Image.format(picture)
-            Some(.Png) -> Image.encode_png(variant)
-            _          -> Image.encode_jpeg(variant)
+    encode =
+        fn variant: Image ->
+            case Image.format(picture)
+                Some(.Png) -> Image.encode_png(variant)
+                _          -> Image.encode_jpeg(variant)
+            end
         end
-    end
 
     Ok([
         ("original",  encode(picture)),

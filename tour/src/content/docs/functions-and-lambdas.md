@@ -43,10 +43,11 @@ fn main()
     inc = fn x: Int -> x + 1
     dbg inc(41)
 
-    describe = fn name: String, count: Int ->
-        noun = if count == 1 then "item" else "items"
-        "${name}: ${count} ${noun}"
-    end
+    describe =
+        fn name: String, count: Int ->
+            noun = if count == 1 then "item" else "items"
+            "${name}: ${count} ${noun}"
+        end
 
     dbg describe("cart", 3)
 end

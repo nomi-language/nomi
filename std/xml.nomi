@@ -762,11 +762,12 @@ fn element_text(
     declarations =
         scope.declared
         |> Iter.map(fn n ->
-            name = if n.prefix == "" then
-                "xmlns"
-            else
-                "xmlns:${n.prefix}"
-            end
+            name =
+                if n.prefix == "" then
+                    "xmlns"
+                else
+                    "xmlns:${n.prefix}"
+                end
 
             " ${name}=\"${host.escape_attribute(n.uri)}\""
         end)
@@ -785,12 +786,13 @@ fn element_text(
 
     indented = options.indent != "" and not inline and not mixed
 
-    children = if indented then
-        Iter.filter(element.children, fn node -> not (node is .Text(_)))
-        |> Iter.to_list()
-    else
-        element.children
-    end
+    children =
+        if indented then
+            Iter.filter(element.children, fn node -> not (node is .Text(_)))
+            |> Iter.to_list()
+        else
+            element.children
+        end
 
     texts = Iter.reduce(children, Ok([]), fn state, node ->
         case state
@@ -805,16 +807,16 @@ fn element_text(
         end
     end)?
 
-    inner = if indented then
-        pad = indentation(options, depth + 1)
+    inner =
+        if indented then
+            pad = indentation(options, depth + 1)
 
-        (texts |> Iter.map(fn text -> "\n${pad}${text}") |> String.join("")) + "\n" + indentation(
-            options,
-            depth,
-        )
-    else
-        String.join(texts, "")
-    end
+            (texts
+            |> Iter.map(fn text -> "\n${pad}${text}")
+            |> String.join("")) + "\n" + indentation(options, depth)
+        else
+            String.join(texts, "")
+        end
 
     Ok("${open}>${inner}</${element.name}>")
 end
@@ -843,11 +845,12 @@ fn attribute_text(scope: Scope, attribute: Attribute) -> Result<(Scope, String),
         written = Name{local: name.local, space: name.space, prefix:}
         check_name(written)?
 
-        bound = if prefix == "xml" then
-            scope
-        else
-            bind(scope, prefix, name.space)?
-        end
+        bound =
+            if prefix == "xml" then
+                scope
+            else
+                bind(scope, prefix, name.space)?
+            end
 
         Ok((bound, " ${written}=\"${value}\""))
     end

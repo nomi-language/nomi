@@ -145,18 +145,20 @@ end
 
 /// Orders, filtered by only what the caller asked for.
 fn orders_query(statuses: List<String>, min_total: Maybe<Decimal>, sort: Sort) -> Statement
-    by_status = if Iter.is_empty(statuses) then
-        None
-    else
-        Some(Sql"status IN " + Statement.values(statuses))
-    end
+    by_status =
+        if Iter.is_empty(statuses) then
+            None
+        else
+            Some(Sql"status IN " + Statement.values(statuses))
+        end
 
     by_total = min_total |> Maybe.map(fn t -> Sql"total >= ${t}")
 
-    order = case sort
-        .Newest  -> Sql" ORDER BY placed_at DESC"
-        .Largest -> Sql" ORDER BY total DESC"
-    end
+    order =
+        case sort
+            .Newest  -> Sql" ORDER BY placed_at DESC"
+            .Largest -> Sql" ORDER BY total DESC"
+        end
 
     filters = Maybe.values([by_status, by_total])
     Sql"SELECT id FROM orders" + Statement.where_all(filters) + order

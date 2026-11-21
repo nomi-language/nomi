@@ -120,11 +120,12 @@ fn append(st: Ist, kind: Inline) -> (Ist, Int)
     id = Vector.length(st.nodes)
     st = {..st, nodes: Vector.push(st.nodes, INode{kind:, prev: st.last})}
 
-    st = if st.last >= 0 then
-        put(st, st.last, {..get(st, st.last), next: id})
-    else
-        {..st, first: id}
-    end
+    st =
+        if st.last >= 0 then
+            put(st, st.last, {..get(st, st.last), next: id})
+        else
+            {..st, first: id}
+        end
 
     ({..st, last: id}, id)
 end
@@ -251,11 +252,12 @@ fn scan(st: Ist, line: LineEnd, i: Int, text_start: Int, split: Int) -> Ist
     tries = (is_punct and not st.escaped) or is_space or i == 0
     trigger = if is_space or (i == 0 and not is_punct) then 32 else c
 
-    (st, rejected) = if tries and (trigger == 32 or trigger == 40) then
-        linkify_rejects(st, p)
-    else
-        (st, False)
-    end
+    (st, rejected) =
+        if tries and (trigger == 32 or trigger == 40) then
+            linkify_rejects(st, p)
+        else
+            (st, False)
+        end
 
     split = if rejected and i != 0 then p else split
 
@@ -295,10 +297,11 @@ fn pass_words(st: Ist, line: LineEnd, p: Int, text_start: Int) -> Ist
         and (st.labels != [] or (st.next_sign > q + 65 and not url_after_space(st, p, q))) then
         run = Bytes.slice(st.buf, p, q)
 
-        split = case Bytes.last_index_of_byte(run, 32)
-            Some(k) -> p + k
-            None    -> p
-        end
+        split =
+            case Bytes.last_index_of_byte(run, 32)
+                Some(k) -> p + k
+                None    -> p
+            end
 
         return scan(st, line, q - line.s, text_start, split)
     end
@@ -325,17 +328,19 @@ fn step(st: Ist, line: LineEnd, i: Int, c: Int, text_start: Int, split: Int) -> 
 end
 
 fn end_line(st: Ist, line: LineEnd, p: Int, text_start: Int, split: Int) -> Ist
-    (st, text_start) = if split > text_start then
-        (append_text(st, text_start, split), split)
-    else
-        (st, text_start)
-    end
+    (st, text_start) =
+        if split > text_start then
+            (append_text(st, text_start, split), split)
+        else
+            (st, text_start)
+        end
 
-    stop = if line.hard and line.visible then
-        p
-    else
-        p - text.trailing_spaces(st.buf, text_start, p)
-    end
+    stop =
+        if line.hard and line.visible then
+            p
+        else
+            p - text.trailing_spaces(st.buf, text_start, p)
+        end
 
     kind = Inline.Text{start: text_start, stop:, soft: line.soft, hard: line.hard}
     (st, _) = append(move_to(st, p), kind)
@@ -431,11 +436,12 @@ fn delimiter(st: Ist, strike: Bool) -> (Ist, Bool)
     (st, id) = append(st, kind)
     st = put(st, id, {..get(st, id), dprev: st.dlast})
 
-    st = if st.dlast >= 0 then
-        put(st, st.dlast, {..get(st, st.dlast), dnext: id})
-    else
-        {..st, dfirst: id}
-    end
+    st =
+        if st.dlast >= 0 then
+            put(st, st.dlast, {..get(st, st.dlast), dnext: id})
+        else
+            {..st, dfirst: id}
+        end
 
     (advance({..st, dlast: id}, count), True)
 end
@@ -445,25 +451,28 @@ end
 fn remove_delimiter(st: Ist, id: Int) -> Ist
     n = get(st, id)
 
-    st = if n.dprev >= 0 then
-        put(st, n.dprev, {..get(st, n.dprev), dnext: n.dnext})
-    else
-        {..st, dfirst: n.dnext}
-    end
+    st =
+        if n.dprev >= 0 then
+            put(st, n.dprev, {..get(st, n.dprev), dnext: n.dnext})
+        else
+            {..st, dfirst: n.dnext}
+        end
 
-    st = if n.dnext >= 0 then
-        put(st, n.dnext, {..get(st, n.dnext), dprev: n.dprev})
-    else
-        {..st, dlast: n.dprev}
-    end
+    st =
+        if n.dnext >= 0 then
+            put(st, n.dnext, {..get(st, n.dnext), dprev: n.dprev})
+        else
+            {..st, dlast: n.dprev}
+        end
 
-    kind = case n.kind
-        .Delimiter{start:, length:} ->
-            Inline.Text{start:, stop: start + length, soft: False, hard: False}
+    kind =
+        case n.kind
+            .Delimiter{start:, length:} ->
+                Inline.Text{start:, stop: start + length, soft: False, hard: False}
 
-        other ->
-            other
-    end
+            other ->
+                other
+        end
 
     put(st, id, {..get(st, id), kind:, dprev: -1, dnext: -1})
 end
@@ -486,11 +495,12 @@ end
 fn process_delimiters(st: Ist, bottom: Int) -> Ist
     if st.dlast < 0 then return st
 
-    closer = if bottom < 0 then
-        st.dfirst
-    else
-        get(st, bottom).dnext
-    end
+    closer =
+        if bottom < 0 then
+            st.dfirst
+        else
+            get(st, bottom).dnext
+        end
 
     st = match_loop(st, closer, bottom, {})
     clear_delimiters(st, bottom)
@@ -513,11 +523,12 @@ fn match_loop(st: Ist, closer: Int, bottom: Int, floors: Map<Int, Int>) -> Ist
             next = get(st, closer).dnext
             floors = Map.put(floors, key, get(st, closer).dprev)
 
-            st = if can_open then
-                st
-            else
-                remove_delimiter(st, closer)
-            end
+            st =
+                if can_open then
+                    st
+                else
+                    remove_delimiter(st, closer)
+                end
 
             match_loop(st, next, bottom, floors)
 
@@ -548,18 +559,19 @@ fn find_opener(
     (c, olength, ooriginal, ocan_open, ocan_close, _) = delimiter_of(st, opener)
 
     if ocan_open and c == char then
-        consume = case
-            (ocan_close or closer_opens)
-                and (ooriginal + original) % 3 == 0
-                and original % 3 != 0 ->
-                0
+        consume =
+            case
+                (ocan_close or closer_opens)
+                    and (ooriginal + original) % 3 == 0
+                    and original % 3 != 0 ->
+                    0
 
-            olength >= 2 and length >= 2 ->
-                2
+                olength >= 2 and length >= 2 ->
+                    2
 
-            _ ->
-                1
-        end
+                _ ->
+                    1
+            end
 
         if consume > 0 then return Some((opener, consume))
     end
@@ -574,11 +586,12 @@ fn matched(st: Ist, opener: Int, closer: Int, consume: Int) -> Ist
     st = consume_delimiter(st, closer, consume)
     (char, _, _, _, _, _) = delimiter_of(st, opener)
 
-    kind = if char == 126 then
-        Inline.Strike
-    else
-        Inline.Emphasis{level: consume}
-    end
+    kind =
+        if char == 126 then
+            Inline.Strike
+        else
+            Inline.Emphasis{level: consume}
+        end
 
     o = get(st, opener)
     c = get(st, closer)
@@ -667,29 +680,31 @@ fn close_label(st: Ist) -> (Ist, Bool)
             st = advance({..st, labels: rest}, 1)
             (_, label_stop, image, links_before) = label_of(st, last)
 
-            too_long = case rest
-                [newest, ..] -> label_of(st, newest).second - st.label_start > 998
-                []           -> False
-            end
+            too_long =
+                case rest
+                    [newest, ..] -> label_of(st, newest).second - st.label_start > 998
+                    []           -> False
+                end
 
             if too_long then return give_up(st, last)
             if not image and st.links > links_before then return give_up(st, last)
             after_label = st.c
 
-            (st, formed) = case at(st, st.c.pos)
-                // (
-                40 ->
-                    inline_link(st, last)
+            (st, formed) =
+                case at(st, st.c.pos)
+                    // (
+                    40 ->
+                        inline_link(st, last)
 
-                // [
-                91 ->
-                    (st, formed, has_value) = reference_link(st, last, label_stop)
-                    if not formed and has_value then return give_up(st, last)
-                    (st, formed)
+                    // [
+                    91 ->
+                        (st, formed, has_value) = reference_link(st, last, label_stop)
+                        if not formed and has_value then return give_up(st, last)
+                        (st, formed)
 
-                _ ->
-                    (st, False)
-            end
+                    _ ->
+                        (st, False)
+                end
 
             if formed then return (st, True)
             st = {..st, c: after_label}
@@ -721,11 +736,12 @@ fn make_link(st: Ist, id: Int, destination: Bytes, title: Maybe<Bytes>) -> Ist
     last = if first >= 0 then st.last else -1
     st = if first >= 0 then put(st, first, {..get(st, first), prev: -1}) else st
 
-    kind = if image then
-        Inline.Image{destination:, title:}
-    else
-        Inline.Link{destination:, title:}
-    end
+    kind =
+        if image then
+            Inline.Image{destination:, title:}
+        else
+            Inline.Link{destination:, title:}
+        end
 
     st = put(st, id, {..get(st, id), kind:, next: -1, first:, last:})
     st = {..st, last: id}
@@ -814,11 +830,12 @@ fn reference_link(st: Ist, label: Int, label_stop: Int) -> (Ist, Bool, Bool)
             st = {..st, c:}
             reference = Bytes.slice(st.lines.buf, a, b)
 
-            reference = if text.is_blank(reference, 0, Bytes.length(reference)) then
-                Bytes.slice(st.lines.buf, label_stop, open_at - 1)
-            else
-                reference
-            end
+            reference =
+                if text.is_blank(reference, 0, Bytes.length(reference)) then
+                    Bytes.slice(st.lines.buf, label_stop, open_at - 1)
+                else
+                    reference
+                end
 
             if Bytes.length(reference) > 999 then return (st, False, True)
 
@@ -937,11 +954,12 @@ fn autolink(st: Ist) -> (Ist, Bool)
     (s, e) = Cursor.peek_line(st.c, st.lines)!
     email = email_end(st, s + 1, e)
 
-    (stop, is_email) = if email >= 0 then
-        (email, True)
-    else
-        (url_end(st, s + 1, e), False)
-    end
+    (stop, is_email) =
+        if email >= 0 then
+            (email, True)
+        else
+            (url_end(st, s + 1, e), False)
+        end
 
     if stop < 0 or stop >= e or at(st, stop) != 62 then return (st, False)
     (st, _) = append(st, .AutoLink{email: is_email, www: False, start: s + 1, stop:})
@@ -1223,11 +1241,12 @@ fn linkify(st: Ist) -> (Ist, Bool)
     url = if first == 104 or first == 102 then web_url_end(st, start, e) else -1
 
     // w
-    (stop, www) = if url < 0 and first == 119 and starts_with(st, start, "www.") then
-        (www_url_end(st, start, e), True)
-    else
-        (url, False)
-    end
+    (stop, www) =
+        if url < 0 and first == 119 and starts_with(st, start, "www.") then
+            (www_url_end(st, start, e), True)
+        else
+            (url, False)
+        end
 
     if stop >= 0 then return linked(st, s, consumes, start, stop, False, www)
     if not email_local(first) then return (st, False)
@@ -1409,22 +1428,24 @@ end
 
 /// The end of goldmark's linkify URL expression at `start`, or -1.
 fn web_url_end(st: Ist, start: Int, e: Int) -> Int
-    after = case
-        starts_with(st, start, "http://")  -> start + 7
-        starts_with(st, start, "https://") -> start + 8
-        starts_with(st, start, "ftp://")   -> start + 6
-        _                                  -> -1
-    end
+    after =
+        case
+            starts_with(st, start, "http://")  -> start + 7
+            starts_with(st, start, "https://") -> start + 8
+            starts_with(st, start, "ftp://")   -> start + 6
+            _                                  -> -1
+        end
 
     if after < 0 then return -1
     q = host_end(st, after, e)
     if q < 0 then return -1
 
-    q = if at(st, q) == 58 and text.is_digit(at(st, q + 1)) then
-        text.scan_while(st.lines.buf, q + 1, e, text.is_digit)
-    else
-        q
-    end
+    q =
+        if at(st, q) == 58 and text.is_digit(at(st, q + 1)) then
+            text.scan_while(st.lines.buf, q + 1, e, text.is_digit)
+        else
+            q
+        end
 
     path_end(st, q, e, True)
 end

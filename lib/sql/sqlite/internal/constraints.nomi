@@ -55,10 +55,11 @@ pub fn error(
     else if code == constraint_not_null then
         (table, columns) = constrained(message)
 
-        name = case columns
-            [column] -> not_null_name(db, table, column)
-            _        -> ""
-        end
+        name =
+            case columns
+                [column] -> not_null_name(db, table, column)
+                _        -> ""
+            end
 
         Some(failure(ConstraintKind.NotNull, name, table, String.join(columns, ",")))
     else if code == constraint_foreign_key then
@@ -77,10 +78,11 @@ pub fn error(
                 Some(failure(ConstraintKind.ForeignKey, "", "", ""))
         end
     else if code == constraint_check then
-        reported = case String.split(message, "CHECK constraint failed: ")
-            [_, after, ..] -> String.trim(after)
-            _              -> ""
-        end
+        reported =
+            case String.split(message, "CHECK constraint failed: ")
+                [_, after, ..] -> String.trim(after)
+                _              -> ""
+            end
 
         (name, table, column) = check_name(db, reported, target(query))
         Some(failure(ConstraintKind.Check, name, table, column))
@@ -364,13 +366,14 @@ fn definitions(
 
     t = token(tokens, i)
 
-    deeper = if punct(t, "(") then
-        depth + 1
-    else if punct(t, ")") then
-        depth - 1
-    else
-        depth
-    end
+    deeper =
+        if punct(t, "(") then
+            depth + 1
+        else if punct(t, ")") then
+            depth - 1
+        else
+            depth
+        end
 
     if (punct(t, ",") and depth == 0) or i == stop then
         found = definition(
@@ -404,11 +407,12 @@ fn definition(text: String, tokens: Vector<Token>) -> List<Declared>
         or keyword(first, "CHECK")
         or keyword(first, "FOREIGN")
 
-    column = if leads then
-        ""
-    else
-        first |> Maybe.map(.text) |> Maybe.with_default("")
-    end
+    column =
+        if leads then
+            ""
+        else
+            first |> Maybe.map(.text) |> Maybe.with_default("")
+        end
 
     clauses(text, tokens, if leads then 0 else 1, column, "", [])
 end
@@ -424,9 +428,10 @@ fn clauses(
     t = token(tokens, i)
     if t is None then return out
 
-    one = fn kind: String, columns: List<String> ->
-        List.concat(out, [Declared{kind:, name:, columns:, check: ""}])
-    end
+    one =
+        fn kind: String, columns: List<String> ->
+            List.concat(out, [Declared{kind:, name:, columns:, check: ""}])
+        end
 
     if keyword(t, "CONSTRAINT") and token(tokens, i + 1) is Some(_) then
         clauses(
@@ -440,19 +445,21 @@ fn clauses(
             out,
         )
     else if keyword(t, "PRIMARY") then
-        cols = if column == "" then
-            name_list(tokens, i + 2)
-        else
-            [column]
-        end
+        cols =
+            if column == "" then
+                name_list(tokens, i + 2)
+            else
+                [column]
+            end
 
         clauses(text, tokens, i + 1, column, "", one("pkey", cols))
     else if keyword(t, "UNIQUE") then
-        cols = if column == "" then
-            name_list(tokens, i + 1)
-        else
-            [column]
-        end
+        cols =
+            if column == "" then
+                name_list(tokens, i + 1)
+            else
+                [column]
+            end
 
         clauses(text, tokens, i + 1, column, "", one("key", cols))
     else if keyword(t, "NOT") and keyword(token(tokens, i + 1), "NULL") and column != "" then
@@ -464,13 +471,14 @@ fn clauses(
     else if keyword(t, "CHECK") and punct(token(tokens, i + 1), "(") then
         stop = closing(tokens, i + 1)
 
-        expr = case (token(tokens, i + 2), token(tokens, stop - 1))
-            (Some(a), Some(b)) when stop > i + 2 ->
-                Bytes.to_string_lossy(Bytes.slice(String.to_bytes(text), a.start, b.stop))
+        expr =
+            case (token(tokens, i + 2), token(tokens, stop - 1))
+                (Some(a), Some(b)) when stop > i + 2 ->
+                    Bytes.to_string_lossy(Bytes.slice(String.to_bytes(text), a.start, b.stop))
 
-            _ ->
-                ""
-        end
+                _ ->
+                    ""
+            end
 
         clauses(text, tokens, stop + 1, column, "", List.concat(out, [
                 Declared{kind: "check", name:, columns: [], check: expr},
@@ -611,10 +619,11 @@ fn check_name(db: Db, reported: String, target: String) -> (String, String, Stri
                     end)
             end)
             |> Maybe.map(fn d ->
-                one = case read_columns(d.check, columns)
-                    [only] -> only
-                    _      -> ""
-                end
+                one =
+                    case read_columns(d.check, columns)
+                        [only] -> only
+                        _      -> ""
+                    end
 
                 if d.name != "" then
                     (d.name, t, one)
@@ -660,15 +669,16 @@ fn target(query: String) -> String
     tokens = tokenize(query)
     first = token(tokens, 0)
 
-    at = if keyword(first, "INSERT") or keyword(first, "REPLACE") then
-        0..Vector.length(tokens) |> Iter.find(fn i -> keyword(token(tokens, i), "INTO"))
-    else if keyword(first, "UPDATE") then
-        Some(if keyword(token(tokens, 1), "OR") then 2 else 0)
-    else if keyword(first, "DELETE") then
-        Some(1)
-    else
-        None
-    end
+    at =
+        if keyword(first, "INSERT") or keyword(first, "REPLACE") then
+            0..Vector.length(tokens) |> Iter.find(fn i -> keyword(token(tokens, i), "INTO"))
+        else if keyword(first, "UPDATE") then
+            Some(if keyword(token(tokens, 1), "OR") then 2 else 0)
+        else if keyword(first, "DELETE") then
+            Some(1)
+        else
+            None
+        end
 
     case Maybe.map(at, fn i -> i + 1)
         Some(i) ->
@@ -711,10 +721,11 @@ fn foreign_key_violation(db: Db, query: String, params: List<Cell>) -> Maybe<Vio
             None
 
         None ->
-            deferred = case rows(db, "PRAGMA defer_foreign_keys", [])
-                [[d], ..] -> d
-                _         -> return None
-            end
+            deferred =
+                case rows(db, "PRAGMA defer_foreign_keys", [])
+                    [[d], ..] -> d
+                    _         -> return None
+                end
 
             if engine.exec(db.engine, db.handle, "SAVEPOINT nomi_foreign_key", []) is Err(_) then
                 return None
