@@ -743,7 +743,7 @@ error: lib.example/reports has the effect std::http, and its entry under [effect
 
 - `std` is the effects they may have, by std module. The table with no `std` allows no std call.
 - `std_in_tests` is added to `std` for the effects the test cases have.
-- `go` is `true` or `false`: whether the project's own code may bind Go. A binding is allowed or not whichever Go package it binds: Go's standard library, the project's own wrapper package or a third-party package. It is false when left out.
+- `go` is `true` or `false`: whether the project's own code may bind Go. A binding is allowed or not whichever Go package it binds: Go's standard library, the project's own wrapper package or a third-party package. It is false when left out. Go code can read files, open sockets and start processes, and the lists cannot see inside it, so `go = true` is trust in that Go code, not a bound on what it does. The std names bound only what Nomi code does.
 - `go_in_tests` is `true` or `false`, for bindings only the test cases reach.
 - `entries_required = true` makes every module of the project whose files the program loads have an entry under `[effects.self.modules]`. A module with none is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. The key is false when left out.
 
@@ -755,7 +755,7 @@ A key is a module of the project as its own code imports it: the path of its fil
 
 - `std` is the most effects any dependency may have: a call in a dependency's files must be in it. Left out, there is no such ceiling, and only the entries hold. `std = []` lets no dependency have any effect.
 - `std_in_tests` is added to `std` for the effects the test cases have. It is set only beside `std`.
-- `go` is the dependencies whose Nomi code may bind Go, each by its path as `go.mod` writes it. Left out, no dependency may bind Go. A dependency that `go` lists and that binds no Go is not an error.
+- `go` is the dependencies whose Nomi code may bind Go, each by its path as `go.mod` writes it. Left out, no dependency may bind Go. A dependency that `go` lists and that binds no Go is not an error. Listing one trusts its Go code with whatever Go can do, as `go = true` does for the project's own.
 - `go_in_tests` is added to `go` for bindings only the test cases reach.
 - `entries_required = true` makes every dependency whose Nomi files the program loads have an entry under `[effects.deps.modules]`, or an `[effects.self]` in its own `nomi.toml`. A dependency with neither is an error at that key, one per module, whose `fix` in `nomi check --format json` and quick fix in the editor write the entry with the effects the module has. Being in `go` is not an entry. The modules counted are those whose Nomi files the program loads, whether or not it runs their code, and not every line of `go.mod`. The key is false when left out.
 

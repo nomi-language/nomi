@@ -16,8 +16,10 @@ import (
 // lists name them (`std::fs`, `std::io`, `std::startup`), and
 // `host:<key>` for a crossing into a table passed with WithHosts. A
 // compiled image records no Go import path, so a `go` binding is named by
-// its key, `host:<key>`, and a `go:` name is refused. With no names the
-// program may have no effects. Without this option nothing is held.
+// its key, `host:<key>`, and a `go:` name is refused. A `host:` name
+// allows that Go function whole: the runner cannot see what it does. With
+// no names the program may have no effects. Without this option nothing is
+// held.
 //
 // The load (Start, Boot, LoadProgram) or run refuses the program before it
 // runs anything, with a *EffectError naming each call, when a call
