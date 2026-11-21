@@ -36,8 +36,9 @@ package vmhost
 //     block, the orphan rules: analysis.FileCheck.Clean);
 //   - the program's reductions over bodies (boot-only calls,
 //     application-field roots, whole-file imports, missing impls) run over
-//     the checked files' new facts and the others' stored ones
-//     (analysis.ReduceFacts) and find nothing, the supply worked out again
+//     the checked files' new facts and the others' stored ones, with the
+//     stdlib base the checks' program is built over (analysis.ReduceFacts,
+//     which refuses a program over none), and find nothing, the supply worked out again
 //     from every file's interface when impls changed. For a program with
 //     an application type, whose application-field roots no file's facts
 //     answer, the walk those roots take of each checked file's bodies
@@ -537,12 +538,13 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			}
 			facts[key] = f.Facts
 		}
-		var std analysis.StdContext
+		// over is a check of the program, whose stdlib the reductions read.
+		var over *analysis.FileAnalysis
 		for _, key := range keys {
 			check := checked[key]
 			if check != nil {
 				facts[key] = checkedFacts[key]
-				std, _ = analysis.StdContextOf(check.FA)
+				over = check.FA
 				continue
 			}
 			check = pi.Check(key)
@@ -568,14 +570,13 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 			}
 			facts[key] = analysis.FileFactsOf(key, check.FA, check.Nodes, analysis.NewFactsNamer(nodes, entryKey), appTypes)
 			checked[key], checkedFacts[key] = check, facts[key]
-			if s, ok := analysis.StdContextOf(check.FA); ok {
-				std = s
-			} else {
-				why = "the program is not built over the stdlib's base"
-				return nil, false
-			}
+			over = check.FA
 		}
-		red := analysis.ReduceFacts(facts, supply, std)
+		red, ok := analysis.ReduceFacts(facts, supply, over)
+		if !ok {
+			why = "the program is not built over the stdlib's base"
+			return nil, false
+		}
 		if !red.Clean(appTypes) {
 			why = "the program's reductions over bodies find something"
 			return nil, false

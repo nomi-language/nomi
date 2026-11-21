@@ -773,21 +773,26 @@ func cloneSet(m map[string]bool) map[string]bool {
 	return out
 }
 
-// StdContext is what the reductions read of the stdlib: its base's demands
-// (StdBase), the same for every program in a process.
-type StdContext struct {
+// stdContext is what the reductions read of the stdlib: its base's demands
+// (StdBase), the same for every program in a process. The facts hold no
+// file of the stdlib, so a reduction without them would read a program's
+// demands of std's impls, and std's of the program's, as unmet.
+type stdContext struct {
 	base *StdBase
 }
 
-// StdContextOf answers the stdlib fa's program reads, and false when the
-// program is not built over a stdlib base holding every std file, the
-// only form ReduceFacts reads.
-func StdContextOf(fa *FileAnalysis) (StdContext, bool) {
+// stdContextOf answers the stdlib fa's program reads, and false when the
+// program is not built over a stdlib base holding every std file, the only
+// form the reductions over facts read.
+func stdContextOf(fa *FileAnalysis) (stdContext, bool) {
+	if fa == nil {
+		return stdContext{}, false
+	}
 	p := fa.Program()
 	if p == nil || p.stdBase == nil || !p.stdBase.ownsAll(p.Files()) {
-		return StdContext{}, false
+		return stdContext{}, false
 	}
-	return StdContext{base: p.stdBase}, true
+	return stdContext{base: p.stdBase}, true
 }
 
 // Reductions is what the program's reductions over bodies report, by
@@ -814,8 +819,16 @@ func (r *Reductions) Clean(appTypes bool) bool {
 }
 
 // ReduceFacts runs the program's reductions over its project files' facts,
-// by module key, with the program's supply and the stdlib's demands.
-func ReduceFacts(files map[string]*FileFacts, supply *ProgramSupply, std StdContext) *Reductions {
+// by module key, with the program's supply and the stdlib over reads: over
+// is an analysis of one of the program's files, checked from source or
+// against interfaces. It answers false, and reduces nothing, when over's
+// program is not built over a stdlib base holding every std file, nil over
+// included: the stdlib's demands are then nowhere to read.
+func ReduceFacts(files map[string]*FileFacts, supply *ProgramSupply, over *FileAnalysis) (*Reductions, bool) {
+	std, ok := stdContextOf(over)
+	if !ok {
+		return nil, false
+	}
 	keys := sortedKeys(files)
 	r := &Reductions{Boot: map[string][]TypeError{}, Once: map[string][]TypeError{}, AppRoots: map[string][]TypeError{}, ImplImports: map[string][]TypeError{}, AppExact: true}
 	reduceBoot(files, keys, r)
@@ -832,7 +845,7 @@ func ReduceFacts(files map[string]*FileFacts, supply *ProgramSupply, std StdCont
 	}
 	reduceImplImports(files, keys, std, r)
 	r.Coherence = reduceCoherence(files, keys, supply, std)
-	return r
+	return r, true
 }
 
 // reduceBoot is CheckBootScope over facts: the program's graph of project
@@ -1016,7 +1029,7 @@ func reduceBoot(files map[string]*FileFacts, keys []string, r *Reductions) {
 // reduceImplImports is CheckImplImports over facts: the uses and demands
 // of every file, the stdlib base's demands among them, and each file's
 // imports decided by unusedImports.
-func reduceImplImports(files map[string]*FileFacts, keys []string, std StdContext, r *Reductions) {
+func reduceImplImports(files map[string]*FileFacts, keys []string, std stdContext, r *Reductions) {
 	usedBy := map[DeclRef]map[string]bool{}
 	pairs := map[implPair]bool{}
 	for _, key := range keys {
@@ -1032,7 +1045,7 @@ func reduceImplImports(files map[string]*FileFacts, keys []string, std StdContex
 		}
 	}
 	demanded := func(p implPair) bool {
-		return pairs[p] || std.base != nil && std.base.pairs[p]
+		return pairs[p] || std.base.pairs[p]
 	}
 	foreignOf := func(target string) ([]ForeignImplFact[DeclRef], bool) {
 		if f := files[target]; f != nil {
@@ -1056,7 +1069,7 @@ func reduceImplImports(files map[string]*FileFacts, keys []string, std StdContex
 
 // reduceCoherence is FinalizeCoherence over facts: programDemands' buckets
 // with the files in key order, then the stdlib base's.
-func reduceCoherence(files map[string]*FileFacts, keys []string, supply *ProgramSupply, std StdContext) []TypeError {
+func reduceCoherence(files map[string]*FileFacts, keys []string, supply *ProgramSupply, std stdContext) []TypeError {
 	if supply == nil {
 		return nil
 	}
@@ -1229,10 +1242,6 @@ func (dm *DocumentManager) StoredFactsForTest(full *CheckedProgram) (fromSource,
 			whole.AppRoots[key] = errs
 		}
 	}
-	std, ok := StdContextOf(entry)
-	if !ok {
-		return fromSource, fromInterfaces, whole, nil
-	}
 	supply := SupplyOf(entry)
 	if supply != nil {
 		var err error
@@ -1240,7 +1249,8 @@ func (dm *DocumentManager) StoredFactsForTest(full *CheckedProgram) (fromSource,
 			panic(err)
 		}
 	}
-	return fromSource, fromInterfaces, whole, ReduceFacts(decoded, supply, std)
+	stored, _ = ReduceFacts(decoded, supply, entry)
+	return fromSource, fromInterfaces, whole, stored
 }
 
 // Supply answers the supply side of the missing-impl check of the program
