@@ -4,8 +4,8 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/compilerhosts"
+	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/vm"
 )
@@ -14,21 +14,28 @@ import (
 // its name, as the checker records it.
 type DeclAt struct{ Line, Col int }
 
-// StdEffectCalls is, for a std module LoadEmbeddedStdlib loaded, the name
-// a call to each function the module declares is an effect call by, as
+// StdEffects is, for a std module LoadEmbeddedStdlib loaded, the name a
+// call to each function the module declares is an effect call by, as
 // EffectCalls names a program's call to it and an effects list holds it
-// (`std::fs`), keyed by the function's position. A function a call to which
-// is no effect call is not in it.
+// (`std::fs`), keyed by the function's position; a function a call to
+// which is no effect call is not in names. answered is each function the
+// walk answers for, with an effect or none.
 //
-// A `host fn` that is an outside crossing (internal/stdlibbindings,
-// "Effects and World") is one. A function written in Nomi is one when the
-// effect check's walk, started from that function, reaches an outside
-// crossing without leaving std (vm.StdEffectCrossings), so it
-// over-approximates as the check does. A generic function is walked from
-// each instance the module's lowering holds, which are those its own tests
-// and examples use; one with none is not in it.
-func (p *Program) StdEffectCalls() map[DeclAt]string {
+// A `host fn` is answered by its crossing: it is an effect call when the
+// crossing is one (internal/stdlibbindings, "Effects and World"), an
+// impl's function among them. A function written in Nomi is answered when
+// the module's lowering holds it, and is an effect call when the effect
+// check's walk, started from that function, reaches an effect crossing
+// without leaving std (vm.StdEffectCrossings), so it over-approximates as
+// the check does. A generic function is walked from each instance the
+// module's lowering holds, which are those its own tests and examples
+// use. One with none is not answered, and neither is a function whose
+// calls the builder lowers to something other than its body (Set.insert
+// is a machine operation, Iter.map builds the pipeline itself), nor a
+// derived body of a generic type no test instantiates.
+func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]bool) {
 	out := map[DeclAt]string{}
+	answered = map[DeclAt]bool{}
 	file := p.prog.Entry().Path
 	// A module with no tests lowers nothing of its own, and its functions
 	// are the shared lowering's module of its file.
@@ -41,6 +48,7 @@ func (p *Program) StdEffectCalls() map[DeclAt]string {
 		for _, f := range m.Funcs() {
 			if f.Pos().File() == file {
 				roots = append(roots, f)
+				answered[DeclAt{f.Pos().Line(), f.Pos().Col()}] = true
 			}
 		}
 	}
@@ -56,9 +64,10 @@ func (p *Program) StdEffectCalls() map[DeclAt]string {
 				return true
 			}
 			id := fa.StdFuncOf(ef)
-			if id.IsZero() || id.Impl != "" {
+			if id.IsZero() {
 				return false
 			}
+			answered[DeclAt{ef.Line, ef.Col}] = true
 			qualified := id.Name
 			if id.Owner != "" {
 				qualified = id.Owner + "." + id.Name
@@ -69,7 +78,7 @@ func (p *Program) StdEffectCalls() map[DeclAt]string {
 			return false
 		})
 	}
-	return out
+	return out, answered
 }
 
 // compilerCrossing answers whether a crossing neither an intrinsic nor a

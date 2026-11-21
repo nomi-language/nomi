@@ -14,17 +14,20 @@ import (
 // EFFECTS: the effects a program has, each named by the std module its own
 // code called, which an effects list names.
 //
-// An effects list names every effect but two kinds of crossing. A pure
+// An effects list names every effect but three kinds of crossing. A pure
 // crossing has none. A held crossing acts only through a value its operand
 // already holds (a Reader, a channel end, a task, a fake run on the frame),
 // and the list names the effect where that value was made: reading a file
-// already open is `fs` at the open. Every other crossing is one: what acts
+// already open is `fs` at the open. An unlisted crossing is `dbg`: it
+// prints, and the walk reports it (Unlisted on its call, named by its key),
+// but no list names it, since `nomi build` refuses a program that holds
+// one. Every other crossing is one: what acts
 // on or reads from something outside the machine (files, the network,
 // processes, output and input streams, the clock, entropy, tasks that
 // outlive the call that starts them, a nested program, any Go binding),
 // and what makes state inside it (a channel, an in-memory Reader, a
 // sandbox). Each crossing's declaration says which it is, once
-// (listedCrossing): an intrinsic's `pure` and `held` (vm.go), a std row's
+// (listedCrossing): an intrinsic's `pure`, `held` and `unlisted` (vm.go), a std row's
 // Pure and Held (internal/stdlibbindings, read here through
 // stdlibadapters.Pure and Held), and, for a crossing neither answers, the
 // caller's table (vmhost asks std/compiler's hosts; anything else, a
@@ -171,6 +174,9 @@ type EffectCall struct {
 	// Chain is the functions from a root to the one that holds the call,
 	// outermost first.
 	Chain []ChainStep
+	// Unlisted reports an effect no list names (a `dbg`), named by
+	// Crossing, its key; Std is then "".
+	Unlisted bool
 }
 
 // stdImportName is a std module path (`fs/host`) as an import names it
@@ -179,24 +185,26 @@ func stdImportName(path string) string {
 	return strings.ReplaceAll(path, "/", "::")
 }
 
-// listedCrossing is whether the crossing named key is an effect an
-// effects list names, neither pure nor held, and the std module that
-// declares it as an import names it after `std::`, or "" when no std
-// module does. other answers a key neither an intrinsic nor a std row
+// listedCrossing is whether the crossing named key is an effect the walk
+// reports, neither pure nor held, the std module that declares it as an
+// import names it after `std::`, or "" when no std module does, and
+// whether it is unlisted, an effect no list names (`dbg`), which names no
+// std module. other answers a key neither an intrinsic nor a std row
 // does; nil, or one it answers with no std module, is a crossing into Go a
 // project or an embedder supplied, which a list names.
-func (m *Machine) listedCrossing(key string, other func(key string) (listed bool, std string)) (bool, string) {
+func (m *Machine) listedCrossing(key string, other func(key string) (listed bool, std string)) (listed bool, std string, unlisted bool) {
 	if in, ok := m.hosts[key]; ok {
-		return !in.pure && !in.held, in.std
+		return !in.pure && !in.held, in.std, in.unlisted
 	}
 	if stdlibadapters.Known(key) {
 		module, _, _ := strings.Cut(key, ".")
-		return !stdlibadapters.Pure(key) && !stdlibadapters.Held(key), stdImportName(module)
+		return !stdlibadapters.Pure(key) && !stdlibadapters.Held(key), stdImportName(module), false
 	}
 	if other != nil {
-		return other(key)
+		listed, std := other(key)
+		return listed, std, false
 	}
-	return true, ""
+	return true, "", false
 }
 
 // EffectCrossings is every crossing a machine binds that an effect
@@ -212,7 +220,7 @@ func EffectCrossings() map[string]string {
 	}
 	out := map[string]string{}
 	for _, key := range keys {
-		if listed, std := m.listedCrossing(key, nil); listed && std != "" {
+		if listed, std, _ := m.listedCrossing(key, nil); listed && std != "" {
 			out[key] = std
 		}
 	}
@@ -613,7 +621,7 @@ func ReachedEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootK
 				steps = chain(f)
 			}
 			out = append(out, heldCall{EffectCall{Std: c.std, Crossing: c.call.Callee().Name(), At: c.call.Pos(),
-				Callee: c.call.Callee().Name(), Edge: EdgeCall, Chain: steps}, f})
+				Callee: c.call.Callee().Name(), Edge: EdgeCall, Chain: steps, Unlisted: c.unlisted}, f})
 		}
 		type site struct {
 			at  ir.Instr
@@ -672,15 +680,18 @@ type effectWalk struct {
 	// beneath is each reached std function's effect crossing reached
 	// without leaving std: the first the function itself makes, or else
 	// one a std function it reaches makes, spread back along the edges
-	// between std functions in position order.
+	// between std functions in position order. An unlisted crossing names
+	// no std module, so a call into std is never named for one.
 	beneath map[*ir.Func]string
 }
 
 // crossing is a call that crosses into Go and is an effect call, with the
-// std module that declares it (listedCrossing).
+// std module that declares it and whether no list names it
+// (listedCrossing).
 type crossing struct {
-	call *ir.Call
-	std  string
+	call     *ir.Call
+	std      string
+	unlisted bool
 }
 
 // walkEffects walks from roots, each of rootKind, and boots, and finds the
@@ -703,9 +714,12 @@ func walkEffects(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, rootKind
 				callers[e.to] = append(callers[e.to], f)
 			}
 		}
-		if cs := o.crossings(f); len(cs) > 0 {
-			o.beneath[f] = cs[0].call.Callee().Name()
-			spread = append(spread, f)
+		for _, c := range o.crossings(f) {
+			if !c.unlisted {
+				o.beneath[f] = c.call.Callee().Name()
+				spread = append(spread, f)
+				break
+			}
 		}
 	}
 	for len(spread) > 0 {
@@ -728,8 +742,8 @@ func (o *effectWalk) crossings(f *ir.Func) []crossing {
 		if c == nil || c.Form() != ir.CalleeDirect || !c.Crosses() {
 			return
 		}
-		if listed, std := o.m.listedCrossing(c.Callee().Name(), o.other); listed {
-			out = append(out, crossing{c, std})
+		if listed, std, unlisted := o.m.listedCrossing(c.Callee().Name(), o.other); listed {
+			out = append(out, crossing{c, std, unlisted})
 		}
 	}
 	for _, b := range f.Blocks() {
@@ -784,7 +798,7 @@ func StdEffectCrossings(entry *ir.Module, mods []*ir.Module, roots []*ir.Func, o
 func EffectHostOf(std, qualified string, other func(key string) (listed bool, std string)) string {
 	m := hostsMachine()
 	for _, key := range []string{strings.ReplaceAll(std, "::", "/") + "." + qualified, qualified} {
-		if listed, declaredIn := m.listedCrossing(key, other); listed && declaredIn == std {
+		if listed, declaredIn, _ := m.listedCrossing(key, other); listed && declaredIn == std {
 			return key
 		}
 	}
