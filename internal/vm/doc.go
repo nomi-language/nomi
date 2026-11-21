@@ -350,10 +350,13 @@
 // built image keeps only what it reaches (PruneImage), the
 // pre-run check names a missing body within it (Machine.Unretained), and
 // effects lists and target checks read the calls in it. An effect
-// list names every crossing that is neither pure nor held (effects.go,
-// listedCrossing): a held crossing (`intrinsic.held`, `Binding.Held`) acts
-// only through a value its operand already holds, a Reader, a channel end
-// or a task, and the list names the effect where that value was made.
+// list names every crossing that is neither pure, held nor unlisted
+// (effects.go, listedCrossing): a held crossing (`intrinsic.held`,
+// `Binding.Held`) acts only through a value its operand already holds, a
+// Reader, a channel end or a task, and the list names the effect where
+// that value was made; the one unlisted crossing, `dbg`
+// (`intrinsic.unlisted`), is reported with its call marked Unlisted and
+// named by its key, and no list names it.
 // TestReach_EveryEnteredFunctionIsReached holds it to the machine: every
 // function a run of a corpus, tour, failure or std program or test case
 // enters is in the walk from that run's roots.
@@ -371,8 +374,8 @@
 // which `go generate ./internal/stdlibadapters` carries into the
 // generated `stdlibadapters.Pure`. Every other crossing is an effect: the
 // tables WithHosts adds (std/compiler's hosts, a project's `go` bindings)
-// and what WithHostLookup answers. A held crossing, which an effect
-// list does not name, is an effect here. Cost is not purity: a pure crossing
+// and what WithHostLookup answers. A held crossing and `dbg`, which an
+// effect list does not name, are effects here. Cost is not purity: a pure crossing
 // whose one call costs more as an operand's value grows, rather than its
 // size, is also marked `Binding.Unbounded` (`stdlibadapters.Unbounded`;
 // `strings.String.repeat`, the Decimal roundings). A call into Go is not

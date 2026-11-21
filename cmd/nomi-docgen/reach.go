@@ -14,12 +14,14 @@ import (
 // stdProgram is one std module's lowered tests (vmhost.LoadEmbeddedStdlib),
 // loaded on first use and once per process: the program a page's prompts
 // are classified by (promptClassifier) and its functions' effects are
-// found from (effectName).
+// found from (effectName), with the functions the walk answers for
+// (Program.StdEffects).
 type stdProgram struct {
-	module  string
-	once    sync.Once
-	prog    *vmhost.Program
-	effects map[vmhost.DeclAt]string
+	module   string
+	once     sync.Once
+	prog     *vmhost.Program
+	effects  map[vmhost.DeclAt]string
+	answered map[vmhost.DeclAt]bool
 }
 
 var (
@@ -46,7 +48,7 @@ func (p *stdProgram) load() {
 			panic(fmt.Sprintf("nomi-docgen: loading std/%s: %v", p.module, err))
 		}
 		p.prog = prog
-		p.effects = prog.StdEffectCalls()
+		p.effects, p.answered = prog.StdEffects()
 	})
 }
 
@@ -58,7 +60,7 @@ func (p *stdProgram) program() *vmhost.Program {
 
 // effectName is the name of the effect a call to the function s, which
 // the module declares, has, as an effects list holds it (`std::fs`), or
-// "" when a call to it has none (Program.StdEffectCalls): the one decision
+// "" when a call to it has none (Program.StdEffects): the one decision
 // a page's line under the signature and the module's overview read.
 func (p *stdProgram) effectName(s *analysis.Symbol) string {
 	if s == nil || s.Kind != analysis.SymbolFunction {

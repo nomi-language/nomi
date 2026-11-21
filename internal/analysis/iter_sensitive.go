@@ -18,7 +18,7 @@ import (
 // another type imported under the name `Iter` reaches none.
 //
 // `Iter.sort_with` is not listed: a comparator is no iteration's step, so
-// a `break` in one means nothing. TestIterCallbackFuncsAreDeclared fails
+// a `break` in one means nothing. TestStdRuleFuncsAreDeclared fails
 // for an entry no std module declares.
 var iterCallbackSlots = map[StdFunc]map[int]bool{
 	// `loop` threads state rather than walking a source:
@@ -54,10 +54,12 @@ func iterOwnerFunc(name string) StdFunc {
 	return StdFunc{Module: "std/iter", Owner: "Iter", Name: name}
 }
 
-// IterCallbackFuncs is every std function iterCallbackSlots lists, for the
-// test that holds each to a declaration std makes.
-func IterCallbackFuncs() []StdFunc {
-	out := make([]StdFunc, 0, len(iterCallbackSlots))
+// StdRuleFuncs is every std function a checker rule recognizes a call of
+// by its identity (iterCallbackSlots, `Iter.loop`, `Iter.is_empty`,
+// stdStructUpdate, stdReleaseFunc, stdCommitFunc), for the test that holds
+// each to a declaration std makes.
+func StdRuleFuncs() []StdFunc {
+	out := []StdFunc{iterOwnerFunc("loop"), iterOwnerFunc("is_empty"), stdStructUpdate, stdReleaseFunc, stdCommitFunc}
 	for f := range iterCallbackSlots {
 		out = append(out, f)
 	}

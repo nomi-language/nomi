@@ -46,7 +46,7 @@
 // function, since a call is named by the std module the program called
 // (`net.dial` is `std::net` though it crosses through std::http's host
 // functions). The decision is
-// vmhost.Program.StdEffectCalls over the module's lowered tests, which
+// vmhost.Program.StdEffects over the module's lowered tests, which
 // docgen loads once per module for its prompts too (stdProgram, reach.go):
 // a `host fn` that is an effect crossing, and a function written in Nomi
 // whose reach walk, started from it, reaches one without leaving std. The
@@ -55,8 +55,14 @@
 // returns its rules' names), and a call through an interface value
 // reaches every impl (`storage.list_all` reaches the file store's).
 // A generic function is walked from the instances the module's tests and
-// examples make; one they never instantiate (`Actor.start`) has no line.
-// No list in docgen names a function with effects.
+// examples make; one they never instantiate (`Actor.start`, which no
+// example can call, since a supervisor is made only in a boot) has no
+// line, whether or not it has an effect, and neither has a function whose
+// calls the builder lowers to something other than its body (`Set.insert`,
+// `Iter.map`). TestReferenceEffectsAnswerEveryFunction counts the public
+// functions the walk has no answer for, and the counts only go down, so a
+// new one fails there rather than reading as pure. No list in docgen names
+// a function with effects.
 //
 // # Stdlib reference examples
 //

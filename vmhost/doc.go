@@ -70,10 +70,16 @@
 // (TestEffectLists_EveryEntryPointRefuses). Evaluate refuses every
 // effect already.
 //
-// A list names every effect but a pure call and a held one, which acts
+// A list names every effect but a pure call, a held one, which acts
 // only through a value its operand already holds and is named where that
 // value was made (internal/vm's effects.go): making a channel is
-// `std::channels`, and sending on one is nothing.
+// `std::channels`, and sending on one is nothing, and a `dbg`. A `dbg`
+// prints and is an effect the walk reports, named `dbg` (effectName), but
+// every list allows it (effects.Listed), so no list needs an entry for it
+// and the tightest lists hold none: `nomi build` refuses a program that
+// holds one, so none ships. A hover shows it with nothing about the lists
+// (effects.ReachedLine), and `nomi effects --tree` shows it as needing no
+// entry.
 //
 // One rule holds a call to a list (effects.Allows, through
 // standingsOf, which notAllowedBy filters to the refusals): a `go` binding
@@ -157,10 +163,13 @@
 // effects.UsesLine). ReachedMarked is
 // reachedCalls for a tour block, whose hover in the browser ends with the
 // same lines as the editor's.
-// Program.StdEffectCalls answers, for a std module LoadEmbeddedStdlib
+// Program.StdEffects answers, for a std module LoadEmbeddedStdlib
 // loaded, which of its functions a call to has an effect and by what
-// name, by the same walk started from each function
-// (vm.StdEffectCrossings): the stdlib reference marks them.
+// name, by the same walk started from each function the module's
+// lowering holds (vm.StdEffectCrossings) and from each `host fn`'s
+// crossing, and which functions the walk answers for at all: the stdlib
+// reference marks them. A generic function no lowering of the module's
+// tests instantiates is not answered.
 //
 // What the list does not confine is in WithEffects' doc: the files
 // WithFileSystem hands the program, the host's own functions, what a Go

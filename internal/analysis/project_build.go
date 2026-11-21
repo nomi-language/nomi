@@ -1460,8 +1460,7 @@ const BootResultCode = "boot-result"
 // a `Result<App, E>`. Any other result answers itself, so a boot rejected for
 // returning the struct bare still types the program's field reads.
 func BootAppType(result Type) Type {
-	if et, ok := resolveTypeVar(result).(*EnumType); ok && et.Name == "Result" &&
-		(et.Origin == "std/results" || et.Origin == "") && len(et.TypeArgs) == 2 {
+	if et, ok := resolveTypeVar(result).(*EnumType); ok && isStdType(et, stdResultType) && len(et.TypeArgs) == 2 {
 		return et.TypeArgs[0]
 	}
 	return result

@@ -134,10 +134,14 @@ func callLabel(c vmhost.TreeCall) string {
 }
 
 // callName is the effect a call has, as an effects list names it, and
-// the list that refuses it.
+// the list that refuses it, or that no list needs an entry for it (a
+// `dbg`).
 func callName(c vmhost.TreeCall) string {
-	if c.Refused != "" {
+	switch {
+	case c.Refused != "":
 		return c.Name + "  refused: " + c.Refused
+	case !effects.Listed(c.Name):
+		return c.Name + "  needs no entry"
 	}
 	return c.Name
 }
