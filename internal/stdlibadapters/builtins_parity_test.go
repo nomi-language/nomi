@@ -67,6 +67,7 @@ var builtinCheckedRows = map[string]bool{
 // contextCheckedRows are held to rt directly.
 var contextCheckedRows = map[string]bool{
 	"context.Context.deadline": true, "context.Context.deadline_remaining": true, "context.Context.with_deadline": true,
+	"context.Context.inspect": true,
 	// Reads the frame's input: TestRtFuncs_ReadLineReadsTheFramesInput.
 	"io.read_line": true,
 	// The standard streams: TestRtFuncs_StreamsReachTheFramesStreams.
@@ -510,9 +511,9 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	}
 }
 
-// TestRtFuncs_ContextRowsConvertRtsContext: the three Context rows pass the
+// TestRtFuncs_ContextRowsConvertRtsContext: the Context rows pass the
 // machine's rt.Context through and build Instant and Duration records as the
-// VM reads them.
+// VM reads them, and inspect answers the text rt renders a Context as.
 func TestRtFuncs_ContextRowsConvertRtsContext(t *testing.T) {
 	table, err := Bind(&hostadapt.Env{})
 	if err != nil {
@@ -523,7 +524,10 @@ func TestRtFuncs_ContextRowsConvertRtsContext(t *testing.T) {
 	if got, err := table["context.Context.deadline"](fr, []rt.Value{root}); err != nil || canonText(got, false) != "maybe.Maybe/4.None{}" {
 		t.Errorf("deadline(root) answered %s, %v", canonText(got, false), err)
 	}
-	at := rt.InstantNow() + rt.Instant(time.Hour)
+	if got, err := table["context.Context.inspect"](fr, []rt.Value{root}); err != nil || got != "<context>" {
+		t.Errorf("inspect(root) answered %#v, %v, want %q", got, err, "<context>")
+	}
+	at :=rt.InstantNow() + rt.Instant(time.Hour)
 	instantDesc := rt.NewDistinctDesc("instant.Instant", hostadapt.Slot(rt.SlotInt))
 	inst := instantDesc.New()
 	inst.W[0] = rt.IntWord(int64(at))

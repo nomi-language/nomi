@@ -374,7 +374,6 @@ compiler.nomi:Diagnostic.inspect	ran
 compiler.nomi:Hover.inspect	ran
 compiler.nomi:Project.inspect	ran
 compiler.nomi:RunFile.inspect	ran
-context.nomi:Context.inspect	ran
 csv/host.nomi:Records.inspect	ran
 currency.nomi:Currency.code	ran
 currency.nomi:Currency.custom	ran

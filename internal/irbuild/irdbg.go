@@ -473,12 +473,13 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 			}
 			return true
 		}
-		if k.tag == tagFunc || irDynamicKind(k) || irTypeWitnessKind(k) {
+		if k.tag == tagFunc || irDynamicKind(k) || irContextKind(k) || irTypeWitnessKind(k) {
 			// A function renders as rt.FunctionInspectText wherever it
 			// sits: a tuple's part, a list's element, a map's value. A
-			// Dynamic renders through rt.DynamicInspect, the host function
-			// std's `impl Debug for Dynamic` declares, which rt.DebugText
-			// calls for one in any part, and a `Type<T>` witness through
+			// Dynamic renders through rt.DynamicInspect and a Context
+			// through rt.ContextInspect, the host functions std's `impl
+			// Debug` of each declares, which rt.DebugText calls for one in
+			// any part, and a `Type<T>` witness through
 			// rt.TypeWitnessInspect.
 			return true
 		}
