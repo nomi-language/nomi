@@ -93,11 +93,14 @@ type InherentImplBlockRecord struct {
 //
 // `receivers` is also populated for inherent methods so a single receiver
 // lookup covers both. `modulePath` is the import-form key ("" for the entry).
-// fileDefs is the file's Definitions map, used to recover each item's Symbol.
+// fileDefs is the file's Definitions map, used to recover each item's
+// Symbol, and scope the file's scope, in which each header names its
+// interface (implInterfaceNameIn).
 func IndexImplBlockFuncDefs(
 	nodes []ast.Node,
 	modulePath string,
 	fileDefs map[Pos]*Symbol,
+	scope *Scope,
 	index map[string]map[string][]*ast.FuncDef,
 	files map[*ast.FuncDef]string,
 	receivers map[*ast.FuncDef]string,
@@ -117,12 +120,13 @@ func IndexImplBlockFuncDefs(
 			continue
 		}
 		if blk.Interface != nil {
-			ifaceName := TypeExprBaseName(blk.Interface)
+			ifaceName := implInterfaceNameIn(scope, blk.Interface)
 			if ifaceName == "" {
 				continue
 			}
+			ifaceKey := implInterfaceKey(scope, blk.Interface)
 			for _, fn := range implBlockFuncDefs(blk) {
-				if !implItemClaimsInterface(fn, ifaceName) {
+				if !implItemClaimsInterface(scope, fn, ifaceName) {
 					continue
 				}
 				if index[ifaceName] == nil {
@@ -132,14 +136,14 @@ func IndexImplBlockFuncDefs(
 				files[fn] = modulePath
 				receivers[fn] = recv
 				if interfaceKeys != nil {
-					interfaceKeys[fn] = blk.Interface.TypeString()
+					interfaceKeys[fn] = ifaceKey
 				}
 			}
 			// `host fn` interface impls feed the parallel extern index +
 			// files so go-to-def / hover can navigate to them; the receiver
 			// is recorded per-file in defineImplBlockAnnotations.
 			for _, ext := range implBlockExternFuncs(blk) {
-				if !implItemClaimsInterface(ext, ifaceName) {
+				if !implItemClaimsInterface(scope, ext, ifaceName) {
 					continue
 				}
 				if externIndex[ifaceName] == nil {
@@ -148,7 +152,7 @@ func IndexImplBlockFuncDefs(
 				externIndex[ifaceName][ext.Name] = append(externIndex[ifaceName][ext.Name], ext)
 				externFiles[ext] = modulePath
 				if externInterfaceKeys != nil {
-					externInterfaceKeys[ext] = blk.Interface.TypeString()
+					externInterfaceKeys[ext] = ifaceKey
 				}
 			}
 		} else {
@@ -295,12 +299,12 @@ func implBlockReceiverIsTypeVar(blk *ast.ImplBlock) bool {
 	return false
 }
 
-func implItemClaimsInterface(item ast.Node, ifaceName string) bool {
+func implItemClaimsInterface(scope *Scope, item ast.Node, ifaceName string) bool {
 	switch it := item.(type) {
 	case *ast.FuncDef:
-		return TypeExprBaseName(it.ImplIface) == ifaceName
+		return implInterfaceNameIn(scope, it.ImplIface) == ifaceName
 	case *ast.ExternFunc:
-		return TypeExprBaseName(it.ImplIface) == ifaceName
+		return implInterfaceNameIn(scope, it.ImplIface) == ifaceName
 	default:
 		return false
 	}
@@ -3118,10 +3122,6 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 		return // unkeyable receiver; annotations pass reports the error
 	}
 	isInterface := n.Interface != nil
-	ifaceName := ""
-	if isInterface {
-		ifaceName = TypeExprBaseName(n.Interface)
-	}
 	if scope == nil {
 		scope = b.fileScope
 	}
@@ -3219,7 +3219,6 @@ func (b *builder) defineImplBlockStub(n *ast.ImplBlock, scope *Scope) {
 				ownerSym.Members[name] = sym
 			}
 		}
-		_ = ifaceName
 	}
 }
 
@@ -3268,7 +3267,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		// user-implementable: a hand-written `impl Struct for T` can't change
 		// what satisfies `Struct` (the structural check decides) and would be
 		// silently inert, so reject it explicitly.
-		if TypeExprBaseName(n.Interface) == "Struct" {
+		if implInterfaceNameIn(scope, n.Interface) == "Struct" {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 				Line: n.Line, Col: n.Col,
 				Message: fmt.Sprintf(
@@ -3278,7 +3277,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		}
 		// `Distinct<T>` is decided the same way: every distinct type
 		// satisfies it for the type it wraps.
-		if TypeExprBaseName(n.Interface) == "Distinct" {
+		if implInterfaceNameIn(scope, n.Interface) == "Distinct" {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 				Line: n.Line, Col: n.Col,
 				Message: fmt.Sprintf(
@@ -3325,7 +3324,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	}
 	ifaceKey := ""
 	if n.Interface != nil {
-		ifaceKey = n.Interface.TypeString()
+		ifaceKey = implInterfaceKey(scope, n.Interface)
 	}
 	module := ""
 	if q, qualified := n.Receiver.(*ast.QualifiedType); qualified && !ast.IsPublic(q.Module) {
@@ -3377,8 +3376,9 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	}
 
 	// Interface-impl block: resolve + validate the interface, then record the
-	// (recv, iface) dispatch into the shared dispatch structures.
-	ifaceName := TypeExprBaseName(n.Interface)
+	// (recv, iface) dispatch into the shared dispatch structures, under the
+	// name of the declaration the header names (implInterfaceNameIn).
+	ifaceName := implInterfaceNameIn(scope, n.Interface)
 	if ifaceName == "" {
 		b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 			Line: n.Line, Col: n.Col,
@@ -3389,16 +3389,17 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 	// A qualified header names its interface in the module it qualifies it
 	// with, and nowhere else: `impl a.Show` beside this file's own `Show`,
 	// where a declares none, is undefined, not this file's.
-	ifaceLookupName := ifaceName
+	written := TypeExprBaseName(n.Interface)
+	ifaceLookupName := written
 	if n.Interface != nil {
 		if _, ok := n.Interface.(*ast.QualifiedType); ok {
 			ifaceLookupName = n.Interface.TypeString()
 		}
 	}
-	shownName := ifaceName
+	shownName := written
 	ifaceSym := scope.Lookup(ifaceLookupName)
 	if q, ok := n.Interface.(*ast.QualifiedType); ok && ifaceSym == nil {
-		shownName = q.Module + "." + ifaceName
+		shownName = q.Module + "." + written
 		if owner := scope.Lookup(q.Module); owner != nil {
 			realOwner := owner
 			if realOwner.Resolved != nil {
@@ -3406,33 +3407,29 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 			}
 			if realOwner.ModuleScope != nil {
 				// The member's name: `scale_a.Scale<Int>` names Scale.
-				ifaceSym = realOwner.ModuleScope.Lookup(ifaceName)
+				ifaceSym = realOwner.ModuleScope.Lookup(written)
 			}
 		}
 	}
-	// Compiler-known header routes — an impl header resolves without the
-	// interface name being in file scope in exactly two cases:
-	//
-	//   - Debug, on ANY block: the checker treats every type as
-	//     Debug-conformant, DetectMissingImpls exempts it, and registration
-	//     is eager/universal. Universal auto-synthesis plants an `impl Debug`
-	//     block in EVERY file that declares a type, imports or no imports
-	//     (stdlib files get no prelude; bare single-file builds get no
-	//     stdlib at all), so the header must not depend on `std/debug`
-	//     being imported.
-	//   - Any derivable protocol, on a SYNTHESIZED block (position in the
-	//     synth band): derive synthesis is compiler machinery, so its output
-	//     resolves like compiler output. Its header is the derive's
-	//     interface as written, which checkDeriveInScope holds to scope
-	//     above, so a missing import surfaces once, with the import to add.
-	//     Hand-written blocks (top-level or nested; both keep real source
-	//     positions) still require the interface in scope.
+	// Compiler-known header routes: a SYNTHESIZED block (position in the
+	// synth band) resolves without the interface name being in file scope
+	// when it is Debug's or a derivable protocol's. Universal
+	// auto-synthesis plants an `impl Debug` block in every file that
+	// declares a type, imports or no imports (stdlib files get no prelude;
+	// bare single-file builds get no stdlib at all), and a derive's block
+	// names the derive's interface as written, which checkDeriveInScope
+	// holds to scope above, so a missing import surfaces once, with the
+	// import to add. Both are compiler output and resolve like it
+	// (declaringOriginOfImplInterface). A hand-written block, top-level or
+	// nested, Debug's included, requires the interface in scope: a std
+	// module's `impl Debug for T` with no `debug.Debug` import would
+	// otherwise name no declaration, and its body would be no Debug impl.
 	//
 	// All five protocols are `pub interface`s; with no scope symbol to read
 	// visibility from, methods are stamped public directly.
 	ifacePublic := true
 	if ifaceSym == nil {
-		if ifaceName != "Debug" && !(IsSynthesizedLine(n.Line) && deriveSupported[ifaceName]) {
+		if !(IsSynthesizedLine(n.Line) && (ifaceName == "Debug" || deriveSupported[ifaceName])) {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 				Line: n.Line, Col: n.Col,
 				Message: fmt.Sprintf("impl block: undefined interface '%s'", shownName),
@@ -3478,7 +3475,7 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 		}
 		methodDeclared := ifaceSym == nil || interfaceSymbolHasMethod(ifaceSym, name)
 		if explicitIface != nil {
-			if TypeExprBaseName(explicitIface) != ifaceName {
+			if implInterfaceNameIn(scope, explicitIface) != ifaceName {
 				continue
 			}
 			if !methodDeclared {

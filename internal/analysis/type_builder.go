@@ -674,6 +674,10 @@ func recordImplTypeArgsFromBlock(fa *FileAnalysis, reg *TypeRegistry, n *ast.Imp
 	if iface == nil {
 		return
 	}
+	// The block is the impl of the declaration its header names, under
+	// that declaration's name (implInterfaceName): `impl Freeable for
+	// Lock` is Lock's Release.
+	ifaceName = iface.Name
 
 	blockTP, _ := buildImplBlockTypeParams(fa, reg, n)
 	var receiver Type

@@ -131,16 +131,16 @@ var stdGenHostSpecs = []stdGenHostSpec{
 	// `Type<T>` is the fifth row and the only one whose type parameter is
 	// PHANTOM: `rt.Type[T]` is one `*rt.TypeID` whatever T is, where every row
 	// above stores a T. It satisfies the same three-clause identity — a `pub
-	// host type Type<T>` with no bound, in std/type.nomi, which declares that
-	// line and nothing else. The parameter still separates instances here:
-	// `Type<Marker>` and `Type<TraceId>` are two defs with different
-	// genHostArgs, so one does not pass where the other is wanted.
+	// host type Type<T>` with no bound, in std/type.nomi. The parameter still
+	// separates instances here: `Type<Marker>` and `Type<TraceId>` are two defs
+	// with different genHostArgs, so one does not pass where the other is
+	// wanted.
 	//
-	// Its OPERATION surface is EMPTY, which no other row here can say: std/type
-	// declares no function, no interface and no constructor, so there is nothing
-	// to lower on the type itself. What consults a witness is `std/context`'s
-	// value store — see ircontextvalue.go — and the value position is the only way
-	// a `Type<T>` is ever produced.
+	// Its OPERATION surface is its Debug alone: std/type declares no function
+	// and no constructor, and its `impl Debug` renders the witness through the
+	// machine (machineImpls). What consults a witness is `std/context`'s value
+	// store — see ircontextvalue.go — and the value position is the only way a
+	// `Type<T>` is ever produced.
 	//
 	// A test that needs an unrepresentable type must not use `Type<Int>`, which
 	// this row makes representable.

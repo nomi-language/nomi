@@ -10,8 +10,8 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/cldrfull"
+	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdlocale"
 )

@@ -33,9 +33,14 @@ func machineFunctions() map[[2]string]string {
 
 // selfOperatorBody reports whether fd's body is its operator op over its
 // own two parameters, as `fn equal(a: List<T>, b: List<T>) -> Bool` is
-// `a == b`: a call of it reaches the operator again.
+// `a == b`: a call of it reaches the operator again. For an interface
+// function with no operator, it is whether the body renders its own
+// parameter (selfRenderBody).
 func selfOperatorBody(fd *ast.FuncDef, op string) bool {
-	if op == "" || fd.Body == nil || len(fd.Body.Stmts) != 1 || len(fd.Params) != 2 {
+	if op == "" {
+		return selfRenderBody(fd)
+	}
+	if fd.Body == nil || len(fd.Body.Stmts) != 1 || len(fd.Params) != 2 {
 		return false
 	}
 	e := fd.Body.Stmts[0]
@@ -49,6 +54,30 @@ func selfOperatorBody(fd *ast.FuncDef, op string) bool {
 	l, lok := b.Left.(*ast.Ident)
 	r, rok := b.Right.(*ast.Ident)
 	return lok && rok && l.Name == fd.Params[0].Name && r.Name == fd.Params[1].Name
+}
+
+// selfRenderBody reports whether fd's body renders its own parameter, as
+// `fn inspect(w: Type<T>) -> String` is `Debug.inspect(w)`: a call of it
+// reaches the rendering again.
+func selfRenderBody(fd *ast.FuncDef) bool {
+	if fd.Name != "inspect" || fd.Body == nil || len(fd.Body.Stmts) != 1 || len(fd.Params) != 1 {
+		return false
+	}
+	e := fd.Body.Stmts[0]
+	if s, isStmt := e.(*ast.ExprStmt); isStmt {
+		e = s.Expr
+	}
+	call, isCall := e.(*ast.Call)
+	if !isCall || len(call.Args) != 1 {
+		return false
+	}
+	callee, isField := call.Func.(*ast.FieldAccess)
+	if !isField || callee.Field == nil || callee.Field.Name != "inspect" {
+		return false
+	}
+	owner, ownerOK := callee.Object.(*ast.TypeIdent)
+	arg, argOK := call.Args[0].(*ast.Ident)
+	return ownerOK && argOK && owner.Name == "Debug" && arg.Name == fd.Params[0].Name
 }
 
 // stdMachineImpls is every function of a std impl of an operator's or a
@@ -150,6 +179,12 @@ type machineCase struct {
 	values []string
 }
 
+// task reports whether c's values are tasks, each rendered inside a
+// `concurrent` block that awaits it, as every task is awaited.
+func (c machineCase) task() bool {
+	return strings.HasPrefix(c.typ, "Task<")
+}
+
 // rowIface is the interface of row's impl.
 func rowIface(row machineImpl) string {
 	if row.std.IsZero() {
@@ -192,7 +227,7 @@ var machineCases = []machineCase{
 		[]string{"Tag.Plain", "Tag.Named(Name{text: \"a\"})", "Tag.Named(Name{text: \"A\"})", "Tag.Named(Name{text: \"b\"})", "Tag.Measured(Float.nan())", "Tag.Measured(1.0)"}},
 	{machineImpl{derived: derivedImpl{"Equatable", derivedDistinct}}, "Alias", "Alias.equal",
 		[]string{"Alias(Name{text: \"a\"})", "Alias(Name{text: \"A\"})", "Alias(Name{text: \"b\"})"}},
-	{machineImpl{derived: derivedImpl{"Equatable", derivedDistinct}}, "Meters", "Meters.equal", []string{"Meters(1)", "Meters(2)"}},
+	{machineImpl{derived: derivedImpl{"Equatable", derivedWrapping}}, "Meters", "Meters.equal", []string{"Meters(1)", "Meters(2)"}},
 	{machineImpl{derived: derivedImpl{"Equatable", derivedMarker}}, "Done", "Done.equal", []string{"Done"}},
 	{machineImpl{derived: derivedImpl{"Equatable", derivedEnum}}, "Maybe<Float>", "Maybe.equal", []string{"None", "Some(1.0)", "Some(Float.nan())"}},
 
@@ -238,6 +273,24 @@ var machineCases = []machineCase{
 	{debugRow("std/results", "Result"), "Result<Maybe<Int>, List<String>>", "Result.inspect", []string{"Ok(Some(1))", `Err(["e"])`}},
 	{debugRow("std/unit", "Unit"), "Unit", "Unit.inspect", []string{"Unit"}},
 	{machineImpl{derived: derivedImpl{"Debug", derivedMarker}}, "Done", "Done.inspect", []string{"Done"}},
+	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Meters", "Meters.inspect", []string{"Meters(0)", "Meters(-92233720368547758070)"}},
+	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Label", "Label.inspect", []string{`Label("")`, `Label("a\"b\n")`, `Label("\u{0}")`}},
+	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Ratio", "Ratio.inspect", []string{"Ratio(0.1)", "Ratio(-0.0)", "Ratio(Float.nan())", "Ratio(1.0e21)"}},
+	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Flag", "Flag.inspect", []string{"Flag(True)", "Flag(False)"}},
+	{machineImpl{derived: derivedImpl{"Debug", derivedWrapping}}, "Shown", "Shown.inspect", []string{"Shown(3)"}},
+	{debugRow("std/channels", "Channel"), "Channel<Int>", "Channel.inspect", []string{"Channel.buffered<Int>(1)", "Channel.unbuffered<Int>()"}},
+	{debugRow("std/channels", "Sender"), "Sender<Int>", "Sender.inspect", []string{"Channel.buffered<Int>(1).sender"}},
+	{debugRow("std/channels", "Receiver"), "Receiver<String>", "Receiver.inspect", []string{"Channel.buffered<String>(1).receiver"}},
+	{debugRow("std/channels", "Arm"), "Arm<Int>", "Arm.inspect", []string{"Arm.after(Duration.seconds(0), fn -> 1)"}},
+	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(fn -> 1)"}},
+	{debugRow("std/type", "Type"), "Type<Done>", "Type.inspect", []string{"Done"}},
+	{debugRow("std/type", "Type"), "Type<Name>", "Type.inspect", []string{"Name"}},
+	{debugRow("std/tasks", "Outcome"), "Outcome<Int>", "Outcome.inspect",
+		[]string{"Outcome.Completed(1)", "Outcome.Cancelled", `Outcome.Failed(Failure.Errored("e\"f"))`, `Outcome.Failed(Failure.Panicked(""))`}},
+	{debugRow("std/tasks", "Outcome"), "Outcome<List<String>>", "Outcome.inspect", []string{`Outcome.Completed(["a"])`}},
+	{debugRow("std/tasks", "Failure"), "Failure", "Failure.inspect", []string{`Failure.Panicked("p")`, `Failure.Errored("\u{0}")`}},
+	{debugRow("std/literals", "Fragment"), "Fragment<Int>", "Fragment.inspect", []string{`Fragment.Static("s\"t")`, "Fragment.Dynamic(-3)"}},
+	{debugRow("std/literals", "Fragment"), "Fragment<Maybe<String>>", "Fragment.inspect", []string{`Fragment.Dynamic(Some("x"))`}},
 }
 
 // debugRow is the row of std's Debug of owner, declared in module.
@@ -248,11 +301,17 @@ func debugRow(module, owner string) machineImpl {
 // machineCaseTypes are the program's types the cases compare: a struct
 // whose hand-written Equatable ignores case, an enum and a distinct that
 // derive theirs over it, a distinct over an Int, and a marker, whose
-// Debug is the universal one.
+// Debug is the universal one; distincts over a String, a Float and a
+// Bool, whose Debug is universal too, and one over an Int that derives
+// its Debug.
 const machineCaseTypes = `import
+    std::channels.{Arm, Channel, Receiver, Sender}
+    std::duration.Duration
     std::dynamic.Dynamic
     std::io
     std::json.Json
+    std::literals.Fragment
+    std::tasks.{Failure, Outcome, Task}
 end
 
 struct Name
@@ -284,6 +343,16 @@ derive Equatable for Meters
 type Done
 
 derive Equatable for Done
+
+type Label String
+
+type Ratio Float
+
+type Flag Bool
+
+type Shown Int
+
+derive Debug for Shown
 `
 
 // machineCaseProgram is a program that prints, for each case and each
@@ -303,6 +372,12 @@ func machineCaseProgram() string {
 			fmt.Fprintf(&b, "\nfn operator_%d(a: %s) -> String\n    Debug.inspect(a)\nend\n", i, c.typ)
 			fmt.Fprintf(&b, "\nfn called_%d(a: %s) -> String\n    f: (%s) -> String = %s\n    f(a)\nend\n", i, c.typ, c.typ, c.fn)
 			for x, v := range c.values {
+				if c.task() {
+					fmt.Fprintf(&main, "    line_%d_%d = concurrent\n        a: %s = %s\n", i, x, c.typ, v)
+					fmt.Fprintf(&main, "        line = \"%d %d 0|${operator_%d(a)}|${called_%d(a)}\"\n", i, x, i, i)
+					fmt.Fprintf(&main, "        _ = Task.await(a)\n        line\n    end\n    io.print(line_%d_%d)\n", i, x)
+					continue
+				}
 				fmt.Fprintf(&main, "    a: %s = %s\n", c.typ, v)
 				fmt.Fprintf(&main, "    io.print(\"%d %d 0|${operator_%d(a)}|${called_%d(a)}\")\n", i, x, i, i)
 			}

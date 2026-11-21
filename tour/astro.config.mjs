@@ -35,6 +35,7 @@ const referenceItems = [
 		'bitwise',
 		'bool',
 		'bytes',
+		'bytes/cursor',
 		'calendar',
 		'channels',
 		'code_points',

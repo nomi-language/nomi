@@ -206,7 +206,7 @@ func (u implUses) usesImplIn(target ProgramFile) bool {
 				}
 			}
 		}
-		if block.Interface != nil && u.demanded(implPair{typeName: recv, iface: TypeExprBaseName(block.Interface)}) {
+		if block.Interface != nil && u.demanded(implPair{typeName: recv, iface: implInterfaceName(target.FA, block.Interface)}) {
 			return true
 		}
 	}

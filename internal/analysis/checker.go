@@ -3045,7 +3045,7 @@ func (c *checker) indexFileImplBlocks(nodes []ast.Node) {
 		if !ok || blk.Interface == nil {
 			continue
 		}
-		ifaceName := TypeExprBaseName(blk.Interface)
+		ifaceName := implInterfaceName(c.fa, blk.Interface)
 		if ifaceName == "" {
 			continue
 		}
@@ -3996,6 +3996,7 @@ func (c *checker) checkDbg(n *ast.Dbg) Type {
 		c.addError(n.Line, n.Col, "`dbg` requires an expression unless it is used as a pipe stage")
 		return nil
 	}
+	c.operatorUses = append(c.operatorUses, n)
 	return c.checkNode(n.Expr)
 }
 
@@ -4004,6 +4005,7 @@ func (c *checker) checkDbgExpecting(n *ast.Dbg, expected Type) Type {
 		c.addError(n.Line, n.Col, "`dbg` requires an expression unless it is used as a pipe stage")
 		return nil
 	}
+	c.operatorUses = append(c.operatorUses, n)
 	return c.checkNodeExpecting(n.Expr, expected)
 }
 
@@ -7138,8 +7140,12 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	if n.Op == "|>" {
 		rhs := n.Right
 		if dbg, ok := rhs.(*ast.Dbg); ok && dbg.Expr == nil {
+			// The stage is the value piped in, which it renders as
+			// `Debug.inspect` does (operatorSubject).
 			pipeDbg = true
 			right = left
+			c.fa.recordExprType(dbg, left)
+			c.operatorUses = append(c.operatorUses, dbg)
 		}
 		if try, ok := ungroupExpr(rhs).(*ast.TryOp); ok {
 			pipeTry = try
@@ -21278,7 +21284,7 @@ func resolveConcreteImplExternMatching(p *Program, ifaceName, ifaceOrigin, iface
 		if idx.ImplBlockReceiverExtern[ext] != name {
 			continue
 		}
-		if ifaceOrigin != OriginUnresolved && !sameNominalIdentity(ifaceOrigin, ifaceName, externImplIfaceOrigin(p.File(idx.ImplExternFiles[ext]), ifaceName), ifaceName) {
+		if ifaceOrigin != OriginUnresolved && !sameNominalIdentity(ifaceOrigin, ifaceName, externImplIfaceOrigin(p.File(idx.ImplExternFiles[ext]), ext, ifaceName), ifaceName) {
 			continue
 		}
 		if ifaceKey != "" && idx.ImplBlockInterfaceKeyExtern[ext] != ifaceKey {
@@ -21414,7 +21420,7 @@ func (c *checker) literalTagType(tag string) Type {
 // literal has one handler, and which interface the tag implements decides
 // the literal's type.
 func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
-	if TypeExprBaseName(n.Interface) != "CheckedLiteral" {
+	if implInterfaceName(c.fa, n.Interface) != "CheckedLiteral" {
 		return
 	}
 	blockTP, _ := buildImplBlockTypeParams(c.fa, c.reg, n)

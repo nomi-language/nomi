@@ -317,9 +317,10 @@
 // (buildNestedFuncTypes) and the checker checks it there as it leaves the
 // block (enterBlock, checkBlockDebug). So its body carries the records a
 // module-level type's synthesized Debug carries, and the passes over a
-// file's calls and VerifyElaboration cover it (blockDebugImpls). The
-// checker still answers a block-local type's Debug at a use as noImplUse:
-// the impl is no block of the impl index.
+// file's calls and VerifyElaboration cover it (blockDebugImpls). A use of
+// a block-local type's Debug names that body, as a module-level type's
+// names its block: it is no block of the impl index, and implBlockFor
+// reads it from the declaring file's BlockDebug (blockImplOf).
 //
 // An impl block whose header writes no type arguments for a generic
 // interface (`impl Gets for Box`) has a record of the ones it implements
@@ -466,8 +467,16 @@
 // interface declaration they name, so `impl a.Show for User` supplies no
 // `b.Show`. An impl header names its interface through its qualifier
 // (`impl a.Show`, `impl scale_a.Scale<Int>`) in the module it qualifies
-// it with, and the block is recorded under that declaration
-// (recordImplTypeArgsFromBlock, interfaceThrough). One rule names an
+// it with, else through its file's scope, and the block is recorded under
+// that declaration (recordImplTypeArgsFromBlock, interfaceThrough). Every
+// table that keys an impl by its interface keys it by the declaration's
+// name (implInterfaceName), never the header's spelling: after `import
+// std::resources.{Release as Freeable}`, `impl Freeable for Lock` is
+// Lock's Release, a duplicate of an `impl Release for Lock`, and its
+// identity's origin is read through the header (ImplIface). The passes
+// that run before a file has a scope (the universal Debug, a partner's
+// impls, a file's interface) read a header through the file's import
+// aliases (importedAs). One rule names an
 // interface in a diagnostic about whether a type implements it
 // (ProjectImplIndex.shownInterface): through its file (throughFile,
 // `b.Show`) where the type implements another interface of the name, else
@@ -607,8 +616,9 @@
 // shows when it traps (UnwrapFailures) have the record a hole of that
 // type has, made with the holes' (recordDisplays).
 //
-// Each binary operator that goes through an interface, and each prefix
-// `~~~`, has a record of what it means (operator_uses.go, Operators),
+// Each binary operator that goes through an interface, each prefix
+// `~~~`, and each `dbg`, which renders its operand as `Debug.inspect`
+// does, has a record of what it means (operator_uses.go, Operators),
 // made once the file's variables are closed, by interfaceUse with the
 // impl the checker selected where it is written (a binary operator's
 // OperatorImpls record, else implMethodFor's block) as the block: the

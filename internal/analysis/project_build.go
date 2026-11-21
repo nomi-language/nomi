@@ -754,7 +754,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	declaredTypesByFile := make(map[string]map[string]bool)
 	for _, fb := range all {
 		implNodes := withoutRefusedSynthImpls(fb.fa, fb.nodes)
-		IndexImplBlockFuncDefs(implNodes, fb.key, fb.fa.Definitions, ifaceImpls, ifaceImplFiles, implBlockReceivers, implBlockInterfaceKeys, ifaceImplExterns, ifaceImplExternFiles, implBlockInterfaceKeysExtern, &inherentImpls)
+		IndexImplBlockFuncDefs(implNodes, fb.key, fb.fa.Definitions, fb.fa.ModuleScope, ifaceImpls, ifaceImplFiles, implBlockReceivers, implBlockInterfaceKeys, ifaceImplExterns, ifaceImplExternFiles, implBlockInterfaceKeysExtern, &inherentImpls)
 		collectInherentImplBlocks(implNodes, fb.key, &inherentBlocks)
 		names := make(map[string]bool)
 		collectDeclaredTypeNames(fb.nodes, names)
