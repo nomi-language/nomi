@@ -1452,7 +1452,7 @@ func (p *Parser) parseStmtInner() (ast.Node, error) {
 		}
 	}
 
-	if p.peek().Type == token.IDENT && (p.peek().Lexeme == "gopkg" || p.peek().Lexeme == "go") {
+	if p.atGoBinding() {
 		return nil, goBindingError(p.peek())
 	}
 
@@ -5858,12 +5858,11 @@ func (p *Parser) parseFuncDef(public bool) (ast.Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	afterHeader := p.pos
-	p.skipSignatureSeparators()
-	if !p.atEnd() && p.peekIsContextual("go") {
+	// Nothing stands after a header on its line, so a `go` there is the
+	// symbol a Go binding named. One on the lines below is a statement.
+	if p.peekIsContextual("go") {
 		return nil, goBindingError(p.peek())
 	}
-	p.pos = afterHeader
 
 	body, err := p.parseEndBody(tok, "a function's body")
 	if err != nil {
@@ -7228,11 +7227,7 @@ func (p *Parser) parseImportEntry(tok token.Token) (ast.Node, error) {
 	if p.peek().Type == token.EXTERN {
 		return nil, errorAt(p.peek().Line, p.peek().Col, "runtime-provided declarations use `host`, not `extern`")
 	}
-	if p.peek().Type == token.IDENT && p.peek().Lexeme == "go" &&
-		(p.peekAt(1).Type == token.STRING_LITERAL ||
-			p.peekAt(1).Type == token.IDENT ||
-			p.peekAt(1).Type == token.UNDERSCORE ||
-			p.peekAt(1).Type == token.LBRACE) {
+	if p.atGoBinding() {
 		return nil, goBindingError(p.peek())
 	}
 
@@ -7808,8 +7803,7 @@ func (p *Parser) parseTypeDefOrGoBinding(public bool, opaque bool) (ast.Node, er
 	if _, _, err := p.parseQualifiedTypeDeclName("type"); err != nil {
 		return nil, err
 	}
-	p.skipSignatureSeparators()
-	if p.peekIsContextual("go") {
+	if p.atGoBinding() {
 		return nil, goBindingError(p.peek())
 	}
 	p.pos = save
@@ -10503,12 +10497,32 @@ func (p *Parser) parseExtern() (ast.Node, error) {
 	}
 }
 
+// atGoBinding reports whether the parser stands at what a Go binding
+// wrote: `gopkg` before a string on its line (a handle), or `go` before a
+// name, `_`, a string or `{` on its line (a symbol after a type's name, an
+// import, a block). Neither word is followed so in Nomi, which leaves `go`
+// and `gopkg` names everywhere else.
+func (p *Parser) atGoBinding() bool {
+	if p.atEnd() || p.peek().Type != token.IDENT {
+		return false
+	}
+	next := p.peekAt(1).Type
+	if p.peek().Lexeme == "gopkg" {
+		return next == token.STRING_LITERAL
+	}
+	if p.peek().Lexeme == "go" {
+		return next == token.IDENT || next == token.UNDERSCORE || next == token.STRING_LITERAL || next == token.LBRACE
+	}
+	return false
+}
+
 // goBindingError is the one error for source that binds Go code: a
 // `gopkg` handle, a `go alias.Symbol` after a function's or a type's
-// header, a `go { ... }` block or a `go "path"` import. Nomi source
-// declares no Go code. The hint names what reaches code outside Nomi:
-// std, a WebAssembly module run through std::wasm, and a Go host's table
-// for a plain `host fn`.
+// header, a `go { ... }` block or a `go "path"` import (atGoBinding, and
+// a `go` on a function's header line). Nomi source declares no Go code.
+// The hint names what reaches code outside Nomi: std, a WebAssembly
+// module run through std::wasm, and a Go host's table for a plain
+// `host fn`.
 func goBindingError(at token.Token) error {
 	return ParseError{
 		Line:    at.Line,
