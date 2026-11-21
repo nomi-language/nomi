@@ -4,7 +4,7 @@ path = "github.com/nomi-language/nomi/lib/markdown"
 
 [effects.self]
 std = []
-std_in_tests = ["std::embed", "std::instant"]
+std_in_tests = ["std::instant"]
 
 [effects.deps]
 std = []
