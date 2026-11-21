@@ -160,6 +160,10 @@ type irScalarBuilder struct {
 	instKind kind
 	// instType is the checker's type instKind was read from, or nil.
 	instType analysis.Type
+	// payloadOf is the prelude variant call whose one payload
+	// preludePayloadValue is converting to the variant's payload type, whose
+	// conversion record holds the payload's (recordedCoercion).
+	payloadOf *ast.Call
 	// foldCallbacks are the callback lambdas of the `Iter.reduce`,
 	// `Iter.scan` and `Iter.map_reduce` calls being lowered. The value says
 	// whether the callback answers its accumulator, as a reduce's and a

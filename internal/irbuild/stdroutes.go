@@ -67,6 +67,7 @@ var (
 	stdHashable       = analysis.StdType{Module: "std/hashable", Name: "Hashable"}
 	stdToJson         = analysis.StdType{Module: "std/json", Name: "ToJson"}
 	stdFromJson       = analysis.StdType{Module: "std/json", Name: "FromJson"}
+	stdParse          = analysis.StdType{Module: "std/parse", Name: "Parse"}
 	stdDebug          = analysis.StdType{Module: "std/debug", Name: "Debug"}
 	stdAssertable     = analysis.StdType{Module: "std/assertions", Name: "Assertable"}
 	stdDisplay        = analysis.StdType{Module: "std/display", Name: "Display"}

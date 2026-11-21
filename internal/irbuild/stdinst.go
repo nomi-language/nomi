@@ -1234,7 +1234,7 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 	if !qualified || fa.Field == nil {
 		return no()
 	}
-	if v, rk, mobile, ok, handled := bl.parseFieldsCall(t, k, method); handled {
+	if v, rk, mobile, ok, handled := bl.parseFieldsCall(t, k, kt, method); handled {
 		// `P.parse_fields(texts)` at an anonymous struct (irparsefields.go).
 		return v, rk, mobile, ok, true
 	}

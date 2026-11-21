@@ -574,15 +574,24 @@ func (bl *irScalarBuilder) intoExistential(at ast.Node, v ir.Temp, want, have ki
 // entering want, an interface or a conjunction, at the expression at: the
 // coercion of the expression itself, or a part of its conversion
 // (analysis.FileAnalysis.Conversions: a `List<Int>` entering Display
-// inside a `Maybe<List<Int>>` converted to a `Maybe<Display>`). Nil when
-// it recorded none there. A std interface is want through either of its
-// defs (substKindsAgree): a std instance's body holds its caller's.
-func (g *gen) recordedCoercion(at ast.Node, want, have kind) *analysis.Coercion {
+// inside a `Maybe<List<Int>>` converted to a `Maybe<Display>`). The
+// payload of a prelude variant built at the converted type
+// (preludePayloadValue: `Some(Vector["v"])` where a `Maybe<Show>` is
+// expected) is a part of the call's conversion, which the checker records
+// on the call. Nil when it recorded none there. A std interface is want
+// through either of its defs (substKindsAgree): a std instance's body
+// holds its caller's.
+func (bl *irScalarBuilder) recordedCoercion(at ast.Node, want, have kind) *analysis.Coercion {
+	g := bl.g
 	if rec := g.coercionAt(at); rec != nil && g.substKindsAgree(g.project(rec.Into()), want) {
 		return rec
 	}
-	if rec := g.conversionAt(at); rec != nil {
-		for _, b := range rec.Boxes {
+	conv := g.conversionAt(at)
+	if p := bl.payloadOf; conv == nil && p != nil && len(p.Args) == 1 && p.Args[0] == at {
+		conv = g.conversionAt(p)
+	}
+	if conv != nil {
+		for _, b := range conv.Boxes {
 			if g.substKindsAgree(g.project(b.Into()), want) && g.project(b.Value) == have {
 				return b
 			}

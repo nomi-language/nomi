@@ -403,8 +403,9 @@
 // arguments is resolved by the call's interface instance
 // (Symbol.CallInterface), which the record carries. A call of a std
 // interface's function the builder writes (a tuple slot's
-// `Hashable.hash`, a record field's `ToJson.to_json`, `to_json_field` and
-// `F.from_json`, `debugOver`'s `Debug.inspect`, a rendering's
+// `Hashable.hash`, a record field's `ToJson.to_json`, `to_json_field`,
+// `F.from_json` and `Parse.parse` (parseCall, planned from the function
+// the record names), `debugOver`'s `Debug.inspect`, a rendering's
 // `Display.to_string`, a std interface value's dispatch entry,
 // `stdProgThunk`) carries what the checker records for that call written
 // at the value's type (`stdIfaceCallRecord`,
