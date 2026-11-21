@@ -29,6 +29,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"syscall/js"
@@ -446,7 +448,17 @@ func failed(output, errStr, stage string) any {
 	return map[string]any{"output": output, "error": errStr, "stage": stage}
 }
 
+// softMemoryLimit is the heap the collector aims to stay under in a page
+// that sets no GOMEMLIMIT. A wasm memory never shrinks and is capped at
+// 1 GiB here, and with the default target (twice the live heap) a run of
+// many programs in one page grew past the cap between collections; under
+// this limit the same run peaks near 700 MiB.
+const softMemoryLimit = 700 << 20
+
 func main() {
+	if os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(softMemoryLimit)
+	}
 	// The analysis vmhost's front end and lowering read too, so the page
 	// analyzes the stdlib once.
 	std.Shared()
