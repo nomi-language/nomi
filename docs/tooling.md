@@ -503,10 +503,15 @@ that `nomi run` gives a program, and runs only when someone runs it.
 in the current project's build: its modules at the versions the project
 selects, and the project's `dir` entries, as `go run` of a dependency's
 command does. The tool's own `[dependencies]` say which modules it needs,
-and its `dir` entries are not read. A tool reads its configuration from
-the project's `nomi.toml`, in a table named by the tool module's own
-`[module].name` (`[sqlkit]`). It is how a module ships a code generator, such as sqlkit's `nomi tool
-sqlkit generate` ([Databases](/databases/)), which writes ordinary `.nomi` files a program
+and its `dir` entries are not read. The tool runs with `NOMI_TOOL_MODULE`
+in its `startup.env` set to `<module>`, the name the project gives its
+module. It reads its configuration from the project's `nomi.toml` in the
+table of that name, and code it generates imports the module's files by
+it: a project with `db = { module = ".../sqlkit", ... }` writes
+`[db.database.main]`, runs `nomi tool db generate`, and gets code that
+imports `db::sqlkit` and `db::runtime`. It is how a module ships a code
+generator, such as sqlkit's `nomi tool sqlkit generate`
+([Databases](/databases/)), which writes ordinary `.nomi` files a program
 commits. A generator passes its text through `compiler.format`
 ([std::compiler](/reference/compiler/)) before writing it, so `nomi fmt
 -check` finds the files it writes formatted.
@@ -710,7 +715,7 @@ Every key `nomi.toml` accepts:
 | `[effects.deps]` | `entries_required` | Whether this file must hold an entry for every dependency. A dependency's own nomi.toml needs none. |
 | `[effects.deps.modules]` | a dependency's name, as `[dependencies]` gives it | The effects that dependency's own files may have. |
 
-Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables, whose keys differ by a word, it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or for a module it needs, which belongs to that module's tools. Such a table is named by the tool module's own `[module].name`, which is what the tool reads, whatever key the project's `[dependencies]` gives the module: sqlkit reads `[sqlkit]`.
+Any other table or key is an error at its line, naming the nearest key when one is close in spelling. In the `[effects]` tables, whose keys differ by a word, it says what each key holds instead, and a key directly under `[effects]` is an error that names the two tables. The exception is a top-level table named for the module itself or by a key of its `[dependencies]`, which belongs to that module's tools: `nomi tool` runs them under that name, and they read the table by it ([Tools](#tools-nomi-tool)). A dependency's own `[module].name` names no table unless the project's key for it is the same.
 
 ### Effects lists
 
@@ -2406,6 +2411,7 @@ and `GOOS` and `GOARCH` pick a build's target as `--target` does.
 | Variable | What it does |
 |---|---|
 | `NOMI_ENV` | `nomi test` sets it to `test` unless it is set ([The test environment](#the-test-environment)). Programs read it from `startup.env`. |
+| `NOMI_TOOL_MODULE` | `nomi tool <module> <name>` sets it to `<module>`, the name the project gives the tool's module, which the tool reads its table in `nomi.toml` by and imports the module by in code it generates ([Tools](#tools-nomi-tool)). |
 | `NOMI_COLOR` | `always` (or `1`, `true`, `yes`, `force`) colours diagnostics and test reports even into a pipe; `never` (or `0`, `false`, `no`) never colours them. Otherwise `NO_COLOR` or `TERM=dumb` turns colour off, `CLICOLOR_FORCE` turns it on, and colour goes only to a terminal. |
 | `NOMI_DIAGNOSTICS` | `short` prints each diagnostic as one `path:line:col: message` line, for every command. |
 | `NOMI_ALL_CALLS` | Any value prints every call `[effects]` lists refuse, not the first of each name, as `--all-calls` does ([Effects lists](#effects-lists)). |
