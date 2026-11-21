@@ -811,7 +811,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	// memory; TestRtFuncs_WasmModules runs the module and instance rows,
 	// and internal/stdwasm's tests and std/wasm's attached tests run each
 	// row over committed modules.
-	for _, k := range []string{"compile", "run", "instantiate", "call", "read", "write", "size", "drop",
+	for _, k := range []string{"compile", "run", "run_on", "instantiate", "call", "read", "write", "size", "drop",
 		"memory_read", "memory_write", "memory_size"} {
 		elsewhere["wasm/host."+k] = true
 	}

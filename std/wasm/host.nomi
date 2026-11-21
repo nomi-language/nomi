@@ -33,13 +33,16 @@ pub host fn compile(bytes: Bytes) -> Result<Compiled, String>
 
 /// An instance of `module`. Import `i` is `modules[i]`.`names[i]`, takes
 /// `params[i]` and returns `results[i]`, by type, and is answered by
-/// `fns[i]`. `limit` is the memory limit in bytes.
+/// `fns[i]`, or, while the task whose call reached it is stopping, by
+/// `stops[i]` without running `fns[i]`: `[]` for an import that runs then
+/// too, else `1` and the values. `limit` is the memory limit in bytes.
 pub host fn instantiate(
     module:  Compiled,
     modules: List<String>,
     names:   List<String>,
     params:  List<List<Int64>>,
     results: List<List<Int64>>,
+    stops:   List<List<Int64>>,
     fns:     List<(Memory, List<Int64>) -> Result<List<Int64>, String>>,
     limit:   Int,
 ) -> Result<Live, List<String>>
@@ -75,3 +78,7 @@ pub host fn memory_size(memory: Memory) -> Result<Int, List<String>>
 /// The export `name` of a fresh instance of `module` called once over
 /// `input`, by std::wasm's `run` convention.
 pub host fn run(module: Compiled, name: String, input: Bytes) -> Result<Bytes, List<String>>
+
+/// The export `name` of `instance` called once over `input`, by std::wasm's
+/// `run` convention.
+pub host fn run_on(instance: Live, name: String, input: Bytes) -> Result<Bytes, List<String>>

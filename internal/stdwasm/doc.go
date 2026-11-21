@@ -39,14 +39,25 @@
 // holding the lock for its length, so a task waits while another task's
 // call runs, and an import must not call the instance it serves. A call
 // that traps leaves the instance dead and closed; an import whose Nomi
-// function fails with a Nomi trap or a cancellation stops the wasm, and
-// once the instance is dead the call goes on unwinding with the same
-// panic, so the trap is the trap of the call that reached the import. A
-// trap is classified by wazero's runtime error text (wazeroTraps), which
+// function fails with a Nomi trap stops the wasm, and once the instance is
+// dead the call goes on unwinding with the same panic, so the trap is the
+// trap of the call that reached the import. A trap is classified by
+// wazero's runtime error text (wazeroTraps), which
 // TestCall_TrapsLeaveTheInstanceDead provokes for each kind; any other is
 // `other` with the text. A call that refused growth and then trapped is
-// memory_limit. Nothing interrupts a call: the module runs until it
-// returns or traps, as a Go call does (the Unbounded rows).
+// memory_limit. An instance looks each export up in wazero once (each
+// lookup makes a call engine) and keeps it (instance.exports).
+//
+// Nothing interrupts a call: the module runs until it returns or traps, as
+// a Go call does (the Unbounded rows). A call is one call into the host,
+// so while its task is stopping (cancelled, past its deadline, or its
+// context ended by a test case's limit) an import's Nomi function runs to
+// its end on rt.Unstoppable's frame, as a deferred call runs, and the task
+// stops at its next safe point once the call returns. An import may declare
+// the values it answers while its task is stopping (instance.stopping);
+// serve answers them without running Nomi code, so a module that polls an
+// import to learn whether to stop, as SQLite's progress handler does, ends
+// its call early and stays usable.
 //
 // # The boundary
 //
@@ -57,9 +68,12 @@
 // as a list of strings, its kind first ("Failures" in wasm.go), which
 // std/wasm reads into its Error.
 //
-// Run is `wasm.run`: a fresh instance with no imports and the default
-// limit, `alloc(size) -> ptr`, the input written there, the named function
-// called with (ptr, len), and the (ptr << 32 | len) it returns read back.
+// Run is `wasm.run` and RunOn `Instance.run`, by one convention
+// (instance.convention): `alloc(size) -> ptr`, the input written there,
+// the named function called with (ptr, len), and the (ptr << 32 | len) it
+// returns read back. Run does it in a fresh instance with no imports and
+// the default limit, dropped after; RunOn in a live instance, so a request
+// and its answer cross in one call.
 //
 // The modules the tests run are assembled by fixtures_test.go from the
 // text in testdata/<name>.wat, with no WebAssembly toolchain.
