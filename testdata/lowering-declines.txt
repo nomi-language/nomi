@@ -421,7 +421,7 @@ a	-	irScalarBuilder.ifaceContainerCall | false | ib == nil ¦¦ ib.Interface == 
 b	-	irScalarBuilder.qualCallLowered | false | !(plan != nil)#1	irqualcall.go:448	-	defensive fence: the checker resolved the owner to a program's declaration this file does not reach by its name, a subtype whose generated `try_from` every such declaration has, and resolvedOwnerPlan plans the call to it (vmhost TestRefinement_AGenericSubtypesLiteralNeedsNoNameInScope reaches the block)
 b	-	irScalarBuilder.qualCallLowered | false | bl.namesLocal(obj)#1	irqualcall.go:501	-	a call on a bound local's member is routed to indirectCall earlier (qualCalleeIsValue); s.k(1, 2) lowers
 a	-	irScalarBuilder.qualCallLowered | false | plan == nil#1	irqualcall.go:511	expect,irbuild	
-a	-	irScalarBuilder.typeQualCall | false | bound#1	irqualcall.go:595	irbuild	
+a	-	irScalarBuilder.typeQualCall | false | !irScalarLeafKind(k)#1	irqualcall.go:595	irbuild	
 a	-	irScalarBuilder.typeQualCall | false | plan == nil#1	irqualcall.go:717	expect,irbuild,projectgen,vmhost,grid	
 b	-	irScalarBuilder.siblingCall | false | f == nil ¦¦ f.decl == nil ¦¦ bl.g.siblingPrivate(site.unit, f)#1	irqualcall.go:1323	-	defensive fence: lookupBare/siblingQualSite only answer sites with a fn and decl; and the checker refuses another file's private declaration except in its partner test ("'area' is private and cannot be imported", "file 'shapes' has no member 'area'"), so no other caller reaches it
 d	unlowerable	irScalarBuilder.siblingCall | false | !ok ¦¦ len(params) != len(f.decl.Params)#1	irqualcall.go:1335	-	a sibling function whose signature does not import (importKind) or whose instance does not resolve; its result is held. No program found that reaches this one

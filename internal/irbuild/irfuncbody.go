@@ -1076,7 +1076,9 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// `FromJson.from_json<Int>(j)`: the type argument selects the impl.
 		// Any other call's type arguments are already in the signature
 		// the checker instantiated it at, which every route below reads.
-		return bl.turbofishDispatch(t)
+		if v, k, mobile, ok, handled := bl.turbofishDispatch(t); handled {
+			return v, k, mobile, ok
+		}
 	}
 	// TAIL POSITION IS A FACT AND NOT A SHAPE, which is `ir/call.go`'s own
 	// division: `analysis/tail_position.go` computes it, `ast.Call.IsTailCall`

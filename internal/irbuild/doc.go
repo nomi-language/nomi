@@ -176,9 +176,9 @@
 // `io`, `io.print(s)` calls the local's field, and std/io's `print` again
 // once the binding's block ends.
 //
-// An identifier the builder writes itself (a respelled call's qualifier,
-// a hole's name, a partial application's operands) goes through
-// `madeIdent`, which marks it as code the checker never checked
+// An identifier the builder writes itself (a hole's name, a partial
+// application's operands) goes through `madeIdent`, which marks it as
+// code the checker never checked
 // (`markUnchecked`). It often stands at a written node's position, where
 // the reference names that node's symbol, so `identRef` never reads one
 // for it. One that reads a local the builder declares carries that
@@ -363,10 +363,14 @@
 // (Qualifier QualTypeParam), is the call at the type the instance binds
 // it to (`stdKindQualCall`): at a declared type it is planned from that
 // record (`kindImplCall`), with the instance carried beside the call
-// when no operand is of it (`instCall`); at a scalar it is respelled as
-// the scalar's call, which carries the same
-// record and is answered the same way except where a machine route
-// renders the scalar itself (`displayCall`). Under substVerify,
+// when no operand is of it (`instCall`); at a scalar it is the call as
+// written, which the routes after plan from the same record at the
+// instance (the template, the default, the function it names) and route
+// as a call qualified with the scalar (`qualRoute`), where a machine
+// route renders the scalar itself (`displayCall`). A turbofish's or a
+// solved result's scalar type argument (`FromJson.from_json<A>(j)` at an
+// Int) is the same: the call as written, planned from its record. Under
+// substVerify,
 // `verifyCalleeAt` holds a call a later route plans to the record at the
 // instance.
 //
@@ -739,11 +743,11 @@
 // after that), and its order against the routes that are not std's is
 // kept. A
 // program's type or interface of a std name has no std identity, so no
-// route tests that the name is not shadowed. A copy the builder respells
-// with a concrete owner (`stdKindQualCall`'s `Int.to_string` for
-// `T.to_string` at an Int and `Map.contains` for `C.contains`,
-// `Display.to_string` for `T.to_string` at a tuple, a turbofish's type
-// argument) carries the written call's record qualified
+// route tests that the name is not shadowed. A qualifier that is a type
+// parameter the instance binds to a scalar routes as that scalar. A copy
+// the builder respells with a concrete owner (`stdKindQualCall`'s
+// `Map.contains` for `C.contains`, `Display.to_string` for `T.to_string`
+// at a tuple) carries the written call's record qualified
 // with that owner (`respelledCallOf`): for a kind, the std type it is an
 // instance of (`kindQualifier`, by the checker's index of std
 // declarations, whatever this file's scope binds), so a std module that
@@ -1534,8 +1538,8 @@
 //
 // What still resolves a written name: the owner of a type-qualified call
 // (`qualifierKind`), and the owner a respelled copy of a call is written
-// with, which is a scalar's name, a container's base or an interface's
-// name, never a declared type's. Why a written type has
+// with, which is a container's base or an interface's name, never a
+// declared type's or a scalar's. Why a written type has
 // no kind is named from the type the checker recorded for it, the record
 // typeOf reads (sigreason.go's refusal walk). An impl block's receiver is
 // the type the checker recorded for it: the template it names

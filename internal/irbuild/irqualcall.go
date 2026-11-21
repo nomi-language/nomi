@@ -591,7 +591,12 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 			if v, rk, mobile, ok, handled := bl.stdKindQualCall(t, k, kt, method); handled {
 				return v, rk, mobile, ok
 			}
-			return no()
+			if !irScalarLeafKind(k) {
+				return no()
+			}
+			// At a scalar the call is planned by the routes below from
+			// its record at the instance, and routed as a call qualified
+			// with the scalar is (qualRoute).
 		}
 	}
 	if v, rk, mobile, ok, handled := bl.stdGenericQualCall(t, method); handled {

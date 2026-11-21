@@ -276,14 +276,22 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 // with and the method, else the owner-wide entry, or 0. The key answered
 // names the method either way.
 //
-// A copy the builder respelled with a concrete owner (stdKindQualCall's
-// `Int.to_string` for `T.to_string`) carries a record qualified with that
-// owner (respelledCallOf). Code the checker never checked
-// (markUnchecked) has no record, and is reached by the owner the builder
-// wrote, resolved in this file's scope.
+// A qualifier that is a type parameter the instance binds to a scalar is
+// that scalar's std type (`T.to_string(x)` at an Int routes as
+// `Int.to_string(x)`): stdKindQualCall lowers every other binding by a
+// route of its own. A copy the builder respelled with a concrete owner
+// (stdKindQualCall's `Map.contains` for `C.contains`) carries a record
+// qualified with that owner (respelledCallOf). Code the checker never
+// checked (markUnchecked) has no record, and is reached by the owner the
+// builder wrote, resolved in this file's scope.
 func (bl *irScalarBuilder) qualRoute(t *ast.Call, ti *ast.TypeIdent, method string) (stdRoute, stdQualKey) {
 	g := bl.g
 	owner := g.routeCallee(t).RouteOwner()
+	if owner.Kind == analysis.QualTypeParam && owner.Param != nil {
+		if k, bound := g.genericSubstKind(owner.Param.Name); bound && irScalarLeafKind(k) {
+			owner = g.kindQualifier(k)
+		}
+	}
 	if g.isUnchecked(t) {
 		if _, local := g.blockLocalNamed(ti.Name); local {
 			return 0, stdQualKey{}
