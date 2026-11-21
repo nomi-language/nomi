@@ -3410,29 +3410,25 @@ func (b *builder) defineImplBlockAnnotations(n *ast.ImplBlock, scope *Scope) {
 			}
 		}
 	}
-	// Compiler-known header routes — an impl header resolves without the
-	// interface name being in file scope in exactly two cases:
-	//
-	//   - Debug, on ANY block: the checker treats every type as
-	//     Debug-conformant, DetectMissingImpls exempts it, and registration
-	//     is eager/universal. Universal auto-synthesis plants an `impl Debug`
-	//     block in EVERY file that declares a type, imports or no imports
-	//     (stdlib files get no prelude; bare single-file builds get no
-	//     stdlib at all), so the header must not depend on `std/debug`
-	//     being imported.
-	//   - Any derivable protocol, on a SYNTHESIZED block (position in the
-	//     synth band): derive synthesis is compiler machinery, so its output
-	//     resolves like compiler output. Its header is the derive's
-	//     interface as written, which checkDeriveInScope holds to scope
-	//     above, so a missing import surfaces once, with the import to add.
-	//     Hand-written blocks (top-level or nested; both keep real source
-	//     positions) still require the interface in scope.
+	// Compiler-known header routes: a SYNTHESIZED block (position in the
+	// synth band) resolves without the interface name being in file scope
+	// when it is Debug's or a derivable protocol's. Universal
+	// auto-synthesis plants an `impl Debug` block in every file that
+	// declares a type, imports or no imports (stdlib files get no prelude;
+	// bare single-file builds get no stdlib at all), and a derive's block
+	// names the derive's interface as written, which checkDeriveInScope
+	// holds to scope above, so a missing import surfaces once, with the
+	// import to add. Both are compiler output and resolve like it
+	// (declaringOriginOfImplInterface). A hand-written block, top-level or
+	// nested, Debug's included, requires the interface in scope: a std
+	// module's `impl Debug for T` with no `debug.Debug` import would
+	// otherwise name no declaration, and its body would be no Debug impl.
 	//
 	// All five protocols are `pub interface`s; with no scope symbol to read
 	// visibility from, methods are stamped public directly.
 	ifacePublic := true
 	if ifaceSym == nil {
-		if ifaceName != "Debug" && !(IsSynthesizedLine(n.Line) && deriveSupported[ifaceName]) {
+		if !(IsSynthesizedLine(n.Line) && (ifaceName == "Debug" || deriveSupported[ifaceName])) {
 			b.file.TypeErrors = append(b.file.TypeErrors, TypeError{
 				Line: n.Line, Col: n.Col,
 				Message: fmt.Sprintf("impl block: undefined interface '%s'", shownName),
