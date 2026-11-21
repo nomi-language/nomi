@@ -901,7 +901,7 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 	if n.Interface == nil || n.Receiver == nil {
 		return
 	}
-	if !IsSynthesizedLine(n.Line) && TypeExprBaseName(n.Interface) == "TryFrom" {
+	if !IsSynthesizedLine(n.Line) && implInterfaceName(c.fa, n.Interface) == "TryFrom" {
 		if c.reportSuppliedTryFrom(n) {
 			return
 		}
@@ -910,7 +910,7 @@ func (c *checker) checkRefinementImpl(n *ast.ImplBlock) {
 	if IsSynthesizedLine(line) && n.SynthOriginLine > 0 {
 		line, col = n.SynthOriginLine, n.SynthOriginCol
 	}
-	iface := TypeExprBaseName(n.Interface)
+	iface := implInterfaceName(c.fa, n.Interface)
 	if gt, generic := n.Interface.(*ast.GenericType); generic {
 		// `impl Add<Port, Int> for Int`: the impl would be selected at
 		// run time by Port's base, where the base's own impl already is.

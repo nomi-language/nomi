@@ -3045,7 +3045,7 @@ func (c *checker) indexFileImplBlocks(nodes []ast.Node) {
 		if !ok || blk.Interface == nil {
 			continue
 		}
-		ifaceName := TypeExprBaseName(blk.Interface)
+		ifaceName := implInterfaceName(c.fa, blk.Interface)
 		if ifaceName == "" {
 			continue
 		}
@@ -21284,7 +21284,7 @@ func resolveConcreteImplExternMatching(p *Program, ifaceName, ifaceOrigin, iface
 		if idx.ImplBlockReceiverExtern[ext] != name {
 			continue
 		}
-		if ifaceOrigin != OriginUnresolved && !sameNominalIdentity(ifaceOrigin, ifaceName, externImplIfaceOrigin(p.File(idx.ImplExternFiles[ext]), ifaceName), ifaceName) {
+		if ifaceOrigin != OriginUnresolved && !sameNominalIdentity(ifaceOrigin, ifaceName, externImplIfaceOrigin(p.File(idx.ImplExternFiles[ext]), ext, ifaceName), ifaceName) {
 			continue
 		}
 		if ifaceKey != "" && idx.ImplBlockInterfaceKeyExtern[ext] != ifaceKey {
@@ -21420,7 +21420,7 @@ func (c *checker) literalTagType(tag string) Type {
 // literal has one handler, and which interface the tag implements decides
 // the literal's type.
 func (c *checker) checkOneLiteralHandler(n *ast.ImplBlock) {
-	if TypeExprBaseName(n.Interface) != "CheckedLiteral" {
+	if implInterfaceName(c.fa, n.Interface) != "CheckedLiteral" {
 		return
 	}
 	blockTP, _ := buildImplBlockTypeParams(c.fa, c.reg, n)
