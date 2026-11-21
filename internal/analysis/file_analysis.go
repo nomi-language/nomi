@@ -420,11 +420,13 @@ type FileBodies struct {
 	// this record. Nil until the first record.
 	UnwrapFailures map[*ast.Unwrap]*DisplayRender
 	// Operators maps each operator that goes through an interface, an
-	// *ast.Binary or a prefix `~~~` (*ast.Unary), to what it means
-	// (operator_uses.go): an impl's call (std's `host fn` or `fn` for a
-	// primitive), a comparison by shape, a comparison of two interface
-	// values by their run-time types, or, over a type parameter, the
-	// bound each instance resolves. Nil until the first record.
+	// *ast.Binary or a prefix `~~~` (*ast.Unary), and each `dbg`
+	// (*ast.Dbg, which renders its operand as `Debug.inspect` does), to
+	// what it means (operator_uses.go): an impl's call (std's `host fn` or
+	// `fn` for a primitive), a comparison or a rendering by shape, a
+	// comparison or a rendering of interface values by their run-time
+	// types, or, over a type parameter, the bound each instance resolves.
+	// Nil until the first record.
 	Operators map[ast.Node]*OperatorUse
 	// Coercions maps each expression of a concrete type, or of a type
 	// parameter bounded by the interface, checked against an interface

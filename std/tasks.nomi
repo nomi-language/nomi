@@ -8,6 +8,7 @@
 //# rules ([Concurrency](/spec/concurrency/)).
 
 import
+    debug.Debug
     int.PositiveInt
     iter.Iter
     lists.List
@@ -168,4 +169,12 @@ impl Task<T>
     ///
     /// Cancelling a task twice, or one that has finished, does nothing.
     pub host fn cancel<T>(task: Task<T>) -> Unit
+end
+
+impl Debug for Task<T>
+    /// `<task>`, with its value left out: reading it would wait for the
+    /// task to finish.
+    fn inspect(_task: Task<T>) -> String
+        "<task>"
+    end
 end
