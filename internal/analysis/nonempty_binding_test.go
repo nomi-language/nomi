@@ -49,6 +49,16 @@ fn positive(xs: NonEmptyList<PositiveInt>) -> Int
     NonEmptyList.first(xs)
 end
 
+fn pos(p: PositiveInt) -> Int
+    p
+end
+
+once title = "nomi"
+
+fn label(s: NonEmptyString) -> Int
+    String.length(s)
+end
+
 `
 
 // nonEmptySource is nonEmptyDecls and one function over xs: List<Int>,
@@ -102,7 +112,9 @@ func TestNonEmptyBinding_Rejected(t *testing.T) {
 		{"spreads that may be empty", "    local = [..xs, ..xs]\n    first_of(local)",
 			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
 		{"spreads that may be empty, where expected", "    first_of([..xs, ..xs])",
-			"`[..xs, ..xs]` may be empty, and a NonEmptyList holds something"},
+			"`[..xs, ..xs]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element"},
+		{"a spread of a binding that may be empty, where expected", "    a = if flag then [1] else []\n    first_of([..a])",
+			"`[..a]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element"},
 		{"one branch empty", "    local = if flag then [1] else []\n    first_of(local)",
 			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
 		{"one arm of a case empty", "    local = case flag\n        True -> [1]\n        False -> []\n    end\n    first_of(local)",
@@ -127,25 +139,106 @@ func TestNonEmptyBinding_Rejected(t *testing.T) {
 			"argument 1: expected PositiveInt, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := nonEmptySource(tc.body) + "\nonce none: List<Int> = []\n\nfn pos(p: PositiveInt) -> Int\n    p\nend\n"
-			_, errs := checkSourceWithStdlib(src)
-			errs = withoutUnusedBindingErrors(errs)
-			for _, e := range errs {
-				if strings.HasPrefix(diagText(e), tc.want) {
-					requirePosition(t, e)
-					return
-				}
-			}
-			if len(errs) == 0 {
-				t.Fatalf("the checker accepts this; want %q", tc.want)
-			}
-			var msgs []string
-			for _, e := range errs {
-				msgs = append(msgs, diagText(e))
-			}
-			t.Fatalf("errors = %q, want one reading %q", msgs, tc.want)
+			expectNonEmptyError(t, nonEmptySource(tc.body)+"\nonce none: List<Int> = []\n", tc.want)
 		})
 	}
+}
+
+// The length or size of a value that holds something is positive (spec §4
+// *Value ranges*), a binding's included: `List.length(local)` passes where
+// a PositiveInt is expected with local bound to `[1]`, and with local a
+// parameter, an annotated binding or one that may be empty it does not.
+func TestNonEmptyBinding_Lengths(t *testing.T) {
+	for _, tc := range []struct{ name, body string }{
+		{"a local list", "    local = [1, 2]\n    pos(List.length(local))"},
+		{"a local list piped", "    local = [1, 2]\n    local |> List.length() |> pos()"},
+		{"a local vector", "    local = Vector[1]\n    pos(Vector.length(local))"},
+		{"a local set", "    local = Set[\"a\"]\n    pos(Set.size(local))"},
+		{"a local map", "    local = {\"a\" => 1}\n    pos(Map.size(local))"},
+		{"a literal", "    pos(List.length([..xs, 1]))"},
+		{"a binding of every branch", "    local = if flag then [1] else [2, 3]\n    pos(List.length(local))"},
+		{"a once list", "    pos(List.length(words))"},
+		{"a length bound and read", "    local = [1]\n    n = List.length(local)\n    pos(n)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(nonEmptySource(tc.body))
+			expectNoStdlibErrors(t, errs)
+		})
+	}
+	for _, tc := range []struct{ name, body string }{
+		{"a parameter", "    pos(List.length(xs))"},
+		{"a type written on the binding", "    local: List<Int> = [1]\n    pos(List.length(local))"},
+		{"a binding that may be empty", "    local = if flag then [1] else []\n    pos(List.length(local))"},
+		{"spreads that may be empty", "    pos(List.length([..xs]))"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			expectNonEmptyError(t, nonEmptySource(tc.body), "argument 1: expected PositiveInt, got NonNegativeInt")
+		})
+	}
+}
+
+// A String holds something by the same rule: a string literal that
+// writes any text, whatever its `${...}` parts are, a binding of one with
+// no type written, a block's tail and every finishing branch. A `once` of
+// one is a NonEmptyString. A literal that is only `${...}` parts, `""`, a
+// type written on the binding and a value a function computes prove
+// nothing, as for a collection.
+func TestNonEmptyBinding_Strings(t *testing.T) {
+	for _, tc := range []struct{ name, body string }{
+		{"a local string", "    local = \"abc\"\n    label(local)"},
+		{"a local raw string", "    local = `a\\b`\n    label(local)"},
+		{"a local string with a slot", "    n = 1\n    local = \"n=${n}\"\n    label(local)"},
+		{"a string with a slot where expected", "    n = 1\n    label(\"${n}!\")"},
+		{"a once string", "    label(title)"},
+		{"a binding of a binding", "    a = \"x\"\n    b = a\n    label(b)"},
+		{"every branch of an if", "    local = if flag then \"a\" else \"b\"\n    label(local)"},
+		{"a block's last expression", "    local = begin\n        n = 1\n        \"${n} items\"\n    end\n    label(local)"},
+		{"the call form", "    local = \"abc\"\n    label(NonEmptyString(local))"},
+		{"the length of a local string", "    local = \"abc\"\n    pos(String.length(local))"},
+		{"the length of a once string", "    pos(String.length(title))"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := checkSourceWithStdlib(nonEmptySource(tc.body))
+			expectNoStdlibErrors(t, errs)
+		})
+	}
+	const mismatch = "argument 1: expected NonEmptyString, got String\nhelp: NonEmptyString is a subtype of String; check the value with `NonEmptyString.try_from(...)`"
+	for _, tc := range []struct{ name, body, want string }{
+		{"an empty literal", "    local = \"\"\n    label(local)", mismatch},
+		{"only a slot", "    local = \"${title}\"\n    label(local)", mismatch},
+		{"only slots where expected", "    label(\"${title}${title}\")", mismatch},
+		{"a type written on the binding", "    local: String = \"abc\"\n    label(local)", mismatch},
+		{"one branch empty", "    local = if flag then \"a\" else \"\"\n    label(local)", mismatch},
+		{"a value a function computes", "    local = String.trim(\" a \")\n    label(local)", mismatch},
+		{"the length of an empty literal", "    local = \"\"\n    pos(String.length(local))",
+			"argument 1: expected PositiveInt, got NonNegativeInt"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			expectNonEmptyError(t, nonEmptySource(tc.body), tc.want)
+		})
+	}
+}
+
+// expectNonEmptyError fails unless src has an error, at a position, that
+// starts with want.
+func expectNonEmptyError(t *testing.T, src, want string) {
+	t.Helper()
+	_, errs := checkSourceWithStdlib(src)
+	errs = withoutUnusedBindingErrors(errs)
+	for _, e := range errs {
+		if strings.HasPrefix(diagText(e), want) {
+			requirePosition(t, e)
+			return
+		}
+	}
+	if len(errs) == 0 {
+		t.Fatalf("the checker accepts this; want %q", want)
+	}
+	var msgs []string
+	for _, e := range errs {
+		msgs = append(msgs, diagText(e))
+	}
+	t.Fatalf("errors = %q, want one reading %q", msgs, want)
 }
 
 // A local keeps its literal's type, List<Int>, wherever it is read and
@@ -185,23 +278,72 @@ end
 	}
 }
 
+// A string local keeps its literal's type, String, and converts only where
+// a NonEmptyString is expected, where its read is recorded as one; a
+// `once` of a string with text is a NonEmptyString, and of `""` a String.
+func TestNonEmptyBinding_AStringsType(t *testing.T) {
+	src := `once title = "nomi"
+
+once blank = ""
+
+fn label(s: NonEmptyString) -> Int
+    String.length(s)
+end
+
+fn f() -> Int
+    local = "abc"
+    n = String.length(local)
+    n + String.length(blank) + label(local) + label(title)
+end
+`
+	fa, errs := checkSourceWithStdlib(src)
+	expectNoStdlibErrors(t, errs)
+	got := map[string]string{}
+	for node, ty := range fa.ExprTypes {
+		if id, ok := node.(*ast.Ident); ok && ty != nil {
+			got[id.Name+"@"+itoa(id.Line)+":"+itoa(id.Col)] = ty.String()
+		}
+	}
+	for at, want := range map[string]string{
+		"local@11:23": "String",
+		"blank@12:23": "String",
+		"local@12:38": "NonEmptyString",
+		"title@12:53": "NonEmptyString",
+	} {
+		if got[at] != want {
+			t.Errorf("%s is a %s; want %s (all: %v)", at, got[at], want, got)
+		}
+	}
+}
+
 // A `pub once` crosses to the files that read it as its type, so another
-// file reads `names` as the NonEmptyList it is, whichever file is checked
-// first, and an empty one as the List it is.
+// file reads `names` as the NonEmptyList it is and `title` as the
+// NonEmptyString it is, whichever file is checked first, and an empty one
+// as the List or String it is.
 func TestNonEmptyBinding_APublicOnceCrossesAsItsType(t *testing.T) {
 	lib := `pub once names = ["a", "b"]
 
 pub once none: List<String> = []
+
+pub once title = "nomi"
+
+pub once blank = ""
 `
-	main := `import lib.{names, none}
+	main := `import lib.{names, none, title, blank}
 
 fn head(xs: NonEmptyList<String>) -> String
     NonEmptyList.first(xs)
 end
 
+fn label(s: NonEmptyString) -> String
+    s
+end
+
 fn main()
     _ = head(names)
     _ = head(none)
+    _ = label(title)
+    _ = label(blank)
 end
 `
 	files := map[string]string{"main.nomi": main, "lib.nomi": lib}
@@ -211,8 +353,10 @@ end
 			t.Fatalf("order %v: lib.nomi: %q", order, messages(errs))
 		}
 		errs := got["main.nomi"]
-		if len(errs) != 1 || errs[0].Line != 9 || !strings.HasPrefix(errs[0].Message, "argument 1: expected NonEmptyList<String>, got List<String>") {
-			t.Fatalf("order %v: want one error at line 9 for none, got %q", order, messages(errs))
+		if len(errs) != 2 ||
+			errs[0].Line != 13 || !strings.HasPrefix(errs[0].Message, "argument 1: expected NonEmptyList<String>, got List<String>") ||
+			errs[1].Line != 15 || !strings.HasPrefix(errs[1].Message, "argument 1: expected NonEmptyString, got String") {
+			t.Fatalf("order %v: want errors at line 13 for none and line 15 for blank, got %q", order, messages(errs))
 		}
 	}
 }

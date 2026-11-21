@@ -1041,10 +1041,10 @@ func (c *checker) checkCollectionRefinementLit(n ast.Node, ty Type) Type {
 				// the rule, whatever its elements are.
 				return ty
 			}
-			// Only spreads, none of a non-empty type: `[..xs]`.
+			// Only spreads, none of which holds something: `[..xs]`.
 			line, col := startOf(n)
 			c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-				"`%s` may be empty, and a %s holds something: none of its spreads is of a non-empty type, and it writes no element",
+				"`%s` may be empty, and a %s holds something: none of its spreads holds something, and it writes no element",
 				RenderLiteral(n), dt.Name)}.WithHint(fmt.Sprintf(
 				"write an element beside the spread, spread a %s, or check the value with `%s.try_from(...)`, a `Maybe<%s>`",
 				dt.Name, dt.Name, formatTypeForError(dt))))
@@ -1107,13 +1107,14 @@ func nonEmptyByType(t Type) bool {
 }
 
 // holdsSomething reports whether the value of n, a checked expression,
-// holds at least one element (spec §4 *Value ranges*): its type is
-// non-empty (nonEmptyByType), it is a literal that holds something
-// (literalHoldsSomething), a read of a binding whose value proved it
-// (bindRange), or a block whose last expression, or an `if` or `case`
-// whose every branch that finishes, holds something. A binding with no
-// type written and a `once` keep what this answers of their values, and a
-// literal's spreads are judged by it.
+// holds at least one element or character (spec §4 *Literals, `try_from`
+// and `unchecked`*): its type is non-empty (nonEmptyByType), it is a
+// literal that holds something (literalHoldsSomething), a read of a
+// binding whose value proved it (bindRange), or a block whose last
+// expression, or an `if` or `case` whose every branch that finishes,
+// holds something. A binding with no type written and a `once` keep what
+// this answers of their values, a literal's spreads are judged by it, and
+// so is the argument of a length or size (callRange).
 func (c *checker) holdsSomething(n ast.Node) bool {
 	if c.fa == nil || n == nil {
 		return false
@@ -1123,7 +1124,7 @@ func (c *checker) holdsSomething(n ast.Node) bool {
 		return true
 	}
 	switch v := g.(type) {
-	case *ast.ListLit, *ast.MapLit:
+	case *ast.ListLit, *ast.MapLit, *ast.StringLit, *ast.StringInterp:
 		return c.literalHoldsSomething(g)
 	case *ast.Ident:
 		sym := c.fa.References[Pos{Line: v.Line, Col: v.Col}]
@@ -1147,15 +1148,27 @@ func (c *checker) holdsSomething(n ast.Node) bool {
 	return true
 }
 
-// literalHoldsSomething reports whether the list, vector, set or map
-// literal n, already checked, holds at least one element whatever its
-// elements are: it writes an element or an entry, or spreads a value that
-// holds something (holdsSomething). `[..xs]` with xs a List parameter may
-// be empty; `[..xs, y]`, and `[..ys]` with ys a NonEmptyList or bound to
-// `["a"]`, are not.
+// literalHoldsSomething reports whether the list, vector, set, map or
+// string literal n, already checked, holds at least one element or
+// character whatever its parts are. A collection literal does when it
+// writes an element or an entry, or spreads a value that holds something
+// (holdsSomething): `[..xs]` with xs a List parameter may be empty;
+// `[..xs, y]`, and `[..ys]` with ys a NonEmptyList or bound to `["a"]`,
+// are not. A string literal does when it writes any text, whatever its
+// `${...}` parts are: `"a"` and `"a${x}"` hold something, and `""` and
+// `"${x}"` may be empty.
 func (c *checker) literalHoldsSomething(n ast.Node) bool {
 	var spreads []ast.Spread
 	switch v := ungroupExpr(n).(type) {
+	case *ast.StringLit:
+		return v.Value != ""
+	case *ast.StringInterp:
+		for _, part := range v.Parts {
+			if text, ok := part.(ast.StringText); ok && text.Value != "" {
+				return true
+			}
+		}
+		return false
 	case *ast.ListLit:
 		if len(v.Items) > 0 {
 			return true
