@@ -175,7 +175,7 @@ func (fa *FileAnalysis) displayRenderOf(t Type, depth int) *DisplayRender {
 			return r
 		}
 	case *EnumType:
-		if tt.Name == "Bool" && len(tt.TypeArgs) == 0 && isStdBool(tt) {
+		if isStdType(tt, stdBoolType) && len(tt.TypeArgs) == 0 {
 			r.Form = DisplayScalar
 			return r
 		}
@@ -230,14 +230,6 @@ func (fa *FileAnalysis) displayRenderOf(t Type, depth int) *DisplayRender {
 	return r
 }
 
-// isStdBool reports whether e is the prelude's Bool.
-func isStdBool(e *EnumType) bool {
-	if b, ok := TypeBool.(*EnumType); ok && b == e {
-		return true
-	}
-	return len(e.Variants) == 2 && e.Variants[0].Name == "False" && e.Variants[1].Name == "True"
-}
-
 // textDisplay reports whether t renders as the machine's structural
 // text: an Int, a Float, a Bool or a String, or a tuple, an anonymous
 // struct, a List, a Map or a Vector of such values at any depth.
@@ -250,7 +242,7 @@ func textDisplay(t Type, depth int) bool {
 	case *PrimitiveType:
 		return tt.Name_ == "Int" || tt.Name_ == "Float" || tt.Name_ == "String"
 	case *EnumType:
-		return tt.Name == "Bool" && len(tt.TypeArgs) == 0 && isStdBool(tt)
+		return isStdType(tt, stdBoolType) && len(tt.TypeArgs) == 0
 	case *TupleType:
 		for _, e := range tt.Elems {
 			if !textDisplay(e, depth+1) {

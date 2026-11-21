@@ -220,9 +220,6 @@ func (c *checker) wholeValueHint(lit *ast.StructLit, ty Type) string {
 	return fmt.Sprintf("a brace without `..` is a whole new %s; to change only the fields written, write `%s`", formatTypeForError(ty), suggestion)
 }
 
-// stdStructInterface is std's `Struct`, whose `update` takes a patch.
-var stdStructInterface = StdType{Module: "std/structs", Name: "Struct"}
-
 // markStructUpdatePatch records the literal patch of a `Struct.update` call,
 // whose fields are update positions (holesAllowed). The qualifier is std's
 // `Struct` by the declaration it names (qualifierOf): `Rec.update` under
@@ -233,7 +230,7 @@ func (c *checker) markStructUpdatePatch(call *ast.Call) {
 	if !ok || fa.Field == nil || fa.Field.Name != "update" {
 		return
 	}
-	if c.fa.qualifierOf(fa.Object).Std != stdStructInterface {
+	if c.fa.qualifierOf(fa.Object).Std != stdStructType {
 		return
 	}
 	var patch *ast.StructLit

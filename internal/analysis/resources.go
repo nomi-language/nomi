@@ -261,8 +261,8 @@ func (c *checker) checkReleases(body *ast.Block, result Type, test, dropped, boo
 
 // propagatesInto reports whether a `?` can leave a body whose result is t.
 func propagatesInto(t Type) bool {
-	et, ok := resolveTypeVar(t).(*EnumType)
-	return ok && (et.Name == "Result" || et.Name == "Maybe")
+	t = resolveTypeVar(t)
+	return isStdType(t, stdResultType) || isStdType(t, stdMaybeType)
 }
 
 // markTailBlocks marks b and every block whose value is b's.
@@ -471,7 +471,7 @@ func (c *checker) acquired(e ast.Node) (Type, bool) {
 		return nil, false
 	}
 	held := resolveTypeVar(c.fa.ExprTypes[e])
-	if et, ok := held.(*EnumType); ok && et.Name == "Result" {
+	if et, ok := held.(*EnumType); ok && isStdType(et, stdResultType) {
 		if len(et.TypeArgs) == 0 {
 			return nil, false
 		}

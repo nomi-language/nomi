@@ -403,8 +403,15 @@
 // (qualifierOf), not its spelling: the value ranges of Int's, Decimal's
 // and Duration's functions and of the collections' counts (callRange), a
 // `Struct.update` patch's update positions, and the hints for `Route.to`
-// and `Set.add`. StdRuleOwners lists those types, and
-// TestStdRuleOwnersAreDeclared holds each to one std declares.
+// and `Set.add`. A rule about a checked type asks whether it is std's by
+// its nominal identity (isStdType: origin and name, or a type the checker
+// builds for it with no declaration at hand), never by its name alone: a
+// `?` over a Result, a Maybe's payload, a Bool, a Vector, Iter, Set,
+// Range, `Localize` or `Fragment`. A prelude type's name is reserved in a
+// program's files, but `Localize` is not: a program's own interface of
+// that name is no phrase placeholder's. StdRuleTypes lists the types both
+// kinds of rule name, and TestStdRuleTypesAreDeclared holds each to one
+// std declares.
 // A call of an interface's function whose receiver's type is known where
 // it is checked names the impl block it reaches (Callee.Impl,
 // impl_reached.go) and the function that runs there: the block's `fn`, a

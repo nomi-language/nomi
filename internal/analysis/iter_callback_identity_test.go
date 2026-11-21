@@ -29,24 +29,28 @@ func TestIterCallbackFuncsAreDeclared(t *testing.T) {
 	}
 }
 
-// Every std type a checker rule reads a call's qualifier as is one a std
-// module declares functions under, so renaming or moving one fails here
-// instead of silently taking its range rules or its patch away.
-func TestStdRuleOwnersAreDeclared(t *testing.T) {
+// Every std type a checker rule recognizes a checked type or a call's
+// qualifier as is one a std module declares, so renaming or moving one
+// fails here instead of silently taking its rule away: a Result's `?`, a
+// Duration's value ranges, a Struct.update patch.
+func TestStdRuleTypesAreDeclared(t *testing.T) {
 	lib := loadStd()
 	declared := map[analysis.StdType]bool{}
 	for _, fa := range lib.Files {
-		for _, id := range fa.StdFuncs() {
-			declared[analysis.StdType{Module: id.Module, Name: id.Owner}] = true
+		for _, sym := range fa.Definitions {
+			switch sym.Kind {
+			case analysis.SymbolStruct, analysis.SymbolEnum, analysis.SymbolType, analysis.SymbolInterface:
+				declared[analysis.StdType{Module: fa.Origin, Name: sym.Name}] = true
+			}
 		}
 	}
-	listed := analysis.StdRuleOwners()
+	listed := analysis.StdRuleTypes()
 	if len(declared) == 0 || len(listed) == 0 {
-		t.Fatalf("read %d std owners and %d listed ones, so this test checks nothing", len(declared), len(listed))
+		t.Fatalf("read %d std types and %d listed ones, so this test checks nothing", len(declared), len(listed))
 	}
-	for _, o := range listed {
-		if !declared[o] {
-			t.Errorf("a checker rule reads calls on %+v, under which no std module declares a function", o)
+	for _, s := range listed {
+		if !declared[s] {
+			t.Errorf("a checker rule recognizes %+v, which no std module declares", s)
 		}
 	}
 }

@@ -160,27 +160,16 @@ func (c *checker) hasOwnEqualityImpl(t Type, iface string) bool {
 }
 
 // isStdInterfaceNamed reports whether iface is std's interface name, declared
-// in std/<lowercased name>.nomi. An unknown origin is std's, as
-// isStdDistinct reads it.
+// in std/<lowercased name>.nomi (isStdType).
 func isStdInterfaceNamed(iface *InterfaceType, name string) bool {
-	if iface == nil || iface.Name != name {
-		return false
-	}
-	switch iface.Origin {
-	case "", "std/" + strings.ToLower(name):
-		return true
-	}
-	return false
+	return isStdType(iface, StdType{Module: "std/" + strings.ToLower(name), Name: name})
 }
 
 // isStdJsonIface reports whether iface is std/json's ToJson or FromJson,
 // which an anonymous struct meets through its fields: its JSON is an object
 // keyed by its field names (internal/irbuild/irrecordjson.go).
 func isStdJsonIface(iface *InterfaceType) bool {
-	if iface == nil || iface.Name != "ToJson" && iface.Name != "FromJson" {
-		return false
-	}
-	return iface.Origin == "" || iface.Origin == "std/json"
+	return isStdType(iface, stdToJsonType) || isStdType(iface, stdFromJsonType)
 }
 
 // structuralBoundHelp is boundHelp for a tuple, an anonymous struct or a
