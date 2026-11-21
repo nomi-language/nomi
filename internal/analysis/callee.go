@@ -421,7 +421,9 @@ func (fa *FileAnalysis) CalleeOf(funcNode ast.Node) Callee {
 // stdFuncNamed is the std function funcNode, a call's callee, names: the
 // declaration behind the reference the checker recorded at its name, by
 // its identity (StdFuncOf), as the call's record will carry it
-// (Callee.Std) for a function no impl the checker chose replaces. A check
+// (Callee.Std) for a function no impl the checker chose replaces. The
+// declaration is a `fn` or a `host fn`, at module level or in an impl, or
+// an interface's function (`Struct.update`, `Release.release`). A check
 // asks it of a call it is still checking, before the record is made; what
 // decides is the declaration, never the name the call is written with, so
 // `Seq.map` under `import std::iter.{Iter as Seq}` is `Iter.map` and
@@ -430,20 +432,32 @@ func (fa *FileAnalysis) CalleeOf(funcNode ast.Node) Callee {
 // of a file with no program yet, whose std files it cannot read
 // (StdFuncOf): a check during the build is one.
 func (fa *FileAnalysis) stdFuncNamed(funcNode ast.Node) StdFunc {
-	pos, named := calleeKey(ungroupExpr(funcNode))
-	if !named {
-		return StdFunc{}
-	}
-	ref := fa.References[pos]
-	if ref == nil {
-		return StdFunc{}
-	}
-	base := resolveRef(ref)
-	if base.Kind != SymbolFunction || base.SourceFile != "" {
+	base := fa.calleeDeclSymbol(funcNode)
+	if base == nil || base.SourceFile != "" {
 		// A program's own function, whose file has a path.
 		return StdFunc{}
 	}
 	return fa.StdFuncOf(base.Node)
+}
+
+// calleeDeclSymbol is the symbol of the function funcNode, a call's
+// callee, names: the declaration behind the reference the checker
+// recorded at its name, a `fn`, a `host fn` or an interface's function.
+// Nil for a callee that names no function (a local, a variant, a type).
+func (fa *FileAnalysis) calleeDeclSymbol(funcNode ast.Node) *Symbol {
+	pos, named := calleeKey(ungroupExpr(funcNode))
+	if !named {
+		return nil
+	}
+	ref := fa.References[pos]
+	if ref == nil {
+		return nil
+	}
+	base := resolveRef(ref)
+	if base.Kind != SymbolFunction && base.Kind != SymbolInterfaceMethod {
+		return nil
+	}
+	return base
 }
 
 // calleeAt is CalleeOf before the std identity is read.

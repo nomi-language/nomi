@@ -7,10 +7,12 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// Every std function the iteration-callback table lists is one a std
-// module declares, so renaming or moving one fails here instead of
-// silently taking `break` and `continue` away from its callback.
-func TestIterCallbackFuncsAreDeclared(t *testing.T) {
+// Every std function a checker rule recognizes a call of (the
+// iteration-callback table, `Struct.update`, `Release.release`, ...) is
+// one a std module declares, so renaming or moving one fails here instead
+// of silently taking its rule away: `break` and `continue` from a
+// callback, a patch's update positions, a release.
+func TestStdRuleFuncsAreDeclared(t *testing.T) {
 	lib := loadStd()
 	declared := map[analysis.StdFunc]bool{}
 	for _, fa := range lib.Files {
@@ -18,35 +20,39 @@ func TestIterCallbackFuncsAreDeclared(t *testing.T) {
 			declared[id] = true
 		}
 	}
-	listed := analysis.IterCallbackFuncs()
+	listed := analysis.StdRuleFuncs()
 	if len(declared) == 0 || len(listed) == 0 {
-		t.Fatalf("read %d std functions and %d listed callbacks, so this test checks nothing", len(declared), len(listed))
+		t.Fatalf("read %d std functions and %d listed ones, so this test checks nothing", len(declared), len(listed))
 	}
 	for _, f := range listed {
 		if !declared[f] {
-			t.Errorf("the iteration-callback table lists %+v, which no std module declares", f)
+			t.Errorf("a checker rule recognizes calls of %+v, which no std module declares", f)
 		}
 	}
 }
 
-// Every std type a checker rule reads a call's qualifier as is one a std
-// module declares functions under, so renaming or moving one fails here
-// instead of silently taking its range rules or its patch away.
-func TestStdRuleOwnersAreDeclared(t *testing.T) {
+// Every std type a checker rule recognizes a checked type or a call's
+// qualifier as is one a std module declares, so renaming or moving one
+// fails here instead of silently taking its rule away: a Result's `?`, a
+// Duration's value ranges, a Struct.update patch.
+func TestStdRuleTypesAreDeclared(t *testing.T) {
 	lib := loadStd()
 	declared := map[analysis.StdType]bool{}
 	for _, fa := range lib.Files {
-		for _, id := range fa.StdFuncs() {
-			declared[analysis.StdType{Module: id.Module, Name: id.Owner}] = true
+		for _, sym := range fa.Definitions {
+			switch sym.Kind {
+			case analysis.SymbolStruct, analysis.SymbolEnum, analysis.SymbolType, analysis.SymbolInterface:
+				declared[analysis.StdType{Module: fa.Origin, Name: sym.Name}] = true
+			}
 		}
 	}
-	listed := analysis.StdRuleOwners()
+	listed := analysis.StdRuleTypes()
 	if len(declared) == 0 || len(listed) == 0 {
-		t.Fatalf("read %d std owners and %d listed ones, so this test checks nothing", len(declared), len(listed))
+		t.Fatalf("read %d std types and %d listed ones, so this test checks nothing", len(declared), len(listed))
 	}
-	for _, o := range listed {
-		if !declared[o] {
-			t.Errorf("a checker rule reads calls on %+v, under which no std module declares a function", o)
+	for _, s := range listed {
+		if !declared[s] {
+			t.Errorf("a checker rule recognizes %+v, which no std module declares", s)
 		}
 	}
 }

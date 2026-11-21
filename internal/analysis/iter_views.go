@@ -96,7 +96,7 @@ func (c *checker) iterViewOf(it *InterfaceType, t Type) *IterView {
 		if isStdOrigin(ty.Origin) && len(ty.TypeArgs) == 1 {
 			switch ty.Name {
 			case "Range":
-				if ty.Origin == "" || ty.Origin == "std/ranges" {
+				if isStdType(ty, stdRangeType) {
 					view.Domain, view.Elem = IterViewRange, ty.TypeArgs[0]
 					return view
 				}
@@ -108,7 +108,7 @@ func (c *checker) iterViewOf(it *InterfaceType, t Type) *IterView {
 			}
 		}
 	case *EnumType:
-		if ty.Name == "Maybe" && (ty.Origin == "" || ty.Origin == "std/maybe") && len(ty.TypeArgs) == 1 {
+		if isStdType(ty, stdMaybeType) && len(ty.TypeArgs) == 1 {
 			view.Domain, view.Elem = IterViewMaybe, ty.TypeArgs[0]
 			return view
 		}

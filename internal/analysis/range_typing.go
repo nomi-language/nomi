@@ -420,21 +420,6 @@ var nonEmptyCounts = map[StdType]string{
 	{Module: "std/iter", Name: "Iter"}:      "count",
 }
 
-// StdRuleOwners is every std type a checker rule or hint reads a call's
-// qualifier as (rangeOwners, nonEmptyCounts, stdStructInterface,
-// stdRouteType, stdSetType), for the test that holds each to a type std
-// declares functions under.
-func StdRuleOwners() []StdType {
-	out := []StdType{stdStructInterface, stdRouteType, stdSetType}
-	for t := range rangeOwners {
-		out = append(out, t)
-	}
-	for t := range nonEmptyCounts {
-		out = append(out, t)
-	}
-	return out
-}
-
 // holdsSomething reports whether t is a std non-empty subtype of a String,
 // List, Vector, Map or Set, or below one.
 func (c *checker) holdsSomething(t Type) bool {
