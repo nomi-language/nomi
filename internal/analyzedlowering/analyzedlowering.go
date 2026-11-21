@@ -59,13 +59,18 @@ type Found struct {
 // it (effects.ReachedLine, effects.FunctionReach). Uses marks a
 // function's, or its call's, line of the app fields it uses
 // (effects.UsesLine) instead: a hover shows it, and no token is marked
-// for it, since an app field is an input and reaches nothing.
+// for it, since an app field is an input and reaches nothing. Fills marks
+// a line of code the program's main, exports and tests do not reach,
+// found by the walk from every function they leave (vmhost's
+// editorWalks): a hover shows it only where no other line is, so a file
+// two programs hold reads as the one that reaches it says.
 type Reached struct {
 	Path            string
 	Line, Col       int
 	EndLine, EndCol int
 	Text            string
 	Uses            bool
+	Fills           bool
 }
 
 // CheckFunc is the lowering Check runs.
