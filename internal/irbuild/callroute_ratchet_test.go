@@ -37,7 +37,7 @@ var maxCallRouteSites = map[string]int{
 	// and a type declared in a body, most of them in derived Debug bodies.
 	// A record whose impl has a row is viaDebugMachineRow, which reads the
 	// record.
-	string(viaSynthDebugRender) + callWritten: 72,
+	string(viaSynthDebugRender) + callWritten: 66,
 	string(viaSynthDebugRender) + callDerived: 102,
 	string(viaSynthDebugRender) + callMade:    0,
 }
