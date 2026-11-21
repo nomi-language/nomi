@@ -141,10 +141,22 @@ func InstalledForTest(dm *DocumentManager, uri string) BuiltForTest {
 	return out
 }
 
-// UnionDemandsForTest exposes unionDemands, the fold of files' own
-// ImplManifests that MissingImpls reads, to external _test packages.
+// UnionDemandsForTest answers the fold of files' own ImplManifests that
+// MissingImpls reads (programDemands): each bucket some recording outside
+// the stdlib demands, with its recordings each once in position order.
 func UnionDemandsForTest(files []*FileAnalysis) map[string]map[string][]Recording {
-	return unionDemands(files)
+	d := newProgramDemands(&Program{ImplIndex: &ProjectImplIndex{}, files: files}, nil, files)
+	out := map[string]map[string][]Recording{}
+	for b, bk := range d.buckets {
+		if bk.wanted == 0 {
+			continue
+		}
+		if out[b.iface] == nil {
+			out[b.iface] = map[string][]Recording{}
+		}
+		out[b.iface][b.typeName] = bk.recs
+	}
+	return out
 }
 
 // KeepStaleDemandsForTest runs f with FinalizeCoherence's cache keeping
@@ -205,4 +217,26 @@ func ProgramDemandsForTest(fa *FileAnalysis) map[string]map[string][]Recording {
 		}
 	}
 	return out
+}
+
+// ReduceSourceFactsForTest answers ReduceFacts over the facts of full's
+// project files, read from the check from source, with the program's
+// supply and over; and the reductions' missing impls over the same facts
+// and supply with no stdlib base, which ReduceFacts never runs.
+func ReduceSourceFactsForTest(full *CheckedProgram, over *FileAnalysis) (red *Reductions, ok bool, noStd []TypeError) {
+	project := map[string][]ast.Node{}
+	for key, nodes := range full.Nodes {
+		if !IsStdlibKey(key) && full.Files[key] != nil {
+			project[key] = nodes
+		}
+	}
+	namer := NewFactsNamer(project, full.Entry)
+	entry := full.Files[full.Entry]
+	facts := map[string]*FileFacts{}
+	for key, nodes := range project {
+		facts[key] = FileFactsOf(key, full.Files[key], nodes, namer, len(entry.Program().AppTypes) > 0)
+	}
+	supply := SupplyOf(entry)
+	red, ok = ReduceFacts(facts, supply, over)
+	return red, ok, reduceCoherence(facts, sortedKeys(facts), supply, stdContext{})
 }
