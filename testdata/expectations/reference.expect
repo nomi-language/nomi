@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 86
-declared-cases 1218
+records 87
+declared-cases 1219
 failing 0
 C actors
 E 0
@@ -1466,6 +1466,11 @@ T ok struct Toml.DecodeError
 T ok enum Toml.Value
 T ok Toml.Value.to_json (impl ToJson for Toml.Value)
 T ok interface ToToml
+C type
+E 0
+N 1
+H 4abe712169587202f6b743ac40ad1fc9f6bef8490a568f2879d57aa6bf84d3eb
+T ok Type.inspect (impl Debug for Type<T>)
 C unit
 E 0
 N 1

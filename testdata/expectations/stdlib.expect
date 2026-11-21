@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 88
-declared-cases 1246
+records 89
+declared-cases 1247
 failing 0
 C actors
 E 0
@@ -1663,6 +1663,13 @@ T ok <root>/std/toml.nomi :: impl / to_json //! test lines 365-377
 T ok <root>/std/toml.nomi :: ToToml //! test lines 500-504
 T ok <root>/std/toml.nomi :: impl / check //! test lines 599-623
 T test result: ok. 10 passed, 0 failed
+T
+C type
+E 0
+N 1
+H b4b9e3e62ecb2a8b6701d05ae2d4d5e41093edf93dcc794ce1a598dba9b475b8
+T ok <root>/std/type.nomi :: impl / inspect //! test lines 19-20
+T test result: ok. 1 passed, 0 failed
 T
 C unit
 E 0
