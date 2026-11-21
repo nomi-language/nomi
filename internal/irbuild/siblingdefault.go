@@ -187,7 +187,7 @@ func (g *gen) irSlotAccessor(fd *ast.FuncDef, sig *fnSig, sym *ir.Symbol, name s
 	args[slot] = ir.NoTemp
 	filled := *fd
 	filled.Params = fd.Params[:slot+1]
-	if !bl.callDefaults(&fnSig{decl: &filled, params: sig.params[:slot+1], defaultFrame: sig.defaultFrame, defaultTypes: sig.defaultTypes}, args) {
+	if !bl.callDefaults(&fnSig{decl: &filled, params: sig.params[:slot+1], defaultFrame: sig.defaultFrame, defaultTypes: sig.defaultTypes, defaultSelfType: sig.defaultSelfType}, args) {
 		g.dc.note("a default that does not lower")
 		return nil
 	}

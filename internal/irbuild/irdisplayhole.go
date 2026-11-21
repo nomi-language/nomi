@@ -210,7 +210,7 @@ func (bl *irScalarBuilder) displayImpl(at ast.Node, src ir.Temp, k kind, rec *an
 	}
 	defer bl.g.carryCall(call, carried)()
 	args := irQualArgs{temps: []ir.Temp{src}, kinds: []kind{k}, mobile: []bool{true}, ok: true}
-	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "Display", "to_string", vt); handled {
+	if v, rk, _, ok, handled := bl.ifaceContainerCall(call, args, "to_string", vt); handled {
 		return v, ok && rk == kindString
 	}
 	if k.tag != tagNamed || k.def == nil {

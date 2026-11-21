@@ -649,6 +649,16 @@ func (g *gen) operandCheckerType(n ast.Node) analysis.Type {
 	return g.checkerTypeArg(g.checkedExprType(n))
 }
 
+// valueCheckerType is operandCheckerType of n where it is the type of a
+// value of kind k, the value n lowered to: nil where the checker recorded
+// for n a type of another kind (the type it converts to), or none.
+func (g *gen) valueCheckerType(n ast.Node, k kind) analysis.Type {
+	if t := g.operandCheckerType(n); t != nil && g.project(t) == k {
+		return t
+	}
+	return nil
+}
+
 // firstOperandType is operandCheckerType of t's first operand, the
 // receiver of each call that asks, or for an operand the builder wrote,
 // which has no type of its own, the type the call's record is for

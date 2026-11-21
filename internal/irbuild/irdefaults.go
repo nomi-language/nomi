@@ -180,9 +180,10 @@ func (bl *irScalarBuilder) fillDefaultRun(t *ast.Call, run defaultRun, kinds []k
 			// declines at the default.
 			sig.defaultFrame, sig.defaultTypes, _ = g.ifaceDefaultFrameAt(t, o)
 		}
-		if self := g.callTypeArgs(t)[stdIfaceDefaultSelfParam]; self != nil {
-			sig.defaultSelfType = g.checkerTypeArg(self)
-		}
+		// The implementor the defaults are filled for is the type the
+		// call's record is for, at this instance: `Shape.area(c)`'s
+		// Circle, and `T.area(x)`'s T as the instance binds it.
+		sig.defaultSelfType = g.checkerTypeArg(g.calleeOf(t).For)
 	case home.inst == nil:
 		// A generic callee no instance of which is lowered here (an impl
 		// function of a generic type's instance): its defaults are lowered

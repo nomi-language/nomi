@@ -71,7 +71,10 @@ type irIfaceSlotReq struct {
 	params []kind
 	frame  map[string]kind
 	types  map[string]analysis.Type
-	built  bool
+	// self is the checker's type of the implementor the accessor fills
+	// the slot for (fnSig.defaultSelfType), nil where the asker has none.
+	self  analysis.Type
+	built bool
 }
 
 // ifaceParamDefault reports where default node d is declared when it is a
@@ -168,8 +171,9 @@ func (bl *irScalarBuilder) defaultInFrame(p ast.Param, frame map[string]kind, ty
 // declares, with args holding the slots before it at the kinds params give
 // and frame binding the type parameters (ifaceDefaultFrameAt): lowered here
 // when its names mean here what they mean there, else a call of the
-// declaring gen's accessor.
-func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, params []kind, frame map[string]kind, types map[string]analysis.Type, args []ir.Temp, i int) (ir.Temp, kind, bool) {
+// declaring gen's accessor, built for the implementor of checker type self
+// (fnSig.defaultSelfType), or nil.
+func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, params []kind, frame map[string]kind, types map[string]analysis.Type, self analysis.Type, args []ir.Temp, i int) (ir.Temp, kind, bool) {
 	g := bl.g
 	owner := g.unitGen(o.unit)
 	if owner == nil {
@@ -201,7 +205,7 @@ func (bl *irScalarBuilder) ifaceSlotDefault(o ifaceParamDefault, p ast.Param, pa
 			theirFrame[name] = ik
 		}
 	}
-	sym := owner.irIfaceSlotSym(o, theirs, theirFrame, types, -1)
+	sym := owner.irIfaceSlotSym(o, theirs, theirFrame, types, self, -1)
 	pos := g.irNodePos(p.Default)
 	operands := make([]ir.Temp, i)
 	for j, t := range args[:i] {
@@ -244,14 +248,17 @@ func defaultNamesAgree(d ast.Node, owning, g *gen) bool {
 // first time any file asks. g is the DECLARING gen. A recv past the slot
 // makes it the accessor that also takes that receiver (keyedSlot), with
 // params running through it; -1 for none. types is frame as the checker's
-// types (the program's, so one file's serve another's), or nil.
-func (g *gen) irIfaceSlotSym(o ifaceParamDefault, params []kind, frame map[string]kind, types map[string]analysis.Type, recv int) *ir.Symbol {
+// types (the program's, so one file's serve another's), or nil, and self
+// the checker's type of the implementor the slot is filled for, which its
+// `self` stands for in the default (fnSig.defaultSelfType), or nil. The
+// accessor is keyed by kinds, so the first asker's types build it.
+func (g *gen) irIfaceSlotSym(o ifaceParamDefault, params []kind, frame map[string]kind, types map[string]analysis.Type, self analysis.Type, recv int) *ir.Symbol {
 	key := irIfaceSlotDefault{im: o.im, slot: o.slot, recv: recv, kinds: portableArgsKey(params) + portableFrameKey(frame)}
 	if r := g.ifaceSlotDefaults[key]; r != nil {
 		return r.sym
 	}
 	name := o.im.Name + " default " + strconv.Itoa(o.slot+1)
-	r := &irIfaceSlotReq{key: key, sym: g.irCalleeSym(key, name), name: name, params: params, frame: frame, types: types}
+	r := &irIfaceSlotReq{key: key, sym: g.irCalleeSym(key, name), name: name, params: params, frame: frame, types: types, self: self}
 	if g.ifaceSlotDefaults == nil {
 		g.ifaceSlotDefaults = map[irIfaceSlotDefault]*irIfaceSlotReq{}
 	}
@@ -273,7 +280,7 @@ func (g *gen) flushIfaceSlotDefaults() {
 				fd, params = keyedSlot(fd, params, slot, r.key.recv)
 				slot++
 			}
-			sig := &fnSig{params: params, decl: fd, lowerable: true, defaultFrame: r.frame, defaultTypes: r.types}
+			sig := &fnSig{params: params, decl: fd, lowerable: true, defaultFrame: r.frame, defaultTypes: r.types, defaultSelfType: r.self}
 			if len(r.frame) > 0 {
 				g.pushIfaceSubst(substIfaceDefault, r.key.im, r.frame, r.types)
 			}

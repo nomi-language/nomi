@@ -129,7 +129,7 @@ func (g *gen) irErases(want, have kind, haveType analysis.Type) (erases bool) {
 		// through its own retained impl (vm.displayStructural).
 		return true
 	}
-	if irStdDisplayExistential(want) && g.irDisplayInstanceContainer(have) {
+	if irStdDisplayExistential(want) && g.irDisplayInstanceContainer(have, haveType) {
 		// Any other std container with a Display (`e: Display = Some(3)`):
 		// its box names std's impl instantiated at its kind (irStdBoxPlan).
 		return true

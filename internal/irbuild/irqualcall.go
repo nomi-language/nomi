@@ -29,7 +29,6 @@ package irbuild
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -191,11 +190,6 @@ func (bl *irScalarBuilder) irQualLowerArgs(t *ast.Call) irQualArgs {
 	return a
 }
 
-// ifaceContainerCall lowers `Iface.method(x, ...)` whose receiver x is a std
-// container or prelude enum (`Display.to_string(set)`,
-// `Hashable.hash(Some(1))`) to std's `impl Iface for Owner<T>` member,
-// instantiated at x's kind as `Owner.method(x, ...)` would be. The operands
-// are the ones irQualLowerArgs already lowered.
 // stdInstRangeReceiver reports a std generic instance's call whose receiver
 // is a Range (`List.inspect<Range<Int>>` rendering each element): Range's
 // Display and Debug are std's generic impls, reached only through their own
@@ -207,14 +201,28 @@ func (bl *irScalarBuilder) stdInstRangeReceiver(args irQualArgs) bool {
 	return irContainerBaseName(args.kinds[0]) != ""
 }
 
-func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, iface, method string, selfType analysis.Type) (ir.Temp, kind, bool, bool, bool) {
+// stdContainsIface is std's Contains, whose container impls are the
+// intrinsics a type-qualified call reaches.
+var stdContainsIface = analysis.StdType{Module: "std/contains", Name: "Contains"}
+
+// ifaceContainerCall lowers `Iface.method(x, ...)` whose receiver x is a std
+// container or prelude enum (`Display.to_string(set)`,
+// `Hashable.hash(Some(1))`), and a call the builder writes with the record
+// of one (an operator's, an interpolation hole's), as the function of std's
+// `impl Iface for Owner<T>` the record names at the instance (calleeAt):
+// for std's Contains, the intrinsic the type-qualified call reaches
+// (`Set.contains`), and otherwise that function's template instantiated at
+// x's kind. A call qualified with a type is the type's routes'. The
+// operands are the ones irQualLowerArgs already lowered.
+func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, method string, selfType analysis.Type) (ir.Temp, kind, bool, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool, bool) { return ir.NoTemp, kindInvalid, false, false, false }
 	// Inside a std module only an instance body or a test body instantiates,
 	// as an owner-qualified `Set.f(...)` call in a test body does.
 	if (bl.g.stdModule != "" && !bl.stdInstRangeReceiver(args) && !bl.stdTestOwnType()) || !args.ok || len(args.kinds) == 0 {
 		return no()
 	}
-	if _, local := bl.g.types[iface]; local {
+	q := bl.g.routeCallee(t).RouteOwner()
+	if q.Kind == analysis.QualType || q.Kind == analysis.QualTypeParam || q.Kind == analysis.QualModule {
 		return no()
 	}
 	var d *ifaceDef
@@ -234,18 +242,16 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 		// instance's module, or the module whose cases these are, may
 		// declare the interface its container impl implements
 		// (`ToJson.to_json(item)` in `List.to_json<List<Note>>`), and that
-		// impl is the template checked below.
+		// impl is the template below.
 		return no()
 	}
+	c := bl.g.calleeAt(t)
 	self := args.kinds[0]
 	base := irContainerBaseName(self)
-	if base == "" {
+	if c.Kind != analysis.CalleeImpl || c.Std.IsZero() || base == "" || base != c.Std.Owner {
 		return no()
 	}
-	if iface == "Contains" && method == "contains" {
-		// `Contains.contains(set, x)`: each container's impl is the
-		// intrinsic its type-qualified call reaches (`Set.contains`), so the
-		// interface-qualified call is that call.
+	if q.Std == stdContainsIface && c.Std.Name == "contains" {
 		var plan *irQualPlan
 		switch base {
 		case "Set":
@@ -262,18 +268,12 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, ifac
 			return v, k, mobile, ok, true
 		}
 	}
-	f := bl.g.stdGenericTemplate(base, method)
-	if f == nil || bl.g.stdInsts == nil {
-		return no()
-	}
-	_, ib := bl.g.stdInsts.stdTemplateParams(f)
-	if ib == nil || ib.Interface == nil || typeText(ib.Interface) != iface && !strings.HasPrefix(typeText(ib.Interface), iface+"<") {
-		return no()
-	}
+	// A function that is no template (stdTemplateOf answers nil) is left
+	// to the routes after, as stdInstCallAt answers for nil.
 	prevCall, prevArgs := bl.stdInstPreCall, bl.stdInstPreArgs
 	bl.stdInstPreCall, bl.stdInstPreArgs = t, args
 	defer func() { bl.stdInstPreCall, bl.stdInstPreArgs = prevCall, prevArgs }()
-	return bl.stdInstCallAt(t, f, self, selfType)
+	return bl.stdInstCallAt(t, bl.g.stdInsts.stdTemplateOf(c.Std), self, selfType)
 }
 
 // qualCheckedBareWant is the checked parameter kind for operand i when that
@@ -646,7 +646,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		bl.g.noteCallRoute(t, by)
 		return v, k, mobile, true
 	}
-	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, ti.Name, method, bl.g.firstOperandType(t)); handled {
+	if v, k, mobile, ok, handled := bl.ifaceContainerCall(t, args, method, bl.g.firstOperandType(t)); handled {
 		bl.g.noteCallRoute(t, viaIfaceContainer)
 		bl.g.verifyCallForm(t, args.recvKind(), "ifaceContainerCall", analysis.OperatorByImpl)
 		return v, k, mobile, ok
@@ -799,15 +799,12 @@ func (bl *irScalarBuilder) checkedBareOperands(t *ast.Call) []kind {
 // interface function it names (dispatchedCallPlan), else, for a call the
 // record qualifies with an interface this gen holds a def of, from that
 // interface by its declaration and the receiver's kind (recordedIface,
-// concreteInterfacePlan), else by the owner's spelling and the operands'
-// kinds, this module's own impl blocks first,
-// then the stdlib index. The later routes serve a call the record leaves
-// to dispatch whose receiver the builder holds as a value of a known type,
-// a call with no record, and a recorded function recordedCallPlan does not
-// reach (irbuild package doc, "Qualified calls from their records").
-//
-// A local receiver's implementation takes precedence over a stdlib type with
-// the same spelling. The stdlib resolver independently rejects local shadows.
+// concreteInterfacePlan). The routes after those serve a call whose record
+// names an interface's function and no type the builder can read the
+// receiver's impl from (irbuild package doc, "Qualified calls from their
+// records"): inside a std instance a REPL input's program impl
+// (callerImplPlan), std's index by the receiver's kind (stdIfacePlan), and
+// a REPL input's impl in the receiver's file (siblingReceiverPlan).
 func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, method string) *irQualPlan {
 	key := owner + "." + method
 	if p := bl.recordedCallPlan(t, args, key); p != nil {
@@ -825,76 +822,6 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	// record names where this file's own interface takes its name: its
 	// impls are the ones filed under its key.
 	ifaceKey := bl.g.qualOwnerKey(t, owner)
-	if p := bl.foreignIfacePlan(t, args, ifaceKey, method); p != nil {
-		return bl.planned(t, viaForeignIface, p)
-	}
-	k := bl.g.qualifierKind(owner)
-	if tpl := bl.g.genericTemplates[owner]; tpl != nil {
-		if inst, ok := bl.g.templateCallInstance(bl.g, t, tpl, method); ok {
-			// `Span.new(1, 5)`, `Wrapped.describe(boxed)`, `Box.flat(b)`
-			// over a `Box<Maybe<Int>>`: the instance of the block the
-			// checker instantiated the call at, which need not be the
-			// receiver operand's.
-			k = inst
-		} else if bl.instCall == t && bl.instKind.def != nil && bl.instKind.def.genericOf == tpl {
-			// `FromJson.from_json<Field<String>>(json)`, as a derived
-			// FromJson decodes a field, or `T.from_json(json)` with T bound
-			// to that type: the instance the type names, which
-			// stdKindQualCall carried beside the template's name.
-			k = bl.instKind
-		}
-	}
-	// kindInvalid: lookup — asks whether `owner` names a type at all, to choose between the local-impl path and falling through; a miss returns nil and the caller reports the qualified callee it could not resolve.
-	if k != kindInvalid {
-		var only *implItem
-		for _, d := range bl.g.implsOf(k) {
-			if d.recv != k || !d.lowerable {
-				continue
-			}
-			if defs := bl.g.instImpls[d.ifaceKey][k]; len(defs) > 1 {
-				// `Box.holds(b, 1)` where Box implements Holds at several
-				// type arguments: one of them, the call's own.
-				if d != defs[0] {
-					continue
-				}
-				_, item := bl.pickInstImpl(t, defs, method)
-				if item == nil {
-					if defs[0].items[method] != nil {
-						return nil
-					}
-					continue
-				}
-				if only != nil {
-					return nil
-				}
-				only = item
-				continue
-			}
-			if impl := bl.g.dispatchedImpl(t); impl != nil && d.instArgs != nil && !blockWrites(d.decl, impl) {
-				// `String.contains(s, "x")` beside the program's
-				// `impl Contains<Rate> for String`: the receiver's other
-				// impls of the interface are std's, which the front end
-				// chose and the stdlib route answers.
-				continue
-			}
-			item := d.items[method]
-			if item == nil {
-				item = bl.genericMethodItem(t, d, method)
-			}
-			if item == nil {
-				continue
-			}
-			if only != nil {
-				// A second impl declares the method, so the call names
-				// no one function. Declined.
-				return nil
-			}
-			only = item
-		}
-		if only != nil {
-			return bl.planned(t, viaImplItem, bl.implItemPlan(t, args, only, key))
-		}
-	}
 	if args.ok && len(args.kinds) > 0 {
 		if p := bl.callerImplPlan(t, args, ifaceKey, method, args.kinds[0]); p != nil {
 			return bl.planned(t, viaCallerImpl, p)
@@ -902,9 +829,6 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 	}
 	if p := bl.stdIfacePlan(t, args, owner, method); p != nil {
 		return bl.planned(t, viaStdIface, p)
-	}
-	if p := bl.stdMethodCallPlan(t, args, owner, method); p != nil {
-		return bl.planned(t, viaStdMethod, p)
 	}
 	return bl.planned(t, viaSiblingReceiver, bl.siblingReceiverPlan(t, args, owner, ifaceKey, method))
 }
@@ -967,8 +891,12 @@ func (bl *irScalarBuilder) implItemPlan(t *ast.Call, args irQualArgs, only *impl
 // Every route that plans an interface call goes through here, so `io.print(p)`
 // and `"${p}"` reach the impl the written `Display.to_string(p)` reaches.
 func (bl *irScalarBuilder) siblingReceiverPlan(t *ast.Call, args irQualArgs, owner, key, method string) *irQualPlan {
-	// kindInvalid: lookup — the owner names no type, so it is an interface whose receiver another file may declare.
-	if !args.ok || len(args.kinds) == 0 || bl.g.qualifierKind(owner) != kindInvalid {
+	if !args.ok || len(args.kinds) == 0 {
+		return nil
+	}
+	if q := bl.g.routeCallee(t).RouteOwner(); q.Kind == analysis.QualType || q.Kind == analysis.QualTypeParam {
+		// A call qualified with a type is that type's routes'; this one is
+		// for an interface whose receiver another file may declare.
 		return nil
 	}
 	if _, undeclared := undeclaredRecvOwner(args.kinds[0]); undeclared && bl.g.stdModule == "" {

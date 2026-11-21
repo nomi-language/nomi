@@ -1276,14 +1276,14 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 	base := irContainerBaseName(k)
 	if base == "" {
 		if len(t.Args) == 0 || !bl.boundCallTakesSelf(fa) {
-			if iface := bl.boundCallIface(fa); iface != "" {
+			if bl.boundCallIface(fa) != "" {
 				// `T.empty_sum()` in `Iter.sum<Decimal>`, `T.mean(source)`
 				// in `Iter.mean<Decimal, Decimal>`: an interface function
 				// with no parameter of type self, at a std type no std
 				// module's scope names. No operand selects the impl, so
 				// the interface-qualified spelling below has nothing to
-				// dispatch on; T is k, and k's owner selects it.
-				if v, rk, mobile, ok, handled := bl.stdReceiverlessImplCall(t, iface, method, k); handled {
+				// dispatch on; the record at the instance names k's impl.
+				if v, rk, mobile, ok, handled := bl.stdReceiverlessImplCall(t, k); handled {
 					return v, rk, mobile, ok, true
 				}
 			}
@@ -1338,24 +1338,16 @@ func (bl *irScalarBuilder) stdKindQualCall(t *ast.Call, k kind, kt analysis.Type
 	return bl.stdInstCallAt(t, f, k, kt)
 }
 
-// stdReceiverlessImplCall lowers `T.method(...)`, an interface function of
-// iface with no parameter of type self, at the std kind k the instance binds T to: the one
-// function std's `impl iface for <k's owner>` declares under method. handled
-// is false when std declares no such function for k.
-func (bl *irScalarBuilder) stdReceiverlessImplCall(t *ast.Call, iface, method string, k kind) (ir.Temp, kind, bool, bool, bool) {
-	if bl.g.std == nil || k.tag != tagNamed || k.def == nil {
+// stdReceiverlessImplCall lowers `T.method(...)`, an interface function
+// with no parameter of type self, at the std kind k the instance binds T
+// to: the function of std's impl for k the call's record names at the
+// instance (calleeAt). handled is false when the record names no std
+// function.
+func (bl *irScalarBuilder) stdReceiverlessImplCall(t *ast.Call, k kind) (ir.Temp, kind, bool, bool, bool) {
+	if k.tag != tagNamed || k.def == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}
-	var f *stdFunc
-	for _, c := range bl.g.std.byType[k.def.nomi+"."+method] {
-		if c.iface != iface {
-			continue
-		}
-		if f != nil {
-			return ir.NoTemp, kindInvalid, false, false, false
-		}
-		f = c
-	}
+	f := bl.recordedStdFunc(t)
 	if f == nil {
 		return ir.NoTemp, kindInvalid, false, false, false
 	}

@@ -320,6 +320,19 @@ func (bl *irScalarBuilder) recordedImplPlan(t *ast.Call, args irQualArgs, key st
 			return p
 		}
 	}
+	if ib, ok := c.Impl.(*ast.ImplBlock); ok {
+		// `List.from_sql(value)`: a block over a std container called with
+		// no operand of it, at the instance the record is for.
+		if kt := bl.g.checkerTypeArg(c.For); kt != nil {
+			k := bl.g.project(kt)
+			if _, _, container := stdRecvParts(k); container {
+				bl.g.stdRecvRecordedAt(ib, k, kt)
+				if og, it := bl.g.recordedImplItem(decl, block, k); it != nil {
+					return bl.recordedItemPlan(t, args, og, it, key)
+				}
+			}
+		}
+	}
 	return nil
 }
 
