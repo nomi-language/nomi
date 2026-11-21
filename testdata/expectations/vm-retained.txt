@@ -4269,6 +4269,7 @@ std/embed.nomi:walk_dir	ran
 std/embed.nomi:walk_entries	ran
 std/fs.nomi:Debug.inspect for Access	ran
 std/fs.nomi:Debug.inspect for Chunks	ran
+std/fs.nomi:Debug.inspect for Dir	ran
 std/fs.nomi:Debug.inspect for Entry	ran
 std/fs.nomi:Debug.inspect for Kind	ran
 std/fs.nomi:Debug.inspect for Lines	ran
@@ -4277,6 +4278,41 @@ std/fs.nomi:Debug.inspect for LockMode	ran
 std/fs.nomi:Debug.inspect for Metadata	ran
 std/fs.nomi:Debug.inspect for Walk	ran
 std/fs.nomi:Debug.inspect for WriteMode	ran
+std/fs.nomi:Dir.chunks	ran
+std/fs.nomi:Dir.chunks default 3	ran
+std/fs.nomi:Dir.close	ran
+std/fs.nomi:Dir.copy	ran
+std/fs.nomi:Dir.create	ran
+std/fs.nomi:Dir.create default 3	ran
+std/fs.nomi:Dir.create_dir	ran
+std/fs.nomi:Dir.create_dir default 3	ran
+std/fs.nomi:Dir.create_symlink	ran
+std/fs.nomi:Dir.exists	ran
+std/fs.nomi:Dir.glob	ran
+std/fs.nomi:Dir.lines	ran
+std/fs.nomi:Dir.link_metadata	ran
+std/fs.nomi:Dir.list	ran
+std/fs.nomi:Dir.make_temp_dir	ran
+std/fs.nomi:Dir.make_temp_file	ran
+std/fs.nomi:Dir.metadata	ran
+std/fs.nomi:Dir.open	ran
+std/fs.nomi:Dir.open_file	ran
+std/fs.nomi:Dir.open_file default 3	ran
+std/fs.nomi:Dir.read	ran
+std/fs.nomi:Dir.read_link	ran
+std/fs.nomi:Dir.read_text	ran
+std/fs.nomi:Dir.remove	ran
+std/fs.nomi:Dir.remove_all	ran
+std/fs.nomi:Dir.remove_all_quietly	ran
+std/fs.nomi:Dir.rename	ran
+std/fs.nomi:Dir.set_mode	ran
+std/fs.nomi:Dir.subdir	ran
+std/fs.nomi:Dir.sync_dir	ran
+std/fs.nomi:Dir.walk	ran
+std/fs.nomi:Dir.write	ran
+std/fs.nomi:Dir.write default 4	ran
+std/fs.nomi:Dir.write_text	ran
+std/fs.nomi:Dir.write_text default 4	ran
 std/fs.nomi:Equatable.equal for Access	ran
 std/fs.nomi:Equatable.equal for Entry	ran
 std/fs.nomi:Equatable.equal for Kind	ran
@@ -4287,6 +4323,7 @@ std/fs.nomi:Equatable.equal for WriteMode	ran
 std/fs.nomi:Iter.each_while for Chunks	ran
 std/fs.nomi:Iter.each_while for Lines	ran
 std/fs.nomi:Iter.each_while for Walk	ran
+std/fs.nomi:Release.release for Dir	ran
 std/fs.nomi:chunks	ran
 std/fs.nomi:chunks default 2	ran
 std/fs.nomi:copy	ran
@@ -4300,6 +4337,7 @@ std/fs.nomi:decoded	ran
 std/fs.nomi:exists	ran
 std/fs.nomi:glob	ran
 std/fs.nomi:glob_split	ran
+std/fs.nomi:globbed	ran
 std/fs.nomi:is_wild	ran
 std/fs.nomi:kind_at	ran
 std/fs.nomi:length_code	ran
@@ -4317,6 +4355,7 @@ std/fs.nomi:metadata	ran
 std/fs.nomi:metadata_of	ran
 std/fs.nomi:mode_code	ran
 std/fs.nomi:open	ran
+std/fs.nomi:open_dir	ran
 std/fs.nomi:open_file	ran
 std/fs.nomi:open_file default 2	ran
 std/fs.nomi:read	ran
@@ -4382,6 +4421,7 @@ std/fs/testing.nomi:Sandbox.failures default	ran
 std/fs/testing.nomi:Sandbox.files default	ran
 std/fs/testing.nomi:Sandbox.links default	ran
 std/fs/testing.nomi:abandoned_write	ran
+std/fs/testing.nomi:built	ran
 std/fs/testing.nomi:bytes_of	ran
 std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
@@ -4402,9 +4442,14 @@ std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:check	ran
+std/fs/testing.nomi:check	ran
+std/fs/testing.nomi:check	ran
 std/fs/testing.nomi:conformance	ran
+std/fs/testing.nomi:dir	ran
 std/fs/testing.nomi:first	ran
+std/fs/testing.nomi:in_subdir	ran
 std/fs/testing.nomi:names	ran
+std/fs/testing.nomi:on_site	ran
 std/fs/testing.nomi:on_two_handles	ran
 std/fs/testing.nomi:operation_code	ran
 std/fs/testing.nomi:rule_append	ran
@@ -4416,6 +4461,10 @@ std/fs/testing.nomi:rule_copy_rename_link	ran
 std/fs/testing.nomi:rule_create_dir	ran
 std/fs/testing.nomi:rule_dangling	ran
 std/fs/testing.nomi:rule_dir	ran
+std/fs/testing.nomi:rule_dir_closed	ran
+std/fs/testing.nomi:rule_dir_escape	ran
+std/fs/testing.nomi:rule_dir_reach	ran
+std/fs/testing.nomi:rule_dir_temp	ran
 std/fs/testing.nomi:rule_exists	ran
 std/fs/testing.nomi:rule_file	ran
 std/fs/testing.nomi:rule_file_missing	ran
@@ -5827,8 +5876,15 @@ std/storage.nomi:Listing.next default	ran
 std/storage.nomi:Listing.objects default	ran
 std/storage.nomi:Listing.prefixes default	ran
 std/storage.nomi:Local.content_type	ran
+std/storage.nomi:Local.create_dir	ran
+std/storage.nomi:Local.metadata	ran
 std/storage.nomi:Local.object_path	ran
+std/storage.nomi:Local.read	ran
+std/storage.nomi:Local.read_text	ran
+std/storage.nomi:Local.remove	ran
 std/storage.nomi:Local.type_path	ran
+std/storage.nomi:Local.walk	ran
+std/storage.nomi:Local.write	ran
 std/storage.nomi:Store.delete for Local	ran
 std/storage.nomi:Store.exists for Failing	ran
 std/storage.nomi:Store.exists for Local	ran
@@ -5860,6 +5916,8 @@ std/storage.nomi:list_all default 3	ran
 std/storage.nomi:list_all default 4	ran
 std/storage.nomi:local	ran
 std/storage.nomi:local default 2	ran
+std/storage.nomi:local_dir	ran
+std/storage.nomi:local_dir default 2	ran
 std/storage.nomi:local_entry	ran
 std/storage.nomi:make_parent	ran
 std/storage.nomi:missing	ran

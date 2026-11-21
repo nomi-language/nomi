@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 90
-declared-cases 1285
+declared-cases 1318
 failing 0
 C actors
 E 0
@@ -566,52 +566,84 @@ T test result: ok. 47 passed, 0 failed
 T
 C fs
 E 0
-N 33
-H a2f0dba0584cb7cd109f3a5ca99291c9c5bac05634e22b2973651d05695a6e97
-T ok <root>/std/fs.nomi :: WriteMode //! test lines 55-63
-T ok <root>/std/fs.nomi :: read //! test lines 137-140
-T ok <root>/std/fs.nomi :: read_text //! test lines 158-164
-T ok <root>/std/fs.nomi :: write //! test lines 178-185
-T ok <root>/std/fs.nomi :: write_text //! test lines 196-203
-T ok <root>/std/fs.nomi :: lines //! test lines 223-236
-T ok <root>/std/fs.nomi :: chunks //! test lines 248-254
-T ok <root>/std/fs.nomi :: open //! test lines 303-314
-T ok <root>/std/fs.nomi :: create //! test lines 342-378
-T ok <root>/std/fs.nomi :: open_file //! test lines 412-469
-T ok <root>/std/fs.nomi :: lock //! test lines 534-548
-T ok <root>/std/fs.nomi :: try_lock //! test lines 574-591
-T ok <root>/std/fs.nomi :: unlock //! test lines 615-630
-T ok <root>/std/fs.nomi :: within //! test lines 685-696
-T ok <root>/std/fs.nomi :: list //! test lines 715-725
-T ok <root>/std/fs.nomi :: walk //! test lines 787-799
-T ok <root>/std/fs.nomi :: glob //! test lines 867-885
-T ok <root>/std/fs.nomi :: create_dir //! test lines 975-985
-T ok <root>/std/fs.nomi :: remove //! test lines 998-1009
-T ok <root>/std/fs.nomi :: remove_all //! test lines 1021-1028
-T ok <root>/std/fs.nomi :: remove_all_quietly //! test lines 1040-1044
-T ok <root>/std/fs.nomi :: rename //! test lines 1056-1063
-T ok <root>/std/fs.nomi :: sync_dir //! test lines 1084-1096
-T ok <root>/std/fs.nomi :: copy //! test lines 1108-1112
-T ok <root>/std/fs.nomi :: metadata //! test lines 1124-1131
-T ok <root>/std/fs.nomi :: link_metadata //! test lines 1145-1153
-T ok <root>/std/fs.nomi :: create_symlink //! test lines 1179-1186
-T ok <root>/std/fs.nomi :: read_link //! test lines 1198-1207
-T ok <root>/std/fs.nomi :: set_mode //! test lines 1222-1229
-T ok <root>/std/fs.nomi :: exists //! test lines 1250-1256
-T ok <root>/std/fs.nomi :: temp_dir //! test lines 1275-1277
-T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1298-1310
-T ok <root>/std/fs.nomi :: current_dir //! test lines 1324-1326
-T test result: ok. 33 passed, 0 failed
+N 64
+H 509aabae43107457d1e0c655acd9816a6364810b89bbbc2351ee3bcbdf4f41c7
+T ok <root>/std/fs.nomi :: WriteMode //! test lines 63-71
+T ok <root>/std/fs.nomi :: read //! test lines 145-148
+T ok <root>/std/fs.nomi :: read_text //! test lines 166-172
+T ok <root>/std/fs.nomi :: write //! test lines 186-193
+T ok <root>/std/fs.nomi :: write_text //! test lines 204-211
+T ok <root>/std/fs.nomi :: lines //! test lines 231-244
+T ok <root>/std/fs.nomi :: chunks //! test lines 256-262
+T ok <root>/std/fs.nomi :: open //! test lines 315-326
+T ok <root>/std/fs.nomi :: create //! test lines 354-390
+T ok <root>/std/fs.nomi :: open_file //! test lines 424-481
+T ok <root>/std/fs.nomi :: lock //! test lines 540-554
+T ok <root>/std/fs.nomi :: try_lock //! test lines 580-597
+T ok <root>/std/fs.nomi :: unlock //! test lines 621-636
+T ok <root>/std/fs.nomi :: within //! test lines 688-699
+T ok <root>/std/fs.nomi :: list //! test lines 718-728
+T ok <root>/std/fs.nomi :: walk //! test lines 791-803
+T ok <root>/std/fs.nomi :: glob //! test lines 873-891
+T ok <root>/std/fs.nomi :: create_dir //! test lines 992-1002
+T ok <root>/std/fs.nomi :: remove //! test lines 1015-1026
+T ok <root>/std/fs.nomi :: remove_all //! test lines 1038-1045
+T ok <root>/std/fs.nomi :: remove_all_quietly //! test lines 1057-1061
+T ok <root>/std/fs.nomi :: rename //! test lines 1073-1080
+T ok <root>/std/fs.nomi :: sync_dir //! test lines 1104-1116
+T ok <root>/std/fs.nomi :: copy //! test lines 1128-1132
+T ok <root>/std/fs.nomi :: metadata //! test lines 1144-1151
+T ok <root>/std/fs.nomi :: link_metadata //! test lines 1164-1172
+T ok <root>/std/fs.nomi :: create_symlink //! test lines 1197-1204
+T ok <root>/std/fs.nomi :: read_link //! test lines 1216-1225
+T ok <root>/std/fs.nomi :: set_mode //! test lines 1240-1247
+T ok <root>/std/fs.nomi :: exists //! test lines 1268-1274
+T ok <root>/std/fs.nomi :: temp_dir //! test lines 1289-1291
+T ok <root>/std/fs.nomi :: make_temp_dir //! test lines 1312-1324
+T ok <root>/std/fs.nomi :: current_dir //! test lines 1338-1340
+T ok <root>/std/fs.nomi :: open_dir //! test lines 1361-1372
+T ok <root>/std/fs.nomi :: Dir //! test lines 1403-1421
+T ok <root>/std/fs.nomi :: impl / read //! test lines 1435-1439
+T ok <root>/std/fs.nomi :: impl / read_text //! test lines 1447-1452
+T ok <root>/std/fs.nomi :: impl / write //! test lines 1459-1464
+T ok <root>/std/fs.nomi :: impl / write_text //! test lines 1477-1482
+T ok <root>/std/fs.nomi :: impl / lines //! test lines 1495-1499
+T ok <root>/std/fs.nomi :: impl / chunks //! test lines 1507-1513
+T ok <root>/std/fs.nomi :: impl / open //! test lines 1521-1532
+T ok <root>/std/fs.nomi :: impl / create //! test lines 1541-1555
+T ok <root>/std/fs.nomi :: impl / open_file //! test lines 1564-1579
+T ok <root>/std/fs.nomi :: impl / list //! test lines 1593-1599
+T ok <root>/std/fs.nomi :: impl / walk //! test lines 1607-1616
+T ok <root>/std/fs.nomi :: impl / glob //! test lines 1624-1628
+T ok <root>/std/fs.nomi :: impl / create_dir //! test lines 1635-1640
+T ok <root>/std/fs.nomi :: impl / remove //! test lines 1648-1653
+T ok <root>/std/fs.nomi :: impl / remove_all //! test lines 1661-1666
+T ok <root>/std/fs.nomi :: impl / remove_all_quietly //! test lines 1674-1679
+T ok <root>/std/fs.nomi :: impl / rename //! test lines 1686-1691
+T ok <root>/std/fs.nomi :: impl / sync_dir //! test lines 1699-1704
+T ok <root>/std/fs.nomi :: impl / copy //! test lines 1712-1717
+T ok <root>/std/fs.nomi :: impl / metadata //! test lines 1725-1729
+T ok <root>/std/fs.nomi :: impl / link_metadata //! test lines 1738-1742
+T ok <root>/std/fs.nomi :: impl / create_symlink //! test lines 1753-1758
+T ok <root>/std/fs.nomi :: impl / read_link //! test lines 1765-1769
+T ok <root>/std/fs.nomi :: impl / set_mode //! test lines 1777-1782
+T ok <root>/std/fs.nomi :: impl / exists //! test lines 1789-1793
+T ok <root>/std/fs.nomi :: impl / make_temp_dir //! test lines 1806-1819
+T ok <root>/std/fs.nomi :: impl / make_temp_file //! test lines 1828-1844
+T ok <root>/std/fs.nomi :: impl / subdir //! test lines 1853-1862
+T ok <root>/std/fs.nomi :: impl / close //! test lines 1871-1877
+T test result: ok. 64 passed, 0 failed
 T
 C fs/testing
 E 0
-N 4
-H 97cc88505b213b56f017b353dec5ccdc1b168f3a9dc898731dc64a66768d5917
+N 5
+H 24d00d3f4683bf27631b31d333b30b2569f50342362cba5e08d579c5fd4aa94b
 T ok <root>/std/fs/testing.nomi :: Failure //! test lines 75-82
 T ok <root>/std/fs/testing.nomi :: run //! test lines 149-157
-T ok <root>/std/fs/testing.nomi :: text //! test lines 205-207
-T ok <root>/std/fs/testing.nomi :: conformance //! test lines 238-246
-T test result: ok. 4 passed, 0 failed
+T ok <root>/std/fs/testing.nomi :: dir //! test lines 176-186
+T ok <root>/std/fs/testing.nomi :: text //! test lines 235-237
+T ok <root>/std/fs/testing.nomi :: conformance //! test lines 269-277
+T test result: ok. 5 passed, 0 failed
 T
 C hash
 E 0
@@ -670,7 +702,7 @@ T
 C http
 E 0
 N 77
-H 396fbed8407dd0a0526170a318259fc13cf9b03feb2be5e97a6b9feaa749196b
+H 9719a29a2d8443113e5fb92d1775e3e02b1550eb2d720913d4326a223bf016d6
 T ok <root>/std/http.nomi :: impl / text //! test lines 99-102
 T ok <root>/std/http.nomi :: impl / parse //! test lines 120-123
 T ok <root>/std/http.nomi :: impl / from_code //! test lines 219-222
@@ -711,43 +743,43 @@ T ok <root>/std/http.nomi :: impl //! test lines 1598-1608
 T ok <root>/std/http.nomi :: impl / to_string //! test lines 1837-1839
 T ok <root>/std/http.nomi :: impl / with_tls //! test lines 2049-2052
 T ok <root>/std/http.nomi :: stream //! test lines 2144-2158
-T ok <root>/std/http.nomi :: Route //! test lines 2787-2791
-T ok <root>/std/http.nomi :: impl / parse //! test lines 2804-2827
-T ok <root>/std/http.nomi :: impl / with_method //! test lines 2842-2856
-T ok <root>/std/http.nomi :: impl / path //! test lines 2880-2881
-T ok <root>/std/http.nomi :: impl / path_with //! test lines 2891-2893
-T ok <root>/std/http.nomi :: impl / to_with //! test lines 2935-2946
-T ok <root>/std/http.nomi :: Router //! test lines 3353-3373
-T ok <root>/std/http.nomi :: impl / new //! test lines 3386-3392
-T ok <root>/std/http.nomi :: strip_prefix //! test lines 3501-3509
-T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 3532-3541
-T ok <root>/std/http.nomi :: timeout //! test lines 3560-3579
-T ok <root>/std/http.nomi :: Origin //! test lines 3609-3613
-T ok <root>/std/http.nomi :: impl / parse //! test lines 3623-3627
-T ok <root>/std/http.nomi :: impl / check //! test lines 3692-3709
-T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3727-3739
-T ok <root>/std/http.nomi :: limit_body //! test lines 3778-3782
-T ok <root>/std/http.nomi :: wrap_routes //! test lines 3791-3814
-T ok <root>/std/http.nomi :: cors //! test lines 3874-3910
-T ok <root>/std/http.nomi :: log_requests //! test lines 3997-4016
-T ok <root>/std/http.nomi :: security_headers //! test lines 4087-4117
-T ok <root>/std/http.nomi :: request_id //! test lines 4148-4168
-T ok <root>/std/http.nomi :: compress //! test lines 4245-4269
-T ok <root>/std/http.nomi :: basic_auth //! test lines 4436-4464
-T ok <root>/std/http.nomi :: method_override //! test lines 4499-4521
-T ok <root>/std/http.nomi :: serve_file //! test lines 4572-4595
-T ok <root>/std/http.nomi :: file_server //! test lines 4690-4705
-T ok <root>/std/http.nomi :: serve_embedded //! test lines 4753-4800
-T ok <root>/std/http.nomi :: file_server_embedded //! test lines 4874-4907
-T ok <root>/std/http.nomi :: is_page_route //! test lines 4935-4949
-T ok <root>/std/http.nomi :: detect_content_type //! test line 5102
-T ok <root>/std/http.nomi :: format_time //! test lines 5110-5112
-T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5180-5183
-T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5193-5198
-T ok <root>/std/http.nomi :: impl / cookies //! test lines 5324-5333
-T ok <root>/std/http.nomi :: impl / to_string //! test lines 5363-5365
-T ok <root>/std/http.nomi :: chunked_reader //! test lines 5820-5824
-T ok <root>/std/http.nomi :: multipart_parts //! test lines 5866-5877
+T ok <root>/std/http.nomi :: Route //! test lines 2783-2787
+T ok <root>/std/http.nomi :: impl / parse //! test lines 2800-2823
+T ok <root>/std/http.nomi :: impl / with_method //! test lines 2838-2852
+T ok <root>/std/http.nomi :: impl / path //! test lines 2876-2877
+T ok <root>/std/http.nomi :: impl / path_with //! test lines 2887-2889
+T ok <root>/std/http.nomi :: impl / to_with //! test lines 2931-2942
+T ok <root>/std/http.nomi :: Router //! test lines 3349-3369
+T ok <root>/std/http.nomi :: impl / new //! test lines 3382-3388
+T ok <root>/std/http.nomi :: strip_prefix //! test lines 3497-3505
+T ok <root>/std/http.nomi :: allow_query_semicolons //! test lines 3528-3537
+T ok <root>/std/http.nomi :: timeout //! test lines 3556-3575
+T ok <root>/std/http.nomi :: Origin //! test lines 3605-3609
+T ok <root>/std/http.nomi :: impl / parse //! test lines 3619-3623
+T ok <root>/std/http.nomi :: impl / check //! test lines 3688-3705
+T ok <root>/std/http.nomi :: cross_origin_protection //! test lines 3723-3735
+T ok <root>/std/http.nomi :: limit_body //! test lines 3774-3778
+T ok <root>/std/http.nomi :: wrap_routes //! test lines 3787-3810
+T ok <root>/std/http.nomi :: cors //! test lines 3870-3906
+T ok <root>/std/http.nomi :: log_requests //! test lines 3993-4012
+T ok <root>/std/http.nomi :: security_headers //! test lines 4083-4113
+T ok <root>/std/http.nomi :: request_id //! test lines 4144-4164
+T ok <root>/std/http.nomi :: compress //! test lines 4241-4265
+T ok <root>/std/http.nomi :: basic_auth //! test lines 4432-4460
+T ok <root>/std/http.nomi :: method_override //! test lines 4495-4517
+T ok <root>/std/http.nomi :: serve_file //! test lines 4568-4591
+T ok <root>/std/http.nomi :: file_server //! test lines 4686-4701
+T ok <root>/std/http.nomi :: serve_embedded //! test lines 4749-4796
+T ok <root>/std/http.nomi :: file_server_embedded //! test lines 4870-4903
+T ok <root>/std/http.nomi :: is_page_route //! test lines 4931-4945
+T ok <root>/std/http.nomi :: detect_content_type //! test line 5098
+T ok <root>/std/http.nomi :: format_time //! test lines 5106-5108
+T ok <root>/std/http.nomi :: impl / parse_header //! test lines 5176-5179
+T ok <root>/std/http.nomi :: impl / parse_set_cookie //! test lines 5189-5194
+T ok <root>/std/http.nomi :: impl / cookies //! test lines 5320-5329
+T ok <root>/std/http.nomi :: impl / to_string //! test lines 5359-5361
+T ok <root>/std/http.nomi :: chunked_reader //! test lines 5816-5820
+T ok <root>/std/http.nomi :: multipart_parts //! test lines 5862-5873
 T test result: ok. 77 passed, 0 failed
 T
 C http/testing
@@ -1537,8 +1569,8 @@ T test result: ok. 7 passed, 0 failed
 T
 C storage
 E 0
-N 10
-H 571858dc3ed0b4ad0c00dfdb62ff960588e8dd21c0c8e601abb0e93fd6cbc3fe
+N 11
+H 63298627e7e9807d5d3956486c3045dfeeb796f1d58ba12e30a6456aa2f9e7fe
 T ok <root>/std/storage.nomi :: Error //! test line 89
 T ok <root>/std/storage.nomi :: Store //! test lines 219-224
 T ok <root>/std/storage.nomi :: check_key //! test lines 254-266
@@ -1547,9 +1579,10 @@ T ok <root>/std/storage.nomi :: page //! test lines 322-339
 T ok <root>/std/storage.nomi :: list_all //! test lines 397-405
 T ok <root>/std/storage.nomi :: join_key //! test lines 446-448
 T ok <root>/std/storage.nomi :: check_content_type //! test lines 459-462
-T ok <root>/std/storage.nomi :: local //! test lines 517-527
-T ok <root>/std/storage.nomi :: handler //! test lines 823-840
-T test result: ok. 10 passed, 0 failed
+T ok <root>/std/storage.nomi :: local //! test lines 518-528
+T ok <root>/std/storage.nomi :: local_dir //! test lines 539-573
+T ok <root>/std/storage.nomi :: handler //! test lines 928-945
+T test result: ok. 11 passed, 0 failed
 T
 C storage/testing
 E 0

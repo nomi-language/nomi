@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 88
-declared-cases 1257
+declared-cases 1290
 failing 0
 C actors
 E 0
@@ -513,8 +513,8 @@ T ok type NonNegativeFloat
 T ok type PositiveFloat
 C fs
 E 0
-N 33
-H 6c4bbf51945be705d506077cede6653fb2d9afe962f9767b0264c1ba01cc1b46
+N 64
+H 02a8f8892b45dd19056d30f62520e71937e5e789c981c7eafa2970883fb89f06
 T ok enum WriteMode
 T ok fs.read
 T ok fs.read_text
@@ -548,12 +548,44 @@ T ok fs.exists
 T ok fs.temp_dir
 T ok fs.make_temp_dir
 T ok fs.current_dir
+T ok fs.open_dir
+T ok struct Dir
+T ok Dir.read
+T ok Dir.read_text
+T ok Dir.write
+T ok Dir.write_text
+T ok Dir.lines
+T ok Dir.chunks
+T ok Dir.open
+T ok Dir.create
+T ok Dir.open_file
+T ok Dir.list
+T ok Dir.walk
+T ok Dir.glob
+T ok Dir.create_dir
+T ok Dir.remove
+T ok Dir.remove_all
+T ok Dir.remove_all_quietly
+T ok Dir.rename
+T ok Dir.sync_dir
+T ok Dir.copy
+T ok Dir.metadata
+T ok Dir.link_metadata
+T ok Dir.create_symlink
+T ok Dir.read_link
+T ok Dir.set_mode
+T ok Dir.exists
+T ok Dir.make_temp_dir
+T ok Dir.make_temp_file
+T ok Dir.subdir
+T ok Dir.close
 C fs/testing
 E 0
-N 4
-H cb61ebd3703fa2147e16c4a5ecb0295c1ece9c0cb513a7db862ffec55004196b
+N 5
+H bd74c17e94ebe3a410508fb22e30982a98807d51b70d4440e3dfab559831e7f6
 T ok struct Failure
 T ok testing.run
+T ok testing.dir
 T ok testing.text
 T ok testing.conformance
 C hash
@@ -1358,8 +1390,8 @@ T ok testing.conformance
 T ok testing.rules
 C storage
 E 0
-N 10
-H ae5dfb9bdc9f8978bd949d562906e4a1795c5fa29667744e765e00b14bad2e38
+N 11
+H 62481df3d58feec2f6e2f94420a6951054de20b0aebcf7fb0991c4245869aa04
 T ok enum Error
 T ok interface Store
 T ok storage.check_key
@@ -1369,6 +1401,7 @@ T ok storage.list_all
 T ok storage.join_key
 T ok storage.check_content_type
 T ok storage.local
+T ok storage.local_dir
 T ok storage.handler
 C storage/testing
 E 0

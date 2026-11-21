@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a module whose Go side only the browser links (sqlite) has no record; the staged wasm is held to its expect block.
-records 419
+records 420
 declared-cases 201
 failing 16
 C app-fields.md:L105
@@ -1812,11 +1812,18 @@ T
 C files.md:L371
 E 0
 N 0
-H 53d04b5d618e6eda85f5687eff79cc52e3040cd1d800a9032cec162115e1cd9b
+H fe96514ee116296326d9efcb59bafed9ca5525f88ec57af02d920e0f145d9db7
 T Ok(home)
-T Err(invalid path "../private.txt": the path leads outside the directory fs.within confines calls to)
+T Err(invalid path "../private.txt": the path leads outside the directory it is confined to)
 T
-C files.md:L408
+C files.md:L407
+E 0
+N 0
+H fe96514ee116296326d9efcb59bafed9ca5525f88ec57af02d920e0f145d9db7
+T Ok(home)
+T Err(invalid path "../private.txt": the path leads outside the directory it is confined to)
+T
+C files.md:L446
 E 0
 N 1
 H c5dd1c6210a5cc1978f4c1bdc5765a3df9f6f7b1f3cdac0f7fcc37aec17d308e
