@@ -381,7 +381,9 @@
 // is the same on every walk (TestReach_TheWalkIsTheSameEveryTime). A
 // built image keeps only what it reaches (PruneImage), the
 // pre-run check names a missing body within it (Machine.Unretained), and
-// effects lists and target checks read the calls in it. An effect
+// effects lists and target checks read the calls in it. An editor's hover
+// also starts it from each function of the program those walks did not
+// reach (EffectWalk.Walked, vmhost's editorWalks). An effect
 // list names every crossing that is neither pure, held nor unlisted
 // (effects.go, listedCrossing): a held crossing (`intrinsic.held`,
 // `Binding.Held`) acts only through a value its operand already holds, a

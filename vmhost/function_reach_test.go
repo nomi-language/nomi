@@ -14,7 +14,8 @@ import (
 // hoverReach is what a hover at the first character of the occurrence of
 // needle given by nth (0 for the first) in the file named file of the
 // program at entry ends with, as an editor and the docs site show it
-// (reachedCalls, hoverdoc.AppendReach): each reach line, one per element.
+// (editorWalks, reachedCalls, hoverdoc.AppendReach): each reach line, one
+// per element.
 func hoverReach(t *testing.T, p *Program, dir, file, needle string, nth int) []string {
 	t.Helper()
 	path := filepath.Join(dir, filepath.FromSlash(file))
@@ -33,7 +34,7 @@ func hoverReach(t *testing.T, p *Program, dir, file, needle string, nth int) []s
 	line := strings.Count(text[:at], "\n") + 1
 	col := at - strings.LastIndex(text[:at], "\n")
 	pos := analysis.Pos{Line: line, Col: col}
-	shown := hoverdoc.AppendReach("", p.reachedCalls(p.walks(p.checkedRoots())), func(c string) bool { return samePathForTest(c, path) }, pos, pos)
+	shown := hoverdoc.AppendReach("", p.reachedCalls(p.editorWalks(p.walks(p.checkedRoots()))), func(c string) bool { return samePathForTest(c, path) }, pos, pos)
 	var out []string
 	for _, l := range strings.Split(shown, "\n") {
 		if l != "" {
