@@ -155,20 +155,30 @@
 // (analyzedlowering.Found's Reached) with the text it lowered. They come
 // from the walk `nomi check` holds to nomi.toml's [effects] lists,
 // from main, the boot, the exported functions and the tests, which every
-// lowering runs once, lists or not (vmhost's loweringProblems): each call
+// lowering runs once, lists or not, and then from the same walk started
+// at every function of the program and its dependencies that the first
+// does not reach (vmhost's loweringProblems and editorWalks), so a
+// function nothing calls yet is marked too. The second walk only adds
+// lines where the first left none, its calls are held to the lists
+// outside tests, and no diagnostic comes from it. Its lines are marked
+// Fills (analyzedlowering.Reached), and a hover shows one only where no
+// other lowering's line is, so a dependency's file open on its own reads
+// as the program that reaches it says. Each call is
 // at its callee, where the diagnostics point (shownSpan), with the line
 // hover shows ("Has effects: `std::fs`.", effects.ReachedLine), refused or allowed as the lists'
 // one rule decides (standingsOf), naming the table of nomi.toml that
 // allows or refuses it, or saying that no table holds it; a site that is
 // no call, a `go` binding's declaration, is a point, which the token
-// starting there shows. The same walk says which effects each function of
+// starting there shows. The same walks say which effects each function of
 // the program and its dependencies can have (vm.EffectWalk.Reaches, vmhost's
 // reachedFuncs): its name, and each call of it outside std, says the one
 // effect it can have in full, through the functions on the way, or of
 // several each refused one in full, four at most, and the rest in one
 // line by name (effects.FunctionReach); a generic function's
 // name holds the effects any of its instances can have, and a function
-// with no effects, or that the walk never reaches, has none. At the same
+// with no effects has none. So does a generic function no call
+// instantiates, which has no instance to walk, and a body the builder
+// declines, which is not lowered. At the same
 // places, a function that reads or replaces app fields, itself or through
 // what it can reach, has a line naming them (vm.EffectWalk.Uses,
 // effects.UsesLine), which no list holds and no token marks. A call in a

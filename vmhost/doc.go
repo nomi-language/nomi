@@ -156,7 +156,12 @@
 // holds a table to, and
 // ModuleReaches and WriteModuleReach the effects each dependency has, as
 // `nomi add` prints them. reachedCalls is what an editor's hover says of
-// the effects code has: each effect call's line ("Has effects: `std::fs`."), and, from the same walks, the lines of
+// the effects code has, read from editorWalks: the walks `nomi check`
+// holds to the lists, then the same walk from every function of the
+// program's lowering they do not reach (Roots.Besides), whose lines fill
+// only the places theirs leave empty. Nothing else reads that walk: the
+// lists, `nomi effects`, a build's pruning and a test's reach stay
+// rooted where the program runs. It gives each effect call's line ("Has effects: `std::fs`."), and, from the same walks, the lines of
 // each function that can reach one, at its name and its calls
 // (reachedFuncs, over vm.EffectWalk.Reaches), then the line of the app
 // fields each function uses, which no list holds (vm.EffectWalk.Uses,

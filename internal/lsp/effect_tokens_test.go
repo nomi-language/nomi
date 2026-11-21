@@ -134,6 +134,60 @@ func TestSemanticTokens_EffectModifier(t *testing.T) {
 	}
 }
 
+// effectTokensUnreached's main reaches nothing but io.print: backup and
+// its caller restore are functions just written, which nothing calls yet.
+const effectTokensUnreached = `import
+    std::fs
+    std::io
+end
+
+fn backup(path: String) -> String
+    fs.read_text(path) |> Result.with_default("")
+end
+
+fn restore() -> String
+    backup("notes.txt")
+end
+
+fn main()
+    io.print("hello")
+end
+`
+
+// A function nothing reaches is marked as one main reaches is, and its
+// hover says so: the editor's walk starts from every function the program
+// holds (vmhost's editorWalks), while the lists stay held where the
+// program runs.
+func TestSemanticTokens_EffectModifierOnFunctionsNothingReaches(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lowers the stdlib; -short")
+	}
+	dir := writeProject(t, map[string]string{
+		"main.nomi": effectTokensUnreached,
+		"nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
+	})
+	s, c := startEffectServer(t, dir, map[string]string{"main.nomi": effectTokensUnreached})
+	uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
+	waitReachAt(t, s, c, uri, effectTokensUnreached, "read_text", "Has effects: `std::fs`.")
+	waitReachAt(t, s, c, uri, effectTokensUnreached, "backup(\"notes", "Has effects: `std::fs`.")
+	waitReachAt(t, s, c, uri, effectTokensUnreached, "restore", "Has effects: `std::fs` through `backup`.")
+	toks := semanticTokensOf(t, c, uri)
+	for _, tc := range []struct {
+		needle, word string
+		what         string
+	}{
+		{"fs.read_text", "read_text", "an effect call nothing reaches"},
+		{"fn backup", "backup", "the declaration of a function nothing reaches"},
+		{"backup(\"notes", "backup", "a call of it in another function nothing reaches"},
+		{"fn restore", "restore", "the declaration of that function"},
+		{"io.print(\"hello", "print", "an effect call main reaches"},
+	} {
+		if !effectAt(t, toks, effectTokensUnreached, tc.needle, tc.word) {
+			t.Errorf("%s (%q in %q) carries no effect modifier", tc.what, tc.word, tc.needle)
+		}
+	}
+}
+
 // Before any lowering run there is nothing to mark, and a server whose
 // lowering is off marks nothing, so the modifier never appears without
 // the run that found it.

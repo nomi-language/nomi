@@ -2357,11 +2357,16 @@ implicit:
   line.
 
 These lines come from the last lowering of an open file whose program
-reaches the code, so they show in every file of the program and in a
+holds the code, so they show in every file of the program and in a
 dependency's file too, once the lowering the server runs in the
-background after an open or an edit has finished. A function that
-lowering never reaches has none. The editors on nomi-lang.org show the
-same lines, from a lowering of the block's program.
+background after an open or an edit has finished. They cover every
+function the program holds, not only those `main`, an export or a test
+reaches, so a function you have just written and nothing calls yet shows
+its effects too; its calls are held to the tables outside tests, and none
+of them is an error, since nothing runs it. A generic function that no
+call instantiates has no line yet, and neither does a body the compiler
+cannot lower yet. The editors on nomi-lang.org show the same lines, from
+a lowering of the block's program.
 
 **Marks.** The same places are marked in the text, so you can see which
 code has effects without hovering. The server gives the token

@@ -198,7 +198,12 @@ func (w *reachWalk) keyBodies(held heldTypes, from string) {
 // function, is the same every time. With held, only the bodies of the types
 // it holds; with nil, every body.
 func byTypeName(table map[string]*ir.Symbol, held *heldTypes) []*ir.Symbol {
-	names := make([]string, 0, len(table))
+	// A bounded held selects a few of a table that holds every type's body,
+	// so only an unbounded one sizes the names to the table.
+	var names []string
+	if held == nil || held.any {
+		names = make([]string, 0, len(table))
+	}
 	for name := range table {
 		if held == nil || held.holds(name) {
 			names = append(names, name)
