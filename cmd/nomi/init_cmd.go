@@ -16,6 +16,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/gotoolchain"
 	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/modfetch"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -58,8 +59,9 @@ func checkModulePath(cmd, path string) (string, error) {
 // nomi.toml's entry_points lists every file of the module with a top-level
 // `fn main` other than its tools, which are entry points without being
 // listed, or `main` when none has one. Beside Go code with no go.mod, which
-// Go bindings to that code build in, it writes a go.mod too. It writes no
-// source file.
+// Go bindings to that code build in, it writes that go.mod, with a `go`
+// line; otherwise it writes the go.mod nomi keeps (modfetch.WriteGoMod),
+// and leaves a go.mod of Go code as it is. It writes no source file.
 func runInit(args []string) error {
 	var pos []string
 	for _, arg := range args {
@@ -125,14 +127,17 @@ func runInit(args []string) error {
 		}
 		wrote = append(wrote, "nomi.toml")
 	}
-	switch {
-	case hasGoMod:
-		kept = append(kept, "go.mod")
-	case needsGoMod:
+	if needsGoMod {
 		if err := os.WriteFile("go.mod", []byte(goModText(path)), 0o644); err != nil {
 			return fmt.Errorf("nomi init: %w", err)
 		}
 		wrote = append(wrote, "go.mod")
+	} else if wroteGoMod, err := modfetch.WriteGoMod("."); err != nil {
+		return fmt.Errorf("nomi init: %w", err)
+	} else if wroteGoMod {
+		wrote = append(wrote, "go.mod")
+	} else if hasGoMod {
+		kept = append(kept, "go.mod")
 	}
 	fmt.Printf("wrote %s\n", joinAnd(wrote))
 	if len(kept) > 0 {

@@ -5,7 +5,8 @@
 // toolchain. internal/modcache decides which modules a project needs and
 // reads them; this package downloads, verifies and extracts the ones the
 // cache lacks (fetch.go), writes nomi.lock, and edits nomi.toml's
-// [dependencies] for `nomi add`, `nomi remove` and `nomi update` (edit.go).
+// [dependencies] for `nomi add`, `nomi remove` and `nomi update` (edit.go),
+// and keeps the module's go.mod (gomod.go).
 // `nomi new` and `nomi init` write the first nomi.toml
 // (cmd/nomi/init_cmd.go).
 //
@@ -32,6 +33,21 @@
 // A module GOPROXY sends `direct` (GOPRIVATE, GONOPROXY, or a proxy that
 // does not have it) is downloaded by the go command, which reads version
 // control; its hash is then checked against nomi.lock as any download's.
+//
+// # go.mod
+//
+// Go's module proxy reads a module's path from its go.mod: it serves a
+// module in a subdirectory of its repository, or at a /vN path, only with a
+// go.mod there that names it, and leaves a directory with a go.mod out of
+// the zip of the module around it. So a module whose nomi.toml has a
+// [module].path keeps a go.mod beside it that holds only a header comment
+// and its module line (gomod.go, GoModText), and nomi reads nothing from
+// it. WriteGoMod writes it when the file there is missing or differs; a
+// fetch that writes nomi.lock calls it, and so do `nomi new` and `nomi
+// init` (cmd/nomi). GoModProblem says what is wrong with the file, which
+// `nomi check` fails with, naming `nomi fetch`. A go.mod with any directive
+// but `module` (NomiOwnsGoMod) is the one Go code in the module builds in,
+// and neither touches it; a module with no path gets none.
 //
 // # Editing [dependencies]
 //

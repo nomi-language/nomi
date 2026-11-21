@@ -101,7 +101,7 @@ func newFetcher(root string, opts Options) (*fetcher, error) {
 // Fetch puts every module the project at root needs into the module cache,
 // verifying each against nomi.lock, and answers the project's module graph.
 // With Update it selects versions from the requirements and writes
-// nomi.lock.
+// nomi.lock and the go.mod nomi keeps (WriteGoMod).
 func Fetch(root string, opts Options) (*modcache.Graph, error) {
 	f, err := newFetcher(root, opts)
 	if err != nil {
@@ -120,6 +120,9 @@ func (f *fetcher) fetch(root string) (*modcache.Graph, error) {
 		return nil, err
 	}
 	if f.update {
+		if _, err := WriteGoMod(root); err != nil {
+			return nil, err
+		}
 		return g, f.writeLock(g)
 	}
 	return g, nil
