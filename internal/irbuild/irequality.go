@@ -9,12 +9,13 @@ package irbuild
 //   - by shape: a type with no block of Equatable, a tuple, a record, a
 //     declared type with no impl (spec §5 *Equality bounds*), and an impl
 //     the machine computes by shape (machineImpls: List's, Unit's, a
-//     derived enum's or distinct's), compared as shapeEquality says;
+//     derived struct's, enum's or distinct's), compared as shapeEquality
+//     says;
 //   - by an impl the machine computes natively (machineImpls: Int's,
-//     Float's, String's and Bool's), one ir.Compare of the scalar;
+//     Float's, String's, Bool's and Decimal's), one ir.Compare of the
+//     scalar or the Decimal;
 //   - by any other impl, a call of the one the record names: the
-//     program's, derived or written (equatableImplCall), or std's own
-//     (recordedCallPlan).
+//     program's (equatableImplCall), or std's own (recordedCallPlan).
 //
 // An operator with no record the switch can read declines and is counted
 // (noteUnreadOperator): one the builder writes with none carried
@@ -53,7 +54,7 @@ func (bl *irScalarBuilder) equality(t *ast.Binary, op ir.CompareOp, lhs, rhs ir.
 	switch {
 	case form == analysis.OperatorDispatched && irHeldKind(k):
 		return bl.equalityCompare(t, op, ir.ValIface, lhs, rhs), true
-	case machine == routeNative && irScalarLeafKind(k):
+	case machine == routeNative && (irScalarLeafKind(k) || isDecimalKind(k)):
 		return bl.equalityCompare(t, op, irParamShape(k), lhs, rhs), true
 	case form == analysis.OperatorStructural || machine != routeUnset:
 		// By shape, and an impl the machine computes natively over a value
@@ -121,8 +122,8 @@ func (bl *irScalarBuilder) shapeEquality(t *ast.Binary, op ir.CompareOp, lhs, rh
 }
 
 // implEquality calls the impl of Equatable the operator t's record, use,
-// names over two values of kind k: a program's, derived or written, from
-// the gen that registered it (equatableImplCall), else std's own, planned
+// names over two values of kind k: a program's, from the gen that
+// registered it (equatableImplCall), else std's own, planned
 // as a call of it (operatorCall, recordedCallPlan): its `equal` body or
 // host.
 func (bl *irScalarBuilder) implEquality(t *ast.Binary, op ir.CompareOp, use *analysis.OperatorUse, lhs, rhs ir.Temp, k kind, rmobile bool) (ir.Temp, bool) {
@@ -254,18 +255,17 @@ func (bl *irScalarBuilder) structuralEqual(t *ast.Binary, lhs, rhs ir.Temp, k ki
 
 // partEqualBody is the Equatable body a part of kind k and checker type
 // st, compared inside the comparison t, is compared by: the program's
-// written impl the checker's record of `Equatable.equal` at st names
+// impl the checker's record of `Equatable.equal` at st names
 // (recordedIfaceFnOf, the resolution a comparator and a nested Debug body
-// read), which the builder calls. written is false where the record
-// answers by shape or by dispatch, by an impl machineImpls lists, by a
-// derived impl, which compares each part by its own record as a
-// comparison by shape does, or by std's own impl, which the machine
-// computes (Decimal's `host fn` is rt's equality, and rt reaches std's
-// written impls of its records through the key table, irRecordStdKey):
-// the part is then compared by its shape. ok is false for a written impl
-// the builder cannot call. A part with no checker type, or with a record
-// its instance leaves unresolved, is compared by its shape and counted
-// (noteElemImpl).
+// read), which the builder calls, as `==` on the part does. written is
+// false where the record answers by shape or by dispatch, by an impl
+// machineImpls computes (a derived impl among them: machineImpls is the
+// one place that decides a derived Equatable is its type's shape), or by
+// std's own impl, which rt reaches through the key table
+// (irRecordStdKey): the part is then compared by its shape. ok is false
+// for an impl the builder cannot call. A part with no checker type, or
+// with a record its instance leaves unresolved, is compared by its shape
+// and counted (noteElemImpl).
 func (bl *irScalarBuilder) partEqualBody(t *ast.Binary, k kind, st analysis.Type) (sym *ir.Symbol, written, ok bool) {
 	var c analysis.Callee
 	if st != nil {
@@ -277,7 +277,7 @@ func (bl *irScalarBuilder) partEqualBody(t *ast.Binary, k kind, st analysis.Type
 	}
 	r := bl.recordedIfaceFnOf(c, stdEquatable, "equal", k, st, []kind{k, k}, kindBool)
 	switch {
-	case r.synth || r.structural || r.std != nil || r.template != nil:
+	case r.structural || r.std != nil || r.template != nil:
 		return nil, false, true
 	case r.local != nil:
 		return bl.g.irImplSym(r.local), true, true
