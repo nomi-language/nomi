@@ -568,14 +568,19 @@ run, so a command that reads one prints exactly what it would print
 otherwise. A program with Go bindings is not kept.
 
 A program is read again only while the files its build can read are as
-they were: its `.nomi` files and every other in its project and its
-dependencies, `nomi.toml` and the other `.toml` files (phrase catalogs),
-`go.mod` and `go.sum`, the files under a folder an `embed` pattern names, and
-any `nomi.toml`, `main.nomi` or `go.mod` above the project. Any change to
-them, or a new `nomi`, builds the program again; other files the project
-holds, such as what a run writes, change nothing. A file saved with the
-same text is not a change. The settings in `NOMI_` variables are part of
-what is kept, so a command with other settings builds again.
+they were: the `.nomi` files it loads, `nomi.toml` and the other `.toml`
+files (phrase catalogs) and `go.mod` and `go.sum` in its project and its
+dependencies, the files under a folder an `embed` pattern names, and any
+`nomi.toml`, `main.nomi` or `go.mod` above the project. A `.nomi` file the
+program does not load changes it only by being added or removed, since
+that can change what an import names. Any such change, or a new `nomi`,
+builds the program again, and after an edit to the `.nomi` files alone it
+checks and compiles only the files the edit reaches. An edit to another
+test file of the same project leaves a test file's program as it was kept.
+Other files the project holds, such as what a run writes, change nothing.
+A file saved with the same text is not a change. The settings in `NOMI_`
+variables are part of what is kept, so a command with other settings
+builds again.
 
 `std` holds the standard library's artifacts and `programs` the programs'.
 A program nothing has read for five days is removed by the next command

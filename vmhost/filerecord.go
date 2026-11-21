@@ -17,7 +17,8 @@ package vmhost
 // ChangedSources), relink checks and lowers just the files the edit
 // reaches:
 //
-//   - each changed file must be one of the program's;
+//   - each changed file must be one of the program's, which are the only
+//     sources whose text the record holds (sourceTree);
 //   - each changed or added file's new interface is extracted, and the
 //     program's files, the entry and what it imports, must be the kept ones
 //     less the removed with the added: an added file no file imports is a
@@ -291,10 +292,10 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	for key, f := range rec.Files {
 		byPath[f.Iface.Path] = key
 	}
-	// The program's files whose texts changed, and those removed. Any other
-	// file whose text changed is a miss: a relink has nothing to check
-	// again for it, and the kept program it would link is the one kept. A
-	// source that is not one of the program's and went changes nothing a
+	// The program's files whose texts changed, and those removed: the
+	// record holds the text of the program's own sources and of no other
+	// (sourceTree), so any other file whose text changed is not a source.
+	// A source that is not one of the program's and went changes nothing a
 	// clean program reads; one that came changes the program only if a
 	// changed file now imports it (below).
 	var changedKeys, removedKeys, addedKeys []string
@@ -683,7 +684,16 @@ func (c *Cache) relink(cfg config) (p *Program, ok bool) {
 	relinks.Add(1)
 	c.files.Logf("relinked %d of %d files", len(keys), len(newRec.Files))
 	newRec.Kept = kept.Encode()
+	// The record names the program's sources on their own (sourceTree):
+	// the added ones join them and the removed ones leave.
 	trees, files := c.files.Inputs()
+	for _, key := range removedKeys {
+		files = slices.DeleteFunc(files, func(f string) bool { return f == rec.Files[key].Iface.Path })
+	}
+	for _, key := range addedKeys {
+		files = append(files, addedPaths[key])
+	}
+	p.recordTrees, p.recordFiles = trees, files
 	if cfg.cacheable() {
 		a := artifact{entry: c.path, root: rec.Root, hasTests: rec.HasTests, advice: advice}
 		a.phrases, a.nouns = p.phraseTables()

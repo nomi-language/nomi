@@ -313,11 +313,18 @@
 // ffirun.Prepare, which parses the program to find Go bindings.
 //
 // The record names what the program was built from (Program.inputs): the
-// project root's tree and each dependency module's, each `embed` pattern's
-// base as a tree of every file (analysis.EmbedInfo.Bases), each embedded
-// file on its own, since a tree walk skips the hidden names and
-// node_modules an `all:` pattern embeds, and each module file and catalog
-// outside those trees.
+// project root's tree and each dependency module's, walked for every
+// `.nomi` file by presence and for the text of every other file a build
+// reads there (manifests, catalogs, go.mod: sourceTree); each of the
+// program's own files with its text; each `embed` pattern's base as a tree
+// of every file (analysis.EmbedInfo.Bases); each embedded file on its own,
+// since a tree walk skips the hidden names and node_modules an `all:`
+// pattern embeds; and each catalog outside those trees. A build reads a
+// source's text only by loading it, so an edit to a file the program does
+// not load, another test file of its project, leaves the record a hit. A
+// source that comes or goes is a miss, since it can change what an import
+// names (a file import where a directory import was, spec §14 *Directory
+// imports*) or what the catalog check reports.
 //
 // At 50k generated lines (internal/projectgen, Apple M2 Max) a hit takes
 // 0.02 to 0.4 s against 2 to 3 s fresh, mostly decoding the image.
@@ -402,6 +409,6 @@
 // harness compares with a run that keeps nothing.
 // cmd/nomi's artifact_cache_test.go and internal/expectation's
 // TestCachedRunsMatchTheRecords hold a kept or relinked program to a fresh
-// one, and artifact_cache_sources_test.go a file added where a directory
-// import was.
+// one, and artifact_cache_sources_test.go a project of several test files
+// after an edit, and a file added where a directory import was.
 package vmhost
