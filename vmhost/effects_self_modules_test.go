@@ -221,14 +221,14 @@ func TestEffectDiagnostic_ADependencyOverItsOwnModuleEntry(t *testing.T) {
 	own := "\n[effects.self]\nstd = [\"std::fs\"]\n\n[effects.self.modules]\n\"rules\" = []\n"
 	deps := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n"
 	got, ds := effectDiagnostics(t, "app/main.nomi", dependencyFiles(deps, own))
-	want := "pricing/rules.nomi:4:5: example.com/pricing's `rules` has the effect std::fs, and its entry under the module's own [effects.self.modules] allows it no effects\n" +
+	want := "pricing/rules.nomi:4:5: pricing's `rules` has the effect std::fs, and its entry under the module's own [effects.self.modules] allows it no effects\n" +
 		"pricing/rules.nomi:4:5: help: reached from `main`; `main` calls `load`\n" +
-		"pricing/rules.nomi:4:5: help: example.com/pricing declares fewer effects than its code has, and the fix is in that module: add \"std::fs\" to \"rules\" under [effects.self.modules] in pricing/nomi.toml, or remove the call" +
-		"\napp/main.nomi:7:14: note: your code has the effect std::fs in example.com/pricing here: `main` calls `load`"
+		"pricing/rules.nomi:4:5: help: pricing declares fewer effects than its code has, and the fix is in that module: add \"std::fs\" to \"rules\" under [effects.self.modules] in pricing/nomi.toml, or remove the call" +
+		"\napp/main.nomi:7:14: note: your code has the effect std::fs in pricing here: `main` calls `load`"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
-	if len(ds) != 1 || ds[0].Code != EffectNotDeclaredCode || !slices.Equal(ds[0].Args, []string{"std::fs", "self.modules", "example.com/pricing"}) {
+	if len(ds) != 1 || ds[0].Code != EffectNotDeclaredCode || !slices.Equal(ds[0].Args, []string{"std::fs", "self.modules", "pricing"}) {
 		t.Errorf("code %q args %q; want %s with the name, self.modules and the module", ds[0].Code, ds[0].Args, EffectNotDeclaredCode)
 	}
 

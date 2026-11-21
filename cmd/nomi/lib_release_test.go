@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -173,7 +174,7 @@ func libProject(t *testing.T, b fakeLibRelease, dir, version string, extraGoMod 
 		}
 		rel, _ := filepath.Rel(shop, path)
 		switch rel {
-		case "go.mod", "go.sum", "main.nomi", "README.md":
+		case "go.mod", "go.sum", "nomi.toml", "main.nomi", "README.md":
 			return nil
 		}
 		data, err := os.ReadFile(path)
@@ -199,6 +200,20 @@ func libProject(t *testing.T, b fakeLibRelease, dir, version string, extraGoMod 
 	gomod.WriteString(")\n" + extraGoMod)
 	mustWrite(t, filepath.Join(dir, "go.mod"), gomod.String())
 	mustWrite(t, filepath.Join(dir, "go.sum"), b.sums[version])
+	// The project names every lib/ module at version, and nomi.lock locks
+	// them at it with the zip hashes go.sum holds.
+	var manifest, lock strings.Builder
+	manifest.WriteString("[module]\nname = \"shop\"\nentry_points = [\"main\"]\n\n[dependencies]\n")
+	for _, m := range libTestModules {
+		fmt.Fprintf(&manifest, "%s = { module = \"github.com/nomi-language/nomi/%s\", version = %q }\n", path.Base(m), m, version)
+	}
+	for _, line := range strings.Split(b.sums[version], "\n") {
+		if f := strings.Fields(line); len(f) == 3 && !strings.HasSuffix(f[1], "/go.mod") {
+			lock.WriteString(line + " direct\n")
+		}
+	}
+	mustWrite(t, filepath.Join(dir, "nomi.toml"), manifest.String())
+	mustWrite(t, filepath.Join(dir, "nomi.lock"), lock.String())
 	mustWrite(t, filepath.Join(dir, "main.nomi"), libProjectMain)
 	mustWrite(t, filepath.Join(dir, "media_test.nomi"), libProjectTest)
 }

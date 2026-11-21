@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/fileuri"
+	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/stdcache"
 	"github.com/nomi-language/nomi/std"
 	"path/filepath"
@@ -292,6 +293,7 @@ func (s *Server) initialized(ctx *glsp.Context, params *protocol.InitializedPara
 							{GlobPattern: "**/*.go"},
 							{GlobPattern: "**/go.mod"},
 							{GlobPattern: "**/go.sum"},
+							{GlobPattern: "**/nomi.lock"},
 						},
 					},
 				},
@@ -543,7 +545,8 @@ func (s *Server) workspaceDidChangeWatchedFiles(ctx *glsp.Context, params *proto
 			s.publishFFIInvalidation(ctx)
 			continue
 		}
-		if isManifestURI(uri) {
+		// nomi.lock selects the versions of the modules nomi.toml names.
+		if isManifestURI(uri) || filepath.Base(uriToPath(uri)) == modcache.LockName {
 			s.manifestChanged(uri)
 			continue
 		}

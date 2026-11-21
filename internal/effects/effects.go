@@ -87,19 +87,19 @@ func StdNames() []string {
 	return slices.Clone(stdNames)
 }
 
-// ModuleProblem is what is wrong with the form of path as an entry in a
-// list of modules whose code may bind Go, or "": a module's path as go.mod
-// writes it.
-func ModuleProblem(path string) string {
+// ModuleProblem is what is wrong with the form of name as an entry in a
+// list of modules whose code may bind Go, or "": a dependency's name as
+// nomi.toml's [dependencies] writes it.
+func ModuleProblem(name string) string {
 	switch {
-	case strings.HasPrefix(path, "std::"):
-		return "is a std module, which a list of std names holds; this list names modules, such as \"example.com/pg\""
-	case BindsGo(path):
-		return "names a Go package; name the module that binds it, as go.mod writes it, such as \"example.com/pg\""
-	case strings.HasPrefix(path, "host:"):
-		return "names a function an embedding Go program supplies; this list names modules, such as \"example.com/pg\""
-	case strings.TrimSpace(path) == "" || strings.ContainsAny(path, " \t\\"):
-		return "is not a module path; write one as go.mod writes it, such as \"example.com/pg\""
+	case strings.HasPrefix(name, "std::"):
+		return "is a std module, which a list of std names holds; this list names dependencies, such as \"pg\""
+	case BindsGo(name):
+		return "names a Go package; name the dependency that binds it, as [dependencies] names it, such as \"pg\""
+	case strings.HasPrefix(name, "host:"):
+		return "names a function an embedding Go program supplies; this list names dependencies, such as \"pg\""
+	case strings.TrimSpace(name) == "" || strings.ContainsAny(name, " \t\\"):
+		return "is not a dependency's name; write one as [dependencies] names it, such as \"pg\""
 	}
 	return ""
 }

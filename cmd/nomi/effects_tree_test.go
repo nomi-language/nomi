@@ -13,9 +13,8 @@ func treeProject(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	app := filepath.Join(dir, "app")
-	mustWrite(t, filepath.Join(app, "go.mod"), "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n")
 	mustWrite(t, filepath.Join(app, "nomi.toml"), effectsModule+"\n[effects.self]\nstd = [\"std::io\", \"std::fs\"]\n\n"+
-		"[effects.deps]\nentries_required = true\n\n[effects.deps.modules]\n\"example.com/pricing\" = []\n")
+		"[effects.deps]\nentries_required = true\n\n[effects.deps.modules]\n\"pricing\" = []\n"+"\n[dependencies]\npricing = { dir = \"../pricing\" }\n")
 	mustWrite(t, filepath.Join(app, "main.nomi"), `import
     std::fs
     std::io
@@ -62,7 +61,6 @@ test "doubles"
     assert twice(2) == 4
 end
 `)
-	mustWrite(t, filepath.Join(dir, "pricing", "go.mod"), "module example.com/pricing\n\ngo 1.27.0\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "nomi.toml"), "[module]\nname = \"pricing\"\n")
 	mustWrite(t, filepath.Join(dir, "pricing", "rules.nomi"), "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n")
 	return app
@@ -78,7 +76,7 @@ const treeMain = `main
 ├─ load_config → read_settings → fs.read_text   std::fs
 ├─ reload → read_settings (above)
 ├─ read_settings (as a value) (above)
-├─ load (example.com/pricing) → fs.read_text    std::fs  refused: the entry for example.com/pricing
+├─ load (pricing) → fs.read_text                std::fs  refused: the entry for pricing
 └─ 2 functions with no effects
 `
 
@@ -114,7 +112,7 @@ func TestEffects_TreeMermaid(t *testing.T) {
   f2["load_config"]
   f3["read_settings"]
   f4["reload"]
-  f5["load (example.com/pricing)"]
+  f5["load (pricing)"]
   p1["2 functions with no effects"]
   t1["main.nomi: 2 tests"]
   subgraph m1["std::io"]
@@ -122,7 +120,7 @@ func TestEffects_TreeMermaid(t *testing.T) {
   end
   subgraph m2["std::fs"]
     c2["fs.read_text"]
-    c3["fs.read_text (refused: the entry for example.com/pricing)"]
+    c3["fs.read_text (refused: the entry for pricing)"]
   end
   f1 --> c1
   f3 --> c2

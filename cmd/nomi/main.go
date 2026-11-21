@@ -82,26 +82,25 @@ const usage = `usage:
                                         file, -l lists the files that would change, -d prints
                                         the changes, -check lists them and exits 1 if any would;
                                         with no path, formats standard input
-  nomi new <module path> [dir]          start a project: nomi.toml, go.mod and a
-                                        main.nomi, in dir (default: the path's last element)
-  nomi init [module path]               make the current directory a project: write the
-                                        nomi.toml and go.mod it lacks (the path is go.mod's
-                                        when there is one), listing each file with a fn main
-                                        as an entry point
-  nomi add [--allow-go] <module>[@version]
-                                        add a dependency: its latest release when no
-                                        version is given, downloaded, with its checksums
-                                        recorded in go.sum; prints the effects its code has,
-                                        and --allow-go lists it in go under
-                                        [effects.deps] in nomi.toml when it binds Go
-  nomi add <directory>                  add the Nomi module in a directory, such as
+  nomi new <module path> [dir]          start a project: nomi.toml and a main.nomi, in
+                                        dir (default: the path's last element)
+  nomi init [module path]               make the current directory a project: write its
+                                        nomi.toml, listing each file with a fn main as an
+                                        entry point, and a go.mod beside Go code
+  nomi add [--allow-go] [<name>=]<module>[@version]
+                                        add a dependency to nomi.toml's [dependencies]:
+                                        its latest release when no version is given,
+                                        downloaded and locked in nomi.lock; prints the
+                                        effects its code has, and --allow-go lists it in
+                                        go under [effects.deps] when it binds Go
+  nomi add [<name>=]<directory>         add the Nomi module in a directory, such as
                                         nomi add ../shared
-  nomi remove <module>                  remove a dependency no file imports any more
-  nomi update [module]                  move one dependency, or all of them, to its
+  nomi remove <name>                    remove a dependency no file imports any more
+  nomi update [name]                    move one dependency, or all of them, to its
                                         latest release of the same module path
   nomi fetch [--target <goos>/<goarch>]... [dir]
-                                        download everything the project needs: the
-                                        modules go.mod requires and, for Go bindings,
+                                        download everything the project needs and lock
+                                        it in nomi.lock: its modules and, for Go bindings,
                                         Go itself when there is no go on PATH and each
                                         --target's runner, so --offline works later
   --offline                             on run, test, check, build, fetch, add and

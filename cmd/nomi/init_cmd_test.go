@@ -8,29 +8,26 @@ import (
 	"github.com/nomi-language/nomi/internal/gotoolchain"
 )
 
-// `nomi init` makes the current directory a project: it writes the
-// nomi.toml and go.mod it lacks, lists each file with a `fn main` as an
-// entry point, writes no source, and never replaces a file.
+// `nomi init` makes the current directory a project: it writes its
+// nomi.toml, lists each file with a `fn main` as an entry point, writes a
+// go.mod only beside Go code, writes no source, and never replaces a file.
 func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
 	c := newModuleCLI(t)
 	goMod := func(path string) string { return "module " + path + "\n\ngo " + gotoolchain.GoLine() + "\n" }
 
-	// An empty directory gets both files and `main` as its entry point.
+	// An empty directory gets a nomi.toml, with `main` as its entry point.
 	empty := t.TempDir()
-	if out := c.must(empty, "init", "github.com/you/hello-world"); out != "wrote nomi.toml and go.mod" {
+	if out := c.must(empty, "init", "github.com/you/hello-world"); out != "wrote nomi.toml" {
 		t.Errorf("nomi init in an empty directory printed\n%s", out)
 	}
-	if got := mustRead(t, filepath.Join(empty, "nomi.toml")); got != "[module]\nname = \"hello_world\"\nentry_points = [\"main\"]\n" {
+	if got := mustRead(t, filepath.Join(empty, "nomi.toml")); got != "[module]\nname = \"hello_world\"\npath = \"github.com/you/hello-world\"\nentry_points = [\"main\"]\n" {
 		t.Errorf("nomi.toml is\n%s", got)
 	}
-	if got, want := mustRead(t, filepath.Join(empty, "go.mod")), goMod("github.com/you/hello-world"); got != want {
-		t.Errorf("go.mod is\n%s\nwant\n%s", got, want)
-	}
-	if isRegular(filepath.Join(empty, "main.nomi")) {
-		t.Error("nomi init wrote a main.nomi")
+	if isRegular(filepath.Join(empty, "go.mod")) || isRegular(filepath.Join(empty, "main.nomi")) {
+		t.Error("nomi init wrote a go.mod or a main.nomi")
 	}
 	_, stderr, err := c.run(empty, "init")
-	if err == nil || stderr != "nomi init: this directory is already a Nomi project: it holds nomi.toml and go.mod" {
+	if err == nil || stderr != "nomi init: this directory is already a Nomi project: it holds nomi.toml" {
 		t.Errorf("nomi init in a project: %v\n%s", err, stderr)
 	}
 
@@ -41,10 +38,10 @@ func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
 	mustWrite(t, filepath.Join(tools, "cmd", "seed.nomi"), "fn main() end\n")
 	mustWrite(t, filepath.Join(tools, "util.nomi"), "pub fn two() -> Int\n    2\nend\n")
 	mustWrite(t, filepath.Join(tools, "util_test.nomi"), "test \"two\"\n    assert 2 == 2\nend\n")
-	if out := c.must(tools, "init", "example.com/tools"); out != "wrote nomi.toml and go.mod\nnext: nomi run cmd/seed.nomi" {
+	if out := c.must(tools, "init", "example.com/tools"); out != "wrote nomi.toml\nnext: nomi run cmd/seed.nomi" {
 		t.Errorf("nomi init beside two entries printed\n%s", out)
 	}
-	if got := mustRead(t, filepath.Join(tools, "nomi.toml")); got != "[module]\nname = \"tools\"\nentry_points = [\"cmd/seed\", \"main\"]\n" {
+	if got := mustRead(t, filepath.Join(tools, "nomi.toml")); got != "[module]\nname = \"tools\"\npath = \"example.com/tools\"\nentry_points = [\"cmd/seed\", \"main\"]\n" {
 		t.Errorf("nomi.toml is\n%s", got)
 	}
 	if out := c.must(tools, "check", "main.nomi"); out != "ok main.nomi" {
@@ -57,7 +54,7 @@ func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
 	if out := c.must(half, "init"); out != "wrote nomi.toml\nkept go.mod, which was already there" {
 		t.Errorf("nomi init beside a go.mod printed\n%s", out)
 	}
-	if got := mustRead(t, filepath.Join(half, "nomi.toml")); got != "[module]\nname = \"half\"\nentry_points = [\"main\"]\n" {
+	if got := mustRead(t, filepath.Join(half, "nomi.toml")); got != "[module]\nname = \"half\"\npath = \"example.com/half\"\nentry_points = [\"main\"]\n" {
 		t.Errorf("nomi.toml is\n%s", got)
 	}
 	other := t.TempDir()
@@ -70,24 +67,25 @@ func TestModules_InitMakesTheDirectoryAProject(t *testing.T) {
 		t.Error("a refused nomi init wrote nomi.toml")
 	}
 
-	// A nomi.toml already there is kept, and the go.mod needs a path.
-	manifest := t.TempDir()
-	mustWrite(t, filepath.Join(manifest, "nomi.toml"), "[module]\nname = \"lib\"\n")
-	_, stderr, err = c.run(manifest, "init")
-	if err == nil || !strings.HasPrefix(stderr, "nomi init: give the module path this directory's nomi.toml needs for its go.mod") {
-		t.Errorf("nomi init beside a nomi.toml with no path: %v\n%s", err, stderr)
+	// Beside Go code, a go.mod too; with a nomi.toml already there it is
+	// kept, and its path is the go.mod's.
+	gocode := t.TempDir()
+	mustWrite(t, filepath.Join(gocode, "nomi.toml"), "[module]\nname = \"lib\"\npath = \"example.com/lib\"\n")
+	mustWrite(t, filepath.Join(gocode, "lib.go"), "package lib\n")
+	if out := c.must(gocode, "init"); out != "wrote go.mod\nkept nomi.toml, which was already there" {
+		t.Errorf("nomi init beside Go code and a nomi.toml printed\n%s", out)
 	}
-	if out := c.must(manifest, "init", "example.com/lib"); out != "wrote go.mod\nkept nomi.toml, which was already there" {
-		t.Errorf("nomi init beside a nomi.toml printed\n%s", out)
+	if got, want := mustRead(t, filepath.Join(gocode, "go.mod")), goMod("example.com/lib"); got != want {
+		t.Errorf("go.mod is\n%s\nwant\n%s", got, want)
 	}
-	if got := mustRead(t, filepath.Join(manifest, "nomi.toml")); got != "[module]\nname = \"lib\"\n" {
+	if got := mustRead(t, filepath.Join(gocode, "nomi.toml")); got != "[module]\nname = \"lib\"\npath = \"example.com/lib\"\n" {
 		t.Errorf("nomi init rewrote a nomi.toml:\n%s", got)
 	}
 
-	// With neither file, the path is needed, and a bad one is refused.
+	// With no path anywhere, the path is needed, and a bad one is refused.
 	bare := t.TempDir()
 	_, stderr, err = c.run(bare, "init")
-	if err == nil || !strings.HasPrefix(stderr, "nomi init: give the module path this directory needs for its go.mod, such as `nomi init github.com/you/project`") {
+	if err == nil || !strings.HasPrefix(stderr, "nomi init: give the module path this directory needs, such as `nomi init github.com/you/project`") {
 		t.Errorf("nomi init with no path: %v\n%s", err, stderr)
 	}
 	_, stderr, err = c.run(bare, "init", "not a path")

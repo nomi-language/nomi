@@ -26,10 +26,10 @@ type Project struct {
 	// included, each ending in one newline unless it is empty (dataText).
 	// The tour seeds a block's in-memory file system with them.
 	DataFiles map[string]string
-	// Files is set for a block that names modules, one with a `go.mod`
-	// section: every section by its path from the project root, as the
-	// same files on disk would hold them (a data file's text as dataText
-	// gives it). Its imports resolve through go.mod's requirements, so it
+	// Files is set for a block that names modules (namesModules): every
+	// section by its path from the project root, as the same files on disk
+	// would hold them (a data file's text as dataText gives it). Its
+	// imports resolve through its nomi.toml's [dependencies], so it
 	// is written as these files in a directory and loaded from there
 	// (vmhost.LoadMarked), and VirtualFiles and Manifest are unset.
 	// EntryName is then the entry's path (`main.nomi`), and EntrySource
@@ -74,7 +74,14 @@ func FileNames(src string) []string {
 // With no markers, the whole input is returned as a single-file project named
 // "main".
 func FromMarkedSource(src string) (Project, error) {
-	return fromMarked(src, "")
+	return fromMarked(src, "", false)
+}
+
+// FromMarkedSourceAsModules is FromMarkedSource with the block written as
+// files whether or not it names modules: a tool of its root module runs in
+// the project on disk (vmhost.ToolMarked).
+func FromMarkedSourceAsModules(src string) (Project, error) {
+	return fromMarked(src, "", true)
 }
 
 // FromMarkedSourceAt is the project of src entered at the marked file
@@ -84,10 +91,10 @@ func FromMarkedSourceAt(src, entry string) (Project, error) {
 	if entry == "" {
 		return Project{}, fmt.Errorf("no entry given")
 	}
-	return fromMarked(src, entry)
+	return fromMarked(src, entry, false)
 }
 
-func fromMarked(src, forced string) (Project, error) {
+func fromMarked(src, forced string, asModules bool) (Project, error) {
 	files := map[string]string{}
 	currentName := ""
 	var nomiNames []string
@@ -136,7 +143,7 @@ func fromMarked(src, forced string) (Project, error) {
 	var err error
 	var entry string
 	candidates := nomiNames
-	if namesModules(files) {
+	if asModules || namesModules(files) {
 		project, entry, candidates, err = fromModuleFiles(files, order, forced)
 	} else {
 		entry = forced
@@ -188,11 +195,16 @@ func fallbackEntry(files map[string]string, nomiNames []string) string {
 	return ""
 }
 
-// namesModules reports whether a block's sections include a `go.mod`, at
-// its root or in a module of its own under it.
+// namesModules reports whether a block names modules: a section is a
+// nomi.toml in a directory under its root, a module of its own, or its
+// root nomi.toml has a [dependencies] table.
 func namesModules(files map[string]string) bool {
-	for name := range files {
-		if path.Base(name) == "go.mod" {
+	for name, body := range files {
+		clean := path.Clean(name)
+		if path.Base(clean) != "nomi.toml" {
+			continue
+		}
+		if path.Dir(clean) != "." || analysis.ManifestTableLayout([]byte(body), "dependencies").Header > 0 {
 			return true
 		}
 	}
@@ -201,7 +213,7 @@ func namesModules(files map[string]string) bool {
 
 // fromModuleFiles is the project of a block that names modules: its files
 // as they would be on disk, and its entry, the first file of the root
-// module (one in no directory holding a `nomi.toml` or `go.mod` of its own)
+// module (one in no directory holding a `nomi.toml` of its own)
 // that declares `fn main`, else fallbackEntry over the root module's Nomi
 // files in the block's order (order is the sections' paths as marked). In
 // a block of sibling projects, the root module is the project projectsDir
@@ -220,7 +232,7 @@ func fromModuleFiles(marked map[string]string, order []string, forced string) (P
 		// A file ends as a file on disk does, with one newline: the blank
 		// lines between sections are not part of it.
 		files[clean] = dataText(body)
-		if base := path.Base(clean); (base == "nomi.toml" || base == "go.mod") && path.Dir(clean) != "." {
+		if path.Base(clean) == "nomi.toml" && path.Dir(clean) != "." {
 			moduleDirs[path.Dir(clean)] = true
 		}
 	}
@@ -278,20 +290,20 @@ func fromModuleFiles(marked map[string]string, order []string, forced string) (P
 }
 
 // projectsDir is the project directory of a block of sibling projects: one
-// with no go.mod at its root and a go.mod in two or more of its top-level
-// directories, each a module of its own beside the others (an app, and a
-// library its go.mod replaces with `../shared`). Its project is the
+// with no nomi.toml at its root and a nomi.toml in two or more of its
+// top-level directories, each a module of its own beside the others (an
+// app, and a library its nomi.toml names with `dir = "../shared"`). Its project is the
 // top-level directory of its first section, the file a reader sees first,
 // and every file is in one of its top-level directories. The entry rule
 // alone cannot pick the project, since a generator's tool declares `fn
 // main` too. It answers "" for a block whose root is its project.
 func projectsDir(files map[string]string, order []string) (string, error) {
-	if _, ok := files["go.mod"]; ok {
+	if _, ok := files["nomi.toml"]; ok {
 		return "", nil
 	}
 	modules := map[string]bool{}
 	for name := range files {
-		if dir, base := path.Split(name); base == "go.mod" && dir != "" && strings.Count(dir, "/") == 1 {
+		if dir, base := path.Split(name); base == "nomi.toml" && dir != "" && strings.Count(dir, "/") == 1 {
 			modules[dir] = true
 		}
 	}

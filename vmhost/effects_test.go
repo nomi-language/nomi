@@ -232,8 +232,7 @@ fn main()
     _ = rules.twice(1, fn n -> n + 1)
 end
 `,
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n",
-		"app/go.mod":    "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
+		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"pricing/rules.nomi": `import
     std::fs
     std::io
@@ -253,12 +252,11 @@ pub fn twice<T>(x: T, f: (T) -> T) -> T
 end
 `,
 		"pricing/nomi.toml": "[module]\nname = \"pricing\"\n",
-		"pricing/go.mod":    "module example.com/pricing\n\ngo 1.27.0\n",
 	})
 	checkEffects(t, p, vmhost.Roots{},
 		"std::fs | program | main.nomi:7:17 | call fs.read_text | main(root) > read(value)",
-		"std::fs | example.com/pricing | rules.nomi:7:17 | call fs.read_text | main(root) > load(call)",
-		"std::io | example.com/pricing | rules.nomi:15:13 | call io.print | main(root) > twice(call)",
+		"std::fs | pricing | rules.nomi:7:17 | call fs.read_text | main(root) > load(call)",
+		"std::io | pricing | rules.nomi:15:13 | call io.print | main(root) > twice(call)",
 	)
 }
 

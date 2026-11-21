@@ -12,6 +12,7 @@ import (
 
 	"github.com/nomi-language/nomi/internal/cldrfull"
 	"github.com/nomi-language/nomi/internal/effects"
+	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/stdformat"
 	"github.com/nomi-language/nomi/internal/stdlocale"
 )
@@ -26,9 +27,20 @@ var ErrManifestMissing = errors.New("nomi.toml not found")
 //
 //	[module]
 //	name = "..."
+//	path = "..."
 //	entry_points = [...]
+//
+//	[dependencies]
+//	name = { module = "...", version = "..." }
 type Manifest struct {
 	Name string // [module].name
+	// Path is [module].path, the module path the module is published
+	// under, or "".
+	Path string
+	// Dependencies is the [dependencies] table as modcache.ParseModuleFile
+	// reads it, sorted by name: each module the module's files import, by
+	// the name they import it by.
+	Dependencies []modcache.Requirement
 	// EntryPoints is [module].entry_points: paths under the module root,
 	// .nomi implicit. The module's tools are entry points too without being
 	// listed (IsEntry, Entries).
@@ -69,7 +81,7 @@ type Manifest struct {
 // module's own files, and the files of the modules it depends on, may have
 // (vmhost's EffectCallsNotAllowed). A std list's names are `std::` and a
 // std module as an import writes it (`std::fs`), or `std::startup`; a list
-// of dependencies holds module paths as go.mod writes them. The parser
+// of dependencies holds their names as [dependencies] writes them. The parser
 // checks each entry's form; whether a std module has functions with
 // effects and a module is one the project requires is the program's to
 // answer (vmhost).
@@ -95,8 +107,8 @@ type Effects struct {
 // EntryLists is the lists that hold entries, each a table under
 // [effects] keyed by the code an entry is for:
 // [effects.self.modules] by a module of the project as its own code
-// imports it, and [effects.deps.modules] by a dependency's path as
-// go.mod writes it.
+// imports it, and [effects.deps.modules] by a dependency's name as
+// [dependencies] names it.
 var EntryLists = []string{ListSelfModules, ListDepsModules}
 
 // Entries is the table of entries list names, one of EntryLists: each
@@ -155,14 +167,14 @@ type DepsEffects struct {
 	// StdInTests is added to Std when the roots are test cases. The table
 	// sets it only beside Std.
 	StdInTests []string
-	// Go is the dependencies whose Nomi code may bind Go, each by its path
-	// as go.mod writes it. Empty when the table leaves it out, which lets
+	// Go is the dependencies whose Nomi code may bind Go, each by its name
+	// as [dependencies] names it. Empty when the table leaves it out, which lets
 	// no dependency bind Go.
 	Go []string
 	// GoInTests is added to Go when the roots are test cases.
 	GoInTests []string
 	// Modules is [effects.deps.modules]: for a module the project
-	// requires, by its path as go.mod writes it, the std names that
+	// needs, by its name as [dependencies] names it, the std names that
 	// module's own files may have. A dependency with no entry is held by
 	// Std and its own [effects.self] alone.
 	Modules map[string][]string
@@ -315,9 +327,11 @@ const (
 type manifestFile struct {
 	Module struct {
 		Name        string   `toml:"name"`
+		Path        string   `toml:"path"`
 		EntryPoints []string `toml:"entry_points"`
 	} `toml:"module"`
-	I18n struct {
+	Dependencies map[string]modcache.DependencyEntry `toml:"dependencies"`
+	I18n         struct {
 		Locales        *[]string `toml:"locales"`
 		SourceLocale   *string   `toml:"source_locale"`
 		PartialLocales *[]string `toml:"partial_locales"`
@@ -463,7 +477,7 @@ func effectLists(raw manifestFile, data []byte, sourceLabel string) (*Effects, e
 				return nil, err
 			}
 		}
-		if c.Deps.Modules, err = entries(ListDepsModules, d.Modules, std, "write a module's path as go.mod requires it"); err != nil {
+		if c.Deps.Modules, err = entries(ListDepsModules, d.Modules, std, "write a dependency's name as [dependencies] names it"); err != nil {
 			return nil, err
 		}
 	}
@@ -702,8 +716,18 @@ func parseManifestData(data []byte, sourceLabel string, allowStdName bool, tools
 	if err != nil {
 		return nil, err
 	}
+	mf, err := modcache.ParseModuleFile(data)
+	if err != nil {
+		var problem *modcache.ManifestProblem
+		if errors.As(err, &problem) {
+			return nil, (&ManifestError{Path: sourceLabel, Line: ManifestKeyLine(data, problem.Key...)}).with("%s", problem.Error())
+		}
+		return nil, fmt.Errorf("parse %s: %w", sourceLabel, err)
+	}
 	m := &Manifest{
 		Name:         raw.Module.Name,
+		Path:         mf.Path,
+		Dependencies: mf.Requires,
 		EntryPoints:  append([]string(nil), raw.Module.EntryPoints...),
 		Locales:      locales,
 		SourceLocale: DefaultSourceLocale,

@@ -17,7 +17,7 @@ import (
 )
 
 // TestProgramOfModulesAnswersEachTab holds a block that names modules (a
-// project whose go.mod requires the csvdata module under
+// project whose nomi.toml names the csvdata module under
 // csvdata/, as testdata/tools lays it out)
 // to an analysis of its files as written under a directory: a call in
 // main.nomi into the table the generator wrote hovers with its function,
@@ -33,11 +33,9 @@ func TestProgramOfModulesAnswersEachTab(t *testing.T) {
 	src := "// FILE: main.nomi\n" + read("rates/main.nomi") +
 		"\n// FILE: tables.nomi\n" + read("rates/tables.nomi") +
 		"\n// FILE: data/rates.csv\n" + read("rates/data/rates.csv") +
-		"\n// FILE: nomi.toml\n" + read("rates/nomi.toml") +
-		"\n// FILE: go.mod\n" + strings.Replace(read("rates/go.mod"), "../csvdata", "./csvdata", 1) +
+		"\n// FILE: nomi.toml\n" + strings.Replace(read("rates/nomi.toml"), "../csvdata", "./csvdata", 1) +
 		"\n// FILE: csvdata/csvdata.nomi\n" + read("csvdata/csvdata.nomi") +
-		"\n// FILE: csvdata/nomi.toml\n[module]\nname = \"csvdata\"\n" +
-		"\n// FILE: csvdata/go.mod\n" + read("csvdata/go.mod")
+		"\n// FILE: csvdata/nomi.toml\n[module]\nname = \"csvdata\"\n"
 	prog := highlight.AnalyzeProgram(src, t.TempDir(), std.Shared())
 
 	got := prog.HoverIn("main.nomi", 7, colOf(t, prog, "main.nomi", 7, "rates"), nil)

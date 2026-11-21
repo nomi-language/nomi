@@ -139,13 +139,11 @@ type skipProject struct {
 // file wrongly answered from its passes record fails.
 func fileLevelSkipProject() skipProject {
 	return skipProject{name: "file level", settle: true, files: map[string]string{
-		"app/go.mod":    "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"app/nomi.toml": "[module]\nname = \"app\"\n\n[i18n]\nsource_locale = \"en\"\nlocales = [\"en\", \"de\"]\n",
+		"app/nomi.toml": "[module]\nname = \"app\"\n\n[i18n]\nsource_locale = \"en\"\nlocales = [\"en\", \"de\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n",
 		"app/totals_test.nomi": "import pricing::rules\n\ntest \"the rate doubles\"\n    assert rules.rate() * 2 == 6\nend\n\n" +
 			"test \"the rate is small\"\n    assert rules.rate() < 4\nend\n",
 		"app/shapes.nomi":      "pub fn sides() -> Int\n    4\nend\n",
 		"app/shapes_test.nomi": "import shapes\n\ntest \"a square has four sides\"\n    assert shapes.sides() == 4\nend\n",
-		"pricing/go.mod":       "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml":    "[module]\nname = \"pricing\"\n",
 		"pricing/rules.nomi":   "pub fn rate() -> Int\n    3\nend\n",
 	}}

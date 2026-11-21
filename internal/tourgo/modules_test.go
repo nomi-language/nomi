@@ -44,7 +44,7 @@ end
 func TestSourceAttachesTheModulesABlockImports(t *testing.T) {
 	src := tourgo.Source(firstQuery)
 	if !strings.Contains(src, "// FILE: main.nomi\n") || !strings.Contains(src, "// FILE: "+tourgo.ModulesDir+"/sqlite/sqlite.nomi\n") ||
-		!strings.Contains(src, "replace github.com/nomi-language/nomi/lib/sql/sqlite => ./"+tourgo.ModulesDir+"/sqlite\n") ||
+		!strings.Contains(src, "sqlite = { module = \"github.com/nomi-language/nomi/lib/sql/sqlite\", version = \"v0.0.0\", dir = \"./"+tourgo.ModulesDir+"/sqlite\" }\n") ||
 		strings.Contains(src, "sqlite_test.nomi") {
 		t.Fatalf("the source with its modules:\n%s", src)
 	}

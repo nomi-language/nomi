@@ -1,5 +1,6 @@
 [module]
 name = "sqlite"
+path = "github.com/nomi-language/nomi/lib/sql/sqlite"
 
 # What the driver's code reaches: its engine is a WebAssembly instance
 # (std::wasm), its file layer std::fs, the clock, entropy and sleep, and a

@@ -111,7 +111,7 @@ func TestEffectHover_StdCall(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := writeProject(t, map[string]string{
 				"main.nomi": main, "nomi.toml": tc.manifest,
-				"go.mod": "module example.com/app\n\ngo 1.27.0\n",
+				"go.mod": "module app\n\ngo 1.27.0\n",
 			})
 			s, c := startEffectServer(t, dir, map[string]string{"main.nomi": main})
 			uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
@@ -139,7 +139,7 @@ func TestEffectHover_GoBinding(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := writeProject(t, map[string]string{
 				"main.nomi": goMain, "nomi.toml": tc.manifest,
-				"go.mod": "module example.com/app\n\ngo 1.27.0\n",
+				"go.mod": "module app\n\ngo 1.27.0\n",
 			})
 			s, c := startEffectServer(t, dir, map[string]string{"main.nomi": goMain})
 			uri := fileuri.FromPath(filepath.Join(dir, "main.nomi"))
@@ -162,11 +162,9 @@ func TestEffectHover_InADependencysFile(t *testing.T) {
 	main := "import\n    std::io\n    pricing::rules\nend\n\nfn main()\n    io.print(rules.load(\"prices.txt\"))\nend\n"
 	rules := "import std::fs\n\npub fn load(path: String) -> String\n    fs.read_text(path) |> Result.with_default(\"\")\nend\n"
 	dir := writeProject(t, map[string]string{
-		"app/go.mod": "module example.com/app\n\ngo 1.27.0\n\nrequire example.com/pricing v0.0.0\n\nreplace example.com/pricing => ../pricing\n",
-		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n" +
-			"[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\"]\n",
+		"app/nomi.toml": "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.deps]\nstd = [\"std::io\", \"std::fs\"]\n\n[dependencies]\npricing = { dir = \"../pricing\" }\n" +
+			"[effects.deps.modules]\n\"pricing\" = [\"std::fs\"]\n",
 		"app/main.nomi":      main,
-		"pricing/go.mod":     "module example.com/pricing\n\ngo 1.27.0\n",
 		"pricing/nomi.toml":  "[module]\nname = \"pricing\"\n",
 		"pricing/rules.nomi": rules,
 	})
@@ -175,7 +173,7 @@ func TestEffectHover_InADependencysFile(t *testing.T) {
 	rulesURI := fileuri.FromPath(filepath.Join(dir, "pricing", "rules.nomi"))
 	c.open(mainURI, main)
 	c.open(rulesURI, rules)
-	const line = "Has effects: `std::fs`, which `nomi.toml` allows in `[effects.deps]` and in the entry for `example.com/pricing`."
+	const line = "Has effects: `std::fs`, which `nomi.toml` allows in `[effects.deps]` and in the entry for `pricing`."
 	waitReachAt(t, s, c, rulesURI, rules, "fs.read_text", line)
 	// The dependency's function, and the entry's call of it, say what the
 	// function can reach.
@@ -372,7 +370,7 @@ func TestEffectHover_ANameInNomiToml(t *testing.T) {
 	manifest := "[module]\nname = \"app\"\nentry_points = [\"main\"]\n\n" +
 		"[effects.self]\nstd = [\"std::io\", \"std::net\"]\n\n" +
 		"[effects.deps]\nstd = [\"std::fs\", \"std::io\"]\n\n" +
-		"[effects.deps.modules]\n\"example.com/pricing\" = [\"std::fs\", \"std::instant\"]\n"
+		"[effects.deps.modules]\n\"pricing\" = [\"std::fs\", \"std::instant\"]\n"
 	app := manifestProject(t, manifest)
 	uri := fileuri.FromPath(filepath.Join(app, "nomi.toml"))
 	s := NewServer()
@@ -384,10 +382,10 @@ func TestEffectHover_ANameInNomiToml(t *testing.T) {
 	}{
 		{"a call the project's own code makes", 6, `"std::io"`, "```text\n1 call has the effect std::io:\n  main.nomi:7:5\n    reached from `main`\n```"},
 		{"nothing in the project's own code", 6, `"std::net"`, "Nothing in this module's own code has the effect std::net."},
-		{"a dependency's call", 9, `"std::fs"`, "```text\n1 call has the effect std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n```"},
+		{"a dependency's call", 9, `"std::fs"`, "```text\n1 call has the effect std::fs:\n  rules.nomi:4:5 in pricing\n    reached from `main`; `main` calls `load`\n```"},
 		{"no dependency's call", 9, `"std::io"`, "No dependency has the effect std::io."},
-		{"in the module's entry", 12, `"std::fs"`, "```text\n1 call has the effect std::fs:\n  rules.nomi:4:5 in example.com/pricing\n    reached from `main`; `main` calls `load`\n```"},
-		{"nothing in the module", 12, `"std::instant"`, "Nothing in example.com/pricing has the effect std::instant."},
+		{"in the module's entry", 12, `"std::fs"`, "```text\n1 call has the effect std::fs:\n  rules.nomi:4:5 in pricing\n    reached from `main`; `main` calls `load`\n```"},
+		{"nothing in the module", 12, `"std::instant"`, "Nothing in pricing has the effect std::instant."},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

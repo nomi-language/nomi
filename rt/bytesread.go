@@ -216,6 +216,59 @@ func BytesIndexOfByte(data Bytes, b Byte, from Int) Maybe[int64] {
 	return found(start, strings.IndexByte(string(data[start:]), byte(b)))
 }
 
+// byteSet is a set of bytes as 256 bits, built on the stack from a set's
+// bytes in one pass over them.
+type byteSet [4]uint64
+
+func byteSetOf(set Bytes) (s byteSet) {
+	for i := 0; i < len(set); i++ {
+		b := set[i]
+		s[b>>6] |= 1 << (b & 63)
+	}
+	return s
+}
+
+func (s *byteSet) has(b byte) bool { return s[b>>6]&(1<<(b&63)) != 0 }
+
+// BytesIndexOfAny is `Bytes.index_of_any`: the first index at or after
+// from that holds one of the bytes of set. Each byte of set counts on its
+// own, unlike Go's bytes.IndexAny, which reads its set as UTF-8. A set of
+// one byte is BytesIndexOfByte's search.
+func BytesIndexOfAny(data, set Bytes, from Int) Maybe[int64] {
+	start := searchFrom(data, from)
+	switch len(set) {
+	case 0:
+		return None[int64]()
+	case 1:
+		return found(start, strings.IndexByte(string(data[start:]), set[0]))
+	}
+	s := byteSetOf(set)
+	for i := start; i < len(data); i++ {
+		if s.has(data[i]) {
+			return Some(int64(i))
+		}
+	}
+	return None[int64]()
+}
+
+// BytesLastIndexOfAny is `Bytes.last_index_of_any`: the last index that
+// holds one of the bytes of set.
+func BytesLastIndexOfAny(data, set Bytes) Maybe[int64] {
+	switch len(set) {
+	case 0:
+		return None[int64]()
+	case 1:
+		return found(0, strings.LastIndexByte(string(data), set[0]))
+	}
+	s := byteSetOf(set)
+	for i := len(data) - 1; i >= 0; i-- {
+		if s.has(data[i]) {
+			return Some(int64(i))
+		}
+	}
+	return None[int64]()
+}
+
 // BytesLastIndexOf is `Bytes.last_index_of`: the last index where needle
 // starts in data. An empty needle is found at the end.
 func BytesLastIndexOf(data, needle Bytes) Maybe[int64] {

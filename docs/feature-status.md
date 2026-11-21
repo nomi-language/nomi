@@ -88,7 +88,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 - **Migrations (`lib/sql/migrate`).** On SQLite a second process that migrates at the same time waits only the driver's 5-second busy timeout for the first. No down migrations, by design.
 - **HTML templates.** A slot cannot stand for a whole attribute list (`<input ${attributes}>`), and `<script type="application/json">` takes no slot; pass data to a script in a `data-` attribute. Attribute names are not checked. `Html` is written by that name: a type alias of it is an ordinary prefix. Markdown is in `lib/markdown`; std renders none. The language server does not complete element or attribute names inside a literal.
 - **Generated code.** `nomi check` and the language server do not check a generated file's header digest; only the generated test catches a stale file.
-- **Modules.** Full minimal version selection over pure-Go modules' go.mod files (the wrapper's `go build -mod=mod` resolves those), `exclude` directives, the proxy's `/sumdb/` endpoint, and `GOINSECURE`. Old managed Go toolchains are never evicted.
+- **Modules.** A Go module's requirements, which only Go bindings' wrapper builds read (`go build -mod=mod` resolves them), an `exclude` rule, the proxy's `/sumdb/` endpoint, and `GOINSECURE`. `nomi update` moves only the dependencies a project names; a module reached only through them moves as they ask. Old managed Go toolchains are never evicted.
 
 ## Type checker
 

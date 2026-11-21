@@ -5,7 +5,7 @@
 
 import
     std::bytes.Builder
-    markdown::internal::tables
+    std::html
 end
 
 /// The byte at `i`, or -1 outside `data`: what a scan compares with a byte
@@ -45,6 +45,22 @@ end
 pub fn is_alnum(c: Int) -> Bool
     is_digit(c) or (c >= 97 and c <= 122) or (c >= 65 and c <= 90)
 end
+
+/// Every byte but an ASCII letter or digit and the bytes of a multibyte
+/// character: where a run of word bytes ends.
+pub once word_stops: Bytes =
+    0..128
+    |> Iter.reject(is_alnum)
+    |> Iter.reduce(Builder.new(), Builder.push_int8)
+    |> Builder.to_bytes()
+
+/// `word_stops` without the space: where a run of words and the spaces
+/// between them ends.
+pub once word_or_space_stops: Bytes =
+    0..128
+    |> Iter.reject(fn c -> is_alnum(c) or c == 32)
+    |> Iter.reduce(Builder.new(), Builder.push_int8)
+    |> Builder.to_bytes()
 
 /// Whether every byte of `data` from `from` up to `to` is a space.
 pub fn is_blank(data: Bytes, from: Int, to: Int) -> Bool
@@ -129,21 +145,10 @@ end
 /// `unicode.IsPunct` and `unicode.IsSymbol` answer.
 pub fn is_punct_rune(r: Int) -> Bool
     if r < 128 then return is_punct(r)
-    in_ranges(tables.punctuation_ranges, r, 0, Vector.length(tables.punctuation_ranges) / 2)
-end
 
-/// Whether `r` falls in one of the ranges `lo` up to, not including, `hi`,
-/// by halving.
-fn in_ranges(ranges: Vector<Int>, r: Int, lo: Int, hi: Int) -> Bool
-    if lo >= hi then return False
-    mid = (lo + hi) / 2
-    first = Vector.get(ranges, mid * 2)!
-    last = Vector.get(ranges, mid * 2 + 1)!
-
-    case
-        r < first -> in_ranges(ranges, r, lo, mid)
-        r > last  -> in_ranges(ranges, r, mid + 1, hi)
-        _         -> True
+    case Int.to_codepoint(r)
+        Some(cp) -> Codepoint.is_punctuation(cp) or Codepoint.is_symbol(cp)
+        None     -> False
     end
 end
 
@@ -211,42 +216,27 @@ end
 /// escaped and each NUL replaced: goldmark's `RawWrite`.
 pub fn write_raw(out: Builder, data: Bytes, from: Int, to: Int) -> Builder
     if to <= from then return out
-    if to - from < 4 then return raw_run(out, data, from, from, to)
     part = Bytes.slice(data, from, to)
-    stop = first_of(part, [38, 60, 62, 34, 0])
-    if stop >= to - from then return Builder.push_bytes(out, part)
 
-    out =
-        push_slice(out, data, from, from + stop)
-        |> Builder.push_string(html_escape(at(data, from + stop))!)
+    case Bytes.index_of_any(part, raw_specials)
+        Some(stop) ->
+            out =
+                push_slice(out, data, from, from + stop)
+                |> Builder.push_string(html_escape(at(data, from + stop))!)
 
-    write_raw(out, data, from + stop + 1, to)
-end
-
-/// The first index in `part` that holds one of `bytes`, each found by one
-/// search, or the length of `part`: cheaper than a look at each byte for
-/// all but short parts.
-fn first_of(part: Bytes, bytes: List<Byte>) -> Int
-    Iter.reduce(bytes, Bytes.length(part), fn least, b ->
-        case Bytes.index_of_byte(part, b)
-            Some(i) -> Int.min(i, least)
-            None    -> least
-        end
-    end)
-end
-
-fn raw_run(out: Builder, data: Bytes, start: Int, i: Int, to: Int) -> Builder
-    if i >= to then return push_slice(out, data, start, to)
-
-    case html_escape(at(data, i))
-        Some(escaped) ->
-            out = push_slice(out, data, start, i) |> Builder.push_string(escaped)
-            raw_run(out, data, i + 1, i + 1, to)
+            write_raw(out, data, from + stop + 1, to)
 
         None ->
-            raw_run(out, data, start, i + 1, to)
+            Builder.push_bytes(out, part)
     end
 end
+
+/// The bytes `write_raw` escapes.
+once raw_specials: Bytes = Bytes.from_list([38, 60, 62, 34, 0])
+
+/// The bytes past which text reads as more than itself: `&`, a backslash
+/// and NUL.
+once text_specials: Bytes = Bytes.from_list([38, 92, 0])
 
 /// `out` with `n` spaces.
 pub fn push_spaces(out: Builder, n: Int) -> Builder
@@ -279,9 +269,13 @@ fn text_run(out: Builder, data: Bytes, start: Int, i: Int, to: Int, escaped: Boo
 
     // Past an escape, nothing before the next `&`, backslash or NUL reads
     // as more than itself.
-    if not escaped and to - i >= 16 then
-        next = i + first_of(Bytes.slice(data, i, to), [38, 92, 0])
-        if next > i then return text_run(out, data, start, next, to, False)
+    if not escaped then
+        skip =
+            Bytes.slice(data, i, to)
+            |> Bytes.index_of_any(text_specials)
+            |> Maybe.with_default(to - i)
+
+        if skip > 0 then return text_run(out, data, start, i + skip, to, False)
     end
 
     c = at(data, i)
@@ -362,7 +356,7 @@ fn reference_at(data: Bytes, i: Int, to: Int, hex_limit: Int) -> Maybe<(Int, (Bu
         if stop > next and stop < to and at(data, stop) == 59 then
             name = Bytes.slice(data, next, stop) |> Bytes.to_string_lossy()
 
-            Map.get(tables.entities, name)
+            entity(name)
             |> Maybe.map(fn chars ->
                 (stop + 1, fn out -> write_raw_all(out, String.to_bytes(chars)))
             end)
@@ -495,7 +489,7 @@ fn named_run(out: Builder, data: Bytes, start: Int, i: Int, to: Int) -> Builder
         if stop > i + 1 and stop < to and at(data, stop) == 59 then
             name = Bytes.slice(data, i + 1, stop) |> Bytes.to_string_lossy()
 
-            if Some(chars) = Map.get(tables.entities, name) then
+            if Some(chars) = entity(name) then
                 out = push_slice(out, data, start, i) |> Builder.push_string(chars)
                 return named_run(out, data, stop + 1, stop + 1, to)
             end
@@ -503,6 +497,17 @@ fn named_run(out: Builder, data: Bytes, start: Int, i: Int, to: Int) -> Builder
     end
 
     named_run(out, data, start, i + 1, to)
+end
+
+/// What the named reference `&name;` stands for, as goldmark v1.8.7
+/// resolves it: every name of the HTML5 table but `Abreve`, which its
+/// table leaves out.
+fn entity(name: String) -> Maybe<String>
+    if name == "Abreve" then
+        None
+    else
+        html.entity(name)
+    end
 end
 
 /// Whether goldmark's `URLEscape` keeps byte `c` as it is.
