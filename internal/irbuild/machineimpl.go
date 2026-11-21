@@ -40,13 +40,13 @@ type derivedImpl struct {
 }
 
 // derivedForm is the form of the declared type a derived impl is for:
-// an enum, a marker (a distinct with no inner value, neither opaque nor
-// generic), a distinct over one Int, Float, Bool or String (neither opaque
-// nor generic), another distinct, or another (a struct).
+// a struct, an enum, a marker (a distinct with no inner value, neither
+// opaque nor generic), a distinct over one Int, Float, Bool or String
+// (neither opaque nor generic), or another distinct.
 type derivedForm uint8
 
 const (
-	derivedOther derivedForm = iota
+	derivedStruct derivedForm = iota
 	derivedEnum
 	derivedMarker
 	derivedWrapping
@@ -68,7 +68,7 @@ func derivedFormOf(t analysis.Type) derivedForm {
 		}
 		return derivedDistinct
 	}
-	return derivedOther
+	return derivedStruct
 }
 
 // scalarType reports whether t is Int, Float, Bool or String.
@@ -107,12 +107,16 @@ func scalarType(t analysis.Type) bool {
 // `<` over Floats is IEEE 754, and compare puts NaN highest (spec §5 *NaN
 // and the three comparison behaviours*).
 //
-// A derived Equatable compares each part with `==`: an enum's by its tag
-// and payloads, a distinct's by its inner value, a marker's as its one
-// value, which is the comparison by shape. A derived struct's Equatable
-// and a derived Comparable are called, and so is the derived Equatable
-// of a std newtype rt declares (opaqueSpecs: Duration, Codepoint), which
-// the machine holds as rt's value.
+// A derived Equatable compares each part with `==`: a struct's by its
+// fields, an enum's by its tag and payloads, a distinct's by its inner
+// value, a marker's as its one value, which is the comparison by shape,
+// and rt.Equal reaches a part's written impl through the key table
+// (irRecordKeyImpls). These rows are the one place a derived Equatable is
+// decided to be its type's shape: `==` at the top level and a part the
+// builder compares itself (partEqualBody) both read them. A derived
+// Comparable is called, and so is the derived Equatable of a std newtype
+// rt declares (opaqueSpecs: Duration, Codepoint), which the machine holds
+// as rt's value.
 //
 // The machine renders a value as std's written Debug of its type does
 // for Int, Float, Bool, String, Byte, Bytes, Decimal, List, Vector, Map,
@@ -199,6 +203,7 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/sets", "Set", "Equatable", "equal"):        routeStructural,
 		stdRow("std/vectors", "Vector", "Equatable", "equal"):  routeStructural,
 
+		{derived: derivedImpl{"Equatable", derivedStruct}}:   routeStructural,
 		{derived: derivedImpl{"Equatable", derivedEnum}}:     routeStructural,
 		{derived: derivedImpl{"Equatable", derivedMarker}}:   routeStructural,
 		{derived: derivedImpl{"Equatable", derivedWrapping}}: routeStructural,

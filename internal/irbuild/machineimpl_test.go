@@ -237,6 +237,17 @@ var machineCases = []machineCase{
 	{stdRow("std/lists", "List", "Add<List<T>, List<T>>", "add"), "List<Int>", "List.add", []string{"[]", "[1]", "[2, 3]"}},
 	{stdRow("std/maps", "Map", "Equatable", "equal"), "Map<String, Int>", "Map.equal", []string{`{}`, `{"a" => 1}`, `{"a" => 2}`}},
 	{stdRow("std/bytes", "Bytes", "Equatable", "equal"), "Bytes", "Bytes.equal", []string{`String.to_bytes("a")`, `String.to_bytes("b")`}},
+	{machineImpl{derived: derivedImpl{"Equatable", derivedStruct}}, "Spot", "Spot.equal",
+		[]string{
+			"Spot{name: Name{text: \"a\"}, at: 1.0, cost: 1.5d, tag: Tag.Plain}",
+			"Spot{name: Name{text: \"A\"}, at: 1.0, cost: 1.50d, tag: Tag.Plain}",
+			"Spot{name: Name{text: \"b\"}, at: 1.0, cost: 1.5d, tag: Tag.Plain}",
+			"Spot{name: Name{text: \"a\"}, at: Float.nan(), cost: 1.5d, tag: Tag.Plain}",
+			"Spot{name: Name{text: \"a\"}, at: 1.0, cost: 2d, tag: Tag.Plain}",
+			"Spot{name: Name{text: \"a\"}, at: 1.0, cost: 1.5d, tag: Tag.Named(Name{text: \"x\"})}",
+		}},
+	{machineImpl{derived: derivedImpl{"Equatable", derivedStruct}}, "Cell<Name>", "Cell.equal",
+		[]string{"Cell{item: Name{text: \"a\"}, n: 1}", "Cell{item: Name{text: \"A\"}, n: 1}", "Cell{item: Name{text: \"a\"}, n: 2}"}},
 	{machineImpl{derived: derivedImpl{"Equatable", derivedEnum}}, "Tag", "Tag.equal",
 		[]string{"Tag.Plain", "Tag.Named(Name{text: \"a\"})", "Tag.Named(Name{text: \"A\"})", "Tag.Named(Name{text: \"b\"})", "Tag.Measured(Float.nan())", "Tag.Measured(1.0)"}},
 	{machineImpl{derived: derivedImpl{"Equatable", derivedDistinct}}, "Alias", "Alias.equal",
@@ -325,8 +336,9 @@ func debugRow(module, owner string) machineImpl {
 }
 
 // machineCaseTypes are the program's types the cases compare: a struct
-// whose hand-written Equatable ignores case, an enum and a distinct that
-// derive theirs over it, a distinct over an Int, and a marker, whose
+// whose hand-written Equatable ignores case, an enum, a distinct, a
+// struct and a generic struct that derive theirs over it (the struct over
+// a Float and a Decimal too), a distinct over an Int, and a marker, whose
 // Debug is the universal one; distincts over a String, a Float and a
 // Bool, whose Debug is universal too, and one over an Int that derives
 // its Debug.
@@ -361,6 +373,22 @@ derive Equatable for Tag
 type Alias Name
 
 derive Equatable for Alias
+
+struct Spot
+    name: Name
+    at: Float
+    cost: Decimal
+    tag: Tag
+end
+
+derive Equatable for Spot
+
+struct Cell<T>
+    item: T
+    n: Int
+end
+
+derive Equatable for Cell
 
 type Meters Int
 
@@ -480,10 +508,11 @@ func machineCaseRows(t *testing.T) []machineImpl {
 // function does, and the machine's rendering of each value is the text a
 // call of the impl's inspect answers. Every row whose impl has a body of
 // its own (Int's compare, Unit's equal, List's `+`, Bool's and a derived
-// enum's, distinct's and marker's impls, std's Debug of Int, String,
-// List and the others, the universal Debug of Maybe, Result and Unit) is
-// in the sample, which holds the values the stage-1 probe of item 14
-// compared at every Debug site: big Ints, Float edge values, String
+// struct's, enum's, distinct's and marker's impls, std's Debug of Int,
+// String, List and the others, the universal Debug of Maybe, Result and
+// Unit) is in the sample, which holds the values the stage-1
+// probe of item 14 compared at every Debug site: big Ints, Float edge
+// values, String
 // escapes and control characters, Decimal scales, empty and nested
 // collections, and Maybe, Result, Dynamic and Context values. The call
 // is made through a function value, which lowers to a call of the impl's
