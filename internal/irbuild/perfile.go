@@ -50,6 +50,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/crc32"
+	"maps"
 	"math"
 	"math/big"
 	"runtime"
@@ -897,12 +898,28 @@ func LowerFileAmong(p *Program, kept *KeptLowering, moved bool, relowering, aske
 				}
 			}
 		}
-		dropped, err := carryKept(mod, was, f.Name, kept.Units[old].Decls, DeclFingerprints(f.Nodes), relowering != nil, elsewhere)
+		newDecls := DeclFingerprints(f.Nodes)
+		dropped, err := carryKept(mod, was, f.Name, kept.Units[old].Decls, newDecls, relowering != nil, elsewhere)
 		if err != nil {
 			return nil, err
 		}
 		if len(dropped) > 0 {
 			gone := setOf(dropped)
+			// A dispatch entry of F's old object for a type F no longer
+			// makes it for, from a declaration F still has (an instance of
+			// F's generic impl another file boxes into an interface), is
+			// asked for by holding the type erased, which names nothing a
+			// file lowered again could ask for: the program is lowered
+			// whole. One whose declaration went goes with it.
+			reached := entriesReaching(was, gone)
+			for _, typ := range slices.Sorted(maps.Keys(reached)) {
+				for _, link := range reached[typ] {
+					decl, _ := templateDecl(link, f.Name, kept.Units[old].Decls)
+					if _, still := newDecls[decl]; still && !asked[link] {
+						return nil, miss("%s's dispatch entry for %s reached %s, which %s no longer makes", f.Name, typ, link, f.Name)
+					}
+				}
+			}
 			for _, m := range instances {
 				for _, s := range ir.ModuleSymbols(m) {
 					if gone[s.Link()] {
@@ -1477,6 +1494,28 @@ func carryKept(mod, was *ir.Module, key string, oldDecls, newDecls map[string][3
 	}
 	mod.CarryEntries(was, func(s *ir.Symbol) bool { return s != nil && have[s.Link()] })
 	return dropped, nil
+}
+
+// entriesReaching answers, by the name of each type m's dispatch,
+// Display, row Debug, Equatable and Hashable entries are for, the linkage
+// names in gone of the functions those entries reach.
+func entriesReaching(m *ir.Module, gone map[string]bool) map[string][]string {
+	out := map[string][]string{}
+	add := func(typ, fn *ir.Symbol) {
+		if typ == nil || fn == nil || typ.Link() != "" || !gone[fn.Link()] || slices.Contains(out[typ.Name()], fn.Link()) {
+			return
+		}
+		out[typ.Name()] = append(out[typ.Name()], fn.Link())
+	}
+	for _, im := range m.Impls() {
+		add(im.Type, im.Func)
+	}
+	for _, rows := range [][]ir.DisplayImpl{m.DisplayImpls(), m.RowDebugImpls(), m.EquatableImpls(), m.HashableImpls()} {
+		for _, d := range rows {
+			add(d.Type, d.Func)
+		}
+	}
+	return out
 }
 
 // carryLinked is carry less each function that names a linkage name

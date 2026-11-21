@@ -1274,7 +1274,12 @@
 // too when the caller says a file it lowers later asks for it again
 // (`asked`); otherwise the miss's [FileMiss].Dropped lists each such name
 // and the files that name it, so the caller can lower one of them again
-// and check with [Result.Undefined] that the name came back. A file the
+// and check with [Result.Undefined] that the name came back. A dropped
+// function a dispatch entry of the old object reached, from a declaration
+// the file still has (`entriesReaching`: an instance of its generic impl
+// that another file boxes into an interface), is asked for by holding its
+// type erased, which names nothing a file lowered again could ask for, and
+// is a miss. A file the
 // check read with its bodies is lowered as a linked library is, so the
 // file can ask it for an instance no kept object holds,
 // and [Rekeep] adds each function that module makes and the file's object

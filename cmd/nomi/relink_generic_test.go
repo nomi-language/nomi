@@ -178,3 +178,52 @@ end
 		}
 	}
 }
+
+// TestRelinkAfterEditsOfAGenericImplAnotherFileBoxes: main.nomi boxes a
+// Box<Int> into Display, so it asks box.nomi for the instance of its
+// generic Display impl by holding the instance erased, which names
+// nothing: box.nomi's object holds the instance and the dispatch entry
+// that reaches it. After each edit of the impl's body, every command
+// prints what a fresh one does, where a relink that dropped the instance
+// ran a program with no Display for Box<Int>.
+func TestRelinkAfterEditsOfAGenericImplAnotherFileBoxes(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs nomi several times per edit; -short")
+	}
+	box := `pub struct Box<T>
+    value: T
+end
+
+impl Display for Box<T> where T: Display
+    fn to_string(b: Box<T>) -> String
+        "box ${b.value}"
+    end
+end
+
+pub fn plain(n: Int) -> Int
+    n + 1
+end
+`
+	p := cacheProject{name: "boxed-instance", entry: "main.nomi", files: map[string]string{
+		"nomi.toml": "[module]\nname = \"boxedinstance\"\nentry_points = [\"main\"]\n",
+		"box.nomi":  box,
+		"main.nomi": `import
+    std::io
+    box.{Box, plain}
+end
+
+fn show(d: Display) -> String
+    Display.to_string(d)
+end
+
+fn main()
+    io.print(show(Box{value: plain(4)}))
+end
+`,
+	}}
+	runCacheEdits(t, p, []cacheEdit{
+		{what: "the boxed impl's body", rel: "box.nomi", text: strings.Replace(box, `"box ${b.value}"`, `"[${b.value}]"`, 1)},
+		{what: "the boxed impl's body again", rel: "box.nomi", text: strings.Replace(box, `"box ${b.value}"`, `"<${b.value}>"`, 1)},
+		{what: "the boxed impl back", rel: "box.nomi", text: box},
+	})
+}
