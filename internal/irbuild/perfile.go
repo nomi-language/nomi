@@ -1539,9 +1539,9 @@ func templateDecl(link, key string, decls map[string][32]byte) (string, bool) {
 	return best, best != ""
 }
 
-// decodeObject decodes one object with l and links it.
-func decodeObject(l *ir.Linker, data []byte) (*ir.Module, error) {
-	im, err := l.Decode(data)
+// decodeObject decodes one object with l, with opts, and links it.
+func decodeObject(l *ir.Linker, data []byte, opts ...ir.DecodeOption) (*ir.Module, error) {
+	im, err := l.Decode(data, opts...)
 	if err != nil {
 		return nil, err
 	}

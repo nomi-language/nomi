@@ -1175,7 +1175,7 @@ func (v *elabVerifier) checkUnwrapFailure(n *ast.Unwrap) {
 	if sym == nil || sym.TryOp == nil {
 		return
 	}
-	if et, ok := resolveTypeVar(sym.TryOp.InputTy).(*EnumType); !ok || et.Name != "Result" {
+	if !isStdType(resolveTypeVar(sym.TryOp.InputTy), stdResultType) {
 		return
 	}
 	if v.fa.UnwrapFailures[n] == nil {

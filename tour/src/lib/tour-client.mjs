@@ -1655,7 +1655,8 @@ function tabHint(main) {
   // A span: the page's rule that spaces apart adjacent blocks in the
   // content leaves spans alone. It sits in the editor's header before the
   // controls, and shows its sentence where the header has room for it and
-  // a "?" with the sentence as its tooltip where it has not (tour.css).
+  // a "?" that shows the sentence in the page's tooltip where it has not
+  // (tour.css).
   const hint = document.createElement("span");
   hint.className = "nomi-tab-hint";
   hint.id = `nomi-tab-hint-${++tabHintCount}`;
@@ -1665,9 +1666,17 @@ function tabHint(main) {
   text.textContent = TAB_HINT;
   const mark = document.createElement("span");
   mark.className = "nomi-tab-hint-mark";
-  mark.title = TAB_HINT;
   mark.setAttribute("aria-hidden", "true");
   mark.textContent = "?";
+  // The page's own tooltip, at once: a title attribute waits a second or
+  // more before the browser shows it.
+  mark.addEventListener("mouseenter", () => {
+    const r = mark.getBoundingClientRect();
+    const p = document.createElement("p");
+    p.textContent = TAB_HINT;
+    showTooltip(p.outerHTML, r.left, r.bottom - 8);
+  });
+  mark.addEventListener("mouseleave", scheduleHideTooltip);
   hint.append(text, mark);
   const bar = main.querySelector(".nomi-bar");
   const controls = bar && bar.querySelector(":scope > .nomi-live-controls");

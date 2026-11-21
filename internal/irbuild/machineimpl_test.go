@@ -94,7 +94,10 @@ func machineComputed(route operatorRoute) bool {
 func TestMachineImplsAreComplete(t *testing.T) {
 	impls := stdMachineImpls(t)
 	fns := machineFunctions()
-	g := &gen{std: loadStdlibIndex()}
+	// The process's lowering, every module restored (stdMachineImpls built
+	// them all). loadStdlibIndex would replace the process's bundle state,
+	// which later decodes link over.
+	g := &gen{std: stdlibLowering()}
 	var missing []string
 	hosts, selves := 0, 0
 	for id, n := range impls {

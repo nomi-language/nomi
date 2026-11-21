@@ -1774,8 +1774,7 @@ func (c *checker) checkMainReturn(fn *ast.FuncDef) {
 	if isUnitLike(ret) {
 		return
 	}
-	if et, ok := ret.(*EnumType); ok && et.Name == "Result" &&
-		(et.Origin == "std/results" || et.Origin == "") &&
+	if et, ok := ret.(*EnumType); ok && isStdType(et, stdResultType) &&
 		len(et.TypeArgs) == 2 && isUnitLike(et.TypeArgs[0]) {
 		return
 	}
@@ -3752,7 +3751,7 @@ func (c *checker) resolveBoundaryErr(bodyTy Type, unwinds []tryUnwind, line, col
 	// accumulated no error types, and a non-enum result reaches here only when
 	// every accumulated entry was an ASSERTION (which the flavour check waves
 	// through by design), so `rt` may legitimately be nil.
-	if !resultIsEnum || rt.Name != "Result" || len(rt.TypeArgs) != 2 {
+	if !resultIsEnum || !isStdType(rt, stdResultType) || len(rt.TypeArgs) != 2 {
 		return bodyTy
 	}
 	errTypes := make([]Type, 0, len(unwinds))
@@ -3825,7 +3824,7 @@ func (c *checker) checkInferredBoundaryFlavour(bodyTy Type, rt *EnumType, result
 	// An assertion exits its boundary as `Err(AssertionFailure)`, like a
 	// `?`, so a `concurrent` block holding one must produce a `Result`.
 	// Its error side is unified with AssertionFailure below.
-	if !resultIsEnum || rt.Name != "Result" {
+	if !resultIsEnum || !isStdType(rt, stdResultType) {
 		for _, u := range unwinds {
 			if u.Assertion {
 				c.addError(u.Line, u.Col, fmt.Sprintf(
@@ -3955,12 +3954,12 @@ func (c *checker) assertionSuccessType(ty Type, refute bool, line, col int) (Typ
 		return TypeBool, true
 	}
 	if et, ok := resolveTypeVar(ty).(*EnumType); ok {
-		switch et.Name {
-		case "Result":
+		switch {
+		case isStdType(et, stdResultType):
 			if len(et.TypeArgs) >= 2 {
 				return ty, true
 			}
-		case "Maybe":
+		case isStdType(et, stdMaybeType):
 			if len(et.TypeArgs) >= 1 {
 				return ty, true
 			}
@@ -4043,7 +4042,7 @@ func (c *checker) checkAssertionBoundaryAt(line, col int, kw string) {
 	}
 	errTy := c.assertionFailureType()
 	rt, ok := resolveTypeVar(returnTy).(*EnumType)
-	if !ok || rt.Name != "Result" || len(rt.TypeArgs) != 2 {
+	if !ok || !isStdType(rt, stdResultType) || len(rt.TypeArgs) != 2 {
 		c.addError(line, col, fmt.Sprintf(
 			"`%s` can return AssertionFailure, but the enclosing function returns %s", kw, returnTy))
 		return
@@ -6896,7 +6895,7 @@ func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
 		}
 	}
 	var endpoint Type
-	if st, ok := resolveTypeVar(expected).(*StructType); ok && st.Name == "Range" && isStdOrigin(st.Origin) && len(st.TypeArgs) == 1 && concreteExpected(st.TypeArgs[0]) {
+	if st, ok := resolveTypeVar(expected).(*StructType); ok && isStdRangeType(st) && concreteExpected(st.TypeArgs[0]) {
 		endpoint = st.TypeArgs[0]
 	}
 	checkOperand := func(expr ast.Node) Type {
@@ -6955,7 +6954,7 @@ func (c *checker) checkRangeLit(n *ast.RangeLit, expected Type) Type {
 // isStdRangeType reports whether t is std's Range<T>.
 func isStdRangeType(t Type) bool {
 	st, ok := t.(*StructType)
-	return ok && st.Name == "Range" && isStdOrigin(st.Origin) && len(st.TypeArgs) == 1
+	return ok && isStdType(st, stdRangeType) && len(st.TypeArgs) == 1
 }
 
 // instantiateRangeType is std's Range<elem>. It reads std's declaration
@@ -13001,7 +13000,7 @@ func (c *checker) checkStructUpdateLit(n *ast.StructLit) Type {
 		if mapBase {
 			err = err.WithHint("a map update is written `{..base, key => value}`")
 		}
-		if et, isEnum := head.(*EnumType); isEnum && et.Name == "Maybe" && bare {
+		if isStdType(head, stdMaybeType) && bare {
 			err = err.WithHint("a bare `..` cannot reach inside a Maybe, which may hold no value; write a whole value")
 		}
 		c.report(err)
@@ -13755,9 +13754,9 @@ const setBindingHint = "a set pattern does not match a set that lacks one of its
 func tryUnwrapHint(et *EnumType, variant, binding string, value ast.Node) string {
 	var missed, other string
 	switch {
-	case et.Name == "Result" && variant == "Ok":
+	case isStdType(et, stdResultType) && variant == "Ok":
 		missed, other = "an `Err`", "`Err`"
-	case et.Name == "Maybe" && variant == "Some":
+	case isStdType(et, stdMaybeType) && variant == "Some":
 		missed, other = "`None`", "`None`"
 	default:
 		return ""
@@ -15346,7 +15345,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 	if c.tryUnwinds != nil {
 		line, col := nodeLineCol(at)
 		u := tryUnwind{Flavour: et.Name, Line: line, Col: col}
-		if et.Name == "Result" && len(et.TypeArgs) >= 2 {
+		if isStdType(et, stdResultType) && len(et.TypeArgs) >= 2 {
 			u.Err = et.TypeArgs[1]
 		}
 		*c.tryUnwinds = append(*c.tryUnwinds, u)
@@ -15429,7 +15428,7 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 			operand.Name, boundary, operand.Name))
 		return
 	}
-	if operand.Name != "Result" || len(operand.TypeArgs) < 2 || len(bt.TypeArgs) < 2 {
+	if !isStdType(operand, stdResultType) || len(operand.TypeArgs) < 2 || len(bt.TypeArgs) < 2 {
 		return
 	}
 	got := resolveTypeVar(operand.TypeArgs[1])
@@ -15874,7 +15873,7 @@ func iterElemType(ty Type) (Type, bool) {
 
 func vectorElemType(ty Type) (Type, bool) {
 	dt, ok := resolveTypeVar(ty).(*DistinctType)
-	if !ok || dt.Name != "Vector" || len(dt.TypeArgs) != 1 {
+	if !ok || !isStdType(dt, stdVectorType) || len(dt.TypeArgs) != 1 {
 		return nil, false
 	}
 	return dt.TypeArgs[0], true
@@ -15909,7 +15908,7 @@ func makeVectorType(elem Type, reg *TypeRegistry) Type {
 
 func setElemType(ty Type) (Type, bool) {
 	st, ok := resolveTypeVar(ty).(*StructType)
-	if !ok || st.Name != "Set" || len(st.TypeArgs) != 1 {
+	if !ok || !isStdSetType(st) || len(st.TypeArgs) != 1 {
 		return nil, false
 	}
 	return st.TypeArgs[0], true
@@ -21597,7 +21596,7 @@ func (c *checker) checkTaggedStringHandler(n *ast.TaggedString, ft *FuncType, ta
 		return ft.Return
 	}
 	fragmentTy, ok := listTy.Elem.(*EnumType)
-	if !ok || fragmentTy.Name != "Fragment" || len(fragmentTy.TypeArgs) != 1 {
+	if !ok || !isStdType(fragmentTy, stdFragmentType) || len(fragmentTy.TypeArgs) != 1 {
 		c.errors = append(c.errors, TypeError{
 			Line:    n.Line,
 			Col:     tagCol,
@@ -21658,7 +21657,7 @@ func FixedLiteralType(fixed bool, ret Type) (ok, err Type) {
 		return nil, nil
 	}
 	et, isEnum := resolveTypeVar(ret).(*EnumType)
-	if !isEnum || et.Name != "Result" || len(et.TypeArgs) != 2 || et.TypeArgs[0] == nil {
+	if !isEnum || !isStdType(et, stdResultType) || len(et.TypeArgs) != 2 || et.TypeArgs[0] == nil {
 		return nil, nil
 	}
 	return et.TypeArgs[0], et.TypeArgs[1]

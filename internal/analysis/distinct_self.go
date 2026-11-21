@@ -27,7 +27,7 @@ import (
 
 // isStdDistinct reports whether iface is std's `Distinct`.
 func isStdDistinct(iface *InterfaceType) bool {
-	return iface != nil && iface.Name == "Distinct" && (iface.Origin == "std/structs" || iface.Origin == "")
+	return isStdType(iface, stdDistinctType)
 }
 
 // distinctInnerOf is the type a distinct type wraps, with its own type

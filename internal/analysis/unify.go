@@ -1469,10 +1469,7 @@ func isBoolVariantVsBool(a, b Type) bool {
 	if a != TypeTrue && a != TypeFalse {
 		return false
 	}
-	if bt, ok := b.(*EnumType); ok && bt.Name == "Bool" {
-		return true
-	}
-	return false
+	return isStdType(b, stdBoolType)
 }
 
 func isBoolVariantPair(a, b Type) bool {

@@ -312,11 +312,8 @@ corpus by default and every input under the variable
   its own matches the whole lowering: `TestObjectsLinkToTheSameProgram`,
   `TestFilesLowerOnTheirOwnAsInTheProgram`, `NOMI_OBJECTS_LINK=full`,
   `NOMI_LINK_OBJECTS` (`internal/expectation/objects_test.go`).
-- The shared stdlib's modules, encoded apart and linked by name, are the
-  std bundle's byte for byte, and every program irbuild.expect records
-  links through objects to its whole lowering's functions:
-  `TestStdObjects_LinkAsTheSharedLowering`,
-  `TestStdObjects_ProgramsLinkAsTheirWholeLowering`
+- Every program irbuild.expect records links through objects to its whole
+  lowering's functions: `TestStdObjects_ProgramsLinkAsTheirWholeLowering`
   (`internal/irbuild/stdobjects_test.go`).
 - A debug machine runs every program as a plain one does:
   `TestExpectation_ADebugMachineRunsEveryProgramAsAPlainOneDoes`,

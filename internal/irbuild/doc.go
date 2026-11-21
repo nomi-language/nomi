@@ -1128,19 +1128,27 @@
 // The shared stdlib lowering and the kept lowering of the listed modules
 // are the same in every process of one binary, so a process decodes them
 // from a std bundle (stdbundle.go, stdbundlelisted.go; stdbundle.go's file
-// comment describes the sections and the checks). The shared section is the
-// shared modules' IR as one ir image plus, per module, each `stdFunc`'s and
-// `stdOnce`'s outcome (lowered or not, refusal, default accessors,
-// IR body) and the unlowered table, recorded once every module is filed,
-// so each outcome is the whole stdlib's (filing another module's
-// declaration of one spelling may refuse it, `addOverload`).
+// comment describes the sections and the checks). Every std module is an
+// object there ([ir.EncodeObject]). The shared section holds, per module,
+// its object, each `stdFunc`'s and `stdOnce`'s outcome (lowered or not,
+// refusal, default accessors, IR body) and the unlowered table, recorded
+// once every module is filed, so each outcome is the whole stdlib's (filing
+// another module's declaration of one spelling may refuse it,
+// `addOverload`). An outcome names its IR body, accessors and cell by
+// linkage name (below). A process decodes the shared objects once, with one
+// [ir.Linker] (`stdObjects`), and the listed section's objects with a
+// linker over that one ([ir.NewLinkerOver]), so a listed module's call of a
+// shared one is to the shared module's symbol, and both reach a program as
+// the same decoded modules (Result.IRModules). A process that lowers the
+// stdlib encodes it as a bundle and runs on the bundle decoded, as every
+// later process does.
 //
-// Reading the bundle and decoding its shared section's IR and outcomes
-// needs no stdlib, so a caller about to check and lower a program starts
-// it on another goroutine (PrefetchStdBundle, which vmhost's lowering
-// calls) while the front end builds the stdlib's analysis, and the first
-// lowering takes the result (`takeStdBundleRead`). Restoring reads the
-// stdlib and runs on the lowering's goroutine.
+// Reading the bundle and decoding its shared section's objects and
+// outcomes needs no stdlib, so a caller about to check and lower a program
+// starts it on another goroutine (PrefetchStdBundle, which vmhost's
+// lowering calls) while the front end builds the stdlib's analysis, and the
+// first lowering takes the result (`takeStdBundleRead`). Restoring reads
+// the stdlib and runs on the lowering's goroutine.
 //
 // A process decodes the bundle once and restores a module when the shared
 // stdlib has built it (`stdlibIndex.withModules`, run by `stdlibLowering`
@@ -1149,11 +1157,9 @@
 // no body checked), restores its outcome (`restoreStdModule`), and files
 // every restored module again in the bundle's order into a new index, so a
 // gen holding the old one reads it unchanged. Filing part of the stdlib
-// marks no declaration the whole would not. The listed section names the
-// shared modules' symbols by linkage name and is decoded against the
-// process's shared lowering with an [ir.Linker] when a program first
-// reaches a listed module; two std instance modules defining one instance
-// keep one body.
+// marks no declaration the whole would not. The listed section is decoded
+// when a program first reaches a listed module; two std instance modules
+// defining one instance keep one body.
 //
 // A binary built with the `nomi_stdbundle` tag embeds a bundle that
 // internal/irbuild/stdbundlegen lowers from the same tree just before the

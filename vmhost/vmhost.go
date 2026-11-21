@@ -18,6 +18,7 @@ import (
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
+	"github.com/nomi-language/nomi/internal/progcache"
 	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/rt"
 	"github.com/nomi-language/nomi/vmrunner"
@@ -44,6 +45,11 @@ type Program struct {
 	// has no check at hand (one relinked from a record's kept lowering,
 	// checklowering_stored.go); appFieldNames reads them.
 	appTypes []*analysis.StructType
+	// recordTrees and recordFiles are what the records of a program
+	// relinked from them name (filerecord.go's relink), which its modules,
+	// the entry alone, do not: inputs answers them.
+	recordTrees []progcache.Tree
+	recordFiles []string
 	// sources are the texts of the program's in-memory files by module path,
 	// which a diagnostic quotes its source line from (a file on disk is read).
 	sources map[string]string

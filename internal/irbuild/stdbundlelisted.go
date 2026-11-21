@@ -4,19 +4,21 @@ package irbuild
 //
 // keptListedStd is the process's one lowering of every listed module
 // (programstdlink.go). A bundle's listed section holds it: the modules,
-// units first and then the std instances their bodies asked for, as one ir
-// image whose symbols name the shared modules' by linkage name, so it is
-// decoded against whichever shared lowering the process has (ir.Linker);
-// each instance module's needs; and the lowering's literal sites, refusals,
-// suppressions and refused synthesized impl blocks.
+// units first and then the std instances their bodies asked for, each an
+// object whose symbols name the shared modules' by linkage name, decoded
+// with a linker over the one the shared modules' objects were
+// (stdObjects.linkerOver); each instance module's needs; and the lowering's
+// literal sites, refusals, suppressions and refused synthesized impl blocks.
 //
-// The layout: bytes the image; uvarint the unit count; per instance module,
-// uvarint its needs' count and each name; uvarint the literal sites' count
-// and each site; the refusals; the suppressions; and the refused blocks, each
-// as its module's name and its index among the module's nodes. A literal
-// site's cell is written as its module's index and the cell's index in it,
-// its renderer as a function reference (stdbundle.go), and its check
-// declaration by its declaration name.
+// The layout: uvarint the module count and bytes each module's object;
+// uvarint the unit count; per instance module, uvarint its needs' count and
+// each name; uvarint the literal sites' count and each site; the refusals;
+// the suppressions; and the refused blocks, each as its module's name and
+// its index among the module's nodes. A literal site's cell, which only its
+// module names, is written as its module's index and the cell's index in
+// it, its renderer as its module's index plus one (0 for none) and its
+// index in that module's functions, and its check declaration by its
+// declaration name.
 
 import (
 	"fmt"
@@ -136,9 +138,14 @@ func encodeListedSection(k *listedStd, instNeeds [][]string) ([]byte, error) {
 		return nil, err
 	}
 	var bad []string
-	image, err := ir.EncodeImage(ir.Image{Modules: all.mods, Entry: -1}, ir.WithFileNames(stdImageName(&bad)))
-	if err != nil {
-		return nil, err
+	w := &bundleWriter{}
+	w.uv(uint64(len(all.mods)))
+	for _, m := range all.mods {
+		obj, err := ir.EncodeObject(m, ir.WithFileNames(stdImageName(&bad)))
+		if err != nil {
+			return nil, err
+		}
+		w.str(string(obj))
 	}
 	type at struct{ mod, i int }
 	funcAt := map[*ir.Func]at{}
@@ -152,8 +159,6 @@ func encodeListedSection(k *listedStd, instNeeds [][]string) ([]byte, error) {
 		}
 	}
 	file := stdImageName(&bad)
-	w := &bundleWriter{}
-	w.str(string(image))
 	w.uv(uint64(len(all.units)))
 	if len(instNeeds) != len(all.mods)-len(all.units) {
 		return nil, fmt.Errorf("%d instance modules and %d needs", len(all.mods)-len(all.units), len(instNeeds))
@@ -274,22 +279,28 @@ func decodeListedSection(framed []byte) (k *listedStd, err error) {
 	if err != nil {
 		return nil, err
 	}
-	l := ir.NewLinker()
-	if err := l.Add(stdlibLowering().sortedModules()...); err != nil {
+	shared := stdlibLowering().sortedModules()
+	l, err := stdBundleState.objects.linkerOver(shared)
+	if err != nil {
 		return nil, err
 	}
 	r := &bundleReader{b: data}
 	var badFile string
-	im, err := ir.DecodeImage(r.bytes(), ir.WithLinkedSymbols(l.Symbol), ir.WithDecodedFileNames(stdSourceName(&badFile)))
+	rename := ir.WithDecodedFileNames(stdSourceName(&badFile))
+	var mods []*ir.Module
+	for n := r.count(); n > 0 && r.err == nil; n-- {
+		obj := r.bytes()
+		if r.err != nil {
+			break
+		}
+		m, err := decodeObject(l, obj, rename)
+		if err != nil {
+			return nil, err
+		}
+		mods = append(mods, m)
+	}
 	if r.err != nil {
 		return nil, r.err
-	}
-	if err != nil {
-		return nil, err
-	}
-	mods := im.Modules
-	for _, m := range mods {
-		l.Define(m)
 	}
 	file := stdSourceName(&badFile)
 	ls := &linkedStd{mods: mods}

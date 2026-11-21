@@ -42,12 +42,12 @@ One engine runs every Nomi program: the VM, under `nomi run`, `nomi test`, the R
 
 `nomi run <file>` runs the file's top-level `fn main`, which need not be `pub`. A program whose functions a host calls (spec §7 *Exported Functions*) has no `main`, and is built with `nomi build --web` instead. For a file in a directory of its own, the project root is that directory, and every import resolves from it ([Project root discovery](#project-root-discovery)).
 
-```
+```tree
 my_project/
-  app.nomi           # declares fn main; `import math` works
-  math.nomi          # import path `math`
-  models/
-    user.nomi        # import path `models::user`
+├── app.nomi  # declares fn main; import math works
+├── math.nomi  # import path math
+└── models/
+    └── user.nomi  # import path models::user
 ```
 
 ```sh
@@ -568,14 +568,19 @@ run, so a command that reads one prints exactly what it would print
 otherwise. A program with Go bindings is not kept.
 
 A program is read again only while the files its build can read are as
-they were: its `.nomi` files and every other in its project and its
-dependencies, `nomi.toml` and the other `.toml` files (phrase catalogs),
-`go.mod` and `go.sum`, the files under a folder an `embed` pattern names, and
-any `nomi.toml`, `main.nomi` or `go.mod` above the project. Any change to
-them, or a new `nomi`, builds the program again; other files the project
-holds, such as what a run writes, change nothing. A file saved with the
-same text is not a change. The settings in `NOMI_` variables are part of
-what is kept, so a command with other settings builds again.
+they were: the `.nomi` files it loads, `nomi.toml` and the other `.toml`
+files (phrase catalogs) and `go.mod` and `go.sum` in its project and its
+dependencies, the files under a folder an `embed` pattern names, and any
+`nomi.toml`, `main.nomi` or `go.mod` above the project. A `.nomi` file the
+program does not load changes it only by being added or removed, since
+that can change what an import names. Any such change, or a new `nomi`,
+builds the program again, and after an edit to the `.nomi` files alone it
+checks and compiles only the files the edit reaches. An edit to another
+test file of the same project leaves a test file's program as it was kept.
+Other files the project holds, such as what a run writes, change nothing.
+A file saved with the same text is not a change. The settings in `NOMI_`
+variables are part of what is kept, so a command with other settings
+builds again.
 
 `std` holds the standard library's artifacts and `programs` the programs'.
 A program nothing has read for five days is removed by the next command
@@ -912,18 +917,18 @@ there are not tools, and neither is a file in an `internal/` directory
 there, which is where a tool's helpers go. Listing a tool in `entry_points`
 is allowed and changes nothing.
 
-```
+```tree
 my_project/
-  go.mod             # Go-side identity and dependencies (require, replace)
-  nomi.toml          # Nomi-side identity and entry points
-  main.nomi          # an entry: fn main and an optional fn boot
-  tools/
-    seed.nomi        # a tool, an entry run by nomi tool my_app seed
-  math.nomi          # library file (no fn main)
-  models/
-    user.nomi
-  internal/
-    impl.nomi        # reachable from anywhere in this module; blocked cross-module
+├── go.mod  # Go-side identity and dependencies
+├── nomi.toml  # Nomi-side identity and entry points
+├── main.nomi  # an entry: fn main and an optional fn boot
+├── tools/
+│   └── seed.nomi  # a tool, run by nomi tool my_app seed
+├── math.nomi  # a library file (no fn main)
+├── models/
+│   └── user.nomi
+└── internal/
+    └── impl.nomi  # usable only inside this module
 ```
 
 ```sh
