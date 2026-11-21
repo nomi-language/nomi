@@ -357,10 +357,12 @@
 // interface marked DefaultSelf; analysis.ReplaceTypeParams answers it as
 // SelfParam, so every record read at an instance (`checkerTypeArg`,
 // CalleeAt, OperatorUseAt, DisplayAt) puts the implementor in for either
-// form. `T.name(x)` with T bound to a declared type is planned from that
-// record (`stdKindQualCall`, `kindImplCall`), with the instance carried
-// beside the call when no operand is of it (`instCall`); with T bound to a
-// scalar, it is respelled as the scalar's call, which carries the same
+// form. `T.name(x)`, whose record's owner is a type parameter
+// (Qualifier QualTypeParam), is the call at the type the instance binds
+// it to (`stdKindQualCall`): at a declared type it is planned from that
+// record (`kindImplCall`), with the instance carried beside the call
+// when no operand is of it (`instCall`); at a scalar it is respelled as
+// the scalar's call, which carries the same
 // record and is answered the same way except where a machine route
 // renders the scalar itself (`scalarTextCall`). Under substVerify,
 // `verifyCalleeAt` holds a call a later route plans to the record at the
@@ -1984,7 +1986,7 @@
 // and FuzzLoweredProgramsRun (vmhost), TestDeclineSitesAreListed
 // (internal/declinesites), TestObjectsLinkToTheSameProgram and
 // TestFilesLowerOnTheirOwnAsInTheProgram (internal/expectation), and
-// TestStdBundle_DecodesToTheLowering (here).
+// TestStdBundle_DecodesToTheLowering and TestStdObjects_* (here).
 //
 // # Subtypes and validated types
 //
