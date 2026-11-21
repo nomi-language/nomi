@@ -233,7 +233,7 @@ type reachWalk struct {
 	late []*ir.Func
 	// lateRoots is each function the late phase took as a root (pushLate).
 	lateRoots map[*ir.Func]bool
-	found map[string]Unretained
+	found     map[string]Unretained
 	// keys marks every key body (keys.go) queued, which an instruction
 	// that may hash or compare a value whose type does not bound the
 	// declared types it holds reaches (keyOperands, heldTypes).
