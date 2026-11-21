@@ -16,23 +16,24 @@ import (
 	"strings"
 )
 
-// Know links in-memory modules as Add does, without dropping anything from
-// them: the modules are shared (a process's stdlib lowering), so a module
-// already defining a name is not checked for.
+// Know links in-memory modules: their linked symbols become the ones later
+// objects resolve to, and nothing is dropped from them, since they are
+// shared (a process's stdlib lowering). A name already linked keeps its
+// symbol.
 func (l *Linker) Know(mods ...*Module) {
 	for _, m := range mods {
 		for _, s := range ModuleSymbols(m) {
-			if s.link != "" && l.syms[s.link] == nil {
+			if s.link != "" && l.known(s.link) == nil {
 				l.syms[s.link] = s
 			}
 		}
 		for _, f := range m.funcs {
-			if s := f.sym; s != nil && s.link != "" && l.defined[s] == nil {
+			if s := f.sym; s != nil && s.link != "" && l.definer(s) == nil {
 				l.defined[s] = m
 			}
 		}
 		for _, c := range m.cells {
-			if s := c.sym; s != nil && s.link != "" && l.defined[s] == nil {
+			if s := c.sym; s != nil && s.link != "" && l.definer(s) == nil {
 				l.defined[s] = m
 			}
 		}
