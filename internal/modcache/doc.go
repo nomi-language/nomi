@@ -73,9 +73,8 @@
 // sibling modules at the project's versions and through its dir entries,
 // which `nomi add` and `nomi update` keep on one commit for lib/ modules. It
 // is an environment variable so the FFI wrapper the tool runs in reads the
-// same graph. TestLibRelease_ToolOfAModuleFromTheCache (cmd/nomi) runs
-// sqlkit's generator from the module cache on the prebuilt lib wrapper and
-// in one built with Go.
+// same graph. TestLibRelease_AProjectOfLibModulesNeedsNoGo (cmd/nomi) runs
+// sqlkit's generator from the module cache on a release `nomi` with no Go.
 //
 // # Errors name a nomi command
 //

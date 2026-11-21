@@ -153,65 +153,6 @@
 // or from the release (Runner; prebuilt.go's opening comment gives the
 // order and the same-commit check).
 //
-// # Prebuilt lib runners
-//
-// A release runs, tests and builds a project whose Go bindings all belong
-// to first-party lib/ modules without Go (libprebuilt.go says how). `go run
-// ./internal/ffirun/libgen` (GenerateLibMains, over libModules, which is
-// empty: no lib/ module binds Go) writes the wrapper and runner a project
-// of all of them would build into librunners/nomi-lib and
-// librunners/nomi-vm-lib. librunners/ is a nested module requiring the
-// compiler and those modules by directory, with its generated sources
-// committed. They name each declaring file by module path plus path in it
-// (github.com/nomi-language/nomi/lib/<module>/<file>.nomi),
-// never the generating machine's, and the wrapper's entry-scoped keys match
-// a module cache target by that suffix once each @version is dropped (the
-// template's Relocated blocks, nomiWithoutVersions). TestLibModules
-// (cmd/nomi) fails while they are stale: rerun libgen after changing a lib/
-// module's `go` bindings or the wrapper template.
-//
-// scripts/release.sh builds both from librunners/ (nomi-lib with the std
-// bundle) for the five native platforms, and nomi-vm-lib alone for js/wasm,
-// into nomi_<version>_<goos>_<goarch>_lib.tar.gz, and stamps `nomi` with
-// LibVersion, the pseudo-version of the release's commit. Prepare serves a
-// program from nomi-lib instead of a generated wrapper when every binding's
-// declaring file is in a libModules module whose cache directory is at
-// LibVersion (libBindingsMiss), skipping validation, which ran at
-// generation. nomi-lib is looked up beside `nomi`, then in the release
-// download cache, then downloaded from the lib archive (findLibWrapper,
-// gated by AllowLibDownload, which only the CLI calls). ProjectRunner finds
-// nomi-vm-lib the same way for a native or js/wasm target (Variant.Lib).
-// Each must carry `nomi`'s VCS stamp, as nomi-vm must (prebuilt.go).
-// Anything else takes the generated-wrapper path, where a missing toolchain
-// or compiler source names the first binding that could not be served
-// (needsGoError, from the libMiss Prepare recorded): a project's own
-// binding, a lib/ module at another version (with `nomi update`), one
-// replaced with a directory, or a target or variant no lib runner ships
-// for.
-//
-// The decisions:
-//
-//   - A separate archive, since the lib runners would double every
-//     download for users who need neither (the sizes are in
-//     libprebuilt.go). A pure-Nomi program still gets the plain nomi-vm.
-//   - No nomi_nonet lib runner and no wasip1 lib runner or reactor. A
-//     wasip1 build of a lib/ project falls back to a project runner built
-//     with Go. No std/compiler variant either, as for the plain runner.
-//   - A source build generates its own wrapper: LibVersion is empty for
-//     every build release.sh does not make.
-//   - A release `nomi` keeps lib/ modules at LibVersion: `nomi add` of a
-//     lib/ module with no version takes it, and `nomi update` moves every
-//     lib/ module to it (modfetch.Options.LibVersion); @latest takes the
-//     latest commit.
-//
-// TestLibRelease_* (cmd/nomi/lib_release_test.go) builds `nomi` with both
-// stamps and nomi-lib and nomi-vm-lib once per test process, serves the
-// lib/ modules from a file proxy at two versions, runs, tests, checks and
-// builds a project of sqlite, sqlkit, migrate, markdown and image with no
-// `go` on PATH and an empty toolchain cache, downloads the lib archive from
-// a local release, and checks the refusals of a project binding its own
-// package and of one at the other version.
-//
 // # Programs of a dependency's tool
 //
 // A dependency's tool (`nomi tool sqlkit generate`) runs in a wrapper built

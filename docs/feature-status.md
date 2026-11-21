@@ -177,7 +177,7 @@ Not yet implemented:
 - Every build carries the files the program's `embed` declarations name, in its image.
 - `--no-vm` writes a `.nomic` compiled program, which needs no Go toolchain. `nomi build-vm` (`--compiler`, `--reactor`) writes a runner for `.nomic` files.
 - A file starting with `#!` runs as a script, with or without the `.nomi` extension.
-- Releases ship archives for five platforms, runner archives for `js/wasm` and `wasip1/wasm`, a lib archive per native platform and `js/wasm` with the first-party lib/ modules' Go prebuilt, and a checksum manifest ([install.md](install.md)).
+- Releases ship archives for five platforms, runner archives for `js/wasm` and `wasip1/wasm`, and a checksum manifest ([install.md](install.md)).
 
 ## Go FFI and embedding
 
