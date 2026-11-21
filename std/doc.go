@@ -15,14 +15,14 @@
 // compiler's module requires can back (std/fs, std/sql's vocabulary,
 // std/http over net/http, std/toml over BurntSushi/toml, std/passwords'
 // Argon2id, scrypt and bcrypt over golang.org/x/crypto). lib/ holds
-// first-party modules that need third-party Go code or are opinionated
-// layers over std: lib/sql/sqlite over modernc.org/sqlite, lib/image over
-// golang.org/x/image, and lib/markdown (CommonMark with GitHub's
-// extensions), lib/sql/postgres (the Postgres driver, over std::net and
-// std::tls), lib/sql/migrate (the migration runner sqlkit's `migrate`
-// calls), lib/sql/sqlkit, lib/jobs/postgres and lib/storage/s3, which are
-// Nomi alone over std and the drivers. A lib module with Go code documents
-// it in its `goside` package.
+// first-party modules that carry an engine of their own or are
+// opinionated layers over std: lib/sql/sqlite (SQLite) and lib/image
+// (C image codecs), each compiled to WebAssembly in the module and run by
+// std::wasm, and lib/markdown (CommonMark with GitHub's extensions),
+// lib/sql/postgres (the Postgres driver, over std::net and std::tls),
+// lib/sql/migrate (the migration runner sqlkit's `migrate` calls),
+// lib/sql/sqlkit, lib/jobs/postgres and lib/storage/s3, which are Nomi
+// alone over std and the drivers. No lib module binds Go.
 //
 // Each lib module is its own module with its own go.mod and nomi.toml,
 // nested in this repository, so the compiler's module excludes it and its
@@ -38,18 +38,12 @@
 // from the proxy into a fresh project and runs sqlite.
 //
 // TestLibModules in cmd/nomi runs their Nomi tests, the shop example's
-// generated-code check and the sqlite driver's Go tests, and checks that
-// librunners/ is what `go run ./internal/ffirun/libgen` generates and vets
-// it (internal/ffirun package doc, "Prebuilt lib runners"). It first runs
-// `go mod download` in sqlkit, which needs the network when the Go module
-// cache lacks modernc.org/sqlite. Its postgres runs skip without `initdb`
-// and `postgres` on PATH and on Windows. CI's lib job vets and tests their
-// Go side. By hand:
-//
-//	go test -C lib/sql/sqlite ./...
-//
-// and `go vet` the same way in each lib module. The tour links a lib
-// module's browser build through a workspace (internal/tourgo package doc).
+// generated-code check and `nomi effects --check` on each, and checks
+// that librunners/ is what `go run ./internal/ffirun/libgen` generates and
+// vets it (internal/ffirun package doc, "Prebuilt lib runners"). Its
+// postgres runs skip without `initdb` and `postgres` on PATH and on
+// Windows. The tour links a lib module's browser build through a
+// workspace (internal/tourgo package doc).
 //
 // # Why std uses host rather than go
 //

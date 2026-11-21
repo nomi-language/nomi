@@ -17,14 +17,12 @@ import (
 // sqlkit, on the Postgres jobs queue and its notify example, on the S3
 // storage backend and its MinIO project (skipped without `minio` on PATH),
 // `nomi tool sqlkit generate --check` and `nomi test .` in the shop
-// example, image's Go tests (`go test ./...` in its own Go module), and
-// `nomi effects --check` on every module, which holds its tables to what
-// its public functions and its tests have.
+// example, `nomi test` on image, and `nomi effects --check` on every
+// module, which holds its tables to what its public functions and its
+// tests have.
 // Each is its own module with its own go.mod, which root `go test ./...`
-// does not reach. image requires golang.org/x/image, which the compiler's
-// module does not: `go mod download` in lib/image puts it in the Go module
-// cache first, from the network when the cache lacks it. The other modules
-// are Nomi alone. The postgres, migrate and jobs runs skip where
+// does not reach. They are Nomi alone, sqlite and image with their engines
+// as WebAssembly. The postgres, migrate and jobs runs skip where
 // postgres.scratch() cannot start a server. Every case must pass.
 func TestLibModules(t *testing.T) {
 	if testing.Short() {
@@ -125,22 +123,8 @@ func TestLibModules(t *testing.T) {
 	t.Run("markdown", func(t *testing.T) {
 		passes(t, root, "test", filepath.Join("lib", "markdown"))
 	})
-	imageDir := filepath.Join(root, "lib", "image")
 	t.Run("image", func(t *testing.T) {
-		download := exec.Command("go", "mod", "download")
-		download.Dir = imageDir
-		if out, err := download.CombinedOutput(); err != nil {
-			t.Fatalf("go mod download in lib/image: %v\n%s", err, out)
-		}
 		passes(t, root, "test", filepath.Join("lib", "image"))
-	})
-	t.Run("image's Go tests", func(t *testing.T) {
-		cmd := exec.Command("go", "test", "-count=1", "./...")
-		cmd.Dir = imageDir
-		cmd.Env = os.Environ()
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("go test ./... in lib/image: %v\n%s", err, out)
-		}
 	})
 	// The postgres driver's tests run on postgres.scratch()'s throwaway
 	// server, which needs initdb and postgres on PATH and a POSIX shell.

@@ -403,11 +403,7 @@ func Instantiate(fr *rt.Frame, h rt.WasmModule, modules, names *rt.List[string],
 			inst.stopping[i] = answer
 		}
 	}
-	bytes, ok := limit.Int64()
-	if !ok || bytes < 0 {
-		bytes = math.MaxInt64
-	}
-	inst.limit = uint64(min(bytes/pageSize, 65536)) * pageSize
+	inst.limit = pagesOf(limit)
 	if fail := inst.instantiate(fr); fail != nil {
 		return rt.Err[rt.WasmInstance](fail)
 	}
@@ -696,19 +692,29 @@ func MemorySize(h rt.WasmMemory) rt.Result[int64, *rt.List[string]] {
 // --- run ------------------------------------------------------------------
 
 // DefaultLimit is the memory limit of an instance whose program names
-// none, and of `wasm.run`'s: 256 MiB.
+// none: 256 MiB.
 const DefaultLimit = 256 << 20
 
+// pagesOf is a memory limit of limit bytes, in whole pages: at most the
+// 65536 pages a 32-bit memory addresses, and that for a limit past Int64.
+func pagesOf(limit rt.Int) uint64 {
+	bytes, ok := limit.Int64()
+	if !ok || bytes < 0 {
+		bytes = math.MaxInt64
+	}
+	return uint64(min(bytes/pageSize, 65536)) * pageSize
+}
+
 // Run is `wasm.run`: the export name called once, by convention, in a
-// fresh instance of m with no imports and the default memory limit. The
-// instance is dropped after.
-func Run(h rt.WasmModule, name string, input rt.Bytes) rt.Result[rt.Bytes, *rt.List[string]] {
+// fresh instance of m with no imports and its memory limited to limit
+// bytes. The instance is dropped after.
+func Run(h rt.WasmModule, name string, input rt.Bytes, limit rt.Int) rt.Result[rt.Bytes, *rt.List[string]] {
 	m := moduleOf(h)
 	if len(m.info.imports) > 0 {
 		imp := m.info.imports[0]
 		return rt.Err[rt.Bytes](failure("missing_import", imp.module, imp.name))
 	}
-	inst := &instance{module: m, limit: DefaultLimit, exports: map[string]*export{}}
+	inst := &instance{module: m, limit: pagesOf(limit), exports: map[string]*export{}}
 	if fail := inst.instantiate(nil); fail != nil {
 		return rt.Err[rt.Bytes](fail)
 	}
