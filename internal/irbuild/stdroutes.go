@@ -286,19 +286,36 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 // builder wrote, resolved in this file's scope.
 func (bl *irScalarBuilder) qualRoute(t *ast.Call, ti *ast.TypeIdent, method string) (stdRoute, stdQualKey) {
 	g := bl.g
+	if !g.isUnchecked(t) {
+		return g.recordedQualRoute(t, method)
+	}
+	if _, local := g.blockLocalNamed(ti.Name); local {
+		return 0, stdQualKey{}
+	}
+	fa := g.srcFA()
+	return stdQualRouteOf(fa.QualifierOfSymbol(resolvedTypeSymbol(fa, ti.Name)), method)
+}
+
+// recordedQualRoute is qualRoute for a call the checker checked, which
+// needs no spelling of its owner: the route of what the call's record says
+// it is qualified with, a type parameter the instance binds to a scalar
+// being that scalar's std type. A call written `Iter.loop(...)` and a bare
+// `loop(...)` a selective import names, whose record names std's
+// Iter.loop, both route as routeIterLoop.
+func (g *gen) recordedQualRoute(t *ast.Call, method string) (stdRoute, stdQualKey) {
 	owner := g.routeCallee(t).RouteOwner()
 	if owner.Kind == analysis.QualTypeParam && owner.Param != nil {
 		if k, bound := g.genericSubstKind(owner.Param.Name); bound && irScalarLeafKind(k) {
 			owner = g.kindQualifier(k)
 		}
 	}
-	if g.isUnchecked(t) {
-		if _, local := g.blockLocalNamed(ti.Name); local {
-			return 0, stdQualKey{}
-		}
-		fa := g.srcFA()
-		owner = fa.QualifierOfSymbol(resolvedTypeSymbol(fa, ti.Name))
-	}
+	return stdQualRouteOf(owner, method)
+}
+
+// stdQualRouteOf is the entry of stdQualRoutes for method of the std type
+// or interface owner, else owner's entry with no method, or 0. The key
+// answered names the method either way.
+func stdQualRouteOf(owner analysis.Qualifier, method string) (stdRoute, stdQualKey) {
 	if owner.Std.IsZero() {
 		return 0, stdQualKey{}
 	}

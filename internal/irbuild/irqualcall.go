@@ -395,9 +395,10 @@ func (bl *irScalarBuilder) qualCall(t *ast.Call, fa *ast.FieldAccess) (ir.Temp, 
 	if bl.recording > 0 {
 		// Inside an assertion subject the call's rows are recorded after the
 		// call (recordedQualCall).
-		if ti, isType := fa.Object.(*ast.TypeIdent); isType && ti.Name == "Iter" && fa.Field != nil && fa.Field.Name == "loop" {
-			// The callback is inlined and records nothing; the loop's
-			// answer is the row its enclosing operand records.
+		if route, _ := bl.g.recordedQualRoute(t, fa.Field.Name); route == routeIterLoop {
+			// `Iter.loop(...)`, as its record names it: the callback is
+			// inlined and records nothing; the loop's answer is the row its
+			// enclosing operand records.
 			return bl.iterLoop(t)
 		}
 		return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) { return bl.qualCallLowered(t, fa) })
