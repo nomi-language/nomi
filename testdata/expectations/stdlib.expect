@@ -278,18 +278,18 @@ T
 C channels
 E 0
 N 11
-H 21d9ffb6fac137e8e3fd45a86a499eaa535a45b926280f5fe32131b55c67fe5b
-T ok <root>/std/channels.nomi :: impl / buffered //! test lines 106-108
-T ok <root>/std/channels.nomi :: impl / unbuffered //! test lines 120-129
-T ok <root>/std/channels.nomi :: impl / select //! test lines 157-165
-T ok <root>/std/channels.nomi :: impl / send //! test lines 177-178
-T ok <root>/std/channels.nomi :: impl / close //! test lines 186-190
-T ok <root>/std/channels.nomi :: impl / close_on_drain //! test lines 200-204
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 215-217
-T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 230-233
-T ok <root>/std/channels.nomi :: impl / receive //! test lines 249-251
-T ok <root>/std/channels.nomi :: impl / send //! test lines 258-261
-T ok <root>/std/channels.nomi :: impl / after //! test lines 273-280
+H 15c76b67d9c033b9b7dfff4e2a50fb7d54af1888767b8ab92a4dad4ca19b3acd
+T ok <root>/std/channels.nomi :: impl / buffered //! test lines 107-109
+T ok <root>/std/channels.nomi :: impl / unbuffered //! test lines 121-130
+T ok <root>/std/channels.nomi :: impl / select //! test lines 158-166
+T ok <root>/std/channels.nomi :: impl / send //! test lines 178-179
+T ok <root>/std/channels.nomi :: impl / close //! test lines 187-191
+T ok <root>/std/channels.nomi :: impl / close_on_drain //! test lines 201-205
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 224-226
+T ok <root>/std/channels.nomi :: impl / receive_within //! test lines 239-242
+T ok <root>/std/channels.nomi :: impl / receive //! test lines 266-268
+T ok <root>/std/channels.nomi :: impl / send //! test lines 275-278
+T ok <root>/std/channels.nomi :: impl / after //! test lines 290-297
 T test result: ok. 11 passed, 0 failed
 T
 C code_points
@@ -1608,12 +1608,12 @@ T
 C tasks
 E 0
 N 5
-H e9e92589571c0de18905d27515d70eb6248da210684992a8f45d8df5372d06f8
-T ok <root>/std/tasks.nomi :: impl / spawn //! test lines 58-63
-T ok <root>/std/tasks.nomi :: impl / await //! test lines 76-81
-T ok <root>/std/tasks.nomi :: impl / spawn_all //! test lines 96-102
-T ok <root>/std/tasks.nomi :: impl / await_all //! test lines 121-127
-T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 137-156
+H 86139abeeb0aa73ef93033524e220d7c437cf75bc2eedac75addf985ca32cb2b
+T ok <root>/std/tasks.nomi :: impl / spawn //! test lines 59-64
+T ok <root>/std/tasks.nomi :: impl / await //! test lines 77-82
+T ok <root>/std/tasks.nomi :: impl / spawn_all //! test lines 97-103
+T ok <root>/std/tasks.nomi :: impl / await_all //! test lines 122-128
+T ok <root>/std/tasks.nomi :: impl / outcome //! test lines 138-157
 T test result: ok. 5 passed, 0 failed
 T
 C testing

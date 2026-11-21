@@ -147,9 +147,13 @@ func EncodeObject(m *Module, opts ...EncodeOption) ([]byte, error) {
 
 // funcText is f's encoding on its own, with the name and linkage name of
 // every symbol it writes, in the order it writes them: two functions with
-// equal texts are the same code over the same declarations.
-func funcText(f *Func) []byte {
+// equal texts are the same code over the same declarations. opts change how
+// it is written (withoutPositions).
+func funcText(f *Func, opts ...EncodeOption) []byte {
 	e := newEncoder()
+	for _, o := range opts {
+		o(e)
+	}
 	e.fn(f)
 	e.drain()
 	var b bytes.Buffer
@@ -158,6 +162,10 @@ func funcText(f *Func) []byte {
 		b.WriteByte(0)
 	}
 	for _, s := range e.symL {
+		if e.unnamed[s] {
+			b.WriteString("\x00\x00")
+			continue
+		}
 		b.WriteString(s.name + "\x00" + s.link + "\x00")
 	}
 	for _, s := range e.strL {

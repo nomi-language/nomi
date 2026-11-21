@@ -485,9 +485,11 @@
 // Float's, Decimal's and String's operators, Bool's derived impls) or by
 // shape (the Equatable of Unit, Byte, Bytes, Dynamic and the
 // collections, and std's Debug of the scalars, the collections, Dynamic,
-// Context, Maybe, Result and Unit, which the machine renders), and a
+// Context, Maybe, Result, Outcome, Failure, Fragment, Unit, a Channel,
+// its halves, an Arm and a Task, which the machine renders), and a
 // derived impl by its interface and the form of its type (an enum's, a
-// marker's or a distinct's Equatable, a marker's Debug, by shape).
+// marker's or a distinct's Equatable, a marker's Debug and the Debug of a
+// distinct over one scalar, by shape).
 // List's `+` is native too: its impl calls `List.concat`, whose host
 // operation `arithmetic` lowers. `machineRouteOf` reads it for an
 // operator's record, by the identity of the impl in the parse of std the
@@ -624,18 +626,24 @@
 // synthesized and not opaque as rt's structural `Meters(1)`
 // (`distinctDebugStructural`). A part whose record names an impl the
 // machine renders (`machineImpls`: a scalar's, a collection's, Maybe's,
-// Result's, Unit's, a marker's, Dynamic's and Context's) names no body
+// Result's, Outcome's, Failure's, Fragment's, Unit's, a marker's, a
+// distinct's over one scalar, Dynamic's, Context's, a channel's, an arm's
+// and a task's) names no body
 // of its own, and only its parts are walked (`debugByMachine`).
+// A `dbg` reads the record the checker made of it, the Debug use at its
+// operand's type (analysis.FileAnalysis.Operators), and renders by a row,
+// calls the impl, or renders by shape as that record says (`dbgRender`).
 // `Debug.inspect(x)` reads its own record the same way first
 // (`synthDebugRender`): where the impl it names has a row, rt renders
 // the value by its shape, and where it has none (a struct's, an enum's,
-// a distinct's over a value, an opaque type's, std's Debug of its other
+// a distinct's over a tuple or another composite, an opaque type's, std's Debug of its other
 // types) the body is called or named by the arms after, which choose by
 // kind. The universal Debug of a type declared in a body is written and
-// checked in its block (analysis.FileBodies.BlockDebug), where no impl
-// block holds it, so its record answers structurally and the body is
-// called, found by the type's kind, as the body of a part with no
-// checker type is. Two arms name a set of bodies no
+// checked in its block (analysis.FileBodies.BlockDebug), and its record
+// names that body as a module-level type's names its block; where the
+// record cannot read the block (a file lowered from its interface) it
+// answers structurally and the body is found by the type's kind, as the
+// body of a part with no checker type is. Two arms name a set of bodies no
 // single record answers: a part held as an interface value, which renders
 // through every implementor's body (`existentialDebugImpls`, an index
 // query over the program's impls and boxes), and an `Iter<T>` part, which

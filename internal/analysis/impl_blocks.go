@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/nomi-language/nomi/internal/ast"
 )
@@ -25,7 +26,7 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs 
 		return blocks[0].Block
 	}
 	if len(blocks) == 0 {
-		return nil
+		return fa.blockImplOf(t, iface)
 	}
 	var found *ast.ImplBlock
 	for _, cand := range fa.implCandidates(t, iface, origin) {
@@ -45,6 +46,43 @@ func (fa *FileAnalysis) implBlockFor(recv Type, iface, origin string, ifaceArgs 
 		}
 	}
 	return found
+}
+
+// blockImplOf is the impl block of the interface iface the front end wrote
+// for t, a type declared in a body, in that body: its universal Debug
+// (FileBodies.BlockDebug), the one impl such a type has, since no impl
+// block can name it. It is read in the file that declares t, whose origin
+// t's body origin names (BodyOrigin). Nil for a module-level type and for
+// any other interface.
+func (fa *FileAnalysis) blockImplOf(t Type, iface string) *ast.ImplBlock {
+	origin, ok := nominalOrigin(t)
+	if !ok || fa == nil {
+		return nil
+	}
+	file, body := bodyOriginFile(origin)
+	if !body {
+		return nil
+	}
+	home := fa
+	if declaredOrigin(fa) != file {
+		p := fa.Program()
+		if p == nil {
+			return nil
+		}
+		if home = p.File(file); home == nil && file == p.entryOrigin() {
+			home = p.File("")
+		}
+		if home == nil {
+			return nil
+		}
+	}
+	for decl, impl := range home.BlockDebug {
+		line, col := declPos(decl)
+		if impl != nil && BodyOrigin(file, line, col) == origin && TypeExprBaseName(impl.Interface) == iface {
+			return impl
+		}
+	}
+	return nil
 }
 
 // writtenOverSynthesized is blocks with the synthesized ones left out when
@@ -162,9 +200,12 @@ func (fa *FileAnalysis) ownImpl(impl *OperatorImpl, t Type) bool {
 // block that declares it is one of the blocks of the interface iface
 // (declared by the file of origin, any of the name for OriginUnresolved)
 // whose receiver is t's declaration (implBlocksOf), so not another
-// module's type of t's name, nor, for a type declared inside a body, any
-// type's.
+// module's type of t's name, or, for a type declared inside a body, the
+// one its block holds (blockImplOf).
 func (fa *FileAnalysis) implOfOwnType(m ast.ImplMethodDecl, iface, origin string, t Type) bool {
+	if b := fa.blockImplOf(t, iface); b != nil && slices.Contains(b.Items, ast.Node(m)) {
+		return true
+	}
 	held := fa.implBlockHolding(m)
 	if held == nil {
 		return false

@@ -188,8 +188,12 @@
 // two modules name with no linkage name, and two symbols sharing one with
 // different code.
 // [Parts] encodes each function and cell of a module on its own, so two
-// lowerings of one module compare part by part. link.go's file comment
-// has the rules. TestLink_* hold the linker's rules, and
+// lowerings of one module compare part by part. [BodySum] is one
+// function's sum by the same encoder with no source position, no line a
+// field holds, no debug information and no local's name, so code that
+// only moved sums as it did: what `nomi test` fingerprints a case's code by
+// (vmhost package doc, "Stored passes"). link.go's file comment has the
+// rules. TestLink_* hold the linker's rules, and
 // internal/expectation's TestObjectsLinkToTheSameProgram runs every
 // recorded program linked through objects.
 package ir

@@ -1587,7 +1587,11 @@ func irContainerBaseName(k kind) string {
 // irOwnOperationFamily reports a std owner whose qualified calls the
 // builder routes through a family arm of its own (iterCall, rangeCall, the
 // container plans, the prelude special cases), which a generic instance
-// must not preempt.
+// must not preempt. The channel and task owners are not among them: `call`
+// sends their functions to their arms by the record's identity before any
+// qualified-call route (stdIntrinsicOwners, intrinsicArm), and an impl's
+// function of theirs (`Sender.inspect`, std's Debug of a Sender) is no
+// arm's and is instantiated as any generic std member is.
 func irOwnOperationFamily(owner analysis.StdType, method string) bool {
 	switch owner {
 	case stdIterType:
@@ -1595,10 +1599,6 @@ func irOwnOperationFamily(owner analysis.StdType, method string) bool {
 		_, own := irIterOwnArity(method)
 		return own || method == "from" || method == "iterate" || method == "repeat" || method == "loop"
 	case stdRangeType, stdMapType, stdListType, stdVectorType, stdSetType, stdStructType,
-		analysis.StdType{Module: "std/channels", Name: "Channel"},
-		analysis.StdType{Module: "std/channels", Name: "Sender"},
-		analysis.StdType{Module: "std/channels", Name: "Receiver"},
-		analysis.StdType{Module: "std/tasks", Name: "Task"},
 		analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}:
 		return true
 	case stdResultType:
