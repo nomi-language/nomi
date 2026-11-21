@@ -110,8 +110,8 @@ dbg line 12: age_of("Cy") = "no age for Cy"
 <p><code>nomi build</code> writes one executable that needs nothing installed, for your platform or another.</p>
 </div>
 <div class="nomi-home-feature">
-<h3>Native code as WebAssembly</h3>
-<p>A library can carry an engine written in C or Rust as WebAssembly and run it through <a href="/reference/wasm/">std::wasm</a>, as the SQLite driver does.</p>
+<h3>Effects you can check</h3>
+<p>The compiler knows which functions only compute. <code>nomi.toml</code> lists what your code and each dependency may reach, such as files or the network, and <a href="/modules-and-imports/#the-effects-a-project-may-have">anything else is a compile error</a>.</p>
 </div>
 </div>
 
