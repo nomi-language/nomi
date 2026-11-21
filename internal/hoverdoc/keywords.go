@@ -260,12 +260,6 @@ var keywordDocs = []keywordDoc{
 	{word: "embeds", form: "enum Name\n    embeds Type\nend",
 		text: "Makes a struct or distinct type, declared on its own, a variant of this enum. A value of the embedded type is accepted wherever the enum is expected.",
 		link: "/structs-enums-distinct/#embedding-existing-types"},
-	{word: "go", form: "host fn name(params) -> Result",
-		text: "`go` starts nothing: Nomi source binds no Go code. A Go program that embeds Nomi implements a plain `host fn` from its host table.",
-		link: "/spec/host-declarations/#host-declarations"},
-	{word: "gopkg", form: "host fn name(params) -> Result",
-		text: "`gopkg` starts nothing: Nomi source binds no Go code. A Go program that embeds Nomi implements a plain `host fn` from its host table.",
-		link: "/spec/host-declarations/#host-declarations"},
 	{word: "group", form: "group \"name\"\n    ...\nend",
 		text: "Holds tests that share a `clock`, a `boot` or a `setup`. Each test still starts fresh.",
 		link: "/testing/#groups-and-setup", existing: typedKeyword},
@@ -677,9 +671,6 @@ func (k *keywordSite) context() (context, extra string, isKeyword bool) {
 			}
 			return 0, 0
 		})
-	case "go", "gopkg":
-		// Words of no declaration a parsed file can hold (spec §19).
-		return "", "", false
 	case "concurrent":
 		return "", "", k.declaredAt(func(n ast.Node) (int, int) {
 			if d, ok := n.(*ast.ConcurrentBlock); ok {
