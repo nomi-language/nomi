@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"github.com/nomi-language/nomi/internal/expectation"
 	"hash/fnv"
 	"io/fs"
 	"math/rand"
@@ -344,8 +345,10 @@ type cacheRun struct {
 	report []string
 }
 
+// String is the run as two runs are compared: a supervisor's retry delay is
+// drawn at random, so it reads as the expectation records read it.
 func (r cacheRun) String() string {
-	return fmt.Sprintf("exit %d\nstdout:\n%s\nstderr:\n%s", r.exit, r.stdout, r.stderr)
+	return expectation.Normalize(fmt.Sprintf("exit %d\nstdout:\n%s\nstderr:\n%s", r.exit, r.stdout, r.stderr), "")
 }
 
 // read reports whether the command read a kept program.
