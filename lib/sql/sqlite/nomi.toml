@@ -1,2 +1,13 @@
 [module]
 name = "sqlite"
+
+# What the driver's code reaches: its engine is a WebAssembly instance
+# (std::wasm), its file layer std::fs, the clock, entropy and sleep, and a
+# connection's turns are channels. An in-memory database reaches the same
+# code.
+[effects.self]
+std = ["std::channels", "std::fs", "std::instant", "std::random", "std::timer", "std::wasm"]
+std_in_tests = ["std::process", "std::sql::testing", "std::tasks"]
+
+[effects.deps]
+std = []

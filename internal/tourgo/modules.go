@@ -111,8 +111,8 @@ func Imported(src string) []string {
 // binary does not link: every one outside the browser, unless the binary
 // is built with the nomi_tourmodules tag in the GoWork workspace. The tour
 // recorder and the VM harness leave such a block to the staged wasm, which
-// TestTourWasm runs under Node with SQLite's WebAssembly build; the
-// doctests run it in a test binary built with the tag.
+// TestTourWasm runs under Node; the doctests run it in a test binary built
+// with the tag.
 func Unlinked(src string) []string {
 	_, used := importedBy(src)
 	var out []string

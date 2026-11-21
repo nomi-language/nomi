@@ -280,17 +280,18 @@ self: github.com/nomi-language/nomi/lib/sql/examples/shop
   go_in_tests    false
 
 deps
-  std            (none)
-  std_in_tests   std::fs
-  go             github.com/nomi-language/nomi/lib/sql/sqlite
+  std            std::channels, std::fs, std::instant, std::random, std::timer,
+                 std::wasm
+  std_in_tests   (none)
+  go             (none)
   go_in_tests    (none)
   modules
     github.com/nomi-language/nomi/lib/sql/migrate
       no effects
     github.com/nomi-language/nomi/lib/sql/sqlite
-      binds Go
+      std::channels, std::fs, std::instant, std::random, std::timer, std::wasm
     github.com/nomi-language/nomi/lib/sql/sqlkit
-      std::fs (tests only)
+      std::channels (tests only), std::fs (tests only)
 
 nomi.toml has no [effects.self] or [effects.deps] table; nomi effects --write writes these
 ```
@@ -1869,7 +1870,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
 - Standard input is a string, served and then ended; an async function, asked for one line at a time, with `null` ending the input; or absent, so `io.read_line` returns `Ok(None)` at once.
 - The environment holds what `env` gives plus `NOMI_COLOR=never`, unless `env` sets it, so diagnostics carry no colour codes. Nothing comes from the page's URL or cookies. Arguments and environment together must fit in the 8 KB Go's loader reserves for them.
 
-`setup` (of `run` and `load`) is a module URL, resolved as `url` is, for what a program's Go bindings need from JavaScript before it starts. The module is imported where the program runs, in its worker or on the page for `worker: false`, and its default export is called and awaited before the program's first instruction. A setup that throws or rejects ends the run with exit code 2 and a `fatal` naming the module. The sqlite driver's browser build is one user: it calls SQLite's WebAssembly build through `globalThis.sqlite3`, which its setup module sets with `globalThis.sqlite3 = await sqlite3InitModule()`.
+`setup` (of `run` and `load`) is a module URL, resolved as `url` is, for what a program's Go bindings need from JavaScript before it starts. The module is imported where the program runs, in its worker or on the page for `worker: false`, and its default export is called and awaited before the program's first instruction. A setup that throws or rejects ends the run with exit code 2 and a `fatal` naming the module.
 
 The exit code is `nomi run`'s: 0, an `Exit`'s code (spec §15 *Entry callbacks*), or 1 for a `main` returning any other `Err`, a trap or a failed assertion. When the Go runtime stops (an allocation past the 1 GiB cap, a deadlock), the run resolves with exit code 2 and Go's own line, such as `fatal error: out of memory`, as `fatal`.
 
@@ -2185,7 +2186,7 @@ once.
 
 A program with `gopkg` bindings needs a Go toolchain, unless every binding is a first-party `lib/` module's (the SQLite driver, image) and the `nomi` is a release. Pure-Nomi programs and tests need none.
 
-- A release carries the `lib/` modules' Go side prebuilt, at the commit it was cut at: `nomi-lib`, which `nomi run`, `nomi test` and `nomi check` run such a program in, and `nomi-vm-lib`, which `nomi build` appends it to, for each native platform and `js/wasm`. They ship in a lib archive per platform beside the main one, which `nomi` downloads from its release the first time it needs it unless it is unpacked beside `nomi`, and they must come from the same commit as `nomi`. `nomi add` takes a `lib/` module at that commit, and `nomi update` moves every `lib/` module to it. A project that also has a binding of its own, or a `lib/` module at another commit, builds a wrapper with Go as below; with no Go, the error names the binding or the version, and for a version, that `nomi update` aligns it. `wasip1/wasm` has no prebuilt `lib/` runner, since modernc.org/sqlite does not build for it.
+- A release carries the `lib/` modules' Go side prebuilt, at the commit it was cut at: `nomi-lib`, which `nomi run`, `nomi test` and `nomi check` run such a program in, and `nomi-vm-lib`, which `nomi build` appends it to, for each native platform and `js/wasm`. They ship in a lib archive per platform beside the main one, which `nomi` downloads from its release the first time it needs it unless it is unpacked beside `nomi`, and they must come from the same commit as `nomi`. `nomi add` takes a `lib/` module at that commit, and `nomi update` moves every `lib/` module to it. A project that also has a binding of its own, or a `lib/` module at another commit, builds a wrapper with Go as below; with no Go, the error names the binding or the version, and for a version, that `nomi update` aligns it. `wasip1/wasm` has no prebuilt `lib/` runner.
 - `nomi run`, `nomi check` and `nomi test` compile the bound packages, with Nomi's own Go module, into a wrapper they cache under the user cache directory (`nomi/builds/`, safe to delete). A wrapper is removed once its project is gone or nothing has used it for 14 days, which a command looks for at most once a day. The first run of a project is slower; later runs reuse the wrapper until the project's Go code, its `go.mod` or `nomi` changes, and editing `.nomi` files never rebuilds it. A released or `go install`ed `nomi` compiles against Nomi's module at its own version, which Go fetches; one built from a clone compiles against the clone ([Installing Nomi](install.md)).
 - With no `go` on `PATH`, `nomi` downloads the Go release it was built with and uses that ([The Go toolchain](#the-go-toolchain)).
 - A bound package may be in a module from the Go module cache, a dependency's included.
