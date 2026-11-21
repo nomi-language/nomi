@@ -182,8 +182,8 @@ open on a machine compiles it, about half a second.
   which on macOS is `fsync` and hands the data to the drive, and
   `File.sync`, which there waits for the drive's own cache, only under
   `PRAGMA fullfsync` or `checkpoint_fullfsync`. A new journal's directory
-  is synced with `fs.sync_dir`, which on macOS is an `F_FULLFSYNC`, so a
-  commit there takes about 5 ms.
+  is synced with `sync_dir`, an `fsync` of the directory as SQLite's own,
+  so an autocommit on macOS takes about 0.9 ms.
 - **Stopping.** A statement stops when its task does: SQLite asks the
   driver every 10,000 steps whether the task is stopping (its progress
   handler) and ends the statement when it is, and the connection goes on.

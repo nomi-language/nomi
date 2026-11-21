@@ -76,7 +76,9 @@
 //
 //   - On Linux and macOS (osfile_ofd.go) a sync is Go's Sync, which on macOS
 //     is F_FULLFSYNC, and a data sync is fdatasync on Linux and fsync(2) on
-//     macOS, which leaves the data in the drive's cache. A lock is an open file description lock
+//     macOS, which leaves the data in the drive's cache. A directory's sync
+//     (`fs.sync_dir`) is fsync(2) on both, as SQLite's Unix layer makes it,
+//     so on macOS it leaves the entries in the drive's cache too. A lock is an open file description lock
 //     (F_OFD_SETLK), which belongs to the handle: two handles in one
 //     process exclude each other as two processes do, and the kernel drops
 //     a handle's locks when it closes.

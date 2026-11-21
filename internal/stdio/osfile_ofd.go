@@ -66,6 +66,3 @@ func retryInterrupted(call func() error) error {
 		}
 	}
 }
-
-// syncDirectory syncs a directory as a file: its entries are durable.
-func syncDirectory(f *os.File) error { return f.Sync() }

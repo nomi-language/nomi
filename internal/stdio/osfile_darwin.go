@@ -22,3 +22,10 @@ func syncData(f *os.File) error {
 	}
 	return failed
 }
+
+// syncDirectory is fsync(2) of the directory, as SQLite's Unix layer syncs
+// one: its entries reach the drive, which may still hold them in its own
+// cache. F_FULLFSYNC, which File.sync is, asks the drive to write that cache
+// to the media, and on a directory cost an SQLite commit about 4 ms of its
+// 5; a directory gets no such call.
+func syncDirectory(f *os.File) error { return syncData(f) }

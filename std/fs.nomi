@@ -1088,10 +1088,13 @@ end
 /// gone, after a crash or a power cut. `File.sync` makes a file's contents
 /// durable and not its name, so a program that makes a file and must keep it
 /// syncs the file, then its directory. Something other than a directory is
-/// `NotADirectory`. On Linux it is an `fsync` of the directory, and on macOS
-/// an `F_FULLFSYNC`. Windows has no call that flushes a directory, so there
-/// it checks the directory and returns. In memory there is nothing to make
-/// durable.
+/// `NotADirectory`. On Linux and macOS it is an `fsync` of the directory, as
+/// SQLite syncs one. On macOS that hands the entries to the drive, which may
+/// keep them in its own cache: unlike `File.sync`, it does not wait for that
+/// cache (`F_FULLFSYNC`), which costs a few milliseconds a call, so a power
+/// cut can still lose an entry the drive had not written. Windows has no
+/// call that flushes a directory, so there it checks the directory and
+/// returns. In memory there is nothing to make durable.
 ///
 /// ```nomi
 /// fs.rename("orders.tmp", "orders")?
