@@ -1773,14 +1773,20 @@ const { exitCode, fatal } = await run("./app.wasm", {
   env: { NAME: "x" },      // startup.env; default {}
   stdout: (text) => {},    // default: console.log, one call per line
   stderr: (text) => {},    // default: console.error, one call per line
-  stdin: "all of it\n",    // or an async () => string | null; default: end of input
+  // or an async () => string | null; default: end of input
+  stdin: "all of it\n",
   timeoutMs: 10_000,       // default: none
   signal: controller.signal,
-  locales: "./locales/",   // where Locale.load fetches <tag>.nomil; default beside app.wasm
-  files: { "data/prices.csv": csvText },  // the program's files, string or Uint8Array; default none
-  setup: "./setup.mjs",    // a module whose default export runs, awaited, before the program; default none
+  // where Locale.load fetches <tag>.nomil; default beside app.wasm
+  locales: "./locales/",
+  // the program's files, string or Uint8Array; default none
+  files: { "data/prices.csv": csvText },
+  // a module whose default export runs, awaited, before the program;
+  // default none
+  setup: "./setup.mjs",
 });
-// files: every file in the program's file system when it ended, by path, as Uint8Array
+// files: every file in the program's file system when it ended, by
+// path, as Uint8Array
 ```
 
 `run` fetches and compiles the module once per URL; every later run of it reuses the compiled module. Each run gets a fresh instance in its own worker, so a page stays responsive while a program loops, and `timeoutMs` and `signal` can stop it. The run then resolves with exit code 124 (timeout) or 130 (abort) and a `fatal` text. `worker: false` runs on the page's own thread, one run at a time; a timeout or abort then resolves the run and drops its output, but cannot stop the program.
@@ -1899,11 +1905,13 @@ const put = (text) => {
 };
 const [name, nameLen] = put("guess");
 const [args, argsLen] = put(JSON.stringify([game, "e"]));
-const packed = BigInt.asUintN(64, x.nomi_call(name, nameLen, args, argsLen));
+const result = x.nomi_call(name, nameLen, args, argsLen);
+const packed = BigInt.asUintN(64, result);
 x.nomi_free(name, nameLen);
 x.nomi_free(args, argsLen);
 const ptr = Number(packed >> 32n), len = Number(packed & 0xffffffffn);
-const answer = JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, ptr, len)));
+const bytes = new Uint8Array(x.memory.buffer, ptr, len);
+const answer = JSON.parse(new TextDecoder().decode(bytes));
 x.nomi_free(ptr, len);
 ```
 
