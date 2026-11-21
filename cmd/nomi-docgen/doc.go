@@ -55,14 +55,20 @@
 // returns its rules' names), and a call through an interface value
 // reaches every impl (`storage.list_all` reaches the file store's).
 // A generic function is walked from the instances the module's tests and
-// examples make; one they never instantiate (`Actor.start`, which no
-// example can call, since a supervisor is made only in a boot) has no
-// line, whether or not it has an effect, and neither has a function whose
-// calls the builder lowers to something other than its body (`Set.insert`,
-// `Iter.map`). TestReferenceEffectsAnswerEveryFunction counts the public
-// functions the walk has no answer for, and the counts only go down, so a
-// new one fails there rather than reading as pure. No list in docgen names
-// a function with effects.
+// examples make, and from its instance at Infallible
+// (irbuild.StdTemplateInstances), which has what its body does whatever
+// its type arguments are; an effect reached only through a type
+// parameter's interface function or a function the call passes is the
+// caller's. A generic function with neither has no line, whether or not
+// it has an effect: one whose instance at Infallible declines (its body
+// needs an impl Infallible has none of, or the builder lowers its calls to
+// something other than its body, as `Set.insert` and `Iter.map`), and one
+// of a module lowered with each program that its tests never instantiate
+// (`Actor.start`, which no example can call, since a supervisor is made
+// only in a boot). TestReferenceEffectsAnswerEveryFunction names the
+// public functions the walk has no answer for, and the lists only shrink,
+// so a new one fails there rather than reading as pure. No list in docgen
+// names a function with effects.
 //
 // # Stdlib reference examples
 //

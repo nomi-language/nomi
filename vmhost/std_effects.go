@@ -1,12 +1,14 @@
 package vmhost
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/compilerhosts"
 	"github.com/nomi-language/nomi/internal/effects"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/vm"
 )
 
@@ -24,15 +26,20 @@ type DeclAt struct{ Line, Col int }
 // A `host fn` is answered by its crossing: it is an effect call when the
 // crossing is one (internal/stdlibbindings, "Effects and World"), an
 // impl's function among them. A function written in Nomi is answered when
-// the module's lowering holds it, and is an effect call when the effect
-// check's walk, started from that function, reaches an effect crossing
-// without leaving std (vm.StdEffectCrossings), so it over-approximates as
-// the check does. A generic function is walked from each instance the
-// module's lowering holds, which are those its own tests and examples
-// use. One with none is not answered, and neither is a function whose
-// calls the builder lowers to something other than its body (Set.insert
-// is a machine operation, Iter.map builds the pipeline itself), nor a
-// derived body of a generic type no test instantiates.
+// the walk has a body of it, and is an effect call when the effect check's
+// walk, started from that body, reaches an effect crossing without leaving
+// std (vm.StdEffectCrossings), so it over-approximates as the check does.
+// A generic function is walked from each instance the module's lowering
+// holds, which are those its own tests and examples use, and from its
+// instance at Infallible (irbuild.StdTemplateInstances), which reaches
+// what its body does whatever its type arguments are: an effect reached
+// only through a type parameter's interface function, or through a
+// function the call passes, is the caller's, as a higher-order function's
+// is. A generic function with neither is not answered: one whose instance
+// at Infallible declines (its body needs an impl Infallible has none of,
+// or the builder lowers its calls to something other than its body, as
+// Set.insert and Iter.map), and one of a module lowered with each program
+// (programStdModules) that its tests do not instantiate.
 func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]bool) {
 	out := map[DeclAt]string{}
 	answered = map[DeclAt]bool{}
@@ -41,7 +48,8 @@ func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]boo
 	// are the shared lowering's module of its file.
 	entry := p.entry
 	var roots []*ir.Func
-	for _, m := range p.res.IRModules() {
+	mods := append(slices.Clip(p.res.IRModules()), irbuild.StdTemplateInstances(p.stdModule)...)
+	for _, m := range mods {
 		if entry == nil && m.Name() == file {
 			entry = m
 		}
@@ -52,7 +60,7 @@ func (p *Program) StdEffects() (names map[DeclAt]string, answered map[DeclAt]boo
 			}
 		}
 	}
-	for f, o := range vm.StdEffectCrossings(entry, p.res.IRModules(), roots, compilerCrossing) {
+	for f, o := range vm.StdEffectCrossings(entry, mods, roots, compilerCrossing) {
 		out[DeclAt{f.Pos().Line(), f.Pos().Col()}] = effects.Name(o.Std, "", o.Crossing)
 	}
 	std := strings.ReplaceAll(p.stdModule, "/", "::")
