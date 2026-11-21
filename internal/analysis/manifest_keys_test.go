@@ -54,12 +54,12 @@ go_in_tests = true
 entries_required = true
 std = ["std::fs", "std::http"]
 std_in_tests = ["std::instant"]
-go = ["example.com/pg"]
-go_in_tests = ["example.com/minio"]
+go = ["pg"]
+go_in_tests = ["minio"]
 
 [effects.deps.modules]
-"example.com/pricing" = []
-"example.com/pg" = ["std::fs"]
+"pricing" = []
+"pg" = ["std::fs"]
 `), "m.toml")
 	if err != nil {
 		t.Fatal(err)
@@ -76,9 +76,9 @@ go_in_tests = ["example.com/minio"]
 		{"Self.StdInTests", c.Self.StdInTests, []string{"std::process"}},
 		{"Deps.Std", c.Deps.Std, []string{"std::fs", "std::http"}},
 		{"Deps.StdInTests", c.Deps.StdInTests, []string{"std::instant"}},
-		{"Deps.Go", c.Deps.Go, []string{"example.com/pg"}},
-		{"Deps.GoInTests", c.Deps.GoInTests, []string{"example.com/minio"}},
-		{"pg's entry", c.Deps.Modules["example.com/pg"], []string{"std::fs"}},
+		{"Deps.Go", c.Deps.Go, []string{"pg"}},
+		{"Deps.GoInTests", c.Deps.GoInTests, []string{"minio"}},
+		{"pg's entry", c.Deps.Modules["pg"], []string{"std::fs"}},
 	} {
 		if !slices.Equal(l.got, l.want) {
 			t.Errorf("%s: %v, want %v", l.name, l.got, l.want)
@@ -90,7 +90,7 @@ go_in_tests = ["example.com/minio"]
 	if !c.Deps.EntriesRequired {
 		t.Error("EntriesRequired is false; the table sets it")
 	}
-	if got := c.Deps.Modules["example.com/pricing"]; got == nil || len(got) != 0 {
+	if got := c.Deps.Modules["pricing"]; got == nil || len(got) != 0 {
 		t.Errorf("pricing's list: %#v, want an empty list", got)
 	}
 
@@ -119,8 +119,8 @@ go_in_tests = ["example.com/minio"]
 	if err != nil || m.Effects.Deps.Std == nil || len(m.Effects.Deps.Std) != 0 {
 		t.Errorf("deps with std = []: %+v, %v; want a ceiling that allows nothing", m.Effects, err)
 	}
-	m, err = ParseManifestData([]byte("[module]\nname = \"app\"\n[effects.deps.modules]\n\"example.com/pg\" = []\n"), "m.toml")
-	if err != nil || m.Effects == nil || m.Effects.Deps == nil || m.Effects.Deps.Modules["example.com/pg"] == nil {
+	m, err = ParseManifestData([]byte("[module]\nname = \"app\"\n[effects.deps.modules]\n\"pg\" = []\n"), "m.toml")
+	if err != nil || m.Effects == nil || m.Effects.Deps == nil || m.Effects.Deps.Modules["pg"] == nil {
 		t.Errorf("deps.modules alone: %+v, %v; want a deps table with the entry", m.Effects, err)
 	}
 	// [effects.self.modules] is under [effects.self]: alone it
@@ -169,8 +169,8 @@ func TestManifest_EffectEntryForms(t *testing.T) {
 			"m.toml:5: [effects.self] std: \"go:github.com/jackc/pgx/v5\" names a Go package; Go is allowed by module, not by package: set go = true under [effects.self] to let this module's own code bind Go"},
 		{"a Go package in deps' std", "[effects.deps]\nstd = [\"go:strings\"]\n",
 			"m.toml:5: [effects.deps] std: \"go:strings\" names a Go package; Go is allowed by module, not by package: list the dependency that binds it in go under [effects.deps]"},
-		{"a Go package in a module's entry", "[effects.deps.modules]\n\"example.com/a\" = [\"go:strings\"]\n",
-			"m.toml:5: [effects.deps.modules] \"example.com/a\": \"go:strings\" names a Go package; Go is allowed by module, not by package: list the dependency that binds it in go under [effects.deps]"},
+		{"a Go package in a module's entry", "[effects.deps.modules]\n\"a\" = [\"go:strings\"]\n",
+			"m.toml:5: [effects.deps.modules] \"a\": \"go:strings\" names a Go package; Go is allowed by module, not by package: list the dependency that binds it in go under [effects.deps]"},
 		{"a Go package in an entry of the project's own", "[effects.self.modules]\n\"pricing\" = [\"go:strings\"]\n",
 			"m.toml:5: [effects.self.modules] \"pricing\": \"go:strings\" names a Go package; Go is allowed by module, not by package: set go = true under [effects.self] to let this module's own code bind Go"},
 		{"a name twice in an entry of the project's own", "[effects.self.modules]\n\"pricing\" = [\"std::fs\", \"std::fs\"]\n",
@@ -187,8 +187,8 @@ func TestManifest_EffectEntryForms(t *testing.T) {
 			"m.toml:5: [effects.deps] go: \"\" is not a dependency's name; write one as [dependencies] names it, such as \"pg\""},
 		{"twice", "[effects.self]\nstd = [\"std::io\", \"std::io\"]\n",
 			"m.toml:5: [effects.self] std lists std::io twice"},
-		{"a module twice", "[effects.deps]\ngo = [\"example.com/pg\", \"example.com/pg\"]\n",
-			"m.toml:5: [effects.deps] go lists example.com/pg twice"},
+		{"a module twice", "[effects.deps]\ngo = [\"pg\", \"pg\"]\n",
+			"m.toml:5: [effects.deps] go lists pg twice"},
 		{"a list as self's go", "[effects.self]\ngo = [\"example.com/app\"]\n",
 			"m.toml:5: [effects.self] go is true or false: whether this module's own code may bind Go; the dependencies whose Go may run are listed in go under [effects.deps]"},
 		{"a flag as deps' go", "[effects.deps]\ngo = true\n",
@@ -219,7 +219,7 @@ func TestManifest_EffectEntryForms(t *testing.T) {
 			"[effects]\n" + key + " = " + value + "\n", "m.toml:5: [effects] has no key `" + key + "`; " + capsAbout})
 	}
 	cases = append(cases, struct{ name, table, want string }{"[effects.modules]",
-		"[effects.modules]\n\"example.com/a\" = []\n", "m.toml:4: [effects] has no key `modules`; " + capsAbout})
+		"[effects.modules]\n\"a\" = []\n", "m.toml:4: [effects] has no key `modules`; " + capsAbout})
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			m, err := ParseManifestData([]byte("[module]\nname = \"app\"\n\n"+c.table), "m.toml")

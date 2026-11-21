@@ -251,7 +251,7 @@ type WhyCall struct {
 }
 
 // Why is each call the walks reach that has the effect name, a std name
-// (`std::fs`) or a `go:` name, or, for a module path, that the module's
+// (`std::fs`) or a `go:` name, or, for a dependency by its name in the program, that its
 // files make, or, for a module of the project by its import path
 // (`pricing`), that its files make, once per site and name, in the walks'
 // order: what `nomi effects --why name` prints. A name nothing has
@@ -295,7 +295,7 @@ func (r *Reach) Why(name string) ([]WhyCall, error) {
 
 // WriteWhy prints calls, what Why answered for name, as `nomi effects
 // --why` prints them: a line counting them, then each call's site, with the
-// module when it is a dependency's (or, for a module path, the effect
+// module when it is a dependency's (or, for a dependency, the effect
 // the call has), and how it is reached. With limit above 0 it prints at
 // most limit calls and a line counting the rest.
 func (r *Reach) WriteWhy(w io.Writer, name string, calls []WhyCall, limit int) {
@@ -457,7 +457,7 @@ func (r *Reach) EntryReaches(list string) []ModuleReach {
 	return out
 }
 
-// WriteModuleReach prints, under a module's path, indented by indent, the
+// WriteModuleReach prints, under a dependency's name, indented by indent, the
 // effects its own files have: its std names, with (tests only) on those
 // only the tests have, and whether it binds Go, or no effects.
 func WriteModuleReach(w io.Writer, indent string, u ModuleReach) {

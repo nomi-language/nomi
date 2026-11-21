@@ -17,7 +17,9 @@ import (
 // sqlkit, on the Postgres jobs queue and its notify example, on the S3
 // storage backend and its MinIO project (skipped without `minio` on PATH),
 // `nomi tool sqlkit generate --check` and `nomi test .` in the shop
-// example, and image's Go tests (`go test ./...` in its own Go module).
+// example, image's Go tests (`go test ./...` in its own Go module), and
+// `nomi effects --check` on every module, which holds its tables to what
+// its public functions and its tests have.
 // Each is its own module with its own go.mod, which root `go test ./...`
 // does not reach. image requires golang.org/x/image, which the compiler's
 // module does not: `go mod download` in lib/image puts it in the Go module
@@ -71,6 +73,28 @@ func TestLibModules(t *testing.T) {
 		vet.Dir = filepath.Join(root, "librunners")
 		if out, err := vet.CombinedOutput(); err != nil {
 			t.Fatalf("go vet ./... in librunners: %v\n%s", err, out)
+		}
+	})
+	// Each module's [effects] tables say exactly what its public functions,
+	// and its tests beyond them, have: `nomi effects --check` passes.
+	t.Run("effects lists", func(t *testing.T) {
+		var modules []string
+		err := filepath.WalkDir(filepath.Join(root, "lib"), func(path string, d os.DirEntry, err error) error {
+			switch {
+			case err != nil:
+				return err
+			case d.IsDir() && d.Name() == "testdata":
+				return filepath.SkipDir
+			case !d.IsDir() && d.Name() == "nomi.toml":
+				modules = append(modules, filepath.Dir(path))
+			}
+			return nil
+		})
+		if err != nil || len(modules) == 0 {
+			t.Fatalf("finding lib/'s modules: %d found, %v", len(modules), err)
+		}
+		for _, dir := range modules {
+			nomi(t, root, "effects", "--check", dir)
 		}
 	})
 	t.Run("sqlite", func(t *testing.T) {
