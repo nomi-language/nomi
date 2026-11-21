@@ -20,13 +20,7 @@ var maxSigPositionRefusals = map[string]int{
 	// (programStdModules). Its types are the program's, and a program's gen
 	// lowers the function with its own kinds, so the shared row is never
 	// lowered.
-<<<<<<< HEAD
-	"program-std module": 2191,
-||||||| d27b31f06
-	"program-std module": 2131,
-=======
-	"program-std module": 2162,
->>>>>>> worktree-agent-ad3084e002166a36f
+	"program-std module": 2222,
 	// `Iter<T>`: a sequence has a kind only inside a program (stdProgSigWhy).
 	"iter": 12,
 	// A std interface held as a value that has no rt table (`ToJson`,
