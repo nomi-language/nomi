@@ -107,3 +107,74 @@ end
 		}
 	}
 }
+
+// TestRelinkAfterEditsOfAFileThatHoldsOnlyTemplates: pick.nomi declares
+// only bounded generic functions, one of them reached only through the
+// other's instance, and box.nomi only a generic struct and its generic
+// Display impl, so neither file lowers anything of its own: each holds
+// only the instances main.nomi asks it for. Each body edit, one after
+// another, relinks the program and prints what a fresh command does. A
+// relink that dropped every instance a file held left it with no object,
+// and the instances main.nomi then asked for again were kept outside any
+// file's object, where the next edit of the template did not drop them:
+// the run after it used the body from before.
+func TestRelinkAfterEditsOfAFileThatHoldsOnlyTemplates(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs nomi several times per edit; -short")
+	}
+	pick := `/// The largest of items, or fallback when there is none larger.
+pub fn largest<T>(items: List<T>, fallback: T) -> T where T: Comparable
+    Iter.reduce(items, fallback, fn best, x -> larger(best, x))
+end
+
+fn larger<T>(a: T, b: T) -> T where T: Comparable
+    case Comparable.compare(a, b)
+        .Less -> b
+        _ -> a
+    end
+end
+`
+	box := `pub struct Box<T>
+    value: T
+end
+
+impl Display for Box<T> where T: Display
+    fn to_string(b: Box<T>) -> String
+        "box ${b.value}"
+    end
+end
+`
+	p := cacheProject{name: "templates-only", entry: "main.nomi", files: map[string]string{
+		"nomi.toml": "[module]\nname = \"templatesonly\"\nentry_points = [\"main\"]\n",
+		"pick.nomi": pick,
+		"box.nomi":  box,
+		"main.nomi": `import
+    std::io
+    box.Box
+    pick.largest
+end
+
+fn main()
+    io.print("${largest([3, 9, 4], 0)}")
+    io.print(largest(["b", "c", "a"], ""))
+    io.print("${Box{value: largest([1, 2], 0)}}")
+end
+`,
+	}}
+	smallest := strings.Replace(pick, ".Less -> b", ".Greater -> b", 1)
+	edits := []cacheEdit{
+		{what: "a helper reached only through an instance", rel: "pick.nomi", text: smallest},
+		{what: "the helper back", rel: "pick.nomi", text: pick},
+		{what: "the helper again", rel: "pick.nomi", text: smallest},
+		{what: "the helper's other arm", rel: "pick.nomi", text: strings.Replace(smallest, "_ -> a", "_ -> b", 1)},
+		{what: "a generic impl's body", rel: "box.nomi", text: strings.Replace(box, `"box ${b.value}"`, `"[${b.value}]"`, 1)},
+		{what: "the generic impl's body again", rel: "box.nomi", text: strings.Replace(box, `"box ${b.value}"`, `"<${b.value}>"`, 1)},
+		{what: "the generic impl back", rel: "box.nomi", text: box},
+	}
+	_, _, byEdit := runCacheEditsBy(t, p, edits)
+	for _, e := range edits {
+		if byEdit[e.what] == 0 {
+			t.Errorf("no command relinked the program after %s in %s: %q", e.what, e.rel, cacheWhy[e.what])
+		}
+	}
+}

@@ -1279,8 +1279,11 @@
 // file can ask it for an instance no kept object holds,
 // and [Rekeep] adds each function that module makes and the file's object
 // lacks to that object (`mergeLinked`), so a later edit carries or drops it
-// by its declaration. The module of a file with no object is kept beside
-// the std instances.
+// by its declaration. A file with no object gets one, as a file whose
+// declarations are all generic, which lowers nothing of its own, does once
+// an edit of its bodies drops every instance it held: every function made
+// from a project file's declaration is in that file's object, and the std
+// instances hold only std's.
 //
 // The typed literals a program checks at load are kept too
 // ([KeptLiteral]): each site with its cell and failure renderer named by

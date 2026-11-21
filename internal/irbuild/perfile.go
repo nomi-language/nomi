@@ -1228,22 +1228,17 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 	out.DebugRenderings = rekeptDebugRenderings(kept.DebugRenderings, out.Units[f.unit].Path, f.debugRendered, f.debugImplemented)
 	out.Instances = append([][]byte(nil), kept.Instances...)
 	files := setOf(kept.InstanceFiles)
-	instances := append([]*ir.Module(nil), f.instMods...)
 	for _, m := range f.linked {
 		// A file read with its bodies made what this file asked of it (an
 		// instance of its generic function or interface default): it goes
 		// into that file's own object, where a whole lowering puts it and a
 		// later lowering of that file carries or drops it by its
 		// declaration.
-		merged, err := r.mergeLinked(&out, m)
-		if err != nil {
+		if err := r.mergeLinked(&out, m); err != nil {
 			return nil, err
 		}
-		if !merged {
-			instances = append(instances, m)
-		}
 	}
-	for _, m := range instances {
+	for _, m := range f.instMods {
 		if m.Empty() {
 			continue
 		}
@@ -1265,9 +1260,22 @@ func (r *Result) Rekeep(kept *KeptLowering) (*KeptLowering, error) {
 
 // mergeLinked adds to the object of out's unit for linked's file each
 // function linked holds, by linkage name, that the object does not, with
-// the entries that dispatch to them. merged is false when out has no unit
-// for the file, or it is the relowered file.
-func (r *Result) mergeLinked(out *KeptLowering, linked *ir.Module) (merged bool, err error) {
+// the entries that dispatch to them. A unit with no object gets one: a file
+// whose declarations are all generic lowers nothing of its own, and the
+// instances other files ask it for are all its object holds. Every
+// function made from a project file's declaration is in that file's
+// object, so the file's next lowering carries it or drops it by its
+// declaration; one kept anywhere else would outlive an edit of its body.
+func (r *Result) mergeLinked(out *KeptLowering, linked *ir.Module) error {
+	var fns []*ir.Func
+	for _, fn := range linked.Funcs() {
+		if fn.Sym() != nil && fn.Sym().Link() != "" {
+			fns = append(fns, fn)
+		}
+	}
+	if len(fns) == 0 {
+		return nil
+	}
 	at := -1
 	for i, u := range out.Units {
 		if u.Path == linked.Name() {
@@ -1275,27 +1283,27 @@ func (r *Result) mergeLinked(out *KeptLowering, linked *ir.Module) (merged bool,
 		}
 	}
 	if at < 0 || at == r.file.unit {
-		return false, nil
+		return fmt.Errorf("irbuild: %s, read with its bodies, is not another file of the kept program", linked.Name())
 	}
 	u := out.Units[at]
-	if u.Object == nil {
-		return false, nil
-	}
-	l := ir.NewLinker()
-	l.Know(r.irLibraries...)
-	// The object's symbols are the ones linked names.
-	l.Know(linked)
-	mod, err := decodeObject(l, u.Object)
-	if err != nil {
-		return false, fmt.Errorf("irbuild: decoding %s's object: %w", u.Key, err)
+	mod := ir.NewModule(u.Path)
+	if u.Object != nil {
+		l := ir.NewLinker()
+		l.Know(r.irLibraries...)
+		// The object's symbols are the ones linked names.
+		l.Know(linked)
+		var err error
+		if mod, err = decodeObject(l, u.Object); err != nil {
+			return fmt.Errorf("irbuild: decoding %s's object: %w", u.Key, err)
+		}
 	}
 	have := setOf(definedLinks(mod))
 	if have == nil {
 		have = map[string]bool{}
 	}
 	added := false
-	for _, fn := range linked.Funcs() {
-		if fn.Sym() == nil || fn.Sym().Link() == "" || have[fn.Sym().Link()] {
+	for _, fn := range fns {
+		if have[fn.Sym().Link()] {
 			continue
 		}
 		mod.AddFunc(fn)
@@ -1303,16 +1311,16 @@ func (r *Result) mergeLinked(out *KeptLowering, linked *ir.Module) (merged bool,
 		added = true
 	}
 	if !added {
-		return true, nil
+		return nil
 	}
 	mod.CarryEntries(linked, func(s *ir.Symbol) bool { return s != nil && have[s.Link()] })
 	data, files, err := encodeWithFiles(mod)
 	if err != nil {
-		return false, err
+		return err
 	}
 	u.Object, u.Files = data, files
 	out.Units[at] = u
-	return true, nil
+	return nil
 }
 
 // WithDecls is kept with the declaration fingerprints of the files at the

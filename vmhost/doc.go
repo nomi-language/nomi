@@ -391,7 +391,9 @@
 //     declaration no kept object holds (irbuild.FileMiss.Undefined) is
 //     redone with that file's bodies (ProgramInterfaces.SetBodies), and the
 //     instance is kept in that file's object, where a whole lowering puts it
-//     (Result.Rekeep).
+//     (Result.Rekeep), one made for it if the file had none: every
+//     function made from a project file's declaration is in that file's
+//     object, so the file's next lowering drops it when its body changes.
 //   - A body edit of a generic declaration drops the instances of it its
 //     file's object held for other files. When kept objects of files not
 //     lowered again name them (irbuild.FileMiss.Dropped), the relink starts
