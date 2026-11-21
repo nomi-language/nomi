@@ -19,7 +19,6 @@ import (
 	goside3 "github.com/nomi-language/nomi/lib/password_hashers/goside"
 	goside4 "github.com/nomi-language/nomi/lib/sql/postgres/goside"
 	goside5 "github.com/nomi-language/nomi/lib/sql/sqlite/goside"
-	testside "github.com/nomi-language/nomi/lib/sql/sqlkit/testside"
 	toolside "github.com/nomi-language/nomi/lib/sql/sqlkit/toolside"
 	rt "github.com/nomi-language/nomi/rt"
 	nomivmhost "github.com/nomi-language/nomi/vmhost"
@@ -181,10 +180,6 @@ var (
 	_ = goside5.Rollback
 //line github.com/nomi-language/nomi/lib/sql/sqlite/sqlite.nomi:101
 	_ = goside5.Run
-//line github.com/nomi-language/nomi/lib/sql/sqlkit/sqlkit_test.nomi:1037
-	_ = testside.RemoveAll
-//line github.com/nomi-language/nomi/lib/sql/sqlkit/sqlkit_test.nomi:1035
-	_ = testside.TempDir
 //line github.com/nomi-language/nomi/lib/sql/sqlkit/tools/generate.nomi:38
 	_ = toolside.Config
 )
@@ -515,8 +510,6 @@ func nomiHostNames() []string {
 		"sqlite/sqlite.ping_raw",
 		"sqlite/sqlite.rollback_raw",
 		"sqlite/sqlite.run_raw",
-		"remove_all",
-		"temp_dir",
 		"sqlkit/tools/generate.config_text",
 	}
 }
@@ -609,9 +602,7 @@ func nomiHostBind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		env.AddParts("postgres/postgres.listen_raw", b.fn82Parts)
 		env.AddParts("postgres/postgres.scratch_raw", b.fn92Parts)
 		env.AddParts("sqlite/sqlite.open_raw", b.fn137Parts)
-		env.AddParts("remove_all", b.fn142Parts)
-		env.AddParts("temp_dir", b.fn143Parts)
-		env.AddParts("sqlkit/tools/generate.config_text", b.fn144Parts)
+		env.AddParts("sqlkit/tools/generate.config_text", b.fn142Parts)
 	}
 	return map[string]hostadapt.Func{
 		"image/image.crop_raw":                                b.fn1,
@@ -657,9 +648,7 @@ func nomiHostBind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 		"sqlite/sqlite.ping_raw":                              b.fn139,
 		"sqlite/sqlite.rollback_raw":                          b.fn140,
 		"sqlite/sqlite.run_raw":                               b.fn141,
-		"remove_all":                                          b.fn142,
-		"temp_dir":                                            b.fn143,
-		"sqlkit/tools/generate.config_text":                   b.fn144,
+		"sqlkit/tools/generate.config_text":                   b.fn142,
 	}, nil
 }
 
@@ -2804,88 +2793,8 @@ func (b *nomiHostBound) fn141(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return v0, nil
 }
 
-// fn142 adapts remove_all: remove_all(path: String) -> Result<Unit, String>
+// fn142 adapts sqlkit/tools/generate.config_text: config_text(root: String) -> Result<String, String>
 func (b *nomiHostBound) fn142(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("remove_all", &err)
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("remove_all", 1, len(args))
-	}
-	a0, err := b.in24(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("remove_all", 0, "testside.RemoveAll", "path", err)
-	}
-	e := testside.RemoveAll(a0)
-	if e != nil {
-		rec := b.d12.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, nil
-	}
-	ok := b.d12.NewVariant(0)
-	ok.R[0] = rt.Unit{}
-	return ok, nil
-}
-
-// fn142Parts is remove_all taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn142Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	defer hostadapt.Recover("remove_all", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("remove_all", 1, len(args))
-	}
-	a0, err := b.in24(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("remove_all", 0, "testside.RemoveAll", "path", err)
-	}
-	e := testside.RemoveAll(a0)
-	if e != nil {
-		rec := b.d12.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, false, nil
-	}
-	return rt.Unit{}, true, nil
-}
-
-// fn143 adapts temp_dir: temp_dir() -> Result<String, String>
-func (b *nomiHostBound) fn143(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("temp_dir", &err)
-	if len(args) != 0 {
-		return nil, hostadapt.Arity("temp_dir", 0, len(args))
-	}
-	r0, e := testside.TempDir()
-	if e != nil {
-		rec := b.d17.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, nil
-	}
-	v0, err := b.out16(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("testside.TempDir", err)
-	}
-	ok := b.d17.NewVariant(0)
-	ok.S[0] = v0.(string)
-	return ok, nil
-}
-
-// fn143Parts is temp_dir taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn143Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	defer hostadapt.Recover("temp_dir", &err)
-	if len(args) != 0 {
-		return nil, false, hostadapt.Arity("temp_dir", 0, len(args))
-	}
-	r0, e := testside.TempDir()
-	if e != nil {
-		rec := b.d17.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, false, nil
-	}
-	v, err := b.out16(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("testside.TempDir", err)
-	}
-	return v, true, nil
-}
-
-// fn144 adapts sqlkit/tools/generate.config_text: config_text(root: String) -> Result<String, String>
-func (b *nomiHostBound) fn144(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))
@@ -2909,8 +2818,8 @@ func (b *nomiHostBound) fn144(fr *rt.Frame, args []rt.Value) (_ rt.Value, err er
 	return ok, nil
 }
 
-// fn144Parts is sqlkit/tools/generate.config_text taken apart: the payload and true, or the record and false.
-func (b *nomiHostBound) fn144Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn142Parts is sqlkit/tools/generate.config_text taken apart: the payload and true, or the record and false.
+func (b *nomiHostBound) fn142Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))

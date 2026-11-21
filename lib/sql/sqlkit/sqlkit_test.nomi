@@ -1,4 +1,5 @@
 import
+    std::fs
     std::fs::testing.{self, Sandbox}
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Value}
@@ -13,8 +14,6 @@ import
     sqlkit.{self, Migration, Rows}
     sqltext
 end
-
-gopkg "github.com/nomi-language/nomi/lib/sql/sqlkit/testside"
 
 // --- query files ---------------------------------------------------------
 fn parsed(text: String) -> Result<File, List<Problem>>
@@ -1032,14 +1031,6 @@ test "one and optional count the rows"
 end
 
 // --- migrations ----------------------------------------------------------
-fn temp_dir() -> Result<String, String> go testside.TempDir
-
-fn remove_all(path: String) -> Result<Unit, String> go testside.RemoveAll
-
-fn remove_quietly(path: String)
-    _ = remove_all(path)
-end
-
 // Opens the database file at path, migrates it, and closes it.
 fn migrate_file(path: String, migrations: List<Migration>) -> Result<Unit, sql.Error>
     db = sqlite.open(path)?
@@ -1058,8 +1049,8 @@ fn applied(path: String) -> Result<List<String>, sql.Error>
 end
 
 test "migrate runs only the migrations a database file has not run, and refuses a changed one"
-    dir = temp_dir() |> Result.map_err(fn e -> sql.Error.Connection{message: e})?
-    defer remove_quietly(dir)
+    dir = fs.make_temp_dir() |> Result.map_err(fn e -> sql.Error.Connection{message: "${e}"})?
+    defer fs.remove_all_quietly(dir)
     path = "${dir}/shop.db"
 
     users = Migration{

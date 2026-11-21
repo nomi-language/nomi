@@ -14,7 +14,6 @@ import (
 	hostadapt "github.com/nomi-language/nomi/hostadapt"
 	tourModule0_goside "github.com/nomi-language/nomi/lib/sql/postgres/goside"
 	tourModule1_goside "github.com/nomi-language/nomi/lib/sql/sqlite/goside"
-	tourModule3_testside "github.com/nomi-language/nomi/lib/sql/sqlkit/testside"
 	tourModule3_toolside "github.com/nomi-language/nomi/lib/sql/sqlkit/toolside"
 	rt "github.com/nomi-language/nomi/rt"
 )
@@ -2162,15 +2161,12 @@ var (
 	_ = fmt.Errorf
 )
 
-var tourModule3Spec_d0 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
-
-var tourModule3Spec_d1 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
+var tourModule3Spec_d0 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Ok", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}, {Name: "Err", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotString}}}}}
 
 // tourModule3Bound holds the descriptors the adapters build with, resolved once.
 type tourModule3Bound struct {
 	env *hostadapt.Env
 	d0  *rt.TypeDesc
-	d1  *rt.TypeDesc
 }
 
 // tourModule3Specs lists the descriptor specs the adapters build with, so an engine can
@@ -2178,15 +2174,12 @@ type tourModule3Bound struct {
 func tourModule3Specs() []*hostadapt.DescSpec {
 	return []*hostadapt.DescSpec{
 		tourModule3Spec_d0,
-		tourModule3Spec_d1,
 	}
 }
 
 // tourModule3Names lists every binding this file adapts, in table order.
 func tourModule3Names() []string {
 	return []string{
-		"remove_all",
-		"temp_dir",
 		"sqlkit/tools/generate.config_text",
 	}
 }
@@ -2199,18 +2192,11 @@ func tourModule3Bind(env *hostadapt.Env) (map[string]hostadapt.Func, error) {
 	if b.d0, err = env.Desc(tourModule3Spec_d0); err != nil {
 		return nil, err
 	}
-	if b.d1, err = env.Desc(tourModule3Spec_d1); err != nil {
-		return nil, err
-	}
 	if env.AddParts != nil {
-		env.AddParts("remove_all", b.fn1Parts)
-		env.AddParts("temp_dir", b.fn3Parts)
-		env.AddParts("sqlkit/tools/generate.config_text", b.fn5Parts)
+		env.AddParts("sqlkit/tools/generate.config_text", b.fn1Parts)
 	}
 	return map[string]hostadapt.Func{
-		"remove_all":                        b.fn1,
-		"temp_dir":                          b.fn3,
-		"sqlkit/tools/generate.config_text": b.fn5,
+		"sqlkit/tools/generate.config_text": b.fn1,
 	}, nil
 }
 
@@ -2223,93 +2209,13 @@ func (b *tourModule3Bound) in2(fr *rt.Frame, v rt.Value) (out string, err error)
 	return string(x), nil
 }
 
-// fn1 adapts remove_all: remove_all(path: String) -> Result<Unit, String>
-func (b *tourModule3Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("remove_all", &err)
-	if len(args) != 1 {
-		return nil, hostadapt.Arity("remove_all", 1, len(args))
-	}
-	a0, err := b.in2(fr, args[0])
-	if err != nil {
-		return nil, hostadapt.Param("remove_all", 0, "testside.RemoveAll", "path", err)
-	}
-	e := tourModule3_testside.RemoveAll(a0)
-	if e != nil {
-		rec := b.d0.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, nil
-	}
-	ok := b.d0.NewVariant(0)
-	ok.R[0] = rt.Unit{}
-	return ok, nil
-}
-
-// fn1Parts is remove_all taken apart: the payload and true, or the record and false.
-func (b *tourModule3Bound) fn1Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	defer hostadapt.Recover("remove_all", &err)
-	if len(args) != 1 {
-		return nil, false, hostadapt.Arity("remove_all", 1, len(args))
-	}
-	a0, err := b.in2(fr, args[0])
-	if err != nil {
-		return nil, false, hostadapt.Param("remove_all", 0, "testside.RemoveAll", "path", err)
-	}
-	e := tourModule3_testside.RemoveAll(a0)
-	if e != nil {
-		rec := b.d0.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, false, nil
-	}
-	return rt.Unit{}, true, nil
-}
-
-// out4 builds a String from Go string.
-func (b *tourModule3Bound) out4(v string) (rt.Value, error) {
+// out3 builds a String from Go string.
+func (b *tourModule3Bound) out3(v string) (rt.Value, error) {
 	return string(v), nil
 }
 
-// fn3 adapts temp_dir: temp_dir() -> Result<String, String>
-func (b *tourModule3Bound) fn3(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	defer hostadapt.Recover("temp_dir", &err)
-	if len(args) != 0 {
-		return nil, hostadapt.Arity("temp_dir", 0, len(args))
-	}
-	r0, e := tourModule3_testside.TempDir()
-	if e != nil {
-		rec := b.d1.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, nil
-	}
-	v0, err := b.out4(r0)
-	if err != nil {
-		return nil, hostadapt.Returned("testside.TempDir", err)
-	}
-	ok := b.d1.NewVariant(0)
-	ok.S[0] = v0.(string)
-	return ok, nil
-}
-
-// fn3Parts is temp_dir taken apart: the payload and true, or the record and false.
-func (b *tourModule3Bound) fn3Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
-	defer hostadapt.Recover("temp_dir", &err)
-	if len(args) != 0 {
-		return nil, false, hostadapt.Arity("temp_dir", 0, len(args))
-	}
-	r0, e := tourModule3_testside.TempDir()
-	if e != nil {
-		rec := b.d1.NewVariant(1)
-		rec.S[0] = e.Error()
-		return rec, false, nil
-	}
-	v, err := b.out4(r0)
-	if err != nil {
-		return nil, false, hostadapt.Returned("testside.TempDir", err)
-	}
-	return v, true, nil
-}
-
-// fn5 adapts sqlkit/tools/generate.config_text: config_text(root: String) -> Result<String, String>
-func (b *tourModule3Bound) fn5(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn1 adapts sqlkit/tools/generate.config_text: config_text(root: String) -> Result<String, String>
+func (b *tourModule3Bound) fn1(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
 	if len(args) != 1 {
 		return nil, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))
@@ -2320,21 +2226,21 @@ func (b *tourModule3Bound) fn5(fr *rt.Frame, args []rt.Value) (_ rt.Value, err e
 	}
 	r0, e := tourModule3_toolside.Config(a0)
 	if e != nil {
-		rec := b.d1.NewVariant(1)
+		rec := b.d0.NewVariant(1)
 		rec.S[0] = e.Error()
 		return rec, nil
 	}
-	v0, err := b.out4(r0)
+	v0, err := b.out3(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("toolside.Config", err)
 	}
-	ok := b.d1.NewVariant(0)
+	ok := b.d0.NewVariant(0)
 	ok.S[0] = v0.(string)
 	return ok, nil
 }
 
-// fn5Parts is sqlkit/tools/generate.config_text taken apart: the payload and true, or the record and false.
-func (b *tourModule3Bound) fn5Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
+// fn1Parts is sqlkit/tools/generate.config_text taken apart: the payload and true, or the record and false.
+func (b *tourModule3Bound) fn1Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, _ bool, err error) {
 	defer hostadapt.Recover("sqlkit/tools/generate.config_text", &err)
 	if len(args) != 1 {
 		return nil, false, hostadapt.Arity("sqlkit/tools/generate.config_text", 1, len(args))
@@ -2345,11 +2251,11 @@ func (b *tourModule3Bound) fn5Parts(fr *rt.Frame, args []rt.Value) (_ rt.Value, 
 	}
 	r0, e := tourModule3_toolside.Config(a0)
 	if e != nil {
-		rec := b.d1.NewVariant(1)
+		rec := b.d0.NewVariant(1)
 		rec.S[0] = e.Error()
 		return rec, false, nil
 	}
-	v, err := b.out4(r0)
+	v, err := b.out3(r0)
 	if err != nil {
 		return nil, false, hostadapt.Returned("toolside.Config", err)
 	}
