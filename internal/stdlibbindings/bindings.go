@@ -16,6 +16,7 @@ import (
 	"github.com/nomi-language/nomi/internal/stdregex"
 	"github.com/nomi-language/nomi/internal/stdstrings"
 	"github.com/nomi-language/nomi/internal/stdtoml"
+	"github.com/nomi-language/nomi/internal/stdwasm"
 	"github.com/nomi-language/nomi/internal/stdxml"
 	"github.com/nomi-language/nomi/rt"
 )
@@ -56,8 +57,9 @@ type Binding struct {
 	// operand's value grows, rather than its size: `strings.String.repeat`
 	// (its count), `decimal.Decimal.divide`, `round`, `round_exact`, `sqrt`
 	// and `sqrt_exact` (their scale), `decimal.Decimal.pow` (its exponent),
-	// `hash.pbkdf2_sha256` (its iterations) and `http/host.gunzip` (what the
-	// data expands to). A call into Go is not interrupted, and an
+	// `hash.pbkdf2_sha256` (its iterations), `http/host.gunzip` (what the
+	// data expands to), and `wasm/host.compile` and `wasm/host.run` (what
+	// the module's code does). A call into Go is not interrupted, and an
 	// evaluation's steps bound only the size of what it builds, so an
 	// evaluation that must end (a refinement rule, a typed literal's
 	// handler, a `check`, an editor's or a debugger's evaluation) refuses a
@@ -445,6 +447,8 @@ func RtFuncs() []Binding {
 		{Name: "html/host.escape", Fn: rt.HTMLEscape, Pure: true},
 		{Name: "html/host.filter_url", Fn: rt.HTMLFilterURL, Pure: true},
 		{Name: "html/host.escape_url_path", Fn: rt.HTMLEscapeURLPath, Pure: true},
+		{Name: "html/host.unescape_references", Fn: rt.HTMLUnescape, Pure: true},
+		{Name: "html/host.named_reference", Fn: rt.HTMLEntity, Pure: true},
 		{Name: "url/host.escape_query", Fn: rt.URLEscapeQuery, Pure: true},
 		{Name: "url/host.unescape_query", Fn: rt.URLUnescapeQuery, Pure: true},
 		{Name: "url/host.escape_path_segment", Fn: rt.URLEscapePathSegment, Pure: true},
@@ -523,6 +527,13 @@ func RtFuncs() []Binding {
 		{Name: "code_points.Codepoint.is_whitespace", Fn: rt.CodepointIsWhitespace, Pure: true},
 		{Name: "code_points.Codepoint.is_upper", Fn: rt.CodepointIsUpper, Pure: true},
 		{Name: "code_points.Codepoint.is_lower", Fn: rt.CodepointIsLower, Pure: true},
+		{Name: "code_points.Codepoint.is_title", Fn: rt.CodepointIsTitle, Pure: true},
+		{Name: "code_points.Codepoint.is_mark", Fn: rt.CodepointIsMark, Pure: true},
+		{Name: "code_points.Codepoint.is_number", Fn: rt.CodepointIsNumber, Pure: true},
+		{Name: "code_points.Codepoint.is_punctuation", Fn: rt.CodepointIsPunctuation, Pure: true},
+		{Name: "code_points.Codepoint.is_symbol", Fn: rt.CodepointIsSymbol, Pure: true},
+		{Name: "code_points.Codepoint.is_separator", Fn: rt.CodepointIsSeparator, Pure: true},
+		{Name: "code_points.Codepoint.is_control", Fn: rt.CodepointIsControl, Pure: true},
 		{Name: "strings.String.to_codepoints", Fn: rt.StringToCodepoints, Pure: true},
 		{Name: "context.Context.with_timeout", Fn: rt.ContextWithTimeout, World: Outside},
 		{Name: "context.Context.root", Fn: rt.ContextRoot, Pure: true},
@@ -812,6 +823,21 @@ func RtFuncs() []Binding {
 		{Name: "xml/host.escape_text", Fn: stdxml.EscapeText, Pure: true},
 		{Name: "xml/host.escape_attribute", Fn: stdxml.EscapeAttribute, Pure: true},
 		{Name: "xml/host.is_name", Fn: stdxml.IsName, Pure: true},
+		// A module's compile and `run` depend only on their operands, and
+		// each can take long: a module compiles in time that grows with its
+		// size, and nothing bounds how long a call runs. An instance is
+		// state inside the machine that the operations after act through.
+		{Name: "wasm/host.compile", Fn: stdwasm.Compile, Pure: true, Unbounded: true},
+		{Name: "wasm/host.run", Fn: stdwasm.Run, Pure: true, Unbounded: true},
+		{Name: "wasm/host.instantiate", Fn: stdwasm.Instantiate, World: Inside},
+		{Name: "wasm/host.call", Fn: stdwasm.Call, World: Inside, Held: true},
+		{Name: "wasm/host.read", Fn: stdwasm.Read, World: Inside, Held: true},
+		{Name: "wasm/host.write", Fn: stdwasm.Write, World: Inside, Held: true},
+		{Name: "wasm/host.size", Fn: stdwasm.Size, World: Inside, Held: true},
+		{Name: "wasm/host.drop", Fn: stdwasm.Drop, World: Inside, Held: true},
+		{Name: "wasm/host.memory_read", Fn: stdwasm.MemoryRead, World: Inside, Held: true},
+		{Name: "wasm/host.memory_write", Fn: stdwasm.MemoryWrite, World: Inside, Held: true},
+		{Name: "wasm/host.memory_size", Fn: stdwasm.MemorySize, World: Inside, Held: true},
 		{Name: "iter.as_count", Fn: rt.IntAsCount, Pure: true},
 		// Byte-level primitives for binary formats and wire protocols:
 		// std/bytes's reads at an index, searches, UTF-8 repair and
@@ -823,6 +849,8 @@ func RtFuncs() []Binding {
 		{Name: "bytes.index_of_byte_from", Fn: rt.BytesIndexOfByte, Pure: true},
 		{Name: "bytes.Bytes.last_index_of", Fn: rt.BytesLastIndexOf, Pure: true},
 		{Name: "bytes.Bytes.last_index_of_byte", Fn: rt.BytesLastIndexOfByte, Pure: true},
+		{Name: "bytes.index_of_any_from", Fn: rt.BytesIndexOfAny, Pure: true},
+		{Name: "bytes.Bytes.last_index_of_any", Fn: rt.BytesLastIndexOfAny, Pure: true},
 		{Name: "bytes.Bytes.contains_bytes", Fn: rt.BytesContainsBytes, Pure: true},
 		{Name: "bytes.Bytes.starts_with", Fn: rt.BytesStartsWith, Pure: true},
 		{Name: "bytes.Bytes.ends_with", Fn: rt.BytesEndsWith, Pure: true},

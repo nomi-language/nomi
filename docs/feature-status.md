@@ -171,6 +171,7 @@ Not yet implemented:
 - `nomi build` writes a native executable, cross-compiled with `--target goos/goarch`. It refuses a program with a `todo` or a `dbg`.
 - `--target js/wasm` and `--target wasip1/wasm` write a WebAssembly module, and refuse a program that starts a process (`--allow-unsupported processes` builds it, and the start returns `Unsupported`). A wasip1 program's compiled image may be at most 4 MiB. A js/wasm build caps call depth at 1,000.
 - A wasip1 program with an `export fn` builds as a WASI reactor, with `nomi-wasi.js` beside it to call its exports from browsers and Node.
+- A program that uses std::wasm builds for every target but `wasip1/wasm`, which refuses it: no wasip1 runner links the WebAssembly runtime, since with it the reactor would declare 17.3 MiB of initial memory, past its 16 MiB. A program that uses the network and no std::wasm still gets the runner that links the runtime, 2.3 MB larger (0.8 MB gzipped); only a program that uses neither gets the runner without both. The browser runs modules with wazero's interpreter, not its own engine.
 - `--web` writes a folder a static host serves, with typed `call`s for exported functions; `nomi run --web` serves it on localhost and reloads on each change.
 - Every build carries the files the program's `embed` declarations name, in its image.
 - `--no-vm` writes a `.nomic` compiled program, which needs no Go toolchain. `nomi build-vm` (`--compiler`, `--reactor`) writes a runner for `.nomic` files.

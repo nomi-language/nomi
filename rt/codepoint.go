@@ -77,6 +77,34 @@ func CodepointIsUpper(cp Codepoint) bool { return unicode.IsUpper(rune(cp)) }
 // unicode.IsLower. Title case (Lt, `ǅ`) and Other_Lowercase (`ª`) are not Ll.
 func CodepointIsLower(cp Codepoint) bool { return unicode.IsLower(rune(cp)) }
 
+// CodepointIsTitle is `Codepoint.is_title`: general category Lt, Go's
+// unicode.IsTitle.
+func CodepointIsTitle(cp Codepoint) bool { return unicode.IsTitle(rune(cp)) }
+
+// CodepointIsMark is `Codepoint.is_mark`: general category M (Mn, Mc, Me),
+// Go's unicode.IsMark.
+func CodepointIsMark(cp Codepoint) bool { return unicode.IsMark(rune(cp)) }
+
+// CodepointIsNumber is `Codepoint.is_number`: general category N (Nd, Nl,
+// No), Go's unicode.IsNumber.
+func CodepointIsNumber(cp Codepoint) bool { return unicode.IsNumber(rune(cp)) }
+
+// CodepointIsPunctuation is `Codepoint.is_punctuation`: general category P
+// (Pc, Pd, Ps, Pe, Pi, Pf, Po), Go's unicode.IsPunct.
+func CodepointIsPunctuation(cp Codepoint) bool { return unicode.IsPunct(rune(cp)) }
+
+// CodepointIsSymbol is `Codepoint.is_symbol`: general category S (Sm, Sc,
+// Sk, So), Go's unicode.IsSymbol.
+func CodepointIsSymbol(cp Codepoint) bool { return unicode.IsSymbol(rune(cp)) }
+
+// CodepointIsSeparator is `Codepoint.is_separator`: general category Z (Zs,
+// Zl, Zp). Go's unicode package has the table and no Is function for it.
+func CodepointIsSeparator(cp Codepoint) bool { return unicode.Is(unicode.Z, rune(cp)) }
+
+// CodepointIsControl is `Codepoint.is_control`: general category Cc, the C0
+// and C1 controls, Go's unicode.IsControl.
+func CodepointIsControl(cp Codepoint) bool { return unicode.IsControl(rune(cp)) }
+
 // StringToCodepoints is `String.to_codepoints`: the string's Unicode scalar
 // values in order, as a `List<Codepoint>`.
 //

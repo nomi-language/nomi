@@ -1082,21 +1082,11 @@ func (b *builder) validateInlineOpaqueDecls(nodes []ast.Node) {
 //   - any file whose FilePath doesn't sit under projectRoot (raw
 //     BuildFile callers / tests) yields "".
 func (b *builder) importerModRel() string {
-	if b.file == nil || b.file.FilePath == "" || b.projectRoot == "" {
+	if b.file == nil {
 		return ""
 	}
-	// filepath.Rel rather than a prefix: the root and the file may spell
-	// the separator differently (`/project` beside `\project\tools\seed.nomi`
-	// on Windows).
-	rel, err := filepath.Rel(b.projectRoot, b.file.FilePath)
-	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return ""
-	}
-	rel = strings.TrimSuffix(rel, ".nomi")
-	// importeeModRel is always "/"-joined (importsOf walks segments and
-	// joins with "/"). On Windows, b.file.FilePath uses backslashes — normalize
-	// here so the two sides compare correctly in checkInternalAccess.
-	return filepath.ToSlash(rel)
+	rel, _ := modRelUnder(b.projectRoot, b.file.FilePath)
+	return rel
 }
 
 // resolveImport attempts to resolve a user module import via the loader.
@@ -3833,6 +3823,21 @@ func (b *builder) stampsSourceFile() bool {
 func (b *builder) internalAccessError(checkPath []string) error {
 	t := b.importDest(checkPath)
 	return checkInternalAccess(b.importerModRel(), strings.Join(t.rest, "/"), t.module == b.inModule)
+}
+
+// modRelUnder is file's path under root, slash-separated and without its
+// extension, and whether file is inside root. It is filepath.Rel, not a
+// prefix test: the root and the file may spell the separator differently
+// on Windows, and an importee's path is always "/"-joined.
+func modRelUnder(root, file string) (string, bool) {
+	if root == "" || file == "" {
+		return "", false
+	}
+	rel, err := filepath.Rel(root, file)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return filepath.ToSlash(strings.TrimSuffix(rel, ".nomi")), true
 }
 
 func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {

@@ -34,6 +34,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/gotoolchain"
+	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 )
 
 // cacheKindRunner is the kind origin.json records for a runner directory.
@@ -53,11 +54,12 @@ type Variant struct {
 	// exports `_initialize` and the nomi_call ABI instead of `_start`, for a
 	// program with an `export fn`. Only wasip1/wasm has one.
 	Reactor bool
-	// NoNetwork is the runner built with the nomi_nonet tag: its network
-	// crossings (stdlibadapters.NetworkNames) answer an error instead of
-	// linking net/http, crypto/tls and net's sockets, so it is a third
-	// smaller. `nomi build` picks it for a program that reaches none of
-	// them.
+	// NoNetwork is the lean runner, built with every optional family's tag
+	// (families.LeanTags): the crossings of the network and of
+	// WebAssembly modules (stdlibadapters.Families) answer an error instead
+	// of linking net/http, crypto/tls, net's sockets and wazero, so it is a
+	// third smaller. `nomi build` picks it for a program that reaches none
+	// of them.
 	NoNetwork bool
 	// Lib is the prebuilt runner that links every lib/ module's Go
 	// bindings (libprebuilt.go), nomi-vm-lib, which a release ships in its
@@ -103,9 +105,15 @@ func (v Variant) buildTags() string {
 		tags = append(tags, "nomi_compiler")
 	}
 	if v.NoNetwork {
-		tags = append(tags, "nomi_nonet")
+		tags = append(tags, families.LeanTags()...)
 	}
 	return strings.Join(tags, ",")
+}
+
+// FamiliesOnTarget refuses a program that reaches an optional family
+// (vmhost.Program.UsesFamilies) that no runner for target has.
+func FamiliesOnTarget(reached []string, target Target) error {
+	return families.OnTarget(reached, target.GOOS, target.String())
 }
 
 // pkg is the main package the runner is built from, relative to the
@@ -459,9 +467,9 @@ func projectRunner(r *Result, target Target, v Variant) (string, error) {
 		args = append(args, "-buildmode=c-shared")
 	}
 	if v.NoNetwork {
-		// The project's own Go is linked either way; the tag drops std's
-		// network adapters, as for a runner with no project (buildTags).
-		args = append(args, "-tags", "nomi_nonet")
+		// The project's own Go is linked either way; the tags drop std's
+		// optional families, as for a runner with no project (buildTags).
+		args = append(args, "-tags", strings.Join(families.LeanTags(), ","))
 	}
 	if err := goBuildInto(gotoolchain.FindForProjectRunner, dir, bin, dir, env, append(args, "-o"), mainPath, clean); err != nil {
 		// A bound package that does not build for target is reported at
@@ -509,9 +517,10 @@ type BuiltImage struct {
 	// UsesFiles is set, for a web build, when the program reaches the
 	// `files` class (vmhost.WebFilesNote).
 	UsesFiles bool
-	// NoNetwork is set when the program reaches no network crossing
-	// (vmhost.Program.UsesNetwork), so its runner is the NoNetwork variant.
-	NoNetwork bool
+	// Families is the optional families the program reaches
+	// (vmhost.Program.UsesFamilies): with none, its runner is the
+	// NoNetwork variant.
+	Families []string
 	// Declarations is a web build's nomi.d.ts (vmhost.Program.WebDeclarations).
 	Declarations string
 	// LocaleFiles are a web build's locale files by their path in the
@@ -550,7 +559,11 @@ func BuildImageVM(r *Result, entryAbsPath string, spec ImageBuild) (built BuiltI
 	built.UsesCompiler = strings.Contains(out.String(), "__NOMI_IMAGE_USES_COMPILER")
 	built.HasExports = strings.Contains(out.String(), "__NOMI_IMAGE_HAS_EXPORTS")
 	built.UsesFiles = strings.Contains(out.String(), "__NOMI_IMAGE_USES_FILES")
-	built.NoNetwork = strings.Contains(out.String(), "__NOMI_IMAGE_NO_NETWORK")
+	for _, line := range strings.Split(out.String(), "\n") {
+		if family, ok := strings.CutPrefix(line, "__NOMI_IMAGE_FAMILY "); ok {
+			built.Families = append(built.Families, family)
+		}
+	}
 	if built.Image, err = os.ReadFile(filepath.Join(dir, "image")); err != nil {
 		return built, "", false, fmt.Errorf("ffirun: reading the wrapper's image: %w", err)
 	}

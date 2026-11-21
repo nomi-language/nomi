@@ -1,2 +1,9 @@
 [module]
 name = "markdown"
+
+[effects.self]
+std = []
+std_in_tests = ["std::embed", "std::instant"]
+
+[effects.deps]
+std = []

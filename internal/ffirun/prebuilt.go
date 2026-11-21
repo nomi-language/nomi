@@ -59,6 +59,7 @@ import (
 	"time"
 
 	"github.com/nomi-language/nomi/internal/gobuildinfo"
+	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 )
 
 // ReleaseVersion is the release tag this `nomi` was cut as. scripts/release.sh
@@ -93,7 +94,8 @@ type buildIdentity struct {
 	Modified bool
 	// GOOS and GOARCH are the platform it was built for.
 	GOOS, GOARCH string
-	// NoNetwork is set when it was built with the nomi_nonet tag.
+	// NoNetwork is set when it is the lean runner: built with every
+	// optional family's tag (families.LeanTags).
 	NoNetwork bool
 }
 
@@ -114,7 +116,8 @@ func identityOf(info *debug.BuildInfo) buildIdentity {
 		case "GOARCH":
 			id.GOARCH = s.Value
 		case "-tags":
-			id.NoNetwork = slices.Contains(strings.Split(s.Value, ","), "nomi_nonet")
+			tags := strings.Split(s.Value, ",")
+			id.NoNetwork = !slices.ContainsFunc(families.LeanTags(), func(tag string) bool { return !slices.Contains(tags, tag) })
 		}
 	}
 	return id
@@ -190,8 +193,8 @@ func checkBinary(self, runner buildIdentity, bin string, target Target, s binSpe
 			bin, name, runner.Path, mainPath)}
 	}
 	if runner.NoNetwork != noNetwork {
-		return &errRunnerMismatch{fmt.Sprintf("%s is not a %s (it was built %s the nomi_nonet tag)",
-			bin, name, map[bool]string{true: "with", false: "without"}[runner.NoNetwork])}
+		return &errRunnerMismatch{fmt.Sprintf("%s is not a %s (it was built %s the tags %s)",
+			bin, name, map[bool]string{true: "with", false: "without"}[runner.NoNetwork], strings.Join(families.LeanTags(), ","))}
 	}
 	if runner.GOOS != target.GOOS || runner.GOARCH != target.GOARCH {
 		return &errRunnerMismatch{fmt.Sprintf("%s is built for %s/%s, not %s",

@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 87
-declared-cases 1225
+records 88
+declared-cases 1256
 failing 0
 C actors
 E 0
@@ -57,8 +57,8 @@ T ok enum Bool
 T ok Bool.inspect (impl Debug for Bool)
 C bytes
 E 0
-N 74
-H 781ecc350e3604af48bf27741b577fb5104ce209c6eee843e349dac4b71a2766
+N 76
+H 5e6502d9139dc49a96e1d315d65421a67a38d266d6b772d2e458fd47e1076aa7
 T ok Byte.to_int
 T ok Byte.to_string (impl Display for Byte)
 T ok Byte.inspect (impl Debug for Byte)
@@ -78,8 +78,10 @@ T ok Bytes.valid_utf8_length
 T ok Bytes.concat_all
 T ok Bytes.index_of
 T ok Bytes.index_of_byte
+T ok Bytes.index_of_any
 T ok Bytes.last_index_of
 T ok Bytes.last_index_of_byte
+T ok Bytes.last_index_of_any
 T ok Bytes.contains_bytes
 T ok Bytes.starts_with
 T ok Bytes.ends_with
@@ -272,8 +274,8 @@ T ok Arm.after
 T ok Arm.inspect (impl Debug for Arm<R>)
 C code_points
 E 0
-N 12
-H b1001ec497b52362cca6c060d1180e4bdb2aaed8c38450155696243913754a21
+N 19
+H 97a9b12fbfa006ae9b0ba2b6d9963ede656abf34251f27876c0386fd08e23530
 T ok Codepoint.to_int
 T ok Codepoint.is_letter
 T ok Codepoint.is_digit
@@ -281,6 +283,13 @@ T ok Codepoint.to_digit
 T ok Codepoint.is_whitespace
 T ok Codepoint.is_upper
 T ok Codepoint.is_lower
+T ok Codepoint.is_title
+T ok Codepoint.is_mark
+T ok Codepoint.is_number
+T ok Codepoint.is_punctuation
+T ok Codepoint.is_symbol
+T ok Codepoint.is_separator
+T ok Codepoint.is_control
 T ok Codepoint.to_string (impl Display for Codepoint)
 T ok Codepoint.inspect (impl Debug for Codepoint)
 T ok Codepoint.next (impl Discrete for Codepoint)
@@ -574,8 +583,8 @@ T ok hex.encode
 T ok hex.decode
 C html
 E 0
-N 14
-H f0ed15c3592998a7add24aed0d57860c6a76cf8a28260586ae6f33fd08edfb0e
+N 16
+H 88df610d88408dbeca5c654d52bbd92b197c48e6d701c0edd708b7db13ab19ac
 T ok struct Html
 T ok Html.inspect (impl Debug for Html)
 T ok Html.trusted
@@ -585,6 +594,8 @@ T ok Html.concat
 T ok Html.each
 T ok Html.to_string
 T ok Html.write_to
+T ok html.unescape
+T ok html.entity
 T ok interface ToHtml
 T ok interface UrlValue
 T ok type SafeUrl
@@ -919,8 +930,8 @@ T ok jwt.verify
 T ok jwt.verify_as
 C lists
 E 0
-N 32
-H 0a14cbbc54cc94cfdf42e63aed137166bc6ae5ae6ea930bf3954ba8495ad8435
+N 34
+H 7f043b7d9f9031b52b300e9bae8126bd79a652022dad76fe92894155024bb109
 T ok type List
 T ok List.next_item
 T ok List.length
@@ -928,6 +939,8 @@ T ok List.concat
 T ok List.first
 T ok List.tail
 T ok List.remove_at
+T ok List.insert
+T ok List.slice
 T ok List.remove
 T ok List.starts_with
 T ok List.ends_with
@@ -1532,14 +1545,18 @@ H f01ff405457379af3a290ce9aab350978e30af5a10358920b9a8ea7d31e0eafb
 T ok interface Variants
 C vectors
 E 0
-N 22
-H f32d8612b3f5cff677959309a201402f389340ed26b783701a15f8f4458ef5cd
+N 26
+H d1bc395fa77801b5b921ab74df4f0c2bff6e6adb39a610553d62911746d7e462
 T ok Vector.length
 T ok Vector.get
 T ok Vector.push
 T ok Vector.set
 T ok Vector.concat
 T ok Vector.next_item
+T ok Vector.slice
+T ok Vector.pop
+T ok Vector.insert
+T ok Vector.remove_at
 T ok Vector.contains (impl Contains for Vector<T>)
 T ok Vector.add (impl Add<Vector<T>, Vector<T>> for Vector<T>)
 T ok Vector.empty_sum (impl Summable for Vector<T>)
@@ -1556,6 +1573,24 @@ T ok NonEmptyVector.map
 T ok NonEmptyVector.with_index
 T ok NonEmptyVector.push
 T ok NonEmptyVector.concat
+C wasm
+E 0
+N 14
+H 24408af6ddcdbcdc48cc69494c43e339def19b3d226fe41c6f049ad61a600560
+T ok struct CompileError
+T ok enum Value
+T ok enum Trap
+T ok Instance.call
+T ok Instance.read
+T ok Instance.write
+T ok Instance.size
+T ok Instance.drop
+T ok Memory.read
+T ok Memory.write
+T ok Memory.size
+T ok wasm.compile
+T ok wasm.instantiate
+T ok wasm.run
 C websocket
 E 0
 N 6

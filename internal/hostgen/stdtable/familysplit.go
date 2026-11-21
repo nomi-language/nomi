@@ -13,38 +13,75 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/stdlibbindings"
+	"github.com/nomi-language/nomi/internal/stdlibbindings/families"
 )
 
-// NetworkPackage is the adapter package whose functions need the network:
-// net/http, crypto/tls and net's sockets. Every adapter that calls into it
-// is built only into a runner with the network (NetworkTag unset), so a
-// program that never reaches one runs on a runner that links none of them.
-const NetworkPackage = "github.com/nomi-language/nomi/internal/stdhttp"
+// Family is one of the optional families (internal/stdlibbindings/families),
+// with what generating its files needs.
+type Family struct{ families.Family }
 
-// NetworkTag is the build tag that leaves the network out: a runner built
-// with it answers each network crossing with an error instead of linking
-// NetworkPackage. Untagged builds, `nomi` itself among them, have it.
-const NetworkTag = "nomi_nonet"
+// Families are the optional families, in their table's order.
+var Families = func() []Family {
+	out := make([]Family, len(families.All))
+	for i, f := range families.All {
+		out[i] = Family{f}
+	}
+	return out
+}()
+
+// constraint is the build constraint of the builds that have f: neither
+// its tag nor a GOOS it is absent on.
+func (f Family) constraint() string {
+	parts := []string{"!" + f.Tag}
+	for _, goos := range f.Absent {
+		parts = append(parts, "!"+goos)
+	}
+	return strings.Join(parts, " && ")
+}
+
+// absentConstraint is the build constraint of the builds without f: its
+// tag, or a GOOS it is absent on.
+func (f Family) absentConstraint() string {
+	parts := []string{f.Tag}
+	parts = append(parts, f.Absent...)
+	return strings.Join(parts, " || ")
+}
+
+// message is the error every stub of f answers.
+func (f Family) message() string {
+	msg := "this nomi-vm was built without " + f.What + "; build the program with `nomi build`, which picks a runner with all it uses"
+	for _, goos := range f.Absent {
+		msg += "; no runner for " + goos + " has " + f.What
+	}
+	return msg
+}
+
+// linkedConst is the constant that says whether a build has f.
+func (f Family) linkedConst() string { return "has" + strings.ToUpper(f.Key[:1]) + f.Key[1:] }
+
+// errName is the error every stub of f answers.
+func (f Family) errName() string { return "errNo" + strings.ToUpper(f.Key[:1]) + f.Key[1:] }
 
 // Files is the generated adapter package's source, by file name.
 type Files map[string][]byte
 
-// GenerateFiles is Generate's source split three ways: adapters_gen.go,
-// every adapter that does not call NetworkPackage plus NetworkNames,
-// Pure, Unbounded and Held (the rows internal/stdlibbindings marks so) and
-// Known (whether a row answers a crossing);
-// adapters_net_gen.go, the ones that do, built without NetworkTag; and
-// adapters_nonet_gen.go, an error-answering stub for each of those, built
-// with it. Bind names every adapter in both builds, so the two runners
-// answer the same crossings and differ only in what the network ones do.
-// The same step writes internal/effects's list of std names
-// (StdNamesFile, stdNamesSource), by its path from internal/stdlibadapters.
+// GenerateFiles is Generate's source split by family: adapters_gen.go,
+// every adapter that calls no family's package, plus Families, Pure,
+// Unbounded and Held (the rows internal/stdlibbindings marks so) and Known
+// (whether a row answers a crossing); and for each family
+// adapters_<key>_gen.go, the adapters that call its package, built where
+// the family is, and adapters_no<key>_gen.go, an error-answering stub for
+// each of those, built where it is not. Bind names every adapter in every
+// build, so the runners answer the same crossings and differ only in what
+// a family's crossings do. The same step writes internal/effects's list of
+// std names (StdNamesFile, stdNamesSource), by its path from
+// internal/stdlibadapters.
 func GenerateFiles() (Files, error) {
 	src, err := Generate()
 	if err != nil {
 		return nil, err
 	}
-	files, err := splitNetwork(src)
+	files, err := splitFamilies(src)
 	if err != nil {
 		return nil, err
 	}
@@ -54,50 +91,95 @@ func GenerateFiles() (Files, error) {
 	return files, nil
 }
 
-func splitNetwork(src []byte) (Files, error) {
+func splitFamilies(src []byte) (Files, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, "adapters_gen.go", src, parser.ParseComments)
 	if err != nil {
 		return nil, fmt.Errorf("stdtable: parsing the generated source: %w", err)
 	}
-	netAlias := ""
+	aliases := map[string]int{} // a family package's import alias, to its index
 	for _, imp := range f.Imports {
-		if path, _ := strconv.Unquote(imp.Path.Value); path == NetworkPackage {
-			netAlias = NetworkPackage[strings.LastIndex(NetworkPackage, "/")+1:]
-			if imp.Name != nil {
-				netAlias = imp.Name.Name
+		path, _ := strconv.Unquote(imp.Path.Value)
+		for i, fam := range Families {
+			if path != fam.Package {
+				continue
 			}
+			alias := path[strings.LastIndex(path, "/")+1:]
+			if imp.Name != nil {
+				alias = imp.Name.Name
+			}
+			aliases[alias] = i
 		}
 	}
-	if netAlias == "" {
-		return nil, fmt.Errorf("stdtable: the generated source does not import %s", NetworkPackage)
+	moved := make([][]ast.Decl, len(Families))
+	movedFns := make([]map[string]bool, len(Families))
+	for i := range Families {
+		movedFns[i] = map[string]bool{}
 	}
-
-	var keep, moved []ast.Decl
-	movedFns := map[string]bool{}
+	var keep []ast.Decl
 	for _, d := range f.Decls {
-		if !callsPackage(d, netAlias) {
+		fam, calls := familyOf(d, aliases)
+		if !calls {
 			keep = append(keep, d)
 			continue
 		}
 		fd, ok := d.(*ast.FuncDecl)
 		if !ok || fd.Recv == nil {
-			return nil, fmt.Errorf("stdtable: a declaration other than an adapter method calls %s at %s", netAlias, fset.Position(d.Pos()))
+			return nil, fmt.Errorf("stdtable: a declaration other than an adapter method calls %s at %s", Families[fam].Package, fset.Position(d.Pos()))
 		}
-		moved = append(moved, d)
-		movedFns[fd.Name.Name] = true
-	}
-	names := networkNames(f, movedFns)
-	if len(names) != len(movedFns) {
-		return nil, fmt.Errorf("stdtable: %d network adapters, but Bind and its rows name %d of them", len(movedFns), len(names))
+		moved[fam] = append(moved[fam], d)
+		movedFns[fam][fd.Name.Name] = true
 	}
 
 	header := leadingComment(src)
-	main, err := renderFile(fset, f.Comments, header, "", f.Name.Name, f.Imports, keep, netAlias)
+	drop := map[string]bool{}
+	for alias := range aliases {
+		drop[alias] = true
+	}
+	main, err := renderFile(fset, f.Comments, header, "", f.Name.Name, f.Imports, keep, drop)
 	if err != nil {
 		return nil, err
 	}
-	main = append(main, networkNamesFunc(names)...)
+	files := Files{}
+	var table bytes.Buffer
+	for i, fam := range Families {
+		if len(moved[i]) == 0 {
+			return nil, fmt.Errorf("stdtable: no adapter calls %s, the package of the family %s", fam.Package, fam.Key)
+		}
+		names := crossingNames(f, movedFns[i])
+		if len(names) != len(movedFns[i]) {
+			return nil, fmt.Errorf("stdtable: %d adapters of the family %s, but Bind and its rows name %d of them", len(movedFns[i]), fam.Key, len(names))
+		}
+		fmt.Fprintf(&table, "\t\t{Family: families.All[%d], Linked: %s, Names: []string{\n", i, fam.linkedConst())
+		for _, n := range names {
+			fmt.Fprintf(&table, "\t\t\t%q,\n", n)
+		}
+		table.WriteString("\t\t}},\n")
+
+		others := map[string]bool{}
+		for alias, j := range aliases {
+			if j != i {
+				others[alias] = true
+			}
+		}
+		with, err := renderFile(fset, f.Comments, header, fam.constraint(), f.Name.Name, f.Imports, moved[i], others)
+		if err != nil {
+			return nil, err
+		}
+		with = append(with, fmt.Sprintf("\n// %s reports whether this build answers %s's crossings with\n"+
+			"// their adapters.\nconst %s = true\n", fam.linkedConst(), fam.Key, fam.linkedConst())...)
+		if with, err = format.Source(with); err != nil {
+			return nil, fmt.Errorf("stdtable: formatting adapters_%s_gen.go: %w", fam.Key, err)
+		}
+		without, err := stubFile(fset, header, f.Name.Name, fam, moved[i])
+		if err != nil {
+			return nil, err
+		}
+		files["adapters_"+fam.Key+"_gen.go"] = with
+		files["adapters_no"+fam.Key+"_gen.go"] = without
+	}
+	main = bytes.Replace(main, []byte("\nimport (\n"), []byte("\nimport (\n\t\""+familiesPackage+"\"\n"), 1)
+	main = append(main, familiesFunc(table.String())...)
 	main = append(main, pureFunc(stdlibbindings.Pure())...)
 	main = append(main, unboundedFunc(stdlibbindings.Unbounded())...)
 	main = append(main, heldFunc(stdlibbindings.Held())...)
@@ -105,47 +187,32 @@ func splitNetwork(src []byte) (Files, error) {
 	if main, err = format.Source(main); err != nil {
 		return nil, fmt.Errorf("stdtable: formatting adapters_gen.go: %w", err)
 	}
-	net, err := renderFile(fset, f.Comments, header, "!"+NetworkTag, f.Name.Name, f.Imports, moved, "")
-	if err != nil {
-		return nil, err
-	}
-	net = append(net, []byte("\n// HasNetwork reports whether this build answers the network crossings\n"+
-		"// (NetworkNames) with their adapters: false in a build with the "+NetworkTag+" tag.\n"+
-		"const HasNetwork = true\n")...)
-	if net, err = format.Source(net); err != nil {
-		return nil, fmt.Errorf("stdtable: formatting adapters_net_gen.go: %w", err)
-	}
-	nonet, err := stubFile(fset, header, f.Name.Name, moved)
-	if err != nil {
-		return nil, err
-	}
-	return Files{
-		"adapters_gen.go":       main,
-		"adapters_net_gen.go":   net,
-		"adapters_nonet_gen.go": nonet,
-	}, nil
+	files["adapters_gen.go"] = main
+	return files, nil
 }
 
-// callsPackage reports whether d names anything of the package imported as
-// alias.
-func callsPackage(d ast.Decl, alias string) bool {
-	found := false
+// familyOf is the index of the family whose package d names, and whether
+// it names one.
+func familyOf(d ast.Decl, aliases map[string]int) (int, bool) {
+	fam, found := 0, false
 	ast.Inspect(d, func(n ast.Node) bool {
 		if s, ok := n.(*ast.SelectorExpr); ok {
-			if id, ok := s.X.(*ast.Ident); ok && id.Name == alias {
-				found = true
+			if id, ok := s.X.(*ast.Ident); ok {
+				if i, ok := aliases[id.Name]; ok {
+					fam, found = i, true
+				}
 			}
 		}
 		return !found
 	})
-	return found
+	return fam, found
 }
 
-// networkNames is the crossing names that land on a method in fns,
+// crossingNames is the crossing names that land on a method in fns,
 // sorted: a boxed adapter Bind puts in its table (`funcs["name"] =
 // b.fnN`), or a register form a row lists (`{Key: "name", Fn:
 // (*bound).fnNRegs, ...}`).
-func networkNames(f *ast.File, fns map[string]bool) []string {
+func crossingNames(f *ast.File, fns map[string]bool) []string {
 	var out []string
 	add := func(key ast.Expr, method *ast.SelectorExpr) {
 		lit, isLit := key.(*ast.BasicLit)
@@ -189,17 +256,24 @@ func networkNames(f *ast.File, fns map[string]bool) []string {
 	return out
 }
 
-func networkNamesFunc(names []string) []byte {
-	var b bytes.Buffer
-	b.WriteString("\n// NetworkNames is every crossing whose adapter calls " + NetworkPackage + ",\n" +
-		"// sorted: what a runner built with the " + NetworkTag + " tag answers with an error.\n" +
-		"// `nomi build` picks the runner without the network for a program that\n" +
-		"// reaches none of them.\nfunc NetworkNames() []string {\n\treturn []string{\n")
-	for _, n := range names {
-		fmt.Fprintf(&b, "\t\t%q,\n", n)
-	}
-	b.WriteString("\t}\n}\n")
-	return b.Bytes()
+// familiesPackage is the table of optional families the generated
+// Families reads.
+const familiesPackage = "github.com/nomi-language/nomi/internal/stdlibbindings/families"
+
+// familiesFunc is Families, the families with their crossings as rows
+// lists them.
+func familiesFunc(rows string) []byte {
+	return []byte("\n// Family is an optional family of crossings (internal/stdlibbindings/families),\n" +
+		"// with what this build does with it.\ntype Family struct {\n\tfamilies.Family\n" +
+		"\t// Linked reports whether this build answers the family's crossings\n" +
+		"\t// with their adapters.\n\tLinked bool\n" +
+		"\t// Names is every crossing whose adapter calls the family's package,\n" +
+		"\t// sorted.\n\tNames []string\n}\n\n" +
+		"// Families are the optional families. `nomi build` appends a program that\n" +
+		"// reaches none of their crossings to the lean runner, built with every\n" +
+		"// family's tag (families.LeanTags), and a runner refuses before it runs\n" +
+		"// a program that reaches a family it does not link.\n" +
+		"func Families() []Family {\n\treturn []Family{\n" + rows + "\t}\n}\n")
 }
 
 // pureFunc is Pure, which answers the rows marked Pure from a table built
@@ -274,8 +348,8 @@ func leadingComment(src []byte) string {
 
 // renderFile writes decls as one file of package pkg under header, with
 // constraint as its build line when set, importing only what decls use.
-// drop names an import alias never kept.
-func renderFile(fset *token.FileSet, comments []*ast.CommentGroup, header, constraint, pkg string, imports []*ast.ImportSpec, decls []ast.Decl, drop string) ([]byte, error) {
+// drop names import aliases never kept.
+func renderFile(fset *token.FileSet, comments []*ast.CommentGroup, header, constraint, pkg string, imports []*ast.ImportSpec, decls []ast.Decl, drop map[string]bool) ([]byte, error) {
 	var body bytes.Buffer
 	cfg := printer.Config{Mode: printer.UseSpaces | printer.TabIndent, Tabwidth: 8}
 	for _, d := range decls {
@@ -301,7 +375,7 @@ func renderFile(fset *token.FileSet, comments []*ast.CommentGroup, header, const
 		if imp.Name != nil {
 			alias = imp.Name.Name
 		}
-		if alias == drop || !used[alias] {
+		if drop[alias] || !used[alias] {
 			continue
 		}
 		if imp.Name != nil {
@@ -335,11 +409,11 @@ func usedAliases(decls []ast.Decl) map[string]bool {
 	return used
 }
 
-// stubFile is the NetworkTag build's answer for each moved adapter: the
-// same method, answering errNoNetwork.
-func stubFile(fset *token.FileSet, header, pkg string, moved []ast.Decl) ([]byte, error) {
+// stubFile is the answer of a build without fam for each of its adapters:
+// the same method, answering fam's error.
+func stubFile(fset *token.FileSet, header, pkg string, fam Family, moved []ast.Decl) ([]byte, error) {
 	var out bytes.Buffer
-	out.WriteString("//go:build " + NetworkTag + "\n\n")
+	out.WriteString("//go:build " + fam.absentConstraint() + "\n\n")
 	out.WriteString(header)
 	// A register form's stub names hostadapt.Slots.
 	hostadapt := ""
@@ -349,14 +423,19 @@ func stubFile(fset *token.FileSet, header, pkg string, moved []ast.Decl) ([]byte
 		}
 	}
 	out.WriteString("\npackage " + pkg + "\n\nimport (\n\t\"errors\"\n\n" + hostadapt + "\t\"github.com/nomi-language/nomi/rt\"\n)\n\n")
-	out.WriteString("// errNoNetwork is every network crossing's answer in a runner built\n" +
-		"// with the " + NetworkTag + " tag. `nomi build` gives a program that reaches one\n" +
-		"// the runner with the network, so a program meets this only on a\n" +
-		"// runner chosen by hand.\n" +
-		"var errNoNetwork = errors.New(\"this nomi-vm was built without the network; build the program with `nomi build`, which picks the runner that has it\")\n\n" +
-		"// HasNetwork reports whether this build answers the network crossings\n" +
-		"// (NetworkNames) with their adapters: false in a build with the " + NetworkTag + " tag.\n" +
-		"const HasNetwork = false\n")
+	where := "a runner built with the " + fam.Tag + " tag"
+	if len(fam.Absent) > 0 {
+		where += " or for " + strings.Join(fam.Absent, " or ")
+	}
+	fmt.Fprintf(&out, "// %s answers every crossing of the %s family in\n// %s.\n"+
+		"// A runner refuses a program that reaches one before it runs\n"+
+		"// (vmrunner's familyRefusal), so a program meets this only through a\n"+
+		"// crossing a runner makes for it.\n"+
+		"var %s = errors.New(%q)\n\n"+
+		"// %s reports whether this build answers %s's crossings with\n"+
+		"// their adapters.\nconst %s = false\n",
+		fam.errName(), fam.Key, where, fam.errName(), fam.message(),
+		fam.linkedConst(), fam.Key, fam.linkedConst())
 	for _, d := range moved {
 		fd := d.(*ast.FuncDecl)
 		var sig bytes.Buffer
@@ -367,11 +446,11 @@ func stubFile(fset *token.FileSet, header, pkg string, moved []ast.Decl) ([]byte
 		if isRegForm(fd) {
 			fail = "false"
 		}
-		fmt.Fprintf(&out, "\n%s {\n\treturn %s, errNoNetwork\n}\n", sig.String(), fail)
+		fmt.Fprintf(&out, "\n%s {\n\treturn %s, %s\n}\n", sig.String(), fail, fam.errName())
 	}
 	formatted, err := format.Source(out.Bytes())
 	if err != nil {
-		return nil, fmt.Errorf("stdtable: formatting adapters_nonet_gen.go: %w", err)
+		return nil, fmt.Errorf("stdtable: formatting adapters_no%s_gen.go: %w", fam.Key, err)
 	}
 	return formatted, nil
 }

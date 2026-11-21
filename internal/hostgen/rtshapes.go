@@ -56,6 +56,9 @@ var rtHeld = map[string]string{
 	"http/host.Handle":       TypeKey(ReflectType(reflect.TypeFor[rt.HTTPHandle]())),
 	"csv/host.Records":       TypeKey(ReflectType(reflect.TypeFor[rt.CsvRecords]())),
 	"xml/host.Tokens":        TypeKey(ReflectType(reflect.TypeFor[rt.XmlTokens]())),
+	"wasm/host.Compiled":     TypeKey(ReflectType(reflect.TypeFor[rt.WasmModule]())),
+	"wasm/host.Live":         TypeKey(ReflectType(reflect.TypeFor[rt.WasmInstance]())),
+	"wasm/host.Memory":       TypeKey(ReflectType(reflect.TypeFor[rt.WasmMemory]())),
 	"bytes.Builder":          TypeKey(ReflectType(reflect.TypeFor[rt.BytesBuilder]())),
 }
 

@@ -270,7 +270,14 @@ var hostPackages = [...]struct{ path, local string }{
 	{csvHostPath, "stdcsv"},
 	{xmlHostPath, "stdxml"},
 	{passwordsHostPath, "stdpasswords"},
+	{wasmHostPath, "stdwasm"},
 }
+
+// wasmHostPath is std/wasm/host's implementation: WebAssembly modules
+// compiled and run by wazero. Its boundary is the Compiled, Live and Memory
+// handles, Bytes, String, Int, List<Int64>, List<String> and the import
+// functions over them.
+const wasmHostPath = "github.com/nomi-language/nomi/internal/stdwasm"
 
 // passwordsHostPath is std/passwords/host's implementation: the Argon2id and
 // scrypt key derivations and bcrypt, over golang.org/x/crypto. Its boundary

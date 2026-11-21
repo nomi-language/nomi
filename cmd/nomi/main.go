@@ -125,7 +125,7 @@ const usage = `usage:
   nomi build-vm [--target <goos>/<goarch>] [--compiler] [--no-network] [-o <out>]
                                         write nomi-vm itself, with no program (default nomi-vm);
                                         --no-network writes the smaller one for programs
-                                        that never use std::http, std::net or std::tls
+                                        that never use std::http, std::net, std::tls or std::wasm
   nomi build-vm --reactor [--compiler] [-o <out>]
                                         write the WASI reactor with no program (default nomi-vm-reactor.wasm),
                                         which a runner instantiates per .nomic and hands it
