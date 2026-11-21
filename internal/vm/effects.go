@@ -251,6 +251,10 @@ type EffectWalk struct {
 	callersOf   map[*ir.Func][]*ir.Func
 }
 
+// Walked is each function the walk reached, std's among them, in position
+// order.
+func (o *EffectWalk) Walked() []*ir.Func { return o.order }
+
 // FuncReach is the effect calls one function outside std that a walk
 // reached can reach (EffectWalk.Reaches).
 type FuncReach struct {

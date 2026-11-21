@@ -115,6 +115,16 @@ func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 	return ds, calls
 }
 
+// editorWalks is checked, the walks `nomi check` holds to the lists
+// (checkedRoots), then the walk from every function of the program's own
+// lowering that they do not reach (Roots.Besides): what an editor's hover
+// and marks say, so a function nothing calls yet shows its effects too.
+// The lists, `nomi effects`, a build and a test's reach read the checked
+// walks alone.
+func (p *Program) editorWalks(checked []Walk) []Walk {
+	return append(slices.Clip(checked), p.walk(Roots{Besides: checked}))
+}
+
 // reachedCalls is what an editor's hover says of the effects code has
 // (analyzedlowering.Reached), from walks. First each effect call
 // walks reach, once per call and name, in the walks' order: where a
@@ -123,7 +133,10 @@ func (p *Program) walkedProblems(walks []Walk) (Diagnostics, []NotAllowed) {
 // (effects.ReachedLine), as standingsOf decides. Then the lines of the
 // functions the calls are in, and of those that call them
 // (reachedFuncs). A call a walk's lists refuse reads as refused, whatever
-// the other walks decide.
+// the other walks decide, except that a walk that fills (Walk.fills)
+// changes no line an earlier walk made, and the lines it adds are marked
+// Fills, which a hover shows only where another program's lowering has
+// no line (hoverdoc.AppendReach).
 func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 	type key struct {
 		at   ir.Pos
@@ -142,14 +155,14 @@ func (p *Program) reachedCalls(walks []Walk) []analyzedlowering.Reached {
 			text := effects.ReachedLine(r, listed)
 			k := key{c.at, c.Name}
 			if j, seen := index[k]; seen {
-				if !r.Allowed {
+				if !r.Allowed && !w.fills {
 					out[j].Text = text
 				}
 				continue
 			}
 			index[k] = len(out)
 			path, line, col, endLine, endCol := p.shownSpan(c.at)
-			out = append(out, analyzedlowering.Reached{Path: path, Line: line, Col: col, EndLine: endLine, EndCol: endCol, Text: text})
+			out = append(out, analyzedlowering.Reached{Path: path, Line: line, Col: col, EndLine: endLine, EndCol: endCol, Text: text, Fills: w.fills})
 		}
 	}
 	return append(out, p.reachedFuncs(walks, standings)...)
@@ -181,8 +194,12 @@ func reachedOf(c EffectCall, standings []standing, i int) effects.Reached {
 // the tables allowing it in one module's files and in another's are named
 // together. A generic function's instances share a declaration, whose line
 // holds what any of them can reach, and a call of several functions (a
-// call through an interface) holds what any of them can. A function with
-// no declaration in source (a lambda, a synthesized body) has none. After
+// call through an interface) holds what any of them can. A generic
+// function no call instantiates has no instance, and so no line. A
+// function with no declaration in source (a lambda, a synthesized body)
+// has none. A walk that fills adds lines only at the places no earlier
+// walk gave one, so its lists' standing never changes a line theirs
+// made. After
 // them, at the same places, the line of the app fields each function reads
 // or replaces, itself or through a function it can reach
 // (vm.EffectWalk.Uses, effects.UsesLine), marked Uses: information a
@@ -194,6 +211,8 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 	type reach struct {
 		names []string
 		by    map[string]effects.Reached
+		// fills reports that a walk that fills made the place's line.
+		fills bool
 	}
 	add := func(to *reach, r effects.Reached) {
 		old, seen := to.by[r.Name]
@@ -218,11 +237,16 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 	}
 	var order []span
 	at := map[span]*reach{}
-	use := func(s span) *reach {
+	// use is the line at s that w adds to, nil when w fills and an earlier
+	// walk made it.
+	use := func(s span, w Walk) *reach {
 		if r := at[s]; r != nil {
+			if w.fills && !r.fills {
+				return nil
+			}
 			return r
 		}
-		r := &reach{by: map[string]effects.Reached{}}
+		r := &reach{by: map[string]effects.Reached{}, fills: w.fills}
 		at[s] = r
 		order = append(order, s)
 		return r
@@ -259,9 +283,10 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 				lines = append(lines, r)
 			}
 			for _, s := range spansOf(f.Func, f.Sites) {
-				to := use(s)
-				for _, r := range lines {
-					add(to, r)
+				if to := use(s, w); to != nil {
+					for _, r := range lines {
+						add(to, r)
+					}
 				}
 			}
 		}
@@ -287,7 +312,7 @@ func (p *Program) reachedFuncs(walks []Walk, standings [][]standing) []analyzedl
 			lines[i] = r.by[n]
 		}
 		out = append(out, analyzedlowering.Reached{Path: s.path, Line: s.line, Col: s.col, EndLine: s.endLine, EndCol: s.endCol,
-			Text: effects.FunctionReach(lines, listed)})
+			Text: effects.FunctionReach(lines, listed), Fills: r.fills})
 	}
 	for _, s := range fieldOrder {
 		out = append(out, analyzedlowering.Reached{Path: s.path, Line: s.line, Col: s.col, EndLine: s.endLine, EndCol: s.endCol,

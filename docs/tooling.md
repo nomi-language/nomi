@@ -812,7 +812,7 @@ These std functions cross into Go and have effects a list names, by the module t
 | `std::compiler` | `check`, `check_project`, `hover`, `run`, `run_file` |
 | `std::context` | `deadline_remaining`, `with_timeout` |
 | `std::embed` | `read`, `sum` |
-| `std::fs` | `copy`, `create`, `create_dir`, `create_symlink`, `current_dir`, `link_metadata`, `list`, `make_temp_dir`, `metadata`, `new_sandbox`, `open`, `open_file`, `read`, `read_link`, `read_text`, `remove`, `remove_all`, `rename`, `set_mode`, `temp_dir`, `within`, `write` |
+| `std::fs` | `copy`, `create`, `create_dir`, `create_symlink`, `current_dir`, `link_metadata`, `list`, `make_temp_dir`, `metadata`, `new_sandbox`, `open`, `open_file`, `read`, `read_link`, `read_text`, `remove`, `remove_all`, `rename`, `set_mode`, `sync_dir`, `temp_dir`, `within`, `write` |
 | `std::http` | `answer_content`, `certificate_load`, `default_client`, `dial_with`, `listen`, `listen_tls`, `lookup`, `net_listen_with`, `new_client`, `new_jar`, `new_tracer`, `pipe`, `seal`, `send`, `test_certificate`, `tls_config`, `tls_dial`, `tls_listen`, `ws_connect`, `ws_pipe` |
 | `std::instant` | `now` |
 | `std::io` | `eprint`, `ewrite`, `from_bytes`, `from_chunks`, `from_fn`, `from_text`, `from_text_chunks`, `inspect`, `memory_writer`, `print`, `read_line`, `standard_error`, `standard_input`, `standard_output`, `write`, `writer_from_fn` |
@@ -2365,11 +2365,16 @@ implicit:
   line.
 
 These lines come from the last lowering of an open file whose program
-reaches the code, so they show in every file of the program and in a
+holds the code, so they show in every file of the program and in a
 dependency's file too, once the lowering the server runs in the
-background after an open or an edit has finished. A function that
-lowering never reaches has none. The editors on nomi-lang.org show the
-same lines, from a lowering of the block's program.
+background after an open or an edit has finished. They cover every
+function the program holds, not only those `main`, an export or a test
+reaches, so a function you have just written and nothing calls yet shows
+its effects too; its calls are held to the tables outside tests, and none
+of them is an error, since nothing runs it. A generic function that no
+call instantiates has no line yet, and neither does a body the compiler
+cannot lower yet. The editors on nomi-lang.org show the same lines, from
+a lowering of the block's program.
 
 **Marks.** The same places are marked in the text, so you can see which
 code has effects without hovering. The server gives the token

@@ -6,7 +6,8 @@
 import
     bool.Bool
     bytes.Bytes
-    int.{Int, Int64}
+    duration.Duration
+    int.{Int, Int64, NonNegativeInt}
     io.{Error, File, Reader, Writer}
     lists.List
     maps.Map
@@ -42,6 +43,9 @@ pub host fn remove(path: String) -> Result<Unit, Error>
 
 pub host fn remove_all(path: String) -> Result<Unit, Error>
 
+/// The entries of the directory `dir`, made durable.
+pub host fn sync_dir(dir: String) -> Result<Unit, Error>
+
 pub host fn rename(from: String, to: String) -> Result<Unit, Error>
 
 pub host fn copy(from: String, to: String) -> Result<Unit, Error>
@@ -66,6 +70,18 @@ pub host fn set_mode(path: String, mode: Int) -> Result<Unit, Error>
 /// access at position `access` of `fs.Access` (Read 0, ReadWrite 1,
 /// Create 2).
 pub host fn open_file(path: String, access: Int64) -> Result<File, Error>
+
+/// The handle's lock on `length` bytes of `f` from `start` (0: every byte
+/// from `start` on) becomes the mode at position `mode` (0 unlocks, 1 is
+/// `fs.LockMode.Shared` and 2 `Exclusive`). False when another handle's lock
+/// conflicts and `wait` has passed; a `wait` of 0 asks once.
+pub host fn lock(
+    f:      File,
+    mode:   Int64,
+    start:  NonNegativeInt,
+    length: NonNegativeInt,
+    wait:   Duration,
+) -> Result<Bool, Error>
 
 /// The file system the running call reaches, confined to `dir`.
 pub host fn within(dir: String) -> Result<FileSystem, Error>

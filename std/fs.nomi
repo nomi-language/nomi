@@ -36,10 +36,11 @@
 import
     bool.Bool.{self, False, True}
     bytes.Bytes
+    duration.Duration
     equatable.Equatable
     fs::host
     instant.Instant
-    int.{Int, Int64, PositiveInt}
+    int.{Int, Int64, NonNegativeInt, PositiveInt}
     io.{Error, File, Reader, Writer}
     iter.Iter
     lists.List
@@ -68,7 +69,10 @@ pub enum WriteMode
     /// Write a temporary file beside the path and rename it over the path
     /// when the write ends, so a reader sees the old contents or the new,
     /// never part of either. A write that fails leaves the old file as it
-    /// was.
+    /// was. On the disk the temporary file is synced before the rename, and
+    /// the directory is not after it: a crash right after the write can
+    /// leave the old contents, never part of the new. `fs.sync_dir` keeps
+    /// the new.
     ReplaceAtomically
     /// Create the file when it is missing, and write at its end.
     Append
@@ -472,6 +476,183 @@ pub fn open_file(path: String, access = Access.Read) -> Result<File, Error>
     end
 
     host.open_file(path, code)
+end
+
+/// How a lock on a `File` holds its bytes (`fs.lock`, `fs.try_lock`).
+pub enum LockMode
+    /// Any number of handles may hold a shared lock on the same bytes.
+    Shared
+    /// No other handle holds any lock beside an exclusive one. The file must
+    /// be open to write: a file opened with `Access.Read` is
+    /// `PermissionDenied`.
+    Exclusive
+end
+
+derive Equatable for LockMode
+
+/// What `fs.try_lock` found.
+pub enum LockAttempt
+    /// The handle holds the lock.
+    Acquired
+    /// Another handle holds a lock on some of the bytes that conflicts with
+    /// the one asked for. Nothing changed.
+    Busy
+end
+
+derive Equatable for LockAttempt
+
+/// Takes a lock on the file `f` from `fs.open_file`: on `length` bytes from
+/// `start`, or on every byte from `start` on when `length` is `None`, so the
+/// whole file by default. It waits while another handle holds a lock there
+/// that conflicts, and returns `Err(io.Error.TimedOut)` when `timeout`
+/// passes first. An exclusive lock conflicts with every other lock, and a
+/// shared lock with an exclusive one. A lock may cover bytes past the end of
+/// the file.
+///
+/// A lock belongs to its handle. Two handles on one file exclude each other,
+/// in one program or in two, and so do two tasks that each open the file;
+/// tasks that share a handle share its locks. A lock is advisory: it stops
+/// other locks, not reads and writes. A lock on bytes the handle already
+/// holds replaces it, so a shared lock becomes exclusive once no other
+/// handle holds a lock there. Closing the file releases its locks, and so
+/// does the program ending. An exclusive lock on a file opened with
+/// `Access.Read` is `PermissionDenied`. A task cancelled while it waits
+/// stops waiting.
+///
+/// On Linux and macOS a lock is an open file description lock
+/// (`F_OFD_SETLK`). On Windows it is `LockFileEx`'s, which differs in three
+/// ways: a lock is mandatory, so another handle's read or write of bytes
+/// locked exclusively fails; a handle changes a lock only by unlocking it
+/// first; and `fs.unlock` names bytes exactly as they were locked. In memory
+/// (the browser, a sandbox) and in a wasip1 module, where WASI has no locks,
+/// the program keeps its locks itself: they exclude its own handles and
+/// nothing outside it.
+///
+/// ```nomi
+/// fs.lock(f, .Exclusive, timeout: Duration.seconds(5))?
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"db" => ""}}, fn ->
+//!     a = open_file("db", access: Access.ReadWrite)?
+//!     defer File.close_quietly(a)
+//!     b = open_file("db", access: Access.ReadWrite)?
+//!     defer File.close_quietly(b)
+//!     lock(a, LockMode.Exclusive)?
+//!     waited = lock(b, LockMode.Shared, timeout: Duration.milliseconds(10))
+//!     unlock(a)?
+//!     Ok((waited, lock(b, LockMode.Shared)))
+//! end)
+//!
+//! assert ran.value == Ok((Err(Error.TimedOut), Ok(Unit)))
+//! assert ran.open == []
+//
+pub fn lock(
+    f:       File,
+    mode:    LockMode,
+    start:   NonNegativeInt = 0,
+    length:  Maybe<PositiveInt> = None,
+    timeout: Duration = Duration.seconds(5),
+) -> Result<Unit, Error>
+    if host.lock(f, lock_code(mode), start, length_code(length), timeout)? then
+        Ok(Unit)
+    else
+        Err(Error.TimedOut)
+    end
+end
+
+/// Takes a lock as `fs.lock` does, without waiting: `Busy` when another
+/// handle holds a lock on some of the bytes that conflicts, in this program
+/// or another, and nothing changed.
+///
+/// ```nomi
+/// case fs.try_lock(f, .Exclusive)?
+///     .Acquired -> write_page(f)
+///     .Busy     -> Err(Busy)
+/// end
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"db" => ""}}, fn ->
+//!     a = open_file("db", access: Access.ReadWrite)?
+//!     defer File.close_quietly(a)
+//!     b = open_file("db", access: Access.ReadWrite)?
+//!     defer File.close_quietly(b)
+//!
+//!     Ok([
+//!         try_lock(a, LockMode.Exclusive, length: Some(100))?,
+//!         try_lock(b, LockMode.Shared)?,
+//!         try_lock(b, LockMode.Exclusive, start: 100)?,
+//!         try_lock(a, LockMode.Shared, start: 50, length: Some(100))?,
+//!     ])
+//! end)
+//!
+//! busy = LockAttempt.Busy
+//! assert ran.value == Ok([LockAttempt.Acquired, busy, LockAttempt.Acquired, busy])
+//
+pub fn try_lock(
+    f:      File,
+    mode:   LockMode,
+    start:  NonNegativeInt = 0,
+    length: Maybe<PositiveInt> = None,
+) -> Result<LockAttempt, Error>
+    if host.lock(f, lock_code(mode), start, length_code(length), Duration.nanoseconds(0))? then
+        Ok(LockAttempt.Acquired)
+    else
+        Ok(LockAttempt.Busy)
+    end
+end
+
+/// Lets go of the handle's lock on `length` bytes from `start`, or on every
+/// byte from `start` on when `length` is `None`: the whole file by default.
+/// Bytes the handle holds no lock on are left as they are, and a lock on
+/// bytes on either side of the range keeps them. On Windows the range is
+/// exactly one that was locked (`fs.lock`).
+///
+/// ```nomi
+/// fs.unlock(f)?
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"db" => ""}}, fn ->
+//!     a = open_file("db", access: Access.ReadWrite)?
+//!     defer File.close_quietly(a)
+//!     b = open_file("db", access: Access.ReadWrite)?
+//!     defer File.close_quietly(b)
+//!     lock(a, LockMode.Exclusive)?
+//!     unlock(a, length: Some(10))?
+//!     freed = try_lock(b, LockMode.Exclusive, length: Some(10))?
+//!     kept = try_lock(b, LockMode.Exclusive, start: 10)?
+//!     File.close(a)?
+//!     Ok((freed, kept, try_lock(b, LockMode.Exclusive, start: 10)?))
+//! end)
+//!
+//! assert ran.value == Ok((LockAttempt.Acquired, LockAttempt.Busy, LockAttempt.Acquired))
+//
+pub fn unlock(
+    f:      File,
+    start:  NonNegativeInt = 0,
+    length: Maybe<PositiveInt> = None,
+) -> Result<Unit, Error>
+    _ = host.lock(f, 0, start, length_code(length), Duration.nanoseconds(0))?
+    Ok(Unit)
+end
+
+/// The lock mode as its crossing carries it: 0 unlocks.
+fn lock_code(mode: LockMode) -> Int64
+    case mode
+        LockMode.Shared    -> 1
+        LockMode.Exclusive -> 2
+    end
+end
+
+/// The length as its crossing carries it: 0 is every byte from the start
+/// on.
+fn length_code(length: Maybe<PositiveInt>) -> NonNegativeInt
+    case length
+        Some(n) -> n
+        None    -> 0
+    end
 end
 
 /// Runs `body` with every std::fs call in it, and in the tasks it starts,
@@ -883,6 +1064,39 @@ end
 //
 pub fn rename(from: String, to: String) -> Result<Unit, Error>
     host.rename(from, to)
+end
+
+/// Waits until the entries of the directory `dir` are on the storage
+/// device, so a file made, renamed or removed in it is still there, or still
+/// gone, after a crash or a power cut. `File.sync` makes a file's contents
+/// durable and not its name, so a program that makes a file and must keep it
+/// syncs the file, then its directory. Something other than a directory is
+/// `NotADirectory`. On Linux it is an `fsync` of the directory, and on macOS
+/// an `F_FULLFSYNC`. Windows has no call that flushes a directory, so there
+/// it checks the directory and returns. In memory there is nothing to make
+/// durable.
+///
+/// ```nomi
+/// fs.rename("orders.tmp", "orders")?
+///
+/// fs.sync_dir(".")?
+/// ```
+//! import std::fs::testing.{self, Sandbox}
+//!
+//! ran = testing.run(Sandbox{files: {"d/a.txt" => ""}}, fn ->
+//!     [sync_dir("d"), sync_dir("d/a.txt"), sync_dir("none")]
+//! end)
+//!
+//! assert ran.value == [
+//!     Ok(Unit),
+//!     Err(Error.NotADirectory{path: "d/a.txt"}),
+//!     Err(Error.NotFound{path: "none"}),
+//! ]
+//!
+//! assert ran.log == ["sync_dir /work/d", "sync_dir /work/d/a.txt", "sync_dir /work/none"]
+//
+pub fn sync_dir(dir: String) -> Result<Unit, Error>
+    host.sync_dir(dir)
 end
 
 /// Copies the file at `from` to `to`, replacing a file at `to`. A symlink

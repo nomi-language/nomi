@@ -539,9 +539,9 @@ end
 
 impl Equatable for Decimal
     // Scale-insensitive Decimal equality — agrees with `hash`, so
-    // `1.50d == 1.5d` AND both hash equally. The host implementation is shared
-    // with the runtime's map-key equality (`value.DecimalEqual` in Go), so the
-    // operator path, `Equatable.equal`, and map keys all converge on one
+    // `1.50d == 1.5d` AND both hash equally. The host implementation is
+    // rt.EqDecimal, the runtime's equality of two Decimals, which `==` and
+    // map keys compare with too, so all three converge on one
     // function.
     host fn equal(a: Decimal, b: Decimal) -> Bool
 end

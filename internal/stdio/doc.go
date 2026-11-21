@@ -40,6 +40,31 @@
 // from `fs.make_temp_dir` with `defer fs.remove_all_quietly(dir)`, or a Go
 // `t.TempDir()`.
 //
+// # Syncs and locks
+//
+// A File's source (rt.FileSource) says how the file is made durable and how
+// its handle locks a range of its bytes; rt keeps the handle, refuses an
+// exclusive lock on one opened only to read, and waits for a lock by asking
+// again (rt.FileLock). Each backend answers the asking once:
+//
+//   - On Linux and macOS (osfile_ofd.go) a sync is Go's Sync, which on macOS
+//     is F_FULLFSYNC, and a data sync is fdatasync on Linux and the same
+//     F_FULLFSYNC on macOS. A lock is an open file description lock
+//     (F_OFD_SETLK), which belongs to the handle: two handles in one
+//     process exclude each other as two processes do, and the kernel drops
+//     a handle's locks when it closes.
+//   - On Windows (osfile_windows.go) a sync is FlushFileBuffers and a lock
+//     LockFileEx, which belongs to the handle too but is mandatory, stacks
+//     rather than replacing a lock on the same bytes, and unlocks only a
+//     range exactly as it was locked. A directory has no flush there, so
+//     `fs.sync_dir` checks the directory and returns.
+//   - In memory, and on wasip1's disk, where WASI has no locks, the process
+//     keeps the locks itself (locks.go), by the same rules as the open file
+//     description locks, so the sandbox answers as the disk does on Linux
+//     and macOS; `testing.conformance` holds the two to the same rules.
+//     Memory has nothing to make durable, and a sync there fails only as a
+//     Failure on `Operation.Sync` says.
+//
 // # Paths
 //
 // A Nomi path is a String that uses `/` on every operating system

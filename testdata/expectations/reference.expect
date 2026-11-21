@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 88
-declared-cases 1233
+declared-cases 1239
 failing 0
 C actors
 E 0
@@ -504,8 +504,8 @@ T ok type NonNegativeFloat
 T ok type PositiveFloat
 C fs
 E 0
-N 29
-H 250fb432cb8927f8c8c70576c7c018603ccb9c44d712872df14bef9941d79ce4
+N 33
+H 6c4bbf51945be705d506077cede6653fb2d9afe962f9767b0264c1ba01cc1b46
 T ok enum WriteMode
 T ok fs.read
 T ok fs.read_text
@@ -516,6 +516,9 @@ T ok fs.chunks
 T ok fs.open
 T ok fs.create
 T ok fs.open_file
+T ok fs.lock
+T ok fs.try_lock
+T ok fs.unlock
 T ok fs.within
 T ok fs.list
 T ok fs.walk
@@ -525,6 +528,7 @@ T ok fs.remove
 T ok fs.remove_all
 T ok fs.remove_all_quietly
 T ok fs.rename
+T ok fs.sync_dir
 T ok fs.copy
 T ok fs.metadata
 T ok fs.link_metadata
@@ -755,8 +759,8 @@ T ok type Radix
 T ok type Int64
 C io
 E 0
-N 36
-H ae8aa59b511d76617b68e792d70cef90aa08e691a7ea530ffdc0454dc654f4a5
+N 38
+H ccce0fae0b4fd5dc33873a544bf37e9fd0f7b2ac161f3abc6869426f6202947f
 T ok enum Error
 T ok io.print
 T ok io.write
@@ -791,6 +795,8 @@ T ok Writer.write_lines
 T ok Writer.from_fn
 T ok Writer.collect
 T ok io.stdout
+T ok File.sync
+T ok File.sync_data
 T ok io.capture
 T ok io.replay
 C iter
