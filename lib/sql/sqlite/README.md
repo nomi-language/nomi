@@ -178,10 +178,12 @@ open on a machine compiles it, about half a second.
   answers `delete` and leaves the journal as it was, except on a
   connection that set `PRAGMA locking_mode = EXCLUSIVE`, which keeps the
   WAL index in its own memory and holds the file for itself.
-- **Sync.** A sync is `File.sync`: on macOS that is `F_FULLFSYNC`, which
-  waits until the drive has the data, so a commit there takes 10 to 20 ms.
-  SQLite's own layer on macOS issues a plain `fsync` unless `PRAGMA
-  fullfsync` is on.
+- **Sync.** A sync is the one SQLite's Unix layer makes: `File.sync_data`,
+  which on macOS is `fsync` and hands the data to the drive, and
+  `File.sync`, which there waits for the drive's own cache, only under
+  `PRAGMA fullfsync` or `checkpoint_fullfsync`. A new journal's directory
+  is synced with `fs.sync_dir`, which on macOS is an `F_FULLFSYNC`, so a
+  commit there takes about 5 ms.
 - **Stopping.** A statement stops when its task does: SQLite asks the
   driver every 10,000 steps whether the task is stopping (its progress
   handler) and ends the statement when it is, and the connection goes on.
