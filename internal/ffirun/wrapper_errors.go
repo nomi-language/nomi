@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/gotoolchain"
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 const wrapperBinaryBaseName = "nomi-ffi-wrapper"
@@ -31,7 +32,7 @@ func buildWrapperBinary(r *Result, outputPath string) error {
 	cmd.Dir = r.WrapperDir
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return &goBuildFailure{err: wrapperCommandError(r, "building wrapper", err, out), output: string(out)}
+		return &runners.GoBuildFailure{Err: wrapperCommandError(r, "building wrapper", err, out), Output: string(out)}
 	}
 	return nil
 }

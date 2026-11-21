@@ -1,4 +1,4 @@
-package ffirun
+package runners
 
 import (
 	"encoding/json"
@@ -33,7 +33,7 @@ func plantEntry(t *testing.T, cacheRoot, key, projectRoot string, age time.Durat
 	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n"), 0o644); err != nil {
 		t.Fatalf("planting payload in %s: %v", name, err)
 	}
-	if err := recordOrigin(dir, projectRoot, cacheKindRun); err != nil {
+	if err := recordOrigin(dir, projectRoot, CacheKindRunner); err != nil {
 		t.Fatalf("recording origin in %s: %v", name, err)
 	}
 	backdate(t, filepath.Join(dir, originFile), age)
@@ -93,7 +93,7 @@ func namesIn(t *testing.T, cacheRoot string) []string {
 // same sweep that removes the dead one.
 func TestEvict_DeadRootIsEvictedAndLiveRootIsNot(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "1000")
 
 	liveRoot := t.TempDir()
@@ -135,7 +135,7 @@ func TestEvict_DeadRootIsEvictedAndLiveRootIsNot(t *testing.T) {
 // thing under test is the ranking.
 func TestEvict_BoundKeepsNewestDropsOldest(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "3")
 
 	projectRoot := t.TempDir()
@@ -179,7 +179,7 @@ func TestEvict_BoundKeepsNewestDropsOldest(t *testing.T) {
 // removal is the positive that proves the sweep ran.
 func TestEvict_RecentEntryIsNotEvicted(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "1")
 
 	projectRoot := t.TempDir()
@@ -208,7 +208,7 @@ func TestEvict_RecentEntryIsNotEvicted(t *testing.T) {
 // that can save it. The third entry going away is the positive.
 func TestEvict_CurrentEntryIsNotEvicted(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "1")
 
 	projectRoot := t.TempDir()
@@ -240,7 +240,7 @@ func TestEvict_CurrentEntryIsNotEvicted(t *testing.T) {
 // only the re-read applyEviction does immediately before removing.
 func TestEvict_StampMovedAfterThePlanSparesTheEntry(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 
 	scratch := t.TempDir()
 	rootA := filepath.Join(scratch, "a")
@@ -268,8 +268,8 @@ func TestEvict_StampMovedAfterThePlanSparesTheEntry(t *testing.T) {
 	}
 
 	// The concurrent build's first act on the entry, which is what
-	// cacheDirForKey does before it touches anything else.
-	if err := recordOrigin(filepath.Join(cacheRoot, claimed), rootA, cacheKindRun); err != nil {
+	// CacheDirForKey does before it touches anything else.
+	if err := recordOrigin(filepath.Join(cacheRoot, claimed), rootA, CacheKindRunner); err != nil {
 		t.Fatalf("simulating the concurrent claim: %v", err)
 	}
 
@@ -290,7 +290,7 @@ func TestEvict_StampMovedAfterThePlanSparesTheEntry(t *testing.T) {
 // ranked on the directory's own mtime.
 func TestEvict_LegacyEntryWithNoOriginIsReachableByTheBound(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "2")
 
 	newer := plantLegacyEntry(t, cacheRoot, "legacy-a", 3*24*time.Hour)
@@ -333,7 +333,7 @@ func TestEvict_LegacyEntryWithNoOriginIsReachableByTheBound(t *testing.T) {
 // dead entry's removal proves the sweep ran over the same directory.
 func TestEvict_OnlyTouchesCacheKeyNames(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "1")
 
 	deadRoot := filepath.Join(t.TempDir(), "gone")
@@ -391,7 +391,7 @@ func TestEvict_OnlyTouchesCacheKeyNames(t *testing.T) {
 // orphan.
 func TestEvict_TrashFromACrashedSweepIsCollected(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "1")
 
 	orphan := filepath.Join(cacheRoot, trashPrefix+"0123456789abcdef")
@@ -416,13 +416,13 @@ func TestEvict_TrashFromACrashedSweepIsCollected(t *testing.T) {
 // contract: every directory the cache creates records the project root
 // it belongs to.
 func TestCacheDir_RecordsProjectRoot(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(CacheRootEnv, t.TempDir())
 	t.Setenv(maxEntriesEnv, "1000")
 	projectRoot := t.TempDir()
 
-	runDir, err := cacheDirForProject(projectRoot)
+	runDir, err := CacheDirForKey(projectRoot, projectRoot, CacheKindRunner)
 	if err != nil {
-		t.Fatalf("cacheDirForProject: %v", err)
+		t.Fatalf("CacheDirForKey: %v", err)
 	}
 	rec, ok := readOrigin(runDir)
 	if !ok {
@@ -431,24 +431,25 @@ func TestCacheDir_RecordsProjectRoot(t *testing.T) {
 	if rec.ProjectRoot != projectRoot {
 		t.Fatalf("%s: recorded root %q, want %q", runDir, rec.ProjectRoot, projectRoot)
 	}
-	if rec.Kind != cacheKindRun {
-		t.Fatalf("%s: recorded kind %q, want %q", runDir, rec.Kind, cacheKindRun)
+	if rec.Kind != CacheKindRunner {
+		t.Fatalf("%s: recorded kind %q, want %q", runDir, rec.Kind, CacheKindRunner)
 	}
 }
 
 // TestCacheDir_StampAdvancesOnAWarmHit is the reason the marker
-// carries last use rather than last regeneration. ensureWrapper
-// short-circuits on a warm hit and writes nothing, so without this
-// the LRU would rank a project built every day beside one abandoned
+// carries last use rather than last regeneration. A warm hit (Cached,
+// or the Go FFI wrapper's ensureWrapper) short-circuits and writes
+// nothing, so without this the LRU would rank a project built every day
+// beside one abandoned
 // on day one.
 func TestCacheDir_StampAdvancesOnAWarmHit(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(CacheRootEnv, t.TempDir())
 	t.Setenv(maxEntriesEnv, "1000")
 	projectRoot := t.TempDir()
 
-	dir, err := cacheDirForProject(projectRoot)
+	dir, err := CacheDirForKey(projectRoot, projectRoot, CacheKindRunner)
 	if err != nil {
-		t.Fatalf("cacheDirForProject: %v", err)
+		t.Fatalf("CacheDirForKey: %v", err)
 	}
 	marker := filepath.Join(dir, originFile)
 	backdate(t, marker, 30*24*time.Hour)
@@ -457,8 +458,8 @@ func TestCacheDir_StampAdvancesOnAWarmHit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := cacheDirForProject(projectRoot); err != nil {
-		t.Fatalf("second cacheDirForProject: %v", err)
+	if _, err := CacheDirForKey(projectRoot, projectRoot, CacheKindRunner); err != nil {
+		t.Fatalf("second CacheDirForKey: %v", err)
 	}
 	after, err := os.Stat(marker)
 	if err != nil {
@@ -478,7 +479,7 @@ func TestCacheDir_StampAdvancesOnAWarmHit(t *testing.T) {
 // as a dead root.
 func TestEvict_MalformedOriginFallsBackToTheBound(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 
 	projectRoot := t.TempDir()
 	torn := plantEntry(t, cacheRoot, projectRoot+"/torn", projectRoot, 10*24*time.Hour)
@@ -519,7 +520,7 @@ func TestEvict_UnreadableRootIsNotProvablyDead(t *testing.T) {
 		t.Skip("root ignores the permission bits this test relies on")
 	}
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 
 	parent := t.TempDir()
 	hidden := filepath.Join(parent, "project")
@@ -567,7 +568,7 @@ func TestEvict_UnreadableRootIsNotProvablyDead(t *testing.T) {
 // paid per build).
 func TestEvict_DisabledByZeroBound(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "0")
 
 	deadRoot := filepath.Join(t.TempDir(), "gone")
@@ -620,11 +621,11 @@ func TestEvict_SweepCostOnALargeRoot(t *testing.T) {
 		t.Skip("plants 2656 directories")
 	}
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 
 	const n = 2656
 	projectRoot := t.TempDir()
-	rec, err := json.Marshal(originRecord{ProjectRoot: projectRoot, Kind: cacheKindRun})
+	rec, err := json.Marshal(originRecord{ProjectRoot: projectRoot, Kind: CacheKindRunner})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -675,7 +676,7 @@ func TestEvict_SweepCostOnALargeRoot(t *testing.T) {
 // the next day's sweep.
 func TestEvict_UnusedEntryIsEvictedUnderTheBound(t *testing.T) {
 	cacheRoot := t.TempDir()
-	t.Setenv(cacheRootEnv, cacheRoot)
+	t.Setenv(CacheRootEnv, cacheRoot)
 	t.Setenv(maxEntriesEnv, "1000")
 
 	projectRoot := t.TempDir()

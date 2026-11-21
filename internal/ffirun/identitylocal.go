@@ -4,12 +4,14 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
-// localsIdentityVersion prefixes the local-module identity hash, for the reason
-// identityVersion prefixes the compiler one: a change to WHAT is selected has
-// to be a change of identity, or every cache directory on disk keeps claiming
-// an identity computed by the old selector.
+// localsIdentityVersion prefixes the local-module identity hash, for the
+// reason internal/runners' identityVersion prefixes the compiler one: a change
+// to WHAT is selected has to be a change of identity, or every cache directory
+// on disk keeps claiming an identity computed by the old selector.
 const localsIdentityVersion = "ffirun-local-module-identity/1"
 
 // projectIdentity is the PROJECT half of the FFI-run cache key: a content hash
@@ -47,7 +49,7 @@ func projectIdentity(projectRoot string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return hashTrees(localsIdentityVersion, roots, projectTreeScope)
+	return runners.HashTrees(localsIdentityVersion, roots, runners.ProjectTrees)
 }
 
 // localIdentityRoots is every local filesystem tree the staged wrapper's
@@ -80,7 +82,7 @@ func localIdentityRoots(projectRoot string) ([]string, error) {
 	// path fails on its own terms in that case (errNoCompilerSource), and a
 	// missing root must never make the key unavailable — the failure mode this
 	// whole field exists to prevent is a key that silently stops moving.
-	if nomiRoot := localCompilerRoot(); nomiRoot != "" {
+	if nomiRoot := runners.LocalCompilerRoot(); nomiRoot != "" {
 		skip[filepath.Clean(nomiRoot)] = true
 	}
 

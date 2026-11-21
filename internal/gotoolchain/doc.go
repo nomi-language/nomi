@@ -4,8 +4,9 @@
 //
 // `nomi run`, `nomi test` and `nomi check` on a project with Go FFI build a
 // wrapper with `go build` (internal/ffirun), and `nomi build` builds a
-// project runner the same way. A user who installed a prebuilt `nomi` may
-// have no Go at all. The toolchain is, in order:
+// project runner the same way, and builds a plain runner from the compiler's
+// source when no prebuilt one serves (internal/runners). A user who
+// installed a prebuilt `nomi` may have no Go at all. The toolchain is, in order:
 //
 //  1. NOMI_GO, the path of a `go` command (or of a GOROOT holding bin/go);
 //  2. the `go` on PATH, so a Go developer downloads nothing;

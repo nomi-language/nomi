@@ -10,15 +10,10 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"testing"
 
 	"github.com/nomi-language/nomi/internal/artifactcache"
+	"github.com/nomi-language/nomi/internal/runners"
 )
-
-// cacheRootEnv lets tests override the cache root so we don't write
-// into the user's ~/.cache/nomi during `go test`. Empty string means
-// "use the user-cache default".
-const cacheRootEnv = "NOMI_FFIRUN_CACHE_ROOT"
 
 // cacheDirForProject returns ~/.cache/nomi/builds/<project-hash>/
 // for the `nomi run` path (creating the directory tree if
@@ -29,78 +24,22 @@ const cacheRootEnv = "NOMI_FFIRUN_CACHE_ROOT"
 //
 // When NOMI_FFIRUN_CACHE_ROOT is set, that directory replaces
 // ~/.cache/nomi/builds — used by tests to point at a t.TempDir().
+// The directory is made, stamped and swept by runners.CacheDirForKey,
+// the funnel a runner's directory goes through too.
 func cacheDirForProject(projectRoot string) (string, error) {
-	return cacheDirForKey(projectRoot, projectRoot, cacheKindRun)
+	return runners.CacheDirForKey(projectRoot, projectRoot, cacheKindRun)
 }
 
-// cacheDirForKey is the single funnel every cache directory is
-// created through. It hashes key for the directory name, records
-// projectRoot inside the directory, and sweeps the root.
-//
-// The order is load-bearing. The marker is written BEFORE the sweep,
-// so this process's own entry carries a stamp of now and is
-// protected by the grace window as well as by name. And the marker
-// is written on every call including a warm hit, which is what makes
-// its mtime a last-USE reading rather than a last-regeneration one —
-// ensureWrapper's short-circuit means a warm hit otherwise writes
-// nothing at all.
-//
-// A sweep failure is discarded deliberately: cache hygiene must
-// never fail a build. The same goes for the marker — an entry
-// without one is judged by the bound instead of by its root, which
-// is exactly how the pre-existing directories are handled.
-func cacheDirForKey(key, projectRoot, kind string) (string, error) {
-	root, err := cacheRoot()
-	if err != nil {
-		return "", err
-	}
-	hash := cacheKeyHash(key)
-	dir := filepath.Join(root, hash)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", fmt.Errorf("ffirun: creating cache dir %s: %w", dir, err)
-	}
-	_ = recordOrigin(dir, projectRoot, kind)
-	_, _ = evictCache(root, hash)
-	return dir, nil
-}
+// cacheKindRun is the kind origin.json records for a wrapper
+// directory. `nomi build`'s runner directories record
+// runners.CacheKindRunner; eviction treats both alike.
+const cacheKindRun = "run"
 
-// cacheKeyHash is the directory name for a cache key: the first 16
-// hex chars of its SHA256. Sole definition of the naming, so a test
-// can plant an entry for a key without reimplementing it.
-func cacheKeyHash(key string) string {
-	sum := sha256.Sum256([]byte(key))
-	return hex.EncodeToString(sum[:])[:16]
-}
-
-// cacheRoot returns the absolute path of the builds-cache root,
-// honoring the NOMI_FFIRUN_CACHE_ROOT override.
-//
-// An in-process test that has NOT set the override is refused rather
-// than served the user's real cache. Two tests in this package used
-// to reach Prepare without it, and every directory they created was
-// keyed on a t.TempDir() that `go test` deleted on the way out —
-// permanent orphans, and the only source of new ones in the week
-// before eviction existed. Now that a cache directory can be
-// DELETED, the same omission would evict a developer's working set
-// mid-test, so the class is closed here instead of being fixed one
-// test at a time. `testing.Testing()` is false in a subprocess, so
-// tests that exec the real `nomi` binary are unaffected (they pass
-// the override in the child's environment anyway).
-func cacheRoot() (string, error) {
-	if override := os.Getenv(cacheRootEnv); override != "" {
-		return override, nil
-	}
-	if testing.Testing() {
-		return "", fmt.Errorf("ffirun: %s is unset under `go test`; "+
-			"set it to a t.TempDir() — a test must never read or evict the real build cache",
-			cacheRootEnv)
-	}
-	uc, err := os.UserCacheDir()
-	if err != nil {
-		return "", fmt.Errorf("ffirun: locating user cache dir: %w", err)
-	}
-	return filepath.Join(uc, "nomi", "builds"), nil
-}
+// compilerIdentity is runners.CompilerIdentity, the compiler half of the
+// key. Declared as a var so a test can substitute a known identity and
+// drive the hit/miss mechanism without mutating the repository it is
+// running from.
+var compilerIdentity = runners.CompilerIdentity
 
 // hashRecord is what we serialize to hash.json. Each field is a
 // SHA256 of the corresponding input, prefixed by "sha256:" so the
@@ -125,7 +64,7 @@ func cacheRoot() (string, error) {
 //     the project's own struct, enum and distinct declarations
 //     (adapterShapesHashInput)
 //   - Compiler: the content identity of the two Nomi modules the
-//     cached wrapper BINARY links — see identity.go.
+//     cached wrapper BINARY links — see runners.CompilerIdentity.
 //   - Locals: the content identity of the project's own Go tree and
 //     of every module it reaches through a local `replace` — see
 //     identitylocal.go.

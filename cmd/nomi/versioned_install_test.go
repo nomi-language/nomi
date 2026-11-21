@@ -14,8 +14,8 @@ import (
 	"golang.org/x/mod/module"
 	modzip "golang.org/x/mod/zip"
 
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/fileuri"
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 // versionedTestVersion is the version the test publishes this tree as. It
@@ -83,7 +83,7 @@ func TestVersionedInstallRunsAGoFFIProject(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := ffirun.CompilerModuleVersion(info); got != versionedTestVersion {
+	if got := runners.CompilerModuleVersion(info); got != versionedTestVersion {
 		t.Fatalf("the installed nomi says %s %s, which is not versioned as %s", info.Main.Path, info.Main.Version, versionedTestVersion)
 	}
 

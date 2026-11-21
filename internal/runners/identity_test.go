@@ -1,10 +1,11 @@
-package ffirun
+package runners
 
 import (
 	"bytes"
 	"crypto/sha256"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -48,117 +49,6 @@ func TestIdentity_VanishedInputIsNotFatal(t *testing.T) {
 	}
 	if err := hashOneFile(sha256.New(), unreadable, "unreadable"); err == nil {
 		t.Error("hashing a directory as a file silently succeeded")
-	}
-}
-
-// withCompilerIdentity substitutes a fixed compiler identity for the duration
-// of the test. Two runs of `nomi` built from different source are two
-// processes, which is why the production value is memoized and this seam
-// exists: a test cannot rebuild itself mid-run.
-func withCompilerIdentity(t *testing.T, id string) {
-	t.Helper()
-	prev := compilerIdentity
-	t.Cleanup(func() { compilerIdentity = prev })
-	compilerIdentity = func() (string, error) { return id, nil }
-}
-
-// TestCache_CompilerIdentityInvalidates checks the field that names the
-// compiler in the cache key: the cached artifact is an ~18 MB wrapper BINARY
-// linking `nomi/analysis` and the VM, so without it a warm cache would
-// re-execute a binary built by a different compiler and report that
-// compiler's answer.
-func TestCache_CompilerIdentityInvalidates(t *testing.T) {
-	identityInvalidates(t, func(id string) { withCompilerIdentity(t, id) })
-}
-
-// withGeneratorIdentity substitutes a fixed build identity for the `nomi`
-// that writes the wrapper, as a binary built from other source has.
-func withGeneratorIdentity(t *testing.T, id string) {
-	t.Helper()
-	prev := generatorIdentity
-	t.Cleanup(func() { generatorIdentity = prev })
-	generatorIdentity = func() string { return id }
-}
-
-// TestCache_GeneratorIdentityInvalidates checks the field that names the
-// `nomi` that wrote the wrapper: two binaries built from different commits
-// generate different adapters for one compiler tree (a register form and
-// its row, or a boxed adapter beside it), so a wrapper one wrote must not
-// be reused by the other.
-func TestCache_GeneratorIdentityInvalidates(t *testing.T) {
-	identityInvalidates(t, func(id string) { withGeneratorIdentity(t, id) })
-}
-
-// identityInvalidates drives the HIT/MISS mechanism of the cache key under
-// the identity set substitutes, rather than inspecting the key. A sentinel
-// is written at the cached wrapper binary's path; ensureWrapper removes that
-// binary on any invalidation and leaves it untouched on a warm hit, so the
-// sentinel's survival IS the hit/miss reading.
-//
-// Both directions are asserted, and the negative control is the load-bearing
-// half: a key that changed on every invocation would pass the positive test
-// while destroying the cache.
-func identityInvalidates(t *testing.T, set func(id string)) {
-	t.Setenv("NOMI_FFIRUN_CACHE_ROOT", t.TempDir())
-	projectRoot := stageMinimalProject(t)
-	cacheDir, err := cacheDirForProject(projectRoot)
-	if err != nil {
-		t.Fatalf("cacheDirForProject: %v", err)
-	}
-	discovered := makeDiscovered()
-	requires := []string{"example.com/binding"}
-
-	set("sha256:identity-A")
-	if err := ensureWrapper(cacheDir, projectRoot, discovered, requires); err != nil {
-		t.Fatalf("first ensureWrapper: %v", err)
-	}
-
-	sentinel := cachedWrapperBinaryPathForDir(cacheDir)
-	writeSentinel := func() {
-		t.Helper()
-		if err := os.WriteFile(sentinel, []byte("wrapper built under identity A"), 0o755); err != nil {
-			t.Fatalf("write sentinel wrapper binary: %v", err)
-		}
-	}
-	sentinelSurvives := func() bool {
-		t.Helper()
-		_, err := os.Stat(sentinel)
-		if err != nil && !os.IsNotExist(err) {
-			t.Fatalf("stat sentinel: %v", err)
-		}
-		return err == nil
-	}
-
-	// Negative control FIRST: the same identity must still hit the cache.
-	writeSentinel()
-	if err := ensureWrapper(cacheDir, projectRoot, discovered, requires); err != nil {
-		t.Fatalf("warm ensureWrapper: %v", err)
-	}
-	if !sentinelSurvives() {
-		t.Fatal("cache MISSED for an unchanged identity: the cached wrapper binary " +
-			"was discarded. A key that changes every invocation is worse than no " +
-			"key at all, since every `nomi run` would relink an 18 MB binary.")
-	}
-
-	// Positive: a different identity must miss.
-	set("sha256:identity-B")
-	if err := ensureWrapper(cacheDir, projectRoot, discovered, requires); err != nil {
-		t.Fatalf("ensureWrapper after the identity changed: %v", err)
-	}
-	if sentinelSurvives() {
-		t.Fatal("cache HIT after the identity changed: the wrapper binary built " +
-			"under the previous one survived and would be re-executed, so a fixed " +
-			"compiler reports the old answer and a defective one reports the fix")
-	}
-
-	// And it settles: the new identity is recorded, so the next run hits again.
-	writeSentinel()
-	if err := ensureWrapper(cacheDir, projectRoot, discovered, requires); err != nil {
-		t.Fatalf("ensureWrapper after re-record: %v", err)
-	}
-	if !sentinelSurvives() {
-		t.Fatal("cache did not settle: the new identity was not recorded, " +
-			"so every subsequent run misses")
 	}
 }
 
@@ -328,7 +218,7 @@ func TestIdentity_DefaultRootsSelectRealInputs(t *testing.T) {
 		"internal/analysis/checker.go", // the analyzer, statically linked by the wrapper
 		"internal/vm/vm.go",            // the VM, ditto
 		"vmhost/vmhost.go",             // the embedding API the wrapper calls
-		"internal/ffirun/cache.go",     // this file's own package
+		"internal/runners/identity.go", // this file's own package
 		"std/std.go",                   // the embedding package
 		"std/io.nomi",                  // an embedded asset, reachable no other way
 		"rt/rt.go",                     // the runtime library, a package of this module
@@ -477,5 +367,74 @@ func dirHasEmbeddingGoFile(dir string) (bool, error) {
 			return false, nil
 		}
 		dir = parent
+	}
+}
+
+// TestIdentity_NomiScopeSplit is the discriminating test for the one place
+// the two scopes differ. The compiler's `std/**.nomi` is embedded INTO the
+// binary — changing `Float.pi` in `std/float.nomi` must not leave a warm
+// cache printing the old number — so the
+// compiler scope must select it. A project's `.nomi` is read at RUN time and
+// must not be selected, or a neighbouring `//go:embed` in the user's Go would
+// silently make every source edit cost an 18 MB relink.
+//
+// Both scopes still select the embedded ASSET, so this is not "the project
+// scope ignores embeds".
+func TestIdentity_NomiScopeSplit(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, content string) {
+		t.Helper()
+		path := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatalf("mkdir for %s: %v", rel, err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatalf("write %s: %v", rel, err)
+		}
+	}
+	write("go.mod", "module scopesplit\n\ngo 1.26.3\n")
+	write("pkg/embedder.go", "package pkg\n\nimport \"embed\"\n\n//go:embed *\nvar fs embed.FS\n")
+	write("pkg/asset.txt", "an embedded asset\n")
+	write("pkg/program.nomi", "fn main() end\n")
+
+	compilerSel, err := identityFilesScoped(root, compilerTrees)
+	if err != nil {
+		t.Fatalf("identityFilesScoped(compiler): %v", err)
+	}
+	projectSel, err := identityFilesScoped(root, ProjectTrees)
+	if err != nil {
+		t.Fatalf("identityFilesScoped(project): %v", err)
+	}
+
+	if !slices.Contains(compilerSel, "pkg/program.nomi") {
+		t.Errorf("the compiler scope dropped an embedded `.nomi`: %v\n"+
+			"that is `std/**.nomi`, which is linked into the binary and was "+
+			"measured changing a warm cache's answer", compilerSel)
+	}
+	if slices.Contains(projectSel, "pkg/program.nomi") {
+		t.Errorf("the project scope swept in a `.nomi`: %v\n"+
+			"project sources are excluded from the key on purpose", projectSel)
+	}
+	for _, scope := range []struct {
+		name  string
+		files []string
+	}{{"compiler", compilerSel}, {"project", projectSel}} {
+		if !slices.Contains(scope.files, "pkg/asset.txt") {
+			t.Errorf("%s scope dropped the embedded asset: %v", scope.name, scope.files)
+		}
+		if !slices.Contains(scope.files, "pkg/embedder.go") {
+			t.Errorf("%s scope dropped the embedding Go file: %v", scope.name, scope.files)
+		}
+	}
+}
+
+// TestIdentity_AMissingCompilerRootIsAnError: the compiler scope must not
+// tolerate a root that is not there, unlike the project scope (internal/ffirun's
+// TestLocalIdentity_AbsentReplaceTargetIsNotFatal). A missing compiler root
+// would select nothing and produce a stable, meaningless identity.
+func TestIdentity_AMissingCompilerRootIsAnError(t *testing.T) {
+	if _, err := hashCompilerTrees([]string{filepath.Join(t.TempDir(), "ghost")}); err == nil {
+		t.Error("the compiler scope accepted a missing root, which would hash to " +
+			"a stable value no matter what the tree later contained")
 	}
 }

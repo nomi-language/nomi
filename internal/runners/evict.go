@@ -1,4 +1,4 @@
-package ffirun
+package runners
 
 import (
 	"encoding/json"
@@ -24,16 +24,16 @@ import (
 // the wrong one: on this machine 512 of 2656 cache directories were
 // scratch directories with no hash.json at all. A carrier that 19% of
 // entries never get is not a carrier. origin.json is written by the
-// one function every path funnels through (cacheDirForKey), so every
+// one function every path funnels through (CacheDirForKey), so every
 // directory the cache creates has one.
 //
 // The marker does two jobs, and they are the same job: it says WHICH
 // project root this directory belongs to (in its contents) and WHEN
 // that root last used it (in its mtime). The mtime half matters
-// because a warm cache hit writes nothing — ensureWrapper
-// short-circuits — so before this file existed a project built daily
+// because a warm cache hit writes nothing (Cached, and the Go FFI
+// wrapper's ensureWrapper in internal/ffirun, short-circuit), so before this file existed a project built daily
 // for a fortnight looked exactly as cold as one abandoned on day one.
-// cacheDirForKey rewrites the marker on every call, warm or cold, so
+// CacheDirForKey rewrites the marker on every call, warm or cold, so
 // last-use is a real reading rather than last-REGENERATION.
 //
 // THREE RULES, SEPARABLE:
@@ -60,11 +60,6 @@ const (
 	// originFile records the project root a cache directory belongs
 	// to, and stamps last use in its mtime.
 	originFile = "origin.json"
-
-	// cacheKindRun is the kind origin.json records for a wrapper
-	// directory. `nomi build`'s runner directories record
-	// cacheKindRunner (runner.go); eviction treats both alike.
-	cacheKindRun = "run"
 
 	// maxEntriesEnv overrides maxCacheEntries. Zero or negative
 	// disables eviction entirely; tests use it to plant a small
@@ -130,7 +125,7 @@ const (
 
 // originRecord is <cacheDir>/origin.json.
 //
-// ProjectRoot is the absolute path cacheDirForKey hashed (without any
+// ProjectRoot is the absolute path CacheDirForKey hashed (without any
 // key discriminator — staleness is a question about the root's
 // existence, not about which of the root's two keys this is).
 type originRecord struct {
@@ -298,7 +293,7 @@ func rootIsGone(path string) bool {
 //     in cannot be chosen.
 //
 //  2. Every entry used within evictGraceWindow is excluded, under
-//     every rule. cacheDirForKey stamps the marker BEFORE any other
+//     every rule. CacheDirForKey stamps the marker BEFORE any other
 //     work in the directory, so a process that is currently building
 //     has a stamp seconds old, and an hour of grace is three orders
 //     of magnitude more than the ~2 s a cold wrapper build takes.

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ffirun"
+	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/vmhost"
 	"github.com/nomi-language/nomi/vmrunner"
 )
@@ -46,7 +47,7 @@ var errBuildRefused = errors.New("build refused")
 type buildArgs struct {
 	entry  string
 	out    string
-	target ffirun.Target
+	target runners.Target
 	// web writes a folder that runs the program in a browser (build_web.go).
 	web bool
 	// static is --static: the folder whose files --web copies in, in place
@@ -155,13 +156,13 @@ func parseBuildArgs(args []string) (buildArgs, error) {
 		if goos != "" && (goos != "js" || goarch != "wasm") {
 			return b, fmt.Errorf("nomi build: --web builds for js/wasm, so it cannot take --target %s/%s", goos, goarch)
 		}
-		b.target = ffirun.Target{GOOS: "js", GOARCH: "wasm"}
+		b.target = runners.Target{GOOS: "js", GOARCH: "wasm"}
 		if b.out == "" {
 			b.out = strings.TrimSuffix(filepath.Base(b.entry), ".nomi") + "-web"
 		}
 		return b, nil
 	}
-	b.target = ffirun.ResolveTarget(goos, goarch)
+	b.target = runners.ResolveTarget(goos, goarch)
 	if b.out == "" {
 		// go build's default: the entry's base name, in the working
 		// directory.
@@ -172,7 +173,7 @@ func parseBuildArgs(args []string) (buildArgs, error) {
 
 // defaultExecutableName is name with the extension target's executables
 // carry.
-func defaultExecutableName(name string, target ffirun.Target) string {
+func defaultExecutableName(name string, target runners.Target) string {
 	switch {
 	case target.GOOS == "windows":
 		return name + ".exe"
@@ -246,13 +247,13 @@ func build(b buildArgs, stderr io.Writer) error {
 			return writeImageFile(b.out, image, sources, kept.UsesCompiler)
 		}
 		// A program that reaches no optional family's crossing is appended
-		// to the lean runner, a third smaller (ffirun.Variant); one that
+		// to the lean runner, a third smaller (runners.Variant); one that
 		// reaches a family its target's runners never have has no runner.
-		if err := ffirun.FamiliesOnTarget(kept.Families, b.target); err != nil {
+		if err := runners.FamiliesOnTarget(kept.Families, b.target); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
-		variant := ffirun.Variant{Compiler: kept.UsesCompiler, Reactor: reactor, NoNetwork: len(kept.Families) == 0}
-		if runner, err = ffirun.Runner(b.target, variant, stderr); err != nil {
+		variant := runners.Variant{Compiler: kept.UsesCompiler, Reactor: reactor, NoNetwork: len(kept.Families) == 0}
+		if runner, err = runners.Runner(b.target, variant, stderr); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
 	} else {
@@ -288,10 +289,10 @@ func build(b buildArgs, stderr io.Writer) error {
 			}
 			decls, localeFiles = built.Declarations, built.LocaleFiles
 		}
-		if err := ffirun.FamiliesOnTarget(built.Families, b.target); err != nil {
+		if err := runners.FamiliesOnTarget(built.Families, b.target); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
-		if runner, err = ffirun.ProjectRunner(res, b.target, ffirun.Variant{Compiler: built.UsesCompiler, Reactor: reactor, NoNetwork: len(built.Families) == 0}); err != nil {
+		if runner, err = ffirun.ProjectRunner(res, b.target, runners.Variant{Compiler: built.UsesCompiler, Reactor: reactor, NoNetwork: len(built.Families) == 0}); err != nil {
 			return fmt.Errorf("nomi build: %w", err)
 		}
 	}
@@ -351,7 +352,7 @@ func hasGoBindings(res *ffirun.Result, err error) bool {
 // (vmrunner/wasm.go): a wasip1 runner gets the image as a data segment
 // written into its own memory, so it runs with no file access, and a
 // js/wasm runner gets it as a custom section its loader hands it.
-func writeExecutable(out, runner string, image []byte, sources []vmhost.EmbedSource, target ffirun.Target) error {
+func writeExecutable(out, runner string, image []byte, sources []vmhost.EmbedSource, target runners.Target) error {
 	n, err := imageLen(image)
 	if err != nil {
 		return err
@@ -440,7 +441,7 @@ func writeAtomic(out string, perm os.FileMode, write func(io.Writer) error) erro
 
 // wasip1 is the target whose module is a WASI reactor when the program has
 // an `export fn`.
-var wasip1 = ffirun.Target{GOOS: "wasip1", GOARCH: "wasm"}
+var wasip1 = runners.Target{GOOS: "wasip1", GOARCH: "wasm"}
 
 // errNoVMGoBindings is `nomi build --no-vm` for an FFI project: its Go
 // bindings need a runner built with them, which the shared nomi-vm is not.

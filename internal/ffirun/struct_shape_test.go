@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 // rowsGo is a Go package whose structs a Nomi file binds under other names.
@@ -42,7 +44,7 @@ func Pair() (Row, Cell) { return Row{}, Cell{} }
 // fills its slot whatever either is called, in a callback's parameter, a
 // parameter, a result, and inside a List, a Maybe, a Result and a tuple.
 func TestPrepareBindsAGoStructUnderAnotherNomiName(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(runners.CacheRootEnv, t.TempDir())
 	root := stageSourceBindingProject(t)
 	mustWriteHelper(t, filepath.Join(root, "binding", "rows.go"), rowsGo)
 	mustWriteHelper(t, filepath.Join(root, "main.nomi"), `gopkg "example.com/binding/source" as binding
@@ -75,7 +77,7 @@ fn pair() -> (RawRow, RawCell) go binding.Pair
 // and a Go struct cannot fill a slot that declares no struct, nor a Nomi
 // struct one whose Go type is no struct.
 func TestPrepareRejectsAGoStructAgainstADifferentShape(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(runners.CacheRootEnv, t.TempDir())
 	root := stageSourceBindingProject(t)
 	mustWriteHelper(t, filepath.Join(root, "binding", "rows.go"), rowsGo)
 	mustWriteHelper(t, filepath.Join(root, "main.nomi"), `gopkg "example.com/binding/source" as binding

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 // stageCrossPackageProject writes a project whose bound package, adapter,
@@ -118,7 +120,7 @@ end
 // from a nested module the project replaces locally. An alias to a basic,
 // slice, map or func type crosses as its target does.
 func TestPrepareBindsStructsOfAnotherPackage(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(runners.CacheRootEnv, t.TempDir())
 	root := stageCrossPackageProject(t, map[string]string{
 		"main.nomi": `import std::int.Int64
 
@@ -158,7 +160,7 @@ fn keep(items: List<String>, check: (String) -> Bool) -> Int go adapter.Keep
 // A type another package binds as opaque stays opaque when the bound
 // package's signature names it.
 func TestPrepareKeepsAnotherPackagesOpaqueBinding(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(runners.CacheRootEnv, t.TempDir())
 	root := stageCrossPackageProject(t, map[string]string{
 		"main.nomi": `gopkg "example.com/app/adapter"
 
@@ -177,7 +179,7 @@ fn direct(c: RawCell) -> RawCell go adapter.Direct
 // Another package's struct is held to the Nomi struct as one of the bound
 // package's is, and an error names it by its package.
 func TestPrepareRejectsAnotherPackagesStructOfADifferentShape(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(runners.CacheRootEnv, t.TempDir())
 	root := stageCrossPackageProject(t, map[string]string{
 		"core/core.go": `package core
 
@@ -268,7 +270,7 @@ fn parse(s: String) -> Url go adapter.Parse
 // A package the bound package imports that no go.mod line provides is
 // reported at the binding with its import path.
 func TestPrepareRejectsAnImportedPackageOutsideTheModuleGraph(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(runners.CacheRootEnv, t.TempDir())
 	root := stageCrossPackageProject(t, map[string]string{
 		"adapter/adapter.go": `package adapter
 

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 func stageSourceBindingProject(t *testing.T) string {
@@ -562,7 +564,7 @@ func TestPrepareAllowsNamedGoAliasProjection(t *testing.T) {
 	// the way out — a directory nothing can ever hit again. They were
 	// the only source of new orphans in the last week of the 2656
 	// measured there.
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(runners.CacheRootEnv, t.TempDir())
 	root := stageSourceBindingProject(t)
 	mustWriteHelper(t, filepath.Join(root, "binding", "extra.go"), `package taggedbinding
 
@@ -641,7 +643,7 @@ fn birthday(user: User) -> User go binding.Birthday
 func TestPrepareValidatesStructFieldsWithStructFileImports(t *testing.T) {
 	// See TestPrepareAllowsNamedGoAliasProjection: this one reaches
 	// Prepare too, and wrote into the real cache root without it.
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(runners.CacheRootEnv, t.TempDir())
 	root := stageSourceBindingProject(t)
 	mustWriteHelper(t, filepath.Join(root, "binding", "event_struct.go"), `package taggedbinding
 

@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 const intRangeGo = `package crossing
@@ -27,7 +29,7 @@ func Wait(d time.Duration) time.Duration   { return d }
 // it imports. A wider type is an error at the binding, naming what to
 // declare (spec §19 *How Nomi types project to Go*).
 func TestPrepareHoldsAnIntToItsGoIntegersRange(t *testing.T) {
-	t.Setenv(cacheRootEnv, t.TempDir())
+	t.Setenv(runners.CacheRootEnv, t.TempDir())
 	entry := stageCrossingProject(t, intRangeGo, `import
   std::duration.Duration
   std::int.Int64

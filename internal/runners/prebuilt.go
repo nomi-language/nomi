@@ -1,4 +1,4 @@
-package ffirun
+package runners
 
 // Prebuilt runners: how `nomi build` finds a runner without building one, the
 // way `deno compile` copies the `denort` that ships with Deno.
@@ -63,7 +63,7 @@ import (
 )
 
 // ReleaseVersion is the release tag this `nomi` was cut as. scripts/release.sh
-// sets it with `-ldflags -X github.com/nomi-language/nomi/internal/ffirun.ReleaseVersion=<tag>`; it is
+// sets it with `-ldflags -X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=<tag>`; it is
 // empty for every other build. It names the release a cross-target runner is
 // downloaded from, which the VCS stamp cannot: a commit is not a tag.
 var ReleaseVersion string
@@ -167,7 +167,7 @@ func (e *errRunnerMismatch) Error() string { return e.msg }
 // checkRunner requires runner (read from bin) to be a nomi runner of variant
 // v built for target from the same commit as self.
 func checkRunner(self, runner buildIdentity, bin string, target Target, v Variant) error {
-	mainPath, name := v.mainPath(), v.binaryName()
+	mainPath, name := v.mainPath(), v.BinaryName()
 	if runner.Path != mainPath {
 		return &errRunnerMismatch{fmt.Sprintf("%s is not a %s (its main package is %q, want %q)",
 			bin, name, runner.Path, mainPath)}
@@ -209,7 +209,7 @@ func siblingRunners(target Target, v Variant) []string {
 	if err != nil {
 		return nil
 	}
-	name := exeName(v.binaryName(), target.GOOS)
+	name := exeName(v.BinaryName(), target.GOOS)
 	out := []string{filepath.Join(filepath.Dir(exe), name)}
 	if resolved, err := filepath.EvalSymlinks(exe); err == nil && filepath.Dir(resolved) != filepath.Dir(exe) {
 		out = append(out, filepath.Join(filepath.Dir(resolved), name))
@@ -233,7 +233,7 @@ func siblingRunner(target Target, v Variant, haveSource bool) (string, error) {
 			if haveSource {
 				continue
 			}
-			return "", fmt.Errorf("ffirun: reading the %s at %s: %w", v.binaryName(), bin, err)
+			return "", fmt.Errorf("ffirun: reading the %s at %s: %w", v.BinaryName(), bin, err)
 		}
 		// A runner for another platform beside nomi is not this target's.
 		if id.GOOS != target.GOOS || id.GOARCH != target.GOARCH {
@@ -275,11 +275,11 @@ func releaseRunner(target Target, v Variant, progress io.Writer) (string, error)
 		return "", err
 	}
 	dir := filepath.Join(root, "nomi-vm", version, target.GOOS+"_"+target.GOARCH)
-	bin := filepath.Join(dir, exeName(v.binaryName(), target.GOOS))
+	bin := filepath.Join(dir, exeName(v.BinaryName(), target.GOOS))
 	self := selfIdentity()
 	if _, err := os.Stat(bin); err == nil {
 		id, err := readIdentity(bin)
-		complete := !target.needsWasmExec() || fileExists(filepath.Join(dir, WasmExecName))
+		complete := !target.NeedsWasmExec() || fileExists(filepath.Join(dir, WasmExecName))
 		if err == nil && complete && checkRunner(self, id, bin, target, v) == nil {
 			return bin, nil
 		}
@@ -297,7 +297,7 @@ func releaseRunner(target Target, v Variant, progress io.Writer) (string, error)
 	}
 	if err != nil {
 		_ = os.Remove(bin)
-		return "", fmt.Errorf("ffirun: the downloaded %s: %w", v.binaryName(), err)
+		return "", fmt.Errorf("ffirun: the downloaded %s: %w", v.BinaryName(), err)
 	}
 	return bin, nil
 }
@@ -335,7 +335,7 @@ var httpClient = &http.Client{Timeout: 10 * time.Minute}
 // every check passes.
 func downloadRunner(base, version string, target Target, v Variant, dest string, progress io.Writer) error {
 	archive := releaseArchiveName(version, target)
-	name := exeName(v.binaryName(), target.GOOS)
+	name := exeName(v.BinaryName(), target.GOOS)
 	archiveURL := base + "/" + version + "/" + archive
 	sumsURL := base + "/" + version + "/" + releaseChecksumsName(version)
 	why := "`nomi build` fetches nomi-vm for a platform other than the installed one from the release this nomi was cut as"
@@ -348,10 +348,10 @@ func downloadRunner(base, version string, target Target, v Variant, dest string,
 		}
 		return fmt.Errorf("ffirun: no %s for %s is installed, and downloading it from the %s release failed: "+
 			"%s: %v. %s. %s, or unpack %s from %s yourself into %s",
-			v.binaryName(), target, version, url, err, why, advice, v.binaryName(), archiveURL, filepath.Dir(dest))
+			v.BinaryName(), target, version, url, err, why, advice, v.BinaryName(), archiveURL, filepath.Dir(dest))
 	}
 	if progress != nil {
-		fmt.Fprintf(progress, "nomi: downloading %s for %s from %s\n", v.binaryName(), target, archiveURL)
+		fmt.Fprintf(progress, "nomi: downloading %s for %s from %s\n", v.BinaryName(), target, archiveURL)
 	}
 	sums, err := httpGet(sumsURL, 1<<20)
 	if err != nil {
@@ -382,7 +382,7 @@ func downloadRunner(base, version string, target Target, v Variant, dest string,
 	if err != nil {
 		return fmt.Errorf("ffirun: reading %s: %w", archiveURL, err)
 	}
-	if target.needsWasmExec() {
+	if target.NeedsWasmExec() {
 		js, err := extractTarGz(data, WasmExecName)
 		if err == errNotInArchive {
 			err = fmt.Errorf("the archive holds no %s", WasmExecName)

@@ -16,6 +16,7 @@ import (
 	"github.com/nomi-language/nomi/internal/modcache"
 	"github.com/nomi-language/nomi/internal/modfetch"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/runners"
 	"github.com/nomi-language/nomi/vmhost"
 )
 
@@ -88,7 +89,7 @@ const fetchUsage = "usage: nomi fetch [--offline] [--target <goos>/<goarch>]... 
 // runner of each --target.
 func runFetch(args []string, offline bool) error {
 	dir := "."
-	var targets []ffirun.Target
+	var targets []runners.Target
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		value, isTarget := strings.CutPrefix(arg, "--target=")
@@ -104,7 +105,7 @@ func runFetch(args []string, offline bool) error {
 			if !ok || goos == "" || goarch == "" {
 				return fmt.Errorf("nomi fetch: --target %q is not <goos>/<goarch>\n%s", value, fetchUsage)
 			}
-			targets = append(targets, ffirun.ResolveTarget(goos, goarch))
+			targets = append(targets, runners.ResolveTarget(goos, goarch))
 			continue
 		}
 		if isFlag(arg) {

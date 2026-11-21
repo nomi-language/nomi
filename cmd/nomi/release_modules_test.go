@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nomi-language/nomi/internal/ffirun"
 	"github.com/nomi-language/nomi/internal/fileuri"
 	"github.com/nomi-language/nomi/internal/gotoolchain"
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 // TestReleaseArchive_RunsAGoBindingFromAFetchedModule is the worked example
@@ -208,7 +208,7 @@ func buildReleaseNomi(t *testing.T, root, goBin, tmp string, pin func(goVersion 
 	goVersion := strings.TrimSpace(goEnv(t, goBin, "GOVERSION"))
 	archive, sum := pin(goVersion)
 	bin := filepath.Join(tmp, "release", "nomi")
-	ldflags := "-s -w -X github.com/nomi-language/nomi/internal/ffirun.ReleaseVersion=" + versionedTestVersion +
+	ldflags := "-s -w -X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=" + versionedTestVersion +
 		" -X github.com/nomi-language/nomi/internal/gotoolchain.testPin=" + archive + "=" + sum
 	build := exec.Command(goBin, "build", "-C", src, "-trimpath", "-ldflags", ldflags, "-o", bin, "./cmd/nomi")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0", "GOFLAGS=-buildvcs=true", "GOWORK=off")
@@ -219,7 +219,7 @@ func buildReleaseNomi(t *testing.T, root, goBin, tmp string, pin func(goVersion 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := ffirun.CompilerModuleVersion(info); got != versionedTestVersion {
+	if got := runners.CompilerModuleVersion(info); got != versionedTestVersion {
 		t.Fatalf("the release nomi is %s %s, not versioned as %s", info.Main.Path, info.Main.Version, versionedTestVersion)
 	}
 	if info.GoVersion != goVersion {

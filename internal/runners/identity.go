@@ -1,4 +1,4 @@
-package ffirun
+package runners
 
 import (
 	"crypto/sha256"
@@ -29,8 +29,9 @@ var identitySkipDirs = map[string]bool{
 	".bare": true,
 }
 
-// compilerIdentity is the COMPILER half of the FFI-run cache key: a content
-// hash of the Go module a generated wrapper LINKS from source.
+// CompilerIdentity is the COMPILER half of every runner's and Go FFI
+// wrapper's cache key: a content hash of the Go module a runner or a
+// generated wrapper LINKS from source.
 //
 // Why the key needs it at all. The cached artifact in a build directory is not
 // just the generated `main.go` — it is `nomi-ffi-wrapper`, an ~18 MB
@@ -54,14 +55,11 @@ var identitySkipDirs = map[string]bool{
 // compile-time `generatorTag` constant. See hashCompilerTrees for what this
 // does NOT protect against.
 //
-// Declared as a var so a test can substitute a known identity and drive the
-// hit/miss mechanism without mutating the repository it is running from.
-var compilerIdentity = defaultCompilerIdentity
+// It is the content hash of the compiler module's tree, or for a versioned
+// `nomi` the module version it links (versionedCompilerIdentity).
+func CompilerIdentity() (string, error) { return compilerIdentity() }
 
-// defaultCompilerIdentity is compilerIdentity's production value: the memoized
-// content hash of the compiler module's tree, or for a versioned `nomi` the
-// module version it links (versionedCompilerIdentity).
-var defaultCompilerIdentity = sync.OnceValues(func() (string, error) {
+var compilerIdentity = sync.OnceValues(func() (string, error) {
 	if p := currentPlan(); p.versioned() {
 		return versionedCompilerIdentity(p.Version), nil
 	}
@@ -76,7 +74,7 @@ var defaultCompilerIdentity = sync.OnceValues(func() (string, error) {
 // `replace`. It fails exactly when the wrapper path was going to fail anyway:
 // a staged go.mod naming a tree that is not there cannot be built.
 func compilerIdentityRoots() ([]string, error) {
-	src, err := resolveCompilerSource()
+	src, err := ResolveCompilerSource()
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +87,7 @@ func compilerIdentityRoots() ([]string, error) {
 // tree. Leaving the module's hash out keeps a warm run from invoking `go` at
 // all, and lets it run after the module cache is cleaned.
 func versionedCompilerIdentity(version string) string {
-	sum := sha256.Sum256([]byte(identityVersion + "\x00module\x00" + compilerModulePath + "@" + version +
+	sum := sha256.Sum256([]byte(identityVersion + "\x00module\x00" + CompilerModulePath + "@" + version +
 		"\x00" + runtime.Version()))
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
@@ -139,14 +137,14 @@ func versionedCompilerIdentity(version string) string {
 // subtree is hashed too. Over-inclusion costs a rebuild; under-inclusion costs
 // a wrong answer, so the scan is deliberately the loose one.
 func hashCompilerTrees(roots []string) (string, error) {
-	return hashTrees(identityVersion, roots, compilerTreeScope)
+	return HashTrees(identityVersion, roots, compilerTrees)
 }
 
-// identityScope is the per-tree policy. Its two fields travel together — both
+// TreeScope is the per-tree policy. Its two fields travel together — both
 // differ between the compiler's trees and a project's, and both are about the
 // same question, which files of a tree are LINKED — so they are one value
 // rather than two booleans threaded separately through three functions.
-type identityScope struct {
+type TreeScope struct {
 	// excludeNomiSources drops `.nomi` files from the embed-subtree rule. The
 	// compiler's `std/**.nomi` is embedded INTO the binary and was measured
 	// changing a warm cache's answer, so the compiler keeps them. A project's
@@ -165,15 +163,18 @@ type identityScope struct {
 }
 
 var (
-	compilerTreeScope = identityScope{}
-	projectTreeScope  = identityScope{excludeNomiSources: true, missingRootIsAbsent: true}
+	// compilerTrees is the scope of the compiler module's tree.
+	compilerTrees = TreeScope{}
+	// ProjectTrees is the scope of a Go FFI project's own Go tree and the
+	// trees its local `replace` lines name (internal/ffirun).
+	ProjectTrees = TreeScope{excludeNomiSources: true, missingRootIsAbsent: true}
 )
 
-// hashTrees is the engine both halves of the key share: version, Go toolchain,
-// then every selected file under every root. It is split out so the compiler
-// half and the project half cannot drift into two selection rules that
-// disagree about what a build input is.
-func hashTrees(version string, roots []string, scope identityScope) (string, error) {
+// HashTrees is the engine both halves of the key share: version, Go toolchain,
+// then every selected file under every root. It is one function so the
+// compiler half and the project half cannot drift into two selection rules
+// that disagree about what a build input is.
+func HashTrees(version string, roots []string, scope TreeScope) (string, error) {
 	h := sha256.New()
 	fmt.Fprintf(h, "%s\x00%s\x00", version, runtime.Version())
 	for _, root := range roots {
@@ -235,12 +236,12 @@ func hashOneFile(h io.Writer, path, rel string) error {
 // of every file the COMPILER scope selects. Sorting is what makes the hash
 // independent of directory-walk order across filesystems.
 func identityFiles(root string) ([]string, error) {
-	return identityFilesScoped(root, compilerTreeScope)
+	return identityFilesScoped(root, compilerTrees)
 }
 
 // identityFilesScoped is identityFiles under an explicit scope. See
-// identityScope for what the two differ about.
-func identityFilesScoped(root string, scope identityScope) ([]string, error) {
+// TreeScope for what the two differ about.
+func identityFilesScoped(root string, scope TreeScope) ([]string, error) {
 	selected := map[string]bool{}
 	var embedDirs []string
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
@@ -309,7 +310,7 @@ func identityFilesScoped(root string, scope identityScope) ([]string, error) {
 // The scope's excludeNomiSources drops `.nomi` files. Under a PROJECT root this
 // rule is the only way a `.nomi` file could enter the key at all, and project
 // `.nomi` is excluded on purpose so editing one does not force an 18 MB relink.
-func addEmbedSubtree(root, dir string, selected map[string]bool, scope identityScope) error {
+func addEmbedSubtree(root, dir string, selected map[string]bool, scope TreeScope) error {
 	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			if os.IsNotExist(err) {

@@ -61,8 +61,8 @@
 // crossings in every build. `nomi build` appends to the lean runner when
 // the pruned image reaches no family's crossing
 // (vmhost.Program.UsesFamilies), and refuses a program that reaches a
-// family no runner of its target has (ffirun.FamiliesOnTarget);
-// ffirun.Variant.NoNetwork names, caches and finds the lean runner, and a
+// family no runner of its target has (runners.FamiliesOnTarget);
+// runners.Variant.NoNetwork names, caches and finds the lean runner, and a
 // prebuilt runner's -tags must match its name. A runner refuses an image
 // that reaches a family it does not link before running anything
 // (families.go).
@@ -190,7 +190,7 @@
 // Release archives ship nomi-vm, and `nomi build` uses the one beside
 // `nomi` only after checking it comes from the same commit. `--target`
 // downloads, checksum-verifies and caches another platform's runner from
-// the same release (internal/ffirun/prebuilt.go). A wasm runner's commit is
+// the same release (internal/runners/prebuilt.go). A wasm runner's commit is
 // read from its data section (internal/gobuildinfo), since debug/buildinfo
 // cannot read a WebAssembly module.
 package vmrunner

@@ -8,7 +8,7 @@
 # editors/helix/languages.toml runs it by name and the Zed extension does
 # `worktree.which("nomi-lsp")` — so shipping only `nomi` would leave every
 # editor on the from-source path. `nomi build` looks for `nomi-vm` beside
-# `nomi` (internal/ffirun/prebuilt.go), and without it a release
+# `nomi` (internal/runners/prebuilt.go), and without it a release
 # could not build executables without Go. nomi-vm must come from the same
 # commit as `nomi`, which `nomi build` checks against the VCS stamp both carry;
 # this script checks it too. Only the plain nomi-vm ships: std/compiler's variant
@@ -23,7 +23,7 @@
 # script checks the stamp when HEAD carries the tag being released.
 #
 # `nomi` is stamped with the release tag
-# (`-X github.com/nomi-language/nomi/internal/ffirun.ReleaseVersion=<version>`): `nomi build --target`
+# (`-X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=<version>`): `nomi build --target`
 # downloads another platform's archive from the release of that tag and
 # checks it against this script's checksum manifest.
 #
@@ -236,7 +236,7 @@ for target in "${all_targets[@]}"; do
 		pkg="${spec##*:}"
 		ldflags="-s -w"
 		if [ "$name" = "nomi" ]; then
-			ldflags="$ldflags -X github.com/nomi-language/nomi/internal/ffirun.ReleaseVersion=$version"
+			ldflags="$ldflags -X github.com/nomi-language/nomi/internal/runners.ReleaseVersion=$version"
 		fi
 		buildmode="default"
 		case "$name" in nomi-vm-reactor*) buildmode="c-shared" ;; esac

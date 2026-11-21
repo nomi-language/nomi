@@ -12,6 +12,7 @@ import (
 	"golang.org/x/mod/semver"
 
 	"github.com/nomi-language/nomi/internal/modcache"
+	"github.com/nomi-language/nomi/internal/runners"
 )
 
 // listDirectRequires reads go.mod under projectRoot and returns the import
@@ -165,7 +166,7 @@ func writeAbsolutizedGoMod(projectRoot, dst string) error {
 // and nomi/rt), and raises the wrapper's `go` directive to the compiler's when
 // the project's is older. See prepareWrapperModuleFor.
 func prepareWrapperModule(f *modfile.File) error {
-	src, err := resolveCompilerSource()
+	src, err := runners.ResolveCompilerSource()
 	if err != nil {
 		return err
 	}
@@ -189,24 +190,24 @@ func prepareWrapperModule(f *modfile.File) error {
 // compiler module that says `go 1.27.0` fails with "requires go >= 1.27.0
 // (running go 1.26.3)" no matter what GOTOOLCHAIN says. The wrapper links that
 // module, so its floor is that module's floor.
-func prepareWrapperModuleFor(f *modfile.File, src compilerSource) error {
+func prepareWrapperModuleFor(f *modfile.File, src runners.CompilerSource) error {
 	version := "v0.0.0"
-	if src.versioned() {
+	if src.Versioned() {
 		version = src.Version
 	}
-	if err := f.AddRequire(compilerModulePath, version); err != nil {
-		return fmt.Errorf("requiring %s: %w", compilerModulePath, err)
+	if err := f.AddRequire(runners.CompilerModulePath, version); err != nil {
+		return fmt.Errorf("requiring %s: %w", runners.CompilerModulePath, err)
 	}
 	for _, r := range append([]*modfile.Replace(nil), f.Replace...) {
-		if r.Old.Path == compilerModulePath {
+		if r.Old.Path == runners.CompilerModulePath {
 			if err := f.DropReplace(r.Old.Path, r.Old.Version); err != nil {
-				return fmt.Errorf("dropping replace of %s: %w", compilerModulePath, err)
+				return fmt.Errorf("dropping replace of %s: %w", runners.CompilerModulePath, err)
 			}
 		}
 	}
-	if !src.versioned() {
-		if err := f.AddReplace(compilerModulePath, "", src.Dir, ""); err != nil {
-			return fmt.Errorf("replacing %s => %s: %w", compilerModulePath, src.Dir, err)
+	if !src.Versioned() {
+		if err := f.AddReplace(runners.CompilerModulePath, "", src.Dir, ""); err != nil {
+			return fmt.Errorf("replacing %s => %s: %w", runners.CompilerModulePath, src.Dir, err)
 		}
 	}
 	compilerGo, err := goDirectiveOf(src.Dir)
@@ -231,14 +232,14 @@ func prepareWrapperModuleFor(f *modfile.File, src compilerSource) error {
 // carry them and `go build` never has to look them up. Lines are deduplicated
 // and sorted, which is the order go writes.
 func stageGoSum(projectRoot, dst string) error {
-	src, err := resolveCompilerSource()
+	src, err := runners.ResolveCompilerSource()
 	if err != nil {
 		return err
 	}
 	return stageGoSumFor(projectRoot, dst, src)
 }
 
-func stageGoSumFor(projectRoot, dst string, src compilerSource) error {
+func stageGoSumFor(projectRoot, dst string, src runners.CompilerSource) error {
 	seen := map[string]bool{}
 	var lines []string
 	add := func(line string) {
@@ -269,12 +270,12 @@ func stageGoSumFor(projectRoot, dst string, src compilerSource) error {
 			add(line)
 		}
 	}
-	if src.versioned() {
+	if src.Versioned() {
 		if src.Sum != "" {
-			add(compilerModulePath + " " + src.Version + " " + src.Sum)
+			add(runners.CompilerModulePath + " " + src.Version + " " + src.Sum)
 		}
 		if src.GoModSum != "" {
-			add(compilerModulePath + " " + src.Version + "/go.mod " + src.GoModSum)
+			add(runners.CompilerModulePath + " " + src.Version + "/go.mod " + src.GoModSum)
 		}
 	}
 	sort.Strings(lines)
@@ -290,7 +291,7 @@ func stageGoSumFor(projectRoot, dst string, src compilerSource) error {
 // go.mod, so a wrapper never asks for an older toolchain than the module it
 // links and never drifts when that line is bumped.
 func compilerGoDirective() (string, error) {
-	src, err := resolveCompilerSource()
+	src, err := runners.ResolveCompilerSource()
 	if err != nil {
 		return "", err
 	}
