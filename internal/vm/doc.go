@@ -175,9 +175,16 @@
 //     tests and the read are `opTagIs` and `opProjM` over them, and a
 //     default `opDefaultM`, the payload read with the default for a None
 //     or an Err, so a Some or an Ok allocates nothing and neither does its
-//     payload or a default. A crossing is `opHostM` and fuses when it can answer in
-//     parts: every adapter whose register form carries a Maybe or a Result,
-//     and Map.get, Vector.get and Vector.set by fast paths of their own. A
+//     payload or a default. A crossing is `opHostM` and fuses when it can
+//     answer in parts: every adapter whose register form carries a Maybe or
+//     a Result, and Map.get, Vector.get, Vector.set and the Bytes reads by
+//     fast paths of their own (maybefuse.go's fastPaths). Two of those are
+//     reads of a value's storage that opHostM runs in the dispatch loop
+//     itself (frame.readFused): Vector.get, and `Bytes.get` with the
+//     fixed-width integer reads (`Bytes.uint8_at` and its siblings), the
+//     bytes read from the string register by rt.BytesWordAt into the
+//     payload's word, so a byte scan's read is one dispatch and no call. A
+//     shape a read does not cover goes on to the crossing. A
 //     call of a Nomi function fuses always: its return delivers the parts,
 //     which a callee returning a Some or an Ok of a tuple it builds returns
 //     with `opRetP` (tuplesplit.go), building neither. Vector.set's writes an owned vector in place

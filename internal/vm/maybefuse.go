@@ -31,8 +31,16 @@ import (
 // form carries a Maybe or a Result (hostadapt.Regs.Carries, which
 // internal/hostgen writes for every such binding): its operands are read
 // from their registers and its payload's parts written to the payload's
-// registers (hostslots.go), so `Bytes.get(data, i)` or
-// `Bytes.uvarint_at(data, i)` in a loop boxes nothing. A crossing with
+// registers (hostslots.go), so `Bytes.uvarint_at(data, i)` in a loop boxes
+// nothing. Two fast paths are reads of a value's storage, which opHostM
+// runs in the dispatch loop itself (frame.readFused): Vector.get, and
+// `Bytes.get` with the fixed-width integer reads (`Bytes.uint8_at`,
+// `Bytes.int32_be_at` and their siblings), which read the bytes from the
+// string register with rt.BytesWordAt into the payload's word. A shape a
+// read does not cover (an operand or a payload in another bank, an
+// unsigned 64-bit Int past int64) goes on to the crossing as before: the
+// adapter's register form or the intrinsic. NOMI_NO_FAST_READS
+// (NoFastReadsEnv) makes the reads crossings. A crossing with
 // neither keeps its record, which fusing would only take apart. A call of a
 // Nomi function always fuses: its return delivers into the registers
 // (deliverParts), in parts when the callee returns a Some or an Ok of a
@@ -57,7 +65,7 @@ import (
 // hookedCallHost instead of the fast path, as opHost's does, so the debugger
 // records it and the profiler samples at its return.
 
-// fastMaybe is a fused crossing's fast path: the lookup, done in the loop over
+// fastMaybe is a fused crossing's fast path: the lookup or read, done over
 // the operands' registers, the adapter's register form, or none, for a
 // crossing that runs what it lands on and takes the record it answers apart.
 type fastMaybe uint8
@@ -68,26 +76,66 @@ const (
 	fastVectorGet
 	fastVectorSet
 	fastRegs
+	// fastBytesAt is a fixed-width read of a Bytes, run by
+	// rt.BytesWordAt, and otherwise by the adapter's register form.
+	fastBytesAt
 )
 
-// fusedIntrinsics are the intrinsics that answer a Maybe in registers, with
-// their fast paths. An adapter answers in parts by its register form
-// instead.
-var fusedIntrinsics = map[string]fastMaybe{
-	"Map.get":    fastMapGet,
-	"Vector.get": fastVectorGet,
-	"Vector.set": fastVectorSet,
+// fastPath is a crossing's fast path, and a fastBytesAt read's width, byte
+// order and signedness.
+type fastPath struct {
+	kind        fastMaybe
+	width       uint8
+	big, signed bool
 }
 
-// fastPathOf is how a crossing named name answers in parts, or fastNone.
-func (m *Machine) fastPathOf(name string) fastMaybe {
+// fastPaths are the crossings that answer a Maybe in registers by a fast
+// path of their own: three intrinsics, and the std adapters of the Bytes
+// reads, which fall back on their register forms. Any other adapter
+// answers in parts by its register form.
+var fastPaths = map[string]fastPath{
+	"Map.get":                  {kind: fastMapGet},
+	"Vector.get":               {kind: fastVectorGet},
+	"Vector.set":               {kind: fastVectorSet},
+	"bytes.Bytes.get":          {kind: fastBytesAt, width: 1},
+	"bytes.Bytes.uint8_at":     {kind: fastBytesAt, width: 1},
+	"bytes.Bytes.int8_at":      {kind: fastBytesAt, width: 1, signed: true},
+	"bytes.Bytes.uint16_be_at": {kind: fastBytesAt, width: 2, big: true},
+	"bytes.Bytes.uint16_le_at": {kind: fastBytesAt, width: 2},
+	"bytes.Bytes.int16_be_at":  {kind: fastBytesAt, width: 2, big: true, signed: true},
+	"bytes.Bytes.int16_le_at":  {kind: fastBytesAt, width: 2, signed: true},
+	"bytes.Bytes.uint32_be_at": {kind: fastBytesAt, width: 4, big: true},
+	"bytes.Bytes.uint32_le_at": {kind: fastBytesAt, width: 4},
+	"bytes.Bytes.int32_be_at":  {kind: fastBytesAt, width: 4, big: true, signed: true},
+	"bytes.Bytes.int32_le_at":  {kind: fastBytesAt, width: 4, signed: true},
+	"bytes.Bytes.uint64_be_at": {kind: fastBytesAt, width: 8, big: true},
+	"bytes.Bytes.uint64_le_at": {kind: fastBytesAt, width: 8},
+	"bytes.Bytes.int64_be_at":  {kind: fastBytesAt, width: 8, big: true, signed: true},
+	"bytes.Bytes.int64_le_at":  {kind: fastBytesAt, width: 8, signed: true},
+}
+
+// NoFastReadsEnv names the environment variable that runs every read
+// fastPaths lists as its crossing (Vector.get through the intrinsic's fast
+// path in hostMaybe, a Bytes read through its adapter's register form), for
+// every machine the process opens.
+const NoFastReadsEnv = "NOMI_NO_FAST_READS"
+
+// fastPathOf is how a crossing named name answers in parts, or fastNone: an
+// intrinsic's fast path, a Bytes read's when the adapter answering it has
+// its register form, and any other carrying register form.
+func (m *Machine) fastPathOf(name string) fastPath {
+	p := fastPaths[name]
 	if intr := m.hosts[name].fn; intr != nil {
-		return fusedIntrinsics[name]
+		return p
 	}
-	if r, err := m.adapterRegs(name); err == nil && r != nil && r.Carries {
-		return fastRegs
+	r, err := m.adapterRegs(name)
+	if err != nil || r == nil || !r.Carries {
+		return fastPath{}
 	}
-	return fastNone
+	if p.kind == fastBytesAt && os.Getenv(NoFastReadsEnv) == "" {
+		return p
+	}
+	return fastPath{kind: fastRegs}
 }
 
 // carriesParts reports whether ty is the prelude's Maybe or Result, the two
@@ -121,7 +169,7 @@ func (cp *compiler) fuseMaybes() {
 			return false
 		}
 		if site, _, crosses := cp.hostSite(call); crosses {
-			return cp.m.fastPathOf(site.Callee().Name()) != fastNone
+			return cp.m.fastPathOf(site.Callee().Name()).kind != fastNone
 		}
 		return call.Form() == ir.CalleeDirect
 	}, cp.fuseTake, false, nil)
@@ -406,11 +454,12 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 			return false
 		}
 		h := &cp.c.hostCalls[len(cp.c.hostCalls)-1]
-		if h.fast = cp.m.fastPathOf(h.name); h.fast == fastRegs {
+		if h.fast = cp.m.fastPathOf(h.name); h.fast.kind == fastRegs || h.fast.kind == fastBytesAt {
 			if !cp.bindRegs(h, true) {
-				h.fast = fastNone
+				h.fast = fastPath{}
 			}
 		}
+		h.inLoop = (h.fast.kind == fastVectorGet || h.fast.kind == fastBytesAt) && os.Getenv(NoFastReadsEnv) == ""
 		cp.c.code[len(cp.c.code)-1] = uint32(cp.op(opHostM, uint32(len(cp.c.hostCalls)-1)))
 		cp.emit(tag)
 		return true
@@ -448,7 +497,7 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 // register, and its tag in word register tag of fr's window.
 func (m *Machine) hostMaybe(fr *frame, h *hostCall, tag int) error {
 	stk := fr.stk
-	fast := h.fast
+	fast := h.fast.kind
 	if m.hooked {
 		// The debugger records each crossing's operands and answer, and
 		// the profiler takes its samples at a crossing's return. A
@@ -469,24 +518,15 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, tag int) error {
 	}
 	switch fast {
 	case fastVectorGet:
-		vl, il := fr.c.locs[h.args[0]], fr.c.locs[h.args[1]]
-		if vl.bank() == bankR && il.bank() == bankW {
-			if vec, ok := stk.r[fr.rb+vl.reg()].(rt.Vector[any]); ok {
-				// A big index's word is math.MinInt64, which is past any
-				// vector, as the big index is.
-				if got := rt.VectorGet(vec, int64(stk.w[fr.wb+il.reg()])); got.Tag == rt.TagSome {
-					fr.setPayload(h.dst, tag, got.Some)
-				} else {
-					fr.setNone(h.dst, tag, noneValue)
-				}
-				return nil
-			}
+		// A read the loop did not run (NoFastReadsEnv).
+		if fr.readFused(h, tag) {
+			return nil
 		}
 	case fastVectorSet:
 		if done, err := m.vectorSetM(fr, h, tag); done || err != nil {
 			return err
 		}
-	case fastRegs:
+	case fastRegs, fastBytesAt:
 		carried, ran, err := fr.callSlots(h)
 		if err != nil {
 			return err
@@ -559,6 +599,65 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, tag int) error {
 	}
 	fr.takeApart(h.dst, tag, v)
 	return nil
+}
+
+// readFused runs fused crossing h's read (Vector.get's, a Bytes read's)
+// over its operands' registers into its payload's register and tag, and
+// reports whether it did: false, with nothing written, for a shape it does
+// not cover. A big index's word is math.MinInt64, which is past any vector
+// or Bytes, as the big index is.
+func (fr *frame) readFused(h *hostCall, tag int) bool {
+	stk, c := fr.stk, fr.c
+	src, il := c.locs[h.args[0]], c.locs[h.args[1]]
+	if il.bank() != bankW {
+		return false
+	}
+	i := int64(stk.w[fr.wb+il.reg()])
+	switch h.fast.kind {
+	case fastVectorGet:
+		if src.bank() != bankR {
+			return false
+		}
+		vec, ok := stk.r[fr.rb+src.reg()].(rt.Vector[any])
+		if !ok {
+			return false
+		}
+		if got := rt.VectorGet(vec, i); got.Tag == rt.TagSome {
+			fr.setPayload(h.dst, tag, got.Some)
+		} else {
+			fr.setNone(h.dst, tag, noneValue)
+		}
+		return true
+	case fastBytesAt:
+		p := &c.packed[h.dst]
+		if src.bank() != bankS || (p.payload.bank() != bankW && p.payload.bank() != bankR) {
+			return false
+		}
+		u, ok := rt.BytesWordAt(rt.Bytes(stk.s[fr.sb+src.reg()]), i, int(h.fast.width), h.fast.big, h.fast.signed)
+		switch {
+		case !ok:
+			fr.setNone(h.dst, tag, noneValue)
+		case !h.fast.signed && u > math.MaxInt64:
+			// An unsigned 64-bit Int past int64, a big Int: the register
+			// form answers it.
+			return false
+		case p.payload.bank() == bankR:
+			// A payload nothing reads in a register of its bank (`Some(_)`),
+			// kept boxed for a stopped frame's view of the Maybe.
+			ty := carriedType(c.types[h.dst])
+			if ty == nil {
+				return false
+			}
+			fr.setPayload(h.dst, tag, boxWord(u, nil, ty))
+		default:
+			// A signed read of math.MinInt64 is the word rt.BigWord with no
+			// shadow, which is that Int.
+			stk.setWord(fr.wb+p.payload.reg(), u, nil)
+			stk.w[fr.wb+tag] = 1
+		}
+		return true
+	}
+	return false
 }
 
 // setParts writes the answer's parts in slots sl, of slot types out, into

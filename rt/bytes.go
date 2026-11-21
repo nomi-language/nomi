@@ -83,14 +83,14 @@ func ByteToInt(b Byte) int64 { return int64(b) }
 // `[]rune` answers 2 and every other row still passes.
 func BytesLength(data Bytes) int64 { return int64(len(data)) }
 
-// BytesGet is `Bytes.get`: the byte at index, or None when out of range. An
-// index past int64's range is past any buffer.
+// BytesGet is `Bytes.get`: the byte at index, or None when out of range,
+// BytesWordAt one byte wide. An index past int64's range is past any buffer.
 func BytesGet(data Bytes, at Int) Maybe[Byte] {
-	index := at.Saturated()
-	if index < 0 || index >= int64(len(data)) {
+	u, ok := BytesWordAt(data, at.Saturated(), 1, false, false)
+	if !ok {
 		return None[Byte]()
 	}
-	return Some(Byte(data[index]))
+	return Some(Byte(u))
 }
 
 // BytesSliceBounds is `Bytes.slice`'s clamp, resolved against a length.

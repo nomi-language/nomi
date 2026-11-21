@@ -1293,8 +1293,11 @@ type hostCall struct {
 	name string
 	args []ir.Temp
 	dst  ir.Temp
-	// fast is an opHostM crossing's fast path (maybefuse.go).
-	fast fastMaybe
+	// fast is an opHostM crossing's fast path (maybefuse.go), and inLoop
+	// says the dispatch loop runs it, a read of the value's storage
+	// (frame.readFused).
+	fast   fastPath
+	inLoop bool
 	// regs is the adapter's register form the crossing runs through, its
 	// operands and its answer in registers (hostSlots), or nil for one
 	// that runs the adapter over boxed values.
@@ -1595,6 +1598,9 @@ func (c *code) String() string {
 			fmt.Fprintf(&b, "  ; %s", c.irs[ins>>8])
 		case opHost, opHostM:
 			fmt.Fprintf(&b, "  ; %s", c.hostCalls[ins>>8].call)
+			if c.hostCalls[ins>>8].inLoop {
+				b.WriteString(", read in the loop")
+			}
 		case opCallV:
 			fmt.Fprintf(&b, "  ; %s", c.vcalls[ins>>8].call)
 		case opLoop:

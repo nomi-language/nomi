@@ -2064,6 +2064,11 @@ func (m *Machine) loop(fr *frame, pc int) (err error) {
 			// A crossing answering a Maybe its uses only take apart: the
 			// payload (or None) and the tag in registers (maybefuse.go).
 			h := &c.hostCalls[d]
+			if h.inLoop && !m.hooked && fr.readFused(h, int(code[pc+1])) {
+				// A read of the value's storage, done here.
+				pc += 2
+				break
+			}
 			err = m.hostMaybe(fr, h, int(code[pc+1]))
 			w, s, r = stk.w[fr.wb:fr.wb+c.nW], stk.s[fr.sb:fr.sb+c.nS], stk.r[fr.rb:fr.rb+c.nR]
 			if err == nil && fr.bad != nil {
