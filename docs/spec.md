@@ -4877,7 +4877,14 @@ end
 
 `Int.wrapping_add`, `Int.wrapping_sub` and `Int.wrapping_mul` return the low
 64 bits of the exact result as a signed 64-bit `Int`, for arithmetic defined
-over 64 bits (a hash, a checksum). `derive Hashable` mixes with them.
+over 64 bits (a hash, a checksum). `derive Hashable` mixes with them. Their
+32-bit siblings (`Int.wrapping_add_32` and the rest), and the rotations, zero
+counts and byte swaps at 32 and 64 bits (`Int.rotate_left_32`,
+`Int.leading_zeros_64`, `Int.swap_bytes_32`), read the low bits of their
+operands in two's complement, so any `Int` is an operand. A 32-bit one
+answers the unsigned value and a 64-bit one the signed value, so each answer
+fits 64 bits. `Int.wrap_signed(n, width)` reduces `n` into the signed range
+of `width` bits, and `n &&& 0xFFFF_FFFF` keeps its low 32 bits unsigned.
 
 Where a value must fit a machine integer, the boundary says so:
 

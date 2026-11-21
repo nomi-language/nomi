@@ -29,6 +29,8 @@ bool.nomi:True.equal	ran
 bool.nomi:True.hash	ran
 bool.nomi:True.inspect	ran
 bool.nomi:True.to_string	ran
+bytes.nomi:Builder.inspect	ran
+bytes.nomi:Builder.new	ran
 bytes.nomi:Byte.BitwiseAnd<Byte, Byte>.bitwise_and	ran
 bytes.nomi:Byte.BitwiseNot<Byte>.bitwise_not	ran
 bytes.nomi:Byte.BitwiseOr<Byte, Byte>.bitwise_or	ran
@@ -41,8 +43,15 @@ bytes.nomi:Bytes.Add<Bytes, Bytes>.add	ran
 bytes.nomi:Bytes.compare	ran
 bytes.nomi:Bytes.empty_sum	ran
 bytes.nomi:Bytes.equal	ran
+bytes.nomi:Bytes.index_of	ran
+bytes.nomi:Bytes.index_of_byte	ran
 bytes.nomi:Bytes.inspect	ran
+bytes.nomi:Bytes.uvarint_at	ran
+bytes.nomi:Bytes.varint_at	ran
 bytes.nomi:Display.to_string for Bytes	ran
+bytes.nomi:bytes.Builder.new default 1	ran
+bytes.nomi:bytes.Bytes.index_of default 3	ran
+bytes.nomi:bytes.Bytes.index_of_byte default 3	ran
 bytes.nomi:join_debug_parts	ran
 calendar.nomi:Date.Add<Days, Date>.add	ran
 calendar.nomi:Date.Add<Months, Date>.add	ran
@@ -537,6 +546,8 @@ int.nomi:Int.inspect	ran
 int.nomi:Int.modulo	ran
 int.nomi:Int.next	ran
 int.nomi:Int.parse_in	ran
+int.nomi:Int.rotate_right_32	ran
+int.nomi:Int.rotate_right_64	ran
 int.nomi:Int.sign	ran
 int.nomi:Int.step_by	ran
 int.nomi:Int.steps_between	ran
@@ -651,6 +662,20 @@ localize.nomi:String.localize	ran
 money/format.nomi:format	ran
 money/format.nomi:label	ran
 money/format.nomi:parse	ran
+passwords/host.nomi:Cost.try_from	ran
+passwords/host.nomi:Cost.unchecked	ran
+passwords/host.nomi:HashLength.try_from	ran
+passwords/host.nomi:HashLength.unchecked	ran
+passwords/host.nomi:Kib.try_from	ran
+passwords/host.nomi:Kib.unchecked	ran
+passwords/host.nomi:Lanes.try_from	ran
+passwords/host.nomi:Lanes.unchecked	ran
+passwords/host.nomi:LogCost.try_from	ran
+passwords/host.nomi:LogCost.unchecked	ran
+passwords/host.nomi:Passes.try_from	ran
+passwords/host.nomi:Passes.unchecked	ran
+passwords/host.nomi:ScryptFactor.try_from	ran
+passwords/host.nomi:ScryptFactor.unchecked	ran
 phrase/format.nomi:format	ran
 phrase/format.nomi:load	ran
 phrase/format.nomi:noun_text	ran

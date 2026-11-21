@@ -514,6 +514,7 @@ func FloatTan(x float64) float64 { return math.Tan(x) }
 // positive x axis, in radians from -π to π.
 func FloatAtan2(y, x float64) float64 { return math.Atan2(y, x) }
 
-// FloatBits is std/float's private `float_bits`: the IEEE-754 bit pattern as an
-// Int, backing the Float `Hashable` impl.
+// FloatBits is `Float.to_bits`: the IEEE 754 bit pattern as an Int64, two's
+// complement, so a negative Float's is negative. It backs the Float
+// `Hashable` impl too.
 func FloatBits(x float64) int64 { return int64(math.Float64bits(x)) }

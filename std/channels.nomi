@@ -210,6 +210,9 @@ end
 impl Debug for Sender<T>
     /// `<channel>`, the same for either half, with the values left out:
     /// reading them would take them off the channel.
+    //! ch = Channel.buffered<Int>(1)
+    //! assert Sender.inspect(ch.sender) == "<channel>"
+    //
     fn inspect(_sender: Sender<T>) -> String
         "<channel>"
     end
@@ -250,6 +253,9 @@ end
 impl Debug for Receiver<T>
     /// `<channel>`, the same for either half, with the values left out:
     /// reading them would take them off the channel.
+    //! ch = Channel.buffered<Int>(1)
+    //! assert Receiver.inspect(ch.receiver) == "<channel>"
+    //
     fn inspect(_receiver: Receiver<T>) -> String
         "<channel>"
     end
@@ -301,6 +307,9 @@ end
 
 impl Debug for Arm<R>
     /// `<arm>`, with its channel and handler left out.
+    //! ch = Channel.buffered<Int>(1)
+    //! assert Arm.inspect(Arm.receive(ch.receiver, fn value -> value)) == "<arm>"
+    //
     fn inspect(_arm: Arm<R>) -> String
         "<arm>"
     end

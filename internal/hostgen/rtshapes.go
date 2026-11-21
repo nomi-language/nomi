@@ -56,6 +56,7 @@ var rtHeld = map[string]string{
 	"http/host.Handle":       TypeKey(ReflectType(reflect.TypeFor[rt.HTTPHandle]())),
 	"csv/host.Records":       TypeKey(ReflectType(reflect.TypeFor[rt.CsvRecords]())),
 	"xml/host.Tokens":        TypeKey(ReflectType(reflect.TypeFor[rt.XmlTokens]())),
+	"bytes.Builder":          TypeKey(ReflectType(reflect.TypeFor[rt.BytesBuilder]())),
 }
 
 // rtGenericBase is the generic type an rt instantiation instantiates, or "".

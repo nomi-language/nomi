@@ -425,6 +425,48 @@ Spec: [Byte literals](/spec/literals/#byte-literals).
 
 </div>
 
+A binary format is written with a
+[`Builder`](/reference/bytes/#type-builder) and read with a
+[`Cursor`](/reference/bytes/cursor/). Both are values: each push answers a
+new `Builder`, and each read answers what it read and the `Cursor` after it,
+or `None` when the bytes run out.
+
+```nomi-run
+import
+    std::bytes.Builder
+    std::bytes::cursor.Cursor
+    std::io
+end
+
+fn main()
+    frame =
+        Builder.new()
+        |> Builder.push_int16_be(7)
+        |> Builder.push_string("hi")
+        |> Builder.to_bytes()
+
+    dbg frame |> Iter.map(Byte.to_int) |> Iter.to_list()
+
+    case Cursor.read_uint16_be(Cursor.new(frame))
+        Some((kind, rest)) -> io.print("kind ${kind}, ${Cursor.remaining(rest)} bytes left")
+        None               -> io.print("too short")
+    end
+end
+```
+<!-- expect
+dbg line 14: frame |> Iter.map(Byte.to_int) |> Iter.to_list() = [0, 7, 104, 105]
+kind 7, 2 bytes left
+-->
+
+- Appending to a `Builder` costs the same per byte however long it grows,
+  so building a buffer a byte at a time takes time linear in its length.
+  `Bytes.concat` copies both sides each time.
+- `push_int16_be` writes 16 bits, most significant byte first. There are
+  writes and reads for 8, 16, 32 and 64 bits in either byte order, for
+  floats and for varints.
+- `Bytes.uint16_be_at(frame, 0)` reads the same integer at an index, for
+  code that keeps its own position.
+
 ## Triple-quoted strings
 
 ```nomi-run

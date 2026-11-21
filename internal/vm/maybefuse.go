@@ -22,7 +22,10 @@ import (
 // or a Result through its parts form (hostadapt.PartsFunc, which
 // internal/hostgen writes for every such binding with a payload of its
 // own). A crossing with neither keeps its record, which fusing would only
-// take apart.
+// take apart. An adapter in fusedAdapters also has a fast path, tried
+// first: `Bytes.get` reads its buffer and index from their registers, so
+// a byte loop boxes neither operand, and falls back to the parts form for
+// an operand held anywhere else.
 //
 // A use the fused form cannot answer (a return of the value, a call that
 // takes it, a copy, a test of another enum) keeps the record: the compiler
@@ -48,6 +51,7 @@ const (
 	fastVectorGet
 	fastVectorSet
 	fastParts
+	fastBytesGet
 )
 
 // fusedIntrinsics are the intrinsics that answer a Maybe in registers, with
@@ -58,12 +62,21 @@ var fusedIntrinsics = map[string]fastMaybe{
 	"Vector.set": fastVectorSet,
 }
 
+// fusedAdapters are the adapters with a fast path of their own, which
+// falls back to their parts form.
+var fusedAdapters = map[string]fastMaybe{
+	"bytes.Bytes.get": fastBytesGet,
+}
+
 // fastPathOf is how a crossing named name answers in parts, or fastNone.
 func (m *Machine) fastPathOf(name string) fastMaybe {
 	if intr := m.hosts[name].fn; intr != nil {
 		return fusedIntrinsics[name]
 	}
 	if parts, err := m.adapterParts(name); err == nil && parts != nil {
+		if fast, ok := fusedAdapters[name]; ok {
+			return fast
+		}
 		return fastParts
 	}
 	return fastNone
@@ -153,7 +166,7 @@ func (cp *compiler) fusedUse(in ir.Instr) bool {
 			return false
 		}
 		h := &cp.c.hostCalls[len(cp.c.hostCalls)-1]
-		if h.fast = cp.m.fastPathOf(h.name); h.fast == fastParts {
+		if h.fast = cp.m.fastPathOf(h.name); h.fast != fastNone && h.intr == nil {
 			h.parts, _ = cp.m.adapterParts(h.name)
 		}
 		cp.c.code[len(cp.c.code)-1] = uint32(cp.op(opHostM, uint32(len(cp.c.hostCalls)-1)))
@@ -231,6 +244,19 @@ func (m *Machine) hostMaybe(fr *frame, h *hostCall, ref, tag int) error {
 		if done, err := m.vectorSetM(fr, h, ref, tag); done || err != nil {
 			return err
 		}
+	case fastBytesGet:
+		bl, il := fr.c.locs[h.args[0]], fr.c.locs[h.args[1]]
+		if bl.bank() == bankS && il.bank() == bankW {
+			// A big index's word is math.MinInt64, which is past any
+			// buffer, as the big index is.
+			if b, ok := rt.BytesAt(rt.Bytes(stk.s[fr.sb+bl.reg()]), int64(stk.w[fr.wb+il.reg()])); ok {
+				stk.r[fr.rb+ref], stk.w[fr.wb+tag] = b, 1
+			} else {
+				stk.r[fr.rb+ref], stk.w[fr.wb+tag] = noneValue, 0
+			}
+			return nil
+		}
+		fast = fastParts
 	case fastMapGet:
 		ml := fr.c.locs[h.args[0]]
 		if ml.bank() == bankR {

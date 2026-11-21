@@ -11,16 +11,18 @@
 //
 // # Std and lib
 //
-// std holds what Go's standard library can back with no third-party code
-// (std/fs, std/sql's vocabulary, std/http over net/http). lib/ holds
+// std holds what Go's standard library and a few small libraries the
+// compiler's module requires can back (std/fs, std/sql's vocabulary,
+// std/http over net/http, std/toml over BurntSushi/toml, std/passwords'
+// Argon2id, scrypt and bcrypt over golang.org/x/crypto). lib/ holds
 // first-party modules that need third-party Go code or are opinionated
 // layers over std: the database drivers (lib/sql/sqlite over
-// modernc.org/sqlite, lib/sql/postgres over pgx), lib/sql/migrate (the
-// migration runner sqlkit's `migrate` calls), lib/sql/sqlkit, lib/markdown
-// over goldmark, lib/image over golang.org/x/image, lib/password_hashers
-// over golang.org/x/crypto, and lib/jobs/postgres and lib/storage/s3, which
-// are Nomi alone over std. A lib module with Go code documents it in its
-// `goside` package.
+// modernc.org/sqlite, lib/sql/postgres over pgx), lib/markdown over
+// goldmark, lib/image over golang.org/x/image, and lib/sql/migrate (the
+// migration runner sqlkit's `migrate` calls), lib/sql/sqlkit,
+// lib/jobs/postgres and lib/storage/s3, which are Nomi alone over std and
+// the drivers. A lib module with Go code documents it in its `goside`
+// package.
 //
 // Each lib module is its own module with its own go.mod and nomi.toml,
 // nested in this repository, so the compiler's module excludes it and its
@@ -249,14 +251,17 @@
 //
 // # Passwords and JWTs
 //
-// std/passwords, std/signatures and std/jwt are Nomi. passwords' one
-// crossing is `hash.pbkdf2_sha256` (crypto/pbkdf2 in rt/digest.go), salted
-// from `random.secure_bytes`. A stored hash is a PHC string (`Phc`);
-// `verify` picks the first `PasswordHasher` whose `recognizes` accepts the
-// string's algorithm id, so a module adds an algorithm by implementing the
-// interface. lib/password_hashers adds Argon2id (written with std's `Phc`)
-// and bcrypt (its own `$2a$` encoding passed through) over
-// golang.org/x/crypto. Every hasher compares with
+// std/passwords, std/signatures and std/jwt are Nomi. passwords' hashers
+// cross into `hash.pbkdf2_sha256` (crypto/pbkdf2 in rt/digest.go) and its
+// internal std/passwords/host (internal/stdpasswords, over
+// golang.org/x/crypto): Argon2id, scrypt and bcrypt. PBKDF2, Argon2id and
+// scrypt are salted from `random.secure_bytes` and their key derivations
+// are Pure and Unbounded rows; bcrypt draws its own salt, so its hash is an
+// effect named std::passwords and its verify a Pure, Unbounded row. A
+// stored hash is a PHC string (`Phc`), or bcrypt's own `$2a$` encoding
+// passed through; `verify` picks the first `PasswordHasher` whose
+// `recognizes` accepts the string's algorithm id, so a module adds an
+// algorithm by implementing the interface. Every PHC hasher compares with
 // `hash.equal_in_constant_time`.
 //
 // std/signatures crosses into internal/stdhttp (its package doc,

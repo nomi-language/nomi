@@ -339,7 +339,7 @@ func TestStdlibHostFuncsAreReachable(t *testing.T) {
 		}
 		if f.recv == "" {
 			// A top-level `host fn` in std is module-private by construction
-			// (`strings.string_compare`, `float.float_bits`); it is reachable
+			// (`strings.string_compare`, `bytes.bytes_compare`); it is reachable
 			// only from inside its own module, through the sibling table.
 			continue
 		}
