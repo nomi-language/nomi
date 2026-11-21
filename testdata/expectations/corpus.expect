@@ -48,7 +48,7 @@ T
 C 01-foundations/if_else/if_else_test.nomi
 E 0
 N 15
-H fe79a34d499abb31bfe31dc593037dbf76a659e90a3ef402e5e87e5388b5bb6a
+H 58a0a0c6b61b99e5b9f3491f7ccd1fb4db7071c4371f2156c6f6b26f26a1246e
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if else is an expression
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if without else returns Unit either way
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: else None makes an if a Maybe
@@ -63,7 +63,7 @@ T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern mismatc
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: if pattern bindings are scoped to the then branch
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: else if chains select the first matching branch
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: a branch that ends in assert or dbg keeps the if a statement
-T   dbg line 200: n = 2
+T   dbg line 205: n = 2
 T ok <root>/tests/01-foundations/if_else/if_else_test.nomi :: an if without else whose value a statement drops says to write _ =
 T test result: ok. 15 passed, 0 failed
 T

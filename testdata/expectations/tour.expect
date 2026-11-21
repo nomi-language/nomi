@@ -85,7 +85,7 @@ T dbg line 43: handle_order(1) = "order 1 accepted"
 T dbg line 44: handle_order(2) = "order 2 accepted"
 T dbg line 48: audited_total() = 3
 T
-C background-work.md:L433
+C background-work.md:L435
 E 0
 N 1
 H ddd98c693bb3466050638c85c8d1865af29c49d1edffbeebafef20b6255218a3
@@ -93,14 +93,14 @@ T count: Ok(2)
 T ok a counter actor / messages accumulate into state a caller can read back
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L535
+C background-work.md:L537
 E 0
 N 1
 H 10d6b786d27bbc303bc4d0615d5d71c534fc08ed3b71cfbb4fee9f35ac88e5c9
 T ok a receipt job runs once it is enqueued
 T test result: ok. 1 passed, 0 failed
 T
-C background-work.md:L578
+C background-work.md:L580
 E 0
 N 1
 H 10e6aafdfa1dd5e1fecbb29908ea72d07f631b2e5642f8f83fc0c359ab079271
@@ -182,18 +182,18 @@ T
 C bindings-and-expressions.md:L371
 E 0
 N 0
-H 43b613d8570e1fd94b76c24cf0c81073887de870e640dc2f2a0eaff21897d114
-T dbg line 8: total = 30
+H b9587e4c0e70e3f4fa162783e54bc0e50899275d04d7fefe6b6e07b04d018c06
+T dbg line 9: total = 30
 T
-C bindings-and-expressions.md:L412
+C bindings-and-expressions.md:L413
 E 0
 N 0
-H f3443d8a6076b8cbdaee47df7e54478e1ee5f705d73a1494a47f308b1a9a4b83
+H 3b33bb86248335ed4db6d88295eca972da727ea74c8513b4e3c930b277af0931
 T dbg line 5: size = "small"
-T dbg line 13: label = "many"
-T dbg line 22: range = "medium"
+T dbg line 14: label = "many"
+T dbg line 24: range = "medium"
 T
-C bindings-and-expressions.md:L461
+C bindings-and-expressions.md:L464
 E 0
 N 0
 H 2c5d5933a76b066781c055af8e23078df59868d2d4fe8e12893d5bcdbf35e2f7
@@ -278,7 +278,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L539
+C cheat-sheet.md:L538
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -396,47 +396,47 @@ T   |> Iter.map(fn n -> n * n)
 T   |> Iter.sum()
 T   = 50
 T
-C concurrency.md:L174
+C concurrency.md:L176
 E 0
 N 0
-H d7ff00537577b1217318624b42d45caf4aace5d0597198d662b5fbf251a120b4
-T dbg line 22: answer = "failed: 503"
+H ca99f3b0bdfcb57b398df95ab75750981837ddd3e80b1cefde3d79975a27df4c
+T dbg line 23: answer = "failed: 503"
 T
-C concurrency.md:L234
+C concurrency.md:L237
 E 0
 N 0
-H eaafa48c64fe8918be364596fe1587d23b02fabf2197d579e54076e43bfe2762
-T dbg line 26: outcome = Err("boom")
+H 7fd6c4fb050ee2790305f72ed0b528e428fe4d9729d6badecb51205a9a5b76dd
+T dbg line 27: outcome = Err("boom")
 T
 C concurrency.md:L31
 E 0
 N 0
-H c31b6ae62ff1f91268d14d0e4b44d9f8d44d51dca1a08675df3af07e09d6cd15
-T dbg line 15: total = 120
+H 95f626521c3d16ba7a1fe1ea09710784778085fdedb2f2e995d05f0a5a9f5a3c
+T dbg line 16: total = 120
 T
-C concurrency.md:L331
+C concurrency.md:L335
 E 0
 N 0
-H 836e01dc8cc03b4bf544e66091f956a2cc0d5ae5ba56ef023d29bec1ca948be6
-T dbg line 23: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+H 53695832f6a7b7ce793d40403f20e3f08d7db0027aa34f34a49ff9afeffefde2
+T dbg line 24: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 T
-C concurrency.md:L429
+C concurrency.md:L435
 E 0
 N 0
-H a863eda0833fa93e145d571d5dbb459b9a44a775bbff5d2031874287e59d30da
-T dbg line 22: outcome = Cancelled
+H 400fbb45b606708f4c377d90b8fe23d6df0656c0d476838432651063459a77ba
+T dbg line 23: outcome = Cancelled
 T
-C concurrency.md:L543
+C concurrency.md:L551
 E 0
 N 0
-H daf67897ba4a63cc77d1260d20a68e49a1bf3dcb5864bc498d510432a94d2b74
-T dbg line 39: result = "timed out, falling back"
+H ec2d49035faba55900e7d32b6e5cae62d08cec9aee89e7498a11e58c50178c76
+T dbg line 41: result = "timed out, falling back"
 T
-C concurrency.md:L97
+C concurrency.md:L98
 E 0
 N 0
-H 3339a05f5c0b79fd6335143f1aedae34dbda7764e5aebea63f3f6ec5a2c7882b
-T dbg line 40: total = 60
+H 49715766664843be8fbbd937694ee7245e941c634395e517b27354c27e4019f0
+T dbg line 41: total = 60
 T
 C databases.md:L104
 E 0
@@ -448,10 +448,10 @@ T
 C databases.md:L137
 E 0
 N 0
-H 9abcd7ad79b8914755b0f27cf4ca0deb95786daf155601933c3f1d20df55bddf
-T dbg line 29: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
-T dbg line 30: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
-T dbg line 31: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
+H 3b43a9a112a6a9538ce3bdcb795fb814c1ba4c37474310a1d92d3e76698c8b1b
+T dbg line 31: "${orders_query([], None, .Newest)}" = "SELECT id FROM orders ORDER BY placed_at DESC"
+T dbg line 32: "${orders_query(["paid", "shipped"], Some(20d), .Largest)}" = "SELECT id FROM orders WHERE (status IN (?1, ?2)) AND (total >= ?3) ORDER BY total DESC"
+T dbg line 33: orders_query(["paid", "shipped"], Some(20d), .Largest).params = [Text("paid"), Text("shipped"), Decimal(20d)]
 T
 C dates-and-times.md:L106
 E 0
@@ -1915,7 +1915,7 @@ H f6ccf37ab3ee63b6e0ad8400466695f930c851fb4f99f3d4eb56d58d05d846be
 T dbg line 11: add(3, 4) = 7
 T dbg line 12: abs(-9) = 9
 T
-C functions-and-lambdas.md:L187
+C functions-and-lambdas.md:L188
 E 0
 N 0
 H 41732bf383823f41415afcdec076d138095dbffa40e2be0721f8b497e57bdd5e
@@ -1924,7 +1924,7 @@ T dbg line 7: greet("World", "Hi") = "Hi, World!"
 T dbg line 11: add(5) = 15
 T dbg line 12: add(5, 2) = 7
 T
-C functions-and-lambdas.md:L243
+C functions-and-lambdas.md:L244
 E 0
 N 0
 H 5a75baa21186e7996be93bb40480a8abfdcb0f66042a04e61111288d5c50fa29
@@ -1932,7 +1932,7 @@ T dbg line 6: connect("localhost") = "localhost:8080:30"
 T dbg line 7: connect("localhost", timeout: 10) = "localhost:8080:10"
 T dbg line 8: connect(host: "api", port: 443, timeout: 5) = "api:443:5"
 T
-C functions-and-lambdas.md:L282
+C functions-and-lambdas.md:L283
 E 0
 N 0
 H 50186f7fae2f0e3eae313cd0715e9352453557deb04a1d53e60d14a91c83bdcb
@@ -1940,7 +1940,7 @@ T dbg line 22: diff = 7
 T dbg line 23: sum_point(Point{x: 4, y: 5}) = 9
 T dbg line 24: add_pair((20, 22)) = 42
 T
-C functions-and-lambdas.md:L348
+C functions-and-lambdas.md:L349
 E 0
 N 0
 H 1b3f2615e5310cafc065aef3b352e88fdd3769495725b2a187d165775ed4973f
@@ -1951,18 +1951,18 @@ T
 C functions-and-lambdas.md:L41
 E 0
 N 0
-H 6d937e12fce5d55237e781170fb756678f434131ad22c87813b3a2df7b924afb
+H 9ab3a7b66f4aa3ec95bec533d0d23b4764954f8ec60b49c73bcb972af46bb144
 T dbg line 3: inc(41) = 42
-T dbg line 10: describe("cart", 3) = "cart: 3 items"
+T dbg line 11: describe("cart", 3) = "cart: 3 items"
 T
-C functions-and-lambdas.md:L414
+C functions-and-lambdas.md:L415
 E 0
 N 0
 H 603dda6a246f0e461002dfc04a26b5a6a18bb3eb8c627c4a7fc9746d699b4ac0
 T dbg line 9: first_field("a,b") = "a"
 T dbg line 10: first_field("") = ""
 T
-C functions-and-lambdas.md:L77
+C functions-and-lambdas.md:L78
 E 0
 N 0
 H 3ee0bd7176c2e9757c2425fe01e9cec7469c3af4a95fc77ddd05180b60c9120d
@@ -2028,22 +2028,22 @@ T
 C http.md:L399
 E 0
 N 0
-H f72787b5011b41d07eaf23f27abeabb7e4678707bddf565473c6a335f54fa8d1
-T dbg line 62: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
-T dbg line 63: get("bob", "/admin/stats").status = Status(403)
-T dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
-T dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(401)
-T dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
+H fa7c0a4b266055670a16117a78e46652eb4d425fea2f5a7f412aa189f82d1a47
+T dbg line 63: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
+T dbg line 64: get("bob", "/admin/stats").status = Status(403)
+T dbg line 65: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
+T dbg line 66: app(testing.request(.Get, "/dashboard")).status = Status(401)
+T dbg line 67: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 T
-C http.md:L493
+C http.md:L494
 E 0
 N 0
-H d49ef6e474dd765b3ea9dd936ebca521fa1d54d2f7e205af9a2128e9aa320882
-T dbg line 63: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-T dbg line 64: app(testing.request(.Get, "/dashboard")).status = Status(303)
-T dbg line 71: app(Request.add_cookie(forged, cookie)).status = Status(403)
+H 65f1266a808201818d86186e7a2c072f17223fa6ed8e53e4a3e6716eee125d17
+T dbg line 64: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+T dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(303)
+T dbg line 72: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L609
+C http.md:L611
 E 0
 N 0
 H acd2e735722a17969ba3fa0292bb232a2a0f5c51cd32884fde310ee1a906f14f
@@ -2058,7 +2058,7 @@ T dbg line 14: Response.text(found) = Ok("user 7")
 T dbg line 15: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 16: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
-C http.md:L728
+C http.md:L730
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4

@@ -467,11 +467,11 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 62: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
-dbg line 63: get("bob", "/admin/stats").status = Status(403)
-dbg line 64: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
-dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(401)
-dbg line 66: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
+dbg line 63: Response.text(get("bob", "/dashboard")) = Ok("hello, Bob")
+dbg line 64: get("bob", "/admin/stats").status = Status(403)
+dbg line 65: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
+dbg line 66: app(testing.request(.Get, "/dashboard")).status = Status(401)
+dbg line 67: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
 -->
 
 `log_requests(logger)` writes one record per request with its method,
@@ -567,9 +567,9 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 63: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-dbg line 64: app(testing.request(.Get, "/dashboard")).status = Status(303)
-dbg line 71: app(Request.add_cookie(forged, cookie)).status = Status(403)
+dbg line 64: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+dbg line 65: app(testing.request(.Get, "/dashboard")).status = Status(303)
+dbg line 72: app(Request.add_cookie(forged, cookie)).status = Status(403)
 -->
 
 There is no CSRF token. `cross_origin_protection` refuses a `POST`, `PUT`,

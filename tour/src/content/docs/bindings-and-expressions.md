@@ -381,7 +381,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 8: total = 30
+dbg line 9: total = 30
 -->
 
 A `begin` ... `end` block runs its lines and gives the value of its last
@@ -439,8 +439,8 @@ end
 ```
 <!-- expect
 dbg line 5: size = "small"
-dbg line 13: label = "many"
-dbg line 22: range = "medium"
+dbg line 14: label = "many"
+dbg line 24: range = "medium"
 -->
 
 - `if` takes a `Bool` condition. With more after `then` on its line it is

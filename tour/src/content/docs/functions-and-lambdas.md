@@ -54,7 +54,7 @@ end
 ```
 <!-- expect
 dbg line 3: inc(41) = 42
-dbg line 10: describe("cart", 3) = "cart: 3 items"
+dbg line 11: describe("cart", 3) = "cart: 3 items"
 -->
 
 A lambda is written `fn params -> body`. Several parameters are separated by

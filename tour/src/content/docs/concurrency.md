@@ -48,7 +48,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 15: total = 120
+dbg line 16: total = 120
 -->
 
 - `concurrent` ... `end` owns every task started inside it. Its value is its
@@ -140,7 +140,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 40: total = 60
+dbg line 41: total = 60
 -->
 
 [`Receiver.receive`](/reference/channels/#receiverreceive) waits until a
@@ -200,7 +200,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 22: answer = "failed: 503"
+dbg line 23: answer = "failed: 503"
 -->
 
 When several arms are ready at once, the first one listed wins. For one
@@ -265,7 +265,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 26: outcome = Err("boom")
+dbg line 27: outcome = Err("boom")
 -->
 
 The block returns after about 10 ms. The five-second sleep is cancelled; it
@@ -368,7 +368,7 @@ on the mat
 a dog
 ```
 <!-- expect
-dbg line 23: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+dbg line 24: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 -->
 
 At most eight run at a time, however many inputs you pass. With ten
@@ -459,7 +459,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 22: outcome = Cancelled
+dbg line 23: outcome = Cancelled
 -->
 
 This returns immediately, even though the task was in a 30-second sleep.
@@ -593,7 +593,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 39: result = "timed out, falling back"
+dbg line 41: result = "timed out, falling back"
 -->
 
 The five-minute sleep ends after 50 milliseconds, and the caller gets an
