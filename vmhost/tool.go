@@ -38,7 +38,8 @@ import (
 //
 // The tool's program is held to its module's nomi.toml [effects]
 // lists when it loads, as LoadMarked holds a block, so a tool over them
-// fails to load (LoadFailed) and runs nothing.
+// fails to load (LoadFailed) and runs nothing. Its Startup's env holds
+// ToolModuleEnv, as `nomi tool` sets it.
 func ToolMarked(src, dir, module, name string, out io.Writer, opts ...Option) (map[string]string, error) {
 	project, err := virtualproject.FromMarkedSourceAsModules(src)
 	if err != nil {
@@ -66,7 +67,7 @@ func ToolMarked(src, dir, module, name string, out io.Writer, opts ...Option) (m
 	if err != nil {
 		return nil, &underRoot{err: err, root: root}
 	}
-	if err := p.Run(context.Background(), out, nil, false); err != nil {
+	if err := p.run(context.Background(), out, nil, false, map[string]string{ToolModuleEnv: module}); err != nil {
 		return nil, err
 	}
 	written := map[string]string{}
@@ -77,6 +78,14 @@ func ToolMarked(src, dir, module, name string, out io.Writer, opts ...Option) (m
 	}
 	return written, nil
 }
+
+// ToolModuleEnv names the environment variable a tool runs with, set to
+// the name the project gives the tool's module: the <module> of `nomi tool
+// <module> <name>`, the project's own [module].name or the key its
+// [dependencies] gives the module. A tool reads its table in the project's
+// nomi.toml by that name, and imports the module by it in the code it
+// generates, so a project may name a module that has tools as it likes.
+const ToolModuleEnv = "NOMI_TOOL_MODULE"
 
 // toolFile is tools/<name>.nomi of the module named module, seen from the
 // project at root.

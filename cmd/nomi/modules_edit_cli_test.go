@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/fileuri"
+	"github.com/nomi-language/nomi/internal/modfetch"
 )
 
 // moduleCLI runs nomiBin in a directory with a file:// module proxy, no
@@ -74,14 +75,14 @@ func mustRead(t *testing.T, path string) string {
 	return string(data)
 }
 
-// `nomi new` writes nomi.toml, a main.nomi that runs and an AGENTS.md
-// that links the cheat sheet, in a new directory named for the path, and
-// refuses one that has a nomi.toml.
+// `nomi new` writes nomi.toml, a main.nomi that runs, an AGENTS.md that
+// links the cheat sheet and the go.mod nomi keeps, in a new directory named
+// for the path, and refuses one that has a nomi.toml.
 func TestModules_NewStartsAProject(t *testing.T) {
 	c := newModuleCLI(t)
 	work := t.TempDir()
 	out := c.must(work, "new", "github.com/you/hello-world/v2")
-	want := "wrote hello_world/nomi.toml, hello_world/main.nomi and hello_world/AGENTS.md\nnext: cd hello_world && nomi run main.nomi"
+	want := "wrote hello_world/nomi.toml, hello_world/main.nomi, hello_world/AGENTS.md and hello_world/go.mod\nnext: cd hello_world && nomi run main.nomi"
 	if out != want {
 		t.Fatalf("nomi new printed\n%s\nwant\n%s", out, want)
 	}
@@ -89,8 +90,8 @@ func TestModules_NewStartsAProject(t *testing.T) {
 	if got := mustRead(t, filepath.Join(dir, "nomi.toml")); got != "[module]\nname = \"hello_world\"\npath = \"github.com/you/hello-world/v2\"\nentry_points = [\"main\"]\n" {
 		t.Errorf("nomi.toml is\n%s", got)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-		t.Errorf("nomi new wrote a go.mod")
+	if got, want := mustRead(t, filepath.Join(dir, "go.mod")), string(modfetch.GoModText("github.com/you/hello-world/v2")); got != want {
+		t.Errorf("go.mod is\n%s\nwant\n%s", got, want)
 	}
 	agents := mustRead(t, filepath.Join(dir, "AGENTS.md"))
 	for _, want := range []string{"# hello_world\n", "https://nomi-lang.org/cheatsheet.md", "`nomi test`", "`nomi fmt -w .`"} {
@@ -115,7 +116,7 @@ func TestModules_NewStartsAProject(t *testing.T) {
 	app := filepath.Join(work, "app")
 	mustWrite(t, filepath.Join(app, "main.nomi"), "fn main() end\n")
 	out = c.must(app, "new", "example.com/app", ".")
-	if out != "wrote nomi.toml and AGENTS.md\nkept main.nomi, which was already there\nnext: nomi run main.nomi" {
+	if out != "wrote nomi.toml, AGENTS.md and go.mod\nkept main.nomi, which was already there\nnext: nomi run main.nomi" {
 		t.Errorf("nomi new . printed\n%s", out)
 	}
 

@@ -402,10 +402,11 @@ const newUsage = "usage: nomi new <module path> [dir]"
 
 // runNew is `nomi new <module path> [dir]`: start a Nomi module in dir
 // (default: a new directory named for the path's last element) with a
-// nomi.toml naming the module and its path, a main.nomi that prints hello
-// and an AGENTS.md for coding agents, keeping either of the last two
-// already there. It refuses a directory that holds a nomi.toml, which is a
-// project already.
+// nomi.toml naming the module and its path, the go.mod nomi keeps for that
+// path (modfetch.WriteGoMod), a main.nomi that prints hello and an
+// AGENTS.md for coding agents, keeping either of the last two, and a go.mod
+// of Go code, already there. It refuses a directory that holds a
+// nomi.toml, which is a project already.
 func runNew(args []string) error {
 	var pos []string
 	for _, arg := range args {
@@ -449,6 +450,13 @@ func runNew(args []string) error {
 		}
 		wrote = append(wrote, filepath.ToSlash(filepath.Join(dir, f.name)))
 	}
+	if wroteGoMod, err := modfetch.WriteGoMod(dir); err != nil {
+		return fmt.Errorf("nomi new: %w", err)
+	} else if wroteGoMod {
+		wrote = append(wrote, filepath.ToSlash(filepath.Join(dir, modfetch.GoModName)))
+	} else {
+		kept = append(kept, modfetch.GoModName)
+	}
 	fmt.Printf("wrote %s\n", joinAnd(wrote))
 	if len(kept) > 0 {
 		fmt.Printf("kept %s, which was already there\n", joinAnd(kept))
@@ -482,6 +490,7 @@ func agentsText(name string) string {
 		"- `nomi mcp` serves the compiler to a coding agent over the Model Context Protocol: check, types, definitions, std search, tests and formatting.\n\n" +
 		"## Layout\n\n" +
 		"- `nomi.toml` names the module, lists its entry points, the files with a `fn main`, and names its dependencies.\n" +
+		"- `go.mod` holds only the module line, which `nomi` writes from `nomi.toml` so Go's module proxy can serve the module. Do not edit it.\n" +
 		"- `main.nomi` is the program's entry point.\n" +
 		"- Tests sit beside the code they test, in `test \"name\"` blocks closed by `end`.\n"
 }
@@ -548,6 +557,31 @@ func manifestRoot(cmd, dir string) (string, error) {
 	}
 	return "", fmt.Errorf("nomi %s: no nomi.toml in %s or above it, so there is no project to change; "+
 		"start one with `nomi new <module path>`, or make this directory one with `nomi init <module path>`", cmd, vmDisplay(abs))
+}
+
+// goModFailure is the go.mod beside the nomi.toml of the module that holds
+// path, and why `nomi check` fails on it (modfetch.GoModProblem): it is
+// missing, or not the text nomi writes for the module's [module].path. The
+// error is nil when nomi keeps no go.mod there or the one there is current.
+func goModFailure(path string) (string, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", nil
+	}
+	if info, err := os.Stat(abs); err == nil && !info.IsDir() {
+		abs = filepath.Dir(abs)
+	}
+	root := moduleRootOf(abs)
+	if root == "" {
+		return "", nil
+	}
+	// A nomi.toml it cannot read is an error the check of the files reports
+	// at its line.
+	problem, err := modfetch.GoModProblem(root)
+	if err != nil || problem == "" {
+		return "", nil
+	}
+	return filepath.Join(root, modfetch.GoModName), errors.New(problem)
 }
 
 func isRegular(path string) bool {
