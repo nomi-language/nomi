@@ -34,7 +34,6 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
-	"github.com/nomi-language/nomi/rt"
 )
 
 // irQualPlan is one resolved qualified callee: an identity, a result kind, and
@@ -574,9 +573,8 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	}
 	switch route {
 	case routeToJson:
-		// Only std's ToJson admits a record (irrecordjson.go).
+		// A record the call's record answers structurally (irrecordjson.go).
 		if v, rk, mobile, ok, handled := bl.recordToJsonCall(t, method); handled {
-			bl.g.verifyCallForm(t, kindInvalid, "recordToJsonCall", analysis.OperatorStructural)
 			return v, rk, mobile, ok
 		}
 	case routePreludePredicate:
@@ -637,7 +635,7 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 	if route == routeRange && !bl.callsProgramFunc(t) {
 		return bl.rangeCall(t, args, method)
 	}
-	if v, k, mobile, by := bl.synthDebugRender(t, args, ti.Name, method); by != "" {
+	if v, k, mobile, by := bl.inspectCall(t, args, ti.Name, method); by != "" {
 		bl.g.noteCallRoute(t, by)
 		return v, k, mobile, true
 	}
@@ -645,16 +643,6 @@ func (bl *irScalarBuilder) typeQualCall(t *ast.Call, ti *ast.TypeIdent, method s
 		bl.g.noteCallRoute(t, viaIfaceContainer)
 		bl.g.verifyCallForm(t, args.recvKind(), "ifaceContainerCall", analysis.OperatorByImpl)
 		return v, k, mobile, ok
-	}
-	if route == routeDisplay && args.ok && len(args.kinds) == 1 && irStructuralDisplayKind(args.kinds[0]) {
-		// `Display.to_string(False)` in std/bool, whose record names
-		// False's impl at a value the builder holds as a Bool: the machine
-		// renders the Bool (viaDisplayKind).
-		bl.g.noteCallRoute(t, viaDisplayKind)
-		r := ir.NewRenderDisplay(bl.g.irNodePos(t.Args[0]), bl.f.NewTemp(), args.temps[0])
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: kindString})
-		return r.Dst(), kindString, false, true
 	}
 	if p := bl.stdRecvOwnerPlan(t, args, ti.Name, method); p != nil {
 		// `List.show(xs)`: the program's impl over a std container.
@@ -800,8 +788,11 @@ func (bl *irScalarBuilder) checkedBareOperands(t *ast.Call) []kind {
 // qualImplPlan resolves `Owner.method(args)`: from the function the call's
 // record names (recordedCallPlan), else, for a call the record leaves to
 // dispatch where it runs on a receiver held as an interface value, from the
-// interface function it names (dispatchedCallPlan), else by the owner's
-// spelling and the operands' kinds, this module's own impl blocks first,
+// interface function it names (dispatchedCallPlan), else, for a call the
+// record qualifies with an interface this gen holds a def of, from that
+// interface by its declaration and the receiver's kind (recordedIface,
+// concreteInterfacePlan), else by the owner's spelling and the operands'
+// kinds, this module's own impl blocks first,
 // then the stdlib index. The later routes serve a call the record leaves
 // to dispatch whose receiver the builder holds as a value of a known type,
 // a call with no record, and a recorded function recordedCallPlan does not
@@ -819,8 +810,7 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 		// run-time type through the function the record names.
 		return bl.planned(t, viaByDispatch, p)
 	}
-	d, isIface := bl.g.ifaceNamed(owner)
-	if isIface && d != nil && !bl.g.namesStdIfaceBeside(t, d) {
+	if d := bl.g.recordedIface(t); d != nil {
 		return bl.planned(t, viaConcreteIface, bl.concreteInterfacePlan(t, args, d, method))
 	}
 	// An interface this file holds no def of, or a std interface the
@@ -912,12 +902,12 @@ func (bl *irScalarBuilder) qualImplPlan(t *ast.Call, args irQualArgs, owner, met
 }
 
 // qualOwnerKey is the key (ifaceKey) of the impls of the interface the
-// qualified call t names as owner: this file's def owner reaches, unless
-// t's record names a std interface that def is not; else the std
-// interface t's record names; else the interface the checker binds owner
-// to in this file's scope. "" when owner names no interface.
+// qualified call t names as owner: this gen's def of the interface t's
+// record names (recordedIface); else the std interface t's record names;
+// else the interface the checker binds owner to in this file's scope. ""
+// when owner names no interface.
 func (g *gen) qualOwnerKey(t *ast.Call, owner string) string {
-	if d, isIface := g.ifaceNamed(owner); isIface && d != nil && !g.namesStdIfaceBeside(t, d) {
+	if d := g.recordedIface(t); d != nil {
 		return g.implsKey(d)
 	}
 	if std, named := g.recordedStdIface(t); named {
@@ -1570,13 +1560,14 @@ func irStdDisplayExistential(k kind) bool {
 // displayCall lowers `Display.to_string(x)`, and a scalar's `to_string`
 // (`Int.to_string(n)`), as the form of the call's record says, where that
 // form decides it, and answers handled false where it does not: by an
-// impl machineImpls renders (std's Display of Int, Float, Bool and
-// String), the machine's rendering of the value, which interpolation
-// lowers too; by dispatch, the value std's Display holds, rendered
-// through its own impl; by shape (a tuple, an anonymous record), as its
-// interpolation renders. Any other impl is the value's own, which the
-// routes after call: a std container's instance (ifaceContainerCall) or
-// the function the record names.
+// impl machineImpls renders (std's Display of Int, Float, Bool, True,
+// False, String and Decimal), the machine's rendering of the value, as an
+// interpolation hole of its type lowers it (a String is its own text,
+// any other the machine's rendering); by dispatch, the value std's
+// Display holds, rendered through its own impl; by shape (a tuple, an
+// anonymous record), as its interpolation renders. Any other impl is
+// called, by the routes after: a std container's instance
+// (ifaceContainerCall) or the function the record names.
 func (bl *irScalarBuilder) displayCall(t *ast.Call, args irQualArgs) (v ir.Temp, ok, handled bool) {
 	if !args.ok || len(args.kinds) != 1 {
 		return ir.NoTemp, false, false
@@ -1585,13 +1576,23 @@ func (bl *irScalarBuilder) displayCall(t *ast.Call, args irQualArgs) (v ir.Temp,
 	c := bl.g.calleeAt(t)
 	switch c.Form {
 	case analysis.OperatorByImpl:
-		if bl.g.machineRouteOf(operatorUseOfCall(stdDisplayType, c, bl.g.checkerTypeArg(c.For))) != routeStructural {
+		kt := bl.g.checkerTypeArg(c.For)
+		if bl.g.machineRouteOf(operatorUseOfCall(stdDisplayType, c, kt)) != routeStructural {
 			return ir.NoTemp, false, false
 		}
-		r := ir.NewRenderDisplay(bl.g.irNodePos(at), bl.f.NewTemp(), src)
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: kindString})
-		return r.Dst(), true, true
+		if k != kindString && !irScalarLeafKind(k) && !isDecimalKind(k) {
+			// True's or False's marker, as Bool's derived body binds a
+			// variant's payload: no Bool the machine holds, so the
+			// routes after call its body, as an equality over it
+			// compares the marker by shape.
+			return ir.NoTemp, false, false
+		}
+		rec := &analysis.DisplayRender{Form: analysis.DisplayScalar}
+		if analysis.ResolveTypeVar(kt) == analysis.TypeString {
+			rec.Form = analysis.DisplayText
+		}
+		v, ok := bl.renderDisplay(at, src, k, rec, nil)
+		return v, ok, true
 	case analysis.OperatorDispatched:
 		v, ok := bl.renderDisplay(at, src, k, &analysis.DisplayRender{Form: analysis.DisplayInterface}, nil)
 		return v, ok, true
@@ -1602,24 +1603,13 @@ func (bl *irScalarBuilder) displayCall(t *ast.Call, args irQualArgs) (v ir.Temp,
 	return ir.NoTemp, false, false
 }
 
-// synthDebugRender lowers `Debug.inspect(x)` to the Debug renderer `dbg`
-// uses, as the form of the call's record says, and answers the route that
-// decided it, "" where it declines. Where the record names an impl the
-// machine computes (machineImpls: std's Debug of a scalar or a
-// collection, the universal Debug of Maybe, Result, Unit and a marker),
-// the value renders by its shape. Where it names this unit's own impl
-// function (a struct's, an enum's, an opaque or composite distinct's,
-// written, derived or universal), it declines, and the call is planned
-// from the function the record names (qualImplPlan's recordedCallPlan).
-// Where it names another unit's or std's body, the value renders with
-// that body named for the renderer (nestedDebugImpls, which reads the
-// record at the value's type). Where it leaves the call to dispatch, an
-// interface value renders through its implementors' bodies, and where it
-// answers structurally, a function value is its name-free constant and
-// any other value renders by its shape. A call whose record names no
-// form here, one in an instance whose frame carries no checker type for
-// the operand (OperatorPerInstance, unresolved), renders by its kind.
-func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner, method string) (ir.Temp, kind, bool, callRoute) {
+// inspectCall lowers `Debug.inspect(x)` as its record says (debugRender),
+// and answers the route that decided it, "" where it declines. Where the
+// record names this unit's own impl function (a struct's, an enum's, an
+// opaque or composite distinct's, written, derived or universal), it
+// declines, and the call is planned from the function the record names,
+// as any recorded call is (qualImplPlan's recordedCallPlan).
+func (bl *irScalarBuilder) inspectCall(t *ast.Call, args irQualArgs, owner, method string) (ir.Temp, kind, bool, callRoute) {
 	no := func() (ir.Temp, kind, bool, callRoute) { return ir.NoTemp, kindInvalid, false, "" }
 	if method != "inspect" || !args.ok || len(args.kinds) != 1 {
 		return no()
@@ -1628,89 +1618,23 @@ func (bl *irScalarBuilder) synthDebugRender(t *ast.Call, args irQualArgs, owner,
 	if owner != "Debug" {
 		// `Vector.inspect(v)`: the container's own Debug impl named by its
 		// type is `Debug.inspect(v)`, whose nominal elements render through
-		// their own impls below; std has one body for both.
+		// their own impls; std has one body for both.
 		if base := irContainerBaseName(k); base == "" || base != owner || base == "Range" || bl.g.ownOwner(t) {
 			return no()
 		}
 	}
-	render := func(by callRoute) (ir.Temp, kind, bool, callRoute) {
-		if r, ok := bl.renderDebug(t, args.temps[0], k); ok {
-			return r, kindString, false, by
+	c := bl.g.calleeAt(t)
+	kt := bl.g.checkerTypeArg(c.For)
+	if c.Form == analysis.OperatorByImpl && !bl.g.debugByMachine(c, kt) {
+		if og, it := bl.g.recordedImplItem(c.Decl, nil, k); it != nil && og == bl.g {
+			return no()
 		}
+	}
+	v, by := bl.debugRender(t, irCallSite(t), args.temps[0], k, kt, c)
+	if by == "" {
 		return no()
 	}
-	c := bl.g.calleeAt(t)
-	switch c.Form {
-	case analysis.OperatorByImpl:
-		if bl.g.debugByMachine(c, bl.g.checkerTypeArg(c.For)) {
-			return render(viaDebugRecord)
-		}
-		if og, it := bl.g.recordedImplItem(c.Decl, nil, k); it != nil && og == bl.g {
-			// This unit's own body: a call of it, which the record plans.
-			return no()
-		}
-		return render(viaDebugRecord)
-	case analysis.OperatorDispatched:
-		if heldAs(k) != heldBoxed {
-			// An `Iter<T>`: the machine renders it, by its source.
-			return render(viaDebugRecord)
-		}
-		// An interface value holds its concrete value in the VM: the
-		// renderer is told every implementer's Debug body.
-		impls, ok := bl.existentialDebugImpls(k)
-		if !ok {
-			return no()
-		}
-		bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorDispatched)
-		r := ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), args.temps[0], impls)
-		bl.b.Append(r)
-		bl.side(r.Dst(), irScalarSide{k: kindString})
-		return r.Dst(), kindString, false, viaDebugRecord
-	case analysis.OperatorStructural:
-		if k.tag == tagFunc {
-			// `Debug.inspect` of any function value is a name-free constant
-			// (rt.FunctionInspectText). The operand was evaluated.
-			bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorStructural)
-			s := ir.NewString(bl.g.irNodePos(t), bl.f.NewTemp(), rt.FunctionInspectText())
-			bl.b.Append(s)
-			return s.Dst(), kindString, false, viaDebugRecord
-		}
-		return render(viaDebugRecord)
-	}
-	return render(viaDebugNoRecord)
-}
-
-// renderDebug renders src, a value of kind k that the machine renders by
-// its shape, for `Debug.inspect` at t: a container of nominal values,
-// such as a std struct's list of rows, names each nested part's Debug
-// body for the renderer (nestedDebugImpls), and a value with none
-// renders plainly. ok is false where a part has no body to name.
-func (bl *irScalarBuilder) renderDebug(t *ast.Call, src ir.Temp, k kind) (ir.Temp, bool) {
-	var impls []ir.DebugImpl
-	if !irStructuralDebugKind(k) {
-		var ok bool
-		if impls, ok = bl.nestedDebugImpls(t, k, bl.g.checkerTypeArg(bl.g.calleeOf(t).For)); !ok {
-			return ir.NoTemp, false
-		}
-	}
-	bl.g.verifyCallForm(t, k, "synthDebugRender", analysis.OperatorByImpl, analysis.OperatorStructural)
-	// An `Iter<T>` whose possible sources name no impl renders
-	// structurally, as a plain render does.
-	return bl.emitDebugRender(t, src, impls), true
-}
-
-// emitDebugRender appends the Debug rendering of src at t, through impls
-// where there are any, and answers its String.
-func (bl *irScalarBuilder) emitDebugRender(t *ast.Call, src ir.Temp, impls []ir.DebugImpl) ir.Temp {
-	var r *ir.Render
-	if len(impls) > 0 {
-		r = ir.NewRenderDebugWith(bl.g.irNodePos(t), bl.f.NewTemp(), src, impls)
-	} else {
-		r = ir.NewRenderDebug(bl.g.irNodePos(t), bl.f.NewTemp(), src)
-	}
-	bl.b.Append(r)
-	bl.side(r.Dst(), irScalarSide{k: kindString})
-	return r.Dst()
+	return v, kindString, false, by
 }
 
 // qualCalleeIsValue reports whether a qualified callee is a value read by a
@@ -1855,6 +1779,31 @@ func (g *gen) recordedStdIface(t *ast.Call) (analysis.StdType, bool) {
 		q = c.Owner
 	}
 	return q.Std, q.Kind == analysis.QualInterface && !q.Std.IsZero()
+}
+
+// recordedIface is this gen's def of the interface the record of t says
+// the call is qualified with (analysis.Callee.RouteOwner), found by its
+// declaration (ifaceOfDecl): a program's interface, this file's own or a
+// mirror of another file's however the call spells it (a dotted owner, an
+// alias), and a std interface where this gen lowers the std module that
+// declares it. Nil for a call qualified otherwise, and for a std interface
+// this gen does not declare, whose impls the routes after find by its key
+// (recordedStdIface).
+func (g *gen) recordedIface(t *ast.Call) *ifaceDef {
+	q := g.routeCallee(t).RouteOwner()
+	if q.Kind != analysis.QualInterface {
+		return nil
+	}
+	if q.Decl != nil {
+		return g.ifaceOfDecl(q.Decl)
+	}
+	if q.Std.IsZero() {
+		return nil
+	}
+	if decl := stdInterfaceDecl(g.fa, q.Std); decl != nil {
+		return g.ifaceOfDecl(decl)
+	}
+	return nil
 }
 
 // namesStdIfaceBeside reports whether t's record names a std interface

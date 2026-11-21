@@ -132,12 +132,16 @@ func scalarType(t analysis.Type) bool {
 // Debug of its other types.
 //
 // The machine renders a value as std's Display of its type does for Int,
-// Float, Bool and String (rt.DisplayText, ir.Render at RenderDisplay), the
-// rendering an interpolation hole of the type lowers to
-// (analysis.DisplayScalar, DisplayText). Every other Display is called:
-// Decimal's `host fn`, whose hole the machine renders, among them, and
-// the derived Display of True and False, whose values the builder holds
-// as markers.
+// Float, Bool, String and Decimal (rt.DisplayText, ir.Render at
+// RenderDisplay; Decimal's `host fn` is the same rt function), and as the
+// derived Display of True and False does over the Bool the machine holds
+// (`True`, `False`), the rendering an interpolation hole of the type
+// lowers to (analysis.DisplayScalar, DisplayText). The marker of True or
+// False that Bool's derived body binds is no Bool, and its body is called
+// (displayCall). Every other Display is called. A std container's Display
+// is called too: the machine's text is its body's only where every
+// element is structural, which the hole's record decides by the element
+// type (analysis.DisplayStructural) and no row can say.
 var machineImpls = machineImplTable()
 
 // stdRow names std's function (module, owner, impl, name), as a row of
@@ -228,10 +232,13 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		{derived: derivedImpl{"Debug", derivedMarker}}:         routeStructural,
 		{derived: derivedImpl{"Debug", derivedWrapping}}:       routeStructural,
 
-		stdRow("std/int", "Int", "Display", "to_string"):        routeStructural,
-		stdRow("std/float", "Float", "Display", "to_string"):    routeStructural,
-		stdRow("std/bool", "Bool", "Display", "to_string"):      routeStructural,
-		stdRow("std/strings", "String", "Display", "to_string"): routeStructural,
+		stdRow("std/int", "Int", "Display", "to_string"):         routeStructural,
+		stdRow("std/float", "Float", "Display", "to_string"):     routeStructural,
+		stdRow("std/bool", "Bool", "Display", "to_string"):       routeStructural,
+		stdRow("std/bool", "True", "Display", "to_string"):       routeStructural,
+		stdRow("std/bool", "False", "Display", "to_string"):      routeStructural,
+		stdRow("std/strings", "String", "Display", "to_string"):  routeStructural,
+		stdRow("std/decimal", "Decimal", "Display", "to_string"): routeStructural,
 	}
 	for _, s := range opaqueSpecs {
 		rows[stdRow(s.origin, s.nomi, "Equatable", "equal")] = routeImpl

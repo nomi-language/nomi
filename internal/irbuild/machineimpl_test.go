@@ -310,6 +310,8 @@ var machineCases = []machineCase{
 		[]string{"0.0", "-0.0", "0.1", "1.0e21", "Float.nan()", "Float.positive_infinity()"}},
 	{displayRow("std/bool", "Bool"), "Bool", "Bool.to_string", []string{"False", "True"}},
 	{displayRow("std/strings", "String"), "String", "String.to_string", []string{`""`, `"a\"b\t"`, `"\u{0}"`}},
+	{displayRow("std/decimal", "Decimal"), "Decimal", "Decimal.to_string",
+		[]string{"1.50d", "-0.001d", "0d", "100d", "123456789012345678901234.5d"}},
 }
 
 // displayRow is the row of std's Display of owner, declared in module.
@@ -444,8 +446,10 @@ func machineCaseProgram() string {
 // compares two constants, and a derived equal of a type with one value
 // answers True.
 var uncalledMachineRows = map[machineImpl]string{
-	stdRow("std/bool", "True", "Equatable", "equal"):  "a True value is not lowered on its own",
-	stdRow("std/bool", "False", "Equatable", "equal"): "a False value is not lowered on its own",
+	stdRow("std/bool", "True", "Equatable", "equal"):    "a True value is not lowered on its own",
+	stdRow("std/bool", "False", "Equatable", "equal"):   "a False value is not lowered on its own",
+	stdRow("std/bool", "True", "Display", "to_string"):  "a True value is not lowered on its own",
+	stdRow("std/bool", "False", "Display", "to_string"): "a False value is not lowered on its own",
 }
 
 // machineCaseRows are the rows of machineImpls the machine computes

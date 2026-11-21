@@ -1378,8 +1378,10 @@ func (g *gen) qualifiedNomiName(nomi string) string {
 // (ifaceinst.go).
 func (g *gen) ifaceDecl(id *ast.InterfaceDef) {
 	g.at(id.Line)
-	d := g.ifaces[id.Name]
-	if d == nil || d.decl != id {
+	d := g.ifacesByDecl[id]
+	if d == nil {
+		// A second declaration of the name, which declareIfaces files
+		// no def for.
 		g.rejectWhole("interface declaration", id.Name, id)
 		return
 	}
